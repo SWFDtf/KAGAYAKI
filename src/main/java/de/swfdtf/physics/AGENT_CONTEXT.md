@@ -1,0 +1,265 @@
+# Package `de.swfdtf.physics` — AGENT_CONTEXT
+
+## Zweck des Pakets
+Deterministischer 3D-Physik-Kern für KAGAYAKI v2.x (P0-Welle 2, `#3622`–`#3626`): ein Fixed-Timestep-Accumulator-Loop
+mit ganzzahligem Nanosekunden-Akkumulator, Substep-Cap und Render-Alpha-Interpolation; eine inkrementelle
+Dynamic-AABB-Tree-Broadphase (Fat-AABBs, SAH-Einfügen, AVL-artige Rotationen) mit persistentem Pair-Cache; eine
+GJK/EPA-Narrowphase für beliebige konvexe Stützfunktionen plus Box-Flächen-Clipping mit Feature-IDs; persistente
+4-Punkt-Contact-Manifolds mit Warm-Start-Cache und Drift-Invalidierung sowie ein Sequential-Impulse-/PGS-Löser
+(Normal-Block pro Manifold, Box-Reibung, Split-Impulse-Positionskorrektur). Reines Java, `double`-Genauigkeit,
+bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs, FMA-freie Mathematik aus
+`de.swfdtf.math`). Nicht thread-sicher; eine `PhysicsWorld` wird von genau einem Thread fortgeschrieben.
+
+## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- `de.swfdtf.math` (`Vec3`, `Quat`, `Mat3`)
+- Externe Bibliotheken: keine (nur `java.base`).
+
+## Enthaltene Typen
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `FixedStepSimulation` | `@FunctionalInterface` | Vertrag einer festschrittigen Simulation (`step(double fixedDelta)`) (`#3622`). |
+| `FixedStepLoop` | `final class` | Accumulator-Loop: Nanosekunden-Akkumulator, `fixedDelta` (Standard 1/60 s), Max-Substep-Cap mit verworfener Zeit, `alpha()` für Render-Interpolation (`#3622`). |
+| `PhysicsWorld` | `final class` | Starrkörperwelt (`FixedStepSimulation`): Broadphase → Narrowphase → Manifolds → Solver → Integration, Iteration in Body-ID-Reihenfolge, Warm-Start-Statistik (`#3622`–`#3626`). |
+| `RigidBody` | `final class` | Starrkörper mit stabiler ID, Form, Masse/Trägheit (`R·I⁻¹·Rᵀ`), Pose, Pose-Historie und Interpolation (`#3622`). |
+| `Aabb` | `record` | Achsenparallele 3D-Box (Überlappung, Vereinigung, Fatten, Oberfläche für SAH) (`#3623`). |
+| `DynamicAabbTree` | `final class` | Inkrementeller BVH in Struct-of-Arrays mit Fat-Margin, Bewegungsvorhersage, SAH-Einfügen, Rotationen, allokationsfreien Abfragen (`#3623`). |
+| `DynamicAabbTree.ProxyCallback` | `@FunctionalInterface` | Treffer-Callback für Baumabfragen (`#3623`). |
+| `BroadphasePairCache` | `final class` | Broadphase mit Move-Buffer und persistentem Pair-Cache (primitive Hashmenge + deterministische Paarliste) (`#3623`). |
+| `SupportFunction` | `@FunctionalInterface` | Welt-Stützfunktion einer konvexen Menge (`#3624`). |
+| `ConvexShape` | `interface` | Konvexe Form über lokale Stützfunktion, Trägheit, Welt-Transformation und exakte Welt-AABB (`#3624`). |
+| `BoxShape` | `record` | Quader mit Flächen-Indizes/-Ecken für Clipping und Feature-IDs (`#3624`, `#3626`). |
+| `ConvexHullShape` | `final class` | Konvexe Hülle einer Punktwolke (nur Stützfunktion; Trägheit über AABB angenähert) (`#3624`). |
+| `ContactInfo` | `record` | GJK/EPA-Ergebnis: Durchdringung/Abstand, Normale A→B, Welt-Kontaktpunkte (`#3624`). |
+| `GjkEpa` | `final class` | GJK (Voronoi-Simplex, baryzentrische Zeugenpunkte) und EPA (inkl. Simplex-Aufblasen bei degenerierten Fällen) (`#3624`). |
+| `ContactGenerator` | `final class` | Kontakterzeugung: GJK/EPA, Box-Box-Flächen-Clipping (Sutherland-Hodgman, Feature-IDs, Referenz-Hysterese) bzw. EPA-Einzelpunkt (`#3624`, `#3626`). |
+| `ContactGenerator.Result` | `record` | Kontaktpunkte plus Flag, ob der Satz vollständig ist (ersetzt Cache) (`#3626`). |
+| `ContactPoint` | `final class` | Kontaktpunkt mit lokalen Ankern, Feature-ID, akkumulierten Normal-/Tangentialimpulsen und Warm-Start-Flag (`#3625`, `#3626`). |
+| `ContactManifold` | `final class` | Persistentes Manifold (≤ 4 Punkte): Feature-ID-/Nähe-Abgleich, Warm-Start-Übernahme, Drift-Invalidierung, Max-Area-Reduktion (`#3626`). |
+| `ContactSolver` | `final class` | Sequential-Impulse-/PGS-Löser: Warm-Start, Normal-Block pro Manifold (`λ ≥ 0`), Box-Reibung, Split-Impulse-Baumgarte (`#3625`). |
+
+## Öffentliche API-Signaturen
+
+### `FixedStepSimulation` & `FixedStepLoop`
+```java
+@FunctionalInterface
+public interface FixedStepSimulation {
+    void step(double fixedDelta);
+}
+
+public final class FixedStepLoop {
+    public static final double DEFAULT_FIXED_DELTA = 1.0 / 60.0;
+    public static final int DEFAULT_MAX_SUBSTEPS = 8;
+    public FixedStepLoop(FixedStepSimulation simulation)
+    public FixedStepLoop(FixedStepSimulation simulation, double fixedDelta, int maxSubSteps)
+    public int advance(double frameDeltaSeconds)
+    public int advanceNanos(long frameDeltaNanos)
+    public double alpha()                          // [0, 1)
+    public double fixedDelta()
+    public int maxSubSteps()
+    public long tickCount()
+    public long droppedNanos()                     // durch Substep-Cap verworfene Zeit
+    public long accumulatorNanos()
+}
+```
+
+### `PhysicsWorld`
+```java
+public final class PhysicsWorld implements FixedStepSimulation {
+    public static final Vec3 DEFAULT_GRAVITY;      // (0, -9.81, 0)
+    public static final double SPECULATIVE_MARGIN = 0.02;
+    public PhysicsWorld()                          // 8 Iterationen, Baumgarte 0.5, Slop 0.2 mm
+    public PhysicsWorld(ContactSolver solver)
+    public RigidBody createBody(ConvexShape shape, double mass, Vec3 position, Quat orientation)  // mass 0 = statisch
+    public void removeBody(RigidBody body)
+    public List<RigidBody> bodies()                // aufsteigende ID
+    public void setGravity(Vec3 gravity)
+    public long stepCount()
+    public ContactManifold manifold(RigidBody a, RigidBody b)
+    public List<ContactManifold> manifolds()
+    public double warmStartHitRate()
+    public void resetStatistics()
+    public void step(double dt)
+}
+```
+
+### `RigidBody`
+```java
+public final class RigidBody {
+    public int id()
+    public ConvexShape shape()
+    public boolean isStatic()
+    public double inverseMass()
+    public Mat3 inverseInertiaWorld()
+    public Vec3 position()
+    public void setPosition(Vec3 position)
+    public Quat orientation()
+    public void setOrientation(Quat orientation)
+    public Vec3 previousPosition()
+    public Quat previousOrientation()
+    public Vec3 interpolatedPosition(double alpha)
+    public Quat interpolatedOrientation(double alpha)
+    public Vec3 linearVelocity()
+    public void setLinearVelocity(Vec3 v)
+    public Vec3 angularVelocity()
+    public void setAngularVelocity(Vec3 w)
+    public double friction()
+    public void setFriction(double friction)
+    public SupportFunction support()
+    public Aabb worldBounds()
+    public Vec3 toLocal(Vec3 world)
+    public Vec3 toWorld(Vec3 local)
+}
+```
+
+### `Aabb`
+```java
+public record Aabb(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+    public static Aabb ofCenter(Vec3 center, Vec3 half)
+    public boolean overlaps(Aabb o)
+    public boolean contains(Aabb o)
+    public Aabb union(Aabb o)
+    public Aabb fatten(double margin)
+    public double surfaceArea()
+    public Vec3 center()
+}
+```
+
+### `DynamicAabbTree` & `DynamicAabbTree.ProxyCallback`
+```java
+public final class DynamicAabbTree {
+    public static final int NULL_NODE = -1;
+    public static final double DEFAULT_MARGIN = 0.1;
+    @FunctionalInterface
+    public interface ProxyCallback { boolean hit(int proxyId); }
+    public DynamicAabbTree()
+    public DynamicAabbTree(double margin)
+    public int createProxy(Aabb aabb, int userData)
+    public void destroyProxy(int proxyId)
+    public boolean moveProxy(int proxyId, Aabb aabb, Vec3 displacement)   // true = umgehängt
+    public Aabb fatAabb(int proxyId)
+    public int userData(int proxyId)
+    public boolean fatOverlaps(int proxyA, int proxyB)
+    public void query(Aabb aabb, ProxyCallback callback)
+    public void queryFat(int proxyId, ProxyCallback callback)
+    public int proxyCount()
+    public int height()
+    public void validate()
+}
+```
+
+### `BroadphasePairCache`
+```java
+public final class BroadphasePairCache {
+    public BroadphasePairCache()
+    public BroadphasePairCache(DynamicAabbTree tree)
+    public static long pairKey(int proxyA, int proxyB)
+    public static int proxyA(long key)
+    public static int proxyB(long key)
+    public DynamicAabbTree tree()
+    public int createProxy(Aabb aabb, int userData)
+    public void destroyProxy(int proxyId)
+    public boolean moveProxy(int proxyId, Aabb aabb, Vec3 displacement)
+    public int updatePairs()
+    public int pairCount()
+    public long pairAt(int index)
+    public boolean containsPair(int proxyA, int proxyB)
+}
+```
+
+### `SupportFunction`, `ConvexShape`, `BoxShape` & `ConvexHullShape`
+```java
+@FunctionalInterface
+public interface SupportFunction { Vec3 support(Vec3 direction); }
+
+public interface ConvexShape {
+    Vec3 localSupport(Vec3 direction);
+    Mat3 localInertia(double mass);
+    default SupportFunction transformed(Vec3 position, Quat orientation)
+    default Aabb worldBounds(Vec3 position, Quat orientation)
+}
+
+public record BoxShape(Vec3 halfExtents) implements ConvexShape {
+    public static final int FACE_COUNT = 6;
+    public static Vec3 faceNormal(int face)        // face = 2 * achse + (negativ ? 1 : 0)
+    public Vec3[] faceVertices(int face)           // CCW um die Außennormale
+}
+
+public final class ConvexHullShape implements ConvexShape {
+    public ConvexHullShape(List<Vec3> points)
+    public List<Vec3> points()
+}
+```
+
+### `ContactInfo` & `GjkEpa`
+```java
+public record ContactInfo(boolean intersecting, double separation, Vec3 normal, Vec3 pointA, Vec3 pointB) {
+    public double depth()
+}
+
+public final class GjkEpa {
+    public static ContactInfo collide(SupportFunction a, SupportFunction b)
+}
+```
+
+### `ContactGenerator` & `ContactGenerator.Result`
+```java
+public final class ContactGenerator {
+    public record Result(List<ContactPoint> points, boolean complete) { }
+    public static Result generate(RigidBody a, RigidBody b, double speculativeMargin)
+}
+```
+
+### `ContactPoint` & `ContactManifold`
+```java
+public final class ContactPoint {
+    public static final int NO_FEATURE = -1;
+    public ContactPoint(int featureId, RigidBody bodyA, RigidBody bodyB, Vec3 worldA, Vec3 worldB, Vec3 normal)
+    public int featureId()
+    public Vec3 worldA()
+    public Vec3 worldB()
+    public Vec3 normal()
+    public double separation()
+    public double normalImpulse()
+    public boolean warmStarted()
+}
+
+public final class ContactManifold {
+    public static final int MAX_POINTS = 4;
+    public static final double DEFAULT_BREAKING_THRESHOLD = 0.02;
+    public ContactManifold(RigidBody bodyA, RigidBody bodyB, double breakingThreshold)
+    public RigidBody bodyA()
+    public RigidBody bodyB()
+    public int pointCount()
+    public ContactPoint point(int index)
+    public void clear()
+    public int refresh()                                         // verworfene (gedriftete) Punkte
+    public int update(List<ContactPoint> fresh, boolean replaceAll)  // Warm-Start-Treffer
+    public static List<ContactPoint> reduce(List<ContactPoint> candidates)
+}
+```
+
+### `ContactSolver`
+```java
+public final class ContactSolver {
+    public static final int DEFAULT_VELOCITY_ITERATIONS = 8;
+    public ContactSolver(int velocityIterations, double baumgarte, double linearSlop)
+    public int velocityIterations()
+    public void setVelocityIterations(int velocityIterations)
+    public void solve(List<ContactManifold> manifolds, double dt)
+}
+```
+
+## Architektur-Hinweise
+- **Determinismus (`#3622`)**: Der Akkumulator rechnet in ganzzahligen Nanosekunden, die Simulation erhält immer
+  denselben `double`-Schritt. Körper werden nach ID, Paare/Manifolds nach `(idA, idB)` sortiert verarbeitet; Hashmengen
+  dienen nur der Mitgliedschaftsprüfung. Trigonometrie über `StrictMath`.
+- **Kontaktpfad**: GJK/EPA liefert die Normale; für Box-Box-Paare mit Flächenausrichtung ≥ 0,9 ersetzt ein geclippter
+  Punktsatz (Feature-IDs) den Cache, sonst wird ein EPA-Punkt persistent ins Manifold gemischt (Bullet-Stil).
+  Clip-Ebenen haben eine Toleranz von 1 µm, damit exakt fluchtende Kanten keine Rundungs-Schnittpunkte erzeugen.
+- **Solver (`#3625`)**: Die Normalzeilen eines Manifolds werden lokal bis zur Konvergenz gelöst (keine
+  Reihenfolge-induzierte Rotation – Voraussetzung für hohe Stapel); Positionsfehler werden per Split-Impulse
+  (Pseudo-Geschwindigkeiten) ohne Energiezufuhr abgebaut. Kaltstart-Stapel brauchen einige Ticks, bis die
+  Warm-Start-Impulse das Gewicht durch die gesamte Kette tragen.
+- **2D-Nutzung**: Formen mit konstanter z-Ausdehnung und Bewegung in der xy-Ebene verwenden; ein eigener 2D-Pfad
+  existiert nicht.

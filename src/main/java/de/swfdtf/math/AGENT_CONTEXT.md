@@ -1,7 +1,7 @@
 # Package `de.swfdtf.math` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`) sowie gedämpfte Screen-Shake-Oszillatoren.
+Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Paketabhängigkeiten (nutzt ausschließlich `java.util.*`).
@@ -17,6 +17,9 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `Easing.EaseType` | `enum` | Vordefinierte Easing-Presets (`LINEAR`, `EASE`, `EASE_IN`, `EASE_OUT`, `EASE_IN_OUT`, `SMOOTHSTEP`). |
 | `Transform2D` | `final class` | Veränderbarer 2D-Transformationszustand für Sprites und Szenengraph-Knoten (Position/Anchor/Align, Zoom, Rotation, Alpha, Blur, `ColorMatrix4f`, Crop, Parallax). |
 | `ScreenShake` | `final class` | Gedämpfter harmonischer Oszillator (`vpunch`, `hpunch`, `custom`) für zeitabhängige Kamera-/Bildschirm-Offsets. |
+| `Vec3` | `record` | Deterministischer 3D-Vektor (`double`, FMA-frei) mit Arithmetik, Kreuzprodukt, Normierung und Interpolation (`#3627`). |
+| `Quat` | `record` | Deterministisches Einheitsquaternion: Hamilton-Produkt, Rotation, normierte Exponentialabbildung, Integration, `nlerp`, Rotationsmatrix (`#3627`). |
+| `Mat3` | `record` | Deterministische 3×3-Matrix: Produkt, Transponierte, Inverse, Skew-Symmetric-Matrix und Welt-Trägheitstensor `R·I·Rᵀ` (`#3627`). |
 
 ## Öffentliche API-Signaturen
 
@@ -155,3 +158,73 @@ public float getOmega()
 public float getDurationSeconds()
 public float getElapsed()
 ```
+
+### `Vec3`
+```java
+public record Vec3(double x, double y, double z)
+public static final Vec3 ZERO
+public static final Vec3 UNIT_X
+public static final Vec3 UNIT_Y
+public static final Vec3 UNIT_Z
+
+public Vec3 add(Vec3 o)
+public Vec3 sub(Vec3 o)
+public Vec3 scale(double s)
+public Vec3 addScaled(Vec3 o, double s)
+public Vec3 negate()
+public double dot(Vec3 o)
+public Vec3 cross(Vec3 o)
+public double lengthSquared()
+public double length()
+public Vec3 normalize()
+public Vec3 lerp(Vec3 target, double t)
+public double component(int axis)
+public Vec3 anyPerpendicular()
+public boolean isFinite()
+```
+
+### `Quat`
+```java
+public record Quat(double x, double y, double z, double w)
+public static final Quat IDENTITY
+
+public static Quat fromAxisAngle(Vec3 axis, double radians)
+public static Quat exp(Vec3 rotation)              // normierte Exponentialabbildung
+public Quat mul(Quat o)                            // Hamilton-Produkt
+public Quat conjugate()
+public double dot(Quat o)
+public double lengthSquared()
+public Quat normalize()
+public Vec3 rotate(Vec3 v)
+public Vec3 inverseRotate(Vec3 v)
+public Quat integrate(Vec3 angularVelocity, double dt)
+public Quat nlerp(Quat target, double t)
+public Mat3 toMat3()
+public boolean isFinite()
+```
+
+### `Mat3`
+```java
+public record Mat3(double m00, double m01, double m02, double m10, double m11, double m12,
+                   double m20, double m21, double m22)
+public static final Mat3 IDENTITY
+public static final Mat3 ZERO
+
+public static Mat3 diagonal(double a, double b, double c)
+public static Mat3 skew(Vec3 v)
+public static Mat3 worldTensor(Quat orientation, Mat3 localTensor)   // R * I_local * R^T
+public Mat3 mul(Mat3 o)
+public Vec3 transform(Vec3 v)
+public Mat3 transpose()
+public Mat3 add(Mat3 o)
+public Mat3 scale(double s)
+public double determinant()
+public Mat3 inverse()
+public double trace()
+public boolean isFinite()
+```
+
+## Architektur-Hinweise
+- **Determinismus (`#3627`)**: `Vec3`/`Quat`/`Mat3` verwenden nie `Math.fma`, summieren in fester Reihenfolge und nutzen
+  `StrictMath` für Trigonometrie; seit Java 17 gilt durchgängig `strictfp`-Semantik. Ergebnisse sind daher über
+  Threads, JIT-Stufen und Plattformen bitidentisch.

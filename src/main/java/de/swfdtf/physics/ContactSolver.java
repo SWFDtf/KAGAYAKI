@@ -1,0 +1,252 @@
+package de.swfdtf.physics;
+
+import de.swfdtf.math.Vec3;
+
+import java.util.List;
+
+/**
+ * Sequential-Impulse-/Projected-Gauss-Seidel-Kontaktlöser mit Warm-Starting ({@code #3625}).
+ *
+ * <p>Pro Kontaktpunkt werden eine Normalzeile (akkumuliertes Clamping {@code λ ≥ 0}) und zwei Tangentialzeilen
+ * (Reibungskegel als Box {@code |λt| ≤ μ·λn}) gelöst. Die akkumulierten Impulse des Vorframes werden vor der ersten
+ * Iteration aufgebracht (Warm-Start). Positionsfehler werden per Split-Impulse abgebaut: Ein Baumgarte-Term mit Slop
+ * wirkt nur auf Pseudo-Geschwindigkeiten, die ausschließlich in die Positionsintegration eingehen – so entsteht kein
+ * Rückprall und keine Energiezufuhr. Spekulative Kontakte ({@code separation > 0}) erlauben eine Annäherung bis genau
+ * zur Berührung.</p>
+ */
+public final class ContactSolver {
+
+    /** Standardanzahl der Velocity-Iterationen. */
+    public static final int DEFAULT_VELOCITY_ITERATIONS = 8;
+
+    /** Maximale innere Sweeps des lokalen Normal-Blocklösers pro Manifold und Iteration. */
+    private static final int BLOCK_SWEEPS = 32;
+
+    private int velocityIterations;
+    private final double baumgarte;
+    private final double linearSlop;
+
+    /**
+     * Erzeugt einen Löser.
+     *
+     * @param velocityIterations Anzahl der PGS-Iterationen (≥ 1)
+     * @param baumgarte          Baumgarte-Faktor {@code 0..1}
+     * @param linearSlop         tolerierte Eindringtiefe in Metern
+     */
+    public ContactSolver(int velocityIterations, double baumgarte, double linearSlop) {
+        if (velocityIterations < 1) {
+            throw new IllegalArgumentException("velocityIterations must be >= 1");
+        }
+        this.velocityIterations = velocityIterations;
+        this.baumgarte = baumgarte;
+        this.linearSlop = linearSlop;
+    }
+
+    /**
+     * Anzahl der Velocity-Iterationen.
+     *
+     * @return Iterationen
+     */
+    public int velocityIterations() {
+        return velocityIterations;
+    }
+
+    /**
+     * Setzt die Anzahl der Velocity-Iterationen.
+     *
+     * @param velocityIterations Iterationen (≥ 1)
+     */
+    public void setVelocityIterations(int velocityIterations) {
+        if (velocityIterations < 1) {
+            throw new IllegalArgumentException("velocityIterations must be >= 1");
+        }
+        this.velocityIterations = velocityIterations;
+    }
+
+    /**
+     * Löst alle Kontakte für einen Zeitschritt (Vorbereitung, Warm-Start, Iterationen).
+     *
+     * @param manifolds Manifolds in deterministischer Reihenfolge
+     * @param dt        Zeitschritt in Sekunden
+     */
+    public void solve(List<ContactManifold> manifolds, double dt) {
+        for (ContactManifold m : manifolds) {
+            prepare(m, dt);
+        }
+        for (ContactManifold m : manifolds) {
+            warmStart(m);
+        }
+        int count = manifolds.size();
+        for (int it = 0; it < velocityIterations; it++) {
+            // Symmetrischer Gauss-Seidel: abwechselnd vorwärts und rückwärts, um Reihenfolge-Bias auszugleichen.
+            boolean forward = (it & 1) == 0;
+            for (int k = 0; k < count; k++) {
+                iterate(manifolds.get(forward ? k : count - 1 - k), forward);
+            }
+        }
+    }
+
+    private void prepare(ContactManifold m, double dt) {
+        RigidBody a = m.bodyA();
+        RigidBody b = m.bodyB();
+        for (int i = 0; i < m.pointCount(); i++) {
+            ContactPoint p = m.point(i);
+            Vec3 mid = p.worldA().add(p.worldB()).scale(0.5);
+            p.rA = mid.sub(a.position());
+            p.rB = mid.sub(b.position());
+            Vec3 n = p.normal();
+            p.tangent1 = n.anyPerpendicular();
+            p.tangent2 = n.cross(p.tangent1);
+            p.normalMass = inverse(effectiveMass(a, b, p.rA, p.rB, n));
+            p.tangentMass1 = inverse(effectiveMass(a, b, p.rA, p.rB, p.tangent1));
+            p.tangentMass2 = inverse(effectiveMass(a, b, p.rA, p.rB, p.tangent2));
+            double sep = p.separation();
+            p.bias = sep > 0 ? -sep / dt : 0.0;
+            p.positionBias = sep > 0 ? 0.0 : baumgarte / dt * Math.max(-sep - linearSlop, 0.0);
+            p.pseudoImpulse = 0.0;
+        }
+        int n = m.pointCount();
+        for (int i = 0; i < n; i++) {
+            ContactPoint pi = m.point(i);
+            Vec3 aI = a.inverseInertiaWorld().transform(pi.rA.cross(pi.normal()));
+            Vec3 bI = b.inverseInertiaWorld().transform(pi.rB.cross(pi.normal()));
+            for (int j = 0; j < n; j++) {
+                ContactPoint pj = m.point(j);
+                m.blockK[j * 4 + i] = pi.normal().dot(pj.normal()) * (a.inverseMass() + b.inverseMass())
+                        + pj.rA.cross(pj.normal()).dot(aI) + pj.rB.cross(pj.normal()).dot(bI);
+            }
+        }
+    }
+
+    private static double inverse(double k) {
+        return k > 0 ? 1.0 / k : 0.0;
+    }
+
+    private static double effectiveMass(RigidBody a, RigidBody b, Vec3 rA, Vec3 rB, Vec3 dir) {
+        Vec3 raxn = rA.cross(dir);
+        Vec3 rbxn = rB.cross(dir);
+        return a.inverseMass() + b.inverseMass()
+                + raxn.dot(a.inverseInertiaWorld().transform(raxn))
+                + rbxn.dot(b.inverseInertiaWorld().transform(rbxn));
+    }
+
+    private static void warmStart(ContactManifold m) {
+        RigidBody a = m.bodyA();
+        RigidBody b = m.bodyB();
+        for (int i = 0; i < m.pointCount(); i++) {
+            ContactPoint p = m.point(i);
+            Vec3 impulse = p.normal().scale(p.normalImpulse)
+                    .addScaled(p.tangent1, p.tangentImpulse1)
+                    .addScaled(p.tangent2, p.tangentImpulse2);
+            a.applyImpulse(impulse.negate(), p.rA);
+            b.applyImpulse(impulse, p.rB);
+        }
+    }
+
+    private static void iterate(ContactManifold m, boolean forward) {
+        RigidBody a = m.bodyA();
+        RigidBody b = m.bodyB();
+        double mu = Math.sqrt(a.friction() * b.friction());
+        int n = m.pointCount();
+        if (n == 0) {
+            return;
+        }
+        // Normalzeilen als lokaler Block (akkumuliertes Clamping lambda >= 0, reihenfolgeunabhängiges Ergebnis).
+        double[] vn = new double[n];
+        double[] lambda = new double[n];
+        double[] bias = new double[n];
+        for (int i = 0; i < n; i++) {
+            ContactPoint p = m.point(i);
+            vn[i] = relativeVelocity(a, b, p).dot(p.normal());
+            lambda[i] = p.normalImpulse;
+            bias[i] = p.bias;
+        }
+        solveBlock(m.blockK, n, vn, lambda, bias);
+        for (int i = 0; i < n; i++) {
+            ContactPoint p = m.point(i);
+            double delta = lambda[i] - p.normalImpulse;
+            p.normalImpulse = lambda[i];
+            if (delta != 0.0) {
+                apply(a, b, p, p.normal().scale(delta));
+            }
+        }
+        // Reibungszeilen pro Punkt (Box-Clamping |lambda_t| <= mu * lambda_n)
+        for (int k = 0; k < n; k++) {
+            ContactPoint p = m.point(forward ? k : n - 1 - k);
+            double maxFriction = mu * p.normalImpulse;
+            double vt1 = relativeVelocity(a, b, p).dot(p.tangent1);
+            double old1 = p.tangentImpulse1;
+            p.tangentImpulse1 = clamp(old1 - vt1 * p.tangentMass1, -maxFriction, maxFriction);
+            apply(a, b, p, p.tangent1.scale(p.tangentImpulse1 - old1));
+            double vt2 = relativeVelocity(a, b, p).dot(p.tangent2);
+            double old2 = p.tangentImpulse2;
+            p.tangentImpulse2 = clamp(old2 - vt2 * p.tangentMass2, -maxFriction, maxFriction);
+            apply(a, b, p, p.tangent2.scale(p.tangentImpulse2 - old2));
+        }
+        // Split-Impulse-Positionskorrektur (nur Pseudo-Geschwindigkeiten, keine Energiezufuhr)
+        boolean needsPosition = false;
+        for (int i = 0; i < n; i++) {
+            ContactPoint p = m.point(i);
+            needsPosition |= p.positionBias > 0.0 || p.pseudoImpulse > 0.0;
+            vn[i] = b.pseudoVelocityAt(p.rB).sub(a.pseudoVelocityAt(p.rA)).dot(p.normal());
+            lambda[i] = p.pseudoImpulse;
+            bias[i] = p.positionBias;
+        }
+        if (!needsPosition) {
+            return;
+        }
+        solveBlock(m.blockK, n, vn, lambda, bias);
+        for (int i = 0; i < n; i++) {
+            ContactPoint p = m.point(i);
+            double delta = lambda[i] - p.pseudoImpulse;
+            p.pseudoImpulse = lambda[i];
+            if (delta != 0.0) {
+                Vec3 pseudo = p.normal().scale(delta);
+                a.applyPseudoImpulse(pseudo.negate(), p.rA);
+                b.applyPseudoImpulse(pseudo, p.rB);
+            }
+        }
+    }
+
+    /**
+     * Löst das lokale Normal-LCP {@code vn + K·Δλ >= bias, λ >= 0, komplementär} eines Manifolds per innerem
+     * projiziertem Gauss-Seidel bis zur Konvergenz. Die resultierende Relativgeschwindigkeit ist eindeutig und damit
+     * unabhängig von der Punktreihenfolge (kein Rotations-Bias wie beim punktweisen Lösen).
+     */
+    private static void solveBlock(double[] k, int n, double[] vn, double[] lambda, double[] bias) {
+        for (int sweep = 0; sweep < BLOCK_SWEEPS; sweep++) {
+            double maxChange = 0.0;
+            for (int i = 0; i < n; i++) {
+                double kii = k[i * 4 + i];
+                if (kii <= 0.0) {
+                    continue;
+                }
+                double next = Math.max(lambda[i] - (vn[i] - bias[i]) / kii, 0.0);
+                double d = next - lambda[i];
+                if (d != 0.0) {
+                    lambda[i] = next;
+                    for (int j = 0; j < n; j++) {
+                        vn[j] += k[j * 4 + i] * d;
+                    }
+                    maxChange = Math.max(maxChange, Math.abs(d));
+                }
+            }
+            if (maxChange < 1.0e-12) {
+                return;
+            }
+        }
+    }
+
+    private static Vec3 relativeVelocity(RigidBody a, RigidBody b, ContactPoint p) {
+        return b.velocityAt(p.rB).sub(a.velocityAt(p.rA));
+    }
+
+    private static void apply(RigidBody a, RigidBody b, ContactPoint p, Vec3 impulse) {
+        a.applyImpulse(impulse.negate(), p.rA);
+        b.applyImpulse(impulse, p.rB);
+    }
+
+    private static double clamp(double v, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+}

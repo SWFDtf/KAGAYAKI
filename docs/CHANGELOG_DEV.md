@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P0-Welle 2] Physik-Kern (Fixed-Step, Broadphase, GJK/EPA, Solver) (#3622–#3627)
+
+* **Neues Paket `de.swfdtf.physics`** (eigene [AGENT_CONTEXT.md](../src/main/java/de/swfdtf/physics/AGENT_CONTEXT.md), Architektur-Matrix `physics → math` in `ArchitectureGuardTest`, Paketlisten in `EndToEndEngineTest`/`F12BuildComplianceE2eTest` ergänzt).
+* **Deterministischer Fixed-Timestep-Accumulator-Loop (`#3622`)**: `FixedStepSimulation`, `FixedStepLoop` (ganzzahliger Nanosekunden-Akkumulator, `fixedDelta = 1/60 s` konfigurierbar, Max-Substep-Cap mit `droppedNanos()`, `alpha()`), `PhysicsWorld` (Iteration über stabile, aufsteigende Body-IDs, sortierte Paare/Manifolds) und `RigidBody` (Pose-Historie, `interpolatedPosition`/`interpolatedOrientation`). Beleg: `FixedStepLoopTest` (bitidentische Posen nach 10.000 Ticks bei 16/33/7 ms und gemischten Frame-Deltas, lineare Alpha-Interpolation).
+* **Dynamic-AABB-Tree-Broadphase (`#3623`)**: `Aabb`, `DynamicAabbTree` (Struct-of-Arrays, Fat-AABB-Margin + Bewegungsvorhersage, SAH-Einfügen, AVL-artige Rotationen, allokationsfreie Abfragen) und `BroadphasePairCache` (Move-Buffer, primitive Hashmenge, deterministische Paarliste). Beleg: `DynamicAabbTreeTest` (10.000 AABBs, 10 % bewegt pro Frame: Median ≈ 0,25–0,53 ms/Tick auf Apple M3 (je nach Parallellast), Assertion mit großzügiger CI-Schwelle; 0 verpasste Overlaps gegen Brute-Force-Referenz).
+* **GJK- & EPA-Narrowphase (`#3624`)**: `SupportFunction`, `ConvexShape`, `BoxShape`, `ConvexHullShape`, `ContactInfo`, `GjkEpa` (Voronoi-Simplex mit baryzentrischen Zeugenpunkten, EPA mit Simplex-Aufblasen für degenerierte Berührungen). Beleg: `GjkEpaTest` (500 zufällige konvexe Polyeder-Paare plus Kante-Kante-, Fläche-Fläche- und Ecke-Fläche-Fälle, Abweichung < 1e-5 zur exakten SAT-Referenz, Konsistenz von Normale und Kontaktpunkten).
+* **Sequential-Impulse-Solver mit Warm-Starting (`#3625`)**: `ContactSolver` (PGS, akkumuliertes Clamping `λ ≥ 0`, Normal-Block pro Manifold, zwei Reibungszeilen pro Punkt, Warm-Start, Split-Impulse-Baumgarte). Beleg: `ContactSolverStackTest` (20er-Turm aus 1-m-Boxen, 8 Iterationen: nach 240 Ticks Einschwingen aus dem Kaltstart ≈ 0,26 mm Drift über 600 Ticks, keine Lateralbewegung, kein Jitter).
+* **Persistentes Contact-Manifold-Caching (`#3626`)**: `ContactPoint`, `ContactManifold` (≤ 4 Punkte, Feature-ID- und Nähe-Abgleich, Drift-Invalidierung normal/tangential, Max-Area-Reduktion) und `ContactGenerator` (Box-Flächen-Clipping mit Feature-IDs und Referenz-Hysterese, EPA-Einzelpunkt als Fallback). Beleg: `ContactManifoldTest` (stabile 4-Punkt-Manifolds mit konstanten Feature-IDs auf ruhenden Boxen, Warm-Start-Trefferrate 100 % > 95 %).
+* **Deterministische Quaternion- & Tensor-Arithmetik (`#3627`)**: `de.swfdtf.math.Vec3`, `Quat`, `Mat3` (FMA-frei, `StrictMath`, `skew`, normierte `exp`-Rotation, `worldTensor = R·I·Rᵀ`). Beleg: `DeterministicRigidMathTest` (identische Bitmuster über 100.000 Iterationen thread-übergreifend und gegen skalare Referenz, keine NaN, keine Norm-/Spur-Drift).
+
+---
+
 ## [P0-Welle 1] ECS, Job-System, Arena-Speicher (#3422–#3427)
 
 * **Neues Paket `de.swfdtf.ecs`** (eigene [AGENT_CONTEXT.md](../src/main/java/de/swfdtf/ecs/AGENT_CONTEXT.md), Architektur-Matrix `ecs → core` in `ArchitectureGuardTest`).

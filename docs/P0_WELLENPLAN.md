@@ -14,7 +14,7 @@ geordnet nach Abhängigkeiten (Fundamente zuerst).
 | Welle | Ziele | Thema | Status |
 | ---: | :--- | :--- | :--- |
 | 1 | `#3422`–`#3427` | ECS, Job-System, Arena-Speicher | erledigt (5/6 — `#3423` offen: <1,2 ms für 1 Mio. Entities single-threaded nicht erreicht, ≈1,9 ms) |
-| 2 | `#3622`–`#3627` | Physik-Kern (Fixed-Step, Broadphase, GJK/EPA, Solver) | offen |
+| 2 | `#3622`–`#3627` | Physik-Kern (Fixed-Step, Broadphase, GJK/EPA, Solver) | erledigt (5/6 — `#3625` offen: Turm sackt beim Spawn ca. 108 mm durch, < 2 mm erst nach Einschwingphase) |
 | 3 | `#2222`–`#2227` | State-Container, HAMT, Merkle-DAG, Merge, Krypto, FrameClock | offen |
 | 4 | `#5622`–`#5627` | Asset-Datenbank, GUIDs, Importer, Abhängigkeitsgraph | offen |
 | 5 | `#5422`–`#5427` | Plattform-SPI, RenderDevice, VFS, FrameDriver | offen |

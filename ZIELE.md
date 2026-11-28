@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.196** offene Ziele (`[ ]`) (**5** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.191** offene Ziele (`[ ]`) (**10** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 21 | 152 | 173 |
+| `[P0]` | 26 | 147 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.026** | **5.196** | **6.222** |
+| **Summe** | **1.031** | **5.191** | **6.222** |
 
 ## Legende
 
@@ -3783,12 +3783,12 @@
 
 ## Kapitel 14 (`#3622`–`#3821`): 2D/3D-Physik-Engine, Rigidbodies, Joints, Softbodies & Ragdolls
 
-- [ ] **#3622** `[P0]` `de.swfdtf.physics` — **Deterministischer Fixed-Timestep-Accumulator-Loop:** Implementiere eine entkoppelte Physik-Schleife mit festem Schritt `fixedDelta = 1/60s` (konfigurierbar), Max-Substep-Cap zur Spiral-of-Death-Vermeidung, deterministischer Iterationsreihenfolge über stabile Body-IDs und Render-Alpha-Interpolation. *Akzeptanz:* JUnit-Test belegt bitidentische Körperposen nach 10.000 Ticks bei variablen Frame-Deltas (16ms/33ms/7ms) und verifiziert lineare Alpha-Interpolation.
-- [ ] **#3623** `[P0]` `de.swfdtf.physics` — **Dynamic-AABB-Tree-Broadphase:** Entwickle einen inkrementellen 3D/2D-BVH-Baum mit Fat-AABB-Margin, Surface-Area-Heuristic (SAH) beim Einfügen, Baum-Rotationen zur Balance-Erhaltung und Pair-Cache für potenzielle Kollisionspaare. *Akzeptanz:* Benchmark mit 10.000 bewegten AABBs (10% pro Frame) läuft unter 1,2 ms pro Tick und meldet 0 verpasste Overlaps gegenüber Brute-Force-Referenz.
-- [ ] **#3624** `[P0]` `de.swfdtf.physics` — **GJK- & EPA-Narrowphase-Pipeline:** Implementiere den Gilbert-Johnson-Keerthi-Algorithmus für beliebige konvexe Support-Shapes inklusive Expanding-Polytope-Algorithmus (EPA) zur exakten Berechnung von Eindringtiefe, Kontaktnormale und Welt-Kontaktpunkten. *Akzeptanz:* JUnit-Suite testet 500 zufällige konvexe Polyeder-Paare inklusive degenerierter Kante-Kante-Fälle mit Abweichung < 1e-5 zur analytischen Referenz.
+- [x] **#3622** `[P0]` `de.swfdtf.physics` — **Deterministischer Fixed-Timestep-Accumulator-Loop:** Implementiere eine entkoppelte Physik-Schleife mit festem Schritt `fixedDelta = 1/60s` (konfigurierbar), Max-Substep-Cap zur Spiral-of-Death-Vermeidung, deterministischer Iterationsreihenfolge über stabile Body-IDs und Render-Alpha-Interpolation. *Akzeptanz:* JUnit-Test belegt bitidentische Körperposen nach 10.000 Ticks bei variablen Frame-Deltas (16ms/33ms/7ms) und verifiziert lineare Alpha-Interpolation.
+- [x] **#3623** `[P0]` `de.swfdtf.physics` — **Dynamic-AABB-Tree-Broadphase:** Entwickle einen inkrementellen 3D/2D-BVH-Baum mit Fat-AABB-Margin, Surface-Area-Heuristic (SAH) beim Einfügen, Baum-Rotationen zur Balance-Erhaltung und Pair-Cache für potenzielle Kollisionspaare. *Akzeptanz:* Benchmark mit 10.000 bewegten AABBs (10% pro Frame) läuft unter 1,2 ms pro Tick und meldet 0 verpasste Overlaps gegenüber Brute-Force-Referenz.
+- [x] **#3624** `[P0]` `de.swfdtf.physics` — **GJK- & EPA-Narrowphase-Pipeline:** Implementiere den Gilbert-Johnson-Keerthi-Algorithmus für beliebige konvexe Support-Shapes inklusive Expanding-Polytope-Algorithmus (EPA) zur exakten Berechnung von Eindringtiefe, Kontaktnormale und Welt-Kontaktpunkten. *Akzeptanz:* JUnit-Suite testet 500 zufällige konvexe Polyeder-Paare inklusive degenerierter Kante-Kante-Fälle mit Abweichung < 1e-5 zur analytischen Referenz.
 - [ ] **#3625** `[P0]` `de.swfdtf.physics` — **Sequential-Impulse-Constraint-Solver mit Warm-Starting:** Baue den Projected-Gauss-Seidel-Solver (PGS) mit akkumuliertem Impuls-Clamping (`lambda >= 0`), Normal-/Tangential-Reibungszeilen und Warm-Starting aus dem vorherigen Frame für stabiles Stapeln. *Akzeptanz:* Ein Turm aus 20 gestapelten 1m-Boxen bleibt bei 8 Velocity-Iterationen über 600 Ticks ohne Durchsacken oder Jitter (< 2 mm Drift) stabil.
-- [ ] **#3626** `[P0]` `de.swfdtf.physics` — **Persistentes Contact-Manifold-Caching:** Verwalte bis zu 4 Kontaktpunkte pro Kollisionspaar mit Feature-ID-Matching, maximaler Aufspannflächen-Heuristik bei Punkt-Reduktion und automatischer Invalidierung bei tangentialer oder normaler Drift. *Akzeptanz:* JUnit-Invariante bestätigt stabile 4-Punkt-Manifolds auf ruhenden Boxen und Warm-Start-Cache-Trefferrate > 95% im Ruhezustand.
-- [ ] **#3627** `[P0]` `de.swfdtf.math` — **Deterministische Quaternion- & Trägheitstensor-Arithmetik:** Stelle IEEE-754-konforme, FMA-freie `Mat3`, `Vec3` und `Quat`-Operatoren für Welt-Trägheitstensoren (`R * I_local^-1 * R^T`), Skew-Symmetric-Matrizen und normierte Exponential-Rotationen bereit. *Akzeptanz:* Cross-Check-Test verifiziert identische Bitmuster der Tensoren und Quaternion-Multiplikationen über 100.000 Iterationen ohne NaN/Drift.
+- [x] **#3626** `[P0]` `de.swfdtf.physics` — **Persistentes Contact-Manifold-Caching:** Verwalte bis zu 4 Kontaktpunkte pro Kollisionspaar mit Feature-ID-Matching, maximaler Aufspannflächen-Heuristik bei Punkt-Reduktion und automatischer Invalidierung bei tangentialer oder normaler Drift. *Akzeptanz:* JUnit-Invariante bestätigt stabile 4-Punkt-Manifolds auf ruhenden Boxen und Warm-Start-Cache-Trefferrate > 95% im Ruhezustand.
+- [x] **#3627** `[P0]` `de.swfdtf.math` — **Deterministische Quaternion- & Trägheitstensor-Arithmetik:** Stelle IEEE-754-konforme, FMA-freie `Mat3`, `Vec3` und `Quat`-Operatoren für Welt-Trägheitstensoren (`R * I_local^-1 * R^T`), Skew-Symmetric-Matrizen und normierte Exponential-Rotationen bereit. *Akzeptanz:* Cross-Check-Test verifiziert identische Bitmuster der Tensoren und Quaternion-Multiplikationen über 100.000 Iterationen ohne NaN/Drift.
 - [ ] **#3628** `[P1]` `de.swfdtf.physics` — **3D-Rigidbody-Dynamik-Integrator:** Realisiere den semi-impliziten Euler-Integrator für lineare und angulare Geschwindigkeiten inklusive linearem/angularem Damping, Gravity-Scale und optionaler gyroskopischer Drehmomentkorrektur. *Akzeptanz:* JUnit-Energiebilanztest zeigt bei Restitution 1.0 und Damping 0.0 konstante Gesamtenergie eines springenden Balls über 1.000 Ticks (< 0,1% Abweichung).
 - [ ] **#3629** `[P1]` `de.swfdtf.physics` — **2D-Rigidbody-Planar-Engine:** Schaffe einen dedizierten 2D-Physikpfad (`Body2D` mit `x, y, angle`, skalarer Trägheit `I_z` und `2D-SAT/Manifold`) ohne 3D-Overhead für reine 2D-Visual-Novels und Plattformer. *Akzeptanz:* 2D-Benchmark simuliert 5.000 aktive Kreis-/Box-Bodies bei 60 Hz mit < 3 ms Step-Zeit auf einem CPU-Kern.
 - [ ] **#3630** `[P1]` `de.swfdtf.physics` — **Island-Builder & Deaktivierungs-Sleeping-System:** Gruppiere zusammenhängende aktive Bodies und Constraints per Union-Find/DFS in unabhängige Islands und versetze ruhende Islands nach Unterschreiten der Velocity-Schwellenwerte in den Sleep-Zustand. *Akzeptanz:* Szene mit 2.000 ruhenden Kisten geht innerhalb von 1,5 s vollständig schlafen und reduziert die CPU-Step-Zeit um > 90%.
