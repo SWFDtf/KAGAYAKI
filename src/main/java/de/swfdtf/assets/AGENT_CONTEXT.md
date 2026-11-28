@@ -1,0 +1,303 @@
+# Package `de.swfdtf.assets` — AGENT_CONTEXT
+
+## Zweck des Pakets
+Asset-Datenbank und Importpipeline für KAGAYAKI v2.x (P0-Welle 4, `#5622`–`#5627`): stabile UUIDv7-Asset-GUIDs in
+`.vmeta`-Sidecars (umbenennungs-/verschiebefeste Skriptreferenzen `guid:<uuid>`), eine transaktionale,
+absturzsichere Import-Datenbank unter `.kagayaki/import.db`, ein deterministischer Importer-Vertrag
+(`AssetImporter` → `ImportContext` → `ImportResult`), ein Abhängigkeitsgraph mit transitiver, minimaler Invalidierung
+und Early Cutoff, referenzgezählte asynchrone Asset-Handles mit Leak-Prüfung sowie ein Prioritäts-I/O-Planer mit
+begrenzten Plattenzugriffen. Reines Java (`java.base`), kein AWT/ImageIO, keine nativen Abhängigkeiten.
+
+## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- `de.swfdtf.state` (`ContentHash` als BLAKE3-Inhaltsadresse für Quell-, Einstellungs- und Artefakt-Hashes; `Blake3` für `ImportResult.fingerprint()`)
+- Externe Bibliotheken: keine (nur `java.base`).
+
+## Enthaltene Typen
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `AssetGuid` | `record` | UUIDv7-GUID (RFC 9562, monotoner Zähler je Millisekunde), vorzeichenlose Ordnung, `parse`/`timestampMillis` (`#5623`). |
+| `AssetMeta` | `record` | Inhalt einer `.vmeta`-Sidecar (GUID, Importer-ID, Einstellungen), deterministisches Textformat, atomares Schreiben (`#5623`). |
+| `AssetGuidIndex` | `final class` | Sidecar-Index eines Projektordners: legt fehlende `.vmeta` an, löst `guid:`-Referenzen auf, verschiebt Quelle + Sidecar, ordnet verwaiste Sidecars per Inhalts-Hash neu zu, vergibt Kopien neue GUIDs (`#5623`). |
+| `AssetGuidIndex.ScanReport` | `record` | Ergebnis eines Scans (`created`, `relinked`, `duplicated`, `orphaned`). |
+| `ImportSettings` | `final class` | Unveränderliche, sortierte Importeinstellungen mit kanonischer Byte-Form und BLAKE3-Hash (`#5623`, `#5624`). |
+| `DurableKvStore` | `final class` | Absturzsicherer Key-Value-Store (Append-Log mit CRC32C-Transaktionsdatensätzen, `force` als Commit-Punkt, Tail-Abschneiden bei Recovery, atomare Snapshot-Kompaktierung) — MVStore-Ersatz (`#5622`). |
+| `DurableKvStore.Transaction` | `final class` | Gepufferte, atomare Schreibtransaktion (`put`/`delete`/`commit`/`rollback`). |
+| `ImportRecord` | `record` | DB-Eintrag: GUID, Quellpfad, Importer-ID/-Version, Einstellungs-/Quell-Hash, Artefakt-Hashes; Binärkodierung (`#5622`). |
+| `ImportDatabase` | `final class` | Transaktionale Import-Datenbank unter `.kagayaki/import.db` auf `DurableKvStore` (`#5622`). |
+| `ImportDatabase.Batch` | `final class` | Atomarer Schreib-Batch über beliebig viele `ImportRecord`s. |
+| `AssetImporter` | `interface` | Deterministischer Importer-Vertrag (reine Funktion, Ausgabe nur über `ImportContext`) inkl. `execute(...)` (`#5624`). |
+| `ImportContext` | `final class` | Einziger Ausgabekanal: validierte, eindeutige Artefaktnamen, deklarierte Abhängigkeiten, Versiegelung nach dem Lauf (`#5624`, `#5625`). |
+| `ImportResult` | `record` | Kanonisches Importergebnis (sortierte Artefakte/Abhängigkeiten, `artifactHashes`, `fingerprint`, `toRecord`) (`#5624`). |
+| `PpmTextureImporter` | `final class` | Referenz-Importer Netpbm (P2/P3/P5/P6) → `texture.rgba` mit Ganzzahl-Box-Filter-Mipmaps (`#5624`). |
+| `AssetDependencyGraph` | `final class` | DAG aus Quellen, Einstellungen, Importschritten und Artefakten; zyklenfreies Einfügen, transitive topologische Invalidierung (`#5625`). |
+| `AssetDependencyGraph.Kind` | `enum` | Knotenart (`SOURCE`, `SETTINGS`, `IMPORT`, `ARTIFACT`). |
+| `AssetDependencyGraph.Node` | `record` | Graphknoten (`kind`, `guid`, `name`) mit Fabriken `source`/`settings`/`importOf`/`artifact`. |
+| `SourceAsset` | `record` | Momentaufnahme einer Quelle (GUID, Pfad, Importer-ID, Einstellungen, Bytes) als Pipeline-Eingabe (`#5625`). |
+| `AssetImportPipeline` | `final class` | Inkrementelle Pipeline: Änderungserkennung gegen die DB, minimale Reimporte in topologischer Reihenfolge mit Early Cutoff, ein atomarer Batch pro Lauf (`#5622`, `#5624`, `#5625`). |
+| `AssetCache` | `final class` | Referenzgezählter asynchroner Asset-Cache (ein Ladevorgang je GUID, Entladen beim letzten Release, Leak-Prüfung `orphanedResources`) (`#5626`). |
+| `AssetHandle` | `final class` | Handle mit Ladezustand, Fehler, `await`, Callbacks, nicht blockierendem `getNow`, `retain`/`release` (`#5626`). |
+| `AssetHandle.State` | `enum` | `LOADING`, `READY`, `FAILED`, `RELEASED`. |
+| `AssetIoScheduler` | `final class` | Prioritäts-I/O-Planer: FIFO je Klasse, höchste Klasse zuerst, begrenzte Lese-Worker, Dekodierung auf separatem Executor (`#5627`). |
+| `AssetIoScheduler.Priority` | `enum` | `IMMEDIATE`, `SCENE`, `PREFETCH`, `BACKGROUND`. |
+| `AssetIoScheduler.IoRead` | `@FunctionalInterface` | Lesevorgang eines Auftrags (`byte[] read() throws IOException`). |
+
+## Öffentliche API-Signaturen
+
+### `AssetGuid`
+```java
+public record AssetGuid(UUID uuid) implements Comparable<AssetGuid> {
+    public static AssetGuid newGuid()               // UUIDv7, monoton steigend
+    public static AssetGuid parse(String text)
+    public int version()
+    public long timestampMillis()
+}
+```
+
+### `AssetMeta`
+```java
+public record AssetMeta(AssetGuid guid, String importerId, ImportSettings settings) {
+    public static final String SIDECAR_EXTENSION = ".vmeta";
+    public static final String FORMAT_HEADER = "# KAGAYAKI asset meta v1";
+    public static Path sidecarOf(Path source)       // park.png -> park.png.vmeta
+    public static boolean isSidecar(Path path)
+    public String toText()
+    public static AssetMeta parse(String text)
+    public static AssetMeta read(Path sidecar) throws IOException
+    public void write(Path sidecar) throws IOException   // temp + ATOMIC_MOVE
+}
+```
+
+### `AssetGuidIndex`
+```java
+public final class AssetGuidIndex {
+    public static final String REFERENCE_PREFIX = "guid:";
+    public AssetGuidIndex(Path root, Function<Path, String> importerIdResolver)
+    public ScanReport scan() throws IOException
+    public void moveAsset(Path fromRelative, Path toRelative) throws IOException
+    public Optional<AssetGuid> guidOf(Path relativePath)
+    public Optional<Path> pathOf(AssetGuid guid)
+    public Optional<AssetMeta> metaOf(AssetGuid guid)
+    public String referenceOf(Path relativePath)    // "guid:<uuid>"
+    public Optional<Path> resolve(String reference)
+    public Path root()
+    public int size()
+    public record ScanReport(List<Path> created, List<Path> relinked, List<Path> duplicated, List<Path> orphaned)
+}
+```
+
+### `ImportSettings`
+```java
+public final class ImportSettings {
+    public static final ImportSettings EMPTY;
+    public static ImportSettings of(Map<String, String> values)
+    public ImportSettings with(String key, String value)
+    public String get(String key, String defaultValue)
+    public int getInt(String key, int defaultValue)
+    public boolean getBoolean(String key, boolean defaultValue)
+    public SortedMap<String, String> asMap()
+    public byte[] canonicalBytes()                  // "key=value\n", sortiert, UTF-8
+    public ContentHash hash()
+}
+```
+
+### `DurableKvStore`
+```java
+public final class DurableKvStore implements AutoCloseable {
+    public static DurableKvStore open(Path file) throws IOException
+    public Optional<byte[]> get(String key)
+    public List<String> keys()
+    public int size()
+    public Transaction begin()
+    public long logSizeBytes() throws IOException
+    public long discardedTailBytes()                // beim Öffnen verworfener, abgerissener Rest
+    public void compact() throws IOException
+    public void close() throws IOException
+    public final class Transaction {
+        public Transaction put(String key, byte[] value)
+        public Transaction delete(String key)
+        public int size()
+        public void commit() throws IOException
+        public void rollback()
+    }
+}
+```
+
+### `ImportRecord`
+```java
+public record ImportRecord(AssetGuid guid, String sourcePath, String importerId, int importerVersion,
+        ContentHash settingsHash, ContentHash sourceHash, SortedMap<String, ContentHash> artifacts) {
+    public boolean isUpToDate(int currentImporterVersion, ContentHash currentSettingsHash,
+            ContentHash currentSourceHash)
+    public byte[] encode()
+    public static ImportRecord decode(byte[] data)
+}
+```
+
+### `ImportDatabase`
+```java
+public final class ImportDatabase implements AutoCloseable {
+    public static final String RELATIVE_PATH = ".kagayaki/import.db";
+    public static ImportDatabase open(Path projectRoot) throws IOException
+    public static ImportDatabase openFile(Path dbFile) throws IOException
+    public Optional<ImportRecord> get(AssetGuid guid)
+    public List<ImportRecord> records()
+    public int size()
+    public Batch begin()
+    public void compact() throws IOException
+    public long discardedTailBytes()
+    public void close() throws IOException
+    public static final class Batch {
+        public Batch put(ImportRecord record)
+        public Batch remove(AssetGuid guid)
+        public int size()
+        public void commit() throws IOException
+        public void rollback()
+    }
+}
+```
+
+### `AssetImporter`, `ImportContext`, `ImportResult`
+```java
+public interface AssetImporter {
+    String id();
+    int version();
+    void importAsset(byte[] source, ImportSettings settings, ImportContext context);
+    static ImportResult execute(AssetImporter importer, AssetGuid guid, byte[] source, ImportSettings settings)
+}
+
+public final class ImportContext {
+    public ImportContext(AssetGuid guid)
+    public AssetGuid guid()
+    public void writeArtifact(String name, byte[] data)   // [a-z0-9._/-], eindeutig
+    public void dependsOn(AssetGuid other)
+    public boolean isSealed()
+}
+
+public record ImportResult(AssetGuid guid, String importerId, int importerVersion, ContentHash sourceHash,
+        ContentHash settingsHash, SortedMap<String, byte[]> artifacts, SortedSet<AssetGuid> dependencies) {
+    public byte[] artifact(String name)
+    public SortedMap<String, ContentHash> artifactHashes()
+    public ContentHash fingerprint()
+    public ImportRecord toRecord(String sourcePath)
+}
+```
+
+### `PpmTextureImporter`
+```java
+public final class PpmTextureImporter implements AssetImporter {
+    public static final String ID = "kagayaki.texture.netpbm";
+    public static final String ARTIFACT = "texture.rgba";   // "KTEX", w, h, mips (LE) + RGBA8-Mipkette
+    public PpmTextureImporter()
+}
+```
+
+### `AssetDependencyGraph`
+```java
+public final class AssetDependencyGraph {
+    public enum Kind { SOURCE, SETTINGS, IMPORT, ARTIFACT }
+    public record Node(Kind kind, AssetGuid guid, String name) implements Comparable<Node> {
+        public static Node source(AssetGuid guid)
+        public static Node settings(AssetGuid guid)
+        public static Node importOf(AssetGuid guid)
+        public static Node artifact(AssetGuid guid, String name)
+    }
+    public AssetDependencyGraph()
+    public void addNode(Node node)
+    public void addEdge(Node from, Node to)          // to hängt von from ab; Zyklus -> IllegalArgumentException
+    public void replaceInputs(Node target, Collection<Node> newInputs)
+    public void removeEdge(Node from, Node to)
+    public void removeNode(Node node)
+    public boolean contains(Node node)
+    public Set<Node> dependentsOf(Node node)
+    public Set<Node> inputsOf(Node node)
+    public int nodeCount()
+    public int edgeCount()
+    public List<Node> invalidate(Collection<Node> changed)            // transitive Hülle, topologisch
+    public List<AssetGuid> importsAffectedBy(Collection<Node> changed)
+}
+```
+
+### `SourceAsset` & `AssetImportPipeline`
+```java
+public record SourceAsset(AssetGuid guid, String path, String importerId, ImportSettings settings, byte[] bytes) {
+}
+
+public final class AssetImportPipeline {
+    public AssetImportPipeline(ImportDatabase database, AssetDependencyGraph graph,
+            Function<AssetGuid, SourceAsset> sources)
+    public void registerImporter(AssetImporter importer)
+    public List<AssetGuid> importAll(Collection<AssetGuid> guids) throws IOException
+    public List<AssetGuid> reimportChanged(Collection<AssetGuid> changed) throws IOException
+    public Optional<ImportResult> latestResult(AssetGuid guid)
+    public List<AssetGuid> importHistory()
+    public AssetDependencyGraph graph()
+}
+```
+
+### `AssetCache` & `AssetHandle`
+```java
+public final class AssetCache<T> {
+    public AssetCache(Executor loadExecutor, Function<AssetGuid, T> loader, Consumer<? super T> unloader)
+    public AssetHandle<T> acquire(AssetGuid guid)    // blockiert nie
+    public int referenceCount(AssetGuid guid)
+    public int size()
+    public int residentCount()
+    public long loadCount()
+    public long unloadCount()
+    public List<AssetGuid> orphanedResources()       // Leak-Prüfung
+}
+
+public final class AssetHandle<T> implements AutoCloseable {
+    public enum State { LOADING, READY, FAILED, RELEASED }
+    public AssetGuid guid()
+    public State state()
+    public boolean isReady()
+    public T getNow()                                 // null solange nicht READY
+    public Optional<Throwable> error()
+    public T await() throws InterruptedException, ExecutionException
+    public T await(Duration timeout) throws InterruptedException, ExecutionException, TimeoutException
+    public AssetHandle<T> onReady(Consumer<? super T> callback)
+    public AssetHandle<T> onError(Consumer<? super Throwable> callback)
+    public AssetHandle<T> retain()
+    public void release()                             // idempotent; letzter Release entlädt
+    public boolean isReleased()
+    public void close()
+}
+```
+
+### `AssetIoScheduler`
+```java
+public final class AssetIoScheduler implements AutoCloseable {
+    public enum Priority { IMMEDIATE, SCENE, PREFETCH, BACKGROUND }
+    @FunctionalInterface
+    public interface IoRead { byte[] read() throws IOException; }
+    public AssetIoScheduler(int maxConcurrentReads, Executor decodeExecutor)
+    public CompletableFuture<byte[]> submitRead(Priority priority, IoRead read)
+    public <T> CompletableFuture<T> submit(Priority priority, IoRead read, Function<byte[], T> decoder)
+    public int queuedCount(Priority priority)
+    public int queuedCount()
+    public int maxObservedConcurrentReads()
+    public long completedReads()
+    public void close()                               // wartende Aufträge -> CancellationException
+}
+```
+
+## Architektur-Hinweise
+- **MVStore-Ersatz (`#5622`)**: H2-MVStore wäre eine neue Gradle-Abhängigkeit. `DurableKvStore` bietet die benötigte
+  Semantik (atomare Mehrschlüssel-Transaktionen, Dauerhaftigkeit per `FileChannel.force`, Recovery ohne Teilzustände,
+  Kompaktierung per Snapshot + `ATOMIC_MOVE`) in ~400 Zeilen reinem Java. Ein Batch = ein CRC32C-geschützter
+  Datensatz; abgerissene/ungültige Enden werden beim Öffnen abgeschnitten. Der gesamte Datenbestand liegt im Speicher
+  (Import-Datenbanken sind klein: ein Eintrag je Quell-Asset).
+- **GUID-Stabilität (`#5623`)**: Referenzen in Skripten verwenden `guid:<uuid>`. Die Neuzuordnung verwaister
+  Sidecars nutzt die im `AssetGuidIndex` gemerkten Inhalts-Hashes des letzten Scans (also innerhalb einer laufenden
+  Studio-Sitzung); nach einem Neustart greift sie nur, wenn die Sidecar mitverschoben wurde.
+- **Determinismus (`#5624`)**: Java kann reine Funktionen nicht erzwingen; der Vertrag wird durch Kopie der Quellbytes,
+  versiegelten Kontext, validierte Artefaktnamen und kanonisch sortierte Ergebnisse unterstützt. Importer sollen
+  Ganzzahl-Arithmetik verwenden (siehe `PpmTextureImporter`).
+- **Inkrementalität (`#5625`)**: Kanten `SOURCE/SETTINGS → IMPORT → ARTIFACT`, Asset-Abhängigkeiten als
+  `IMPORT(dep) → IMPORT(asset)`. Ein abhängiger Import läuft nur, wenn eine Eingabe sich tatsächlich geändert hat
+  (Artefakt-Hashes oder Abhängigkeitsmenge des Vorgängers), sonst greift Early Cutoff.
+- **Threading (`#5626`, `#5627`)**: `AssetCache.acquire` und alle `AssetHandle`-Abfragen außer `await` blockieren nie.
+  `AssetIoScheduler` nutzt eigene Daemon-Lese-Worker (Anzahl = Plattenslot-Limit); als `loadExecutor` eines
+  `AssetCache` kann z. B. ein Adapter auf `submit(Priority.SCENE, …)` oder das Job-System dienen.

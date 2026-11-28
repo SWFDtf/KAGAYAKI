@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.185** offene Ziele (`[ ]`) (**16** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.179** offene Ziele (`[ ]`) (**22** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 32 | 141 | 173 |
+| `[P0]` | 38 | 135 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.037** | **5.185** | **6.222** |
+| **Summe** | **1.043** | **5.179** | **6.222** |
 
 ## Legende
 
@@ -5833,12 +5833,12 @@
 
 ## Kapitel 24 (`#5622`–`#5821`): Asset-Pipeline, Import-Bridge (glTF/Spine/Live2D/Tiled/USD), Caching & Streaming
 
-- [ ] **#5622** `[P0]` `de.swfdtf.assets` — **Import-Datenbank `ImportDatabase` auf MVStore:** Verwaltet pro Quell-Asset GUID, Importer-Version, Einstellungs-Hash, Quell-Hash und erzeugte Artefakte transaktional in einer eingebetteten MVStore-Datei unter `.kagayaki/import.db`. *Akzeptanz:* `ImportDatabaseTest` übersteht einen simulierten Absturz mitten im Batch ohne inkonsistente Einträge.
-- [ ] **#5623** `[P0]` `de.swfdtf.assets` — **Stabile Asset-GUIDs über `.vmeta`-Sidecars:** Legt neben jeder Quelldatei eine `.vmeta`-Datei mit UUIDv7, Importer-ID und Einstellungen an, sodass Referenzen Umbenennungen und Verschiebungen überleben. *Akzeptanz:* Verschieben von `bg/park.png` nach `bg/day/park.png` lässt alle Skriptreferenzen gültig.
-- [ ] **#5624** `[P0]` `de.swfdtf.assets` — **Deterministischer Importer-Vertrag `AssetImporter`:** Definiert Importer als reine Funktion aus Quellbytes, Einstellungen und Importer-Version, deren Ausgaben ausschließlich über `ImportContext` geschrieben werden. *Akzeptanz:* Zwei Importläufe desselben Assets auf verschiedenen Rechnern erzeugen bitidentische Artefakte.
-- [ ] **#5625** `[P0]` `de.swfdtf.assets` — **Asset-Abhängigkeitsgraph `AssetDependencyGraph`:** Speichert gerichtete Kanten zwischen Quellen, Artefakten und Importeinstellungen und invalidiert bei Änderungen transitiv nur betroffene Knoten. *Akzeptanz:* Änderung eines Tilesets reimportiert genau die drei abhängigen Karten, sonst nichts.
-- [ ] **#5626** `[P0]` `de.swfdtf.assets` — **Asynchroner Referenz-Handle `AssetHandle<T>`:** Kapselt Ladezustand, Referenzzähler und Fehlerzustand eines Assets und erlaubt `await`, Callbacks und synchrones Abfragen ohne Blockieren des Render-Threads. *Akzeptanz:* Freigabe des letzten Handles entlädt das Asset; Leak-Test meldet null verwaiste Ressourcen.
-- [ ] **#5627** `[P0]` `de.swfdtf.assets` — **Prioritäts-I/O-Planer `AssetIoScheduler`:** Ordnet Lese- und Dekodieraufträge in Prioritätsklassen (sofort, Szene, Prefetch, Hintergrund) und begrenzt gleichzeitige Plattenzugriffe. *Akzeptanz:* Szenenkritisches Asset überholt 500 wartende Prefetch-Aufträge in unter 5 ms.
+- [x] **#5622** `[P0]` `de.swfdtf.assets` — **Import-Datenbank `ImportDatabase` auf MVStore:** Verwaltet pro Quell-Asset GUID, Importer-Version, Einstellungs-Hash, Quell-Hash und erzeugte Artefakte transaktional in einer eingebetteten MVStore-Datei unter `.kagayaki/import.db`. *Akzeptanz:* `ImportDatabaseTest` übersteht einen simulierten Absturz mitten im Batch ohne inkonsistente Einträge.
+- [x] **#5623** `[P0]` `de.swfdtf.assets` — **Stabile Asset-GUIDs über `.vmeta`-Sidecars:** Legt neben jeder Quelldatei eine `.vmeta`-Datei mit UUIDv7, Importer-ID und Einstellungen an, sodass Referenzen Umbenennungen und Verschiebungen überleben. *Akzeptanz:* Verschieben von `bg/park.png` nach `bg/day/park.png` lässt alle Skriptreferenzen gültig.
+- [x] **#5624** `[P0]` `de.swfdtf.assets` — **Deterministischer Importer-Vertrag `AssetImporter`:** Definiert Importer als reine Funktion aus Quellbytes, Einstellungen und Importer-Version, deren Ausgaben ausschließlich über `ImportContext` geschrieben werden. *Akzeptanz:* Zwei Importläufe desselben Assets auf verschiedenen Rechnern erzeugen bitidentische Artefakte.
+- [x] **#5625** `[P0]` `de.swfdtf.assets` — **Asset-Abhängigkeitsgraph `AssetDependencyGraph`:** Speichert gerichtete Kanten zwischen Quellen, Artefakten und Importeinstellungen und invalidiert bei Änderungen transitiv nur betroffene Knoten. *Akzeptanz:* Änderung eines Tilesets reimportiert genau die drei abhängigen Karten, sonst nichts.
+- [x] **#5626** `[P0]` `de.swfdtf.assets` — **Asynchroner Referenz-Handle `AssetHandle<T>`:** Kapselt Ladezustand, Referenzzähler und Fehlerzustand eines Assets und erlaubt `await`, Callbacks und synchrones Abfragen ohne Blockieren des Render-Threads. *Akzeptanz:* Freigabe des letzten Handles entlädt das Asset; Leak-Test meldet null verwaiste Ressourcen.
+- [x] **#5627** `[P0]` `de.swfdtf.assets` — **Prioritäts-I/O-Planer `AssetIoScheduler`:** Ordnet Lese- und Dekodieraufträge in Prioritätsklassen (sofort, Szene, Prefetch, Hintergrund) und begrenzt gleichzeitige Plattenzugriffe. *Akzeptanz:* Szenenkritisches Asset überholt 500 wartende Prefetch-Aufträge in unter 5 ms.
 - [ ] **#5628** `[P1]` `de.swfdtf.assets` — **BLAKE3-Inhalts-Hashing `ContentHasher`:** Berechnet Inhalts-Hashes von Quellen und Artefakten mit BLAKE3 über Memory-Mapping und paralleler Baumverarbeitung. *Akzeptanz:* Hashing von 2 GB Quelldaten dauert auf 8 Kernen unter 1,5 s.
 - [ ] **#5629** `[P1]` `de.swfdtf.assets` — **Entprellter Reimport bei Dateiänderung:** Überwacht Asset-Ordner per `WatchService`, bündelt Ereignisse über 300 ms und reimportiert nur Dateien mit geändertem Inhalts-Hash. *Akzeptanz:* Speichern in einem Bildeditor löst genau einen Reimport aus, auch bei mehrfachen Schreibvorgängen.
 - [ ] **#5630** `[P1]` `de.swfdtf.assets` — **Inhaltsadressierter Artefakt-Cache `ArtifactCache`:** Legt Importergebnisse unter ihrem Cache-Schlüssel in `.kagayaki/cache` ab, sodass identische Eingaben nie erneut verarbeitet werden. *Akzeptanz:* Löschen und Neuerzeugen der Import-Datenbank stellt alle Artefakte ohne Importerlauf aus dem Cache wieder her.
