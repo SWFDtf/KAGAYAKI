@@ -50,13 +50,13 @@ public final class QualityAssuranceAndReleaseServices {
     public static final class RoadmapProgressReporter {
 
         private static final Pattern GOAL_LINE =
-                Pattern.compile("^- \\[([ xX])\\] \\*\\*#\\d+\\*\\* `\\[(P[0-3])\\]`");
+                Pattern.compile("^- \\[([ xX])\\] \\*\\*#\\d+\\*\\* `\\[(P[0-5])\\]`");
 
         /**
          * Aggregated priority progress statistics ({@code #0982}).
          *
-         * @param completedByPriority completed count keyed by priority ({@code P0..P3})
-         * @param openByPriority      open count keyed by priority ({@code P0..P3})
+         * @param completedByPriority completed count keyed by priority ({@code P0..P5})
+         * @param openByPriority      open count keyed by priority ({@code P0..P5})
          */
         public record RoadmapSummary(
                 Map<String, Integer> completedByPriority,
@@ -79,7 +79,7 @@ public final class QualityAssuranceAndReleaseServices {
                 StringBuilder sb = new StringBuilder();
                 sb.append("| Priority | Completed | Open | Total |\n");
                 sb.append("| :--- | ---: | ---: | ---: |\n");
-                for (String p : List.of("P0", "P1", "P2", "P3")) {
+                for (String p : List.of("P0", "P1", "P2", "P3", "P4", "P5")) {
                     int done = completedByPriority.getOrDefault(p, 0);
                     int open = openByPriority.getOrDefault(p, 0);
                     sb.append("| ").append(p).append(" | ").append(done).append(" | ").append(open)

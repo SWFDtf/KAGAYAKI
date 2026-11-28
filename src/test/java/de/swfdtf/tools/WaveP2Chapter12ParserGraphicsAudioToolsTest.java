@@ -242,6 +242,14 @@ class WaveP2Chapter12ParserGraphicsAudioToolsTest {
         Path repoRoot = Path.of("").toAbsolutePath().normalize();
         var roadmap = RoadmapProgressReporter.summarizeZieleMarkdown(repoRoot.resolve("ZIELE.md"));
         assertTrue(roadmap.formatMarkdownTable().contains("| P2 |"));
+        assertTrue(roadmap.formatMarkdownTable().contains("| P5 |"));
+        int doneTotal = roadmap.completedByPriority().values().stream().mapToInt(Integer::intValue).sum();
+        int openTotal = roadmap.openByPriority().values().stream().mapToInt(Integer::intValue).sum();
+        assertTrue(doneTotal + openTotal >= 6_222, "ZIELE.md must list at least 6,222 goals");
+        assertTrue(roadmap.openByPriority().getOrDefault("P4", 0)
+                + roadmap.completedByPriority().getOrDefault("P4", 0) > 0);
+        assertTrue(roadmap.openByPriority().getOrDefault("P5", 0)
+                + roadmap.completedByPriority().getOrDefault("P5", 0) > 0);
 
         var brokenLinks = RepositoryLinkChecker.checkRelativeLinks(repoRoot, List.of(
                 repoRoot.resolve("README.md"),
