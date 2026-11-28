@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.191** offene Ziele (`[ ]`) (**10** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.185** offene Ziele (`[ ]`) (**16** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 26 | 147 | 173 |
+| `[P0]` | 32 | 141 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.031** | **5.191** | **6.222** |
+| **Summe** | **1.037** | **5.185** | **6.222** |
 
 ## Legende
 
@@ -1907,12 +1907,12 @@
 
 ### Ausbau v2.x–v3.x (`#2222`–`#2421`): Delta-Snapshots, Branching-Timeline-Saves, Konflikt-Merge, Cross-Save-Verschlüsselung & Replays
 
-- [ ] **#2222** `[P0]` `de.swfdtf.state` — **Binäres KStateV2-Containerformat mit LEB128-Varints und MemorySegment-Header:** Ersetzt JSON für Produktions-Snapshots durch ein 64-Byte-aligned Binärformat mit Magic-Bytes `KST2`, Schema-Fingerprint und CRC32C-Header-Prüfsumme über Java-21-`MemorySegment`. *Akzeptanz:* `KStateV2CodecTest` serialisiert 10.000 State-Keys in <1,5 ms und lehnt manipulierte Header-Bytes mit `CorruptSaveHeaderException` ab.
-- [ ] **#2223** `[P0]` `de.swfdtf.state` — **Persistenter 32-Wege-HAMT-State-Graph mit Copy-on-Write:** Implementiert `PersistentStateTrie` als unveränderliche Hash-Array-Mapped-Trie-Struktur mit Structural-Sharing über Bitmap-indizierte Knoten-Arrays. *Akzeptanz:* 1.000 aufeinanderfolgende Mutationen teilen >=92 % der Baumknoten im JUnit-Heap-Test und forken Snapshots in O(1) ohne Tiefenkopie.
-- [ ] **#2224** `[P0]` `de.swfdtf.state` — **Content-Addressable Merkle-DAG für Branching-Timeline-Save-Trees:** Speichert jeden Story-Checkpoint als unveränderlichen `TimelineNode` mit `BLAKE3`-Inhaltshash, Eltern-Links und Choice-Edge-Metadaten statt linearer Slot-Listen. *Akzeptanz:* Identische Spielzustände zweier konvergierender Äste deduplizieren ihren Payload-Hash automatisch im `MerkleTimelineDagTest`.
-- [ ] **#2225** `[P0]` `de.swfdtf.state` — **Deterministischer Drei-Wege-Merge-Resolver über Vektoruhren und LCA-Basis:** Vergleicht lokalen und Remote-Save-DAG anhand des niedrigsten gemeinsamen Vorfahren (`LCA`) plus `VectorClock` zur feldweisen automatischen Konfliktauflösung. *Akzeptanz:* `ThreeWayMergeEngineTest` führt disjunkte Branch-Fortschritte sowie `PersistentAccess`-Flags zweier Geräte ohne Datenverlust zusammen.
-- [ ] **#2226** `[P0]` `de.swfdtf.state` — **AEAD-Cross-Save-Verschlüsselung mit XChaCha20-Poly1305 und HKDF-SHA256:** Schützt Save-Payloads gegen Vertraulichkeitsverlust und Manipulation bei gebundener Authentifizierung des Klartext-Metadaten-Headers als Associated Data (`AAD`). *Akzeptanz:* Jedes modifizierte Byte im Ciphertext oder AAD-Header scheitert deterministisch mit `AEADBadTagException` im Cross-Platform-Roundtrip.
-- [ ] **#2227** `[P0]` `de.swfdtf.core` — **Deterministische FrameClock- und InputReplayStream-Entkopplung im GameLoop:** Fixiert die Logik-Schrittweite unabhängig von Render-FPS und zeichnet sämtliche Spieler-Inputs, Choice-Indizes und PRNG-Abrufe tick-genau auf. *Akzeptanz:* Zweimaliges Abspielen eines 10.000-Tick-Inputs liefert bit-identische `XXH3-64`-State-Hashes unter variierender Framerate (30 vs. 240 FPS).
+- [x] **#2222** `[P0]` `de.swfdtf.state` — **Binäres KStateV2-Containerformat mit LEB128-Varints und MemorySegment-Header:** Ersetzt JSON für Produktions-Snapshots durch ein 64-Byte-aligned Binärformat mit Magic-Bytes `KST2`, Schema-Fingerprint und CRC32C-Header-Prüfsumme über Java-21-`MemorySegment`. *Akzeptanz:* `KStateV2CodecTest` serialisiert 10.000 State-Keys in <1,5 ms und lehnt manipulierte Header-Bytes mit `CorruptSaveHeaderException` ab.
+- [x] **#2223** `[P0]` `de.swfdtf.state` — **Persistenter 32-Wege-HAMT-State-Graph mit Copy-on-Write:** Implementiert `PersistentStateTrie` als unveränderliche Hash-Array-Mapped-Trie-Struktur mit Structural-Sharing über Bitmap-indizierte Knoten-Arrays. *Akzeptanz:* 1.000 aufeinanderfolgende Mutationen teilen >=92 % der Baumknoten im JUnit-Heap-Test und forken Snapshots in O(1) ohne Tiefenkopie.
+- [x] **#2224** `[P0]` `de.swfdtf.state` — **Content-Addressable Merkle-DAG für Branching-Timeline-Save-Trees:** Speichert jeden Story-Checkpoint als unveränderlichen `TimelineNode` mit `BLAKE3`-Inhaltshash, Eltern-Links und Choice-Edge-Metadaten statt linearer Slot-Listen. *Akzeptanz:* Identische Spielzustände zweier konvergierender Äste deduplizieren ihren Payload-Hash automatisch im `MerkleTimelineDagTest`.
+- [x] **#2225** `[P0]` `de.swfdtf.state` — **Deterministischer Drei-Wege-Merge-Resolver über Vektoruhren und LCA-Basis:** Vergleicht lokalen und Remote-Save-DAG anhand des niedrigsten gemeinsamen Vorfahren (`LCA`) plus `VectorClock` zur feldweisen automatischen Konfliktauflösung. *Akzeptanz:* `ThreeWayMergeEngineTest` führt disjunkte Branch-Fortschritte sowie `PersistentAccess`-Flags zweier Geräte ohne Datenverlust zusammen.
+- [x] **#2226** `[P0]` `de.swfdtf.state` — **AEAD-Cross-Save-Verschlüsselung mit XChaCha20-Poly1305 und HKDF-SHA256:** Schützt Save-Payloads gegen Vertraulichkeitsverlust und Manipulation bei gebundener Authentifizierung des Klartext-Metadaten-Headers als Associated Data (`AAD`). *Akzeptanz:* Jedes modifizierte Byte im Ciphertext oder AAD-Header scheitert deterministisch mit `AEADBadTagException` im Cross-Platform-Roundtrip.
+- [x] **#2227** `[P0]` `de.swfdtf.core` — **Deterministische FrameClock- und InputReplayStream-Entkopplung im GameLoop:** Fixiert die Logik-Schrittweite unabhängig von Render-FPS und zeichnet sämtliche Spieler-Inputs, Choice-Indizes und PRNG-Abrufe tick-genau auf. *Akzeptanz:* Zweimaliges Abspielen eines 10.000-Tick-Inputs liefert bit-identische `XXH3-64`-State-Hashes unter variierender Framerate (30 vs. 240 FPS).
 - [ ] **#2228** `[P1]` `de.swfdtf.state` — **BinaryDeltaEncoder mit Byte-Patching zwischen KStateV2-Keyframes:** Berechnet kompakte Binär-Deltas auf Knoten- und Segment-Ebene zwischen aufeinanderfolgenden Snapshots inklusive Zstd-Frame-Kompression. *Akzeptanz:* Typische Dialog-Fortschritte belegen <512 Bytes je Delta-Eintrag bei 100 % verlustfreier Rekonstruktion über 64 Delta-Hops.
 - [ ] **#2229** `[P1]` `de.swfdtf.state` — **Copy-on-Write-Arena für große Byte- und Float-Arrays:** Lagert umfangreiche Spielzustandspuffer (z. B. Minispiel-Karten oder Prozedural-Grids) in 4-KiB-CoW-Speicherseiten mit atomarem Referenzzähler aus. *Akzeptanz:* Änderung eines einzelnen Grid-Werts kopiert maximal eine 4-KiB-Seite statt des gesamten 4-MB-Arrays.
 - [ ] **#2230** `[P1]` `de.swfdtf.state` — **Epoch-Based-Reclaimer für verwaiste CoW-Trie-Knoten:** Gibt nicht mehr referenzierte HAMT- und Arena-Blöcke ohne Stop-the-World-Pause sicher frei, sobald alle aktiven Reader-Epochen abgeschlossen sind. *Akzeptanz:* 100.000 parallele Snapshot-Reads und -Writes laufen unter JUnit-Concurrency-Stresstest ohne `UseAfterFree` oder Speicherleck.

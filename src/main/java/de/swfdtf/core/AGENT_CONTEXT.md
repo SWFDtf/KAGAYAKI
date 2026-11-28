@@ -52,6 +52,11 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `FrameLinearArena` | `final class` | Zero-GC-Bump-Allocator auf einem nativen Off-Heap-Block (`ofConfined`/`ofShared`), Offsets statt Objekte, Reset per `endFrame()` am Tick-Ende (`#3426`). |
 | `FrameLinearArena.Mode` | `enum` | Thread-Modell der Arena (`CONFINED`, `SHARED`). |
 | `OffHeapBlockPool` | `final class` | Thread-sicherer Pool gleich großer, alignierter Off-Heap-Blöcke (Slab-Reservierung, Freiliste, genullte Ausgabe) — Speicher der ECS-Chunks (`#3426`, `#3423`). |
+| `Xxh3` | `final class` | Reine Java-`XXH3-64`-Implementierung (xxHash 0.8, Seed-Variante), geprüft gegen die offiziellen Sanity-Vektoren (`#2227`). |
+| `FrameClock` | `final class` | Deterministische Logik-Uhr mit exaktem ganzzahligem Akkumulator (`ns × Tickrate`), Max-Ticks pro Frame, `alpha()`, `droppedTicks()` (`#2227`). |
+| `InputReplayStream` | `final class` | Tick-genaue Aufzeichnung von Inputs, Choice-Indizes und PRNG-Abrufen (`Kind`, `Event`) mit kompaktem `KIR1`-Binärformat (`#2227`). |
+| `DeterministicGameLoop` | `final class` | Headless Game-Loop aus `FrameClock` + `InputReplayStream` (Aufnahme/Wiedergabe, SplitMix64-PRNG mit Desync-Erkennung, XXH3-64-State-Hash pro Tick) (`#2227`). |
+| `DeterministicGameLoop.Simulation` / `LiveInput` / `TickContext` | `interface` / `@FunctionalInterface` / `final class` | Spiellogik-Vertrag (`step`, `snapshot`), Live-Input-Quelle und Tick-Kontext (`inputs`, `choice`, `nextLong`, `nextInt`). |
 
 ## Öffentliche API-Signaturen
 
@@ -431,6 +436,59 @@ public final class OffHeapBlockPool implements AutoCloseable {
     @Override public void close()
 }
 ```
+
+### P0-Welle 3: `FrameClock`, `InputReplayStream`, `DeterministicGameLoop`, `Xxh3` (#2227)
+```java
+public final class Xxh3 {
+    public static long hash64(byte[] data)
+    public static long hash64(byte[] data, int offset, int length, long seed)
+}
+
+public final class FrameClock {
+    public FrameClock(int ticksPerSecond, int maxTicksPerFrame)
+    public int advance(long frameNanos)               // fällige Ticks dieses Frames
+    public double alpha()
+    public double tickSeconds()
+    public int ticksPerSecond()
+    public long tickCount()
+    public long droppedTicks()
+    public void reset()
+}
+
+public final class InputReplayStream {
+    public enum Kind { INPUT, CHOICE, RANDOM }
+    public record Event(long tick, Kind kind, long value) { public int action(); public int inputValue(); }
+    public InputReplayStream(long seed)
+    public void recordInput(long tick, int action, int value)
+    public void recordChoice(long tick, int index)
+    public void recordRandom(long tick, long value)
+    public void completeTick(long tick)
+    public void append(Event event)
+    public long seed()
+    public long tickCount()
+    public List<Event> events()
+    public byte[] toBytes()
+    public static InputReplayStream fromBytes(byte[] data)
+}
+
+public final class DeterministicGameLoop {
+    public interface Simulation { void step(TickContext context); byte[] snapshot(); }
+    @FunctionalInterface public interface LiveInput { void sample(long tick, InputReplayStream stream); }
+    public static DeterministicGameLoop recording(Simulation simulation, FrameClock clock, long seed,
+                                                  LiveInput liveInput, long tickLimit)
+    public static DeterministicGameLoop replaying(Simulation simulation, FrameClock clock, InputReplayStream stream)
+    public int runFrame(long frameNanos)
+    public boolean finished()
+    public long tick()
+    public long[] stateHashes()                        // XXH3-64 je Tick
+    public InputReplayStream stream()
+    public FrameClock clock()
+    public final class TickContext { long tick(); double tickSeconds(); List<InputReplayStream.Event> inputs();
+                                     int choice(); long nextLong(); int nextInt(int bound); }
+}
+```
+Hinweis: `EngineApplication` nutzt weiterhin `GameClock`; `DeterministicGameLoop` ist der headless, replay-fähige
+Loop-Kern (Integration in die Fenster-Laufzeit folgt mit dem `FrameDriver` aus Welle 5).
 
 ### Input-, WASD-, Physik- & Modal-Architekturvertrag (Wave P2-8)
 1. **Zentraler Input-Zyklus (`InputManager`)**: `beginFrame()` pollt verbundene Gamepads -> Events (`onKey`, `onMouseButtonWithTimestampNanos`, `onCursorPos`, `onScroll`, `onGamepadHotPlug`, `onWindowFocus`) puffern in `frameInputEvents` -> Konsumenten fragen Zustände über `KeybindingRemapper` (`isActionDown`, `isActionJustPressed`) ab -> `endFrame()` setzt flüchtige Edge-Flags & Event-Log zurück.

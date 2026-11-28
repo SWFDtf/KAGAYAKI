@@ -131,4 +131,22 @@ public class SimplePersistentAccess implements PersistentAccess {
     public synchronized Set<String> getUnlockedAchievements() {
         return Set.copyOf(unlockedAchievements);
     }
+
+    /**
+     * Returns an immutable copy of all read dialogue line identifiers ({@code #2225}).
+     *
+     * @return immutable copy of all read dialogue line identifiers
+     */
+    public synchronized Set<String> getReadLines() {
+        return Set.copyOf(readLines);
+    }
+
+    /**
+     * Returns an immutable copy of all custom persistent key-value pairs ({@code #2225}).
+     *
+     * @return immutable copy of all custom persistent key-value pairs
+     */
+    public synchronized Map<String, Object> getDataSnapshot() {
+        return Map.copyOf(data);
+    }
 }

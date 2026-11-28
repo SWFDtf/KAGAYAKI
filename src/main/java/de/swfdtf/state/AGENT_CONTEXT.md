@@ -58,6 +58,20 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SaveRepository` | `interface` | Storage-SPI-Interface (ohne `I`-Präfix) für `.ksav`-Persistenz (`InMemorySaveRepository`, `FileSaveRepository` mit `validateSlotId`, `.tmp`-Cleanup und `.bak`-Rotation). |
 | `StateCoreEnhancements` | `final class` | Enthält `TypeSafeStateView`, `ObservableStateBus` (mit Audit-Verlauf), `DeltaRollbackBuffer` (Delta-Replay & `history_clear`) und `ChapterEntryCheckpointService`. |
 | `SaveWorkflowServices` | `final class` | Enthält `SaveIntegrityAndCodec` (HMAC-SHA256, GZIP-Magie-Erkennung, `.vsave`-Pakete, `.corrupt`-Repair, Snapshot-Diff), `CloudSyncAndProfileManager`, `SaveWorkflowController`, `formatWasdArenaBadge` und `SessionResetCoordinator`. |
+| `KStateV2Codec` | `final class` | Binäres `KST2`-Containerformat (`#2222`): 64-Byte-Header (Magic, Version, Schema-Fingerprint FNV-1a-64, Längen, Payload-/Header-CRC32C), sortierte LEB128/ZigZag-Einträge, 64-Byte-Alignment; `byte[]`-Layout statt `MemorySegment` (Java-21-Preview). |
+| `KStateV2Codec.Snapshot` | `record` | Dekodierergebnis (`schemaFingerprint`, `values`). |
+| `CorruptSaveHeaderException` | `class` | Ungeprüfte Ausnahme für manipulierte/beschädigte `KST2`-Header, Längen oder Prüfsummen. |
+| `PersistentStateTrie` | `final class` | Unveränderlicher 32-Wege-HAMT (Bitmap-Knoten, Kollisionsknoten) mit Copy-on-Write-Pfadkopie, O(1)-`fork()` und `sharedNodeRatio`-Messung (`#2223`). |
+| `Blake3` | `final class` | Reine Java-BLAKE3-Implementierung (32-Byte-Hash, inkrementell), geprüft gegen offizielle Testvektoren (`#2224`). |
+| `ContentHash` | `final class` | Unveränderliche 32-Byte-BLAKE3-Inhaltsadresse (`of`, `fromBytes`, `toHex`, vorzeichenlos vergleichbar). |
+| `TimelineNode` | `record` | Inhaltsadressierter Story-Checkpoint (`id`, `payloadHash`, `parents`, `edge`); ID = BLAKE3 über Payload-Hash, Eltern und Kante. |
+| `TimelineNode.ChoiceEdge` | `record` | Choice-Kanten-Metadaten (`choiceId`, `optionIndex`, `label`), `none(label)` für Wurzel/Merge. |
+| `MerkleTimelineDag` | `final class` | Content-addressable Merkle-DAG mit Payload-Deduplizierung, `importFrom`-Vereinigung, Generationen, `ancestors`, deterministischem `lowestCommonAncestor` und `verify` (`#2224`). |
+| `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
+| `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
+| `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
+| `XChaCha20Poly1305` | `final class` | AEAD_XCHACHA20_POLY1305 (draft-irtf-cfrg-xchacha-03): eigene HChaCha20-Subkey-Ableitung + JDK-`ChaCha20-Poly1305` (`#2226`). |
+| `CrossSaveCipher` | `final class` | Cross-Save-Umschlag `KXS1` (Klartext-Header als AAD, 24-Byte-Nonce, HKDF-abgeleiteter Schlüssel); jede Manipulation → `AEADBadTagException` (`#2226`). |
 | `LocalizationAdvancedServices` | `final class` | Regionale Fallback-Ketten (`de_AT -> de -> default`), kulturabhängige Zeitstempel-Formatierung, Drop-In-`tl/<lang>/`-Packs, lokalisierte Asset-Swaps, idempotente Kontext-Extraktion, BOM/Windows-1252-Decode, Glossary-Consistency-Audit und `LocalizedMetadataRegistry`. |
 | `CloudSyncManifest` | `final class` | Deterministische plattformübergreifende Cloud-Sync-Manifeste mit relativen Unix-Pfaden, UTF-8-JSON, SHA-256-Prüfsummen und UTC-ISO-8601-Zeitstempeln (`#0530`). |
 
@@ -370,3 +384,117 @@ public class LocalizationManager {
 - `StateStore`: atomare `transaction(Consumer<StateStore>)`-Methode; `RelationshipAffinityTracker.setBounds(min, max)` und `addTierThresholdListener`.
 - `AchievementBackend` (`OfflineAchievementBackend`) sowie `SaveRepository` (`InMemorySaveRepository`, `FileSaveRepository` mit `cleanupOrphanedTempFiles` & `validateSlotId`).
 - `StateCoreEnhancements` & `SaveWorkflowServices`: Typsichere Nested Views, `BigDecimal`-Währungsarithmetik, `ObservableStateBus`, `DeltaRollbackBuffer`, HMAC-SHA256-Integrität, `.vsave`-Pakete, Cloud-Sync-Union-Merge, Profil-Trennung, Quick-Save-Ring `quick-1..quick-3`, Trash-Undo, Batch-Migration-QA sowie JSON-Schema in `docs/SAVE_SCHEMA.md`.
+
+### P0-Welle 3: Binär-Snapshots, HAMT, Merkle-DAG, Merge & Krypto (#2222–#2226)
+```java
+public final class KStateV2Codec {
+    public static final int HEADER_SIZE = 64;
+    public static final int FORMAT_VERSION = 2;
+    public record Snapshot(long schemaFingerprint, Map<String, Object> values) {}
+    public byte[] encode(Map<String, ?> state)
+    public byte[] encode(Map<String, ?> state, long schemaFingerprint)
+    public Snapshot decode(byte[] data)                // wirft CorruptSaveHeaderException
+    public static byte[] leb128(long value)
+}
+
+public final class PersistentStateTrie {
+    public static PersistentStateTrie empty()
+    public static PersistentStateTrie of(Map<String, ?> values)
+    public PersistentStateTrie put(String key, Object value)
+    public PersistentStateTrie remove(String key)
+    public Object get(String key)
+    public boolean containsKey(String key)
+    public int size()
+    public PersistentStateTrie fork()                  // O(1), teilt die Wurzel
+    public boolean sharesRootWith(PersistentStateTrie other)
+    public void forEach(BiConsumer<String, Object> action)
+    public int nodeCount()
+    public static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)
+}
+
+public final class Blake3 {
+    public static final int HASH_LENGTH = 32;
+    public static byte[] hash(byte[] input)
+    public Blake3 update(byte[] input, int offset, int length)
+    public byte[] digest()
+}
+
+public final class ContentHash implements Comparable<ContentHash> {
+    public static ContentHash of(byte[] data)
+    public static ContentHash fromBytes(byte[] hashBytes)
+    public byte[] toBytes()
+    public String toHex()
+}
+
+public record TimelineNode(ContentHash id, ContentHash payloadHash, List<ContentHash> parents, ChoiceEdge edge) {
+    public static TimelineNode create(ContentHash payloadHash, List<ContentHash> parents, ChoiceEdge edge)
+    public static ContentHash computeId(ContentHash payloadHash, List<ContentHash> parents, ChoiceEdge edge)
+    public record ChoiceEdge(String choiceId, int optionIndex, String label) {
+        public static ChoiceEdge none(String label)
+    }
+}
+
+public final class MerkleTimelineDag {
+    public synchronized TimelineNode commit(byte[] payload, List<ContentHash> parents, TimelineNode.ChoiceEdge edge)
+    public synchronized TimelineNode commitState(Map<String, ?> state, List<ContentHash> parents, TimelineNode.ChoiceEdge edge)
+    public synchronized Optional<TimelineNode> node(ContentHash id)
+    public synchronized Optional<byte[]> payload(ContentHash payloadHash)
+    public synchronized Map<String, Object> state(ContentHash nodeId)
+    public synchronized int nodeCount()
+    public synchronized int payloadCount()
+    public synchronized int generation(ContentHash nodeId)
+    public synchronized Set<ContentHash> ancestors(ContentHash nodeId)
+    public synchronized Optional<ContentHash> lowestCommonAncestor(ContentHash a, ContentHash b)
+    public int importFrom(MerkleTimelineDag other)
+    public synchronized boolean verify()
+}
+
+public final class VectorClock {
+    public enum Order { BEFORE, AFTER, EQUAL, CONCURRENT }
+    public static VectorClock empty()
+    public static VectorClock of(Map<String, Long> counters)
+    public VectorClock increment(String deviceId)
+    public VectorClock merge(VectorClock other)
+    public Order compare(VectorClock other)
+    public long get(String deviceId)
+    public Map<String, Long> counters()
+}
+
+public final class ThreeWayMergeEngine {
+    public enum Resolution { LOCAL, REMOTE, SAME, CLOCK_LOCAL, CLOCK_REMOTE, COMBINED }
+    public record FieldDecision(String key, Resolution resolution, Object value) {}
+    public record FieldMerge(Map<String, Object> state, List<FieldDecision> conflicts) {}
+    public record MergeResult(ContentHash head, Optional<ContentHash> base, Map<String, Object> state,
+                              VectorClock clock, List<FieldDecision> conflicts) {}
+    public MergeResult merge(MerkleTimelineDag dag, ContentHash localHead, VectorClock localClock,
+                             ContentHash remoteHead, VectorClock remoteClock, String mergingDevice)
+    public FieldMerge mergeFields(Map<String, ?> base, Map<String, ?> local, Map<String, ?> remote,
+                                  VectorClock localClock, VectorClock remoteClock)
+    public List<FieldDecision> mergePersistent(PersistentAccess base, PersistentAccess local, PersistentAccess remote,
+                                               VectorClock localClock, VectorClock remoteClock, PersistentAccess target)
+}
+
+public final class Hkdf {
+    public static byte[] extract(byte[] salt, byte[] ikm)
+    public static byte[] expand(byte[] prk, byte[] info, int length)
+    public static byte[] derive(byte[] salt, byte[] ikm, byte[] info, int length)
+}
+
+public final class XChaCha20Poly1305 {
+    public static final int KEY_LENGTH = 32, NONCE_LENGTH = 24, TAG_LENGTH = 16;
+    public static byte[] encrypt(byte[] key, byte[] nonce, byte[] aad, byte[] plaintext)
+    public static byte[] decrypt(byte[] key, byte[] nonce, byte[] aad, byte[] ciphertext) throws AEADBadTagException
+    public static byte[] hChaCha20(byte[] key, byte[] nonce16)
+}
+
+public final class CrossSaveCipher {
+    public static final String HKDF_INFO = "KAGAYAKI/cross-save/v1";
+    public record Opened(byte[] header, byte[] payload) {}
+    public CrossSaveCipher(byte[] masterSecret, byte[] salt)
+    public CrossSaveCipher(byte[] masterSecret, byte[] salt, SecureRandom random)
+    public byte[] seal(byte[] header, byte[] payload)
+    public byte[] seal(byte[] header, byte[] payload, byte[] nonce)
+    public Opened open(byte[] envelope) throws AEADBadTagException
+}
+```
+- `SimplePersistentAccess` ergänzt `getReadLines()` und `getDataSnapshot()` (Aufzählung für `mergePersistent`).

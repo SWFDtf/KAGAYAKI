@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P0-Welle 3] State-Container, HAMT, Merkle-DAG, Merge, Krypto, FrameClock (#2222–#2227)
+
+* **Keine neuen Pakete**: alle Typen in `de.swfdtf.state` bzw. `de.swfdtf.core` (Architektur-Matrix unverändert, `state` bleibt frei von `core`-Abhängigkeiten); [state/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/state/AGENT_CONTEXT.md) und [core/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/core/AGENT_CONTEXT.md) ergänzt.
+* **Binäres KStateV2-Containerformat (`#2222`)**: `KStateV2Codec` (64-Byte-Header mit Magic `KST2`, Version, FNV-1a-64-Schema-Fingerprint, Längen, Payload- und Header-CRC32C; sortierte LEB128/ZigZag-Einträge; 64-Byte-Alignment) und `CorruptSaveHeaderException`. Da `java.lang.foreign` in Java 21 Preview ist, arbeitet der Codec auf einem `byte[]`-Layout mit identischem Header statt `MemorySegment`. Beleg: `KStateV2CodecTest` (10.000 Keys ≈ 0,6 ms bester Lauf auf Apple M3, Assertion < 1,5 ms; jedes der 512 Header-Bit-Flips → `CorruptSaveHeaderException`).
+* **Persistenter 32-Wege-HAMT (`#2223`)**: `PersistentStateTrie` (Bitmap-indizierte Knoten, Kollisionsknoten, Pfadkopie, O(1)-`fork()`, `sharedNodeRatio`). Beleg: `PersistentStateTrieTest` (1.000 Mutationen auf 10.000 Keys teilen min. 99,96 % der Knoten mit der Vorgängerversion, Fork teilt die Wurzel).
+* **Content-Addressable Merkle-DAG (`#2224`)**: `Blake3` (reine Java-Implementierung, offizielle Testvektoren), `ContentHash`, `TimelineNode` (+ `ChoiceEdge`) und `MerkleTimelineDag` (Payload-Deduplizierung, `importFrom`, Generationen, LCA, `verify`). Beleg: `MerkleTimelineDagTest` (konvergierende Äste teilen denselben Payload-Hash, 5 Knoten / 4 Payloads).
+* **Drei-Wege-Merge über Vektoruhren und LCA (`#2225`)**: `VectorClock` und `ThreeWayMergeEngine` (feldweise, symmetrisch; Konflikte nach kausaler Ordnung bzw. deterministischer Kombination; `mergePersistent` vereinigt Freischaltungen und gelesene Zeilen); `SimplePersistentAccess` um `getReadLines()`/`getDataSnapshot()` ergänzt. Beleg: `ThreeWayMergeEngineTest` (disjunkte Fortschritte zweier Geräte ohne Datenverlust, identischer Merge-Knoten auf beiden Geräten, `PersistentAccess`-Flags vereinigt).
+* **AEAD-Cross-Save-Verschlüsselung (`#2226`)**: `Hkdf` (RFC 5869), `XChaCha20Poly1305` (eigene HChaCha20-Subkey-Ableitung + JDK-`ChaCha20-Poly1305`) und `CrossSaveCipher` (Umschlag `KXS1`, Klartext-Header als AAD). Beleg: `CrossSaveCipherTest` (RFC-5869- und draft-irtf-cfrg-xchacha-03-Vektoren; jedes geflippte Byte in Header, Nonce, Ciphertext oder Tag → `AEADBadTagException`).
+* **Deterministische FrameClock & InputReplayStream (`#2227`)**: `Xxh3` (XXH3-64, offizielle Sanity-Vektoren), `FrameClock` (exakter ganzzahliger Akkumulator), `InputReplayStream` (Inputs, Choices, PRNG-Abrufe, Format `KIR1`) und `DeterministicGameLoop` (Aufnahme/Wiedergabe, SplitMix64 mit Desync-Erkennung). Beleg: `DeterministicFrameClockReplayTest` (10.000-Tick-Aufzeichnung, Wiedergabe bei 30 FPS, 240 FPS und variabler Framerate mit bit-identischen XXH3-64-Hashes je Tick). `EngineApplication` nutzt weiterhin `GameClock`.
+
+---
+
 ## [P0-Welle 2] Physik-Kern (Fixed-Step, Broadphase, GJK/EPA, Solver) (#3622–#3627)
 
 * **Neues Paket `de.swfdtf.physics`** (eigene [AGENT_CONTEXT.md](../src/main/java/de/swfdtf/physics/AGENT_CONTEXT.md), Architektur-Matrix `physics → math` in `ArchitectureGuardTest`, Paketlisten in `EndToEndEngineTest`/`F12BuildComplianceE2eTest` ergänzt).
