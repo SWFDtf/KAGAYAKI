@@ -4,7 +4,7 @@
 Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KAGAYAKI (Meilenstein M7): `ProjectTemplateGenerator` erzeugt lauffähige Starter-Projekte inklusive prozeduraler PNG-/WAV-Assets (ohne `java.awt`); `VJavaLinter` prüft `.vjava`-Skripte statisch auf fehlende Labels/Assets/Sprecher, unerreichbare Labels und In-Memory-Java-21-Kompilierbarkeit; `VpakArchiver` packt und verifiziert Deflate-/CRC32-komprimierte `.vpak`-Archive; `StandaloneBuilder` exportiert eigenständige Game-only-Distributionen; `LiveDirectorOverlay` (`D`) und `DeveloperInspectors` (`Shift+R`, `Shift+I`, `Shift+C`, `Shift+O`) bieten In-Engine-Regie-, Live-Reload-, Style-Inspektor-, Koordinaten-Picker-, Live-Java-Konsolen- und Warp-Werkzeuge; `StudioWindowController` (`implements StudioBridge`) betreibt Studio-Fenster A.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.core` (`EngineAPI`, `EngineApplication`, `EngineLogger`, `ProjectDescriptor`, `StudioBridge`)
+- `de.swfdtf.core` (`EngineAPI`, `EngineApplication`, `EngineLogger`, `ProjectDescriptor`, `StudioBridge`; P0-Welle 5: `VfsSource` in `VpakVfsSource`, `RenderDevice`, `Gl33RenderDevice`, `Gles3RenderDevice`, `WebGl2RenderDevice`, `ShaderDialect` in `TargetTriple`/`TargetBuildPlanner`)
 - `de.swfdtf.audio` (`AudioDecoder`)
 - `de.swfdtf.graphics` (`FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`)
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
@@ -71,6 +71,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StudioUndockedWindowManager` | `final class` | Multi-Monitor-Abdocken einzelner Studio-Panels (`FLOW_GRAPH`, `LIVE_VARIABLES`, `SCRIPT_LINTER`, `CONSOLE`) mit strikter OpenGL-Kontext-Isolation (`#0163`). |
 | `DialogPacingLinter` | `final class` | Optionaler Autoren-Stimmungs- & Pacing-Linter mit `Severity.INFO`-Hinweis ab 15 Sätzen ohne Interaktion oder Szenenwechsel (`#0169`). |
 | `VisualNodeGraphEditor` | `final class` | Visueller No-Code-Node-Graph-Editor mit Drag-&-Drop-Layout und verlustfreiem `.vjava`-Round-Trip unter Erhalt manueller Java-Blöcke (`#1019`). |
+| `VpakVfsSource` | `final class` | Schreibgeschützte `VfsSource` auf einem `.vpak`-Archiv (`VpakArchiver.VpakArchive`, CRC32-verifiziert) (`#5424`). |
+| `TargetTriple` | `record` | Cross-Build-Ziel `<os>-<arch>` (`macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32`, `android-arm64`) mit abgeleiteten Natives, Render-Backend, Shader-Dialekt und Modulen (`#5426`). |
+| `TargetTriple.Os` / `TargetTriple.Arch` | `enum` | Betriebssystem (`MACOS`, `LINUX`, `WINDOWS`, `WEB`, `ANDROID`) bzw. Architektur (`AARCH64`, `X86_64`, `WASM32`, `ARM64`). |
+| `BuildModule` | `enum` | Distributionsbaustein mit unterstützten Betriebssystemen (z. B. `LWJGL_GLFW` nur Desktop, `RENDER_WEBGL2` nur Web) (`#5426`). |
+| `TargetBuildPlanner` | `final class` | Leitet den Build-Plan eines Ziels ab und schreibt `build/targets/<triple>/build-plan.properties`; Einstieg des Gradle-Tasks `buildTarget -Ptarget=<triple>` (`#5426`). |
+| `TargetBuildPlanner.Plan` | `record` | Build-Plan (`target`, `modules`, `natives`, `renderBackend`, `shaderDialect`, `toProperties()`). |
 
 ## Öffentliche API-Signaturen
 
@@ -257,3 +263,36 @@ public final class StudioWindowController implements StudioBridge {
 - `Studio3DInspectorService`: Studio-exklusiver 3D-Inspektor (`GizmoAxis { X, Y, Z }`, `CameraSnapshot`, `PropDragResult`, `DebugLine3D`, `inspectCamera`, `applyCameraEdit`, `dragNodeAlongAxis`, `updateNodeMaterial`, `exportMaterialsJson`, `buildNavPathLines`).
 - `ProjectTemplateGenerator.TemplateType.HYBRID_3D_EXPLORATION`: Generiert 3D-Erkundungs-Projekt (`renderMode = "3D"`, `hall.obj`/`hall.mtl`/`pillar.obj`, `bg_hall_2d.png`, `WASD3D`, Material & Nebel).
 - `VJavaLinter`: Prüft `Scene3DStatement` und `Spawn3DStatement` auf `MISSING_ASSET` sowie `.obj`/`.glb`-Meshes > 100.000 Vertices auf `HIGH_POLY_MESH`-Warnung; prüft Audio-Referenzen zusätzlich auf `UNSUPPORTED_AUDIO_FORMAT` und `NEGATIVE_FADE_DURATION`.
+
+### P0-Welle 5: `VpakVfsSource`, `TargetTriple`, `BuildModule`, `TargetBuildPlanner` (#5424, #5426)
+```java
+public final class VpakVfsSource implements VfsSource, AutoCloseable {
+    public VpakVfsSource(Path archivePath) throws IOException
+    public VpakVfsSource(Path archivePath, String decryptionKey) throws IOException
+}
+public record TargetTriple(Os os, Arch arch) {
+    public enum Os { MACOS, LINUX, WINDOWS, WEB, ANDROID }
+    public enum Arch { AARCH64, X86_64, WASM32, ARM64 }
+    public static TargetTriple parse(String text)       // "<os>-<arch>", validiert die Kombination
+    public String id()
+    public boolean isWeb()
+    public Optional<String> nativesClassifier()         // natives-macos-arm64 … / jniLibs/arm64-v8a / leer (Web)
+    public Class<? extends RenderDevice> renderBackend()
+    public ShaderDialect shaderDialect()
+    public Set<BuildModule> modules()
+}
+public enum BuildModule { ENGINE_CORE, SCRIPT_RUNTIME, JAVA_BLOCK_COMPILER, RENDER_GL33, RENDER_GLES3, RENDER_WEBGL2,
+    LWJGL_GLFW, LWJGL_OPENGL, LWJGL_OPENAL, LWJGL_STB, AUDIO_WEBAUDIO, AUDIO_AAUDIO, VFS_HTTP, VFS_VPAK,
+    STUDIO_TOOLS, GIT_CLI;
+    public Set<TargetTriple.Os> supportedOs(); public boolean supports(TargetTriple triple); public String id() }
+public final class TargetBuildPlanner {
+    public static final String PLAN_FILE = "build-plan.properties";
+    public record Plan(TargetTriple target, List<BuildModule> modules, Optional<String> natives,
+                       String renderBackend, ShaderDialect shaderDialect) { public String toProperties() }
+    public static Plan plan(TargetTriple target)
+    public static Path writePlan(TargetTriple target, Path outputRoot) throws IOException
+    public static void main(String[] args) throws IOException   // <triple> <outputRoot>
+}
+```
+Gradle: `./gradlew buildTarget -Ptarget=web-wasm32` → `build/targets/web-wasm32/build-plan.properties`
+(nur Web-kompatible Module: `engine-core`, `script-runtime`, `render-webgl2`, `audio-webaudio`, `vfs-http`).

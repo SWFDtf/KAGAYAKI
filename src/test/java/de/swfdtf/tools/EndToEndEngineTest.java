@@ -172,7 +172,8 @@ class EndToEndEngineTest {
                 "de.swfdtf.git",
                 "de.swfdtf.ecs",
                 "de.swfdtf.physics",
-                "de.swfdtf.assets"
+                "de.swfdtf.assets",
+                "de.swfdtf.platform"
         ), inventories.keySet(), "Discovered main Java packages changed; update AGENT_CONTEXT.md coverage");
 
         List<String> syncErrors = new ArrayList<>();

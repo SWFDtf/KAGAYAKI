@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.179** offene Ziele (`[ ]`) (**22** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.173** offene Ziele (`[ ]`) (**28** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 38 | 135 | 173 |
+| `[P0]` | 44 | 129 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.043** | **5.179** | **6.222** |
+| **Summe** | **1.049** | **5.173** | **6.222** |
 
 ## Legende
 
@@ -5628,12 +5628,12 @@
 
 ## Kapitel 23 (`#5422`–`#5621`): Plattform-Portabilität: macOS/Linux/Windows, Web/WASM, Mobile, Handheld & Konsolen
 
-- [ ] **#5422** `[P0]` `de.swfdtf.platform` — **Plattform-Dienste-SPI `PlatformServices`:** Bündelt Dateisystem, Fenster, Monotonuhr, Threads und Clipboard hinter einem Service-Provider-Interface mit getrennten Implementierungen für Desktop, Web, Android und iOS. *Akzeptanz:* `PlatformServicesContractTest` läuft als parametrisierter Vertragstest gegen alle registrierten Backends grün.
-- [ ] **#5423** `[P0]` `de.swfdtf.core` — **Render-Geräte-Abstraktion `RenderDevice`:** Entkoppelt den Engine-Code von OpenGL 3.3 Core über eine Command-Buffer-API mit austauschbaren Backends `Gl33RenderDevice`, `Gles3RenderDevice` und `WebGl2RenderDevice`. *Akzeptanz:* `RenderDeviceParityTest` rendert die Referenzszene auf GL33 und GLES3 mit weniger als 1 % Pixelabweichung.
-- [ ] **#5424** `[P0]` `de.swfdtf.core` — **Virtuelles Dateisystem mit Mount-Schemata:** `VirtualFileSystem` löst `res://`, `user://` und `cache://` plattformabhängig auf und kapselt `.vpak`-, Verzeichnis- und Web-Fetch-Quellen hinter einer einheitlichen `VfsSource`-Schnittstelle. *Akzeptanz:* `VfsMountTest` liest dieselbe Datei aus Verzeichnis, `.vpak` und Mock-HTTP-Quelle byte-identisch.
-- [ ] **#5425** `[P0]` `de.swfdtf.platform` — **Laufzeit-Fähigkeitsmatrix `PlatformCapabilities`:** Fragt beim Start Features wie Multithreading, Float-Render-Targets, Schreibzugriff, Cursor und maximale Texturgröße ab und stellt sie als unveränderlichen Record bereit. *Akzeptanz:* Engine-Systeme deaktivieren nicht unterstützte Features ohne Absturz; `CapabilityFallbackTest` simuliert jede Einschränkung einzeln.
-- [ ] **#5426** `[P0]` `de.swfdtf.tools` — **Ziel-Deskriptor `TargetTriple` für Cross-Builds:** Beschreibt Ziele wie `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32` und `android-arm64`, aus denen die Build-Pipeline Natives, Backends und Shader-Dialekt ableitet. *Akzeptanz:* `./gradlew buildTarget -Ptarget=web-wasm32` wählt ausschließlich Web-kompatible Module; Parser-Test deckt alle fünf Tripel ab.
-- [ ] **#5427** `[P0]` `de.swfdtf.core` — **Invertierte Hauptschleife `FrameDriver`:** Ersetzt die blockierende `while`-Spielschleife durch einen callback-getriebenen Treiber, sodass `requestAnimationFrame`, `CADisplayLink` oder `Choreographer` den Takt vorgeben. *Akzeptanz:* Dieselbe Szene läuft unter Desktop-Loop und simuliertem rAF-Treiber mit identischer Logik-Tick-Anzahl nach 600 Frames.
+- [x] **#5422** `[P0]` `de.swfdtf.platform` — **Plattform-Dienste-SPI `PlatformServices`:** Bündelt Dateisystem, Fenster, Monotonuhr, Threads und Clipboard hinter einem Service-Provider-Interface mit getrennten Implementierungen für Desktop, Web, Android und iOS. *Akzeptanz:* `PlatformServicesContractTest` läuft als parametrisierter Vertragstest gegen alle registrierten Backends grün.
+- [x] **#5423** `[P0]` `de.swfdtf.core` — **Render-Geräte-Abstraktion `RenderDevice`:** Entkoppelt den Engine-Code von OpenGL 3.3 Core über eine Command-Buffer-API mit austauschbaren Backends `Gl33RenderDevice`, `Gles3RenderDevice` und `WebGl2RenderDevice`. *Akzeptanz:* `RenderDeviceParityTest` rendert die Referenzszene auf GL33 und GLES3 mit weniger als 1 % Pixelabweichung.
+- [x] **#5424** `[P0]` `de.swfdtf.core` — **Virtuelles Dateisystem mit Mount-Schemata:** `VirtualFileSystem` löst `res://`, `user://` und `cache://` plattformabhängig auf und kapselt `.vpak`-, Verzeichnis- und Web-Fetch-Quellen hinter einer einheitlichen `VfsSource`-Schnittstelle. *Akzeptanz:* `VfsMountTest` liest dieselbe Datei aus Verzeichnis, `.vpak` und Mock-HTTP-Quelle byte-identisch.
+- [x] **#5425** `[P0]` `de.swfdtf.platform` — **Laufzeit-Fähigkeitsmatrix `PlatformCapabilities`:** Fragt beim Start Features wie Multithreading, Float-Render-Targets, Schreibzugriff, Cursor und maximale Texturgröße ab und stellt sie als unveränderlichen Record bereit. *Akzeptanz:* Engine-Systeme deaktivieren nicht unterstützte Features ohne Absturz; `CapabilityFallbackTest` simuliert jede Einschränkung einzeln.
+- [x] **#5426** `[P0]` `de.swfdtf.tools` — **Ziel-Deskriptor `TargetTriple` für Cross-Builds:** Beschreibt Ziele wie `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32` und `android-arm64`, aus denen die Build-Pipeline Natives, Backends und Shader-Dialekt ableitet. *Akzeptanz:* `./gradlew buildTarget -Ptarget=web-wasm32` wählt ausschließlich Web-kompatible Module; Parser-Test deckt alle fünf Tripel ab.
+- [x] **#5427** `[P0]` `de.swfdtf.core` — **Invertierte Hauptschleife `FrameDriver`:** Ersetzt die blockierende `while`-Spielschleife durch einen callback-getriebenen Treiber, sodass `requestAnimationFrame`, `CADisplayLink` oder `Choreographer` den Takt vorgeben. *Akzeptanz:* Dieselbe Szene läuft unter Desktop-Loop und simuliertem rAF-Treiber mit identischer Logik-Tick-Anzahl nach 600 Frames.
 - [ ] **#5428** `[P1]` `de.swfdtf.platform` — **Native-Bibliotheks-Extraktor `NativeLoader`:** Entpackt LWJGL-Natives passend zu OS und Architektur in ein versioniertes Benutzer-Cache-Verzeichnis und prüft sie per SHA-256 vor dem Laden. *Akzeptanz:* Manipulierte `.dylib` wird mit `NativeIntegrityException` abgewiesen; Zweitstart lädt ohne erneutes Entpacken.
 - [ ] **#5429** `[P1]` `de.swfdtf.platform` — **macOS-Main-Thread-Selbstneustart:** Erkennt fehlendes `-XstartOnFirstThread` auf macOS und startet die JVM transparent per `ProcessBuilder` mit korrektem Flag und identischen Argumenten neu. *Akzeptanz:* Start per Doppelklick auf das JAR öffnet das Studio auf macOS ohne GLFW-Thread-Fehler.
 - [ ] **#5430** `[P1]` `de.swfdtf.platform` — **Monitor-DPI-Verfolgung `DisplayScaleTracker`:** Wertet GLFW-Content-Scale-Callbacks pro Monitor aus und skaliert Framebuffer, UI und Schriftrasterung beim Verschieben zwischen Retina- und Standardmonitoren neu. *Akzeptanz:* Verschieben des Fensters zwischen 1x- und 2x-Monitor ändert die UI-Skalierung innerhalb eines Frames ohne Unschärfe.

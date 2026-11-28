@@ -17,7 +17,7 @@ geordnet nach Abhängigkeiten (Fundamente zuerst).
 | 2 | `#3622`–`#3627` | Physik-Kern (Fixed-Step, Broadphase, GJK/EPA, Solver) | erledigt (5/6 — `#3625` offen: Turm sackt beim Spawn ca. 108 mm durch, < 2 mm erst nach Einschwingphase) |
 | 3 | `#2222`–`#2227` | State-Container, HAMT, Merkle-DAG, Merge, Krypto, FrameClock | erledigt |
 | 4 | `#5622`–`#5627` | Asset-Datenbank, GUIDs, Importer, Abhängigkeitsgraph | erledigt |
-| 5 | `#5422`–`#5427` | Plattform-SPI, RenderDevice, VFS, FrameDriver | offen |
+| 5 | `#5422`–`#5427` | Plattform-SPI, RenderDevice, VFS, FrameDriver | erledigt (6/6 — RenderDevices headless per Software-Rasterizer, `buildTarget` erzeugt nur Build-Plan, `EngineApplication` noch nicht auf `FrameDriver` umgestellt) |
 | 6 | `#1022`–`#1027` | vJava-Typsystem, ADTs, Module, Coroutines, Bytecode | offen |
 | 7 | `#5222`–`#5227` | LSP, CST-Parser, inkrementelles Reparsing, KIR | offen |
 | 8 | `#2422`–`#2427` | Input-Layer, Input-Ringpuffer, HID-/Touch-/IMU-SPI | offen |

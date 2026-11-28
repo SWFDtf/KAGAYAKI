@@ -57,6 +57,31 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `InputReplayStream` | `final class` | Tick-genaue Aufzeichnung von Inputs, Choice-Indizes und PRNG-Abrufen (`Kind`, `Event`) mit kompaktem `KIR1`-Binärformat (`#2227`). |
 | `DeterministicGameLoop` | `final class` | Headless Game-Loop aus `FrameClock` + `InputReplayStream` (Aufnahme/Wiedergabe, SplitMix64-PRNG mit Desync-Erkennung, XXH3-64-State-Hash pro Tick) (`#2227`). |
 | `DeterministicGameLoop.Simulation` / `LiveInput` / `TickContext` | `interface` / `@FunctionalInterface` / `final class` | Spiellogik-Vertrag (`step`, `snapshot`), Live-Input-Quelle und Tick-Kontext (`inputs`, `choice`, `nextLong`, `nextInt`). |
+| `ShaderDialect` | `enum` | Shader-Dialekt eines Render-Backends (`GLSL_330_CORE`, `GLSL_300_ES`, `GLSL_300_ES_WEBGL2`) mit Präambel und `mediump`-Flag (`#5423`, `#5426`). |
+| `RenderTargetFormat` | `enum` | Pixelformat eines Render-Targets (`RGBA8`, `RGBA16F`) (`#5423`, `#5425`). |
+| `RenderBlendMode` | `enum` | Mischmodus (`REPLACE`, `PREMULTIPLIED_ALPHA`, `ADDITIVE`) für vormultiplizierte Farben (`#5423`). |
+| `RenderTarget` | `final class` | Farbziel (Ursprung unten links) mit formatgenauer Quantisierung (8 Bit bzw. FP16) und `toRgba8()` (`#5423`). |
+| `RenderCommandBuffer` | `final class` | Backend-neutraler Befehlspuffer (`clear`, `viewport`, `scissor`, `blend`, `drawTriangles`) (`#5423`). |
+| `RenderCommandBuffer.Command` / `Clear` / `Viewport` / `Scissor` / `Blend` / `DrawTriangles` | `sealed interface` / `record` | Aufgezeichnete Befehle des Puffers. |
+| `RenderDevice` | `interface` | Render-Geräte-Abstraktion: Command-Buffer-Submit, Target-Erzeugung, Formatprüfung, Shader-Dialekt-Übersetzung (`#5423`). |
+| `SoftwareRasterizer` | `final class` | Headless Referenz-Rasterisierer (Top-Left-Regel, baryzentrische Interpolation, Scissor, Blending, optionale FP16-`mediump`-Fragmentfarben) (`#5423`). |
+| `Gl33RenderDevice` | `final class` | GL-3.3-Core-Backend (headless auf `SoftwareRasterizer`, `RGBA16F` renderbar, max. 16384) (`#5423`). |
+| `Gles3RenderDevice` | `final class` | GLES-3.0-Backend (`mediump`, kein `RGBA16F`, max. 4096) (`#5423`). |
+| `WebGl2RenderDevice` | `final class` | WebGL-2-Backend (`mediump`, kein `RGBA16F`, max. 4096) (`#5423`). |
+| `VfsSource` | `interface` | Einheitliche VFS-Quelle (`exists`, `read`, `list`, optional `write`/`delete`) (`#5424`). |
+| `DirectoryVfsSource` | `final class` | Verzeichnisquelle mit Wurzel-Ausbruchsschutz und atomarem Schreiben (`#5424`). |
+| `InMemoryVfsSource` | `final class` | Thread-sichere Speicherquelle (Web-Speicher, Fallback ohne Schreibzugriff) (`#5424`, `#5425`). |
+| `HttpVfsSource` | `final class` | Schreibgeschützte Web-Fetch-Quelle mit austauschbarem Transport und Cache (`#5424`). |
+| `HttpVfsSource.Fetcher` | `@FunctionalInterface` | Transport eines GET-Abrufs (`Optional<byte[]> fetch(URI)`, leer bei 404). |
+| `VirtualFileSystem` | `final class` | VFS mit Mount-Schemata `res://`, `user://`, `cache://`, Overlay-Vorrang, Pfadnormalisierung (`#5424`). |
+| `VirtualFileSystem.Location` | `record` | Zerlegte VFS-Adresse (`scheme`, `path`). |
+| `VfsPlatformPaths` | `record` | Physische Orte hinter `user://`/`cache://` inkl. Desktop-Konventionen für macOS/Windows/Linux (`#5424`). |
+| `FrameDriver` | `interface` | Invertierte Hauptschleife: Treiber ruft pro Frame einen `FrameCallback` (`#5427`). |
+| `FrameDriver.FrameCallback` | `@FunctionalInterface` | Frame-Rückruf (`boolean onFrame(long timestampNanos)`). |
+| `BlockingLoopFrameDriver` | `final class` | Desktop-Treiber: blockierende Schleife mit Deadline-Pacing, injizierbarer Uhr/Schlaffunktion (`#5427`). |
+| `HostCallbackFrameDriver` | `final class` | Host-getriebener Treiber für `requestAnimationFrame` (ms), `CADisplayLink` (s), `Choreographer` (ns) (`#5427`). |
+| `FrameStepper` | `final class` | Treiberunabhängiger Frame-Rückruf: Zeitstempel → Deltas → `FrameClock`/`DeterministicGameLoop`, Halb-Tick-Phasenversatz (`#5427`). |
+| `FrameStepper.Listener` | `interface` | Logik-/Render-Rückruf (`tick`, `render`). |
 
 ## Öffentliche API-Signaturen
 
@@ -494,3 +519,126 @@ Loop-Kern (Integration in die Fenster-Laufzeit folgt mit dem `FrameDriver` aus W
 1. **Zentraler Input-Zyklus (`InputManager`)**: `beginFrame()` pollt verbundene Gamepads -> Events (`onKey`, `onMouseButtonWithTimestampNanos`, `onCursorPos`, `onScroll`, `onGamepadHotPlug`, `onWindowFocus`) puffern in `frameInputEvents` -> Konsumenten fragen Zustände über `KeybindingRemapper` (`isActionDown`, `isActionJustPressed`) ab -> `endFrame()` setzt flüchtige Edge-Flags & Event-Log zurück.
 2. **Prioritäts-Routing (`InputWorkflowAndMacroServices.InputPriorityStack`)**: Strenge Schichtung `SCREEN_MODAL > DEBUG_OVERLAY > ARENA > DIALOGUE`. Geöffnete Modals blockieren WASD-Arena (`wasd_init` / `ObjectMotionController`) und Dialog-Hotkeys vollständig. Ausgeblendetes HUD wird per `Escape`/Rechtsklick zuerst wieder eingeblendet (`RESTORE_HIDDEN_HUD`), Widget-Hitboxen konsumieren Klicks vor Canvas-Advance.
 3. **Barrierefreiheit & Multi-Device (`InputDeviceAndAccessibilityServices`)**: 120-ms-Action-Puffer vor Bodenlandung/Übergängen, 400/80-ms-Repeat-Timer, 0,7-s-Hold-to-Confirm, Toggle-vs-Hold-Skip, 300-ms-Gamepad-Skip-Guard, proportionale Links-Stick-Skalierung, D-Pad/Stick-Edge-Entprellung und `.vinput`-Makro-Regressionstests.
+
+### P0-Welle 5: `RenderDevice`, `RenderCommandBuffer`, `RenderTarget`, Backends (#5423)
+```java
+public enum ShaderDialect { GLSL_330_CORE, GLSL_300_ES, GLSL_300_ES_WEBGL2;
+    public String preamble(); public boolean mediumPrecision(); public String apply(String body) }
+public enum RenderTargetFormat { RGBA8, RGBA16F }
+public enum RenderBlendMode { REPLACE, PREMULTIPLIED_ALPHA, ADDITIVE }
+
+public interface RenderDevice {
+    String backendName();
+    ShaderDialect shaderDialect();
+    int maxTextureSize();
+    boolean supportsRenderTargetFormat(RenderTargetFormat format);
+    default RenderTarget createRenderTarget(int width, int height, RenderTargetFormat format)
+    void submit(RenderCommandBuffer commands, RenderTarget target);
+    default String translateShader(String body)
+}
+public final class Gl33RenderDevice implements RenderDevice { public Gl33RenderDevice() }
+public final class Gles3RenderDevice implements RenderDevice { public Gles3RenderDevice() }
+public final class WebGl2RenderDevice implements RenderDevice { public WebGl2RenderDevice() }
+public final class SoftwareRasterizer {
+    public SoftwareRasterizer(boolean mediumPrecision)
+    public boolean mediumPrecision()
+    public void execute(RenderCommandBuffer buffer, RenderTarget target)
+}
+
+public final class RenderCommandBuffer {
+    public static final int FLOATS_PER_VERTEX = 6;      // x, y (NDC), r, g, b, a (vormultipliziert)
+    public sealed interface Command permits Clear, Viewport, Scissor, Blend, DrawTriangles {}
+    public record Clear(float r, float g, float b, float a) implements Command
+    public record Viewport(int x, int y, int width, int height) implements Command
+    public record Scissor(boolean enabled, int x, int y, int width, int height) implements Command
+    public record Blend(RenderBlendMode mode) implements Command
+    public record DrawTriangles(float[] vertices) implements Command { public int triangleCount() }
+    public RenderCommandBuffer clear(float r, float g, float b, float a)
+    public RenderCommandBuffer viewport(int x, int y, int width, int height)
+    public RenderCommandBuffer scissor(int x, int y, int width, int height)
+    public RenderCommandBuffer disableScissor()
+    public RenderCommandBuffer blend(RenderBlendMode mode)
+    public RenderCommandBuffer drawTriangles(float... vertices)
+    public List<Command> commands()
+    public void reset()
+}
+
+public final class RenderTarget {
+    public int width(); public int height(); public RenderTargetFormat format()
+    public float channel(int x, int y, int channel)
+    public float[] pixels()
+    public byte[] toRgba8()                             // Zeile 0 = unten (glReadPixels)
+}
+```
+
+### P0-Welle 5: `VirtualFileSystem`, `VfsSource`, Quellen (#5424)
+```java
+public interface VfsSource {
+    String describe();
+    boolean exists(String path) throws IOException;
+    byte[] read(String path) throws IOException;        // NoSuchFileException wenn fehlend
+    List<String> list(String directory) throws IOException;
+    default boolean writable()
+    default void write(String path, byte[] data) throws IOException
+    default boolean delete(String path) throws IOException
+}
+public final class DirectoryVfsSource implements VfsSource { public DirectoryVfsSource(Path root, boolean writable); public Path root() }
+public final class InMemoryVfsSource implements VfsSource { public InMemoryVfsSource(String name) }
+public final class HttpVfsSource implements VfsSource {
+    @FunctionalInterface public interface Fetcher { Optional<byte[]> fetch(URI uri) throws IOException; }
+    public HttpVfsSource(URI baseUri, Fetcher fetcher)
+    public static Fetcher urlConnectionFetcher(Duration timeout)
+    public URI baseUri()
+}
+public final class VirtualFileSystem {
+    public static final String RES = "res", USER = "user", CACHE = "cache";
+    public record Location(String scheme, String path) { public static Location parse(String uri) }
+    public VirtualFileSystem()
+    public static VirtualFileSystem standard(VfsSource resources, VfsPlatformPaths paths)
+    public static String normalizePath(String path)     // verbietet absolute Pfade und ".."
+    public VirtualFileSystem mount(String scheme, VfsSource source)   // zuletzt gemountet = höchster Vorrang
+    public boolean unmount(String scheme, VfsSource source)
+    public List<VfsSource> sources(String scheme)
+    public boolean exists(String uri) throws IOException
+    public byte[] read(String uri) throws IOException
+    public void write(String uri, byte[] data) throws IOException
+    public boolean delete(String uri) throws IOException
+    public List<String> list(String uri) throws IOException
+}
+public record VfsPlatformPaths(Path userDir, Path cacheDir) {
+    public static VfsPlatformPaths desktop(String osName, String userHome, Map<String, String> env, String appId)
+    public static VfsPlatformPaths currentDesktop(String appId)
+}
+```
+
+### P0-Welle 5: `FrameDriver`, `BlockingLoopFrameDriver`, `HostCallbackFrameDriver`, `FrameStepper` (#5427)
+```java
+public interface FrameDriver {
+    @FunctionalInterface interface FrameCallback { boolean onFrame(long timestampNanos); }
+    void start(FrameCallback callback);                 // blockierend (Desktop) bzw. sofort zurück (Host)
+    void stop();
+    boolean isRunning();
+    long frameCount();
+}
+public final class BlockingLoopFrameDriver implements FrameDriver {
+    public BlockingLoopFrameDriver(long targetFrameNanos)
+    public BlockingLoopFrameDriver(LongSupplier clock, LongConsumer sleeper, long targetFrameNanos)
+}
+public final class HostCallbackFrameDriver implements FrameDriver {
+    public HostCallbackFrameDriver()
+    public boolean onChoreographerFrame(long frameTimeNanos)
+    public boolean onAnimationFrame(double timestampMillis)
+    public boolean onDisplayLink(double timestampSeconds)
+}
+public final class FrameStepper implements FrameDriver.FrameCallback {
+    public interface Listener { void tick(long tickIndex, double tickSeconds); default void render(double alpha) }
+    public FrameStepper(LongToIntFunction advance, long phaseNanos, long maxFrames)
+    public static long halfTickNanos(int ticksPerSecond)
+    public static FrameStepper of(FrameClock clock, Listener listener, long maxFrames)
+    public static FrameStepper of(DeterministicGameLoop loop, long maxFrames)
+    public long frames()
+    public long ticks()
+}
+```
+Hinweis: `EngineApplication` behält ihre GLFW-Schleife; `FrameDriver` ist die zusätzliche, headless testbare
+Abstraktion, über die Web-/Mobile-Hosts (`de.swfdtf.platform`) den Takt vorgeben.

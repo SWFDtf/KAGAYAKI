@@ -153,6 +153,20 @@ tasks.register('runStandalone', JavaExec) {
     }
 }
 
+tasks.register('buildTarget', JavaExec) {
+    group = 'kagayaki'
+    description = 'Plans a cross-build for -Ptarget=<os-arch> (e.g. web-wasm32) into build/targets/<triple>/.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.TargetBuildPlanner'
+    def targetTriple = project.findProperty('target')?.toString()
+    args targetTriple ?: '', layout.buildDirectory.dir('targets').get().asFile.absolutePath
+    doFirst {
+        if (!targetTriple) {
+            throw new GradleException('buildTarget requires -Ptarget=<os-arch>, e.g. -Ptarget=web-wasm32')
+        }
+    }
+}
+
 tasks.register('packageStandalone', Jar) {
     group = 'kagayaki'
     description = 'Builds an executable standalone game JAR excluding Studio tools.'
