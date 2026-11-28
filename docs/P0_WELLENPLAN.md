@@ -1,0 +1,42 @@
+# P0-Wellenplan (Ausbau v2.x–v3.x)
+
+Umsetzung der 157 offenen `[P0]`-Ziele aus [`ZIELE.md`](../ZIELE.md) in Wellen zu je einem 6er-Block,
+geordnet nach Abhängigkeiten (Fundamente zuerst).
+
+**Leitplanken (per `/grill-me` am 2026-11-28 festgelegt):**
+- Reines Java 21; native/externe Technik (Vulkan, HarfBuzz, OpenXR, Zstd, Jazzer, PITest, HID …) als SPI mit
+  headless Referenz-Implementierung — **keine neuen Abhängigkeiten**.
+- Neue Pakete (`ecs`, `physics`, `world`, `gameplay`, `narrative`, `ai`, `vfx`, `net`, `lsp`, `platform`, `assets`,
+  `liveops`, `xr`) als echte Pakete unter `src/main/java/de/swfdtf/` mit eigener `AGENT_CONTEXT.md`.
+- Pro Welle: Implementierung + Tests, volle Verifikation `./gradlew check javadoc test e2eTest`, Ziele auf `[x]`,
+  `ZIELE.md`-Kopfzählung, `docs/CHANGELOG_DEV.md`, betroffene `AGENT_CONTEXT.md`, ein Commit.
+
+| Welle | Ziele | Thema | Status |
+| ---: | :--- | :--- | :--- |
+| 1 | `#3422`–`#3427` | ECS, Job-System, Arena-Speicher | erledigt (5/6 — `#3423` offen: <1,2 ms für 1 Mio. Entities single-threaded nicht erreicht, ≈1,9 ms) |
+| 2 | `#3622`–`#3627` | Physik-Kern (Fixed-Step, Broadphase, GJK/EPA, Solver) | offen |
+| 3 | `#2222`–`#2227` | State-Container, HAMT, Merkle-DAG, Merge, Krypto, FrameClock | offen |
+| 4 | `#5622`–`#5627` | Asset-Datenbank, GUIDs, Importer, Abhängigkeitsgraph | offen |
+| 5 | `#5422`–`#5427` | Plattform-SPI, RenderDevice, VFS, FrameDriver | offen |
+| 6 | `#1022`–`#1027` | vJava-Typsystem, ADTs, Module, Coroutines, Bytecode | offen |
+| 7 | `#5222`–`#5227` | LSP, CST-Parser, inkrementelles Reparsing, KIR | offen |
+| 8 | `#2422`–`#2427` | Input-Layer, Input-Ringpuffer, HID-/Touch-/IMU-SPI | offen |
+| 9 | `#1822`–`#1827` | Flexbox/Grid, Signals, virtuelle Listen, Accessibility | offen |
+| 10 | `#2622`–`#2627` | Shaping, ICU-MessageFormat, BiDi, MSDF, Subsetting, XLIFF | offen |
+| 11 | `#2022`–`#2027` | Audio-Graph, Stem-Clock, Bus-Matrix, DSP-DSL, LUFS | offen |
+| 12 | `#4222`–`#4227` | Narrative-IR, Beziehungsgraph, Barks, Stage-Director | offen |
+| 13 | `#4022`–`#4027` | Stats, Items, Inventar, Combat, Quests, Ökonomie | offen |
+| 14 | `#4422`–`#4427` | Behavior-Tree, Blackboard, NavMesh, GOAP, Seeds, ORCA | offen |
+| 15 | `#3822`–`#3827` | WorldPartition, Floating-Origin, Tilemaps, Terrain, Editor | offen |
+| 16 | `#1422`–`#1427` | 2D-Render-Graph, Deferred-2D, GI, Batching, SDF | offen |
+| 17 | `#1622`–`#1627` | 3D-Render-Graph, Snapshot, Forward+, Reversed-Z, CSM, Kamera | offen |
+| 18 | `#4622`–`#4627` | Vulkan-Backend-SPI, Bindless, Timeline, Allokator | offen |
+| 19 | `#4822`–`#4827` | Pose-Buffer, Anim-Graph, Clip-Codec, VFX-Laufzeit | offen |
+| 20 | `#5022`–`#5027` | Transport, deterministische Welt, Rollback-Netcode | offen |
+| 21 | `#2822`–`#2827` | Plugin-Isolation, `.vpak` v3, Resolver, Delta-Patches | offen |
+| 22 | `#3222`–`#3227` | Architektur-Fitness, Fuzzing, SBOM, Signaturen, Bild-Regression | offen |
+| 23 | `#1222`–`#1227` | Docking, Multi-Monitor, Piece-Table, Time-Travel, Git-Kern | offen |
+| 24 | `#3022`–`#3027` | Template-Manifest v2, Template-Bots, Genre-Kernel, Benchmarks | offen |
+| 25 | `#5822`–`#5827` | Consent, Telemetrie, Crash-Reporter, Mods, Remote-Config | offen |
+| 26 | `#6022`–`#6027` | KI-Provider, XR-Session/Stereo, Provenance, EngineKernel, RFC | offen |
+| 27 | `#6222` | Gesamtdokumentation (Capstone, ganz zuletzt nach allen v2/v3-Zielen) | zurückgestellt |

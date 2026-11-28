@@ -45,6 +45,13 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `SaveCorruptionException` | `class` | Spezialisierte `KagayakiException` bei defekten oder schema-inkompatiblen Speicherständen. |
 | `RuntimeQualityAndDiagnosticsServices` | `final class` | OpenGL-3.3-Treiber-Diagnose (`NativeDriverDiagnostics`), `--smoke-test`-Watchdog (`SmokeTestWatchdog`), statische Menü-Idle-Wait-Policy, `GameClock`-Modal-Pause-Schutz und SemVer-Deprecation-Policy. |
 | `WebAssemblyFeasibilityAnalyzer` | `final class` | Statische WebAssembly-/TeaVM-Portabilitätsprüfung für den headless Kernel inklusive Erfassung aller Abhängigkeiten jenseits LWJGL (`#1018`). |
+| `ChaseLevDeque` | `final class` | Lock-freie Chase-Lev-Work-Stealing-Deque (Besitzer `push`/`pop` LIFO, Diebe `steal` FIFO, wachsender Ringpuffer) für das `JobSystem` (`#3425`). |
+| `JobSystem` | `final class` | Work-Stealing-Job-System (`Executor`, `AutoCloseable`) mit `ChaseLevDeque` pro Worker, Injektions-Queue, verschachtelten Kind-Jobs, Helping-Wait und Virtual-Thread-Fibers (`#3425`). |
+| `JobSystem.JobHandle` | `final class` | Handle eines Jobs mit Kind-Zählung (`isDone()`, `failure()`); Eltern werden erst nach allen Kindern fertig. |
+| `JobSystem.Stats` | `record` | Auslastungs-Momentaufnahme (`workerCount`, `executedJobs`, `stolenJobs`, `busyNanos`). |
+| `FrameLinearArena` | `final class` | Zero-GC-Bump-Allocator auf einem nativen Off-Heap-Block (`ofConfined`/`ofShared`), Offsets statt Objekte, Reset per `endFrame()` am Tick-Ende (`#3426`). |
+| `FrameLinearArena.Mode` | `enum` | Thread-Modell der Arena (`CONFINED`, `SHARED`). |
+| `OffHeapBlockPool` | `final class` | Thread-sicherer Pool gleich großer, alignierter Off-Heap-Blöcke (Slab-Reservierung, Freiliste, genullte Ausgabe) — Speicher der ECS-Chunks (`#3426`, `#3423`). |
 
 ## Öffentliche API-Signaturen
 
@@ -321,6 +328,8 @@ public final class EngineApplication implements AutoCloseable {
     public void stepOnce(double realDeltaSeconds)
     public void switchRenderPipeline(RenderMode mode)
     public void addUpdatable(Updatable updatable)
+    public void registerFrameArena(FrameLinearArena arena)
+    public void unregisterFrameArena(FrameLinearArena arena)
     public void removeUpdatable(Updatable updatable)
     public EngineAPI getApi()
     public SceneGraph getSceneGraph()
@@ -343,6 +352,83 @@ public final class EngineVersion {
     public static String formatBanner()
     public static String formatProjectHeader(String projectTitle, String projectVersion)
     public static String formatProjectHeader(ProjectDescriptor descriptor)
+}
+```
+
+### `ChaseLevDeque`
+```java
+public final class ChaseLevDeque<T> {
+    public static final int INITIAL_CAPACITY = 64;
+    public ChaseLevDeque()
+    public void push(T item)          // nur Besitzer-Thread
+    public T pop()                    // nur Besitzer-Thread, null wenn leer
+    public T steal()                  // beliebiger Thread, null wenn leer/verloren
+    public int sizeEstimate()
+    public boolean isEmpty()
+    public int capacity()
+}
+```
+
+### `JobSystem`, `JobSystem.JobHandle` & `JobSystem.Stats`
+```java
+public final class JobSystem implements Executor, AutoCloseable {
+    public JobSystem(int workerCount)
+    public static int defaultWorkerCount()
+    public JobHandle submit(Runnable job)
+    public JobHandle submitChild(JobHandle parent, Runnable job)
+    public JobHandle spawnChild(Runnable job)          // Kind des aktuell laufenden Jobs
+    public JobHandle currentJob()
+    @Override public void execute(Runnable command)
+    public void waitFor(JobHandle handle)              // Helping-Wait auf Workern, wirft CompletionException
+    public JobHandle startFiber(Runnable body)         // Virtual-Thread-Fiber
+    public static void fiberYield()
+    public int workerCount()
+    public Stats stats()
+    @Override public void close()
+
+    public static final class JobHandle {
+        public boolean isDone()
+        public Throwable failure()
+    }
+    public record Stats(int workerCount, long executedJobs, long stolenJobs, long busyNanos)
+}
+```
+
+### `FrameLinearArena` & `FrameLinearArena.Mode`
+```java
+public final class FrameLinearArena implements AutoCloseable {
+    public static final int BASE_ALIGNMENT = 64;
+    public enum Mode { CONFINED, SHARED }
+    public static FrameLinearArena ofConfined(int capacityBytes)
+    public static FrameLinearArena ofShared(int capacityBytes)
+    public int allocate(int bytes)                     // 8-Byte-aligniert, liefert Offset in memory()
+    public int allocate(int bytes, int alignment)
+    public void endFrame()                             // Tick-Ende-Reset (EngineApplication#registerFrameArena)
+    public ByteBuffer memory()
+    public Mode mode()
+    public int usedBytes()
+    public int capacityBytes()
+    public int highWaterMark()
+    public long frameIndex()
+    public boolean isClosed()
+    @Override public void close()
+}
+```
+Hinweis: `java.lang.foreign` (`Arena`/`MemorySegment`) ist in Java 21 Preview-API; die Referenz-Implementierung nutzt
+daher Direct-Buffer mit identischer Semantik (`ofConfined`/`ofShared`) und kann ab Java 22 ohne API-Bruch umgestellt werden.
+
+### `OffHeapBlockPool`
+```java
+public final class OffHeapBlockPool implements AutoCloseable {
+    public OffHeapBlockPool(int blockSize, int alignment, int blocksPerSlab)
+    public ByteBuffer acquire()                        // genullt, aligniert, native Byte-Order
+    public void release(ByteBuffer block)
+    public int blockSize()
+    public int alignment()
+    public long reservedBytes()
+    public int totalBlocks()
+    public int freeBlockCount()
+    @Override public void close()
 }
 ```
 

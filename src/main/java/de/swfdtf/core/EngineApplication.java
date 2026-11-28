@@ -41,6 +41,7 @@ public final class EngineApplication implements AutoCloseable {
     private final ResourceProvider resourceProvider;
 
     private final List<Updatable> updatables = new ArrayList<>();
+    private final List<FrameLinearArena> frameArenas = new ArrayList<>();
     private IRenderPipeline activePipeline;
     private StudioBridge studioBridge;
     private GameHost gameHost;
@@ -236,6 +237,9 @@ public final class EngineApplication implements AutoCloseable {
             if (studioBridgeInitialized && studioBridge != null) {
                 studioBridge.update(fixedDt);
             }
+            for (int a = 0; a < frameArenas.size(); a++) {
+                frameArenas.get(a).endFrame();
+            }
         }
 
         if (!config.headless()) {
@@ -366,6 +370,26 @@ public final class EngineApplication implements AutoCloseable {
     public void addUpdatable(Updatable updatable) {
         Objects.requireNonNull(updatable, "updatable must not be null");
         updatables.add(updatable);
+    }
+
+    /**
+     * Registers a frame arena that is automatically reset at the end of every fixed-timestep tick
+     * ({@code #3426}).
+     *
+     * @param arena frame arena (confined arenas must be owned by the engine loop thread)
+     */
+    public void registerFrameArena(FrameLinearArena arena) {
+        Objects.requireNonNull(arena, "arena must not be null");
+        frameArenas.add(arena);
+    }
+
+    /**
+     * Unregisters a previously registered frame arena.
+     *
+     * @param arena frame arena
+     */
+    public void unregisterFrameArena(FrameLinearArena arena) {
+        frameArenas.remove(arena);
     }
 
     /**

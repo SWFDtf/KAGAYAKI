@@ -53,7 +53,8 @@ public final class F12BuildComplianceE2eTest {
             "src/main/java/de/swfdtf/audio",
             "src/main/java/de/swfdtf/ui",
             "src/main/java/de/swfdtf/tools",
-            "src/main/java/de/swfdtf/git"
+            "src/main/java/de/swfdtf/git",
+            "src/main/java/de/swfdtf/ecs"
     );
 
     private static final Pattern ACTUAL_AWT_IMPORT =

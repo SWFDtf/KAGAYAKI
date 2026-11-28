@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P0-Welle 1] ECS, Job-System, Arena-Speicher (#3422–#3427)
+
+* **Neues Paket `de.swfdtf.ecs`** (eigene [AGENT_CONTEXT.md](../src/main/java/de/swfdtf/ecs/AGENT_CONTEXT.md), Architektur-Matrix `ecs → core` in `ArchitectureGuardTest`).
+* **Generational Entity-ID-Registry (`#3422`)**: `EntityHandle` (64 Bit: 32-Bit-Index, 24-Bit-Generation, 8-Bit-Flags) und `EntityRegistry` mit lock-freiem Treiber-Stack (ABA-Tag) als Recycling-Queue, O(1)-`isAlive()` und Slot-Stilllegung statt Generations-Überlauf. Beleg: `EntityRegistryTest` (1 Mio. Spawn/Despawn-Zyklen, 0 falsche Treffer; Nebenläufigkeit mit 8 Threads).
+* **Archetype-Chunk-Speicherlayout SoA (`#3423`)**: `ComponentType`, `Archetype`, `ArchetypeChunk`, `EcsWorld` — 16-KiB-alignierte Off-Heap-Chunks (Direct-Buffer aus `OffHeapBlockPool`, da `MemorySegment` in Java 21 Preview ist), 16-Byte-alignierte Spalten, dichtes Swap-Remove, allokationsfreies `forEachChunk` und paralleles `forEachChunkParallel`. Beleg: `ArchetypeChunkLayoutTest` (1 Mio. Position/Velocity-Entities, 0 Bytes Heap-Allokation; Apple M3: ~1,9 ms single-thread, ~0,6 ms parallel mit 4 Workern).
+* **DAG-System-Scheduler (`#3424`)**: `@Read`/`@Write`, `EcsSystem`, `SystemScheduler` (Write/Write- & Read/Write-Konflikte, Kahn-Toposortierung, Parallel-Batches, Ausführung auf `Executor`) und `SchedulerCycleException`. Beleg: `SystemSchedulerTest`.
+* **Work-Stealing Job-System (`#3425`)**: `de.swfdtf.core.ChaseLevDeque` und `JobSystem` (Worker-Deques, Injektions-Queue, verschachtelte Kind-Jobs, Helping-Wait, Virtual-Thread-Fibers mit `fiberYield()`, `Stats`). Beleg: `JobSystemTest` (≈205.000 verschachtelte Jobs, >50.000 Jobs/s, >85 % Worker-Auslastung, kein Deadlock).
+* **Frame-Linear-Arena & Off-Heap-Pool (`#3426`)**: `de.swfdtf.core.FrameLinearArena` (`ofConfined`/`ofShared`, Bump-Allocator mit Offsets statt Objekten) und `OffHeapBlockPool`; `EngineApplication.registerFrameArena(...)` setzt registrierte Arenen nach jedem Fixed-Step automatisch zurück. Beleg: `FrameLinearArenaTest` (10.000 Frames × 2 MiB, 0 GC-Läufe, konstanter Direct-Memory-Bedarf).
+* **Thread-lokale Deferred-CommandBuffer (`#3427`)**: `CommandBuffer` (Single-Writer, vorläufige Handles mit `FLAG_DEFERRED`) und `CommandBufferSet` (Thread-Bindung, deterministischer Flush in Worker-ID-Reihenfolge). Beleg: `CommandBufferDeterminismTest` (8 Worker-Threads, reproduzierbare IDs & Archetypes über mehrere Läufe und gegen sequentielle Referenz).
+
+---
+
 ## [Roadmap-Abschluss: Wave P0-Final & `#1021` — `1.021 / 1.021` Ziele abgeschlossen] Studio-Persistenz, Custom-Main-Menu-Switch & Gesamtdokumentation
 
 * **Wave P0-Final (`67b20da`, `#0086`, `#0087`, `#0341` + `WaveP0FinalGoalsTest`)**:

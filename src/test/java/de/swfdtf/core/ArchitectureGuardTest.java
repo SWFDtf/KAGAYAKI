@@ -61,25 +61,30 @@ class ArchitectureGuardTest {
             "de.swfdtf"
     );
 
-    private static final Map<String, Set<String>> ALLOWED_PACKAGE_DEPENDENCIES = Map.of(
-            "de.swfdtf.math", Set.of(),
-            "de.swfdtf.git", Set.of(),
-            "de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics"),
-            "de.swfdtf.state", Set.of("de.swfdtf.math", "de.swfdtf.graphics"),
-            "de.swfdtf.graphics", Set.of(
+    private static final Map<String, Set<String>> ALLOWED_PACKAGE_DEPENDENCIES = Map.ofEntries(
+            Map.entry("de.swfdtf.math", Set.of()),
+            Map.entry("de.swfdtf.git", Set.of()),
+            Map.entry("de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics")),
+            Map.entry("de.swfdtf.state", Set.of("de.swfdtf.math", "de.swfdtf.graphics")),
+            Map.entry("de.swfdtf.graphics", Set.of(
                     "de.swfdtf.math", "de.swfdtf.core", "de.swfdtf.state", "de.swfdtf.audio", "de.swfdtf.parser"
-            ),
-            "de.swfdtf.audio", Set.of("de.swfdtf.core", "de.swfdtf.graphics", "de.swfdtf.state", "de.swfdtf.parser"),
-            "de.swfdtf.parser", Set.of("de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.state"),
-            "de.swfdtf.ui", Set.of(
+            )),
+            Map.entry("de.swfdtf.audio", Set.of(
+                    "de.swfdtf.core", "de.swfdtf.graphics", "de.swfdtf.state", "de.swfdtf.parser"
+            )),
+            Map.entry("de.swfdtf.parser", Set.of(
+                    "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.state"
+            )),
+            Map.entry("de.swfdtf.ui", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
                     "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser"
-            ),
-            "de.swfdtf.tools", Set.of(
+            )),
+            Map.entry("de.swfdtf.tools", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
                     "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.ui"
-            ),
-            "de.swfdtf", Set.of("de.swfdtf.core", "de.swfdtf.tools")
+            )),
+            Map.entry("de.swfdtf", Set.of("de.swfdtf.core", "de.swfdtf.tools")),
+            Map.entry("de.swfdtf.ecs", Set.of("de.swfdtf.core"))
     );
 
     @Test

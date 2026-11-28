@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.201** offene Ziele (`[ ]`) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.196** offene Ziele (`[ ]`) (**5** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 16 | 157 | 173 |
+| `[P0]` | 21 | 152 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.021** | **5.201** | **6.222** |
+| **Summe** | **1.026** | **5.196** | **6.222** |
 
 ## Legende
 
@@ -3578,12 +3578,12 @@
 
 ## Kapitel 13 (`#3422`–`#3621`): ECS-Architektur, Multithreading, Job-System & Speicherverwaltung
 
-- [ ] **#3422** `[P0]` `de.swfdtf.ecs` — **Generational Entity-ID-Registry:** 64-Bit-Entity-Handles (32-Bit-Index, 24-Bit-Generation, 8-Bit-Flags) mit Lock-Free-Recycling-Queue und O(1)-Validitätsprüfung. *Akzeptanz:* JUnit-Test bestätigt nach 1 Mio. Spawn/Despawn-Zyklen 0 falsche `isAlive()`-Treffer auf veraltete Handles.
+- [x] **#3422** `[P0]` `de.swfdtf.ecs` — **Generational Entity-ID-Registry:** 64-Bit-Entity-Handles (32-Bit-Index, 24-Bit-Generation, 8-Bit-Flags) mit Lock-Free-Recycling-Queue und O(1)-Validitätsprüfung. *Akzeptanz:* JUnit-Test bestätigt nach 1 Mio. Spawn/Despawn-Zyklen 0 falsche `isAlive()`-Treffer auf veraltete Handles.
 - [ ] **#3423** `[P0]` `de.swfdtf.ecs` — **Archetype-Chunk-Speicherlayout (SoA):** 16-KiB-alignierte Structure-of-Arrays-Chunks in Off-Heap-`MemorySegment`en für cache-kohärente Komponenten-Iteration ohne GC-Druck. *Akzeptanz:* Benchmark iteriert 1 Mio. Position/Velocity-Entities in <1,2 ms bei 0 Bytes Heap-Allokation laut JFR.
-- [ ] **#3424** `[P0]` `de.swfdtf.ecs` — **DAG-System-Scheduler mit Read/Write-Konfliktanalyse:** Automatische topologische Sortierung aller ECS-Systeme anhand deklarierter `@Read`/`@Write`-Komponentenzugriffe inkl. Parallel-Batch-Bildung. *Akzeptanz:* Scheduler erkennt Write/Write- sowie Read/Write-Konflikte korrekt und lehnt zyklische Abhängigkeiten mit `SchedulerCycleException` ab.
-- [ ] **#3425** `[P0]` `de.swfdtf.core` — **Work-Stealing Job-System auf Java-21-Basis:** Chase-Lev-Deques kombiniert mit `ForkJoinPool` und Virtual-Thread-Continuations für feingranulare Frame-Jobs und Fiber-Yields. *Akzeptanz:* Stresstest mit 50.000 verschachtelten Jobs pro Sekunde erreicht >85 % Worker-Auslastung ohne Deadlock.
-- [ ] **#3426** `[P0]` `de.swfdtf.core` — **Frame-Linear-Arena & Off-Heap-MemorySegment-Pool:** Zero-GC-Bump-Allocator auf Panama-`Arena.ofConfined()`/`ofShared()` mit automatischem Frame-Reset am Tick-Ende. *Akzeptanz:* 10.000 simulierte Frames mit je 2 MiB Temp-Allokationen zeigen 0 GC-Pausen und konstanten RSS-Speicher.
-- [ ] **#3427** `[P0]` `de.swfdtf.ecs` — **Thread-Lokale Deferred-CommandBuffer:** Lock-free pro-Worker-Kommandopuffer für strukturelle ECS-Mutationen (`spawn`, `despawn`, `addComponent`, `removeComponent`) mit deterministischem Sync-Point-Flush. *Akzeptanz:* Parallele Mutationen aus 8 Worker-Threads liefern nach deterministischem Flush exakt reproduzierbare Entity-IDs und Archetypes.
+- [x] **#3424** `[P0]` `de.swfdtf.ecs` — **DAG-System-Scheduler mit Read/Write-Konfliktanalyse:** Automatische topologische Sortierung aller ECS-Systeme anhand deklarierter `@Read`/`@Write`-Komponentenzugriffe inkl. Parallel-Batch-Bildung. *Akzeptanz:* Scheduler erkennt Write/Write- sowie Read/Write-Konflikte korrekt und lehnt zyklische Abhängigkeiten mit `SchedulerCycleException` ab.
+- [x] **#3425** `[P0]` `de.swfdtf.core` — **Work-Stealing Job-System auf Java-21-Basis:** Chase-Lev-Deques kombiniert mit `ForkJoinPool` und Virtual-Thread-Continuations für feingranulare Frame-Jobs und Fiber-Yields. *Akzeptanz:* Stresstest mit 50.000 verschachtelten Jobs pro Sekunde erreicht >85 % Worker-Auslastung ohne Deadlock.
+- [x] **#3426** `[P0]` `de.swfdtf.core` — **Frame-Linear-Arena & Off-Heap-MemorySegment-Pool:** Zero-GC-Bump-Allocator auf Panama-`Arena.ofConfined()`/`ofShared()` mit automatischem Frame-Reset am Tick-Ende. *Akzeptanz:* 10.000 simulierte Frames mit je 2 MiB Temp-Allokationen zeigen 0 GC-Pausen und konstanten RSS-Speicher.
+- [x] **#3427** `[P0]` `de.swfdtf.ecs` — **Thread-Lokale Deferred-CommandBuffer:** Lock-free pro-Worker-Kommandopuffer für strukturelle ECS-Mutationen (`spawn`, `despawn`, `addComponent`, `removeComponent`) mit deterministischem Sync-Point-Flush. *Akzeptanz:* Parallele Mutationen aus 8 Worker-Threads liefern nach deterministischem Flush exakt reproduzierbare Entity-IDs und Archetypes.
 - [ ] **#3428** `[P1]` `de.swfdtf.ecs` — **Sparse-Set-Komponentenspeicher für High-Churn-Tags:** O(1)-Insert/Delete/Lookup-Sparse-Set-Storage für flüchtige Zustands-Komponenten ohne Archetype-Migration. *Akzeptanz:* 100.000 Tag-Wechsel pro Frame unterschreiten 0,4 ms Laufzeit ohne Chunk-Umkopiervorgänge.
 - [ ] **#3429** `[P1]` `de.swfdtf.ecs` — **Bitset-basierter Archetype-Graph & Edge-Cache:** Direktverknüpfter Übergangsgraph zwischen Archetypen für O(1)-Komponenten-Add/Remove-Migrationen ohne Hash-Lookups. *Akzeptanz:* Wiederholte Komponenten-Transitionen über dieselbe Kante erfolgen in <15 ns ohne Map-Allokation.
 - [ ] **#3430** `[P1]` `de.swfdtf.ecs` — **Typisierte Query-Compiler & Cached-Chunk-Listen:** Startup-kompilierte Query-Deskriptoren (`All`, `Any`, `None`, `Changed`) mit inkrementeller Archetype-Subscription. *Akzeptanz:* Query-Evaluierung prüft neue Archetypes nur bei deren Erstentstehung; Frame-Iteration benötigt 0 Bitmask-Recomputations.
