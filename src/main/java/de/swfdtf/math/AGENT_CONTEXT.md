@@ -1,7 +1,7 @@
 # Package `de.swfdtf.math` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`) sowie die allokationsfreie, plattformübergreifend bitreproduzierbare 2D-Schicht `KagayakiMath2D` (`#1027`).
+Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`) sowie die allokationsfreie, plattformübergreifend bitreproduzierbare 2D-Schicht `KagayakiMath2D` (`#1027`) und die hierarchische Seed-Kaskade `SeedNode` mit `SplitMix64`/`Pcg32` (`#4426`).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Paketabhängigkeiten (nutzt ausschließlich `java.util.*`).
@@ -25,6 +25,10 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `KagayakiMath2D.Mat3x2` | `final class` | Affine 2D-Matrix (`setTrs`, `mul`, `invert`, `transformPoint`/`transformVector`). |
 | `KagayakiMath2D.Rotor2D` | `final class` | Normierter 2D-Rotor (`setAngle`, `mul`, `rotate`, `nlerp`, `integrate`, `angle`). |
 | `KagayakiMath2D.Kinematic2D` | `final class` | Kinematischer Körper (Position, Geschwindigkeit, Rotor, Winkelgeschwindigkeit) mit semi-implizitem Euler-`step`. |
+| `SplitMix64` | `final class` | SplitMix64-PRNG und bijektiver Finalisierer `mix64` (Basis aller Seed-Ableitungen, auch `gameplay.SeededRandom`) (`#4426`). |
+| `Pcg32` | `final class` | PCG-XSH-RR-64/32-PRNG mit Strom-Inkrement, unverzerrtem `nextInt(bound)` und `nextFloat` (`#4426`). |
+| `SeedNode` | `record` | Hierarchische Seed-Kaskade `world -> region -> chunk -> entity` mit `fork`, `splitMix`, `pcg32` (`#4426`). |
+| `SeedNode.Level` | `enum` | `WORLD`, `REGION`, `CHUNK`, `ENTITY`. |
 
 ## Öffentliche API-Signaturen
 
@@ -250,6 +254,19 @@ public final class KagayakiMath2D {
 }
 ```
 Determinismus: nur IEEE-754-Grundoperationen, `Math.sqrt`/`Math.rint` (exakt spezifiziert), eigene fdlibm-Polynomkerne (Cody-Waite-Reduktion bis `|x| < 823549`, darüber `StrictMath`); kein FMA, keine `Math.sin`-Intrinsics.
+
+### `SplitMix64` / `Pcg32` / `SeedNode`
+```java
+public final class SplitMix64 { public static final long GOLDEN_GAMMA; public SplitMix64(long seed); public static long mix64(long z); public long nextLong(); public long state() }
+public final class Pcg32 { public Pcg32(long seed, long streamId); public int nextInt(); public int nextInt(int bound); public float nextFloat() }
+public record SeedNode(Level level, long seed) {
+    public static SeedNode world(long worldSeed)
+    public SeedNode region(int rx, int rz); public SeedNode chunk(int cx, int cz); public SeedNode entity(long entityId)
+    public long fork(long streamKey); public SplitMix64 splitMix(); public Pcg32 pcg32()
+}
+```
+Kind-Seeds hängen nur von Eltern-Seed, Ebene und Schlüssel ab; Geschwister (Nachbarchunks, andere Entities) sind
+bitgenau unabhängig.
 
 ## Architektur-Hinweise
 - **Determinismus (`#3627`)**: `Vec3`/`Quat`/`Mat3` verwenden nie `Math.fma`, summieren in fester Reihenfolge und nutzen

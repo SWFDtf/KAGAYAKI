@@ -24,6 +24,7 @@ Nicht thread-sicher (Ausnahme: `ItemRegistry`). Noch keine Anbindung an vJava-Sk
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.state` (`KStateV2Codec` in `TransactionLedger`)
+- `de.swfdtf.math` (`SplitMix64.mix64` als Finalisierer in `SeededRandom`)
 - Externe Bibliotheken: Gson (`JsonObject`, `JsonParser`) in `ItemInstanceCodec`.
 
 ## Enthaltene Typen

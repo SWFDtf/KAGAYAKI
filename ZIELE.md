@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.128** offene Ziele (`[ ]`) (**73** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.124** offene Ziele (`[ ]`) (**77** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 89 | 84 | 173 |
+| `[P0]` | 93 | 80 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.094** | **5.128** | **6.222** |
+| **Summe** | **1.098** | **5.124** | **6.222** |
 
 ## Legende
 
@@ -4603,12 +4603,12 @@
 
 ## Kapitel 18 (`#4422`–`#4621`): KI-Systeme, Behavior-Trees, GOAP, Navigation-Mesh & Prozedurale Generierung
 
-- [ ] **#4422** `[P0]` `de.swfdtf.ai` — **Deterministische Behavior-Tree-Runtime:** Zyklenfreie Auswertung von Behavior-Trees über ein flaches Bytecode-Array ohne Heap-Allokationen pro Tick mit den Zuständen `SUCCESS`, `FAILURE` und `RUNNING`. *Akzeptanz:* JUnit-Benchmark bestätigt 0 B/Tick GC-Allokation bei 1.000 aktiven Agenten unter 0,4 ms/Frame.
-- [ ] **#4423** `[P0]` `de.swfdtf.ai` — **Typisierte Blackboard-Registry:** Mehrstufiger Key-Value-Speicher mit Scopes (`ENTITY`, `SQUAD`, `FACTION`, `GLOBAL`), Compile-Time-Key-Handles und Change-Listener-Bitmasken. *Akzeptanz:* Round-Trip-Test verifiziert Typsicherheit, Scope-Vererbung und O(1)-Zugriff unter 15 ns pro Read/Write.
+- [x] **#4422** `[P0]` `de.swfdtf.ai` — **Deterministische Behavior-Tree-Runtime:** Zyklenfreie Auswertung von Behavior-Trees über ein flaches Bytecode-Array ohne Heap-Allokationen pro Tick mit den Zuständen `SUCCESS`, `FAILURE` und `RUNNING`. *Akzeptanz:* JUnit-Benchmark bestätigt 0 B/Tick GC-Allokation bei 1.000 aktiven Agenten unter 0,4 ms/Frame.
+- [x] **#4423** `[P0]` `de.swfdtf.ai` — **Typisierte Blackboard-Registry:** Mehrstufiger Key-Value-Speicher mit Scopes (`ENTITY`, `SQUAD`, `FACTION`, `GLOBAL`), Compile-Time-Key-Handles und Change-Listener-Bitmasken. *Akzeptanz:* Round-Trip-Test verifiziert Typsicherheit, Scope-Vererbung und O(1)-Zugriff unter 15 ns pro Read/Write.
 - [ ] **#4424** `[P0]` `de.swfdtf.world` — **Recast-Voxel-NavMesh-Pipeline:** Vollständige 3D-Geometrie-Voxelisierung über Heightfield, CompactHeightfield, Watershed-Regionen, Kontur-Vereinfachung und konvexe PolyMesh-Erzeugung. *Akzeptanz:* Deterministischer Hash-Vergleich eines 256×256-m-Levels erzeugt identische NavMesh-Polygone auf macOS und Linux.
-- [ ] **#4425** `[P0]` `de.swfdtf.ai` — **GOAP-BitSet-A*-Planer:** Vorwärts-/Rückwärts-A*-Suche über 64-Bit- und erweiterbare `BitSet`-WorldStates zur Berechnung kostenminimaler Aktionsketten bis zum Zielzustand. *Akzeptanz:* Planer löst ein 12-stufiges Handwerks-/Kampf-Szenario mit 40 Aktionen in unter 0,2 ms und liefert optimalen Plan.
+- [x] **#4425** `[P0]` `de.swfdtf.ai` — **GOAP-BitSet-A*-Planer:** Vorwärts-/Rückwärts-A*-Suche über 64-Bit- und erweiterbare `BitSet`-WorldStates zur Berechnung kostenminimaler Aktionsketten bis zum Zielzustand. *Akzeptanz:* Planer löst ein 12-stufiges Handwerks-/Kampf-Szenario mit 40 Aktionen in unter 0,2 ms und liefert optimalen Plan.
 - [ ] **#4426** `[P0]` `de.swfdtf.math` — **Hierarchischer SplitMix64-Seed-Generator:** Deterministische PRNG-Kaskade mit explizitem Stream-Forking (`world -> region -> chunk -> entity`) auf Basis von SplitMix64 und PCG32. *Akzeptanz:* Änderung eines Entity-Seeds lässt benachbarte Chunks bitgenau unverändert und besteht PractRand-1-GB-Test.
-- [ ] **#4427** `[P0]` `de.swfdtf.ai` — **RVO2/ORCA-Crowd-Avoidance-Solver:** Kollisionsvermeidung im 2D-Geschwindigkeitsraum mittels Optimal Reciprocal Collision Avoidance, KD-Tree-Nachbarschaftssuche und 2D-Linear-Programming. *Akzeptanz:* 500 Agenten kreuzen sich in einer 40×40-m-Arena ohne Überlappung (Abstand >= 2×Radius) bei unter 1,2 ms/Tick.
+- [x] **#4427** `[P0]` `de.swfdtf.ai` — **RVO2/ORCA-Crowd-Avoidance-Solver:** Kollisionsvermeidung im 2D-Geschwindigkeitsraum mittels Optimal Reciprocal Collision Avoidance, KD-Tree-Nachbarschaftssuche und 2D-Linear-Programming. *Akzeptanz:* 500 Agenten kreuzen sich in einer 40×40-m-Arena ohne Überlappung (Abstand >= 2×Radius) bei unter 1,2 ms/Tick.
 - [ ] **#4428** `[P1]` `de.swfdtf.ai` — **`.vjava` Behavior-DSL-Compiler:** Deklarative Syntax `behavior TreeName { sequence { ... } }` innerhalb von `.vjava`-Skripten mit AST-Lowering in den Bytecode-Runner. *Akzeptanz:* Compiler-Test übersetzt verschachtelte Trees mit Parametern und meldet ungültige Kind-Kardinalitäten als Fehler `KAG-AI-001`.
 - [ ] **#4429** `[P1]` `de.swfdtf.ai` — **Behavior-Tree-Composite-Knoten:** Implementierung von `Sequence`, `Selector`, `Parallel` (Policy `REQUIRE_ONE`/`REQUIRE_ALL`) sowie `ReactiveSequence` und `ReactiveSelector`. *Akzeptanz:* Zustandsautomaten-Test deckt Abbruch laufender `RUNNING`-Kinder bei höherprioritärer Bedingungsänderung ab.
 - [ ] **#4430** `[P1]` `de.swfdtf.ai` — **Behavior-Tree-Decorator-Katalog:** Standard-Dekoratoren `Inverter`, `Repeater`, `Cooldown`, `Timeout`, `BlackboardCondition` und `ForceSuccess` mit Abbruch-Policy `SELF`/`LOWER_PRIORITY`/`BOTH`. *Akzeptanz:* JUnit-Suite prüft Cooldown-Sperrzeiten und sofortigen `RUNNING`-Abbruch bei `LOWER_PRIORITY`-Wechsel.
