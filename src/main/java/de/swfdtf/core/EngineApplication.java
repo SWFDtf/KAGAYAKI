@@ -213,6 +213,10 @@ public final class EngineApplication implements AutoCloseable {
             windowManager.pollEvents();
             input.pollGamepads();
         }
+        AccessibilityInputBus accessibilityBus = api.getService(AccessibilityInputBus.class);
+        if (accessibilityBus != null) {
+            accessibilityBus.pump(input);
+        }
 
         if (api.consumeLiveReloadRequested()) {
             if (gameHostInitialized && gameHost != null) {

@@ -39,6 +39,15 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `PlatformCapabilities.Feature` | `enum` | Einzeln abschaltbares Merkmal (`MULTITHREADING`, `FLOAT_RENDER_TARGETS`, `WRITABLE_STORAGE`, `CURSOR`, `LARGE_TEXTURES`). |
 | `PlatformCapabilities.Probe` | `interface` | Beim Start einmalig beantwortete Abfrage. |
 | `CapabilityFallbacks` | `final class` | Fallback-Entscheidungen: kooperative Threads, `RGBA8` statt `RGBA16F`, flüchtige Saves, Cursor aus, Mip-Skip für zu große Texturen (`#5425`). |
+| `HidTransportService` | `interface` | HID-Transport-SPI (`enumerate`, `find`, `open`, `openHandleCount`, `liveNativeBytes`); vorgesehenes FFM-/hidapi-Backend, derzeit headless Referenz (`#2424`). |
+| `HidDevice` | `interface` | Offenes HID-Handle: Input-/Output-/Feature-Reports, Report-Deskriptor, `close` (`#2424`). |
+| `HidDeviceInfo` | `record` | Enumerierte Gerätebeschreibung (Pfad, VID/PID, Seriennummer, Usage-Page/Usage) (`#2424`). |
+| `HidNativeArena` / `HidNativeArena.Segment` | `final class` | Arena-Semantik für nativen Report-Speicher (Direct-Buffer), gemeinsames Freigeben, Leck-Bilanz (`#2424`). |
+| `HidReportDescriptor` / `HidReportDescriptor.Field` / `HidReportDescriptor.ReportType` | `record` / `record` / `enum` | Report-Deskriptor-Parser in reinem Java (Main/Global/Local, Push/Pop), Report-Längen, Feldextraktion (`#2424`). |
+| `SimulatedHidTransportService` / `SimulatedHidTransportService.VirtualDevice` | `final class` | Headless Referenz-Transport mit simulierten Geräten, Report-Weg über `HidNativeArena` (`#2424`). |
+| `PointerFrameStream` | `final class` | Unified Multi-Pointer-/Touch-Pipeline v2: Maus, bis 10 Finger, Stift, Trackpad-Gesten, eindeutige `pointerId`s, HiDPI- und Letterbox-Rückrechnung (`#2425`). |
+| `PointerFrameStream.RawPointer` / `PointerFrameStream.PointerEvent` / `PointerFrameStream.GestureEvent` / `PointerFrameStream.PointerFrame` / `PointerFrameStream.Letterbox` | `record` | Roh-/Normalereignisse, Gesten, Frame, Abbildung (`#2425`). |
+| `PointerFrameStream.PointerKind` / `PointerFrameStream.Phase` / `PointerFrameStream.Units` / `PointerFrameStream.GestureType` | `enum` | Geräteart, Lebenszyklus, Koordinateneinheit, Gestenart (`#2425`). |
 
 ## Öffentliche API-Signaturen
 
@@ -158,3 +167,75 @@ public final class CapabilityFallbacks {
     public int textureLevelsToSkip(int width, int height)
 }
 ```
+
+### P0-Welle 8: HID-Transport (#2424)
+```java
+public interface HidTransportService extends AutoCloseable {
+    String backendName(); List<HidDeviceInfo> enumerate();
+    default Optional<HidDeviceInfo> find(int vendorId, int productId)
+    HidDevice open(String path); int openHandleCount(); long liveNativeBytes(); @Override void close();
+}
+public interface HidDevice extends AutoCloseable {
+    HidDeviceInfo info(); byte[] reportDescriptor(); int read(byte[] buffer, int timeoutMs);
+    int write(byte[] report); int getFeatureReport(byte[] buffer); int sendFeatureReport(byte[] report);
+    boolean isOpen(); @Override void close();
+}
+public record HidDeviceInfo(String path, int vendorId, int productId, String serialNumber, String manufacturer,
+                            String product, int usagePage, int usage)
+public final class HidNativeArena implements AutoCloseable {
+    public static long liveBytesGlobal(); public Segment allocate(int byteSize); public boolean isAlive()
+    public long allocatedBytes(); public int segmentCount(); @Override public void close()
+    public static final class Segment { byteSize(); isAlive(); copyFrom(byte[], int, int); copyTo(byte[], int, int);
+                                        owner() }
+}
+public record HidReportDescriptor(List<Field> fields, boolean usesReportIds, int topLevelUsagePage,
+                                  int topLevelUsage) {
+    public enum ReportType { INPUT, OUTPUT, FEATURE }
+    public record Field(ReportType type, int reportId, int usagePage, List<Integer> usages, int bitOffset,
+                        int bitSize, int count, int logicalMin, int logicalMax, int flags) {
+        boolean isConstant(); int usage(int index); long value(byte[] report, int index, boolean usesReportIds) }
+    public static HidReportDescriptor parse(byte[] descriptor)
+    public List<Field> fields(ReportType, int reportId); public int reportLength(ReportType, int reportId)
+    public int maxReportLength(); public Field findField(ReportType, int usagePage, int usage)
+    public long read(byte[] report, ReportType type, int usagePage, int usage)
+}
+public final class SimulatedHidTransportService implements HidTransportService {
+    public static final int MIN_NATIVE_REPORT_BYTES = 65;
+    public VirtualDevice addDevice(HidDeviceInfo info, byte[] descriptor)
+    public static final class VirtualDevice { info(); pushInputReport(byte[]); pendingInputReports();
+        outputReports(); setFeatureReport(byte[]); featureReport(int reportId) }
+}
+```
+Hinweis: `java.lang.foreign` ist in Java 21 Preview; das Projekt baut ohne `--enable-preview`. Ein hidapi-FFM-Backend
+implementiert später dieselbe SPI; bis dahin gibt es keinen echten Gerätezugriff.
+
+### P0-Welle 8: `PointerFrameStream` (#2425)
+```java
+public final class PointerFrameStream {
+    public static final int MAX_TOUCH_CONTACTS = 10;
+    public enum PointerKind { MOUSE, TOUCH, PEN, TRACKPAD }
+    public enum Phase { DOWN, MOVE, UP, CANCEL, HOVER }
+    public enum Units { POINTS, PIXELS }
+    public enum GestureType { PAN, PINCH, ROTATE }
+    public record RawPointer(PointerKind kind, int nativeId, Phase phase, float x, float y, float pressure,
+                             float tiltX, float tiltY, int buttons, long timestampNanos) { static touch(...) }
+    public record PointerEvent(long pointerId, PointerKind kind, Phase phase, int nativeId, float logicalX,
+                               float logicalY, boolean insideViewport, float pressure, float tiltX, float tiltY,
+                               int buttons, long timestampNanos)
+    public record GestureEvent(long gestureId, GestureType type, Phase phase, float logicalX, float logicalY,
+                               float panX, float panY, float scale, float rotationDeg, long timestampNanos)
+    public record PointerFrame(long frameIndex, List<PointerEvent> events, List<GestureEvent> gestures,
+                               List<PointerEvent> active)
+    public record Letterbox(int logicalWidth, int logicalHeight, float windowWidth, float windowHeight,
+                            float contentScale) { framebufferWidth(); framebufferHeight(); viewport() }
+    public PointerFrameStream(Units units, Letterbox letterbox)
+    public void setLetterbox(Letterbox); public Letterbox letterbox(); public double[] toLogical(double x, double y)
+    public boolean submit(RawPointer raw)
+    public boolean submitGesture(GestureType type, Phase phase, float x, float y, float panX, float panY,
+                                 float scale, float rotationDeg, long timestampNanos)
+    public PointerFrame drainFrame(); public int touchCount(); public int rejectedContacts()
+    public void cancelAll(long timestampNanos)
+}
+```
+Hinweis: `InputManager` (GLFW-Maus) bleibt unverändert; GLFW-Touch existiert nicht. `PointerFrameStream` wird von
+Plattform-Hosts (Web/Android/iOS) bzw. künftigen Fenster-Backends gespeist.

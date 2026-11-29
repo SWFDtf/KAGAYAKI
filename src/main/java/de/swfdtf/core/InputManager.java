@@ -96,6 +96,7 @@ public final class InputManager {
     private final boolean[][] gamepadButtonsJustPressed = new boolean[MAX_JOYSTICKS][GAMEPAD_BUTTON_COUNT];
     private final boolean[][] gamepadButtonsJustReleased = new boolean[MAX_JOYSTICKS][GAMEPAD_BUTTON_COUNT];
     private final float[][] gamepadAxes = new float[MAX_JOYSTICKS][GAMEPAD_AXIS_COUNT];
+    private final boolean[] virtualGamepadSlots = new boolean[MAX_JOYSTICKS];
 
     private final StringBuilder typedCharsBuffer = new StringBuilder();
 
@@ -267,12 +268,30 @@ public final class InputManager {
                     for (int a = 0; a < GAMEPAD_AXIS_COUNT; a++) {
                         gamepadAxes[jid][a] = state.axes(a);
                     }
-                } else {
+                } else if (!virtualGamepadSlots[jid]) {
                     disconnectGamepadSlot(jid);
                 }
             }
         }
         activeGamepadId = foundActive;
+        if (activeGamepadId == -1) {
+            recomputeActiveGamepad();
+        }
+    }
+
+    /**
+     * Markiert einen Joystick-Slot als virtuelles Gamepad (z. B. {@link AccessibilityInputBus}). Virtuelle Slots
+     * werden von {@link #pollGamepads()} nicht getrennt, wenn GLFW dort kein Gerät meldet, damit gehaltene
+     * virtuelle Tasten keine erneuten Flanken erzeugen.
+     *
+     * @param joystickId joystick index in {@code 0..MAX_JOYSTICKS-1}
+     * @param virtual    {@code true}, um den Slot als virtuell zu markieren
+     */
+    public void setVirtualGamepadSlot(int joystickId, boolean virtual) {
+        if (joystickId < 0 || joystickId >= MAX_JOYSTICKS) {
+            throw new IllegalArgumentException("Invalid joystickId: " + joystickId);
+        }
+        virtualGamepadSlots[joystickId] = virtual;
     }
 
     /**

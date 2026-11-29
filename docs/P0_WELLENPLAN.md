@@ -20,7 +20,7 @@ geordnet nach Abhängigkeiten (Fundamente zuerst).
 | 5 | `#5422`–`#5427` | Plattform-SPI, RenderDevice, VFS, FrameDriver | erledigt (6/6 — RenderDevices headless per Software-Rasterizer, `buildTarget` erzeugt nur Build-Plan, `EngineApplication` noch nicht auf `FrameDriver` umgestellt) |
 | 6 | `#1022`–`#1027` | vJava-Typsystem, ADTs, Module, Coroutines, Bytecode | erledigt (5/6 — `#1027` offen: Linux-x64-Gegenprobe des Golden-Hash fehlt (nur macOS ARM64 gelaufen); Bytecode nur für die skalare Teilsprache, Verifikation per HotSpot-Verifier statt `ClassFile.verify` (Java 21); Coroutines allokationsarm, nicht allokationsfrei) |
 | 7 | `#5222`–`#5227` | LSP, CST-Parser, inkrementelles Reparsing, KIR | erledigt (6/6 — LSP ohne LSP4J auf Gson-Basis; Tree-sitter-Grammatik generiert, externer Scanner nicht enthalten; KIR nur für die skalare Teilsprache) |
-| 8 | `#2422`–`#2427` | Input-Layer, Input-Ringpuffer, HID-/Touch-/IMU-SPI | offen |
+| 8 | `#2422`–`#2427` | Input-Layer, Input-Ringpuffer, HID-/Touch-/IMU-SPI | erledigt (5/6 — `#2427` offen: E2E deckt nur Hauptmenü + 1 Arena-Szene ab, nicht alle Menüs/Szenen, ohne „Beenden“; `on_interact` noch nicht an `E` gebunden; HID/IMU nur simuliert, `PointerFrameStream` nicht an GLFW angebunden) |
 | 9 | `#1822`–`#1827` | Flexbox/Grid, Signals, virtuelle Listen, Accessibility | offen |
 | 10 | `#2622`–`#2627` | Shaping, ICU-MessageFormat, BiDi, MSDF, Subsetting, XLIFF | offen |
 | 11 | `#2022`–`#2027` | Audio-Graph, Stem-Clock, Bus-Matrix, DSP-DSL, LUFS | offen |

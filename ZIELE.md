@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.162** offene Ziele (`[ ]`) (**39** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.157** offene Ziele (`[ ]`) (**44** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 55 | 118 | 173 |
+| `[P0]` | 60 | 113 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.060** | **5.162** | **6.222** |
+| **Summe** | **1.065** | **5.157** | **6.222** |
 
 ## Legende
 
@@ -2200,11 +2200,11 @@
 
 ### Ausbau v2.x–v3.x (`#2422`–`#2621`): Haptik/Adaptive Trigger, Gyro-Aiming, Combo-Buffer, Touch-Gesten & barrierefreie Steuerung
 
-- [ ] **#2422** `[P0]` `de.swfdtf.core` — **Hierarchische Action-Set- und Layer-Stack-Engine:** Implementiert gestapelte `InputActionSet`- und additive `InputActionLayer`-Kontexte mit deterministischer Prioritätsauflösung und Consume-Semantik zwischen Gameplay, UI, Fahrzeug und Dialog. *Akzeptanz:* JUnit-Test verifiziert, dass ein aktiver `AimingLayer` nur `Trigger` und `Look` überschattet, während `Pause` vom Basis-Set weiter durchgereicht wird.
-- [ ] **#2423** `[P0]` `de.swfdtf.core` — **Deterministischer Bit-Packed Input-Ringpuffer für Rollback-Snapshots:** Speichert tickgestempelte `InputFrameSnapshot`-Records (64 Ticks Tiefe, Bitmaske + quantisierte 16-Bit-Achsen + CRC32) getrennt vom Render-Frame für Lockstep und Replay. *Akzeptanz:* Ein 1.000-Tick-Simulationslauf erzeugt nach Deserialisierung eines Snapshots identische Spielzustands-Hashes bis auf 0 Bit Abweichung.
-- [ ] **#2424** `[P0]` `de.swfdtf.platform` — **Nativer Java-21-FFM-HID-Transport-Layer (`HidTransportService`):** Bindet `hidapi` über die Foreign Function & Memory API (`java.lang.foreign`) plattformübergreifend für Input-, Output- und Feature-Reports ohne JNI-Boilerplate an. *Akzeptanz:* Headless-Integrationstest öffnet ein gemocktes HID-Handle, liest 64-Byte-Reports mit <0,1 ms Overhead und schließt native `Arena`-Speicherbereiche leckfrei.
-- [ ] **#2425** `[P0]` `de.swfdtf.platform` — **Unified Multi-Pointer- & Touch-Pipeline v2 (`PointerFrameStream`):** Vereinheitlicht Maus, Multi-Touch (bis 10 Finger), Stift (Druck, Tilt, Hover) und Trackpad-Gesten über eindeutige `pointerId`-Lebenszyklen mit Letterbox-Rückrechnung. *Akzeptanz:* Simulierte 5-Finger-Sequenz verfolgt jedes `DOWN`/`MOVE`/`UP`-Ereignis verlustfrei und ohne ID-Kollision über alle HiDPI-Skalierungen.
-- [ ] **#2426** `[P0]` `de.swfdtf.core` — **6-DoF-IMU-Sensor-Fusion-Pipeline (`ImuFusionEstimator`):** Kombiniert 3-Achsen-Gyroskop (rad/s) und Beschleunigungssensor (g) mittels JOML-`Quaternionf`-Madgwick-Filter zu driftkompensierter Welt- und Player-Space-Orientierung. *Akzeptanz:* Stationäre Drift bleibt über 60 Sekunden unter 0,3° und konvergiert nach 90°-Neigung innerhalb von 150 ms auf <1° Fehler.
+- [x] **#2422** `[P0]` `de.swfdtf.core` — **Hierarchische Action-Set- und Layer-Stack-Engine:** Implementiert gestapelte `InputActionSet`- und additive `InputActionLayer`-Kontexte mit deterministischer Prioritätsauflösung und Consume-Semantik zwischen Gameplay, UI, Fahrzeug und Dialog. *Akzeptanz:* JUnit-Test verifiziert, dass ein aktiver `AimingLayer` nur `Trigger` und `Look` überschattet, während `Pause` vom Basis-Set weiter durchgereicht wird.
+- [x] **#2423** `[P0]` `de.swfdtf.core` — **Deterministischer Bit-Packed Input-Ringpuffer für Rollback-Snapshots:** Speichert tickgestempelte `InputFrameSnapshot`-Records (64 Ticks Tiefe, Bitmaske + quantisierte 16-Bit-Achsen + CRC32) getrennt vom Render-Frame für Lockstep und Replay. *Akzeptanz:* Ein 1.000-Tick-Simulationslauf erzeugt nach Deserialisierung eines Snapshots identische Spielzustands-Hashes bis auf 0 Bit Abweichung.
+- [x] **#2424** `[P0]` `de.swfdtf.platform` — **Nativer Java-21-FFM-HID-Transport-Layer (`HidTransportService`):** Bindet `hidapi` über die Foreign Function & Memory API (`java.lang.foreign`) plattformübergreifend für Input-, Output- und Feature-Reports ohne JNI-Boilerplate an. *Akzeptanz:* Headless-Integrationstest öffnet ein gemocktes HID-Handle, liest 64-Byte-Reports mit <0,1 ms Overhead und schließt native `Arena`-Speicherbereiche leckfrei.
+- [x] **#2425** `[P0]` `de.swfdtf.platform` — **Unified Multi-Pointer- & Touch-Pipeline v2 (`PointerFrameStream`):** Vereinheitlicht Maus, Multi-Touch (bis 10 Finger), Stift (Druck, Tilt, Hover) und Trackpad-Gesten über eindeutige `pointerId`-Lebenszyklen mit Letterbox-Rückrechnung. *Akzeptanz:* Simulierte 5-Finger-Sequenz verfolgt jedes `DOWN`/`MOVE`/`UP`-Ereignis verlustfrei und ohne ID-Kollision über alle HiDPI-Skalierungen.
+- [x] **#2426** `[P0]` `de.swfdtf.core` — **6-DoF-IMU-Sensor-Fusion-Pipeline (`ImuFusionEstimator`):** Kombiniert 3-Achsen-Gyroskop (rad/s) und Beschleunigungssensor (g) mittels JOML-`Quaternionf`-Madgwick-Filter zu driftkompensierter Welt- und Player-Space-Orientierung. *Akzeptanz:* Stationäre Drift bleibt über 60 Sekunden unter 0,3° und konvergiert nach 90°-Neigung innerhalb von 150 ms auf <1° Fehler.
 - [ ] **#2427** `[P0]` `de.swfdtf.core` — **Barrierefreiheits-Input-SPI (`AccessibilityInputBus`):** Entkoppelt physische Eingabequellen (Switch-Taster, Eye-Gaze, Copilot, Sprachbefehl) über eine einheitliche `VirtualActionSource`-Schnittstelle vom Kern-`InputManager`. *Akzeptanz:* Alle Standard-Menüs und Arena-Szenen lassen sich im CI-Testlauf ausschließlich über eingespeiste `AccessibilityInputBus`-Events vollständig durchspielen.
 - [ ] **#2428** `[P1]` `de.swfdtf.platform` — **DualSense USB/Bluetooth HID-Output-Report-Protokoll (`DualSenseReportCodec`):** Kodiert 48-Byte-USB- (`0x02`) und 78-Byte-Bluetooth-Output-Reports (`0x31` inkl. CRC32-Seed) für Haptik, Trigger, Lightbar und Player-LEDs. *Akzeptanz:* Byte-Level-Unit-Test verifiziert korrekten Bluetooth-CRC32-Trailer und Report-Header für USB und BT gegen Referenzvektoren.
 - [ ] **#2429** `[P1]` `de.swfdtf.core` — **DualSense Adaptive-Trigger-Zustandsmaschine (`AdaptiveTriggerProfile`):** Modelliert die Modi `Off`, `Feedback`, `Weapon`, `Vibration`, `SlopeFeedback` und `MultiPosVibration` mit Force-Kurven `[0..8]` und Startzone `[0..9]`. *Akzeptanz:* Serialisieren und Anwenden eines `Weapon`-Profils (Snap-Zone 3..6, Kraft 7) erzeugt exakt die spezifizierten 11 Parameterbytes für L2/R2.

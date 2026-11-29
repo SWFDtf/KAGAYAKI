@@ -6,7 +6,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.graphics` (`GlfwWindow`, `IRenderPipeline`, `RenderMode`, `RenderPipeline2D`, `RenderPipeline3DStub`, `SceneGraph`, `WindowManager`) in `EngineApplication`
 - `de.swfdtf.math` (`Rect2f`) in `EngineApplication`
-- Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.GL11`, `org.lwjgl.system.*` (`InputManager`, `EngineApplication`); `com.google.gson.*` (`ProjectDescriptor`, `KeybindingRemapper`).
+- Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.GL11`, `org.lwjgl.system.*` (`InputManager`, `EngineApplication`); `com.google.gson.*` (`ProjectDescriptor`, `KeybindingRemapper`); `org.joml.*` (`ImuFusionEstimator`); `org.lwjgl.glfw.GLFW`-Konstanten auch in `AccessibilityInputBus`.
 
 ## Enthaltene Typen
 
@@ -82,6 +82,17 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `HostCallbackFrameDriver` | `final class` | Host-getriebener Treiber für `requestAnimationFrame` (ms), `CADisplayLink` (s), `Choreographer` (ns) (`#5427`). |
 | `FrameStepper` | `final class` | Treiberunabhängiger Frame-Rückruf: Zeitstempel → Deltas → `FrameClock`/`DeterministicGameLoop`, Halb-Tick-Phasenversatz (`#5427`). |
 | `FrameStepper.Listener` | `interface` | Logik-/Render-Rückruf (`tick`, `render`). |
+| `InputActionContext` | `sealed interface` | Gemeinsamer Vertrag von Action-Sets und Layern (`name`, `priority`, `bindings`, `consumesInput`) (`#2422`). |
+| `InputActionSet` / `InputActionSet.Builder` | `record` / `final class` | Gestapelter Input-Kontext (Gameplay, UI, Fahrzeug, Dialog), durchlässig oder blockierend (`#2422`). |
+| `InputActionLayer` / `InputActionLayer.Builder` | `record` / `final class` | Additiver Layer über einem Eltern-Set, überschattet nur eigene Aktionen (z. B. `AimingLayer`) (`#2422`). |
+| `InputActionStack` | `final class` | Deterministische Auflösung (Priorität, Push-/Aktivierungsreihenfolge, Überschattung, Consume, Blockierung) inkl. Flanken; `ControlReader` (Map/`InputManager`), `ResolvedAction`, `Resolution` (`#2422`). |
+| `InputFrameSnapshot` | `record` | Tickgestempelter Input-Zustand: 64-Bit-Maske, 16-Bit-quantisierte Achsen, CRC32, Binärformat (`#2423`). |
+| `InputSnapshotRingBuffer` | `final class` | Allokationsfreier Ringpuffer (Standard 64 Ticks) für Rollback/Lockstep/Replay, Serialisierung `KIRB` (`#2423`). |
+| `ImuFusionEstimator` / `ImuFusionEstimator.Config` | `final class` / `record` | 6-DoF-Madgwick-Filter (JOML `Quaternionf`) mit Stillstands-Bias-Schätzung, adaptiver Verstärkung, Welt-/Player-Space (`#2426`). |
+| `AccessibilityInputBus` | `final class` | Barrierefreiheits-Input-SPI: übersetzt `VirtualAction`s (`TAP`/`PRESS`/`RELEASE`) aus `VirtualActionSource`s in virtuelles Gamepad + Standardtasten des `InputManager`; von `EngineApplication.stepOnce` gepumpt, wenn als Dienst registriert (`#2427`). |
+| `AccessibilityInputBus.VirtualAction` / `AccessibilityInputBus.Phase` / `AccessibilityInputBus.Event` | `enum` / `enum` / `record` | Abstrakte Aktionen, Phasen, Ereignisprotokoll (`#2427`). |
+| `VirtualActionSource` / `VirtualActionSource.Kind` / `VirtualActionSource.Sink` | `interface` / `enum` / `@FunctionalInterface` | Einheitliche Quelle (Switch, Eye-Gaze, Copilot, Sprache, Skript) (`#2427`). |
+| `VirtualActionSources` | `final class` | Referenzquellen `Queued` (Copilot/Skript), `SwitchScanning`, `EyeGazeDwell`, `VoiceCommands` (`#2427`). |
 
 ## Öffentliche API-Signaturen
 
@@ -642,3 +653,97 @@ public final class FrameStepper implements FrameDriver.FrameCallback {
 ```
 Hinweis: `EngineApplication` behält ihre GLFW-Schleife; `FrameDriver` ist die zusätzliche, headless testbare
 Abstraktion, über die Web-/Mobile-Hosts (`de.swfdtf.platform`) den Takt vorgeben.
+
+### P0-Welle 8: Action-Sets/Layer, Input-Ringpuffer, IMU-Fusion, Barrierefreiheits-Bus (#2422, #2423, #2426, #2427)
+```java
+public sealed interface InputActionContext permits InputActionSet, InputActionLayer {
+    String name(); int priority(); Map<String, List<String>> bindings(); boolean consumesInput();
+}
+public record InputActionSet(String name, int priority, Map<String, List<String>> bindings, boolean consumesInput,
+                             boolean blocking) implements InputActionContext {
+    public static Builder builder(String name)   // .priority .consumesInput .blocking .bind(action, controls...) .build
+}
+public record InputActionLayer(String name, String parentSet, int priority, Map<String, List<String>> bindings,
+                               boolean consumesInput) implements InputActionContext {
+    public static Builder builder(String name, String parentSet)
+}
+public final class InputActionStack {
+    public static final float DEFAULT_ACTIVATION_THRESHOLD = 0.25f;
+    @FunctionalInterface public interface ControlReader { float value(String controlId);
+        static ControlReader of(Map<String, Float> values); static ControlReader of(InputManager input); }
+    public record ResolvedAction(String action, String owner, float value, boolean active, boolean justPressed,
+                                 boolean justReleased)
+    public record Resolution(Map<String, ResolvedAction> actions, List<String> contextOrder,
+                             Set<String> consumedControls) { isActive; justPressed; value; owner }
+    public InputActionStack(); public InputActionStack(float activationThreshold)
+    public static String key(int); mouseButton(int); gamepadButton(int); gamepadAxis(int)  // "key:..", "axis+:.." …
+    public void pushSet(InputActionSet); public InputActionSet popSet(); public boolean removeSet(String)
+    public void enableLayer(InputActionLayer); public boolean disableLayer(String); public boolean isLayerEnabled(String)
+    public List<InputActionContext> effectiveContexts(); public Resolution resolve(ControlReader); public int setCount()
+}
+
+public record InputFrameSnapshot(long tick, long buttonMask, short[] axes, int crc32) {
+    public static final int MAX_AXES = 255;
+    public static InputFrameSnapshot of(long tick, long buttonMask, short[] axes)
+    public static short quantize(float); public static float dequantize(short); public static int encodedSize(int)
+    public boolean isDown(int bit); public float axis(int); public short rawAxis(int); public int axisCount()
+    public boolean isValid(); public byte[] toBytes(); public void writeTo(ByteBuffer)
+    public static InputFrameSnapshot fromBytes(byte[]); public static InputFrameSnapshot readFrom(ByteBuffer)
+}
+public final class InputSnapshotRingBuffer {
+    public static final int DEFAULT_DEPTH = 64;
+    public InputSnapshotRingBuffer(int axisCount); public InputSnapshotRingBuffer(int capacity, int axisCount)
+    public void record(long tick, long buttonMask, float[] axisValues)   // allokationsfrei
+    public void put(InputFrameSnapshot snapshot)
+    public boolean contains(long tick); public long mask(long tick); public short rawAxis(long tick, int index)
+    public InputFrameSnapshot snapshot(long tick); public long oldestTick(); public long newestTick()
+    public int size(); public int capacity(); public int axisCount()
+    public byte[] toBytes(); public static InputSnapshotRingBuffer fromBytes(byte[])
+}
+
+public final class ImuFusionEstimator {
+    public record Config(float beta, float fastGain, float fastThresholdDeg, float stationaryGyro,
+                         float stationaryAccel, int stationarySamples, float biasTauFast, float biasTauSlow) {
+        public static Config defaults() }
+    public ImuFusionEstimator(); public ImuFusionEstimator(Config)
+    public void reset(); public void reset(Quaternionfc orientation)
+    public void update(float gx, float gy, float gz, float ax, float ay, float az, float dt)  // rad/s, g, s
+    public void recenter(); public float yawRadians()
+    public Quaternionf worldOrientation(Quaternionf dest); public Quaternionf playerOrientation(Quaternionf dest)
+    public Vector3f gyroBias(Vector3f dest); public boolean isStationary(); public float gravityErrorDeg()
+    public boolean isInitialized(); public static float angleBetweenDeg(Quaternionfc a, Quaternionfc b)
+}
+
+public final class AccessibilityInputBus {
+    public static final int DEFAULT_VIRTUAL_GAMEPAD_SLOT = InputManager.MAX_JOYSTICKS - 1;
+    public enum VirtualAction { NAV_UP, NAV_DOWN, NAV_LEFT, NAV_RIGHT, CONFIRM, CANCEL, ADVANCE, MENU, INTERACT,
+                                MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT }
+    public enum Phase { PRESS, RELEASE, TAP }
+    public record Event(long frame, String sourceId, VirtualAction action, Phase phase)
+    public AccessibilityInputBus(); public AccessibilityInputBus(int virtualGamepadSlot)
+    public AccessibilityInputBus register(VirtualActionSource); public boolean unregister(String sourceId)
+    public List<VirtualActionSource> sources(); public void publish(VirtualAction, Phase)
+    public void pump(InputManager input); public void releaseAll(InputManager input)
+    public boolean isHeld(VirtualAction); public List<Event> history(); public long totalEvents()
+    public int virtualGamepadSlot(); public long frame()
+}
+public interface VirtualActionSource {
+    enum Kind { SWITCH, EYE_GAZE, COPILOT, VOICE, SCRIPTED }
+    @FunctionalInterface interface Sink { void emit(VirtualAction action, Phase phase); }
+    String id(); Kind kind(); void poll(long frame, Sink sink);
+}
+public final class VirtualActionSources {
+    public static final class Queued implements VirtualActionSource { Queued(String id, Kind kind); enqueue(action, phase) }
+    public static final class SwitchScanning implements VirtualActionSource {
+        SwitchScanning(String id, List<VirtualAction> scanSet, int dwellFrames); pressNext(); pressSelect(); highlighted() }
+    public static final class EyeGazeDwell implements VirtualActionSource {
+        EyeGazeDwell(String id, int dwellFrames); addRegion(name, x, y, w, h, action, hold); gaze(x, y); gazeLost();
+        heldRegion() }
+    public static final class VoiceCommands implements VirtualActionSource {
+        VoiceCommands(String id); static withDefaults(String id); register(action, phase, phrases...);
+        registerStop(phrases...); hear(String utterance); unrecognized() }
+}
+```
+Abbildung des Busses: `NAV_*` → D-Pad, `CONFIRM`/`CANCEL` → A/B, `MOVE_*` → linker Stick des virtuellen Gamepads
+(Slot 15, per `InputManager.setVirtualGamepadSlot` vor dem Trennen durch `pollGamepads()` geschützt); `ADVANCE` →
+Leertaste, `MENU` → Escape, `INTERACT` → `E`. `InputManager` erhielt dafür `setVirtualGamepadSlot(int, boolean)`.
