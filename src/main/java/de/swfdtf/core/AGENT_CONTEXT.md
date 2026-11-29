@@ -747,3 +747,25 @@ public final class VirtualActionSources {
 Abbildung des Busses: `NAV_*` → D-Pad, `CONFIRM`/`CANCEL` → A/B, `MOVE_*` → linker Stick des virtuellen Gamepads
 (Slot 15, per `InputManager.setVirtualGamepadSlot` vor dem Trennen durch `pollGamepads()` geschützt); `ADVANCE` →
 Leertaste, `MENU` → Escape, `INTERACT` → `E`. `InputManager` erhielt dafür `setVirtualGamepadSlot(int, boolean)`.
+
+### P0-Welle 9b: Roh-Zeiger-Hook im `InputManager`, Pointer-Brücke (#2427)
+```java
+public final class InputManager {
+    public interface RawPointerListener {
+        void onCursor(double windowX, double windowY, int buttonMask, long timestampNanos);
+        void onButton(int button, boolean pressed, double windowX, double windowY, int buttonMask,
+                      long timestampNanos);
+        void onWindowSize(int windowWidth, int windowHeight);
+        void onFrameInputComplete();
+    }
+    public void setRawPointerListener(RawPointerListener listener)   // null = abmelden
+    public RawPointerListener getRawPointerListener()
+    public void completeFrameInput()                                  // nach dem Event-Polling eines Frames
+}
+```
+- `EngineApplication` installiert beim Initialisieren per Reflexion `platform.GlfwPointerBridge.install(EngineAPI)`
+  (kein Compile-Zeit-Import `core → platform`) und ruft je Frame `input.completeFrameInput()`. Fehlt die Klasse,
+  wird nur gewarnt; das bisherige Maus-Routing des `InputManager` bleibt unverändert.
+- Ein `AccessibilityInputBus`-`ADVANCE` (Leertaste) schiebt im Spiel den Dialog vor, ohne zusätzlich das fokussierte
+  Widget auszulösen; `INTERACT` (`E`) löst `on_interact` aus (siehe `ui`).
+

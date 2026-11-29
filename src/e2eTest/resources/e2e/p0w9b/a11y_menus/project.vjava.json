@@ -1,0 +1,13 @@
+{
+  "title": "P0W9b Accessibility Menus Fixture",
+  "version": "1.0.0",
+  "author": "KAGAYAKI E2E",
+  "renderMode": "2D",
+  "logicalWidth": 1920,
+  "logicalHeight": 1080,
+  "entryLabel": "start",
+  "defaultLanguage": "deutsch",
+  "dialogueMode": "ADV",
+  "windowTitle": "P0W9b A11y Menus",
+  "iconPath": ""
+}

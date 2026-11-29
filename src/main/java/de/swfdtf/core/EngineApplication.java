@@ -29,6 +29,7 @@ public final class EngineApplication implements AutoCloseable {
 
     private static final String STUDIO_CONTROLLER_CLASS = "de.swfdtf.tools.StudioWindowController";
     private static final String GAME_COORDINATOR_CLASS = "de.swfdtf.ui.GameRuntimeCoordinator";
+    private static final String POINTER_BRIDGE_CLASS = "de.swfdtf.platform.GlfwPointerBridge";
     private static final String VPAK_PROVIDER_CLASS = "de.swfdtf.tools.VpakResourceProvider";
     private static final int SMOKE_TEST_FRAMES = 5;
 
@@ -152,6 +153,7 @@ public final class EngineApplication implements AutoCloseable {
             gameWindow.makeCurrent();
             api.getInput().attachToWindow(gameWindow.getHandle());
         }
+        installPointerBridgeIfAvailable();
 
         switchRenderPipeline(requestedMode);
 
@@ -217,6 +219,7 @@ public final class EngineApplication implements AutoCloseable {
         if (accessibilityBus != null) {
             accessibilityBus.pump(input);
         }
+        input.completeFrameInput();
 
         if (api.consumeLiveReloadRequested()) {
             if (gameHostInitialized && gameHost != null) {
@@ -591,6 +594,21 @@ public final class EngineApplication implements AutoCloseable {
         gameHost.init(this, !config.headless());
         gameHostInitialized = true;
         api.registerService(GameHost.class, gameHost);
+    }
+
+    /**
+     * Bindet die {@code platform.PointerFrameStream}-Pipeline optional (per Reflexion, da {@code core} nicht von
+     * {@code platform} abhängen darf) an die GLFW-Maus-Ereignisse des {@link InputManager}s an (P0-Welle 9b).
+     */
+    private void installPointerBridgeIfAvailable() {
+        if (api.getInput().getRawPointerListener() != null) {
+            return;
+        }
+        try {
+            Class.forName(POINTER_BRIDGE_CLASS).getMethod("install", EngineAPI.class).invoke(null, api);
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            api.getLogger().warn("Engine", "PointerFrameStream bridge unavailable: " + ex);
+        }
     }
 
     private void initializeStudioBridgeIfAvailable() {

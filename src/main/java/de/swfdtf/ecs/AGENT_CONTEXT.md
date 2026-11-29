@@ -71,9 +71,11 @@ public final class EntityRegistry {
 
 ### `ComponentType`
 ```java
-public record ComponentType(int id, String name, int sizeBytes) {
+public record ComponentType(int id, String name, int sizeBytes, boolean floatColumn) {
     public static final int MAX_COMPONENT_TYPES = 64;
     public static final int MAX_SIZE_BYTES = 1024;
+    public ComponentType(int id, String name, int sizeBytes)   // floatColumn = false
+    public int floatCount()                                    // sizeBytes / 4
     public long bit()
     public static long maskOf(ComponentType... types)
 }
@@ -107,6 +109,7 @@ public final class ArchetypeChunk {
     public boolean isAligned()
     public long entity(int row)
     public int columnOffset(ComponentType type)
+    public float[] floatColumn(ComponentType type)    // Heap-SoA-Spalte (P0-Welle 9b), Index row * floatCount + i
     public float getFloat(ComponentType type, int row, int floatIndex)
     public void setFloat(ComponentType type, int row, int floatIndex, float value)
     public int getInt(ComponentType type, int row, int intIndex)
@@ -121,6 +124,7 @@ public final class EcsWorld implements AutoCloseable {
     public EcsWorld()
     public EcsWorld(int maxEntities)
     public ComponentType component(String name, int sizeBytes)
+    public ComponentType floatComponent(String name, int floatCount)   // Heap-float[]-Spalte (#3423)
     public ComponentType componentType(String name)
     public ComponentType componentType(int id)
     public long spawn(ComponentType... types)
@@ -217,5 +221,9 @@ public final class CommandBufferSet {
   (Flush-Reihenfolge Worker 0..n-1, LIFO-Recycling der Registry). Der Flush muss nach dem Join aller Worker erfolgen.
 - **Off-Heap (`#3423`)**: `java.lang.foreign.MemorySegment` ist in Java 21 Preview; Chunks nutzen deshalb 16-KiB-alignierte
   Direct-Buffer-Slices aus dem `OffHeapBlockPool` (Umstellung auf `MemorySegment` ab Java 22 ohne API-Bruch möglich).
+- **Heap-Float-Spalten (P0-Welle 9b, `#3423`)**: Für Hot-Loops über reine `float`-Komponenten (Position/Velocity)
+  `floatComponent(...)` verwenden und direkt über `chunk.floatColumn(type)` iterieren (keine ByteBuffer-Zugriffe, keine
+  Interface-Dispatches): 1 Mio. Entities < 1,2 ms bei 0 Byte Allokation. Die Spalten zählen zum 16-KiB-Chunk-Budget;
+  `getFloat`/`setFloat` und Archetyp-Wechsel/Despawn behandeln beide Speicherarten. Der Off-Heap-Pfad bleibt ≈ 1,9 ms.
 - **Scheduler (`#3424`)**: Konfliktkanten folgen der topologischen Ordnung der expliziten Abhängigkeiten (Tie-Break:
   Registrierungsreihenfolge) und können daher keinen Zyklus erzeugen; nur explizite `runAfter`-Zyklen werden abgelehnt.

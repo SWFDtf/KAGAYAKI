@@ -874,3 +874,22 @@ public final class NativeAccessibilityBackends {
     public static MappedBackend forCurrentOs(NativeSink sink)
 }
 ```
+
+### P0-Welle 9b: Interaktion, Eingabe-Eindeutigkeit, WPT-Port (#2427, #1822)
+```java
+public final class ScreenManager {
+    public void suppressWidgetKeyPress(int key)   // Flanke in diesem Frame nicht an den Widget-Baum, Bindings bleiben
+}
+```
+- `GameRuntimeCoordinator` reicht die Flanke der Aktion `Interact` (Standard `E`, über `KeybindingRemapper`
+  umbelegbar) als `MotionInput.interact` an die Bewegungs-Engine weiter → `on_interact`.
+- Schiebt die Weiter-Taste (Standard Leertaste, bei Leertaste auch Enter) im Spiel den Dialog vor, nimmt der
+  Koordinator dieselbe Flanke aus dem Widget-Dispatch (`suppressWidgetKeyPress`; Screen-Tastenbelegungen wie die des
+  ADV-Screens bleiben aktiv); fokussierte Buttons werden dann über Gamepad-`A`/Bus-`CONFIRM` (oder Maus) ausgelöst. Hintergrund: Copilot-`ADVANCE` bei fokussiertem „Q.Save“ hatte
+  den Quick-Slot ein zweites Mal überschrieben.
+- `FlexLayoutSolver`: `WptFlexboxAlignContentPortTest` portiert 120 `checkLayout`-Erwartungen wörtlich aus WPT
+  (`align-content-horiz-001a`, `align-content-vert-001a`, Teil von `align-content-horiz-002`); weiterhin ohne
+  `order`, `baseline`, `auto`-Margins und Writing-Modes.
+- Bus-Abdeckung: `P0W9bAccessibilityFullCoverageE2eTest` (alle Standard-Menüs inkl. „Beenden“, alle Arena-Szenen
+  der E2E-Fixtures, Projektvorlagen und der Demo). Headless haben Sprites die Platzhaltergröße 600×960.
+

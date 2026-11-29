@@ -11,7 +11,7 @@ Abhängigkeiten); native Anbindungen (GLFW-Fenster, Browser-APIs, Android/iOS-SD
 Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication`/`WindowManager`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.core` (`VirtualFileSystem`, `VfsSource`, `DirectoryVfsSource`, `InMemoryVfsSource`, `HttpVfsSource`, `VfsPlatformPaths`, `RenderDevice`, `RenderTargetFormat`, `Gl33RenderDevice`, `Gles3RenderDevice`, `WebGl2RenderDevice`, `FrameDriver`, `BlockingLoopFrameDriver`, `HostCallbackFrameDriver`)
+- `de.swfdtf.core` (`VirtualFileSystem`, `VfsSource`, `DirectoryVfsSource`, `InMemoryVfsSource`, `HttpVfsSource`, `VfsPlatformPaths`, `RenderDevice`, `RenderTargetFormat`, `Gl33RenderDevice`, `Gles3RenderDevice`, `WebGl2RenderDevice`, `FrameDriver`, `BlockingLoopFrameDriver`, `HostCallbackFrameDriver`, `EngineAPI`, `InputManager`)
 - Externe Bibliotheken: keine (nur `java.base`).
 
 ## Enthaltene Typen
@@ -48,6 +48,7 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `PointerFrameStream` | `final class` | Unified Multi-Pointer-/Touch-Pipeline v2: Maus, bis 10 Finger, Stift, Trackpad-Gesten, eindeutige `pointerId`s, HiDPI- und Letterbox-Rückrechnung (`#2425`). |
 | `PointerFrameStream.RawPointer` / `PointerFrameStream.PointerEvent` / `PointerFrameStream.GestureEvent` / `PointerFrameStream.PointerFrame` / `PointerFrameStream.Letterbox` | `record` | Roh-/Normalereignisse, Gesten, Frame, Abbildung (`#2425`). |
 | `PointerFrameStream.PointerKind` / `PointerFrameStream.Phase` / `PointerFrameStream.Units` / `PointerFrameStream.GestureType` | `enum` | Geräteart, Lebenszyklus, Koordinateneinheit, Gestenart (`#2425`). |
+| `GlfwPointerBridge` | `final class` | `InputManager.RawPointerListener`, der die GLFW-Mausereignisse in eine `PointerFrameStream` speist; von `EngineApplication` per Reflexion installiert (P0-Welle 9b, `#2427`). |
 
 ## Öffentliche API-Signaturen
 
@@ -239,3 +240,18 @@ public final class PointerFrameStream {
 ```
 Hinweis: `InputManager` (GLFW-Maus) bleibt unverändert; GLFW-Touch existiert nicht. `PointerFrameStream` wird von
 Plattform-Hosts (Web/Android/iOS) bzw. künftigen Fenster-Backends gespeist.
+
+### P0-Welle 9b: `GlfwPointerBridge` (#2427)
+```java
+public final class GlfwPointerBridge implements InputManager.RawPointerListener {
+    public GlfwPointerBridge(int logicalWidth, int logicalHeight)
+    public static GlfwPointerBridge install(EngineAPI api)       // registriert sich am InputManager und als Dienst
+    public void attach(InputManager input)
+    public PointerFrameStream stream()
+    public PointerFrameStream.PointerFrame lastFrame()
+}
+```
+- Speist die GLFW-Mausereignisse des `core.InputManager` (Cursor, Tasten, Fenstergröße) als Maus-Zeiger mit einer
+  persistenten ID in eine `PointerFrameStream`; je Frame wird ein `PointerFrame` abgeschlossen. GLFW liefert weder
+  Touch noch Stift — diese Quellen bleiben der SPI vorbehalten. Wird von `EngineApplication` per Reflexion installiert.
+

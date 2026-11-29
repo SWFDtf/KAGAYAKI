@@ -698,7 +698,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean jump = input.wasKeyJustPressed(jumpKey)
                 || input.wasKeyJustPressed(upKey)
                 || input.wasKeyJustPressed(GLFW.GLFW_KEY_SPACE);
-        return new ObjectMotionController.MotionInput(up, down, left, right, jump);
+        // on_interact: Flanke der Aktion "Interact" (Standard E, umbelegbar), P0-Welle 9b (#2427).
+        int interactKey = keybindingRemapper.getKeyCode("Interact").orElse(GLFW.GLFW_KEY_E);
+        boolean interact = input.wasKeyJustPressed(interactKey);
+        return new ObjectMotionController.MotionInput(up, down, left, right, jump, 0.0f, 0.0f, false, interact);
     }
 
     private void handleGlobalShortcuts(InputManager input) {
@@ -821,6 +824,11 @@ public final class GameRuntimeCoordinator implements GameHost {
                 || (advanceKey == GLFW.GLFW_KEY_SPACE && justPressed(input, GLFW.GLFW_KEY_ENTER)))
                 && !ctrl && !shift) {
             advanceCurrentDialogueMode();
+            // Die Weiter-Taste löst nicht zusätzlich das fokussierte Widget aus (#2427).
+            screenManager.suppressWidgetKeyPress(advanceKey);
+            if (advanceKey == GLFW.GLFW_KEY_SPACE) {
+                screenManager.suppressWidgetKeyPress(GLFW.GLFW_KEY_ENTER);
+            }
         }
 
         boolean skipHeld = input.isKeyDown(skipKey) || (skipKey == GLFW.GLFW_KEY_LEFT_CONTROL && ctrl);

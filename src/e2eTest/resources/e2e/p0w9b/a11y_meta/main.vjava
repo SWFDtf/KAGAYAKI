@@ -1,0 +1,24 @@
+define lena = Character("Lena", color="#58a6ff", image="lena")
+
+image bg_room = "assets/images/bg/bg_room.png"
+image lena = "assets/images/char/lena.png"
+
+screen template_main_menu():
+    modal true
+    zorder 400
+    frame:
+        xalign 0.5
+        yalign 0.5
+        vbox:
+            spacing 8
+            text "Extras" size 28
+            textbutton "Kapitel" action "ShowMenu(\"chapter_select\")"
+            textbutton "Codex" action "ShowMenu(\"codex\")"
+            textbutton "Beziehungen" action "ShowMenu(\"relationships\")"
+            textbutton "Zitate" action "ShowMenu(\"quote_book\")"
+            textbutton "Beenden" action "Quit()"
+
+label start:
+    scene bg_room
+    lena "Meta-Bildschirme über den Bus."
+    return

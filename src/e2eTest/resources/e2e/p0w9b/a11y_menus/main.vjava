@@ -1,0 +1,20 @@
+define lena = Character("Lena", color="#58a6ff", image="lena")
+
+image bg_room = "assets/images/bg/bg_room.png"
+image lena = "assets/images/char/lena.png"
+
+label start:
+    scene bg_room
+    show lena at center
+    lena "Erste Zeile: Das Schnellmenü wird über den Bus bedient."
+    lena "Zweite Zeile."
+    lena "Dritte Zeile."
+    lena "Vierte Zeile."
+    menu "Weiter?":
+        "Zum Ende" -> jump finale
+        "Auch zum Ende" -> jump finale
+    return
+
+label finale:
+    lena "Ende der Menü-Tour."
+    return

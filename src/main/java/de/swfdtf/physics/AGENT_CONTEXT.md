@@ -259,7 +259,10 @@ public final class ContactSolver {
   Clip-Ebenen haben eine Toleranz von 1 µm, damit exakt fluchtende Kanten keine Rundungs-Schnittpunkte erzeugen.
 - **Solver (`#3625`)**: Die Normalzeilen eines Manifolds werden lokal bis zur Konvergenz gelöst (keine
   Reihenfolge-induzierte Rotation – Voraussetzung für hohe Stapel); Positionsfehler werden per Split-Impulse
-  (Pseudo-Geschwindigkeiten) ohne Energiezufuhr abgebaut. Kaltstart-Stapel brauchen einige Ticks, bis die
-  Warm-Start-Impulse das Gewicht durch die gesamte Kette tragen.
+  (Pseudo-Geschwindigkeiten) ohne Energiezufuhr abgebaut.
+- **Spawn-Warmstart (P0-Welle 9b, `#3625`)**: Neu entstandene Manifolds erhalten in `step` geschätzte Normalimpulse
+  aus dem getragenen Gewicht (Körper entlang der Schwerkraft von oben nach unten, Last gleichmäßig auf
+  Auflage-Manifolds mit Normale steiler als 45°, `Last · |g| · dt`). Dadurch sackt ein frisch gespawnter Stapel nicht
+  mehr ein (20er-Turm: Drift ab Spawn ≈ 0 mm über 600 Ticks). Seitlich versetzte Türme (±10 mm) bleiben instabil.
 - **2D-Nutzung**: Formen mit konstanter z-Ausdehnung und Bewegung in der xy-Ebene verwenden; ein eigener 2D-Pfad
   existiert nicht.

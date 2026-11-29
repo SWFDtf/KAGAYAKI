@@ -10,7 +10,9 @@ import java.util.List;
  * Archetype: eindeutige Komponenten-Kombination samt SoA-Chunk-Layout und Chunk-Liste ({@code #3423}).
  *
  * <p>Alle Chunks bis auf den letzten sind stets voll belegt (dichtes Packen per Swap-Remove mit der letzten
- * Entity des Archetypes); leere Chunks gehen sofort an den {@link OffHeapBlockPool} zurück.</p>
+ * Entity des Archetypes); leere Chunks gehen sofort an den {@link OffHeapBlockPool} zurück. Heap-Float-Spalten
+ * ({@link ComponentType#floatColumn()}) zählen zum 16-KiB-Budget der Chunk-Kapazität, belegen aber keinen
+ * Off-Heap-Spaltenbereich.</p>
  */
 public final class Archetype {
 
@@ -100,12 +102,13 @@ public final class Archetype {
      *
      * @param type Komponententyp
      * @return Byte-Offset
-     * @throws IllegalArgumentException wenn der Typ nicht enthalten ist
+     * @throws IllegalArgumentException wenn der Typ nicht enthalten ist oder in einer Heap-Float-Spalte liegt
      */
     public int columnOffset(ComponentType type) {
         int offset = columnOffsets[type.id()];
         if (offset < 0 || !contains(type)) {
-            throw new IllegalArgumentException("archetype does not contain " + type.name());
+            throw new IllegalArgumentException(type.floatColumn() && contains(type)
+                    ? type.name() + " is stored in a heap float column" : "archetype does not contain " + type.name());
         }
         return offset;
     }
@@ -173,6 +176,9 @@ public final class Archetype {
             int offset = align(capacity * Long.BYTES);
             boolean fits = true;
             for (ComponentType type : types) {
+                if (type.floatColumn()) {
+                    continue;
+                }
                 offsets[type.id()] = offset;
                 offset = align(offset + capacity * type.sizeBytes());
                 if (offset > ArchetypeChunk.CHUNK_BYTES) {

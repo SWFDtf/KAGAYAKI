@@ -142,6 +142,53 @@ public final class InputManager {
     private GLFWScrollCallback scrollCallback;
     private GLFWWindowFocusCallback windowFocusCallback;
 
+    /**
+     * Optionaler Empfänger roher GLFW-Maus-Ereignisse in Fensterkoordinaten (Punkte), z. B. die
+     * {@code platform.GlfwPointerBridge} in die {@code PointerFrameStream}-Pipeline (P0-Welle 9b, {@code #2427}).
+     * Die Aufrufe erfolgen synchron aus den {@code on*}-Handlern dieses {@link InputManager}s; die bestehende
+     * Maus-Auswertung bleibt unverändert.
+     */
+    public interface RawPointerListener {
+
+        /**
+         * Cursor-Bewegung.
+         *
+         * @param windowX        X in Fensterpunkten
+         * @param windowY        Y in Fensterpunkten
+         * @param buttonMask     gedrückte Maustasten als Bitmaske ({@code 1 << button})
+         * @param timestampNanos Zeitstempel
+         */
+        void onCursor(double windowX, double windowY, int buttonMask, long timestampNanos);
+
+        /**
+         * Maustaste gedrückt oder losgelassen (nach Debounce-Filter).
+         *
+         * @param button         Tastenindex
+         * @param pressed        {@code true} beim Drücken
+         * @param windowX        aktuelle Cursor-X in Fensterpunkten
+         * @param windowY        aktuelle Cursor-Y in Fensterpunkten
+         * @param buttonMask     gedrückte Maustasten nach dem Ereignis
+         * @param timestampNanos Zeitstempel
+         */
+        void onButton(int button, boolean pressed, double windowX, double windowY, int buttonMask,
+                      long timestampNanos);
+
+        /**
+         * Fenstergröße geändert (Letterbox-Neuberechnung).
+         *
+         * @param windowWidth  Breite in Fensterpunkten
+         * @param windowHeight Höhe in Fensterpunkten
+         */
+        void onWindowSize(int windowWidth, int windowHeight);
+
+        /**
+         * Alle Ereignisse des aktuellen Frames sind eingegangen ({@link #completeFrameInput()}).
+         */
+        void onFrameInputComplete();
+    }
+
+    private RawPointerListener rawPointerListener;
+
     /** Creates a new {@code InputManager} with default logical viewport bounds. */
     public InputManager() {
     }
@@ -220,6 +267,34 @@ public final class InputManager {
     public void dispose() {
         detachCallbacks();
         reset();
+    }
+
+    /**
+     * Setzt den Empfänger roher Maus-Ereignisse ({@code null} entfernt ihn).
+     *
+     * @param listener Empfänger oder {@code null}
+     */
+    public void setRawPointerListener(RawPointerListener listener) {
+        this.rawPointerListener = listener;
+    }
+
+    /**
+     * Liefert den Empfänger roher Maus-Ereignisse.
+     *
+     * @return Empfänger oder {@code null}
+     */
+    public RawPointerListener getRawPointerListener() {
+        return rawPointerListener;
+    }
+
+    /**
+     * Meldet dem {@link RawPointerListener}, dass alle Ereignisse des Frames eingegangen sind (nach
+     * GLFW-Polling und Barrierefreiheits-Bus, vor der Spiellogik).
+     */
+    public void completeFrameInput() {
+        if (rawPointerListener != null) {
+            rawPointerListener.onFrameInputComplete();
+        }
     }
 
     /**
@@ -427,6 +502,10 @@ public final class InputManager {
             mouseButtonsDown[button] = false;
         }
         recordEvent("MOUSE", button, action, timestampNanos);
+        if (rawPointerListener != null && (action == GLFW.GLFW_PRESS || action == GLFW.GLFW_RELEASE)) {
+            rawPointerListener.onButton(button, action == GLFW.GLFW_PRESS, windowMouseX, windowMouseY,
+                    mouseButtonMask(), timestampNanos);
+        }
     }
 
     /**
@@ -444,6 +523,19 @@ public final class InputManager {
             prevLogicalMouseY = logicalMouseY;
             hasCursorSample = true;
         }
+        if (rawPointerListener != null) {
+            rawPointerListener.onCursor(windowX, windowY, mouseButtonMask(), System.nanoTime());
+        }
+    }
+
+    private int mouseButtonMask() {
+        int mask = 0;
+        for (int b = 0; b < MOUSE_BUTTON_COUNT; b++) {
+            if (mouseButtonsDown[b]) {
+                mask |= 1 << b;
+            }
+        }
+        return mask;
     }
 
     /**
@@ -597,6 +689,9 @@ public final class InputManager {
     public void updateLetterboxViewport(int windowWidth, int windowHeight) {
         if (windowWidth <= 0 || windowHeight <= 0) {
             return;
+        }
+        if (rawPointerListener != null) {
+            rawPointerListener.onWindowSize(windowWidth, windowHeight);
         }
         double targetAspect = (double) logicalWidth / logicalHeight;
         double windowAspect = (double) windowWidth / windowHeight;

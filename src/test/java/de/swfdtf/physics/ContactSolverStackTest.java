@@ -24,9 +24,9 @@ class ContactSolverStackTest {
      * Akzeptanz {@code #3625}: 20 gestapelte 1-m-Boxen bleiben bei 8 Velocity-Iterationen über 600 Ticks stabil
      * (Drift &lt; 2 mm, kein Durchsacken, kein Jitter).
      *
-     * <p>Der Turm wird kalt (ohne Warm-Start-Impulse) gespawnt; 8 PGS-Iterationen können das Gewicht von 20 Boxen im
-     * ersten Frame nicht durch die ganze Kette propagieren, daher folgt zunächst eine Einschwingphase von 240 Ticks, in
-     * der sich die Warm-Start-Impulse aufbauen. Gemessen werden danach 600 Ticks gegen die eingeschwungene Pose.</p>
+     * <p>Gemessen werden 600 Ticks gegen die Pose nach einer Einschwingphase von 240 Ticks; die strengere Messung ab
+     * Spawn-Pose (seit P0-Welle 9b dank Kontakt-Warmstart beim Spawn) steht in
+     * {@link #twentyBoxTowerDoesNotSagFromSpawnPose()}.</p>
      */
     @Test
     void twentyBoxTowerStaysStableFor600Ticks() {
@@ -75,6 +75,40 @@ class ContactSolverStackTest {
                 assertTrue(m.point(k).normalImpulse() >= 0.0, "accumulated impulse clamp lambda >= 0");
             }
         }
+    }
+
+    /**
+     * Akzeptanz {@code #3625} ab Spawn (P0-Welle 9b): 20 gestapelte 1-m-Boxen, 8 Velocity-Iterationen, 600 Ticks;
+     * gemessen wird ab dem ersten Tick gegen die Spawn-Pose (keine Einschwingphase). Dank Kontakt-Warmstart beim
+     * Spawn (Impulse aus dem getragenen Gewicht) bleibt jede Box &lt; 2 mm von ihrer Spawn-Position entfernt, ohne
+     * Kippen und ohne Jitter.
+     */
+    @Test
+    void twentyBoxTowerDoesNotSagFromSpawnPose() {
+        PhysicsWorld world = new PhysicsWorld();
+        List<RigidBody> tower = buildTower(world);
+        double maxDrift = 0;
+        double maxTilt = 0;
+        double maxSpeed = 0;
+        double maxSpeedLate = 0;
+        for (int tick = 0; tick < 600; tick++) {
+            world.step(1.0 / 60.0);
+            for (int i = 0; i < BOXES; i++) {
+                RigidBody b = tower.get(i);
+                maxDrift = Math.max(maxDrift, b.position().sub(new Vec3(0, initialY(i), 0)).length());
+                maxTilt = Math.max(maxTilt, 1.0 - Math.abs(b.orientation().w()));
+                maxSpeed = Math.max(maxSpeed, b.linearVelocity().length());
+                if (tick >= 60) {
+                    maxSpeedLate = Math.max(maxSpeedLate, b.linearVelocity().length());
+                }
+            }
+        }
+        System.out.printf("[#3625] Turm ab Spawn: max. Drift %.4f mm, max. Geschwindigkeit %.6f m/s "
+                + "(ab Tick 60: %.6f m/s), Kippen %.2e%n", maxDrift * 1000, maxSpeed, maxSpeedLate, maxTilt);
+        assertTrue(maxDrift < 0.002, "drift from spawn pose " + maxDrift);
+        assertTrue(maxTilt < 1e-6, "tilt " + maxTilt);
+        assertTrue(maxSpeed < 0.01, "no sag transient, max speed " + maxSpeed);
+        assertTrue(maxSpeedLate < 0.005, "jitter speed " + maxSpeedLate);
     }
 
     private static double initialY(int index) {

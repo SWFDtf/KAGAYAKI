@@ -9,6 +9,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -35,6 +36,7 @@ public final class ScreenManager {
     private float logicalHeight = RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT;
     private final boolean[] previousButtons = new boolean[InputManager.MOUSE_BUTTON_COUNT];
     private final boolean[] previousTrackedKeys = new boolean[512];
+    private final boolean[] widgetSuppressedKeys = new boolean[512];
     private UiNode focusedNode;
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
@@ -399,6 +401,7 @@ public final class ScreenManager {
             routeInput(input);
             routeGamepadNavigation(dt, input);
         }
+        Arrays.fill(widgetSuppressedKeys, false);
     }
 
     private void updateHoverTooltip(double dt, InputManager input) {
@@ -645,7 +648,8 @@ public final class ScreenManager {
             if (s.triggerKeyBindings(key, mods)) {
                 return true;
             }
-            if (s.getRoot() != null && s.getRoot().dispatchKeyPressed(key, mods)) {
+            boolean widgetSuppressed = key >= 0 && key < widgetSuppressedKeys.length && widgetSuppressedKeys[key];
+            if (!widgetSuppressed && s.getRoot() != null && s.getRoot().dispatchKeyPressed(key, mods)) {
                 return true;
             }
             if (s.isModal()) {
@@ -816,6 +820,20 @@ public final class ScreenManager {
             mods |= GLFW.GLFW_MOD_ALT;
         }
         return mods;
+    }
+
+    /**
+     * Verhindert, dass {@link #routeInput(InputManager)} die Flanke dieser Taste im laufenden Frame an den Widget-Baum
+     * (fokussierte Buttons usw.) weiterreicht; Screen-Tastenbelegungen und Fokus-Navigation bleiben unberührt. Die
+     * Markierung gilt bis zum Ende des nächsten {@link #update(double, InputManager)} (P0-Welle 9b, #2427: die
+     * Weiter-Taste wirkt mit fokussiertem Widget genauso wie ohne).
+     *
+     * @param key GLFW-Tastencode; Werte außerhalb des verfolgten Bereichs werden ignoriert
+     */
+    public void suppressWidgetKeyPress(int key) {
+        if (key >= 0 && key < widgetSuppressedKeys.length) {
+            widgetSuppressedKeys[key] = true;
+        }
     }
 
     /**

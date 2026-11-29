@@ -8,11 +8,17 @@ import java.util.Objects;
  * <p>Die {@code id} (0..63) ist zugleich die Bitposition in der 64-Bit-Archetype-Maske. Instanzen werden
  * über {@link EcsWorld#component(String, int)} in deterministischer Registrierungsreihenfolge vergeben.</p>
  *
- * @param id        Bitposition in der Archetype-Maske ({@code 0..MAX_COMPONENT_TYPES-1})
- * @param name      eindeutiger Name (z. B. {@code "Position"}), wird von {@link Read}/{@link Write} referenziert
- * @param sizeBytes Größe einer Komponenteninstanz in Bytes ({@code 1..MAX_SIZE_BYTES})
+ * <p>Typen mit {@code floatColumn == true} (registriert über {@link EcsWorld#floatComponent(String, int)})
+ * bestehen nur aus {@code float}-Feldern und liegen je Chunk in einer zusammenhängenden Heap-{@code float[]}-Spalte
+ * statt im Off-Heap-Puffer: Auf Java 21 vektorisiert C2 Schleifen über zwei {@code float[]} zuverlässig, über
+ * Direct-Buffer mit laufzeitabhängigen Spalten-Offsets dagegen nicht (P0-Welle 9b).</p>
+ *
+ * @param id          Bitposition in der Archetype-Maske ({@code 0..MAX_COMPONENT_TYPES-1})
+ * @param name        eindeutiger Name (z. B. {@code "Position"}), wird von {@link Read}/{@link Write} referenziert
+ * @param sizeBytes   Größe einer Komponenteninstanz in Bytes ({@code 1..MAX_SIZE_BYTES})
+ * @param floatColumn {@code true}, wenn die Komponente in einer Heap-{@code float[]}-Spalte gespeichert wird
  */
-public record ComponentType(int id, String name, int sizeBytes) {
+public record ComponentType(int id, String name, int sizeBytes, boolean floatColumn) {
 
     /** Maximale Anzahl Komponententypen pro Welt (Bits der Archetype-Maske). */
     public static final int MAX_COMPONENT_TYPES = Long.SIZE;
@@ -26,7 +32,9 @@ public record ComponentType(int id, String name, int sizeBytes) {
      * @param id        Bitposition
      * @param name      Name
      * @param sizeBytes Größe in Bytes
-     * @throws IllegalArgumentException bei Wertebereichsverletzung oder leerem Namen
+     * @param floatColumn Heap-{@code float[]}-Spalte statt Off-Heap-Spalte
+     * @throws IllegalArgumentException bei Wertebereichsverletzung, leerem Namen oder einer Float-Spalten-Größe,
+     *                                  die kein Vielfaches von 4 Bytes ist
      */
     public ComponentType {
         Objects.requireNonNull(name, "name must not be null");
@@ -39,6 +47,30 @@ public record ComponentType(int id, String name, int sizeBytes) {
         if (sizeBytes < 1 || sizeBytes > MAX_SIZE_BYTES) {
             throw new IllegalArgumentException("sizeBytes must be in [1, " + MAX_SIZE_BYTES + "]");
         }
+        if (floatColumn && sizeBytes % Float.BYTES != 0) {
+            throw new IllegalArgumentException("float column components need a multiple of 4 bytes");
+        }
+    }
+
+    /**
+     * Erzeugt einen Off-Heap-Komponententyp ({@code floatColumn == false}).
+     *
+     * @param id        Bitposition
+     * @param name      Name
+     * @param sizeBytes Größe in Bytes
+     * @throws IllegalArgumentException bei Wertebereichsverletzung oder leerem Namen
+     */
+    public ComponentType(int id, String name, int sizeBytes) {
+        this(id, name, sizeBytes, false);
+    }
+
+    /**
+     * Liefert die Anzahl {@code float}-Felder je Komponenteninstanz ({@code sizeBytes / 4}).
+     *
+     * @return Floats je Instanz
+     */
+    public int floatCount() {
+        return sizeBytes / Float.BYTES;
     }
 
     /**

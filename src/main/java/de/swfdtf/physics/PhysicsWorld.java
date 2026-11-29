@@ -20,6 +20,14 @@ import java.util.TreeMap;
  * Schwerkraft → {@link ContactSolver} (PGS mit Warm-Starting) → semi-implizite Positionsintegration. Körper werden in
  * aufsteigender ID-Reihenfolge, Paare und Manifolds nach {@code (idA, idB)} sortiert verarbeitet; identische
  * Eingaben liefern daher bitidentische Posen. Nicht thread-sicher.</p>
+ *
+ * <p><b>Kontakt-Warmstart beim Spawn</b> (P0-Welle 9b): Neu entstandene Manifolds haben keinen Vorframe-Impuls. Damit
+ * ein frisch gespawnter Stapel nicht erst über viele Frames „einsackt“, bis sich die Warm-Start-Impulse durch die
+ * Kette aufgebaut haben, werden ihre Normalimpulse aus dem getragenen Gewicht geschätzt: Körper werden entlang der
+ * Schwerkraft von oben nach unten durchlaufen, jeder Körper verteilt seine Masse plus die auf ihm lastende Masse
+ * gleichmäßig auf seine Auflage-Manifolds (Normale steiler als 45° gegen die Schwerkraft), und ein neues Manifold
+ * erhält {@code Last · |g| · dt} (auf die Normale projiziert, gleichmäßig auf die Punkte verteilt). Der PGS-Löser
+ * korrigiert die Schätzung anschließend wie jeden Warm-Start (akkumuliertes Clamping {@code λ ≥ 0}).</p>
  */
 public final class PhysicsWorld implements FixedStepSimulation {
 
@@ -28,6 +36,9 @@ public final class PhysicsWorld implements FixedStepSimulation {
 
     /** Abstand, bis zu dem spekulative Kontakte erzeugt werden (m). */
     public static final double SPECULATIVE_MARGIN = 0.02;
+
+    /** Mindest-Kosinus zwischen Kontaktnormale und Gegenschwerkraft, ab dem ein Kontakt als Auflage gilt (45°). */
+    private static final double SUPPORT_COSINE = Math.sqrt(0.5);
 
     private final List<RigidBody> bodies = new ArrayList<>();
     private final Map<Integer, RigidBody> bodiesById = new HashMap<>();
@@ -156,7 +167,10 @@ public final class PhysicsWorld implements FixedStepSimulation {
         for (RigidBody b : bodies) {
             b.storePreviousPose();
         }
-        collide(dt);
+        List<ContactManifold> created = collide(dt);
+        if (!created.isEmpty()) {
+            estimateSpawnImpulses(created, dt);
+        }
         for (RigidBody b : bodies) {
             b.integrateVelocity(gravity, dt);
         }
@@ -167,7 +181,8 @@ public final class PhysicsWorld implements FixedStepSimulation {
         stepCount++;
     }
 
-    private void collide(double dt) {
+    private List<ContactManifold> collide(double dt) {
+        List<ContactManifold> created = new ArrayList<>();
         for (RigidBody b : bodies) {
             if (!b.isStatic()) {
                 Vec3 displacement = b.linearVelocity().scale(dt);
@@ -214,10 +229,75 @@ public final class PhysicsWorld implements FixedStepSimulation {
             if (m == null) {
                 m = new ContactManifold(a, b, ContactManifold.DEFAULT_BREAKING_THRESHOLD);
                 manifolds.put(k, m);
+                created.add(m);
             }
             m.refresh();
             warmStartHits += m.update(result.points(), result.complete());
             warmStartCandidates += result.points().size();
+        }
+        return created;
+    }
+
+    /**
+     * Schätzt die Normalimpulse neu entstandener Manifolds aus dem getragenen Gewicht (siehe Klassendoku).
+     *
+     * @param created in diesem Schritt neu angelegte Manifolds
+     * @param dt      Zeitschritt
+     */
+    private void estimateSpawnImpulses(List<ContactManifold> created, double dt) {
+        double g = gravity.length();
+        if (g == 0.0) {
+            return;
+        }
+        Vec3 up = gravity.scale(-1.0 / g);
+        // Auflagen je oberem Körper: Manifold, dessen Normale (zum oberen Körper) steil gegen die Schwerkraft zeigt.
+        Map<RigidBody, List<ContactManifold>> supports = new HashMap<>();
+        for (ContactManifold m : manifolds.values()) {
+            if (m.pointCount() == 0) {
+                continue;
+            }
+            double alignment = m.point(0).normal().dot(up);
+            RigidBody upper = alignment >= SUPPORT_COSINE ? m.bodyB() : alignment <= -SUPPORT_COSINE ? m.bodyA() : null;
+            if (upper != null && !upper.isStatic()) {
+                supports.computeIfAbsent(upper, key -> new ArrayList<>()).add(m);
+            }
+        }
+        if (supports.isEmpty()) {
+            return;
+        }
+        List<RigidBody> order = new ArrayList<>(bodies);
+        order.sort((x, y) -> {
+            int c = Double.compare(y.position().dot(up), x.position().dot(up));
+            return c != 0 ? c : Integer.compare(x.id(), y.id());
+        });
+        Map<RigidBody, Double> load = new HashMap<>();
+        Map<ContactManifold, Double> manifoldLoad = new HashMap<>();
+        for (RigidBody body : order) {
+            List<ContactManifold> below = supports.get(body);
+            if (body.isStatic() || below == null) {
+                continue;
+            }
+            double carried = load.getOrDefault(body, 0.0) + 1.0 / body.inverseMass();
+            double share = carried / below.size();
+            for (ContactManifold m : below) {
+                manifoldLoad.merge(m, share, Double::sum);
+                RigidBody lower = m.bodyA() == body ? m.bodyB() : m.bodyA();
+                if (!lower.isStatic() && lower.position().dot(up) < body.position().dot(up)) {
+                    load.merge(lower, share, Double::sum);
+                }
+            }
+        }
+        for (ContactManifold m : created) {
+            Double carried = manifoldLoad.get(m);
+            if (carried == null) {
+                continue;
+            }
+            int count = m.pointCount();
+            double cosine = Math.abs(m.point(0).normal().dot(up));
+            double perPoint = carried * g * dt / cosine / count;
+            for (int i = 0; i < count; i++) {
+                m.point(i).normalImpulse = perPoint;
+            }
         }
     }
 

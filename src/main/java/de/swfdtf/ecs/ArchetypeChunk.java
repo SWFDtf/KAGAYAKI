@@ -1,6 +1,7 @@
 package de.swfdtf.ecs;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /**
  * 16-KiB-alignierter Off-Heap-Chunk im Structure-of-Arrays-Layout ({@code #3423}).
@@ -10,6 +11,11 @@ import java.nio.ByteBuffer;
  * allokationsfreie Hot-Loops liefert {@link #memory()} den nativen Puffer und {@link #columnOffset(ComponentType)}
  * den Spaltenanfang; Feldzugriffe erfolgen dann absolut, z. B.
  * {@code memory.getFloat(posColumn + row * 12 + 4)}.</p>
+ *
+ * <p>Komponenten mit {@link ComponentType#floatColumn()} liegen stattdessen in einer je Chunk einmalig angelegten
+ * Heap-{@code float[]}-Spalte ({@link #floatColumn(ComponentType)}, Feld {@code f} der Zeile {@code r} an Index
+ * {@code r * floatCount + f}). Schleifen über solche Spalten sind bounds-check-freundlich, werden von C2
+ * vektorisiert und allokieren nichts (P0-Welle 9b: 1 Mio. Position/Velocity-Entities ≈ 0,5 ms statt ≈ 1,9 ms).</p>
  */
 public final class ArchetypeChunk {
 
@@ -24,11 +30,17 @@ public final class ArchetypeChunk {
 
     private final Archetype archetype;
     private final ByteBuffer memory;
+    private final float[][] floatColumns = new float[ComponentType.MAX_COMPONENT_TYPES][];
     private int size;
 
     ArchetypeChunk(Archetype archetype, ByteBuffer memory) {
         this.archetype = archetype;
         this.memory = memory;
+        for (ComponentType type : archetype.types()) {
+            if (type.floatColumn()) {
+                floatColumns[type.id()] = new float[archetype.chunkCapacity() * type.floatCount()];
+            }
+        }
     }
 
     /**
@@ -108,6 +120,23 @@ public final class ArchetypeChunk {
     }
 
     /**
+     * Liefert die Heap-{@code float[]}-Spalte einer Float-Spalten-Komponente (Länge
+     * {@code capacity() * type.floatCount()}; gültig sind die ersten {@code size() * type.floatCount()} Werte).
+     * Das Array ist die Speicherung selbst — Schreibzugriffe wirken direkt.
+     *
+     * @param type Komponententyp mit {@link ComponentType#floatColumn()}
+     * @return Spalte
+     * @throws IllegalArgumentException wenn der Archetype den Typ nicht als Float-Spalte enthält
+     */
+    public float[] floatColumn(ComponentType type) {
+        float[] column = archetype.contains(type) ? floatColumns[type.id()] : null;
+        if (column == null) {
+            throw new IllegalArgumentException("no heap float column for " + type.name());
+        }
+        return column;
+    }
+
+    /**
      * Liest ein {@code float}-Feld einer Komponente.
      *
      * @param type       Komponententyp
@@ -116,6 +145,9 @@ public final class ArchetypeChunk {
      * @return Wert
      */
     public float getFloat(ComponentType type, int row, int floatIndex) {
+        if (type.floatColumn()) {
+            return floatColumn(type)[heapIndex(type, row, floatIndex)];
+        }
         return memory.getFloat(fieldOffset(type, row, floatIndex * Float.BYTES, Float.BYTES));
     }
 
@@ -128,6 +160,10 @@ public final class ArchetypeChunk {
      * @param value      Wert
      */
     public void setFloat(ComponentType type, int row, int floatIndex, float value) {
+        if (type.floatColumn()) {
+            floatColumn(type)[heapIndex(type, row, floatIndex)] = value;
+            return;
+        }
         memory.putFloat(fieldOffset(type, row, floatIndex * Float.BYTES, Float.BYTES), value);
     }
 
@@ -140,6 +176,9 @@ public final class ArchetypeChunk {
      * @return Wert
      */
     public int getInt(ComponentType type, int row, int intIndex) {
+        if (type.floatColumn()) {
+            return Float.floatToRawIntBits(getFloat(type, row, intIndex));
+        }
         return memory.getInt(fieldOffset(type, row, intIndex * Integer.BYTES, Integer.BYTES));
     }
 
@@ -152,6 +191,10 @@ public final class ArchetypeChunk {
      * @param value    Wert
      */
     public void setInt(ComponentType type, int row, int intIndex, int value) {
+        if (type.floatColumn()) {
+            setFloat(type, row, intIndex, Float.intBitsToFloat(value));
+            return;
+        }
         memory.putInt(fieldOffset(type, row, intIndex * Integer.BYTES, Integer.BYTES), value);
     }
 
@@ -170,6 +213,12 @@ public final class ArchetypeChunk {
     }
 
     void copyComponent(ComponentType type, int fromRow, ArchetypeChunk target, int targetRow) {
+        if (type.floatColumn()) {
+            int floats = type.floatCount();
+            System.arraycopy(floatColumns[type.id()], fromRow * floats, target.floatColumns[type.id()],
+                    targetRow * floats, floats);
+            return;
+        }
         int bytes = type.sizeBytes();
         int src = archetype.columnOffset(type) + fromRow * bytes;
         int dst = target.archetype.columnOffset(type) + targetRow * bytes;
@@ -177,6 +226,11 @@ public final class ArchetypeChunk {
     }
 
     void clearComponent(ComponentType type, int row) {
+        if (type.floatColumn()) {
+            int floats = type.floatCount();
+            Arrays.fill(floatColumns[type.id()], row * floats, row * floats + floats, 0.0f);
+            return;
+        }
         int bytes = type.sizeBytes();
         int base = archetype.columnOffset(type) + row * bytes;
         for (int i = 0; i < bytes; i++) {
@@ -190,6 +244,14 @@ public final class ArchetypeChunk {
             throw new IndexOutOfBoundsException("field outside component " + type.name());
         }
         return archetype.columnOffset(type) + row * type.sizeBytes() + byteOffset;
+    }
+
+    private int heapIndex(ComponentType type, int row, int floatIndex) {
+        checkRow(row);
+        if (floatIndex < 0 || floatIndex >= type.floatCount()) {
+            throw new IndexOutOfBoundsException("field outside component " + type.name());
+        }
+        return row * type.floatCount() + floatIndex;
     }
 
     private void checkRow(int row) {

@@ -66,15 +66,34 @@ public final class EcsWorld implements AutoCloseable {
      * @throws IllegalArgumentException bei Größenkonflikt mit bestehender Registrierung oder mehr als 64 Typen
      */
     public ComponentType component(String name, int sizeBytes) {
+        return register(name, sizeBytes, false);
+    }
+
+    /**
+     * Registriert (oder liefert) einen reinen {@code float}-Komponententyp, der je Chunk in einer Heap-
+     * {@code float[]}-Spalte liegt ({@link ArchetypeChunk#floatColumn(ComponentType)}); für vektorisierbare,
+     * allokationsfreie Hot-Loops (z. B. Position/Velocity).
+     *
+     * @param name       eindeutiger Name
+     * @param floatCount Floats je Instanz
+     * @return Komponententyp mit {@link ComponentType#floatColumn()}
+     * @throws IllegalArgumentException bei Größen-/Speicherkonflikt mit bestehender Registrierung oder mehr als
+     *                                  64 Typen
+     */
+    public ComponentType floatComponent(String name, int floatCount) {
+        return register(name, floatCount * Float.BYTES, true);
+    }
+
+    private ComponentType register(String name, int sizeBytes, boolean floatColumn) {
         ComponentType existing = componentsByName.get(name);
         if (existing != null) {
-            if (existing.sizeBytes() != sizeBytes) {
+            if (existing.sizeBytes() != sizeBytes || existing.floatColumn() != floatColumn) {
                 throw new IllegalArgumentException("component " + name + " already registered with size "
-                        + existing.sizeBytes());
+                        + existing.sizeBytes() + (existing.floatColumn() ? " (float column)" : ""));
             }
             return existing;
         }
-        ComponentType type = new ComponentType(componentsByName.size(), name, sizeBytes);
+        ComponentType type = new ComponentType(componentsByName.size(), name, sizeBytes, floatColumn);
         componentsByName.put(name, type);
         componentsById[type.id()] = type;
         return type;
