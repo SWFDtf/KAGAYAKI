@@ -66,7 +66,11 @@ class AssetHandleTest {
         AssetGuid guid = AssetGuid.newGuid();
         AssetHandle<Resource> handle = cache.acquire(guid);
         AtomicReference<Resource> callback = new AtomicReference<>();
-        handle.onReady(callback::set);
+        CountDownLatch callbackDone = new CountDownLatch(1);
+        handle.onReady(value -> {
+            callback.set(value);
+            callbackDone.countDown();
+        });
 
         long start = System.nanoTime();
         assertEquals(AssetHandle.State.LOADING, handle.state());
@@ -80,6 +84,8 @@ class AssetHandleTest {
         assertSame(resource, second.await());
         assertSame(resource, handle.getNow());
         assertTrue(handle.isReady());
+        // onReady läuft asynchron auf dem Lade-Thread; await() kann vor dem Callback zurückkehren.
+        assertTrue(callbackDone.await(5, TimeUnit.SECONDS), "onReady-Callback muss ausgelöst werden");
         assertSame(resource, callback.get());
         assertEquals(1, cache.loadCount(), "Gleiche GUID wird nur einmal geladen");
 
