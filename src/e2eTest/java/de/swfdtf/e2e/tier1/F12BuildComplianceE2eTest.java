@@ -58,7 +58,8 @@ public final class F12BuildComplianceE2eTest {
             "src/main/java/de/swfdtf/physics",
             "src/main/java/de/swfdtf/assets",
             "src/main/java/de/swfdtf/platform",
-            "src/main/java/de/swfdtf/lsp"
+            "src/main/java/de/swfdtf/lsp",
+            "src/main/java/de/swfdtf/narrative"
     );
 
     private static final Pattern ACTUAL_AWT_IMPORT =

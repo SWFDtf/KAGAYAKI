@@ -98,6 +98,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaAudioAst` | `final class` | P0-Welle 11 (`#2025`): AST der Adaptive-Music-/DSP-Graph-DSL — `SourceSpan` (1-basierte Zeile/Spalte, `endColumn` exklusiv), `Property` (`key`, Rohwerte, `value`, `number`), `sealed interface AudioDeclaration` mit `MusicGraphDecl` (+ `MusicStateDecl`, `TransitionDecl`, `StingerDecl`), `DspBusDecl`, `DspNodeDecl`, `AudioZoneDecl`; kanonischer Drucker `print` (Round-Trip), `unquote`. Neue 14. Komponente `audioDeclarations` von `ScriptFileAst` (13-Argument-Konstruktor bleibt erhalten). |
 | `VJavaAudioDslParser` | `final class` | Parser der Audio-DSL (`#2025`) auf `VJavaLexer`-Tokens plus `VJavaLexer.splitDslWords`; `parse(sourceFile, source)`, `parseDeclaration(tokens)`, `isTopLevelKeyword`; semantische Prüfungen (Zustands-/Stinger-Referenzen, Duplikate). Von `VJavaParser` für `music_graph`/`dsp_bus`/`dsp_node`/`audio_zone` auf oberster Ebene aufgerufen (strikt additiv). |
 | `VJavaLexer.DslWord` | `record` | Wort-Token einer Audio-DSL-Zeile (`text`, `startOffset`, `endOffset`); `VJavaLexer.AUDIO_DSL_KEYWORDS`/`AUDIO_DSL_TOP_LEVEL_KEYWORDS` (`#2025`). |
+| `NarrativeSymbolResolver` | `final class` | P0-Welle 12 (`#4227`): Compiler-Pass zur Auflösung narrativer Referenzen über mehrere `.vjava`-Story-Pakete — `jump`/`call` (inkl. Menü-Sprungzielen, Menü-Timeouts, Ereignis-Auslösern) gegen alle Labels, Flags (freie Bezeichner in Bedingungen) gegen `default`/`$`/lokale/`input`-Variablen, Charakter-IDs, Java-Block-Schlüssel und externe Deklarationen, `codex://`/`evidence://`-URIs in Dialog-/Menütexten gegen extern deklarierte Einträge. Diagnosen `NAR_ERR_UNRESOLVED_REF` (Datei + Zeile) und `NAR_ERR_DUPLICATE_DEF`; `RefKind`, `Reference`, `Diagnostic`, `Result`. |
 
 ## Öffentliche API-Signaturen
 
@@ -726,3 +727,22 @@ audio_zone cave:
     bounds 0 0 0 12 6 20
 ```
 `VJavaAst.ScriptFileAst.audioDeclarations()` enthält die Deklarationen einer Datei; `de.swfdtf.audio.AudioBusMatrix.fromDeclarations` baut daraus die Bus-Hierarchie.
+
+### P0-Welle 12: `NarrativeSymbolResolver` (#4227)
+```java
+public final class NarrativeSymbolResolver {
+    public static final String NAR_ERR_UNRESOLVED_REF; public static final String NAR_ERR_DUPLICATE_DEF;
+    public enum RefKind { JUMP, CALL, FLAG, CODEX, EVIDENCE }
+    public record Reference(RefKind kind, String target, String sourceFile, int line)
+    public record Diagnostic(String code, RefKind kind, String target, String sourceFile, int line, String message)
+    public record Result(List<Reference> references, Map<RefKind, Set<String>> definitions, List<Diagnostic> diagnostics) {
+        public boolean isClean(); public List<Diagnostic> unresolved();
+    }
+    public NarrativeSymbolResolver()
+    public NarrativeSymbolResolver addScript(VJavaAst.ScriptFileAst script)
+    public NarrativeSymbolResolver addPackage(Path packageRoot)
+    public NarrativeSymbolResolver declare(RefKind kind, String id)
+    public Result resolve()
+}
+```
+Codex-/Beweis-Einträge werden (noch) nicht in `.vjava` deklariert, sondern per `declare(CODEX|EVIDENCE, id)` z. B. aus `state.CodexGlossaryManager` übergeben; die ältere Link-Form `{a=codex:id}` wird nicht geprüft.

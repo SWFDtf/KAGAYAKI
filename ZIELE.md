@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.140** offene Ziele (`[ ]`) (**61** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.134** offene Ziele (`[ ]`) (**67** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 77 | 96 | 173 |
+| `[P0]` | 83 | 90 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.082** | **5.140** | **6.222** |
+| **Summe** | **1.088** | **5.134** | **6.222** |
 
 ## Legende
 
@@ -4398,12 +4398,12 @@
 
 ## Kapitel 17 (`#4222`–`#4421`): Narrative-Architektur, Beziehungs-Graphen, Dialog-Regie & Story-Analyse
 
-- [ ] **#4222** `[P0]` `de.swfdtf.narrative` — **Gerichteter Story-Flowchart-IR:** Kanonische Graph-Repräsentation aus `SceneNode`, `ChoiceEdge`, `ConditionGuard` und `MergeJoinNode` mit deterministischer Topologie-ID-Vergabe. *Akzeptanz:* Round-Trip-Serialisierung eines 500-Knoten-Graphen erhält alle Kanten und Guard-ASTs bitgenau.
-- [ ] **#4223** `[P0]` `de.swfdtf.narrative` — **Multi-Charakter-Beziehungs- & Vertrauensgraph:** Gewichteter gerichteter Property-Graph über `CharacterId`-Paare mit getrennten Achsen (`affection`, `trust`, `rivalry`, `fear`) und atomarem Delta-Log. *Akzeptanz:* JUnit-Test verifiziert Rollback auf beliebigen Save-Tick ohne Rundungs- oder Drift-Fehler.
-- [ ] **#4224** `[P0]` `de.swfdtf.narrative` — **Kontextsensitive Bark-Query-Engine:** Priorisierte Regel-Datenbank für Ambient- und Bark-Zeilen mit Best-Match-Scoring über Ort, Wetter, Tageszeit, Gruppenkonstellation und Story-Flags. *Akzeptanz:* Benchmark liefert `< 0,3 ms` pro Query bei 10.000 registrierten Bark-Regeln.
-- [ ] **#4225** `[P0]` `de.swfdtf.narrative` — **Deklarativer Stage-Director-Sequencer:** Deterministische Timeline-Engine für `.vjava`-Cutscene-Regieblöcke (`@stage { cam, pose, light, wait }`) mit Frame-exakter Keyframe-Interpolation. *Akzeptanz:* Zwei identische Runs mit festem Delta-Time-Step erzeugen identische Kamera- und Posen-Matrizen.
-- [ ] **#4226** `[P0]` `de.swfdtf.narrative` — **Deterministischer Timed-Choice- & Interrupt-Scheduler:** Echtzeit-Antworttimer (`timeout(ms)`) mit Pause-/Slow-Mo-Integration und Interrupt-Hooks (`@onInterrupt`) für einfallende NPC-Repliken. *Akzeptanz:* Ablauf des Timers löst reproduzierbar die konfigurierte Fallback-Kante exakt im Ziel-Tick aus.
-- [ ] **#4227** `[P0]` `de.swfdtf.parser` — **Narrative-AST-Symbol- & Referenz-Resolver:** Compiler-Pass zur Auflösung aller `jump`, `call`, `flag`, `codex://`- und `evidence://`-Referenzen über modulare `.vjava`-Story-Pakete hinweg. *Akzeptanz:* Unaufgelöste Ziel-IDs melden exakt den Fehlercode `NAR_ERR_UNRESOLVED_REF` mit Datei und Zeile.
+- [x] **#4222** `[P0]` `de.swfdtf.narrative` — **Gerichteter Story-Flowchart-IR:** Kanonische Graph-Repräsentation aus `SceneNode`, `ChoiceEdge`, `ConditionGuard` und `MergeJoinNode` mit deterministischer Topologie-ID-Vergabe. *Akzeptanz:* Round-Trip-Serialisierung eines 500-Knoten-Graphen erhält alle Kanten und Guard-ASTs bitgenau.
+- [x] **#4223** `[P0]` `de.swfdtf.narrative` — **Multi-Charakter-Beziehungs- & Vertrauensgraph:** Gewichteter gerichteter Property-Graph über `CharacterId`-Paare mit getrennten Achsen (`affection`, `trust`, `rivalry`, `fear`) und atomarem Delta-Log. *Akzeptanz:* JUnit-Test verifiziert Rollback auf beliebigen Save-Tick ohne Rundungs- oder Drift-Fehler.
+- [x] **#4224** `[P0]` `de.swfdtf.narrative` — **Kontextsensitive Bark-Query-Engine:** Priorisierte Regel-Datenbank für Ambient- und Bark-Zeilen mit Best-Match-Scoring über Ort, Wetter, Tageszeit, Gruppenkonstellation und Story-Flags. *Akzeptanz:* Benchmark liefert `< 0,3 ms` pro Query bei 10.000 registrierten Bark-Regeln.
+- [x] **#4225** `[P0]` `de.swfdtf.narrative` — **Deklarativer Stage-Director-Sequencer:** Deterministische Timeline-Engine für `.vjava`-Cutscene-Regieblöcke (`@stage { cam, pose, light, wait }`) mit Frame-exakter Keyframe-Interpolation. *Akzeptanz:* Zwei identische Runs mit festem Delta-Time-Step erzeugen identische Kamera- und Posen-Matrizen.
+- [x] **#4226** `[P0]` `de.swfdtf.narrative` — **Deterministischer Timed-Choice- & Interrupt-Scheduler:** Echtzeit-Antworttimer (`timeout(ms)`) mit Pause-/Slow-Mo-Integration und Interrupt-Hooks (`@onInterrupt`) für einfallende NPC-Repliken. *Akzeptanz:* Ablauf des Timers löst reproduzierbar die konfigurierte Fallback-Kante exakt im Ziel-Tick aus.
+- [x] **#4227** `[P0]` `de.swfdtf.parser` — **Narrative-AST-Symbol- & Referenz-Resolver:** Compiler-Pass zur Auflösung aller `jump`, `call`, `flag`, `codex://`- und `evidence://`-Referenzen über modulare `.vjava`-Story-Pakete hinweg. *Akzeptanz:* Unaufgelöste Ziel-IDs melden exakt den Fehlercode `NAR_ERR_UNRESOLVED_REF` mit Datei und Zeile.
 - [ ] **#4228** `[P1]` `de.swfdtf.tools` — **Reachability- & Dead-End-Story-Analyser:** Graph-Traverser auf Basis von Tarjan-SCC und BFS, der unerreichbare Szenen und unbeabsichtigte Sackgassen ohne Ending-Tag erkennt. *Akzeptanz:* CLI-Lauf auf Test-Story mit 2 isolierten Subgraphen meldet exakt 2 `NAR001`-Diagnosen.
 - [ ] **#4229** `[P1]` `de.swfdtf.tools` — **Condition-Guard-Satisfiability-Checker:** Symbolischer Solver für `ConditionGuard`-Ausdrücke an `ChoiceEdge`-Kanten, der widersprüchliche Flag-Kombinationen statisch aufdeckt. *Akzeptanz:* Kante mit `flagA == true && flagA == false` auf einem Pfad wird als `NAR004_UNSAT_GUARD` markiert.
 - [ ] **#4230** `[P1]` `de.swfdtf.narrative` — **Evidence-Board-Graphmodell:** Datenstruktur aus `ClueNode`, `ContradictionEdge`, `AlibiTag` und `DeductionRule` zur Modellierung von Ermittlungs- und Verhörlogik. *Akzeptanz:* JUnit-Test fügt 50 Beweise und 30 Widerspruchskanten hinzu und validiert Zyklenfreiheit der Deduktionen.
