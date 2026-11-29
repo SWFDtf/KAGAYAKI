@@ -158,11 +158,13 @@ class UnicodeBidiAlgorithmTest {
                 "Offizielle Unicode-Konformitätsdateien nicht im Repository");
         if (Files.isRegularFile(bidiTest)) {
             UnicodeBidiAlgorithm.ConformanceReport report = UnicodeBidiAlgorithm.runBidiTestFile(bidiTest);
+            System.out.printf("[#2624] BidiTest.txt %d/%d = %.4f%%%n", report.passed(), report.total(), report.passRate() * 100.0);
             assertTrue(report.passRate() >= REQUIRED_PASS_RATE, () -> String.join("\n", report.failures()));
         }
         if (Files.isRegularFile(bidiCharacterTest)) {
             UnicodeBidiAlgorithm.ConformanceReport report =
                     UnicodeBidiAlgorithm.runBidiCharacterTestFile(bidiCharacterTest);
+            System.out.printf("[#2624] BidiCharacterTest.txt %d/%d = %.4f%%%n", report.passed(), report.total(), report.passRate() * 100.0);
             assertTrue(report.passRate() >= REQUIRED_PASS_RATE, () -> String.join("\n", report.failures()));
         }
     }
