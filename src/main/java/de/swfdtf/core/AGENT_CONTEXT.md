@@ -57,7 +57,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `InputReplayStream` | `final class` | Tick-genaue Aufzeichnung von Inputs, Choice-Indizes und PRNG-Abrufen (`Kind`, `Event`) mit kompaktem `KIR1`-Binärformat (`#2227`). |
 | `DeterministicGameLoop` | `final class` | Headless Game-Loop aus `FrameClock` + `InputReplayStream` (Aufnahme/Wiedergabe, SplitMix64-PRNG mit Desync-Erkennung, XXH3-64-State-Hash pro Tick) (`#2227`). |
 | `DeterministicGameLoop.Simulation` / `LiveInput` / `TickContext` | `interface` / `@FunctionalInterface` / `final class` | Spiellogik-Vertrag (`step`, `snapshot`), Live-Input-Quelle und Tick-Kontext (`inputs`, `choice`, `nextLong`, `nextInt`). |
-| `ShaderDialect` | `enum` | Shader-Dialekt eines Render-Backends (`GLSL_330_CORE`, `GLSL_300_ES`, `GLSL_300_ES_WEBGL2`) mit Präambel und `mediump`-Flag (`#5423`, `#5426`). |
+| `ShaderDialect` | `enum` | Shader-Dialekt eines Render-Backends (`GLSL_330_CORE`, `GLSL_300_ES`, `GLSL_300_ES_WEBGL2`, `GLSL_450_VULKAN` für `graphics.VulkanRenderDevice`, P0-Welle 18) mit Präambel und `mediump`-Flag (`#5423`, `#5426`, `#4627`). |
 | `RenderTargetFormat` | `enum` | Pixelformat eines Render-Targets (`RGBA8`, `RGBA16F`) (`#5423`, `#5425`). |
 | `RenderBlendMode` | `enum` | Mischmodus (`REPLACE`, `PREMULTIPLIED_ALPHA`, `ADDITIVE`) für vormultiplizierte Farben (`#5423`). |
 | `RenderTarget` | `final class` | Farbziel (Ursprung unten links) mit formatgenauer Quantisierung (8 Bit bzw. FP16) und `toRgba8()` (`#5423`). |
@@ -535,7 +535,7 @@ Loop-Kern (Integration in die Fenster-Laufzeit folgt mit dem `FrameDriver` aus W
 
 ### P0-Welle 5: `RenderDevice`, `RenderCommandBuffer`, `RenderTarget`, Backends (#5423)
 ```java
-public enum ShaderDialect { GLSL_330_CORE, GLSL_300_ES, GLSL_300_ES_WEBGL2;
+public enum ShaderDialect { GLSL_330_CORE, GLSL_300_ES, GLSL_300_ES_WEBGL2, GLSL_450_VULKAN;
     public String preamble(); public boolean mediumPrecision(); public String apply(String body) }
 public enum RenderTargetFormat { RGBA8, RGBA16F }
 public enum RenderBlendMode { REPLACE, PREMULTIPLIED_ALPHA, ADDITIVE }

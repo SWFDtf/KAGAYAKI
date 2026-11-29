@@ -98,6 +98,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `CascadedShadowMaps` | `final class` | P0-Welle 17 (`#1626`): 4 Kaskaden (Practical Split Scheme log/linear), rotationsstabile Hüllkugel (Radius auf 1/16 gerundet), Texel-Snapping im Licht-Raum, CPU-Referenz der Shadow-Maps über `CasterScene`, `shadowed`, `Cascade`-Record, GLSL-Shader-Auszug. |
 | `VirtualCamera` / `VirtualCamera.State` | `final class` / `record` | P0-Welle 17 (`#1627`): virtuelle Kamera mit Name, Priorität, Aktivierung und Zustand (Position, Rotation, FOV, Fokusdistanz, Blende); `State.blend` deterministisch (lerp + nlerp). |
 | `CameraBrain` | `final class` | P0-Welle 17 (`#1627`): Priority-Stack (höchste Priorität, Gleichstand → zuletzt angehoben), Überblendung vom eingefrorenen Ausgabezustand zur laufenden Zielkamera über `BlendCurve` (Polynome), View-/Projektionsmatrizen bitidentisch (nur `StrictMath`), `applyTo(Camera3D)`. |
+| `VulkanFeature` / `VulkanObjectType` | `enum` | P0-Welle 18 (`#4622`): Vulkan-Merkmale mit Feature-Struktur/Extension und Mindest-Minor-Version (`DYNAMIC_RENDERING`, `SYNCHRONIZATION_2`, `TIMELINE_SEMAPHORE`, `DESCRIPTOR_INDEXING`, `BUFFER_DEVICE_ADDRESS`, `MEMORY_BUDGET`); buchgeführte Objekttypen (inkl. `RENDER_PASS`/`FRAMEBUFFER`, die nie erzeugt werden). |
+| `VulkanPhysicalDeviceInfo` (+ `DeviceType`, `QueueFamily`) | `record` | P0-Welle 18 (`#4622`): physisches Gerät (Name, Typ, gepackte API-Version, Queue-Familien, Merkmale, `maxImageDimension2D`). |
+| `VulkanDriver` (+ `QueueRequest`, `FeatureStruct`, `VulkanException`) | `interface` | P0-Welle 18 (`#4622`): Loader-SPI (`createInstance`, `enumeratePhysicalDevices`, `createDevice` mit Feature-Chain, `createObject`/`destroyObject`, `destroyDevice`, `destroyInstance`, `validationMessages`); keine `lwjgl-vulkan`-Abhängigkeit. |
+| `HeadlessVulkanDriver` | `final class` | P0-Welle 18 (`#4622`): headless Referenztreiber (`lavapipe()`: CPU-Gerät Vulkan 1.3, eine Familie; `missingLoader()`), Validation-Prüfungen (Leaks bei `vkDestroyDevice`/`vkDestroyInstance`, Feature/Extension/Queue-Fehler), Objektzähler je Typ. |
+| `VulkanDevice` (+ `QueueFamilies`, `VulkanUnavailableException`) | `final class` | P0-Welle 18 (`#4622`): Instance → Gerätewahl (≥ 1.3, Merkmale, diskret > integriert > virtuell > CPU) → Queue-Familien (Grafik, asynchrones Compute, dediziertes Transfer) → logisches Gerät mit Feature-Chain; `close()` räumt Kind-Objekte, Gerät, Instance. |
+| `BindlessDescriptorHeap` (+ `DescriptorType`, `Binding`) | `final class` | P0-Welle 18 (`#4623`): globales `UPDATE_AFTER_BIND`/`PARTIALLY_BOUND`-Set mit je bis 500 000 Sampled-Images/Storage-Buffern/Samplern, 32-Bit-Handles (Typ/Generation/Index), verzögerte Freigabe bis `retireFrames`. |
+| `TimelineSemaphore` | `final class` | P0-Welle 18 (`#4624`): monotone 64-Bit-Timeline (`signal`, `await`, `value`). |
+| `SynchronizationValidator` (+ `HazardType`, `Hazard`) | `final class` | P0-Welle 18 (`#4624`): headless Synchronization-Validation (Read-after-Write / Write-after-Read über Inhaltsversionen und laufende GPU-Zugriffe). |
+| `TimelineFrameScheduler` (+ `PipelineStage`, `SemaphoreSubmitInfo`, `SubmitInfo2`, `GpuQueue`, `SimulatedQueue`, `Frame`) | `final class` | P0-Welle 18 (`#4624`): Frames-in-Flight über je eine Timeline pro Queue (Grafik/Transfer), `vkQueueSubmit2`-Modell mit Sync2-Stage-Masks, asynchrone Uploads ohne CPU-Blockade. |
+| `TlsfAllocator` | `final class` | P0-Welle 18 (`#4625`): TLSF-Suballokator (64×16 Freilisten, O(1)-Bitmap-Suche, Größenklassen-Rundung ≤ 1/16, begrenzte Adresspräferenz, sofortiges Verschmelzen), allokationsfrei. |
+| `VkMemoryAllocator` (+ `MemoryBudget`, `DeviceMemory`, `SimulatedDeviceMemory`, `Allocation`) | `final class` | P0-Welle 18 (`#4625`): 256-MiB-Pages je Memory-Type mit TLSF, Dedicated-Heuristik (≥ halbe Page oder `prefersDedicated`), Budgetprüfung per `VK_EXT_memory_budget`-SPI, gepackte `long`-Handles, Fragmentierungs-/Verschnitt-Kennzahlen. |
+| `DynamicRenderingEncoder` (+ `LoadOp`, `StoreOp`, `ImageLayout`, `ClearValue`, `AttachmentInfo`, `RenderingInfo`, `Command`-Records) | `final class` | P0-Welle 18 (`#4627`): `vkCmdBeginRendering` direkt aus `FrameGraph3D`-Pässen (Attachments, physische Images, Load/Store aus Lebensdauern, Sync2-Barrieren), ohne Render-Pass-/Framebuffer-Objekte; `replay` führt headless auf dem `SoftwareRasterizer` aus. |
+| `VulkanRenderDevice` | `final class` | P0-Welle 18 (`#4626`, `#4627`): `core.RenderDevice` „VK13“ über `VulkanDevice` + `DynamicRenderingEncoder` (Pipeline je Blend-Modus, Viewport-Y-Flip), Shader-Dialekt `GLSL_450_VULKAN`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1403,3 +1416,103 @@ public final class CameraBrain {
 Hinweise: Alle Welle-17-Typen sind headless CPU-Referenzen bzw. Planer. Weder `FrameGraph3D` noch Forward+, Reversed-Z
 oder CSM sind bisher in `RenderPipeline3D` verdrahtet (keine FBO-/SSBO-Erzeugung, kein `glClipControl`-Aufruf im
 Laufzeitpfad); `ReversedZDepth.LwjglBackend` braucht einen GL-4.5-Kontext oder `ARB_clip_control`.
+
+### P0-Welle 18: Vulkan-Backend-SPI, Bindless, Timeline, TLSF, Dynamic Rendering (#4622–#4625, #4627)
+```java
+public interface VulkanDriver {
+    record QueueRequest(int familyIndex, int queueCount); record FeatureStruct(String structure, Set<VulkanFeature> enabled)
+    final class VulkanException extends RuntimeException
+    String loaderName(); boolean loaderAvailable(); long createInstance(String app, int apiVersion, boolean validation)
+    List<VulkanPhysicalDeviceInfo> enumeratePhysicalDevices(long instance)
+    long createDevice(long instance, VulkanPhysicalDeviceInfo physical, List<QueueRequest> queues, List<FeatureStruct> chain, List<String> extensions)
+    long createObject(long device, VulkanObjectType type); void destroyObject(long device, long handle)
+    void destroyDevice(long device); void destroyInstance(long instance); List<String> validationMessages()
+}
+public final class HeadlessVulkanDriver implements VulkanDriver {
+    public HeadlessVulkanDriver(String loaderName, boolean loaderAvailable, List<VulkanPhysicalDeviceInfo> devices)
+    public static HeadlessVulkanDriver lavapipe(); public static VulkanPhysicalDeviceInfo lavapipeDevice(); public static HeadlessVulkanDriver missingLoader()
+    public int createdCount(VulkanObjectType t); public int liveCount(VulkanObjectType t); public int liveDeviceCount(); public int liveInstanceCount()
+}
+public record VulkanPhysicalDeviceInfo(String name, DeviceType type, int apiVersion, List<QueueFamily> queueFamilies, Set<VulkanFeature> features, int maxImageDimension2D) {
+    enum DeviceType { DISCRETE_GPU, INTEGRATED_GPU, VIRTUAL_GPU, CPU, OTHER }
+    record QueueFamily(int index, int queueCount, boolean graphics, boolean compute, boolean transfer)
+    static int apiVersion(int major, int minor, int patch); static int major(int v); static int minor(int v); boolean supportsVulkan13()
+}
+public final class VulkanDevice implements AutoCloseable {
+    public static final int API_VERSION_1_3; public static final Set<VulkanFeature> DEFAULT_FEATURES
+    public record QueueFamilies(int graphics, int compute, int transfer) { boolean asyncCompute(); boolean dedicatedTransfer(); List<Integer> distinct() }
+    public static VulkanDevice create(VulkanDriver driver, String app, Set<VulkanFeature> required, boolean validation)   // VulkanUnavailableException
+    public static VulkanPhysicalDeviceInfo selectPhysicalDevice(List<VulkanPhysicalDeviceInfo> c, Set<VulkanFeature> required)
+    public static QueueFamilies selectQueueFamilies(VulkanPhysicalDeviceInfo d); public static List<VulkanDriver.FeatureStruct> buildFeatureChain(Set<VulkanFeature> f)
+    public long createObject(VulkanObjectType t); public void destroyObject(long h); public VulkanDriver driver(); public VulkanPhysicalDeviceInfo physicalDevice()
+    public QueueFamilies queueFamilies(); public Set<VulkanFeature> enabledFeatures(); public boolean isEnabled(VulkanFeature f)
+    public List<VulkanDriver.FeatureStruct> featureChain(); public List<String> extensions(); public long handle(); public boolean isClosed(); public void close()
+}
+public final class BindlessDescriptorHeap {
+    public static final int MAX_DESCRIPTORS = 500_000; public static final int INVALID_HANDLE = -1
+    public enum DescriptorType { SAMPLED_IMAGE, STORAGE_BUFFER, SAMPLER }; public record Binding(int binding, DescriptorType type, int count, Set<String> flags)
+    public BindlessDescriptorHeap(int capacityPerType); public List<Binding> layout(); public void recordSetBind(); public int setBindCount()
+    public int allocate(DescriptorType t, Object resource); public void update(int handle, Object resource); public Object resolve(int handle); public boolean isValid(int handle)
+    public void release(int handle, long lastUsedInFrame); public int retireFrames(long completedFrame)
+    public int liveCount(DescriptorType t); public int highWaterMark(DescriptorType t); public int pendingReleaseCount(); public long descriptorWrites(); public int capacity()
+    public static DescriptorType typeOf(int h); public static int indexOf(int h); public static int generationOf(int h)
+}
+public final class TimelineSemaphore { public TimelineSemaphore(String name, long initial); String name(); long value(); void signal(long v); boolean await(long target) }
+public final class SynchronizationValidator {
+    public enum HazardType { READ_AFTER_WRITE, WRITE_AFTER_READ }; public record Hazard(HazardType type, String resource, String detail)
+    public void hostWrite(String r, long version); public void deviceWrite(String r, long version)
+    public void deviceReadBegin(String r, long expected); public void deviceReadEnd(String r, long expected); public void forget(String r)
+    public List<Hazard> hazards(); public long checks()
+}
+public final class TimelineFrameScheduler implements AutoCloseable {
+    public enum PipelineStage { TOP_OF_PIPE, DRAW_INDIRECT, VERTEX_INPUT, VERTEX_SHADER, FRAGMENT_SHADER, COLOR_ATTACHMENT_OUTPUT, COMPUTE_SHADER, ALL_COMMANDS, COPY; long mask() }
+    public record SemaphoreSubmitInfo(TimelineSemaphore semaphore, long value, long stageMask)
+    public record SubmitInfo2(List<SemaphoreSubmitInfo> waits, Runnable commands, List<SemaphoreSubmitInfo> signals)
+    public interface GpuQueue extends AutoCloseable { String name(); void submit2(SubmitInfo2 s); void close() }
+    public static final class SimulatedQueue implements GpuQueue { SimulatedQueue(String name); Throwable failure() }
+    public record Frame(long number, int slot, String slotResource)
+    public TimelineFrameScheduler(int framesInFlight, GpuQueue graphics, GpuQueue transfer, SynchronizationValidator validator)
+    public Frame beginFrame(); public long uploadAsync(Runnable copy); public void submitFrame(Frame f, Runnable commands); public void waitIdle()
+    public TimelineSemaphore graphicsTimeline(); public TimelineSemaphore transferTimeline(); public int framesInFlight(); public long cpuWaits(); public long maxFramesInFlight()
+}
+public final class TlsfAllocator {
+    public TlsfAllocator(long capacity, long granularity); public int allocate(long size, long alignment) /* -1 = kein Platz */; public void free(int block)
+    public long offset(int b); public long size(int b); public long capacity(); public long freeBytes(); public long usedBytes(); public long requestedBytes()
+    public int liveAllocations(); public long largestFreeBlock(); public long spanBytes(); public double spanWaste(); public double fragmentation()
+}
+public final class VkMemoryAllocator {
+    public static final long DEFAULT_PAGE_SIZE = 256 MiB; public static final long DEFAULT_GRANULARITY = 256
+    public record MemoryBudget(long budget, long usage) { long available() }
+    public interface DeviceMemory { int memoryTypeCount(); int heapIndex(int type); long allocate(int type, long size); void free(long memory); MemoryBudget budget(int heap) }
+    public static final class SimulatedDeviceMemory implements DeviceMemory { SimulatedDeviceMemory(long[] heapSizes, int[] typeToHeap); void setExternalUsage(int heap, long bytes); int allocateCalls(); int liveAllocations() }
+    public record Allocation(long handle, int memoryType, long deviceMemory, long offset, long size, boolean dedicated)
+    public VkMemoryAllocator(DeviceMemory m); public VkMemoryAllocator(DeviceMemory m, long pageSize, long granularity, long dedicatedThreshold)
+    public boolean shouldUseDedicated(long size, boolean prefersDedicated); public Allocation allocate(int type, long size, long alignment, boolean prefersDedicated)
+    public long allocateHandle(int type, long size, long alignment); public long offsetOf(long handle); public void free(long handle); public void free(Allocation a); public int trim()
+    public MemoryBudget budget(int type); public int pageCount(int type); public int dedicatedCount(); public long usedBytes(int type)
+    public double fragmentation(int type); public double spanWaste(int type); public double totalWaste(int type); public long pageSize()
+}
+public final class DynamicRenderingEncoder {
+    public enum LoadOp { LOAD, CLEAR, DONT_CARE }; public enum StoreOp { STORE, DONT_CARE }
+    public enum ImageLayout { UNDEFINED, COLOR_ATTACHMENT_OPTIMAL, DEPTH_ATTACHMENT_OPTIMAL, SHADER_READ_ONLY_OPTIMAL }
+    public record ClearValue(float r, float g, float b, float a)
+    public record AttachmentInfo(String resource, int physicalImage, GpuTextureFormat format, ImageLayout layout, LoadOp loadOp, StoreOp storeOp, ClearValue clearValue)
+    public record RenderingInfo(String pass, int width, int height, List<AttachmentInfo> colorAttachments, AttachmentInfo depthAttachment)
+    public sealed interface Command permits ImageBarrier, BeginRendering, BindPipeline, BindDescriptorSet, PushConstants, SetViewport, SetScissor, ClearAttachment, Draw, EndRendering
+    public DynamicRenderingEncoder(FrameGraph3D.Compiled plan)
+    public RenderingInfo describe(String pass, int w, int h, Map<FrameGraph2D.ResourceHandle, ClearValue> clears)
+    public DynamicRenderingEncoder beginRendering(String pass, int w, int h, Map<FrameGraph2D.ResourceHandle, ClearValue> clears)
+    public DynamicRenderingEncoder bindPipeline(long pipeline, RenderBlendMode blend); public DynamicRenderingEncoder bindDescriptorHeap(BindlessDescriptorHeap heap, long set)
+    public DynamicRenderingEncoder pushConstants(int... values); public DynamicRenderingEncoder setViewport(float x, float y, float w, float h)
+    public DynamicRenderingEncoder setScissor(int x, int y, int w, int h); public DynamicRenderingEncoder clearAttachment(int attachment, ClearValue v)
+    public DynamicRenderingEncoder draw(float[] vertices); public DynamicRenderingEncoder endRendering(); public List<Command> commands(); public int descriptorSetBinds()
+    public static int replay(List<Command> commands, Function<String, RenderTarget> images, SoftwareRasterizer rasterizer, BindlessDescriptorHeap heap)
+}
+public final class VulkanRenderDevice implements RenderDevice {   // backendName "VK13", ShaderDialect.GLSL_450_VULKAN
+    public VulkanRenderDevice(VulkanDevice device); public List<DynamicRenderingEncoder.Command> lastCommands(); public int pipelineCount(); public VulkanDevice device()
+}
+```
+Hinweise: Kein echtes Vulkan im Build (keine `lwjgl-vulkan`-Abhängigkeit) — alle Welle-18-Typen arbeiten gegen SPIs
+(`VulkanDriver`, `GpuQueue`, `VkMemoryAllocator.DeviceMemory`) mit headless Referenzen; „Lavapipe“ und
+Synchronization-Validation sind nachgebildet, nicht ausgeführt. `VulkanRenderDevice` rastert über denselben
+`SoftwareRasterizer` wie `Gl33RenderDevice`.

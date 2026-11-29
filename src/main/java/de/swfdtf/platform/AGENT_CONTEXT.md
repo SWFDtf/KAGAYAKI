@@ -49,6 +49,7 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `PointerFrameStream.RawPointer` / `PointerFrameStream.PointerEvent` / `PointerFrameStream.GestureEvent` / `PointerFrameStream.PointerFrame` / `PointerFrameStream.Letterbox` | `record` | Roh-/Normalereignisse, Gesten, Frame, Abbildung (`#2425`). |
 | `PointerFrameStream.PointerKind` / `PointerFrameStream.Phase` / `PointerFrameStream.Units` / `PointerFrameStream.GestureType` | `enum` | Geräteart, Lebenszyklus, Koordinateneinheit, Gestenart (`#2425`). |
 | `GlfwPointerBridge` | `final class` | `InputManager.RawPointerListener`, der die GLFW-Mausereignisse in eine `PointerFrameStream` speist; von `EngineApplication` per Reflexion installiert (P0-Welle 9b, `#2427`). |
+| `RenderBackendSelector` (+ `Backend`, `VulkanAvailability`, `VulkanProbe`, `Selection`) | `final class` / `enum` / `record` / `@FunctionalInterface` / `record` | P0-Welle 18 (`#4626`): Startflag `--renderer=gl\|vk`; `vk` prüft per `VulkanProbe` (Dateisuche nach `libvulkan.so.1`/`vulkan-1.dll`/`libvulkan.1.dylib`/`libMoltenVK.dylib` + Vulkan-1.3-Geräteprüfung) und fällt bei fehlendem Loader, fehlendem Gerät oder scheiternder Geräteerzeugung mit `EngineLogger`-Warnung (Kategorie `Renderer`) auf OpenGL 3.3 zurück; Geräte über Fabriken (keine Abhängigkeit auf `graphics`); `Selection.applyTo(PlatformCapabilities)`. |
 
 ## Öffentliche API-Signaturen
 
@@ -255,3 +256,22 @@ public final class GlfwPointerBridge implements InputManager.RawPointerListener 
   persistenten ID in eine `PointerFrameStream`; je Frame wird ein `PointerFrame` abgeschlossen. GLFW liefert weder
   Touch noch Stift — diese Quellen bleiben der SPI vorbehalten. Wird von `EngineApplication` per Reflexion installiert.
 
+### P0-Welle 18: `RenderBackendSelector` (#4626)
+```java
+public final class RenderBackendSelector {
+    public static final String FLAG = "--renderer="; public static final String LOG_CATEGORY = "Renderer";
+    public enum Backend { GL, VK; static Backend parse(String value) }
+    public record VulkanAvailability(boolean available, String reason) { static yes(); static no(String reason) }
+    @FunctionalInterface public interface VulkanProbe { VulkanAvailability probe() }
+    public record Selection(Backend requested, Backend selected, RenderDevice device, List<String> warnings) {
+        boolean fellBack(); PlatformCapabilities applyTo(PlatformCapabilities capabilities) }
+    public RenderBackendSelector(VulkanProbe probe, Supplier<RenderDevice> glFactory, Supplier<RenderDevice> vkFactory,
+                                 EngineLogger logger)
+    public static Backend requestedBackend(String[] args)          // letztes --renderer= gewinnt, Standard GL
+    public Selection select(String[] args); public Selection select(Backend requested)
+    public static List<String> loaderLibraryNames(String osName); public static List<Path> defaultSearchDirectories()
+    public static VulkanProbe librarySearch(String osName, List<Path> searchDirectories, BooleanSupplier vulkan13DeviceCheck)
+}
+```
+Hinweis: Der Selektor ist noch nicht in `Main`/`EngineApplication` verdrahtet (das Desktop-Fenster bleibt GL); die
+Vulkan-Fabrik liefert typischerweise `graphics.VulkanRenderDevice` über `graphics.VulkanDevice`.

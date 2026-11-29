@@ -12,7 +12,9 @@ public enum ShaderDialect {
     /** OpenGL ES 3.0 ({@code #version 300 es}) mit {@code mediump}-Fragmentgenauigkeit. */
     GLSL_300_ES("#version 300 es\nprecision mediump float;\nprecision mediump int;\n", true),
     /** WebGL 2 (GLSL ES 3.00) mit {@code mediump}-Fragmentgenauigkeit. */
-    GLSL_300_ES_WEBGL2("#version 300 es\nprecision mediump float;\nprecision mediump int;\n", true);
+    GLSL_300_ES_WEBGL2("#version 300 es\nprecision mediump float;\nprecision mediump int;\n", true),
+    /** Vulkan-GLSL 4.50 ({@code #version 450}) für SPIR-V-Erzeugung, volle Float-Genauigkeit ({@code #4627}). */
+    GLSL_450_VULKAN("#version 450\n", false);
 
     private final String preamble;
     private final boolean mediumPrecision;
