@@ -75,6 +75,13 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `Advanced3DRenderingServices` | `final class` | Wave-P3-2-3D-Render-Dienste: `IblEnvironment3D` (HDR Skybox/Irradiance), `SsaoPass`, `DepthOfField3D`, `VolumetricGodRaysPass`, `AmbientLightProbeGrid`, `SubsurfaceScatteringModel`, `Scene3DPanoramaBaker` und `RenderDocMarkerScope` (`#0268`–`#0339`). |
 | `InstancedMeshNode` | `final class` | Hardware-Instancing-Batch-Knoten für hunderte identische Bäume/Kerzen in einem einzigen `glDrawElementsInstanced`-Aufruf (`#0282`). |
 | `Scene3DAnimationAndPhysicsServices` | `final class` | Wave-P3-3-3D-Systeme: `Skeletal3DAnimator` (bis 64 Bones + Crossfade), `ParticleSystem3D`, `Camera3DAudioListenerBridge`, `VertexWindSystem` und `RigidBody3DPropSimulator` (`#0276`–`#0328`). |
+| `OpenTypeFontFile` | `final class` | P0-Welle 10 (`#2622`/`#2625`/`#2626`): reiner Java-Parser für TrueType/OpenType (`cmap` 4/12, `hmtx`, `loca`/`glyf` inkl. Composite-Glyphen, `GDEF`-Klassen, `GSUB` 1/4, `GPOS` 2/4/6, Extension-Lookups, Legacy-`kern`); Records `Contour`, `GlyphOutline`, `Anchor`, `Ligature`, `ClassPairSet`, `MarkRecord`, sealed `Lookup` (`SingleSubstLookup`, `LigatureSubstLookup`, `PairPosLookup`, `MarkAttachmentLookup`, `UnsupportedLookup`). |
+| `OpenTypeFontBuilder` | `final class` | Deterministischer TrueType-Schreiber (`glyf`, `cmap` 4+12, `GDEF`, `GSUB` Single/Ligatur, `GPOS` Pair/Mark-to-Base) für prozedurale Testschriften sowie `assemble`/`cmapTable`/`headTable`/`postTable`/`checksum` als Bausteine des Subsettings. |
+| `TextShaper` | `interface` | Shaping-SPI im HarfBuzz-Modell: `ShapedGlyph` (Glyph-ID, Cluster = UTF-16-Index, Vorschub, Offsets in Font-Einheiten), `ShapedRun` (visuelle Reihenfolge), `Direction`. |
+| `OpenTypeShaper` | `final class` | Reine-Java-Referenz von `TextShaper`: Cluster-Bildung, Latein (`liga`/`kern`/`mark`), Arabisch (Joining-Analyse → `isol`/`init`/`medi`/`fina`, `rlig`, RTL), Devanagari (`dev2`: Silben, Reph, Halbformen, Prä-Basis-Matra, `abvm`/`blwm`); ohne kontextuelle Lookups. |
+| `HarfBuzzTextShaper` | `final class` | Primäre Shaping-Fassade (`#2622`): prüft `org.lwjgl.util.harfbuzz` per Klassenpfad (`isNativeBindingAvailable`, keine Abhängigkeit) und delegiert an einen austauschbaren `TextShaper` (Standard: `OpenTypeShaper`). |
+| `UnicodeBidiAlgorithm` | `final class` | UAX-#9-BiDi-Engine (`#2624`): P2/P3, X1–X10 inkl. `LRI`/`RLI`/`FSI`/`PDI` und Überlaufzählern, W1–W7, BD16/N0-Klammerpaare, N1/N2, I1/I2, L1, L2 (`reorderLine`, `toVisual`); `Result`, `BidiClass`, `ConformanceReport`; Läufer für `BidiTest.txt`/`BidiCharacterTest.txt` im Originalformat. |
+| `MsdfGlyphGenerator` | `final class` | MSDF/MTSDF-Erzeugung aus `glyf`-Umrissen (`#2625`): Kantenfärbung, Pseudo-Distanzen, Clash-Fehlerkorrektur, `MsdfBitmap` (bilineares Sampling, `RGBA16F`-Quantisierung, `RGBA8`-Upload), `EdgeErrorReport`/`measureEdgeError` gegen exakte Vektor-Referenz, GLSL-Shader `FRAGMENT_SHADER_GLSL` mit Outline und Drop-Shadow. |
 
 ## Öffentliche API-Signaturen
 
@@ -1107,3 +1114,82 @@ public final class WebpVp8lDecoder {
 - `Camera3D`: `ProjectionMode { PERSPECTIVE, ORTHOGRAPHIC }`, `Ray3D`, `CameraRail`, `ShotPreset`, FOV `[50°, 110°]`, `moveTo`, `applyWasdInput` (`±89°` Pitch-Clamp, Strafe-Tilt-Toggle), Dialog-Fokus-Blend, quadratisches Trauma-Decay, `resolveSpringArmPosition`, Stereo-Eye-Matrizen, Frustum-AABB-Culling, `screenPointToRay`, `rayIntersectsAabbDistance`.
 - `Scene3DWorld`: `Node3D` (inkl. LOD-Hysterese, Billboards, Collider, 2D-Surface-Attach), `Light3D`, `Fog3DConfig`, `Skydome3D`, `InspectItemOverlay`, `Minimap3DProjector`, `Scene3DSnapshot`, `Scene3DPreloader`, `selectTopNearestLights`, `getSortedDrawNodes`, `pickNode`, `moveWithWallCollision`, `computePlanarReflectionMatrix`, `getNode`, `reset`.
 - `RenderPipeline3D`: OpenGL 3.3 Core (`implements IRenderPipeline`), `ShadowQuality`, `DebugViewMode`, `COMPOSITE_PASS_ORDER`, `GLOBAL_CAMERA_UBO_STD140_BYTES = 176`, `verifyStd140UboAlignment`, `validateCore3DShaders`, `computeInternalRenderSize`, `setFallbackTo2dBackdrop`, `getMode` -> `RenderMode.MODE_3D`.
+
+### P0-Welle 10: Shaping, BiDi, MSDF (#2622, #2624, #2625)
+```java
+public final class OpenTypeFontFile {
+    public static OpenTypeFontFile parse(byte[] fontBytes)
+    public int unitsPerEm() / numGlyphs() / ascender() / descender()
+    public int glyphForCodepoint(int codepoint)
+    public SortedMap<Integer, Integer> cmapEntries()
+    public int advanceWidth(int glyphId) / leftSideBearing(int glyphId) / glyphClass(int glyphId)
+    public boolean isMark(int glyphId) / hasTable(String tag) / hasGlyfOutlines()
+    public List<String> tableTags()
+    public byte[] tableBytes(String tag) / rawGlyphData(int glyphId)
+    public List<Integer> compositeComponents(int glyphId)
+    public GlyphOutline outline(int glyphId)
+    public int[] lookupIndices(boolean gsubTable, List<String> scriptTags, String featureTag)
+    public List<Lookup> gsubLookups() / gposLookups()
+    public Set<String> scriptTags(boolean gsubTable)
+    public int legacyKerning(int left, int right)
+    public static long pairKey(int left, int right)
+}
+
+public final class OpenTypeFontBuilder {
+    public OpenTypeFontBuilder(String familyName, int unitsPerEm, int ascender, int descender)
+    public int addGlyph(String name, int advanceWidth, List<OpenTypeFontFile.Contour> contours)
+    public OpenTypeFontBuilder mapCodepoint(int codepoint, int glyphId) / markGlyph(int glyphId)
+    public OpenTypeFontBuilder addSingleSubstitution(String script, String feature, int from, int to)
+    public OpenTypeFontBuilder addLigature(String script, String feature, int ligature, int... components)
+    public OpenTypeFontBuilder addPairAdjustment(String script, String feature, int left, int right, int xAdvance)
+    public OpenTypeFontBuilder addMarkToBase(String script, String feature, int base, Anchor baseAnchor, int mark, Anchor markAnchor)
+    public byte[] build()
+    public static OpenTypeFontFile.Contour rectangle(int x0, int y0, int x1, int y1) / ellipse(int cx, int cy, int rx, int ry)
+    public static byte[] assemble(Map<String, byte[]> tables)
+    public static byte[] cmapTable(SortedMap<Integer, Integer> mapping) / headTable(...) / postTable()
+    public static long checksum(byte[] bytes)
+}
+
+public interface TextShaper {
+    enum Direction { LTR, RTL }
+    record ShapedGlyph(int glyphId, int cluster, int xAdvance, int yAdvance, int xOffset, int yOffset)
+    record ShapedRun(List<ShapedGlyph> glyphs, String script, Direction direction) { totalAdvance(); glyphIds(); clusters(); }
+    ShapedRun shape(String text, String script, Direction direction)   // script/direction null = automatisch
+    String backendName()
+}
+public final class OpenTypeShaper implements TextShaper { public OpenTypeShaper(OpenTypeFontFile font); public static String detectScript(String text) }
+public final class HarfBuzzTextShaper implements TextShaper {
+    public HarfBuzzTextShaper(OpenTypeFontFile font) / HarfBuzzTextShaper(TextShaper delegate)
+    public static boolean isNativeBindingAvailable()
+    public TextShaper delegate()
+}
+
+public final class UnicodeBidiAlgorithm {
+    public static final int MAX_DEPTH = 125, REMOVED = -1, DIRECTION_AUTO = -1, DIRECTION_LTR = 0, DIRECTION_RTL = 1;
+    public enum BidiClass { L, R, AL, EN, ES, ET, AN, CS, NSM, BN, B, S, WS, ON, LRE, LRO, RLE, RLO, PDF, LRI, RLI, FSI, PDI; static BidiClass of(int cp) }
+    public record Result(int paragraphLevel, int[] levels) { public int[] visualOrder() }
+    public record ConformanceReport(int total, int passed, List<String> failures) { public double passRate() }
+    public static Result resolve(String text, int paragraphDirection)              // Ebenen je char
+    public static Result resolveCodepoints(int[] codepoints, int paragraphDirection)
+    public static Result resolveClasses(BidiClass[] classes, int paragraphDirection)
+    public static String toVisual(String text, int paragraphDirection)
+    public static int[] reorderLine(int[] levels)
+    public static ConformanceReport runBidiTestFile(Path file) / runBidiTestLines(List<String> lines)
+    public static ConformanceReport runBidiCharacterTestFile(Path file) / runBidiCharacterTestLines(List<String> lines)
+}
+
+public final class MsdfGlyphGenerator {
+    public static final int RED, GREEN, BLUE, CYAN, MAGENTA, YELLOW, WHITE;
+    public static final String FRAGMENT_SHADER_GLSL;
+    public record MsdfBitmap(int width, int height, float[] channels, double scale, double translateX, double translateY, double pxRange) {
+        public float texel(int x, int y, int channel); public float[] sample(double tx, double ty);
+        public double medianDistance(double tx, double ty); public MsdfBitmap quantizedToHalfFloat(); public byte[] toRgba8TopDown();
+    }
+    public record EdgeErrorReport(double rmsEdgeErrorEm, double rmsEdgeErrorPx, double rmsCoverageError, double maxCoverageError, int edgePixels, int magnification)
+    public static float median(float r, float g, float b)
+    public static MsdfBitmap generate(OpenTypeFontFile.GlyphOutline outline, double scale, double pxRange)
+    public static MsdfBitmap generate(OpenTypeFontFile.GlyphOutline outline, int width, int height, double scale, double translateX, double translateY, double pxRange)
+    public static double referenceSignedDistance(OpenTypeFontFile.GlyphOutline outline, double x, double y)
+    public static EdgeErrorReport measureEdgeError(OpenTypeFontFile.GlyphOutline outline, MsdfBitmap bitmap, int magnification, int unitsPerEm)
+}
+```

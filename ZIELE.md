@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.149** offene Ziele (`[ ]`) (**52** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.146** offene Ziele (`[ ]`) (**55** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 68 | 105 | 173 |
+| `[P0]` | 71 | 102 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.073** | **5.149** | **6.222** |
+| **Summe** | **1.076** | **5.146** | **6.222** |
 
 ## Legende
 
@@ -2493,12 +2493,12 @@
 
 ### Ausbau v2.x–v3.x (`#2622`–`#2821`): ICU-MessageFormat, HarfBuzz-Shaping, CJK-Vertikaltext, TM-Pipeline & Pseudolokalisierung
 
-- [ ] **#2622** `[P0]` `de.swfdtf.graphics` — **HarfBuzz-OpenType-Shaping-Pipeline (`HarfBuzzTextShaper`):** Integriert `org.lwjgl.util.harfbuzz` als primäre Textformungs-Engine für Kerning, Ligaturen, Mark-Attachment und komplexe Schriften wie Arabisch, Devanagari und Thai. *Akzeptanz:* JUnit-Shaping-Test verifiziert korrekte `hb_glyph_info_t`-Cluster-IDs und GPOS-Offsets für Latein, Arabisch und Devanagari.
+- [x] **#2622** `[P0]` `de.swfdtf.graphics` — **HarfBuzz-OpenType-Shaping-Pipeline (`HarfBuzzTextShaper`):** Integriert `org.lwjgl.util.harfbuzz` als primäre Textformungs-Engine für Kerning, Ligaturen, Mark-Attachment und komplexe Schriften wie Arabisch, Devanagari und Thai. *Akzeptanz:* JUnit-Shaping-Test verifiziert korrekte `hb_glyph_info_t`-Cluster-IDs und GPOS-Offsets für Latein, Arabisch und Devanagari.
 - [ ] **#2623** `[P0]` `de.swfdtf.parser` — **Vollständiger ICU-MessageFormat-2.0- & CLDR-AST-Compiler:** Parst und kompiliert verschachtelte `plural`, `selectordinal`, `select`, `number`- und `date`-Skeletons inklusive CLDR-Regeln direkt beim `.vjava`-Build in typsichere Bytecode-Knoten. *Akzeptanz:* Exhaustive Testsuite über 12 CLDR-Sprachfamilien (`en`, `de`, `pl`, `ru`, `ar`, `ja`, `zh`, `fr`, `ga`, `cy`, `he`, `vi`) liefert 0 Abweichungen gegen ICU4J-Referenzausgaben.
 - [ ] **#2624** `[P0]` `de.swfdtf.graphics` — **Vollständige UAX-#9-Unicode-BiDi-Layout-Engine:** Implementiert den offiziellen Unicode Bidirectional Algorithmus inklusive expliziter Isolate (`LRI`, `RLI`, `FSI`, `PDI`), Paired-Bracket-Auflösung und visueller Run-Sortierung auf Basis von ICU4J/LWJGL. *Akzeptanz:* Besteht mindestens 99,5 % der offiziellen `BidiTest.txt`- und `BidiCharacterTest.txt`-Konformitätsvektoren des Unicode-Konsortiums.
 - [ ] **#2625** `[P0]` `de.swfdtf.graphics` — **MSDF/MTSDF-Multi-Channel-SDF-Glyphen-Pipeline:** Erzeugt Multi-Channel Signed Distance Fields für skalierungsunabhängig gestochen scharfe Schriften bis 400 % Zoom sowie GPU-beschleunigte Outlines und Drop-Shadows im Fragment-Shader. *Akzeptanz:* Render-Benchmark zeigt < 0,4 ms GPU-Textzeit bei 1080p und Edge-RMS-Fehler < 1,2 % bei 8x-Vergrößerung gegenüber Vektor-Referenz.
-- [ ] **#2626** `[P0]` `de.swfdtf.tools` — **Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`FontSubsetterService`):** Stripped ungenutzte Glyphen und OpenType-Tabellen mittels `hb_subset` basierend auf allen im Projekt und `tl/` verwendeten Codepoints zuzüglich dynamischer UI-Zeichensätze. *Akzeptanz:* Reduziert gebündelte CJK-Schriften im Demo-Build um mindestens 75 % Dateigröße bei 100 % Coverage-Test ohne fehlende Glyphen.
-- [ ] **#2627** `[P0]` `de.swfdtf.tools` — **Bidirektionale XLIFF-2.1-Brücke mit Inline-Tag-Schutz (`Xliff21Bridge`):** Serialisiert `.vjava`-Dialoge inklusive `<ph>`- und `<pc>`-Inline-Tags, Kontext-Notes und Segment-Status (`initial`, `translated`, `reviewed`, `final`) verlustfrei in XLIFF 2.1 und zurück. *Akzeptanz:* Round-Trip-Test Export → externes Übersetzungs-Edit → Re-Import erhält 100 % aller `{color}`-, `[var]`- und `{w}`-Tags bitidentisch.
+- [x] **#2626** `[P0]` `de.swfdtf.tools` — **Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`FontSubsetterService`):** Stripped ungenutzte Glyphen und OpenType-Tabellen mittels `hb_subset` basierend auf allen im Projekt und `tl/` verwendeten Codepoints zuzüglich dynamischer UI-Zeichensätze. *Akzeptanz:* Reduziert gebündelte CJK-Schriften im Demo-Build um mindestens 75 % Dateigröße bei 100 % Coverage-Test ohne fehlende Glyphen.
+- [x] **#2627** `[P0]` `de.swfdtf.tools` — **Bidirektionale XLIFF-2.1-Brücke mit Inline-Tag-Schutz (`Xliff21Bridge`):** Serialisiert `.vjava`-Dialoge inklusive `<ph>`- und `<pc>`-Inline-Tags, Kontext-Notes und Segment-Status (`initial`, `translated`, `reviewed`, `final`) verlustfrei in XLIFF 2.1 und zurück. *Akzeptanz:* Round-Trip-Test Export → externes Übersetzungs-Edit → Re-Import erhält 100 % aller `{color}`-, `[var]`- und `{w}`-Tags bitidentisch.
 - [ ] **#2628** `[P1]` `de.swfdtf.parser` — **Statische ICU-Argument-Typprüfung in `VJavaLinter`:** Prüft zur Compile-Zeit, ob alle in `{count, plural, ...}` oder `{gender, select, ...}` referenzierten Variablen im `StateStore` deklariert sind und zum erwarteten Typ (`int`/`double`/`enum`) passen. *Akzeptanz:* Fehlende `other`-Kategorie oder Typkonflikt löst Linter-Diagnosecode `ICU_SCHEMA_MISMATCH` mit Zeilennummer aus.
 - [ ] **#2629** `[P1]` `de.swfdtf.graphics` — **UAX-#14-Unicode-Zeilenumbruch-Engine (`UnicodeLineBreaker`):** Ersetzt einfache Leerzeichen-Trennung durch vollständige UAX-#14-Break-Klassen für gemischte Latein-/CJK-/Thai-/Emoji-Texte inklusive Non-Breaking-Space (`U+00A0`) und Word-Joiner (`U+2060`). *Akzeptanz:* Besteht die Unicode-`LineBreakTest.txt`-Suite für alle unterstützten Skriptblöcke ohne verbotene Umbrüche.
 - [ ] **#2630** `[P1]` `de.swfdtf.graphics` — **UAX-#29-Grapheme-Cluster-Cursor & -Typewriter:** Segmentiert Text für Typewriter-Fortschritt, Textselektion und Löschvorgänge strikt nach Extended Grapheme Clusters statt UTF-16-Codeunits, sodass Emoji-ZWJ-Sequenzen und Devanagari-Silben unteilbar bleiben. *Akzeptanz:* Typewriter schneidet weder `👨‍👩‍👧‍👦` noch `क्ष` jemals mitten im Cluster auf.

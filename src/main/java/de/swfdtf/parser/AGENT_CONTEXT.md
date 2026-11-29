@@ -93,6 +93,8 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaSyntaxKind` | `enum` | **Generiert** aus `vjava.ungram`: Token-Arten (Trivia, Literale, `ERROR_TOKEN`, Schlüsselwörter `*_KW`, Interpunktion) und CST-Knotenarten inkl. `ERROR`; `VJavaSyntaxKind.Category`, `PUNCTUATION`, `keyword`, `isToken`, `isTrivia`, `isKeyword`, `text` (`#5226`). |
 | `VJavaCstNodes` | `final class` | **Generiert** aus `vjava.ungram`: typisierte AST-Fassaden je Regel (z. B. `VJavaCstNodes.LabelDecl`, `VJavaCstNodes.FnDecl`, `VJavaCstNodes.BinExpr`) mit Kind-/Token-Zugriffen, Kategorien als `sealed interface` (`VJavaCstNodes.Item`, `VJavaCstNodes.Expr`, `VJavaCstNodes.TypeRef`), `VJavaCstNodes.AstNode`, `VJavaCstNodes.ErrorNode`, `cast` (`#5226`). |
 | `VJavaGrammarCodegen` | `final class` | Codegenerator der Grammatik `src/main/resources/de/swfdtf/parser/vjava.ungram` (Single Source of Truth): erzeugt `VJavaSyntaxKind`, `VJavaCstNodes`, `generated/vjava.tmLanguage.json` und `generated/tree-sitter-vjava/grammar.js`; `generate`, `verify`, `write`, `parseGrammar`, `main`; `VJavaGrammarCodegen.Grammar` (`#5226`). Neu erzeugen: `./gradlew generateVJavaGrammar`. |
+| `CldrPluralRules` | `final class` | P0-Welle 10 (`#2623`): CLDR-44-Plural- und Ordinalregeln für `en de pl ru ar ja zh fr ga cy he vi` (plus `es it pt nl ko`), aus CLDR-Regelsyntax in einen AST (`Condition`: `Or`, `And`, `Relation`) kompiliert; `Category`, `Operands` (`n i v w f t e`), Sprach-Aliase (`deutsch` → `de`). |
+| `IcuMessageCompiler` | `final class` | ICU-MessageFormat-Parser/-Compiler (`#2623`): verschachtelte `plural`/`selectordinal` (Offset, `=n`, `#`), `select`, `number` (Stile + Skeletons), `date`/`time` (Stile + Skeletons), Apostroph-Quoting; Ergebnis `CompiledMessage` mit typgeprüftem Knotenbaum (`Node`: `Text`, `SimpleArg`, `NumberArg`, `DateArg`, `PluralArg`, `SelectArg`, `Pound`) und Argument-Typsignatur (`ArgType`); `compileAll` für Build-Validierung. |
 
 ## Öffentliche API-Signaturen
 
@@ -637,3 +639,31 @@ public final class VJavaCstNodes {   // GENERIERT: je Regel eine Fassade mit cas
 }
 ```
 Grammatik-Format: ungrammar plus Direktiven `@literal`, `@trivia`, `@error`, `@punct` (siehe Kopf von `vjava.ungram`). Eine Regel aus reinen Regel-Alternativen wird zur Kategorie (`sealed interface`), alle anderen zu einer Knotenart. `VJavaGrammarCodegenTest` vergleicht Repository und Generatorlauf — veraltete Artefakte brechen `./gradlew check`.
+
+### P0-Welle 10: `CldrPluralRules`, `IcuMessageCompiler` (#2623)
+```java
+public final class CldrPluralRules {
+    public enum Category { ZERO, ONE, TWO, FEW, MANY, OTHER; String keyword(); static Category fromKeyword(String) }
+    public record Operands(double n, long i, int v, int w, long f, long t, int e) { static of(BigDecimal) / of(Number) / of(String) }
+    public sealed interface Condition permits Or, And, Relation { boolean test(Operands operands); }
+    public static CldrPluralRules forLanguage(String language, boolean ordinal)
+    public static String normalizeLanguage(String language)
+    public static Set<String> supportedLanguages()
+    public static Condition compile(String rule)
+    public Category select(Operands operands) / select(Number number)
+    public Set<Category> categories(); public String language(); public boolean isOrdinal(); public Map<Category, Condition> rules()
+}
+
+public final class IcuMessageCompiler {
+    public enum ArgType { ANY, NUMBER, DATE, SELECT }
+    public sealed interface Node permits Text, SimpleArg, NumberArg, DateArg, PluralArg, SelectArg, Pound {}
+    public static final class CompiledMessage {
+        public String pattern(); public Locale locale(); public List<Node> nodes();
+        public Map<String, ArgType> argumentTypes();
+        public String format(Map<String, ?> args)   // IllegalArgumentException bei fehlenden/falsch typisierten Argumenten
+    }
+    public static CompiledMessage compile(String pattern, Locale locale)
+    public static Map<String, CompiledMessage> compileAll(Map<String, String> patterns, Locale locale)
+}
+```
+Hinweis: Es wird kein JVM-Bytecode erzeugt; „kompiliert“ heißt hier vorab geparster, validierter, unveränderlicher Knotenbaum. Zahlen-/Datumsformate kommen aus den JDK-CLDR-Daten (`NumberFormat`, `DateTimeFormatter.ofLocalizedPattern`).

@@ -6,12 +6,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineAPI`, `EngineApplication`, `EngineLogger`, `ProjectDescriptor`, `StudioBridge`; P0-Welle 5: `VfsSource` in `VpakVfsSource`, `RenderDevice`, `Gl33RenderDevice`, `Gles3RenderDevice`, `WebGl2RenderDevice`, `ShaderDialect` in `TargetTriple`/`TargetBuildPlanner`)
 - `de.swfdtf.audio` (`AudioDecoder`)
-- `de.swfdtf.graphics` (`FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`)
+- `de.swfdtf.graphics` (`FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`; P0-Welle 10: `OpenTypeFontFile`, `OpenTypeFontBuilder` in `FontSubsetterService`)
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
-- `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`)
+- `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`; P0-Welle 10: `CldrPluralRules`, `ProjectScanner`, `VJavaAst` in `Xliff21Bridge`)
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
-- Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`).
+- Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
 ## Enthaltene Typen
 
@@ -84,6 +84,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `KagayakiIr.Terminator` / `KagayakiIr.Jump` / `KagayakiIr.Branch` / `KagayakiIr.Return` | `sealed interface` / `record` | Terminatoren mit expliziten Kanten (`successors()`). |
 | `KagayakiIr.Type` / `KagayakiIr.Opcode` | `enum` | Werttypen `int`/`float`/`bool`/`void`; Opcodes (`add` … `cmp.ge`, `neg`, `not`, `call`, `builtin`, `phi`). |
 | `KagayakiIr.KirParseException` | `final class` | Syntaxfehler im KIR-Text mit Zeilennummer. |
+| `FontSubsetterService` | `final class` | P0-Welle 10 (`#2626`): deterministisches TrueType-Subsetting für `.vpak`-Release-Builds (Codepoints aus `.vjava`/`tl/`/JSON + `DEFAULT_UI_CHARSET`), kompakte Glyph-Neunummerierung inkl. Composite-Komponenten, Neuschreiben von `cmap`/`glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`head`/`post`; Layout-Tabellen (`GSUB`/`GPOS`/`GDEF`/`kern`) werden verworfen, CFF unverändert; `SubsetResult`, `SubsetFont`. |
+| `Xliff21Bridge` | `final class` | P0-Welle 10 (`#2627`): bidirektionale XLIFF-2.1-Brücke für Dialoge/Menüoptionen mit Kontext-Notes, Segment-Status (`SegmentState`) und Inline-Tag-Schutz (`<pc>` für gepaarte, `<ph>` für eigenständige VN-Tags, Originaltext in `<originalData>`); Import mit `ph`/`pc`/`sc`/`ec`, `validateTags`, `toTranslateStringsBlock`; `Unit`, `Note`. |
 
 ## Öffentliche API-Signaturen
 
@@ -339,3 +341,29 @@ b1: preds(b0)
 }
 ```
 Garantie: `parse(print(m)).equals(m)` und `print(parse(t)).equals(t)`; Anker ohne Datei beziehen sich auf die Modul-Quelldatei.
+
+### P0-Welle 10: `FontSubsetterService` (#2626), `Xliff21Bridge` (#2627)
+```java
+public final class FontSubsetterService {
+    public static final String DEFAULT_UI_CHARSET;
+    public record SubsetResult(Path source, Path target, long originalBytes, long subsetBytes, int originalGlyphs, int subsetGlyphs,
+                               SortedSet<Integer> covered, SortedSet<Integer> missing, boolean subsetApplied) { public double reduction() }
+    public record SubsetFont(byte[] fontBytes, SubsetResult result)
+    public SortedSet<Integer> collectProjectCodepoints(Path projectRoot) throws IOException
+    public List<SubsetResult> subsetProjectFonts(Path projectRoot, Path outputRoot, String extraCharacters) throws IOException
+    public SubsetFont subset(byte[] fontBytes, Set<Integer> codepoints)
+}
+
+public final class Xliff21Bridge {
+    public static final String NAMESPACE = "urn:oasis:names:tc:xliff:document:2.0", VERSION = "2.1";
+    public enum SegmentState { INITIAL, TRANSLATED, REVIEWED, FINAL; String xmlName(); static SegmentState fromXml(String) }
+    public record Note(String category, String text)
+    public record Unit(String id, String file, List<Note> notes, String source, String target, SegmentState state) { Unit withTarget(String, SegmentState) }
+    public List<Unit> collectUnits(VJavaAst.ProjectAst project)
+    public String export(List<Unit> units, String sourceLanguage, String targetLanguage)
+    public List<Unit> importXliff(String xml) throws IOException     // unbekannte dataRef/DOCTYPE → IOException
+    public static List<String> extractTags(String text)
+    public static List<String> validateTags(Unit unit)
+    public String toTranslateStringsBlock(List<Unit> units, String language)
+}
+```
