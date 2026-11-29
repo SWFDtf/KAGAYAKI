@@ -96,6 +96,7 @@ public class Screen {
     private TransitionState transitionState = TransitionState.IDLE;
     private double transitionElapsed = 0.0;
     private float transitionStartAlpha = 1.0f;
+    private SpringTransitionEngine springTransitions;
 
     /**
      * Creates a non-modal screen with default Z-order.
@@ -160,6 +161,22 @@ public class Screen {
         if (root != null) {
             root.update(dt);
         }
+        if (springTransitions != null) {
+            springTransitions.update(dt);
+        }
+    }
+
+    /**
+     * Liefert die Federphysik-Transitions dieses Screens ({@code #1826}) und legt sie bei Bedarf an; sie werden
+     * in {@link #update(double)} fortgeschrieben.
+     *
+     * @return Transition-Engine des Screens
+     */
+    public SpringTransitionEngine getSpringTransitions() {
+        if (springTransitions == null) {
+            springTransitions = new SpringTransitionEngine();
+        }
+        return springTransitions;
     }
 
     /**

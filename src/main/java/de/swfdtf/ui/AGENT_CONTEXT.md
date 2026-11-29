@@ -4,11 +4,11 @@
 Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder-, `LayeredImage`-Widget-, Spiel-Laufzeitkoordinations- (`GameRuntimeCoordinator`) sowie eingebautes VN-Menü- und 3-Modi-Dialog-Subsystem von KAGAYAKI (Meilensteine M6–M7): `ThemePalette` definiert das kanonische Dark-Slate-Farbschema (`#0d0e15` bis `#f85149`); `UiNode`, `Screen` und `ScreenManager` bilden den Z-sortierten Screen-Stack mit Modal-Blockierung, Tastatur-Shortcuts, Timern und Focus-Traversal; 8 Layout-Container (`VBox`, `HBox`, `Grid`, `Fixed`, `Frame`, `WindowBox`, `Viewport`, `VpGrid`) und 13 interaktive Widgets (`TextWidget`, `TextButton`, `ImageButton`, `Hotspot`, `Hotbar`, `Imagemap`, `Bar`, `VBar`, `Slider`, `TextInput`, `DragItem`, `DragGroup`, `CustomDisplayableWidget`) unterstützen `ScreenAstBuilder` zur direkten Instanziierung geparster `.vjava`-`screen`-Definitionen; zudem enthält das Paket die 3 umschaltbaren Dialogmodi (`AdvDialogueScreen`, `NvlDialogueScreen`, `BubbleDialogueScreen` inkl. `Shift+B`-Editor), Quick-Menu/Choice/Input-Overlays (`QuickMenuScreen`, `ChoiceMenuScreen`, `InputOverlayScreen`), sämtliche eingebauten Meta-/System-Screens (`MainMenuScreen`, `SaveLoadScreen`, `PreferencesScreen`, `ControlsScreen`, `AboutScreen`, `HistoryLogScreen`, `GalleryScreen`, `MusicRoomScreen`, `EndingsTreeScreen`, `AchievementsScreen`), `NotificationToastOverlay` sowie `GameRuntimeCoordinator` (`implements GameHost`) zur Verdrahtung aller Laufzeit-Subsysteme mit `EngineApplication`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.core` (`InputManager` in `ScreenManager`, `GameRuntimeCoordinator`; `ProjectDescriptor` in `MainMenuScreen`, `AboutScreen`; `EngineAPI`, `EngineApplication`, `GameHost` in `AboutScreen`, `GameRuntimeCoordinator`)
+- `de.swfdtf.core` (`InputManager` in `ScreenManager`, `GameRuntimeCoordinator`; `ProjectDescriptor` in `MainMenuScreen`, `AboutScreen`; `EngineAPI`, `EngineApplication`, `GameHost` in `AboutScreen`, `GameRuntimeCoordinator`; `AccessibilityInputBus` in `PlatformAccessibilityBridge`)
 - `de.swfdtf.graphics` (`SceneNode` in `ThemePalette`; `FontManager`, `RenderPipeline2D`, `TextureManager`, `Texture`, `NineSliceDrawable`, `SceneLayer`, `SceneController`, `SpriteNode`, `StyledTextLayout`, `TextTagParser`, `CustomDisplayable`, `RenderMode`, `AnimationEngine`, `TransitionManager`, `IRenderPipeline`, `SceneGraph` in Widgets, `Screen`, `ScreenAstBuilder`, `UiRenderSupport`, `UiMediaSupport`, Dialogue-/Meta-Screens, `GameRuntimeCoordinator`)
 - `de.swfdtf.math` (`Rect2f`, `Vec2f`, `ColorMatrix4f`)
 - `de.swfdtf.parser` (`VJavaAst`, `ConditionEvaluator`, `JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`)
-- `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `PreferencesState`, `LocalizationManager`, `SaveManager`, `SaveSlotData`, `HistoryLog`, `GalleryManager`, `EndingsManager`, `AchievementManager`)
+- `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `PreferencesState`, `LocalizationManager`, `SaveManager`, `SaveSlotData`, `HistoryLog`, `GalleryManager`, `EndingsManager`, `AchievementManager`; `SignalNode`, `SignalBinding` in `UiSignalBindings`)
 - `de.swfdtf.audio` (`AudioEngine`, `LipSyncAnalyzer`, `TextToSpeechService`)
 - Externe Bibliotheken: `org.lwjgl.glfw.GLFW`, `org.lwjgl.opengl.GL11`, `org.lwjgl.stb.STBImage`, `org.lwjgl.system.*`, `com.google.gson.*`.
 
@@ -113,6 +113,29 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | :--- | :--- | :--- |
 | `UiRenderSupport` | `final class` *(package-private)* | Paketinterne Render-, Scissor-Stack-(`ScissorState` via `GL11.glScissor`), Scrollbar-Zeichen- und Headless-`FontManager`-Fallback-Hilfen. |
 | `UiMediaSupport` | `final class` *(package-private)* | Paketinterne Dark-Slate-Karten-/Button-Helfer, Zeitstempel-/Spielzeit-Formatierung, `AudioEngine`/`TextToSpeechService`-Lookup und `PreviewImageNode` (STB-PNG-Dekodierung & lazy GL-Upload). |
+
+### P0-Welle 9: Layout-Engines, Signals, Virtualisierung, Transitions & Accessibility (#1822–#1827)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `FlexLayoutSolver` | `final class` | CSS-Flexbox-Engine (`#1822`) im Zwei-Pass-Algorithmus: `flex-direction`, `flex-wrap`, `justify-content`, `align-items`/`align-self`, `align-content`, `flex-grow`/`-shrink`/`-basis`, Gaps, Min/Max inkl. `min-width: auto`, intrinsische Containergröße, Quergröße aus aufgelöster Hauptgröße. |
+| `FlexLayoutSolver.ContainerStyle`, `ItemStyle`, `Result`, `Direction`, `Wrap`, `Justify`, `Align`, `AlignContent` | `static final class` / `record` / `enum` | Container-/Element-Stile, Ergebnis (Containergröße, Rechtecke, Zeilenzahl) und CSS-Schlüsselwörter. |
+| `FlexBox` | `class` | Flex-Container (`extends UiNode`, `.vjava`-Schlüsselwort `flexbox`) auf Basis von `FlexLayoutSolver`; Element-Stile je Kind über `itemStyle(child)`. |
+| `GridLayoutSolver` | `final class` | CSS-Grid-Engine (`#1823`): `px`/`%`/`fr`/`auto`/`minmax()`/`repeat(n)`/`repeat(auto-fill)`, implizite Tracks, `grid-template-areas`, `grid-column`/`grid-row` mit `span`, Auto-Platzierung, Spalten vor Zeilen (Höhe-für-Breite). |
+| `GridLayoutSolver.Track`, `TrackList`, `Area`, `Template`, `Item`, `Result`, `Kind` | `record` / `static final class` / `enum` | Track-Größenfunktion, Track-Liste mit Auto-Fill, benannter Bereich, Vorlage, Element-Platzierung, Ergebnis und Grenzart. |
+| `CssGridBox` | `class` | Grid-Container (`extends UiNode`, `.vjava`-Schlüsselwort `cssgrid` mit `columns`/`rows`/`areas`/`gap`, Kind-Properties `grid_area`/`grid_column`/`grid_row`). |
+| `UiSignalBindings` | `final class` | Bindet `SignalNode`s (`#1824`) allokationsfrei an `alpha`, `visible`, `enabled`, bevorzugte Breite, `Bar`-Wert sowie an `TextWidget`-Text. |
+| `FenwickTree` | `final class` | Binary Indexed Tree über `double` (`O(log n)` Update/Präfixsumme/Offset → Index, `O(n)` Aufbau) für Zeilenhöhen (`#1825`). |
+| `VirtualScrollView` | `class` | Virtualisierte Liste/Datentabelle (`#1825`, `extends UiNode`) für 100.000+ Zeilen mit festem Widget-Pool, Fenstercache und Fenwick-Zeilenhöhen. |
+| `VirtualScrollView.RowAdapter` | `interface` | Datenquelle: Zeilenanzahl, Zeilenhöhe, Widget-Fabrik, Bindung. |
+| `SpringTransitionEngine` | `final class` | Deklarative UI-State-Machine mit gedämpften Federn (`#1826`), RK4 in festen 1/720-s-Teilschritten + unverbindlichem Rest-Teilschritt (bildratenunabhängig); `.vjava`-Block `transition:`. |
+| `SpringTransitionEngine.VisualState`, `SpringParams`, `Spring`, `TransitionSpec` | `enum` / `record` / `static final class` | Zustände `normal`/`hover`/`pressed`/`focused`/`disabled`, Federparameter, Einzel-Feder und Transition-Definition. |
+| `AccessibilityRole` | `enum` | Plattformneutrale Rolle (`WINDOW`, `BUTTON`, `SLIDER`, …) (`#1827`). |
+| `AccessibilityNode` | `record` | Schnappschuss eines Accessibility-Tree-Knotens (ID, Eltern, Rolle, Name, Wert, Fokus, Live-Region, Kinder). |
+| `AccessibilityBackend` | `interface` | SPI für NSAccessibility/UI Automation/AT-SPI2 (Knoten neu/geändert/entfernt, Fokus, Ansage). |
+| `NativeAccessibilityBackends` | `final class` | Headless Referenz-Backends `MacOsBackend`, `WindowsUiaBackend`, `LinuxAtSpiBackend` (Basis `MappedBackend`) mit Plattform-Vokabular, gespiegeltem Plattform-Baum und austauschbarem `NativeSink` (`RecordingSink`, `PlatformEvent`). |
+| `NativeAccessibilityBackends.MappedBackend`, `MacOsBackend`, `WindowsUiaBackend`, `LinuxAtSpiBackend`, `NativeSink`, `RecordingSink`, `PlatformEvent` | `abstract static class` / `static final class` / `interface` / `record` | Siehe oben. |
+| `PlatformAccessibilityBridge` | `final class` | Synchronisiert den `UiNode`-Baum der sichtbaren Screens per Diff mit einem `AccessibilityBackend` (Rollen, Werte, Fokus, Live-Regionen) und bildet Plattform-Aktionen auf den `AccessibilityInputBus` ab (`#1827`). |
+| `PlatformAccessibilityBridge.Politeness`, `PlatformAction` | `enum` | Live-Region-Dringlichkeit und Aktionen von Hilfstechnologien. |
 
 ## Öffentliche API-Signaturen
 
@@ -675,3 +698,179 @@ public final class GameRuntimeCoordinator implements GameHost {
 - `TextButton`: `setReduceMotion`, `isReduceMotion`, `getHoverScale`, `updateHoverAnimation`.
 - `ThemePalette`: `resolveProjectAccentHex(ProjectDescriptor)`.
 - `NotificationToastOverlay`: `StackedToast`, `pushStackedToast`, `getVisibleStackedToasts`.
+
+### P0-Welle 9: `FlexLayoutSolver`, `FlexBox`, `GridLayoutSolver`, `CssGridBox`
+```java
+public final class FlexLayoutSolver {
+    public static final float AUTO = Float.NaN;
+    public enum Direction { ROW, ROW_REVERSE, COLUMN, COLUMN_REVERSE }
+    public enum Wrap { NOWRAP, WRAP, WRAP_REVERSE }
+    public enum Justify { FLEX_START, FLEX_END, CENTER, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY }
+    public enum Align { AUTO, FLEX_START, FLEX_END, CENTER, STRETCH }
+    public enum AlignContent { FLEX_START, FLEX_END, CENTER, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, STRETCH }
+    public static final class ContainerStyle {
+        public ContainerStyle direction(Direction value) / wrap(Wrap value) / justifyContent(Justify value)
+        public ContainerStyle alignItems(Align value) / alignContent(AlignContent value)
+        public ContainerStyle size(float w, float h) / gap(float row, float column)
+    }
+    public static final class ItemStyle {
+        public ItemStyle flex(float grow, float shrink, float basis) / grow(float) / shrink(float) / basis(float)
+        public ItemStyle size(float w, float h) / minSize(float w, float h) / maxSize(float w, float h)
+        public ItemStyle contentSize(float w, float h) / margin(float l, float t, float r, float b)
+        public ItemStyle alignSelf(Align value) / crossSizeForMain(DoubleUnaryOperator function)
+    }
+    public record Result(float width, float height, List<Rect2f> items, int lines) {}
+    public Result solve(ContainerStyle container, List<ItemStyle> items)
+}
+
+public class FlexBox extends UiNode {
+    public FlexLayoutSolver.ContainerStyle getStyle()
+    public FlexLayoutSolver.ItemStyle itemStyle(UiNode child)
+    public FlexLayoutSolver.Result getLastResult()
+}
+
+public final class GridLayoutSolver {
+    public enum Kind { FIXED, PERCENT, AUTO, FLEX }
+    public record Track(Kind minKind, float minValue, Kind maxKind, float maxValue) {
+        public static Track px(float px) / fr(float fr) / auto() / minmax(Track min, Track max)
+    }
+    public record TrackList(List<Track> before, List<Track> autoFill, List<Track> after) {
+        public List<Track> expand(float available, float gap)
+    }
+    public record Area(int rowStart, int colStart, int rowEnd, int colEnd) {}
+    public static final class Template {
+        public Template columns(String css) / rows(String css) / areas(String... rowStrings)
+        public Template autoTracks(String autoCols, String autoRowsCss) / gap(float row, float column)
+        public Map<String, Area> namedAreas()
+    }
+    public static final class Item {
+        public Item area(String name) / column(String css) / row(String css)
+        public Item content(float w, float h) / heightForWidth(DoubleUnaryOperator function)
+    }
+    public record Result(float width, float height, float[] columnSizes, float[] rowSizes, List<Rect2f> items) {}
+    public Result solve(Template template, float width, float height, List<Item> items)
+    public static TrackList parseTrackList(String css)
+    public static Track parseSingleTrack(String css)
+    public static int[] parsePlacement(String css)
+}
+
+public class CssGridBox extends UiNode {
+    public GridLayoutSolver.Template getTemplate()
+    public GridLayoutSolver.Item placement(UiNode child)
+    public GridLayoutSolver.Result getLastResult()
+}
+```
+- `ScreenAstBuilder`: neue Schlüsselwörter `flexbox` (`direction`, `wrap`, `justify`, `align_items`, `align_content`, `gap`/`row_gap`/`column_gap`; Kinder: `flex`, `flex_grow`, `flex_shrink`, `flex_basis`, `align_self`) und `cssgrid` (`columns`, `rows`, `areas "a a | b c"`, `auto_columns`, `auto_rows`, Gaps; Kinder: `grid_area`, `grid_column`, `grid_row`) sowie Kind-Block `transition:` (siehe unten).
+
+### P0-Welle 9: `UiSignalBindings`, `FenwickTree`, `VirtualScrollView`
+```java
+public final class UiSignalBindings {
+    public static SignalBinding bindAlpha(UiNode node, SignalNode signal)
+    public static SignalBinding bindVisible(UiNode node, SignalNode signal)
+    public static SignalBinding bindEnabled(UiNode node, SignalNode signal)
+    public static SignalBinding bindPreferredWidth(UiNode node, SignalNode signal)
+    public static SignalBinding bindBarValue(Bar bar, SignalNode signal)
+    public static SignalBinding bindText(TextWidget text, SignalNode signal)
+}
+
+public final class FenwickTree {
+    public FenwickTree(double[] initialValues)
+    public int size() / double get(int index) / void set(int index, double value)
+    public double prefixSum(int count) / double total() / int indexOf(double offset)
+}
+
+public class VirtualScrollView extends UiNode {
+    public interface RowAdapter {
+        int rowCount(); float rowHeight(int row); UiNode createRowWidget(); void bindRow(UiNode widget, int row);
+    }
+    public VirtualScrollView(RowAdapter adapter)
+    public void notifyDataChanged() / setRowHeight(int row, float height)
+    public double getContentHeight() / rowTop(int row) / getMaxScrollY() / getScrollY()
+    public void setScrollY(double value) / scrollBy(double delta) / scrollToRow(int row) / setScrollStep(float step)
+    public int getFirstVisibleRow() / getLastVisibleRow() / getPoolSize() / getLastRowsVisited()
+    public long getBindCount()
+    public UiNode widgetForRow(int row)
+}
+```
+
+### P0-Welle 9: `SpringTransitionEngine`
+```java
+public final class SpringTransitionEngine {
+    public static final double SUBSTEP_SECONDS = 1.0 / 720.0;
+    public enum VisualState { NORMAL, HOVER, PRESSED, FOCUSED, DISABLED; static VisualState of(UiNode); static VisualState parse(String) }
+    public record SpringParams(double stiffness, double damping, double mass) { public static final SpringParams DEFAULT; }
+    public static final class Spring {
+        public Spring(SpringParams params, double start)
+        public void setTarget(double value) / step(double h) / preview(double remainder)
+        public double target() / value() / velocity()
+        public boolean isAtRest()
+    }
+    public static final class TransitionSpec {
+        public TransitionSpec(SpringParams params)
+        public TransitionSpec set(VisualState state, String property, double value)
+        public SpringParams params() / List<String> properties() / double targetFor(VisualState state, String property)
+    }
+    public void bind(UiNode node, TransitionSpec spec)
+    public TransitionSpec specOf(UiNode node)
+    public VisualState stateOf(UiNode node)
+    public double value(UiNode node, String property)
+    public long substeps()
+    public void update(double dt)
+}
+```
+- `Screen.getSpringTransitions()` legt die Engine eines Screens lazy an; `Screen.update(dt)` schreibt sie fort. `.vjava`: `transition:` mit `stiffness`/`damping`/`mass` und Unterblöcken `normal:`/`hover:`/`pressed:`/`focused:`/`disabled:` (Properties `alpha`, `scale`, `offset_x`, `offset_y`, frei benannt).
+
+### P0-Welle 9: `PlatformAccessibilityBridge` & `NativeAccessibilityBackends`
+```java
+public enum AccessibilityRole { WINDOW, GROUP, BUTTON, CHECKBOX, SLIDER, TEXT_FIELD, STATIC_TEXT, PROGRESS, LIST, LIST_ITEM, COMBO_BOX, TAB_LIST, IMAGE }
+
+public record AccessibilityNode(int id, int parentId, AccessibilityRole role, String name, String value,
+        boolean focused, boolean enabled, Rect2f bounds, PlatformAccessibilityBridge.Politeness liveRegion,
+        List<Integer> childIds) {}
+
+public interface AccessibilityBackend {
+    String platform();
+    void nodeCreated(AccessibilityNode node);
+    void nodeUpdated(AccessibilityNode before, AccessibilityNode after);
+    void nodeRemoved(int id);
+    void focusChanged(AccessibilityNode node);
+    void announce(int sourceId, String text, PlatformAccessibilityBridge.Politeness politeness);
+}
+
+public final class PlatformAccessibilityBridge {
+    public enum Politeness { POLITE, ASSERTIVE }
+    public enum PlatformAction { FOCUS, PRESS, INCREMENT, DECREMENT }
+    public PlatformAccessibilityBridge(ScreenManager screenManager, AccessibilityBackend backend)
+    public void setInputBus(AccessibilityInputBus bus)
+    public void setLiveRegion(UiNode node, Politeness politeness)
+    public void announce(String text, Politeness politeness)
+    public AccessibilityBackend getBackend()
+    public Map<Integer, AccessibilityNode> tree()
+    public int idOf(UiNode node) / focusedId()
+    public long syncCount()
+    public void sync()
+    public boolean performAction(int nodeId, PlatformAction action)
+}
+
+public final class NativeAccessibilityBackends {
+    public record PlatformEvent(String platform, String event, int nodeId, Map<String, String> attributes) {}
+    public interface NativeSink { void post(PlatformEvent event); }
+    public static final class RecordingSink implements NativeSink {
+        public List<PlatformEvent> events() / events(String event)
+        public void clear()
+    }
+    public abstract static class MappedBackend implements AccessibilityBackend {
+        public String platformRole(AccessibilityRole role)
+        public String attribute(int nodeId, String attribute)
+        public int nodeCount()
+        public String roleAttribute() / nameAttribute() / valueAttribute()
+        public String focusEvent() / valueChangedEvent() / liveRegionEvent() / announcementEvent()
+        public abstract String politenessAttribute()
+        public abstract String politenessValue(PlatformAccessibilityBridge.Politeness politeness)
+    }
+    public static final class MacOsBackend extends MappedBackend { public MacOsBackend(NativeSink sink) }
+    public static final class WindowsUiaBackend extends MappedBackend { public WindowsUiaBackend(NativeSink sink) }
+    public static final class LinuxAtSpiBackend extends MappedBackend { public LinuxAtSpiBackend(NativeSink sink) }
+    public static MappedBackend forCurrentOs(NativeSink sink)
+}
+```

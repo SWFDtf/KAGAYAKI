@@ -75,6 +75,15 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `LocalizationAdvancedServices` | `final class` | Regionale Fallback-Ketten (`de_AT -> de -> default`), kulturabhängige Zeitstempel-Formatierung, Drop-In-`tl/<lang>/`-Packs, lokalisierte Asset-Swaps, idempotente Kontext-Extraktion, BOM/Windows-1252-Decode, Glossary-Consistency-Audit und `LocalizedMetadataRegistry`. |
 | `CloudSyncManifest` | `final class` | Deterministische plattformübergreifende Cloud-Sync-Manifeste mit relativen Unix-Pfaden, UTF-8-JSON, SHA-256-Prüfsummen und UTC-ISO-8601-Zeitstempeln (`#0530`). |
 
+| `SignalGraph` | `final class` | Gerichteter azyklischer Signal-Graph (`#1824`): topologische Min-Heap-Propagation, Early Cutoff, `batch`, im Steady-State allokationsfrei. |
+| `SignalNode` | `abstract class` | Basis von `UiSignal`/`ComputedSignal` mit Wert, Abhängigen und Bindings (`bind`). |
+| `UiSignal` | `final class` | Beschreibbares Quell-Signal (`setDouble`, `setValue`; gleicher Wert = No-Op). |
+| `ComputedSignal` | `final class` | Abgeleitetes Signal über eine allokationsfreie `Computation` mit Neuberechnungszähler. |
+| `ComputedSignal.Computation` | `interface` | `double compute(double[] inputs)`. |
+| `SignalBinding` | `final class` | Bindung eines Signals an eine Senke (z. B. `UiNode`-Eigenschaft) mit Aufrufzähler und `dispose`. |
+| `SignalBinding.Sink` | `interface` | Empfänger von Wertänderungen. |
+| `SignalStateStore` | `final class` | `StateStore`-Dekorator, der State-Pfade als `UiSignal`s veröffentlicht (`signal(path)`) und Schreibzugriffe gezielt propagiert. |
+
 ## Öffentliche API-Signaturen
 
 ### `StateStore`
@@ -498,3 +507,47 @@ public final class CrossSaveCipher {
 }
 ```
 - `SimplePersistentAccess` ergänzt `getReadLines()` und `getDataSnapshot()` (Aufzählung für `mergePersistent`).
+
+### P0-Welle 9: Reaktive Signals & MVVM-Data-Binding (#1824)
+```java
+public final class SignalGraph {
+    public UiSignal signal(String name, double initial)
+    public UiSignal signalOf(String name, Object initial)
+    public ComputedSignal computed(String name, ComputedSignal.Computation computation, SignalNode... dependencies)
+    public void batch(Runnable changes)
+    public int size()
+    public long propagations()
+}
+
+public abstract class SignalNode {
+    public String name() / SignalGraph graph()
+    public double getDouble() / Object getValue()
+    public int dependentCount() / bindingCount()
+    public SignalBinding bind(SignalBinding.Sink sink)
+}
+
+public final class UiSignal extends SignalNode {
+    public void setDouble(double newValue)
+    public void setValue(Object newValue)
+}
+
+public final class ComputedSignal extends SignalNode {
+    public interface Computation { double compute(double[] inputs); }
+    public long recomputeCount()
+    public int dependencyCount()
+}
+
+public final class SignalBinding {
+    public interface Sink { void onSignal(SignalNode node); }
+    public SignalNode source() / long invocations() / boolean isDisposed()
+    public void dispose()
+}
+
+public final class SignalStateStore implements StateStore {
+    public SignalStateStore(StateStore delegate)
+    public SignalStateStore(StateStore delegate, SignalGraph graph)
+    public SignalGraph graph() / StateStore delegate()
+    public UiSignal signal(String path)
+    public Set<String> observedPaths()
+}
+```

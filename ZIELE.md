@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.157** offene Ziele (`[ ]`) (**44** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.153** offene Ziele (`[ ]`) (**48** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 60 | 113 | 173 |
+| `[P0]` | 64 | 109 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.065** | **5.157** | **6.222** |
+| **Summe** | **1.069** | **5.153** | **6.222** |
 
 ## Legende
 
@@ -1322,10 +1322,10 @@
 ### Ausbau v2.x–v3.x (`#1822`–`#2021`): Flexbox/Grid-Engine, Data-Binding, virtuelle Listen, UI-Animationen, Screenreader & HUD
 
 - [ ] **#1822** `[P0]` `de.swfdtf.ui` — **Vollständige CSS-Flexbox-Layout-Engine (`FlexLayoutSolver`):** Implementiert `flex-direction`, `flex-wrap`, `justify-content`, `align-items`, `align-content`, `flex-grow`, `flex-shrink` und `flex-basis` inkl. Intrinsic-Sizing im Zwei-Pass-Algorithmus. *Akzeptanz:* Alle 120 portierten WPT-Flexbox-Layout-Assertions bestehen in JUnit mit höchstens `0.5 px` Abweichung.
-- [ ] **#1823** `[P0]` `de.swfdtf.ui` — **Zweidimensionale CSS-Grid-Layout-Engine (`GridLayoutSolver`):** Unterstützt explizite und implizite Tracks (`fr`, `minmax()`, `repeat(auto-fill)`), `grid-template-areas` in `.vjava` sowie `grid-column`/`grid-row`-Spans. *Akzeptanz:* 50 komplexe Grid-Spezifikationen berechnen deterministische `Rect2f`-Bounds in `< 0.3 ms` pro Layout-Pass.
-- [ ] **#1824** `[P0]` `de.swfdtf.state` — **Reaktives Signal- & MVVM-Data-Binding (`UiSignal` / `ComputedSignal`):** Verfolgt Abhängigkeiten zwischen `StateStore`-Pfaden und `UiNode`-Eigenschaften über einen gerichteten azyklischen Graphen mit gezielter Dirty-Propagation. *Akzeptanz:* Änderung einer State-Variable aktualisiert ausschließlich betroffene Bindings mit `0` Heap-Allokationen im Steady-State.
-- [ ] **#1825** `[P0]` `de.swfdtf.ui` — **Virtualisierte Scroll-Liste & Datentabelle (`VirtualScrollView`) für 100.000+ Zeilen:** Recycelt feste Widget-Pools über einen Fenstercache mit dynamischer Zeilenhöhen-Summation per Fenwick-Tree (Binary Indexed Tree). *Akzeptanz:* Scrollen durch `100.000` unterschiedlich hohe Zeilen hält konstant `>= 120 FPS` bei `< 0.5 ms` UI-Layout-Budget.
-- [ ] **#1826** `[P0]` `de.swfdtf.ui` — **Deklarative UI-State-Machine & Federphysik-Transitions (`SpringTransitionEngine`):** Implementiert gedämpfte harmonische Oszillatoren (`stiffness`, `damping`, `mass`) sowie `.vjava`-`transition:`-Blöcke zwischen `normal`, `hover`, `pressed`, `focused` und `disabled`. *Akzeptanz:* RK4-Integration liefert bei 30, 60 und 144 Hz identische Zielkurven innerhalb `1e-4 px` Toleranz.
+- [x] **#1823** `[P0]` `de.swfdtf.ui` — **Zweidimensionale CSS-Grid-Layout-Engine (`GridLayoutSolver`):** Unterstützt explizite und implizite Tracks (`fr`, `minmax()`, `repeat(auto-fill)`), `grid-template-areas` in `.vjava` sowie `grid-column`/`grid-row`-Spans. *Akzeptanz:* 50 komplexe Grid-Spezifikationen berechnen deterministische `Rect2f`-Bounds in `< 0.3 ms` pro Layout-Pass.
+- [x] **#1824** `[P0]` `de.swfdtf.state` — **Reaktives Signal- & MVVM-Data-Binding (`UiSignal` / `ComputedSignal`):** Verfolgt Abhängigkeiten zwischen `StateStore`-Pfaden und `UiNode`-Eigenschaften über einen gerichteten azyklischen Graphen mit gezielter Dirty-Propagation. *Akzeptanz:* Änderung einer State-Variable aktualisiert ausschließlich betroffene Bindings mit `0` Heap-Allokationen im Steady-State.
+- [x] **#1825** `[P0]` `de.swfdtf.ui` — **Virtualisierte Scroll-Liste & Datentabelle (`VirtualScrollView`) für 100.000+ Zeilen:** Recycelt feste Widget-Pools über einen Fenstercache mit dynamischer Zeilenhöhen-Summation per Fenwick-Tree (Binary Indexed Tree). *Akzeptanz:* Scrollen durch `100.000` unterschiedlich hohe Zeilen hält konstant `>= 120 FPS` bei `< 0.5 ms` UI-Layout-Budget.
+- [x] **#1826** `[P0]` `de.swfdtf.ui` — **Deklarative UI-State-Machine & Federphysik-Transitions (`SpringTransitionEngine`):** Implementiert gedämpfte harmonische Oszillatoren (`stiffness`, `damping`, `mass`) sowie `.vjava`-`transition:`-Blöcke zwischen `normal`, `hover`, `pressed`, `focused` und `disabled`. *Akzeptanz:* RK4-Integration liefert bei 30, 60 und 144 Hz identische Zielkurven innerhalb `1e-4 px` Toleranz.
 - [ ] **#1827** `[P0]` `de.swfdtf.ui` — **Native OS-Screenreader- & Accessibility-Tree-Brücke (`PlatformAccessibilityBridge`):** Synchronisiert den `UiNode`-Baum per JNI/FFM mit NSAccessibility (VoiceOver/macOS), UI Automation (NVDA/Windows) und AT-SPI2 (Orca/Linux) inkl. Live-Regions. *Akzeptanz:* Plattform-Integrationstests verifizieren `AXRole`, `AXValue`, Fokus-Events und Live-Region-Ansagen auf allen drei Desktop-OS.
 - [ ] **#1828** `[P1]` `de.swfdtf.ui` — **HiDPI-Skalierung & Subpixel-Pixel-Snapping (`DisplayScaleContext`):** Liest `glfwGetWindowContentScale` aus und rundet Layout-Kanten sowie Strichstärken auf physische Pixelgrenzen. *Akzeptanz:* 1-px-Rahmen rendern bei `125 %`, `150 %` und `200 %` Skalierung ohne bilineares Ausfransen.
 - [ ] **#1829** `[P1]` `de.swfdtf.ui` — **Typsichere `.vjava`-Binding-Direktiven (`bind:`, `twoWay:`, `expr:`):** Kompiliert deklarative Datenbindungen wie `text: bind($player.hp + " / " + $player.maxHp)` im `ScreenAstBuilder` ohne Laufzeit-Reflection. *Akzeptanz:* `VJavaLinter` meldet unbekannte `StateStore`-Pfade und Typfehler mit Diagnosecode `VJ-UI-101`.

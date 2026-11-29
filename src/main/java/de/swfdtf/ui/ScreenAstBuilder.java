@@ -129,6 +129,10 @@ public final class ScreenAstBuilder {
             if ("java_block".equals(kw)) {
                 continue;
             }
+            if ("transition".equals(kw)) {
+                screen.getSpringTransitions().bind(parent, buildTransitionSpec(item));
+                continue;
+            }
 
             UiNode child = buildItem(item, screen, runtime, actionDispatcher);
             if (child != null) {
@@ -157,6 +161,8 @@ public final class ScreenAstBuilder {
             case "window" -> buildWindowBox(item.primaryArg(), props, runtime);
             case "viewport" -> buildViewport(props);
             case "vpgrid" -> buildVpGrid(props);
+            case "flexbox" -> buildFlexBox(props);
+            case "cssgrid" -> buildCssGridBox(props);
             case "text", "label" -> buildTextWidget(item.primaryArg(), props, runtime);
             case "textbutton", "button" -> buildTextButton(item.primaryArg(), props, runtime, actionDispatcher);
             case "imagebutton" -> buildImageButton(props, actionDispatcher);
@@ -201,6 +207,25 @@ public final class ScreenAstBuilder {
             imagemap.addChild(child);
             return;
         }
+        if (parent instanceof FlexBox flex) {
+            flex.addChild(child);
+            applyFlexItemProperties(flex.itemStyle(child), props);
+            return;
+        }
+        if (parent instanceof CssGridBox grid) {
+            grid.addChild(child);
+            GridLayoutSolver.Item placement = grid.placement(child);
+            if (props.containsKey("grid_area")) {
+                placement.area(props.get("grid_area").trim());
+            }
+            if (props.containsKey("grid_column")) {
+                placement.column(props.get("grid_column"));
+            }
+            if (props.containsKey("grid_row")) {
+                placement.row(props.get("grid_row"));
+            }
+            return;
+        }
         if (parent instanceof Fixed fixed) {
             boolean hasXPos = props.containsKey("xpos");
             boolean hasYPos = props.containsKey("ypos");
@@ -229,6 +254,123 @@ public final class ScreenAstBuilder {
             return;
         }
         parent.addChild(child);
+    }
+
+    private static FlexBox buildFlexBox(Map<String, String> props) {
+        FlexBox box = new FlexBox();
+        FlexLayoutSolver.ContainerStyle style = box.getStyle();
+        if (props.containsKey("direction")) {
+            style.direction(FlexLayoutSolver.Direction.valueOf(cssEnum(props.get("direction"))));
+        }
+        if (props.containsKey("wrap")) {
+            style.wrap(FlexLayoutSolver.Wrap.valueOf(cssEnum(props.get("wrap"))));
+        }
+        if (props.containsKey("justify")) {
+            style.justifyContent(FlexLayoutSolver.Justify.valueOf(cssEnum(props.get("justify"))));
+        }
+        if (props.containsKey("align_items")) {
+            style.alignItems(FlexLayoutSolver.Align.valueOf(cssEnum(props.get("align_items"))));
+        }
+        if (props.containsKey("align_content")) {
+            style.alignContent(FlexLayoutSolver.AlignContent.valueOf(cssEnum(props.get("align_content"))));
+        }
+        float gap = parseFloat(props.get("gap"), 0.0f);
+        style.gap(parseFloat(props.get("row_gap"), gap), parseFloat(props.get("column_gap"), gap));
+        return box;
+    }
+
+    private static void applyFlexItemProperties(FlexLayoutSolver.ItemStyle style, Map<String, String> props) {
+        if (props.containsKey("flex")) {
+            String[] parts = props.get("flex").trim().split("\\s+");
+            float grow = parseFloat(parts[0], 0.0f);
+            float shrink = parts.length > 1 ? parseFloat(parts[1], 1.0f) : 1.0f;
+            float basis = parts.length > 2 ? parseFlexBasis(parts[2]) : 0.0f;
+            style.flex(grow, shrink, basis);
+        }
+        if (props.containsKey("flex_grow")) {
+            style.grow(parseFloat(props.get("flex_grow"), 0.0f));
+        }
+        if (props.containsKey("flex_shrink")) {
+            style.shrink(parseFloat(props.get("flex_shrink"), 1.0f));
+        }
+        if (props.containsKey("flex_basis")) {
+            style.basis(parseFlexBasis(props.get("flex_basis")));
+        }
+        if (props.containsKey("align_self")) {
+            style.alignSelf(FlexLayoutSolver.Align.valueOf(cssEnum(props.get("align_self"))));
+        }
+    }
+
+    private static float parseFlexBasis(String raw) {
+        String v = raw.trim().toLowerCase(Locale.ROOT);
+        if ("auto".equals(v)) {
+            return FlexLayoutSolver.AUTO;
+        }
+        return parseFloat(v.endsWith("px") ? v.substring(0, v.length() - 2) : v, 0.0f);
+    }
+
+    private static String cssEnum(String raw) {
+        String v = raw.trim().toUpperCase(Locale.ROOT).replace('-', '_');
+        return switch (v) {
+            case "START" -> "FLEX_START";
+            case "END" -> "FLEX_END";
+            case "NORMAL" -> "STRETCH";
+            default -> v;
+        };
+    }
+
+    private static CssGridBox buildCssGridBox(Map<String, String> props) {
+        CssGridBox box = new CssGridBox();
+        GridLayoutSolver.Template template = box.getTemplate();
+        if (props.containsKey("columns")) {
+            template.columns(props.get("columns"));
+        }
+        if (props.containsKey("rows")) {
+            template.rows(props.get("rows"));
+        }
+        if (props.containsKey("areas")) {
+            template.areas(splitTemplateAreas(props.get("areas")));
+        }
+        if (props.containsKey("auto_columns") || props.containsKey("auto_rows")) {
+            template.autoTracks(props.getOrDefault("auto_columns", "auto"), props.getOrDefault("auto_rows", "auto"));
+        }
+        float gap = parseFloat(props.get("gap"), 0.0f);
+        template.gap(parseFloat(props.get("row_gap"), gap), parseFloat(props.get("column_gap"), gap));
+        return box;
+    }
+
+    private static String[] splitTemplateAreas(String raw) {
+        List<String> rows = new ArrayList<>();
+        if (raw.indexOf('\'') >= 0 || raw.indexOf('"') >= 0) {
+            Matcher m = Pattern.compile("['\"]([^'\"]*)['\"]").matcher(raw);
+            while (m.find()) {
+                rows.add(m.group(1));
+            }
+        } else {
+            for (String row : raw.split("\\|")) {
+                rows.add(row);
+            }
+        }
+        return rows.toArray(new String[0]);
+    }
+
+    private static SpringTransitionEngine.TransitionSpec buildTransitionSpec(VJavaAst.ScreenItem item) {
+        Map<String, String> props = item.properties();
+        SpringTransitionEngine.SpringParams defaults = SpringTransitionEngine.SpringParams.DEFAULT;
+        SpringTransitionEngine.TransitionSpec spec = new SpringTransitionEngine.TransitionSpec(
+                new SpringTransitionEngine.SpringParams(
+                        parseDouble(props.get("stiffness"), defaults.stiffness()),
+                        parseDouble(props.get("damping"), defaults.damping()),
+                        parseDouble(props.get("mass"), defaults.mass())
+                )
+        );
+        for (VJavaAst.ScreenItem stateItem : item.children()) {
+            SpringTransitionEngine.VisualState state = SpringTransitionEngine.VisualState.parse(stateItem.keyword());
+            for (Map.Entry<String, String> e : stateItem.properties().entrySet()) {
+                spec.set(state, e.getKey(), parseDouble(e.getValue(), 0.0));
+            }
+        }
+        return spec;
     }
 
     private static VBox buildVBox(Map<String, String> props) {
