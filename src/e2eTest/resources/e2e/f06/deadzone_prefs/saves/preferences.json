@@ -1,0 +1,19 @@
+{
+  "masterVolume": 1.0,
+  "musicVolume": 0.8,
+  "soundVolume": 0.9,
+  "voiceVolume": 1.0,
+  "ambientVolume": 0.7,
+  "textSpeedCps": 40.0,
+  "autoForwardDelaySeconds": 2.5,
+  "skipUnread": false,
+  "skipAfterChoices": false,
+  "fullscreen": false,
+  "renderMode": "2D",
+  "language": "deutsch",
+  "dialogueMode": "ADV",
+  "selfVoicing": true,
+  "highContrastDyslexiaFont": true,
+  "uiTextScale": 1.25,
+  "gamepadDeadzone": 0.35
+}
