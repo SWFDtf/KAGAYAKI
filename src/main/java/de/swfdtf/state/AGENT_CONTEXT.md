@@ -83,6 +83,14 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SignalBinding` | `final class` | Bindung eines Signals an eine Senke (z. B. `UiNode`-Eigenschaft) mit Aufrufzähler und `dispose`. |
 | `SignalBinding.Sink` | `interface` | Empfänger von Wertänderungen. |
 | `SignalStateStore` | `final class` | `StateStore`-Dekorator, der State-Pfade als `UiSignal`s veröffentlicht (`signal(path)`) und Schreibzugriffe gezielt propagiert. |
+| `QuestGraph` | `final class` | Validierter Quest-/Missions-DAG (`#4026`): Start-, Ziel- und End-Knoten, Kanten mit `QuestPrecondition`-Gates; `parse` (Textformat), `builder`, Zyklenerkennung beim Laden (`IllegalStateException` mit Zykluspfad). |
+| `QuestGraph.NodeKind` | `enum` | `START`, `OBJECTIVE`, `ENDING`. |
+| `QuestGraph.Node` | `record` | Knoten (`id`, `kind`, `title`). |
+| `QuestGraph.Edge` | `record` | Kante (`from`, `to`, `gate`). |
+| `QuestGraph.Builder` | `final class` | `node`, `edge`, `build` (Validator). |
+| `QuestPrecondition` | `interface` | Gate gegen den `StateStore` (`test`, `describe`); Fabriken `always`, `flag`, `notFlag`, `compare`, `equalsValue`, `all`, `parse`. |
+| `QuestTracker` | `final class` | Zustandslose Quest-Laufzeit; schreibt Phase/Status/Ende/Pfad/Ziele sofort unter `quest.<id>.*` in den `StateStore` (Save/Load und Rollback ohne Zusatzcode). |
+| `QuestTracker.Status` | `enum` | `INACTIVE`, `ACTIVE`, `COMPLETED`. |
 
 ## Öffentliche API-Signaturen
 
@@ -549,5 +557,42 @@ public final class SignalStateStore implements StateStore {
     public SignalGraph graph() / StateStore delegate()
     public UiSignal signal(String path)
     public Set<String> observedPaths()
+}
+```
+
+### P0-Welle 13: Quest- & Missions-DAG (#4026)
+```java
+public final class QuestGraph {
+    public enum NodeKind { START, OBJECTIVE, ENDING }
+    public record Node(String id, NodeKind kind, String title) {}
+    public record Edge(String from, String to, QuestPrecondition gate) {}
+    public static Builder builder(String questId)
+    public static QuestGraph parse(String text)          // IllegalStateException bei Zyklen
+    public String id() / String startId() / Node node(String id) / List<Node> nodes() / List<Edge> edges()
+    public List<Edge> outgoing(String nodeId) / List<String> endings()
+    public static final class Builder {
+        public Builder node(String id, NodeKind kind, String title)
+        public Builder edge(String from, String to, QuestPrecondition gate)
+        public QuestGraph build()
+    }
+}
+
+public interface QuestPrecondition {
+    boolean test(StateStore state);
+    String describe();
+    static QuestPrecondition always() / flag(String key) / notFlag(String key)
+    static QuestPrecondition compare(String key, String operator, double value)
+    static QuestPrecondition equalsValue(String key, String value, boolean negate)
+    static QuestPrecondition all(List<QuestPrecondition> terms)
+    static QuestPrecondition parse(String text)        // "has_map && !alarm && army >= 10"
+}
+
+public final class QuestTracker {
+    public enum Status { INACTIVE, ACTIVE, COMPLETED }
+    public QuestTracker(QuestGraph graph, StateStore state)
+    public Status status() / String activePhase() / String ending() / List<String> path() / boolean isDone(String id)
+    public String start()
+    public String completeObjective(String objectiveId)
+    public boolean advance()
 }
 ```
