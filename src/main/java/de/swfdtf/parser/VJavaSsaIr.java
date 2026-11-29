@@ -116,8 +116,10 @@ public final class VJavaSsaIr {
         private final int paramIndex;
         private final List<Value> operands = new ArrayList<>();
         private final Block block;
+        private final VJavaCoreAst.Pos pos;
 
-        Value(int id, ValueKind kind, ValueType type, String op, Object constant, int paramIndex, Block block) {
+        Value(int id, ValueKind kind, ValueType type, String op, Object constant, int paramIndex, Block block,
+              VJavaCoreAst.Pos pos) {
             this.id = id;
             this.kind = kind;
             this.type = type;
@@ -125,6 +127,16 @@ public final class VJavaSsaIr {
             this.constant = constant;
             this.paramIndex = paramIndex;
             this.block = block;
+            this.pos = pos;
+        }
+
+        /**
+         * Liefert den Quellpositionsanker (Ausdruck bzw. Parameter, aus dem der Wert entstand).
+         *
+         * @return Position oder {@code null} (z. B. bei Phi-Knoten)
+         */
+        public VJavaCoreAst.Pos pos() {
+            return pos;
         }
 
         /**
@@ -228,6 +240,7 @@ public final class VJavaSsaIr {
         private Value terminatorValue;
         private Block trueTarget;
         private Block falseTarget;
+        private VJavaCoreAst.Pos terminatorPos;
 
         Block(int id) {
             this.id = id;
@@ -303,6 +316,15 @@ public final class VJavaSsaIr {
          */
         public Block falseTarget() {
             return falseTarget;
+        }
+
+        /**
+         * Liefert den Quellpositionsanker des Terminators (Anweisung bzw. Ausdruck, der die Kante erzeugt).
+         *
+         * @return Position oder {@code null}
+         */
+        public VJavaCoreAst.Pos terminatorPos() {
+            return terminatorPos;
         }
 
         /**
@@ -656,6 +678,7 @@ public final class VJavaSsaIr {
         private int nextBlock = 1;
         private int nextVar;
         private Block current;
+        private VJavaCoreAst.Pos anchor;
 
         Builder(FunctionDecl decl, VJavaTypeChecker.Result checked, Signatures signatures, List<ValueType> sig) {
             this.decl = decl;
@@ -670,7 +693,8 @@ public final class VJavaSsaIr {
             scopes.push(new HashMap<>());
             for (int i = 0; i < decl.params().size(); i++) {
                 ValueType t = fn.paramTypes.get(i);
-                Value p = new Value(nextValue++, ValueKind.PARAM, t, null, null, i, fn.entry);
+                Value p = new Value(nextValue++, ValueKind.PARAM, t, null, null, i, fn.entry,
+                        decl.params().get(i).pos());
                 String key = declare(decl.params().get(i).name(), t);
                 write(key, current, p);
             }
@@ -680,6 +704,7 @@ public final class VJavaSsaIr {
                     throw new UnsupportedConstructException("Pfad ohne 'return' in '" + decl.name() + "'",
                             decl.pos());
                 }
+                anchor = decl.pos();
                 terminate(current, TerminatorKind.RETURN, null, null, null);
                 current = null;
             }
@@ -714,6 +739,16 @@ public final class VJavaSsaIr {
         }
 
         private void lowerStmt(Stmt s) {
+            VJavaCoreAst.Pos saved = anchor;
+            anchor = s.pos();
+            try {
+                lowerStmtAnchored(s);
+            } finally {
+                anchor = saved;
+            }
+        }
+
+        private void lowerStmtAnchored(Stmt s) {
             switch (s) {
                 case LetStmt l -> {
                     Value v = expr(l.value());
@@ -795,6 +830,16 @@ public final class VJavaSsaIr {
         }
 
         private Value expr(Expr e) {
+            VJavaCoreAst.Pos saved = anchor;
+            anchor = e.pos();
+            try {
+                return exprAnchored(e);
+            } finally {
+                anchor = saved;
+            }
+        }
+
+        private Value exprAnchored(Expr e) {
             switch (e) {
                 case IntLit i -> {
                     return constant(ValueType.INT, i.value());
@@ -939,11 +984,11 @@ public final class VJavaSsaIr {
         }
 
         private Value constant(ValueType t, Object v) {
-            return new Value(nextValue++, ValueKind.CONST, t, null, v, -1, current);
+            return new Value(nextValue++, ValueKind.CONST, t, null, v, -1, current, anchor);
         }
 
         private Value instr(ValueKind kind, ValueType t, String op, Value... operands) {
-            Value v = new Value(nextValue++, kind, t, op, null, -1, current);
+            Value v = new Value(nextValue++, kind, t, op, null, -1, current, anchor);
             Collections.addAll(v.operands, operands);
             current.instructions.add(v);
             return v;
@@ -951,6 +996,7 @@ public final class VJavaSsaIr {
 
         private void terminate(Block b, TerminatorKind kind, Value value, Block t, Block f) {
             b.terminator = kind;
+            b.terminatorPos = anchor;
             b.terminatorValue = value;
             b.trueTarget = t;
             b.falseTarget = f;
@@ -995,7 +1041,7 @@ public final class VJavaSsaIr {
         }
 
         private Value newPhi(String var, Block b) {
-            Value phi = new Value(nextValue++, ValueKind.PHI, varTypes.get(var), null, null, -1, b);
+            Value phi = new Value(nextValue++, ValueKind.PHI, varTypes.get(var), null, null, -1, b, null);
             b.phis.add(phi);
             return phi;
         }

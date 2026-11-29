@@ -8,7 +8,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.audio` (`AudioDecoder`)
 - `de.swfdtf.graphics` (`FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`)
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
-- `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`)
+- `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`)
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`).
@@ -77,6 +77,13 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `BuildModule` | `enum` | Distributionsbaustein mit unterstützten Betriebssystemen (z. B. `LWJGL_GLFW` nur Desktop, `RENDER_WEBGL2` nur Web) (`#5426`). |
 | `TargetBuildPlanner` | `final class` | Leitet den Build-Plan eines Ziels ab und schreibt `build/targets/<triple>/build-plan.properties`; Einstieg des Gradle-Tasks `buildTarget -Ptarget=<triple>` (`#5426`). |
 | `TargetBuildPlanner.Plan` | `record` | Build-Plan (`target`, `modules`, `natives`, `renderBackend`, `shaderDialect`, `toProperties()`). |
+| `KagayakiIr` | `final class` | KIR — dokumentierte, typisierte Kompilier-Zwischendarstellung zwischen AST und Bytecode (SSA, Basisblöcke, explizite Kanten, Quellanker); `lower` (aus `VJavaSsaIr` über `VJavaBytecodeEmitter.emit`), `print`, `parse` (verlustfreier Round-Trip), `verify`; Textformat-Spezifikation (EBNF) im Klassen-Javadoc, `FORMAT_VERSION` (`#5227`). |
+| `KagayakiIr.Module` / `KagayakiIr.Function` / `KagayakiIr.Block` / `KagayakiIr.Param` | `record` | Modul (Name, Quelldatei, Funktionen), Funktion (Parameter, Rückgabetyp, Anker, Blöcke in RPO), Block (Vorgänger, Instruktionen, Terminator), Parameter. |
+| `KagayakiIr.Instruction` / `KagayakiIr.PhiInput` / `KagayakiIr.Anchor` | `record` | Instruktion `%n: type = opcode …` mit Anker; Phi-Eingang (Vorgängerblock, Wert); Quellanker (Datei, Zeile, Spalte). |
+| `KagayakiIr.Operand` / `KagayakiIr.ValueRef` / `KagayakiIr.IntConst` / `KagayakiIr.FloatConst` / `KagayakiIr.BoolConst` | `sealed interface` / `record` | Operanden: Wertreferenz oder Inline-Konstante. |
+| `KagayakiIr.Terminator` / `KagayakiIr.Jump` / `KagayakiIr.Branch` / `KagayakiIr.Return` | `sealed interface` / `record` | Terminatoren mit expliziten Kanten (`successors()`). |
+| `KagayakiIr.Type` / `KagayakiIr.Opcode` | `enum` | Werttypen `int`/`float`/`bool`/`void`; Opcodes (`add` … `cmp.ge`, `neg`, `not`, `call`, `builtin`, `phi`). |
+| `KagayakiIr.KirParseException` | `final class` | Syntaxfehler im KIR-Text mit Zeilennummer. |
 
 ## Öffentliche API-Signaturen
 
@@ -296,3 +303,39 @@ public final class TargetBuildPlanner {
 ```
 Gradle: `./gradlew buildTarget -Ptarget=web-wasm32` → `build/targets/web-wasm32/build-plan.properties`
 (nur Web-kompatible Module: `engine-core`, `script-runtime`, `render-webgl2`, `audio-webaudio`, `vfs-http`).
+
+### P0-Welle 7: `KagayakiIr` (KIR, #5227)
+```java
+public final class KagayakiIr {
+    public static final String FORMAT_VERSION = "1";
+    public enum Type { INT, FLOAT, BOOL, VOID }
+    public enum Opcode { ADD, SUB, MUL, DIV, REM, CMP_EQ, CMP_NE, CMP_LT, CMP_LE, CMP_GT, CMP_GE, NEG, NOT, CALL, BUILTIN, PHI }
+    public record Anchor(String file, int line, int column)
+    public sealed interface Operand permits ValueRef, IntConst, FloatConst, BoolConst
+    public record Instruction(int result, Type type, Opcode opcode, String callee, List<Operand> operands, List<PhiInput> incoming, Anchor anchor)
+    public sealed interface Terminator permits Jump, Branch, Return { Anchor anchor(); List<Integer> successors(); }
+    public record Block(int id, List<Integer> predecessors, List<Instruction> instructions, Terminator terminator)
+    public record Function(String name, List<Param> params, Type returnType, Anchor anchor, List<Block> blocks)
+    public record Module(String name, String sourceFile, List<Function> functions) { public Function function(String name) }
+    public static Module lower(VJavaTypeChecker.Result checked, String module)
+    public static Function lower(VJavaSsaIr.Function fn, String sourceFile, VJavaCoreAst.Pos declPos)
+    public static String print(Module module)
+    public static Module parse(String text)          // KirParseException mit Zeile
+    public static List<String> verify(Module module) // Invarianten: SSA, Kanten = Vorgänger, Phi-Eingänge, Typen
+}
+```
+Beispiel:
+```
+kir 1
+module bench "bench.vjava"
+
+fn fib(%0: int) -> int @2:1 {
+b0:
+  %1: bool = cmp.lt %0, int 2 @3:10
+  br %1, b1, b2 @3:5
+b1: preds(b0)
+  ret %0 @4:9
+...
+}
+```
+Garantie: `parse(print(m)).equals(m)` und `print(parse(t)).equals(t)`; Anker ohne Datei beziehen sich auf die Modul-Quelldatei.

@@ -3,6 +3,8 @@
 ## Zweck des Pakets
 Vollständige `.vjava`-Skript-Pipeline von KAGAYAKI (Meilenstein M3 + M4): einrückungsbasierter Lexer (`VJavaLexer`), rekursiv-absteigender AST-Parser (`VJavaParser` / `VJavaAst`), rekursiver Projekt- und Asset-Scanner (`ProjectScanner`), In-Memory-Java-21-Compiler über `javax.tools.JavaCompiler` für `@->{ ... }<<`-Blöcke und benutzerdefinierte Klassen (`JavaBlockCompiler`, `VJavaExecutable`, `VJavaCompileException`), Expressions- und Bedingungs-Evaluator (`ConditionEvaluator`), die nicht-blockierende State-Machine-Skript-Laufzeit (`ScriptRuntime`) sowie der M4-Sitzungskoordinator (`ScriptSession`) für 4-Tier-Persistenz, deterministisches Rollback/Roll-Forward, `HistoryLog`, Save/Load, Lokalisierung und Meta-Progression.
 
+Seit P0-Welle 7 (`#5223`, `#5224`, `#5226`) gibt es zusätzlich einen **verlustfreien, fehlertoleranten CST** (`VJavaCstParser`, Red-Green-Tree aus `GreenNode`/`SyntaxNode`, inkrementelles Reparsing mit `GreenNodeCache`), dessen Knotenarten und typisierte Fassaden aus der formalen Grammatik `src/main/resources/de/swfdtf/parser/vjava.ungram` generiert werden (`VJavaGrammarCodegen` → `VJavaSyntaxKind`, `VJavaCstNodes`, TextMate- und Tree-sitter-Grammatik). Der CST ergänzt die bestehende Pipeline für Werkzeuge (Language-Server, Editoren); Laufzeit und Linter nutzen weiterhin `VJavaLexer`/`VJavaParser`.
+
 Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache**, die strikt additiv neben den VN-Deklarationen in `.vjava`-Dateien steht (Top-Level-Schlüsselwörter `module`, `import`, `from`, `export`, `pub`, `def`, `async def`, `record`, `struct`, `enum`, `sealed enum`, `let`, `var`; vorher waren diese Zeilen ein Syntaxfehler): `VJavaParser` erfasst sie als `VJavaAst.CoreDeclaration`, `VJavaCoreParser` baut daraus `VJavaCoreAst`, `VJavaModuleSystem` linkt Module (Sichtbarkeit, Zyklen), `VJavaTypeChecker` prüft bidirektional mit Hindley-Milner-Inferenz, `VJavaCoreInterpreter` führt aus (Records/Enums als `VJavaAdtValue`, Coroutines über `CoroutineScheduler`) und `VJavaBytecodeEmitter` übersetzt die skalare Teilsprache über `VJavaSsaIr` und den eigenen `VJavaClassWriter` direkt in JVM-21-Bytecode.
 
 **Warum ein eigener Class-File-Writer (`#1026`)?** Die Class-File-API `java.lang.classfile` ist erst in Java 24 final (22/23 Preview) und unter Java 21 nicht verfügbar; ASM o. Ä. wären neue Abhängigkeiten, `javac` widerspricht der Anforderung „ohne externen `javac`-Aufruf“. `VJavaClassWriter` schreibt daher Konstantenpool, `Code` und `StackMapTable` selbst. Statt `ClassFile.of().verify(...)` prüft `VJavaBytecodeEmitter.verify` die Klasse durch Laden und Linken mit dem HotSpot-Typprüf-Verifier.
@@ -76,9 +78,21 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaAdtValue` | `final class` | Laufzeitwert für `record`/`struct`/Enum-Variante mit `Descriptor`/`Kind` und struktureller `equals`/`hashCode` (`#1023`). |
 | `VJavaCoreInterpreter` | `final class` | Übersetzt Module in slot-adressierte Ausdrucksknoten und flache Op-Arrays (Stackless-Coroutine-Compiler) und führt sie aus; `fromSource`, `fromUnits`, `fromChecked`, `call`, `global`, `invoke`, `output`, `traceSnapshot` (`#1023`, `#1025`). |
 | `CoroutineScheduler` | `final class` | Deterministischer, einthreadiger Scheduler für `async def` (`spawn`, `update(dt)`, `activeCount`); `CoroutineScheduler.Coroutine` = Programmzähler + Slot-Frame (`#1025`). |
-| `VJavaSsaIr` | `final class` | SSA-IR nach Braun et al. (`Function`, `Block`, `Value`, `ValueKind`, `ValueType`, `TerminatorKind`, `Signatures`, `UnsupportedConstructException`) inkl. Trivial-Phi-Elimination, `dump`, `verifySingleAssignment` (`#1026`). |
+| `VJavaSsaIr` | `final class` | SSA-IR nach Braun et al. (`Function`, `Block`, `Value`, `ValueKind`, `ValueType`, `TerminatorKind`, `Signatures`, `UnsupportedConstructException`) inkl. Trivial-Phi-Elimination, `dump`, `verifySingleAssignment` (`#1026`); seit `#5227` Quellpositionsanker `Value.pos()` und `Block.terminatorPos()` (Grundlage von KIR in `de.swfdtf.tools.KagayakiIr`). |
 | `VJavaClassWriter` | `final class` | Minimaler Class-File-Writer (Version 65): Konstantenpool, `MethodWriter` mit `Label`-Sprungkorrektur, Stapeltiefe und `StackMapTable`-`full_frame`s (`#1026`). |
 | `VJavaBytecodeEmitter` | `final class` | Typgeprüfter AST → `VJavaSsaIr` → `.class`-Bytes ohne `javac`; `emit`, `verify`, `Emitted` (`define`, `handle`) (`#1026`). |
+| `VJavaCstParser` | `final class` | Fehlertoleranter, verlustfreier CST-Parser (`#5223`): Lexer mit Trivia (Whitespace, Zeilenumbrüche, `#`/`//`-Kommentare) und `ERROR_TOKEN`s, zeilen-/einrückungsbasierte Anweisungen, Pratt-Ausdrucksparser, `ERROR`-Knoten für unerwartete bzw. (leer) fehlende Elemente; `parse`, `print`, `tokenize`, inkrementelles `reparse` über Top-Level-Anker (`#5224`). |
+| `VJavaSyntaxTree` | `final class` | CST eines Dokuments (Text, Green-Wurzel, `GreenNodeCache`): `root`, `sourceFile`, `print`, `errors`, `reparse`; `VJavaSyntaxTree.Edit` (Textänderung, `apply`), `VJavaSyntaxTree.Reparse` (inkrementell?, neu geparster Bereich, übernommene Wurzelkinder), `VJavaSyntaxTree.SyntaxError`. |
+| `GreenElement` | `sealed interface` | Unveränderliches, positionsfreies Green-Element (`kind`, `width`, `appendText`) (`#5224`). |
+| `GreenToken` | `final class` | Green-Blatt: Token-Art + exakter Text. |
+| `GreenNode` | `final class` | Green-Knoten: Art, Kinder, summierte Breite; Identität = strukturelles Sharing (`childCount`, `child`, `children`, `firstToken`, `text`). |
+| `GreenNodeCache` | `final class` | Internierung von Token (Art, Text) und kleinen Knoten (≤ `MAX_INTERNED_CHILDREN` Kinder, nach Kind-Identität); `token`, `node`, `size`, `hits`, `misses` (`#5224`). |
+| `SyntaxElement` | `sealed interface` | Red-Fassade mit Position und Elternzeiger (`kind`, `parent`, `offset`, `endOffset`, `text`, `green`). |
+| `SyntaxNode` | `final class` | Red-Knoten, Kinder lazy (`root`, `children`, `childNodes`, `descendants`, `tokens`, `tokenAt`, `ancestors`, `dump`). |
+| `SyntaxToken` | `final class` | Red-Token. |
+| `VJavaSyntaxKind` | `enum` | **Generiert** aus `vjava.ungram`: Token-Arten (Trivia, Literale, `ERROR_TOKEN`, Schlüsselwörter `*_KW`, Interpunktion) und CST-Knotenarten inkl. `ERROR`; `VJavaSyntaxKind.Category`, `PUNCTUATION`, `keyword`, `isToken`, `isTrivia`, `isKeyword`, `text` (`#5226`). |
+| `VJavaCstNodes` | `final class` | **Generiert** aus `vjava.ungram`: typisierte AST-Fassaden je Regel (z. B. `VJavaCstNodes.LabelDecl`, `VJavaCstNodes.FnDecl`, `VJavaCstNodes.BinExpr`) mit Kind-/Token-Zugriffen, Kategorien als `sealed interface` (`VJavaCstNodes.Item`, `VJavaCstNodes.Expr`, `VJavaCstNodes.TypeRef`), `VJavaCstNodes.AstNode`, `VJavaCstNodes.ErrorNode`, `cast` (`#5226`). |
+| `VJavaGrammarCodegen` | `final class` | Codegenerator der Grammatik `src/main/resources/de/swfdtf/parser/vjava.ungram` (Single Source of Truth): erzeugt `VJavaSyntaxKind`, `VJavaCstNodes`, `generated/vjava.tmLanguage.json` und `generated/tree-sitter-vjava/grammar.js`; `generate`, `verify`, `write`, `parseGrammar`, `main`; `VJavaGrammarCodegen.Grammar` (`#5226`). Neu erzeugen: `./gradlew generateVJavaGrammar`. |
 
 ## Öffentliche API-Signaturen
 
@@ -524,6 +538,8 @@ public final class VJavaSsaIr {
     public static ValueType valueType(VJavaType type)
     public static final class Function { name(); paramTypes(); returnType(); descriptor(); entry(); callees(); resolve(Value); isReplaced(Value); reversePostOrder(); livePhiCount(); verifySingleAssignment(); dump() }
     public static final class Block; public static final class Value; public interface Signatures; public static final class UnsupportedConstructException
+    // #5227: Quellanker
+    Value.pos() -> VJavaCoreAst.Pos (null bei Phis); Block.terminatorPos() -> VJavaCoreAst.Pos
 }
 ```
 
@@ -551,3 +567,73 @@ public final class VJavaBytecodeEmitter {
 }
 ```
 Übersetzt werden nur monomorphe Funktionen mit `Int`/`Float`/`Bool`-Parametern und `Int`/`Float`/`Bool`/`Unit`-Rückgabe aus der skalaren Teilsprache (Locals, Arithmetik, Vergleiche, `&&`/`||`, `if`, `while`, `return`, Modulfunktionsaufrufe, `toFloat`/`toInt`/`sqrt`); alles andere wird mit `UNSUPPORTED_BYTECODE` übersprungen und bleibt beim Interpreter.
+
+### `VJavaCstParser` & `VJavaSyntaxTree` (P0-Welle 7, #5223/#5224)
+```java
+public final class VJavaCstParser {
+    public static VJavaSyntaxTree parse(String text)
+    public static VJavaSyntaxTree parse(String text, GreenNodeCache cache)
+    public static String print(GreenElement element)
+    public static List<GreenToken> tokenize(String text)
+    public static VJavaSyntaxTree reparse(VJavaSyntaxTree old, VJavaSyntaxTree.Edit edit)
+}
+public final class VJavaSyntaxTree {
+    public VJavaSyntaxTree(String text, GreenNode green, GreenNodeCache cache, Reparse reparse)
+    public record Edit(int offset, int deletedLength, String insertedText) { public String apply(String source) }
+    public record Reparse(boolean incremental, int reparsedOffset, int reparsedLength, int reusedRootChildren)
+    public record SyntaxError(int offset, int length, String message)
+    public String text(); public GreenNode green(); public GreenNodeCache cache(); public Reparse reparse()
+    public SyntaxNode root(); public VJavaCstNodes.SourceFile sourceFile(); public String print(); public List<SyntaxError> errors()
+}
+```
+Garantie: `parse(src).print().equals(src)` für jede Eingabe; Syntaxfehler sind `ERROR`-Knoten/`ERROR_TOKEN`s im Baum. Inkrementell: neu gelext/geparst wird nur der Bereich zwischen dem letzten Top-Level-Anker vor und dem ersten hinter der Änderung (Anker = Wurzelkind-Knoten in Spalte 0, nicht `elif`/`else`); alle anderen Wurzelkinder werden per Identität übernommen. Öffnet die Änderung z. B. einen Java-Block ohne `}<<`, wird vollständig neu geparst.
+
+### `GreenElement`, `GreenNode`, `GreenToken`, `GreenNodeCache`, `SyntaxElement`, `SyntaxNode`, `SyntaxToken` (#5224)
+```java
+public sealed interface GreenElement permits GreenNode, GreenToken { VJavaSyntaxKind kind(); int width(); void appendText(StringBuilder out); }
+public final class GreenToken implements GreenElement { public GreenToken(VJavaSyntaxKind kind, String text); public String text() }
+public final class GreenNode implements GreenElement {
+    public GreenNode(VJavaSyntaxKind kind, List<? extends GreenElement> children)
+    public int childCount(); public GreenElement child(int index); public List<GreenElement> children(); public GreenToken firstToken(); public String text()
+}
+public final class GreenNodeCache {
+    public static final int MAX_INTERNED_CHILDREN = 3;
+    public GreenToken token(VJavaSyntaxKind kind, String text); public GreenNode node(VJavaSyntaxKind kind, List<GreenElement> children)
+    public int size(); public long hits(); public long misses()
+}
+public sealed interface SyntaxElement permits SyntaxNode, SyntaxToken { kind(); parent(); offset(); endOffset(); text(); green() }
+public final class SyntaxNode implements SyntaxElement {
+    public static SyntaxNode root(GreenNode green)
+    public List<SyntaxElement> children(); public List<SyntaxNode> childNodes(); public List<SyntaxNode> descendants()
+    public List<SyntaxToken> tokens(); public SyntaxToken tokenAt(int position); public List<SyntaxNode> ancestors(); public String dump()
+}
+public final class SyntaxToken implements SyntaxElement
+```
+
+### `VJavaGrammarCodegen`, `VJavaSyntaxKind`, `VJavaCstNodes` (#5226)
+```java
+public final class VJavaGrammarCodegen {
+    public static final String GRAMMAR_PATH, SYNTAX_KIND_PATH, CST_NODES_PATH, TEXTMATE_PATH, TREE_SITTER_PATH;
+    public record Grammar(List<String> tokenKinds, List<String> nodeKinds, Map<String, List<String>> categories, List<String> keywords)
+    public static Grammar parseGrammar(String grammarText)
+    public static Map<String, String> generate(String grammarText)
+    public static List<String> verify(Path repoRoot) throws IOException
+    public static List<String> write(Path repoRoot) throws IOException
+    public static void main(String[] args) throws IOException      // <repoRoot> [--check]
+}
+public enum VJavaSyntaxKind {   // GENERIERT
+    WHITESPACE, NEWLINE, COMMENT, IDENT, INT_NUMBER, FLOAT_NUMBER, STRING, JAVA_BLOCK, ERROR_TOKEN, *_KW, COLON2, …, SOURCE_FILE, …, ERROR;
+    public enum Category { TRIVIA, LITERAL, ERROR, KEYWORD, PUNCT, NODE }
+    public static final List<VJavaSyntaxKind> PUNCTUATION;
+    public Category category(); public String text(); public boolean isToken(); public boolean isTrivia(); public boolean isKeyword()
+    public static VJavaSyntaxKind keyword(String text)
+}
+public final class VJavaCstNodes {   // GENERIERT: je Regel eine Fassade mit cast(SyntaxNode) und Zugriffen
+    public interface AstNode { SyntaxNode syntax(); default String text() }
+    public static AstNode cast(SyntaxNode node)
+    public sealed interface Item extends AstNode permits ModuleDecl, ImportDecl, …, CommandStmt
+    public static final class LabelDecl implements Item { Name name(); ParamList paramList(); Block block(); SyntaxToken labelKw(); SyntaxToken colon() }
+    public static final class ErrorNode implements AstNode { boolean isMissing() }
+}
+```
+Grammatik-Format: ungrammar plus Direktiven `@literal`, `@trivia`, `@error`, `@punct` (siehe Kopf von `vjava.ungram`). Eine Regel aus reinen Regel-Alternativen wird zur Kategorie (`sealed interface`), alle anderen zu einer Knotenart. `VJavaGrammarCodegenTest` vergleicht Repository und Generatorlauf — veraltete Artefakte brechen `./gradlew check`.

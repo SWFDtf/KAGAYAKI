@@ -1,0 +1,152 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "KAGAYAKI vJava",
+  "scopeName": "source.vjava",
+  "fileTypes": [
+    "vjava"
+  ],
+  "comment": "GENERIERT aus vjava.ungram durch VJavaGrammarCodegen — nicht von Hand bearbeiten (./gradlew generateVJavaGrammar).",
+  "patterns": [
+    {
+      "include": "#java_block"
+    },
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#declaration"
+    },
+    {
+      "include": "#keyword"
+    },
+    {
+      "include": "#constant"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#operator"
+    }
+  ],
+  "repository": {
+    "java_block": {
+      "name": "meta.embedded.block.java.vjava",
+      "begin": "@->\\{",
+      "end": "\\}<<",
+      "patterns": [
+        {
+          "include": "source.java"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.vjava",
+      "match": "(#|//).*$"
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.vjava",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.vjava",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.vjava",
+          "begin": "'",
+          "end": "'|$",
+          "patterns": [
+            {
+              "name": "constant.character.escape.vjava",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "number": {
+      "name": "constant.numeric.vjava",
+      "match": "\\b[0-9][0-9_]*(\\.[0-9]+)?([eE][+-]?[0-9]+)?\\b"
+    },
+    "declaration": {
+      "patterns": [
+        {
+          "match": "\\b(module|import|from)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.namespace.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(export)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(def|label|jump|call)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.function.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(record|struct|enum)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.type.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(let|var|define|default)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "variable.other.definition.vjava"
+            }
+          }
+        }
+      ]
+    },
+    "keyword": {
+      "name": "keyword.control.vjava",
+      "match": "\\b(module|import|as|from|export|pub|async|def|record|struct|sealed|enum|let|var|define|default|label|menu|if|elif|else|while|jump|call|return|then|not|await|match)\\b"
+    },
+    "constant": {
+      "name": "constant.language.vjava",
+      "match": "\\b(true|false)\\b"
+    },
+    "operator": {
+      "name": "keyword.operator.vjava",
+      "match": "!=|&&|->|::|<=|==|=>|>=|\\|\\||!|\\$|%|&|\\(|\\)|\\*|\\+|,|-|\\.|/|:|;|<|=|>|\\?|@|\\[|\\]|\\^|\\{|\\||\\}|~"
+    }
+  }
+}

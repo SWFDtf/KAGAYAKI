@@ -19,7 +19,7 @@ geordnet nach Abhängigkeiten (Fundamente zuerst).
 | 4 | `#5622`–`#5627` | Asset-Datenbank, GUIDs, Importer, Abhängigkeitsgraph | erledigt |
 | 5 | `#5422`–`#5427` | Plattform-SPI, RenderDevice, VFS, FrameDriver | erledigt (6/6 — RenderDevices headless per Software-Rasterizer, `buildTarget` erzeugt nur Build-Plan, `EngineApplication` noch nicht auf `FrameDriver` umgestellt) |
 | 6 | `#1022`–`#1027` | vJava-Typsystem, ADTs, Module, Coroutines, Bytecode | erledigt (5/6 — `#1027` offen: Linux-x64-Gegenprobe des Golden-Hash fehlt (nur macOS ARM64 gelaufen); Bytecode nur für die skalare Teilsprache, Verifikation per HotSpot-Verifier statt `ClassFile.verify` (Java 21); Coroutines allokationsarm, nicht allokationsfrei) |
-| 7 | `#5222`–`#5227` | LSP, CST-Parser, inkrementelles Reparsing, KIR | offen |
+| 7 | `#5222`–`#5227` | LSP, CST-Parser, inkrementelles Reparsing, KIR | erledigt (6/6 — LSP ohne LSP4J auf Gson-Basis; Tree-sitter-Grammatik generiert, externer Scanner nicht enthalten; KIR nur für die skalare Teilsprache) |
 | 8 | `#2422`–`#2427` | Input-Layer, Input-Ringpuffer, HID-/Touch-/IMU-SPI | offen |
 | 9 | `#1822`–`#1827` | Flexbox/Grid, Signals, virtuelle Listen, Accessibility | offen |
 | 10 | `#2622`–`#2627` | Shaping, ICU-MessageFormat, BiDi, MSDF, Subsetting, XLIFF | offen |

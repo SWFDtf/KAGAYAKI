@@ -87,7 +87,8 @@ class ArchitectureGuardTest {
             Map.entry("de.swfdtf.ecs", Set.of("de.swfdtf.core")),
             Map.entry("de.swfdtf.physics", Set.of("de.swfdtf.math")),
             Map.entry("de.swfdtf.assets", Set.of("de.swfdtf.state")),
-            Map.entry("de.swfdtf.platform", Set.of("de.swfdtf.core"))
+            Map.entry("de.swfdtf.platform", Set.of("de.swfdtf.core")),
+            Map.entry("de.swfdtf.lsp", Set.of("de.swfdtf.parser"))
     );
 
     @Test

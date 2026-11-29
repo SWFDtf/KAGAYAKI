@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.168** offene Ziele (`[ ]`) (**33** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.162** offene Ziele (`[ ]`) (**39** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 49 | 124 | 173 |
+| `[P0]` | 55 | 118 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.054** | **5.168** | **6.222** |
+| **Summe** | **1.060** | **5.162** | **6.222** |
 
 ## Legende
 
@@ -5423,12 +5423,12 @@
 
 ## Kapitel 22 (`#5222`–`#5421`): Sprach-Ökosystem: vJava-LSP-Server, IntelliJ/VSCode-Plugins, Formatter & Compiler-IR
 
-- [ ] **#5222** `[P0]` `de.swfdtf.lsp` — **vJava-Language-Server über JSON-RPC (`VJavaLanguageServer`):** Eigenständiger LSP-3.17-Server auf Basis von LSP4J mit stdio- und Socket-Transport, Capability-Aushandlung, `initialize`/`shutdown`-Lebenszyklus und Workspace-Folder-Verwaltung. *Akzeptanz:* JUnit `LspLifecycleTest` führt Initialize, DidOpen, Shutdown und Exit gegen den Server aus und erhält spezifikationskonforme Antworten.
-- [ ] **#5223** `[P0]` `de.swfdtf.parser` — **Fehlertoleranter Parser mit Concrete-Syntax-Tree (`VJavaCstParser`):** Erzeugt einen verlustfreien CST mit Trivia (Whitespace, Kommentare) und Error-Knoten, sodass auch halbfertiger Code vollständig analysierbar bleibt. *Akzeptanz:* Round-Trip `print(parse(src)) == src` gilt für alle Dateien im Testkorpus inklusive 500 absichtlich kaputter Dateien.
-- [ ] **#5224** `[P0]` `de.swfdtf.parser` — **Inkrementelles Reparsing per Red-Green-Tree (`GreenNodeCache`):** Unveränderliche Green-Nodes mit strukturellem Sharing und Red-Fassaden mit Elternzeigern ermöglichen Reparsing nur des geänderten Teilbaums. *Akzeptanz:* Einzelzeichen-Edit in einer 10 000-Zeilen-Datei reparst in unter 1 ms und teilt über 99 % der Knoten mit dem Vorgänger.
-- [ ] **#5225** `[P0]` `de.swfdtf.lsp` — **Abfragebasierte Analyse-Datenbank (`AnalysisDatabase`):** Salsa-artige Query-Engine mit memoisierten, revisionsbasierten Abfragen (Parse, Symbole, Typen, Diagnosen) und automatischer Invalidierung bei Dateiänderungen. *Akzeptanz:* Änderung eines Funktionsrumpfs invalidiert keine Typabfragen anderer Dateien laut Query-Trace.
-- [ ] **#5226** `[P0]` `de.swfdtf.parser` — **Formale vJava-Grammatik als Single Source of Truth (`vjava.ungram`):** Maschinenlesbare Grammatikdatei, aus der CST-Knotentypen, typisierte AST-Fassaden, TextMate-Grammatik und Tree-sitter-Grammatik generiert werden. *Akzeptanz:* Codegen-Lauf erzeugt alle Artefakte; CI schlägt fehl, wenn generierter Code nicht mit dem Repository übereinstimmt.
-- [ ] **#5227** `[P0]` `de.swfdtf.tools` — **Kompilier-IR-Spezifikation `KIR` (`KagayakiIr`):** Dokumentierte, typisierte Zwischendarstellung zwischen AST und Bytecode mit Basisblöcken, expliziten Kontrollflusskanten und Quellpositionsankern als stabile Schnittstelle für Werkzeuge. *Akzeptanz:* Textuelles KIR-Format besitzt Parser und Printer mit verlustfreiem Round-Trip für alle Testprogramme.
+- [x] **#5222** `[P0]` `de.swfdtf.lsp` — **vJava-Language-Server über JSON-RPC (`VJavaLanguageServer`):** Eigenständiger LSP-3.17-Server auf Basis von LSP4J mit stdio- und Socket-Transport, Capability-Aushandlung, `initialize`/`shutdown`-Lebenszyklus und Workspace-Folder-Verwaltung. *Akzeptanz:* JUnit `LspLifecycleTest` führt Initialize, DidOpen, Shutdown und Exit gegen den Server aus und erhält spezifikationskonforme Antworten.
+- [x] **#5223** `[P0]` `de.swfdtf.parser` — **Fehlertoleranter Parser mit Concrete-Syntax-Tree (`VJavaCstParser`):** Erzeugt einen verlustfreien CST mit Trivia (Whitespace, Kommentare) und Error-Knoten, sodass auch halbfertiger Code vollständig analysierbar bleibt. *Akzeptanz:* Round-Trip `print(parse(src)) == src` gilt für alle Dateien im Testkorpus inklusive 500 absichtlich kaputter Dateien.
+- [x] **#5224** `[P0]` `de.swfdtf.parser` — **Inkrementelles Reparsing per Red-Green-Tree (`GreenNodeCache`):** Unveränderliche Green-Nodes mit strukturellem Sharing und Red-Fassaden mit Elternzeigern ermöglichen Reparsing nur des geänderten Teilbaums. *Akzeptanz:* Einzelzeichen-Edit in einer 10 000-Zeilen-Datei reparst in unter 1 ms und teilt über 99 % der Knoten mit dem Vorgänger.
+- [x] **#5225** `[P0]` `de.swfdtf.lsp` — **Abfragebasierte Analyse-Datenbank (`AnalysisDatabase`):** Salsa-artige Query-Engine mit memoisierten, revisionsbasierten Abfragen (Parse, Symbole, Typen, Diagnosen) und automatischer Invalidierung bei Dateiänderungen. *Akzeptanz:* Änderung eines Funktionsrumpfs invalidiert keine Typabfragen anderer Dateien laut Query-Trace.
+- [x] **#5226** `[P0]` `de.swfdtf.parser` — **Formale vJava-Grammatik als Single Source of Truth (`vjava.ungram`):** Maschinenlesbare Grammatikdatei, aus der CST-Knotentypen, typisierte AST-Fassaden, TextMate-Grammatik und Tree-sitter-Grammatik generiert werden. *Akzeptanz:* Codegen-Lauf erzeugt alle Artefakte; CI schlägt fehl, wenn generierter Code nicht mit dem Repository übereinstimmt.
+- [x] **#5227** `[P0]` `de.swfdtf.tools` — **Kompilier-IR-Spezifikation `KIR` (`KagayakiIr`):** Dokumentierte, typisierte Zwischendarstellung zwischen AST und Bytecode mit Basisblöcken, expliziten Kontrollflusskanten und Quellpositionsankern als stabile Schnittstelle für Werkzeuge. *Akzeptanz:* Textuelles KIR-Format besitzt Parser und Printer mit verlustfreiem Round-Trip für alle Testprogramme.
 - [ ] **#5228** `[P1]` `de.swfdtf.lsp` — **Text-Synchronisation mit inkrementellen Änderungen (`DocumentStore`):** Verarbeitet `didChange` mit Range-Edits, UTF-16-Positionskonvertierung und Versionsprüfung pro Dokument. *Akzeptanz:* Fuzzing mit 100 000 zufälligen Edits führt zu identischem Dokumentinhalt wie vollständige Synchronisation.
 - [ ] **#5229** `[P1]` `de.swfdtf.lsp` — **Push- und Pull-Diagnosen (`DiagnosticsProvider`):** Liefert Syntax-, Typ- und Asset-Diagnosen über `publishDiagnostics` sowie `textDocument/diagnostic` mit Result-IDs für unveränderte Dateien. *Akzeptanz:* Unveränderte Datei liefert bei Pull-Anfrage `unchanged` ohne Neuberechnung.
 - [ ] **#5230** `[P1]` `de.swfdtf.lsp` — **Kontextsensitive Vervollständigung (`CompletionEngine`):** Vorschläge für Labels, Charaktere, Assets, Screen-Namen, Variablen und Schlüsselwörter mit Ranking nach Kontext und Häufigkeit. *Akzeptanz:* Nach `show ` erscheinen nur Charakter- und Bild-Assets; Antwortzeit unter 50 ms bei 1000 Dateien.

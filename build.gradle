@@ -167,6 +167,14 @@ tasks.register('buildTarget', JavaExec) {
     }
 }
 
+tasks.register('generateVJavaGrammar', JavaExec) {
+    group = 'kagayaki'
+    description = 'Regenerates VJavaSyntaxKind, VJavaCstNodes, TextMate and Tree-sitter grammars from vjava.ungram (#5226).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.parser.VJavaGrammarCodegen'
+    args projectDir.absolutePath
+}
+
 tasks.register('packageStandalone', Jar) {
     group = 'kagayaki'
     description = 'Builds an executable standalone game JAR excluding Studio tools.'

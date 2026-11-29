@@ -1,0 +1,221 @@
+// =====================================================================================================================
+// vjava.ungram — formale vJava-Grammatik, Single Source of Truth (#5226)
+//
+// Aus dieser Datei erzeugt de.swfdtf.parser.VJavaGrammarCodegen:
+//   * src/main/java/de/swfdtf/parser/VJavaSyntaxKind.java   (Token- und CST-Knotenarten)
+//   * src/main/java/de/swfdtf/parser/VJavaCstNodes.java     (typisierte AST-Fassaden über dem CST)
+//   * src/main/resources/de/swfdtf/parser/generated/vjava.tmLanguage.json  (TextMate-Grammatik)
+//   * src/main/resources/de/swfdtf/parser/generated/tree-sitter-vjava/grammar.js (Tree-sitter-Grammatik)
+// Neu erzeugen: ./gradlew generateVJavaGrammar — VJavaGrammarCodegenTest bricht den Build, wenn die Artefakte im
+// Repository nicht mit dem Generatorlauf übereinstimmen.
+//
+// Format: ungrammar (Regel = Sequenz | Alternative, Postfix * und ?, Gruppen in Klammern, Labels name:Regel,
+// Token in einfachen Anführungszeichen). KAGAYAKI-Direktiven:
+//   @literal  Token-Klassen mit variablem Text (Bezeichner, Zahlen, Strings, Java-Blöcke)
+//   @trivia   Trivia-Token (Leerraum, Zeilenumbrüche, Kommentare) — verlustfrei im CST, ohne Grammatikrolle
+//   @error    Fehler-Token des Lexers (unbekannte Zeichen, offene Strings/Java-Blöcke)
+//   @punct    zusätzliche Interpunktion, die der Lexer erkennt, die aber in keiner Regel vorkommt
+// Kleingeschriebene Token ohne Direktive sind Schlüsselwörter. Eine Regel, deren rechte Seite nur aus Alternativen
+// anderer Regelnamen besteht, ist eine Knotenkategorie (sealed interface) ohne eigene Knotenart.
+// Die Regel Block ist einrückungssensitiv (Tree-sitter: externe Token _indent/_dedent).
+// =====================================================================================================================
+
+@literal ident int_number float_number string java_block
+@trivia whitespace newline comment
+@error error_token
+@punct '{' '}' '@' ';' '?' '|' '&' '^' '~'
+
+SourceFile =
+  Item*
+
+Item =
+  ModuleDecl | ImportDecl | FromImportDecl | ExportDecl | FnDecl | RecordDecl | EnumDecl
+| LetStmt | AssignStmt | DefineDecl | LabelDecl | MenuStmt | IfStmt | WhileStmt
+| JumpStmt | CallStmt | ReturnStmt | SayStmt | JavaBlockStmt | MatchArm | EnumVariant
+| CommandStmt
+
+Block =
+  Item*
+
+// ---- Namen & Pfade ----
+
+// Schlüsselwörter sind an Namensposition erlaubt (z. B. Feld 'from' in 'Segment(from: Point, to: Point)').
+Name =
+  'ident' | Keyword
+
+Path =
+  Name ('.' Name)*
+
+// ---- Kernsprache: Module ----
+
+ModuleDecl =
+  'module' Path
+
+ImportDecl =
+  'import' Path ('as' alias:Name)?
+
+FromImportDecl =
+  'from' Path 'import' ImportItem (',' ImportItem)*
+
+ImportItem =
+  Name ('as' alias:Name)?
+
+ExportDecl =
+  'export' Name (',' Name)*
+
+// ---- Kernsprache: Deklarationen ----
+
+FnDecl =
+  ('pub' | 'export')? 'async'? 'def' Name TypeParamList? ParamList RetType? ('=' Expr)? (':' Block?)?
+
+RecordDecl =
+  ('pub' | 'export')? ('record' | 'struct') Name TypeParamList? ParamList
+
+EnumDecl =
+  ('pub' | 'export')? 'sealed'? 'enum' Name TypeParamList? ':' Block?
+
+EnumVariant =
+  Name ParamList?
+
+TypeParamList =
+  '[' Name (',' Name)* ']'
+
+ParamList =
+  '(' (Param (',' Param)*)? ')'
+
+Param =
+  Name TypeAnnotation? ('=' defaultValue:Expr)?
+
+TypeAnnotation =
+  ':' TypeRef
+
+RetType =
+  '->' TypeRef
+
+TypeRef =
+  PathType | FnType
+
+PathType =
+  Path TypeArgList?
+
+TypeArgList =
+  '[' TypeRef (',' TypeRef)* ']'
+
+FnType =
+  '(' (TypeRef (',' TypeRef)*)? ')' '->' TypeRef
+
+// ---- Anweisungen ----
+
+LetStmt =
+  ('pub' | 'export')? ('let' | 'var') Name TypeAnnotation? '=' Expr (':' Block?)?
+
+AssignStmt =
+  '$'? target:Expr '=' value:Expr (':' Block?)?
+
+DefineDecl =
+  ('define' | 'default') Path '=' Expr
+
+LabelDecl =
+  'label' Name ParamList? ':' Block?
+
+MenuStmt =
+  'menu' (Name | 'string')? ':' Block?
+
+IfStmt =
+  'if' Expr ':' Block? ElifClause* ElseClause?
+
+ElifClause =
+  'elif' Expr ':' Block?
+
+ElseClause =
+  'else' ':' Block?
+
+WhileStmt =
+  'while' Expr ':' Block?
+
+JumpStmt =
+  'jump' Name
+
+CallStmt =
+  'call' Name ArgList?
+
+ReturnStmt =
+  'return' Expr? (':' Block?)?
+
+SayStmt =
+  speaker:Name? 'string' Expr* MenuCondition? ChoiceAction? (':' Block?)?
+
+// Inline-Aktion einer Menüoption: "Weiter" -> jump kapitel_2
+ChoiceAction =
+  '->' Item
+
+MenuCondition =
+  'if' Expr
+
+JavaBlockStmt =
+  JavaDescription? 'java_block'?
+
+JavaDescription =
+  '::' 'ident'*
+
+MatchArm =
+  pattern:Expr '=>' body:Expr
+
+CommandStmt =
+  '$'? (Expr | Keyword) (Expr | Keyword | '=')* (':' Block?)?
+
+// Schlüsselwort, das in einer VN-Befehlszeile als gewöhnliches Wort steht (z. B. 'on_collide a b jump ziel').
+Keyword =
+  'module' | 'import' | 'from' | 'export' | 'pub' | 'async' | 'def' | 'record' | 'struct' | 'enum' | 'sealed'
+| 'let' | 'var' | 'define' | 'default' | 'label' | 'menu' | 'elif' | 'else' | 'while' | 'jump' | 'call'
+| 'return' | 'then' | 'as'
+
+// ---- Ausdrücke ----
+
+Expr =
+  Literal | NameRef | ParenExpr | ListExpr | CallExpr | FieldExpr | IndexExpr | BinExpr | PrefixExpr
+| IfExpr | MatchExpr | LambdaExpr
+
+Literal =
+  'int_number' | 'float_number' | 'string' | 'true' | 'false'
+
+NameRef =
+  'ident'
+
+ParenExpr =
+  '(' (Expr TypeAnnotation? (',' Expr TypeAnnotation?)*)? ')'
+
+ListExpr =
+  '[' (Expr (',' Expr)*)? ']'
+
+CallExpr =
+  Expr ArgList
+
+ArgList =
+  '(' (Arg (',' Arg)*)? ')'
+
+Arg =
+  (Name '=')? Expr
+
+FieldExpr =
+  Expr '.' Name
+
+IndexExpr =
+  base:Expr '[' index:Expr ']'
+
+BinExpr =
+  lhs:Expr
+  op:('||' | '&&' | '==' | '!=' | '<' | '<=' | '>' | '>=' | '+' | '-' | '*' | '/' | '%')
+  rhs:Expr
+
+PrefixExpr =
+  op:('-' | '!' | 'not' | 'await') Expr
+
+IfExpr =
+  'if' cond:Expr 'then' then:Expr 'else' otherwise:Expr
+
+MatchExpr =
+  'match' Expr
+
+LambdaExpr =
+  params:Expr '=>' body:Expr
