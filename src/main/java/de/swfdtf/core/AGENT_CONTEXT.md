@@ -90,6 +90,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `InputSnapshotRingBuffer` | `final class` | Allokationsfreier Ringpuffer (Standard 64 Ticks) für Rollback/Lockstep/Replay, Serialisierung `KIRB` (`#2423`). |
 | `ImuFusionEstimator` / `ImuFusionEstimator.Config` | `final class` / `record` | 6-DoF-Madgwick-Filter (JOML `Quaternionf`) mit Stillstands-Bias-Schätzung, adaptiver Verstärkung, Welt-/Player-Space (`#2426`). |
 | `AccessibilityInputBus` | `final class` | Barrierefreiheits-Input-SPI: übersetzt `VirtualAction`s (`TAP`/`PRESS`/`RELEASE`) aus `VirtualActionSource`s in virtuelles Gamepad + Standardtasten des `InputManager`; von `EngineApplication.stepOnce` gepumpt, wenn als Dienst registriert (`#2427`). |
+| `RenderSnapshot` / `RenderSnapshot.Writer` | `final class` | P0-Welle 17 (`#1623`): unveränderlicher, off-heap (`FrameLinearArena`) gespeicherter 3D-Frame — Kamera-Matrizen und Instanzen (Entity-, Mesh-, Material-ID, Modellmatrix), allokationsfreie Getter, Prüfsumme (`verifyChecksum`) zur Data-Race-Diagnose; `Writer` nur in der Schreibphase gültig. |
+| `RenderSnapshotBuffer` | `final class` | P0-Welle 17 (`#1623`): Double-Buffered Übergabe Simulation → Render-Thread über ein einziges `AtomicInteger` (zuletzt veröffentlichter + gehaltener Slot); Writer wartet, falls der Render-Thread den Zielslot hält; `acquire`/`release` allokationsfrei. |
 | `AccessibilityInputBus.VirtualAction` / `AccessibilityInputBus.Phase` / `AccessibilityInputBus.Event` | `enum` / `enum` / `record` | Abstrakte Aktionen, Phasen, Ereignisprotokoll (`#2427`). |
 | `VirtualActionSource` / `VirtualActionSource.Kind` / `VirtualActionSource.Sink` | `interface` / `enum` / `@FunctionalInterface` | Einheitliche Quelle (Switch, Eye-Gaze, Copilot, Sprache, Skript) (`#2427`). |
 | `VirtualActionSources` | `final class` | Referenzquellen `Queued` (Copilot/Skript), `SwitchScanning`, `EyeGazeDwell`, `VoiceCommands` (`#2427`). |
@@ -769,3 +771,25 @@ public final class InputManager {
 - Ein `AccessibilityInputBus`-`ADVANCE` (Leertaste) schiebt im Spiel den Dialog vor, ohne zusätzlich das fokussierte
   Widget auszulösen; `INTERACT` (`E`) löst `on_interact` aus (siehe `ui`).
 
+### P0-Welle 17: `RenderSnapshot`, `RenderSnapshotBuffer` (#1623)
+```java
+public final class RenderSnapshot {
+    public static final int MATRIX_FLOATS = 16, INSTANCE_BYTES = 80, HEADER_BYTES = 128;
+    public boolean verifyChecksum(); public long checksum(); public long frameIndex(); public long simulationTick()
+    public int instanceCount(); public int maxInstances(); public float viewMatrix(int e); public float projectionMatrix(int e)
+    public long entityId(int i); public int meshId(int i); public int materialId(int i); public float modelMatrix(int i, int e)
+    public void copyModelMatrix(int i, float[] out, int offset)
+    public final class Writer { void setCamera(float[] view, float[] projection); int addInstance(long entityId, int meshId, int materialId, float[] model); int instanceCount() }
+}
+
+public final class RenderSnapshotBuffer {
+    public RenderSnapshotBuffer(int maxInstances)
+    public RenderSnapshot.Writer beginWrite(long simulationTick)   // Simulations-Thread; wartet ggf. auf release()
+    public void publish()
+    public RenderSnapshot acquire()                               // Render-Thread; null vor dem ersten publish()
+    public void release(RenderSnapshot snapshot)
+    public long writerWaits(); public long framesWritten()
+}
+```
+Hinweis: Genau ein Simulations- und ein Render-Thread. `EngineApplication`/`RenderPipeline3D` nutzen den Puffer noch
+nicht; die Extraktion aus `Scene3DWorld` ist Aufgabe des Aufrufers.

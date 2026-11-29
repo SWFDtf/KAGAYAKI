@@ -85,13 +85,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TerrainHeightmap` | `final class` | P0-Welle 15 (`#3825`/`#3827`): regelmäßige `float`-Höhenkarte mit bilinearem `sample` (exakt auf Gitterpunkten), `minMax`, `readRect`/`writeRect` für Editor-Deltas, `contentHash`, `toArray`. |
 | `CdlodTerrain` | `final class` | P0-Welle 15 (`#3825`): CDLOD-Quadtree-Terrain — Knoten-Auswahl über LOD-Ringe (`select`), Viertelknoten mit halbem Gitter, GPU-Instancing (`gridMesh`, `instanceData`, `morphUniforms`), Vertex-Morphing im GLSL-Shader `VERTEX_SHADER_GLSL` mit CPU-Referenz `morphVertex`/`morphFactor`, `surfaceHeight` (gezeichnete Oberfläche) und Konstruktor-Prüfung der Bereichsbedingung für lückenlose LOD-Übergänge. |
 | `CdlodTerrain.SelectedNode` / `CdlodTerrain.GridMesh` | `record` | Ausgewählter Knoten (Ecke, Größe, LOD, Quads, Höhenspanne); Instancing-Gitter (Positionen in Quad-Einheiten, Indizes). |
-| `GpuTextureFormat` | `enum` | P0-Welle 16 (`#1422`/`#1423`): Render-Target-Formate (`RGBA8`, `RGBA16`, `RGBA16F`, `RG16F`, `R16F`, `R32F`) mit Bytes/Pixel und GL-Internal-Format. |
+| `GpuTextureFormat` | `enum` | P0-Welle 16 (`#1422`/`#1423`): Render-Target-Formate (`RGBA8`, `RGBA16`, `RGBA16F`, `RG16F`, `R16F`, `R32F`) mit Bytes/Pixel und GL-Internal-Format; seit Welle 17 (`#1622`) auch Tiefenformate `DEPTH32F`, `DEPTH24_STENCIL8` (`isDepth()`). |
 | `FrameGraph2D` | `final class` | P0-Welle 16 (`#1422`): deklarativer Render-Graph — Pässe mit `reads`/`writes`, Kahn-Sortierung, Zyklenerkennung (`FrameGraphCycleException` mit Pfad), Culling, Formataushandlung (Schreiber-Präferenz ∩ Leser-Akzeptanz ∩ Gerät, aliasing-bewusst), Lebensdauern, transientes FBO-Aliasing (`PhysicalTexture`), Read/Write-Barrieren (`Barrier`, `Access`), `Compiled.execute`. |
 | `Deferred2DRenderer` | `final class` | P0-Welle 16 (`#1423`): 2D-Deferred-Pipeline mit 4-fach-MRT-G-Buffer (`RGBA8` Albedo, `RGBA16` Normale+Höhe, `RGBA8` Roughness/Metallic/Specular, `RGBA16F` Emission+Tiefe), CPU-Referenz in GPU-identischer Quantisierung (`GBuffer`, `geometryPass`, `lightingPass`), GLSL-Shader für Geometrie- und Lichtpass. |
 | `RadianceCascadesGI` | `final class` | P0-Welle 16 (`#1424`): 2D-Radiance-Cascades-GI (Sonden `2^i`, `4·4^i` Richtungen, Intervalle `(4^i−1)/3`), Bilinear-Fix-Merge mit exakter DDA-Traversierung (keine Light-Leaks), Mehrfachstreuung über `bounces`, `Scene` (Emitter/Wände mit Albedo), GLSL-4.30-Compute-Shader `CASCADE_MERGE_COMPUTE_GLSL`. |
 | `MultiDrawIndirectBatcher` | `final class` | P0-Welle 16 (`#1425`): AZDO-Sprite-Batcher — SoA-Staging, Counting-Sort nach Material-Bucket in persistent gemappten Triple-Buffer-SSBO, ein `glMultiDrawArraysIndirect` je Bucket, `TextureArrayIndirection` (`GL_TEXTURE_2D_ARRAY`-Ebenen), GL-SPI `IndirectDrawBackend` mit headless `RecordingBackend`, GLSL-4.60-Shader. |
 | `ShaderTranspiler` | `final class` | P0-Welle 16 (`#1426`): Shader-Cross-Compiler — einheitliche GLSL-4.50/`.vjava`-Quellen (`define shader <name> <stufe> @->{ … }<<`) → OpenGL Core (330–460) und Vulkan-GLSL (450/460) für Vertex/Fragment/Compute, verlustfrei per `#pragma kagayaki_*`, Validierung, `roundTrip`, `engineCoreShaders`, optionale `ExternalToolchain` (`glslc`/`spirv-cross`). |
 | `ShaderValidatorCli` | `final class` | P0-Welle 16 (`#1426`): CLI-Validator (`main`/`run`) mit Exit-Code 0 (gültig, verlustfrei), 1 (Fehler), 2 (Aufruf/Lesen); `--engine-core`, `--external`, Dateien `.vert/.frag/.comp/.glsl/.vjava`. |
+| `FrameGraph3D` | `final class` | P0-Welle 17 (`#1622`): 3D-Render-Graph auf Basis von `FrameGraph2D` — `PassKind` (Depth-Prepass, Shadow, Light-Culling, Forward+, G-Buffer, Lighting, Volumetric, Post-FX, Present), Color-/Depth-Targets (≤ 1 Depth-Attachment je Pass), physische Handles nach Aliasing, VRAM-Bilanz (`vramBytesWithoutAliasing`/`vramBytesWithAliasing`/`vramSavings`). |
+| `ClusteredForwardPlus` | `final class` | P0-Welle 17 (`#1624`): Clustered-Forward+-Lichtgitter 16×9×24 (exponentielle Tiefenscheiben, konservative View-Space-AABBs), bis 1.024 Punkt-/Spotlichter, kompakte Light-Index-List (Offset/Count je Cluster, zweiphasig, allokationsfrei), CPU-Referenz `shadeClustered`/`shadeReference`, GLSL-4.30-Shader `FRAGMENT_SHADER_GLSL`. |
+| `ReversedZDepth` | `final class` | P0-Welle 17 (`#1625`): Reversed-Z (`GL_CLIP_CONTROL` Lower-Left/Zero-to-One, `GL_GREATER`, Clear 0, `DEPTH_COMPONENT32F`) — Projektionen (unendlich/endlich/klassisch), SPI `DepthStateBackend` (`LwjglBackend`, headless `RecordingBackend`), CPU-Tiefenpuffer `DepthBuffer` mit GPU-naher Float-Präzision (`DepthMode`). |
+| `CascadedShadowMaps` | `final class` | P0-Welle 17 (`#1626`): 4 Kaskaden (Practical Split Scheme log/linear), rotationsstabile Hüllkugel (Radius auf 1/16 gerundet), Texel-Snapping im Licht-Raum, CPU-Referenz der Shadow-Maps über `CasterScene`, `shadowed`, `Cascade`-Record, GLSL-Shader-Auszug. |
+| `VirtualCamera` / `VirtualCamera.State` | `final class` / `record` | P0-Welle 17 (`#1627`): virtuelle Kamera mit Name, Priorität, Aktivierung und Zustand (Position, Rotation, FOV, Fokusdistanz, Blende); `State.blend` deterministisch (lerp + nlerp). |
+| `CameraBrain` | `final class` | P0-Welle 17 (`#1627`): Priority-Stack (höchste Priorität, Gleichstand → zuletzt angehoben), Überblendung vom eingefrorenen Ausgabezustand zur laufenden Zielkamera über `BlendCurve` (Polynome), View-/Projektionsmatrizen bitidentisch (nur `StrictMath`), `applyTo(Camera3D)`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1321,3 +1327,79 @@ Hinweise: Die Shader-Konstanten von `RenderPipeline2D` (`QUAD_*`, `POSTFX_VERTEX
 `Deferred2DRenderer`, `RadianceCascadesGI` und `MultiDrawIndirectBatcher` sind headless CPU-Referenzen bzw. Planer;
 der GL-Pfad (FBO-Erzeugung, MRT-Bindung, Compute-Dispatch, `glBufferStorage`/`glMultiDrawArraysIndirect`) ist noch
 nicht in `RenderPipeline2D` verdrahtet.
+
+### P0-Welle 17: 3D-Render-Graph, Forward+, Reversed-Z, CSM, Kamera-Brain (#1622, #1624–#1627)
+```java
+public enum GpuTextureFormat { …, DEPTH32F, DEPTH24_STENCIL8; boolean isDepth() }
+
+public final class FrameGraph3D {
+    public enum PassKind { DEPTH_PREPASS, SHADOW, LIGHT_CULLING, FORWARD_PLUS, GBUFFER, LIGHTING, VOLUMETRIC, POST_FX, PRESENT }
+    public final class Pass { String name(); PassKind kind(); Pass reads(ResourceHandle h, GpuTextureFormat... accepted); Pass writes(ResourceHandle h); Pass sideEffect() }
+    public FrameGraph2D.ResourceHandle createColorTarget(String name, int w, int h, GpuTextureFormat... preferred)
+    public FrameGraph2D.ResourceHandle createDepthTarget(String name, int w, int h, GpuTextureFormat... preferred)
+    public FrameGraph2D.ResourceHandle importTarget(String name, int w, int h, GpuTextureFormat format)
+    public Pass addPass(String name, PassKind kind, FrameGraph2D.PassExecutor executor)
+    public Compiled compile(Set<GpuTextureFormat> supportedFormats)
+    public final class Compiled {
+        FrameGraph2D.Compiled plan(); List<String> passOrder(); PassKind passKind(String pass)
+        List<ResourceHandle> colorAttachments(String pass); ResourceHandle depthAttachment(String pass)
+        int physicalHandle(ResourceHandle h); long vramBytesWithoutAliasing(); long vramBytesWithAliasing(); double vramSavings(); void execute()
+    }
+}
+
+public final class ClusteredForwardPlus {
+    public static final int CLUSTERS_X = 16, CLUSTERS_Y = 9, CLUSTERS_Z = 24, CLUSTER_COUNT, MAX_LIGHTS = 1024;
+    public static final String FRAGMENT_SHADER_GLSL;                    // GLSL 430, SSBOs Lights/ClusterGrid/LightIndices
+    public ClusteredForwardPlus(double fovYDegrees, double aspect, double near, double far)
+    public double sliceDepth(int k); public static int clusterIndex(int x, int y, int z); public int clusterOf(double vx, double vy, double vz)
+    public double[] clusterAabb(int cluster, double[] out); public void clearLights(); public int lightCount()
+    public int addPointLight(x, y, z, range, r, g, b); public int addSpotLight(x, y, z, dx, dy, dz, range, innerCos, outerCos, r, g, b)
+    public void build(); public int lightOffset(int c); public int lightCount(int c); public int indexListSize(); public int lightIndex(int i); public long lastAabbTests()
+    public double[] shadeClustered(x, y, z, nx, ny, nz, double[] out); public double[] shadeReference(x, y, z, nx, ny, nz, double[] out)
+}
+
+public final class ReversedZDepth {
+    public static final int GL_LOWER_LEFT, GL_ZERO_TO_ONE, GL_NEGATIVE_ONE_TO_ONE, GL_GREATER, GL_LESS; public static final float CLEAR_DEPTH = 0f;
+    public interface DepthStateBackend { void clipControl(int origin, int depthMode); void depthFunc(int func); void clearDepth(double depth) }
+    public static final class RecordingBackend implements DepthStateBackend { List<String> calls() }
+    public static final class LwjglBackend implements DepthStateBackend { static boolean isSupported() }   // GL 4.5 / ARB_clip_control
+    public static void apply(DepthStateBackend backend); public static GpuTextureFormat depthFormat()
+    public static float[] infiniteProjection(double fovY, double aspect, double near)
+    public static float[] finiteProjection(double fovY, double aspect, double near, double far)
+    public static float[] conventionalProjection(double fovY, double aspect, double near, double far)
+    public static float[] multiply(float[] a, float[] b)
+    public enum DepthMode { REVERSED_FLOAT32, CONVENTIONAL_FLOAT32, CONVENTIONAL_UNORM24 }
+    public static final class DepthBuffer { DepthBuffer(int w, int h, DepthMode m); void clear(); void drawTriangle(float[] viewProj, float[] a, float[] b, float[] c, int id); int id(x, y); float depth(x, y); int width(); int height() }
+}
+
+public final class CascadedShadowMaps {
+    public static final int CASCADE_COUNT = 4; public static final double RADIUS_QUANTUM = 1.0 / 16.0; public static final String FRAGMENT_SHADER_GLSL;
+    public interface CasterScene { double firstHit(Vec3 origin, Vec3 direction, double maxT) }
+    public record Cascade(double splitNear, double splitFar, double radius, double texelSize, double originU, double originV, double depthNear, double depthRange)
+    public CascadedShadowMaps(int resolution, double lambda, double casterMargin)
+    public CascadedShadowMaps texelSnapping(boolean enabled)
+    public static double[] computeSplits(double near, double far, int count, double lambda)
+    public void update(Vec3 cameraPos, Vec3 forward, double fovY, double aspect, double near, double far, Vec3 lightDirection, CasterScene scene)
+    public int selectCascade(double viewDepth); public Cascade cascade(int i); public int resolution()
+    public int texelOf(int cascade, Vec3 worldPos); public int shadowed(Vec3 worldPos, double viewDepth, double bias)   // 1/0/-1
+}
+
+public final class VirtualCamera {
+    public record State(Vec3 position, Quat rotation, double fovDegrees, double focusDistance, double aperture) { State blend(State target, double t) }
+    public VirtualCamera(String name, int priority, State state)
+    public String name(); public int priority(); public void setPriority(int p); public boolean isEnabled(); public void setEnabled(boolean v)
+    public State state(); public void setState(State s)
+}
+
+public final class CameraBrain {
+    public enum BlendCurve { CUT, LINEAR, EASE_IN_OUT, EASE_IN, EASE_OUT; double apply(double t) }
+    public CameraBrain(BlendCurve curve, double blendSeconds)
+    public void register(VirtualCamera c); public boolean unregister(VirtualCamera c); public void update(double dt)
+    public VirtualCamera liveCamera(); public VirtualCamera.State output(); public boolean isBlending(); public double blendProgress()
+    public float[] viewMatrix(float[] out); public float[] projectionMatrix(double aspect, double near, double far, float[] out)
+    public void applyTo(Camera3D camera)
+}
+```
+Hinweise: Alle Welle-17-Typen sind headless CPU-Referenzen bzw. Planer. Weder `FrameGraph3D` noch Forward+, Reversed-Z
+oder CSM sind bisher in `RenderPipeline3D` verdrahtet (keine FBO-/SSBO-Erzeugung, kein `glClipControl`-Aufruf im
+Laufzeitpfad); `ReversedZDepth.LwjglBackend` braucht einen GL-4.5-Kontext oder `ARB_clip_control`.

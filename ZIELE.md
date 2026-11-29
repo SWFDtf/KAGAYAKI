@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.116** offene Ziele (`[ ]`) (**85** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.112** offene Ziele (`[ ]`) (**89** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 101 | 72 | 173 |
+| `[P0]` | 105 | 68 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.106** | **5.116** | **6.222** |
+| **Summe** | **1.110** | **5.112** | **6.222** |
 
 ## Legende
 
@@ -739,7 +739,7 @@
 - [ ] **#1423** `[P0]` `de.swfdtf.graphics` — **2D-Deferred-G-Buffer-Pipeline (`Deferred2DRenderer`):** Rendert Albedo, Normal-Map, Roughness/Metallic/Specular, Emission und Depth/Height über ein Multi-Render-Target-Setup für physikalische 2D-Beleuchtung. *Akzeptanz:* MRT-Ausgabe füllt alle 4 Color-Attachments in einem Geometrie-Pass ohne Banding bei 16-Bit-Normalen.
 - [ ] **#1424** `[P0]` `de.swfdtf.graphics` — **2D-Radiance-Cascades-Global-Illumination (`RadianceCascadesGI`):** Berechnet indirekte 2D-Lichtstreuung und weiche Flächenschatten über winkel- und distanzgestaffelte Raymarching-Kaskaden in Echtzeit. *Akzeptanz:* 6-Kaskaden-GI-Pass auf 1920x1080 benötigt unter 2,5 ms GPU-Zeit und erzeugt penumbra-konsistente Farbblutung ohne Light-Leaks.
 - [ ] **#1425** `[P0]` `de.swfdtf.graphics` — **AZDO-Instanced-Sprite-Pipeline (`MultiDrawIndirectBatcher`):** Bündelt über 100.000 Sprites via `glMultiDrawArraysIndirect`, `GL_TEXTURE_2D_ARRAY`-Indirektion und persistent gemapptem Triple-Buffer-SSBO. *Akzeptanz:* Render-Benchmark mit 100.000 dynamischen Sprites erreicht >= 120 FPS bei genau 1 Draw-Call pro Material-Bucket.
-- [ ] **#1426** `[P0]` `de.swfdtf.graphics` — **SPIR-V-Shader-Cross-Compiler-Pipeline (`ShaderTranspiler`):** Kompiliert einheitliche GLSL-4.50- und `.vjava`-Shader-Quellen via `shaderc` und SPIRV-Cross verlustfrei für OpenGL Core, Vulkan und Compute-Pässe. *Akzeptanz:* Deterministische Round-Trip-Kompilierung aller Engine-Core-Shader erzeugt Exit-Code 0 im CLI-Validator unter macOS, Linux und Windows.
+- [x] **#1426** `[P0]` `de.swfdtf.graphics` — **SPIR-V-Shader-Cross-Compiler-Pipeline (`ShaderTranspiler`):** Kompiliert einheitliche GLSL-4.50- und `.vjava`-Shader-Quellen via `shaderc` und SPIRV-Cross verlustfrei für OpenGL Core, Vulkan und Compute-Pässe. *Akzeptanz:* Deterministische Round-Trip-Kompilierung aller Engine-Core-Shader erzeugt Exit-Code 0 im CLI-Validator unter macOS, Linux und Windows.
 - [x] **#1427** `[P0]` `de.swfdtf.math` — **JFA-GPU-Signed-Distance-Field-Generator (`JumpFloodSDF2D`):** Berechnet in O(log N) Compute-Passes ein globales 2D-Distanzfeld aus allen Licht-Occludern und Kollisions-Sprites. *Akzeptanz:* Maximaler Distanzfehler gegenüber exakter CPU-Brute-Force-Referenz auf 1024x1024 beträgt höchstens 1,0 px.
 - [ ] **#1428** `[P1]` `de.swfdtf.graphics` — **Texture-Atlas-Streaming mit PBO-Fence-Ring (`AsyncAtlasStreamer`):** Streamt gekachelte 4K-Atlas-Pages asynchron über Pixel Buffer Objects und `glFenceSync` ohne Render-Thread-Stalls. *Akzeptanz:* Während eines kontinuierlichen 200-MB-Atlas-Streams treten 0 Frame-Spikes > 2 ms im Render-Thread auf.
 - [ ] **#1429** `[P1]` `de.swfdtf.graphics` — **KTX2- & Basis-Universal-GPU-Textur-Transcoder (`CompressedTextureLoader`):** Dekodiert BPTC/BC7, ASTC und ETC2 direkt in komprimierte GPU-Formate zur massiven Reduktion von VRAM-Belegung und Bandbreite. *Akzeptanz:* VRAM-Verbrauch einer 20-Szenen-Suite sinkt gegenüber unkomprimiertem RGBA8 um mindestens 70 % bei PSNR >= 40 dB.
@@ -1028,11 +1028,11 @@
 
 ### Ausbau v2.x–v3.x (`#1622`–`#1821`): Clustered/Deferred Shading, Cascaded Shadows, Volumetric Fog, Kamera-Rigs & 2.5D-Compositing
 
-- [ ] **#1622** `[P0]` `de.swfdtf.graphics` — **RenderGraph-3D Pass-Scheduler mit automatischem FBO-Aliasing:** Deklarativer FrameGraph für 3D-Render-Pässe (Depth, Shadow, Forward+/GBuffer, Volumetric, PostFX) mit Lebensdauer-Analyse und transienter Textur-Wiederverwendung. *Akzeptanz:* JUnit-Graph-Compiler weist nicht überlappenden Render-Targets identische physische Textur-Handles zu und spart ≥ 35 % VRAM.
-- [ ] **#1623** `[P0]` `de.swfdtf.core` — **Double-Buffered RenderSnapshot-Extraktion zwischen Simulation und Render-Thread:** Entkoppelt 3D-Szenengraph-Updates strikt von der GPU-Kommando-Übermittlung über unveränderliche Frame-Snapshots mit Arena-Allokator. *Akzeptanz:* Gleichzeitige Szenen-Mutationen während eines 1.000-Frame-Stresstests erzeugen 0 Data-Races und 0 Heap-Allokationen im Render-Pfad.
+- [x] **#1622** `[P0]` `de.swfdtf.graphics` — **RenderGraph-3D Pass-Scheduler mit automatischem FBO-Aliasing:** Deklarativer FrameGraph für 3D-Render-Pässe (Depth, Shadow, Forward+/GBuffer, Volumetric, PostFX) mit Lebensdauer-Analyse und transienter Textur-Wiederverwendung. *Akzeptanz:* JUnit-Graph-Compiler weist nicht überlappenden Render-Targets identische physische Textur-Handles zu und spart ≥ 35 % VRAM.
+- [x] **#1623** `[P0]` `de.swfdtf.core` — **Double-Buffered RenderSnapshot-Extraktion zwischen Simulation und Render-Thread:** Entkoppelt 3D-Szenengraph-Updates strikt von der GPU-Kommando-Übermittlung über unveränderliche Frame-Snapshots mit Arena-Allokator. *Akzeptanz:* Gleichzeitige Szenen-Mutationen während eines 1.000-Frame-Stresstests erzeugen 0 Data-Races und 0 Heap-Allokationen im Render-Pfad.
 - [ ] **#1624** `[P0]` `de.swfdtf.graphics` — **Clustered Forward+ Lighting-Pipeline (3D-Froxel-Lichtgitter):** Unterteilt das Kamera-Frustum in 16×9×24 View-Space-Cluster und weist bis zu 1.024 Punkt-/Spotlichter pro Frame via kompakter Light-Index-List zu. *Akzeptanz:* 256 gleichzeitige dynamische Punktlichter rendern auf Mittelklasse-GPU in < 4 ms bei identischer Ausleuchtung zur Referenz.
 - [ ] **#1625** `[P0]` `de.swfdtf.graphics` — **Reversed-Z Floating-Point Depth-Buffer (`GL_CLIP_CONTROL` Zero-to-One):** Invertiert das Z-Mapping (`1.0` near bis `0.0` far) in `GL_DEPTH_COMPONENT32F` für gleichmäßige Tiefenpräzision über Kilometer-Szenen hinweg. *Akzeptanz:* Zwei 0,5 mm auseinanderliegende Koplanar-Flächen in 500 m Distanz zeigen 0 Z-Fighting-Pixel.
-- [ ] **#1626** `[P0]` `de.swfdtf.graphics` — **Cascaded Shadow Maps (CSM) mit Stabilized Texel-Snapping:** Berechnet 4 logarithmisch-linear gemischte Frustum-Kaskaden inklusive World-Space-Texel-Raster-Ausrichtung zur Vermeidung von Kantenflimmern. *Akzeptanz:* Langsame Kameraschwenks verursachen < 1 % Schattenkanten-Pixel-Varianz zwischen aufeinanderfolgenden Frames.
+- [x] **#1626** `[P0]` `de.swfdtf.graphics` — **Cascaded Shadow Maps (CSM) mit Stabilized Texel-Snapping:** Berechnet 4 logarithmisch-linear gemischte Frustum-Kaskaden inklusive World-Space-Texel-Raster-Ausrichtung zur Vermeidung von Kantenflimmern. *Akzeptanz:* Langsame Kameraschwenks verursachen < 1 % Schattenkanten-Pixel-Varianz zwischen aufeinanderfolgenden Frames.
 - [ ] **#1627** `[P0]` `de.swfdtf.graphics` — **VirtualCamera-Brain mit Priority-Stack und deterministischem State-Blending:** Zentraler Kamera-Koordinator, der aktive `VirtualCamera`-Instanzen nach Priorität wählt und Position, Rotation, FOV und DoF per Ease-Kurve überblendet. *Akzeptanz:* Prioritätswechsel zwischen zwei Kameras liefert bei festem `dt` bit-identische Kameramatrizen über alle Plattformen.
 - [ ] **#1628** `[P1]` `de.swfdtf.graphics` — **Hierarchical-Z (Hi-Z) Depth-Pyramid-Generierung (Max-Depth-Mips):** Erstellt nach dem Depth-Pre-Pass eine log2-Mip-Kette mit konservativen Maximal-Tiefenwerten für GPU-Occlusion-Culling und SSR-Raymarching. *Akzeptanz:* Jeder Texel in Mip `k+1` entspricht exakt dem konservativen `min/max` der 4 Vorgänger-Texel (unter Reversed-Z verifiziert).
 - [ ] **#1629** `[P1]` `de.swfdtf.graphics` — **Two-Phase Hi-Z Occlusion-Culling für verdeckte 3D-Geometrie:** Prüft Mesh-AABBs gegen den Vorframe-Hi-Z-Puffer, zeichnet sichtbare Objekte, aktualisiert Hi-Z und rendert neu enthüllte Nachzügler in Phase 2 ohne Popping. *Akzeptanz:* Eine verdeckte Innenraum-Szene hinter einer Wand reduziert effektive Draw-Calls um ≥ 70 % bei 0 sichtbaren Fehlaussortierungen.
