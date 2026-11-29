@@ -1960,6 +1960,8 @@ public final class VJavaAst {
      * @param defaultVariables   default variable declarations
      * @param configValues       declarative {@code config:} key-value entries
      * @param includes           declared {@code include} script paths
+     * @param coreDeclarations   typed vJava core declarations ({@code module}, {@code import}, {@code def},
+     *                           {@code record}, {@code enum} …; {@code #1022}–{@code #1026})
      */
     public record ScriptFileAst(
             Path filePath,
@@ -1973,8 +1975,43 @@ public final class VJavaAst {
             List<JavaBlockNode> topLevelJavaBlocks,
             List<SetVarStatement> defaultVariables,
             Map<String, String> configValues,
-            List<String> includes
+            List<String> includes,
+            List<CoreDeclaration> coreDeclarations
     ) {
+        /**
+         * Backwards-compatible 12-argument constructor without typed core declarations.
+         *
+         * @param filePath           source file path
+         * @param characters         character definitions
+         * @param images             standalone image definitions
+         * @param layeredImages      layered image definitions
+         * @param transforms         ATL transform definitions
+         * @param labels             label definitions
+         * @param screens            UI screen definitions
+         * @param translations       translation blocks
+         * @param topLevelJavaBlocks top-level embedded Java blocks
+         * @param defaultVariables   default variable declarations
+         * @param configValues       declarative {@code config:} key-value entries
+         * @param includes           declared {@code include} script paths
+         */
+        public ScriptFileAst(
+                Path filePath,
+                List<CharacterDef> characters,
+                List<ImageDef> images,
+                List<LayeredImageDef> layeredImages,
+                List<TransformDef> transforms,
+                List<LabelNode> labels,
+                List<ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                Map<String, String> configValues,
+                List<String> includes
+        ) {
+            this(filePath, characters, images, layeredImages, transforms, labels, screens,
+                    translations, topLevelJavaBlocks, defaultVariables, configValues, includes, List.of());
+        }
+
         /**
          * Backwards-compatible 10-argument constructor without {@code config:} or {@code include} metadata.
          *
@@ -2002,7 +2039,7 @@ public final class VJavaAst {
                 List<SetVarStatement> defaultVariables
         ) {
             this(filePath, characters, images, layeredImages, transforms, labels, screens,
-                    translations, topLevelJavaBlocks, defaultVariables, Map.of(), List.of());
+                    translations, topLevelJavaBlocks, defaultVariables, Map.of(), List.of(), List.of());
         }
 
         /** Copies all AST collection lists and maps defensively. */
@@ -2019,7 +2056,22 @@ public final class VJavaAst {
             configValues = configValues != null ? Collections.unmodifiableMap(new LinkedHashMap<>(configValues))
                     : Map.of();
             includes = includes != null ? List.copyOf(includes) : List.of();
+            coreDeclarations = coreDeclarations != null ? List.copyOf(coreDeclarations) : List.of();
         }
+    }
+
+    /**
+     * Typed vJava core declaration ({@code module}, {@code import}, {@code from}, {@code export}, {@code pub},
+     * {@code def}, {@code async def}, {@code record}, {@code struct}, {@code enum}, {@code sealed enum},
+     * {@code let}, {@code var}) captured verbatim from a {@code .vjava} file and parsed by
+     * {@link VJavaCoreParser} ({@code #1022}–{@code #1026}).
+     *
+     * @param keyword    leading keyword of the declaration
+     * @param source     reconstructed source text including its indented body
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number of the first line
+     */
+    public record CoreDeclaration(String keyword, String source, String sourceFile, int lineNumber) {
     }
 
     /**

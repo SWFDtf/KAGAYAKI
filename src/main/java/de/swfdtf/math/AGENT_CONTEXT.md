@@ -1,7 +1,7 @@
 # Package `de.swfdtf.math` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`).
+Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`) sowie die allokationsfreie, plattformübergreifend bitreproduzierbare 2D-Schicht `KagayakiMath2D` (`#1027`).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Paketabhängigkeiten (nutzt ausschließlich `java.util.*`).
@@ -20,6 +20,11 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `Vec3` | `record` | Deterministischer 3D-Vektor (`double`, FMA-frei) mit Arithmetik, Kreuzprodukt, Normierung und Interpolation (`#3627`). |
 | `Quat` | `record` | Deterministisches Einheitsquaternion: Hamilton-Produkt, Rotation, normierte Exponentialabbildung, Integration, `nlerp`, Rotationsmatrix (`#3627`). |
 | `Mat3` | `record` | Deterministische 3×3-Matrix: Produkt, Transponierte, Inverse, Skew-Symmetric-Matrix und Welt-Trägheitstensor `R·I·Rᵀ` (`#3627`). |
+| `KagayakiMath2D` | `final class` | Deterministische, allokationsfreie 2D-Kinematik/Spline/Vektor-Mathematik mit eigenen fdlibm-Kernen `sin`/`cos`/`atan`/`atan2`, Kurvenkernen (`cubicBezier`, `quadraticBezier`, `catmullRom`, `hermite`) und FNV-1a-Bit-Hash (`#1027`). |
+| `KagayakiMath2D.Vec2` | `final class` | Veränderlicher `double`-2D-Vektor (In-Place-Operationen, liefern `this`). |
+| `KagayakiMath2D.Mat3x2` | `final class` | Affine 2D-Matrix (`setTrs`, `mul`, `invert`, `transformPoint`/`transformVector`). |
+| `KagayakiMath2D.Rotor2D` | `final class` | Normierter 2D-Rotor (`setAngle`, `mul`, `rotate`, `nlerp`, `integrate`, `angle`). |
+| `KagayakiMath2D.Kinematic2D` | `final class` | Kinematischer Körper (Position, Geschwindigkeit, Rotor, Winkelgeschwindigkeit) mit semi-implizitem Euler-`step`. |
 
 ## Öffentliche API-Signaturen
 
@@ -223,6 +228,28 @@ public Mat3 inverse()
 public double trace()
 public boolean isFinite()
 ```
+
+### `KagayakiMath2D`
+```java
+public final class KagayakiMath2D {
+    public static double sin(double x); public static double cos(double x)
+    public static double atan(double x); public static double atan2(double y, double x)
+    public static double cubicBezier(double p0, double p1, double p2, double p3, double t)
+    public static Vec2 cubicBezier(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, double t, Vec2 out)
+    public static double cubicBezierDerivative(double p0, double p1, double p2, double p3, double t)
+    public static Vec2 quadraticBezier(Vec2 p0, Vec2 p1, Vec2 p2, double t, Vec2 out)
+    public static double catmullRom(double p0, double p1, double p2, double p3, double t)
+    public static Vec2 catmullRom(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, double t, Vec2 out)
+    public static double hermite(double p0, double m0, double p1, double m1, double t)
+    public static long hashSeed(); public static long hash(long h, double v); public static long hash(long h, Vec2 v)
+
+    public static final class Vec2 { public double x, y; set, add, sub, scale, addScaled, dot, cross, lengthSquared, length, normalize, perp, lerp }
+    public static final class Rotor2D { public double s, b; setAngle, identity, set, mul, normalize, angle, rotate, nlerp, integrate }
+    public static final class Mat3x2 { public double m00, m01, m10, m11, tx, ty; identity, set, setTrs, mul, determinant, invert, transformPoint, transformVector }
+    public static final class Kinematic2D { public final Vec2 position, velocity; public final Rotor2D rotation; public double angularVelocity, linearDamping; public void step(Vec2 acceleration, double angularAcceleration, double dt) }
+}
+```
+Determinismus: nur IEEE-754-Grundoperationen, `Math.sqrt`/`Math.rint` (exakt spezifiziert), eigene fdlibm-Polynomkerne (Cody-Waite-Reduktion bis `|x| < 823549`, darüber `StrictMath`); kein FMA, keine `Math.sin`-Intrinsics.
 
 ## Architektur-Hinweise
 - **Determinismus (`#3627`)**: `Vec3`/`Quat`/`Mat3` verwenden nie `Math.fma`, summieren in fester Reihenfolge und nutzen

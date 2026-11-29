@@ -238,6 +238,7 @@ public final class VJavaParser {
         List<SetVarStatement> defaultVariables = new ArrayList<>();
         Map<String, String> configValues = new LinkedHashMap<>();
         List<String> includes = new ArrayList<>();
+        List<VJavaAst.CoreDeclaration> coreDeclarations = new ArrayList<>();
 
         while (!isAtEnd()) {
             Token token = peek();
@@ -267,7 +268,13 @@ public final class VJavaParser {
                             case "screen" -> screens.add(parseScreenDef(token));
                             case "translate" -> translations.add(parseTranslateBlock(token));
                             case "label" -> labels.add(parseLabelNode(token));
-                            default -> throw error(token, "Unexpected top-level declaration: '" + text + "'");
+                            default -> {
+                                if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)) {
+                                    coreDeclarations.add(parseCoreDeclaration(token, keyword));
+                                } else {
+                                    throw error(token, "Unexpected top-level declaration: '" + text + "'");
+                                }
+                            }
                         }
                     }
                 }
@@ -291,8 +298,40 @@ public final class VJavaParser {
                 topLevelJavaBlocks,
                 defaultVariables,
                 configValues,
-                includes
+                includes,
+                coreDeclarations
         );
+    }
+
+    /**
+     * Captures a typed vJava core declaration (including its indented body) verbatim and validates it with
+     * {@link VJavaCoreParser}. Strictly additive: these keywords were previously rejected at top level.
+     */
+    private VJavaAst.CoreDeclaration parseCoreDeclaration(Token token, String keyword) {
+        StringBuilder sb = new StringBuilder(token.text());
+        int baseIndent = token.indentColumns();
+        int lastLine = token.lineNumber();
+        if (!isAtEnd() && peek().type() == TokenType.INDENT) {
+            int depth = 0;
+            do {
+                Token t = consume();
+                switch (t.type()) {
+                    case INDENT -> depth++;
+                    case DEDENT -> depth--;
+                    case LINE -> {
+                        sb.append("\n".repeat(Math.max(1, t.lineNumber() - lastLine)));
+                        sb.append(" ".repeat(Math.max(0, t.indentColumns() - baseIndent))).append(t.text());
+                        lastLine = t.lineNumber();
+                    }
+                    case JAVA_BLOCK -> throw error(t, "Native Java blocks are not allowed inside vJava core "
+                            + "declarations");
+                    case EOF -> throw error(token, "Unterminated vJava core declaration");
+                }
+            } while (depth > 0);
+        }
+        String source = sb.toString();
+        VJavaCoreParser.parse(token.sourceFile(), source, token.lineNumber());
+        return new VJavaAst.CoreDeclaration(keyword, source, token.sourceFile(), token.lineNumber());
     }
 
     private Map<String, String> parseConfigBlock(Token token) {

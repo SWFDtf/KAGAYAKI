@@ -3,12 +3,17 @@
 ## Zweck des Pakets
 Vollständige `.vjava`-Skript-Pipeline von KAGAYAKI (Meilenstein M3 + M4): einrückungsbasierter Lexer (`VJavaLexer`), rekursiv-absteigender AST-Parser (`VJavaParser` / `VJavaAst`), rekursiver Projekt- und Asset-Scanner (`ProjectScanner`), In-Memory-Java-21-Compiler über `javax.tools.JavaCompiler` für `@->{ ... }<<`-Blöcke und benutzerdefinierte Klassen (`JavaBlockCompiler`, `VJavaExecutable`, `VJavaCompileException`), Expressions- und Bedingungs-Evaluator (`ConditionEvaluator`), die nicht-blockierende State-Machine-Skript-Laufzeit (`ScriptRuntime`) sowie der M4-Sitzungskoordinator (`ScriptSession`) für 4-Tier-Persistenz, deterministisches Rollback/Roll-Forward, `HistoryLog`, Save/Load, Lokalisierung und Meta-Progression.
 
+Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache**, die strikt additiv neben den VN-Deklarationen in `.vjava`-Dateien steht (Top-Level-Schlüsselwörter `module`, `import`, `from`, `export`, `pub`, `def`, `async def`, `record`, `struct`, `enum`, `sealed enum`, `let`, `var`; vorher waren diese Zeilen ein Syntaxfehler): `VJavaParser` erfasst sie als `VJavaAst.CoreDeclaration`, `VJavaCoreParser` baut daraus `VJavaCoreAst`, `VJavaModuleSystem` linkt Module (Sichtbarkeit, Zyklen), `VJavaTypeChecker` prüft bidirektional mit Hindley-Milner-Inferenz, `VJavaCoreInterpreter` führt aus (Records/Enums als `VJavaAdtValue`, Coroutines über `CoroutineScheduler`) und `VJavaBytecodeEmitter` übersetzt die skalare Teilsprache über `VJavaSsaIr` und den eigenen `VJavaClassWriter` direkt in JVM-21-Bytecode.
+
+**Warum ein eigener Class-File-Writer (`#1026`)?** Die Class-File-API `java.lang.classfile` ist erst in Java 24 final (22/23 Preview) und unter Java 21 nicht verfügbar; ASM o. Ä. wären neue Abhängigkeiten, `javac` widerspricht der Anforderung „ohne externen `javac`-Aufruf“. `VJavaClassWriter` schreibt daher Konstantenpool, `Code` und `StackMapTable` selbst. Statt `ClassFile.of().verify(...)` prüft `VJavaBytecodeEmitter.verify` die Klasse durch Laden und Linken mit dem HotSpot-Typprüf-Verifier.
+
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`ProjectDescriptor` in `VJavaAst`, `ProjectScanner`, `ScriptSession`; `EngineAPI`, `EngineConfig` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`)
 - `de.swfdtf.graphics` (`SceneController`, `SceneGraph`, `SpriteNode`, `TextTagParser` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`; `TextureManager` in `ScriptSession`)
 - `de.swfdtf.math` (`Transform2D`, `ScreenShake` in `JavaBlockCompiler`, `ScriptRuntime`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `SimpleStateStore`, `SimplePersistentAccess` in `VJavaExecutable`, `JavaBlockCompiler`, `ConditionEvaluator`, `ScriptRuntime`; `LocalizationManager`, `SaveSlotData` in `ScriptRuntime`, `ScriptSession`; `LocalizationManager`, `TranslationEntry` in `VJavaLocalizationBridge`; `RevertableStateStore`, `PersistentState`, `PreferencesState`, `SessionState`, `HistoryLog`, `SaveManager`, `AchievementManager`, `GalleryManager`, `EndingsManager` in `ScriptSession`)
 - JDK-Module: `javax.tools.*` (`JavaCompiler`, `ForwardingJavaFileManager`, `DiagnosticCollector`) in `JavaBlockCompiler` und `VJavaCompileException`.
+- JDK: `java.lang.invoke.*` (`MethodHandle`, `MethodHandles`, `MethodType`) in `VJavaBytecodeEmitter`; die vJava-Kernsprache (`VJavaCore*`, `VJavaTypeChecker`, `VJavaModuleSystem`, `CoroutineScheduler`, `VJavaSsaIr`, `VJavaClassWriter`, `VJavaBytecodeEmitter`) hat keine Abhängigkeiten außerhalb des eigenen Pakets.
 
 ## Enthaltene Typen
 
@@ -61,6 +66,19 @@ Vollständige `.vjava`-Skript-Pipeline von KAGAYAKI (Meilenstein M3 + M4): einr�
 | `ScriptCoverageTracker` | `final class` | Laufzeit-Coverage-Tracker für Statement- und Branch-Abdeckung je `.vjava`-Datei. |
 | `VJavaDslReferenceGenerator` | `final class` | Automatischer Markdown-Referenz-Generator inklusive Parse-Verifikation für jedes `VJavaAst.Statement`. |
 | `CompiledScriptBundle` | `final class` | CRC32-geschützte Binärserialisierung voraufgelöster Labels und vorkompilierter JVM-Bytecode-Pakete für `.vpak`-Sofortstart ohne `javac` (`#0080`). |
+| `VJavaAst.CoreDeclaration` | `record` | Unverändert erfasste Kerndeklaration (`keyword`, rekonstruierter `source` inkl. eingerücktem Rumpf, `sourceFile`, `lineNumber`); neue 13. Komponente `coreDeclarations` von `ScriptFileAst` (12-Argument-Konstruktor bleibt erhalten). |
+| `VJavaCoreAst` | `final class` | AST der Kernsprache: `Pos`, `TypeRef` (`NamedTypeRef`, `FunctionTypeRef`), `ModuleUnit`, `ImportDecl`/`ImportItem`, `Decl` (`FunctionDecl`, `RecordDecl`+`RecordKind`, `EnumDecl`+`VariantDecl`, `LetDecl`, `ExportDecl`), `Stmt` (`LetStmt`, `AssignStmt`, `FieldAssignStmt`, `ExprStmt`, `ReturnStmt`, `IfStmt`/`CondBranch`, `WhileStmt`), `Expr` (Literale, `Name`, `FieldAccess`, `Call`, `Lambda`, `Binary`, `Unary`, `IfExpr`, `Match`/`MatchArm`, `Await`) und `Pattern` (`WildcardPattern`, `BindPattern`, `LiteralPattern`, `CtorPattern`) (`#1022`–`#1025`). |
+| `VJavaCoreParser` | `final class` | Parser der Kernsprache auf Basis von `VJavaLexer` (Zeilen/Einrückung) plus Zeilen-Tokenizer; `parse`, `parseScriptFile`, `defaultModuleName`, `TOP_LEVEL_KEYWORDS`. |
+| `VJavaDiagnostic` | `record` | Diagnose (`Code`, `Severity`, Meldung, Position); `VJavaDiagnostic.Code` (u. a. `TYPE_MISMATCH`, `CYCLIC_MODULE_IMPORT`, `SYMBOL_NOT_EXPORTED`, `NON_EXHAUSTIVE_MATCH`, `AWAIT_POSITION`, `UNSUPPORTED_BYTECODE`), `VJavaDiagnostic.Severity`, Ausnahme `VJavaDiagnostic.CompilationFailure`. |
+| `VJavaType` | `sealed interface` | Semantische Typen: `Con` (Primitive `Int`/`Float`/`Bool`/`String`/`Unit`, `Async[T]`, ADTs), `Fun`, veränderliche Typvariable `Var` mit `Constraint` (`ORDERED`/`ADDABLE`/`NUMERIC`), `Scheme`; `prune`, `resolve`, `show` (`#1022`). |
+| `VJavaTypeChecker` | `final class` | Bidirektionaler Typprüfer mit Hindley-Milner-Inferenz (Let-Ebenen, SCC-weise Generalisierung, Let-Polymorphie für lokale Lambdas, generische ADTs, Erschöpfungsprüfung); `VJavaTypeChecker.Result` mit `typeOf`, `scheme`, `exprType` (`#1022`). |
+| `VJavaModuleSystem` | `final class` | Linker: `LinkedModule` (Symboltabellen, Exporte, Namensräume), `SymbolRef`/`SymbolKind`, `Lookup`, `LinkResult`; Zyklenerkennung (`CYCLIC_MODULE_IMPORT`) und topologische Ordnung (`#1024`). |
+| `VJavaAdtValue` | `final class` | Laufzeitwert für `record`/`struct`/Enum-Variante mit `Descriptor`/`Kind` und struktureller `equals`/`hashCode` (`#1023`). |
+| `VJavaCoreInterpreter` | `final class` | Übersetzt Module in slot-adressierte Ausdrucksknoten und flache Op-Arrays (Stackless-Coroutine-Compiler) und führt sie aus; `fromSource`, `fromUnits`, `fromChecked`, `call`, `global`, `invoke`, `output`, `traceSnapshot` (`#1023`, `#1025`). |
+| `CoroutineScheduler` | `final class` | Deterministischer, einthreadiger Scheduler für `async def` (`spawn`, `update(dt)`, `activeCount`); `CoroutineScheduler.Coroutine` = Programmzähler + Slot-Frame (`#1025`). |
+| `VJavaSsaIr` | `final class` | SSA-IR nach Braun et al. (`Function`, `Block`, `Value`, `ValueKind`, `ValueType`, `TerminatorKind`, `Signatures`, `UnsupportedConstructException`) inkl. Trivial-Phi-Elimination, `dump`, `verifySingleAssignment` (`#1026`). |
+| `VJavaClassWriter` | `final class` | Minimaler Class-File-Writer (Version 65): Konstantenpool, `MethodWriter` mit `Label`-Sprungkorrektur, Stapeltiefe und `StackMapTable`-`full_frame`s (`#1026`). |
+| `VJavaBytecodeEmitter` | `final class` | Typgeprüfter AST → `VJavaSsaIr` → `.class`-Bytes ohne `javac`; `emit`, `verify`, `Emitted` (`define`, `handle`) (`#1026`). |
 
 ## Öffentliche API-Signaturen
 
@@ -391,3 +409,145 @@ public final class VJavaLocalizationBridge {
 - `Wasd3DInitStatement(double speed, double fovDegrees, String sourceFile, int lineNumber)` (`wasd3d_init [speed <s>] [fov <f>]`)
 - `Fog3DStatement(String colorHex, double density, double heightFalloff, String sourceFile, int lineNumber)` (`fog3d <hexColor> [density <d>] [falloff <f>]`)
 - `Material3DStatement(String targetId, String tintHex, double roughness, double metallic, String sourceFile, int lineNumber)` (`material3d <id> tint <hex> [roughness <r>] [metallic <m>]`)
+
+### `VJavaCoreParser`
+```java
+public final class VJavaCoreParser {
+    public static final Set<String> TOP_LEVEL_KEYWORDS
+    public static VJavaCoreAst.ModuleUnit parse(String sourceFile, String source)
+    public static VJavaCoreAst.ModuleUnit parse(String sourceFile, String source, int firstLine)
+    public static VJavaCoreAst.ModuleUnit parseScriptFile(VJavaAst.ScriptFileAst scriptFile)
+    public static String defaultModuleName(String sourceFile)
+}
+```
+Syntax (zeilen-/einrückungsbasiert): `module a.b`, `import a.b [as x]`, `from a.b import f, g as h`, `export f, g`, `[pub] [async] def f[T](x: T, y) -> R:` + Block bzw. `= expr`, `record P[T](x: T)`, `struct S(v: Int)`, `[sealed] enum E[T]:` + Varianten `V(f: T)`/`W`, `let`/`var`; Anweisungen `let`, `var`, Zuweisung, `s.f = e`, `return`, `if`/`elif`/`else`, `while`, `pass`; Ausdrücke mit `|| && == != < <= > >= + - * / %`, `!`, `-`, `await e`, Aufruf, Feld-/Modulzugriff, Lambdas `(x, y) => e` / `x => e`, `if c then a else b`, `match e:` + Zweige `Muster => e`. Builtins: `print`, `str`, `toFloat`, `toInt`, `sqrt`, `frame`, `sleep`, `trace`.
+
+### `VJavaModuleSystem`
+```java
+public final class VJavaModuleSystem {
+    public enum SymbolKind { FUNCTION, VALUE, CONSTRUCTOR, VARIANT, TYPE }
+    public record SymbolRef(String module, String name, SymbolKind kind, Object declaration, String ownerType) { public String key() }
+    public record Lookup(SymbolRef symbol, VJavaDiagnostic.Code error) { public boolean found() }
+    public static final class LinkedModule {
+        public String name(); public VJavaCoreAst.ModuleUnit unit(); public boolean exports(String name)
+        public Set<String> exportedNames(); public Map<String, SymbolRef> ownValues(); public Map<String, SymbolRef> ownTypes()
+        public boolean isNamespace(String alias); public Lookup lookupValue(String name); public Lookup lookupType(String name)
+        public Lookup lookupQualifiedValue(String alias, String name); public Lookup lookupQualifiedType(String alias, String name)
+    }
+    public record LinkResult(List<LinkedModule> modules, List<VJavaDiagnostic> diagnostics) { public boolean hasErrors(); public LinkedModule module(String name) }
+    public static LinkResult link(List<VJavaCoreAst.ModuleUnit> units)
+    public static LinkResult linkScriptFiles(List<VJavaAst.ScriptFileAst> files)
+    public static List<String> dependenciesOf(VJavaCoreAst.ModuleUnit unit)
+}
+```
+
+### `VJavaTypeChecker`
+```java
+public final class VJavaTypeChecker {
+    public static final Set<String> BUILTINS
+    public static Result check(VJavaModuleSystem.LinkResult linked)
+    public static Result checkUnits(List<VJavaCoreAst.ModuleUnit> units)
+    public static Result checkSource(String sourceFile, String source)
+    public static final class Result {
+        public List<VJavaDiagnostic> diagnostics(); public boolean hasErrors(); public boolean has(VJavaDiagnostic.Code code)
+        public VJavaModuleSystem.LinkResult link(); public VJavaType.Scheme scheme(String module, String name)
+        public String typeOf(String module, String name); public VJavaType exprType(VJavaCoreAst.Expr expr)
+    }
+}
+```
+
+### `VJavaType`
+```java
+public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaType.Var {
+    Con INT, FLOAT, BOOL, STRING, UNIT; String ASYNC
+    static Con async(VJavaType result); static VJavaType prune(VJavaType t); static VJavaType resolve(VJavaType t); static String show(VJavaType t)
+    record Con(String id, String displayName, List<VJavaType> args); record Fun(List<VJavaType> params, VJavaType result)
+    enum Constraint { NONE, ORDERED, ADDABLE, NUMERIC }; final class Var; record Scheme(List<Var> quantified, VJavaType body)
+}
+```
+
+### `VJavaDiagnostic`
+```java
+public record VJavaDiagnostic(Code code, Severity severity, String message, String sourceFile, int line, int column) {
+    public static VJavaDiagnostic error(Code code, String message, VJavaCoreAst.Pos pos)
+    public static VJavaDiagnostic warning(Code code, String message, VJavaCoreAst.Pos pos)
+    public static boolean hasErrors(List<VJavaDiagnostic> diagnostics)
+    public static final class CompilationFailure extends RuntimeException { public List<VJavaDiagnostic> diagnostics() }
+}
+```
+
+### `VJavaAdtValue`
+```java
+public final class VJavaAdtValue {
+    public enum Kind { RECORD, STRUCT, ENUM_VARIANT }
+    public record Descriptor(Kind kind, String typeName, String ctorName, List<String> fieldNames) { public int indexOf(String field) }
+    public VJavaAdtValue(Descriptor descriptor, Object... fields)
+    public Descriptor descriptor(); public String ctorName(); public int arity()
+    public Object get(int index); public Object get(String field); public void set(String field, Object value) // nur STRUCT
+}
+```
+
+### `VJavaCoreInterpreter`
+```java
+public final class VJavaCoreInterpreter {
+    public static final Object UNIT
+    public static VJavaCoreInterpreter fromSource(String sourceFile, String source)
+    public static VJavaCoreInterpreter fromUnits(List<VJavaCoreAst.ModuleUnit> units)
+    public static VJavaCoreInterpreter fromChecked(VJavaTypeChecker.Result checked)
+    public Object call(String module, String function, Object... args)   // async def → CoroutineScheduler.Coroutine
+    public Object global(String module, String name)
+    public Object invoke(Object callee, Object... args)
+    public List<String> output(); public long[] traceSnapshot(); public void clearTrace()
+}
+```
+Laufzeitwerte: `Long` (Int), `Double` (Float), `Boolean`, `String`, `UNIT`, `VJavaAdtValue`, Funktionswerte.
+
+### `CoroutineScheduler`
+```java
+public final class CoroutineScheduler {
+    public CoroutineScheduler()
+    public Coroutine spawn(VJavaCoreInterpreter interpreter, String module, String function, Object... args)
+    public void spawn(Coroutine co)
+    public void update(double dt)
+    public int activeCount(); public long tick()
+    public static final class Coroutine { public String name(); public boolean isDone(); public Object result(); public int programCounter() }
+}
+```
+
+### `VJavaSsaIr`
+```java
+public final class VJavaSsaIr {
+    public enum ValueType { INT, FLOAT, BOOL, VOID }   // J, D, Z, V
+    public enum ValueKind { CONST, PARAM, BINARY, COMPARE, NEGATE, NOT, BUILTIN, CALL, PHI }
+    public enum TerminatorKind { JUMP, BRANCH, RETURN }
+    public static Function build(VJavaCoreAst.FunctionDecl fd, VJavaTypeChecker.Result checked, Signatures signatures)
+    public static ValueType valueType(VJavaType type)
+    public static final class Function { name(); paramTypes(); returnType(); descriptor(); entry(); callees(); resolve(Value); isReplaced(Value); reversePostOrder(); livePhiCount(); verifySingleAssignment(); dump() }
+    public static final class Block; public static final class Value; public interface Signatures; public static final class UnsupportedConstructException
+}
+```
+
+### `VJavaClassWriter`
+```java
+public final class VJavaClassWriter {
+    public VJavaClassWriter(String internalName)
+    public int utf8(String); public int classRef(String); public int methodRef(String owner, String name, String descriptor)
+    public int longConstant(long); public int doubleConstant(double)
+    public MethodWriter method(int access, String name, String descriptor)
+    public byte[] toByteArray()
+    public static final class Label { public Label(); public int position() }
+    public static final class MethodWriter { op, var, ldc2, invokeStatic, jump, mark, frame, frameLocals, maxLocals, maxStack, position }
+}
+```
+
+### `VJavaBytecodeEmitter`
+```java
+public final class VJavaBytecodeEmitter {
+    public static Emitted emit(VJavaTypeChecker.Result checked, String module)
+    public static Optional<String> verify(String className, byte[] bytes)
+    public record Emitted(String className, byte[] bytes, Map<String, VJavaSsaIr.Function> functions, List<VJavaDiagnostic> diagnostics) {
+        public Class<?> define(); public MethodHandle handle(Class<?> type, String function)
+    }
+}
+```
+Übersetzt werden nur monomorphe Funktionen mit `Int`/`Float`/`Bool`-Parametern und `Int`/`Float`/`Bool`/`Unit`-Rückgabe aus der skalaren Teilsprache (Locals, Arithmetik, Vergleiche, `&&`/`||`, `if`, `while`, `return`, Modulfunktionsaufrufe, `toFloat`/`toInt`/`sqrt`); alles andere wird mit `UNSUPPORTED_BYTECODE` übersprungen und bleibt beim Interpreter.
