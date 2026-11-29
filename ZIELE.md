@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.150** offene Ziele (`[ ]`) (**51** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.149** offene Ziele (`[ ]`) (**52** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 67 | 106 | 173 |
+| `[P0]` | 68 | 105 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.072** | **5.150** | **6.222** |
+| **Summe** | **1.073** | **5.149** | **6.222** |
 
 ## Legende
 
@@ -154,7 +154,7 @@
 - [x] **#1024** `[P0]` `de.swfdtf.parser` — **Modulares Import- & Sichtbarkeitssystem (`module`, `import`, `export`, `pub`):** Kapselt `.vjava`-Skripte in explizite Pakete mit selektiven Imports, Namensraum-Aliasing, Sichtbarkeitsgrenzen und Zyklenerkennung. *Akzeptanz:* Zirkuläre Modulabhängigkeiten liefern Diagnosecode `CYCLIC_MODULE_IMPORT`; nicht-exportierte Symbole bleiben extern unzugänglich.
 - [x] **#1025** `[P0]` `de.swfdtf.parser` — **Stackless-Coroutine-Compiler & `async`/`await`-Laufzeit (`CoroutineScheduler`):** Übersetzt `async def`-Routinen und `await`-Suspensionspunkte in deterministische State-Machine-Frames ohne OS-Thread-Overhead. *Akzeptanz:* 1.000 parallele Coroutines schreiten pro `update(dt)` allokationsarm voran und wahren exakte Ausführungsreihenfolge.
 - [x] **#1026** `[P0]` `de.swfdtf.parser` — **Direkter JVM-21-Bytecode-Compiler via Class-File-API (`VJavaBytecodeEmitter`):** Übersetzt getypte `.vjava`-ASTs über eine SSA-Zwischenrepräsentation (IR) direkt in `.class`-Bytecode ohne externen `javac`-Aufruf. *Akzeptanz:* Generierte Klassen passieren `ClassFile.of().verify(...)` fehlerfrei und laufen um mindestens Faktor 5 schneller als AST-Interpretation.
-- [ ] **#1027** `[P0]` `de.swfdtf.math` — **Deterministische 2D-Kinematik-, Spline- & Vektor-Mathematikschicht (`KagayakiMath2D`):** Stellt allokationsfreie `Vec2`-, `Mat3x2`-, `Rotor2D`- und Kurvenkerne mit streng reproduzierbarer Arithmetik über JVM-Plattformen bereit. *Akzeptanz:* Cross-Plattform-Hash über 10.000 Iterationsschritte liefert auf macOS ARM64 und Linux x64 identische Bitmuster.
+- [x] **#1027** `[P0]` `de.swfdtf.math` — **Deterministische 2D-Kinematik-, Spline- & Vektor-Mathematikschicht (`KagayakiMath2D`):** Stellt allokationsfreie `Vec2`-, `Mat3x2`-, `Rotor2D`- und Kurvenkerne mit streng reproduzierbarer Arithmetik über JVM-Plattformen bereit. *Akzeptanz:* Cross-Plattform-Hash über 10.000 Iterationsschritte liefert auf macOS ARM64 und Linux x64 identische Bitmuster.
 - [ ] **#1028** `[P1]` `de.swfdtf.parser` — **Generische Typparameter & Trait-Bounds (`<T : Comparable + Clone>`):** Parametrisiert Structs, Enums, Funktionen und Interfaces über Typvariablen mit Mehrfach-Schranken und Varianzannotationen. *Akzeptanz:* Verletzung einer Typ-Schranke meldet Diagnosecode `UNSATISFIED_TYPE_BOUND` inklusive fehlender Trait-Signatur.
 - [ ] **#1029** `[P1]` `de.swfdtf.parser` — **Null-Safety & Flow-Sensitive Typverengung (`T?`, `?.`, `?:`, Smart Casts):** Trennt strikt zwischen nicht-nullbaren Typen `T` und optionalen Typen `T?` mit automatischem Smart-Cast nach `if x != null:`-Prüfungen. *Akzeptanz:* Ungeschützter Zugriff auf `T?` scheitert mit `NULLABLE_DEREF`; nach Null-Check akzeptiert der Checker Methoden auf `T`.
 - [ ] **#1030** `[P1]` `de.swfdtf.parser` — **Strukturelles Pattern Matching mit Destructuring & `when`-Guards:** Zerlegt Records, Tuples, Listen und Enum-Varianten im `match`-Ausdruck inklusive verschachtelter Bindings und Guard-Bedingungen. *Akzeptanz:* `PatternMatchTest` verifiziert geschachtelte Enum-Destrukturierung sowie Auswertung der `when`-Klausel in Deklarationsreihenfolge.
