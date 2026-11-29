@@ -6,10 +6,11 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineAPI`, `EngineApplication`, `EngineLogger`, `ProjectDescriptor`, `StudioBridge`; P0-Welle 5: `VfsSource` in `VpakVfsSource`, `RenderDevice`, `Gl33RenderDevice`, `Gles3RenderDevice`, `WebGl2RenderDevice`, `ShaderDialect` in `TargetTriple`/`TargetBuildPlanner`)
 - `de.swfdtf.audio` (`AudioDecoder`)
-- `de.swfdtf.graphics` (`FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`; P0-Welle 10: `OpenTypeFontFile`, `OpenTypeFontBuilder` in `FontSubsetterService`)
+- `de.swfdtf.graphics` (P0-Welle 15: `TerrainHeightmap` im World-Editor; `FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`; P0-Welle 10: `OpenTypeFontFile`, `OpenTypeFontBuilder` in `FontSubsetterService`)
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
 - `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`; P0-Welle 10: `CldrPluralRules`, `ProjectScanner`, `VJavaAst` in `Xliff21Bridge`)
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
+- `de.swfdtf.world` (`TileLayerStack`, `TileLayer` in `WorldEditorScene`/`WorldEditDelta`/`WorldEditorViewport`; P0-Welle 15)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -86,6 +87,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `KagayakiIr.KirParseException` | `final class` | Syntaxfehler im KIR-Text mit Zeilennummer. |
 | `FontSubsetterService` | `final class` | P0-Welle 10 (`#2626`): deterministisches TrueType-Subsetting für `.vpak`-Release-Builds (Codepoints aus `.vjava`/`tl/`/JSON + `DEFAULT_UI_CHARSET`), kompakte Glyph-Neunummerierung inkl. Composite-Komponenten, Neuschreiben von `cmap`/`glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`head`/`post`; Layout-Tabellen (`GSUB`/`GPOS`/`GDEF`/`kern`) werden verworfen, CFF unverändert; `SubsetResult`, `SubsetFont`. |
 | `Xliff21Bridge` | `final class` | P0-Welle 10 (`#2627`): bidirektionale XLIFF-2.1-Brücke für Dialoge/Menüoptionen mit Kontext-Notes, Segment-Status (`SegmentState`) und Inline-Tag-Schutz (`<pc>` für gepaarte, `<ph>` für eigenständige VN-Tags, Originaltext in `<originalData>`); Import mit `ph`/`pc`/`sc`/`ec`, `validateTags`, `toTranslateStringsBlock`; `Unit`, `Note`. |
+| `WorldEditorScene` | `final class` | P0-Welle 15 (`#3827`): Bearbeitungsdokument des World-Editors (Tilemap `TileLayerStack`, Höhenkarte `TerrainHeightmap`, Entities) mit `contentHash`. |
+| `WorldEditorScene.EditorEntity` | `record` | Platzierte Entity (ID, Name, Position, Yaw). |
+| `WorldEditDelta` | `sealed interface` | Umkehrbare Minimal-Änderung (`apply`, `revert`, `historyBytes`). |
+| `WorldEditDelta.TileRegion` / `WorldEditDelta.HeightRect` / `WorldEditDelta.EntityChange` | `record` | Tile-Region einer Ebene, Heightmap-Rechteck, Entity-Vorher/Nachher. |
+| `WorldEditCommandStack` | `final class` | Transaktionaler Undo/Redo-Stack (`begin`/`record`/`commit`/`rollback`) mit Byte-Obergrenze (Standard 64 MB). |
+| `WorldEditorViewport` | `final class` | Headless Viewport-Logik: Draufsicht-Kamera (Pan, Zoom um Cursor), Tile-Pinsel/-Radierer, Terrain-Sculpt, Entity platzieren/verschieben/drehen/löschen, Pinselstriche als Transaktion. |
 
 ## Öffentliche API-Signaturen
 
@@ -367,3 +374,48 @@ public final class Xliff21Bridge {
     public String toTranslateStringsBlock(List<Unit> units, String language)
 }
 ```
+
+### P0-Welle 15: World-Editor (`WorldEditorScene`, `WorldEditDelta`, `WorldEditCommandStack`, `WorldEditorViewport`, #3827)
+```java
+public final class WorldEditorScene {
+    public record EditorEntity(long id, String name, double x, double y, double z, float yaw)
+    public WorldEditorScene(TileLayerStack tiles, TerrainHeightmap heightmap)
+    public TileLayerStack tiles(); public TerrainHeightmap heightmap()
+    public EditorEntity entity(long id); public Collection<EditorEntity> entities(); public long allocateEntityId()
+    public void putEntity(EditorEntity e); public EditorEntity removeEntity(long id)   // ohne History
+    public long contentHash()
+}
+
+public sealed interface WorldEditDelta {
+    void apply(WorldEditorScene scene); void revert(WorldEditorScene scene); long historyBytes();
+    record TileRegion(int layer, int x, int y, int w, int h, short[] beforeIds, byte[] beforeFlags, short[] afterIds, byte[] afterFlags)
+    record HeightRect(int x, int z, int w, int h, float[] before, float[] after)
+    record EntityChange(long id, WorldEditorScene.EditorEntity before, WorldEditorScene.EditorEntity after)   // null = nicht vorhanden
+}
+
+public final class WorldEditCommandStack {
+    public static final long DEFAULT_MAX_HISTORY_BYTES = 64 MB;
+    public WorldEditCommandStack(WorldEditorScene scene[, long maxHistoryBytes])
+    public WorldEditorScene scene()
+    public void begin(String label); public boolean isOpen(); public void record(WorldEditDelta delta)
+    public boolean commit(); public void rollback(); public boolean undo(); public boolean redo()
+    public int undoSize(); public int redoSize(); public Optional<String> nextUndoLabel()
+    public long historyBytes(); public long maxHistoryBytes()
+}
+
+public final class WorldEditorViewport {
+    public WorldEditorViewport(WorldEditCommandStack history, int widthPx, int heightPx)
+    public void setCamera(double worldCenterX, double worldCenterZ, double pixelsPerUnit)
+    public void pan(double dxPx, double dyPx); public void zoomAt(double sx, double sy, double factor)
+    public double worldX(double sx); public double worldZ(double sy); public double screenX(double wx); public double screenY(double wz)
+    public double pixelsPerUnit()
+    public void beginStroke(String label); public boolean endStroke(); public void cancelStroke()
+    public int paintTiles(int layerIndex, double sx, double sy, int radiusTiles, int tileId, int tileFlags)
+    public int sculpt(double sx, double sy, double radiusUnits, float amount)
+    public long placeEntity(double sx, double sy, String name)
+    public boolean moveEntity(long id, double sx, double sy); public boolean rotateEntity(long id, float yawDegrees)
+    public boolean deleteEntity(long id)
+}
+```
+Hinweis: Der Viewport ist reine, headless testbare Editor-Logik; die Anbindung an Fenster A (`StudioWindowController`,
+Eingabe-Events, Zeichnen der Tilemap/Heightmap) steht noch aus.

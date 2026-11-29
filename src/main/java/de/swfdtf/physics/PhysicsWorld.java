@@ -99,6 +99,21 @@ public final class PhysicsWorld implements FixedStepSimulation {
     }
 
     /**
+     * Verschiebt den Koordinatenursprung der Welt (Floating-Origin-Rebasing, {@code #3823}): Alle Körper werden um
+     * {@code -offset} verschoben (Position und Vorgänger-Pose für die Render-Interpolation), ihre Broadphase-Proxies
+     * sofort nachgeführt. Geschwindigkeiten, Orientierungen und Manifolds (lokale Anker) bleiben unverändert.
+     *
+     * @param offset Verschiebung des Ursprungs in alten Weltkoordinaten
+     */
+    public void shiftOrigin(Vec3 offset) {
+        Vec3 delta = offset.negate();
+        for (RigidBody b : bodies) {
+            b.translate(delta);
+            broadphase.moveProxy(b.proxyId(), b.worldBounds(), Vec3.ZERO);
+        }
+    }
+
+    /**
      * Körper in ID-Reihenfolge.
      *
      * @return unveränderliche Sicht

@@ -20,7 +20,7 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 | :--- | :--- | :--- |
 | `FixedStepSimulation` | `@FunctionalInterface` | Vertrag einer festschrittigen Simulation (`step(double fixedDelta)`) (`#3622`). |
 | `FixedStepLoop` | `final class` | Accumulator-Loop: Nanosekunden-Akkumulator, `fixedDelta` (Standard 1/60 s), Max-Substep-Cap mit verworfener Zeit, `alpha()` für Render-Interpolation (`#3622`). |
-| `PhysicsWorld` | `final class` | Starrkörperwelt (`FixedStepSimulation`): Broadphase → Narrowphase → Manifolds → Solver → Integration, Iteration in Body-ID-Reihenfolge, Warm-Start-Statistik (`#3622`–`#3626`). |
+| `PhysicsWorld` | `final class` | Starrkörperwelt (`FixedStepSimulation`): Broadphase → Narrowphase → Manifolds → Solver → Integration, Iteration in Body-ID-Reihenfolge, Warm-Start-Statistik (`#3622`–`#3626`); `shiftOrigin` für Floating-Origin-Rebasing (`#3823`). |
 | `RigidBody` | `final class` | Starrkörper mit stabiler ID, Form, Masse/Trägheit (`R·I⁻¹·Rᵀ`), Pose, Pose-Historie und Interpolation (`#3622`). |
 | `Aabb` | `record` | Achsenparallele 3D-Box (Überlappung, Vereinigung, Fatten, Oberfläche für SAH) (`#3623`). |
 | `DynamicAabbTree` | `final class` | Inkrementeller BVH in Struct-of-Arrays mit Fat-Margin, Bewegungsvorhersage, SAH-Einfügen, Rotationen, allokationsfreien Abfragen (`#3623`). |
@@ -80,6 +80,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
     public double warmStartHitRate()
     public void resetStatistics()
     public void step(double dt)
+    public void shiftOrigin(Vec3 offset)            // P0-Welle 15 (#3823): Floating-Origin-Rebasing aller Körper
 }
 ```
 

@@ -14,12 +14,34 @@ Welt- und Navigationsbausteine (P0-Welle 14, `#4424`): vollständige Recast-Voxe
   Kanten-Nachbarschaften, deterministischer FNV-1a-`hash()`.
 - `NavMeshBuilder.build` verkettet alle Stufen; `NavMeshConfig` hält die Parameter.
 
+P0-Welle 15 (`#3822`–`#3824`, `#3826`) ergänzt die Weltstruktur:
+
+- **WorldPartition (`#3822`)**: `WorldPartitionGrid` (2D/3D-Zellenraster aus `WorldGridCell`s mit deklarierten
+  Asset-Abhängigkeiten) und `WorldStreamingScheduler` — Laden auf virtuellen Threads (oder übergebenem `Executor`,
+  Adapter auf `assets.AssetIoScheduler`), gemeinsame Abhängigkeiten je Schlüssel einmal geladen und referenzgezählt,
+  Zellnutzlast erst nach ihren Abhängigkeiten, Aktivierung im Hauptthread in kleinen Schritten bis zum Frame-Budget,
+  Entladen mit Hysterese.
+- **Floating Origin (`#3823`)**: `OriginShiftManager` führt den Weltursprung als JOML-`Vector3d`, verschiebt ihn
+  (ganzzahlig quantisiert) ab 4096 Einheiten Fokusabstand und rebased alle `OriginRebasable`s; `OriginRebasers`
+  liefert Adapter für `Vector3d`-Positionen, `float`-Partikelpuffer, `Matrix4f`-Render-Matrizen und
+  `physics.PhysicsWorld` (`shiftOrigin`).
+- **Tilemaps (`#3824`)**: `TileChunk16x16` (`short[256]`-IDs, Flags `FLIP_X`/`FLIP_Y`/`ROT_90` als lazy
+  `byte[256]`, Dirty-Flag), `TileLayer` (Chunks erst beim ersten Schreiben, Dirty-Liste, `rebuildDirty`, Regionen
+  lesen/schreiben, Inhalts-Hash) und `TileLayerStack` (geordnete Ebenen).
+- **Portale (`#3826`)**: `PortalGraph` mit `WorldSpace`s (Exterior/Interior) und bidirektionalen `WorldPortal`s
+  (Rechteck, reine Translation zwischen den Räumen), Entity-Transfer (`PortalTraveler`: ID, Objekt und
+  Geschwindigkeit bleiben erhalten), rekursive Portal-Sichtbarkeit mit `PortalFrustum`-Verengung und `PortalView`s
+  (Stencil-Referenz, Clip-Polygon, Portalpfad).
+
 **Vereinfachungen gegenüber Recast:** keine Tiles/Border-Regionen, keine Verschmelzung kleiner Regionen
 (`mergeRegionArea`) — zu kleine Regionen werden nur entfernt; kein Detail-Mesh (`rcPolyMeshDetail`), keine
 Flächentypen außer begehbar/nicht begehbar, keine Pfadsuche/Navigation-Query.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- Keine internen Paketabhängigkeiten (nur `java.base`).
+- `de.swfdtf.math` (`Vec3` in Portalen, `OriginRebasers`)
+- `de.swfdtf.physics` (`PhysicsWorld` in `OriginRebasers`)
+- `de.swfdtf.assets` (`AssetIoScheduler` in `WorldStreamingScheduler.assetIoDependencies`)
+- Externe Bibliotheken: JOML (`Vector3d`, `Vector3f`, `Matrix4f`) in `OriginShiftManager`/`OriginRebasers`.
 
 ## Enthaltene Typen
 
@@ -31,6 +53,27 @@ Flächentypen außer begehbar/nicht begehbar, keine Pfadsuche/Navigation-Query.
 | `ContourSet` | `final class` | Vereinfachte Regionskonturen inkl. Lochverschmelzung. |
 | `PolyMesh` | `final class` | Konvexes Polygon-Mesh mit Nachbarschaften und Hash. |
 | `NavMeshBuilder` | `final class` | Gesamte Pipeline `build(verts, tris, config)`. |
+| `WorldGridCell` | `final class` | Rasterzelle: Koordinate, Box, Abhängigkeiten, Streaming-Zustand (`#3822`). |
+| `WorldGridCell.State` | `enum` | `UNLOADED`, `LOADING`, `LOADED`, `ACTIVATING`, `ACTIVE`, `FAILED`. |
+| `WorldPartitionGrid` | `final class` | 2D/3D-Zellenraster mit Radiusabfrage (`#3822`). |
+| `WorldStreamingScheduler` | `final class` | Asynchroner Streaming-Scheduler mit Frame-Budget (`#3822`). |
+| `WorldStreamingScheduler.DependencyLoader` / `WorldStreamingScheduler.CellLoader` / `WorldStreamingScheduler.CellActivator` / `WorldStreamingScheduler.ActivationTask` / `WorldStreamingScheduler.CellUnloader` | `@FunctionalInterface` | Lade-, Aktivierungs- und Entlade-Rückrufe. |
+| `OriginRebasable` | `@FunctionalInterface` | Teilnehmer am Origin-Shift (`#3823`). |
+| `OriginShiftManager` | `final class` | Floating-Origin mit `Vector3d`-Ursprung, Schwelle 4096, quantisiertem Shift (`#3823`). |
+| `OriginRebasers` | `final class` | Adapter für Positionen, Partikel, Matrizen, Physikwelt (`#3823`). |
+| `TileChunk16x16` | `final class` | 16×16-Chunk mit `short`-IDs, lazy Flags, Dirty-Flag (`#3824`). |
+| `TileLayer` | `final class` | Tilemap-Ebene mit lazy Chunks und Dirty-Liste (`#3824`). |
+| `TileLayer.ChunkRebuilder` | `@FunctionalInterface` | Rückruf für inkrementellen Chunk-Neuaufbau. |
+| `TileLayerStack` | `final class` | Geordneter Ebenenstapel (`#3824`). |
+| `TileLayerStack.LayerChunkRebuilder` | `@FunctionalInterface` | Neuaufbau-Rückruf mit Ebenenindex. |
+| `WorldSpace` | `record` | Raum im Portal-Graphen (`#3826`). |
+| `WorldSpace.Kind` | `enum` | `EXTERIOR`, `INTERIOR`. |
+| `WorldPortal` | `final class` | Bidirektionales Rechteck-Portal zwischen zwei Räumen (`#3826`). |
+| `PortalTraveler` | `final class` | Bewegte Entity mit stabiler ID (`#3826`). |
+| `PortalFrustum` | `final class` | Konvexes Sichtvolumen, Polygon-Clipping, Verengung durch Portale (`#3826`). |
+| `PortalFrustum.Plane` | `record` | Halbraum `n·p + d >= 0`. |
+| `PortalView` | `record` | Eintrag des Portal-Renderplans (Raum, Tiefe, Stencil-Ref, Frustum, Clip-Polygon) (`#3826`). |
+| `PortalGraph` | `final class` | Portal-Graph mit Transfer (`step`) und Sichtbarkeit (`visibleSpaces`) (`#3826`). |
 
 ## Öffentliche API-Signaturen
 
@@ -86,9 +129,157 @@ public boolean allPolygonsConvex()
 public long hash()
 ```
 
+### `WorldGridCell` & `WorldPartitionGrid`
+```java
+public final class WorldGridCell {
+    public enum State { UNLOADED, LOADING, LOADED, ACTIVATING, ACTIVE, FAILED }
+    public int x(); public int y(); public int z(); public int index(); public double size()
+    public double centerX(); public double centerY(); public double centerZ()
+    public double distanceSquared(double px, double py, double pz, boolean planar)
+    public List<String> dependencies(); public void addDependency(String key)   // nur UNLOADED
+    public State state()
+}
+public final class WorldPartitionGrid {
+    public WorldPartitionGrid(int cellsX, int cellsY, int cellsZ, double cellSize)
+    public static WorldPartitionGrid planar(int cellsX, int cellsZ, double cellSize)
+    public boolean isPlanar(); public int cellCount(); public double cellSize()
+    public WorldGridCell cell(int x, int y, int z); public WorldGridCell cellAt(int index); public List<WorldGridCell> cells()
+    public List<WorldGridCell> cellsWithin(double px, double py, double pz, double radius[, List<WorldGridCell> out])
+}
+```
+
+### `WorldStreamingScheduler`
+```java
+public final class WorldStreamingScheduler<P> implements AutoCloseable {
+    public static final long DEFAULT_FRAME_BUDGET_NANOS = 1_000_000L;
+    public interface DependencyLoader { Object load(String key) throws Exception; }
+    public interface CellLoader<P> { P load(WorldGridCell cell, Map<String, Object> dependencies) throws Exception; }
+    public interface CellActivator<P> { ActivationTask begin(WorldGridCell cell, P payload); }
+    public interface ActivationTask { boolean step(); }          // true = fertig
+    public interface CellUnloader<P> { void unload(WorldGridCell cell, P payload); }
+    public WorldStreamingScheduler(WorldPartitionGrid grid, DependencyLoader deps, CellLoader<P> loader,
+                                   CellActivator<P> activator, CellUnloader<P> unloader, double loadRadius,
+                                   double unloadRadius, long frameBudgetNanos[, Executor executor])  // null = Virtual Threads
+    public static DependencyLoader assetIoDependencies(AssetIoScheduler io, AssetIoScheduler.Priority priority,
+                                                       Function<String, AssetIoScheduler.IoRead> reads)
+    public void update(double px, double py, double pz)        // Hauptthread, einmal pro Frame
+    public int activeCellCount(); public int countInState(WorldGridCell.State state); public boolean isIdle()
+    public Throwable error(WorldGridCell cell)
+    public long dependencyLoadCount(); public long cellLoadCount(); public int residentDependencyCount()
+    public long frameCount(); public long lastUpdateNanos(); public long maxUpdateNanos()
+    public long activationStepCount(); public long frameBudgetNanos()
+    public void close()
+}
+```
+
+### `OriginRebasable`, `OriginShiftManager` & `OriginRebasers`
+```java
+public interface OriginRebasable { void rebase(double dx, double dy, double dz); }   // lokal -= d
+public final class OriginShiftManager {
+    public static final double DEFAULT_THRESHOLD = 4096.0, DEFAULT_QUANTUM = 1.0;
+    public OriginShiftManager(); public OriginShiftManager(double threshold, double quantum)   // quantum = 2^k
+    public void register(OriginRebasable p); public boolean unregister(OriginRebasable p)
+    public boolean update(double localFocusX, double localFocusY, double localFocusZ)   // Shift ab Schwelle
+    public boolean shiftBy(double dx, double dy, double dz); public boolean shiftTo(Vector3dc world)
+    public Vector3d origin(Vector3d dest); public Vector3d totalShift(Vector3d dest)
+    public Vector3d toWorld(double lx, double ly, double lz, Vector3d dest)
+    public Vector3d toLocal(Vector3dc world, Vector3d dest); public Vector3f toLocal(Vector3dc world, Vector3f dest)
+    public double threshold(); public double quantum(); public long shiftCount(); public int participantCount()
+}
+public final class OriginRebasers {
+    public static OriginRebasable positions(Collection<Vector3d> positions)
+    public static OriginRebasable particles(float[] xyz, IntSupplier count)
+    public static OriginRebasable matrices(Collection<Matrix4f> matrices)
+    public static OriginRebasable physics(PhysicsWorld world)
+}
+```
+
+### `TileChunk16x16`, `TileLayer` & `TileLayerStack`
+```java
+public final class TileChunk16x16 {
+    public static final int SIZE = 16, AREA = 256, FLIP_X = 1, FLIP_Y = 2, ROT_90 = 4, FLAG_MASK = 7, MAX_TILE_ID = 0xFFFF;
+    public TileChunk16x16()
+    public int tileId(int localX, int localY); public int flags(int localX, int localY)
+    public boolean set(int localX, int localY, int tileId, int tileFlags)   // true = geändert (-> dirty)
+    public boolean isDirty(); public void clearDirty(); public boolean isEmpty(); public int nonEmptyCount()
+    public long estimatedBytes()
+}
+public final class TileLayer {
+    public interface ChunkRebuilder { void rebuild(int chunkX, int chunkY, TileChunk16x16 chunk); }
+    public TileLayer(String name, int width, int height)
+    public String name(); public int width(); public int height(); public int chunksX(); public int chunksY()
+    public int tileId(int x, int y); public int tileFlags(int x, int y)
+    public boolean setTile(int x, int y, int tileId[, int tileFlags])
+    public TileChunk16x16 chunk(int chunkX, int chunkY)             // null = nie beschrieben
+    public int allocatedChunkCount(); public int dirtyChunkCount(); public boolean isChunkDirty(int cx, int cy)
+    public int rebuildDirty(ChunkRebuilder rebuilder)
+    public void readRegion(int x, int y, int w, int h, short[] ids, byte[] flags)
+    public void writeRegion(int x, int y, int w, int h, short[] ids, byte[] flags)
+    public long estimatedBytes(); public long contentHash()
+}
+public final class TileLayerStack {
+    public interface LayerChunkRebuilder { void rebuild(int layerIndex, int chunkX, int chunkY, TileChunk16x16 chunk); }
+    public TileLayerStack(int width, int height)
+    public TileLayer addLayer(String name); public TileLayer layer(int index); public TileLayer layer(String name)
+    public List<TileLayer> layers(); public int layerCount(); public int width(); public int height()
+    public int topLayerAt(int x, int y); public int dirtyChunkCount(); public int rebuildDirty(LayerChunkRebuilder r)
+    public long estimatedBytes(); public long contentHash()
+}
+```
+
+### `WorldSpace`, `WorldPortal`, `PortalTraveler`, `PortalFrustum`, `PortalView` & `PortalGraph`
+```java
+public record WorldSpace(int id, String name, Kind kind) { public enum Kind { EXTERIOR, INTERIOR } }
+public final class WorldPortal {
+    public int id(); public WorldSpace spaceA(); public WorldSpace spaceB()
+    public boolean touches(WorldSpace s); public WorldSpace other(WorldSpace s)
+    public Vec3 center(WorldSpace s); public Vec3 offsetFrom(WorldSpace from)
+    public Vec3 normal(); public Vec3 up(); public Vec3 right(); public double halfWidth(); public double halfHeight()
+    public double sideDistance(WorldSpace s, Vec3 p)        // > 0 = eigene Seite des Raums
+    public List<Vec3> corners(WorldSpace s)
+    public boolean crossedBy(WorldSpace s, Vec3 from, Vec3 to)
+}
+public final class PortalTraveler {
+    public long entityId(); public WorldSpace space(); public Vec3 position(); public Vec3 velocity()
+    public void setVelocity(Vec3 v); public int transferCount()
+}
+public final class PortalFrustum {
+    public record Plane(Vec3 normal, double d) { public static Plane through(Vec3 n, Vec3 p); public double distance(Vec3 p) }
+    public PortalFrustum(List<Plane> planes)
+    public static PortalFrustum perspective(Vec3 eye, Vec3 forward, Vec3 up, double fovY, double aspect, double near, double far)
+    public static PortalFrustum throughPolygon(Vec3 eye, List<Vec3> polygon, Plane near)
+    public List<Plane> planes(); public boolean contains(Vec3 p); public boolean intersectsSphere(Vec3 c, double r)
+    public List<Vec3> clip(List<Vec3> polygon); public PortalFrustum translated(Vec3 offset)
+}
+public record PortalView(WorldSpace space, int depth, int stencilRef, Vec3 eye, PortalFrustum frustum,
+                         List<Vec3> clipPolygon, List<Integer> portalPath) { public boolean mayShow(Vec3 c, double r) }
+public final class PortalGraph {
+    public static final int MAX_STENCIL_VIEWS = 255;
+    public PortalGraph()
+    public WorldSpace addSpace(String name, WorldSpace.Kind kind)
+    public WorldPortal link(WorldSpace a, Vec3 centerA, WorldSpace b, Vec3 centerB, Vec3 normal, Vec3 up,
+                            double halfWidth, double halfHeight)
+    public List<WorldSpace> spaces(); public List<WorldPortal> portalsOf(WorldSpace s)
+    public PortalTraveler spawn(long entityId, WorldSpace s, Vec3 position, Vec3 velocity)
+    public PortalTraveler traveler(long entityId); public List<PortalTraveler> travelersIn(WorldSpace s)
+    public int step(double dt)                                  // Anzahl Transfers
+    public List<PortalView> visibleSpaces(WorldSpace cameraSpace, Vec3 eye, PortalFrustum frustum, int maxDepth)
+}
+```
+
 ## Architektur-Hinweise
 - **Plattformunabhängiger Determinismus**: Rasterisierung nutzt nur IEEE-754-Grundrechenarten (`+ - * /`, `sqrt`,
   `floor`/`ceil`) in fester Reihenfolge und `StrictMath.cos` für den Neigungsschwellwert; ab dem Heightfield ist die
   Pipeline rein ganzzahlig, Hash-Maps werden nur für Lookups (nie für Iterationsreihenfolgen) verwendet. Der
   Golden-Hash des 256×256-m-Testlevels steht in `NavMeshPipelineTest.GOLDEN_HASH` (ermittelt auf macOS ARM64; die
   Linux-Gegenprobe erfolgt über die CI).
+- **Streaming-Budget (`#3822`)**: `update` misst seine eigene Zeit und bricht die Aktivierung ab, sobald das Budget
+  erreicht ist (mindestens ein Schritt pro Frame, damit es vorangeht). Ein einzelner `ActivationTask.step()` muss
+  daher deutlich kürzer als das Budget sein. Laden blockiert nur virtuelle Threads; Zustandsänderungen der Zellen und
+  die Referenzzählung der Abhängigkeiten erfolgen ausschließlich im Hauptthread.
+- **Floating Origin (`#3823`)**: Render-Matrizen sollten aus den doppelt genauen lokalen Positionen erzeugt oder erst
+  nahe dem Ursprung angelegt werden; der Shift selbst ist für `float`-Werte im Fokusbereich exakt, kann aber bereits
+  vorher verlorene Genauigkeit nicht zurückholen.
+- **Portale (`#3826`)**: Die Räume eines Portals unterscheiden sich nur durch eine Translation (keine Rotation);
+  daher bleibt die Geschwindigkeit beim Transfer bitgenau erhalten. Der Renderplan (`PortalView`) ist headless; das
+  Zeichnen mit Stencil/Render-Targets übernimmt der jeweilige Renderer.

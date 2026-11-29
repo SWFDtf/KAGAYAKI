@@ -82,6 +82,9 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `HarfBuzzTextShaper` | `final class` | Primäre Shaping-Fassade (`#2622`): prüft `org.lwjgl.util.harfbuzz` per Klassenpfad (`isNativeBindingAvailable`, keine Abhängigkeit) und delegiert an einen austauschbaren `TextShaper` (Standard: `OpenTypeShaper`). |
 | `UnicodeBidiAlgorithm` | `final class` | UAX-#9-BiDi-Engine (`#2624`): P2/P3, X1–X10 inkl. `LRI`/`RLI`/`FSI`/`PDI` und Überlaufzählern, W1–W7, BD16/N0-Klammerpaare, N1/N2, I1/I2, L1, L2 (`reorderLine`, `toVisual`); `Result`, `BidiClass`, `ConformanceReport`; Läufer für `BidiTest.txt`/`BidiCharacterTest.txt` im Originalformat. |
 | `MsdfGlyphGenerator` | `final class` | MSDF/MTSDF-Erzeugung aus `glyf`-Umrissen (`#2625`): Kantenfärbung, Pseudo-Distanzen, Clash-Fehlerkorrektur, `MsdfBitmap` (bilineares Sampling, `RGBA16F`-Quantisierung, `RGBA8`-Upload), `EdgeErrorReport`/`measureEdgeError` gegen exakte Vektor-Referenz, GLSL-Shader `FRAGMENT_SHADER_GLSL` mit Outline und Drop-Shadow. |
+| `TerrainHeightmap` | `final class` | P0-Welle 15 (`#3825`/`#3827`): regelmäßige `float`-Höhenkarte mit bilinearem `sample` (exakt auf Gitterpunkten), `minMax`, `readRect`/`writeRect` für Editor-Deltas, `contentHash`, `toArray`. |
+| `CdlodTerrain` | `final class` | P0-Welle 15 (`#3825`): CDLOD-Quadtree-Terrain — Knoten-Auswahl über LOD-Ringe (`select`), Viertelknoten mit halbem Gitter, GPU-Instancing (`gridMesh`, `instanceData`, `morphUniforms`), Vertex-Morphing im GLSL-Shader `VERTEX_SHADER_GLSL` mit CPU-Referenz `morphVertex`/`morphFactor`, `surfaceHeight` (gezeichnete Oberfläche) und Konstruktor-Prüfung der Bereichsbedingung für lückenlose LOD-Übergänge. |
+| `CdlodTerrain.SelectedNode` / `CdlodTerrain.GridMesh` | `record` | Ausgewählter Knoten (Ecke, Größe, LOD, Quads, Höhenspanne); Instancing-Gitter (Positionen in Quad-Einheiten, Indizes). |
 
 ## Öffentliche API-Signaturen
 
@@ -1193,3 +1196,35 @@ public final class MsdfGlyphGenerator {
     public static EdgeErrorReport measureEdgeError(OpenTypeFontFile.GlyphOutline outline, MsdfBitmap bitmap, int magnification, int unitsPerEm)
 }
 ```
+
+### P0-Welle 15: Terrain (`TerrainHeightmap`, `CdlodTerrain`, #3825)
+```java
+public final class TerrainHeightmap {
+    public TerrainHeightmap(int samplesX, int samplesZ, double spacing)
+    public int samplesX(); public int samplesZ(); public double spacing()
+    public float height(int ix, int iz); public void setHeight(int ix, int iz, float height)
+    public double sample(double x, double z)                       // bilinear, geklemmt
+    public float[] minMax(int x0, int z0, int x1, int z1)
+    public void readRect(int x0, int z0, int w, int h, float[] out); public void writeRect(int x0, int z0, int w, int h, float[] src)
+    public long contentHash(); public float[] toArray()
+}
+
+public final class CdlodTerrain {
+    public static final String VERTEX_SHADER_GLSL, FRAGMENT_SHADER_GLSL;
+    public static final int MAX_LODS = 16, INSTANCE_FLOATS = 4;
+    public record SelectedNode(double x, double z, double size, int lod, int quads, float minY, float maxY) { spacing(); contains(x, z) }
+    public record GridMesh(int quads, float[] positions, int[] indices) { vertexCount() }
+    public CdlodTerrain(TerrainHeightmap heightmap, int gridDim, int lodCount, double lod0Range, double morphStartRatio)
+    public TerrainHeightmap heightmap(); public int gridDim(); public int lodCount()
+    public double nodeSize(int lod); public double range(int lod); public double morphStart(int lod)
+    public List<SelectedNode> select(double camX, double camY, double camZ)
+    public static double morphFactor(double distance, double start, double end)
+    public double[] morphVertex(SelectedNode node, int gx, int gz, double camX, double camY, double camZ, double[] out)
+    public double surfaceHeight(List<SelectedNode> selection, double camX, double camY, double camZ, double x, double z)
+    public static GridMesh gridMesh(int quads)
+    public static float[] instanceData(List<SelectedNode> nodes)   // je Knoten (x, z, spacing, lod)
+    public float[] morphUniforms()                                 // je LOD (morphStart, morphEnd)
+}
+```
+Hinweis: Der GL-Draw-Pfad (Heightmap-Textur, VBO/Instanzpuffer, `glDrawElementsInstanced`) ist noch nicht in
+`RenderPipeline3D` verdrahtet; Shader-Logik und Auswahl sind über die CPU-Referenz headless getestet.

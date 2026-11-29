@@ -262,6 +262,11 @@ public final class RigidBody {
         return position.add(orientation.rotate(local));
     }
 
+    void translate(Vec3 delta) {
+        position = position.add(delta);
+        previousPosition = previousPosition.add(delta);
+    }
+
     int proxyId() {
         return proxyId;
     }
