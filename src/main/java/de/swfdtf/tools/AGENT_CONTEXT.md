@@ -6,11 +6,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineAPI`, `EngineApplication`, `EngineLogger`, `ProjectDescriptor`, `StudioBridge`; P0-Welle 5: `VfsSource` in `VpakVfsSource`, `RenderDevice`, `Gl33RenderDevice`, `Gles3RenderDevice`, `WebGl2RenderDevice`, `ShaderDialect` in `TargetTriple`/`TargetBuildPlanner`)
 - `de.swfdtf.audio` (`AudioDecoder`)
-- `de.swfdtf.graphics` (P0-Welle 15: `TerrainHeightmap` im World-Editor; `FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`; P0-Welle 10: `OpenTypeFontFile`, `OpenTypeFontBuilder` in `FontSubsetterService`)
+- `de.swfdtf.graphics` (P0-Welle 19: `SkeletonAsset`, `ClipAsset`, `PoseBuffer` in `SkeletonImporter`; P0-Welle 15: `TerrainHeightmap` im World-Editor; `FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`; P0-Welle 10: `OpenTypeFontFile`, `OpenTypeFontBuilder` in `FontSubsetterService`)
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
 - `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`; P0-Welle 10: `CldrPluralRules`, `ProjectScanner`, `VJavaAst` in `Xliff21Bridge`)
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
 - `de.swfdtf.world` (`TileLayerStack`, `TileLayer` in `WorldEditorScene`/`WorldEditDelta`/`WorldEditorViewport`; P0-Welle 15)
+- `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -93,6 +94,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `WorldEditDelta.TileRegion` / `WorldEditDelta.HeightRect` / `WorldEditDelta.EntityChange` | `record` | Tile-Region einer Ebene, Heightmap-Rechteck, Entity-Vorher/Nachher. |
 | `WorldEditCommandStack` | `final class` | Transaktionaler Undo/Redo-Stack (`begin`/`record`/`commit`/`rollback`) mit Byte-Obergrenze (Standard 64 MB). |
 | `WorldEditorViewport` | `final class` | Headless Viewport-Logik: Draufsicht-Kamera (Pan, Zoom um Cursor), Tile-Pinsel/-Radierer, Terrain-Sculpt, Entity platzieren/verschieben/drehen/löschen, Pinselstriche als Transaktion. |
+| `SkeletonImporter` (+ `SourceFormat`, `SkinWeights`, `Options`, `Result`) | `final class` | P0-Welle 19 (`#4827`): `assets.AssetImporter` für Skelett/Rig aus glTF 2.0 (`.gltf` mit `data:`-Puffern, `.glb`) und FBX binär; Bones = Skin-Gelenke + Vorfahren (topologisch), Normalisierung auf Y oben/Meter (`C = s·R` in Wurzeln, Translationen, IBMs), Clips mit fester Rate; Artefakte `skeleton.kskl`, `skin.kskw`, `clips/NNN-name.kclp`. |
+| `ImportedRig` | `final class` (paketintern) | P0-Welle 19 (`#4827`): formatneutrales Zwischenmodell (Bones, lokale TRS, IBMs, Skin-Einflüsse, Animationen als `TrackSampler`, Quell-Einheit/-Hochachse). |
+| `GltfSkeletonReader` | `final class` (paketintern) | P0-Welle 19 (`#4827`): glTF/GLB-Leser (Accessoren inkl. normalisierter Ganzzahlen, Knoten-TRS/`matrix`, Skins, `JOINTS_0`/`WEIGHTS_0`, Animationen `LINEAR`/Slerp, `STEP`, `CUBICSPLINE`). |
+| `FbxSkeletonReader` | `final class` (paketintern) | P0-Welle 19 (`#4827`): FBX-Binärparser (32/64-Bit-Offsets, zlib-Arrays per `Inflater`), `GlobalSettings`, `LimbNode`-Modelle (Euler XYZ + `PreRotation`), Skin-Cluster, `AnimationStack`-Kurven (linear); lehnt FBX-ASCII, andere Rotationsreihenfolgen und Pivots ab. |
 
 ## Öffentliche API-Signaturen
 
@@ -419,3 +424,16 @@ public final class WorldEditorViewport {
 ```
 Hinweis: Der Viewport ist reine, headless testbare Editor-Logik; die Anbindung an Fenster A (`StudioWindowController`,
 Eingabe-Events, Zeichnen der Tilemap/Heightmap) steht noch aus.
+
+### P0-Welle 19: Skelett-/Rig-Import (`SkeletonImporter`, #4827)
+```java
+public final class SkeletonImporter implements AssetImporter {
+    public static final String ID = "kagayaki.skeleton.gltf-fbx", SKELETON_ARTIFACT = "skeleton.kskl", SKIN_ARTIFACT = "skin.kskw"
+    public enum SourceFormat { GLTF, GLB, FBX_BINARY }
+    public record SkinWeights(int vertexCount, int[] bones, float[] weights) { byte[] toBytes(); static SkinWeights fromBytes(byte[] d) }
+    public record Options(float sampleRate, double unitScale /* 0 = automatisch */, int skin) { static Options defaults() }
+    public record Result(SourceFormat format, SkeletonAsset skeleton, List<ClipAsset> clips, SkinWeights skin, float[] axisConversion)
+    public static SourceFormat detect(byte[] source); public static Result importRig(byte[] source, Options options)
+    public String id(); public int version(); public void importAsset(byte[] source, ImportSettings settings, ImportContext context)
+}
+```

@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.109** offene Ziele (`[ ]`) (**92** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.104** offene Ziele (`[ ]`) (**97** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 108 | 65 | 173 |
+| `[P0]` | 113 | 60 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.113** | **5.109** | **6.222** |
+| **Summe** | **1.118** | **5.104** | **6.222** |
 
 ## Legende
 
@@ -5013,11 +5013,11 @@
 
 ## Kapitel 20 (`#4822`–`#5021`): Skelett-Animation, Rigging, IK, Blend-Trees, VFX & Partikel-Editor
 
-- [ ] **#4822** `[P0]` `de.swfdtf.graphics` — **SoA-Pose-Datenmodell für 3D-Skelette (`PoseBuffer`):** Speichert lokale Bone-Transformationen als Structure-of-Arrays (Translation, Quaternion, Skalierung) in Off-Heap-Segmenten mit fester Bone-Reihenfolge pro `SkeletonAsset`. *Akzeptanz:* JUnit `PoseBufferLayoutTest` bestätigt 16-Byte-Alignment; Blend von 10 000 Posen à 80 Bones dauert unter 4 ms.
-- [ ] **#4823** `[P0]` `de.swfdtf.graphics` — **Animations-Graph-Laufzeit (`AnimGraphRuntime`):** Auswertet einen kompilierten DAG aus Clip-, Blend-, IK- und Zustandsknoten pro Charakter in einer Pull-basierten Pose-Pipeline mit gemeinsam genutzten Pose-Puffern aus einem Pool. *Akzeptanz:* 500 Charaktere mit 30-Knoten-Graphen werden in unter 3 ms auf 8 Worker-Threads ausgewertet.
-- [ ] **#4824** `[P0]` `de.swfdtf.graphics` — **Komprimierte Animations-Clips mit Varianz-Quantisierung (`CompressedClipCodec`):** Quantisiert Bone-Tracks pro Kanal adaptiv nach Fehlerschwelle im Objektraum, entfernt konstante Tracks und speichert Segmente für Random-Access-Sampling. *Akzeptanz:* Mocap-Testsatz komprimiert mindestens 8:1 bei maximalem Positionsfehler unter 0,5 mm an den Endeffektoren.
-- [ ] **#4825** `[P0]` `de.swfdtf.vfx` — **Partikelsystem-Datenmodell mit Modul-Stack (`EmitterAsset`):** Emitter bestehen aus geordneten Spawn-, Init-, Update- und Render-Modulen mit typisierten Parametern und JSON-Serialisierung als `.kagvfx`. *Akzeptanz:* Round-Trip von 40 Beispiel-Emittern ist byte-identisch; ungültige Modulreihenfolgen werden beim Laden abgelehnt.
-- [ ] **#4826** `[P0]` `de.swfdtf.vfx` — **VFX-Laufzeit mit Simulationsbudget (`VfxWorld`):** Verwaltet alle aktiven Effekt-Instanzen, plant CPU- und GPU-Emitter, setzt globale Partikelbudgets durch und recycelt Instanzen aus Pools. *Akzeptanz:* Bei Überschreitung des 1-Mio.-Partikel-Budgets werden Emitter nach Priorität gedrosselt, ohne dass ein Frame 2 ms VFX-CPU-Zeit überschreitet.
+- [x] **#4822** `[P0]` `de.swfdtf.graphics` — **SoA-Pose-Datenmodell für 3D-Skelette (`PoseBuffer`):** Speichert lokale Bone-Transformationen als Structure-of-Arrays (Translation, Quaternion, Skalierung) in Off-Heap-Segmenten mit fester Bone-Reihenfolge pro `SkeletonAsset`. *Akzeptanz:* JUnit `PoseBufferLayoutTest` bestätigt 16-Byte-Alignment; Blend von 10 000 Posen à 80 Bones dauert unter 4 ms.
+- [x] **#4823** `[P0]` `de.swfdtf.graphics` — **Animations-Graph-Laufzeit (`AnimGraphRuntime`):** Auswertet einen kompilierten DAG aus Clip-, Blend-, IK- und Zustandsknoten pro Charakter in einer Pull-basierten Pose-Pipeline mit gemeinsam genutzten Pose-Puffern aus einem Pool. *Akzeptanz:* 500 Charaktere mit 30-Knoten-Graphen werden in unter 3 ms auf 8 Worker-Threads ausgewertet.
+- [x] **#4824** `[P0]` `de.swfdtf.graphics` — **Komprimierte Animations-Clips mit Varianz-Quantisierung (`CompressedClipCodec`):** Quantisiert Bone-Tracks pro Kanal adaptiv nach Fehlerschwelle im Objektraum, entfernt konstante Tracks und speichert Segmente für Random-Access-Sampling. *Akzeptanz:* Mocap-Testsatz komprimiert mindestens 8:1 bei maximalem Positionsfehler unter 0,5 mm an den Endeffektoren.
+- [x] **#4825** `[P0]` `de.swfdtf.vfx` — **Partikelsystem-Datenmodell mit Modul-Stack (`EmitterAsset`):** Emitter bestehen aus geordneten Spawn-, Init-, Update- und Render-Modulen mit typisierten Parametern und JSON-Serialisierung als `.kagvfx`. *Akzeptanz:* Round-Trip von 40 Beispiel-Emittern ist byte-identisch; ungültige Modulreihenfolgen werden beim Laden abgelehnt.
+- [x] **#4826** `[P0]` `de.swfdtf.vfx` — **VFX-Laufzeit mit Simulationsbudget (`VfxWorld`):** Verwaltet alle aktiven Effekt-Instanzen, plant CPU- und GPU-Emitter, setzt globale Partikelbudgets durch und recycelt Instanzen aus Pools. *Akzeptanz:* Bei Überschreitung des 1-Mio.-Partikel-Budgets werden Emitter nach Priorität gedrosselt, ohne dass ein Frame 2 ms VFX-CPU-Zeit überschreitet.
 - [ ] **#4827** `[P0]` `de.swfdtf.tools` — **Skelett- und Rig-Import aus glTF und FBX (`SkeletonImporter`):** Importiert Gelenkhierarchien, Bind-Posen, Skin-Gewichte und Animationen, normalisiert Achsen und Einheiten und erzeugt `SkeletonAsset` plus `ClipAsset`. *Akzeptanz:* Khronos-glTF-Testmodelle `RiggedFigure` und `CesiumMan` spielen ohne Verzerrung gegenüber dem Referenzviewer ab.
 - [ ] **#4828** `[P1]` `de.swfdtf.graphics` — **1D- und 2D-Blend-Spaces mit Delaunay-Triangulierung (`BlendSpace2D`):** Ordnet Clips Positionen im Parameterraum zu und interpoliert per baryzentrischen Gewichten innerhalb triangulierter Zellen. *Akzeptanz:* Parameter auf einem Sample-Punkt ergibt exakt die Pose dieses Clips; Gewichtssumme ist immer 1.
 - [ ] **#4829** `[P1]` `de.swfdtf.graphics` — **Sync-Gruppen und Phase-Matching (`SyncMarkerTrack`):** Synchronisiert Lauf- und Rennzyklen über Fußkontakt-Marker, sodass Blend-Partner phasengleich laufen. *Akzeptanz:* Blend zwischen Walk und Run zeigt keine Fußdoppelschritte; Phasenabweichung unter 2 %.

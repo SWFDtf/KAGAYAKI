@@ -5,7 +5,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.math` (`ColorMatrix4f`, `Easing`, `Rect2f`, `ScreenShake`, `Transform2D`, `Vec2f`)
-- `de.swfdtf.core` (`EngineLogger` in `WindowManager`, `RenderPipeline3DStub`, `TextureManager`, `SceneController`, `VideoPlayer`)
+- `de.swfdtf.core` (`EngineLogger` in `WindowManager`, `RenderPipeline3DStub`, `TextureManager`, `SceneController`, `VideoPlayer`; P0-Welle 19: `JobSystem` in `PoseBuffer`/`AnimGraphRuntime`)
 - `de.swfdtf.parser` (`VJavaAst` in `ATLTransform`, `LayeredImage`, `SceneController`; `ConditionEvaluator` in `LayeredImage`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess` in `LayeredImage`, `SceneController`)
 - `de.swfdtf.audio` (`LipSyncAnalyzer` in `LayeredImage`; `AudioEngine` in `Scene3DAnimationAndPhysicsServices`)
@@ -111,6 +111,15 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `VkMemoryAllocator` (+ `MemoryBudget`, `DeviceMemory`, `SimulatedDeviceMemory`, `Allocation`) | `final class` | P0-Welle 18 (`#4625`): 256-MiB-Pages je Memory-Type mit TLSF, Dedicated-Heuristik (≥ halbe Page oder `prefersDedicated`), Budgetprüfung per `VK_EXT_memory_budget`-SPI, gepackte `long`-Handles, Fragmentierungs-/Verschnitt-Kennzahlen. |
 | `DynamicRenderingEncoder` (+ `LoadOp`, `StoreOp`, `ImageLayout`, `ClearValue`, `AttachmentInfo`, `RenderingInfo`, `Command`-Records) | `final class` | P0-Welle 18 (`#4627`): `vkCmdBeginRendering` direkt aus `FrameGraph3D`-Pässen (Attachments, physische Images, Load/Store aus Lebensdauern, Sync2-Barrieren), ohne Render-Pass-/Framebuffer-Objekte; `replay` führt headless auf dem `SoftwareRasterizer` aus. |
 | `VulkanRenderDevice` | `final class` | P0-Welle 18 (`#4626`, `#4627`): `core.RenderDevice` „VK13“ über `VulkanDevice` + `DynamicRenderingEncoder` (Pipeline je Blend-Modus, Viewport-Y-Flip), Shader-Dialekt `GLSL_450_VULKAN`. |
+| `SkeletonAsset` | `final class` | P0-Welle 19 (`#4822`, `#4827`): unveränderliches 3D-Skelett mit fester, topologisch sortierter Bone-Reihenfolge (Elternindex < Bone-Index), lokaler Bind-Pose (10 Floats je Bone) und inversen Bind-Matrizen; Modell-/Skinning-Matrizen, Serialisierung `KSKL`. |
+| `PoseBuffer` | `final class` | P0-Welle 19 (`#4822`): SoA-Posen off-heap (`ByteBuffer.allocateDirect`, 16-Byte-ausgerichtet): je Pose ein Block aus 10 Kanal-Arrays (`TX…SZ`) zu `boneStride` (Vielfaches von 4) Floats; Bulk-Block-I/O, allokationsfreier Blend (lerp + kürzester nlerp) einzeln, für alle Posen seriell oder parallel über `core.JobSystem`. |
+| `PoseSource` | `interface` | P0-Welle 19 (`#4823`, `#4824`): abtastbare Animationsquelle (`duration`, `boneCount`, `sample(time, PoseBuffer, pose)`), thread-sicher lesbar. |
+| `ClipAsset` | `final class` | P0-Welle 19 (`#4824`, `#4827`): unkomprimierter, gleichmäßig abgetasteter Clip (AoS-Rohdaten plus interne SoA-Frame-Blöcke für blockweise Abtastung), Serialisierung `KCLP`. |
+| `CompressedClip` | `final class` | P0-Welle 19 (`#4824`): komprimierter Clip — konstante Spuren als Float, animierte Spuren je Segment 16-Bit-quantisierter Teilbereich + Bitbreite 0..16/32 + bitgepackte Werte, `QW` rekonstruiert; Random-Access-Abtastung je Segment, Serialisierung `KCCL`. |
+| `CompressedClipCodec` (+ `Settings`) | `final class` | P0-Welle 19 (`#4824`): Varianz-Quantisierung mit Objektraum-Fehlerschwelle (Hebelarm je Bone), Entfernen konstanter Spuren, Segmentierung, iterative Verschärfung bis der gemessene Endeffektor-Fehler eingehalten ist; `maxEndEffectorError`/`maxPositionError`. |
+| `AnimGraph` (+ `NodeType`, `Builder`) | `final class` | P0-Welle 19 (`#4823`): kompilierter DAG aus Clip-, Blend-, Zwei-Gelenk-IK- und Zustandsknoten (Eingänge nur auf frühere Knoten), Erreichbarkeit, geteilte Knoten (Ergebnis-Cache) und Pool-Größe `scratchPoses`. |
+| `AnimGraphRuntime` | `final class` | P0-Welle 19 (`#4823`): Pull-basierte Auswertung je Charakter (Gewicht 0/1 und inaktive Zustände werden nicht gezogen, geteilte Knoten einmal je Charakter), Zwischenposen aus einem Pool von `PoseBuffer`s, parallel in Blöcken über `core.JobSystem`; Ausgabe eine Pose je Charakter. |
+| `PoseMath` | `final class` (paketintern) | P0-Welle 19: Float-Hilfen für TRS-Matrizen, affine Inversion, Quaternion-Produkt/-Rotation, Normalisierung. |
 
 ## Öffentliche API-Signaturen
 
@@ -1516,3 +1525,58 @@ Hinweise: Kein echtes Vulkan im Build (keine `lwjgl-vulkan`-Abhängigkeit) — a
 (`VulkanDriver`, `GpuQueue`, `VkMemoryAllocator.DeviceMemory`) mit headless Referenzen; „Lavapipe“ und
 Synchronization-Validation sind nachgebildet, nicht ausgeführt. `VulkanRenderDevice` rastert über denselben
 `SoftwareRasterizer` wie `Gl33RenderDevice`.
+
+### P0-Welle 19: Pose-Buffer, Anim-Graph, Clip-Codec (#4822–#4824)
+```java
+public final class SkeletonAsset {
+    public SkeletonAsset(String name, String[] boneNames, int[] parents, float[] bindLocal, float[] inverseBind /* null = aus Bind-Pose */)
+    public String name(); public int boneCount(); public String boneName(int b); public int parent(int b); public int indexOf(String name)
+    public boolean isLeaf(int b); public float bindValue(int b, int channel); public float[] bindLocalPose(); public float[] inverseBindMatrices()
+    public void computeModelMatrices(float[] local, int offset, float[] out); public void computeModelMatrices(PoseBuffer pose, int p, float[] out)
+    public void computeSkinningMatrices(PoseBuffer pose, int p, float[] out); public byte[] toBytes(); public static SkeletonAsset fromBytes(byte[] d)
+}
+public final class PoseBuffer {
+    public static final int ALIGNMENT = 16, FLOATS_PER_BONE = 10, TX, TY, TZ, QX, QY, QZ, QW, SX, SY, SZ
+    public PoseBuffer(SkeletonAsset skeleton, int poseCount); public SkeletonAsset skeleton(); public int boneCount(); public int poseCount()
+    public int boneStride(); public int poseStride(); public long rowByteOffset(int channel, int pose); public int alignmentOffset(long byteOffset)
+    public boolean isOffHeap(); public int byteSize(); public float get(int ch, int pose, int bone); public void set(int ch, int pose, int bone, float v)
+    public void setBone(int pose, int bone, float tx, float ty, float tz, float qx, float qy, float qz, float qw, float sx, float sy, float sz)
+    public void setBindPose(int pose); public void readPose(int pose, float[] out, int off); public void writePose(int pose, float[] in, int off)
+    public void readBlock(int pose, float[] dst, int off); public void writeBlock(int pose, float[] src, int off); public void copyPose(PoseBuffer src, int sp, int dp)
+    public void blend(PoseBuffer a, int pa, PoseBuffer b, int pb, float weight, int dstPose)
+    public static void blendAll(PoseBuffer a, PoseBuffer b, float w, PoseBuffer dst); public static void blendAll(PoseBuffer a, PoseBuffer b, float w, PoseBuffer dst, JobSystem jobs)
+}
+public interface PoseSource { float duration(); int boneCount(); void sample(float time, PoseBuffer out, int pose) }
+public final class ClipAsset implements PoseSource {
+    public ClipAsset(String name, int boneCount, int frameCount, float frameRate, float[] samples /* [frame][bone][10] */)
+    public String name(); public int frameCount(); public float frameRate(); public float value(int frame, int bone, int ch); public long rawByteSize()
+    public void readFrame(int frame, float[] out, int off); public byte[] toBytes(); public static ClipAsset fromBytes(byte[] d)
+}
+public final class CompressedClip implements PoseSource {
+    public int frameCount(); public float frameRate(); public int segmentFrames(); public int segmentCount(); public int constantTrackCount()
+    public int animatedTrackCount(); public double averageBitsPerValue(); public int byteSize(); public float value(int frame, int bone, int ch)
+    public byte[] toBytes(); public static CompressedClip fromBytes(byte[] d)
+}
+public final class CompressedClipCodec {
+    public record Settings(float maxEndEffectorError, int segmentFrames, float minLeverArm) { static Settings defaults() /* 0,45 mm, 32, 0,1 m */ }
+    public static CompressedClip compress(ClipAsset clip, SkeletonAsset skeleton, Settings s)
+    public static double maxEndEffectorError(SkeletonAsset s, ClipAsset reference, PoseSource candidate)
+    public static double maxPositionError(SkeletonAsset s, ClipAsset reference, PoseSource candidate, boolean leavesOnly)
+}
+public final class AnimGraph {
+    public enum NodeType { CLIP, BLEND, TWO_BONE_IK, STATE }
+    public static Builder builder(SkeletonAsset s); public SkeletonAsset skeleton(); public int nodeCount(); public NodeType nodeType(int n); public int outputNode()
+    public boolean isReachable(int n); public int parameterCount(); public int parameterIndex(String name); public int sharedNodeCount(); public int scratchPoses()
+    public static final class Builder {
+        public int parameter(String name, float def); public int clip(PoseSource src, float speed, boolean loop); public int blend(int a, int b, int weightParam)
+        public int twoBoneIk(int input, int root, int mid, int end, int targetParam /* x,y,z */, int weightParam)
+        public int state(int stateParam, float crossfadeSeconds, int... states); public AnimGraph build(int outputNode)
+    }
+}
+public final class AnimGraphRuntime {
+    public AnimGraphRuntime(AnimGraph graph, int capacity, JobSystem jobs /* null = single-threaded */)
+    public int addCharacter(); public int characterCount(); public void setParameter(int c, int p, float v); public float parameter(int c, int p)
+    public float nodeTime(int c, int node); public int activeState(int c, int node); public PoseBuffer output(); public int poolEntriesCreated()
+    public long lastEvaluatedNodes(); public long lastCacheHits(); public void update(float dt)
+}
+```
