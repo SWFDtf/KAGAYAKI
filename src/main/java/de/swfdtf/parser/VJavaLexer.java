@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Line- and indentation-aware lexer for KAGAYAKI {@code .vjava} hybrid scripts.
@@ -200,7 +201,88 @@ public final class VJavaLexer {
         }
     }
 
+    /**
+     * Top-Level-Schlüsselwörter der Adaptive-Music-/DSP-Graph-DSL ({@code #2025}).
+     */
+    public static final Set<String> AUDIO_DSL_TOP_LEVEL_KEYWORDS =
+            Set.of("music_graph", "dsp_bus", "dsp_node", "audio_zone");
+
+    /**
+     * Alle Schlüsselwörter der Audio-DSL inklusive der verschachtelten Deklarationen
+     * {@code state}, {@code transition} und {@code stinger} ({@code #2025}).
+     */
+    public static final Set<String> AUDIO_DSL_KEYWORDS = Set.of(
+            "music_graph", "state", "transition", "stinger", "dsp_bus", "dsp_node", "audio_zone");
+
+    /**
+     * Wort-Token einer Audio-DSL-Zeile mit exakter Position innerhalb des Zeilentexts ({@code #2025}).
+     *
+     * @param text        Lexem (Strings inklusive Anführungszeichen)
+     * @param startOffset 0-basierter Startindex im Zeilentext (inklusive)
+     * @param endOffset   0-basierter Endindex im Zeilentext (exklusive)
+     */
+    public record DslWord(String text, int startOffset, int endOffset) {
+    }
+
     private VJavaLexer() {
+    }
+
+    /**
+     * Zerlegt eine (kommentarbereinigte) Audio-DSL-Zeile in Wörter: Bezeichner/Zahlen, Strings in
+     * doppelten Anführungszeichen (mit {@code \}-Escapes), den Pfeil {@code ->} und einen
+     * abschließenden Doppelpunkt {@code :} als eigene Tokens ({@code #2025}).
+     *
+     * @param lineText Zeilentext ohne Einrückung
+     * @return Wortliste in Quellreihenfolge
+     * @throws IllegalArgumentException bei nicht geschlossenem String
+     */
+    public static List<DslWord> splitDslWords(String lineText) {
+        Objects.requireNonNull(lineText, "lineText must not be null");
+        List<DslWord> words = new ArrayList<>();
+        int n = lineText.length();
+        int i = 0;
+        while (i < n) {
+            char c = lineText.charAt(i);
+            if (Character.isWhitespace(c)) {
+                i++;
+                continue;
+            }
+            int start = i;
+            if (c == '"') {
+                i++;
+                boolean closed = false;
+                while (i < n) {
+                    char d = lineText.charAt(i);
+                    if (d == '\\') {
+                        i += 2;
+                        continue;
+                    }
+                    i++;
+                    if (d == '"') {
+                        closed = true;
+                        break;
+                    }
+                }
+                if (!closed) {
+                    throw new IllegalArgumentException("Unterminated string literal at column " + (start + 1));
+                }
+            } else if (c == '-' && i + 1 < n && lineText.charAt(i + 1) == '>') {
+                i += 2;
+            } else if (c == ':') {
+                i++;
+            } else {
+                while (i < n) {
+                    char d = lineText.charAt(i);
+                    if (Character.isWhitespace(d) || d == ':' || d == '"'
+                            || (d == '-' && i + 1 < n && lineText.charAt(i + 1) == '>')) {
+                        break;
+                    }
+                    i++;
+                }
+            }
+            words.add(new DslWord(lineText.substring(start, Math.min(i, n)), start, Math.min(i, n)));
+        }
+        return words;
     }
 
     /**

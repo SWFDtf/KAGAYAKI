@@ -239,6 +239,7 @@ public final class VJavaParser {
         Map<String, String> configValues = new LinkedHashMap<>();
         List<String> includes = new ArrayList<>();
         List<VJavaAst.CoreDeclaration> coreDeclarations = new ArrayList<>();
+        List<VJavaAudioAst.AudioDeclaration> audioDeclarations = new ArrayList<>();
 
         while (!isAtEnd()) {
             Token token = peek();
@@ -269,7 +270,9 @@ public final class VJavaParser {
                             case "translate" -> translations.add(parseTranslateBlock(token));
                             case "label" -> labels.add(parseLabelNode(token));
                             default -> {
-                                if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)) {
+                                if (VJavaAudioDslParser.isTopLevelKeyword(keyword)) {
+                                    audioDeclarations.add(parseAudioDeclaration(token));
+                                } else if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)) {
                                     coreDeclarations.add(parseCoreDeclaration(token, keyword));
                                 } else {
                                     throw error(token, "Unexpected top-level declaration: '" + text + "'");
@@ -299,8 +302,20 @@ public final class VJavaParser {
                 defaultVariables,
                 configValues,
                 includes,
-                coreDeclarations
+                coreDeclarations,
+                audioDeclarations
         );
+    }
+
+    /**
+     * Parst eine Adaptive-Music-/DSP-Graph-Deklaration ({@code #2025}) samt eingerücktem Block.
+     * Strikt additiv: diese Schlüsselwörter wurden zuvor auf oberster Ebene abgelehnt.
+     */
+    private VJavaAudioAst.AudioDeclaration parseAudioDeclaration(Token token) {
+        int start = cursor - 1;
+        int end = VJavaAudioDslParser.blockEnd(tokens, start);
+        cursor = end;
+        return VJavaAudioDslParser.parseDeclaration(tokens.subList(start, end));
     }
 
     /**

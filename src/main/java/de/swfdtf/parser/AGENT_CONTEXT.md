@@ -95,6 +95,9 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaGrammarCodegen` | `final class` | Codegenerator der Grammatik `src/main/resources/de/swfdtf/parser/vjava.ungram` (Single Source of Truth): erzeugt `VJavaSyntaxKind`, `VJavaCstNodes`, `generated/vjava.tmLanguage.json` und `generated/tree-sitter-vjava/grammar.js`; `generate`, `verify`, `write`, `parseGrammar`, `main`; `VJavaGrammarCodegen.Grammar` (`#5226`). Neu erzeugen: `./gradlew generateVJavaGrammar`. |
 | `CldrPluralRules` | `final class` | P0-Welle 10 (`#2623`): CLDR-44-Plural- und Ordinalregeln für `en de pl ru ar ja zh fr ga cy he vi` (plus `es it pt nl ko`), aus CLDR-Regelsyntax in einen AST (`Condition`: `Or`, `And`, `Relation`) kompiliert; `Category`, `Operands` (`n i v w f t e`), Sprach-Aliase (`deutsch` → `de`). |
 | `IcuMessageCompiler` | `final class` | ICU-MessageFormat-Parser/-Compiler (`#2623`): verschachtelte `plural`/`selectordinal` (Offset, `=n`, `#`), `select`, `number` (Stile + Skeletons), `date`/`time` (Stile + Skeletons), Apostroph-Quoting; Ergebnis `CompiledMessage` mit typgeprüftem Knotenbaum (`Node`: `Text`, `SimpleArg`, `NumberArg`, `DateArg`, `PluralArg`, `SelectArg`, `Pound`) und Argument-Typsignatur (`ArgType`); `compileAll` für Build-Validierung. |
+| `VJavaAudioAst` | `final class` | P0-Welle 11 (`#2025`): AST der Adaptive-Music-/DSP-Graph-DSL — `SourceSpan` (1-basierte Zeile/Spalte, `endColumn` exklusiv), `Property` (`key`, Rohwerte, `value`, `number`), `sealed interface AudioDeclaration` mit `MusicGraphDecl` (+ `MusicStateDecl`, `TransitionDecl`, `StingerDecl`), `DspBusDecl`, `DspNodeDecl`, `AudioZoneDecl`; kanonischer Drucker `print` (Round-Trip), `unquote`. Neue 14. Komponente `audioDeclarations` von `ScriptFileAst` (13-Argument-Konstruktor bleibt erhalten). |
+| `VJavaAudioDslParser` | `final class` | Parser der Audio-DSL (`#2025`) auf `VJavaLexer`-Tokens plus `VJavaLexer.splitDslWords`; `parse(sourceFile, source)`, `parseDeclaration(tokens)`, `isTopLevelKeyword`; semantische Prüfungen (Zustands-/Stinger-Referenzen, Duplikate). Von `VJavaParser` für `music_graph`/`dsp_bus`/`dsp_node`/`audio_zone` auf oberster Ebene aufgerufen (strikt additiv). |
+| `VJavaLexer.DslWord` | `record` | Wort-Token einer Audio-DSL-Zeile (`text`, `startOffset`, `endOffset`); `VJavaLexer.AUDIO_DSL_KEYWORDS`/`AUDIO_DSL_TOP_LEVEL_KEYWORDS` (`#2025`). |
 
 ## Öffentliche API-Signaturen
 
@@ -667,3 +670,59 @@ public final class IcuMessageCompiler {
 }
 ```
 Hinweis: Es wird kein JVM-Bytecode erzeugt; „kompiliert“ heißt hier vorab geparster, validierter, unveränderlicher Knotenbaum. Zahlen-/Datumsformate kommen aus den JDK-CLDR-Daten (`NumberFormat`, `DateTimeFormatter.ofLocalizedPattern`).
+
+### P0-Welle 11: Audio-DSL `VJavaAudioAst`, `VJavaAudioDslParser` (#2025)
+```java
+public final class VJavaLexer {
+    public static final Set<String> AUDIO_DSL_TOP_LEVEL_KEYWORDS; // music_graph, dsp_bus, dsp_node, audio_zone
+    public static final Set<String> AUDIO_DSL_KEYWORDS;           // + state, transition, stinger
+    public record DslWord(String text, int startOffset, int endOffset) {}
+    public static List<DslWord> splitDslWords(String lineText)
+}
+
+public final class VJavaAudioAst {
+    public record SourceSpan(String sourceFile, int startLine, int startColumn, int endLine, int endColumn) {}
+    public record Property(String key, List<String> values, SourceSpan span) { String value(int); double number(int); }
+    public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl {
+        String name(); SourceSpan span();
+    }
+    public record MusicGraphDecl(String name, List<Property> properties, List<MusicStateDecl> states,
+            List<TransitionDecl> transitions, List<StingerDecl> stingers, SourceSpan span) {}
+    public record MusicStateDecl(String name, List<Property> properties, SourceSpan span) {}
+    public record TransitionDecl(String from, String to, String trigger, List<Property> properties, SourceSpan span) {}
+    public record StingerDecl(String name, String asset, List<Property> properties, SourceSpan span) {}
+    public record DspBusDecl(String name, String parent, List<Property> properties, List<DspNodeDecl> nodes,
+            SourceSpan span) {}
+    public record DspNodeDecl(String kind, String name, List<Property> properties, SourceSpan span) {}
+    public record AudioZoneDecl(String name, List<Property> properties, SourceSpan span) {}
+    public static String unquote(String raw)
+    public static String print(List<? extends AudioDeclaration> declarations)
+}
+
+public final class VJavaAudioDslParser {
+    public static List<VJavaAudioAst.AudioDeclaration> parse(String sourceFile, String source)
+    public static VJavaAudioAst.AudioDeclaration parseDeclaration(List<VJavaLexer.Token> tokens)
+    public static boolean isTopLevelKeyword(String keyword)
+}
+```
+Grammatik (Blöcke per Einrückung, `:` genau dann, wenn ein Block folgt):
+```
+music_graph forest:
+    tempo 112
+    state calm:
+        stem "music/forest_pad.ogg" gain -3.0
+    state danger
+    transition calm -> danger on "enemy_spotted":
+        quantize bar
+        fade 2.0
+        stinger hit
+    stinger hit "music/stinger_hit.ogg"
+dsp_bus music -> master:
+    gain -6.0
+    dsp_node lowpass music_lp:
+        cutoff 8000
+dsp_node reverb cave_verb
+audio_zone cave:
+    bounds 0 0 0 12 6 20
+```
+`VJavaAst.ScriptFileAst.audioDeclarations()` enthält die Deklarationen einer Datei; `de.swfdtf.audio.AudioBusMatrix.fromDeclarations` baut daraus die Bus-Hierarchie.

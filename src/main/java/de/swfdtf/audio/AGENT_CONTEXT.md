@@ -10,9 +10,9 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineLogger` in `AudioEngine`, `TextToSpeechService`)
 - `de.swfdtf.graphics` (`TextTagParser` in `TextToSpeechService`)
-- `de.swfdtf.parser` (`ScriptRuntime` in `AudioEngine` für `ScriptRuntime.AudioBridge`)
+- `de.swfdtf.parser` (`ScriptRuntime` in `AudioEngine` für `ScriptRuntime.AudioBridge`; `VJavaAudioAst` in `AudioBusMatrix.fromDeclarations`)
 - `de.swfdtf.state` (`LocalizationManager`, `PreferencesState` in `AudioEngine`)
-- Externe Bibliotheken: `org.lwjgl.openal.*` (`AL`, `AL10`, `AL11`, `ALC`, `ALC10`, `ALCCapabilities`), `org.lwjgl.stb.STBVorbis`, `org.lwjgl.system.*` (`MemoryStack`, `MemoryUtil`, `LibCStdlib`).
+- Externe Bibliotheken: `org.joml.*` (`Vector3f`, `Intersectionf` in `AudioOcclusionPipeline`), `org.lwjgl.openal.*` (`AL`, `AL10`, `AL11`, `ALC`, `ALC10`, `ALCCapabilities`), `org.lwjgl.stb.STBVorbis`, `org.lwjgl.system.*` (`MemoryStack`, `MemoryUtil`, `LibCStdlib`); JDK `com.sun.management.ThreadMXBean` (Allokationsmessung in `AudioRenderThread`).
 
 ## Enthaltene Typen
 
@@ -36,6 +36,24 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `VoicePlaybackBookmark` | `final class` | Begrenzter Verlauf zuletzt abgespielter Voice-Clips (`VoiceClipRecord`) mit Lookup nach `lineId` und Sprecher sowie aktivem Playback-Offset-Tracking. |
 | `OggVorbisStream` | `final class` | Chunk-basierter Streaming-Decoder für Ogg Vorbis (`STBVorbis`) mit konstant kleinem Puffer, Seeking und Rolling-RMS-/Spektrumanalyse. |
 | `AudioRuntimeServices` | `final class` | Wave-P2-6-Laufzeitdienste: `OpenAlErrorTranslator`, `SourcePoolManager`, `LocalizedVoiceResolver`, `SpatialVoicePanner`, `AdaptiveStemMixer`, `BeatSyncClock`, `AmbientRandomScheduler`, `HeartbeatPulseController`, `ReverbZoneController`, `MultiTrackVoiceManager`, `SfxCooldownGuard`, `BleepSynthesisCache`, `SubtitleAndLyricExporter`, `HeadlessAudioController`. |
+| `DspNode` | `interface` | P0-Welle 11 (`#2022`): allokationsfreier DSP-Knoten (`process(input, output, frames)`, `setParameter`, `getParameter`). |
+| `DspNodes` | `final class` | Standardknoten `SineOscillator`, `Gain` (auch Summierer), `Lowpass` (RBJ-Biquad, Cutoff zur Laufzeit), `SoftClip`; Parameter-IDs `PARAM_GAIN`, `PARAM_FREQUENCY`. |
+| `AudioGraphCompiler` | `final class` | Baut DSP-Graphen (`addNode`, `connect`, `setOutput`) und kompiliert per Kahn-Topologiesortierung (Zyklenerkennung) in einen `CompiledAudioGraph`. |
+| `CompiledAudioGraph` | `final class` | Allokationsfreier `float[][]`-Ausführungsplan (`renderBlock`, `applyParameter`, `executionOrder`). |
+| `SpscParameterRing` | `final class` | Lock-freier SPSC-Ringpuffer (primitive Arrays, `AtomicLong`-Indizes mit Release/Acquire) für Parameter-Updates Steuer-Thread → Render-Thread (`offer`, `drainTo`). |
+| `AudioOutputSink` | `interface` | SPI des Ausgabegeräts für den Render-Thread (`write(block, frames)`, allokationsfrei). |
+| `VirtualAudioSink` | `final class` | Headless Referenz-Senke mit Blockzähler, RMS, Peak, NaN-Erkennung. |
+| `AudioRenderThread` | `final class` | Dedizierter `MAX_PRIORITY`-Render-Thread (Vorlaufblöcke, Echtzeit- oder Freewheel-Modus, Underrun-Zählung gegen Geräte-Deadlines, thread-lokale Allokationsmessung); `RenderStats`. |
+| `LagrangeResampler` | `final class` | Kubische 4-Punkt-Lagrange-Interpolation (`sample`, `resampleBlock`) für Sub-Sample-Resampling (`#2023`). |
+| `StemPlaybackSource` | `interface` | SPI einer Stem-Quelle (`playbackPositionSamples` à la `AL_SAMPLE_OFFSET_LATENCY_SOFT`, `setRateCorrection`, `nativeSampleRate`). |
+| `SimulatedStemSource` | `final class` | Headless Referenz-Stem mit Takt-Skew (ppm), 32.32-Festkomma-Positionsmeldung, Messjitter und Lagrange-Rendering. |
+| `StemClock` | `final class` | Master-Sample-Uhr mit PI-PLL-Driftkorrektur je Stem (Micro-Adjustments ≤ 1000 ppm), `fixed32ToSamples`, Phasenfehler-Statistik (`#2023`). |
+| `AudioBusMatrix` | `final class` | Hierarchische Mix-Busse unter `master` mit Gain (dB) und TPT-SVF-Tiefpass, `Snapshot`/`BusSettings`, `applySnapshot`/`blendSnapshots` mit sample-genauer Interpolation (dB linear, Cutoff logarithmisch), `process`, optionaler Master-`TruePeakLimiter`, `fromDeclarations` aus der vJava-Audio-DSL (`#2024`). |
+| `AcousticMaterial` | `record` | Oktavband-Transmissionskurven (125 Hz–8 kHz) mit Massengesetz-Dickenskalierung; Presets `STONE_WALL`, `WOOD_DOOR`, `CONCRETE`, `GLASS`, `DRYWALL` (`#2026`). |
+| `AudioOcclusionPipeline` | `final class` | Stochastisches Multi-Ray-Casting (Fresnel-Zonen-Scheibe je Band) gegen JOML-AABBs (`Intersectionf.intersectRayAab`) und Dreiecks-Meshes; `OcclusionResult` mit Banddämpfung, `attenuationDbAt`, `gainAt1kHz` (`#2026`). |
+| `TruePeakDetector` | `final class` | BS.1770-4-True-Peak mit 4x-Polyphasen-Oversampling (97-Tap-Blackman-Sinc, 12 Samples Laufzeit), `measureDbtp` (`#2027`). |
+| `TruePeakLimiter` | `final class` | Lookahead-True-Peak-Limiter (gleitendes Minimum + Boxmittel, exponentielles Release, Standard −1 dBTP), `processPlanar`/`processMono`, `latencyFrames` (`#2027`). |
+| `LoudnessMeter` | `final class` | ITU-R-BS.1770-4-Meter: K-Weighting-Biquad-Kaskade, Momentary 400 ms, Short-Term 3 s, gegatete integrierte Lautheit, Kanalgewichte, True-Peak (`#2027`). |
 
 ## Öffentliche API-Signaturen
 
@@ -274,3 +292,57 @@ public final class TextToSpeechService implements AutoCloseable {
 - `AudioDsp`: `applySoftLimiter`, `EqPreset` + `applyEqPreset`, `createRadioTelephoneFilter`, `applyRadioTelephoneEffect`, `applyMicroFadeOut`, `measureIntegratedLufs`, `normalizeToTargetLufs`.
 - `LipSyncAnalyzer`: `computeZeroCrossingRate`, `BakedLipSync`, `bakeLipSync`, `toJson`/`fromJson`/`loadOrFallback`.
 - `ClosedCaptionQueue`: `Priority { AMBIENT, STORY, CRITICAL }` mit prioritätsbewusster Verdrängung.
+
+### P0-Welle 11: Audio-Graph, Stem-Clock, Bus-Matrix, Okklusion, LUFS (#2022–#2024, #2026, #2027)
+```java
+public interface DspNode { void process(float[] input, float[] output, int frames); void setParameter(int id, float v); float getParameter(int id); }
+public final class AudioGraphCompiler {
+    public int addNode(String name, DspNode node); public void connect(int from, int to); public void setOutput(int node);
+    public int nodeCount(); public CompiledAudioGraph compile(int blockFrames)   // IllegalStateException bei Zyklus
+}
+public final class CompiledAudioGraph {
+    public void renderBlock(float[] destination); public void applyParameter(int node, int paramId, float value);
+    public DspNode node(int index); public List<String> executionOrder(); public int nodeCount(); public int blockFrames();
+}
+public final class SpscParameterRing { public SpscParameterRing(int capacity); boolean offer(int node, int paramId, float value);
+    int drainTo(CompiledAudioGraph graph); int size(); int capacity(); }
+public interface AudioOutputSink { void write(float[] block, int frames); }
+public final class AudioRenderThread implements AutoCloseable {
+    public record RenderStats(long blocksRendered, long underruns, long allocatedBytes, long maxBlockNanos, long parameterUpdates) {}
+    public AudioRenderThread(CompiledAudioGraph graph, SpscParameterRing ring, AudioOutputSink sink, int sampleRate, int prefillBlocks)
+    public void start(long blockLimit, boolean paced); public RenderStats awaitCompletion(long timeoutMillis); public void close()
+}
+public final class StemClock {
+    public StemClock(int masterRate, int blockFrames) / (masterRate, blockFrames, kp, ki, maxCorrectionPpm)
+    public static double fixed32ToSamples(long fixed32)
+    public int addStem(String name, StemPlaybackSource source); public void update();
+    public double phaseErrorSamples(int stem); public double maxAbsPhaseError(); public long masterFrames();
+}
+public final class AudioBusMatrix {
+    public record BusSettings(double gainDb, double cutoffHz) {}
+    public record Snapshot(String name, Map<String, BusSettings> settings) {}
+    public AudioBusMatrix(float sampleRate); public static AudioBusMatrix fromDeclarations(float sampleRate, List<VJavaAudioAst.DspBusDecl> decls)
+    public void addBus(String name, String parent); public void setBusSettings(String bus, BusSettings s);
+    public void registerSnapshot(Snapshot s); public void applySnapshot(String name, double fadeSeconds);
+    public void blendSnapshots(Map<String, Double> weights, double fadeSeconds); public void advance(int frames);
+    public void process(Map<String, float[]> busInputs, float[] masterOut, int frames); public void setMasterLimiter(TruePeakLimiter l);
+    public double currentGainDb(String bus); public double currentCutoffHz(String bus); public double effectiveGainLinear(String bus);
+}
+public final class AudioOcclusionPipeline {
+    public record OcclusionResult(double[] attenuationDb, boolean directOccluded) { double attenuationDbAt(double hz); double gainAt1kHz(); }
+    public AudioOcclusionPipeline(int raysPerBand, long seed)
+    public void addBox(Vector3fc min, Vector3fc max, AcousticMaterial material)
+    public void addMesh(float[] vertices, int[] indices, AcousticMaterial material, double thicknessM)
+    public OcclusionResult evaluate(Vector3fc listener, Vector3fc source)
+}
+public final class LoudnessMeter {
+    public LoudnessMeter(int sampleRate, int channels) / (int sampleRate, double[] channelWeights)
+    public static double[][] kWeightingCoefficients(int sampleRate)
+    public void processPlanar(float[][] data, int offset, int frames); public void processInterleaved(float[] data, int frames)
+    public double momentaryLufs(); shortTermLufs(); integratedLufs(); maxMomentaryLufs(); maxShortTermLufs(); truePeakDbtp()
+}
+public final class TruePeakDetector { public float process(int channel, float sample); public void flush(); public static double measureDbtp(float[][] data); }
+public final class TruePeakLimiter { public TruePeakLimiter(int sampleRate, int channels[, double ceilingDbtp, double lookaheadMs, double releaseMs]);
+    public void processPlanar(float[][] data, int offset, int frames); public void processMono(float[] data, int offset, int frames); public int latencyFrames(); }
+```
+Hinweise: OpenAL-Anbindung erfolgt über die SPIs `AudioOutputSink` und `StemPlaybackSource`; headless sind `VirtualAudioSink` und `SimulatedStemSource` die Referenzen. `AudioRenderThread` misst Allokationen ab dem ersten Block nach dem Vorlauf.

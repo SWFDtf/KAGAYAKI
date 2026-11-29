@@ -1962,6 +1962,8 @@ public final class VJavaAst {
      * @param includes           declared {@code include} script paths
      * @param coreDeclarations   typed vJava core declarations ({@code module}, {@code import}, {@code def},
      *                           {@code record}, {@code enum} …; {@code #1022}–{@code #1026})
+     * @param audioDeclarations  adaptive-music / DSP-graph declarations ({@code music_graph}, {@code dsp_bus},
+     *                           {@code dsp_node}, {@code audio_zone}; {@code #2025})
      */
     public record ScriptFileAst(
             Path filePath,
@@ -1976,8 +1978,46 @@ public final class VJavaAst {
             List<SetVarStatement> defaultVariables,
             Map<String, String> configValues,
             List<String> includes,
-            List<CoreDeclaration> coreDeclarations
+            List<CoreDeclaration> coreDeclarations,
+            List<VJavaAudioAst.AudioDeclaration> audioDeclarations
     ) {
+        /**
+         * Backwards-compatible 13-argument constructor without audio DSL declarations.
+         *
+         * @param filePath           source file path
+         * @param characters         character definitions
+         * @param images             standalone image definitions
+         * @param layeredImages      layered image definitions
+         * @param transforms         ATL transform definitions
+         * @param labels             label definitions
+         * @param screens            UI screen definitions
+         * @param translations       translation blocks
+         * @param topLevelJavaBlocks top-level embedded Java blocks
+         * @param defaultVariables   default variable declarations
+         * @param configValues       declarative {@code config:} key-value entries
+         * @param includes           declared {@code include} script paths
+         * @param coreDeclarations   typed vJava core declarations
+         */
+        public ScriptFileAst(
+                Path filePath,
+                List<CharacterDef> characters,
+                List<ImageDef> images,
+                List<LayeredImageDef> layeredImages,
+                List<TransformDef> transforms,
+                List<LabelNode> labels,
+                List<ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<CoreDeclaration> coreDeclarations
+        ) {
+            this(filePath, characters, images, layeredImages, transforms, labels, screens,
+                    translations, topLevelJavaBlocks, defaultVariables, configValues, includes, coreDeclarations,
+                    List.of());
+        }
+
         /**
          * Backwards-compatible 12-argument constructor without typed core declarations.
          *
@@ -2009,7 +2049,8 @@ public final class VJavaAst {
                 List<String> includes
         ) {
             this(filePath, characters, images, layeredImages, transforms, labels, screens,
-                    translations, topLevelJavaBlocks, defaultVariables, configValues, includes, List.of());
+                    translations, topLevelJavaBlocks, defaultVariables, configValues, includes, List.of(),
+                    List.of());
         }
 
         /**
@@ -2039,7 +2080,7 @@ public final class VJavaAst {
                 List<SetVarStatement> defaultVariables
         ) {
             this(filePath, characters, images, layeredImages, transforms, labels, screens,
-                    translations, topLevelJavaBlocks, defaultVariables, Map.of(), List.of(), List.of());
+                    translations, topLevelJavaBlocks, defaultVariables, Map.of(), List.of(), List.of(), List.of());
         }
 
         /** Copies all AST collection lists and maps defensively. */
@@ -2057,6 +2098,7 @@ public final class VJavaAst {
                     : Map.of();
             includes = includes != null ? List.copyOf(includes) : List.of();
             coreDeclarations = coreDeclarations != null ? List.copyOf(coreDeclarations) : List.of();
+            audioDeclarations = audioDeclarations != null ? List.copyOf(audioDeclarations) : List.of();
         }
     }
 
