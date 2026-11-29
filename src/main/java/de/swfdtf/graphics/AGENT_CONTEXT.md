@@ -85,6 +85,13 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TerrainHeightmap` | `final class` | P0-Welle 15 (`#3825`/`#3827`): regelmäßige `float`-Höhenkarte mit bilinearem `sample` (exakt auf Gitterpunkten), `minMax`, `readRect`/`writeRect` für Editor-Deltas, `contentHash`, `toArray`. |
 | `CdlodTerrain` | `final class` | P0-Welle 15 (`#3825`): CDLOD-Quadtree-Terrain — Knoten-Auswahl über LOD-Ringe (`select`), Viertelknoten mit halbem Gitter, GPU-Instancing (`gridMesh`, `instanceData`, `morphUniforms`), Vertex-Morphing im GLSL-Shader `VERTEX_SHADER_GLSL` mit CPU-Referenz `morphVertex`/`morphFactor`, `surfaceHeight` (gezeichnete Oberfläche) und Konstruktor-Prüfung der Bereichsbedingung für lückenlose LOD-Übergänge. |
 | `CdlodTerrain.SelectedNode` / `CdlodTerrain.GridMesh` | `record` | Ausgewählter Knoten (Ecke, Größe, LOD, Quads, Höhenspanne); Instancing-Gitter (Positionen in Quad-Einheiten, Indizes). |
+| `GpuTextureFormat` | `enum` | P0-Welle 16 (`#1422`/`#1423`): Render-Target-Formate (`RGBA8`, `RGBA16`, `RGBA16F`, `RG16F`, `R16F`, `R32F`) mit Bytes/Pixel und GL-Internal-Format. |
+| `FrameGraph2D` | `final class` | P0-Welle 16 (`#1422`): deklarativer Render-Graph — Pässe mit `reads`/`writes`, Kahn-Sortierung, Zyklenerkennung (`FrameGraphCycleException` mit Pfad), Culling, Formataushandlung (Schreiber-Präferenz ∩ Leser-Akzeptanz ∩ Gerät, aliasing-bewusst), Lebensdauern, transientes FBO-Aliasing (`PhysicalTexture`), Read/Write-Barrieren (`Barrier`, `Access`), `Compiled.execute`. |
+| `Deferred2DRenderer` | `final class` | P0-Welle 16 (`#1423`): 2D-Deferred-Pipeline mit 4-fach-MRT-G-Buffer (`RGBA8` Albedo, `RGBA16` Normale+Höhe, `RGBA8` Roughness/Metallic/Specular, `RGBA16F` Emission+Tiefe), CPU-Referenz in GPU-identischer Quantisierung (`GBuffer`, `geometryPass`, `lightingPass`), GLSL-Shader für Geometrie- und Lichtpass. |
+| `RadianceCascadesGI` | `final class` | P0-Welle 16 (`#1424`): 2D-Radiance-Cascades-GI (Sonden `2^i`, `4·4^i` Richtungen, Intervalle `(4^i−1)/3`), Bilinear-Fix-Merge mit exakter DDA-Traversierung (keine Light-Leaks), Mehrfachstreuung über `bounces`, `Scene` (Emitter/Wände mit Albedo), GLSL-4.30-Compute-Shader `CASCADE_MERGE_COMPUTE_GLSL`. |
+| `MultiDrawIndirectBatcher` | `final class` | P0-Welle 16 (`#1425`): AZDO-Sprite-Batcher — SoA-Staging, Counting-Sort nach Material-Bucket in persistent gemappten Triple-Buffer-SSBO, ein `glMultiDrawArraysIndirect` je Bucket, `TextureArrayIndirection` (`GL_TEXTURE_2D_ARRAY`-Ebenen), GL-SPI `IndirectDrawBackend` mit headless `RecordingBackend`, GLSL-4.60-Shader. |
+| `ShaderTranspiler` | `final class` | P0-Welle 16 (`#1426`): Shader-Cross-Compiler — einheitliche GLSL-4.50/`.vjava`-Quellen (`define shader <name> <stufe> @->{ … }<<`) → OpenGL Core (330–460) und Vulkan-GLSL (450/460) für Vertex/Fragment/Compute, verlustfrei per `#pragma kagayaki_*`, Validierung, `roundTrip`, `engineCoreShaders`, optionale `ExternalToolchain` (`glslc`/`spirv-cross`). |
+| `ShaderValidatorCli` | `final class` | P0-Welle 16 (`#1426`): CLI-Validator (`main`/`run`) mit Exit-Code 0 (gültig, verlustfrei), 1 (Fehler), 2 (Aufruf/Lesen); `--engine-core`, `--external`, Dateien `.vert/.frag/.comp/.glsl/.vjava`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1228,3 +1235,89 @@ public final class CdlodTerrain {
 ```
 Hinweis: Der GL-Draw-Pfad (Heightmap-Textur, VBO/Instanzpuffer, `glDrawElementsInstanced`) ist noch nicht in
 `RenderPipeline3D` verdrahtet; Shader-Logik und Auswahl sind über die CPU-Referenz headless getestet.
+
+### P0-Welle 16: 2D-Render-Graph, Deferred-2D, GI, AZDO, Shader-Transpiler (#1422–#1426)
+```java
+public enum GpuTextureFormat { RGBA8, RGBA16, RGBA16F, RG16F, R16F, R32F; int bytesPerPixel(); int glInternalFormat() }
+
+public final class FrameGraph2D {
+    public record ResourceHandle(int id, String name)
+    public enum Access { UNDEFINED, RENDER_TARGET_WRITE, SHADER_READ }
+    public record Barrier(String resource, String physical, Access before, Access after)
+    public record PhysicalTexture(int index, int width, int height, GpuTextureFormat format) { long bytes() }
+    public interface PassContext { String passName(); int physicalTexture(ResourceHandle h); GpuTextureFormat format(ResourceHandle h) }
+    public interface PassExecutor { void execute(PassContext context) }
+    public static final class FrameGraphCycleException extends IllegalStateException { List<String> cycle() }
+    public final class Pass { String name(); Pass reads(ResourceHandle h, GpuTextureFormat... accepted); Pass writes(ResourceHandle h); Pass sideEffect() }
+    public FrameGraph2D aliasAwareFormatNegotiation(boolean enabled)
+    public ResourceHandle createTexture(String name, int width, int height, GpuTextureFormat... preferred)
+    public ResourceHandle importTexture(String name, int width, int height, GpuTextureFormat format)
+    public Pass addPass(String name, PassExecutor executor)
+    public Compiled compile(Set<GpuTextureFormat> supportedFormats)
+    public final class Compiled {
+        List<String> passOrder(); List<String> culledPasses(); int transientResourceCount(); int physicalTextureCount()
+        List<PhysicalTexture> physicalTextures(); double allocationReduction(); int physicalIndex(ResourceHandle h)
+        GpuTextureFormat format(ResourceHandle h); int[] lifetime(ResourceHandle h); List<Barrier> barriersBefore(String pass)
+        void execute()
+    }
+}
+
+public final class Deferred2DRenderer {
+    public static final int ATTACHMENT_COUNT = 4, SAMPLE_FLOATS = 14;   // S_ALBEDO_R … S_EMISSION_B
+    public static final List<GpuTextureFormat> ATTACHMENT_FORMATS;      // RGBA8, RGBA16, RGBA8, RGBA16F
+    public static final String GEOMETRY_VERTEX_SHADER_GLSL, GEOMETRY_FRAGMENT_SHADER_GLSL, LIGHTING_FRAGMENT_SHADER_GLSL;
+    public interface SurfaceSampler { void sample(float u, float v, float[] out) }
+    public record MaterialSprite(float x, float y, float width, float height, float depth, SurfaceSampler surface)
+    public record Light2D(float x, float y, float z, float radius, float r, float g, float b, float intensity)
+    public record GeometryPassStats(int passes, int sprites, long fragments, long[] attachmentWrites)
+    public static final class GBuffer { int width(); int height(); float value(int att, int x, int y, int ch); int rawNormal16(int x, int y, int ch); float[] normal(int x, int y, float[] out) }
+    public Deferred2DRenderer(int width, int height)
+    public GBuffer gBuffer(); public GeometryPassStats geometryPass(List<MaterialSprite> sprites)
+    public float[] lightingPass(List<Light2D> lights, float ambientR, float ambientG, float ambientB)
+    public static char encodeUnorm16(float v); public static float decodeUnorm16(int raw); public static int encodeUnorm8(float v)
+}
+
+public final class RadianceCascadesGI {
+    public static final int BASE_RAYS = 4, BRANCHING = 4; public static final String CASCADE_MERGE_COMPUTE_GLSL;
+    public static final class Scene { Scene(int w, int h); Scene emitter(x0, y0, x1, y1, r, g, b); Scene wall(x0, y0, x1, y1, r, g, b); boolean isOpaque(x, y) }
+    public RadianceCascadesGI(int width, int height, int cascadeCount)
+    public static int probeSpacing(int c); public static int rayCount(int c); public static float intervalStart(int c)
+    public int probesX(int c); public int probesY(int c); public long raysPerCascade(int c)
+    public static long raysPerCascade(int width, int height, int c)
+    public float[] compute(Scene scene, int bounces)              // RGB-Fluenz je Pixel
+}
+
+public final class MultiDrawIndirectBatcher {
+    public static final int INSTANCE_FLOATS = 8, COMMAND_INTS = 4, FRAMES_IN_FLIGHT = 3, VERTICES_PER_SPRITE = 4;
+    public static final String VERTEX_SHADER_GLSL, FRAGMENT_SHADER_GLSL;   // GLSL 460, SSBO + sampler2DArray
+    public record TextureSlot(int arrayIndex, int layer)
+    public static final class TextureArrayIndirection { TextureArrayIndirection(int maxLayers); TextureSlot register(String key, int w, int h); int arrayCount(); int layerCount(int a) }
+    public interface IndirectDrawBackend { ByteBuffer mapPersistentBuffer(int bytes, String kind); void waitForSlot(int slot); void bindMaterial(int m); void multiDrawArraysIndirect(int m, long offset, int drawCount); void fenceSlot(int slot) }
+    public static final class RecordingBackend implements IndirectDrawBackend { … drawCalls(), drawOffset(i), commandBuffer(), instanceBuffer() … }
+    public MultiDrawIndirectBatcher(int maxSprites, int maxMaterials, IndirectDrawBackend backend)
+    public int registerMaterial(String pipeline, int arrayIndex)
+    public void beginFrame(); public void submit(int material, float x, float y, float w, float h, float rotation, int layer, int rgba, float depth)
+    public int endFrame()                                         // = Draw-Calls = nicht leere Buckets
+}
+
+public final class ShaderTranspiler {
+    public enum Stage { VERTEX, FRAGMENT, COMPUTE }; public enum Target { OPENGL_CORE, VULKAN }
+    public record StageSource(String name, Stage stage, String glsl); public record ProgramSource(String name, List<StageSource> stages)
+    public record CompiledStage(String name, Stage stage, Target target, String glsl, String sha256)
+    public record RoundTripReport(String program, List<CompiledStage> outputs, List<String> errors) { boolean ok() }
+    public static String unify(String glsl)
+    public static CompiledStage compile(StageSource source, Target target)
+    public static List<CompiledStage> compile(ProgramSource program, Target target)
+    public static List<String> validate(List<CompiledStage> program)
+    public static RoundTripReport roundTrip(ProgramSource program)
+    public static List<ProgramSource> parseVJavaShaders(String vjava)
+    public static List<ProgramSource> engineCoreShaders()
+    public static final class ExternalToolchain { static Optional<ExternalToolchain> detect(); String crossCompile(CompiledStage vulkan, int glVersion) }
+}
+public final class ShaderValidatorCli { public static void main(String[] args); public static int run(String[] args, PrintStream out, PrintStream err) }
+```
+Hinweise: Die Shader-Konstanten von `RenderPipeline2D` (`QUAD_*`, `POSTFX_VERTEX_SHADER`, `GAUSSIAN_BLUR_*`,
+`BLOOM_*`, `BLIT_*`) und `TransitionManager` (`COMPOSITE_*`) sind dafür paketsichtbar. `FrameGraph2D`,
+`Deferred2DRenderer`, `RadianceCascadesGI` und `MultiDrawIndirectBatcher` sind headless CPU-Referenzen bzw. Planer;
+der GL-Pfad (FBO-Erzeugung, MRT-Bindung, Compute-Dispatch, `glBufferStorage`/`glMultiDrawArraysIndirect`) ist noch
+nicht in `RenderPipeline2D` verdrahtet.

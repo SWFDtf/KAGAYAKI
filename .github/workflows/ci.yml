@@ -71,3 +71,25 @@ jobs:
             build/reports/tests/
             build/test-results/
           if-no-files-found: ignore
+
+  windows-shader-validator:
+    # #1426: CLI-Shader-Validator muss auch unter Windows mit Exit 0 laufen (macOS lokal, Linux im Job oben).
+    name: Windows x64 Shader-Validator (Temurin 21)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: ShaderTranspiler + CLI-Validator (#1426)
+        shell: bash
+        run: ./gradlew test --tests '*ShaderTranspilerTest*' --no-daemon --console=plain -i

@@ -47,7 +47,7 @@ public final class TransitionManager {
     private static final int MODE_SHATTER = 19;
     private static final int MODE_DISSOLVE_CURVE = 20;
 
-    private static final String COMPOSITE_VERTEX_SHADER = """
+    static final String COMPOSITE_VERTEX_SHADER = """
             #version 330 core
             layout(location = 0) in vec2 aPos;
             layout(location = 1) in vec2 aUv;
@@ -63,7 +63,7 @@ public final class TransitionManager {
             }
             """;
 
-    private static final String COMPOSITE_FRAGMENT_SHADER = """
+    static final String COMPOSITE_FRAGMENT_SHADER = """
             #version 330 core
             in vec2 vScreenUv;
 

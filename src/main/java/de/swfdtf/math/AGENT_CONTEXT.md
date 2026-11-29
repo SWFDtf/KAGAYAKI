@@ -1,7 +1,7 @@
 # Package `de.swfdtf.math` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`) sowie die allokationsfreie, plattformübergreifend bitreproduzierbare 2D-Schicht `KagayakiMath2D` (`#1027`) und die hierarchische Seed-Kaskade `SeedNode` mit `SplitMix64`/`Pcg32` (`#4426`).
+Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektoren, achsenparallele Rechtecke, Premultiplied-Alpha-konforme 4×4-Farbmatrizen, Easing-/Kubische-Bézier-Kurven, Ren'Py-kompatible 2D-Sprite-Transformationen (`Transform2D`), gedämpfte Screen-Shake-Oszillatoren sowie deterministische, FMA-freie `double`-Typen `Vec3`/`Quat`/`Mat3` für die Starrkörperphysik (`#3627`) sowie die allokationsfreie, plattformübergreifend bitreproduzierbare 2D-Schicht `KagayakiMath2D` (`#1027`) und die hierarchische Seed-Kaskade `SeedNode` mit `SplitMix64`/`Pcg32` (`#4426`) sowie der Jump-Flooding-SDF-Generator `JumpFloodSDF2D` (`#1427`).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Paketabhängigkeiten (nutzt ausschließlich `java.util.*`).
@@ -29,6 +29,7 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `Pcg32` | `final class` | PCG-XSH-RR-64/32-PRNG mit Strom-Inkrement, unverzerrtem `nextInt(bound)` und `nextFloat` (`#4426`). |
 | `SeedNode` | `record` | Hierarchische Seed-Kaskade `world -> region -> chunk -> entity` mit `fork`, `splitMix`, `pcg32` (`#4426`). |
 | `SeedNode.Level` | `enum` | `WORLD`, `REGION`, `CHUNK`, `ENTITY`. |
+| `JumpFloodSDF2D` | `final class` | P0-Welle 16 (`#1427`): vorzeichenbehaftetes 2D-Distanzfeld aus einer Occluder-/Kollisionsmaske per Jump-Flooding („1+JFA+2“, `ceil(log2 N) + 3` Ping-Pong-Passes, innen/außen im selben Pass), allokationsfrei wiederverwendbar; exakte Referenz `exactSignedDistance` (Felzenszwalb-EDT) und GLSL-4.30-Compute-Shader `JFA_STEP_COMPUTE_GLSL`. |
 
 ## Öffentliche API-Signaturen
 
@@ -267,6 +268,19 @@ public record SeedNode(Level level, long seed) {
 ```
 Kind-Seeds hängen nur von Eltern-Seed, Ebene und Schlüssel ab; Geschwister (Nachbarchunks, andere Entities) sind
 bitgenau unabhängig.
+
+### `JumpFloodSDF2D`
+```java
+public final class JumpFloodSDF2D {
+    public static final String JFA_STEP_COMPUTE_GLSL;              // GLSL 430, rg32i-Ping-Pong
+    public JumpFloodSDF2D(int width, int height)
+    public int width(); public int height(); public int lastPassCount()
+    public static int passCount(int width, int height)             // ceil(log2(max(w,h))) + 3
+    public static int stepOfPass(int pass, int passes)             // 1, N/2, …, 1, 2, 1
+    public float[] compute(byte[] mask, float[] out)               // außen +, innen −, Pixelmittelpunkte
+    public static float[] exactSignedDistance(byte[] mask, int width, int height)
+}
+```
 
 ## Architektur-Hinweise
 - **Determinismus (`#3627`)**: `Vec3`/`Quat`/`Mat3` verwenden nie `Math.fma`, summieren in fester Reihenfolge und nutzen

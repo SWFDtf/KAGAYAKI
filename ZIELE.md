@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.118** offene Ziele (`[ ]`) (**83** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.116** offene Ziele (`[ ]`) (**85** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 99 | 74 | 173 |
+| `[P0]` | 101 | 72 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.104** | **5.118** | **6.222** |
+| **Summe** | **1.106** | **5.116** | **6.222** |
 
 ## Legende
 
@@ -735,12 +735,12 @@
 
 ### Ausbau v2.x–v3.x (`#1422`–`#1621`): 2D-GI/Lighting, Normal-Maps, SDF-Rendering, 2D-Fluids, Sprite-Deformation & Atlas-Streaming
 
-- [ ] **#1422** `[P0]` `de.swfdtf.graphics` — **Render-Graph-Architektur (`FrameGraph2D`):** Deklarativer DAG-Composer für Render-Pässe mit automatischem Transient-FBO-Aliasing, Format-Aushandlung und Read/Write-Barrieren. *Akzeptanz:* JUnit-Zykluserkennung lehnt zirkuläre Pass-Abhängigkeiten ab und minimiert FBO-Allokationen in einer 8-Pass-Pipeline um mindestens 50 %.
+- [x] **#1422** `[P0]` `de.swfdtf.graphics` — **Render-Graph-Architektur (`FrameGraph2D`):** Deklarativer DAG-Composer für Render-Pässe mit automatischem Transient-FBO-Aliasing, Format-Aushandlung und Read/Write-Barrieren. *Akzeptanz:* JUnit-Zykluserkennung lehnt zirkuläre Pass-Abhängigkeiten ab und minimiert FBO-Allokationen in einer 8-Pass-Pipeline um mindestens 50 %.
 - [ ] **#1423** `[P0]` `de.swfdtf.graphics` — **2D-Deferred-G-Buffer-Pipeline (`Deferred2DRenderer`):** Rendert Albedo, Normal-Map, Roughness/Metallic/Specular, Emission und Depth/Height über ein Multi-Render-Target-Setup für physikalische 2D-Beleuchtung. *Akzeptanz:* MRT-Ausgabe füllt alle 4 Color-Attachments in einem Geometrie-Pass ohne Banding bei 16-Bit-Normalen.
 - [ ] **#1424** `[P0]` `de.swfdtf.graphics` — **2D-Radiance-Cascades-Global-Illumination (`RadianceCascadesGI`):** Berechnet indirekte 2D-Lichtstreuung und weiche Flächenschatten über winkel- und distanzgestaffelte Raymarching-Kaskaden in Echtzeit. *Akzeptanz:* 6-Kaskaden-GI-Pass auf 1920x1080 benötigt unter 2,5 ms GPU-Zeit und erzeugt penumbra-konsistente Farbblutung ohne Light-Leaks.
 - [ ] **#1425** `[P0]` `de.swfdtf.graphics` — **AZDO-Instanced-Sprite-Pipeline (`MultiDrawIndirectBatcher`):** Bündelt über 100.000 Sprites via `glMultiDrawArraysIndirect`, `GL_TEXTURE_2D_ARRAY`-Indirektion und persistent gemapptem Triple-Buffer-SSBO. *Akzeptanz:* Render-Benchmark mit 100.000 dynamischen Sprites erreicht >= 120 FPS bei genau 1 Draw-Call pro Material-Bucket.
 - [ ] **#1426** `[P0]` `de.swfdtf.graphics` — **SPIR-V-Shader-Cross-Compiler-Pipeline (`ShaderTranspiler`):** Kompiliert einheitliche GLSL-4.50- und `.vjava`-Shader-Quellen via `shaderc` und SPIRV-Cross verlustfrei für OpenGL Core, Vulkan und Compute-Pässe. *Akzeptanz:* Deterministische Round-Trip-Kompilierung aller Engine-Core-Shader erzeugt Exit-Code 0 im CLI-Validator unter macOS, Linux und Windows.
-- [ ] **#1427** `[P0]` `de.swfdtf.math` — **JFA-GPU-Signed-Distance-Field-Generator (`JumpFloodSDF2D`):** Berechnet in O(log N) Compute-Passes ein globales 2D-Distanzfeld aus allen Licht-Occludern und Kollisions-Sprites. *Akzeptanz:* Maximaler Distanzfehler gegenüber exakter CPU-Brute-Force-Referenz auf 1024x1024 beträgt höchstens 1,0 px.
+- [x] **#1427** `[P0]` `de.swfdtf.math` — **JFA-GPU-Signed-Distance-Field-Generator (`JumpFloodSDF2D`):** Berechnet in O(log N) Compute-Passes ein globales 2D-Distanzfeld aus allen Licht-Occludern und Kollisions-Sprites. *Akzeptanz:* Maximaler Distanzfehler gegenüber exakter CPU-Brute-Force-Referenz auf 1024x1024 beträgt höchstens 1,0 px.
 - [ ] **#1428** `[P1]` `de.swfdtf.graphics` — **Texture-Atlas-Streaming mit PBO-Fence-Ring (`AsyncAtlasStreamer`):** Streamt gekachelte 4K-Atlas-Pages asynchron über Pixel Buffer Objects und `glFenceSync` ohne Render-Thread-Stalls. *Akzeptanz:* Während eines kontinuierlichen 200-MB-Atlas-Streams treten 0 Frame-Spikes > 2 ms im Render-Thread auf.
 - [ ] **#1429** `[P1]` `de.swfdtf.graphics` — **KTX2- & Basis-Universal-GPU-Textur-Transcoder (`CompressedTextureLoader`):** Dekodiert BPTC/BC7, ASTC und ETC2 direkt in komprimierte GPU-Formate zur massiven Reduktion von VRAM-Belegung und Bandbreite. *Akzeptanz:* VRAM-Verbrauch einer 20-Szenen-Suite sinkt gegenüber unkomprimiertem RGBA8 um mindestens 70 % bei PSNR >= 40 dB.
 - [ ] **#1430** `[P1]` `de.swfdtf.graphics` — **GPU-Compute-Frustum- & Occlusion-Culler (`ComputeSpriteCuller`):** Filtert unsichtbare Instanzen und skalierte Null-Quads vor dem Draw-Call direkt im Compute-Shader aus dem `DrawIndirect`-Puffer. *Akzeptanz:* Bei 90 % außerhalb des Viewports liegenden Sprites sinkt die Vertex-Verarbeitungszeit um mindestens 80 %.

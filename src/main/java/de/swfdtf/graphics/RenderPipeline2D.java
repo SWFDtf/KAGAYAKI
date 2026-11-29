@@ -92,7 +92,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
     }
 
-    private static final String QUAD_VERTEX_SHADER = """
+    static final String QUAD_VERTEX_SHADER = """
             #version 330 core
             layout(location = 0) in vec2 aPos;
             layout(location = 1) in vec2 aUv;
@@ -111,7 +111,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String QUAD_FRAGMENT_SHADER = """
+    static final String QUAD_FRAGMENT_SHADER = """
             #version 330 core
             in vec2 vTexCoord;
             in vec2 vLocalPos;
@@ -210,7 +210,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String POSTFX_VERTEX_SHADER = """
+    static final String POSTFX_VERTEX_SHADER = """
             #version 330 core
             layout(location = 0) in vec2 aPos;
             layout(location = 1) in vec2 aUv;
@@ -226,7 +226,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String GAUSSIAN_BLUR_FRAGMENT_SHADER = """
+    static final String GAUSSIAN_BLUR_FRAGMENT_SHADER = """
             #version 330 core
             in vec2 vTexCoord;
 
@@ -253,7 +253,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String BLOOM_THRESHOLD_FRAGMENT_SHADER = """
+    static final String BLOOM_THRESHOLD_FRAGMENT_SHADER = """
             #version 330 core
             in vec2 vTexCoord;
 
@@ -270,7 +270,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String BLOOM_COMPOSITE_FRAGMENT_SHADER = """
+    static final String BLOOM_COMPOSITE_FRAGMENT_SHADER = """
             #version 330 core
             in vec2 vTexCoord;
 
@@ -287,7 +287,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String BLIT_VERTEX_SHADER = """
+    static final String BLIT_VERTEX_SHADER = """
             #version 330 core
             layout(location = 0) in vec2 aPos;
             layout(location = 1) in vec2 aUv;
@@ -305,7 +305,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
             """;
 
-    private static final String BLIT_FRAGMENT_SHADER = """
+    static final String BLIT_FRAGMENT_SHADER = """
             #version 330 core
             in vec2 vTexCoord;
 
