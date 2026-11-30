@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 2] core: Hot-Swap, Shader-Permutationen, Streaming, Timeline-Sprünge, Replays, Determinismus, Gamepad-Eingabe (#1239, #1644, #1649, #2234, #2244, #2247, #2429–#2432; offen: #1245, #2245)
+
+* **Live-Lauf (`#1239`, `#2234`)**: `HotSwapPatchEngine` patcht `@->{ … }<<`-Blöcke an der nächsten Step-Grenze ohne Label-Neustart; `TimelineJumpCoordinator` wechselt Skript, Szene, State und Audio atomar (≤ 0,4 ms, knackfrei).
+* **GPU-Ressourcen (`#1644`, `#1649`)**: `ShaderPermutationCache` (Pre-Warming, 0 Compiles im Renderloop, echter GPU-Test), `StreamingSectorManager` (LRU-VRAM-Budget, Spitze 510 MiB von 512 MiB).
+* **Replays/Determinismus (`#2244`, `#2245`, `#2247`)**: `ReplayRecorder` (60 min → 31,9 KiB `.vreplay`), `RollingStateHasher` (XXH3, 8–9 µs/Tick), `@Deterministic` + `DeterministicMathGuard` (Regel `KDET001` als Build-Gate).
+* **Gamepad (`#2429`–`#2432`)**: `AdaptiveTriggerProfile` (11 Parameterbytes L2/R2), `FlickStickSolver` (exakt 90° in < 100 ms), `GyroRwsScaler` (bildratenunabhängig), `ChordResolver` (20-ms-Akkorde, Einzeltaste nach 33 ms).
+* **Offen:** `#1245` `GpuTimestampProfiler` (kein `GL_TIMESTAMP` auf Apple GL 4.1); `#2245` kein JMH.
+
+---
+
 ## [P1-Welle 1] math: Splines, Bogenlänge, SDF-CSG, Dual-Quaternionen, Batch-Kernel, Noise (#1040, #1041, #1444, #1445, #1451, #1642, #1643, #3435, #3448, #4447, #4448; offen: #3649)
 
 * **Splines (`#1040`, `#1041`, `#1643`)**: `ArcLengthTable` (16-Punkt-Gauss-Legendre + LUT, Fehler ≈ 1e-10), `CentripetalSpline2D` (zentripetaler Catmull-Rom/Hermite, C1, keine Selbstüberschneidung), `DollySpline` (Kameraschiene, Bogenlängen-Abweichung < 1e-6).

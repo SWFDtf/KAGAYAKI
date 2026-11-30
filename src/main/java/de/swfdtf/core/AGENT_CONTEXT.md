@@ -110,6 +110,20 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `EngineKernel` (+ `State`) | `final class` / `enum` | P0-Welle 26 (`#6026`): Engine-Kern für 3.0; Subsysteme mit Konstruktor-Injektion (Parametertypen = deklarierte Abhängigkeiten, Schnittstellen als Schlüssel, `provide` für extern verwaltete Objekte, `dependsOn` für reine Startabhängigkeiten), Zyklenerkennung beim `start()` vor jeder Instanziierung, deterministische topologische Start- und umgekehrte Stoppreihenfolge, Rollback bei Startfehlern. Beleg: `EngineKernelTest` (30 Subsysteme). |
 | `KernelSubsystem` | `interface` | P0-Welle 26 (`#6026`): Lebenszyklus-Vertrag (`start`, `stop`, beide `default`). |
 | `KernelCycleException` | `final class` | P0-Welle 26 (`#6026`): `IllegalStateException` mit Zykluspfad (`cycle()`, `A → B → C → A`). |
+| `RollingStateHasher` | `final class` | P1-Welle 2 (`#2245`): rollierender XXH3-64-Tick-Hash über Variablen-Digest (O(1)-inkrementell, reihenfolgeunabhängig, z. B. aus `StateStore.snapshotMap()`), Script-PC, RNG-State und Minigame-Entities; allokationsfreier Tick-Pfad. Beleg: `RollingStateHasherTest`. |
+| `Deterministic` | `@interface` | P1-Welle 2 (`#2247`): Markierung für bitgenau reproduzierbare Klassen; Ziel des Bytecode-Checks `KDET001`. |
+| `DeterministicMath` / `DeterministicCollections` | `final class` / `final class` | P1-Welle 2 (`#2247`): `StrictMath`-Delegation (`sin`, `cos`, `atan2`, `sqrt`, `pow`, `exp`, `log`, `hypot`, `wrapDegrees`) bzw. `LinkedHashMap`/`LinkedHashSet`-Fabriken und `sortedKeys`. |
+| `DeterministicMathGuard` (+ `Violation`) | `final class` / `record` | P1-Welle 2 (`#2247`): eigener Klassendatei-Parser mit vereinfachtem Operandenstack; Regel `KDET001` meldet Iterationen über `HashMap`/`HashSet` in `@Deterministic`-Klassen; `requireClean` als Build-Gate (Test `DeterministicMathGuardTest` in `check`). |
+| `AdaptiveTriggerProfile` (+ `Mode`, `Trigger`, `Controller`) | `final class` / `enum` / `enum` / `final class` | P1-Welle 2 (`#2429`): DualSense-Trigger-Effekte `OFF`, `FEEDBACK`, `WEAPON`, `VIBRATION`, `SLOPE_FEEDBACK`, `MULTI_POS_VIBRATION` → 11-Byte-Parameterblock; `Controller` hält L2/R2-Zustand mit Sende-Markierung. |
+| `FlickStickSolver` | `final class` | P1-Welle 2 (`#2430`): Flick-Stick (Schwelle 0,85, `atan2(x, y)`, 100-ms-Ease-out-Rampe ohne Überschwinger, danach stufenlose Kreisrotation). |
+| `GyroRwsScaler` | `final class` | P1-Welle 2 (`#2431`): Real-World-Sensitivity für Gyro-Aiming mit Schwellenwert-Beschleunigungskurve, framerate-unabhängig. |
+| `ChordResolver` (+ `Policy`, `Kind`, `Event`) | `final class` / `enum` / `enum` / `record` | P1-Welle 2 (`#2432`): Chord-Erkennung im Slop-Fenster (32 ms inkl.), Einzelaktionen je Regel zurückgehalten (`HOLD`) oder spekulativ gefeuert und per `CANCEL` zurückgenommen (`SPECULATIVE`). |
+| `HotSwapPatchEngine<P>` (+ `PatchApplier`, `PatchReport`) | `final class` / `@FunctionalInterface` / `record` | P1-Welle 2 (`#1239`): XXH3-Diff benannter Quell-Einheiten (Label-Statements, Java-Blöcke), thread-sicheres `submit` aus Watcher-Threads, Einspielen per `applyAtStepBoundary()` vor dem nächsten Skript-Step (z. B. über `ScriptRuntime#hotSwapProject`); Instruktionszeiger und Variablen bleiben erhalten, fehlgeschlagene Patches ändern nichts. |
+| `GpuTimestampProfiler` (+ `Pass`, `IntervalQueries`, `FrameTiming`) | `final class` / `enum` / `interface` / `record` | P1-Welle 2 (`#1245`): `GL_TIMESTAMP`-Intervalle je Pass (Shadow, Geometry, PostFX, Text, Studio-UI) plus Frame-Intervall, doppelt gepuffert, Auswertung nur bei `GL_QUERY_RESULT_AVAILABLE` (sonst verworfen, nie `glFinish`); `openGl()` wirft bei 0 Zählerbits (Apple-OpenGL 4.1). |
+| `ShaderPermutationCache` (+ `Feature`, `VariantCompiler`) | `final class` / `enum` / `interface` | P1-Welle 2 (`#1644`): 64-Bit-Bitmask-Varianten (`SKINNING`, `INSTANCING`, `TOON`, `FOG`, `ALPHA_TEST`) → `#define`s hinter `#version`; `prewarm` kompiliert + wärmt (Probe-Draw) in der Ladephase, `acquire` zählt Laufzeit-Compiles; `openGl(warmDraw)` als GL-Übersetzer. |
+| `StreamingSectorManager` (+ `Sector`, `State`, `SectorBackend`) | `final class` / `record` / `enum` / `interface` | P1-Welle 2 (`#1649`): Sektor-Lebenszyklus `UNLOADED → LOADING → PENDING_UPLOAD → RESIDENT`, asynchrones CPU-Laden, Upload/Freigabe nur in `update()` auf dem Render-Thread, LRU-Entladung vor jedem Upload, Budget-Invariante (`residentBytes ≤ budgetBytes`). |
+| `TimelineJumpCoordinator` (+ `JumpParticipant`, `JumpReport`) | `final class` / `interface` / `record` | P1-Welle 2 (`#2234`): Zwei-Phasen-Commit (`prepare`/`commit`/`abort`) für Skript-PC + `SceneController`-Layer, `StateStore` und Audio-Busse beim Sprung durch den Save-Baum; Leser über `readConsistent` (Lesesperre) sehen nie Mischzustände. |
+| `ReplayRecorder` (+ `InputFramePacket`) | `final class` / `record` | P1-Welle 2 (`#2244`): Frame-Delta-Kodierung (Feld-Tag, XOR-/ZigZag-Varints) mit Leerlauf-RLE in wachsendem Byte-Ringpuffer (`drainTo`), Dateiformat `.vreplay` (`VRPL`, Version, Tickrate, Frame-Anzahl, End-Tag `0xFF`) inkl. verlustfreiem `readVreplay`. |
 
 ## Öffentliche API-Signaturen
 
@@ -962,3 +976,45 @@ public final class KernelCycleException extends IllegalStateException {
   Parametertypen müssen registriert oder per `provide` bereitgestellt sein. Nicht-`KernelSubsystem`-Dienste werden
   erzeugt und injiziert, aber nicht gestartet/gestoppt.
 - `EngineApplication` ist noch nicht auf den Kern umgestellt (siehe `docs/rfcs/0001-engine-kernel-lebenszyklus.md`).
+
+### P1-Welle 2: Determinismus & Gamepad-Eingabe (#2245, #2247, #2429, #2430, #2431, #2432)
+```java
+@Deterministic public final class RollingStateHasher {
+    public void putVariable(String key, Object value); public void removeVariable(String key)
+    public void syncVariables(Map<String, ?> snapshot)
+    public long tick(long tick, long scriptPc, long rngState, long[] entities, int entityLongs)
+    public long variableDigest(); public long current(); public int variableCount(); public void reset(long seed)
+}
+public @interface Deterministic { }                                  // RUNTIME, TYPE
+public final class DeterministicMath { sin, cos, atan2, sqrt, pow, exp, log, hypot, toRadians, toDegrees, wrapDegrees }
+public final class DeterministicCollections {
+    public static <K, V> Map<K, V> newMap(); public static <K, V> Map<K, V> linkedCopy(Map<? extends K, ? extends V>)
+    public static <E> Set<E> newSet(); public static <E> Set<E> linkedCopy(Collection<? extends E>)
+    public static <K extends Comparable<? super K>> List<K> sortedKeys(Map<K, ?>)
+}
+public final class DeterministicMathGuard {
+    public static final String KDET001
+    public record Violation(String rule, String className, String method, int bytecodeOffset, String call)
+    public static List<Violation> scan(byte[] classBytes) throws IOException
+    public static List<Violation> scanDirectory(Path classesRoot) throws IOException
+    public static void requireClean(Path classesRoot) throws IOException   // IllegalStateException bei Verstößen
+}
+public final class AdaptiveTriggerProfile {
+    public static AdaptiveTriggerProfile off() / feedback(int startZone, int force) / weapon(int start, int end, int force)
+    public static AdaptiveTriggerProfile vibration(int startZone, int amplitude, int frequency)
+    public static AdaptiveTriggerProfile slopeFeedback(int startZone, int endZone, int startForce, int endForce)
+    public static AdaptiveTriggerProfile multiPosVibration(int frequency, int... amplitudes)
+    public Mode mode(); public byte[] toBytes()                      // 11 Bytes, Byte 0 = Moduscode
+    public static final class Controller { apply(Trigger, profile), active, parameterBytes, needsSend, markSent }
+}
+public final class FlickStickSolver { FlickStickSolver(); FlickStickSolver(double threshold, double flickSeconds)
+    public double update(double stickX, double stickY, double deltaSeconds); flicking(); engaged(); reset() }
+public final class GyroRwsScaler { GyroRwsScaler(double rws); GyroRwsScaler(slowRws, fastRws, slowThreshold, fastThreshold)
+    public double sensitivityAt(double degPerSec); public double cameraDegrees(double degPerSec, double dt)
+    public double[] cameraDegrees(double yawRate, double pitchRate, double dt) }
+public final class ChordResolver { ChordResolver(); ChordResolver(long slopNanos)
+    public ChordResolver addChord(String name, Collection<String> buttons, Policy policy)
+    public List<Event> press(String button, long t); release(String button, long t); poll(long t) }
+```
+- `#2245`: Benchmark als best-of-N-Harness im Unit-Test (kein JMH, keine neue Abhängigkeit).
+- `KDET001` ist eine Heuristik: Werte über Parameter/Methodengrenzen und Reflexion werden nicht verfolgt.
