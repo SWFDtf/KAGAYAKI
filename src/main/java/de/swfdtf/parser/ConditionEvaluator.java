@@ -843,19 +843,25 @@ public final class ConditionEvaluator {
                 return map.get(idx);
             }
             if (container instanceof List<?> list) {
-                int i = requireNumber(idx, "[]").intValue();
-                return list.get(i);
+                return list.get(checkedIndex(idx, list.size()));
             }
             if (container instanceof String s) {
-                int i = requireNumber(idx, "[]").intValue();
-                return String.valueOf(s.charAt(i));
+                return String.valueOf(s.charAt(checkedIndex(idx, s.length())));
             }
             if (container.getClass().isArray()) {
-                int i = requireNumber(idx, "[]").intValue();
-                return Array.get(container, i);
+                return Array.get(container, checkedIndex(idx, Array.getLength(container)));
             }
             throw new IllegalArgumentException("Type " + container.getClass().getName() + " does not support indexing");
         }
+    }
+
+    /** Index-Prüfung mit dokumentierter Ausnahme statt roher {@link IndexOutOfBoundsException} ({@code #3223}). */
+    private static int checkedIndex(Object idx, int length) {
+        int i = requireNumber(idx, "[]").intValue();
+        if (i < 0 || i >= length) {
+            throw new IllegalArgumentException("Index " + i + " out of bounds for length " + length);
+        }
+        return i;
     }
 
     // ---- Arithmetic & Comparison Semantics ----

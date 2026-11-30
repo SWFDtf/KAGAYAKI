@@ -1,5 +1,6 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.core.PackageSignatureVerifier;
 import de.swfdtf.core.VfsSource;
 
 import java.io.IOException;
@@ -98,6 +99,21 @@ public final class VpakV3Archive implements VfsSource, AutoCloseable {
             channel.close();
             throw ex instanceof IOException io ? io : new IOException("Beschädigtes VPAK-v3-Archiv: " + file, ex);
         }
+    }
+
+    /**
+     * Prüft die abgetrennte Ed25519-Signatur ({@code <archiv>.sig}) und öffnet das Archiv erst danach
+     * ({@code #3225}).
+     *
+     * @param file     Archivdatei
+     * @param verifier Signaturprüfer
+     * @return geöffnetes Archiv
+     * @throws IOException       wenn Kopf oder Inhaltsverzeichnis ungültig sind
+     * @throws SecurityException wenn die Signatur fehlt oder das Archiv manipuliert ist
+     */
+    public static VpakV3Archive openVerified(Path file, PackageSignatureVerifier verifier) throws IOException {
+        verifier.verifyFile(file);
+        return open(file);
     }
 
     /**

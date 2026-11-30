@@ -185,6 +185,7 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
     }
 
     private final EngineLogger logger;
+    private final PackageSignatureVerifier signatureVerifier;
     private final Map<Class<?>, Object> services = new LinkedHashMap<>();
     private final Map<String, LoadedPlugin> loaded = new LinkedHashMap<>();
     private final HostApiClassLoader apiLoader = new HostApiClassLoader(IsolatedPlugin.class.getClassLoader());
@@ -195,7 +196,19 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
      * @param logger Host-Log für Diagnose und {@link PluginContext#log(String)}
      */
     public PluginModuleLayerLoader(EngineLogger logger) {
+        this(logger, null);
+    }
+
+    /**
+     * Erzeugt einen Loader, der vor dem Auflösen jedes Modul-JAR gegen seine abgetrennte Ed25519-Signatur
+     * ({@code <jar>.sig}) prüft ({@code #3225}).
+     *
+     * @param logger            Host-Log
+     * @param signatureVerifier Signaturprüfer oder {@code null} (keine Signaturpflicht)
+     */
+    public PluginModuleLayerLoader(EngineLogger logger, PackageSignatureVerifier signatureVerifier) {
         this.logger = Objects.requireNonNull(logger, "logger");
+        this.signatureVerifier = signatureVerifier;
     }
 
     /**
@@ -239,6 +252,8 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
      * @return geladenes Plugin
      * @throws IOException                                wenn Manifest oder Module nicht lesbar sind
      * @throws de.swfdtf.core.api.PluginSecurityException wenn der Bytecode nicht gewährte Capabilities nutzt
+     * @throws SecurityException                          wenn Signaturen gefordert sind und ein Modul-JAR
+     *                                                    unsigniert oder manipuliert ist
      * @throws IllegalStateException                      wenn die Kennung bereits geladen ist oder die
      *                                                    Einstiegsklasse ungültig ist
      */
@@ -248,6 +263,9 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
             if (loaded.containsKey(manifest.id())) {
                 throw new IllegalStateException("Plugin bereits geladen: " + manifest.id());
             }
+        }
+        if (signatureVerifier != null) {
+            verifyModuleSignatures(pluginDir.resolve(MODULES_DIR));
         }
         ModuleFinder finder = ModuleFinder.of(pluginDir.resolve(MODULES_DIR));
         ModuleLayer boot = ModuleLayer.boot();
@@ -284,6 +302,16 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
                 + " in eigener Modulschicht geladen (" + layer.modules().size() + " Module, "
                 + verified + " Klassen verifiziert)");
         return result;
+    }
+
+    private void verifyModuleSignatures(Path modulesDir) throws IOException {
+        List<Path> jars;
+        try (Stream<Path> stream = Files.list(modulesDir)) {
+            jars = stream.filter(p -> p.getFileName().toString().endsWith(".jar")).sorted().toList();
+        }
+        for (Path jar : jars) {
+            signatureVerifier.verifyFile(jar);
+        }
     }
 
     /**

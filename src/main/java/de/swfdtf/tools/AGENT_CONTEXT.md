@@ -109,6 +109,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `FastCdcChunker` (+ `ChunkSink`) | `final class` / `@FunctionalInterface` | P0-Welle 21 (`#2827`): FastCDC mit Gear-Hash, Normalized Chunking (Stufe 2) und Cut-Point-Skipping; `forArchives()` = 16/64/256 KiB. |
 | `BsDiff` | `final class` | P0-Welle 21 (`#2827`): bsdiff-4-Algorithmus (qsufsort-Suffix-Array, Ctrl/Diff/Extra), Container `KBSDIFF1` mit Deflate statt bzip2. |
 | `VpakDeltaPatcher` (+ `PatchStats`) | `final class` / `record` | P0-Welle 21 (`#2827`): `.vpatch` (`VPATCH01`) aus FastCDC-`COPY`-Bereichen plus bsdiff-/Deflate-Literalen; Anwendung mit SHA-256-Prüfung von Quelle und Ziel und atomarem `ATOMIC_MOVE`-Rebuild. |
+| `DslFuzzer` (+ `FeatureSink`, `FuzzTarget`, `FindingKind`, `Finding`, `Report`, `Options`) | `final class` / Interfaces / `enum` / `record`s | P0-Welle 22 (`#3223`): coverage-gestütztes Fuzzing (LibFuzzer-artig, ohne Jazzer) von `VJavaLexer`, `VJavaParser` (inkl. Makro-Vorverarbeitung) und `ConditionEvaluator`; Abdeckung über Verhaltensmerkmale (Token-/AST-Bigramme, Ergebnistypen, Wurfstellen `Klasse:Zeile`), Mutatoren inkl. Wörterbuch/Splicing, Zeitlimit je Eingabe, Delta-Debugging-Minimierung von Funden, Korpus-Minimierung (`-merge`-Stil). CLI/CI: `./gradlew fuzzDsl -PfuzzSeconds=600`. |
+| `CycloneDxSbomGenerator` (+ `Component`, `LicensePolicy`) | `final class` / `record`s | P0-Welle 22 (`#3224`): deterministische CycloneDX-1.5-`bom.json` aller JVM-Bibliotheken und LWJGL-Natives (Classifier, SHA-256, purl), Zeitstempel aus `SOURCE_DATE_EPOCH`, inhaltsbasierte Serien-UUID, optionale JSF-Ed25519-Signatur, Lizenzprüfung; `./gradlew sbom`. |
+| `ReproducibleBuildVerifier` (+ `Report`) | `final class` / `record` | P0-Welle 22 (`#3224`): reproduzierbare JARs (fester DOS-Zeitstempel, sortierte Einträge) und SHA-256-Vergleich zweier Builds mit Ursachenanalyse. |
+| `PngImageCodec` (+ `Image`) | `final class` / `record` | P0-Welle 22 (`#3226`): deterministischer PNG-Kodierer (RGBA8) und Dekodierer (Grau/GA/RGB/RGBA, alle Filter) ohne `javax.imageio`. |
+| `ImageRegressionHarness` (+ `ReferenceScene`, `Comparison`) | `final class` / `record`s | P0-Welle 22 (`#3226`): Offscreen-Capture über `RenderDevice`, SSIM (Gauß 11×11, σ 1,5, Mittel über RGBA) gegen Golden-PNGs (`src/test/resources/golden/ssim`), Diff-Heatmap; `SSIM < 0.995` → Fehlschlag. |
+| `MutationTestingGate` (+ `Operator`, `Mutant`, `Status`, `Target`, `TargetResult`, `GateResult`) | `final class` / `enum`s / `record`s | P0-Welle 22 (`#3227`): Mutation-Testing-Light (ohne PITest): Quelltext-Mutanten (Grenzen, Negation, Arithmetik, logisch, boolesche Rückgaben), JDK-Compiler, Test-Ausführung im Minion-JVM (`src/test/.../MutationMinion`) mit Timeout/Neustart, Cache je SHA-256 (inkrementell), Budgets je Paket, `exitCode()`; `./gradlew mutationGate`. |
 
 ## Öffentliche API-Signaturen
 
@@ -518,3 +524,74 @@ public final class VpakDeltaPatcher {                               // MAGIC = "
 }
 ```
 - `applyPatch` erlaubt `target == oldFile` (In-place-Update); bei jedem Fehler bleibt das Ziel unverändert.
+
+### P0-Welle 22: Fuzzing, SBOM/Reproducible Build, Bildregression, Mutation-Gate, signierte VPAKs (#3223–#3227)
+```java
+public final class DslFuzzer {                                     // MAX_INPUT_LENGTH = 4096
+    public interface FeatureSink { void hit(String feature) }
+    public interface FuzzTarget { String name(); void execute(String input, FeatureSink sink) throws Exception;
+                                  boolean expected(Throwable failure); List<String> seeds() }
+    public enum FindingKind { CRASH, TIMEOUT, OOM }
+    public record Finding(String target, FindingKind kind, String signature, String minimizedInput)
+    public record Report(String target, long executions, int features, int corpusSize, List<String> minimizedCorpus,
+                         List<Finding> findings)
+    public record Options(long seed, Duration budget, long maxExecutions, Duration inputTimeout)
+    public static List<FuzzTarget> defaultTargets(); Report fuzz(FuzzTarget target, Options options)
+    public static List<String> minimizeCorpus(Map<String, Set<String>> featuresByInput)
+    public static void main(String[] args)                          // [Gesamtsekunden] [Saat]; Exit 1 bei Funden
+}
+public final class CycloneDxSbomGenerator {                        // SPEC_VERSION = "1.5"
+    public record Component(String group, String name, String version, String classifier, String sha256, String license) {
+        String purl(); boolean nativeLibrary() }
+    public record LicensePolicy(Set<String> allowed) { static LicensePolicy permissive(); List<String> violations(List<Component>) }
+    public static Component fromCacheJar(Path jar)
+    public static String generate(String rootName, String rootVersion, List<Component> components, Instant timestamp)
+    public static String generateSigned(..., Instant timestamp, PrivateKey privateKey, PublicKey publicKey)
+    public static boolean verifySignature(String bomJson, PublicKey publicKey)
+    public static Instant buildTimestamp(String sourceDateEpoch, Instant fallback); static String sha256(Path file)
+    public static void main(String[] args)                          // <bom.json> <name> <version> [--key k --pub p] <jar>...
+}
+public final class ReproducibleBuildVerifier {                     // CONSTANT_ENTRY_TIME = 1980-02-01T00:00
+    public record Report(String sha256A, String sha256B, List<String> differences) { boolean identical() }
+    public static void writeReproducibleJar(Path classesDir, Path jar, String mainClass)
+    public static Report compare(Path a, Path b)
+}
+public final class PngImageCodec {
+    public record Image(int width, int height, byte[] rgba) { int channel(int x, int y, int channel) }
+    public static byte[] encode(Image image); public static Image decode(byte[] png) throws IOException
+}
+public final class ImageRegressionHarness {                        // DEFAULT_SSIM_THRESHOLD = 0.995
+    public record ReferenceScene(String name, int width, int height, RenderCommandBuffer commands)
+    public record Comparison(String scene, double ssim, double threshold, boolean passed, PngImageCodec.Image heatmap,
+                             Path actualFile, Path heatmapFile)
+    public ImageRegressionHarness(RenderDevice device, Path goldenDir, Path outputDir, boolean updateGoldens, double threshold)
+    public PngImageCodec.Image capture(ReferenceScene scene); Comparison check(ReferenceScene scene)
+    public Comparison compare(String name, PngImageCodec.Image actual); Comparison verify(ReferenceScene scene) // AssertionError
+    public static double ssim(Image a, Image b); static float[] ssimMap(Image a, Image b)
+    public static Image heatmap(float[] ssimMap, int width, int height)
+    public static List<ReferenceScene> referenceScenes(); static ReferenceScene sceneOpaque(float shiftNdc)
+}
+public final class MutationTestingGate {                           // OPERATOR_VERSION = "kagayaki-mutation-1"
+    public enum Operator { CONDITIONALS_BOUNDARY, NEGATE_CONDITIONALS, MATH, LOGICAL, BOOLEAN_RETURN }
+    public enum Status { KILLED, TIMED_OUT, SURVIVED, NON_VIABLE }
+    public record Mutant(String id, Operator operator, int line, int offset, String original, String replacement) { String apply(String) }
+    public record Target(String packageName, Path sourceFile, List<String> testClasses)
+    public record TargetResult(Target target, Map<String, Status> statuses, List<Mutant> mutants, boolean cached) { long count(Status) }
+    public record GateResult(Map<String, Double> killRatios, Map<String, Double> budgets, List<TargetResult> targets) {
+        List<String> failingPackages(); int exitCode(); String describe() }
+    public MutationTestingGate(Path mainClasses, String testRuntimeClasspath, String minionMainClass,
+                               Duration timeoutPerMutant, Path workDir, Path cacheFile)
+    public static List<Mutant> generateMutants(String source)
+    public static List<Target> selectChanged(List<Target> targets, List<String> changedFiles)
+    public static List<String> testsReferencing(Path testRoot, String simpleName)
+    public GateResult run(List<Target> targets, Map<String, Double> budgets, int maxMutantsPerTarget)
+}
+// VpakV3Archive.openVerified(Path, PackageSignatureVerifier); VpakVfsSource.openVerified(Path, String, PackageSignatureVerifier)
+```
+- Gradle-Tasks: `fuzzDsl` (`-PfuzzSeconds`, `-PfuzzSeed`), `sbom` (`-PsbomSigningKey`/`-PsbomSigningPub`, DER),
+  `mutationGate` (`-PmutationChanged=a,b`); `test` mit `-PskipMutationGate` und `-PfuzzTestSeconds`.
+- Archive aller Gradle-Archiv-Tasks sind reproduzierbar (`preserveFileTimestamps = false`, `reproducibleFileOrder`,
+  feste Rechte). Zielkonfiguration und Minion des Mutation-Gates liegen in `src/test/java/de/swfdtf/tools`
+  (`MutationGateMain`, `MutationMinion`), da sie den JUnit-Launcher brauchen.
+- Bildregression läuft headless über die Software-`RenderDevice`s; ein natives GPU-Backend wird über dieselbe
+  Schnittstelle angebunden. Goldens neu schreiben: `-Dkagayaki.updateGoldens=true` im Test-JVM.

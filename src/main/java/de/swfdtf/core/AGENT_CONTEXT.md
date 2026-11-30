@@ -101,6 +101,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `PluginModuleLayerLoader` (+ `Manifest`, `LoadedPlugin`) | `final class` / `record` / `record` | P0-Welle 21 (`#2822`): lädt jedes Plugin (`kagayaki-plugin.properties` + `modules/*.jar`) in einen eigenen `ModuleLayer` (Eltern: nur Boot-Schicht) mit eigenem Lader, dessen Eltern-Lader ausschließlich `de.swfdtf.core.api` des Hosts sichtbar macht; Kanten `addReads(plugin → Host-API)` und `addExports(Einstiegspaket → Host)`; verifiziert vorher alle Module per `PluginBytecodeVerifier`. |
 | `PluginBytecodeVerifier` (+ `Violation`) | `final class` / `record` | P0-Welle 21 (`#2823`): eigener Konstantenpool-Parser (JVMS §4.4, ohne ASM) prüft Klassen-/Methoden-/Feld-/Handle-Referenzen gegen eine Regeltabelle (`Files` → `fs.read`/`fs.write`, `Socket`/HTTP → `net.http`, `TargetDataLine` → `audio.capture`, `System.loadLibrary`/`java.lang.foreign`/`Unsafe`/`ProcessBuilder` → `ffi.native`) und wirft beim Laden `PluginSecurityException`. |
 | `CapabilityServiceProxy` | `final class` | P0-Welle 21 (`#2823`): dynamische `java.lang.reflect.Proxy`s für Host-Dienste, die `RequiresCapability` bei jedem Aufruf gegen die Manifest-Capabilities prüfen (ohne `SecurityManager`). |
+| `ArchitectureFitness` (+ `ClassNode`, `Violation`, `Rule`, `ClassGraph`) | `final class` / `record` / `record` / `interface` / `final class` | P0-Welle 22 (`#3222`): ArchUnit-artige Fitness-Functions auf Bytecode-Ebene (eigener Konstantenpool-Parser inkl. Deskriptoren/Signaturen, ohne ArchUnit/ASM); Regeln `acyclicPackages` (Tarjan-SCC, eingefrorene Altzyklen dürfen nicht wachsen), `packagePrivacy` (interne/nicht-öffentliche Klassen eines Pakets), `layerMustNotDependOn` (z. B. Logik ohne OpenGL/GLFW). Beleg: `ArchitectureFitnessTest`. |
+| `PackageSignatureVerifier` (+ `TrustStore`, `PublisherCertificate`, `VerifiedPackage`) | `final class` / `final class` / `record` / `record` | P0-Welle 22 (`#3225`): abgetrennte Ed25519-Signaturen (`<datei>.sig`, `java.security`) mit Herausgeber-Zertifikat (von Wurzelschlüssel des Trust-Stores signiert, Ablaufdatum) über SHA-256 des Kopfbereichs und der ganzen Datei; manipulierter Kopf → sofort `SecurityException` nach dem Lesen nur des Kopfes. Genutzt von `PluginModuleLayerLoader(logger, verifier)` und `tools.VpakV3Archive/VpakVfsSource.openVerified`. |
 
 ## Öffentliche API-Signaturen
 
@@ -848,3 +850,43 @@ public final class CapabilityServiceProxy {
 - Einschränkung: Der Verifier analysiert den Konstantenpool; reflexive Zugriffe über Zeichenketten
   (`Class.forName("java.net.Socket")`) erkennt er nicht. Der bestehende `PluginLoader` (Klassenpfad-`EnginePlugin`s)
   bleibt unverändert; `EngineApplication` nutzt den Layer-Loader noch nicht.
+
+### P0-Welle 22: `ArchitectureFitness` (#3222), `PackageSignatureVerifier` (#3225)
+```java
+public final class ArchitectureFitness {
+    public record ClassNode(String name, String packageName, boolean publicClass, Set<String> dependencies) { String topLevelName() }
+    public record Violation(String rule, String detail)
+    public interface Rule { String name(); List<Violation> check(ClassGraph graph) }
+    public static final class ClassGraph {
+        public static ClassGraph of(List<ClassNode> nodes); Map<String, ClassNode> classes()
+        public Map<String, Set<String>> packageDependencies(); List<Set<String>> packageCycles() }
+    public static ClassNode readClass(byte[] classBytes) throws IOException
+    public static ClassGraph scan(Path classesRoot) throws IOException
+    public static List<Violation> evaluate(ClassGraph graph, List<Rule> rules)
+    public static Rule acyclicPackages(String packagePrefix, List<Set<String>> frozenCycles)
+    public static Rule packagePrivacy(String packageName, Set<String> internalClasses, Set<String> allowedPackages)
+    public static Rule layerMustNotDependOn(String ruleName, Set<String> layerPackages, Set<String> forbiddenPrefixes)
+}
+
+public final class PackageSignatureVerifier {                 // SIGNATURE_SUFFIX = ".sig", DEFAULT_HEADER_LENGTH = 4096
+    public PackageSignatureVerifier(TrustStore trustStore, Clock clock)
+    public static final class TrustStore { TrustStore addRoot(PublicKey rootKey); PublicKey root(String keyId) }
+    public record PublisherCertificate(String subject, byte[] publicKey, long notAfter, String issuerKeyId, byte[] signature) {
+        static PublisherCertificate issue(String subject, PublicKey publisherKey, Instant notAfter, PublicKey rootPublic,
+                                          PrivateKey rootPrivate) }
+    public record VerifiedPackage(String publisher, String fileSha256, long bytesRead)
+    public static String keyId(PublicKey key)
+    public static Path signFile(Path file, int headerLength, PublisherCertificate cert, PrivateKey publisherKey)
+    public static byte[] sign(InputStream data, int headerLength, PublisherCertificate cert, PrivateKey publisherKey)
+    public static Path signatureFileFor(Path file)
+    public VerifiedPackage verifyFile(Path file)                               // throws SecurityException
+    public VerifiedPackage verify(InputStream data, byte[] detachedSignature)  // throws IOException, SecurityException
+}
+// PluginModuleLayerLoader: neuer Konstruktor PluginModuleLayerLoader(EngineLogger logger, PackageSignatureVerifier verifier)
+//   → prüft vor dem Auflösen jedes modules/*.jar gegen <jar>.sig.
+```
+- `ArchitectureFitnessTest` friert den Altzyklus `core ⇄ graphics ⇄ audio ⇄ parser ⇄ state` ein (darf nicht wachsen);
+  alle übrigen Pakete müssen azyklisch sein, ECS-Speicherinterna (`Archetype`, `ArchetypeChunk`, `EntityRegistry`,
+  `CommandBuffer`) dürfen außerhalb von `ecs` nicht referenziert werden, Logik-Pakete nicht `org.lwjgl.opengl/glfw`.
+- Signaturen: kein X.509/PKIX, sondern ein eigenes kompaktes Zertifikatsformat (`KCRT`) mit einer Ebene (Wurzel →
+  Herausgeber); keine Sperrlisten.

@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.092** offene Ziele (`[ ]`) (**109** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.090** offene Ziele (`[ ]`) (**111** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 125 | 48 | 173 |
+| `[P0]` | 127 | 46 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.130** | **5.092** | **6.222** |
+| **Summe** | **1.132** | **5.090** | **6.222** |
 
 ## Legende
 
@@ -3373,10 +3373,10 @@
 
 ### Ausbau v2.x–v3.x (`#3222`–`#3421`): Fuzzing, Property-Based-Testing, GPU-Frame-Regression, Mutation-Testing, SBOM & interaktive Docs
 
-- [ ] **#3222** `[P0]` `de.swfdtf.core` — **ArchUnit-Fitness-Function-Suite für Modul- und Schichtengrenzen:** Erzwingt automatisch azyklische Paketabhängigkeiten, Paket-Privatsphäre interner ECS-Klassen und strikte Trennung zwischen Render-Thread- und Logik-Schicht. *Akzeptanz:* `./gradlew test --tests ArchitectureFitnessTest` prüft alle Regelverstöße mit 0 Fehlern.
+- [x] **#3222** `[P0]` `de.swfdtf.core` — **ArchUnit-Fitness-Function-Suite für Modul- und Schichtengrenzen:** Erzwingt automatisch azyklische Paketabhängigkeiten, Paket-Privatsphäre interner ECS-Klassen und strikte Trennung zwischen Render-Thread- und Logik-Schicht. *Akzeptanz:* `./gradlew test --tests ArchitectureFitnessTest` prüft alle Regelverstöße mit 0 Fehlern.
 - [ ] **#3223** `[P0]` `de.swfdtf.tools` — **Coverage-gestütztes Jazzer-Fuzzing-Harness für DSL-Lexer und Parser:** Führt LibFuzzer-basiertes Bytecode-Coverage-Fuzzing auf `VJavaLexer`, `VJavaParser` und `ConditionEvaluator` inklusive Corpus-Minimierung durch. *Akzeptanz:* 10-Minuten-CI-Fuzz-Lauf erzeugt 0 unbehandelte Exceptions, Timeouts oder OOM-Crashes.
 - [ ] **#3224** `[P0]` `de.swfdtf.tools` — **CycloneDX-SBOM-Generator und Reproducible-Build-Verifikation:** Erzeugt signierte `bom.json`-Stücklisten aller JVM- und LWJGL-Natives inklusive deterministischer Build-Timestamps und Lizenzprüfung. *Akzeptanz:* Zwei unabhängige Builds auf Linux und macOS liefern bit-identische JAR-SHA-256-Hashes.
-- [ ] **#3225** `[P0]` `de.swfdtf.core` — **Kryptographische Ed25519-Signaturprüfung für VPAK-Archive und Plugins:** Verifiziert abgetrennte Ed25519-Signaturen und Trust-Store-Zertifikate vor dem Mounten von `.vpak`-Dateien oder Laden externer Erweiterungen. *Akzeptanz:* Manipulierte Bytes im Archivheader führen sofort zu `SecurityException` ohne Dateiextraktion.
+- [x] **#3225** `[P0]` `de.swfdtf.core` — **Kryptographische Ed25519-Signaturprüfung für VPAK-Archive und Plugins:** Verifiziert abgetrennte Ed25519-Signaturen und Trust-Store-Zertifikate vor dem Mounten von `.vpak`-Dateien oder Laden externer Erweiterungen. *Akzeptanz:* Manipulierte Bytes im Archivheader führen sofort zu `SecurityException` ohne Dateiextraktion.
 - [ ] **#3226** `[P0]` `de.swfdtf.tools` — **Headless GPU-Frame-Capture und SSIM-Bildregressions-Harness:** Rendert definierte Referenzszenen offscreen in Framebuffer und vergleicht Ergebnisse per SSIM-Index sowie Diff-Heatmap gegen Golden-PNGs. *Akzeptanz:* Bildabweichungen unter `SSIM < 0.995` lassen den GPU-Regressionstest reproduzierbar fehlschlagen.
 - [ ] **#3227** `[P0]` `de.swfdtf.tools` — **PITest-Mutation-Testing-Gate mit paketweisen Qualitäts-Budgets:** Führt inkrementelles Mutation-Testing auf geänderten Engine-Modulen aus und blockiert Builds bei Unterschreitung definierter Kill-Ratios. *Akzeptanz:* Mutations-Gate erreicht >= 85 % getötete Mutanten in `core` und `state` bei Exit-Code 0.
 - [ ] **#3228** `[P1]` `de.swfdtf.core` — **Property-Based-Testing für Savegame-Roundtrip-Invarianten:** Nutzt `jqwik`-Generatoren für beliebige Spielzustände, Inventare und Variablenbäume zur Prüfung verlustfreier Serialisierung und Migration. *Akzeptanz:* 1.000 generierte Spielstände bestehen `deserialize(serialize(s)).equals(s)` ohne Datenverlust.

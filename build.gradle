@@ -106,6 +106,9 @@ tasks.withType(Javadoc).configureEach {
 
 test {
     useJUnitPlatform()
+    // Mutation-Gate (#3227, ~40 s) und Fuzz-Dauer (#3223) per Gradle-Property steuerbar.
+    systemProperty 'kagayaki.skipMutationGate', project.hasProperty('skipMutationGate').toString()
+    systemProperty 'kagayaki.fuzzSeconds', (project.findProperty('fuzzTestSeconds') ?: '4').toString()
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
@@ -164,6 +167,52 @@ tasks.register('buildTarget', JavaExec) {
         if (!targetTriple) {
             throw new GradleException('buildTarget requires -Ptarget=<os-arch>, e.g. -Ptarget=web-wasm32')
         }
+    }
+}
+
+// Reproduzierbare Archive (#3224): feste Zeitstempel, sortierte Einträge, feste Rechte unabhängig von umask/OS.
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    filePermissions { unix('rw-r--r--') }
+    dirPermissions { unix('rwxr-xr-x') }
+}
+
+tasks.register('sbom', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes a reproducible CycloneDX SBOM incl. LWJGL natives and license check to build/reports/sbom/bom.json (#3224).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.CycloneDxSbomGenerator'
+    def bomFile = layout.buildDirectory.file('reports/sbom/bom.json').get().asFile
+    def signingKey = project.findProperty('sbomSigningKey')?.toString()
+    def signingPub = project.findProperty('sbomSigningPub')?.toString()
+    doFirst {
+        def cliArgs = [bomFile.absolutePath, 'kagayaki', project.version.toString()]
+        if (signingKey && signingPub) {
+            cliArgs.addAll(['--key', signingKey, '--pub', signingPub])
+        }
+        cliArgs.addAll(configurations.runtimeClasspath.files.collect { it.absolutePath }.sort())
+        args = cliArgs
+    }
+}
+
+tasks.register('fuzzDsl', JavaExec) {
+    group = 'verification'
+    description = 'Coverage-guided fuzzing of VJavaLexer, VJavaParser and ConditionEvaluator (#3223); -PfuzzSeconds=600.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.DslFuzzer'
+    args(project.findProperty('fuzzSeconds')?.toString() ?: '600', project.findProperty('fuzzSeed')?.toString() ?: '3223')
+}
+
+tasks.register('mutationGate', JavaExec) {
+    group = 'verification'
+    description = 'Mutation-testing gate with per-package kill-ratio budgets (core/state >= 85 %) (#3227); -PmutationChanged=a,b for incremental runs.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.MutationGateMain'
+    def changed = project.findProperty('mutationChanged')?.toString()
+    if (changed) {
+        args(['--changed'] + changed.split(',').toList())
     }
 }
 

@@ -1,5 +1,6 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.core.PackageSignatureVerifier;
 import de.swfdtf.core.VfsSource;
 
 import java.io.IOException;
@@ -36,6 +37,23 @@ public final class VpakVfsSource implements VfsSource, AutoCloseable {
     public VpakVfsSource(Path archivePath, String decryptionKey) throws IOException {
         this.archivePath = archivePath;
         this.archive = VpakArchiver.open(archivePath, decryptionKey);
+    }
+
+    /**
+     * Prüft die abgetrennte Ed25519-Signatur ({@code <archiv>.sig}) und mountet das Archiv erst danach
+     * ({@code #3225}). Bei manipuliertem Kopf oder Inhalt wird nichts gelesen oder extrahiert.
+     *
+     * @param archivePath   Pfad der {@code .vpak}-Datei
+     * @param decryptionKey Passphrase für Format v2 oder {@code null}
+     * @param verifier      Signaturprüfer
+     * @return gemountete Quelle
+     * @throws IOException       wenn das Archiv nicht gelesen werden kann
+     * @throws SecurityException wenn die Signatur fehlt oder das Archiv manipuliert ist
+     */
+    public static VpakVfsSource openVerified(Path archivePath, String decryptionKey,
+                                             PackageSignatureVerifier verifier) throws IOException {
+        verifier.verifyFile(archivePath);
+        return new VpakVfsSource(archivePath, decryptionKey);
     }
 
     @Override

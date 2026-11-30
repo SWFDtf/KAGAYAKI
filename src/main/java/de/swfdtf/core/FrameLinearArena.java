@@ -51,7 +51,9 @@ public final class FrameLinearArena implements AutoCloseable {
         this.mode = mode;
         this.ownerThread = Thread.currentThread();
         this.capacity = capacityBytes;
-        this.memory = ByteBuffer.allocateDirect(capacityBytes + BASE_ALIGNMENT)
+        // alignedSlice rundet auch das Ende ab: daher auf ein Vielfaches der Ausrichtung auffüllen (#3227).
+        int padded = Math.multiplyExact((capacityBytes + BASE_ALIGNMENT - 1) / BASE_ALIGNMENT, BASE_ALIGNMENT);
+        this.memory = ByteBuffer.allocateDirect(Math.addExact(padded, BASE_ALIGNMENT))
                 .alignedSlice(BASE_ALIGNMENT)
                 .limit(capacityBytes)
                 .slice()
