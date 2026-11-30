@@ -106,6 +106,9 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `PieceTable` | `final class` | P0-Welle 23 (`#1224`): unveränderlicher Piece-Table-Textpuffer (Original- + Add-Puffer) als persistenter Treap mit Längen-/Zeilenumbruch-Aggregaten; `insert`/`delete` in erwartet `O(log n)` mit Strukturteilung, Zeilenstart-Index (`lineStart`, `lineOfOffset`, `line`). Beleg: `PieceTableTest`. |
 | `PieceTableEditor` (+ `Transaction`) | `final class` / `record` | P0-Welle 23 (`#1224`): Editor-Dokument mit expliziten Transaktionen (`beginTransaction`/`commitTransaction`/`rollbackTransaction`), Undo-Reduktion (zusammenhängendes Tippen/Backspace verschmilzt bis Zeilenumbruch/Richtungswechsel) und `O(1)`-Undo/Redo über geteilte Versionen. |
 | `TimeTravelSnapshotRing` (+ `StageTransform`, `CallFrame`, `Snapshot`, `StepMutator`) | `final class` / `record`s / `interface` | P0-Welle 23 (`#1225`): Time-Travel-Ringpuffer; pro AST-Statement ein strukturelles Delta (nur geänderte Variablen/Bühnentransformationen, Callstack-Pops/-Pushes, Mehrfachschreibungen reduziert), `stepBack`/`stepForward` deterministisch, konfigurierbare Kapazität, `stateHash`. Beleg: `TimeTravelSnapshotRingTest`. |
+| `EngineKernel` (+ `State`) | `final class` / `enum` | P0-Welle 26 (`#6026`): Engine-Kern für 3.0; Subsysteme mit Konstruktor-Injektion (Parametertypen = deklarierte Abhängigkeiten, Schnittstellen als Schlüssel, `provide` für extern verwaltete Objekte, `dependsOn` für reine Startabhängigkeiten), Zyklenerkennung beim `start()` vor jeder Instanziierung, deterministische topologische Start- und umgekehrte Stoppreihenfolge, Rollback bei Startfehlern. Beleg: `EngineKernelTest` (30 Subsysteme). |
+| `KernelSubsystem` | `interface` | P0-Welle 26 (`#6026`): Lebenszyklus-Vertrag (`start`, `stop`, beide `default`). |
+| `KernelCycleException` | `final class` | P0-Welle 26 (`#6026`): `IllegalStateException` mit Zykluspfad (`cycle()`, `A → B → C → A`). |
 
 ## Öffentliche API-Signaturen
 
@@ -928,3 +931,32 @@ public final class TimeTravelSnapshotRing {
   Ein bestehender Studio-Texteditor existiert noch nicht; der Puffer ist als Baustein für ihn vorgesehen.
 - `TimeTravelSnapshotRing`: Werte müssen unveränderlich sein; die Anbindung an `parser.ScriptRuntime` (Aufruf von
   `recordStep` je Statement) ist noch offen, da `core` nicht von `parser` abhängen darf.
+
+### P0-Welle 26: `EngineKernel`, `KernelSubsystem`, `KernelCycleException` (#6026)
+```java
+public final class EngineKernel implements AutoCloseable {
+    public enum State { CONFIGURING, RUNNING, STOPPED }
+    public <T> EngineKernel register(Class<T> implementation)
+    public <T> EngineKernel register(Class<T> key, Class<? extends T> implementation)
+    public <T> EngineKernel provide(Class<T> key, T instance)
+    public EngineKernel dependsOn(Class<?> key, Class<?>... dependencies)
+    public void start()                 // KernelCycleException / IllegalStateException (fehlende Abhängigkeit)
+    public void stop()                  // umgekehrte Startreihenfolge, Fehler gesammelt
+    public void close()
+    public <T> T get(Class<T> key)
+    public List<Class<?>> startOrder()
+    public State state()
+}
+public interface KernelSubsystem {
+    default void start() throws Exception
+    default void stop() throws Exception
+}
+public final class KernelCycleException extends IllegalStateException {
+    public KernelCycleException(List<Class<?>> cycle)
+    public List<String> cycle()
+}
+```
+- Konstruktor-Injektion: genau ein öffentlicher (sonst genau ein deklarierter) Konstruktor je Implementierung;
+  Parametertypen müssen registriert oder per `provide` bereitgestellt sein. Nicht-`KernelSubsystem`-Dienste werden
+  erzeugt und injiziert, aber nicht gestartet/gestoppt.
+- `EngineApplication` ist noch nicht auf den Kern umgestellt (siehe `docs/rfcs/0001-engine-kernel-lebenszyklus.md`).

@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.071** offene Ziele (`[ ]`) (**130** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.068** offene Ziele (`[ ]`) (**133** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 146 | 27 | 173 |
+| `[P0]` | 149 | 24 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.151** | **5.071** | **6.222** |
+| **Summe** | **1.154** | **5.068** | **6.222** |
 
 ## Legende
 
@@ -6243,12 +6243,12 @@
 
 ## Kapitel 26 (`#6022`–`#6222`): Forschung, KI-gestütztes Authoring, VR/XR, Cloud-Streaming & KAGAYAKI 3.0 Vision
 
-- [ ] **#6022** `[P0]` `de.swfdtf.ai` — **KI-Anbieter-Schnittstelle `AiProvider`:** Abstrahiert lokale und entfernte Sprach-, Bild- und Sprachmodelle hinter einer SPI mit Fähigkeitsabfrage; Cloud-Anbieter sind nur nach ausdrücklicher Projektfreigabe aktiv. *Akzeptanz:* `AiProviderContractTest` läuft gegen lokalen Mock und HTTP-Mock; ohne Freigabe erfolgt kein externer Request.
+- [x] **#6022** `[P0]` `de.swfdtf.ai` — **KI-Anbieter-Schnittstelle `AiProvider`:** Abstrahiert lokale und entfernte Sprach-, Bild- und Sprachmodelle hinter einer SPI mit Fähigkeitsabfrage; Cloud-Anbieter sind nur nach ausdrücklicher Projektfreigabe aktiv. *Akzeptanz:* `AiProviderContractTest` läuft gegen lokalen Mock und HTTP-Mock; ohne Freigabe erfolgt kein externer Request.
 - [ ] **#6023** `[P0]` `de.swfdtf.xr` — **OpenXR-Sitzungsverwaltung `XrSession`:** Bindet OpenXR über LWJGL an, verwaltet Instanz, System, Sitzung und Swapchains und integriert den Zustandsautomaten in den `FrameDriver`. *Akzeptanz:* Testszene startet über die OpenXR-Laufzeit im Simulator und durchläuft alle Sitzungszustände ohne Fehler.
 - [ ] **#6024** `[P0]` `de.swfdtf.xr` — **Stereo-Renderpfad `StereoRenderer` mit Multiview:** Rendert beide Augen in einem Durchgang über `OVR_multiview2` bzw. Layered-Rendering mit getrennten Projektionsmatrizen. *Akzeptanz:* Draw-Calls pro Frame steigen im XR-Modus gegenüber Mono um weniger als 10 %.
 - [ ] **#6025** `[P0]` `de.swfdtf.ai` — **Herkunftskennzeichnung KI-erzeugter Inhalte `AiProvenance`:** Speichert für jedes KI-erzeugte oder -veränderte Asset Modell, Version, Zeitpunkt und Bearbeitungsart in der `.vmeta` und exportiert C2PA-Manifeste. *Akzeptanz:* Jedes KI-Asset trägt Herkunftsdaten; Export enthält ein prüfbares C2PA-Manifest.
-- [ ] **#6026** `[P0]` `de.swfdtf.core` — **Engine-Kern `EngineKernel` für Version 3.0:** Ordnet Subsysteme in einem expliziten Lebenszyklus mit deklarierten Abhängigkeiten, Konstruktor-Injektion und definierter Start- und Stoppreihenfolge. *Akzeptanz:* Kerntest startet und stoppt 30 Subsysteme in topologischer Reihenfolge; Zyklus wird beim Start erkannt.
-- [ ] **#6027** `[P0]` `docs` — **RFC-Prozess für KAGAYAKI 3.0:** Führt unter `docs/rfcs/` einen nummerierten Vorschlagsprozess mit Vorlage, Status und Entscheidungsprotokoll für große Architekturänderungen ein. *Akzeptanz:* Mindestens drei 3.0-RFCs liegen im Format der Vorlage mit Status vor.
+- [x] **#6026** `[P0]` `de.swfdtf.core` — **Engine-Kern `EngineKernel` für Version 3.0:** Ordnet Subsysteme in einem expliziten Lebenszyklus mit deklarierten Abhängigkeiten, Konstruktor-Injektion und definierter Start- und Stoppreihenfolge. *Akzeptanz:* Kerntest startet und stoppt 30 Subsysteme in topologischer Reihenfolge; Zyklus wird beim Start erkannt.
+- [x] **#6027** `[P0]` `docs` — **RFC-Prozess für KAGAYAKI 3.0:** Führt unter `docs/rfcs/` einen nummerierten Vorschlagsprozess mit Vorlage, Status und Entscheidungsprotokoll für große Architekturänderungen ein. *Akzeptanz:* Mindestens drei 3.0-RFCs liegen im Format der Vorlage mit Status vor.
 - [ ] **#6028** `[P1]` `de.swfdtf.xr` — **XR-Referenzräume und Neuzentrierung:** Unterstützt Stage-, Local- und View-Referenzräume und zentriert die Szene auf Wunsch neu. *Akzeptanz:* Neuzentrierung setzt die Bühne vor den Spieler, ohne die Szenenlogik zu beeinflussen.
 - [ ] **#6029** `[P1]` `de.swfdtf.xr` — **Virtueller Kinomodus `XrTheaterMode`:** Zeigt bestehende 2D-VNs auf einer gekrümmten virtuellen Leinwand in einer ruhigen Umgebung ohne Projektänderung. *Akzeptanz:* Ein unverändertes 2D-Projekt läuft im Headset lesbar im Kinomodus.
 - [ ] **#6030** `[P1]` `de.swfdtf.xr` — **Weltverankerte Textbox mit Lesbarkeitsregeln:** Platziert die Textbox im Raum mit Mindestwinkelgröße der Schrift und Abstandsregeln für bequemes Lesen. *Akzeptanz:* Schrift erreicht in jeder Position mindestens die konfigurierte Winkelgröße.

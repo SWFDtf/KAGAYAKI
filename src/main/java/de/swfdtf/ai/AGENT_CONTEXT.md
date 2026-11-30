@@ -21,8 +21,23 @@ Spiel-KI-Kern (P0-Welle 14, `#4422`, `#4423`, `#4425`, `#4427`); die NavMesh-Pip
 Nicht thread-sicher (Ausnahme: `BlackboardRegistry`). Noch keine Anbindung an ECS, `JobSystem`, Skriptbefehle oder
 das NavMesh (ORCA kennt keine statischen Hindernisse).
 
+- **KI-Anbieter-SPI (`#6022`, P0-Welle 26)**: `AiProvider` abstrahiert lokale und entfernte Sprach-, Bild- und
+  Sprachmodelle mit Fähigkeitsabfrage (`AiCapability`); Referenzen `LocalMockAiProvider` (deterministisch, ohne
+  Netzwerk) und `HttpAiProvider` (HTTP/JSON über `java.net.http`, immer `remote()`). `AiProviderRegistry` ist die
+  einzige Zugangsstelle: vor jedem Aufruf prüft sie `AiProjectPolicy.permits` (Cloud nur bei `cloudAllowed` und
+  namentlicher Freigabe) und bevorzugt lokale Anbieter; ohne Freigabe wird ein Cloud-Anbieter nie aufgerufen
+  (`AiAccessDeniedException`).
+- **Herkunftskennzeichnung (`#6025`, P0-Welle 26)**: `AiProvenance` speichert Anbieter, Modell, Version, Zeitpunkt
+  und Bearbeitungsart (`AiEditKind`) als `ai.provenance.*`-Einstellungen in der `.vmeta` (`assets.AssetMeta`);
+  `writeAsset` schreibt KI-Ergebnis + Sidecar in einem Schritt (bestehende Assets → `MODIFIED`, GUID bleibt).
+  `C2paManifest` exportiert ein Ed25519-signiertes C2PA-JSON-Manifest (`c2pa.actions.v2`, `c2pa.hash.data`) und
+  prüft es (Hash, Signatur, vertrauenswürdiger Schlüssel). Binäre JUMBF-/COSE-Einbettung mit X.509-Kette ist nicht
+  enthalten.
+
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- Keine internen Paketabhängigkeiten (nur `java.base`).
+- `de.swfdtf.assets` (`AssetMeta`, `AssetGuid`, `ImportSettings`) in `AiProvenance` (P0-Welle 26).
+- Externe Bibliotheken: `com.google.gson.*` (`HttpAiProvider`, `C2paManifest`); sonst nur `java.base`
+  (`java.net.http`, `java.security` für Ed25519).
 
 ## Enthaltene Typen
 
@@ -45,6 +60,18 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `GoapPlanner.Direction` | `enum` | `FORWARD`, `BACKWARD`. |
 | `AgentKdTree` | `final class` | 2D-KD-Baum für k-nächste Nachbarn im Radius. |
 | `OrcaSimulator` | `final class` | ORCA-Crowd-Solver (`addAgent`, `setGoal`, `setPreferredVelocity`, `step`). |
+| `AiCapability` | `enum` | `TEXT_GENERATION`, `IMAGE_GENERATION`, `SPEECH_SYNTHESIS`, `SPEECH_RECOGNITION` (`#6022`). |
+| `AiRequest` | `record` | Anfrage (Fähigkeit, Eingabe, sortierte Parameter) (`#6022`). |
+| `AiResponse` | `record` | Antwort mit Anbieter, Modell, Version, MIME-Typ, Nutzdaten (`#6022`). |
+| `AiProvider` | `interface` | SPI: `id`, `remote`, `capabilities`, `supports`, `generate` (`#6022`). |
+| `LocalMockAiProvider` | `final class` | Lokaler deterministischer Referenz-Anbieter (Text, PPM-Bild, WAV, Transkript) (`#6022`). |
+| `HttpAiProvider` | `final class` | Entfernter Anbieter über HTTP/JSON, injizierbarer `HttpClient` (`#6022`). |
+| `AiProjectPolicy` | `record` | Projektfreigabe: Cloud nur bei `cloudAllowed` + namentlicher Freigabe; `LOCAL_ONLY` (`#6022`). |
+| `AiProviderRegistry` | `final class` | Zugangsstelle mit Freigabeprüfung vor jedem Aufruf, Fähigkeitsabfrage, lokale Anbieter zuerst (`#6022`). |
+| `AiAccessDeniedException` | `final class` | Kein freigegebener Anbieter (`#6022`). |
+| `AiEditKind` | `enum` | `GENERATED`/`MODIFIED` mit C2PA-Aktion und IPTC-`digitalSourceType` (`#6025`). |
+| `AiProvenance` | `record` | Herkunftsdaten in der `.vmeta` (`applyTo`, `from`, `recordFor`, `writeAsset`) (`#6025`). |
+| `C2paManifest` (+ `Verification`) | `final class` / `record` | Export und Prüfung signierter C2PA-JSON-Manifeste (`#6025`). |
 
 ## Öffentliche API-Signaturen
 
@@ -140,6 +167,54 @@ public void step()
 public int agentCount()
 public double x(int agent); public double y(int agent)
 public double velocityX(int agent); public double velocityY(int agent); public double radius(int agent)
+```
+
+### `AiProvider` / `AiRequest` / `AiResponse` / `AiCapability`
+```java
+public interface AiProvider {
+    String id(); boolean remote(); Set<AiCapability> capabilities(); default boolean supports(AiCapability c)
+    AiResponse generate(AiRequest request) throws IOException
+}
+public record AiRequest(AiCapability capability, String input, Map<String, String> parameters)
+public static AiRequest of(AiCapability capability, String input)
+public record AiResponse(String providerId, String model, String modelVersion, AiCapability capability,
+                         String contentType, byte[] data)          // text()
+```
+
+### `LocalMockAiProvider` / `HttpAiProvider`
+```java
+public LocalMockAiProvider(String id); LocalMockAiProvider(String id, Set<AiCapability> capabilities)
+public long requestCount()                                         // MODEL, MODEL_VERSION
+public HttpAiProvider(String id, URI endpoint, String model, Set<AiCapability> capabilities, HttpClient client)
+// MODEL_VERSION_HEADER = "X-Model-Version"
+```
+
+### `AiProjectPolicy` / `AiProviderRegistry` / `AiAccessDeniedException`
+```java
+public record AiProjectPolicy(boolean cloudAllowed, Set<String> allowedRemoteProviders)
+public static final AiProjectPolicy LOCAL_ONLY; public static AiProjectPolicy allowCloud(String... ids)
+public boolean permits(AiProvider provider)
+public AiProviderRegistry(AiProjectPolicy policy)
+public void register(AiProvider p); void setPolicy(AiProjectPolicy p); AiProjectPolicy policy()
+public Set<AiCapability> availableCapabilities(); List<AiProvider> providersFor(AiCapability c)
+public AiResponse generate(AiRequest r) throws IOException
+public AiResponse generate(String providerId, AiRequest r) throws IOException
+public AiAccessDeniedException(String message)
+```
+
+### `AiProvenance` / `AiEditKind` / `C2paManifest`
+```java
+public record AiProvenance(String providerId, String model, String modelVersion, Instant timestamp,
+                           AiEditKind editKind)                     // SETTING_PREFIX = "ai.provenance."
+public static AiProvenance of(AiResponse response, Instant timestamp, AiEditKind editKind)
+public AssetMeta applyTo(AssetMeta meta); static Optional<AiProvenance> from(AssetMeta meta)
+public AssetMeta recordFor(Path asset, String importerId) throws IOException
+public static AiProvenance writeAsset(Path target, AiResponse response, Instant timestamp, String importerId)
+public enum AiEditKind { GENERATED, MODIFIED; String c2paAction(); String digitalSourceType() }
+public static String export(byte[] assetBytes, String format, String title, AiProvenance provenance,
+                            KeyPair signer, String keyId) throws GeneralSecurityException
+public static Verification verify(String manifestJson, byte[] assetBytes, PublicKey trustedKey)
+public record Verification(boolean valid, List<String> problems)
 ```
 
 ## Architektur-Hinweise

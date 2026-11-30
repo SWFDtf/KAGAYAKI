@@ -66,6 +66,7 @@ public final class F12BuildComplianceE2eTest {
             "src/main/java/de/swfdtf/vfx",
             "src/main/java/de/swfdtf/net",
             "src/main/java/de/swfdtf/liveops",
+            "src/main/java/de/swfdtf/xr",
             "src/main/java/de/swfdtf/core/api"
     );
 
