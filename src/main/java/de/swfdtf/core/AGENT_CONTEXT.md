@@ -6,6 +6,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.graphics` (`GlfwWindow`, `IRenderPipeline`, `RenderMode`, `RenderPipeline2D`, `RenderPipeline3DStub`, `SceneGraph`, `WindowManager`) in `EngineApplication`
 - `de.swfdtf.math` (`Rect2f`) in `EngineApplication`
+- `de.swfdtf.core.api` (`IsolatedPlugin`, `PluginContext`, `PluginCapability`, `PluginSecurityException`, `RequiresCapability`) in `PluginModuleLayerLoader`, `PluginBytecodeVerifier`, `CapabilityServiceProxy` (P0-Welle 21)
 - Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.GL11`, `org.lwjgl.system.*` (`InputManager`, `EngineApplication`); `com.google.gson.*` (`ProjectDescriptor`, `KeybindingRemapper`); `org.joml.*` (`ImuFusionEstimator`); `org.lwjgl.glfw.GLFW`-Konstanten auch in `AccessibilityInputBus`.
 
 ## Enthaltene Typen
@@ -97,6 +98,9 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `AccessibilityInputBus.VirtualAction` / `AccessibilityInputBus.Phase` / `AccessibilityInputBus.Event` | `enum` / `enum` / `record` | Abstrakte Aktionen, Phasen, Ereignisprotokoll (`#2427`). |
 | `VirtualActionSource` / `VirtualActionSource.Kind` / `VirtualActionSource.Sink` | `interface` / `enum` / `@FunctionalInterface` | Einheitliche Quelle (Switch, Eye-Gaze, Copilot, Sprache, Skript) (`#2427`). |
 | `VirtualActionSources` | `final class` | Referenzquellen `Queued` (Copilot/Skript), `SwitchScanning`, `EyeGazeDwell`, `VoiceCommands` (`#2427`). |
+| `PluginModuleLayerLoader` (+ `Manifest`, `LoadedPlugin`) | `final class` / `record` / `record` | P0-Welle 21 (`#2822`): lädt jedes Plugin (`kagayaki-plugin.properties` + `modules/*.jar`) in einen eigenen `ModuleLayer` (Eltern: nur Boot-Schicht) mit eigenem Lader, dessen Eltern-Lader ausschließlich `de.swfdtf.core.api` des Hosts sichtbar macht; Kanten `addReads(plugin → Host-API)` und `addExports(Einstiegspaket → Host)`; verifiziert vorher alle Module per `PluginBytecodeVerifier`. |
+| `PluginBytecodeVerifier` (+ `Violation`) | `final class` / `record` | P0-Welle 21 (`#2823`): eigener Konstantenpool-Parser (JVMS §4.4, ohne ASM) prüft Klassen-/Methoden-/Feld-/Handle-Referenzen gegen eine Regeltabelle (`Files` → `fs.read`/`fs.write`, `Socket`/HTTP → `net.http`, `TargetDataLine` → `audio.capture`, `System.loadLibrary`/`java.lang.foreign`/`Unsafe`/`ProcessBuilder` → `ffi.native`) und wirft beim Laden `PluginSecurityException`. |
+| `CapabilityServiceProxy` | `final class` | P0-Welle 21 (`#2823`): dynamische `java.lang.reflect.Proxy`s für Host-Dienste, die `RequiresCapability` bei jedem Aufruf gegen die Manifest-Capabilities prüfen (ohne `SecurityManager`). |
 
 ## Öffentliche API-Signaturen
 
@@ -812,3 +816,35 @@ public record NetRole(Topology topology, int localPeerId, int authorityPeerId, b
 - Server-Topologien: Peer 0 hat Autorität über alles; P2P: Besitzer hat Autorität, unbesessene Objekte/Welt-Logik
   der Sitzungs-Autoritäts-Peer 0 (`isServer()` nur dort). Transport/Replikation liegen in `de.swfdtf.net`; `NetRole`
   ist bewusst transportunabhängig.
+
+### P0-Welle 21: `PluginModuleLayerLoader`, `PluginBytecodeVerifier`, `CapabilityServiceProxy` (#2822, #2823)
+```java
+public final class PluginModuleLayerLoader implements AutoCloseable {
+    public static final String MANIFEST_FILE = "kagayaki-plugin.properties", MODULES_DIR = "modules", API_PACKAGE = "de.swfdtf.core.api";
+    public record Manifest(String id, String version, String module, String entryClass, Set<PluginCapability> capabilities) {
+        static Manifest read(Path file) }                     // Properties: id, version, module, entry, capabilities=fs.read,net.http
+    public record LoadedPlugin(Manifest manifest, ModuleLayer layer, Module module, IsolatedPlugin plugin, int verifiedClasses) {
+        ClassLoader classLoader(); Class<?> loadVisibleClass(String className) }
+    public PluginModuleLayerLoader(EngineLogger logger)
+    public <T> void registerService(Class<T> type, T implementation)     // Plugins erhalten nur Capability-Proxys
+    public LoadedPlugin load(Path pluginDir)                               // throws IOException, PluginSecurityException
+    public List<LoadedPlugin> loadAll(Path pluginsRoot); LoadedPlugin get(String id); List<LoadedPlugin> plugins(); void close()
+}
+
+public final class PluginBytecodeVerifier {
+    public record Violation(String className, String owner, String member, PluginCapability capability) { String describe() }
+    public static List<Violation> scan(byte[] classBytes, Set<PluginCapability> granted)
+    public static void verifyClass(String pluginId, byte[] classBytes, Set<PluginCapability> granted)
+    public static int verifyModule(String pluginId, ModuleReference module, Set<PluginCapability> granted)
+}
+
+public final class CapabilityServiceProxy {
+    public static <T> T wrap(Class<T> serviceType, T target, String pluginId, Set<PluginCapability> granted)
+    public static Set<PluginCapability> requiredCapabilities(Class<?> serviceType, Method method)
+}
+```
+- Isolation: Zwei Plugins können gleichnamige Module (z. B. `com.google.gson`) in verschiedenen Versionen mitbringen;
+  die Gson-Version des Hosts (Klassenpfad) ist für Plugins unsichtbar.
+- Einschränkung: Der Verifier analysiert den Konstantenpool; reflexive Zugriffe über Zeichenketten
+  (`Class.forName("java.net.Socket")`) erkennt er nicht. Der bestehende `PluginLoader` (Klassenpfad-`EnginePlugin`s)
+  bleibt unverändert; `EngineApplication` nutzt den Layer-Loader noch nicht.

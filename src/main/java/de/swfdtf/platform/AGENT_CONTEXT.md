@@ -50,6 +50,14 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `PointerFrameStream.PointerKind` / `PointerFrameStream.Phase` / `PointerFrameStream.Units` / `PointerFrameStream.GestureType` | `enum` | Geräteart, Lebenszyklus, Koordinateneinheit, Gestenart (`#2425`). |
 | `GlfwPointerBridge` | `final class` | `InputManager.RawPointerListener`, der die GLFW-Mausereignisse in eine `PointerFrameStream` speist; von `EngineApplication` per Reflexion installiert (P0-Welle 9b, `#2427`). |
 | `RenderBackendSelector` (+ `Backend`, `VulkanAvailability`, `VulkanProbe`, `Selection`) | `final class` / `enum` / `record` / `@FunctionalInterface` / `record` | P0-Welle 18 (`#4626`): Startflag `--renderer=gl\|vk`; `vk` prüft per `VulkanProbe` (Dateisuche nach `libvulkan.so.1`/`vulkan-1.dll`/`libvulkan.1.dylib`/`libMoltenVK.dylib` + Vulkan-1.3-Geräteprüfung) und fällt bei fehlendem Loader, fehlendem Gerät oder scheiternder Geräteerzeugung mit `EngineLogger`-Warnung (Kategorie `Renderer`) auf OpenGL 3.3 zurück; Geräte über Fabriken (keine Abhängigkeit auf `graphics`); `Selection.applyTo(PlatformCapabilities)`. |
+| `StorefrontKind` | `enum` | P0-Welle 21 (`#2826`): `STEAM`, `GOG`, `EPIC`, `STANDALONE`. |
+| `StorefrontService` (+ `OverlayStatus`, `WorkshopItem`) | `interface` / `enum` / `record` | P0-Welle 21 (`#2826`): plattformneutrale Store-Schnittstelle für Spiel-Code (Achievements, Cloud-Saves, User-ID, Overlay-Status, UGC-Workshop). |
+| `StoreSdkBridge` | `interface` | P0-Welle 21 (`#2826`): SPI für native Store-Adapter (Steamworks, GOG Galaxy, Epic Online Services). |
+| `StoreSdkException` | `final class` | P0-Welle 21 (`#2826`): Fehler eines Store-Adapters (Client nicht erreichbar) → Offline-Fallback. |
+| `SdkStorefrontService` | `final class` | P0-Welle 21 (`#2826`): `StorefrontService` über `StoreSdkBridge` mit Achievement-ID-Zuordnung, automatischem Offline-Fallback und `syncPending()`. |
+| `OfflineStorefrontService` | `final class` | P0-Welle 21 (`#2826`): DRM-freier Dienst (Standalone/Fallback), atomare Persistenz (`achievements.txt`, `cloud/*.sav`, `workshop/*.ugc`) oder rein im Speicher. |
+| `SimulatedStoreSdkBridge` | `final class` | P0-Welle 21 (`#2826`): headless Referenz-Adapter für Steam/GOG/Epic mit Aufrufprotokoll und beendbarem Client. |
+| `StorefrontServices` | `final class` | P0-Welle 21 (`#2826`): Startfabrik — erster initialisierbarer Adapter, sonst `OfflineStorefrontService`. |
 
 ## Öffentliche API-Signaturen
 
@@ -275,3 +283,38 @@ public final class RenderBackendSelector {
 ```
 Hinweis: Der Selektor ist noch nicht in `Main`/`EngineApplication` verdrahtet (das Desktop-Fenster bleibt GL); die
 Vulkan-Fabrik liefert typischerweise `graphics.VulkanRenderDevice` über `graphics.VulkanDevice`.
+
+### P0-Welle 21: Storefront-SPI (`StorefrontService`, `StoreSdkBridge`, `SdkStorefrontService`, `OfflineStorefrontService`, `StorefrontServices`, #2826)
+```java
+public enum StorefrontKind { STEAM, GOG, EPIC, STANDALONE }
+public interface StorefrontService {
+    enum OverlayStatus { UNAVAILABLE, INACTIVE, ACTIVE }
+    record WorkshopItem(String id, String title, long sizeBytes)
+    StorefrontKind kind(); String userId(); boolean unlockAchievement(String achievementId)
+    boolean isAchievementUnlocked(String achievementId); Set<String> unlockedAchievements()
+    void writeCloudSave(String slot, byte[] data); Optional<byte[]> readCloudSave(String slot); OverlayStatus overlayStatus()
+    List<WorkshopItem> workshopItems(); WorkshopItem publishWorkshopItem(String title, byte[] content)
+}
+public interface StoreSdkBridge {
+    StorefrontKind kind(); boolean initialize(); String userId(); void setAchievement(String storeAchievementId)
+    boolean achievement(String storeAchievementId); void cloudWrite(String name, byte[] data); Optional<byte[]> cloudRead(String name)
+    boolean overlayActive(); List<StorefrontService.WorkshopItem> subscribedItems(); StorefrontService.WorkshopItem publishItem(String title, byte[] content)
+}
+public final class SdkStorefrontService implements StorefrontService {
+    public SdkStorefrontService(StoreSdkBridge bridge, Map<String, String> achievementIds, OfflineStorefrontService offline)
+    public boolean isOnline(); public int pendingCount(); public boolean syncPending()
+}
+public final class OfflineStorefrontService implements StorefrontService {
+    public OfflineStorefrontService(Path root /* null = Speicher */, String userId); public List<String> cloudSlots()
+}
+public final class SimulatedStoreSdkBridge implements StoreSdkBridge {
+    public SimulatedStoreSdkBridge(StorefrontKind kind, String userId, Set<String> knownAchievements)
+    public void setClientRunning(boolean running); public void setOverlayActive(boolean active)
+    public List<String> calls(); public Set<String> storeUnlocked()
+}
+public final class StorefrontServices {
+    public static StorefrontService select(List<StoreSdkBridge> bridges, Map<StorefrontKind, Map<String, String>> achievementIds,
+                                           Path offlineDir, String localUser)
+}
+```
+- Echte Steamworks-/GOG-/EOS-Adapter (JNI/FFM) sind nicht enthalten; sie implementieren `StoreSdkBridge`.

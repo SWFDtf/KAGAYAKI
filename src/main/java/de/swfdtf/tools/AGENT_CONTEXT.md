@@ -98,6 +98,17 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ImportedRig` | `final class` (paketintern) | P0-Welle 19 (`#4827`): formatneutrales Zwischenmodell (Bones, lokale TRS, IBMs, Skin-Einflüsse, Animationen als `TrackSampler`, Quell-Einheit/-Hochachse). |
 | `GltfSkeletonReader` | `final class` (paketintern) | P0-Welle 19 (`#4827`): glTF/GLB-Leser (Accessoren inkl. normalisierter Ganzzahlen, Knoten-TRS/`matrix`, Skins, `JOINTS_0`/`WEIGHTS_0`, Animationen `LINEAR`/Slerp, `STEP`, `CUBICSPLINE`). |
 | `FbxSkeletonReader` | `final class` (paketintern) | P0-Welle 19 (`#4827`): FBX-Binärparser (32/64-Bit-Offsets, zlib-Arrays per `Inflater`), `GlobalSettings`, `LimbNode`-Modelle (Euler XYZ + `PreRotation`), Skin-Cluster, `AnimationStack`-Kurven (linear); lehnt FBX-ASCII, andere Rotationsreihenfolgen und Pivots ab. |
+| `VpakFrameCodec` | `interface` | P0-Welle 21 (`#2824`): SPI für unabhängig dekodierbare Frames eines `.vpak`-v3-Eintrags (`id`, `encodeFrame`, `decodeFrame`); native Codecs ersetzen Referenz-Codecs gleicher ID. |
+| `ZstdFrameCodec` | `final class` | P0-Welle 21 (`#2824`): spezifikationskonforme Zstd-Frames (RFC 8878, Single-Segment, FCS, XXH64-Content-Checksum) aus Raw-/RLE-Blöcken; Decoder für Raw/RLE, entropiekodierte Blöcke nur über native SPI; `xxh64`. |
+| `DeflateFrameCodec` | `final class` | P0-Welle 21 (`#2824`): rohes Deflate je Frame (echte Kompression in reinem Java). |
+| `VpakV3Writer` (+ `EntryInfo`) | `final class` / `record` | P0-Welle 21 (`#2824`): gestreamter Writer für `.vpak` v3 — Einträge als unabhängige Frames plus Seek-Table im Zstd-Seekable-Format (Skippable-Frame `0x184D2A5E`, Footer-Magic `0x8F92EAB1`), TOC am Dateiende. |
+| `VpakV3Archive` | `final class` | P0-Welle 21 (`#2824`): Leser für `.vpak` v3 (`implements VfsSource`), `openSeekable`, `isV3`; v1/v2 bleiben bei `VpakArchiver`. |
+| `VpakSeekableChannel` | `final class` | P0-Welle 21 (`#2824`): `SeekableByteChannel` über einen v3-Eintrag; Frame-Suche O(1) bei gleich großen Frames, dekodiert nur überdeckende Frames (`read(offset, len)`, `framesDecoded`, `compressedBytesRead`). |
+| `SemVer` (+ `Version`, `Range`) | `final class` / `record` / `final class` | P0-Welle 21 (`#2825`): SemVer-2.0.0-Versionen (Präzedenz §11) und npm-kompatible Bereiche (`^`, `~`, Teilversionen, Vergleiche, Bindestrich, `||`). |
+| `ModDependencyResolver` (+ `ModRelease`, `Result`, `Solved`, `Unsolvable`) | `final class` / `record` / `sealed interface` / `record` / `record` | P0-Welle 21 (`#2825`): PubGrub-Resolver (Inkompatibilitäten, Unit-Propagation, Konfliktlernen mit Backjumping) mit `depends`, `conflicts`, `provides`; deterministisch, zyklusfest, Erklärungskette bei Unlösbarkeit. |
+| `FastCdcChunker` (+ `ChunkSink`) | `final class` / `@FunctionalInterface` | P0-Welle 21 (`#2827`): FastCDC mit Gear-Hash, Normalized Chunking (Stufe 2) und Cut-Point-Skipping; `forArchives()` = 16/64/256 KiB. |
+| `BsDiff` | `final class` | P0-Welle 21 (`#2827`): bsdiff-4-Algorithmus (qsufsort-Suffix-Array, Ctrl/Diff/Extra), Container `KBSDIFF1` mit Deflate statt bzip2. |
+| `VpakDeltaPatcher` (+ `PatchStats`) | `final class` / `record` | P0-Welle 21 (`#2827`): `.vpatch` (`VPATCH01`) aus FastCDC-`COPY`-Bereichen plus bsdiff-/Deflate-Literalen; Anwendung mit SHA-256-Prüfung von Quelle und Ziel und atomarem `ATOMIC_MOVE`-Rebuild. |
 
 ## Öffentliche API-Signaturen
 
@@ -437,3 +448,73 @@ public final class SkeletonImporter implements AssetImporter {
     public String id(); public int version(); public void importAsset(byte[] source, ImportSettings settings, ImportContext context)
 }
 ```
+
+### P0-Welle 21: vpak v3 (`VpakFrameCodec`, `ZstdFrameCodec`, `DeflateFrameCodec`, `VpakV3Writer`, `VpakV3Archive`, `VpakSeekableChannel`, #2824)
+```java
+public interface VpakFrameCodec {
+    int id(); String name(); byte[] encodeFrame(byte[] src, int off, int len)
+    int decodeFrame(byte[] frame, int off, int len, byte[] dst, int dstOff, int expected) throws IOException
+}
+public final class ZstdFrameCodec implements VpakFrameCodec {      // ID = 1, FRAME_MAGIC = 0xFD2FB528, MAX_BLOCK_SIZE = 128 KiB
+    public static long xxh64(byte[] data, int off, int len, long seed)
+}
+public final class DeflateFrameCodec implements VpakFrameCodec {   // ID = 2
+    public DeflateFrameCodec(); public DeflateFrameCodec(int level)
+}
+public final class VpakV3Writer implements AutoCloseable {          // FORMAT_VERSION = 3, DEFAULT_FRAME_SIZE = 128 KiB
+    public record EntryInfo(String path, int codecId, int frameSize, long uncompressedSize, long dataOffset, long storedSize)
+    public VpakV3Writer(Path output, VpakFrameCodec codec, int frameSize)
+    public EntryInfo addEntry(String path, byte[] data); public EntryInfo addEntry(String path, InputStream source)
+    public List<EntryInfo> entries(); public void close()
+}
+public final class VpakV3Archive implements VfsSource, AutoCloseable {
+    public static VpakV3Archive open(Path file); public static VpakV3Archive open(Path file, List<VpakFrameCodec> extraCodecs)
+    public static boolean isV3(Path file); public List<VpakV3Writer.EntryInfo> entries()
+    public VpakSeekableChannel openSeekable(String path)   // + VfsSource: describe, exists, read, list
+}
+public final class VpakSeekableChannel implements SeekableByteChannel {
+    public byte[] read(long offset, int length); public int read(long offset, byte[] dst, int dstOff, int length)
+    public int frameIndex(long plainPosition); public int frameCount(); public long framesDecoded(); public long compressedBytesRead()
+}
+```
+- Mit `ZstdFrameCodec` ist jeder Eintrag ein gültiger Zstd-Seekable-Stream (mit `zstd -d` geprüft). Zstd-Kompression
+  (FSE/Huffman) ist nicht in reinem Java implementiert: der Encoder schreibt Raw-/RLE-Blöcke, entropiekodierte Blöcke
+  brauchen einen nativen Codec unter ID 1. `VpakArchiver`/`VpakVfsSource`/`StandaloneBuilder` bleiben bei v1/v2.
+
+### P0-Welle 21: `SemVer`, `ModDependencyResolver` (#2825)
+```java
+public final class SemVer {
+    public record Version(int major, int minor, int patch, List<String> prerelease, String build) implements Comparable<Version> {
+        static Version parse(String text); boolean isPrerelease(); int comparePrecedence(Version o) }
+    public static final class Range { static Range parse(String text); boolean contains(Version v); String source() }
+}
+public final class ModDependencyResolver {
+    public record ModRelease(String id, SemVer.Version version, Map<String, String> depends, Map<String, String> conflicts,
+                             Map<String, String> provides) { static ModRelease of(String id, String version, Map<String, String> depends) }
+    public sealed interface Result permits Solved, Unsolvable
+    public record Solved(Map<String, SemVer.Version> selection, int decisions, int conflicts) implements Result
+    public record Unsolvable(List<String> explanation) implements Result { String message() }
+    public ModDependencyResolver(Collection<ModRelease> available)
+    public Result resolve(Map<String, String> requirements)
+}
+```
+
+### P0-Welle 21: `FastCdcChunker`, `BsDiff`, `VpakDeltaPatcher` (#2827)
+```java
+public final class FastCdcChunker {
+    @FunctionalInterface public interface ChunkSink { void accept(long streamOffset, byte[] data, int off, int len) }
+    public FastCdcChunker(int minSize, int avgSize, int maxSize); public static FastCdcChunker forArchives()
+    public int maxSize(); public int cut(byte[] data, int off, int len); public long chunk(ReadableByteChannel source, ChunkSink sink)
+}
+public final class BsDiff {
+    public static byte[] diff(byte[] oldData, byte[] newData); public static byte[] patch(byte[] oldData, byte[] patch)
+}
+public final class VpakDeltaPatcher {                               // MAGIC = "VPATCH01"
+    public record PatchStats(long patchSize, int oldChunks, int newChunks, long copiedBytes, long literalBytes,
+                             int copyOps, int bsdiffOps, int insertOps)
+    public static PatchStats createPatch(Path oldFile, Path newFile, Path patchFile, FastCdcChunker chunker)
+    public static byte[] applyPatch(Path oldFile, Path patchFile, Path target)   // SHA-256-verifiziert, ATOMIC_MOVE
+    public static byte[] sha256(Path file)
+}
+```
+- `applyPatch` erlaubt `target == oldFile` (In-place-Update); bei jedem Fehler bleibt das Ziel unverändert.

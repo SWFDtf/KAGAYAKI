@@ -162,6 +162,7 @@ class EndToEndEngineTest {
         assertEquals(Set.of(
                 "de.swfdtf",
                 "de.swfdtf.core",
+                "de.swfdtf.core.api",
                 "de.swfdtf.math",
                 "de.swfdtf.graphics",
                 "de.swfdtf.parser",

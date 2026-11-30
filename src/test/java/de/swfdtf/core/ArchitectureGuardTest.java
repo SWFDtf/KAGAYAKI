@@ -64,7 +64,8 @@ class ArchitectureGuardTest {
     private static final Map<String, Set<String>> ALLOWED_PACKAGE_DEPENDENCIES = Map.ofEntries(
             Map.entry("de.swfdtf.math", Set.of()),
             Map.entry("de.swfdtf.git", Set.of()),
-            Map.entry("de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics")),
+            Map.entry("de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.core.api")),
+            Map.entry("de.swfdtf.core.api", Set.of()),
             Map.entry("de.swfdtf.state", Set.of("de.swfdtf.math", "de.swfdtf.graphics")),
             Map.entry("de.swfdtf.graphics", Set.of(
                     "de.swfdtf.math", "de.swfdtf.core", "de.swfdtf.state", "de.swfdtf.audio", "de.swfdtf.parser"

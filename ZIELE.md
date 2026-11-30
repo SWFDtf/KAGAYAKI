@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.098** offene Ziele (`[ ]`) (**103** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.092** offene Ziele (`[ ]`) (**109** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 119 | 54 | 173 |
+| `[P0]` | 125 | 48 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.124** | **5.098** | **6.222** |
+| **Summe** | **1.130** | **5.092** | **6.222** |
 
 ## Legende
 
@@ -2786,12 +2786,12 @@
 
 ### Ausbau v2.x–v3.x (`#2822`–`#3021`): Delta-Patches, Zstd-Streaming, Code-Signing/Notarization, Mod-Resolver, Sandbox-Plugins & Store-SDKs
 
-- [ ] **#2822** `[P0]` `de.swfdtf.core` — **Java-21-ModuleLayer-Plugin-Isolation:** Isoliert jedes geladene Plugin in einem eigenen `ModuleLayer` mit kontrolliertem `ClassLoader`-Graph und expliziten `exports`-Kanten zu `de.swfdtf.core.api`. *Akzeptanz:* Integrationstest weist nach, dass zwei Plugins mit inkompatiblen Gson-Versionen kollisionsfrei parallel laufen.
-- [ ] **#2823** `[P0]` `de.swfdtf.core` — **Capability-basiertes Plugin-Berechtigungs-Proxy-System:** Erzwingt ohne veralteten `SecurityManager` zur Laufzeit Manifest-Capabilities (`fs.read`, `net.http`, `audio.capture`, `ffi.native`) über dynamische Service-Proxys und Bytecode-Checks. *Akzeptanz:* Unautorisierter `java.nio.file.Files`- oder `Socket`-Aufruf im Plugin-Bytecode wird beim Laden durch ASM-Verifier mit `PluginSecurityException` blockiert.
-- [ ] **#2824** `[P0]` `de.swfdtf.tools` — **Seekable-Zstd-Frame-Format im `.vpak` v3 Container:** Zerlegt große `.vpak`-Einträge in unabhängige Zstd-Frames mit Seek-Table im Footer für O(1)-Random-Access auf komprimierte Streams. *Akzeptanz:* `VpakSeekableChannel.read(offset, len)` liest 64 KB aus der Mitte eines 500-MB-Eintrags in <2 ms ohne vorherige Komplett-Dekompression.
-- [ ] **#2825** `[P0]` `de.swfdtf.tools` — **PubGrub-SemVer-Abhängigkeits-Resolver für Mods & Plugins:** Löst komplexe Mod-Abhängigkeitsgraphen mit SemVer-2.0.0-Bereichen, `conflicts`- und `provides`-Regeln deterministisch und zyklusfrei auf. *Akzeptanz:* Unit-Test löst einen 50-Mod-Konfliktgraphen in <50 ms und liefert bei Unlösbarkeit eine menschenlesbare Konflikterklärungskette.
-- [ ] **#2826** `[P0]` `de.swfdtf.platform` — **Einheitliches StorefrontService-SPI für Store-SDK-Adapter:** Abstrahiert Achievements, Cloud-Saves, User-ID, Overlay-Status und UGC-Workshop über eine plattformneutrale Java-SPI mit automatischem DRM-Free-Offline-Fallback. *Akzeptanz:* Spiel-Code ruft `StorefrontService.unlockAchievement(...)` identisch unter Steam, GOG, Epic und Standalone auf.
-- [ ] **#2827** `[P0]` `de.swfdtf.tools` — **Content-Defined-Chunking (FastCDC) & bsdiff-Delta-Patch-Format (`.vpatch`):** Berechnet rollende Gear-Hash-Chunks plus `bsdiff`-Binärdeltas zwischen zwei `.vpak`-Versionen inklusive atomarem Ziel-Rebuild. *Akzeptanz:* Ein 1-MB-Asset-Patch auf ein 2-GB-`.vpak` erzeugt eine `.vpatch`-Datei <1,2 MB und verifiziert per SHA-256 bit-identisches Zielarchiv.
+- [x] **#2822** `[P0]` `de.swfdtf.core` — **Java-21-ModuleLayer-Plugin-Isolation:** Isoliert jedes geladene Plugin in einem eigenen `ModuleLayer` mit kontrolliertem `ClassLoader`-Graph und expliziten `exports`-Kanten zu `de.swfdtf.core.api`. *Akzeptanz:* Integrationstest weist nach, dass zwei Plugins mit inkompatiblen Gson-Versionen kollisionsfrei parallel laufen.
+- [x] **#2823** `[P0]` `de.swfdtf.core` — **Capability-basiertes Plugin-Berechtigungs-Proxy-System:** Erzwingt ohne veralteten `SecurityManager` zur Laufzeit Manifest-Capabilities (`fs.read`, `net.http`, `audio.capture`, `ffi.native`) über dynamische Service-Proxys und Bytecode-Checks. *Akzeptanz:* Unautorisierter `java.nio.file.Files`- oder `Socket`-Aufruf im Plugin-Bytecode wird beim Laden durch ASM-Verifier mit `PluginSecurityException` blockiert.
+- [x] **#2824** `[P0]` `de.swfdtf.tools` — **Seekable-Zstd-Frame-Format im `.vpak` v3 Container:** Zerlegt große `.vpak`-Einträge in unabhängige Zstd-Frames mit Seek-Table im Footer für O(1)-Random-Access auf komprimierte Streams. *Akzeptanz:* `VpakSeekableChannel.read(offset, len)` liest 64 KB aus der Mitte eines 500-MB-Eintrags in <2 ms ohne vorherige Komplett-Dekompression.
+- [x] **#2825** `[P0]` `de.swfdtf.tools` — **PubGrub-SemVer-Abhängigkeits-Resolver für Mods & Plugins:** Löst komplexe Mod-Abhängigkeitsgraphen mit SemVer-2.0.0-Bereichen, `conflicts`- und `provides`-Regeln deterministisch und zyklusfrei auf. *Akzeptanz:* Unit-Test löst einen 50-Mod-Konfliktgraphen in <50 ms und liefert bei Unlösbarkeit eine menschenlesbare Konflikterklärungskette.
+- [x] **#2826** `[P0]` `de.swfdtf.platform` — **Einheitliches StorefrontService-SPI für Store-SDK-Adapter:** Abstrahiert Achievements, Cloud-Saves, User-ID, Overlay-Status und UGC-Workshop über eine plattformneutrale Java-SPI mit automatischem DRM-Free-Offline-Fallback. *Akzeptanz:* Spiel-Code ruft `StorefrontService.unlockAchievement(...)` identisch unter Steam, GOG, Epic und Standalone auf.
+- [x] **#2827** `[P0]` `de.swfdtf.tools` — **Content-Defined-Chunking (FastCDC) & bsdiff-Delta-Patch-Format (`.vpatch`):** Berechnet rollende Gear-Hash-Chunks plus `bsdiff`-Binärdeltas zwischen zwei `.vpak`-Versionen inklusive atomarem Ziel-Rebuild. *Akzeptanz:* Ein 1-MB-Asset-Patch auf ein 2-GB-`.vpak` erzeugt eine `.vpatch`-Datei <1,2 MB und verifiziert per SHA-256 bit-identisches Zielarchiv.
 - [ ] **#2828** `[P1]` `de.swfdtf.tools` — **Trainierte Zstd-Dictionaries pro Asset-Klasse (`vjava.zdict`, `json.zdict`):** Trainiert mittels `Zstd.trainFromBuffer` domänenspezifische Dictionaries für `.vjava`-Skripte, Dialog-JSONs und UI-Layouts vor dem `.vpak`-Packen. *Akzeptanz:* Kompressionsrate von 1000 kleinen `.vjava`-Dateien (<2 KB) steigt gegenüber Standard-Zstd um mindestens 35 %.
 - [ ] **#2829** `[P1]` `de.swfdtf.tools` — **Merkle-Tree-Block-Integritätsprüfung zur Laufzeit im `.vpak`:** Speichert einen SHA-256-Merkle-Tree über 64-KB-Blöcke im `.vpak`-Header und verifiziert nur tatsächlich gelesene Chunks on-the-fly. *Akzeptanz:* Manipulation eines einzelnen Bytes in einem 1-GB-`.vpak` löst beim Lesen des betroffenen Blocks sofort `VpakIntegrityException` aus.
 - [ ] **#2830** `[P1]` `de.swfdtf.tools` — **Atomares In-Place-Patch-Apply mit Transaktions-Rollback (`.vpatch.journal`):** Wendet `.vpatch`-Updates über ein Write-Ahead-Journal und atomares File-Rename an, sodass Abstürze keinen korrupten Spielstand hinterlassen. *Akzeptanz:* Simulierter Abbruch bei 50 % Patch-Fortschritt stellt beim nächsten Start automatisch den Ursprungszustand wieder her.
