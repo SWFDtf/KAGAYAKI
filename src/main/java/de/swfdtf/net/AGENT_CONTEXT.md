@@ -1,7 +1,7 @@
 # Package `de.swfdtf.net` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`):
+Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 25, `#5825`):
 
 - **Transport (`#5022`)**: `KagTransport` ist ein eigenes Protokoll über der SPI `DatagramLink` mit drei Kanälen
   (`UNRELIABLE`, `RELIABLE_ORDERED`, `RELIABLE_UNORDERED`), Paket-Kopf `u16 'KG' · u16 seq · u8 flags · u16 ack ·
@@ -16,6 +16,13 @@ Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`):
 - **Bit-Packing (`#5026`)**: `BitWriter`/`BitReader` (bitgenau, LSB-zuerst, allokationsfrei) und `BitStreamCodec`
   (Schema-Builder → flache Instruktionstabellen; bool, feste/variable Ganzzahlen inkl. ZigZag, quantisierte Floats,
   Roh-Floats; keine Reflection, null Allokationen pro Nachricht mit wiederverwendbarer `Message`).
+- **Dauerhafte Ereigniswarteschlange (`#5825`)**: `DurableEventQueue` speichert Ereignisse offline-first als
+  CRC32-gesicherte Datensätze (`u8 typ · u64 seq · u32 len · payload · u32 crc`) in einem Append-only-Journal,
+  sendet sie gebündelt über die SPI `DurableEventQueue.BatchSender`, schreibt erst nach Erfolg einen `ACK`-Datensatz
+  (bestätigte Ereignisse werden nie erneut gesendet; Sequenznummer = Idempotenz-Schlüssel), wiederholt Fehlversuche
+  mit exponentiellem Backoff und Full Jitter, kompaktiert bei ≥ 50 % bestätigtem Anteil und begrenzt das Journal hart
+  (Standard 5 MB; Überlauf → `enqueue` liefert `-1`). Abgerissene Datensätze am Ende werden beim Öffnen abgeschnitten.
+  Virtuelle Zeit (`nowMillis`), nicht thread-sicher.
 
 **Einschränkungen:** Keine Fragmentierung (Nachricht ≤ Paketgröße − 16 Bytes), keine Verbindungs-/Handshake-Logik,
 keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsprung-Zeitsynchronisation;
@@ -44,6 +51,8 @@ keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsp
 | `BitReader` | `final class` | Bitgenauer Leser mit Überlese-Erkennung (`#5026`). |
 | `BitStreamCodec` | `final class` | Schema-generierter Codec ohne Reflection, `encode`/`decode` allokationsfrei, `schemaHash` (`#5026`). |
 | `BitStreamCodec.FieldKind` / `BitStreamCodec.Builder` / `BitStreamCodec.Message` | `enum` / `final class` / `final class` | Feldarten, Schema-Builder, wiederverwendbarer Nachrichtenpuffer. |
+| `DurableEventQueue` | `final class` | Offline-first-Journal-Warteschlange mit Bündelversand, Backoff + Jitter, Kompaktierung, 5-MB-Grenze (`#5825`). |
+| `DurableEventQueue.BatchSender` / `DurableEventQueue.Entry` / `DurableEventQueue.Config` | `@FunctionalInterface` / `record` / `record` | Versand-SPI (wirft `IOException` bei Fehlschlag), Ereignis (Sequenz, Nutzdaten), Konfiguration (Grenze, Stapelgröße, Backoff, Sync). |
 | `RollbackSession` | `final class` | GGPO-artige Zwei-Peer-Session mit Input-Delay, Vorhersage, Rollback/Resimulation, Desync-Erkennung (`#5025`). |
 | `RollbackSession.Game` / `RollbackSession.ChecksumListener` / `RollbackSession.Config` | `interface` / `@FunctionalInterface` / `record` | Spielvertrag (`advance`, `saveState`, `loadState`), Hash-Empfänger, Konfiguration (Delay, Vorhersage, Zustandsgröße). |
 
@@ -125,5 +134,22 @@ public final class RollbackSession {
     public int lastFrameResimulatedTicks(); public int maxResimulatedTicks(); public long totalRollbacks()
     public long totalResimulatedTicks(); public long stalledFrames(); public long checksumsCompared()
     public boolean desyncDetected(); public long desyncTick(); public Config config()
+}
+```
+
+### `DurableEventQueue`
+```java
+public final class DurableEventQueue implements AutoCloseable {
+    @FunctionalInterface public interface BatchSender { void send(List<Entry> batch) throws IOException; }
+    public record Entry(long sequence, byte[] payload)
+    public record Config(long maxJournalBytes, int maxBatchSize, long baseDelayMillis, long maxDelayMillis,
+                         boolean syncOnWrite) { static Config defaults(); } // 5 MB, 200, 1 s, 5 min, true
+    public static DurableEventQueue open(Path journal, Config config, BatchSender sender, long seed) throws IOException
+    public long enqueue(byte[] payload, long nowMillis) throws IOException   // -1 = Journal-Grenze erreicht
+    public int pump(long nowMillis) throws IOException                       // zugestellte Ereignisse
+    public long backoffCeilingMillis(int attempt); public int pendingCount(); public long journalSizeBytes()
+    public long maxObservedJournalBytes(); public long nextAttemptAtMillis(); public int failedAttempts()
+    public long deliveredCount(); public long rejectedCount(); public long sendAttempts(); public long compactions()
+    public long ackedThrough(); public void close() throws IOException
 }
 ```

@@ -96,6 +96,7 @@ class ArchitectureGuardTest {
             Map.entry("de.swfdtf.ai", Set.of()),
             Map.entry("de.swfdtf.vfx", Set.of()),
             Map.entry("de.swfdtf.net", Set.of("de.swfdtf.core", "de.swfdtf.state", "de.swfdtf.math")),
+            Map.entry("de.swfdtf.liveops", Set.of("de.swfdtf.core")),
             Map.entry("de.swfdtf.world", Set.of("de.swfdtf.math", "de.swfdtf.physics", "de.swfdtf.assets"))
     );
 

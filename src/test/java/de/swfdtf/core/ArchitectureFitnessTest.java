@@ -33,12 +33,13 @@ class ArchitectureFitnessTest {
     static final Set<String> LOGIC_LAYER = Set.of(
             "de.swfdtf.math", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.ecs", "de.swfdtf.physics",
             "de.swfdtf.world", "de.swfdtf.gameplay", "de.swfdtf.narrative", "de.swfdtf.ai", "de.swfdtf.net",
-            "de.swfdtf.assets", "de.swfdtf.vfx", "de.swfdtf.lsp", "de.swfdtf.core.api");
+            "de.swfdtf.assets", "de.swfdtf.vfx", "de.swfdtf.lsp", "de.swfdtf.liveops", "de.swfdtf.core.api");
 
     /** v2-Logikpakete: zusätzlich ohne Abhängigkeit auf Grafik-, UI- oder Studio-Schicht. */
     static final Set<String> V2_LOGIC_PACKAGES = Set.of(
             "de.swfdtf.ecs", "de.swfdtf.physics", "de.swfdtf.world", "de.swfdtf.gameplay", "de.swfdtf.narrative",
-            "de.swfdtf.ai", "de.swfdtf.net", "de.swfdtf.assets", "de.swfdtf.vfx", "de.swfdtf.math");
+            "de.swfdtf.ai", "de.swfdtf.net", "de.swfdtf.assets", "de.swfdtf.vfx", "de.swfdtf.liveops",
+            "de.swfdtf.math");
 
     private static ArchitectureFitness.ClassGraph graph;
 

@@ -1,0 +1,149 @@
+# Package `de.swfdtf.liveops` — AGENT_CONTEXT
+
+## Zweck des Pakets
+LiveOps-Schicht von KAGAYAKI (P0-Welle 25, `#5822`–`#5824`, `#5826`, `#5827`; die dauerhafte Ereigniswarteschlange
+`#5825` liegt als `DurableEventQueue` in `de.swfdtf.net`):
+
+- **Einwilligung nach DSGVO (`#5822`)**: `ConsentManager` verwaltet getrennte Opt-ins (`ConsentCategory`:
+  `TELEMETRY`, `CRASH_REPORTS`, `ANNOUNCEMENTS`), standardmäßig alle abgelehnt, gebunden an die
+  Richtlinienversion (Versionswechsel ⇒ Zustimmungen verfallen), Persistenz als Properties-Datei, Listener.
+  `ConsentGatedTransport` prüft vor **jeder** Anfrage die Zustimmung zur Kategorie der `LiveOpsRequest` und ruft den
+  Transport (SPI `LiveOpsTransport`, Referenz `HttpLiveOpsTransport` auf `java.net.http.HttpClient`) sonst nicht auf.
+- **Telemetrie-Schema (`#5823`)**: `TelemetryEvent`-Records mit `@TelemetrySchema(name, version)`;
+  `TelemetrySchemaValidator` erlaubt nur Whitelist-Feldnamen und strukturierte Typen (Zahlen, `boolean`, Enums) und
+  weist Freitext (`String`, `char[]` …) sowie unbekannte Felder ab; `encode` erzeugt versioniertes JSON. Das
+  Build-Gate `TelemetrySchemaGateTest` validiert alle kompilierten Ereignistypen (bricht `./gradlew check`).
+  Eingebaute Ereignisse: `TelemetryEvents`.
+- **Absturzerfassung (`#5824`)**: `CrashReporter` (Handler für unbehandelte Ausnahmen, Sitzungsdatei,
+  Sauber-beendet-Marke, Start des Wächters, Upload nur mit Zustimmung) und `CrashWatchdog` (eigene JVM, wartet per
+  `ProcessHandle.onExit` auf das Prozessende und sichert den Bericht aus dem hs_err-Protokoll: Signal, Fehlerzeile,
+  Thread, Protokoll). `CrashReport` ist der vollständige, als Properties gespeicherte Bericht.
+- **Mods (`#5826`)**: `ModManifest` parst die TOML-Teilmenge von `mod.toml` (ID, Version, `[dependencies]`,
+  `[conflicts]`, Versionsbereiche `*`, `=`, `>=`, `>`, `<=`, `<`, `^`, `~`); `ModResolver` meldet doppelte IDs,
+  fehlende/unverträgliche Abhängigkeiten, Konflikte und Zyklen als verständliche Meldungen und liefert sonst eine
+  deterministische topologische Ladereihenfolge (Kahn).
+- **Ferneinstellungen (`#5827`)**: `RemoteConfig` prüft Ed25519-signierte JSON-Dokumente (JDK-Provider
+  `Ed25519`), Schlüssel-ID, Gültigkeitszeitraum und Rollback-Schutz und fällt bei jedem Fehler auf eingebaute
+  Standardwerte zurück.
+
+**Einschränkungen:** Keine echten Server-Endpunkte (Tests gegen Loopback-`HttpServer`/Mocks); der Wächter wird mit dem
+Klassenpfad der laufenden JVM gestartet (in jlink-/jpackage-Bundles ggf. anzupassen); das hs_err-Protokoll landet nur
+mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzverzeichnis; nichts davon ist bereits in
+`EngineApplication`/`Main` verdrahtet.
+
+## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- `de.swfdtf.core` (`EngineVersion` in `CrashReporter`)
+- Externe Bibliotheken: Gson (`RemoteConfig`); sonst nur JDK (`java.net.http`, `java.security`, `java.nio`).
+
+## Enthaltene Typen
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `ConsentCategory` | `enum` | Getrennte Opt-in-Kategorien `TELEMETRY`, `CRASH_REPORTS`, `ANNOUNCEMENTS` (`#5822`). |
+| `ConsentManager` | `final class` | Einwilligungsverwaltung: grant/revoke, Richtlinienversion, Persistenz, Listener (`#5822`). |
+| `LiveOpsRequest` | `record` | Ausgehende Anfrage mit Kategorie, Pfad, Nutzdaten (`#5822`). |
+| `LiveOpsTransport` | `interface` | Netzwerk-SPI `exchange(LiveOpsRequest)` (`#5822`). |
+| `HttpLiveOpsTransport` | `final class` | `HttpClient`-POST an `baseUri + path` (`#5822`). |
+| `ConsentGatedTransport` | `final class` | Schranke: ohne aktive Zustimmung kein Transportaufruf (`#5822`). |
+| `TelemetryEvent` | `interface` | Marker für Telemetrie-Records (`#5823`). |
+| `TelemetrySchema` | `@interface` | Ereignisname und Schemaversion (`#5823`). |
+| `TelemetryEvents` | `final class` | Eingebaute Ereignisse und `BUILT_IN`-Liste (`#5823`). |
+| `TelemetryEvents.Platform` | `enum` | Grobe Plattformklasse. |
+| `TelemetryEvents.SessionStart` / `TelemetryEvents.ChapterReached` / `TelemetryEvents.FrameStats` / `TelemetryEvents.SessionEnd` | `record` | Eingebaute Ereignisse (Version 1). |
+| `TelemetrySchemaValidator` | `final class` | Whitelist-/Typprüfung, Eindeutigkeit (Name, Version), JSON-Encoder (`#5823`). |
+| `CrashReport` | `record` | Vollständiger Absturzbericht, Properties-Serialisierung, `isComplete` (`#5824`). |
+| `CrashReport.Kind` | `enum` | `UNCAUGHT_EXCEPTION`, `JVM_FATAL_ERROR`, `NATIVE_SIGNAL`, `UNKNOWN_TERMINATION`. |
+| `CrashReporter` | `final class` | In-Prozess-Handler, Sitzungsdatei, Wächterstart, Sammeln/Upload ausstehender Berichte (`#5824`). |
+| `CrashWatchdog` | `final class` | Wächterprozess (`main`), Auswertung nach Prozessende, hs_err-Parser (`#5824`). |
+| `ModManifest` | `record` | `mod.toml`-Parser (TOML-Teilmenge) (`#5826`). |
+| `ModManifest.Version` / `ModManifest.VersionRange` | `record` / `record` | SemVer `x.y.z`, Versionsbereich als Konjunktion von Bedingungen. |
+| `ModManifestException` | `final class` | Geprüfte Ausnahme mit Datei:Zeile-Meldung (`#5826`). |
+| `ModResolver` | `final class` | Abhängigkeitsprüfung und topologische Ladereihenfolge (`#5826`). |
+| `ModResolver.Resolution` | `record` | Ladereihenfolge oder verständliche Probleme. |
+| `RemoteConfig` | `final class` | Ed25519-signierte Ferneinstellungen mit Rückfall auf Standardwerte (`#5827`). |
+| `RemoteConfig.Status` / `RemoteConfig.Source` | `enum` / `@FunctionalInterface` | Ladeergebnis, Dokumentquelle-SPI. |
+
+## Öffentliche API-Signaturen
+
+### `ConsentManager`, `ConsentGatedTransport`, `LiveOpsTransport`, `HttpLiveOpsTransport`
+```java
+public final class ConsentManager {
+    public ConsentManager(int policyVersion)
+    public synchronized void grant(ConsentCategory category, long nowMillis); public synchronized void revoke(ConsentCategory c)
+    public synchronized void revokeAll(); public boolean isGranted(ConsentCategory c); public long grantedAtMillis(ConsentCategory c)
+    public int policyVersion(); public void addListener(BiConsumer<ConsentCategory, Boolean> listener)
+    public void save(Path file) throws IOException; public static ConsentManager load(Path file, int policyVersion)
+}
+public record LiveOpsRequest(ConsentCategory category, String path, byte[] body)
+public interface LiveOpsTransport { byte[] exchange(LiveOpsRequest request) throws IOException; }
+public final class HttpLiveOpsTransport implements LiveOpsTransport { public HttpLiveOpsTransport(URI baseUri, Duration timeout) }
+public final class ConsentGatedTransport {
+    public ConsentGatedTransport(ConsentManager consent, LiveOpsTransport delegate)
+    public Optional<byte[]> exchange(LiveOpsRequest request) throws IOException   // leer = keine Zustimmung
+    public long blockedRequests(); public long forwardedRequests()
+}
+```
+
+### `TelemetrySchemaValidator`, `TelemetryEvents`
+```java
+public @interface TelemetrySchema { String name(); int version(); }
+public final class TelemetrySchemaValidator {
+    public static final Set<String> ALLOWED_FIELDS;
+    public static List<String> validate(Class<?> type); public static List<String> validateAll(Collection<? extends Class<?>> types)
+    public static byte[] encode(TelemetryEvent event)   // IllegalArgumentException bei Schemaverstoß
+}
+public final class TelemetryEvents { public static final List<Class<? extends TelemetryEvent>> BUILT_IN; }
+```
+
+### `CrashReporter`, `CrashWatchdog`, `CrashReport`
+```java
+public final class CrashReporter implements Thread.UncaughtExceptionHandler, AutoCloseable {
+    public static final String REPORT_SUFFIX = ".report";
+    public CrashReporter(Path crashDir); public static String errorFileJvmOption(Path crashDir)
+    public synchronized void install() throws IOException; public Process startWatchdog() throws IOException
+    public void uncaughtException(Thread thread, Throwable error); public CrashReport reportFor(Thread t, Throwable e)
+    public Path writeReport(CrashReport report) throws IOException
+    public synchronized void markCleanShutdown() throws IOException; public void close() throws IOException
+    public static List<CrashReport> collectPendingReports(Path crashDir) throws IOException
+    public static int uploadPending(Path crashDir, ConsentGatedTransport gate) throws IOException
+    public long pid(); public Path crashDir()
+}
+public final class CrashWatchdog {
+    public static void main(String[] args) throws Exception   // <pid> <crashDir> <workingDir>
+    public static Optional<Path> afterExit(long pid, Path crashDir, Path workingDir) throws IOException
+    public static CrashReport buildReport(long pid, Properties session, String errorLog)
+}
+public record CrashReport(long pid, Kind kind, String signal, long timestampMillis, String engineVersion,
+        String javaVersion, String osName, String osArch, String threadName, String detail, String stackTrace) {
+    public boolean isComplete(); public void writeTo(Path file) throws IOException
+    public static CrashReport readFrom(Path file) throws IOException
+}
+```
+
+### `ModManifest`, `ModResolver`
+```java
+public record ModManifest(String id, Version version, String name, Map<String, VersionRange> dependencies,
+        Map<String, VersionRange> conflicts) {
+    public static ModManifest parse(String source, String toml) throws ModManifestException
+}
+public final class ModResolver {
+    public static final String MANIFEST_FILE = "mod.toml";
+    public record Resolution(List<ModManifest> loadOrder, List<String> problems) { boolean ok(); }
+    public static Resolution resolve(Collection<ModManifest> mods); public static Resolution resolveDirectory(Path modsRoot)
+}
+```
+
+### `RemoteConfig`
+```java
+public final class RemoteConfig {
+    public enum Status { DEFAULTS, APPLIED, MALFORMED, UNKNOWN_KEY, SIGNATURE_INVALID, NOT_YET_VALID, EXPIRED, ROLLBACK, FETCH_FAILED }
+    @FunctionalInterface public interface Source { byte[] fetch() throws IOException; }
+    public RemoteConfig(Map<String, PublicKey> trustedKeys, Map<String, Object> defaults)
+    public synchronized Status load(byte[] document, long nowMillis); public Status loadFrom(Source source, long nowMillis)
+    public Status status(); public boolean usingDefaults(); public Map<String, Object> snapshot()
+    public int getInt(String k); public long getLong(String k); public double getDouble(String k)
+    public boolean getBoolean(String k); public String getString(String k)
+    public static byte[] signDocument(String payloadJson, String keyId, PrivateKey privateKey) throws GeneralSecurityException
+    public static PublicKey publicKeyFromRaw(byte[] raw) throws GeneralSecurityException
+}
+```

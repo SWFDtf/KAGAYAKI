@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.077** offene Ziele (`[ ]`) (**124** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.071** offene Ziele (`[ ]`) (**130** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 140 | 33 | 173 |
+| `[P0]` | 146 | 27 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.145** | **5.077** | **6.222** |
+| **Summe** | **1.151** | **5.071** | **6.222** |
 
 ## Legende
 
@@ -6038,12 +6038,12 @@
 
 ## Kapitel 25 (`#5822`–`#6021`): Live-Ops, Telemetrie, Crash-Reporting, Mod-Workshop & Community-Ökosystem
 
-- [ ] **#5822** `[P0]` `de.swfdtf.liveops` — **Einwilligungsverwaltung `ConsentManager` nach DSGVO:** Verwaltet getrennte Opt-in-Kategorien für Telemetrie, Crash-Reports und Ankündigungen; ohne aktive Zustimmung verlässt kein Byte das Gerät. *Akzeptanz:* `ConsentGateTest` belegt per Netzwerk-Mock, dass vor Zustimmung null Requests erfolgen und Widerruf sofort wirkt.
-- [ ] **#5823** `[P0]` `de.swfdtf.liveops` — **Versioniertes Telemetrie-Ereignisschema `TelemetryEvent`:** Definiert Ereignisse als typisierte, versionierte Records mit Whitelist-Feldern ohne Freitext, sodass personenbezogene Daten strukturell ausgeschlossen sind. *Akzeptanz:* Schema-Validator weist Ereignisse mit unbekannten oder Freitextfeldern beim Build ab.
-- [ ] **#5824** `[P0]` `de.swfdtf.liveops` — **Absturzerfassung `CrashReporter` mit Wächterprozess:** Fängt unbehandelte Ausnahmen im Prozess und überwacht native Abstürze über einen schlanken Wächterprozess, der den Bericht nach dem Absturz sichert. *Akzeptanz:* Erzwungener JVM-Absturz und `SIGSEGV` erzeugen jeweils einen vollständigen Bericht beim nächsten Start.
-- [ ] **#5825** `[P0]` `de.swfdtf.net` — **Dauerhafte Ereigniswarteschlange `DurableEventQueue`:** Speichert Ereignisse offline-first in einer begrenzten Journal-Datei und sendet sie gebündelt mit exponentiellem Backoff und Jitter. *Akzeptanz:* Nach 24 h Offline-Betrieb werden alle Ereignisse genau einmal zugestellt; Warteschlange bleibt unter 5 MB.
-- [ ] **#5826** `[P0]` `de.swfdtf.liveops` — **Mod-Manifest und Abhängigkeitsauflöser `ModResolver`:** Liest `mod.toml` mit ID, Version, Abhängigkeiten und Konflikten und berechnet eine gültige Ladereihenfolge per topologischer Sortierung. *Akzeptanz:* Zyklische oder unerfüllbare Abhängigkeiten werden mit verständlicher Meldung statt Absturz abgelehnt.
-- [ ] **#5827** `[P0]` `de.swfdtf.liveops` — **Signierte Ferneinstellungen `RemoteConfig`:** Lädt Ed25519-signierte JSON-Konfigurationen, prüft Signatur und Gültigkeit und fällt bei Fehlern auf eingebaute Standardwerte zurück. *Akzeptanz:* Manipuliertes Konfigurationsdokument wird verworfen; Spiel startet mit Standardwerten.
+- [x] **#5822** `[P0]` `de.swfdtf.liveops` — **Einwilligungsverwaltung `ConsentManager` nach DSGVO:** Verwaltet getrennte Opt-in-Kategorien für Telemetrie, Crash-Reports und Ankündigungen; ohne aktive Zustimmung verlässt kein Byte das Gerät. *Akzeptanz:* `ConsentGateTest` belegt per Netzwerk-Mock, dass vor Zustimmung null Requests erfolgen und Widerruf sofort wirkt.
+- [x] **#5823** `[P0]` `de.swfdtf.liveops` — **Versioniertes Telemetrie-Ereignisschema `TelemetryEvent`:** Definiert Ereignisse als typisierte, versionierte Records mit Whitelist-Feldern ohne Freitext, sodass personenbezogene Daten strukturell ausgeschlossen sind. *Akzeptanz:* Schema-Validator weist Ereignisse mit unbekannten oder Freitextfeldern beim Build ab.
+- [x] **#5824** `[P0]` `de.swfdtf.liveops` — **Absturzerfassung `CrashReporter` mit Wächterprozess:** Fängt unbehandelte Ausnahmen im Prozess und überwacht native Abstürze über einen schlanken Wächterprozess, der den Bericht nach dem Absturz sichert. *Akzeptanz:* Erzwungener JVM-Absturz und `SIGSEGV` erzeugen jeweils einen vollständigen Bericht beim nächsten Start.
+- [x] **#5825** `[P0]` `de.swfdtf.net` — **Dauerhafte Ereigniswarteschlange `DurableEventQueue`:** Speichert Ereignisse offline-first in einer begrenzten Journal-Datei und sendet sie gebündelt mit exponentiellem Backoff und Jitter. *Akzeptanz:* Nach 24 h Offline-Betrieb werden alle Ereignisse genau einmal zugestellt; Warteschlange bleibt unter 5 MB.
+- [x] **#5826** `[P0]` `de.swfdtf.liveops` — **Mod-Manifest und Abhängigkeitsauflöser `ModResolver`:** Liest `mod.toml` mit ID, Version, Abhängigkeiten und Konflikten und berechnet eine gültige Ladereihenfolge per topologischer Sortierung. *Akzeptanz:* Zyklische oder unerfüllbare Abhängigkeiten werden mit verständlicher Meldung statt Absturz abgelehnt.
+- [x] **#5827** `[P0]` `de.swfdtf.liveops` — **Signierte Ferneinstellungen `RemoteConfig`:** Lädt Ed25519-signierte JSON-Konfigurationen, prüft Signatur und Gültigkeit und fällt bei Fehlern auf eingebaute Standardwerte zurück. *Akzeptanz:* Manipuliertes Konfigurationsdokument wird verworfen; Spiel startet mit Standardwerten.
 - [ ] **#5828** `[P1]` `de.swfdtf.liveops` — **Rotierbare pseudonyme Installations-ID:** Erzeugt eine zufällige, nicht an Hardware gebundene ID, die der Spieler jederzeit zurücksetzen kann. *Akzeptanz:* Zurücksetzen erzeugt eine neue ID; alte ID taucht in keinem späteren Ereignis auf.
 - [ ] **#5829** `[P1]` `de.swfdtf.liveops` — **Auskunfts- und Löschanfragen aus dem Spiel:** Bietet im Datenschutzmenü Export der gespeicherten Daten und Löschanfrage gemäß Art. 15 und 17 DSGVO über die Ingest-API. *Akzeptanz:* Löschanfrage entfernt alle Ereignisse der ID serverseitig innerhalb des Testlaufs.
 - [ ] **#5830** `[P1]` `de.swfdtf.liveops` — **Absturzbericht mit Skript-Aufrufstapel:** Enthält Java-Stacktrace, vJava-Aufrufstapel mit Datei und Zeile, Engine-Version, Plattform und die letzten 200 bereinigten Logzeilen. *Akzeptanz:* Absturz in einem Skript zeigt im Bericht `ch02.vjava:118` als oberste Skriptzeile.
