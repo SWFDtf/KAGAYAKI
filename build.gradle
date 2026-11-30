@@ -152,6 +152,8 @@ tasks.register('gpuTest', Test) {
         jvmArgs '-XstartOnFirstThread'
     }
     onlyIf { System.getenv('CI') != 'true' }
+    // Kein Coverage-Agent: JaCoCo-Probes verfälschen GPU-/Upload-Zeitmessungen um ein Mehrfaches (#1451).
+    jacoco { enabled = false }
     shouldRunAfter tasks.named('e2eTest')
     testLogging {
         events 'passed', 'skipped', 'failed'

@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 1] math: Splines, Bogenlänge, SDF-CSG, Dual-Quaternionen, Batch-Kernel, Noise (#1040, #1041, #1444, #1445, #1451, #1642, #1643, #3435, #3448, #4447, #4448; offen: #3649)
+
+* **Splines (`#1040`, `#1041`, `#1643`)**: `ArcLengthTable` (16-Punkt-Gauss-Legendre + LUT, Fehler ≈ 1e-10), `CentripetalSpline2D` (zentripetaler Catmull-Rom/Hermite, C1, keine Selbstüberschneidung), `DollySpline` (Kameraschiene, Bogenlängen-Abweichung < 1e-6).
+* **SDF-CSG (`#1444`)**: `SdfScene2D` mit exakten Primitiven und Booleschen Operatoren, |d| < 1e-5 an allen Konturschnittpunkten.
+* **Deformation (`#1445`, `#1642`)**: `DeformMath2D` (2D-Dual-Quaternion-Blending, Lattice), `OctahedralNormals` (RG16, Fehler 6,4e-5 rad), `DualQuatSkinning` (keine Candy-Wrapper-Einschnürung bei 180°).
+* **Batch-Kernel (`#1451`, `#3435`, `#3448`)**: `NativeMatrixBuffer` (50 000 Matrizen in 0,21 ms in einen gemappten GL-Puffer, 0 B Heap), `SimdParallelForBatcher` (≈ 6× gegenüber skalarer Referenz, reines Java), `SoaMatrix4Batch` (bitidentisch zu JOML).
+* **Prozedural (`#4447`, `#4448`)**: `PoissonDiscSampler` (10 000 Punkte in 3,1 ms, 0 Abstandsverletzungen), `NoisePipeline` (1 Mio. OpenSimplex2-Samples in 4,1 ms, reproduzierbar, [-1, 1]).
+* **Offen:** `#3649` `SoaAabbBatch` (2,6–3,1× gegenüber AoS, aber kein JMH).
+* **Build:** `gpuTest` ohne JaCoCo-Agent (verfälschte GPU-Upload-Messungen).
+
+---
+
 ## [P0-Welle P0-GL] GL-abhängige P0-Reste mit echten GPU-Tests (#1423, #1425, #1624, #3825, #3226; offen: #1424, #2625)
 
 * **Neues Source-Set/Task `gpuTest`** (`src/gpuTest/java`, `-XstartOnFirstThread`, auf CI übersprungen) mit `de.swfdtf.gpu.GlTestContext` (unsichtbarer GL-4.1-Core-Kontext, `GL_TIME_ELAPSED`-Messung).

@@ -5,6 +5,9 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Paketabhängigkeiten (nutzt ausschließlich `java.util.*`).
+- Extern seit P1-Welle 1: JOML (`SoaMatrix4Batch`, `NativeMatrixBuffer`), `java.nio` (Direct-Buffer),
+  `java.util.concurrent` (`SimdParallelForBatcher`). LWJGL ist in `math` verboten (Fitness-Regel
+  `v2-logic-without-presentation`).
 
 ## Enthaltene Typen
 
@@ -31,6 +34,22 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `SeedNode` | `record` | Hierarchische Seed-Kaskade `world -> region -> chunk -> entity` mit `fork`, `splitMix`, `pcg32` (`#4426`). |
 | `SeedNode.Level` | `enum` | `WORLD`, `REGION`, `CHUNK`, `ENTITY`. |
 | `JumpFloodSDF2D` | `final class` | P0-Welle 16 (`#1427`): vorzeichenbehaftetes 2D-Distanzfeld aus einer Occluder-/Kollisionsmaske per Jump-Flooding („1+JFA+2“, `ceil(log2 N) + 3` Ping-Pong-Passes, innen/außen im selben Pass), allokationsfrei wiederverwendbar; exakte Referenz `exactSignedDistance` (Felzenszwalb-EDT) und GLSL-4.30-Compute-Shader `JFA_STEP_COMPUTE_GLSL`. |
+| `CentripetalSpline2D` | `final class` | P1-Welle 1 (`#1041`): zentripetaler (`alpha = 0.5`) Catmull-Rom- und kubischer Hermite-Spline in 2D, Hermite-Form im globalen Knotenparameter (C1, schleifen-/spitzenfrei bei ungleichen Punktabständen); stellt die dimensionsunabhängigen Kerne für `DollySpline` bereit. |
+| `ArcLengthTable` | `final class` | P1-Welle 1 (`#1040`, `#1643`): Bogenlängen-Parametrisierung per 16-Punkt-Gauss-Legendre, monotone kumulative Tabelle `s(u)` plus gleichförmig in `s` abgetastete Umkehrtabelle; `parameterAt(s)` per abgesichertem Newton (Restfehler `1e-12 · L`). |
+| `DollySpline` | `final class` | P1-Welle 1 (`#1643`): bogenlängen-parametrisierte Kameraschiene (zentripetaler Catmull-Rom oder Hermite, beliebige Dimension) für ruckfreie Fahrten mit konstanter Geschwindigkeit. |
+| `SdfScene2D` | `final class` | P1-Welle 1 (`#1444`): exakte 2D-SDF-Primitive (`Circle`, `Box`, `Capsule`, `Polygon`, `QuadBezier`) und CSG-Operatoren (`Union`, `SmoothUnion`, `Subtraction`, `Intersection`, `Morph`) als versiegelte `Shape`-Hierarchie; Szene = Vereinigung der Wurzelformen. |
+| `DeformMath2D` | `final class` | P1-Welle 1 (`#1445`): allokationsfreie planare Dual-Quaternion-Knochenmischung (starr, Determinante 1) und Bernstein-/Catmull-Rom-Lattice-Evaluation (FFD). |
+| `OctahedralNormals` | `final class` | P1-Welle 1 (`#1642`): Oktaeder-Normalenkodierung 2×16 Bit (`RG16`, in ein `int` gepackt), Roundtrip-Fehler ≈ `6.4e-5` rad. |
+| `DualQuatSkinning` | `final class` | P1-Welle 1 (`#1642`): allokationsfreies 3D-Dual-Quaternion-Skinning (DLB mit Antipoden-Korrektur, Normierung, Orthogonalisierung) ohne Candy-Wrapper-Einschnürung. |
+| `NativeMatrixBuffer` | `final class` | P1-Welle 1 (`#1451`): Off-Heap-Instancing-Puffer; schreibt JOML-`Matrix4fc` (Column-Major, 64 B) und Sprite-Instanzen (32 B) allokationsfrei in einen Direct-`ByteBuffer` (gemappter GL-Buffer, `memAlloc`); `rebind` nach jedem `glMapBufferRange`. `MemorySegment` ist in Java 21 Preview, daher absolute Direct-Buffer-Stores. |
+| `SimdParallelForBatcher` | `final class` | P1-Welle 1 (`#3435`): Chunk-Parallel-For auf `ForkJoinPool` (Latch) mit auto-vektorisierbaren SoA-Kerneln (`integrateVelocity`, `integratePosition`, `integrateEuler`, `integrateTransform2D`, `eulerStep3D`); reine Java-Lösung ohne `jdk.incubator.vector`. |
+| `SimdParallelForBatcher.ChunkKernel` | `interface` | Kernel über `[from, to)`. |
+| `SoaMatrix4Batch` | `final class` | P1-Welle 1 (`#3448`): `n` 4×4-Matrizen als 16 `float[]`-Spalten; Batch-`mul` in JOML-Summationsreihenfolge (bitgleich zu `Matrix4f.mul()`), ohne temporäre `Matrix4f`. |
+| `SoaAabbBatch` | `final class` | P1-Welle 1 (`#3649`): SoA-Körper (`pos`, `vel`, `half`, `min`, `max`) mit verzweigungsfreiem Transform-/AABB-`update` und Overlap-Masken-Query. |
+| `PoissonDiscSampler` | `final class` | P1-Welle 1 (`#4447`): Bridson-Poisson-Disc 2D/3D mit Hash-Grid und variabler Radiusfunktion (`|a−b| ≥ max(r(a), r(b))`); 2D in Roberts-Variante mit LIFO-Front und verzweigungsfreier Grid-Prüfung. |
+| `PoissonDiscSampler.RadiusField2D` / `RadiusField3D` | `interface` | Lokale Mindestdistanz am Ort. |
+| `NoisePipeline` | `final class` | P1-Welle 1 (`#4448`): thread-sichere, allokationsfreie 2D-Noise (Value, Perlin, OpenSimplex2, Worley) mit FBM, Ridged-Multifractal, Domain-Warping und parallelem Raster-`fill`; Ausgabe garantiert in `[-1, 1]`. |
+| `NoisePipeline.Basis` | `enum` | `VALUE`, `PERLIN`, `OPEN_SIMPLEX2`, `WORLEY`. |
 
 ## Öffentliche API-Signaturen
 
@@ -292,6 +311,123 @@ public final class FixedPoint {
     public static int add(int a, int b); sub; mul; div; sqrt(int a); clamp(int v, int min, int max)
 }
 ```
+
+### Splines & Bogenlänge (P1-Welle 1, #1040, #1041, #1643)
+```java
+public final class CentripetalSpline2D {
+    public static final double CENTRIPETAL_ALPHA = 0.5;
+    public static CentripetalSpline2D catmullRom(double[] xy); catmullRom(double[] xy, double alpha)
+    public static CentripetalSpline2D hermite(double[] xy, double[] tangents)          // Knoten 0 … n-1
+    public int pointCount(); public double knot(int i); domainStart(); domainEnd()
+    public double[] point(double u, double[] out); derivative(double u, double[] out); public double speed(double u)
+    public static double[] hermite(p0x, p0y, m0x, m0y, p1x, p1y, m1x, m1y, double t, double[] out)
+}
+public final class ArcLengthTable {
+    public static final int GAUSS_POINTS = 16;
+    public ArcLengthTable(DoubleUnaryOperator speed, double[] breakpoints, int subdivisions, int samples)
+    public static double gaussLegendre16(DoubleUnaryOperator f, double a, double b)
+    public double totalLength(); domainStart(); domainEnd(); public int sampleCount(); public double sampleParameter(int j)
+    public double lengthAt(double u); public double parameterAt(double s)
+}
+public final class DollySpline {
+    public static final int DEFAULT_SAMPLES = 256;
+    public static DollySpline catmullRom(double[] points, int dimension, int samples)
+    public static DollySpline hermite(double[] points, double[] tangents, int dimension, int samples)
+    public int dimension(); public double length(); public ArcLengthTable arcLengthTable()
+    public double parameterAtDistance(double s); positionAtDistance(double s, double[] out)
+    public double[] directionAtDistance(double s, double[] out); positionAtParameter(double u, double[] out)
+    public double speedAtParameter(double u)
+}
+```
+
+### `SdfScene2D` (P1-Welle 1, #1444)
+```java
+public final class SdfScene2D {
+    public SdfScene2D(Shape... shapes); public double distance(double x, double y)
+    public static double smoothMin(double a, double b, double k)
+    public sealed interface Shape { double distance(double x, double y); }
+    record Circle(cx, cy, radius); record Box(cx, cy, halfWidth, halfHeight); record Capsule(ax, ay, bx, by, radius)
+    final class Polygon(double... vertices); record QuadBezier(ax, ay, bx, by, cx, cy, thickness)
+    record Union(a, b); record SmoothUnion(a, b, k); record Subtraction(a, b); record Intersection(a, b); record Morph(a, b, t)
+}
+```
+
+### Deformation, Normalen & Skinning (P1-Welle 1, #1445, #1642)
+```java
+public final class DeformMath2D {        // DQ-Layout [c, s, dx, dy]
+    public static final int DQ_STRIDE = 4;
+    public static double[] fromRigid(double angle, double tx, double ty, double[] out, int offset)
+    public static double[] blend(double[] dqs, double[] weights, int count, double[] out, int offset)
+    public static double[] interpolate(double[] a, int aOff, double[] b, int bOff, double t, double[] out, int offset)
+    public static double realNorm(double[] dq, int off); determinant(double[] dq, int off)
+    public static double[] toMatrix(double[] dq, int off, double[] out6); transformPoint(dq, off, x, y, out)
+    public static double[] bernsteinLattice(double[] grid, int cols, int rows, double u, double v, double[] out)
+    public static double[] catmullRomLattice(double[] grid, int cols, int rows, double u, double v, double[] out)
+}
+public final class OctahedralNormals {
+    public static final int BITS_PER_COMPONENT = 16;
+    public static int encode(double x, double y, double z); public static double[] decode(int packed, double[] out, int off)
+}
+public final class DualQuatSkinning {     // Layout [qx, qy, qz, qw, dx, dy, dz, dw]
+    public static final int STRIDE = 8;
+    public static double[] fromRotationTranslation(qx, qy, qz, qw, tx, ty, tz, double[] out, int off)
+    public static double[] fromAxisAngleAround(ax, ay, az, angle, px, py, pz, double[] out, int off)
+    public static double[] blend(double[] dqs, double[] weights, int count, double[] out, int off)
+    public static double[] transformPoint(double[] dq, int off, double x, double y, double z, double[] out)
+}
+```
+
+### Batch-, Instancing-, Sampling- & Noise-Kerne (P1-Welle 1, #1451, #3435, #3448, #3649, #4447, #4448)
+```java
+public final class NativeMatrixBuffer {
+    public static final int MATRIX_BYTES = 64, SPRITE_BYTES = 32;
+    public static NativeMatrixBuffer wrap(ByteBuffer direct)        // setzt native Byte-Reihenfolge
+    public NativeMatrixBuffer rebind(ByteBuffer direct); reset()
+    public long capacity(); position()
+    public NativeMatrixBuffer putMatrix(Matrix4fc m); public long putMatrices(Matrix4fc[] m, int offset, int count)
+    public NativeMatrixBuffer putSprite(x, y, scaleX, scaleY, rotation, depth, int rgba, int layer)
+    public float getFloat(long byteOffset)
+}
+public final class SimdParallelForBatcher {
+    public static final int DEFAULT_CHUNK = 32_768;
+    public SimdParallelForBatcher(); SimdParallelForBatcher(ForkJoinPool pool, int chunkSize); public int chunkSize()
+    public void forEachChunk(int count, ChunkKernel kernel)
+    public static void integrateVelocity(float[] v, float[] a, float dt, int from, int to)
+    public static void integratePosition(float[] p, float[] v, float dt, int from, int to)
+    public static void integrateEuler(float[] p, float[] v, float[] a, float dt, int from, int to)
+    public static void integrateTransform2D(x, y, rot, vx, vy, omega, float dt, int from, int to)
+    public void eulerStep3D(int count, px, py, pz, vx, vy, vz, ax, ay, az, float dt)
+}
+public final class SoaMatrix4Batch {
+    public SoaMatrix4Batch(int size); public int size(); public float[] component(int column, int row)
+    public SoaMatrix4Batch set(int i, Matrix4fc m); public Matrix4f get(int i, Matrix4f dest)
+    public static void mul(SoaMatrix4Batch left, SoaMatrix4Batch right, SoaMatrix4Batch dest, int from, int to)
+}
+public final class SoaAabbBatch {
+    public SoaAabbBatch(int size); public int size(); public SoaAabbBatch set(int i, x, y, vx, vy, hx, hy)
+    public void update(float dt, int from, int to)
+    public int overlapQuery(float qMinX, float qMinY, float qMaxX, float qMaxY, byte[] mask)
+    public float minX(int i); minY(int i); maxX(int i); maxY(int i)
+}
+public final class PoissonDiscSampler {
+    public static final int DEFAULT_CANDIDATES = 12;
+    public PoissonDiscSampler(long seed, int candidates)
+    public int sample2D(w, h, rMin, rMax, RadiusField2D field, int maxPoints, float[] outXy, float[] outRadius)
+    public int sample3D(w, h, d, rMin, rMax, RadiusField3D field, int maxPoints, float[] outXyz, float[] outRadius)
+}
+public final class NoisePipeline {
+    public enum Basis { VALUE, PERLIN, OPEN_SIMPLEX2, WORLEY }
+    public static float evaluate(Basis b, long seed, double x, double y)
+    public static float openSimplex2(long seed, double x, double y); perlin2(...); value2(...); worley2(...)
+    public static float fbm(Basis b, long seed, double x, double y, int octaves, double lacunarity, float gain)
+    public static float ridged(Basis b, long seed, double x, double y, int octaves, double lacunarity, float gain)
+    public static float domainWarp(Basis b, long seed, double x, double y, int octaves, float strength)
+    public static void fill(Basis b, long seed, float[] out, int w, int h, double x0, double y0, double step,
+                            SimdParallelForBatcher batcher)
+}
+```
+Messwerte (Apple M3, best-of-N, Harness `MathBench` in `src/test`, JMH bewusst nicht eingebunden): siehe Testausgaben
+`#1451`/`#3435`/`#3649`/`#4447`/`#4448`; GPU-Pfad von `#1451` in `gpuTest/NativeMatrixBufferGpuTest`.
 
 ## Architektur-Hinweise
 - **Determinismus (`#3627`)**: `Vec3`/`Quat`/`Mat3` verwenden nie `Math.fma`, summieren in fester Reihenfolge und nutzen
