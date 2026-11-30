@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.104** offene Ziele (`[ ]`) (**97** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.098** offene Ziele (`[ ]`) (**103** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 113 | 60 | 173 |
+| `[P0]` | 119 | 54 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.118** | **5.104** | **6.222** |
+| **Summe** | **1.124** | **5.098** | **6.222** |
 
 ## Legende
 
@@ -5218,12 +5218,12 @@
 
 ## Kapitel 21 (`#5022`–`#5221`): Multiplayer, Netcode, Rollback-Networking, Lobby, Sync & Anti-Cheat
 
-- [ ] **#5022** `[P0]` `de.swfdtf.net` — **UDP-Transportschicht mit Reliability-Kanälen (`KagTransport`):** Eigenes Protokoll über `DatagramChannel` mit Unreliable-, Reliable-Ordered- und Reliable-Unordered-Kanälen, Selective-ACK-Bitfeldern, Sequenznummern-Wraparound und RTT-Schätzung nach RFC 6298. *Akzeptanz:* JUnit-Test mit simuliertem 10 % Paketverlust und 200 ms Jitter liefert alle Reliable-Nachrichten vollständig und geordnet aus.
-- [ ] **#5023** `[P0]` `de.swfdtf.state` — **Deterministische Simulations-Schicht (`DeterministicWorld`):** Trennt Spiellogik in einen festen Tick mit Fixed-Point-Mathematik, seedbarem RNG und stabiler Iterationsreihenfolge, sodass identische Eingaben identische Zustände ergeben. *Akzeptanz:* Zwei JVMs mit identischem Input-Tape erzeugen nach 100 000 Ticks identische Zustands-Hashes.
-- [ ] **#5024** `[P0]` `de.swfdtf.state` — **Rollback-Snapshot-Ringpuffer (`RollbackStateRing`):** Speichert serialisierte Spielzustände der letzten N Ticks in Off-Heap-Puffern mit Copy-on-Write-Komponenten für schnelles Speichern und Laden. *Akzeptanz:* Speichern und Laden eines 64-KiB-Zustands dauert jeweils unter 50 µs.
-- [ ] **#5025** `[P0]` `de.swfdtf.net` — **Rollback-Netcode-Session (`RollbackSession`):** GGPO-artige Session mit Input-Vorhersage, Rollback bei abweichendem Remote-Input, Resimulation bis zum aktuellen Tick und konfigurierbarem Input-Delay. *Akzeptanz:* Zwei Peers mit 120 ms RTT bleiben 10 Minuten synchron und resimulieren nie mehr als 8 Ticks pro Frame.
-- [ ] **#5026** `[P0]` `de.swfdtf.net` — **Netzwerk-Nachrichten-Serialisierung mit Bit-Packing (`BitStreamCodec`):** Bitgenaues Schreiben und Lesen mit quantisierten Floats, variablen Integer-Längen und Schema-generierten Codecs ohne Reflection. *Akzeptanz:* Round-Trip-Fuzzing mit 1 Mio. Nachrichten ist verlustfrei; Codec erzeugt null Allokationen pro Nachricht.
-- [ ] **#5027** `[P0]` `de.swfdtf.core` — **Netzwerk-Rollenmodell Host, Client, Listen-Server (`NetRole`):** Einheitliche Abstraktion für Autorität, Besitz und Ausführungskontext, sodass Gameplay-Code mit `isServer()`/`hasAuthority()` unabhängig vom Topologie-Modus läuft. *Akzeptanz:* Testszene läuft unverändert als Dedicated-Server, Listen-Server und Peer-to-Peer.
+- [x] **#5022** `[P0]` `de.swfdtf.net` — **UDP-Transportschicht mit Reliability-Kanälen (`KagTransport`):** Eigenes Protokoll über `DatagramChannel` mit Unreliable-, Reliable-Ordered- und Reliable-Unordered-Kanälen, Selective-ACK-Bitfeldern, Sequenznummern-Wraparound und RTT-Schätzung nach RFC 6298. *Akzeptanz:* JUnit-Test mit simuliertem 10 % Paketverlust und 200 ms Jitter liefert alle Reliable-Nachrichten vollständig und geordnet aus.
+- [x] **#5023** `[P0]` `de.swfdtf.state` — **Deterministische Simulations-Schicht (`DeterministicWorld`):** Trennt Spiellogik in einen festen Tick mit Fixed-Point-Mathematik, seedbarem RNG und stabiler Iterationsreihenfolge, sodass identische Eingaben identische Zustände ergeben. *Akzeptanz:* Zwei JVMs mit identischem Input-Tape erzeugen nach 100 000 Ticks identische Zustands-Hashes.
+- [x] **#5024** `[P0]` `de.swfdtf.state` — **Rollback-Snapshot-Ringpuffer (`RollbackStateRing`):** Speichert serialisierte Spielzustände der letzten N Ticks in Off-Heap-Puffern mit Copy-on-Write-Komponenten für schnelles Speichern und Laden. *Akzeptanz:* Speichern und Laden eines 64-KiB-Zustands dauert jeweils unter 50 µs.
+- [x] **#5025** `[P0]` `de.swfdtf.net` — **Rollback-Netcode-Session (`RollbackSession`):** GGPO-artige Session mit Input-Vorhersage, Rollback bei abweichendem Remote-Input, Resimulation bis zum aktuellen Tick und konfigurierbarem Input-Delay. *Akzeptanz:* Zwei Peers mit 120 ms RTT bleiben 10 Minuten synchron und resimulieren nie mehr als 8 Ticks pro Frame.
+- [x] **#5026** `[P0]` `de.swfdtf.net` — **Netzwerk-Nachrichten-Serialisierung mit Bit-Packing (`BitStreamCodec`):** Bitgenaues Schreiben und Lesen mit quantisierten Floats, variablen Integer-Längen und Schema-generierten Codecs ohne Reflection. *Akzeptanz:* Round-Trip-Fuzzing mit 1 Mio. Nachrichten ist verlustfrei; Codec erzeugt null Allokationen pro Nachricht.
+- [x] **#5027** `[P0]` `de.swfdtf.core` — **Netzwerk-Rollenmodell Host, Client, Listen-Server (`NetRole`):** Einheitliche Abstraktion für Autorität, Besitz und Ausführungskontext, sodass Gameplay-Code mit `isServer()`/`hasAuthority()` unabhängig vom Topologie-Modus läuft. *Akzeptanz:* Testszene läuft unverändert als Dedicated-Server, Listen-Server und Peer-to-Peer.
 - [ ] **#5028** `[P1]` `de.swfdtf.net` — **Verbindungs-Handshake mit Challenge-Token (`ConnectHandshake`):** Drei-Wege-Handshake mit Server-Challenge gegen IP-Spoofing und Amplification sowie Protokollversions-Prüfung. *Akzeptanz:* Gefälschte Absender-IP erhält keine Antwort größer als die Anfrage.
 - [ ] **#5029** `[P1]` `de.swfdtf.net` — **Verschlüsselung und Authentifizierung von Paketen (`PacketCrypto`):** ChaCha20-Poly1305-AEAD pro Verbindung mit X25519-Schlüsselaustausch und Replay-Schutz über Nonce-Fenster. *Akzeptanz:* Manipuliertes oder wiederholtes Paket wird verworfen und gezählt.
 - [ ] **#5030** `[P1]` `de.swfdtf.net` — **Fragmentierung und Reassembly großer Nachrichten (`MessageFragmenter`):** Zerlegt Nachrichten über MTU in Fragmente mit Bitmasken-Bestätigung und Timeout-basiertem Verwerfen. *Akzeptanz:* 1-MiB-Nachricht wird bei 5 % Verlust vollständig und in unter 2 s übertragen.

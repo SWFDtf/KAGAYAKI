@@ -27,6 +27,7 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `KagayakiMath2D.Kinematic2D` | `final class` | Kinematischer Körper (Position, Geschwindigkeit, Rotor, Winkelgeschwindigkeit) mit semi-implizitem Euler-`step`. |
 | `SplitMix64` | `final class` | SplitMix64-PRNG und bijektiver Finalisierer `mix64` (Basis aller Seed-Ableitungen, auch `gameplay.SeededRandom`) (`#4426`). |
 | `Pcg32` | `final class` | PCG-XSH-RR-64/32-PRNG mit Strom-Inkrement, unverzerrtem `nextInt(bound)` und `nextFloat` (`#4426`). |
+| `FixedPoint` | `final class` | Q16.16-Festkomma-Arithmetik auf `int` (gesättigt, reine Ganzzahl-Operationen, `sqrt` per Newton) für die deterministische Simulations-Schicht (`#5023`). |
 | `SeedNode` | `record` | Hierarchische Seed-Kaskade `world -> region -> chunk -> entity` mit `fork`, `splitMix`, `pcg32` (`#4426`). |
 | `SeedNode.Level` | `enum` | `WORLD`, `REGION`, `CHUNK`, `ENTITY`. |
 | `JumpFloodSDF2D` | `final class` | P0-Welle 16 (`#1427`): vorzeichenbehaftetes 2D-Distanzfeld aus einer Occluder-/Kollisionsmaske per Jump-Flooding („1+JFA+2“, `ceil(log2 N) + 3` Ping-Pong-Passes, innen/außen im selben Pass), allokationsfrei wiederverwendbar; exakte Referenz `exactSignedDistance` (Felzenszwalb-EDT) und GLSL-4.30-Compute-Shader `JFA_STEP_COMPUTE_GLSL`. |
@@ -279,6 +280,16 @@ public final class JumpFloodSDF2D {
     public static int stepOfPass(int pass, int passes)             // 1, N/2, …, 1, 2, 1
     public float[] compute(byte[] mask, float[] out)               // außen +, innen −, Pixelmittelpunkte
     public static float[] exactSignedDistance(byte[] mask, int width, int height)
+}
+```
+
+### `FixedPoint` (P0-Welle 20, #5023)
+```java
+public final class FixedPoint {
+    public static final int FRACTION_BITS = 16, ONE = 1 << 16, HALF = ONE >> 1;
+    public static int fromInt(int v); public static int ratio(int num, int den); public static int toIntFloor(int f)
+    public static double toDouble(int f)   // nur Anzeige
+    public static int add(int a, int b); sub; mul; div; sqrt(int a); clamp(int v, int min, int max)
 }
 ```
 

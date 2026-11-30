@@ -92,6 +92,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `AccessibilityInputBus` | `final class` | Barrierefreiheits-Input-SPI: übersetzt `VirtualAction`s (`TAP`/`PRESS`/`RELEASE`) aus `VirtualActionSource`s in virtuelles Gamepad + Standardtasten des `InputManager`; von `EngineApplication.stepOnce` gepumpt, wenn als Dienst registriert (`#2427`). |
 | `RenderSnapshot` / `RenderSnapshot.Writer` | `final class` | P0-Welle 17 (`#1623`): unveränderlicher, off-heap (`FrameLinearArena`) gespeicherter 3D-Frame — Kamera-Matrizen und Instanzen (Entity-, Mesh-, Material-ID, Modellmatrix), allokationsfreie Getter, Prüfsumme (`verifyChecksum`) zur Data-Race-Diagnose; `Writer` nur in der Schreibphase gültig. |
 | `RenderSnapshotBuffer` | `final class` | P0-Welle 17 (`#1623`): Double-Buffered Übergabe Simulation → Render-Thread über ein einziges `AtomicInteger` (zuletzt veröffentlichter + gehaltener Slot); Writer wartet, falls der Render-Thread den Zielslot hält; `acquire`/`release` allokationsfrei. |
+| `NetRole` | `record` | P0-Welle 20 (`#5027`): Netzwerk-Rollenmodell (Topologie, lokaler Peer, Autoritäts-Peer, lokaler Spieler) mit `isServer`, `hasAuthority`, `isLocallyOwned`, `authorityFor`, `shouldRun`; Fabriken für Standalone, Dedicated-Server/-Client, Listen-Host/-Client, P2P-Peer. |
+| `NetRole.Topology` / `NetRole.Execution` | `enum` / `enum` | `STANDALONE`, `DEDICATED_SERVER`, `LISTEN_SERVER`, `PEER_TO_PEER` / `EVERYWHERE`, `SERVER_ONLY`, `AUTHORITY`, `OWNER`, `PRESENTATION`. |
 | `AccessibilityInputBus.VirtualAction` / `AccessibilityInputBus.Phase` / `AccessibilityInputBus.Event` | `enum` / `enum` / `record` | Abstrakte Aktionen, Phasen, Ereignisprotokoll (`#2427`). |
 | `VirtualActionSource` / `VirtualActionSource.Kind` / `VirtualActionSource.Sink` | `interface` / `enum` / `@FunctionalInterface` | Einheitliche Quelle (Switch, Eye-Gaze, Copilot, Sprache, Skript) (`#2427`). |
 | `VirtualActionSources` | `final class` | Referenzquellen `Queued` (Copilot/Skript), `SwitchScanning`, `EyeGazeDwell`, `VoiceCommands` (`#2427`). |
@@ -793,3 +795,20 @@ public final class RenderSnapshotBuffer {
 ```
 Hinweis: Genau ein Simulations- und ein Render-Thread. `EngineApplication`/`RenderPipeline3D` nutzen den Puffer noch
 nicht; die Extraktion aus `Scene3DWorld` ist Aufgabe des Aufrufers.
+
+### P0-Welle 20: `NetRole` (#5027)
+```java
+public record NetRole(Topology topology, int localPeerId, int authorityPeerId, boolean hasLocalPlayer) {
+    public static final int SERVER_PEER = 0, UNOWNED = -1;
+    public enum Topology { STANDALONE, DEDICATED_SERVER, LISTEN_SERVER, PEER_TO_PEER }
+    public enum Execution { EVERYWHERE, SERVER_ONLY, AUTHORITY, OWNER, PRESENTATION }
+    public static NetRole standalone(); dedicatedServer(); dedicatedClient(int peerId); listenServerHost();
+    public static NetRole listenServerClient(int peerId); peer(int peerId)
+    public boolean isServer(); isClient(); hasPresentation(); isServerAuthoritative()
+    public boolean hasAuthority(int ownerPeerId); isLocallyOwned(int ownerPeerId); int authorityFor(int ownerPeerId)
+    public boolean shouldRun(Execution execution, int ownerPeerId)
+}
+```
+- Server-Topologien: Peer 0 hat Autorität über alles; P2P: Besitzer hat Autorität, unbesessene Objekte/Welt-Logik
+  der Sitzungs-Autoritäts-Peer 0 (`isServer()` nur dort). Transport/Replikation liegen in `de.swfdtf.net`; `NetRole`
+  ist bewusst transportunabhängig.

@@ -8,7 +8,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 - **Tier 4 (User Preferences & Live Localization)**: `PreferencesState` (`saves/preferences.json`), `TranslationEntry` und `LocalizationManager` (AST-freie `TranslationBlock`/`TranslationEntry`-Indizierung, Live-Sprachwechsel und `tl/<lang>/`-Asset-Auflösung).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.math` (`Transform2D` in `RevertableMap`, `SaveValueCodec`; `ColorMatrix4f`, `Rect2f` in `SaveValueCodec`)
+- `de.swfdtf.math` (`Transform2D` in `RevertableMap`, `SaveValueCodec`; `ColorMatrix4f`, `Rect2f` in `SaveValueCodec`; `SplitMix64` in `DeterministicWorld`)
 - `de.swfdtf.graphics` (`SceneController` in `SaveSlotData`)
 - Externe Bibliotheken: `com.google.gson.*` (`PersistentState`, `PreferencesState`, `SaveManager`, `SaveValueCodec`), `org.lwjgl.stb.STBImageWrite` / `STBIWriteCallback` / `org.lwjgl.system.MemoryUtil` (`SaveManager`).
 
@@ -91,6 +91,9 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `QuestPrecondition` | `interface` | Gate gegen den `StateStore` (`test`, `describe`); Fabriken `always`, `flag`, `notFlag`, `compare`, `equalsValue`, `all`, `parse`. |
 | `QuestTracker` | `final class` | Zustandslose Quest-Laufzeit; schreibt Phase/Status/Ende/Pfad/Ziele sofort unter `quest.<id>.*` in den `StateStore` (Save/Load und Rollback ohne Zusatzcode). |
 | `QuestTracker.Status` | `enum` | `INACTIVE`, `ACTIVE`, `COMPLETED`. |
+| `DeterministicWorld` | `final class` | P0-Welle 20 (`#5023`): deterministische Simulations-Schicht — fester Tick, `TickSystem`s in Registrierungsreihenfolge, Entitäten (Q16.16-Position/-Geschwindigkeit + Datenfeld) in aufsteigender Slot-Reihenfolge, SplitMix64-Zufall, 64-Bit-`stateHash`, festes Binär-Layout `KDW1` (`writeTo`/`readFrom`). |
+| `DeterministicWorld.TickSystem` | `@FunctionalInterface` | Spiellogik-System `tick(world, tick, input)`. |
+| `RollbackStateRing` | `final class` | P0-Welle 20 (`#5024`): Rollback-Snapshot-Ring der letzten N Ticks in einem Off-Heap-Pool (`allocateDirect`), Seiten-Copy-on-Write mit Referenzzählern, allokationsfreies `save`/`load`, Resave verwirft Zukunft. |
 
 ## Öffentliche API-Signaturen
 
@@ -596,3 +599,33 @@ public final class QuestTracker {
     public boolean advance()
 }
 ```
+
+### P0-Welle 20: Deterministische Welt & Rollback-Ring (#5023, #5024)
+```java
+public final class DeterministicWorld {
+    public static final int MAGIC = 0x4B445731, HEADER_BYTES = 24, SLOT_BYTES = 24;
+    @FunctionalInterface public interface TickSystem { void tick(DeterministicWorld world, long tick, long input); }
+    public DeterministicWorld(long seed, int capacity)
+    public DeterministicWorld addSystem(TickSystem system)
+    public int spawn(int x, int y, int vx, int vy, int value); public boolean despawn(int id)   // kleinster freier Slot
+    public void step(long input); public void run(long[] tape)
+    public int nextAlive(int fromId); public boolean isAlive(int id)
+    public long nextRandom(); public int nextInt(int bound)
+    public int x(int id); y; vx; vy; data; setPosition(id, x, y); setVelocity(id, vx, vy); setData(id, v)
+    public long tick(); public int entityCount(); public int capacity(); public long stateHash()
+    public int serializedSize(); public void writeTo(ByteBuffer out); public void readFrom(ByteBuffer in)
+}
+
+public final class RollbackStateRing {
+    public static final int DEFAULT_PAGE_SIZE = 4096;
+    public RollbackStateRing(int capacity, int maxStateBytes); public RollbackStateRing(int capacity, int maxStateBytes, int pageSize)
+    public void save(long tick, ByteBuffer state)        // [position, limit), Position bleibt; verwirft Ticks >= tick
+    public int load(long tick, ByteBuffer dst)           // -1 wenn nicht vorhanden; rückt dst.position vor
+    public boolean contains(long tick); public int length(long tick); public long oldestTick(); public long newestTick()
+    public void clear(); public int size(); public int capacity(); public int pageSize(); public int freePages()
+    public int poolBytes(); public int lastSaveCopiedPages(); public long pagesCopied(); public long pagesShared()
+}
+```
+- Gemessen (`RollbackStateRingTest`, unter JaCoCo): 64-KiB-Zustand Median ≈ 7 µs speichern / ≈ 3 µs laden.
+- `DeterministicWorld` vermeidet Gleitkomma vollständig; Hash-Gleichheit über getrennte JVMs (andere GC/JIT-Stufe/
+  Locale/Zeitzone) prüft `DeterministicWorldTest` per Kindprozess.
