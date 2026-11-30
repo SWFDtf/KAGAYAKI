@@ -8,10 +8,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.audio` (`AudioDecoder`)
 - `de.swfdtf.graphics` (P0-Welle 19: `SkeletonAsset`, `ClipAsset`, `PoseBuffer` in `SkeletonImporter`; P0-Welle 15: `TerrainHeightmap` im World-Editor; `FontManager`, `RenderMode`, `RenderPipeline2D`, `SceneController`, `SceneLayer`, `SpriteNode`, `TextureManager`, `WindowManager`; P0-Welle 10: `OpenTypeFontFile`, `OpenTypeFontBuilder` in `FontSubsetterService`)
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
-- `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`; P0-Welle 10: `CldrPluralRules`, `ProjectScanner`, `VJavaAst` in `Xliff21Bridge`)
+- `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`; P0-Welle 10: `CldrPluralRules`, `ProjectScanner`, `VJavaAst` in `Xliff21Bridge`; P0-Welle 23: `VJavaLexer` in `AssetCatalogIndex`)
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
 - `de.swfdtf.world` (`TileLayerStack`, `TileLayer` in `WorldEditorScene`/`WorldEditDelta`/`WorldEditorViewport`; P0-Welle 15)
-- `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19)
+- `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19; `DurableKvStore` in `AssetCatalogIndex`; P0-Welle 23)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -115,6 +115,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PngImageCodec` (+ `Image`) | `final class` / `record` | P0-Welle 22 (`#3226`): deterministischer PNG-Kodierer (RGBA8) und Dekodierer (Grau/GA/RGB/RGBA, alle Filter) ohne `javax.imageio`. |
 | `ImageRegressionHarness` (+ `ReferenceScene`, `Comparison`) | `final class` / `record`s | P0-Welle 22 (`#3226`): Offscreen-Capture über `RenderDevice`, SSIM (Gauß 11×11, σ 1,5, Mittel über RGBA) gegen Golden-PNGs (`src/test/resources/golden/ssim`), Diff-Heatmap; `SSIM < 0.995` → Fehlschlag. |
 | `MutationTestingGate` (+ `Operator`, `Mutant`, `Status`, `Target`, `TargetResult`, `GateResult`) | `final class` / `enum`s / `record`s | P0-Welle 22 (`#3227`): Mutation-Testing-Light (ohne PITest): Quelltext-Mutanten (Grenzen, Negation, Arithmetik, logisch, boolesche Rückgaben), JDK-Compiler, Test-Ausführung im Minion-JVM (`src/test/.../MutationMinion`) mit Timeout/Neustart, Cache je SHA-256 (inkrementell), Budgets je Paket, `exitCode()`; `./gradlew mutationGate`. |
+| `AssetCatalogIndex` (+ `AssetRecord`, `ScanReport`) | `final class` / `record`s | P0-Welle 23 (`#1227`): persistenter Asset-Katalog unter `.kagayaki/asset-catalog.db` (`assets.DurableKvStore`): Größe, mtime, SHA-256, Tags, PNG-Abmessungen, WAV-Dauer (`AssetMetadataInspector`) und Skript-Referenzen (`VJavaLexer`-Tokens); inkrementeller, paralleler Delta-Scan (nur geänderte Dateien gehasht, nur geänderte Skripte tokenisiert, eine Transaktion), `scanInBackground`. Beleg: `AssetCatalogIndexTest`. |
 
 ## Öffentliche API-Signaturen
 
@@ -595,3 +596,22 @@ public final class MutationTestingGate {                           // OPERATOR_V
   (`MutationGateMain`, `MutationMinion`), da sie den JUnit-Launcher brauchen.
 - Bildregression läuft headless über die Software-`RenderDevice`s; ein natives GPU-Backend wird über dieselbe
   Schnittstelle angebunden. Goldens neu schreiben: `-Dkagayaki.updateGoldens=true` im Test-JVM.
+
+### P0-Welle 23: `AssetCatalogIndex` (#1227)
+```java
+public final class AssetCatalogIndex implements AutoCloseable {   // DATABASE_PATH = ".kagayaki/asset-catalog.db"
+    public record AssetRecord(String path, long size, long modifiedNanos, String sha256,
+                              AssetMetadataInspector.MediaType mediaType, Set<String> tags, int width, int height,
+                              double durationSeconds, Set<String> references)
+    public record ScanReport(int assetsScanned, int added, int modified, int removed, int hashed, int scriptsReparsed,
+                             List<String> changedPaths, long elapsedNanos)
+    public static AssetCatalogIndex open(Path projectRoot)
+    public ScanReport scan(); CompletableFuture<ScanReport> scanInBackground(Executor executor)
+    public Optional<AssetRecord> get(String path); List<AssetRecord> all(); int size()
+    public void setTags(String path, Set<String> tags); List<AssetRecord> findByTag(String tag)
+    public List<AssetRecord> unreferenced(); void close()
+}
+```
+- Referenzen = String-Literale in `LINE`-/`JAVA_BLOCK`-Tokens, die wie ein Dateipfad aussehen (relativ zum Projekt
+  oder zu `assets/`), Format `datei.vjava:zeile`; keine vollständige AST-Auflösung (z. B. `show eileen happy`).
+- Binäre DB statt SQLite (keine neue Abhängigkeit).

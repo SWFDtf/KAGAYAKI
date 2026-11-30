@@ -664,7 +664,8 @@ public final class F12BuildComplianceE2eTest {
         E2eCliRunner.ProcessResult result = E2eCliRunner.runGradle(
                 repoRoot,
                 List.of("check", "javadoc"),
-                Duration.ofMinutes(3)
+                // check enthält seit Welle 22 Mutation-Gate und 2-GiB-Patch-Test; CI-Runner sind langsamer.
+                Duration.ofMinutes(10)
         );
         assertTrue(result.isSuccess(), "Gradle check/javadoc failed:\n" + result.stdout() + "\n" + result.stderr());
     }

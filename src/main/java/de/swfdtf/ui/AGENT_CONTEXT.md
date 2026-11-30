@@ -137,6 +137,18 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `PlatformAccessibilityBridge` | `final class` | Synchronisiert den `UiNode`-Baum der sichtbaren Screens per Diff mit einem `AccessibilityBackend` (Rollen, Werte, Fokus, Live-Regionen) und bildet Plattform-Aktionen auf den `AccessibilityInputBus` ab (`#1827`). |
 | `PlatformAccessibilityBridge.Politeness`, `PlatformAction` | `enum` | Live-Region-Dringlichkeit und Aktionen von Hilfstechnologien. |
 
+### P0-Welle 23: Docking-Tree & Multi-Monitor-Fenster (#1222, #1223)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `DockNode` | `abstract sealed class` | Knoten des binären BSP-Docking-Baums (`#1222`) mit ID, Mindestgrößen und Tiefe; erlaubt nur `SplitNode` und `TabWellNode`. |
+| `SplitNode` (+ `Orientation`) | `final class` / `enum` | Binäre Teilung mit stufenlosem `double`-Verhältnis (`HORIZONTAL` = nebeneinander, `VERTICAL` = übereinander). |
+| `TabWellNode` | `final class` | Blatt: Tab-Container mit geordneten Panel-IDs und aktivem Reiter (`MIN_WIDTH = 64`, `MIN_HEIGHT = 48`). |
+| `DockLayoutEngine` (+ `DockSide`, `PixelRect`, `Layout`) | `final class` / `enum` / `record`s | Rekursive BSP-Layout-Engine: ganzzahlige, überlappungsfreie und lückenlose Pixelaufteilung inkl. Splitter-Griffen, `hitTestSplitter`/`dragSplitter` (stufenlos, auf Mindestgrößen geklemmt), `dock`/`removePanel` (Einklappen leerer Container), verlustfreie JSON-Serialisierung (`toJson`/`fromJson`). Beleg: `DockLayoutEngineTest`. |
+| `NativeWindowBackend` (+ `MonitorDescriptor`) | `interface` / `record` | SPI für native Fenster mit OpenGL-Share-Group (`#1223`): Monitore mit DPI-Faktor, Fenster mit `shareWith`, geteilte Texturen/Puffer, kontextlokale VAOs, `getError`. |
+| `GlfwNativeWindowBackend` | `final class` | GLFW/OpenGL-3.3-Core-Implementierung (`glfwCreateWindow(..., share)`, `GLCapabilities` je Kontext, geteiltes Shader-Programm); headless nicht getestet. |
+| `SimulatedGlWindowBackend` | `final class` | Headless Referenz-Backend mit GL-Fehlersemantik (Share-Group vs. kontextlokale VAOs, `GL_INVALID_OPERATION`/`GL_INVALID_VALUE`) und DPI-abhängiger Framebuffer-Größe. |
+| `MultiMonitorWindowManager` (+ `SharedKind`, `FrameReport`, `PanelWindow`, `PanelPainter`, `PanelFrame`) | `final class` / `enum` / `record`s / `interface`s | Löst Panels aus dem `DockLayoutEngine`-Baum in eigene Fenster auf beliebigen Monitoren, teilt Texturen/VBOs/Font-Atlanten des Primärkontexts, baut VAOs je Kontext neu auf, rendert Frames mit DPI-gerechtem Viewport und meldet den ersten GL-Fehler; `redock` fügt das Panel wieder als Reiter ein. Beleg: `MultiMonitorWindowManagerTest`. |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`
@@ -893,3 +905,72 @@ public final class ScreenManager {
 - Bus-Abdeckung: `P0W9bAccessibilityFullCoverageE2eTest` (alle Standard-Menüs inkl. „Beenden“, alle Arena-Szenen
   der E2E-Fixtures, Projektvorlagen und der Demo). Headless haben Sprites die Platzhaltergröße 600×960.
 
+### P0-Welle 23: `DockLayoutEngine`, `DockNode`, `SplitNode`, `TabWellNode` (#1222)
+```java
+public abstract sealed class DockNode permits SplitNode, TabWellNode {
+    public final String id(); abstract int minWidth(int splitterThickness); abstract int minHeight(int t); abstract int depth()
+}
+public final class SplitNode extends DockNode {
+    public enum Orientation { HORIZONTAL, VERTICAL }
+    public SplitNode(String id, Orientation orientation, double ratio, DockNode first, DockNode second)
+    public Orientation orientation(); double ratio(); void setRatio(double ratio); DockNode first(); DockNode second()
+}
+public final class TabWellNode extends DockNode {                // MIN_WIDTH = 64, MIN_HEIGHT = 48
+    public TabWellNode(String id, List<String> tabs, int activeIndex)
+    public List<String> tabs(); int activeIndex(); String activeTab(); void activate(int index)
+    public void addTab(String panelId); boolean removeTab(String panelId)
+}
+public final class DockLayoutEngine {                            // DEFAULT_SPLITTER_THICKNESS = 4, FORMAT_VERSION = 1
+    public enum DockSide { CENTER, LEFT, RIGHT, TOP, BOTTOM }
+    public record PixelRect(int x, int y, int width, int height) { boolean overlaps(PixelRect o); boolean contains(int px, int py); long area() }
+    public record Layout(int width, int height, Map<String, PixelRect> wells, Map<String, PixelRect> splitters,
+                         Map<String, PixelRect> splits)
+    public DockLayoutEngine(DockNode root); DockLayoutEngine(DockNode root, int splitterThickness)
+    public DockNode root(); int splitterThickness(); Optional<Layout> lastLayout(); Layout layout(int width, int height)
+    public Optional<String> hitTestSplitter(int x, int y); double dragSplitter(String splitId, double deltaPx)
+    public Optional<DockNode> find(String id); Optional<TabWellNode> wellOf(String panelId)
+    public String dock(String panelId, String targetWellId, DockSide side); boolean removePanel(String panelId)
+    public String toJson(); static DockLayoutEngine fromJson(String json)
+}
+```
+
+### P0-Welle 23: `MultiMonitorWindowManager`, `NativeWindowBackend`, `GlfwNativeWindowBackend`, `SimulatedGlWindowBackend` (#1223)
+```java
+public interface NativeWindowBackend {                           // GL_NO_ERROR, GL_INVALID_VALUE, GL_INVALID_OPERATION
+    record MonitorDescriptor(int index, String name, int x, int y, int width, int height, float contentScaleX,
+                             float contentScaleY)
+    List<MonitorDescriptor> monitors()
+    long createWindow(String title, int x, int y, int width, int height, long shareWith); void destroyWindow(long w)
+    void setWindowPosition(long window, int x, int y); int[] framebufferSize(long window)
+    void makeContextCurrent(long window); void swapBuffers(long window)
+    int createTexture(int width, int height); int createBuffer(float[] data); int createVertexArray(int buffer)
+    void viewport(int x, int y, int width, int height); void drawTextured(int vao, int texture, int vertexCount)
+    int getError()
+}
+public final class GlfwNativeWindowBackend implements NativeWindowBackend { public GlfwNativeWindowBackend() }
+public final class SimulatedGlWindowBackend implements NativeWindowBackend {
+    public SimulatedGlWindowBackend(List<MonitorDescriptor> monitors)
+    public int drawCalls(long window); int swapCount(long window); int[] viewportOf(long window); List<Long> openWindows()
+}
+public final class MultiMonitorWindowManager {
+    public enum SharedKind { TEXTURE, VERTEX_BUFFER, FONT_ATLAS }
+    public record FrameReport(String panelId, long frameIndex, int framebufferWidth, int framebufferHeight, int glError,
+                              int vaosCreated)
+    public record PanelWindow(String panelId, long window, int monitorIndex, int x, int y, int width, int height)
+    public interface PanelPainter { void paint(PanelFrame frame) }
+    public interface PanelFrame { void draw(String vertexBufferKey, String textureKey, int vertexCount);
+                                  int framebufferWidth(); int framebufferHeight() }
+    public MultiMonitorWindowManager(NativeWindowBackend backend, String title, int width, int height)
+    public long primaryWindow()
+    public int registerSharedTexture(String key, SharedKind kind, int width, int height)
+    public int registerSharedBuffer(String key, float[] data)
+    public PanelWindow undock(DockLayoutEngine dock, String panelId, int monitorIndex, int width, int height)
+    public PanelWindow moveToMonitor(String panelId, int monitorIndex)
+    public FrameReport renderFrame(String panelId, PanelPainter painter)
+    public Optional<String> redock(DockLayoutEngine dock, String panelId)
+    public List<PanelWindow> undockedWindows(); void dispose()
+}
+```
+- Echtes Multi-Monitor-/GL-Kontext-Sharing ist headless nicht prüfbar; der Akzeptanztest läuft gegen
+  `SimulatedGlWindowBackend`. `GlfwNativeWindowBackend` ist noch nicht in `StudioWindowController` verdrahtet
+  (dort weiterhin `tools.StudioUndockedWindowManager`).

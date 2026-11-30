@@ -57,7 +57,7 @@ jobs:
           for f in glob.glob('build/test-results/**/*.xml', recursive=True):
               for tc in ET.parse(f).getroot().iter('testcase'):
                   for fail in list(tc.findall('failure')) + list(tc.findall('error')):
-                      msg = (fail.get('message') or fail.text or '').strip().replace('\n', ' ')[:400]
+                      msg = ((fail.text or '') + ' ' + (fail.get('message') or '')).strip().replace('\n', ' ')[-1500:]
                       print(f"::error title={tc.get('classname')}.{tc.get('name')}::{msg}")
           EOF
           grep -h -E '^\[ant:checkstyle\]|error:|warning:' build/reports/checkstyle/*.xml 2>/dev/null | head -20 || true

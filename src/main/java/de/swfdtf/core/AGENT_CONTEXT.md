@@ -103,6 +103,9 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `CapabilityServiceProxy` | `final class` | P0-Welle 21 (`#2823`): dynamische `java.lang.reflect.Proxy`s für Host-Dienste, die `RequiresCapability` bei jedem Aufruf gegen die Manifest-Capabilities prüfen (ohne `SecurityManager`). |
 | `ArchitectureFitness` (+ `ClassNode`, `Violation`, `Rule`, `ClassGraph`) | `final class` / `record` / `record` / `interface` / `final class` | P0-Welle 22 (`#3222`): ArchUnit-artige Fitness-Functions auf Bytecode-Ebene (eigener Konstantenpool-Parser inkl. Deskriptoren/Signaturen, ohne ArchUnit/ASM); Regeln `acyclicPackages` (Tarjan-SCC, eingefrorene Altzyklen dürfen nicht wachsen), `packagePrivacy` (interne/nicht-öffentliche Klassen eines Pakets), `layerMustNotDependOn` (z. B. Logik ohne OpenGL/GLFW). Beleg: `ArchitectureFitnessTest`. |
 | `PackageSignatureVerifier` (+ `TrustStore`, `PublisherCertificate`, `VerifiedPackage`) | `final class` / `final class` / `record` / `record` | P0-Welle 22 (`#3225`): abgetrennte Ed25519-Signaturen (`<datei>.sig`, `java.security`) mit Herausgeber-Zertifikat (von Wurzelschlüssel des Trust-Stores signiert, Ablaufdatum) über SHA-256 des Kopfbereichs und der ganzen Datei; manipulierter Kopf → sofort `SecurityException` nach dem Lesen nur des Kopfes. Genutzt von `PluginModuleLayerLoader(logger, verifier)` und `tools.VpakV3Archive/VpakVfsSource.openVerified`. |
+| `PieceTable` | `final class` | P0-Welle 23 (`#1224`): unveränderlicher Piece-Table-Textpuffer (Original- + Add-Puffer) als persistenter Treap mit Längen-/Zeilenumbruch-Aggregaten; `insert`/`delete` in erwartet `O(log n)` mit Strukturteilung, Zeilenstart-Index (`lineStart`, `lineOfOffset`, `line`). Beleg: `PieceTableTest`. |
+| `PieceTableEditor` (+ `Transaction`) | `final class` / `record` | P0-Welle 23 (`#1224`): Editor-Dokument mit expliziten Transaktionen (`beginTransaction`/`commitTransaction`/`rollbackTransaction`), Undo-Reduktion (zusammenhängendes Tippen/Backspace verschmilzt bis Zeilenumbruch/Richtungswechsel) und `O(1)`-Undo/Redo über geteilte Versionen. |
+| `TimeTravelSnapshotRing` (+ `StageTransform`, `CallFrame`, `Snapshot`, `StepMutator`) | `final class` / `record`s / `interface` | P0-Welle 23 (`#1225`): Time-Travel-Ringpuffer; pro AST-Statement ein strukturelles Delta (nur geänderte Variablen/Bühnentransformationen, Callstack-Pops/-Pushes, Mehrfachschreibungen reduziert), `stepBack`/`stepForward` deterministisch, konfigurierbare Kapazität, `stateHash`. Beleg: `TimeTravelSnapshotRingTest`. |
 
 ## Öffentliche API-Signaturen
 
@@ -890,3 +893,38 @@ public final class PackageSignatureVerifier {                 // SIGNATURE_SUFFI
   `CommandBuffer`) dürfen außerhalb von `ecs` nicht referenziert werden, Logik-Pakete nicht `org.lwjgl.opengl/glfw`.
 - Signaturen: kein X.509/PKIX, sondern ein eigenes kompaktes Zertifikatsformat (`KCRT`) mit einer Ebene (Wurzel →
   Herausgeber); keine Sperrlisten.
+
+### P0-Welle 23: `PieceTable`, `PieceTableEditor` (#1224), `TimeTravelSnapshotRing` (#1225)
+```java
+public final class PieceTable {
+    public static PieceTable of(String text)
+    public int length(); int lineCount(); int pieceCount()
+    public PieceTable insert(int offset, String text); PieceTable delete(int offset, int length)
+    public char charAt(int offset); String substring(int start, int end); String text()
+    public int lineStart(int line); int lineOfOffset(int offset); String line(int line)
+}
+public final class PieceTableEditor {                              // MAX_COALESCED_EDITS = 256
+    public record Transaction(String label, PieceTable before, PieceTable after, int edits)
+    public PieceTableEditor(PieceTable initial); PieceTableEditor(PieceTable initial, int maxUndo)
+    public PieceTable current(); void insert(int offset, String text); void delete(int offset, int length)
+    public void replace(int offset, int length, String text)
+    public void beginTransaction(String label); void commitTransaction(); void rollbackTransaction(); void seal()
+    public boolean undo(); boolean redo(); int undoDepth(); int redoDepth()
+}
+public final class TimeTravelSnapshotRing {
+    public record StageTransform(float x, float y, float scaleX, float scaleY, float rotation, float alpha)
+    public record CallFrame(String label, int statementIndex)
+    public record Snapshot(long step, Map<String, Object> variables, List<CallFrame> callStack,
+                           Map<String, StageTransform> stage) { long stateHash() }
+    public interface StepMutator { void set(String name, Object value); Object get(String name);
+        void pushFrame(CallFrame frame); CallFrame popFrame(); void setTransform(String nodeId, StageTransform t) }
+    public TimeTravelSnapshotRing(int capacity)
+    public long recordStep(String statementId, Consumer<StepMutator> mutation)
+    public boolean stepBack(); boolean stepForward(); long position(); int retainedSteps(); int stepsBackAvailable()
+    public String currentStatement(); Snapshot snapshot(); long stateHash(); long estimatedRetainedBytes()
+}
+```
+- `PieceTable`: Puffer werden zwischen allen Versionen einer Familie geteilt (nicht thread-sicher); Offsets in `char`s.
+  Ein bestehender Studio-Texteditor existiert noch nicht; der Puffer ist als Baustein für ihn vorgesehen.
+- `TimeTravelSnapshotRing`: Werte müssen unveränderlich sein; die Anbindung an `parser.ScriptRuntime` (Aufruf von
+  `recordStep` je Statement) ist noch offen, da `core` nicht von `parser` abhängen darf.
