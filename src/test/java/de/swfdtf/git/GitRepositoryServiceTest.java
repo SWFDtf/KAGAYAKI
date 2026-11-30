@@ -153,6 +153,9 @@ class GitRepositoryServiceTest {
             assertEquals(e.id(), svc.hashObject(obj.type(), obj.data()), e.name());
         }
         String parent = commit.parents().get(0);
+        // Flache Klone (z. B. CI-Checkout mit depth 1) enthalten den Eltern-Commit nicht.
+        assumeTrue(!"true".equals(git(cwd, "rev-parse", "--is-shallow-repository")),
+                "Shallow clone: Eltern-Commit nicht lokal vorhanden");
         GitRepositoryService.CommitInfo pc = svc.readCommit(parent);
         assertEquals(git(cwd, "rev-parse", "HEAD~1^{tree}"), pc.tree());
         String changes = git(cwd, "diff-tree", "-r", "--name-only", "--no-renames", parent, head);
