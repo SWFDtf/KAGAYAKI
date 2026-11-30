@@ -68,11 +68,23 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    gpuTest {
+        java {
+            srcDirs = ['src/gpuTest/java']
+        }
+        resources {
+            srcDirs = ['src/gpuTest/resources']
+        }
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
 }
 
 configurations {
     e2eTestImplementation.extendsFrom testImplementation
     e2eTestRuntimeOnly.extendsFrom testRuntimeOnly
+    gpuTestImplementation.extendsFrom testImplementation
+    gpuTestRuntimeOnly.extendsFrom testRuntimeOnly
 }
 
 application {
@@ -125,6 +137,26 @@ tasks.register('e2eTest', Test) {
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
+    }
+}
+
+// Echte OpenGL-Tests (lokal mit GPU); auf CI (CI=true) bzw. ohne Display übersprungen.
+tasks.register('gpuTest', Test) {
+    group = 'verification'
+    description = 'Runs real-GPU OpenGL tests from src/gpuTest/java (skipped when CI=true).'
+    testClassesDirs = sourceSets.gpuTest.output.classesDirs
+    classpath = sourceSets.gpuTest.runtimeClasspath
+    useJUnitPlatform()
+    maxParallelForks = 1
+    if (isMac) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+    onlyIf { System.getenv('CI') != 'true' }
+    shouldRunAfter tasks.named('e2eTest')
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = true
     }
 }
 

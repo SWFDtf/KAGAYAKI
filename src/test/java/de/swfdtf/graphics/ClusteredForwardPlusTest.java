@@ -144,6 +144,32 @@ class ClusteredForwardPlusTest {
     }
 
     @Test
+    void gpuPackingMatchesGridLayoutAndGl410Shaders() {
+        ClusteredForwardPlus grid = sceneWith256Lights(3);
+        grid.build();
+        float[] lights = new float[grid.lightCount() * 16];
+        grid.packLights(lights);
+        assertEquals(1f, lights[3 * 16 + 7], "Licht 3 ist ein Spot");
+        assertEquals(0f, lights[7], "Licht 0 ist ein Punktlicht");
+        int[] cells = new int[ClusteredForwardPlus.CLUSTER_COUNT * 2];
+        grid.packClusterGrid(cells);
+        int[] indices = new int[grid.indexListSize()];
+        grid.packLightIndices(indices);
+        for (int c = 0; c < ClusteredForwardPlus.CLUSTER_COUNT; c++) {
+            assertEquals(grid.lightOffset(c), cells[c * 2]);
+            assertEquals(grid.lightCount(c), cells[c * 2 + 1]);
+        }
+        for (int i = 0; i < indices.length; i++) {
+            assertEquals(grid.lightIndex(i), indices[i]);
+        }
+        assertEquals(NEAR, grid.near());
+        assertEquals(FAR, grid.far());
+        assertTrue(ClusteredForwardPlusRenderer.FRAGMENT_SHADER_GLSL_410.contains("#define CLUSTERED"));
+        assertTrue(!ClusteredForwardPlusRenderer.REFERENCE_FRAGMENT_SHADER_GLSL_410.contains("#define CLUSTERED"));
+        assertTrue(ClusteredForwardPlusRenderer.FRAGMENT_SHADER_GLSL_410.contains("uvec3(16u, 9u, 24u)"));
+    }
+
+    @Test
     void supportsUpTo1024LightsPerFrame() {
         ClusteredForwardPlus grid = new ClusteredForwardPlus(FOV, ASPECT, NEAR, FAR);
         for (int i = 0; i < ClusteredForwardPlus.MAX_LIGHTS; i++) {

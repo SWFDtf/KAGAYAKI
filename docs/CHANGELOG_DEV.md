@@ -4,6 +4,19 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P0-Welle P0-GL] GL-abhängige P0-Reste mit echten GPU-Tests (#1423, #1425, #1624, #3825, #3226; offen: #1424, #2625)
+
+* **Neues Source-Set/Task `gpuTest`** (`src/gpuTest/java`, `-XstartOnFirstThread`, auf CI übersprungen) mit `de.swfdtf.gpu.GlTestContext` (unsichtbarer GL-4.1-Core-Kontext, `GL_TIME_ELAPSED`-Messung).
+* **Deferred-G-Buffer (`#1423`)**: `Deferred2DGlRenderer` füllt 4 MRT-Attachments in einem Pass; 16-Bit-Normalen ohne Banding.
+* **Instanced-Sprite-Backend (`#1425`)**: `GlSpriteIndirectBackend` — 100 000 dynamische Sprites mit 146,9 FPS, 1 Draw-Call je Material-Bucket.
+* **Clustered Forward+ (`#1624`)**: `ClusteredForwardPlusRenderer` (GLSL 4.10, Texture-Buffer) — 256 Punktlichter bei 1080p < 4 ms, bitidentisch zur Brute-Force-Referenz.
+* **CDLOD-Terrain (`#3825`)**: `CdlodTerrainRenderer` + Transform-Feedback-Shader-Test; Morphing in Weltkoordinaten (behebt T-Junctions).
+* **GPU-Frame-Capture + SSIM (`#3226`)**: `core.NativeGlRenderDevice` rendert offscreen und liest zurück; SSIM < 0,995 lässt den GPU-Regressionstest reproduzierbar fehlschlagen.
+* **Offen:** `#1424` `RadianceCascadesGlPass` (Qualität erfüllt, ≈ 437 ms statt 2,5 ms); `#2625` `MsdfTextGlRenderer` (0,16–0,24 ms, aber Kanten-RMS bei „O“ über 1,2 %).
+* **Test-Stabilität:** `FrameLinearArenaTest` misst den JVM-weiten GC-Zähler bis zu 3× (Fremd-GC durch Hintergrund-Threads auf CI).
+
+---
+
 ## [P0-Welle 26] KI-Provider, XR-Session, Stereo-Renderer, KI-Provenance, EngineKernel, RFC-Prozess (#6022–#6027)
 
 * **Neues Paket `de.swfdtf.xr`** (mit `AGENT_CONTEXT.md`, aufgenommen in `ArchitectureGuardTest`, `EndToEndEngineTest` und `F12BuildComplianceE2eTest`; einzige interne Abhängigkeit `de.swfdtf.core`), neue Typen in `de.swfdtf.ai` (Architekturmatrix: `ai → assets` neu erlaubt) und `de.swfdtf.core`, RFC-Verzeichnis `docs/rfcs/`; **keine neuen Gradle-Abhängigkeiten** (kein `lwjgl-openxr`, Ed25519 und `HttpClient` aus dem JDK, JSON über das vorhandene Gson).

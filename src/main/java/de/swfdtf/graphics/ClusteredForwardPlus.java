@@ -142,7 +142,8 @@ public final class ClusteredForwardPlus {
                     double minY = Math.min(Math.min(ny0 * d0, ny0 * d1), Math.min(ny1 * d0, ny1 * d1)) * tanHalfFovY;
                     double maxY = Math.max(Math.max(ny0 * d0, ny0 * d1), Math.max(ny1 * d0, ny1 * d1)) * tanHalfFovY;
                     int base = clusterIndex(x, y, z) * 6;
-                    double eps = 1e-9 * d1;
+                    // Relativer Rand deckt Float-Rundung des GPU-Cluster-Lookups ab (bleibt konservativ).
+                    double eps = 1e-4 * d1;
                     aabbs[base] = minX - eps;
                     aabbs[base + 1] = minY - eps;
                     aabbs[base + 2] = -d1 - eps;
@@ -152,6 +153,24 @@ public final class ClusteredForwardPlus {
                 }
             }
         }
+    }
+
+    /**
+     * Liefert die Near-Plane.
+     *
+     * @return Near-Plane
+     */
+    public double near() {
+        return near;
+    }
+
+    /**
+     * Liefert die Far-Plane.
+     *
+     * @return Far-Plane
+     */
+    public double far() {
+        return far;
     }
 
     /**
@@ -412,6 +431,56 @@ public final class ClusteredForwardPlus {
             throw new IndexOutOfBoundsException(i);
         }
         return indices[i];
+    }
+
+    /**
+     * Schreibt die Lichtdaten im GPU-Layout (je Licht 16 Floats: {@code positionRadius}, {@code colorType},
+     * {@code directionCosOuter}, {@code cosInnerPad}) — passend zu {@link #FRAGMENT_SHADER_GLSL} und
+     * {@link ClusteredForwardPlusRenderer}.
+     *
+     * @param out Ziel mit mindestens {@code 16 · lightCount()} Einträgen
+     */
+    public void packLights(float[] out) {
+        for (int i = 0; i < lightCount; i++) {
+            int o = i * 16;
+            out[o] = (float) px[i];
+            out[o + 1] = (float) py[i];
+            out[o + 2] = (float) pz[i];
+            out[o + 3] = (float) radius[i];
+            out[o + 4] = (float) colR[i];
+            out[o + 5] = (float) colG[i];
+            out[o + 6] = (float) colB[i];
+            out[o + 7] = spot[i] ? 1f : 0f;
+            out[o + 8] = (float) dirX[i];
+            out[o + 9] = (float) dirY[i];
+            out[o + 10] = (float) dirZ[i];
+            out[o + 11] = (float) cosOuter[i];
+            out[o + 12] = (float) cosInner[i];
+            out[o + 13] = 0f;
+            out[o + 14] = 0f;
+            out[o + 15] = 0f;
+        }
+    }
+
+    /**
+     * Schreibt das Clustergitter als {@code (offset, count)}-Paare je Cluster.
+     *
+     * @param out Ziel mit mindestens {@code 2 · CLUSTER_COUNT} Einträgen
+     */
+    public void packClusterGrid(int[] out) {
+        for (int c = 0; c < CLUSTER_COUNT; c++) {
+            out[c * 2] = offsets[c];
+            out[c * 2 + 1] = counts[c];
+        }
+    }
+
+    /**
+     * Schreibt die kompakte Light-Index-List.
+     *
+     * @param out Ziel mit mindestens {@link #indexListSize()} Einträgen
+     */
+    public void packLightIndices(int[] out) {
+        System.arraycopy(indices, 0, out, 0, indexCount);
     }
 
     /**

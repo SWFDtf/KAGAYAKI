@@ -19,7 +19,8 @@ import java.util.Objects;
  *
  * <p><b>Morphing:</b> Im Vertex-Shader ({@link #VERTEX_SHADER_GLSL}, CPU-Referenz {@link #morphVertex}) wird jeder
  * Vertex abhängig vom Kameraabstand {@code d} mit {@code k = clamp((d - morphStart) / (morphEnd - morphStart))} auf
- * das Gitter der nächstgröberen Stufe gezogen ({@code morphed = grid - fract(grid / 2) · 2 · k}); die Höhe wird an der
+ * das Gitter der nächstgröberen Stufe gezogen ({@code morphed = world0 - fract(grid / 2) · 2 · spacing · k}, in
+ * Weltkoordinaten, damit Kantenvertices benachbarter Knoten auch in Float bitgleich sind); die Höhe wird an der
  * gemorphten Position abgetastet. {@code morphEnd(l) = range(l)}, {@code morphStart(l) = range(l-1) +
  * (range(l) - range(l-1)) · morphStartRatio}. Der Konstruktor erzwingt
  * {@code diag(l) <= morphStart(l+1) - range(l)} (3D-Diagonale eines Knotens der Stufe {@code l} inklusive
@@ -51,9 +52,9 @@ public final class CdlodTerrain {
                 return texture(uHeightmap, uv).r;
             }
 
-            vec2 morphVertex(vec2 grid, float k) {
+            vec2 morphVertex(vec2 grid, vec2 world0, float spacing, float k) {
                 vec2 fracPart = fract(grid * 0.5) * 2.0;
-                return grid - fracPart * k;
+                return world0 - fracPart * (spacing * k);
             }
 
             void main() {
@@ -62,7 +63,7 @@ public final class CdlodTerrain {
                 vec2 world0 = aInstance.xy + aGrid * spacing;
                 float dist = distance(uCamera, vec3(world0.x, sampleHeight(world0), world0.y));
                 float k = m.y > m.x ? clamp((dist - m.x) / (m.y - m.x), 0.0, 1.0) : step(m.y, dist);
-                vec2 world = aInstance.xy + morphVertex(aGrid, k) * spacing;
+                vec2 world = morphVertex(aGrid, world0, spacing, k);
                 float h = sampleHeight(world);
                 vHeight = h;
                 gl_Position = uViewProjection * vec4(world.x, h, world.y, 1.0);
@@ -389,10 +390,10 @@ public final class CdlodTerrain {
         double dz = wz0 - camZ;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double k = morphFactor(dist, morphStarts[node.lod()], ranges[node.lod()]);
-        double mx = gx - (gx & 1) * k;
-        double mz = gz - (gz & 1) * k;
-        double wx = node.x() + mx * spacing;
-        double wz = node.z() + mz * spacing;
+        // Verschiebung in Weltkoordinaten ab der exakten Gitterposition: Nachbarknoten mit unterschiedlichem
+        // Ursprung erhalten so auch in Float-Arithmetik (GPU) bitgleiche Kantenvertices.
+        double wx = wx0 - (gx & 1) * (spacing * k);
+        double wz = wz0 - (gz & 1) * (spacing * k);
         out[0] = wx;
         out[1] = heightmap.sample(wx, wz);
         out[2] = wz;

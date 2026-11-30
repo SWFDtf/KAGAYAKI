@@ -85,15 +85,21 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TerrainHeightmap` | `final class` | P0-Welle 15 (`#3825`/`#3827`): regelmäßige `float`-Höhenkarte mit bilinearem `sample` (exakt auf Gitterpunkten), `minMax`, `readRect`/`writeRect` für Editor-Deltas, `contentHash`, `toArray`. |
 | `CdlodTerrain` | `final class` | P0-Welle 15 (`#3825`): CDLOD-Quadtree-Terrain — Knoten-Auswahl über LOD-Ringe (`select`), Viertelknoten mit halbem Gitter, GPU-Instancing (`gridMesh`, `instanceData`, `morphUniforms`), Vertex-Morphing im GLSL-Shader `VERTEX_SHADER_GLSL` mit CPU-Referenz `morphVertex`/`morphFactor`, `surfaceHeight` (gezeichnete Oberfläche) und Konstruktor-Prüfung der Bereichsbedingung für lückenlose LOD-Übergänge. |
 | `CdlodTerrain.SelectedNode` / `CdlodTerrain.GridMesh` | `record` | Ausgewählter Knoten (Ecke, Größe, LOD, Quads, Höhenspanne); Instancing-Gitter (Positionen in Quad-Einheiten, Indizes). |
+| `CdlodTerrainRenderer` | `final class` | P0-Welle GL (`#3825`): GL-3.3-Pfad des CDLOD-Terrains — `R32F`-Höhenkarten-Textur, zwei instanziierte Draw-Calls (volles Gitter / Viertelgitter), `captureVertices` führt den Vertex-Shader per Transform-Feedback aus (Shader-Unit-Test auf echter GPU: `src/gpuTest/.../CdlodTerrainGpuTest`). |
 | `GpuTextureFormat` | `enum` | P0-Welle 16 (`#1422`/`#1423`): Render-Target-Formate (`RGBA8`, `RGBA16`, `RGBA16F`, `RG16F`, `R16F`, `R32F`) mit Bytes/Pixel und GL-Internal-Format; seit Welle 17 (`#1622`) auch Tiefenformate `DEPTH32F`, `DEPTH24_STENCIL8` (`isDepth()`). |
 | `FrameGraph2D` | `final class` | P0-Welle 16 (`#1422`): deklarativer Render-Graph — Pässe mit `reads`/`writes`, Kahn-Sortierung, Zyklenerkennung (`FrameGraphCycleException` mit Pfad), Culling, Formataushandlung (Schreiber-Präferenz ∩ Leser-Akzeptanz ∩ Gerät, aliasing-bewusst), Lebensdauern, transientes FBO-Aliasing (`PhysicalTexture`), Read/Write-Barrieren (`Barrier`, `Access`), `Compiled.execute`. |
 | `Deferred2DRenderer` | `final class` | P0-Welle 16 (`#1423`): 2D-Deferred-Pipeline mit 4-fach-MRT-G-Buffer (`RGBA8` Albedo, `RGBA16` Normale+Höhe, `RGBA8` Roughness/Metallic/Specular, `RGBA16F` Emission+Tiefe), CPU-Referenz in GPU-identischer Quantisierung (`GBuffer`, `geometryPass`, `lightingPass`), GLSL-Shader für Geometrie- und Lichtpass. |
 | `RadianceCascadesGI` | `final class` | P0-Welle 16 (`#1424`): 2D-Radiance-Cascades-GI (Sonden `2^i`, `4·4^i` Richtungen, Intervalle `(4^i−1)/3`), Bilinear-Fix-Merge mit exakter DDA-Traversierung (keine Light-Leaks), Mehrfachstreuung über `bounces`, `Scene` (Emitter/Wände mit Albedo), GLSL-4.30-Compute-Shader `CASCADE_MERGE_COMPUTE_GLSL`. |
 | `MultiDrawIndirectBatcher` | `final class` | P0-Welle 16 (`#1425`): AZDO-Sprite-Batcher — SoA-Staging, Counting-Sort nach Material-Bucket in persistent gemappten Triple-Buffer-SSBO, ein `glMultiDrawArraysIndirect` je Bucket, `TextureArrayIndirection` (`GL_TEXTURE_2D_ARRAY`-Ebenen), GL-SPI `IndirectDrawBackend` mit headless `RecordingBackend`, GLSL-4.60-Shader. |
+| `Deferred2DGlRenderer` | `final class` | P0-Welle GL (`#1423`): echter GL-3.3-Pfad des 2D-G-Buffers — FBO mit 4 Color-Attachments (`RGBA8`/`RGBA16`/`RGBA8`/`RGBA16F`), `glDrawBuffers` + Geometrie-Shader aus `Deferred2DRenderer`, `bakeMaterial` (Normalen als `RGBA16`-Textur), `readAttachment`/`readAttachmentUnorm16` (GPU-Test: `src/gpuTest/.../Deferred2DGlRendererGpuTest`). |
+| `RadianceCascadesGlPass` | `final class` | P0-Welle GL (`#1424`): GL-4.1-Fragment-Shader-Pfad der Radiance Cascades (gleiche Sonden/Richtungen/Intervalle, Bilinear-Fix, exakte DDA beschleunigt durch JFA-Distanzfeld), `RGBA16F`-Sonden-Atlas (Ping-Pong), Mehrfachstreuung, `readFluence` (GPU-Test: `RadianceCascadesGlPassGpuTest`). |
+| `GlSpriteIndirectBackend` | `final class` | P0-Welle GL (`#1425`): GL-4.1-`IndirectDrawBackend` für `MultiDrawIndirectBatcher` — Instanzattribute mit Divisor statt SSBO/`gl_BaseInstance`, je Bucket ein `glDrawArraysIndirect` (GL 4.0) statt MDI, Upload per `glMapBufferRange(UNSYNCHRONIZED)` statt persistentem Mapping, Fences je Ringsegment, `GL_TEXTURE_2D_ARRAY` (GPU-Test: `MultiDrawIndirectBatcherGpuTest`). |
+| `MsdfTextGlRenderer` | `final class` | P0-Welle GL (`#2625`): GL-3.3-MSDF-Textpfad — `RGBA16F`-Upload von `MsdfBitmap`s, instanzierte Glyphen-Quads in einem Draw-Call mit `MsdfGlyphGenerator.FRAGMENT_SHADER_GLSL` (Outline, Drop-Shadow), `uploadGlyphs`/`drawUploaded` (GPU-Test: `MsdfTextGlRendererGpuTest`). |
 | `ShaderTranspiler` | `final class` | P0-Welle 16 (`#1426`): Shader-Cross-Compiler — einheitliche GLSL-4.50/`.vjava`-Quellen (`define shader <name> <stufe> @->{ … }<<`) → OpenGL Core (330–460) und Vulkan-GLSL (450/460) für Vertex/Fragment/Compute, verlustfrei per `#pragma kagayaki_*`, Validierung, `roundTrip`, `engineCoreShaders`, optionale `ExternalToolchain` (`glslc`/`spirv-cross`). |
 | `ShaderValidatorCli` | `final class` | P0-Welle 16 (`#1426`): CLI-Validator (`main`/`run`) mit Exit-Code 0 (gültig, verlustfrei), 1 (Fehler), 2 (Aufruf/Lesen); `--engine-core`, `--external`, Dateien `.vert/.frag/.comp/.glsl/.vjava`. |
 | `FrameGraph3D` | `final class` | P0-Welle 17 (`#1622`): 3D-Render-Graph auf Basis von `FrameGraph2D` — `PassKind` (Depth-Prepass, Shadow, Light-Culling, Forward+, G-Buffer, Lighting, Volumetric, Post-FX, Present), Color-/Depth-Targets (≤ 1 Depth-Attachment je Pass), physische Handles nach Aliasing, VRAM-Bilanz (`vramBytesWithoutAliasing`/`vramBytesWithAliasing`/`vramSavings`). |
-| `ClusteredForwardPlus` | `final class` | P0-Welle 17 (`#1624`): Clustered-Forward+-Lichtgitter 16×9×24 (exponentielle Tiefenscheiben, konservative View-Space-AABBs), bis 1.024 Punkt-/Spotlichter, kompakte Light-Index-List (Offset/Count je Cluster, zweiphasig, allokationsfrei), CPU-Referenz `shadeClustered`/`shadeReference`, GLSL-4.30-Shader `FRAGMENT_SHADER_GLSL`. |
+| `ClusteredForwardPlus` | `final class` | P0-Welle 17 (`#1624`): Clustered-Forward+-Lichtgitter 16×9×24 (exponentielle Tiefenscheiben, konservative View-Space-AABBs), bis 1.024 Punkt-/Spotlichter, kompakte Light-Index-List (Offset/Count je Cluster, zweiphasig, allokationsfrei), CPU-Referenz `shadeClustered`/`shadeReference`, GLSL-4.30-Shader `FRAGMENT_SHADER_GLSL`; GPU-Layout per `packLights`/`packClusterGrid`/`packLightIndices`. |
+| `ClusteredForwardPlusRenderer` | `final class` | P0-Welle GL (`#1624`): OpenGL-3.3/4.1-Pfad von Forward+ — Lichter/Clustergitter/Light-Index-List in Texture-Buffern (statt SSBO), GLSL-4.10-Cluster-Shader und Brute-Force-Referenzshader mit identischer Beleuchtungsfunktion (`src/gpuTest/.../ClusteredForwardPlusGpuTest`). |
 | `ReversedZDepth` | `final class` | P0-Welle 17 (`#1625`): Reversed-Z (`GL_CLIP_CONTROL` Lower-Left/Zero-to-One, `GL_GREATER`, Clear 0, `DEPTH_COMPONENT32F`) — Projektionen (unendlich/endlich/klassisch), SPI `DepthStateBackend` (`LwjglBackend`, headless `RecordingBackend`), CPU-Tiefenpuffer `DepthBuffer` mit GPU-naher Float-Präzision (`DepthMode`). |
 | `CascadedShadowMaps` | `final class` | P0-Welle 17 (`#1626`): 4 Kaskaden (Practical Split Scheme log/linear), rotationsstabile Hüllkugel (Radius auf 1/16 gerundet), Texel-Snapping im Licht-Raum, CPU-Referenz der Shadow-Maps über `CasterScene`, `shadowed`, `Cascade`-Record, GLSL-Shader-Auszug. |
 | `VirtualCamera` / `VirtualCamera.State` | `final class` / `record` | P0-Welle 17 (`#1627`): virtuelle Kamera mit Name, Priorität, Aktivierung und Zustand (Position, Rotation, FOV, Fokusdistanz, Blende); `State.blend` deterministisch (lerp + nlerp). |
@@ -1260,9 +1266,17 @@ public final class CdlodTerrain {
     public static float[] instanceData(List<SelectedNode> nodes)   // je Knoten (x, z, spacing, lod)
     public float[] morphUniforms()                                 // je LOD (morphStart, morphEnd)
 }
+
+public final class CdlodTerrainRenderer {                           // aktueller GL-Kontext (3.3 Core+) erforderlich
+    public CdlodTerrainRenderer(CdlodTerrain terrain)
+    public int draw(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ, float[] viewProjection)
+    public float[][] captureVertices(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ)  // Transform-Feedback
+    public float heightMin(); public float heightMax(); public void dispose()
+}
 ```
-Hinweis: Der GL-Draw-Pfad (Heightmap-Textur, VBO/Instanzpuffer, `glDrawElementsInstanced`) ist noch nicht in
-`RenderPipeline3D` verdrahtet; Shader-Logik und Auswahl sind über die CPU-Referenz headless getestet.
+Hinweis: Morphing in Weltkoordinaten (`world0 - fract(grid/2)·2·spacing·k`), damit Kantenvertices benachbarter Knoten
+auch in Float bitgleich sind. `CdlodTerrainRenderer` ist noch nicht in `RenderPipeline3D` verdrahtet; echte GPU-Tests
+im Source-Set `gpuTest`.
 
 ### P0-Welle 16: 2D-Render-Graph, Deferred-2D, GI, AZDO, Shader-Transpiler (#1422–#1426)
 ```java
@@ -1328,6 +1342,41 @@ public final class MultiDrawIndirectBatcher {
     public int endFrame()                                         // = Draw-Calls = nicht leere Buckets
 }
 
+public final class Deferred2DGlRenderer implements AutoCloseable {     // GL-Kontext erforderlich
+    public record GlMaterial(int albedo, int normalHeight, int material, int emission)
+    public record GlSprite(float x, float y, float width, float height, float depth, GlMaterial material)
+    public Deferred2DGlRenderer(int width, int height)
+    public static GlMaterial bakeMaterial(int texWidth, int texHeight, Deferred2DRenderer.SurfaceSampler surface)
+    public static void deleteMaterial(GlMaterial material); public int attachmentTexture(int attachment)
+    public int geometryPass(List<GlSprite> sprites); public int lastDrawCalls(); public int lastPasses()
+    public float[] readAttachment(int attachment); public int[] readAttachmentUnorm16(int attachment); public void close()
+}
+
+public final class RadianceCascadesGlPass implements AutoCloseable {   // GL-4.1-Kontext erforderlich
+    public static final float SKIP_MIN_DISTANCE = 4; public static final String CASCADE_FRAGMENT_GLSL;
+    public RadianceCascadesGlPass(int width, int height, int cascadeCount)
+    public void uploadScene(RadianceCascadesGI.Scene scene); public void buildDistanceField()
+    public void compute(int bounces); public void solveCascades(); public void initRadiating()
+    public int lastPasses(); public float[] readFluence(); public void close()
+}
+
+public final class GlSpriteIndirectBackend implements MultiDrawIndirectBatcher.IndirectDrawBackend, AutoCloseable {
+    public static final String VERTEX_SHADER_GLSL, FRAGMENT_SHADER_GLSL;   // GLSL 410, Instanzattribute + sampler2DArray
+    public GlSpriteIndirectBackend(int maxMaterials)
+    public void setMaterialTextureArray(int material, int textureArray); public void setProjection(float[] columnMajor)
+    public int drawCalls(); public int totalDrawCalls(); public int fenceWaits(); public void close()
+}
+
+public final class MsdfTextGlRenderer implements AutoCloseable {       // GL-Kontext erforderlich
+    public static final int INSTANCE_FLOATS = 8; public static final String VERTEX_SHADER_GLSL;
+    public MsdfTextGlRenderer(int maxGlyphs)
+    public static int uploadRgba16f(MsdfGlyphGenerator.MsdfBitmap bitmap)
+    public void setStyle(float pxRange, float[] textColor, float[] outlineColor, float outlineWidth, float[] shadowColor, float shadowOffsetU, float shadowOffsetV, float shadowSoftness)
+    public void drawGlyphs(int texture, float[] instances, int count, int viewportW, int viewportH)
+    public void uploadGlyphs(float[] instances, int count); public void drawUploaded(int texture, int count, int viewportW, int viewportH)
+    public int lastDrawCalls(); public void close()
+}
+
 public final class ShaderTranspiler {
     public enum Stage { VERTEX, FRAGMENT, COMPUTE }; public enum Target { OPENGL_CORE, VULKAN }
     public record StageSource(String name, Stage stage, String glsl); public record ProgramSource(String name, List<StageSource> stages)
@@ -1347,7 +1396,8 @@ public final class ShaderValidatorCli { public static void main(String[] args); 
 Hinweise: Die Shader-Konstanten von `RenderPipeline2D` (`QUAD_*`, `POSTFX_VERTEX_SHADER`, `GAUSSIAN_BLUR_*`,
 `BLOOM_*`, `BLIT_*`) und `TransitionManager` (`COMPOSITE_*`) sind dafür paketsichtbar. `FrameGraph2D`,
 `Deferred2DRenderer`, `RadianceCascadesGI` und `MultiDrawIndirectBatcher` sind headless CPU-Referenzen bzw. Planer;
-der GL-Pfad (FBO-Erzeugung, MRT-Bindung, Compute-Dispatch, `glBufferStorage`/`glMultiDrawArraysIndirect`) ist noch
+die echten GL-Pfade (`Deferred2DGlRenderer`, `RadianceCascadesGlPass`, `GlSpriteIndirectBackend`,
+`MsdfTextGlRenderer`; GL 4.1 statt Compute/`glBufferStorage`/MDI) sind per `gpuTest` geprüft, aber noch
 nicht in `RenderPipeline2D` verdrahtet.
 
 ### P0-Welle 17: 3D-Render-Graph, Forward+, Reversed-Z, CSM, Kamera-Brain (#1622, #1624–#1627)
@@ -1378,6 +1428,15 @@ public final class ClusteredForwardPlus {
     public int addPointLight(x, y, z, range, r, g, b); public int addSpotLight(x, y, z, dx, dy, dz, range, innerCos, outerCos, r, g, b)
     public void build(); public int lightOffset(int c); public int lightCount(int c); public int indexListSize(); public int lightIndex(int i); public long lastAabbTests()
     public double[] shadeClustered(x, y, z, nx, ny, nz, double[] out); public double[] shadeReference(x, y, z, nx, ny, nz, double[] out)
+    public double near(); public double far()
+    public void packLights(float[] out); public void packClusterGrid(int[] out); public void packLightIndices(int[] out)  // GPU-Layout
+}
+
+public final class ClusteredForwardPlusRenderer {                   // aktueller GL-Kontext erforderlich
+    public static final String VERTEX_SHADER_GLSL_410, FRAGMENT_SHADER_GLSL_410, REFERENCE_FRAGMENT_SHADER_GLSL_410;
+    public ClusteredForwardPlusRenderer()
+    public void uploadMesh(float[] positionsNormals, int[] triangleIndices); public void uploadLights(ClusteredForwardPlus grid)
+    public void draw(float[] projection, int viewportWidth, int viewportHeight, float[] albedo, boolean bruteForce); public void dispose()
 }
 
 public final class ReversedZDepth {

@@ -67,6 +67,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `RenderDevice` | `interface` | Render-Geräte-Abstraktion: Command-Buffer-Submit, Target-Erzeugung, Formatprüfung, Shader-Dialekt-Übersetzung (`#5423`). |
 | `SoftwareRasterizer` | `final class` | Headless Referenz-Rasterisierer (Top-Left-Regel, baryzentrische Interpolation, Scissor, Blending, optionale FP16-`mediump`-Fragmentfarben) (`#5423`). |
 | `Gl33RenderDevice` | `final class` | GL-3.3-Core-Backend (headless auf `SoftwareRasterizer`, `RGBA16F` renderbar, max. 16384) (`#5423`). |
+| `NativeGlRenderDevice` | `final class` | Echtes OpenGL-Backend (`#3226`): Command-Buffer auf der GPU in Offscreen-FBO (`RGBA8`/`RGBA16F`), Rücklesen per `glReadPixels` (GPU-Frame-Capture); aktueller GL-Kontext erforderlich, Beleg `src/gpuTest/.../GpuImageRegressionTest`. |
 | `Gles3RenderDevice` | `final class` | GLES-3.0-Backend (`mediump`, kein `RGBA16F`, max. 4096) (`#5423`). |
 | `WebGl2RenderDevice` | `final class` | WebGL-2-Backend (`mediump`, kein `RGBA16F`, max. 4096) (`#5423`). |
 | `VfsSource` | `interface` | Einheitliche VFS-Quelle (`exists`, `read`, `list`, optional `write`/`delete`) (`#5424`). |
@@ -564,6 +565,7 @@ public interface RenderDevice {
     default String translateShader(String body)
 }
 public final class Gl33RenderDevice implements RenderDevice { public Gl33RenderDevice() }
+public final class NativeGlRenderDevice implements RenderDevice { public NativeGlRenderDevice(); public void dispose() }  // echte GPU
 public final class Gles3RenderDevice implements RenderDevice { public Gles3RenderDevice() }
 public final class WebGl2RenderDevice implements RenderDevice { public WebGl2RenderDevice() }
 public final class SoftwareRasterizer {

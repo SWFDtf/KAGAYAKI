@@ -210,6 +210,19 @@ public final class RadianceCascadesGI {
         public boolean isOpaque(int x, int y) {
             return opaque[y * width + x] != 0;
         }
+
+        // Paketinterne Rohdaten für den GL-Pfad (RadianceCascadesGlPass); nicht verändern.
+        byte[] opaqueCells() {
+            return opaque;
+        }
+
+        float[] emissionValues() {
+            return emission;
+        }
+
+        float[] albedoValues() {
+            return albedo;
+        }
     }
 
     private final int width;
