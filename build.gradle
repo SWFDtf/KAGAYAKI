@@ -304,3 +304,8 @@ tasks.register('releaseDryRun', Exec) {
     def wrapper = osName.contains('win') ? 'gradlew.bat' : './gradlew'
     commandLine wrapper, '-p', 'demo', 'check', 'lintDemo', 'packageDemo', '--no-daemon', '--console=plain'
 }
+
+// Checkstyle crashte auf CI-Runnern sporadisch mit java.lang.Error (Speicherdruck): eigener, großzügiger Heap.
+tasks.withType(Checkstyle).configureEach {
+    maxHeapSize = '1g'
+}

@@ -49,7 +49,16 @@ jobs:
         run: ./gradlew test --tests '*KagayakiMath2DTest*' --no-daemon --console=plain -i
 
       - name: Volle Verifikation (check javadoc test e2eTest)
-        run: ./gradlew check javadoc test e2eTest --continue --no-daemon --console=plain
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew check javadoc test e2eTest --continue --no-daemon --console=plain 2>&1 | tee build-output.log
+
+      - name: Gradle-Fehlerursache als Annotation
+        if: failure()
+        shell: bash
+        run: |
+          awk '/What went wrong:/{f=1} f{print} /\* Try:/{f=0}' build-output.log | head -40 | tr '\n' ' ' | cut -c1-3000 | sed 's/^/::error title=Gradle What went wrong::/'
 
       - name: Fehlgeschlagene Tests als Annotationen
         if: failure()
