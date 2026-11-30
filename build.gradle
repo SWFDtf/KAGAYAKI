@@ -204,6 +204,33 @@ tasks.register('fuzzDsl', JavaExec) {
     args(project.findProperty('fuzzSeconds')?.toString() ?: '600', project.findProperty('fuzzSeed')?.toString() ?: '3223')
 }
 
+tasks.register('validateAllTemplates', JavaExec) {
+    group = 'verification'
+    description = 'Strict multi-stage validation of all official templates (#3027); -PtemplateDirs=a,b adds extra templates; exit code 2 names the failing stage.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.TemplateValidationGate'
+    def workDir = layout.buildDirectory.dir('template-validation').get().asFile
+    def extraTemplates = project.findProperty('templateDirs')?.toString()
+    doFirst {
+        project.delete(workDir)
+        def cliArgs = ['--official', '--work', workDir.absolutePath]
+        if (extraTemplates) {
+            cliArgs.addAll(extraTemplates.split(',').collect { file(it.trim()).absolutePath })
+        }
+        args = cliArgs
+    }
+    // Exit-Code 2 bleibt fuer die CI erhalten: Gradle selbst endet bei Fehlern immer mit 1.
+    ignoreExitValue = true
+    def exitCodeFile = layout.buildDirectory.file('template-validation.exit').get().asFile
+    doLast {
+        int code = executionResult.get().exitValue
+        exitCodeFile.text = code.toString()
+        if (code != 0) {
+            throw new GradleException("Vorlagen-Validierung fehlgeschlagen (exit value ${code}), Stufe siehe Ausgabe")
+        }
+    }
+}
+
 tasks.register('mutationGate', JavaExec) {
     group = 'verification'
     description = 'Mutation-testing gate with per-package kill-ratio budgets (core/state >= 85 %) (#3227); -PmutationChanged=a,b for incremental runs.'

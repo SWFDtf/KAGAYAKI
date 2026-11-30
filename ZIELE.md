@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.083** offene Ziele (`[ ]`) (**118** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **5.077** offene Ziele (`[ ]`) (**124** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
-| `[P0]` | 134 | 39 | 173 |
+| `[P0]` | 140 | 33 | 173 |
 | `[P1]` | 128 | 624 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.139** | **5.083** | **6.222** |
+| **Summe** | **1.145** | **5.077** | **6.222** |
 
 ## Legende
 
@@ -3079,12 +3079,12 @@
 
 ### Ausbau v2.x–v3.x (`#3022`–`#3221`): Genre-Templates (RPG/Taktik/Detektiv/Platformer/Co-op), Schneewittchen-Ausbau, Benchmarks & Tutorials
 
-- [ ] **#3022** `[P0]` `de.swfdtf.tools` — **Template-Manifest-V2-Schema (`template.vjava.json`) mit Capability-Deklaration:** Definiert ein JSON-Schema für alle Genre-Vorlagen inklusive `engineMinVersion`, benötigter DSL-Module (`physics`, `netcode`, `grid`, `cards`), Input-Maps und Asset-Budgets. *Akzeptanz:* `TemplateManifestValidatorTest` lehnt fehlende Pflichtfelder mit Diagnosecode `TMPL_SCHEMA_001` ab und akzeptiert alle offiziellen Templates.
-- [ ] **#3023** `[P0]` `de.swfdtf.tools` — **Deterministische Genre-Template-Playthrough-Engine (`TemplateBotRunner`):** Führt skriptgesteuerte Headless-Bots mit festem PRNG-Seed durch beliebige Vorlagen inklusive Eingabesimulation für Bewegung, Kampf, Kartenwahl und Dialog. *Akzeptanz:* Ein 3.000-Tick-Lauf pro Template erzeugt bei gleichem Seed bitidentische State-Checksums (`SHA-256`).
-- [ ] **#3024** `[P0]` `de.swfdtf.gameplay` — **Modulares Genre-Gameplay-Kernel-API (`GenreSubsystem` Registry):** Kapselt wiederverwendbare Zustandsmaschinen für Grid-Taktik, Deckbuilding, Farming-Tick, Evidence-Graph und Co-op-Lobby als registrierbare `@->{ ... }<<`-Module ohne Core-Kopplung. *Akzeptanz:* Alle 7 Genre-Module lassen sich isoliert instanziieren und per JUnit-Lifecycle-Test ohne LWJGL-Kontext initialisieren.
-- [ ] **#3025** `[P0]` `de.swfdtf.demo` — **Schneewittchen-v2-Kapitel-Brücke (`SnowWhiteActTwoBootstrap`):** Migriert v1-Speicherstände ab Kapitel 7 nahtlos in die erweiterte Akt-2-Kampagne mit Zwergenmine, Spiegel-Bosskampf und Epilog-Matrix. *Akzeptanz:* `SnowWhiteMigrationTest` lädt ein v1.0.0-Clear-Save und schaltet Akt 2 ohne Variablenverlust oder Linter-Fehler frei.
-- [ ] **#3026** `[P0]` `de.swfdtf.tools` — **Reproduzierbare GPU/CPU-Benchmark-Harness (`ShowcaseBenchmarkSuite`):** Orchestriert automatisierte Warmup- und Messläufe über alle Showcase-Szenen und exportiert Frame-Times (min/avg/p95/p99), Draw-Calls, VRAM-Delta und GC-Pausen als JSON. *Akzeptanz:* CLI `--benchmark-suite --frames 1200` terminiert mit Exit-Code `0` und schreibt einen schema-validen Report unter `build/reports/benchmark.json`.
-- [ ] **#3027** `[P0]` `de.swfdtf.tools` — **Strikte Vorlagen-Validierungs-Pipeline (`TemplateValidationGate`):** Verifiziert jede Vorlage mehrstufig über Manifest-Check, `VJavaLinter`, Asset-Budget, Headless-Playthrough, `.vpak`-Roundtrip und Save/Load-Invariante. *Akzeptanz:* CI-Task `validateAllTemplates` schlägt bei absichtlich defekter Testvorlage mit Exit-Code `2` fehl und meldet die exakte Prüfstufe.
+- [x] **#3022** `[P0]` `de.swfdtf.tools` — **Template-Manifest-V2-Schema (`template.vjava.json`) mit Capability-Deklaration:** Definiert ein JSON-Schema für alle Genre-Vorlagen inklusive `engineMinVersion`, benötigter DSL-Module (`physics`, `netcode`, `grid`, `cards`), Input-Maps und Asset-Budgets. *Akzeptanz:* `TemplateManifestValidatorTest` lehnt fehlende Pflichtfelder mit Diagnosecode `TMPL_SCHEMA_001` ab und akzeptiert alle offiziellen Templates.
+- [x] **#3023** `[P0]` `de.swfdtf.tools` — **Deterministische Genre-Template-Playthrough-Engine (`TemplateBotRunner`):** Führt skriptgesteuerte Headless-Bots mit festem PRNG-Seed durch beliebige Vorlagen inklusive Eingabesimulation für Bewegung, Kampf, Kartenwahl und Dialog. *Akzeptanz:* Ein 3.000-Tick-Lauf pro Template erzeugt bei gleichem Seed bitidentische State-Checksums (`SHA-256`).
+- [x] **#3024** `[P0]` `de.swfdtf.gameplay` — **Modulares Genre-Gameplay-Kernel-API (`GenreSubsystem` Registry):** Kapselt wiederverwendbare Zustandsmaschinen für Grid-Taktik, Deckbuilding, Farming-Tick, Evidence-Graph und Co-op-Lobby als registrierbare `@->{ ... }<<`-Module ohne Core-Kopplung. *Akzeptanz:* Alle 7 Genre-Module lassen sich isoliert instanziieren und per JUnit-Lifecycle-Test ohne LWJGL-Kontext initialisieren.
+- [x] **#3025** `[P0]` `de.swfdtf.demo` — **Schneewittchen-v2-Kapitel-Brücke (`SnowWhiteActTwoBootstrap`):** Migriert v1-Speicherstände ab Kapitel 7 nahtlos in die erweiterte Akt-2-Kampagne mit Zwergenmine, Spiegel-Bosskampf und Epilog-Matrix. *Akzeptanz:* `SnowWhiteMigrationTest` lädt ein v1.0.0-Clear-Save und schaltet Akt 2 ohne Variablenverlust oder Linter-Fehler frei.
+- [x] **#3026** `[P0]` `de.swfdtf.tools` — **Reproduzierbare GPU/CPU-Benchmark-Harness (`ShowcaseBenchmarkSuite`):** Orchestriert automatisierte Warmup- und Messläufe über alle Showcase-Szenen und exportiert Frame-Times (min/avg/p95/p99), Draw-Calls, VRAM-Delta und GC-Pausen als JSON. *Akzeptanz:* CLI `--benchmark-suite --frames 1200` terminiert mit Exit-Code `0` und schreibt einen schema-validen Report unter `build/reports/benchmark.json`.
+- [x] **#3027** `[P0]` `de.swfdtf.tools` — **Strikte Vorlagen-Validierungs-Pipeline (`TemplateValidationGate`):** Verifiziert jede Vorlage mehrstufig über Manifest-Check, `VJavaLinter`, Asset-Budget, Headless-Playthrough, `.vpak`-Roundtrip und Save/Load-Invariante. *Akzeptanz:* CI-Task `validateAllTemplates` schlägt bei absichtlich defekter Testvorlage mit Exit-Code `2` fehl und meldet die exakte Prüfstufe.
 - [ ] **#3028** `[P1]` `de.swfdtf.tools` — **Starter-Template `TOP_DOWN_RPG` im `ProjectTemplateGenerator`:** Erzeugt ein begehbares Top-Down-Rollenspiel mit Multi-Layer-Tilemap, Dorf-NPCs, Quest-Log, Echtzeit-/Menü-Inventar und Portalübergang in ein Dungeon-Gebiet. *Akzeptanz:* `ProjectTemplateGenerator.generate(TOP_DOWN_RPG)` passiert `TemplateValidationGate` mit `0 Errors, 0 Warnings`.
 - [ ] **#3029** `[P1]` `de.swfdtf.gameplay` — **Top-Down-RPG-Quest- und Dialogzustandsautomat (`RpgQuestTracker`):** Verwaltet aktive, abgeschlossene und gescheiterte Quests mit Zielzählern, Belohnungsauszahlung und `.vjava`-Label-Hooks bei Stufenaufstieg. *Akzeptanz:* JUnit-Test prüft Quest-Annahme, Teilziel-Fortschritt, Persistenz über Save/Load und korrekte Belohnungsgutschrift.
 - [ ] **#3030** `[P1]` `de.swfdtf.tools` — **Starter-Template `TURN_TACTICS` für rundenbasierte Taktikkämpfe:** Generiert ein vollständiges Taktik-Gefecht auf einem 12×12-Schlachtfeld mit 3 Heldenklassen, Terrain-Höhenstufen, Aktionspunkten und gegnerischer KI-Runde. *Akzeptanz:* Ein automatisierter Bot gewinnt die Tutorial-Schlacht in unter 12 Runden ohne Deadlock in der Zugreihenfolge.

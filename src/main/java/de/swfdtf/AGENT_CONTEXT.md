@@ -5,13 +5,13 @@ Wurzelpaket mit den Anwendungs-Einstiegspunkten von KAGAYAKI: `Main` für den st
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineApplication`, `EngineConfig`, `EngineMode`, `ProjectDescriptor`)
-- `de.swfdtf.tools` (`ProjectTemplateGenerator` in `Main` für `--create-template`)
+- `de.swfdtf.tools` (`ProjectTemplateGenerator` in `Main` für `--create-template`; `ShowcaseBenchmarkSuite` für `--benchmark-suite`, P0-Welle 24)
 
 ## Enthaltene Typen
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
-| `Main` | `final class` | Primärer Anwendungs-Einstiegspunkt; verarbeitet optional `--create-template <dir>` / `--create-template=<dir>` über `ProjectTemplateGenerator` und startet `EngineApplication` standardmäßig im `STUDIO_DUAL_WINDOW`-Modus, sofern `--standalone` nicht explizit übergeben wurde. |
+| `Main` | `final class` | Primärer Anwendungs-Einstiegspunkt; verarbeitet optional `--create-template <dir>` / `--create-template=<dir>` über `ProjectTemplateGenerator`, führt bei `--benchmark-suite` headless die `ShowcaseBenchmarkSuite` aus (Exit-Code 0, Report `build/reports/benchmark.json`) und startet `EngineApplication` standardmäßig im `STUDIO_DUAL_WINDOW`-Modus, sofern `--standalone` nicht explizit übergeben wurde. |
 | `StandaloneMain` | `final class` | Dedizierter Einstiegspunkt für exportierte Standalone-JARs; erzwingt `EngineMode.STANDALONE_GAME` (nur Live-Game-Fenster B ohne Studio-Werkzeuge). |
 
 ## Öffentliche API-Signaturen

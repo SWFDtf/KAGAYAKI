@@ -1,0 +1,21 @@
+{
+  "schema": "kagayaki.template/v2",
+  "id": "defekte_vorlage",
+  "name": "Absichtlich defekte Testvorlage",
+  "engineMinVersion": "1.0.0",
+  "genre": "visual_novel",
+  "modules": ["dialogue"],
+  "inputMaps": {
+    "advance": ["ENTER", "SPACE"]
+  },
+  "assetBudgets": {
+    "totalBytes": 1048576,
+    "textureBytes": 524288,
+    "audioBytes": 524288,
+    "maxFiles": 16
+  },
+  "bot": {
+    "seed": 3027,
+    "ticks": 600
+  }
+}

@@ -5,6 +5,7 @@ import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.tools.ProjectTemplateGenerator;
+import de.swfdtf.tools.ShowcaseBenchmarkSuite;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,9 +30,17 @@ public final class Main {
      * Application entry point.
      *
      * @param args CLI flags such as {@code --studio}, {@code --standalone <dir>}, {@code --project <dir>},
-     *             {@code --mode 2D|3D}, {@code --create-template <dir>}, {@code --smoke-test}, {@code --headless}
+     *             {@code --mode 2D|3D}, {@code --create-template <dir>}, {@code --smoke-test}, {@code --headless},
+     *             {@code --benchmark-suite [--frames N] [--warmup N] [--output pfad]} (headless, ohne Fenster)
      */
     public static void main(String[] args) {
+        if (ShowcaseBenchmarkSuite.isRequested(args)) {
+            int code = ShowcaseBenchmarkSuite.runCli(args, Path.of("").toAbsolutePath(), System.out);
+            if (code != 0) {
+                System.exit(code);
+            }
+            return;
+        }
         List<String> remainingArgs = new ArrayList<>();
         Path templateTarget = null;
         if (args != null) {

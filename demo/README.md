@@ -17,6 +17,8 @@ Dieses Verzeichnis enthält ein vollständiges, lauffähiges Demo-Projekt für *
 6. **Der Glassarg & die Erlösung:** Die Zwerge betten Schneewittchen in einen Glassarg auf dem Berg. Ein Königssohn erbittet den Sarg; beim Hinabtragen stolpern seine Diener über einen Strauch, das Apfelstück löst sich und Schneewittchen erwacht (`ERLOEST`).
 7. **Hochzeit & Ende:** Nach der unumkehrbaren Schicksalswende (`block_rollback`) feiern Schneewittchen und der Prinz Hochzeit; die böse Stiefmutter wird in rotglühenden eisernen Pantoffeln gerichtet (`BESTRAFT`).
 
+**Akt 2 (`demo/akt2/`, #3025):** Ein v1.0.0-Spielstand nach Kapitel 7 („Clear-Save“) schaltet über `SnowWhiteActTwoBootstrap` die erweiterte Kampagne frei – Zwergenmine, Spiegel-Bosskampf und eine Epilog-Matrix, deren Ende aus dem v1-Zwergenvertrauen und dem Kampfstil folgt. Alle v1-Variablen werden unverändert übernommen.
+
 ---
 
 ## Verwendete vJava- & KAGAYAKI-Funktionen
@@ -47,20 +49,22 @@ demo/
 │   ├── ui/screens.vjava             # Deklaratives HUD (screen maerchen_hud)
 │   ├── tl/english/translations.vjava# Englische Live-Übersetzung
 │   └── assets/                      # Prozedural erzeugte PNG-Bilder & WAV-Audiodateien
+├── akt2/                            # Akt-2-Kampagne (Zwergenmine, Spiegel-Bosskampf, Epilog-Matrix; #3025)
 └── src/
     ├── main/java/de/swfdtf/demo/
     │   ├── Main.java                # CLI-Einstiegspunkt (--auto, --interactive, --studio, --standalone, --lint, --export, --showcase, --preflight, --flow-graph)
     │   ├── model/                   # CharacterStatus, MurderAttempt, StoryCheckpointSummary
     │   ├── service/                 # SnowWhiteAssetGenerator, SnowWhiteConsoleNarrator, SnowWhiteEngineService
     │   ├── story/                   # SnowWhiteStoryRunner
-    │   ├── features/                # ChapterCatalog, CodexCatalog, AffinityDirector, QuoteBook, ReadingStats
+    │   ├── features/                # ChapterCatalog, CodexCatalog, AffinityDirector, QuoteBook, ReadingStats, ActTwoBootstrap
     │   ├── director/                # WeatherDirector, CameraChoreographer, AudioShowcase, AccessibilityProfile, ScreenshotShowcase
     │   └── qa/                      # PlaythroughSuite, FlowAndTranslationReport, IntegrityAuditor, DiagnosticExporter, ShowcaseCli
     └── test/java/de/swfdtf/demo/
         ├── SnowWhiteDemoTest.java   # JUnit-6-Tests für Linter, Handlung, Rollback, Lokalisierung & .vpak-Export
         ├── Wave4DemoProgressionTest.java
         ├── Wave4DemoDirectorTest.java
-        └── Wave4DemoQaTest.java
+        ├── Wave4DemoQaTest.java
+        └── SnowWhiteMigrationTest.java # v1.0.0-Clear-Save → Akt 2 ohne Variablenverlust/Lint-Fehler (#3025)
 ```
 
 ---

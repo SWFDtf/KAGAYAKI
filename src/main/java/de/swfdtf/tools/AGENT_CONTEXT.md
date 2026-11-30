@@ -12,6 +12,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
 - `de.swfdtf.world` (`TileLayerStack`, `TileLayer` in `WorldEditorScene`/`WorldEditDelta`/`WorldEditorViewport`; P0-Welle 15)
 - `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19; `DurableKvStore` in `AssetCatalogIndex`; P0-Welle 23)
+- `de.swfdtf.gameplay` (P0-Welle 24: `GenreSubsystem`, `GenreSubsystemRegistry`, `SeededRandom` in `TemplateManifestValidator`, `TemplateBotRunner`, `ShowcaseBenchmarkSuite`)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -68,6 +69,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `GameVfsAndModServices` | `final class` | Zentrales `GameVfs` (`Mods > DLC-.vpak > Base > Classpath`) mit Traversal-Schutz, `ModManager` (Konflikte, Zyklen, Quarantäne, Starter-Mod), `PluginHotReloader` (`URLClassLoader.close`) und Multi-Modul-Resolver. |
 | `PackagingAndDistributionServices` | `final class` | `.vpak`-Store-/Parallel-/Dedup-/Delta-/Ed25519-/Bomb-Utilities, `PlatformTarget`, Launcher-Generator (`-XstartOnFirstThread`, Java-21-Guard), Notice/HTML/Store-Manifeste sowie `build.gradle`-Versions-/Natives-Audit. |
 | `TemplateEcosystemServices` | `final class` | Community-Template-Validator (`validateTemplate`), HTML-Showcase-Report-Exporter, Offline-Studio-Changelog, sichere OS-Explorer-Kommandos, Fallback-Auflösung und prozedurales WAV-Sound-Kit. |
+| `TemplateManifest` | `record` | Template-Manifest v2 (`template.vjava.json`): Schema, ID, `engineMinVersion`, Genre, DSL-Module, Input-Maps, `AssetBudget`, `BotProfile`; `toJson`, `writeTo`, `actionsWithPrefix` (#3022). |
+| `TemplateManifestValidator` | `final class` | Schema-Validator mit Diagnosecodes `TMPL_SCHEMA_001`–`007` (`Diagnostic`, `Result`, `knownModules`) (#3022). |
+| `OfficialTemplateCatalog` | `final class` | Manifeste aller offiziellen `TemplateType`-Vorlagen und `materialize(type, dir)` (Vorlage + Manifest) (#3022). |
+| `TemplateBotRunner` | `final class` | Deterministischer Headless-Bot (Bewegung, Kampf, Karten, Dialog, Genre-Befehle) mit fortlaufender SHA-256-Zustandsprüfsumme (`BotRun`, `BotAction`) (#3023). |
+| `TemplateValidationGate` | `final class` | Sechsstufiges Vorlagen-Gate (`Stage`: Manifest, Lint, Asset-Budget, Playthrough, `.vpak`-Roundtrip, Save/Load); CLI/Gradle `validateAllTemplates`, Exit-Code 2 mit Prüfstufe (#3027). |
+| `ShowcaseBenchmarkSuite` | `final class` | Benchmark-Harness über Showcase-Szenen (`ShowcaseScene`, `GpuProbe`, `SimulatedGpuProbe`, `FrameStats`), JSON-Report `kagayaki.benchmark/v1` mit Schema-Validierung; CLI `--benchmark-suite` (#3026). |
 | `QualityAssuranceAndReleaseServices` | `final class` | `RoadmapProgressReporter`, `RepositoryLinkChecker`, `ProjectVersionCompatibilityBadge`, `LiveSpriteInspectorModel`, `ArenaScenarioCollisionWarper`, `StudioNewProjectAutoLayoutState`, `ScreenshotFormatExporter`, `ChangelogReleaseValidator` und `PlaytestSuiteAggregator`. |
 | `DialogScriptGitDiffService` | `final class` | Dialog- und Choice-Diff gegen Git `HEAD` inklusive Seitennavigation für Story-Reviews unter Ausblendung unveränderter Labels (`#0128`). |
 | `StudioUndockedWindowManager` | `final class` | Multi-Monitor-Abdocken einzelner Studio-Panels (`FLOW_GRAPH`, `LIVE_VARIABLES`, `SCRIPT_LINTER`, `CONSOLE`) mit strikter OpenGL-Kontext-Isolation (`#0163`). |
@@ -615,3 +622,56 @@ public final class AssetCatalogIndex implements AutoCloseable {   // DATABASE_PA
 - Referenzen = String-Literale in `LINE`-/`JAVA_BLOCK`-Tokens, die wie ein Dateipfad aussehen (relativ zum Projekt
   oder zu `assets/`), Format `datei.vjava:zeile`; keine vollständige AST-Auflösung (z. B. `show eileen happy`).
 - Binäre DB statt SQLite (keine neue Abhängigkeit).
+
+### P0-Welle 24: Template-Manifest v2, Bots, Gate, Benchmarks (#3022, #3023, #3026, #3027)
+```java
+public record TemplateManifest(String schema, String id, String name, String engineMinVersion, String genre,
+        List<String> modules, SortedMap<String, List<String>> inputMaps, AssetBudget assetBudgets, BotProfile bot) {
+    public static final String FILE_NAME = "template.vjava.json", SCHEMA_ID = "kagayaki.template/v2";
+    public record AssetBudget(long totalBytes, long textureBytes, long audioBytes, int maxFiles)
+    public record BotProfile(long seed, int ticks)
+    public String toJson() / Path writeTo(Path templateDir) / List<String> actionsWithPrefix(String prefix)
+}
+public final class TemplateManifestValidator {   // TMPL_SCHEMA_001 Pflichtfeld … 007 kein Objekt/falsches Schema
+    public record Diagnostic(String code, String field, String message)
+    public record Result(List<Diagnostic> diagnostics, Optional<TemplateManifest> manifest) { boolean valid(); boolean has(String code) }
+    public static Result validate(String json) / Result validate(Path manifestFile) / Set<String> knownModules()
+}
+public final class OfficialTemplateCatalog {
+    public static List<TemplateManifest> all() / TemplateManifest manifestFor(TemplateType type)
+    public static Path materialize(TemplateType type, Path targetDir) throws IOException
+}
+public final class TemplateBotRunner {           // TICK_SECONDS = 1/60, CHECKPOINT_INTERVAL = 500
+    public enum BotAction { MOVE, COMBAT, CARDS, DIALOGUE, GENRE }
+    public record BotRun(String templateId, long seed, int ticks, String finalChecksum, List<String> checkpoints,
+            SortedMap<String, Integer> actionCounts, int dialogueSteps, int choicesTaken, int scriptRestarts,
+            List<String> errors, SortedMap<String, String> finalState, SortedMap<String, Object> variables,
+            SaveSlotData.SavedScriptPosition scriptPosition)
+    public BotRun run(Path templateDir, TemplateManifest manifest) / run(Path, TemplateManifest, long seed, int ticks)
+}
+public final class TemplateValidationGate {      // EXIT_TEMPLATE_DEFECT = 2, EXIT_USAGE = 1, GATE_TICKS = 1200
+    public enum Stage { MANIFEST, LINT, ASSET_BUDGET, PLAYTHROUGH, VPAK_ROUNDTRIP, SAVE_LOAD }
+    public record StageOutcome(Stage stage, boolean passed, String message)
+    public record GateResult(Path template, List<StageOutcome> outcomes, Optional<Stage> failedStage) { boolean passed() }
+    public GateResult validate(Path templateDir)
+    public static List<Path> materializeOfficialTemplates(Path workDir) throws IOException
+    public static int runCli(String[] args, PrintStream out) / static void main(String[] args)
+}
+public final class ShowcaseBenchmarkSuite {      // SCHEMA_ID = "kagayaki.benchmark/v1", DEFAULT_OUTPUT = build/reports/benchmark.json
+    public interface GpuProbe { String source(); void drawCalls(int n); void allocate(long bytes);
+                                long totalDrawCalls(); long vramDelta(); void reset(); }
+    public static final class SimulatedGpuProbe implements GpuProbe   // source() = "headless-simulated"
+    public interface ShowcaseScene { String id(); void setUp(GpuProbe g); void frame(int f, GpuProbe g); void tearDown(GpuProbe g); }
+    public record FrameStats(double min, double avg, double p95, double p99, double max) { static FrameStats of(long[] nanos) }
+    public ShowcaseBenchmarkSuite(List<ShowcaseScene> scenes, GpuProbe gpu)
+    public static List<ShowcaseScene> defaultScenes()   // vn_dialogue, sprite_batch_2d, particles_cpu, genre_kernels
+    public JsonObject run(int frames, int warmup) throws IOException
+    public static List<String> validateReport(JsonObject report)
+    public static boolean isRequested(String[] args) / static int runCli(String[] args, Path workingDir, PrintStream out)
+}
+```
+- Gradle-Task `validateAllTemplates` (`-PtemplateDirs=a,b` für zusätzliche Vorlagen) prüft alle offiziellen Vorlagen
+  in `build/template-validation/`; die Defekt-Fixture liegt unter `src/test/resources/templates/defekte_vorlage`.
+- `Main --benchmark-suite [--frames N] [--warmup N] [--output pfad]` läuft headless ohne Fenster; Draw-Calls/VRAM
+  sind headless simuliert (`gpuMetricsSource = "headless-simulated"`), Frame-Zeiten messen nur CPU-Arbeit.
+- `template.vjava.json` wird nicht in `.vpak` gepackt (Packfilter: Deskriptor, `.vjava`, `assets/`, `tl/`).

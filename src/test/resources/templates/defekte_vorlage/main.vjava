@@ -1,0 +1,8 @@
+// Absichtlich defekte Testvorlage für TemplateValidationGate (#3027):
+// Das Manifest ist gültig, aber das Skript springt auf ein nicht existierendes Label (Lint-Fehler).
+
+define erzaehler = Character("Erzähler", color="#f0f6fc")
+
+label start:
+    erzaehler "Diese Vorlage ist absichtlich defekt."
+    jump label_das_es_nicht_gibt

@@ -1,0 +1,13 @@
+{
+  "title": "Schneewittchen – Akt 2: Die Zwergenmine und der Spiegel",
+  "version": "2.0.0",
+  "author": "KAGAYAKI Demo Studio",
+  "renderMode": "2D",
+  "logicalWidth": 1920,
+  "logicalHeight": 1080,
+  "entryLabel": "akt2_start",
+  "defaultLanguage": "deutsch",
+  "dialogueMode": "ADV",
+  "windowTitle": "vJava Demo: Schneewittchen – Akt 2",
+  "iconPath": ""
+}

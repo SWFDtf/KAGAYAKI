@@ -1,0 +1,33 @@
+// ============================================================================
+// Datei: main.vjava (Akt 2)
+// Erweiterte Akt-2-Kampagne der Schneewittchen-Demo (#3025): Zwergenmine,
+// Spiegel-Bosskampf und Epilog-Matrix. Wird über SnowWhiteActTwoBootstrap aus
+// einem v1.0.0-Clear-Save (nach Kapitel 7) freigeschaltet; alle v1-Variablen
+// bleiben erhalten, die Defaults unten greifen nur für fehlende Werte.
+// ============================================================================
+
+define schneewittchen = Character("Schneewittchen", color="#f0f6fc")
+define zwerg_meister = Character("Ältester Zwerg", color="#d29922")
+define spiegel = Character("Zauberspiegel", color="#a371f7")
+define prinz = Character("Der Königssohn", color="#58a6ff")
+
+// --- v1-Variablen (Fallbacks, falls ein Spielstand sie nicht enthält) ---
+default zwergen_affinitaet = 0
+default secret_ending_unlocked = false
+default fortschritt = 7
+
+// --- Akt-2-Variablen ---
+default akt = 2
+default akt2_freigeschaltet = false
+default minen_tiefe = 0
+default kristalle = 0
+default spiegel_hp = 3
+default spiegel_besiegt_mit = "keine"
+default epilog_ende = "offen"
+
+label akt2_start:
+    $ akt = 2
+    $ fortschritt = 8
+    "Ein Jahr nach der Hochzeit ruft der älteste Zwerg Schneewittchen zurück hinter die sieben Berge."
+    zwerg_meister "Tief in unserer Mine glimmt ein Splitter des alten Zauberspiegels. Er flüstert in der Dunkelheit."
+    jump akt2_zwergenmine

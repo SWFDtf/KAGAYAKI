@@ -1,0 +1,23 @@
+// ============================================================================
+// Datei: kapitel/05_zwergenmine.vjava (Akt 2)
+// Die Zwergenmine: drei Stollen, Kristallsuche und Vertrauen der Zwerge.
+// ============================================================================
+
+label akt2_zwergenmine:
+    $ minen_tiefe = 1
+    "Laternenlicht tanzt über die feuchten Wände des ersten Stollens."
+    menu "Welchen Stollen erkundet Schneewittchen zuerst?":
+        "Den Kristallstollen mit den glitzernden Adern":
+            $ kristalle = kristalle + 2
+            $ minen_tiefe = 2
+            schneewittchen "Seht nur, wie die Kristalle im Licht singen!"
+        "Den alten Wasserstollen, den die Zwerge meiden":
+            $ kristalle = kristalle + 1
+            $ minen_tiefe = 3
+            $ zwergen_affinitaet = zwergen_affinitaet + 1
+            zwerg_meister "Mutig! Dorthin hat sich seit hundert Jahren keiner gewagt."
+    if zwergen_affinitaet >= 3:
+        zwerg_meister "Weil du uns vertraust, zeigen wir dir den geheimen Schacht zum Spiegelsplitter."
+        $ kristalle = kristalle + 1
+    "Am Ende des Stollens schimmert ein kaltes, violettes Licht."
+    jump akt2_spiegel_bosskampf

@@ -1,0 +1,21 @@
+// ============================================================================
+// Datei: kapitel/06_spiegel_bosskampf.vjava (Akt 2)
+// Spiegel-Bosskampf: drei Runden gegen den Spiegelsplitter.
+// ============================================================================
+
+label akt2_spiegel_bosskampf:
+    spiegel "Frau Königin, Ihr seid die Schönste hier – doch wer bist du, die mich weckt?"
+    menu "Wie stellt sich Schneewittchen dem Spiegel?":
+        "Mit der Wahrheit: Die Schönheit liegt im Herzen":
+            $ spiegel_hp = spiegel_hp - 2
+            $ spiegel_besiegt_mit = "wahrheit"
+            schneewittchen "Du hast nie gelogen, Spiegel. Darum sage ich dir die Wahrheit: Ich brauche dein Urteil nicht."
+        "Mit den Kristallen der Zwerge":
+            $ spiegel_hp = spiegel_hp - kristalle
+            $ spiegel_besiegt_mit = "kristalle"
+            "Die Kristalle bündeln das Laternenlicht zu einem gleißenden Strahl."
+    if spiegel_hp > 0:
+        $ spiegel_hp = 0
+        zwerg_meister "Gemeinsam! Sieben Spitzhacken treffen den Splitter zugleich!"
+    spiegel "So zerspringe ich... und mit mir der letzte Zauber der Königin."
+    jump akt2_epilog_matrix

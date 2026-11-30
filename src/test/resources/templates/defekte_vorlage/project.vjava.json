@@ -1,0 +1,13 @@
+{
+  "title": "Absichtlich defekte Testvorlage",
+  "version": "1.0.0",
+  "author": "KAGAYAKI QA",
+  "renderMode": "2D",
+  "logicalWidth": 1920,
+  "logicalHeight": 1080,
+  "entryLabel": "start",
+  "defaultLanguage": "deutsch",
+  "dialogueMode": "ADV",
+  "windowTitle": "Defekte Vorlage",
+  "iconPath": ""
+}

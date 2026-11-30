@@ -19,8 +19,17 @@ Gameplay-Kernsysteme (P0-Welle 13, `#4022`–`#4025`, `#4027`); `#4026` (Quest-D
   Händlerkäufe (`MerchantOffer`), Loot (`LootTable`) und Crafting (`Recipe`) mit `Wallet`, atomaren
   Inventar-Transaktionen, verkettetem `LedgerEntry`-Hash, `verify()` gegen Manipulation und kanonischem
   `snapshotBytes()` (`KST2`).
+- **Genre-Kernel (`#3024`)**: `GenreSubsystem`-Vertrag mit Lebenszyklus (`GenreLifecycle`: `CREATED` → `RUNNING` →
+  `DISPOSED`), Basisklasse `AbstractGenreSubsystem` und `GenreSubsystemRegistry` (Fabriken, Aktivierung, Skript-
+  Einstieg `execute(id, befehl, args…)` für `@->{ ... }<<`-Blöcke, `tickAll`, kanonischer `snapshot`/`checksum`).
+  Sieben Module: `GridTacticsSubsystem` (`grid`), `DeckbuildingSubsystem` (`cards`), `FarmingTickSubsystem`
+  (`farming`), `EvidenceGraphSubsystem` (`evidence`), `CoopLobbySubsystem` (`netcode`), `PlatformerSubsystem`
+  (`physics`), `RpgPartySubsystem` (`party`) – ohne Core-/Grafik-/LWJGL-Kopplung, rein deterministisch über
+  `SeededRandom`. Die DSL-Modulnamen sind die Modulkennungen in `template.vjava.json` (`de.swfdtf.tools`).
 
-Nicht thread-sicher (Ausnahme: `ItemRegistry`). Noch keine Anbindung an vJava-Skriptbefehle, ECS-Komponenten oder UI.
+Nicht thread-sicher (Ausnahme: `ItemRegistry`). Noch keine Anbindung an vJava-Skriptbefehle, ECS-Komponenten oder UI
+(Genre-Module werden aus `@->{ }<<`-Blöcken über eine im State abgelegte `GenreSubsystemRegistry` angesprochen; ein
+eigener DSL-Befehl existiert noch nicht).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.state` (`KStateV2Codec` in `TransactionLedger`)
@@ -60,6 +69,17 @@ Nicht thread-sicher (Ausnahme: `ItemRegistry`). Noch keine Anbindung an vJava-Sk
 | `MerchantOffer` | `record` | Händlerangebot. |
 | `LedgerEntry` | `record` | Ledger-Eintrag mit Deltas und Kettenhash; `LedgerEntry.Kind`. |
 | `TransactionLedger` | `final class` | Ökonomie-Bus: `grant`, `purchase`, `rollLoot`, `craft`, `verify`, `snapshotBytes`. |
+| `GenreSubsystem` | `interface` | Genre-Zustandsmaschine (`id`, `dslModule`, `lifecycle`, `initialize`, `tick`, `execute`, `suggestedCommands`, `snapshot`, `dispose`). |
+| `GenreLifecycle` | `enum` | `CREATED`, `RUNNING`, `DISPOSED`. |
+| `AbstractGenreSubsystem` | `abstract class` | Lebenszyklus-Erzwingung, Tick-Zähler, modul-eigener `SeededRandom`-Teilstrom. |
+| `GenreSubsystemRegistry` | `final class` | Registry der Genre-Module (`withDefaults`, `register`, `create`, `activate`, `execute`, `tickAll`, `snapshot`, `checksum`, `disposeAll`). |
+| `GridTacticsSubsystem` | `final class` | 8×8-Grid-Taktik mit Spieler-/Gegnerzug (`move`, `attack`, `end_turn`, `reset`); `Phase`. |
+| `DeckbuildingSubsystem` | `final class` | Nachziehstapel/Hand/Ablage, Energie, Fisher-Yates-Mischen (`play`, `end_turn`, `add`). |
+| `FarmingTickSubsystem` | `final class` | Beete, Wachstum, Bewässerung, Tageswechsel alle 60 Ticks (`plant`, `water`, `harvest`). |
+| `EvidenceGraphSubsystem` | `final class` | Hinweis-Graph mit erlaubten Kanten und BFS-Anklageprüfung (`collect`, `link`, `accuse`, `reset`); `Verdict`. |
+| `CoopLobbySubsystem` | `final class` | Lobby `OPEN → COUNTDOWN → IN_GAME` (`join`, `leave`, `ready`, `finish`); `State`. |
+| `PlatformerSubsystem` | `final class` | Festkomma-Platformer-Bewegung mit Schwerkraft, Sprung, Münzen (`move`, `jump`). |
+| `RpgPartySubsystem` | `final class` | Gruppe mit XP/Stufen und tickweise ausgewürfelten Begegnungen (`encounter`, `rest`, `flee`). |
 
 ## Öffentliche API-Signaturen
 
@@ -164,5 +184,30 @@ public final class TransactionLedger {
     public boolean verify()
     public byte[] snapshotBytes()
     public Wallet wallet() / SlotInventory inventory() / List<LedgerEntry> entries() / long headHash()
+}
+```
+
+### Genre-Kernel (#3024)
+```java
+public enum GenreLifecycle { CREATED, RUNNING, DISPOSED }
+public interface GenreSubsystem {
+    String id(); String dslModule(); GenreLifecycle lifecycle();
+    void initialize(long seed); void tick(); String execute(String command, List<String> args);
+    List<List<String>> suggestedCommands(); SortedMap<String, String> snapshot(); void dispose();
+}
+public abstract class AbstractGenreSubsystem implements GenreSubsystem {
+    protected AbstractGenreSubsystem(String id, String dslModule)
+    protected final long ticks() / SeededRandom random()
+    protected abstract void onInitialize() / onTick() / String onExecute(...) / List<List<String>> onSuggest()
+    protected abstract void writeSnapshot(SortedMap<String, String> out)
+}
+public final class GenreSubsystemRegistry {
+    public static GenreSubsystemRegistry withDefaults()      // 7 Module
+    public void register(Supplier<? extends GenreSubsystem> factory)
+    public SortedSet<String> ids() / SortedMap<String, String> dslModules() / Optional<String> idForModule(String m)
+    public GenreSubsystem create(String id) / GenreSubsystem activate(String id, long seed)
+    public Optional<GenreSubsystem> active(String id) / Collection<GenreSubsystem> activeSubsystems()
+    public String execute(String id, String command, String... args)
+    public void tickAll() / SortedMap<String, String> snapshot() / String checksum() / void disposeAll()
 }
 ```

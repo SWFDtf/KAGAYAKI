@@ -138,8 +138,11 @@ class PoseBufferLayoutTest {
         double ms = best / 1e6;
         System.out.printf("PoseBuffer.blendAll 10000x80: parallel best %.3f ms, serial best %.3f ms, "
                 + "serial allocated %d B%n", ms, serialBest / 1e6, allocated);
-        // Akzeptanz #4822 setzt 8 Worker voraus; auf schwächeren Maschinen (z. B. CI-Runner) nur Messwert ausgeben.
-        if (Runtime.getRuntime().availableProcessors() >= 8) {
+        // Akzeptanz #4822 setzt 8 freie Worker voraus; auf schwächeren oder stark fremdbelasteten Maschinen
+        // (z. B. CI-Runner, Load-Average über 3/4 der Kerne) nur Messwert ausgeben.
+        int cores = Runtime.getRuntime().availableProcessors();
+        double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
+        if (cores >= 8 && (load < 0 || load < cores * 0.75)) {
             assertTrue(ms < 4.0, "Blend von 10 000 Posen à 80 Bones dauerte " + ms + " ms");
         }
         assertEquals(0, allocated, "Serieller Blend muss allokationsfrei sein");

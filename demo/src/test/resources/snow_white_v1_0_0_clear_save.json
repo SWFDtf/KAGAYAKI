@@ -1,0 +1,51 @@
+{
+  "metadata": {
+    "slotId": "snow_white_v1_clear",
+    "customName": "Ende des Märchens",
+    "savedAt": "2026-02-01T18:30:00Z",
+    "currentLabel": "kapitel_7_hochzeit_und_ende",
+    "dialoguePreview": "Und Schneewittchen und der Prinz regierten lange in Frieden und Glück.",
+    "playtimeSeconds": 2140.0,
+    "gameVersion": "1.0.0",
+    "thumbnailWidth": 0,
+    "thumbnailHeight": 0,
+    "thumbnailPng": ""
+  },
+  "variables": {
+    "schneewittchen_status": "LEBENDIG",
+    "stiefmutter_status": "BESTRAFT",
+    "kapitel_nr": 7,
+    "kapitel_titel": "Hochzeit & Strafe der bösen Königin",
+    "fortschritt": 7,
+    "anschlags_zaehler": 3,
+    "spiegel_antwort": "Frau Königin, Ihr seid die Schönste hier, aber die junge Königin ist noch tausendmal schöner als Ihr.",
+    "spiegel_abfragen": 3,
+    "vorsicht_bonus": true,
+    "hat_schutzversprechen": false,
+    "wald_mut": 2,
+    "gesammelte_objekte": 3,
+    "gesammelt_teller": true,
+    "gesammelt_kerze": true,
+    "gesammelt_brot": true,
+    "zwergen_affinitaet": 4,
+    "secret_ending_unlocked": true,
+    "wetter_profil": "PETALS",
+    "kamera_preset": "WIDE",
+    "ambient_profil": "FINALE_AMBIENT_DUCKING",
+    "accessibility_profil": "STANDARD",
+    "gallery_screenshots": 7,
+    "epilog_stats_aktiv": true
+  },
+  "scriptPosition": {
+    "currentLabel": "kapitel_7_hochzeit_und_ende",
+    "statementIndex": 21,
+    "callStack": [],
+    "statusName": "ENDED",
+    "activeSpeakerId": "",
+    "activeSpeakerName": "",
+    "activeDialogueText": "",
+    "nvlMode": false,
+    "nvlLines": []
+  },
+  "historyEntries": []
+}

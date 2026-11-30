@@ -48,6 +48,12 @@ jobs:
       - name: Golden-Hash-Gegenprobe (KagayakiMath2D, #1027)
         run: ./gradlew test --tests '*KagayakiMath2DTest*' --no-daemon --console=plain -i
 
+      - name: Vorlagen-Validierungs-Gate (validateAllTemplates, #3027)
+        shell: bash
+        run: |
+          # Gradle endet bei Fehlern mit 1; das Gate selbst liefert 2 + Pruefstufe -> durchreichen.
+          ./gradlew validateAllTemplates --no-daemon --console=plain || exit "$(cat build/template-validation.exit 2>/dev/null || echo 1)"
+
       - name: Volle Verifikation (check javadoc test e2eTest)
         shell: bash
         run: |
