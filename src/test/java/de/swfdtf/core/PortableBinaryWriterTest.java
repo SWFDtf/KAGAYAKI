@@ -162,7 +162,7 @@ class PortableBinaryWriterTest {
         }
     }
 
-    private static Optional<Path> findX86Java() throws IOException {
+    static Optional<Path> findX86Java() throws IOException {
         List<Path> roots = List.of(Path.of("/Library/Java/JavaVirtualMachines"),
                 Path.of(System.getProperty("user.home"), "Library/Java/JavaVirtualMachines"));
         for (Path root : roots) {

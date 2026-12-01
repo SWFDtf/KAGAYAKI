@@ -90,6 +90,21 @@ sourceSets {
     }
 }
 
+// Native Integrationen (#5448 TeaVM-WASM, #6048 WebRTC + Playwright, #6049 FFmpeg-Hardware-Encoder): eigenes
+// Source-Set, nur lokal (CI=true überspringt). Diese Bibliotheken liegen NICHT im Runtime-Classpath, nicht im
+// Fat-JAR von packageStandalone und nicht in check. Lizenzen: docs/md/lizenz.md.
+def webrtcClassifier = (isMac ? 'macos' : osName.contains('win') ? 'windows' : 'linux') + (isArm64 ? '-aarch64' : '-x86_64')
+def javacppClassifier = (isMac ? 'macosx' : osName.contains('win') ? 'windows' : 'linux') + (isArm64 ? '-arm64' : '-x86_64')
+sourceSets {
+    nativeIntegration {
+        java {
+            srcDirs = ['src/nativeIntegration/java']
+        }
+        compileClasspath += sourceSets.main.output + sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+}
+
 configurations {
     e2eTestImplementation.extendsFrom testImplementation
     e2eTestRuntimeOnly.extendsFrom testRuntimeOnly
@@ -97,12 +112,27 @@ configurations {
     gpuTestRuntimeOnly.extendsFrom testRuntimeOnly
     jmhImplementation.extendsFrom implementation
     jmhRuntimeOnly.extendsFrom runtimeOnly
+    nativeIntegrationImplementation.extendsFrom testImplementation
+    nativeIntegrationRuntimeOnly.extendsFrom testRuntimeOnly
 }
 
 // JMH 1.37 (GPL-2.0 mit Classpath Exception) ausschließlich als Benchmark-Abhängigkeit.
 dependencies {
     jmhImplementation 'org.openjdk.jmh:jmh-core:1.37'
     jmhAnnotationProcessor 'org.openjdk.jmh:jmh-generator-annprocess:1.37'
+}
+
+// Nur Source-Set nativeIntegration (Apache-2.0 bzw. FFmpeg LGPL über JavaCPP); Natives nur für die Host-Plattform.
+dependencies {
+    nativeIntegrationImplementation 'org.teavm:teavm-tooling:0.17.0'
+    nativeIntegrationImplementation 'org.teavm:teavm-classlib:0.17.0'
+    nativeIntegrationImplementation('dev.onvoid.webrtc:webrtc-java:1.0.2') { transitive = false }
+    nativeIntegrationRuntimeOnly("dev.onvoid.webrtc:webrtc-java:1.0.2:${webrtcClassifier}") { transitive = false }
+    nativeIntegrationImplementation 'com.microsoft.playwright:playwright:1.65.1'
+    nativeIntegrationImplementation('org.bytedeco:ffmpeg:8.1.2-1.5.14') { transitive = false }
+    nativeIntegrationImplementation 'org.bytedeco:javacpp:1.5.14'
+    nativeIntegrationRuntimeOnly "org.bytedeco:ffmpeg:8.1.2-1.5.14:${javacppClassifier}"
+    nativeIntegrationRuntimeOnly "org.bytedeco:javacpp:1.5.14:${javacppClassifier}"
 }
 
 application {
@@ -184,6 +214,36 @@ tasks.register('gpuTest', Test) {
     // Kein Coverage-Agent: JaCoCo-Probes verfälschen GPU-/Upload-Zeitmessungen um ein Mehrfaches (#1451).
     jacoco { enabled = false }
     shouldRunAfter tasks.named('e2eTest')
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = true
+    }
+}
+
+// Playwright: nur Chromium installieren (Ablage im Nutzer-Cache, z. B. ~/Library/Caches/ms-playwright).
+tasks.register('installPlaywrightChromium', JavaExec) {
+    group = 'verification'
+    description = 'Installs only the Chromium browser for the Playwright-based native integration tests.'
+    classpath = sourceSets.nativeIntegration.runtimeClasspath
+    mainClass = 'com.microsoft.playwright.CLI'
+    args 'install', 'chromium'
+    onlyIf { System.getenv('CI') != 'true' }
+}
+
+// Native Integrationstests (#5448, #6048, #6049): lokal, nicht Teil von check, auf CI übersprungen.
+tasks.register('nativeIntegrationTest', Test) {
+    group = 'verification'
+    description = 'Runs TeaVM-WASM, WebRTC/Playwright and FFmpeg hardware-encoder tests (skipped when CI=true).'
+    dependsOn tasks.named('installPlaywrightChromium')
+    testClassesDirs = sourceSets.nativeIntegration.output.classesDirs
+    classpath = sourceSets.nativeIntegration.runtimeClasspath
+    useJUnitPlatform()
+    maxParallelForks = 1
+    environment 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD', '1'
+    systemProperty 'kagayaki.nativeWorkDir', layout.buildDirectory.dir('native-integration').get().asFile.path
+    onlyIf { System.getenv('CI') != 'true' }
+    jacoco { enabled = false }
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

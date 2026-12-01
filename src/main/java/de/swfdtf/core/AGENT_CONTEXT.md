@@ -1335,5 +1335,20 @@ public final class AdaptiveBitrateController {                         // DEFAUL
 }
 ```
 - `#5448`: Beleg x86_64 → ARM64 über eine x86_64-JVM unter Rosetta (`PortableBinaryWriterTest`, übersprungen ohne
-  solche JVM); CI (Linux-x86_64) prüft das Golden-Abbild. Ein echter WASM-Lauf fehlt (keine TeaVM-Toolchain).
-- `#6048`/`#6049` (WebRTC-Host, Hardware-Videokodierung) sind ohne native Bibliotheken nicht umsetzbar und offen.
+  solche JVM); CI (Linux-x86_64) prüft das Golden-Abbild. WASM: `PortableBinaryWasmTest` (Source-Set
+  `nativeIntegration`) übersetzt `PortableWasmProbe` + Writer/Reader mit TeaVM 0.17 (`WEBASSEMBLY_GC`) und lädt den
+  x86_64-Spielstand unter Node.js (`--experimental-wasm-exnref`) byte-identisch.
+- `#6048`/`#6049` liegen als Typen im Paket `de.swfdtf.core`, aber ausschließlich im Source-Set
+  `src/nativeIntegration/java` (Task `./gradlew nativeIntegrationTest`, lokal, nicht in `check`, nicht im Fat-JAR).
+
+**Native Integrationen** (Source-Set `nativeIntegration`, nicht im Runtime-JAR — daher keine API-Überschrift):
+
+| Typ | Art | Zweck |
+| :--- | :--- | :--- |
+| `CloudStreamHost` (+ `FrameRenderer`, `AudioRenderer`, `Settings`) | `final class` / `@FunctionalInterface` / `record` | `#6048`: headless Bild- (I420) und Tonquelle (48 kHz PCM16, 10-ms-Blöcke) per `webrtc-java` (libwebrtc, `HeadlessAudioDeviceModule`) an einen Browser; Offer/Answer ohne Trickle-ICE. Beleg `CloudStreamHostTest` (Playwright/Chromium, Latenz-Balkencode). |
+| `HardwareVideoEncoder` (+ `Backend`, `Codec`, `Config`, `EncodedPacket`) | `final class` / `enum` / `record` | `#6049`: FFmpeg (JavaCPP, LGPL-Build) `h264`/`hevc` über `videotoolbox`/`nvenc`/`vaapi`, NV12-Eingabe, Low-Delay; Beleg `HardwareVideoEncoderTest` (nur VideoToolbox real geprüft). |
+| `PortableWasmProbe` | `final class` | `#5448`: TeaVM-WASM-Einstieg, lädt/schreibt den Referenz-Spielstand und gibt Hex-Abbilder aus. |
+
+API (nur `src/nativeIntegration/java`):
+- `CloudStreamHost(Settings, FrameRenderer, AudioRenderer)`: `createOffer()`, `acceptAnswer(String)`, `start()`, `close()`, `framesSent()`, `audioChunksSent()`, `connectionState()`, `settings()`.
+- `HardwareVideoEncoder`: `static isAvailable(Backend, Codec)`, `static open(Config)`, `encode(byte[] nv12)`, `config()`, `close()`.

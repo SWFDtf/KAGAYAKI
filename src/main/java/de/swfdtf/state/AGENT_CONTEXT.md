@@ -105,13 +105,20 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `ScriptContinuation.CoroutineState` / `AdtValue` / `CoroutineRef` | `record` | Coroutine-Zustand; interpreterfreier Record-/Enum-Wert; Verweis auf eine Coroutine des Schnappschusses. |
 | `RollbackStateRing` | `final class` | P0-Welle 20 (`#5024`): Rollback-Snapshot-Ring der letzten N Ticks in einem Off-Heap-Pool (`allocateDirect`), Seiten-Copy-on-Write mit Referenzzählern, allokationsfreies `save`/`load`, Resave verwirft Zukunft. |
 | `TimelineGarbageCollector` | `final class` | P1-Welle 9 (`#2233`): Mark-and-Sweep über den `MerkleTimelineDag`; Pins (`PinKind`: Story-Anker, Ende, benannter Save, Bookmark, Kopf) + Zusatzwurzeln schützen ihre kompletten Merkle-Subtrees (alle Vorfahren), verworfene Auto-Abzweige und verwaiste Payloads werden entfernt (`Pin`, `GcReport`). |
-| `CommonAncestorFinder` | `final class` | P1-Welle 9 (`#2235`): LCA per Binary Lifting (`int`-Jump-Pointer-Tabellen) über den Primär-Eltern-Spannbaum des DAGs (Elternteil mit höchster Generation), `O(log N)` je Anfrage; unveränderlicher Schnappschuss (`build`). |
+| `CommonAncestorFinder` | `final class` | P1-Welle 9 (`#2235`): exakte LCA per Binary Lifting (`int`-Jump-Pointer-Tabellen) über den Primär-Eltern-Spannbaum (Elternteil mit höchster Generation) plus Merge-Stützmengen (Neben-Eltern über „nächster Merge auf dem Primärpfad"-Zeiger) und generationsbeschnittener Paarsuche; identisch zu `MerkleTimelineDag.lowestCommonAncestor` auch bei Merges/Criss-Cross; unveränderlicher Schnappschuss (`build`). |
 | `FieldMergePolicy` | `enum` | P1-Welle 9 (`#2236`): `LWW`, `MAX`, `SET_UNION`, `COUNTER_SUM`, `PROMPT_USER`. |
 | `MergePolicy` | `@interface` | Feld-Annotation `@MergePolicy(value, variable)`, Java-Gegenstück zu vJava `@MergePolicy(SET_UNION) default x = …` (`#2236`). |
 | `FieldMergePolicyRegistry` | `final class` | Konfliktregeln je Variable (`register`, `registerAnnotated`, `registerFromVJava`) und feldweiser Policy-Merge (`merge` → `PolicyMerge` mit `PolicyDecision`s und `promptConflicts`); Felder ohne Regel nach `ThreeWayMergeEngine`-Standard (`#2236`). |
 | `CloudSyncManifestLog` | `final class` | P1-Welle 9 (`#2237`): Sync-Index für Slots/Äste mit Revisionen und HMAC-SHA256-signierten `TombstoneEntry`s (TTL, `purgeExpired`); veraltete Einträge offline gewesener Geräte werden unterdrückt (`CatalogEntry`, `Snapshot`, `SyncResult`, JSON). |
 | `MerkleSyncClient` | `final class` | P1-Welle 9 (`#2238`): inhaltsdefinierte 16–64-KiB-Chunks (Gear-Hash), Merkle-Wurzel, Aushandlung fehlender Hashes, Delta-Upload geänderter Chunks (Copy/Literal, 32-Byte-Blöcke) gegen cloud-bekannte Vorgänger; `CloudEndpoint`, `InMemoryCloud`, `Manifest`, `ChunkRef`, `UploadReport`. |
 | `ConflictQuarantineStore` | `final class` | P1-Welle 9 (`#2239`): `mergeOrQuarantine` mergt per Policy-Registry oder isoliert `PROMPT_USER`-Divergenzen als auswählbare Konflikt-Äste (Gerät, Zeitstempel, Kapitelname); `resolve` archiviert statt zu verwerfen, `pinnedNodes` als GC-Wurzeln (`SaveVariant`, `ConflictBranch`, `ConflictCase`, `Outcome`). |
+| `UiBindingTransaction` | `final class` | P1-Welle 8 (`#1845`): sammelt Formularänderungen (`set`), wendet sie als atomaren `DiffPatch` an (`apply(nowNanos)`) oder verwirft sie (`discard`); Grafikschlüssel starten einen 15,0-s-Bestätigungstimer (`CONFIRM_TIMEOUT_NANOS`), ohne `confirm` stellt `update(nowNanos)` ab exakt 15,0 s den Vorzustand wieder her (`Phase`, `DiffPatch`). |
+| `ZstdBlockCodec` | `final class` | P1-Welle 8/9 (`#2228`, `#2231`): Zstd (RFC 8878) in reinem Java – LZ77-Hash-Kette (auch über ein Raw-Content-Wörterbuch), `Compressed`-Blöcke aus Raw-Literalen + FSE-Sequenzen (`Predefined_Mode`), Fallback Raw/RLE; mit `zstd -d [-D]` kompatibel. Decoder: Raw/RLE/Compressed mit Raw-/RLE-Literalen und vordefinierten Tabellen (keine Huffman-Literale fremder Encoder). |
+| `BinaryDeltaEncoder` | `final class` | P1-Welle 8 (`#2228`): Deltas zwischen `KStateV2`-Keyframes – Segment-Ebene (`encode`/`apply`: COPY/INSERT-Byte-Patch, CRC32C) und Knoten-Ebene (`encodeNodes`/`applyNodes`: geänderte Einträge als `KST2`-Teilabbild + entfernte Schlüssel), beide als Zstd-Frame. |
+| `CowArena` | `final class` | P1-Welle 8 (`#2229`): 4-KiB-Copy-on-Write-Seiten mit atomarem Referenzzähler für große Byte-/Float-Puffer (`Buffer`: `snapshot`, `get/setByte`, `get/setFloat`, `release`, `sharedPages`); Schreiben kopiert höchstens die betroffene Seite; freigegebene Seiten werden vergiftet (`UseAfterFreeException`); Zähler `livePages`, `copiedBytes`, `pageCopies`. |
+| `EpochReclaimer` | `final class` | P1-Welle 9 (`#2230`): Epoch-Based Reclamation – `pin()` (verschachtelbarer `Guard`), `retire(Runnable)`, nicht blockierendes `reclaim`/`drain`; Freigabe ab Epoche `e + 2`, kein Stop-the-World (für `CowArena.Buffer`-Versionen und HAMT-Wurzeln). |
+| `ZstdDictionaryTrainer` | `final class` | P1-Welle 9 (`#2231`): trainiert ein Raw-Content-Zstd-Wörterbuch (vereinfachter COVER: d-Gramm-Häufigkeiten, Epochen-Segmentwahl) aus Projekt-Tokens (`addTokens`: Keys, Labels, Enums) und Proben (`addSample`); `train()`. |
+| `BranchingTimelineStore` | `final class` | P1-Welle 9 (`#2232`): Verlauf als DAG über `MerkleTimelineDag` – `start`, `advance`, `enterChapter`, `choose` (Kind mit `ChoiceEdge`), `load` (Kopf zurücksetzen ohne Löschen), `markEnding`; abweichende Wahl nach dem Laden erzeugt einen permanenten Geschwister-Ast (`children`, `pathTo`, `endings`, `branchCount`). |
 
 ## Öffentliche API-Signaturen
 
@@ -718,7 +725,7 @@ public final class TimelineGarbageCollector {
 public final class CommonAncestorFinder {
     public static CommonAncestorFinder build(MerkleTimelineDag dag)
     public Optional<ContentHash> lowestCommonAncestor(ContentHash a, ContentHash b)
-    public int depth(ContentHash node); public int size()
+    public int depth(ContentHash node); public int size(); public int mergeCount()
 }
 
 public enum FieldMergePolicy { LWW, MAX, SET_UNION, COUNTER_SUM, PROMPT_USER }
@@ -776,9 +783,8 @@ public final class ConflictQuarantineStore {
     public ConflictBranch resolve(String conflictId, String branchId); public Set<ContentHash> pinnedNodes()
 }
 ```
-- `CommonAncestorFinder` ist für baumförmige Historien exakt (identisch zu `MerkleTimelineDag.lowestCommonAncestor`);
-  liegen Merge-Knoten zwischen den Anfrageknoten, liefert es den jüngsten gemeinsamen Vorfahren entlang der
-  Primär-Eltern-Linien (stets ein echter gemeinsamer Vorfahr, nicht zwingend der mit höchster Generation).
+- `CommonAncestorFinder` ist exakt (identisch zu `MerkleTimelineDag.lowestCommonAncestor`: höchste Generation,
+  Gleichstand kleinster Hash), auch mit Merge-Knoten. Aufwand `O(m + |S(a)|·|S(b)|·log N)`, ohne Merges `O(log N)`.
   JMH: `CommonAncestorFinderBenchmark` (`./gradlew jmhBench -PjmhArgs=CommonAncestorFinder`).
 - `@MergePolicy` in vJava wird von `FieldMergePolicyRegistry.registerFromVJava` gelesen, nicht vom Parser.
 - `MerkleSyncClient` sendet Deltas nur, wenn die Cloud-Wurzel dem letzten eigenen Sync entspricht (Basis-Chunks

@@ -42,3 +42,7 @@ KAGAYAKI nutzt folgende bewährte Open-Source-Bibliotheken (Stand `build.gradle`
 | JUnit Jupiter | 6.0.0 | Automatisierte Tests (Entwicklung) | EPL-2.0 |
 | JMH (OpenJDK Java Microbenchmark Harness) | 1.37 | Benchmarks `./gradlew jmhBench` (nur Entwicklung, nicht ausgeliefert) | GPL-2.0 mit Classpath Exception |
 | jqwik | 1.9.2 | Property-Based-Tests (Entwicklung, nicht ausgeliefert) | EPL-2.0 |
+| TeaVM (teavm-tooling, teavm-classlib) | 0.17.0 | Echter WebAssembly-Build der portablen Binärserialisierung im Test (`./gradlew nativeIntegrationTest`, nur Entwicklung, nicht ausgeliefert) | Apache-2.0 |
+| webrtc-java (dev.onvoid.webrtc, inkl. libwebrtc-Natives) | 1.0.2 | WebRTC-Cloud-Streaming-Host im Test (`nativeIntegrationTest`, nicht ausgeliefert) | Apache-2.0 (libwebrtc: BSD-3-Clause) |
+| Playwright for Java | 1.65.1 | Automatisierter Browser-Latenztest mit Chromium (`nativeIntegrationTest`, nicht ausgeliefert) | Apache-2.0 |
+| FFmpeg über JavaCPP (org.bytedeco:ffmpeg, javacpp) | 8.1.2-1.5.14 | Hardware-Videokodierung (VideoToolbox/NVENC/VA-API) im Test (`nativeIntegrationTest`, nicht ausgeliefert) | JavaCPP: Apache-2.0; FFmpeg (LGPL-Build): LGPL-2.1+ |

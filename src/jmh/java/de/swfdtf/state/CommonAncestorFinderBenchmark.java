@@ -20,7 +20,7 @@ import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
- * JMH-Nachweis für {@code #2235}: LCA-Suche per {@link CommonAncestorFinder} in einem 50.000-Knoten-Save-DAG
+ * JMH-Nachweis für {@code #2235}: exakte LCA-Suche per {@link CommonAncestorFinder} in einem 50.000-Knoten-Save-DAG
  * (Kriterium: unter 0,2 ms je Suche). DAG-Form wie im Unit-Test: lange Ketten, zufällige Abzweige, jeder
  * 500. Knoten ein Merge.
  */

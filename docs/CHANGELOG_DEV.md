@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 8 Teil B + 9 + native Integrationen] state: Delta-Kodierung, CoW, Epochen, Zstd, Verzweigung; WASM, WebRTC (#1845, #2228–#2232, #2235, #5448, #6048; offen: #6049)
+
+* **state (`#1845`, `#2228`–`#2232`)**: `UiBindingTransaction` (Rücksetzen exakt nach 15,0 s), `BinaryDeltaEncoder` + `ZstdBlockCodec` (≤ 168 B/Delta, 64 Hops verlustfrei), `CowArena` (1 Seite statt 4 MB), `EpochReclaimer` (100.000 parallele Operationen ohne Use-after-free/Leck), `ZstdDictionaryTrainer` (−63 % gegenüber GZIP), `BranchingTimelineStore`.
+* **LCA (`#2235`)**: `CommonAncestorFinder` jetzt exakt auch bei Merges/Criss-Cross (JMH 0,28 µs auf 50.000 Knoten).
+* **Native Integrationen** (vom Nutzer freigegeben; nur Source-Set `nativeIntegration` + Task `nativeIntegrationTest`, lokal, nicht im Fat-JAR): TeaVM 0.17.0 (`#5448` WASM-Lauf byte-identisch), webrtc-java 1.0.2 + Playwright 1.65.1 (`#6048` `CloudStreamHost`, Median 19 ms), bytedeco FFmpeg 8.1.2-1.5.14 (`HardwareVideoEncoder`).
+* **Offen:** `#6049` (VideoToolbox 1080p minimal 5,3 ms > 5 ms).
+
+---
+
 ## [P1-Welle 6 Teil B + P1-9] core: Plattform-Scheduler, Streaming-Rückkanal, adaptive Bitrate; state: Timeline-GC, Merge-Policies, Cloud-Sync (#2233, #2236–#2239, #5450, #6050, #6051; offen: #2235, #5448, #6048, #6049)
 
 * **Arbeitsweise:** agy vom Nutzer untersagt → 2 Claude-Subagenten.
