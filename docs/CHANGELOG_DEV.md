@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 7 Teil B] ecs: Phasen, Kompaktierung, Hierarchie, Prefabs, Snapshots, deklarative Systeme (#3437, #3438, #3441–#3443, #3445)
+
+* **Ablauf (`#3437`, `#3443`)**: `SystemPhase`/`PhasePipeline` (6 Stufen mit Barriere + CommandBuffer-Flush), `WorldSnapshotBuffer` (lock-freier Doppelpuffer, 0 Tearing über 10.000 Frames).
+* **Speicher (`#3438`, `#3442`)**: lückenlose Chunks nach 50 % zufälligen Despawns (`chunkOf`/`rowOf`), `Prefab` + `EcsWorld.instantiate` (1.000 × 10 Entities in 0,67 ms, Parent-Handles umgeschrieben).
+* **Hierarchie (`#3441`)**: `TransformHierarchy` — Tiefe 10, 50.000 Nodes parallel in 0,57 ms, bitgleich zur Referenz.
+* **Deklarative Systeme (`#3445`)**: `VJavaSystemCompiler` erzeugt aus `@EcsSystem`/`@Query`/`@Read`/`@Write`/`@After`/`@Before` + `@->{ … }<<` lauffähige Klassen mit statischen Abhängigkeits-Metadaten (`DeclarativeEcsSystem`).
+
+---
+
 ## [P1-Welle 6 Teil A + P1-7 Teil A] core: Netz-Skripte, Multi-Client, Plattform; ecs: Tags, Queries, Change-Detection, Ressourcen; jqwik (#3229, #3428, #3430–#3432, #3436, #5049, #5050, #5433, #5444–#5446; offen: #3429)
 
 * **Arbeitsweise:** agy war ~3 h nicht verfügbar → 2 Claude-Subagenten.

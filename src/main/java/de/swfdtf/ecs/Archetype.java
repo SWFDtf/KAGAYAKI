@@ -124,6 +124,30 @@ public final class Archetype {
         return offset;
     }
 
+    /**
+     * Zählt Lücken der Chunk-Belegung ({@code #3438}): freie Zeilen in allen Chunks außer dem letzten sowie belegte
+     * Zeilen, deren Entity tot ist oder deren Eintrag in der Entity-Location-Tabelle nicht auf genau diese Zeile
+     * zeigt. Durch Swap-and-Pop-Entfernung ist das Ergebnis stets {@code 0}; die Methode dient der Verifikation.
+     *
+     * @return Anzahl Lücken
+     */
+    public int gapCount() {
+        int gaps = 0;
+        int count = chunks.size();
+        for (int c = 0; c < count; c++) {
+            ArchetypeChunk chunk = chunks.get(c);
+            if (c < count - 1) {
+                gaps += chunkCapacity - chunk.size();
+            }
+            for (int row = 0; row < chunk.size(); row++) {
+                if (!world.locatedAt(chunk.rawEntity(row), this, c * chunkCapacity + row)) {
+                    gaps++;
+                }
+            }
+        }
+        return gaps;
+    }
+
     EcsWorld world() {
         return world;
     }

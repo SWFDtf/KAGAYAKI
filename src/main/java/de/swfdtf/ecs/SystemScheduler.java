@@ -156,6 +156,42 @@ public final class SystemScheduler {
      * @throws IllegalArgumentException bei doppeltem Systemnamen
      */
     public SystemScheduler add(EcsSystem system) {
+        if (system instanceof DeclarativeEcsSystem declared) {
+            return add(declared);
+        }
+        Set<String>[] access = annotatedAccess(system);
+        return add(system, access[0], access[1]);
+    }
+
+    /**
+     * Registriert ein deklaratives System ({@code #3445}) ausschließlich über seine statisch eincompilierten
+     * Metadaten (ohne Annotationen/Reflection): Reads/Writes gehen in die Konfliktmatrix, {@code runsAfter}/
+     * {@code runsBefore} werden zu expliziten Ordnungskanten.
+     *
+     * @param system deklaratives System
+     * @return dieser Scheduler
+     * @throws IllegalArgumentException bei doppeltem Systemnamen
+     */
+    public SystemScheduler add(DeclarativeEcsSystem system) {
+        add(system, new TreeSet<>(system.reads()), new TreeSet<>(system.writes()));
+        for (String predecessor : system.runsAfter()) {
+            runAfter(system.name(), predecessor);
+        }
+        for (String successor : system.runsBefore()) {
+            runAfter(successor, system.name());
+        }
+        return this;
+    }
+
+    /**
+     * Liest die deklarierten Zugriffe eines Systems aus seinen Annotationen ({@code [0]} = Reads,
+     * {@code [1]} = Writes inkl. Ressourcen-Schlüssel).
+     *
+     * @param system System
+     * @return Reads und Writes
+     */
+    @SuppressWarnings("unchecked")
+    static Set<String>[] annotatedAccess(EcsSystem system) {
         Class<?> type = system.getClass();
         Read read = type.getAnnotation(Read.class);
         Write write = type.getAnnotation(Write.class);
@@ -173,7 +209,7 @@ public final class SystemScheduler {
                 writes.add(resourceKey(resource));
             }
         }
-        return add(system, reads, writes);
+        return new Set[] {reads, writes};
     }
 
     /**

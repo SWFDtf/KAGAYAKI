@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.996** offene Ziele (`[ ]`) (**205** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.990** offene Ziele (`[ ]`) (**211** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 19 | 173 |
-| `[P1]` | 195 | 557 | 752 |
+| `[P1]` | 201 | 551 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.226** | **4.996** | **6.222** |
+| **Summe** | **1.232** | **4.990** | **6.222** |
 
 ## Legende
 
@@ -3593,15 +3593,15 @@
 - [x] **#3434** `[P1]` `de.swfdtf.core` — **Structured-Concurrency-Asset-Job-Scopes:** `StructuredTaskScope`-Wrapper für parallele Textur-, Shader- und `.vjava`-Script-Ladevorgänge mit Cancel-Propagation. *Akzeptanz:* Abbruch eines Parent-Scopes terminiert alle laufenden Child-Ladejobs und schließt deren temporäre `Arena`s sauber.
 - [x] **#3435** `[P1]` `de.swfdtf.math` — **SIMD-Parallel-For-Batcher (Java Vector API):** Automatische Chunk-Vektorisierung über `FloatVector.SPECIES_PREFERRED` für Position-, Velocity- und Transform-Integration. *Akzeptanz:* 1 Mio. Euler-Integrationsschritte laufen mindestens 3,5× schneller als die skalare Referenzschleife.
 - [x] **#3436** `[P1]` `de.swfdtf.ecs` — **Singleton-Resource-Registry mit RW-Lock-Guards:** Typsichere Welt-Ressourcen (`Time`, `InputState`, `PhysicsWorld`) integriert in die Scheduler-Dependency-Matrix. *Akzeptanz:* Zwei Systeme mit `@ReadResource(Time)` laufen parallel, während `@WriteResource(Time)` exklusiv serialisiert wird.
-- [ ] **#3437** `[P1]` `de.swfdtf.ecs` — **Deterministische System-Phasen-Pipeline:** Feste Ausführungsstufen (`Input`, `FixedUpdate`, `Logic`, `PostLogic`, `RenderExtract`, `Cleanup`) mit expliziten Sync-Barrieren. *Akzeptanz:* Unit-Test verifiziert strikte Phasenreihenfolge und CommandBuffer-Flush zwischen jeder Stufe.
-- [ ] **#3438** `[P1]` `de.swfdtf.ecs` — **Chunk-Defragmentierung & Swap-Remove-Kompaktierung:** Lückenlose Swap-and-Pop-Entfernung beim Entity-Despawn inkl. O(1)-Aktualisierung der Entity-Location-Tabelle. *Akzeptanz:* Nach Entfernen von 50 % zufälliger Entities weisen alle betroffenen Chunks 0 Lücken auf und alle IDs zeigen korrekt.
+- [x] **#3437** `[P1]` `de.swfdtf.ecs` — **Deterministische System-Phasen-Pipeline:** Feste Ausführungsstufen (`Input`, `FixedUpdate`, `Logic`, `PostLogic`, `RenderExtract`, `Cleanup`) mit expliziten Sync-Barrieren. *Akzeptanz:* Unit-Test verifiziert strikte Phasenreihenfolge und CommandBuffer-Flush zwischen jeder Stufe.
+- [x] **#3438** `[P1]` `de.swfdtf.ecs` — **Chunk-Defragmentierung & Swap-Remove-Kompaktierung:** Lückenlose Swap-and-Pop-Entfernung beim Entity-Despawn inkl. O(1)-Aktualisierung der Entity-Location-Tabelle. *Akzeptanz:* Nach Entfernen von 50 % zufälliger Entities weisen alle betroffenen Chunks 0 Lücken auf und alle IDs zeigen korrekt.
 - [x] **#3439** `[P1]` `de.swfdtf.core` — **Slab-Allocator für Variable-Size-Native-Buffers:** Größenklassen-basierter Off-Heap-Slab-Allocator (64 B bis 4 MiB) zur Eliminierung von `malloc`-Fragmentierung. *Akzeptanz:* 500.000 gemischte Alloc/Free-Operationen halten den Speicher-Overhead unter 12 % und laufen <20 ms.
 - [x] **#3440** `[P1]` `de.swfdtf.core` — **Job-Dependency-Counter & Wait-Free-Completion-Handles:** Atomare Referenz-Counter (`JobHandle`) mit `await()`-Continuation-Wakeup ohne OS-Thread-Blockade. *Akzeptanz:* 10.000 Diamond-Dependency-Graphen lösen deterministisch ohne verlorene Wakeups auf.
-- [ ] **#3441** `[P1]` `de.swfdtf.ecs` — **Hierarchische Parent-Child-Beziehungen (Transform-Tree):** Cache-freundliche Breadth-First-Level-Sortierung (`Depth`-Komponente) für lock-freie parallele Matrix-Propagation. *Akzeptanz:* Tiefe-10-Hierarchie mit 50.000 Nodes propagiert alle Weltmatrizen in <0,8 ms parallel pro Baumtiefe.
-- [ ] **#3442** `[P1]` `de.swfdtf.ecs` — **Prefab-Template-Archetype-Cloning:** Byte-weises `MemorySegment.copy`-Klonen ganzer Prefab-Subgraphen inkl. automatischem Entity-ID-Remapping. *Akzeptanz:* Instanziierung eines 10-Entity-Prefabs 1.000-mal benötigt <2 ms und remappt alle internen Parent-Handles korrekt.
-- [ ] **#3443** `[P1]` `de.swfdtf.ecs` — **Double-Buffered World-State-Snapshots:** Asynchroner Render-Thread-Zugriff auf konsistente Komponenten-Snapshots während die Simulation den nächsten Tick berechnet. *Akzeptanz:* Tearing-Test über 10.000 Frames zeigt 0 inkonsistente Transform/Sprite-Paare im Render-Thread.
+- [x] **#3441** `[P1]` `de.swfdtf.ecs` — **Hierarchische Parent-Child-Beziehungen (Transform-Tree):** Cache-freundliche Breadth-First-Level-Sortierung (`Depth`-Komponente) für lock-freie parallele Matrix-Propagation. *Akzeptanz:* Tiefe-10-Hierarchie mit 50.000 Nodes propagiert alle Weltmatrizen in <0,8 ms parallel pro Baumtiefe.
+- [x] **#3442** `[P1]` `de.swfdtf.ecs` — **Prefab-Template-Archetype-Cloning:** Byte-weises `MemorySegment.copy`-Klonen ganzer Prefab-Subgraphen inkl. automatischem Entity-ID-Remapping. *Akzeptanz:* Instanziierung eines 10-Entity-Prefabs 1.000-mal benötigt <2 ms und remappt alle internen Parent-Handles korrekt.
+- [x] **#3443** `[P1]` `de.swfdtf.ecs` — **Double-Buffered World-State-Snapshots:** Asynchroner Render-Thread-Zugriff auf konsistente Komponenten-Snapshots während die Simulation den nächsten Tick berechnet. *Akzeptanz:* Tearing-Test über 10.000 Frames zeigt 0 inkonsistente Transform/Sprite-Paare im Render-Thread.
 - [ ] **#3444** `[P1]` `de.swfdtf.core` — **Thread-Affinität & Core-Pinning-Hints:** Native FFM-Anbindung zur Zuordnung von Audio- und Render-Workern auf dedizierte Performance-Cores unter macOS/Linux/Windows. *Akzeptanz:* Affinitäts-API liefert unter allen drei Zielplattformen `true` oder dokumentierten Fallback-Status ohne Exception.
-- [ ] **#3445** `[P1]` `de.swfdtf.ecs` — **`.vjava`-DSL-Annotationen für Deklarative Systeme:** `@EcsSystem`, `@Query`, `@Read`, `@Write`, `@After`/`@Before` direkt in `.vjava`-Skripten mit Bytecode-Generierung. *Akzeptanz:* `.vjava`-Compiler generiert lauffähige System-Klassen inkl. statischer Dependency-Metadaten ohne Runtime-Reflection.
+- [x] **#3445** `[P1]` `de.swfdtf.ecs` — **`.vjava`-DSL-Annotationen für Deklarative Systeme:** `@EcsSystem`, `@Query`, `@Read`, `@Write`, `@After`/`@Before` direkt in `.vjava`-Skripten mit Bytecode-Generierung. *Akzeptanz:* `.vjava`-Compiler generiert lauffähige System-Klassen inkl. statischer Dependency-Metadaten ohne Runtime-Reflection.
 - [x] **#3446** `[P1]` `de.swfdtf.core` — **Zero-Allocation-Profiler-Markers (Tracy/JFR-Bridge):** Ringbuffer-basierte Frame-Spans mit automatischem JFR-Event-Export und optionalem Tracy-Socket-Stream. *Akzeptanz:* 10.000 Scope-Marker pro Frame verursachen <0,05 ms Overhead und 0 Heap-Allokationen.
 - [ ] **#3447** `[P1]` `de.swfdtf.ecs` — **Event-Stream-Komponenten mit Auto-Clear-Phase:** Typisierte Frame-Events (`CollisionEvent`, `DialogTrigger`) in Ring-Chunks mit garantiertem Verfall nach 2 Ticks. *Akzeptanz:* Jedes Event wird von allen Systemen genau einmal im gültigen Zeitfenster gelesen und danach automatisch verworfen.
 - [x] **#3448** `[P1]` `de.swfdtf.math` — **SoA-Transform-Batch-Kernel (JOML-Interop):** Direkte SIMD-Matrixmultiplikation (`4x4`) auf SoA-Float-Arrays ohne temporäre `Matrix4f`-Heap-Objekte. *Akzeptanz:* Multiplikation von 100.000 `4x4`-Matrizen liefert bit-nahe Übereinstimmung (`eps < 1e-6`) zu `JOML.Matrix4f.mul()`.

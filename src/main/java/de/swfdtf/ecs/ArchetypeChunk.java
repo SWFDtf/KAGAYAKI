@@ -250,6 +250,35 @@ public final class ArchetypeChunk {
         columnVersions[type.id()] = archetype.world().changeTick();
     }
 
+    /**
+     * Liest ein {@code long}-Feld einer Off-Heap-Komponente (z. B. ein Entity-Handle).
+     *
+     * @param type      Komponententyp (keine Heap-Float-Spalte)
+     * @param row       Zeile
+     * @param longIndex Index des Longs innerhalb der Komponente
+     * @return Wert
+     */
+    public long getLong(ComponentType type, int row, int longIndex) {
+        return memory.getLong(fieldOffset(type, row, longIndex * Long.BYTES, Long.BYTES));
+    }
+
+    /**
+     * Schreibt ein {@code long}-Feld einer Off-Heap-Komponente (z. B. ein Entity-Handle).
+     *
+     * @param type      Komponententyp (keine Heap-Float-Spalte)
+     * @param row       Zeile
+     * @param longIndex Index des Longs innerhalb der Komponente
+     * @param value     Wert
+     */
+    public void setLong(ComponentType type, int row, int longIndex, long value) {
+        memory.putLong(fieldOffset(type, row, longIndex * Long.BYTES, Long.BYTES), value);
+        columnVersions[type.id()] = archetype.world().changeTick();
+    }
+
+    long rawEntity(int row) {
+        return memory.getLong(row * Long.BYTES);
+    }
+
     int appendRow(long handle) {
         int row = size++;
         memory.putLong(row * Long.BYTES, handle);

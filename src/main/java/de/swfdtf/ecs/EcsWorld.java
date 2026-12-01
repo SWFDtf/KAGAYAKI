@@ -289,6 +289,30 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
+     * Liefert den Chunk, in dem eine Entity liegt (O(1) über die Entity-Location-Tabelle, {@code #3438}).
+     *
+     * @param handle Handle
+     * @return Chunk
+     * @throws IllegalArgumentException wenn das Handle nicht lebt
+     */
+    public ArchetypeChunk chunkOf(long handle) {
+        Archetype archetype = requireArchetype(handle);
+        return archetype.chunkOfSlot(slotOf[EntityHandle.index(handle)]);
+    }
+
+    /**
+     * Liefert die Chunk-Zeile einer Entity (O(1) über die Entity-Location-Tabelle, {@code #3438}).
+     *
+     * @param handle Handle
+     * @return Zeile im Chunk {@link #chunkOf(long)}
+     * @throws IllegalArgumentException wenn das Handle nicht lebt
+     */
+    public int rowOf(long handle) {
+        Archetype archetype = requireArchetype(handle);
+        return slotOf[EntityHandle.index(handle)] % archetype.chunkCapacity();
+    }
+
+    /**
      * Ruft {@code action} für jeden nicht-leeren Chunk aller Archetypes auf, die {@code requiredMask} enthalten.
      * Die Iteration erzeugt keine Heap-Objekte.
      *
@@ -450,6 +474,16 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
+     * Instanziiert ein Prefab ({@code #3442}); Kurzform für {@link Prefab#instantiate(EcsWorld)}.
+     *
+     * @param prefab Prefab
+     * @return neue Handles in Prefab-Reihenfolge
+     */
+    public long[] instantiate(Prefab prefab) {
+        return prefab.instantiate(this);
+    }
+
+    /**
      * Gibt alle Chunks an den Pool zurück und schließt ihn.
      */
     @Override
@@ -486,6 +520,47 @@ public final class EcsWorld implements AutoCloseable {
             queries.get(q).offer(archetype);
         }
         return archetype;
+    }
+
+    /**
+     * Erzeugt eine Entity in {@code archetype}, ohne ihre Komponentenspalten zu nullen (Prefab-Klonen,
+     * {@code #3442}); der Aufrufer beschreibt jede Spalte selbst.
+     *
+     * @param archetype Ziel-Archetype dieser Welt
+     * @return Handle
+     */
+    long spawnUninitialized(Archetype archetype) {
+        long handle = registry.spawn();
+        int index = EntityHandle.index(handle);
+        archetypeOf[index] = archetype;
+        slotOf[index] = archetype.appendUninitialized(handle);
+        return handle;
+    }
+
+    /**
+     * Liefert die globale Zeile eines Handles ohne Lebendigkeitsprüfung (nur für frisch erzeugte Entities).
+     *
+     * @param handle lebendes Handle
+     * @return globale Zeile ({@code chunkIndex * chunkCapacity + row})
+     */
+    int slotUnchecked(long handle) {
+        return slotOf[EntityHandle.index(handle)];
+    }
+
+    /**
+     * Prüft, ob die Location-Tabelle ein lebendes Handle auf {@code archetype}/{@code slot} abbildet.
+     *
+     * @param handle    Handle
+     * @param archetype erwarteter Archetype
+     * @param slot      erwartete globale Zeile
+     * @return {@code true}, wenn lebendig und korrekt verortet
+     */
+    boolean locatedAt(long handle, Archetype archetype, int slot) {
+        if (!registry.isAlive(handle)) {
+            return false;
+        }
+        int index = EntityHandle.index(handle);
+        return archetypeOf[index] == archetype && slotOf[index] == slot;
     }
 
     private Archetype requireArchetype(long handle) {

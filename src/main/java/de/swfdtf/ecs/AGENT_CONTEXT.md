@@ -8,10 +8,12 @@ thread-lokale Deferred-Command-Buffer mit deterministischem Sync-Point-Flush. St
 sind single-threaded (Haupt-Thread bzw. Sync-Point); Komponenten-Iteration ist allokationsfrei und parallelisierbar.
 P1-Welle 7 (`#3428`–`#3432`, `#3436`) ergänzt Sparse-Set-Tags, den Archetype-Graphen mit Edge-Cache, kompilierte Queries,
 Change-Detection über Spalten-Versionsstempel, ein Value-Struct-Layout für Records und Singleton-Ressourcen mit RW-Locks.
+P1-Welle 7 Teil B (`#3437`, `#3438`, `#3441`–`#3443`, `#3445`) ergänzt die Phasen-Pipeline, lückenlose Kompaktierung,
+den Transform-Tree, Prefab-Klonen, Double-Buffered-Snapshots und deklarative `.vjava`-Systeme.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`OffHeapBlockPool` als Chunk-Speicher in `EcsWorld`/`Archetype`; `JobSystem` für `EcsWorld.forEachChunkParallel`)
-- Externe Bibliotheken: keine (nur `java.base`).
+- Externe Bibliotheken: keine (`java.base`; `java.compiler` für `VJavaSystemCompiler`).
 
 ## Enthaltene Typen
 
@@ -45,6 +47,17 @@ Change-Detection über Spalten-Versionsstempel, ein Value-Struct-Layout für Rec
 | `ResourceRegistry.Guard<T>` | `final class` | `AutoCloseable`-Lese-/Schreib-Guard (`get`, `set`, `isExclusive`). |
 | `ReadResource` | `@interface` | Deklariert gelesene Ressourcen eines Systems (Scheduler-Schlüssel `resource:<Klasse>`) (`#3436`). |
 | `WriteResource` | `@interface` | Deklariert exklusiv geschriebene Ressourcen eines Systems (`#3436`). |
+| `SystemPhase` | `enum` | Feste Ausführungsstufen `INPUT`, `FIXED_UPDATE`, `LOGIC`, `POST_LOGIC`, `RENDER_EXTRACT`, `CLEANUP` (`#3437`). |
+| `PhasePipeline` | `final class` | Phasen-Pipeline: Stufen strikt in Enum-Reihenfolge, je Stufe DAG-Scheduler, Sync-Barriere mit CommandBuffer-Flush (`#3437`). |
+| `PhasePipeline.BarrierListener` | `@FunctionalInterface` | Beobachter der Sync-Barrieren (`phase`, `flushedCommands`, `spawned`). |
+| `TransformHierarchy` | `final class` | Parent-Child-Transform-Baum mit `Depth`, Breadth-First-Level-Sortierung (SoA) und lock-freier paralleler Matrix-Propagation je Tiefe (`#3441`). |
+| `Prefab` | `final class` | Prefab-Template eines Entity-Subgraphen: byteweises Klonen der Komponentenzeilen inkl. Entity-ID-Remapping von Handle-Feldern (`#3442`). |
+| `WorldSnapshotBuffer` | `final class` | Double-Buffered Snapshots ausgewählter Komponenten für den Render-Thread (lock-freie Leserzählung) (`#3443`). |
+| `WorldSnapshotBuffer.Snapshot` | `final class` | Konsistente, wiederverwendete Sicht eines Ticks (`AutoCloseable`). |
+| `DeclarativeEcsSystem` | `interface` | `EcsSystem` mit statisch eincompilierten Metadaten (Reads/Writes/After/Before/Query) (`#3445`). |
+| `VJavaSystemCompiler` | `final class` | `.vjava`-Compiler für `@EcsSystem`/`@Query`/`@Read`/`@Write`/`@After`/`@Before` + `@->{ … }<<` → Java-Quelltext → In-Memory-Bytecode (`#3445`). |
+| `VJavaSystemCompiler.SystemDeclaration` | `record` | Geparste System-Deklaration inkl. Body und Zeile. |
+| `VJavaSystemCompiler.CompiledSystems` | `record` | Quelltexte, Bytecode, Factory; `instantiate()` per `MethodHandle`. |
 
 ## Öffentliche API-Signaturen
 
@@ -106,6 +119,7 @@ public final class Archetype {
     public ArchetypeChunk chunk(int index)
     public int entityCount()
     public int columnOffset(ComponentType type)
+    public int gapCount()                            // 0 dank Swap-and-Pop (#3438)
 }
 ```
 
@@ -131,6 +145,8 @@ public final class ArchetypeChunk {
     public void setFloat(ComponentType type, int row, int floatIndex, float value)
     public int getInt(ComponentType type, int row, int intIndex)
     public void setInt(ComponentType type, int row, int intIndex, int value)
+    public long getLong(ComponentType type, int row, int longIndex)          // z. B. Entity-Handles (#3442)
+    public void setLong(ComponentType type, int row, int longIndex, long value)
 }
 ```
 
@@ -166,6 +182,9 @@ public final class EcsWorld implements AutoCloseable {
     public ResourceRegistry resources()                                // #3436
     public long changeTick()                                           // #3431
     public long advanceChangeTick()
+    public ArchetypeChunk chunkOf(long handle)                          // O(1)-Location (#3438)
+    public int rowOf(long handle)
+    public long[] instantiate(Prefab prefab)                           // #3442
     @Override public void close()
 }
 ```
@@ -192,6 +211,7 @@ public final class SystemScheduler {
     public static String resourceKey(Class<?> resourceType)                        // #3436
     public SystemScheduler()
     public SystemScheduler add(EcsSystem system)              // liest @Read/@Write/@ReadResource/@WriteResource
+    public SystemScheduler add(DeclarativeEcsSystem system)   // statische Metadaten, After/Before (#3445)
     public SystemScheduler add(EcsSystem system, Set<String> reads, Set<String> writes)
     public SystemScheduler runAfter(String system, String predecessor)
     public Schedule build()                                                       // wirft SchedulerCycleException
@@ -315,6 +335,109 @@ public final class CommandBufferSet {
 }
 ```
 
+### `SystemPhase` & `PhasePipeline`
+```java
+public enum SystemPhase { INPUT, FIXED_UPDATE, LOGIC, POST_LOGIC, RENDER_EXTRACT, CLEANUP }
+
+public final class PhasePipeline {
+    @FunctionalInterface
+    public interface BarrierListener { void onBarrier(SystemPhase phase, int flushedCommands, long[] spawned); }
+    public PhasePipeline()
+    public PhasePipeline add(SystemPhase phase, EcsSystem system)
+    public PhasePipeline add(SystemPhase phase, EcsSystem system, Set<String> reads, Set<String> writes)
+    public PhasePipeline runAfter(SystemPhase phase, String system, String predecessor)
+    public PhasePipeline onBarrier(BarrierListener barrierListener)
+    public CommandBuffer commands()                  // Puffer des laufenden Systems
+    public List<String> systems(SystemPhase phase)
+    public void runSequential(EcsWorld world, double deltaSeconds)
+    public void run(EcsWorld world, double deltaSeconds, Executor executor)
+}
+```
+
+### `TransformHierarchy`
+```java
+public final class TransformHierarchy {
+    public static final int MATRIX_FLOATS = 16;
+    public static final int PARALLEL_GRAIN = 1024;
+    public TransformHierarchy(int capacity)
+    public int addRoot(long entity)
+    public int addChild(long entity, int parent)
+    public int nodeCount()
+    public int depth(int node)                       // Depth-Komponente
+    public int parent(int node)
+    public long entity(int node)
+    public void setLocal(int node, float[] matrix)   // spaltenweise 4x4
+    public void rebuild()                            // Breadth-First-Level-Sortierung
+    public int levelCount()
+    public int levelSize(int level)
+    public int sortedIndex(int node)
+    public void propagate()
+    public void propagateLevel(int level)
+    public void propagateParallel(ForkJoinPool pool)
+    public void worldMatrix(int node, float[] out)
+    public float[] worldMatrices()
+    public static void multiply(float[] a, int ao, float[] b, int bo, float[] out, int oo)
+}
+```
+
+### `Prefab`
+```java
+public final class Prefab {
+    public static Prefab capture(EcsWorld world, long[] entities, ComponentType... handleFields)
+    public int entityCount()
+    public long[] instantiate(EcsWorld world)
+    public void instantiate(EcsWorld world, long[] out, int offset)
+}
+```
+
+### `WorldSnapshotBuffer`
+```java
+public final class WorldSnapshotBuffer {
+    public WorldSnapshotBuffer(ComponentType... types)
+    public void publish(EcsWorld world, long tick)   // nur Simulations-Thread
+    public Snapshot acquire()                        // try-with-resources
+    public final class Snapshot implements AutoCloseable {
+        public long tick()
+        public int size()
+        public long entity(int i)
+        public float getFloat(ComponentType type, int i, int floatIndex)
+        public int getInt(ComponentType type, int i, int intIndex)
+        @Override public void close()
+    }
+}
+```
+
+### `DeclarativeEcsSystem` & `VJavaSystemCompiler`
+```java
+public interface DeclarativeEcsSystem extends EcsSystem {
+    String name();
+    List<String> reads();
+    List<String> writes();
+    List<String> runsAfter();
+    List<String> runsBefore();
+    List<String> queryAll();
+    List<String> queryAny();
+    List<String> queryNone();
+    List<String> queryChanged();
+    default boolean hasQuery()
+    default QueryDescriptor queryDescriptor(EcsWorld world)
+}
+
+public final class VJavaSystemCompiler {
+    public static final String GENERATED_PACKAGE = "de.swfdtf.ecs.gen";
+    public record SystemDeclaration(String name, List<String> reads, List<String> writes, List<String> after,
+                                    List<String> before, List<String> all, List<String> any, List<String> none,
+                                    List<String> changed, String body, int line)
+    public record CompiledSystems(String module, List<SystemDeclaration> declarations, Map<String, String> sources,
+                                  Map<String, byte[]> classBytes, String factoryClass) {
+        public List<DeclarativeEcsSystem> instantiate()
+    }
+    public static List<SystemDeclaration> parse(String source)
+    public static CompiledSystems compile(String module, String source)
+    public static String generateSource(SystemDeclaration decl)
+}
+```
+
 ## Architektur-Hinweise
 - **Determinismus (`#3427`)**: Entity-IDs hängen nur vom Weltzustand vor dem Flush und den aufgezeichneten Kommandos ab
   (Flush-Reihenfolge Worker 0..n-1, LIFO-Recycling der Registry). Der Flush muss nach dem Join aller Worker erfolgen.
@@ -341,3 +464,19 @@ public final class CommandBufferSet {
   `offsetOf(path)`.
 - **Ressourcen (`#3436`)**: Ressourcen-Zugriffe gehen als `resource:<Klasse>` in die Scheduler-Konfliktmatrix ein; die
   `ReentrantReadWriteLock`-Guards sichern die Exklusivität zusätzlich zur Laufzeit ab.
+- **Phasen-Pipeline (`#3437`)**: Jede Stufe besitzt einen `CommandBufferSet` mit einem Puffer je System
+  (Registrierungsreihenfolge = Worker-ID). Barriere = Join aller Batches im Scheduler + deterministischer Flush;
+  strukturelle Änderungen einer Stufe sind erst in der folgenden sichtbar.
+- **Kompaktierung (`#3438`)**: `despawn` entfernt per Swap-and-Pop mit der letzten Entity des Archetypes und
+  aktualisiert genau einen Eintrag der Location-Tabelle (`slotOf`); `Archetype.gapCount()` verifiziert 0 Lücken.
+- **Transform-Tree (`#3441`)**: Level-sortiertes SoA-Layout; je Tiefe schreibt jeder Knoten nur seine Matrix und liest
+  nur fertige Eltern → Fork/Join ohne Locks, bitgleich zur sequentiellen Propagation. 50.000 Nodes / Tiefe 10:
+  ≈ 0,57 ms parallel gesamt (Apple M3, ≈ 0,06 ms je Tiefe). In JaCoCo-Excludes (Messgenauigkeit).
+- **Prefabs (`#3442`)**: `MemorySegment.copy` ist in Java 21 Preview → Bulk-`ByteBuffer.put` aus einem Direct-Template;
+  Archetypes und Spalten-Offsets werden je Zielwelt gecacht. 1.000 × 10 Entities ≈ 0,67 ms (mit JaCoCo).
+- **Snapshots (`#3443`)**: Zwei Puffer, Leserzähler je Puffer mit Re-Check der Front; der Schreiber wartet nur,
+  falls ein Leser einen veralteten Snapshot länger als einen Tick hält.
+- **Deklarative Systeme (`#3445`)**: Der `VJavaSystemCompiler` arbeitet auf dem `.vjava`-Quelltext (ignoriert alle
+  übrigen Zeilen) und erzeugt Java-Quelltext → In-Memory-`javac` → Bytecode. Metadaten als `static final`-Konstanten,
+  keine Laufzeit-Annotationen; `SystemScheduler.add(DeclarativeEcsSystem)` nutzt nur Interface-Aufrufe. Einzige
+  dynamische Stelle: einmaliger Factory-Konstruktoraufruf per `MethodHandle` (kein `java.lang.reflect`).
