@@ -15,7 +15,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 - `de.swfdtf.math` (`Transform2D`, `ScreenShake` in `JavaBlockCompiler`, `ScriptRuntime`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `SimpleStateStore`, `SimplePersistentAccess` in `VJavaExecutable`, `JavaBlockCompiler`, `ConditionEvaluator`, `ScriptRuntime`; `LocalizationManager`, `SaveSlotData` in `ScriptRuntime`, `ScriptSession`; `LocalizationManager`, `TranslationEntry` in `VJavaLocalizationBridge`; `RevertableStateStore`, `PersistentState`, `PreferencesState`, `SessionState`, `HistoryLog`, `SaveManager`, `AchievementManager`, `GalleryManager`, `EndingsManager` in `ScriptSession`)
 - JDK-Module: `javax.tools.*` (`JavaCompiler`, `ForwardingJavaFileManager`, `DiagnosticCollector`) in `JavaBlockCompiler` und `VJavaCompileException`.
-- JDK: `java.lang.invoke.*` (`MethodHandle`, `MethodHandles`, `MethodType`) in `VJavaBytecodeEmitter`; die vJava-Kernsprache (`VJavaCore*`, `VJavaTypeChecker`, `VJavaModuleSystem`, `CoroutineScheduler`, `VJavaSsaIr`, `VJavaClassWriter`, `VJavaBytecodeEmitter`) hat keine Abhängigkeiten außerhalb des eigenen Pakets.
+- JDK: `java.lang.invoke.*` (`MethodHandle`, `MethodHandles`, `MethodType`) in `VJavaBytecodeEmitter`; die vJava-Kernsprache (`VJavaCore*`, `VJavaTypeChecker`, `VJavaModuleSystem`, `CoroutineScheduler`, `VJavaSsaIr`, `VJavaClassWriter`, `VJavaBytecodeEmitter`) hat keine Abhängigkeiten außerhalb des eigenen Pakets — einzige Ausnahme: `CoroutineScheduler` nutzt `de.swfdtf.state.ScriptContinuation` für Save/Load (`#1038`).
 
 ## Enthaltene Typen
 
@@ -77,7 +77,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaModuleSystem` | `final class` | Linker: `LinkedModule` (Symboltabellen, Exporte, Namensräume), `SymbolRef`/`SymbolKind`, `Lookup`, `LinkResult`; Zyklenerkennung (`CYCLIC_MODULE_IMPORT`) und topologische Ordnung (`#1024`). |
 | `VJavaAdtValue` | `final class` | Laufzeitwert für `record`/`struct`/Enum-Variante mit `Descriptor`/`Kind` und struktureller `equals`/`hashCode` (`#1023`). |
 | `VJavaCoreInterpreter` | `final class` | Übersetzt Module in slot-adressierte Ausdrucksknoten und flache Op-Arrays (Stackless-Coroutine-Compiler) und führt sie aus; `fromSource`, `fromUnits`, `fromChecked`, `call`, `global`, `invoke`, `output`, `traceSnapshot` (`#1023`, `#1025`). |
-| `CoroutineScheduler` | `final class` | Deterministischer, einthreadiger Scheduler für `async def` (`spawn`, `update(dt)`, `activeCount`); `CoroutineScheduler.Coroutine` = Programmzähler + Slot-Frame (`#1025`). |
+| `CoroutineScheduler` | `final class` | Deterministischer, einthreadiger Scheduler für `async def` (`spawn`, `update(dt)`, `activeCount`); `CoroutineScheduler.Coroutine` = Programmzähler + Slot-Frame (`#1025`); `capture()`/`restore(...)` über `ScriptContinuation`, `Coroutine.line()`/`locals()` (`#1038`). |
 | `VJavaSsaIr` | `final class` | SSA-IR nach Braun et al. (`Function`, `Block`, `Value`, `ValueKind`, `ValueType`, `TerminatorKind`, `Signatures`, `UnsupportedConstructException`) inkl. Trivial-Phi-Elimination, `dump`, `verifySingleAssignment` (`#1026`); seit `#5227` Quellpositionsanker `Value.pos()` und `Block.terminatorPos()` (Grundlage von KIR in `de.swfdtf.tools.KagayakiIr`). |
 | `VJavaClassWriter` | `final class` | Minimaler Class-File-Writer (Version 65): Konstantenpool, `MethodWriter` mit `Label`-Sprungkorrektur, Stapeltiefe und `StackMapTable`-`full_frame`s (`#1026`). |
 | `VJavaBytecodeEmitter` | `final class` | Typgeprüfter AST → `VJavaSsaIr` → `.class`-Bytes ohne `javac`; `emit`, `verify`, `Emitted` (`define`, `handle`) (`#1026`). |
@@ -532,7 +532,11 @@ public final class CoroutineScheduler {
     public void spawn(Coroutine co)
     public void update(double dt)
     public int activeCount(); public long tick()
-    public static final class Coroutine { public String name(); public boolean isDone(); public Object result(); public int programCounter() }
+    public List<Coroutine> activeCoroutines()
+    public ScriptContinuation capture()                                                   // #1038
+    public static CoroutineScheduler restore(VJavaCoreInterpreter interpreter, ScriptContinuation snapshot)
+    public static final class Coroutine { public String name(); public boolean isDone(); public Object result(); public int programCounter();
+                                          public int line(); public List<Object> locals() }
 }
 ```
 

@@ -4,6 +4,7 @@ import de.swfdtf.core.JobSystem;
 import de.swfdtf.core.OffHeapBlockPool;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -24,19 +25,32 @@ import java.util.function.Consumer;
  * {@link #query(QueryDescriptor)} liefert inkrementell abonnierte Queries ({@code #3430}); jede Spalte trägt einen
  * Change-Tick-Stempel ({@code #3431}); {@link #sparseTag(String)} speichert flüchtige Tags ohne Archetype-Wechsel
  * ({@code #3428}); {@link #resources()} hält typsichere Singleton-Ressourcen ({@code #3436}).</p>
+ *
+ * <p>P1-Welle 8: {@link #addPair(long, RelationType, long)} macht {@code (RelationType, TargetEntity)}-Paare zum
+ * Archetype-Bestandteil; {@link #pairArchetypes(RelationType, long)} liefert genau die passenden Archetypes über einen
+ * Paar-Index ({@code #3450}). Welten mit eigenem ID-Raum ({@link #EcsWorld(int, int)}) stempeln ihre Handles mit der
+ * ID-Raum-Nummer und lehnen fremde Handles ab ({@code #3451}).</p>
  */
 public final class EcsWorld implements AutoCloseable {
 
     /** Anzahl Chunks pro Job bei {@link #forEachChunkParallel(long, Consumer, JobSystem)}. */
     public static final int PARALLEL_CHUNK_BATCH = 32;
 
+    /** Größte ID-Raum-Nummer einer isolierten Welt ({@code #3451}; Bit 7 ist {@link EntityHandle#FLAG_DEFERRED}). */
+    public static final int MAX_ID_SPACE = 0x7F;
+
     private static final int SLAB_BLOCKS = 64;
+    private static final long[] NO_PAIRS = new long[0];
 
     private final EntityRegistry registry;
     private final OffHeapBlockPool pool;
     private final Map<String, ComponentType> componentsByName = new LinkedHashMap<>();
     private final ComponentType[] componentsById = new ComponentType[ComponentType.MAX_COMPONENT_TYPES];
     private final Map<Long, Archetype> archetypesByMask = new HashMap<>();
+    private final Map<PairKey, Archetype> archetypesByPairs = new HashMap<>();
+    private final Map<Long, List<Archetype>> archetypesByPair = new HashMap<>();
+    private final Map<String, RelationType> relationsByName = new LinkedHashMap<>();
+    private final int idSpace;
     private final List<Archetype> archetypes = new ArrayList<>();
     private final Archetype[] archetypeOf;
     private final int[] slotOf;
@@ -49,6 +63,8 @@ public final class EcsWorld implements AutoCloseable {
     long componentCopies;
     /** Anzahl Archetype-Auflösungen über die Masken-Map (Diagnose, {@code #3429}). */
     long archetypeLookups;
+    /** Anzahl bei Paar-Queries besuchter Archetypes (Diagnose, {@code #3450}). */
+    long pairArchetypeVisits;
 
     /**
      * Erzeugt eine Welt mit {@link EntityRegistry#DEFAULT_CAPACITY} Entity-Slots.
@@ -64,6 +80,22 @@ public final class EcsWorld implements AutoCloseable {
      * @throws IllegalArgumentException wenn {@code maxEntities < 1}
      */
     public EcsWorld(int maxEntities) {
+        this(maxEntities, 0);
+    }
+
+    /**
+     * Erzeugt eine Welt mit eigenem ID-Raum ({@code #3451}): alle Handles tragen {@code idSpace} im Flag-Byte;
+     * Handles anderer ID-Räume gelten in dieser Welt als nicht lebendig.
+     *
+     * @param maxEntities maximale Anzahl Entity-Slots
+     * @param idSpace     ID-Raum-Nummer ({@code 0..}{@link #MAX_ID_SPACE}; {@code 0} = Standardwelt)
+     * @throws IllegalArgumentException wenn {@code maxEntities < 1} oder {@code idSpace} außerhalb des Bereichs
+     */
+    public EcsWorld(int maxEntities, int idSpace) {
+        if (idSpace < 0 || idSpace > MAX_ID_SPACE) {
+            throw new IllegalArgumentException("idSpace out of range: " + idSpace);
+        }
+        this.idSpace = idSpace;
         this.registry = new EntityRegistry(maxEntities);
         this.pool = new OffHeapBlockPool(ArchetypeChunk.CHUNK_BYTES, ArchetypeChunk.CHUNK_ALIGNMENT, SLAB_BLOCKS);
         this.archetypeOf = new Archetype[maxEntities];
@@ -113,6 +145,131 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
+     * Liefert die ID-Raum-Nummer dieser Welt ({@code #3451}).
+     *
+     * @return ID-Raum ({@code 0} = Standardwelt)
+     */
+    public int idSpace() {
+        return idSpace;
+    }
+
+    /**
+     * Registriert (oder liefert) einen Relationstyp ({@code #3450}); IDs werden ab 1 in Registrierungsreihenfolge
+     * vergeben.
+     *
+     * @param name eindeutiger Name (z. B. {@code ChildOf})
+     * @return Relationstyp
+     * @throws IllegalArgumentException bei mehr als {@link RelationType#MAX_RELATION_TYPES} Relationstypen
+     */
+    public RelationType relation(String name) {
+        RelationType existing = relationsByName.get(name);
+        if (existing != null) {
+            return existing;
+        }
+        RelationType relation = new RelationType(relationsByName.size() + 1, name);
+        relationsByName.put(name, relation);
+        return relation;
+    }
+
+    /**
+     * Fügt das Paar {@code (relation, target)} hinzu und verschiebt die Entity in den Archetype mit diesem Paar
+     * ({@code #3450}).
+     *
+     * @param handle   Entity
+     * @param relation Relationstyp dieser Welt
+     * @param target   lebendes Ziel dieser Welt
+     * @return {@code true}, wenn das Paar neu ist
+     * @throws IllegalArgumentException wenn Entity oder Ziel nicht leben
+     */
+    public boolean addPair(long handle, RelationType relation, long target) {
+        Archetype current = requireArchetype(handle);
+        requireArchetype(target);
+        long pair = relation.pair(target);
+        long[] pairs = current.pairArray();
+        int at = Arrays.binarySearch(pairs, pair);
+        if (at >= 0) {
+            return false;
+        }
+        int insert = -at - 1;
+        long[] next = new long[pairs.length + 1];
+        System.arraycopy(pairs, 0, next, 0, insert);
+        next[insert] = pair;
+        System.arraycopy(pairs, insert, next, insert + 1, pairs.length - insert);
+        move(handle, current, archetype(current.mask(), next));
+        return true;
+    }
+
+    /**
+     * Entfernt das Paar {@code (relation, target)} ({@code #3450}).
+     *
+     * @param handle   Entity
+     * @param relation Relationstyp
+     * @param target   Ziel (darf bereits zerstört sein)
+     * @return {@code true}, wenn das Paar vorhanden war
+     * @throws IllegalArgumentException wenn die Entity nicht lebt
+     */
+    public boolean removePair(long handle, RelationType relation, long target) {
+        Archetype current = requireArchetype(handle);
+        long[] pairs = current.pairArray();
+        int at = Arrays.binarySearch(pairs, relation.pair(target));
+        if (at < 0) {
+            return false;
+        }
+        long[] next = new long[pairs.length - 1];
+        System.arraycopy(pairs, 0, next, 0, at);
+        System.arraycopy(pairs, at + 1, next, at, next.length - at);
+        move(handle, current, archetype(current.mask(), next));
+        return true;
+    }
+
+    /**
+     * Prüft, ob eine Entity das Paar {@code (relation, target)} besitzt ({@code #3450}).
+     *
+     * @param handle   Entity
+     * @param relation Relationstyp
+     * @param target   Ziel
+     * @return {@code true}, wenn lebendig und Paar vorhanden
+     */
+    public boolean hasPair(long handle, RelationType relation, long target) {
+        return isAlive(handle) && archetypeOf[EntityHandle.index(handle)].hasPair(relation.pair(target));
+    }
+
+    /**
+     * Liefert genau die Archetypes, die das Paar {@code (relation, target)} enthalten ({@code #3450}): ein
+     * Hash-Zugriff auf den Paar-Index, keine Prüfung anderer Archetypes.
+     *
+     * @param relation Relationstyp
+     * @param target   Ziel
+     * @return unveränderliche Sicht (leer, wenn kein Archetype das Paar trägt)
+     */
+    public List<Archetype> pairArchetypes(RelationType relation, long target) {
+        List<Archetype> matching = archetypesByPair.get(relation.pair(target));
+        return matching == null ? List.of() : Collections.unmodifiableList(matching);
+    }
+
+    /**
+     * Query nach {@code (relation, target)}: ruft {@code action} für jeden nicht-leeren Chunk der passenden
+     * Archetypes auf ({@code #3450}). Kosten O(MatchingArchetypes + Chunks); andere Archetypes werden nicht besucht.
+     *
+     * @param relation Relationstyp
+     * @param target   Ziel (z. B. Eltern-Entity bei {@code ChildOf})
+     * @param action   Chunk-Verarbeitung
+     */
+    public void forEachPairChunk(RelationType relation, long target, Consumer<ArchetypeChunk> action) {
+        List<Archetype> matching = archetypesByPair.get(relation.pair(target));
+        if (matching == null) {
+            return;
+        }
+        for (int a = 0; a < matching.size(); a++) {
+            Archetype archetype = matching.get(a);
+            pairArchetypeVisits++;
+            for (int c = 0; c < archetype.chunkCount(); c++) {
+                action.accept(archetype.chunk(c));
+            }
+        }
+    }
+
+    /**
      * Sucht einen registrierten Komponententyp per Name.
      *
      * @param name Name
@@ -156,7 +313,7 @@ public final class EcsWorld implements AutoCloseable {
      */
     public long spawnWithMask(long mask) {
         Archetype archetype = archetype(mask);
-        long handle = registry.spawn();
+        long handle = registry.spawn(idSpace);
         int index = EntityHandle.index(handle);
         archetypeOf[index] = archetype;
         slotOf[index] = archetype.append(handle);
@@ -170,7 +327,7 @@ public final class EcsWorld implements AutoCloseable {
      * @return {@code true}, wenn die Entity lebte
      */
     public boolean despawn(long handle) {
-        if (!registry.isAlive(handle)) {
+        if (!isAlive(handle)) {
             return false;
         }
         int index = EntityHandle.index(handle);
@@ -191,7 +348,7 @@ public final class EcsWorld implements AutoCloseable {
      * @return {@code true}, wenn lebendig
      */
     public boolean isAlive(long handle) {
-        return registry.isAlive(handle);
+        return EntityHandle.flags(handle) == idSpace && registry.isAlive(handle);
     }
 
     /**
@@ -209,7 +366,7 @@ public final class EcsWorld implements AutoCloseable {
         }
         Archetype target = current.addEdge(type.id());
         if (target == null) {
-            target = archetype(current.mask() | type.bit());
+            target = archetype(current.mask() | type.bit(), current.pairArray());
             current.linkAdd(type.id(), target);
         }
         move(handle, current, target);
@@ -231,7 +388,7 @@ public final class EcsWorld implements AutoCloseable {
         }
         Archetype target = current.removeEdge(type.id());
         if (target == null) {
-            target = archetype(current.mask() & ~type.bit());
+            target = archetype(current.mask() & ~type.bit(), current.pairArray());
             target.linkAdd(type.id(), current);
         }
         move(handle, current, target);
@@ -246,7 +403,7 @@ public final class EcsWorld implements AutoCloseable {
      * @return {@code true}, wenn lebendig und Komponente vorhanden
      */
     public boolean hasComponent(long handle, ComponentType type) {
-        return registry.isAlive(handle) && archetypeOf[EntityHandle.index(handle)].contains(type);
+        return isAlive(handle) && archetypeOf[EntityHandle.index(handle)].contains(type);
     }
 
     /**
@@ -499,8 +656,13 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     Archetype archetype(long mask) {
+        return archetype(mask, NO_PAIRS);
+    }
+
+    private Archetype archetype(long mask, long[] sortedPairs) {
         archetypeLookups++;
-        Archetype archetype = archetypesByMask.get(mask);
+        PairKey key = sortedPairs.length == 0 ? null : new PairKey(mask, sortedPairs);
+        Archetype archetype = key == null ? archetypesByMask.get(mask) : archetypesByPairs.get(key);
         if (archetype != null) {
             return archetype;
         }
@@ -513,8 +675,15 @@ public final class EcsWorld implements AutoCloseable {
                 types.add(componentsById[id]);
             }
         }
-        archetype = new Archetype(mask, types, this);
-        archetypesByMask.put(mask, archetype);
+        archetype = new Archetype(mask, sortedPairs, types, this);
+        if (key == null) {
+            archetypesByMask.put(mask, archetype);
+        } else {
+            archetypesByPairs.put(key, archetype);
+            for (long pair : sortedPairs) {
+                archetypesByPair.computeIfAbsent(pair, p -> new ArrayList<>()).add(archetype);
+            }
+        }
         archetypes.add(archetype);
         for (int q = 0; q < queries.size(); q++) {
             queries.get(q).offer(archetype);
@@ -530,7 +699,7 @@ public final class EcsWorld implements AutoCloseable {
      * @return Handle
      */
     long spawnUninitialized(Archetype archetype) {
-        long handle = registry.spawn();
+        long handle = registry.spawn(idSpace);
         int index = EntityHandle.index(handle);
         archetypeOf[index] = archetype;
         slotOf[index] = archetype.appendUninitialized(handle);
@@ -564,7 +733,7 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     private Archetype requireArchetype(long handle) {
-        if (!registry.isAlive(handle)) {
+        if (!isAlive(handle)) {
             throw new IllegalArgumentException("entity not alive: " + EntityHandle.format(handle));
         }
         return archetypeOf[EntityHandle.index(handle)];
@@ -599,5 +768,23 @@ public final class EcsWorld implements AutoCloseable {
         detach(index);
         archetypeOf[index] = to;
         slotOf[index] = newSlot;
+    }
+
+    /** Archetype-Schlüssel aus Maske und sortierten Paaren ({@code #3450}). */
+    private record PairKey(long mask, long[] pairs) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof PairKey other && other.mask == mask && Arrays.equals(other.pairs, pairs);
+        }
+
+        @Override
+        public int hashCode() {
+            return Long.hashCode(mask) * 31 + Arrays.hashCode(pairs);
+        }
+
+        @Override
+        public String toString() {
+            return "PairKey[" + mask + ", " + Arrays.toString(pairs) + "]";
+        }
     }
 }

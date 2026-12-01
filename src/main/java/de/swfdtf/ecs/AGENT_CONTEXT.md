@@ -10,6 +10,8 @@ P1-Welle 7 (`#3428`–`#3432`, `#3436`) ergänzt Sparse-Set-Tags, den Archetype-
 Change-Detection über Spalten-Versionsstempel, ein Value-Struct-Layout für Records und Singleton-Ressourcen mit RW-Locks.
 P1-Welle 7 Teil B (`#3437`, `#3438`, `#3441`–`#3443`, `#3445`) ergänzt die Phasen-Pipeline, lückenlose Kompaktierung,
 den Transform-Tree, Prefab-Klonen, Double-Buffered-Snapshots und deklarative `.vjava`-Systeme.
+P1-Welle 8 (`#3447`, `#3450`, `#3451`) ergänzt typisierte Frame-Event-Ströme mit Auto-Clear, First-Class-Relationen
+als Archetype-Bestandteil und isolierte Welten mit eigenem Scheduler und ID-Raum.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`OffHeapBlockPool` als Chunk-Speicher in `EcsWorld`/`Archetype`; `JobSystem` für `EcsWorld.forEachChunkParallel`)
@@ -58,6 +60,10 @@ den Transform-Tree, Prefab-Klonen, Double-Buffered-Snapshots und deklarative `.v
 | `VJavaSystemCompiler` | `final class` | `.vjava`-Compiler für `@EcsSystem`/`@Query`/`@Read`/`@Write`/`@After`/`@Before` + `@->{ … }<<` → Java-Quelltext → In-Memory-Bytecode (`#3445`). |
 | `VJavaSystemCompiler.SystemDeclaration` | `record` | Geparste System-Deklaration inkl. Body und Zeile. |
 | `VJavaSystemCompiler.CompiledSystems` | `record` | Quelltexte, Bytecode, Factory; `instantiate()` per `MethodHandle`. |
+| `EventStream<E>` | `final class` | Typisierter Frame-Event-Strom (`CollisionEvent`, `DialogTrigger` …) in Ring-Chunks je Tick, Auto-Clear nach 2 Ticks (`update`, `autoClearSystem`), Scheduler-Schlüssel `event:<Klasse>` (`#3447`). |
+| `EventStream.Reader<E>` | `final class` | Leser mit eigenem Sequenz-Cursor: liest jedes Event höchstens einmal (`read`, `missed`, `cursor`). |
+| `RelationType` | `record` | First-Class-Relation (`id` 1..255, `name`), Paar-Kodierung `pair(target)` = Relation-ID im Flag-Byte des Ziel-Handles (`#3450`). |
+| `IsolatedWorld` | `final class` | Isolierte Welt (Hauptszene, Minigame, UI-Preview, Background-Sim) mit eigener `EcsWorld` (eigener ID-Raum), eigener `PhasePipeline`; `tickParallel` je Welt auf eigenem Thread (`#3451`). |
 
 ## Öffentliche API-Signaturen
 
@@ -120,6 +126,9 @@ public final class Archetype {
     public int entityCount()
     public int columnOffset(ComponentType type)
     public int gapCount()                            // 0 dank Swap-and-Pop (#3438)
+    public int pairCount()                           // Relations-Paare im Archetype-Schlüssel (#3450)
+    public long pair(int index)                      // aufsteigend sortiert
+    public boolean hasPair(long pair)
 }
 ```
 
@@ -156,6 +165,15 @@ public final class EcsWorld implements AutoCloseable {
     public static final int PARALLEL_CHUNK_BATCH = 32;
     public EcsWorld()
     public EcsWorld(int maxEntities)
+    public static final int MAX_ID_SPACE = 0x7F;
+    public EcsWorld(int maxEntities, int idSpace)                       // eigener ID-Raum im Flag-Byte (#3451)
+    public int idSpace()
+    public RelationType relation(String name)                          // #3450
+    public boolean addPair(long handle, RelationType relation, long target)
+    public boolean removePair(long handle, RelationType relation, long target)
+    public boolean hasPair(long handle, RelationType relation, long target)
+    public List<Archetype> pairArchetypes(RelationType relation, long target)          // Paar-Index, O(1)
+    public void forEachPairChunk(RelationType relation, long target, Consumer<ArchetypeChunk> action)
     public ComponentType component(String name, int sizeBytes)
     public ComponentType floatComponent(String name, int floatCount)   // Heap-float[]-Spalte (#3423)
     public ComponentType componentType(String name)
@@ -438,6 +456,39 @@ public final class VJavaSystemCompiler {
 }
 ```
 
+### `EventStream`, `RelationType` & `IsolatedWorld` (P1-Welle 8)
+```java
+public final class EventStream<E> {
+    public static final int LIFETIME_TICKS = 2;
+    public static final int DEFAULT_CHUNK_EVENTS = 64;
+    public EventStream(Class<E> type); public EventStream(Class<E> type, int chunkEvents)
+    public static String accessKey(Class<?> type)    // "event:<Klasse>"
+    public Class<E> type(); public long tick(); public long nextSequence()
+    public long send(E event)                        // aktueller Tick
+    public int update()                              // Auto-Clear: Tick++ und Verfall nach 2 Ticks
+    public int liveCount(); public int retainedSlots(); public long expiredCount()
+    public Reader<E> reader()
+    public EcsSystem autoClearSystem()               // für SystemPhase.CLEANUP
+    public static final class Reader<E> { public int read(Consumer<? super E> action); public long missed(); public long cursor() }
+}
+
+public record RelationType(int id, String name) {
+    public static final int MAX_RELATION_TYPES = 255;
+    public long pair(long target)
+    public static int relationId(long pair)
+    public static long target(long pair)
+}
+
+public final class IsolatedWorld implements AutoCloseable {
+    public IsolatedWorld(String name, int idSpace, int maxEntities)    // idSpace 1..127
+    public String name(); public int idSpace(); public EcsWorld world(); public PhasePipeline pipeline()
+    public boolean owns(long handle); public long ticks()
+    public void tick(double deltaSeconds)
+    public static void tickParallel(double deltaSeconds, int tickCount, IsolatedWorld... worlds)
+    @Override public void close()
+}
+```
+
 ## Architektur-Hinweise
 - **Determinismus (`#3427`)**: Entity-IDs hängen nur vom Weltzustand vor dem Flush und den aufgezeichneten Kommandos ab
   (Flush-Reihenfolge Worker 0..n-1, LIFO-Recycling der Registry). Der Flush muss nach dem Join aller Worker erfolgen.
@@ -480,3 +531,16 @@ public final class VJavaSystemCompiler {
   übrigen Zeilen) und erzeugt Java-Quelltext → In-Memory-`javac` → Bytecode. Metadaten als `static final`-Konstanten,
   keine Laufzeit-Annotationen; `SystemScheduler.add(DeclarativeEcsSystem)` nutzt nur Interface-Aufrufe. Einzige
   dynamische Stelle: einmaliger Factory-Konstruktoraufruf per `MethodHandle` (kein `java.lang.reflect`).
+- **Event-Ströme (`#3447`)**: Jeder Ring-Chunk enthält nur Events eines Ticks; `update()` (Auto-Clear-System in
+  `CLEANUP`) verwirft Chunks mit `tick <= aktuell - 2` und nullt die Slots. Leser vor dem Sender lesen ein Event im
+  Folgetick, Leser danach im selben Tick — jeweils genau einmal. Sender/Auto-Clear deklarieren `accessKey` als Write,
+  Leser als Read.
+- **Relationen (`#3450`)**: Der Archetype-Schlüssel ist (Maske, sortierte Paare); paarlose Archetypes bleiben in der
+  Masken-Map. Ein Paar-Index (`Paar → Archetypes`) macht `(ChildOf, parent)`-Queries O(MatchingArchetypes).
+  Komponenten-Kanten erhalten die Paare. Ein zerstörtes Ziel entfernt keine Paare (Generation im Paar verhindert
+  Verwechslung mit einem recycelten Slot); `Prefab` kopiert keine Paare.
+- **Isolation (`#3451`)**: Welten mit `idSpace != 0` stempeln Handles mit dem ID-Raum (Flag-Byte) und lehnen fremde
+  Handles ab. Keine statischen, veränderlichen Zustände im Paket; `IsolatedWorldTest` prüft per Objektgraph, dass vier
+  Welten keine Lock-/Monitor-Objekte teilen, und per `ThreadMXBean`, dass die Welt-Threads in den Ticks weder
+  blockieren noch warten (Messfenster je Tick ab Tick 1; der erste Tick eines frischen Threads enthält JVM-internes
+  Linking).

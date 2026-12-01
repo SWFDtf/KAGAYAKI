@@ -301,6 +301,8 @@ public final class VJavaCoreInterpreter {
         private final Code target;
         private final String field;
         private int jump;
+        /** Quellzeile der Anweisung, aus der der Op stammt ({@code 0} = implizit, {@code #1038}). */
+        private int line;
 
         Op(int kind, Code expr, int slot, GlobalCell cell, Code target, String field) {
             this.kind = kind;
@@ -410,6 +412,72 @@ public final class VJavaCoreInterpreter {
         } else if (op.cell != null) {
             op.cell.value = value;
         }
+    }
+
+    /**
+     * Liefert die übersetzte Funktion zu einem qualifizierten Namen ({@code modul::name}, {@code #1038}).
+     *
+     * @param qualifiedName qualifizierter Name
+     * @return Funktion
+     * @throws ScriptExecutionException wenn der Name keine Top-Level-Funktion bezeichnet
+     */
+    FunctionCode functionCode(String qualifiedName) {
+        GlobalCell cell = cells.get(qualifiedName);
+        if (cell == null || !(cell.value instanceof Closure cl) || cl.env != null) {
+            throw new ScriptExecutionException("Keine Top-Level-Funktion: " + qualifiedName);
+        }
+        return cl.fn;
+    }
+
+    /**
+     * Liefert die kanonische Konstruktor-Beschreibung dieses Programms zu einer strukturell gleichen Beschreibung.
+     *
+     * @param descriptor Beschreibung (z. B. aus einem Schnappschuss)
+     * @return registrierte Instanz oder {@code descriptor}, falls unbekannt
+     */
+    VJavaAdtValue.Descriptor canonicalDescriptor(VJavaAdtValue.Descriptor descriptor) {
+        for (VJavaAdtValue.Descriptor known : descriptors.values()) {
+            if (known.equals(descriptor)) {
+                return known;
+            }
+        }
+        return descriptor;
+    }
+
+    /**
+     * Liefert die Quellzeile eines Ops ({@code 0} = unbekannt/implizit, {@code #1038}).
+     *
+     * @param fn Funktion
+     * @param pc Op-Index
+     * @return Zeile
+     */
+    static int lineOf(FunctionCode fn, int pc) {
+        return pc >= 0 && pc < fn.ops.length ? fn.ops[pc].line : 0;
+    }
+
+    /**
+     * Liefert die Anzahl der Ops einer Funktion.
+     *
+     * @param fn Funktion
+     * @return Op-Anzahl
+     */
+    static int opCount(FunctionCode fn) {
+        return fn.ops.length;
+    }
+
+    /**
+     * Liefert den Await-Op vor {@code pc} (das beim Fortsetzen zu bedienende Await, {@code #1038}).
+     *
+     * @param fn Funktion
+     * @param pc Programmzähler nach dem Await
+     * @return Op
+     * @throws ScriptExecutionException wenn vor {@code pc} kein Await liegt
+     */
+    static Object awaitOpBefore(FunctionCode fn, int pc) {
+        if (pc < 1 || pc > fn.ops.length || fn.ops[pc - 1].kind != OP_AWAIT) {
+            throw new ScriptExecutionException("Kein Await vor Op " + pc + " in " + fn.name);
+        }
+        return fn.ops[pc - 1];
     }
 
     CoroutineScheduler.Coroutine newCoroutine(String module, String function, Object... args) {
@@ -892,6 +960,17 @@ public final class VJavaCoreInterpreter {
         }
 
         void stmt(Stmt s) {
+            int first = ops.size();
+            stmtOps(s);
+            int line = s.pos() == null ? 0 : s.pos().line();
+            for (int i = first; i < ops.size(); i++) {
+                if (ops.get(i).line == 0) {
+                    ops.get(i).line = line;
+                }
+            }
+        }
+
+        private void stmtOps(Stmt s) {
             switch (s) {
                 case LetStmt l -> {
                     if (l.value() instanceof Await a) {

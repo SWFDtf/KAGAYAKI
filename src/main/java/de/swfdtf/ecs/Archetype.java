@@ -18,10 +18,16 @@ import java.util.List;
  * Remove-Kante zum Ziel-Archetype. Die erste Transition über eine Kante löst das Ziel einmalig über die
  * Masken-Map der Welt auf und cached es beidseitig; jede weitere Transition über dieselbe Kante ist ein
  * Array-Zugriff ohne Hash-Lookup und ohne Allokation.</p>
+ *
+ * <p>Relationen ({@code #3450}): Neben der Komponenten-Maske gehört eine sortierte Menge von
+ * {@code (RelationType, TargetEntity)}-Paaren ({@link RelationType#pair(long)}) zum Archetype-Schlüssel.</p>
  */
 public final class Archetype {
 
+    private static final long[] NO_PAIRS = new long[0];
+
     private final long mask;
+    private final long[] pairs;
     private final List<ComponentType> types;
     private final ComponentType[] typeArray;
     private final Archetype[] addEdges = new Archetype[ComponentType.MAX_COMPONENT_TYPES];
@@ -33,7 +39,12 @@ public final class Archetype {
     private final List<ArchetypeChunk> chunks = new ArrayList<>();
 
     Archetype(long mask, List<ComponentType> sortedTypes, EcsWorld world) {
+        this(mask, NO_PAIRS, sortedTypes, world);
+    }
+
+    Archetype(long mask, long[] sortedPairs, List<ComponentType> sortedTypes, EcsWorld world) {
         this.mask = mask;
+        this.pairs = sortedPairs.length == 0 ? NO_PAIRS : sortedPairs.clone();
         this.types = List.copyOf(sortedTypes);
         this.typeArray = types.toArray(new ComponentType[0]);
         this.world = world;
@@ -49,6 +60,35 @@ public final class Archetype {
      */
     public long mask() {
         return mask;
+    }
+
+    /**
+     * Liefert die Anzahl der Relations-Paare dieses Archetypes ({@code #3450}).
+     *
+     * @return Paar-Anzahl
+     */
+    public int pairCount() {
+        return pairs.length;
+    }
+
+    /**
+     * Liefert ein Relations-Paar (aufsteigend sortiert, {@code #3450}).
+     *
+     * @param index Paar-Index
+     * @return Paar-ID ({@link RelationType#pair(long)})
+     */
+    public long pair(int index) {
+        return pairs[index];
+    }
+
+    /**
+     * Prüft, ob der Archetype ein Relations-Paar enthält ({@code #3450}).
+     *
+     * @param pair Paar-ID ({@link RelationType#pair(long)})
+     * @return {@code true}, wenn enthalten
+     */
+    public boolean hasPair(long pair) {
+        return Arrays.binarySearch(pairs, pair) >= 0;
     }
 
     /**
@@ -150,6 +190,10 @@ public final class Archetype {
 
     EcsWorld world() {
         return world;
+    }
+
+    long[] pairArray() {
+        return pairs;
     }
 
     ComponentType[] typeArray() {

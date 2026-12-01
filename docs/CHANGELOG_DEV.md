@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 8 Teil A] ecs: Events, Relationen, isolierte Welten; state: Continuations, Schema-Migration, Input-Tapes (#1038, #1039, #1051, #3447, #3450, #3451)
+
+* **ecs (`#3447`, `#3450`, `#3451`)**: `EventStream` (Ring-Chunks, Lesen genau einmal im Fenster, Auto-Clear), `RelationType` + Paar-Archetypes (`(ChildOf, parent)` nur direkte Kinder in O(passende Archetypes)), `IsolatedWorld` (4 Welten parallel, 0 Cross-Talk, 0 gemeinsame Locks).
+* **state (`#1038`, `#1039`, `#1051`)**: `ScriptContinuation` (Save mitten in `await`-Schleife, Fortsetzung an der nächsten Zeile mit identischen Locals), `StructSchema` + `@Migrate` + `StructSchemaRegistry` (verlustfreie Feld-Umbenennung v1 → v2), `InputTape` (3.600-Tick-Replay bitgleich).
+
+---
+
 ## [P1-Welle 7 Teil B] ecs: Phasen, Kompaktierung, Hierarchie, Prefabs, Snapshots, deklarative Systeme (#3437, #3438, #3441–#3443, #3445)
 
 * **Ablauf (`#3437`, `#3443`)**: `SystemPhase`/`PhasePipeline` (6 Stufen mit Barriere + CommandBuffer-Flush), `WorldSnapshotBuffer` (lock-freier Doppelpuffer, 0 Tearing über 10.000 Frames).

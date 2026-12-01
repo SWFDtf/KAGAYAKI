@@ -93,6 +93,16 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `QuestTracker.Status` | `enum` | `INACTIVE`, `ACTIVE`, `COMPLETED`. |
 | `DeterministicWorld` | `final class` | P0-Welle 20 (`#5023`): deterministische Simulations-Schicht — fester Tick, `TickSystem`s in Registrierungsreihenfolge, Entitäten (Q16.16-Position/-Geschwindigkeit + Datenfeld) in aufsteigender Slot-Reihenfolge, SplitMix64-Zufall, 64-Bit-`stateHash`, festes Binär-Layout `KDW1` (`writeTo`/`readFrom`). |
 | `DeterministicWorld.TickSystem` | `@FunctionalInterface` | Spiellogik-System `tick(world, tick, input)`. |
+| `InputTape` | `final class` | P1-Welle 8 (`#1051`): deterministisches Input-Tape (Run-Length `(tick, mask)`), Bewegungs-Snapshots als rohe Float-Bits, Headless-`replay` mit Bit-Vergleich, Binärformat `KTP1` mit CRC32C. |
+| `InputTape.Simulation` | `interface` | Headless-Simulation (`step(tick, mask)`, `capture(float[])`). |
+| `InputTape.ReplayResult` | `record` | `ticks`, `snapshots`, `firstMismatch`, `finalState`, `bitExact()`. |
+| `StructSchema` | `record` | P1-Welle 8 (`#1039`): versioniertes Struct-/Enum-Schema (`kind`, `name`, `version`, `fields`) mit FNV-1a-64-`fingerprint` über die kanonische Form. |
+| `StructSchema.Kind` / `StructSchema.Field` | `enum` / `record` | `STRUCT`/`ENUM`; Feld (`name`, `type`). |
+| `Migrate` | `@interface` | Migrations-Hook `@Migrate(type, from, to)` auf `Map<String, Object> m(Map<String, Object>)` (`#1039`). |
+| `StructSchemaRegistry` | `final class` | Verankert Schema-Version + Fingerprint im Savegame (`toJson`), migriert beim Laden über die Hook-Kette und lehnt verlustbehaftete oder unversionierte Änderungen ab (`fromJson`) (`#1039`). |
+| `StructSchemaRegistry.Instance` / `SchemaMigrationException` | `record` / `class` | Struct-/Enum-Instanz (`type`, `fields`); Ladefehler. |
+| `ScriptContinuation` | `record` | P1-Welle 8 (`#1038`): serialisierbarer Schnappschuss laufender `async`-Coroutines (Async-Stack, Programmzähler, nächste Zeile, Slots), binär `KCNT1` und JSON, verlustfrei. |
+| `ScriptContinuation.CoroutineState` / `AdtValue` / `CoroutineRef` | `record` | Coroutine-Zustand; interpreterfreier Record-/Enum-Wert; Verweis auf eine Coroutine des Schnappschusses. |
 | `RollbackStateRing` | `final class` | P0-Welle 20 (`#5024`): Rollback-Snapshot-Ring der letzten N Ticks in einem Off-Heap-Pool (`allocateDirect`), Seiten-Copy-on-Write mit Referenzzählern, allokationsfreies `save`/`load`, Resave verwirft Zukunft. |
 
 ## Öffentliche API-Signaturen
@@ -629,3 +639,57 @@ public final class RollbackStateRing {
 - Gemessen (`RollbackStateRingTest`, unter JaCoCo): 64-KiB-Zustand Median ≈ 7 µs speichern / ≈ 3 µs laden.
 - `DeterministicWorld` vermeidet Gleitkomma vollständig; Hash-Gleichheit über getrennte JVMs (andere GC/JIT-Stufe/
   Locale/Zeitzone) prüft `DeterministicWorldTest` per Kindprozess.
+
+### P1-Welle 8: Continuations, Schema-Migration & Input-Tape (#1038, #1039, #1051)
+```java
+public record ScriptContinuation(long tick, List<CoroutineState> coroutines, List<Integer> active) {
+    public static final int MAGIC = 0x4B434E54, VERSION = 1;
+    public static final Object UNIT;
+    public record CoroutineState(String function, int state, int programCounter, int line, double sleepRemaining,
+                                 boolean awaitPending, int waiterId, int childId, boolean registered, Object result,
+                                 List<Object> slots)
+    public record AdtValue(String kind, String typeName, String ctorName, List<String> fieldNames, List<Object> values)
+    public record CoroutineRef(int id)
+    public byte[] toBytes(); public static ScriptContinuation fromBytes(byte[] data)
+    public String toJson(); public static ScriptContinuation fromJson(String json)
+}
+
+public record StructSchema(Kind kind, String name, int version, List<Field> fields) {
+    public enum Kind { STRUCT, ENUM }
+    public record Field(String name, String type)
+    public static StructSchema struct(String name, int version, String... namesAndTypes)
+    public static StructSchema enumeration(String name, int version, String... variants)
+    public List<String> fieldNames(); public String canonicalForm(); public String fingerprint()
+}
+
+@Retention(RUNTIME) @Target(METHOD)
+public @interface Migrate { String type(); int from(); int to(); }
+
+public final class StructSchemaRegistry {
+    public static final String FORMAT = "KSCHEMA1", VARIANT_FIELD = "$variant";
+    public record Instance(String type, Map<String, Object> fields)
+    public static final class SchemaMigrationException extends IllegalStateException
+    public StructSchemaRegistry register(StructSchema schema); public StructSchema schema(String type)
+    public StructSchemaRegistry migration(String type, int from, int to, UnaryOperator<Map<String, Object>> converter)
+    public StructSchemaRegistry registerMigrations(Object holder)       // @Migrate-Methoden
+    public String toJson(List<Instance> instances)
+    public List<Instance> fromJson(String json)
+}
+
+public final class InputTape {
+    public static final int MAGIC = 0x4B545031, VERSION = 1;
+    public interface Simulation { void step(long tick, long mask); void capture(float[] out); }
+    public record ReplayResult(long ticks, int snapshots, long firstMismatch, float[] finalState) { public boolean bitExact() }
+    public InputTape(int snapshotWidth)
+    public void record(long tick, long mask); public void recordSnapshot(long tick, float[] state)
+    public long maskAt(long tick); public long length(); public int runCount(); public int snapshotCount()
+    public int snapshotWidth()
+    public ReplayResult replay(Simulation simulation, long ticks)
+    public byte[] toBytes(); public static InputTape fromBytes(byte[] bytes)
+}
+```
+- `ScriptContinuation` ist interpreterunabhängig (das Paket darf `parser` nicht importieren); Erzeugen/Anwenden über
+  `de.swfdtf.parser.CoroutineScheduler.capture()`/`restore(...)`. Nicht serialisierbare Slot-Werte (Lambdas,
+  Builtins) werden beim Capture abgelehnt.
+- `@Migrate` ist das Java-Gegenstück zu `@migrate(from=1, to=2)`; die vJava-Syntax selbst wird vom Parser noch nicht
+  erkannt.
