@@ -1,0 +1,23 @@
+// ============================================================================
+// Multi-Instanz-Lobby (#5050): Server und Clients verbinden sich automatisch
+// und melden sich per RPC, bis alle Spieler da sind.
+// ============================================================================
+param string role
+param int port
+param int spieler
+
+@replicated int gemeldet = 0
+
+rpc melden():
+    $ gemeldet = gemeldet + 1
+    log "Spieler " + rpc.sender + " hat sich gemeldet"
+
+if role == "host":
+    host port
+else:
+    join "127.0.0.1", port
+await lobby.players == spieler
+log "Lobby voll: " + lobby.players + " Spieler, ich bin Spieler " + lobby.playerId
+rpc melden()
+await gemeldet == spieler
+log "alle verbunden: " + gemeldet

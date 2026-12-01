@@ -7,7 +7,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 - `de.swfdtf.graphics` (`GlfwWindow`, `IRenderPipeline`, `RenderMode`, `RenderPipeline2D`, `RenderPipeline3DStub`, `SceneGraph`, `WindowManager`) in `EngineApplication`
 - `de.swfdtf.math` (`Rect2f`) in `EngineApplication`
 - `de.swfdtf.core.api` (`IsolatedPlugin`, `PluginContext`, `PluginCapability`, `PluginSecurityException`, `RequiresCapability`) in `PluginModuleLayerLoader`, `PluginBytecodeVerifier`, `CapabilityServiceProxy` (P0-Welle 21)
-- Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.GL11`, `org.lwjgl.system.*` (`InputManager`, `EngineApplication`); `com.google.gson.*` (`ProjectDescriptor`, `KeybindingRemapper`); `org.joml.*` (`ImuFusionEstimator`); `org.lwjgl.glfw.GLFW`-Konstanten auch in `AccessibilityInputBus`.
+- Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.GL11`, `org.lwjgl.system.*` (`InputManager`, `EngineApplication`); `com.google.gson.*` (`ProjectDescriptor`, `KeybindingRemapper`); `org.joml.*` (`ImuFusionEstimator`); `org.lwjgl.glfw.GLFW`-Konstanten auch in `AccessibilityInputBus`; `org.lwjgl.opengl.GL11`/`GL30` (Extension-Abfrage) in `GpuFormatNegotiator`.
 
 ## Enthaltene Typen
 
@@ -159,6 +159,12 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `TickClock` | `final class` | P1-Welle 5 (`#5039`): Client-Tick-Synchronisation per Min-RTT-Offset-Schätzung (Fenster 32, geglättet) und P-Ratenregelung (±2 %) auf Server-Tick + Vorlauf, ohne harte Sprünge (Resync nur über Schwelle). Beleg: `TickClockTest`. |
 | `DesyncInspector` (+ `FieldDiff`, `WriteRecord`, `WriteLog`, `DesyncReport`) | `final class` / `record` / `final class` | P1-Welle 5 (`#5044`): feldweiser Tiefenvergleich zweier Zustände (Records, Arrays, Listen, Maps, Objekte; Gleitkomma bitgenau) und Zuordnung des letzten Schreibers (System + Callstack) per Pfad-Präfix. Beleg: `DesyncInspectorTest`. |
 | `AuthoritativeGameLoop` (+ `Simulation`, `SnapshotSink`, `Input`, `Config`, `Stats`) | `final class` / `interface` / `record` | P1-Welle 5 (`#5045`): headless Serverloop mit festem Tick (absolute Fristen, `parkNanos`), Eingabe-Ringpuffer je Client, relevanzbasierte Snapshots (Radius + gestaffelte Fern-Updates, Quickselect). Beleg: `AuthoritativeGameLoopTest`. |
+| `NetScriptBindings` (+ `ValueType`, `NetScriptException`, `Options`, `RunResult`, `Script`) | `final class` / `enum` / `RuntimeException` / `record`s / `final class` | P1-Welle 6 (`#5049`): Multiplayer-Skriptbefehle für `.vjava` (`param`, `@replicated`, `rpc`-Definition/-Aufruf, `host`, `join`, `await`, `log`, Lobby-Abfragen `lobby.*`, `rpc.sender`) mit statischer Typprüfung (Zeilennummern) und server-autoritativer TCP-Replikation; `main(...)` startet ein Skript als Prozess. Beispiel: Ressource `netscript/zwei_spieler_abstimmung.vjava`. |
+| `MultiClientLauncher` (+ `LogLine`, `SharedLogView`) | `final class` / `record` / `final class` | P1-Welle 6 (`#5050`): Ein-Klick-Start (`launchLocalSession(3)`, Studio-Palette `net.multiclient`) von Server + Clients als getrennte JVM-Prozesse mit automatischem Verbinden über den gemeldeten Port und gemeinsamer, zeitlich geordneter Log-Ansicht. |
+| `PathCanon` (+ `CaseCollision`) | `final class` / `record` | P1-Welle 6 (`#5433`): kanonische Pfade (Trenner, `.`/`..`, Unicode-NFC) und Erkennung von Groß-/Kleinschreibungs- bzw. NFC/NFD-Kollisionen (`CASE_COLLISION`) für Listen, `VfsSource` und Verzeichnisse; das Studio meldet sie über `VJavaLinter`. |
+| `SafeAreaProvider` (+ `Platform`, `Insets`, `DeviceProfile`) | `final class` / `enum` / `record`s | P1-Welle 6 (`#5444`): Safe-Area-Insets, Ausschnitte und Eckradien je Geräteprofil (`IPHONE_15_PRO`, `PIXEL_8`, `DESKTOP_1080P`), Letterbox-Abbildung in den logischen Canvas, `fit(...)` für UI-Anker und `overlapsUnsafe(...)`; `AdvDialogueScreen` wendet einen registrierten Service automatisch an. |
+| `PowerState` (+ `PowerSource`, `EffectQuality`, `Snapshot`, `Probe`) | `final class` / `enum`s / `record` / `@FunctionalInterface` | P1-Welle 6 (`#5445`): Energiezustandsmodell (Akku → 30 FPS, Netz → Monitorrate, Energiesparmodus/geringer Ladestand → niedrigere Effektqualität) mit Senken (z. B. `FramePacer::setTargetFps`) und System-Probe (`pmset`, Linux-sysfs). |
+| `GpuFormatNegotiator` (+ `Api`, `TextureFormat`, `Capabilities`, `Selection`) | `final class` / `enum`s / `record`s | P1-Welle 6 (`#5446`): Auswahlkette `BC7 → S3TC → ASTC → ETC2 → RGBA8` nach API/Version/Extensions, lädt die erste vorhandene Variante (`<basis>.<format>.ktx`/`.png`) aus einer `VfsSource` und protokolliert jeden Schritt unter Kategorie `GpuFormat`. |
 ## Öffentliche API-Signaturen
 
 ### `EngineMode`
@@ -1256,3 +1262,45 @@ public final class AuthoritativeGameLoop {
 - `#3446`: Der `TICKER`-Modus lässt einen Kern spinnen, solange der Profiler offen ist; `nanoTime()` direkt kostet auf
   macOS/aarch64 ≈ 16 ns. Der Stream ist ein eigenes Rahmenformat, nicht das native Tracy-Protokoll. `FrameProfiler` ist
   im `test`-Task von der JaCoCo-Instrumentierung ausgenommen (Sonden verfälschen die Overhead-Messung).
+
+### P1-Welle 6 (Teil A): Netz-Skripte, Multi-Instanz, Pfade, Safe Area, Energie, GPU-Formate (#5049, #5050, #5433, #5444, #5445, #5446)
+```java
+public final class NetScriptBindings {                                 // HOSTED_PREFIX = "HOSTED port=", DEFAULT_TIMEOUT = 20 s
+    public static Script compile(String name, String source)           // NetScriptException(line) bei Syntax-/Typfehler
+    public static void main(String[] args)                             // <skript.vjava> key=value… [--timeout=sek]
+    Script: String name(); Map<String, ValueType> parameterTypes(); Map<String, List<ValueType>> rpcSignatures()
+            RunResult run(Map<String, String> params, Options options)
+    record Options(Duration timeout, Consumer<String> log, IntConsumer onHosted); static Options defaults()
+    record RunResult(Map<String, Object> replicated, int playerId, boolean host, List<String> log)
+}
+public final class MultiClientLauncher implements AutoCloseable {     // LOBBY_RESOURCE, SERVER_SOURCE = "server"
+    public MultiClientLauncher([Duration scriptTimeout]); SharedLogView logView()
+    public SharedLogView launchLocalSession(int clientCount); SharedLogView launch(Path script, int clients, Map<String, String> extra)
+    public List<Process> processes(); boolean awaitAll(Duration); void close()
+    SharedLogView: append(String, String); addListener(Consumer<LogLine>); List<LogLine> lines(); List<String> linesFrom(String)
+                   boolean await(Predicate<LogLine>, int count, Duration)
+}
+public final class PathCanon {                                         // CASE_COLLISION = "CASE_COLLISION"
+    public static String canonical(String); String caseKey(String)
+    public static List<CaseCollision> findCaseCollisions(Collection<String>); scan(VfsSource); scan(Path)
+}
+public final class SafeAreaProvider {                                  // IPHONE_15_PRO, PIXEL_8, DESKTOP_1080P
+    public SafeAreaProvider(DeviceProfile[, float logicalW, float logicalH])
+    public Rect2f viewportPx(); safeRectPx(); safeRectLogical(); toDevicePx(Rect2f); fit(Rect2f); boolean overlapsUnsafe(Rect2f)
+}
+public final class PowerState {                                        // BATTERY_FRAME_LIMIT = 30, LOW_CHARGE_PERCENT = 20
+    public PowerState(int monitorHz, IntConsumer frameLimitSink, Consumer<EffectQuality> qualitySink)
+    public void update(Snapshot); void poll(Probe); int frameLimit(); EffectQuality effectQuality(); Snapshot snapshot()
+    public static Snapshot parsePmset(String batt, String settings); parseLinuxSysfs(Path); static Probe systemProbe()
+}
+public final class GpuFormatNegotiator {                               // LOG_CATEGORY = "GpuFormat"
+    public GpuFormatNegotiator(EngineLogger logger)
+    public Selection load(VfsSource archive, String basePath, Capabilities caps) throws IOException
+    public static String unsupportedReason(TextureFormat, Capabilities); static List<TextureFormat> supportedChain(Capabilities)
+    record Capabilities(Api, int major, int minor, Set<String> extensions); static Capabilities fromCurrentGlContext()
+}
+```
+- `#5049`: `core` darf `parser` nicht nutzen; die Netz-Befehle haben daher einen eigenen, vJava-ähnlichen Zeilenparser
+  (Einrückungsblöcke, `$`, `//`). RPCs laufen nur auf dem Host; Clients dürfen `@replicated` nicht direkt schreiben.
+- `#5433`: Auf case-insensitiven Dateisystemen (macOS/Windows) können `Bg.png` und `bg.png` nicht gleichzeitig auf der
+  Platte liegen; die Studio-Prüfung greift dort für Archive (`VfsSource`) und Pfadlisten, auf Linux auch für die Platte.

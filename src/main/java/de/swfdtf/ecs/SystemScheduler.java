@@ -26,8 +26,15 @@ import java.util.concurrent.Executor;
  *   <li>Batch-Bildung per längstem Pfad: Systeme eines Batches haben paarweise keine Kante und dürfen parallel
  *       laufen.</li>
  * </ol>
+ *
+ * <p>Singleton-Ressourcen ({@code #3436}): {@link ReadResource}/{@link WriteResource} gehen als Schlüssel
+ * {@link #resourceKey(Class)} in dieselbe Konfliktmatrix ein — mehrere Leser derselben Ressource landen im selben
+ * Parallel-Batch, ein Schreiber wird gegenüber allen Lesern und Schreibern serialisiert.</p>
  */
 public final class SystemScheduler {
+
+    /** Präfix der Ressourcen-Schlüssel in der Konfliktmatrix ({@code #3436}). */
+    public static final String RESOURCE_PREFIX = "resource:";
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private final List<String[]> explicitOrder = new ArrayList<>();
@@ -131,17 +138,41 @@ public final class SystemScheduler {
     }
 
     /**
-     * Registriert ein System mit Zugriffen aus seinen {@link Read}/{@link Write}-Annotationen.
+     * Liefert den Konfliktmatrix-Schlüssel einer Singleton-Ressource ({@code #3436}).
+     *
+     * @param resourceType Ressourcentyp
+     * @return {@link #RESOURCE_PREFIX} + voll qualifizierter Klassenname
+     */
+    public static String resourceKey(Class<?> resourceType) {
+        return RESOURCE_PREFIX + resourceType.getName();
+    }
+
+    /**
+     * Registriert ein System mit Zugriffen aus seinen {@link Read}/{@link Write}- und
+     * {@link ReadResource}/{@link WriteResource}-Annotationen.
      *
      * @param system System
      * @return dieser Scheduler
      * @throws IllegalArgumentException bei doppeltem Systemnamen
      */
     public SystemScheduler add(EcsSystem system) {
-        Read read = system.getClass().getAnnotation(Read.class);
-        Write write = system.getClass().getAnnotation(Write.class);
-        Set<String> reads = read == null ? Set.of() : Set.of(read.value());
-        Set<String> writes = write == null ? Set.of() : Set.of(write.value());
+        Class<?> type = system.getClass();
+        Read read = type.getAnnotation(Read.class);
+        Write write = type.getAnnotation(Write.class);
+        Set<String> reads = new TreeSet<>(read == null ? List.of() : List.of(read.value()));
+        Set<String> writes = new TreeSet<>(write == null ? List.of() : List.of(write.value()));
+        ReadResource readResource = type.getAnnotation(ReadResource.class);
+        WriteResource writeResource = type.getAnnotation(WriteResource.class);
+        if (readResource != null) {
+            for (Class<?> resource : readResource.value()) {
+                reads.add(resourceKey(resource));
+            }
+        }
+        if (writeResource != null) {
+            for (Class<?> resource : writeResource.value()) {
+                writes.add(resourceKey(resource));
+            }
+        }
         return add(system, reads, writes);
     }
 

@@ -16,6 +16,13 @@ import java.util.Arrays;
  * Heap-{@code float[]}-Spalte ({@link #floatColumn(ComponentType)}, Feld {@code f} der Zeile {@code r} an Index
  * {@code r * floatCount + f}). Schleifen über solche Spalten sind bounds-check-freundlich, werden von C2
  * vektorisiert und allokieren nichts (P0-Welle 9b: 1 Mio. Position/Velocity-Entities ≈ 0,5 ms statt ≈ 1,9 ms).</p>
+ *
+ * <p>Change-Detection ({@code #3431}): Jede Komponentenspalte trägt einen Versionsstempel
+ * ({@link #columnVersion(ComponentType)}) mit dem globalen Change-Tick der Welt ({@link EcsWorld#changeTick()})
+ * zum Zeitpunkt der letzten Schreiboperation. {@link #setFloat}/{@link #setInt}, strukturelle Änderungen (neue oder
+ * verschobene Zeilen) und {@link #floatColumnForWrite(ComponentType)} stempeln automatisch; wer über
+ * {@link #memory()} oder {@link #floatColumn(ComponentType)} direkt schreibt, ruft {@link #markChanged(ComponentType)}
+ * auf. Ein {@code Changed<T>}-Filter vergleicht nur diesen Stempel und berührt keine Entity-Spalte.</p>
  */
 public final class ArchetypeChunk {
 
@@ -28,10 +35,14 @@ public final class ArchetypeChunk {
     /** Alignment jeder Spalte innerhalb des Chunks in Bytes. */
     public static final int COLUMN_ALIGNMENT = 16;
 
+    private static final int SMALL_COPY_BYTES = 64;
+
     private final Archetype archetype;
     private final ByteBuffer memory;
     private final float[][] floatColumns = new float[ComponentType.MAX_COMPONENT_TYPES][];
+    private final long[] columnVersions = new long[ComponentType.MAX_COMPONENT_TYPES];
     private int size;
+    private long entityReads;
 
     ArchetypeChunk(Archetype archetype, ByteBuffer memory) {
         this.archetype = archetype;
@@ -105,6 +116,7 @@ public final class ArchetypeChunk {
      */
     public long entity(int row) {
         checkRow(row);
+        entityReads++;
         return memory.getLong(row * Long.BYTES);
     }
 
@@ -137,6 +149,44 @@ public final class ArchetypeChunk {
     }
 
     /**
+     * Liefert die Float-Spalte wie {@link #floatColumn(ComponentType)} und stempelt die Spalte vorab als geändert
+     * ({@link #markChanged(ComponentType)}).
+     *
+     * @param type Komponententyp mit {@link ComponentType#floatColumn()}
+     * @return Spalte
+     * @throws IllegalArgumentException wenn der Archetype den Typ nicht als Float-Spalte enthält
+     */
+    public float[] floatColumnForWrite(ComponentType type) {
+        float[] column = floatColumn(type);
+        markChanged(type);
+        return column;
+    }
+
+    /**
+     * Liefert den Versionsstempel einer Komponentenspalte: den Change-Tick der letzten Schreiboperation
+     * ({@code #3431}); {@code 0}, wenn nie geschrieben.
+     *
+     * @param type Komponententyp
+     * @return Versionsstempel
+     */
+    public long columnVersion(ComponentType type) {
+        return columnVersions[type.id()];
+    }
+
+    /**
+     * Stempelt eine Komponentenspalte mit dem aktuellen Change-Tick der Welt ({@code #3431}).
+     *
+     * @param type Komponententyp
+     * @throws IllegalArgumentException wenn der Archetype den Typ nicht enthält
+     */
+    public void markChanged(ComponentType type) {
+        if (!archetype.contains(type)) {
+            throw new IllegalArgumentException("archetype does not contain " + type.name());
+        }
+        columnVersions[type.id()] = archetype.world().changeTick();
+    }
+
+    /**
      * Liest ein {@code float}-Feld einer Komponente.
      *
      * @param type       Komponententyp
@@ -162,9 +212,10 @@ public final class ArchetypeChunk {
     public void setFloat(ComponentType type, int row, int floatIndex, float value) {
         if (type.floatColumn()) {
             floatColumn(type)[heapIndex(type, row, floatIndex)] = value;
-            return;
+        } else {
+            memory.putFloat(fieldOffset(type, row, floatIndex * Float.BYTES, Float.BYTES), value);
         }
-        memory.putFloat(fieldOffset(type, row, floatIndex * Float.BYTES, Float.BYTES), value);
+        columnVersions[type.id()] = archetype.world().changeTick();
     }
 
     /**
@@ -196,6 +247,7 @@ public final class ArchetypeChunk {
             return;
         }
         memory.putInt(fieldOffset(type, row, intIndex * Integer.BYTES, Integer.BYTES), value);
+        columnVersions[type.id()] = archetype.world().changeTick();
     }
 
     int appendRow(long handle) {
@@ -212,20 +264,44 @@ public final class ArchetypeChunk {
         size--;
     }
 
+    long entityReads() {
+        return entityReads;
+    }
+
     void copyComponent(ComponentType type, int fromRow, ArchetypeChunk target, int targetRow) {
+        EcsWorld world = archetype.world();
+        world.componentCopies++;
+        target.columnVersions[type.id()] = world.changeTick();
         if (type.floatColumn()) {
             int floats = type.floatCount();
-            System.arraycopy(floatColumns[type.id()], fromRow * floats, target.floatColumns[type.id()],
-                    targetRow * floats, floats);
+            float[] from = floatColumns[type.id()];
+            float[] to = target.floatColumns[type.id()];
+            int src = fromRow * floats;
+            int dst = targetRow * floats;
+            if (floats <= SMALL_COPY_BYTES / Float.BYTES) {
+                for (int i = 0; i < floats; i++) {
+                    to[dst + i] = from[src + i];
+                }
+            } else {
+                System.arraycopy(from, src, to, dst, floats);
+            }
             return;
         }
         int bytes = type.sizeBytes();
         int src = archetype.columnOffset(type) + fromRow * bytes;
         int dst = target.archetype.columnOffset(type) + targetRow * bytes;
+        if (bytes <= SMALL_COPY_BYTES && (bytes & (Integer.BYTES - 1)) == 0) {
+            // Kleine Komponenten: Int-Kopie statt Bulk-Put (spart dessen Prüf- und Aufrufkosten).
+            for (int i = 0; i < bytes; i += Integer.BYTES) {
+                target.memory.putInt(dst + i, memory.getInt(src + i));
+            }
+            return;
+        }
         target.memory.put(dst, memory, src, bytes);
     }
 
     void clearComponent(ComponentType type, int row) {
+        columnVersions[type.id()] = archetype.world().changeTick();
         if (type.floatColumn()) {
             int floats = type.floatCount();
             Arrays.fill(floatColumns[type.id()], row * floats, row * floats + floats, 0.0f);
@@ -233,7 +309,11 @@ public final class ArchetypeChunk {
         }
         int bytes = type.sizeBytes();
         int base = archetype.columnOffset(type) + row * bytes;
-        for (int i = 0; i < bytes; i++) {
+        int i = 0;
+        for (; i + Integer.BYTES <= bytes; i += Integer.BYTES) {
+            memory.putInt(base + i, 0);
+        }
+        for (; i < bytes; i++) {
             memory.put(base + i, (byte) 0);
         }
     }

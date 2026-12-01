@@ -54,6 +54,8 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-core:5.14.2'
     testImplementation 'org.mockito:mockito-junit-jupiter:5.14.2'
+    // jqwik 1.9.2 (EPL-2.0): Property-Based-Testing (#3229), nur Test-Classpath, nicht im ausgelieferten JAR.
+    testImplementation 'net.jqwik:jqwik:1.9.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -132,14 +134,20 @@ tasks.withType(Javadoc).configureEach {
     options.addBooleanOption('Werror', true)
 }
 
+// jqwik-Fehlerdatenbank (#3229) nach build/ statt ins Projektwurzelverzeichnis.
+tasks.withType(Test).configureEach {
+    systemProperty 'jqwik.database', layout.buildDirectory.file('jqwik-database').get().asFile.path
+}
+
 test {
     useJUnitPlatform()
     // Mutation-Gate (#3227, ~40 s) und Fuzz-Dauer (#3223) per Gradle-Property steuerbar.
     systemProperty 'kagayaki.skipMutationGate', project.hasProperty('skipMutationGate').toString()
     systemProperty 'kagayaki.fuzzSeconds', (project.findProperty('fuzzTestSeconds') ?: '4').toString()
-    // #3446: Profiler-Hot-Path nicht mit JaCoCo-Sonden instrumentieren (verfälscht die Overhead-Messung).
+    // #3446/#3428: Hot-Paths nicht mit JaCoCo-Sonden instrumentieren (verfälscht die Laufzeitmessung).
     jacoco {
-        excludes = ['de.swfdtf.core.FrameProfiler', 'de.swfdtf.core.FrameProfiler$*']
+        excludes = ['de.swfdtf.core.FrameProfiler', 'de.swfdtf.core.FrameProfiler$*', 'de.swfdtf.ecs.SparseTagStorage',
+                    'de.swfdtf.ecs.SparseTagStorageTest']
     }
     testLogging {
         events 'passed', 'skipped', 'failed'

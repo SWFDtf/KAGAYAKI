@@ -13,20 +13,31 @@ import java.util.List;
  * Entity des Archetypes); leere Chunks gehen sofort an den {@link OffHeapBlockPool} zurück. Heap-Float-Spalten
  * ({@link ComponentType#floatColumn()}) zählen zum 16-KiB-Budget der Chunk-Kapazität, belegen aber keinen
  * Off-Heap-Spaltenbereich.</p>
+ *
+ * <p>Archetype-Graph ({@code #3429}): Jeder Archetype hält je Komponenten-Bit eine direkte Add- und eine
+ * Remove-Kante zum Ziel-Archetype. Die erste Transition über eine Kante löst das Ziel einmalig über die
+ * Masken-Map der Welt auf und cached es beidseitig; jede weitere Transition über dieselbe Kante ist ein
+ * Array-Zugriff ohne Hash-Lookup und ohne Allokation.</p>
  */
 public final class Archetype {
 
     private final long mask;
     private final List<ComponentType> types;
+    private final ComponentType[] typeArray;
+    private final Archetype[] addEdges = new Archetype[ComponentType.MAX_COMPONENT_TYPES];
+    private final Archetype[] removeEdges = new Archetype[ComponentType.MAX_COMPONENT_TYPES];
+    private final EcsWorld world;
     private final int[] columnOffsets = new int[ComponentType.MAX_COMPONENT_TYPES];
     private final int chunkCapacity;
     private final OffHeapBlockPool pool;
     private final List<ArchetypeChunk> chunks = new ArrayList<>();
 
-    Archetype(long mask, List<ComponentType> sortedTypes, OffHeapBlockPool pool) {
+    Archetype(long mask, List<ComponentType> sortedTypes, EcsWorld world) {
         this.mask = mask;
         this.types = List.copyOf(sortedTypes);
-        this.pool = pool;
+        this.typeArray = types.toArray(new ComponentType[0]);
+        this.world = world;
+        this.pool = world.chunkPool();
         Arrays.fill(columnOffsets, -1);
         this.chunkCapacity = computeLayout(types, columnOffsets);
     }
@@ -113,17 +124,70 @@ public final class Archetype {
         return offset;
     }
 
+    EcsWorld world() {
+        return world;
+    }
+
+    ComponentType[] typeArray() {
+        return typeArray;
+    }
+
+    /**
+     * Liefert die gecachte Add-Kante für ein Komponenten-Bit oder {@code null}, wenn noch nicht aufgelöst.
+     *
+     * @param typeId Komponenten-ID
+     * @return Ziel-Archetype oder {@code null}
+     */
+    Archetype addEdge(int typeId) {
+        return addEdges[typeId];
+    }
+
+    /**
+     * Liefert die gecachte Remove-Kante für ein Komponenten-Bit oder {@code null}, wenn noch nicht aufgelöst.
+     *
+     * @param typeId Komponenten-ID
+     * @return Ziel-Archetype oder {@code null}
+     */
+    Archetype removeEdge(int typeId) {
+        return removeEdges[typeId];
+    }
+
+    /**
+     * Verknüpft {@code this --add(typeId)--> target} und die Gegenkante {@code target --remove(typeId)--> this}.
+     *
+     * @param typeId Komponenten-ID
+     * @param target Archetype mit zusätzlichem Bit
+     */
+    void linkAdd(int typeId, Archetype target) {
+        addEdges[typeId] = target;
+        target.removeEdges[typeId] = this;
+    }
+
     int append(long handle) {
-        ArchetypeChunk last = chunks.isEmpty() ? null : chunks.get(chunks.size() - 1);
+        int slot = appendUninitialized(handle);
+        ArchetypeChunk last = chunks.get(chunks.size() - 1);
+        int row = slot % chunkCapacity;
+        for (int t = 0; t < typeArray.length; t++) {
+            last.clearComponent(typeArray[t], row);
+        }
+        return slot;
+    }
+
+    /**
+     * Hängt eine Zeile an, ohne die Komponentenspalten zu nullen (der Aufrufer beschreibt jede Spalte selbst).
+     *
+     * @param handle Entity-Handle
+     * @return globale Zeile ({@code chunkIndex * chunkCapacity + row})
+     */
+    int appendUninitialized(long handle) {
+        int count = chunks.size();
+        ArchetypeChunk last = count == 0 ? null : chunks.get(count - 1);
         if (last == null || last.isFull()) {
             last = new ArchetypeChunk(this, pool.acquire());
             chunks.add(last);
+            count++;
         }
-        int row = last.appendRow(handle);
-        for (ComponentType type : types) {
-            last.clearComponent(type, row);
-        }
-        return (chunks.size() - 1) * chunkCapacity + row;
+        return (count - 1) * chunkCapacity + last.appendRow(handle);
     }
 
     /**
@@ -141,8 +205,8 @@ public final class Archetype {
         if (slot != lastSlot) {
             ArchetypeChunk target = chunks.get(slot / chunkCapacity);
             int targetRow = slot % chunkCapacity;
-            for (ComponentType type : types) {
-                lastChunk.copyComponent(type, lastRow, target, targetRow);
+            for (int t = 0; t < typeArray.length; t++) {
+                lastChunk.copyComponent(typeArray[t], lastRow, target, targetRow);
             }
             moved = lastChunk.entity(lastRow);
             target.setEntity(targetRow, moved);

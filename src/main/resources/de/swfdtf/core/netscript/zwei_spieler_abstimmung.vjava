@@ -1,0 +1,40 @@
+// ============================================================================
+// Zwei-Spieler-Abstimmung (#5049): Dasselbe Skript läuft auf Host und Client,
+// ganz ohne Java-Code. Start z. B. per
+//   NetScriptBindings zwei_spieler_abstimmung.vjava role=host port=0 stimme=true
+// ============================================================================
+param string role
+param int port
+param bool stimme
+
+@replicated string frage = "Sollen wir den Zwergen helfen?"
+@replicated int ja = 0
+@replicated int nein = 0
+@replicated int abgegeben = 0
+@replicated string ergebnis = "offen"
+
+// RPCs laufen immer auf dem Host (Server-Autorität).
+rpc abstimmen(bool dafuer):
+    if dafuer:
+        $ ja = ja + 1
+    else:
+        $ nein = nein + 1
+    $ abgegeben = abgegeben + 1
+    log "Stimme von Spieler " + rpc.sender + " erhalten"
+    if abgegeben == 2:
+        if ja > nein:
+            $ ergebnis = "angenommen"
+        elif nein > ja:
+            $ ergebnis = "abgelehnt"
+        else:
+            $ ergebnis = "unentschieden"
+
+if role == "host":
+    host port
+else:
+    join "127.0.0.1", port
+await lobby.players == 2
+log "Spieler " + lobby.playerId + " stimmt ab: " + frage
+rpc abstimmen(stimme)
+await ergebnis != "offen"
+log "Ergebnis: " + ergebnis + " (" + ja + " ja / " + nein + " nein)"

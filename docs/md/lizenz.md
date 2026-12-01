@@ -41,3 +41,4 @@ KAGAYAKI nutzt folgende bewährte Open-Source-Bibliotheken (Stand `build.gradle`
 | Gson | 2.11.0 | Lesen und Schreiben von JSON-Daten | Apache-2.0 |
 | JUnit Jupiter | 6.0.0 | Automatisierte Tests (Entwicklung) | EPL-2.0 |
 | JMH (OpenJDK Java Microbenchmark Harness) | 1.37 | Benchmarks `./gradlew jmhBench` (nur Entwicklung, nicht ausgeliefert) | GPL-2.0 mit Classpath Exception |
+| jqwik | 1.9.2 | Property-Based-Tests (Entwicklung, nicht ausgeliefert) | EPL-2.0 |

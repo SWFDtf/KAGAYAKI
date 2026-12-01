@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import de.swfdtf.core.PathCanon;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.Mesh3D;
 import de.swfdtf.graphics.ObjectMotionController;
@@ -23,6 +24,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -166,7 +168,7 @@ public final class VJavaLinter {
 
         try {
             VJavaAst.ProjectAst project = ProjectScanner.scan(normalizedRoot);
-            return lint(project, strictI18n);
+            return withCaseCollisionChecks(lint(project, strictI18n), normalizedRoot);
         } catch (VJavaParseException parseEx) {
             return createReport(List.of(new LintIssue(
                     Severity.ERROR,
@@ -1945,6 +1947,50 @@ public final class VJavaLinter {
             return s.substring(1, s.length() - 1);
         }
         return s;
+    }
+
+    /**
+     * Wandelt Groß-/Kleinschreibungskollisionen ({@code #5433}, {@link PathCanon}) in
+     * {@link Severity#WARNING}-Diagnosen mit Code {@value PathCanon#CASE_COLLISION} um.
+     *
+     * @param projectRelativePaths projektrelative Dateipfade (Datei-Listing oder Archivinhalt)
+     * @return eine Warnung je Kollisionsgruppe
+     */
+    public static List<LintIssue> caseCollisionIssues(Collection<String> projectRelativePaths) {
+        return toCaseCollisionIssues(PathCanon.findCaseCollisions(projectRelativePaths));
+    }
+
+    private static List<LintIssue> toCaseCollisionIssues(List<PathCanon.CaseCollision> collisions) {
+        List<LintIssue> issues = new ArrayList<>();
+        for (PathCanon.CaseCollision collision : collisions) {
+            issues.add(new LintIssue(Severity.WARNING, PathCanon.CASE_COLLISION, collision.message(),
+                    collision.paths().get(0), 0));
+        }
+        return issues;
+    }
+
+    /**
+     * Ergänzt einen Bericht um {@value PathCanon#CASE_COLLISION}-Warnungen für alle Dateien unter
+     * {@code projectRoot} ({@code #5433}).
+     *
+     * @param base        bisheriger Bericht
+     * @param projectRoot Projektwurzel
+     * @return erweiterter Bericht (unverändert, wenn keine Kollision oder die Wurzel nicht lesbar ist)
+     */
+    public static LintReport withCaseCollisionChecks(LintReport base, Path projectRoot) {
+        Objects.requireNonNull(base, "base must not be null");
+        List<LintIssue> extra;
+        try {
+            extra = toCaseCollisionIssues(PathCanon.scan(projectRoot));
+        } catch (IOException | UncheckedIOException ex) {
+            return base;
+        }
+        if (extra.isEmpty()) {
+            return base;
+        }
+        List<LintIssue> merged = new ArrayList<>(base.issues());
+        merged.addAll(extra);
+        return createReport(merged);
     }
 
     private static LintReport createReport(List<LintIssue> issues) {

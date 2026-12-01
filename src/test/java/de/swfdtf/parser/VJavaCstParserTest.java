@@ -109,7 +109,7 @@ class VJavaCstParserTest {
         try (Stream<Path> walk = Files.walk(root)) {
             List<Path> files = walk.filter(p -> p.toString().endsWith(".vjava"))
                     .filter(p -> !root.relativize(p).toString().replace('\\', '/').matches("(.*/)?(build|\\.gradle|"
-                            + "plugin|node_modules)/.*"))
+                            + "plugin|node_modules|netscript)/.*")) // netscript: eigene Netz-Befehle (#5049)
                     .sorted().toList();
             for (Path p : files) {
                 out.add(Files.readString(p, StandardCharsets.UTF_8));

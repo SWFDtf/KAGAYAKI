@@ -12,6 +12,7 @@ import de.swfdtf.core.EngineVersion;
 import de.swfdtf.core.EventSubscription;
 import de.swfdtf.core.InputLatencyTracker;
 import de.swfdtf.core.InputManager;
+import de.swfdtf.core.MultiClientLauncher;
 import de.swfdtf.core.PluginRegistry;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.core.StudioBridge;
@@ -708,6 +709,20 @@ public final class StudioWindowController implements StudioBridge {
                 "help.shortcuts", "Keyboard Shortcuts", "Help", "F1", this::toggleShortcutOverlay));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "qa.preflight", "Run Release PreFlight", "Release", "", this::runPreFlightCheck));
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "net.multiclient", "Multi-Instanz-Test (Server + 3 Clients)", "Network", "",
+                this::launchMultiClientTest));
+    }
+
+    /** Ein-Klick-Multi-Instanz-Test ({@code #5050}): Server + 3 Clients, Ausgaben in der Studio-Log-Konsole. */
+    private void launchMultiClientTest() {
+        MultiClientLauncher launcher = new MultiClientLauncher();
+        launcher.logView().addListener(line -> api.getLogger().info("MultiClient", line.format()));
+        try {
+            launcher.launchLocalSession(3);
+        } catch (IOException ex) {
+            api.getLogger().error("Studio", "Multi-Instanz-Test konnte nicht starten: " + ex.getMessage(), ex);
+        }
     }
 
     private void buildShortcutOverlayUi() {
@@ -1131,7 +1146,8 @@ public final class StudioWindowController implements StudioBridge {
         if (Files.isDirectory(projectRoot)) {
             try {
                 this.lastScannedAst = ProjectScanner.scan(projectRoot);
-                this.lastLintReport = VJavaLinter.lint(this.lastScannedAst);
+                this.lastLintReport = VJavaLinter.withCaseCollisionChecks(
+                        VJavaLinter.lint(this.lastScannedAst), projectRoot);
             } catch (de.swfdtf.parser.VJavaParseException | IllegalArgumentException ex) {
                 this.lastScannedAst = null;
                 this.lastLintReport = VJavaLinter.lint(projectRoot);

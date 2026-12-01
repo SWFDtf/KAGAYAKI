@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 6 Teil A + P1-7 Teil A] core: Netz-Skripte, Multi-Client, Plattform; ecs: Tags, Queries, Change-Detection, Ressourcen; jqwik (#3229, #3428, #3430–#3432, #3436, #5049, #5050, #5433, #5444–#5446; offen: #3429)
+
+* **Arbeitsweise:** agy war ~3 h nicht verfügbar → 2 Claude-Subagenten.
+* **core (`#5049`, `#5050`)**: `NetScriptBindings` (Netz-Skripte mit `@replicated`/`rpc` ohne Java-Code, echtes TCP), `MultiClientLauncher` (Server + 3 Clients per Klick, Studio-Befehl `net.multiclient`).
+* **Plattform (`#5433`, `#5444`–`#5446`)**: `PathCanon` + Linter-Warnung `CASE_COLLISION`, `SafeAreaProvider` (Notch-/Gestenleisten-Profile, Textbox in `AdvDialogueScreen`), `PowerState` (Akku → 30 FPS), `GpuFormatNegotiator` (BC7 → S3TC → ASTC → ETC2 → RGBA8 mit Log-Kette, GPU-Test).
+* **ecs (`#3428`, `#3430`–`#3432`, `#3436`)**: `SparseTagStorage` (100.000 Tag-Wechsel < 0,4 ms), `QueryDescriptor`/`EcsQuery` (Archetype-Matching nur bei Erzeugung), Change-Detection je Spalte, `ValueStructLayout`/`StructArray` (C-ABI-Alignment), `ResourceRegistry` mit `@ReadResource`/`@WriteResource`.
+* **jqwik 1.9.2** (vom Nutzer freigegeben, nur `testImplementation`): `#3229` mit 5 × 10.000 Stichproben belegt.
+* **Offen:** `#3429` (volle Entity-Migration ≈ 28 ns > 15 ns).
+
+---
+
 ## [P1-Welle 4 Teil B + P1-5] core: Robustheit, Nebenläufigkeit, Speicher, Netz-Takt (#3230, #3233–#3235, #3242, #3249, #3433, #3434, #3439, #3440, #3446, #3449, #5039, #5044, #5045; offen: #3229, #3245, #3444)
 
 * **Robustheit (`#3230`, `#3233`, `#3234`, `#3235`, `#3242`)**: `SweptCollision2D` + Physik-Property-Tests (5.000 Läufe), `SoakTestRunner` (100.000 Ticks, Heap-Steigung ≈ 0 MB/h), `NativeResourceLeakDetector` (DirectBuffer/GL-Texturen, Hooks in `Texture`), `ModScriptSandbox` (25/25 Escape-Vektoren blockiert), `DeterministicReplayHarness` (Golden-Checksummen über CPU-Architekturen).

@@ -19,6 +19,11 @@ import java.util.function.Consumer;
  * deterministischen Sync-Point eines {@link CommandBufferSet}. Komponenten-Iteration über
  * {@link #forEachChunk(long, Consumer)} ist allokationsfrei und darf von parallelen Systemen mit
  * disjunkten Schreibzugriffen genutzt werden.</p>
+ *
+ * <p>P1-Welle 7: Add/Remove-Component folgen den gecachten Kanten des Archetype-Graphen ({@code #3429});
+ * {@link #query(QueryDescriptor)} liefert inkrementell abonnierte Queries ({@code #3430}); jede Spalte trägt einen
+ * Change-Tick-Stempel ({@code #3431}); {@link #sparseTag(String)} speichert flüchtige Tags ohne Archetype-Wechsel
+ * ({@code #3428}); {@link #resources()} hält typsichere Singleton-Ressourcen ({@code #3436}).</p>
  */
 public final class EcsWorld implements AutoCloseable {
 
@@ -35,7 +40,15 @@ public final class EcsWorld implements AutoCloseable {
     private final List<Archetype> archetypes = new ArrayList<>();
     private final Archetype[] archetypeOf;
     private final int[] slotOf;
+    private final List<EcsQuery> queries = new ArrayList<>();
+    private final Map<String, SparseTagStorage> sparseTags = new LinkedHashMap<>();
+    private final ResourceRegistry resources = new ResourceRegistry();
+    private long changeTick = 1L;
     private boolean closed;
+    /** Anzahl Komponenten-Kopiervorgänge zwischen Chunk-Zeilen (Diagnose, {@code #3428}). */
+    long componentCopies;
+    /** Anzahl Archetype-Auflösungen über die Masken-Map (Diagnose, {@code #3429}). */
+    long archetypeLookups;
 
     /**
      * Erzeugt eine Welt mit {@link EntityRegistry#DEFAULT_CAPACITY} Entity-Slots.
@@ -163,6 +176,11 @@ public final class EcsWorld implements AutoCloseable {
         int index = EntityHandle.index(handle);
         detach(index);
         archetypeOf[index] = null;
+        if (!sparseTags.isEmpty()) {
+            for (SparseTagStorage tags : sparseTags.values()) {
+                tags.remove(handle);
+            }
+        }
         return registry.despawn(handle);
     }
 
@@ -189,7 +207,12 @@ public final class EcsWorld implements AutoCloseable {
         if (current.contains(type)) {
             return false;
         }
-        move(handle, current, archetype(current.mask() | type.bit()));
+        Archetype target = current.addEdge(type.id());
+        if (target == null) {
+            target = archetype(current.mask() | type.bit());
+            current.linkAdd(type.id(), target);
+        }
+        move(handle, current, target);
         return true;
     }
 
@@ -206,7 +229,12 @@ public final class EcsWorld implements AutoCloseable {
         if (!current.contains(type)) {
             return false;
         }
-        move(handle, current, archetype(current.mask() & ~type.bit()));
+        Archetype target = current.removeEdge(type.id());
+        if (target == null) {
+            target = archetype(current.mask() & ~type.bit());
+            target.linkAdd(type.id(), current);
+        }
+        move(handle, current, target);
         return true;
     }
 
@@ -313,6 +341,61 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
+     * Kompiliert eine Query und abonniert sie für alle bestehenden und künftigen Archetypes ({@code #3430}).
+     * Jeder Archetype wird genau einmal gegen den Deskriptor geprüft: beim Kompilieren (bestehende) bzw. bei seiner
+     * Erstentstehung (neue).
+     *
+     * @param descriptor Query-Deskriptor
+     * @return kompilierte Query
+     */
+    public EcsQuery query(QueryDescriptor descriptor) {
+        EcsQuery query = new EcsQuery(this, descriptor);
+        for (int a = 0; a < archetypes.size(); a++) {
+            query.offer(archetypes.get(a));
+        }
+        queries.add(query);
+        return query;
+    }
+
+    /**
+     * Liefert (oder erzeugt) einen Sparse-Set-Tag-Speicher ({@code #3428}). Tags ändern weder Archetype noch
+     * Chunk-Inhalt; beim {@link #despawn(long)} wird die Entity aus allen Tag-Speichern entfernt.
+     *
+     * @param name Tag-Name
+     * @return Tag-Speicher mit Kapazität der Entity-Registry
+     */
+    public SparseTagStorage sparseTag(String name) {
+        return sparseTags.computeIfAbsent(name, n -> new SparseTagStorage(n, registry.capacity()));
+    }
+
+    /**
+     * Liefert die Singleton-Ressourcen der Welt ({@code #3436}).
+     *
+     * @return Ressourcen-Registry
+     */
+    public ResourceRegistry resources() {
+        return resources;
+    }
+
+    /**
+     * Liefert den aktuellen globalen Change-Tick, mit dem Schreibzugriffe Spalten stempeln ({@code #3431}).
+     *
+     * @return Change-Tick (monoton, startet bei 1)
+     */
+    public long changeTick() {
+        return changeTick;
+    }
+
+    /**
+     * Erhöht den globalen Change-Tick; nachfolgende Schreibzugriffe erhalten einen größeren Stempel.
+     *
+     * @return neuer Change-Tick
+     */
+    public long advanceChangeTick() {
+        return ++changeTick;
+    }
+
+    /**
      * Liefert alle Archetypes in Erzeugungsreihenfolge.
      *
      * @return unveränderliche Sicht
@@ -382,6 +465,7 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     Archetype archetype(long mask) {
+        archetypeLookups++;
         Archetype archetype = archetypesByMask.get(mask);
         if (archetype != null) {
             return archetype;
@@ -395,9 +479,12 @@ public final class EcsWorld implements AutoCloseable {
                 types.add(componentsById[id]);
             }
         }
-        archetype = new Archetype(mask, types, pool);
+        archetype = new Archetype(mask, types, this);
         archetypesByMask.put(mask, archetype);
         archetypes.add(archetype);
+        for (int q = 0; q < queries.size(); q++) {
+            queries.get(q).offer(archetype);
+        }
         return archetype;
     }
 
@@ -420,14 +507,18 @@ public final class EcsWorld implements AutoCloseable {
     private void move(long handle, Archetype from, Archetype to) {
         int index = EntityHandle.index(handle);
         int oldSlot = slotOf[index];
-        int newSlot = to.append(handle);
+        int newSlot = to.appendUninitialized(handle);
         ArchetypeChunk source = from.chunkOfSlot(oldSlot);
         int sourceRow = oldSlot % from.chunkCapacity();
         ArchetypeChunk target = to.chunkOfSlot(newSlot);
         int targetRow = newSlot % to.chunkCapacity();
-        for (ComponentType type : to.types()) {
+        ComponentType[] targetTypes = to.typeArray();
+        for (int t = 0; t < targetTypes.length; t++) {
+            ComponentType type = targetTypes[t];
             if (from.contains(type)) {
                 source.copyComponent(type, sourceRow, target, targetRow);
+            } else {
+                target.clearComponent(type, targetRow);
             }
         }
         detach(index);

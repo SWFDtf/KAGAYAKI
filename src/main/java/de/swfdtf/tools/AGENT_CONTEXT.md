@@ -144,8 +144,10 @@ public final class VJavaLinter {
         public boolean hasErrors()
     }
 
-    public static LintReport lint(Path projectDir)
+    public static LintReport lint(Path projectDir)                     // inkl. CASE_COLLISION-Prüfung der Projektdateien
     public static LintReport lint(VJavaAst.ProjectAst project)
+    public static List<LintIssue> caseCollisionIssues(Collection<String> projectRelativePaths)   // #5433
+    public static LintReport withCaseCollisionChecks(LintReport base, Path projectRoot)         // #5433, Studio-Refresh
 }
 ```
 

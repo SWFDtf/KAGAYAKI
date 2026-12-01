@@ -3,6 +3,7 @@ package de.swfdtf.ui;
 import de.swfdtf.audio.AudioEngine;
 import de.swfdtf.audio.TextToSpeechService;
 import de.swfdtf.core.KeybindingRemapper;
+import de.swfdtf.core.SafeAreaProvider;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneLayer;
@@ -50,6 +51,9 @@ public class AdvDialogueScreen extends Screen {
     /** Step interval in seconds while fast-skipping dialogue lines. */
     public static final double SKIP_STEP_SECONDS = 0.05;
 
+    /** Höhe, um die das Sprecher-Badge über die Textbox hinausragt. */
+    private static final float SPEAKER_RISE = 42.0f;
+
     private final ScriptSession session;
     private final ScreenManager screenManager;
     private AudioEngine explicitAudioEngine;
@@ -66,6 +70,7 @@ public class AdvDialogueScreen extends Screen {
     private final TextButton skipButton;
     private final TextButton autoButton;
 
+    private Rect2f panelBounds = new Rect2f(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
     private String sidePortraitAssetPath;
     private ScriptRuntime.DialoguePrompt lastPrompt;
     private StyledTextLayout.TypewriterController fallbackTypewriter;
@@ -197,16 +202,46 @@ public class AdvDialogueScreen extends Screen {
         this.quickMenuRow.addChild(qLoadBtn);
         this.quickMenuRow.addChild(prefsBtn);
 
-        this.rootContainer.addChildAt(this.dialoguePanel, PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
-        this.rootContainer.addChildAt(this.sidePortraitNode, PANEL_X + 18.0f, PANEL_Y + 26.0f, 110.0f, 140.0f);
-        this.rootContainer.addChildAt(this.speakerBox, PANEL_X + 24.0f, PANEL_Y - 42.0f, 340.0f, 50.0f);
-        this.rootContainer.addChildAt(this.dialogueText, PANEL_X + 144.0f, PANEL_Y + 26.0f, PANEL_W - 180.0f, 152.0f);
-        this.rootContainer.addChildAt(this.statusBadge, PANEL_X + PANEL_W - 240.0f, PANEL_Y + 12.0f, 210.0f, 28.0f);
-        this.rootContainer.addChildAt(
-                this.quickMenuRow, PANEL_X + PANEL_W - 770.0f, PANEL_Y + PANEL_H - 50.0f, 740.0f, 36.0f);
+        placePanel(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
 
         setRoot(this.rootContainer);
         registerDefaultBindings();
+    }
+
+    private void placePanel(float x, float y, float w, float h) {
+        this.panelBounds = new Rect2f(x, y, w, h);
+        this.rootContainer.clearChildren();
+        this.rootContainer.addChildAt(this.dialoguePanel, x, y, w, h);
+        this.rootContainer.addChildAt(this.sidePortraitNode, x + 18.0f, y + 26.0f, 110.0f, 140.0f);
+        this.rootContainer.addChildAt(this.speakerBox, x + 24.0f, y - SPEAKER_RISE, 340.0f, 50.0f);
+        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 26.0f, w - 180.0f, 152.0f);
+        this.rootContainer.addChildAt(this.statusBadge, x + w - 240.0f, y + 12.0f, 210.0f, 28.0f);
+        this.rootContainer.addChildAt(this.quickMenuRow, x + w - 770.0f, y + h - 50.0f, 740.0f, 36.0f);
+    }
+
+    /**
+     * Richtet Textbox, Sprecher-Badge und QuickMenu am sicheren Bereich des Geräts aus ({@code #5444}): Der Block aus
+     * Badge und Panel wird minimal in {@link SafeAreaProvider#safeRectLogical()} verschoben (bzw. verkleinert).
+     * Wird automatisch in {@link #onShow()} angewendet, wenn ein {@link SafeAreaProvider} als Service registriert ist.
+     *
+     * @param provider Safe-Area-Anbieter ({@code null} stellt das kanonische Layout wieder her)
+     */
+    public void applySafeArea(SafeAreaProvider provider) {
+        if (provider == null) {
+            placePanel(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
+            return;
+        }
+        Rect2f block = provider.fit(new Rect2f(PANEL_X, PANEL_Y - SPEAKER_RISE, PANEL_W, PANEL_H + SPEAKER_RISE));
+        placePanel(block.x(), block.y() + SPEAKER_RISE, block.width(), block.height() - SPEAKER_RISE);
+    }
+
+    /**
+     * Liefert das logische Rechteck des Sprecher-Badges oberhalb der Textbox.
+     *
+     * @return Badge-Rechteck in logischen Koordinaten
+     */
+    public Rect2f getSpeakerBadgeBounds() {
+        return new Rect2f(panelBounds.x() + 24.0f, panelBounds.y() - SPEAKER_RISE, 340.0f, 50.0f);
     }
 
     private void registerDefaultBindings() {
@@ -234,6 +269,10 @@ public class AdvDialogueScreen extends Screen {
 
     @Override
     public void onShow() {
+        SafeAreaProvider safeArea = session.getEngineApi().getService(SafeAreaProvider.class);
+        if (safeArea != null) {
+            applySafeArea(safeArea);
+        }
         syncFromRuntime(true);
         applyHighContrastStyling();
         updateStatusIndicators();
@@ -550,12 +589,12 @@ public class AdvDialogueScreen extends Screen {
     }
 
     /**
-     * Returns the canonical logical bounds of the bottom ADV panel.
+     * Returns the current logical bounds of the bottom ADV panel (canonical unless a safe area was applied).
      *
-     * @return canonical logical bounds of the bottom ADV panel
+     * @return logical bounds of the bottom ADV panel
      */
     public Rect2f getDialogueBoxBounds() {
-        return new Rect2f(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
+        return panelBounds;
     }
 
     /**

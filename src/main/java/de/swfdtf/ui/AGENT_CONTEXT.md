@@ -493,9 +493,11 @@ public class AdvDialogueScreen extends Screen {
     public boolean toggleSkip() / void setSkipActive(boolean active) / boolean isSkipActive()
     public boolean toggleAuto() / void setAutoActive(boolean active) / boolean isAutoActive()
     public int getBleepCount() / int getVisibleCharCount() / boolean isTypewriterFinished()
-    public Rect2f getDialogueBoxBounds() / TextWidget getSpeakerNameWidget() / TextWidget getDialogueTextWidget() / HBox getQuickMenuRow()
+    public Rect2f getDialogueBoxBounds() /* aktuelle Bounds, ggf. Safe-Area-verschoben */ / TextWidget getSpeakerNameWidget() / TextWidget getDialogueTextWidget() / HBox getQuickMenuRow()
     public void setAudioEngine(AudioEngine audioEngine) / void setTtsService(TextToSpeechService ttsService)
     public void syncFromRuntime(boolean force)
+    public void applySafeArea(SafeAreaProvider provider)   // #5444; automatisch in onShow(), wenn als Service registriert
+    public Rect2f getSpeakerBadgeBounds()
 }
 
 public class NvlDialogueScreen extends Screen {
