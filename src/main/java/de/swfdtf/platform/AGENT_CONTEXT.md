@@ -244,6 +244,8 @@ public final class PointerFrameStream {
     public boolean submitGesture(GestureType type, Phase phase, float x, float y, float panX, float panY,
                                  float scale, float rotationDeg, long timestampNanos)
     public PointerFrame drainFrame(); public int touchCount(); public int rejectedContacts()
+    public static TouchGestureRecognizer.TouchFrame toTouchFrame(PointerFrame frame)
+    public List<TouchGestureRecognizer.GestureEvent> drainFrameTo(TouchGestureRecognizer recognizer)
     public void cancelAll(long timestampNanos)
 }
 ```

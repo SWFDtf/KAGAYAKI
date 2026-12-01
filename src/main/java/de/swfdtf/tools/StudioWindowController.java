@@ -10,6 +10,7 @@ import de.swfdtf.core.EngineLogger;
 import de.swfdtf.core.EnginePlugin;
 import de.swfdtf.core.EngineVersion;
 import de.swfdtf.core.EventSubscription;
+import de.swfdtf.core.InputLatencyTracker;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.PluginRegistry;
 import de.swfdtf.core.ProjectDescriptor;
@@ -35,6 +36,7 @@ import de.swfdtf.parser.WatchpointEvent;
 import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.HBox;
 import de.swfdtf.ui.Screen;
@@ -100,6 +102,12 @@ public final class StudioWindowController implements StudioBridge {
     /** Modal screen name for the {@code F1} keyboard shortcut cheat-sheet overlay ({@code #0120}). */
     public static final String SHORTCUT_OVERLAY_SCREEN_NAME = "studio_shortcut_overlay";
 
+    /**
+     * Non-modal HUD overlay screen name displaying live {@code P50}/{@code P95}/{@code P99} input latency
+     * ({@code #2446}).
+     */
+    public static final String LATENCY_OVERLAY_SCREEN_NAME = "studio_input_latency_overlay";
+
     private EngineAPI api;
     private long studioWindowHandle;
     private long gameWindowHandle;
@@ -115,6 +123,10 @@ public final class StudioWindowController implements StudioBridge {
     private Screen newProjectDialogScreen;
     private Screen commandPaletteScreen;
     private Screen shortcutOverlayScreen;
+    private Screen inputLatencyOverlayScreen;
+    private TextWidget inputLatencyOverlayWidget;
+    private InputLatencyTracker.LatencySnapshot lastInputLatencySnapshot =
+            InputLatencyTracker.LatencySnapshot.EMPTY;
 
     private Path activeProjectRoot;
     private StudioView activeView = StudioView.MAIN_MENU;
@@ -268,6 +280,7 @@ public final class StudioWindowController implements StudioBridge {
         buildNewProjectDialogUi();
         buildCommandPaletteUi();
         buildShortcutOverlayUi();
+        buildInputLatencyOverlayUi();
         registerPaletteCommands();
         subscribeEventBusSniffer();
         this.onboardingTourVisible = !workspaceState.isOnboardingTourCompleted();
@@ -730,10 +743,29 @@ public final class StudioWindowController implements StudioBridge {
         studioScreenManager.registerScreen(shortcutOverlayScreen);
     }
 
+    private void buildInputLatencyOverlayUi() {
+        inputLatencyOverlayScreen = new Screen(LATENCY_OVERLAY_SCREEN_NAME, SceneLayer.Z_OVERLAY + 20, false);
+        Fixed root = new Fixed();
+        Frame pill = new Frame();
+        pill.setBackgroundColorHex(ThemePalette.PANEL_GLASS)
+                .setBorderColorHex(ThemePalette.BORDER)
+                .setBorderThickness(1.0f)
+                .setCornerRadius(6.0f)
+                .setPadding(12.0f, 8.0f);
+        inputLatencyOverlayWidget = new TextWidget(InputLatencyTracker.LatencySnapshot.EMPTY.formatOverlayLine());
+        inputLatencyOverlayWidget.setFontSize(14.0f).setColorHex(ThemePalette.TEXT_PRIMARY);
+        pill.addChild(inputLatencyOverlayWidget);
+        root.addChildAt(pill, 1320.0f, 12.0f, 580.0f, 40.0f);
+        inputLatencyOverlayScreen.setRoot(root);
+        inputLatencyOverlayScreen.setVisible(true);
+        studioScreenManager.registerScreen(inputLatencyOverlayScreen);
+    }
+
     @Override
     public void update(double dt) {
         elapsedSeconds += dt;
         refreshTimer += dt;
+        refreshInputLatencyOverlay();
         syncLiveRuntimePanels();
         if (refreshTimer >= 0.5) {
             refreshTimer = 0.0;
@@ -2524,10 +2556,84 @@ public final class StudioWindowController implements StudioBridge {
         int texCount = textureManager != null ? textureManager.getCacheSize() : 0;
         int preloadCount = textureManager != null ? textureManager.getPreloadedCount() : 0;
         long usedKb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1024L;
-        this.liveTelemetryText = String.format(
-                Locale.ROOT,
-                "%d FPS | %d Tex (%d preloaded) | %d KB Heap",
-                fps, texCount, preloadCount, usedKb);
+        refreshInputLatencyOverlay();
+        if (lastInputLatencySnapshot.sampleCount() > 0) {
+            this.liveTelemetryText = String.format(
+                    Locale.ROOT,
+                    "%d FPS | %d Tex (%d preloaded) | %d KB Heap | P50 %.2f / P95 %.2f / P99 %.2f ms",
+                    fps, texCount, preloadCount, usedKb,
+                    lastInputLatencySnapshot.p50Ms(),
+                    lastInputLatencySnapshot.p95Ms(),
+                    lastInputLatencySnapshot.p99Ms());
+        } else {
+            this.liveTelemetryText = String.format(
+                    Locale.ROOT,
+                    "%d FPS | %d Tex (%d preloaded) | %d KB Heap",
+                    fps, texCount, preloadCount, usedKb);
+        }
+    }
+
+    private void refreshInputLatencyOverlay() {
+        InputLatencyTracker tracker = api != null ? api.getService(InputLatencyTracker.class) : null;
+        InputLatencyTracker.LatencySnapshot snap = tracker != null
+                ? tracker.snapshot()
+                : InputLatencyTracker.LatencySnapshot.EMPTY;
+        this.lastInputLatencySnapshot = snap;
+        if (inputLatencyOverlayWidget != null) {
+            inputLatencyOverlayWidget.setText(snap.formatOverlayLine());
+        }
+    }
+
+    /**
+     * Liefert den aktuellen Text des Live-Input-Latenz-Overlays ({@code P50}, {@code P95}, {@code P99} in ms)
+     * ({@code #2446}).
+     *
+     * @return formatierter Latenz-Overlay-Text
+     */
+    public String getInputLatencyOverlayText() {
+        return inputLatencyOverlayWidget != null
+                ? inputLatencyOverlayWidget.getText()
+                : lastInputLatencySnapshot.formatOverlayLine();
+    }
+
+    /**
+     * Liefert den zuletzt ausgelesenen Latenz-Schnappschuss des Overlays ({@code #2446}).
+     *
+     * @return {@link InputLatencyTracker.LatencySnapshot}
+     */
+    public InputLatencyTracker.LatencySnapshot getLastInputLatencySnapshot() {
+        return lastInputLatencySnapshot;
+    }
+
+    /**
+     * Prüft, ob das Studio-Input-Latenz-Overlay sichtbar ist ({@code #2446}).
+     *
+     * @return {@code true}, wenn sichtbar
+     */
+    public boolean isInputLatencyOverlayVisible() {
+        return inputLatencyOverlayScreen != null && inputLatencyOverlayScreen.isVisible();
+    }
+
+    /**
+     * Schaltet die Sichtbarkeit des Input-Latenz-Overlays um ({@code #2446}).
+     *
+     * @param visible {@code true} zum Anzeigen
+     */
+    public void setInputLatencyOverlayVisible(boolean visible) {
+        if (inputLatencyOverlayScreen != null) {
+            inputLatencyOverlayScreen.setVisible(visible);
+        }
+    }
+
+    /**
+     * Wechselt die Sichtbarkeit des Input-Latenz-Overlays ({@code #2446}).
+     *
+     * @return neuer Sichtbarkeitszustand
+     */
+    public boolean toggleInputLatencyOverlay() {
+        boolean next = !isInputLatencyOverlayVisible();
+        setInputLatencyOverlayVisible(next);
+        return next;
     }
 
     /**

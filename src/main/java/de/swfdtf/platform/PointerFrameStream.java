@@ -1,5 +1,7 @@
 package de.swfdtf.platform;
 
+import de.swfdtf.core.TouchGestureRecognizer;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -417,6 +419,58 @@ public final class PointerFrameStream {
         pending.clear();
         pendingGestures.clear();
         return f;
+    }
+
+    /**
+     * Überführt die Touch-Kontakte eines {@link PointerFrame}s in ein {@link TouchGestureRecognizer.TouchFrame}.
+     *
+     * @param frame abgeholter Pointer-Frame
+     * @return Touch-Frame für {@link TouchGestureRecognizer}
+     */
+    public static TouchGestureRecognizer.TouchFrame toTouchFrame(PointerFrame frame) {
+        Objects.requireNonNull(frame, "frame");
+        List<TouchGestureRecognizer.TouchPoint> events = new ArrayList<>();
+        for (PointerEvent e : frame.events()) {
+            if (e.kind() == PointerKind.TOUCH) {
+                TouchGestureRecognizer.PointerPhase phase = toTouchPhase(e.phase());
+                if (phase != null) {
+                    events.add(new TouchGestureRecognizer.TouchPoint(
+                            e.pointerId(), phase, e.logicalX(), e.logicalY(), e.timestampNanos()));
+                }
+            }
+        }
+        List<TouchGestureRecognizer.TouchPoint> active = new ArrayList<>();
+        for (PointerEvent e : frame.active()) {
+            if (e.kind() == PointerKind.TOUCH) {
+                TouchGestureRecognizer.PointerPhase phase = toTouchPhase(e.phase());
+                if (phase != null) {
+                    active.add(new TouchGestureRecognizer.TouchPoint(
+                            e.pointerId(), phase, e.logicalX(), e.logicalY(), e.timestampNanos()));
+                }
+            }
+        }
+        return new TouchGestureRecognizer.TouchFrame(frame.frameIndex(), events, active);
+    }
+
+    /**
+     * Holt den nächsten Frame ab und wertet seine Touch-Ereignisse direkt im {@link TouchGestureRecognizer} aus.
+     *
+     * @param recognizer Multi-Touch-Gestenerkenner
+     * @return erkannte Gestenereignisse dieses Frames
+     */
+    public List<TouchGestureRecognizer.GestureEvent> drainFrameTo(TouchGestureRecognizer recognizer) {
+        Objects.requireNonNull(recognizer, "recognizer");
+        return recognizer.process(toTouchFrame(drainFrame()));
+    }
+
+    private static TouchGestureRecognizer.PointerPhase toTouchPhase(Phase phase) {
+        return switch (phase) {
+            case DOWN -> TouchGestureRecognizer.PointerPhase.DOWN;
+            case MOVE -> TouchGestureRecognizer.PointerPhase.MOVE;
+            case UP -> TouchGestureRecognizer.PointerPhase.UP;
+            case CANCEL -> TouchGestureRecognizer.PointerPhase.CANCEL;
+            case HOVER -> null;
+        };
     }
 
     /**

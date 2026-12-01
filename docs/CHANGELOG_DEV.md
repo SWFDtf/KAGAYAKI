@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 3 + P1-4 Teil A] core: Eingabe, Barrierefreiheit, Plugins, JMH (#2433–#2449 ohne #2435/#2437/#2439/#2440/#2442, #2245, #2451, #2839, #2840, #2848, #2850, #3228)
+
+* **Arbeitsweise:** erstmals 2 agy-Worker (Gemini Orchestrator Neon) + 1 Claude-Subagent parallel.
+* **Eingabe (`#2433`, `#2434`, `#2436`, `#2441`, `#2443`)**: `MotionInputMatcher` (Fighting-Motions, 180-ms-Fenster), `SimultaneousOppositeCardinalFilter` (4 SOCD-Modi), `TouchGestureRecognizer` (Pinch/Rotation/Swipe), `PlayerSlotInputRouter`, `MultiTriggerInputNode`.
+* **Barrierefreiheit (`#2438`, `#2447`, `#2449`, `#2451`)**: `SwitchScanEngine` (Ein-Taster-Bedienung von Choice- und Save/Load-Screen), `DwellClickController`, `GyroClutchController`, `AccessibilityTimingProfile` + `JumpAssistTimer`.
+* **Haptik/Studio/DSL (`#2444`–`#2446`, `#2448`)**: `HapticAudioBridge` (SFX-Bus → 3-kHz-Haptik ≤ 12 ms), `.vjava`-Input-DSL (`input_set`, `combo`, `trigger_profile`, Linter `KGY-INP-104`), `InputLatencyTracker` + Studio-Overlay P50/P95/P99, `CopilotInputCombiner`.
+* **Plugins/Mods (`#2839`, `#2840`, `#2848`, `#2850`)**: `PluginQuotaWatchdog`, `ModJsonPatchEngine` (RFC 6902/7386), `PluginIpcEventBus` + `@PluginEventListener`, `PluginTrustPolicy` (Capability `NET_RAW`).
+* **Property-Test (`#3228`)**: 1.000 generierte Spielstände bestehen den `SaveManager`-Roundtrip.
+* **JMH 1.37** (vom Nutzer freigegeben, nur Source-Set `jmh` / Task `jmhBench`, nicht im Fat-JAR): `#2245` 8,51 µs/Tick nachgewiesen; `#3649` 2,48× (bleibt offen).
+
+---
+
 ## [P1-Welle 2] core: Hot-Swap, Shader-Permutationen, Streaming, Timeline-Sprünge, Replays, Determinismus, Gamepad-Eingabe (#1239, #1644, #1649, #2234, #2244, #2247, #2429–#2432; offen: #1245, #2245)
 
 * **Live-Lauf (`#1239`, `#2234`)**: `HotSwapPatchEngine` patcht `@->{ … }<<`-Blöcke an der nächsten Step-Grenze ohne Label-Neustart; `TimelineJumpCoordinator` wechselt Skript, Szene, State und Audio atomar (≤ 0,4 ms, knackfrei).

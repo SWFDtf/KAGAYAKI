@@ -124,7 +124,25 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `StreamingSectorManager` (+ `Sector`, `State`, `SectorBackend`) | `final class` / `record` / `enum` / `interface` | P1-Welle 2 (`#1649`): Sektor-Lebenszyklus `UNLOADED → LOADING → PENDING_UPLOAD → RESIDENT`, asynchrones CPU-Laden, Upload/Freigabe nur in `update()` auf dem Render-Thread, LRU-Entladung vor jedem Upload, Budget-Invariante (`residentBytes ≤ budgetBytes`). |
 | `TimelineJumpCoordinator` (+ `JumpParticipant`, `JumpReport`) | `final class` / `interface` / `record` | P1-Welle 2 (`#2234`): Zwei-Phasen-Commit (`prepare`/`commit`/`abort`) für Skript-PC + `SceneController`-Layer, `StateStore` und Audio-Busse beim Sprung durch den Save-Baum; Leser über `readConsistent` (Lesesperre) sehen nie Mischzustände. |
 | `ReplayRecorder` (+ `InputFramePacket`) | `final class` / `record` | P1-Welle 2 (`#2244`): Frame-Delta-Kodierung (Feld-Tag, XOR-/ZigZag-Varints) mit Leerlauf-RLE in wachsendem Byte-Ringpuffer (`drainTo`), Dateiformat `.vreplay` (`VRPL`, Version, Tickrate, Frame-Anzahl, End-Tag `0xFF`) inkl. verlustfreiem `readVreplay`. |
+| `MotionInputMatcher` (+ `ToleranceProfile`, `MotionSpec`, `Match`) | `final class` / `record`s | P1-Welle 3 (`#2433`): Fighting-Motion-Recognizer (`236`, `623`, `41236`, `4~6` Charge) im 64-Tick-Ringpuffer mit Facing-Spiegelung und `STRICT`/`LENIENT`-Profilen. |
+| `SimultaneousOppositeCardinalFilter` (+ `Mode`, `DeviceKind`, `ResolvedInput`) | `final class` / `enum`s / `record` | P1-Welle 3 (`#2434`): SOCD-Cleaner (`Neutral`, `LastInputPriority`, `UpPriority`, `FirstInputPriority`) für Tastatur, D-Pad und Hitbox ohne steckende Achsen. |
+| `TouchGestureRecognizer` (+ `TouchFrame`, `Config`, `GestureEvent`-Hierarchie) | `final class` / `record`s / `sealed interface` | P1-Welle 3 (`#2436`): Multi-Touch-Erkennung für Pinch-Faktor, Zwei-Finger-Rotation (rad), Drei-Finger-Swipe und Long-Press-Drag mit Hysterese-Schwellen. |
+| `SwitchScanEngine` (+ `ScanMode`, `ScanStrategy`, `State`, `FocusGraph`, `Config`, `ScanStepResult`) | `final class` / `enum`s / `record`s | P1-Welle 3 (`#2438`): Ein-/Zwei-Taster-Switch-Scanning (Linear & Zeilen-Spalten-Matrix) mit Loop-Limit und Pause-Slot für fokussierbare UI-Graphen. |
+| `PlayerSlotInputRouter` (+ `PlayerId`, `DeviceSource`-Hierarchie, `InputContext`, `SlotEvent`) | `final class` / `enum`s / `sealed interface` / `final class` | P1-Welle 3 (`#2441`): Lokaler Mehrspieler-Router (`P1..P4`) für Gamepads, Tastaturzonen und Touch-Profile mit isolierten `InputContext`s und Hot-Swap-Lobby. |
+| `MultiTriggerInputNode` (+ `TriggerKind`, `State`, `Binding`, `TriggerEvent`) | `final class` / `enum`s / `record`s | P1-Welle 3 (`#2443`): Deterministischer `ShortTap`/`Hold`/`DoubleTap`-Multiplexer (`> 220 ms` / `< 260 ms`) pro Input-Kontext mit sauberem Hold-Abbruch. |
+| `HapticAudioBridge` (+ `HapticPcmFrame`) | `final class` / `record` | P1-Welle 3 (`#2444`): Audio-to-Haptics-DSP-Brücke (60–220 Hz Bandpass, 3-kHz-Downsampling/Packetizer, Peak-Limiter `<= 0.95`) für DualSense Voice-Coil-Aktuatoren. |
+| `InputLatencyTracker` (+ `LatencySnapshot`) | `final class` / `record` | P1-Welle 3 (`#2446`): End-to-End-Input-Latenz-Profiler (Poll → Tick → Simulation → SwapBuffers) mit Rolling-Ringpuffer/Histogramm und `P50`/`P95`/`P99` in ms; von `EngineApplication` und Studio-Overlay genutzt. |
+| `DwellClickController` (+ `DwellMode`, `ClickKind`, `PointerClick`) | `final class` / `enum`s / `record` | P1-Welle 3 (`#2447`): Dwell-Click- & Fixations-Aktivierungs-Engine (`0.3..2.5 s`, `12..40 px`) für Links-, Rechtsklick und Drag mit Cooldown-/Exit-Sperre. |
+| `CopilotInputCombiner` (+ `SourceKind`, `KeyboardProfile`, `InputSource`, `MergedState`) | `final class` / `enum` / `record`s | P1-Welle 3 (`#2448`): Verschmilzt zwei Gamepads oder Tastatur + Gamepad zu einem logischen `Player1`-Eingabestrom (Achsen additiv + geclampt, Tasten logisch ODER). |
+| `GyroClutchController` (+ `ActivationMode`, `ClutchSource`, `ClutchInput`, `GyroDelta`) | `final class` / `enum`s / `record`s | P1-Welle 3 (`#2449`): `@Deterministic` Gyro-Ratcheting-Steuerung per Clutch-Taste, Touchpad oder Trigger-Halbzug (Hysterese) mit sanfter 40-ms-Fade-Out-Rampe. |
 
+| `AccessibilityTimingProfile` | `record` | P1-Welle 4 (`#2451`): globaler Barrierefreiheits-Faktor `1.0..5.0` (`global()`/`setGlobal`) skaliert Action-Buffer (120 ms → max. 500 ms), Coyote-Time (80 ms → max. 350 ms) und Skript-QTE-Fenster ganzzahlig in ns; Standardprofil liefert exakt die Basiswerte. Beleg: `AccessibilityTimingProfileTest`. |
+| `JumpAssistTimer` | `final class` | P1-Welle 4 (`#2451`): deterministischer Sprung-Buffer + Coyote-Time, liest das Profil bei jedem `update(nanos, grounded)`. |
+| `PluginQuotaWatchdog` (+ `Status`, `Outcome`, `TickReport`) | `final class` / `enum` / `enum` / `record` | P1-Welle 4 (`#2839`): Plugin-Ticks auf eigenem Daemon-Worker je Plugin, CPU-Zeit/Allokation per `ThreadMXBean` (`com.sun.management`), Aufrufer wartet höchstens das Budget (16 ms), dann `interrupt` + `SUSPENDED`; Allokationsbudget nach Tick-Ende. Beleg: `PluginQuotaWatchdogTest`. |
+| `ModJsonPatchEngine` (+ `ModPatch`, `Conflict`, `Result`) | `final class` / `record`s | P1-Welle 4 (`#2840`): `*.vpatch.json` mit RFC-6902-Operationen (`add`/`remove`/`replace`/`move`/`copy`/`test`, RFC-6901-Pointer) oder RFC-7386-Merge-Patch auf Gson-Bäumen; Patches atomar, Konflikte nur bei überlappenden Pfaden verschiedener Mods. Beleg: `ModJsonPatchEngineTest`. |
+| `PluginIpcEventBus` | `final class` | P1-Welle 4 (`#2848`): Implementierung von `api.PluginEventBus`; Ereignis-Records → neutraler Wertbaum (`Map`/`List`/Wrapper, `@type`) → Rekonstruktion im Record des Empfängers (Zuordnung über Komponentennamen), Thema = einfacher Record-Name. Beleg: `PluginIpcEventBusTest`. |
+| `PluginTrustPolicy` (+ `TrustLevel`, `Decision`) | `final class` / `enum` / `record` | P1-Welle 4 (`#2850`): Stufen `UNSIGNED`/`COMMUNITY_SIGNED`/`OFFICIAL_SIGNED` aus Ed25519-Signaturen aller Modul-JARs (zwei `PackageSignatureVerifier`-Trust-Stores); `ffi.native`/`net.raw` erfordern standardmäßig `OFFICIAL_SIGNED`; `PluginModuleLayerLoader(logger, verifier, policy)` setzt sie vor dem Laden durch. Beleg: `PluginTrustPolicyTest`. |
+| `PropertyCheck` (+ `Gen`, `PropertyFailure`) | `final class` / `interface` / `final class` | P1-Welle 4 (`#3228`): abhängigkeitsfreies Property-Based-Testing (Seed, wachsende Größe, reproduzierbares Gegenbeispiel) als `jqwik`-Ersatz. Beleg: `state.SaveRoundtripPropertyTest` (1 000 Spielstände über `SaveManager`). |
 ## Öffentliche API-Signaturen
 
 ### `EngineMode`
@@ -1016,5 +1034,107 @@ public final class ChordResolver { ChordResolver(); ChordResolver(long slopNanos
     public ChordResolver addChord(String name, Collection<String> buttons, Policy policy)
     public List<Event> press(String button, long t); release(String button, long t); poll(long t) }
 ```
-- `#2245`: Benchmark als best-of-N-Harness im Unit-Test (kein JMH, keine neue Abhängigkeit).
+- `#2245`: Benchmark als best-of-N-Harness im Unit-Test; JMH-Nachweis seit P1-Welle 4 in `src/jmh/java` (`jmhBench`).
 - `KDET001` ist eine Heuristik: Werte über Parameter/Methodengrenzen und Reflexion werden nicht verfolgt.
+
+### P1-Welle 3 (Teil A): Eingabe-Pipeline (#2433, #2434, #2436, #2438, #2441, #2443)
+```java
+@Deterministic public final class MotionInputMatcher {
+    public MotionInputMatcher(); public MotionInputMatcher(ToleranceProfile profile)
+    public MotionInputMatcher register(MotionSpec spec); public void setProfile(ToleranceProfile); setFacingRight(boolean)
+    public Optional<Match> record(int numpadDirection, String button, long timestampNanos)
+    public Optional<Match> recordTransition(int dirA, int dirB, Collection<String> heldButtons, long timestampNanos)
+    public Optional<Match> recordDirectionMask(int rawDirectionMask, Collection<String> heldButtons, long timestampNanos)
+}
+@Deterministic public final class SimultaneousOppositeCardinalFilter {
+    public enum Mode { NEUTRAL, LAST_INPUT_PRIORITY, UP_PRIORITY, FIRST_INPUT_PRIORITY }
+    public ResolvedInput filter(boolean left, boolean right, boolean down, boolean up)
+    public ResolvedInput filterKeyboardWasd(InputManager); filterDpad(InputManager, int joystickId); filterHitbox(...)
+}
+@Deterministic public final class TouchGestureRecognizer {
+    public List<GestureEvent> process(TouchFrame frame); public List<GestureEvent> poll(long timestampNanos)
+}
+@Deterministic public final class SwitchScanEngine {
+    public void setGraph(FocusGraph graph)
+    public ScanStepResult update(double dtSeconds, boolean primarySwitchPressed)
+    public ScanStepResult update(double dtSeconds, boolean stepSwitchPressed, boolean selectSwitchPressed)
+}
+@Deterministic public final class PlayerSlotInputRouter {
+    public enum PlayerId { P1, P2, P3, P4 }
+    public List<PlayerId> pollLobbyJoin(InputManager input); public void update(InputManager input)
+    public Optional<InputContext> context(PlayerId playerId); assign(PlayerId, DeviceSource); swapPlayers(PlayerId, PlayerId)
+}
+@Deterministic public final class MultiTriggerInputNode {
+    public MultiTriggerInputNode bind(String context, String controlId, Binding binding); setActiveContext(String)
+    public List<TriggerEvent> press(String controlId, long t); release(String controlId, long t); poll(long t)
+}
+```
+
+### P1-Welle 3 (Teil B): Haptik, Latenz-Profiler, Dwell, Copilot & Gyro-Clutch (#2444, #2446, #2447, #2448, #2449)
+```java
+public final class HapticAudioBridge {
+    public HapticAudioBridge(); HapticAudioBridge(int inputSampleRate, int packetFrames, float peakLimit, String bus)
+    public synchronized List<HapticPcmFrame> feedBus(String busName, float[] mono, int off, int len, long tsNanos)
+    public synchronized List<HapticPcmFrame> feedMono(...) / feedStereoInterleaved(...)
+    public synchronized Optional<HapticPcmFrame> pollFrame(); public synchronized List<HapticPcmFrame> drainFrames()
+}
+public final class InputLatencyTracker {
+    public InputLatencyTracker(); InputLatencyTracker(int windowCapacity[, LongSupplier nanoClock])
+    public synchronized void beginPoll() / markTickStart() / markSimulationEnd() / markSwapBuffers()
+    public synchronized void recordSample(long pollNs, long tickNs, long simEndNs, long swapNs)
+    public synchronized LatencySnapshot snapshot(); public synchronized int[] histogramBuckets(double widthMs, int count)
+}
+public final class DwellClickController {
+    public DwellClickController(); DwellClickController(double dwellSeconds, float stabilityRadiusPx, double cooldownSeconds)
+    public Optional<PointerClick> update(float gazeX, float gazeY, double dtSeconds[, long tsNanos])
+    public void setMode(DwellMode mode); public boolean isCooldownActive(); public void gazeLost(); public void reset()
+}
+public final class CopilotInputCombiner {
+    public static CopilotInputCombiner twoGamepads(int slotA, int slotB) / keyboardAndGamepad(int slot)
+    public MergedState combine(InputManager input); public MergedState applyToInputManager(InputManager in, InputManager out, int slot)
+}
+@Deterministic public final class GyroClutchController {
+    public GyroClutchController(); GyroClutchController(double fadeOutSeconds, double fadeInSeconds)
+    public GyroDelta update(double rawYawDeg, double rawPitchDeg, double dtSeconds, ClutchInput input)
+    public GyroDelta updateRates(double yawDegPerSec, double pitchDegPerSec, double dtSeconds, ClutchInput input, GyroRwsScaler scaler)
+}
+```
+
+### P1-Welle 4 (Teil A): Barrierefreiheit, Plugin-Sandbox, Mod-Patches, Property-Tests (#2451, #2839, #2840, #2848, #2850, #3228)
+```java
+public record AccessibilityTimingProfile(double factor) {             // 1.0..5.0
+    public static final AccessibilityTimingProfile STANDARD
+    public static AccessibilityTimingProfile global(); public static AccessibilityTimingProfile setGlobal(AccessibilityTimingProfile)
+    public long actionBufferNanos(); public long coyoteNanos(); public long scaleQteWindowNanos(long scriptWindowNanos)
+}
+public final class JumpAssistTimer { JumpAssistTimer(); JumpAssistTimer(Supplier<AccessibilityTimingProfile>)
+    public void pressJump(long nanos); public boolean update(long nanos, boolean grounded); public void reset() }
+public final class PluginQuotaWatchdog implements AutoCloseable {     // DEFAULT_CPU_BUDGET_NANOS = 16 ms
+    public PluginQuotaWatchdog(EngineLogger); PluginQuotaWatchdog(EngineLogger, long cpuBudgetNanos, long heapBudgetBytes)
+    public TickReport tick(String pluginId, Runnable handler); public Status status(String pluginId)
+    public boolean awaitWorkerTermination(String pluginId, long timeoutMillis); public void close()
+}
+public final class ModJsonPatchEngine {                               // PATCH_SUFFIX = ".vpatch.json"
+    public static List<ModPatch> loadModPatches(Path modsRoot); public static Result apply(JsonElement base, String target, List<ModPatch>)
+    public static JsonElement applyJsonPatch(JsonElement, JsonArray); applyMergePatch(JsonElement, JsonElement); get(JsonElement, String pointer)
+}
+public final class PluginIpcEventBus implements PluginEventBus {
+    public PluginIpcEventBus(EngineLogger); int publish(Record); int subscribe(Object); int unsubscribe(Object); int listenerCount()
+    public static Object encode(Object value); public static Object decode(Object wire, Class<?> target, Type genericType)
+}
+public final class PluginTrustPolicy {
+    public PluginTrustPolicy(PackageSignatureVerifier official, PackageSignatureVerifier community)
+    public PluginTrustPolicy require(PluginCapability, TrustLevel); public TrustLevel minimumLevel(PluginCapability)
+    public Decision evaluate(Manifest, Path pluginDir); public Decision enforce(Manifest, Path pluginDir)  // PluginSecurityException
+}
+public final class PropertyCheck {
+    public static <T> int forAll(long seed, int tries, Gen<T> gen, Predicate<? super T> property)  // PropertyFailure
+    ints, longs, finiteDoubles, booleans, strings, listOf, mapOf, oneOf, nullable
+}
+```
+- `#2839`: Java 21 kann Threads nicht hart beenden (`Thread.stop` → `UnsupportedOperationException`); eine Schleife, die
+  das Unterbrechungsflag ignoriert, rechnet auf dem verwaisten Daemon-Worker weiter, blockiert aber weder Renderloop
+  noch andere Plugins.
+- `#2848`: Listener-Klasse und Ereignis-Record müssen öffentlich im (dem Host exportierten) Einstiegspaket liegen.
+- `#3228`: eigener Generator-Kern statt `jqwik` (keine neue Abhängigkeit); kein strukturelles Shrinking.
+- `#2245`/`#3649`: JMH-Benchmarks im Source-Set `src/jmh/java` (`./gradlew jmhBench`, JSON nach `build/reports/jmh/`).

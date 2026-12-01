@@ -16,9 +16,11 @@ Capability-geschützte Host-Dienste, den Beispieldienst `PluginFileService` und 
 | :--- | :--- | :--- |
 | `IsolatedPlugin` | `interface` | Einstiegspunkt eines isolierten Plugins (`start`, `invoke`, `stop`). |
 | `PluginContext` | `interface` | Host-Kontext: Plugin-ID, gewährte Capabilities, Dienste nur als Capability-Proxy, Log. |
-| `PluginCapability` | `enum` | Manifest-Capabilities `fs.read`, `fs.write`, `net.http`, `audio.capture`, `ffi.native`. |
+| `PluginCapability` | `enum` | Manifest-Capabilities `fs.read`, `fs.write`, `net.http`, `audio.capture`, `ffi.native`, `net.raw` (`#2850`). |
 | `RequiresCapability` | `@interface` | Markiert Methoden/Interfaces von Host-Diensten als Capability-geschützt. |
 | `PluginFileService` | `interface` | Host-Dateidienst (`read` erfordert `fs.read`, `write` erfordert `fs.write`). |
+| `PluginEventBus` | `interface` | P1-Welle 4 (`#2848`): Core-vermittelter IPC-Bus (`publish(Record)`, `subscribe`, `unsubscribe`); Implementierung `core.PluginIpcEventBus`, Bezug über `PluginContext.service`. |
+| `PluginEventListener` | `@interface` | P1-Welle 4 (`#2848`): markiert öffentliche Instanzmethoden mit genau einem Record-Parameter als Ereignisempfänger (Thema = einfacher Record-Name). |
 | `PluginSecurityException` | `final class` | Verstoß gegen Manifest-Capabilities (beim Laden durch den Verifier oder zur Laufzeit durch Proxys). |
 
 ## Öffentliche API-Signaturen
@@ -38,10 +40,16 @@ public interface PluginFileService {
 
 ### `PluginCapability`, `RequiresCapability`, `PluginSecurityException`
 ```java
-public enum PluginCapability { FS_READ, FS_WRITE, NET_HTTP, AUDIO_CAPTURE, FFI_NATIVE; String id(); static PluginCapability fromId(String id) }
+public enum PluginCapability { FS_READ, FS_WRITE, NET_HTTP, AUDIO_CAPTURE, FFI_NATIVE, NET_RAW; String id(); static PluginCapability fromId(String id) }
 public @interface RequiresCapability { PluginCapability[] value() }   // RUNTIME, METHOD/TYPE
 public final class PluginSecurityException extends RuntimeException {
     public PluginSecurityException(String pluginId, PluginCapability missingCapability, String message)
     public String pluginId(); public PluginCapability missingCapability()
 }
+```
+
+### `PluginEventBus`, `PluginEventListener` (P1-Welle 4, #2848)
+```java
+public interface PluginEventBus { int publish(Record event); int subscribe(Object listener); int unsubscribe(Object listener) }
+public @interface PluginEventListener { }   // RUNTIME, METHOD; Methode: public void on(EventRecord e)
 ```

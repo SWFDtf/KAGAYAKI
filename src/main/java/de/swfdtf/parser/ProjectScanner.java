@@ -91,6 +91,7 @@ public final class ProjectScanner {
         List<String> warnings = new ArrayList<>();
         Map<String, String> configValues = new LinkedHashMap<>();
         List<String> includes = new ArrayList<>();
+        List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
 
         for (Path scriptPath : scriptFiles) {
             String relativeSource = toUnixRelativePath(normalizedRoot, scriptPath);
@@ -110,6 +111,7 @@ public final class ProjectScanner {
                     defaultVariables,
                     configValues,
                     includes,
+                    inputDeclarations,
                     warnings
             );
         }
@@ -130,7 +132,8 @@ public final class ProjectScanner {
                 discoveredAssets,
                 warnings,
                 configValues,
-                includes
+                includes,
+                inputDeclarations
         );
     }
 
@@ -171,6 +174,7 @@ public final class ProjectScanner {
         List<String> warnings = new ArrayList<>();
         Map<String, String> configValues = new LinkedHashMap<>();
         List<String> includes = new ArrayList<>();
+        List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
 
         for (String relPath : scriptRelPaths) {
             Path virtualFile = normalizedRoot.resolve(relPath);
@@ -196,6 +200,7 @@ public final class ProjectScanner {
                     defaultVariables,
                     configValues,
                     includes,
+                    inputDeclarations,
                     warnings
             );
         }
@@ -216,7 +221,8 @@ public final class ProjectScanner {
                 discoveredAssets,
                 warnings,
                 configValues,
-                includes
+                includes,
+                inputDeclarations
         );
     }
 
@@ -235,6 +241,7 @@ public final class ProjectScanner {
             List<SetVarStatement> defaultVariables,
             Map<String, String> configValues,
             List<String> includes,
+            List<VJavaInputAst.InputDeclaration> inputDeclarations,
             List<String> warnings
     ) {
         String preprocessed = MacroRegistry.preprocessSource(content);
@@ -259,6 +266,7 @@ public final class ProjectScanner {
         defaultVariables.addAll(fileAst.defaultVariables());
         configValues.putAll(fileAst.configValues());
         includes.addAll(fileAst.includes());
+        inputDeclarations.addAll(fileAst.inputDeclarations());
     }
 
     private static ProjectDescriptor loadDescriptorFromProvider(Path virtualRoot, ResourceProvider provider) {

@@ -1964,6 +1964,7 @@ public final class VJavaAst {
      *                           {@code record}, {@code enum} …; {@code #1022}–{@code #1026})
      * @param audioDeclarations  adaptive-music / DSP-graph declarations ({@code music_graph}, {@code dsp_bus},
      *                           {@code dsp_node}, {@code audio_zone}; {@code #2025})
+     * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
      */
     public record ScriptFileAst(
             Path filePath,
@@ -1979,8 +1980,48 @@ public final class VJavaAst {
             Map<String, String> configValues,
             List<String> includes,
             List<CoreDeclaration> coreDeclarations,
-            List<VJavaAudioAst.AudioDeclaration> audioDeclarations
+            List<VJavaAudioAst.AudioDeclaration> audioDeclarations,
+            List<VJavaInputAst.InputDeclaration> inputDeclarations
     ) {
+        /**
+         * Backwards-compatible 14-argument constructor without input DSL declarations.
+         *
+         * @param filePath           source file path
+         * @param characters         character definitions
+         * @param images             standalone image definitions
+         * @param layeredImages      layered image definitions
+         * @param transforms         ATL transform definitions
+         * @param labels             label definitions
+         * @param screens            UI screen definitions
+         * @param translations       translation blocks
+         * @param topLevelJavaBlocks top-level embedded Java blocks
+         * @param defaultVariables   default variable declarations
+         * @param configValues       declarative {@code config:} key-value entries
+         * @param includes           declared {@code include} script paths
+         * @param coreDeclarations   typed vJava core declarations
+         * @param audioDeclarations  adaptive-music / DSP-graph declarations
+         */
+        public ScriptFileAst(
+                Path filePath,
+                List<CharacterDef> characters,
+                List<ImageDef> images,
+                List<LayeredImageDef> layeredImages,
+                List<TransformDef> transforms,
+                List<LabelNode> labels,
+                List<ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<CoreDeclaration> coreDeclarations,
+                List<VJavaAudioAst.AudioDeclaration> audioDeclarations
+        ) {
+            this(filePath, characters, images, layeredImages, transforms, labels, screens,
+                    translations, topLevelJavaBlocks, defaultVariables, configValues, includes, coreDeclarations,
+                    audioDeclarations, List.of());
+        }
+
         /**
          * Backwards-compatible 13-argument constructor without audio DSL declarations.
          *
@@ -2015,7 +2056,7 @@ public final class VJavaAst {
         ) {
             this(filePath, characters, images, layeredImages, transforms, labels, screens,
                     translations, topLevelJavaBlocks, defaultVariables, configValues, includes, coreDeclarations,
-                    List.of());
+                    List.of(), List.of());
         }
 
         /**
@@ -2050,7 +2091,7 @@ public final class VJavaAst {
         ) {
             this(filePath, characters, images, layeredImages, transforms, labels, screens,
                     translations, topLevelJavaBlocks, defaultVariables, configValues, includes, List.of(),
-                    List.of());
+                    List.of(), List.of());
         }
 
         /**
@@ -2080,7 +2121,8 @@ public final class VJavaAst {
                 List<SetVarStatement> defaultVariables
         ) {
             this(filePath, characters, images, layeredImages, transforms, labels, screens,
-                    translations, topLevelJavaBlocks, defaultVariables, Map.of(), List.of(), List.of(), List.of());
+                    translations, topLevelJavaBlocks, defaultVariables, Map.of(), List.of(), List.of(), List.of(),
+                    List.of());
         }
 
         /** Copies all AST collection lists and maps defensively. */
@@ -2099,6 +2141,7 @@ public final class VJavaAst {
             includes = includes != null ? List.copyOf(includes) : List.of();
             coreDeclarations = coreDeclarations != null ? List.copyOf(coreDeclarations) : List.of();
             audioDeclarations = audioDeclarations != null ? List.copyOf(audioDeclarations) : List.of();
+            inputDeclarations = inputDeclarations != null ? List.copyOf(inputDeclarations) : List.of();
         }
     }
 
@@ -2136,6 +2179,7 @@ public final class VJavaAst {
      * @param warnings           non-fatal scanner warnings
      * @param configValues       merged declarative {@code config:} entries
      * @param includes           ordered resolved include paths
+     * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
      */
     public record ProjectAst(
             Path projectRoot,
@@ -2153,8 +2197,52 @@ public final class VJavaAst {
             List<String> discoveredAssets,
             List<String> warnings,
             Map<String, String> configValues,
-            List<String> includes
+            List<String> includes,
+            List<VJavaInputAst.InputDeclaration> inputDeclarations
     ) {
+        /**
+         * Backwards-compatible 16-argument constructor without input DSL declarations.
+         *
+         * @param projectRoot        normalized project root directory
+         * @param descriptor         loaded project descriptor
+         * @param scriptFiles        scanned script file paths
+         * @param characters         merged character definitions keyed by ID
+         * @param images             merged image definitions keyed by full key
+         * @param layeredImages      merged layered image definitions keyed by name
+         * @param transforms         merged transform definitions keyed by name
+         * @param labels             merged label definitions keyed by name
+         * @param screens            merged screen definitions keyed by name
+         * @param translations       all translation blocks
+         * @param topLevelJavaBlocks all top-level embedded Java blocks
+         * @param defaultVariables   all default variable declarations
+         * @param discoveredAssets   project-relative paths of discovered asset files
+         * @param warnings           non-fatal scanner warnings
+         * @param configValues       merged declarative {@code config:} entries
+         * @param includes           ordered resolved include paths
+         */
+        public ProjectAst(
+                Path projectRoot,
+                ProjectDescriptor descriptor,
+                List<Path> scriptFiles,
+                Map<String, CharacterDef> characters,
+                Map<String, ImageDef> images,
+                Map<String, LayeredImageDef> layeredImages,
+                Map<String, TransformDef> transforms,
+                Map<String, LabelNode> labels,
+                Map<String, ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                List<String> discoveredAssets,
+                List<String> warnings,
+                Map<String, String> configValues,
+                List<String> includes
+        ) {
+            this(projectRoot, descriptor, scriptFiles, characters, images, layeredImages, transforms,
+                    labels, screens, translations, topLevelJavaBlocks, defaultVariables,
+                    discoveredAssets, warnings, configValues, includes, List.of());
+        }
+
         /**
          * Backwards-compatible 14-argument constructor without {@code config:} or {@code include} metadata.
          *
@@ -2191,7 +2279,7 @@ public final class VJavaAst {
         ) {
             this(projectRoot, descriptor, scriptFiles, characters, images, layeredImages, transforms,
                     labels, screens, translations, topLevelJavaBlocks, defaultVariables,
-                    discoveredAssets, warnings, Map.of(), List.of());
+                    discoveredAssets, warnings, Map.of(), List.of(), List.of());
         }
 
         /** Defensively copies all AST collections and maps. */
@@ -2211,6 +2299,7 @@ public final class VJavaAst {
             configValues = configValues != null ? Collections.unmodifiableMap(new LinkedHashMap<>(configValues))
                     : Map.of();
             includes = includes != null ? List.copyOf(includes) : List.of();
+            inputDeclarations = inputDeclarations != null ? List.copyOf(inputDeclarations) : List.of();
         }
     }
 }

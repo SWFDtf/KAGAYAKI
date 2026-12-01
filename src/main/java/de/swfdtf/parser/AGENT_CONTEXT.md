@@ -99,6 +99,8 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaAudioDslParser` | `final class` | Parser der Audio-DSL (`#2025`) auf `VJavaLexer`-Tokens plus `VJavaLexer.splitDslWords`; `parse(sourceFile, source)`, `parseDeclaration(tokens)`, `isTopLevelKeyword`; semantische Prüfungen (Zustands-/Stinger-Referenzen, Duplikate). Von `VJavaParser` für `music_graph`/`dsp_bus`/`dsp_node`/`audio_zone` auf oberster Ebene aufgerufen (strikt additiv). |
 | `VJavaLexer.DslWord` | `record` | Wort-Token einer Audio-DSL-Zeile (`text`, `startOffset`, `endOffset`); `VJavaLexer.AUDIO_DSL_KEYWORDS`/`AUDIO_DSL_TOP_LEVEL_KEYWORDS` (`#2025`). |
 | `NarrativeSymbolResolver` | `final class` | P0-Welle 12 (`#4227`): Compiler-Pass zur Auflösung narrativer Referenzen über mehrere `.vjava`-Story-Pakete — `jump`/`call` (inkl. Menü-Sprungzielen, Menü-Timeouts, Ereignis-Auslösern) gegen alle Labels, Flags (freie Bezeichner in Bedingungen) gegen `default`/`$`/lokale/`input`-Variablen, Charakter-IDs, Java-Block-Schlüssel und externe Deklarationen, `codex://`/`evidence://`-URIs in Dialog-/Menütexten gegen extern deklarierte Einträge. Diagnosen `NAR_ERR_UNRESOLVED_REF` (Datei + Zeile) und `NAR_ERR_DUPLICATE_DEF`; `RefKind`, `Reference`, `Diagnostic`, `Result`. |
+| `VJavaInputAst` | `final class` | P1-Welle 3 (`#2445`): Unveränderliches AST-Modell für deklarative `input_set`-, `combo`- und `trigger_profile`-Blöcke (`InputDeclaration`, `InputSetDecl`, `ActionBindingDecl`, `ActionValueType`, `ComboDecl`, `TriggerProfileDecl`). Neue 15. Komponente `inputDeclarations` in `ScriptFileAst` bzw. 17. Komponente in `ProjectAst` (abwärtskompatible Konstruktoren bleiben erhalten). |
+| `VJavaInputDslParser` | `final class` | P1-Welle 3 (`#2445`): Parser, statischer Typ-/Konfliktprüfer und Compiler für `input_set`/`combo`/`trigger_profile` (inkl. Zykluserkennung über Action-Layer und Prüfung undefinierter Aktionsnamen mit Linter-Code `KGY-INP-104`); integriert in `VJavaParser`, `ProjectScanner` und `tools.VJavaLinter`. |
 
 ## Öffentliche API-Signaturen
 
@@ -746,3 +748,14 @@ public final class NarrativeSymbolResolver {
 }
 ```
 Codex-/Beweis-Einträge werden (noch) nicht in `.vjava` deklariert, sondern per `declare(CODEX|EVIDENCE, id)` z. B. aus `state.CodexGlossaryManager` übergeben; die ältere Link-Form `{a=codex:id}` wird nicht geprüft.
+
+### P1-Welle 3: Input-Action- & Combo-DSL (`VJavaInputAst`, `VJavaInputDslParser`, #2445)
+```java
+public final class VJavaInputDslParser {
+    public static final Set<String> TOP_LEVEL_KEYWORDS = Set.of("input_set", "combo", "trigger_profile");
+    public static final String CODE_UNDEFINED_OR_CYCLE = "KGY-INP-104";
+    public static List<VJavaInputAst.InputDeclaration> parse(String sourceFile, String source)
+    public static List<Diagnostic> validate(List<VJavaInputAst.InputDeclaration> declarations)
+    public static CompiledInputConfig compile(String sourceFile, String source) / compile(List<InputDeclaration>)
+}
+```

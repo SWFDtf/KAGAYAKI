@@ -428,6 +428,7 @@ public final class NoisePipeline {
 ```
 Messwerte (Apple M3, best-of-N, Harness `MathBench` in `src/test`, JMH bewusst nicht eingebunden): siehe Testausgaben
 `#1451`/`#3435`/`#3649`/`#4447`/`#4448`; GPU-Pfad von `#1451` in `gpuTest/NativeMatrixBufferGpuTest`.
+Zusätzlich JMH-Benchmark `src/jmh/java/de/swfdtf/math/SoaAabbBatchBenchmark` (`#3649`, `./gradlew jmhBench`).
 
 ## Architektur-Hinweise
 - **Determinismus (`#3627`)**: `Vec3`/`Quat`/`Mat3` verwenden nie `Math.fma`, summieren in fester Reihenfolge und nutzen

@@ -78,6 +78,14 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // JMH-Benchmarks (#2245, #3649): eigenes Source-Set, nicht im Runtime-Classpath, nicht in check/packageStandalone.
+    jmh {
+        java {
+            srcDirs = ['src/jmh/java']
+        }
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
 }
 
 configurations {
@@ -85,6 +93,14 @@ configurations {
     e2eTestRuntimeOnly.extendsFrom testRuntimeOnly
     gpuTestImplementation.extendsFrom testImplementation
     gpuTestRuntimeOnly.extendsFrom testRuntimeOnly
+    jmhImplementation.extendsFrom implementation
+    jmhRuntimeOnly.extendsFrom runtimeOnly
+}
+
+// JMH 1.37 (GPL-2.0 mit Classpath Exception) ausschließlich als Benchmark-Abhängigkeit.
+dependencies {
+    jmhImplementation 'org.openjdk.jmh:jmh-core:1.37'
+    jmhAnnotationProcessor 'org.openjdk.jmh:jmh-generator-annprocess:1.37'
 }
 
 application {
@@ -159,6 +175,21 @@ tasks.register('gpuTest', Test) {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
         showStandardStreams = true
+    }
+}
+
+// JMH-Lauf (nicht Teil von check, zu langsam): ./gradlew jmhBench [-PjmhArgs="RollingStateHasher -i 10"]
+tasks.register('jmhBench', JavaExec) {
+    group = 'verification'
+    description = 'Runs the JMH benchmarks from src/jmh/java and writes JSON results to build/reports/jmh/.'
+    dependsOn tasks.named('jmhClasses')
+    classpath = sourceSets.jmh.runtimeClasspath
+    mainClass = 'org.openjdk.jmh.Main'
+    def resultFile = layout.buildDirectory.file('reports/jmh/results.json').get().asFile
+    def extraArgs = project.findProperty('jmhArgs')?.toString()?.trim()
+    args(['-rf', 'json', '-rff', resultFile.absolutePath] + (extraArgs ? extraArgs.split(/\s+/).toList() : []))
+    doFirst {
+        resultFile.parentFile.mkdirs()
     }
 }
 

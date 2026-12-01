@@ -167,6 +167,9 @@ public final class EngineApplication implements AutoCloseable {
             pluginClassLoaders.addAll(PluginLoader.loadFromDirectory(
                     config.projectDir().resolve("plugins"), pluginRegistry, api.getLogger()));
         }
+        if (!api.hasService(InputLatencyTracker.class)) {
+            api.registerService(InputLatencyTracker.class, new InputLatencyTracker());
+        }
 
         initialized = true;
     }
@@ -208,6 +211,11 @@ public final class EngineApplication implements AutoCloseable {
             initialize();
         }
 
+        InputLatencyTracker latencyTracker = api.getService(InputLatencyTracker.class);
+        if (latencyTracker != null) {
+            latencyTracker.beginPoll();
+        }
+
         InputManager input = api.getInput();
         input.beginFrame();
 
@@ -230,6 +238,10 @@ public final class EngineApplication implements AutoCloseable {
             }
         }
 
+        if (latencyTracker != null) {
+            latencyTracker.markTickStart();
+        }
+
         GameClock clock = api.getClock();
         int steps = clock.advanceFrame(realDeltaSeconds);
         double fixedDt = clock.getFixedTimestep();
@@ -249,12 +261,21 @@ public final class EngineApplication implements AutoCloseable {
             }
         }
 
+        if (latencyTracker != null) {
+            latencyTracker.markSimulationEnd();
+        }
+
         if (!config.headless()) {
             renderWindows();
-        } else if (activePipeline instanceof RenderPipeline3DStub stub) {
-            stub.beginFrame(config.logicalWidth(), config.logicalHeight());
-            stub.renderSceneGraph(sceneGraph);
-            stub.endFrame();
+        } else {
+            if (activePipeline instanceof RenderPipeline3DStub stub) {
+                stub.beginFrame(config.logicalWidth(), config.logicalHeight());
+                stub.renderSceneGraph(sceneGraph);
+                stub.endFrame();
+            }
+            if (latencyTracker != null) {
+                latencyTracker.markSwapBuffers();
+            }
         }
 
         input.endFrame();
@@ -294,6 +315,10 @@ public final class EngineApplication implements AutoCloseable {
                 }
             }
             gameWindow.swapBuffers();
+            InputLatencyTracker latencyTracker = api.getService(InputLatencyTracker.class);
+            if (latencyTracker != null) {
+                latencyTracker.markSwapBuffers();
+            }
         }
 
         GlfwWindow studioWindow = windowManager.getStudioWindow();

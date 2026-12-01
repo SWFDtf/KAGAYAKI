@@ -10,10 +10,10 @@ GL-Kriterien per echtem `gpuTest` (Apple M3 / OpenGL 4.1); Kriterien werden wör
 
 | Welle | Agent A | Agent B | Status |
 | :--- | :--- | :--- | :--- |
-| P1-1 | `math`: `#1040`, `#1041`, `#1444`, `#1445`, `#1451`, `#1642` | `math`: `#1643`, `#3435`, `#3448`, `#3649`, `#4447`, `#4448` | erledigt (11/12 — `#3649` offen: eigener best-of-N-Harness `MathBench` statt JMH, 2,6–3,1×; `#1451` ohne `MemorySegment` (Java-21-Preview), direkter `ByteBuffer`, 0,21 ms im echten GL-Puffer) |
-| P1-2 | `core`: `#1239`, `#1245`, `#1644`, `#1649`, `#2234`, `#2244` | `core`: `#2245`, `#2247`, `#2429`, `#2430`, `#2431`, `#2432` | erledigt (10/12 — `#1245` offen: Apple-M3-GL 4.1 liefert 0 Zählerbits für `GL_TIMESTAMP`; `#2245` offen: 8–9 µs/Tick, aber eigener Harness statt JMH; `#2247` Build-Fehler über Test in `check`, eigener Bytecode-Parser statt ArchUnit; `#2429` Bytelayout nach Community-Referenz) |
-| P1-3 | `core`: `#2433`, `#2434`, `#2436`, `#2438`, `#2441`, `#2443` | `core`: `#2444`, `#2445`, `#2446`, `#2447`, `#2448`, `#2449` | offen |
-| P1-4 | `core`: `#2451`, `#2839`, `#2840`, `#2848`, `#2850`, `#3228` | `core`: `#3229`, `#3230`, `#3233`, `#3234`, `#3235`, `#3242` | offen |
+| P1-1 | `math`: `#1040`, `#1041`, `#1444`, `#1445`, `#1451`, `#1642` | `math`: `#1643`, `#3435`, `#3448`, `#3649`, `#4447`, `#4448` | erledigt (11/12 — `#3649` offen: JMH misst 2,48× (< 2,5×); `#1451` ohne `MemorySegment` (Java-21-Preview), direkter `ByteBuffer`, 0,21 ms im echten GL-Puffer) |
+| P1-2 | `core`: `#1239`, `#1245`, `#1644`, `#1649`, `#2234`, `#2244` | `core`: `#2245`, `#2247`, `#2429`, `#2430`, `#2431`, `#2432` | erledigt (11/12 — `#1245` offen: Apple-M3-GL 4.1 liefert 0 Zählerbits für `GL_TIMESTAMP`; `#2245` per JMH nachgereicht (8,51 µs/Tick); `#2247` Build-Fehler über Test in `check`, eigener Bytecode-Parser statt ArchUnit; `#2429` Bytelayout nach Community-Referenz) |
+| P1-3 | `core`: `#2433`, `#2434`, `#2436`, `#2438`, `#2441`, `#2443` | `core`: `#2444`, `#2445`, `#2446`, `#2447`, `#2448`, `#2449` | erledigt (12/12 — erstmals mit 2× agy (Gemini Orchestrator Neon) + 1 Claude-Subagent) |
+| P1-4 | `core`: `#2451`, `#2839`, `#2840`, `#2848`, `#2850`, `#3228` | `core`: `#3229`, `#3230`, `#3233`, `#3234`, `#3235`, `#3242` | teilweise (Agent A 6/6 erledigt: `#2451`, `#2839` (kooperative Unterbrechung, Java 21 kann Threads nicht hart stoppen), `#2840`, `#2848`, `#2850`, `#3228` (eigener `PropertyCheck` statt jqwik); Agent B offen) |
 | P1-5 | `core`: `#3245`, `#3249`, `#3433`, `#3434`, `#3439`, `#3440` | `core`: `#3444`, `#3446`, `#3449`, `#5039`, `#5044`, `#5045` | offen |
 | P1-6 | `core`: `#5049`, `#5050`, `#5433`, `#5444`, `#5445`, `#5446` | `core`: `#5448`, `#5450`, `#6048`, `#6049`, `#6050`, `#6051` | offen |
 | P1-7 | `ecs`: `#3428`, `#3429`, `#3430`, `#3431`, `#3432`, `#3436` | `ecs`: `#3437`, `#3438`, `#3441`, `#3442`, `#3443`, `#3445` | offen |

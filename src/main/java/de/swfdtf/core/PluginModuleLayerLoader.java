@@ -186,6 +186,7 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
 
     private final EngineLogger logger;
     private final PackageSignatureVerifier signatureVerifier;
+    private final PluginTrustPolicy trustPolicy;
     private final Map<Class<?>, Object> services = new LinkedHashMap<>();
     private final Map<String, LoadedPlugin> loaded = new LinkedHashMap<>();
     private final HostApiClassLoader apiLoader = new HostApiClassLoader(IsolatedPlugin.class.getClassLoader());
@@ -207,8 +208,22 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
      * @param signatureVerifier Signaturprüfer oder {@code null} (keine Signaturpflicht)
      */
     public PluginModuleLayerLoader(EngineLogger logger, PackageSignatureVerifier signatureVerifier) {
+        this(logger, signatureVerifier, null);
+    }
+
+    /**
+     * Erzeugt einen Loader, der zusätzlich die Vertrauensstufen-Policy ({@code #2850}) vor allem anderen
+     * durchsetzt: Fordert ein Plugin eine Capability oberhalb seiner Signatur-Stufe an, wird es abgewiesen.
+     *
+     * @param logger            Host-Log
+     * @param signatureVerifier Signaturprüfer oder {@code null} (keine Signaturpflicht)
+     * @param trustPolicy       Vertrauensstufen-Policy oder {@code null}
+     */
+    public PluginModuleLayerLoader(EngineLogger logger, PackageSignatureVerifier signatureVerifier,
+                                   PluginTrustPolicy trustPolicy) {
         this.logger = Objects.requireNonNull(logger, "logger");
         this.signatureVerifier = signatureVerifier;
+        this.trustPolicy = trustPolicy;
     }
 
     /**
@@ -251,7 +266,8 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
      * @param pluginDir Plugin-Verzeichnis mit Manifest und {@code modules/}
      * @return geladenes Plugin
      * @throws IOException                                wenn Manifest oder Module nicht lesbar sind
-     * @throws de.swfdtf.core.api.PluginSecurityException wenn der Bytecode nicht gewährte Capabilities nutzt
+     * @throws de.swfdtf.core.api.PluginSecurityException wenn der Bytecode nicht gewährte Capabilities nutzt oder
+     *                                                    die Vertrauensstufen-Policy verletzt ist
      * @throws SecurityException                          wenn Signaturen gefordert sind und ein Modul-JAR
      *                                                    unsigniert oder manipuliert ist
      * @throws IllegalStateException                      wenn die Kennung bereits geladen ist oder die
@@ -263,6 +279,10 @@ public final class PluginModuleLayerLoader implements AutoCloseable {
             if (loaded.containsKey(manifest.id())) {
                 throw new IllegalStateException("Plugin bereits geladen: " + manifest.id());
             }
+        }
+        if (trustPolicy != null) {
+            PluginTrustPolicy.Decision decision = trustPolicy.enforce(manifest, pluginDir);
+            logger.info(LOG_CATEGORY, "Plugin '" + manifest.id() + "' Vertrauensstufe " + decision.level());
         }
         if (signatureVerifier != null) {
             verifyModuleSignatures(pluginDir.resolve(MODULES_DIR));

@@ -240,6 +240,7 @@ public final class VJavaParser {
         List<String> includes = new ArrayList<>();
         List<VJavaAst.CoreDeclaration> coreDeclarations = new ArrayList<>();
         List<VJavaAudioAst.AudioDeclaration> audioDeclarations = new ArrayList<>();
+        List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
 
         while (!isAtEnd()) {
             Token token = peek();
@@ -272,6 +273,8 @@ public final class VJavaParser {
                             default -> {
                                 if (VJavaAudioDslParser.isTopLevelKeyword(keyword)) {
                                     audioDeclarations.add(parseAudioDeclaration(token));
+                                } else if (VJavaInputDslParser.isTopLevelKeyword(keyword)) {
+                                    inputDeclarations.add(parseInputDeclaration(token));
                                 } else if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)) {
                                     coreDeclarations.add(parseCoreDeclaration(token, keyword));
                                 } else {
@@ -303,7 +306,8 @@ public final class VJavaParser {
                 configValues,
                 includes,
                 coreDeclarations,
-                audioDeclarations
+                audioDeclarations,
+                inputDeclarations
         );
     }
 
@@ -316,6 +320,16 @@ public final class VJavaParser {
         int end = VJavaAudioDslParser.blockEnd(tokens, start);
         cursor = end;
         return VJavaAudioDslParser.parseDeclaration(tokens.subList(start, end));
+    }
+
+    /**
+     * Parst eine Input-Action-, Combo- oder Trigger-Profil-Deklaration ({@code #2445}) samt Block.
+     */
+    private VJavaInputAst.InputDeclaration parseInputDeclaration(Token token) {
+        int start = cursor - 1;
+        int end = VJavaInputDslParser.blockEnd(tokens, start);
+        cursor = end;
+        return VJavaInputDslParser.parseDeclaration(tokens.subList(start, end));
     }
 
     /**

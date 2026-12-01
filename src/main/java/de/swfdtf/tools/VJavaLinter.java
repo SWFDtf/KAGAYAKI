@@ -12,6 +12,7 @@ import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.parser.VJavaCompileException;
+import de.swfdtf.parser.VJavaInputDslParser;
 import de.swfdtf.parser.VJavaParseException;
 
 import java.io.IOException;
@@ -251,10 +252,23 @@ public final class VJavaLinter {
         checkDuplicateCollisionTriggers(project, issues);
         checkDeprecatedLabelTargets(project, issues);
         checkUnusedSymbols(project, issues);
+        checkInputDslDeclarations(project, issues);
         issues.addAll(DialogPacingLinter.analyze(project));
 
         List<LintIssue> effectiveIssues = applyProjectRuleOverrides(project.projectRoot(), issues);
         return createReport(effectiveIssues);
+    }
+
+    private static void checkInputDslDeclarations(VJavaAst.ProjectAst project, List<LintIssue> issues) {
+        if (project.inputDeclarations().isEmpty()) {
+            return;
+        }
+        for (VJavaInputDslParser.Diagnostic diag : VJavaInputDslParser.validate(project.inputDeclarations())) {
+            Severity sev = diag.severity() == VJavaInputDslParser.DiagnosticSeverity.ERROR
+                    ? Severity.ERROR
+                    : Severity.WARNING;
+            issues.add(new LintIssue(sev, diag.code(), diag.message(), diag.sourceFile(), diag.lineNumber()));
+        }
     }
 
     /** File name of optional per-project lint rule configuration ({@code #0153}). */

@@ -19,7 +19,10 @@ public enum PluginCapability {
     AUDIO_CAPTURE("audio.capture"),
 
     /** Native Bibliotheken, Foreign-Function-API, {@code Unsafe} und Prozessstart. */
-    FFI_NATIVE("ffi.native");
+    FFI_NATIVE("ffi.native"),
+
+    /** Rohe Netzwerk-Sockets ohne Protokollrahmen; nur für vertrauenswürdige Signer ({@code #2850}). */
+    NET_RAW("net.raw");
 
     private final String id;
 
