@@ -224,6 +224,42 @@ public final class MerkleTimelineDag {
         return true;
     }
 
+    /**
+     * Liefert alle Knoten in Einfügereihenfolge; Eltern stehen stets vor ihren Kindern (topologisch sortiert).
+     *
+     * @return unveränderliche Knotenliste
+     */
+    public synchronized List<TimelineNode> nodesInTopologicalOrder() {
+        return List.copyOf(nodes.values());
+    }
+
+    /**
+     * Entfernt alle Knoten außerhalb von {@code keep} sowie nicht mehr referenzierte Payloads ({@code #2233}).
+     * Die Menge muss vorfahren-abgeschlossen sein, damit jeder verbleibende Merkle-Subtree vollständig bleibt.
+     *
+     * @param keep zu behaltende Knoten
+     * @return Anzahl entfernter Payloads
+     */
+    synchronized int retainNodes(Set<ContentHash> keep) {
+        for (ContentHash id : keep) {
+            TimelineNode node = requireNode(id);
+            for (ContentHash parent : node.parents()) {
+                if (!keep.contains(parent)) {
+                    throw new IllegalArgumentException("Behaltemenge nicht vorfahren-abgeschlossen: " + parent);
+                }
+            }
+        }
+        nodes.keySet().retainAll(keep);
+        generations.keySet().retainAll(keep);
+        Set<ContentHash> livePayloads = new HashSet<>();
+        for (TimelineNode node : nodes.values()) {
+            livePayloads.add(node.payloadHash());
+        }
+        int before = payloads.size();
+        payloads.keySet().retainAll(livePayloads);
+        return before - payloads.size();
+    }
+
     private void insert(TimelineNode node) {
         if (nodes.containsKey(node.id())) {
             return;

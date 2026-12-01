@@ -104,6 +104,14 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `ScriptContinuation` | `record` | P1-Welle 8 (`#1038`): serialisierbarer Schnappschuss laufender `async`-Coroutines (Async-Stack, Programmzähler, nächste Zeile, Slots), binär `KCNT1` und JSON, verlustfrei. |
 | `ScriptContinuation.CoroutineState` / `AdtValue` / `CoroutineRef` | `record` | Coroutine-Zustand; interpreterfreier Record-/Enum-Wert; Verweis auf eine Coroutine des Schnappschusses. |
 | `RollbackStateRing` | `final class` | P0-Welle 20 (`#5024`): Rollback-Snapshot-Ring der letzten N Ticks in einem Off-Heap-Pool (`allocateDirect`), Seiten-Copy-on-Write mit Referenzzählern, allokationsfreies `save`/`load`, Resave verwirft Zukunft. |
+| `TimelineGarbageCollector` | `final class` | P1-Welle 9 (`#2233`): Mark-and-Sweep über den `MerkleTimelineDag`; Pins (`PinKind`: Story-Anker, Ende, benannter Save, Bookmark, Kopf) + Zusatzwurzeln schützen ihre kompletten Merkle-Subtrees (alle Vorfahren), verworfene Auto-Abzweige und verwaiste Payloads werden entfernt (`Pin`, `GcReport`). |
+| `CommonAncestorFinder` | `final class` | P1-Welle 9 (`#2235`): LCA per Binary Lifting (`int`-Jump-Pointer-Tabellen) über den Primär-Eltern-Spannbaum des DAGs (Elternteil mit höchster Generation), `O(log N)` je Anfrage; unveränderlicher Schnappschuss (`build`). |
+| `FieldMergePolicy` | `enum` | P1-Welle 9 (`#2236`): `LWW`, `MAX`, `SET_UNION`, `COUNTER_SUM`, `PROMPT_USER`. |
+| `MergePolicy` | `@interface` | Feld-Annotation `@MergePolicy(value, variable)`, Java-Gegenstück zu vJava `@MergePolicy(SET_UNION) default x = …` (`#2236`). |
+| `FieldMergePolicyRegistry` | `final class` | Konfliktregeln je Variable (`register`, `registerAnnotated`, `registerFromVJava`) und feldweiser Policy-Merge (`merge` → `PolicyMerge` mit `PolicyDecision`s und `promptConflicts`); Felder ohne Regel nach `ThreeWayMergeEngine`-Standard (`#2236`). |
+| `CloudSyncManifestLog` | `final class` | P1-Welle 9 (`#2237`): Sync-Index für Slots/Äste mit Revisionen und HMAC-SHA256-signierten `TombstoneEntry`s (TTL, `purgeExpired`); veraltete Einträge offline gewesener Geräte werden unterdrückt (`CatalogEntry`, `Snapshot`, `SyncResult`, JSON). |
+| `MerkleSyncClient` | `final class` | P1-Welle 9 (`#2238`): inhaltsdefinierte 16–64-KiB-Chunks (Gear-Hash), Merkle-Wurzel, Aushandlung fehlender Hashes, Delta-Upload geänderter Chunks (Copy/Literal, 32-Byte-Blöcke) gegen cloud-bekannte Vorgänger; `CloudEndpoint`, `InMemoryCloud`, `Manifest`, `ChunkRef`, `UploadReport`. |
+| `ConflictQuarantineStore` | `final class` | P1-Welle 9 (`#2239`): `mergeOrQuarantine` mergt per Policy-Registry oder isoliert `PROMPT_USER`-Divergenzen als auswählbare Konflikt-Äste (Gerät, Zeitstempel, Kapitelname); `resolve` archiviert statt zu verwerfen, `pinnedNodes` als GC-Wurzeln (`SaveVariant`, `ConflictBranch`, `ConflictCase`, `Outcome`). |
 
 ## Öffentliche API-Signaturen
 
@@ -693,3 +701,86 @@ public final class InputTape {
   Builtins) werden beim Capture abgelehnt.
 - `@Migrate` ist das Java-Gegenstück zu `@migrate(from=1, to=2)`; die vJava-Syntax selbst wird vom Parser noch nicht
   erkannt.
+
+### P1-Welle 9: Timeline-GC, LCA, Merge-Policies & Cloud-Sync (#2233, #2235–#2239)
+```java
+public final class TimelineGarbageCollector {
+    public enum PinKind { STORY_ANCHOR, ENDING, NAMED_SAVE, BOOKMARK, HEAD }
+    public record Pin(ContentHash node, PinKind kind, String name)
+    public record GcReport(int markedNodes, int sweptNodes, int sweptPayloads, Set<ContentHash> swept)
+    public TimelineGarbageCollector pin(ContentHash node, PinKind kind, String name)
+    public boolean unpin(PinKind kind, String name); public List<Pin> pins()
+    public Set<ContentHash> mark(MerkleTimelineDag dag, Collection<ContentHash> extraRoots)
+    public GcReport collect(MerkleTimelineDag dag); public GcReport collect(MerkleTimelineDag dag, Collection<ContentHash> extraRoots)
+}
+// MerkleTimelineDag: neu public List<TimelineNode> nodesInTopologicalOrder(); package-privat int retainNodes(Set<ContentHash>)
+
+public final class CommonAncestorFinder {
+    public static CommonAncestorFinder build(MerkleTimelineDag dag)
+    public Optional<ContentHash> lowestCommonAncestor(ContentHash a, ContentHash b)
+    public int depth(ContentHash node); public int size()
+}
+
+public enum FieldMergePolicy { LWW, MAX, SET_UNION, COUNTER_SUM, PROMPT_USER }
+@Retention(RUNTIME) @Target(FIELD) public @interface MergePolicy { FieldMergePolicy value(); String variable() default ""; }
+public final class FieldMergePolicyRegistry {
+    public record Side(Map<String, ?> state, VectorClock clock, long timestampMillis)
+    public record PolicyDecision(String key, FieldMergePolicy policy, Object value, boolean resolved)
+    public record PolicyMerge(Map<String, Object> state, List<PolicyDecision> decisions, List<String> promptConflicts) { boolean needsUser() }
+    public FieldMergePolicyRegistry register(String variable, FieldMergePolicy policy)
+    public Optional<FieldMergePolicy> policy(String variable)
+    public FieldMergePolicyRegistry registerAnnotated(Class<?> holder)
+    public int registerFromVJava(String source)
+    public PolicyMerge merge(Map<String, ?> base, Side local, Side remote)
+}
+
+public final class CloudSyncManifestLog {
+    public enum EntryKind { SLOT, BRANCH }
+    public record CatalogEntry(String id, EntryKind kind, long revision, String contentHashHex, long modifiedMillis, String deviceId)
+    public record TombstoneEntry(String id, EntryKind kind, long deletedRevision, long deletedAtMillis,
+                                 long expiresAtMillis, String deviceId, String signatureHex) { byte[] signedBytes() }
+    public record Snapshot(List<CatalogEntry> entries, List<TombstoneEntry> tombstones)
+    public record SyncResult(int adoptedEntries, int adoptedTombstones, int suppressedEntries, int rejectedTombstones)
+    public CloudSyncManifestLog(String deviceId, byte[] signingKey, Duration ttl, LongSupplier clock)
+    public CatalogEntry put(String id, EntryKind kind, String contentHashHex)
+    public Optional<TombstoneEntry> delete(String id)
+    public List<CatalogEntry> catalog(); public boolean contains(String id); public List<TombstoneEntry> tombstones()
+    public boolean verify(TombstoneEntry tomb); public Snapshot snapshot()
+    public SyncResult mergeFrom(Snapshot remote); public SyncResult syncWith(CloudSyncManifestLog other)
+    public int purgeExpired(); public String toJson(); public static Snapshot snapshotFromJson(String json)
+}
+
+public final class MerkleSyncClient {
+    public static final int MIN_CHUNK = 16384, MAX_CHUNK = 65536, DELTA_BLOCK = 32;
+    public record ChunkRef(ContentHash hash, long offset, int length)
+    public record Manifest(String saveName, ContentHash root, List<ChunkRef> chunks, long totalBytes)
+    public record UploadReport(int totalChunks, int uploadedChunks, int deltaChunks, long payloadBytes,
+                               long protocolBytes, ContentHash root)
+    public interface CloudEndpoint { root, missing, putChunk, putDelta, commit }
+    public static final class InMemoryCloud implements CloudEndpoint { byte[] download(String); long receivedPayloadBytes() }
+    public MerkleSyncClient(CloudEndpoint cloud)
+    public static Manifest manifest(String saveName, byte[] data)
+    public UploadReport upload(String saveName, byte[] save)
+    public static byte[] encodeDelta(byte[] base, byte[] target); public static byte[] applyDelta(byte[] base, byte[] delta)
+}
+
+public final class ConflictQuarantineStore {
+    public record SaveVariant(String deviceId, ContentHash head, VectorClock clock, Instant savedAt, String chapterName)
+    public record ConflictBranch(String branchId, SaveVariant variant, Map<String, Object> state) { String label() }
+    public record ConflictCase(String conflictId, Optional<ContentHash> base, List<String> fields,
+                               List<ConflictBranch> branches, Optional<String> chosenBranchId)
+    public record Outcome(Optional<ContentHash> head, Optional<PolicyMerge> merge, Optional<ConflictCase> conflict) { boolean quarantined() }
+    public ConflictQuarantineStore(MerkleTimelineDag dag, FieldMergePolicyRegistry policies)
+    public Outcome mergeOrQuarantine(SaveVariant local, SaveVariant remote)
+    public List<ConflictCase> pending(); public List<ConflictCase> all()
+    public ConflictBranch resolve(String conflictId, String branchId); public Set<ContentHash> pinnedNodes()
+}
+```
+- `CommonAncestorFinder` ist für baumförmige Historien exakt (identisch zu `MerkleTimelineDag.lowestCommonAncestor`);
+  liegen Merge-Knoten zwischen den Anfrageknoten, liefert es den jüngsten gemeinsamen Vorfahren entlang der
+  Primär-Eltern-Linien (stets ein echter gemeinsamer Vorfahr, nicht zwingend der mit höchster Generation).
+  JMH: `CommonAncestorFinderBenchmark` (`./gradlew jmhBench -PjmhArgs=CommonAncestorFinder`).
+- `@MergePolicy` in vJava wird von `FieldMergePolicyRegistry.registerFromVJava` gelesen, nicht vom Parser.
+- `MerkleSyncClient` sendet Deltas nur, wenn die Cloud-Wurzel dem letzten eigenen Sync entspricht (Basis-Chunks
+  nachweislich vorhanden); sonst vollständige Chunks.
+- Tombstones schützen nur bis zur TTL; ein Gerät, das länger offline war, kann danach einen Zombie-Eintrag zurückbringen.

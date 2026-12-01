@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 6 Teil B + P1-9] core: Plattform-Scheduler, Streaming-Rückkanal, adaptive Bitrate; state: Timeline-GC, Merge-Policies, Cloud-Sync (#2233, #2236–#2239, #5450, #6050, #6051; offen: #2235, #5448, #6048, #6049)
+
+* **Arbeitsweise:** agy vom Nutzer untersagt → 2 Claude-Subagenten.
+* **core (`#5450`, `#6050`, `#6051`)**: `TaskScheduler` (Single-Thread-Zeitscheiben, 200 Bilder ohne Frame > 8 ms), `StreamControlBackchannel` (zuverlässig + geordnet über 25 % Verlust), `AdaptiveBitrateController` (Bandbreitenhalbierung ohne Standbild); `PortableBinaryWriter`/`Reader` (x86_64 → ARM64 byte-identisch).
+* **state (`#2233`, `#2236`–`#2239`)**: `TimelineGarbageCollector` (Mark-and-Sweep mit Pins), `FieldMergePolicy` + `@MergePolicy` + Registry, `CloudSyncManifestLog` (signierte Tombstones), `MerkleSyncClient` (Delta-Upload 203 B statt 2 MB), `ConflictQuarantineStore`; `CommonAncestorFinder` (JMH 0,19 µs).
+* **Offen:** `#2235` (LCA bei Merge-Knoten nicht exakt), `#5448` (WASM), `#6048` (WebRTC), `#6049` (Hardware-Encoder).
+
+---
+
 ## [P1-Welle 8 Teil A] ecs: Events, Relationen, isolierte Welten; state: Continuations, Schema-Migration, Input-Tapes (#1038, #1039, #1051, #3447, #3450, #3451)
 
 * **ecs (`#3447`, `#3450`, `#3451`)**: `EventStream` (Ring-Chunks, Lesen genau einmal im Fenster, Auto-Clear), `RelationType` + Paar-Archetypes (`(ChildOf, parent)` nur direkte Kinder in O(passende Archetypes)), `IsolatedWorld` (4 Welten parallel, 0 Cross-Talk, 0 gemeinsame Locks).

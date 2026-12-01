@@ -165,6 +165,10 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `SafeAreaProvider` (+ `Platform`, `Insets`, `DeviceProfile`) | `final class` / `enum` / `record`s | P1-Welle 6 (`#5444`): Safe-Area-Insets, Ausschnitte und Eckradien je Geräteprofil (`IPHONE_15_PRO`, `PIXEL_8`, `DESKTOP_1080P`), Letterbox-Abbildung in den logischen Canvas, `fit(...)` für UI-Anker und `overlapsUnsafe(...)`; `AdvDialogueScreen` wendet einen registrierten Service automatisch an. |
 | `PowerState` (+ `PowerSource`, `EffectQuality`, `Snapshot`, `Probe`) | `final class` / `enum`s / `record` / `@FunctionalInterface` | P1-Welle 6 (`#5445`): Energiezustandsmodell (Akku → 30 FPS, Netz → Monitorrate, Energiesparmodus/geringer Ladestand → niedrigere Effektqualität) mit Senken (z. B. `FramePacer::setTargetFps`) und System-Probe (`pmset`, Linux-sysfs). |
 | `GpuFormatNegotiator` (+ `Api`, `TextureFormat`, `Capabilities`, `Selection`) | `final class` / `enum`s / `record`s | P1-Welle 6 (`#5446`): Auswahlkette `BC7 → S3TC → ASTC → ETC2 → RGBA8` nach API/Version/Extensions, lädt die erste vorhandene Variante (`<basis>.<format>.ktx`/`.png`) aus einer `VfsSource` und protokolliert jeden Schritt unter Kategorie `GpuFormat`. |
+| `PortableBinaryWriter` / `PortableBinaryReader` | `final class` | P1-Welle 6 (`#5448`): portables Binärformat (`KPB1`, u16 Format-/Schemaversion, Tag, Little-Endian-Felder fester Breite, kanonische IEEE-754-Bits, `u32`+UTF-8-Strings, CRC-32-Trailer); Writer in Java-8-Syntax ohne `ByteBuffer`/native Bytereihenfolge (x86_64/ARM64/WASM). Reader meldet Fehler als `SaveCorruptionException`. |
+| `TaskScheduler` (+ `Mode`, `SlicedTask`) | `final class` / `enum` / `@FunctionalInterface` | P1-Welle 6 (`#5450`): Aufgabenplaner mit Worker-Pool oder kooperativem Single-Thread-Rückfall (`detectMode(sharedArrayBuffer, cpus)`); `runFrameSlice()` arbeitet pro Frame im Budget (Standard 4 ms, Schrittdauer-Schätzung) ab. |
+| `StreamControlBackchannel` (+ `ClientSender`, `HostReceiver`, `ControlEvent`, `EventKind`, `DatagramSink`) | `final class` / `record` / `enum` / `@FunctionalInterface` | P1-Welle 6 (`#6050`): zuverlässiger, geordneter Rückkanal für Bedienereignisse über unzuverlässige Datagramme (Sequenznummern, Fenster ≤ 64, kumulative + selektive ACKs, Wiederholung, CRC über `PortableBinaryWriter`). WebRTC-Transport selbst fehlt (Bibliothek nötig). |
+| `AdaptiveBitrateController` (+ `Rung`, `Feedback`, `Decision`, `Trend`) | `final class` / `record`s / `enum` | P1-Welle 6 (`#6051`): misst RTT (Echo − Haltezeit), Verlust und Empfangsrate aus Empfängerberichten; Überlast → 85 % der Empfangsrate, Unterlast → +8 %/s; Auflösungsleiter 1080p/720p/540p/360p mit 20 %-Hysterese. |
 ## Öffentliche API-Signaturen
 
 ### `EngineMode`
@@ -1304,3 +1308,32 @@ public final class GpuFormatNegotiator {                               // LOG_CA
   (Einrückungsblöcke, `$`, `//`). RPCs laufen nur auf dem Host; Clients dürfen `@replicated` nicht direkt schreiben.
 - `#5433`: Auf case-insensitiven Dateisystemen (macOS/Windows) können `Bg.png` und `bg.png` nicht gleichzeitig auf der
   Platte liegen; die Studio-Prüfung greift dort für Archive (`VfsSource`) und Pfadlisten, auf Linux auch für die Platte.
+
+### P1-Welle 6 (Teil B): Portable Serialisierung, Aufgabenplaner, Streaming-Rückkanal, adaptive Bitrate (#5448, #5450, #6050, #6051)
+```java
+public final class PortableBinaryWriter {                              // MAGIC = "KPB1", FORMAT_VERSION = 1
+    public PortableBinaryWriter(String schemaTag, int schemaVersion)
+    writeU8/writeI8/writeBool/writeU16/writeI16/writeU32/writeI32/writeI64/writeF32/writeF64/writeString/writeBytes
+    public int size(); byte[] toByteArray()                            // Header + Nutzlast + CRC-32
+}
+public final class PortableBinaryReader {                              // SaveCorruptionException bei Formatfehlern
+    public PortableBinaryReader(byte[] data); int formatVersion(); int schemaVersion(); String schemaTag(); int remaining()
+    readU8/readI8/readBool/readU16/readI16/readU32/readI32/readI64/readF32/readF64/readString/readBytes
+}
+public final class TaskScheduler implements AutoCloseable {           // DEFAULT_SLICE_BUDGET_NANOS = 4 ms
+    public TaskScheduler(Mode, int workers[, long sliceBudgetNanos, LongSupplier clock]); static Mode detectMode(boolean sab, int cpus)
+    public <T> CompletableFuture<T> submit(Callable<T>); CompletableFuture<Void> submitSliced(SlicedTask)
+    public int runFrameSlice(); int pendingTasks(); long lastSliceNanos(); long maxSliceNanos(); void close()
+}
+public final class StreamControlBackchannel {                          // SCHEMA_TAG = "kag.ctl"
+    ClientSender(DatagramSink out, int window, long retransmitNanos): offer(ControlEvent); poll(long now); onDatagram(byte[]); outstanding()
+    HostReceiver(DatagramSink ackOut, Consumer<ControlEvent> deliver): onDatagram(byte[]); delivered(); duplicates()
+}
+public final class AdaptiveBitrateController {                         // DEFAULT_LADDER, LOSS_OVERUSE = 0.10
+    public AdaptiveBitrateController(long initialBps, long minBps, long maxBps[, List<Rung> ladder])
+    public Decision onFeedback(long nowNanos, Feedback); long bitrate(); Rung rung(); long smoothedRttNanos()
+}
+```
+- `#5448`: Beleg x86_64 → ARM64 über eine x86_64-JVM unter Rosetta (`PortableBinaryWriterTest`, übersprungen ohne
+  solche JVM); CI (Linux-x86_64) prüft das Golden-Abbild. Ein echter WASM-Lauf fehlt (keine TeaVM-Toolchain).
+- `#6048`/`#6049` (WebRTC-Host, Hardware-Videokodierung) sind ohne native Bibliotheken nicht umsetzbar und offen.
