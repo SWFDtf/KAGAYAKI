@@ -137,6 +137,10 @@ test {
     // Mutation-Gate (#3227, ~40 s) und Fuzz-Dauer (#3223) per Gradle-Property steuerbar.
     systemProperty 'kagayaki.skipMutationGate', project.hasProperty('skipMutationGate').toString()
     systemProperty 'kagayaki.fuzzSeconds', (project.findProperty('fuzzTestSeconds') ?: '4').toString()
+    // #3446: Profiler-Hot-Path nicht mit JaCoCo-Sonden instrumentieren (verfälscht die Overhead-Messung).
+    jacoco {
+        excludes = ['de.swfdtf.core.FrameProfiler', 'de.swfdtf.core.FrameProfiler$*']
+    }
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'

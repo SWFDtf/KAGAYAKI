@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 4 Teil B + P1-5] core: Robustheit, Nebenläufigkeit, Speicher, Netz-Takt (#3230, #3233–#3235, #3242, #3249, #3433, #3434, #3439, #3440, #3446, #3449, #5039, #5044, #5045; offen: #3229, #3245, #3444)
+
+* **Robustheit (`#3230`, `#3233`, `#3234`, `#3235`, `#3242`)**: `SweptCollision2D` + Physik-Property-Tests (5.000 Läufe), `SoakTestRunner` (100.000 Ticks, Heap-Steigung ≈ 0 MB/h), `NativeResourceLeakDetector` (DirectBuffer/GL-Texturen, Hooks in `Texture`), `ModScriptSandbox` (25/25 Escape-Vektoren blockiert), `DeterministicReplayHarness` (Golden-Checksummen über CPU-Architekturen).
+* **Nebenläufigkeit (`#3249`, `#3433`, `#3434`, `#3440`)**: `RuntimeWatchdog` (Deadlock-Dump in 23 ms), `SpscRingBuffer`/`MpscRingBuffer` (JMH 479,5 Mio. Transfers/s, 0 `synchronized`), `AssetJobScope` (strukturierte Abbrüche auf Virtual Threads), `JobHandle` (10.000 Diamond-Graphen ohne verlorene Wakeups).
+* **Speicher/Profiling (`#3439`, `#3446`, `#3449`)**: `NativeSlabAllocator` (< 12 % Overhead, < 20 ms), `FrameProfiler` (10.000 Marker < 50 µs, 0 Allokationen), `MemoryBudgetGuard` + `TrackedArena` (Allokations-Stacktrace im Shutdown-Report).
+* **Netz-Takt (`#5039`, `#5044`, `#5045`)**: `TickClock` (< 1 Tick nach 10 min), `DesyncInspector` (exaktes Feld + System), `AuthoritativeGameLoop` (60 Hz, 64 Clients, 2,1 % eines Kerns).
+* **Offen:** `#3229` (jqwik), `#3245` (JCStress), `#3444` `ThreadAffinity` (Linux/Windows nicht real geprüft).
+
+---
+
 ## [P1-Welle 3 + P1-4 Teil A] core: Eingabe, Barrierefreiheit, Plugins, JMH (#2433–#2449 ohne #2435/#2437/#2439/#2440/#2442, #2245, #2451, #2839, #2840, #2848, #2850, #3228)
 
 * **Arbeitsweise:** erstmals 2 agy-Worker (Gemini Orchestrator Neon) + 1 Claude-Subagent parallel.

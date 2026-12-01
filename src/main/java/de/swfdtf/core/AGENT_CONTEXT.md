@@ -143,6 +143,22 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `PluginIpcEventBus` | `final class` | P1-Welle 4 (`#2848`): Implementierung von `api.PluginEventBus`; Ereignis-Records → neutraler Wertbaum (`Map`/`List`/Wrapper, `@type`) → Rekonstruktion im Record des Empfängers (Zuordnung über Komponentennamen), Thema = einfacher Record-Name. Beleg: `PluginIpcEventBusTest`. |
 | `PluginTrustPolicy` (+ `TrustLevel`, `Decision`) | `final class` / `enum` / `record` | P1-Welle 4 (`#2850`): Stufen `UNSIGNED`/`COMMUNITY_SIGNED`/`OFFICIAL_SIGNED` aus Ed25519-Signaturen aller Modul-JARs (zwei `PackageSignatureVerifier`-Trust-Stores); `ffi.native`/`net.raw` erfordern standardmäßig `OFFICIAL_SIGNED`; `PluginModuleLayerLoader(logger, verifier, policy)` setzt sie vor dem Laden durch. Beleg: `PluginTrustPolicyTest`. |
 | `PropertyCheck` (+ `Gen`, `PropertyFailure`) | `final class` / `interface` / `final class` | P1-Welle 4 (`#3228`): abhängigkeitsfreies Property-Based-Testing (Seed, wachsende Größe, reproduzierbares Gegenbeispiel) als `jqwik`-Ersatz. Beleg: `state.SaveRoundtripPropertyTest` (1 000 Spielstände über `SaveManager`). |
+| `SweptCollision2D` (+ `Body2D`, `SeparationResult`, `SweepResult`, `PairResolution`) | `final class` / `record`s | P1-Welle 4 (`#3230`): `@Deterministic` 2D-AABB-Kollisionsauflösung (Minkowski-Slab-Swept-TOI gegen Tunneling, MTV für überlappende/verschachtelte Boxen, exakter Normalimpuls). Beleg: `Physics2DPropertyTest` (je 5 000 Läufe). |
+| `SoakTestRunner` (+ `SoakWorkload`, `Config`, `HeapSample`, `SoakReport`) | `final class` / `interface` / `record`s | P1-Welle 4 (`#3233`): deterministischer 100 000-Tick-Stress-Runner mit Szenenwechseln, Auto-Saves, Tick-Perzentilen und OLS-Heap-Steigung (`MB/h`). Beleg: `SoakTestRunnerTest`. |
+| `NativeResourceLeakDetector` (+ `ResourceKind`, `ResourceLeak`, `LeakReport`, `Scope`, `TrackingMemoryAllocator`) | `final class` / `enum` / `record`s / `final class`es | P1-Welle 4 (`#3234`): Scope-basiertes Tracking für `MemoryUtil`/Direct-`ByteBuffer` und GL-/AL-Handles (inkl. `Texture`-Instrumentierung, JUnit-Extensions, Shutdown-Logger). Beleg: `NativeResourceLeakDetectorTest`, `gpuTest/NativeResourceLeakGpuTest`. |
+| `ModScriptSandbox` (+ `ModSandboxException`, `Violation`, `SandboxClassLoader`) | `final class` / `SecurityException` / `record` / `ClassLoader` | P1-Welle 4 (`#3235`): zweistufige Mod-Sandbox (JVMS-§4.4-Bytecode-Prüfung + `ClassLoader`-Allowlist ohne Eltern-Delegation). Beleg: `ModScriptSandboxSecurityTest` (25 Escape-Vektoren). |
+| `DeterministicReplayHarness` (+ `CombatParticleSimulation`, `ReplayArtifact`) | `final class` / `record` | P1-Welle 4 (`#3242`): `@Deterministic` Kampf-/Partikel-Replay (`KIR1`, `Xxh3`, `RollingStateHasher`, `KagayakiMath2D`) inkl. CLI-Einstieg. Beleg: `CombatAndParticleReplayTest` (inkl. `-Xint`-Child-JVM). |
+| `RuntimeWatchdog` (+ `TriggerKind`, `DiagnosticDump`) | `final class` / `enum` / `record` | P1-Welle 5 (`#3249`): Daemon-Watchdog und Deadlock-Detektor über `ThreadMXBean` für Main-, Render- und Audio-Threads (`DEFAULT_HANG_THRESHOLD_NANOS = 5 s`), schreibt vollständige Thread-Dumps ohne 8-Frame-Kürzung. Beleg: `RuntimeWatchdogTest`. |
+| `LockFreeRingBuffer<E>` / `SpscRingBuffer<E>` / `MpscRingBuffer<E>` | `interface` / `final class` / `final class` | P1-Welle 5 (`#3433`): 128-Byte-Cache-Line-gepaddete lock-freie Ringpuffer (0 `synchronized`-Blöcke, `VarHandle` Acquire/Release bzw. CAS) für Audio-, Input- und Render-Events. Beleg: `LockFreeRingBufferTest`, `LockFreeRingBufferBenchmark`. |
+| `AssetJobScope` (+ `AssetKind`, `ShutdownPolicy`, `SubtaskState`, `AssetTask`, `JobContext`, `Subtask`) | `final class` / `enum`s / `@FunctionalInterface` / `final class`es | P1-Welle 5 (`#3434`): `StructuredTaskScope`-Semantik auf Java-21-Virtual-Threads für parallele Textur-, Shader- und `.vjava`-Ladejobs mit rekursiver Cancel-Propagation und automatischem Schließen temporärer `FrameLinearArena`s. Beleg: `AssetJobScopeTest`. |
+| `NativeSlabAllocator` (+ `Mode`) | `final class` / `enum` | P1-Welle 5 (`#3439`): 249-Größenklassen-Off-Heap-Slab-Allocator (`64 B .. 4 MiB`) auf 8-MiB-DirectBuffer-Chunks mit 4-KiB-Seitenlauf-Coalescing und primitiven `long`-Handles (0 Heap-Allokation pro `alloc`/`free`). Beleg: `NativeSlabAllocatorTest`. |
+| `JobHandle` | `final class` | P1-Welle 5 (`#3440`): Wait-free Completion-Handle mit atomarem Abhängigkeitszähler (`AtomicInteger`), lock-freiem Continuation-Treiber-Stack, `submit(..., dependencies)` und `await()` ohne OS-Thread-Blockade auf Virtual-Threads. Beleg: `JobHandleTest`. |
+| `ThreadAffinity` (+ `OsFamily`, `WorkerRole`, `Status`, `Result`) | `final class` / `enum` / `record` | P1-Welle 5 (`#3444`): Pinning von Audio-/Render-Workern auf Performance-Cores über LWJGLs dynamische Aufrufschicht (FFM ist in Java 21 Preview): macOS `pthread_set_qos_class_self_np` (QoS-Hint), Linux `sched_setaffinity` (Kerne max. Frequenz), Windows `SetThreadAffinityMask`; wirft nie, sondern liefert dokumentierte Fallback-Status. Beleg: `ThreadAffinityTest`. |
+| `FrameProfiler` (+ `ClockMode`, `Scope`, `ScopeEvent`) | `final class` / `enum` / `final class` / JFR-`Event` | P1-Welle 5 (`#3446`): allokationsfreie Scope-Marker (ein gepackter `long` je Event im Ring), prozessweite Ticker-Zeitquelle (gepolstertes statisches Array, barrierefreier Lesezugriff), automatischer JFR-Export `de.swfdtf.ProfilerScope` in `endFrame()`, Binär-Stream `KTRC` auf `WritableByteChannel`/Socket. Beleg: `FrameProfilerTest`. |
+| `MemoryBudgetGuard` (+ `TrackedArena`, `Allocation`, `LeakedArena`, `LeakReport`, `BudgetExceededException`) | `final class` / `record` / `KagayakiException` | P1-Welle 5 (`#3449`): Tracking eigener nativer Arenen (`MemoryUtil.memAlloc`; `java.lang.foreign.Arena` ist in Java 21 Preview), hartes Budget vor `malloc`, Stacktrace-Capture im Debug-Modus, Shutdown-Report mit exakten Allokations-Stacktraces. Beleg: `MemoryBudgetGuardTest`. |
+| `TickClock` | `final class` | P1-Welle 5 (`#5039`): Client-Tick-Synchronisation per Min-RTT-Offset-Schätzung (Fenster 32, geglättet) und P-Ratenregelung (±2 %) auf Server-Tick + Vorlauf, ohne harte Sprünge (Resync nur über Schwelle). Beleg: `TickClockTest`. |
+| `DesyncInspector` (+ `FieldDiff`, `WriteRecord`, `WriteLog`, `DesyncReport`) | `final class` / `record` / `final class` | P1-Welle 5 (`#5044`): feldweiser Tiefenvergleich zweier Zustände (Records, Arrays, Listen, Maps, Objekte; Gleitkomma bitgenau) und Zuordnung des letzten Schreibers (System + Callstack) per Pfad-Präfix. Beleg: `DesyncInspectorTest`. |
+| `AuthoritativeGameLoop` (+ `Simulation`, `SnapshotSink`, `Input`, `Config`, `Stats`) | `final class` / `interface` / `record` | P1-Welle 5 (`#5045`): headless Serverloop mit festem Tick (absolute Fristen, `parkNanos`), Eingabe-Ringpuffer je Client, relevanzbasierte Snapshots (Radius + gestaffelte Fern-Updates, Quickselect). Beleg: `AuthoritativeGameLoopTest`. |
 ## Öffentliche API-Signaturen
 
 ### `EngineMode`
@@ -1138,3 +1154,105 @@ public final class PropertyCheck {
 - `#2848`: Listener-Klasse und Ereignis-Record müssen öffentlich im (dem Host exportierten) Einstiegspaket liegen.
 - `#3228`: eigener Generator-Kern statt `jqwik` (keine neue Abhängigkeit); kein strukturelles Shrinking.
 - `#2245`/`#3649`: JMH-Benchmarks im Source-Set `src/jmh/java` (`./gradlew jmhBench`, JSON nach `build/reports/jmh/`).
+
+### P1-Welle 4 (Teil B): 2D-Swept-Physik, Soak-Runner, Native-Leak-Detektor, Mod-Sandbox & PRNG-Replay (#3229, #3230, #3233, #3234, #3235, #3242)
+```java
+@Deterministic public final class SweptCollision2D {
+    public static SeparationResult minimumTranslationVector(Rect2f a, Rect2f b)
+    public static SweepResult sweepAabb(Rect2f moving, float dx, float dy, Rect2f target)
+    public static PairResolution resolvePair(Body2D a, Body2D b, float dt)
+}
+public final class SoakTestRunner {
+    public static SoakReport run(Config config, SoakWorkload workload)
+    public static double[] linearRegression(double[] xs, double[] ys)
+    public static SoakWorkload createDefaultSceneParticleWorkload(long seed)
+}
+public final class NativeResourceLeakDetector {
+    public static NativeResourceLeakDetector global(); Scope beginScope(String); LeakReport endScope(Scope)
+    public ByteBuffer allocByteBuffer(int, String); callocByteBuffer(int, int, String); free(Buffer)
+    public void trackDirectBuffer(ByteBuffer, String); releaseDirectBuffer(Buffer); trackGlTexture(int, String); releaseGlTexture(int)
+    public int glGenTexture(String); void glDeleteTexture(int); LeakReport snapshotAllLeaks(); LeakReport reportOnShutdown(EngineLogger)
+}
+public final class ModScriptSandbox {
+    public List<Violation> scanBytecode(byte[] classBytes, Set<String> modInternalNames)
+    public SandboxClassLoader createClassLoader(Map<String, byte[]> modClasses)
+    public <T> T loadAndInstantiate(String binaryClassName, byte[] classBytes, Class<T> expectedType)
+}
+@Deterministic public final class DeterministicReplayHarness {
+    public static ReplayArtifact recordRun(long seed, int ticks, DeterministicGameLoop.LiveInput script)
+    public static ReplayArtifact replayRun(byte[] streamBytes, long[] frameNanosSchedule)
+    public static boolean verifyBitIdentical(ReplayArtifact expected, ReplayArtifact actual)
+}
+```
+
+### P1-Welle 5 (Teil A): Watchdog, Lock-Free-Ringpuffer, AssetJobScope, Slab-Allocator, JobHandle (#3249, #3433, #3434, #3439, #3440)
+```java
+public final class RuntimeWatchdog implements AutoCloseable {
+    public static final long DEFAULT_HANG_THRESHOLD_NANOS = 5_000_000_000L;
+    public RuntimeWatchdog(EngineLogger logger, Path dumpDirectory); RuntimeWatchdog(..., Consumer<DiagnosticDump> listener)
+    public void registerThread(String role, Thread thread); void unregisterThread(String role)
+    public void heartbeat(String role); void heartbeatCurrentThread()
+    public void start(); boolean isRunning(); List<DiagnosticDump> pollOnce(); List<DiagnosticDump> recordedDumps(); void close()
+}
+public interface LockFreeRingBuffer<E> { boolean offer(E); E poll(); E peek(); int drain(Consumer<? super E>, int limit); int capacity(); int size(); boolean isEmpty() }
+public final class SpscRingBuffer<E> implements LockFreeRingBuffer<E> { public SpscRingBuffer(int requestedCapacity) }
+public final class MpscRingBuffer<E> implements LockFreeRingBuffer<E> { public MpscRingBuffer(int requestedCapacity); public E relaxedPoll() }
+public final class AssetJobScope implements AutoCloseable {
+    public static AssetJobScope open(String name[, ShutdownPolicy]); AssetJobScope openChildScope(String childName)
+    public <T> Subtask<T> forkTexture/forkShader/forkScript/fork(..., AssetTask<T> task)
+    public void cancel(); void shutdown(); boolean isCancelled(); AssetJobScope join(); joinUntil(Instant); void throwIfFailed(); void close()
+    public int activeJobCount(); List<FrameLinearArena> trackedArenas(); int openArenaCount()
+}
+public final class NativeSlabAllocator implements AutoCloseable {         // 64 B .. 4 MiB, 249 Klassen
+    public static NativeSlabAllocator ofConfined(); public static NativeSlabAllocator ofShared()
+    public long alloc(int requestedBytes); void free(long handle); ByteBuffer slabBuffer(long); int byteOffset(long); ByteBuffer slice(long)
+    public long liveRequestedBytes(); peakLiveRequestedBytes(); liveAllocatedBytes(); reservedBytes(); double internalOverheadRatio(); peakOverheadRatio(); totalOverheadRatio(); long trimEmptySlabs()
+}
+public final class JobHandle {
+    public static JobHandle withCount(int); single(); completed(); submit(Executor, Runnable, JobHandle...); awaitAll(...)
+    public void addDependency(); boolean signal(); boolean fail(Throwable); void onComplete([Executor,] Runnable); void await(); boolean await(long, TimeUnit)
+    public boolean isDone(); int remainingDependencies(); Throwable failure()
+}
+```
+- `#3434`: `StructuredTaskScope` ist in Java 21 Preview-API; `AssetJobScope` bildet die Semantik auf Virtual-Threads ab.
+
+### P1-Welle 5 (Teil B): Affinität, Profiler, Memory-Budget, Netz-Tick, Desync, Server-Loop (#3444, #3446, #3449, #5039, #5044, #5045)
+```java
+public final class ThreadAffinity {                                    // DISABLE_PROPERTY = "kagayaki.affinity"
+    public ThreadAffinity(); ThreadAffinity(OsFamily); public OsFamily platform()
+    public Result pinCurrentThread(WorkerRole);                        // wirft nie; Status APPLIED_* oder Fallback
+    public ThreadFactory threadFactory(WorkerRole, String namePrefix, Consumer<Result> onPinned)
+}
+public final class FrameProfiler implements AutoCloseable {            // DEFAULT_CAPACITY = 1 << 16 Events
+    public FrameProfiler(); FrameProfiler(ClockMode, int capacity); public int registerMarker(String)
+    public void beginFrame(); public int endFrame(); public void begin(int id); public void end(int id); Scope scope(int id)
+    public int lastFrameEventCount(); lastFrameMarker(int); lastFrameIsEnd(int); lastFrameNanos(int); droppedEvents()
+    public int exportLastFrameToJfr(); void setAutoJfrExport(boolean); int streamLastFrame(WritableByteChannel)
+}
+public final class MemoryBudgetGuard {                                 // DEBUG_PROPERTY = "kagayaki.debug"
+    public MemoryBudgetGuard(long budget[, boolean debug]); public TrackedArena openArena(String name)
+    public long usedBytes(); peakBytes(); int openArenaCount(); public LeakReport shutdown()
+    TrackedArena: ByteBuffer allocate(int) /* BudgetExceededException */; long allocatedBytes(); void close()
+}
+public final class TickClock {
+    public TickClock(double tickHz, double leadTicks[, double maxRateAdjust, double resyncThresholdTicks])
+    public void onServerSample(long clientSendNanos, long clientReceiveNanos, double serverTickAtReply)
+    public double advance(long nowNanos); public long consumeTicks(); public double estimatedServerTick(long)
+    public double rateScale(); boolean synced(); int resyncCount()
+}
+public final class DesyncInspector {
+    public static Optional<FieldDiff> firstDifference(Object local, Object remote)
+    public static Optional<DesyncReport> inspect(Object local, WriteLog, Object remote, WriteLog)
+    WriteLog(boolean captureStacks): record(String system, String path, long tick); Optional<WriteRecord> lastWriterOf(String)
+}
+public final class AuthoritativeGameLoop {
+    public AuthoritativeGameLoop(Config, Simulation, SnapshotSink); public int connect(); void disconnect(int)
+    public boolean submitInput(int client, long forTick, int buttons, float mx, float my)   // thread-sicher
+    public void runTick(); public Stats run(long ticks); public void stop(); public long tick()
+}
+```
+- `#3444`: macOS kennt kein hartes Pinning (Apple Silicon verwirft `THREAD_AFFINITY_POLICY`); QoS `USER_INTERACTIVE`
+  lenkt auf P-Cores. Fremde Plattformpfade liefern auf dem Host `NATIVE_UNAVAILABLE` (Bibliothek nicht ladbar).
+- `#3446`: Der `TICKER`-Modus lässt einen Kern spinnen, solange der Profiler offen ist; `nanoTime()` direkt kostet auf
+  macOS/aarch64 ≈ 16 ns. Der Stream ist ein eigenes Rahmenformat, nicht das native Tracy-Protokoll. `FrameProfiler` ist
+  im `test`-Task von der JaCoCo-Instrumentierung ausgenommen (Sonden verfälschen die Overhead-Messung).

@@ -1,5 +1,6 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.core.NativeResourceLeakDetector;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -223,6 +224,7 @@ public final class Texture {
         int prevTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int prevUnpackAlignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
         ByteBuffer nativeBuffer = MemoryUtil.memAlloc(expectedBytes);
+        NativeResourceLeakDetector.global().trackDirectBuffer(nativeBuffer, "Texture.upload:" + name);
         int newTexture = 0;
         try {
             nativeBuffer.put(uploadBytes).flip();
@@ -251,12 +253,14 @@ public final class Texture {
             );
 
             Texture result = new Texture(newTexture, width, height, name, true, fallback);
+            NativeResourceLeakDetector.global().trackGlTexture(newTexture, name);
             newTexture = 0;
             return result;
         } finally {
             if (newTexture != 0) {
                 GL11.glDeleteTextures(newTexture);
             }
+            NativeResourceLeakDetector.global().releaseDirectBuffer(nativeBuffer);
             MemoryUtil.memFree(nativeBuffer);
             GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, prevUnpackAlignment);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTexture);
@@ -293,6 +297,7 @@ public final class Texture {
      */
     public void dispose() {
         if (textureId != 0) {
+            NativeResourceLeakDetector.global().releaseGlTexture(textureId);
             if (hasActiveGlContext()) {
                 GL11.glDeleteTextures(textureId);
             }
