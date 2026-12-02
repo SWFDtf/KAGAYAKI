@@ -847,3 +847,7 @@ public final class InkJsonTranspiler {                               // #4234
 - **Traits (`#1037`)**: Methodenkörper in `trait` (Default-Methoden) und `impl`, `self`, `Self`. Fehlende Pflichtmethode: `MISSING_TRAIT_METHOD`; falsche Signatur: `UNSATISFIED_TYPE_BOUND`. Laufzeit-Dispatch über Methodentabellen je Typschlüssel.
 - **Neue Diagnose-Codes**: `INVALID_TAILREC`, `MISSING_TRAIT_METHOD`, `INVALID_TYPE_DECLARATION`.
 - **Bekannte Grenzen**: Coroutine-Snapshots (`capture()`) schlagen für Coroutinen mit `Cell`s oder `Channel`s fehl (`IllegalStateException`); Channels/Scopes sind nicht im Bytecode-Emitter (nur skalare Teilmenge).
+
+## P1-Welle 14 (Agent A): `preload` (`#5644`)
+- `VJavaAst.PreloadStatement(boolean chapter, String target, ...)`: `preload chapter "<label>"` bzw. `preload asset "<pfad>"`.
+- `ScriptRuntime.PreloadHandler` (`preloadChapter`, `preloadAsset`) per `setPreloadHandler`; ohne Handler ist `preload` ein No-op. Implementierung: `de.swfdtf.assets.SceneAssetSwitcher`.

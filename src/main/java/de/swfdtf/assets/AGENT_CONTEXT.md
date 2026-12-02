@@ -10,6 +10,9 @@ begrenzten Plattenzugriffen. Reines Java (`java.base`), kein AWT/ImageIO, keine 
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.state` (`ContentHash` als BLAKE3-Inhaltsadresse für Quell-, Einstellungs- und Artefakt-Hashes; `Blake3` für `ImportResult.fingerprint()`)
+- `de.swfdtf.audio` (`AudioDecoder`, `LoudnessMeter`, `TruePeakLimiter` für `AudioImporter`/`FlacDecoder`)
+- `de.swfdtf.parser` (`VJavaAst`, `ScriptRuntime` mit `PreloadHandler` für Manifest/Preload)
+- Externe Programme zur Laufzeit (optional): `ffmpeg`/`ffprobe` für Video, MP3-Dekodierung und Vorbis/Opus-Kodierung.
 - Externe Bibliotheken: keine (nur `java.base`).
 
 ## Enthaltene Typen
@@ -53,6 +56,20 @@ begrenzten Plattenzugriffen. Reines Java (`java.base`), kein AWT/ImageIO, keine 
 | `TileImage` | `record` | ARGB-CPU-Bild, `fromKtex` dekodiert `texture.rgba` (`#5635`). |
 | `Moc3Importer` | `final class` | Importer `kagayaki.model.moc3`: moc3-Header + `model3.json`, Versionsprüfung, Parameter/Parts/Drawables → `model.meta` (`#5636`). |
 | `Moc3Model` | `record` | Extrahierte Cubism-Metadaten, `toSettings()` / `applyTo(AssetMeta)` für die `.vmeta` (`#5636`). |
+| `FfmpegBridge` | `final class` | Prozessbrücke zu `ffmpeg`/`ffprobe` (ohne Shell, Zeitlimit, Ausgabedeckel), `discover()`, `frameRate`, `keyframeTimes` (`#5637`, `#5638`). |
+| `VideoImporter` | `final class` | Importer `kagayaki.video.webm`: beliebiges Video → VP9/WebM + Opus, CFR-gerundete Bildrate, Keyframes exakt im 2-s-Raster (`#5638`). |
+| `FlacDecoder` | `final class` | Reiner Java-FLAC-Decoder (Constant/Verbatim/Fixed/LPC, Rice, Stereo-Zerlegungen) (`#5637`). |
+| `AudioImporter` | `final class` | Importer `kagayaki.audio.normalized`: WAV/FLAC/MP3/Ogg → EBU-R128-normalisiert (BGM −16, SE −20, VOICE −19 LUFS), True-Peak-Limiter, Ausgabe Vorbis/Opus (ffmpeg) oder PCM-WAV (`#5637`). |
+| `AudioImporter.Category` / `AudioImporter.Normalized` | `enum` / `record` | Kategorie mit Ziel-Lautheit bzw. Normalisierungsergebnis. |
+| `ImportWarning` | `record` | Importwarnung (`MISSING_REF`, Pfad, Quellstelle, Quelle) (`#5640`). |
+| `MissingReferenceScanner` | `final class` | Prüft glTF/GLB, Tiled (TMX/TMJ, externe Tilesets) und Live2D `model3.json` auf fehlende Dateien; `FileAccess`-Schnittstelle (`#5640`). |
+| `ReferenceCheckedImporter` | `final class` | Importer-Dekorator, legt Warnungen als Artefakt `import.warnings` ab (`#5640`). |
+| `AssetMemoryBudget` | `final class` | Kategorie-Speicherbudget (Textur/Audio/Mesh) über `AssetCache`: LRU-Verdrängung, Schutz aktiver Handles, nie über Limit (`#5643`). |
+| `SceneAssetManifest` | `final class` | Statisches Manifest je Szene (Label) aus Skript-ASTs (`scene`/`show`/`play`/`queue`/`voice`) (`#5642`). |
+| `SceneAssetSwitcher` | `final class` | Lädt/entlädt gesammelt beim Szenenwechsel und implementiert `ScriptRuntime.PreloadHandler` für `preload` (`#5642`, `#5644`). |
+| `AtomicArtifactWriter` (+ `Stage`, `Probe`) | `final class` | Atomares Schreiben: Staging-Datei, `force`, `ATOMIC_MOVE`; Fehlerinjektion je Block/Stufe, `sweepStale` für Reste abgebrochener Prozesse; vom `ArtifactCache` genutzt (`#5647`). |
+| `AssetRenamer` (+ `RenameReport`) | `final class` | GUID-basiertes Umbenennen: schreibt vollständig quotierte Pfadliterale in `.vjava`/`.scene`/`.vscene`/`.json`/`.tmj` atomar um und verschiebt Quelle + `.vmeta`, Rollback bei Fehlern (`#5648`). |
+| `AssetReachability` (+ `Report`) | `final class` | Erreichbarkeitsanalyse ab Einstiegsskripten (Include, Label-Sprünge, Literale, `guid:`, transitive Textassets); liefert erreichbare/ausgeschlossene Assets (`#5651`). |
 
 ## Öffentliche API-Signaturen
 
@@ -347,6 +364,36 @@ public final class Moc3Importer implements AssetImporter {       // ID "kagayaki
 }
 ```
 
+### `AtomicArtifactWriter`, `AssetRenamer`, `AssetReachability` (P1-14/15)
+```java
+public final class AtomicArtifactWriter {
+    public enum Stage { CHUNK_WRITTEN, BEFORE_MOVE, AFTER_MOVE }
+    @FunctionalInterface public interface Probe { void reached(Stage stage, Path target, long bytesWritten) throws IOException; }
+    public AtomicArtifactWriter(Path tempDirectory) throws IOException
+    public AtomicArtifactWriter(Path tempDirectory, Probe probe) throws IOException
+    public void write(Path target, byte[] data) throws IOException    // Error (simulierter Kill) lässt Staging-Datei liegen
+    public int sweepStale(Duration minimumAge) throws IOException
+}
+// ArtifactCache: ArtifactCache(Path, AtomicArtifactWriter.Probe), writer(); Staging unter .kagayaki/cache/tmp
+
+public final class AssetRenamer {
+    public AssetRenamer(AssetGuidIndex index)
+    public AssetRenamer(AssetGuidIndex index, Set<String> textExtensions)
+    public RenameReport rename(Path from, Path to) throws IOException
+    public RenameReport rename(AssetGuid guid, Path newRelativePath) throws IOException
+    public record RenameReport(AssetGuid guid, Path from, Path to, int referencesRewritten, List<Path> changedFiles)
+}
+
+public final class AssetReachability {
+    public static List<String> scriptsDefiningLabel(Path projectRoot, String label)
+    public static Report analyze(Path projectRoot, Collection<String> entryScripts)
+    public record Report(List<String> entryScripts, List<String> reachableScripts, List<String> unreachableScripts,
+            List<String> reachableAssets, List<String> excludedAssets, List<String> excludedPaths) { String toText() }
+}
+// tools.ReachableReleasePacker.pack(projectDir, outputVpak, key[, entryScripts]) -> Result(entries, report);
+// tools.VpakArchiver.packExcluding(projectDir, outputVpak, key, excludedPaths)
+```
+
 ## Architektur-Hinweise
 - **MVStore-Ersatz (`#5622`)**: H2-MVStore wäre eine neue Gradle-Abhängigkeit. `DurableKvStore` bietet die benötigte
   Semantik (atomare Mehrschlüssel-Transaktionen, Dauerhaftigkeit per `FileChannel.force`, Recovery ohne Teilzustände,
@@ -377,3 +424,10 @@ public final class Moc3Importer implements AssetImporter {       // ID "kagayaki
   Bilder der Tilesets sind eigene Assets (kein PNG-Decoder in diesem Paket).
 - **Moc3 (`#5636`)**: Slot-Belegung der Section-Offset-Tabelle laut öffentlicher Format-Beschreibung, beide
   bekannten Belegungen werden gegen die Dateiinhalte validiert.
+- **Atomares Schreiben (`#5647`)**: Der Cache schreibt jede Datei in `tmp/` und ersetzt das Ziel per `ATOMIC_MOVE`; der Eintrag
+  wird nach allen Blobs geschrieben, ein Abbruch hinterlässt höchstens Staging-Reste (beim Öffnen > 1 min alt gelöscht).
+- **Umbenennen (`#5648`)**: Erkannt werden nur vollständig quotierte Literale (`"assets/a.png"` und `"a.png"` relativ zu
+  `assets/`); dynamisch zusammengesetzte Pfade und Pfade in anderen Dateitypen bleiben unverändert.
+- **Erreichbarkeit (`#5651`)**: konservativ (im Zweifel behalten); Labels werden über Bezeichner/Literale im Quelltext
+  verknüpft, Skripte ohne Labels gelten als global erreichbar. Unerreichbare Skripte bleiben im `.vpak`, nur ihre
+  Asset-Referenzen zählen nicht.

@@ -98,7 +98,8 @@ public final class VJavaAst {
             Camera3DStatement,
             Wasd3DInitStatement,
             Fog3DStatement,
-            Material3DStatement {
+            Material3DStatement,
+            PreloadStatement {
 
         /**
          * Returns the source file path where this statement appears.
@@ -1713,6 +1714,24 @@ public final class VJavaAst {
     public record LocalVarStatement(
             String varName,
             String expression,
+            String sourceFile,
+            int lineNumber
+    ) implements Statement {
+    }
+
+    /**
+     * Loads assets into the cache in the background ({@code preload chapter "ch02"} or
+     * {@code preload asset "bg/park"}).
+     *
+     * @param chapter    {@code true} for {@code preload chapter} (label name), {@code false} for
+     *                   {@code preload asset} (asset path or key)
+     * @param target     chapter label or asset path (unquoted)
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record PreloadStatement(
+            boolean chapter,
+            String target,
             String sourceFile,
             int lineNumber
     ) implements Statement {

@@ -176,6 +176,8 @@ public final class UnusedAssetDetector {
                 }
             } else if (stmt instanceof VJavaAst.VoiceStatement voice) {
                 addNormalizedAssetCandidate(voice.assetPath(), referenced);
+            } else if (stmt instanceof VJavaAst.PreloadStatement preload && !preload.chapter()) {
+                addNormalizedAssetCandidate(preload.target(), referenced);
             } else if (stmt instanceof VJavaAst.IfStatement ifStmt) {
                 for (VJavaAst.IfBranch branch : ifStmt.branches()) {
                     if (!branch.body().isEmpty()) {

@@ -58,6 +58,14 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `OfflineStorefrontService` | `final class` | P0-Welle 21 (`#2826`): DRM-freier Dienst (Standalone/Fallback), atomare Persistenz (`achievements.txt`, `cloud/*.sav`, `workshop/*.ugc`) oder rein im Speicher. |
 | `SimulatedStoreSdkBridge` | `final class` | P0-Welle 21 (`#2826`): headless Referenz-Adapter für Steam/GOG/Epic mit Aufrufprotokoll und beendbarem Client. |
 | `StorefrontServices` | `final class` | P0-Welle 21 (`#2826`): Startfabrik — erster initialisierbarer Adapter, sonst `OfflineStorefrontService`. |
+| `DualSenseReportCodec` (+ `Output`, `Rumble`, `Trigger`, `Lightbar`) | `final class` | P1-Welle 14/15 (`#2428`): kodiert 48-Byte-USB-(`0x02`) und 78-Byte-Bluetooth-Output-Reports (`0x31`, CRC32-Trailer mit Seed `0xA2`) für Rumble, Trigger, Lightbar, Player-LEDs. |
+| `SteamInputNative` (+ `DigitalActionData`, `AnalogActionData`, `MotionData`) | `interface` / `record` | P1-Welle 14/15 (`#2435`): Teilmenge von `ISteamInput` in Java-Typen. |
+| `FfmSteamInputNative` | `final class` | P1-Welle 14/15 (`#2435`): bindet `SteamAPI_ISteamInput_*` dynamisch über FFM (`loadDefault`, `load(Function)`); leer, wenn keine Bibliothek ladbar. |
+| `SteamInputBridge` (+ `Backend`) | `final class` | P1-Welle 14/15 (`#2435`): Steam-Input-Dienst mit Handle-Cache und sauberem Fallback `GLFW_HID_FALLBACK` (`fallbackHid()`). |
+| `ForeignFunctions` | `final class` (paketintern) | P1-Welle 14/15: rein reflektive `java.lang.foreign`-Anbindung (Java 21, kein `--enable-preview`). |
+| `GazeProvider` (+ `Kind`) / `SimulatedGazeProvider` | `interface` / `final class` | P1-Welle 14/15 (`#2439`): Blick-SPI (Tobii, OpenXR, Webcam) und headless Referenz-Provider. |
+| `GazeSample` / `OneEuroFilter` / `GazeSmoother` (+ `Config`) | `record` / `final class` | P1-Welle 14/15 (`#2439`): Messpunkt, One-Euro-Filter, Glättung mit Sakkadenerkennung (Fixationsjitter, Sakkadenlatenz). |
+| `GazeTrackingService` | `final class` | P1-Welle 14/15 (`#2439`): wählt den besten verfügbaren `GazeProvider`, glättet, Failover. |
 
 ## Öffentliche API-Signaturen
 
@@ -320,3 +328,13 @@ public final class StorefrontServices {
 }
 ```
 - Echte Steamworks-/GOG-/EOS-Adapter (JNI/FFM) sind nicht enthalten; sie implementieren `StoreSdkBridge`.
+
+### P1-Welle 14/15: DualSense-Codec, Steam Input, Blickverfolgung (#2428, #2435, #2439)
+- `DualSenseReportCodec.encodeUsb(Output)` / `encodeBluetooth(Output, sequence)` / `bluetoothCrc(byte[])` / `verifyBluetooth(byte[])`;
+  Feldbelegung nach Linux `hid-playstation` (common-Struktur 47 Byte ab Byte 1 bzw. 3).
+- `SteamInputBridge.open(HidTransportService)` oder `open(Supplier<Optional<SteamInputNative>>, HidTransportService)`;
+  `actionSetHandle(name)`, `activateActionSet(controller, name)`, `digital`/`analog`/`motion`/`controllers`, `runFrame`.
+- `GazeTrackingService.register(GazeProvider)`, `update()` (leert den aktiven Provider, liefert den letzten geglätteten
+  `GazeSample`), `process(GazeSample)`. Native Tobii-/OpenXR-/Webcam-Adapter sind nicht enthalten (Hardware).
+- FFM wird bewusst per Reflexion angesprochen (Java 21: Preview-API); das JDK gibt beim ersten nativen Aufruf eine
+  `--enable-native-access`-Warnung aus.

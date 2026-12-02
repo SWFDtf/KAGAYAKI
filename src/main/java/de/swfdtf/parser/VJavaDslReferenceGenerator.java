@@ -248,6 +248,9 @@ public final class VJavaDslReferenceGenerator {
         reg(m, VJavaAst.LocalVarStatement.class, "local $tmp = <expr>",
                 "Declares a call-frame-scoped local variable.",
                 "local $tmp = 42");
+        reg(m, VJavaAst.PreloadStatement.class, "preload chapter \"<label>\" | preload asset \"<path>\"",
+                "Loads a chapter's assets or a single asset into the cache in the background.",
+                "preload chapter \"ch02\"\npreload asset \"bg/park\"");
         reg(m, VJavaAst.TimeScaleStatement.class, "time_scale <factor>", "Scales motion/physics time.",
                 "time_scale 0.5");
         reg(m, VJavaAst.AttachStatement.class, "attach <child> to <parent> [offset <x> <y>]",

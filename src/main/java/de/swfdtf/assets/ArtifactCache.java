@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -23,11 +23,12 @@ import java.util.stream.Stream;
  *
  * <p>Der Cache-Schlüssel ist der BLAKE3-Hash über Importer-ID, Importer-Version, Quell-Hash und Einstellungs-Hash
  * ({@link #keyOf}). Unter dem Schlüssel liegt ein kleiner Eintrag (Artefaktnamen mit Hashes, Abhängigkeiten); die
- * Artefakt-Bytes selbst liegen dedupliziert als Blobs unter ihrem eigenen Inhalts-Hash. Alle Dateien werden per
- * temporärer Datei und {@code ATOMIC_MOVE} geschrieben; beim Lesen wird jeder Blob gegen seinen Hash geprüft, ein
- * beschädigter Eintrag zählt als Fehltreffer und wird entfernt. Importer müssen deterministisch sein (siehe
- * {@link AssetImporter}); die GUID des Assets ist bewusst nicht Teil des Schlüssels, damit Kopien derselben Datei
- * den Cache teilen. Thread-sicher (nur atomare Dateioperationen und Zähler).</p>
+ * Artefakt-Bytes selbst liegen dedupliziert als Blobs unter ihrem eigenen Inhalts-Hash. Alle Dateien schreibt der
+ * {@link AtomicArtifactWriter} (Staging unter {@code tmp}, {@code force}, {@code ATOMIC_MOVE}, {@code #5647});
+ * beim Lesen wird jeder Blob gegen seinen Hash geprüft, ein beschädigter Eintrag zählt als Fehltreffer und wird
+ * entfernt. Importer müssen deterministisch sein (siehe {@link AssetImporter}); die GUID des Assets ist bewusst
+ * nicht Teil des Schlüssels, damit Kopien derselben Datei den Cache teilen.
+ * Thread-sicher (nur atomare Dateioperationen und Zähler).</p>
  */
 public final class ArtifactCache {
 
@@ -36,7 +37,10 @@ public final class ArtifactCache {
 
     private static final String HEADER = "# KAGAYAKI artifact cache v1";
 
+    private static final Duration STALE_TEMP_AGE = Duration.ofMinutes(1);
+
     private final Path directory;
+    private final AtomicArtifactWriter writer;
     private final AtomicLong hits = new AtomicLong();
     private final AtomicLong misses = new AtomicLong();
     private final AtomicLong stores = new AtomicLong();
@@ -48,9 +52,32 @@ public final class ArtifactCache {
      * @throws IOException wenn das Verzeichnis nicht angelegt werden kann
      */
     public ArtifactCache(Path projectRoot) throws IOException {
+        this(projectRoot, AtomicArtifactWriter.Probe.NONE);
+    }
+
+    /**
+     * Öffnet den Cache mit Fehlerinjektion für Abbruchtests ({@code #5647}); räumt dabei Reste abgebrochener
+     * Schreibvorgänge im Staging-Verzeichnis {@code tmp} auf, die älter als eine Minute sind.
+     *
+     * @param projectRoot Projektordner
+     * @param probe Beobachter je Schreibstufe
+     * @throws IOException wenn das Verzeichnis nicht angelegt werden kann
+     */
+    public ArtifactCache(Path projectRoot, AtomicArtifactWriter.Probe probe) throws IOException {
         this.directory = Objects.requireNonNull(projectRoot, "projectRoot").resolve(RELATIVE_PATH);
         Files.createDirectories(directory.resolve("entries"));
         Files.createDirectories(directory.resolve("blobs"));
+        this.writer = new AtomicArtifactWriter(directory.resolve("tmp"), probe);
+        writer.sweepStale(STALE_TEMP_AGE);
+    }
+
+    /**
+     * Liefert den Schreiber des Caches (Staging-Verzeichnis, Aufräumen liegengebliebener Dateien).
+     *
+     * @return atomarer Schreiber
+     */
+    public AtomicArtifactWriter writer() {
+        return writer;
     }
 
     /**
@@ -113,7 +140,7 @@ public final class ArtifactCache {
             ContentHash hash = ContentHash.of(artifact.getValue());
             Path blob = blobPath(hash);
             if (!Files.isRegularFile(blob)) {
-                writeAtomically(blob, artifact.getValue());
+                writer.write(blob, artifact.getValue());
             }
             text.append("artifact=").append(artifact.getKey()).append('=').append(hash.toHex()).append('\n');
         }
@@ -122,7 +149,7 @@ public final class ArtifactCache {
         }
         ContentHash key = keyOf(result.importerId(), result.importerVersion(), result.sourceHash(),
                 result.settingsHash());
-        writeAtomically(entryPath(key), text.toString().getBytes(StandardCharsets.UTF_8));
+        writer.write(entryPath(key), text.toString().getBytes(StandardCharsets.UTF_8));
         stores.incrementAndGet();
     }
 
@@ -219,17 +246,6 @@ public final class ArtifactCache {
     private Path blobPath(ContentHash hash) {
         String hex = hash.toHex();
         return directory.resolve("blobs").resolve(hex.substring(0, 2)).resolve(hex);
-    }
-
-    private static void writeAtomically(Path target, byte[] data) throws IOException {
-        Files.createDirectories(target.getParent());
-        Path temp = Files.createTempFile(target.getParent(), ".tmp-", ".part");
-        try {
-            Files.write(temp, data);
-            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            Files.deleteIfExists(temp);
-        }
     }
 
     private static void deleteQuietly(Path path) {

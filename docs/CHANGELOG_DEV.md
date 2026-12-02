@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 14 + 15 Teil] assets/platform: Import-Pipeline, Speicherbudget, atomares Schreiben, Steam-Input (#5638, #5640, #5642–#5644, #5647, #5648, #5651, #2428, #2435; offen: #5637, #2439)
+
+* **Assets**: `VideoImporter` (MOV → VP9/WebM, Keyframes alle 2 s; ffmpeg lokal, Tests auf CI übersprungen), `MissingReferenceScanner`, `SceneAssetManifest`/`SceneAssetSwitcher`, `AssetMemoryBudget` (256-MB-Stresstest), `preload`-Statement, `AtomicArtifactWriter`, `AssetRenamer`, `AssetReachability` + `ReachableReleasePacker`.
+* **Platform**: `DualSenseReportCodec` (Referenzvektoren aus eigener Python-Implementierung), `SteamInputBridge` (FFM per Reflexion, Mock-Library, GLFW/HID-Fallback).
+* **Offen**: `#5637` Audio-Import (Vorbis/Opus/MP3 nur über ffmpeg-Bridge, Opus nicht abspielbar; Vorschlag Concentus/JLayer), `#2439` Eye-Tracking (Sakkaden knapp über 120 px teils > 18 ms).
+
+---
+
 ## [P1-Welle 12 Rest + P1-13] parser: Yarn, Dialog-Beats, Fehlerwiederherstellung, LineIndex; assets: Hashing, Reimport, Cache, Presets (#4235, #4247, #5247, #5248, #5628, #5629, #5630, #5632; offen: #5635, #5636)
 
 * **Parser**: `YarnLexer`/`YarnImporter`, `DialogueBeatTokenizer`, `RecoveryStrategy` (Vorverarbeitung auf dem Token-Strom), `LineIndex` (jqwik-Bijektion).

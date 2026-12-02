@@ -122,7 +122,28 @@ public final class VpakArchiver {
             Path outputVpak,
             String encryptionKey
     ) throws IOException {
-        return pack(projectDir, outputVpak, encryptionKey, Map.of());
+        return pack(projectDir, outputVpak, encryptionKey, Map.of(), Set.of());
+    }
+
+    /**
+     * Packs a project like {@link #pack(Path, Path, String)} but leaves out the given project-relative files, e.g.
+     * unreferenced assets determined by reachability analysis ({@code #5651}).
+     *
+     * @param projectDir    project root directory
+     * @param outputVpak    destination {@code .vpak} file path
+     * @param encryptionKey optional passphrase to enable {@link #FORMAT_VERSION_ENCRYPTED} (nullable/blank = v1)
+     * @param excludedPaths normalized Unix-style relative paths that must not be packed
+     * @return immutable list of packed entry descriptors in deterministic archive order
+     * @throws IOException if scanning, compressing, or writing the archive fails
+     */
+    public static List<VpakEntryInfo> packExcluding(
+            Path projectDir,
+            Path outputVpak,
+            String encryptionKey,
+            Set<String> excludedPaths
+    ) throws IOException {
+        Objects.requireNonNull(excludedPaths, "excludedPaths must not be null");
+        return pack(projectDir, outputVpak, encryptionKey, Map.of(), Set.copyOf(excludedPaths));
     }
 
     /**
@@ -148,14 +169,15 @@ public final class VpakArchiver {
         JavaBlockCompiler compiler = new JavaBlockCompiler();
         JavaBlockCompiler.CompiledBytecodePackage bytecode = compiler.compileToBytecode(ast);
         byte[] bundleBytes = CompiledScriptBundle.serialize(ast, bytecode);
-        return pack(projectDir, outputVpak, encryptionKey, Map.of(PRECOMPILED_SCRIPTS_ENTRY, bundleBytes));
+        return pack(projectDir, outputVpak, encryptionKey, Map.of(PRECOMPILED_SCRIPTS_ENTRY, bundleBytes), Set.of());
     }
 
     private static List<VpakEntryInfo> pack(
             Path projectDir,
             Path outputVpak,
             String encryptionKey,
-            Map<String, byte[]> syntheticEntries
+            Map<String, byte[]> syntheticEntries,
+            Set<String> excludedPaths
     ) throws IOException {
         Objects.requireNonNull(projectDir, "projectDir must not be null");
         Objects.requireNonNull(outputVpak, "outputVpak must not be null");
@@ -174,6 +196,9 @@ public final class VpakArchiver {
         boolean encrypted = encryptionKey != null && !encryptionKey.isBlank();
         byte[] aesKey = encrypted ? deriveAesKey(encryptionKey) : null;
         List<Path> filesToPack = collectPackableFiles(normalizedProject, normalizedOutput);
+        if (!excludedPaths.isEmpty()) {
+            filesToPack.removeIf(file -> excludedPaths.contains(toUnixRelativePath(normalizedProject, file)));
+        }
         int totalEntries = filesToPack.size() + syntheticEntries.size();
         byte[] salt = encrypted ? deriveSalt(encryptionKey, totalEntries) : null;
         int version = encrypted ? FORMAT_VERSION_ENCRYPTED : FORMAT_VERSION;

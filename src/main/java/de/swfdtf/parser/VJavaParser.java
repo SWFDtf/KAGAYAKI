@@ -58,6 +58,7 @@ import de.swfdtf.parser.VJavaAst.PhysicsInitStatement;
 import de.swfdtf.parser.VJavaAst.PhysicsStopStatement;
 import de.swfdtf.parser.VJavaAst.PlayStatement;
 import de.swfdtf.parser.VJavaAst.PointClickInitStatement;
+import de.swfdtf.parser.VJavaAst.PreloadStatement;
 import de.swfdtf.parser.VJavaAst.QueueStatement;
 import de.swfdtf.parser.VJavaAst.RandomBranch;
 import de.swfdtf.parser.VJavaAst.RandomStatement;
@@ -1187,6 +1188,7 @@ public final class VJavaParser {
                         statements.add(new BlockRollbackStatement(curr.sourceFile(), curr.lineNumber()));
                     }
                     case "pause" -> statements.add(parsePauseStatement(curr));
+                    case "preload" -> statements.add(parsePreloadStatement(curr));
                     case "jump" -> statements.add(parseJumpStatement(curr));
                     case "call" -> statements.add(parseCallStatement(curr));
                     case "return" -> statements.add(parseReturnStatement(curr));
@@ -2705,6 +2707,22 @@ public final class VJavaParser {
             throw error(matchToken, "Empty 'match' block requires at least one 'case' or 'default' branch");
         }
         return new MatchStatement(subjectExpr, cases, defaultBody, matchToken.sourceFile(), matchToken.lineNumber());
+    }
+
+    private PreloadStatement parsePreloadStatement(Token token) {
+        String rest = stripKeyword(token.text(), "preload", token);
+        int space = rest.indexOf(' ');
+        String kind = space < 0 ? rest : rest.substring(0, space);
+        String argument = space < 0 ? "" : rest.substring(space + 1).trim();
+        if (!"chapter".equals(kind) && !"asset".equals(kind)) {
+            throw error(token, "Expected 'preload chapter \"<label>\"' or 'preload asset \"<path>\"', got: "
+                    + token.text());
+        }
+        if (argument.isEmpty()) {
+            throw error(token, "Expected a name after 'preload " + kind + "'");
+        }
+        return new PreloadStatement("chapter".equals(kind), unquoteIfSingleStringLiteral(argument, token),
+                token.sourceFile(), token.lineNumber());
     }
 
     private PauseStatement parsePauseStatement(Token token) {

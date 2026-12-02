@@ -30,7 +30,7 @@ public final class TextMateGrammarGenerator {
             "knockback", "climb_zone", "moving_platform", "attract",
             "spawn", "despawn", "on_tween_end", "on_event", "spawn_cutscene",
             "time_scale", "attach", "ysort", "point_click_init",
-            "surface_friction", "impulse", "anim_state", "pass"
+            "surface_friction", "impulse", "anim_state", "preload", "pass"
     );
 
     private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();

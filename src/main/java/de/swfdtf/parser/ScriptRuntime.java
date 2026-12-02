@@ -211,6 +211,26 @@ public final class ScriptRuntime {
     }
 
     /**
+     * Decoupled hook invoked by {@code preload chapter "..."} and {@code preload asset "..."}; implementations
+     * load the named assets into the cache in the background and must return without blocking.
+     */
+    public interface PreloadHandler {
+        /**
+         * Starts background loading of all assets a chapter (label) needs.
+         *
+         * @param chapter chapter label name
+         */
+        void preloadChapter(String chapter);
+
+        /**
+         * Starts background loading of a single asset.
+         *
+         * @param assetPath asset path or key
+         */
+        void preloadAsset(String assetPath);
+    }
+
+    /**
      * Decoupled audio hook invoked when {@code play}, {@code queue}, {@code stop}, or {@code voice}
      * statements execute.
      */
@@ -467,6 +487,7 @@ public final class ScriptRuntime {
 
     private JavaBlockCompiler.CompiledProjectBlocks compiledBlocks;
     private AudioBridge audioBridge;
+    private PreloadHandler preloadHandler;
     private Runnable checkpointListener;
     private LocalizationManager localizationManager;
 
@@ -2052,6 +2073,17 @@ public final class ScriptRuntime {
             statementIndex++;
             return false;
         }
+        if (stmt instanceof VJavaAst.PreloadStatement preload) {
+            if (preloadHandler != null) {
+                if (preload.chapter()) {
+                    preloadHandler.preloadChapter(preload.target());
+                } else {
+                    preloadHandler.preloadAsset(preload.target());
+                }
+            }
+            statementIndex++;
+            return false;
+        }
         if (stmt instanceof VJavaAst.TimeScaleStatement ts) {
             sceneController.setTimeScale((float) ts.factor());
             statementIndex++;
@@ -2657,6 +2689,15 @@ public final class ScriptRuntime {
      */
     public List<AudioEvent> getAudioEvents() {
         return Collections.unmodifiableList(new ArrayList<>(audioEvents));
+    }
+
+    /**
+     * Attaches the {@link PreloadHandler} that serves {@code preload} statements; without one they are no-ops.
+     *
+     * @param preloadHandler preload handler (nullable)
+     */
+    public void setPreloadHandler(PreloadHandler preloadHandler) {
+        this.preloadHandler = preloadHandler;
     }
 
     /**
