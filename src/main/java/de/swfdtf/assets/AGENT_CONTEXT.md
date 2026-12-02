@@ -41,6 +41,18 @@ begrenzten Plattenzugriffen. Reines Java (`java.base`), kein AWT/ImageIO, keine 
 | `AssetIoScheduler` | `final class` | Prioritäts-I/O-Planer: FIFO je Klasse, höchste Klasse zuerst, begrenzte Lese-Worker, Dekodierung auf separatem Executor (`#5627`). |
 | `AssetIoScheduler.Priority` | `enum` | `IMMEDIATE`, `SCENE`, `PREFETCH`, `BACKGROUND`. |
 | `AssetIoScheduler.IoRead` | `@FunctionalInterface` | Lesevorgang eines Auftrags (`byte[] read() throws IOException`). |
+| `ContentHasher` | `final class` | BLAKE3 über Memory-Mapping und parallele Baumverarbeitung (1-MiB-Blätter, bitidentisch zu `Blake3`), `hash(byte[]/ByteBuffer/Path)` (`#5628`). |
+| `DebouncedReimporter` | `final class` | `WatchService`-Überwachung, 300-ms-Bündelung, Reimport nur bei geändertem Inhalts-Hash, ein Callback je Ereignisserie (`#5629`). |
+| `ArtifactCache` | `final class` | Inhaltsadressierter Artefakt-Cache unter `.kagayaki/cache` (Einträge nach Cache-Schlüssel, Blobs nach Hash), von `AssetImportPipeline.useArtifactCache` genutzt (`#5630`). |
+| `ImportPreset` | `record` | Benanntes Preset aus `ImportSettings` (`#5632`). |
+| `ImportPresetRules` | `final class` | Glob-Regeln `assets/bg/** -> preset:background`, wirksame Einstellungen = Presets, überschrieben von `.vmeta`-Werten (`#5632`). |
+| `TiledMap` | `record` | Modell einer Tiled-Karte (Tilesets, Kachel-/Objekt-/Bild-/Gruppenebenen, Flip-Flags, Eigenschaften) mit kanonischer TMJ-Serialisierung (`#5635`). |
+| `TiledMapReader` | `final class` | Liest TMX und TMJ (CSV, Base64, zlib, gzip, externe Tilesets) (`#5635`). |
+| `TiledMapImporter` | `final class` | Importer `kagayaki.map.tiled` → Artefakt `map.tmj` (`#5635`). |
+| `TiledMapRenderer` | `final class` | Software-Renderer mit Tiled-Platzierungs-/Flip-Regeln, Ausgabe `TileImage` (`#5635`). |
+| `TileImage` | `record` | ARGB-CPU-Bild, `fromKtex` dekodiert `texture.rgba` (`#5635`). |
+| `Moc3Importer` | `final class` | Importer `kagayaki.model.moc3`: moc3-Header + `model3.json`, Versionsprüfung, Parameter/Parts/Drawables → `model.meta` (`#5636`). |
+| `Moc3Model` | `record` | Extrahierte Cubism-Metadaten, `toSettings()` / `applyTo(AssetMeta)` für die `.vmeta` (`#5636`). |
 
 ## Öffentliche API-Signaturen
 
@@ -283,6 +295,58 @@ public final class AssetIoScheduler implements AutoCloseable {
 }
 ```
 
+### `ContentHasher`, `DebouncedReimporter`, `ArtifactCache`
+```java
+public final class ContentHasher implements AutoCloseable {
+    public ContentHasher()                                   // alle Kerne, 1-MiB-Blätter
+    public ContentHasher(int parallelism, int leafChunks)    // leafChunks: Zweierpotenz
+    public ContentHash hash(byte[] data)
+    public ContentHash hash(ByteBuffer buffer)
+    public ContentHash hash(Path file) throws IOException    // abschnittsweise gemappt
+}
+public final class DebouncedReimporter implements AutoCloseable {
+    public static final Duration DEFAULT_WINDOW;             // 300 ms
+    public DebouncedReimporter(Path root, Duration window, Consumer<List<Path>> reimport)
+    public void start() throws IOException                   // Basis-Hashes + WatchService
+    public void notifyChanged(Path file)
+    public int reimportCount()
+}
+public final class ArtifactCache {
+    public ArtifactCache(Path projectRoot) throws IOException
+    public static ContentHash keyOf(String importerId, int importerVersion, ContentHash sourceHash, ContentHash settingsHash)
+    public Optional<ImportResult> load(AssetGuid guid, String importerId, int importerVersion, ContentHash sourceHash, ContentHash settingsHash)
+    public void store(ImportResult result) throws IOException
+    public long hits() / misses() / stores()
+}
+// AssetImportPipeline: public void useArtifactCache(ArtifactCache cache)
+```
+
+### `ImportPresetRules`
+```java
+public record ImportPreset(String name, ImportSettings settings)
+public final class ImportPresetRules {
+    public static ImportPresetRules parse(String text)       // preset.<n>.<k> = v · rule <glob> -> preset:<n>
+    public void definePreset(ImportPreset preset)
+    public void addRule(String glob, String presetName)
+    public List<String> matchingPresets(String relativePath)
+    public ImportSettings effective(String relativePath, ImportSettings metaSettings)  // .vmeta überschreibt
+    public ImportSettings effective(String relativePath, AssetMeta meta)
+}
+```
+
+### Tiled und Moc3
+```java
+public final class TiledMapReader { public static TiledMap read(byte[] source, Function<String, byte[]> resolver) }
+public final class TiledMapImporter implements AssetImporter {   // ID "kagayaki.map.tiled", Artefakt "map.tmj"
+    public TiledMapImporter(); public TiledMapImporter(Function<String, byte[]> externalTilesetResolver)
+}
+public final class TiledMapRenderer { public static TileImage render(TiledMap map, Function<String, TileImage> images) }
+public final class Moc3Importer implements AssetImporter {       // ID "kagayaki.model.moc3", Artefakt "model.meta"
+    public Moc3Importer(); public Moc3Importer(Function<String, byte[]> mocResolver)
+    public static Moc3Model extract(byte[] mocOrModel3Json, Function<String, byte[]> resolver)
+}
+```
+
 ## Architektur-Hinweise
 - **MVStore-Ersatz (`#5622`)**: H2-MVStore wäre eine neue Gradle-Abhängigkeit. `DurableKvStore` bietet die benötigte
   Semantik (atomare Mehrschlüssel-Transaktionen, Dauerhaftigkeit per `FileChannel.force`, Recovery ohne Teilzustände,
@@ -301,3 +365,15 @@ public final class AssetIoScheduler implements AutoCloseable {
 - **Threading (`#5626`, `#5627`)**: `AssetCache.acquire` und alle `AssetHandle`-Abfragen außer `await` blockieren nie.
   `AssetIoScheduler` nutzt eigene Daemon-Lese-Worker (Anzahl = Plattenslot-Limit); als `loadExecutor` eines
   `AssetCache` kann z. B. ein Adapter auf `submit(Priority.SCENE, …)` oder das Job-System dienen.
+- **BLAKE3 parallel (`#5628`)**: Blätter sind ausgerichtete, vollständige Teilbäume; die linkslastige Verschmelzung
+  entspricht exakt der BLAKE3-Baumregel. Die Kompressionsfunktion ist ausgerollt (lokale Variablen, konstante
+  Nachrichtenindizes) und deshalb in `build.gradle` von JaCoCo ausgenommen (Sonden würden den Durchsatz mehr als
+  halbieren).
+- **Entprellung (`#5629`)**: Unter macOS hat das JDK nur einen Polling-`WatchService` (Abtastung 2 s mit
+  `SensitivityWatchEventModifier.HIGH`); die Bündelung selbst ist unabhängig davon über `notifyChanged` testbar.
+- **Cache (`#5630`)**: Die GUID ist nicht Teil des Cache-Schlüssels (Kopien teilen Einträge); Importer müssen
+  deterministisch sein. Beschädigte Blobs gelten als Fehltreffer.
+- **Tiled (`#5635`)**: nur orthogonale, endliche Karten; Zstandard und Bildsammlungs-Tilesets werden abgewiesen.
+  Bilder der Tilesets sind eigene Assets (kein PNG-Decoder in diesem Paket).
+- **Moc3 (`#5636`)**: Slot-Belegung der Section-Offset-Tabelle laut öffentlicher Format-Beschreibung, beide
+  bekannten Belegungen werden gegen die Dateiinhalte validiert.

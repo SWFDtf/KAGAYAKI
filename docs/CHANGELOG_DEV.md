@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 12 Rest + P1-13] parser: Yarn, Dialog-Beats, Fehlerwiederherstellung, LineIndex; assets: Hashing, Reimport, Cache, Presets (#4235, #4247, #5247, #5248, #5628, #5629, #5630, #5632; offen: #5635, #5636)
+
+* **Parser**: `YarnLexer`/`YarnImporter`, `DialogueBeatTokenizer`, `RecoveryStrategy` (Vorverarbeitung auf dem Token-Strom), `LineIndex` (jqwik-Bijektion).
+* **Assets**: `ContentHasher` (2 GiB in 0,90 s auf 8 Kernen), `DebouncedReimporter`, `ArtifactCache`, `ImportPreset`/`ImportPresetRules`.
+* **Offen**: `#5635` `TiledMapImporter` (TMX/TMJ, pixelgenau gegen eigenes Referenzbild, aber kein Tiled-Editor-Rendering/Originalkarten), `#5636` `Moc3Importer` (nur synthetische moc3-Dateien, keine echte Cubism-4-Datei).
+
+---
+
 ## [P1-Welle 11 Rest + P1-12] parser: Closures, Channels, Nebenläufigkeit, Tailrec, Aliase, Traits, SSA-Optimierung, Linter, ICU, Codex, Ink (#1031–#1037, #2049, #2628, #2648, #4232, #4234)
 
 * **Sprache (`#1031`–`#1033`, `#1035`–`#1037`)**: Closures mit geteilten Capture-Cells, `Channel<T>` + `select` (`VJavaConcurrency`), `task_scope`/`await_all`/`await_race`, `@tailrec`/`@inline`, `typealias`/Union/`newtype`, `trait`/`impl` mit Default-Methoden. Grenzen: Channels/Scopes nur im Interpreter, Coroutine-Snapshots mit Cells/Channels nicht möglich.

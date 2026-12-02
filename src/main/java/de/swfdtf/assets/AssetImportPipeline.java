@@ -40,6 +40,7 @@ public final class AssetImportPipeline {
     private final Map<String, AssetImporter> importers = new TreeMap<>();
     private final Map<AssetGuid, ImportResult> latest = new HashMap<>();
     private final List<AssetGuid> history = new ArrayList<>();
+    private ArtifactCache artifactCache;
 
     /**
      * Erstellt eine Pipeline.
@@ -62,6 +63,16 @@ public final class AssetImportPipeline {
      */
     public void registerImporter(AssetImporter importer) {
         importers.put(importer.id(), importer);
+    }
+
+    /**
+     * Aktiviert den inhaltsadressierten Artefakt-Cache ({@code #5630}): Vor jedem Importerlauf wird der Cache
+     * befragt, nach jedem echten Lauf wird das Ergebnis abgelegt.
+     *
+     * @param cache Cache oder {@code null} zum Deaktivieren
+     */
+    public void useArtifactCache(ArtifactCache cache) {
+        this.artifactCache = cache;
     }
 
     /**
@@ -119,7 +130,7 @@ public final class AssetImportPipeline {
             }
             AssetGuid guid = node.guid();
             SourceAsset source = sources.apply(guid);
-            ImportResult result = AssetImporter.execute(importerFor(source), guid, source.bytes(), source.settings());
+            ImportResult result = runOrRestore(importerFor(source), guid, source);
             SortedMap<String, ContentHash> before = database.get(guid)
                     .map(ImportRecord::artifacts).orElse(Collections.emptySortedMap());
             SortedMap<String, ContentHash> after = result.artifactHashes();
@@ -146,6 +157,21 @@ public final class AssetImportPipeline {
             history.add(result.guid());
         }
         return Collections.unmodifiableList(reimported);
+    }
+
+    private ImportResult runOrRestore(AssetImporter importer, AssetGuid guid, SourceAsset source)
+            throws IOException {
+        if (artifactCache == null) {
+            return AssetImporter.execute(importer, guid, source.bytes(), source.settings());
+        }
+        Optional<ImportResult> cached = artifactCache.load(guid, importer.id(), importer.version(),
+                ContentHash.of(source.bytes()), source.settings().hash());
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        ImportResult result = AssetImporter.execute(importer, guid, source.bytes(), source.settings());
+        artifactCache.store(result);
+        return result;
     }
 
     private boolean needsRun(Node importNode, Set<Node> changedNodes) {

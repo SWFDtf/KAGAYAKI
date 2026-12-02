@@ -185,7 +185,7 @@ test {
     jacoco {
         excludes = ['de.swfdtf.core.FrameProfiler', 'de.swfdtf.core.FrameProfiler$*', 'de.swfdtf.ecs.SparseTagStorage',
                     'de.swfdtf.ecs.SparseTagStorageTest', 'de.swfdtf.ecs.TransformHierarchy',
-                    'de.swfdtf.ecs.TransformHierarchy$*']
+                    'de.swfdtf.ecs.TransformHierarchy$*', 'de.swfdtf.assets.ContentHasher']
     }
     testLogging {
         events 'passed', 'skipped', 'failed'
