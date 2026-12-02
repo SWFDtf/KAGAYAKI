@@ -57,6 +57,12 @@ dependencies {
     // jqwik 1.9.2 (EPL-2.0): Property-Based-Testing (#3229), nur Test-Classpath, nicht im ausgelieferten JAR.
     testImplementation 'net.jqwik:jqwik:1.9.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // #2249: eigener Annotation-Prozessor (SchemaRegistryCompiler) erzeugt BinaryCodecs für @SaveRecord-Testtypen.
+    testAnnotationProcessor files(sourceSets.main.output.classesDirs)
+}
+
+tasks.named('compileTestJava') {
+    options.compilerArgs += ['-processor', 'de.swfdtf.state.SchemaRegistryCompiler']
 }
 
 sourceSets {
@@ -249,6 +255,27 @@ tasks.register('nativeIntegrationTest', Test) {
         exceptionFormat = 'full'
         showStandardStreams = true
     }
+}
+
+// Schema-Evolution der @SaveRecord-Typen (#2250) gegen historische Snapshots in src/main/save-schemas; Verstöße →
+// Exit-Code 1 bricht den Build ab. Optional: -PsaveSchemaScan=<Klassenverzeichnis> (Standard: Main-Klassen),
+// -PsaveSchemaSnapshots=<Verzeichnis>, -PsaveSchemaUpdate (Snapshots neu schreiben).
+tasks.register('verifySaveSchema', JavaExec) {
+    group = 'verification'
+    description = 'Verifies @SaveRecord schema evolution (BACKWARD/FORWARD/FULL) against historical snapshots (#2250).'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'de.swfdtf.state.SchemaEvolutionValidator'
+    def scan = project.findProperty('saveSchemaScan')
+    def scanDirs = scan ? [file(scan)] : sourceSets.main.output.classesDirs.files
+    args '--snapshots', file(project.findProperty('saveSchemaSnapshots') ?: 'src/main/save-schemas').absolutePath
+    scanDirs.each { args '--classes', it.absolutePath }
+    if (project.hasProperty('saveSchemaUpdate')) {
+        args '--update'
+    }
+}
+tasks.named('check') {
+    dependsOn tasks.named('verifySaveSchema')
 }
 
 // JMH-Lauf (nicht Teil von check, zu langsam): ./gradlew jmhBench [-PjmhArgs="RollingStateHasher -i 10"]

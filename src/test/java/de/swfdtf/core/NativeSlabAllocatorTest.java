@@ -69,6 +69,11 @@ class NativeSlabAllocatorTest {
                 double total = allocator.totalOverheadRatio();
                 if (elapsed < bestNanos) {
                     bestNanos = elapsed;
+                }
+                if (run == 4) {
+                    // Overhead deterministisch im Steady-State nach 5 x 500k Operationen messen
+                    // (nicht vom schnellsten Lauf abhängig,
+                    // der unter Fremdlast wechselt).
                     measuredInternalOverhead = internal;
                     measuredPeakOverhead = peak;
                     measuredTotalOverhead = total;

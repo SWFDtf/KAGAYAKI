@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 9 Rest + P1-10] state: Kryptografie, Rotation, WAL, Schema-Evolution, Streaming-Saves, Quests, Fraktionen (#2240–#2243, #2248, #2250, #2251, #4041–#4043, #4048; offen: #2249)
+
+* **Sicherheit (`#2240`–`#2243`)**: `Argon2id` + `Blake2b` (RFC-Vektoren) und `KeyDerivationVault` (abseits des Render-Threads, Test-Keyring auf CI), `Ed25519SaveManifestSigner`, `SegmentedAeadStream` (ChaCha20-Poly1305, `StreamTamperException`), `KeyedSaveContainer` + `KeyRotationMigrator` (Copy-Verify-Swap).
+* **Persistenz (`#2248`, `#2250`, `#2251`)**: `WriteAheadSaveLog` (Kill im 50. Record → 49 Transaktionen), `SchemaEvolutionValidator` + Gradle-Task `verifySaveSchema` (Exit 1 ohne `@DeprecatedField`), `StreamingSaveWriter`/`Reader` (Metadaten + Thumbnail aus 100 × 10 MB in 3,95 ms); `SchemaRegistryCompiler` (Annotation-Prozessor, 0 Reflection-Einträge).
+* **Gameplay-State (`#4041`–`#4043`, `#4048`)**: `QuestDefinition`/`QuestJournal` (Fail-Pfade, optionale/versteckte Ziele mit Bonus), `QuestEventBus` + `ObjectiveTrigger`, `FactionReputationSystem` (Interferenz-Matrix, `ReputationTierChanged`).
+* **Test-Stabilität:** GPU-Test `#1425` prüft 120 FPS nur bei moderater Systemlast.
+* **Offen:** `#2249` (kein echter GraalVM-Native-Image-Build).
+
+---
+
 ## [P1-Welle 8 Teil B + 9 + native Integrationen] state: Delta-Kodierung, CoW, Epochen, Zstd, Verzweigung; WASM, WebRTC (#1845, #2228–#2232, #2235, #5448, #6048; offen: #6049)
 
 * **state (`#1845`, `#2228`–`#2232`)**: `UiBindingTransaction` (Rücksetzen exakt nach 15,0 s), `BinaryDeltaEncoder` + `ZstdBlockCodec` (≤ 168 B/Delta, 64 Hops verlustfrei), `CowArena` (1 Seite statt 4 MB), `EpochReclaimer` (100.000 parallele Operationen ohne Use-after-free/Leck), `ZstdDictionaryTrainer` (−63 % gegenüber GZIP), `BranchingTimelineStore`.

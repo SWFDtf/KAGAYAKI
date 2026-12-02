@@ -119,6 +119,30 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `EpochReclaimer` | `final class` | P1-Welle 9 (`#2230`): Epoch-Based Reclamation – `pin()` (verschachtelbarer `Guard`), `retire(Runnable)`, nicht blockierendes `reclaim`/`drain`; Freigabe ab Epoche `e + 2`, kein Stop-the-World (für `CowArena.Buffer`-Versionen und HAMT-Wurzeln). |
 | `ZstdDictionaryTrainer` | `final class` | P1-Welle 9 (`#2231`): trainiert ein Raw-Content-Zstd-Wörterbuch (vereinfachter COVER: d-Gramm-Häufigkeiten, Epochen-Segmentwahl) aus Projekt-Tokens (`addTokens`: Keys, Labels, Enums) und Proben (`addSample`); `train()`. |
 | `BranchingTimelineStore` | `final class` | P1-Welle 9 (`#2232`): Verlauf als DAG über `MerkleTimelineDag` – `start`, `advance`, `enterChapter`, `choose` (Kind mit `ChoiceEdge`), `load` (Kopf zurücksetzen ohne Löschen), `markEnding`; abweichende Wahl nach dem Laden erzeugt einen permanenten Geschwister-Ast (`children`, `pathTo`, `endings`, `branchCount`). |
+| `Blake2b` | `final class` | P1-Welle 9/10 (`#2240`): BLAKE2b (RFC 7693, ohne Schlüssel, 1–64 Byte) in reinem Java; `hash`, inkrementell `update`/`updateLe32`/`digest`. |
+| `Argon2id` | `final class` | P1-Welle 9/10 (`#2240`): Argon2id v1.3 nach RFC 9106 in reinem Java (`hash` mit Secret/AD, `Params(iterations, memoryKiB, parallelism, tagLength)`); RFC-Testvektor geprüft. |
+| `KeyDerivationVault` | `final class` | P1-Welle 9/10 (`#2240`): leitet Master-Schlüssel per Argon2id (`DEFAULT_PARAMS` t=3, m=65536 KiB) asynchron auf dem Worker-Thread `kagayaki-kdf` ab (`deriveFromPassphrase`, `deriveBlocking` verweigert den gebundenen Render-Thread) oder bindet sie an den OS-Schlüsselbund (`platformMasterKey`); `detectKeyring` wählt im Headless-CI/ohne Schlüsselbund den `TestKeyring` (`Keyring`, `OsKeyring`, `Platform`). |
+| `Ed25519` | `final class` | P1-Welle 9/10 (`#2241`): JDK-Ed25519 (`generateKeyPair`, `sign`, `verify`, `rawPublicKey`, `publicKeyFromRaw`). |
+| `Ed25519SaveManifestSigner` | `final class` | P1-Welle 9/10 (`#2241`): signiert kanonische Export-Manifeste/Speedrun-/Achievement-Checkpoints (`KSIG`/`KSMF`) mit dem privaten Schlüssel; `verify` prüft nur mit dem öffentlichen. |
+| `SegmentedAeadStream` | `final class` | P1-Welle 9/10 (`#2242`): STREAM-AEAD in 64-KiB-Chunks, HKDF-Rekeying je Chunk, ChaCha20-Poly1305, AAD = Chunk-Index + Last-Flag (`encrypting`, `decrypting`). |
+| `StreamTamperException` | `class` | P1-Welle 9/10 (`#2242`): `IOException` bei Truncation/Reordering/Bitfehler mit `chunkIndex()`. |
+| `KeyedSaveContainer` | `final class` | P1-Welle 10 (`#2243`): Save-Container `KRSV` mit authentifizierter `keyId` im Header (`seal`, `keyId`, `open`). |
+| `KeyRotationMigrator` | `final class` | P1-Welle 10 (`#2243`): Umschlüsselung per Copy-Verify-Swap (`.rot.tmp`, `fsync`, Rücklese-Prüfung, atomarer Rename), mehrere aktive `keyId`s, Wiederaufnahme räumt Temp-Reste (`Phase`, `ProgressHook`, `Report`). |
+| `WriteAheadSaveLog` | `final class` | P1-Welle 10 (`#2248`): Append-Only-WAL `KWAL` mit `CRC32C`-Record-Framing; `open` stellt bis zum ersten abgerissenen Record wieder her und schneidet den Rest ab (`replay`, `Recovery`, `checkpointCompleted`). |
+| `SaveRecord` / `FieldId` | `@interface` | P1-Welle 10 (`#2249`): markiert Save-Records bzw. stabile Feldnummern der Komponenten. |
+| `BinaryCodec` | `interface` | P1-Welle 10 (`#2249`): reflektionsfreier Binär-Codec (Tag-Varint-Format, unbekannte Felder übersprungen) mit `Writer`/`Reader`. |
+| `SchemaRegistryCompiler` | `final class` | P1-Welle 10 (`#2249`): Annotation-Prozessor, erzeugt zur Compile-Zeit `<Name>BinaryCodec`-Adapter (`INSTANCE`) ohne Reflection/`ObjectInputStream` sowie leere Native-Image-`reflect-config.json` und Codec-Index. |
+| `SchemaEvolutionValidator` | `final class` | P1-Welle 10 (`#2250`): prüft `@SaveRecord`-Records (Konstantenpool-Suche, da `CLASS`-Retention) gegen Snapshots `src/main/save-schemas/*.schema` auf `BACKWARD`/`FORWARD`/`FULL`; Pflichtfeld ohne `@DeprecatedField` entfernt, neues Pflichtfeld (BACKWARD/FULL), Typänderung → Exit-Code 1 im Gradle-Task `verifySaveSchema` (Teil von `check`); `Compatibility`, `FieldSpec`, `Snapshot`, `--update`. |
+| `DeprecatedField` | `@interface` | P1-Welle 10 (`#2250`): wiederholbare Typ-Annotation `@DeprecatedField(name, fallback)` für bewusst entfernte Save-Felder (`DeprecatedField.List`). |
+| `StreamingSaveWriter` | `final class` | P1-Welle 10 (`#2251`): segmentierter Save `KSSV` (METADATA/THUMBNAIL/TIMELINE/STATE je roh oder Deflate, CRC32C) mit TOC-Footer und 16-Byte-Trailer `KSSF`, atomar über `.tmp` (`SegmentData`). |
+| `StreamingSaveReader` | `final class` | P1-Welle 10 (`#2251`): liest nur Trailer + TOC und dann positionsgenau einzelne Segmente (`read`, `readPreview` → `SlotPreview`) ohne Rest-Dekompression; `Segment`, `Codec`, `TocEntry`. |
+| `QuestEvent` | `sealed interface` | P1-Welle 10 (`#4043`): `EntityKilled`, `ItemAcquired`, `LocationEntered`, `DialogueFlagSet` (Eingang); `ObjectiveProgressed`, `ObjectiveCompleted`, `ObjectiveFailed`, `QuestStatusChanged`, `RewardGranted` (Ausgang). |
+| `QuestEventBus` | `final class` | P1-Welle 10 (`#4043`): synchroner, nach exaktem Typ indizierter Bus (`subscribe` → Abmelde-`Runnable`, `publish`, `listenerCount`); `state`-lokal, da kein `core`-Zugriff erlaubt. |
+| `ObjectiveTrigger` | `sealed interface` | P1-Welle 10 (`#4043`): reaktive Ziel-Bindung `KillObjective`, `ItemObjective`, `LocationObjective`, `DialogueFlagObjective` (`eventType`, `increment`). |
+| `QuestCondition` | `sealed interface` | P1-Welle 10 (`#4041`): `Done`, `AllOf`, `AnyOf`, `AtLeastN` (+ Fabriken `done`, `allOf`, `anyOf`, `atLeast`). |
+| `QuestDefinition` | `final class` | P1-Welle 10 (`#4041`, `#4042`): Phasen-DAG (`Phase`, `Transition`, `FailTransition`), Ziele (`Objective`, `ObjectiveKind` `REQUIRED`/`OPTIONAL`, `hidden`, Bonus-Belohnung), `onFail`/`onSuccess`-Folge-Quests, Validierung inkl. Zyklen (`Builder`). |
+| `QuestJournal` | `final class` | P1-Welle 10 (`#4041`–`#4043`): ereignisgetriebene Laufzeit (`register`, `start`, `status`, `phase`, `progress`, `journal` → `JournalEntry`); Pflichtziel-Fehlschlag → `Status.FAILED` + Aktivierung der Folge-Quests; Bonus je erledigtem optionalem Ziel. |
+| `FactionReputationSystem` | `final class` | P1-Welle 10 (`#4048`): Ruf −1000..+1000, `Tier` (`HOSTILE`/`NEUTRAL`/`FRIENDLY`/`EXALTED`), Schwellenwerte, nicht kaskadierende Interferenz-Matrix; Ereignisse `ReputationChanged`, `ReputationTierChanged`, `ReputationThresholdCrossed`. |
 
 ## Öffentliche API-Signaturen
 
@@ -790,3 +814,115 @@ public final class ConflictQuarantineStore {
 - `MerkleSyncClient` sendet Deltas nur, wenn die Cloud-Wurzel dem letzten eigenen Sync entspricht (Basis-Chunks
   nachweislich vorhanden); sonst vollständige Chunks.
 - Tombstones schützen nur bis zur TTL; ein Gerät, das länger offline war, kann danach einen Zombie-Eintrag zurückbringen.
+
+### P1-Welle 9/10: Schlüsseltresor, Signaturen, Segment-AEAD, Rotation, WAL & Save-Codecs (#2240–#2243, #2248, #2249)
+```java
+public final class Argon2id {
+    public record Params(int iterations, int memoryKiB, int parallelism, int tagLength)
+    public static byte[] hash(byte[] password, byte[] salt, Params params)
+    public static byte[] hash(byte[] password, byte[] salt, byte[] secret, byte[] associatedData, Params params)
+}
+
+public final class KeyDerivationVault implements AutoCloseable {
+    public static final Argon2id.Params DEFAULT_PARAMS; // t=3, m=65536 KiB, p=1, 32 Byte
+    public interface Keyring { String name(); boolean isTestKeyring(); Optional<byte[]> load(String, String); void store(String, String, byte[]) }
+    public static final class TestKeyring implements Keyring; public static final class OsKeyring implements Keyring
+    public enum Platform { MACOS, WINDOWS, LINUX }
+    public KeyDerivationVault(Keyring keyring, Argon2id.Params params)
+    public static KeyDerivationVault createDefault()
+    public static Keyring detectKeyring(Map<String, String> env, String osName, Predicate<String> commandAvailable)
+    public void bindRenderThread(Thread thread)
+    public CompletableFuture<byte[]> deriveFromPassphrase(char[] passphrase, byte[] salt)
+    public byte[] deriveBlocking(char[] passphrase, byte[] salt)
+    public CompletableFuture<byte[]> platformMasterKey(String account)
+}
+
+public final class Ed25519SaveManifestSigner {
+    public Ed25519SaveManifestSigner(PrivateKey signingKey)
+    public byte[] sign(Map<String, String> entries)
+    public static SortedMap<String, String> verify(PublicKey publicKey, byte[] signedManifest) throws SignatureException
+}
+
+public final class SegmentedAeadStream {
+    public static final int CHUNK_SIZE = 65536, TAG_LENGTH = 16, HEADER_LENGTH = 37;
+    public static OutputStream encrypting(OutputStream sink, byte[] masterKey)
+    public static InputStream decrypting(InputStream source, byte[] masterKey) // StreamTamperException
+}
+
+public final class KeyRotationMigrator {
+    public enum Phase { READ, TEMP_WRITTEN, VERIFIED, SWAPPED }
+    public record Report(int rotated, int alreadyCurrent, int staleTempFilesRemoved)
+    public KeyRotationMigrator(Map<Integer, byte[]> activeKeys, SecureRandom random)
+    public byte[] read(Path slot); public void write(Path slot, int keyId, byte[] plaintext)
+    public Report rotate(List<Path> slots, int newKeyId, ProgressHook hook)
+}
+
+public final class WriteAheadSaveLog implements AutoCloseable {
+    public record Recovery(int recoveredRecords, long truncatedBytes)
+    public static WriteAheadSaveLog open(Path file, boolean syncEachRecord)
+    public void append(byte[] payload); public List<byte[]> replay(); public void checkpointCompleted()
+}
+
+public interface BinaryCodec<T> {
+    void encode(T value, Writer out); T decode(Reader in); byte[] toBytes(T value); T fromBytes(byte[] bytes)
+}
+public final class SchemaRegistryCompiler extends AbstractProcessor // javac -processor de.swfdtf.state.SchemaRegistryCompiler
+```
+- Argon2id läuft sequenziell über die Spuren (≈ 0,28 s für t=3, m=64 MiB auf Apple M3) und belegt 64 MiB Heap.
+- `OsKeyring` ruft `security` (macOS), `secret-tool` (Linux, Geheimnis via stdin) bzw. PowerShell-DPAPI (Windows,
+  Blob unter `%APPDATA%/KAGAYAKI/keyring`) auf; Tests führen diese Kommandos nicht aus.
+- `SchemaRegistryCompiler` ist im Test-Source-Set aktiv (`testAnnotationProcessor` in `build.gradle`); Codecs
+  unterstützen Primitive, `String`, `byte[]` und verschachtelte `@SaveRecord`-Records.
+
+### P1-Welle 10: Schema-Evolution, Streaming-Saves, Quests, Fraktionen (#2250, #2251, #4041–#4043, #4048)
+```java
+public final class SchemaEvolutionValidator {
+    public enum Compatibility { BACKWARD, FORWARD, FULL }
+    public record FieldSpec(String name, String type, boolean required)
+    public record Snapshot(String recordName, Compatibility compatibility, List<FieldSpec> fields) { static Snapshot parse(String); String format() }
+    public static Snapshot snapshotOf(Class<?> recordType, Compatibility compatibility)
+    public static List<String> validate(Snapshot historic, Class<?> recordType)
+    public static List<String> discover(Path classesDir) throws IOException
+    public static int run(String[] args, PrintStream out, PrintStream err)   // 0 ok, 1 Verstöße, 2 Fehler
+    public static void main(String[] args)                                     // System.exit(1) bei Verstößen
+}
+public @interface DeprecatedField { String name(); String fallback(); }
+
+public final class StreamingSaveWriter {
+    public record SegmentData(StreamingSaveReader.Segment segment, byte[] data, StreamingSaveReader.Codec codec)
+    public static void write(Path target, List<SegmentData> segments) throws IOException
+}
+public final class StreamingSaveReader implements AutoCloseable {
+    public enum Segment { METADATA, THUMBNAIL, TIMELINE, STATE }
+    public enum Codec { STORED, DEFLATE }
+    public static StreamingSaveReader open(Path file) throws IOException
+    public static SlotPreview readPreview(Path file) throws IOException
+    public Optional<TocEntry> entry(Segment segment); public Optional<byte[]> read(Segment segment) throws IOException
+}
+
+public final class QuestEventBus {
+    public <T extends QuestEvent> Runnable subscribe(Class<T> type, Consumer<? super T> listener)
+    public void publish(QuestEvent event); public int listenerCount(Class<? extends QuestEvent> type)
+}
+public final class QuestDefinition {
+    public static Builder builder(String questId)   // objective, phase, onFail, onSuccess, reward, build
+    public List<Transition> transitions(String phaseId) // leer definiert = AllOf(Pflichtziele) → Abschluss
+}
+public final class QuestJournal {
+    public enum Status { LOCKED, INACTIVE, ACTIVE, COMPLETED, FAILED }
+    public QuestJournal(QuestEventBus bus)
+    public void register(QuestDefinition def, boolean locked); public void start(String questId)
+    public Status status(String questId); public String phase(String questId)
+    public int progress(String questId, String objectiveId); public List<JournalEntry> journal(String questId)
+}
+public final class FactionReputationSystem {
+    public void registerFaction(String faction, int initial)
+    public void setInterference(String source, String target, double factor)
+    public void addThreshold(String faction, int threshold); public void addListener(Consumer<ReputationEvent> l)
+    public void change(String faction, int delta); public int reputation(String faction); public Tier tier(String faction)
+}
+```
+- `verifySaveSchema` (in `check`): `-PsaveSchemaScan=<dir>`, `-PsaveSchemaSnapshots=<dir>`, `-PsaveSchemaUpdate`.
+  Ohne Snapshot nur Warnung; im Main-Code gibt es derzeit keine `@SaveRecord`-Typen.
+- `QuestJournal`/`QuestDefinition` ergänzen `QuestGraph`/`QuestTracker` (Phasen statt Einzelknoten); der
+  Laufzeitzustand liegt im Speicher, nicht im `StateStore`.
