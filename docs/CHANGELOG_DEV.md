@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 16 Rest + 17] audio: adaptive Musik, Raum-Audio; platform: UserDirs, Locale (#2028–#2033, #5434, #5449; offen/teilweise: #5438, #5439, #5443, #5451)
+
+* **Audio**: `MusicTransitionScheduler` (sample-genau), `TempoMap`, `StingerTailMixer`, `AudioRoomGraph` (Portale, Dijkstra), `AcousticMaterialRegistry` (Sabine-RT60), `AudioListenerCameraSync`.
+* **Platform**: `UserDirs`, `SystemLocaleProbe`.
+* **Offen/teilweise**: `#5438` `IndexedDbSaveStore` und `#5439` `RangeVpakSource` (Browser-Belege nur mit JS-Portierung, nicht TeaVM/WASM), `#5451` `DisplayModeController` (kein Windows/Linux, ein Monitor; GL-Test auf M3 grün), `#5443` ANGLE (nicht umgesetzt: bräuchte `lwjgl-opengles`/`lwjgl-egl` + ANGLE-Natives).
+
+---
+
 ## [P1-Welle 15 Rest + 16 Teil] platform: Force-Feedback, Storefronts, NativeLoader (#2440, #2835, #2836, #2837, #5428; offen: #2450, #2838, #4630, #5429–#5432)
 
 * **Gerätetreiber/Stores**: `ForceFeedbackDriver` (SPI + simuliertes Backend), `SteamStorefrontProvider` (FFM, native Mock-Library per `cc`), `GalaxyStorefrontProvider` (Offline-Fallback), `EosStorefrontProvider` (Vertragssuite gegen Mock-Handles), `NativeLoader` (SHA-256-Integrität, Wiederverwendung).

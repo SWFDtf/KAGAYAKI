@@ -54,6 +54,12 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `TruePeakDetector` | `final class` | BS.1770-4-True-Peak mit 4x-Polyphasen-Oversampling (97-Tap-Blackman-Sinc, 12 Samples Laufzeit), `measureDbtp` (`#2027`). |
 | `TruePeakLimiter` | `final class` | Lookahead-True-Peak-Limiter (gleitendes Minimum + Boxmittel, exponentielles Release, Standard −1 dBTP), `processPlanar`/`processMono`, `latencyFrames` (`#2027`). |
 | `LoudnessMeter` | `final class` | ITU-R-BS.1770-4-Meter: K-Weighting-Biquad-Kaskade, Momentary 400 ms, Short-Term 3 s, gegatete integrierte Lautheit, Kanalgewichte, True-Peak (`#2027`). |
+| `TempoMap` | `final class` | P1-Welle 17 (`#2029`): Tempo-Map mit linearen Tempo-Kurven (Accelerando/Ritardando) und Taktart-Wechseln (`TimeSignature`, `GridEvent`); geschlossene Zeit-Beat-Abbildung, `barFrame`/`beatFrame`, `barEvents`/`beatEvents` (Builder). |
+| `MusicTransitionScheduler` | `final class` | `#2028`: Quantisierung von Segmentwechseln auf `NEXT_BEAT`/`NEXT_BAR`/`NEXT_MARKER`/`IMMEDIATE_CROSSFADE` mit Entry-Cue (Auftakt) und Exit-Fenstern; `MusicSegment`, `ScheduledTransition`, sample-genauer `switchFrame`. |
+| `StingerTailMixer` | `final class` | `#2030`: Layer-Mixer für Stinger-Overlay und Phrase-Tail-Overlap (`applyTransition`, `endWithTail`, `render`), Gleichleistungs-Crossfade für `IMMEDIATE_CROSSFADE`. |
+| `AudioRoomGraph` | `final class` | `#2031`: Räume (`AudioRoom`), Portale (`AudioPortal`, auf/zu) und Dijkstra-Schallpfad (`findPath` → `PropagationPath` mit virtueller Quellposition). |
+| `AcousticMaterialRegistry` | `final class` | `#2032`: Oktavband-Absorptions-/Streuprofile (`SurfaceProfile`: Beton, Holz, Glas, Stoff, Wasser, Teppich, Marmor), Kollider-Zuordnung, Sabine-`rt60PerBand`. |
+| `AudioListenerCameraSync` | `final class` | `#2033`: überträgt `Quaternionf`-Kameraorientierung als `AL_ORIENTATION` (gimbal-lock-frei) und blendet den Distanz-Attenuation-Anker Kamera ↔ Spielfigur (Boom-Mic). |
 
 ## Öffentliche API-Signaturen
 

@@ -81,6 +81,13 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `DisplayScaleTracker` (+ `State`, `Listener`) | `final class` | P1-Welle 15b/16 (`#5430`): Content-Scale-Callback je Monitor, `beginFrame()` stellt Framebuffer, UI-Skalierung und Glyphen-Raster innerhalb eines Frames um. |
 | `GlfwPlatformSelector` (+ `Backend`, `Selection`, `WaylandProbe`) / `WaylandRegistryProbe` | `final class` / `final class` | P1-Welle 15b/16 (`#5431`): Wayland bevorzugt, Protokollprüfung über Wire-Protokoll, Rückfall XWayland/X11, eindeutige Logzeile, GLFW-`GLFW_PLATFORM`-Hint. |
 | `WindowsLongPath` | `final class` | P1-Welle 15b/16 (`#5432`): `\\?\`-Präfix ab 260 Zeichen (UNC, Normalisierung), Unicode-sicher. |
+| `UserDirs` | `record` | P1-Welle 16b/17 (`#5434`): `resolve(os, home, env, appId)`/`current` → `dataDir`/`configDir`/`cacheDir`/`stateDir`/`saveDir()` nach XDG (relative Werte ignoriert), `%APPDATA%`/`%LOCALAPPDATA%`, `~/Library/...`. |
+| `SystemLocaleProbe` | `final class` | P1-Welle 16b/17 (`#5449`): Quellen `desktop(env, Locale)` (POSIX), `browser(navigator.languages)`, `android(LocaleList)`; `select(Set)`/`match(List, Set)` mappt `de-AT` → `de` (exakt vor Sprache vor leer). |
+| `DisplayBackend` (+ `Monitor`, `VideoMode`) / `GlfwDisplayBackend` | `interface` / `final class` | P1-Welle 16b/17 (`#5451`): Fensteroperationen für Moduswechsel; GLFW-Adapter nutzt `glfwSetWindowMonitor` am selben Fenster (Kontext bleibt). |
+| `DisplayModeController` (+ `Mode`) | `final class` | P1-Welle 16b/17 (`#5451`): `setWindowed`/`setBorderless`/`setExclusive` mit Monitor-/Videomodus-Validierung, Fenstergeometrie-Merker, Kontext-Verlust-Prüfung, Abstufung ohne OS-Auflösungswechsel. |
+| `IndexedDbBackend` (+ `Transaction`, `StorageEstimate`) / `InMemoryIndexedDbBackend` / `QuotaExceededException` | `interface` / `final class` / `IOException` | P1-Welle 16b/17 (`#5438`): transaktionale Key-Value-SPI nach IndexedDB-Vorbild, Referenz im Speicher mit Quota. |
+| `IndexedDbSaveStore` (+ `Result`) | `final class` | P1-Welle 16b/17 (`#5438`): Spielstände/Einstellungen in Stores `saves`/`settings`, eine Transaktion je Schreibvorgang, Quota-Früherkennung (`QUOTA_EXCEEDED`, `SAVED_LOW_SPACE`) mit Spielmeldung. |
+| `RangeFetcher` (+ `Part`) / `HttpRangeFetcher` / `RangeVpakSource` | `interface` / `final class` / `final class` | P1-Welle 16b/17 (`#5439`): `VfsSource` über entferntes `.vpak` (Format 1) per Range-Requests (Header + Verzeichnis, Einträge on demand, CRC-geprüft), `bytesTransferred()`/`requestCount()`. |
 
 ## Öffentliche API-Signaturen
 
