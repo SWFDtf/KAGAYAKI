@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 18] audio: DSP, Faltungshall, MIDI, Synth, Lippensync (#2034–#2042, #2045; offen: #2043, #2044)
+
+* **DSP/Räumlichkeit**: `DistanceAttenuationCurve` + `AirAbsorptionFilter` (ISO 9613-1), `VolumetricAudioEmitter`, `StateVariableFilter`, `MultibandLinkwitzRileyDynamics`, `SidechainRoutingMatrix`, `PartitionedConvolver`/`ConvolutionReverb` (4-s-IR 1,12 % Kern), `EfxSlotRouter` (treiberunabhängig; keine echte OpenAL-EFX-Bindung).
+* **Musik/Synth**: `SmfParser`/`SmfSequencer` (Drift ≤ 0,5 Frame nach 1000 Takten), `PolyBlepSynth` (Aliasing −81 dB).
+* **Lippensync**: `VisemeCoarticulator`; `LpcFormantAnalyzer`/`FormantVisemeClassifier` und `GermanG2p`/`ForcedAligner` vorhanden.
+* **Offen**: `#2043` (91 % nur auf synthetischem Vokalkorpus, keine echten Sprachsamples), `#2044` (Alignment nur auf synthetischem Test-Audio, G2P nur Deutsch).
+
+---
+
 ## [P1-Welle 16 Rest + 17] audio: adaptive Musik, Raum-Audio; platform: UserDirs, Locale (#2028–#2033, #5434, #5449; offen/teilweise: #5438, #5439, #5443, #5451)
 
 * **Audio**: `MusicTransitionScheduler` (sample-genau), `TempoMap`, `StingerTailMixer`, `AudioRoomGraph` (Portale, Dijkstra), `AcousticMaterialRegistry` (Sabine-RT60), `AudioListenerCameraSync`.

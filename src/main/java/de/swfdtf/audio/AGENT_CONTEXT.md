@@ -60,6 +60,25 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `AudioRoomGraph` | `final class` | `#2031`: Räume (`AudioRoom`), Portale (`AudioPortal`, auf/zu) und Dijkstra-Schallpfad (`findPath` → `PropagationPath` mit virtueller Quellposition). |
 | `AcousticMaterialRegistry` | `final class` | `#2032`: Oktavband-Absorptions-/Streuprofile (`SurfaceProfile`: Beton, Holz, Glas, Stoff, Wasser, Teppich, Marmor), Kollider-Zuordnung, Sabine-`rt60PerBand`. |
 | `AudioListenerCameraSync` | `final class` | `#2033`: überträgt `Quaternionf`-Kameraorientierung als `AL_ORIENTATION` (gimbal-lock-frei) und blendet den Distanz-Attenuation-Anker Kamera ↔ Spielfigur (Boom-Mic). |
+| `DistanceAttenuationCurve` | `final class` | P1-Welle 18 (`#2034`): Distanz-Dämpfungs-LUT (1024 Stützstellen) aus monotonem kubischem Spline (`ofSpline`) oder kubischer Bezier-Kurve (`ofBezier`); `gainAt(distance)` allokationsfrei |
+| `AirAbsorptionFilter` | `final class` | `#2034`: ISO-9613-1-Luftabsorption (`absorptionDbPerMeter`) als distanzabhängiger Tiefpass (`setDistance`/`jumpToDistance`, `process`) |
+| `VolumetricAudioEmitter` | `final class` | `#2035`: Linien-/Box-/Polygonquelle (`line`, `box`, `polygon`); `closestPoint`, `project(listener, forward, up)` → `Projection(point, distance, pan, spread)` mit stetigem, weichgezeichnetem Panning |
+| `StateVariableFilter` | `final class` | `#2036`: TPT-SVF als `DspNode` (`Mode` LP/HP/BP/Notch/Bell/Shelf, `Slope` 12/24/48 dB/Okt, geglätteter Cutoff/Gain, Params `PARAM_FREQUENCY`/`PARAM_Q`/`PARAM_GAIN_DB`) |
+| `MultibandLinkwitzRileyDynamics` | `final class` | `#2037`: 4-Band-LR4-Crossover mit Allpass-Kompensation und Kompressor/Expander/Gate je Band (`BandSettings`, `setBand`, `process`, `bandGainDb`) |
+| `SidechainRoutingMatrix` | `final class` | `#2038`: Routen `Route` (Quellbus-RMS-/Peak-Detektor → Kompressor- oder dynamische-EQ-Gain-Reduction im Zielbus); `process(Map<String,float[]>, frames)` als Vorstufe zu `AudioBusMatrix` |
+| `PartitionedConvolver` | `final class` | `#2039`: gleichförmig partitionierte Overlap-Save-FFT-Faltung (Latenz = Blockgröße, konstanter Aufwand je Block) |
+| `ConvolutionReverb` | `final class` | `#2039`: Faltungshall aus Mono-/Stereo-/True-Stereo-(4 Kanäle LL,LR,RL,RR)-WAV-IR (`fromWav`, `fromDecoded`, `processStereo`) |
+| `EfxSlotRouter` | `final class` | `#2040`: bis zu 4 parallele EFX-Slots je Quelle, Gleichleistungs-Sendepegel `sqrt(w)·Pegel` mit stabiler Slot-Zuordnung (`registerZone`, `route(weights, SendSink)`, `doorBlend`); treiberunabhängig über `SendSink` |
+| `SmfParser` | `final class` | `#2041`: Standard-MIDI-File Typ 0/1 (`parse(byte[])` → `SmfData`/`MidiEvent`/`Kind`): Running Status, Tempo, Pitch-Bend, CC, RPN-Verdichtung, Loop-Marker (`loopStart`/`loopEnd`, CC 111) |
+| `SmfSequencer` | `final class` | `#2041`: lock-freie Event-Timeline (Struct-of-Arrays, exakte ganzzahlige Tick→Frame-Umrechnung), `render(blockFrames, EventSink)` sample-genau mit Loop, `seek`, `setPlaying` |
+| `PolyBlepSynth` | `final class` | `#2042`: polyphoner Subtraktiv-Synth (Saw/Pulse/Triangle/Noise, 4-Punkt-PolyBLEP + 2x Oversampling, Dual-TPT-SVF, 3 DADSR, Voice-Stealing); `Patch`, `Dadsr`, `noteOn`/`noteOff`/`render` |
+| `Viseme` | `enum` | `#2043`: Preston-Blair-Mundformen (`AI`, `E`, `O`, `U`, `FV`, `L`, `MBP`, `WQ`, `ETC`, `REST`) |
+| `LpcFormantAnalyzer` | `final class` | `#2043`: LPC (12. Ordnung, Levinson, Durand-Kerner-Wurzeln) → `Formants` (F1–F3, Kandidatenpole, f0, RMS, ZCR, Tiefband-Anteil) |
+| `FormantVisemeClassifier` | `final class` | `#2043`: `classify(Formants)` / `classifySegment(...)` → `Viseme` (Stille, Frikative, MBP, L/WQ, Vokalzuordnung über Prototypkosten mit f0-gebundener Vokaltrakt-Skalierung) |
+| `Phoneme` | `enum` | `#2044`: deutsches Phoneminventar mit akustischen Prototypparametern (Formanten, Rauschgrenze, Pegel, Mindestdauer) |
+| `GermanG2p` | `final class` | `#2044`: regelbasierte deutsche G2P (`convert(text)` → `Word`) und Silbentrennung (`syllableStarts`) |
+| `ForcedAligner` | `final class` | `#2044`: Viterbi-Forced-Alignment Text↔Audio über Mel-Band-Prototypen (`align` → `Alignment` mit `WordSpan`/`SyllableSpan`/`PhonemeSpan`) |
+| `VisemeCoarticulator` | `final class` | `#2045`: Koartikulations-Glättung (Kanäle `jaw`/`lipRound`/`lipClosure`/`lipTeeth`, 2-stufig, asymmetrische Trägheit, 50-ms-Plosiv-Antizipation); `bake(keys, rate, duration)` → `Pose` |
 
 ## Öffentliche API-Signaturen
 
