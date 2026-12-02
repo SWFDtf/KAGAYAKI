@@ -5,6 +5,7 @@ Wurzelpaket mit den Anwendungs-Einstiegspunkten von KAGAYAKI: `Main` für den st
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineApplication`, `EngineConfig`, `EngineMode`, `ProjectDescriptor`)
+- `de.swfdtf.platform` (`MacOsMainThreadRelauncher`: Selbstneustart mit `-XstartOnFirstThread` auf macOS, P1-Welle 15b/16, `#5429`)
 - `de.swfdtf.tools` (`ProjectTemplateGenerator` in `Main` für `--create-template`; `ShowcaseBenchmarkSuite` für `--benchmark-suite`, P0-Welle 24)
 
 ## Enthaltene Typen

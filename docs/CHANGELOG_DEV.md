@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 15 Rest + 16 Teil] platform: Force-Feedback, Storefronts, NativeLoader (#2440, #2835, #2836, #2837, #5428; offen: #2450, #2838, #4630, #5429–#5432)
+
+* **Gerätetreiber/Stores**: `ForceFeedbackDriver` (SPI + simuliertes Backend), `SteamStorefrontProvider` (FFM, native Mock-Library per `cc`), `GalaxyStorefrontProvider` (Offline-Fallback), `EosStorefrontProvider` (Vertragssuite gegen Mock-Handles), `NativeLoader` (SHA-256-Integrität, Wiederverwendung).
+* **Offen/teilweise (Code vorhanden, Belege fehlen)**: `#2450` `HidDescriptorAst` (keine echten Descriptor-Dumps), `#2838` `ItchPushAdapter` (echtes `butler` fehlt), `#4630` `MoltenVkLoader` (Smoke-Render gegen echtes MoltenVK ok; Studio-Vulkan-Modus fehlt), `#5429` Relauncher, `#5430` `DisplayScaleTracker` (zweiter Monitor), `#5431` Wayland-Selektor (kein Weston/Xvfb-Lauf), `#5432` `WindowsLongPath` (kein Windows-Host).
+
+---
+
 ## [P1-Welle 14 + 15 Teil] assets/platform: Import-Pipeline, Speicherbudget, atomares Schreiben, Steam-Input (#5638, #5640, #5642–#5644, #5647, #5648, #5651, #2428, #2435; offen: #5637, #2439)
 
 * **Assets**: `VideoImporter` (MOV → VP9/WebM, Keyframes alle 2 s; ffmpeg lokal, Tests auf CI übersprungen), `MissingReferenceScanner`, `SceneAssetManifest`/`SceneAssetSwitcher`, `AssetMemoryBudget` (256-MB-Stresstest), `preload`-Statement, `AtomicArtifactWriter`, `AssetRenamer`, `AssetReachability` + `ReachableReleasePacker`.

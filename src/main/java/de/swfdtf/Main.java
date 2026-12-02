@@ -4,6 +4,7 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.platform.MacOsMainThreadRelauncher;
 import de.swfdtf.tools.ProjectTemplateGenerator;
 import de.swfdtf.tools.ShowcaseBenchmarkSuite;
 
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Primary entry point for KAGAYAKI.
@@ -57,6 +59,12 @@ public final class Main {
                     remainingArgs.add(arg);
                 }
             }
+        }
+
+        OptionalInt relaunched = MacOsMainThreadRelauncher.relaunchIfNeeded(args);
+        if (relaunched.isPresent()) {
+            System.exit(relaunched.getAsInt());
+            return;
         }
 
         if (templateTarget != null) {

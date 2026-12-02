@@ -66,6 +66,21 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `GazeProvider` (+ `Kind`) / `SimulatedGazeProvider` | `interface` / `final class` | P1-Welle 14/15 (`#2439`): Blick-SPI (Tobii, OpenXR, Webcam) und headless Referenz-Provider. |
 | `GazeSample` / `OneEuroFilter` / `GazeSmoother` (+ `Config`) | `record` / `final class` | P1-Welle 14/15 (`#2439`): Messpunkt, One-Euro-Filter, Glättung mit Sakkadenerkennung (Fixationsjitter, Sakkadenlatenz). |
 | `GazeTrackingService` | `final class` | P1-Welle 14/15 (`#2439`): wählt den besten verfügbaren `GazeProvider`, glättet, Failover. |
+| `ForceFeedbackEffect` (+ `Envelope`, `ConstantForce`, `Spring`, `Damper`, `PeriodicSine`, `Ramp`) | `sealed interface` / `record` | P1-Welle 15b/16 (`#2440`): Force-Feedback-Effekte; `force(t, pos, vel)` wendet die Hüllkurve (Attack, Sustain, Fade) an und klammert sicher auf `[-1.0, 1.0]` (NaN → 0). |
+| `ForceFeedbackBackend` / `SimulatedForceFeedbackBackend` | `interface` / `final class` | P1-Welle 15b/16 (`#2440`): SPI für DirectInput/evdev/macOS-FF; headless Referenz mit `disconnect()` und Handle-Buchführung. |
+| `ForceFeedbackDriver` | `final class` | P1-Welle 15b/16 (`#2440`): `play`/`stop`/`advance`/`onDeviceDisconnected`; summiert und klammert Kräfte, gibt Handles bei Effektende und Device-Disconnect frei. |
+| `HidDescriptorAst` (+ `Node`, `Collection`, `Field`, `Usage`, `Axis`, `Button`, `ReportType`) | `final class` / `record` | P1-Welle 15b/16 (`#2450`): Syntaxbaum binärer HID-Report-Deskriptoren (Usage Pages `0x01`/`0x02`/`0x09`, Logical/Physical Min/Max, Unit, Push/Pop, Delimiter); `axes()`/`buttons()` mit Bit-Offsets, `readAxis`/`readButton`. |
+| `FfmLibrary` | `final class` (paketintern) | P1-Welle 15b/16 (`#2835`, `#2836`): Bibliothekssuche, Symbolbindung und Speicherhilfen der FFM-Store-Adapter. |
+| `SteamStorefrontProvider` (+ `CloudQuota`) | `final class` | P1-Welle 15b/16 (`#2835`): `StoreSdkBridge` über `steam_api64` (FFM): Achievements, Stats, Cloud + Quote, `pump()` = `SteamAPI_RunCallbacks()`, Overlay-Callback via `CCallbackBase`-vtable. |
+| `GalaxyStorefrontProvider` | `final class` | P1-Welle 15b/16 (`#2836`): `StoreSdkBridge` über `Galaxy64.dll`/`libGalaxy64.so` (C-Flat-Schicht `GalaxyFlat_*`); ohne Bibliothek `initialize() == false` → Offline-Fallback. |
+| `EosNative` / `EosStorefrontProvider` | `interface` / `final class` | P1-Welle 15b/16 (`#2837`): EOS-Adapter über Interface-Handles (`EOS_HAchievements`, `EOS_HPlayerDataStorage`) mit Cloud-Lock je Slot; Native-Layer austauschbar (Mock-Handles). |
+| `ItchChannel` / `ItchManifest` / `ItchPushAdapter` (+ `ButlerClient`, `ButlerResult`) | `record` / `final class` | P1-Welle 15b/16 (`#2838`): Channel (`win-x64`, `osx-universal`, `linux-x64`, …) aus dem Build-Ziel, `.itch.toml` erzeugen/validieren, `butler validate`/`push` mit `--dry-run`. |
+| `MoltenVkLoader` (+ `PortabilityReport`, `SmokeResult`, `MoltenVkException`) | `final class` / `record` / `record` / `final class` | P1-Welle 15b/16 (`#4630`): lädt `libMoltenVK.dylib` per FFM, erzeugt die Instanz mit `VK_KHR_portability_enumeration`, merkt `VK_KHR_portability_subset` vor, meldet fehlende Subset-Merkmale per `PortabilityReport` an den Renderer, `smokeRender` (Clear + Readback), `probe` für `RenderBackendSelector`. |
+| `NativeLoader` (+ `Source`, `ClasspathSource`, `Entry`, `Result`, `LibraryLoader`) / `NativeIntegrityException` | `final class` / `RuntimeException` | P1-Welle 15b/16 (`#5428`): entpackt Natives in `<Cache>/<Version>/<Plattform>/`, SHA-256-Prüfung vor dem Laden, Zweitstart ohne Entpacken, `NativeIntegrityException` bei Manipulation. |
+| `MacOsMainThreadRelauncher` (+ `Context`, `ProcessStarter`) | `final class` | P1-Welle 15b/16 (`#5429`): erkennt fehlendes `-XstartOnFirstThread` und startet die JVM per `ProcessBuilder` mit identischen Argumenten neu (von `Main`/`StandaloneMain` aufgerufen). |
+| `DisplayScaleTracker` (+ `State`, `Listener`) | `final class` | P1-Welle 15b/16 (`#5430`): Content-Scale-Callback je Monitor, `beginFrame()` stellt Framebuffer, UI-Skalierung und Glyphen-Raster innerhalb eines Frames um. |
+| `GlfwPlatformSelector` (+ `Backend`, `Selection`, `WaylandProbe`) / `WaylandRegistryProbe` | `final class` / `final class` | P1-Welle 15b/16 (`#5431`): Wayland bevorzugt, Protokollprüfung über Wire-Protokoll, Rückfall XWayland/X11, eindeutige Logzeile, GLFW-`GLFW_PLATFORM`-Hint. |
+| `WindowsLongPath` | `final class` | P1-Welle 15b/16 (`#5432`): `\\?\`-Präfix ab 260 Zeichen (UNC, Normalisierung), Unicode-sicher. |
 
 ## Öffentliche API-Signaturen
 
@@ -338,3 +353,14 @@ public final class StorefrontServices {
   `GazeSample`), `process(GazeSample)`. Native Tobii-/OpenXR-/Webcam-Adapter sind nicht enthalten (Hardware).
 - FFM wird bewusst per Reflexion angesprochen (Java 21: Preview-API); das JDK gibt beim ersten nativen Aufruf eine
   `--enable-native-access`-Warnung aus.
+
+### P1-Welle 15b/16 (Agent A): Force Feedback, HID-AST, Store-Adapter, itch.io (#2440, #2450, #2835-#2838)
+- `ForceFeedbackDriver(backend).play(effect)` → Handle; `advance(deltaMs, position, velocity)` liefert die geklammerte
+  Gesamtkraft; native Backends (DirectInput, `evdev ff_effect`, macOS ForceFeedback) sind nicht enthalten (Hardware).
+- `HidDescriptorAst.parse(bytes)` → `axes()`, `buttons()`, `findAxis(page, usage)`, `readAxis(report, axis)`; ergänzt den
+  einfacheren `HidReportDescriptor` um Baumstruktur, Physical-Bereiche, Units und erweiterte Usages.
+- `SteamStorefrontProvider.loadDefault()` / `load(pfad)`; `pump()` einmal pro Frame. `GalaxyStorefrontProvider.loadDefault(id, secret)`.
+  `new EosStorefrontProvider(eosNative)`. Alle als `StoreSdkBridge` in `StorefrontServices.select(...)`; Offline-Fallback bei
+  fehlender Bibliothek. Workshop-Upload wird von diesen drei Adaptern nicht unterstützt (`UnsupportedOperationException`).
+- Galaxy-Bindungsvertrag: das SDK hat nur eine C++-Schnittstelle, der Adapter erwartet daher eine C-Flat-Schicht (`GalaxyFlat_*`).
+- `new ItchPushAdapter(ItchPushAdapter.processClient("butler")).run(args, System.out)`; CLI-Argumente siehe Javadoc.
