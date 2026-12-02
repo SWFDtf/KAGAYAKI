@@ -54,7 +54,13 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         /** Typargument erfüllt eine Trait-Schranke nicht (Meldung nennt die fehlende Trait-Signatur). */
         UNSATISFIED_TYPE_BOUND,
         /** Zugriff auf einen optionalen Typ {@code T?} ohne Null-Prüfung. */
-        NULLABLE_DEREF
+        NULLABLE_DEREF,
+        /** {@code @tailrec}-Funktion enthält einen rekursiven Aufruf, der nicht in Endposition steht. */
+        INVALID_TAILREC,
+        /** {@code impl}-Block lässt eine Pflichtmethode des Traits ohne Default-Implementierung aus. */
+        MISSING_TRAIT_METHOD,
+        /** Unzulässige Verwendung von Typ-Aliasen, Union-Typen oder Newtypes. */
+        INVALID_TYPE_DECLARATION
     }
 
     /** Schweregrad einer Diagnose. */

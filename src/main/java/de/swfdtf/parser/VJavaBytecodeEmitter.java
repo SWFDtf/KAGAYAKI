@@ -207,6 +207,20 @@ public final class VJavaBytecodeEmitter {
      * @throws IllegalArgumentException bei Typfehlern oder unbekanntem Modul
      */
     public static Emitted emit(VJavaTypeChecker.Result checked, String module) {
+        return emit(checked, module, false);
+    }
+
+    /**
+     * Wie {@link #emit(VJavaTypeChecker.Result, String)}, optimiert die SSA-IR jeder Funktion jedoch vor der
+     * Code-Erzeugung mit {@link VJavaSsaOptimizer} ({@code #1034}).
+     *
+     * @param checked  fehlerfreies Typprüfergebnis
+     * @param module   Modulname
+     * @param optimize {@code true}, um Constant Folding, Copy Propagation und Dead-Code-Elimination anzuwenden
+     * @return erzeugte Klasse
+     * @throws IllegalArgumentException bei Typfehlern oder unbekanntem Modul
+     */
+    public static Emitted emit(VJavaTypeChecker.Result checked, String module, boolean optimize) {
         if (checked.hasErrors()) {
             throw new IllegalArgumentException("Programm enthält Typfehler");
         }
@@ -219,7 +233,7 @@ public final class VJavaBytecodeEmitter {
         Map<String, List<ValueType>> signatures = new LinkedHashMap<>();
         for (Decl d : m.unit().decls()) {
             if (d instanceof FunctionDecl fd) {
-                List<ValueType> sig = fd.async() ? null : signature(checked.scheme(module, fd.name()));
+                List<ValueType> sig = fd.async() ? null : signature(checked.scheme(module, fd.name()), checked);
                 if (sig == null) {
                     diags.add(VJavaDiagnostic.warning(Code.UNSUPPORTED_BYTECODE, "'" + fd.name()
                             + "' hat keine monomorphe skalare Signatur", fd.pos()));
@@ -229,6 +243,12 @@ public final class VJavaBytecodeEmitter {
                 }
             }
         }
+        Map<String, FunctionDecl> inlineable = new LinkedHashMap<>();
+        for (FunctionDecl fd : candidates.values()) {
+            if (fd.hasAnnotation("inline")) {
+                inlineable.put(fd.name(), fd);
+            }
+        }
         Map<String, Function> built = new LinkedHashMap<>();
         boolean changed = true;
         while (changed) {
@@ -236,7 +256,7 @@ public final class VJavaBytecodeEmitter {
             built.clear();
             for (FunctionDecl fd : new ArrayList<>(candidates.values())) {
                 try {
-                    built.put(fd.name(), VJavaSsaIr.build(fd, checked, signatures::get));
+                    built.put(fd.name(), VJavaSsaIr.build(fd, checked, signatures::get, inlineable));
                 } catch (VJavaSsaIr.UnsupportedConstructException ex) {
                     diags.add(VJavaDiagnostic.warning(Code.UNSUPPORTED_BYTECODE, "'" + fd.name() + "': "
                             + ex.getMessage(), ex.pos() != null ? ex.pos() : fd.pos()));
@@ -249,12 +269,15 @@ public final class VJavaBytecodeEmitter {
         String internal = "vjava/gen/Module_" + module.replaceAll("[^A-Za-z0-9_]", "_");
         VJavaClassWriter cw = new VJavaClassWriter(internal);
         for (Function fn : built.values()) {
+            if (optimize) {
+                VJavaSsaOptimizer.optimize(fn);
+            }
             new MethodEmitter(cw, fn).emit();
         }
         return new Emitted(internal.replace('/', '.'), cw.toByteArray(), built, diags);
     }
 
-    private static List<ValueType> signature(Scheme scheme) {
+    private static List<ValueType> signature(Scheme scheme, VJavaTypeChecker.Result checked) {
         if (scheme == null || !scheme.quantified().isEmpty()) {
             return null;
         }
@@ -263,13 +286,13 @@ public final class VJavaBytecodeEmitter {
         }
         List<ValueType> sig = new ArrayList<>();
         for (VJavaType p : f.params()) {
-            ValueType t = VJavaSsaIr.valueType(p);
+            ValueType t = VJavaSsaIr.valueType(p, checked);
             if (t == null || t == ValueType.VOID) {
                 return null;
             }
             sig.add(t);
         }
-        ValueType r = VJavaSsaIr.valueType(f.result());
+        ValueType r = VJavaSsaIr.valueType(f.result(), checked);
         if (r == null) {
             return null;
         }

@@ -7,6 +7,7 @@ import de.swfdtf.parser.VJavaCoreAst.Call;
 import de.swfdtf.parser.VJavaCoreAst.CondBranch;
 import de.swfdtf.parser.VJavaCoreAst.Expr;
 import de.swfdtf.parser.VJavaCoreAst.ExprStmt;
+import de.swfdtf.parser.VJavaCoreAst.FieldAccess;
 import de.swfdtf.parser.VJavaCoreAst.FloatLit;
 import de.swfdtf.parser.VJavaCoreAst.FunctionDecl;
 import de.swfdtf.parser.VJavaCoreAst.IfExpr;
@@ -24,7 +25,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -108,15 +111,15 @@ public final class VJavaSsaIr {
 
     /** SSA-Wert (genau eine Definition). */
     public static final class Value {
-        private final int id;
-        private final ValueKind kind;
-        private final ValueType type;
-        private final String op;
-        private final Object constant;
-        private final int paramIndex;
-        private final List<Value> operands = new ArrayList<>();
-        private final Block block;
-        private final VJavaCoreAst.Pos pos;
+        final int id;
+        final ValueKind kind;
+        final ValueType type;
+        final String op;
+        final Object constant;
+        final int paramIndex;
+        final List<Value> operands = new ArrayList<>();
+        Block block;
+        final VJavaCoreAst.Pos pos;
 
         Value(int id, ValueKind kind, ValueType type, String op, Object constant, int paramIndex, Block block,
               VJavaCoreAst.Pos pos) {
@@ -229,18 +232,18 @@ public final class VJavaSsaIr {
 
     /** Basisblock. */
     public static final class Block {
-        private final int id;
-        private final List<Value> phis = new ArrayList<>();
-        private final List<Value> instructions = new ArrayList<>();
-        private final List<Block> preds = new ArrayList<>();
-        private final Map<String, Value> defs = new HashMap<>();
-        private final Map<String, Value> incompletePhis = new LinkedHashMap<>();
-        private boolean sealed;
-        private TerminatorKind terminator;
-        private Value terminatorValue;
-        private Block trueTarget;
-        private Block falseTarget;
-        private VJavaCoreAst.Pos terminatorPos;
+        final int id;
+        final List<Value> phis = new ArrayList<>();
+        final List<Value> instructions = new ArrayList<>();
+        final List<Block> preds = new ArrayList<>();
+        final Map<String, Value> defs = new HashMap<>();
+        final Map<String, Value> incompletePhis = new LinkedHashMap<>();
+        boolean sealed;
+        TerminatorKind terminator;
+        Value terminatorValue;
+        Block trueTarget;
+        Block falseTarget;
+        VJavaCoreAst.Pos terminatorPos;
 
         Block(int id) {
             this.id = id;
@@ -345,13 +348,13 @@ public final class VJavaSsaIr {
 
     /** Übersetzte Funktion in SSA-Form. */
     public static final class Function {
-        private final String name;
-        private final List<ValueType> paramTypes;
-        private final ValueType returnType;
-        private final List<Block> blocks = new ArrayList<>();
-        private final Map<Value, Value> replacements = new IdentityHashMap<>();
-        private final Set<String> callees = new LinkedHashSet<>();
-        private final Block entry;
+        final String name;
+        final List<ValueType> paramTypes;
+        final ValueType returnType;
+        final List<Block> blocks = new ArrayList<>();
+        final Map<Value, Value> replacements = new IdentityHashMap<>();
+        final Set<String> callees = new LinkedHashSet<>();
+        final Block entry;
 
         Function(String name, List<ValueType> paramTypes, ValueType returnType) {
             this.name = name;
@@ -634,14 +637,47 @@ public final class VJavaSsaIr {
      * @throws UnsupportedConstructException bei nicht übersetzbaren Konstrukten
      */
     public static Function build(FunctionDecl fd, VJavaTypeChecker.Result checked, Signatures signatures) {
+        return build(fd, checked, signatures, Map.of());
+    }
+
+    /**
+     * Baut die SSA-Form einer Funktion und expandiert dabei kleine {@code @inline}-Helfer am Aufrufort
+     * ({@code #1035}); endrekursive {@code @tailrec}-Funktionen werden zu einer Schleife (Rücksprung auf den
+     * Funktionsanfang, Parameter als Phis).
+     *
+     * @param fd         Funktionsdeklaration
+     * @param checked    Typprüfergebnis (Ausdruckstypen)
+     * @param signatures Signaturen übersetzbarer Modulfunktionen
+     * @param inlineable {@code @inline}-Helfer nach Name
+     * @return SSA-Funktion
+     * @throws UnsupportedConstructException bei nicht übersetzbaren Konstrukten
+     */
+    public static Function build(FunctionDecl fd, VJavaTypeChecker.Result checked, Signatures signatures,
+                                 Map<String, FunctionDecl> inlineable) {
         List<ValueType> sig = signatures.signature(fd.name());
         if (sig == null) {
             throw new UnsupportedConstructException("Signatur nicht skalar/monomorph", fd.pos());
         }
-        Builder b = new Builder(fd, checked, signatures, sig);
+        Builder b = new Builder(fd, checked, signatures, sig, inlineable);
         b.lower();
         b.removeTrivialPhis();
         return b.fn;
+    }
+
+    /**
+     * Bildet einen vJava-Typ auf einen IR-Typ ab; Newtypes werden auf ihren Grundtyp abgebildet.
+     *
+     * @param type    aufgelöster Typ
+     * @param checked Typprüfergebnis (Newtype-Informationen)
+     * @return IR-Typ oder {@code null}, wenn nicht skalar
+     */
+    public static ValueType valueType(VJavaType type, VJavaTypeChecker.Result checked) {
+        VJavaType t = VJavaType.resolve(type);
+        while (t instanceof VJavaType.Con c && checked.isNewtype(c.id())) {
+            // Newtypes haben dieselbe JVM-Darstellung wie ihr Grundtyp (#1036)
+            t = VJavaType.resolve(checked.newtypeUnderlying(c.id()));
+        }
+        return valueType(t);
     }
 
     /**
@@ -679,11 +715,19 @@ public final class VJavaSsaIr {
         private int nextVar;
         private Block current;
         private VJavaCoreAst.Pos anchor;
+        private final Map<String, FunctionDecl> inlineable;
+        private int inlineDepth;
+        private final Set<Call> tailCalls;
+        private final List<String> paramKeys = new ArrayList<>();
+        private Block loopHeader;
 
-        Builder(FunctionDecl decl, VJavaTypeChecker.Result checked, Signatures signatures, List<ValueType> sig) {
+        Builder(FunctionDecl decl, VJavaTypeChecker.Result checked, Signatures signatures, List<ValueType> sig,
+                Map<String, FunctionDecl> inlineable) {
             this.decl = decl;
             this.checked = checked;
             this.signatures = signatures;
+            this.inlineable = inlineable;
+            this.tailCalls = decl.hasAnnotation("tailrec") ? VJavaTypeChecker.tailCalls(decl) : Set.of();
             this.fn = new Function(decl.name(), sig.subList(0, sig.size() - 1), sig.get(sig.size() - 1));
         }
 
@@ -696,9 +740,19 @@ public final class VJavaSsaIr {
                 Value p = new Value(nextValue++, ValueKind.PARAM, t, null, null, i, fn.entry,
                         decl.params().get(i).pos());
                 String key = declare(decl.params().get(i).name(), t);
+                paramKeys.add(key);
                 write(key, current, p);
             }
+            if (decl.hasAnnotation("tailrec")) {
+                // Endrekursion → Schleife: Parameter werden im (erst am Ende versiegelten) Kopf zu Phis
+                loopHeader = newBlock();
+                jump(current, loopHeader);
+                current = loopHeader;
+            }
             lowerBlock(decl.body());
+            if (loopHeader != null) {
+                seal(loopHeader);
+            }
             if (current != null) {
                 if (fn.returnType != ValueType.VOID) {
                     throw new UnsupportedConstructException("Pfad ohne 'return' in '" + decl.name() + "'",
@@ -764,6 +818,10 @@ public final class VJavaSsaIr {
                 }
                 case ExprStmt es -> expr(es.expr());
                 case ReturnStmt r -> {
+                    if (loopHeader != null && r.value() != null) {
+                        lowerTailReturn(r.value());
+                        return;
+                    }
                     Value v = r.value() == null ? null : expr(r.value());
                     if (v != null && v.type == ValueType.VOID) {
                         v = null;
@@ -795,6 +853,37 @@ public final class VJavaSsaIr {
             }
         }
 
+        /** {@code return e} in einer {@code @tailrec}-Funktion: Selbstaufrufe in Endposition werden zu Rücksprüngen. */
+        private void lowerTailReturn(Expr e) {
+            if (e instanceof Call c && tailCalls.contains(c)) {
+                List<Value> args = new ArrayList<>();
+                for (Expr a : c.args()) {
+                    args.add(expr(a));
+                }
+                for (int i = 0; i < args.size(); i++) {
+                    write(paramKeys.get(i), current, args.get(i));
+                }
+                jump(current, loopHeader);
+                current = null;
+            } else if (e instanceof IfExpr ie) {
+                Value cond = expr(ie.condition());
+                Block then = newBlock();
+                Block otherwise = newBlock();
+                branch(current, cond, then, otherwise);
+                seal(then);
+                seal(otherwise);
+                current = then;
+                lowerTailReturn(ie.then());
+                current = otherwise;
+                lowerTailReturn(ie.otherwise());
+                current = null;
+            } else {
+                Value v = expr(e);
+                terminate(current, TerminatorKind.RETURN, v.type == ValueType.VOID ? null : v, null, null);
+                current = null;
+            }
+        }
+
         private void lowerIf(IfStmt i) {
             Block join = newBlock();
             for (CondBranch br : i.branches()) {
@@ -821,7 +910,7 @@ public final class VJavaSsaIr {
 
         private ValueType typeOf(Expr e) {
             VJavaType t = checked.exprType(e);
-            ValueType vt = t == null ? null : valueType(t);
+            ValueType vt = t == null ? null : valueType(t, checked);
             if (vt == null) {
                 throw new UnsupportedConstructException("Ausdruckstyp nicht skalar: "
                         + (t == null ? "?" : VJavaType.show(t)), e.pos());
@@ -893,6 +982,11 @@ public final class VJavaSsaIr {
                 case Call c -> {
                     return call(c);
                 }
+                case FieldAccess fa when fa.field().equals("value")
+                        && checked.exprType(fa.target()) instanceof VJavaType.Con nc && checked.isNewtype(nc.id()) -> {
+                    // Newtype auspacken kostet nichts: gleiche JVM-Darstellung
+                    return expr(fa.target());
+                }
                 default -> throw new UnsupportedConstructException("Ausdruck nicht übersetzbar: "
                         + e.getClass().getSimpleName(), e.pos());
             }
@@ -948,6 +1042,15 @@ public final class VJavaSsaIr {
             if (lookup(n.name()) != null) {
                 throw new UnsupportedConstructException("Aufruf lokaler Funktionswerte", c.pos());
             }
+            if (signatures.signature(n.name()) == null && c.args().size() == 1
+                    && checked.exprType(c) instanceof VJavaType.Con nc && checked.isNewtype(nc.id())) {
+                // Newtype-Konstruktor ist die Identität
+                return expr(c.args().get(0));
+            }
+            FunctionDecl helper = inlineable.get(n.name());
+            if (helper != null && canInline(helper, c)) {
+                return inline(helper, c);
+            }
             List<Value> args = new ArrayList<>();
             for (Expr a : c.args()) {
                 args.add(expr(a));
@@ -971,6 +1074,44 @@ public final class VJavaSsaIr {
                     }
                     fn.callees.add(n.name());
                     return instr(ValueKind.CALL, sig.get(sig.size() - 1), n.name(), ops);
+                }
+            }
+        }
+
+        private boolean canInline(FunctionDecl helper, Call c) {
+            return inlineDepth < 8 && helper.params().size() == c.args().size() && !helper.async()
+                    && helper.body().size() == 1 && helper.body().get(0) instanceof ReturnStmt r
+                    && r.value() != null && !helper.name().equals(decl.name())
+                    && !callsItself(helper) && !helper.hasAnnotation("tailrec");
+        }
+
+        private static boolean callsItself(FunctionDecl h) {
+            Set<String> refs = new HashSet<>();
+            VJavaTypeChecker.collectNames(((ReturnStmt) h.body().get(0)).value(), refs);
+            return refs.contains(h.name());
+        }
+
+        /** Expandiert einen kleinen {@code @inline}-Helfer: Argumente werden einmal ausgewertet und gebunden. */
+        private Value inline(FunctionDecl helper, Call c) {
+            List<Value> args = new ArrayList<>();
+            for (Expr a : c.args()) {
+                args.add(expr(a));
+            }
+            Deque<Map<String, String>> saved = new ArrayDeque<>(scopes);
+            scopes.clear();
+            scopes.push(new HashMap<>());
+            inlineDepth++;
+            try {
+                for (int i = 0; i < args.size(); i++) {
+                    String key = declare(helper.params().get(i).name(), args.get(i).type);
+                    write(key, current, args.get(i));
+                }
+                return expr(((ReturnStmt) helper.body().get(0)).value());
+            } finally {
+                inlineDepth--;
+                scopes.clear();
+                for (Iterator<Map<String, String>> it = saved.descendingIterator(); it.hasNext(); ) {
+                    scopes.push(it.next());
                 }
             }
         }

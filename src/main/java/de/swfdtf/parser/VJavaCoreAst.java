@@ -26,7 +26,8 @@ public final class VJavaCoreAst {
     // ---- Typreferenzen ----
 
     /** Syntaktische Typreferenz aus einer Annotation. */
-    public sealed interface TypeRef permits NamedTypeRef, FunctionTypeRef, NullableTypeRef, TupleTypeRef {
+    public sealed interface TypeRef permits NamedTypeRef, FunctionTypeRef, NullableTypeRef, TupleTypeRef,
+            UnionTypeRef {
         /**
          * Liefert die Quellposition.
          *
@@ -81,6 +82,24 @@ public final class VJavaCoreAst {
          */
         public TupleTypeRef {
             items = List.copyOf(items);
+        }
+    }
+
+    /**
+     * Flacher Union-Typ {@code A | B | C} ({@code #1036}).
+     *
+     * @param members Mitgliedstypen (mindestens zwei)
+     * @param pos     Position
+     */
+    public record UnionTypeRef(List<TypeRef> members, Pos pos) implements TypeRef {
+        /**
+         * Kopiert die Mitglieder.
+         *
+         * @param members Mitgliedstypen
+         * @param pos     Position
+         */
+        public UnionTypeRef {
+            members = List.copyOf(members);
         }
     }
 
@@ -200,30 +219,56 @@ public final class VJavaCoreAst {
     }
 
     /**
-     * Methodensignatur ohne Rumpf in {@code trait}- und {@code impl}-Blöcken.
+     * Methode in {@code trait}- und {@code impl}-Blöcken: Signatur und optionaler Rumpf. Im {@code trait} ist eine
+     * Methode ohne Rumpf <em>Pflichtmethode</em>, mit Rumpf <em>Default-Methode</em>; im {@code impl} stellt ein
+     * Rumpf die Implementierung bereit ({@code #1037}). Innerhalb des Rumpfs ist {@code self} der Empfänger.
      *
      * @param name       Methodenname
-     * @param params     Parameter (der Empfänger ist implizit)
+     * @param params     Parameter (der Empfänger {@code self} ist implizit)
      * @param returnType Rückgabeannotation oder {@code null} (= {@code Unit})
      * @param pos        Position
+     * @param body       Rumpf oder {@code null}, wenn nur eine Signatur vorliegt
      */
-    public record MethodSig(String name, List<Param> params, TypeRef returnType, Pos pos) {
+    public record MethodSig(String name, List<Param> params, TypeRef returnType, Pos pos, List<Stmt> body) {
         /**
-         * Kopiert die Parameter.
+         * Kopiert die Listen.
+         *
+         * @param name       Name
+         * @param params     Parameter
+         * @param returnType Rückgabetyp
+         * @param pos        Position
+         * @param body       Rumpf oder {@code null}
+         */
+        public MethodSig {
+            params = List.copyOf(params);
+            body = body == null ? null : List.copyOf(body);
+        }
+
+        /**
+         * Kompatibilitäts-Konstruktor für reine Signaturen.
          *
          * @param name       Name
          * @param params     Parameter
          * @param returnType Rückgabetyp
          * @param pos        Position
          */
-        public MethodSig {
-            params = List.copyOf(params);
+        public MethodSig(String name, List<Param> params, TypeRef returnType, Pos pos) {
+            this(name, params, returnType, pos, null);
+        }
+
+        /**
+         * Prüft, ob die Methode einen Rumpf besitzt.
+         *
+         * @return {@code true} bei Default-Methode bzw. Implementierung
+         */
+        public boolean hasBody() {
+            return body != null;
         }
     }
 
     /** Top-Level-Deklaration eines Moduls. */
     public sealed interface Decl permits FunctionDecl, RecordDecl, EnumDecl, LetDecl, ExportDecl, TraitDecl,
-            ImplDecl {
+            ImplDecl, TypeAliasDecl, NewtypeDecl {
         /**
          * Liefert die Quellposition.
          *
@@ -244,10 +289,11 @@ public final class VJavaCoreAst {
      * @param body       Rumpf
      * @param pos        Position
      * @param typeParamDecls Typparameter mit Schranken und Varianz (parallel zu {@code typeParams})
+     * @param annotations Annotationen ohne {@code @} (z. B. {@code tailrec}, {@code inline})
      */
     public record FunctionDecl(String name, List<String> typeParams, List<Param> params, TypeRef returnType,
                                boolean async, boolean exported, List<Stmt> body, Pos pos,
-                               List<TypeParam> typeParamDecls) implements Decl {
+                               List<TypeParam> typeParamDecls, List<String> annotations) implements Decl {
         /**
          * Kopiert die Listen.
          *
@@ -260,12 +306,33 @@ public final class VJavaCoreAst {
          * @param body       Rumpf
          * @param pos        Position
          * @param typeParamDecls Typparameter mit Schranken
+         * @param annotations Annotationen ohne {@code @} (z. B. {@code tailrec}, {@code inline})
          */
         public FunctionDecl {
             typeParams = List.copyOf(typeParams);
             params = List.copyOf(params);
             body = List.copyOf(body);
             typeParamDecls = typeParamDecls.isEmpty() ? plainParams(typeParams, pos) : List.copyOf(typeParamDecls);
+            annotations = List.copyOf(annotations);
+        }
+
+        /**
+         * Kompatibilitäts-Konstruktor ohne Annotationen.
+         *
+         * @param name       Funktionsname
+         * @param typeParams Typparameter
+         * @param params     Parameter
+         * @param returnType Rückgabeannotation
+         * @param async      async-Flag
+         * @param exported   Export-Flag
+         * @param body       Rumpf
+         * @param pos        Position
+         * @param typeParamDecls Typparameter mit Schranken
+         */
+        public FunctionDecl(String name, List<String> typeParams, List<Param> params, TypeRef returnType,
+                            boolean async, boolean exported, List<Stmt> body, Pos pos,
+                            List<TypeParam> typeParamDecls) {
+            this(name, typeParams, params, returnType, async, exported, body, pos, typeParamDecls, List.of());
         }
 
         /**
@@ -282,7 +349,17 @@ public final class VJavaCoreAst {
          */
         public FunctionDecl(String name, List<String> typeParams, List<Param> params, TypeRef returnType,
                             boolean async, boolean exported, List<Stmt> body, Pos pos) {
-            this(name, typeParams, params, returnType, async, exported, body, pos, List.of());
+            this(name, typeParams, params, returnType, async, exported, body, pos, List.of(), List.of());
+        }
+
+        /**
+         * Prüft, ob die Funktion eine Annotation trägt.
+         *
+         * @param annotation Name ohne {@code @}
+         * @return {@code true}, wenn vorhanden
+         */
+        public boolean hasAnnotation(String annotation) {
+            return annotations.contains(annotation);
         }
     }
 
@@ -459,6 +536,43 @@ public final class VJavaCoreAst {
     }
 
     /**
+     * Transparenter Typ-Alias {@code typealias Name[T] = Typ} ({@code #1036}).
+     *
+     * @param name       Aliasname
+     * @param typeParams Typparameter
+     * @param target     aliasierter Typ
+     * @param exported   Export-Flag
+     * @param pos        Position
+     */
+    public record TypeAliasDecl(String name, List<String> typeParams, TypeRef target, boolean exported, Pos pos)
+            implements Decl {
+        /**
+         * Kopiert die Typparameter.
+         *
+         * @param name       Name
+         * @param typeParams Typparameter
+         * @param target     Ziel
+         * @param exported   Export-Flag
+         * @param pos        Position
+         */
+        public TypeAliasDecl {
+            typeParams = List.copyOf(typeParams);
+        }
+    }
+
+    /**
+     * Nominaler Newtype {@code newtype Name = Typ}: eigener Typ mit der Laufzeitdarstellung des zugrunde liegenden
+     * Typs, Konstruktor {@code Name(wert)} und Auspacken über {@code .value} ({@code #1036}).
+     *
+     * @param name       Typname (zugleich Konstruktorname)
+     * @param underlying zugrunde liegender Typ
+     * @param exported   Export-Flag
+     * @param pos        Position
+     */
+    public record NewtypeDecl(String name, TypeRef underlying, boolean exported, Pos pos) implements Decl {
+    }
+
+    /**
      * Modulweite Konstante ({@code let}) oder Variable ({@code var}).
      *
      * @param name     Name
@@ -517,7 +631,7 @@ public final class VJavaCoreAst {
 
     /** Anweisung im Rumpf einer Funktion. */
     public sealed interface Stmt permits LetStmt, AssignStmt, FieldAssignStmt, ExprStmt, ReturnStmt, IfStmt,
-            WhileStmt {
+            WhileStmt, LocalFunStmt, SelectStmt, TaskScopeStmt {
         /**
          * Liefert die Quellposition.
          *
@@ -632,6 +746,93 @@ public final class VJavaCoreAst {
          * @param pos       Position
          */
         public WhileStmt {
+            body = List.copyOf(body);
+        }
+    }
+
+    /**
+     * Lokale Funktion {@code def name(params): …} im Rumpf einer Funktion; sie fängt Variablen ihrer Umgebung über
+     * gemeinsame Capture-Cells ein ({@code #1031}).
+     *
+     * @param decl Funktionsdeklaration (nie {@code async}, nie exportiert)
+     * @param pos  Position
+     */
+    public record LocalFunStmt(FunctionDecl decl, Pos pos) implements Stmt {
+    }
+
+    /** Art eines {@code select}-Zweigs. */
+    public enum SelectKind {
+        /** {@code recv(ch) [as v]:}. */
+        RECV,
+        /** {@code send(ch, wert):}. */
+        SEND
+    }
+
+    /**
+     * Zweig eines {@code select}: Empfangen oder Senden auf einem Kanal samt Rumpf.
+     *
+     * @param kind    Empfangen oder Senden
+     * @param channel Kanalausdruck
+     * @param value   zu sendender Wert (nur bei {@link SelectKind#SEND}, sonst {@code null})
+     * @param bind    Name für den empfangenen Wert ({@code T?}) oder {@code null}
+     * @param body    Rumpf
+     * @param pos     Position
+     */
+    public record SelectArm(SelectKind kind, Expr channel, Expr value, String bind, List<Stmt> body, Pos pos) {
+        /**
+         * Kopiert den Rumpf.
+         *
+         * @param kind    Art
+         * @param channel Kanal
+         * @param value   Wert
+         * @param bind    Bindung
+         * @param body    Rumpf
+         * @param pos     Position
+         */
+        public SelectArm {
+            body = List.copyOf(body);
+        }
+    }
+
+    /**
+     * Kanal-Multiplexing {@code select:}: wartet auf den ersten bereiten Zweig (in Deklarationsreihenfolge);
+     * mit {@code else:} wird nie gewartet ({@code #1032}).
+     *
+     * @param arms     Zweige
+     * @param elseBody Rumpf von {@code else:} oder {@code null}
+     * @param pos      Position
+     */
+    public record SelectStmt(List<SelectArm> arms, List<Stmt> elseBody, Pos pos) implements Stmt {
+        /**
+         * Kopiert die Listen.
+         *
+         * @param arms     Zweige
+         * @param elseBody else-Rumpf oder {@code null}
+         * @param pos      Position
+         */
+        public SelectStmt {
+            arms = List.copyOf(arms);
+            elseBody = elseBody == null ? null : List.copyOf(elseBody);
+        }
+    }
+
+    /**
+     * Strukturierte Nebenläufigkeit {@code task_scope s:}: Kind-Coroutines, die mit {@code spawn(s, …)} gestartet
+     * werden, sind an den lexikalischen Block gebunden ({@code #1033}).
+     *
+     * @param name Name der Scope-Variablen
+     * @param body Rumpf
+     * @param pos  Position
+     */
+    public record TaskScopeStmt(String name, List<Stmt> body, Pos pos) implements Stmt {
+        /**
+         * Kopiert den Rumpf.
+         *
+         * @param name Name
+         * @param body Rumpf
+         * @param pos  Position
+         */
+        public TaskScopeStmt {
             body = List.copyOf(body);
         }
     }
@@ -902,7 +1103,7 @@ public final class VJavaCoreAst {
 
     /** Muster eines {@code match}-Zweigs. */
     public sealed interface Pattern permits WildcardPattern, BindPattern, LiteralPattern, CtorPattern,
-            TuplePattern, ListPattern {
+            TuplePattern, ListPattern, TypePattern {
         /**
          * Liefert die Quellposition.
          *
@@ -995,5 +1196,15 @@ public final class VJavaCoreAst {
         public ListPattern {
             items = List.copyOf(items);
         }
+    }
+
+    /**
+     * Typmuster {@code name: Typ}: trifft, wenn der Laufzeitwert zum Typ gehört (Union-Typen, {@code #1036}).
+     *
+     * @param type Typ
+     * @param name Name der Bindung
+     * @param pos  Position
+     */
+    public record TypePattern(TypeRef type, String name, Pos pos) implements Pattern {
     }
 }

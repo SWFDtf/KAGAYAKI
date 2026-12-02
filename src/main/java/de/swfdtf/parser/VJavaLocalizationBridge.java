@@ -107,13 +107,14 @@ public final class VJavaLocalizationBridge {
             out.append('\n');
             out.append("translate ").append(sanitizedLang).append(' ').append(dlg.blockId()).append(":\n");
             String escapedOriginal = escapeVJavaString(dlg.originalText());
+            String placeholder = escapeVJavaString(translationPlaceholder(dlg.originalText(), sanitizedLang));
             if (dlg.speakerId() != null && !dlg.speakerId().isBlank()) {
                 String speaker = sanitizeIdentifier(dlg.speakerId());
                 out.append("    # ").append(speaker).append(" \"").append(escapedOriginal).append("\"\n");
-                out.append("    ").append(speaker).append(" \"\"\n");
+                out.append("    ").append(speaker).append(" \"").append(placeholder).append("\"\n");
             } else {
                 out.append("    # \"").append(escapedOriginal).append("\"\n");
-                out.append("    \"\"\n");
+                out.append("    \"").append(placeholder).append("\"\n");
             }
         }
 
@@ -123,11 +124,25 @@ public final class VJavaLocalizationBridge {
             for (String uiText : uiStrings) {
                 String escaped = escapeVJavaString(uiText);
                 out.append("    old \"").append(escaped).append("\"\n");
-                out.append("    new \"\"\n");
+                out.append("    new \"").append(escapeVJavaString(translationPlaceholder(uiText, sanitizedLang)))
+                        .append("\"\n");
             }
         }
 
         return out.toString();
+    }
+
+    /**
+     * Liefert die Vorbelegung der Übersetzungszeile: leer, bei ICU-Plural/-Select ({@code #2648}) das Gerüst mit allen
+     * Kategorien der Zielsprache (z. B. {@code one few many other} für Polnisch).
+     */
+    private static String translationPlaceholder(String original, String targetLanguage) {
+        try {
+            return IcuMessageExtractor.containsIcu(original)
+                    ? IcuMessageExtractor.skeleton(original, targetLanguage) : "";
+        } catch (IllegalArgumentException invalidIcu) {
+            return "";
+        }
     }
 
     private record ExtractedDialogue(String blockId, String speakerId, String originalText) {

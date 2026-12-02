@@ -29,12 +29,14 @@ import de.swfdtf.parser.VJavaCoreAst.LetStmt;
 import de.swfdtf.parser.VJavaCoreAst.ListLit;
 import de.swfdtf.parser.VJavaCoreAst.ListPattern;
 import de.swfdtf.parser.VJavaCoreAst.LiteralPattern;
+import de.swfdtf.parser.VJavaCoreAst.LocalFunStmt;
 import de.swfdtf.parser.VJavaCoreAst.Match;
 import de.swfdtf.parser.VJavaCoreAst.MatchArm;
 import de.swfdtf.parser.VJavaCoreAst.MethodSig;
 import de.swfdtf.parser.VJavaCoreAst.ModuleUnit;
 import de.swfdtf.parser.VJavaCoreAst.Name;
 import de.swfdtf.parser.VJavaCoreAst.NamedTypeRef;
+import de.swfdtf.parser.VJavaCoreAst.NewtypeDecl;
 import de.swfdtf.parser.VJavaCoreAst.NullLit;
 import de.swfdtf.parser.VJavaCoreAst.NullableTypeRef;
 import de.swfdtf.parser.VJavaCoreAst.Param;
@@ -44,15 +46,22 @@ import de.swfdtf.parser.VJavaCoreAst.RecordDecl;
 import de.swfdtf.parser.VJavaCoreAst.RecordKind;
 import de.swfdtf.parser.VJavaCoreAst.ReturnStmt;
 import de.swfdtf.parser.VJavaCoreAst.SafeFieldAccess;
+import de.swfdtf.parser.VJavaCoreAst.SelectArm;
+import de.swfdtf.parser.VJavaCoreAst.SelectKind;
+import de.swfdtf.parser.VJavaCoreAst.SelectStmt;
 import de.swfdtf.parser.VJavaCoreAst.Stmt;
 import de.swfdtf.parser.VJavaCoreAst.StringLit;
+import de.swfdtf.parser.VJavaCoreAst.TaskScopeStmt;
 import de.swfdtf.parser.VJavaCoreAst.TraitDecl;
 import de.swfdtf.parser.VJavaCoreAst.TupleLit;
 import de.swfdtf.parser.VJavaCoreAst.TuplePattern;
 import de.swfdtf.parser.VJavaCoreAst.TupleTypeRef;
+import de.swfdtf.parser.VJavaCoreAst.TypeAliasDecl;
 import de.swfdtf.parser.VJavaCoreAst.TypeParam;
+import de.swfdtf.parser.VJavaCoreAst.TypePattern;
 import de.swfdtf.parser.VJavaCoreAst.TypeRef;
 import de.swfdtf.parser.VJavaCoreAst.Unary;
+import de.swfdtf.parser.VJavaCoreAst.UnionTypeRef;
 import de.swfdtf.parser.VJavaCoreAst.UnitLit;
 import de.swfdtf.parser.VJavaCoreAst.VariantDecl;
 import de.swfdtf.parser.VJavaCoreAst.WhileStmt;
@@ -96,7 +105,9 @@ public final class VJavaTypeChecker {
 
     /** Namen der eingebauten Funktionen (für Interpreter und Bytecode-Emitter maßgeblich). */
     public static final Set<String> BUILTINS = Set.of(
-            "print", "str", "toFloat", "toInt", "sqrt", "frame", "sleep", "trace");
+            "print", "str", "toFloat", "toInt", "sqrt", "frame", "sleep", "trace", "map", "filter", "fold",
+            "channel", "send", "recv", "close", "spawn", "cancel", "cancel_task", "is_cancelled", "await_all",
+            "await_race");
 
     private final List<VJavaDiagnostic> diags = new ArrayList<>();
     private final Map<String, Scheme> globals = new HashMap<>();
@@ -113,6 +124,14 @@ public final class VJavaTypeChecker {
     private final Map<String, TraitInfo> traits = new LinkedHashMap<>();
     private final Map<String, Set<String>> implementors = new HashMap<>();
     private final Map<String, Map<String, Fun>> implMethods = new HashMap<>();
+    private final Map<String, LinkedModule> modulesByName = new HashMap<>();
+    private final Map<String, VJavaType> newtypeUnderlying = new HashMap<>();
+    private final Set<String> newtypeIds = new HashSet<>();
+    private final Set<FieldAccess> methodRefs = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Map<ImplDecl, Con> implTargets = new IdentityHashMap<>();
+    private final Map<TypePattern, VJavaType> typePatternTypes = new IdentityHashMap<>();
+    private final Deque<String> aliasStack = new ArrayDeque<>();
+    private final Map<MethodSig, Fun> implMethodTypes = new IdentityHashMap<>();
 
     private VJavaTypeChecker() {
         Var a = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
@@ -125,6 +144,50 @@ public final class VJavaTypeChecker {
         builtins.put("frame", Scheme.mono(new Fun(List.of(), VJavaType.async(VJavaType.FLOAT))));
         builtins.put("sleep", Scheme.mono(new Fun(List.of(VJavaType.FLOAT), VJavaType.async(VJavaType.UNIT))));
         builtins.put("trace", Scheme.mono(new Fun(List.of(VJavaType.INT), VJavaType.UNIT)));
+        registerConcurrencyBuiltins();
+    }
+
+    /** Typschemata der Higher-Order-Funktionen ({@code #1031}) sowie der Kanal- und Task-Builtins. */
+    private void registerConcurrencyBuiltins() {
+        Var a = generic();
+        Var b = generic();
+        builtins.put("map", new Scheme(List.of(a, b), new Fun(
+                List.of(VJavaType.list(a), new Fun(List.of(a), b)), VJavaType.list(b))));
+        Var c = generic();
+        builtins.put("filter", new Scheme(List.of(c), new Fun(
+                List.of(VJavaType.list(c), new Fun(List.of(c), VJavaType.BOOL)), VJavaType.list(c))));
+        Var d = generic();
+        Var e = generic();
+        builtins.put("fold", new Scheme(List.of(d, e), new Fun(
+                List.of(VJavaType.list(e), d, new Fun(List.of(d, e), d)), d)));
+        Var f = generic();
+        builtins.put("channel", new Scheme(List.of(f), new Fun(List.of(VJavaType.INT), VJavaType.channel(f))));
+        Var g = generic();
+        builtins.put("send", new Scheme(List.of(g), new Fun(List.of(VJavaType.channel(g), g),
+                VJavaType.async(VJavaType.UNIT))));
+        Var h = generic();
+        builtins.put("recv", new Scheme(List.of(h), new Fun(List.of(VJavaType.channel(h)),
+                VJavaType.async(VJavaType.nullable(h)))));
+        Var i = generic();
+        builtins.put("close", new Scheme(List.of(i), new Fun(List.of(VJavaType.channel(i)), VJavaType.UNIT)));
+        Var j = generic();
+        builtins.put("spawn", new Scheme(List.of(j), new Fun(List.of(VJavaType.TASK_SCOPE, VJavaType.async(j)),
+                VJavaType.async(j))));
+        builtins.put("cancel", Scheme.mono(new Fun(List.of(VJavaType.TASK_SCOPE), VJavaType.UNIT)));
+        Var k = generic();
+        builtins.put("cancel_task", new Scheme(List.of(k), new Fun(List.of(VJavaType.async(k)), VJavaType.UNIT)));
+        Var l = generic();
+        builtins.put("is_cancelled", new Scheme(List.of(l), new Fun(List.of(VJavaType.async(l)), VJavaType.BOOL)));
+        Var m = generic();
+        builtins.put("await_all", new Scheme(List.of(m), new Fun(List.of(VJavaType.list(VJavaType.async(m))),
+                VJavaType.async(VJavaType.list(m)))));
+        Var n = generic();
+        builtins.put("await_race", new Scheme(List.of(n), new Fun(List.of(VJavaType.list(VJavaType.async(n))),
+                VJavaType.async(n))));
+    }
+
+    private Var generic() {
+        return new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
     }
 
     // ---- Öffentliche API ----
@@ -135,13 +198,68 @@ public final class VJavaTypeChecker {
         private final Map<String, Scheme> globals;
         private final Map<Expr, VJavaType> exprTypes;
         private final LinkResult link;
+        private final VJavaTypeChecker meta;
 
         Result(List<VJavaDiagnostic> diagnostics, Map<String, Scheme> globals, Map<Expr, VJavaType> exprTypes,
-               LinkResult link) {
+               LinkResult link, VJavaTypeChecker meta) {
             this.diagnostics = List.copyOf(diagnostics);
             this.globals = Collections.unmodifiableMap(globals);
             this.exprTypes = exprTypes;
             this.link = link;
+            this.meta = meta;
+        }
+
+        /**
+         * Prüft, ob ein Feldzugriff eine über {@code impl}/Trait aufgelöste Methode bezeichnet ({@code #1037}).
+         *
+         * @param access Feldzugriff (Identität)
+         * @return {@code true} bei Methodenreferenz
+         */
+        public boolean isMethodRef(FieldAccess access) {
+            return meta.methodRefs.contains(access);
+        }
+
+        /**
+         * Liefert die Typkennung des Zieltyps eines {@code impl}-Blocks ({@code #1037}).
+         *
+         * @param impl {@code impl}-Deklaration (Identität)
+         * @return Typkennung ({@code Int}, {@code modul.Name}, …) oder {@code null}, wenn der Block verworfen wurde
+         */
+        public String implTarget(ImplDecl impl) {
+            Con c = meta.implTargets.get(impl);
+            return c == null ? null : c.id();
+        }
+
+        /**
+         * Prüft, ob eine Typkennung ein {@code newtype} bezeichnet ({@code #1036}).
+         *
+         * @param typeId Typkennung ({@code modul.Name})
+         * @return {@code true} bei Newtype
+         */
+        public boolean isNewtype(String typeId) {
+            return meta.newtypeIds.contains(typeId);
+        }
+
+        /**
+         * Liefert den zugrunde liegenden Typ eines {@code newtype} ({@code #1036}).
+         *
+         * @param typeId Typkennung ({@code modul.Name})
+         * @return Grundtyp oder {@code null}
+         */
+        public VJavaType newtypeUnderlying(String typeId) {
+            VJavaType t = meta.newtypeUnderlying.get(typeId);
+            return t == null ? null : VJavaType.resolve(t);
+        }
+
+        /**
+         * Liefert den aufgelösten Typ eines Typmusters {@code x: T} ({@code #1036}).
+         *
+         * @param pattern Typmuster (Identität)
+         * @return Typ oder {@code null}
+         */
+        public VJavaType typePatternType(TypePattern pattern) {
+            VJavaType t = meta.typePatternTypes.get(pattern);
+            return t == null ? null : VJavaType.resolve(t);
         }
 
         /**
@@ -232,9 +350,12 @@ public final class VJavaTypeChecker {
         tc.registerPrelude();
         tc.diags.addAll(linked.diagnostics());
         for (LinkedModule m : linked.modules()) {
+            tc.modulesByName.put(m.name(), m);
+        }
+        for (LinkedModule m : linked.modules()) {
             tc.checkModule(m);
         }
-        return new Result(tc.diags, tc.globals, tc.exprTypes, linked);
+        return new Result(tc.diags, tc.globals, tc.exprTypes, linked, tc);
     }
 
     /**
@@ -297,7 +418,7 @@ public final class VJavaTypeChecker {
         this.module = m;
         String mod = m.name();
         List<Decl> decls = m.unit().decls();
-        registerTraits(mod, decls);
+        declareTraits(mod, decls);
         Map<String, AdtInfo> local = new LinkedHashMap<>();
         for (Decl d : decls) {
             if (d instanceof RecordDecl r) {
@@ -314,6 +435,17 @@ public final class VJavaTypeChecker {
             }
         }
         for (Decl d : decls) {
+            if (d instanceof NewtypeDecl nd) {
+                newtypeIds.add(mod + "." + nd.name());
+            }
+        }
+        for (Decl d : decls) {
+            if (d instanceof NewtypeDecl nd) {
+                newtypeUnderlying.put(mod + "." + nd.name(), resolveType(nd.underlying(), Map.of()));
+            }
+        }
+        registerTraitMethods(mod, decls);
+        for (Decl d : decls) {
             if (d instanceof RecordDecl r) {
                 AdtInfo info = local.get(r.name());
                 info.ctors.put(r.name(), ctorInfo(r.name(), info, r.fields(), r.typeParams()));
@@ -328,6 +460,7 @@ public final class VJavaTypeChecker {
         for (List<Decl> scc : valueSccs(decls)) {
             checkScc(mod, scc);
         }
+        checkMethodBodies(decls);
     }
 
     private void addTypeParams(AdtInfo info, List<TypeParam> decls) {
@@ -411,6 +544,9 @@ public final class VJavaTypeChecker {
                 if (!ctx.sawValueReturn) {
                     expect(sig.ret, VJavaType.UNIT, f.pos(), "Rückgabetyp von '" + f.name() + "'");
                 }
+                if (f.hasAnnotation("tailrec")) {
+                    checkTailrec(f);
+                }
             } else {
                 LetDecl l = (LetDecl) e.getKey();
                 check(l.value(), sig.full, new Env(null), new Ctx(VJavaType.UNIT, false, Map.of()));
@@ -428,6 +564,179 @@ public final class VJavaTypeChecker {
     }
 
     private record Sig(VJavaType full, List<VJavaType> params, VJavaType ret, Map<String, VJavaType> typeParams) {
+    }
+
+    // ---- @tailrec ----
+
+    /** Jeder rekursive Aufruf einer {@code @tailrec}-Funktion muss in Endposition stehen ({@code #1035}). */
+    private void checkTailrec(FunctionDecl f) {
+        if (f.async()) {
+            error(Code.INVALID_TAILREC, "@tailrec ist für 'async def' nicht erlaubt ('" + f.name() + "')", f.pos());
+            return;
+        }
+        Set<Call> tail = tailCalls(f);
+        for (Call c : selfCalls(f)) {
+            if (!tail.contains(c)) {
+                error(Code.INVALID_TAILREC, "Rekursiver Aufruf von '" + f.name()
+                        + "' steht nicht in Endposition (@tailrec erlaubt nur 'return " + f.name() + "(…)')",
+                        c.pos());
+            }
+        }
+    }
+
+    /**
+     * Ermittelt die Selbstaufrufe in Endposition: {@code return f(…)}, auch als Zweig eines {@code if}-Ausdrucks
+     * oder {@code match}.
+     *
+     * @param fd Funktion
+     * @return Aufrufe in Endposition (Identität)
+     */
+    static Set<Call> tailCalls(FunctionDecl fd) {
+        Set<Call> out = Collections.newSetFromMap(new IdentityHashMap<>());
+        collectTail(fd.body(), fd.name(), out);
+        return out;
+    }
+
+    private static void collectTail(List<Stmt> body, String self, Set<Call> out) {
+        for (Stmt s : body) {
+            switch (s) {
+                case ReturnStmt r -> {
+                    if (r.value() != null) {
+                        tailExpr(r.value(), self, out);
+                    }
+                }
+                case IfStmt i -> {
+                    for (CondBranch b : i.branches()) {
+                        collectTail(b.body(), self, out);
+                    }
+                    collectTail(i.elseBody(), self, out);
+                }
+                case WhileStmt w -> collectTail(w.body(), self, out);
+                default -> {
+                }
+            }
+        }
+    }
+
+    private static void tailExpr(Expr e, String self, Set<Call> out) {
+        switch (e) {
+            case Call c when isSelfCall(c, self) -> out.add(c);
+            case IfExpr i -> {
+                tailExpr(i.then(), self, out);
+                tailExpr(i.otherwise(), self, out);
+            }
+            case Match m -> {
+                for (MatchArm a : m.arms()) {
+                    tailExpr(a.body(), self, out);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Prüft, ob ein Aufruf die Funktion {@code self} direkt aufruft.
+     *
+     * @param c    Aufruf
+     * @param self Funktionsname
+     * @return {@code true} bei {@code self(…)}
+     */
+    static boolean isSelfCall(Call c, String self) {
+        return c.callee() instanceof Name n && n.name().equals(self);
+    }
+
+    private static List<Call> selfCalls(FunctionDecl f) {
+        List<Call> out = new ArrayList<>();
+        for (Stmt s : f.body()) {
+            walkCalls(s, f.name(), out);
+        }
+        return out;
+    }
+
+    private static void walkCalls(Stmt s, String self, List<Call> out) {
+        switch (s) {
+            case LetStmt l -> walkCalls(l.value(), self, out);
+            case AssignStmt a -> walkCalls(a.value(), self, out);
+            case FieldAssignStmt fa -> {
+                walkCalls(fa.target(), self, out);
+                walkCalls(fa.value(), self, out);
+            }
+            case ExprStmt es -> walkCalls(es.expr(), self, out);
+            case ReturnStmt r -> {
+                if (r.value() != null) {
+                    walkCalls(r.value(), self, out);
+                }
+            }
+            case IfStmt i -> {
+                for (CondBranch b : i.branches()) {
+                    walkCalls(b.condition(), self, out);
+                    b.body().forEach(x -> walkCalls(x, self, out));
+                }
+                i.elseBody().forEach(x -> walkCalls(x, self, out));
+            }
+            case WhileStmt w -> {
+                walkCalls(w.condition(), self, out);
+                w.body().forEach(x -> walkCalls(x, self, out));
+            }
+            case LocalFunStmt lf -> lf.decl().body().forEach(x -> walkCalls(x, self, out));
+            case SelectStmt sel -> {
+                for (SelectArm arm : sel.arms()) {
+                    walkCalls(arm.channel(), self, out);
+                    if (arm.value() != null) {
+                        walkCalls(arm.value(), self, out);
+                    }
+                    arm.body().forEach(x -> walkCalls(x, self, out));
+                }
+                if (sel.elseBody() != null) {
+                    sel.elseBody().forEach(x -> walkCalls(x, self, out));
+                }
+            }
+            case TaskScopeStmt ts -> ts.body().forEach(x -> walkCalls(x, self, out));
+        }
+    }
+
+    private static void walkCalls(Expr e, String self, List<Call> out) {
+        switch (e) {
+            case Call c -> {
+                if (isSelfCall(c, self)) {
+                    out.add(c);
+                }
+                walkCalls(c.callee(), self, out);
+                c.args().forEach(a -> walkCalls(a, self, out));
+            }
+            case FieldAccess fa -> walkCalls(fa.target(), self, out);
+            case SafeFieldAccess sa -> walkCalls(sa.target(), self, out);
+            case Lambda l -> walkCalls(l.body(), self, out);
+            case Binary b -> {
+                walkCalls(b.left(), self, out);
+                walkCalls(b.right(), self, out);
+            }
+            case Unary u -> walkCalls(u.operand(), self, out);
+            case IfExpr i -> {
+                walkCalls(i.condition(), self, out);
+                walkCalls(i.then(), self, out);
+                walkCalls(i.otherwise(), self, out);
+            }
+            case Match m -> {
+                walkCalls(m.scrutinee(), self, out);
+                for (MatchArm a : m.arms()) {
+                    if (a.guard() != null) {
+                        walkCalls(a.guard(), self, out);
+                    }
+                    walkCalls(a.body(), self, out);
+                }
+            }
+            case Await a -> walkCalls(a.operand(), self, out);
+            case Elvis el -> {
+                walkCalls(el.left(), self, out);
+                walkCalls(el.right(), self, out);
+            }
+            case TupleLit tl -> tl.items().forEach(x -> walkCalls(x, self, out));
+            case ListLit ll -> ll.items().forEach(x -> walkCalls(x, self, out));
+            default -> {
+            }
+        }
     }
 
     // ---- Statements ----
@@ -548,6 +857,59 @@ public final class VJavaTypeChecker {
                 check(w.condition(), VJavaType.BOOL, env, ctx);
                 checkBlock(w.body(), new Env(env), ctx);
             }
+            case LocalFunStmt lf -> checkLocalFunction(lf.decl(), env, ctx);
+            case SelectStmt sel -> {
+                if (!ctx.async) {
+                    error(Code.AWAIT_OUTSIDE_ASYNC, "'select' ist nur in 'async def' erlaubt", sel.pos());
+                }
+                for (SelectArm arm : sel.arms()) {
+                    VJavaType elem = fresh(Constraint.NONE);
+                    check(arm.channel(), VJavaType.channel(elem), env, ctx);
+                    Env armEnv = new Env(env);
+                    if (arm.kind() == SelectKind.SEND) {
+                        check(arm.value(), elem, env, ctx);
+                    } else if (arm.bind() != null) {
+                        armEnv.define(arm.bind(), Scheme.mono(VJavaType.nullable(elem)), false);
+                    }
+                    checkBlock(arm.body(), armEnv, ctx);
+                }
+                if (sel.elseBody() != null) {
+                    checkBlock(sel.elseBody(), new Env(env), ctx);
+                }
+            }
+            case TaskScopeStmt ts -> {
+                if (!ctx.async) {
+                    error(Code.AWAIT_OUTSIDE_ASYNC, "'task_scope' ist nur in 'async def' erlaubt", ts.pos());
+                }
+                Env inner = new Env(env);
+                inner.define(ts.name(), Scheme.mono(VJavaType.TASK_SCOPE), false);
+                checkBlock(ts.body(), inner, ctx);
+            }
+        }
+    }
+
+    /** Lokale Funktion: monomorph (rekursiv nutzbar), ihr Rumpf sieht und verändert Variablen der Umgebung. */
+    private void checkLocalFunction(FunctionDecl fd, Env env, Ctx ctx) {
+        Map<String, VJavaType> tps = new HashMap<>(ctx.typeParams);
+        for (TypeParam tp : fd.typeParamDecls()) {
+            Var tv = fresh(Constraint.NONE);
+            addBounds(tv, tp);
+            tps.put(tp.name(), tv);
+        }
+        List<VJavaType> ps = new ArrayList<>();
+        for (Param p : fd.params()) {
+            ps.add(p.type() != null ? resolveType(p.type(), tps) : fresh(Constraint.NONE));
+        }
+        VJavaType ret = fd.returnType() != null ? resolveType(fd.returnType(), tps) : fresh(Constraint.NONE);
+        env.define(fd.name(), Scheme.mono(new Fun(ps, ret)), false);
+        Env inner = new Env(env);
+        for (int i = 0; i < fd.params().size(); i++) {
+            inner.define(fd.params().get(i).name(), Scheme.mono(ps.get(i)), false);
+        }
+        Ctx local = new Ctx(ret, false, tps);
+        checkBlock(fd.body(), inner, local);
+        if (!local.sawValueReturn) {
+            expect(ret, VJavaType.UNIT, fd.pos(), "Rückgabetyp von '" + fd.name() + "'");
         }
     }
 
@@ -609,7 +971,41 @@ public final class VJavaTypeChecker {
             expect(pa, ((Con) exp).args().get(0), e.pos(), null);
             return;
         }
+        if (VJavaType.isUnion(exp) && !(pa instanceof Var)) {
+            // ein Mitgliedstyp (oder eine Teilmenge der Mitglieder) lässt sich implizit zur Union erweitern
+            if (VJavaType.isUnion(pa)) {
+                for (VJavaType member : ((Con) pa).args()) {
+                    if (unionMember(exp, member) == null) {
+                        error(Code.TYPE_MISMATCH, "Typfehler: erwartet " + VJavaType.show(exp) + ", gefunden "
+                                + VJavaType.show(pa), e.pos());
+                        return;
+                    }
+                }
+                return;
+            }
+            VJavaType member = unionMember(exp, pa);
+            if (member != null) {
+                expect(pa, member, e.pos(), null);
+                return;
+            }
+        }
         expect(actual, exp, e.pos(), null);
+    }
+
+    /** Mitglied der Union, das zum Typ passt (gleicher Konstruktor bzw. Funktionstyp), sonst {@code null}. */
+    private static VJavaType unionMember(VJavaType union, VJavaType actual) {
+        VJavaType a = VJavaType.prune(actual);
+        for (VJavaType m : ((Con) VJavaType.prune(union)).args()) {
+            VJavaType pm = VJavaType.prune(m);
+            if (pm instanceof Con mc && a instanceof Con ac && mc.id().equals(ac.id())
+                    && (mc.args().size() == ac.args().size())) {
+                return m;
+            }
+            if (pm instanceof Fun && a instanceof Fun) {
+                return m;
+            }
+        }
+        return null;
     }
 
     // ---- Ausdrücke: Synthesemodus ----
@@ -791,8 +1187,12 @@ public final class VJavaTypeChecker {
             nullableDeref(tt, fa.field(), fa.pos());
             tt = VJavaType.prune(((Con) tt).args().get(0));
         }
+        if (tt instanceof Con nc && fa.field().equals("value") && newtypeUnderlying.containsKey(nc.id())) {
+            return newtypeUnderlying.get(nc.id());
+        }
         Fun method = methodOf(tt, fa.field());
         if (method != null) {
+            methodRefs.add(fa);
             return method;
         }
         FieldRes res = fieldOf(tt, fa.field(), fa.pos());
@@ -913,6 +1313,30 @@ public final class VJavaTypeChecker {
                     env.define(lp.rest(), Scheme.mono(VJavaType.list(elem)), false);
                 }
             }
+            case TypePattern tp -> {
+                VJavaType pt = resolveType(tp.type(), ctx.typeParams);
+                typePatternTypes.put(tp, pt);
+                VJavaType rp = VJavaType.prune(pt);
+                if (rp instanceof Con pc && newtypeIds.contains(pc.id())) {
+                    error(Code.INVALID_TYPE_DECLARATION, "Typmuster auf Newtype '" + VJavaType.show(pt)
+                            + "' ist zur Laufzeit nicht unterscheidbar", tp.pos());
+                }
+                VJavaType st = VJavaType.prune(t);
+                if (VJavaType.isUnion(st)) {
+                    List<VJavaType> parts = VJavaType.isUnion(rp) ? ((Con) rp).args() : List.of(pt);
+                    for (VJavaType part : parts) {
+                        if (unionMember(st, part) == null) {
+                            error(Code.TYPE_MISMATCH, "Typ '" + VJavaType.show(part) + "' ist kein Mitglied von '"
+                                    + VJavaType.show(st) + "'", tp.pos());
+                        }
+                    }
+                } else {
+                    expect(pt, t, tp.pos(), "Typmuster");
+                }
+                if (tp.name() != null) {
+                    env.define(tp.name(), Scheme.mono(pt), false);
+                }
+            }
             case CtorPattern c -> {
                 CtorInfo ctor = lookupCtor(c.name(), c.pos());
                 if (ctor == null) {
@@ -975,6 +1399,12 @@ public final class VJavaTypeChecker {
             if (p instanceof LiteralPattern l && l.literal() instanceof BoolLit bl) {
                 covered.add(String.valueOf(bl.value()));
             }
+            if (p instanceof TypePattern tp && typePatternTypes.containsKey(tp)) {
+                VJavaType tpt = VJavaType.prune(typePatternTypes.get(tp));
+                for (VJavaType part : VJavaType.isUnion(tpt) ? ((Con) tpt).args() : List.of(tpt)) {
+                    covered.add("type:" + VJavaType.show(part));
+                }
+            }
             if (p instanceof ListPattern lp && allIrrefutable(lp.items())) {
                 if (lp.hasRest()) {
                     minRest = Math.min(minRest, lp.items().size());
@@ -988,6 +1418,19 @@ public final class VJavaTypeChecker {
             return;
         }
         if (st.equals(VJavaType.BOOL) && covered.contains("true") && covered.contains("false")) {
+            return;
+        }
+        if (VJavaType.isUnion(st)) {
+            List<String> missing = new ArrayList<>();
+            for (VJavaType member : ((Con) st).args()) {
+                if (!covered.contains("type:" + VJavaType.show(member))) {
+                    missing.add(VJavaType.show(member));
+                }
+            }
+            if (!missing.isEmpty()) {
+                error(Code.NON_EXHAUSTIVE_MATCH, "match über '" + VJavaType.show(st) + "' deckt nicht ab: "
+                        + String.join(", ", missing), m.pos());
+            }
             return;
         }
         if (st instanceof Con c && adts.containsKey(c.id())) {
@@ -1036,17 +1479,22 @@ public final class VJavaTypeChecker {
     // ---- Traits, Schranken & Null-Safety-Hilfen ----
 
     /** Methode eines Traits: Parameternamen und Funktionstyp mit {@code Self} als Variable. */
-    private record TraitMethod(String name, List<String> paramNames, Var self, Fun type) {
+    private record TraitMethod(String name, List<String> paramNames, Var self, Fun type, MethodSig sig) {
+        boolean hasDefault() {
+            return sig.hasBody();
+        }
     }
 
     private static final class TraitInfo {
         private final String id;
         private final String name;
+        private final TraitDecl decl;
         private final List<TraitMethod> methods = new ArrayList<>();
 
-        TraitInfo(String id, String name) {
+        TraitInfo(String id, String name, TraitDecl decl) {
             this.id = id;
             this.name = name;
+            this.decl = decl;
         }
     }
 
@@ -1083,23 +1531,42 @@ public final class VJavaTypeChecker {
     private void registerPrelude() {
         List<Decl> decls = VJavaCoreParser.parse("<prelude>", PRELUDE).decls();
         module = null;
-        registerTraits("prelude", decls);
+        declareTraits("prelude", decls);
+        registerTraitMethods("prelude", decls);
         registerImpls(decls);
     }
 
-    private void registerTraits(String mod, List<Decl> decls) {
+    private void declareTraits(String mod, List<Decl> decls) {
         for (Decl d : decls) {
             if (d instanceof TraitDecl t) {
-                TraitInfo info = new TraitInfo(mod + "." + t.name(), t.name());
+                TraitInfo info = new TraitInfo(mod + "." + t.name(), t.name(), t);
                 if (traits.putIfAbsent(info.id, info) != null) {
                     error(Code.DUPLICATE_SYMBOL, "Trait '" + t.name() + "' ist mehrfach deklariert", t.pos());
+                }
+            }
+        }
+    }
+
+    /** Löst die Methodensignaturen der Traits auf (nach der Registrierung aller ADTs des Moduls). */
+    private void registerTraitMethods(String mod, List<Decl> decls) {
+        for (Decl d : decls) {
+            if (!(d instanceof TraitDecl t)) {
+                continue;
+            }
+            TraitInfo info = traits.get(mod + "." + t.name());
+            if (info == null || info.decl != t) {
+                continue;
+            }
+            Set<String> seen = new HashSet<>();
+            for (MethodSig sig : t.methods()) {
+                if (!seen.add(sig.name())) {
+                    error(Code.DUPLICATE_SYMBOL, "Methode '" + sig.name() + "' ist im Trait '" + t.name()
+                            + "' mehrfach deklariert", sig.pos());
                     continue;
                 }
-                for (MethodSig sig : t.methods()) {
-                    Var self = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
-                    Fun type = methodType(sig, Map.of("Self", self));
-                    info.methods.add(new TraitMethod(sig.name(), paramNames(sig), self, type));
-                }
+                Var self = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
+                Fun type = methodType(sig, Map.of("Self", self));
+                info.methods.add(new TraitMethod(sig.name(), paramNames(sig), self, type, sig));
             }
         }
     }
@@ -1138,24 +1605,90 @@ public final class VJavaTypeChecker {
             }
             Map<String, Fun> provided = new LinkedHashMap<>();
             for (MethodSig sig : impl.methods()) {
-                provided.put(sig.name(), methodType(sig, Map.of("Self", con)));
+                Fun type = methodType(sig, Map.of("Self", con));
+                implMethodTypes.put(sig, type);
+                if (provided.put(sig.name(), type) != null) {
+                    error(Code.DUPLICATE_SYMBOL, "Methode '" + sig.name() + "' ist im impl mehrfach definiert",
+                            sig.pos());
+                }
             }
-            List<String> missing = new ArrayList<>();
+            Map<String, Fun> all = new LinkedHashMap<>(provided);
+            List<String> absent = new ArrayList<>();
+            List<String> mismatched = new ArrayList<>();
             for (TraitMethod tm : trait.methods) {
                 Fun expected = (Fun) substitute(tm.type, selfMap(tm, con));
                 Fun actual = provided.get(tm.name);
-                if (actual == null || !VJavaType.show(actual).equals(VJavaType.show(expected))) {
-                    missing.add(render(tm, con));
+                if (actual == null) {
+                    if (tm.hasDefault()) {
+                        all.put(tm.name, expected);
+                    } else {
+                        absent.add(render(tm, con));
+                    }
+                } else if (!VJavaType.show(actual).equals(VJavaType.show(expected))) {
+                    mismatched.add(render(tm, con));
                 }
             }
-            if (!missing.isEmpty()) {
+            if (!absent.isEmpty()) {
+                error(Code.MISSING_TRAIT_METHOD, "impl " + trait.name + " für '" + VJavaType.show(con)
+                        + "' lässt Pflichtmethode(n) aus; fehlende Signatur: " + String.join("; ", absent),
+                        impl.pos());
+            }
+            if (!mismatched.isEmpty()) {
                 error(Code.UNSATISFIED_TYPE_BOUND, "impl " + trait.name + " für '" + VJavaType.show(con)
-                        + "' ist unvollständig; fehlende Signatur: " + String.join("; ", missing), impl.pos());
+                        + "' ist unvollständig; fehlende Signatur: " + String.join("; ", mismatched), impl.pos());
+            }
+            if (!absent.isEmpty() || !mismatched.isEmpty()) {
                 continue;
             }
             implementors.computeIfAbsent(trait.id, k -> new HashSet<>()).add(con.id());
-            implMethods.computeIfAbsent(con.id(), k -> new LinkedHashMap<>()).putAll(provided);
+            implMethods.computeIfAbsent(con.id(), k -> new LinkedHashMap<>()).putAll(all);
+            implTargets.put(impl, con);
         }
+    }
+
+    /** Prüft die Rümpfe von {@code impl}-Methoden und Default-Methoden ({@code #1037}). */
+    private void checkMethodBodies(List<Decl> decls) {
+        for (Decl d : decls) {
+            if (d instanceof ImplDecl impl) {
+                Con con = implTargets.get(impl);
+                if (con == null) {
+                    continue;
+                }
+                for (MethodSig sig : impl.methods()) {
+                    if (sig.hasBody()) {
+                        checkMethodBody(sig, implMethodTypes.get(sig), con, Map.of("Self", con));
+                    }
+                }
+            } else if (d instanceof TraitDecl t) {
+                TraitInfo info = traits.get(module.name() + "." + t.name());
+                if (info == null || info.decl != t) {
+                    continue;
+                }
+                for (MethodSig sig : t.methods()) {
+                    if (sig.hasBody()) {
+                        Var self = fresh(Constraint.NONE);
+                        self.addBound(info.id);
+                        Map<String, VJavaType> tps = Map.of("Self", self);
+                        checkMethodBody(sig, methodType(sig, tps), self, tps);
+                    }
+                }
+            }
+        }
+    }
+
+    private void checkMethodBody(MethodSig sig, Fun type, VJavaType selfType, Map<String, VJavaType> tps) {
+        level++;
+        Env env = new Env(null);
+        env.define("self", Scheme.mono(selfType), false);
+        for (int i = 0; i < sig.params().size(); i++) {
+            env.define(sig.params().get(i).name(), Scheme.mono(type.params().get(i)), false);
+        }
+        Ctx ctx = new Ctx(type.result(), false, tps);
+        checkBlock(sig.body(), env, ctx);
+        if (!ctx.sawValueReturn) {
+            expect(type.result(), VJavaType.UNIT, sig.pos(), "Rückgabetyp von '" + sig.name() + "'");
+        }
+        level--;
     }
 
     private static Map<Var, VJavaType> selfMap(TraitMethod tm, VJavaType self) {
@@ -1341,6 +1874,10 @@ public final class VJavaTypeChecker {
     private VJavaType globalType(SymbolRef ref, Pos pos) {
         switch (ref.kind()) {
             case CONSTRUCTOR, VARIANT -> {
+                if (ref.declaration() instanceof NewtypeDecl) {
+                    String id = ref.module() + "." + ref.name();
+                    return new Fun(List.of(newtypeUnderlying.get(id)), new Con(id, ref.name(), List.of()));
+                }
                 AdtInfo owner = adts.get(ref.module() + "." + (ref.ownerType() != null ? ref.ownerType()
                         : ref.name()));
                 if (owner != null && owner.ctors.containsKey(ref.name())) {
@@ -1367,6 +1904,9 @@ public final class VJavaTypeChecker {
     }
 
     private VJavaType resolveType(TypeRef ref, Map<String, VJavaType> typeParams) {
+        if (ref instanceof UnionTypeRef ut) {
+            return resolveUnion(ut, typeParams);
+        }
         if (ref instanceof NullableTypeRef nt) {
             return VJavaType.nullable(resolveType(nt.inner(), typeParams));
         }
@@ -1412,6 +1952,16 @@ public final class VJavaTypeChecker {
                 }
                 return VJavaType.async(args.get(0));
             }
+            if (n.name().equals(VJavaType.CHANNEL)) {
+                if (args.size() != 1) {
+                    error(Code.ARITY_MISMATCH, "Channel erwartet genau ein Typargument", n.pos());
+                    return fresh(Constraint.NONE);
+                }
+                return VJavaType.channel(args.get(0));
+            }
+            if (n.name().equals("TaskScope") && args.isEmpty()) {
+                return VJavaType.TASK_SCOPE;
+            }
         }
         Lookup lk = n.qualifier() == null ? module.lookupType(n.name())
                 : module.lookupQualifiedType(n.qualifier(), n.name());
@@ -1427,6 +1977,15 @@ public final class VJavaTypeChecker {
             reportLookup(new Lookup(null, lk.error() == Code.UNKNOWN_SYMBOL ? Code.UNKNOWN_TYPE : lk.error()),
                     (n.qualifier() != null ? n.qualifier() + "." : "") + n.name(), n.pos());
             return fresh(Constraint.NONE);
+        }
+        if (lk.symbol().declaration() instanceof TypeAliasDecl alias) {
+            return resolveAlias(alias, lk.symbol(), args, n.pos());
+        }
+        if (lk.symbol().declaration() instanceof NewtypeDecl) {
+            if (!args.isEmpty()) {
+                error(Code.ARITY_MISMATCH, "Newtype '" + n.name() + "' hat keine Typparameter", n.pos());
+            }
+            return new Con(lk.symbol().module() + "." + lk.symbol().name(), n.name(), List.of());
         }
         AdtInfo info = adts.get(lk.symbol().module() + "." + lk.symbol().name());
         if (info == null) {
@@ -1445,6 +2004,53 @@ public final class VJavaTypeChecker {
             requireBounds(args.get(i), info.params.get(i), n.pos());
         }
         return info.type(args);
+    }
+
+    /** Expandiert einen transparenten Alias im Modulkontext seiner Definition. */
+    private VJavaType resolveAlias(TypeAliasDecl alias, SymbolRef sym, List<VJavaType> args, Pos pos) {
+        if (alias.typeParams().size() != args.size()) {
+            error(Code.ARITY_MISMATCH, "Alias '" + alias.name() + "' erwartet " + alias.typeParams().size()
+                    + " Typargument(e), gefunden " + args.size(), pos);
+            return fresh(Constraint.NONE);
+        }
+        if (aliasStack.contains(sym.key())) {
+            error(Code.INVALID_TYPE_DECLARATION, "Typ-Alias '" + alias.name() + "' ist zirkulär definiert", pos);
+            return fresh(Constraint.NONE);
+        }
+        Map<String, VJavaType> tps = new HashMap<>();
+        for (int i = 0; i < args.size(); i++) {
+            tps.put(alias.typeParams().get(i), args.get(i));
+        }
+        LinkedModule saved = module;
+        LinkedModule home = modulesByName.get(sym.module());
+        aliasStack.push(sym.key());
+        try {
+            module = home != null ? home : saved;
+            return resolveType(alias.target(), tps);
+        } finally {
+            module = saved;
+            aliasStack.pop();
+        }
+    }
+
+    /** Flache Union: verschachtelte Unions werden verflacht, Duplikate entfernt, Mitglieder sortiert. */
+    private VJavaType resolveUnion(UnionTypeRef ut, Map<String, VJavaType> typeParams) {
+        Map<String, VJavaType> members = new java.util.TreeMap<>();
+        for (TypeRef m : ut.members()) {
+            VJavaType t = VJavaType.prune(resolveType(m, typeParams));
+            List<VJavaType> parts = VJavaType.isUnion(t) ? ((Con) t).args() : List.of(t);
+            for (VJavaType part : parts) {
+                if (VJavaType.prune(part) instanceof Con pc && newtypeIds.contains(pc.id())) {
+                    error(Code.INVALID_TYPE_DECLARATION, "Newtype '" + VJavaType.show(part)
+                            + "' kann nicht Mitglied einer Union sein (zur Laufzeit nicht unterscheidbar)", ut.pos());
+                }
+                members.putIfAbsent(VJavaType.show(part), part);
+            }
+        }
+        if (members.size() == 1) {
+            return members.values().iterator().next();
+        }
+        return VJavaType.union(new ArrayList<>(members.values()));
     }
 
     // ---- Unifikation & Generalisierung ----
@@ -1768,7 +2374,38 @@ public final class VJavaTypeChecker {
                     collectRefs(x, out);
                 }
             }
+            case LocalFunStmt lf -> {
+                for (Stmt x : lf.decl().body()) {
+                    collectRefs(x, out);
+                }
+            }
+            case SelectStmt sel -> {
+                for (SelectArm arm : sel.arms()) {
+                    collectRefs(arm.channel(), out);
+                    if (arm.value() != null) {
+                        collectRefs(arm.value(), out);
+                    }
+                    for (Stmt x : arm.body()) {
+                        collectRefs(x, out);
+                    }
+                }
+                if (sel.elseBody() != null) {
+                    for (Stmt x : sel.elseBody()) {
+                        collectRefs(x, out);
+                    }
+                }
+            }
+            case TaskScopeStmt ts -> {
+                for (Stmt x : ts.body()) {
+                    collectRefs(x, out);
+                }
+            }
         }
+    }
+
+    /** Sammelt alle Namen, die ein Ausdruck referenziert (für die Rekursionsprüfung von {@code @inline}). */
+    static void collectNames(Expr e, Set<String> out) {
+        collectRefs(e, out);
     }
 
     private static void collectRefs(Expr e, Set<String> out) {

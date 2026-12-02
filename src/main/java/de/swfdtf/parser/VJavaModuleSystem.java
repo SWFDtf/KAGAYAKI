@@ -9,9 +9,11 @@ import de.swfdtf.parser.VJavaCoreAst.ImportDecl;
 import de.swfdtf.parser.VJavaCoreAst.ImportItem;
 import de.swfdtf.parser.VJavaCoreAst.LetDecl;
 import de.swfdtf.parser.VJavaCoreAst.ModuleUnit;
+import de.swfdtf.parser.VJavaCoreAst.NewtypeDecl;
 import de.swfdtf.parser.VJavaCoreAst.Pos;
 import de.swfdtf.parser.VJavaCoreAst.RecordDecl;
 import de.swfdtf.parser.VJavaCoreAst.TraitDecl;
+import de.swfdtf.parser.VJavaCoreAst.TypeAliasDecl;
 import de.swfdtf.parser.VJavaCoreAst.VariantDecl;
 import de.swfdtf.parser.VJavaDiagnostic.Code;
 
@@ -363,6 +365,19 @@ public final class VJavaModuleSystem {
                     enumVariants.put(e.name(), vs);
                     if (e.exported()) {
                         m.exported.add(e.name());
+                    }
+                }
+                case TypeAliasDecl a -> {
+                    defineType(m, new SymbolRef(mod, a.name(), SymbolKind.TYPE, a, null), a.pos(), diags);
+                    if (a.exported()) {
+                        m.exported.add(a.name());
+                    }
+                }
+                case NewtypeDecl n -> {
+                    defineType(m, new SymbolRef(mod, n.name(), SymbolKind.TYPE, n, null), n.pos(), diags);
+                    defineValue(m, new SymbolRef(mod, n.name(), SymbolKind.CONSTRUCTOR, n, null), n.pos(), diags);
+                    if (n.exported()) {
+                        m.exported.add(n.name());
                     }
                 }
                 case ExportDecl x -> exportLists.add(x);

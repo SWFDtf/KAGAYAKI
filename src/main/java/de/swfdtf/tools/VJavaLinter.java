@@ -4,17 +4,22 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.core.PathCanon;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.Mesh3D;
 import de.swfdtf.graphics.ObjectMotionController;
 import de.swfdtf.graphics.Transition;
+import de.swfdtf.parser.IcuMessageExtractor;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.parser.VJavaAudioAst;
+import de.swfdtf.parser.VJavaAudioGraphAnalyzer;
 import de.swfdtf.parser.VJavaCompileException;
 import de.swfdtf.parser.VJavaInputDslParser;
 import de.swfdtf.parser.VJavaParseException;
+import de.swfdtf.parser.VJavaParser;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -33,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -255,6 +261,8 @@ public final class VJavaLinter {
         checkDeprecatedLabelTargets(project, issues);
         checkUnusedSymbols(project, issues);
         checkInputDslDeclarations(project, issues);
+        checkAudioGraphs(project, knownAssets, issues);
+        checkIcuSchema(project, issues);
         issues.addAll(DialogPacingLinter.analyze(project));
 
         List<LintIssue> effectiveIssues = applyProjectRuleOverrides(project.projectRoot(), issues);
@@ -271,6 +279,227 @@ public final class VJavaLinter {
                     : Severity.WARNING;
             issues.add(new LintIssue(sev, diag.code(), diag.message(), diag.sourceFile(), diag.lineNumber()));
         }
+    }
+
+    // ---- Adaptive-Music- und DSP-Graph-Diagnosen (#2049) ----
+
+    private static void checkAudioGraphs(
+            VJavaAst.ProjectAst project,
+            Set<String> knownAssets,
+            List<LintIssue> issues
+    ) {
+        Path root = project.projectRoot();
+        if (root == null) {
+            return;
+        }
+        List<VJavaAudioAst.AudioDeclaration> declarations = new ArrayList<>();
+        for (Path script : project.scriptFiles()) {
+            try {
+                String source = Files.readString(script, StandardCharsets.UTF_8);
+                if (!source.contains("music_graph") && !source.contains("dsp_bus")) {
+                    continue;
+                }
+                Path relative = root.relativize(script.toAbsolutePath().normalize());
+                declarations.addAll(VJavaParser.parse(relative, source).audioDeclarations());
+            } catch (IOException | RuntimeException unreadable) {
+                // Dateien, die nicht lesbar oder nicht parsebar sind, meldet bereits PARSE_ERROR.
+                continue;
+            }
+        }
+        if (declarations.isEmpty()) {
+            return;
+        }
+        Map<String, Optional<VJavaAudioGraphAnalyzer.StemInfo>> cache = new HashMap<>();
+        for (VJavaAudioGraphAnalyzer.Finding f : VJavaAudioGraphAnalyzer.analyze(declarations,
+                path -> cache.computeIfAbsent(path, p -> probeStem(root, knownAssets, p)))) {
+            Severity severity = f.code() == VJavaAudioGraphAnalyzer.Code.UNREACHABLE_MUSIC_STATE
+                    ? Severity.WARNING : Severity.ERROR;
+            issues.add(new LintIssue(severity, f.code().name(), f.message(), f.sourceFile(), f.line()));
+        }
+    }
+
+    private static Optional<VJavaAudioGraphAnalyzer.StemInfo> probeStem(
+            Path root,
+            Set<String> knownAssets,
+            String assetPath
+    ) {
+        String normalized = normalizeAssetPath(assetPath);
+        for (String candidate : List.of(normalized, "assets/" + normalized)) {
+            try {
+                Path file = root.resolve(candidate).normalize();
+                if (Files.isRegularFile(file)) {
+                    AudioDecoder.DecodedAudio audio = AudioDecoder.decode(file);
+                    return Optional.of(new VJavaAudioGraphAnalyzer.StemInfo(audio.sampleRate(),
+                            audio.frameCount() / (double) audio.sampleRate()));
+                }
+            } catch (IOException | RuntimeException unreadable) {
+                return Optional.of(new VJavaAudioGraphAnalyzer.StemInfo(0, Double.NaN));
+            }
+        }
+        if (knownAssets.contains(normalized) || knownAssets.contains("assets/" + normalized)) {
+            return Optional.of(new VJavaAudioGraphAnalyzer.StemInfo(0, Double.NaN));
+        }
+        return Optional.empty();
+    }
+
+    // ---- Statische ICU-Argumentprüfung (#2628) ----
+
+    private enum VarKind {
+        INT,
+        DOUBLE,
+        NUMBER,
+        ENUM,
+        BOOLEAN,
+        UNKNOWN
+    }
+
+    private static final Pattern INT_LITERAL = Pattern.compile("-?\\d+");
+    private static final Pattern DOUBLE_LITERAL = Pattern.compile("-?(?:\\d+\\.\\d*|\\.\\d+)");
+
+    private static void checkIcuSchema(VJavaAst.ProjectAst project, List<LintIssue> issues) {
+        Map<String, VarKind> declared = new HashMap<>();
+        for (VJavaAst.SetVarStatement dv : project.defaultVariables()) {
+            declared.putIfAbsent(dv.varName(), classifyVariable(dv.expression()));
+        }
+        for (VJavaAst.LabelNode label : project.labels().values()) {
+            collectAssignedVariables(label.statements(), declared);
+        }
+        for (VJavaAst.LabelNode label : project.labels().values()) {
+            checkIcuInStatements(label.statements(), declared, issues);
+        }
+        for (VJavaAst.TranslateBlock block : project.translations()) {
+            for (VJavaAst.TranslateEntry entry : block.entries()) {
+                checkIcuText(entry.originalText(), declared, block.sourceFile(), block.lineNumber(), issues);
+                checkIcuText(entry.translatedText(), declared, block.sourceFile(), block.lineNumber(), issues);
+            }
+        }
+    }
+
+    private static VarKind classifyVariable(String expression) {
+        if (expression == null) {
+            return VarKind.UNKNOWN;
+        }
+        String expr = expression.trim();
+        if (INT_LITERAL.matcher(expr).matches()) {
+            return VarKind.INT;
+        }
+        if (DOUBLE_LITERAL.matcher(expr).matches()) {
+            return VarKind.DOUBLE;
+        }
+        if (expr.equals("true") || expr.equals("false") || expr.equals("True") || expr.equals("False")) {
+            return VarKind.BOOLEAN;
+        }
+        if (expr.length() >= 2 && (expr.startsWith("\"") && expr.endsWith("\"")
+                || expr.startsWith("'") && expr.endsWith("'"))) {
+            return VarKind.ENUM;
+        }
+        return switch (inferExpressionType(expr, new HashMap<>(), "", "", 0, new ArrayList<>())) {
+            case NUMBER -> VarKind.NUMBER;
+            case BOOLEAN -> VarKind.BOOLEAN;
+            case STRING -> VarKind.ENUM;
+            default -> VarKind.UNKNOWN;
+        };
+    }
+
+    private static void collectAssignedVariables(List<VJavaAst.Statement> statements, Map<String, VarKind> out) {
+        for (VJavaAst.Statement stmt : statements) {
+            if (stmt instanceof VJavaAst.SetVarStatement sv) {
+                out.putIfAbsent(sv.varName(), classifyVariable(sv.expression()));
+            }
+            for (List<VJavaAst.Statement> child : childStatementLists(stmt)) {
+                collectAssignedVariables(child, out);
+            }
+        }
+    }
+
+    private static void checkIcuInStatements(
+            List<VJavaAst.Statement> statements,
+            Map<String, VarKind> declared,
+            List<LintIssue> issues
+    ) {
+        for (VJavaAst.Statement stmt : statements) {
+            if (stmt instanceof VJavaAst.SayStatement say) {
+                checkIcuText(say.text(), declared, say.sourceFile(), say.lineNumber(), issues);
+            } else if (stmt instanceof VJavaAst.MenuStatement menu) {
+                checkIcuText(menu.caption(), declared, menu.sourceFile(), menu.lineNumber(), issues);
+                for (VJavaAst.MenuChoice choice : menu.choices()) {
+                    checkIcuText(choice.text(), declared, choice.sourceFile(), choice.lineNumber(), issues);
+                }
+            }
+            for (List<VJavaAst.Statement> child : childStatementLists(stmt)) {
+                checkIcuInStatements(child, declared, issues);
+            }
+        }
+    }
+
+    private static void checkIcuText(
+            String text,
+            Map<String, VarKind> declared,
+            String sourceFile,
+            int lineNumber,
+            List<LintIssue> issues
+    ) {
+        if (text == null || text.isBlank()) {
+            return;
+        }
+        for (IcuMessageExtractor.Expression expr : IcuMessageExtractor.findExpressions(text)) {
+            List<IcuMessageExtractor.Argument> arguments;
+            try {
+                arguments = IcuMessageExtractor.arguments(expr.text());
+            } catch (IllegalArgumentException invalid) {
+                boolean schema = invalid.getMessage() != null
+                        && (invalid.getMessage().contains("'other'") || invalid.getMessage().contains(" und "));
+                issues.add(new LintIssue(
+                        Severity.ERROR,
+                        schema ? "ICU_SCHEMA_MISMATCH" : "ICU_SYNTAX_ERROR",
+                        "Invalid ICU message '" + expr.text() + "': " + invalid.getMessage(),
+                        sourceFile,
+                        lineNumber
+                ));
+                continue;
+            }
+            for (IcuMessageExtractor.Argument arg : arguments) {
+                String problem = icuArgumentProblem(arg, declared);
+                if (problem != null) {
+                    issues.add(new LintIssue(
+                            Severity.ERROR,
+                            "ICU_SCHEMA_MISMATCH",
+                            "ICU argument '" + arg.name() + "' (" + arg.kind().name().toLowerCase(Locale.ROOT)
+                                    + "): " + problem,
+                            sourceFile,
+                            lineNumber
+                    ));
+                }
+            }
+        }
+    }
+
+    private static String icuArgumentProblem(IcuMessageExtractor.Argument arg, Map<String, VarKind> declared) {
+        if (arg.name().contains(".")) {
+            return null;
+        }
+        VarKind kind = declared.get(arg.name());
+        if (kind == null) {
+            return "variable is not declared in the state store (no default/assignment found).";
+        }
+        boolean numeric = kind == VarKind.INT || kind == VarKind.DOUBLE || kind == VarKind.NUMBER;
+        if (arg.kind() == IcuMessageExtractor.Kind.SELECT) {
+            return kind == VarKind.ENUM || kind == VarKind.UNKNOWN ? null
+                    : "expected an enum/string variable but '" + arg.name() + "' is " + describe(kind) + ".";
+        }
+        return numeric || kind == VarKind.UNKNOWN ? null
+                : "expected an int/double variable but '" + arg.name() + "' is " + describe(kind) + ".";
+    }
+
+    private static String describe(VarKind kind) {
+        return switch (kind) {
+            case INT -> "int";
+            case DOUBLE -> "double";
+            case NUMBER -> "numeric";
+            case ENUM -> "an enum/string";
+            case BOOLEAN -> "boolean";
+            default -> "of unknown type";
+        };
     }
 
     /** File name of optional per-project lint rule configuration ({@code #0153}). */

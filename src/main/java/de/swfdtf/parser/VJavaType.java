@@ -37,6 +37,45 @@ public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaTyp
     /** Konstruktor-Kennung von Tupeltypen ({@code Tuple} plus Stelligkeit). */
     String TUPLE = "Tuple";
 
+    /** Konstruktor-Kennung flacher Union-Typen {@code A | B} ({@code #1036}). */
+    String UNION = "Union";
+
+    /** Name des Kanaltyps {@code Channel[T]} ({@code #1032}). */
+    String CHANNEL = "Channel";
+
+    /** Typ des Handles eines {@code task_scope} ({@code #1033}). */
+    Con TASK_SCOPE = new Con("TaskScope", "TaskScope", List.of());
+
+    /**
+     * Kanaltyp {@code Channel[T]}.
+     *
+     * @param element Nachrichtentyp
+     * @return Kanaltyp
+     */
+    static Con channel(VJavaType element) {
+        return new Con(CHANNEL, CHANNEL, List.of(element));
+    }
+
+    /**
+     * Flacher Union-Typ {@code A | B | ...}.
+     *
+     * @param members Mitglieder (mindestens zwei)
+     * @return Union-Typ
+     */
+    static Con union(List<VJavaType> members) {
+        return new Con(UNION, UNION, members);
+    }
+
+    /**
+     * Prüft, ob ein Typ ein Union-Typ ist.
+     *
+     * @param type Typ
+     * @return {@code true} bei {@code A | B}
+     */
+    static boolean isUnion(VJavaType type) {
+        return prune(type) instanceof Con c && c.id().equals(UNION);
+    }
+
     /**
      * Optionaler Typ {@code T?}; ein bereits optionaler Typ wird nicht doppelt verpackt.
      *
@@ -393,8 +432,15 @@ public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaTyp
             }
             sb.append(n);
         } else if (t instanceof Con c && c.id().equals(NULLABLE)) {
+            boolean paren = isUnion(c.args().get(0));
+            sb.append(paren ? "(" : "");
             appendType(sb, c.args().get(0), names);
-            sb.append('?');
+            sb.append(paren ? ")?" : "?");
+        } else if (t instanceof Con c && c.id().equals(UNION)) {
+            for (int i = 0; i < c.args().size(); i++) {
+                sb.append(i > 0 ? " | " : "");
+                appendType(sb, c.args().get(i), names);
+            }
         } else if (t instanceof Con c && c.id().startsWith(TUPLE) && c.displayName().equals(TUPLE)) {
             sb.append('(');
             for (int i = 0; i < c.args().size(); i++) {

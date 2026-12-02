@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 11 Rest + P1-12] parser: Closures, Channels, Nebenläufigkeit, Tailrec, Aliase, Traits, SSA-Optimierung, Linter, ICU, Codex, Ink (#1031–#1037, #2049, #2628, #2648, #4232, #4234)
+
+* **Sprache (`#1031`–`#1033`, `#1035`–`#1037`)**: Closures mit geteilten Capture-Cells, `Channel<T>` + `select` (`VJavaConcurrency`), `task_scope`/`await_all`/`await_race`, `@tailrec`/`@inline`, `typealias`/Union/`newtype`, `trait`/`impl` mit Default-Methoden. Grenzen: Channels/Scopes nur im Interpreter, Coroutine-Snapshots mit Cells/Channels nicht möglich.
+* **Tooling (`#1034`, `#2049`, `#2628`, `#2648`, `#4232`, `#4234`)**: `VJavaSsaOptimizer`, `VJavaAudioGraphAnalyzer`, `ICU_SCHEMA_MISMATCH`, `IcuMessageExtractor`, `CodexLinkTokenizer`, `InkJsonTranspiler` (Referenz-`.ink.json` selbst nach Ink-v21 geschrieben, kein inklecate).
+
+---
+
 ## [P1-Welle 10 Rest + P1-11] state: Kalender, Achievements, Netcode; parser: Generics, Null-Safety, Pattern Matching (#4050, #4051, #5034, #5035, #5037, #5038, #5043, #5048, #5051, #1028–#1030)
 
 * **Gameplay-State (`#4050`, `#4051`)**: `WorldClock` (Tagesabschnitte, Kalender, Zeitfenster-Callbacks), `AchievementManager` + `AchievementProfileStore` (separate Profil-Datei, überlebt Slot-Löschung).

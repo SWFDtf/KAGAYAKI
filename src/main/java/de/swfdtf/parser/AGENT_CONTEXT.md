@@ -78,6 +78,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaAdtValue` | `final class` | Laufzeitwert für `record`/`struct`/Enum-Variante mit `Descriptor`/`Kind` und struktureller `equals`/`hashCode` (`#1023`). |
 | `VJavaCoreInterpreter` | `final class` | Übersetzt Module in slot-adressierte Ausdrucksknoten und flache Op-Arrays (Stackless-Coroutine-Compiler) und führt sie aus; `fromSource`, `fromUnits`, `fromChecked`, `call`, `global`, `invoke`, `output`, `traceSnapshot` (`#1023`, `#1025`). |
 | `CoroutineScheduler` | `final class` | Deterministischer, einthreadiger Scheduler für `async def` (`spawn`, `update(dt)`, `activeCount`); `CoroutineScheduler.Coroutine` = Programmzähler + Slot-Frame (`#1025`); `capture()`/`restore(...)` über `ScriptContinuation`, `Coroutine.line()`/`locals()` (`#1038`). |
+| `VJavaConcurrency` | `final class` | P1-Welle 11b (`#1032`, `#1033`): Laufzeitmodell für `Channel` (Ringpuffer, FIFO-Wartelisten, Kapazität 0 = Rendezvous, `close`), `SelectWait`/`ChannelOp` (erster bereiter Zweig in Deklarationsreihenfolge, `else` blockiert nie), `TaskScope` (Kinder, `cancelAll`, `childFailed`), `GroupAwait` (`ALL`/`RACE`/`JOIN`) und `Failure`. Rein kooperativ, einthreadig, deterministisch. |
 | `VJavaSsaIr` | `final class` | SSA-IR nach Braun et al. (`Function`, `Block`, `Value`, `ValueKind`, `ValueType`, `TerminatorKind`, `Signatures`, `UnsupportedConstructException`) inkl. Trivial-Phi-Elimination, `dump`, `verifySingleAssignment` (`#1026`); seit `#5227` Quellpositionsanker `Value.pos()` und `Block.terminatorPos()` (Grundlage von KIR in `de.swfdtf.tools.KagayakiIr`). |
 | `VJavaClassWriter` | `final class` | Minimaler Class-File-Writer (Version 65): Konstantenpool, `MethodWriter` mit `Label`-Sprungkorrektur, Stapeltiefe und `StackMapTable`-`full_frame`s (`#1026`). |
 | `VJavaBytecodeEmitter` | `final class` | Typgeprüfter AST → `VJavaSsaIr` → `.class`-Bytes ohne `javac`; `emit`, `verify`, `Emitted` (`define`, `handle`) (`#1026`). |
@@ -101,6 +102,11 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `NarrativeSymbolResolver` | `final class` | P0-Welle 12 (`#4227`): Compiler-Pass zur Auflösung narrativer Referenzen über mehrere `.vjava`-Story-Pakete — `jump`/`call` (inkl. Menü-Sprungzielen, Menü-Timeouts, Ereignis-Auslösern) gegen alle Labels, Flags (freie Bezeichner in Bedingungen) gegen `default`/`$`/lokale/`input`-Variablen, Charakter-IDs, Java-Block-Schlüssel und externe Deklarationen, `codex://`/`evidence://`-URIs in Dialog-/Menütexten gegen extern deklarierte Einträge. Diagnosen `NAR_ERR_UNRESOLVED_REF` (Datei + Zeile) und `NAR_ERR_DUPLICATE_DEF`; `RefKind`, `Reference`, `Diagnostic`, `Result`. |
 | `VJavaInputAst` | `final class` | P1-Welle 3 (`#2445`): Unveränderliches AST-Modell für deklarative `input_set`-, `combo`- und `trigger_profile`-Blöcke (`InputDeclaration`, `InputSetDecl`, `ActionBindingDecl`, `ActionValueType`, `ComboDecl`, `TriggerProfileDecl`). Neue 15. Komponente `inputDeclarations` in `ScriptFileAst` bzw. 17. Komponente in `ProjectAst` (abwärtskompatible Konstruktoren bleiben erhalten). |
 | `VJavaInputDslParser` | `final class` | P1-Welle 3 (`#2445`): Parser, statischer Typ-/Konfliktprüfer und Compiler für `input_set`/`combo`/`trigger_profile` (inkl. Zykluserkennung über Action-Layer und Prüfung undefinierter Aktionsnamen mit Linter-Code `KGY-INP-104`); integriert in `VJavaParser`, `ProjectScanner` und `tools.VJavaLinter`. |
+| `VJavaSsaOptimizer` | `final class` | P1-Welle 12 (`#1034`): In-place-Optimierung der `VJavaSsaIr.Function` bis zum Fixpunkt (Constant Folding, `Int`-Identitäten, Copy Propagation über triviale Phis, Branch Folding, Entfernen unerreichbarer Blöcke, Verschmelzen von Geradeausblöcken, Dead-Code-Elimination); `Report`. Ganzzahl-Division/Rest mit nicht konstantem oder 0-Divisor und `CALL` zählen als Nebenwirkung. Opt-in über `VJavaBytecodeEmitter.emit(checked, module, true)`. |
+| `VJavaAudioGraphAnalyzer` | `final class` | P1-Welle 12 (`#2049`): Analyse der Audio-DSL (`Code`: `AUDIO_GRAPH_CYCLE`, `STEM_DURATION_MISMATCH`, `UNREACHABLE_MUSIC_STATE`, `MISSING_STEM_FILE`, `STEM_SAMPLE_RATE_MISMATCH`; `Finding` mit Datei/Zeile/Spalte; `StemProbe`/`StemInfo` liefern Dateimetadaten). Aufgerufen von `tools.VJavaLinter`. |
+| `IcuMessageExtractor` | `final class` | P1-Welle 12 (`#2648`, `#2628`): findet ICU-`plural`/`selectordinal`/`select`-Ausdrücke in Textzeilen (`findExpressions`, `arguments`), zerlegt sie in `Slot`s je Fallkette (`decompose`) und erzeugt Zielsprach-Gerüste mit allen CLDR-Kategorien (`skeleton`). `VJavaLocalizationBridge.extractTranslationTemplate` belegt damit die Übersetzungszeile vor. |
+| `CodexLinkTokenizer` | `final class` | P1-Welle 12 (`#4232`): Inline-Tokenizer für `[[codex:id\|Text]]`/`[[ev:id]]` in Dialogzeilen (`tokenize`, `render`, `links`, `plainText`; `Text`/`Tag`/`Link` mit zeichengenauen Offsets; `\[[codex:` escaped ein literales Präfix). |
+| `InkJsonTranspiler` | `final class` | P1-Welle 12 (`#4234`): übersetzt kompilierte `.ink.json`-Stories (Knots, Stitches, Gathers, Choices, Diverts, Tunnel, Variablen, Glue, Tags) in `.vjava`-Labels; `transpile(json)` liefert `Result` inkl. `unsupported()`-Liste. |
 
 ## Öffentliche API-Signaturen
 
@@ -784,3 +790,55 @@ public final class VJavaInputDslParser {
   `..rest`), Typen `(A, B)` und `List[T]`. Guard-Zweige zählen nicht zur Erschöpfung; verschachtelte, nur teilweise
   deckende Konstruktormuster senken den `sealed`-Fehler auf eine Warnung.
 - Neue `VJavaDiagnostic.Code`: `UNSATISFIED_TYPE_BOUND`, `NULLABLE_DEREF`. Neue Top-Level-Schlüsselwörter: `trait`, `impl`.
+
+### P1-Welle 12: SSA-Optimierung, Audio-Graph-Analyse, ICU-Extraktor, Codex-Tokenizer, Ink-Transpiler
+```java
+public final class VJavaSsaOptimizer {
+    public record Report(int foldedValues, int propagatedPhis, int foldedBranches, int removedBlocks, int removedValues) { boolean changed() }
+    public static Report optimize(VJavaSsaIr.Function fn)          // #1034, in-place, idempotent
+}
+// VJavaBytecodeEmitter: emit(checked, module, boolean optimize); VJavaSsaIr-Felder jetzt paketsichtbar (nicht final: Value.block)
+
+public final class VJavaAudioGraphAnalyzer {                         // #2049
+    public enum Code { AUDIO_GRAPH_CYCLE, STEM_DURATION_MISMATCH, UNREACHABLE_MUSIC_STATE, MISSING_STEM_FILE, STEM_SAMPLE_RATE_MISMATCH }
+    public record StemInfo(int sampleRate, double durationSeconds); public interface StemProbe { Optional<StemInfo> probe(String assetPath); }
+    public record Finding(Code code, String message, String sourceFile, int line, int column)
+    public static List<Finding> analyze(List<? extends VJavaAudioAst.AudioDeclaration> declarations, StemProbe probe)
+}
+
+public final class IcuMessageExtractor {                             // #2648 / #2628
+    public enum Kind { PLURAL, SELECTORDINAL, SELECT }
+    public record Expression(int start, int end, String text); public record Argument(String name, Kind kind)
+    public record Slot(String path, String sourceText, boolean addedForTarget)
+    public static List<Expression> findExpressions(String text); public static boolean containsIcu(String text)
+    public static List<Argument> arguments(String expression)       // IllegalArgumentException bei ungültigem ICU (z. B. ohne other)
+    public static List<Slot> decompose(String text, String targetLanguage)
+    public static String skeleton(String text, String targetLanguage)  // pl -> {n, plural, one {} few {} many {} other {}}
+}
+
+public final class CodexLinkTokenizer {                              // #4232
+    public enum LinkKind { CODEX, EVENT }
+    public sealed interface Token permits Text, Tag, Link { int start(); int end(); String raw(); }
+    public record Link(int start, int end, String raw, LinkKind kind, String id, int idStart, int idEnd, int labelStart, int labelEnd, List<Token> label, int displayStart, int displayEnd)
+    public static List<Token> tokenize(String text); public static String render(List<? extends Token> tokens)
+    public static List<Link> links(String text); public static String plainText(String text)
+}
+
+public final class InkJsonTranspiler {                               // #4234
+    public record Result(String vjava, List<String> labels, int knots, int stitches, int textLines, int choices, int diverts, int variables, List<String> unsupported)
+    public static Result transpile(String inkJson)
+}
+```
+- `tools.VJavaLinter` meldet zusätzlich `AUDIO_GRAPH_CYCLE`, `STEM_DURATION_MISMATCH`, `STEM_SAMPLE_RATE_MISMATCH`, `MISSING_STEM_FILE`, `UNREACHABLE_MUSIC_STATE` (`#2049`) sowie `ICU_SCHEMA_MISMATCH`/`ICU_SYNTAX_ERROR` (`#2628`).
+- Ink-Abbildung: Knot → `label knot`, Stitch → `label knot.stitch`, innere Container (Gathers, Choice-Zweige, Positions-Diverts) → eigene Labels mit statischer Fortsetzung; Once-only-Choices über `ink_seen_<label>`.
+
+## P1-Welle 11b/12 (Agent A): Closures, Channels, Scopes, Tailrec, Typ-Aliase, Traits (`#1031`–`#1033`, `#1035`–`#1037`)
+
+- **Closures (`#1031`)**: Erfasste Variablen leben in `Cell`-Objekten (Lua-Upvalues). Jede Deklarationsausführung erzeugt eine neue Zelle (Zellen pro Schleifendurchlauf); Closures kopieren die Zell-Referenzen. Ein `CaptureScan` markiert vorab, welche Deklarationen geboxt werden. Lokales `def` (`LocalFunStmt`), Funktionstypen und die Builtins `map`, `filter`, `fold`.
+- **Channels (`#1032`)**: `channel(cap)`, `send`, `recv` (liefert `T?`, `null` nach `close`), `close`, Statement `select:` mit `recv(ch) as v:`, `send(ch, v):` und `else:`. Typen `Channel[T]` (auch `Channel<T>`). Neue Coroutine-Zustände `READY`, `WAIT_CHANNEL`, `WAIT_GROUP`, `CANCELLED`, `FAILED`.
+- **Strukturierte Nebenläufigkeit (`#1033`)**: `task_scope s:`, `spawn(s, task)`, `cancel(s)`, `cancel_task`, `is_cancelled`, `await_all`, `await_race`. `cancel()` ist synchron und kaskadiert, d. h. alle offenen Kinder sind im selben Tick `isCancelled`. Das Verlassen des Blocks wartet auf alle Kinder (Return bricht Rest ab). Ein fehlgeschlagenes Kind bricht Geschwister ab und lässt den Besitzer fehlschlagen. Ungescopte Fehler ohne Gruppen-Warter werden wie bisher aus `update()` geworfen.
+- **`@tailrec` / `@inline` (`#1035`)**: Annotationen in derselben oder der vorangehenden Zeile (auch in VN-`.vjava`-Dateien). `@tailrec` prüft alle Selbstaufrufe auf Endposition (`INVALID_TAILREC`); Interpreter: `TAIL`-Marker mit Parameter-Neubindung, SSA: Schleifenkopf mit Phis. `@inline`: Expansion in der SSA (einzeilige, nicht rekursive Helfer, Tiefe <= 8). Grenze: `match` im Endaufruf läuft nur im Interpreter, der Emitter meldet es als Diagnose.
+- **Typ-Aliase, Union, Newtype (`#1036`)**: `typealias Name[T] = Typ` (transparent, Zyklenschutz), `A | B` (flach, sortiert, implizites Widening, Typmuster `x: T`, Erschöpfung), `newtype Name = Typ` (nominell, Laufzeit/JVM identisch zum Grundtyp, `.value`, keine Operatoren). Unions von Newtypes sind verboten (`INVALID_TYPE_DECLARATION`).
+- **Traits (`#1037`)**: Methodenkörper in `trait` (Default-Methoden) und `impl`, `self`, `Self`. Fehlende Pflichtmethode: `MISSING_TRAIT_METHOD`; falsche Signatur: `UNSATISFIED_TYPE_BOUND`. Laufzeit-Dispatch über Methodentabellen je Typschlüssel.
+- **Neue Diagnose-Codes**: `INVALID_TAILREC`, `MISSING_TRAIT_METHOD`, `INVALID_TYPE_DECLARATION`.
+- **Bekannte Grenzen**: Coroutine-Snapshots (`capture()`) schlagen für Coroutinen mit `Cell`s oder `Channel`s fehl (`IllegalStateException`); Channels/Scopes sind nicht im Bytecode-Emitter (nur skalare Teilmenge).

@@ -275,7 +275,8 @@ public final class VJavaParser {
                                     audioDeclarations.add(parseAudioDeclaration(token));
                                 } else if (VJavaInputDslParser.isTopLevelKeyword(keyword)) {
                                     inputDeclarations.add(parseInputDeclaration(token));
-                                } else if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)) {
+                                } else if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)
+                                        || VJavaCoreParser.isAnnotationKeyword(keyword)) {
                                     coreDeclarations.add(parseCoreDeclaration(token, keyword));
                                 } else {
                                     throw error(token, "Unexpected top-level declaration: '" + text + "'");
@@ -340,6 +341,15 @@ public final class VJavaParser {
         StringBuilder sb = new StringBuilder(token.text());
         int baseIndent = token.indentColumns();
         int lastLine = token.lineNumber();
+        if (VJavaCoreParser.isAnnotationKeyword(keyword) && token.text().trim().equals(keyword)) {
+            // alleinstehende Annotationszeile (@tailrec): gehört zur nächsten Funktionsdeklaration
+            if (isAtEnd() || peek().type() != TokenType.LINE) {
+                throw error(token, "Annotation '" + keyword + "' ohne nachfolgende Funktion");
+            }
+            Token header = consume();
+            sb.append("\n".repeat(Math.max(1, header.lineNumber() - lastLine))).append(header.text());
+            lastLine = header.lineNumber();
+        }
         if (!isAtEnd() && peek().type() == TokenType.INDENT) {
             int depth = 0;
             do {

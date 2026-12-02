@@ -1,5 +1,9 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.parser.VJavaConcurrency.Failure;
+import de.swfdtf.parser.VJavaConcurrency.GroupAwait;
+import de.swfdtf.parser.VJavaConcurrency.SelectWait;
+import de.swfdtf.parser.VJavaConcurrency.TaskScope;
 import de.swfdtf.state.ScriptContinuation;
 
 import java.util.ArrayList;
@@ -22,6 +26,12 @@ import java.util.Map;
  * Warte-Kette, Programmzähler, nächster Quellzeile und lokalen Slots in eine {@link ScriptContinuation};
  * {@link #restore(VJavaCoreInterpreter, ScriptContinuation)} baut daraus einen Scheduler, der exakt dort
  * fortsetzt.</p>
+ *
+ * <p>Kanäle, {@code select} und strukturierte Nebenläufigkeit ({@code #1032}, {@code #1033}): Eine auf einen Kanal
+ * oder eine Task-Gruppe wartende Coroutine wird von der Gegenseite geweckt ({@code READY}) und im selben oder
+ * nächsten {@link #update(double)} in Spawn-Reihenfolge fortgesetzt. {@link Coroutine#cancel()} wirkt sofort und
+ * kaskadierend: der Task und alle Kinder seiner offenen {@code task_scope}-Blöcke sind danach im selben Tick
+ * {@link Coroutine#isCancelled() abgebrochen}.</p>
  */
 public final class CoroutineScheduler {
 
@@ -41,6 +51,11 @@ public final class CoroutineScheduler {
         static final int WAIT_SLEEP = 3;
         static final int WAIT_CHILD = 4;
         static final int DONE = 5;
+        static final int READY = 6;
+        static final int WAIT_CHANNEL = 7;
+        static final int WAIT_GROUP = 8;
+        static final int CANCELLED = 9;
+        static final int FAILED = 10;
 
         final VJavaCoreInterpreter interpreter;
         final VJavaCoreInterpreter.FunctionCode fn;
@@ -53,6 +68,14 @@ public final class CoroutineScheduler {
         Object result;
         long lastTick = -1;
         boolean registered;
+        Object wakeValue;
+        SelectWait waitSelect;
+        GroupAwait group;
+        TaskScope scope;
+        CoroutineScheduler scheduler;
+        ScriptExecutionException failure;
+        private List<TaskScope> openScopes;
+        private List<Coroutine> groupWaiters;
 
         Coroutine(VJavaCoreInterpreter interpreter, VJavaCoreInterpreter.FunctionCode fn,
                   VJavaCoreInterpreter.Frame frame) {
@@ -77,6 +100,186 @@ public final class CoroutineScheduler {
          */
         public boolean isDone() {
             return state == DONE;
+        }
+
+        /**
+         * Prüft, ob die Coroutine abgebrochen wurde ({@link #cancel()}, Abbruch ihres {@code task_scope} oder
+         * Verlieren eines {@code await_race}).
+         *
+         * @return {@code true} nach dem Abbruch
+         */
+        public boolean isCancelled() {
+            return state == CANCELLED;
+        }
+
+        /**
+         * Prüft, ob die Coroutine mit einem Laufzeitfehler beendet wurde.
+         *
+         * @return {@code true} nach einem Fehler
+         */
+        public boolean isFailed() {
+            return state == FAILED;
+        }
+
+        /**
+         * Prüft, ob die Coroutine nicht mehr läuft (fertig, abgebrochen oder fehlgeschlagen).
+         *
+         * @return {@code true}, wenn terminiert
+         */
+        public boolean isTerminated() {
+            return state == DONE || state == CANCELLED || state == FAILED;
+        }
+
+        /**
+         * Bricht die Coroutine ab. Wirkt sofort und kaskadierend: auch alle offenen Kinder ihrer
+         * {@code task_scope}-Blöcke werden abgebrochen, wartende Kanaleinträge entfernt. Bereits terminierte
+         * Coroutines bleiben unverändert.
+         */
+        public void cancel() {
+            if (isTerminated()) {
+                return;
+            }
+            detachWaits();
+            state = CANCELLED;
+            pending = null;
+            cancelOpenScopes();
+            notifyTerminated();
+        }
+
+        boolean isRegistered() {
+            return registered;
+        }
+
+        boolean isWaiting() {
+            return state == WAIT_FRAME || state == WAIT_SLEEP || state == WAIT_CHILD || state == WAIT_CHANNEL
+                    || state == WAIT_GROUP || state == READY;
+        }
+
+        CoroutineScheduler scheduler() {
+            if (scheduler == null) {
+                throw new ScriptExecutionException("Coroutine " + fn.name + " ist keinem Scheduler zugeordnet");
+            }
+            return scheduler;
+        }
+
+        List<TaskScope> openScopes() {
+            if (openScopes == null) {
+                openScopes = new ArrayList<>(2);
+            }
+            return openScopes;
+        }
+
+        void addGroupWaiter(Coroutine waiter) {
+            if (groupWaiters == null) {
+                groupWaiters = new ArrayList<>(2);
+            }
+            if (!groupWaiters.contains(waiter)) {
+                groupWaiters.add(waiter);
+            }
+        }
+
+        /** Grund, aus dem ein Warten auf diese Coroutine fehlschlägt. */
+        ScriptExecutionException terminationError() {
+            if (state == FAILED && failure != null) {
+                return failure;
+            }
+            return new ScriptExecutionException("Task '" + fn.name + "' wurde abgebrochen");
+        }
+
+        /** Weckt die wartende Coroutine mit einem Ergebnis; sie läuft beim nächsten Besuch des Schedulers weiter. */
+        void wake(Object value) {
+            if (isTerminated()) {
+                return;
+            }
+            waitSelect = null;
+            group = null;
+            wakeValue = value;
+            state = READY;
+        }
+
+        /** Unterbricht eine wartende Coroutine: Sie bricht an der Suspensionsstelle mit dem Fehler ab. */
+        void interrupt(ScriptExecutionException error) {
+            detachWaits();
+            pending = null;
+            wake(new Failure(error));
+        }
+
+        /** Löst alle Wartebeziehungen (Kanäle, Kindwartung, Gruppen). */
+        private void detachWaits() {
+            if (waitSelect != null) {
+                waitSelect.cancel();
+                waitSelect = null;
+            }
+            if (child != null) {
+                if (child.waiter == this) {
+                    child.waiter = null;
+                }
+                child = null;
+            }
+            if (group != null) {
+                for (Coroutine m : group.members()) {
+                    if (m.groupWaiters != null) {
+                        m.groupWaiters.remove(this);
+                    }
+                }
+                group = null;
+            }
+        }
+
+        private void cancelOpenScopes() {
+            if (openScopes != null) {
+                for (TaskScope s : new ArrayList<>(openScopes)) {
+                    s.cancelAll();
+                }
+                openScopes.clear();
+            }
+        }
+
+        /** Benachrichtigt Gruppen-Wartende und (bei Abbruch/Fehler) den direkten Erwarter. */
+        void notifyTerminated() {
+            if (state != DONE && waiter != null) {
+                Coroutine w = waiter;
+                waiter = null;
+                if (w.state == WAIT_CHILD) {
+                    w.child = null;
+                    w.wake(new Failure(terminationError()));
+                }
+            }
+            notifyGroupWaiters();
+        }
+
+        void notifyGroupWaiters() {
+            if (groupWaiters == null || groupWaiters.isEmpty()) {
+                return;
+            }
+            for (Coroutine w : new ArrayList<>(groupWaiters)) {
+                if (w.state != WAIT_GROUP || w.group == null) {
+                    groupWaiters.remove(w);
+                    continue;
+                }
+                Object r = w.group.check();
+                if (r != VJavaConcurrency.NOT_READY) {
+                    w.detachWaits();
+                    w.wake(r);
+                }
+            }
+        }
+
+        /** Behandelt einen Laufzeitfehler; {@code true}, wenn ein Scope bzw. Gruppen-Erwarter ihn übernimmt. */
+        boolean handleFailure(ScriptExecutionException error) {
+            detachWaits();
+            state = FAILED;
+            failure = error;
+            pending = null;
+            cancelOpenScopes();
+            boolean handled = scope != null || (groupWaiters != null && !groupWaiters.isEmpty());
+            if (scope != null) {
+                scope.childFailed(this, error);
+            }
+            if (handled) {
+                notifyTerminated();
+            }
+            return handled;
         }
 
         /**
@@ -155,8 +358,10 @@ public final class CoroutineScheduler {
         register(co);
     }
 
-    private void register(Coroutine co) {
+    /** Registriert eine Coroutine (auch aus laufenden Coroutines, z. B. {@code spawn}). */
+    void register(Coroutine co) {
         co.registered = true;
+        co.scheduler = this;
         if (count == active.length) {
             active = Arrays.copyOf(active, count * 2);
         }
@@ -178,6 +383,11 @@ public final class CoroutineScheduler {
             }
             switch (c.state) {
                 case Coroutine.NEW -> drive(c, null);
+                case Coroutine.READY -> {
+                    Object wv = c.wakeValue;
+                    c.wakeValue = null;
+                    drive(c, wv);
+                }
                 case Coroutine.WAIT_FRAME -> drive(c, boxedDt);
                 case Coroutine.WAIT_SLEEP -> {
                     c.sleepRemaining -= dt;
@@ -192,7 +402,7 @@ public final class CoroutineScheduler {
         int w = 0;
         for (int i = 0; i < count; i++) {
             Coroutine c = active[i];
-            if (c.state != Coroutine.DONE) {
+            if (!c.isTerminated()) {
                 active[w++] = c;
             }
         }
@@ -207,7 +417,18 @@ public final class CoroutineScheduler {
         Object v = value;
         while (cur != null) {
             cur.lastTick = tick;
-            int r = cur.interpreter.resume(cur, v);
+            cur.scheduler = this;
+            int r;
+            try {
+                r = cur.interpreter.resume(cur, v);
+            } catch (RuntimeException ex) {
+                ScriptExecutionException failure = ex instanceof ScriptExecutionException se ? se
+                        : new ScriptExecutionException(ex.toString(), ex);
+                if (cur.handleFailure(failure)) {
+                    return;
+                }
+                throw ex;
+            }
             if (r == VJavaCoreInterpreter.SUSPENDED) {
                 if (cur.state == Coroutine.WAIT_CHILD && cur.child.state == Coroutine.NEW) {
                     Coroutine ch = cur.child;
@@ -220,6 +441,7 @@ public final class CoroutineScheduler {
                 }
                 return;
             }
+            cur.notifyGroupWaiters();
             Coroutine waiter = cur.waiter;
             if (waiter == null) {
                 return;
@@ -254,7 +476,7 @@ public final class CoroutineScheduler {
         }
         List<ScriptContinuation.CoroutineState> states = new ArrayList<>(order.size());
         for (Coroutine c : order) {
-            if (c.frame.parent != null) {
+            if (c.frame.upvals != null) {
                 throw new IllegalStateException("Coroutine " + c.name() + " hat einen Closure-Frame");
             }
             List<Object> slots = new ArrayList<>(c.frame.slots.length);
