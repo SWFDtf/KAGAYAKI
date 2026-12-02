@@ -763,3 +763,24 @@ public final class VJavaInputDslParser {
     public static CompiledInputConfig compile(String sourceFile, String source) / compile(List<InputDeclaration>)
 }
 ```
+
+### P1-Welle 11: Typschranken, Null-Safety, Mustervergleich (#1028, #1029, #1030)
+- **Traits & Schranken (`#1028`):** `trait Name:` (eingerückte Signaturzeilen `def m(p: T) -> R`, `Self` = Implementierer) und
+  `impl Trait for Typ:` (Signaturzeilen) sind neue `Decl`s (`TraitDecl`, `ImplDecl`, `MethodSig`). Typparameter tragen
+  Schranken und Varianz: `[T: Comparable + Clone]` oder `<T: Comparable>`, `[+T, -U]` (`TypeParam`, `Variance`;
+  `FunctionDecl`/`RecordDecl`/`EnumDecl.typeParamDecls()`, `typeParams()` bleibt die Namensliste, alte Konstruktoren bleiben).
+  Eingebaut (Prelude im Typprüfer): `Comparable` (`def compare(other: Self) -> Int`; Int, Float, String) und
+  `Clone` (`def clone() -> Self`; Int, Float, Bool, String). Verletzung → `UNSATISFIED_TYPE_BOUND` mit Trait und fehlender
+  Signatur; auch für unvollständige `impl`s. **Grenzen:** Varianz wird nur erfasst (kein Subtyping); `impl`/`trait` sind
+  reine Typebene (kein Laufzeit-Dispatch der Methoden); Traits ohne eigene Typparameter; Typparameter bleiben flexible
+  Variablen (nicht starr).
+- **Null-Safety (`#1029`):** `T?` (`NullableTypeRef`, `VJavaType.nullable`), `null`, `a?.f`, `a ?: b`; `T` weitet sich implizit
+  zu `T?` (nie umgekehrt). Zugriff/Aufruf/Operator auf `T?` ohne Prüfung → `NULLABLE_DEREF`. Smart Cast für unveränderliche
+  Bindungen (`let`/Parameter) nach `x != null` (if/elif/else, `&&`, `||`, `!`, `if`-Ausdruck, Guard) und nach
+  `if x == null: return …`. Methoden aus `impl`s sind über `x.m(...)` aufrufbar (nur Typprüfung).
+- **Mustervergleich (`#1030`):** `Muster when bedingung => ausdruck` (`MatchArm.guard`, Guards werden in Deklarationsreihenfolge
+  nur bei Musterreffer ausgewertet, gebundene Namen sind sichtbar, im Guard sind `x => …`-Lambdas ausgeschaltet),
+  Tupel `(a, b)` / Listen `[a, b]` als Literale und Muster (`TupleLit`, `ListLit`, `TuplePattern`, `ListPattern` mit
+  `..rest`), Typen `(A, B)` und `List[T]`. Guard-Zweige zählen nicht zur Erschöpfung; verschachtelte, nur teilweise
+  deckende Konstruktormuster senken den `sealed`-Fehler auf eine Warnung.
+- Neue `VJavaDiagnostic.Code`: `UNSATISFIED_TYPE_BOUND`, `NULLABLE_DEREF`. Neue Top-Level-Schlüsselwörter: `trait`, `impl`.

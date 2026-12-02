@@ -4,12 +4,14 @@ import de.swfdtf.parser.VJavaCoreAst.Decl;
 import de.swfdtf.parser.VJavaCoreAst.EnumDecl;
 import de.swfdtf.parser.VJavaCoreAst.ExportDecl;
 import de.swfdtf.parser.VJavaCoreAst.FunctionDecl;
+import de.swfdtf.parser.VJavaCoreAst.ImplDecl;
 import de.swfdtf.parser.VJavaCoreAst.ImportDecl;
 import de.swfdtf.parser.VJavaCoreAst.ImportItem;
 import de.swfdtf.parser.VJavaCoreAst.LetDecl;
 import de.swfdtf.parser.VJavaCoreAst.ModuleUnit;
 import de.swfdtf.parser.VJavaCoreAst.Pos;
 import de.swfdtf.parser.VJavaCoreAst.RecordDecl;
+import de.swfdtf.parser.VJavaCoreAst.TraitDecl;
 import de.swfdtf.parser.VJavaCoreAst.VariantDecl;
 import de.swfdtf.parser.VJavaDiagnostic.Code;
 
@@ -364,6 +366,11 @@ public final class VJavaModuleSystem {
                     }
                 }
                 case ExportDecl x -> exportLists.add(x);
+                case TraitDecl ignored -> {
+                    // Traits und impls werden vom Typprüfer verwaltet (kein Wertsymbol)
+                }
+                case ImplDecl ignored -> {
+                }
             }
         }
         for (ExportDecl x : exportLists) {

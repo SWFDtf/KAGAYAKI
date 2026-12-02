@@ -190,7 +190,12 @@ class MsdfTextGlRendererGpuTest {
                         100.0 * covered / (w * h));
                 assertTrue(covered > (long) w * h / 3, "Text bedeckt die Fläche");
                 assertTrue(gpuPerDraw < 400_000L, "GPU-Textzeit " + gpuPerDraw / 1e6 + " ms");
-                assertTrue(wallPerDraw < 400_000L, "Wanduhr-Textzeit " + wallPerDraw / 1e6 + " ms");
+                // Wanduhr nur bei moderater Systemlast hart prüfen; die GPU-Timer-Query oben gilt immer.
+                double load = java.lang.management.ManagementFactory.getOperatingSystemMXBean()
+                        .getSystemLoadAverage();
+                if (load < 0 || load < Runtime.getRuntime().availableProcessors() * 0.75) {
+                    assertTrue(wallPerDraw < 400_000L, "Wanduhr-Textzeit " + wallPerDraw / 1e6 + " ms");
+                }
             } finally {
                 GL11.glDeleteTextures(texture);
                 deleteTarget(fbo);

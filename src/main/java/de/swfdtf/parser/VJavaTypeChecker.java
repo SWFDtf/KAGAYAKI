@@ -9,6 +9,7 @@ import de.swfdtf.parser.VJavaCoreAst.Call;
 import de.swfdtf.parser.VJavaCoreAst.CondBranch;
 import de.swfdtf.parser.VJavaCoreAst.CtorPattern;
 import de.swfdtf.parser.VJavaCoreAst.Decl;
+import de.swfdtf.parser.VJavaCoreAst.Elvis;
 import de.swfdtf.parser.VJavaCoreAst.EnumDecl;
 import de.swfdtf.parser.VJavaCoreAst.Expr;
 import de.swfdtf.parser.VJavaCoreAst.ExprStmt;
@@ -20,24 +21,36 @@ import de.swfdtf.parser.VJavaCoreAst.FunctionDecl;
 import de.swfdtf.parser.VJavaCoreAst.FunctionTypeRef;
 import de.swfdtf.parser.VJavaCoreAst.IfExpr;
 import de.swfdtf.parser.VJavaCoreAst.IfStmt;
+import de.swfdtf.parser.VJavaCoreAst.ImplDecl;
 import de.swfdtf.parser.VJavaCoreAst.IntLit;
 import de.swfdtf.parser.VJavaCoreAst.Lambda;
 import de.swfdtf.parser.VJavaCoreAst.LetDecl;
 import de.swfdtf.parser.VJavaCoreAst.LetStmt;
+import de.swfdtf.parser.VJavaCoreAst.ListLit;
+import de.swfdtf.parser.VJavaCoreAst.ListPattern;
 import de.swfdtf.parser.VJavaCoreAst.LiteralPattern;
 import de.swfdtf.parser.VJavaCoreAst.Match;
 import de.swfdtf.parser.VJavaCoreAst.MatchArm;
+import de.swfdtf.parser.VJavaCoreAst.MethodSig;
 import de.swfdtf.parser.VJavaCoreAst.ModuleUnit;
 import de.swfdtf.parser.VJavaCoreAst.Name;
 import de.swfdtf.parser.VJavaCoreAst.NamedTypeRef;
+import de.swfdtf.parser.VJavaCoreAst.NullLit;
+import de.swfdtf.parser.VJavaCoreAst.NullableTypeRef;
 import de.swfdtf.parser.VJavaCoreAst.Param;
 import de.swfdtf.parser.VJavaCoreAst.Pattern;
 import de.swfdtf.parser.VJavaCoreAst.Pos;
 import de.swfdtf.parser.VJavaCoreAst.RecordDecl;
 import de.swfdtf.parser.VJavaCoreAst.RecordKind;
 import de.swfdtf.parser.VJavaCoreAst.ReturnStmt;
+import de.swfdtf.parser.VJavaCoreAst.SafeFieldAccess;
 import de.swfdtf.parser.VJavaCoreAst.Stmt;
 import de.swfdtf.parser.VJavaCoreAst.StringLit;
+import de.swfdtf.parser.VJavaCoreAst.TraitDecl;
+import de.swfdtf.parser.VJavaCoreAst.TupleLit;
+import de.swfdtf.parser.VJavaCoreAst.TuplePattern;
+import de.swfdtf.parser.VJavaCoreAst.TupleTypeRef;
+import de.swfdtf.parser.VJavaCoreAst.TypeParam;
 import de.swfdtf.parser.VJavaCoreAst.TypeRef;
 import de.swfdtf.parser.VJavaCoreAst.Unary;
 import de.swfdtf.parser.VJavaCoreAst.UnitLit;
@@ -96,6 +109,10 @@ public final class VJavaTypeChecker {
     private LinkedModule module;
     private Expr allowedAwait;
     private boolean occursFailure;
+    private String boundViolation;
+    private final Map<String, TraitInfo> traits = new LinkedHashMap<>();
+    private final Map<String, Set<String>> implementors = new HashMap<>();
+    private final Map<String, Map<String, Fun>> implMethods = new HashMap<>();
 
     private VJavaTypeChecker() {
         Var a = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
@@ -212,6 +229,7 @@ public final class VJavaTypeChecker {
      */
     public static Result check(LinkResult linked) {
         VJavaTypeChecker tc = new VJavaTypeChecker();
+        tc.registerPrelude();
         tc.diags.addAll(linked.diagnostics());
         for (LinkedModule m : linked.modules()) {
             tc.checkModule(m);
@@ -279,17 +297,18 @@ public final class VJavaTypeChecker {
         this.module = m;
         String mod = m.name();
         List<Decl> decls = m.unit().decls();
+        registerTraits(mod, decls);
         Map<String, AdtInfo> local = new LinkedHashMap<>();
         for (Decl d : decls) {
             if (d instanceof RecordDecl r) {
                 AdtInfo info = new AdtInfo(mod + "." + r.name(), r.name(), false, r.kind() == RecordKind.STRUCT,
                         false);
-                addTypeParams(info, r.typeParams());
+                addTypeParams(info, r.typeParamDecls());
                 local.put(r.name(), info);
                 adts.put(info.id, info);
             } else if (d instanceof EnumDecl e) {
                 AdtInfo info = new AdtInfo(mod + "." + e.name(), e.name(), true, false, e.sealed());
-                addTypeParams(info, e.typeParams());
+                addTypeParams(info, e.typeParamDecls());
                 local.put(e.name(), info);
                 adts.put(info.id, info);
             }
@@ -305,14 +324,30 @@ public final class VJavaTypeChecker {
                 }
             }
         }
+        registerImpls(decls);
         for (List<Decl> scc : valueSccs(decls)) {
             checkScc(mod, scc);
         }
     }
 
-    private void addTypeParams(AdtInfo info, List<String> names) {
-        for (int i = 0; i < names.size(); i++) {
-            info.params.add(new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE));
+    private void addTypeParams(AdtInfo info, List<TypeParam> decls) {
+        for (TypeParam tp : decls) {
+            Var v = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
+            addBounds(v, tp);
+            info.params.add(v);
+        }
+    }
+
+    /** Hängt die deklarierten Trait-Schranken an eine Typparameter-Variable (unbekannte Traits sind Fehler). */
+    private void addBounds(Var v, TypeParam tp) {
+        for (String bound : tp.bounds()) {
+            TraitInfo t = findTrait(bound);
+            if (t == null) {
+                error(Code.UNKNOWN_TYPE, "Unbekannte Trait-Schranke '" + bound + "' für Typparameter '"
+                        + tp.name() + "'", tp.pos());
+            } else {
+                v.addBound(t.id);
+            }
         }
     }
 
@@ -340,8 +375,10 @@ public final class VJavaTypeChecker {
             Sig sig;
             if (d instanceof FunctionDecl f) {
                 Map<String, VJavaType> tps = new HashMap<>();
-                for (String tp : f.typeParams()) {
-                    tps.put(tp, fresh(Constraint.NONE));
+                for (TypeParam tp : f.typeParamDecls()) {
+                    Var tv = fresh(Constraint.NONE);
+                    addBounds(tv, tp);
+                    tps.put(tp.name(), tv);
                 }
                 List<VJavaType> ps = new ArrayList<>();
                 for (Param p : f.params()) {
@@ -491,11 +528,21 @@ public final class VJavaTypeChecker {
                 }
             }
             case IfStmt i -> {
+                Env cur = env;
                 for (CondBranch b : i.branches()) {
-                    check(b.condition(), VJavaType.BOOL, env, ctx);
-                    checkBlock(b.body(), new Env(env), ctx);
+                    check(b.condition(), VJavaType.BOOL, cur, ctx);
+                    checkBlock(b.body(), new Env(narrow(cur, nonNull(b.condition(), true))), ctx);
+                    cur = narrow(cur, nonNull(b.condition(), false));
                 }
-                checkBlock(i.elseBody(), new Env(env), ctx);
+                checkBlock(i.elseBody(), new Env(cur), ctx);
+                if (i.elseBody().isEmpty() && i.branches().stream().allMatch(b -> terminates(b.body()))) {
+                    // 'if x == null: return …' → danach ist x nicht null
+                    Set<String> after = new LinkedHashSet<>();
+                    for (CondBranch b : i.branches()) {
+                        after.addAll(nonNull(b.condition(), false));
+                    }
+                    narrowInPlace(env, after);
+                }
             }
             case WhileStmt w -> {
                 check(w.condition(), VJavaType.BOOL, env, ctx);
@@ -545,8 +592,8 @@ public final class VJavaTypeChecker {
         }
         if (e instanceof IfExpr ie) {
             check(ie.condition(), VJavaType.BOOL, env, ctx);
-            check(ie.then(), exp, env, ctx);
-            check(ie.otherwise(), exp, env, ctx);
+            check(ie.then(), exp, narrow(env, nonNull(ie.condition(), true)), ctx);
+            check(ie.otherwise(), exp, narrow(env, nonNull(ie.condition(), false)), ctx);
             exprTypes.put(e, exp);
             return;
         }
@@ -556,6 +603,12 @@ public final class VJavaTypeChecker {
             return;
         }
         VJavaType actual = infer(e, env, ctx);
+        VJavaType pa = VJavaType.prune(actual);
+        if (VJavaType.isNullable(exp) && !VJavaType.isNullable(pa) && !(pa instanceof Var)) {
+            // T lässt sich implizit zu T? erweitern (nie umgekehrt)
+            expect(pa, ((Con) exp).args().get(0), e.pos(), null);
+            return;
+        }
         expect(actual, exp, e.pos(), null);
     }
 
@@ -601,9 +654,31 @@ public final class VJavaTypeChecker {
             }
             case IfExpr ie -> {
                 check(ie.condition(), VJavaType.BOOL, env, ctx);
-                VJavaType t = infer(ie.then(), env, ctx);
-                check(ie.otherwise(), t, env, ctx);
+                VJavaType t = infer(ie.then(), narrow(env, nonNull(ie.condition(), true)), ctx);
+                check(ie.otherwise(), t, narrow(env, nonNull(ie.condition(), false)), ctx);
                 yield t;
+            }
+            case NullLit ignored -> VJavaType.nullable(fresh(Constraint.NONE));
+            case SafeFieldAccess sa -> {
+                VJavaType tt = VJavaType.prune(infer(sa.target(), env, ctx));
+                VJavaType inner = VJavaType.isNullable(tt) ? ((Con) tt).args().get(0) : tt;
+                FieldRes res = fieldOf(inner, sa.field(), sa.pos());
+                yield res != null ? VJavaType.nullable(res.type) : fresh(Constraint.NONE);
+            }
+            case Elvis el -> inferElvis(el, env, ctx);
+            case TupleLit tl -> {
+                List<VJavaType> items = new ArrayList<>();
+                for (Expr item : tl.items()) {
+                    items.add(infer(item, env, ctx));
+                }
+                yield VJavaType.tuple(items);
+            }
+            case ListLit ll -> {
+                VJavaType elem = fresh(Constraint.NONE);
+                for (Expr item : ll.items()) {
+                    check(item, elem, env, ctx);
+                }
+                yield VJavaType.list(elem);
             }
             case Match m -> {
                 VJavaType t = fresh(Constraint.NONE);
@@ -629,10 +704,16 @@ public final class VJavaTypeChecker {
         switch (b.op()) {
             case "&&", "||" -> {
                 check(b.left(), VJavaType.BOOL, env, ctx);
-                check(b.right(), VJavaType.BOOL, env, ctx);
+                // Smart Cast: rechts von '&&' gilt 'x != null', rechts von '||' gilt 'x == null'
+                check(b.right(), VJavaType.BOOL, narrow(env, nonNull(b.left(), b.op().equals("&&"))), ctx);
                 return VJavaType.BOOL;
             }
             case "==", "!=" -> {
+                if (b.left() instanceof NullLit || b.right() instanceof NullLit) {
+                    infer(b.left(), env, ctx);
+                    infer(b.right(), env, ctx);
+                    return VJavaType.BOOL;
+                }
                 VJavaType t = infer(b.left(), env, ctx);
                 check(b.right(), t, env, ctx);
                 return VJavaType.BOOL;
@@ -660,6 +741,11 @@ public final class VJavaTypeChecker {
 
     private VJavaType inferCall(Call c, Env env, Ctx ctx) {
         VJavaType callee = VJavaType.prune(infer(c.callee(), env, ctx));
+        if (VJavaType.isNullable(callee)) {
+            error(Code.NULLABLE_DEREF, "Aufruf eines Werts vom Typ '" + VJavaType.show(callee)
+                    + "' ohne Null-Prüfung", c.pos());
+            callee = VJavaType.prune(((Con) callee).args().get(0));
+        }
         if (callee instanceof Var) {
             List<VJavaType> ps = new ArrayList<>();
             for (int i = 0; i < c.args().size(); i++) {
@@ -700,9 +786,42 @@ public final class VJavaTypeChecker {
             }
             return globalType(lk.symbol(), fa.pos());
         }
-        VJavaType tt = infer(fa.target(), env, ctx);
+        VJavaType tt = VJavaType.prune(infer(fa.target(), env, ctx));
+        if (VJavaType.isNullable(tt)) {
+            nullableDeref(tt, fa.field(), fa.pos());
+            tt = VJavaType.prune(((Con) tt).args().get(0));
+        }
+        Fun method = methodOf(tt, fa.field());
+        if (method != null) {
+            return method;
+        }
         FieldRes res = fieldOf(tt, fa.field(), fa.pos());
         return res != null ? res.type : fresh(Constraint.NONE);
+    }
+
+    private void nullableDeref(VJavaType nullableType, String member, Pos pos) {
+        error(Code.NULLABLE_DEREF, "Zugriff auf '." + member + "' von '" + VJavaType.show(nullableType)
+                + "' ohne Null-Prüfung (mit '?.', '?:' oder 'if x != null:' absichern)", pos);
+    }
+
+    private VJavaType inferElvis(Elvis el, Env env, Ctx ctx) {
+        VJavaType lt = VJavaType.prune(infer(el.left(), env, ctx));
+        if (lt instanceof Var) {
+            expect(lt, VJavaType.nullable(fresh(Constraint.NONE)), el.pos(), "Elvis-Operator");
+            lt = VJavaType.prune(lt);
+        }
+        if (!VJavaType.isNullable(lt)) {
+            check(el.right(), lt, env, ctx);
+            return lt;
+        }
+        VJavaType inner = ((Con) lt).args().get(0);
+        VJavaType rt = VJavaType.prune(infer(el.right(), env, ctx));
+        if (VJavaType.isNullable(rt)) {
+            expect(((Con) rt).args().get(0), inner, el.right().pos(), "Elvis-Operator");
+            return rt;
+        }
+        expect(rt, inner, el.right().pos(), "Elvis-Operator");
+        return inner;
     }
 
     private record FieldRes(VJavaType type, AdtInfo owner) {
@@ -710,6 +829,10 @@ public final class VJavaTypeChecker {
 
     private FieldRes fieldOf(VJavaType targetType, String field, Pos pos) {
         VJavaType tt = VJavaType.prune(targetType);
+        if (VJavaType.isNullable(tt)) {
+            nullableDeref(tt, field, pos);
+            tt = VJavaType.prune(((Con) tt).args().get(0));
+        }
         if (tt instanceof Var) {
             List<AdtInfo> candidates = new ArrayList<>();
             for (AdtInfo info : adts.values()) {
@@ -754,7 +877,12 @@ public final class VJavaTypeChecker {
         for (MatchArm arm : m.arms()) {
             Env armEnv = new Env(env);
             checkPattern(arm.pattern(), st, armEnv, ctx);
-            check(arm.body(), result, armEnv, ctx);
+            Env bodyEnv = armEnv;
+            if (arm.guard() != null) {
+                check(arm.guard(), VJavaType.BOOL, armEnv, ctx);
+                bodyEnv = narrow(armEnv, nonNull(arm.guard(), true));
+            }
+            check(arm.body(), result, bodyEnv, ctx);
         }
         checkExhaustive(m, st);
     }
@@ -765,6 +893,26 @@ public final class VJavaTypeChecker {
             }
             case BindPattern b -> env.define(b.name(), Scheme.mono(t), false);
             case LiteralPattern l -> check(l.literal(), t, env, ctx);
+            case TuplePattern tp -> {
+                List<VJavaType> items = new ArrayList<>();
+                for (int i = 0; i < tp.items().size(); i++) {
+                    items.add(fresh(Constraint.NONE));
+                }
+                expect(VJavaType.tuple(items), t, tp.pos(), "Tupelmuster");
+                for (int i = 0; i < tp.items().size(); i++) {
+                    checkPattern(tp.items().get(i), items.get(i), env, ctx);
+                }
+            }
+            case ListPattern lp -> {
+                VJavaType elem = fresh(Constraint.NONE);
+                expect(VJavaType.list(elem), t, lp.pos(), "Listenmuster");
+                for (Pattern item : lp.items()) {
+                    checkPattern(item, elem, env, ctx);
+                }
+                if (lp.rest() != null) {
+                    env.define(lp.rest(), Scheme.mono(VJavaType.list(elem)), false);
+                }
+            }
             case CtorPattern c -> {
                 CtorInfo ctor = lookupCtor(c.name(), c.pos());
                 if (ctor == null) {
@@ -803,19 +951,42 @@ public final class VJavaTypeChecker {
 
     private void checkExhaustive(Match m, VJavaType scrutineeType) {
         Set<String> covered = new HashSet<>();
+        Set<String> partial = new HashSet<>();
+        boolean emptyList = false;
+        int minRest = Integer.MAX_VALUE;
         for (MatchArm arm : m.arms()) {
+            if (arm.guard() != null) {
+                continue; // ein Guard kann fehlschlagen: zählt nie zur Abdeckung
+            }
             Pattern p = arm.pattern();
             if (p instanceof WildcardPattern || p instanceof BindPattern) {
                 return;
             }
-            if (p instanceof CtorPattern c && allIrrefutable(c.args())) {
-                covered.add(c.name());
+            if (p instanceof TuplePattern t && allIrrefutable(t.items())) {
+                return;
+            }
+            if (p instanceof CtorPattern c) {
+                if (allIrrefutable(c.args())) {
+                    covered.add(c.name());
+                } else {
+                    partial.add(c.name());
+                }
             }
             if (p instanceof LiteralPattern l && l.literal() instanceof BoolLit bl) {
                 covered.add(String.valueOf(bl.value()));
             }
+            if (p instanceof ListPattern lp && allIrrefutable(lp.items())) {
+                if (lp.hasRest()) {
+                    minRest = Math.min(minRest, lp.items().size());
+                } else if (lp.items().isEmpty()) {
+                    emptyList = true;
+                }
+            }
         }
         VJavaType st = VJavaType.prune(scrutineeType);
+        if (st instanceof Con lc && lc.id().equals(VJavaType.LIST) && (minRest == 0 || emptyList && minRest <= 1)) {
+            return;
+        }
         if (st.equals(VJavaType.BOOL) && covered.contains("true") && covered.contains("false")) {
             return;
         }
@@ -831,7 +1002,8 @@ public final class VJavaTypeChecker {
                 return;
             }
             String msg = "match über '" + info.display + "' deckt nicht ab: " + String.join(", ", missing);
-            if (info.sealed) {
+            boolean onlyPartial = partial.containsAll(missing);
+            if (info.sealed && !onlyPartial) {
                 error(Code.NON_EXHAUSTIVE_MATCH, msg, m.pos());
             } else {
                 diags.add(VJavaDiagnostic.warning(Code.NON_EXHAUSTIVE_MATCH, msg, m.pos()));
@@ -847,6 +1019,9 @@ public final class VJavaTypeChecker {
             if (p instanceof WildcardPattern || p instanceof BindPattern) {
                 continue;
             }
+            if (p instanceof TuplePattern t && allIrrefutable(t.items())) {
+                continue;
+            }
             if (p instanceof CtorPattern c) {
                 Lookup lk = module.lookupValue(c.name());
                 if (lk.found() && lk.symbol().kind() == SymbolKind.CONSTRUCTOR && allIrrefutable(c.args())) {
@@ -856,6 +1031,292 @@ public final class VJavaTypeChecker {
             return false;
         }
         return true;
+    }
+
+    // ---- Traits, Schranken & Null-Safety-Hilfen ----
+
+    /** Methode eines Traits: Parameternamen und Funktionstyp mit {@code Self} als Variable. */
+    private record TraitMethod(String name, List<String> paramNames, Var self, Fun type) {
+    }
+
+    private static final class TraitInfo {
+        private final String id;
+        private final String name;
+        private final List<TraitMethod> methods = new ArrayList<>();
+
+        TraitInfo(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+    }
+
+    private static final String PRELUDE = String.join("\n",
+            "trait Comparable:",
+            "    def compare(other: Self) -> Int",
+            "",
+            "trait Clone:",
+            "    def clone() -> Self",
+            "",
+            "impl Comparable for Int:",
+            "    def compare(other: Int) -> Int",
+            "",
+            "impl Comparable for Float:",
+            "    def compare(other: Float) -> Int",
+            "",
+            "impl Comparable for String:",
+            "    def compare(other: String) -> Int",
+            "",
+            "impl Clone for Int:",
+            "    def clone() -> Int",
+            "",
+            "impl Clone for Float:",
+            "    def clone() -> Float",
+            "",
+            "impl Clone for Bool:",
+            "    def clone() -> Bool",
+            "",
+            "impl Clone for String:",
+            "    def clone() -> String",
+            "");
+
+    /** Registriert die eingebauten Traits {@code Comparable} und {@code Clone} samt Implementierungen. */
+    private void registerPrelude() {
+        List<Decl> decls = VJavaCoreParser.parse("<prelude>", PRELUDE).decls();
+        module = null;
+        registerTraits("prelude", decls);
+        registerImpls(decls);
+    }
+
+    private void registerTraits(String mod, List<Decl> decls) {
+        for (Decl d : decls) {
+            if (d instanceof TraitDecl t) {
+                TraitInfo info = new TraitInfo(mod + "." + t.name(), t.name());
+                if (traits.putIfAbsent(info.id, info) != null) {
+                    error(Code.DUPLICATE_SYMBOL, "Trait '" + t.name() + "' ist mehrfach deklariert", t.pos());
+                    continue;
+                }
+                for (MethodSig sig : t.methods()) {
+                    Var self = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
+                    Fun type = methodType(sig, Map.of("Self", self));
+                    info.methods.add(new TraitMethod(sig.name(), paramNames(sig), self, type));
+                }
+            }
+        }
+    }
+
+    private static List<String> paramNames(MethodSig sig) {
+        List<String> names = new ArrayList<>();
+        for (Param p : sig.params()) {
+            names.add(p.name());
+        }
+        return names;
+    }
+
+    private Fun methodType(MethodSig sig, Map<String, VJavaType> typeParams) {
+        List<VJavaType> ps = new ArrayList<>();
+        for (Param p : sig.params()) {
+            ps.add(p.type() != null ? resolveType(p.type(), typeParams) : fresh(Constraint.NONE));
+        }
+        VJavaType ret = sig.returnType() != null ? resolveType(sig.returnType(), typeParams) : VJavaType.UNIT;
+        return new Fun(ps, ret);
+    }
+
+    private void registerImpls(List<Decl> decls) {
+        for (Decl d : decls) {
+            if (!(d instanceof ImplDecl impl)) {
+                continue;
+            }
+            TraitInfo trait = findTrait(impl.traitName());
+            if (trait == null) {
+                error(Code.UNKNOWN_TYPE, "Unbekannter Trait '" + impl.traitName() + "'", impl.pos());
+                continue;
+            }
+            VJavaType target = VJavaType.prune(resolveType(impl.target(), Map.of()));
+            if (!(target instanceof Con con)) {
+                error(Code.TYPE_MISMATCH, "impl " + trait.name + " benötigt einen konkreten Zieltyp", impl.pos());
+                continue;
+            }
+            Map<String, Fun> provided = new LinkedHashMap<>();
+            for (MethodSig sig : impl.methods()) {
+                provided.put(sig.name(), methodType(sig, Map.of("Self", con)));
+            }
+            List<String> missing = new ArrayList<>();
+            for (TraitMethod tm : trait.methods) {
+                Fun expected = (Fun) substitute(tm.type, selfMap(tm, con));
+                Fun actual = provided.get(tm.name);
+                if (actual == null || !VJavaType.show(actual).equals(VJavaType.show(expected))) {
+                    missing.add(render(tm, con));
+                }
+            }
+            if (!missing.isEmpty()) {
+                error(Code.UNSATISFIED_TYPE_BOUND, "impl " + trait.name + " für '" + VJavaType.show(con)
+                        + "' ist unvollständig; fehlende Signatur: " + String.join("; ", missing), impl.pos());
+                continue;
+            }
+            implementors.computeIfAbsent(trait.id, k -> new HashSet<>()).add(con.id());
+            implMethods.computeIfAbsent(con.id(), k -> new LinkedHashMap<>()).putAll(provided);
+        }
+    }
+
+    private static Map<Var, VJavaType> selfMap(TraitMethod tm, VJavaType self) {
+        Map<Var, VJavaType> m = new IdentityHashMap<>();
+        m.put(tm.self, self);
+        return m;
+    }
+
+    /** Signatur-Text einer Trait-Methode für einen Implementierer, z. B. {@code def compare(other: Box) -> Int}. */
+    private String render(TraitMethod tm, VJavaType self) {
+        Fun f = (Fun) substitute(tm.type, selfMap(tm, self));
+        StringBuilder sb = new StringBuilder("def ").append(tm.name).append('(');
+        for (int i = 0; i < f.params().size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(tm.paramNames.get(i)).append(": ").append(VJavaType.show(f.params().get(i)));
+        }
+        sb.append(')');
+        if (!VJavaType.UNIT.equals(VJavaType.prune(f.result()))) {
+            sb.append(" -> ").append(VJavaType.show(f.result()));
+        }
+        return sb.toString();
+    }
+
+    private TraitInfo findTrait(String name) {
+        if (module != null) {
+            TraitInfo local = traits.get(module.name() + "." + name);
+            if (local != null) {
+                return local;
+            }
+        }
+        TraitInfo builtin = traits.get("prelude." + name);
+        if (builtin != null) {
+            return builtin;
+        }
+        for (TraitInfo t : traits.values()) {
+            if (t.name.equals(name)) {
+                return t;
+            }
+        }
+        return null;
+    }
+
+    private boolean satisfies(String traitId, VJavaType type) {
+        VJavaType t = VJavaType.prune(type);
+        if (t instanceof Var v) {
+            return v.bounds().contains(traitId);
+        }
+        return t instanceof Con c && implementors.getOrDefault(traitId, Set.of()).contains(c.id());
+    }
+
+    private String violationMessage(String traitId, VJavaType type) {
+        TraitInfo trait = traits.get(traitId);
+        List<String> sigs = new ArrayList<>();
+        for (TraitMethod tm : trait.methods) {
+            sigs.add(render(tm, type));
+        }
+        return "Typ '" + VJavaType.show(type) + "' erfüllt die Schranke '" + trait.name
+                + "' nicht; fehlende Signatur: " + String.join("; ", sigs);
+    }
+
+    /** Prüft explizite Typargumente gegen die Schranken des Typparameters (offene Variablen erben die Schranke). */
+    private void requireBounds(VJavaType arg, Var param, Pos pos) {
+        for (String bound : param.bounds()) {
+            VJavaType a = VJavaType.prune(arg);
+            if (a instanceof Var v) {
+                v.addBound(bound);
+            } else if (!satisfies(bound, a)) {
+                error(Code.UNSATISFIED_TYPE_BOUND, violationMessage(bound, a), pos);
+            }
+        }
+    }
+
+    /** Typ einer über {@code impl} bzw. Schranke verfügbaren Methode oder {@code null}. */
+    private Fun methodOf(VJavaType target, String name) {
+        VJavaType t = VJavaType.prune(target);
+        if (t instanceof Con c) {
+            Map<String, Fun> methods = implMethods.get(c.id());
+            return methods != null ? methods.get(name) : null;
+        }
+        if (t instanceof Var v) {
+            for (String bound : v.bounds()) {
+                for (TraitMethod tm : traits.get(bound).methods) {
+                    if (tm.name.equals(name)) {
+                        return (Fun) substitute(tm.type, selfMap(tm, v));
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Variablen, die unter der Bedingung {@code cond} (wahr bzw. falsch) sicher nicht {@code null} sind. */
+    private static Set<String> nonNull(Expr cond, boolean whenTrue) {
+        Set<String> out = new LinkedHashSet<>();
+        switch (cond) {
+            case Binary b when b.op().equals("!=") || b.op().equals("==") -> {
+                String name = null;
+                if (b.left() instanceof Name n && b.right() instanceof NullLit) {
+                    name = n.name();
+                } else if (b.right() instanceof Name n && b.left() instanceof NullLit) {
+                    name = n.name();
+                }
+                if (name != null && whenTrue == b.op().equals("!=")) {
+                    out.add(name);
+                }
+            }
+            case Binary b when b.op().equals("&&") && whenTrue -> {
+                out.addAll(nonNull(b.left(), true));
+                out.addAll(nonNull(b.right(), true));
+            }
+            case Binary b when b.op().equals("||") && !whenTrue -> {
+                out.addAll(nonNull(b.left(), false));
+                out.addAll(nonNull(b.right(), false));
+            }
+            case Unary u when u.op().equals("!") -> out.addAll(nonNull(u.operand(), !whenTrue));
+            default -> {
+            }
+        }
+        return out;
+    }
+
+    /** Neue Umgebung, in der die genannten unveränderlichen optionalen Bindungen auf {@code T} verengt sind. */
+    private Env narrow(Env env, Set<String> names) {
+        if (names.isEmpty()) {
+            return env;
+        }
+        Env inner = new Env(env);
+        narrowInPlace(inner, names);
+        return inner;
+    }
+
+    private static void narrowInPlace(Env env, Set<String> names) {
+        for (String n : names) {
+            Binding b = env.lookup(n);
+            if (b == null || b.mutable || !b.scheme.quantified().isEmpty()
+                    || !VJavaType.isNullable(b.scheme.body())) {
+                continue;
+            }
+            env.define(n, Scheme.mono(((Con) VJavaType.prune(b.scheme.body())).args().get(0)), false);
+        }
+    }
+
+    private static boolean terminates(List<Stmt> body) {
+        if (body.isEmpty()) {
+            return false;
+        }
+        Stmt last = body.get(body.size() - 1);
+        if (last instanceof ReturnStmt) {
+            return true;
+        }
+        if (last instanceof IfStmt i && !i.elseBody().isEmpty() && terminates(i.elseBody())) {
+            for (CondBranch b : i.branches()) {
+                if (!terminates(b.body())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     // ---- Namensauflösung ----
@@ -906,6 +1367,16 @@ public final class VJavaTypeChecker {
     }
 
     private VJavaType resolveType(TypeRef ref, Map<String, VJavaType> typeParams) {
+        if (ref instanceof NullableTypeRef nt) {
+            return VJavaType.nullable(resolveType(nt.inner(), typeParams));
+        }
+        if (ref instanceof TupleTypeRef tt) {
+            List<VJavaType> items = new ArrayList<>();
+            for (TypeRef item : tt.items()) {
+                items.add(resolveType(item, typeParams));
+            }
+            return VJavaType.tuple(items);
+        }
         if (ref instanceof FunctionTypeRef f) {
             List<VJavaType> ps = new ArrayList<>();
             for (TypeRef p : f.params()) {
@@ -944,6 +1415,14 @@ public final class VJavaTypeChecker {
         }
         Lookup lk = n.qualifier() == null ? module.lookupType(n.name())
                 : module.lookupQualifiedType(n.qualifier(), n.name());
+        if (!lk.found() && n.qualifier() == null && n.name().equals(VJavaType.LIST)) {
+            // eingebauter Listentyp; eine benutzerdefinierte Deklaration 'List' hat Vorrang
+            if (args.size() != 1) {
+                error(Code.ARITY_MISMATCH, "List erwartet genau ein Typargument", n.pos());
+                return fresh(Constraint.NONE);
+            }
+            return VJavaType.list(args.get(0));
+        }
         if (!lk.found()) {
             reportLookup(new Lookup(null, lk.error() == Code.UNKNOWN_SYMBOL ? Code.UNKNOWN_TYPE : lk.error()),
                     (n.qualifier() != null ? n.qualifier() + "." : "") + n.name(), n.pos());
@@ -962,6 +1441,9 @@ public final class VJavaTypeChecker {
             }
             return info.type(fixed);
         }
+        for (int i = 0; i < args.size(); i++) {
+            requireBounds(args.get(i), info.params.get(i), n.pos());
+        }
         return info.type(args);
     }
 
@@ -973,8 +1455,21 @@ public final class VJavaTypeChecker {
 
     private void expect(VJavaType actual, VJavaType expected, Pos pos, String context) {
         occursFailure = false;
+        boundViolation = null;
         if (!unify(actual, expected)) {
             String where = context != null ? " (" + context + ")" : "";
+            if (boundViolation != null) {
+                error(Code.UNSATISFIED_TYPE_BOUND, boundViolation + where, pos);
+                return;
+            }
+            VJavaType pa = VJavaType.prune(actual);
+            VJavaType pe = VJavaType.prune(expected);
+            if (VJavaType.isNullable(pa) && !VJavaType.isNullable(pe)
+                    && unify(((Con) pa).args().get(0), pe)) {
+                error(Code.NULLABLE_DEREF, "Wert vom Typ '" + VJavaType.show(pa) + "' wird ohne Null-Prüfung als '"
+                        + VJavaType.show(pe) + "' verwendet (mit '?:' oder 'if x != null:' absichern)" + where, pos);
+                return;
+            }
             if (occursFailure) {
                 error(Code.INFINITE_TYPE, "Unendlicher Typ: " + VJavaType.show(actual) + " = "
                         + VJavaType.show(expected) + where, pos);
@@ -1024,6 +1519,9 @@ public final class VJavaTypeChecker {
 
     private boolean bindVar(Var v, VJavaType t) {
         if (t instanceof Var tv) {
+            for (String bound : v.bounds()) {
+                tv.addBound(bound);
+            }
             tv.setConstraint(tv.constraint().merge(v.constraint()));
             tv.setLevel(Math.min(tv.level(), v.level()));
             v.bind(tv);
@@ -1037,6 +1535,14 @@ public final class VJavaTypeChecker {
             return false;
         }
         adjustLevels(t, v.level());
+        for (String bound : v.bounds()) {
+            if (!satisfies(bound, t)) {
+                // trotzdem binden, damit weitere Argumente keinen Folgefehler melden
+                v.bind(t);
+                boundViolation = violationMessage(bound, t);
+                return false;
+            }
+        }
         v.bind(t);
         return true;
     }
@@ -1111,7 +1617,11 @@ public final class VJavaTypeChecker {
         }
         Map<Var, VJavaType> subst = new IdentityHashMap<>();
         for (Var q : s.quantified()) {
-            subst.put(q, fresh(q.constraint()));
+            Var nv = fresh(q.constraint());
+            for (String bound : q.bounds()) {
+                nv.addBound(bound);
+            }
+            subst.put(q, nv);
         }
         return substitute(s.body(), subst);
     }
@@ -1285,10 +1795,28 @@ public final class VJavaTypeChecker {
             case Match m -> {
                 collectRefs(m.scrutinee(), out);
                 for (MatchArm a : m.arms()) {
+                    if (a.guard() != null) {
+                        collectRefs(a.guard(), out);
+                    }
                     collectRefs(a.body(), out);
                 }
             }
             case Await a -> collectRefs(a.operand(), out);
+            case SafeFieldAccess sa -> collectRefs(sa.target(), out);
+            case Elvis el -> {
+                collectRefs(el.left(), out);
+                collectRefs(el.right(), out);
+            }
+            case TupleLit tl -> {
+                for (Expr item : tl.items()) {
+                    collectRefs(item, out);
+                }
+            }
+            case ListLit ll -> {
+                for (Expr item : ll.items()) {
+                    collectRefs(item, out);
+                }
+            }
             default -> {
             }
         }

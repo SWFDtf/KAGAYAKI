@@ -2,12 +2,14 @@ package de.swfdtf.state;
 
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -17,6 +19,11 @@ import java.util.function.Consumer;
  * <p>Thread-safe across gameplay, script runtime, and UI rendering threads. Duplicate
  * unlock requests for an already unlocked achievement are ignored so toast notifications
  * are never emitted more than once across sessions.</p>
+ *
+ * <p>{@code #4051}: zusätzlich inkrementelle Fortschrittszähler ({@link #registerCounter}, {@link #addProgress}),
+ * sofortige Trigger-Bedingungen ({@link #registerTrigger}, {@link #evaluateTriggers}), Unlock-Zeitstempel
+ * ({@link #unlockTime}) und eine account-weite Profil-Datei ({@link #attachProfile}), die unabhängig von
+ * Save-Slots bestehen bleibt.</p>
  */
 public class AchievementManager {
 
@@ -74,6 +81,11 @@ public class AchievementManager {
     private final Deque<AchievementToast> toastQueue = new ArrayDeque<>();
     private Consumer<AchievementToast> onUnlockListener;
     private AchievementBackend backend = new AchievementBackend.OfflineAchievementBackend();
+    private final Map<String, Long> counterTargets = new LinkedHashMap<>();
+    private final Map<String, Long> counters = new LinkedHashMap<>();
+    private final Map<String, BooleanSupplier> triggers = new LinkedHashMap<>();
+    private final Map<String, Instant> unlockTimes = new LinkedHashMap<>();
+    private AchievementProfileStore profile;
 
     /**
      * Creates an {@link AchievementManager} backed by the specified persistent store.
@@ -131,15 +143,20 @@ public class AchievementManager {
         Consumer<AchievementToast> listenerSnapshot;
         AchievementBackend backendSnapshot;
         synchronized (this) {
-            if (persistentAccess.isAchievementUnlocked(id)) {
+            if (isUnlockedLocked(id)) {
                 return false;
             }
+            Instant now = Instant.now();
+            if (profile != null) {
+                profile.unlock(id, now);
+            }
             persistentAccess.unlockAchievement(id);
+            unlockTimes.put(id, now);
             AchievementDef def = definitions.get(id);
             if (def == null) {
                 def = new AchievementDef(id, id, "", "", false);
             }
-            toast = new AchievementToast(def, Instant.now());
+            toast = new AchievementToast(def, now);
             toastQueue.addLast(toast);
             listenerSnapshot = this.onUnlockListener;
             backendSnapshot = this.backend;
@@ -160,7 +177,11 @@ public class AchievementManager {
      * @return {@code true} if unlocked
      */
     public synchronized boolean isUnlocked(String id) {
-        return id != null && !id.isBlank() && persistentAccess.isAchievementUnlocked(id);
+        return id != null && !id.isBlank() && isUnlockedLocked(id);
+    }
+
+    private boolean isUnlockedLocked(String id) {
+        return (profile != null && profile.isUnlocked(id)) || persistentAccess.isAchievementUnlocked(id);
     }
 
     /**
@@ -189,7 +210,7 @@ public class AchievementManager {
     public synchronized int getUnlockedCount() {
         int count = 0;
         for (String id : definitions.keySet()) {
-            if (persistentAccess.isAchievementUnlocked(id)) {
+            if (isUnlockedLocked(id)) {
                 count++;
             }
         }
@@ -212,5 +233,138 @@ public class AchievementManager {
      */
     public synchronized void setOnUnlockListener(Consumer<AchievementToast> listener) {
         this.onUnlockListener = listener;
+    }
+
+    /**
+     * Bindet die account-weite Profil-Datei ({@code #4051}). Bereits im Profil freigeschaltete Achievements
+     * gelten sofort als freigeschaltet (und werden nie erneut gemeldet), Fortschrittszähler werden geladen;
+     * bisher nur im {@link PersistentAccess} stehende Unlocks werden ins Profil übernommen.
+     *
+     * @param store geöffnetes Profil
+     */
+    public synchronized void attachProfile(AchievementProfileStore store) {
+        this.profile = Objects.requireNonNull(store, "store");
+        for (String id : persistentAccess.getUnlockedAchievements()) {
+            Instant at = unlockTimes.getOrDefault(id, Instant.now());
+            profile.unlock(id, at);
+        }
+        for (String id : counterTargets.keySet()) {
+            counters.put(id, profile.progress(id));
+        }
+    }
+
+    /**
+     * Registriert ein Zähler-Achievement, das beim Erreichen von {@code target} automatisch freigeschaltet wird.
+     *
+     * @param id     Achievement-ID
+     * @param target Zielwert (&gt; 0)
+     */
+    public synchronized void registerCounter(String id, long target) {
+        if (id == null || id.isBlank() || target <= 0) {
+            throw new IllegalArgumentException("counter needs a non-blank id and a positive target");
+        }
+        counterTargets.put(id, target);
+        counters.put(id, profile != null ? profile.progress(id) : 0L);
+    }
+
+    /**
+     * Erhöht den Fortschrittszähler eines Achievements (im Profil persistiert) und schaltet es beim Erreichen
+     * des Ziels frei. Bei bereits freigeschalteten Achievements ändert sich nichts.
+     *
+     * @param id    Achievement-ID (muss via {@link #registerCounter} registriert sein)
+     * @param delta Zuwachs (&ge; 0)
+     * @return Zählerstand nach dem Aufruf
+     */
+    public long addProgress(String id, long delta) {
+        if (delta < 0) {
+            throw new IllegalArgumentException("delta must not be negative");
+        }
+        boolean reached;
+        long value;
+        synchronized (this) {
+            Long target = counterTargets.get(id);
+            if (target == null) {
+                throw new IllegalArgumentException("no counter registered for " + id);
+            }
+            value = counters.getOrDefault(id, 0L);
+            if (isUnlockedLocked(id)) {
+                return value;
+            }
+            value = Math.min(target, value + delta);
+            counters.put(id, value);
+            if (profile != null) {
+                profile.setProgress(id, value);
+            }
+            reached = value >= target;
+        }
+        if (reached) {
+            unlock(id);
+        }
+        return value;
+    }
+
+    /**
+     * Aktueller Fortschrittszähler eines Achievements.
+     *
+     * @param id Achievement-ID
+     * @return Zählerstand (0, wenn kein Zähler registriert)
+     */
+    public synchronized long getProgress(String id) {
+        return counters.getOrDefault(id, 0L);
+    }
+
+    /**
+     * Registriert eine sofortige Trigger-Bedingung: sobald sie bei {@link #evaluateTriggers()} {@code true}
+     * liefert, wird das Achievement freigeschaltet.
+     *
+     * @param id        Achievement-ID
+     * @param condition Bedingung (muss nebenwirkungsfrei und schnell sein)
+     */
+    public synchronized void registerTrigger(String id, BooleanSupplier condition) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("achievement id must not be blank");
+        }
+        triggers.put(id, Objects.requireNonNull(condition, "condition"));
+    }
+
+    /**
+     * Wertet alle Trigger-Bedingungen noch nicht freigeschalteter Achievements aus.
+     *
+     * @return Anzahl der dabei neu freigeschalteten Achievements
+     */
+    public int evaluateTriggers() {
+        List<String> candidates = new ArrayList<>();
+        List<BooleanSupplier> conditions = new ArrayList<>();
+        synchronized (this) {
+            for (Map.Entry<String, BooleanSupplier> e : triggers.entrySet()) {
+                if (!isUnlockedLocked(e.getKey())) {
+                    candidates.add(e.getKey());
+                    conditions.add(e.getValue());
+                }
+            }
+        }
+        int unlocked = 0;
+        for (int i = 0; i < candidates.size(); i++) {
+            if (conditions.get(i).getAsBoolean() && unlock(candidates.get(i))) {
+                unlocked++;
+            }
+        }
+        return unlocked;
+    }
+
+    /**
+     * Zeitpunkt der Freischaltung (aus dem Profil, sonst aus dieser Sitzung).
+     *
+     * @param id Achievement-ID
+     * @return Zeitstempel oder leer, wenn nicht (mit bekanntem Zeitpunkt) freigeschaltet
+     */
+    public synchronized Optional<Instant> unlockTime(String id) {
+        if (profile != null) {
+            Optional<Instant> fromProfile = profile.unlockTime(id);
+            if (fromProfile.isPresent()) {
+                return fromProfile;
+            }
+        }
+        return Optional.ofNullable(unlockTimes.get(id));
     }
 }

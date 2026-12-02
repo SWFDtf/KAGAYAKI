@@ -62,7 +62,8 @@ dependencies {
 }
 
 tasks.named('compileTestJava') {
-    options.compilerArgs += ['-processor', 'de.swfdtf.state.SchemaRegistryCompiler']
+    options.compilerArgs += ['-processor',
+            'de.swfdtf.state.SchemaRegistryCompiler,de.swfdtf.state.ReplicatedFieldCompiler']
 }
 
 sourceSets {

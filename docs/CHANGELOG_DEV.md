@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 10 Rest + P1-11] state: Kalender, Achievements, Netcode; parser: Generics, Null-Safety, Pattern Matching (#4050, #4051, #5034, #5035, #5037, #5038, #5043, #5048, #5051, #1028–#1030)
+
+* **Gameplay-State (`#4050`, `#4051`)**: `WorldClock` (Tagesabschnitte, Kalender, Zeitfenster-Callbacks), `AchievementManager` + `AchievementProfileStore` (separate Profil-Datei, überlebt Slot-Löschung).
+* **Netcode (`#5034`, `#5035`, `#5037`, `#5038`, `#5043`, `#5048`, `#5051`)**: `SnapshotReplicator` (83,3 % Ersparnis), `@Replicated` + `ReplicatedFieldCompiler` (Annotation-Prozessor, `ownerOnly`), `PredictionReconciler`, `InterpolationBuffer`, `DesyncDetector`, `NetEntityRegistry`, `InterestGrid` (≥ 90 % Ersparnis).
+* **Parser (`#1028`–`#1030`)**: Trait-Bounds mit `UNSATISFIED_TYPE_BOUND`, `T?`/`NULLABLE_DEREF` mit Smart Casts, Destructuring + `when`-Guards. Offen aus den Beschreibungen: Varianz-Subtyping, generische Interfaces, Record-Feldnamen-Muster, volle Erschöpfungsmatrix.
+
+---
+
 ## [P1-Welle 9 Rest + P1-10] state: Kryptografie, Rotation, WAL, Schema-Evolution, Streaming-Saves, Quests, Fraktionen (#2240–#2243, #2248, #2250, #2251, #4041–#4043, #4048; offen: #2249)
 
 * **Sicherheit (`#2240`–`#2243`)**: `Argon2id` + `Blake2b` (RFC-Vektoren) und `KeyDerivationVault` (abseits des Render-Threads, Test-Keyring auf CI), `Ed25519SaveManifestSigner`, `SegmentedAeadStream` (ChaCha20-Poly1305, `StreamTamperException`), `KeyedSaveContainer` + `KeyRotationMigrator` (Copy-Verify-Swap).

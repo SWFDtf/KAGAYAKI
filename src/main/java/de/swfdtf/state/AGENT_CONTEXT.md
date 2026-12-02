@@ -74,6 +74,9 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `CrossSaveCipher` | `final class` | Cross-Save-Umschlag `KXS1` (Klartext-Header als AAD, 24-Byte-Nonce, HKDF-abgeleiteter Schlüssel); jede Manipulation → `AEADBadTagException` (`#2226`). |
 | `LocalizationAdvancedServices` | `final class` | Regionale Fallback-Ketten (`de_AT -> de -> default`), kulturabhängige Zeitstempel-Formatierung, Drop-In-`tl/<lang>/`-Packs, lokalisierte Asset-Swaps, idempotente Kontext-Extraktion, BOM/Windows-1252-Decode, Glossary-Consistency-Audit und `LocalizedMetadataRegistry`. |
 | `CloudSyncManifest` | `final class` | Deterministische plattformübergreifende Cloud-Sync-Manifeste mit relativen Unix-Pfaden, UTF-8-JSON, SHA-256-Prüfsummen und UTC-ISO-8601-Zeitstempeln (`#0530`). |
+| `DesyncDetector` | `final class` | P1-Welle 11 (`#5043`): Peers tauschen alle `interval` Ticks eine `Checksum(tick, hash)` aus (Hash über rohe Float-Bits, `hashFloats`), `receive` vergleicht auch vorab eingetroffene Prüfsummen; `Desync` meldet Prüfpunkt und letzten gemeinsamen Prüfpunkt, `localHistory`/`resolve` ermitteln daraus den exakten ersten abweichenden Tick. |
+| `NetEntityRegistry` | `final class` | P1-Welle 11 (`#5048`): netzwerkweit eindeutige 64-Bit-IDs (`peerId << 32 \| Sequenz`), `NetEntity(id, prefab, initialState)`, binäre Spawn-/Despawn-Nachrichten (`encodeSpawn`/`encodeDespawn`), `apply` (idempotent, Prefab-Katalog-Prüfung), `snapshotMessages` für späte Beitritte. |
+| `InterestGrid` | `final class` | P1-Welle 11 (`#5051`): gleichmäßiges Raster, Betrachter mit Radius und Sichtbarkeitsgruppen-Maske (`relevant`), Prioritätsakkumulation je (Client, Entität) unter Byte-Budget (`select`), serialisierte Aktualisierung (`encode`). |
 
 | `SignalGraph` | `final class` | Gerichteter azyklischer Signal-Graph (`#1824`): topologische Min-Heap-Propagation, Early Cutoff, `batch`, im Steady-State allokationsfrei. |
 | `SignalNode` | `abstract class` | Basis von `UiSignal`/`ComputedSignal` mit Wert, Abhängigen und Bindings (`bind`). |
@@ -143,6 +146,13 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `QuestDefinition` | `final class` | P1-Welle 10 (`#4041`, `#4042`): Phasen-DAG (`Phase`, `Transition`, `FailTransition`), Ziele (`Objective`, `ObjectiveKind` `REQUIRED`/`OPTIONAL`, `hidden`, Bonus-Belohnung), `onFail`/`onSuccess`-Folge-Quests, Validierung inkl. Zyklen (`Builder`). |
 | `QuestJournal` | `final class` | P1-Welle 10 (`#4041`–`#4043`): ereignisgetriebene Laufzeit (`register`, `start`, `status`, `phase`, `progress`, `journal` → `JournalEntry`); Pflichtziel-Fehlschlag → `Status.FAILED` + Aktivierung der Folge-Quests; Bonus je erledigtem optionalem Ziel. |
 | `FactionReputationSystem` | `final class` | P1-Welle 10 (`#4048`): Ruf −1000..+1000, `Tier` (`HOSTILE`/`NEUTRAL`/`FRIENDLY`/`EXALTED`), Schwellenwerte, nicht kaskadierende Interferenz-Matrix; Ereignisse `ReputationChanged`, `ReputationTierChanged`, `ReputationThresholdCrossed`. |
+| `WorldClock` | `final class` | P1-Welle 10/11 (`#4050`): Ingame-Kalender/Tageszeit-Scheduler (Minutenauflösung, `Config.timeScale`, `DayPart` `DAWN`/`DAY`/`DUSK`/`NIGHT`, `Calendar` mit Monaten/Wochentagen, `registerWindow` mit Enter/Exit-Callbacks); `advanceMinutes`/`advanceHours`/`advanceReal` liefern `ClockEvent`s (`EventKind`) strikt chronologisch. |
+| `AchievementProfileStore` | `final class` | P1-Welle 10/11 (`#4051`): account-weite Profil-Datei (JSON, atomar) mit Unlock-Zeitstempeln und Fortschrittszählern, unabhängig von Save-Slots; `open`, `unlock`, `unlockTime`, `progress`, `setProgress`. |
+| `Replicated` / `ReplicaAdapter` | `@interface` / `interface` | P1-Welle 10/11 (`#5035`): `@Replicated(ownerOnly)` markiert primitive Felder; der erzeugte `ReplicaAdapter` liefert `fieldCount`/`fieldType`/`ownerOnly`, `extract`/`apply` (Rohbits) und `dirtyMask`. |
+| `ReplicatedFieldCompiler` | `final class` | P1-Welle 10/11 (`#5035`): Annotation-Prozessor (`-processor`, im Test-Source-Set aktiv), erzeugt `<Name>ReplicaAdapter` ohne Reflection. |
+| `SnapshotReplicator` | `final class` | P1-Welle 10/11 (`#5034`): `Server` (`record`, `ack`, `encode` = Delta gegen bestätigten Snapshot mit Feld-Dirty-Masken, `encodeFull`) und `Client` (`apply`, `read`); `ownerOnly`-Felder nur an den Besitzer. |
+| `PredictionReconciler` | `final class` | P1-Welle 10/11 (`#5037`): Client-Vorhersage (`predict`), Eingabepuffer und Neuabspielen nach `reconcile`; `maxCorrection`. |
+| `InterpolationBuffer` | `final class` | P1-Welle 10/11 (`#5038`): Snapshot-Interpolation mit adaptivem Verzug (2 × Intervall + 4 × Jitter), stetiger Renderzeit, Extrapolation (max. 250 ms) und Ausblenden der Abweichung. |
 
 ## Öffentliche API-Signaturen
 
@@ -926,3 +936,63 @@ public final class FactionReputationSystem {
   Ohne Snapshot nur Warnung; im Main-Code gibt es derzeit keine `@SaveRecord`-Typen.
 - `QuestJournal`/`QuestDefinition` ergänzen `QuestGraph`/`QuestTracker` (Phasen statt Einzelknoten); der
   Laufzeitzustand liegt im Speicher, nicht im `StateStore`.
+
+### P1-Welle 10/11, Teil A: Kalender, Achievements, Replikation, Vorhersage (#4050, #4051, #5034, #5035, #5037, #5038)
+```java
+public final class WorldClock {
+    public WorldClock(Config config); public WorldClock(Config config, long startMinutes)
+    public void registerWindow(String id, int startMinuteOfDay, int endMinuteOfDay, Consumer<ClockEvent> onEnter, Consumer<ClockEvent> onExit)
+    public void addListener(Consumer<ClockEvent> l); public void advanceMinutes(long m); public void advanceHours(long h); public void advanceReal(double s)
+    public CalendarDate date(); public DayPart dayPart(); public long totalMinutes()
+}
+public class AchievementManager {   // zusätzlich zu register/unlock
+    public void attachProfile(AchievementProfileStore store)
+    public void registerCounter(String id, long target); public long addProgress(String id, long delta); public long getProgress(String id)
+    public void registerTrigger(String id, BooleanSupplier c); public int evaluateTriggers(); public Optional<Instant> unlockTime(String id)
+}
+public final class SnapshotReplicator {
+    public static final class Server<T> { Server(ReplicaAdapter<T> a); int record(Map<Integer,T> e, Map<Integer,Integer> owners); void ack(int client, int tick); byte[] encode(int client); byte[] encodeFull(int client) }
+    public static final class Client<T> { Client(ReplicaAdapter<T> a); int apply(byte[] packet) /* -1 = verworfen */; boolean read(int id, T target); int latestTick() }
+}
+public final class PredictionReconciler<S, I> { int predict(I input); double reconcile(int ackSeq, S authoritative); S state(); double maxCorrection() }
+public final class InterpolationBuffer { void add(double serverTime, double receiveTime, double[] v); double[] sample(double localTime); double currentDelay() }
+```
+- `ReplicatedFieldCompiler` ist zusammen mit `SchemaRegistryCompiler` per `-processor` für `compileTestJava` aktiv
+  (`build.gradle`); Felder müssen nicht-privat/nicht-final/primitiv sein, maximal 64 je Klasse.
+- Achievements: Die Profil-Datei (`attachProfile`) ist maßgeblich für Unlock-Status und -Zeitpunkt; ohne Profil
+  bleibt das bisherige Verhalten über `PersistentAccess` unverändert.
+
+### P1-Welle 10/11, Teil B: Desync-Erkennung, Netz-Entitäten, Interest-Management (#5043, #5048, #5051)
+```java
+public final class DesyncDetector {
+    public record Checksum(long tick, long hash)
+    public record Desync(String peer, long checkpointTick, long lastAgreedTick)
+    public DesyncDetector(int interval, int historyTicks)
+    public static long hashFloats(float[] values)                      // rohe Bitmuster, keine Toleranz
+    public Optional<Checksum> recordLocal(long tick, long hash)        // Prüfsumme zum Senden, wenn tick % interval == 0
+    public void receive(String peer, Checksum checksum)
+    public long[] localHistory(long fromTick, long toTick)             // Antwort auf die Anfrage eines Peers
+    public OptionalLong resolve(String peer, long fromTick, long[] peerHashes)   // exakter erster abweichender Tick
+    public List<Desync> desyncs(); public OptionalLong firstDivergentTick()
+}
+public final class NetEntityRegistry {
+    public record NetEntity(long id, String prefab, byte[] initialState)
+    public NetEntityRegistry(int peerId, Set<String> knownPrefabs)
+    public NetEntity spawn(String prefab, byte[] initialState); public boolean despawn(long id)
+    public static byte[] encodeSpawn(NetEntity e); public static byte[] encodeDespawn(long id)
+    public void apply(byte[] message); public List<byte[]> snapshotMessages()
+    public NetEntity get(long id); public Map<Long, NetEntity> entities(); public int size()
+}
+public final class InterestGrid {
+    public record Entry(int id, float x, float y, int groupMask, float priority, byte[] payload)
+    public record Selection(int[] entityIds, int bytes)
+    public InterestGrid(float cellSize)
+    public void put(int id, float x, float y, int groupMask, float priority, byte[] payload); public void remove(int id)
+    public void setViewer(int clientId, float x, float y, float radius, int groupMask); public void removeViewer(int clientId)
+    public int[] relevant(int clientId)                                // sortiert, exakt (Kreis + Gruppen-Maske)
+    public Selection select(int clientId, int budgetBytes)             // Prioritätsakkumulation, kein Verhungern
+    public byte[] encode(int[] entityIds)
+}
+```
+- Die Bandbreitenmessung (`InterestGridTest`) zählt serialisierte Bytes (`encode`) gegen einen Voll-Broadcast aller Entitäten.
+- `DesyncDetector` erwartet, dass der Aufrufer die Tick-Hash-Historie lang genug hält (`historyTicks` ≥ Intervall + Latenz).

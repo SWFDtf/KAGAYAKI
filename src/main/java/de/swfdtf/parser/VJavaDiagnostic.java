@@ -50,7 +50,11 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         /** Zugriff auf ein nicht exportiertes Symbol eines anderen Moduls. */
         SYMBOL_NOT_EXPORTED,
         /** Funktion kann nicht in Bytecode übersetzt werden. */
-        UNSUPPORTED_BYTECODE
+        UNSUPPORTED_BYTECODE,
+        /** Typargument erfüllt eine Trait-Schranke nicht (Meldung nennt die fehlende Trait-Signatur). */
+        UNSATISFIED_TYPE_BOUND,
+        /** Zugriff auf einen optionalen Typ {@code T?} ohne Null-Prüfung. */
+        NULLABLE_DEREF
     }
 
     /** Schweregrad einer Diagnose. */

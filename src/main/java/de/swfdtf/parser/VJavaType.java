@@ -1,6 +1,7 @@
 package de.swfdtf.parser;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,59 @@ public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaTyp
     Con UNIT = new Con("Unit", "Unit", List.of());
     /** Name des Coroutine-Typkonstruktors {@code Async[T]}. */
     String ASYNC = "Async";
+
+    /** Konstruktor-Kennung des optionalen Typs {@code T?}. */
+    String NULLABLE = "Nullable";
+
+    /** Konstruktor-Kennung des Listentyps {@code List[T]}. */
+    String LIST = "List";
+
+    /** Konstruktor-Kennung von Tupeltypen ({@code Tuple} plus Stelligkeit). */
+    String TUPLE = "Tuple";
+
+    /**
+     * Optionaler Typ {@code T?}; ein bereits optionaler Typ wird nicht doppelt verpackt.
+     *
+     * @param inner nicht-nullbarer Typ
+     * @return {@code inner?}
+     */
+    static Con nullable(VJavaType inner) {
+        VJavaType t = prune(inner);
+        if (t instanceof Con c && c.id().equals(NULLABLE)) {
+            return c;
+        }
+        return new Con(NULLABLE, NULLABLE, List.of(inner));
+    }
+
+    /**
+     * Prüft, ob ein Typ ein optionaler Typ {@code T?} ist.
+     *
+     * @param type Typ
+     * @return {@code true} bei {@code T?}
+     */
+    static boolean isNullable(VJavaType type) {
+        return prune(type) instanceof Con c && c.id().equals(NULLABLE);
+    }
+
+    /**
+     * Listentyp {@code List[T]}.
+     *
+     * @param element Elementtyp
+     * @return Listentyp
+     */
+    static Con list(VJavaType element) {
+        return new Con(LIST, LIST, List.of(element));
+    }
+
+    /**
+     * Tupeltyp {@code (A, B, ...)}.
+     *
+     * @param items Komponententypen (mindestens zwei)
+     * @return Tupeltyp
+     */
+    static Con tuple(List<VJavaType> items) {
+        return new Con(TUPLE + items.size(), TUPLE, items);
+    }
 
     /**
      * Erzeugt {@code Async[T]}.
@@ -137,6 +191,7 @@ public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaTyp
         private int level;
         private VJavaType instance;
         private Constraint constraint;
+        private final List<String> bounds = new ArrayList<>();
 
         /**
          * Erzeugt eine Typvariable.
@@ -203,6 +258,26 @@ public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaTyp
          */
         public Constraint constraint() {
             return constraint;
+        }
+
+        /**
+         * Liefert die Trait-Schranken (Trait-Kennungen), die jede Instanziierung erfüllen muss.
+         *
+         * @return unveränderliche Sicht auf die Schranken
+         */
+        public List<String> bounds() {
+            return Collections.unmodifiableList(bounds);
+        }
+
+        /**
+         * Fügt eine Trait-Schranke hinzu (Duplikate werden ignoriert).
+         *
+         * @param traitId Trait-Kennung
+         */
+        public void addBound(String traitId) {
+            if (!bounds.contains(traitId)) {
+                bounds.add(traitId);
+            }
         }
 
         /**
@@ -317,6 +392,18 @@ public sealed interface VJavaType permits VJavaType.Con, VJavaType.Fun, VJavaTyp
                 names.put(v, n);
             }
             sb.append(n);
+        } else if (t instanceof Con c && c.id().equals(NULLABLE)) {
+            appendType(sb, c.args().get(0), names);
+            sb.append('?');
+        } else if (t instanceof Con c && c.id().startsWith(TUPLE) && c.displayName().equals(TUPLE)) {
+            sb.append('(');
+            for (int i = 0; i < c.args().size(); i++) {
+                if (i > 0) {
+                    sb.append(", ");
+                }
+                appendType(sb, c.args().get(i), names);
+            }
+            sb.append(')');
         } else if (t instanceof Con c) {
             sb.append(c.displayName());
             if (!c.args().isEmpty()) {

@@ -9,6 +9,7 @@ import de.swfdtf.parser.VJavaCoreAst.Call;
 import de.swfdtf.parser.VJavaCoreAst.CondBranch;
 import de.swfdtf.parser.VJavaCoreAst.CtorPattern;
 import de.swfdtf.parser.VJavaCoreAst.Decl;
+import de.swfdtf.parser.VJavaCoreAst.Elvis;
 import de.swfdtf.parser.VJavaCoreAst.EnumDecl;
 import de.swfdtf.parser.VJavaCoreAst.Expr;
 import de.swfdtf.parser.VJavaCoreAst.ExprStmt;
@@ -23,18 +24,24 @@ import de.swfdtf.parser.VJavaCoreAst.IntLit;
 import de.swfdtf.parser.VJavaCoreAst.Lambda;
 import de.swfdtf.parser.VJavaCoreAst.LetDecl;
 import de.swfdtf.parser.VJavaCoreAst.LetStmt;
+import de.swfdtf.parser.VJavaCoreAst.ListLit;
+import de.swfdtf.parser.VJavaCoreAst.ListPattern;
 import de.swfdtf.parser.VJavaCoreAst.LiteralPattern;
 import de.swfdtf.parser.VJavaCoreAst.Match;
 import de.swfdtf.parser.VJavaCoreAst.MatchArm;
 import de.swfdtf.parser.VJavaCoreAst.ModuleUnit;
 import de.swfdtf.parser.VJavaCoreAst.Name;
+import de.swfdtf.parser.VJavaCoreAst.NullLit;
 import de.swfdtf.parser.VJavaCoreAst.Param;
 import de.swfdtf.parser.VJavaCoreAst.Pattern;
 import de.swfdtf.parser.VJavaCoreAst.RecordDecl;
 import de.swfdtf.parser.VJavaCoreAst.RecordKind;
 import de.swfdtf.parser.VJavaCoreAst.ReturnStmt;
+import de.swfdtf.parser.VJavaCoreAst.SafeFieldAccess;
 import de.swfdtf.parser.VJavaCoreAst.Stmt;
 import de.swfdtf.parser.VJavaCoreAst.StringLit;
+import de.swfdtf.parser.VJavaCoreAst.TupleLit;
+import de.swfdtf.parser.VJavaCoreAst.TuplePattern;
 import de.swfdtf.parser.VJavaCoreAst.Unary;
 import de.swfdtf.parser.VJavaCoreAst.UnitLit;
 import de.swfdtf.parser.VJavaCoreAst.VariantDecl;
@@ -46,6 +53,7 @@ import de.swfdtf.parser.VJavaModuleSystem.SymbolRef;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -741,11 +749,13 @@ public final class VJavaCoreInterpreter {
     private static final class MatchCode extends Code {
         private final Code scrutinee;
         private final Pat[] patterns;
+        private final Code[] guards;
         private final Code[] bodies;
 
-        MatchCode(Code scrutinee, Pat[] patterns, Code[] bodies) {
+        MatchCode(Code scrutinee, Pat[] patterns, Code[] guards, Code[] bodies) {
             this.scrutinee = scrutinee;
             this.patterns = patterns;
+            this.guards = guards;
             this.bodies = bodies;
         }
 
@@ -753,11 +763,76 @@ public final class VJavaCoreInterpreter {
         Object eval(Frame f) {
             Object v = scrutinee.eval(f);
             for (int i = 0; i < patterns.length; i++) {
-                if (patterns[i].match(v, f)) {
+                // Zweige in Deklarationsreihenfolge: Muster, dann (nur bei Treffer) der when-Guard
+                if (patterns[i].match(v, f) && (guards[i] == null || (Boolean) guards[i].eval(f))) {
                     return bodies[i].eval(f);
                 }
             }
             throw new ScriptExecutionException("Kein passender match-Zweig für " + v);
+        }
+    }
+
+    private static final class SafeFieldCode extends Code {
+        private final Code target;
+        private final String field;
+
+        SafeFieldCode(Code target, String field) {
+            this.target = target;
+            this.field = field;
+        }
+
+        @Override
+        Object eval(Frame f) {
+            Object t = target.eval(f);
+            return t == null ? null : ((VJavaAdtValue) t).get(field);
+        }
+    }
+
+    private static final class ElvisCode extends Code {
+        private final Code left;
+        private final Code right;
+
+        ElvisCode(Code left, Code right) {
+            this.left = left;
+            this.right = right;
+        }
+
+        @Override
+        Object eval(Frame f) {
+            Object v = left.eval(f);
+            return v != null ? v : right.eval(f);
+        }
+    }
+
+    /** Laufzeitwert eines Tupels {@code (a, b, ...)}. */
+    private record TupleValue(List<Object> items) {
+        @Override
+        public String toString() {
+            StringBuilder sb = new StringBuilder("(");
+            for (int i = 0; i < items.size(); i++) {
+                sb.append(i > 0 ? ", " : "").append(items.get(i));
+            }
+            return sb.append(')').toString();
+        }
+    }
+
+    private static final class CollectionCode extends Code {
+        private final Code[] items;
+        private final boolean tuple;
+
+        CollectionCode(Code[] items, boolean tuple) {
+            this.items = items;
+            this.tuple = tuple;
+        }
+
+        @Override
+        Object eval(Frame f) {
+            List<Object> out = new ArrayList<>(items.length);
+            for (Code c : items) {
+                out.add(c.eval(f));
+            }
+            List<Object> view = Collections.unmodifiableList(out);
+            return tuple ? new TupleValue(view) : view;
         }
     }
 
@@ -796,6 +871,56 @@ public final class VJavaCoreInterpreter {
         @Override
         boolean match(Object v, Frame f) {
             return value.equals(v);
+        }
+    }
+
+    private static final class TuplePat extends Pat {
+        private final Pat[] items;
+
+        TuplePat(Pat[] items) {
+            this.items = items;
+        }
+
+        @Override
+        boolean match(Object v, Frame f) {
+            if (!(v instanceof TupleValue t) || t.items().size() != items.length) {
+                return false;
+            }
+            for (int i = 0; i < items.length; i++) {
+                if (!items[i].match(t.items().get(i), f)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    private static final class ListPat extends Pat {
+        private final Pat[] items;
+        private final boolean hasRest;
+        private final int restSlot;
+
+        ListPat(Pat[] items, boolean hasRest, int restSlot) {
+            this.items = items;
+            this.hasRest = hasRest;
+            this.restSlot = restSlot;
+        }
+
+        @Override
+        boolean match(Object v, Frame f) {
+            if (!(v instanceof List<?> list) || (hasRest ? list.size() < items.length : list.size() != items.length)) {
+                return false;
+            }
+            for (int i = 0; i < items.length; i++) {
+                if (!items[i].match(list.get(i), f)) {
+                    return false;
+                }
+            }
+            if (restSlot >= 0) {
+                List<Object> rest = new ArrayList<>(list.subList(items.length, list.size()));
+                f.slots[restSlot] = Collections.unmodifiableList(rest);
+            }
+            return true;
         }
     }
 
@@ -1091,18 +1216,33 @@ public final class VJavaCoreInterpreter {
                 case Match m -> {
                     Code scrut = expr(m.scrutinee());
                     Pat[] pats = new Pat[m.arms().size()];
+                    Code[] guards = new Code[m.arms().size()];
                     Code[] bodies = new Code[m.arms().size()];
                     for (int i = 0; i < pats.length; i++) {
                         MatchArm arm = m.arms().get(i);
                         scope.push();
                         pats[i] = pattern(arm.pattern());
+                        guards[i] = arm.guard() != null ? expr(arm.guard()) : null;
                         bodies[i] = expr(arm.body());
                         scope.pop();
                     }
-                    yield new MatchCode(scrut, pats, bodies);
+                    yield new MatchCode(scrut, pats, guards, bodies);
                 }
                 case Await a -> throw new ScriptExecutionException("'await' an unzulässiger Position");
+                case NullLit ignored -> new ConstCode(null);
+                case SafeFieldAccess sa -> new SafeFieldCode(expr(sa.target()), sa.field());
+                case Elvis el -> new ElvisCode(expr(el.left()), expr(el.right()));
+                case TupleLit tl -> new CollectionCode(exprs(tl.items()), true);
+                case ListLit ll -> new CollectionCode(exprs(ll.items()), false);
             };
+        }
+
+        private Code[] exprs(List<Expr> items) {
+            Code[] out = new Code[items.size()];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = expr(items.get(i));
+            }
+            return out;
         }
 
         private Pat pattern(Pattern p) {
@@ -1110,6 +1250,20 @@ public final class VJavaCoreInterpreter {
                 case WildcardPattern ignored -> new WildPat();
                 case BindPattern b -> new BindPat(scope.declare(b.name()));
                 case LiteralPattern l -> new LitPat(((ConstCode) literal(l.literal())).value);
+                case TuplePattern tp -> {
+                    Pat[] items = new Pat[tp.items().size()];
+                    for (int i = 0; i < items.length; i++) {
+                        items[i] = pattern(tp.items().get(i));
+                    }
+                    yield new TuplePat(items);
+                }
+                case ListPattern lp -> {
+                    Pat[] items = new Pat[lp.items().size()];
+                    for (int i = 0; i < items.length; i++) {
+                        items[i] = pattern(lp.items().get(i));
+                    }
+                    yield new ListPat(items, lp.hasRest(), lp.rest() != null ? scope.declare(lp.rest()) : -1);
+                }
                 case CtorPattern c -> {
                     Lookup lk = module.lookupValue(c.name());
                     if (!lk.found()) {

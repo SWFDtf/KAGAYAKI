@@ -1,5 +1,6 @@
 package de.swfdtf.parser;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,7 +26,7 @@ public final class VJavaCoreAst {
     // ---- Typreferenzen ----
 
     /** Syntaktische Typreferenz aus einer Annotation. */
-    public sealed interface TypeRef permits NamedTypeRef, FunctionTypeRef {
+    public sealed interface TypeRef permits NamedTypeRef, FunctionTypeRef, NullableTypeRef, TupleTypeRef {
         /**
          * Liefert die Quellposition.
          *
@@ -53,6 +54,33 @@ public final class VJavaCoreAst {
          */
         public NamedTypeRef {
             args = List.copyOf(args);
+        }
+    }
+
+    /**
+     * Optionaler Typ {@code T?} (Null-Safety, {@code #1029}).
+     *
+     * @param inner nicht-nullbarer Typ
+     * @param pos   Position
+     */
+    public record NullableTypeRef(TypeRef inner, Pos pos) implements TypeRef {
+    }
+
+    /**
+     * Tupeltyp {@code (A, B)} mit mindestens zwei Komponenten.
+     *
+     * @param items Komponententypen
+     * @param pos   Position
+     */
+    public record TupleTypeRef(List<TypeRef> items, Pos pos) implements TypeRef {
+        /**
+         * Kopiert die Komponenten.
+         *
+         * @param items Komponententypen
+         * @param pos   Position
+         */
+        public TupleTypeRef {
+            items = List.copyOf(items);
         }
     }
 
@@ -139,8 +167,63 @@ public final class VJavaCoreAst {
         }
     }
 
+    /** Varianzannotation eines Typparameters ({@code +T}, {@code -T}); wird erfasst, aber nicht erzwungen. */
+    public enum Variance {
+        /** Keine Annotation. */
+        INVARIANT,
+        /** {@code +T}. */
+        COVARIANT,
+        /** {@code -T}. */
+        CONTRAVARIANT
+    }
+
+    /**
+     * Typparameter mit Trait-Schranken, z. B. {@code T: Comparable + Clone}.
+     *
+     * @param name     Name
+     * @param bounds   Namen der Trait-Schranken (konjunktiv)
+     * @param variance Varianzannotation
+     * @param pos      Position
+     */
+    public record TypeParam(String name, List<String> bounds, Variance variance, Pos pos) {
+        /**
+         * Kopiert die Schranken.
+         *
+         * @param name     Name
+         * @param bounds   Schranken
+         * @param variance Varianz
+         * @param pos      Position
+         */
+        public TypeParam {
+            bounds = List.copyOf(bounds);
+        }
+    }
+
+    /**
+     * Methodensignatur ohne Rumpf in {@code trait}- und {@code impl}-Blöcken.
+     *
+     * @param name       Methodenname
+     * @param params     Parameter (der Empfänger ist implizit)
+     * @param returnType Rückgabeannotation oder {@code null} (= {@code Unit})
+     * @param pos        Position
+     */
+    public record MethodSig(String name, List<Param> params, TypeRef returnType, Pos pos) {
+        /**
+         * Kopiert die Parameter.
+         *
+         * @param name       Name
+         * @param params     Parameter
+         * @param returnType Rückgabetyp
+         * @param pos        Position
+         */
+        public MethodSig {
+            params = List.copyOf(params);
+        }
+    }
+
     /** Top-Level-Deklaration eines Moduls. */
-    public sealed interface Decl permits FunctionDecl, RecordDecl, EnumDecl, LetDecl, ExportDecl {
+    public sealed interface Decl permits FunctionDecl, RecordDecl, EnumDecl, LetDecl, ExportDecl, TraitDecl,
+            ImplDecl {
         /**
          * Liefert die Quellposition.
          *
@@ -160,9 +243,11 @@ public final class VJavaCoreAst {
      * @param exported   {@code true} bei {@code pub}/{@code export}
      * @param body       Rumpf
      * @param pos        Position
+     * @param typeParamDecls Typparameter mit Schranken und Varianz (parallel zu {@code typeParams})
      */
     public record FunctionDecl(String name, List<String> typeParams, List<Param> params, TypeRef returnType,
-                               boolean async, boolean exported, List<Stmt> body, Pos pos) implements Decl {
+                               boolean async, boolean exported, List<Stmt> body, Pos pos,
+                               List<TypeParam> typeParamDecls) implements Decl {
         /**
          * Kopiert die Listen.
          *
@@ -174,12 +259,39 @@ public final class VJavaCoreAst {
          * @param exported   Export-Flag
          * @param body       Rumpf
          * @param pos        Position
+         * @param typeParamDecls Typparameter mit Schranken
          */
         public FunctionDecl {
             typeParams = List.copyOf(typeParams);
             params = List.copyOf(params);
             body = List.copyOf(body);
+            typeParamDecls = typeParamDecls.isEmpty() ? plainParams(typeParams, pos) : List.copyOf(typeParamDecls);
         }
+
+        /**
+         * Kompatibilitäts-Konstruktor ohne Schranken.
+         *
+         * @param name       Funktionsname
+         * @param typeParams Typparameter
+         * @param params     Parameter
+         * @param returnType Rückgabeannotation
+         * @param async      async-Flag
+         * @param exported   Export-Flag
+         * @param body       Rumpf
+         * @param pos        Position
+         */
+        public FunctionDecl(String name, List<String> typeParams, List<Param> params, TypeRef returnType,
+                            boolean async, boolean exported, List<Stmt> body, Pos pos) {
+            this(name, typeParams, params, returnType, async, exported, body, pos, List.of());
+        }
+    }
+
+    private static List<TypeParam> plainParams(List<String> names, Pos pos) {
+        List<TypeParam> out = new ArrayList<>();
+        for (String n : names) {
+            out.add(new TypeParam(n, List.of(), Variance.INVARIANT, pos));
+        }
+        return out;
     }
 
     /** Art eines Produkttyps. */
@@ -199,9 +311,10 @@ public final class VJavaCoreAst {
      * @param kind       Record oder Struct
      * @param exported   Export-Flag
      * @param pos        Position
+     * @param typeParamDecls Typparameter mit Schranken und Varianz (parallel zu {@code typeParams})
      */
     public record RecordDecl(String name, List<String> typeParams, List<FieldDecl> fields, RecordKind kind,
-                             boolean exported, Pos pos) implements Decl {
+                             boolean exported, Pos pos, List<TypeParam> typeParamDecls) implements Decl {
         /**
          * Kopiert die Listen.
          *
@@ -211,10 +324,27 @@ public final class VJavaCoreAst {
          * @param kind       Art
          * @param exported   Export-Flag
          * @param pos        Position
+         * @param typeParamDecls Typparameter mit Schranken
          */
         public RecordDecl {
             typeParams = List.copyOf(typeParams);
             fields = List.copyOf(fields);
+            typeParamDecls = typeParamDecls.isEmpty() ? plainParams(typeParams, pos) : List.copyOf(typeParamDecls);
+        }
+
+        /**
+         * Kompatibilitäts-Konstruktor ohne Schranken.
+         *
+         * @param name       Typname
+         * @param typeParams Typparameter
+         * @param fields     Felder
+         * @param kind       Art
+         * @param exported   Export-Flag
+         * @param pos        Position
+         */
+        public RecordDecl(String name, List<String> typeParams, List<FieldDecl> fields, RecordKind kind,
+                          boolean exported, Pos pos) {
+            this(name, typeParams, fields, kind, exported, pos, List.of());
         }
     }
 
@@ -247,9 +377,10 @@ public final class VJavaCoreAst {
      * @param sealed     {@code true} bei {@code sealed enum} (erzwingt erschöpfende {@code match}-Ausdrücke)
      * @param exported   Export-Flag
      * @param pos        Position
+     * @param typeParamDecls Typparameter mit Schranken und Varianz (parallel zu {@code typeParams})
      */
     public record EnumDecl(String name, List<String> typeParams, List<VariantDecl> variants, boolean sealed,
-                           boolean exported, Pos pos) implements Decl {
+                           boolean exported, Pos pos, List<TypeParam> typeParamDecls) implements Decl {
         /**
          * Kopiert die Listen.
          *
@@ -259,10 +390,71 @@ public final class VJavaCoreAst {
          * @param sealed     sealed-Flag
          * @param exported   Export-Flag
          * @param pos        Position
+         * @param typeParamDecls Typparameter mit Schranken
          */
         public EnumDecl {
             typeParams = List.copyOf(typeParams);
             variants = List.copyOf(variants);
+            typeParamDecls = typeParamDecls.isEmpty() ? plainParams(typeParams, pos) : List.copyOf(typeParamDecls);
+        }
+
+        /**
+         * Kompatibilitäts-Konstruktor ohne Schranken.
+         *
+         * @param name       Typname
+         * @param typeParams Typparameter
+         * @param variants   Varianten
+         * @param sealed     sealed-Flag
+         * @param exported   Export-Flag
+         * @param pos        Position
+         */
+        public EnumDecl(String name, List<String> typeParams, List<VariantDecl> variants, boolean sealed,
+                        boolean exported, Pos pos) {
+            this(name, typeParams, variants, sealed, exported, pos, List.of());
+        }
+    }
+
+    /**
+     * Trait-Deklaration {@code trait Name:} mit Methodensignaturen; {@code Self} bezeichnet den Implementierer.
+     *
+     * @param name     Traitname
+     * @param methods  geforderte Methodensignaturen
+     * @param exported Export-Flag
+     * @param pos      Position
+     */
+    public record TraitDecl(String name, List<MethodSig> methods, boolean exported, Pos pos) implements Decl {
+        /**
+         * Kopiert die Methoden.
+         *
+         * @param name     Name
+         * @param methods  Signaturen
+         * @param exported Export-Flag
+         * @param pos      Position
+         */
+        public TraitDecl {
+            methods = List.copyOf(methods);
+        }
+    }
+
+    /**
+     * Trait-Implementierung {@code impl Trait for Typ:} mit den Signaturen der bereitgestellten Methoden.
+     *
+     * @param traitName Name des Traits
+     * @param target    implementierender Typ
+     * @param methods   bereitgestellte Methodensignaturen
+     * @param pos       Position
+     */
+    public record ImplDecl(String traitName, TypeRef target, List<MethodSig> methods, Pos pos) implements Decl {
+        /**
+         * Kopiert die Methoden.
+         *
+         * @param traitName Trait
+         * @param target    Zieltyp
+         * @param methods   Signaturen
+         * @param pos       Position
+         */
+        public ImplDecl {
+            methods = List.copyOf(methods);
         }
     }
 
@@ -448,7 +640,7 @@ public final class VJavaCoreAst {
 
     /** Ausdruck der Kernsprache. */
     public sealed interface Expr permits IntLit, FloatLit, StringLit, BoolLit, UnitLit, Name, FieldAccess, Call,
-            Lambda, Binary, Unary, IfExpr, Match, Await {
+            Lambda, Binary, Unary, IfExpr, Match, Await, NullLit, SafeFieldAccess, Elvis, TupleLit, ListLit {
         /**
          * Liefert die Quellposition.
          *
@@ -613,6 +805,70 @@ public final class VJavaCoreAst {
     }
 
     /**
+     * Null-Literal {@code null} (Typ {@code T?}).
+     *
+     * @param pos Position
+     */
+    public record NullLit(Pos pos) implements Expr {
+    }
+
+    /**
+     * Sicherer Feldzugriff {@code e?.feld}: ergibt {@code null}, wenn {@code e} {@code null} ist.
+     *
+     * @param target Ziel (optionaler Typ)
+     * @param field  Feldname
+     * @param pos    Position
+     */
+    public record SafeFieldAccess(Expr target, String field, Pos pos) implements Expr {
+    }
+
+    /**
+     * Elvis-Operator {@code a ?: b}: {@code a}, falls nicht {@code null}, sonst {@code b}.
+     *
+     * @param left  optionaler linker Ausdruck
+     * @param right Ersatzwert
+     * @param pos   Position
+     */
+    public record Elvis(Expr left, Expr right, Pos pos) implements Expr {
+    }
+
+    /**
+     * Tupel-Literal {@code (a, b, ...)} mit mindestens zwei Komponenten.
+     *
+     * @param items Komponenten
+     * @param pos   Position
+     */
+    public record TupleLit(List<Expr> items, Pos pos) implements Expr {
+        /**
+         * Kopiert die Komponenten.
+         *
+         * @param items Komponenten
+         * @param pos   Position
+         */
+        public TupleLit {
+            items = List.copyOf(items);
+        }
+    }
+
+    /**
+     * Listen-Literal {@code [a, b, ...]}.
+     *
+     * @param items Elemente
+     * @param pos   Position
+     */
+    public record ListLit(List<Expr> items, Pos pos) implements Expr {
+        /**
+         * Kopiert die Elemente.
+         *
+         * @param items Elemente
+         * @param pos   Position
+         */
+        public ListLit {
+            items = List.copyOf(items);
+        }
+    }
+
+    /**
      * Suspensionspunkt {@code await e} in einer {@code async def}.
      *
      * @param operand erwarteter {@code Async[T]}-Ausdruck
@@ -625,16 +881,28 @@ public final class VJavaCoreAst {
      * Zweig eines {@code match}.
      *
      * @param pattern Muster
+     * @param guard   optionale {@code when}-Bedingung (Bool) oder {@code null}
      * @param body    Ergebnisausdruck
      * @param pos     Position
      */
-    public record MatchArm(Pattern pattern, Expr body, Pos pos) {
+    public record MatchArm(Pattern pattern, Expr guard, Expr body, Pos pos) {
+        /**
+         * Zweig ohne Guard.
+         *
+         * @param pattern Muster
+         * @param body    Ergebnisausdruck
+         * @param pos     Position
+         */
+        public MatchArm(Pattern pattern, Expr body, Pos pos) {
+            this(pattern, null, body, pos);
+        }
     }
 
     // ---- Muster ----
 
     /** Muster eines {@code match}-Zweigs. */
-    public sealed interface Pattern permits WildcardPattern, BindPattern, LiteralPattern, CtorPattern {
+    public sealed interface Pattern permits WildcardPattern, BindPattern, LiteralPattern, CtorPattern,
+            TuplePattern, ListPattern {
         /**
          * Liefert die Quellposition.
          *
@@ -686,6 +954,46 @@ public final class VJavaCoreAst {
          */
         public CtorPattern {
             args = List.copyOf(args);
+        }
+    }
+
+    /**
+     * Tupel-Muster {@code (p1, p2, ...)}.
+     *
+     * @param items Untermuster
+     * @param pos   Position
+     */
+    public record TuplePattern(List<Pattern> items, Pos pos) implements Pattern {
+        /**
+         * Kopiert die Untermuster.
+         *
+         * @param items Untermuster
+         * @param pos   Position
+         */
+        public TuplePattern {
+            items = List.copyOf(items);
+        }
+    }
+
+    /**
+     * Listen-Muster {@code [a, b]} bzw. {@code [a, ..rest]}.
+     *
+     * @param items   Muster der führenden Elemente
+     * @param hasRest {@code true}, wenn ein {@code ..}-Rest folgt
+     * @param rest    Name des Rest-Bindings oder {@code null} (anonymer Rest, {@code .._})
+     * @param pos     Position
+     */
+    public record ListPattern(List<Pattern> items, boolean hasRest, String rest, Pos pos) implements Pattern {
+        /**
+         * Kopiert die Untermuster.
+         *
+         * @param items   Untermuster
+         * @param hasRest Rest-Flag
+         * @param rest    Rest-Name
+         * @param pos     Position
+         */
+        public ListPattern {
+            items = List.copyOf(items);
         }
     }
 }
