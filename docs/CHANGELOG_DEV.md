@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 19] audio/net: Capture-AEC, Handshake, Paketkrypto, Fragmentierung, MTU, Congestion, Netz-Simulator (#2048, #5028–#5033; offen: #2047, #2050, #2051)
+
+* **Audio**: `CapturePipeline` (NLMS-Echo-Cancelling, ERLE ≥ 22 dB), `OpenAlCaptureSource`.
+* **Net**: `ConnectHandshake` (Anti-Amplification, 20 000 Fuzz-Datagramme), `PacketCrypto` (ChaCha20-Poly1305, X25519+HKDF, Replay-Fenster), `MessageFragmenter`, `MtuProbe`, `CongestionController` (BBR-ähnlich, 0 % Verlust bei 1 Mbit/s), `NetConditionSimulator`.
+* **Offen**: `#2047` Voice-PLC (kein Opus-Decoder; Vorschlag Concentus), `#2050` SOFA-Binaural (nur NetCDF-Classic; echte KEMAR/SADIE sind HDF5; Vorschlag jHDF), `#2051` Beat-Grid-Importer (kein echtes Reaper-Projekt).
+
+---
+
 ## [P1-Welle 18] audio: DSP, Faltungshall, MIDI, Synth, Lippensync (#2034–#2042, #2045; offen: #2043, #2044)
 
 * **DSP/Räumlichkeit**: `DistanceAttenuationCurve` + `AirAbsorptionFilter` (ISO 9613-1), `VolumetricAudioEmitter`, `StateVariableFilter`, `MultibandLinkwitzRileyDynamics`, `SidechainRoutingMatrix`, `PartitionedConvolver`/`ConvolutionReverb` (4-s-IR 1,12 % Kern), `EfxSlotRouter` (treiberunabhängig; keine echte OpenAL-EFX-Bindung).

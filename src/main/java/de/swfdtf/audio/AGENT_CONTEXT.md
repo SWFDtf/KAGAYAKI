@@ -79,6 +79,17 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `GermanG2p` | `final class` | `#2044`: regelbasierte deutsche G2P (`convert(text)` → `Word`) und Silbentrennung (`syllableStarts`) |
 | `ForcedAligner` | `final class` | `#2044`: Viterbi-Forced-Alignment Text↔Audio über Mel-Band-Prototypen (`align` → `Alignment` mit `WordSpan`/`SyllableSpan`/`PhonemeSpan`) |
 | `VisemeCoarticulator` | `final class` | `#2045`: Koartikulations-Glättung (Kanäle `jaw`/`lipRound`/`lipClosure`/`lipTeeth`, 2-stufig, asymmetrische Trägheit, 50-ms-Plosiv-Antizipation); `bake(keys, rate, duration)` → `Pose` |
+| `VoicePacketDecoder` | `interface` | `#2047`: SPI eines Paket-Decoders (`decode`, `decodeFec` aus dem Folgepaket, `conceal` = PLC); Opus-Bitstrom-Decoder (Concentus/libopus) lässt sich hier einhängen, ist nicht enthalten |
+| `PitchLossConcealer` | `final class` | `#2047`: Pitch-PLC (Autokorrelation + Sub-Sample-Feinsuche, Haltezeit 20 ms, Ausblendung 80 ms, 5-ms-Überblendung beim Wiedereinstieg) |
+| `VoiceJitterBuffer` | `final class` | `#2047`: 64-Platz-Umsortierung (16-Bit-Sequenz), Abspielzeiger `pull` mit FEC-Rückgewinnung/PLC, Resync nach `maxConcealRun`, Statistiken |
+| `CaptureResampler` | `final class` | `#2048`: Streaming-Windowed-Sinc-Resampler beliebiger Raten (Anti-Aliasing bei Abwärtswandlung) |
+| `NlmsEchoCanceller` | `final class` | `#2048`: NLMS-Echounterdrückung (`process`, `erleDb`, einfrierbare Adaption; keine Doppelsprech-Erkennung) |
+| `CapturePipeline` | `final class` | `#2048`: Mikrofon → 48 kHz → NLMS gegen Spielaudio-Referenz (`feedReference`, `process`) |
+| `CaptureSource` / `OpenAlCaptureSource` | `interface` / `final class` | `#2048`: Aufnahme-SPI und `ALC_EXT_CAPTURE`-Implementierung (nicht hardware-getestet) |
+| `SofaHrirProfile` | `final class` | `#2050`: SOFA-`SimpleFreeFieldHRIR` (NetCDF Classic CDF-1/2, kein HDF5) mit baryzentrischer Azimut-/Elevations-Interpolation und LF-Laufzeitausrichtung; `hrir`, `itdSeconds` |
+| `NetcdfClassicReader` | `final class` (package-private) | `#2050`: minimaler NetCDF-Classic-Leser (Dimensionen, Attribute, nicht-Record-Variablen) |
+| `BinauralRenderer` | `final class` | `#2050`: HRIR-Faltung bewegter Mono-Quellen mit Block-Überblendung; `sphericalFromListenerSpace` |
+| `BeatGridImporter` | `final class` | `#2051`: Beat-Grid/Cues aus MIDI (Tempo/Taktart/Marker), WAV (`cue `/`labl`/`ltxt`) und Reaper-RPP; `BeatGrid` (`toJson`, `withCues`, `toMusicSegment`), `Beat`, `TempoPoint`, `SignaturePoint`, `Marker`, `Region` |
 
 ## Öffentliche API-Signaturen
 

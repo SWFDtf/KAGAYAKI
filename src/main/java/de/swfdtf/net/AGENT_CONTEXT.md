@@ -1,7 +1,7 @@
 # Package `de.swfdtf.net` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 25, `#5825`):
+Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 25, `#5825`; P1-Welle 19, `#5030`–`#5033`):
 
 - **Transport (`#5022`)**: `KagTransport` ist ein eigenes Protokoll über der SPI `DatagramLink` mit drei Kanälen
   (`UNRELIABLE`, `RELIABLE_ORDERED`, `RELIABLE_UNORDERED`), Paket-Kopf `u16 'KG' · u16 seq · u8 flags · u16 ack ·
@@ -23,8 +23,22 @@ Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 
   mit exponentiellem Backoff und Full Jitter, kompaktiert bei ≥ 50 % bestätigtem Anteil und begrenzt das Journal hart
   (Standard 5 MB; Überlauf → `enqueue` liefert `-1`). Abgerissene Datensätze am Ende werden beim Öffnen abgeschnitten.
   Virtuelle Zeit (`nowMillis`), nicht thread-sicher.
+- **Fragmentierung (`#5030`)**: `MessageFragmenter` zerlegt Nachrichten bis `maxMessageBytes` (16 MiB) in Fragmente
+  (DATA `0xF1`: msgId, index, count, totalLength, fragmentSize; ACK `0xF2`: kumulative Bitmaske), Sendefenster,
+  RTO-Wiederholung plus Lückenerkennung, Duplikat-Toleranz, Timeout-Verwerfen unvollständiger Nachrichten (Sender wie
+  Empfänger); `setMaxPacketSize` passt die Grenze dynamisch an. Eigenes Protokoll über `DatagramLink`, unabhängig von `KagTransport`.
+- **Path-MTU (`#5031`)**: `MtuProbe` (PROBE `0xF3`/ECHO `0xF4`, Binärsuche bis 1 Byte, Responder-Rolle in derselben
+  Klasse, IPv4-/IPv6-Overhead) liefert `maxPacketBytes()` für `MessageFragmenter`; läuft über einen eigenen Link
+  (derselbe Pfad, z. B. zweiter Port), `restart` nach Pfadwechsel.
+- **Staukontrolle (`#5032`)**: `CongestionController` (BBRv1-ähnlich: Delivery-Rate-Max-Filter, `minRtt`, STARTUP/
+  DRAIN/PROBE_BW/PROBE_RTT, Pacing-Guthaben + Fenster 1,25·BDP + 2 Pakete) mit strikter Kanalpriorität
+  (`submit(channel, …)`/`poll(now)`), Verlusterkennung per Lücke/Timeout; keine Verbindung zu `KagTransport`/
+  `MessageFragmenter` (der Aufrufer schaltet `poll` vor `DatagramLink.send`).
+- **Netz-Simulator (`#5033`)**: `NetConditionSimulator` (zwei `DatagramLink`-Endpunkte, je Richtung Latenz, Jitter,
+  Verlust, Duplikate, Neuordnung, Engpass mit Drop-Tail-Warteschlange, Pfad-MTU; Zähler je Richtung; Steuerung per
+  Code oder Textbefehl `apply("a2b loss=0.05 …")`, ein Studio-Bedienfeld existiert noch nicht).
 
-**Einschränkungen:** Keine Fragmentierung (Nachricht ≤ Paketgröße − 16 Bytes), keine Verbindungs-/Handshake-Logik,
+**Einschränkungen:** `KagTransport` selbst fragmentiert nicht (Nachricht ≤ Paketgröße − 16 Bytes; große Nachrichten über `MessageFragmenter`), keine Verbindungs-/Handshake-Logik,
 keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsprung-Zeitsynchronisation;
 `BitStreamCodec` „generiert“ Instruktionstabellen statt Java-Quelltext. Das Rollenmodell `NetRole` liegt in
 `de.swfdtf.core`.
@@ -53,6 +67,16 @@ keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsp
 | `BitStreamCodec.FieldKind` / `BitStreamCodec.Builder` / `BitStreamCodec.Message` | `enum` / `final class` / `final class` | Feldarten, Schema-Builder, wiederverwendbarer Nachrichtenpuffer. |
 | `DurableEventQueue` | `final class` | Offline-first-Journal-Warteschlange mit Bündelversand, Backoff + Jitter, Kompaktierung, 5-MB-Grenze (`#5825`). |
 | `DurableEventQueue.BatchSender` / `DurableEventQueue.Entry` / `DurableEventQueue.Config` | `@FunctionalInterface` / `record` / `record` | Versand-SPI (wirft `IOException` bei Fehlschlag), Ereignis (Sequenz, Nutzdaten), Konfiguration (Grenze, Stapelgröße, Backoff, Sync). |
+| `ConnectHandshake` | `final class` | `#5028`: Drei-Wege-Handshake (REQUEST/CHALLENGE/RESPONSE/ACCEPT, auf 1200 Byte aufgefülltes REQUEST/RESPONSE, zustandsloses HMAC-Token je Adresse, Versionsprüfung, harte Schranke: Antwort nie größer als Anfrage); `Server`, `Client`, `Session` |
+| `PacketCrypto` | `final class` | `#5029`: ChaCha20-Poly1305-AEAD je Verbindung, X25519 (`KeyExchange`) + HKDF-SHA256 je Richtung, Replay-Fenster 1024, Zähler `rejectedAuthentication`/`rejectedReplay`; Paket = `u64 Zähler · Chiffretext · Tag` |
+| `MessageFragmenter` | `final class` | Fragmentierung/Reassembly mit Bitmasken-ACK, Fenster, Wiederholung, Timeout (`#5030`). |
+| `MessageFragmenter.Config` / `SendState` / `MessageHandler` | `record` / `enum` / `@FunctionalInterface` | Paketgröße, Fenster, RTO, Timeout, Limits; `PENDING`/`DELIVERED`/`FAILED`/`UNKNOWN`; Empfänger fertiger Nachrichten. |
+| `MtuProbe` | `final class` | Path-MTU-Discovery per Probe/Echo-Binärsuche, Prober und Responder (`#5031`). |
+| `MtuProbe.Config` | `record` | Min/Max-MTU, Timeout, Versuche, IP-Overhead. |
+| `CongestionController` | `final class` | BBR-ähnliche Bandbreitenschätzung, Pacing-/Fenster-Budget, Kanalpriorität (`#5032`). |
+| `CongestionController.Config` / `Mode` / `Packet` | `record` / `enum` / `record` | Kanäle, Paketgröße, Startrate, Fenster; Phase; freigegebenes Paket. |
+| `NetConditionSimulator` | `final class` | Bidirektionaler Netz-Simulator mit Latenz, Jitter, Verlust, Duplikaten, Neuordnung, Engpass, Pfad-MTU (`#5033`). |
+| `NetConditionSimulator.Conditions` / `Direction` / `Stats` | `record` / `enum` / `record` | Bedingungen je Richtung (inkl. `parse`), Richtung, Zähler. |
 | `RollbackSession` | `final class` | GGPO-artige Zwei-Peer-Session mit Input-Delay, Vorhersage, Rollback/Resimulation, Desync-Erkennung (`#5025`). |
 | `RollbackSession.Game` / `RollbackSession.ChecksumListener` / `RollbackSession.Config` | `interface` / `@FunctionalInterface` / `record` | Spielvertrag (`advance`, `saveState`, `loadState`), Hash-Empfänger, Konfiguration (Delay, Vorhersage, Zustandsgröße). |
 
@@ -151,5 +175,46 @@ public final class DurableEventQueue implements AutoCloseable {
     public long maxObservedJournalBytes(); public long nextAttemptAtMillis(); public int failedAttempts()
     public long deliveredCount(); public long rejectedCount(); public long sendAttempts(); public long compactions()
     public long ackedThrough(); public void close() throws IOException
+}
+```
+
+### `MessageFragmenter`, `MtuProbe`, `CongestionController`, `NetConditionSimulator`
+```java
+public final class MessageFragmenter implements AutoCloseable {
+    public record Config(int maxPacketSize, int windowFragments, long retransmitMillis, long timeoutMillis,
+                         int maxMessageBytes, int maxIncoming) { static Config defaults(); Config withMaxPacketSize(int) }
+    public enum SendState { PENDING, DELIVERED, FAILED, UNKNOWN }
+    @FunctionalInterface public interface MessageHandler { void onMessage(byte[] message); }
+    public MessageFragmenter(DatagramLink link, Config config); public void setMaxPacketSize(int maxPacketSize)
+    public int send(byte[] message, long nowMillis); public SendState state(int messageId)
+    public void update(long nowMillis, MessageHandler handler); public void update(long nowMillis)
+    public int pendingOutgoing(); public int pendingIncoming(); public long retransmissions(); public long malformedPackets()
+}
+public final class MtuProbe {
+    public record Config(int minMtu, int maxMtu, long timeoutMillis, int attempts, int ipOverhead) { static Config defaults(); }
+    public MtuProbe(DatagramLink link, Config config, IntConsumer onChange)
+    public void start(long nowMillis); public void restart(long nowMillis); public void update(long nowMillis)
+    public int pathMtu(); public int maxPacketBytes(); public boolean isComplete(); public long probesSent()
+}
+public final class CongestionController {
+    public enum Mode { STARTUP, DRAIN, PROBE_BW, PROBE_RTT }
+    public record Config(int channels, int maxPacketBytes, long initialRateBytesPerSec, long minRttWindowMillis,
+                         long minRtoMillis) { static Config defaults(); }
+    public record Packet(long sequence, int channel, byte[] payload)
+    public CongestionController(Config config); public void submit(int channel, byte[] payload)
+    public Packet poll(long nowMillis); public void onAck(long sequence, long nowMillis)
+    public double bottleneckBytesPerSecond(); public double minRttMillis(); public double pacingRateBytesPerSecond()
+    public long cwndBytes(); public long inFlightBytes(); public long lostPackets(); public Mode mode()
+}
+public final class NetConditionSimulator {
+    public enum Direction { A_TO_B, B_TO_A }
+    public record Conditions(long latencyMillis, long jitterMillis, double lossRate, double duplicateRate, double reorderRate,
+                             long reorderDelayMillis, long bandwidthBitsPerSecond, int queueBytes, int pathMtu) {
+        static final Conditions NONE; withDelay/withLoss/withDuplicates/withReorder/withBottleneck/withPathMtu; Conditions parse(String) }
+    public record Stats(long sent, long lost, long queueDropped, long mtuExceeded, long duplicated, long reordered,
+                        long delivered, long bytesAccepted)
+    public NetConditionSimulator(long seed); public DatagramLink endpointA(); public DatagramLink endpointB()
+    public void setConditions(Direction d, Conditions c); public void setBoth(Conditions c); public Conditions conditions(Direction d)
+    public void apply(String command); public Stats stats(Direction d)
 }
 ```
