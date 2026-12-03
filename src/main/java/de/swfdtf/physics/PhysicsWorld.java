@@ -28,6 +28,12 @@ import java.util.TreeMap;
  * gleichmäßig auf seine Auflage-Manifolds (Normale steiler als 45° gegen die Schwerkraft), und ein neues Manifold
  * erhält {@code Last · |g| · dt} (auf die Normale projiziert, gleichmäßig auf die Punkte verteilt). Der PGS-Löser
  * korrigiert die Schätzung anschließend wie jeden Warm-Start (akkumuliertes Clamping {@code λ ≥ 0}).</p>
+ *
+ * <p><b>Sleeping</b> ({@code #3630}): Nach jedem Schritt gruppiert der {@link IslandBuilder} die aktiven Körper über
+ * ihre Kontakte; ein Island, dessen Körper alle {@link #setSleepThresholds(double, double, double) Zeit} lang unter
+ * den Geschwindigkeitsschwellen blieben, schläft ein. Schlafende Körper werden weder integriert noch gelöst noch in
+ * der Narrowphase gegeneinander/gegen Statik geprüft; ein bewegter Körper, der sie berührt, weckt den ganzen
+ * Island. Sind alle Körper statisch oder schlafend, kostet {@link #step(double)} nur eine Schleife über die Körper.</p>
  */
 public final class PhysicsWorld implements FixedStepSimulation {
 
@@ -46,6 +52,11 @@ public final class PhysicsWorld implements FixedStepSimulation {
     private final TreeMap<Long, ContactManifold> manifolds = new TreeMap<>();
     private final ContactSolver solver;
     private Vec3 gravity = DEFAULT_GRAVITY;
+    private final IslandBuilder islandBuilder = new IslandBuilder();
+    private boolean sleepingEnabled = true;
+    private double sleepLinearThreshold = 0.05;
+    private double sleepAngularThreshold = 0.05;
+    private double timeToSleep = 0.5;
     private int nextId;
     private long stepCount;
     private long warmStartHits;
@@ -93,9 +104,70 @@ public final class PhysicsWorld implements FixedStepSimulation {
         if (bodiesById.remove(body.id()) == null) {
             return;
         }
+        body.wakeUp();
         bodies.remove(body);
         broadphase.destroyProxy(body.proxyId());
-        manifolds.values().removeIf(m -> m.bodyA() == body || m.bodyB() == body);
+        manifolds.values().removeIf(m -> {
+            boolean involved = m.bodyA() == body || m.bodyB() == body;
+            if (involved) {
+                // Die Auflage fällt weg: Nachbarn müssen aufwachen.
+                (m.bodyA() == body ? m.bodyB() : m.bodyA()).wakeUp();
+            }
+            return involved;
+        });
+    }
+
+    /**
+     * Schaltet das Einschlafen ruhender Islands ein oder aus (Standard: ein). Beim Ausschalten werden alle Körper
+     * geweckt.
+     *
+     * @param enabled {@code true} = Sleeping aktiv
+     */
+    public void setSleepingEnabled(boolean enabled) {
+        this.sleepingEnabled = enabled;
+        if (!enabled) {
+            for (RigidBody b : bodies) {
+                b.wakeUp();
+            }
+        }
+    }
+
+    /**
+     * Gibt an, ob Sleeping aktiv ist.
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public boolean isSleepingEnabled() {
+        return sleepingEnabled;
+    }
+
+    /**
+     * Setzt die Schwellen, unter denen ein Körper als ruhend gilt, und die nötige Ruhezeit (Standard 0,05 m/s,
+     * 0,05 rad/s, 0,5 s).
+     *
+     * @param linear      lineare Schwelle in m/s
+     * @param angular     Winkel-Schwelle in rad/s
+     * @param timeSeconds Ruhezeit in Sekunden, bevor ein Island einschläft
+     */
+    public void setSleepThresholds(double linear, double angular, double timeSeconds) {
+        this.sleepLinearThreshold = linear;
+        this.sleepAngularThreshold = angular;
+        this.timeToSleep = timeSeconds;
+    }
+
+    /**
+     * Anzahl schlafender Körper.
+     *
+     * @return Zahl der Körper im Sleep-Zustand
+     */
+    public int sleepingBodyCount() {
+        int count = 0;
+        for (RigidBody b : bodies) {
+            if (b.isSleeping()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**
@@ -179,27 +251,70 @@ public final class PhysicsWorld implements FixedStepSimulation {
 
     @Override
     public void step(double dt) {
+        boolean anyActive = false;
         for (RigidBody b : bodies) {
-            b.storePreviousPose();
+            if (b.isActive()) {
+                b.storePreviousPose();
+                anyActive = true;
+            }
+        }
+        if (!anyActive) {
+            stepCount++;
+            return;
         }
         List<ContactManifold> created = collide(dt);
         if (!created.isEmpty()) {
             estimateSpawnImpulses(created, dt);
         }
         for (RigidBody b : bodies) {
-            b.integrateVelocity(gravity, dt);
+            if (b.isActive()) {
+                b.integrateVelocity(gravity, dt);
+            }
         }
-        solver.solve(new ArrayList<>(manifolds.values()), dt);
+        List<ContactManifold> active = new ArrayList<>(manifolds.size());
+        for (ContactManifold m : manifolds.values()) {
+            if (m.bodyA().isActive() || m.bodyB().isActive()) {
+                active.add(m);
+            }
+        }
+        solver.solve(active, dt);
         for (RigidBody b : bodies) {
-            b.integratePosition(dt);
+            if (b.isActive()) {
+                b.integratePosition(dt);
+            }
+        }
+        if (sleepingEnabled) {
+            updateSleeping(dt, active);
         }
         stepCount++;
+    }
+
+    /** Aktualisiert die Ruhe-Zeitgeber und schickt ruhende Islands schlafen. */
+    private void updateSleeping(double dt, List<ContactManifold> activeManifolds) {
+        List<RigidBody> active = new ArrayList<>();
+        for (RigidBody b : bodies) {
+            if (b.isActive()) {
+                b.updateSleepTimer(dt, sleepLinearThreshold, sleepAngularThreshold);
+                active.add(b);
+            }
+        }
+        for (IslandBuilder.Island island : islandBuilder.build(active, activeManifolds)) {
+            double minTimer = Double.MAX_VALUE;
+            for (RigidBody b : island.bodies()) {
+                minTimer = Math.min(minTimer, b.sleepTimer());
+            }
+            if (minTimer >= timeToSleep) {
+                for (RigidBody b : island.bodies()) {
+                    b.putToSleep(island.bodies());
+                }
+            }
+        }
     }
 
     private List<ContactManifold> collide(double dt) {
         List<ContactManifold> created = new ArrayList<>();
         for (RigidBody b : bodies) {
-            if (!b.isStatic()) {
+            if (b.isActive()) {
                 Vec3 displacement = b.linearVelocity().scale(dt);
                 broadphase.moveProxy(b.proxyId(), b.worldBounds(), displacement);
             }
@@ -231,7 +346,14 @@ public final class PhysicsWorld implements FixedStepSimulation {
             long k = keys[i];
             RigidBody a = bodiesById.get((int) (k >>> 32));
             RigidBody b = bodiesById.get((int) k);
+            if (!a.isActive() && !b.isActive()) {
+                continue; // beide statisch/schlafend: Manifold bleibt eingefroren erhalten
+            }
             ContactGenerator.Result result = ContactGenerator.generate(a, b, SPECULATIVE_MARGIN);
+            if (!result.points().isEmpty() && (a.isSleeping() || b.isSleeping())) {
+                a.wakeUp();
+                b.wakeUp();
+            }
             ContactManifold m = manifolds.get(k);
             if (result.points().isEmpty()) {
                 if (m != null && result.complete()) {

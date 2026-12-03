@@ -4,18 +4,27 @@ import de.swfdtf.math.Mat3;
 import de.swfdtf.math.Quat;
 import de.swfdtf.math.Vec3;
 
+import java.util.List;
+
 /**
  * Starrkörper der {@link PhysicsWorld} mit stabiler ID, konvexer Form und Pose-Historie für die
  * Render-Interpolation ({@code #3622}).
  *
  * <p>Körper mit Masse 0 sind statisch (unendliche Masse, werden nicht integriert). Die ID wird von der Welt
  * aufsteigend vergeben und bestimmt die deterministische Iterationsreihenfolge.</p>
+ *
+ * <p>Integrator-Parameter ({@code #3628}): semi-impliziter Euler mit {@link #setGravityScale(double) Gravity-Scale},
+ * {@link #setLinearDamping(double) linearem} und {@link #setAngularDamping(double) angularem} Damping
+ * ({@code v ← v / (1 + dt·d)}) sowie optionaler {@link #setGyroscopic(boolean) gyroskopischer Korrektur}
+ * (implizit, ein Newton-Schritt im Körperraum). Ruhende Körper können einschlafen ({@code #3630}, siehe
+ * {@link PhysicsWorld#setSleepingEnabled(boolean)}); Setter und {@link #wakeUp()} wecken den ganzen Island.</p>
  */
 public final class RigidBody {
 
     private final int id;
     private final ConvexShape shape;
     private final double inverseMass;
+    private final Mat3 inertiaLocal;
     private final Mat3 inverseInertiaLocal;
     private Mat3 inverseInertiaWorld;
     private Vec3 position;
@@ -27,6 +36,15 @@ public final class RigidBody {
     private Vec3 pseudoLinearVelocity = Vec3.ZERO;
     private Vec3 pseudoAngularVelocity = Vec3.ZERO;
     private double friction = 0.6;
+    private double restitution;
+    private double linearDamping;
+    private double angularDamping;
+    private double gravityScale = 1.0;
+    private boolean gyroscopic;
+    private Vec3 gravityDelta = Vec3.ZERO;
+    private boolean sleeping;
+    private double sleepTimer;
+    private List<RigidBody> sleepGroup;
     private int proxyId = DynamicAabbTree.NULL_NODE;
 
     RigidBody(int id, ConvexShape shape, double mass, Vec3 position, Quat orientation) {
@@ -36,7 +54,8 @@ public final class RigidBody {
         this.id = id;
         this.shape = shape;
         this.inverseMass = mass == 0.0 ? 0.0 : 1.0 / mass;
-        this.inverseInertiaLocal = mass == 0.0 ? Mat3.ZERO : shape.localInertia(mass).inverse();
+        this.inertiaLocal = mass == 0.0 ? Mat3.ZERO : shape.localInertia(mass);
+        this.inverseInertiaLocal = mass == 0.0 ? Mat3.ZERO : inertiaLocal.inverse();
         this.position = position;
         this.orientation = orientation.normalize();
         this.previousPosition = position;
@@ -104,6 +123,7 @@ public final class RigidBody {
      * @param position neue Weltposition
      */
     public void setPosition(Vec3 position) {
+        wakeUp();
         this.position = position;
         this.previousPosition = position;
     }
@@ -123,6 +143,7 @@ public final class RigidBody {
      * @param orientation neue Orientierung
      */
     public void setOrientation(Quat orientation) {
+        wakeUp();
         this.orientation = orientation.normalize();
         this.previousOrientation = this.orientation;
         updateWorldInertia();
@@ -182,6 +203,7 @@ public final class RigidBody {
      */
     public void setLinearVelocity(Vec3 v) {
         if (!isStatic()) {
+            wakeUp();
             linearVelocity = v;
         }
     }
@@ -202,6 +224,7 @@ public final class RigidBody {
      */
     public void setAngularVelocity(Vec3 w) {
         if (!isStatic()) {
+            wakeUp();
             angularVelocity = w;
         }
     }
@@ -222,6 +245,143 @@ public final class RigidBody {
      */
     public void setFriction(double friction) {
         this.friction = friction;
+    }
+
+    /**
+     * Restitution (Rückprallzahl {@code 0..1}); 0 = vollständig inelastisch.
+     *
+     * @return Restitution
+     */
+    public double restitution() {
+        return restitution;
+    }
+
+    /**
+     * Setzt die Restitution. Beim Kontakt gilt das Maximum beider Körper.
+     *
+     * @param restitution Rückprallzahl {@code 0..1}
+     */
+    public void setRestitution(double restitution) {
+        this.restitution = restitution;
+    }
+
+    /**
+     * Lineares Damping.
+     *
+     * @return Dämpfungskoeffizient in 1/s
+     */
+    public double linearDamping() {
+        return linearDamping;
+    }
+
+    /**
+     * Setzt das lineare Damping ({@code v ← v / (1 + dt·d)}, unbedingt stabil).
+     *
+     * @param damping Koeffizient in 1/s (nicht negativ)
+     */
+    public void setLinearDamping(double damping) {
+        requireNonNegative(damping);
+        this.linearDamping = damping;
+    }
+
+    /**
+     * Winkel-Damping.
+     *
+     * @return Dämpfungskoeffizient in 1/s
+     */
+    public double angularDamping() {
+        return angularDamping;
+    }
+
+    /**
+     * Setzt das Winkel-Damping ({@code ω ← ω / (1 + dt·d)}).
+     *
+     * @param damping Koeffizient in 1/s (nicht negativ)
+     */
+    public void setAngularDamping(double damping) {
+        requireNonNegative(damping);
+        this.angularDamping = damping;
+    }
+
+    /**
+     * Skalierung der Schwerkraft für diesen Körper.
+     *
+     * @return Gravity-Scale (Standard 1)
+     */
+    public double gravityScale() {
+        return gravityScale;
+    }
+
+    /**
+     * Setzt die Gravity-Scale.
+     *
+     * @param gravityScale Faktor auf die Weltschwerkraft (0 = schwerelos, negativ = Auftrieb)
+     */
+    public void setGravityScale(double gravityScale) {
+        this.gravityScale = gravityScale;
+    }
+
+    /**
+     * Gibt an, ob die gyroskopische Drehmomentkorrektur aktiv ist.
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public boolean isGyroscopic() {
+        return gyroscopic;
+    }
+
+    /**
+     * Schaltet die gyroskopische Korrektur ({@code ω × Iω}) ein oder aus. Sie ist nur für Körper mit unterschiedlichen
+     * Hauptträgheitsmomenten relevant (Tumbling, Rotor-Präzession).
+     *
+     * @param gyroscopic {@code true} = aktiv
+     */
+    public void setGyroscopic(boolean gyroscopic) {
+        this.gyroscopic = gyroscopic;
+    }
+
+    /**
+     * Translatorische kinetische Energie plus Rotationsenergie.
+     *
+     * @return {@code ½·m·|v|² + ½·ωᵀ·I_world·ω} in Joule (0 für statische Körper)
+     */
+    public double kineticEnergy() {
+        if (isStatic()) {
+            return 0.0;
+        }
+        Mat3 inertiaWorld = Mat3.worldTensor(orientation, inertiaLocal);
+        return 0.5 * linearVelocity.lengthSquared() / inverseMass
+                + 0.5 * angularVelocity.dot(inertiaWorld.transform(angularVelocity));
+    }
+
+    /**
+     * Gibt an, ob der Körper schläft (nicht integriert, nicht gelöst).
+     *
+     * @return {@code true} im Sleep-Zustand
+     */
+    public boolean isSleeping() {
+        return sleeping;
+    }
+
+    /**
+     * Weckt den Körper samt seinem gesamten schlafenden Island.
+     */
+    public void wakeUp() {
+        if (!sleeping) {
+            return;
+        }
+        List<RigidBody> group = sleepGroup;
+        for (RigidBody b : group) {
+            b.sleeping = false;
+            b.sleepTimer = 0.0;
+            b.sleepGroup = null;
+        }
+    }
+
+    private static void requireNonNegative(double damping) {
+        if (!(damping >= 0.0)) {
+            throw new IllegalArgumentException("damping must be >= 0");
+        }
     }
 
     /**
@@ -280,10 +440,70 @@ public final class RigidBody {
         previousOrientation = orientation;
     }
 
+    /** In diesem Tick zugeführte Gravitationsgeschwindigkeit (für die Halbschritt-Korrektur der Restitution). */
+    Vec3 gravityDelta() {
+        return gravityDelta;
+    }
+
+    boolean isActive() {
+        return !sleeping && inverseMass != 0.0;
+    }
+
+    double sleepTimer() {
+        return sleepTimer;
+    }
+
+    /** Aktualisiert den Ruhe-Zeitgeber; {@code true}, wenn der Körper unter beiden Schwellen liegt. */
+    boolean updateSleepTimer(double dt, double linearThreshold, double angularThreshold) {
+        boolean calm = linearVelocity.lengthSquared() < linearThreshold * linearThreshold
+                && angularVelocity.lengthSquared() < angularThreshold * angularThreshold;
+        sleepTimer = calm ? sleepTimer + dt : 0.0;
+        return calm;
+    }
+
+    void putToSleep(List<RigidBody> group) {
+        sleeping = true;
+        sleepGroup = group;
+        linearVelocity = Vec3.ZERO;
+        angularVelocity = Vec3.ZERO;
+        pseudoLinearVelocity = Vec3.ZERO;
+        pseudoAngularVelocity = Vec3.ZERO;
+        previousPosition = position;
+        previousOrientation = orientation;
+    }
+
+    /**
+     * Semi-impliziter Euler: erst Geschwindigkeiten (Gravity-Scale, Damping, gyroskopische Korrektur), danach – in
+     * {@link #integratePosition(double)} – die Pose mit den neuen Geschwindigkeiten.
+     */
     void integrateVelocity(Vec3 gravity, double dt) {
-        if (!isStatic()) {
-            linearVelocity = linearVelocity.addScaled(gravity, dt);
+        if (isStatic()) {
+            return;
         }
+        gravityDelta = gravity.scale(gravityScale * dt);
+        linearVelocity = linearVelocity.add(gravityDelta);
+        if (linearDamping != 0.0) {
+            linearVelocity = linearVelocity.scale(1.0 / (1.0 + dt * linearDamping));
+        }
+        if (angularDamping != 0.0) {
+            angularVelocity = angularVelocity.scale(1.0 / (1.0 + dt * angularDamping));
+        }
+        if (gyroscopic) {
+            applyGyroscopicTorque(dt);
+        }
+    }
+
+    /**
+     * Implizite gyroskopische Korrektur nach Catto (GDC 2015): ein Newton-Schritt auf
+     * {@code f(ω') = I·(ω' − ω) + dt·ω' × (I·ω')} im Körperraum.
+     */
+    private void applyGyroscopicTorque(double dt) {
+        Vec3 w = orientation.inverseRotate(angularVelocity);
+        Vec3 iw = inertiaLocal.transform(w);
+        Vec3 f = w.cross(iw).scale(dt);
+        Mat3 jacobian = inertiaLocal.add(Mat3.skew(w).mul(inertiaLocal).add(Mat3.skew(iw).scale(-1.0)).scale(dt));
+        Vec3 step = jacobian.inverse().transform(f);
+        angularVelocity = orientation.rotate(w.sub(step));
     }
 
     void integratePosition(double dt) {

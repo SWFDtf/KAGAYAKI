@@ -34,6 +34,10 @@ public final class ContactPoint {
     double bias;
     double positionBias;
     double pseudoImpulse;
+    double restitution;
+    double preSolveNormalVelocity;
+    boolean bounce;
+    double gravityNormalDelta;
 
     /**
      * Erzeugt einen Kontaktpunkt.

@@ -1,7 +1,7 @@
 # Package `de.swfdtf.net` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 25, `#5825`; P1-Welle 19, `#5030`–`#5033`):
+Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 25, `#5825`; P1-Welle 19, `#5030`–`#5033`; P1-Welle 20, `#5036`, `#5040`–`#5042`, `#5046`, `#5047`):
 
 - **Transport (`#5022`)**: `KagTransport` ist ein eigenes Protokoll über der SPI `DatagramLink` mit drei Kanälen
   (`UNRELIABLE`, `RELIABLE_ORDERED`, `RELIABLE_UNORDERED`), Paket-Kopf `u16 'KG' · u16 seq · u8 flags · u16 ack ·
@@ -37,14 +37,35 @@ Netzwerk-Schicht von KAGAYAKI (P0-Welle 20, `#5022`, `#5025`, `#5026`; P0-Welle 
 - **Netz-Simulator (`#5033`)**: `NetConditionSimulator` (zwei `DatagramLink`-Endpunkte, je Richtung Latenz, Jitter,
   Verlust, Duplikate, Neuordnung, Engpass mit Drop-Tail-Warteschlange, Pfad-MTU; Zähler je Richtung; Steuerung per
   Code oder Textbefehl `apply("a2b loss=0.05 …")`, ein Studio-Bedienfeld existiert noch nicht).
+- **RPC (`#5036`)**: `NetRpc` – typisierte Server-/Client-/Multicast-RPCs, Zuverlässigkeit je Methode, Argument-Typen mit
+  Grenzen (`Arg`: bool, Int-Bereich, Float-Bereich endlich, UTF-8-Text und Bytes mit Längengrenze), VarInt/ZigZag-Wire-Format
+  `u16 Methoden-ID · Argumente`; eingehende Aufrufe werden vollständig validiert, ungültige **abgelehnt**, gezählt, als
+  `Rejection` gemerkt und über `core.EngineLogger` als WARN protokolliert; Stubs per `java.lang.reflect.Proxy` (`stub(Class)`).
+- **Lobby (`#5040`)**: `LobbyService` – Räume erstellen/beitreten/verlassen/auflisten (Filter), Metadaten, Passwort (Salt +
+  SHA-256), Kapazität, Host-Migration (dienstältestes Mitglied), Raumzähler unter einer Sperre konsistent (thread-sicher).
+- **NAT-Traversal (`#5041`)**: `NatPuncher` – STUN-Binding (RFC 5389, `XOR-MAPPED-ADDRESS`), Anmeldung beim `Coordinator`
+  (Lobby-Seite), koordiniertes gleichzeitiges Hole-Punching (`PUNCH`/`PUNCH_ACK`, Token); `StunServer` als Gegenstück.
+  SPI `PacketSocket` (adressierter Datagramm-Socket); `NatTestbed` = virtuelles Netz mit Full-Cone-, Restricted-,
+  Port-Restricted- und Symmetric-NAT als Testumgebung.
+- **Relay (`#5042`)**: `RelayTransport implements DatagramLink` – nutzt den Relay schon während des Punchings (keine
+  Wartezeit), wechselt bei Erfolg auf `DIRECT`, bleibt bei Scheitern (symmetrisches NAT) auf `RELAYED`, überwacht den
+  direkten Pfad (Ping/Timeout) und fällt bei Ausfall automatisch auf den Relay zurück; `RelayTransport.Server` leitet je
+  Sitzung zwischen zwei Clients weiter. Darüberliegende Transporte (`KagTransport`) merken nichts.
+- **Metriken (`#5046`)**: `ConnectionStats` – gleitendes Zeitfenster (Eimer-Ring): RTT-Mittel, Jitter (Std.-Abw. der RTT),
+  Sende-Verlust (ACK-basiert), Empfangsverlust (Sequenzlücken mit Umordnungstoleranz), Duplikatrate, Bandbreite ein/aus.
+- **Lebenszyklus (`#5047`)**: `ConnectionLifecycle` – Zustandsmaschine CONNECTING/CONNECTED/DISCONNECTING/DISCONNECTED,
+  HELLO/KEEPALIVE/DISCONNECT-Protokoll über `DatagramLink`, Timeout → Grund `TIMEOUT`, Grund-Codes (`Reason`),
+  Reconnect-Fenster mit derselben Sitzungs-ID.
 
-**Einschränkungen:** `KagTransport` selbst fragmentiert nicht (Nachricht ≤ Paketgröße − 16 Bytes; große Nachrichten über `MessageFragmenter`), keine Verbindungs-/Handshake-Logik,
+**Einschränkungen (P1-Welle 20):** `LobbyService` ist ein In-Memory-Dienst ohne Netzprotokoll; `NatPuncher`/STUN nur IPv4 und nur über `PacketSocket` (echte UDP-Implementierung fehlt, getestet im synchronen `NatTestbed`); der Relay sieht Nutzdaten im Klartext; `NetRpc` hat keine eigene Netzanbindung (Sender-/`receive`-Callbacks); Peer-Reflexive-Kandidaten werden nicht gelernt (Symmetric ↔ Address-Restricted gelingt nur einseitig und wird vom Pfad-Monitoring auf Relay korrigiert).
+
+**Einschränkungen (älter):** `KagTransport` selbst fragmentiert nicht (Nachricht ≤ Paketgröße − 16 Bytes; große Nachrichten über `MessageFragmenter`), keine Verbindungs-/Handshake-Logik,
 keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsprung-Zeitsynchronisation;
 `BitStreamCodec` „generiert“ Instruktionstabellen statt Java-Quelltext. Das Rollenmodell `NetRole` liegt in
 `de.swfdtf.core`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.core` (`Xxh3` in `RollbackSession`)
+- `de.swfdtf.core` (`Xxh3` in `RollbackSession`, `EngineLogger` in `NetRpc`)
 - `de.swfdtf.state` (`RollbackStateRing` in `RollbackSession`)
 - `de.swfdtf.math` (`SplitMix64` in `SimulatedNetworkLink`, `BitStreamCodec`)
 - Externe Bibliotheken: keine (nur `java.nio`, `java.net`, `java.util`).
@@ -77,8 +98,29 @@ keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsp
 | `CongestionController.Config` / `Mode` / `Packet` | `record` / `enum` / `record` | Kanäle, Paketgröße, Startrate, Fenster; Phase; freigegebenes Paket. |
 | `NetConditionSimulator` | `final class` | Bidirektionaler Netz-Simulator mit Latenz, Jitter, Verlust, Duplikaten, Neuordnung, Engpass, Pfad-MTU (`#5033`). |
 | `NetConditionSimulator.Conditions` / `Direction` / `Stats` | `record` / `enum` / `record` | Bedingungen je Richtung (inkl. `parse`), Richtung, Zähler. |
+| `NetRpc` | `final class` | `#5036`: typisierte RPCs (SERVER/CLIENT/MULTICAST), Zuverlässigkeit je Methode, Validierung + Ablehnung + Logging, Proxy-Stubs. |
+| `NetRpc.Target` / `Reliability` / `Side` / `ArgKind` | `enum` | Ausführende Seite, RELIABLE/UNRELIABLE, Server/Client, Argumentarten. |
+| `NetRpc.Arg` / `Rejection` | `record` | Argument mit Grenzen (`bool`, `intRange`, `floatRange`, `string`, `bytes`); abgelehnter Aufruf (Peer, Methode, Grund). |
+| `NetRpc.Handler` / `NetRpc.Sender` | `@FunctionalInterface` | Ausführung eines validierten Aufrufs; ausgehender Transport je Peer. |
+| `LobbyService` | `final class` | `#5040`: Raumverwaltung (create/join/leave/list), Passwort, Metadaten, Host-Migration, konsistenter Raumzähler. |
+| `LobbyService.Config` / `RoomInfo` / `CreateResult` / `Result` | `record` / `record` / `record` / `enum` | Grenzen; Raum-Momentaufnahme; Ergebnis mit Raum-ID; Statuscodes. |
+| `PacketSocket` | `interface` | SPI: adressierter Datagramm-Socket (`sendTo`, `receive` mit Absender, `localAddress`). |
+| `PacketSocket.Datagram` | `record` | Eingegangenes Datagramm (Absender, Daten). |
+| `NatTestbed` | `final class` | `#5041`/`#5042`: virtuelles Netz (öffentliche Hosts, NAT-Geräte FULL_CONE/RESTRICTED_CONE/PORT_RESTRICTED/SYMMETRIC, `dropMappings`). |
+| `NatTestbed.Nat` / `NatType` | `final class` / `enum` | NAT-Gerät (privater Socket, Rebinding, Filterzähler); NAT-Typen. |
+| `NatPuncher` | `final class` | `#5041`: STUN-Entdeckung, Anmeldung, koordiniertes UDP-Hole-Punching (Zustände IDLE … CONNECTED/FAILED). |
+| `NatPuncher.Config` / `State` | `record` / `enum` | Zeitkonfiguration; Zustand. |
+| `NatPuncher.StunServer` / `NatPuncher.Coordinator` | `final class` | STUN-Binding-Responder; Lobby-seitiger Vermittler (REGISTER, CONNECT_REQUEST → PUNCH_START). |
+| `RelayTransport` | `final class` | `#5042`: `DatagramLink` mit Pfaden PUNCHING/DIRECT/RELAYED, automatischer Relay-Fallback. |
+| `RelayTransport.Config` / `Path` / `PathListener` / `Server` | `record` / `enum` / `@FunctionalInterface` / `final class` | Zeiten; Datenpfad; Pfadwechsel-Empfänger; Relay-Server (2 Clients je Sitzung). |
+| `ConnectionStats` | `final class` | `#5046`: gleitende RTT-/Jitter-/Verlust-/Duplikat-/Bandbreiten-Statistik. |
+| `ConnectionStats.Config` | `record` | Fenster, Eimerbreite, Verlust-Timeout, Umordnungstoleranz. |
+| `ConnectionLifecycle` | `final class` | `#5047`: Verbindungs-Zustandsmaschine mit Keepalive, Timeout, Trennen, Reconnect-Fenster. |
+| `ConnectionLifecycle.State` / `Reason` / `Listener` / `Config` | `enum` / `enum` / `@FunctionalInterface` / `record` | Zustände; Grund-Codes (NORMAL, TIMEOUT, CONNECT_TIMEOUT, KICKED, ERROR, SHUTDOWN); Wechsel-Empfänger; Zeiten. |
 | `RollbackSession` | `final class` | GGPO-artige Zwei-Peer-Session mit Input-Delay, Vorhersage, Rollback/Resimulation, Desync-Erkennung (`#5025`). |
 | `RollbackSession.Game` / `RollbackSession.ChecksumListener` / `RollbackSession.Config` | `interface` / `@FunctionalInterface` / `record` | Spielvertrag (`advance`, `saveState`, `loadState`), Hash-Empfänger, Konfiguration (Delay, Vorhersage, Zustandsgröße). |
+| `TelemetryTransport` | `final class` | `#5834`: Ereignisbündel GZIP-komprimiert per HTTPS-POST, ausschließlich TLS 1.3, Zertifikats-/Hostname-/Gültigkeitsprüfung, eigener Vertrauensspeicher für selbst gehostete Endpunkte, Adapter `batchSender()` für `DurableEventQueue`. |
+| `ServerTimeSync` | `final class` | `#5842`: Ed25519-signierte Serverzeit mit Nonce, Anker an der monotonen Uhr, `isUnlocked` nur gegen vertrauenswürdige Zeit (fail closed), `isSystemClockTampered`, Replay-/Rückwärts-Schutz. |
 
 ## Öffentliche API-Signaturen
 
@@ -216,5 +258,74 @@ public final class NetConditionSimulator {
     public NetConditionSimulator(long seed); public DatagramLink endpointA(); public DatagramLink endpointB()
     public void setConditions(Direction d, Conditions c); public void setBoth(Conditions c); public Conditions conditions(Direction d)
     public void apply(String command); public Stats stats(Direction d)
+}
+```
+
+### `NetRpc`, `LobbyService`
+```java
+public final class NetRpc {
+    public static final int SERVER_PEER = 0;
+    public NetRpc(Side side, Sender sender, EngineLogger logger)
+    public int register(String name, Target target, Reliability reliability, List<Arg> args, Handler handler)
+    public void addPeer(int peer); public void removePeer(int peer); public long schemaHash()
+    public void call(String name, Object... args)                  // Client→SERVER-Methode, Server→MULTICAST
+    public void callTo(int peer, String name, Object... args)      // Server→CLIENT-Methode
+    public boolean receive(int peer, byte[] data, int length)      // validieren, ausführen oder ablehnen+loggen
+    public <T> T stub(Class<T> iface)                              // Proxy; CLIENT-Methoden mit führendem int-Peer
+    public List<Rejection> rejections(); public long rejectedCount(); public long executedCount()
+}
+public final class LobbyService {
+    public LobbyService(Config config)    // Config(maxRooms, maxPlayersPerRoom, maxMetadataBytes); defaults()
+    public CreateResult createRoom(int clientId, String name, int maxPlayers, String password, Map<String,String> metadata)
+    public Result join(int clientId, String roomId, String password); public Result leave(int clientId)
+    public Result updateMetadata(int hostId, Map<String,String> metadata)
+    public List<RoomInfo> list(); public List<RoomInfo> list(Predicate<RoomInfo> filter); public RoomInfo room(String id)
+    public String roomOf(int clientId); public int roomCount(); public int playerCount()
+    public long createdRooms(); public long removedRooms(); public long hostMigrations()
+}
+```
+
+### `PacketSocket`, `NatTestbed`, `NatPuncher`, `RelayTransport`
+```java
+public interface PacketSocket extends AutoCloseable {
+    record Datagram(InetSocketAddress source, byte[] data) {}
+    void sendTo(InetSocketAddress destination, byte[] data, int length); Datagram receive(); InetSocketAddress localAddress()
+}
+public final class NatTestbed {
+    public static InetSocketAddress address(String ip, int port)
+    public PacketSocket publicSocket(String ip, int port); public Nat addNat(String publicIp, NatType type)
+    public final class Nat { PacketSocket socket(String privateIp, int privatePort); void dropMappings(); long droppedInbound() }
+}
+public final class NatPuncher {
+    public NatPuncher(PacketSocket socket, int clientId, InetSocketAddress stun, InetSocketAddress coordinator, Config config)
+    public void start(long now); public void connectTo(int otherClientId, long now); public void update(long now)
+    public boolean handle(PacketSocket.Datagram d, long now)
+    public State state(); public InetSocketAddress publicEndpoint(); public InetSocketAddress confirmedPeer(); public String failure()
+    public static final class StunServer { StunServer(PacketSocket); int pump() }
+    public static final class Coordinator { Coordinator(PacketSocket); void pump(); long pairsStarted() }
+}
+public final class RelayTransport implements DatagramLink {
+    public RelayTransport(PacketSocket socket, NatPuncher puncherOrNull, InetSocketAddress relay, long sessionId, int clientId,
+                          Config config, PathListener listener)
+    public Path path(); public void update(long now); public long fallbacks()
+    public static final class Server { Server(PacketSocket); void pump(); long forwarded(); int sessions() }
+}
+```
+
+### `ConnectionStats`, `ConnectionLifecycle`
+```java
+public final class ConnectionStats {
+    public ConnectionStats(Config config)   // Config(windowMillis, bucketMillis, lossTimeoutMillis, reorderWindow)
+    public void onSent(long seq, int bytes, long now); public void onAck(long seq, long now)
+    public void onReceived(long seq, int bytes, long now); public void update(long now)
+    public double rttMillis(); public double jitterMillis(); public double sendLossRate(); public double receiveLossRate()
+    public double duplicateRate(); public double inBytesPerSecond(); public double outBytesPerSecond()
+}
+public final class ConnectionLifecycle {
+    public ConnectionLifecycle(DatagramLink link, int sessionId, Config config, Listener listener)
+    public void connect(long now); public void listen(long now); public void disconnect(Reason why, long now)
+    public boolean canReconnect(long now); public boolean reconnect(long now)
+    public void notifyActivity(long now); public void update(long now)
+    public State state(); public Reason reason(); public boolean initiatedRemotely()
 }
 ```

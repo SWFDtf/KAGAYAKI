@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 20 + 21 Teil] net/physics: RPC, Lobby, NAT, Relay, Telemetrie, 2D-Physik, Sleeping, OBB-SAT (#5036, #5040–#5042, #5046, #5047, #5834, #5842, #3629–#3631; offen: #3628)
+
+* **Net**: `NetRpc`, `LobbyService` (1000 Clients), `NatPuncher`/`NatTestbed` (virtuelles Netz), `RelayTransport` (Relay → Upgrade, keine Session-Unterbrechung), `ConnectionStats`, `ConnectionLifecycle`, `TelemetryTransport` (nur TLS 1.3), `ServerTimeSync` (Ed25519, fail closed).
+* **Physics**: `Body2D`/`PhysicsWorld2D` (5000 Bodies, Median ≈ 2,7 ms; harte Grenze nur bei ≥ 8 Kernen/geringer Last), `IslandBuilder` + Sleeping (−99,98 % Step-Zeit), `ObbSat` (8,9× schneller als GJK/EPA, nicht in `ContactGenerator` verdrahtet).
+* **Offen**: `#3628` Rigid-Body-Dynamik (Energie nur mit Leapfrog-Definition < 0,1 %, naive Energie 0,313 %).
+
+---
+
 ## [P1-Welle 19] audio/net: Capture-AEC, Handshake, Paketkrypto, Fragmentierung, MTU, Congestion, Netz-Simulator (#2048, #5028–#5033; offen: #2047, #2050, #2051)
 
 * **Audio**: `CapturePipeline` (NLMS-Echo-Cancelling, ERLE ≥ 22 dB), `OpenAlCaptureSource`.

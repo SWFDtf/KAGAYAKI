@@ -19,6 +19,9 @@ public final class ContactSolver {
     /** Standardanzahl der Velocity-Iterationen. */
     public static final int DEFAULT_VELOCITY_ITERATIONS = 8;
 
+    /** Mindest-Annäherungsgeschwindigkeit (m/s), ab der Restitution wirkt (verhindert Jitter im Ruhekontakt). */
+    private static final double RESTITUTION_THRESHOLD = 1.0;
+
     /** Maximale innere Sweeps des lokalen Normal-Blocklösers pro Manifold und Iteration. */
     private static final int BLOCK_SWEEPS = 32;
 
@@ -84,6 +87,31 @@ public final class ContactSolver {
                 iterate(manifolds.get(forward ? k : count - 1 - k), forward);
             }
         }
+        for (ContactManifold m : manifolds) {
+            applyRestitution(m);
+        }
+    }
+
+    /** Restitutionspass nach den Iterationen: Zielgeschwindigkeit {@code -e · v_vor_Löser} entlang der Normale. */
+    private static void applyRestitution(ContactManifold m) {
+        RigidBody a = m.bodyA();
+        RigidBody b = m.bodyB();
+        for (int i = 0; i < m.pointCount(); i++) {
+            ContactPoint p = m.point(i);
+            if (!p.bounce || p.normalImpulse <= 0.0) {
+                continue;
+            }
+            double vn = relativeVelocity(a, b, p).dot(p.normal());
+            // Semi-impliziter Euler: v ist die Halbschritt-Geschwindigkeit; reflektiert wird die Vollschritt-
+            // Geschwindigkeit v - Δg/2, danach wieder auf den Halbschritt zurückgerechnet (energieneutral).
+            double fullApproach = p.preSolveNormalVelocity - 0.5 * p.gravityNormalDelta;
+            double target = -p.restitution * fullApproach + 0.5 * p.gravityNormalDelta;
+            double delta = -p.normalMass * (vn - target);
+            double next = Math.max(p.normalImpulse + delta, 0.0);
+            delta = next - p.normalImpulse;
+            p.normalImpulse = next;
+            apply(a, b, p, p.normal().scale(delta));
+        }
     }
 
     private void prepare(ContactManifold m, double dt) {
@@ -104,6 +132,16 @@ public final class ContactSolver {
             p.bias = sep > 0 ? -sep / dt : 0.0;
             p.positionBias = sep > 0 ? 0.0 : baumgarte / dt * Math.max(-sep - linearSlop, 0.0);
             p.pseudoImpulse = 0.0;
+            p.restitution = Math.max(a.restitution(), b.restitution());
+            p.preSolveNormalVelocity = relativeVelocity(a, b, p).dot(n);
+            p.gravityNormalDelta = b.gravityDelta().sub(a.gravityDelta()).dot(n);
+            p.bounce = p.restitution > 0.0 && p.preSolveNormalVelocity < -RESTITUTION_THRESHOLD;
+            if (p.bounce) {
+                // Elastischer Aufprall: kein spekulatives Abbremsen und keine Positionskorrektur, damit die
+                // Rückprallenergie nicht durch Teleportieren verfälscht wird (Energieerhaltung bei e = 1).
+                p.bias = sep > 0 ? -1.0e30 : 0.0;
+                p.positionBias = 0.0;
+            }
         }
         int n = m.pointCount();
         for (int i = 0; i < n; i++) {

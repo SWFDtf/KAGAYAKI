@@ -37,6 +37,12 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 | `ContactPoint` | `final class` | Kontaktpunkt mit lokalen Ankern, Feature-ID, akkumulierten Normal-/Tangentialimpulsen und Warm-Start-Flag (`#3625`, `#3626`). |
 | `ContactManifold` | `final class` | Persistentes Manifold (≤ 4 Punkte): Feature-ID-/Nähe-Abgleich, Warm-Start-Übernahme, Drift-Invalidierung, Max-Area-Reduktion (`#3626`). |
 | `ContactSolver` | `final class` | Sequential-Impulse-/PGS-Löser: Warm-Start, Normal-Block pro Manifold (`λ ≥ 0`), Box-Reibung, Split-Impulse-Baumgarte (`#3625`). |
+| `SphereShape` | `record` | Kugel (Stützfunktion `r·d/|d|`, Trägheit `2/5·m·r²`) (`#3628`). |
+| `ObbSat` | `final class` | `#3631`: 15-Achsen-SAT für OBBs (6 Flächen + 9 Kanten-Kanten), Sutherland-Hodgman-Clipping auf ≤ 4 Kontaktpunkte, Flächenpräferenz; eigenständig, nicht in `ContactGenerator` verdrahtet. |
+| `ObbSat.Contact` / `ObbSat.Result` | `record` / `record` | Kontaktpunkt mit Tiefe; Ergebnis (Achse 0..14, Tiefe, Normale A→B, Kontakte). |
+| `IslandBuilder` | `final class` | `#3630`: Union-Find über Kontakt-Manifolds, Statik verbindet nie; liefert `Island(bodies, manifolds)`. |
+| `Body2D` | `final class` | `#3629`: 2D-Körper (`x, y, angle`, skalare Trägheit `I_z`, Kreis/Box, Reibung, Restitution). |
+| `PhysicsWorld2D` | `final class` | `#3629`: 2D-Engine (`FixedStepSimulation`): Spatial-Hash-Broadphase, Kreis-/Box-SAT mit ≤ 2-Punkt-Manifold, Warm-Start-Hashtabelle, Sequential Impulses (Standard 2 Iterationen), kein Sleeping. |
 
 ## Öffentliche API-Signaturen
 
@@ -265,5 +271,12 @@ public final class ContactSolver {
   aus dem getragenen Gewicht (Körper entlang der Schwerkraft von oben nach unten, Last gleichmäßig auf
   Auflage-Manifolds mit Normale steiler als 45°, `Last · |g| · dt`). Dadurch sackt ein frisch gespawnter Stapel nicht
   mehr ein (20er-Turm: Drift ab Spawn ≈ 0 mm über 600 Ticks). Seitlich versetzte Türme (±10 mm) bleiben instabil.
-- **2D-Nutzung**: Formen mit konstanter z-Ausdehnung und Bewegung in der xy-Ebene verwenden; ein eigener 2D-Pfad
-  existiert nicht.
+- **2D-Nutzung (`#3629`)**: eigener Pfad `PhysicsWorld2D`/`Body2D` (5.000 aktive Bodies: Step-Median ≈ 2,7 ms auf Apple M3);
+  statische Kollider werden per AABB gegen alle dynamischen geprüft (für wenige große Boden-/Wandkörper gedacht).
+- **Integrator (`#3628`)**: semi-impliziter Euler mit Gravity-Scale, Damping `v/(1+dt·d)`, impliziter gyroskopischer
+  Korrektur (Catto); Restitution (`RigidBody.setRestitution`, Maximum beider Körper, Schwelle 1 m/s) reflektiert die
+  Vollschritt-Geschwindigkeit (`v − Δg/2`), ohne spekulatives Abbremsen und ohne Positionskorrektur beim Aufprall. Die
+  erhaltene Energie ist die Leapfrog-Energie `½m(v+g·dt/2)²+mgh`; die naive Energie driftet verfahrensbedingt um O(dt).
+- **Sleeping (`#3630`)**: Standard an (0,05 m/s, 0,05 rad/s, 0,5 s); schlafende Islands werden nicht integriert/gelöst und
+  per Setter, `wakeUp()`, Kontakt mit bewegtem Körper oder `removeBody` der Auflage geweckt; sind alle Körper
+  schlafend/statisch, ist `step` O(Körper).
