@@ -35,6 +35,7 @@ public final class ContactPoint {
     double positionBias;
     double pseudoImpulse;
     double restitution;
+    double restitutionThreshold;
     double preSolveNormalVelocity;
     boolean bounce;
     double gravityNormalDelta;
@@ -57,6 +58,22 @@ public final class ContactPoint {
         this.worldB = worldB;
         this.normal = normal;
         this.separation = worldB.sub(worldA).dot(normal);
+    }
+
+    /** Wiederherstellung aus einem Snapshot ({@code #3648}): übernimmt alle persistenten Werte unverändert. */
+    ContactPoint(int featureId, Vec3 localA, Vec3 localB, Vec3 worldA, Vec3 worldB, Vec3 normal, double separation,
+            double normalImpulse, double tangentImpulse1, double tangentImpulse2, boolean warmStarted) {
+        this.featureId = featureId;
+        this.localA = localA;
+        this.localB = localB;
+        this.worldA = worldA;
+        this.worldB = worldB;
+        this.normal = normal;
+        this.separation = separation;
+        this.normalImpulse = normalImpulse;
+        this.tangentImpulse1 = tangentImpulse1;
+        this.tangentImpulse2 = tangentImpulse2;
+        this.warmStarted = warmStarted;
     }
 
     /**
@@ -120,6 +137,16 @@ public final class ContactPoint {
      */
     public boolean warmStarted() {
         return warmStarted;
+    }
+
+    /** Lokaler Anker auf Körper A (XPBD, paketintern). */
+    Vec3 localA() {
+        return localA;
+    }
+
+    /** Lokaler Anker auf Körper B (XPBD, paketintern). */
+    Vec3 localB() {
+        return localB;
     }
 
     void inheritFrom(ContactPoint old) {

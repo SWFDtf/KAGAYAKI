@@ -3,6 +3,8 @@ package de.swfdtf.physics;
 import de.swfdtf.math.Mat3;
 import de.swfdtf.math.Vec3;
 
+import java.nio.ByteBuffer;
+
 /**
  * Scharniergelenk (Revolute) mit Winkel-Limits, Restitution und Motor ({@code #3639}).
  *
@@ -308,5 +310,24 @@ public final class HingeJoint extends Joint {
                 correctRotation(axisWorld.scale(delta * mass));
             }
         }
+    }
+
+    @Override
+    void writeState(ByteBuffer out) {
+        super.writeState(out);
+        out.putDouble(angle).putDouble(lastRaw).putDouble(lowerImpulse).putDouble(upperImpulse)
+                .putDouble(motorImpulse).putDouble(angular1).putDouble(angular2);
+    }
+
+    @Override
+    void readState(ByteBuffer in) {
+        super.readState(in);
+        angle = in.getDouble();
+        lastRaw = in.getDouble();
+        lowerImpulse = in.getDouble();
+        upperImpulse = in.getDouble();
+        motorImpulse = in.getDouble();
+        angular1 = in.getDouble();
+        angular2 = in.getDouble();
     }
 }

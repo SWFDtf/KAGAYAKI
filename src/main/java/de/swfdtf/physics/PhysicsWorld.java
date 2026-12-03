@@ -3,6 +3,7 @@ package de.swfdtf.physics;
 import de.swfdtf.math.Quat;
 import de.swfdtf.math.Vec3;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -48,7 +49,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
 
     private final List<RigidBody> bodies = new ArrayList<>();
     private final Map<Integer, RigidBody> bodiesById = new HashMap<>();
-    private final BroadphasePairCache broadphase = new BroadphasePairCache();
+    private BroadphasePairCache broadphase = new BroadphasePairCache();
     private final TreeMap<Long, ContactManifold> manifolds = new TreeMap<>();
     private final ContactSolver solver;
     private Vec3 gravity = DEFAULT_GRAVITY;
@@ -65,6 +66,8 @@ public final class PhysicsWorld implements FixedStepSimulation {
     private long warmStartCandidates;
     private LayerMatrix layerMatrix;
     private CollisionPairFilter pairFilter;
+    private SolverMode solverMode = SolverMode.SEQUENTIAL_IMPULSE;
+    private final XpbdSolver xpbd = new XpbdSolver();
 
     /**
      * Erzeugt eine Welt mit 8 Velocity-Iterationen, Split-Impulse-Baumgarte 0,5 und 0,2 mm Slop.
@@ -81,6 +84,60 @@ public final class PhysicsWorld implements FixedStepSimulation {
     public PhysicsWorld(ContactSolver solver) {
         this.solver = solver;
         this.broadphase.setPairFilter(this::pairAllowed);
+    }
+
+    /**
+     * Wählt den Löser-Modus ({@code #3642}); der Wechsel weckt alle Körper und verwirft die persistenten Manifolds.
+     *
+     * @param mode {@link SolverMode#SEQUENTIAL_IMPULSE} (Standard) oder {@link SolverMode#XPBD}
+     */
+    public void setSolverMode(SolverMode mode) {
+        if (mode == null) {
+            throw new IllegalArgumentException("mode must not be null");
+        }
+        if (mode != solverMode) {
+            solverMode = mode;
+            manifolds.clear();
+            for (RigidBody b : bodies) {
+                b.wakeUp();
+            }
+        }
+    }
+
+    /**
+     * Aktueller Löser-Modus.
+     *
+     * @return Modus
+     */
+    public SolverMode solverMode() {
+        return solverMode;
+    }
+
+    /**
+     * Setzt die Substep-Zahl des {@link SolverMode#XPBD}-Modus (Standard 10).
+     *
+     * @param substeps Substeps je Schritt, mindestens 1
+     */
+    public void setXpbdSubsteps(int substeps) {
+        xpbd.setSubsteps(substeps);
+    }
+
+    /**
+     * Setzt die Zahl der Löser-Runden je Substep im XPBD-Modus (Standard 4).
+     *
+     * @param iterations Runden je Substep, mindestens 1
+     */
+    public void setXpbdIterations(int iterations) {
+        xpbd.setIterations(iterations);
+    }
+
+    /**
+     * Substep-Zahl des XPBD-Modus.
+     *
+     * @return Substeps je Schritt
+     */
+    public int xpbdSubsteps() {
+        return xpbd.substeps();
     }
 
     /**
@@ -308,6 +365,47 @@ public final class PhysicsWorld implements FixedStepSimulation {
     }
 
     /**
+     * Schreibt den vollständigen Simulationszustand ({@code #3648}) in einen kompakten Puffer: Posen und
+     * Geschwindigkeiten aller Körper, Schlafzustand samt Islands, Kontakt-Manifolds mit Warm-Start-Impulsen, die
+     * akkumulierten Gelenk-Lambdas und den Schrittzähler. Formen, Massen, Materialien und Gelenk-Konfiguration gehören
+     * nicht dazu. Der Puffer ist auf {@code position 0 .. limit} lesebereit.
+     *
+     * @return Snapshot (Big-Endian, {@code double} als Rohbits)
+     */
+    public ByteBuffer snapshot() {
+        return PhysicsSnapshot.write(this, warmStartHits, warmStartCandidates);
+    }
+
+    /**
+     * Stellt einen mit {@link #snapshot()} erzeugten Zustand wieder her ({@code #3648}). Die Welt muss dieselben
+     * Körper (gleiche IDs) und Gelenke in gleicher Reihenfolge enthalten. Die Broadphase wird neu aufgebaut; ab dem
+     * nächsten {@link #step(double)} läuft die Simulation bitidentisch zum Original weiter.
+     *
+     * @param snapshot Puffer ab seiner aktuellen Position (wird verbraucht)
+     * @throws IllegalArgumentException wenn der Puffer kein Snapshot ist, abgeschnitten ist oder nicht zur Welt passt
+     */
+    public void restore(ByteBuffer snapshot) {
+        PhysicsSnapshot.read(this, snapshot);
+    }
+
+    /** Übernimmt den gelesenen Zustand und baut die abgeleitete Broadphase neu auf (paketintern). */
+    void restoreState(long steps, long hits, long candidates, List<ContactManifold> restored) {
+        stepCount = steps;
+        warmStartHits = hits;
+        warmStartCandidates = candidates;
+        manifolds.clear();
+        for (ContactManifold m : restored) {
+            manifolds.put(key(m.bodyA().id(), m.bodyB().id()), m);
+        }
+        broadphase = new BroadphasePairCache();
+        broadphase.setPairFilter(this::pairAllowed);
+        for (RigidBody b : bodies) {
+            b.setProxyId(broadphase.createProxy(b.worldBounds(), b.id()));
+        }
+        structureVersion++;
+    }
+
+    /**
      * Körper in ID-Reihenfolge.
      *
      * @return unveränderliche Sicht
@@ -373,6 +471,10 @@ public final class PhysicsWorld implements FixedStepSimulation {
 
     @Override
     public void step(double dt) {
+        if (solverMode == SolverMode.XPBD) {
+            stepXpbd(dt);
+            return;
+        }
         boolean anyActive = false;
         for (RigidBody b : bodies) {
             if (b.isActive()) {
@@ -412,6 +514,38 @@ public final class PhysicsWorld implements FixedStepSimulation {
         if (sleepingEnabled) {
             updateSleeping(dt, active);
         }
+        stepCount++;
+    }
+
+    /** Ein XPBD-Schritt ({@code #3642}): Broadphase einmal je Schritt, Kontakte und Löser je Substep. */
+    private void stepXpbd(double dt) {
+        for (RigidBody b : bodies) {
+            if (!b.isStatic()) {
+                b.wakeUp();
+                b.storePreviousPose();
+                broadphase.moveProxy(b.proxyId(), b.worldBounds(), b.linearVelocity().scale(dt));
+            }
+        }
+        int count = broadphase.updatePairs();
+        long[] keys = new long[count];
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            long pair = broadphase.pairAt(i);
+            int idA = broadphase.tree().userData(BroadphasePairCache.proxyA(pair));
+            int idB = broadphase.tree().userData(BroadphasePairCache.proxyB(pair));
+            RigidBody a = bodiesById.get(Math.min(idA, idB));
+            RigidBody b = bodiesById.get(Math.max(idA, idB));
+            if ((a.isStatic() && b.isStatic()) || a.isTrigger() || b.isTrigger() || joints.suppressesContact(a, b)) {
+                continue;
+            }
+            keys[n++] = key(a.id(), b.id());
+        }
+        Arrays.sort(keys, 0, n);
+        List<RigidBody[]> pairs = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            pairs.add(new RigidBody[] {bodiesById.get((int) (keys[i] >>> 32)), bodiesById.get((int) keys[i])});
+        }
+        xpbd.step(bodies, pairs, joints.list(), gravity, dt);
         stepCount++;
     }
 

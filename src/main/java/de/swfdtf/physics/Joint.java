@@ -4,6 +4,8 @@ import de.swfdtf.math.Mat3;
 import de.swfdtf.math.Quat;
 import de.swfdtf.math.Vec3;
 
+import java.nio.ByteBuffer;
+
 /**
  * Basis aller Gelenke ({@code #3639}–{@code #3641}): Sequential-Impulse-Gelenke zwischen zwei Körpern.
  *
@@ -87,6 +89,16 @@ public abstract sealed class Joint permits HingeJoint, BallSocketJoint, SliderJo
     /** Eine Positionsiteration (direkte Posenkorrektur). */
     abstract void solvePosition();
 
+    /** Schreibt die akkumulierten Impulse (Warm-Start-Zustand) in einen Snapshot ({@code #3648}). */
+    void writeState(ByteBuffer out) {
+        PhysicsSnapshot.putVec(out, pointImpulse);
+    }
+
+    /** Liest den von {@link #writeState(ByteBuffer)} geschriebenen Zustand. */
+    void readState(ByteBuffer in) {
+        pointImpulse = PhysicsSnapshot.getVec(in);
+    }
+
     // ---------------------------------------------------------------------------------------------------------
     // Gemeinsame Punktbedingung: lokale Anker beider Körper fallen im Weltraum zusammen (3 DOF).
     // ---------------------------------------------------------------------------------------------------------
@@ -97,6 +109,14 @@ public abstract sealed class Joint permits HingeJoint, BallSocketJoint, SliderJo
     }
 
     /** Ankerpunkt auf A in Weltkoordinaten. */
+    final Vec3 localAnchorA() {
+        return localAnchorA;
+    }
+
+    final Vec3 localAnchorB() {
+        return localAnchorB;
+    }
+
     final Vec3 worldAnchorA() {
         return a.toWorld(localAnchorA);
     }

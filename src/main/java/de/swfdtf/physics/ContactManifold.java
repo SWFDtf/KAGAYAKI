@@ -30,6 +30,13 @@ public final class ContactManifold {
     /** Kopplungsmatrix der Normalzeilen (4×4, Spaltenindex = Impulspunkt), vom Löser pro Tick befüllt. */
     final double[] blockK = new double[MAX_POINTS * MAX_POINTS];
 
+    /** Haft-/Gleitreibung des Kontakts, vom Löser pro Tick aus den Materialien befüllt (`#3651`). */
+    double staticMu;
+    double dynamicMu;
+
+    /** Reibungsregime: {@code true} = Gleitreibung (μd), {@code false} = Haftreibung (μs); persistent (`#3651`). */
+    boolean sliding;
+
     /**
      * Erzeugt ein leeres Manifold.
      *
@@ -41,6 +48,16 @@ public final class ContactManifold {
         this.bodyA = bodyA;
         this.bodyB = bodyB;
         this.breakingThreshold = breakingThreshold;
+    }
+
+    double breakingThreshold() {
+        return breakingThreshold;
+    }
+
+    /** Ersetzt die Punkte unverändert (Snapshot-Wiederherstellung, {@code #3648}). */
+    void restorePoints(List<ContactPoint> restored) {
+        points.clear();
+        points.addAll(restored);
     }
 
     /**

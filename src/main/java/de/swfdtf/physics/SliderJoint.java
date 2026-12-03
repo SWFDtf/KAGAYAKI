@@ -4,6 +4,8 @@ import de.swfdtf.math.Mat3;
 import de.swfdtf.math.Quat;
 import de.swfdtf.math.Vec3;
 
+import java.nio.ByteBuffer;
+
 /**
  * Schubgelenk (Prismatic) mit Linear-Limits und Linear-Motor ({@code #3641}).
  *
@@ -308,5 +310,25 @@ public final class SliderJoint extends Joint {
 
     private static double clampLinear(double value) {
         return Math.max(-MAX_LINEAR_CORRECTION, Math.min(MAX_LINEAR_CORRECTION, value));
+    }
+
+    @Override
+    void writeState(ByteBuffer out) {
+        super.writeState(out);
+        out.putDouble(translation).putDouble(impulsePerp1).putDouble(impulsePerp2).putDouble(lowerImpulse)
+                .putDouble(upperImpulse).putDouble(motorImpulse);
+        PhysicsSnapshot.putVec(out, rotationImpulse);
+    }
+
+    @Override
+    void readState(ByteBuffer in) {
+        super.readState(in);
+        translation = in.getDouble();
+        impulsePerp1 = in.getDouble();
+        impulsePerp2 = in.getDouble();
+        lowerImpulse = in.getDouble();
+        upperImpulse = in.getDouble();
+        motorImpulse = in.getDouble();
+        rotationImpulse = PhysicsSnapshot.getVec(in);
     }
 }

@@ -3,6 +3,8 @@ package de.swfdtf.physics;
 import de.swfdtf.math.Mat3;
 import de.swfdtf.math.Vec3;
 
+import java.nio.ByteBuffer;
+
 /**
  * Kugelgelenk (Spherical) mit optionalem Swing-Kegel-Limit ({@code #3640}).
  *
@@ -22,6 +24,7 @@ public final class BallSocketJoint extends Joint {
     private Vec3 coneNormal = Vec3.ZERO;
     private double coneMass;
     private double coneAngle;
+    private double compliance;
 
     /**
      * Erzeugt ein Kugelgelenk.
@@ -34,6 +37,29 @@ public final class BallSocketJoint extends Joint {
     public BallSocketJoint(RigidBody a, RigidBody b, Vec3 pivotA, Vec3 pivotB) {
         super(a, b);
         setAnchors(pivotA, pivotB);
+    }
+
+    /**
+     * Setzt die Nachgiebigkeit {@code alpha} (m/N) der Punktbedingung. Wirkt nur im
+     * {@link SolverMode#XPBD}-Modus: {@code 0} = hart, größere Werte machen das Gelenk weicher (physikalisch
+     * skaliert über {@code alpha / dt²}, unabhängig von Substep-Zahl und Zeitschritt).
+     *
+     * @param compliance Nachgiebigkeit, nicht negativ
+     */
+    public void setCompliance(double compliance) {
+        if (!(compliance >= 0.0) || Double.isInfinite(compliance)) {
+            throw new IllegalArgumentException("compliance must be finite and >= 0");
+        }
+        this.compliance = compliance;
+    }
+
+    /**
+     * Nachgiebigkeit der Punktbedingung (nur XPBD).
+     *
+     * @return {@code alpha} in m/N
+     */
+    public double compliance() {
+        return compliance;
     }
 
     /**
@@ -139,5 +165,22 @@ public final class BallSocketJoint extends Joint {
                 correctRotation(n.scale(delta * mass));
             }
         }
+    }
+
+    @Override
+    void writeState(ByteBuffer out) {
+        super.writeState(out);
+        out.putDouble(coneImpulse).putDouble(coneMass).putDouble(coneAngle).put((byte) (coneActive ? 1 : 0));
+        PhysicsSnapshot.putVec(out, coneNormal);
+    }
+
+    @Override
+    void readState(ByteBuffer in) {
+        super.readState(in);
+        coneImpulse = in.getDouble();
+        coneMass = in.getDouble();
+        coneAngle = in.getDouble();
+        coneActive = in.get() != 0;
+        coneNormal = PhysicsSnapshot.getVec(in);
     }
 }

@@ -258,6 +258,8 @@ public final class VJavaParser {
                     String text = token.text();
                     if (text.startsWith("$")) {
                         defaultVariables.add(parseSetVar(text, false, token));
+                    } else if (VJavaPhysicsDslParser.isTopLevelStart(text)) {
+                        coreDeclarations.add(parsePhysicsDeclaration(token));
                     } else {
                         String keyword = firstWord(text);
                         switch (keyword) {
@@ -322,6 +324,28 @@ public final class VJavaParser {
         int end = VJavaAudioDslParser.blockEnd(tokens, start);
         cursor = end;
         return VJavaAudioDslParser.parseDeclaration(tokens.subList(start, end));
+    }
+
+    /**
+     * Parst eine Physik-Deklaration ({@code #3644}): Annotationszeilen gefolgt von {@code body <Name>}. Sie wird
+     * validiert und als {@link VJavaAst.CoreDeclaration} mit Schlüsselwort {@code body} abgelegt.
+     */
+    private VJavaAst.CoreDeclaration parsePhysicsDeclaration(Token first) {
+        StringBuilder sb = new StringBuilder(first.text());
+        int lastLine = first.lineNumber();
+        Token current = first;
+        while (VJavaPhysicsDslParser.isAnnotationLine(current.text())) {
+            if (isAtEnd() || peek().type() != TokenType.LINE) {
+                throw error(current, "Physik-Annotation ohne nachfolgende 'body'-Deklaration");
+            }
+            current = consume();
+            sb.append("\n".repeat(Math.max(1, current.lineNumber() - lastLine))).append(current.text());
+            lastLine = current.lineNumber();
+        }
+        String source = sb.toString();
+        VJavaPhysicsDslParser.parseDeclaration(first.sourceFile(), source, first.lineNumber());
+        return new VJavaAst.CoreDeclaration(VJavaPhysicsDslParser.BODY_KEYWORD, source, first.sourceFile(),
+                first.lineNumber());
     }
 
     /**

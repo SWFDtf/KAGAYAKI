@@ -29,6 +29,16 @@ public final class ConvexHullShape implements ConvexShape {
     }
 
     /**
+     * Erzeugt die Form aus der minimalen konvexen Hülle einer Punktwolke ({@link QuickHull}, {@code #3647}).
+     *
+     * @param cloud mindestens vier nicht komplanare Punkte
+     * @return Form über den Hüllpunkten
+     */
+    public static ConvexHullShape quickHull(List<Vec3> cloud) {
+        return new ConvexHullShape(QuickHull.build(cloud).vertices());
+    }
+
+    /**
      * Punkte der Wolke.
      *
      * @return unveränderliche Kopie

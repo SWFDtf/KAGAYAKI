@@ -12,6 +12,7 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.math` (`Vec3`, `Quat`, `Mat3`)
+- `de.swfdtf.parser` (nur `PhysicsBodyCompiler`: `VJavaAst`, `VJavaPhysicsAst`, `VJavaPhysicsDslParser`; `#3644`)
 - Externe Bibliotheken: keine (nur `java.base`).
 
 ## Enthaltene Typen
@@ -64,6 +65,21 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 | `CcdMode` | `enum` | `#3634`: `NONE` / `SWEPT` (`RigidBody.setCcdMode`). |
 | `ContinuousCollision` | `final class` | `#3634`: Time of Impact per Conservative Advancement (GJK-Abstand, Schranke `v_rel·n + ω·R`); Zielabstand 1 cm, entfällt bei Start innerhalb der spekulativen Reichweite. |
 | `CompoundShape` | `final class` | `#3635`: Sub-Collider (`Child`: Form, Lage, Masse) unter einem Körper; Gesamtmasse, Schwerpunkt und voller Trägheitstensor (Parallel-Axis, inkl. Deviationsmomente); Körperraum = Schwerpunkt; Kontakte kindweise in `ContactGenerator.generateCompound`, `localSupport` = Hülle (nur AABB/Radius). |
+| `CombineMode` | `enum` | `#3651`: Combine-Modus `AVERAGE`/`MIN`/`MAX`/`MULTIPLY` mit Priorität bei unterschiedlichen Modi (`AVERAGE < MIN < MULTIPLY < MAX`). |
+| `PhysicsMaterial` | `record` | `#3651`: `staticFriction`, `dynamicFriction`, `restitution`, `restitutionThreshold`, Combine-Modi; `combine(a, b)` → `Combined`, `criticalSlideAngle(μs) = atan(μs)`. `RigidBody.setMaterial` ersetzt für Kontakte die einfachen Werte `friction`/`restitution` (ohne Material: geometrisches Mittel, Maximum, Schwelle 1 m/s wie bisher). Der Löser nutzt einen kreisförmigen Coulomb-Kegel; Haft-/Gleit-Regime je Manifold nach Tangentialgeschwindigkeit (> 1 cm/s = gleitend). |
+| `PhysicsMaterial.Combined` | `record` | Kontaktwerte zweier verschmolzener Materialien. |
+| `PhysicsSnapshot` | `final class` (paketintern) | `#3648`: binäres Snapshot-Format (Kopf, Körper, Manifolds, Gelenk-Lambdas); `PhysicsWorld.snapshot()` / `restore(ByteBuffer)`. Konfiguration (Formen, Massen, Material, Grenzen) wird nicht gesichert, die Broadphase beim Restore neu aufgebaut. |
+| `SolverMode` | `enum` | `#3642`: `SEQUENTIAL_IMPULSE` (Standard) / `XPBD`; `PhysicsWorld.setSolverMode`, `setXpbdSubsteps` (Standard 10), `setXpbdIterations` (Standard 4). |
+| `XpbdSolver` | `final class` (paketintern) | `#3642`: XPBD nach Müller et al. 2020 – Substeps `h = dt/n`, Kontakte je Substep neu erzeugt (Erkennungsabstand 2 cm), positionsbasierte Normalkorrektur, Kugelgelenke mit `α/h²`, Geschwindigkeit aus Positionsdifferenz, Coulomb-Reibung und Restitution auf Geschwindigkeitsebene. Scharnier/Schub werden über `Joint.solvePosition()` hart projiziert (Motoren/Limits-Geschwindigkeit entfallen). Keine positionsbasierte Haftreibung (destabilisierte Stapel); kein Sleeping im XPBD-Modus. `BallSocketJoint.setCompliance(alpha)`. |
+| `CharacterController` | `final class` | `#3643`: Kapsel-Sweeps über `SceneQuery.capsuleCast`, Collide-and-Slide (`maxIterations`), `maxSlopeAngle`, `skinWidth`, Schrägen-Projektion mit erhaltener Geschwindigkeit, Gravitations-Stopp an begehbaren Flächen, steile Wände nur horizontal, Crease-Gleiten an spitzen Ecken, Boden-Snap. `move(Vec3)`/`update(Vec3, dt)`. Sweeps sehen keine `TerrainShape`-Körper. |
+| `PhysicsBodyBuilder` | `final class` | `#3644`: fluenter Körper-Builder (`box(size)` = volle Kantenlängen, `sphere`, `capsule(radius, height)`, `mass`, `friction`, …, `spawn(world, pos, rot)`). |
+| `PhysicsBodyCompiler` | `final class` | `#3644`: Lowering `@Rigidbody`/`@BoxCollider`/`@SphereCollider`/`@CapsuleCollider`/`@Trigger` (parser: `VJavaPhysicsDslParser`) auf `PhysicsBodyBuilder`; `compile(ScriptFileAst)` / `compileSource(file, text)`. |
+| `TerrainShape` | `sealed abstract class` | `#3645`/`#3646`: statische, nicht konvexe Dreiecks-Kollider (Hüllbox als `ConvexShape`, Masse muss 0 sein): `query(Aabb, visitor)`, `vertex`, `neighbor`. `ContactGenerator.generate` leitet Paare mit Terrain an `TerrainContacts`. |
+| `TriangleMeshShape` | `final class` | `#3646`: Midpoint-Split-BVH (Blätter ≤ 4), Kantenadjazenz mit Vertex-Welding. |
+| `HeightfieldShape` | `final class` | `#3645`: reguläres Raster, 4 Byte/Vertex (`float`), arithmetische Nachbarn, Zellbereichs-Abfrage mit Höhenspanne, `heightAt`/`normalAt` (baryzentrisch), optional geglättete Kontaktnormalen. |
+| `TerrainContacts` | `final class` (paketintern) | `#3645`/`#3646`: GJK/EPA je Dreieck, Internal-Edge-Normal-Welding (nur Normalen im Kegel konvexer Kanten zulässig, sonst Flächennormale), Kontaktseite nach Körpermittelpunkt, Quader-Eckkontakte auf der Auflagefläche. |
+| `QuickHull` | `final class` | `#3647`: 3D-QuickHull (Start-Tetraeder, Konfliktlisten, Horizont), Epsilon-Coplanar-Merging zu Polygonen, kollineare Ecken entfallen; `build(List<Vec3>)`, `build(double[], n, relEps)`. `ConvexHullShape.quickHull(cloud)`. |
+| `HullMesh` | `final class` | `#3647`: Half-Edge-Hülle (`origin/next/twin/face`), `isClosed`, `isConvex(tol)`, `eulerCharacteristic()`. |
 
 ## Öffentliche API-Signaturen
 
@@ -108,6 +124,8 @@ public final class PhysicsWorld implements FixedStepSimulation {
     public void resetStatistics()
     public void step(double dt)
     public void shiftOrigin(Vec3 offset)            // P0-Welle 15 (#3823): Floating-Origin-Rebasing aller Körper
+    public ByteBuffer snapshot()                    // #3648: Zustand (Posen, Geschwindigkeiten, Schlaf, Manifolds, Gelenk-Lambdas)
+    public void restore(ByteBuffer snapshot)        // #3648: bitidentische Wiederherstellung in dieselbe/gleich aufgebaute Welt
 }
 ```
 
@@ -133,6 +151,7 @@ public final class RigidBody {
     public void setAngularVelocity(Vec3 w)
     public double friction()
     public void setFriction(double friction)
+    public PhysicsMaterial material(); public void setMaterial(PhysicsMaterial material)   // #3651
     public SupportFunction support()
     public Aabb worldBounds()
     public Vec3 toLocal(Vec3 world)

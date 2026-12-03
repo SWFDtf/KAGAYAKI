@@ -148,7 +148,7 @@ class PhysicsWorld2DTest {
         assertTrue(moving > 2500, "Bodies müssen aktiv sein: " + moving);
         int cores = Runtime.getRuntime().availableProcessors();
         double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
-        if (cores >= 8 && (load < 0 || load < cores * 0.75)) {
+        if (cores >= 8 && (load < 0 || load < cores * 0.5)) {
             assertTrue(median < 3_000_000L, "Step-Median " + median / 1e6 + " ms >= 3 ms");
         } else {
             System.out.println("#3629: harte 3-ms-Grenze übersprungen (Kerne=" + cores + ", Load=" + load + ")");

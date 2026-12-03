@@ -161,6 +161,9 @@ public final class VJavaCoreParser {
         List<ImportDecl> allImports = new ArrayList<>();
         List<Decl> allDecls = new ArrayList<>();
         for (VJavaAst.CoreDeclaration cd : scriptFile.coreDeclarations()) {
+            if (VJavaPhysicsDslParser.BODY_KEYWORD.equals(cd.keyword())) {
+                continue; // Physik-Deklaration (#3644), gehört nicht zur Kernsprache
+            }
             VJavaCoreParser parser = parseRaw(cd.sourceFile(), cd.source(), cd.lineNumber());
             if (parser.moduleName != null) {
                 if (name != null && !name.equals(parser.moduleName)) {

@@ -66,6 +66,14 @@ Flächentypen außer begehbar/nicht begehbar, keine Pfadsuche/Navigation-Query.
 | `TileLayer.ChunkRebuilder` | `@FunctionalInterface` | Rückruf für inkrementellen Chunk-Neuaufbau. |
 | `TileLayerStack` | `final class` | Geordneter Ebenenstapel (`#3824`). |
 | `TileLayerStack.LayerChunkRebuilder` | `@FunctionalInterface` | Neuaufbau-Rückruf mit Ebenenindex. |
+| `BlobAutoTiler` | `final class` | `#3828`: 8-Nachbarn-Bitmaske mit Eck-Validierung → 47 kanonische Blob-Tile-Indizes (`tileIndex`, `canonicalMask`, `neighborMask`, `resolve` für Raster/`TileLayer`). |
+| `BlobAutoTiler.CellTest` | `@FunctionalInterface` | Terrain-Test einer Zelle. |
+| `WangTileSolver` | `final class` | `#3829`: Wang-Kanten-/Ecken-Solver, gewichtete Ziehung, Rückverfolgung, deterministischer `SplitMix64`-Seed. |
+| `WangTileSolver.Tile` / `WangTileSolver.Mode` | `record` / `enum` | Kachel mit vier Farben und Gewicht; `EDGE` (N,O,S,W) / `CORNER` (NO,SO,SW,NW). |
+| `TileProjection` | `final class` | `#3830`: Orthogonal, Isometrisch (2:1), Staggered-Isometrisch, Hex Pointy/Flat; `tileToWorld` (Mittelpunkt), `worldToTile` (Picking). |
+| `TileProjection.TilePos` / `TileProjection.WorldPos` / `TileProjection.Mode` | `record` / `record` / `enum` | Kachel-/Weltkoordinate, Projektionsmodus. |
+| `CollisionContourExtractor` | `final class` | `#3832`: Marching Squares über das Kachel-Eckgitter, Schleifen, Douglas-Peucker; `extract`, `extractChunk` → `Polygon` (Eckpunkte, Loch-Flag, Abweichung). |
+| `CollisionContourExtractor.Polygon` / `CollisionContourExtractor.SolidTest` | `record` / `@FunctionalInterface` | Konturpolygon in Tile-Einheiten; Solid-Test einer Kachel. |
 | `WorldSpace` | `record` | Raum im Portal-Graphen (`#3826`). |
 | `WorldSpace.Kind` | `enum` | `EXTERIOR`, `INTERIOR`. |
 | `WorldPortal` | `final class` | Bidirektionales Rechteck-Portal zwischen zwei Räumen (`#3826`). |

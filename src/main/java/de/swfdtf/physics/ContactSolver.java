@@ -8,22 +8,22 @@ import java.util.List;
  * Sequential-Impulse-/Projected-Gauss-Seidel-Kontaktlöser mit Warm-Starting ({@code #3625}).
  *
  * <p>Pro Kontaktpunkt werden eine Normalzeile (akkumuliertes Clamping {@code λ ≥ 0}) und zwei Tangentialzeilen
- * (Reibungskegel als Box {@code |λt| ≤ μ·λn}) gelöst. Die akkumulierten Impulse des Vorframes werden vor der ersten
- * Iteration aufgebracht (Warm-Start). Positionsfehler werden per Split-Impulse abgebaut: Ein Baumgarte-Term mit Slop
- * wirkt nur auf Pseudo-Geschwindigkeiten, die ausschließlich in die Positionsintegration eingehen – so entsteht kein
- * Rückprall und keine Energiezufuhr. Spekulative Kontakte ({@code separation > 0}) erlauben eine Annäherung bis genau
- * zur Berührung.</p>
+ * (Coulomb-Reibungskegel {@code |λt| ≤ μ·λn} mit Haft-/Gleitreibung, {@link PhysicsMaterial}) gelöst. Die
+ * akkumulierten Impulse des Vorframes werden vor der ersten Iteration aufgebracht (Warm-Start). Positionsfehler
+ * werden per Split-Impulse abgebaut: Ein Baumgarte-Term mit Slop wirkt nur auf Pseudo-Geschwindigkeiten, die
+ * ausschließlich in die Positionsintegration eingehen – so entsteht kein Rückprall und keine Energiezufuhr.
+ * Spekulative Kontakte ({@code separation > 0}) erlauben eine Annäherung bis genau zur Berührung.</p>
  */
 public final class ContactSolver {
 
     /** Standardanzahl der Velocity-Iterationen. */
     public static final int DEFAULT_VELOCITY_ITERATIONS = 8;
 
-    /** Mindest-Annäherungsgeschwindigkeit (m/s), ab der Restitution wirkt (verhindert Jitter im Ruhekontakt). */
-    private static final double RESTITUTION_THRESHOLD = 1.0;
-
     /** Maximale innere Sweeps des lokalen Normal-Blocklösers pro Manifold und Iteration. */
     private static final int BLOCK_SWEEPS = 32;
+
+    /** Tangentialgeschwindigkeit (m/s) nach dem Lösen, ab der ein Kontakt als gleitend gilt. */
+    private static final double SLIDE_SPEED = 0.01;
 
     private int velocityIterations;
     private final double baumgarte;
@@ -89,7 +89,38 @@ public final class ContactSolver {
         }
         for (ContactManifold m : manifolds) {
             applyRestitution(m);
+            updateFrictionRegime(m);
         }
+    }
+
+    private static double frictionCoefficient(ContactManifold m) {
+        return m.sliding ? m.dynamicMu : m.staticMu;
+    }
+
+    /**
+     * Haft-/Gleit-Umschaltung je Manifold nach dem Lösen: Ein Kontakt haftet (μs), solange seine
+     * Tangential-Relativgeschwindigkeit nach dem Lösen unter {@link #SLIDE_SPEED} bleibt. Reicht der Haftkegel nicht,
+     * sättigt die Reibung bei μs·λn und der Körper beschleunigt, bis die Schwelle überschritten ist; dann gilt die
+     * Gleitreibung μd. Fällt die Geschwindigkeit wieder darunter, haftet der Kontakt erneut. Die Entscheidung
+     * stützt sich auf die Geschwindigkeit statt auf die Sättigung, weil unvollständig konvergierte Iterationen die
+     * Reibungsimpulse kurzzeitig an den Kegelrand treiben können, ohne dass der Körper rutscht.
+     */
+    private static void updateFrictionRegime(ContactManifold m) {
+        if (m.staticMu == m.dynamicMu) {
+            m.sliding = false;
+            return;
+        }
+        double slip = 0.0;
+        for (int i = 0; i < m.pointCount(); i++) {
+            ContactPoint p = m.point(i);
+            if (p.normalImpulse <= 0.0) {
+                continue;
+            }
+            Vec3 v = relativeVelocity(m.bodyA(), m.bodyB(), p);
+            Vec3 tangential = v.sub(p.normal().scale(v.dot(p.normal())));
+            slip = Math.max(slip, tangential.length());
+        }
+        m.sliding = slip > SLIDE_SPEED;
     }
 
     /** Restitutionspass nach den Iterationen: Zielgeschwindigkeit {@code -e · v_vor_Löser} entlang der Normale. */
@@ -114,9 +145,32 @@ public final class ContactSolver {
         }
     }
 
+    /**
+     * Kontaktwerte eines Körperpaars: Ohne explizites Material gilt das geometrische Mittel der einfachen Reibung
+     * (Haft = Gleit) und das Maximum der Restitution mit Schwelle 1 m/s; sonst werden die Materialien verschmolzen
+     * (ein Körper ohne Material zählt als Material mit seinen einfachen Werten).
+     */
+    private static PhysicsMaterial.Combined contactValues(RigidBody a, RigidBody b) {
+        PhysicsMaterial ma = a.material();
+        PhysicsMaterial mb = b.material();
+        if (ma == null && mb == null) {
+            double mu = Math.sqrt(a.friction() * b.friction());
+            return new PhysicsMaterial.Combined(mu, mu, Math.max(a.restitution(), b.restitution()),
+                    PhysicsMaterial.DEFAULT_RESTITUTION_THRESHOLD);
+        }
+        return PhysicsMaterial.combine(ma != null ? ma : implicitMaterial(a), mb != null ? mb : implicitMaterial(b));
+    }
+
+    private static PhysicsMaterial implicitMaterial(RigidBody body) {
+        return new PhysicsMaterial(body.friction(), body.friction(), body.restitution());
+    }
+
     private void prepare(ContactManifold m, double dt) {
         RigidBody a = m.bodyA();
         RigidBody b = m.bodyB();
+        PhysicsMaterial.Combined values = contactValues(a, b);
+        m.staticMu = values.staticFriction();
+        m.dynamicMu = values.dynamicFriction();
         for (int i = 0; i < m.pointCount(); i++) {
             ContactPoint p = m.point(i);
             Vec3 mid = p.worldA().add(p.worldB()).scale(0.5);
@@ -132,10 +186,11 @@ public final class ContactSolver {
             p.bias = sep > 0 ? -sep / dt : 0.0;
             p.positionBias = sep > 0 ? 0.0 : baumgarte / dt * Math.max(-sep - linearSlop, 0.0);
             p.pseudoImpulse = 0.0;
-            p.restitution = Math.max(a.restitution(), b.restitution());
+            p.restitution = values.restitution();
+            p.restitutionThreshold = values.restitutionThreshold();
             p.preSolveNormalVelocity = relativeVelocity(a, b, p).dot(n);
             p.gravityNormalDelta = b.gravityDelta().sub(a.gravityDelta()).dot(n);
-            p.bounce = p.restitution > 0.0 && p.preSolveNormalVelocity < -RESTITUTION_THRESHOLD;
+            p.bounce = p.restitution > 0.0 && p.preSolveNormalVelocity < -p.restitutionThreshold;
             if (p.bounce) {
                 // Elastischer Aufprall: kein spekulatives Abbremsen und keine Positionskorrektur, damit die
                 // Rückprallenergie nicht durch Teleportieren verfälscht wird (Energieerhaltung bei e = 1).
@@ -184,7 +239,6 @@ public final class ContactSolver {
     private static void iterate(ContactManifold m, boolean forward) {
         RigidBody a = m.bodyA();
         RigidBody b = m.bodyB();
-        double mu = Math.sqrt(a.friction() * b.friction());
         int n = m.pointCount();
         if (n == 0) {
             return;
@@ -208,18 +262,23 @@ public final class ContactSolver {
                 apply(a, b, p, p.normal().scale(delta));
             }
         }
-        // Reibungszeilen pro Punkt (Box-Clamping |lambda_t| <= mu * lambda_n)
+        // Reibungskegel pro Punkt: |Ft| <= mu * lambda_n, mu = mu_s (haftend) bzw. mu_d (gleitend, Manifold-Regime).
         for (int k = 0; k < n; k++) {
             ContactPoint p = m.point(forward ? k : n - 1 - k);
-            double maxFriction = mu * p.normalImpulse;
-            double vt1 = relativeVelocity(a, b, p).dot(p.tangent1);
-            double old1 = p.tangentImpulse1;
-            p.tangentImpulse1 = clamp(old1 - vt1 * p.tangentMass1, -maxFriction, maxFriction);
-            apply(a, b, p, p.tangent1.scale(p.tangentImpulse1 - old1));
-            double vt2 = relativeVelocity(a, b, p).dot(p.tangent2);
-            double old2 = p.tangentImpulse2;
-            p.tangentImpulse2 = clamp(old2 - vt2 * p.tangentMass2, -maxFriction, maxFriction);
-            apply(a, b, p, p.tangent2.scale(p.tangentImpulse2 - old2));
+            Vec3 v = relativeVelocity(a, b, p);
+            double c1 = p.tangentImpulse1 - v.dot(p.tangent1) * p.tangentMass1;
+            double c2 = p.tangentImpulse2 - v.dot(p.tangent2) * p.tangentMass2;
+            double norm = Math.sqrt(c1 * c1 + c2 * c2);
+            double limit = frictionCoefficient(m) * p.normalImpulse;
+            if (norm > limit) {
+                double scale = limit / norm;
+                c1 *= scale;
+                c2 *= scale;
+            }
+            Vec3 delta = p.tangent1.scale(c1 - p.tangentImpulse1).addScaled(p.tangent2, c2 - p.tangentImpulse2);
+            p.tangentImpulse1 = c1;
+            p.tangentImpulse2 = c2;
+            apply(a, b, p, delta);
         }
         // Split-Impulse-Positionskorrektur (nur Pseudo-Geschwindigkeiten, keine Energiezufuhr)
         boolean needsPosition = false;
@@ -282,9 +341,5 @@ public final class ContactSolver {
     private static void apply(RigidBody a, RigidBody b, ContactPoint p, Vec3 impulse) {
         a.applyImpulse(impulse.negate(), p.rA);
         b.applyImpulse(impulse, p.rB);
-    }
-
-    private static double clamp(double v, double lo, double hi) {
-        return Math.max(lo, Math.min(hi, v));
     }
 }

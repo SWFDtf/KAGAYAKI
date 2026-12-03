@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 22 Rest + 23 Teil] physics/world: XPBD, Character, Terrain, Snapshots, Material, Tiling (#3642–#3648, #3651, #3828–#3830, #3832)
+
+* **Physics**: `XpbdSolver` (100:1-Massenverhältnis stabil), `CharacterController`, `HeightfieldShape`/`TriangleMeshShape` (Internal-Edge-Welding), `QuickHull` (10 000 Punkte ≈ 3–5 ms), `.vjava`-Physik-Annotationen (`@Rigidbody` …), `PhysicsSnapshot` (bitidentischer Rollback), `PhysicsMaterial` (Haft-/Gleitreibung am atan(μ)). Architektur: `physics` darf jetzt `parser` importieren (ArchitectureGuardTest, eine Zeile).
+* **World**: `BlobAutoTiler` (256/256), `WangTileSolver`, `TileProjection` (5 Modi), `CollisionContourExtractor`.
+* Grenzen: `SceneQuery` sieht `TerrainShape` nicht; XPBD ohne Sleeping/Motoren.
+
+---
+
 ## [P1-Welle 21 Rest + 22] audio-Bibliotheken; physics: Kollision, CCD, Compound, Queries, Trigger, Gelenke (#2047, #2050, #3632–#3635, #3637–#3641; offen: #3636)
 
 * **Bibliotheken (genehmigt, Lizenzen geprüft, in `docs/md/lizenz.md`/`docs/lizenz.html` vermerkt)**: Concentus 1.0.2 (`OpusVoicePacketDecoder`, echter Opus-Bitstrom mit FEC/PLC), jHDF 0.16.0 (`Hdf5SofaReader`, echte HDF5-SOFA; Test zusätzlich gegen eine echte NetCDF-4-SOFA aus lokaler VLC-Installation, per `assumeTrue`).

@@ -4,6 +4,7 @@ import de.swfdtf.math.Mat3;
 import de.swfdtf.math.Quat;
 import de.swfdtf.math.Vec3;
 
+import java.nio.ByteBuffer;
 import java.util.List;
 
 /**
@@ -37,6 +38,7 @@ public final class RigidBody {
     private Vec3 pseudoAngularVelocity = Vec3.ZERO;
     private double friction = 0.6;
     private double restitution;
+    private PhysicsMaterial material;
     private double linearDamping;
     private double angularDamping;
     private double gravityScale = 1.0;
@@ -319,6 +321,28 @@ public final class RigidBody {
     }
 
     /**
+     * Explizites Material ({@code #3651}); {@code null}, solange nur die einfachen Werte
+     * {@link #friction()}/{@link #restitution()} gelten.
+     *
+     * @return Material oder {@code null}
+     */
+    public PhysicsMaterial material() {
+        return material;
+    }
+
+    /**
+     * Setzt ein Material mit Haft-/Gleitreibung, Restitution, Schwelle und Combine-Modi. Ein gesetztes Material
+     * ersetzt für Kontakte die einfachen Werte {@link #setFriction(double)}/{@link #setRestitution(double)};
+     * {@code null} stellt diese wieder her.
+     *
+     * @param material Material oder {@code null}
+     */
+    public void setMaterial(PhysicsMaterial material) {
+        this.material = material;
+        wakeUp();
+    }
+
+    /**
      * Lineares Damping.
      *
      * @return Dämpfungskoeffizient in 1/s
@@ -473,6 +497,59 @@ public final class RigidBody {
      */
     public Vec3 toWorld(Vec3 local) {
         return position.add(orientation.rotate(local));
+    }
+
+    /** Größe von {@link #writeState(ByteBuffer)} in Bytes. */
+    static final int STATE_BYTES = 8 * 30 + 1 + 4;
+
+    /** Schreibt den veränderlichen Zustand in einen Snapshot ({@code #3648}). */
+    void writeState(ByteBuffer out) {
+        PhysicsSnapshot.putVec(out, position);
+        PhysicsSnapshot.putQuat(out, orientation);
+        PhysicsSnapshot.putVec(out, previousPosition);
+        PhysicsSnapshot.putQuat(out, previousOrientation);
+        PhysicsSnapshot.putVec(out, linearVelocity);
+        PhysicsSnapshot.putVec(out, angularVelocity);
+        PhysicsSnapshot.putVec(out, pseudoLinearVelocity);
+        PhysicsSnapshot.putVec(out, pseudoAngularVelocity);
+        PhysicsSnapshot.putVec(out, gravityDelta);
+        out.putDouble(sleepTimer);
+        out.put((byte) (sleeping ? 1 : 0));
+        int leader = -1;
+        if (sleeping) {
+            leader = id;
+            for (RigidBody b : sleepGroup) {
+                leader = Math.min(leader, b.id);
+            }
+        }
+        out.putInt(leader);
+    }
+
+    /**
+     * Liest den Zustand eines Snapshots.
+     *
+     * @return ID des Island-Anführers, wenn der Körper schläft, sonst {@code -1}
+     */
+    int readState(ByteBuffer in) {
+        position = PhysicsSnapshot.getVec(in);
+        orientation = PhysicsSnapshot.getQuat(in);
+        previousPosition = PhysicsSnapshot.getVec(in);
+        previousOrientation = PhysicsSnapshot.getQuat(in);
+        linearVelocity = PhysicsSnapshot.getVec(in);
+        angularVelocity = PhysicsSnapshot.getVec(in);
+        pseudoLinearVelocity = PhysicsSnapshot.getVec(in);
+        pseudoAngularVelocity = PhysicsSnapshot.getVec(in);
+        gravityDelta = PhysicsSnapshot.getVec(in);
+        sleepTimer = in.getDouble();
+        sleeping = in.get() != 0;
+        int leader = in.getInt();
+        sleepGroup = null;
+        updateWorldInertia();
+        return sleeping ? leader : -1;
+    }
+
+    void setSleepGroup(List<RigidBody> group) {
+        sleepGroup = group;
     }
 
     void translate(Vec3 delta) {

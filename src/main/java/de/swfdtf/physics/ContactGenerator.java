@@ -47,6 +47,9 @@ public final class ContactGenerator {
      * @return Kontakte
      */
     public static Result generate(RigidBody a, RigidBody b, double speculativeMargin) {
+        if (a.shape() instanceof TerrainShape || b.shape() instanceof TerrainShape) {
+            return TerrainContacts.generate(a, b, speculativeMargin);
+        }
         if (a.shape() instanceof CompoundShape || b.shape() instanceof CompoundShape) {
             return generateCompound(a, b, speculativeMargin);
         }
