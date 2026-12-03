@@ -6,7 +6,7 @@ package de.swfdtf.audio;
  * <p>Die Semantik entspricht {@code opus_decode}: ein regulärer Aufruf dekodiert ein Paket, ein Aufruf ohne Paket
  * ({@link #conceal(float[])}) erzeugt Paketverlust-Verschleierung (PLC) und {@link #decodeFec(byte[], int, float[])}
  * rekonstruiert den <em>vorherigen</em>, verlorenen Rahmen aus den Redundanzdaten (In-Band-FEC) des Folgepakets.
- * Ein Opus-Bitstrom-Decoder (z. B. Concentus oder libopus) lässt sich über diese Schnittstelle einhängen; der
+ * Der Opus-Bitstrom-Decoder {@link OpusVoicePacketDecoder} (Concentus) implementiert diese Schnittstelle; der
  * {@link VoiceJitterBuffer} kennt nur dieses Interface.</p>
  */
 public interface VoicePacketDecoder {

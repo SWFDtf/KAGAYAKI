@@ -12,7 +12,7 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 - `de.swfdtf.graphics` (`TextTagParser` in `TextToSpeechService`)
 - `de.swfdtf.parser` (`ScriptRuntime` in `AudioEngine` für `ScriptRuntime.AudioBridge`; `VJavaAudioAst` in `AudioBusMatrix.fromDeclarations`)
 - `de.swfdtf.state` (`LocalizationManager`, `PreferencesState` in `AudioEngine`)
-- Externe Bibliotheken: `org.joml.*` (`Vector3f`, `Intersectionf` in `AudioOcclusionPipeline`), `org.lwjgl.openal.*` (`AL`, `AL10`, `AL11`, `ALC`, `ALC10`, `ALCCapabilities`), `org.lwjgl.stb.STBVorbis`, `org.lwjgl.system.*` (`MemoryStack`, `MemoryUtil`, `LibCStdlib`); JDK `com.sun.management.ThreadMXBean` (Allokationsmessung in `AudioRenderThread`).
+- Externe Bibliotheken: `org.joml.*` (`Vector3f`, `Intersectionf` in `AudioOcclusionPipeline`), `org.lwjgl.openal.*` (`AL`, `AL10`, `AL11`, `ALC`, `ALC10`, `ALCCapabilities`), `org.lwjgl.stb.STBVorbis`, `org.lwjgl.system.*` (`MemoryStack`, `MemoryUtil`, `LibCStdlib`); JDK `com.sun.management.ThreadMXBean` (Allokationsmessung in `AudioRenderThread`). Concentus (`io.github.jaredmdobson.concentus`, Opus-Decoder in `OpusVoicePacketDecoder`, #2047); jHDF (`io.jhdf`, HDF5-Leser in `Hdf5SofaReader`, #2050; zieht slf4j-api, commons-lang3, compress-lzf, lz4-java mit).
 
 ## Enthaltene Typen
 
@@ -79,15 +79,18 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `GermanG2p` | `final class` | `#2044`: regelbasierte deutsche G2P (`convert(text)` → `Word`) und Silbentrennung (`syllableStarts`) |
 | `ForcedAligner` | `final class` | `#2044`: Viterbi-Forced-Alignment Text↔Audio über Mel-Band-Prototypen (`align` → `Alignment` mit `WordSpan`/`SyllableSpan`/`PhonemeSpan`) |
 | `VisemeCoarticulator` | `final class` | `#2045`: Koartikulations-Glättung (Kanäle `jaw`/`lipRound`/`lipClosure`/`lipTeeth`, 2-stufig, asymmetrische Trägheit, 50-ms-Plosiv-Antizipation); `bake(keys, rate, duration)` → `Pose` |
-| `VoicePacketDecoder` | `interface` | `#2047`: SPI eines Paket-Decoders (`decode`, `decodeFec` aus dem Folgepaket, `conceal` = PLC); Opus-Bitstrom-Decoder (Concentus/libopus) lässt sich hier einhängen, ist nicht enthalten |
+| `VoicePacketDecoder` | `interface` | `#2047`: SPI eines Paket-Decoders (`decode`, `decodeFec` aus dem Folgepaket, `conceal` = PLC); Opus-Implementierung: `OpusVoicePacketDecoder`|
+| `OpusVoicePacketDecoder` | `final class` | `#2047`: echter Opus-Bitstrom-Decoder (Concentus 1.0.2, mono; 8/12/16/24/48 kHz, Paketdauer 2,5–60 ms) hinter `VoicePacketDecoder`: `decode`, `decodeFec` (In-Band-FEC/LBRR des Folgepakets), `conceal` (Opus-PLC); defekte Pakete werden wie Verlust behandelt |
 | `PitchLossConcealer` | `final class` | `#2047`: Pitch-PLC (Autokorrelation + Sub-Sample-Feinsuche, Haltezeit 20 ms, Ausblendung 80 ms, 5-ms-Überblendung beim Wiedereinstieg) |
 | `VoiceJitterBuffer` | `final class` | `#2047`: 64-Platz-Umsortierung (16-Bit-Sequenz), Abspielzeiger `pull` mit FEC-Rückgewinnung/PLC, Resync nach `maxConcealRun`, Statistiken |
 | `CaptureResampler` | `final class` | `#2048`: Streaming-Windowed-Sinc-Resampler beliebiger Raten (Anti-Aliasing bei Abwärtswandlung) |
 | `NlmsEchoCanceller` | `final class` | `#2048`: NLMS-Echounterdrückung (`process`, `erleDb`, einfrierbare Adaption; keine Doppelsprech-Erkennung) |
 | `CapturePipeline` | `final class` | `#2048`: Mikrofon → 48 kHz → NLMS gegen Spielaudio-Referenz (`feedReference`, `process`) |
 | `CaptureSource` / `OpenAlCaptureSource` | `interface` / `final class` | `#2048`: Aufnahme-SPI und `ALC_EXT_CAPTURE`-Implementierung (nicht hardware-getestet) |
-| `SofaHrirProfile` | `final class` | `#2050`: SOFA-`SimpleFreeFieldHRIR` (NetCDF Classic CDF-1/2, kein HDF5) mit baryzentrischer Azimut-/Elevations-Interpolation und LF-Laufzeitausrichtung; `hrir`, `itdSeconds` |
+| `SofaHrirProfile` | `final class` | `#2050`: SOFA-`SimpleFreeFieldHRIR` (NetCDF Classic CDF-1/2 und NetCDF-4/HDF5 über jHDF; `load(Path)` öffnet HDF5 direkt, `parse(byte[])` über eine Zwischendatei) mit baryzentrischer Azimut-/Elevations-Interpolation und LF-Laufzeitausrichtung; `hrir`, `itdSeconds` |
 | `NetcdfClassicReader` | `final class` (package-private) | `#2050`: minimaler NetCDF-Classic-Leser (Dimensionen, Attribute, nicht-Record-Variablen) |
+| `SofaSource` | `interface` (package-private) | `#2050`: gemeinsame Lesesicht (`globalString`, `shape`, `variableAttribute`, `readDoubles`) auf SOFA-Container; Implementierungen `NetcdfClassicReader`, `Hdf5SofaReader` |
+| `Hdf5SofaReader` | `final class` (package-private) | `#2050`: HDF5-/NetCDF-4-Leser (jHDF 0.16.0): Variablen als Wurzel-Datensätze, Attribute an Wurzel bzw. Datensatz, numerische Typen werden zu `double[]` |
 | `BinauralRenderer` | `final class` | `#2050`: HRIR-Faltung bewegter Mono-Quellen mit Block-Überblendung; `sphericalFromListenerSpace` |
 | `BeatGridImporter` | `final class` | `#2051`: Beat-Grid/Cues aus MIDI (Tempo/Taktart/Marker), WAV (`cue `/`labl`/`ltxt`) und Reaper-RPP; `BeatGrid` (`toJson`, `withCues`, `toMusicSegment`), `Beat`, `TempoPoint`, `SignaturePoint`, `Marker`, `Region` |
 

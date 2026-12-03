@@ -39,6 +39,9 @@ KAGAYAKI nutzt folgende bewährte Open-Source-Bibliotheken (Stand `build.gradle`
 | LWJGL (GLFW, OpenGL, OpenAL, STB) | 3.3.6 | Fenster, Grafik, Audio & Bild-/Schrift-Dekodierung | BSD-3-Clause |
 | JOML | 1.10.8 | Mathematik für Vektoren & Matrizen | MIT |
 | Gson | 2.11.0 | Lesen und Schreiben von JSON-Daten | Apache-2.0 |
+| Concentus (io.github.jaredmdobson) | 1.0.2 | Opus-Decoder für Voice-Chat (`OpusVoicePacketDecoder`), im Fat-JAR enthalten | BSD-3-Clause-artig (Opus/Xiph-Lizenz) |
+| jHDF (io.jhdf) | 0.16.0 | HDF5-/NetCDF-4-Leser für SOFA-HRTF-Dateien (`SofaHrirProfile`), im Fat-JAR enthalten | MIT |
+| jHDF-Laufzeitabhängigkeiten: slf4j-api, commons-lang3, compress-lzf, lz4-java | 2.0.20 / 3.22.0 / 1.2.1 / 1.14.1 | Logging-Fassade, Hilfsklassen und Dekompression (LZF, LZ4) für jHDF, im Fat-JAR enthalten | MIT (slf4j-api); Apache-2.0 (übrige) |
 | JUnit Jupiter | 6.0.0 | Automatisierte Tests (Entwicklung) | EPL-2.0 |
 | JMH (OpenJDK Java Microbenchmark Harness) | 1.37 | Benchmarks `./gradlew jmhBench` (nur Entwicklung, nicht ausgeliefert) | GPL-2.0 mit Classpath Exception |
 | jqwik | 1.9.2 | Property-Based-Tests (Entwicklung, nicht ausgeliefert) | EPL-2.0 |

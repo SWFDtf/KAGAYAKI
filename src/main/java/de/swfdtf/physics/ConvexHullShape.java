@@ -37,6 +37,16 @@ public final class ConvexHullShape implements ConvexShape {
         return List.of(points);
     }
 
+    /** Anzahl der Punkte (paketintern, allokationsfreier Zugriff für {@link SceneQuery}). */
+    int pointCount() {
+        return points.length;
+    }
+
+    /** Punkt {@code i} (paketintern, ohne Kopie). */
+    Vec3 point(int i) {
+        return points[i];
+    }
+
     @Override
     public Vec3 localSupport(Vec3 d) {
         Vec3 best = points[0];

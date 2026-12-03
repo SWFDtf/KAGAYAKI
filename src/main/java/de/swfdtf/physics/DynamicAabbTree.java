@@ -39,6 +39,46 @@ public final class DynamicAabbTree {
         boolean hit(int proxyId);
     }
 
+    /**
+     * Callback für Strahlabfragen ({@link #raycast}).
+     */
+    @FunctionalInterface
+    public interface RayCallback {
+        /**
+         * Wird für jedes vom Strahl getroffene Blatt aufgerufen, nahe Blätter zuerst (Heuristik).
+         *
+         * @param proxyId Proxy-ID des Blatts
+         * @param maxT    aktuelle Obergrenze der Strahldistanz
+         * @return neue Obergrenze (nicht größer als {@code maxT}); ein negativer Wert bricht die Abfrage ab
+         */
+        double hit(int proxyId, double maxT);
+    }
+
+    /** Veränderlicher Arbeitsspeicher einer Strahlabfrage (Strahlparameter und Traversierungs-Stack). */
+    public static final class RayCursor {
+        private double rayX;
+        private double rayY;
+        private double rayZ;
+        private double rayInvX;
+        private double rayInvY;
+        private double rayInvZ;
+        private double rayExtX;
+        private double rayExtY;
+        private double rayExtZ;
+        private int rayNearX;
+        private int rayNearY;
+        private int rayNearZ;
+        private double rayMax;
+        private int[] stack = new int[256];
+        private double[] stackEntry = new double[256];
+
+        /** Erzeugt einen Cursor. */
+        public RayCursor() {
+        }
+    }
+
+    private final RayCursor defaultCursor = new RayCursor();
+
     private final double margin;
     private double[] box;
     private int[] parent;
@@ -213,8 +253,8 @@ public final class DynamicAabbTree {
         query(box[o], box[o + 1], box[o + 2], box[o + 3], box[o + 4], box[o + 5], callback);
     }
 
-    private void query(double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
-                       ProxyCallback callback) {
+    void query(double minX, double minY, double minZ, double maxX, double maxY, double maxZ,
+               ProxyCallback callback) {
         if (root == NULL_NODE) {
             return;
         }
@@ -239,6 +279,240 @@ public final class DynamicAabbTree {
                 stack[sp++] = child2[node];
             }
         }
+    }
+
+    /**
+     * Strahlabfrage mit Early-Exit ({@code #3636}, {@code #3637}): traversiert den Baum entlang des Strahls, besucht
+     * nahe Kinder zuerst und beschneidet Teilbäume jenseits der vom Callback gemeldeten Obergrenze. Mit einer
+     * Aufweitung {@code (ex, ey, ez) > 0} werden die Knotenboxen um diese Halbausdehnung vergrößert (Sweep einer Form
+     * mit dieser Ausdehnung um den Strahlursprung). Allokationsfrei.
+     *
+     * @param ox       Ursprung x
+     * @param oy       Ursprung y
+     * @param oz       Ursprung z
+     * @param dx       Richtung x (nicht notwendig normiert; {@code maxT} gilt in Vielfachen davon)
+     * @param dy       Richtung y
+     * @param dz       Richtung z
+     * @param maxT     maximale Strahlparameter-Obergrenze
+     * @param ex       Aufweitung x
+     * @param ey       Aufweitung y
+     * @param ez       Aufweitung z
+     * @param callback Empfänger, liefert die jeweils neue Obergrenze
+     */
+    public void raycast(double ox, double oy, double oz, double dx, double dy, double dz, double maxT,
+                        double ex, double ey, double ez, RayCallback callback) {
+        raycast(defaultCursor, ox, oy, oz, dx, dy, dz, maxT, ex, ey, ez, callback);
+    }
+
+    /**
+     * Wie {@link #raycast(double, double, double, double, double, double, double, double, double, double,
+     * RayCallback)}, aber mit eigenem {@link RayCursor}: Mehrere Threads dürfen den Baum gleichzeitig abfragen,
+     * solange jeder seinen eigenen Cursor nutzt und der Baum währenddessen nicht verändert wird.
+     *
+     * @param c        Arbeitsspeicher des aufrufenden Threads
+     * @param ox       Ursprung x
+     * @param oy       Ursprung y
+     * @param oz       Ursprung z
+     * @param dx       Richtung x
+     * @param dy       Richtung y
+     * @param dz       Richtung z
+     * @param maxT     maximale Strahlparameter-Obergrenze
+     * @param ex       Aufweitung x
+     * @param ey       Aufweitung y
+     * @param ez       Aufweitung z
+     * @param callback Empfänger, liefert die jeweils neue Obergrenze
+     */
+    public void raycast(RayCursor c, double ox, double oy, double oz, double dx, double dy, double dz, double maxT,
+                        double ex, double ey, double ez, RayCallback callback) {
+        if (root == NULL_NODE) {
+            return;
+        }
+        c.rayX = ox;
+        c.rayY = oy;
+        c.rayZ = oz;
+        // Richtungsabhängig vorberechnet: Nah-/Fern-Ebene je Achse. Eine Null-Komponente bekommt einen riesigen
+        // positiven Kehrwert, sodass der Slab-Test ohne Sonderfall (verzweigungsfrei) korrekt bleibt.
+        c.rayInvX = dx != 0.0 ? 1.0 / dx : 1e300;
+        c.rayInvY = dy != 0.0 ? 1.0 / dy : 1e300;
+        c.rayInvZ = dz != 0.0 ? 1.0 / dz : 1e300;
+        c.rayNearX = c.rayInvX < 0.0 ? 3 : 0;
+        c.rayNearY = c.rayInvY < 0.0 ? 4 : 1;
+        c.rayNearZ = c.rayInvZ < 0.0 ? 5 : 2;
+        c.rayExtX = c.rayInvX < 0.0 ? ex : -ex;
+        c.rayExtY = c.rayInvY < 0.0 ? ey : -ey;
+        c.rayExtZ = c.rayInvZ < 0.0 ? ez : -ez;
+        c.rayMax = maxT;
+        if (c.stackEntry.length < c.stack.length) {
+            c.stackEntry = new double[c.stack.length];
+        }
+        double rootEntry = rayEntry(c, root);
+        if (rootEntry == Double.POSITIVE_INFINITY) {
+            return;
+        }
+        int sp = 0;
+        c.stack[sp] = root;
+        c.stackEntry[sp++] = rootEntry;
+        while (sp > 0) {
+            sp--;
+            if (c.stackEntry[sp] > c.rayMax) {
+                continue; // inzwischen durch eine nähere Obergrenze beschnitten
+            }
+            int node = c.stack[sp];
+            int c1 = child1[node];
+            if (c1 == NULL_NODE) {
+                double next = callback.hit(node, c.rayMax);
+                if (next < 0.0) {
+                    return;
+                }
+                if (next < c.rayMax) {
+                    c.rayMax = next;
+                }
+                continue;
+            }
+            int c2 = child2[node];
+            double t1 = rayEntry(c, c1);
+            double t2 = rayEntry(c, c2);
+            if (sp + 2 > c.stack.length) {
+                c.stack = Arrays.copyOf(c.stack, c.stack.length * 2);
+                c.stackEntry = Arrays.copyOf(c.stackEntry, c.stack.length);
+            }
+            // Fernes Kind zuerst auf den Stack, damit das nahe zuerst abgearbeitet wird.
+            if (t1 <= t2) {
+                if (t2 != Double.POSITIVE_INFINITY) {
+                    c.stack[sp] = c2;
+                    c.stackEntry[sp++] = t2;
+                }
+                if (t1 != Double.POSITIVE_INFINITY) {
+                    c.stack[sp] = c1;
+                    c.stackEntry[sp++] = t1;
+                }
+            } else {
+                if (t1 != Double.POSITIVE_INFINITY) {
+                    c.stack[sp] = c1;
+                    c.stackEntry[sp++] = t1;
+                }
+                c.stack[sp] = c2;
+                c.stackEntry[sp++] = t2;
+            }
+        }
+    }
+
+    /** Eintrittsparameter des Strahls in die (aufgeweitete) Knotenbox oder {@code +∞}, wenn er sie verfehlt. */
+    private double rayEntry(RayCursor c, int node) {
+        int o = node * 6;
+        double[] b = box;
+        double nearX = (b[o + c.rayNearX] + c.rayExtX - c.rayX) * c.rayInvX;
+        double nearY = (b[o + c.rayNearY] + c.rayExtY - c.rayY) * c.rayInvY;
+        double nearZ = (b[o + c.rayNearZ] + c.rayExtZ - c.rayZ) * c.rayInvZ;
+        double farX = (b[o + 3 - c.rayNearX] - c.rayExtX - c.rayX) * c.rayInvX;
+        double farY = (b[o + 5 - c.rayNearY] - c.rayExtY - c.rayY) * c.rayInvY;
+        double farZ = (b[o + 7 - c.rayNearZ] - c.rayExtZ - c.rayZ) * c.rayInvZ;
+        double tmin = Math.max(Math.max(nearX, nearY), Math.max(nearZ, 0.0));
+        double tmax = Math.min(Math.min(farX, farY), Math.min(farZ, c.rayMax));
+        return tmin <= tmax ? tmin : Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * Baut die inneren Knoten neu auf (Top-Down, Median-Teilung entlang der längsten Schwerpunktachse). Die Blätter
+     * und damit alle Proxy-IDs bleiben unverändert. Sinnvoll nach dem Massenladen, z. B. nach dem Laden eines Levels:
+     * ein ausbalancierter Baum mit wenig Überlappung beschleunigt Strahl- und Überlappungsabfragen deutlich.
+     */
+    public void rebuild() {
+        if (root == NULL_NODE) {
+            return;
+        }
+        int[] leaves = new int[proxyCount];
+        int n = 0;
+        for (int i = 0; i < capacity; i++) {
+            if (height[i] < 0) {
+                continue;
+            }
+            if (child1[i] == NULL_NODE) {
+                leaves[n++] = i;
+            } else {
+                freeNode(i);
+            }
+        }
+        root = n == 1 ? leaves[0] : buildRange(leaves, 0, n);
+        parent[root] = NULL_NODE;
+    }
+
+    private int buildRange(int[] ids, int lo, int hi) {
+        if (hi - lo == 1) {
+            return ids[lo];
+        }
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        double maxZ = -Double.MAX_VALUE;
+        for (int i = lo; i < hi; i++) {
+            int o = ids[i] * 6;
+            double cx = box[o] + box[o + 3];
+            double cy = box[o + 1] + box[o + 4];
+            double cz = box[o + 2] + box[o + 5];
+            minX = Math.min(minX, cx);
+            maxX = Math.max(maxX, cx);
+            minY = Math.min(minY, cy);
+            maxY = Math.max(maxY, cy);
+            minZ = Math.min(minZ, cz);
+            maxZ = Math.max(maxZ, cz);
+        }
+        double ex = maxX - minX;
+        double ey = maxY - minY;
+        double ez = maxZ - minZ;
+        int axis = ex >= ey && ex >= ez ? 0 : ey >= ez ? 1 : 2;
+        int mid = (lo + hi) >>> 1;
+        select(ids, lo, hi - 1, mid, axis);
+        int left = buildRange(ids, lo, mid);
+        int right = buildRange(ids, mid, hi);
+        int node = allocateNode();
+        child1[node] = left;
+        child2[node] = right;
+        parent[left] = node;
+        parent[right] = node;
+        height[node] = 1 + Math.max(height[left], height[right]);
+        setUnion(node, left, right);
+        return node;
+    }
+
+    /** Quickselect: platziert das k-te Element nach Schwerpunkt-Schlüssel an Position {@code k}. */
+    private void select(int[] ids, int from, int to, int k, int axis) {
+        int lo = from;
+        int hi = to;
+        while (lo < hi) {
+            double pivot = key(ids[(lo + hi) >>> 1], axis);
+            int i = lo;
+            int j = hi;
+            while (i <= j) {
+                while (key(ids[i], axis) < pivot) {
+                    i++;
+                }
+                while (key(ids[j], axis) > pivot) {
+                    j--;
+                }
+                if (i <= j) {
+                    int t = ids[i];
+                    ids[i] = ids[j];
+                    ids[j] = t;
+                    i++;
+                    j--;
+                }
+            }
+            if (k <= j) {
+                hi = j;
+            } else if (k >= i) {
+                lo = i;
+            } else {
+                return;
+            }
+        }
+    }
+
+    private double key(int node, int axis) {
+        int o = node * 6;
+        return box[o + axis] + box[o + 3 + axis];
     }
 
     /**

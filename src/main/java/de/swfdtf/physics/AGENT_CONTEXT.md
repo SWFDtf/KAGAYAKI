@@ -43,6 +43,27 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 | `IslandBuilder` | `final class` | `#3630`: Union-Find über Kontakt-Manifolds, Statik verbindet nie; liefert `Island(bodies, manifolds)`. |
 | `Body2D` | `final class` | `#3629`: 2D-Körper (`x, y, angle`, skalare Trägheit `I_z`, Kreis/Box, Reibung, Restitution). |
 | `PhysicsWorld2D` | `final class` | `#3629`: 2D-Engine (`FixedStepSimulation`): Spatial-Hash-Broadphase, Kreis-/Box-SAT mit ≤ 2-Punkt-Manifold, Warm-Start-Hashtabelle, Sequential Impulses (Standard 2 Iterationen), kein Sleeping. |
+| `SceneQuery` | `final class` | `#3636`/`#3637`: Raycasts (`raycastFirst/All/Any`, Early-Exit über `DynamicAabbTree.raycast`, Layer-Maske via `LayerSource` = `categoryBits`, exakte Normalen/UVs für Quader/Kugel analytisch, sonst GJK-Strahl), Shape-Casts (`sphereCast`/`boxCast`/`capsuleCast`, exakte TOI-Distanz + Normale) und `overlapSphere/Box/Aabb` ohne Heap-Allokation (Quader/Kugel/`ConvexHullShape`). |
+| `SceneQuery.LayerSource` | `@FunctionalInterface` | Layer-Bits eines Körpers (Standard `RigidBody::categoryBits`). |
+| `QueryHit` | `final class` | `#3636`/`#3637`: wiederverwendbares Trefferergebnis (Körper, Distanz, Punkt, Normale, UV, `startedInside`). |
+| `QueryHitList` | `final class` | `#3636`: wiederverwendbare, nach Distanz sortierte Trefferliste für `raycastAll`. |
+| `BodyList` | `final class` | `#3637`: wiederverwendbare Körperliste (aufsteigende ID) für `overlap*`. |
+| `ConvexSupport` | `abstract class` (paketintern) | `#3636`/`#3637`: allokationsfreie Welt-Stützfunktionen (`Box`, `Sphere`, `Capsule`, `Hull`, `Generic`). |
+| `GjkRay` | `final class` (paketintern) | `#3636`/`#3637`: allokationsfreier GJK-Strahl-/Sweep-Test (van den Bergen) gegen die Minkowski-Differenz; liefert TOI, Normale, Kontaktpunkt. |
+| `TriggerSystem` | `final class` | `#3638`: Trigger-Lebenszyklus (`Enter → Stay* → Exit`) über Double-Buffer-Paarmengen; Body-/Trigger-Despawn feuert genau ein `Exit`. |
+| `TriggerListener` | `interface` | `#3638`: `onTriggerEnter/Stay/Exit(trigger, other)` (Default-Methoden). |
+| `Joint` | `sealed abstract class` | `#3639`–`#3641`: Basis der Gelenke (Punktbedingung, Warm-Start, Positionskorrektur, `collideConnected`). |
+| `HingeJoint` | `final class` | `#3639`: Scharnier mit Winkel-Limits (spekulativ + NGS), Restitution und Motor (`targetVelocity`, `maxMotorTorque`). |
+| `BallSocketJoint` | `final class` | `#3640`: Kugelgelenk (3 DOF) mit optionalem Swing-Kegel-Limit. |
+| `SliderJoint` | `final class` | `#3641`: Schubgelenk entlang lokaler Achse (Standard X) mit Linear-Limits und Linear-Motor, sperrt Rotation und Quer-Translation. |
+| `JointSet` | `final class` (paketintern) | `#3639`–`#3641`: Gelenkverwaltung der `PhysicsWorld` (Iterationen, kollisionsfreie Paare, Schlaf-Sperre). |
+| `CapsuleShape` | `record` | `#3632`: Kapsel entlang lokal Y (`halfHeight`, `radius`), Stützfunktion und Zylinder-/Halbkugel-Trägheit; `halfHeight 0` = Kugel. |
+| `AnalyticCollision` | `final class` | `#3632`: geschlossene Narrowphase `sphereSphere`, `sphereCapsule`, `capsuleCapsule`, `sphereBox`, `capsuleBox` (exakter Segment-Segment- und Strecke-OBB-Abstand, parallel/kollinear/entartet ohne Singularität) → `ContactInfo`; `closestSegmentSegment` → `SegmentPoints`. Eigenständig, nicht in `ContactGenerator` verdrahtet. |
+| `LayerMatrix` | `final class` | `#3633`: symmetrische 32×32-Ebenenmatrix (`setCollides`, `collides`, `collidesMasks`). |
+| `CollisionPairFilter` | `@FunctionalInterface` | `#3633`: optionaler Welt-Callback `shouldCollide(a, b)`. |
+| `CcdMode` | `enum` | `#3634`: `NONE` / `SWEPT` (`RigidBody.setCcdMode`). |
+| `ContinuousCollision` | `final class` | `#3634`: Time of Impact per Conservative Advancement (GJK-Abstand, Schranke `v_rel·n + ω·R`); Zielabstand 1 cm, entfällt bei Start innerhalb der spekulativen Reichweite. |
+| `CompoundShape` | `final class` | `#3635`: Sub-Collider (`Child`: Form, Lage, Masse) unter einem Körper; Gesamtmasse, Schwerpunkt und voller Trägheitstensor (Parallel-Axis, inkl. Deviationsmomente); Körperraum = Schwerpunkt; Kontakte kindweise in `ContactGenerator.generateCompound`, `localSupport` = Hülle (nur AABB/Radius). |
 
 ## Öffentliche API-Signaturen
 
@@ -257,6 +278,65 @@ public final class ContactSolver {
 }
 ```
 
+### `SceneQuery`, `QueryHit`, `QueryHitList`, `BodyList`
+```java
+public final class SceneQuery {
+    public SceneQuery(PhysicsWorld world)
+    public void setLayerSource(LayerSource source)                       // Standard: RigidBody::categoryBits
+    public boolean raycastFirst(double ox, oy, oz, dx, dy, dz, double maxDistance, int layerMask, QueryHit out)
+    public boolean raycastFirst(Vec3 origin, Vec3 direction, double maxDistance, int layerMask, QueryHit out)
+    public boolean raycastAny(double ox, oy, oz, dx, dy, dz, double maxDistance, int layerMask)
+    public int raycastAll(double ox, oy, oz, dx, dy, dz, double maxDistance, int layerMask, QueryHitList out)
+    public boolean raycastFirstLinear(...)                               // lineare Referenzsuche (Tests)
+    public boolean sphereCast(double cx, cy, cz, double radius, double dx, dy, dz, double maxDistance, int layerMask, QueryHit out)
+    public boolean boxCast(double cx, cy, cz, double hx, hy, hz, Quat orientation, double dx, dy, dz, double maxDistance, int layerMask, QueryHit out)
+    public boolean capsuleCast(double x0, y0, z0, x1, y1, z1, double radius, double dx, dy, dz, double maxDistance, int layerMask, QueryHit out)
+    public int overlapSphere(double cx, cy, cz, double radius, int layerMask, BodyList out)
+    public int overlapBox(double cx, cy, cz, double hx, hy, hz, Quat orientation, int layerMask, BodyList out)
+    public int overlapAabb(double minX, minY, minZ, maxX, maxY, maxZ, int layerMask, BodyList out)
+}
+public final class QueryHit { body(); distance(); pointX/Y/Z(); normalX/Y/Z(); u(); v(); startedInside(); point(); normal(); copyFrom(QueryHit) }
+public final class QueryHitList { QueryHitList(int capacity); size(); get(int); clear() }
+public final class BodyList { BodyList(int capacity); size(); get(int); clear() }
+```
+Zusätzlich `DynamicAabbTree.raycast(ox, oy, oz, dx, dy, dz, maxT, ex, ey, ez, RayCallback)` (und mit eigenem `RayCursor` für parallele Abfragen), `DynamicAabbTree.rebuild()` / `PhysicsWorld.rebuildBroadphase()` (Bulk-Neuaufbau, Proxy-IDs bleiben) (nahe Kinder zuerst, Callback liefert
+die neue Distanz-Obergrenze, negativ = Abbruch; `ex/ey/ez` weiten die Knotenboxen für Shape-Sweeps auf).
+
+### `TriggerSystem` & `TriggerListener`
+```java
+public final class TriggerSystem {
+    public TriggerSystem(PhysicsWorld world, TriggerListener listener)
+    public void update()            // nach jedem PhysicsWorld.step aufrufen
+    public int overlapCount()
+}
+public interface TriggerListener { default void onTriggerEnter/onTriggerStay/onTriggerExit(RigidBody trigger, RigidBody other) }
+// RigidBody: boolean isTrigger(); void setTrigger(boolean)  – Trigger erzeugen keine Kontakte.
+```
+
+### Gelenke (Hinge, Ball-Socket, Slider)
+```java
+// PhysicsWorld: addJoint(Joint) / removeJoint(Joint) / joints() / setJointIterations(int velocity, int position)  (Standard 30/10)
+public abstract sealed class Joint { RigidBody bodyA(); RigidBody bodyB(); boolean isCollideConnected(); void setCollideConnected(boolean) }
+public final class HingeJoint extends Joint {
+    HingeJoint(RigidBody a, RigidBody b, Vec3 pivotA, Vec3 pivotB, Vec3 axisA, Vec3 axisB)
+    void setLimits(double minAngle, double maxAngle); void disableLimit(); void setLimitRestitution(double e)
+    void setMotor(double targetVelocity, double maxMotorTorque); void disableMotor()
+    double angle(); double angularSpeed()
+}
+public final class BallSocketJoint extends Joint {
+    BallSocketJoint(RigidBody a, RigidBody b, Vec3 pivotA, Vec3 pivotB)
+    void setConeLimit(Vec3 axisA, Vec3 axisB, double maxAngle); void disableConeLimit()
+    double pivotError(); double coneAngle()
+}
+public final class SliderJoint extends Joint {
+    SliderJoint(RigidBody a, RigidBody b, Vec3 anchorA, Vec3 anchorB)               // Achse = lokale X-Achse von A
+    SliderJoint(RigidBody a, RigidBody b, Vec3 anchorA, Vec3 anchorB, Vec3 axisA)
+    void setLimits(double minDistance, double maxDistance); void disableLimit()
+    void setMotor(double targetSpeed, double maxMotorForce); void disableMotor()
+    double translation(); double speed(); double lateralError(); double rotationError()
+}
+```
+
 ## Architektur-Hinweise
 - **Determinismus (`#3622`)**: Der Akkumulator rechnet in ganzzahligen Nanosekunden, die Simulation erhält immer
   denselben `double`-Schritt. Körper werden nach ID, Paare/Manifolds nach `(idA, idB)` sortiert verarbeitet; Hashmengen
@@ -280,3 +360,18 @@ public final class ContactSolver {
 - **Sleeping (`#3630`)**: Standard an (0,05 m/s, 0,05 rad/s, 0,5 s); schlafende Islands werden nicht integriert/gelöst und
   per Setter, `wakeUp()`, Kontakt mit bewegtem Körper oder `removeBody` der Auflage geweckt; sind alle Körper
   schlafend/statisch, ist `step` O(Körper).
+- **Layer & Filter (`#3633`)**: `RigidBody.setCollisionBits(category, mask)`; ein Paar entsteht in der Broadphase nur, wenn
+  `(A.mask & B.cat) != 0` und `(B.mask & A.cat) != 0`, danach prüfen `LayerMatrix` (`PhysicsWorld.setLayerMatrix`) und
+  `CollisionPairFilter` (`setPairFilter`). Filter hängt als `BroadphasePairCache.ProxyPairFilter` am Pair-Cache; nach
+  Änderungen an Bits `PhysicsWorld.refreshCollisionFilter()` aufrufen.
+- **CCD (`#3634`)**: `PhysicsWorld.step` bestimmt vor jeder Integration den TOI aller `SWEPT`-Körper (Sweep-AABB gegen den
+  Baum) und integriert deren Position mit `dt·toi`; der Kontaktlöser übernimmt im Folgeschritt (spekulativer Kontakt).
+- **Compound (`#3635`)**: `createBody(compound, mass, comPosition, orientation)`; `mass` skaliert den Tensor
+  (`mass/totalMass`). Kindpaare werden als statische Pseudo-Körper in Weltlage per GJK/Box-Clipping geprüft.
+- **Abfragen (`#3636`/`#3637`)**: `SceneQuery` nutzt den Broadphase-Tree der Welt (fette Boxen = Stand des letzten Schritts,
+  exakte Formtests mit der aktuellen Pose). Quader/Kugel-Strahlen sind analytisch, alle übrigen konvexen Formen und alle
+  Shape-Casts laufen über `GjkRay`. Normale zeigt vom getroffenen Körper zur Abfrage; Start im Inneren ⇒ Distanz 0.
+- **Trigger (`#3638`)**: `RigidBody.setTrigger(true)`; `PhysicsWorld.collide` erzeugt für Trigger keine Manifolds.
+- **Gelenke (`#3639`–`#3641`)**: Nach den Kontakten löst `JointSet` die Geschwindigkeitszeilen (wechselnde Richtung, Warm-Start),
+  nach der Positionsintegration korrigiert ein NGS-Durchgang die Pose direkt. Limits sind spekulativ (`bias = max(C,0)/dt`).
+  Verbundene Körper kollidieren nicht (außer `collideConnected`) und schlafen nicht, solange beide dynamisch sind.

@@ -58,9 +58,13 @@ public final class PhysicsWorld implements FixedStepSimulation {
     private double sleepAngularThreshold = 0.05;
     private double timeToSleep = 0.5;
     private int nextId;
+    private int structureVersion;
+    private final JointSet joints = new JointSet();
     private long stepCount;
     private long warmStartHits;
     private long warmStartCandidates;
+    private LayerMatrix layerMatrix;
+    private CollisionPairFilter pairFilter;
 
     /**
      * Erzeugt eine Welt mit 8 Velocity-Iterationen, Split-Impulse-Baumgarte 0,5 und 0,2 mm Slop.
@@ -76,6 +80,60 @@ public final class PhysicsWorld implements FixedStepSimulation {
      */
     public PhysicsWorld(ContactSolver solver) {
         this.solver = solver;
+        this.broadphase.setPairFilter(this::pairAllowed);
+    }
+
+    /**
+     * Setzt die Ebenen-Matrix ({@code #3633}); {@code null} = alle Ebenen kollidieren. Wirkt auf neu entstehende
+     * Paare, bestehende Paare werden sofort neu bewertet.
+     *
+     * @param matrix Matrix oder {@code null}
+     */
+    public void setLayerMatrix(LayerMatrix matrix) {
+        this.layerMatrix = matrix;
+        refreshCollisionFilter();
+    }
+
+    /**
+     * Setzt den optionalen Filter-Callback pro Welt ({@code #3633}); {@code null} = kein Filter.
+     *
+     * @param filter Callback oder {@code null}
+     */
+    public void setPairFilter(CollisionPairFilter filter) {
+        this.pairFilter = filter;
+        refreshCollisionFilter();
+    }
+
+    /**
+     * Bewertet alle Paare nach Änderung von Kategorie-/Masken-Bits, Matrix oder Callback neu: nicht mehr erlaubte
+     * Paare verschwinden aus der Broadphase, neu erlaubte entstehen im nächsten Schritt.
+     */
+    public void refreshCollisionFilter() {
+        broadphase.setPairFilter(this::pairAllowed);
+        for (RigidBody b : bodies) {
+            broadphase.requeue(b.proxyId());
+        }
+    }
+
+    /** Anzahl der Broadphase-Paare (für Tests der Filterstufen). */
+    int broadphasePairCount() {
+        return broadphase.pairCount();
+    }
+
+    /** Filterstufen der Broadphase: Bits (beidseitig), Ebenen-Matrix, Callback. */
+    private boolean pairAllowed(int idA, int idB) {
+        RigidBody a = bodiesById.get(idA);
+        RigidBody b = bodiesById.get(idB);
+        if (a == null || b == null) {
+            return true;
+        }
+        if ((a.maskBits() & b.categoryBits()) == 0 || (b.maskBits() & a.categoryBits()) == 0) {
+            return false;
+        }
+        if (layerMatrix != null && !layerMatrix.collidesMasks(a.categoryBits(), b.categoryBits())) {
+            return false;
+        }
+        return pairFilter == null || pairFilter.shouldCollide(a, b);
     }
 
     /**
@@ -89,6 +147,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
      */
     public RigidBody createBody(ConvexShape shape, double mass, Vec3 position, Quat orientation) {
         RigidBody body = new RigidBody(nextId++, shape, mass, position, orientation);
+        structureVersion++;
         body.setProxyId(broadphase.createProxy(body.worldBounds(), body.id()));
         bodies.add(body);
         bodiesById.put(body.id(), body);
@@ -105,6 +164,8 @@ public final class PhysicsWorld implements FixedStepSimulation {
             return;
         }
         body.wakeUp();
+        structureVersion++;
+        joints.removeBody(body);
         bodies.remove(body);
         broadphase.destroyProxy(body.proxyId());
         manifolds.values().removeIf(m -> {
@@ -115,6 +176,67 @@ public final class PhysicsWorld implements FixedStepSimulation {
             }
             return involved;
         });
+    }
+
+    /**
+     * Fügt ein Gelenk hinzu ({@code #3639}–{@code #3641}); beide Körper müssen zu dieser Welt gehören. Verbundene
+     * Körper kollidieren nur bei {@link Joint#setCollideConnected(boolean) collideConnected}.
+     *
+     * @param joint Gelenk
+     */
+    public void addJoint(Joint joint) {
+        if (bodiesById.get(joint.bodyA().id()) != joint.bodyA()
+                || bodiesById.get(joint.bodyB().id()) != joint.bodyB()) {
+            throw new IllegalArgumentException("joint bodies must belong to this world");
+        }
+        joints.add(joint);
+        manifolds.values().removeIf(m -> joints.suppressesContact(m.bodyA(), m.bodyB()));
+    }
+
+    /**
+     * Entfernt ein Gelenk.
+     *
+     * @param joint Gelenk
+     */
+    public void removeJoint(Joint joint) {
+        joints.remove(joint);
+    }
+
+    /**
+     * Alle Gelenke in Einfügereihenfolge.
+     *
+     * @return unveränderliche Sicht
+     */
+    public List<Joint> joints() {
+        return joints.list();
+    }
+
+    /**
+     * Setzt die Iterationszahlen des Gelenklösers (Standard 30 Geschwindigkeits-, 10 Positionsiterationen).
+     *
+     * @param velocityIterations Geschwindigkeitsiterationen (mindestens 1)
+     * @param positionIterations Positionsiterationen (mindestens 0)
+     */
+    public void setJointIterations(int velocityIterations, int positionIterations) {
+        joints.setIterations(velocityIterations, positionIterations);
+    }
+
+    /**
+     * Baut den Broadphase-Baum neu auf (Bulk-Optimierung nach dem Massenladen); Körper, Proxy-IDs und Paare bleiben
+     * unverändert, Strahl- und Überlappungsabfragen werden schneller.
+     */
+    public void rebuildBroadphase() {
+        broadphase.tree().rebuild();
+    }
+
+    /** Broadphase-Tree (paketintern für {@link SceneQuery} und {@link TriggerSystem}). */
+    DynamicAabbTree tree() {
+        return broadphase.tree();
+    }
+
+    /** Zähler, der bei jedem Anlegen/Entfernen eines Körpers steigt (paketintern). */
+    int structureVersion() {
+        return structureVersion;
     }
 
     /**
@@ -278,15 +400,52 @@ public final class PhysicsWorld implements FixedStepSimulation {
             }
         }
         solver.solve(active, dt);
-        for (RigidBody b : bodies) {
+        joints.solveVelocities(dt);
+        double[] sweep = sweptFractions(dt);
+        for (int i = 0; i < bodies.size(); i++) {
+            RigidBody b = bodies.get(i);
             if (b.isActive()) {
-                b.integratePosition(dt);
+                b.integratePosition(sweep == null ? dt : dt * sweep[i]);
             }
         }
+        joints.solvePositions();
         if (sleepingEnabled) {
             updateSleeping(dt, active);
         }
         stepCount++;
+    }
+
+    /**
+     * Time of Impact aller {@link CcdMode#SWEPT}-Körper ({@code #3634}), bevor irgendein Körper integriert wird.
+     *
+     * @return Schrittbruchteil je Körperindex oder {@code null}, wenn kein Körper kontinuierlich geprüft wird
+     */
+    private double[] sweptFractions(double dt) {
+        double[] fractions = null;
+        for (int i = 0; i < bodies.size(); i++) {
+            RigidBody body = bodies.get(i);
+            if (!body.isActive() || body.ccdMode() != CcdMode.SWEPT) {
+                continue;
+            }
+            if (fractions == null) {
+                fractions = new double[bodies.size()];
+                Arrays.fill(fractions, 1.0);
+            }
+            Vec3 move = body.linearVelocity().scale(dt);
+            Aabb start = body.worldBounds();
+            Aabb end = new Aabb(start.minX() + move.x(), start.minY() + move.y(), start.minZ() + move.z(),
+                    start.maxX() + move.x(), start.maxY() + move.y(), start.maxZ() + move.z());
+            double[] earliest = {1.0};
+            broadphase.tree().query(start.union(end), proxy -> {
+                RigidBody other = bodiesById.get(broadphase.tree().userData(proxy));
+                if (other != null && other != body && pairAllowed(body.id(), other.id())) {
+                    earliest[0] = Math.min(earliest[0], ContinuousCollision.timeOfImpact(body, other, dt));
+                }
+                return true;
+            });
+            fractions[i] = earliest[0];
+        }
+        return fractions;
     }
 
     /** Aktualisiert die Ruhe-Zeitgeber und schickt ruhende Islands schlafen. */
@@ -298,6 +457,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
                 active.add(b);
             }
         }
+        joints.keepAwake();
         for (IslandBuilder.Island island : islandBuilder.build(active, activeManifolds)) {
             double minTimer = Double.MAX_VALUE;
             for (RigidBody b : island.bodies()) {
@@ -329,7 +489,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
             int idB = tree.userData(BroadphasePairCache.proxyB(pair));
             RigidBody a = bodiesById.get(Math.min(idA, idB));
             RigidBody b = bodiesById.get(Math.max(idA, idB));
-            if (a.isStatic() && b.isStatic()) {
+            if ((a.isStatic() && b.isStatic()) || a.isTrigger() || b.isTrigger() || joints.suppressesContact(a, b)) {
                 continue;
             }
             keys[n++] = key(a.id(), b.id());

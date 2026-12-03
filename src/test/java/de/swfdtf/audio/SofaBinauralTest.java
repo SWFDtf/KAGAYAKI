@@ -19,7 +19,7 @@ class SofaBinauralTest {
 
     private static final byte[] FILE = SofaTestFile.modelFile(2, 10.0, -40.0, 80.0, 10.0, false, 0.0);
 
-    private static float[][] impulseResponse(SofaHrirProfile p, double az, double el) {
+    static float[][] impulseResponse(SofaHrirProfile p, double az, double el) {
         BinauralRenderer r = new BinauralRenderer(p);
         int n = p.length() + 64;
         float[] in = new float[n];
@@ -31,7 +31,7 @@ class SofaBinauralTest {
     }
 
     /** ITD (rechts minus links) in Samples über die Kreuzkorrelation mit parabolischer Spitzenverfeinerung. */
-    private static double measuredItd(float[] l, float[] r) {
+    static double measuredItd(float[] l, float[] r) {
         int range = 60;
         double[] c = new double[2 * range + 1];
         int best = 0;
@@ -56,7 +56,7 @@ class SofaBinauralTest {
         return best - range + off;
     }
 
-    private static double notchHz(float[] h) {
+    static double notchHz(float[] h) {
         double bestHz = 0;
         double min = Double.MAX_VALUE;
         for (double hz = 3500.0; hz <= 11_500.0; hz += 25.0) {

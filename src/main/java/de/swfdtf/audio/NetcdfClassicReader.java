@@ -11,7 +11,7 @@ import java.util.Map;
  * verwendet werden ({@code #2050}). Unterstützt Dimensionen, Attribute und Variablen ohne Record-Dimension.
  * NetCDF-4/HDF5-Dateien (Signatur {@code \u0089HDF}) und CDF-5 werden mit einer klaren Fehlermeldung abgelehnt.
  */
-final class NetcdfClassicReader {
+final class NetcdfClassicReader implements SofaSource {
 
     private static final int NC_BYTE = 1;
     private static final int NC_CHAR = 2;
@@ -174,16 +174,35 @@ final class NetcdfClassicReader {
         return variables.containsKey(name);
     }
 
+    @Override
+    public int[] shape(String name) {
+        Variable v = variables.get(name);
+        return v == null ? null : v.shape();
+    }
+
+    @Override
+    public String variableAttribute(String variable, String attribute) {
+        Variable v = variables.get(variable);
+        return v != null && v.attributes().get(attribute) instanceof String s ? s : null;
+    }
+
+    @Override
+    public void close() {
+        // nichts freizugeben: der Leser hält nur das Byte-Array
+    }
+
     Variable variable(String name) {
         return variables.get(name);
     }
 
-    String globalString(String name) {
+    @Override
+    public String globalString(String name) {
         return attributes.get(name) instanceof String s ? s : null;
     }
 
     /** Liest eine numerische Variable vollständig als {@code double[]} (C-Ordnung, letzte Dimension schnellste). */
-    double[] readDoubles(String name) throws IOException {
+    @Override
+    public double[] readDoubles(String name) throws IOException {
         Variable v = variables.get(name);
         if (v == null) {
             throw new IOException("Variable fehlt: " + name);

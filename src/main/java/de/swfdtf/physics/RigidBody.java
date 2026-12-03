@@ -41,11 +41,15 @@ public final class RigidBody {
     private double angularDamping;
     private double gravityScale = 1.0;
     private boolean gyroscopic;
+    private boolean trigger;
     private Vec3 gravityDelta = Vec3.ZERO;
     private boolean sleeping;
     private double sleepTimer;
     private List<RigidBody> sleepGroup;
     private int proxyId = DynamicAabbTree.NULL_NODE;
+    private int categoryBits = 1;
+    private int maskBits = -1;
+    private CcdMode ccdMode = CcdMode.NONE;
 
     RigidBody(int id, ConvexShape shape, double mass, Vec3 position, Quat orientation) {
         if (!(mass >= 0.0) || Double.isInfinite(mass)) {
@@ -79,6 +83,55 @@ public final class RigidBody {
      */
     public ConvexShape shape() {
         return shape;
+    }
+
+    /**
+     * Kategorie-Bits des Körpers (Standard 1): zu welchen Ebenen er gehört ({@code #3633}).
+     *
+     * @return 32-Bit-Kategoriemaske
+     */
+    public int categoryBits() {
+        return categoryBits;
+    }
+
+    /**
+     * Masken-Bits des Körpers (Standard alle gesetzt): mit welchen Kategorien er kollidieren darf ({@code #3633}).
+     *
+     * @return 32-Bit-Kollisionsmaske
+     */
+    public int maskBits() {
+        return maskBits;
+    }
+
+    /**
+     * Setzt Kategorie- und Masken-Bits. Ein Paar kollidiert nur, wenn {@code (A.mask & B.category) != 0} und
+     * {@code (B.mask & A.category) != 0}. Bestehende Paare werden erst nach
+     * {@link PhysicsWorld#refreshCollisionFilter()} neu bewertet.
+     *
+     * @param categoryBits Kategoriemaske
+     * @param maskBits     Kollisionsmaske
+     */
+    public void setCollisionBits(int categoryBits, int maskBits) {
+        this.categoryBits = categoryBits;
+        this.maskBits = maskBits;
+    }
+
+    /**
+     * Modus der kontinuierlichen Kollisionserkennung ({@code #3634}).
+     *
+     * @return {@link CcdMode#NONE} (Standard) oder {@link CcdMode#SWEPT}
+     */
+    public CcdMode ccdMode() {
+        return ccdMode;
+    }
+
+    /**
+     * Setzt den CCD-Modus.
+     *
+     * @param ccdMode neuer Modus
+     */
+    public void setCcdMode(CcdMode ccdMode) {
+        this.ccdMode = ccdMode;
     }
 
     /**
@@ -524,6 +577,48 @@ public final class RigidBody {
         }
         linearVelocity = linearVelocity.addScaled(impulse, inverseMass);
         angularVelocity = angularVelocity.add(inverseInertiaWorld.transform(r.cross(impulse)));
+    }
+
+    /**
+     * Gibt an, ob der Körper ein Trigger-Volume ist: Er löst keine Kontakte auf, meldet Überlappungen aber über
+     * das {@link TriggerSystem} ({@code #3638}).
+     *
+     * @return {@code true} bei Trigger
+     */
+    public boolean isTrigger() {
+        return trigger;
+    }
+
+    /**
+     * Markiert den Körper als Trigger-Volume ({@code #3638}); bestehende Manifolds verschwinden im nächsten Schritt.
+     *
+     * @param trigger {@code true} = Trigger
+     */
+    public void setTrigger(boolean trigger) {
+        this.trigger = trigger;
+    }
+
+    /** Setzt den Ruhe-Zeitgeber zurück (verhindert das Einschlafen gelenkverbundener Körper). */
+    void resetSleepTimer() {
+        sleepTimer = 0.0;
+    }
+
+    /** Wendet einen reinen Drehimpuls an (Gelenke). */
+    void applyAngularImpulse(Vec3 angularImpulse) {
+        if (isStatic()) {
+            return;
+        }
+        angularVelocity = angularVelocity.add(inverseInertiaWorld.transform(angularImpulse));
+    }
+
+    /** Verschiebt/dreht die Pose direkt (Positionskorrektur der Gelenke, kein Geschwindigkeitseinfluss). */
+    void correctPose(Vec3 deltaPosition, Vec3 deltaRotation) {
+        if (isStatic()) {
+            return;
+        }
+        position = position.add(deltaPosition);
+        orientation = orientation.integrate(deltaRotation, 1.0);
+        updateWorldInertia();
     }
 
     void applyPseudoImpulse(Vec3 impulse, Vec3 r) {

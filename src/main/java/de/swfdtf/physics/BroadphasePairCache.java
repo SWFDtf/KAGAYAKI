@@ -25,6 +25,24 @@ public final class BroadphasePairCache {
     private int setSize;
     private int queryProxy;
     private final DynamicAabbTree.ProxyCallback pairCollector = this::collectPair;
+    private ProxyPairFilter pairFilter;
+
+    /**
+     * Filter über den Nutzerwerten zweier Proxies; verworfene Paare entstehen gar nicht erst im Pair-Cache
+     * ({@code #3633}).
+     */
+    @FunctionalInterface
+    public interface ProxyPairFilter {
+
+        /**
+         * Entscheidet über ein Paar.
+         *
+         * @param userDataA Nutzerwert des ersten Proxys
+         * @param userDataB Nutzerwert des zweiten Proxys
+         * @return {@code true} = Paar zulassen
+         */
+        boolean accept(int userDataA, int userDataB);
+    }
 
     /**
      * Erzeugt eine Broadphase mit Standard-Rand.
@@ -73,6 +91,36 @@ public final class BroadphasePairCache {
      */
     public static int proxyB(long key) {
         return (int) key;
+    }
+
+    /**
+     * Setzt den Paarfilter und bewertet vorhandene Paare neu: nicht mehr zugelassene Paare werden entfernt.
+     * Neu zugelassene Paare entstehen, sobald die beteiligten Proxies über {@link #requeue(int)} erneut vorgemerkt
+     * werden.
+     *
+     * @param filter Filter oder {@code null} (alles zulassen)
+     */
+    public void setPairFilter(ProxyPairFilter filter) {
+        this.pairFilter = filter;
+        int w = 0;
+        for (int i = 0; i < pairCount; i++) {
+            long p = pairs[i];
+            if (filter == null || filter.accept(tree.userData(proxyA(p)), tree.userData(proxyB(p)))) {
+                pairs[w++] = p;
+            } else {
+                setRemove(p);
+            }
+        }
+        pairCount = w;
+    }
+
+    /**
+     * Merkt einen Proxy für die Paarsuche des nächsten {@link #updatePairs()} vor.
+     *
+     * @param proxyId Proxy-ID
+     */
+    public void requeue(int proxyId) {
+        bufferMove(proxyId);
     }
 
     /**
@@ -200,7 +248,8 @@ public final class BroadphasePairCache {
     }
 
     private boolean collectPair(int other) {
-        if (other != queryProxy) {
+        if (other != queryProxy
+                && (pairFilter == null || pairFilter.accept(tree.userData(queryProxy), tree.userData(other)))) {
             long key = pairKey(queryProxy, other);
             if (setAdd(key)) {
                 if (pairCount == pairs.length) {

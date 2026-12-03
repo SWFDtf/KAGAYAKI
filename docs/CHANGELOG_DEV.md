@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 21 Rest + 22] audio-Bibliotheken; physics: Kollision, CCD, Compound, Queries, Trigger, Gelenke (#2047, #2050, #3632–#3635, #3637–#3641; offen: #3636)
+
+* **Bibliotheken (genehmigt, Lizenzen geprüft, in `docs/md/lizenz.md`/`docs/lizenz.html` vermerkt)**: Concentus 1.0.2 (`OpusVoicePacketDecoder`, echter Opus-Bitstrom mit FEC/PLC), jHDF 0.16.0 (`Hdf5SofaReader`, echte HDF5-SOFA; Test zusätzlich gegen eine echte NetCDF-4-SOFA aus lokaler VLC-Installation, per `assumeTrue`).
+* **Physics**: `CapsuleShape`/`AnalyticCollision`, `LayerMatrix`/`CollisionPairFilter`, `ContinuousCollision` (100/100 ohne Tunneling bei 500 m/s), `CompoundShape`, `SceneQuery` (Shape-Casts/Overlaps, 0 Allokationen), `TriggerSystem`, `HingeJoint`, `BallSocketJoint` (< 1 mm bei 480 Hz), `SliderJoint`.
+* **Offen**: `#3636` Raycast (10 000 Rays single-threaded 5,95 ms, < 2 ms nur parallel mit 8 Threads).
+
+---
+
 ## [P1-Welle 20 + 21 Teil] net/physics: RPC, Lobby, NAT, Relay, Telemetrie, 2D-Physik, Sleeping, OBB-SAT (#5036, #5040–#5042, #5046, #5047, #5834, #5842, #3629–#3631; offen: #3628)
 
 * **Net**: `NetRpc`, `LobbyService` (1000 Clients), `NatPuncher`/`NatTestbed` (virtuelles Netz), `RelayTransport` (Relay → Upgrade, keine Session-Unterbrechung), `ConnectionStats`, `ConnectionLifecycle`, `TelemetryTransport` (nur TLS 1.3), `ServerTimeSync` (Ed25519, fail closed).

@@ -8,9 +8,9 @@ import java.util.Arrays;
 /**
  * Binaurales HRTF-Profil aus einer SOFA-Datei ({@code #2050}), Konvention {@code SimpleFreeFieldHRIR}.
  *
- * <p>Gelesen wird der NetCDF-Classic-Container (CDF-1/CDF-2, siehe {@link NetcdfClassicReader}); die gängigen
- * Veröffentlichungen (MIT KEMAR, SADIE II) liegen meist als NetCDF-4/HDF5 vor und lassen sich mit dem integrierten
- * Leser nicht öffnen ({@link IOException} mit Hinweis). Gelesen werden {@code SourcePosition} (sphärisch in Grad
+ * <p>Gelesen werden der NetCDF-Classic-Container (CDF-1/CDF-2, siehe {@link NetcdfClassicReader}) und – wie die
+ * gängigen Veröffentlichungen (MIT KEMAR, SADIE II) – NetCDF-4/HDF5-Container über jHDF ({@link Hdf5SofaReader}).
+ * Gelesen werden {@code SourcePosition} (sphärisch in Grad
  * oder kartesisch in Metern), {@code Data.IR} {@code [M, 2, N]}, {@code Data.SamplingRate} und optional
  * {@code Data.Delay}.</p>
  *
@@ -52,43 +52,74 @@ public final class SofaHrirProfile {
     }
 
     /**
-     * Lädt eine SOFA-Datei.
+     * Lädt eine SOFA-Datei (NetCDF Classic oder NetCDF-4/HDF5).
      *
      * @param file Pfad
      * @return Profil
      * @throws IOException bei Lese-, Format- oder Konventionsfehlern
      */
     public static SofaHrirProfile load(Path file) throws IOException {
+        byte[] magic = new byte[4];
+        try (java.io.InputStream in = Files.newInputStream(file)) {
+            int read = in.readNBytes(magic, 0, 4);
+            if (read == 4 && isHdf5(magic)) {
+                return readHdf5(file);
+            }
+        }
         return parse(Files.readAllBytes(file));
     }
 
+    private static SofaHrirProfile readHdf5(Path file) throws IOException {
+        try (SofaSource source = Hdf5SofaReader.open(file)) {
+            return fromSource(source);
+        } catch (RuntimeException e) {
+            throw new IOException("HDF5-Datei beschädigt oder nicht lesbar: " + e.getMessage(), e);
+        }
+    }
+
+    private static boolean isHdf5(byte[] data) {
+        return data.length >= 4 && (data[0] & 0xFF) == 0x89 && data[1] == 'H' && data[2] == 'D' && data[3] == 'F';
+    }
+
     /**
-     * Parst eine SOFA-Datei (NetCDF Classic).
+     * Parst eine SOFA-Datei (NetCDF Classic oder NetCDF-4/HDF5).
      *
      * @param bytes Dateiinhalt
      * @return Profil
      * @throws IOException bei Format- oder Konventionsfehlern
      */
     public static SofaHrirProfile parse(byte[] bytes) throws IOException {
-        NetcdfClassicReader nc = NetcdfClassicReader.parse(bytes);
+        if (isHdf5(bytes)) {
+            // jHDF liest nur Dateien: Zwischendatei, nach dem Lesen (und Schließen) wieder löschen.
+            Path temp = Files.createTempFile("kagayaki-sofa", ".h5");
+            try {
+                Files.write(temp, bytes);
+                return readHdf5(temp);
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        }
+        return fromSource(NetcdfClassicReader.parse(bytes));
+    }
+
+    private static SofaHrirProfile fromSource(SofaSource nc) throws IOException {
         String conv = nc.globalString("SOFAConventions");
         if (conv == null || !conv.startsWith("SimpleFreeFieldHRIR")) {
             throw new IOException("SOFA-Konvention nicht unterstützt: " + conv);
         }
-        NetcdfClassicReader.Variable irVar = nc.variable("Data.IR");
-        NetcdfClassicReader.Variable posVar = nc.variable("SourcePosition");
-        if (irVar == null || posVar == null || irVar.shape().length != 3 || irVar.shape()[1] != 2
-                || posVar.shape().length != 2 || posVar.shape()[1] != 3 || posVar.shape()[0] != irVar.shape()[0]) {
+        int[] irShape = nc.shape("Data.IR");
+        int[] posShape = nc.shape("SourcePosition");
+        if (irShape == null || posShape == null || irShape.length != 3 || irShape[1] != 2
+                || posShape.length != 2 || posShape[1] != 3 || posShape[0] != irShape[0]) {
             throw new IOException("Data.IR [M,2,N] und SourcePosition [M,3] erwartet");
         }
-        int m = irVar.shape()[0];
-        int n = irVar.shape()[2];
+        int m = irShape[0];
+        int n = irShape[2];
         double[] fs = nc.readDoubles("Data.SamplingRate");
         double[] pos = nc.readDoubles("SourcePosition");
         double[] raw = nc.readDoubles("Data.IR");
-        double[] delay = nc.hasVariable("Data.Delay") ? nc.readDoubles("Data.Delay") : new double[2];
-        Object type = posVar.attributes().get("Type");
-        boolean cartesian = "cartesian".equals(type);
+        double[] delay = nc.shape("Data.Delay") != null ? nc.readDoubles("Data.Delay") : new double[2];
+        boolean cartesian = "cartesian".equals(nc.variableAttribute("SourcePosition", "Type"));
         double[] az = new double[m];
         double[] el = new double[m];
         for (int i = 0; i < m; i++) {

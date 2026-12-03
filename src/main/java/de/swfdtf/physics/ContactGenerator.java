@@ -47,6 +47,9 @@ public final class ContactGenerator {
      * @return Kontakte
      */
     public static Result generate(RigidBody a, RigidBody b, double speculativeMargin) {
+        if (a.shape() instanceof CompoundShape || b.shape() instanceof CompoundShape) {
+            return generateCompound(a, b, speculativeMargin);
+        }
         ContactInfo info = GjkEpa.collide(a.support(), b.support());
         if (info.separation() > speculativeMargin || !info.normal().isFinite()) {
             return new Result(List.of(), true);
@@ -60,6 +63,45 @@ public final class ContactGenerator {
         List<ContactPoint> single = new ArrayList<>(1);
         single.add(new ContactPoint(ContactPoint.NO_FEATURE, a, b, info.pointA(), info.pointB(), info.normal()));
         return new Result(single, false);
+    }
+
+    /**
+     * Kontakte für Paare mit {@link CompoundShape}: jedes Kind wird als eigener, statischer Pseudo-Körper in
+     * Weltlage gegen die Kinder des Partners geprüft (Konvex-gegen-Konvex); die Punkte werden an die echten Körper
+     * gebunden. Die Feature-ID kombiniert Kind-Indizes und die Feature-ID des Kindpaars.
+     */
+    private static Result generateCompound(RigidBody a, RigidBody b, double margin) {
+        List<RigidBody> partsA = parts(a);
+        List<RigidBody> partsB = parts(b);
+        List<ContactPoint> all = new ArrayList<>();
+        for (int i = 0; i < partsA.size(); i++) {
+            RigidBody pa = partsA.get(i);
+            Aabb boundsA = pa.worldBounds().fatten(margin);
+            for (int j = 0; j < partsB.size(); j++) {
+                RigidBody pb = partsB.get(j);
+                if (!boundsA.overlaps(pb.worldBounds())) {
+                    continue;
+                }
+                for (ContactPoint p : generate(pa, pb, margin).points()) {
+                    int feature = p.featureId() == ContactPoint.NO_FEATURE ? ContactPoint.NO_FEATURE
+                            : (p.featureId() * 31 + i * 7 + j) & 0x7FFF_FFFF;
+                    all.add(new ContactPoint(feature, a, b, p.worldA(), p.worldB(), p.normal()));
+                }
+            }
+        }
+        return new Result(ContactManifold.reduce(all), true);
+    }
+
+    private static List<RigidBody> parts(RigidBody body) {
+        if (!(body.shape() instanceof CompoundShape compound)) {
+            return List.of(body);
+        }
+        List<RigidBody> parts = new ArrayList<>(compound.children().size());
+        for (CompoundShape.Child c : compound.children()) {
+            parts.add(new RigidBody(-1, c.shape(), 0.0, body.toWorld(c.position()),
+                    body.orientation().mul(c.orientation())));
+        }
+        return parts;
     }
 
     private static List<ContactPoint> clipBoxes(RigidBody a, BoxShape boxA, RigidBody b, BoxShape boxB, Vec3 n,

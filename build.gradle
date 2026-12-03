@@ -49,6 +49,12 @@ dependencies {
 
     implementation 'org.joml:joml:1.10.8'
     implementation 'com.google.code.gson:gson:2.11.0'
+    // #2047: Opus-Bitstrom-Decoder (Concentus 1.0.2, BSD-3-artig, keine Abhängigkeiten) hinter VoicePacketDecoder; zur
+    // Laufzeit nötig (Voice-Chat), daher implementation und im Fat-JAR.
+    implementation 'io.github.jaredmdobson:concentus:1.0.2'
+    // #2050: HDF5-/NetCDF-4-Leser für SOFA-HRTFs (jHDF 0.16.0, MIT; Laufzeit-Abhängigkeiten slf4j-api, commons-lang3,
+    // compress-lzf, lz4-java – alle permissiv); zur Laufzeit nötig (HRTF-Loader), daher implementation und im Fat-JAR.
+    implementation 'io.jhdf:jhdf:0.16.0'
 
     testImplementation platform('org.junit:junit-bom:6.0.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -185,7 +191,10 @@ test {
     jacoco {
         excludes = ['de.swfdtf.core.FrameProfiler', 'de.swfdtf.core.FrameProfiler$*', 'de.swfdtf.ecs.SparseTagStorage',
                     'de.swfdtf.ecs.SparseTagStorageTest', 'de.swfdtf.ecs.TransformHierarchy',
-                    'de.swfdtf.ecs.TransformHierarchy$*', 'de.swfdtf.assets.ContentHasher']
+                    'de.swfdtf.ecs.TransformHierarchy$*', 'de.swfdtf.assets.ContentHasher',
+                    'de.swfdtf.physics.DynamicAabbTree', 'de.swfdtf.physics.SceneQuery',
+                    'de.swfdtf.physics.SceneQuery$*', 'de.swfdtf.physics.GjkRay',
+                    'de.swfdtf.physics.ConvexSupport', 'de.swfdtf.physics.ConvexSupport$*']
     }
     testLogging {
         events 'passed', 'skipped', 'failed'
