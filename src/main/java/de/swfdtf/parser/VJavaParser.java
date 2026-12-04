@@ -260,6 +260,8 @@ public final class VJavaParser {
                         defaultVariables.add(parseSetVar(text, false, token));
                     } else if (VJavaPhysicsDslParser.isTopLevelStart(text)) {
                         coreDeclarations.add(parsePhysicsDeclaration(token));
+                    } else if (VJavaTilemapDslParser.isTopLevelStart(text)) {
+                        coreDeclarations.add(parseTilemapDeclaration(token));
                     } else {
                         String keyword = firstWord(text);
                         switch (keyword) {
@@ -345,6 +347,28 @@ public final class VJavaParser {
         String source = sb.toString();
         VJavaPhysicsDslParser.parseDeclaration(first.sourceFile(), source, first.lineNumber());
         return new VJavaAst.CoreDeclaration(VJavaPhysicsDslParser.BODY_KEYWORD, source, first.sourceFile(),
+                first.lineNumber());
+    }
+
+    /**
+     * Parst eine Tilemap-Deklaration ({@code #3833}): Annotationszeilen gefolgt von {@code tilemap <Name>}. Sie wird
+     * syntaktisch geprüft und als {@link VJavaAst.CoreDeclaration} mit Schlüsselwort {@code tilemap} abgelegt.
+     */
+    private VJavaAst.CoreDeclaration parseTilemapDeclaration(Token first) {
+        StringBuilder sb = new StringBuilder(first.text());
+        int lastLine = first.lineNumber();
+        Token current = first;
+        while (VJavaTilemapDslParser.isAnnotationLine(current.text())) {
+            if (isAtEnd() || peek().type() != TokenType.LINE) {
+                throw error(current, "Tilemap-Annotation ohne nachfolgende 'tilemap'-Deklaration");
+            }
+            current = consume();
+            sb.append("\n".repeat(Math.max(1, current.lineNumber() - lastLine))).append(current.text());
+            lastLine = current.lineNumber();
+        }
+        String source = sb.toString();
+        VJavaTilemapDslParser.parseDeclaration(first.sourceFile(), source, first.lineNumber());
+        return new VJavaAst.CoreDeclaration(VJavaTilemapDslParser.TILEMAP_KEYWORD, source, first.sourceFile(),
                 first.lineNumber());
     }
 

@@ -552,7 +552,113 @@ public final class SceneQuery {
         if (shape instanceof SphereShape sphere) {
             return raySphere(body, sphere.radius(), maxT, out);
         }
+        if (shape instanceof TerrainShape terrain) {
+            return rayTerrain(body, terrain, maxT, out);
+        }
         return rayConvex(body, maxT, out);
+    }
+
+    /**
+     * Strahl gegen die Dreiecksfläche eines Terrains (Möller-Trumbore je Dreieck, {@code #3838}); die konvexe
+     * Ersatzform des {@link TerrainShape} würde dagegen die konvexe Hülle des Geländes treffen.
+     */
+    private boolean rayTerrain(RigidBody body, TerrainShape terrain, double maxT, QueryHit out) {
+        Quat q = body.orientation();
+        Vec3 p = body.position();
+        invRotate(q, rayOx - p.x(), rayOy - p.y(), rayOz - p.z(), localOrigin);
+        invRotate(q, rayDx, rayDy, rayDz, localDirection);
+        Aabb bounds = terrain.localBounds();
+        double[] lo = {bounds.minX(), bounds.minY(), bounds.minZ()};
+        double[] hi = {bounds.maxX(), bounds.maxY(), bounds.maxZ()};
+        double t0 = 0.0;
+        double t1 = maxT;
+        for (int axis = 0; axis < 3; axis++) {
+            double o = localOrigin[axis];
+            double d = localDirection[axis];
+            if (Math.abs(d) < 1e-12) {
+                if (o < lo[axis] || o > hi[axis]) {
+                    return false;
+                }
+                continue;
+            }
+            double ta = (lo[axis] - o) / d;
+            double tb = (hi[axis] - o) / d;
+            t0 = Math.max(t0, Math.min(ta, tb));
+            t1 = Math.min(t1, Math.max(ta, tb));
+            if (t0 > t1) {
+                return false;
+            }
+        }
+        double ox = localOrigin[0];
+        double oy = localOrigin[1];
+        double oz = localOrigin[2];
+        double dx = localDirection[0];
+        double dy = localDirection[1];
+        double dz = localDirection[2];
+        double eps = 1e-9;
+        Aabb segment = new Aabb(
+                Math.min(ox + t0 * dx, ox + t1 * dx) - eps, Math.min(oy + t0 * dy, oy + t1 * dy) - eps,
+                Math.min(oz + t0 * dz, oz + t1 * dz) - eps, Math.max(ox + t0 * dx, ox + t1 * dx) + eps,
+                Math.max(oy + t0 * dy, oy + t1 * dy) + eps, Math.max(oz + t0 * dz, oz + t1 * dz) + eps);
+        double[] best = {Double.MAX_VALUE, 0, 0, 0, 0, 0};
+        final double tMin = t0;
+        final double tMax = t1;
+        terrain.query(segment, tri -> {
+            Vec3 a = terrain.vertex(tri, 0);
+            Vec3 b = terrain.vertex(tri, 1);
+            Vec3 c = terrain.vertex(tri, 2);
+            double e1x = b.x() - a.x();
+            double e1y = b.y() - a.y();
+            double e1z = b.z() - a.z();
+            double e2x = c.x() - a.x();
+            double e2y = c.y() - a.y();
+            double e2z = c.z() - a.z();
+            double px = dy * e2z - dz * e2y;
+            double py = dz * e2x - dx * e2z;
+            double pz = dx * e2y - dy * e2x;
+            double det = e1x * px + e1y * py + e1z * pz;
+            if (Math.abs(det) < 1e-14) {
+                return;
+            }
+            double inv = 1.0 / det;
+            double sx = ox - a.x();
+            double sy = oy - a.y();
+            double sz = oz - a.z();
+            double u = (sx * px + sy * py + sz * pz) * inv;
+            if (u < -1e-9 || u > 1.0 + 1e-9) {
+                return;
+            }
+            double qx = sy * e1z - sz * e1y;
+            double qy = sz * e1x - sx * e1z;
+            double qz = sx * e1y - sy * e1x;
+            double v = (dx * qx + dy * qy + dz * qz) * inv;
+            if (v < -1e-9 || u + v > 1.0 + 1e-9) {
+                return;
+            }
+            double t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+            if (t < tMin - eps || t > tMax + eps || t >= best[0]) {
+                return;
+            }
+            double nx = e1y * e2z - e1z * e2y;
+            double ny = e1z * e2x - e1x * e2z;
+            double nz = e1x * e2y - e1y * e2x;
+            double len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            double sign = (nx * dx + ny * dy + nz * dz) > 0.0 ? -1.0 : 1.0;
+            best[0] = t;
+            best[1] = sign * nx / len;
+            best[2] = sign * ny / len;
+            best[3] = sign * nz / len;
+            best[4] = u;
+            best[5] = v;
+        });
+        if (best[0] == Double.MAX_VALUE) {
+            return false;
+        }
+        rotate(q, best[1], best[2], best[3], tmp);
+        double t = Math.max(0.0, best[0]);
+        out.set(body, t, rayOx + t * rayDx, rayOy + t * rayDy, rayOz + t * rayDz, tmp[0], tmp[1], tmp[2], best[4],
+                best[5], false);
+        return true;
     }
 
     private boolean rayBox(RigidBody body, BoxShape box, double maxT, QueryHit out) {

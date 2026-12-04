@@ -136,6 +136,12 @@ public final class WorldStreamingScheduler<P> implements AutoCloseable {
     private final CellUnloader<P> unloader;
     private final double loadRadius;
     private final double unloadRadius;
+    private double lookAheadDistance;
+    private double coneCosine;
+    private double velX;
+    private double velY;
+    private double velZ;
+    private long unloads;
     private final long frameBudgetNanos;
     private final Executor executor;
     private final ExecutorService ownedExecutor;
@@ -254,12 +260,32 @@ public final class WorldStreamingScheduler<P> implements AutoCloseable {
      * @throws IllegalStateException nach {@link #close()}
      */
     public void update(double px, double py, double pz) {
+        update(px, py, pz, 0.0, 0.0, 0.0);
+    }
+
+    /**
+     * Wie {@link #update(double, double, double)}, zusätzlich mit Geschwindigkeitsvektor des Beobachters für den
+     * vorausschauenden Lade-Kegel ({@link #enableLookAhead}, {@code #3841}).
+     *
+     * @param px Beobachter X
+     * @param py Beobachter Y
+     * @param pz Beobachter Z
+     * @param vx Geschwindigkeit X
+     * @param vy Geschwindigkeit Y
+     * @param vz Geschwindigkeit Z
+     * @throws IllegalStateException nach {@link #close()}
+     */
+    public void update(double px, double py, double pz, double vx, double vy, double vz) {
+        velX = vx;
+        velY = vy;
+        velZ = vz;
         if (closed) {
             throw new IllegalStateException("Scheduler geschlossen");
         }
         long start = System.nanoTime();
         frames++;
         requestCells(px, py, pz);
+        requestConeCells(px, py, pz);
         unloadDistantCells(px, py, pz);
         drainCompletions();
         activateWithinBudget(start);
@@ -281,6 +307,59 @@ public final class WorldStreamingScheduler<P> implements AutoCloseable {
         }
         for (WorldGridCell cell : scratch) {
             requestCell(cell);
+        }
+    }
+
+    /**
+     * Aktiviert den vorausschauenden Lade-Kegel entlang des Geschwindigkeitsvektors: Zellen, deren Mittelpunkt im
+     * Kegel mit Länge {@code distance} und halbem Öffnungswinkel {@code halfAngleRadians} liegt, werden zusätzlich zum
+     * Laderadius angefordert. Entladen bleibt am (größeren) Entladeradius, daher entsteht beim Richtungswechsel
+     * kein Thrashing ({@code #3841}).
+     *
+     * @param distance        Kegellänge ({@code 0 < distance <= unloadRadius})
+     * @param halfAngleRadians halber Öffnungswinkel ({@code 0 < a <= PI/2})
+     * @throws IllegalStateException    wenn {@code unloadRadius <= loadRadius} (keine Hysterese)
+     * @throws IllegalArgumentException bei ungültigen Werten
+     */
+    public void enableLookAhead(double distance, double halfAngleRadians) {
+        if (!(unloadRadius > loadRadius)) {
+            throw new IllegalStateException("look-ahead requires unloadRadius > loadRadius");
+        }
+        if (!(distance > 0.0 && distance <= unloadRadius) || !(halfAngleRadians > 0.0
+                && halfAngleRadians <= Math.PI / 2.0)) {
+            throw new IllegalArgumentException("invalid cone");
+        }
+        this.lookAheadDistance = distance;
+        this.coneCosine = Math.cos(halfAngleRadians);
+    }
+
+    private void requestConeCells(double px, double py, double pz) {
+        double speed = Math.sqrt(velX * velX + velY * velY + velZ * velZ);
+        if (lookAheadDistance <= 0.0 || speed < 1e-9) {
+            return;
+        }
+        boolean planar = grid.isPlanar();
+        double dirX = velX / speed;
+        double dirY = planar ? 0.0 : velY / speed;
+        double dirZ = velZ / speed;
+        double dirLen = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
+        if (dirLen < 1e-9) {
+            return;
+        }
+        dirX /= dirLen;
+        dirY /= dirLen;
+        dirZ /= dirLen;
+        scratch.clear();
+        grid.cellsWithin(px, py, pz, lookAheadDistance, scratch);
+        scratch.removeIf(c -> c.state() != WorldGridCell.State.UNLOADED);
+        for (WorldGridCell cell : scratch) {
+            double dx = cell.centerX() - px;
+            double dy = planar ? 0.0 : cell.centerY() - py;
+            double dz = cell.centerZ() - pz;
+            double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (len < cell.size() || (dx * dirX + dy * dirY + dz * dirZ) / len >= coneCosine) {
+                requestCell(cell);
+            }
         }
     }
 
@@ -360,6 +439,7 @@ public final class WorldStreamingScheduler<P> implements AutoCloseable {
     private void unloadCell(WorldGridCell cell) {
         int idx = cell.index();
         WorldGridCell.State state = cell.state();
+        unloads++;
         generation[idx]++;
         if (state == WorldGridCell.State.ACTIVE || state == WorldGridCell.State.ACTIVATING) {
             unloader.unload(cell, (P) payloads[idx]);
@@ -479,6 +559,15 @@ public final class WorldStreamingScheduler<P> implements AutoCloseable {
      */
     public long dependencyLoadCount() {
         return dependencyLoads.get();
+    }
+
+    /**
+     * Anzahl bisher entladener (bzw. verworfener) Zellen.
+     *
+     * @return Anzahl
+     */
+    public long unloadCount() {
+        return unloads;
     }
 
     /**

@@ -119,7 +119,7 @@ public final class HeightfieldShape extends TerrainShape {
             dz = corner == 0 ? 0 : 1;
         } else {
             dx = corner == 0 ? 0 : 1;
-            dz = corner == 2 ? 0 : 1;
+            dz = corner == 1 ? 1 : 0;
         }
         return new Vec3((cx + dx) * cellSize, height(cx + dx, cz + dz), (cz + dz) * cellSize);
     }

@@ -20,6 +20,8 @@ import de.swfdtf.parser.VJavaCompileException;
 import de.swfdtf.parser.VJavaInputDslParser;
 import de.swfdtf.parser.VJavaParseException;
 import de.swfdtf.parser.VJavaParser;
+import de.swfdtf.parser.VJavaTilemapAst;
+import de.swfdtf.parser.VJavaTilemapDslParser;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -261,6 +263,7 @@ public final class VJavaLinter {
         checkDeprecatedLabelTargets(project, issues);
         checkUnusedSymbols(project, issues);
         checkInputDslDeclarations(project, issues);
+        checkTilemapDeclarations(project, knownAssets, issues);
         checkAudioGraphs(project, knownAssets, issues);
         checkIcuSchema(project, issues);
         issues.addAll(DialogPacingLinter.analyze(project));
@@ -278,6 +281,49 @@ public final class VJavaLinter {
                     ? Severity.ERROR
                     : Severity.WARNING;
             issues.add(new LintIssue(sev, diag.code(), diag.message(), diag.sourceFile(), diag.lineNumber()));
+        }
+    }
+
+    /**
+     * Prüft {@code @tilemap}/{@code @layer}-Deklarationen ({@code #3833}): fehlende Atlas-Referenzen und zyklische
+     * Ebenenabhängigkeiten ({@code WLD-104}), unbekannte Ebenenverweise ({@code WLD-105}).
+     */
+    private static void checkTilemapDeclarations(
+            VJavaAst.ProjectAst project,
+            Set<String> knownAssets,
+            List<LintIssue> issues
+    ) {
+        Path root = project.projectRoot();
+        if (root == null || !Files.isDirectory(root)) {
+            return;
+        }
+        List<Path> scripts;
+        try (var walk = Files.walk(root)) {
+            scripts = walk.filter(p -> p.getFileName().toString().endsWith(".vjava"))
+                    .filter(p -> !root.relativize(p).startsWith("build"))
+                    .sorted()
+                    .toList();
+        } catch (IOException ex) {
+            return;
+        }
+        for (Path script : scripts) {
+            String rel = root.relativize(script).toString().replace('\\', '/');
+            try {
+                String text = Files.readString(script, StandardCharsets.UTF_8);
+                if (!text.contains("tilemap")) {
+                    continue;
+                }
+                List<VJavaTilemapAst.TilemapDecl> decls = VJavaTilemapDslParser.parse(rel, text);
+                for (VJavaTilemapAst.Diagnostic d : VJavaTilemapDslParser.validate(decls,
+                        atlas -> assetExists(project, knownAssets, atlas)
+                                || assetExists(project, knownAssets, "assets/" + atlas))) {
+                    issues.add(new LintIssue(Severity.ERROR, d.code(), d.message(), d.sourceFile(), d.lineNumber()));
+                }
+            } catch (VJavaParseException ex) {
+                issues.add(new LintIssue(Severity.ERROR, "PARSE_ERROR", ex.getMessage(), rel, ex.getLineNumber()));
+            } catch (IOException ex) {
+                // unlesbare Datei: vom Scanner bereits gemeldet
+            }
         }
     }
 

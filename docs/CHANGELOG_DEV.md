@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 23 Rest + 24] world/parser/physics: Tilemap-DSL, Terrain, HLOD, Streaming, Astronomie, Biome, Diff, NavMesh, HPA*, WFC, BSP, Höhlen, Klima (#3833, #3838, #3840–#3843, #3851, #4434–#4437, #4443–#4446, #4451)
+
+* **Parser/Linter**: `@tilemap`/`@layer`/`@autotile`-DSL (`VJavaTilemapDslParser`, `WLD-104`/`WLD-105`).
+* **World**: `TerrainColliderGenerator` (asynchron, 0,5-mm-Kriterium auch auf echter GPU), `HlodProxyBuilder`, `WorldStreamingScheduler` mit Hysterese/Lade-Kegel, `AstronomyCycle`, `BiomeGrid`, `CellStateDiff`/`WorldStateDiffStore`, `NavMeshQuery` (A* + Funnel), `HpaStarPathfinder`, `OffMeshLink`/`NavMeshLinkRouter`, `NavMeshTileRebaker`, `WfcSolver`/`WfcSocketRules` (`KAG-WFC-004`), `BspDungeonGenerator`, `CaveGenerator`, `BiomeClimateMap`.
+* **Physics-Fixes**: `SceneQuery` Dreiecks-Raycast für `TerrainShape`; `HeightfieldShape.vertex` korrigiert.
+* Grenzen: HLOD-Kollaps nur je Instanz; harte Zeitgrenzen (#4437, #4443) nur auf ruhigen Maschinen mit >= 8 Kernen.
+
+---
+
 ## [P1-Welle 22 Rest + 23 Teil] physics/world: XPBD, Character, Terrain, Snapshots, Material, Tiling (#3642–#3648, #3651, #3828–#3830, #3832)
 
 * **Physics**: `XpbdSolver` (100:1-Massenverhältnis stabil), `CharacterController`, `HeightfieldShape`/`TriangleMeshShape` (Internal-Edge-Welding), `QuickHull` (10 000 Punkte ≈ 3–5 ms), `.vjava`-Physik-Annotationen (`@Rigidbody` …), `PhysicsSnapshot` (bitidentischer Rollback), `PhysicsMaterial` (Haft-/Gleitreibung am atan(μ)). Architektur: `physics` darf jetzt `parser` importieren (ArchitectureGuardTest, eine Zeile).

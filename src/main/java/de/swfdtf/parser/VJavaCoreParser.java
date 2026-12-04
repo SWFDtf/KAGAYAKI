@@ -164,6 +164,9 @@ public final class VJavaCoreParser {
             if (VJavaPhysicsDslParser.BODY_KEYWORD.equals(cd.keyword())) {
                 continue; // Physik-Deklaration (#3644), gehört nicht zur Kernsprache
             }
+            if (VJavaTilemapDslParser.TILEMAP_KEYWORD.equals(cd.keyword())) {
+                continue; // Tilemap-Deklaration (#3833), gehört nicht zur Kernsprache
+            }
             VJavaCoreParser parser = parseRaw(cd.sourceFile(), cd.source(), cd.lineNumber());
             if (parser.moduleName != null) {
                 if (name != null && !name.equals(parser.moduleName)) {

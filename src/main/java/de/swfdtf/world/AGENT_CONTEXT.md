@@ -81,7 +81,38 @@ Flächentypen außer begehbar/nicht begehbar, keine Pfadsuche/Navigation-Query.
 | `PortalFrustum` | `final class` | Konvexes Sichtvolumen, Polygon-Clipping, Verengung durch Portale (`#3826`). |
 | `PortalFrustum.Plane` | `record` | Halbraum `n·p + d >= 0`. |
 | `PortalView` | `record` | Eintrag des Portal-Renderplans (Raum, Tiefe, Stencil-Ref, Frustum, Clip-Polygon) (`#3826`). |
+| `HpaStarPathfinder` | `final class` | `#4435`: HPA*-Cluster-Graph (64er-Cluster, Portale, parallele Intra-Cluster-Dijkstra), `findPath`, `findPathFlat` (Referenz-A*). |
+| `HpaStarPathfinder.PathResult` | `record` | Zellpfad, Kosten (10/14), expandierte Knoten. |
+| `OffMeshLink` | `record` | `#4436`: Sprung/Leiter/Seilrutsche/Tür, gerichtet oder bidirektional, Fähigkeitsmaske (`CAN_JUMP` …), Zusatzkosten. |
+| `OffMeshLink.Kind` | `enum` | `JUMP`, `LADDER`, `ZIPLINE`, `DOOR`. |
+| `NavMeshLinkRouter` | `final class` | `#4436`: A* über Polygonschwerpunkte plus Off-Mesh-Links mit Agenten-Flags (`findPath`, `nearestPolygon`). |
+| `NavMeshLinkRouter.Path` | `record` | Polygonfolge, genutzte Links, Kosten. |
+| `NavMeshTileRebaker` | `final class` | `#4437`: asynchrones Rebake von 32-m-Kacheln auf Worker-Executor, `volatile`-Doppelpuffer-Swap, verwirft überholte Aufträge. |
+| `NavMeshTileRebaker.TileGeometry` / `NavMeshTileRebaker.GeometrySource` / `NavMeshTileRebaker.Result` | `record` / `@FunctionalInterface` / `record` | Kachelgeometrie, Geometriequelle, Rebake-Ergebnis mit Worker-Nanosekunden. |
+| `WfcTileSet` | `final class` | `#4443`: Gewichte + Adjazenzbitmasken je Richtung (2D/3D). |
+| `WfcSolver` | `final class` | `#4443`: WFC mit Entropie-Min-Heap, Propagation, Trail-Backtracking, SplitMix64-Seed. |
+| `WfcSolver.Result` | `record` | Gelöst-Flag, Kachelindizes, Backtracks. |
+| `WfcTile` / `WfcTile.Symmetry` | `record` / `enum` | `#4444`: Basiskachel mit Sockel-Tags; `NONE`, `ROTATE`, `D4`. |
+| `WfcSocketRules` | `final class` | `#4444`: D4-Ableitung, `buildTileSet`, Validator (`KAG-WFC-001/004/005/006`), JSON-Laden, `validateTree` (Build-Schritt per Test in `check`). |
+| `WfcSocketRules.Diagnostic` | `record` | Diagnosecode, Kachel, Meldung. |
+| `BspDungeonGenerator` | `final class` | `#4445`: BSP-Räume, MST-Korridore plus Schleifen. |
+| `BspDungeonGenerator.Config` / `Room` / `Dungeon` | `record` | Parameter, Raum, Ergebnis. |
+| `CaveGenerator` | `final class` | `#4446`: 4-5-Zellautomat, Kavernen-Clustering, kürzeste Tunnel; genau eine Komponente. |
+| `CaveGenerator.Config` / `CaveGenerator.Cave` | `record` | Parameter, Ergebnis. |
+| `BiomeClimateMap` | `final class` | `#4451`: verzerrte Voronoi-Regionen + Klimakurven, stetige Biom-Mischgewichte (Summe 1). |
+| `BiomeClimateMap.Biome` | `enum` | Whittaker-Prototypen (9 Biome). |
 | `PortalGraph` | `final class` | Portal-Graph mit Transfer (`step`) und Sichtbarkeit (`visibleSpaces`) (`#3826`). |
+| `TerrainColliderGenerator` | `final class` | `#3838`: Chunk-Heightfield-Kollider (`HeightfieldShape`) aus `graphics.TerrainHeightmap`, asynchroner Aufbau auf `Executor`, Körperanlage im Physik-Thread (`integrate`), Nachziehen bei `setVerticalScale`/`heightsChanged` (Generationszähler), gleiche Diagonale wie das CDLOD-Mesh. |
+| `HlodProxyBuilder` | `final class` | `#3840`: Baken einer World-Cell zu einem Proxy-Mesh (Shelf-Atlas, Quadric-Error-Vereinfachung je Instanz) – `build`, `drawCalls(instances, distance, switchDistance)`. |
+| `HlodProxyBuilder.Texture` / `SourceMesh` / `Instance` / `Proxy` | `record`s | Textur, Quell-Mesh, platzierte Instanz, Ergebnis (`triangleCount`, `triangleRatio`, `drawCalls` = 1). |
+| `AstronomyCycle` | `final class` | `#3842`: Sonnen-/Mondbahn (Breitengrad, Tag, Stunde) ohne `atan2`/Euler-Winkel, stetige Schattenrichtung (`y > 0`) mit singularitätsfreier Basis, Lichtfarbe/-intensität, Ambient, Dämmerungsphase. |
+| `AstronomyCycle.SkyState` / `AstronomyCycle.TwilightPhase` | `record` / `enum` | Himmelszustand; `DAY`, `CIVIL`, `NAUTICAL`, `ASTRONOMICAL`, `NIGHT`. |
+| `BiomeGrid` | `final class` | `#3843`: 3D/2D-Biom-Lookup über Temperatur/Feuchtigkeit/Höhe, trilineare Interpolation der 6 Parameter (`FOG_DENSITY`, `LIGHT_R/G/B`, `GROUND_FRICTION`, `SOUNDSCAPE_GAIN`) über die Übergangsbreite (`sample`, `sampleWorld`, `dominant`). |
+| `BiomeGrid.Biome` / `BiomeGrid.ClimateMap` | `record` / `final class` | Biom mit 6 Parametern; Klimaraster (bilinear) für die Weltabfrage. |
+| `CellStateDiff` | `final class` | `#3851`: Delta-Format (XOR gegen Initialzustand, Varint, CRC-16) der Prop-Zustände einer Zelle: `diff`, `apply`, `cellIndex`. |
+| `WorldStateDiffStore` | `final class` | `#3851`: Savegame-Abschnitt (`KWSD`) mit den Deltas aller veränderten Zellen (`capture`, `restore`, `toBytes`, `fromBytes`). |
+| `NavMeshQuery` | `final class` | `#4434`: A* über den Polygon-Graphen + Simple-Stupid-Funnel mit Agentenradius (Gehrungs-Versatz der Wandecken); `findPath`, `findPolygon`, `of(PolyMesh)`. |
+| `NavMeshQuery.PathResult` | `record` | Pfad: `found`, `waypoints`, `polygons`. |
 
 ## Öffentliche API-Signaturen
 
@@ -274,6 +305,18 @@ public final class PortalGraph {
     public List<PortalView> visibleSpaces(WorldSpace cameraSpace, Vec3 eye, PortalFrustum frustum, int maxDepth)
 }
 ```
+
+## P1-Wellen 23/24 (Agent A): `#3833`, `#3838`, `#3840`–`#3843`, `#3851`, `#4434`
+
+- **`WorldStreamingScheduler` (`#3841`)**: neu `enableLookAhead(distance, halfAngle)` (verlangt `unloadRadius > loadRadius`,
+  `distance <= unloadRadius`), `update(px, py, pz, vx, vy, vz)` lädt zusätzlich Zellen im Kegel entlang der Geschwindigkeit,
+  `unloadCount()`. Entladen bleibt am `unloadRadius`; Kegelzellen liegen innerhalb davon, daher kein Thrashing.
+- **Tilemap-DSL (`#3833`)**: Syntax/Parser in `de.swfdtf.parser` (`VJavaTilemapDslParser`, `VJavaTilemapAst`); `VJavaLinter`
+  meldet `WLD-104` (fehlender Atlas, zyklische Ebenen) und `WLD-105` (unbekannte Ebene); `StudioCliRunner lint` liefert Exit-Code 1.
+- **Terrain-Kollider (`#3838`)**: `SceneQuery` prüft Terrain-Körper per Dreiecks-Raycast (Möller-Trumbore); zuvor wurde die konvexe
+  Hülle getroffen. `HeightfieldShape.vertex` lieferte für das zweite Dreieck einer Zelle `(v01, v11, v10)` statt
+  `(v00, v11, v10)` und ist korrigiert.
+- **NavMeshQuery (`#4434`)**: Wegpunkte außer Start/Ziel sind versetzte Portalecken (Gehrung) – bei Radius 0 exakt Korridorecken.
 
 ## Architektur-Hinweise
 - **Plattformunabhängiger Determinismus**: Rasterisierung nutzt nur IEEE-754-Grundrechenarten (`+ - * /`, `sqrt`,
