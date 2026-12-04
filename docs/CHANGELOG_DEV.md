@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 25 Teil] graphics: 2D-Skelett, IK, NavMesh2D, Plattform-Motor, Steering, Atlas-Streaming (#1042, #1043, #1045–#1050, #1428)
+
+* **graphics**: `Skeleton2D`/`BoneNode2D`, `TwoBoneIk2D`, `ConstrainedDelaunay2D` + `NavMesh2D` (Funnel), `PlatformerMotor2D`/`SolidWorld2D` (Corner-Correction, Wandgleiten), `LedgeMantleMachine2D`, `SlopeMover2D`, `OrientToPath`, `SteeringBehaviors`, `AsyncAtlasStreamer` (PBO-Ring + Fences, gpuTest: 0 Frames > 2 ms bei 208 MB).
+* Offen: `#1044` (FABRIK: 95,4 % der Zufallsziele in ≤ 12 Iterationen, Kriterium nicht für alle Ziele), `#1429` (nur BC7-Modus 6/KTX2; ASTC/ETC2/Basis Universal brauchen Bibliothek, z. B. KTX-Software), `#1430` (Compute-Shader, GL 4.1 hier).
+
+---
+
 ## [P1-Welle 23 Rest + 24] world/parser/physics: Tilemap-DSL, Terrain, HLOD, Streaming, Astronomie, Biome, Diff, NavMesh, HPA*, WFC, BSP, Höhlen, Klima (#3833, #3838, #3840–#3843, #3851, #4434–#4437, #4443–#4446, #4451)
 
 * **Parser/Linter**: `@tilemap`/`@layer`/`@autotile`-DSL (`VJavaTilemapDslParser`, `WLD-104`/`WLD-105`).

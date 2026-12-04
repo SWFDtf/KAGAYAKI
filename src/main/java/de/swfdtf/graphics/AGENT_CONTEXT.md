@@ -72,6 +72,15 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GridPathfinder2D` | `final class` | Deterministischer 2D-A*-Gitter-Pfadfinder (`GridMap`, `GridCell`) mit Eckenschneide-Schutz für Begleitfiguren in Top-Down-Räumen (`#0056`). |
 | `Skeletal2DAdapter` | `interface` | Modulares 2D-Skeletal-/Bone-Plugin-Interface (Spine/DragonBones-kompatibel) inklusive eingebauter `SimpleRigAdapter`-Implementierung (`#0213`). |
 | `Skeletal2DDisplayable` | `final class` | `CustomDisplayable`-Brücke zur nahtlosen Einbindung beliebiger `Skeletal2DAdapter`-Rigs in `SpriteNode` (`#0213`). |
+| `BoneNode2D` | `final class` | P1-Welle 25 (`#1042`): Knoten der 2D-Knochenhierarchie (lokal x/y/Rotation/Skalierung/Länge, Weltmatrix `KagayakiMath2D.Mat3x2`, `worldX/Y`, `tipX/Y`). |
+| `Skeleton2D` | `final class` | `#1042`: Vorwärtskinematik-Skelett (`addBone`, `reparent` mit Zyklenprüfung, `topologicalOrder`, iteratives `update()` = `Welt(Eltern) · Lokal`, beliebig tiefe Bäume). |
+| `TwoBoneIk2D` | `final class` | `#1043`: Analytischer Two-Bone-IK (Kosinussatz) mit Beugerichtung oder Pole-Target; Ziele außerhalb der Reichweite werden entlang der Sichtlinie geklemmt (`Solution`). |
+| `FabrikSolver2D` | `final class` | `#1044`: FABRIK-Solver für offene und verzweigte Ketten (Baum mit fester Wurzel, mehrere Endeffektoren, Mittelwert an Verzweigungen; `Result`). |
+| `ConstrainedDelaunay2D` | `final class` | `#1045`: Constrained-Delaunay-Triangulierung von Polygonen mit Löchern (Brücken + Ear-Clipping + Lawson-Flips; `Triangulation`). |
+| `NavMesh2D` | `final class` | `#1045`: NavMesh aus der Triangulierung mit Dreiecks-A* und Simple-Stupid-Funnel (`findPath`, `findTriangle`, `PathResult`). |
+| `SolidWorld2D` | `interface` | `#1046`/`#1047`: Kollisionsabfrage `overlaps(minX, minY, maxX, maxY)` für Plattformer-Bausteine. |
+| `PlatformerMotor2D` | `final class` | `#1046`: AABB-Platformer-Motor mit Wandgleiten, Wand-Absprung samt Input-Lock und Corner-Correction (`Config`). |
+| `LedgeMantleMachine2D` | `final class` | `#1047`: Ledge-Grab-/Hang-/Mantle-Automat (`State`: `GROUNDED`, `FALLING`, `LEDGE_HANG`, `MANTLING`) mit Doppel-Raycast auf Basis des `PlatformerMotor2D` (`Config`). |
 | `Advanced3DRenderingServices` | `final class` | Wave-P3-2-3D-Render-Dienste: `IblEnvironment3D` (HDR Skybox/Irradiance), `SsaoPass`, `DepthOfField3D`, `VolumetricGodRaysPass`, `AmbientLightProbeGrid`, `SubsurfaceScatteringModel`, `Scene3DPanoramaBaker` und `RenderDocMarkerScope` (`#0268`–`#0339`). |
 | `InstancedMeshNode` | `final class` | Hardware-Instancing-Batch-Knoten für hunderte identische Bäume/Kerzen in einem einzigen `glDrawElementsInstanced`-Aufruf (`#0282`). |
 | `Scene3DAnimationAndPhysicsServices` | `final class` | Wave-P3-3-3D-Systeme: `Skeletal3DAnimator` (bis 64 Bones + Crossfade), `ParticleSystem3D`, `Camera3DAudioListenerBridge`, `VertexWindSystem` und `RigidBody3DPropSimulator` (`#0276`–`#0328`). |
@@ -126,6 +135,11 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `AnimGraph` (+ `NodeType`, `Builder`) | `final class` | P0-Welle 19 (`#4823`): kompilierter DAG aus Clip-, Blend-, Zwei-Gelenk-IK- und Zustandsknoten (Eingänge nur auf frühere Knoten), Erreichbarkeit, geteilte Knoten (Ergebnis-Cache) und Pool-Größe `scratchPoses`. |
 | `AnimGraphRuntime` | `final class` | P0-Welle 19 (`#4823`): Pull-basierte Auswertung je Charakter (Gewicht 0/1 und inaktive Zustände werden nicht gezogen, geteilte Knoten einmal je Charakter), Zwischenposen aus einem Pool von `PoseBuffer`s, parallel in Blöcken über `core.JobSystem`; Ausgabe eine Pose je Charakter. |
 | `PoseMath` | `final class` (paketintern) | P0-Welle 19: Float-Hilfen für TRS-Matrizen, affine Inversion, Quaternion-Produkt/-Rotation, Normalisierung. |
+| `SlopeMover2D` (+ `Ground2D`, `PolylineGround2D`, `Step`) | `final class` | P1-Welle 25 (`#1048`): kinematische Slope-Normal-Projektion (konstante Horizontalgeschwindigkeit, Ground-Snapping bergauf/bergab) und Step-Up bis `stepHeight` ohne Sprung; steilere Schrägen blockieren, höhere Abbrüche → freier Fall. |
+| `OrientToPath` (+ `ClosedPath`, `Pose`) | `final class` | P1-Welle 25 (`#1049`): Tangentenausrichtung (Frenet) für `CentripetalSpline2D`-Mover — entfalteter Winkel ohne Sprung an der Nahtstelle, `closedLoop` mit periodischer Tangente, Winkel-Offset, Glättung, Banking nach Krümmung. |
+| `SteeringBehaviors` (+ `Agent`, `Behavior`, `Seek`, `Arrive`, `Flee`, `Pursuit`, `Evade`, `Avoid`, `Obstacle`, `Blender`) | `final class` | P1-Welle 25 (`#1050`): Reynolds-Steering mit gewichteter, abgeschnittener Kraft-Akkumulation; `Arrive` überdämpft (kein Überschwingen innerhalb `slowingRadius`). |
+| `AsyncAtlasStreamer` (+ `Tile`, `Backend`, `GlBackend`) | `final class` | P1-Welle 25 (`#1428`): Atlas-Streaming über PBO-Ring und `glFenceSync` — Erzeuger-Queue mit Gegendruck, nicht blockierendes `pump(maxTiles)` im Render-Thread, Segment erst nach signalisierter Fence wiederverwendet (GPU-Test: `AsyncAtlasStreamerGpuTest`). |
+| `CompressedTextureLoader` (+ `Ktx2Image`) | `final class` | P1-Welle 25 (`#1429`, Teilumsetzung): BC7-Encoder/Decoder (Modus 6), KTX2-Schreiber/Leser (1 Level, ohne Supercompression), `psnr`, `bc7Bytes`; ohne Basis Universal, ASTC, ETC2. |
 
 ## Öffentliche API-Signaturen
 
