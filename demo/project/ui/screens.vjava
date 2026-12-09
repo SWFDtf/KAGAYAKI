@@ -1,25 +1,74 @@
 // ============================================================================
 // Datei: ui/screens.vjava
-// Deklarativer Dark-Slate-HUD-Screen für das Schneewittchen-Märchen
+// TUTORIAL: Deklarative UI-Screen-Sprache (`screen`, Ref. §2.7 & §9)
+// ----------------------------------------------------------------------------
+// Zeigt Direktiven (`zorder`, `modal`, `key`, `timer`), Container (`frame`,
+// `vbox`, `hbox`, `grid`), Widgets (`text`, `bar`, `slider`, `checkbox`,
+// `textbutton`) sowie bedingte UI-Zweige (`if` / `else`) und Aktionen
+// (`ShowMenu`, `Hide`, `QuickSave`, `QuickLoad`, `Return`).
 // ============================================================================
 
+// 1. Nicht-modaler HUD-Screen mit Live-Variablenbindung und Befehls-Anzeige
 screen maerchen_hud:
+    modal false
     zorder 50
     frame xpos 28 ypos 24:
         background "#161822d9"
         border_color "#2e334a"
+        border_thickness 1.5
+        corner_radius 8.0
         padding 14
         vbox spacing 6:
-            text "Schneewittchen — Kapitel [kapitel_nr]/7" size 20 color "#f0f6fc"
+            text "Schneewittchen — Kapitel [kapitel_nr]/7 ([leser_titel])" size 20 color "#f0f6fc"
             text "[kapitel_titel]" size 16 color "#8b949e"
-            text "Zustand: [schneewittchen_status]" size 17 color "#58a6ff"
-            text "Überstandene Anschläge: [anschlags_zaehler]/3" size 15 color "#f0883e"
-            text "Wetter: [wetter_profil] | Kamera: [kamera_preset] | Affinität: [zwergen_affinitaet]" size 14 color "#3fb950"
+            if tutorial_hinweise:
+                text "Aktive Befehle: [aktiver_befehl]" size 14 color "#d2a8ff"
+            else:
+                text "Tutorial-Kompaktansicht aktiv" size 14 color "#8b949e"
+            grid 2 2 spacing 8:
+                text "Zustand: [schneewittchen_status]" size 15 color "#58a6ff"
+                text "Anschläge: [anschlags_zaehler]/[max_anschlaege]" size 15 color "#f0883e"
+                text "Wetter: [wetter_profil] | Kamera: [kamera_preset]" size 14 color "#3fb950"
+                text "Objekte: [gesammelte_objekte]/3 | Affinität: [zwergen_affinitaet]" size 14 color "#d29922"
             bar value VariableValue("fortschritt", 7)
+            hbox spacing 8:
+                textbutton "Befehls-Spickzettel" size 14 action "show_screen:befehls_spickzettel"
+                textbutton "QuickSave" size 14 action "QuickSave()"
+                textbutton "QuickLoad" size 14 action "QuickLoad()"
 
+// 2. Modaler Nachschlage-Screen als kompaktes In-Game-Spickzettel-Overlay
+screen befehls_spickzettel:
+    modal true
+    zorder 260
+    key K_ESCAPE action "Return()"
+    timer 30.0 repeat false action "hide_screen:befehls_spickzettel"
+    frame xpos 320 ypos 140 width 1280:
+        background "#161822f2"
+        border_color "#58a6ff"
+        border_thickness 2.0
+        corner_radius 10.0
+        padding 24
+        vbox spacing 10:
+            text "vJava 1.1 — Interaktiver Befehls-Spickzettel (docs/sprachreferenz.md)" size 24 color "#f0f6fc"
+            text "Gerade demonstriert in Kapitel [kapitel_nr]: [aktiver_befehl]" size 17 color "#58a6ff"
+            text "• Bühne & Regie: scene, show (at / Inline-ATL), hide, with (dissolve, fade, wipe*, iris*, vpunch/hpunch), window, nvl, pause" size 15 color "#8b949e"
+            text "• Audio & Stimme: play music/sound/ambient (fadein, volume, loop), queue, voice (Lip-Sync auf group mouth), stop fadeout" size 15 color "#8b949e"
+            text "• Logik & Fluss: $, set:, local, if/elif/else, match/case/default, repeat, while, random/weight, menu, call/return, jump, input, block_rollback" size 15 color "#8b949e"
+            text "• 2D/3D & Physik: move, move_by, move_path, rotate, scale, parallel:, wasd_init/stop, physics_init/stop, hitbox, on_collide, patrol, follow, scene3d" size 15 color "#8b949e"
+            hbox spacing 16:
+                checkbox "Tutorial-Hinweise im Skript anzeigen" value VariableValue("tutorial_hinweise", 1)
+                slider value VariableValue("sfx_lautstaerke", 1.0)
+            hbox spacing 12:
+                textbutton "Kapitelwahl" action "ShowMenu(\"chapter_select\")"
+                textbutton "Märchen-Codex" action "ShowMenu(\"codex\")"
+                textbutton "Zitatbuch" action "ShowMenu(\"quote_book\")"
+                textbutton "Schließen (ESC)" action "Return()"
+
+// 3. Modaler Erststart-Auswahldialog für Barrierefreiheits-Profile (#0862)
 screen accessibility_profile:
     modal true
     zorder 60
+    key K_ESCAPE action "Hide(\"accessibility_profile\")"
     frame xpos 460 ypos 220:
         background "#161822eb"
         border_color "#58a6ff"

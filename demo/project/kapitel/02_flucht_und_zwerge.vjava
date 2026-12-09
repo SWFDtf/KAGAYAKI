@@ -1,16 +1,34 @@
 // ============================================================================
-// Kapitel 3 & 4: Flucht in den Wald & das Haus der sieben Zwerge
+// Datei: kapitel/02_flucht_und_zwerge.vjava
+// LEKTION 3 & 4: 2D-Steuerung (WASD), Physik, Kollisionen, KI, Schleifen & Menüs
+// ----------------------------------------------------------------------------
+// Demonstrierte Befehle (siehe docs/sprachreferenz.md §3.13, §3.23–§3.25 & §4):
+//   • Kapitel 3 (Wald-Flucht): `wipeleft`, `move_path` (kubische Bézier-Kurve),
+//     `ysort`, `camera follow` / `camera clamp` / `camera stop`, `hitbox`,
+//     `collision_mask`, `wasd_init` / `wasd_stop`, `physics_init` / `physics_stop`,
+//     `on_collide`, `patrol`, `shake`, `time_scale`.
+//   • Kapitel 4 (Zwergenhaus): 3-Objekt-Sammelspiel (`on_collide`, `attract`,
+//     Inline-Bild `{image=...}`), `while`-Schleife (7 Bettchen prüfen),
+//     `match` / `case` / `default`, `follow`, sowie `menu` mit `if`- und
+//     `disabled if`-Qualifiern.
 // ============================================================================
 
 label kapitel_3_flucht_in_den_wald:
     $ kapitel_nr = 3
-    $ kapitel_titel = "Die Flucht in den tiefen Wald"
-    $ fortschritt = 3
-    $ wetter_profil = "FOG"
-    $ kamera_preset = "CLOSE_UP"
-    $ ambient_profil = "FOREST_AMBIENT_CROSSFADE"
+    set:
+        kapitel_titel = "Die Flucht in den tiefen Wald"
+        fortschritt = 3
+        aktiver_befehl = "wipeleft, move_path, wasd_init/stop, physics_init/stop, hitbox, on_collide, camera, patrol"
+        wetter_profil = "FOG"
+        kamera_preset = "CLOSE_UP"
+        ambient_profil = "FOREST_AMBIENT_CROSSFADE"
+
+    // Geometrische Wischblende `wipeleft(0.7)` beim Ortswechsel in den Wald (Ref. §7)
     scene bg_wald with wipeleft(0.7)
-    play music "assets/audio/music/wald_thema.wav" fadein 1.2
+    play music "assets/audio/music/wald_thema.wav" fadein 1.2 volume 0.85
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 3{/sc}: 2D-Action & Bühne mit {b}wasd_init{/b}, {b}physics_init{/b}, {b}hitbox{/b}, {b}move_path{/b}, {b}patrol{/b}, {b}camera follow{/b} und {b}on_collide{/b}."
 
     show stiefmutter wuetend at left with dissolve(0.3)
     show jaeger at right with easein(0.4)
@@ -22,6 +40,8 @@ label kapitel_3_flucht_in_den_wald:
     voice "assets/audio/voice/sw_bitte.wav"
     schneewittchen "Ach, lieber Jäger, lass mir mein Leben! Ich will in den wilden Wald laufen und nimmermehr wieder heimkommen."
 
+    // `patrol` lässt einen NPC zwischen zwei Koordinaten patrouillieren (Ref. §4.10)
+    patrol jaeger between 1320 780 1560 780 speed 120
     voice "assets/audio/voice/jaeger_gnade.wav"
     jaeger "So lauf hin, du armes Kind! Die wilden Tiere werden dich ohnehin bald verschlingen — ich bringe der Königin stattdessen Lunge und Leber eines jungen Frischlings."
     hide jaeger with easeout(0.5)
@@ -35,41 +55,63 @@ label kapitel_3_flucht_in_den_wald:
 
     "Und die böse Königin glaubte dem Jäger, als er ihr die Organe des Frischlings überbrachte."
 
-    // #0851: Begehbares WASD-Minispiel "Flucht durch den dunklen Wald"
+    // #0851: Begehbares WASD- & Physik-Minispiel "Flucht durch den dunklen Wald" (Ref. §4.1–§4.10)
+    ysort true
+    camera clamp 0 0 1920 1080
+    camera follow schneewittchen smooth 4.0
     show wald_ast at right with easein(0.3)
-    move wald_ast to 1320 760 duration 0.6 ease ease_in_out
-    wasd_init schneewittchen speed 260 bounds 80 120 1840 940 diagonal_norm true
+    // `move_path` bewegt ein Sprite entlang einer kubischen Bézier-Kurve (Ref. §4.8)
+    move_path wald_ast 1540 680 1440 720 1320 760 duration 0.6 ease ease_in_out
+    hitbox schneewittchen rect 120 260
+    hitbox wald_ast rect 128 96
+    collision_mask schneewittchen spieler collides_with hindernis
+    collision_mask wald_ast hindernis collides_with spieler
+    wasd_init schneewittchen speed 260 bounds 80 120 1840 940 diagonal_norm true auto_flip true
     physics_init schneewittchen gravity 850 jump_force 420 ground_y 780
     on_collide schneewittchen wald_ast jump wald_ast_ausweichen
-    "Flucht durch den dunklen Wald: Steuere Schneewittchen mit WASD und weiche dem gefallenen Ast aus!"
+    "Flucht durch den dunklen Wald: Steuere Schneewittchen mit WASD (Sprung mit Leertaste) oder klicke zum Überspringen!"
     wasd_stop schneewittchen
     physics_stop schneewittchen
+    camera stop
+    ysort false
     hide wald_ast with dissolve(0.2)
     jump kapitel_4_haus_der_zwerge
 
 label wald_ast_ausweichen:
     wasd_stop schneewittchen
     physics_stop schneewittchen
+    camera stop
+    ysort false
+    // `shake <ebene>` schüttelt eine Szene-Ebene visuell; `time_scale` setzt den Zeittakt (Ref. §4.10)
+    shake master amp 8 dur 0.25
+    time_scale 1.0
     hide wald_ast with dissolve(0.2)
     schneewittchen "Geschickt ausgewichen! Hinter den Bäumen schimmert ein kleines Licht."
     jump kapitel_4_haus_der_zwerge
 
 label kapitel_4_haus_der_zwerge:
     $ kapitel_nr = 4
-    $ kapitel_titel = "Das Haus der sieben Zwerge"
-    $ fortschritt = 4
-    $ wetter_profil = "CLEAR"
-    $ kamera_preset = "WIDE"
-    $ ambient_profil = "COTTAGE_AMBIENT_CROSSFADE"
+    set:
+        kapitel_titel = "Das Haus der sieben Zwerge"
+        fortschritt = 4
+        aktiver_befehl = "on_collide, attract, while, match/case/default, follow, menu (if / disabled if)"
+        wetter_profil = "CLEAR"
+        kamera_preset = "WIDE"
+        ambient_profil = "COTTAGE_AMBIENT_CROSSFADE"
+
     scene bg_zwergenhaus with dissolve(0.8)
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 4{/sc}: Sammel-Trigger ({b}on_collide{/b} & {b}attract{/b}), Inline-Icons {image=assets/images/char/kerze_item.png}, {b}while{/b}-Schleife, {b}match{/b}-Verzweigung und bedingte {b}menu{/b}-Optionen."
 
     show schneewittchen alltag gesund at center with easein(0.4)
     "Schneewittchen irrte allein durch den großen Wald, bis es am Abend zu einem kleinen Häuschen gelangte."
 
-    // #0852: Interaktive 3-Objekt-Sammelsequenz in der Zwergenhütte (on_collide Demo)
+    // #0852: Interaktive 3-Objekt-Sammelsequenz mit bestehenden Item-PNGs (Ref. §4.7 & §4.9)
     show teller_item at left with dissolve(0.2)
     show kerze_item at center with dissolve(0.2)
     show brot_item at right with dissolve(0.2)
+    attract kerze_item target schneewittchen radius 140 speed 180
     wasd_init schneewittchen speed 240 bounds 100 140 1820 920 diagonal_norm true
     on_collide schneewittchen teller_item jump sammle_teller
     on_collide schneewittchen kerze_item jump sammle_kerze
@@ -80,8 +122,8 @@ label kapitel_4_haus_der_zwerge:
 label sammle_teller:
     if gesammelt_teller == false:
         $ gesammelt_teller = true
-        $ gesammelte_objekte = gesammelte_objekte + 1
-        $ zwergen_affinitaet = zwergen_affinitaet + 1
+        $ gesammelte_objekte += 1
+        $ zwergen_affinitaet += 1
         hide teller_item with dissolve(0.2)
         schneewittchen "Ein sauberes Tellerchen eingesammelt ([gesammelte_objekte]/3)."
     jump zwergenhaus_abend
@@ -89,8 +131,8 @@ label sammle_teller:
 label sammle_kerze:
     if gesammelt_kerze == false:
         $ gesammelt_kerze = true
-        $ gesammelte_objekte = gesammelte_objekte + 1
-        $ zwergen_affinitaet = zwergen_affinitaet + 1
+        $ gesammelte_objekte += 1
+        $ zwergen_affinitaet += 1
         hide kerze_item with dissolve(0.2)
         schneewittchen "Die kleine Kerze spendet warmes Licht ([gesammelte_objekte]/3)."
     jump zwergenhaus_abend
@@ -98,8 +140,8 @@ label sammle_kerze:
 label sammle_brot:
     if gesammelt_brot == false:
         $ gesammelt_brot = true
-        $ gesammelte_objekte = gesammelte_objekte + 1
-        $ zwergen_affinitaet = zwergen_affinitaet + 1
+        $ gesammelte_objekte += 1
+        $ zwergen_affinitaet += 1
         hide brot_item with dissolve(0.2)
         schneewittchen "Frisches Brot auf dem Tisch entdeckt ([gesammelte_objekte]/3)."
     jump zwergenhaus_abend
@@ -109,8 +151,25 @@ label zwergenhaus_abend:
     hide teller_item
     hide kerze_item
     hide brot_item
+
+    // `match` prüft einen Ausdruck gegen klare `case`-Muster samt `default:`-Zweig (Ref. §3.23)
+    match gesammelte_objekte:
+        case 3:
+            $ tisch_gedeckt_bonus = "alle drei Gaben ordentlich betrachtet"
+        case 2:
+            $ tisch_gedeckt_bonus = "zwei Dinge behutsam angesehen"
+        case 1:
+            $ tisch_gedeckt_bonus = "ein Fundstück auf dem Tisch entdeckt"
+        default:
+            $ tisch_gedeckt_bonus = "alles unberührt bestaunt"
+
     "Dort war alles winzig, aber überaus reinlich: ein Tischchen mit sieben kleinen Tellern, sieben Löffelchen, sieben Messerlein und sieben Becherlein, und an der Wand sieben Bettchen."
-    "Hungrig und durstig aß Schneewittchen von jedem Teller ein wenig Gemüse und Brot und trank aus jedem Becher ein Tröpfchen Wein."
+    "Hungrig und durstig aß Schneewittchen von jedem Teller ein wenig Gemüse und Brot und trank aus jedem Becher ein Tröpfchen Wein ([tisch_gedeckt_bonus])."
+
+    // `while <bedingung>:` zählt hier alle 7 Bettchen durch (abgesichert durch Schleifenlimit, Ref. §3.24)
+    $ bettchen_geprueft = 0
+    while bettchen_geprueft < 7:
+        $ bettchen_geprueft += 1
 
     :: Kode für VN: Schneewittchen schläft im siebten Bettchen ein @->{
         MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
@@ -119,7 +178,7 @@ label zwergenhaus_abend:
     }<<
 
     show schneewittchen alltag schlafend at center with dissolve(0.4)
-    "Danach versuchte es ein Bettchen nach dem anderen, bis endlich das siebte genau passte — und dort schlief es ein (Status: {color=#58a6ff}[schneewittchen_status]{/color})."
+    "Danach versuchte es ein Bettchen nach dem anderen, bis endlich das [bettchen_geprueft]. genau passte — und dort schlief es ein (Status: {color=#58a6ff}[schneewittchen_status]{/color})."
 
     show zwerge at right with easein(0.5)
     "Als es dunkel war, kehrten die {a=codex:sieben_zwerge}sieben Zwerge{/a} zurück, die in den Bergen nach Erz hackten und gruben."
@@ -134,19 +193,24 @@ label zwergenhaus_abend:
     }<<
 
     show schneewittchen alltag gesund at left with dissolve(0.3)
+    // `follow` koppelt Begleiter-Sprites weich mit Stopp-Radius an ein Ziel (Ref. §4.10)
+    follow zwerge target schneewittchen speed 140 stop_radius 260
     "Am Morgen erzählte Schneewittchen alles. Die Zwerge hatten Mitleid und boten ihm an zu bleiben, wenn es koche, wasche, nähe und alles sauber halte."
     zwerg_meister "Hüte dich aber vor deiner Stiefmutter! Sie wird bald erfahren, dass du hier bist. Lass ja niemanden herein!"
 
-    menu "Wie reagiert Schneewittchen auf die Warnung der Zwerge?":
+    // `menu` demonstriert Auswahlblöcke sowie `disabled if` für sichtbar ausgegraute Optionen (Ref. §3.13)
+    menu "Wie reagiert Schneewittchen auf die Warnung der Zwerge? (Tutorial: Befehl menu)":
         "Vorsichtig bleiben und niemanden leichtfertig einlassen":
             $ vorsicht_bonus = true
             $ wald_mut = 2
-            $ zwergen_affinitaet = zwergen_affinitaet + 3
+            $ zwergen_affinitaet += 3
             schneewittchen "Ich verspreche es fest: Solange ihr im Bergwerk arbeitet, öffne ich keinem Fremden die Tür!"
             jump kapitel_5_mordversuche
         "Den sieben Zwergen dankbar das Versprechen geben":
             $ hat_schutzversprechen = true
             $ wald_mut = 1
-            $ zwergen_affinitaet = zwergen_affinitaet + 1
+            $ zwergen_affinitaet += 1
             schneewittchen "Habt tausend Dank, ihr lieben Zwerge! Ich will euer kleines Haus treu behüten."
             jump kapitel_5_mordversuche
+        "Sorglos die Haustür weit offen stehen lassen" if anschlags_zaehler > 99 disabled:
+            pass

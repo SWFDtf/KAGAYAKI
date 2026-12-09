@@ -1,34 +1,70 @@
 // ============================================================================
 // Datei: main.vjava
-// Zentrale Deklarationen für das vJava-Demo-Projekt "Schneewittchen"
-// Enthält Charaktere, Zustandsvariablen, Assets, LayeredImage, ATL-Transforms,
-// eingebettete Java-21-Domänenklassen (@->{ ... }<<) und das Entry-Label.
+// INTERAKTIVES vJava-1.1-TUTORIAL & BEFEHLS-REFERENZ ("Schneewittchen")
+// ----------------------------------------------------------------------------
+// Diese Datei zeigt alle zentralen Top-Level-Deklarationen von vJava (siehe
+// docs/sprachreferenz.md Abschnitt 2 & 6) ohne zusätzliche Bilddateien:
+//   1. config:       -> Projektweite Einstellungen direkt im Skript
+//   2. include       -> Explizite Modul-Abhängigkeiten auf Kapitel & UI
+//   3. define        -> Sprecher (Character) & globale Konstanten
+//   4. default / $   -> Spielvariablen (Savegame-sicher) & globale Zuweisungen
+//   5. image         -> Einzelbilder mit Tag & optionalen Attributen
+//   6. layeredimage  -> Mehrstufige Sprites (always, group, mouth-LipSync, if)
+//   7. transform     -> ATL-Animationen (ease*, linear, parallel, matrixcolor)
+//   8. @->{ ... }<<  -> Eingebettete Java-21-Klassen (In-Memory-Kompilierung)
+//   9. label start:  -> Einstiegspunkt des Spiels (entryLabel in project.vjava.json)
 // ============================================================================
 
-// --- 1. Charakterdefinitionen ---
-define koenigin_mutter = Character("Die gute Königin", color="#d2a8ff", image="koenigin_mutter")
-define stiefmutter = Character("Die böse Königin", color="#f85149", image="stiefmutter")
-define spiegel = Character("Zauberspiegel", color="#a371f7", image="spiegel")
-define schneewittchen = Character("Schneewittchen", color="#f0f6fc", image="schneewittchen", voice_tag="schneewittchen")
-define jaeger = Character("Der Jäger", color="#3fb950", image="jaeger")
-define zwerg_meister = Character("Ältester Zwerg", color="#d29922", image="zwerge")
-define zwerge = Character("Die sieben Zwerge", color="#f0883e", image="zwerge")
-define prinz = Character("Der Königssohn", color="#58a6ff", image="prinz")
+// --- 1. `config:` — Projektkonfiguration auf Skriptebene (Ref. §2.11) ---
+config:
+    title = "Schneewittchen — vJava 1.1 Tutorial & Befehls-Showcase"
+    rollback_enabled = true
 
-// --- 2. Standardvariablen für Ablauf und HUD ---
+// --- 2. `include` — Modulare Skript-Einbindung (Ref. §2.12) ---
+include "kapitel/01_vorgeschichte_und_spiegel.vjava"
+include "kapitel/02_flucht_und_zwerge.vjava"
+include "kapitel/03_drei_mordversuche.vjava"
+include "kapitel/04_glassarg_und_hochzeit.vjava"
+include "ui/screens.vjava"
+
+// --- 3. `define` — Charaktere & globale Konstanten (Ref. §2.1) ---
+// `Character(None)` erzeugt einen Erzähler ohne Namensschild.
+define erzaehler = Character(None)
+define koenigin_mutter = Character("Die gute Königin", color="#d2a8ff", outline_color="#161822", image="koenigin_mutter")
+define stiefmutter = Character("Die böse Königin", color="#f85149", outline_color="#161822", image="stiefmutter")
+define spiegel = Character("Zauberspiegel", color="#a371f7", outline_color="#161822", image="spiegel")
+define schneewittchen = Character("Schneewittchen", color="#f0f6fc", outline_color="#161822", image="schneewittchen", voice_tag="schneewittchen")
+define jaeger = Character("Der Jäger", color="#3fb950", outline_color="#161822", image="jaeger")
+define zwerg_meister = Character("Ältester Zwerg", color="#d29922", outline_color="#161822", image="zwerge")
+define zwerge = Character("Die sieben Zwerge", color="#f0883e", outline_color="#161822", image="zwerge")
+define prinz = Character("Der Königssohn", color="#58a6ff", outline_color="#161822", image="prinz")
+
+// Globale Konstante über `define <id> = <ausdruck>`:
+define max_anschlaege = 3
+
+// --- 4. `default` & Top-Level-`$` — Zustandsvariablen (Ref. §2.2 & §2.3) ---
+// `default` initialisiert nur, falls die Variable noch nicht im Spielstand liegt.
+default tutorial_hinweise = true
+default aktiver_befehl = "define / default / config / include"
+default leser_titel = "Wanderer"
 default schneewittchen_status = "LEBENDIG"
+default stiefmutter_status = "LEBENDIG"
 default kapitel_nr = 1
 default kapitel_titel = "Vorgeschichte & Wunsch der Königin"
 default fortschritt = 1
 default anschlags_zaehler = 0
 default spiegel_antwort = "Ihr seid die Schönste hier"
 default spiegel_abfragen = 0
+default spiegel_echo = 0
 default vorsicht_bonus = false
 default hat_schutzversprechen = false
+default wald_mut = 1
 default gesammelte_objekte = 0
 default gesammelt_teller = false
 default gesammelt_kerze = false
 default gesammelt_brot = false
+default bettchen_geprueft = 0
+default tisch_gedeckt_bonus = "sauber"
 default zwergen_affinitaet = 0
 default secret_ending_unlocked = false
 default wetter_profil = "SNOW"
@@ -37,8 +73,14 @@ default ambient_profil = "WINTER_WIND"
 default accessibility_profil = "STANDARD"
 default gallery_screenshots = 0
 default epilog_stats_aktiv = false
+default sfx_lautstaerke = 0.85
+default naechstes_kapitel = "kapitel_6_glassarg_und_erloesung"
 
-// --- 3. Bühnen-Bilder (Hintergründe & Figuren) ---
+// Top-Level-`$`-Zuweisung (wird bei jedem Skriptstart ausgeführt, Ref. §2.3):
+$ tutorial_hinweise = true
+
+// --- 5. `image` — Statische Bilddefinitionen mit bestehenden PNGs (Ref. §2.4) ---
+// KEINE neuen Bilddateien: Es werden ausschließlich die vorhandenen PNG-Assets genutzt!
 image bg_schloss_winter = "assets/images/bg/bg_schloss_winter.png"
 image bg_spiegel_saal = "assets/images/bg/bg_spiegel_saal.png"
 image bg_wald = "assets/images/bg/bg_wald.png"
@@ -47,6 +89,7 @@ image bg_berg_glassarg = "assets/images/bg/bg_berg_glassarg.png"
 image bg_hochzeitssaal = "assets/images/bg/bg_hochzeitssaal.png"
 
 image koenigin_mutter = "assets/images/char/koenigin_mutter.png"
+// Attribute gruppieren Varianten unter demselben Tag `stiefmutter`:
 image stiefmutter normal = "assets/images/char/stiefmutter_normal.png"
 image stiefmutter wuetend = "assets/images/char/stiefmutter_wuetend.png"
 image stiefmutter kraemerin = "assets/images/char/stiefmutter_kraemerin.png"
@@ -61,7 +104,9 @@ image teller_item = "assets/images/char/teller_item.png"
 image kerze_item = "assets/images/char/kerze_item.png"
 image brot_item = "assets/images/char/brot_item.png"
 
-// --- 4. Mehrstufiges LayeredImage für Schneewittchen (inkl. Lip-Sync-Gruppe) ---
+// --- 6. `layeredimage` — Mehrstufiges Composite-Sprite (Ref. §2.5) ---
+// Kombiniert Grundkörper (`always`), Kleid, Zustand, Lip-Sync (`group mouth`)
+// und ein zustandsabhängiges `if`-Overlay (roter Giftapfel-Schimmer ab Anschlag 3).
 layeredimage schneewittchen:
     always:
         "assets/images/char/sw_base.png"
@@ -90,14 +135,20 @@ layeredimage schneewittchen:
             "assets/images/char/sw_mouth_half.png"
         attribute open:
             "assets/images/char/sw_mouth_open.png"
-    if anschlags_zaehler >= 3:
+    if anschlags_zaehler >= max_anschlaege:
         "assets/images/char/sw_apfel_aura.png"
 
-// --- 5. ATL-Transformationsblöcke (Animationen) ---
+// --- 7. `transform` — ATL-Animationsblöcke (Ref. §2.6) ---
 transform spiegel_erscheinen:
     xalign 0.5 yalign 0.5
     alpha 0.0 zoom 0.85
+    matrixcolor tint("#d2a8ff") * brightness(0.05)
     easein 0.8 alpha 1.0 zoom 1.0
+    pause 0.1
+    parallel:
+        linear 0.4 matrixcolor identity()
+        easeinout 0.4 zoom 1.02
+    linear 0.2 zoom 1.0
 
 transform fall_zu_boden:
     xalign 0.5 yalign 1.0
@@ -115,7 +166,10 @@ transform tanz_strafe:
     linear 0.15 rotate 8.0
     repeat 3
 
-// --- 6. Eingebettete Java-21-Klassen (werden von JavaBlockCompiler in VJavaUserTypes kompiliert) ---
+// --- 8. `@->{ ... }<<` — Eingebettetes Java 21 auf Top-Level (Ref. §2.10 & §6) ---
+// Wird einmalig beim Start durch `JavaBlockCompiler` im Arbeitsspeicher nach
+// `de.swfdtf.vjava.gen.VJavaUserTypes` kompiliert. Eigene Enums, Klassen und
+// statische Methoden stehen danach in allen Labels und `[...]`-Ausdrücken bereit.
 :: Kode für VN: Märchen-Domänenmodell und Zustandshelfer in Java 21 @->{
     import java.io.Serializable;
     import java.util.ArrayList;
@@ -177,15 +231,30 @@ transform tanz_strafe:
             }
         }
     }
+
+    public static String tutorialKopfzeile(int kapitel, String befehle) {
+        return "Lektion " + kapitel + " [" + befehle + "]";
+    }
 }<<
 
-// --- 7. Einstiegs-Label ---
+// --- 9. `label start:` — Einstiegspunkt & `set:`-Block (Ref. §2.9, §3.16, §3.26) ---
 label start:
+    // `set:` bündelt mehrere Variablenzuweisungen übersichtlich in einem Block:
+    set:
+        aktiver_befehl = "config, include, define, default, set, @->{ }<<, jump"
+        tutorial_hinweise = tutorial_hinweise
+        leser_titel = leser_titel
+
+    // `@->{ ... }<<` greift auf `state`, `persistent`, `engine` und `scene` zu:
     :: Kode für VN: Märchenzustand beim Spielstart initialisieren @->{
         MaerchenStatus maerchen = new MaerchenStatus();
         state.set("maerchen_status", maerchen);
         state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("stiefmutter_status", maerchen.stiefmutterZustand.name());
         state.set("letzter_anschlag", new AnschlagProtokoll(0, "Keine", "Keines", true));
-        engine.logInfo("Schneewittchen-Demo gestartet in " + engine.getEngineVersion());
+        state.set("tutorial_banner", tutorialKopfzeile(1, "scene, show, play, voice, nvl, window"));
+        engine.logInfo("Schneewittchen-Tutorial gestartet in " + engine.getEngineVersion());
     }<<
+
+    // `jump <label>` wechselt ohne Rückkehr-Stackframe in Kapitel 1:
     jump kapitel_1_vorgeschichte

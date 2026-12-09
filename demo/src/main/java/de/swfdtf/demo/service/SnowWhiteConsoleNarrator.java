@@ -79,11 +79,13 @@ public final class SnowWhiteConsoleNarrator {
 
         if (kapitel != lastChapter) {
             lastChapter = kapitel;
+            String aktiveBefehle = state.getString("aktiver_befehl", "-");
             System.out.println();
             System.out.println("--------------------------------------------------------------------------------");
             System.out.printf("KAPITEL %d/7: %s%n", kapitel, kapitelTitel);
             System.out.printf("HUD -> Schneewittchen: [%s] | Anschläge: %d/3 | Label: %s%n",
                     status.getLabel(), anschlaege, session.getRuntime().getCurrentLabel());
+            System.out.printf("Tutorial-Befehle: %s%n", aktiveBefehle);
             System.out.println("--------------------------------------------------------------------------------");
         }
 

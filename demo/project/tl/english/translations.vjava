@@ -1,14 +1,42 @@
 // ============================================================================
 // Datei: tl/english/translations.vjava
-// Vollständige englische Live-Übersetzung der Schneewittchen-Demo (100 % Abdeckung)
+// TUTORIAL: Lokalisierungsblöcke (`translate`, Ref. §2.8) — 100 % Abdeckung
+// ----------------------------------------------------------------------------
+// Demonstriert sowohl String-Paare (`translate english strings:` mit `old`/`new`)
+// für Dialoge, Menüs und Input-Prompts als auch kanonische ID-Blöcke
+// (`translate english <id>:`) mit identischen `[var]`-Platzhaltern & `{...}`-Tags.
 // ============================================================================
 
 translate english strings:
+    // --- Input-Prompts & Menüoptionen ---
+    old "Wie soll die Märchenchronik dich nennen? (Tutorial: Befehl input)"
+    new "How shall the fairy-tale chronicle address you? (Tutorial: command input)"
+    old "Wie reagiert Schneewittchen auf die Warnung der Zwerge? (Tutorial: Befehl menu)"
+    new "How does Snow White respond to the dwarfs' warning? (Tutorial: command menu)"
     old "Vorsichtig bleiben und niemanden leichtfertig einlassen"
     new "Stay cautious and never let strangers inside carelessly"
     old "Den sieben Zwergen dankbar das Versprechen geben"
     new "Gratefully give the seven dwarfs your promise"
+    old "Sorglos die Haustür weit offen stehen lassen"
+    new "Carelessly leave the front door wide open"
 
+    // --- Tutorial-Banner pro Kapitel (demonstriert Inline-Tags, Escapes & Furigana) ---
+    old "{sc}Tutorial Lektion 1{/sc} für {b}[leser_titel]{/b}: {i}scene, show, play/queue, nvl, window, voice{/i} & Text-Tags {{wie Furigana {rb}白雪姫{/rb}{rt}しらゆきひめ{/rt}}}."
+    new "{sc}Tutorial Lesson 1{/sc} for {b}[leser_titel]{/b}: {i}scene, show, play/queue, nvl, window, voice{/i} & text tags {{such as Furigana {rb}白雪姫{/rb}{rt}しらゆきひめ{/rt}}}."
+    old "{sc}Tutorial Lektion 2{/sc}: Benannte {b}transform{/b}-Blöcke, gleichzeitige {b}parallel:{/b}-Tweens ({i}move, move_by, rotate, scale{/i}) sowie {b}call{/b}/{b}return{/b} mit Parametern und {b}local{/b}-Variablen."
+    new "{sc}Tutorial Lesson 2{/sc}: Named {b}transform{/b} blocks, concurrent {b}parallel:{/b} tweens ({i}move, move_by, rotate, scale{/i}), plus {b}call{/b}/{b}return{/b} with parameters and {b}local{/b} variables."
+    old "{sc}Tutorial Lektion 3{/sc}: 2D-Action & Bühne mit {b}wasd_init{/b}, {b}physics_init{/b}, {b}hitbox{/b}, {b}move_path{/b}, {b}patrol{/b}, {b}camera follow{/b} und {b}on_collide{/b}."
+    new "{sc}Tutorial Lesson 3{/sc}: 2D action & stage with {b}wasd_init{/b}, {b}physics_init{/b}, {b}hitbox{/b}, {b}move_path{/b}, {b}patrol{/b}, {b}camera follow{/b}, and {b}on_collide{/b}."
+    old "{sc}Tutorial Lektion 4{/sc}: Sammel-Trigger ({b}on_collide{/b} & {b}attract{/b}), Inline-Icons {image=assets/images/char/kerze_item.png}, {b}while{/b}-Schleife, {b}match{/b}-Verzweigung und bedingte {b}menu{/b}-Optionen."
+    new "{sc}Tutorial Lesson 4{/sc}: Collect triggers ({b}on_collide{/b} & {b}attract{/b}), inline icons {image=assets/images/char/kerze_item.png}, {b}while{/b} loop, {b}match{/b} branching, and conditional {b}menu{/b} choices."
+    old "{sc}Tutorial Lektion 5{/sc}: {b}random:{/b}/{b}weight{/b}, {b}spawn{/b}/{b}despawn{/b}, {b}attach{/b}, {b}knockback{/b}, {b}impulse{/b}, {b}spawn_cutscene{/b} sowie das bedingte {b}layeredimage{/b}-Overlay ab Anschlag 3."
+    new "{sc}Tutorial Lesson 5{/sc}: {b}random:{/b}/{b}weight{/b}, {b}spawn{/b}/{b}despawn{/b}, {b}attach{/b}, {b}knockback{/b}, {b}impulse{/b}, {b}spawn_cutscene{/b}, and the conditional {b}layeredimage{/b} overlay at attempt 3."
+    old "{sc}Tutorial Lektion 6{/sc}: Hybrid-3D-Regie ({b}scene3d{/b}, {b}fog3d{/b}, {b}camera3d{/b}, {b}material3d{/b}), verkettete {b}multiple(...){/b}-Blenden und ATL-Erschütterung."
+    new "{sc}Tutorial Lesson 6{/sc}: Hybrid 3D direction ({b}scene3d{/b}, {b}fog3d{/b}, {b}camera3d{/b}, {b}material3d{/b}), chained {b}multiple(...){/b} transitions, and ATL shake."
+    old "{sc}Tutorial Lektion 7{/sc}: {b}block_rollback{/b} verhindert das Zurückspulen hinter diese Schicksalswende; {b}irisin{/b}/{b}irisout{/b} und {b}stop music fadeout{/b} runden das Märchen ab."
+    new "{sc}Tutorial Lesson 7{/sc}: {b}block_rollback{/b} prevents rewinding past this turning point; {b}irisin{/b}/{b}irisout{/b} and {b}stop music fadeout{/b} conclude the tale."
+
+    // --- Kapitel 1 & 2 ---
     old "Es war einmal mitten im Winter, als die Schneeflocken wie Federn vom Himmel fielen."
     new "Once upon a time in the middle of winter, snowflakes fell like feathers from the sky."
     old "Eine gute Königin saß an einem Fenster mit einem Rahmen aus schwarzem Ebenholz und nähte."
@@ -38,6 +66,7 @@ translate english strings:
     old "Frau Königin, Ihr seid die Schönste hier, doch Schneewittchen über den sieben Bergen bei den sieben Zwergen ist noch tausendmal schöner als Ihr!"
     new "O Queen, thou art fairest here, yet Snow White beyond the seven mountains with the seven dwarfs is still a thousand times fairer!"
 
+    // --- Kapitel 3 & 4 ---
     old "Jäger, führe das Kind hinaus in den Wald! Ich will es nicht mehr vor Augen sehen. Du sollst es töten und mir Lunge und Leber als Wahrzeichen bringen."
     new "Huntsman, take the child out into the forest! I cannot bear the sight of her. Kill her and bring me her lungs and liver as proof."
     old "Im tiefen, finsteren Wald zog der Jäger sein Messer. Doch Schneewittchen begann bitterlich zu weinen und bat um sein Leben."
@@ -48,8 +77,8 @@ translate english strings:
     new "Then run away, poor child! The wild beasts will soon devour you anyway — I will bring the queen the lungs and liver of a young boar instead."
     old "Und die böse Königin glaubte dem Jäger, als er ihr die Organe des Frischlings überbrachte."
     new "And the wicked queen believed the huntsman when he brought her the boar's organs."
-    old "Flucht durch den dunklen Wald: Steuere Schneewittchen mit WASD und weiche dem gefallenen Ast aus!"
-    new "Forest Escape: guide Snow White with WASD and dodge the fallen branch!"
+    old "Flucht durch den dunklen Wald: Steuere Schneewittchen mit WASD (Sprung mit Leertaste) oder klicke zum Überspringen!"
+    new "Forest Escape: guide Snow White with WASD (jump with Space) or click to skip!"
     old "Geschickt ausgewichen! Hinter den Bäumen schimmert ein kleines Licht."
     new "Nimbly dodged! Beyond the trees a small warm light shimmers."
     old "Schneewittchen irrte allein durch den großen Wald, bis es am Abend zu einem kleinen Häuschen gelangte."
@@ -64,10 +93,10 @@ translate english strings:
     new "Found fresh bread waiting on the table ([gesammelte_objekte]/3)."
     old "Dort war alles winzig, aber überaus reinlich: ein Tischchen mit sieben kleinen Tellern, sieben Löffelchen, sieben Messerlein und sieben Becherlein, und an der Wand sieben Bettchen."
     new "Everything there was tiny and spotless: a small table with seven plates, seven spoons, seven knives, seven cups, and seven little beds along the wall."
-    old "Hungrig und durstig aß Schneewittchen von jedem Teller ein wenig Gemüse und Brot und trank aus jedem Becher ein Tröpfchen Wein."
-    new "Hungry and thirsty, Snow White ate a bit of bread and greens from each plate and sipped a drop from each cup."
-    old "Danach versuchte es ein Bettchen nach dem anderen, bis endlich das siebte genau passte — und dort schlief es ein (Status: {color=#58a6ff}[schneewittchen_status]{/color})."
-    new "Then she tried one bed after another until the seventh fit just right, and there she fell asleep (Status: {color=#58a6ff}[schneewittchen_status]{/color})."
+    old "Hungrig und durstig aß Schneewittchen von jedem Teller ein wenig Gemüse und Brot und trank aus jedem Becher ein Tröpfchen Wein ([tisch_gedeckt_bonus])."
+    new "Hungry and thirsty, Snow White ate a bit of bread and greens from each plate and sipped a drop from each cup ([tisch_gedeckt_bonus])."
+    old "Danach versuchte es ein Bettchen nach dem anderen, bis endlich das [bettchen_geprueft]. genau passte — und dort schlief es ein (Status: {color=#58a6ff}[schneewittchen_status]{/color})."
+    new "Then she tried one bed after another until bed #[bettchen_geprueft] fit just right, and there she fell asleep (Status: {color=#58a6ff}[schneewittchen_status]{/color})."
     old "Als es dunkel war, kehrten die {a=codex:sieben_zwerge}sieben Zwerge{/a} zurück, die in den Bergen nach Erz hackten und gruben."
     new "After dark, the {a=codex:sieben_zwerge}seven dwarfs{/a} returned home from mining ore in the mountains."
     old "Wer hat auf meinem Stühlchen gesessen? Wer hat von meinem Tellerchen gegessen? Und schaut dort — wer liegt in meinem Bettchen?!"
@@ -83,6 +112,7 @@ translate english strings:
     old "Habt tausend Dank, ihr lieben Zwerge! Ich will euer kleines Haus treu behüten."
     new "A thousand thanks, kind dwarfs! I will faithfully tend your little cottage."
 
+    // --- Kapitel 5 ---
     old "Im Schloss trat die Stiefmutter erneut vor ihren Zauberspiegel und erschrak bis ins Mark:"
     new "Back at the castle, the stepmother stepped before her magic mirror once more and shuddered to the bone:"
     old "So lebt es noch! Dann soll es nicht länger atmen — ich ziehe selbst über die sieben Berge!"
@@ -121,11 +151,12 @@ translate english strings:
     new "Suit yourself, I will eat the white half myself — see, no poison! This lovely red half I give to you."
     old "Da hatte Schneewittchen Lust auf den schönen Apfel, biss in die {color=#f85149}vergiftete rote Hälfte{/color} — und fiel im selben Augenblick tot zur Erde nieder."
     new "Longing for the lovely apple, Snow White bit the {color=#f85149}poisoned red half{/color} — and dropped lifeless to the ground at once."
-    old "Als die sieben Zwerge abends nach Hause kamen, schnürten sie auf, kämmten das Haar und wuschen es mit Wasser und Wein — doch alles war vergebens."
-    new "When the seven dwarfs returned at dusk, they unlaced her bodice, combed her hair, and bathed her with water and wine, yet all in vain."
+    old "Als die sieben Zwerge abends nach Hause kamen, schnürten sie auf, kämmten das Haar und wuschen es mit Wasser und Wein — doch alles war vergebens (Mittel: [letzter_anschlag.giftMittel])."
+    new "When the seven dwarfs returned at dusk, they unlaced her bodice, combed her hair, and bathed her with water and wine, yet all in vain (Means: [letzter_anschlag.giftMittel])."
     old "Unser liebes Schneewittchen ist dahin... Aber es sieht noch immer so frisch und lebendig aus, wir können es nicht in die schwarze Erde versenken!"
     new "Our dear Snow White is gone... Yet she still looks so fresh and lifelike, we cannot lay her in the dark earth!"
 
+    // --- Kapitel 6 & 7 ---
     old "Sie ließen einen durchsichtigen {a=codex:glassarg}{color=#58a6ff}Sarg aus Glas{/color}{/a} fertigen, schrieben in goldenen Buchstaben darauf, dass es eine Königstochter war, und trugen ihn hinaus auf den Berg."
     new "They had a transparent {a=codex:glassarg}{color=#58a6ff}glass coffin{/color}{/a} made with golden letters naming her a king's daughter, and carried it up the mountain."
     old "Immer hielt einer der sieben Zwerge Wache. Lange, lange Zeit lag Schneewittchen im Sarg und veränderte sich nicht."
@@ -157,6 +188,7 @@ translate english strings:
     old "{wave}Und Schneewittchen und der Prinz regierten lange in Frieden und Glück.{/wave} — {b}Ende des Märchens.{/b} (Epilog-Lesestatistik & Screenshot-Galerie freigeschaltet.)"
     new "{wave}And Snow White and the prince reigned long in peace and joy.{/wave} — {b}The End.{/b} (Epilogue reading stats & screenshot gallery unlocked.)"
 
+// Kanonische ID-Blöcke (`translate <sprache> <id>:`, Ref. §2.8)
 translate english spiegel_01:
     # spiegel "Frau Königin, Ihr seid die Schönste hier, doch Schneewittchen ist tausendmal schöner als Ihr!"
     spiegel "O Queen, thou art fairest of all I see, but Snow White is a thousand times fairer than thee!"

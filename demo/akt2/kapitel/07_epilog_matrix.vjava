@@ -1,17 +1,18 @@
 // ============================================================================
 // Datei: kapitel/07_epilog_matrix.vjava (Akt 2)
-// Epilog-Matrix: Das Ende ergibt sich aus Zwergen-Vertrauen (v1) und Kampfstil (Akt 2).
+// TUTORIAL AKT 2.3: Epilog-Matrix mit `match` & geschachtelten `if/elif/else`
 // ============================================================================
 
 label akt2_epilog_matrix:
     $ fortschritt = 9
     if zwergen_affinitaet >= 3:
-        if spiegel_besiegt_mit == "wahrheit":
-            $ epilog_ende = "herz_der_berge"
-            "Die Zwerge krönen Schneewittchen zur Hüterin der Berge – ihr Herz hat den Spiegel besiegt."
-        else:
-            $ epilog_ende = "kristallkrone"
-            "Aus den Kristallen schmieden die Zwerge eine Krone, die nie wieder lügt."
+        match spiegel_besiegt_mit:
+            case "wahrheit":
+                $ epilog_ende = "herz_der_berge"
+                "Die Zwerge krönen Schneewittchen zur Hüterin der Berge – ihr Herz hat den Spiegel besiegt."
+            default:
+                $ epilog_ende = "kristallkrone"
+                "Aus den Kristallen schmieden die Zwerge eine Krone, die nie wieder lügt."
     elif spiegel_besiegt_mit == "wahrheit":
         $ epilog_ende = "stille_wahrheit"
         "Still kehrt Schneewittchen ins Schloss zurück; der Spiegel schweigt für immer."

@@ -1,13 +1,39 @@
 // ============================================================================
-// Kapitel 6 & 7: Der Glassarg, die Erlösung durch den Prinzen & das Ende
+// Datei: kapitel/04_glassarg_und_hochzeit.vjava
+// LEKTION 6 & 7: 3D-Hybrid-Befehle, Rollback-Barriere, Finale & Audio-Fadeout
+// ----------------------------------------------------------------------------
+// Demonstrierte Befehle (siehe docs/sprachreferenz.md §3.20, §4.11, §7 & §8):
+//   • Kapitel 6 (Glassarg & Erlösung): Hybrid-3D-Bühnenbefehle mit eingebauten
+//     Prefabs (`scene3d`, `fog3d`, `camera3d move/look_at`, `material3d` —
+//     komplett ohne externe Mesh-/Bilddateien!), verkettete `multiple(...)`-
+//     Transitions, `sarg_erschuetterung`-Transform & Lip-Sync beim Erwachen.
+//   • Kapitel 7 (Hochzeit & Finale): `block_rollback` (unumkehrbare Schicksals-
+//     Barriere), `irisin` / `irisout`, `{wave}`- & `{gradient}`-Animationstags,
+//     Affinitäts-Bonus-Verzweigung und `stop music fadeout`.
 // ============================================================================
 
 label kapitel_6_glassarg_und_erloesung:
     $ kapitel_nr = 6
-    $ kapitel_titel = "Der Glassarg & die Erlösung"
-    $ fortschritt = 6
-    scene bg_berg_glassarg with dissolve(0.9)
-    play music "assets/audio/music/wald_thema.wav" fadein 1.0
+    set:
+        kapitel_titel = "Der Glassarg & die Erlösung"
+        fortschritt = 6
+        aktiver_befehl = "scene3d, fog3d, camera3d, material3d, multiple(...), sarg_erschuetterung"
+        wetter_profil = "SNOW"
+        kamera_preset = "WIDE"
+
+    // 3D-Hybrid-Bühnenbefehle mit eingebautem Prefab `courtyard` (Ref. §4.11 — kein externes Asset nötig)
+    scene3d courtyard
+    fog3d "#1a2840" density 0.03 falloff 0.12
+    camera3d move 0 2 8 duration 0.6
+    camera3d look_at 0 1 0 duration 0.6
+    material3d courtyard tint "#dceeff" roughness 0.25 metallic 0.15
+
+    // `multiple(...)` verkettet mehrere Transitions nacheinander (Ref. §7)
+    scene bg_berg_glassarg with multiple(fade(0.35, #0d0e15), dissolve(0.55))
+    play music "assets/audio/music/wald_thema.wav" fadein 1.0 volume 0.85
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 6{/sc}: Hybrid-3D-Regie ({b}scene3d{/b}, {b}fog3d{/b}, {b}camera3d{/b}, {b}material3d{/b}), verkettete {b}multiple(...){/b}-Blenden und ATL-Erschütterung."
 
     show glassarg at center with dissolve(0.6)
     show schneewittchen prinzessin vergiftet at center with dissolve(0.5)
@@ -44,18 +70,23 @@ label kapitel_6_glassarg_und_erloesung:
 
 label kapitel_7_hochzeit_und_ende:
     $ kapitel_nr = 7
-    $ kapitel_titel = "Hochzeit & Strafe der bösen Königin"
-    $ fortschritt = 7
-    $ wetter_profil = "PETALS"
-    $ kamera_preset = "WIDE"
-    $ ambient_profil = "FINALE_AMBIENT_DUCKING"
+    set:
+        kapitel_titel = "Hochzeit & Strafe der bösen Königin"
+        fortschritt = 7
+        aktiver_befehl = "block_rollback, irisin/irisout, {wave}, {gradient}, stop music fadeout, return"
+        wetter_profil = "PETALS"
+        kamera_preset = "WIDE"
+        ambient_profil = "FINALE_AMBIENT_DUCKING"
 
-    // Unumkehrbare Schicksalswende: Ab hier greift die Rollback-Barriere von KAGAYAKI!
+    // `block_rollback` setzt eine unumkehrbare Rollback-Barriere im `RevertableStateStore` (Ref. §3.20)
     block_rollback
 
-    scene bg_hochzeitssaal with fade(0.8)
-    play music "assets/audio/music/finale_hochzeit.wav" fadein 1.2
+    scene bg_hochzeitssaal with irisin(0.8)
+    play music "assets/audio/music/finale_hochzeit.wav" fadein 1.2 volume 0.9
     play sound "assets/audio/sfx/jubel.wav"
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 7{/sc}: {b}block_rollback{/b} verhindert das Zurückspulen hinter diese Schicksalswende; {b}irisin{/b}/{b}irisout{/b} und {b}stop music fadeout{/b} runden das Märchen ab."
 
     show schneewittchen braut erloest at left with easein(0.5)
     show prinz at right with easein(0.5)
@@ -86,5 +117,7 @@ label kapitel_7_hochzeit_und_ende:
 
     hide stiefmutter with irisout(0.7)
     "{wave}Und Schneewittchen und der Prinz regierten lange in Frieden und Glück.{/wave} — {b}Ende des Märchens.{/b} (Epilog-Lesestatistik & Screenshot-Galerie freigeschaltet.)"
+    // `stop music fadeout <sek>` blendet den Musikkanal sanft aus und leert seine Queue (Ref. §3.11)
     stop music fadeout 1.5
+    // `return` auf leerem Call-Stack beendet das Skript sauber (`Status.ENDED`, Ref. §3.18)
     return

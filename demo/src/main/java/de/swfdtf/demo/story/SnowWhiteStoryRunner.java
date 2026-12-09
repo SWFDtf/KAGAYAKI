@@ -158,7 +158,11 @@ public final class SnowWhiteStoryRunner {
                 } else if (runtime.getStatus() == ScriptRuntime.Status.PAUSING) {
                     session.advance();
                 } else if (runtime.getStatus() == ScriptRuntime.Status.WAITING_INPUT) {
-                    session.submitInput("");
+                    ScriptRuntime.InputPrompt inputPrompt = runtime.getActiveInput();
+                    String fallback = (inputPrompt != null && inputPrompt.defaultValue() != null)
+                            ? inputPrompt.defaultValue()
+                            : "";
+                    session.submitInput(fallback);
                 }
             }
 
@@ -201,6 +205,20 @@ public final class SnowWhiteStoryRunner {
                 step++;
                 session.update(1.0 / 60.0);
                 narrator.printCurrentStep(session, step);
+
+                if (runtime.getStatus() == ScriptRuntime.Status.WAITING_INPUT) {
+                    ScriptRuntime.InputPrompt prompt = runtime.getActiveInput();
+                    System.out.print("  [Eingabe] " + (prompt != null ? prompt.prompt() : "Text") + ": ");
+                    String textInput = reader.readLine();
+                    if (textInput == null || "q".equalsIgnoreCase(textInput.trim())) {
+                        break;
+                    }
+                    String submitted = textInput.isBlank() && prompt != null && prompt.defaultValue() != null
+                            ? prompt.defaultValue()
+                            : textInput.trim();
+                    session.submitInput(submitted);
+                    continue;
+                }
 
                 if (runtime.getStatus() == ScriptRuntime.Status.WAITING_MENU) {
                     System.out.print("Auswahl-Nummer eingeben (oder q zum Beenden): ");

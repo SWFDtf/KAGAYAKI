@@ -5,20 +5,26 @@ import de.swfdtf.demo.model.StoryCheckpointSummary;
 import de.swfdtf.demo.service.SnowWhiteConsoleNarrator;
 import de.swfdtf.demo.service.SnowWhiteEngineService;
 import de.swfdtf.demo.story.SnowWhiteStoryRunner;
+import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
+import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.tools.StandaloneBuilder;
+import de.swfdtf.tools.TranslationCoverageAuditor;
 import de.swfdtf.tools.VJavaLinter;
 import de.swfdtf.tools.VpakArchiver;
 import de.swfdtf.ui.Screen;
+import de.swfdtf.ui.ScreenAstBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -131,6 +137,124 @@ class SnowWhiteDemoTest {
             assertTrue(session.getEndingsManager().isUnlocked("ending_hochzeit"));
             assertEquals(5, session.getAchievementManager().getUnlockedCount());
             assertEquals(5, session.getGalleryManager().getUnlockedCount());
+        }
+    }
+
+    @Test
+    void tutorialShowcasesCoreDslCommandsWithoutNewImageFiles(@TempDir Path tempDir) throws Exception {
+        Path projectDir = resolveProjectDir();
+        SnowWhiteEngineService service = new SnowWhiteEngineService(projectDir);
+        service.ensureAssets();
+
+        // Exakt die 33 angestammten PNG-Dateien (6 Hintergründe + 27 Figuren/Layer/Items), keine neuen Bilddateien!
+        try (Stream<Path> images = Files.walk(projectDir.resolve("assets/images"))) {
+            long pngCount = images.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().endsWith(".png"))
+                    .count();
+            assertEquals(33L, pngCount, "Es dürfen keine neuen Bilddateien angelegt worden sein");
+        }
+
+        VJavaAst.ProjectAst ast = ProjectScanner.scan(projectDir);
+        assertFalse(ast.configValues().isEmpty(), "config:-Block muss als Tutorial vorhanden sein");
+        assertFalse(ast.includes().isEmpty(), "include-Direktiven müssen als Tutorial vorhanden sein");
+        assertTrue(ast.screens().containsKey("befehls_spickzettel"), "Befehls-Spickzettel-Screen muss existieren");
+
+        // 100 % englische Übersetzungsabdeckung inkl. aller neuen Tutorial-Hinweise
+        TranslationCoverageAuditor.LanguageCoverage en = new TranslationCoverageAuditor()
+                .audit(ast)
+                .findLanguage("english")
+                .orElseThrow();
+        assertEquals(100.0, en.coveragePercent(), 0.01, "Unübersetzt: " + en.untranslatedTexts());
+
+        // Prüfe, dass alle zentralen AST-Statement-Klassen als Beispiel im Tutorial vertreten sind
+        Set<Class<?>> statementTypes = new HashSet<>();
+        for (VJavaAst.LabelNode label : ast.labels().values()) {
+            collectStatementClasses(label.statements(), statementTypes);
+        }
+        for (Class<?> expected : List.of(
+                VJavaAst.SayStatement.class,
+                VJavaAst.NvlStatement.class,
+                VJavaAst.WindowStatement.class,
+                VJavaAst.SceneStatement.class,
+                VJavaAst.ShowStatement.class,
+                VJavaAst.HideStatement.class,
+                VJavaAst.WithStatement.class,
+                VJavaAst.PauseStatement.class,
+                VJavaAst.PreloadStatement.class,
+                VJavaAst.PlayStatement.class,
+                VJavaAst.QueueStatement.class,
+                VJavaAst.StopStatement.class,
+                VJavaAst.VoiceStatement.class,
+                VJavaAst.InputStatement.class,
+                VJavaAst.MenuStatement.class,
+                VJavaAst.IfStatement.class,
+                VJavaAst.MatchStatement.class,
+                VJavaAst.RepeatStatement.class,
+                VJavaAst.WhileStatement.class,
+                VJavaAst.RandomStatement.class,
+                VJavaAst.SetBlockStatement.class,
+                VJavaAst.LocalVarStatement.class,
+                VJavaAst.ParallelStatement.class,
+                VJavaAst.CallStatement.class,
+                VJavaAst.ReturnStatement.class,
+                VJavaAst.JumpStatement.class,
+                VJavaAst.BlockRollbackStatement.class,
+                VJavaAst.MoveStatement.class,
+                VJavaAst.MovePathStatement.class,
+                VJavaAst.RotateStatement.class,
+                VJavaAst.ScaleStatement.class,
+                VJavaAst.WasdInitStatement.class,
+                VJavaAst.WasdStopStatement.class,
+                VJavaAst.PhysicsInitStatement.class,
+                VJavaAst.PhysicsStopStatement.class,
+                VJavaAst.OnCollideStatement.class,
+                VJavaAst.PatrolStatement.class,
+                VJavaAst.FollowStatement.class,
+                VJavaAst.SpawnStatement.class,
+                VJavaAst.DespawnStatement.class,
+                VJavaAst.AttachStatement.class,
+                VJavaAst.Scene3DStatement.class,
+                VJavaAst.Camera3DStatement.class,
+                VJavaAst.Fog3DStatement.class,
+                VJavaAst.Material3DStatement.class
+        )) {
+            assertTrue(statementTypes.contains(expected),
+                    "Tutorial-Demo fehlt ein Praxisbeispiel für: " + expected.getSimpleName());
+        }
+
+        try (SnowWhiteEngineService.SessionContext ctx = service.createHeadlessSession(tempDir.resolve("saves"))) {
+            Screen cheatSheet = ScreenAstBuilder.build(
+                    ast.screens().get("befehls_spickzettel"),
+                    ctx.session().getRuntime(),
+                    action -> { }
+            );
+            assertNotNull(cheatSheet);
+            assertTrue(cheatSheet.isModal());
+        }
+    }
+
+    private static void collectStatementClasses(List<VJavaAst.Statement> statements, Set<Class<?>> out) {
+        if (statements == null) {
+            return;
+        }
+        for (VJavaAst.Statement stmt : statements) {
+            out.add(stmt.getClass());
+            if (stmt instanceof VJavaAst.IfStatement ifs) {
+                ifs.branches().forEach(b -> collectStatementClasses(b.body(), out));
+            } else if (stmt instanceof VJavaAst.MenuStatement menu) {
+                menu.choices().forEach(c -> collectStatementClasses(c.body(), out));
+            } else if (stmt instanceof VJavaAst.MatchStatement match) {
+                match.cases().forEach(c -> collectStatementClasses(c.body(), out));
+                collectStatementClasses(match.defaultBody(), out);
+            } else if (stmt instanceof VJavaAst.ParallelStatement par) {
+                collectStatementClasses(par.statements(), out);
+            } else if (stmt instanceof VJavaAst.RepeatStatement rep) {
+                collectStatementClasses(rep.body(), out);
+            } else if (stmt instanceof VJavaAst.WhileStatement wh) {
+                collectStatementClasses(wh.body(), out);
+            } else if (stmt instanceof VJavaAst.RandomStatement rnd) {
+                rnd.branches().forEach(b -> collectStatementClasses(b.body(), out));
+            }
         }
     }
 }
