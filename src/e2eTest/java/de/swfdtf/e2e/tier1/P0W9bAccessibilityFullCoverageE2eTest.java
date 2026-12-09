@@ -24,6 +24,7 @@ import de.swfdtf.ui.ControlsScreen;
 import de.swfdtf.ui.EndingsTreeScreen;
 import de.swfdtf.ui.GalleryScreen;
 import de.swfdtf.ui.HistoryLogScreen;
+import de.swfdtf.ui.InputOverlayScreen;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.MusicRoomScreen;
 import de.swfdtf.ui.PreferencesScreen;
@@ -403,6 +404,11 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
                 } else if (runtime.getStatus() == ScriptRuntime.Status.WAITING_MENU) {
                     bus.selectBySwitch(VirtualAction.NAV_DOWN);
                     bus.selectBySwitch(VirtualAction.CONFIRM);
+                } else if (runtime.getStatus() == ScriptRuntime.Status.WAITING_INPUT) {
+                    // `input`-Abfrage (Namenseingabe): „Bestätigen“-Knopf per Sprache fokussieren und bestätigen
+                    ScreenManager screens = app.getApi().requireService(ScreenManager.class);
+                    InputOverlayScreen overlay = (InputOverlayScreen) screens.getScreen(InputOverlayScreen.SCREEN_NAME);
+                    bus.press(screens, overlay.getConfirmButton());
                 } else {
                     bus.say("weiter");
                 }

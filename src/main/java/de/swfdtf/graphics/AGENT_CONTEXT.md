@@ -150,8 +150,23 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `PixelScalerPipeline` (+ `Pass`, `GlPass`) | `final class` | P1-Welle 26 (`#1438`): vier umschaltbare Upscaling-Pässe `XBRZ`/`SCALEFX`/`OMNISCALE`/`SHARP_BILINEAR` als GLSL-Shader und CPU-Referenz `scaleRgb`; kantengerichtete Eigenentwürfe im Stil der Vorbilder (kein Port): 45°-Eckenschnitt, Achsenkanten, scharfe Bilinear-Rampe. |
 | `CrtFilterPass` (+ `Mask`, `Settings`, `GlPass`) | `final class` | P1-Welle 26 (`#1439`): CRT-Pass mit Aperture-Grille/Shadow-Mask, Scanlines, Konvergenz, Halation und Glaswölbung; Maske/Scanlines per analytischer Boxfilter-Integration (`sinc`) und damit moiréfrei bei beliebigem Pixelraster; Shader und CPU-Referenz `apply`. |
 | `PaletteDitherPass` (+ `Palette`, `Threshold`, `GlPass`) | `final class` | P1-Welle 26 (`#1440`): Ordered Dithering (Bayer 8×8 oder Void-and-Cluster-Blue-Noise 64×64) auf 16–256-Farb-Hex-Paletten (`Palette.parseHex`); jedes Ausgabepixel ist exakt ein Palettenwert; GPU-Variante mit Paletten-LUT-Textur. |
+| `CubeLut3DPass` (+ `Lut`, `GlPass`) | `final class` | P1-Welle 27 (`#1449`): lädt `.cube`-3D-LUTs (`parse`, `toCube`, `identity`) und wendet sie per Tetrahedral-Interpolation auf dem Residuum `LUT − Gitter` an (Identität = 0 Bit Abweichung auf RGB8/HDR, Werte außerhalb der Domain mit Steigung 1 fortgesetzt); CPU-Referenz `applyRgb8`/`applyHdr`, GPU-Variante als `GL_TEXTURE_3D` (`RGB32F`). |
+| `WboitPass` (+ `Precision`, `Accumulator`, `GlPass`) | `final class` | P1-Welle 27 (`#1450`): Weighted-Blended OIT (McGuire/Bavoil) ohne Sortierung: `ACCUMULATE_GLSL` für transparente Shader, `GlPass` mit Akkumulations-/Reveal-Zielen (`FLOAT32` Standard, `FLOAT16` sparsam) und Auflösung; CPU-Referenz `Accumulator`, Gewicht `weight`. |
+| `HiZPyramid` (+ `Convention`, `GlBuilder`) | `final class` | P1-Welle 27 (`#1628`): Hi-Z-Tiefenpyramide mit konservativem Fernwert (`max` klassisch, `min` unter Reversed-Z) je 2×2-Block, Größen `max(1, w/2)`; CPU-Referenz `build`, GPU-Aufbau als `R32F`-Mip-Kette (`GlBuilder`, ein Pass je Ebene). |
+| `HiZOcclusionCuller` (+ `Occludee`, `Renderer`, `FrameStats`, `SoftwareRenderer`) | `final class` | P1-Welle 27 (`#1629`): zweiphasiges Hi-Z-Occlusion-Culling — Phase 1 gegen den Vorframe-Hi-Z, Hi-Z-Update, Phase 2 für neu enthüllte Nachzügler; konservativer AABB-Test `isOccluded`, `SoftwareRenderer` als Headless-Referenz auf `ReversedZDepth.DepthBuffer`. |
+| `PcssShadow` (+ `Settings`, `ShadowMap`) | `final class` | P1-Welle 27 (`#1630`): Percentage-Closer Soft Shadows mit Blocker-Search und Poisson-Disk-PCF (128 Taps); Penumbra ∝ Okkluder-Empfänger-Abstand (orthografisch bzw. perspektivisch); CPU-Referenz `shadow` und GLSL-Baustein `glsl`. |
+| `PbrLighting` (+ `Surface`, `Light`) | `final class` | P1-Welle 27 (`#1631`): gemeinsame Cook-Torrance-GGX-Beleuchtung für Forward+ und Deferred-Hybrid (Punktlichter über das Clustergitter), CPU-Referenz `shade` und GLSL-Baustein `GLSL`. |
+| `GBufferPacking` | `final class` | P1-Welle 27 (`#1631`): G-Buffer-Layout `RGB10_A2` (Albedo) + `RGBA16F` (Oktaeder-Normale, Roughness, Metallic) + `RGBA16F` (Emissive, AO); `encodeOctahedral`/`decodeOctahedral`, quantisierendes `pack`/`unpack`, GLSL-Baustein. |
+| `DeferredHybridPath` (+ `RenderPath`) | `final class` | P1-Welle 27 (`#1631`): plant den Render-Graph (`FrameGraph3D`) für `FORWARD_PLUS` bzw. `DEFERRED_HYBRID` mit gemeinsamem Transparenz-/Tonemap-Teil; Pfadwechsel = neuer Plan über denselben Baukasten. |
+| `DeferredHybridRenderer` | `final class` | P1-Welle 27 (`#1631`): GL-4.1-Ausführung beider Pfade (echte G-Buffer-Ziele, Tiefenrekonstruktion, Forward-Pass für Transparenzen mit Backface-Culling) als Pass-Callbacks für `DeferredHybridPath.plan`. |
 | `RenderTargetPool` (+ `Desc`, `Target`, `Backend`, `GlBackend`) | `final class` | P1-Welle 26 (`#1446`): Transient-Target-Allocator — aliasiert Targets gleicher Beschreibung mit disjunkten Pass-Intervallen auf ein Backing (auch aus `FrameGraph2D.Compiled`) und gibt Backings nach 3 inaktiven Frames frei; `GlBackend` mit echten Texturen/FBOs. |
 | `ShaderUniformLayout` (+ `Block`, `Member`, `GlslType`, `MaterialDecl`, `MaterialBinding`, `ShaderLayoutException`) | `final class` | P1-Welle 26 (`#1447`): liest `std140`/`std430`-Blocklayouts aus SPIR-V-Binärmodulen (eigener Parser, ohne Bibliothek) und bindet `define material <n> block <B> @->{ typ name = wert; }<<` typgeprüft; Typabweichung → `KGY-SHD-104`, unbekanntes Member/Block → `KGY-SHD-105`, ungültiges SPIR-V → `KGY-SHD-101`; `pack` schreibt Werte ins Blocklayout. |
+| `SpritePixelDepthOffset` (+ `GlPass`) | `final class` | P1-Welle 27 (`#1632`): 2.5D-Pixel-Depth-Offset für Sprite-Billboards — Offset-Textur je Fragment verschiebt die View-Tiefe (`z0 + o·maxOffset`), der Shader schreibt `gl_FragDepth`; die 3D-Depth-Maske (z. B. Wasser) schneidet die Füße pixelgenau ab; CPU-Referenz `windowDepth`/`fragmentDepth`/`visible`. |
+| `BillboardShadowProxy` (+ `AlphaMask`, `Sprite`, `Proxy`, `GlPass`) | `final class` | P1-Welle 27 (`#1633`): lichtausgerichtete Alpha-Test-Proxy-Ebene für 2D-Charaktere als `CascadedShadowMaps.CasterScene` (Normale folgt dem Sonnenazimut, Cutout aus der Sprite-Alpha); `GlPass` zeichnet den Proxy mit Alpha-Test in jeden Cascade-Tiefenpuffer. |
+| `FroxelVolumetricFog` (+ `Camera`, `Medium`, `DirectionalLight`, `PointLight`, `SpotLight`, `Lights`, `GlPass`) | `final class` | P1-Welle 27 (`#1634`): 160×90×64-Froxel-Volumetric-Fog — Inject (Henyey-Greenstein für Direkt-/Punkt-/Spotlichter, Halton-Jitter, Temporal-EMA mit Reprojektion), Integrate (Front-to-back, MRT-Carry), Composite; `GlPass` mit geschichtetem Rendern in `RGBA16F`-3D-Texturen (Apple M3: ~0,8 ms/Frame), CPU-Referenz inkl. `referenceRay`. |
+| `BoxProjectedProbes` (+ `Probe`, `Tracer`, `Capture`) | `final class` | P1-Welle 27 (`#1635`): parallax-korrigierte Box-Projected-Reflection-Probes — `parallaxCorrect` (Strahl gegen Proxy-AABB), glatte Proxy-Gewichte (`weight`, `weights` mit Fallback-Anteil), `capture` einer Cubemap mit Trefferstrecke, `reflection` über überlappende Probes. |
+| `SplitSumIbl` (+ `EnvSampler`, `PrefilteredCube`, `GlUpload`) | `final class` | P1-Welle 27 (`#1636`): Split-Sum-PBR — GGX-importance-gesampelte Specular-Mipmaps (`prefilter`), `RG16F`-DFG-Tabelle (`buildDfgLut`, Hammersley), Energiekompensation der Mehrfachstreuung (`specular`), GLSL `splitSumSpecular`; `GlUpload` lädt `RG16F`-LUT und `RGB16F`-Cubemap. |
+| `TemporalAntiAliasing` (+ `Params`, `GlPass`) | `final class` | P1-Welle 27 (`#1637`): TAA mit Halton-(2,3)-Jitter (`jitter`, `applyJitter`), Velocity-Reprojektion (Catmull-Rom) und YCoCg-Variance-Clipping (`resolve`, GLSL-Pendant als `GlPass`). |
 
 ## Öffentliche API-Signaturen
 
@@ -1663,5 +1678,90 @@ public final class AnimGraphRuntime {
     public int addCharacter(); public int characterCount(); public void setParameter(int c, int p, float v); public float parameter(int c, int p)
     public float nodeTime(int c, int node); public int activeState(int c, int node); public PoseBuffer output(); public int poolEntriesCreated()
     public long lastEvaluatedNodes(); public long lastCacheHits(); public void update(float dt)
+}
+public final class CubeLut3DPass {
+    public static Lut parse(String cubeText); public static Lut identity(int size); public static String toCube(Lut lut)
+    public static float[] applyHdr(Lut lut, float[] rgba); public static byte[] applyRgb8(Lut lut, byte[] rgba)
+    public static final class Lut { public int size(); public float[] apply(float r, float g, float b, float[] out); public float[] residual() }
+    public static final class GlPass implements AutoCloseable { public GlPass(Lut lut); public void render(int srcTex, int w, int h, int targetFbo) }
+}
+public final class WboitPass {
+    public enum Precision { FLOAT32, FLOAT16 }
+    public static float weight(float viewDepth, float alpha)
+    public static final class Accumulator { public Accumulator(int w, int h); public void add(int x, int y, float r, float g, float b, float a, float viewDepth); public float[] resolve(float[] bgRgba) }
+    public static final class GlPass implements AutoCloseable { public GlPass(int w, int h, Precision p); public void begin(int opaqueDepthTex); public void end(); public void composite(int bgTex, int targetFbo) }
+}
+public final class HiZPyramid {
+    public enum Convention { STANDARD, REVERSED_Z }
+    public static HiZPyramid build(float[] depth, int w, int h, Convention c); public int levels(); public int width(int level); public int height(int level); public float get(int level, int x, int y)
+    public static final class GlBuilder implements AutoCloseable { public GlBuilder(int w, int h, Convention c); public void build(int depthTex); public int texture(); public int levels() }
+}
+public final class HiZOcclusionCuller {
+    public record Occludee(int id, float[] min, float[] max)
+    public interface Renderer { void beginFrame(); void draw(int[] ids); float[] readDepth(); }
+    public record FrameStats(int total, int phase1Drawn, int phase2Drawn, int culled, int[] drawnIds, boolean hadHistory)
+    public HiZOcclusionCuller(int w, int h, Convention c); public FrameStats frame(List<Occludee> objects, float[] viewProj, Renderer renderer); public boolean isOccluded(HiZPyramid p, float[] viewProj, Occludee o)
+}
+public final class PcssShadow {
+    public record Settings(float lightSizeUv, float searchRadiusUv, int blockerSamples, int filterSamples, float bias, boolean perspective)
+    public record ShadowMap(int size, float[] depth)
+    public static float shadow(ShadowMap map, Settings s, float u, float v, float receiverDepth); public static float penumbraRadius(Settings s, float receiver, float avgBlocker); public static String glsl(Settings s)
+}
+public final class PbrLighting {
+    public record Surface(float[] albedo, float[] normal, float roughness, float metallic, float ao, float[] emissive)
+    public record Light(float x, float y, float z, float radius, float r, float g, float b)
+    public static float[] shade(Surface s, float[] viewPos, List<Light> lights)
+}
+public final class GBufferPacking {
+    public static float[] encodeOctahedral(float[] n); public static float[] decodeOctahedral(float[] e); public static float[] pack(Surface s); public static Surface unpack(float[] packed)
+}
+public final class DeferredHybridPath {
+    public enum RenderPath { FORWARD_PLUS, DEFERRED_HYBRID }
+    public static FrameGraph3D.Compiled plan(RenderPath path, int w, int h, Function<String, FrameGraph2D.PassExecutor> executors, Set<GpuTextureFormat> device)
+}
+public final class DeferredHybridRenderer implements AutoCloseable {
+    public DeferredHybridRenderer(int w, int h); public void setOpaqueMesh(float[] v, int[] idx); public void setTransparentMesh(float[] v, int[] idx, float alpha); public void setLights(ClusteredForwardPlus l)
+    public Function<String, FrameGraph2D.PassExecutor> executors(float[] projection, int targetFbo); public int hdrTexture(); public int[] gbufferTextures(); public int depthTexture()
+}
+public final class SpritePixelDepthOffset {
+    public static double windowDepth(double viewZ, double near, double far); public static double viewZ(double depth, double near, double far)
+    public static double fragmentDepth(double spriteViewZ, double offset, double maxOffset, double near, double far); public static boolean visible(double spriteDepth, double maskDepth)
+    public static final class GlPass implements AutoCloseable { public void draw(int colorTex, int offsetTex, float[] viewProj, float[] center, float[] halfRight, float[] halfUp, float maxOffset, float near, float far, float alphaCutoff) }
+}
+public final class BillboardShadowProxy implements CascadedShadowMaps.CasterScene {
+    public record AlphaMask(int width, int height, boolean[] opaque) { public static AlphaMask fromAlpha(int w, int h, float[] alpha, float cutoff); public boolean opaqueAt(double u, double v) }
+    public record Sprite(Vec3 feet, double width, double height, Vec3 cameraRight, AlphaMask mask)
+    public record Proxy(Sprite sprite, Vec3 normal, Vec3 right)
+    public BillboardShadowProxy(CascadedShadowMaps.CasterScene staticScene); public BillboardShadowProxy add(Sprite s); public void orient(Vec3 lightDir); public List<Proxy> proxies()
+    public static Proxy orientProxy(Sprite s, Vec3 lightDir); public static double hitProxy(Proxy p, Vec3 origin, Vec3 dir, double maxT); public double firstHit(Vec3 origin, Vec3 dir, double maxT)
+    public static boolean overlapsCascade(Proxy p, CascadedShadowMaps.Cascade c, Vec3 lightRight, Vec3 lightUp)
+    public static final class GlPass implements AutoCloseable { public void draw(Proxy proxy, int colorTex, float[] lightViewProj, float alphaCutoff) }
+}
+public final class FroxelVolumetricFog {
+    public static final int GRID_X = 160, GRID_Y = 90, GRID_Z = 64
+    public record Camera(Vec3 position, Vec3 forward, Vec3 right, Vec3 up, double tanHalfX, double tanHalfY, double near, double far) { public static Camera lookAt(Vec3 eye, Vec3 target, double fovYDeg, double aspect, double near, double far) }
+    public record Medium(double sigmaT, double albedo, double g); public record Lights(DirectionalLight directional, List<PointLight> points, List<SpotLight> spots)
+    public static double henyeyGreenstein(double cosTheta, double g); public static double[] inscatter(Medium m, Lights l, Vec3 p, Vec3 view); public static float[] inject(Camera c, Medium m, Lights l, double[] jitter)
+    public static float[] temporal(float[] current, float[] history, Camera cam, Camera prev, double alpha); public static float[] integrate(float[] injected, Camera cam); public static double[] referenceRay(Camera c, Medium m, Lights l, double ndcX, double ndcY, double depth, int steps)
+    public static final class GlPass implements AutoCloseable { public void inject(Camera c, Medium m, Lights l, double[] jitter, boolean noise, double alpha); public void integrate(Camera c); public void composite(Camera c, int targetFbo, int w, int h, double sceneDepth, float[] sceneColor, double dither) }
+}
+public final class BoxProjectedProbes {
+    public record Probe(Vec3 position, Vec3 boxMin, Vec3 boxMax, double blendDistance); public interface Tracer { double[] trace(Vec3 origin, Vec3 dir); }
+    public record Capture(int size, float[][] color, float[][] distance) { public double[] sample(Vec3 d); public double sampleDistance(Vec3 d) }
+    public static Capture capture(Probe p, Tracer t, int size); public static Vec3 parallaxCorrect(Vec3 worldPos, Vec3 reflect, Probe p); public static double weight(Vec3 worldPos, Probe p)
+    public static double[] weights(List<Probe> probes, Vec3 worldPos); public static double[] reflection(List<Probe> probes, List<Capture> caps, Capture fallback, Vec3 worldPos, Vec3 reflect)
+}
+public final class SplitSumIbl {
+    public interface EnvSampler { double[] radiance(double x, double y, double z); } public record PrefilteredCube(int baseSize, int mipCount, float[][][] data) { public double[] sample(double x, double y, double z, int mip) }
+    public static PrefilteredCube prefilter(EnvSampler env, int baseSize, int mipCount, int samples); public static float[] buildDfgLut(int size, int samples); public static double[] integrateBrdf(double nDotV, double roughness, int samples)
+    public static double[] lookup(float[] lut, int size, double nDotV, double roughness); public static double specular(double a, double b, double f0, boolean multiScatter); public static short[] toHalfFloat(float[] lut)
+    public static double[] cubeDirection(int face, double sc, double tc); public static int[] cubeTexel(double x, double y, double z, int size)
+    public static final class GlUpload { public static int uploadDfgLut(float[] lut, int size); public static int uploadCube(PrefilteredCube cube) }
+}
+public final class TemporalAntiAliasing {
+    public record Params(double feedbackMin, double feedbackMax, double gamma, double velocityRange, boolean clipping) { public static Params defaults(); public Params withClipping(boolean e) }
+    public static double halton(int index, int base); public static double[] jitter(int frame, int sampleCount); public static void applyJitter(float[] proj, double jx, double jy, int w, int h)
+    public static float[] resolve(float[] current, float[] history, float[] velocity, int w, int h, Params p)
+    public static final class GlPass implements AutoCloseable { public void render(int currentTex, int historyTex, int velocityTex, int w, int h, Params p, int targetFbo) }
 }
 ```

@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 27] graphics: LUT-Grading, WBOIT, Hi-Z, PCSS, Deferred-Hybrid, PDO, Billboard-Schatten, Froxel-Fog, Box-Probes, Split-Sum-IBL, TAA (#1449, #1450, #1628–#1637)
+
+* **graphics**: `CubeLut3DPass`, `WboitPass`, `HiZPyramid`/`HiZOcclusionCuller`, `PcssShadow`, `DeferredHybridPath`/`PbrLighting`/`GBufferPacking`, `SpritePixelDepthOffset`, `BillboardShadowProxy`, `FroxelVolumetricFog` (0,78 ms best-of-50 auf M3), `BoxProjectedProbes`, `SplitSumIbl` (mit Mehrfachstreuungs-Kompensation für den White-Furnace-Test), `TemporalAntiAliasing`; GPU-Tests auf Apple M3.
+* `GpuTextureFormat.RGB10_A2` ergänzt. E2E: `P0W9bAccessibilityFullCoverageE2eTest` bestätigt die neue `input`-Abfrage der Demo per Bus. `WboitPass` FLOAT16-Option streut bis 2 LSB (nur FLOAT32 erfüllt ±1).
+
+---
+
 ## [P1-Welle 26] graphics: PostFX, 2D-Schatten, PBR-Sprites, Lattice/Skinning, Pixel-Scaler, CRT, Dither, RT-Pool, Uniform-Layout (#1431–#1433, #1436–#1440, #1446, #1447)
 
 * **graphics**: `PostFxComposer`, `ShadowCaster2D`, `LitSpriteMaterial`, `LatticeDeformMesh`, `SkinnedMesh2D` (Dual-Quaternion), `PixelScalerPipeline`, `CrtFilterPass`, `PaletteDitherPass`, `RenderTargetPool`, `ShaderUniformLayout` (`KGY-SHD-104`); gpuTests auf echter GPU (Apple M3).

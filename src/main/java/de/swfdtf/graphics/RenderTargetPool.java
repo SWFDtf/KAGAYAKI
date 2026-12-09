@@ -405,7 +405,7 @@ public final class RenderTargetPool implements AutoCloseable {
 
         private static int uploadFormat(GpuTextureFormat f) {
             return switch (f) {
-                case RGBA8, RGBA16, RGBA16F -> GL11.GL_RGBA;
+                case RGBA8, RGB10_A2, RGBA16, RGBA16F -> GL11.GL_RGBA;
                 case RG16F -> GL30.GL_RG;
                 case R16F, R32F -> GL11.GL_RED;
                 case DEPTH32F -> GL11.GL_DEPTH_COMPONENT;
@@ -415,7 +415,7 @@ public final class RenderTargetPool implements AutoCloseable {
 
         private static int uploadType(GpuTextureFormat f) {
             return switch (f) {
-                case RGBA8 -> GL11.GL_UNSIGNED_BYTE;
+                case RGBA8, RGB10_A2 -> GL11.GL_UNSIGNED_BYTE;
                 case RGBA16 -> GL11.GL_UNSIGNED_SHORT;
                 case RGBA16F, RG16F, R16F, R32F, DEPTH32F -> GL11.GL_FLOAT;
                 case DEPTH24_STENCIL8 -> GL30.GL_UNSIGNED_INT_24_8;

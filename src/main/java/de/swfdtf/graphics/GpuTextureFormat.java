@@ -10,6 +10,8 @@ public enum GpuTextureFormat {
     RGBA8(4, 0x8058),
     /** 16 Bit UNORM je Kanal, vier Kanäle ({@code GL_RGBA16}) — bandingfreie Normalen. */
     RGBA16(8, 0x805B),
+    /** 10 Bit UNORM je Farbkanal, 2 Bit Alpha ({@code GL_RGB10_A2}) — Albedo im Deferred-G-Buffer. */
+    RGB10_A2(4, 0x8059),
     /** 16-Bit-Halbfloat je Kanal, vier Kanäle ({@code GL_RGBA16F}) — HDR-Farbe. */
     RGBA16F(8, 0x881A),
     /** 16-Bit-Halbfloat, zwei Kanäle ({@code GL_RG16F}). */
