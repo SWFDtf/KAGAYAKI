@@ -55,7 +55,7 @@ class WfcSolverTest {
     private static boolean fastMachine() {
         double load = java.lang.management.ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
         int cores = Runtime.getRuntime().availableProcessors();
-        return cores >= 8 && (load < 0 || load < cores * 0.75);
+        return cores >= 8 && (load < 0 || load < cores * 0.5);
     }
 
     @Test

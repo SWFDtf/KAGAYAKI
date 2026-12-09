@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 26] graphics: PostFX, 2D-Schatten, PBR-Sprites, Lattice/Skinning, Pixel-Scaler, CRT, Dither, RT-Pool, Uniform-Layout (#1431–#1433, #1436–#1440, #1446, #1447)
+
+* **graphics**: `PostFxComposer`, `ShadowCaster2D`, `LitSpriteMaterial`, `LatticeDeformMesh`, `SkinnedMesh2D` (Dual-Quaternion), `PixelScalerPipeline`, `CrtFilterPass`, `PaletteDitherPass`, `RenderTargetPool`, `ShaderUniformLayout` (`KGY-SHD-104`); gpuTests auf echter GPU (Apple M3).
+* Offen: `#1434` (Auto-Exposure: Compute-Shader nur als Quelltext, GL 4.1 hier; Scatter-Variante läuft), `#1435` (ACES 2.0 nur Näherung; echtes ACES 2.0 bräuchte OpenColorIO).
+* Zeitkriterien (`#1428`-GPU-Test) werden bei hoher Systemlast nicht hart geprüft.
+
+---
+
 ## [P1-Welle 25 Teil] graphics: 2D-Skelett, IK, NavMesh2D, Plattform-Motor, Steering, Atlas-Streaming (#1042, #1043, #1045–#1050, #1428)
 
 * **graphics**: `Skeleton2D`/`BoneNode2D`, `TwoBoneIk2D`, `ConstrainedDelaunay2D` + `NavMesh2D` (Funnel), `PlatformerMotor2D`/`SolidWorld2D` (Corner-Correction, Wandgleiten), `LedgeMantleMachine2D`, `SlopeMover2D`, `OrientToPath`, `SteeringBehaviors`, `AsyncAtlasStreamer` (PBO-Ring + Fences, gpuTest: 0 Frames > 2 ms bei 208 MB).
