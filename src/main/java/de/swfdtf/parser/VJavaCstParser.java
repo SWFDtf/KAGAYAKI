@@ -308,6 +308,10 @@ public final class VJavaCstParser {
                     j++;
                 }
                 kind = WHITESPACE;
+            } else if (c == '#' && hexColorEnd(s, i, to, out) > 0) {
+                // Hex-Farbliteral (#RRGGBB) als Argument, kein Kommentar
+                j = hexColorEnd(s, i, to, out);
+                kind = INT_NUMBER;
             } else if (c == '#' || (c == '/' && i + 1 < to && s.charAt(i + 1) == '/')) {
                 j = lineEnd(s, i, to);
                 kind = COMMENT;
@@ -383,6 +387,27 @@ public final class VJavaCstParser {
 
     private static boolean isHorizontalSpace(char c) {
         return c == ' ' || c == '\t' || c == '\f' || c == '\u000B';
+    }
+
+    /**
+     * Liefert das Ende eines Hex-Farbliterals ({@code #RGB}, {@code #RGBA}, {@code #RRGGBB}, {@code #RRGGBBAA})
+     * ab {@code i} oder {@code -1}. Nur nach {@code (}, {@code ,} oder {@code =}, sonst ist {@code #} ein Kommentar.
+     */
+    private static int hexColorEnd(String s, int i, int to, List<GreenToken> out) {
+        int p = out.size() - 1;
+        while (p >= 0 && out.get(p).kind() == WHITESPACE) {
+            p--;
+        }
+        if (p < 0 || (out.get(p).kind() != L_PAREN && out.get(p).kind() != COMMA && out.get(p).kind() != EQ)) {
+            return -1;
+        }
+        int j = i + 1;
+        while (j < to && Character.digit(s.charAt(j), 16) >= 0 && s.charAt(j) < 128) {
+            j++;
+        }
+        int n = j - i - 1;
+        boolean boundary = j >= to || !(Character.isLetterOrDigit(s.charAt(j)) || s.charAt(j) == '_');
+        return boundary && (n == 3 || n == 4 || n == 6 || n == 8) ? j : -1;
     }
 
     private static boolean isDigit(char c) {
@@ -966,10 +991,22 @@ public final class VJavaCstParser {
                     bump();
                     expr(0);
                     finish();
+                    eatDisabled();
                     if (at(THIN_ARROW)) {
                         choiceAction();
                     }
                     break;
+                }
+                if (k == IDENT && isDisabledAt()) {
+                    eatDisabled();
+                    if (at(THIN_ARROW)) {
+                        choiceAction();
+                    }
+                    break;
+                }
+                if (k == CALL_KW) {
+                    keyword();
+                    continue;
                 }
                 if (k == THIN_ARROW) {
                     choiceAction();
@@ -985,6 +1022,23 @@ public final class VJavaCstParser {
                 }
             }
             return new Header(SAY_STMT, eatOptionalBlockColon());
+        }
+
+        private boolean isDisabledAt() {
+            int i = pos;
+            while (i < limit && tokens.get(i).kind().isTrivia()) {
+                i++;
+            }
+            return i < limit && tokens.get(i).kind() == IDENT && "disabled".equals(tokens.get(i).text());
+        }
+
+        /** Optionales {@code disabled} hinter einer Menü-Auswahl. */
+        private void eatDisabled() {
+            if (isDisabledAt()) {
+                start(KEYWORD);
+                bump();
+                finish();
+            }
         }
 
         private void choiceAction() {
@@ -1003,12 +1057,23 @@ public final class VJavaCstParser {
 
         private Header exprLine() {
             expr(0);
+            if (isCompoundOp(peek()) && peekNth(1) == EQ) {
+                bump();
+                bump();
+                expr(0);
+                return new Header(ASSIGN_STMT, eatOptionalBlockColon());
+            }
             if (at(EQ)) {
                 bump();
                 expr(0);
                 return new Header(ASSIGN_STMT, eatOptionalBlockColon());
             }
             return commandArgs();
+        }
+
+        /** Arithmetischer Operator, der mit {@code =} eine Compound-Zuweisung bildet ({@code +=}). */
+        private static boolean isCompoundOp(VJavaSyntaxKind k) {
+            return k == PLUS || k == MINUS || k == STAR || k == SLASH || k == PERCENT;
         }
 
         private Header commandArgs() {
@@ -1019,7 +1084,7 @@ public final class VJavaCstParser {
                 }
                 if (canStartExpr(k)) {
                     expr(0);
-                } else if (k == EQ) {
+                } else if (k == EQ || k == DOLLAR) {
                     bump();
                 } else if (k.isKeyword()) {
                     keyword();
@@ -1304,7 +1369,7 @@ public final class VJavaCstParser {
                     finish();
                 } else {
                     int bp = infixBp(op);
-                    if (bp <= minBp) {
+                    if (bp <= minBp || (isCompoundOp(op) && peekNth(1) == EQ)) {
                         return;
                     }
                     startAt(cp, op == FAT_ARROW ? LAMBDA_EXPR : BIN_EXPR);

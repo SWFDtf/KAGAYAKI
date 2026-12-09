@@ -276,4 +276,42 @@ class VJavaCstParserTest {
         assertEquals(VJavaSyntaxKind.SOURCE_FILE, plus.parent().ancestors().get(
                 plus.parent().ancestors().size() - 1).kind());
     }
+
+    private static void assertRoundTripWithoutErrors(String src) {
+        VJavaSyntaxTree tree = VJavaCstParser.parse(src);
+        assertTrue(tree.errors().isEmpty(), () -> tree.errors().toString());
+        assertEquals(src, VJavaCstParser.print(tree.root().green()));
+    }
+
+    /** Compound-Zuweisungen {@code +=}/{@code -=} werden als ASSIGN_STMT ohne Fehlerknoten geparst. */
+    @Test
+    void compoundAssignmentParses() {
+        assertRoundTripWithoutErrors("label a:\n    $ x += 1\n    $ y -= 2\n    $ z *= 3\n");
+    }
+
+    /** {@code repeat n:} samt Block sowie {@code local $x = n} sind fehlerfrei. */
+    @Test
+    void repeatAndLocalParse() {
+        assertRoundTripWithoutErrors("label a:\n    local $x = 2\n    repeat 3:\n        $ x += 1\n");
+    }
+
+    /** {@code menu "Titel":} mit {@code disabled}-Qualifizierer ist fehlerfrei. */
+    @Test
+    void menuTitleAndDisabledParse() {
+        assertRoundTripWithoutErrors("label a:\n    menu \"Titel\":\n        \"A\" if n > 1 disabled:\n"
+                + "            pass\n        \"B\" disabled:\n            pass\n");
+    }
+
+    /** Hex-Farbliterale als Argument, aber {@code #}-Kommentare bleiben Kommentare. */
+    @Test
+    void hexColorArgumentParses() {
+        assertRoundTripWithoutErrors("label a:\n    scene bg with multiple(fade(0.35, #0d0e15), dissolve(0.55))\n"
+                + "    hide x with fade(0.7, #12091c)\n    # kommentar abc\n");
+    }
+
+    /** {@code on_event "name" call label} und {@code spawn_cutscene label} sind fehlerfrei. */
+    @Test
+    void onEventAndSpawnCutsceneParse() {
+        assertRoundTripWithoutErrors("label a:\n    on_event \"evt\" call handler\n    spawn_cutscene szene\n");
+    }
 }
