@@ -92,6 +92,22 @@ public interface TextShaper {
     ShapedRun shape(String text, String script, Direction direction);
 
     /**
+     * Formt einen Text unter zusätzlicher OpenType-Feature-Steuerung ({@code #2649}).
+     *
+     * <p>Die Standardimplementierung ignoriert die Feature-Menge und delegiert an
+     * {@link #shape(String, String, Direction)}; Shaper mit Feature-Unterstützung überschreiben sie.</p>
+     *
+     * @param text      Eingabetext
+     * @param script    OpenType-Skript-Tag oder {@code null} für automatische Erkennung
+     * @param direction Laufrichtung oder {@code null} für die Skript-Standardrichtung
+     * @param features  zu aktivierende/deaktivierende Features
+     * @return visuell geordneter Lauf
+     */
+    default ShapedRun shape(String text, String script, Direction direction, FontFeatureSet features) {
+        return shape(text, script, direction);
+    }
+
+    /**
      * Liefert den Namen des Backends (z. B. {@code harfbuzz} oder {@code opentype-java-reference}).
      *
      * @return Backend-Name

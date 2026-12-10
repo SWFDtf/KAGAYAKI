@@ -56,11 +56,23 @@ public final class MsdfTextGlRenderer implements AutoCloseable {
      * @throws IllegalArgumentException wenn {@code maxGlyphs < 1}
      */
     public MsdfTextGlRenderer(int maxGlyphs) {
+        this(maxGlyphs, MsdfGlyphGenerator.FRAGMENT_SHADER_GLSL);
+    }
+
+    /**
+     * Erzeugt Shader, VAO und Instanzpuffer mit eigenem Fragment-Shader (z. B. mit Leuchteffekt); der Shader
+     * muss die Uniforms von {@link MsdfGlyphGenerator#FRAGMENT_SHADER_GLSL} und {@code v_uv} bereitstellen.
+     *
+     * @param maxGlyphs      maximale Glyphen je Draw-Call
+     * @param fragmentShader GLSL-3.30-Fragment-Shader
+     * @throws IllegalArgumentException wenn {@code maxGlyphs < 1}
+     */
+    public MsdfTextGlRenderer(int maxGlyphs, String fragmentShader) {
         if (maxGlyphs < 1) {
             throw new IllegalArgumentException("maxGlyphs < 1");
         }
         this.maxGlyphs = maxGlyphs;
-        this.program = new ShaderProgram(VERTEX_SHADER_GLSL, MsdfGlyphGenerator.FRAGMENT_SHADER_GLSL);
+        this.program = new ShaderProgram(VERTEX_SHADER_GLSL, fragmentShader);
         this.staging = MemoryUtil.memAllocFloat(maxGlyphs * INSTANCE_FLOATS);
         this.vao = GL30.glGenVertexArrays();
         this.instanceBuffer = GL15.glGenBuffers();
@@ -184,6 +196,15 @@ public final class MsdfTextGlRenderer implements AutoCloseable {
         GL30.glBindVertexArray(0);
         program.unbind();
         lastDrawCalls = 1;
+    }
+
+    /**
+     * Liefert das Shader-Programm, um zusätzliche Uniforms eines eigenen Fragment-Shaders zu setzen.
+     *
+     * @return Shader-Programm
+     */
+    public ShaderProgram shader() {
+        return program;
     }
 
     /**

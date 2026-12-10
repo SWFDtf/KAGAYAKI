@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 29] graphics: MSDF-Fonts, Grapheme-Cursor, Vertikaltext, Font-Cascade, Variable Fonts, Glyph-Atlas, OT-Features, Farb-Glyphen, Physik-Debug-Overlay (#1847, #2630, #2632, #2633, #2636, #2637, #2647, #2649, #2651, #3650)
+
+* **graphics**: `MsdfFontAtlas`/`MsdfFontRenderer`, `GraphemeClusterCursor`, `VerticalTextLayout` (+ vhea/vmtx/VORG, Tatechuyoko), `FontCascadeResolver`, `VariableFont`/`VariableGlyphCache`, `GlyphAtlas` (R8/RGBA8, LRU, < 64 MiB), `FontFeatureSet` (`{ot=...}`), `ColorGlyphDecoder`/`ColorTextBatch`, `DebugLineBuffer`/`PhysicsDebugRenderer` (0,61–0,65 ms für 5.000 Collider auf M3). `UnicodeLineBreaker` (UAX #14) mit Tabellen `unicode/*.txt` (einmalig aus ICU 76 erzeugt; ICU ist keine Abhängigkeit).
+* Offen: `#2629` (offizielle `LineBreakTest.txt` nicht im Repo; Test ist vorbereitet), `#2631` (HarfBuzz-Binding + redistribuierbare arabische OFL-Fonts nötig).
+* Grenzen: Variable-Font nur an synthetischer Schrift geprüft (kein HVAR/MVAR, Composite ohne Deltas); COLRv1 Radial/Sweep/Transform übersprungen.
+
+---
+
 ## [P1-Welle 28] graphics: SSR, Kamera-Framing, LOD-Crossfade, Punktlicht-Atlas, Rim-Light, HDR-Auto-Exposure, Portal-Culling, WBOIT-Bänder, Contact-Shadows, Rounded-Scissor (#1638–#1641, #1645–#1648, #1650, #1651, #1832)
 
 * **graphics**: `ScreenSpaceReflections` (Hi-Z-Raymarch), `FramingTransposer`, `TargetGroupFraming`, `DitheredLodCrossfade`, `PointLightShadowAtlas`, `SpriteNormalRimLighting`, `HdrAutoExposurePipeline`, `PortalSectorCuller`, `ContactShadowPass`, `RoundedScissorStack`; `#1650` über `WboitCrossingBandsTest` (nutzt `WboitPass`). GPU-Tests auf Apple M3.

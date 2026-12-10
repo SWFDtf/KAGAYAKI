@@ -104,6 +104,12 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `RadianceCascadesGlPass` | `final class` | P0-Welle GL (`#1424`): GL-4.1-Fragment-Shader-Pfad der Radiance Cascades (gleiche Sonden/Richtungen/Intervalle, Bilinear-Fix, exakte DDA beschleunigt durch JFA-Distanzfeld), `RGBA16F`-Sonden-Atlas (Ping-Pong), Mehrfachstreuung, `readFluence` (GPU-Test: `RadianceCascadesGlPassGpuTest`). |
 | `GlSpriteIndirectBackend` | `final class` | P0-Welle GL (`#1425`): GL-4.1-`IndirectDrawBackend` für `MultiDrawIndirectBatcher` — Instanzattribute mit Divisor statt SSBO/`gl_BaseInstance`, je Bucket ein `glDrawArraysIndirect` (GL 4.0) statt MDI, Upload per `glMapBufferRange(UNSYNCHRONIZED)` statt persistentem Mapping, Fences je Ringsegment, `GL_TEXTURE_2D_ARRAY` (GPU-Test: `MultiDrawIndirectBatcherGpuTest`). |
 | `MsdfTextGlRenderer` | `final class` | P0-Welle GL (`#2625`): GL-3.3-MSDF-Textpfad — `RGBA16F`-Upload von `MsdfBitmap`s, instanzierte Glyphen-Quads in einem Draw-Call mit `MsdfGlyphGenerator.FRAGMENT_SHADER_GLSL` (Outline, Drop-Shadow), `uploadGlyphs`/`drawUploaded` (GPU-Test: `MsdfTextGlRendererGpuTest`). |
+| `MsdfFontAtlas` | `final class` | P1-Welle 29 (`#1847`): CPU-MSDF-Schriftatlas — MTSDF je Glyphe, Shelf-Packing, `layout(text, x, y, emPx)` → Instanzdaten (`TextLayout`), em-relative Maße (`maxEffectEm`), unabhängig von der Vergrößerung. |
+| `MsdfFontRenderer` | `final class` | P1-Welle 29 (`#1847`): GL-MSDF-Schriftrenderer — ein Draw-Call, `Style` in Em (Kontur, Schlagschatten, Leuchteffekt) mit `FRAGMENT_SHADER_GLSL`; Kantensaum `< 1 px` von 0,4x bis 6,0x (GPU-Test: `MsdfFontRendererGpuTest`). |
+| `UnicodeLineBreaker` | `final class` | P1-Welle 29 (`#2629`): UAX-#14-Zeilenumbruch LB2–LB31 (`classify`, `breakOpportunities`, `segments`, `wrap`) mit Eigenschaftstabelle `unicode/LineBreak.txt`; `BreakKind`, `LineBreakClass`. |
+| `GraphemeClusterCursor` | `final class` | P1-Welle 29 (`#2630`): UAX-#29-Grapheme-Cluster inkl. GB9c (Devanagari-Konjunkte) — Cursor, Selektion, Löschen, Typewriter-Präfix ohne Cluster-Schnitt; `EditResult`. |
+| `VerticalOrientation` | `enum` | P1-Welle 29 (`#2632`): UAX-#50-`Vertical_Orientation` (`U`, `R`, `Tu`, `Tr`) aus `unicode/VerticalOrientation.txt`. |
+| `VerticalTextLayout` | `final class` | P1-Welle 29 (`#2632`, `#2633`): Tategaki-Layout mit `vmtx`/`VORG`-Metriken, vertikalen Formen, Tatechuyoko (`{tcy}…{/tcy}`, Auto-2-Ziffern) und UAX-#14-Spaltenumbruch; `Metrics`, `Cell`, `Layout`, `Column`. |
 | `ShaderTranspiler` | `final class` | P0-Welle 16 (`#1426`): Shader-Cross-Compiler — einheitliche GLSL-4.50/`.vjava`-Quellen (`define shader <name> <stufe> @->{ … }<<`) → OpenGL Core (330–460) und Vulkan-GLSL (450/460) für Vertex/Fragment/Compute, verlustfrei per `#pragma kagayaki_*`, Validierung, `roundTrip`, `engineCoreShaders`, optionale `ExternalToolchain` (`glslc`/`spirv-cross`). |
 | `ShaderValidatorCli` | `final class` | P0-Welle 16 (`#1426`): CLI-Validator (`main`/`run`) mit Exit-Code 0 (gültig, verlustfrei), 1 (Fehler), 2 (Aufruf/Lesen); `--engine-core`, `--external`, Dateien `.vert/.frag/.comp/.glsl/.vjava`. |
 | `FrameGraph3D` | `final class` | P0-Welle 17 (`#1622`): 3D-Render-Graph auf Basis von `FrameGraph2D` — `PassKind` (Depth-Prepass, Shadow, Light-Culling, Forward+, G-Buffer, Lighting, Volumetric, Post-FX, Present), Color-/Depth-Targets (≤ 1 Depth-Attachment je Pass), physische Handles nach Aliasing, VRAM-Bilanz (`vramBytesWithoutAliasing`/`vramBytesWithAliasing`/`vramSavings`). |
@@ -178,6 +184,18 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `DitheredLodCrossfade` (+ `Selection`) | `final class` | P1-Welle 28 (`#1641`): Screen-Door-LOD-Crossfade mit 4×4-Bayer — `keepNear`/`keepFar` sind komplementär, `select` liefert Stufen und Übergang `t` über das Band um die LOD-Grenze; GLSL `FRAGMENT_GLSL` (`ditherKeep`). |
 | `PointLightShadowAtlas` (+ `Light`, `Settings`, `Tile`, `Entry`, `Result`) | `final class` | P1-Welle 28 (`#1645`): fester 4096×4096-Atlas für Punktlicht-Cubemaps — 6 Kacheln je Licht (512/256/128 px nach Entfernung), Herabstufung der fernsten Lichter statt Überlauf, ausgerichtete Packung auf 128-px-Raster (`allocate`), `atlasTexel` für den Zugriff. |
 | `SpriteNormalRimLighting` (+ `Params`, `Light`, `Sprite`, `GlPass`) | `final class` | P1-Welle 28 (`#1646`): 2.5D-Sprite-Beleuchtung mit Tangent-Space-Normal-Map, Emissive-Maske und tiefengeprüftem Rim aus 3D-Punktlichtern (`render` als CPU-Referenz, GLSL `FRAGMENT_SHADER_GLSL`, GPU-Pass `GlPass`). |
+| `FontFeatureSet` | `final class` | P1-Welle 29 (`#2649`): unveränderliche OpenType-Feature-Menge (`parse("smcp,onum,-liga,tnum=0")`, `of`, `with`, `isEnabled`/`isDisabled`, `enabledTags`, `toSpec`); wirkt über `TextShaper.shape(text, script, dir, features)` auf GSUB/GPOS (`smcp`, `onum`, `tnum`, `pnum`, `frac` als Single-Substitution, `dlig`/`liga`, `-kern`); Inline-Tag `{ot=smcp,onum}…{/ot}` setzt `TextStyle.otFeatures`. |
+| `VariationAxisSettings` | `final class` | P1-Welle 29 (`#2637`): Achsenwerte einer Variable-Font-Instanz (`parse("wght:650,wdth:90")`, `of`, `with`, `get`, `lerp`, `toSpec`); Inline-Tag `{axis=wght:650}…{/axis}` setzt `TextStyle.axisSettings`. |
+| `VariableFont` (+ `Axis`, `GlyphInstance`) | `final class` | P1-Welle 29 (`#2637`): reiner Java-Interpolator für `fvar`/`avar`/`gvar` (Shared-/private Punkte, Shared-/eingebettete Tupel, Intermediate-Regionen, IUP, Phantompunkte); `instance(glyphId, settings)` liefert Umriss + Vorschub; kein `HVAR`/`MVAR`, Composite-Glyphen ohne Deltas. |
+| `VariableGlyphCache` | `final class` | P1-Welle 29 (`#2637`): LRU-Cache interpolierter Glyphen mit Achsen-Quantisierung (`quantum`), Zähler `hits`/`misses`/`evictions`. |
+| `FontCascadeResolver` (+ `Role`, `FontSlot`, `Segment`, `PositionedGlyph`, `Layout`) | `final class` | P1-Welle 29 (`#2636`): gewichtete Fallback-Kaskade `Primary → CJK → Arabic → Emoji → LastResort` auf Grapheme-Cluster-Ebene mit Script-Block-Affinität, Bidi-Läufen (`UnicodeBidiAlgorithm`), `OpenTypeShaper` je Lauf und gemeinsamer Grundlinie (`y = 0`, Ascent/Descent = Maximum). |
+| `GlyphAtlas` (+ `Format`, `PageStorage`, `GlyphRegion`, `CompactionResult`) | `final class` | P1-Welle 29 (`#2647`): LRU-Glyphenatlas (R8/RGBA8, 2048²-Seiten, Shelf-Packing, 1-px-Rand) mit striktem Byte-Budget (`Seiten × Bytes < Budget`), Verdrängungs-Listener, `compact()` (höhensortiertes Neupacken über CPU-Schatten, leere Seiten werden freigegeben). |
+| `GlyphAtlasGlStorage` | `final class` | P1-Welle 29 (`#2647`): `GlyphAtlas.PageStorage` mit echten `GL_TEXTURE_2D`-Seiten (`R8`/`RGBA8`). |
+| `OutlineRasterizer` | `final class` | P1-Welle 29 (`#2651`): reiner Java-Rasterisierer (quadratische Konturen, exakte Flächenabdeckung per Akkumulation). |
+| `ColorGlyphDecoder` (+ `Kind`, `ColorBitmap`) | `final class` | P1-Welle 29 (`#2651`): dekodiert `COLR` v0/v1 (`PaintColrLayers`/`Solid`/`LinearGradient`/`Glyph`/`ColrGlyph`) mit `CPAL`, `CBLC`/`CBDT` (PNG, Formate 17/18) und `sbix` zu vormultiplizierten RGBA8-Bitmaps; andere Paint-Formate werden gezählt (`unsupportedPaintCount`). |
+| `ColorTextBatch` | `final class` | P1-Welle 29 (`#2651`): Text- und Farb-Emoji-Batch über einen `RGBA8`-`GlyphAtlas`; ein instanzierter Draw-Call je Atlas-Seite, vormultipliziertes Blending (keine Alpha-Halos), `addLayout` für `FontCascadeResolver.Layout`. |
+| `DebugLineBuffer` (+ `BodyState`) | `final class` | P1-Welle 29 (`#3650`): fester CPU-Linienpuffer (24 Byte je Linie) mit Helfern für Kreis, Box, Vieleck, AABB, Kontakt+Normale, Sleep- und Tiefen-Farbcodierung; Überlauf wird gezählt statt realloziert. |
+| `PhysicsDebugRenderer` | `final class` | P1-Welle 29 (`#3650`): zeichnet einen `DebugLineBuffer` mit einem `GL_LINES`-Draw-Call; GPU-Puffer einmalig angelegt, danach nur `glBufferSubData` (`bufferAllocations() == 1`). Die Anbindung an `physics` (Körper → Linien) liegt bewusst nicht in `graphics` (Architektur-Guard). |
 
 ## Öffentliche API-Signaturen
 
@@ -1251,6 +1269,7 @@ public interface TextShaper {
     record ShapedGlyph(int glyphId, int cluster, int xAdvance, int yAdvance, int xOffset, int yOffset)
     record ShapedRun(List<ShapedGlyph> glyphs, String script, Direction direction) { totalAdvance(); glyphIds(); clusters(); }
     ShapedRun shape(String text, String script, Direction direction)   // script/direction null = automatisch
+    default ShapedRun shape(String text, String script, Direction direction, FontFeatureSet features)   // #2649, OpenTypeShaper wertet die Features aus
     String backendName()
 }
 public final class OpenTypeShaper implements TextShaper { public OpenTypeShaper(OpenTypeFontFile font); public static String detectScript(String text) }
@@ -1834,4 +1853,106 @@ public final class SpriteNormalRimLighting {
     public static float[] render(Sprite sprite, List<Light> lights, float[] sceneDepth, Params params)
     public static final class GlPass implements AutoCloseable { public void render(int albedoTex, int normalTex, int emissiveTex, int depthTex, Sprite sprite, List<Light> lights, Params params) }
 }
+public final class FontFeatureSet {
+    public static final FontFeatureSet EMPTY; public static FontFeatureSet parse(String spec); public static FontFeatureSet of(String... tags); public FontFeatureSet with(String tag, boolean enabled)
+    public boolean isEnabled(String tag); public boolean isDisabled(String tag); public List<String> enabledTags(); public boolean isEmpty(); public String toSpec()
+}
+public final class VariationAxisSettings {
+    public static final VariationAxisSettings EMPTY; public static VariationAxisSettings parse(String spec); public static VariationAxisSettings of(String tag, float value); public VariationAxisSettings with(String tag, float value)
+    public float get(String tag, float fallback); public Map<String, Float> values(); public static VariationAxisSettings lerp(VariationAxisSettings from, VariationAxisSettings to, float t); public String toSpec()
+}
+public final class VariableFont {
+    public record Axis(String tag, float min, float defaultValue, float max); public record GlyphInstance(OpenTypeFontFile.GlyphOutline outline, double advance)
+    public static boolean isVariable(OpenTypeFontFile font); public static VariableFont of(OpenTypeFontFile font); public List<Axis> axes(); public float[] normalize(VariationAxisSettings settings)
+    public GlyphInstance instance(int glyphId, VariationAxisSettings settings); public double advance(int glyphId, VariationAxisSettings settings)
+}
+public final class VariableGlyphCache {
+    public VariableGlyphCache(VariableFont font, float quantum, int capacity); public VariationAxisSettings snap(VariationAxisSettings settings); public VariableFont.GlyphInstance get(int glyphId, VariationAxisSettings settings)
+    public long hits(); public long misses(); public long evictions(); public int size()
+}
+public final class FontCascadeResolver {
+    public enum Role { PRIMARY, CJK, ARABIC, EMOJI, LAST_RESORT }; public record FontSlot(Role role, String name, OpenTypeFontFile font, double weight, double sizeScale) { public static FontSlot of(Role role, String name, OpenTypeFontFile font) }
+    public record Segment(int slotIndex, int start, int end); public record PositionedGlyph(int slotIndex, Role role, int glyphId, int cluster, float x, float y, float advance)
+    public record Layout(List<PositionedGlyph> glyphs, List<Segment> segments, float width, float ascent, float descent) { public boolean hasMissingGlyphs() }
+    public FontCascadeResolver(List<FontSlot> chain); public static int[] clusterStarts(String text); public int resolveCluster(int[] codepoints); public List<Segment> segment(String text); public Layout layout(String text, float pixelSize)
+}
+public final class GlyphAtlas implements AutoCloseable {
+    public enum Format { R8, RGBA8 }; public interface PageStorage { int allocatePage(int size, Format format); void upload(int page, int x, int y, int width, int height, byte[] pixels); void freePage(int page) }
+    public record GlyphRegion(int page, int x, int y, int width, int height); public record CompactionResult(int pagesBefore, int pagesAfter, int glyphsMoved, int glyphsLost, long bytesFreed)
+    public GlyphAtlas(PageStorage storage, Format format, int pageSize, long budgetBytes); public GlyphRegion put(long key, int width, int height, byte[] pixels); public GlyphRegion get(long key); public boolean contains(long key)
+    public byte[] readPixels(long key); public boolean remove(long key); public CompactionResult compact(); public void setEvictionListener(LongConsumer listener)
+    public long allocatedBytes(); public long peakAllocatedBytes(); public long budgetBytes(); public int pageCount(); public int maxPages(); public int glyphCount(); public int pageSize(); public Format format()
+    public long hits(); public long misses(); public long evictions(); public long compactions(); public int generation(); public double occupancy()
+}
+public final class GlyphAtlasGlStorage implements GlyphAtlas.PageStorage { public int livePages() }   // GL-Kontext erforderlich
+public final class OutlineRasterizer { public static float[] coverage(OpenTypeFontFile.GlyphOutline outline, double scale, int width, int height, double tx, double ty) }
+public final class ColorGlyphDecoder {
+    public enum Kind { COLR_V0, COLR_V1, CBDT, SBIX }; public record ColorBitmap(int width, int height, byte[] rgba, float left, float top, float drawWidth, float drawHeight, Kind kind)
+    public static ColorGlyphDecoder of(OpenTypeFontFile font); public Kind kind(int glyphId); public ColorBitmap render(int glyphId, float pixelSize); public int unsupportedPaintCount()
+}
+public final class ColorTextBatch implements AutoCloseable {       // GL-Kontext erforderlich
+    public ColorTextBatch(GlyphAtlas atlas, int maxGlyphs); public void begin(); public void addMask(GlyphAtlas.GlyphRegion r, float x, float y, float w, float h, float[] rgba); public void addColor(GlyphAtlas.GlyphRegion r, float x, float y, float w, float h, float opacity)
+    public void addLayout(FontCascadeResolver.Layout layout, FontCascadeResolver resolver, float originX, float baselineY, float pixelSize, float[] rgba); public int flush(int viewportW, int viewportH); public int pendingGlyphs(); public int lastDrawCalls(); public int bufferAllocations()
+}
+public final class DebugLineBuffer implements AutoCloseable {
+    public enum BodyState { ACTIVE, SLEEPY, ASLEEP, STATIC }; public DebugLineBuffer(int maxLines); public void clear(); public int lineCount(); public int droppedLines(); public int capacity(); public ByteBuffer data()
+    public void line(float x0, float y0, float x1, float y1, int rgba); public void circle(float cx, float cy, float r, float angle, int rgba, int segments); public void box(float cx, float cy, float hw, float hh, float angle, int rgba)
+    public void polygon(float[] xy, int count, int rgba); public void aabb(float minX, float minY, float maxX, float maxY, int rgba); public void contact(float px, float py, float nx, float ny, float normalLen, int pointRgba, int normalRgba)
+    public static int stateColor(BodyState state); public static int depthColor(int depth); public static int rgba(int r, int g, int b, int a)
+}
+public final class PhysicsDebugRenderer implements AutoCloseable {   // GL-Kontext erforderlich
+    public PhysicsDebugRenderer(DebugLineBuffer lines); public int draw(float scaleX, float scaleY, float offX, float offY); public void upload(); public int drawUploaded(float scaleX, float scaleY, float offX, float offY)
+    public int bufferAllocations(); public int bufferName(); public int bufferCapacityBytes()
+}
 ```
+
+### P1-Welle 29: MSDF-Font, UAX #14/#29/#50, Tategaki (#1847, #2629, #2630, #2632, #2633)
+
+```java
+public final class UnicodeLineBreaker {
+    public enum BreakKind { PROHIBITED, ALLOWED, MANDATORY }
+    public enum LineBreakClass { BK, CR, LF, CM, NL, WJ, ZW, GL, SP, ZWJ, B2, BA, BB, HY, CB, CL, CP, EX, IN, NS, OP, QU, IS, NU, PO, PR, SY, AL, EB, EM, H2, H3, HL, ID, JL, JV, JT, RI, AK, AP, AS, VF, VI }
+    public static LineBreakClass lineBreakClassOf(int codePoint)
+    public static BreakKind[] classify(int[] codePoints)            // Index i = Grenze vor codePoints[i]; [0] PROHIBITED, [n] MANDATORY
+    public static List<Integer> breakOpportunities(String text)      // UTF-16-Offsets inkl. Textende
+    public static List<String> segments(String text)
+    public static List<String> wrap(String text, double maxWidth, ToDoubleFunction<String> measure)
+}
+public final class GraphemeClusterCursor {
+    public record EditResult(String text, int caret)
+    public GraphemeClusterCursor(String text); public static List<String> clusters(String text); public List<String> clusters(); public int clusterCount(); public int boundaryAt(int clusterIndex)
+    public boolean isBoundary(int offset); public int snapDown(int offset); public int snapUp(int offset); public int next(int offset); public int previous(int offset)
+    public String typewriterPrefix(int revealedClusters); public String typewriterPrefixForCodeUnits(int revealedCodeUnits); public int[] expandSelection(int start, int end)
+    public EditResult deleteBackward(int caret); public EditResult deleteForward(int caret); public EditResult deleteSelection(int start, int end)
+}
+public enum VerticalOrientation { U, R, Tu, Tr; public static VerticalOrientation of(int codePoint) }
+public final class VerticalTextLayout {
+    public interface Metrics { double horizontalAdvance(int cp, boolean verticalForm); double verticalAdvance(int cp, boolean verticalForm); double verticalOriginY(int cp, boolean verticalForm); double[] ink(int cp, boolean verticalForm); boolean hasVerticalForm(int cp); double ascender(); double descender() }
+    public record Options(boolean autoTwoDigitTatechuyoko) { public static final Options DEFAULT }
+    public enum CellKind { UPRIGHT, ROTATED, VERTICAL_FORM, TATECHUYOKO }
+    public record TcyGlyph(int codePoint, double originX, double scaleX)
+    public record Cell(int start, int end, int codePoint, VerticalOrientation orientation, CellKind kind, double y, double advance, double originX, double originY, int rotationDegrees, double inkAlongTop, double inkAlongBottom, double inkCrossLeft, double inkCrossRight, double contentWidth, List<TcyGlyph> tcyGlyphs) { public Cell shifted(double dy) }
+    public record Layout(String plainText, List<Cell> cells, double length)
+    public record Column(List<Cell> cells, double length)
+    public static Metrics fromFont(OpenTypeFontFile font)
+    public static Layout layout(String markup, Metrics metrics, Options options)
+    public static List<Column> layoutColumns(String markup, double maxLengthEm, Metrics metrics, Options options)
+}
+public final class MsdfFontAtlas {
+    public record TextLayout(float[] instances, int count, float advancePx)
+    public static MsdfFontAtlas build(OpenTypeFontFile font, int[] codePoints, int atlasEmPx, double pxRange)
+    public MsdfGlyphGenerator.MsdfBitmap bitmap(); public int atlasEmPx(); public double pxRange(); public double maxEffectEm(); public boolean contains(int codePoint)
+    public TextLayout layout(String text, float penX, float penY, float emPx)
+}
+public final class MsdfFontRenderer implements AutoCloseable {       // GL-Kontext erforderlich
+    public static final String FRAGMENT_SHADER_GLSL
+    public record Style(float[] fillColor, float[] outlineColor, float outlineWidthEm, float[] shadowColor, float shadowOffsetXEm, float shadowOffsetYEm, float shadowSoftnessEm, float[] glowColor, float glowWidthEm) { public static Style fill(float r, float g, float b, float a) }
+    public MsdfFontRenderer(MsdfFontAtlas atlas, int maxGlyphs)
+    public int draw(String text, float x, float y, float scale, Style style, int viewportW, int viewportH)
+}
+```
+
+Ergänzungen (P1-Welle 29): `OpenTypeFontFile` liest `vhea`/`vmtx`/`VORG` (`hasVerticalMetrics`, `verticalAdvance`, `verticalOriginY`);
+`OpenTypeFontBuilder` schreibt sie (`setVerticalMetrics`, `setVertOriginY`); `MsdfTextGlRenderer` hat einen Konstruktor mit eigenem
+Fragment-Shader und `shader()`; `TypographyAndLayoutServices` schneidet Typewriter-Zeilen/-Rich-Text nur an Cluster-Grenzen und
+bricht Zeichenfolgen ohne Leerzeichen per UAX #14 um.

@@ -396,6 +396,11 @@ public final class OpenTypeFontFile {
     private final LayoutTable gsub;
     private final LayoutTable gpos;
     private final Map<Long, Integer> legacyKerning;
+    private int[] verticalAdvances;
+    private int[] topSideBearings;
+    private Map<Integer, Integer> vertOrigins = Map.of();
+    private int defaultVertOriginY;
+    private boolean hasVorg;
 
     private OpenTypeFontFile(byte[] data) {
         this.data = data;
@@ -411,6 +416,7 @@ public final class OpenTypeFontFile {
         this.advanceWidths = new int[numGlyphs];
         this.leftSideBearings = new int[numGlyphs];
         parseHmtx(numberOfHMetrics);
+        parseVertical();
         this.cmap = Collections.unmodifiableSortedMap(parseCmap());
         this.glyphClasses = parseGdef();
         this.gsub = hasTable("GSUB") ? parseLayout(table("GSUB"), true) : LayoutTable.empty();
@@ -481,6 +487,39 @@ public final class OpenTypeFontFile {
                 leftSideBearings[g] = pos + 2 <= hmtx.limit() ? hmtx.getShort(pos) : 0;
             }
             advanceWidths[g] = lastAdvance;
+        }
+    }
+
+    /** Liest {@code vhea}/{@code vmtx} (vertikale Vorschübe) und {@code VORG} (Ursprünge), falls vorhanden. */
+    private void parseVertical() {
+        if (!hasTable("vhea") || !hasTable("vmtx")) {
+            return;
+        }
+        int numberOfVMetrics = table("vhea").getShort(34) & 0xFFFF;
+        ByteBuffer vmtx = table("vmtx");
+        verticalAdvances = new int[numGlyphs];
+        topSideBearings = new int[numGlyphs];
+        int lastAdvance = 0;
+        for (int g = 0; g < numGlyphs; g++) {
+            if (g < numberOfVMetrics) {
+                lastAdvance = vmtx.getShort(g * 4) & 0xFFFF;
+                topSideBearings[g] = vmtx.getShort(g * 4 + 2);
+            } else {
+                int pos = numberOfVMetrics * 4 + (g - numberOfVMetrics) * 2;
+                topSideBearings[g] = pos + 2 <= vmtx.limit() ? vmtx.getShort(pos) : 0;
+            }
+            verticalAdvances[g] = lastAdvance;
+        }
+        if (hasTable("VORG")) {
+            ByteBuffer vorg = table("VORG");
+            defaultVertOriginY = vorg.getShort(4);
+            int count = vorg.getShort(6) & 0xFFFF;
+            Map<Integer, Integer> origins = new HashMap<>();
+            for (int i = 0; i < count; i++) {
+                origins.put(vorg.getShort(8 + i * 4) & 0xFFFF, (int) vorg.getShort(10 + i * 4));
+            }
+            vertOrigins = Collections.unmodifiableMap(origins);
+            hasVorg = true;
         }
     }
 
@@ -923,6 +962,47 @@ public final class OpenTypeFontFile {
      */
     public int numGlyphs() {
         return numGlyphs;
+    }
+
+    /**
+     * Gibt an, ob die Schrift vertikale Metriken ({@code vhea} und {@code vmtx}) enthält.
+     *
+     * @return {@code true}, wenn {@link #verticalAdvance(int)} aus {@code vmtx} gelesen wird
+     */
+    public boolean hasVerticalMetrics() {
+        return verticalAdvances != null;
+    }
+
+    /**
+     * Liefert den vertikalen Vorschub ({@code advanceHeight}) einer Glyphe; ohne {@code vmtx} gilt laut
+     * OpenType-Spezifikation {@code ascender - descender}.
+     *
+     * @param glyphId Glyph-ID
+     * @return Vorschub in Font-Einheiten
+     */
+    public int verticalAdvance(int glyphId) {
+        if (verticalAdvances == null || glyphId < 0 || glyphId >= numGlyphs) {
+            return ascender - descender;
+        }
+        return verticalAdvances[glyphId];
+    }
+
+    /**
+     * Liefert die y-Koordinate des vertikalen Ursprungs einer Glyphe (Abstand der Oberkante der Glyphzelle von
+     * der Grundlinie, y nach oben). Reihenfolge: {@code VORG}-Eintrag, {@code VORG}-Standardwert, sonst
+     * {@code topSideBearing + yMax} bei vorhandenem {@code vmtx}, sonst der Ascender.
+     *
+     * @param glyphId Glyph-ID
+     * @return vertikaler Ursprung in Font-Einheiten
+     */
+    public int verticalOriginY(int glyphId) {
+        if (hasVorg) {
+            return vertOrigins.getOrDefault(glyphId, defaultVertOriginY);
+        }
+        if (topSideBearings != null && glyphId >= 0 && glyphId < numGlyphs) {
+            return topSideBearings[glyphId] + outline(glyphId).yMax();
+        }
+        return ascender;
     }
 
     /**

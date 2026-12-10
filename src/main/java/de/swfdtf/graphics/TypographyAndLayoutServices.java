@@ -431,8 +431,15 @@ public final class TypographyAndLayoutServices {
             boolean cjkCharWrap = !fullText.contains(" ");
             List<String> lines = new ArrayList<>();
             if (cjkCharWrap) {
-                for (int i = 0; i < fullText.length(); i += maxCols) {
-                    lines.add(fullText.substring(i, Math.min(fullText.length(), i + maxCols)));
+                // #2629/#2630: UAX-#14-Umbruchstellen, Breite in Grapheme Clustern; überlange unteilbare Läufe
+                // werden an Clustergrenzen hart getrennt.
+                for (String wrapped : UnicodeLineBreaker.wrap(fullText, maxCols,
+                        part -> new GraphemeClusterCursor(part).clusterCount())) {
+                    GraphemeClusterCursor cursor = new GraphemeClusterCursor(wrapped);
+                    for (int c = 0; c < cursor.clusterCount(); c += maxCols) {
+                        int end = Math.min(cursor.clusterCount(), c + maxCols);
+                        lines.add(wrapped.substring(cursor.boundaryAt(c), cursor.boundaryAt(end)));
+                    }
                 }
             } else {
                 lines.addAll(wrapWithSoftHyphens(fullText, safeBoxW, charAdv));
@@ -469,7 +476,12 @@ public final class TypographyAndLayoutServices {
                     break;
                 }
                 int take = Math.min(line.length(), remaining);
-                out.add(line.substring(0, take));
+                // #2630: ein Grapheme Cluster (Emoji-ZWJ, Devanagari-Konjunkt) erscheint nur komplett
+                int safeTake = new GraphemeClusterCursor(line).snapDown(take);
+                out.add(line.substring(0, safeTake));
+                if (safeTake < take) {
+                    break;
+                }
                 remaining -= take;
                 if (remaining > 0) {
                     remaining--; // account for wrapped space boundary cleanly
@@ -652,10 +664,25 @@ public final class TypographyAndLayoutServices {
             if (richText == null || richText.isEmpty() || visibleChars <= 0) {
                 return "";
             }
+            // #2630: sichtbare Länge auf eine Grapheme-Cluster-Grenze des Klartexts abrunden
+            StringBuilder plain = new StringBuilder();
+            for (int k = 0; k < richText.length(); k++) {
+                char pc = richText.charAt(k);
+                int closeTag = pc == '{' ? richText.indexOf('}', k) : -1;
+                if (closeTag > k) {
+                    k = closeTag;
+                } else {
+                    plain.append(pc);
+                }
+            }
+            int allowedChars = new GraphemeClusterCursor(plain.toString()).snapDown(visibleChars);
+            if (allowedChars <= 0) {
+                return "";
+            }
             StringBuilder out = new StringBuilder();
             int plainCount = 0;
             int i = 0;
-            while (i < richText.length() && plainCount < visibleChars) {
+            while (i < richText.length() && plainCount < allowedChars) {
                 char c = richText.charAt(i);
                 if (c == '{') {
                     int close = richText.indexOf('}', i);

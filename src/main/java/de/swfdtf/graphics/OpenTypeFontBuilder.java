@@ -52,6 +52,8 @@ public final class OpenTypeFontBuilder {
     private final SortedMap<Integer, Integer> cmap = new TreeMap<>();
     private final Set<Integer> markGlyphs = new TreeSet<>();
     private final Map<LookupKey, LookupData> lookups = new LinkedHashMap<>();
+    private final Map<Integer, int[]> verticalMetrics = new TreeMap<>();
+    private final Map<Integer, Integer> vertOrigins = new TreeMap<>();
 
     /**
      * Erzeugt einen Builder; Glyphe 0 ({@code .notdef}) wird als Rechteckrahmen angelegt.
@@ -260,6 +262,32 @@ public final class OpenTypeFontBuilder {
     }
 
     /**
+     * Setzt vertikale Metriken einer Glyphe ({@code vmtx}); die Tabellen {@code vhea}/{@code vmtx} werden dann
+     * mit {@code ascender - descender} als Standardvorschub für alle übrigen Glyphen geschrieben.
+     *
+     * @param glyphId        Glyph-ID
+     * @param advanceHeight  vertikaler Vorschub in Font-Einheiten
+     * @param topSideBearing oberer Seitenabstand in Font-Einheiten
+     * @return dieser Builder
+     */
+    public OpenTypeFontBuilder setVerticalMetrics(int glyphId, int advanceHeight, int topSideBearing) {
+        verticalMetrics.put(glyphId, new int[] {advanceHeight, topSideBearing});
+        return this;
+    }
+
+    /**
+     * Setzt den vertikalen Ursprung einer Glyphe ({@code VORG}); nicht gesetzte Glyphen erhalten den Ascender.
+     *
+     * @param glyphId Glyph-ID
+     * @param originY y-Koordinate des vertikalen Ursprungs (y nach oben) in Font-Einheiten
+     * @return dieser Builder
+     */
+    public OpenTypeFontBuilder setVertOriginY(int glyphId, int originY) {
+        vertOrigins.put(glyphId, originY);
+        return this;
+    }
+
+    /**
      * Serialisiert die Schrift.
      *
      * @return TrueType-Datei
@@ -313,6 +341,27 @@ public final class OpenTypeFontBuilder {
             hmtx.u16(glyphs.get(g).advance()).u16(lsb[g]);
         }
         tables.put("hmtx", hmtx.toByteArray());
+        if (!verticalMetrics.isEmpty() || !vertOrigins.isEmpty()) {
+            int defaultAdvance = ascender - descender;
+            Bin vhea = new Bin();
+            vhea.u32(0x00011000).u16(ascender).u16(descender).u16(0).u16(defaultAdvance).u16(0).u16(0).u16(0)
+                    .u16(1).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(glyphs.size());
+            tables.put("vhea", vhea.toByteArray());
+            Bin vmtx = new Bin();
+            for (int g = 0; g < glyphs.size(); g++) {
+                int[] m = verticalMetrics.get(g);
+                vmtx.u16(m != null ? m[0] : defaultAdvance).u16(m != null ? m[1] : 0);
+            }
+            tables.put("vmtx", vmtx.toByteArray());
+        }
+        if (!vertOrigins.isEmpty()) {
+            Bin vorg = new Bin();
+            vorg.u16(1).u16(0).u16(ascender).u16(vertOrigins.size());
+            for (Map.Entry<Integer, Integer> e : vertOrigins.entrySet()) {
+                vorg.u16(e.getKey()).u16(e.getValue());
+            }
+            tables.put("VORG", vorg.toByteArray());
+        }
         tables.put("cmap", cmapTable(cmap));
         tables.put("name", nameTable(familyName));
         tables.put("post", postTable());

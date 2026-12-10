@@ -68,6 +68,10 @@ public final class TextTagParser {
      * @param gradientStartHex optional left/start gradient hex color, or {@code null}
      * @param gradientEndHex   optional right/end gradient hex color, or {@code null}
      * @param hyperlinkTarget  optional hyperlink target action string from {@code {a=...}}, or {@code null}
+     * @param otFeatures       optional OpenType feature list from {@code {ot=smcp,onum}} (see
+     *                         {@link FontFeatureSet#parse(String)}), or {@code null}
+     * @param axisSettings     optional variable-font axis list from {@code {axis=wght:650,wdth:90}} (see
+     *                         {@link VariationAxisSettings#parse(String)}), or {@code null}
      */
     public record TextStyle(
             boolean bold,
@@ -86,7 +90,9 @@ public final class TextTagParser {
             boolean jitter,
             String gradientStartHex,
             String gradientEndHex,
-            String hyperlinkTarget
+            String hyperlinkTarget,
+            String otFeatures,
+            String axisSettings
     ) {
         /** Default neutral text style with no active tags. */
         public static final TextStyle DEFAULT = new TextStyle(
@@ -106,8 +112,28 @@ public final class TextTagParser {
                 false,
                 null,
                 null,
+                null,
+                null,
                 null
         );
+
+        /**
+         * Liefert die aktiven OpenType-Features dieses Stils ({@code #2649}).
+         *
+         * @return Feature-Menge, nie {@code null}
+         */
+        public FontFeatureSet featureSet() {
+            return FontFeatureSet.parse(otFeatures);
+        }
+
+        /**
+         * Liefert die Variable-Font-Achsenwerte dieses Stils ({@code #2637}).
+         *
+         * @return Achsenwerte, nie {@code null}
+         */
+        public VariationAxisSettings axes() {
+            return VariationAxisSettings.parse(axisSettings);
+        }
 
         /**
          * Resolves the effective pixel font size given the layout's base font size.
@@ -559,6 +585,8 @@ public final class TextTagParser {
         private final Deque<Float> cpsStack = new ArrayDeque<>();
         private final Deque<GradientEntry> gradientStack = new ArrayDeque<>();
         private final Deque<String> hyperlinkStack = new ArrayDeque<>();
+        private final Deque<String> otStack = new ArrayDeque<>();
+        private final Deque<String> axisStack = new ArrayDeque<>();
 
         private int fastPrefixEndIndex = 0;
         private boolean hasNoWait = false;
@@ -608,7 +636,9 @@ public final class TextTagParser {
                     jitterDepth > 0,
                     grad != null ? grad.startHex() : null,
                     grad != null ? grad.endHex() : null,
-                    hyperlinkStack.peek()
+                    hyperlinkStack.peek(),
+                    otStack.peek(),
+                    axisStack.peek()
             );
         }
 
@@ -662,6 +692,10 @@ public final class TextTagParser {
                 case "image" -> handleInlineImage(arg);
                 case "a" -> handleNonBlankPush(hyperlinkStack, arg);
                 case "/a" -> popStack(hyperlinkStack, arg);
+                case "ot" -> handleNonBlankPush(otStack, arg);
+                case "/ot" -> popStack(otStack, arg);
+                case "axis" -> handleAxis(arg);
+                case "/axis" -> popStack(axisStack, arg);
 
                 case "wave" -> pushFlag(() -> waveDepth++);
                 case "/wave" -> arg == null && popFlag(() -> waveDepth = Math.max(0, waveDepth - 1));
@@ -702,6 +736,8 @@ public final class TextTagParser {
             cpsStack.clear();
             gradientStack.clear();
             hyperlinkStack.clear();
+            otStack.clear();
+            axisStack.clear();
             return true;
         }
 
@@ -762,6 +798,15 @@ public final class TextTagParser {
             }
             flushSpan();
             stack.push(arg);
+            return true;
+        }
+
+        private boolean handleAxis(String arg) {
+            if (arg == null || VariationAxisSettings.parse(arg).isEmpty()) {
+                return false;
+            }
+            flushSpan();
+            axisStack.push(arg);
             return true;
         }
 

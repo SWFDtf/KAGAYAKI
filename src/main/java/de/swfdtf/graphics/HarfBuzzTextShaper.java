@@ -65,6 +65,11 @@ public final class HarfBuzzTextShaper implements TextShaper {
     }
 
     @Override
+    public ShapedRun shape(String text, String script, Direction direction, FontFeatureSet features) {
+        return delegate.shape(text, script, direction, features);
+    }
+
+    @Override
     public String backendName() {
         return delegate.backendName();
     }

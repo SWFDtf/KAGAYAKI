@@ -119,7 +119,13 @@ public final class OpenTypeShaper implements TextShaper {
 
     @Override
     public ShapedRun shape(String text, String script, Direction direction) {
+        return shape(text, script, direction, FontFeatureSet.EMPTY);
+    }
+
+    @Override
+    public ShapedRun shape(String text, String script, Direction direction, FontFeatureSet features) {
         Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(features, "features");
         String scriptTag = script == null ? detectScript(text) : script;
         Direction dir = direction != null ? direction
                 : ("arab".equals(scriptTag) || "hebr".equals(scriptTag) ? Direction.RTL : Direction.LTR);
@@ -146,20 +152,21 @@ public final class OpenTypeShaper implements TextShaper {
         }
 
         if (indic) {
-            applyGsubFeatures(buffer, scriptTags, INDIC_GSUB);
+            applyGsubFeatures(buffer, scriptTags, featureList(INDIC_GSUB, features, INDIC_GSUB.size()));
             finalIndicReordering(buffer);
         } else if (arabic) {
             applyGsubFeatures(buffer, scriptTags, List.of("ccmp", "locl"));
             applyGsubFeatures(buffer, scriptTags, ARABIC_FORMS);
-            applyGsubFeatures(buffer, scriptTags, ARABIC_GSUB_TAIL);
+            applyGsubFeatures(buffer, scriptTags, featureList(ARABIC_GSUB_TAIL, features, 0));
         } else {
-            applyGsubFeatures(buffer, scriptTags, LATIN_GSUB);
+            applyGsubFeatures(buffer, scriptTags, featureList(LATIN_GSUB, features, 2));
         }
 
         for (Info info : buffer) {
             info.advance = font.isMark(info.glyph) ? 0 : font.advanceWidth(info.glyph);
         }
-        List<String> gposFeatures = indic ? INDIC_GPOS : DEFAULT_GPOS;
+        List<String> gposFeatures = featureList(indic ? INDIC_GPOS : DEFAULT_GPOS, features,
+                (indic ? INDIC_GPOS : DEFAULT_GPOS).size());
         boolean gposKern = font.lookupIndices(false, scriptTags, "kern").length > 0;
         for (String feature : gposFeatures) {
             for (int index : font.lookupIndices(false, scriptTags, feature)) {
@@ -171,7 +178,7 @@ public final class OpenTypeShaper implements TextShaper {
                 }
             }
         }
-        if (!gposKern) {
+        if (!gposKern && !features.isDisabled("kern")) {
             applyLegacyKerning(buffer);
         }
 
@@ -185,6 +192,29 @@ public final class OpenTypeShaper implements TextShaper {
             glyphs.add(new ShapedGlyph(info.glyph, info.cluster, info.advance, 0, info.xOffset, info.yOffset));
         }
         return new ShapedRun(glyphs, indic ? "dev2" : scriptTag, dir);
+    }
+
+    /**
+     * Bildet die wirksame Feature-Liste: Standard-Features ohne ausdrücklich deaktivierte, dazu die
+     * zusätzlich aktivierten Tags an der Einfügeposition (nach Filterung).
+     */
+    private static List<String> featureList(List<String> defaults, FontFeatureSet set, int insertAt) {
+        if (set.isEmpty()) {
+            return defaults;
+        }
+        List<String> out = new ArrayList<>();
+        for (String tag : defaults) {
+            if (!set.isDisabled(tag)) {
+                out.add(tag);
+            }
+        }
+        int at = Math.min(insertAt, out.size());
+        for (String tag : set.enabledTags()) {
+            if (!defaults.contains(tag)) {
+                out.add(at++, tag);
+            }
+        }
+        return out;
     }
 
     private static boolean continuesCluster(int cp) {
