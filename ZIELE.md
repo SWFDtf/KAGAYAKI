@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.774** offene Ziele (`[ ]`) (**427** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.771** offene Ziele (`[ ]`) (**430** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 19 | 173 |
-| `[P1]` | 417 | 335 | 752 |
+| `[P1]` | 420 | 332 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.448** | **4.774** | **6.222** |
+| **Summe** | **1.451** | **4.771** | **6.222** |
 
 ## Legende
 
@@ -4823,8 +4823,8 @@
 - [ ] **#4634** `[P1]` `de.swfdtf.graphics` — **Automatische Sync2-Barrierengenerierung (`BarrierPlanner`):** Leitet aus Ressourcenzuständen des Render-Graphen minimale `VkImageMemoryBarrier2`-Batches inklusive Layout-Transitionen und Split-Barrieren ab. *Akzeptanz:* Testgraph mit 30 Pässen erzeugt höchstens so viele Barrieren wie ein handoptimiertes Referenzskript und null Sync-Validation-Fehler.
 - [ ] **#4635** `[P1]` `de.swfdtf.graphics` — **Async-Compute-Queue-Überlappung (`AsyncComputeScheduler`):** Markiert Render-Graph-Pässe als `async` und plant sie auf eine separate Compute-Queue mit Timeline-Semaphore-Joins vor dem konsumierenden Pass. *Akzeptanz:* Partikel- und Luminanz-Pässe überlappen messbar; Frame-Zeit sinkt im Benchmark-Level um mindestens 8 %.
 - [ ] **#4636** `[P1]` `de.swfdtf.tools` — **Shader-Graph-Editor-Kern (`ShaderGraphDocument`):** Knotengraph-Datenmodell mit typisierten Ports (float1–4, Texture2D, Sampler), Zyklenprüfung und JSON-Serialisierung als `.kagshader`. *Akzeptanz:* Round-Trip-Test lädt und speichert 50 Beispielgraphen byte-identisch.
-- [ ] **#4637** `[P1]` `de.swfdtf.graphics` — **Shader-Graph-zu-GLSL/SPIR-V-Codegen (`ShaderGraphCompiler`):** Topologische Sortierung, Common-Subexpression-Elimination und Ausgabe eines GLSL-450-Fragments, das via `shaderc` zu SPIR-V kompiliert wird. *Akzeptanz:* Generierter Code für den PBR-Standardgraph kompiliert fehlerfrei und rendert pixelidentisch zum handgeschriebenen Shader.
-- [ ] **#4638** `[P1]` `de.swfdtf.graphics` — **Material-Instanz-System mit Parameter-Overrides (`MaterialInstance`):** Trennt Material-Template (Shader-Graph) von Instanzen mit überschriebenen Skalaren, Farben und Texturen, die in einem bindless Material-SSBO landen. *Akzeptanz:* 10 000 Instanzen eines Templates kosten genau eine Pipeline und einen SSBO-Upload pro geänderter Instanz.
+- [x] **#4637** `[P1]` `de.swfdtf.graphics` — **Shader-Graph-zu-GLSL/SPIR-V-Codegen (`ShaderGraphCompiler`):** Topologische Sortierung, Common-Subexpression-Elimination und Ausgabe eines GLSL-450-Fragments, das via `shaderc` zu SPIR-V kompiliert wird. *Akzeptanz:* Generierter Code für den PBR-Standardgraph kompiliert fehlerfrei und rendert pixelidentisch zum handgeschriebenen Shader.
+- [x] **#4638** `[P1]` `de.swfdtf.graphics` — **Material-Instanz-System mit Parameter-Overrides (`MaterialInstance`):** Trennt Material-Template (Shader-Graph) von Instanzen mit überschriebenen Skalaren, Farben und Texturen, die in einem bindless Material-SSBO landen. *Akzeptanz:* 10 000 Instanzen eines Templates kosten genau eine Pipeline und einen SSBO-Upload pro geänderter Instanz.
 - [ ] **#4639** `[P1]` `de.swfdtf.tools` — **Live-Material-Vorschaukugel im Studio (`MaterialPreviewViewport`):** Rendert das aktuell bearbeitete Material auf Kugel, Würfel oder Sprite-Quad mit HDRI-Auswahl und aktualisiert bei jeder Knotenänderung. *Akzeptanz:* Änderung eines Farbparameters erscheint im Vorschaufenster in unter 100 ms ohne Pipeline-Neuerstellung.
 - [ ] **#4640** `[P1]` `de.swfdtf.graphics` — **SPIR-V-Reflection für Descriptor-Layouts (`SpirvReflector`):** Liest Bindings, Push-Constant-Ranges und Specialization-Constants direkt aus dem SPIR-V-Binärformat ohne externe Bibliothek. *Akzeptanz:* Reflection von 40 Engine-Shadern stimmt mit `spirv-reflect`-Referenz-JSON vollständig überein.
 - [ ] **#4641** `[P1]` `de.swfdtf.graphics` — **Specialization-Constant-Permutationen (`SpecConstantVariantSet`):** Ersetzt Präprozessor-Varianten durch Specialization-Constants für Feature-Toggles wie Normal-Map, Alpha-Test und Schattenqualität. *Akzeptanz:* Anzahl der kompilierten SPIR-V-Module für das Standard-Material sinkt von 64 auf 1.
@@ -4833,7 +4833,7 @@
 - [ ] **#4644** `[P1]` `de.swfdtf.tools` — **Lightmap-UV-Auto-Unwrapper (`LightmapUvGenerator`):** Erzeugt überlappungsfreie zweite UV-Sets mit Chart-Segmentierung nach Normalenwinkel, Texel-Dichte-Ausgleich und Padding-Gutter. *Akzeptanz:* Unwrap von 100 Testmeshes ergibt null überlappende Charts und Atlas-Auslastung über 70 %.
 - [ ] **#4645** `[P1]` `de.swfdtf.tools` — **GPU-Frame-Capture-Viewer (`FrameCaptureInspector`):** Zeichnet einen Frame als Liste aller Pässe, Draws und Dispatches mit Ressourcen-Snapshots auf und erlaubt Klick-Inspektion von Attachments im Studio. *Akzeptanz:* Capture eines 200-Draw-Frames ist in unter 2 s verfügbar und zeigt jedes Attachment korrekt dekodiert an.
 - [ ] **#4646** `[P1]` `de.swfdtf.graphics` — **Ressourcen-Debugnamen und Command-Labels (`VkObjectNamer`):** Vergibt automatisch `vkSetDebugUtilsObjectNameEXT`-Namen für alle Images, Buffer und Pipelines sowie verschachtelte Command-Buffer-Labels pro Render-Graph-Pass. *Akzeptanz:* RenderDoc-Capture zeigt 100 % benannte Ressourcen und korrekt verschachtelte Pass-Hierarchie.
-- [ ] **#4647** `[P1]` `de.swfdtf.graphics` — **Bindless-Sampler-Deduplizierung (`SamplerCache`):** Hasht Sampler-Beschreibungen (Filter, Adressmodus, Anisotropie, Compare-Op) und hält höchstens 4000 Sampler-Objekte gemäß `maxSamplerAllocationCount`. *Akzeptanz:* Laden von 5000 Materialien erzeugt weniger als 64 eindeutige Sampler.
+- [x] **#4647** `[P1]` `de.swfdtf.graphics` — **Bindless-Sampler-Deduplizierung (`SamplerCache`):** Hasht Sampler-Beschreibungen (Filter, Adressmodus, Anisotropie, Compare-Op) und hält höchstens 4000 Sampler-Objekte gemäß `maxSamplerAllocationCount`. *Akzeptanz:* Laden von 5000 Materialien erzeugt weniger als 64 eindeutige Sampler.
 - [ ] **#4648** `[P1]` `de.swfdtf.graphics` — **Device-Lost-Erkennung und Recovery (`DeviceLostHandler`):** Fängt `VK_ERROR_DEVICE_LOST`, sichert Breadcrumb-Marker mit `VK_AMD_buffer_marker`/`NV_device_diagnostic_checkpoints` und versucht Neuinitialisierung oder GL-Fallback. *Akzeptanz:* Injizierter TDR-Fehler führt zu Crash-Report mit letztem Pass-Namen und automatischem Neustart des Renderers.
 - [ ] **#4649** `[P1]` `de.swfdtf.graphics` — **Buffer-Device-Address-Zugriffe (`DeviceAddressBuffer`):** Nutzt `VK_KHR_buffer_device_address`, um Vertex-, Instanz- und Material-Daten über 64-Bit-Zeiger in Shadern zu lesen (Vertex-Pulling). *Akzeptanz:* Renderer zeichnet Mesh-Szene ohne einen einzigen Vertex-Input-Binding-Eintrag mit identischem Ergebnis.
 - [ ] **#4650** `[P1]` `de.swfdtf.tools` — **Shader-Hot-Reload für Vulkan-Pipelines (`ShaderHotReloader`):** Beobachtet GLSL- und `.kagshader`-Dateien, kompiliert im Hintergrund neu und tauscht Pipelines nach Frame-Retire aus; Fehler bleiben mit alter Pipeline sichtbar im Problems-Panel. *Akzeptanz:* Speichern eines Shaders zeigt die Änderung in Fenster B in unter 300 ms ohne Frame-Drop.

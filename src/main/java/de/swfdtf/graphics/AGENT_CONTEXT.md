@@ -223,6 +223,24 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GpuFoliageInstancer` | `final class` | P1-Welle 30 (`#3837`): statische Instanzliste, Culling (Distanz, Frustum, Hi-Z) und LOD-Auswahl im Vertex-Shader, ein `glDrawArraysInstanced`; `beginFrame` (UBO), `draw`, `countVisible` (Diagnose), `frustumPlanes`. Kein Compute/MDI (GL 4.1). |
 | `TerrainSplatBlender` | `final class` | P1-Welle 30 (`#3835`): 8-Layer-Height-Blending (`blendWeights` CPU-Referenz) und GLSL (`VERTEX_SHADER_GLSL`, `FRAGMENT_SHADER_GLSL`, Modi PBR/Albedo/Gewichte). |
 | `GlTerrainSplatMaterial` | `final class` | P1-Welle 30 (`#3835`): Programm + Texturbindung (`GL_TEXTURE_2D_ARRAY` Albedo+Höhe, Normal/Roughness/AO, zwei Splat-Texturen), `bind`. |
+| `TransferStagingRing` (+ `CopyCommand`, `Phase`, `OwnershipTransfer`, `Upload`) | `final class` | P1-Welle 31 (`#4633`): direkter Ringpuffer, Upload nur auf der Transfer-Queue mit eigenem Timeline-Wert je Upload, `waitFor` für den konsumierenden Grafik-Submit, Release/Acquire-Barrieren bei verschiedenen Queue-Families; headless über `SimulatedQueue` (kein echtes Vulkan). |
+| `BarrierPlanner` (+ `Layout`, `Usage`, `Use`, `Pass`, `ImageBarrier`, `Kind`, `Command`, `Plan`) | `final class` | P1-Welle 31 (`#4634`): Sync2-Barrierenplanung je Image in Epochen (Look-ahead-Vereinigung der Leser, Layout-Transitionen, Split-Barrieren `SET_EVENT`/`WAIT_EVENTS`) plus unabhängiger Sync-Hazard-Prüfer `validate`. |
+| `AsyncComputeScheduler` (+ `QueueKind`, `PassDecl`, `Join`, `Segment`, `Schedule`, `Execution`) | `final class` | P1-Welle 31 (`#4635`): Pässe mit `async`-Markierung auf Compute-Queue, Segmente mit Timeline-Joins vor konsumierenden Pässen, `submit` auf `GpuQueue`s (headless `SimulatedQueue`). |
+| `ShaderGraphCompiler` (+ `Graph`, `Node`, `Type`, `Result`, `GraphException`) | `final class` | P1-Welle 31 (`#4637`): Shader-Graph → GLSL-450-Fragment (topologische Ordnung, CSE, Block `Params` + `sampler2D`), `toSpirv` über `glslc` (shaderc-CLI), `pbrStandardGraph`. |
+| `MaterialInstance` (+ `Template`, `Param`, `ParamKind`, `Sink`, `Store`) | `final class` | P1-Welle 31 (`#4638`): Template (Shader-Graph + Parameter-Layout) und Instanzen mit Copy-on-Write-Overrides im Material-SSBO-Spiegel; eine Pipeline je Shader, ein Upload je geänderter Instanz. |
+| `SpirvReflector` (+ `Reflection`, `Binding`, `DescriptorType`, `PushConstantRange`, `SpecConstant`, `SpecKind`, `SpirvFormatException`) | `final class` | P1-Welle 31 (`#4640`): liest Descriptor-Bindings, Push-Constant-Ranges und Specialization-Constants direkt aus SPIR-V (eigener Parser), deterministisches `toJson`. |
+| `SpecConstantVariantSet` (+ `Toggle`, `Type`, `ModuleCompiler`, `MapEntry`, `Specialization`) | `final class` | P1-Welle 31 (`#4641`): ein SPIR-V-Modul mit `layout(constant_id)`-Toggles statt 64 Präprozessor-Varianten (`standardMaterial`, `specialize` → `VkSpecializationInfo`-Layout, `compileAllPreprocessorVariants` als Baseline). |
+| `SimulatedSpirvCompiler` | `final class` | P1-Welle 31 (`#4641`): zählende Headless-`ModuleCompiler`-Referenz (kein echtes SPIR-V, kein `glslang`). |
+| `SamplerCache` (+ `Filter`, `MipmapMode`, `AddressMode`, `CompareOp`, `Description`, `Backend`) | `final class` | P1-Welle 31 (`#4647`): normalisierte Sampler-Beschreibungen (Anisotropie → Zweierpotenz) gehasht, ≤ `min(4000, maxSamplerAllocationCount)` Objekte, Rückfall auf ähnlichsten Sampler. |
+| `DebugUtilsBackend` / `SimulatedDebugUtils` (+ `LabelNode`) | `interface` / `final class` | P1-Welle 31 (`#4646`): `VK_EXT_debug_utils`-SPI (Objektnamen, Begin/End-Labels) und headless Referenz mit Label-Baum (`shape()`, `isBalanced()`). |
+| `VkObjectNamer` (+ `Scope`) | `final class` | P1-Welle 31 (`#4646`): benennt jedes erzeugte Objekt (generierter Name als Rückfall), `coverage`, verschachtelte Pass-Labels (`scope`, `labeled(PassExecutor)`). |
+| `BreadcrumbTrail` (+ `Backend`) | `final class` | P1-Welle 31 (`#4648`): Begin/End-Marker je Pass (`VK_AMD_buffer_marker` > `VK_NV_device_diagnostic_checkpoints` > CPU), `tracked(PassExecutor)`. |
+| `DeviceLostHandler` (+ `Status`, `Outcome`, `RendererControl`) / `DeviceLostReport` | `final class` / `record` | P1-Welle 31 (`#4648`): fängt `VK_ERROR_DEVICE_LOST`, schreibt Report (letzter Pass), Neuinitialisierung, dann GL-Fallback. |
+| `DeviceAddressBuffer` / `DeviceAddressSpace` | `final class` | P1-Welle 31 (`#4649`): simulierter 64-Bit-Adressraum (`VK_KHR_buffer_device_address`), `loadFloat/loadInt` über Zeiger. |
+| `VertexPulling` (+ `PointerBlock`) | `final class` | P1-Welle 31 (`#4649`): Vertex-Pulling-Layout, Push-Constant-Zeigerblock, `VERTEX_INPUT_BINDING_COUNT = 0`, GLSL (Vulkan-Referenz und GL 3.3 mit `samplerBuffer`). |
+| `GlVertexPullingRenderer` | `final class` | P1-Welle 31 (`#4649`): OpenGL-3.3/4.1-Pfad ohne Vertex-Attribute (Buffer-Texturen), pixelgleich zum Attributpfad (`gpuTest`). |
+| `LightmapBvh` | `final class` | P1-Welle 31 (`#4643`): Dreiecks-BVH (Median-Split, iterative Traversierung, `closestHit`, `occluded`, `closestHitBruteForce`). |
+| `PathTracedLightmapBaker` (+ `Surface`) | `final class` | P1-Welle 31 (`#4643`): CPU-Pfadtracer-Lightmapper (BVH, Russian Roulette, geschichtete Lichtproben, Sobol-Richtung, progressiv, `bakeUntil`, `cornellBox`, `relativeRmse`); kein Compute-Shader. |
 
 ## Öffentliche API-Signaturen
 
@@ -2091,3 +2109,107 @@ Hinweise: `GL 4.1` (macOS) hat weder Compute-Shader noch `glMultiDrawElementsInd
 verworfen (`glDrawTransformFeedback` blockiert die CPU für die GPU-Zeit). `LWJGL`-`float[]`-Overloads von `glTexSubImage2D` kopieren das ganze Array — bei häufigen
 kleinen Uploads direkte Puffer verwenden. Echte GPU-Tests: `TilemapChunkMeshBakerGpuTest`, `TerrainHoleMaskGpuTest`, `GeometryClipmapGpuTest`,
 `HeightmapNormalBakerGpuTest`, `GpuFoliageInstancerGpuTest`, `TerrainSplatBlenderGpuTest`.
+
+### P1-Welle 31 (Agent A): Transfer, Barrieren, Async-Compute, Shader-Graph, Material, Reflection (#4633, #4634, #4635, #4637, #4638, #4640)
+```java
+public final class TransferStagingRing implements AutoCloseable {
+    public interface CopyCommand { void copy(ByteBuffer ring, int offset, int size); }
+    public record OwnershipTransfer(Phase phase, int srcFamily, int dstFamily, Layout oldLayout, Layout newLayout)
+    public record Upload(long timelineValue, long offset, long size, OwnershipTransfer release, OwnershipTransfer acquire)
+    public TransferStagingRing(int capacity, int alignment, GpuQueue transferQueue, int transferFamily, int graphicsFamily)
+    public Upload upload(ByteBuffer data, CopyCommand copy)      // blockiert nur die CPU bei vollem Ring
+    public SemaphoreSubmitInfo waitFor(Upload... uploads); public TimelineSemaphore timeline(); public void waitIdle()
+    public long totalBytes(); public long cpuWaits(); public int capacity()
+}
+public final class BarrierPlanner {
+    public enum Layout { UNDEFINED, GENERAL, COLOR_ATTACHMENT, DEPTH_ATTACHMENT, DEPTH_READ_ONLY, SHADER_READ_ONLY, TRANSFER_SRC, TRANSFER_DST, PRESENT_SRC }
+    public enum Usage { TRANSFER_WRITE, TRANSFER_READ, COLOR_WRITE, DEPTH_WRITE, DEPTH_READ, FRAGMENT_SAMPLE, COMPUTE_SAMPLE, FRAGMENT_STORAGE_READ, COMPUTE_STORAGE_READ, COMPUTE_STORAGE_WRITE, PRESENT }
+    public record Use(String resource, Usage usage); public record Pass(String name, List<Use> uses) { static Pass of(String, Use...) }
+    public record ImageBarrier(String resource, long srcStage, long srcAccess, long dstStage, long dstAccess, Layout oldLayout, Layout newLayout)
+    public enum Kind { PIPELINE_BARRIER, SET_EVENT, WAIT_EVENTS }; public record Command(Kind kind, int beforePass, int event, List<ImageBarrier> barriers)
+    public record Plan(List<Command> commands) { int barrierCount(); int commandCount(); int splitCount() }
+    public static Plan plan(List<Pass> passes, Map<String, Usage> finalUsages)
+    public static List<String> validate(List<Pass> passes, Map<String, Usage> finalUsages, Plan plan)   // leer = keine Hazards
+}
+public final class AsyncComputeScheduler {
+    public enum QueueKind { GRAPHICS, COMPUTE }; public record PassDecl(String name, boolean async, Set<String> reads, Set<String> writes)
+    public record Join(QueueKind queue, long value); public record Segment(QueueKind queue, List<String> passes, List<Join> waits, long signal)
+    public record Schedule(List<Segment> segments) { List<String> passes(QueueKind q); int joinCount() }
+    public static Schedule plan(List<PassDecl> passes)
+    public static Execution submit(Schedule s, Map<String, Runnable> work, GpuQueue graphics, GpuQueue compute)
+    public static final class Execution { TimelineSemaphore timelineOf(QueueKind q); void awaitCompletion() }
+}
+public final class ShaderGraphCompiler {
+    public enum Type { FLOAT, VEC2, VEC3, VEC4 }; public record Node(int id); public static final class GraphException extends RuntimeException
+    public static final class Graph {   // Builder, dedupliziert nicht
+        Node constant(float...); Node input(String, Type); Node uniform(String, Type); Node sampler(String); Node sample(Node sampler, Node uv)
+        Node add/sub/mul/div/max/min(Node, Node); Node dot(Node, Node); Node normalize/negate/saturate(Node); Node pow(Node, Node); Node mix(Node, Node, Node)
+        Node swizzle(Node, String); Node compose(Node...); void output(String, Node /*vec4*/); int nodeCount()
+    }
+    public record Result(String glsl, List<Integer> order, int nodesReachable, int nodesEmitted, int variables)
+    public static Result compile(Graph g); public static Graph pbrStandardGraph()
+    public static Optional<Path> findGlslc(); public static byte[] toSpirv(String glsl) throws IOException   // glslc --target-env=vulkan1.2
+}
+public final class MaterialInstance {
+    public enum ParamKind { FLOAT, VEC2, VEC3, VEC4, COLOR, TEXTURE }; public record Param(String name, ParamKind kind, float[] defaults)
+    public static final class Template { Template(String name, ShaderGraphCompiler.Result shader, List<Param> params); int recordSize(); int offsetOf(String param) }
+    public interface Sink { void upload(long byteOffset, ByteBuffer data); }
+    public static final class Store {
+        Store(int maxSlots, int stride, Sink sink); int register(Template t) /* Pipeline-Id */; MaterialInstance instantiate(Template t)
+        int flush() /* Uploads: je Template-Standard 1, je geänderter Instanz 1 */; int pipelineCount(); long uploadCount(); long uploadedBytes(); ByteBuffer record(MaterialInstance m)
+    }
+    public MaterialInstance set(String param, float... v); public MaterialInstance setTexture(String param, int bindlessIndex); public int recordIndex(); public int pipelineId()
+}
+public final class SpirvReflector {
+    public enum DescriptorType { SAMPLER, COMBINED_IMAGE_SAMPLER, SAMPLED_IMAGE, STORAGE_IMAGE, UNIFORM_TEXEL_BUFFER, STORAGE_TEXEL_BUFFER, UNIFORM_BUFFER, STORAGE_BUFFER, INPUT_ATTACHMENT, ACCELERATION_STRUCTURE }
+    public record Binding(int set, int binding, DescriptorType type, int count /*0 = Runtime-Array*/, String name, int stages)
+    public record PushConstantRange(int offset, int size, int stages, String name); public enum SpecKind { BOOL, INT, UINT, FLOAT }
+    public record SpecConstant(int constantId, SpecKind kind, int bitWidth, long bits, String name) { Object defaultValue() }
+    public record Reflection(List<String> entryPoints, int stages, List<Binding> bindings, List<PushConstantRange> pushConstants, List<SpecConstant> specConstants) { String toJson() }
+    public static Reflection reflect(byte[] spirv); public static Reflection reflect(int[] words)   // SpirvFormatException bei ungültigem Modul
+}
+```
+Hinweise: Kein Typ dieser Welle spricht ein echtes Vulkan-Gerät an — `TransferStagingRing`/`AsyncComputeScheduler` laufen über die
+`SimulatedQueue`s des `TimelineFrameScheduler`, `BarrierPlanner.validate` ersetzt die Khronos-Sync-Validation nicht. `ShaderGraphCompiler` erzeugt den
+„vereinheitlichten“ Dialekt (nur `binding`, kein `set`), den `ShaderTranspiler` für OpenGL und Vulkan weiterverarbeitet. Echte GPU-Tests:
+`ShaderGraphCompilerGpuTest` (bitgleich zum handgeschriebenen Shader), `TransferStagingRingGpuTest` (glTexSubImage2D, integrierte GPU),
+`MaterialInstanceGpuTest` (glBufferSubData je geänderter Instanz; GL 4.1 hat keine SSBOs).
+
+### P1-Welle 31 (Agent B): Spec-Constants, Pfadtracer-Lightmapper, Debugnamen, Sampler-Cache, Device-Lost, Vertex-Pulling (#4641, #4643, #4646, #4647, #4648, #4649)
+```java
+public final class SpecConstantVariantSet {
+    public enum Type { BOOL, INT }; public record Toggle(String name, int constantId, Type type, int valueCount)
+    @FunctionalInterface public interface ModuleCompiler { long compile(String shaderName, String glslSource); }
+    public record MapEntry(int constantId, int offset, int size); public record Specialization(long module, List<MapEntry> entries, byte[] data, Map<String, Integer> values)
+    public SpecConstantVariantSet(String name, List<Toggle> toggles, String body, ModuleCompiler compiler); public static SpecConstantVariantSet standardMaterial(ModuleCompiler c)
+    public String source(); public long module(); public int variantCount(); public int compiledModuleCount(); public Specialization specialize(Map<String, Integer> values)
+    public List<Long> compileAllPreprocessorVariants(ModuleCompiler legacy); public int specializationCount()
+}
+public final class SamplerCache implements AutoCloseable {
+    public static final int MAX_SAMPLERS = 4000; public record Description(Filter minFilter, Filter magFilter, MipmapMode mipmapMode, AddressMode addressU, AddressMode addressV, AddressMode addressW, float maxAnisotropy, CompareOp compareOp) { public Description normalized() }
+    public interface Backend { long create(Description d); void destroy(long handle); }
+    public SamplerCache(Backend backend, int maxSamplerAllocationCount); public int acquire(Description d); public long handle(int index); public int uniqueCount(); public int limit(); public long requestCount(); public long fallbackCount()
+}
+public final class VkObjectNamer {
+    public VkObjectNamer(VulkanDevice device, DebugUtilsBackend backend); public long create(VulkanObjectType type, String nameOrNull); public void name(VulkanObjectType type, long handle, String nameOrNull)
+    public double coverage(ToIntFunction<VulkanObjectType> liveCount, VulkanObjectType... types); public Scope scope(String label); public FrameGraph2D.PassExecutor labeled(FrameGraph2D.PassExecutor inner); public int openDepth()
+}
+public final class DeviceLostHandler {
+    public enum Status { OK, RESTARTED, GL_FALLBACK, FAILED }; public record Outcome(Status status, DeviceLostReport report, Path reportFile)
+    public interface RendererControl { void reinitialize(); boolean activateGlFallback(); }
+    public DeviceLostHandler(Path crashDirectory, BreadcrumbTrail trail, RendererControl control, int maxRestartAttempts); public Outcome runFrame(Runnable frame); public static boolean isDeviceLost(Throwable t)
+}
+public final class BreadcrumbTrail { public enum Backend { AMD_BUFFER_MARKER, NV_CHECKPOINTS, CPU_SUBMISSION } public void begin(String pass); public void end(String pass); public FrameGraph2D.PassExecutor tracked(FrameGraph2D.PassExecutor inner) }
+public final class DeviceAddressSpace { public DeviceAddressSpace(VulkanDevice d) /* braucht BUFFER_DEVICE_ADDRESS */; public DeviceAddressBuffer allocate(int size); public float loadFloat(long address); public int loadInt(long address) }
+public final class VertexPulling { public static final int VERTEX_FLOATS = 8, INSTANCE_FLOATS = 20, MATERIAL_FLOATS = 4, VERTEX_INPUT_BINDING_COUNT = 0; public record PointerBlock(long vertices, long instances, long materials) { public byte[] toBytes() } }
+public final class GlVertexPullingRenderer implements AutoCloseable { public void upload(float[] vertices, int[] indices, float[] instances, float[] materials); public void draw(float[] viewProj, float[] light); public int enabledVertexAttributeCount() }
+public final class PathTracedLightmapBaker {
+    public PathTracedLightmapBaker(List<Surface> surfaces, int texelsPerSide, boolean russianRoulette, int maxDepth, int pathsPerSample, long seed)
+    public static List<Surface> cornellBox(); public void accumulate(int samples); public int bakeUntil(double targetRelativeStdError, int batch, int maxSpp); public float[] image(); public static double relativeRmse(float[] image, float[] reference)
+}
+```
+Hinweise: Kein echtes Vulkan im Build — `SpecConstantVariantSet`/`VkObjectNamer`/`DeviceLostHandler`/`DeviceAddressSpace` arbeiten gegen headless
+Referenzen (`SimulatedSpirvCompiler`, `SimulatedDebugUtils`, `HeadlessVulkanDriver`); weder echtes SPIR-V noch RenderDoc-Capture noch echtes TDR.
+`PathTracedLightmapBaker` läuft auf der CPU (OpenGL 4.1 kennt keine Compute-Shader); `Test`-Referenzbild `cornell_box_reference.bin` (16384 × 4 Pfade).
+`GlVertexPullingRenderer` (GL 3.3, Buffer-Texturen) und `SamplerCache` mit echten `glGenSamplers`-Objekten sind per `gpuTest` belegt
+(`GlVertexPullingGpuTest`, `SamplerCacheGpuTest`).

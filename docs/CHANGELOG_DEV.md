@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 31] graphics: Transfer-Ring, Barrieren-Planer, Async-Compute, Shader-Graph, Material-Instanzen, SPIR-V-Reflection, Spec-Constants, Lightmap-Baker, Debug-Namen, Sampler-Cache, Device-Lost, Vertex-Pulling (#4637, #4638, #4647)
+
+* **graphics**: Erledigt sind `ShaderGraphCompiler` (generierter PBR-Shader auf Apple M3 bitidentisch zum handgeschriebenen; SPIR-V über `glslc`, gerendert wird das transpilierte GLSL), `MaterialInstance` (10.000 Instanzen, 1 Pipeline, 1 Upload je geänderter Instanz) und `SamplerCache` (5000 Materialien, 23 Sampler).
+* Teilweise, bleiben offen: `#4633`, `#4634`, `#4635` (`TransferStagingRing`, `BarrierPlanner`, `AsyncComputeScheduler`: nur simulierte Queues, eigener Replay-Prüfer statt Khronos-Layer), `#4640` (`SpirvReflector`: 33 statt 40 Shader, keine spirv-reflect-Referenz), `#4641`, `#4646`, `#4648`, `#4649` (simuliert bzw. OpenGL statt Vulkan), `#4643` (`PathTracedLightmapBaker` auf der CPU statt Compute-Shader; < 1 % RMSE nur mit 4 Pfaden je Sample, Referenz stammt vom selben Baker).
+* Für echtes Vulkan nötig, nicht eingebaut: `lwjgl-vulkan` und `lwjgl-shaderc` 3.3.6.
+
+---
+
 ## [P1-Welle 30] graphics: Tilemap-Greedy-Mesh, Heightmap-Pipeline, Terrain-Splatting, Clipmaps, Foliage, Terrain-Löcher, Portal-Clipping, Lichtsonden (#3831, #3834–#3837, #3839, #3844, #3850)
 
 * **graphics**: `TilemapChunkMeshBaker`, `HeightmapLoader`/`HeightmapNormals`/`GlHeightmapNormalBaker`, `TerrainSplatBlender`/`GlTerrainSplatMaterial` (8 PBR-Layer, 1440p, bilinear), `GeometryClipmap`/`GlGeometryClipmap` (Median 13 µs Upload), `GpuFoliageInstancer` (250.000 Büschel, 22 µs CPU-Dispatch), `TerrainHoleMask` (+ Physik: `HeightfieldShape.setHoleCells`, dreiecksweise `SceneQuery.castBody`), `PortalFrustumClipper`/`PortalStencilPass`, `LightProbeScene`/`Grid`/`Baker`/`GlBaker` (8192 Probes ≈ 20 ms).
