@@ -167,6 +167,17 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `BoxProjectedProbes` (+ `Probe`, `Tracer`, `Capture`) | `final class` | P1-Welle 27 (`#1635`): parallax-korrigierte Box-Projected-Reflection-Probes — `parallaxCorrect` (Strahl gegen Proxy-AABB), glatte Proxy-Gewichte (`weight`, `weights` mit Fallback-Anteil), `capture` einer Cubemap mit Trefferstrecke, `reflection` über überlappende Probes. |
 | `SplitSumIbl` (+ `EnvSampler`, `PrefilteredCube`, `GlUpload`) | `final class` | P1-Welle 27 (`#1636`): Split-Sum-PBR — GGX-importance-gesampelte Specular-Mipmaps (`prefilter`), `RG16F`-DFG-Tabelle (`buildDfgLut`, Hammersley), Energiekompensation der Mehrfachstreuung (`specular`), GLSL `splitSumSpecular`; `GlUpload` lädt `RG16F`-LUT und `RGB16F`-Cubemap. |
 | `TemporalAntiAliasing` (+ `Params`, `GlPass`) | `final class` | P1-Welle 27 (`#1637`): TAA mit Halton-(2,3)-Jitter (`jitter`, `applyJitter`), Velocity-Reprojektion (Catmull-Rom) und YCoCg-Variance-Clipping (`resolve`, GLSL-Pendant als `GlPass`). |
+| `HdrAutoExposurePipeline` | `final class` | P1-Welle 28 (`#1647`): 64-Bin-Log2-Luminanzhistogramm (`buildHistogram`, `binOf`), Ziel-EV, exponentielle Augen-Adaption mit `adaptSpeed` (framerate-unabhängig), AgX-Tone-Mapping über `ToneMappingPass` (`toneMap`). |
+| `PortalSectorCuller` (+ `Aabb`, `Result`) | `final class` | P1-Welle 28 (`#1648`): Sektoren, Meshes und rechteckige Portale (`setPortalOpen` für Türen); rekursive Frustum-Beschneidung durch Portale (`cull`), Zyklenschutz, Tiefenlimit. |
+| `ContactShadowPass` | `final class` | P1-Welle 28 (`#1651`): 8-Schritt-Micro-Raymarch im linearen Tiefenpuffer Richtung Hauptlicht (`visibility`, `render`), GLSL `FRAGMENT_GLSL` (GPU-Test: `ContactShadowPassGpuTest`). |
+| `UiDrawListCompiler` (+ `Item`, `Scissor`, `Batch`, `DrawList`, `DrawBackend`) | `final class` | P1-Welle 28 (`#1831`): sortiert UI-Quads/Glyphs/Vektoren nach Z-Layer, Scissor, Atlas-ID und erzeugt Vertex-/Indexpuffer plus `DrawElementsIndirectCommand`s; ein Multi-Draw je Zustandsgruppe (`compile`, `submit`). |
+| `RoundedScissorStack` (+ `Clip`) | `final class` | P1-Welle 28 (`#1832`): unbegrenzt tiefer Stack aus Scissor-Rechtecken mit Eckenradius; Hardware-Scissor (`scissor`) plus Fragment-Shader-Maske `FRAGMENT_GLSL` über Datentextur (`shaderData`), CPU-Referenz `containsPixel` (GPU-Test: `RoundedScissorStackGpuTest`). |
+| `ScreenSpaceReflections` (+ `Camera`, `Ray`, `Hit`, `GlPass`) | `final class` | P1-Welle 28 (`#1638`): SSR mit Hi-Z-Raymarching — Bildschirmraum-Strahl (`setup`, linear in Pixel und `1/z`) wird adaptiv durch die Nächste-Tiefe-Pyramide (`HiZPyramid` mit `REVERSED_Z` über linearer Tiefe) marschiert (`trace`, exakter Schnitt, keine Treppenstufen), `confidence` blendet an Bildrand/Verdeckung weich aus, `blend` mischt auf `BoxProjectedProbes`, `temporal` = TAA-Resolve; GLSL `TRACE_GLSL`, GPU-Pass `GlPass`. |
+| `FramingTransposer` (+ `Settings`) | `final class` | P1-Welle 28 (`#1639`): Cinemachine-artiger Framing-Transposer — Dead-Zone (Kamera bitgenau unverändert), gedämpfte Soft-Zone (`1−e^(−dt/damping)`), harte Klemmung außerhalb der Soft-Zone, geschwindigkeitsbasierte Look-Ahead-Prädiktion; arbeitet auf `VirtualCamera.State`. |
+| `TargetGroupFraming` (+ `Member`, `Sphere`, `Settings`, `Mode`) | `final class` | P1-Welle 28 (`#1640`): TargetGroup-Kamera — gewichtete Bounding-Sphere (`boundingSphere`), exakt je Akteur gelöster Abstand/FOV für den Safe-Frame (`DOLLY`/`FOV`), Vergrößern sofort, Verkleinern gedämpft; `saturated()` bei erreichten Grenzen. |
+| `DitheredLodCrossfade` (+ `Selection`) | `final class` | P1-Welle 28 (`#1641`): Screen-Door-LOD-Crossfade mit 4×4-Bayer — `keepNear`/`keepFar` sind komplementär, `select` liefert Stufen und Übergang `t` über das Band um die LOD-Grenze; GLSL `FRAGMENT_GLSL` (`ditherKeep`). |
+| `PointLightShadowAtlas` (+ `Light`, `Settings`, `Tile`, `Entry`, `Result`) | `final class` | P1-Welle 28 (`#1645`): fester 4096×4096-Atlas für Punktlicht-Cubemaps — 6 Kacheln je Licht (512/256/128 px nach Entfernung), Herabstufung der fernsten Lichter statt Überlauf, ausgerichtete Packung auf 128-px-Raster (`allocate`), `atlasTexel` für den Zugriff. |
+| `SpriteNormalRimLighting` (+ `Params`, `Light`, `Sprite`, `GlPass`) | `final class` | P1-Welle 28 (`#1646`): 2.5D-Sprite-Beleuchtung mit Tangent-Space-Normal-Map, Emissive-Maske und tiefengeprüftem Rim aus 3D-Punktlichtern (`render` als CPU-Referenz, GLSL `FRAGMENT_SHADER_GLSL`, GPU-Pass `GlPass`). |
 
 ## Öffentliche API-Signaturen
 
@@ -1763,5 +1774,64 @@ public final class TemporalAntiAliasing {
     public static double halton(int index, int base); public static double[] jitter(int frame, int sampleCount); public static void applyJitter(float[] proj, double jx, double jy, int w, int h)
     public static float[] resolve(float[] current, float[] history, float[] velocity, int w, int h, Params p)
     public static final class GlPass implements AutoCloseable { public void render(int currentTex, int historyTex, int velocityTex, int w, int h, Params p, int targetFbo) }
+}
+public final class HdrAutoExposurePipeline {
+    public static final int BINS = 64
+    public HdrAutoExposurePipeline(double minEv, double maxEv, double adaptSpeed); public HdrAutoExposurePipeline(double minEv, double maxEv, double adaptSpeed, double compensationEv, ToneMappingPass toneMapper)
+    public int binOf(double lum); public int[] buildHistogram(float[] rgb, int stride, int pixelCount); public double targetEvOf(int[] hist); public double update(int[] hist, double dt); public double adapt(float[] rgb, int stride, int pixelCount, double dt)
+    public double[] toneMap(double r, double g, double b); public double currentEv(); public double targetEv(); public double exposureMultiplier()
+}
+public final class PortalSectorCuller {
+    public record Aabb(double minX, double minY, double minZ, double maxX, double maxY, double maxZ); public record Result(int cameraSector, List<List<String>> visibleMeshes)
+    public int addSector(String id, Aabb bounds); public void addMesh(int sector, String id, Aabb bounds); public int addPortal(int a, int b, double[][] corners); public void setPortalOpen(int portal, boolean open)
+    public Result cull(Matrix4f viewProjection, double eyeX, double eyeY, double eyeZ)
+}
+public final class ContactShadowPass {
+    public static final int STEPS = 8; public static final String FRAGMENT_GLSL
+    public ContactShadowPass(double rayLength, double pixelsPerUnit, double bias, double thickness, double strength)
+    public double visibility(float[] depth, int w, int h, int x, int y, double dirX, double dirY, double dirDepth); public float[] render(float[] depth, int w, int h, double dirX, double dirY, double dirDepth)
+}
+public final class UiDrawListCompiler {
+    public enum Kind { QUAD, GLYPH, VECTOR }; public record Scissor(int x, int y, int w, int h); public record Item(Kind kind, int zLayer, Scissor scissor, int atlasId, float[] vertices, int[] indices) { public static Item rect(Kind kind, int zLayer, Scissor scissor, int atlasId, float x, float y, float w, float h, float... rgba) }
+    public record Batch(int zFrom, int zTo, Scissor scissor, int atlasId, int firstCommand, int commandCount); public record DrawList(float[] vertices, int[] indices, int[] commands, List<Batch> batches) { public int drawCalls() }
+    public DrawList compile(List<Item> items); public void submit(DrawList list, DrawBackend backend)
+}
+public final class RoundedScissorStack {
+    public record Clip(int x, int y, int w, int h, float radius) { public boolean contains(double px, double py) }; public static final String FRAGMENT_GLSL
+    public void push(Clip clip); public Clip pop(); public int depth(); public int[] scissor(); public boolean containsPixel(int x, int y); public List<Clip> shaderClips(); public float[] shaderData()
+}
+public final class ScreenSpaceReflections {
+    public static final int DEFAULT_MAX_STEPS = 192; public static final double DEFAULT_THICKNESS = 0.3; public static final String TRACE_GLSL, FRAGMENT_SHADER_GLSL
+    public record Camera(int width, int height, double tanHalfY, double near) { public double tanHalfX(); public double[] project(Vec3 v); public Vec3 unproject(double x, double y, double depth) }
+    public record Ray(double x0, double y0, double k0, double x1, double y1, double k1); public record Hit(boolean hit, double x, double y, double depth, double s, int steps)
+    public static Ray setup(Camera cam, Vec3 origin, Vec3 direction, double maxDistance); public static Hit trace(HiZPyramid nearest, Ray ray, double thickness, int maxSteps)
+    public static double confidence(Camera cam, Hit hit); public static double[] blend(double[] ssr, double confidence, double[] probe); public static double[] sampleBilinear(float[] rgb, int w, int h, double x, double y)
+    public static float[] temporal(float[] current, float[] history, float[] velocity, int w, int h)
+    public static final class GlPass implements AutoCloseable { public void render(int hizTexture, int levels, Camera cam, float[] normal, float thickness, int maxSteps, float maxDist, float far) }
+}
+public final class FramingTransposer {
+    public record Settings(double deadHalfWidth, double deadHalfHeight, double softHalfWidth, double softHalfHeight, double dampingX, double dampingY, double aspect, double lookAheadTime, double lookAheadSmoothing, double maxLookAhead)
+    public FramingTransposer(Settings settings, VirtualCamera.State initial); public VirtualCamera.State state(); public double[] screenPosition(Vec3 point); public VirtualCamera.State update(Vec3 target, double dt)
+}
+public final class TargetGroupFraming {
+    public enum Mode { DOLLY, FOV }; public record Member(Vec3 position, double weight, double radius); public record Sphere(Vec3 center, double radius)
+    public record Settings(Mode mode, Quat rotation, double aspect, double safeFrame, double minDistance, double maxDistance, double baseFov, double minFov, double maxFov, double shrinkDamping)
+    public TargetGroupFraming(Settings settings, double aperture); public static Sphere boundingSphere(List<Member> members); public VirtualCamera.State update(List<Member> members, double dt)
+    public double distance(); public double fovDegrees(); public boolean saturated()
+}
+public final class DitheredLodCrossfade {
+    public static final String FRAGMENT_GLSL; public record Selection(int lodA, int lodB, double t) { public boolean blending() }
+    public static double threshold(int x, int y); public static boolean keepNear(int x, int y, double t); public static boolean keepFar(int x, int y, double t); public static Selection select(double distance, double[] boundaries, double bandHalfFraction)
+}
+public final class PointLightShadowAtlas {
+    public static final int ATLAS_SIZE = 4096, MIN_TILE = 128, GRID = 32, FACES = 6; public record Light(int id, Vec3 position); public record Settings(double nearDistance, double midDistance)
+    public record Tile(int x, int y, int size) { public double[] uvRect() }; public record Entry(int lightId, int tileSize, List<Tile> faces); public record Result(List<Entry> entries, List<Integer> unshadowed, long usedPixels)
+    public static Result allocate(List<Light> lights, Vec3 camera, Settings settings); public static double[] atlasTexel(Entry entry, double dx, double dy, double dz)
+}
+public final class SpriteNormalRimLighting {
+    public static final int MAX_LIGHTS = 4; public static final String FRAGMENT_SHADER_GLSL; public record Params(double ambient, double rimPower, double rimIntensity, double rimDepthRange, int rimReach) { public static Params defaults(); public Params withRimIntensity(double i) }
+    public record Light(Vec3 position, float r, float g, float b, double radius); public record Sprite(int width, int height, float[] albedo, float[] normal, float[] emissive, double pixelsPerUnit, double depth)
+    public static float[] render(Sprite sprite, List<Light> lights, float[] sceneDepth, Params params)
+    public static final class GlPass implements AutoCloseable { public void render(int albedoTex, int normalTex, int emissiveTex, int depthTex, Sprite sprite, List<Light> lights, Params params) }
 }
 ```

@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 28] graphics: SSR, Kamera-Framing, LOD-Crossfade, Punktlicht-Atlas, Rim-Light, HDR-Auto-Exposure, Portal-Culling, WBOIT-Bänder, Contact-Shadows, Rounded-Scissor (#1638–#1641, #1645–#1648, #1650, #1651, #1832)
+
+* **graphics**: `ScreenSpaceReflections` (Hi-Z-Raymarch), `FramingTransposer`, `TargetGroupFraming`, `DitheredLodCrossfade`, `PointLightShadowAtlas`, `SpriteNormalRimLighting`, `HdrAutoExposurePipeline`, `PortalSectorCuller`, `ContactShadowPass`, `RoundedScissorStack`; `#1650` über `WboitCrossingBandsTest` (nutzt `WboitPass`). GPU-Tests auf Apple M3.
+* Offen: `#1831` (`UiDrawListCompiler` zählt 6 Draw-Calls am `DrawBackend`, aber echtes Multi-Draw-Rendering braucht GL 4.3/Vulkan; hier nur Compiler-Ebene).
+
+---
+
 ## [P1-Welle 27] graphics: LUT-Grading, WBOIT, Hi-Z, PCSS, Deferred-Hybrid, PDO, Billboard-Schatten, Froxel-Fog, Box-Probes, Split-Sum-IBL, TAA (#1449, #1450, #1628–#1637)
 
 * **graphics**: `CubeLut3DPass`, `WboitPass`, `HiZPyramid`/`HiZOcclusionCuller`, `PcssShadow`, `DeferredHybridPath`/`PbrLighting`/`GBufferPacking`, `SpritePixelDepthOffset`, `BillboardShadowProxy`, `FroxelVolumetricFog` (0,78 ms best-of-50 auf M3), `BoxProjectedProbes`, `SplitSumIbl` (mit Mehrfachstreuungs-Kompensation für den White-Furnace-Test), `TemporalAntiAliasing`; GPU-Tests auf Apple M3.
