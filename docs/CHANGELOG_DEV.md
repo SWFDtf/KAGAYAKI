@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 30] graphics: Tilemap-Greedy-Mesh, Heightmap-Pipeline, Terrain-Splatting, Clipmaps, Foliage, Terrain-Löcher, Portal-Clipping, Lichtsonden (#3831, #3834–#3837, #3839, #3844, #3850)
+
+* **graphics**: `TilemapChunkMeshBaker`, `HeightmapLoader`/`HeightmapNormals`/`GlHeightmapNormalBaker`, `TerrainSplatBlender`/`GlTerrainSplatMaterial` (8 PBR-Layer, 1440p, bilinear), `GeometryClipmap`/`GlGeometryClipmap` (Median 13 µs Upload), `GpuFoliageInstancer` (250.000 Büschel, 22 µs CPU-Dispatch), `TerrainHoleMask` (+ Physik: `HeightfieldShape.setHoleCells`, dreiecksweise `SceneQuery.castBody`), `PortalFrustumClipper`/`PortalStencilPass`, `LightProbeScene`/`Grid`/`Baker`/`GlBaker` (8192 Probes ≈ 20 ms).
+* Simuliert, bewusst offen: `#4628`, `#4629`, `#4631`, `#4632` (Pipeline-Cache, Pipeline-Library, Debug-Messenger, Swapchain: SPI + simulierter Treiber `PipelineBackend`/`SwapchainDriver`; echtes Vulkan bräuchte `org.lwjgl:lwjgl-vulkan` 3.3.6, MoltenVK liegt lokal).
+* Grenzen: `#3835` nur mit bilinearer Mip-Filterung unter 1,8 ms (Marge dünn); `#3834`/`#3837` ohne Compute/MDI (GL 4.1).
+
+---
+
 ## [P1-Welle 29] graphics: MSDF-Fonts, Grapheme-Cursor, Vertikaltext, Font-Cascade, Variable Fonts, Glyph-Atlas, OT-Features, Farb-Glyphen, Physik-Debug-Overlay (#1847, #2630, #2632, #2633, #2636, #2637, #2647, #2649, #2651, #3650)
 
 * **graphics**: `MsdfFontAtlas`/`MsdfFontRenderer`, `GraphemeClusterCursor`, `VerticalTextLayout` (+ vhea/vmtx/VORG, Tatechuyoko), `FontCascadeResolver`, `VariableFont`/`VariableGlyphCache`, `GlyphAtlas` (R8/RGBA8, LRU, < 64 MiB), `FontFeatureSet` (`{ot=...}`), `ColorGlyphDecoder`/`ColorTextBatch`, `DebugLineBuffer`/`PhysicsDebugRenderer` (0,61–0,65 ms für 5.000 Collider auf M3). `UnicodeLineBreaker` (UAX #14) mit Tabellen `unicode/*.txt` (einmalig aus ICU 76 erzeugt; ICU ist keine Abhängigkeit).

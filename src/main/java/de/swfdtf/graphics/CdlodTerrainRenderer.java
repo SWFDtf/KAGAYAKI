@@ -29,6 +29,10 @@ public final class CdlodTerrainRenderer {
     private final CdlodTerrain terrain;
     private final int drawProgram;
     private final int captureProgram;
+    private int holeProgram;
+    private int holeTexture;
+    private TerrainHoleMask holeMask;
+    private int holeVersion = -1;
     private final int heightTexture;
     private final int[] vaos = new int[2];
     private final int[] vertexBuffers = new int[2];
@@ -47,8 +51,8 @@ public final class CdlodTerrainRenderer {
      */
     public CdlodTerrainRenderer(CdlodTerrain terrain) {
         this.terrain = Objects.requireNonNull(terrain, "terrain");
-        drawProgram = link(null);
-        captureProgram = link(new String[] {"gl_Position"});
+        drawProgram = link(CdlodTerrain.FRAGMENT_SHADER_GLSL, null);
+        captureProgram = link(CdlodTerrain.FRAGMENT_SHADER_GLSL, new String[] {"gl_Position"});
         TerrainHeightmap hm = terrain.heightmap();
         float[] heights = hm.toArray();
         float min = Float.POSITIVE_INFINITY;
@@ -95,9 +99,9 @@ public final class CdlodTerrainRenderer {
         captureBuffer = GL15.glGenBuffers();
     }
 
-    private static int link(String[] feedbackVaryings) {
+    private static int link(String fragmentSource, String[] feedbackVaryings) {
         int vs = compile(GL20.GL_VERTEX_SHADER, CdlodTerrain.VERTEX_SHADER_GLSL);
-        int fs = compile(GL20.GL_FRAGMENT_SHADER, CdlodTerrain.FRAGMENT_SHADER_GLSL);
+        int fs = compile(GL20.GL_FRAGMENT_SHADER, fragmentSource);
         int program = GL20.glCreateProgram();
         GL20.glAttachShader(program, vs);
         GL20.glAttachShader(program, fs);
@@ -142,6 +146,53 @@ public final class CdlodTerrainRenderer {
         if (range >= 0) {
             GL20.glUniform2f(range, heightMin, heightMax);
         }
+        if (program == holeProgram) {
+            uploadHoleMask();
+            GL13.glActiveTexture(GL13.GL_TEXTURE1);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, holeTexture);
+            GL20.glUniform1i(GL20.glGetUniformLocation(program, "uHoleMask"), 1);
+            GL20.glUniform2i(GL20.glGetUniformLocation(program, "uHoleCells"), holeMask.cellsX(),
+                    holeMask.cellsZ());
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        }
+    }
+
+    private void uploadHoleMask() {
+        if (holeVersion == holeMask.version()) {
+            return;
+        }
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, holeTexture);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R32UI, holeMask.wordsX(), holeMask.cellsZ(), 0,
+                GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_INT, holeMask.words());
+        holeVersion = holeMask.version();
+    }
+
+    /**
+     * Aktiviert eine Lochmaske ({@code #3839}): Fragmente in markierten Zellen werden verworfen, Nachbarzellen bleiben
+     * unverändert. Spätere Änderungen an der Maske werden beim nächsten {@link #draw} hochgeladen.
+     *
+     * @param mask Maske mit {@code samplesX - 1} × {@code samplesZ - 1} Zellen oder {@code null} zum Abschalten
+     * @throws IllegalArgumentException wenn die Zellzahl nicht zur Höhenkarte passt
+     */
+    public void setHoleMask(TerrainHoleMask mask) {
+        if (mask != null) {
+            TerrainHeightmap hm = terrain.heightmap();
+            if (mask.cellsX() != hm.samplesX() - 1 || mask.cellsZ() != hm.samplesZ() - 1) {
+                throw new IllegalArgumentException("Lochmaske passt nicht zur Höhenkarte");
+            }
+            if (holeProgram == 0) {
+                holeProgram = link(TerrainHoleMask.FRAGMENT_SHADER_GLSL, null);
+                holeTexture = GL11.glGenTextures();
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, holeTexture);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL13.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL13.GL_CLAMP_TO_EDGE);
+            }
+        }
+        holeMask = mask;
+        holeVersion = -1;
     }
 
     private static List<List<CdlodTerrain.SelectedNode>> split(List<CdlodTerrain.SelectedNode> selection,
@@ -166,7 +217,8 @@ public final class CdlodTerrainRenderer {
      */
     public int draw(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ,
                     float[] viewProjection) {
-        bindUniforms(drawProgram, camX, camY, camZ, viewProjection);
+        int program = holeMask == null ? drawProgram : holeProgram;
+        bindUniforms(program, camX, camY, camZ, viewProjection);
         List<List<CdlodTerrain.SelectedNode>> groups = split(selection, meshQuads[0]);
         int drawCalls = 0;
         for (int m = 0; m < 2; m++) {
@@ -268,6 +320,10 @@ public final class CdlodTerrainRenderer {
     public void dispose() {
         GL20.glDeleteProgram(drawProgram);
         GL20.glDeleteProgram(captureProgram);
+        if (holeProgram != 0) {
+            GL20.glDeleteProgram(holeProgram);
+            GL11.glDeleteTextures(holeTexture);
+        }
         GL11.glDeleteTextures(heightTexture);
         GL30.glDeleteVertexArrays(vaos);
         GL15.glDeleteBuffers(vertexBuffers);

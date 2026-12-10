@@ -196,6 +196,33 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `ColorTextBatch` | `final class` | P1-Welle 29 (`#2651`): Text- und Farb-Emoji-Batch über einen `RGBA8`-`GlyphAtlas`; ein instanzierter Draw-Call je Atlas-Seite, vormultipliziertes Blending (keine Alpha-Halos), `addLayout` für `FontCascadeResolver.Layout`. |
 | `DebugLineBuffer` (+ `BodyState`) | `final class` | P1-Welle 29 (`#3650`): fester CPU-Linienpuffer (24 Byte je Linie) mit Helfern für Kreis, Box, Vieleck, AABB, Kontakt+Normale, Sleep- und Tiefen-Farbcodierung; Überlauf wird gezählt statt realloziert. |
 | `PhysicsDebugRenderer` | `final class` | P1-Welle 29 (`#3650`): zeichnet einen `DebugLineBuffer` mit einem `GL_LINES`-Draw-Call; GPU-Puffer einmalig angelegt, danach nur `glBufferSubData` (`bufferAllocations() == 1`). Die Anbindung an `physics` (Körper → Linien) liegt bewusst nicht in `graphics` (Architektur-Guard). |
+| `PortalFrustumClipper` (+ `Pass`, `Plan`) | `final class` | P1-Welle 30 (`#3844`): Render-Plan aus `PortalSectorCuller` — je durchquertem Portal ein `Pass` (Sektor, Tiefe = Stencil-Referenz, Meshes im verengten Sichtkegel), `Plan.discarded()` = alle nie gezeichneten Meshes (hinter Wänden/geschlossenen Portalen/Kamera). `PortalSectorCuller` hat dafür paketinterne `walk`/`allMeshIds`. |
+| `PortalStencilPass` (+ `Phase`, `Step`) | `final class` | P1-Welle 30 (`#3844`): Stencil-/Tiefen-Maskierung je Portal-Rekursion (`MARK_PORTAL` INCR, `CLEAR_DEPTH`, `DRAW_SECTOR` mit `stencil == d+1`, `RESTORE_DEPTH` DECR); `steps(depth)`, GL-`apply`/`reset`. |
+| `LightProbeScene` (+ `Rgb`, `Sphere`, `Box`) | `final class` | P1-Welle 30 (`#3850`): analytische Strahlungs-Szene (Himmelsverlauf + Sonnenglanz, ≤ 8 Kugeln/Quader, ein Bounce), `radiance`, `isSolid`. |
+| `LightProbeGrid` | `final class` | P1-Welle 30 (`#3850`): L2-SH-Probe-Gitter einer Welt-Zelle (`forCell` zellzentriert, `fillInvalid` für Probes in Geometrie, trilinear + Cosinus-Kernel `diffuse`). |
+| `LightProbeBaker` | `final class` | P1-Welle 30 (`#3850`): CPU-Referenz (512 Fibonacci-Strahlen, SH-Basis `basis`, `bakeProbe`, `bake`). |
+| `LightProbeGlBaker` | `final class` | P1-Welle 30 (`#3850`): GPU-Baker (GL 3.3/4.1, ein Fullscreen-Draw in `RGBA32F`, Fragment je Probe×Koeffizient), `FRAGMENT_GLSL`, `bake`. |
+| `PipelineBackend` | `interface` | P1-Welle 30 (`#4628`): SPI für Pipeline-Erzeugung und `VkPipelineCache`-Daten (`gpuUuid`, `driverVersion`, `loadCache`, `cacheData`, `createPipeline`). |
+| `PipelineLibraryBackend` (+ `Part`) | `interface` | P1-Welle 30 (`#4629`): `VK_EXT_graphics_pipeline_library`-SPI (`compilePart`, `link`, `supportsGraphicsPipelineLibrary`). |
+| `SimulatedPipelineCompiler` | `final class` | P1-Welle 30 (`#4628`, `#4629`): headless Referenz-Backend mit synthetischer CPU-Compile-Last (kein echtes Vulkan), serialisiertes Cache-Verzeichnis, Zähler. |
+| `PipelineCacheStore` (+ `Status`, `LoadResult`) | `final class` | P1-Welle 30 (`#4628`): `.kagcache/pipelines.bin` pro GPU-UUID + Treiberversion (Magic, Format, CRC-32), atomar geschrieben, bei Mismatch/Korruption verworfen; `restore`/`persist`. |
+| `PipelineLibraryLinker` (+ `Material`, `Linked`) | `final class` | P1-Welle 30 (`#4629`): vier Pipeline-Teile je Schlüssel einmal kompilieren (`precompile`), Permutationen per `link` (Rückfall monolithisch ohne Extension). |
+| `VkDebugMessenger` (+ `Severity`, `MessageType`, `ObjectRef`, `Message`, `ProblemEntry`, `ProblemsSink`) | `final class` | P1-Welle 30 (`#4631`): `VK_EXT_debug_utils`-Router → `EngineLogger` (Kategorie „Vulkan“) und Problems-Panel-Senke ab Mindest-Schweregrad, Objektnamen, Callstack-Hash, Deduplizierung mit Zähler. |
+| `SimulatedValidationLayer` | `final class` | P1-Welle 30 (`#4631`): headless Image-Layout-Prüfung (`cmdImageBarrier`) → `VUID-VkImageMemoryBarrier-oldLayout-01197` über den Messenger. |
+| `SwapchainDriver` (+ `PresentMode`, `ColorSpace`, `SurfaceFormat`, `SurfaceCapabilities`, `SwapchainCreateInfo`, `Result`, `Acquired`) | `interface` | P1-Welle 30 (`#4632`): `VK_KHR_swapchain`-SPI (Formate, Modi, Fähigkeiten, `createSwapchain`, `acquire(timeout)`, `present`, `destroySwapchain`). |
+| `SimulatedSwapchainDriver` | `final class` | P1-Welle 30 (`#4632`): headless Surface mit veränderlicher Größe, `OUT_OF_DATE`/`SUBOPTIMAL`/`TIMEOUT`, Buchführung von Swapchains/Images/Bytes. |
+| `VkSwapchainManager` (+ `Status`, `Frame`) | `final class` | P1-Welle 30 (`#4632`): Recreate-on-Resize, Present-Modus-Rückfall auf FIFO, HDR10/scRGB-Wahl, Minimierung ohne Deadlock (`SKIPPED`, nur endliche Acquire-Fristen). |
+| `TilemapChunkMeshBaker` (+ `Atlas`, `Quad`, `Mesh`) | `final class` | P1-Welle 30 (`#3831`): Tile-Chunk → Vertex-/Indexpuffer mit Greedy-Quad-Merging (`greedyMerge`), lokalen Wiederholungs-UVs und Half-Texel-Inset-UV-Box je Quad; GLSL-Shader `VERTEX_SHADER_GLSL`/`FRAGMENT_SHADER_GLSL` (fract + Klemmen auf Inset-Box, nahtlos auch bei Subpixel-Kamera). |
+| `TerrainHoleMask` | `final class` | P1-Welle 30 (`#3839`): Bit je Höhenkarten-Zelle (`R32UI`-Layout `words()`), `isHole`/`isHoleAt` (auch als `HeightfieldShape.HoleCells` nutzbar), GLSL `FRAGMENT_SHADER_GLSL` mit `discard` anhand exakter Weltzelle; `CdlodTerrainRenderer.setHoleMask` aktiviert sie. |
+| `GeometryClipmap` (+ `HeightSource`, `UploadSink`) | `final class` | P1-Welle 30 (`#3836`): geschachtelte Clipmap-Ebenen (Fenster `size²`, auf 2·Rasterabstand gerastet), toroidale Adressierung (`texel`), `update` liefert nur eintretende L-Streifen (≤ 4 Rechtecke je Streifen) an eine `UploadSink`; `ringInnerMin/Max`, `TOROIDAL_FETCH_GLSL`. |
+| `GlGeometryClipmap` | `final class` | P1-Welle 30 (`#3836`): `R32F`-Höhen- und `RG32F`-Normalen-Texturen je Ebene, `upload` per `glTexSubImage2D` aus direkten Stagingpuffern (der `float[]`-Overload kopiert jedes Mal das ganze Array). |
+| `HeightGrid` | `record` | P1-Welle 30 (`#3834`): importierte Höhenkarte (`float`-Werte, `integerSource`, `toR16` verlustfrei umkehrbar). |
+| `HeightmapLoader` | `final class` | P1-Welle 30 (`#3834`): `mapR16` (Datei ohne Kopie), `loadR16` (v/65535, beide Byte-Reihenfolgen), `loadExr` (Scanline, FLOAT/HALF, NONE/ZIPS/ZIP). |
+| `HeightmapNormals` | `final class` | P1-Welle 30 (`#3834`): CPU-Referenz Sobel-Normal-/Tangent-Map (`bake`, parallel). |
+| `GlHeightmapNormalBaker` (+ `Result`) | `final class` | P1-Welle 30 (`#3834`): `GL_R16`-Upload (`uploadR16`) und Fragment-Pass-Bake nach zwei `RG16F`-Texturen (Compute erst ab GL 4.3, auf 4.1 nicht verfügbar). |
+| `GpuFoliageInstancer` | `final class` | P1-Welle 30 (`#3837`): statische Instanzliste, Culling (Distanz, Frustum, Hi-Z) und LOD-Auswahl im Vertex-Shader, ein `glDrawArraysInstanced`; `beginFrame` (UBO), `draw`, `countVisible` (Diagnose), `frustumPlanes`. Kein Compute/MDI (GL 4.1). |
+| `TerrainSplatBlender` | `final class` | P1-Welle 30 (`#3835`): 8-Layer-Height-Blending (`blendWeights` CPU-Referenz) und GLSL (`VERTEX_SHADER_GLSL`, `FRAGMENT_SHADER_GLSL`, Modi PBR/Albedo/Gewichte). |
+| `GlTerrainSplatMaterial` | `final class` | P1-Welle 30 (`#3835`): Programm + Texturbindung (`GL_TEXTURE_2D_ARRAY` Albedo+Höhe, Normal/Roughness/AO, zwei Splat-Texturen), `bind`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1956,3 +1983,111 @@ Ergänzungen (P1-Welle 29): `OpenTypeFontFile` liest `vhea`/`vmtx`/`VORG` (`hasV
 `OpenTypeFontBuilder` schreibt sie (`setVerticalMetrics`, `setVertOriginY`); `MsdfTextGlRenderer` hat einen Konstruktor mit eigenem
 Fragment-Shader und `shader()`; `TypographyAndLayoutServices` schneidet Typewriter-Zeilen/-Rich-Text nur an Cluster-Grenzen und
 bricht Zeichenfolgen ohne Leerzeichen per UAX #14 um.
+
+### P1-Welle 30: Portal-Clipper, Light-Probe-Baker, Vulkan-Cache/Library/Debug/Swapchain (#3844, #3850, #4628, #4629, #4631, #4632)
+```java
+public final class PortalFrustumClipper {
+    public record Pass(int sector, int viaPortal, int depth, int stencilRef, List<String> meshes)
+    public record Plan(List<Pass> passes, Set<String> visible, Set<String> discarded) { int maxDepth() }
+    public PortalFrustumClipper(PortalSectorCuller culler); public Plan clip(Matrix4f viewProjection, double ex, double ey, double ez)
+}
+public final class PortalStencilPass {
+    public enum Phase { MARK_PORTAL, CLEAR_DEPTH, DRAW_SECTOR, RESTORE_DEPTH }
+    public record Step(Phase phase, boolean colorWrite, boolean depthWrite, int depthFunc, int stencilRef, int stencilOpPass)
+    public static List<Step> steps(int depth); public static void apply(Step s); public static void reset()
+}
+public final class LightProbeScene {   // MAX_PRIMITIVES = 8
+    public record Rgb(double r, double g, double b); public record Sphere(x, y, z, radius, Rgb albedo, Rgb emission); public record Box(min/max xyz, Rgb albedo, Rgb emission)
+    public LightProbeScene(Rgb zenith, Rgb horizon, Rgb ground, double[] sunDir, Rgb sunColor); public LightProbeScene add(Sphere s); public LightProbeScene add(Box b)
+    public double[] radiance(double ox, double oy, double oz, double dx, double dy, double dz); public double[] sky(double dx, double dy, double dz); public boolean isSolid(double x, double y, double z)
+}
+public final class LightProbeGrid {    // COEFFS = 9, STRIDE = 27, Layout probe*27 + coeff*3 + channel
+    public static LightProbeGrid forCell(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int nx, int ny, int nz)
+    public int probeCount(); public int index(int i, int j, int k); public double[] position(int index); public float[] coefficients()
+    public void setProbe(int index, double[] sh27); public void markInvalid(int index); public boolean isValid(int index); public int fillInvalid()
+    public double[] diffuse(double x, double y, double z, double nx, double ny, double nz)
+}
+public final class LightProbeBaker { public static double[] direction(int i, int n); public static double[] basis(double x, double y, double z); public static double[] bakeProbe(LightProbeScene s, double x, double y, double z, int dirs); public static void bake(LightProbeGrid g, LightProbeScene s, int dirs) }
+public final class LightProbeGlBaker { public static final String FRAGMENT_GLSL; public static void bake(LightProbeGrid g, LightProbeScene s, int dirs) }   // GL-Kontext erforderlich
+public interface PipelineBackend { String gpuUuid(); String driverVersion(); void loadCache(byte[] d); byte[] cacheData(); long createPipeline(String key); void destroyPipeline(long h) }
+public interface PipelineLibraryBackend extends PipelineBackend { enum Part { VERTEX_INPUT_INTERFACE, PRE_RASTERIZATION_SHADERS, FRAGMENT_SHADER, FRAGMENT_OUTPUT_INTERFACE }; boolean supportsGraphicsPipelineLibrary(); long compilePart(Part p, String key); long link(long[] parts) }
+public final class PipelineCacheStore {
+    public enum Status { LOADED, MISSING, DISCARDED_GPU_MISMATCH, DISCARDED_DRIVER_MISMATCH, DISCARDED_CORRUPT }; public record LoadResult(Status status, byte[] data)
+    public PipelineCacheStore(Path root); public Path file(); public LoadResult load(String gpuUuid, String driverVersion); public void save(String gpuUuid, String driverVersion, byte[] data) throws IOException
+    public LoadResult restore(PipelineBackend b); public void persist(PipelineBackend b) throws IOException
+}
+public final class PipelineLibraryLinker implements AutoCloseable {
+    public record Material(String vertexInput, String vertexShader, String fragmentShader, String outputFormat); public record Linked(long pipeline, long linkNanos, int partsCompiled, boolean usedFallback, boolean cachedByLinker)
+    public PipelineLibraryLinker(PipelineLibraryBackend b); public int precompile(Material m); public Linked link(Material m); public int permutationCount(); public int partCount(Part p); public void close()
+}
+public final class VkDebugMessenger {
+    public enum Severity { VERBOSE, INFO, WARNING, ERROR }; public enum MessageType { GENERAL, VALIDATION, PERFORMANCE }
+    public record ObjectRef(VulkanObjectType type, long handle); public record Message(Severity severity, MessageType type, String messageIdName, String text, List<ObjectRef> objects)
+    public record ProblemEntry(Severity severity, String messageId, String text, List<String> objectNames, int callstackHash, int occurrences); public interface ProblemsSink { void report(ProblemEntry e) }
+    public VkDebugMessenger(EngineLogger log, ProblemsSink sink, Severity minProblemSeverity); public void setObjectName(long handle, String name); public void clearObjectName(long handle)
+    public void onMessage(Message m); public void onMessage(Message m, int callstackHash); public List<ProblemEntry> problems()
+}
+public final class SimulatedValidationLayer { public SimulatedValidationLayer(VkDebugMessenger m); public void cmdImageBarrier(long image, DynamicRenderingEncoder.ImageLayout oldLayout, DynamicRenderingEncoder.ImageLayout newLayout) }
+public interface SwapchainDriver {
+    enum PresentMode { FIFO, MAILBOX, IMMEDIATE }; enum ColorSpace { SRGB_NONLINEAR, HDR10_ST2084, EXTENDED_SRGB_LINEAR }; enum Result { SUCCESS, SUBOPTIMAL, OUT_OF_DATE, TIMEOUT }
+    record SurfaceFormat(String format, ColorSpace colorSpace, int bytesPerPixel); record SurfaceCapabilities(int currentWidth, int currentHeight, int minImageCount, int maxImageCount, int maxExtent)
+    record SwapchainCreateInfo(int width, int height, int imageCount, SurfaceFormat format, PresentMode presentMode, long oldSwapchain); record Acquired(Result result, int imageIndex)
+    List<SurfaceFormat> surfaceFormats(); Set<PresentMode> presentModes(); SurfaceCapabilities capabilities(); long createSwapchain(SwapchainCreateInfo i)
+    Acquired acquire(long swapchain, long timeoutNanos); Result present(long swapchain, int imageIndex); void destroySwapchain(long swapchain); void deviceWaitIdle()
+}
+public final class SimulatedSwapchainDriver implements SwapchainDriver { public static SimulatedSwapchainDriver desktop(int w, int h); public void setSurfaceExtent(int w, int h); public void setSuboptimalOnPresent(boolean v); public int liveSwapchains(); public int liveImages(); public long liveBytes(); public long peakBytes() }
+public final class VkSwapchainManager implements AutoCloseable {
+    public enum Status { RENDER, SKIPPED }; public record Frame(Status status, int imageIndex, int width, int height, boolean recreated)
+    public VkSwapchainManager(SwapchainDriver d, SwapchainDriver.PresentMode preferred, boolean preferHdr); public void requestResize(); public Frame acquire(); public void present(Frame f)
+    public int width(); public int height(); public SwapchainDriver.SurfaceFormat format(); public SwapchainDriver.PresentMode presentMode(); public int recreateCount(); public void close()
+}
+```
+Hinweise: Kein echtes Vulkan im Build — `PipelineBackend`/`PipelineLibraryBackend`/`SwapchainDriver` sind SPIs mit headless Referenzen
+(`SimulatedPipelineCompiler`, `SimulatedValidationLayer`, `SimulatedSwapchainDriver`); die Zeiten in den Tests belegen das Zusammenspiel,
+nicht die Leistung eines echten Treibers. `LightProbeGlBaker` und `PortalStencilPass.apply` laufen auf echtem OpenGL (`gpuTest`).
+
+### P1-Welle 30 (Agent A): Terrain & Tilemap (#3831, #3834, #3835, #3836, #3837, #3839)
+```java
+public final class TilemapChunkMeshBaker {
+    public static final int EMPTY = -1, FLOATS_PER_VERTEX = 8; public static final String VERTEX_SHADER_GLSL, FRAGMENT_SHADER_GLSL
+    public record Atlas(int width, int height, int tileWidth, int tileHeight) { public float[] uvBox(int tile, boolean halfTexelIn) }
+    public record Quad(int x, int y, int width, int height, int tile); public record Mesh(float[] vertices, int[] indices, int quadCount, int sourceTileCount) { public double quadReduction() }
+    public static List<Quad> greedyMerge(int[] tiles, int columns, int rows)
+    public static Mesh bake(int[] tiles, int columns, int rows, Atlas atlas, float tileSize, boolean merge, boolean halfTexelInset)
+}
+public final class TerrainHoleMask {
+    public TerrainHoleMask(int cellsX, int cellsZ); public void setHole(int cx, int cz, boolean hole); public void fillRect(int x0, int z0, int w, int h, boolean hole)
+    public boolean isHole(int cx, int cz); public boolean isHoleAt(double x, double z, double spacing); public int[] words(); public int wordsX(); public int version(); public int holeCount()
+}   // CdlodTerrainRenderer.setHoleMask(TerrainHoleMask); physics: HeightfieldShape.setHoleCells(mask::isHole)
+public final class GeometryClipmap {
+    public interface HeightSource { float height(int level, long ix, long iz); }
+    public interface UploadSink { void upload(int level, int texX, int texZ, int width, int height, float[] heights, float[] normals); }
+    public GeometryClipmap(int levels, int size /*ungerade*/, double baseSpacing, HeightSource source)
+    public int update(double camX, double camZ, UploadSink sink)   // nur eintretende Streifen; liefert Texelzahl
+    public long windowMinX(int level); public long windowMinZ(int level); public int texel(long index); public double spacing(int level)
+    public double[] ringInnerMin(int level); public double[] ringInnerMax(int level)
+}
+public final class GlGeometryClipmap implements GeometryClipmap.UploadSink, AutoCloseable { public GlGeometryClipmap(int levels, int size); public int heightTexture(int level); public int normalTexture(int level) }
+public record HeightGrid(int width, int height, float[] samples, boolean integerSource) { public float at(int x, int y); public short[] toR16() }
+public final class HeightmapLoader { public static ByteBuffer mapR16(Path f, int w, int h); public static HeightGrid loadR16(ByteBuffer raw, int w, int h, ByteOrder order); public static HeightGrid loadExr(ByteBuffer file) throws IOException }
+public final class HeightmapNormals { public static float[][] bake(HeightGrid grid, double spacing, double heightScale) /* {normals(nx,nz), tangents(tx,ty)} */ }
+public final class GlHeightmapNormalBaker implements AutoCloseable {
+    public int uploadR16(ByteBuffer raw, int w, int h); public int uploadFloat(FloatBuffer heights, int w, int h)
+    public record Result(int normalTexture, int tangentTexture, int width, int height)
+    public Result bake(int heightTexture, int w, int h, double spacing, double heightScale)
+}
+public final class GpuFoliageInstancer implements AutoCloseable {
+    public static final int INSTANCE_FLOATS = 8; public GpuFoliageInstancer(int capacity); public void setRanges(float lod0, float lod1, float max, float hizBias)
+    public void setInstances(float[] data, int count); public void beginFrame(float[] viewProj, double cx, double cy, double cz, int hizTexture, int hizW, int hizH, int hizLevels)
+    public void draw(); public int[] countVisible(); public static float[] frustumPlanes(float[] viewProj)
+}
+public final class TerrainSplatBlender { public static final int LAYERS = 8; public static float[] blendWeights(float[] splat, float[] height, float depth) }
+public final class GlTerrainSplatMaterial implements AutoCloseable {
+    public void bind(int albedoHeightArray, int normalArray, int splat0, int splat1, float[] layerScales, float depth, float terrainW, float terrainD, float[] viewProj, float[] cam, float[] light, int mode)
+}
+```
+Hinweise: `GL 4.1` (macOS) hat weder Compute-Shader noch `glMultiDrawElementsIndirect`/`GL_CLIP_CONTROL`; `GlHeightmapNormalBaker` (Fragment-Pass) und `GpuFoliageInstancer`
+(Vertex-Shader-Culling, ein Instanced-Draw) sind die 4.1-Umsetzungen. Ein Geometry-Shader-/Transform-Feedback-Pfad wurde für das Foliage-Culling gemessen und
+verworfen (`glDrawTransformFeedback` blockiert die CPU für die GPU-Zeit). `LWJGL`-`float[]`-Overloads von `glTexSubImage2D` kopieren das ganze Array — bei häufigen
+kleinen Uploads direkte Puffer verwenden. Echte GPU-Tests: `TilemapChunkMeshBakerGpuTest`, `TerrainHoleMaskGpuTest`, `GeometryClipmapGpuTest`,
+`HeightmapNormalBakerGpuTest`, `GpuFoliageInstancerGpuTest`, `TerrainSplatBlenderGpuTest`.

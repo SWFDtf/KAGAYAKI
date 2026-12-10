@@ -80,6 +80,10 @@ public final class SceneQuery {
     private double casterRefX;
     private double casterRefY;
     private double casterRefZ;
+    private double casterEx;
+    private double casterEy;
+    private double casterEz;
+    private final ConvexSupport.Triangle terrainTriangle = new ConvexSupport.Triangle();
 
     /**
      * Erzeugt die Abfrage-Engine für eine Welt.
@@ -378,6 +382,9 @@ public final class SceneQuery {
         casterRefX = rx;
         casterRefY = ry;
         casterRefZ = rz;
+        casterEx = ex;
+        casterEy = ey;
+        casterEz = ez;
         visitor.begin(MODE_CAST, layerMask, out, null);
         runRay(maxDistance, ex, ey, ez);
         return out.body() != null;
@@ -470,6 +477,9 @@ public final class SceneQuery {
         casterRefX = rx;
         casterRefY = ry;
         casterRefZ = rz;
+        casterEx = (maxX - minX) * 0.5;
+        casterEy = (maxY - minY) * 0.5;
+        casterEz = (maxZ - minZ) * 0.5;
         visitor.beginOverlap(layerMask, out);
         world.tree().query(minX, minY, minZ, maxX, maxY, maxZ, visitor);
         out.sortById();
@@ -529,6 +539,9 @@ public final class SceneQuery {
     }
 
     private boolean castBody(RigidBody body, double maxT, QueryHit out) {
+        if (body.shape() instanceof TerrainShape terrain) {
+            return castTerrain(body, terrain, maxT, false, out);
+        }
         ConvexSupport collider = colliderSupport(body);
         if (!gjk.cast(collider, caster, casterRefX, casterRefY, casterRefZ, rayDx, rayDy, rayDz, maxT)) {
             return false;
@@ -538,7 +551,76 @@ public final class SceneQuery {
         return true;
     }
 
+    /**
+     * Shape-Cast bzw. Überlappung gegen die Dreiecke eines Terrains ({@code #3839}): statt der konvexen Hülle des
+     * Geländes wird jedes Dreieck der überstrichenen Box einzeln getestet, sodass Loch-Zellen
+     * ({@link HeightfieldShape#setHoleCells}) und Täler für Charakter-Collider und Kamera korrekt sind.
+     */
+    private boolean castTerrain(RigidBody body, TerrainShape terrain, double maxT, boolean overlapOnly,
+                                QueryHit out) {
+        double t = overlapOnly ? 0.0 : maxT;
+        double wx0 = casterRefX - casterEx + Math.min(0.0, rayDx * t);
+        double wy0 = casterRefY - casterEy + Math.min(0.0, rayDy * t);
+        double wz0 = casterRefZ - casterEz + Math.min(0.0, rayDz * t);
+        double wx1 = casterRefX + casterEx + Math.max(0.0, rayDx * t);
+        double wy1 = casterRefY + casterEy + Math.max(0.0, rayDy * t);
+        double wz1 = casterRefZ + casterEz + Math.max(0.0, rayDz * t);
+        Quat q = body.orientation();
+        Vec3 p = body.position();
+        double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE};
+        double[] hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int c = 0; c < 8; c++) {
+            invRotate(q, ((c & 1) == 0 ? wx0 : wx1) - p.x(), ((c & 2) == 0 ? wy0 : wy1) - p.y(),
+                    ((c & 4) == 0 ? wz0 : wz1) - p.z(), tmp);
+            for (int k = 0; k < 3; k++) {
+                lo[k] = Math.min(lo[k], tmp[k]);
+                hi[k] = Math.max(hi[k], tmp[k]);
+            }
+        }
+        double[] best = {Double.MAX_VALUE, 0, 0, 0, 0, 0, 0, 0};
+        boolean[] inside = {false};
+        double[] corner = new double[3];
+        terrain.query(new Aabb(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]), tri -> {
+            for (int c = 0; c < 3; c++) {
+                Vec3 v = terrain.vertex(tri, c);
+                rotate(q, v.x(), v.y(), v.z(), corner);
+                terrainTriangle.v[3 * c] = p.x() + corner[0];
+                terrainTriangle.v[3 * c + 1] = p.y() + corner[1];
+                terrainTriangle.v[3 * c + 2] = p.z() + corner[2];
+            }
+            if (overlapOnly) {
+                if (gjk.cast(terrainTriangle, caster, casterRefX, casterRefY, casterRefZ, 1.0, 0.0, 0.0, 0.0)) {
+                    best[0] = 0.0;
+                }
+                return;
+            }
+            if (gjk.cast(terrainTriangle, caster, casterRefX, casterRefY, casterRefZ, rayDx, rayDy, rayDz,
+                    Math.min(maxT, best[0]))) {
+                if (gjk.distance < best[0]) {
+                    best[0] = gjk.distance;
+                    best[1] = gjk.pointX;
+                    best[2] = gjk.pointY;
+                    best[3] = gjk.pointZ;
+                    best[4] = gjk.normalX;
+                    best[5] = gjk.normalY;
+                    best[6] = gjk.normalZ;
+                    inside[0] = gjk.startsInside;
+                }
+            }
+        });
+        if (best[0] == Double.MAX_VALUE) {
+            return false;
+        }
+        if (!overlapOnly) {
+            out.set(body, best[0], best[1], best[2], best[3], best[4], best[5], best[6], 0.0, 0.0, inside[0]);
+        }
+        return true;
+    }
+
     private boolean overlapsBody(RigidBody body) {
+        if (body.shape() instanceof TerrainShape terrain) {
+            return castTerrain(body, terrain, 0.0, true, scratch);
+        }
         ConvexSupport collider = colliderSupport(body);
         return gjk.cast(collider, caster, casterRefX, casterRefY, casterRefZ, 1.0, 0.0, 0.0, 0.0);
     }

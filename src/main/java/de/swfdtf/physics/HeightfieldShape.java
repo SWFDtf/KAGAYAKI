@@ -23,6 +23,23 @@ public final class HeightfieldShape extends TerrainShape {
     private final float[] heights;
     private final boolean smoothNormals;
     private final Aabb bounds;
+    private HoleCells holes;
+
+    /**
+     * Zellmaske für Löcher ({@code #3839}): Zellen, in denen das Gelände nicht existiert (Höhleneingänge, Tunnel).
+     */
+    @FunctionalInterface
+    public interface HoleCells {
+
+        /**
+         * Ob eine Zelle ein Loch ist.
+         *
+         * @param cellX Zellspalte ({@code 0 .. columns - 2})
+         * @param cellZ Zellzeile ({@code 0 .. rows - 2})
+         * @return {@code true}, wenn die Zelle kollisionsfrei ist
+         */
+        boolean isHole(int cellX, int cellZ);
+    }
 
     /**
      * Erzeugt ein Höhenfeld.
@@ -55,6 +72,21 @@ public final class HeightfieldShape extends TerrainShape {
             max = Math.max(max, h);
         }
         this.bounds = new Aabb(0, min, 0, (columns - 1) * cellSize, max, (rows - 1) * cellSize);
+    }
+
+    /**
+     * Setzt die Lochmaske: Dreiecke in Loch-Zellen werden von {@link #query}, {@link #heightAt} und der
+     * Kantennachbarschaft ({@link #neighbor}) ausgelassen, sodass Strahlen, Kamera, Licht-Sichtlinien und
+     * Charakter-Collider ungehindert hindurchgehen, die Nachbarzellen aber unverändert tragen.
+     *
+     * @param holes Maske oder {@code null} für ein geschlossenes Gelände
+     */
+    public void setHoleCells(HoleCells holes) {
+        this.holes = holes;
+    }
+
+    private boolean hole(int cellX, int cellZ) {
+        return holes != null && holes.isHole(cellX, cellZ);
     }
 
     /**
@@ -126,6 +158,16 @@ public final class HeightfieldShape extends TerrainShape {
 
     @Override
     public int neighbor(int triangle, int edge) {
+        int nb = rawNeighbor(triangle, edge);
+        if (nb < 0 || holes == null) {
+            return nb;
+        }
+        int w = columns - 1;
+        int cell = nb >> 1;
+        return hole(cell % w, cell / w) ? -1 : nb;
+    }
+
+    private int rawNeighbor(int triangle, int edge) {
         int cell = triangle >> 1;
         int w = columns - 1;
         int cx = cell % w;
@@ -163,6 +205,9 @@ public final class HeightfieldShape extends TerrainShape {
                 if (box.maxY() < lo || box.minY() > hi) {
                     continue;
                 }
+                if (hole(cx, cz)) {
+                    continue;
+                }
                 int cell = cz * w + cx;
                 visitor.accept(2 * cell);
                 visitor.accept(2 * cell + 1);
@@ -175,7 +220,7 @@ public final class HeightfieldShape extends TerrainShape {
      *
      * @param x lokale X-Koordinate
      * @param z lokale Z-Koordinate
-     * @return Höhe oder {@code NaN} außerhalb des Rasters
+     * @return Höhe oder {@code NaN} außerhalb des Rasters bzw. in einer Loch-Zelle
      */
     public double heightAt(double x, double z) {
         double fx = x / cellSize;
@@ -185,6 +230,9 @@ public final class HeightfieldShape extends TerrainShape {
         }
         int cx = (int) Math.min(columns - 2, Math.floor(fx));
         int cz = (int) Math.min(rows - 2, Math.floor(fz));
+        if (hole(cx, cz)) {
+            return Double.NaN;
+        }
         double u = fx - cx;
         double v = fz - cz;
         double h00 = height(cx, cz);

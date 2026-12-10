@@ -46,6 +46,7 @@ public final class CdlodTerrain {
             uniform vec2 uMorph[16];
             uniform mat4 uViewProjection;
             out float vHeight;
+            out vec2 vWorldXZ;
 
             float sampleHeight(vec2 xz) {
                 vec2 uv = (xz / uSampleSpacing + 0.5) / uHeightmapSamples;
@@ -66,6 +67,7 @@ public final class CdlodTerrain {
                 vec2 world = morphVertex(aGrid, world0, spacing, k);
                 float h = sampleHeight(world);
                 vHeight = h;
+                vWorldXZ = world;
                 gl_Position = uViewProjection * vec4(world.x, h, world.y, 1.0);
             }
             """;

@@ -199,4 +199,26 @@ abstract class ConvexSupport {
             out[2] = pz + rot[6] * s.x() + rot[7] * s.y() + rot[8] * s.z();
         }
     }
+
+    /** Dreieck in Weltkoordinaten (für Casts gegen Terrain, {@code #3839}); Pose und Rotation werden ignoriert. */
+    static final class Triangle extends ConvexSupport {
+        /** Eckpunkte {@code x0, y0, z0, x1, y1, z1, x2, y2, z2}. */
+        final double[] v = new double[9];
+
+        @Override
+        void support(double x, double y, double z, double[] out) {
+            int best = 0;
+            double bestDot = v[0] * x + v[1] * y + v[2] * z;
+            for (int i = 1; i < 3; i++) {
+                double dot = v[3 * i] * x + v[3 * i + 1] * y + v[3 * i + 2] * z;
+                if (dot > bestDot) {
+                    bestDot = dot;
+                    best = i;
+                }
+            }
+            out[0] = v[3 * best];
+            out[1] = v[3 * best + 1];
+            out[2] = v[3 * best + 2];
+        }
+    }
 }

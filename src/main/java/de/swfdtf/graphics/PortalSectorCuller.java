@@ -211,6 +211,81 @@ public final class PortalSectorCuller {
         return new Result(cameraSector, List.copyOf(out));
     }
 
+    /** Besucher der Portal-Durchquerung (paketintern, für {@link PortalFrustumClipper}). */
+    interface PassVisitor {
+
+        /**
+         * Wird je besuchtem Sektor aufgerufen.
+         *
+         * @param sector        Sektor-Index
+         * @param viaPortal     durchquertes Portal oder {@code -1} beim Kamera-Sektor
+         * @param depth         Anzahl durchquerter Portale
+         * @param visibleMeshes im engeren Sichtkegel liegende Meshes des Sektors
+         */
+        void pass(int sector, int viaPortal, int depth, List<String> visibleMeshes);
+    }
+
+    /**
+     * Durchläuft die Portalkette wie {@link #cull} und meldet jeden besuchten Sektor samt Sichtkegel-Ergebnis.
+     *
+     * @param viewProjection View-Projektions-Matrix
+     * @param eyeX           Kameraposition X
+     * @param eyeY           Kameraposition Y
+     * @param eyeZ           Kameraposition Z
+     * @param visitor        Empfänger
+     */
+    void walk(Matrix4f viewProjection, double eyeX, double eyeY, double eyeZ, PassVisitor visitor) {
+        for (int i = 0; i < sectors.size(); i++) {
+            if (sectors.get(i).bounds().contains(eyeX, eyeY, eyeZ)) {
+                walkSector(i, -1, new ArrayList<>(frustumPlanes(viewProjection)),
+                        new double[]{eyeX, eyeY, eyeZ}, new boolean[portals.size()], 0, visitor);
+                return;
+            }
+        }
+    }
+
+    private void walkSector(int sectorIndex, int viaPortal, List<double[]> planes, double[] eye, boolean[] onPath,
+                            int depth, PassVisitor visitor) {
+        List<String> inside = new ArrayList<>();
+        for (Mesh mesh : sectors.get(sectorIndex).meshes()) {
+            if (intersectsAll(mesh.bounds(), planes)) {
+                inside.add(mesh.id());
+            }
+        }
+        visitor.pass(sectorIndex, viaPortal, depth, List.copyOf(inside));
+        if (depth >= maxDepth) {
+            return;
+        }
+        for (int p = 0; p < portals.size(); p++) {
+            Portal portal = portals.get(p);
+            if (!portal.open || onPath[p] || portal.a != sectorIndex && portal.b != sectorIndex) {
+                continue;
+            }
+            List<double[]> narrowed = narrow(portal, planes, eye);
+            if (narrowed == null) {
+                continue;
+            }
+            onPath[p] = true;
+            walkSector(portal.a == sectorIndex ? portal.b : portal.a, p, narrowed, eye, onPath, depth + 1, visitor);
+            onPath[p] = false;
+        }
+    }
+
+    /**
+     * Liefert die Kennungen aller registrierten Meshes (paketintern).
+     *
+     * @return Kennungen in Registrierungsreihenfolge
+     */
+    List<String> allMeshIds() {
+        List<String> ids = new ArrayList<>();
+        for (Sector s : sectors) {
+            for (Mesh m : s.meshes()) {
+                ids.add(m.id());
+            }
+        }
+        return ids;
+    }
+
     private void visit(int sectorIndex, List<double[]> planes, double[] eye, boolean[] onPath, int depth,
                        List<Set<String>> visible) {
         Sector sector = sectors.get(sectorIndex);
