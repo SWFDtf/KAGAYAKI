@@ -9,12 +9,17 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 - `de.swfdtf.parser` (`VJavaAst` in `ATLTransform`, `LayeredImage`, `SceneController`; `ConditionEvaluator` in `LayeredImage`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess` in `LayeredImage`, `SceneController`)
 - `de.swfdtf.audio` (`LipSyncAnalyzer` in `LayeredImage`; `AudioEngine` in `Scene3DAnimationAndPhysicsServices`)
+- `de.swfdtf.vfx` (`ParticleDevice`, `WaterCausticsPass`, `VolumetricLight2D` in den VFX-GL-Klassen)
 - Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.*`, `org.lwjgl.stb.*` (`STBImage`, `STBImageWrite`, `STBTruetype`, `STBTTFontinfo`), `org.lwjgl.system.*`, `org.joml.Matrix4f`.
 
 ## Enthaltene Typen
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `GlParticleDevice` | `final class` | GL-4.1-Gerät (Transform-Feedback, indirekter Draw) für `vfx.GpuEmitterExecutor`/`GpuParticleSimulator` (`#1441`, `#4842`). |
+| `GlWaterCausticsRenderer` | `final class` | Fragment-Shader zu `vfx.WaterCausticsPass`; `render(int framebuffer)` (`#1443`). |
+| `GlVolumetricLightRenderer` | `final class` | Fragment-Shader zu `vfx.VolumetricLight2D`; `render(int framebuffer)` (`#1448`). |
+| `VfxGlSupport` | `final class` (paketintern) | Shader-/Textur-Hilfen der VFX-GL-Klassen. |
 | `RenderMode` | `enum` | Definiert den aktiven Render-Backend-Modus (`MODE_2D`, `MODE_3D`) inklusive String-Parser `fromString`. |
 | `IRenderPipeline` | `interface` | Einheitlicher Render-Pipeline-Vertrag (`init`, `beginFrame`, `renderSceneGraph`, `endFrame`, `getMode`, `dispose`) zur Abstraktion von 2D- und 3D-Backends. |
 | `RenderPipeline2D` | `final class` | Produktive OpenGL-3.3-Core-2D-Pipeline mit `1920×1080`-Offscreen-FBO, Premultiplied-Alpha-Blending, `ColorMatrix4f`, SDF-Rounded-Rectangles, Pivot-Rotation, Custom-Render-Kontext und Letterbox-/Pillarbox-Blit. |

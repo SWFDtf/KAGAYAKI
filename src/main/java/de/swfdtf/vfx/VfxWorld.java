@@ -1,8 +1,11 @@
 package de.swfdtf.vfx;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 
 /**
  * VFX-Laufzeit: verwaltet alle aktiven Effekt-Instanzen, plant CPU- und GPU-Emitter, setzt Partikelbudgets durch
@@ -22,7 +25,12 @@ import java.util.Objects;
  *       gesenkt; bei deutlicher Unterschreitung langsam wieder angehoben (bis zum konfigurierten Maximum).</li>
  * </ol>
  * <p>Der Pool wählt die kleinste passende Instanz (Best Fit nach CPU-Kapazität). Nicht thread-sicher; der
- * Update-Pfad ist nach dem Aufwärmen allokationsfrei.</p>
+ * Update-Pfad ist nach dem Aufwärmen allokationsfrei (ohne Sub-Emitter-Ereignisse).</p>
+ *
+ * <p>Optional je CPU-Instanz: Kurven über die Lebenszeit ({@code #4845}), Emitter-Form ({@code #4846}),
+ * Sub-Emitter ({@code #4847}) und ein eigener {@link VfxRandomStream} ({@code #4849}). Für bitidentische
+ * Wiederholungen muss der Zeit-Governor ruhen (Zeitziel {@link Float#POSITIVE_INFINITY}), da er sonst abhängig von
+ * der Wanduhr drosselt.</p>
  */
 public final class VfxWorld {
 
@@ -46,7 +54,10 @@ public final class VfxWorld {
     private int activeCount;
     private int nextSlot;
     private long sequence;
-    private int seed;
+    private final long worldSeed;
+    private final List<ChildRequest> childRequests = new ArrayList<>();
+    private IntConsumer childListener;
+    private long subEmitterSpawns;
     private int cpuBudget;
     private long frame;
     private long poolHits;
@@ -77,7 +88,7 @@ public final class VfxWorld {
         this.cpuBudget = cpuParticleBudget;
         this.cpuTargetNanos = (long) (cpuTimeTargetMillis * 1_000_000.0);
         this.gpu = Objects.requireNonNull(gpu, "gpu");
-        this.seed = (int) (seed ^ (seed >>> 32)) | 1;
+        this.worldSeed = seed;
     }
 
     /**
@@ -91,6 +102,25 @@ public final class VfxWorld {
      * @throws IllegalStateException wenn {@link #MAX_INSTANCES} erreicht ist
      */
     public int spawn(EmitterAsset asset, float x, float y, float z) {
+        return spawn(asset, x, y, z, worldSeed, sequence);
+    }
+
+    /**
+     * Startet eine Effekt-Instanz mit eigenem Zufalls-Seed, unabhängig von früheren Starts ({@code #4849}).
+     *
+     * @param asset Emitter
+     * @param x Position X
+     * @param y Position Y
+     * @param z Position Z
+     * @param seed Seed des Instanz-Stroms
+     * @return Handle
+     * @throws IllegalStateException wenn {@link #MAX_INSTANCES} erreicht ist
+     */
+    public int spawn(EmitterAsset asset, float x, float y, float z, long seed) {
+        return spawn(asset, x, y, z, seed, 0L);
+    }
+
+    private int spawn(EmitterAsset asset, float x, float y, float z, long seed, long stream) {
         Objects.requireNonNull(asset, "asset");
         int slot;
         if (freeSlotCount > 0) {
@@ -114,8 +144,8 @@ public final class VfxWorld {
             inst = new Instance();
             instancesCreated++;
         }
-        seed = seed * 1103515245 + 12345;
-        inst.init(asset, slot, generations[slot], x, y, z, sequence++, seed);
+        inst.rng.reseed(seed, stream);
+        inst.init(asset, slot, generations[slot], x, y, z, sequence++);
         slots[slot] = inst;
         if (inst.gpuSim) {
             gpu.allocate(slot, asset.maxParticles());
@@ -265,6 +295,201 @@ public final class VfxWorld {
         return inst.writeRenderData(out);
     }
 
+    private Instance requireCpu(int handle) {
+        Instance inst = resolve(handle);
+        if (inst == null || inst.gpuSim) {
+            throw new IllegalArgumentException("Keine aktive CPU-Instanz: " + handle);
+        }
+        return inst;
+    }
+
+    /**
+     * Setzt den Emitter-Ursprung absolut; bereits erzeugte Partikel bleiben im Weltraum.
+     *
+     * @param handle Handle (unbekannte Handles werden ignoriert)
+     * @param x Position X
+     * @param y Position Y
+     * @param z Position Z
+     */
+    public void setPosition(int handle, float x, float y, float z) {
+        Instance inst = resolve(handle);
+        if (inst != null) {
+            inst.ox = x;
+            inst.oy = y;
+            inst.oz = z;
+        }
+    }
+
+    /**
+     * Liest den Emitter-Ursprung.
+     *
+     * @param handle Handle
+     * @param out Ziel für {@code x y z}
+     * @return {@code false}, wenn die Instanz nicht mehr läuft
+     */
+    public boolean position(int handle, float[] out) {
+        Instance inst = resolve(handle);
+        if (inst == null) {
+            return false;
+        }
+        out[0] = inst.ox;
+        out[1] = inst.oy;
+        out[2] = inst.oz;
+        return true;
+    }
+
+    /**
+     * Hängt Lebenszeit-Kurven an eine CPU-Instanz (vor dem ersten Update setzen, damit die Mischwerte streuen).
+     *
+     * @param handle Handle
+     * @param curves Kurven
+     */
+    public void setLifetimeCurves(int handle, LifetimeCurveModule curves) {
+        requireCpu(handle).curves = Objects.requireNonNull(curves, "curves");
+    }
+
+    /**
+     * Setzt die Emitter-Form einer CPU-Instanz (ersetzt {@code INIT_POSITION_SPHERE}).
+     *
+     * @param handle Handle
+     * @param shape Form
+     */
+    public void setShape(int handle, EmitterShapeModule shape) {
+        requireCpu(handle).shape = Objects.requireNonNull(shape, "shape");
+    }
+
+    /**
+     * Fügt einer CPU-Instanz einen Sub-Emitter hinzu.
+     *
+     * @param handle Handle
+     * @param module Sub-Emitter
+     */
+    public void addSubEmitter(int handle, SubEmitterModule module) {
+        requireCpu(handle).subEmitters.add(Objects.requireNonNull(module, "module"));
+    }
+
+    /**
+     * Setzt die Kollisionsebene {@code y = planeY}; Partikel darunter kollidieren und sterben.
+     *
+     * @param handle Handle einer CPU-Instanz
+     * @param planeY Höhe der Ebene
+     */
+    public void setCollisionPlane(int handle, float planeY) {
+        requireCpu(handle).collisionY = planeY;
+    }
+
+    /**
+     * Ändert die Spawn-Rate einer Instanz.
+     *
+     * @param handle Handle einer CPU-Instanz
+     * @param rate Partikel je Sekunde ({@code >= 0})
+     */
+    public void setSpawnRate(int handle, float rate) {
+        if (!(rate >= 0f) || !Float.isFinite(rate)) {
+            throw new IllegalArgumentException("rate muss >= 0 sein");
+        }
+        requireCpu(handle).rate = rate;
+    }
+
+    /**
+     * Skaliert die Rendergröße einer Instanz.
+     *
+     * @param handle Handle einer CPU-Instanz
+     * @param scale Faktor
+     */
+    public void setSizeScale(int handle, float scale) {
+        requireCpu(handle).sizeScale = scale;
+    }
+
+    /**
+     * Moduliert die Renderfarbe einer Instanz.
+     *
+     * @param handle Handle einer CPU-Instanz
+     * @param r Rot
+     * @param g Grün
+     * @param b Blau
+     * @param a Deckkraft
+     */
+    public void setTint(int handle, float r, float g, float b, float a) {
+        Instance inst = requireCpu(handle);
+        inst.tintR = r;
+        inst.tintG = g;
+        inst.tintB = b;
+        inst.tintA = a;
+    }
+
+    /**
+     * Schreibt die normierte Lebenszeit je Partikel (Reihenfolge wie {@link #writeRenderData}).
+     *
+     * @param handle Handle einer CPU-Instanz
+     * @param out Ziel
+     * @return geschriebene Partikel
+     */
+    public int writeAges(int handle, float[] out) {
+        Instance inst = requireCpu(handle);
+        System.arraycopy(inst.age, 0, out, 0, inst.count);
+        return inst.count;
+    }
+
+    /**
+     * Schreibt den Drehwinkel je Partikel in Radiant (ohne Kurven {@code 0}).
+     *
+     * @param handle Handle einer CPU-Instanz
+     * @param out Ziel
+     * @return geschriebene Partikel
+     */
+    public int writeRotations(int handle, float[] out) {
+        Instance inst = requireCpu(handle);
+        for (int i = 0; i < inst.count; i++) {
+            out[i] = inst.curves == null ? 0f : inst.curves.rotation().evaluate(inst.age[i], inst.blend[i]);
+        }
+        return inst.count;
+    }
+
+    /**
+     * Meldet jede durch einen Sub-Emitter erzeugte Kind-Instanz.
+     *
+     * @param listener Empfänger des Handles oder {@code null}
+     */
+    public void setSubEmitterListener(IntConsumer listener) {
+        this.childListener = listener;
+    }
+
+    /**
+     * Liefert die Zahl bisher erzeugter Kind-Instanzen.
+     *
+     * @return Kind-Instanzen
+     */
+    public long subEmitterSpawns() {
+        return subEmitterSpawns;
+    }
+
+    private void spawnChildren() {
+        for (int i = 0; i < childRequests.size(); i++) {
+            ChildRequest q = childRequests.get(i);
+            if (freeSlotCount == 0 && nextSlot >= MAX_INSTANCES) {
+                break;
+            }
+            SubEmitterModule m = q.module();
+            int handle = spawn(m.child(), q.x(), q.y(), q.z());
+            Instance child = resolve(handle);
+            child.inheritVx = q.vx() * m.inheritVelocity();
+            child.inheritVy = q.vy() * m.inheritVelocity();
+            child.inheritVz = q.vz() * m.inheritVelocity();
+            if (m.inheritColor()) {
+                child.tintR = q.r();
+                child.tintG = q.g();
+                child.tintB = q.b();
+                child.tintA = q.a();
+            }
+            subEmitterSpawns++;
+            if (childListener != null) {
+                childListener.accept(handle);
+            }
+        }
+        childRequests.clear();
+    }
+
     /**
      * Schreitet alle Instanzen um {@code dt} fort.
      *
@@ -303,7 +528,7 @@ public final class VfxWorld {
                         dt, inst.meanLifetime());
                 gpuCount += gpu.aliveCount(inst.slot);
             } else {
-                inst.simulateCpu(dt);
+                inst.simulateCpu(dt, childRequests);
                 cpu += inst.count;
             }
         }
@@ -317,6 +542,7 @@ public final class VfxWorld {
                 i--;
             }
         }
+        spawnChildren();
         long elapsed = System.nanoTime() - start;
         if (elapsed > cpuTargetNanos && cpu > 0) {
             int target = (int) (cpuBudget * ((double) cpuTargetNanos / elapsed) * 0.9);
@@ -359,6 +585,11 @@ public final class VfxWorld {
         return a.priority > b.priority || a.priority == b.priority && a.sequence < b.sequence;
     }
 
+    /** Vorgemerktes Sub-Emitter-Ereignis (Zustand des Elternpartikels). */
+    private record ChildRequest(SubEmitterModule module, float x, float y, float z, float vx, float vy, float vz,
+                                float r, float g, float b, float a) {
+    }
+
     /** Laufzeitzustand einer Effekt-Instanz inklusive CPU-Partikel-Arrays. */
     private static final class Instance {
         EmitterAsset asset;
@@ -376,7 +607,22 @@ public final class VfxWorld {
         int cycle;
         int burstCycleDone;
         float spawnCarry;
-        int rng;
+        final VfxRandomStream rng = new VfxRandomStream(0L, 0L);
+        LifetimeCurveModule curves;
+        EmitterShapeModule shape;
+        final List<SubEmitterModule> subEmitters = new ArrayList<>(0);
+        float collisionY;
+        float inheritVx;
+        float inheritVy;
+        float inheritVz;
+        float tintR;
+        float tintG;
+        float tintB;
+        float tintA;
+        float sizeScale;
+        final float[] point = new float[3];
+        final float[] rgba = new float[4];
+        final float[] scratch = new float[4];
         float ox;
         float oy;
         float oz;
@@ -419,12 +665,13 @@ public final class VfxWorld {
         float[] age = new float[0];
         float[] invLife = new float[0];
         float[] size = new float[0];
+        float[] blend = new float[0];
 
         int capacity() {
             return px.length;
         }
 
-        void init(EmitterAsset a, int s, int gen, float x, float y, float z, long seq, int seedValue) {
+        void init(EmitterAsset a, int s, int gen, float x, float y, float z, long seq) {
             asset = a;
             slot = s;
             generation = gen;
@@ -440,7 +687,18 @@ public final class VfxWorld {
             cycle = 0;
             burstCycleDone = -1;
             spawnCarry = 0f;
-            rng = seedValue | 1;
+            curves = null;
+            shape = null;
+            subEmitters.clear();
+            collisionY = Float.NEGATIVE_INFINITY;
+            inheritVx = 0f;
+            inheritVy = 0f;
+            inheritVz = 0f;
+            tintR = 1f;
+            tintG = 1f;
+            tintB = 1f;
+            tintA = 1f;
+            sizeScale = 1f;
             ox = x;
             oy = y;
             oz = z;
@@ -457,6 +715,7 @@ public final class VfxWorld {
                 age = new float[n];
                 invLife = new float[n];
                 size = new float[n];
+                blend = new float[n];
             }
         }
 
@@ -559,19 +818,43 @@ public final class VfxWorld {
         }
 
         private float random() {
-            rng ^= rng << 13;
-            rng ^= rng >>> 17;
-            rng ^= rng << 5;
-            return (rng >>> 8) * (1f / (1 << 24));
+            return rng.nextFloat();
         }
 
-        void simulateCpu(float dt) {
+        private void colorAt(int i, float t, float[] out, int o) {
+            if (curves == null) {
+                out[o] = r0 + (r1 - r0) * t;
+                out[o + 1] = g0 + (g1 - g0) * t;
+                out[o + 2] = b0 + (b1 - b0) * t;
+                out[o + 3] = a0 + (a1 - a0) * t;
+            } else {
+                curves.color(t, blend[i], out, o, scratch);
+            }
+            out[o] *= tintR;
+            out[o + 1] *= tintG;
+            out[o + 2] *= tintB;
+            out[o + 3] *= tintA;
+        }
+
+        private void fire(SubEmitterModule.Trigger trigger, int i, List<ChildRequest> events) {
+            for (int k = 0; k < subEmitters.size(); k++) {
+                SubEmitterModule m = subEmitters.get(k);
+                if (m.trigger() == trigger) {
+                    colorAt(i, Math.min(1f, age[i]), rgba, 0);
+                    events.add(new ChildRequest(m, px[i], py[i], pz[i], vx[i], vy[i], vz[i], rgba[0], rgba[1],
+                            rgba[2], rgba[3]));
+                }
+            }
+        }
+
+        void simulateCpu(float dt, List<ChildRequest> events) {
             if (count > granted) {
                 count = granted;
             }
             int spawn = Math.max(0, Math.min(pendingSpawn, granted - count));
             for (int k = 0; k < spawn; k++) {
-                spawnOne(count++);
+                spawnOne(count);
+                fire(SubEmitterModule.Trigger.BIRTH, count++, events);
             }
             float damp = Math.max(0f, 1f - drag * dt);
             float gx = gravX * dt;
@@ -587,13 +870,20 @@ public final class VfxWorld {
                 vx[i] = nvx;
                 vy[i] = nvy;
                 vz[i] = nvz;
-                px[i] += nvx * dt;
-                py[i] += nvy * dt;
-                pz[i] += nvz * dt;
+                float step = curves == null ? dt : dt * curves.speed().evaluate(a, blend[i]);
+                px[i] += nvx * step;
+                py[i] += nvy * step;
+                pz[i] += nvz * step;
+                if (py[i] < collisionY) {
+                    py[i] = collisionY;
+                    fire(SubEmitterModule.Trigger.COLLISION, i, events);
+                    age[i] = 1f;
+                }
             }
             int i = 0;
             while (i < n) {
                 if (age[i] >= 1f) {
+                    fire(SubEmitterModule.Trigger.DEATH, i, events);
                     n--;
                     px[i] = px[n];
                     py[i] = py[n];
@@ -604,6 +894,7 @@ public final class VfxWorld {
                     age[i] = age[n];
                     invLife[i] = invLife[n];
                     size[i] = size[n];
+                    blend[i] = blend[n];
                 } else {
                     i++;
                 }
@@ -615,9 +906,16 @@ public final class VfxWorld {
             float rx = random() * 2f - 1f;
             float ry = random() * 2f - 1f;
             float rz = random() * 2f - 1f;
-            px[i] = ox + rx * radius;
-            py[i] = oy + ry * radius;
-            pz[i] = oz + rz * radius;
+            if (shape == null) {
+                px[i] = ox + rx * radius;
+                py[i] = oy + ry * radius;
+                pz[i] = oz + rz * radius;
+            } else {
+                shape.sample(rng, point);
+                px[i] = ox + point[0];
+                py[i] = oy + point[1];
+                pz[i] = oz + point[2];
+            }
             // Richtung im Kegel: Mischung aus Achse und Zufallsvektor, nach Öffnungswinkel gewichtet
             float spread = 1f - cosCone;
             float dx = dirX + rx * spread;
@@ -626,12 +924,13 @@ public final class VfxWorld {
             float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             float speed = speedMin + (speedMax - speedMin) * random();
             float s = len > 1e-6f ? speed / len : 0f;
-            vx[i] = dx * s;
-            vy[i] = dy * s;
-            vz[i] = dz * s;
+            vx[i] = dx * s + inheritVx;
+            vy[i] = dy * s + inheritVy;
+            vz[i] = dz * s + inheritVz;
             age[i] = 0f;
             invLife[i] = 1f / (lifeMin + (lifeMax - lifeMin) * random());
             size[i] = sizeMin + (sizeMax - sizeMin) * random();
+            blend[i] = curves == null ? 0f : random();
         }
 
         int writeRenderData(float[] out) {
@@ -641,11 +940,9 @@ public final class VfxWorld {
                 out[o] = px[i];
                 out[o + 1] = py[i];
                 out[o + 2] = pz[i];
-                out[o + 3] = size[i] * (1f + (endScale - 1f) * t);
-                out[o + 4] = r0 + (r1 - r0) * t;
-                out[o + 5] = g0 + (g1 - g0) * t;
-                out[o + 6] = b0 + (b1 - b0) * t;
-                out[o + 7] = a0 + (a1 - a0) * t;
+                float factor = curves == null ? 1f + (endScale - 1f) * t : curves.size().evaluate(t, blend[i]);
+                out[o + 3] = size[i] * factor * sizeScale;
+                colorAt(i, t, out, o + 4);
             }
             return count;
         }

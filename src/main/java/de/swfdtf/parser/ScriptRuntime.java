@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Non-blocking state-machine interpreter executing a compiled {@link VJavaAst.ProjectAst}.
@@ -487,6 +488,7 @@ public final class ScriptRuntime {
 
     private JavaBlockCompiler.CompiledProjectBlocks compiledBlocks;
     private AudioBridge audioBridge;
+    private final Map<String, HostCommandHandler> hostCommandHandlers = new HashMap<>();
     private PreloadHandler preloadHandler;
     private Runnable checkpointListener;
     private LocalizationManager localizationManager;
@@ -1677,6 +1679,17 @@ public final class ScriptRuntime {
             statementIndex++;
             return false;
         }
+        if (stmt instanceof VJavaAst.HostCommandStatement host) {
+            HostCommandHandler handler = hostCommandHandlers.get(host.namespace());
+            if (handler == null) {
+                throw new ScriptExecutionException("No host handler for '" + host.namespace() + "." + host.command()
+                        + "' at " + host.sourceFile() + ":" + host.lineNumber());
+            }
+            handler.execute(host.command(), host.arguments(),
+                    expression -> ConditionEvaluator.evaluate(expression, stateStore, persistentAccess));
+            statementIndex++;
+            return false;
+        }
         if (stmt instanceof VJavaAst.PauseStatement pause) {
             statementIndex++;
             if (pause.seconds() != null && pause.seconds() > 0.0) {
@@ -2698,6 +2711,31 @@ public final class ScriptRuntime {
      */
     public void setPreloadHandler(PreloadHandler preloadHandler) {
         this.preloadHandler = preloadHandler;
+    }
+
+    /**
+     * Empfänger für Host-Befehle eines Namensraums ({@code #4848}).
+     */
+    @FunctionalInterface
+    public interface HostCommandHandler {
+        /**
+         * Führt einen Befehl aus.
+         *
+         * @param command   Befehlsname ohne Namensraum
+         * @param arguments unausgewertete Argumenttexte
+         * @param evaluator wertet einen Ausdruck gegen den Skript-State aus
+         */
+        void execute(String command, List<String> arguments, Function<String, Object> evaluator);
+    }
+
+    /**
+     * Registriert den Empfänger für {@code <namespace>.<command>(...)}-Anweisungen ({@code #4848}).
+     *
+     * @param namespace Namensraum, z. B. {@code vfx}
+     * @param handler   Empfänger
+     */
+    public void setHostCommandHandler(String namespace, HostCommandHandler handler) {
+        hostCommandHandlers.put(namespace, handler);
     }
 
     /**

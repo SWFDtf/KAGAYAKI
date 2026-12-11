@@ -24,6 +24,8 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaAst` | `final class` | Unveränderliches AST-Modell für `.vjava`-Skripte (`Statement`-Hierarchie, Deklarationen, `ScriptFileAst`, `ProjectAst`). |
 | `VJavaAst.Statement` | `sealed interface` | Gemeinsamer Vertrag aller ausführbaren Statements innerhalb von Labels, `if`-Zweigen und `menu`-Optionen (27 Record-Varianten). |
 | `VJavaAst.JavaBlockNode` | `record` | Eingebetteter nativer Java-Block (`@->{ ... }<<`) mit eindeutiger `id`, optionaler `description`, `code`, `sourceFile` und `lineNumber`. |
+| `VJavaAst.HostCommandStatement` | `record` | Host-Befehl `vfx.<befehl>(...)` mit unausgewerteten Argumenttexten (`#4848`). |
+| `ScriptRuntime.HostCommandHandler` | `@FunctionalInterface` | Vom Host je Namensraum registrierter Empfänger (`setHostCommandHandler`); ohne Empfänger `ScriptExecutionException` (`#4848`). |
 | `VJavaAst.CharacterDef` | `record` | Charakterdefinition aus `define <id> = Character(...)` mit Farbe, Outline, Bild-/Voice-Tag, Textbox-Skin und Properties. |
 | `VJavaAst.ImageDef` | `record` | Eigenständige Bildalias-Deklaration (`image <tag> [attrs...] = "<path>"`). |
 | `VJavaAst.LayeredImageDef` | `record` | Mehrstufige Composite-Sprite-Definition (`layeredimage <name>:`) mit `AlwaysLayerEntry`, `GroupLayerEntry` (`AttributeEntry`) und `ConditionalLayerEntry`. |
@@ -312,6 +314,8 @@ public final class ConditionEvaluator {
 ### `ScriptRuntime`
 ```java
 public final class ScriptRuntime {
+    public interface HostCommandHandler { void execute(String command, List<String> arguments, Function<String, Object> evaluator); }
+    public void setHostCommandHandler(String namespace, HostCommandHandler handler)
     public enum Status { READY, WAITING_DIALOGUE, WAITING_MENU, WAITING_INPUT, PAUSING, ENDED }
 
     public record DialoguePrompt(String lineId, String speakerId, String speakerName, String speakerColorHex, String rawText, String interpolatedText, String voicePath, String transitionExpr, boolean alreadyRead, boolean nvlMode) {}

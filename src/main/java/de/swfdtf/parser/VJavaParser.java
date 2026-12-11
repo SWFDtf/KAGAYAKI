@@ -1212,6 +1212,10 @@ public final class VJavaParser {
                     statements.add(parseSayStatement(null, text, curr));
                     continue;
                 }
+                if (text.startsWith("vfx.")) {
+                    statements.add(parseHostCommand(curr));
+                    continue;
+                }
 
                 String keyword = firstWord(text);
                 switch (keyword) {
@@ -2449,6 +2453,24 @@ public final class VJavaParser {
         SetVarStatement parsed = parseAssignmentExpression(clean, false, token);
         return new LocalVarStatement(parsed.varName(), parsed.expression(),
                 token.sourceFile(), token.lineNumber());
+    }
+
+    private VJavaAst.HostCommandStatement parseHostCommand(Token token) {
+        String text = token.text().trim();
+        int dot = text.indexOf('.');
+        int open = text.indexOf('(');
+        if (open < dot + 2 || !text.endsWith(")")) {
+            throw error(token, "Expected '<namespace>.<command>(...)': " + text);
+        }
+        String inner = text.substring(open + 1, text.length() - 1).trim();
+        List<String> arguments = new ArrayList<>();
+        if (!inner.isEmpty()) {
+            for (String argument : splitTopLevelComma(inner)) {
+                arguments.add(argument.trim());
+            }
+        }
+        return new VJavaAst.HostCommandStatement(text.substring(0, dot), text.substring(dot + 1, open).trim(),
+                arguments, token.sourceFile(), token.lineNumber());
     }
 
     private TimeScaleStatement parseTimeScaleStatement(Token token) {

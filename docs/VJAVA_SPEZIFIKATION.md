@@ -450,3 +450,18 @@ label start:
   * **73 ausführbare Statement-Typen**: Vollständige Syntax für 2D-/3D-Bewegung (`move`, `move_by`, `move_path`, `wasd_init`/`wasd3d_init`, `physics_init`, `on_collide`, `scene3d`, `spawn3d`, `camera3d`, `fog3d`, `material3d`), Kontrollfluss (`match`, `repeat`, `while`, `parallel`, `after`) und A*-/`GridPathfinder2D` in [sprachreferenz.md](sprachreferenz.md).
   * **Vorkompilierte Skript-Bundles & Node-Graph**: `CompiledScriptBundle` (`META-INF/compiled-scripts.vjc`) für schnelle `.vpak`-Starts sowie verlustfreier `VisualNodeGraphEditor`-Round-Trip unter Erhalt eingebetteter `@->{ ... }<<`-Java-Blöcke.
   * **Pacing-Linter & Hauptmenü-Flag**: `DialogPacingLinter` ergänzt optionale `Severity.INFO`-Monologhinweise ab 15 Sätzen; `ProjectDescriptor.useCustomMainMenuScreen` steuert die überlappungsfreie Umschaltung auf `template_main_menu`.
+
+---
+
+## 10. Host-Befehle für Partikeleffekte (`vfx.*`)
+
+Anweisungen der Form `vfx.<befehl>(...)` innerhalb eines Labels werden an den vom Host registrierten Empfänger
+gereicht (`ScriptRuntime.setHostCommandHandler("vfx", api::execute)`, `de.swfdtf.vfx.VfxScriptApi`). Ohne
+Empfänger bricht die Ausführung mit `ScriptExecutionException` ab; Studio und Standalone registrieren derzeit keinen.
+
+```
+vfx.play("spark", at = hero.hand_r, id = "s1")   // id optional, Standard ist der Effektname
+vfx.attach("s1", hero.hand_l)
+vfx.set("s1", "rate", 20)                        // rate, sizeScale, tint = [r, g, b, a]
+vfx.stop("s1")
+```

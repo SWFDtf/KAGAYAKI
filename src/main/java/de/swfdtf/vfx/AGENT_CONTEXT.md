@@ -24,11 +24,23 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Abhängigkeiten.
 - Externe Bibliotheken: `com.google.gson` (`JsonReader`, `JsonToken`, `Strictness`) in `EmitterAsset`.
+- Kein LWJGL (Fitness-Regel): die GL-Fassungen liegen im Grafikpaket (`GlParticleDevice`,
+  `GlWaterCausticsRenderer`, `GlVolumetricLightRenderer`).
 
 ## Enthaltene Typen
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `FluidSim2D` | `final class` | MAC-Gitter-Fluid: Vorticity, semi-Lagrange-Geschwindigkeit, Jacobi-Projektion, massenerhaltender Dichtetransport, RGBA-Textur `(u, v, dichte, curl)` (`#1442`). |
+| `WaterCausticsPass` | `final class` | Gedämpfte Wellengleichung + Kaustiken `1/\|det J\|`; CPU-Referenz (`#1443`). |
+| `VolumetricLight2D` | `final class` | God-Rays per Raymarch gegen RGBA-Occluder, `T = (1-a) + a·rgb` je Scheibe; CPU-Referenz (`#1448`). |
+| `CpuEmitterExecutor` | `final class` | SoA-CPU-Emitter mit Kollisionsebenen und Ereignissen, ohne Vector-API (`#4843`). |
+| `CpuParticleListener` (+ `Kind`) | `interface` | Empfänger für `COLLISION`/`DEATH` (`#4843`). |
+| `GpuEmitterExecutor` | `final class` | Übersetzt Modul-Stack in Transform-Feedback-Shader (GL 4.1, kein Compute, keine Dead-List) (`#4842`). |
+| `GpuParticleSimulator` | `final class` | Ping-Pong-Simulation + indirekter Draw über `ParticleDevice`; ohne SSBO/Bitonic-Sort/Vulkan (`#1441`). |
+| `EmitterProgram` | `record` (paketintern) | Simulationswerte aus dem Modul-Stack für die Executoren (`#4842`, `#4843`). |
+| `SpawnClock` | `final class` (paketintern) | Spawn-Zählung aus Rate/Burst/Zyklus (`#4842`, `#4843`). |
+| `ParticleDevice` | `interface` | GPU-Gerät hinter den GPU-Executoren; GL-Fassung in `graphics` (`#1441`, `#4842`). |
 | `VfxStage` | `enum` | Stufen `SPAWN`, `INIT`, `UPDATE`, `RENDER` in gültiger Stack-Reihenfolge (`#4825`). |
 | `VfxParamType` | `enum` | Parametertypen `FLOAT`, `INT`, `BOOL`, `VEC3`, `COLOR`, `STRING` (`#4825`). |
 | `VfxParam` (+ `FloatValue`, `IntValue`, `BoolValue`, `Vec3Value`, `ColorValue`, `TextValue`) | `sealed interface` | Typisierter Parameterwert; Gleitkommawerte müssen endlich sein (`#4825`). |
@@ -41,6 +53,12 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 | `HeadlessGpuParticleBackend` | `final class` | Headless Referenz: analytische Partikelzahl je Slot, zählt Dispatches/Frames (`#4826`). |
 | `VfxFrameStats` | `record` | Kennzahlen des letzten Updates (Zeit, Instanzen, gedrosselt, CPU-/GPU-Partikel, Zuteilung, CPU-Budget) (`#4826`). |
 | `VfxWorld` | `final class` | VFX-Laufzeit mit Budget-Zuteilung nach Priorität, CPU-Simulation, GPU-Dispatch, Instanz-Pool, Zeit-Governor (`#4826`). |
+| `VfxRandomStream` | `final class` | Seedbarer PCG32-Strom je Emitter-Instanz, `state()`/`restore` (`#4849`). |
+| `EmitterShapeModule` (+ `Point`, `Sphere`, `Cone`, `Box`, `Torus`, `MeshSurface`, `Bones`) | `sealed interface` | Emitter-Formen, flächen- bzw. längengleichmäßig; `VfxWorld.setShape` (`#4846`). |
+| `BezierCurve` / `ColorGradient` | `record` | Kubische Bezier-Kurve bzw. Farbverlauf über die normierte Lebenszeit (`#4845`). |
+| `LifetimeCurveModule` (+ `Range`, `ColorRange`) | `record` | Farbe, Größe, Rotation, Geschwindigkeit über die Lebenszeit mit Zufallsbereich; `VfxWorld.setLifetimeCurves` (`#4845`). |
+| `SubEmitterModule` (+ `Trigger`) | `record` | Kind-Emitter bei Geburt, Tod, Kollision mit Vererbung; `VfxWorld.addSubEmitter`, `setCollisionPlane` (`#4847`). |
+| `VfxScriptApi` (+ `BoneSource`) | `final class` | `vfx.play/stop/attach/set` mit Typprüfung und Vervollständigung, driftfreies Folgen von Bones (`#4848`). |
 
 ## Öffentliche API-Signaturen
 
@@ -84,4 +102,41 @@ public interface GpuParticleBackend { void allocate(int slot, int capacity); voi
 public final class HeadlessGpuParticleBackend implements GpuParticleBackend { public long dispatchCount(); public long submittedFrames() }
 public record VfxFrameStats(long frame, long updateNanos, int activeInstances, int throttledInstances, int cpuParticles,
                             int gpuParticles, long grantedParticles, int cpuParticleBudget) { int totalParticles() }
+```
+
+### Ergänzungen der Ziele 4845 bis 4849
+```java
+// VfxWorld zusätzlich (Kurven/Form/Sub-Emitter/Setter nur für CPU-Instanzen; nicht Teil von .kagvfx)
+int spawn(EmitterAsset a, float x, float y, float z, long seed); void setPosition(int h, float x, float y, float z); boolean position(int h, float[] out)
+void setLifetimeCurves(int h, LifetimeCurveModule c); void setShape(int h, EmitterShapeModule s); void addSubEmitter(int h, SubEmitterModule m)
+void setCollisionPlane(int h, float y); void setSpawnRate(int h, float r); void setSizeScale(int h, float s); void setTint(int h, float r, float g, float b, float a)
+int writeAges(int h, float[] out); int writeRotations(int h, float[] out); void setSubEmitterListener(IntConsumer l); long subEmitterSpawns()
+// VfxScriptApi
+void registerEffect(String name, EmitterAsset a); void bindBones(String object, BoneSource s); int handle(String id); void check(String cmd, List<String> args)
+void execute(String cmd, List<String> args, Function<String, Object> evaluator); void update(float dt); List<String> complete(String linePrefix)
+// Anbindung: runtime.setHostCommandHandler("vfx", api::execute)
+```
+Bitidentische Wiederholungen nur mit ruhendem Zeit-Governor (`cpuTimeTargetMillis = Float.POSITIVE_INFINITY`).
+`VfxScriptApi` ist noch nicht in Studio-/Standalone-Schleife oder Editor-Vervollständigung eingebunden.
+
+### Fluid, Wasser, Licht, Executoren (P1-34 A)
+```java
+public final class FluidSim2D { public FluidSim2D(int w, int h, int jacobiIterations, float vorticity)
+    public void addDensity(int x, int y, float a); public void addVelocity(int x, int y, float du, float dv); public void step(float dt)
+    public double totalDensity(); public float density(int x, int y); public float maxDivergence(); public void writeTexture(FloatBuffer out) }
+public final class WaterCausticsPass { public WaterCausticsPass(int w, int h, float waveSpeed, float damping, float strength)
+    public void drop(float x, float y, float radius, float depth); public void step(); public float h(int x, int y)
+    public void caustics(float[] out); public int width(); public int height(); public float strength(); public void copyHeights(FloatBuffer out) }
+public final class VolumetricLight2D { public VolumetricLight2D(int w, int h)
+    public void light(float x, float y, float r, float g, float b, float reach); public void fill(int x, int y, int w, int h, float r, float g, float b, float a)
+    public void render(float[] rgbOut); public void copyOccluder(FloatBuffer out) /* + width/height/lightX/lightY/red/green/blue/range */ }
+public final class CpuEmitterExecutor { public CpuEmitterExecutor(EmitterAsset asset, long seed); public void addPlane(float nx, float ny, float nz, float d, float restitution)
+    public void setListener(CpuParticleListener l); public int emit(int n, float x, float y, float z); public void update(float dt)
+    public int count(); public long droppedEvents(); public int writePositions(float[] out) }
+public final class GpuEmitterExecutor implements AutoCloseable { public GpuEmitterExecutor(EmitterAsset asset, int capacity, ParticleDevice device); public static String updateShader(EmitterAsset asset)
+    public void update(float dt); public int capacity() }
+public final class GpuParticleSimulator implements AutoCloseable { public GpuParticleSimulator(EmitterAsset asset, int capacity, ParticleDevice device)
+    public void step(float dt); public void draw() }
+public interface ParticleDevice extends AutoCloseable { void create(String updateShader, int capacity)
+    void dispatch(float dt, int spawnStart, int spawnCount, int seed); void draw(); void readPositionAge(float[] out) }
 ```

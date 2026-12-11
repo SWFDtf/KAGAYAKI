@@ -268,6 +268,9 @@ public final class VJavaDslReferenceGenerator {
         reg(m, VJavaAst.ImpulseStatement.class, "impulse <tag> vx <x> vy <y>",
                 "Applies an instantaneous launch velocity impulse.",
                 "impulse player vx 0 vy -820");
+        reg(m, VJavaAst.HostCommandStatement.class, "vfx.<command>(<args>)",
+                "Calls a host-registered command, e.g. particle effects.",
+                "vfx.play(\"spark\", at = hero.hand_r)");
         reg(m, VJavaAst.Scene3DStatement.class, "scene3d <prefab>",
                 "Loads or activates a 3D stage scene prefab.",
                 "scene3d throne_room");

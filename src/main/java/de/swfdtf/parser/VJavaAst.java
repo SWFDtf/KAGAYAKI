@@ -99,7 +99,8 @@ public final class VJavaAst {
             Wasd3DInitStatement,
             Fog3DStatement,
             Material3DStatement,
-            PreloadStatement {
+            PreloadStatement,
+            HostCommandStatement {
 
         /**
          * Returns the source file path where this statement appears.
@@ -114,6 +115,29 @@ public final class VJavaAst {
          * @return 1-based line number
          */
         int lineNumber();
+    }
+
+    /**
+     * Befehl an eine vom Host registrierte Schnittstelle, z. B. {@code vfx.play("spark", at = hero.hand_r)}
+     * ({@code #4848}).
+     *
+     * @param namespace  Namensraum vor dem Punkt (z. B. {@code vfx})
+     * @param command    Befehlsname
+     * @param arguments  unausgewertete Argumenttexte in Reihenfolge (benannte als {@code name = wert})
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record HostCommandStatement(
+            String namespace,
+            String command,
+            List<String> arguments,
+            String sourceFile,
+            int lineNumber
+    ) implements Statement {
+        /** Copies the argument list. */
+        public HostCommandStatement {
+            arguments = List.copyOf(arguments);
+        }
     }
 
     /**

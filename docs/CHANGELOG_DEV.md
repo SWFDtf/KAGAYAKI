@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 34] vfx: Fluid, Wasser-Kaustiken, God-Rays, Lebenszeit-Kurven, Emitter-Formen, Sub-Emitter, Skript-API, Zufallsströme (#1442, #1443, #1448, #4845–#4849)
+
+* **vfx**: `FluidSim2D`, `WaterCausticsPass`, `VolumetricLight2D`, `LifetimeCurveModule`/`BezierCurve`/`ColorGradient`, `EmitterShapeModule`, `SubEmitterModule`, `VfxRandomStream` (PCG32), `VfxScriptApi` (neue `.vjava`-Anweisung `HostCommandStatement`, Spezifikation §10).
+* **Architektur**: LWJGL bleibt aus `vfx` heraus; der GL-Code liegt in `graphics` (SPI `vfx.ParticleDevice`), `graphics` darf dafür `vfx` nutzen.
+* Offen: `#1441` (500.000 Partikel nur per Transform-Feedback auf GL 4.1, kein SSBO/Bitonic-Sort), `#4842` (1 Mio. Update 845 µs statt < 0,5 ms, kein Compute), `#4843` (0,34 ms, aber ohne Vector-API, die unter Java 21 ein Inkubator-Modul ist).
+* Grenzen: Studio/Standalone registrieren noch keinen `vfx.*`-Handler; Kurven, Formen und Sub-Emitter sind nicht Teil von `.kagvfx`.
+
+---
+
 ## [P1-Welle 33] graphics: Animations-LOD, GLB ohne Kopie, Kompressions-Presets, Upload-Queue, Mipmaps, Premultiplied Alpha (#4851, #5634, #5639, #5645, #5649, #5650)
 
 * **graphics**: `AnimUpdateLod` (1000 Charaktere ≈ 1 ms), `GltfImporter`/`GltfAccessor`/`GltfGpuMesh` (210-MB-GLB mit 1,5 MB Heap), `TextureCompressionPreset`/`TextureImporter`/`AstcEncoder`, `GpuUploadQueue` (schlechtester Frame 4,1 ms statt 70,9 ms), `MipmapGenerator`, `PremultipliedAlpha`.
