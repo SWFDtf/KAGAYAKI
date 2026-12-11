@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 32] graphics: Blend-Spaces, Sync-Marker, Inertialization, Root-Motion, Anim-Layer, Full-Body-IK, Aim-Ketten, Zweihand-Griff, Bone-Sockets (#4828–#4832, #4834–#4836, #4850)
+
+* **graphics**: `BlendSpace1D`/`BlendSpace2D`, `SyncMarkerTrack` (max. 0,14 % Phasenfehler), `InertialBlender` (43–45 % günstiger als Crossfade), `RootMotionExtractor`, `AnimLayerStack`, `FullBodyIkSolver`, `AimConstraintChain`, `TwoHandedGripIk`, `BoneSocket`/`RigPose`.
+* Offen: `#4651` (`IndirectCountSubmitter` nur als GL-4.1-Instancing, kein Indirect-Count/Compute-Culling), `#4833` (`ComputeSkinningPass`: Transform-Feedback-Ersatz 5–8 ms statt < 1 ms, Compute-Pfad nie ausgeführt), `#4837` (`SkeletonRetargeter` nur an synthetischem Gehzyklus, echter Mixamo-Clip fehlt).
+* Grenzen: alle Clips synthetisch; die neuen Animationsklassen sind noch nicht als Knoten in `AnimGraph` eingebaut.
+
+---
+
 ## [P1-Welle 31] graphics: Transfer-Ring, Barrieren-Planer, Async-Compute, Shader-Graph, Material-Instanzen, SPIR-V-Reflection, Spec-Constants, Lightmap-Baker, Debug-Namen, Sampler-Cache, Device-Lost, Vertex-Pulling (#4637, #4638, #4647)
 
 * **graphics**: Erledigt sind `ShaderGraphCompiler` (generierter PBR-Shader auf Apple M3 bitidentisch zum handgeschriebenen; SPIR-V über `glslc`, gerendert wird das transpilierte GLSL), `MaterialInstance` (10.000 Instanzen, 1 Pipeline, 1 Upload je geänderter Instanz) und `SamplerCache` (5000 Materialien, 23 Sampler).

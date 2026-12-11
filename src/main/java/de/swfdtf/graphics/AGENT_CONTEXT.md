@@ -141,6 +141,13 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `AnimGraph` (+ `NodeType`, `Builder`) | `final class` | P0-Welle 19 (`#4823`): kompilierter DAG aus Clip-, Blend-, Zwei-Gelenk-IK- und Zustandsknoten (Eingänge nur auf frühere Knoten), Erreichbarkeit, geteilte Knoten (Ergebnis-Cache) und Pool-Größe `scratchPoses`. |
 | `AnimGraphRuntime` | `final class` | P0-Welle 19 (`#4823`): Pull-basierte Auswertung je Charakter (Gewicht 0/1 und inaktive Zustände werden nicht gezogen, geteilte Knoten einmal je Charakter), Zwischenposen aus einem Pool von `PoseBuffer`s, parallel in Blöcken über `core.JobSystem`; Ausgabe eine Pose je Charakter. |
 | `PoseMath` | `final class` (paketintern) | P0-Welle 19: Float-Hilfen für TRS-Matrizen, affine Inversion, Quaternion-Produkt/-Rotation, Normalisierung. |
+| `RigPose` | `final class` (paketintern) | P1-Welle 32 (`#4834`–`#4837`): Arbeitspose mit Vorwärtskinematik (gleichförmige Skalierung), Welt-Rotation/-Position setzen, Gelenkgrenze, analytische 3D-Zwei-Gelenk-IK mit Pole-Punkt. |
+| `BoneSocket` (+ `Rig`) | `record` | P1-Welle 32 (`#4850`): benannter Socket mit Offset an einem Bone (`child` für Sockets auf Requisiten); `Rig` führt Attachments, `update(pose, index, characterWorld)` nach Animation/IK ohne Frame-Verzug. |
+| `TwoHandedGripIk` | `final class` | P1-Welle 32 (`#4836`): Nebenhand per Zwei-Gelenk-IK auf den Griff-Socket (Position und Rotation), Ellbogen-Pole zwischen Animation und Pole-Target; liefert den Restabstand. |
+| `AimConstraintChain` (+ `Link`) | `final class` | P1-Welle 32 (`#4835`): Look-At/Aim über eine Bone-Kette mit Gewichten und Grenze je Gelenk (gegen die Bind-Pose, Überschuss verfällt). |
+| `FullBodyIkSolver` (+ `Effector`) | `final class` | P1-Welle 32 (`#4834`): Ganzkörper-IK — Jacobian-Transpose für Hände/Kopf (Rumpf erst außerhalb der Armreichweite, mit Gelenkgrenzen), Schwerpunkt-Erhaltung über das Becken, analytische Bein-IK; Bone-Längen unverändert. |
+| `SkeletonRetargeter` (+ `Limb`) | `final class` | P1-Welle 32 (`#4837`, Teilumsetzung: nur synthetischer Mixamo-artiger Clip geprüft): Clip-Retargeting über Bone-Mapping und Bind-Referenz, Beinlängen-/Armspannen-Korrektur per IK gegen Fußrutschen. |
+| `ComputeSkinningPass` (+ `Backend`) | `final class` | P1-Welle 32 (`#4833`, Teilumsetzung): Skinning vieler Charaktere in einen gemeinsamen Ausgabe-Buffer — Compute (GL 4.3, ungetestet) oder Transform-Feedback-Ersatz (GL 4.1, GPU-Test: `ComputeSkinningPassGpuTest`, 10 Mio. Vertices ≈ 5 ms > 1 ms), CPU-Referenz `skinCpu`. |
 | `SlopeMover2D` (+ `Ground2D`, `PolylineGround2D`, `Step`) | `final class` | P1-Welle 25 (`#1048`): kinematische Slope-Normal-Projektion (konstante Horizontalgeschwindigkeit, Ground-Snapping bergauf/bergab) und Step-Up bis `stepHeight` ohne Sprung; steilere Schrägen blockieren, höhere Abbrüche → freier Fall. |
 | `OrientToPath` (+ `ClosedPath`, `Pose`) | `final class` | P1-Welle 25 (`#1049`): Tangentenausrichtung (Frenet) für `CentripetalSpline2D`-Mover — entfalteter Winkel ohne Sprung an der Nahtstelle, `closedLoop` mit periodischer Tangente, Winkel-Offset, Glättung, Banking nach Krümmung. |
 | `SteeringBehaviors` (+ `Agent`, `Behavior`, `Seek`, `Arrive`, `Flee`, `Pursuit`, `Evade`, `Avoid`, `Obstacle`, `Blender`) | `final class` | P1-Welle 25 (`#1050`): Reynolds-Steering mit gewichteter, abgeschnittener Kraft-Akkumulation; `Arrive` überdämpft (kein Überschwingen innerhalb `slowingRadius`). |
@@ -241,6 +248,14 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GlVertexPullingRenderer` | `final class` | P1-Welle 31 (`#4649`): OpenGL-3.3/4.1-Pfad ohne Vertex-Attribute (Buffer-Texturen), pixelgleich zum Attributpfad (`gpuTest`). |
 | `LightmapBvh` | `final class` | P1-Welle 31 (`#4643`): Dreiecks-BVH (Median-Split, iterative Traversierung, `closestHit`, `occluded`, `closestHitBruteForce`). |
 | `PathTracedLightmapBaker` (+ `Surface`) | `final class` | P1-Welle 31 (`#4643`): CPU-Pfadtracer-Lightmapper (BVH, Russian Roulette, geschichtete Lichtproben, Sobol-Richtung, progressiv, `bakeUntil`, `cornellBox`, `relativeRmse`); kein Compute-Shader. |
+| `IndirectCountSubmitter` (+ `Backend`) | `final class` | P1-Welle 32 (`#4651`, Teilumsetzung): ein Indirect-Count-Aufruf je Material-Bucket ohne CPU-Readback; headless Culling-Referenz, kein Vulkan. |
+| `GlInstancedBucketBackend` | `final class` | P1-Welle 32 (`#4651`): OpenGL-4.1-Ersatz, ein instanziertes Draw je Bucket mit Frustum-Culling im Vertex-Shader. |
+| `BlendSpace2D` (+ `Sample`, `Weights`) | `final class` | P1-Welle 32 (`#4828`): 2D-Blend-Space mit Delaunay-Triangulierung und baryzentrischen Gewichten. |
+| `BlendSpace1D` (+ `Sample`, `Weights`) | `final class` | P1-Welle 32 (`#4828`): 1D-Blend-Space zwischen Nachbar-Samples. |
+| `SyncMarkerTrack` (+ `Marker`, `Group`) | `final class` | P1-Welle 32 (`#4829`): Fußkontakt-Marker und Sync-Gruppe mit gemeinsamer Markerphase. |
+| `InertialBlender` | `final class` | P1-Welle 32 (`#4830`): Inertialisierungs-Übergänge mit quintischem Abklingen der Pose-Differenz. |
+| `RootMotionExtractor` (+ `Delta`, `Target`) | `final class` | P1-Welle 32 (`#4831`): Root-Translation und Yaw extrahieren, anwenden und aus der Pose entfernen. |
+| `AnimLayerStack` (+ `Mode`) | `final class` | P1-Welle 32 (`#4832`): Override- und additive Animationsebenen mit Bone-Masken. |
 
 ## Öffentliche API-Signaturen
 
@@ -2213,3 +2228,28 @@ Referenzen (`SimulatedSpirvCompiler`, `SimulatedDebugUtils`, `HeadlessVulkanDriv
 `PathTracedLightmapBaker` läuft auf der CPU (OpenGL 4.1 kennt keine Compute-Shader); `Test`-Referenzbild `cornell_box_reference.bin` (16384 × 4 Pfade).
 `GlVertexPullingRenderer` (GL 3.3, Buffer-Texturen) und `SamplerCache` mit echten `glGenSamplers`-Objekten sind per `gpuTest` belegt
 (`GlVertexPullingGpuTest`, `SamplerCacheGpuTest`).
+
+### P1-Welle 32 (Agent A): Indirect-Count, Blend-Spaces, Sync, Inertialisierung, Root-Motion, Anim-Layer (#4651, #4828–#4832)
+
+```java
+public final class IndirectCountSubmitter {
+    public static final int COMMAND_BYTES = 20; public interface Backend { void bindMaterial(int bucket); void drawIndexedIndirectCount(long commandByteOffset, long countByteOffset, int maxDrawCount, int stride); }
+    public IndirectCountSubmitter(int[] bucketCapacities); public int firstSlot(int bucket); public int commandBufferBytes(); public int countBufferBytes(); public int submit(Backend backend)
+    public void cullReference(float[] spheres, int[] bucketOf, float[] planes, int indexCount, ByteBuffer commands, ByteBuffer counts)
+}
+public final class GlInstancedBucketBackend implements IndirectCountSubmitter.Backend, AutoCloseable { public GlInstancedBucketBackend(float[][] colors); public void upload(float[] spheres); public void setCamera(float[] viewProjection, float[] planes); public int drawCalls(); }
+public final class BlendSpace2D { public record Sample(float x, float y, PoseSource clip); public record Weights(int a, int b, int c, double wa, double wb, double wc)
+    public BlendSpace2D(SkeletonAsset s, List<Sample> samples); public Weights weights(float x, float y); public void evaluate(float x, float y, float phase, PoseBuffer out, int pose); public int triangleCount(); public int[] triangle(int i) }
+public final class BlendSpace1D { public record Sample(float x, PoseSource clip); public record Weights(int a, int b, double wa, double wb)
+    public BlendSpace1D(SkeletonAsset s, List<Sample> samples); public Weights weights(float x); public void evaluate(float x, float phase, PoseBuffer out, int pose) }
+public final class SyncMarkerTrack { public record Marker(String name, float time); public SyncMarkerTrack(float duration, List<Marker> markers); public float duration(); public int markerCount(); public double phaseAt(double time); public double timeAt(double phase)
+    public static final class Group { public Group(List<SyncMarkerTrack> tracks); public void advance(double dt, float[] weights); public double phase(); public int leader(); public double time(int track) } }
+public final class InertialBlender { public InertialBlender(SkeletonAsset s); public void transition(PoseBuffer targetAtLast, int lastPose, PoseBuffer targetBefore, int beforePose, float seconds); public void apply(PoseBuffer pose, int index, float dt); public boolean isActive() }
+public final class RootMotionExtractor { public record Delta(double dx, double dy, double dz, double dyaw); public interface Target { void applyRootMotion(double dx, double dy, double dz, double dyaw); }
+    public RootMotionExtractor(SkeletonAsset s, PoseSource clip, int rootBone, boolean vertical); public Delta extract(double fromTime, double toTime); public static void apply(Delta d, double characterYaw, Target t); public void strip(PoseBuffer pose, int index) }
+public final class AnimLayerStack { public enum Mode { OVERRIDE, ADDITIVE } public AnimLayerStack(SkeletonAsset s); public static float[] mask(SkeletonAsset s, String... bones)
+    public int addLayer(PoseSource source, Mode mode, float[] mask, float referenceTime); public void setWeight(int layer, float w); public void setTime(int layer, float t); public void apply(PoseBuffer pose, int index) }
+```
+Hinweise: Kein Vulkan/Compute — `IndirectCountSubmitter` ist gegen eine headless Referenz gebaut; `GlInstancedBucketBackend` (GL 4.1) zeichnet je Bucket
+ein instanziertes Draw mit Culling im Vertex-Shader (`IndirectCountSubmitterGpuTest`). Layer-Masken wirken auf lokale Bone-Transformationen.
+Root-Motion koppelt über `RootMotionExtractor.Target` an Controller/Physik (keine Abhängigkeit `graphics` → `physics`).
