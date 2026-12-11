@@ -447,6 +447,9 @@ public final class RenderPipeline2D implements IRenderPipeline {
     private int quadVbo = 0;
 
     private final Matrix4f logicalProjection = new Matrix4f();
+    private float pixelDensity = 1.0f;
+    private int targetWidth = DEFAULT_LOGICAL_WIDTH;
+    private int targetHeight = DEFAULT_LOGICAL_HEIGHT;
     private final Matrix4f postProcessProjection = new Matrix4f().setOrtho(0.0f, 1.0f, 0.0f, 1.0f, -1.0f, 1.0f);
     private final Matrix4f windowProjection = new Matrix4f();
     private final Matrix4f modelMatrix = new Matrix4f();
@@ -507,6 +510,20 @@ public final class RenderPipeline2D implements IRenderPipeline {
         return new Rect2f(destX, destY, destW, destH);
     }
 
+    /**
+     * Setzt die physischen Pixel je logischer Einheit ({@code #1828}): Die Offscreen-Puffer entstehen in
+     * {@code logisch * density} Pixeln, Zeichenkoordinaten bleiben logisch. Wirkt ab dem nächsten {@code init}.
+     *
+     * @param density Pixeldichte, Standard 1,0
+     * @throws IllegalArgumentException bei nicht positiver Dichte
+     */
+    public void setPixelDensity(float density) {
+        if (!(density > 0.0f)) {
+            throw new IllegalArgumentException("density must be positive, got " + density);
+        }
+        this.pixelDensity = density;
+    }
+
     @Override
     public void init(int logicalWidth, int logicalHeight) {
         if (logicalWidth <= 0 || logicalHeight <= 0) {
@@ -520,14 +537,17 @@ public final class RenderPipeline2D implements IRenderPipeline {
 
         this.logicalWidth = logicalWidth;
         this.logicalHeight = logicalHeight;
-        this.logicalProjection.setOrtho(0.0f, logicalWidth, logicalHeight, 0.0f, -1000.0f, 1000.0f);
+        this.targetWidth = Math.round(logicalWidth * pixelDensity);
+        this.targetHeight = Math.round(logicalHeight * pixelDensity);
+        this.logicalProjection.setOrtho(
+                0.0f, targetWidth / pixelDensity, targetHeight / pixelDensity, 0.0f, -1000.0f, 1000.0f);
 
         try {
-            this.offscreenFbo = new Framebuffer(logicalWidth, logicalHeight);
+            this.offscreenFbo = new Framebuffer(targetWidth, targetHeight);
             this.offscreenFbo.init();
-            this.postProcessPingFbo = new Framebuffer(logicalWidth, logicalHeight);
+            this.postProcessPingFbo = new Framebuffer(targetWidth, targetHeight);
             this.postProcessPingFbo.init();
-            this.postProcessPongFbo = new Framebuffer(logicalWidth, logicalHeight);
+            this.postProcessPongFbo = new Framebuffer(targetWidth, targetHeight);
             this.postProcessPongFbo.init();
 
             this.quadShader = new ShaderProgram(QUAD_VERTEX_SHADER, QUAD_FRAGMENT_SHADER);
@@ -877,6 +897,12 @@ public final class RenderPipeline2D implements IRenderPipeline {
                 logicalWidth,
                 logicalHeight
         );
+        if (pixelDensity != 1.0f && Math.abs(lastLetterboxViewport.width() - targetWidth) < 1.5f
+                && Math.abs(lastLetterboxViewport.height() - targetHeight) < 1.5f) {
+            // Fenster in physischer Auflösung: 1:1 kopieren statt um Bruchteile eines Pixels zu strecken.
+            lastLetterboxViewport = new Rect2f((currentWindowWidth - targetWidth) / 2,
+                    (currentWindowHeight - targetHeight) / 2, targetWidth, targetHeight);
+        }
 
         windowProjection.setOrtho(0.0f, currentWindowWidth, currentWindowHeight, 0.0f, -1.0f, 1.0f);
         modelMatrix.identity()
@@ -2316,7 +2342,9 @@ public final class RenderPipeline2D implements IRenderPipeline {
     }
 
     private void applyGlScissor(Rect2f clipRect) {
-        int[] box = toGlScissorBox(clipRect, logicalHeight);
+        Rect2f physical = pixelDensity == 1.0f ? clipRect : new Rect2f(clipRect.x() * pixelDensity,
+                clipRect.y() * pixelDensity, clipRect.width() * pixelDensity, clipRect.height() * pixelDensity);
+        int[] box = toGlScissorBox(physical, targetHeight);
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(box[0], box[1], box[2], box[3]);
     }
@@ -2342,7 +2370,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
 
         if (doBloom) {
             postProcessPongFbo.bind();
-            GL11.glViewport(0, 0, logicalWidth, logicalHeight);
+            GL11.glViewport(0, 0, targetWidth, targetHeight);
             GL11.glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
             bloomThresholdShader.bind();
@@ -2361,7 +2389,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
 
             Framebuffer compositeTarget = (active == postProcessPingFbo) ? sceneSource : postProcessPingFbo;
             compositeTarget.bind();
-            GL11.glViewport(0, 0, logicalWidth, logicalHeight);
+            GL11.glViewport(0, 0, targetWidth, targetHeight);
             bloomCompositeShader.bind();
             bloomCompositeShader.setUniformMat4("uProjection", postProcessProjection);
             bloomCompositeShader.setUniformMat4("uModel", modelMatrix.identity());
@@ -2407,7 +2435,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             float radius
     ) {
         dstFbo.bind();
-        GL11.glViewport(0, 0, logicalWidth, logicalHeight);
+        GL11.glViewport(0, 0, targetWidth, targetHeight);
         gaussianBlurShader.bind();
         gaussianBlurShader.setUniformMat4("uProjection", postProcessProjection);
         gaussianBlurShader.setUniformMat4("uModel", modelMatrix.identity());

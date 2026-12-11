@@ -265,6 +265,19 @@ public final class DockLayoutEngine {
      * @return ID des Containers, der das Panel nun enthält
      */
     public String dock(String panelId, String targetWellId, DockSide side) {
+        return dock(panelId, targetWellId, side, 0.5);
+    }
+
+    /**
+     * Wie {@link #dock(String, String, DockSide)}, aber mit vorgegebenem Teilungsverhältnis ({@code #1230}).
+     *
+     * @param panelId      Panel-ID
+     * @param targetWellId Ziel-Container
+     * @param side         Seite
+     * @param ratio        Anteil des ersten (linken bzw. oberen) Kindes einer neuen Teilung
+     * @return ID des Containers, der das Panel nun enthält
+     */
+    public String dock(String panelId, String targetWellId, DockSide side, double ratio) {
         TabWellNode target = (TabWellNode) find(targetWellId).filter(TabWellNode.class::isInstance)
                 .orElseThrow(() -> new IllegalArgumentException("Unbekannter Tab-Container " + targetWellId));
         if (wellOf(panelId).isPresent()) {
@@ -285,7 +298,7 @@ public final class DockLayoutEngine {
                 ? SplitNode.Orientation.HORIZONTAL : SplitNode.Orientation.VERTICAL;
         boolean freshFirst = side == DockSide.LEFT || side == DockSide.TOP;
         SplitNode parent = parentOf(root, target);
-        SplitNode split = new SplitNode(newId("split"), orientation, 0.5,
+        SplitNode split = new SplitNode(newId("split"), orientation, ratio,
                 freshFirst ? fresh : target, freshFirst ? target : fresh);
         if (parent == null) {
             root = split;

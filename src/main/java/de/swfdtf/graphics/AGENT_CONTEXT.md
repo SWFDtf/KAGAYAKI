@@ -309,6 +309,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
 
     public static Rect2f computeLetterboxViewport(int windowW, int windowH, int logicalW, int logicalH)
 
+    public void setPixelDensity(float density)   // HiDPI (#1828): FBOs in logisch * density Pixeln, vor init
     @Override public void init(int logicalWidth, int logicalHeight)
     @Override public void beginFrame(int windowWidth, int windowHeight)
     @Override public void renderSceneGraph(SceneGraph graph)

@@ -148,6 +148,11 @@ public abstract class UiNode {
             float[] border = borderColorHex != null
                     ? ThemePalette.premultipliedRgba(borderColorHex, effectiveAlpha)
                     : new float[]{0.0f, 0.0f, 0.0f, 0.0f};
+            DisplayScaleContext scale = DisplayScaleContext.current();
+            if (scale != null && cornerRadius == 0.0f && borderThickness > 0.0f) {
+                scale.drawBox(pipeline, bounds, fill, borderThickness, border);
+                return;
+            }
             pipeline.drawRoundedRect(
                     bounds.x(), bounds.y(), bounds.width(), bounds.height(),
                     cornerRadius, fill, borderThickness, border

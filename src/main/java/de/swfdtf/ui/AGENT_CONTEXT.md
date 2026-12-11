@@ -149,6 +149,37 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `SimulatedGlWindowBackend` | `final class` | Headless Referenz-Backend mit GL-Fehlersemantik (Share-Group vs. kontextlokale VAOs, `GL_INVALID_OPERATION`/`GL_INVALID_VALUE`) und DPI-abhängiger Framebuffer-Größe. |
 | `MultiMonitorWindowManager` (+ `SharedKind`, `FrameReport`, `PanelWindow`, `PanelPainter`, `PanelFrame`) | `final class` / `enum` / `record`s / `interface`s | Löst Panels aus dem `DockLayoutEngine`-Baum in eigene Fenster auf beliebigen Monitoren, teilt Texturen/VBOs/Font-Atlanten des Primärkontexts, baut VAOs je Kontext neu auf, rendert Frames mit DPI-gerechtem Viewport und meldet den ersten GL-Fehler; `redock` fügt das Panel wieder als Reiter ein. Beleg: `MultiMonitorWindowManagerTest`. |
 
+### P1-Welle 35: Split-Editor, Docking-Overlay, Perspektiven, Dope-Sheet, Kurven-Editor (#1228–#1231, #1233, #1234)
+Alle Widgets sind eigenständig nutzbar, aber noch **nicht** in `tools.StudioWindowController` eingebaut.
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `SplitEditorDocument` | `final class` | Geteiltes Dokument (`PieceTableEditor`) mit Dirty-Zustand, Undo/Redo und synchronen Beobachtern. |
+| `SplitEditorPane` | `final class` | Editor-Ansicht (`extends UiNode`) mit eigenem Cursor und Scroll; Scroll-Anker folgt Änderungen oberhalb. |
+| `SplitEditorManager` (+ `Tab`) | `final class` | Verschachtelte Editor-Gruppen auf `DockLayoutEngine` mit Tab-Leisten: Vorschau, Pinning, Mittelklick, Überlauf-Liste, Drag zum Umsortieren/Gruppenwechsel (Cursor/Scroll bleiben). |
+| `DockWorkspace` | `final class` | Docking-Fläche mit ziehbaren Headern, Kompass-Drop-Zonen und exakter Vorschau; seitlich 30 % bzw. gespeicherte Mindestgröße. |
+| `StudioPerspectiveManager` (+ `Perspective`, `WindowGeometry`) | `final class` / `enum` / `record` | Toolbar und `Ctrl/Cmd+1..4`; je Perspektive Docking-Baum, Seitenleisten, Werkzeuge, Fenstergeometrie; JSON. |
+| `SceneTimeline` (+ `Track`, `Keyframe`, `TrackKind`) | `final class` / `enum` | Zeitspuren mit Keyframes und Bezier-Kontrollpunkten je Segment. |
+| `SceneTimelineEvaluator` | `final class` | Cachefreie Auswertung (`xpos`, `ypos`, `zoom`, `alpha`, `rotate`) und Export als ATL `warp cubic_bezier(...)`. |
+| `DopeSheetView` | `final class` | Dope-Sheet (`extends UiNode`) mit Box-Selektion, Verschieben und Scrub-Vorschau. |
+| `BezierCurveEditor` | `final class` | Kurven-Editor (`extends UiNode`) mit Bezier-/Hermite-Griffen auf gemeinsamer Wert-Zeit-Achse. |
+| `StudioWidgetPaint` | `final class` (paketintern) | Klartext-Zeichnen ohne Text-Tag-Auswertung. |
+
+### P1-Welle 35: Frame-Graph, Command-Palette, Folding, Go-to-Definition, Minimap, HiDPI (#1244, #1247–#1250, #1828)
+Noch **nicht** in `tools.StudioWindowController` eingebaut (der Studio-Editor ist weiterhin ein `TextInput`).
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `FrameBudgetGraph` (+ `Zone`, `FrameSample`) | `final class` / `record`s | Letzte 240 Frames gegen zwei Budgetlinien; Klick auf Ausreißer friert den Call-Tree ein und nennt die Zone mit größter Eigenzeit. |
+| `MultiModeCommandPalette` (+ `Mode`, `Entry`, `Navigator`) | `final class` | Palette mit `>`, `@name[:n]` (n-te Zeile des Symbols, Definitionszeile = 1), `:n`, `#` und Frecency-Ranking. |
+| `CodeFoldRange` | `record` | Faltbereiche (`label`, `menu`, `screen`, `transform`, Java-Block) aus dem CST. |
+| `FoldingCodeView` | `class` | Nur-Lese-Code-Ansicht mit Gutter-Falten, Cursor, `F12`/`Ctrl+Klick`, `Shift+F12`. |
+| `ProjectSymbolIndex` (+ `Kind`, `Occurrence`) | `final class` | Projektweite Definitionen/Verweise (Labels, Charaktere, Screens, Transforms, Assets). |
+| `ReferenceListPanel` | `final class` | Verweise gruppiert nach Datei, klickbar. |
+| `CodeMinimap` (+ `Marker`, `MarkerKind`) | `final class` | Minimap als eine gebackene Textur; Klick/Ziehen scrollt; Fehler-, Breakpoint-, Git-Marker. |
+| `DisplayScaleContext` (+ `Activation`) | `final class` | `glfwGetWindowContentScale`, Pixel-Snapping; aktiv zeichnet `UiNode` eckige Rahmen hart. |
+| `CodeTextPainter` | `final class` (paketintern) | Quelltext wörtlich zeichnen (Text-Tags maskiert). |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`
@@ -920,7 +951,7 @@ public final class SplitNode extends DockNode {
 public final class TabWellNode extends DockNode {                // MIN_WIDTH = 64, MIN_HEIGHT = 48
     public TabWellNode(String id, List<String> tabs, int activeIndex)
     public List<String> tabs(); int activeIndex(); String activeTab(); void activate(int index)
-    public void addTab(String panelId); boolean removeTab(String panelId)
+    public void addTab(String panelId); boolean removeTab(String panelId); void moveTab(String panelId, int index)
 }
 public final class DockLayoutEngine {                            // DEFAULT_SPLITTER_THICKNESS = 4, FORMAT_VERSION = 1
     public enum DockSide { CENTER, LEFT, RIGHT, TOP, BOTTOM }
@@ -932,6 +963,7 @@ public final class DockLayoutEngine {                            // DEFAULT_SPLI
     public Optional<String> hitTestSplitter(int x, int y); double dragSplitter(String splitId, double deltaPx)
     public Optional<DockNode> find(String id); Optional<TabWellNode> wellOf(String panelId)
     public String dock(String panelId, String targetWellId, DockSide side); boolean removePanel(String panelId)
+    public String dock(String panelId, String targetWellId, DockSide side, double ratio)
     public String toJson(); static DockLayoutEngine fromJson(String json)
 }
 ```
@@ -976,3 +1008,37 @@ public final class MultiMonitorWindowManager {
 - Echtes Multi-Monitor-/GL-Kontext-Sharing ist headless nicht prüfbar; der Akzeptanztest läuft gegen
   `SimulatedGlWindowBackend`. `GlfwNativeWindowBackend` ist noch nicht in `StudioWindowController` verdrahtet
   (dort weiterhin `tools.StudioUndockedWindowManager`).
+
+### P1-Welle 35: `FrameBudgetGraph`, `MultiModeCommandPalette`, `FoldingCodeView`, `ProjectSymbolIndex`, `CodeMinimap`, `DisplayScaleContext`
+```java
+public final class FrameBudgetGraph extends UiNode {             // HISTORY = 240
+    public FrameBudgetGraph setBudgetsMillis(double budget, double strict)
+    public void addFrame(long durationNanos, List<Zone> zones); void addFrame(FrameProfiler profiler, long durationNanos)
+    public List<FrameSample> frames(); Optional<FrameSample> frozenFrame(); List<String> culpritPath()
+}
+public final class MultiModeCommandPalette extends UiNode {
+    public MultiModeCommandPalette(Navigator navigator, LongSupplier clock)
+    public void addEntry(Entry entry); void addSymbols(ProjectSymbolIndex index); void setCurrentFile(Path file)
+    public void open(String initialQuery); List<Entry> results(); boolean accept()
+}
+public record CodeFoldRange(int startLine, int endLine, int statements) { static List<CodeFoldRange> compute(String source) }
+public class FoldingCodeView extends UiNode {
+    public void setDocument(Path path, String text); void jumpTo(int line, int column); void centerOn(int line)
+    public boolean toggleFold(int startLine); void collapseAll(); void expandAll(); int[] visibleLines()
+    public void setNavigation(ProjectSymbolIndex symbols, Navigator target, BooleanSupplier controlKeys)
+    public boolean goToDefinition(); Map<Path, List<Occurrence>> findReferences()
+}
+public final class ProjectSymbolIndex {
+    public static ProjectSymbolIndex scan(Path root); void putFile(Path file, String text)
+    public Optional<Occurrence> definition(Kind kind, String name); List<Occurrence> references(Kind kind, String name)
+}
+public final class ReferenceListPanel extends UiNode { public void show(Map<Path, List<Occurrence>> references) }
+public final class CodeMinimap extends UiNode {
+    public CodeMinimap(FoldingCodeView editor); void setMarkers(Collection<Marker> markers); void dispose()
+}
+public final class DisplayScaleContext {
+    public static DisplayScaleContext of(float scale); static DisplayScaleContext fromWindow(long window)
+    public Rect2f snap(Rect2f rect); float strokeWidth(float logical)
+    public void configure(RenderPipeline2D pipeline); Activation activate()
+}
+```

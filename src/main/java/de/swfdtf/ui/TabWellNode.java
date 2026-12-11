@@ -93,6 +93,20 @@ public final class TabWellNode extends DockNode {
         return true;
     }
 
+    /**
+     * Verschiebt einen Reiter an eine neue Position; der aktive Reiter bleibt aktiv.
+     *
+     * @param panelId Panel-ID
+     * @param index   Zielposition (wird geklemmt)
+     */
+    public void moveTab(String panelId, int index) {
+        String active = activeTab();
+        if (tabs.remove(panelId)) {
+            tabs.add(Math.clamp(index, 0, tabs.size()), panelId);
+            activeIndex = tabs.indexOf(active);
+        }
+    }
+
     @Override
     public int minWidth(int splitterThickness) {
         return MIN_WIDTH;

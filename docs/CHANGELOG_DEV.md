@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 35] ui: Split-Editor, Tabs, Docking, Perspektiven, Dope-Sheet, Kurven-Editor, Frame-Graph, Command-Palette, Folding, Go-to-Definition, Minimap, HiDPI (#1228–#1231, #1233, #1234, #1244, #1247–#1250, #1828)
+
+* **ui**: `SplitEditorManager`, `DockWorkspace`, `StudioPerspectiveManager`, `SceneTimeline`/`DopeSheetView`, `BezierCurveEditor`, `FrameBudgetGraph`, `MultiModeCommandPalette`, `FoldingCodeView`, `ProjectSymbolIndex`/`ReferenceListPanel`, `CodeMinimap`, `DisplayScaleContext` (+ `RenderPipeline2D.setPixelDensity`).
+* Wichtig: alle zwölf sind auf Widget-Ebene geprüft, aber noch **nicht** in `StudioWindowController` bzw. die Spiel-/Studiofenster eingebaut.
+* Bekannt: der statische Fallback-`FontManager` in `UiRenderSupport` behält Atlas-Texturen über GL-Kontexte hinweg (GL 1282 in späteren gpuTests; Tests nutzen eigene Instanzen, Ursache unverändert).
+* Verifikation: `PhysicsDebugRendererGpuTest` (P1-29, 0,8-ms-Budget) schwankt im Stromsparmodus zwischen 0,6 und 1,0 ms; grün erst im separaten Wiederholungslauf von `gpuTest`, alle übrigen Tasks im selben Stand grün.
+
+---
+
 ## [P1-Welle 34] vfx: Fluid, Wasser-Kaustiken, God-Rays, Lebenszeit-Kurven, Emitter-Formen, Sub-Emitter, Skript-API, Zufallsströme (#1442, #1443, #1448, #4845–#4849)
 
 * **vfx**: `FluidSim2D`, `WaterCausticsPass`, `VolumetricLight2D`, `LifetimeCurveModule`/`BezierCurve`/`ColorGradient`, `EmitterShapeModule`, `SubEmitterModule`, `VfxRandomStream` (PCG32), `VfxScriptApi` (neue `.vjava`-Anweisung `HostCommandStatement`, Spezifikation §10).
