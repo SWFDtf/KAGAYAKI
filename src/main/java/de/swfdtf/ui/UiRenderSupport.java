@@ -2,10 +2,13 @@ package de.swfdtf.ui;
 
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
+import de.swfdtf.graphics.StyledTextLayout;
+import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.graphics.Texture;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.ColorMatrix4f;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.math.Vec2f;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -24,8 +27,36 @@ final class UiRenderSupport {
     private UiRenderSupport() {
     }
 
+    private static FontManager readingFontManager;
+    private static int typographyEpoch;
+
     static FontManager resolveFontManager(FontManager fontManager) {
-        return fontManager != null ? fontManager : HEADLESS_FALLBACK_FONT_MANAGER;
+        if (fontManager != null) {
+            return fontManager;
+        }
+        return readingTypographyActive() ? readingFontManager : HEADLESS_FALLBACK_FONT_MANAGER;
+    }
+
+    /** Setzt den Font-Manager des Lesbarkeitsprofils ({@code null} = aus) und erzwingt den Reflow ({@code #1835}). */
+    static void setReadingFontManager(FontManager fontManager) {
+        readingFontManager = fontManager;
+        typographyEpoch++;
+    }
+
+    static boolean readingTypographyActive() {
+        return readingFontManager != null && !readingFontManager.isDisposed();
+    }
+
+    /** Zähler, an dem Widgets veraltete Textlayouts erkennen. */
+    static int typographyEpoch() {
+        return typographyEpoch;
+    }
+
+    /** Größe eines Labels unter den aktuellen Metriken. */
+    static Vec2f measureText(String text, float fontSize, float lineSpacing, float maxWidth) {
+        StyledTextLayout layout = StyledTextLayout.layout(TextTagParser.parse(text), resolveFontManager(null),
+                maxWidth, fontSize, lineSpacing, ThemePalette.TEXT_PRIMARY, false);
+        return new Vec2f(layout.getTotalWidth(), layout.getTotalHeight());
     }
 
     static boolean isPipelineReady(RenderPipeline2D pipeline) {

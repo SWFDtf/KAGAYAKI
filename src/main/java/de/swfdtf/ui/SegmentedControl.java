@@ -196,6 +196,13 @@ public class SegmentedControl extends UiNode {
                 ? getPreferredWidth()
                 : Math.max(120.0f, options.size() * DEFAULT_SEGMENT_WIDTH);
         float h = getPreferredHeight() > 0.0f ? getPreferredHeight() : DEFAULT_HEIGHT;
+        if (UiRenderSupport.readingTypographyActive()) {
+            for (String option : options) {
+                Vec2f text = UiRenderSupport.measureText(option, 18.0f, 1.1f, Float.POSITIVE_INFINITY);
+                w = Math.max(w, options.size() * (text.x() + 10.0f));
+                h = Math.max(h, text.y() + 4.0f);
+            }
+        }
         return new Vec2f(w, h);
     }
 

@@ -63,6 +63,9 @@ public final class FontManager implements AutoCloseable {
     private boolean dyslexiaFriendlyMode = false;
     private float globalTextScale = 1.0f;
     private boolean disposed = false;
+    private float letterSpacing = 1.5f;
+    private float wordSpacing = 0.0f;
+    private float minimumLineHeight = 0.0f;
 
     /**
      * Creates a {@code FontManager} using the built-in CPU bitmap fallback unless custom fonts
@@ -286,7 +289,41 @@ public final class FontManager implements AutoCloseable {
      * @return {@code 1.5f} when {@link #isDyslexiaFriendlyMode()} is active, otherwise {@code 0.0f}
      */
     public float getAccessibilityExtraKerning() {
-        return dyslexiaFriendlyMode ? 1.5f : 0.0f;
+        return dyslexiaFriendlyMode ? letterSpacing : 0.0f;
+    }
+
+    /**
+     * Legt Zeichenabstand, zusätzlichen Wortabstand und Mindestzeilenhöhe des Lesbarkeitsmodus fest
+     * ({@code #1835}). Wirkt nur bei {@link #isDyslexiaFriendlyMode()}.
+     *
+     * @param newLetterSpacing Pixel zwischen Zeichen
+     * @param newWordSpacing   zusätzliche Pixel je Leerzeichen
+     * @param newLineHeight    Mindest-Zeilenfaktor ({@code 0} = keiner)
+     * @return {@code this}
+     */
+    public FontManager setReadingTypography(float newLetterSpacing, float newWordSpacing, float newLineHeight) {
+        this.letterSpacing = newLetterSpacing;
+        this.wordSpacing = newWordSpacing;
+        this.minimumLineHeight = newLineHeight;
+        return this;
+    }
+
+    /**
+     * Zusätzlicher Wortabstand.
+     *
+     * @return Pixel, außerhalb des Lesbarkeitsmodus {@code 0}
+     */
+    public float getAccessibilityWordSpacing() {
+        return dyslexiaFriendlyMode ? wordSpacing : 0.0f;
+    }
+
+    /**
+     * Mindest-Zeilenfaktor.
+     *
+     * @return Faktor, außerhalb des Lesbarkeitsmodus {@code 0}
+     */
+    public float getAccessibilityMinimumLineHeight() {
+        return dyslexiaFriendlyMode ? minimumLineHeight : 0.0f;
     }
 
     /**

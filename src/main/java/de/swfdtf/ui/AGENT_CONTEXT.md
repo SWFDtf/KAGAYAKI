@@ -127,6 +127,12 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `FenwickTree` | `final class` | Binary Indexed Tree über `double` (`O(log n)` Update/Präfixsumme/Offset → Index, `O(n)` Aufbau) für Zeilenhöhen (`#1825`). |
 | `VirtualScrollView` | `class` | Virtualisierte Liste/Datentabelle (`#1825`, `extends UiNode`) für 100.000+ Zeilen mit festem Widget-Pool, Fenstercache und Fenwick-Zeilenhöhen. |
 | `VirtualScrollView.RowAdapter` | `interface` | Datenquelle: Zeilenanzahl, Zeilenhöhe, Widget-Fabrik, Bindung. |
+| `CompassBarWidget` | `class` | 360°-Kompassband (`#1837`) mit JOML-Azimuten, Wrap-Around-Glättung und Entfernungs-Badges; Nested: `MarkerKind`, `Projection`. |
+| `RadialMenuWidget` | `class` | Sektor-Radialmenü (`#1838`) mit Maus/Stick, Totzone, 4°-Hysterese, Zeitlupenfaktor und Untermenü-Ringen; Nested: `Item`. |
+| `InventoryMatrixWidget` | `class` | Matrix-Inventar (`#1839`) mit Zellenraster, Stapel/Split, `Shift+Klick`-Transfer, Auto-Sort, Filter; Nested: `Item`, `Placement`. |
+| `DataTableWidget` | `class` | Virtualisierte Datentabelle (`#1840`) mit Sticky-Header, Drag-Resize, Multi-Spalten-TimSort, Bereichs-Selektion; Nested: `Model`, `Column`, `ColumnType`, `SortKey`. |
+| `FocusTrapContainer` | `class` | Fokus-Käfig (`#1841`); `ScreenManager` beschränkt Tab/Pfeil/Gamepad-Fokus auf den aktiven Teilbaum. |
+| `UiThemeTokenSheet` | `final class` | Design-Token/Themes (`#1842`): `theme <name> [extends <p>]:` in `.vjava`, `var(--token, ersatz)` in Screens, lokale `--token`-Überschreibung, Live-Wechsel (`activate`, Aktion `SetTheme("x")`). Themebar: `background`, `border_color`, `color`, `corner_radius`, `border_thickness`, `alpha`, `padding`/`xpadding`/`ypadding`, `spacing`, `size`, `width`/`xsize`, `height`/`ysize`. |
 | `SpringTransitionEngine` | `final class` | Deklarative UI-State-Machine mit gedämpften Federn (`#1826`), RK4 in festen 1/720-s-Teilschritten + unverbindlichem Rest-Teilschritt (bildratenunabhängig); `.vjava`-Block `transition:`. |
 | `SpringTransitionEngine.VisualState`, `SpringParams`, `Spring`, `TransitionSpec` | `enum` / `record` / `static final class` | Zustände `normal`/`hover`/`pressed`/`focused`/`disabled`, Federparameter, Einzel-Feder und Transition-Definition. |
 | `AccessibilityRole` | `enum` | Plattformneutrale Rolle (`WINDOW`, `BUTTON`, `SLIDER`, …) (`#1827`). |
@@ -179,6 +185,21 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (der Studio-Editor is
 | `CodeMinimap` (+ `Marker`, `MarkerKind`) | `final class` | Minimap als eine gebackene Textur; Klick/Ziehen scrollt; Fehler-, Breakpoint-, Git-Marker. |
 | `DisplayScaleContext` (+ `Activation`) | `final class` | `glfwGetWindowContentScale`, Pixel-Snapping; aktiv zeichnet `UiNode` eckige Rahmen hart. |
 | `CodeTextPainter` | `final class` (paketintern) | Quelltext wörtlich zeichnen (Text-Tags maskiert). |
+
+### P1-Welle 36 A: Bindungen, Anker, Fokus, Barrierefreiheit, Minimap (#1829, #1830, #1833–#1836)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `UiBindingExpression` | `final class` | Kompilierter, typprüfbarer Ausdruck der Direktiven `bind(…)`, `twoWay($p)`, `expr(…)` (`#1829`) ohne Reflection; Nested: `Type`, `Kind`. |
+| `UiDirectiveBinder` | `final class` | Direktiven-Regeln für `VJavaLinter` (`check`, Code `VJ-UI-101`) und Verdrahtung im `ScreenAstBuilder`; `bind`/`twoWay` folgen dem State je `Screen.update`, `expr` einmalig. |
+| `AnchorConstraints` | `final class` | Kanten-/Mitten-/Geschwister-Anker mit Prozent+DP-Offsets (`#1830`); Nested: `Edge`, `Offset`, `Anchor`. |
+| `AnchorLayout` | `final class` | Container, der Kinder nach `AnchorConstraints` in einer Safe-Zone platziert (`#1830`); noch kein `.vjava`-Schlüsselwort. |
+| `SpatialFocusNavigator` | `final class` | Fokusgraph aus Strahlkegel + Überlappung mit Umlauf und Lesereihenfolge-Fallback (`#1833`); `ScreenManager` nutzt ihn für Pfeiltasten und D-Pad; Nested: `Direction`. |
+| `StatusPalette` | `final class` | Ersatzpaletten je Dichromasie (`#1834`); Nested: `Status` mit Symbolraster. |
+| `StatusBadge` | `final class` | Statusanzeige aus Palettenfarbe und redundanter Form (`#1834`). |
+| `DyslexiaTypographyProfile` | `record` | Zentrales Lesbarkeitsprofil (`#1835`): Schrift, Zeichen-/Wortabstand, Zeilenhöhe >= 1,5, Leselineal; `activate`/`deactivate` erzwingen Reflow. |
+| `ReadingRulerScreen` | `class` | Nicht-modales Leselineal-Overlay am Mauszeiger (`#1835`). |
+| `FogOfWarMask` | `final class` | Inkrementelle Fog-of-War-Maske mit Dirty-Region (`#1836`). |
+| `MinimapWidget` | `final class` | Minimap mit Kachel-/Vektorkarte, Blickkegel, Quest-Markern, Zoom und R8-Teil-Upload (`#1836`); Nested: `QuestMarker`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1040,5 +1061,18 @@ public final class DisplayScaleContext {
     public static DisplayScaleContext of(float scale); static DisplayScaleContext fromWindow(long window)
     public Rect2f snap(Rect2f rect); float strokeWidth(float logical)
     public void configure(RenderPipeline2D pipeline); Activation activate()
+}
+```
+
+### Welle P1-36 (B): API-Auszug (Typ-Tabelle siehe oben)
+
+```java
+public static Screen ScreenAstBuilder.build(ScreenDef def, ScriptRuntime rt, Consumer<String> actions, UiThemeTokenSheet themes)
+public UiThemeTokenSheet GameRuntimeCoordinator.getThemeSheet()
+public static int UiNode.activeModifiers()   // vom ScreenManager vor dem Maus-Dispatch gesetzt
+public UiNode UiNode.setThemeStyle(Map<String, String> style)
+public final class UiThemeTokenSheet {
+    public void defineTheme(String name, String parent, Map<String, String> tokens); void load(Map<String, String> config)
+    public boolean activate(String name); void attach(UiNode root); void refresh(); String resolve(String expression)
 }
 ```

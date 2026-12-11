@@ -9,6 +9,7 @@ import de.swfdtf.math.Vec2f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Base layout and interaction node for all KAGAYAKI declarative UI containers and widgets.
@@ -37,6 +38,8 @@ public abstract class UiNode {
     private float borderThickness = 0.0f;
     private float cornerRadius = 0.0f;
     private String tooltipText = "";
+    private Map<String, String> themeStyle = Map.of();
+    private static int activeModifiers;
 
     private UiNode parent;
     /** Ordered child UI nodes. */
@@ -46,6 +49,41 @@ public abstract class UiNode {
      * Creates a base UI node.
      */
     protected UiNode() {
+    }
+
+    /**
+     * Liefert die beim laufenden Maus-Ereignis gehaltenen GLFW-Modifikatoren (gesetzt vom {@link ScreenManager};
+     * Maus-Dispatch selbst trägt keine Maske).
+     *
+     * @return GLFW-Modifikator-Bitmaske
+     */
+    public static int activeModifiers() {
+        return activeModifiers;
+    }
+
+    static void setActiveModifiers(int mods) {
+        activeModifiers = mods;
+    }
+
+    /**
+     * Liefert die Theme-Bindungen dieses Knotens ({@code #1842}): Eigenschaft zu {@code var(--token)}-Ausdruck bzw.
+     * lokale Token-Überschreibung ({@code --name} zu Wert).
+     *
+     * @return unveränderliche Zuordnung
+     */
+    public Map<String, String> getThemeStyle() {
+        return themeStyle;
+    }
+
+    /**
+     * Setzt die Theme-Bindungen; angewendet werden sie von {@link UiThemeTokenSheet}.
+     *
+     * @param style Zuordnung (darf {@code null} sein)
+     * @return {@code this}
+     */
+    public UiNode setThemeStyle(Map<String, String> style) {
+        this.themeStyle = style != null ? Map.copyOf(style) : Map.of();
+        return this;
     }
 
     /**

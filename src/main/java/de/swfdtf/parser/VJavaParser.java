@@ -111,6 +111,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Recursive-descent parser converting {@link VJavaLexer.Token} streams into {@link VJavaAst.ScriptFileAst}.
@@ -130,6 +132,10 @@ public final class VJavaParser {
     private static final Set<String> ATL_BLOCK_CONTAINERS = Set.of(
             "parallel", "block", "choice", "contains"
     );
+
+    private static final Pattern SCREEN_BINDING_LINE =
+            Pattern.compile("^([a-z_]+)\\s*:\\s*((?:bind|twoWay|expr)\\s*[(:].*)$");
+    private static final Set<String> SCREEN_TEXT_WIDGETS = Set.of("text", "label", "textbutton", "button");
 
     private static final Set<String> SCREEN_WIDGET_KEYWORDS = Set.of(
             "vbox", "hbox", "grid", "gridbox", "fixed", "frame", "window", "viewport", "vpgrid",
@@ -268,6 +274,7 @@ public final class VJavaParser {
                             case "define" -> parseDefine(token, characters, defaultVariables);
                             case "default" -> defaultVariables.add(parseDefaultVar(token));
                             case "config" -> configValues.putAll(parseConfigBlock(token));
+                            case "theme" -> configValues.putAll(parseThemeBlock(token));
                             case "include" -> includes.add(parseIncludeDirective(token));
                             case "image" -> images.add(parseImageDef(token));
                             case "layeredimage" -> layeredImages.add(parseLayeredImageDef(token));
@@ -427,6 +434,35 @@ public final class VJavaParser {
         if (!headerRest.isEmpty()) {
             throw error(token, "Unexpected header text after 'config:': " + headerRest);
         }
+        return parseConfigEntries(token);
+    }
+
+    /**
+     * Parst {@code theme <name> [extends <parent>]:} ({@code #1842}) zu Konfigurationseinträgen
+     * {@code theme.<name>.<--token|extends>}, die {@code UiThemeTokenSheet#load} liest.
+     */
+    private Map<String, String> parseThemeBlock(Token token) {
+        List<String> parts = splitWhitespaceTopLevel(
+                stripRequiredColon(stripKeyword(token.text(), "theme", token), token));
+        boolean inherits = parts.size() == 3 && "extends".equals(parts.get(1));
+        if (parts.size() != 1 && !inherits || parts.get(0).contains(".")) {
+            throw error(token, "Expected 'theme <name> [extends <parent>]:', got: " + token.text());
+        }
+        String prefix = "theme." + parts.get(0) + ".";
+        Map<String, String> result = new LinkedHashMap<>();
+        if (inherits) {
+            result.put(prefix + "extends", parts.get(2));
+        }
+        parseConfigEntries(token).forEach((key, value) -> {
+            if (!key.startsWith("--")) {
+                throw error(token, "Theme tokens must start with '--': " + key);
+            }
+            result.put(prefix + key, value);
+        });
+        return result;
+    }
+
+    private Map<String, String> parseConfigEntries(Token token) {
         Map<String, String> entries = new LinkedHashMap<>();
         if (consumeOptionalIndent()) {
             while (!isAtEnd() && peek().type() != TokenType.DEDENT) {
@@ -986,6 +1022,12 @@ public final class VJavaParser {
 
     private ScreenItem parseScreenItemInternal(Token itemTok) {
         String raw = itemTok.text();
+        Matcher textBinding = SCREEN_BINDING_LINE.matcher(raw);
+        if (textBinding.matches() && "text".equals(textBinding.group(1))) {
+            // 'text: bind(...)' außerhalb eines Text-Widgets erzeugt selbst eines (#1829).
+            return new ScreenItem("text", textBinding.group(2), Map.of(), List.of(),
+                    itemTok.sourceFile(), itemTok.lineNumber());
+        }
         boolean hasBlock = endsWithColonOutsideQuotes(raw);
         String header = hasBlock ? raw.substring(0, raw.length() - 1).trim() : raw;
         List<String> tokensList = splitWhitespaceTopLevel(header);
@@ -1039,7 +1081,11 @@ public final class VJavaParser {
                 Token lineChild = expectLine("screen item body");
                 String childText = lineChild.text();
                 String childFirst = firstWord(childText);
-                if (SCREEN_WIDGET_KEYWORDS.contains(childFirst) || endsWithColonOutsideQuotes(childText)) {
+                Matcher binding = SCREEN_BINDING_LINE.matcher(childText);
+                if (binding.matches()
+                        && (!"text".equals(binding.group(1)) || SCREEN_TEXT_WIDGETS.contains(keyword))) {
+                    properties.put(binding.group(1), binding.group(2));
+                } else if (SCREEN_WIDGET_KEYWORDS.contains(childFirst) || endsWithColonOutsideQuotes(childText)) {
                     children.add(parseScreenItem(lineChild));
                 } else {
                     parseScreenPropertyLine(childText, properties, lineChild);

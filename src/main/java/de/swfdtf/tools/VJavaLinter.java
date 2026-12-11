@@ -22,6 +22,8 @@ import de.swfdtf.parser.VJavaParseException;
 import de.swfdtf.parser.VJavaParser;
 import de.swfdtf.parser.VJavaTilemapAst;
 import de.swfdtf.parser.VJavaTilemapDslParser;
+import de.swfdtf.ui.UiBindingExpression;
+import de.swfdtf.ui.UiDirectiveBinder;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -258,6 +260,7 @@ public final class VJavaLinter {
 
         checkUnreachableLabels(project, entryLabel, callGraph, issues);
         checkStrictTypes(project, issues);
+        checkUiBindings(project, issues);
         checkJavaBlocks(project, issues);
         checkDuplicateCollisionTriggers(project, issues);
         checkDeprecatedLabelTargets(project, issues);
@@ -1662,6 +1665,70 @@ public final class VJavaLinter {
         STRING,
         NULL,
         UNKNOWN
+    }
+
+    private static final Pattern STATE_WRITE_PATTERN = Pattern.compile(
+            "(?m)^\\s*\\$\\s*([A-Za-z_][A-Za-z0-9_.]*)\\s*[-+*/]?=(?!=)"
+                    + "|\\bstate\\s*\\.\\s*set\\s*\\(\\s*\"([^\"]+)\""
+                    + "|(?m)^\\s*\\$?\\s*([A-Za-z_][A-Za-z0-9_.]*)\\s*=\\s*input\\b");
+
+    /** Prüft {@code bind}/{@code twoWay}/{@code expr} in Screens ({@code VJ-UI-101}, {@code #1829}). */
+    private static void checkUiBindings(VJavaAst.ProjectAst project, List<LintIssue> issues) {
+        if (project.screens().isEmpty()) {
+            return;
+        }
+        Map<String, UiBindingExpression.Type> schema = new HashMap<>();
+        Map<String, ExprType> env = new HashMap<>();
+        for (VJavaAst.SetVarStatement dv : project.defaultVariables()) {
+            ExprType type = inferExpressionType(
+                    dv.expression(), env, dv.varName(), dv.sourceFile(), dv.lineNumber(), new ArrayList<>());
+            env.put(dv.varName(), type);
+            schema.put(dv.varName(), switch (type) {
+                case NUMBER -> UiBindingExpression.Type.NUMBER;
+                case STRING -> UiBindingExpression.Type.STRING;
+                case BOOLEAN -> UiBindingExpression.Type.BOOLEAN;
+                case NULL, UNKNOWN -> UiBindingExpression.Type.UNKNOWN;
+            });
+        }
+        for (Path script : project.scriptFiles()) {
+            try {
+                Path file = script.isAbsolute() ? script : project.projectRoot().resolve(script);
+                Matcher m = STATE_WRITE_PATTERN.matcher(Files.readString(file, StandardCharsets.UTF_8));
+                while (m.find()) {
+                    String name = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
+                    schema.putIfAbsent(name, UiBindingExpression.Type.UNKNOWN);
+                }
+            } catch (IOException ex) {
+                issues.add(new LintIssue(Severity.WARNING, "PROJECT_IO_ERROR", ex.getMessage(), script.toString(), 1));
+            }
+        }
+        for (VJavaAst.ScreenDef screen : project.screens().values()) {
+            for (VJavaAst.ScreenItem item : screen.items()) {
+                checkScreenItemBindings(item, schema, issues);
+            }
+        }
+    }
+
+    private static void checkScreenItemBindings(
+            VJavaAst.ScreenItem item,
+            Map<String, UiBindingExpression.Type> schema,
+            List<LintIssue> issues
+    ) {
+        for (String error : UiDirectiveBinder.check(item, path -> {
+            UiBindingExpression.Type type = schema.get(path);
+            // Unterpfade einer Variablen unbekannten Typs (z. B. Map) sind zulässig.
+            for (int dot = path.lastIndexOf('.'); type == null && dot > 0; dot = path.lastIndexOf('.', dot - 1)) {
+                if (schema.get(path.substring(0, dot)) == UiBindingExpression.Type.UNKNOWN) {
+                    type = UiBindingExpression.Type.UNKNOWN;
+                }
+            }
+            return type;
+        })) {
+            issues.add(new LintIssue(Severity.ERROR, "VJ-UI-101", error, item.sourceFile(), item.lineNumber()));
+        }
+        for (VJavaAst.ScreenItem child : item.children()) {
+            checkScreenItemBindings(child, schema, issues);
+        }
     }
 
     private static void checkStrictTypes(VJavaAst.ProjectAst project, List<LintIssue> issues) {

@@ -31,6 +31,8 @@ public class TextButton extends UiNode {
 
     private StyledTextLayout cachedLabelLayout;
     private boolean labelDirty = true;
+    private int labelEpoch;
+    private static final float READING_MARGIN = 2.0f;
 
     /**
      * Creates a {@code TextButton} with the given label and click handler.
@@ -282,7 +284,8 @@ public class TextButton extends UiNode {
     }
 
     private StyledTextLayout ensureLabelLayout(FontManager fm, boolean uploadGl) {
-        if (cachedLabelLayout == null || labelDirty) {
+        if (cachedLabelLayout == null || labelDirty || labelEpoch != UiRenderSupport.typographyEpoch()) {
+            labelEpoch = UiRenderSupport.typographyEpoch();
             cachedLabelLayout = StyledTextLayout.layout(
                     TextTagParser.parse(text),
                     UiRenderSupport.resolveFontManager(fm),
@@ -297,6 +300,18 @@ public class TextButton extends UiNode {
         return cachedLabelLayout;
     }
 
+    /** Im Lesbarkeitsprofil darf das größere Label den senkrechten Innenrand mitnutzen ({@code #1835}). */
+    @Override
+    public Rect2f getContentBounds() {
+        Rect2f content = super.getContentBounds();
+        if (!UiRenderSupport.readingTypographyActive()) {
+            return content;
+        }
+        Rect2f b = getBounds();
+        return new Rect2f(content.x(), b.y() + READING_MARGIN, content.width(),
+                Math.max(0.0f, b.height() - 2 * READING_MARGIN));
+    }
+
     @Override
     public Vec2f measure(float availableWidth, float availableHeight) {
         StyledTextLayout layout = ensureLabelLayout(null, false);
@@ -304,6 +319,15 @@ public class TextButton extends UiNode {
         float minH = Math.max(40.0f, layout.getTotalHeight() + getPaddingTop() + getPaddingBottom());
         float w = getPreferredWidth() > 0.0f ? getPreferredWidth() : minW;
         float h = getPreferredHeight() > 0.0f ? getPreferredHeight() : minH;
+        if (UiRenderSupport.readingTypographyActive()) {
+            // Lesbarkeitsprofil: erst verbreitern, dann umbrechen; vorgegebene Größen sind Mindestmaße.
+            float limit = availableWidth > 0.0f ? availableWidth : Float.POSITIVE_INFINITY;
+            // +1: Rundungsreserve, sonst bricht ein auf die Messbreite gelayoutetes Label erneut um.
+            w = Math.max(getPreferredWidth(), Math.min((float) Math.ceil(minW) + 1.0f, limit));
+            float wrapWidth = Math.max(1.0f, w - getPaddingLeft() - getPaddingRight());
+            float textH = UiRenderSupport.measureText(text, fontSize, 1.1f, wrapWidth).y();
+            h = Math.max(getPreferredHeight() > 0.0f ? getPreferredHeight() : 40.0f, textH + 2 * READING_MARGIN);
+        }
         return new Vec2f(w, h);
     }
 

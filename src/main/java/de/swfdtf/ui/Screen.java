@@ -92,6 +92,7 @@ public class Screen {
     private UiNode root;
     private final List<KeyBinding> keyBindings = new ArrayList<>();
     private final List<ScreenTimer> timers = new ArrayList<>();
+    private final List<Runnable> bindings = new ArrayList<>();
     private double transitionDurationSeconds = 0.0;
     private TransitionState transitionState = TransitionState.IDLE;
     private double transitionElapsed = 0.0;
@@ -158,12 +159,24 @@ public class Screen {
             timer.update(dt);
         }
         timers.removeIf(ScreenTimer::isFinished);
+        for (int i = 0; i < bindings.size(); i++) {
+            bindings.get(i).run();
+        }
         if (root != null) {
             root.update(dt);
         }
         if (springTransitions != null) {
             springTransitions.update(dt);
         }
+    }
+
+    /**
+     * Registriert eine Datenbindung, die vor jedem Widget-Update ausgeführt wird ({@code #1829}).
+     *
+     * @param refresh liest den State und aktualisiert das Widget nur bei Änderung
+     */
+    void addBinding(Runnable refresh) {
+        bindings.add(refresh);
     }
 
     /**

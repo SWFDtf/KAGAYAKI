@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 36] ui: Daten-Bindung, Anker-Layout, räumliche Fokus-Navigation, Minimap, Kompass, Radialmenü, Inventar-Matrix, Datentabelle, Fokus-Falle, Theme-Tokens (#1829, #1830, #1833, #1836–#1842)
+
+* **ui**: `UiBindingExpression`/`UiDirectiveBinder` (`bind`/`twoWay`/`expr`, Linter `VJ-UI-101`), `AnchorLayout`, `SpatialFocusNavigator` (in `ScreenManager` verdrahtet), `FogOfWarMask`/`MinimapWidget` (≈ 12 µs Maskenupdate), `CompassBarWidget`, `RadialMenuWidget`, `InventoryMatrixWidget`, `DataTableWidget` (50.000 Zeilen, warm ≈ 15–19 ms), `FocusTrapContainer`, `UiThemeTokenSheet` (`theme`-Blöcke und `var(--x)` in `.vjava`, Wechsel im nächsten Frame).
+* Offen: `#1834` (`StatusPalette`/`StatusBadge` belegt, aber die Farbfehlsichtigkeits-Korrektur wird zur Laufzeit nirgends eingeschaltet), `#1835` (Dyslexie-Profil ohne OpenDyslexic-Schrift im Repo, nur Systemschrift; Vorschlag: OpenDyslexic, OFL 1.1, als Asset).
+* Grenzen: die neuen Widgets haben (außer Theme/Binding) keine `.vjava`-Schlüsselwörter und sind nicht im Studio; der Fokus-Käfig sperrt nur Tastatur/Gamepad.
+
+---
+
 ## [P1-Welle 35] ui: Split-Editor, Tabs, Docking, Perspektiven, Dope-Sheet, Kurven-Editor, Frame-Graph, Command-Palette, Folding, Go-to-Definition, Minimap, HiDPI (#1228–#1231, #1233, #1234, #1244, #1247–#1250, #1828)
 
 * **ui**: `SplitEditorManager`, `DockWorkspace`, `StudioPerspectiveManager`, `SceneTimeline`/`DopeSheetView`, `BezierCurveEditor`, `FrameBudgetGraph`, `MultiModeCommandPalette`, `FoldingCodeView`, `ProjectSymbolIndex`/`ReferenceListPanel`, `CodeMinimap`, `DisplayScaleContext` (+ `RenderPipeline2D.setPixelDensity`).

@@ -1394,7 +1394,7 @@ public final class StyledTextLayout {
                     } else if (cp == ' ' || cp == '\t' || cp == '\u00A0') {
                         flushWord(atoms, currentWord);
                         StyledChar sc = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
-                        float w = measureStyledCharsWidth(List.of(sc));
+                        float w = measureStyledCharsWidth(List.of(sc)) + fontManager.getAccessibilityWordSpacing();
                         atoms.add(new SpaceAtom(sc, w));
                     } else if (isCjkBreakable(cp)) {
                         flushWord(atoms, currentWord);
@@ -1656,7 +1656,8 @@ public final class StyledTextLayout {
 
         private void positionLines(List<List<LayoutAtom>> wrappedLines) {
             float cursorY = 0.0f;
-            float spacingMult = lineSpacing * fontManager.getAccessibilityLineSpacingMultiplier();
+            float spacingMult = Math.max(lineSpacing * fontManager.getAccessibilityLineSpacingMultiplier(),
+                    fontManager.getAccessibilityMinimumLineHeight());
             float defaultSize = fontManager.scaleFontSize(baseFontSize);
             FontAtlas defaultAtlas = fontManager.getAtlas(null, defaultSize, uploadGl);
 
@@ -1693,7 +1694,7 @@ public final class StyledTextLayout {
                         ResolvedGlyph rg = resolveGlyph(sc);
                         float kern = computeInterGlyphAdvance(prevCp, prevAtlas, rg, sc.style());
                         float startX = cursorX + kern;
-                        float endX = startX + rg.advance();
+                        float endX = startX + rg.advance() + fontManager.getAccessibilityWordSpacing();
                         updateTrackers(
                                 underlineTracker, strikeTracker, linkTracker,
                                 sc.style(), sc.resolvedColorRgba(),

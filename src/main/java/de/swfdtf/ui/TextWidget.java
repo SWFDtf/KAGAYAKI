@@ -34,6 +34,7 @@ public class TextWidget extends UiNode {
     private StyledTextLayout.TypewriterController typewriter;
     private float cachedMaxWidth = Float.POSITIVE_INFINITY;
     private boolean layoutDirty = true;
+    private int layoutEpoch;
 
     /**
      * Creates a {@code TextWidget} displaying the given raw or rich-tagged text.
@@ -222,7 +223,9 @@ public class TextWidget extends UiNode {
 
     private StyledTextLayout ensureLayout(float maxWidth, FontManager fm, boolean uploadGl) {
         float normalizedMax = (maxWidth > 0.0f && Float.isFinite(maxWidth)) ? maxWidth : Float.POSITIVE_INFINITY;
-        if (cachedLayout == null || layoutDirty || Math.abs(normalizedMax - cachedMaxWidth) > 0.5f) {
+        if (cachedLayout == null || layoutDirty || Math.abs(normalizedMax - cachedMaxWidth) > 0.5f
+                || layoutEpoch != UiRenderSupport.typographyEpoch()) {
+            layoutEpoch = UiRenderSupport.typographyEpoch();
             FontManager resolvedFm = UiRenderSupport.resolveFontManager(fm != null ? fm : customFontManager);
             cachedLayout = StyledTextLayout.layout(
                     parsedText,
@@ -266,6 +269,13 @@ public class TextWidget extends UiNode {
         float h = getPreferredHeight() > 0.0f
                 ? getPreferredHeight()
                 : layout.getTotalHeight() + getPaddingTop() + getPaddingBottom();
+        if (UiRenderSupport.readingTypographyActive()) {
+            if (getPreferredWidth() <= 0.0f) {
+                // Rundungsreserve gegen erneuten Umbruch bei exakt gemessener Breite.
+                w = (float) Math.ceil(w) + 1.0f;
+            }
+            h = Math.max(h, layout.getTotalHeight() + getPaddingTop() + getPaddingBottom());
+        }
         return new Vec2f(w, h);
     }
 

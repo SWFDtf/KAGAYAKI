@@ -54,6 +54,25 @@ public final class ScreenAstBuilder {
             ScriptRuntime runtimeOrNull,
             Consumer<String> actionDispatcher
     ) {
+        return build(def, runtimeOrNull, actionDispatcher, new UiThemeTokenSheet());
+    }
+
+    /**
+     * Wie {@link #build(VJavaAst.ScreenDef, ScriptRuntime, Consumer)}, meldet den Widget-Baum aber am Theme-Sheet an,
+     * sodass {@code var(--token)}-Bindungen einem Theme-Wechsel ohne Neubau folgen ({@code #1842}).
+     *
+     * @param def              parsed screen AST definition
+     * @param runtimeOrNull    optional active {@link ScriptRuntime}
+     * @param actionDispatcher callback receiving action expressions
+     * @param themes           Token-Sheet
+     * @return constructed {@link Screen}
+     */
+    public static Screen build(
+            VJavaAst.ScreenDef def,
+            ScriptRuntime runtimeOrNull,
+            Consumer<String> actionDispatcher,
+            UiThemeTokenSheet themes
+    ) {
         Objects.requireNonNull(def, "def must not be null");
         int zOrder = def.zOrder() != 0 ? def.zOrder() : SceneLayer.Z_SCREENS;
         Screen screen = new Screen(def.name(), zOrder, def.modal());
@@ -62,6 +81,7 @@ public final class ScreenAstBuilder {
         root.setId("screen:" + def.name());
         buildChildrenInto(root, def.items(), screen, runtimeOrNull, actionDispatcher);
         screen.setRoot(root);
+        themes.attach(root);
         return screen;
     }
 
@@ -148,8 +168,9 @@ public final class ScreenAstBuilder {
             Consumer<String> actionDispatcher
     ) {
         String kw = item.keyword().toLowerCase(Locale.ROOT);
-        Map<String, String> props = item.properties();
         StateStore state = runtime != null ? runtime.getStateStore() : null;
+        Map<String, String> props =
+                UiDirectiveBinder.rewriteTwoWay(kw, UiThemeTokenSheet.plainProperties(item.properties()));
 
         UiNode node = switch (kw) {
             case "vbox" -> buildVBox(props);
@@ -184,6 +205,8 @@ public final class ScreenAstBuilder {
         };
 
         applyCommonProperties(node, props);
+        UiDirectiveBinder.attach(node, item, screen, state);
+        node.setThemeStyle(UiThemeTokenSheet.themedProperties(item.properties()));
 
         if (!item.children().isEmpty() && !(node instanceof TextWidget) && !(node instanceof TabPanel)) {
             buildChildrenInto(node, item.children(), screen, runtime, actionDispatcher);

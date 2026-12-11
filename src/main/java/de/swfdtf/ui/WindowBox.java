@@ -26,6 +26,7 @@ public class WindowBox extends UiNode {
     private String titleColorHex = ThemePalette.TEXT_PRIMARY;
     private StyledTextLayout cachedTitleLayout;
     private boolean titleLayoutDirty = true;
+    private int titleEpoch;
 
     /**
      * Creates an untitled {@code WindowBox}.
@@ -147,6 +148,10 @@ public class WindowBox extends UiNode {
         float h = getPreferredHeight() > 0.0f
                 ? getPreferredHeight()
                 : maxH + headerHeight + getPaddingTop() + getPaddingBottom();
+        if (UiRenderSupport.readingTypographyActive() && headerHeight > 0.0f) {
+            float titleW = UiRenderSupport.measureText(title, titleFontSize, 1.15f, Float.POSITIVE_INFINITY).x();
+            w = Math.max(w, titleW + 28.0f);
+        }
         return new Vec2f(w, h);
     }
 
@@ -197,7 +202,8 @@ public class WindowBox extends UiNode {
                 getAlpha()
         );
         if (!title.isEmpty()) {
-            if (titleLayoutDirty || cachedTitleLayout == null) {
+            if (titleLayoutDirty || cachedTitleLayout == null || titleEpoch != UiRenderSupport.typographyEpoch()) {
+                titleEpoch = UiRenderSupport.typographyEpoch();
                 cachedTitleLayout = StyledTextLayout.layout(
                         TextTagParser.parse(title),
                         UiRenderSupport.resolveFontManager(fontManager),

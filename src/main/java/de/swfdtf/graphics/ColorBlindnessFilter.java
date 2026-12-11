@@ -34,6 +34,13 @@ public final class ColorBlindnessFilter {
         0.000f, 0.000f, 0.000f, 1.0f
     });
 
+    /** Dichromat-Simulation (Machado 2009, Schweregrad 1) als Grundlage der Korrektur. */
+    private static final float[][] SIMULATION = {
+        {0.152286f, 1.052583f, -0.204868f, 0.114503f, 0.786281f, 0.099216f, -0.003882f, -0.048116f, 1.051998f},
+        {0.367322f, 0.860646f, -0.227968f, 0.280085f, 0.672501f, 0.047413f, -0.011820f, 0.042940f, 0.968881f},
+        {1.255528f, -0.076749f, -0.178779f, -0.078411f, 0.930809f, 0.147602f, 0.004733f, 0.691367f, 0.303900f}
+    };
+
     private static final ColorMatrix4f HIGH_CONTRAST_MATRIX = ColorMatrix4f.contrast(1.4f)
             .multiply(ColorMatrix4f.saturation(1.15f));
 
@@ -59,6 +66,7 @@ public final class ColorBlindnessFilter {
 
     private AccessibilityMode mode = AccessibilityMode.NONE;
     private float intensity = 1.0f;
+    private boolean correction;
 
     /**
      * Creates a {@code ColorBlindnessFilter} initialized to {@link AccessibilityMode#NONE}
@@ -126,7 +134,53 @@ public final class ColorBlindnessFilter {
      * @return blended 4x4 color transformation matrix
      */
     public ColorMatrix4f buildMatrix() {
-        return forMode(mode, intensity);
+        return correction ? daltonizationMatrix(mode, intensity) : forMode(mode, intensity);
+    }
+
+    /**
+     * Schaltet bei den Dichromasien von Simulation auf Korrektur (Daltonisierung, {@code #1834}).
+     *
+     * @param correction {@code true}, damit {@link #buildMatrix()} die Korrekturmatrix liefert
+     */
+    public void setCorrection(boolean correction) {
+        this.correction = correction;
+    }
+
+    /**
+     * Daltonisierungs-Matrix {@code I + E·(I − S)}: Der für den Dichromaten unsichtbare Farbanteil wird auf die
+     * sichtbaren Kanäle verschoben. Andere Modi liefern {@link #forMode}.
+     *
+     * @param mode      Modus
+     * @param intensity Mischfaktor in {@code [0, 1]}
+     * @return Matrix für den Farb-Uniform des Ausgabe-Shaders
+     */
+    public static ColorMatrix4f daltonizationMatrix(AccessibilityMode mode, float intensity) {
+        Objects.requireNonNull(mode, "mode must not be null");
+        validateIntensity(intensity);
+        int type = switch (mode) {
+            case PROTANOPIA -> 0;
+            case DEUTERANOPIA -> 1;
+            case TRITANOPIA -> 2;
+            case NONE, HIGH_CONTRAST, GRAYSCALE -> -1;
+        };
+        if (type < 0) {
+            return forMode(mode, intensity);
+        }
+        float[] shift = type == 2
+                ? new float[]{1, 0, 0.7f, 0, 1, 0.7f, 0, 0, 0}
+                : new float[]{0, 0, 0, 0.7f, 1, 0, 0.7f, 0, 1};
+        float[] m = new float[16];
+        m[15] = 1.0f;
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+                float sum = row == col ? 1.0f : 0.0f;
+                for (int k = 0; k < 3; k++) {
+                    sum += shift[row * 3 + k] * intensity * ((k == col ? 1.0f : 0.0f) - SIMULATION[type][k * 3 + col]);
+                }
+                m[row * 4 + col] = sum;
+            }
+        }
+        return ColorMatrix4f.ofRowMajor(m);
     }
 
     /**

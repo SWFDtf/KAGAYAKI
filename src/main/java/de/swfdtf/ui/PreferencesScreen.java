@@ -152,7 +152,11 @@ public class PreferencesScreen extends Screen {
                     boolean next = !prefs.isHighContrastDyslexiaFont();
                     prefs.setHighContrastDyslexiaFont(next);
                     if (fontManager != null) {
-                        fontManager.setDyslexiaFriendlyMode(next);
+                        if (next) {
+                            DyslexiaTypographyProfile.DEFAULT.activate(fontManager, screenManager);
+                        } else {
+                            DyslexiaTypographyProfile.deactivate(fontManager, screenManager);
+                        }
                     }
                     ColorBlindnessFilter filter = session.getEngineApi().getService(ColorBlindnessFilter.class);
                     if (filter != null) {

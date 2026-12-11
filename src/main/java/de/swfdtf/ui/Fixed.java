@@ -137,11 +137,15 @@ public class Fixed extends UiNode {
             }
             Rect2f fixed = explicitBounds.get(child);
             if (fixed != null) {
-                Vec2f measured = (fixed.width() <= 0.0f || fixed.height() <= 0.0f)
+                boolean reading = UiRenderSupport.readingTypographyActive();
+                Vec2f measured = (reading || fixed.width() <= 0.0f || fixed.height() <= 0.0f)
                         ? child.measure(inner.width(), inner.height())
                         : Vec2f.ZERO;
-                float w = fixed.width() > 0.0f ? fixed.width() : measured.x();
-                float h = fixed.height() > 0.0f ? fixed.height() : measured.y();
+                // Lesbarkeitsprofil (#1835): feste Maße sind Mindestmaße, der Inhalt darf nicht überlaufen.
+                float w = fixed.width() > 0.0f ? (reading ? Math.max(fixed.width(), measured.x()) : fixed.width())
+                        : measured.x();
+                float h = fixed.height() > 0.0f ? (reading ? Math.max(fixed.height(), measured.y()) : fixed.height())
+                        : measured.y();
                 child.layout(new Rect2f(inner.x() + fixed.x(), inner.y() + fixed.y(), w, h));
                 continue;
             }

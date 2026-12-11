@@ -396,6 +396,7 @@ public final class ScreenManager {
                 s.onHide();
             }
         }
+        enforceFocusTrap();
         if (input != null) {
             updateHoverTooltip(dt, input);
             routeInput(input);
@@ -472,14 +473,9 @@ public final class ScreenManager {
         Screen focusTarget = findTopFocusableScreen(eligible);
         for (GamepadNavigationRouter.NavigationDirection dir : navEvents) {
             switch (dir) {
-                case DOWN, RIGHT -> {
+                case UP, DOWN, LEFT, RIGHT -> {
                     if (focusTarget != null) {
-                        cycleFocus(focusTarget, false);
-                    }
-                }
-                case UP, LEFT -> {
-                    if (focusTarget != null) {
-                        cycleFocus(focusTarget, true);
+                        moveFocus(focusTarget, SpatialFocusNavigator.Direction.valueOf(dir.name()));
                     }
                 }
                 case CONFIRM -> {
@@ -531,6 +527,7 @@ public final class ScreenManager {
             }
         }
 
+        UiNode.setActiveModifiers(buildModsMask(input));
         for (int btn = 0; btn < InputManager.MOUSE_BUTTON_COUNT; btn++) {
             boolean down = input.isMouseButtonDown(btn);
             boolean justPressed = down && !previousButtons[btn];
@@ -635,6 +632,7 @@ public final class ScreenManager {
      * @return the resulting value
      */
     public boolean dispatchKeyPressed(int key, int mods) {
+        enforceFocusTrap();
         List<Screen> eligible = getInputEligibleScreensTopDown();
         if (key == GLFW.GLFW_KEY_TAB && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
             if (cycleActiveTabPanel(eligible, (mods & GLFW.GLFW_MOD_SHIFT) != 0)) {
@@ -665,7 +663,18 @@ public final class ScreenManager {
         if ((isReverseFocus || isForwardFocus) && !eligible.isEmpty()) {
             Screen target = findTopFocusableScreen(eligible);
             if (target != null) {
-                cycleFocus(target, isReverseFocus);
+                SpatialFocusNavigator.Direction direction = switch (key) {
+                    case GLFW.GLFW_KEY_UP -> SpatialFocusNavigator.Direction.UP;
+                    case GLFW.GLFW_KEY_DOWN -> SpatialFocusNavigator.Direction.DOWN;
+                    case GLFW.GLFW_KEY_LEFT -> SpatialFocusNavigator.Direction.LEFT;
+                    case GLFW.GLFW_KEY_RIGHT -> SpatialFocusNavigator.Direction.RIGHT;
+                    default -> null;
+                };
+                if (direction != null) {
+                    moveFocus(target, direction);
+                } else {
+                    cycleFocus(target, isReverseFocus);
+                }
             }
             return true;
         }
@@ -698,7 +707,7 @@ public final class ScreenManager {
      */
     public void cycleFocus(Screen screen, boolean reverse) {
         List<UiNode> focusables = new ArrayList<>();
-        collectFocusables(screen.getRoot(), focusables);
+        collectFocusables(focusScope(screen), focusables);
         if (focusables.isEmpty()) {
             return;
         }
@@ -709,7 +718,36 @@ public final class ScreenManager {
         int nextIndex = reverse
                 ? (currentIndex <= 0 ? focusables.size() - 1 : currentIndex - 1)
                 : (currentIndex + 1) % focusables.size();
-        focusedNode = focusables.get(nextIndex);
+        focus(focusables.get(nextIndex));
+    }
+
+    /** D-Pad und Pfeiltasten räumlich ({@code #1833}); ohne Fokus oder Layout wie bisher zyklisch. */
+    private void moveFocus(Screen screen, SpatialFocusNavigator.Direction direction) {
+        List<UiNode> focusables = new ArrayList<>();
+        collectFocusables(focusScope(screen), focusables);
+        boolean laidOut = focusables.stream()
+                .allMatch(n -> n.getBounds().width() > 0.0f && n.getBounds().height() > 0.0f);
+        if (!laidOut || !focusables.contains(focusedNode)) {
+            cycleFocus(screen, direction == SpatialFocusNavigator.Direction.UP
+                    || direction == SpatialFocusNavigator.Direction.LEFT);
+            return;
+        }
+        SpatialFocusNavigator navigator = SpatialFocusNavigator.of(focusables);
+        UiNode target = navigator.next(focusedNode, direction);
+        boolean vertical = direction == SpatialFocusNavigator.Direction.UP
+                || direction == SpatialFocusNavigator.Direction.DOWN;
+        if (target == focusedNode || (vertical && !navigator.singleDirectionReachesAll(focusedNode, direction))) {
+            // Keine räumliche Fortsetzung (z. B. Abwärts in einer Reihe): wie bisher zyklisch weiter.
+            cycleFocus(screen, direction == SpatialFocusNavigator.Direction.UP
+                    || direction == SpatialFocusNavigator.Direction.LEFT);
+            return;
+        }
+        focusedNode.setFocused(false);
+        focus(target);
+    }
+
+    private void focus(UiNode node) {
+        focusedNode = node;
         focusedNode.setFocused(true);
         announceFocusedNode(focusedNode);
         if (soundCueListener != null) {
@@ -749,7 +787,7 @@ public final class ScreenManager {
             if (TOOLTIP_OVERLAY_NAME.equals(s.getName()) || s.getRoot() == null) {
                 continue;
             }
-            TabPanel tabPanel = findFirstTabPanel(s.getRoot());
+            TabPanel tabPanel = findFirstTabPanel(focusScope(s));
             if (tabPanel != null && tabPanel.getTabCount() > 0) {
                 tabPanel.cycleTab(reverse);
                 return true;
@@ -777,7 +815,42 @@ public final class ScreenManager {
         return null;
     }
 
+    private static UiNode focusScope(Screen screen) {
+        FocusTrapContainer trap = FocusTrapContainer.findActive(screen.getRoot());
+        return trap != null ? trap : screen.getRoot();
+    }
+
+    private static Screen findFocusTrapScreen(List<Screen> eligible) {
+        for (Screen s : eligible) {
+            if (FocusTrapContainer.findActive(s.getRoot()) != null) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** Zieht den Fokus in den aktiven {@link FocusTrapContainer}, falls er außerhalb liegt ({@code #1841}). */
+    private void enforceFocusTrap() {
+        Screen screen = findFocusTrapScreen(getInputEligibleScreensTopDown());
+        if (screen == null) {
+            return;
+        }
+        UiNode trap = focusScope(screen);
+        if (focusedNode != null && containsNode(trap, focusedNode)) {
+            return;
+        }
+        if (focusedNode != null) {
+            focusedNode.setFocused(false);
+            focusedNode = null;
+        }
+        cycleFocus(screen, false);
+    }
+
     private Screen findTopFocusableScreen(List<Screen> eligible) {
+        Screen trapped = findFocusTrapScreen(eligible);
+        if (trapped != null) {
+            return trapped;
+        }
         List<UiNode> probe = new ArrayList<>();
         for (Screen s : eligible) {
             probe.clear();

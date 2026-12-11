@@ -116,6 +116,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private Screen liveDirectorScreen;
     private Screen developerInspectorsScreen;
+    private final UiThemeTokenSheet themeSheet = new UiThemeTokenSheet();
 
     private final boolean[] prevKeys = new boolean[512];
     private String lastSpokenLineId = "";
@@ -340,8 +341,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         screenManager.showScreen(toastOverlay);
 
         // Register custom .vjava screen definitions
+        themeSheet.load(session.getRuntime().getProjectAst().configValues());
         for (VJavaAst.ScreenDef def : session.getRuntime().getProjectAst().screens().values()) {
-            Screen custom = ScreenAstBuilder.build(def, session.getRuntime(), action -> handleAstScreenAction(action));
+            Screen custom = ScreenAstBuilder.build(
+                    def, session.getRuntime(), action -> handleAstScreenAction(action), themeSheet);
             if ("template_save_screen".equals(def.name()) || "template_load_screen".equals(def.name())) {
                 custom = wrapTemplateSaveLoadScreen(def, custom);
             }
@@ -523,6 +526,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             } else if (trimmed.startsWith("ShowMenu(") && targetArg != null) {
                 String resolved = resolveBuiltinScreenAlias(targetArg);
                 screenManager.showScreen(resolved);
+            } else if (trimmed.startsWith("SetTheme(") && targetArg != null) {
+                themeSheet.activate(targetArg);
             } else if (trimmed.startsWith("Hide(") && targetArg != null) {
                 screenManager.hideScreen(resolveBuiltinScreenAlias(targetArg));
             } else if ("Return()".equalsIgnoreCase(trimmed)) {
@@ -1034,8 +1039,12 @@ public final class GameRuntimeCoordinator implements GameHost {
     }
 
     private void applyPreferencesToSubsystems(PreferencesState prefs) {
-        fontManager.setDyslexiaFriendlyMode(prefs.isHighContrastDyslexiaFont());
         fontManager.setGlobalTextScale(prefs.getUiTextScale());
+        if (prefs.isHighContrastDyslexiaFont()) {
+            DyslexiaTypographyProfile.DEFAULT.activate(fontManager, screenManager);
+        } else {
+            DyslexiaTypographyProfile.deactivate(fontManager, screenManager);
+        }
         ttsService.setEnabled(prefs.isSelfVoicing());
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
@@ -1139,6 +1148,15 @@ public final class GameRuntimeCoordinator implements GameHost {
      */
     public ScriptSession getSession() {
         return session;
+    }
+
+    /**
+     * Liefert das Theme-Token-Sheet der {@code .vjava}-Screens ({@code #1842}).
+     *
+     * @return Token-Sheet
+     */
+    public UiThemeTokenSheet getThemeSheet() {
+        return themeSheet;
     }
 
     /**

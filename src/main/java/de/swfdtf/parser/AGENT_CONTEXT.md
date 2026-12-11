@@ -863,3 +863,7 @@ public final class InkJsonTranspiler {                               // #4234
 ## P1-Welle 22 (Agent A): Physik-Annotationen (`#3644`)
 - `VJavaPhysicsAst` (`Annotation`, `BodyDecl`) und `VJavaPhysicsDslParser`: Annotationszeilen `@Rigidbody(mass=…)`, `@BoxCollider(size=[x,y,z])`, `@SphereCollider(radius=…)`, `@CapsuleCollider(radius=…, height=…)`, `@Trigger` gefolgt von `body <Name>` auf oberster Ebene; semantische Prüfung (genau ein Collider, Wertebereiche, doppelte/unbekannte Annotationen/Argumente) mit `VJavaParseException` (Datei/Zeile).
 - `VJavaParser` legt die Deklaration als `VJavaAst.CoreDeclaration` mit Schlüsselwort `body` ab (kein neues Record-Feld); `VJavaCoreParser.parseScriptFile` überspringt sie. Lowering auf `PhysicsWorld`: `de.swfdtf.physics.PhysicsBodyCompiler`.
+
+## P1-Welle 36 (Agent B): `theme`-Block (`#1842`)
+
+`VJavaParser` akzeptiert top-level `theme <name> [extends <parent>]:` mit Zeilen `--token = wert` und legt sie als `configValues`-Einträge `theme.<name>.<--token|extends>` ab (gelesen von `ui.UiThemeTokenSheet#load`).

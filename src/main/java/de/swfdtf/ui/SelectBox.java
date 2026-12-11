@@ -180,6 +180,13 @@ public class SelectBox extends UiNode {
     public Vec2f measure(float availableWidth, float availableHeight) {
         float w = getPreferredWidth() > 0.0f ? getPreferredWidth() : 240.0f;
         float h = getPreferredHeight() > 0.0f ? getPreferredHeight() : 44.0f;
+        if (UiRenderSupport.readingTypographyActive()) {
+            for (TextButton option : optionButtons) {
+                Vec2f text = UiRenderSupport.measureText(option.getText(), 20.0f, 1.1f, Float.POSITIVE_INFINITY);
+                w = Math.max(w, text.x() + 44.0f);
+                h = Math.max(h, text.y() + 12.0f);
+            }
+        }
         return new Vec2f(w, h);
     }
 

@@ -121,6 +121,13 @@ public class Checkbox extends UiNode {
     public Vec2f measure(float availableWidth, float availableHeight) {
         float w = getPreferredWidth() > 0.0f ? getPreferredWidth() : 240.0f;
         float h = getPreferredHeight() > 0.0f ? getPreferredHeight() : 38.0f;
+        if (UiRenderSupport.readingTypographyActive()) {
+            float reserved = 42.0f;
+            float limit = availableWidth > 0.0f ? availableWidth : Float.POSITIVE_INFINITY;
+            w = Math.max(w, Math.min(limit,
+                    UiRenderSupport.measureText(label, 20.0f, 1.1f, Float.POSITIVE_INFINITY).x() + reserved));
+            h = Math.max(h, UiRenderSupport.measureText(label, 20.0f, 1.1f, Math.max(10.0f, w - reserved)).y() + 12.0f);
+        }
         return new Vec2f(w, h);
     }
 
