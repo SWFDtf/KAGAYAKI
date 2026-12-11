@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 33] graphics: Animations-LOD, GLB ohne Kopie, Kompressions-Presets, Upload-Queue, Mipmaps, Premultiplied Alpha (#4851, #5634, #5639, #5645, #5649, #5650)
+
+* **graphics**: `AnimUpdateLod` (1000 Charaktere ≈ 1 ms), `GltfImporter`/`GltfAccessor`/`GltfGpuMesh` (210-MB-GLB mit 1,5 MB Heap), `TextureCompressionPreset`/`TextureImporter`/`AstcEncoder`, `GpuUploadQueue` (schlechtester Frame 4,1 ms statt 70,9 ms), `MipmapGenerator`, `PremultipliedAlpha`.
+* Offen: `#5633` (glTF-Import nur mit selbstgebauten Fixtures geprüft; die Khronos-Beispielmodelle fehlen lokal, Download nur nach Freigabe).
+* Grenzen: Texturimporter und Upload-Queue sind noch nicht in `TextureManager`/`AssetImportPipeline` verdrahtet; ASTC nutzt nur einen Blockmodus.
+
+---
+
 ## [P1-Welle 32] graphics: Blend-Spaces, Sync-Marker, Inertialization, Root-Motion, Anim-Layer, Full-Body-IK, Aim-Ketten, Zweihand-Griff, Bone-Sockets (#4828–#4832, #4834–#4836, #4850)
 
 * **graphics**: `BlendSpace1D`/`BlendSpace2D`, `SyncMarkerTrack` (max. 0,14 % Phasenfehler), `InertialBlender` (43–45 % günstiger als Crossfade), `RootMotionExtractor`, `AnimLayerStack`, `FullBodyIkSolver`, `AimConstraintChain`, `TwoHandedGripIk`, `BoneSocket`/`RigPose`.

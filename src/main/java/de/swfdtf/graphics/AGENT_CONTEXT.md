@@ -152,7 +152,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `OrientToPath` (+ `ClosedPath`, `Pose`) | `final class` | P1-Welle 25 (`#1049`): Tangentenausrichtung (Frenet) für `CentripetalSpline2D`-Mover — entfalteter Winkel ohne Sprung an der Nahtstelle, `closedLoop` mit periodischer Tangente, Winkel-Offset, Glättung, Banking nach Krümmung. |
 | `SteeringBehaviors` (+ `Agent`, `Behavior`, `Seek`, `Arrive`, `Flee`, `Pursuit`, `Evade`, `Avoid`, `Obstacle`, `Blender`) | `final class` | P1-Welle 25 (`#1050`): Reynolds-Steering mit gewichteter, abgeschnittener Kraft-Akkumulation; `Arrive` überdämpft (kein Überschwingen innerhalb `slowingRadius`). |
 | `AsyncAtlasStreamer` (+ `Tile`, `Backend`, `GlBackend`) | `final class` | P1-Welle 25 (`#1428`): Atlas-Streaming über PBO-Ring und `glFenceSync` — Erzeuger-Queue mit Gegendruck, nicht blockierendes `pump(maxTiles)` im Render-Thread, Segment erst nach signalisierter Fence wiederverwendet (GPU-Test: `AsyncAtlasStreamerGpuTest`). |
-| `CompressedTextureLoader` (+ `Ktx2Image`) | `final class` | P1-Welle 25 (`#1429`, Teilumsetzung): BC7-Encoder/Decoder (Modus 6), KTX2-Schreiber/Leser (1 Level, ohne Supercompression), `psnr`, `bc7Bytes`; ohne Basis Universal, ASTC, ETC2. |
+| `CompressedTextureLoader` (+ `Ktx2Image`) | `final class` | P1-Welle 25 (`#1429`, Teilumsetzung): BC7-Encoder/Decoder (Modus 6), KTX2-Schreiber (Mip-Kette, seit `#5639`) und -Leser (erstes Level), ohne Supercompression, `psnr`, `bc7Bytes`; ohne Basis Universal, ETC2 (ASTC: `AstcEncoder`). |
 | `PostFxComposer` (+ `PassSpec`, `TextureAllocator`, `CountingAllocator`) | `final class` | P1-Welle 26 (`#1431`): Ketten-/Verzweigungs-Engine für Post-FX — `PassSpec` (implizite Kette oder explizite Eingänge), Textdeklaration `parse`/`toDsl` (`pass <name> in=a,b out=x format=RGBA16F enabled=false`, `present <puffer>`), `addPass`/`removePass`/`movePass`/`setEnabled` kompilieren `FrameGraph2D` transaktional neu (~25 µs bei 12 Pässen); Texturpool hält nach jedem Umbau genau die Planbedarfs-Texturen (Leckprüfung über `CountingAllocator`). |
 | `ShadowCaster2D` (+ `Light`, `DistanceField`) | `final class` | P1-Welle 26 (`#1432`): 2D-Soft-Shadows aus konvexen Occludern für Punkt-/Richtungslichter — analytisch (`visibility`, Winkelintervall auf Lichtscheibe projiziert, Kreissegment-Anteil) und per Sphere-Tracing im vorzeichenbehafteten JFA-Distanzfeld (`buildDistanceField`, `raymarchedVisibility`), `penumbraAngle`. |
 | `LitSpriteMaterial` | `final class` | P1-Welle 26 (`#1433`): 2D-PBR-Sprite-Material — Cook-Torrance mit GGX-`D`, Smith-GGX-`V`, Schlick-Fresnel, Diffus mit `(1−F(n·v))`, HDR-Emission; CPU-Referenz `shade`/`specularBrdf` und GLSL `LIT_FUNCTIONS_GLSL`/`FRAGMENT_GLSL` (GPU-Test: `LitSpriteMaterialGpuTest`). |
@@ -256,6 +256,17 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `InertialBlender` | `final class` | P1-Welle 32 (`#4830`): Inertialisierungs-Übergänge mit quintischem Abklingen der Pose-Differenz. |
 | `RootMotionExtractor` (+ `Delta`, `Target`) | `final class` | P1-Welle 32 (`#4831`): Root-Translation und Yaw extrahieren, anwenden und aus der Pose entfernen. |
 | `AnimLayerStack` (+ `Mode`) | `final class` | P1-Welle 32 (`#4832`): Override- und additive Animationsebenen mit Bone-Masken. |
+| `TextureCompressionPreset` (+ `TargetPlatform`, `Format`) | `enum` | P1-Welle 33 (`#5639`): UI verlustfrei (RGBA8), Hintergrund BC7/ASTC 6×6, Sprite BC7/ASTC 4×4 je Zielplattform. |
+| `TextureImporter` (+ `ImportedTexture`) | `final class` | P1-Welle 33 (`#5639`): Import nach Preset zu KTX2 mit Mip-Kette; Format und Bytes im Import-Log (`EngineLogger`, Kategorie `TextureImport`). `CompressedTextureLoader.writeKtx2` kann seither mehrere Level und andere `VkFormat`s. |
+| `AstcEncoder` | `final class` | P1-Welle 33 (`#5639`): minimaler ASTC-LDR-Encoder/Decoder (4×4, 6×6; ein Blockmodus, CEM 12). |
+| `GpuUploadQueue` | `final class` | P1-Welle 33 (`#5645`): threadsichere, je Frame zeitbudgetierte Textur-/Puffer-Uploads in 256-KiB-Scheiben. |
+| `MipmapGenerator` (+ `Level`) | `final class` | P1-Welle 33 (`#5649`): Mipmaps im linearen Farbraum mit Kaiser-Filter und Alpha-Coverage-Erhalt. |
+| `PremultipliedAlpha` | `final class` | P1-Welle 33 (`#5650`): Kantenausblutung (`bleedEdges`) und Premultiplication (`convert`). |
+| `AnimUpdateLod` (+ `Tier`) | `final class` | P1-Welle 33 (`#4851`): Animations-LOD – Update-Intervall und weggelassene Blattknochen je Abstandsstufe, versetzte Auswertung, Paletten-Interpolation; `add`, `setPosition`, `update(dt, camera)`, `palettes()`. |
+| `GltfImporter` | `final class` | P1-Welle 33 (`#5633`, `#5634`): `load(Path)` für `.gltf`/`.glb`; Dateien gemappt (BIN ohne Kopie), Sparse-Accessoren, externe und `data:`-Puffer. |
+| `GltfModel` | `final class` | P1-Welle 33 (`#5633`): Meshes, PBR-Materialien, Skins, Kameras, Animationen; Umwandlung `toMesh3D`, `toMaterial3D`, `toCamera3D`, `toRig`, `toClip`, `worldMatrices`. |
+| `GltfAccessor` | `final class` | P1-Welle 33 (`#5634`): typisierte Off-Heap-Sicht auf einen Accessor (Stride, Normalisierung). |
+| `GltfGpuMesh` | `final class` | P1-Welle 33 (`#5634`): lädt BufferViews direkt per `glBufferData` hoch und zeichnet je Primitiv (GL 3.3). |
 
 ## Öffentliche API-Signaturen
 

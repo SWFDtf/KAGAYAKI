@@ -3,6 +3,7 @@ package de.swfdtf.graphics;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -10,9 +11,10 @@ import java.util.Objects;
  *
  * <p>Umfang: ein BC7-Encoder (Modus 6: ein Subset, 7-Bit-RGBA-Endpunkte mit P-Bit, 4-Bit-Indizes; Endpunkte per
  * Hauptachse und anschließender Kleinste-Quadrate-Verfeinerung), der passende Modus-6-Decoder,
- * ein KTX2-Schreiber/-Leser für ein {@code VK_FORMAT_BC7_UNORM_BLOCK}-Mip-Level ohne Supercompression sowie die
- * Metriken {@link #psnr(byte[], byte[])} und {@link #bc7Bytes(int, int)}. <strong>Nicht enthalten:</strong>
- * Basis-Universal-Transcodierung (ETC1S/UASTC), ASTC, ETC2, Zstd-Supercompression sowie die Decodierung fremder
+ * ein KTX2-Schreiber (Mip-Kette, beliebiges {@code VkFormat}) und -Leser (erstes Level) ohne Supercompression sowie
+ * die Metriken {@link #psnr(byte[], byte[])} und {@link #bc7Bytes(int, int)}. <strong>Nicht enthalten:</strong>
+ * Basis-Universal-Transcodierung (ETC1S/UASTC), ASTC (siehe {@link AstcEncoder}), ETC2, Zstd-Supercompression sowie
+ * die Decodierung fremder
  * BC7-Modi 0–5 und 7.</p>
  *
  * <p>Alle Methoden sind zustandslos und threadsicher.</p>
@@ -176,14 +178,38 @@ public final class CompressedTextureLoader {
      * @return KTX2-Bytes
      */
     public static byte[] writeKtx2(int width, int height, byte[] blocks) {
-        int levelOffset = KTX2_HEADER_BYTES + 24;
-        ByteBuffer b = ByteBuffer.allocate(levelOffset + blocks.length).order(ByteOrder.LITTLE_ENDIAN);
+        return writeKtx2(VK_FORMAT_BC7_UNORM_BLOCK, width, height, List.of(blocks));
+    }
+
+    /**
+     * Schreibt eine KTX2-Datei mit Mip-Kette (ohne Supercompression, ohne DFD/KVD); wie in KTX2 üblich liegt die
+     * kleinste Stufe zuerst in der Datei.
+     *
+     * @param vkFormat Vulkan-Format der Nutzdaten
+     * @param width Breite der Stufe 0
+     * @param height Höhe der Stufe 0
+     * @param levels Nutzdaten je Stufe, Stufe 0 zuerst
+     * @return KTX2-Bytes
+     */
+    public static byte[] writeKtx2(int vkFormat, int width, int height, List<byte[]> levels) {
+        int dataStart = KTX2_HEADER_BYTES + 24 * levels.size();
+        long[] offsets = new long[levels.size()];
+        int total = dataStart;
+        for (int i = levels.size() - 1; i >= 0; i--) {
+            offsets[i] = total;
+            total += levels.get(i).length;
+        }
+        ByteBuffer b = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN);
         b.put(KTX2_IDENTIFIER);
-        b.putInt(VK_FORMAT_BC7_UNORM_BLOCK).putInt(1).putInt(width).putInt(height).putInt(0).putInt(0).putInt(1)
-                .putInt(1).putInt(0);
+        b.putInt(vkFormat).putInt(1).putInt(width).putInt(height).putInt(0).putInt(0).putInt(1)
+                .putInt(levels.size()).putInt(0);
         b.putInt(0).putInt(0).putInt(0).putInt(0).putLong(0).putLong(0);
-        b.putLong(levelOffset).putLong(blocks.length).putLong(blocks.length);
-        b.put(blocks);
+        for (int i = 0; i < levels.size(); i++) {
+            b.putLong(offsets[i]).putLong(levels.get(i).length).putLong(levels.get(i).length);
+        }
+        for (int i = levels.size() - 1; i >= 0; i--) {
+            b.put(levels.get(i));
+        }
         return b.array();
     }
 
