@@ -1,0 +1,173 @@
+// ============================================================================
+// Datei: main.vjava
+// 2D-Abenteuerspiel in KAGAYAKI / vJava 1.1: "Das Geheimnis des Steintors"
+// ----------------------------------------------------------------------------
+// Steuerung:
+//   WASD / Pfeiltasten : Laufen durch die 3x2-Weltkarte (6 verbundene Zonen)
+//   E                  : Mit Figuren sprechen, Schalter/Truhe/Tor benutzen
+//   M                  : 3x2-Karten- & Quest-Uebersicht oeffnen/schliessen
+//   ESC                : Hauptmenue / Achievements / Speichern & Laden
+// ============================================================================
+
+config:
+    title = "Das Geheimnis des Steintors"
+    rollback_enabled = true
+
+include "welt/zonen.vjava"
+include "welt/figuren.vjava"
+include "ui/screens.vjava"
+
+// --- Charaktere (Tag-IDs entsprechen den Sprite-Tags fuer Bubble-Sprechblasen) ---
+define player = Character("Du", color="#58a6ff", outline_color="#161822", image="player")
+define npc_aeltester = Character("Ältester Bram", color="#d2a8ff", outline_color="#161822", image="npc_aeltester")
+define npc_haendlerin = Character("Händlerin Mira", color="#f0883e", outline_color="#161822", image="npc_haendlerin")
+define npc_waldlaeufer = Character("Waldläufer Kael", color="#3fb950", outline_color="#161822", image="npc_waldlaeufer")
+define npc_angler = Character("Angler Taro", color="#79c0ff", outline_color="#161822", image="npc_angler")
+
+// --- Spielvariablen ---
+default aktuelle_zone = "Dorfplatz"
+default zone_id = "dorfplatz"
+default spawn_richtung = "mitte"
+default begruesst = false
+
+default befragt_aeltester = false
+default befragt_haendlerin = false
+default befragt_waldlaeufer = false
+default befragt_angler = false
+default figuren_befragt = 0
+default fragen_gestellt = 0
+
+default kristalle = 0
+default kristall_dorf = false
+default kristall_markt = false
+default kristall_wald = false
+default kristall_fluss = false
+
+default schalter_aktiv = false
+default hat_schluessel = false
+default tor_offen = false
+default ach_entdecker_frei = false
+default ach_schluessel_frei = false
+default spiel_gewonnen = false
+default gespraech_aktiv = false
+default neustart_angefordert = false
+default ziel_hinweis = "Sprich mit den 4 Bewohnern [E] und suche den Schlüssel!"
+
+// --- Bild-Definitionen (1 wiederholte Boden-Tile -> bg_map_tiled + Pixel-Art-Sprites) ---
+image boden_tile = "assets/images/tiles/boden_tile.png"
+image bg_map_tiled = "assets/images/bg/bg_map_tiled.png"
+
+image player = "assets/images/sprites/player.png"
+image npc_aeltester = "assets/images/sprites/npc_aeltester.png"
+image npc_haendlerin = "assets/images/sprites/npc_haendlerin.png"
+image npc_waldlaeufer = "assets/images/sprites/npc_waldlaeufer.png"
+image npc_angler = "assets/images/sprites/npc_angler.png"
+
+image baum = "assets/images/sprites/baum.png"
+image fels = "assets/images/sprites/fels.png"
+image ruinen_mauer = "assets/images/sprites/ruinen_mauer.png"
+image marktstand = "assets/images/sprites/marktstand.png"
+image fluss_stueck = "assets/images/sprites/fluss_stueck.png"
+image wegweiser = "assets/images/sprites/wegweiser.png"
+image truhe = "assets/images/sprites/truhe.png"
+image ruinen_schalter aus = "assets/images/sprites/schalter_aus.png"
+image ruinen_schalter an = "assets/images/sprites/schalter_an.png"
+image gold_schluessel = "assets/images/sprites/schluessel.png"
+image kristall = "assets/images/sprites/kristall.png"
+image steintor zu = "assets/images/sprites/steintor_zu.png"
+image steintor offen = "assets/images/sprites/steintor_offen.png"
+image tor_pfeil = "assets/images/sprites/tor_pfeil.png"
+
+// --- Minimale Java-21-Hooks: nur AchievementManager & HUD-Screen-Anzeige ---
+:: Achievement-Registrierung und HUD-Start @->{
+    import de.swfdtf.state.AchievementManager;
+    import de.swfdtf.ui.ScreenManager;
+
+    public static void initGameUiAndAchievements(EngineAPI engine) {
+        if (engine == null) {
+            return;
+        }
+        AchievementManager am = engine.getService(AchievementManager.class);
+        if (am != null) {
+            am.register(new AchievementManager.AchievementDef(
+                    "ach_neugieriger_entdecker",
+                    "Neugieriger Entdecker",
+                    "Alle 4 Figuren befragt und mindestens 6 Fragen gestellt.",
+                    "assets/images/sprites/kristall.png",
+                    false
+            ));
+            am.register(new AchievementManager.AchievementDef(
+                    "ach_schluesselmeister",
+                    "Schlüsselmeister",
+                    "Den goldenen Schlüssel gefunden und das Steintor geöffnet.",
+                    "assets/images/sprites/schluessel.png",
+                    false
+            ));
+        }
+        ScreenManager sm = engine.getService(ScreenManager.class);
+        if (sm != null) {
+            sm.showScreen("welt_hud");
+        }
+    }
+
+    public static void unlockGameAchievement(EngineAPI engine, PersistentAccess persistent, String id) {
+        if (engine != null) {
+            AchievementManager am = engine.getService(AchievementManager.class);
+            if (am != null) {
+                am.unlock(id);
+                return;
+            }
+        }
+        if (persistent != null) {
+            persistent.unlockAchievement(id);
+        }
+    }
+}<<
+
+// --- Spielstart ---
+label start:
+    @->{ initGameUiAndAchievements(engine); }<<
+    $ spawn_richtung = "mitte"
+    jump zone_dorfplatz
+
+// --- Neustart nach dem Sieg ---
+label neustart:
+    set:
+        aktuelle_zone = "Dorfplatz"
+        zone_id = "dorfplatz"
+        spawn_richtung = "mitte"
+        begruesst = false
+        befragt_aeltester = false
+        befragt_haendlerin = false
+        befragt_waldlaeufer = false
+        befragt_angler = false
+        figuren_befragt = 0
+        fragen_gestellt = 0
+        kristalle = 0
+        kristall_dorf = false
+        kristall_markt = false
+        kristall_wald = false
+        kristall_fluss = false
+        schalter_aktiv = false
+        hat_schluessel = false
+        tor_offen = false
+        spiel_gewonnen = false
+        ziel_hinweis = "Sprich mit den 4 Bewohnern [E] und suche den Schlüssel!"
+    jump zone_dorfplatz
+
+// --- Endlose Erkundungsschleife im freien 2D-WASD-Modus ---
+label erkundungs_schleife:
+    if neustart_angefordert:
+        $ neustart_angefordert = false
+        jump neustart
+    pause
+    jump erkundungs_schleife
+
+// --- Gemeinsame Pruefung fuer das Frage-/Entdecker-Achievement ---
+label pruefe_entdecker_achievement:
+    if !ach_entdecker_frei && figuren_befragt >= 4 && fragen_gestellt >= 6:
+        $ ach_entdecker_frei = true
+        play sound "assets/audio/achievement.wav"
+        @->{ unlockGameAchievement(engine, persistent, "ach_neugieriger_entdecker"); }<<
+        player "Alle vier Bewohner befragt! Achievement 'Neugieriger Entdecker' freigeschaltet!"
+    return

@@ -1,0 +1,146 @@
+// ============================================================================
+// Datei: welt/figuren.vjava
+// Die 4 Figuren mit Demo-Sprechblasen ("Hi, wie geht es dir? ...") und
+// waehlbaren Antwort-Optionen. Sobald alle 4 Figuren befragt wurden (>= 6 Fragen),
+// wird das Achievement "Neugieriger Entdecker" freigeschaltet.
+// ============================================================================
+
+// ============================================================================
+// 1. AELTESTER BRAM (Dorfplatz)
+// ============================================================================
+label gespraech_aeltester:
+    play sound "assets/audio/interact.wav"
+    npc_aeltester "Hi, wie geht es dir? Schön, dass du unseren Dorfplatz erkundest!"
+    $ gespraech_aktiv = true
+    while gespraech_aktiv:
+        menu "Was möchtest du Ältester Bram antworten?":
+            "Mir geht's gut! Was ist hier los?":
+                $ fragen_gestellt += 1
+                if not befragt_aeltester:
+                    $ befragt_aeltester = true
+                    $ figuren_befragt += 1
+                npc_aeltester "Seit Tagen ist das alte Steintor im Nordosten fest verschlossen. Alle rätseln, was dahinter liegt."
+                call pruefe_entdecker_achievement
+            "Weißt du etwas über den verlorenen Schlüssel?":
+                $ fragen_gestellt += 1
+                if not befragt_aeltester:
+                    $ befragt_aeltester = true
+                    $ figuren_befragt += 1
+                npc_aeltester "Man erzählt sich, dass in der Alten Ruine direkt nördlich von hier ein geheimer Runen-Schalter verborgen ist."
+                call pruefe_entdecker_achievement
+            "Wie bewege ich mich durch die große Welt?":
+                $ fragen_gestellt += 1
+                if not befragt_aeltester:
+                    $ befragt_aeltester = true
+                    $ figuren_befragt += 1
+                npc_aeltester "Lauf einfach durch die offenen Wege am Rand der Karte! Mit M siehst du jederzeit die ganze 3x2-Übersicht."
+                call pruefe_entdecker_achievement
+            "Danke, bis später!":
+                $ gespraech_aktiv = false
+                npc_aeltester "Viel Glück auf deiner Suche, junger Wanderer!"
+    return
+
+// ============================================================================
+// 2. HAENDLERIN MIRA (Marktplatz)
+// ============================================================================
+label gespraech_haendlerin:
+    play sound "assets/audio/interact.wav"
+    npc_haendlerin "Hi, wie geht es dir? Lust auf frisches Marktgemüse oder ein gutes Gerücht?"
+    $ gespraech_aktiv = true
+    while gespraech_aktiv:
+        menu "Was möchtest du Händlerin Mira antworten?":
+            "Hi Mira! Wie läuft der Handel heute?":
+                $ fragen_gestellt += 1
+                if not befragt_haendlerin:
+                    $ befragt_haendlerin = true
+                    $ figuren_befragt += 1
+                npc_haendlerin "Etwas ruhig! Viele Reisende stehen drüben im Norden vor dem verschlossenen Steintor und kommen nicht weiter."
+                call pruefe_entdecker_achievement
+            "Hast du irgendwo einen goldenen Schlüssel gesehen?":
+                $ fragen_gestellt += 1
+                if not befragt_haendlerin:
+                    $ befragt_haendlerin = true
+                    $ figuren_befragt += 1
+                npc_haendlerin "Nicht direkt auf dem Markt — aber Waldläufer Kael im Nordwesten hat neulich etwas Goldenes in der Ruine funkeln sehen!"
+                call pruefe_entdecker_achievement
+            "Wofür sind die blauen Kristalle überall?":
+                $ fragen_gestellt += 1
+                if not befragt_haendlerin:
+                    $ befragt_haendlerin = true
+                    $ figuren_befragt += 1
+                npc_haendlerin "Das sind alte Splitter der Ruine. Wenn du nah herangehst, fliegen sie dir von selbst zu!"
+                call pruefe_entdecker_achievement
+            "Auf Wiedersehen, Mira!":
+                $ gespraech_aktiv = false
+                npc_haendlerin "Komm gern wieder vorbei!"
+    return
+
+// ============================================================================
+// 3. WALDLAEUFER KAEL (Waldpfad)
+// ============================================================================
+label gespraech_waldlaeufer:
+    play sound "assets/audio/interact.wav"
+    npc_waldlaeufer "Hi, wie geht es dir? Hier draußen zwischen den Bäumen ist es angenehm still."
+    $ gespraech_aktiv = true
+    while gespraech_aktiv:
+        menu "Was möchtest du Waldläufer Kael antworten?":
+            "Hallo Kael! Ist der Waldpfad sicher?":
+                $ fragen_gestellt += 1
+                if not befragt_waldlaeufer:
+                    $ befragt_waldlaeufer = true
+                    $ figuren_befragt += 1
+                npc_waldlaeufer "Völlig sicher! Nur die alten Mauern östlich von hier versperren manchmal den direkten Blick."
+                call pruefe_entdecker_achievement
+            "Wo finde ich die Alte Ruine?":
+                $ fragen_gestellt += 1
+                if not befragt_waldlaeufer:
+                    $ befragt_waldlaeufer = true
+                    $ figuren_befragt += 1
+                npc_waldlaeufer "Geh einfach hier nach Osten durch den Durchgang — dort kommst du direkt in den Ruinenhof."
+                call pruefe_entdecker_achievement
+            "Hast du einen Tipp für das Rätsel in der Ruine?":
+                $ fragen_gestellt += 1
+                if not befragt_waldlaeufer:
+                    $ befragt_waldlaeufer = true
+                    $ figuren_befragt += 1
+                npc_waldlaeufer "Achte auf den steinernen Runen-Schalter links an der Mauer! Drück E direkt davor, dann erscheint der Schlüssel."
+                call pruefe_entdecker_achievement
+            "Mach's gut, Kael!":
+                $ gespraech_aktiv = false
+                npc_waldlaeufer "Pass auf die Wurzeln auf und bleib auf dem Pfad!"
+    return
+
+// ============================================================================
+// 4. ANGLER TARO (Flussufer)
+// ============================================================================
+label gespraech_angler:
+    play sound "assets/audio/interact.wav"
+    npc_angler "Hi, wie geht es dir? Das Wasser plätschert heute besonders friedlich."
+    $ gespraech_aktiv = true
+    while gespraech_aktiv:
+        menu "Was möchtest du Angler Taro antworten?":
+            "Hi Taro! Beißen die Fische heute gut?":
+                $ fragen_gestellt += 1
+                if not befragt_angler:
+                    $ befragt_angler = true
+                    $ figuren_befragt += 1
+                npc_angler "Bisher nur eine alte Stiefelsohle — aber die Aussicht am Fluss entschädigt für alles!"
+                call pruefe_entdecker_achievement
+            "Hast du am Ufer vielleicht einen Schlüssel geangelt?":
+                $ fragen_gestellt += 1
+                if not befragt_angler:
+                    $ befragt_angler = true
+                    $ figuren_befragt += 1
+                npc_angler "Einen Schlüssel leider nicht, nur einen blauen Kristall weiter östlich. Schau lieber oben in der Alten Ruine nach!"
+                call pruefe_entdecker_achievement
+            "Was verbirgt sich hinter dem Steintor?":
+                $ fragen_gestellt += 1
+                if not befragt_angler:
+                    $ befragt_angler = true
+                    $ figuren_befragt += 1
+                npc_angler "Ein alter Durchgang ins nächste Tal. Wenn du den goldenen Schlüssel hast, geh vom Markt aus nach Norden!"
+                call pruefe_entdecker_achievement
+            "Bis bald, Taro!":
+                $ gespraech_aktiv = false
+                npc_angler "Petri Heil — und viel Erfolg am Steintor!"
+    return
