@@ -7,6 +7,7 @@ import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.FontManager;
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
@@ -17,6 +18,7 @@ import de.swfdtf.state.GalleryManager;
 import de.swfdtf.state.PreferencesState;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -436,5 +438,32 @@ class BuiltInScreensTest {
         assertFalse(toastOverlay.isToastVisible());
 
         audio.close();
+    }
+
+    @Test
+    void dispatchMouseUpToleratesChildClearingDuringClick() {
+        VBox box = new VBox();
+        box.setSpacing(8.0f);
+        boolean[] clicked = {false};
+
+        TextButton btn1 = new TextButton("Option 1", () -> { });
+        btn1.setPreferredSize(360.0f, 48.0f);
+        TextButton btn2 = new TextButton("Option 2", () -> {
+            clicked[0] = true;
+            box.clearChildren();
+        });
+        btn2.setPreferredSize(360.0f, 48.0f);
+        TextButton btn3 = new TextButton("Option 3", () -> { });
+        btn3.setPreferredSize(360.0f, 48.0f);
+
+        box.addChild(btn1).addChild(btn2).addChild(btn3);
+        box.layout(new Rect2f(0.0f, 0.0f, 400.0f, 300.0f));
+
+        float clickX = btn2.getBounds().x() + 20.0f;
+        float clickY = btn2.getBounds().y() + 20.0f;
+        assertTrue(box.dispatchMouseDown(clickX, clickY, GLFW.GLFW_MOUSE_BUTTON_LEFT));
+        assertTrue(box.dispatchMouseUp(clickX, clickY, GLFW.GLFW_MOUSE_BUTTON_LEFT));
+        assertTrue(clicked[0]);
+        assertTrue(box.getChildren().isEmpty());
     }
 }
