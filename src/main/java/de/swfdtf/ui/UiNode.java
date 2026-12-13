@@ -211,8 +211,9 @@ public abstract class UiNode {
             return null;
         }
         UiNode hitChild = null;
-        for (int i = children.size() - 1; i >= 0; i--) {
-            UiNode child = children.get(i);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            UiNode child = snapshot.get(i);
             if (child instanceof SelectBox sb && sb.isVisible() && sb.isEnabled() && sb.isExpanded()) {
                 UiNode candidate = sb.dispatchMouseMove(lx, ly);
                 if (candidate != null) {
@@ -221,8 +222,8 @@ public abstract class UiNode {
                 }
             }
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            UiNode child = children.get(i);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            UiNode child = snapshot.get(i);
             UiNode candidate = child.dispatchMouseMove(lx, ly);
             if (candidate != null && hitChild == null) {
                 hitChild = candidate;
@@ -249,15 +250,16 @@ public abstract class UiNode {
         if (!visible || !enabled || !bounds.contains(lx, ly)) {
             return false;
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            UiNode child = children.get(i);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            UiNode child = snapshot.get(i);
             if (child instanceof SelectBox sb && sb.isVisible() && sb.isEnabled() && sb.isExpanded()
                     && sb.dispatchMouseDown(lx, ly, button)) {
                 return true;
             }
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            if (children.get(i).dispatchMouseDown(lx, ly, button)) {
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            if (snapshot.get(i).dispatchMouseDown(lx, ly, button)) {
                 return true;
             }
         }
@@ -281,15 +283,16 @@ public abstract class UiNode {
             return false;
         }
         boolean handled = false;
-        for (int i = children.size() - 1; i >= 0; i--) {
-            UiNode child = children.get(i);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            UiNode child = snapshot.get(i);
             if (child instanceof SelectBox sb && sb.isVisible() && sb.isExpanded()
                     && sb.dispatchMouseUp(lx, ly, button)) {
                 return true;
             }
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            if (children.get(i).dispatchMouseUp(lx, ly, button)) {
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            if (snapshot.get(i).dispatchMouseUp(lx, ly, button)) {
                 handled = true;
             }
         }
@@ -315,8 +318,9 @@ public abstract class UiNode {
         if (!visible || !enabled || !bounds.contains(lx, ly)) {
             return false;
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            if (children.get(i).dispatchMouseScroll(lx, ly, scrollY)) {
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            if (snapshot.get(i).dispatchMouseScroll(lx, ly, scrollY)) {
                 return true;
             }
         }
@@ -334,8 +338,9 @@ public abstract class UiNode {
         if (!visible || !enabled) {
             return false;
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            if (children.get(i).dispatchKeyPressed(key, mods)) {
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            if (snapshot.get(i).dispatchKeyPressed(key, mods)) {
                 return true;
             }
         }
@@ -352,8 +357,9 @@ public abstract class UiNode {
         if (!visible || !enabled) {
             return false;
         }
-        for (int i = children.size() - 1; i >= 0; i--) {
-            if (children.get(i).dispatchCharTyped(ch)) {
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            if (snapshot.get(i).dispatchCharTyped(ch)) {
                 return true;
             }
         }

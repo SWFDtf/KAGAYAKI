@@ -1,0 +1,966 @@
+// ============================================================================
+// Datei: welt/renderer3d.vjava
+// Eingebetteter OpenGL-3.3-Core-3D-Renderer + First-Person-WASD-Steuerung
+// (ohne Aenderung an der KAGAYAKI-Engine, gerendert in eigenen 3D-FBO)
+// ============================================================================
+
+:: OpenGL 3.3 Core 3D-Welt-Renderer, Kollision und 3D-zu-2D-Sprechblasen-Projektion @->{
+    import de.swfdtf.audio.AudioEngine;
+    import de.swfdtf.core.EngineEventBus;
+    import de.swfdtf.core.InputManager;
+    import de.swfdtf.parser.ScriptRuntime;
+    import de.swfdtf.state.AchievementManager;
+    import de.swfdtf.ui.ScreenManager;
+    import org.joml.Matrix4f;
+    import org.joml.Vector3f;
+    import org.joml.Vector4f;
+    import org.lwjgl.BufferUtils;
+    import org.lwjgl.glfw.GLFW;
+    import org.lwjgl.opengl.GL;
+    import org.lwjgl.opengl.GL11;
+    import org.lwjgl.opengl.GL12;
+    import org.lwjgl.opengl.GL13;
+    import org.lwjgl.opengl.GL15;
+    import org.lwjgl.opengl.GL20;
+    import org.lwjgl.opengl.GL30;
+
+    import java.nio.FloatBuffer;
+    import java.nio.IntBuffer;
+    import java.util.ArrayList;
+    import java.util.HashMap;
+    import java.util.List;
+    import java.util.Map;
+
+    public static final class World3DDisplayable implements CustomDisplayable {
+
+        private static final int FBO_WIDTH = 1280;
+        private static final int FBO_HEIGHT = 720;
+        private static final float EYE_HEIGHT = 1.72f;
+        private static final float PLAYER_RADIUS = 0.65f;
+        private static final float INTERACT_RANGE = 4.6f;
+        private static final float AUTO_PICKUP_RANGE = 2.4f;
+
+        private static final String VERT_SRC =
+                "#version 330 core\n"
+                + "layout(location = 0) in vec3 aPos;\n"
+                + "layout(location = 1) in vec3 aNormal;\n"
+                + "layout(location = 2) in vec2 aUv;\n"
+                + "uniform mat4 uMVP;\n"
+                + "uniform mat4 uModel;\n"
+                + "out vec3 vWorldPos;\n"
+                + "out vec3 vNormal;\n"
+                + "out vec2 vUv;\n"
+                + "void main() {\n"
+                + "    vec4 wp = uModel * vec4(aPos, 1.0);\n"
+                + "    vWorldPos = wp.xyz;\n"
+                + "    vNormal = mat3(uModel) * aNormal;\n"
+                + "    vUv = aUv;\n"
+                + "    gl_Position = uMVP * vec4(aPos, 1.0);\n"
+                + "}\n";
+
+        private static final String FRAG_SRC =
+                "#version 330 core\n"
+                + "in vec3 vWorldPos;\n"
+                + "in vec3 vNormal;\n"
+                + "in vec2 vUv;\n"
+                + "uniform sampler2D uTex;\n"
+                + "uniform int uUseTex;\n"
+                + "uniform vec4 uColor;\n"
+                + "uniform vec3 uCamPos;\n"
+                + "uniform vec3 uFogColor;\n"
+                + "uniform float uFogDensity;\n"
+                + "uniform int uIsBillboard;\n"
+                + "out vec4 fragColor;\n"
+                + "void main() {\n"
+                + "    vec4 base = uColor;\n"
+                + "    if (uUseTex != 0) {\n"
+                + "        vec4 tx = texture(uTex, vUv);\n"
+                + "        if (tx.a < 0.25) discard;\n"
+                + "        vec3 straight = tx.rgb / max(tx.a, 0.001);\n"
+                + "        base = vec4(straight * uColor.rgb, 1.0);\n"
+                + "    }\n"
+                + "    float shade = 1.0;\n"
+                + "    if (uIsBillboard == 0) {\n"
+                + "        vec3 n = normalize(vNormal);\n"
+                + "        vec3 lDir = normalize(vec3(0.45, 0.85, 0.35));\n"
+                + "        shade = 0.42 + 0.58 * max(dot(n, lDir), 0.0);\n"
+                + "    }\n"
+                + "    vec3 lit = base.rgb * shade;\n"
+                + "    float dist = length(vWorldPos - uCamPos);\n"
+                + "    float fog = clamp(exp(-pow(dist * uFogDensity, 2.0)), 0.0, 1.0);\n"
+                + "    vec3 finalRgb = mix(uFogColor, lit, fog);\n"
+                + "    fragColor = vec4(finalRgb, 1.0);\n"
+                + "}\n";
+
+        private record BoxCollider(float minX, float minZ, float maxX, float maxZ, boolean onlyWhenGateClosed) {
+            boolean blocks(float x, float z, float r, boolean gateOpen) {
+                if (onlyWhenGateClosed && gateOpen) {
+                    return false;
+                }
+                return x + r > minX && x - r < maxX && z + r > minZ && z - r < maxZ;
+            }
+        }
+
+        private record PropBox(float cx, float cy, float cz, float sx, float sy, float sz, String texPath) {
+        }
+
+        private record InteractTarget(String id, String label, String eventName, float x, float z, String kind) {
+        }
+
+        private final EngineAPI engine;
+        private final StateStore state;
+        private final SceneController scene;
+        private final TextureManager texMgr;
+
+        private final List<BoxCollider> colliders = new ArrayList<>();
+        private final List<PropBox> staticBoxes = new ArrayList<>();
+        private final List<InteractTarget> targets = new ArrayList<>();
+        private final Map<String, Integer> repeatTexCache = new HashMap<>();
+        private final Map<String, Integer> clampTexCache = new HashMap<>();
+
+        private float camX = 0.0f;
+        private float camZ = 19.0f;
+        private float jumpY = 0.0f;
+        private float velY = 0.0f;
+        private float yawDeg = -90.0f;
+        private float pitchDeg = -4.0f;
+        private float timeSec = 0.0f;
+
+        private boolean prevE = false;
+        private boolean prevSpace = false;
+        private boolean draggingLook = false;
+        private double lastMouseX = 0.0;
+        private double lastMouseY = 0.0;
+
+        private boolean glReady = false;
+        private int fboId = 0;
+        private int fboColorTex = 0;
+        private int fboDepthRbo = 0;
+        private int shaderProg = 0;
+        private int cubeVao = 0;
+        private int cubeVbo = 0;
+        private int groundVao = 0;
+        private int groundVbo = 0;
+        private int billVao = 0;
+        private int billVbo = 0;
+
+        private int uMvpLoc = -1;
+        private int uModelLoc = -1;
+        private int uColorLoc = -1;
+        private int uTexLoc = -1;
+        private int uUseTexLoc = -1;
+        private int uCamPosLoc = -1;
+        private int uFogColorLoc = -1;
+        private int uFogDensityLoc = -1;
+        private int uIsBillboardLoc = -1;
+
+        private final FloatBuffer matBuf = BufferUtils.createFloatBuffer(16);
+
+        public World3DDisplayable(EngineAPI engine, StateStore state, SceneController scene, TextureManager texMgr) {
+            this.engine = engine;
+            this.state = state;
+            this.scene = scene;
+            this.texMgr = texMgr;
+            buildWorldGeometry();
+            updateZoneState();
+        }
+
+        public void resetCameraToStart() {
+            camX = 0.0f;
+            camZ = 19.0f;
+            jumpY = 0.0f;
+            velY = 0.0f;
+            yawDeg = -90.0f;
+            pitchDeg = -4.0f;
+            updateZoneState();
+        }
+
+        public void teleportForTest(float x, float z, float yaw) {
+            camX = x;
+            camZ = z;
+            yawDeg = yaw;
+            pitchDeg = 0.0f;
+            jumpY = 0.0f;
+            velY = 0.0f;
+            updateZoneState();
+            updateNearestPromptAndPickups();
+        }
+
+        public void triggerInteractForTest() {
+            InteractTarget hit = findNearestInteractable();
+            if (hit != null) {
+                fireEvent(hit.eventName);
+            }
+        }
+
+        public void stepSimulationForTest(double dt) {
+            update(dt);
+        }
+
+        private void buildWorldGeometry() {
+            // 4 NPC-Billboards
+            targets.add(new InteractTarget("npc_aeltester", "Ältester Bram ansprechen", "evt_aeltester", 0.0f, 10.0f, "npc"));
+            targets.add(new InteractTarget("npc_haendlerin", "Händlerin Mira ansprechen", "evt_haendlerin", 30.0f, 14.0f, "npc"));
+            targets.add(new InteractTarget("npc_waldlaeufer", "Waldläufer Kael ansprechen", "evt_waldlaeufer", -30.0f, -14.0f, "npc"));
+            targets.add(new InteractTarget("npc_angler", "Angler Taro ansprechen", "evt_angler", -25.0f, 16.0f, "npc"));
+
+            // Interaktive Welt-Objekte
+            targets.add(new InteractTarget("wegweiser", "Wegweiser lesen", "evt_wegweiser", 7.0f, 12.0f, "prop"));
+            targets.add(new InteractTarget("truhe", "Marktkiste öffnen", "evt_truhe", 36.0f, 20.0f, "prop"));
+            targets.add(new InteractTarget("ruinen_schalter", "Runen-Schalter drücken", "evt_schalter", -6.0f, -16.0f, "switch"));
+            targets.add(new InteractTarget("gold_schluessel", "Goldenen Schlüssel nehmen", "evt_schluessel", 6.0f, -16.0f, "key"));
+            targets.add(new InteractTarget("steintor", "Steintor untersuchen / öffnen", "evt_steintor", 32.0f, -18.0f, "gate"));
+
+            // 4 Sammel-Kristalle
+            targets.add(new InteractTarget("kristall_dorf", "Kristall nehmen", "evt_kristall_dorf", -10.0f, 22.0f, "kristall_dorf"));
+            targets.add(new InteractTarget("kristall_markt", "Kristall nehmen", "evt_kristall_markt", 22.0f, 8.0f, "kristall_markt"));
+            targets.add(new InteractTarget("kristall_wald", "Kristall nehmen", "evt_kristall_wald", -36.0f, -22.0f, "kristall_wald"));
+            targets.add(new InteractTarget("kristall_fluss", "Kristall nehmen", "evt_kristall_fluss", -21.0f, 23.0f, "kristall_fluss"));
+
+            // Wegweiser bei (7, 0, 12)
+            staticBoxes.add(new PropBox(7.0f, 0.9f, 12.0f, 0.25f, 1.8f, 0.25f, "assets/images/tex/holz.png"));
+            staticBoxes.add(new PropBox(7.0f, 1.65f, 12.0f, 1.4f, 0.55f, 0.28f, "assets/images/tex/holz.png"));
+            colliders.add(new BoxCollider(6.4f, 11.4f, 7.6f, 12.6f, false));
+
+            // Marktkiste bei (36, 0, 20)
+            staticBoxes.add(new PropBox(36.0f, 0.55f, 20.0f, 1.5f, 1.1f, 1.1f, "assets/images/tex/holz.png"));
+            colliders.add(new BoxCollider(35.1f, 19.3f, 36.9f, 20.7f, false));
+
+            // 2 Marktstaende im Marktplatz
+            addMarketStall(26.0f, 8.0f);
+            addMarketStall(35.0f, 8.0f);
+
+            // Blauer 3D-Fluss entlang des Westufers
+            staticBoxes.add(new PropBox(-41.0f, 0.06f, 0.0f, 9.0f, 0.12f, 64.0f, "assets/images/tex/wasser.png"));
+            colliders.add(new BoxCollider(-46.5f, -32.0f, -36.5f, 32.0f, false));
+
+            // Baeume im Waldpfad + lockerer Weltrahmen
+            float[][] trees = {
+                {-34, -26}, {-24, -26}, {-22, -8}, {-34, -4}, {-26, -18}, {-33, -10},
+                {-12, 26}, {12, 26}, {41, 24}, {42, 4}, {-14, -27}, {14, -27}, {42, -24}
+            };
+            for (float[] t : trees) {
+                addTree(t[0], t[1]);
+            }
+
+            // Ruinenmauern in der Alten Ruine (mit breiten Durchgaengen)
+            addWall(-14.0f, -24.0f, 12.0f, 3.2f, 1.6f);
+            addWall(14.0f, -24.0f, 12.0f, 3.2f, 1.6f);
+            addWall(-14.0f, -5.0f, 8.0f, 2.8f, 1.4f);
+            addWall(14.0f, -5.0f, 8.0f, 2.8f, 1.4f);
+            addWall(0.0f, -12.0f, 3.0f, 1.6f, 2.2f);
+
+            // Steintor bei (32, 0, -18)
+            staticBoxes.add(new PropBox(29.0f, 3.2f, -18.0f, 1.8f, 6.4f, 1.8f, "assets/images/tex/stein.png"));
+            staticBoxes.add(new PropBox(35.0f, 3.2f, -18.0f, 1.8f, 6.4f, 1.8f, "assets/images/tex/stein.png"));
+            staticBoxes.add(new PropBox(32.0f, 6.9f, -18.0f, 8.4f, 1.4f, 2.2f, "assets/images/tex/stein.png"));
+            colliders.add(new BoxCollider(28.0f, -19.0f, 30.0f, -17.0f, false));
+            colliders.add(new BoxCollider(34.0f, -19.0f, 36.0f, -17.0f, false));
+            colliders.add(new BoxCollider(29.9f, -18.8f, 34.1f, -17.2f, true));
+        }
+
+        private void addTree(float x, float z) {
+            staticBoxes.add(new PropBox(x, 1.4f, z, 0.75f, 2.8f, 0.75f, "assets/images/tex/rinde.png"));
+            staticBoxes.add(new PropBox(x, 3.5f, z, 2.9f, 2.0f, 2.9f, "assets/images/tex/laub.png"));
+            staticBoxes.add(new PropBox(x, 4.9f, z, 1.8f, 1.4f, 1.8f, "assets/images/tex/laub.png"));
+            colliders.add(new BoxCollider(x - 0.65f, z - 0.65f, x + 0.65f, z + 0.65f, false));
+        }
+
+        private void addWall(float cx, float cz, float w, float h, float d) {
+            staticBoxes.add(new PropBox(cx, h * 0.5f, cz, w, h, d, "assets/images/tex/stein.png"));
+            colliders.add(new BoxCollider(cx - w * 0.5f, cz - d * 0.5f, cx + w * 0.5f, cz + d * 0.5f, false));
+        }
+
+        private void addMarketStall(float cx, float cz) {
+            staticBoxes.add(new PropBox(cx, 0.55f, cz, 3.6f, 1.1f, 1.6f, "assets/images/tex/holz.png"));
+            staticBoxes.add(new PropBox(cx - 1.6f, 1.6f, cz - 0.6f, 0.22f, 2.2f, 0.22f, "assets/images/tex/holz.png"));
+            staticBoxes.add(new PropBox(cx + 1.6f, 1.6f, cz - 0.6f, 0.22f, 2.2f, 0.22f, "assets/images/tex/holz.png"));
+            staticBoxes.add(new PropBox(cx, 2.8f, cz, 4.0f, 0.35f, 2.2f, "assets/images/tex/markise.png"));
+            colliders.add(new BoxCollider(cx - 1.9f, cz - 0.9f, cx + 1.9f, cz + 0.9f, false));
+        }
+
+        @Override
+        public void update(double dt) {
+            float fdt = (float) Math.max(0.0, Math.min(0.1, dt));
+            timeSec += fdt;
+
+            ScriptRuntime rt = engine != null ? engine.getService(ScriptRuntime.class) : null;
+            ScreenManager sm = engine != null ? engine.getService(ScreenManager.class) : null;
+            InputManager input = engine != null ? engine.getInput() : null;
+
+            boolean canMove = rt == null || rt.getStatus() == ScriptRuntime.Status.PAUSING;
+            if (sm != null && sm.isModalActive()) {
+                canMove = false;
+            }
+
+            if (canMove && input != null) {
+                handleControls(input, fdt);
+                updateNearestPromptAndPickups();
+            } else {
+                draggingLook = false;
+                if (input != null) {
+                    prevE = input.isKeyDown(GLFW.GLFW_KEY_E);
+                    prevSpace = input.isKeyDown(GLFW.GLFW_KEY_SPACE);
+                }
+                if (state != null) {
+                    state.set("interaktion_hinweis", "");
+                }
+            }
+
+            projectNpcAnchors();
+        }
+
+        private void handleControls(InputManager input, float dt) {
+            // Umschauen per Maus-Ziehen (Links- oder Rechtsklick gedrueckt)
+            boolean dragDown = input.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
+                    || input.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            double mx = input.getLogicalMouseX();
+            double my = input.getLogicalMouseY();
+            if (dragDown) {
+                if (draggingLook) {
+                    yawDeg += (float) ((mx - lastMouseX) * 0.22);
+                    pitchDeg = Math.clamp(pitchDeg - (float) ((my - lastMouseY) * 0.18), -55.0f, 55.0f);
+                }
+                draggingLook = true;
+                lastMouseX = mx;
+                lastMouseY = my;
+            } else {
+                draggingLook = false;
+            }
+
+            // Zusaetzliche Tastatur-Kameradrehung (Pfeile / Q / C)
+            float yawTurn = 0.0f;
+            if (input.isKeyDown(GLFW.GLFW_KEY_LEFT) || input.isKeyDown(GLFW.GLFW_KEY_Q)) {
+                yawTurn -= 1.0f;
+            }
+            if (input.isKeyDown(GLFW.GLFW_KEY_RIGHT) || input.isKeyDown(GLFW.GLFW_KEY_C)) {
+                yawTurn += 1.0f;
+            }
+            yawDeg += yawTurn * 95.0f * dt;
+
+            float pitchTurn = 0.0f;
+            if (input.isKeyDown(GLFW.GLFW_KEY_UP)) {
+                pitchTurn += 1.0f;
+            }
+            if (input.isKeyDown(GLFW.GLFW_KEY_DOWN)) {
+                pitchTurn -= 1.0f;
+            }
+            pitchDeg = Math.clamp(pitchDeg + pitchTurn * 55.0f * dt, -55.0f, 55.0f);
+
+            // First-Person-WASD relativ zur Blickrichtung
+            float forward = 0.0f;
+            float strafe = 0.0f;
+            if (input.isKeyDown(GLFW.GLFW_KEY_W)) {
+                forward += 1.0f;
+            }
+            if (input.isKeyDown(GLFW.GLFW_KEY_S)) {
+                forward -= 1.0f;
+            }
+            if (input.isKeyDown(GLFW.GLFW_KEY_D)) {
+                strafe += 1.0f;
+            }
+            if (input.isKeyDown(GLFW.GLFW_KEY_A)) {
+                strafe -= 1.0f;
+            }
+
+            if (forward != 0.0f || strafe != 0.0f) {
+                float len = (float) Math.hypot(forward, strafe);
+                forward /= len;
+                strafe /= len;
+                double rad = Math.toRadians(yawDeg);
+                float fx = (float) Math.cos(rad);
+                float fz = (float) Math.sin(rad);
+                float rx = -fz;
+                float rz = fx;
+                float speed = input.isShiftDown() ? 9.5f : 5.5f;
+                float dx = (fx * forward + rx * strafe) * speed * dt;
+                float dz = (fz * forward + rz * strafe) * speed * dt;
+
+                boolean gateOpen = state != null && state.getBoolean("tor_offen", false);
+                float nextX = Math.clamp(camX + dx, -45.0f, 45.0f);
+                if (!isBlocked(nextX, camZ, gateOpen)) {
+                    camX = nextX;
+                }
+                float nextZ = Math.clamp(camZ + dz, -29.0f, 29.0f);
+                if (!isBlocked(camX, nextZ, gateOpen)) {
+                    camZ = nextZ;
+                }
+                updateZoneState();
+            }
+
+            // Sprung (Space)
+            boolean spaceDown = input.isKeyDown(GLFW.GLFW_KEY_SPACE);
+            if (spaceDown && !prevSpace && jumpY <= 0.001f) {
+                velY = 6.2f;
+                playSfx("assets/audio/jump.wav");
+            }
+            prevSpace = spaceDown;
+
+            if (jumpY > 0.0f || velY > 0.0f) {
+                jumpY += velY * dt;
+                velY -= 18.0f * dt;
+                if (jumpY <= 0.0f) {
+                    jumpY = 0.0f;
+                    velY = 0.0f;
+                }
+            }
+
+            // Interaktion (E)
+            boolean eDown = input.isKeyDown(GLFW.GLFW_KEY_E);
+            if (eDown && !prevE) {
+                InteractTarget hit = findNearestInteractable();
+                if (hit != null) {
+                    fireEvent(hit.eventName);
+                }
+            }
+            prevE = eDown;
+        }
+
+        private void playSfx(String path) {
+            AudioEngine ae = engine != null ? engine.getService(AudioEngine.class) : null;
+            if (ae != null) {
+                ae.play("sound", path, false, 0.0, 0.85);
+            }
+        }
+
+        private boolean isBlocked(float x, float z, boolean gateOpen) {
+            for (BoxCollider c : colliders) {
+                if (c.blocks(x, z, PLAYER_RADIUS, gateOpen)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void updateZoneState() {
+            if (state == null) {
+                return;
+            }
+            String zid;
+            String zname;
+            if (camZ < 0.0f) {
+                if (camX < -16.0f) {
+                    zid = "waldpfad";
+                    zname = "Waldpfad";
+                } else if (camX <= 16.0f) {
+                    zid = "ruine";
+                    zname = "Alte Ruine";
+                } else {
+                    zid = "steintor";
+                    zname = "Steintor";
+                }
+            } else {
+                if (camX < -16.0f) {
+                    zid = "flussufer";
+                    zname = "Flussufer";
+                } else if (camX <= 16.0f) {
+                    zid = "dorfplatz";
+                    zname = "Dorfplatz";
+                } else {
+                    zid = "markt";
+                    zname = "Marktplatz";
+                }
+            }
+            state.set("zone_id", zid);
+            state.set("aktuelle_zone", zname);
+        }
+
+        private boolean isTargetVisible(InteractTarget t) {
+            if (state == null) {
+                return true;
+            }
+            return switch (t.kind) {
+                case "key" -> state.getBoolean("schalter_aktiv", false) && !state.getBoolean("hat_schluessel", false);
+                case "kristall_dorf" -> !state.getBoolean("kristall_dorf", false);
+                case "kristall_markt" -> !state.getBoolean("kristall_markt", false);
+                case "kristall_wald" -> !state.getBoolean("kristall_wald", false);
+                case "kristall_fluss" -> !state.getBoolean("kristall_fluss", false);
+                default -> true;
+            };
+        }
+
+        private void updateNearestPromptAndPickups() {
+            // Automatisches Einsammeln bei Naehe fuer Kristalle & aktiven Schluessel
+            for (InteractTarget t : targets) {
+                if (!isTargetVisible(t)) {
+                    continue;
+                }
+                if ("key".equals(t.kind) || t.kind.startsWith("kristall_")) {
+                    double dist = Math.hypot(t.x - camX, t.z - camZ);
+                    if (dist <= AUTO_PICKUP_RANGE) {
+                        fireEvent(t.eventName);
+                        return;
+                    }
+                }
+            }
+
+            if (state != null) {
+                InteractTarget hit = findNearestInteractable();
+                state.set("interaktion_hinweis", hit != null ? "[E] " + hit.label : "");
+            }
+        }
+
+        private InteractTarget findNearestInteractable() {
+            double rad = Math.toRadians(yawDeg);
+            float fx = (float) Math.cos(rad);
+            float fz = (float) Math.sin(rad);
+
+            InteractTarget best = null;
+            double bestScore = Double.MAX_VALUE;
+            for (InteractTarget t : targets) {
+                if (!isTargetVisible(t)) {
+                    continue;
+                }
+                float dx = t.x - camX;
+                float dz = t.z - camZ;
+                double dist = Math.hypot(dx, dz);
+                if (dist <= INTERACT_RANGE) {
+                    double dot = dist > 0.01 ? (dx * fx + dz * fz) / dist : 1.0;
+                    double score = dist - dot * 1.25;
+                    if (score < bestScore) {
+                        bestScore = score;
+                        best = t;
+                    }
+                }
+            }
+            return best;
+        }
+
+        private void fireEvent(String eventName) {
+            EngineEventBus bus = engine != null ? engine.getService(EngineEventBus.class) : null;
+            if (bus != null) {
+                bus.publish(new ScriptRuntime.ScriptNamedEvent(eventName, Map.of()));
+            }
+        }
+
+        private Matrix4f buildViewMatrix() {
+            double yr = Math.toRadians(yawDeg);
+            double pr = Math.toRadians(pitchDeg);
+            float fx = (float) (Math.cos(pr) * Math.cos(yr));
+            float fy = (float) Math.sin(pr);
+            float fz = (float) (Math.cos(pr) * Math.sin(yr));
+            float eyeY = EYE_HEIGHT + jumpY;
+            return new Matrix4f().lookAt(camX, eyeY, camZ, camX + fx, eyeY + fy, camZ + fz, 0.0f, 1.0f, 0.0f);
+        }
+
+        private Matrix4f buildProjMatrix() {
+            return new Matrix4f().perspective((float) Math.toRadians(68.0), 16.0f / 9.0f, 0.1f, 160.0f);
+        }
+
+        private void projectNpcAnchors() {
+            if (scene == null) {
+                return;
+            }
+            Matrix4f vp = buildProjMatrix().mul(buildViewMatrix());
+            for (InteractTarget t : targets) {
+                if (!"npc".equals(t.kind)) {
+                    continue;
+                }
+                SpriteNode anchor = scene.getActiveSprite(t.id);
+                if (anchor == null) {
+                    continue;
+                }
+                Vector4f clip = new Vector4f(t.x, 2.25f, t.z, 1.0f).mul(vp);
+                float sx = 960.0f;
+                float sy = 520.0f;
+                if (clip.w > 0.05f) {
+                    float ndcX = clip.x / clip.w;
+                    float ndcY = clip.y / clip.w;
+                    sx = Math.clamp((ndcX * 0.5f + 0.5f) * 1920.0f, 120.0f, 1800.0f);
+                    sy = Math.clamp((0.5f - ndcY * 0.5f) * 1080.0f, 120.0f, 880.0f);
+                }
+                anchor.getTransform().setXalign(Float.NaN).setYalign(Float.NaN).setXpos(sx).setYpos(sy);
+            }
+        }
+
+        @Override
+        public void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix) {
+            if (!hasGlContext()) {
+                return;
+            }
+            ensureGlResources();
+            if (!glReady) {
+                return;
+            }
+
+            // Aktuellen OpenGL-Zustand der 2D-Pipeline sichern
+            int prevFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            IntBuffer prevVp = BufferUtils.createIntBuffer(4);
+            GL11.glGetIntegerv(GL11.GL_VIEWPORT, prevVp);
+            int prevProg = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+            int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+            int prevTex2d = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            boolean prevDepth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+            boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
+            boolean prevCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+            render3DSceneToFbo();
+
+            // OpenGL-Zustand sauber fuer RenderPipeline2D wiederherstellen
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, prevFbo);
+            GL11.glViewport(prevVp.get(0), prevVp.get(1), prevVp.get(2), prevVp.get(3));
+            GL20.glUseProgram(prevProg);
+            GL30.glBindVertexArray(prevVao);
+            GL13.glActiveTexture(prevActiveTex);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex2d);
+            if (prevDepth) {
+                GL11.glEnable(GL11.GL_DEPTH_TEST);
+            } else {
+                GL11.glDisable(GL11.GL_DEPTH_TEST);
+            }
+            if (prevBlend) {
+                GL11.glEnable(GL11.GL_BLEND);
+            } else {
+                GL11.glDisable(GL11.GL_BLEND);
+            }
+            if (prevCull) {
+                GL11.glEnable(GL11.GL_CULL_FACE);
+            } else {
+                GL11.glDisable(GL11.GL_CULL_FACE);
+            }
+
+            // Gerenderte 3D-Szene (Y-gespiegelt aus FBO) + dezentes Fadenkreuz zeichnen
+            pipeline.drawTexturedQuad(
+                    fboColorTex,
+                    bounds.x(),
+                    bounds.y(),
+                    bounds.width(),
+                    bounds.height(),
+                    new Rect2f(0.0f, 1.0f, 1.0f, -1.0f),
+                    null,
+                    null
+            );
+            float cx = bounds.centerX();
+            float cy = bounds.centerY();
+            pipeline.drawRoundedRect(cx - 8.0f, cy - 1.5f, 16.0f, 3.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.72f);
+            pipeline.drawRoundedRect(cx - 1.5f, cy - 8.0f, 3.0f, 16.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.72f);
+        }
+
+        private void render3DSceneToFbo() {
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboId);
+            GL11.glViewport(0, 0, FBO_WIDTH, FBO_HEIGHT);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glClearColor(0.56f, 0.78f, 0.94f, 1.0f);
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+
+            GL20.glUseProgram(shaderProg);
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
+            GL20.glUniform1i(uTexLoc, 0);
+            GL20.glUniform3f(uCamPosLoc, camX, EYE_HEIGHT + jumpY, camZ);
+            GL20.glUniform3f(uFogColorLoc, 0.56f, 0.78f, 0.94f);
+            GL20.glUniform1f(uFogDensityLoc, 0.011f);
+
+            Matrix4f proj = buildProjMatrix();
+            Matrix4f view = buildViewMatrix();
+            Matrix4f vp = new Matrix4f(proj).mul(view);
+
+            // 1. Gekachelter 3D-Boden aus einer wiederholten Tile (boden_tile.png mit GL_REPEAT)
+            drawMesh(groundVao, 6, new Matrix4f(), vp, loadRepeatTex("assets/images/tiles/boden_tile.png"), 1.0f, 1.0f, 1.0f, 0);
+
+            // 2. Statische 3D-Meshes (Baeume, Mauern, Marktstaende, Fluss, Wegweiser, Kiste, Steintor-Rahmen)
+            for (PropBox box : staticBoxes) {
+                Matrix4f model = new Matrix4f().translate(box.cx, box.cy, box.cz).scale(box.sx, box.sy, box.sz);
+                drawMesh(cubeVao, 36, model, vp, loadRepeatTex(box.texPath), 1.0f, 1.0f, 1.0f, 0);
+            }
+
+            // 3. Dynamische 3D-Objekte: Runen-Schalter & Steintor-Fuellung
+            boolean switchOn = state != null && state.getBoolean("schalter_aktiv", false);
+            String switchTex = switchOn ? "assets/images/tex/schalter_an.png" : "assets/images/tex/schalter_aus.png";
+            Matrix4f switchModel = new Matrix4f().translate(-6.0f, 0.7f, -16.0f).scale(1.2f, 1.4f, 1.2f);
+            drawMesh(cubeVao, 36, switchModel, vp, loadRepeatTex(switchTex), 1.0f, 1.0f, 1.0f, 0);
+
+            boolean gateOpen = state != null && state.getBoolean("tor_offen", false);
+            String gateTex = gateOpen ? "assets/images/tex/portal_gold.png" : "assets/images/tex/tor_zu.png";
+            Matrix4f gateModel = new Matrix4f().translate(32.0f, 3.1f, -18.0f).scale(4.2f, 6.2f, 0.7f);
+            drawMesh(cubeVao, 36, gateModel, vp, loadRepeatTex(gateTex), 1.0f, 1.0f, 1.0f, 0);
+
+            // 4. 2.5D-Billboards fuer die 4 Figuren, Sammel-Kristalle & Schluessel
+            float billYaw = (float) Math.toRadians(-yawDeg - 90.0f);
+            for (InteractTarget t : targets) {
+                if (!isTargetVisible(t)) {
+                    continue;
+                }
+                if ("npc".equals(t.kind)) {
+                    String tex = "assets/images/sprites/" + t.id + ".png";
+                    Matrix4f m = new Matrix4f().translate(t.x, 1.1f, t.z).rotateY(billYaw).scale(1.6f, 2.2f, 1.0f);
+                    drawMesh(billVao, 6, m, vp, loadClampTex(tex), 1.0f, 1.0f, 1.0f, 1);
+                } else if ("key".equals(t.kind)) {
+                    float bob = 1.05f + 0.16f * (float) Math.sin(timeSec * 3.2f);
+                    Matrix4f m = new Matrix4f().translate(t.x, bob, t.z).rotateY(billYaw).scale(1.0f, 1.0f, 1.0f);
+                    drawMesh(billVao, 6, m, vp, loadClampTex("assets/images/sprites/schluessel.png"), 1.0f, 1.0f, 1.0f, 1);
+                } else if (t.kind.startsWith("kristall_")) {
+                    float bob = 0.95f + 0.15f * (float) Math.sin(timeSec * 2.8f + t.x);
+                    Matrix4f m = new Matrix4f().translate(t.x, bob, t.z).rotateY(billYaw).scale(0.95f, 0.95f, 1.0f);
+                    drawMesh(billVao, 6, m, vp, loadClampTex("assets/images/sprites/kristall.png"), 1.0f, 1.0f, 1.0f, 1);
+                }
+            }
+        }
+
+        private void drawMesh(int vao, int vertCount, Matrix4f model, Matrix4f vp, int texId, float r, float g, float b, int isBillboard) {
+            Matrix4f mvp = new Matrix4f(vp).mul(model);
+            matBuf.clear();
+            mvp.get(matBuf);
+            GL20.glUniformMatrix4fv(uMvpLoc, false, matBuf);
+            matBuf.clear();
+            model.get(matBuf);
+            GL20.glUniformMatrix4fv(uModelLoc, false, matBuf);
+            GL20.glUniform4f(uColorLoc, r, g, b, 1.0f);
+            GL20.glUniform1i(uUseTexLoc, texId > 0 ? 1 : 0);
+            GL20.glUniform1i(uIsBillboardLoc, isBillboard);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texId);
+            GL30.glBindVertexArray(vao);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, vertCount);
+        }
+
+        private int loadRepeatTex(String path) {
+            Integer cached = repeatTexCache.get(path);
+            if (cached != null) {
+                return cached;
+            }
+            if (texMgr == null) {
+                return 0;
+            }
+            Texture t = texMgr.loadTexture(path);
+            int id = t != null ? t.getTextureId() : 0;
+            if (id > 0) {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            }
+            repeatTexCache.put(path, id);
+            return id;
+        }
+
+        private int loadClampTex(String path) {
+            Integer cached = clampTexCache.get(path);
+            if (cached != null) {
+                return cached;
+            }
+            if (texMgr == null) {
+                return 0;
+            }
+            Texture t = texMgr.loadTexture(path);
+            int id = t != null ? t.getTextureId() : 0;
+            if (id > 0) {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            }
+            clampTexCache.put(path, id);
+            return id;
+        }
+
+        private void ensureGlResources() {
+            if (glReady) {
+                return;
+            }
+            int vs = compileShader(GL20.GL_VERTEX_SHADER, VERT_SRC);
+            int fs = compileShader(GL20.GL_FRAGMENT_SHADER, FRAG_SRC);
+            shaderProg = GL20.glCreateProgram();
+            GL20.glAttachShader(shaderProg, vs);
+            GL20.glAttachShader(shaderProg, fs);
+            GL20.glLinkProgram(shaderProg);
+            GL20.glDeleteShader(vs);
+            GL20.glDeleteShader(fs);
+
+            uMvpLoc = GL20.glGetUniformLocation(shaderProg, "uMVP");
+            uModelLoc = GL20.glGetUniformLocation(shaderProg, "uModel");
+            uColorLoc = GL20.glGetUniformLocation(shaderProg, "uColor");
+            uTexLoc = GL20.glGetUniformLocation(shaderProg, "uTex");
+            uUseTexLoc = GL20.glGetUniformLocation(shaderProg, "uUseTex");
+            uCamPosLoc = GL20.glGetUniformLocation(shaderProg, "uCamPos");
+            uFogColorLoc = GL20.glGetUniformLocation(shaderProg, "uFogColor");
+            uFogDensityLoc = GL20.glGetUniformLocation(shaderProg, "uFogDensity");
+            uIsBillboardLoc = GL20.glGetUniformLocation(shaderProg, "uIsBillboard");
+
+            // FBO mit Tiefenpuffer
+            fboId = GL30.glGenFramebuffers();
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboId);
+
+            fboColorTex = GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, fboColorTex);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, FBO_WIDTH, FBO_HEIGHT, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, fboColorTex, 0);
+
+            fboDepthRbo = GL30.glGenRenderbuffers();
+            GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, fboDepthRbo);
+            GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, GL30.GL_DEPTH_COMPONENT24, FBO_WIDTH, FBO_HEIGHT);
+            GL30.glFramebufferRenderbuffer(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_RENDERBUFFER, fboDepthRbo);
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
+
+            // Ground plane 96x64 m mit 48x32 Tile-Wiederholungen
+            float[] groundVerts = {
+                -48f, 0f, -32f, 0f, 1f, 0f, 0f, 0f,
+                 48f, 0f, -32f, 0f, 1f, 0f, 48f, 0f,
+                 48f, 0f,  32f, 0f, 1f, 0f, 48f, 32f,
+                -48f, 0f, -32f, 0f, 1f, 0f, 0f, 0f,
+                 48f, 0f,  32f, 0f, 1f, 0f, 48f, 32f,
+                -48f, 0f,  32f, 0f, 1f, 0f, 0f, 32f
+            };
+            int[] gIds = uploadMesh(groundVerts);
+            groundVao = gIds[0];
+            groundVbo = gIds[1];
+
+            // Billboard Quad ([-0.5, +0.5] x [-0.5, +0.5])
+            float[] billVerts = {
+                -0.5f,  0.5f, 0f, 0f, 0f, 1f, 0f, 0f,
+                 0.5f,  0.5f, 0f, 0f, 0f, 1f, 1f, 0f,
+                 0.5f, -0.5f, 0f, 0f, 0f, 1f, 1f, 1f,
+                -0.5f,  0.5f, 0f, 0f, 0f, 1f, 0f, 0f,
+                 0.5f, -0.5f, 0f, 0f, 0f, 1f, 1f, 1f,
+                -0.5f, -0.5f, 0f, 0f, 0f, 1f, 0f, 1f
+            };
+            int[] bIds = uploadMesh(billVerts);
+            billVao = bIds[0];
+            billVbo = bIds[1];
+
+            // Unit Cube ([-0.5, +0.5]^3, 36 Verts)
+            float[] cubeVerts = {
+                // Front (+Z)
+                -0.5f, -0.5f,  0.5f, 0f, 0f, 1f, 0f, 1f,  0.5f, -0.5f,  0.5f, 0f, 0f, 1f, 1f, 1f,  0.5f,  0.5f,  0.5f, 0f, 0f, 1f, 1f, 0f,
+                -0.5f, -0.5f,  0.5f, 0f, 0f, 1f, 0f, 1f,  0.5f,  0.5f,  0.5f, 0f, 0f, 1f, 1f, 0f, -0.5f,  0.5f,  0.5f, 0f, 0f, 1f, 0f, 0f,
+                // Back (-Z)
+                 0.5f, -0.5f, -0.5f, 0f, 0f, -1f, 0f, 1f, -0.5f, -0.5f, -0.5f, 0f, 0f, -1f, 1f, 1f, -0.5f,  0.5f, -0.5f, 0f, 0f, -1f, 1f, 0f,
+                 0.5f, -0.5f, -0.5f, 0f, 0f, -1f, 0f, 1f, -0.5f,  0.5f, -0.5f, 0f, 0f, -1f, 1f, 0f,  0.5f,  0.5f, -0.5f, 0f, 0f, -1f, 0f, 0f,
+                // Left (-X)
+                -0.5f, -0.5f, -0.5f, -1f, 0f, 0f, 0f, 1f, -0.5f, -0.5f,  0.5f, -1f, 0f, 0f, 1f, 1f, -0.5f,  0.5f,  0.5f, -1f, 0f, 0f, 1f, 0f,
+                -0.5f, -0.5f, -0.5f, -1f, 0f, 0f, 0f, 1f, -0.5f,  0.5f,  0.5f, -1f, 0f, 0f, 1f, 0f, -0.5f,  0.5f, -0.5f, -1f, 0f, 0f, 0f, 0f,
+                // Right (+X)
+                 0.5f, -0.5f,  0.5f, 1f, 0f, 0f, 0f, 1f,  0.5f, -0.5f, -0.5f, 1f, 0f, 0f, 1f, 1f,  0.5f,  0.5f, -0.5f, 1f, 0f, 0f, 1f, 0f,
+                 0.5f, -0.5f,  0.5f, 1f, 0f, 0f, 0f, 1f,  0.5f,  0.5f, -0.5f, 1f, 0f, 0f, 1f, 0f,  0.5f,  0.5f,  0.5f, 1f, 0f, 0f, 0f, 0f,
+                // Top (+Y)
+                -0.5f,  0.5f,  0.5f, 0f, 1f, 0f, 0f, 1f,  0.5f,  0.5f,  0.5f, 0f, 1f, 0f, 1f, 1f,  0.5f,  0.5f, -0.5f, 0f, 1f, 0f, 1f, 0f,
+                -0.5f,  0.5f,  0.5f, 0f, 1f, 0f, 0f, 1f,  0.5f,  0.5f, -0.5f, 0f, 1f, 0f, 1f, 0f, -0.5f,  0.5f, -0.5f, 0f, 1f, 0f, 0f, 0f,
+                // Bottom (-Y)
+                -0.5f, -0.5f, -0.5f, 0f, -1f, 0f, 0f, 1f,  0.5f, -0.5f, -0.5f, 0f, -1f, 0f, 1f, 1f,  0.5f, -0.5f,  0.5f, 0f, -1f, 0f, 1f, 0f,
+                -0.5f, -0.5f, -0.5f, 0f, -1f, 0f, 0f, 1f,  0.5f, -0.5f,  0.5f, 0f, -1f, 0f, 1f, 0f, -0.5f, -0.5f,  0.5f, 0f, -1f, 0f, 0f, 0f
+            };
+            int[] cIds = uploadMesh(cubeVerts);
+            cubeVao = cIds[0];
+            cubeVbo = cIds[1];
+
+            glReady = true;
+        }
+
+        private static int[] uploadMesh(float[] data) {
+            int vao = GL30.glGenVertexArrays();
+            int vbo = GL15.glGenBuffers();
+            GL30.glBindVertexArray(vao);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
+            FloatBuffer fb = BufferUtils.createFloatBuffer(data.length);
+            fb.put(data).flip();
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, fb, GL15.GL_STATIC_DRAW);
+            int stride = 8 * Float.BYTES;
+            GL20.glEnableVertexAttribArray(0);
+            GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, stride, 0L);
+            GL20.glEnableVertexAttribArray(1);
+            GL20.glVertexAttribPointer(1, 3, GL11.GL_FLOAT, false, stride, 3L * Float.BYTES);
+            GL20.glEnableVertexAttribArray(2);
+            GL20.glVertexAttribPointer(2, 2, GL11.GL_FLOAT, false, stride, 6L * Float.BYTES);
+            GL30.glBindVertexArray(0);
+            return new int[]{vao, vbo};
+        }
+
+        private static int compileShader(int type, String src) {
+            int id = GL20.glCreateShader(type);
+            GL20.glShaderSource(id, src);
+            GL20.glCompileShader(id);
+            return id;
+        }
+
+        private static boolean hasGlContext() {
+            try {
+                GL.getCapabilities();
+                return true;
+            } catch (IllegalStateException ex) {
+                return false;
+            }
+        }
+    }
+
+    public static void init3DWorldAndAchievements(EngineAPI engine, StateStore state, SceneController scene) {
+        if (engine != null) {
+            AchievementManager am = engine.getService(AchievementManager.class);
+            if (am != null) {
+                am.register(new AchievementManager.AchievementDef(
+                        "ach_neugieriger_entdecker",
+                        "Neugieriger Entdecker",
+                        "Alle 4 Figuren in 3D befragt und mindestens 6 Fragen gestellt.",
+                        "assets/images/sprites/kristall.png",
+                        false
+                ));
+                am.register(new AchievementManager.AchievementDef(
+                        "ach_schluesselmeister",
+                        "Schlüsselmeister",
+                        "Den goldenen Schlüssel gefunden und das 3D-Steintor geöffnet.",
+                        "assets/images/sprites/schluessel.png",
+                        false
+                ));
+            }
+            EngineEventBus bus = engine.getService(EngineEventBus.class);
+            if (bus == null) {
+                bus = new EngineEventBus();
+                engine.registerService(EngineEventBus.class, bus);
+            }
+            ScriptRuntime rt = engine.getService(ScriptRuntime.class);
+            if (rt != null) {
+                rt.bindEventBus(bus);
+            }
+            ScreenManager sm = engine.getService(ScreenManager.class);
+            if (sm != null) {
+                sm.showScreen("welt_hud");
+            }
+        }
+
+        if (scene != null) {
+            TextureManager tm = engine != null ? engine.getService(TextureManager.class) : null;
+            World3DDisplayable world3d = new World3DDisplayable(engine, state, scene, tm);
+            if (engine != null) {
+                engine.registerService(World3DDisplayable.class, world3d);
+            }
+            SpriteNode canvas = scene.spawnSprite("world3d_canvas", "sky_backdrop", 0.0f, 0.0f);
+            canvas.setCustomDisplayable(world3d);
+            canvas.setSize(1920.0f, 1080.0f);
+            canvas.setZOrder(-1000);
+
+            String[] npcTags = {"npc_aeltester", "npc_haendlerin", "npc_waldlaeufer", "npc_angler"};
+            for (String tag : npcTags) {
+                SpriteNode anchor = scene.spawnSprite(tag, tag, 960.0f, 500.0f);
+                anchor.setSize(1.0f, 1.0f);
+                anchor.getTransform().setAlpha(0.0f);
+            }
+        }
+    }
+
+    public static void reset3DWorld(EngineAPI engine) {
+        if (engine == null) {
+            return;
+        }
+        World3DDisplayable world3d = engine.getService(World3DDisplayable.class);
+        if (world3d != null) {
+            world3d.resetCameraToStart();
+        }
+    }
+
+    public static void unlock3DAchievement(EngineAPI engine, PersistentAccess persistent, String id) {
+        if (engine != null) {
+            AchievementManager am = engine.getService(AchievementManager.class);
+            if (am != null) {
+                am.unlock(id);
+                return;
+            }
+        }
+        if (persistent != null) {
+            persistent.unlockAchievement(id);
+        }
+    }
+}<<

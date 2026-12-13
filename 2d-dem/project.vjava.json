@@ -1,0 +1,15 @@
+{
+  "title": "Das Geheimnis des Steintors (2D vJava Demo)",
+  "version": "1.0.0",
+  "author": "KAGAYAKI 2D Demo",
+  "renderMode": "2D",
+  "logicalWidth": 1920,
+  "logicalHeight": 1080,
+  "entryLabel": "start",
+  "defaultLanguage": "deutsch",
+  "dialogueMode": "BUBBLE",
+  "windowTitle": "KAGAYAKI 2D Demo — Das Geheimnis des Steintors",
+  "iconPath": "",
+  "accentColorHex": "#3fb950",
+  "useCustomMainMenuScreen": false
+}

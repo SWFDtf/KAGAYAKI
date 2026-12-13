@@ -1,0 +1,487 @@
+// ============================================================================
+// Datei: welt/zonen.vjava
+// Die 6 verbundenen Zonen der 3x2-Weltkarte (mit wiederholter Boden-Tile):
+//
+//   [ Waldpfad (0,0)  ] <-> [ Alte Ruine (1,0) ] <-> [ Steintor (2,0) ]
+//           ^                       ^                       ^
+//           v                       v                       v
+//   [ Flussufer (0,1) ] <-> [ Dorfplatz (1,1)  ] <-> [ Markt (2,1)    ]
+// ============================================================================
+
+// Gemeinsames Spieler-Setup je Zone (100 % natives vJava)
+label setup_spieler:
+    if spawn_richtung == "nord":
+        spawn player player at 920 120
+    elif spawn_richtung == "sued":
+        spawn player player at 920 840
+    elif spawn_richtung == "west":
+        spawn player player at 130 500
+    elif spawn_richtung == "ost":
+        spawn player player at 1680 500
+    else:
+        spawn player player at 920 540
+    hitbox player rect 64 80
+    wasd_init player speed 340 bounds 8 8 1832 968 diagonal_norm true auto_flip true
+    ysort true
+    return
+
+// ============================================================================
+// ZONE 1: DORFPLATZ (Sued-Mitte, Startzone) — Ausgaenge: Nord, West, Ost
+// ============================================================================
+label zone_dorfplatz:
+    $ aktuelle_zone = "Dorfplatz"
+    $ zone_id = "dorfplatz"
+    scene bg_map_tiled with fade(0.20)
+    call setup_spieler
+
+    // Randbegrenzung (offene Durchgaenge: Nord x=720..1200, West/Ost y=340..740)
+    spawn baum_d1 baum at 120 40
+    spawn baum_d2 baum at 420 40
+    spawn baum_d3 baum at 1360 40
+    spawn baum_d4 baum at 1660 40
+    spawn baum_d5 baum at 120 860
+    spawn baum_d6 baum at 520 860
+    spawn baum_d7 baum at 1260 860
+    spawn baum_d8 baum at 1660 860
+    collider wall rand_d_nw 0 0 700 120
+    collider wall rand_d_no 1220 0 700 120
+    collider wall rand_d_s 0 960 1920 120
+    collider wall rand_d_w1 0 120 120 200
+    collider wall rand_d_w2 0 760 120 200
+    collider wall rand_d_o1 1800 120 120 200
+    collider wall rand_d_o2 1800 760 120 200
+
+    // Ausgangs-Markierungen & Uebergangs-Trigger
+    spawn tor_pfeil_dn tor_pfeil at 928 24
+    spawn tor_pfeil_dw tor_pfeil at 24 508
+    spawn tor_pfeil_do tor_pfeil at 1832 508
+    trigger_zone exit_dorf_nord rect 720 0 480 64 jump go_dorf_nach_ruine
+    trigger_zone exit_dorf_west rect 0 340 64 400 jump go_dorf_nach_fluss
+    trigger_zone exit_dorf_ost rect 1856 340 64 400 jump go_dorf_nach_markt
+
+    // Aeltester Bram + Wegweiser
+    spawn npc_aeltester npc_aeltester at 910 310
+    hitbox npc_aeltester rect 76 100
+    on_interact npc_aeltester 180 call gespraech_aeltester
+
+    spawn wegweiser wegweiser at 1240 420
+    hitbox wegweiser rect 64 84
+    on_interact wegweiser 160 call aktion_wegweiser_dorf
+
+    // Sammel-Kristall
+    if not kristall_dorf:
+        spawn kristall_dorf kristall at 420 720
+        hitbox kristall_dorf rect 48 48
+        attract kristall_dorf target player radius 150 speed 200
+        on_collide player kristall_dorf jump sammle_kristall_dorf
+
+    if not begruesst:
+        $ begruesst = true
+        npc_aeltester "Hi! Willkommen auf dem Dorfplatz! Lauf mit WASD zu mir und drück E!"
+
+    jump erkundungs_schleife
+
+label go_dorf_nach_ruine:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "sued"
+    jump zone_ruine
+
+label go_dorf_nach_fluss:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "ost"
+    jump zone_flussufer
+
+label go_dorf_nach_markt:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "west"
+    jump zone_markt
+
+label aktion_wegweiser_dorf:
+    play sound "assets/audio/interact.wav"
+    player "Wegweiser: Norden -> Alte Ruine | Westen -> Flussufer | Osten -> Marktplatz."
+    return
+
+label sammle_kristall_dorf:
+    if not kristall_dorf:
+        $ kristall_dorf = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        despawn kristall_dorf
+        player "Blauer Kristall eingesammelt! ([kristalle]/4)"
+    jump erkundungs_schleife
+
+// ============================================================================
+// ZONE 2: MARKT (Sued-Ost) — Ausgaenge: West (Dorfplatz), Nord (Steintor)
+// ============================================================================
+label zone_markt:
+    $ aktuelle_zone = "Marktplatz"
+    $ zone_id = "markt"
+    scene bg_map_tiled with fade(0.20)
+    call setup_spieler
+
+    // Randbegrenzung (offen: Nord x=720..1200, West y=340..740)
+    spawn baum_m1 baum at 120 40
+    spawn baum_m2 baum at 1420 40
+    spawn baum_m3 baum at 1700 260
+    spawn fels_m1 fels at 1720 620
+    spawn baum_m4 baum at 300 860
+    spawn baum_m5 baum at 1500 860
+    collider wall rand_m_nw 0 0 700 120
+    collider wall rand_m_no 1220 0 700 120
+    collider wall rand_m_s 0 960 1920 120
+    collider wall rand_m_o 1780 120 140 840
+    collider wall rand_m_w1 0 120 120 200
+    collider wall rand_m_w2 0 760 120 200
+
+    spawn tor_pfeil_mw tor_pfeil at 24 508
+    spawn tor_pfeil_mn tor_pfeil at 928 24
+    trigger_zone exit_markt_west rect 0 340 64 400 jump go_markt_nach_dorf
+    trigger_zone exit_markt_nord rect 720 0 480 64 jump go_markt_nach_steintor
+
+    // Marktstaende als Hindernisse
+    spawn markt_1 marktstand at 620 240
+    collider wall koll_markt_1 630 270 160 90
+    spawn markt_2 marktstand at 1280 240
+    collider wall koll_markt_2 1290 270 160 90
+
+    // Haendlerin Mira + Schatztruhe
+    spawn npc_haendlerin npc_haendlerin at 1000 420
+    hitbox npc_haendlerin rect 76 100
+    on_interact npc_haendlerin 180 call gespraech_haendlerin
+
+    spawn truhe truhe at 1440 680
+    hitbox truhe rect 80 64
+    on_interact truhe 160 call aktion_truhe_markt
+
+    if not kristall_markt:
+        spawn kristall_markt kristall at 460 280
+        hitbox kristall_markt rect 48 48
+        attract kristall_markt target player radius 150 speed 200
+        on_collide player kristall_markt jump sammle_kristall_markt
+
+    jump erkundungs_schleife
+
+label go_markt_nach_dorf:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "ost"
+    jump zone_dorfplatz
+
+label go_markt_nach_steintor:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "sued"
+    jump zone_steintor
+
+label aktion_truhe_markt:
+    play sound "assets/audio/interact.wav"
+    player "Nur Äpfel und Brot in der Marktkiste — leider kein Schlüssel."
+    return
+
+label sammle_kristall_markt:
+    if not kristall_markt:
+        $ kristall_markt = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        despawn kristall_markt
+        player "Noch ein Kristall! ([kristalle]/4)"
+    jump erkundungs_schleife
+
+// ============================================================================
+// ZONE 3: FLUSSUFER (Sued-West) — Ausgaenge: Ost (Dorfplatz), Nord (Waldpfad)
+// ============================================================================
+label zone_flussufer:
+    $ aktuelle_zone = "Flussufer"
+    $ zone_id = "flussufer"
+    scene bg_map_tiled with fade(0.20)
+    call setup_spieler
+
+    // Randbegrenzung (offen: Nord x=720..1200, Ost y=340..740)
+    spawn baum_f1 baum at 460 40
+    spawn baum_f2 baum at 1360 40
+    spawn fels_f1 fels at 1660 180
+    spawn fels_f2 fels at 1660 780
+    collider wall rand_f_nw 0 0 700 120
+    collider wall rand_f_no 1220 0 700 120
+    collider wall rand_f_s 0 960 1920 120
+    collider wall rand_f_w 0 120 120 840
+    collider wall rand_f_o1 1800 120 120 200
+    collider wall rand_f_o2 1800 760 120 200
+
+    // Fluss am linken Ufer (begehbar bis ans Wasser)
+    spawn fluss_1 fluss_stueck at 160 220
+    spawn fluss_2 fluss_stueck at 160 350
+    spawn fluss_3 fluss_stueck at 160 480
+    spawn fluss_4 fluss_stueck at 160 610
+    spawn fluss_5 fluss_stueck at 160 740
+    collider wall fluss_barriere 160 220 230 660
+
+    spawn tor_pfeil_fo tor_pfeil at 1832 508
+    spawn tor_pfeil_fn tor_pfeil at 928 24
+    trigger_zone exit_fluss_ost rect 1856 340 64 400 jump go_fluss_nach_dorf
+    trigger_zone exit_fluss_nord rect 720 0 480 64 jump go_fluss_nach_waldpfad
+
+    // Angler Taro
+    spawn npc_angler npc_angler at 520 480
+    hitbox npc_angler rect 76 100
+    on_interact npc_angler 180 call gespraech_angler
+
+    if not kristall_fluss:
+        spawn kristall_fluss kristall at 1380 760
+        hitbox kristall_fluss rect 48 48
+        attract kristall_fluss target player radius 150 speed 200
+        on_collide player kristall_fluss jump sammle_kristall_fluss
+
+    jump erkundungs_schleife
+
+label go_fluss_nach_dorf:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "west"
+    jump zone_dorfplatz
+
+label go_fluss_nach_waldpfad:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "sued"
+    jump zone_waldpfad
+
+label sammle_kristall_fluss:
+    if not kristall_fluss:
+        $ kristall_fluss = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        despawn kristall_fluss
+        player "Ein Kristall vom Flussufer! ([kristalle]/4)"
+    jump erkundungs_schleife
+
+// ============================================================================
+// ZONE 4: WALDPFAD (Nord-West) — Ausgaenge: Sued (Flussufer), Ost (Alte Ruine)
+// ============================================================================
+label zone_waldpfad:
+    $ aktuelle_zone = "Waldpfad"
+    $ zone_id = "waldpfad"
+    scene bg_map_tiled with fade(0.20)
+    call setup_spieler
+
+    // Randbegrenzung (offen: Sued x=720..1200, Ost y=340..740)
+    spawn baum_w1 baum at 160 60
+    spawn baum_w2 baum at 620 60
+    spawn baum_w3 baum at 1080 60
+    spawn baum_w4 baum at 1540 60
+    spawn baum_w5 baum at 160 440
+    spawn baum_w6 baum at 240 820
+    spawn fels_w1 fels at 1280 740
+    collider wall rand_w_n 0 0 1920 160
+    collider wall rand_w_w 0 160 160 800
+    collider wall rand_w_sw 0 960 700 120
+    collider wall rand_w_so 1220 960 700 120
+    collider wall rand_w_o1 1800 160 120 160
+    collider wall rand_w_o2 1800 760 120 200
+
+    spawn tor_pfeil_ws tor_pfeil at 928 990
+    spawn tor_pfeil_wo tor_pfeil at 1832 508
+    trigger_zone exit_wald_sued rect 720 1016 480 64 jump go_wald_nach_fluss
+    trigger_zone exit_wald_ost rect 1856 340 64 400 jump go_wald_nach_ruine
+
+    // Waldlaeufer Kael
+    spawn npc_waldlaeufer npc_waldlaeufer at 860 440
+    hitbox npc_waldlaeufer rect 76 100
+    on_interact npc_waldlaeufer 180 call gespraech_waldlaeufer
+
+    if not kristall_wald:
+        spawn kristall_wald kristall at 420 280
+        hitbox kristall_wald rect 48 48
+        attract kristall_wald target player radius 150 speed 200
+        on_collide player kristall_wald jump sammle_kristall_wald
+
+    jump erkundungs_schleife
+
+label go_wald_nach_fluss:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "nord"
+    jump zone_flussufer
+
+label go_wald_nach_ruine:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "west"
+    jump zone_ruine
+
+label sammle_kristall_wald:
+    if not kristall_wald:
+        $ kristall_wald = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        despawn kristall_wald
+        player "Ein glitzernder Waldkristall! ([kristalle]/4)"
+    jump erkundungs_schleife
+
+// ============================================================================
+// ZONE 5: ALTE RUINE (Nord-Mitte) — Ausgaenge: Sued, West, Ost
+// ============================================================================
+label zone_ruine:
+    $ aktuelle_zone = "Alte Ruine"
+    $ zone_id = "ruine"
+    scene bg_map_tiled with fade(0.20)
+    call setup_spieler
+
+    // Ruinenmauern (offen: Sued x=720..1200, West/Ost y=340..740)
+    spawn mauer_r1 ruinen_mauer at 260 60
+    spawn mauer_r2 ruinen_mauer at 620 60
+    spawn mauer_r3 ruinen_mauer at 1040 60
+    spawn mauer_r4 ruinen_mauer at 1420 60
+    spawn fels_r1 fels at 880 480
+    collider wall rand_r_n 0 0 1920 170
+    collider wall rand_r_sw 0 960 700 120
+    collider wall rand_r_so 1220 960 700 120
+    collider wall rand_r_w1 0 170 120 150
+    collider wall rand_r_w2 0 760 120 200
+    collider wall rand_r_o1 1800 170 120 150
+    collider wall rand_r_o2 1800 760 120 200
+    collider wall koll_fels_r1 885 495 100 76
+
+    spawn tor_pfeil_rs tor_pfeil at 928 990
+    spawn tor_pfeil_rw tor_pfeil at 24 508
+    spawn tor_pfeil_ro tor_pfeil at 1832 508
+    trigger_zone exit_ruine_sued rect 720 1016 480 64 jump go_ruine_nach_dorf
+    trigger_zone exit_ruine_west rect 0 340 64 400 jump go_ruine_nach_wald
+    trigger_zone exit_ruine_ost rect 1856 340 64 400 jump go_ruine_nach_steintor
+
+    // Runen-Schalter
+    if schalter_aktiv:
+        show ruinen_schalter an
+    else:
+        show ruinen_schalter aus
+    move ruinen_schalter to 500 300
+    hitbox ruinen_schalter rect 72 72
+    on_interact ruinen_schalter 170 call aktion_ruinen_schalter
+
+    // Wenn Schalter bereits aktiv und Schluessel noch nicht geholt -> direkt anzeigen
+    if schalter_aktiv && !hat_schluessel:
+        show gold_schluessel
+        move gold_schluessel to 1340 300
+        hitbox gold_schluessel rect 64 64
+        attract gold_schluessel target player radius 150 speed 220
+        on_interact gold_schluessel 170 call aktion_schluessel_nehmen
+        on_collide player gold_schluessel jump sammle_schluessel
+
+    jump erkundungs_schleife
+
+label go_ruine_nach_dorf:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "nord"
+    jump zone_dorfplatz
+
+label go_ruine_nach_wald:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "ost"
+    jump zone_waldpfad
+
+label go_ruine_nach_steintor:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "west"
+    jump zone_steintor
+
+label aktion_ruinen_schalter:
+    if not schalter_aktiv:
+        $ schalter_aktiv = true
+        play sound "assets/audio/switch.wav"
+        shake master amp 10 dur 0.30
+        show ruinen_schalter an
+        show gold_schluessel
+        move gold_schluessel to 1340 300
+        hitbox gold_schluessel rect 64 64
+        attract gold_schluessel target player radius 150 speed 220
+        on_interact gold_schluessel 170 call aktion_schluessel_nehmen
+        on_collide player gold_schluessel jump sammle_schluessel
+        $ ziel_hinweis = "Der goldene Schlüssel ist in der Ruine erschienen!"
+        player "Der uralte Hebel rastet ein! Rechts glitzert der goldene Schlüssel!"
+    else:
+        play sound "assets/audio/interact.wav"
+        player "Der Runen-Schalter ist bereits aktiviert."
+    return
+
+label aktion_schluessel_nehmen:
+    if not hat_schluessel:
+        $ hat_schluessel = true
+        play sound "assets/audio/key_found.wav"
+        despawn gold_schluessel
+        $ ziel_hinweis = "Schlüssel gefunden! Öffne jetzt das Steintor im Nordosten!"
+        player "Endlich! Der goldene Schlüssel! Auf zum Steintor im Nordosten!"
+    return
+
+label sammle_schluessel:
+    call aktion_schluessel_nehmen
+    jump erkundungs_schleife
+
+// ============================================================================
+// ZONE 6: STEINTOR (Nord-Ost, Ziel) — Ausgaenge: West (Ruine), Sued (Markt)
+// ============================================================================
+label zone_steintor:
+    $ aktuelle_zone = "Steintor"
+    $ zone_id = "steintor"
+    scene bg_map_tiled with fade(0.20)
+    call setup_spieler
+
+    // Rahmen & Steintor
+    spawn mauer_s1 ruinen_mauer at 240 60
+    spawn mauer_s2 ruinen_mauer at 1420 60
+    spawn baum_s1 baum at 1660 280
+    spawn baum_s2 baum at 1660 660
+    collider wall rand_s_n 0 0 1920 170
+    collider wall rand_s_o 1780 170 140 790
+    collider wall rand_s_sw 0 960 700 120
+    collider wall rand_s_so 1220 960 700 120
+    collider wall rand_s_w1 0 170 120 150
+    collider wall rand_s_w2 0 760 120 200
+
+    spawn tor_pfeil_sw tor_pfeil at 24 508
+    spawn tor_pfeil_ss tor_pfeil at 928 990
+    trigger_zone exit_tor_west rect 0 340 64 400 jump go_tor_nach_ruine
+    trigger_zone exit_tor_sued rect 720 1016 480 64 jump go_tor_nach_markt
+
+    if tor_offen:
+        show steintor offen
+    else:
+        show steintor zu
+    move steintor to 848 220
+    collider wall koll_steintor 858 230 204 200
+    hitbox steintor rect 224 240
+    on_interact steintor 300 call aktion_steintor
+
+    jump erkundungs_schleife
+
+label go_tor_nach_ruine:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "ost"
+    jump zone_ruine
+
+label go_tor_nach_markt:
+    play sound "assets/audio/zone_step.wav"
+    $ spawn_richtung = "nord"
+    jump zone_markt
+
+label aktion_steintor:
+    if tor_offen:
+        play sound "assets/audio/interact.wav"
+        player "Das Steintor steht bereits weit offen — der Pfad ins nächste Tal ist frei!"
+        return
+
+    if not hat_schluessel:
+        play sound "assets/audio/interact.wav"
+        player "Das mächtige Steintor ist fest verschlossen. Ich brauche einen goldenen Schlüssel!"
+        return
+
+    $ tor_offen = true
+    $ spiel_gewonnen = true
+    $ ziel_hinweis = "Geschafft! Das Steintor ist geöffnet!"
+    play sound "assets/audio/gate_open.wav"
+    shake master amp 12 dur 0.40
+    show steintor offen
+    if not ach_schluessel_frei:
+        $ ach_schluessel_frei = true
+        play sound "assets/audio/achievement.wav"
+        @->{ unlockGameAchievement(engine, persistent, "ach_schluesselmeister"); }<<
+    player "Klick! Der goldene Schlüssel passt — das Steintor öffnet sich!"
+    menu "Das Steintor ist offen! Wie möchtest du fortfahren?":
+        "Welt weiter erkunden":
+            return
+        "Neues Spiel starten":
+            $ neustart_angefordert = true
+            return

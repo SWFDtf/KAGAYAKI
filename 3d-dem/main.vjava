@@ -1,0 +1,228 @@
+// ============================================================================
+// Datei: main.vjava
+// 3D-Abenteuerspiel in KAGAYAKI / vJava 1.1: "Das Geheimnis des Steintors 3D"
+// ----------------------------------------------------------------------------
+// Steuerung:
+//   WASD                 : Laufen in Blickrichtung (Shift = Sprinten)
+//   Maus-Ziehen / Pfeile : Umschauen in der 3D-Welt (oder Q / C)
+//   Space                : Springen
+//   E                    : Mit Figuren sprechen, Schalter/Truhe/Tor benutzen
+//   M                    : 3x2-Karten- & Quest-Uebersicht oeffnen/schliessen
+//   ESC                  : Hauptmenue / Achievements / Speichern & Laden
+// ============================================================================
+
+config:
+    title = "Das Geheimnis des Steintors 3D"
+    rollback_enabled = true
+
+include "welt/renderer3d.vjava"
+include "welt/figuren.vjava"
+include "ui/screens.vjava"
+
+// --- Charaktere (IDs entsprechen den 3D-NPC-Ankern fuer Bubble-Sprechblasen) ---
+define player = Character("Du", color="#58a6ff", outline_color="#161822", image="player")
+define npc_aeltester = Character("Ältester Bram", color="#d2a8ff", outline_color="#161822", image="npc_aeltester")
+define npc_haendlerin = Character("Händlerin Mira", color="#f0883e", outline_color="#161822", image="npc_haendlerin")
+define npc_waldlaeufer = Character("Waldläufer Kael", color="#3fb950", outline_color="#161822", image="npc_waldlaeufer")
+define npc_angler = Character("Angler Taro", color="#79c0ff", outline_color="#161822", image="npc_angler")
+
+// --- Spielvariablen ---
+default aktuelle_zone = "Dorfplatz"
+default zone_id = "dorfplatz"
+default interaktion_hinweis = ""
+default begruesst = false
+
+default befragt_aeltester = false
+default befragt_haendlerin = false
+default befragt_waldlaeufer = false
+default befragt_angler = false
+default figuren_befragt = 0
+default fragen_gestellt = 0
+
+default kristalle = 0
+default kristall_dorf = false
+default kristall_markt = false
+default kristall_wald = false
+default kristall_fluss = false
+
+default schalter_aktiv = false
+default hat_schluessel = false
+default tor_offen = false
+default ach_entdecker_frei = false
+default ach_schluessel_frei = false
+default spiel_gewonnen = false
+default gespraech_aktiv = false
+default neustart_angefordert = false
+default ziel_hinweis = "Sprich mit den 4 Bewohnern [E] und suche den Schlüssel!"
+
+// --- Bild-Definitionen ---
+image sky_backdrop = "assets/images/bg/sky_backdrop.png"
+image boden_tile = "assets/images/tiles/boden_tile.png"
+image player = "assets/images/sprites/player.png"
+image npc_aeltester = "assets/images/sprites/npc_aeltester.png"
+image npc_haendlerin = "assets/images/sprites/npc_haendlerin.png"
+image npc_waldlaeufer = "assets/images/sprites/npc_waldlaeufer.png"
+image npc_angler = "assets/images/sprites/npc_angler.png"
+image schluessel = "assets/images/sprites/schluessel.png"
+image kristall = "assets/images/sprites/kristall.png"
+
+// --- Spielstart ---
+label start:
+    scene sky_backdrop
+    // Guard unterdrueckt VN-Tastenkuerzel auf A/S/D waehrend der 3D-WASD-Erkundung
+    spawn player_wasd_guard player at -500 -500
+    wasd_init player_wasd_guard speed 1 bounds -500 -500 -499 -499
+
+    on_event "evt_aeltester" call gespraech_aeltester
+    on_event "evt_haendlerin" call gespraech_haendlerin
+    on_event "evt_waldlaeufer" call gespraech_waldlaeufer
+    on_event "evt_angler" call gespraech_angler
+    on_event "evt_wegweiser" call aktion_wegweiser_dorf
+    on_event "evt_truhe" call aktion_truhe_markt
+    on_event "evt_schalter" call aktion_ruinen_schalter
+    on_event "evt_schluessel" call aktion_schluessel_nehmen
+    on_event "evt_steintor" call aktion_steintor
+    on_event "evt_kristall_dorf" call sammle_kristall_dorf
+    on_event "evt_kristall_markt" call sammle_kristall_markt
+    on_event "evt_kristall_wald" call sammle_kristall_wald
+    on_event "evt_kristall_fluss" call sammle_kristall_fluss
+
+    @->{ init3DWorldAndAchievements(engine, state, scene); }<<
+
+    if !begruesst:
+        $ begruesst = true
+        npc_aeltester "Hi! Willkommen in der 3D-Welt! Lauf mit WASD her, schau dich mit Maus-Ziehen oder Pfeiltasten um und drück E!"
+
+    jump erkundungs_schleife
+
+// --- Neustart nach dem Sieg ---
+label neustart:
+    set:
+        aktuelle_zone = "Dorfplatz"
+        zone_id = "dorfplatz"
+        interaktion_hinweis = ""
+        begruesst = false
+        befragt_aeltester = false
+        befragt_haendlerin = false
+        befragt_waldlaeufer = false
+        befragt_angler = false
+        figuren_befragt = 0
+        fragen_gestellt = 0
+        kristalle = 0
+        kristall_dorf = false
+        kristall_markt = false
+        kristall_wald = false
+        kristall_fluss = false
+        schalter_aktiv = false
+        hat_schluessel = false
+        tor_offen = false
+        spiel_gewonnen = false
+        ziel_hinweis = "Sprich mit den 4 Bewohnern [E] und suche den Schlüssel!"
+    @->{ reset3DWorld(engine); }<<
+    jump erkundungs_schleife
+
+// --- Endlose Erkundungsschleife im freien 3D-WASD-Modus ---
+label erkundungs_schleife:
+    if neustart_angefordert:
+        $ neustart_angefordert = false
+        jump neustart
+    pause
+    jump erkundungs_schleife
+
+// --- Welt-Aktionen ---
+label aktion_wegweiser_dorf:
+    play sound "assets/audio/interact.wav"
+    player "3D-Wegweiser: Geradeaus (Norden) -> Alte Ruine | Links -> Flussufer & Waldpfad | Rechts -> Marktplatz & Steintor."
+    return
+
+label aktion_truhe_markt:
+    play sound "assets/audio/interact.wav"
+    player "Nur Proviant in der Marktkiste — der goldene Schlüssel ist hier nicht."
+    return
+
+label aktion_ruinen_schalter:
+    if !schalter_aktiv:
+        $ schalter_aktiv = true
+        play sound "assets/audio/switch.wav"
+        $ ziel_hinweis = "Der goldene Schlüssel schwebt östlich in der Ruine!"
+        player "Der 3D-Runenschalter leuchtet auf! Nebenan in der Ruine schwebt jetzt der goldene Schlüssel!"
+    else:
+        play sound "assets/audio/interact.wav"
+        player "Der Runen-Schalter ist bereits aktiviert."
+    return
+
+label aktion_schluessel_nehmen:
+    if !hat_schluessel:
+        $ hat_schluessel = true
+        play sound "assets/audio/key_found.wav"
+        $ ziel_hinweis = "Schlüssel gefunden! Öffne jetzt das große Steintor im Nordosten!"
+        player "Super! Der goldene Schlüssel gehört dir! Auf zum großen Steintor im Nordosten!"
+    return
+
+label sammle_kristall_dorf:
+    if !kristall_dorf:
+        $ kristall_dorf = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        player "Blauer Kristall eingesammelt! ([kristalle]/4)"
+    return
+
+label sammle_kristall_markt:
+    if !kristall_markt:
+        $ kristall_markt = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        player "Marktkristall eingesammelt! ([kristalle]/4)"
+    return
+
+label sammle_kristall_wald:
+    if !kristall_wald:
+        $ kristall_wald = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        player "Waldkristall eingesammelt! ([kristalle]/4)"
+    return
+
+label sammle_kristall_fluss:
+    if !kristall_fluss:
+        $ kristall_fluss = true
+        $ kristalle += 1
+        play sound "assets/audio/collect.wav"
+        player "Kristall am Flussufer eingesammelt! ([kristalle]/4)"
+    return
+
+label aktion_steintor:
+    if tor_offen:
+        play sound "assets/audio/interact.wav"
+        player "Das Steintor leuchtet golden und steht weit offen — du kannst hindurchgehen!"
+        return
+
+    if !hat_schluessel:
+        play sound "assets/audio/interact.wav"
+        player "Das massive 3D-Steintor ist fest verschlossen. Finde zuerst den goldenen Schlüssel!"
+        return
+
+    $ tor_offen = true
+    $ spiel_gewonnen = true
+    $ ziel_hinweis = "Geschafft! Das 3D-Steintor ist geöffnet!"
+    play sound "assets/audio/gate_open.wav"
+    if !ach_schluessel_frei:
+        $ ach_schluessel_frei = true
+        play sound "assets/audio/achievement.wav"
+        @->{ unlock3DAchievement(engine, persistent, "ach_schluesselmeister"); }<<
+    player "Klick! Der goldene Schlüssel öffnet das 3D-Steintor in ein strahlendes Portal!"
+    menu "Das 3D-Steintor ist offen! Wie möchtest du fortfahren?":
+        "3D-Welt weiter erkunden":
+            return
+        "Neues Spiel starten":
+            $ neustart_angefordert = true
+            return
+
+// --- Gemeinsame Pruefung fuer das Frage-/Entdecker-Achievement ---
+label pruefe_entdecker_achievement:
+    if !ach_entdecker_frei && figuren_befragt >= 4 && fragen_gestellt >= 6:
+        $ ach_entdecker_frei = true
+        play sound "assets/audio/achievement.wav"
+        @->{ unlock3DAchievement(engine, persistent, "ach_neugieriger_entdecker"); }<<
+        player "Alle vier Bewohner in 3D befragt! Achievement 'Neugieriger Entdecker' freigeschaltet!"
+    return
