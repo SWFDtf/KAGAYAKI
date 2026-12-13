@@ -1,0 +1,15 @@
+{
+  "title": "Das Geheimnis des Steintors 3D (vJava Demo)",
+  "version": "1.0.0",
+  "author": "KAGAYAKI 3D Demo",
+  "renderMode": "2D",
+  "logicalWidth": 1920,
+  "logicalHeight": 1080,
+  "entryLabel": "start",
+  "defaultLanguage": "deutsch",
+  "dialogueMode": "BUBBLE",
+  "windowTitle": "KAGAYAKI 3D Demo — Das Geheimnis des Steintors 3D",
+  "iconPath": "",
+  "accentColorHex": "#58a6ff",
+  "useCustomMainMenuScreen": false
+}
