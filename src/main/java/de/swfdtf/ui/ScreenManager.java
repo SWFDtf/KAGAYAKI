@@ -40,6 +40,8 @@ public final class ScreenManager {
     private UiNode focusedNode;
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
+    private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
+    private ActionGlyphResolver actionGlyphResolver;
 
     private final Screen tooltipOverlayScreen;
     private final Fixed tooltipOverlayRoot;
@@ -81,6 +83,63 @@ public final class ScreenManager {
     }
 
     /**
+     * Setzt die Layoutrichtung aller Screens ({@code #2634}); wirksam ab dem nächsten Layout-Lauf.
+     *
+     * @param direction neue Richtung ({@code null} wird als {@link UiLayoutDirection#LTR} behandelt)
+     */
+    public void setLayoutDirection(UiLayoutDirection direction) {
+        this.layoutDirection = direction != null ? direction : UiLayoutDirection.LTR;
+    }
+
+    /**
+     * Setzt die Layoutrichtung anhand einer Sprachkennung, z. B. {@code ar_SA} ({@code #2634}).
+     *
+     * @param language Sprach-/Locale-Kennung
+     * @see UiLayoutDirection#forLanguage(String)
+     */
+    public void setLayoutLanguage(String language) {
+        setLayoutDirection(UiLayoutDirection.forLanguage(language));
+    }
+
+    /**
+     * Setzt den Resolver für {@code {action:name}}-Tags in Textwidgets ({@code #2442}); er wertet in jedem
+     * {@link #update(double, InputManager)} die Eingabe aus und wird an alle {@link TextWidget}s sichtbarer
+     * Screens gebunden, sodass ein Gerätewechsel im selben Frame sichtbar wird.
+     *
+     * @param resolver Resolver oder {@code null}
+     */
+    public void setActionGlyphResolver(ActionGlyphResolver resolver) {
+        this.actionGlyphResolver = resolver;
+    }
+
+    /**
+     * Liefert den Prompt-Symbol-Resolver.
+     *
+     * @return Resolver oder {@code null}
+     */
+    public ActionGlyphResolver getActionGlyphResolver() {
+        return actionGlyphResolver;
+    }
+
+    private static void bindActionGlyphs(UiNode node, ActionGlyphResolver resolver) {
+        if (node instanceof TextWidget text && text.getActionGlyphResolver() != resolver) {
+            text.setActionGlyphResolver(resolver);
+        }
+        for (UiNode child : node.getChildren()) {
+            bindActionGlyphs(child, resolver);
+        }
+    }
+
+    /**
+     * Liefert die aktuelle Layoutrichtung.
+     *
+     * @return Richtung
+     */
+    public UiLayoutDirection getLayoutDirection() {
+        return layoutDirection;
+    }
+
+    /**
      * Executes {@code registerScreen}.
      *
      * @param screen the screen argument
@@ -108,6 +167,7 @@ public final class ScreenManager {
             }
         }
         screen.onShow();
+        screen.setLayoutDirection(layoutDirection);
         screen.layout(logicalWidth, logicalHeight);
         if (focusedNode != null && !screen.isVisible()) {
             focusedNode.setFocused(false);
@@ -384,10 +444,17 @@ public final class ScreenManager {
      */
     public void update(double dt, InputManager input) {
         List<Screen> sorted = getVisibleScreensSorted();
+        if (actionGlyphResolver != null && input != null) {
+            actionGlyphResolver.observe(input);
+        }
         for (Screen s : sorted) {
             if (TOOLTIP_OVERLAY_NAME.equals(s.getName())) {
                 continue;
             }
+            if (actionGlyphResolver != null && s.getRoot() != null) {
+                bindActionGlyphs(s.getRoot(), actionGlyphResolver);
+            }
+            s.setLayoutDirection(layoutDirection);
             s.layout(logicalWidth, logicalHeight);
             s.update(dt);
             if (s.advanceTransition(dt)) {

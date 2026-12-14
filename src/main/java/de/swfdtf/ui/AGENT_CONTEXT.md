@@ -201,6 +201,23 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (der Studio-Editor is
 | `FogOfWarMask` | `final class` | Inkrementelle Fog-of-War-Maske mit Dirty-Region (`#1836`). |
 | `MinimapWidget` | `final class` | Minimap mit Kachel-/Vektorkarte, Blickkegel, Quest-Markern, Zoom und R8-Teil-Upload (`#1836`); Nested: `QuestMarker`. |
 
+### P1-Welle 37 B: Audit, ASS/TTML, Touch-Overlay, Prompt-Glyphen, RTL, BiDi (#1851, #2046, #2437, #2442, #2634, #2635)
+Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `UiAccessibilityAuditRunner`, `StyledSubtitleRenderer`).
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `UiAccessibilityAuditRunner` (+ `Options`, `Finding`, `Report`, `Severity`) | `final class` | WCAG-/Touch-Target-Audit (`#1851`) nach Headless-Layout: `MIN_TOUCH_TARGET` (44 dp), `TEXT_CONTRAST` (4,5:1, großer Text 3:1), `SCREEN_READER_NAME`; JSON mit Widget-Pfaden; CLI `main` (Exit 0/1/2). |
+| `SubtitleTrack` (+ `Style`, `Span`, `Cue`, `Move`, `Transform`, `KaraokeKind`) | `record` / `enum` | Format-neutrales Untertitelmodell (`#2046`). |
+| `AssSubtitleParser` | `final class` | ASS/SSA: Script Info, Styles, Events, Override-Tags (`\pos`, `\move`, `\an`, `\fad`, Farben, `\k/\kf/\ko`, `\t`, `\1vc`). |
+| `TtmlSubtitleParser` | `final class` | TTML: Regionen, Stile, `p`/`span`/`br`, Zeitangaben; DOCTYPE abgewiesen. |
+| `StyledSubtitleRenderer` (+ `TextMetrics`, `MonospaceMetrics`, `EngineTextMetrics`, `Frame`, `LineItem`, `RunItem`) | `final class` | Pixel-Layout mit Kollisionsvermeidung, Karaoke, Verläufen, Fade; `rasterize` (Ganzzahl-ARGB) und `draw`. |
+| `VirtualTouchOverlay` (+ `StickMode`) | `class` | Schwebender/fester Stick, Totzone, Ursprungs-Tracking, JOML-`Vector2f`-Achsen, Radial-Aktionsbuttons (`#2437`). |
+| `ActionGlyphResolver` (+ `DeviceFamily`, `Glyph`) | `final class` | Prompt-Symbole je zuletzt benutztem Gerät und aktivem `InputActionStack` (`#2442`); `{action:name}`-Tags; von `ScreenManager`/`TextWidget` genutzt. |
+| `UiLayoutDirection` | `enum` | `LTR`/`RTL`, `forLanguage("ar_SA")` (`#2634`). |
+| `RtlLayoutMirror` | `final class` | Spiegelt fertiges Layout am Elternmittelpunkt (`AnchorLayout`: Safe-Zone); `Screen.layout` wendet es an; `Bar` füllt von rechts, `Viewport`-Scrollbar links, Pfeil-Beschriftungen gespiegelt. |
+| `BidiTextModel` | `final class` | Anzeigereihenfolge (`java.text.Bidi`), visuelle Caret-Plätze, Split-Caret-Plätze (`#2635`). |
+| `StudioTextField` (+ `CaretView`) | `class` | Textfeld mit visueller Links/Rechts-Navigation, geteiltem Caret und lückenloser visueller Auswahl (`#2635`). |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`
@@ -1075,4 +1092,34 @@ public final class UiThemeTokenSheet {
     public void defineTheme(String name, String parent, Map<String, String> tokens); void load(Map<String, String> config)
     public boolean activate(String name); void attach(UiNode root); void refresh(); String resolve(String expression)
 }
+```
+
+### P1-Welle 37 (A): `SplitPaneWidget`, `RichCodeTextArea`, `UiResponsive`, `AsyncImageWidget`, `SpeakerCaptionStyler`, `GamepadVirtualCursor` (#1843, #1844, #1846, #1848, #1849, #1850)
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `SplitPaneWidget` | `class` | Zwei-Panel-Split mit Divider-Ziehen, `minSize`-Klemmen (auch verschachtelt, `minimumSize()`), Doppelklick-Reset (#1843). |
+| `RichCodeTextArea` | `class` | Mehrzeiliges Codefeld: Zeilennummern, Wortumbruch (Zellenraster, CJK = 2 Zellen), Selektion, Undo/Redo, Spans, `imeRect()` (#1844). |
+| `GlfwImeBridge` | `final class` | GLFW-Preedit-Callback und `glfwSetPreeditCursorRectangle`; `toWindowRect` rechnet logisch in Fensterkoordinaten (#1844). |
+| `UiResponsive` | `final class` | `@media`/`@container`-Regeln (`Rule`, `Size`), `apply` je Layout-Durchlauf in `Screen.layout`; `.vjava`-Schlüssel `@media (...)|prop` (#1846). |
+| `AsyncImageStreamer` | `final class` | Worker-Dekodierung (STB), Downscale, zeitbudgetierter Upload über `GpuUploadQueue`, LRU-VRAM-Budget, Abbruch (#1848). |
+| `AsyncImageWidget` | `class` | Bildwidget mit BlurHash-Platzhalter und Alpha-Fade, fordert nur beim Zeichnen an (#1848). |
+| `BlurHash` | `final class` | BlurHash `encode`/`decode`/`isValid`/`averageColorHex` (#1848). |
+| `SpeakerCaptionStyler` | `final class` | Sprecher-Badge-Farben mit Kontrast >= 7:1 je wählbarer `CaptionBox`, Präfix, Richtungspfeile (#1849). |
+| `GamepadVirtualCursor` | `final class` | Stick-Zeiger mit Gravitationsdämpfung über Zielen, `collectTargets`, `poll`/`click` (#1850). |
+
+```java
+public class SplitPaneWidget extends UiNode {
+    public SplitPaneWidget(Orientation o, double ratio); SplitPaneWidget setPanes(UiNode a, UiNode b)
+    public SplitPaneWidget setMinSizes(float first, float second); Vec2f minimumSize(); Rect2f dividerBounds()
+}
+public class RichCodeTextArea extends UiNode {
+    public void setText(String t); void insert(String t); boolean undo(); boolean redo(); Rect2f imeRect()
+    public void setPreedit(String text, int caret); void attachIme(ImeBridge b); void setHighlighter(Function<String, List<Span>> f)
+}
+public static boolean UiResponsive.apply(UiNode root, float viewportW, float viewportH)
+public UiNode UiNode.setResponsiveRules(List<UiResponsive.Rule> rules)   // Rule.media("(orientation: portrait)", Map.of("direction","column"))
+public static AsyncImageStreamer AsyncImageStreamer.forGpu(GpuUploadQueue q, int workers, long vramBudget, int maxEdge)
+public void ClosedCaptionOverlayScreen.setStyler(SpeakerCaptionStyler s)
+public FlexBox QuickMenuScreen.getBarBox()   // war HBox; Hochformat: einspaltig
 ```

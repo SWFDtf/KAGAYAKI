@@ -71,8 +71,15 @@ public class FlexBox extends UiNode {
     public Vec2f measure(float availableWidth, float availableHeight) {
         float padW = getPaddingLeft() + getPaddingRight();
         float padH = getPaddingTop() + getPaddingBottom();
+        boolean rowWrap = style.wrap() != FlexLayoutSolver.Wrap.NOWRAP
+                && (style.direction() == FlexLayoutSolver.Direction.ROW
+                || style.direction() == FlexLayoutSolver.Direction.ROW_REVERSE);
+        // Mehrzeilige Container füllen die verfügbare Breite (#1846), sonst wäre die Höhe nur eine Zeile.
+        float probeWidth = getPreferredWidth() > 0.0f ? getPreferredWidth() - padW
+                : rowWrap && availableWidth > 0.0f ? Math.max(0.0f, availableWidth - padW)
+                : FlexLayoutSolver.AUTO;
         FlexLayoutSolver.ContainerStyle probe = copyStyle(
-                getPreferredWidth() > 0.0f ? getPreferredWidth() - padW : FlexLayoutSolver.AUTO,
+                probeWidth,
                 getPreferredHeight() > 0.0f ? getPreferredHeight() - padH : FlexLayoutSolver.AUTO
         );
         FlexLayoutSolver.Result result = solver.solve(probe, collectItems(visibleChildren()));

@@ -169,8 +169,8 @@ public final class ScreenAstBuilder {
     ) {
         String kw = item.keyword().toLowerCase(Locale.ROOT);
         StateStore state = runtime != null ? runtime.getStateStore() : null;
-        Map<String, String> props =
-                UiDirectiveBinder.rewriteTwoWay(kw, UiThemeTokenSheet.plainProperties(item.properties()));
+        Map<String, String> props = UiDirectiveBinder.rewriteTwoWay(kw,
+                UiThemeTokenSheet.plainProperties(UiResponsive.plainProperties(item.properties())));
 
         UiNode node = switch (kw) {
             case "vbox" -> buildVBox(props);
@@ -205,6 +205,7 @@ public final class ScreenAstBuilder {
         };
 
         applyCommonProperties(node, props);
+        node.setResponsiveRules(UiResponsive.rulesOf(item.properties()));
         UiDirectiveBinder.attach(node, item, screen, state);
         node.setThemeStyle(UiThemeTokenSheet.themedProperties(item.properties()));
 

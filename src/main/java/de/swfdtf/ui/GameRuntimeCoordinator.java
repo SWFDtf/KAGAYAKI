@@ -160,6 +160,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         this.screenManager = new ScreenManager();
         this.screenManager.setLogicalSize(api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
+        this.screenManager.setActionGlyphResolver(new ActionGlyphResolver().setKeybindings(keybindingRemapper));
 
         VJavaAst.ProjectAst projectAst = loadProjectAst(projectRoot);
         if (projectAst.descriptor() != null) {
@@ -185,6 +186,8 @@ public final class GameRuntimeCoordinator implements GameHost {
                         : null
         );
         this.lastObservedRuntimeStatus = session.getRuntime().getStatus();
+        this.screenManager.setLayoutLanguage(session.getLocalizationManager().getCurrentLanguage());
+        session.getLocalizationManager().addLanguageChangeListener(screenManager::setLayoutLanguage);
         this.codexGlossaryManager = new CodexGlossaryManager(session.getPersistentState());
         this.chapterRegistry = new ChapterRegistry(session.getPersistentState());
         this.relationshipTracker = new RelationshipAffinityTracker(session.getStateStore());

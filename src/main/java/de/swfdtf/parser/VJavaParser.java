@@ -1028,6 +1028,9 @@ public final class VJavaParser {
             return new ScreenItem("text", textBinding.group(2), Map.of(), List.of(),
                     itemTok.sourceFile(), itemTok.lineNumber());
         }
+        if (isResponsiveHeader(raw)) {
+            throw error(itemTok, "@media/@container must be nested inside a widget block: " + raw);
+        }
         boolean hasBlock = endsWithColonOutsideQuotes(raw);
         String header = hasBlock ? raw.substring(0, raw.length() - 1).trim() : raw;
         List<String> tokensList = splitWhitespaceTopLevel(header);
@@ -1081,6 +1084,10 @@ public final class VJavaParser {
                 Token lineChild = expectLine("screen item body");
                 String childText = lineChild.text();
                 String childFirst = firstWord(childText);
+                if (isResponsiveHeader(childText)) {
+                    parseResponsiveBlock(lineChild, properties);
+                    continue;
+                }
                 Matcher binding = SCREEN_BINDING_LINE.matcher(childText);
                 if (binding.matches()
                         && (!"text".equals(binding.group(1)) || SCREEN_TEXT_WIDGETS.contains(keyword))) {
@@ -1102,6 +1109,37 @@ public final class VJavaParser {
                 itemTok.sourceFile(),
                 itemTok.lineNumber()
         );
+    }
+
+    private static boolean isResponsiveHeader(String line) {
+        return line.startsWith("@media ") || line.startsWith("@container ")
+                || line.startsWith("@media(") || line.startsWith("@container(");
+    }
+
+    /**
+     * Parst {@code @media (...):}- und {@code @container (...):}-Blöcke innerhalb eines Widgets ({@code #1846}) zu
+     * Eigenschaften mit dem Schlüssel {@code @media (...)|eigenschaft}; die Bedingung prüft das UI-Paket.
+     */
+    private void parseResponsiveBlock(Token header, Map<String, String> properties) {
+        String text = header.text().strip();
+        if (!text.endsWith(":")) {
+            throw error(header, "Expected ':' after responsive query: " + text);
+        }
+        String keyword = text.startsWith("@media") ? "@media" : "@container";
+        String condition = text.substring(keyword.length(), text.length() - 1).strip();
+        if (condition.isEmpty()) {
+            throw error(header, "Responsive query needs a condition, e.g. (orientation: portrait): " + text);
+        }
+        if (!consumeOptionalIndent()) {
+            throw error(header, "Responsive query needs an indented property block: " + text);
+        }
+        Map<String, String> overrides = new LinkedHashMap<>();
+        while (!isAtEnd() && peek().type() != TokenType.DEDENT) {
+            Token line = expectLine("responsive query body");
+            parseScreenPropertyLine(line.text(), overrides, line);
+        }
+        consumeRequiredDedent(header);
+        overrides.forEach((name, value) -> properties.put(keyword + " " + condition + "|" + name, value));
     }
 
     private void parseScreenPropertyLine(String line, Map<String, String> properties, Token lineTok) {

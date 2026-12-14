@@ -86,6 +86,15 @@ public final class GlTestContext implements AutoCloseable {
     }
 
     /**
+     * Liefert das GLFW-Fenster des Kontexts.
+     *
+     * @return GLFW-Fensterhandle
+     */
+    public long window() {
+        return window;
+    }
+
+    /**
      * Liefert die Fensterbreite.
      *
      * @return Breite in Pixeln

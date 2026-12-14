@@ -22,13 +22,16 @@ public class ChoiceMenuScreen extends Screen {
     /** Canonical screen registry name. */
     public static final String SCREEN_NAME = "choice_menu";
 
+    /** Ab dieser Anzahl sichtbarer Optionen ordnet das Querformat die Liste zweispaltig an. */
+    public static final int LONG_LIST_THRESHOLD = 4;
+
     private final ScriptSession session;
     private final Fixed rootContainer;
     private final Frame cardFrame;
     private final VBox layoutBox;
     private final TextWidget captionLabel;
     private final Bar timeoutBar;
-    private final VBox optionsContainer;
+    private final FlexBox optionsContainer;
     private final List<TextButton> optionButtons = new ArrayList<>();
     private final Map<Integer, String> disabledReasons = new HashMap<>();
     private final Map<Integer, String> choiceBadges = new HashMap<>();
@@ -64,15 +67,23 @@ public class ChoiceMenuScreen extends Screen {
         this.timeoutBar.setFillColorHex(ThemePalette.WARNING);
         this.timeoutBar.setVisible(false);
 
-        this.optionsContainer = new VBox();
-        this.optionsContainer.setSpacing(12.0f);
-        this.optionsContainer.setFillWidth(true);
+        this.optionsContainer = new FlexBox();
+        this.optionsContainer.getStyle()
+                .direction(FlexLayoutSolver.Direction.ROW)
+                .wrap(FlexLayoutSolver.Wrap.WRAP)
+                .gap(12.0f, 12.0f);
 
         this.layoutBox.addChild(captionLabel);
         this.layoutBox.addChild(timeoutBar);
         this.layoutBox.addChild(optionsContainer);
         this.cardFrame.addChild(layoutBox);
-        this.rootContainer.addChildAt(cardFrame, 510.0f, 220.0f, 900.0f, 520.0f);
+        // Zentrierte Karte; im Hochformat (#1846) 92 % der Breite statt fester 900 Pixel.
+        this.cardFrame.setPreferredSize(900.0f, 520.0f);
+        this.rootContainer.addChild(cardFrame);
+        this.rootContainer.setChildAlignment(cardFrame,
+                new Fixed.AlignmentSpec(0.0f, 0.0f, 0.5f, 0.5f, false, false, true, true));
+        this.cardFrame.setResponsiveRules(List.of(UiResponsive.Rule.media("(orientation: portrait)",
+                Map.of("width", "92%"))));
 
         setRoot(this.rootContainer);
     }
@@ -140,6 +151,7 @@ public class ChoiceMenuScreen extends Screen {
         optionsContainer.clearChildren();
         optionButtons.clear();
 
+        int visibleCount = (int) prompt.options().stream().filter(ScriptRuntime.ChoiceOption::visible).count();
         for (ScriptRuntime.ChoiceOption opt : prompt.options()) {
             if (!opt.visible()) {
                 continue;
@@ -157,6 +169,12 @@ public class ChoiceMenuScreen extends Screen {
                 }
             });
             btn.setPreferredSize(850.0f, 54.0f);
+            // Lange Listen (>= 4) laufen im Querformat zweispaltig; Hochformat (#1846) immer einspaltig.
+            boolean twoColumns = visibleCount >= LONG_LIST_THRESHOLD;
+            btn.setResponsiveRules(List.of(
+                    UiResponsive.Rule.media("(orientation: landscape)",
+                            Map.of("width", twoColumns ? "48%" : "850")),
+                    UiResponsive.Rule.media("(orientation: portrait)", Map.of("width", "100%"))));
             btn.setEnabled(opt.enabled());
             boolean previouslyPicked = choiceHistoryStore != null
                     && UiPolishAndServices.ChoiceHistoryTracker.wasPreviouslyChosen(

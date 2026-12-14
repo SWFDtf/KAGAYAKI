@@ -283,7 +283,7 @@ public final class PlatformAccessibilityBridge {
                 node == focusedNode, node.isEnabled(), node.getBounds(), liveRegions.get(node), children));
     }
 
-    private static AccessibilityRole roleOf(UiNode node) {
+    static AccessibilityRole roleOf(UiNode node) {
         return switch (node) {
             case TextButton ignored -> AccessibilityRole.BUTTON;
             case ImageButton ignored -> AccessibilityRole.BUTTON;
@@ -301,7 +301,7 @@ public final class PlatformAccessibilityBridge {
         };
     }
 
-    private static String nameOf(UiNode node) {
+    static String nameOf(UiNode node) {
         String name = switch (node) {
             case TextButton b -> b.getText();
             case Checkbox c -> c.getLabel();

@@ -38,7 +38,10 @@ public abstract class UiNode {
     private float borderThickness = 0.0f;
     private float cornerRadius = 0.0f;
     private String tooltipText = "";
+    private boolean mirrored;
     private Map<String, String> themeStyle = Map.of();
+    private List<UiResponsive.Rule> responsiveRules = List.of();
+    private UiResponsive.State responsiveState;
     private static int activeModifiers;
 
     private UiNode parent;
@@ -914,5 +917,51 @@ public abstract class UiNode {
     public UiNode setTooltipText(String tooltipText) {
         this.tooltipText = tooltipText != null ? tooltipText : "";
         return this;
+    }
+
+    /**
+     * Liefert, ob dieser Knoten gerade horizontal gespiegelt (RTL) angeordnet ist ({@code #2634}). Widgets mit
+     * interner Laufrichtung (Fortschrittsbalken, Scrollbar, Navigationspfeile) werten das Flag beim Zeichnen aus.
+     *
+     * @return {@code true} bei aktivem RTL-Spiegeln
+     */
+    public boolean isMirrored() {
+        return mirrored;
+    }
+
+    /**
+     * Setzt das RTL-Spiegel-Flag; wird ausschließlich von {@link RtlLayoutMirror} gesetzt.
+     *
+     * @param mirrored {@code true} für gespiegelte Anordnung
+     */
+    void setMirrored(boolean mirrored) {
+        this.mirrored = mirrored;
+    }
+
+    /**
+     * Liefert die responsiven {@code @media}-/{@code @container}-Regeln dieses Knotens ({@code #1846}).
+     *
+     * @return unveränderliche Regelliste
+     */
+    public List<UiResponsive.Rule> getResponsiveRules() {
+        return responsiveRules;
+    }
+
+    /**
+     * Setzt die responsiven Regeln; ausgewertet werden sie bei jedem {@link Screen#layout(float, float)}.
+     *
+     * @param rules Regeln (darf {@code null} sein)
+     * @return {@code this}
+     */
+    public UiNode setResponsiveRules(List<UiResponsive.Rule> rules) {
+        this.responsiveRules = rules != null ? List.copyOf(rules) : List.of();
+        return this;
+    }
+
+    UiResponsive.State responsiveState() {
+        if (responsiveState == null) {
+            responsiveState = new UiResponsive.State();
+        }
+        return responsiveState;
     }
 }

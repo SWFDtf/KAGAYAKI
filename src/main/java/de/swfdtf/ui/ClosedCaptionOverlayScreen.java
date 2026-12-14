@@ -22,6 +22,7 @@ public class ClosedCaptionOverlayScreen extends Screen {
     private final ClosedCaptionQueue queue;
     private final Frame captionPanel;
     private final List<TextWidget> captionWidgets = new ArrayList<>(MAX_VISIBLE_CAPTIONS);
+    private SpeakerCaptionStyler styler;
 
     /**
      * Creates a {@code ClosedCaptionOverlayScreen} backed by {@code queue}.
@@ -87,6 +88,15 @@ public class ClosedCaptionOverlayScreen extends Screen {
             TextWidget tw = captionWidgets.get(i);
             if (i < count) {
                 ClosedCaptionQueue.CaptionEntry entry = visible.get(start + i);
+                if (styler != null) {
+                    SpeakerCaptionStyler.StyledCaption styled =
+                            styler.style(entry.source(), entry.text(), SpeakerCaptionStyler.Direction.NONE);
+                    tw.setText(styled.richText());
+                    tw.setColorHex(styled.textHex());
+                    captionPanel.setBackgroundColorHex(styled.boxHex());
+                    tw.setVisible(true);
+                    continue;
+                }
                 String formatted = (entry.source() != null && !entry.source().isBlank())
                         ? entry.source() + ": " + entry.text()
                         : entry.text();
@@ -107,5 +117,15 @@ public class ClosedCaptionOverlayScreen extends Screen {
      */
     public List<TextWidget> getCaptionWidgets() {
         return List.copyOf(captionWidgets);
+    }
+
+    /**
+     * Aktiviert sprecherfarbcodierte Captions ({@code #1849}); {@code null} stellt die bisherige Darstellung wieder
+     * her.
+     *
+     * @param captionStyler Styler oder {@code null}
+     */
+    public void setStyler(SpeakerCaptionStyler captionStyler) {
+        this.styler = captionStyler;
     }
 }

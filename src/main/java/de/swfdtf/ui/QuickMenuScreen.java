@@ -4,6 +4,8 @@ import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.parser.ScriptSession;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -20,7 +22,7 @@ public class QuickMenuScreen extends Screen {
 
     private final ScriptSession session;
     private final ScreenManager screenManager;
-    private final HBox barBox;
+    private final FlexBox barBox;
 
     private final TextButton backButton;
     private final TextButton historyButton;
@@ -44,10 +46,13 @@ public class QuickMenuScreen extends Screen {
         this.screenManager = screenManager;
 
         Fixed root = new Fixed();
+        root.setPadding(16.0f, 8.0f);
 
-        this.barBox = new HBox();
-        this.barBox.setSpacing(10.0f);
-        this.barBox.setAlignCenterY(true);
+        this.barBox = new FlexBox();
+        this.barBox.getStyle()
+                .direction(FlexLayoutSolver.Direction.ROW)
+                .alignItems(FlexLayoutSolver.Align.FLEX_START)
+                .gap(10.0f, 10.0f);
         this.barBox.setBackgroundColorHex(ThemePalette.PANEL_GLASS)
                 .setBorderColorHex(ThemePalette.BORDER)
                 .setBorderThickness(1.0f)
@@ -74,7 +79,11 @@ public class QuickMenuScreen extends Screen {
         this.barBox.addChild(quickLoadButton);
         this.barBox.addChild(prefsButton);
 
-        root.addChildAt(barBox, 440.0f, 1026.0f, 1040.0f, 46.0f);
+        // Querformat: unten mittig als Leiste; Hochformat (#1846): einspaltig am rechten unteren Rand.
+        root.addChild(barBox);
+        root.setChildAlignment(barBox, new Fixed.AlignmentSpec(0.0f, 0.0f, 0.5f, 1.0f, false, false, true, true));
+        barBox.setResponsiveRules(List.of(UiResponsive.Rule.media("(orientation: portrait)",
+                Map.of("direction", "column", "xalign", "1.0"))));
         setRoot(root);
     }
 
@@ -164,11 +173,11 @@ public class QuickMenuScreen extends Screen {
     }
 
     /**
-     * Returns the barBox value.
+     * Returns the button bar container (Flexbox: row in landscape, single column in portrait, {@code #1846}).
      *
-     * @return the resulting value
+     * @return the button bar
      */
-    public HBox getBarBox() {
+    public FlexBox getBarBox() {
         return barBox;
     }
 

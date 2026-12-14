@@ -98,6 +98,7 @@ public class Screen {
     private double transitionElapsed = 0.0;
     private float transitionStartAlpha = 1.0f;
     private SpringTransitionEngine springTransitions;
+    private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
 
     /**
      * Creates a non-modal screen with default Z-order.
@@ -141,8 +142,34 @@ public class Screen {
      */
     public void layout(float logicalWidth, float logicalHeight) {
         if (root != null) {
-            root.layout(new Rect2f(0.0f, 0.0f, logicalWidth, logicalHeight));
+            Rect2f full = new Rect2f(0.0f, 0.0f, logicalWidth, logicalHeight);
+            root.layout(full);
+            for (int pass = 0; pass < UiResponsive.MAX_PASSES
+                    && UiResponsive.apply(root, logicalWidth, logicalHeight); pass++) {
+                root.layout(full);
+            }
+            RtlLayoutMirror.apply(root, layoutDirection);
         }
+    }
+
+    /**
+     * Liefert die Layoutrichtung dieses Screens ({@code #2634}).
+     *
+     * @return {@link UiLayoutDirection#LTR} (Standard) oder {@link UiLayoutDirection#RTL}
+     */
+    public UiLayoutDirection getLayoutDirection() {
+        return layoutDirection;
+    }
+
+    /**
+     * Setzt die Layoutrichtung; wirksam ab dem nächsten {@link #layout(float, float)} ({@code #2634}).
+     *
+     * @param layoutDirection neue Richtung ({@code null} wird als {@link UiLayoutDirection#LTR} behandelt)
+     * @return {@code this}
+     */
+    public Screen setLayoutDirection(UiLayoutDirection layoutDirection) {
+        this.layoutDirection = layoutDirection != null ? layoutDirection : UiLayoutDirection.LTR;
+        return this;
     }
 
     /**

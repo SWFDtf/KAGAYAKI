@@ -24,6 +24,7 @@ import de.swfdtf.parser.VJavaTilemapAst;
 import de.swfdtf.parser.VJavaTilemapDslParser;
 import de.swfdtf.ui.UiBindingExpression;
 import de.swfdtf.ui.UiDirectiveBinder;
+import de.swfdtf.ui.UiResponsive;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -261,6 +262,7 @@ public final class VJavaLinter {
         checkUnreachableLabels(project, entryLabel, callGraph, issues);
         checkStrictTypes(project, issues);
         checkUiBindings(project, issues);
+        checkResponsiveQueries(project, issues);
         checkJavaBlocks(project, issues);
         checkDuplicateCollisionTriggers(project, issues);
         checkDeprecatedLabelTargets(project, issues);
@@ -1728,6 +1730,24 @@ public final class VJavaLinter {
         }
         for (VJavaAst.ScreenItem child : item.children()) {
             checkScreenItemBindings(child, schema, issues);
+        }
+    }
+
+    /** Prüft {@code @media}/{@code @container}-Abfragen in Screens ({@code VJ-UI-102}, {@code #1846}). */
+    private static void checkResponsiveQueries(VJavaAst.ProjectAst project, List<LintIssue> issues) {
+        for (VJavaAst.ScreenDef screen : project.screens().values()) {
+            for (VJavaAst.ScreenItem item : screen.items()) {
+                checkResponsiveItem(item, issues);
+            }
+        }
+    }
+
+    private static void checkResponsiveItem(VJavaAst.ScreenItem item, List<LintIssue> issues) {
+        for (String error : UiResponsive.check(item.properties())) {
+            issues.add(new LintIssue(Severity.ERROR, "VJ-UI-102", error, item.sourceFile(), item.lineNumber()));
+        }
+        for (VJavaAst.ScreenItem child : item.children()) {
+            checkResponsiveItem(child, issues);
         }
     }
 

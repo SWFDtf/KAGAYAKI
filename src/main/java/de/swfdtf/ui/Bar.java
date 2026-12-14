@@ -131,6 +131,19 @@ public class Bar extends UiNode {
         return trackColorHex;
     }
 
+    /**
+     * Liefert das gefüllte Teilrechteck des Balkens; bei gespiegeltem Layout ({@link #isMirrored()}, RTL) läuft die
+     * Füllung vom rechten Rand ({@code #2634}).
+     *
+     * @return Füllrechteck in Layout-Koordinaten (Breite {@code 0} bei leerem Balken)
+     */
+    public Rect2f getFillBounds() {
+        Rect2f b = getBounds();
+        float fillW = b.width() * getNormalizedValue();
+        float fillX = isMirrored() ? b.right() - fillW : b.x();
+        return new Rect2f(fillX, b.y(), fillW, b.height());
+    }
+
     @Override
     public Vec2f measure(float availableWidth, float availableHeight) {
         float w = getPreferredWidth() > 0.0f
@@ -159,10 +172,10 @@ public class Bar extends UiNode {
                 pipeline, b.x(), b.y(), b.width(), b.height(),
                 radius, trackColorHex, 1.0f, ThemePalette.BORDER, getAlpha()
         );
-        float fillW = b.width() * getNormalizedValue();
-        if (fillW > 0.0f) {
+        Rect2f fill = getFillBounds();
+        if (fill.width() > 0.0f) {
             UiRenderSupport.drawRoundedRect(
-                    pipeline, b.x(), b.y(), fillW, b.height(),
+                    pipeline, fill.x(), fill.y(), fill.width(), fill.height(),
                     radius, fillColorHex, 0.0f, null, getAlpha()
             );
         }

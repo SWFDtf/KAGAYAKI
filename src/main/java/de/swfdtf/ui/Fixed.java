@@ -77,6 +77,10 @@ public class Fixed extends UiNode {
         return this;
     }
 
+    AlignmentSpec alignmentOf(UiNode child) {
+        return alignments.get(child);
+    }
+
     @Override
     public boolean removeChild(UiNode child) {
         explicitBounds.remove(child);

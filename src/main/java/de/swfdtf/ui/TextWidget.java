@@ -22,6 +22,11 @@ public class TextWidget extends UiNode {
     public static final float DEFAULT_LINE_SPACING = 1.15f;
 
     private String text = "";
+    private String sourceText = "";
+    private ActionGlyphResolver glyphResolver;
+    private int glyphRevision;
+    private boolean glyphTagged;
+    private double typewriterElapsed;
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
     private String colorHex = ThemePalette.TEXT_PRIMARY;
@@ -52,22 +57,73 @@ public class TextWidget extends UiNode {
      * @return {@code this}
      */
     public TextWidget setText(String text) {
-        this.text = text != null ? text : "";
-        this.parsedText = TextTagParser.parse(this.text);
-        if (this.typewriterCps > 0.0f) {
-            this.typewriter = new StyledTextLayout.TypewriterController(this.parsedText, this.typewriterCps);
-        }
-        this.layoutDirty = true;
+        this.sourceText = text != null ? text : "";
+        this.typewriterElapsed = 0.0;
+        applyText();
         return this;
     }
 
     /**
-     * Returns raw text string.
+     * Returns the displayed text with {@code {action:name}} tags already resolved to their current prompt glyphs
+     * (identical to {@link #getSourceText()} without a resolver).
      *
-     * @return raw text string
+     * @return displayed text
      */
     public String getText() {
         return text;
+    }
+
+    /**
+     * Returns the text as set, including unresolved {@code {action:name}} tags.
+     *
+     * @return source text
+     */
+    public String getSourceText() {
+        return sourceText;
+    }
+
+    /**
+     * Binds the resolver that expands {@code {action:name}} tags ({@code #2442}); the text is rebuilt in the next
+     * {@link #update(double)} whenever {@link ActionGlyphResolver#revision()} changes.
+     *
+     * @param resolver resolver or {@code null} to leave tags unresolved
+     * @return {@code this}
+     */
+    public TextWidget setActionGlyphResolver(ActionGlyphResolver resolver) {
+        if (resolver != this.glyphResolver) {
+            this.glyphResolver = resolver;
+            applyText();
+        }
+        return this;
+    }
+
+    /**
+     * Returns the bound prompt glyph resolver.
+     *
+     * @return resolver or {@code null}
+     */
+    public ActionGlyphResolver getActionGlyphResolver() {
+        return glyphResolver;
+    }
+
+    private void applyText() {
+        boolean expand = glyphResolver != null && ActionGlyphResolver.containsTag(sourceText);
+        if (expand) {
+            this.text = glyphResolver.expand(sourceText, false);
+            this.parsedText = TextTagParser.parse(glyphResolver.expand(sourceText, true));
+            this.glyphRevision = glyphResolver.revision();
+        } else {
+            this.text = sourceText;
+            this.parsedText = TextTagParser.parse(this.text);
+        }
+        this.glyphTagged = expand;
+        if (this.typewriterCps > 0.0f) {
+            this.typewriter = new StyledTextLayout.TypewriterController(this.parsedText, this.typewriterCps);
+            if (typewriterElapsed > 0.0) {
+                this.typewriter.advance(typewriterElapsed);
+            }
+        }
+        this.layoutDirty = true;
     }
 
     /**
@@ -289,8 +345,12 @@ public class TextWidget extends UiNode {
 
     @Override
     public void update(double dt) {
+        if (glyphTagged && glyphResolver != null && glyphResolver.revision() != glyphRevision) {
+            applyText();
+        }
         if (typewriter != null) {
             typewriter.advance(dt);
+            typewriterElapsed += dt;
         }
         super.update(dt);
     }

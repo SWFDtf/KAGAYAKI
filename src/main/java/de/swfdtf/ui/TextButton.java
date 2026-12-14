@@ -358,7 +358,7 @@ public class TextButton extends UiNode {
             return;
         }
         StyledTextLayout layout = StyledTextLayout.layout(
-                TextTagParser.parse(text),
+                TextTagParser.parse(isMirrored() ? RtlLayoutMirror.mirrorNavigationGlyphs(text) : text),
                 UiRenderSupport.resolveFontManager(fontManager),
                 Math.max(1.0f, getContentBounds().width()),
                 fontSize,

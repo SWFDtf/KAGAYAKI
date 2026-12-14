@@ -378,8 +378,20 @@ public class Viewport extends UiNode {
         return false;
     }
 
+    /**
+     * Liefert die Scrollbar-Spur des letzten Layouts; bei RTL ({@link #isMirrored()}) am linken Rand
+     * ({@code #2634}).
+     *
+     * @return Spur in Layout-Koordinaten
+     */
+    Rect2f scrollbarTrackBounds() {
+        return computeScrollbarTrack(getContentBounds());
+    }
+
     private Rect2f computeScrollbarTrack(Rect2f inner) {
-        float x = Math.max(inner.x(), inner.right() - SCROLLBAR_WIDTH - 2.0f);
+        float x = isMirrored()
+                ? Math.min(inner.right() - SCROLLBAR_WIDTH, inner.x() + 2.0f)
+                : Math.max(inner.x(), inner.right() - SCROLLBAR_WIDTH - 2.0f);
         return new Rect2f(x, inner.y() + 2.0f, SCROLLBAR_WIDTH, Math.max(0.0f, inner.height() - 4.0f));
     }
 
