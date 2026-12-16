@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 37] ui: Split-Pane, responsive Layout-Queries, Sprecher-Captions, Barrierefreiheits-Audit, Touch-Overlay, RTL-Spiegelung, BiDi-Cursor (#1843, #1846, #1849, #1851, #2437, #2634, #2635)
+
+* **ui**: `SplitPaneWidget`, `UiResponsive` (`@media`/`@container` in `.vjava`, Lint `VJ-UI-102`), `SpeakerCaptionStyler`, `UiAccessibilityAuditRunner`, `VirtualTouchOverlay`, `RtlLayoutMirror`, `BidiTextModel`/`StudioTextField`.
+* Sichtbare Änderungen: Choice-Listen ab 4 Optionen sind in 16:9 jetzt zweispaltig; QuickMenu sitzt unten zentriert statt auf festen Koordinaten.
+* Offen: `#1844` (IME-Rechteck nur bis GLFW belegt, echtes Kandidatenfenster braucht Handprüfung), `#1848` (bestes von drei Läufen ohne Spike, aber Aufwärmlauf und ein voller Lauf mit 1 Spike), `#1850` (Gewinn nur in eigener Spieler-Simulation), `#2046` (kein Referenz-Renderer, Zellrechtecke statt Glyphen), `#2442` (MSDF-Icon-Atlas fehlt).
+* Grenzen: `#1846` greift über die Canvas-Auflösung beim Start, nicht bei Fenster-Resize zur Laufzeit; die neuen Widgets sind nicht im Studio.
+* Verifikation (Stromsparmodus): `e2eTest`, `gpuTest`, `javadoc` und Demo grün im Gate-Lauf; `test` zweimal rot an der 25-ms-Grenze von `DataTableWidgetTest` (P1-36, 25,06 ms), grün im dritten Lauf, in dem diese Grenze wegen Last 13,5 nicht aktiv war.
+
+---
+
 ## [P1-Welle 36] ui: Daten-Bindung, Anker-Layout, räumliche Fokus-Navigation, Minimap, Kompass, Radialmenü, Inventar-Matrix, Datentabelle, Fokus-Falle, Theme-Tokens (#1829, #1830, #1833, #1836–#1842)
 
 * **ui**: `UiBindingExpression`/`UiDirectiveBinder` (`bind`/`twoWay`/`expr`, Linter `VJ-UI-101`), `AnchorLayout`, `SpatialFocusNavigator` (in `ScreenManager` verdrahtet), `FogOfWarMask`/`MinimapWidget` (≈ 12 µs Maskenupdate), `CompassBarWidget`, `RadialMenuWidget`, `InventoryMatrixWidget`, `DataTableWidget` (50.000 Zeilen, warm ≈ 15–19 ms), `FocusTrapContainer`, `UiThemeTokenSheet` (`theme`-Blöcke und `var(--x)` in `.vjava`, Wechsel im nächsten Frame).

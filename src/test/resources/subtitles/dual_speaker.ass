@@ -1,0 +1,24 @@
+[Script Info]
+; Referenzskript fuer StyledSubtitleRendererTest (#2046): zwei Sprecher, ueberlappende Positionen.
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,50,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,40,40,40,1
+Style: SpeakerB,Arial,50,&H0000FFFF,&H000000FF,&H00000000,&H00808080,0,0,0,0,100,100,0,0,1,2,2,2,40,40,40,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:06.00,Default,A,0,0,0,,{\an1\pos(100,900)}Left speaker line
+Dialogue: 0,0:00:02.00,0:00:06.00,SpeakerB,B,0,0,0,,{\an3\pos(1820,900)}Right speaker reply
+Dialogue: 0,0:00:03.00,0:00:05.00,Default,A,0,0,0,,{\an5\pos(900,500)}Overlap one
+Dialogue: 0,0:00:03.00,0:00:05.00,SpeakerB,B,0,0,0,,{\an5\pos(1000,500)}Overlap two
+Dialogue: 0,0:00:04.00,0:00:06.00,Default,A,0,0,0,,Narrator first
+Dialogue: 0,0:00:04.00,0:00:06.00,SpeakerB,B,0,0,0,,Second narrator
+Dialogue: 1,0:00:04.00,0:00:08.00,Default,A,0,0,0,,{\an7\pos(100,100)\k50}Ka{\kf100}ra{\ko50}oke
+Dialogue: 1,0:00:04.00,0:00:08.00,Default,A,0,0,0,,{\an9\pos(1900,200)\1vc(&HFF0000&,&H00FF00&,&H0000FF&,&HFFFFFF&)}Grad
+Dialogue: 2,0:00:04.00,0:00:08.00,Default,A,0,0,0,,{\an4\pos(100,600)\t(0,2000,\1c&H0000FF&)}Fade

@@ -115,9 +115,13 @@ public class FlexBox extends UiNode {
             FlexLayoutSolver.ItemStyle s = itemStyle(child);
             Vec2f content = child.measure(0.0f, 0.0f);
             s.contentSize(content.x(), content.y());
+            // Lesbarkeitsprofil (#1835): feste Maße sind Mindestmaße, der Inhalt darf nicht überlaufen.
+            boolean reading = UiRenderSupport.readingTypographyActive();
+            float width = child.getPreferredWidth();
+            float height = child.getPreferredHeight();
             s.size(
-                    child.getPreferredWidth() > 0.0f ? child.getPreferredWidth() : FlexLayoutSolver.AUTO,
-                    child.getPreferredHeight() > 0.0f ? child.getPreferredHeight() : FlexLayoutSolver.AUTO
+                    width > 0.0f ? (reading ? Math.max(width, content.x()) : width) : FlexLayoutSolver.AUTO,
+                    height > 0.0f ? (reading ? Math.max(height, content.y()) : height) : FlexLayoutSolver.AUTO
             );
             result.add(s);
         }

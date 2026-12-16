@@ -218,6 +218,20 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | `BidiTextModel` | `final class` | Anzeigereihenfolge (`java.text.Bidi`), visuelle Caret-Plätze, Split-Caret-Plätze (`#2635`). |
 | `StudioTextField` (+ `CaretView`) | `class` | Textfeld mit visueller Links/Rechts-Navigation, geteiltem Caret und lückenloser visueller Auswahl (`#2635`). |
 
+### P1-Welle 37 (A): `SplitPaneWidget`, `RichCodeTextArea`, `UiResponsive`, `AsyncImageWidget`, `SpeakerCaptionStyler`, `GamepadVirtualCursor` (#1843, #1844, #1846, #1848, #1849, #1850)
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `SplitPaneWidget` | `class` | Zwei-Panel-Split mit Divider-Ziehen, `minSize`-Klemmen (auch verschachtelt, `minimumSize()`), Doppelklick-Reset (#1843). |
+| `RichCodeTextArea` | `class` | Mehrzeiliges Codefeld: Zeilennummern, Wortumbruch (Zellenraster, CJK = 2 Zellen), Selektion, Undo/Redo, Spans, `imeRect()` (#1844). |
+| `GlfwImeBridge` | `final class` | GLFW-Preedit-Callback und `glfwSetPreeditCursorRectangle`; `toWindowRect` rechnet logisch in Fensterkoordinaten (#1844). |
+| `UiResponsive` | `final class` | `@media`/`@container`-Regeln (`Rule`, `Size`), `apply` je Layout-Durchlauf in `Screen.layout`; `.vjava`-Schlüssel `@media (...)|prop` (#1846). |
+| `AsyncImageStreamer` | `final class` | Worker-Dekodierung (STB), Downscale, zeitbudgetierter Upload über `GpuUploadQueue`, LRU-VRAM-Budget, Abbruch (#1848). |
+| `AsyncImageWidget` | `class` | Bildwidget mit BlurHash-Platzhalter und Alpha-Fade, fordert nur beim Zeichnen an (#1848). |
+| `BlurHash` | `final class` | BlurHash `encode`/`decode`/`isValid`/`averageColorHex` (#1848). |
+| `SpeakerCaptionStyler` | `final class` | Sprecher-Badge-Farben mit Kontrast >= 7:1 je wählbarer `CaptionBox`, Präfix, Richtungspfeile (#1849). |
+| `GamepadVirtualCursor` | `final class` | Stick-Zeiger mit Gravitationsdämpfung über Zielen, `collectTargets`, `poll`/`click` (#1850). |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`
@@ -1094,19 +1108,7 @@ public final class UiThemeTokenSheet {
 }
 ```
 
-### P1-Welle 37 (A): `SplitPaneWidget`, `RichCodeTextArea`, `UiResponsive`, `AsyncImageWidget`, `SpeakerCaptionStyler`, `GamepadVirtualCursor` (#1843, #1844, #1846, #1848, #1849, #1850)
-
-| Typ | Art | Beschreibung |
-| :--- | :--- | :--- |
-| `SplitPaneWidget` | `class` | Zwei-Panel-Split mit Divider-Ziehen, `minSize`-Klemmen (auch verschachtelt, `minimumSize()`), Doppelklick-Reset (#1843). |
-| `RichCodeTextArea` | `class` | Mehrzeiliges Codefeld: Zeilennummern, Wortumbruch (Zellenraster, CJK = 2 Zellen), Selektion, Undo/Redo, Spans, `imeRect()` (#1844). |
-| `GlfwImeBridge` | `final class` | GLFW-Preedit-Callback und `glfwSetPreeditCursorRectangle`; `toWindowRect` rechnet logisch in Fensterkoordinaten (#1844). |
-| `UiResponsive` | `final class` | `@media`/`@container`-Regeln (`Rule`, `Size`), `apply` je Layout-Durchlauf in `Screen.layout`; `.vjava`-Schlüssel `@media (...)|prop` (#1846). |
-| `AsyncImageStreamer` | `final class` | Worker-Dekodierung (STB), Downscale, zeitbudgetierter Upload über `GpuUploadQueue`, LRU-VRAM-Budget, Abbruch (#1848). |
-| `AsyncImageWidget` | `class` | Bildwidget mit BlurHash-Platzhalter und Alpha-Fade, fordert nur beim Zeichnen an (#1848). |
-| `BlurHash` | `final class` | BlurHash `encode`/`decode`/`isValid`/`averageColorHex` (#1848). |
-| `SpeakerCaptionStyler` | `final class` | Sprecher-Badge-Farben mit Kontrast >= 7:1 je wählbarer `CaptionBox`, Präfix, Richtungspfeile (#1849). |
-| `GamepadVirtualCursor` | `final class` | Stick-Zeiger mit Gravitationsdämpfung über Zielen, `collectTargets`, `poll`/`click` (#1850). |
+### P1-Welle 37 (A): API-Auszug (Typ-Tabelle siehe oben)
 
 ```java
 public class SplitPaneWidget extends UiNode {
