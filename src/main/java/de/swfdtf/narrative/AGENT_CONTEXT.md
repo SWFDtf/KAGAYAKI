@@ -27,8 +27,13 @@ nicht (keine Syntaxänderung an bestehenden Skripten). `TimedChoiceScheduler` is
 P1-Welle 38 ergänzt: Codex-Unlock-Stufen je Save-Slot (`#4233`), Kamera-Rig (`#4238`), Blocking-Solver (`#4239`) und
 Bark-Cooldown-LRU (`#4240`). Keine dieser Klassen ist bisher an `ScriptRuntime`, Renderer oder Studio angebunden.
 
+P1-Welle 39 ergänzt: Schwellenwert-Trigger (`#4241`), Countdown-Protokoll (`#4242`), Interrupt-Arbiter (`#4243`),
+Kreuzverhör (`#4245`), Hot-Reload-Reconciler (`#4246`) und Fraktions-Reputation (`#4248`). `RelationshipGraph` meldet
+dafür Transaktionen und Rollbacks an `ChangeListener`. Noch nicht an Studio, `ChoiceMenuScreen` oder Audio angebunden.
+
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.parser` (`VJavaAst`, `VJavaParser`, `ProjectScanner` in `StoryFlowchartExtractor`)
+- `de.swfdtf.parser` (`VJavaAst`, `VJavaParser`, `ProjectScanner` in `StoryFlowchartExtractor`; `ScriptSession`,
+  `ScriptRuntime` in `NarrativeHotReloadReconciler`)
 - `de.swfdtf.math` (`Easing` in `StageTimeline`, `StageScriptParser`)
 - Externe Bibliotheken: JOML (`Matrix4f`, `Vector3f`) in `StageDirector`.
 
@@ -82,6 +87,17 @@ Bark-Cooldown-LRU (`#4240`). Keine dieser Klassen ist bisher an `ScriptRuntime`,
 | `BlockingSolver.Facing` | `enum` | `LEFT`, `RIGHT`. |
 | `BlockingSolver.Placement` | `record` | Position, Breite, Skalierung, Z-Order, Spiegelung. |
 | `BarkCooldownFilter` | `final class` | LRU-Sperre je Sprecher/Kategorie: `select`, `isLocked`, `advanceScene`. |
+| `RelationshipGraph.ChangeListener` | `interface` | `onApplied(Batch)`, `onRolledBack(tick)`; `addChangeListener`. |
+| `RelationshipThresholdBus` | `final class` | `onThresholdCrossed(charA, charB, axis, op, value, hysteresis, action)` (`#4241`). |
+| `RelationshipThresholdBus.Op` / `Crossing` | `enum` / `record` | Vergleichsoperator und Ereignis. |
+| `CountdownBinding` / `CountdownBinding.Renderer` | `final class` / `interface` | `bind`, `open`, `publish` (`#4242`). |
+| `CountdownState` / `CountdownState.UrgencyPhase` | `record` / `enum` | `remainingRatio`, `urgencyPhase`, `defaultChoiceId`. |
+| `InterruptPriorityArbiter` | `final class` | `request`, `finish`, `setStrategy`, `active`, `state` (`#4243`). |
+| `InterruptPriorityArbiter.Priority` / `Strategy` / `State` / `Transition` | `enum` / `record` | Priorität, Abort/Pause/Duck, Zustandswechsel. |
+| `CrossExaminationController` | `final class` | `next`, `press`, `present`, `apply` (`#4245`). |
+| `CrossExaminationController.Action` / `State` / `Statement` | `enum` / `record` | Aktionen, Zustände, Aussage. |
+| `NarrativeHotReloadReconciler` / `Result` | `final class` / `record` | `reconcile(session, updated)` erhält die Position (`#4246`). |
+| `FactionReputationGraph` | `final class` | `addMember`, `link`, `value`; Propagation mit Dämpfung (`#4248`). |
 
 ## Öffentliche API-Signaturen
 

@@ -1227,6 +1227,37 @@ public final class ScriptRuntime {
     }
 
     /**
+     * Setzt die Ausführungsposition nach einem Hot-Reload auf umgeschriebene Blöcke ({@code #4246}). Bühne, Audio,
+     * Status und Variablen bleiben unverändert; eine sichtbare Dialogzeile wird neu ausgewertet.
+     *
+     * @param label  aktuelles Label
+     * @param index  Anweisungsindex im innersten Block
+     * @param frames Aufrufstapel passend zum neuen Projektstand
+     * @param menu   offenes Menü zum neuen Stand oder {@code null}
+     * @return {@code true}, wenn die Dialogzeile neu ausgewertet wurde
+     */
+    public boolean relocateExecution(String label, int index, List<StackFrame> frames, MenuPrompt menu) {
+        this.currentLabel = Objects.requireNonNull(label, "label");
+        this.statementIndex = index;
+        this.callStack.clear();
+        this.callStack.addAll(frames);
+        if (!callStack.isEmpty() && !callStack.get(callStack.size() - 1).isCallBoundary()) {
+            this.currentStatements = callStack.get(callStack.size() - 1).childStatements();
+        } else {
+            VJavaAst.LabelNode node = projectAst.labels().get(label);
+            this.currentStatements = node != null ? node.statements() : List.of();
+        }
+        VJavaAst.Statement stmt = index >= 0 && index < currentStatements.size() ? currentStatements.get(index) : null;
+        this.activeMenu = menu;
+        this.activeMenuAst = status == Status.WAITING_MENU && stmt instanceof VJavaAst.MenuStatement ms ? ms : null;
+        if (status == Status.WAITING_DIALOGUE && stmt instanceof VJavaAst.SayStatement say) {
+            refreshActiveDialogueLive(say);
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Converts the current execution state into a disk-serializable {@link SaveSlotData.SavedScriptPosition}.
      *
      * @return serializable script position snapshot

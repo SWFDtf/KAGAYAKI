@@ -278,6 +278,24 @@ public final class TimedChoiceScheduler {
     }
 
     /**
+     * Liefert den verbleibenden Anteil der Antwortzeit ({@code #4242}).
+     *
+     * @return Anteil in {@code [0, 1]}; 0 ohne aktive Auswahl
+     */
+    public double remainingRatio() {
+        return active == null ? 0.0 : Math.max(0L, threshold - elapsed) / (double) threshold;
+    }
+
+    /**
+     * Liefert die jüngste Auflösung.
+     *
+     * @return Auflösung oder leer
+     */
+    public Optional<Resolution> lastResolution() {
+        return resolutions.isEmpty() ? Optional.empty() : Optional.of(resolutions.get(resolutions.size() - 1));
+    }
+
+    /**
      * Liefert den aktuellen Tick.
      *
      * @return Tick (0 vor dem ersten {@link #tick()})

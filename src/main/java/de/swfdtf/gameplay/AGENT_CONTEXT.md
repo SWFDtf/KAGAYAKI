@@ -27,6 +27,12 @@ Gameplay-Kernsysteme (P0-Welle 13, `#4022`–`#4025`, `#4027`); `#4026` (Quest-D
   (`physics`), `RpgPartySubsystem` (`party`) – ohne Core-/Grafik-/LWJGL-Kopplung, rein deterministisch über
   `SeededRandom`. Die DSL-Modulnamen sind die Modulkennungen in `template.vjava.json` (`de.swfdtf.tools`).
 
+- **Genre-Laufzeitsysteme (P1-Welle 39)**: `RpgQuestTracker` (`#3029`, Zustand unter `rpgquest.*` im `StateStore`,
+  Label-Hooks als `Consumer<String>`), `TacticalGridSolver` (`#3031`), `EvidenceBoardGraph` (`#3033`, Zustand unter
+  `evidence.*`; unabhängig von `narrative.EvidenceBoard`), `PlatformerBody2D` (`#3035`),
+  `CoopSplitScreenDirector` mit `Camera2D` (`#3037`, noch nicht an Renderer/Studio angebunden), `CardCombatEngine`
+  (`#3039`).
+
 Nicht thread-sicher (Ausnahme: `ItemRegistry`). Noch keine Anbindung an vJava-Skriptbefehle, ECS-Komponenten oder UI
 (Genre-Module werden aus `@->{ }<<`-Blöcken über eine im State abgelegte `GenreSubsystemRegistry` angesprochen; ein
 eigener DSL-Befehl existiert noch nicht).
@@ -80,6 +86,13 @@ eigener DSL-Befehl existiert noch nicht).
 | `CoopLobbySubsystem` | `final class` | Lobby `OPEN → COUNTDOWN → IN_GAME` (`join`, `leave`, `ready`, `finish`); `State`. |
 | `PlatformerSubsystem` | `final class` | Festkomma-Platformer-Bewegung mit Schwerkraft, Sprung, Münzen (`move`, `jump`). |
 | `RpgPartySubsystem` | `final class` | Gruppe mit XP/Stufen und tickweise ausgewürfelten Begegnungen (`encounter`, `rest`, `flee`). |
+| `RpgQuestTracker` | `final class` | Quests mit Stufen, Zählzielen, Einmal-Belohnung (`register`, `accept`, `progress`, `fail`, `status`, `balance`); `Status`, `Quest`, `Stage`, `Objective`. |
+| `TacticalGridSolver` | `final class` | A* (Oktil-Heuristik), Gelände, Hindernisse, Kontrollzonen (`findPath`, `movementRange`, `attackRange`, `stepCost`); `Cell`, `Path`. |
+| `EvidenceBoardGraph` | `final class` | Gerichteter Indizien-Graph mit zeitgestempelten Behauptungen (`presentEvidence`, `contradicts`, `credibility`); `Claim`, `Verdict`, `Kind`, `Relation`. |
+| `PlatformerBody2D` | `final class` | 60-Hz-Körper mit Coyote-Time, Jump-Buffer, variabler Sprunghöhe (`step`). |
+| `Camera2D` | `final class` | Mittelpunkt und Zoom (`lookAt`, `setZoom`). |
+| `CoopSplitScreenDirector` | `final class` | Zwei Viewports/Kameras und strikter Input-Router (`follow`, `viewport`, `assign`, `dispatch`, `actions`); `Player`, `Split`, `Profile`, `Viewport`, `Action`, `DeviceKind`. |
+| `CardCombatEngine` | `final class` | Deckbuilder-Kampf mit vier Zonen und Status-Pipeline (`play`, `endTurn`); `Card`, `Effect` (`Damage`, `Apply`, `Draw`, `Discard`, `Exhaust`, `Create`), `Pile`, `Status`, `Side`, `Outcome`. |
 
 ## Öffentliche API-Signaturen
 

@@ -352,6 +352,7 @@ public final class ScriptRuntime {
     public void jumpToLabel(String label)
     public ExecutionSnapshot snapshotExecution()
     public void restoreExecution(ExecutionSnapshot snapshot)
+    public boolean relocateExecution(String label, int index, List<StackFrame> frames, MenuPrompt menu)
     public SaveSlotData.SavedScriptPosition toSavedPosition()
     public void restoreSavedPosition(SaveSlotData.SavedScriptPosition pos)
 

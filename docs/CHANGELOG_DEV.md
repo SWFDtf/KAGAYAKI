@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 39] narrative/gameplay: Beziehungs-Schwellen, Countdown, Interrupts, Kreuzverhör, Hot-Reload-Abgleich, Fraktionsruf, Quest-Tracker, Taktik-Gitter, Beweis-Graph, Plattformer, Koop-Splitscreen, Kartenkampf (#4241–#4243, #4245, #4246, #4248, #3029, #3031, #3033, #3035, #3037, #3039)
+
+* **narrative**: `RelationshipThresholdBus`, `CountdownBinding`, `InterruptPriorityArbiter`, `CrossExaminationController`, `NarrativeHotReloadReconciler` (+ `ScriptRuntime.relocateExecution`), `FactionReputationGraph`.
+* **gameplay**: `RpgQuestTracker`, `TacticalGridSolver`, `EvidenceBoardGraph`, `PlatformerBody2D`, `CoopSplitScreenDirector`/`Camera2D`, `CardCombatEngine`.
+* Grenzen: alles auf Komponenten-/Logikebene, noch nicht in Studio, Renderer, Audio oder `ChoiceMenuScreen` eingebaut; `present_evidence` ist kein DSL-Befehl.
+
+---
+
 ## [P1-Welle 38] ui/narrative: Quest-Journal, Evidence-Board, Deduktion, Codex-Freischaltung, Kamera-Rig, Blocking, Bark-Anti-Repetition (#4044, #4230, #4231, #4233, #4238–#4240)
 
 * **ui/state**: `QuestJournalViewModel`/`QuestJournalPanel`; neues Ereignis `QuestEvent.PhaseChanged`.

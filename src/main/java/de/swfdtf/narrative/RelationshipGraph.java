@@ -100,6 +100,27 @@ public final class RelationshipGraph {
         }
     }
 
+    /**
+     * Beobachter von Zustandsänderungen ({@code #4241}, {@code #4248}); Aufruf nach der Änderung in
+     * Registrierungsreihenfolge.
+     */
+    public interface ChangeListener {
+        /**
+         * Eine Transaktion wurde angewandt.
+         *
+         * @param batch protokollierter Batch
+         */
+        void onApplied(Batch batch);
+
+        /**
+         * Mindestens ein Batch wurde zurückgenommen.
+         *
+         * @param tick Ziel-Tick des Rollbacks
+         */
+        void onRolledBack(long tick);
+    }
+
+    private final List<ChangeListener> listeners = new ArrayList<>();
     private final long minUnits;
     private final long maxUnits;
     private final TreeMap<Edge, long[]> values = new TreeMap<>();
@@ -124,6 +145,15 @@ public final class RelationshipGraph {
         }
         this.minUnits = minUnits;
         this.maxUnits = maxUnits;
+    }
+
+    /**
+     * Registriert einen Beobachter.
+     *
+     * @param listener Beobachter
+     */
+    public void addChangeListener(ChangeListener listener) {
+        listeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /**
@@ -162,6 +192,9 @@ public final class RelationshipGraph {
         Batch batch = new Batch(tick, applied);
         log.add(batch);
         currentTick = tick;
+        for (ChangeListener listener : List.copyOf(listeners)) {
+            listener.onApplied(batch);
+        }
         return batch;
     }
 
@@ -202,6 +235,11 @@ public final class RelationshipGraph {
         }
         saveTicks.tailSet(tick, false).clear();
         currentTick = Math.min(currentTick, tick);
+        if (undone > 0) {
+            for (ChangeListener listener : List.copyOf(listeners)) {
+                listener.onRolledBack(tick);
+            }
+        }
         return undone;
     }
 
