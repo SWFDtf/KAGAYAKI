@@ -6,7 +6,7 @@ import java.util.Objects;
  * Spiel- und Quest-Ereignisse des {@link QuestEventBus} ({@code #4043}). Eingangsereignisse ({@link EntityKilled},
  * {@link ItemAcquired}, {@link LocationEntered}, {@link DialogueFlagSet}) treiben Quest-Ziele reaktiv an;
  * Ausgangsereignisse ({@link ObjectiveProgressed}, {@link ObjectiveCompleted}, {@link ObjectiveFailed},
- * {@link QuestStatusChanged}, {@link RewardGranted}) meldet das {@link QuestJournal}.
+ * {@link QuestStatusChanged}, {@link PhaseChanged}, {@link RewardGranted}) meldet das {@link QuestJournal}.
  */
 public sealed interface QuestEvent {
 
@@ -103,6 +103,16 @@ public sealed interface QuestEvent {
      * @param to      neuer Status
      */
     record QuestStatusChanged(String questId, QuestJournal.Status from, QuestJournal.Status to) implements QuestEvent {
+    }
+
+    /**
+     * Eine aktive Quest ist in eine neue Phase gewechselt ({@code #4044}).
+     *
+     * @param questId Quest
+     * @param from    alte Phase
+     * @param to      neue Phase
+     */
+    record PhaseChanged(String questId, String from, String to) implements QuestEvent {
     }
 
     /**

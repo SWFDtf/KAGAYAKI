@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 38] ui/narrative: Quest-Journal, Evidence-Board, Deduktion, Codex-Freischaltung, Kamera-Rig, Blocking, Bark-Anti-Repetition (#4044, #4230, #4231, #4233, #4238–#4240)
+
+* **ui/state**: `QuestJournalViewModel`/`QuestJournalPanel`; neues Ereignis `QuestEvent.PhaseChanged`.
+* **narrative**: `EvidenceBoard` (+ `ClueNode`, `ContradictionEdge`, `AlibiTag`, `DeductionRule`), `DeductionSynthesizer`, `CodexUnlockStateMachine`, `CameraRigController`, `BlockingSolver`, `BarkCooldownFilter`.
+* Grenzen: noch nicht an Spiel, Studio, Renderer oder Spielstände angebunden; `BlockingSolver` setzt nur Position, Z-Order, Spiegelung und Skalierung (keine Posen-Grafiken).
+
+---
+
 ## [P1-Welle 37] ui: Split-Pane, responsive Layout-Queries, Sprecher-Captions, Barrierefreiheits-Audit, Touch-Overlay, RTL-Spiegelung, BiDi-Cursor (#1843, #1846, #1849, #1851, #2437, #2634, #2635)
 
 * **ui**: `SplitPaneWidget`, `UiResponsive` (`@media`/`@container` in `.vjava`, Lint `VJ-UI-102`), `SpeakerCaptionStyler`, `UiAccessibilityAuditRunner`, `VirtualTouchOverlay`, `RtlLayoutMirror`, `BidiTextModel`/`StudioTextField`.

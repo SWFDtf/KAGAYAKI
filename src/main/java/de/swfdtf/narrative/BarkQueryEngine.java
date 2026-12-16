@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Kontextsensitive Bark-Query-Engine ({@code #4224}): priorisierte Regel-Datenbank für Ambient- und Bark-Zeilen mit
@@ -111,7 +112,19 @@ public final class BarkQueryEngine {
      * @return bester Treffer oder leer
      */
     public Optional<BarkMatch> query(BarkContext ctx) {
+        return query(ctx, rule -> true);
+    }
+
+    /**
+     * Sucht die beste passende Regel, die zusätzlich {@code accept} erfüllt (z. B. Cooldown-Filter).
+     *
+     * @param ctx    Abfragekontext
+     * @param accept zusätzliche Bedingung
+     * @return bester Treffer oder leer
+     */
+    public Optional<BarkMatch> query(BarkContext ctx, Predicate<BarkRule> accept) {
         Objects.requireNonNull(ctx, "ctx");
+        Objects.requireNonNull(accept, "accept");
         if (dirty) {
             rebuild();
         }
@@ -135,7 +148,7 @@ public final class BarkQueryEngine {
             } else {
                 next = any[j++];
             }
-            if (matches(next, weather, ctx.minuteOfDay(), present)) {
+            if (matches(next, weather, ctx.minuteOfDay(), present) && accept.test(next.rule)) {
                 return Optional.of(new BarkMatch(next.rule, next.score));
             }
         }

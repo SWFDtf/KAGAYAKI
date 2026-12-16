@@ -243,7 +243,9 @@ public final class QuestJournal {
                 complete(run);
                 return;
             }
+            String from = run.phase;
             run.phase = chosen.toPhase();
+            bus.publish(new QuestEvent.PhaseChanged(run.def.id(), from, run.phase));
         }
     }
 

@@ -232,6 +232,13 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | `SpeakerCaptionStyler` | `final class` | Sprecher-Badge-Farben mit Kontrast >= 7:1 je wählbarer `CaptionBox`, Präfix, Richtungspfeile (#1849). |
 | `GamepadVirtualCursor` | `final class` | Stick-Zeiger mit Gravitationsdämpfung über Zielen, `collectTargets`, `poll`/`click` (#1850). |
 
+### P1-Welle 38 (A): Quest-Journal (#4044)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `QuestJournalViewModel` | `final class` | Reaktives Journal über `QuestJournal`-Ereignisse: `quests(Category)`, `togglePin`, `addChangeListener`; Log pro Phase (neueste zuerst), Ziel-Häkchen. Vor `start` erzeugen. |
+| `QuestJournalViewModel.Category` / `QuestView` / `PhaseView` / `ObjectiveView` | `enum` / `record` | Kategorie und Momentaufnahmen. |
+| `QuestJournalPanel` | `final class` | `VBox`-Widget zum ViewModel (Pin-Knöpfe, Log, Checkboxen); noch nicht in Studio/Spiel eingebunden. |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`

@@ -24,6 +24,9 @@ Der `@stage`-Block wird von `StageScriptParser` aus Quelltext geparst; `VJavaPar
 nicht (keine Syntaxänderung an bestehenden Skripten). `TimedChoiceScheduler` ist noch nicht an
 `ScriptRuntime`-Menüs gekoppelt.
 
+P1-Welle 38 ergänzt: Codex-Unlock-Stufen je Save-Slot (`#4233`), Kamera-Rig (`#4238`), Blocking-Solver (`#4239`) und
+Bark-Cooldown-LRU (`#4240`). Keine dieser Klassen ist bisher an `ScriptRuntime`, Renderer oder Studio angebunden.
+
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.parser` (`VJavaAst`, `VJavaParser`, `ProjectScanner` in `StoryFlowchartExtractor`)
 - `de.swfdtf.math` (`Easing` in `StageTimeline`, `StageScriptParser`)
@@ -43,6 +46,10 @@ nicht (keine Syntaxänderung an bestehenden Skripten). `TimedChoiceScheduler` is
 | `StoryGraph` | `final class` | Unveränderlicher Graph mit `nodes`, `edges`, `nodeByKey`, `outgoing`, `incoming`, `toBytes`. |
 | `StoryGraph.Builder` | `final class` | `scene`, `merge`, `edge`, `hasNode`, `build` (deterministische Topologie-IDs). |
 | `StoryGraphCodec` | `final class` | Kanonisches Binärformat `KSTG` v1 (`encode`, `decode`). |
+| `ClueType` / `ClueNode` / `AlibiTag` / `ContradictionEdge` | `enum` / `record` | Ermittlungsbrett (`#4230`): Hinweisart, Knoten, Alibi-Zeitfenster (`conflictsWith`), ungerichteter Widerspruch. |
+| `DeductionRule` | `record` | N-zu-1-Schlussregel mit Story-Flag (`#4230`, `#4231`). |
+| `EvidenceBoard` | `final class` | `addClue`, `addContradiction`, `addRule` (weist Zyklen ab), `deductionOrder`, `contradicts` (`#4230`). |
+| `DeductionSynthesizer` / `HintCode` | `final class` / `enum` | `discover`, `combine` (nur Erfolg setzt Flag per Callback), `failedAttempts` (`#4231`). |
 | `StoryFlowchartExtractor` | `final class` | Ableitung aus `.vjava`: `fromDirectory`, `fromScripts`, `labelKey`. |
 | `CharacterId` | `record` | Typsichere Charakterkennung. |
 | `RelationAxis` | `enum` | `AFFECTION`, `TRUST`, `RIVALRY`, `FEAR`. |
@@ -67,6 +74,14 @@ nicht (keine Syntaxänderung an bestehenden Skripten). `TimedChoiceScheduler` is
 | `TimedChoiceScheduler.InterruptHook` | `interface` | `@onInterrupt`-Rückruf. |
 | `TimedChoiceScheduler.Cause` | `enum` | `PLAYER`, `TIMEOUT`, `INTERRUPTED`. |
 | `TimedChoiceScheduler.Resolution` | `record` | Auflösung (`choiceId`, `cause`, `edge`, `tick`). |
+| `CodexUnlockStateMachine` | `final class` | Stufen `LOCKED`–`TWIST_REVEALED` je Save-Slot, monoton: `unlock`, `stage`, `snapshot`, `restore`. |
+| `CodexUnlockStateMachine.Stage` | `enum` | `LOCKED`, `STUB`, `FULL`, `TWIST_REVEALED`. |
+| `CameraRigController` | `final class` | `dolly`, `pan`, `zoom`, `shake`, `focusTarget`, `letterbox`, `advance`, `viewMatrix`, `projectionMatrix`. |
+| `BlockingSolver` | `final class` | Bis zu 6 Figuren: `place`, `move` (Tausch bei Belegung), `remove`, `solve`. |
+| `BlockingSolver.Slot` | `enum` | `LEFT_FAR` … `CENTER` … `RIGHT_FAR` (`scriptName`, `of`). |
+| `BlockingSolver.Facing` | `enum` | `LEFT`, `RIGHT`. |
+| `BlockingSolver.Placement` | `record` | Position, Breite, Skalierung, Z-Order, Spiegelung. |
+| `BarkCooldownFilter` | `final class` | LRU-Sperre je Sprecher/Kategorie: `select`, `isLocked`, `advanceScene`. |
 
 ## Öffentliche API-Signaturen
 
@@ -154,6 +169,7 @@ public final class BarkQueryEngine {
     public void register(BarkRule rule)
     public int size()
     public Optional<BarkMatch> query(BarkContext ctx)
+    public Optional<BarkMatch> query(BarkContext ctx, Predicate<BarkRule> accept)
     public Optional<BarkMatch> queryLinear(BarkContext ctx)
 }
 ```
