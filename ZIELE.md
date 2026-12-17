@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.653** offene Ziele (`[ ]`) (**548** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.650** offene Ziele (`[ ]`) (**551** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 19 | 173 |
-| `[P1]` | 538 | 214 | 752 |
+| `[P1]` | 541 | 211 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.569** | **4.653** | **6.222** |
+| **Summe** | **1.572** | **4.650** | **6.222** |
 
 ## Legende
 
@@ -6044,11 +6044,11 @@
 - [x] **#5825** `[P0]` `de.swfdtf.net` — **Dauerhafte Ereigniswarteschlange `DurableEventQueue`:** Speichert Ereignisse offline-first in einer begrenzten Journal-Datei und sendet sie gebündelt mit exponentiellem Backoff und Jitter. *Akzeptanz:* Nach 24 h Offline-Betrieb werden alle Ereignisse genau einmal zugestellt; Warteschlange bleibt unter 5 MB.
 - [x] **#5826** `[P0]` `de.swfdtf.liveops` — **Mod-Manifest und Abhängigkeitsauflöser `ModResolver`:** Liest `mod.toml` mit ID, Version, Abhängigkeiten und Konflikten und berechnet eine gültige Ladereihenfolge per topologischer Sortierung. *Akzeptanz:* Zyklische oder unerfüllbare Abhängigkeiten werden mit verständlicher Meldung statt Absturz abgelehnt.
 - [x] **#5827** `[P0]` `de.swfdtf.liveops` — **Signierte Ferneinstellungen `RemoteConfig`:** Lädt Ed25519-signierte JSON-Konfigurationen, prüft Signatur und Gültigkeit und fällt bei Fehlern auf eingebaute Standardwerte zurück. *Akzeptanz:* Manipuliertes Konfigurationsdokument wird verworfen; Spiel startet mit Standardwerten.
-- [ ] **#5828** `[P1]` `de.swfdtf.liveops` — **Rotierbare pseudonyme Installations-ID:** Erzeugt eine zufällige, nicht an Hardware gebundene ID, die der Spieler jederzeit zurücksetzen kann. *Akzeptanz:* Zurücksetzen erzeugt eine neue ID; alte ID taucht in keinem späteren Ereignis auf.
+- [x] **#5828** `[P1]` `de.swfdtf.liveops` — **Rotierbare pseudonyme Installations-ID:** Erzeugt eine zufällige, nicht an Hardware gebundene ID, die der Spieler jederzeit zurücksetzen kann. *Akzeptanz:* Zurücksetzen erzeugt eine neue ID; alte ID taucht in keinem späteren Ereignis auf.
 - [ ] **#5829** `[P1]` `de.swfdtf.liveops` — **Auskunfts- und Löschanfragen aus dem Spiel:** Bietet im Datenschutzmenü Export der gespeicherten Daten und Löschanfrage gemäß Art. 15 und 17 DSGVO über die Ingest-API. *Akzeptanz:* Löschanfrage entfernt alle Ereignisse der ID serverseitig innerhalb des Testlaufs.
 - [ ] **#5830** `[P1]` `de.swfdtf.liveops` — **Absturzbericht mit Skript-Aufrufstapel:** Enthält Java-Stacktrace, vJava-Aufrufstapel mit Datei und Zeile, Engine-Version, Plattform und die letzten 200 bereinigten Logzeilen. *Akzeptanz:* Absturz in einem Skript zeigt im Bericht `ch02.vjava:118` als oberste Skriptzeile.
-- [ ] **#5831** `[P1]` `de.swfdtf.liveops` — **Serverseitige Symbolisierung von Stacktraces:** Lädt Mapping-Dateien pro Build hoch und deobfuskiert eingehende Stacktraces automatisch anhand der Build-ID. *Akzeptanz:* Obfuskierter Release-Stacktrace wird mit Originalklassennamen angezeigt.
-- [ ] **#5832** `[P1]` `de.swfdtf.liveops` — **Absturzgruppierung per Stacktrace-Fingerabdruck:** Normalisiert Stacktraces und gruppiert gleichartige Abstürze über einen Fingerabdruck der relevanten Frames. *Akzeptanz:* 1.000 Berichte desselben Fehlers mit verschiedenen Zeilen aus Bibliotheken landen in einer Gruppe.
+- [x] **#5831** `[P1]` `de.swfdtf.liveops` — **Serverseitige Symbolisierung von Stacktraces:** Lädt Mapping-Dateien pro Build hoch und deobfuskiert eingehende Stacktraces automatisch anhand der Build-ID. *Akzeptanz:* Obfuskierter Release-Stacktrace wird mit Originalklassennamen angezeigt.
+- [x] **#5832** `[P1]` `de.swfdtf.liveops` — **Absturzgruppierung per Stacktrace-Fingerabdruck:** Normalisiert Stacktraces und gruppiert gleichartige Abstürze über einen Fingerabdruck der relevanten Frames. *Akzeptanz:* 1.000 Berichte desselben Fehlers mit verschiedenen Zeilen aus Bibliotheken landen in einer Gruppe.
 - [ ] **#5833** `[P1]` `de.swfdtf.liveops` — **Absturzdialog mit Datenvorschau:** Zeigt nach einem Absturz genau die zu sendenden Daten, ein optionales Kommentarfeld und die Wahl „Senden“ oder „Verwerfen“. *Akzeptanz:* Ohne Klick auf „Senden“ wird kein Bericht übertragen (Netzwerk-Mock-Test).
 - [x] **#5834** `[P1]` `de.swfdtf.net` — **Gesicherter Telemetrietransport:** Überträgt Ereignisbündel komprimiert per HTTPS mit TLS 1.3 an konfigurierbare, auch selbst gehostete Endpunkte. *Akzeptanz:* Verbindung mit TLS 1.2 oder ungültigem Zertifikat wird abgewiesen.
 - [ ] **#5835** `[P1]` `de.swfdtf.liveops` — **Selbst hostbarer Ingest-Server `kagayaki-ingest`:** Referenzserver nimmt Ereignisse und Absturzberichte entgegen, validiert Schemata und speichert sie in einer konfigurierbaren Datenbank. *Akzeptanz:* Server verarbeitet im Lasttest 5.000 Ereignisse pro Sekunde auf einem Kern.

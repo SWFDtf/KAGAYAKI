@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 45] liveops/lsp: Installations-ID, Symbolisierung, Absturzgruppierung (#5828, #5831, #5832)
+
+* **liveops**: `InstallationId`, `SymbolMappingStore`, `CrashGrouping`; außerdem `PrivacyRequests`, `CrashDialogModel`, erweiterter `CrashReport` (Skript-Stapel, Log-Ende). **lsp**: `IndexPersistence` (Warmstart 5000 Dateien 0,19 s).
+* Offen: `#5246` (keine Dateisystem-Beobachtung, nicht im Server verdrahtet), `#5829` (kein Menüeintrag; Auskunft und Löschung werden auf Nutzerentscheidung auch ohne Telemetrie-Einwilligung gesendet), `#5830` (Skript-Zeilennummern fehlen im Interpreter), `#5833` (nur Datenmodell, kein Dialog).
+
+---
+
 ## [P1-Welle 44] lsp: Dokumentabgleich, Diagnosen, Vervollständigung, Navigation, Hover, Semantic Tokens, Rename, Symbole, Signaturhilfe, Code-Actions, Formatierung, Projektmodell (#5228–#5238, #5245)
 
 * **lsp**: `DocumentStore`, `DiagnosticsProvider`, `CompletionEngine`, `NavigationService`, `HoverProvider`, `SemanticTokensProvider`, `RenameProvider`, `SymbolIndex`, `SignatureHelpProvider`, `CodeActionProvider`, `FormattingProvider`, `WorkspaceModel` (Projektdatei `kagayaki.project`, JSON). `lsp` darf jetzt `tools` nutzen (Formatter).

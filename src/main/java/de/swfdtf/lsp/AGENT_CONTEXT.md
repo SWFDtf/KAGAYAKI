@@ -45,6 +45,8 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `LspPositions` | `final class` | Paketintern: LSP-Position (UTF-16) ↔ Zeichen-Offset. |
 | `FileTokenIndex` | `final class` | Paketintern: Token-basierter Symbolindex einer Datei (Labels, Charaktere, Bilder, Definitionen, Funktionen, Variablen, Screens; Verweise jump/call/show/hide). |
 | `ProjectIndex` | `final class` | Projektweiter Symbolindex über alle Dokumente mit Aggregaten je Name und Häufigkeiten (Neuaufbau nur bei Textänderung). |
+| `IndexPersistence` | `final class` | Paketintern: persistenter Symbol-/Referenzindex je Arbeitsbereich; SHA-256-Abgleich beim Start, nur geänderte `.vjava` werden neu tokenisiert, atomare Speicherung, beschädigte Datei ⇒ Neuaufbau (`#5246`). |
+| `IndexPersistence.Site` / `IndexPersistence.RefSite` / `IndexPersistence.Refresh` | `record` | Fundort mit relativem Pfad, Abgleichsbilanz (wiederverwendet, neu tokenisiert, entfernt) (`#5246`). |
 | `DiagnosticsProvider` | `final class` | Push- und Pull-Diagnosen (`textDocument/diagnostic` mit Result-ID und `unchanged`), Asset-Prüfung `ASSET_MISSING` (`#5229`). |
 | `CompletionEngine` | `final class` | Kontextsensitive Vervollständigung: nach `show`/`hide` nur Charaktere und Bilder, nach `jump`/`call` Labels, Ranking nach Kontext und Häufigkeit (`#5230`). |
 | `NavigationService` | `final class` | `definition`, `declaration`, `typeDefinition`, `implementation`, `references` über den Projektindex (`#5231`). |

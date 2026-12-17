@@ -26,6 +26,12 @@ LiveOps-Schicht von KAGAYAKI (P0-Welle 25, `#5822`–`#5824`, `#5826`, `#5827`; 
   `Ed25519`), Schlüssel-ID, Gültigkeitszeitraum und Rollback-Schutz und fällt bei jedem Fehler auf eingebaute
   Standardwerte zurück.
 
+- **Absturz-Kontext, Symbolisierung, Gruppierung, Dialog (P1-45, `#5830`–`#5833`)**: `CrashReport` führt den
+  vJava-Aufrufstapel (`scriptStack`, über `CrashReporter.attachScriptStack` von außen eingespeist, damit `liveops`
+  nicht von `parser` abhängt) und bis zu 200 bereinigte Logzeilen (`logTail`, `CrashReporter.attachLogger`).
+  `SymbolMappingStore` deobfuskiert Stacktraces pro Build-ID, `CrashGrouping` gruppiert per Fingerabdruck,
+  `CrashDialogModel` zeigt die exakten Übertragungsbytes und sendet nur bei `SEND` über die Einwilligungs-Schranke.
+
 **Einschränkungen:** Keine echten Server-Endpunkte (Tests gegen Loopback-`HttpServer`/Mocks); der Wächter wird mit dem
 Klassenpfad der laufenden JVM gestartet (in jlink-/jpackage-Bundles ggf. anzupassen); das hs_err-Protokoll landet nur
 mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzverzeichnis; nichts davon ist bereits in
@@ -51,7 +57,11 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `TelemetryEvents.Platform` | `enum` | Grobe Plattformklasse. |
 | `TelemetryEvents.SessionStart` / `TelemetryEvents.ChapterReached` / `TelemetryEvents.FrameStats` / `TelemetryEvents.SessionEnd` | `record` | Eingebaute Ereignisse (Version 1). |
 | `TelemetrySchemaValidator` | `final class` | Whitelist-/Typprüfung, Eindeutigkeit (Name, Version), JSON-Encoder (`#5823`). |
-| `CrashReport` | `record` | Vollständiger Absturzbericht, Properties-Serialisierung, `isComplete` (`#5824`). |
+| `CrashReport` | `record` | Vollständiger Absturzbericht, Properties-Serialisierung, `isComplete`; `scriptStack` und `logTail` (`#5824`, `#5830`). |
+| `CrashGrouping` | `final class` | Stacktrace-Fingerabdruck (SHA-256, 16 Hex) ohne Zeilennummern und Bibliotheksframes, Gruppierung (`#5832`). |
+| `SymbolMappingStore` | `final class` | ProGuard-Mapping pro Build-ID speichern und Stacktraces deobfuskieren (`#5831`). |
+| `CrashDialogModel` | `final class` | Absturzdialog-Zustand: Datenvorschau (Übertragungsbytes), Kommentar, Wahl `SEND`/`DISCARD` (`#5833`). |
+| `CrashDialogModel.Choice` | `enum` | Nutzerwahl `SEND` (überträgt) oder `DISCARD` (überträgt nichts) (`#5833`). |
 | `CrashReport.Kind` | `enum` | `UNCAUGHT_EXCEPTION`, `JVM_FATAL_ERROR`, `NATIVE_SIGNAL`, `UNKNOWN_TERMINATION`. |
 | `CrashReporter` | `final class` | In-Prozess-Handler, Sitzungsdatei, Wächterstart, Sammeln/Upload ausstehender Berichte (`#5824`). |
 | `CrashWatchdog` | `final class` | Wächterprozess (`main`), Auswertung nach Prozessende, hs_err-Parser (`#5824`). |
@@ -62,6 +72,8 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `ModResolver.Resolution` | `record` | Ladereihenfolge oder verständliche Probleme. |
 | `RemoteConfig` | `final class` | Ed25519-signierte Ferneinstellungen mit Rückfall auf Standardwerte (`#5827`). |
 | `RemoteConfig.Status` / `RemoteConfig.Source` | `enum` / `@FunctionalInterface` | Ladeergebnis, Dokumentquelle-SPI. |
+| `InstallationId` | `final class` | Rotierbare pseudonyme Installations-ID (zufällige UUID v4, persistiert, `reset()` ersetzt sie) (`#5828`). |
+| `PrivacyRequests` | `final class` | Datenschutzanfragen über die Ingest-API: Export (Art. 15) und Löschung (Art. 17), beide direkt über `LiveOpsTransport`, bewusst ohne Einwilligungs-Schranke, nur für die eigene ID (`#5829`). |
 
 ## Öffentliche API-Signaturen
 

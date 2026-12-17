@@ -1,5 +1,6 @@
 package de.swfdtf.liveops;
 
+import de.swfdtf.core.EngineLogger;
 import de.swfdtf.core.EngineVersion;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 
 /**
  * Absturzerfassung mit In-Prozess-Handler und Wächterprozess ({@code #5824}).
@@ -38,12 +40,20 @@ public final class CrashReporter implements Thread.UncaughtExceptionHandler, Aut
     /** Dateiendung gesicherter Berichte. */
     public static final String REPORT_SUFFIX = ".report";
 
+    /** Anzahl der Logzeilen, die ein Bericht mitführt ({@code #5830}). */
+    public static final int LOG_TAIL_LINES = 200;
+
+    /** Maximale Länge einer bereinigten Logzeile. */
+    private static final int MAX_LOG_LINE_CHARS = 500;
+
     private static final AtomicLong SEQUENCE = new AtomicLong();
 
     private final Path crashDir;
     private final long pid;
     private Thread.UncaughtExceptionHandler previous;
     private boolean installed;
+    private EngineLogger logger;
+    private Supplier<List<String>> scriptStackProvider = List::of;
 
     /**
      * Erzeugt den Reporter für den aktuellen Prozess.
@@ -144,7 +154,60 @@ public final class CrashReporter implements Thread.UncaughtExceptionHandler, Aut
         error.printStackTrace(new PrintWriter(sw));
         return new CrashReport(pid, CrashReport.Kind.UNCAUGHT_EXCEPTION, "", System.currentTimeMillis(),
                 EngineVersion.VERSION, System.getProperty("java.version"), System.getProperty("os.name"),
-                System.getProperty("os.arch"), thread.getName(), String.valueOf(error), sw.toString());
+                System.getProperty("os.arch"), thread.getName(), String.valueOf(error), sw.toString(),
+                scriptStack(), logTail());
+    }
+
+    /**
+     * Hinterlegt das Engine-Log, dessen letzte Zeilen in jeden Bericht wandern ({@code #5830}).
+     *
+     * @param engineLogger Logger, {@code null} entfernt ihn
+     */
+    public synchronized void attachLogger(EngineLogger engineLogger) {
+        this.logger = engineLogger;
+    }
+
+    /**
+     * Hinterlegt die Quelle des vJava-Aufrufstapels (oberste Zeile zuerst, z. B. {@code ch02.vjava:118 label}).
+     *
+     * @param provider Quelle, {@code null} setzt den Standard (leerer Stapel) zurück
+     */
+    public synchronized void attachScriptStack(Supplier<List<String>> provider) {
+        this.scriptStackProvider = provider == null ? List::of : provider;
+    }
+
+    private synchronized List<String> scriptStack() {
+        try {
+            return scriptStackProvider.get().stream().map(CrashReporter::cleanLogLine).toList();
+        } catch (RuntimeException ignored) {
+            // Der Bericht darf an einem defekten Skriptzustand nicht scheitern.
+            return List.of();
+        }
+    }
+
+    private synchronized List<String> logTail() {
+        if (logger == null) {
+            return List.of();
+        }
+        return logger.getRecentEntries(LOG_TAIL_LINES).stream()
+                .map(entry -> cleanLogLine(entry.format()))
+                .toList();
+    }
+
+    /**
+     * Bereinigt eine Logzeile für den Bericht: Steuerzeichen und ANSI-Sequenzen fallen weg, das Benutzerverzeichnis
+     * wird zu {@code ~} verkürzt und die Zeile auf {@value #MAX_LOG_LINE_CHARS} Zeichen begrenzt.
+     *
+     * @param line Rohzeile
+     * @return bereinigte Zeile
+     */
+    static String cleanLogLine(String line) {
+        String text = line.replaceAll("\u001B\\[[0-9;]*[A-Za-z]", "").replaceAll("\\p{Cntrl}", " ");
+        String home = System.getProperty("user.home", "");
+        if (!home.isEmpty()) {
+            text = text.replace(home, "~");
+        }
+        return text.length() > MAX_LOG_LINE_CHARS ? text.substring(0, MAX_LOG_LINE_CHARS) : text;
     }
 
     /**
