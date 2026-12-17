@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Zu einem flachen {@code int}-Bytecode kompilierter Behavior-Tree ({@code #4422}). Jeder Knoten belegt vier Wörter
@@ -29,13 +30,28 @@ public final class BehaviorTreeProgram {
     public static final int OP_CONDITION = 6;
     /** Aktionsblatt (Argument = Blatt-Kennung). */
     public static final int OP_ACTION = 7;
+    /** Reaktive Sequenz: prüft in jedem Tick ab dem ersten Kind ({@code #4429}). */
+    public static final int OP_REACTIVE_SEQUENCE = 8;
+    /** Reaktiver Selektor: prüft in jedem Tick ab dem ersten Kind ({@code #4429}). */
+    public static final int OP_REACTIVE_SELECTOR = 9;
+    /** Repeater: Argument = Anzahl erfolgreicher Durchläufe, {@code 0} = endlos ({@code #4430}). */
+    public static final int OP_REPEATER = 10;
+    /** Cooldown: Argument = Sperrzeit in Millisekunden ({@code #4430}). */
+    public static final int OP_COOLDOWN = 11;
+    /** Timeout: Argument = Höchstlaufzeit in Millisekunden ({@code #4430}). */
+    public static final int OP_TIMEOUT = 12;
+    /** Blackboard-Bedingung: Argument = {@code Tabellenindex * 4 + BtAbortPolicy.ordinal()} ({@code #4430}). */
+    public static final int OP_BLACKBOARD_CONDITION = 13;
 
     private final int[] code;
     private final int slotCount;
 
-    private BehaviorTreeProgram(int[] code, int slotCount) {
+    private final BtBlackboardCondition<?>[] conditions;
+
+    private BehaviorTreeProgram(int[] code, int slotCount, BtBlackboardCondition<?>[] conditions) {
         this.code = code;
         this.slotCount = slotCount;
+        this.conditions = conditions;
     }
 
     /**
@@ -78,6 +94,10 @@ public final class BehaviorTreeProgram {
         return code;
     }
 
+    BtBlackboardCondition<?>[] rawConditions() {
+        return conditions;
+    }
+
     /**
      * Stapelbasierter Builder; {@code end()} schließt den zuletzt geöffneten Verbundknoten.
      */
@@ -86,6 +106,7 @@ public final class BehaviorTreeProgram {
         private final List<int[]> nodes = new ArrayList<>();
         private final Deque<Integer> open = new ArrayDeque<>();
         private final List<List<Integer>> children = new ArrayList<>();
+        private final List<BtBlackboardCondition<?>> conditions = new ArrayList<>();
         private int root = -1;
 
         private Builder() {
@@ -138,6 +159,94 @@ public final class BehaviorTreeProgram {
         }
 
         /**
+         * Öffnet eine reaktive Sequenz.
+         *
+         * @return dieser Builder
+         */
+        public Builder reactiveSequence() {
+            return openNode(OP_REACTIVE_SEQUENCE, 0);
+        }
+
+        /**
+         * Öffnet einen reaktiven Selektor.
+         *
+         * @return dieser Builder
+         */
+        public Builder reactiveSelector() {
+            return openNode(OP_REACTIVE_SELECTOR, 0);
+        }
+
+        /**
+         * Öffnet einen Parallel-Knoten mit Policy.
+         *
+         * @param policy Abschlussregel
+         * @return dieser Builder
+         */
+        public Builder parallel(BtParallelPolicy policy) {
+            return openNode(OP_PARALLEL, policy == BtParallelPolicy.REQUIRE_ONE ? 1 : -1);
+        }
+
+        /**
+         * Öffnet einen ForceSuccess-Dekorator (entspricht {@link #succeeder()}).
+         *
+         * @return dieser Builder
+         */
+        public Builder forceSuccess() {
+            return succeeder();
+        }
+
+        /**
+         * Öffnet einen Repeater.
+         *
+         * @param times erfolgreiche Durchläufe bis {@code SUCCESS}, {@code 0} = endlos
+         * @return dieser Builder
+         */
+        public Builder repeater(int times) {
+            if (times < 0) {
+                throw new IllegalArgumentException("times must be >= 0");
+            }
+            return openNode(OP_REPEATER, times);
+        }
+
+        /**
+         * Öffnet einen Cooldown-Dekorator.
+         *
+         * @param millis Sperrzeit nach Abschluss oder Abbruch des Kindes
+         * @return dieser Builder
+         */
+        public Builder cooldown(int millis) {
+            if (millis <= 0) {
+                throw new IllegalArgumentException("millis must be positive");
+            }
+            return openNode(OP_COOLDOWN, millis);
+        }
+
+        /**
+         * Öffnet einen Timeout-Dekorator.
+         *
+         * @param millis Höchstlaufzeit
+         * @return dieser Builder
+         */
+        public Builder timeout(int millis) {
+            if (millis <= 0) {
+                throw new IllegalArgumentException("millis must be positive");
+            }
+            return openNode(OP_TIMEOUT, millis);
+        }
+
+        /**
+         * Öffnet einen Blackboard-Bedingungs-Dekorator.
+         *
+         * @param condition Bedingung
+         * @param policy    Abbruch-Policy
+         * @return dieser Builder
+         */
+        public Builder blackboardCondition(BtBlackboardCondition<?> condition, BtAbortPolicy policy) {
+            conditions.add(Objects.requireNonNull(condition, "condition"));
+            return openNode(OP_BLACKBOARD_CONDITION, (conditions.size() - 1) * 4 + policy.ordinal());
+        }
+
+        /**
          * Fügt eine Bedingung hinzu.
          *
          * @param leafId Blatt-Kennung
@@ -174,8 +283,11 @@ public final class BehaviorTreeProgram {
             if (count == 0) {
                 throw new IllegalStateException("composite without children");
             }
-            if ((op == OP_INVERTER || op == OP_SUCCEEDER) && count != 1) {
+            if (isDecorator(op) && count != 1) {
                 throw new IllegalStateException("decorator needs exactly one child");
+            }
+            if (op == OP_PARALLEL && nodes.get(id)[1] == -1) {
+                nodes.get(id)[1] = count;
             }
             if (op == OP_PARALLEL && (nodes.get(id)[1] < 1 || nodes.get(id)[1] > count)) {
                 throw new IllegalStateException("parallel threshold out of range");
@@ -195,14 +307,15 @@ public final class BehaviorTreeProgram {
             int[] code = new int[nodes.size() * HEADER];
             int[] slots = {0};
             emit(root, code, 0, slots);
-            return new BehaviorTreeProgram(code, slots[0]);
+            return new BehaviorTreeProgram(code, slots[0], conditions.toArray(new BtBlackboardCondition<?>[0]));
         }
 
         private int emit(int id, int[] code, int pc, int[] slots) {
             int[] node = nodes.get(id);
             code[pc] = node[0];
-            code[pc + 1] = node[0] == OP_SEQUENCE || node[0] == OP_SELECTOR || node[0] == OP_PARALLEL
-                    ? (node[0] == OP_PARALLEL ? node[1] : children.get(id).size()) : node[1];
+            boolean counted = node[0] == OP_SEQUENCE || node[0] == OP_SELECTOR
+                    || node[0] == OP_REACTIVE_SEQUENCE || node[0] == OP_REACTIVE_SELECTOR;
+            code[pc + 1] = counted ? children.get(id).size() : node[1];
             code[pc + 3] = node[0] == OP_SEQUENCE || node[0] == OP_SELECTOR ? slots[0]++ : -1;
             int next = pc + HEADER;
             for (int child : children.get(id)) {
@@ -210,6 +323,10 @@ public final class BehaviorTreeProgram {
             }
             code[pc + 2] = next - pc;
             return next;
+        }
+
+        private static boolean isDecorator(int op) {
+            return op == OP_INVERTER || op == OP_SUCCEEDER || op >= OP_REPEATER;
         }
 
         private Builder openNode(int op, int arg) {

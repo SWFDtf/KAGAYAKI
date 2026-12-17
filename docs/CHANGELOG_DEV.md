@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 41] gameplay/ai: ATB-Timeline, Zielauswahl, Crafting, Loot, Händler, Talentbaum, Behavior-DSL, BT-Knoten, Debugger, Utility-AI, GOAP-Replanning (#4039, #4040, #4045–#4047, #4049, #4428–#4433)
+
+* **gameplay**: `AtbTimeline`, `TargetSelector`, `RecipeRegistry`, `LootRoller`, `MerchantSession`, `TalentTree`.
+* **ai/parser**: `behavior {}` in `.vjava` (`BehaviorDslCompiler`), Abort-Policies und Dekoratoren, `BtDebugServer`/`-Client` (binär über Loopback-TCP), `UtilityScorer`, `GoapReplanMonitor`. Geänderte Semantik: `Parallel` merkt sich fertige Kinder und bricht laufende beim Abschluss ab.
+* Grenzen: Debugger ist nicht in der Studio-UI; die neuen Gameplay-Klassen sind nicht an `TransactionLedger` angebunden; `LOWER_PRIORITY` wirkt nur auf direkte Selektor-Kinder. Zeitgrenzen aus `#4431`/`#4432` wurden unterschritten, aber wegen Last nur gemessen.
+
+---
+
 ## [P1-Welle 40] gameplay: Farm-Uhr, Grid-Inventar, Ausrüstung, Stacks, Überladung, Stat-Kurven, Buffs, Ressourcen-Pools, Schadenstypen, Damage-Pipeline, Status-Effekte, Hitboxen (#3041, #4028–#4038)
 
 * **gameplay**: `FarmSimClock`, `GridInventory`, `EquipmentLoadout`, `EncumbranceSystem`, `StatCurve`/`StatCurveRegistry` (JMH ≈ 6 ns/op), `BuffManager`, `ResourcePools`, `DamageTypeMatrix`, `DamagePipeline`, `StatusEffectBoard`, `AttackFrameTimeline`/`AttackFrameEvaluator`.

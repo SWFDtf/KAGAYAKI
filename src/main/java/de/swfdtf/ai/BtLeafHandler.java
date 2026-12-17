@@ -16,4 +16,13 @@ public interface BtLeafHandler {
      * @return Ergebnis (Bedingungen liefern nur {@code SUCCESS}/{@code FAILURE})
      */
     BtStatus execute(int agent, int leafId, boolean action);
+
+    /**
+     * Wird aufgerufen, wenn eine laufende Aktion abgebrochen wird ({@code #4429}); Vorgabe: nichts.
+     *
+     * @param agent  Agentenindex
+     * @param leafId Blatt-Kennung der Aktion
+     */
+    default void abort(int agent, int leafId) {
+    }
 }

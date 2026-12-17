@@ -90,7 +90,7 @@ class StatCurveTest {
         int cores = Runtime.getRuntime().availableProcessors();
         double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
         System.out.printf("StatCurve O(1): level1=%d ns, level99=%d ns, ratio=%.3f (%d Kerne, load %.2f)%n",
-                lowLevelNs, highLevelNs, ratio, cores, load);
+                lowLevelNs / CALLS_PER_REPETITION, highLevelNs / CALLS_PER_REPETITION, ratio, cores, load);
         if (cores >= 8 && load >= 0.0 && load < 0.5 * cores) {
             assertTrue(ratio < 2.0, "Level-abhängige Laufzeit: Verhältnis " + ratio);
         }
@@ -108,6 +108,6 @@ class StatCurveTest {
             sink = acc;
             best = Math.min(best, elapsed);
         }
-        return best / CALLS_PER_REPETITION;
+        return best;
     }
 }

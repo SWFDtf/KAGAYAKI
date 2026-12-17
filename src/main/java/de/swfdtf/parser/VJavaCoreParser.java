@@ -167,6 +167,9 @@ public final class VJavaCoreParser {
             if (VJavaTilemapDslParser.TILEMAP_KEYWORD.equals(cd.keyword())) {
                 continue; // Tilemap-Deklaration (#3833), gehört nicht zur Kernsprache
             }
+            if ("behavior".equals(cd.keyword())) {
+                continue; // Behavior-Tree (#4428), übersetzt in de.swfdtf.ai
+            }
             VJavaCoreParser parser = parseRaw(cd.sourceFile(), cd.source(), cd.lineNumber());
             if (parser.moduleName != null) {
                 if (name != null && !name.equals(parser.moduleName)) {

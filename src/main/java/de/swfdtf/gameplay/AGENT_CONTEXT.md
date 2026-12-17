@@ -90,6 +90,12 @@ eigener DSL-Befehl existiert noch nicht).
 | `LootTable` | `record` | Gewichtete Loot-Tabelle mit Münzanteil; `LootTable.Entry`. |
 | `Recipe` | `record` | Crafting-Rezept mit Erfolgschance in Promille. |
 | `MerchantOffer` | `record` | Händlerangebot. |
+| `AtbTimeline` | `final class` | ATB-Zeitleiste mit Vorschau der nächsten Züge und Haste/Slow-Neuberechnung (`add`, `setModifier`, `preview`, `next`); `Turn`, `TimeModifier`. |
+| `TargetSelector` | `final class` | Zielauswahl mit Kegel-, Kreis-, Linien-, Reihen-, Spalten- und Einzelziel-Geometrie plus Freund-Feind-Filter (`select`); `Shape`, `Relation`, `Unit`, `Query`. |
+| `RecipeRegistry` | `final class` | Crafting-Registry mit Tag-Platzhaltern (`#Tag`), Freischaltflags und atomarer Transaktion (`register`, `craft`); `Outcome`. |
+| `LootRoller` | `final class` | Verschachtelte gewichtete Loot-Tabellen mit Garantie-, Flag-Filter- und Pity-Logik (`register`, `roll`); `Node`, `Kind`. |
+| `MerchantSession` | `final class` | Händler mit Kauf, Verkauf und Rückkauf-Ringpuffer (`buy`, `sell`, `buyback`, `buybackEntries`); `Outcome`, `Sold`. |
+| `TalentTree` | `final class` | Talent-DAG mit `ANY`/`ALL`-Vorgaben, Rang-Limits, Punktkosten und Respec (`add`, `canInvest`, `invest`, `respec`); `Node`, `Prerequisite`, `Requirement`. |
 | `LedgerEntry` | `record` | Ledger-Eintrag mit Deltas und Kettenhash; `LedgerEntry.Kind`. |
 | `TransactionLedger` | `final class` | Ökonomie-Bus: `grant`, `purchase`, `rollLoot`, `craft`, `verify`, `snapshotBytes`. |
 | `GenreSubsystem` | `interface` | Genre-Zustandsmaschine (`id`, `dslModule`, `lifecycle`, `initialize`, `tick`, `execute`, `suggestedCommands`, `snapshot`, `dispose`). |

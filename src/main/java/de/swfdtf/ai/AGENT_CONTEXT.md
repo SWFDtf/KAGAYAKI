@@ -18,6 +18,19 @@ Spiel-KI-Kern (P0-Welle 14, `#4422`, `#4423`, `#4425`, `#4427`); die NavMesh-Pip
 - **ORCA (`#4427`)**: `OrcaSimulator` (RVO2-Algorithmus ohne statische Hindernisse) mit `AgentKdTree`-Nachbarsuche,
   ORCA-Halbebenen und 2D-LP (LP1–LP3); Structure-of-Arrays, allokationsfreier Tick.
 
+- **Composites und Dekoratoren (`#4429`, `#4430`)**: `Sequence`/`Selector` mit Gedächtnis, `ReactiveSequence`/
+  `ReactiveSelector`, `Parallel` (`BtParallelPolicy`, fertige Kinder werden gemerkt); `Inverter`, `Repeater`,
+  `Cooldown`, `Timeout`, `BlackboardCondition` (`BtAbortPolicy`), `ForceSuccess`. Abgebrochene laufende Aktionen
+  erhalten `BtLeafHandler.abort`; Zeit kommt über `setTime`/`tick(agent, nowNanos)`. `LOWER_PRIORITY` wirkt auf
+  direkte Kinder eines Selektors (mit Gedächtnis) beim Wechsel der Bedingung von falsch auf wahr.
+- **Behavior-DSL (`#4428`)**: `behavior Name { ... }` in `.vjava`; `VJavaParser` legt den Block als
+  `CoreDeclaration` (`behavior`) ab, `BehaviorDslCompiler` senkt ihn auf `BehaviorTreeProgram`
+  (`KAG-AI-001` Kind-Kardinalität, `KAG-AI-002` sonstige Fehler). `ai` importiert `parser` nicht.
+- **Live-Debugger (`#4431`)**: `BtDebugServer` (als `BtTracer`) und `BtDebugClient`, binär über Loopback-TCP.
+  Noch nicht in die Studio-Oberfläche eingebaut.
+- **Utility-AI (`#4432`)**: `UtilityScorer` (Rang, dann gewichtetes geometrisches Mittel der Kurvenantworten).
+- **GOAP-Replanning (`#4433`)**: `GoapReplanMonitor` mit Hysterese.
+
 Nicht thread-sicher (Ausnahme: `BlackboardRegistry`). Noch keine Anbindung an ECS, `JobSystem`, Skriptbefehle oder
 das NavMesh (ORCA kennt keine statischen Hindernisse).
 
@@ -72,6 +85,21 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `AiEditKind` | `enum` | `GENERATED`/`MODIFIED` mit C2PA-Aktion und IPTC-`digitalSourceType` (`#6025`). |
 | `AiProvenance` | `record` | Herkunftsdaten in der `.vmeta` (`applyTo`, `from`, `recordFor`, `writeAsset`) (`#6025`). |
 | `C2paManifest` (+ `Verification`) | `final class` / `record` | Export und Prüfung signierter C2PA-JSON-Manifeste (`#6025`). |
+| `BtParallelPolicy` | `enum` | `REQUIRE_ONE`, `REQUIRE_ALL` (`#4429`). |
+| `BtAbortPolicy` | `enum` | `NONE`, `SELF`, `LOWER_PRIORITY`, `BOTH` (`#4430`). |
+| `BtBlackboardCondition` | `record` | Schlüssel + Prädikat des Bedingungs-Dekorators (`#4430`). |
+| `BtTracer` | `interface` | Beobachter der Auswertung (`#4431`). |
+| `BehaviorDslCompiler` (+ `Source`) | `final class` / `record` | `.vjava`-`behavior`-Blöcke → Bytecode (`#4428`). |
+| `BtCompiledTree` (+ `Leaf`) | `record` | Übersetzter Baum mit Blatt-Tabelle (`#4428`). |
+| `BtDiagnostic` | `record` | Fehlercode, Datei, Zeile (`#4428`). |
+| `BtCompileException` | `final class` | Übersetzungsfehler mit Diagnosen (`#4428`). |
+| `BtDebugServer` | `final class` | Engine-Seite des Debuggers: Deltas, Breakpoints (`#4431`). |
+| `BtDebugClient` (+ `Event`, `Delta`, `Paused`, `Change`) | `final class` | Studio-Seite des Debuggers (`#4431`). |
+| `BtDebugProtocol` | `final class` | Paketintern: Rahmenformat (`#4431`). |
+| `UtilityCurve` (+ `Type`) | `record` / `enum` | `LINEAR`, `QUADRATIC`, `LOGISTIC`, `SINE` (`#4432`). |
+| `UtilityAction` (+ `Consideration`) | `record` | Kandidat mit Rang, Gewicht, Considerations (`#4432`). |
+| `UtilityScorer` | `final class` | Allokationsfreie Auswahl der besten Aktion (`#4432`). |
+| `GoapReplanMonitor` (+ `Event`) | `final class` / `enum` | Replanning bei ungültigem oder teurem Plan (`#4433`). |
 
 ## Öffentliche API-Signaturen
 
@@ -83,14 +111,16 @@ public static Builder builder()
 public int[] code()
 public int slotCount()
 public int nodeCount()
-// Builder: sequence(), selector(), parallel(int successThreshold), inverter(), succeeder(),
-//          condition(int leafId), action(int leafId), end(), build()
+// Builder: sequence(), selector(), reactiveSequence(), reactiveSelector(), parallel(int|BtParallelPolicy),
+//          inverter(), succeeder()/forceSuccess(), repeater(int), cooldown(int ms), timeout(int ms),
+//          blackboardCondition(BtBlackboardCondition<?>, BtAbortPolicy), condition(int), action(int), end(), build()
 ```
 
 ### `BehaviorTreeRuntime`
 ```java
 public BehaviorTreeRuntime(BehaviorTreeProgram program, int agentCount, BtLeafHandler handler)
-public BtStatus tick(int agent)
+public BtStatus tick(int agent); public BtStatus tick(int agent, long nowNanos); void setTime(long nowNanos)
+public void bindBlackboards(IntFunction<Blackboard> source); public void setTracer(BtTracer tracer)
 public int tickAll()
 public void reset(int agent)
 public long nodeEvaluations()
@@ -99,7 +129,7 @@ public int agentCount()
 
 ### `BtLeafHandler`
 ```java
-BtStatus execute(int agent, int leafId, boolean action)
+BtStatus execute(int agent, int leafId, boolean action); default void abort(int agent, int leafId)
 ```
 
 ### `BlackboardRegistry`
@@ -149,6 +179,17 @@ public Optional<GoapPlan> plan(GoapState start, GoapState goal, Direction direct
 ```java
 public record GoapAction(String name, int cost, GoapState preconditions, GoapState effects)
 public record GoapPlan(List<GoapAction> actions, int cost, int expanded)
+```
+
+### `BehaviorDslCompiler` / Debugger / Utility / Replanning
+```java
+public BehaviorDslCompiler(BlackboardRegistry registry)
+public Map<String, BtCompiledTree> compile(List<Source> sources)      // Source(text, sourceFile, line)
+public BtDebugServer(int nodeCount, int port); int port(); boolean awaitClient(long millis)
+public BtDebugClient(int port); Event poll(long millis); void setBreakpoint(int node); void resume()
+public UtilityScorer(List<UtilityAction> actions); int select(double[] inputs); double score(int a, double[] in)
+public GoapReplanMonitor(GoapPlanner planner, GoapState goal, int hysteresis, int checkInterval)
+public Event tick(GoapState world); Optional<GoapAction> current(); List<GoapAction> remaining()
 ```
 
 ### `AgentKdTree`

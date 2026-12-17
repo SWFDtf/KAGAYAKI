@@ -282,6 +282,7 @@ public final class VJavaParser {
                             case "screen" -> screens.add(parseScreenDef(token));
                             case "translate" -> translations.add(parseTranslateBlock(token));
                             case "label" -> labels.add(parseLabelNode(token));
+                            case "behavior" -> coreDeclarations.add(parseBehaviorDeclaration(token));
                             default -> {
                                 if (VJavaAudioDslParser.isTopLevelKeyword(keyword)) {
                                     audioDeclarations.add(parseAudioDeclaration(token));
@@ -377,6 +378,58 @@ public final class VJavaParser {
         VJavaTilemapDslParser.parseDeclaration(first.sourceFile(), source, first.lineNumber());
         return new VJavaAst.CoreDeclaration(VJavaTilemapDslParser.TILEMAP_KEYWORD, source, first.sourceFile(),
                 first.lineNumber());
+    }
+
+    /**
+     * Erfasst einen geklammerten {@code behavior <Name> { ... }}-Block ({@code #4428}) wortgetreu; übersetzt wird er
+     * vom Behavior-DSL-Compiler in {@code de.swfdtf.ai}. Die Struktur ergibt sich allein aus den Klammern; die
+     * Ausrückungen müssen nur den Regeln des Lexers genügen.
+     */
+    private VJavaAst.CoreDeclaration parseBehaviorDeclaration(Token first) {
+        StringBuilder sb = new StringBuilder(first.text());
+        int lastLine = first.lineNumber();
+        boolean opened = first.text().indexOf('{') >= 0;
+        int depth = braceDelta(first.text());
+        int indent = 0;
+        while (!opened || depth > 0) {
+            if (isAtEnd() || peek().type() == TokenType.EOF || peek().type() == TokenType.JAVA_BLOCK) {
+                throw error(first, "Unclosed 'behavior' block");
+            }
+            Token current = consume();
+            if (current.type() == TokenType.INDENT) {
+                indent++;
+            } else if (current.type() == TokenType.DEDENT) {
+                indent--;
+            } else {
+                sb.append("\n".repeat(Math.max(1, current.lineNumber() - lastLine))).append(current.text());
+                lastLine = current.lineNumber();
+                opened |= current.text().indexOf('{') >= 0;
+                depth += braceDelta(current.text());
+            }
+        }
+        while (indent > 0 && !isAtEnd() && peek().type() == TokenType.DEDENT) {
+            consume();
+            indent--;
+        }
+        return new VJavaAst.CoreDeclaration("behavior", sb.toString(), first.sourceFile(), first.lineNumber());
+    }
+
+    private static int braceDelta(String line) {
+        int delta = 0;
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted && c == '\\') {
+                i++;
+            } else if (c == '"') {
+                quoted = !quoted;
+            } else if (!quoted && c == '{') {
+                delta++;
+            } else if (!quoted && c == '}') {
+                delta--;
+            }
+        }
+        return delta;
     }
 
     /**
