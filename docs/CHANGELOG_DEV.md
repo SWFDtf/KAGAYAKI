@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 44] lsp: Dokumentabgleich, Diagnosen, Vervollständigung, Navigation, Hover, Semantic Tokens, Rename, Symbole, Signaturhilfe, Code-Actions, Formatierung, Projektmodell (#5228–#5238, #5245)
+
+* **lsp**: `DocumentStore`, `DiagnosticsProvider`, `CompletionEngine`, `NavigationService`, `HoverProvider`, `SemanticTokensProvider`, `RenameProvider`, `SymbolIndex`, `SignatureHelpProvider`, `CodeActionProvider`, `FormattingProvider`, `WorkspaceModel` (Projektdatei `kagayaki.project`, JSON). `lsp` darf jetzt `tools` nutzen (Formatter).
+* Grenzen: Rename lässt Namen in Java-Blöcken und punktierte Labels unberührt; der Symbolindex wird noch nicht auf Platte gespeichert; `UNDEFINED_LABEL` wird nicht als Server-Diagnose publiziert; nichts davon ist ins Studio eingebaut.
+
+---
+
 ## [P1-Welle 43] ai: Prompt-Vorlagen, Kontextbudget, Zusammenfassungen (#6040, #6041, #6045)
 
 * **ai**: `PromptTemplate` (Versionen nur im Speicher), `ContextAssembler` (Tokenschätzung Zeichen/4), `StorySummarizer` (regelbasiert). Außerdem vorhanden: `AiUsageLedger`, `CloudRequestGuard`, `TransmissionLog`, `AiCreditsSection`, `PlaceholderMedia`/`PlaceholderAudit` (Release-Vorabprüfung in `ExportPreFlightChecker`).

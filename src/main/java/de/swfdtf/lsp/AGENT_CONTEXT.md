@@ -14,7 +14,8 @@ invalidiert daher keine Typabfragen anderer Dateien.
 Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port> | --connect <host>:<port>]`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.parser` (`VJavaAst`, `VJavaCoreAst`, `VJavaCoreParser`, `VJavaCstNodes`, `VJavaCstParser`, `VJavaDiagnostic`, `VJavaModuleSystem`, `VJavaParseException`, `VJavaParser`, `VJavaSyntaxTree`, `VJavaTypeChecker`)
+- `de.swfdtf.parser` (`VJavaAst`, `VJavaCoreAst`, `VJavaCoreParser`, `VJavaCstNodes`, `VJavaCstParser`, `VJavaDiagnostic`, `VJavaModuleSystem`, `VJavaParseException`, `SyntaxNode`, `SyntaxToken`, `VJavaParser`, `VJavaSyntaxKind`, `VJavaSyntaxTree`, `VJavaTypeChecker`)
+- `de.swfdtf.tools` (`VJavaScriptFormatter` für `FormattingProvider`)
 - Externe Bibliotheken: Gson (bereits vorhanden) für JSON; JDK `java.net` für den Socket-Transport.
 
 ## Enthaltene Typen
@@ -39,6 +40,35 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `AnalysisDatabase.ModuleInterface` | `record` | Schnittstelle einer Datei (Modul, Importe, positionsfreier Fingerabdruck, Stellvertreter-Einheit); Gleichheit ohne Stellvertreter. |
 | `AnalysisDatabase.Symbol` | `record` | Dokumentsymbol (`name`, `kind`, `line`, `column`). |
 | `AnalysisDatabase.TypeInfo` | `record` | Typen der Top-Level-Namen und Typdiagnosen einer Datei. |
+| `DocumentStore` | `final class` | Text und Version offener Dokumente; übersetzt `didChange`-Range-Änderungen (UTF-16) in Offset-Edits und lehnt veraltete Versionen ab (`#5228`). |
+| `DocumentStore.Change` | `record` | Änderung mit Range (`startLine`, `startCharacter`, `endLine`, `endCharacter`, `text`) oder Vollersetzung (`full`). |
+| `LspPositions` | `final class` | Paketintern: LSP-Position (UTF-16) ↔ Zeichen-Offset. |
+| `FileTokenIndex` | `final class` | Paketintern: Token-basierter Symbolindex einer Datei (Labels, Charaktere, Bilder, Definitionen, Funktionen, Variablen, Screens; Verweise jump/call/show/hide). |
+| `ProjectIndex` | `final class` | Projektweiter Symbolindex über alle Dokumente mit Aggregaten je Name und Häufigkeiten (Neuaufbau nur bei Textänderung). |
+| `DiagnosticsProvider` | `final class` | Push- und Pull-Diagnosen (`textDocument/diagnostic` mit Result-ID und `unchanged`), Asset-Prüfung `ASSET_MISSING` (`#5229`). |
+| `CompletionEngine` | `final class` | Kontextsensitive Vervollständigung: nach `show`/`hide` nur Charaktere und Bilder, nach `jump`/`call` Labels, Ranking nach Kontext und Häufigkeit (`#5230`). |
+| `NavigationService` | `final class` | `definition`, `declaration`, `typeDefinition`, `implementation`, `references` über den Projektindex (`#5231`). |
+| `HoverProvider` | `final class` | Markdown-Hover mit Signatur, `///`-Dokumentation, Asset-Pfad und Fundort (`#5232`). |
+| `SemanticTokensProvider` | `final class` | Semantische Token (Label, Charakter, Asset, Variable, Funktion; Modifier `mutable`, `deprecated`) mit Delta-Antworten (`#5233`). |
+| `LspWorkspaceEdit` | `record` | Protokollneutrales `WorkspaceEdit` (Offset-Änderungen, Dateiumbenennungen), `apply` (`#5234`, `#5237`, `#5238`). |
+| `LspWorkspaceEdit.TextEdit` | `record` | Ersetzung (`offset`, `length`, `newText`). |
+| `RenameProvider` | `final class` | `prepareRename`/`rename` für Variablen, Funktionen, Labels, Charaktere mit Konfliktprüfung und Dateiumbenennung (`#5234`). |
+| `RenameProvider.Target` | `record` | Umbenennbarer Bereich. |
+| `RenameProvider.RenameRejectedException` | `class` | Abgelehnte Umbenennung. |
+| `VJavaReferences` | `final class` | Paketintern: klassifiziert Label- und Wert-Vorkommen über den CST. |
+| `VJavaReferences.Namespace` | `enum` | `LABEL`, `VALUE`. |
+| `VJavaReferences.Role` | `enum` | `DEFINITION`, `ASSIGNMENT`, `REFERENCE`, `NAMED_ARGUMENT`. |
+| `VJavaReferences.Occurrence` | `record` | Ein Vorkommen mit Offset und lokalem Gültigkeitsbereich. |
+| `SymbolIndex` | `final class` | Hierarchische Dokumentsymbole; persistenter Trigram-Index mit Fuzzy-Suche (`#5235`). |
+| `SymbolIndex.DocSymbol` | `record` | Dokumentsymbol mit Bereichen und Kindern. |
+| `SymbolIndex.WorkspaceSymbol` | `record` | Workspace-Symbol. |
+| `SignatureHelpProvider` | `final class` | Signatur des innersten Aufrufs, aktiver Parameter, Defaults, Named Arguments (`#5236`). |
+| `SignatureHelpProvider.Signature` | `record` | Label, Parameter, aktiver Index. |
+| `CodeActionProvider` | `final class` | Quickfixes: Label anlegen, Tippfehler korrigieren, Import hinzufügen (`#5237`). |
+| `CodeActionProvider.Problem` | `record` | Ungelöster Name. |
+| `CodeActionProvider.Action` | `record` | Titel und `LspWorkspaceEdit`. |
+| `FormattingProvider` | `final class` | `formatting`/`rangeFormatting`/`onTypeFormatting` über den `VJavaScriptFormatter` (`#5238`). |
+| `WorkspaceModel` | `final class` | Liest `kagayaki.project` (JSON: `sourceRoots`, `dependencies`, `assetDirs`), baut Modulgraph, `reload()` ohne Neustart (`#5245`). |
 
 ## Öffentliche API-Signaturen
 

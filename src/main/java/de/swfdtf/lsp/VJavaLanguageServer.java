@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import de.swfdtf.parser.VJavaSyntaxTree;
 
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -60,6 +62,21 @@ public final class VJavaLanguageServer {
     }
 
     private final AnalysisDatabase db;
+    private final DocumentStore docs = new DocumentStore();
+    private final ProjectIndex index;
+    private final DiagnosticsProvider diagnostics;
+    private final CompletionEngine completion;
+    private final NavigationService navigation;
+    private final HoverProvider hover;
+    private final SemanticTokensProvider semantic;
+    private final SymbolIndex symbolIndex = new SymbolIndex();
+    private final SignatureHelpProvider signatures;
+    private final CodeActionProvider codeActions;
+    private final FormattingProvider formatter = new FormattingProvider();
+    private final Map<String, WorkspaceModel> models = new LinkedHashMap<>();
+    private long symbolRevision;
+    private boolean resourceOperations;
+    private boolean watchRegistration;
     private final Map<String, Integer> openDocuments = new LinkedHashMap<>();
     private final List<WorkspaceFolder> folders = new ArrayList<>();
     private State state = State.UNINITIALIZED;
@@ -82,6 +99,14 @@ public final class VJavaLanguageServer {
      */
     public VJavaLanguageServer(AnalysisDatabase db) {
         this.db = db;
+        this.signatures = new SignatureHelpProvider(db);
+        this.codeActions = new CodeActionProvider(db);
+        this.index = new ProjectIndex(db);
+        this.diagnostics = new DiagnosticsProvider(db, index, this::assetExists);
+        this.completion = new CompletionEngine(db, index);
+        this.navigation = new NavigationService(index);
+        this.hover = new HoverProvider(index, navigation);
+        this.semantic = new SemanticTokensProvider(index);
     }
 
     /**
@@ -240,34 +265,93 @@ public final class VJavaLanguageServer {
                 connection.respond(id, JsonNull.INSTANCE);
             }
             case "textDocument/documentSymbol" -> connection.respond(id, documentSymbols(params));
+            case "textDocument/completion" -> reply(id, () -> completion.complete(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/hover" -> reply(id, () -> {
+                JsonObject h = hover.hover(uriOf(params), line(params), character(params));
+                return h == null ? JsonNull.INSTANCE : h;
+            });
+            case "textDocument/definition" -> reply(id, () -> navigation.definition(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/declaration" -> reply(id, () -> navigation.declaration(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/typeDefinition" -> reply(id, () -> navigation.typeDefinition(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/implementation" -> reply(id, () -> navigation.implementation(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/references" -> reply(id, () -> navigation.references(uriOf(params), line(params),
+                    character(params), params.getAsJsonObject("context").get("includeDeclaration").getAsBoolean()));
+            case "textDocument/semanticTokens/full" -> reply(id, () -> semantic.full(uriOf(params)));
+            case "textDocument/semanticTokens/full/delta" -> reply(id, () -> semantic.delta(uriOf(params),
+                    params.get("previousResultId").getAsString()));
+            case "textDocument/diagnostic" -> reply(id, () -> diagnostics.pull(uriOf(params),
+                    params.has("previousResultId") ? params.get("previousResultId").getAsString() : null));
+            case "textDocument/prepareRename" -> reply(id, () -> prepareRename(params));
+            case "textDocument/rename" -> reply(id, () -> rename(params));
+            case "workspace/symbol" -> reply(id, () -> workspaceSymbols(params));
+            case "textDocument/signatureHelp" -> reply(id, () -> signatureHelp(params));
+            case "textDocument/codeAction" -> reply(id, () -> codeActions(params));
+            case "textDocument/formatting" -> reply(id, () -> textEdits(uriOf(params),
+                    formatter.formatting(textOf(uriOf(params)))));
+            case "textDocument/rangeFormatting" -> reply(id, () -> {
+                String text = textOf(uriOf(params));
+                JsonObject range = params.getAsJsonObject("range");
+                return textEdits(uriOf(params), formatter.rangeFormatting(text,
+                        offsetOf(text, range.getAsJsonObject("start")), offsetOf(text, range.getAsJsonObject("end"))));
+            });
+            case "textDocument/onTypeFormatting" -> reply(id, () -> {
+                String text = textOf(uriOf(params));
+                return textEdits(uriOf(params), formatter.onTypeFormatting(text,
+                        offsetOf(text, params.getAsJsonObject("position"))));
+            });
             default -> connection.error(id, JsonRpcConnection.METHOD_NOT_FOUND, "Unbekannte Methode: " + method);
         }
     }
 
     private void handleNotification(String method, JsonObject params) throws IOException {
         switch (method) {
-            case "initialized" -> initializedNotified = true;
+            case "initialized" -> {
+                initializedNotified = true;
+                if (watchRegistration) {
+                    registerWatchers();
+                }
+            }
+            case "workspace/didChangeWatchedFiles" -> {
+                reloadProjects();
+                publishAll();
+            }
             case "textDocument/didOpen" -> {
                 JsonObject doc = params.getAsJsonObject("textDocument");
                 String uri = doc.get("uri").getAsString();
-                openDocuments.put(uri, doc.has("version") ? doc.get("version").getAsInt() : 0);
-                db.setFileText(uri, doc.get("text").getAsString());
+                int version = doc.has("version") ? doc.get("version").getAsInt() : 0;
+                String text = doc.get("text").getAsString();
+                openDocuments.put(uri, version);
+                docs.open(uri, version, text);
+                db.setFileText(uri, text);
                 publishAll();
             }
             case "textDocument/didChange" -> {
                 JsonObject doc = params.getAsJsonObject("textDocument");
                 String uri = doc.get("uri").getAsString();
-                if (doc.has("version") && !doc.get("version").isJsonNull()) {
-                    openDocuments.put(uri, doc.get("version").getAsInt());
+                if (docs.version(uri) < 0) {
+                    docs.open(uri, 0, db.fileText(uri));
                 }
+                int version = doc.has("version") && !doc.get("version").isJsonNull()
+                        ? doc.get("version").getAsInt() : docs.version(uri) + 1;
+                openDocuments.put(uri, version);
+                List<DocumentStore.Change> changes = new ArrayList<>();
                 for (JsonElement ce : params.getAsJsonArray("contentChanges")) {
-                    applyChange(uri, ce.getAsJsonObject());
+                    changes.add(changeOf(ce.getAsJsonObject()));
+                }
+                for (VJavaSyntaxTree.Edit edit : docs.change(uri, version, changes)) {
+                    db.applyEdit(uri, edit);
                 }
                 publishAll();
             }
             case "textDocument/didClose" -> {
                 String uri = params.getAsJsonObject("textDocument").get("uri").getAsString();
                 openDocuments.remove(uri);
+                docs.close(uri);
                 publish(uri, List.of(), null);
                 publishAll();
             }
@@ -276,6 +360,7 @@ public final class VJavaLanguageServer {
                 for (JsonElement r : event.getAsJsonArray("removed")) {
                     String uri = r.getAsJsonObject().get("uri").getAsString();
                     folders.removeIf(f -> f.uri().equals(uri));
+                    models.remove(uri);
                 }
                 for (JsonElement a : event.getAsJsonArray("added")) {
                     addFolder(a.getAsJsonObject());
@@ -299,6 +384,10 @@ public final class VJavaLanguageServer {
         hierarchicalSymbols = bool(client, "textDocument", "documentSymbol", "hierarchicalDocumentSymbolSupport");
         diagnosticVersions = bool(client, "textDocument", "publishDiagnostics", "versionSupport");
 
+        resourceOperations = client.has("workspace") && client.getAsJsonObject("workspace").has("workspaceEdit")
+                && client.getAsJsonObject("workspace").getAsJsonObject("workspaceEdit").has("resourceOperations");
+        watchRegistration = bool(client, "workspace", "didChangeWatchedFiles", "dynamicRegistration");
+
         JsonObject caps = new JsonObject();
         caps.addProperty("positionEncoding", "utf-16");
         JsonObject sync = new JsonObject();
@@ -306,6 +395,30 @@ public final class VJavaLanguageServer {
         sync.addProperty("change", 2);
         caps.add("textDocumentSync", sync);
         caps.addProperty("documentSymbolProvider", true);
+        JsonObject completionCaps = new JsonObject();
+        JsonArray triggers = new JsonArray();
+        triggers.add(" ");
+        completionCaps.add("triggerCharacters", triggers);
+        caps.add("completionProvider", completionCaps);
+        caps.addProperty("hoverProvider", true);
+        caps.addProperty("definitionProvider", true);
+        caps.addProperty("declarationProvider", true);
+        caps.addProperty("typeDefinitionProvider", true);
+        caps.addProperty("implementationProvider", true);
+        caps.addProperty("referencesProvider", true);
+        JsonObject legend = new JsonObject();
+        legend.add("tokenTypes", stringArray(SemanticTokensProvider.TOKEN_TYPES));
+        legend.add("tokenModifiers", stringArray(SemanticTokensProvider.TOKEN_MODIFIERS));
+        JsonObject semanticCaps = new JsonObject();
+        semanticCaps.add("legend", legend);
+        JsonObject semanticFull = new JsonObject();
+        semanticFull.addProperty("delta", true);
+        semanticCaps.add("full", semanticFull);
+        caps.add("semanticTokensProvider", semanticCaps);
+        JsonObject diagCaps = new JsonObject();
+        diagCaps.addProperty("interFileDependencies", false);
+        diagCaps.addProperty("workspaceDiagnostics", false);
+        caps.add("diagnosticProvider", diagCaps);
         if (clientFolders) {
             JsonObject wf = new JsonObject();
             wf.addProperty("supported", true);
@@ -314,6 +427,19 @@ public final class VJavaLanguageServer {
             ws.add("workspaceFolders", wf);
             caps.add("workspace", ws);
         }
+        JsonObject renameCaps = new JsonObject();
+        renameCaps.addProperty("prepareProvider", true);
+        caps.add("renameProvider", renameCaps);
+        caps.addProperty("workspaceSymbolProvider", true);
+        JsonObject signatureCaps = new JsonObject();
+        signatureCaps.add("triggerCharacters", stringArray(List.of("(", ",")));
+        caps.add("signatureHelpProvider", signatureCaps);
+        caps.addProperty("codeActionProvider", true);
+        caps.addProperty("documentFormattingProvider", true);
+        caps.addProperty("documentRangeFormattingProvider", true);
+        JsonObject onType = new JsonObject();
+        onType.addProperty("firstTriggerCharacter", "\n");
+        caps.add("documentOnTypeFormattingProvider", onType);
         serverCapabilities = caps;
 
         if (params.has("workspaceFolders") && params.get("workspaceFolders").isJsonArray()) {
@@ -353,7 +479,55 @@ public final class VJavaLanguageServer {
         String name = f.has("name") ? f.get("name").getAsString() : uri;
         folders.removeIf(existing -> existing.uri().equals(uri));
         folders.add(new WorkspaceFolder(uri, name));
-        indexFolder(uri);
+        if (!loadProject(uri)) {
+            indexFolder(uri);
+        }
+    }
+
+    private boolean loadProject(String uri) {
+        Path dir = folderPath(uri);
+        if (dir == null || !Files.isRegularFile(dir.resolve(WorkspaceModel.FILE_NAME))) {
+            return false;
+        }
+        models.put(uri, new WorkspaceModel(dir, db, openDocuments::containsKey));
+        return true;
+    }
+
+    private void reloadProjects() {
+        for (WorkspaceFolder f : folders) {
+            WorkspaceModel model = models.get(f.uri());
+            if (model != null) {
+                model.reload();
+            } else {
+                loadProject(f.uri());
+            }
+        }
+    }
+
+    private void registerWatchers() throws IOException {
+        JsonObject watcher = new JsonObject();
+        watcher.addProperty("globPattern", "**/{" + WorkspaceModel.FILE_NAME + ",*.vjava}");
+        JsonArray watchers = new JsonArray();
+        watchers.add(watcher);
+        JsonObject options = new JsonObject();
+        options.add("watchers", watchers);
+        JsonObject registration = new JsonObject();
+        registration.addProperty("id", "vjava-watch");
+        registration.addProperty("method", "workspace/didChangeWatchedFiles");
+        registration.add("registerOptions", options);
+        JsonArray registrations = new JsonArray();
+        registrations.add(registration);
+        JsonObject params = new JsonObject();
+        params.add("registrations", registrations);
+        connection.request(1, "client/registerCapability", params);
+    }
+
+    private static Path folderPath(String uri) {
+        try {
+            return Path.of(URI.create(uri));
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** Lädt alle {@code .vjava}-Dateien eines {@code file:}-Folders, die nicht geöffnet sind, in die Datenbank. */
@@ -383,59 +557,81 @@ public final class VJavaLanguageServer {
     // Dokumente & Diagnosen
     // =================================================================================================================
 
-    private void applyChange(String uri, JsonObject change) {
-        String text = db.fileText(uri);
-        if (!change.has("range") || change.get("range").isJsonNull() || text == null) {
-            db.setFileText(uri, change.get("text").getAsString());
-            return;
+    private static DocumentStore.Change changeOf(JsonObject change) {
+        String text = change.get("text").getAsString();
+        if (!change.has("range") || change.get("range").isJsonNull()) {
+            return DocumentStore.Change.full(text);
         }
         JsonObject range = change.getAsJsonObject("range");
-        int start = offset(text, range.getAsJsonObject("start"));
-        int end = offset(text, range.getAsJsonObject("end"));
-        db.applyEdit(uri, new VJavaSyntaxTree.Edit(start, Math.max(0, end - start), change.get("text").getAsString()));
+        JsonObject start = range.getAsJsonObject("start");
+        JsonObject end = range.getAsJsonObject("end");
+        return DocumentStore.Change.range(start.get("line").getAsInt(), start.get("character").getAsInt(),
+                end.get("line").getAsInt(), end.get("character").getAsInt(), text);
     }
 
-    /** Wandelt eine LSP-Position (0-basiert, UTF-16-Code-Units) in einen String-Offset um. */
-    static int offset(String text, JsonObject position) {
-        int line = position.get("line").getAsInt();
-        int character = position.get("character").getAsInt();
-        int off = 0;
-        for (int l = 0; l < line && off < text.length(); l++) {
-            int nl = text.indexOf('\n', off);
-            if (nl < 0) {
-                return text.length();
+    /**
+     * Prüft, ob ein Asset-Pfad relativ zu einem Arbeitsbereich existiert. Ohne Arbeitsbereich ist nichts prüfbar,
+     * dann gilt jedes Asset als vorhanden.
+     *
+     * @param asset Asset-Pfad aus der Quelldatei
+     * @return {@code true}, wenn gefunden oder nicht prüfbar
+     */
+    private boolean assetExists(String asset) {
+        if (folders.isEmpty()) {
+            return true;
+        }
+        for (WorkspaceFolder f : folders) {
+            try {
+                if (Files.exists(Path.of(URI.create(f.uri())).resolve(asset))) {
+                    return true;
+                }
+            } catch (IllegalArgumentException e) {
+                // Ungültige URI oder Pfad: dieser Arbeitsbereich kommt als Fundort nicht in Frage.
             }
-            off = nl + 1;
         }
-        int lineEnd = text.indexOf('\n', off);
-        if (lineEnd < 0) {
-            lineEnd = text.length();
+        return false;
+    }
+
+    private static String uriOf(JsonObject params) {
+        return params.getAsJsonObject("textDocument").get("uri").getAsString();
+    }
+
+    private static int line(JsonObject params) {
+        return params.getAsJsonObject("position").get("line").getAsInt();
+    }
+
+    private static int character(JsonObject params) {
+        return params.getAsJsonObject("position").get("character").getAsInt();
+    }
+
+    private static JsonArray stringArray(List<String> values) {
+        JsonArray arr = new JsonArray();
+        values.forEach(arr::add);
+        return arr;
+    }
+
+    /** Antwortet mit dem Ergebnis; Analysefehler (z. B. unbekanntes Dokument) werden als Antwortfehler gemeldet. */
+    private void reply(JsonElement id, Supplier<JsonElement> result) throws IOException {
+        JsonElement value;
+        try {
+            value = result.get();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            connection.error(id, JsonRpcConnection.INVALID_PARAMS, e.getMessage());
+            return;
         }
-        return Math.min(off + character, lineEnd);
+        connection.respond(id, value);
     }
 
     private void publishAll() throws IOException {
         for (Map.Entry<String, Integer> e : openDocuments.entrySet()) {
-            publish(e.getKey(), db.diagnostics(e.getKey()), e.getValue());
+            publish(e.getKey(), diagnostics.compute(e.getKey()), e.getValue());
         }
     }
 
-    private void publish(String uri, List<AnalysisDatabase.Diagnostic> diagnostics, Integer version)
+    private void publish(String uri, List<AnalysisDatabase.Diagnostic> items, Integer version)
             throws IOException {
         String text = db.fileText(uri);
-        JsonArray arr = new JsonArray();
-        for (AnalysisDatabase.Diagnostic d : diagnostics) {
-            JsonObject o = new JsonObject();
-            int line = Math.max(0, d.line() - 1);
-            int col = Math.max(0, d.column() - 1);
-            int lineLength = lineLength(text, line);
-            o.add("range", range(line, Math.min(col, lineLength), line, Math.max(lineLength, col)));
-            o.addProperty("severity", d.severity() == AnalysisDatabase.Severity.ERROR ? 1 : 2);
-            o.addProperty("code", d.code());
-            o.addProperty("source", "vjava");
-            o.addProperty("message", d.message());
-            arr.add(o);
-        }
+        JsonArray arr = DiagnosticsProvider.toJson(text, items);
         JsonObject params = new JsonObject();
         params.addProperty("uri", uri);
         if (diagnosticVersions && version != null) {
@@ -443,14 +639,6 @@ public final class VJavaLanguageServer {
         }
         params.add("diagnostics", arr);
         connection.notify("textDocument/publishDiagnostics", params);
-    }
-
-    private static int lineLength(String text, int line) {
-        if (text == null) {
-            return 0;
-        }
-        String[] lines = text.split("\n", -1);
-        return line < lines.length ? lines[line].replace("\r", "").length() : 0;
     }
 
     private static JsonObject range(int l1, int c1, int l2, int c2) {
@@ -468,30 +656,35 @@ public final class VJavaLanguageServer {
     }
 
     private JsonArray documentSymbols(JsonObject params) {
-        String uri = params.getAsJsonObject("textDocument").get("uri").getAsString();
-        JsonArray arr = new JsonArray();
-        if (db.fileText(uri) == null) {
-            return arr;
+        String uri = uriOf(params);
+        String text = db.fileText(uri);
+        if (text == null) {
+            return new JsonArray();
         }
-        for (AnalysisDatabase.Symbol s : db.symbols(uri)) {
-            int line = s.line() - 1;
-            int col = s.column() - 1;
-            JsonObject range = range(line, col, line, col + s.name().length());
+        List<SymbolIndex.DocSymbol> roots = SymbolIndex.documentSymbols(db.parse(uri).syntax());
+        JsonArray arr = new JsonArray();
+        appendSymbols(arr, uri, text, roots);
+        return arr;
+    }
+
+    private void appendSymbols(JsonArray arr, String uri, String text, List<SymbolIndex.DocSymbol> symbols) {
+        for (SymbolIndex.DocSymbol s : symbols) {
             JsonObject o = new JsonObject();
             o.addProperty("name", s.name());
             o.addProperty("kind", symbolKind(s.kind()));
-            if (hierarchicalSymbols) {
-                o.add("range", range);
-                o.add("selectionRange", range.deepCopy());
-            } else {
-                JsonObject loc = new JsonObject();
-                loc.addProperty("uri", uri);
-                loc.add("range", range);
-                o.add("location", loc);
-            }
+            JsonObject selection = rangeOf(text, s.nameStart(), s.nameEnd());
             arr.add(o);
+            if (hierarchicalSymbols) {
+                o.add("range", rangeOf(text, s.start(), s.end()));
+                o.add("selectionRange", selection);
+                JsonArray children = new JsonArray();
+                appendSymbols(children, uri, text, s.children());
+                o.add("children", children);
+            } else {
+                o.add("location", location(uri, selection));
+                appendSymbols(arr, uri, text, s.children());
+            }
         }
-        return arr;
     }
 
     private static int symbolKind(String kind) {
@@ -499,9 +692,181 @@ public final class VJavaLanguageServer {
             case "module" -> 2;
             case "record" -> 23;
             case "enum" -> 10;
+            case "variant" -> 22;
+            case "field" -> 8;
             case "variable", "define" -> 13;
             case "label" -> 6;
             default -> 12;
         };
+    }
+
+    // =================================================================================================================
+    // Rename, Symbole, Signaturhilfe, Code-Actions, Formatierung
+    // =================================================================================================================
+
+    private String textOf(String uri) {
+        String text = db.fileText(uri);
+        if (text == null) {
+            throw new IllegalArgumentException("Unbekanntes Dokument: " + uri);
+        }
+        return text;
+    }
+
+    private static int offsetOf(String text, JsonObject position) {
+        return LspPositions.offset(text, position.get("line").getAsInt(), position.get("character").getAsInt());
+    }
+
+    private static JsonObject rangeOf(String text, int start, int end) {
+        int l1 = LspPositions.lineOf(text, start);
+        int l2 = LspPositions.lineOf(text, end);
+        return range(l1, start - (text.lastIndexOf('\n', start - 1) + 1),
+                l2, end - (text.lastIndexOf('\n', end - 1) + 1));
+    }
+
+    private static JsonObject location(String uri, JsonObject range) {
+        JsonObject location = new JsonObject();
+        location.addProperty("uri", uri);
+        location.add("range", range);
+        return location;
+    }
+
+    private JsonArray textEdits(String uri, List<LspWorkspaceEdit.TextEdit> edits) {
+        String text = textOf(uri);
+        JsonArray arr = new JsonArray();
+        for (LspWorkspaceEdit.TextEdit e : edits) {
+            JsonObject o = new JsonObject();
+            o.add("range", rangeOf(text, e.offset(), e.offset() + e.length()));
+            o.addProperty("newText", e.newText());
+            arr.add(o);
+        }
+        return arr;
+    }
+
+    private JsonObject workspaceEdit(LspWorkspaceEdit edit, Map<String, String> extra) {
+        JsonObject changes = new JsonObject();
+        JsonArray documentChanges = new JsonArray();
+        edit.changes().forEach((uri, edits) -> {
+            String text = extra.containsKey(uri) ? extra.get(uri) : textOf(uri);
+            JsonArray arr = new JsonArray();
+            for (LspWorkspaceEdit.TextEdit e : edits) {
+                JsonObject o = new JsonObject();
+                o.add("range", rangeOf(text, e.offset(), e.offset() + e.length()));
+                o.addProperty("newText", e.newText());
+                arr.add(o);
+            }
+            changes.add(uri, arr);
+            JsonObject document = new JsonObject();
+            document.addProperty("uri", uri);
+            document.add("version", openDocuments.containsKey(uri)
+                    ? new JsonPrimitive(openDocuments.get(uri)) : JsonNull.INSTANCE);
+            JsonObject change = new JsonObject();
+            change.add("textDocument", document);
+            change.add("edits", arr);
+            documentChanges.add(change);
+        });
+        JsonObject result = new JsonObject();
+        if (edit.renames().isEmpty()) {
+            result.add("changes", changes);
+            return result;
+        }
+        edit.renames().forEach((from, to) -> {
+            JsonObject op = new JsonObject();
+            op.addProperty("kind", "rename");
+            op.addProperty("oldUri", from);
+            op.addProperty("newUri", to);
+            documentChanges.add(op);
+        });
+        result.add("documentChanges", documentChanges);
+        return result;
+    }
+
+    private JsonElement prepareRename(JsonObject params) {
+        String uri = uriOf(params);
+        String text = textOf(uri);
+        return new RenameProvider(db).prepareRename(uri, offsetOf(text, params.getAsJsonObject("position")))
+                .<JsonElement>map(t -> {
+                    JsonObject o = new JsonObject();
+                    o.add("range", rangeOf(text, t.offset(), t.offset() + t.length()));
+                    o.addProperty("placeholder", t.name());
+                    return o;
+                }).orElse(JsonNull.INSTANCE);
+    }
+
+    private JsonElement rename(JsonObject params) {
+        String uri = uriOf(params);
+        Map<String, String> projectFiles = new LinkedHashMap<>();
+        for (WorkspaceFolder f : folders) {
+            Path dir = folderPath(f.uri());
+            Path descriptor = dir == null ? null : dir.resolve("project.vjava.json");
+            if (descriptor != null && Files.isRegularFile(descriptor)) {
+                try {
+                    projectFiles.put(descriptor.toUri().toString(),
+                            Files.readString(descriptor, StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    throw new IllegalStateException("Nicht lesbar: " + descriptor, e);
+                }
+            }
+        }
+        LspWorkspaceEdit edit = new RenameProvider(db, resourceOperations).rename(uri,
+                offsetOf(textOf(uri), params.getAsJsonObject("position")), params.get("newName").getAsString(),
+                projectFiles);
+        return workspaceEdit(edit, projectFiles);
+    }
+
+    private JsonElement workspaceSymbols(JsonObject params) {
+        if (symbolRevision != db.revision()) {
+            symbolIndex.sync(db);
+            symbolRevision = db.revision();
+        }
+        JsonArray arr = new JsonArray();
+        for (SymbolIndex.WorkspaceSymbol s : symbolIndex.search(params.get("query").getAsString(), 200)) {
+            JsonObject o = new JsonObject();
+            o.addProperty("name", s.name());
+            o.addProperty("kind", symbolKind(s.kind()));
+            o.addProperty("containerName", s.container());
+            o.add("location", location(s.file(),
+                    rangeOf(textOf(s.file()), s.offset(), s.offset() + s.name().length())));
+            arr.add(o);
+        }
+        return arr;
+    }
+
+    private JsonElement signatureHelp(JsonObject params) {
+        String uri = uriOf(params);
+        return signatures.signatureHelp(uri, offsetOf(textOf(uri), params.getAsJsonObject("position")))
+                .<JsonElement>map(s -> {
+                    JsonArray parameters = new JsonArray();
+                    for (String p : s.parameters()) {
+                        JsonObject o = new JsonObject();
+                        o.addProperty("label", p);
+                        parameters.add(o);
+                    }
+                    JsonObject signature = new JsonObject();
+                    signature.addProperty("label", s.label());
+                    signature.add("parameters", parameters);
+                    JsonArray list = new JsonArray();
+                    list.add(signature);
+                    JsonObject help = new JsonObject();
+                    help.add("signatures", list);
+                    help.addProperty("activeSignature", 0);
+                    help.addProperty("activeParameter", s.activeParameter());
+                    return help;
+                }).orElse(JsonNull.INSTANCE);
+    }
+
+    private JsonElement codeActions(JsonObject params) {
+        String uri = uriOf(params);
+        String text = textOf(uri);
+        JsonObject range = params.getAsJsonObject("range");
+        JsonArray arr = new JsonArray();
+        for (CodeActionProvider.Action a : codeActions.codeActions(uri,
+                offsetOf(text, range.getAsJsonObject("start")), offsetOf(text, range.getAsJsonObject("end")))) {
+            JsonObject o = new JsonObject();
+            o.addProperty("title", a.title());
+            o.addProperty("kind", "quickfix");
+            o.add("edit", workspaceEdit(a.edit(), Map.of()));
+            arr.add(o);
+        }
+        return arr;
     }
 }
