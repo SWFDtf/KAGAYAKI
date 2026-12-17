@@ -99,6 +99,11 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `IngestPipeline.Result` | `record` | Anzahl gespeicherter und verworfener Zeilen (`#5835`). |
 | `IngestServer` | `final class` | Selbst hostbarer Referenz-Ingest-Server nur auf Loopback mit `POST /v1/events`, `POST /v1/histograms` und `GET /v1/dashboard`; Anfragekörper höchstens 64 KiB, ein Arbeitsthread (`#5835`). |
 | `RemoteFlags` | `final class` | Verbindet `RemoteConfig` mit `flag("name")` der vJava-DSL; unbekannte Namen sind aus (`#5840`). |
+| `ModCatalogEntry` | `record` | Mod-Browser-Eintrag: Installationsangebot (`ModListing`), Name, Bewertung 0–5, Größe, Kurztext (`#5849`). |
+| `ModCatalog` | `interface` | Angebotsquelle des Mod-Browsers, austauschbar; öffnet selbst keine Verbindung (`#5849`). |
+| `ModBrowser` | `final class` | Katalog, Installationsstatus und Installation, die danach die `ModOverlay` neu aufbaut, ohne Neustart (`#5849`). |
+| `NewsItem` | `record` | Bereinigte Ankündigung aus dem Feed: Titel, Datum, Fließtext ohne Markup oder Verweise (`#5851`). |
+| `NewsFeed` | `final class` | Ed25519-signierter Neuigkeiten-Feed mit Cache der signierten Hülle; Abruf über `ANNOUNCEMENTS`-Schranke, keine Bilder, keine Tracking-Pixel (`#5851`). |
 
 ## Öffentliche API-Signaturen
 

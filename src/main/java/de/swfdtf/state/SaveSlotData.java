@@ -22,13 +22,15 @@ import java.util.Objects;
  * @param scriptPosition saved script execution coordinates and {@link SceneController.StageSnapshot}
  * @param historyEntries saved dialogue backlog entries
  * @param voiceBookmark  optional active voice bookmark state (nullable)
+ * @param activeMods     Mods, die beim Speichern aktiv waren (nullable, {@code #5850})
  */
 public record SaveSlotData(
         SaveMetadata metadata,
         Map<String, Object> variables,
         SavedScriptPosition scriptPosition,
         List<HistoryLog.HistoryEntry> historyEntries,
-        SavedVoiceBookmark voiceBookmark
+        SavedVoiceBookmark voiceBookmark,
+        List<SavedMod> activeMods
 ) {
 
     /**
@@ -44,6 +46,36 @@ public record SaveSlotData(
                 offsetSeconds = 0.0;
             }
         }
+    }
+
+    /**
+     * Mod, der beim Speichern aktiv war ({@code #5850}). Der Anzeigename steht im Spielstand, damit eine Warnung
+     * auch dann einen lesbaren Namen nennen kann, wenn der Mod nicht mehr installiert ist.
+     *
+     * @param id      Mod-ID
+     * @param version Version, z. B. {@code 1.2.0}
+     * @param name    Anzeigename aus dem Manifest
+     */
+    public record SavedMod(String id, String version, String name) {
+    }
+
+    /**
+     * Konstruktor ohne Mod-Liste (vor {@code #5850} gespeicherte Daten).
+     *
+     * @param metadata       save-slot header metadata
+     * @param variables      saved variable map
+     * @param scriptPosition saved script execution coordinates
+     * @param historyEntries saved dialogue history entries
+     * @param voiceBookmark  optional active voice bookmark state (nullable)
+     */
+    public SaveSlotData(
+            SaveMetadata metadata,
+            Map<String, Object> variables,
+            SavedScriptPosition scriptPosition,
+            List<HistoryLog.HistoryEntry> historyEntries,
+            SavedVoiceBookmark voiceBookmark
+    ) {
+        this(metadata, variables, scriptPosition, historyEntries, voiceBookmark, List.of());
     }
 
     /**
@@ -63,12 +95,13 @@ public record SaveSlotData(
         this(metadata, variables, scriptPosition, historyEntries, null);
     }
 
-    /** Defensively normalizes variable and history collections. */
+    /** Defensively normalizes variable, history and mod collections. */
     public SaveSlotData {
         variables = variables != null
                 ? Collections.unmodifiableMap(new LinkedHashMap<>(variables))
                 : Map.of();
         historyEntries = historyEntries != null ? List.copyOf(historyEntries) : List.of();
+        activeMods = activeMods != null ? List.copyOf(activeMods) : List.of();
     }
 
     /**
@@ -78,7 +111,7 @@ public record SaveSlotData(
      * @return updated {@link SaveSlotData}
      */
     public SaveSlotData withMetadata(SaveMetadata updatedMetadata) {
-        return new SaveSlotData(updatedMetadata, variables, scriptPosition, historyEntries, voiceBookmark);
+        return new SaveSlotData(updatedMetadata, variables, scriptPosition, historyEntries, voiceBookmark, activeMods);
     }
 
     /**

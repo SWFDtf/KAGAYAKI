@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 47] liveops und xr: Mod-Browser, signierter Feed, XR-Räume, Weltraum-Textbox, Komfort, Strahlmenü, Foveation (#5849, #5851, #6028, #6030–#6033)
+
+* **liveops/ui**: `ModBrowser` + `ModBrowserScreen`, `NewsFeed` (Ed25519) + `NewsFeedPanel`, Mod-Liste im Spielstand (`SaveModCompatibility`).
+* **xr**: `XrSpaces`, `XrTheaterPass`, `XrWorldTextbox`, `XrComfortPass`, `XrRayMenu`, `XrFoveationPass`; nur gegen `SimulatedXrRuntime` und Apple M3 geprüft.
+* Offen: `#5850` (Lade-Ablauf zeigt die Warnung noch nicht), `#6029` (im Headset nicht prüfbar).
+* Grenzen: nichts ist in Menüs oder Spielfluss eingebaut; `#6033` mit synthetischem Shader als Multi-Resolution-Rückfall, ohne `XR_FB_foveation`.
+
+---
+
 ## [P1-Welle 46] liveops: Ingest-Server, Statistik, Histogramme, Feature-Flags, Ereigniskalender, Mod-Sandbox, Mod-Konflikte (#5835, #5837–#5841, #5843, #5845)
 
 * **liveops**: `IngestServer`/`IngestPipeline`/`EventStore`, `TelemetryRecorder`, `SessionTimer`, `SceneFrameTimes`, `RemoteFlags` (+ `flag("name")`), `LiveEventSchedule`, `ModScriptRunner` (Fähigkeiten), `ModConflicts` + `ui.ModMenuScreen`; außerdem `ModOverlay`, `ModProvider`/`ModInstaller`, Workshop- und mod.io-Adapter. Neu erlaubt: `liveops → parser`, `ui → liveops`.

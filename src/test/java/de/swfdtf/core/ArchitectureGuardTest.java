@@ -95,7 +95,7 @@ class ArchitectureGuardTest {
             Map.entry("de.swfdtf.narrative", Set.of("de.swfdtf.parser", "de.swfdtf.math")),
             Map.entry("de.swfdtf.gameplay", Set.of("de.swfdtf.state", "de.swfdtf.math")),
             Map.entry("de.swfdtf.ai", Set.of("de.swfdtf.assets")),
-            Map.entry("de.swfdtf.xr", Set.of("de.swfdtf.core")),
+            Map.entry("de.swfdtf.xr", Set.of("de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.ui")),
             Map.entry("de.swfdtf.vfx", Set.of()),
             Map.entry("de.swfdtf.net", Set.of("de.swfdtf.core", "de.swfdtf.state", "de.swfdtf.math")),
             Map.entry("de.swfdtf.liveops", Set.of("de.swfdtf.core", "de.swfdtf.parser")),

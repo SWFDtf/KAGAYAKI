@@ -64,6 +64,7 @@ public final class SaveManager {
     private static final int FORMAT_VERSION = 1;
     private static final Pattern VALID_SLOT_ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}");
     private static final Type HISTORY_LIST_TYPE = new TypeToken<List<HistoryLog.HistoryEntry>>() { }.getType();
+    private static final Type SAVED_MOD_LIST_TYPE = new TypeToken<List<SaveSlotData.SavedMod>>() { }.getType();
     private static final Object STB_WRITE_LOCK = new Object();
     private static final Gson GSON = SaveValueCodec.createGson(false);
 
@@ -227,6 +228,9 @@ public final class SaveManager {
         if (data.voiceBookmark() != null) {
             root.add("voiceBookmark", GSON.toJsonTree(data.voiceBookmark()));
         }
+        if (!data.activeMods().isEmpty()) {
+            root.add("activeMods", GSON.toJsonTree(data.activeMods(), SAVED_MOD_LIST_TYPE));
+        }
 
         Path tempFile = Files.createTempFile(savesDir, "save-", ".tmp");
         boolean moved = false;
@@ -332,7 +336,11 @@ public final class SaveManager {
                     root.has("voiceBookmark") && !root.get("voiceBookmark").isJsonNull()
                             ? GSON.fromJson(root.get("voiceBookmark"), SaveSlotData.SavedVoiceBookmark.class)
                             : null;
-            return new SaveSlotData(metadata, variables, scriptPos, history, voiceBookmark);
+            List<SaveSlotData.SavedMod> activeMods =
+                    root.has("activeMods") && root.get("activeMods").isJsonArray()
+                            ? GSON.fromJson(root.get("activeMods"), SAVED_MOD_LIST_TYPE)
+                            : List.of();
+            return new SaveSlotData(metadata, variables, scriptPos, history, voiceBookmark, activeMods);
         } catch (SecurityException securityEx) {
             throw securityEx;
         } catch (RuntimeException e) {

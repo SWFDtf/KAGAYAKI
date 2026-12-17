@@ -1,5 +1,8 @@
 package de.swfdtf.xr;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -43,6 +46,7 @@ public final class SimulatedXrRuntime implements XrRuntime {
     private long lastDisplayTime;
     private int lossAfterFrames = -1;
     private int errors;
+    private XrPose headPose;
 
     /** Erzeugt eine Laufzeit ohne Instanz und Sitzung. */
     public SimulatedXrRuntime() {
@@ -175,10 +179,27 @@ public final class SimulatedXrRuntime implements XrRuntime {
     public List<XrView> locateViews(long sessionHandle, long displayTimeNanos) {
         checkSession(sessionHandle);
         require(begun, "XR_ERROR_SESSION_NOT_RUNNING", "locateViews außerhalb der Sitzung");
-        float headY = 1.6f + 0.01f * (float) Math.sin(displayTimeNanos / 1e9);
+        XrPose head = headPose != null ? headPose
+                : XrPose.at(0, 1.6f + 0.01f * (float) Math.sin(displayTimeNanos / 1e9), 0);
         return List.of(
-                new XrView(XrPose.at(-IPD / 2, headY, 0), new XrFov(-0.96f, 0.78f, 0.84f, -0.96f)),
-                new XrView(XrPose.at(IPD / 2, headY, 0), new XrFov(-0.78f, 0.96f, 0.84f, -0.96f)));
+                new XrView(eyePose(head, -IPD / 2), new XrFov(-0.96f, 0.78f, 0.84f, -0.96f)),
+                new XrView(eyePose(head, IPD / 2), new XrFov(-0.78f, 0.96f, 0.84f, -0.96f)));
+    }
+
+    /**
+     * Setzt eine feste Kopfpose im {@code STAGE}-Raum ({@code #6028}); ohne Aufruf steht der Kopf bei 1,6 m.
+     *
+     * @param pose Kopfpose oder {@code null} für das Standardverhalten
+     */
+    public void setHeadPose(XrPose pose) {
+        headPose = pose;
+    }
+
+    private static XrPose eyePose(XrPose head, float offset) {
+        Vector3f p = new Quaternionf(head.qx(), head.qy(), head.qz(), head.qw())
+                .transform(new Vector3f(offset, 0, 0))
+                .add(head.px(), head.py(), head.pz());
+        return new XrPose(p.x, p.y, p.z, head.qx(), head.qy(), head.qz(), head.qw());
     }
 
     @Override

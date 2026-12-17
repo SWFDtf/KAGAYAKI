@@ -35,6 +35,15 @@ public final class ModLibrary {
     }
 
     /**
+     * Mod-Wurzelverzeichnis, in das Pakete installiert werden.
+     *
+     * @return Wurzelverzeichnis
+     */
+    public Path root() {
+        return root;
+    }
+
+    /**
      * Installierte Mods, nach Verzeichnisname sortiert. Verzeichnisse ohne gültiges Manifest und Links fehlen.
      *
      * @return Mods

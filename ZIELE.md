@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.642** offene Ziele (`[ ]`) (**559** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.635** offene Ziele (`[ ]`) (**566** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 19 | 173 |
-| `[P1]` | 549 | 203 | 752 |
+| `[P1]` | 556 | 196 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.580** | **4.642** | **6.222** |
+| **Summe** | **1.587** | **4.635** | **6.222** |
 
 ## Legende
 
@@ -6065,9 +6065,9 @@
 - [ ] **#5846** `[P1]` `de.swfdtf.tools` — **Mod-SDK-Export `kagayaki mod-sdk`:** Erzeugt ein Paket mit API-Stubs, Beispielmods, Schema-Dateien und Dokumentation für ein konkretes Spiel. *Akzeptanz:* Ein Beispielmod baut mit dem SDK ohne Zugriff auf den Spielquellcode.
 - [ ] **#5847** `[P1]` `de.swfdtf.liveops` — **Steam-Workshop-Anbindung:** Lädt Mods über die Steamworks-UGC-Schnittstelle hoch, abonniert sie und hält installierte Versionen aktuell. *Akzeptanz:* Abonnierter Testmod erscheint nach Neustart aktiv im Mod-Menü.
 - [ ] **#5848** `[P1]` `de.swfdtf.liveops` — **mod.io-Anbindung als plattformneutrale Alternative:** Bindet mod.io für Plattformen ohne Workshop mit gleicher Mod-Schnittstelle an. *Akzeptanz:* Derselbe Mod lässt sich über beide Anbieter installieren.
-- [ ] **#5849** `[P1]` `de.swfdtf.liveops` — **Mod-Browser im Spiel:** Zeigt verfügbare Mods mit Vorschau, Bewertung, Größe und Installationsknopf direkt im Spiel. *Akzeptanz:* Installation eines Mods aus dem Browser erfolgt ohne Neustart des Spiels.
+- [x] **#5849** `[P1]` `de.swfdtf.liveops` — **Mod-Browser im Spiel:** Zeigt verfügbare Mods mit Vorschau, Bewertung, Größe und Installationsknopf direkt im Spiel. *Akzeptanz:* Installation eines Mods aus dem Browser erfolgt ohne Neustart des Spiels.
 - [ ] **#5850** `[P1]` `de.swfdtf.liveops` — **Mod-Liste im Spielstand:** Speichert aktive Mods samt Versionen im Spielstand und warnt beim Laden mit abweichender Mod-Liste. *Akzeptanz:* Laden eines Spielstands mit fehlendem Mod zeigt eine Warnung mit Mod-Namen.
-- [ ] **#5851** `[P1]` `de.swfdtf.liveops` — **Signierter Neuigkeiten-Feed im Hauptmenü:** Zeigt Ankündigungen aus einem signierten Feed mit lokalem Cache und ohne Tracking-Pixel. *Akzeptanz:* Feed ohne gültige Signatur wird nicht angezeigt.
+- [x] **#5851** `[P1]` `de.swfdtf.liveops` — **Signierter Neuigkeiten-Feed im Hauptmenü:** Zeigt Ankündigungen aus einem signierten Feed mit lokalem Cache und ohne Tracking-Pixel. *Akzeptanz:* Feed ohne gültige Signatur wird nicht angezeigt.
 - [ ] **#5852** `[P2]` `de.swfdtf.liveops` — **Gleichwertiger Erststart-Einwilligungsdialog:** Zeigt beim ersten Start Zustimmung und Ablehnung gleich groß und gleich prominent ohne vorausgewählte Optionen. *Akzeptanz:* UI-Test prüft identische Größe und Fokusreihenfolge beider Schaltflächen.
 - [ ] **#5853** `[P2]` `de.swfdtf.liveops` — **Einwilligungsprotokoll mit Textversion:** Speichert lokal Zeitpunkt, Kategorie und Version des Datenschutztexts jeder Zustimmung. *Akzeptanz:* Neue Datenschutztextversion fordert erneut zur Zustimmung auf.
 - [ ] **#5854** `[P2]` `de.swfdtf.liveops` — **Altersabfrage mit Jugendschutzprofil:** Deaktiviert Telemetrie und Community-Funktionen für Spieler unter dem konfigurierten Mindestalter. *Akzeptanz:* Angabe „15 Jahre“ deaktiviert alle optionalen Datenübertragungen.
@@ -6249,12 +6249,12 @@
 - [ ] **#6025** `[P0]` `de.swfdtf.ai` — **Herkunftskennzeichnung KI-erzeugter Inhalte `AiProvenance`:** Speichert für jedes KI-erzeugte oder -veränderte Asset Modell, Version, Zeitpunkt und Bearbeitungsart in der `.vmeta` und exportiert C2PA-Manifeste. *Akzeptanz:* Jedes KI-Asset trägt Herkunftsdaten; Export enthält ein prüfbares C2PA-Manifest.
 - [x] **#6026** `[P0]` `de.swfdtf.core` — **Engine-Kern `EngineKernel` für Version 3.0:** Ordnet Subsysteme in einem expliziten Lebenszyklus mit deklarierten Abhängigkeiten, Konstruktor-Injektion und definierter Start- und Stoppreihenfolge. *Akzeptanz:* Kerntest startet und stoppt 30 Subsysteme in topologischer Reihenfolge; Zyklus wird beim Start erkannt.
 - [x] **#6027** `[P0]` `docs` — **RFC-Prozess für KAGAYAKI 3.0:** Führt unter `docs/rfcs/` einen nummerierten Vorschlagsprozess mit Vorlage, Status und Entscheidungsprotokoll für große Architekturänderungen ein. *Akzeptanz:* Mindestens drei 3.0-RFCs liegen im Format der Vorlage mit Status vor.
-- [ ] **#6028** `[P1]` `de.swfdtf.xr` — **XR-Referenzräume und Neuzentrierung:** Unterstützt Stage-, Local- und View-Referenzräume und zentriert die Szene auf Wunsch neu. *Akzeptanz:* Neuzentrierung setzt die Bühne vor den Spieler, ohne die Szenenlogik zu beeinflussen.
+- [x] **#6028** `[P1]` `de.swfdtf.xr` — **XR-Referenzräume und Neuzentrierung:** Unterstützt Stage-, Local- und View-Referenzräume und zentriert die Szene auf Wunsch neu. *Akzeptanz:* Neuzentrierung setzt die Bühne vor den Spieler, ohne die Szenenlogik zu beeinflussen.
 - [ ] **#6029** `[P1]` `de.swfdtf.xr` — **Virtueller Kinomodus `XrTheaterMode`:** Zeigt bestehende 2D-VNs auf einer gekrümmten virtuellen Leinwand in einer ruhigen Umgebung ohne Projektänderung. *Akzeptanz:* Ein unverändertes 2D-Projekt läuft im Headset lesbar im Kinomodus.
-- [ ] **#6030** `[P1]` `de.swfdtf.xr` — **Weltverankerte Textbox mit Lesbarkeitsregeln:** Platziert die Textbox im Raum mit Mindestwinkelgröße der Schrift und Abstandsregeln für bequemes Lesen. *Akzeptanz:* Schrift erreicht in jeder Position mindestens die konfigurierte Winkelgröße.
-- [ ] **#6031** `[P1]` `de.swfdtf.xr` — **Komfortoptionen für XR:** Bietet Bewegungsvignette, Ruckdrehung, Bewegungsreduktion und feste Horizontlinie als Einstellungen. *Akzeptanz:* Aktivierte Vignette verengt das Sichtfeld bei Kamerabewegung messbar.
-- [ ] **#6032** `[P1]` `de.swfdtf.xr` — **Blickstrahl-Interaktion für Auswahlmenüs:** Wählt Menüoptionen per Zeigestrahl mit Hervorhebung und Bestätigung, unabhängig vom Eingabegerät. *Akzeptanz:* Auswahlmenü lässt sich im Simulator vollständig per Strahl bedienen.
-- [ ] **#6033** `[P1]` `de.swfdtf.xr` — **Foveated Rendering über OpenXR-Erweiterungen:** Nutzt feste oder blickgesteuerte Foveation über verfügbare Erweiterungen zur Entlastung der GPU. *Akzeptanz:* GPU-Zeit sinkt bei aktivierter Foveation um mindestens 20 %.
+- [x] **#6030** `[P1]` `de.swfdtf.xr` — **Weltverankerte Textbox mit Lesbarkeitsregeln:** Platziert die Textbox im Raum mit Mindestwinkelgröße der Schrift und Abstandsregeln für bequemes Lesen. *Akzeptanz:* Schrift erreicht in jeder Position mindestens die konfigurierte Winkelgröße.
+- [x] **#6031** `[P1]` `de.swfdtf.xr` — **Komfortoptionen für XR:** Bietet Bewegungsvignette, Ruckdrehung, Bewegungsreduktion und feste Horizontlinie als Einstellungen. *Akzeptanz:* Aktivierte Vignette verengt das Sichtfeld bei Kamerabewegung messbar.
+- [x] **#6032** `[P1]` `de.swfdtf.xr` — **Blickstrahl-Interaktion für Auswahlmenüs:** Wählt Menüoptionen per Zeigestrahl mit Hervorhebung und Bestätigung, unabhängig vom Eingabegerät. *Akzeptanz:* Auswahlmenü lässt sich im Simulator vollständig per Strahl bedienen.
+- [x] **#6033** `[P1]` `de.swfdtf.xr` — **Foveated Rendering über OpenXR-Erweiterungen:** Nutzt feste oder blickgesteuerte Foveation über verfügbare Erweiterungen zur Entlastung der GPU. *Akzeptanz:* GPU-Zeit sinkt bei aktivierter Foveation um mindestens 20 %.
 - [ ] **#6034** `[P1]` `de.swfdtf.xr` — **Passthrough-Mixed-Reality-Modus:** Blendet Figuren und Textbox über die reale Umgebung per Passthrough-Ebene ein. *Akzeptanz:* Figur erscheint im Passthrough-Simulator mit transparentem Hintergrund.
 - [ ] **#6035** `[P1]` `de.swfdtf.ai` — **Lokale Sprachmodell-Laufzeit `LocalLlmRuntime`:** Bindet quantisierte GGUF-Modelle über eine native Brücke an und führt sie vollständig offline aus. *Akzeptanz:* Ein 7B-Modell liefert auf Testhardware mindestens 10 Token pro Sekunde ohne Netzwerk.
 - [ ] **#6036** `[P1]` `de.swfdtf.ai` — **Dialog-Entwurfsassistent im Studio:** Schlägt alternative Formulierungen und Fortsetzungen für markierte Zeilen vor; übernommen wird nur, was der Autor ausdrücklich bestätigt. *Akzeptanz:* Vorschlag erscheint als Diff und ändert die Datei erst nach Bestätigung.

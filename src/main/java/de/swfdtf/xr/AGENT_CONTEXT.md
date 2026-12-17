@@ -16,6 +16,14 @@ XR-Schicht von KAGAYAKI (P0-Welle 26, `#6023`, `#6024`):
   getrennten Projektionsmatrizen je Auge (`projectionFromFov` nach OpenXR `XrMatrix4x4f_CreateProjectionFov`,
   `viewFromPose`); Rückfall `PER_EYE` verdoppelt die Draw-Calls. Grafik über die SPI `StereoRenderBackend`;
   `HeadlessStereoBackend` zählt Draw-Calls und führt die Vertex-Stufe je Pfad auf der CPU aus.
+- **Referenzräume (`#6028`)**: `XrSpaces` (`STAGE`/`LOCAL`/`VIEW`); die Neuzentrierung ändert nur die Abbildung
+  Szene↔Tracking (Gierwinkel, Bodenposition), nie den Szenenzustand.
+- **Kinomodus (`#6029`)**: `XrTheaterMode`/`XrTheaterPass` zeigen das fertige 2D-Bild auf einer gekrümmten Leinwand.
+  Nicht in die Anwendung eingebaut, nicht im echten Headset geprüft.
+- **Textbox (`#6030`)**: `XrWorldTextbox` bemisst die Versalhöhe (0,7 Geviert) für beide Augen bis in die Ecken.
+- **Komfort (`#6031`)**: `XrComfort` (Vignette, Ruckdrehung, Bewegungsreduktion, Horizont) und `XrComfortPass`.
+- **Strahlauswahl (`#6032`)**: `XrRayMenu` mit `XrMenuTarget`; `XrChoiceMenuTarget` bindet `ui.ChoiceMenuScreen`.
+- **Foveation (`#6033`)**: `XrFoveationPass` als Multi-Resolution-Rückfall; kein `XR_FB_foveation`-Pfad.
 
 Kein natives OpenXR-Binding (LWJGL `lwjgl-openxr` ist keine Abhängigkeit) und kein GL-Backend für Multiview:
 beides gehört hinter `XrRuntime` bzw. `StereoRenderBackend`. Nicht in `EngineApplication` verdrahtet. Nicht
@@ -23,7 +31,9 @@ thread-sicher; alles läuft auf dem Frame-Thread.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`FrameDriver`) in `XrSession`.
-- Externe Bibliotheken: keine (nur `java.base`).
+- `de.swfdtf.math` (`Rect2f`) in `XrMenuTarget`, `XrChoiceMenuTarget`, `XrRayMenu`.
+- `de.swfdtf.ui` (`ChoiceMenuScreen`, `TextButton`) in `XrChoiceMenuTarget`.
+- Externe Bibliotheken: JOML, LWJGL-OpenGL (GL-Durchgänge); beide bereits Projektabhängigkeiten.
 
 ## Enthaltene Typen
 
@@ -46,6 +56,22 @@ thread-sicher; alles läuft auf dem Frame-Thread.
 | `StereoRenderBackend` | `interface` | Grafik-SPI (Durchgang, Ebene, View-Projection-Uniforms, Draw-Call) (`#6024`). |
 | `HeadlessStereoBackend` | `final class` | Headless Referenz-Backend: zählt Draw-Calls, CPU-Vertex-Stufe je Pfad, NDC je Ebene (`#6024`). |
 | `StereoRenderer` | `final class` | Stereo-Renderpfad mit Pfadwahl/Rückfall und Matrix-Hilfen (`#6024`). |
+| `XrReferenceSpace` | `enum` | `STAGE`, `LOCAL`, `VIEW` (`#6028`). |
+| `XrSpaces` | `final class` | Referenzräume, Neuzentrierung, Szenen-Ansichten (`#6028`). |
+| `XrTheaterMode` | `final class` | Geometrie und Schriftwinkel der gekrümmten Leinwand (`#6029`). |
+| `XrTheaterPass` | `final class` | GL: 2D-Bild übernehmen und je Auge auf die Leinwand zeichnen (`#6029`). |
+| `XrReadingRules` | `record` | Mindestwinkel und Abstandsbereich (`#6030`). |
+| `XrTextboxLayout` | `record` | Pose, Größe, Schriftgröße, Abstand (`#6030`). |
+| `XrWorldTextbox` | `final class` | Weltverankerte, zum Kopf gerichtete Textbox (`#6030`). |
+| `XrComfortSettings` | `record` | Komforteinstellungen (`#6031`). |
+| `XrComfortFrame` | `record` | Wirksames Kamera-Rig und Vignettenöffnung (`#6031`). |
+| `XrComfort` | `final class` | Komfortlogik je Frame und Horizontlinie (`#6031`). |
+| `XrComfortPass` | `final class` | GL: Vignette und Horizontlinie (`#6031`). |
+| `XrGlPrograms` | `final class` | Paketintern: Shader übersetzen (`#6029`, `#6031`). |
+| `XrMenuTarget` | `interface` | Per Strahl bedienbare Menüfläche (`#6032`). |
+| `XrChoiceMenuTarget` | `final class` | Adapter für `ui.ChoiceMenuScreen` (`#6032`). |
+| `XrRayMenu` | `final class` | Strahltreffer, Hervorhebung, Bestätigung per Taste oder Verweilen (`#6032`). |
+| `XrFoveationPass` | `final class` | GL: feste/blickgeführte Foveation (`#6033`). |
 
 ## Öffentliche API-Signaturen
 
@@ -114,6 +140,33 @@ public List<float[]> layerVertices(int layer); long drawCalls(); long passes()
 public enum StereoMode { MONO, MULTIVIEW, LAYERED, PER_EYE }
 public record StereoMesh(int id, float[] positions)                 // vertexCount()
 public record StereoFrameStats(StereoMode mode, int drawCalls, int passes, int viewCount)
+```
+
+### Referenzräume, Textbox, Komfort (#6028, #6030, #6031)
+```java
+public XrSpaces(float stageDistance, float eyeHeight); void recenter(XrPose headInStage)
+    XrPose locate(XrPose poseInStage, XrPose headInStage, XrReferenceSpace space)
+    XrPose toScene(XrPose poseInStage); List<XrView> toScene(List<XrView> stageViews)
+public void SimulatedXrRuntime.setHeadPose(XrPose pose)
+public XrWorldTextbox(XrReadingRules rules, XrPose anchor, float widthEm, float heightEm)
+    XrTextboxLayout layout(XrPose head)
+public XrComfort(XrComfortSettings settings)
+    XrComfortFrame update(XrPose rig, Vector3f shake, float turnStick, float seconds)
+    static float[] horizonLine(XrPose eye)
+public XrComfortPass(); void render(XrFov fov, float apertureDegrees, float[] horizon)
+```
+
+### Kinomodus, Strahlauswahl, Foveation (#6029, #6032, #6033)
+```java
+public XrTheaterMode(int sourceWidth, int sourceHeight, float radius, float arcDegrees)
+    Vector3f pointAt(float x, float y); float[] vertices(); double capAngleDegrees(float fontPixels)
+public XrTheaterPass(XrTheaterMode mode); void capture(int width, int height); void render(XrView eye)
+public XrRayMenu(XrPose panel, float widthMeters, XrMenuTarget target, double dwellSeconds)
+    int update(XrPose aim, boolean confirm, double seconds); int hovered()
+public XrChoiceMenuTarget(ChoiceMenuScreen screen, float width, float height)
+public XrFoveationPass(int width, int height, float foveaFraction, float peripheryScale)
+    void render(Runnable scene, int targetFramebuffer, float gazeU, float gazeV)
+    int[] foveaRect(float gazeU, float gazeV)
 ```
 
 ## Architektur-Hinweise
