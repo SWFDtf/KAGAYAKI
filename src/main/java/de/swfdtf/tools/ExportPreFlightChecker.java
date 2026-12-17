@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.swfdtf.ai.PlaceholderAudit;
 import de.swfdtf.core.ProjectDescriptor;
 
 import java.io.IOException;
@@ -115,6 +116,7 @@ public final class ExportPreFlightChecker {
         checkLinter(normalizedRoot, checks);
         checkAssetsDirectory(normalizedRoot, checks);
         checkTranslationsDirectory(normalizedRoot, checks);
+        checkPlaceholderMedia(normalizedRoot, checks);
 
         return buildReport(checks);
     }
@@ -272,6 +274,41 @@ public final class ExportPreFlightChecker {
                     "Assets Directory",
                     CheckStatus.PASS,
                     "Found " + fileCount + " asset file(s) under assets/"
+            ));
+        }
+    }
+
+    private static void checkPlaceholderMedia(Path projectRoot, List<CheckItem> checks) {
+        List<PlaceholderAudit.Finding> findings;
+        try {
+            findings = PlaceholderAudit.scan(projectRoot);
+        } catch (IOException e) {
+            checks.add(new CheckItem(
+                    "KI-Platzhalter",
+                    CheckStatus.FAIL,
+                    "Platzhalter-Prüfung fehlgeschlagen: " + e.getMessage()
+            ));
+            return;
+        }
+        long errors = findings.stream().filter(f -> f.severity() == PlaceholderAudit.Severity.ERROR).count();
+        long warnings = findings.size() - errors;
+        if (errors > 0) {
+            checks.add(new CheckItem(
+                    "KI-Platzhalter",
+                    CheckStatus.FAIL,
+                    errors + " Platzhalterstimme(n) ohne Ersatz; Release blockiert"
+            ));
+        } else if (warnings > 0) {
+            checks.add(new CheckItem(
+                    "KI-Platzhalter",
+                    CheckStatus.WARN,
+                    warnings + " Platzhalterbild(er) ohne Ersatz"
+            ));
+        } else {
+            checks.add(new CheckItem(
+                    "KI-Platzhalter",
+                    CheckStatus.PASS,
+                    "Keine KI-Platzhalter ohne Ersatz"
             ));
         }
     }

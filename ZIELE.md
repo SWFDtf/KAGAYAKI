@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.668** offene Ziele (`[ ]`) (**533** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.665** offene Ziele (`[ ]`) (**536** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 19 | 173 |
-| `[P1]` | 523 | 229 | 752 |
+| `[P1]` | 526 | 226 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.554** | **4.668** | **6.222** |
+| **Summe** | **1.557** | **4.665** | **6.222** |
 
 ## Legende
 
@@ -6261,12 +6261,12 @@
 - [x] **#6037** `[P1]` `de.swfdtf.ai` — **Prüfung der Figurenstimme:** Vergleicht neue Dialogzeilen mit dem etablierten Sprachstil einer Figur und markiert Abweichungen. *Akzeptanz:* Zeile mit deutlich abweichendem Ton wird mit Begründung markiert.
 - [ ] **#6038** `[P1]` `de.swfdtf.ai` — **KI-Lektorat für Rechtschreibung und Stil:** Prüft Skripttexte auf Rechtschreibung, Grammatik und Wiederholungen mit annehmbaren Korrekturvorschlägen. *Akzeptanz:* Testskript mit zehn eingebauten Fehlern ergibt mindestens neun Treffer.
 - [ ] **#6039** `[P1]` `de.swfdtf.ai` — **Glossargestützte Übersetzungsvorschläge:** Erzeugt Übersetzungsentwürfe, die Projektglossar und Figurennamen einhalten und als Entwurf markiert werden. *Akzeptanz:* Alle Glossarbegriffe erscheinen in Entwürfen in der vorgegebenen Übersetzung.
-- [ ] **#6040** `[P1]` `de.swfdtf.ai` — **Versionierte Prompt-Vorlagen `PromptTemplate`:** Verwaltet Prompts als versionierte Dateien mit Platzhaltern, Modellbindung und Änderungsverlauf. *Akzeptanz:* Änderung einer Vorlage erzeugt eine neue Version; alte Ergebnisse bleiben ihr zugeordnet.
-- [ ] **#6041** `[P1]` `de.swfdtf.ai` — **Kontextzusammenstellung aus Projektwissen:** Stellt Lore, Figurenbögen und vorangehende Szenen innerhalb des Kontextbudgets priorisiert für Anfragen zusammen. *Akzeptanz:* Zusammengestellter Kontext überschreitet nie das Modellbudget und enthält die aktuelle Szene.
+- [x] **#6040** `[P1]` `de.swfdtf.ai` — **Versionierte Prompt-Vorlagen `PromptTemplate`:** Verwaltet Prompts als versionierte Dateien mit Platzhaltern, Modellbindung und Änderungsverlauf. *Akzeptanz:* Änderung einer Vorlage erzeugt eine neue Version; alte Ergebnisse bleiben ihr zugeordnet.
+- [x] **#6041** `[P1]` `de.swfdtf.ai` — **Kontextzusammenstellung aus Projektwissen:** Stellt Lore, Figurenbögen und vorangehende Szenen innerhalb des Kontextbudgets priorisiert für Anfragen zusammen. *Akzeptanz:* Zusammengestellter Kontext überschreitet nie das Modellbudget und enthält die aktuelle Szene.
 - [ ] **#6042** `[P1]` `de.swfdtf.ai` — **Token- und Kostenbudget pro Projekt:** Begrenzt Verbrauch je Projekt und Monat und zeigt Verbrauch je Funktion an. *Akzeptanz:* Überschreiten des Budgets blockiert weitere Cloud-Anfragen mit Hinweis.
 - [ ] **#6043** `[P1]` `de.swfdtf.ai` — **Automatischer KI-Hinweis im Abspann:** Erzeugt aus Herkunftsdaten einen Abschnitt im Abspann, der KI-unterstützte Inhalte transparent benennt. *Akzeptanz:* Projekt mit KI-Assets enthält den Hinweis automatisch im Abspann.
 - [ ] **#6044** `[P1]` `de.swfdtf.ai` — **Datenhoheit gegenüber Cloud-Modellen:** Sendet Projektdaten nur an freigegebene Anbieter mit deaktivierter Trainingsnutzung und protokolliert jede Übertragung. *Akzeptanz:* Übertragungsprotokoll listet jede Anfrage mit Anbieter und Datenumfang.
-- [ ] **#6045** `[P1]` `de.swfdtf.ai` — **Kapitelzusammenfassungen für Autoren:** Erzeugt Zusammenfassungen von Kapiteln und Zweigen als Übersicht für große Projekte. *Akzeptanz:* Zusammenfassung nennt alle in der Szene auftretenden Figuren korrekt.
+- [x] **#6045** `[P1]` `de.swfdtf.ai` — **Kapitelzusammenfassungen für Autoren:** Erzeugt Zusammenfassungen von Kapiteln und Zweigen als Übersicht für große Projekte. *Akzeptanz:* Zusammenfassung nennt alle in der Szene auftretenden Figuren korrekt.
 - [ ] **#6046** `[P1]` `de.swfdtf.ai` — **Lokale Platzhalter-Sprachausgabe:** Erzeugt mit lokalen TTS-Modellen temporäre Stimmen für Prototypen, deutlich als Platzhalter gekennzeichnet. *Akzeptanz:* Platzhalterstimmen werden beim Release-Build ohne Ersatz als Fehler gemeldet.
 - [ ] **#6047** `[P1]` `de.swfdtf.ai` — **Storyboard-Platzhalterbilder:** Erzeugt lokal grobe Szenenskizzen für frühe Entwürfe mit Herkunftskennzeichnung. *Akzeptanz:* Release-Build meldet verbliebene Platzhalterbilder als Warnung.
 - [x] **#6048** `[P1]` `de.swfdtf.core` — **Cloud-Streaming-Host `CloudStreamHost`:** Rendert das Spiel headless auf einem Server und überträgt Bild und Ton per WebRTC an einen Browser-Client. *Akzeptanz:* Testsitzung läuft im Browser mit unter 80 ms Ende-zu-Ende-Latenz im LAN.

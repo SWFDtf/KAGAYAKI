@@ -85,6 +85,12 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `AiEditKind` | `enum` | `GENERATED`/`MODIFIED` mit C2PA-Aktion und IPTC-`digitalSourceType` (`#6025`). |
 | `AiProvenance` | `record` | Herkunftsdaten in der `.vmeta` (`applyTo`, `from`, `recordFor`, `writeAsset`) (`#6025`). |
 | `C2paManifest` (+ `Verification`) | `final class` / `record` | Export und Prüfung signierter C2PA-JSON-Manifeste (`#6025`). |
+| `PromptTemplate` (+ `Version`, `Run`) | `final class` / `record` | Versionierte Prompt-Vorlage mit `{{name}}`-Platzhaltern und Modellbindung; Änderung erzeugt neue Version, Ergebnisse behalten ihre Version (`#6040`). |
+| `ContextAssembler` (+ `Kind`, `Item`, `Result`) | `final class` / `enum` / `record` | Kontextzusammenstellung innerhalb des Token-Budgets; aktuelle Szene zuerst, Schätzung `ceil(Zeichen/4)` (`#6041`). |
+| `AiUsageLedger` (+ `Budget`, `Usage`) | `final class` / `record` | Monatsbudget je Projekt (Tokens, Mikro-Kosten), Verbrauch je Funktion; ohne Budget keine Cloud-Anfrage (`#6042`). |
+| `CloudRequestGuard` (+ `Approval`) | `final class` / `record` | Dekorator für Cloud-Anbieter: Freigabe mit Trainingsnutzung aus, Budgetprüfung, Protokoll je Anfrage (`#6042`, `#6044`). |
+| `TransmissionLog` (+ `Entry`, `Outcome`) | `final class` / `record` / `enum` | Übertragungsprotokoll mit Anbieter und Datenumfang, auch für blockierte Anfragen (`#6044`). |
+| `AiCreditsSection` | `final class` | Abspann-Zeilen KI-unterstützter Assets aus `.vmeta`-Sidecars eines Projekts (`#6043`). |
 | `BtParallelPolicy` | `enum` | `REQUIRE_ONE`, `REQUIRE_ALL` (`#4429`). |
 | `BtAbortPolicy` | `enum` | `NONE`, `SELF`, `LOWER_PRIORITY`, `BOTH` (`#4430`). |
 | `BtBlackboardCondition` | `record` | Schlüssel + Prädikat des Bedingungs-Dekorators (`#4430`). |
@@ -131,6 +137,10 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `SquadAttackCoordinator` (+ `AttackKind`, `Role`) | `final class` / `enum` | Token-Budget für Nah- und Fernkampf, Rollen Angriff, Flanke, Warten (`#4442`). |
 | `WallSegment` | `record` | Wandsegment der Ebene für die Steuerung (`#4449`). |
 | `SteeringController` | `final class` | Pfadfolge, Ankunftsbremse, RVO2 über `OrcaSimulator`, Wand-Gleitprojektion (`#4449`). |
+| `StorySummarizer` (+ `Summary`, `SceneSummary`) | `final class` / `record` | Regelbasierte Kapitel- und Zweigzusammenfassung; Figuren nur bei `define … = Character(…)` und Sprechen oder `show`, Anzeigenamen, Erzähler ausgeschlossen (`#6045`). |
+| `PlaceholderKind` | `enum` | `VOICE` (Fehler im Release-Build), `STORYBOARD_IMAGE` (Warnung) (`#6046`, `#6047`). |
+| `PlaceholderMedia` | `final class` | Lokale Platzhalter-Sprachausgabe (WAV) und Storyboardbilder (PPM), Marke `ai.placeholder.*` im Sidecar (`#6046`, `#6047`). |
+| `PlaceholderAudit` (+ `Finding`, `Severity`) | `final class` / `record` / `enum` | Verbliebene Platzhalter per SHA-256-Vergleich; wird vom `ExportPreFlightChecker` ausgewertet (`#6046`, `#6047`). |
 
 ## Öffentliche API-Signaturen
 
@@ -287,6 +297,19 @@ public static String export(byte[] assetBytes, String format, String title, AiPr
                             KeyPair signer, String keyId) throws GeneralSecurityException
 public static Verification verify(String manifestJson, byte[] assetBytes, PublicKey trustedKey)
 public record Verification(boolean valid, List<String> problems)
+```
+
+### `PromptTemplate` / `ContextAssembler` / `AiUsageLedger` / `CloudRequestGuard` / `TransmissionLog` / `AiCreditsSection`
+```java
+public PromptTemplate(String id, String body, String modelBinding); int revise(String body, String modelBinding)
+public Run render(int version, Map<String, String> values); Run renderCurrent(Map<String, String> values)
+public Result assemble(List<Item> items, int tokenBudget)  // genau eine CURRENT_SCENE
+public void setBudget(String projectId, Budget budget); void requireCapacity(String projectId, YearMonth month, long tokens)
+public Usage record(String projectId, YearMonth month, String function, long tokens)
+public CloudRequestGuard(AiProvider delegate, Approval approval, String projectId, AiUsageLedger ledger,
+                         TransmissionLog log, Supplier<YearMonth> month)
+public Entry record(String projectId, String providerId, String capability, String dataScope, Outcome outcome)
+public static List<String> lines(Map<String, AssetMeta> assetsByPath); static List<String> scanProject(Path root)
 ```
 
 ## Architektur-Hinweise

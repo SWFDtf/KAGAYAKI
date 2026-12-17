@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 43] ai: Prompt-Vorlagen, Kontextbudget, Zusammenfassungen (#6040, #6041, #6045)
+
+* **ai**: `PromptTemplate` (Versionen nur im Speicher), `ContextAssembler` (Tokenschätzung Zeichen/4), `StorySummarizer` (regelbasiert). Außerdem vorhanden: `AiUsageLedger`, `CloudRequestGuard`, `TransmissionLog`, `AiCreditsSection`, `PlaceholderMedia`/`PlaceholderAudit` (Release-Vorabprüfung in `ExportPreFlightChecker`).
+* Offen: `#6042`/`#6044` (`CloudRequestGuard` ist noch nicht in `AiProviderRegistry` eingehängt, Anfragen können daran vorbeigehen), `#6043` (Abspann-Bildschirm nicht angeschlossen), `#6046`/`#6047` (Platzhalter nur als Sinuston bzw. Farbblöcke; lokale TTS-/Bildmodelle fehlen).
+
+---
+
 ## [P1-Welle 42] ai: Sicht- und Gehör-Sensorik, Gedächtnis, Tagesplan, Squad-Tokens, Steering, KI-LOD, Figurenstimme (#4438–#4442, #4449, #4450, #6037)
 
 * **ai**: `PerceptionSightSensor`, `AuditorySensor`, `EpisodicMemory`, `DailyScheduler`, `FactionMatrix`/`SquadAttackCoordinator`, `SteeringController`, `AiLodBudgeter` (800 NPCs: 18,8 ms ohne, p99 1,2 ms mit LOD), `CharacterVoiceChecker` (regelbasiert). `tools` darf jetzt `ai` importieren.
