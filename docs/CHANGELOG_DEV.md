@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 40] gameplay: Farm-Uhr, Grid-Inventar, Ausrüstung, Stacks, Überladung, Stat-Kurven, Buffs, Ressourcen-Pools, Schadenstypen, Damage-Pipeline, Status-Effekte, Hitboxen (#3041, #4028–#4038)
+
+* **gameplay**: `FarmSimClock`, `GridInventory`, `EquipmentLoadout`, `EncumbranceSystem`, `StatCurve`/`StatCurveRegistry` (JMH ≈ 6 ns/op), `BuffManager`, `ResourcePools`, `DamageTypeMatrix`, `DamagePipeline`, `StatusEffectBoard`, `AttackFrameTimeline`/`AttackFrameEvaluator`.
+* Entscheidung (Nutzer): immune Treffer (Faktor 0) ergeben in `DamagePipeline` 0 Schaden, der `minDamage` aus `#4036` gilt für sie nicht.
+* Grenzen: Status-Hooks sind noch nicht in `CombatEngine` verdrahtet; in `FarmSimClock` haben die Tageszeit-Segmente noch keine Wirkung und Ausdauer kostet nur das Gießen.
+
+---
+
 ## [P1-Welle 39] narrative/gameplay: Beziehungs-Schwellen, Countdown, Interrupts, Kreuzverhör, Hot-Reload-Abgleich, Fraktionsruf, Quest-Tracker, Taktik-Gitter, Beweis-Graph, Plattformer, Koop-Splitscreen, Kartenkampf (#4241–#4243, #4245, #4246, #4248, #3029, #3031, #3033, #3035, #3037, #3039)
 
 * **narrative**: `RelationshipThresholdBus`, `CountdownBinding`, `InterruptPriorityArbiter`, `CrossExaminationController`, `NarrativeHotReloadReconciler` (+ `ScriptRuntime.relocateExecution`), `FactionReputationGraph`.

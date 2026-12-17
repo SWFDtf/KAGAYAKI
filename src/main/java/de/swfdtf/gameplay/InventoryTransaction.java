@@ -37,6 +37,20 @@ public interface InventoryTransaction extends AutoCloseable {
     boolean split(int slot, int amount);
 
     /**
+     * Führt den Stapel aus {@code from} in {@code to} zusammen, soweit er bis {@code maxStack} passt ({@code #4030}).
+     * Nur Stapel mit gleicher Definition, Haltbarkeit und Daten ({@link ItemInstance#stacksWith}) werden verbunden;
+     * der Rest bleibt im Quell-Slot. Die Standardimplementierung unterstützt das nicht.
+     *
+     * @param from Quell-Slot
+     * @param to   Ziel-Slot
+     * @return {@code true}, wenn mindestens ein Stück übertragen wurde; sonst unverändert
+     * @throws UnsupportedOperationException wenn die Implementierung Zusammenführen nicht unterstützt
+     */
+    default boolean merge(int from, int to) {
+        throw new UnsupportedOperationException("merge wird von dieser Transaktion nicht unterstützt");
+    }
+
+    /**
      * Prüft, ob die Transaktion übernommen werden kann (keine konkurrierende Änderung seit {@code begin}).
      *
      * @return {@code true}, wenn {@link #commit()} gelingen wird

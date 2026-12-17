@@ -181,6 +181,28 @@ public final class SlotInventory implements InventoryContainer {
         }
 
         @Override
+        public boolean merge(int from, int to) {
+            requireOpen();
+            if (from == to || from < 0 || to < 0 || from >= working.length || to >= working.length) {
+                return false;
+            }
+            ItemInstance src = working[from];
+            ItemInstance dst = working[to];
+            if (src == null || dst == null || !dst.stacksWith(src)) {
+                return false;
+            }
+            int moved = Math.min(dst.definition().maxStack() - dst.count(), src.count());
+            if (moved <= 0) {
+                return false;
+            }
+            ItemInstance[] next = working.clone();
+            next[to] = dst.withCount(dst.count() + moved);
+            next[from] = src.count() == moved ? null : src.withCount(src.count() - moved);
+            working = next;
+            return true;
+        }
+
+        @Override
         public boolean prepare() {
             requireOpen();
             return version == baseVersion;

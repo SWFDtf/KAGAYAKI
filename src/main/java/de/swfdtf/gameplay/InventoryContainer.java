@@ -136,6 +136,24 @@ public interface InventoryContainer {
     }
 
     /**
+     * Führt kompatible Stapel aus {@code from} in {@code to} zusammen, bis {@code maxStack} erreicht ist
+     * ({@code #4030}).
+     *
+     * @param from Quell-Slot
+     * @param to   Ziel-Slot
+     * @return {@code true}, wenn etwas übertragen wurde
+     */
+    default boolean mergeSlots(int from, int to) {
+        try (InventoryTransaction tx = begin()) {
+            if (!tx.merge(from, to) || !tx.prepare()) {
+                return false;
+            }
+            tx.commit();
+            return true;
+        }
+    }
+
+    /**
      * Überträgt atomar {@code count} Stück in ein anderes Inventar (Zwei-Phasen-Commit). Passt nicht alles ins Ziel,
      * werden beide Seiten zurückgerollt.
      *

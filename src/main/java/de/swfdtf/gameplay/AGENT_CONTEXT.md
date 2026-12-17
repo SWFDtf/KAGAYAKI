@@ -33,6 +33,23 @@ Gameplay-Kernsysteme (P0-Welle 13, `#4022`–`#4025`, `#4027`); `#4026` (Quest-D
   `CoopSplitScreenDirector` mit `Camera2D` (`#3037`, noch nicht an Renderer/Studio angebunden), `CardCombatEngine`
   (`#3039`).
 
+- **Buffs, Pools, Schaden, Status, Hitboxen (P1-Welle 40, Ziele `#4033`–`#4038`)**: `BuffManager` mit temporären
+  `StatusModifier` (Sekunden oder Runden, `StackPolicy`, `DispelCategory`) über `StatContainer`-Quellen;
+  `ResourcePools` (Schild vor HP, Overflow-Routing, bedingte Regeneration); `DamageTypeMatrix` (Schwäche 1,5×,
+  Resistenz 0,5×, Immunität 0×, Absorption −1× mit Heilung bis MaxHP); `DamagePipeline` mit den Phasen
+  `BASE_POWER` bis `FINAL_CLAMP` und `DamageBreakdown`; `StatusEffectBoard` (`Burn`, `Bleed`, `Stun`, `Sleep`,
+  `Silence`, Hooks `onTurnStart` und `onDamageTaken`); `AttackFrameTimeline` mit `AttackFrameEvaluator` und
+  `CollisionShape` (AABB und Kreis) gegen `Hurtbox`en.
+
+- **Farm, Raster, Ausrüstung, Stapel, Gewicht, Kurven (P1-Welle 40, Agent A, Ziele `#3041`, `#4028`–`#4032`)**:
+  `FarmSimClock` (Tageszeit-Segmente, Ausdauer, Bewässerung je Tag, Regentage bewässern alle Felder; ungegossene
+  Felder pausieren genau einen Tag; `FarmingTickSubsystem` bleibt unverändert); `GridInventory` (Rechteck-Packing mit
+  Rotation, Verschieben und `findFirstFit`); `SlotInventory.merge` bzw. `InventoryContainer.mergeSlots` (Zusammenführen
+  nur bei gleicher Definition, Haltbarkeit und Daten, bis `maxStack`); `EquipmentLoadout` (Slots mit Tag-Prüfung,
+  Boni mit Herkunft `equip:<SLOT>:<uuid>`); `EncumbranceSystem` (`ENCUMBERED` über 75 %, `OVERBURDENED` strikt über
+  100 % der Tragekapazität, Debuffs auf `MoveSpeed` und `Evasion`); `StatCurve` (Polynom, Exponential, Lookup-Tabelle
+  über Level 1–99 als dichtes Array mit O(1)-Zugriff) und `StatCurveRegistry`.
+
 Nicht thread-sicher (Ausnahme: `ItemRegistry`). Noch keine Anbindung an vJava-Skriptbefehle, ECS-Komponenten oder UI
 (Genre-Module werden aus `@->{ }<<`-Blöcken über eine im State abgelegte `GenreSubsystemRegistry` angesprochen; ein
 eigener DSL-Befehl existiert noch nicht).
@@ -93,6 +110,30 @@ eigener DSL-Befehl existiert noch nicht).
 | `Camera2D` | `final class` | Mittelpunkt und Zoom (`lookAt`, `setZoom`). |
 | `CoopSplitScreenDirector` | `final class` | Zwei Viewports/Kameras und strikter Input-Router (`follow`, `viewport`, `assign`, `dispatch`, `actions`); `Player`, `Split`, `Profile`, `Viewport`, `Action`, `DeviceKind`. |
 | `CardCombatEngine` | `final class` | Deckbuilder-Kampf mit vier Zonen und Status-Pipeline (`play`, `endTurn`); `Card`, `Effect` (`Damage`, `Apply`, `Draw`, `Discard`, `Exhaust`, `Create`), `Pile`, `Status`, `Side`, `Outcome`. |
+| `BuffManager` | `final class` | Buff-/Debuff-Manager über `StatContainer` mit Laufzeit, Stapelregeln und Dispel (`apply`, `tick`, `endRound`, `dispel`, `count`, `activeCount`). |
+| `StatusModifier` | `record` | Temporärer Stat-Modifier (`id`, `stat`, `layer`, `value`, `duration`, `unit`, `tags`, `policy`). |
+| `DurationUnit` | `enum` | `SECONDS`, `ROUNDS`. |
+| `StackPolicy` | `enum` | `REFRESH`, `STACK_INTENSITY`, `INDEPENDENT`. |
+| `DispelCategory` | `enum` | `MAGIC`, `POISON`, `CURSE`. |
+| `ResourcePools` | `final class` | Pools mit Absorptionsreihenfolge, Overflow-Ziel und bedingter Regeneration (`define`, `damage`, `restore`, `tick`); `RegenRule`. |
+| `DamageType` | `enum` | `PHYSICAL`, `FIRE`, `ICE`, `LIGHTNING`, `TRUE`. |
+| `DamageTypeMatrix` | `final class` | Affinitäten je Ziel und Schadenstyp (`setAffinity`, `factor`, `applyToHp`); `Affinity`. |
+| `DamageRequest` | `record` | Eingabe der Schadensformel. |
+| `DamagePipeline` | `final class` | Erweiterbare Schadensformel mit Phasen `Phase` (`resolve`, `replace`); `PhaseFunction`. |
+| `DamageBreakdown` | `record` | Protokoll aller Phasen (`Step`) und Endschaden. |
+| `StatusKind` | `enum` | `BURN`, `BLEED`, `STUN`, `SLEEP`, `SILENCE`. |
+| `StatusEffectBoard` | `final class` | Kampfzustände mit `onTurnStart` (DoT, Aktionssperre, Dauer) und `onDamageTaken` (Schlaf endet); `TurnStart`. |
+| `AttackFrameTimeline` | `record` | Startup-, Active- und Recovery-Frames (`phaseAt`, `totalFrames`); `Phase`. |
+| `AttackFrameEvaluator` | `final class` | Treffer je HitId und Ziel höchstens einmal, nur in Active (`evaluate`). |
+| `AttackHit` | `record` | Treffer (`hitId`, `targetId`, `frame`). |
+| `CollisionShape` | `sealed interface` | `Box` (AABB) und `Circle`; `overlaps`. |
+| `Hurtbox` | `record` | Verwundbare Form eines Ziels. |
+| `FarmSimClock` | `final class` | Zeit-, Wetter- und Pflanzenwachstums-Scheduler (`plant`, `water`, `advanceSegment`, `sleepNextDay`); `DayPart`, `Forecast`, `DayReport`. |
+| `GridInventory` | `final class` | 2D-Grid mit Rechteck-Packing (`place`, `findFirstFit`, `tryAutoPlace`, `rotate`, `move`, `remove`, `at`); `Placement`, `Cell`. |
+| `EquipmentLoadout` | `final class` | Ausrüstungs-Slots mit Tag-Validierung und Modifier-Bindung an den `StatContainer` (`equip`, `unequip`, `item`, `equippedItems`); `Slot`, `StatBonus`. |
+| `EncumbranceSystem` | `final class` | Gewichtsstufen mit exklusiven Debuffs auf `MoveSpeed` und `Evasion` (`update`, `load`, `totalWeight`); `Load`, `Rules`. |
+| `StatCurve` | `final class` | Polynom-, Exponential- und Lookup-Kurven über Level 1–99 als dichtes Array (`polynomial`, `exponential`, `lookupTable`, `valueAt`). |
+| `StatCurveRegistry` | `final class` | Benannte Stat-Kurven (`register`, `contains`, `value`). |
 
 ## Öffentliche API-Signaturen
 
@@ -223,4 +264,43 @@ public final class GenreSubsystemRegistry {
     public String execute(String id, String command, String... args)
     public void tickAll() / SortedMap<String, String> snapshot() / String checksum() / void disposeAll()
 }
+```
+
+### `FarmSimClock`, `GridInventory`, `EquipmentLoadout`, `EncumbranceSystem`, `StatCurve`, `StatCurveRegistry` (#3041, #4028–#4032)
+```java
+public final class FarmSimClock {
+    public FarmSimClock(int plots, Forecast forecast)
+    public boolean plant(int plot, int ripeAfterDays) / boolean water(int plot) / DayPart advanceSegment()
+    public DayReport sleepNextDay() / int day() / DayPart dayPart() / int stamina() / boolean rainToday()
+    public int growth(int plot) / boolean isMoist(int plot) / boolean isRipe(int plot)
+}
+public final class GridInventory {
+    public GridInventory(int columns, int rows)
+    public boolean place(UUID id, int x, int y, int width, int height) / boolean tryAutoPlace(UUID id, int width, int height)
+    public Optional<Cell> findFirstFit(int width, int height) / boolean rotate(UUID id) / boolean move(UUID id, int x, int y)
+    public boolean remove(UUID id) / Optional<Placement> placement(UUID id) / Optional<UUID> at(int x, int y)
+}
+public final class EquipmentLoadout {
+    public EquipmentLoadout(StatContainer stats, Function<ItemInstance, List<StatBonus>> resolver)
+    public boolean equip(Slot slot, ItemInstance item) / Optional<ItemInstance> unequip(Slot slot)
+    public Optional<ItemInstance> item(Slot slot) / List<ItemInstance> equippedItems()
+}
+public final class EncumbranceSystem {
+    public EncumbranceSystem(StatContainer stats, Rules rules)
+    public static double totalWeight(InventoryContainer inventory, EquipmentLoadout loadout)
+    public Load update(double totalWeight) / Load load()
+}
+public final class StatCurve {
+    public static StatCurve polynomial(double... coefficients) / exponential(double scale, double rate, double offset)
+    public static StatCurve lookupTable(Map<Integer, Double> keyframes) / double valueAt(int level)
+}
+public final class StatCurveRegistry {
+    public void register(String id, StatCurve curve) / boolean contains(String id) / double value(String id, int level)
+}
+```
+
+### Erweiterungen für Stapel (#4030)
+```java
+public interface InventoryTransaction { default boolean merge(int from, int to) }  // Standard: UnsupportedOperationException
+public interface InventoryContainer { default boolean mergeSlots(int from, int to) }
 ```
