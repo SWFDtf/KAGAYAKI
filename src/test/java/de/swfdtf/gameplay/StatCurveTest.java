@@ -3,6 +3,7 @@ package de.swfdtf.gameplay;
 import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;
+import java.util.Arrays;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -83,8 +84,15 @@ class StatCurveTest {
     @Test
     void lookupCostIsIndependentOfLevelBestOfN() {
         StatCurve curve = StatCurve.lookupTable(Map.of(1, 10.0, 50, 100.0, 99, 500.0));
-        long lowLevelNs = bestOfNanos(curve, 1);
-        long highLevelNs = bestOfNanos(curve, 99);
+        // Erst beide Level aufwärmen, dann abwechselnd messen: sonst trägt ein Level allein die JIT-Kompilierung.
+        bestOfNanos(curve, 1);
+        bestOfNanos(curve, 99);
+        long lowLevelNs = Long.MAX_VALUE;
+        long highLevelNs = Long.MAX_VALUE;
+        for (int round = 0; round < 5; round++) {
+            lowLevelNs = Math.min(lowLevelNs, bestOfNanos(curve, 1));
+            highLevelNs = Math.min(highLevelNs, bestOfNanos(curve, 99));
+        }
         double ratio = (double) Math.max(lowLevelNs, highLevelNs) / Math.min(lowLevelNs, highLevelNs);
 
         int cores = Runtime.getRuntime().availableProcessors();
@@ -97,12 +105,15 @@ class StatCurveTest {
     }
 
     private static long bestOfNanos(StatCurve curve, int level) {
+        // Das Level kommt aus einem Array, damit der JIT den Aufruf nicht als Konstante aus der Schleife zieht.
+        int[] levels = new int[1024];
+        Arrays.fill(levels, level);
         long best = Long.MAX_VALUE;
         for (int r = 0; r < REPETITIONS; r++) {
             double acc = 0.0;
             long start = System.nanoTime();
             for (int i = 0; i < CALLS_PER_REPETITION; i++) {
-                acc += curve.valueAt(level);
+                acc += curve.valueAt(levels[i & 1023]);
             }
             long elapsed = System.nanoTime() - start;
             sink = acc;

@@ -100,6 +100,37 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `UtilityAction` (+ `Consideration`) | `record` | Kandidat mit Rang, Gewicht, Considerations (`#4432`). |
 | `UtilityScorer` | `final class` | Allokationsfreie Auswahl der besten Aktion (`#4432`). |
 | `GoapReplanMonitor` (+ `Event`) | `final class` / `enum` | Replanning bei ungültigem oder teurem Plan (`#4433`). |
+| `AiLodTier` | `enum` | `FULL` 60 Hz, `REDUCED` 15 Hz, `SPARSE` 2 Hz, `FROZEN` (`#4450`). |
+| `AiLodBudgeter` (+ `TickHandler`) | `final class` | LOD nach Distanz, Sichtkegel, Quest; Frame-Budget, nahe Agenten immer (`#4450`). |
+| `DialogueLine` | `record` | Textzeile eines `.vjava`-Skripts, ohne `parser`-Abhängigkeit (`#6036`–`#6039`). |
+| `DialogDraftAssistant` (+ `Kind`) | `final class` | Umformulierungen/Fortsetzungen über `AiProviderRegistry` (`#6036`). |
+| `DialogDraftProposal` | `final class` | Diff; schreibt erst bei `confirm()` (`#6036`). |
+| `CharacterVoiceChecker` (+ `Deviation`) | `final class` | Regelbasierte Stilabweichung mit Begründung (`#6037`). |
+| `ScriptProofreader` | `final class` | Regelbasiertes Lektorat mit Vorschlägen, ohne Wörterbuch (`#6038`). |
+| `ProofreadFinding` (+ `Category`) | `record` | Fund mit Position und Vorschlag (`#6038`). |
+| `TranslationGlossary` | `record` | Begriffe und Figurennamen (`#6039`). |
+| `TranslationDraftAssistant` | `final class` | Platzhalterschutz für Glossarbegriffe (`#6039`). |
+| `TranslationDraft` | `record` | Als `[ENTWURF]` markierter Entwurf (`#6039`). |
+| `SightOccluder` | `interface` | Sichtlinien-Okklusion, von der Welt implementiert; `NONE` (`#4438`). |
+| `SegmentBox` | `final class` | Paketintern: Segment-gegen-Box-Test nach dem Slab-Verfahren (`#4438`, `#4439`). |
+| `AabbOccluder` | `final class` | Achsenparalleler Quader als Sichtokkluder (`#4438`). |
+| `PerceptionSightSensor` (+ `Zone`, `Bone`, `Result`) | `final class` / `enum` / `record` | Zweistufiger Sichtcheck: Kegel (foveal/peripher), dann Kopf-, Becken- und Fuß-Raycasts (`#4438`). |
+| `SoundClass` | `enum` | `FOOTSTEP`, `GUNSHOT`, `VOICE` mit Quellpegel und Reichweite (`#4439`). |
+| `SoundMaterial` | `enum` | Wandmaterial mit Transmissionsverlust je Durchquerung (`#4439`). |
+| `SoundOcclusion` | `interface` | Schalldämpfung entlang eines Pfades, von der Welt implementiert; `NONE` (`#4439`). |
+| `AabbSoundOcclusion` | `final class` | Wände als Quader mit Material für die Schalldämpfung (`#4439`). |
+| `PerceptionState` | `enum` | `UNAWARE`, `SUSPICIOUS`, `ALERT` (`#4439`). |
+| `AuditorySensor` (+ `Hearing`) | `final class` / `record` | Schallausbreitung mit Reichweiten-Falloff und Wanddämpfung, Hörschwelle (`#4439`). |
+| `EpisodicMemory` (+ `Mode`, `Pursuit`, `Trace`) | `final class` / `enum` / `record` | Abklingende Spuren mit Extrapolation; Umkehr unter Konfidenz 0,15 (`#4440`). |
+| `Anchor` | `enum` | Ortsanker `HOME`, `WORK`, `TAVERN` des Tagesplans (`#4441`). |
+| `DayPhase` | `enum` | Tag (06:00 bis unter 18:00) oder Nacht (`#4441`). |
+| `DailySchedule` (+ `Entry`) | `final class` / `record` | 24-Stunden-Plan ohne Lücken, Anker je Startminute (`#4441`). |
+| `DailyScheduler` (+ `Interrupt`, `Npc`) | `final class` / `enum` / `class` | Bewegung zwischen Ankern, Interrupts Alarm vor Sturm, Stillstandszähler (`#4441`). |
+| `Disposition` | `enum` | `HOSTILE`, `NEUTRAL`, `ALLY` (`#4442`). |
+| `FactionMatrix` | `final class` | Symmetrische und asymmetrische Fraktions-Dispositionen (`#4442`). |
+| `SquadAttackCoordinator` (+ `AttackKind`, `Role`) | `final class` / `enum` | Token-Budget für Nah- und Fernkampf, Rollen Angriff, Flanke, Warten (`#4442`). |
+| `WallSegment` | `record` | Wandsegment der Ebene für die Steuerung (`#4449`). |
+| `SteeringController` | `final class` | Pfadfolge, Ankunftsbremse, RVO2 über `OrcaSimulator`, Wand-Gleitprojektion (`#4449`). |
 
 ## Öffentliche API-Signaturen
 

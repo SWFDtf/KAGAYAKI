@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 42] ai: Sicht- und Gehör-Sensorik, Gedächtnis, Tagesplan, Squad-Tokens, Steering, KI-LOD, Figurenstimme (#4438–#4442, #4449, #4450, #6037)
+
+* **ai**: `PerceptionSightSensor`, `AuditorySensor`, `EpisodicMemory`, `DailyScheduler`, `FactionMatrix`/`SquadAttackCoordinator`, `SteeringController`, `AiLodBudgeter` (800 NPCs: 18,8 ms ohne, p99 1,2 ms mit LOD), `CharacterVoiceChecker` (regelbasiert). `tools` darf jetzt `ai` importieren.
+* Offen: `#6035` (kein Sprachmodell-Laufzeit/GGUF; Vorschlag `de.kherud:llama`, MIT, + 7B-Modell Apache-2.0 ≈ 4,5 GB, Freigabe nötig), `#6036`/`#6039` (Oberfläche und Glossar-Prüfung da, aber nur mit Attrappen-Anbieter; Vorschläge brauchen ein Modell), `#6038` (10/10 nur, weil die Testfehler in der Regelliste liegen; kein Wörterbuch).
+* Grenzen: keine Welt-/Physik-Adapter für Sensoren, Steering bekommt Wegpunkte statt NavMesh, nichts in Spiel-Loop oder Studio eingebaut.
+
+---
+
 ## [P1-Welle 41] gameplay/ai: ATB-Timeline, Zielauswahl, Crafting, Loot, Händler, Talentbaum, Behavior-DSL, BT-Knoten, Debugger, Utility-AI, GOAP-Replanning (#4039, #4040, #4045–#4047, #4049, #4428–#4433)
 
 * **gameplay**: `AtbTimeline`, `TargetSelector`, `RecipeRegistry`, `LootRoller`, `MerchantSession`, `TalentTree`.

@@ -13,6 +13,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.world` (`TileLayerStack`, `TileLayer` in `WorldEditorScene`/`WorldEditDelta`/`WorldEditorViewport`; P0-Welle 15)
 - `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19; `DurableKvStore` in `AssetCatalogIndex`; P0-Welle 23)
 - `de.swfdtf.gameplay` (P0-Welle 24: `GenreSubsystem`, `GenreSubsystemRegistry`, `SeededRandom` in `TemplateManifestValidator`, `TemplateBotRunner`, `ShowcaseBenchmarkSuite`)
+- `de.swfdtf.ai` (`DialogDraftProposal` in `DialogDraftPanel`; `#6036`)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -80,6 +81,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DialogScriptGitDiffService` | `final class` | Dialog- und Choice-Diff gegen Git `HEAD` inklusive Seitennavigation für Story-Reviews unter Ausblendung unveränderter Labels (`#0128`). |
 | `StudioUndockedWindowManager` | `final class` | Multi-Monitor-Abdocken einzelner Studio-Panels (`FLOW_GRAPH`, `LIVE_VARIABLES`, `SCRIPT_LINTER`, `CONSOLE`) mit strikter OpenGL-Kontext-Isolation (`#0163`). |
 | `DialogPacingLinter` | `final class` | Optionaler Autoren-Stimmungs- & Pacing-Linter mit `Severity.INFO`-Hinweis ab 15 Sätzen ohne Interaktion oder Szenenwechsel (`#0169`). |
+| `DialogDraftPanel` | `final class` | Diff-Panel des Dialog-Entwurfsassistenten aus `ui`-Widgets; noch nicht ins Studio-Fenster eingehängt (`#6036`). |
 | `VisualNodeGraphEditor` | `final class` | Visueller No-Code-Node-Graph-Editor mit Drag-&-Drop-Layout und verlustfreiem `.vjava`-Round-Trip unter Erhalt manueller Java-Blöcke (`#1019`). |
 | `VpakVfsSource` | `final class` | Schreibgeschützte `VfsSource` auf einem `.vpak`-Archiv (`VpakArchiver.VpakArchive`, CRC32-verifiziert) (`#5424`). |
 | `TargetTriple` | `record` | Cross-Build-Ziel `<os>-<arch>` (`macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32`, `android-arm64`) mit abgeleiteten Natives, Render-Backend, Shader-Dialekt und Modulen (`#5426`). |
