@@ -62,7 +62,10 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `TypeSafeStateView` | `final class` | Typsichere Lese-Fassade über `StateStore` mit `Optional<String|Integer|Long|Double|Boolean|BigDecimal|T>`-Methoden. |
 | `VJavaLocalizationBridge` | `final class` | Brücke zwischen `VJavaAst.ProjectAst` und dem AST-freien `LocalizationManager` (`indexProject`, `toTranslationBlocks`, `extractTranslationTemplate`). |
 | `HotReloadWatcher` | `final class` | Nicht-blockierender Polling-Dateiwächter für `**/*.vjava` und `project.vjava.json` (`ReloadDelta` mit `added`/`modified`/`deleted`). |
-| `ScriptDebugger` | `final class` | Interaktiver AST-Statement-Debugger (`Breakpoint`, `DebugMode`, `stepInto`, `stepOver`, `continueExecution`, Call-Stack-Zusammenfassung). |
+| `ScriptDebugger` | `final class` | Interaktiver AST-Statement-Debugger (`Breakpoint`, `DebugMode`, `stepInto`, `stepOver`, `continueExecution`, Call-Stack-Zusammenfassung). Nach `attach`: Halt vor der Anweisung, bedingte Breakpoints mit `HitCondition` (`#1240`), `addPauseListener`, `stepBack`/`reverseContinue` (`#1242`). |
+| `DebugHistory` | `final class` (package-private) | `#1242`: Variablen, Bühne, Position und Schleifen als Deltas im `TimeTravelSnapshotRing`; Grundlage von `ScriptDebugger.stepBack`/`reverseContinue` nach `attach(runtime)`. |
+| `WatchExpressionEvaluator` (+ `WatchNode`, `WatchResult`) | `final class` / `record`s | `#1241`: bleibende Watch-Ausdrücke mit Objektbaum (Map, Liste, Felder; Tiefe 4, Zyklenschutz) und Inline-Diagnose je Eintrag. |
+| `IncrementalScriptDocument` (+ `SyntaxRun`) | `final class` / `record` | `#1232`: inkrementelles Dokument über `VJavaCstParser.reparse`; Syntax-Runs und Fehler je Top-Level-Knoten zwischengespeichert. |
 | `ScriptExecutionException` | `class` | Laufzeitausnahme bei Verstößen gegen Skript-Schutzgrenzen (z. B. `while`-Iterationslimit). |
 | `AstJsonSerializer` | `final class` | Strukturierter JSON-Export von `VJavaAst.ProjectAst` für externe Story-, LQA- und CI-Werkzeuge. |
 | `TextMateGrammarGenerator` | `final class` | Generator für offizielle TextMate-Syntaxgrammatik (`vjava.tmLanguage.json`) aller DSL-Schlüsselwörter. |

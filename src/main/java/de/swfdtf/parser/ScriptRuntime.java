@@ -23,6 +23,7 @@ import de.swfdtf.state.StateStore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -1420,11 +1421,51 @@ public final class ScriptRuntime {
             }
 
             VJavaAst.Statement stmt = currentStatements.get(statementIndex);
+            if (statementGate != null && statementGate.pauseBefore(stmt)) {
+                return;
+            }
             boolean yielded = executeStatement(stmt);
             if (yielded) {
                 return;
             }
         }
+    }
+
+    /** Debugger-Haken vor jeder Anweisung; {@code true} hält vor ihr an (Status bleibt {@code READY}). */
+    interface StatementGate {
+        boolean pauseBefore(VJavaAst.Statement stmt);
+    }
+
+    private StatementGate statementGate;
+
+    void setStatementGate(StatementGate gate) {
+        this.statementGate = gate;
+    }
+
+    /** Schleifen- und Lokalvariablen-Buchführung, die nicht Teil von {@link ExecutionSnapshot} ist. */
+    record DebugState(Map<Integer, List<Object>> loops, Map<Integer, Map<String, Object>> previousLocals,
+                      Map<Integer, Set<String>> addedLocals) {
+    }
+
+    DebugState captureDebugState() {
+        Map<Integer, List<Object>> loops = new HashMap<>();
+        activeLoopFrames.forEach((depth, l) ->
+                loops.put(depth, List.of(l.isWhile, String.valueOf(l.condExpr), l.remainingRepeat, l.iterations)));
+        Map<Integer, Map<String, Object>> previous = new HashMap<>();
+        localVarPrevValues.forEach((depth, v) -> previous.put(depth, new HashMap<>(v)));
+        Map<Integer, Set<String>> added = new HashMap<>();
+        localVarAddedKeys.forEach((depth, v) -> added.put(depth, new HashSet<>(v)));
+        return new DebugState(loops, previous, added);
+    }
+
+    void restoreDebugState(DebugState state) {
+        activeLoopFrames.clear();
+        state.loops().forEach((depth, l) -> activeLoopFrames.put(depth, new LoopControl((Boolean) l.get(0),
+                (String) l.get(1), (Integer) l.get(2), (Integer) l.get(3))));
+        localVarPrevValues.clear();
+        state.previousLocals().forEach((depth, v) -> localVarPrevValues.put(depth, new HashMap<>(v)));
+        localVarAddedKeys.clear();
+        state.addedLocals().forEach((depth, v) -> localVarAddedKeys.put(depth, new HashSet<>(v)));
     }
 
     private boolean popCompletedFrameOrEnd() {

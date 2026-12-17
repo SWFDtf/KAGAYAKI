@@ -332,6 +332,29 @@ public final class AssetCatalogIndex implements AutoCloseable {
     }
 
     /**
+     * Setzt die Tags vieler Assets in einer einzigen Transaktion ({@code #1243}).
+     *
+     * @param tagsByPath Projektpfad zu Tags; hierarchische Tags trennen Ebenen mit {@code /}
+     * @throws IOException bei Schreibfehlern
+     */
+    public synchronized void setTags(Map<String, Set<String>> tagsByPath) throws IOException {
+        DurableKvStore.Transaction tx = store.begin();
+        Map<String, AssetRecord> updated = new HashMap<>();
+        for (Map.Entry<String, Set<String>> e : tagsByPath.entrySet()) {
+            AssetRecord rec = assets.get(e.getKey());
+            if (rec == null) {
+                throw new IllegalArgumentException("Unbekanntes Asset " + e.getKey());
+            }
+            AssetRecord next = new AssetRecord(rec.path(), rec.size(), rec.modifiedNanos(), rec.sha256(),
+                    rec.mediaType(), e.getValue(), rec.width(), rec.height(), rec.durationSeconds(), rec.references());
+            updated.put(e.getKey(), next);
+            tx.put(ASSET_PREFIX + e.getKey(), encodeAsset(next));
+        }
+        tx.commit();
+        assets.putAll(updated);
+    }
+
+    /**
      * Sucht Assets mit einem Tag.
      *
      * @param tag Tag

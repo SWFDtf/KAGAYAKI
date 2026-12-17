@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 48] xr und tools: Passthrough-Simulator, Timeline-Sync, Debugger-Ausbau, Asset-Suche (#1235, #1240–#1243, #6034)
+
+* **parser/tools**: `TimelineScriptSync`, bedingte Breakpoints mit Trefferzähler, `WatchExpressionEvaluator`, `DebugHistory` (Step Back), `AssetSearchIndex` + `AssetBrowserView`, `IncrementalScriptDocument`.
+* **xr**: `XrPassthroughSimulator` (reine Software-Simulation, kein echtes Passthrough).
+* Offen: `#1232` (Modell 0,14–0,30 ms, der ganze Tastendruck im Widget 5,2 ms > 1,5 ms durch den Zeilenumbruch).
+* Grenzen: nichts davon ist ins Studio eingebaut.
+
+---
+
 ## [P1-Welle 47] liveops und xr: Mod-Browser, signierter Feed, XR-Räume, Weltraum-Textbox, Komfort, Strahlmenü, Foveation (#5849, #5851, #6028, #6030–#6033)
 
 * **liveops/ui**: `ModBrowser` + `ModBrowserScreen`, `NewsFeed` (Ed25519) + `NewsFeedPanel`, Mod-Liste im Spielstand (`SaveModCompatibility`).

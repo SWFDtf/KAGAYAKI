@@ -68,6 +68,20 @@ public class RichCodeTextArea extends UiNode {
         void setPreeditCursorRectangle(Rect2f logicalRect);
     }
 
+    /** Meldet jede Textänderung (Tippen, Löschen, Einfügen, Undo, Redo, {@link #setText}) ({@code #1232}). */
+    public interface EditListener {
+        /**
+         * Text wurde geändert.
+         *
+         * @param offset        Beginn der Änderung
+         * @param removedLength Anzahl ersetzter Zeichen
+         * @param inserted      eingefügter Text
+         */
+        void edited(int offset, int removedLength, String inserted);
+    }
+
+    private EditListener editListener;
+
     private record Edit(int offset, String removed, String inserted, int caretBefore, int anchorBefore,
             int caretAfter, int anchorAfter, boolean typing, long nanos) {
     }
@@ -113,8 +127,10 @@ public class RichCodeTextArea extends UiNode {
      * @param value neuer Text ({@code \r\n} wird zu {@code \n})
      */
     public void setText(String value) {
+        int oldLength = text.length();
         text.setLength(0);
         text.append(value.replace("\r\n", "\n").replace('\r', '\n'));
+        edited(0, oldLength, text.toString());
         caret = 0;
         anchor = 0;
         undo.clear();
@@ -216,6 +232,21 @@ public class RichCodeTextArea extends UiNode {
             spans = List.copyOf(highlighter.apply(text.toString()));
         }
         notifyIme();
+    }
+
+    /**
+     * Setzt den Änderungs-Beobachter, z. B. für inkrementelles Parsen.
+     *
+     * @param listener Beobachter oder {@code null}
+     */
+    public void setEditListener(EditListener listener) {
+        this.editListener = listener;
+    }
+
+    private void edited(int offset, int removedLength, String inserted) {
+        if (editListener != null) {
+            editListener.edited(offset, removedLength, inserted);
+        }
     }
 
     // ---- Zellen und Umbruch ----------------------------------------------------------------------------------------
@@ -558,6 +589,7 @@ public class RichCodeTextArea extends UiNode {
         Edit edit = new Edit(offset, removed, insert, caret, anchor, offset + insert.length(),
                 offset + insert.length(), typing, now);
         text.replace(offset, offset + removeLength, insert);
+        edited(offset, removeLength, insert);
         caret = edit.caretAfter();
         anchor = edit.anchorAfter();
         redo.clear();
@@ -628,6 +660,7 @@ public class RichCodeTextArea extends UiNode {
             return false;
         }
         text.replace(edit.offset(), edit.offset() + edit.inserted().length(), edit.removed());
+        edited(edit.offset(), edit.inserted().length(), edit.removed());
         caret = edit.caretBefore();
         anchor = edit.anchorBefore();
         redo.addLast(edit);
@@ -646,6 +679,7 @@ public class RichCodeTextArea extends UiNode {
             return false;
         }
         text.replace(edit.offset(), edit.offset() + edit.removed().length(), edit.inserted());
+        edited(edit.offset(), edit.removed().length(), edit.inserted());
         caret = edit.caretAfter();
         anchor = edit.anchorAfter();
         undo.addLast(edit);

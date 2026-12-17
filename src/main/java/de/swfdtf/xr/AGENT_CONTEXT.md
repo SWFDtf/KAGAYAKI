@@ -24,6 +24,9 @@ XR-Schicht von KAGAYAKI (P0-Welle 26, `#6023`, `#6024`):
 - **Komfort (`#6031`)**: `XrComfort` (Vignette, Ruckdrehung, Bewegungsreduktion, Horizont) und `XrComfortPass`.
 - **Strahlauswahl (`#6032`)**: `XrRayMenu` mit `XrMenuTarget`; `XrChoiceMenuTarget` bindet `ui.ChoiceMenuScreen`.
 - **Foveation (`#6033`)**: `XrFoveationPass` als Multi-Resolution-Rückfall; kein `XR_FB_foveation`-Pfad.
+- **Passthrough-Simulator (`#6034`)**: `XrPassthroughSimulator` setzt Figur- und Textbox-Ebenen (`XrPassthroughLayer`,
+  ARGB) per Porter-Duff-„over“ über ein simuliertes Kamerabild; die Überlagerung ist ohne Ebene transparent
+  (Alpha 0). Reine Software, kein GL, keine Kamera, keine OpenXR-Umgebungsmischung, nicht in das Studio eingebaut.
 
 Kein natives OpenXR-Binding (LWJGL `lwjgl-openxr` ist keine Abhängigkeit) und kein GL-Backend für Multiview:
 beides gehört hinter `XrRuntime` bzw. `StereoRenderBackend`. Nicht in `EngineApplication` verdrahtet. Nicht
@@ -72,6 +75,8 @@ thread-sicher; alles läuft auf dem Frame-Thread.
 | `XrChoiceMenuTarget` | `final class` | Adapter für `ui.ChoiceMenuScreen` (`#6032`). |
 | `XrRayMenu` | `final class` | Strahltreffer, Hervorhebung, Bestätigung per Taste oder Verweilen (`#6032`). |
 | `XrFoveationPass` | `final class` | GL: feste/blickgeführte Foveation (`#6033`). |
+| `XrPassthroughLayer` | `record` | ARGB-Ebene (Figur oder Textbox) mit Position auf der Bildfläche (`#6034`). |
+| `XrPassthroughSimulator` | `final class` | Software-Passthrough: Ebenen über ein Kamerabild blenden, transparente Überlagerung (`#6034`). |
 
 ## Öffentliche API-Signaturen
 
