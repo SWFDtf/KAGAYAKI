@@ -87,6 +87,7 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `DisplayModeController` (+ `Mode`) | `final class` | P1-Welle 16b/17 (`#5451`): `setWindowed`/`setBorderless`/`setExclusive` mit Monitor-/Videomodus-Validierung, Fenstergeometrie-Merker, Kontext-Verlust-Prüfung, Abstufung ohne OS-Auflösungswechsel. |
 | `IndexedDbBackend` (+ `Transaction`, `StorageEstimate`) / `InMemoryIndexedDbBackend` / `QuotaExceededException` | `interface` / `final class` / `IOException` | P1-Welle 16b/17 (`#5438`): transaktionale Key-Value-SPI nach IndexedDB-Vorbild, Referenz im Speicher mit Quota. |
 | `IndexedDbSaveStore` (+ `Result`) | `final class` | P1-Welle 16b/17 (`#5438`): Spielstände/Einstellungen in Stores `saves`/`settings`, eine Transaktion je Schreibvorgang, Quota-Früherkennung (`QUOTA_EXCEEDED`, `SAVED_LOW_SPACE`) mit Spielmeldung. |
+| `ResumableRangeDownloader` (+ `Result`) | `final class` | P1-Welle 50 B (`#2844`): HEAD + `Range`-Chunks à 256 KiB, Chunk-Hash-Log, Fortsetzung am letzten verifizierten Chunk, atomares Ziel. |
 | `RangeFetcher` (+ `Part`) / `HttpRangeFetcher` / `RangeVpakSource` | `interface` / `final class` / `final class` | P1-Welle 16b/17 (`#5439`): `VfsSource` über entferntes `.vpak` (Format 1) per Range-Requests (Header + Verzeichnis, Einträge on demand, CRC-geprüft), `bytesTransferred()`/`requestCount()`. |
 
 ## Öffentliche API-Signaturen
@@ -371,3 +372,7 @@ public final class StorefrontServices {
   fehlender Bibliothek. Workshop-Upload wird von diesen drei Adaptern nicht unterstützt (`UnsupportedOperationException`).
 - Galaxy-Bindungsvertrag: das SDK hat nur eine C++-Schnittstelle, der Adapter erwartet daher eine C-Flat-Schicht (`GalaxyFlat_*`).
 - `new ItchPushAdapter(ItchPushAdapter.processClient("butler")).run(args, System.out)`; CLI-Argumente siehe Javadoc.
+
+### P1-Welle 50 Agent B: `ResumableRangeDownloader` (#2844)
+
+`new ResumableRangeDownloader(URI, Path target, Duration timeout)`; `long head()`; `Result download()` (Record `Result(totalBytes, resumedFromChunk, requests, sha256)`). Teildaten in `<ziel>.part`, Chunk-Hashes in `<ziel>.part.chunks`.

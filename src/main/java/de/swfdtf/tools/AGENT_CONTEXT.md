@@ -31,7 +31,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VpakArchiver.VpakEntryInfo` | `record` | Metadaten eines gepackten `.vpak`-Eintrags (`path`, `uncompressedSize`, `compressedSize`, `crc32`). |
 | `VpakArchiver.VpakArchive` | `static final class` | Geöffnetes `.vpak`-Archiv-Handle (`implements AutoCloseable`) für indiziertes Lesen, Pfadprüfung und CRC32-verifiziertes Entpacken. |
 | `VpakResourceProvider` | `final class` | `ResourceProvider`-Implementierung auf Basis von `VpakArchiver.VpakArchive` zum direkten Booten aus `game.vpak` ohne Entpacken. |
-| `StandaloneBuilder` | `final class` | Exportiert lint-validierte Projekte in eigenständige Standalone-Distributionen (`game.vpak`, `run_game.sh`/`run_game.bat` für `de.swfdtf.StandaloneMain --standalone .`, optionales JAR, `standalone-packaging.json`). |
+| `StandaloneBuilder` | `final class` | Exportiert lint-validierte Projekte in eigenständige Standalone-Distributionen (`game.vpak`, `run_game.sh`/`run_game.bat` für `de.swfdtf.StandaloneMain --standalone .`, optionales JAR, `standalone-packaging.json`). `#2650`: `RELEASE` mit `lqa.json` bricht unter der LQA-Schwelle ab. |
 | `StandaloneBuilder.BuildResult` | `record` | Zusammenfassung eines abgeschlossenen Standalone-Exports mit Ausgabepfaden und Anzahl gepackter `.vpak`-Einträge. |
 | `LiveDirectorOverlay` | `class` | In-Engine-Live-Regie-Overlay (`extends Screen`, `Z = 1000`, `D`-Toggle) zur interaktiven Anpassung aktiver Bühnen-Sprites (`xpos`, `ypos`, `zoom`, `alpha`, Attribute) inklusive atomarem Zurückschreiben in `.vjava`. |
 | `DeveloperInspectors` | `class` | Einheitliche Entwickler-Inspektor-Suite (`extends Screen`, `Z = 1000`) für Live-Reload (`Shift+R`), Style-Inspektor (`Shift+I`), Koordinaten-Picker (`Shift+C`), Live-Java-Konsole (`Shift+O`) und Label-Warping. |
@@ -111,14 +111,23 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VpakFrameCodec` | `interface` | P0-Welle 21 (`#2824`): SPI für unabhängig dekodierbare Frames eines `.vpak`-v3-Eintrags (`id`, `encodeFrame`, `decodeFrame`); native Codecs ersetzen Referenz-Codecs gleicher ID. |
 | `ZstdFrameCodec` | `final class` | P0-Welle 21 (`#2824`): spezifikationskonforme Zstd-Frames (RFC 8878, Single-Segment, FCS, XXH64-Content-Checksum) aus Raw-/RLE-Blöcken; Decoder für Raw/RLE, entropiekodierte Blöcke nur über native SPI; `xxh64`. |
 | `DeflateFrameCodec` | `final class` | P0-Welle 21 (`#2824`): rohes Deflate je Frame (echte Kompression in reinem Java). |
-| `VpakV3Writer` (+ `EntryInfo`) | `final class` / `record` | P0-Welle 21 (`#2824`): gestreamter Writer für `.vpak` v3 — Einträge als unabhängige Frames plus Seek-Table im Zstd-Seekable-Format (Skippable-Frame `0x184D2A5E`, Footer-Magic `0x8F92EAB1`), TOC am Dateiende. |
-| `VpakV3Archive` | `final class` | P0-Welle 21 (`#2824`): Leser für `.vpak` v3 (`implements VfsSource`), `openSeekable`, `isV3`; v1/v2 bleiben bei `VpakArchiver`. |
+| `VpakV3Writer` (+ `EntryInfo`) | `final class` / `record` | P0-Welle 21 (`#2824`): gestreamter Writer für `.vpak` v3 — Einträge als unabhängige Frames plus Seek-Table im Zstd-Seekable-Format (Skippable-Frame `0x184D2A5E`, Footer-Magic `0x8F92EAB1`), TOC am Dateiende. `#2828`: paketinternes `addEntry` mit eigenem Codec. |
+| `VpakV3Archive` | `final class` | P0-Welle 21 (`#2824`): Leser für `.vpak` v3 (`implements VfsSource`), `openSeekable`, `isV3`; v1/v2 bleiben bei `VpakArchiver`. `#2829`/`#2828`: liest versiegelte Archive (Version 4) prüfend und lädt `*.zdict`-Codecs. |
 | `VpakSeekableChannel` | `final class` | P0-Welle 21 (`#2824`): `SeekableByteChannel` über einen v3-Eintrag; Frame-Suche O(1) bei gleich großen Frames, dekodiert nur überdeckende Frames (`read(offset, len)`, `framesDecoded`, `compressedBytesRead`). |
 | `SemVer` (+ `Version`, `Range`) | `final class` / `record` / `final class` | P0-Welle 21 (`#2825`): SemVer-2.0.0-Versionen (Präzedenz §11) und npm-kompatible Bereiche (`^`, `~`, Teilversionen, Vergleiche, Bindestrich, `||`). |
 | `ModDependencyResolver` (+ `ModRelease`, `Result`, `Solved`, `Unsolvable`) | `final class` / `record` / `sealed interface` / `record` / `record` | P0-Welle 21 (`#2825`): PubGrub-Resolver (Inkompatibilitäten, Unit-Propagation, Konfliktlernen mit Backjumping) mit `depends`, `conflicts`, `provides`; deterministisch, zyklusfest, Erklärungskette bei Unlösbarkeit. |
 | `FastCdcChunker` (+ `ChunkSink`) | `final class` / `@FunctionalInterface` | P0-Welle 21 (`#2827`): FastCDC mit Gear-Hash, Normalized Chunking (Stufe 2) und Cut-Point-Skipping; `forArchives()` = 16/64/256 KiB. |
 | `BsDiff` | `final class` | P0-Welle 21 (`#2827`): bsdiff-4-Algorithmus (qsufsort-Suffix-Array, Ctrl/Diff/Extra), Container `KBSDIFF1` mit Deflate statt bzip2. |
-| `VpakDeltaPatcher` (+ `PatchStats`) | `final class` / `record` | P0-Welle 21 (`#2827`): `.vpatch` (`VPATCH01`) aus FastCDC-`COPY`-Bereichen plus bsdiff-/Deflate-Literalen; Anwendung mit SHA-256-Prüfung von Quelle und Ziel und atomarem `ATOMIC_MOVE`-Rebuild. |
+| `VpakDeltaPatcher` (+ `PatchStats`) | `final class` / `record` | P0-Welle 21 (`#2827`): `.vpatch` (`VPATCH01`) aus FastCDC-`COPY`-Bereichen plus bsdiff-/Deflate-Literalen; Anwendung mit SHA-256-Prüfung von Quelle und Ziel und atomarem `ATOMIC_MOVE`-Rebuild. `#2830`: paketinternes `applyPatch` mit Fortschritt je 64 KiB. |
+| `LqaAuditRunner` (+ `Category`, `Severity`, `Segment`, `Issue`, `Report`) | `final class` | `#2650`: MQM/DQF-Audit (Tags, Länge, Glossar, Fuzzy) mit gewichtetem Score, JSON-/HTML-Bericht und Release-Gate (`lqa.json`, von `StandaloneBuilder` bei `RELEASE` erzwungen). |
+| `ZstdAssetDictionaries` (+ `AssetClass`) | `final class` | `#2828`: trainiert `vjava.zdict`/`json.zdict`, packt `.vpak` v3 mit Codec-IDs 3/4; `VpakV3Archive.open` lädt die Wörterbücher selbst. |
+| `ZstdHuffmanLiterals` | `final class` | `#2828`: paketintern, Huffman-Literale (RFC 8878) als Nachbearbeitung der `ZstdBlockCodec`-Frames; mit `zstd -d -D` lesbar. |
+| `VpakMerkle` (+ `VerifiedChannel`) | `final class` | `#2829`: versiegelt `.vpak` v3 als Version 4 mit SHA-256-Merkle-Tree über 64-KiB-Blöcke; Prüfung beim Lesen. |
+| `VpakIntegrityException` | `final class` | `#2829`: manipulierter Block oder Merkle-Baum (`IOException`). |
+| `VpatchTransaction` | `final class` | `#2830`: Mehrdatei-`.vpatch` mit Write-Ahead-Journal `.vpatch.journal`; `recover` beim Spielstart (`StandaloneMain`). |
+| `MacNotarizationPipeline` (+ `CommandRunner`, `Result`) | `final class` | `#2831`: rekursives `codesign` (auch Dylibs in JARs), `notarytool`, `stapler`, `spctl`; Task `notarizeMac`. |
+| `AuthenticodeSigner` (+ `Timestamper`, `Verification`) | `final class` | `#2832`: PE-Authenticode mit RFC-3161-Zeitstempel und Offline-Prüfung in reinem Java; MSI nur über `externalCommand`. |
+| `Asn1Der` | `final class` | `#2832`: paketinterner DER-Schreiber/-Leser. |
 | `DslFuzzer` (+ `FeatureSink`, `FuzzTarget`, `FindingKind`, `Finding`, `Report`, `Options`) | `final class` / Interfaces / `enum` / `record`s | P0-Welle 22 (`#3223`): coverage-gestütztes Fuzzing (LibFuzzer-artig, ohne Jazzer) von `VJavaLexer`, `VJavaParser` (inkl. Makro-Vorverarbeitung) und `ConditionEvaluator`; Abdeckung über Verhaltensmerkmale (Token-/AST-Bigramme, Ergebnistypen, Wurfstellen `Klasse:Zeile`), Mutatoren inkl. Wörterbuch/Splicing, Zeitlimit je Eingabe, Delta-Debugging-Minimierung von Funden, Korpus-Minimierung (`-merge`-Stil). CLI/CI: `./gradlew fuzzDsl -PfuzzSeconds=600`. |
 | `CycloneDxSbomGenerator` (+ `Component`, `LicensePolicy`) | `final class` / `record`s | P0-Welle 22 (`#3224`): deterministische CycloneDX-1.5-`bom.json` aller JVM-Bibliotheken und LWJGL-Natives (Classifier, SHA-256, purl), Zeitstempel aus `SOURCE_DATE_EPOCH`, inhaltsbasierte Serien-UUID, optionale JSF-Ed25519-Signatur, Lizenzprüfung; `./gradlew sbom`. |
 | `ReproducibleBuildVerifier` (+ `Report`) | `final class` / `record` | P0-Welle 22 (`#3224`): reproduzierbare JARs (fester DOS-Zeitstempel, sortierte Einträge) und SHA-256-Vergleich zweier Builds mit Ursachenanalyse. |
@@ -147,6 +156,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `TbxGlossary` (+ `Entry`, `LangSet`, `Term`) | `record` | `#2640`: TBX-Basic-Parser (`termEntry`/`tig`/`descrip`). |
 | `GlossaryStemmer` | `enum` | `#2640`: lemmagestützte deutsche/englische Flexionsformen. |
 | `GlossaryVerifier` (+ `Finding`, `Kind`) | `final class` | `#2640`: meldet verbotene Synonyme und falsch gebeugte Fachbegriffe. |
+| `PatchChainPlanner` (+ `Edge`, `Plan`) | `final class` / `record`s | P1-Welle 50 B (`#2843`): Dijkstra über `.vpatch`-Kanten nach minimaler Download-Größe, Direkt-Patch über Zwischenversionen. |
+| `ModLockFile` (+ `Entry`, `HashMismatchException`) | `final class` / `record` / `IOException` | P1-Welle 50 B (`#2842`): `mods.lock.json` mit ID, SemVer, SHA-256 und Ladereihenfolge; Prüfung vor jeder Initialisierung. |
+| `DeterministicJarWriter` | `final class` | P1-Welle 50 B (`#2834`): ZIP/JAR mit sortierten Einträgen, `SOURCE_DATE_EPOCH`-Zeitstempel, zeitzonenunabhängigem DOS-Feld. |
 
 ## Öffentliche API-Signaturen
 
@@ -748,3 +760,9 @@ public final class GlossaryVerifier {
     public GlossaryVerifier(TbxGlossary glossary, String language); public List<Finding> verify(String text)
 }
 ```
+
+### P1-Welle 50 Agent B: `PatchChainPlanner`, `ModLockFile`, `DeterministicJarWriter` (#2834, #2842, #2843)
+
+- `PatchChainPlanner.plan(Collection<Edge>, String from, String to)` → `Optional<Plan>` (`Plan(versions, totalBytes)`, `hops()`).
+- `ModLockFile.lock(versions, dependencies, jars)`, `toJson`/`fromJson`, `verify(lock, jars)`, `loadVerified(lock, jars, initializer)`.
+- `DeterministicJarWriter.write(Path, Map<String, byte[]>, epochSeconds)`, `sourceDateEpoch(String, long)`.

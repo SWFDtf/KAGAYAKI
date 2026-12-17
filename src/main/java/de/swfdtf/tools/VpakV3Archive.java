@@ -62,8 +62,11 @@ public final class VpakV3Archive implements VfsSource, AutoCloseable {
         for (VpakFrameCodec codec : extraCodecs) {
             codecs.put(codec.id(), codec);
         }
-        FileChannel channel = FileChannel.open(file, StandardOpenOption.READ);
+        FileChannel raw = FileChannel.open(file, StandardOpenOption.READ);
+        FileChannel channel = raw;
         try {
+            // #2829: versiegelte Archive (Version 4) lesen über eine blockweise prüfende Sicht.
+            channel = VpakMerkle.unwrap(channel, null);
             long size = channel.size();
             ByteBuffer header = readAt(channel, 0, VpakV3Writer.HEADER_SIZE).order(ByteOrder.BIG_ENDIAN);
             byte[] magic = new byte[4];
@@ -94,11 +97,18 @@ public final class VpakV3Archive implements VfsSource, AutoCloseable {
                 }
                 entries.put(info.path(), info);
             }
-            return new VpakV3Archive(file, channel, entries, codecs);
+            VpakV3Archive archive = new VpakV3Archive(file, channel, entries, codecs);
+            ZstdAssetDictionaries.register(archive, codecs);
+            return archive;
         } catch (IOException | RuntimeException ex) {
-            channel.close();
+            raw.close();
             throw ex instanceof IOException io ? io : new IOException("Beschädigtes VPAK-v3-Archiv: " + file, ex);
         }
+    }
+
+    /** @return Anzahl geprüfter 64-KiB-Blöcke ({@code #2829}), {@code -1} bei unversiegelten Archiven */
+    long blocksVerified() {
+        return channel instanceof VpakMerkle.VerifiedChannel v ? v.blocksVerified() : -1;
     }
 
     /**

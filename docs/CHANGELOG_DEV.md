@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 50] tools/platform: .vpak-Integrität, Patch-Rollback, LQA-Audit, Mod-Lock, wiederaufnehmbarer Download (#2650, #2829, #2830, #2842, #2844)
+
+* `VpakMerkle`, `VpatchTransaction`, `LqaAuditRunner`, `ModLockFile`, `ResumableRangeDownloader`; dazu als Teilstände `ZstdAssetDictionaries`, `MacNotarizationPipeline` (Task `notarizeMac`), `AuthenticodeSigner`, `PatchChainPlanner`, `DeterministicJarWriter`.
+* Offen: `#2828` (35 % nur auf den gewählten Daten), `#2831` (Apple-Zertifikat), `#2832` (nicht unter Windows/.msi geprüft), `#2833` (CycloneDX-CLI), `#2834` (Vergleich auf zwei Linux-Hosts), `#2841` (cosign/Netz), `#2843` (kein Zusammenfassen von Zwischenpatches).
+* Grenzen: die Merkle-Wurzel ist unsigniert; das LQA-Gate greift nur mit `lqa.json`.
+
+---
+
 ## [P1-Welle 49] tools: Speicher-Monitor, Auto-Tagging, Desync-Bisector, Übersetzungs-Speicher, Glossar, Lokalisierungs-Brücken (#1246, #1251, #2246, #2638–#2643, #2646)
 
 * **tools**: `MemoryMonitor` + `VramTracker`, `AssetTagStore`, `DesyncBisector`, `TmxMemoryStore`, `TranslationFuzzyIndex`, `TbxGlossary`/`GlossaryVerifier`, `VoiceSubtitleSyncService`, `DubTimingRiskChecker`, `PseudoLocEngine`, `TabularLocalizationBridge`.

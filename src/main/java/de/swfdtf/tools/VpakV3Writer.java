@@ -111,6 +111,11 @@ public final class VpakV3Writer implements AutoCloseable {
      * @throws IOException bei Lese- oder Schreibfehlern
      */
     public EntryInfo addEntry(String path, InputStream source) throws IOException {
+        return addEntry(path, source, codec);
+    }
+
+    /** Wie oben mit eigenem Codec für diesen Eintrag ({@code #2828}). */
+    EntryInfo addEntry(String path, InputStream source, VpakFrameCodec codec) throws IOException {
         ensureOpen();
         String normalized = Objects.requireNonNull(path, "path").replace('\\', '/');
         if (normalized.isEmpty() || !paths.add(normalized)) {

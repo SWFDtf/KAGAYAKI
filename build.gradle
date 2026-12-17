@@ -487,6 +487,15 @@ tasks.register('jpackageBundle', Exec) {
     }
 }
 
+// #2831: signiert, notarisiert und stapelt das .app aus jpackageBundle (KAGAYAKI_SIGN_IDENTITY/_NOTARY_PROFILE).
+tasks.register('notarizeMac', JavaExec) {
+    group = 'kagayaki'
+    description = 'Codesigns, notarizes and staples build/jpackage/KAGAYAKI.app (macOS, Developer ID required).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.MacNotarizationPipeline'
+    args layout.buildDirectory.dir('jpackage/KAGAYAKI.app').get().asFile.absolutePath
+}
+
 jacoco {
     toolVersion = '0.8.13'
 }

@@ -185,6 +185,11 @@ public final class StandaloneBuilder {
         }
 
         Files.createDirectories(normalizedOutput);
+        // #2650: Release-Builds mit lqa.json brechen unter der LQA-Schwelle ab.
+        if (effectiveProfile == ExportProfile.RELEASE
+                && Files.isRegularFile(normalizedProject.resolve(LqaAuditRunner.CONFIG_FILE))) {
+            LqaAuditRunner.enforceReleaseGate(normalizedProject, normalizedOutput);
+        }
 
         ProjectDescriptor descriptor = loadDescriptorOrDefault(normalizedProject);
         String encryptionKey = descriptor.getVpakEncryptionKey();

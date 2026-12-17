@@ -57,6 +57,7 @@ public final class VpakDeltaPatcher {
     private static final int OP_BSDIFF = 3;
     private static final int MAX_LITERAL = 32 << 20;
     private static final int IO_BUFFER = 4 << 20;
+    private static final int PROGRESS_STEP = 64 << 10;
 
     /**
      * Statistik einer Patch-Erzeugung.
@@ -205,6 +206,12 @@ public final class VpakDeltaPatcher {
      *                     das Ziel bleibt dann unverändert
      */
     public static byte[] applyPatch(Path oldFile, Path patchFile, Path target) throws IOException {
+        return applyPatch(oldFile, patchFile, target, written -> { });
+    }
+
+    /** Wie oben; {@code progress} erhält je 64 KiB die geschriebenen Zielbytes ({@code #2830}). */
+    static byte[] applyPatch(Path oldFile, Path patchFile, Path target, java.util.function.LongConsumer progress)
+            throws IOException {
         Path dir = target.toAbsolutePath().getParent();
         Files.createDirectories(dir);
         Path tmp = Files.createTempFile(dir, target.getFileName().toString(), ".part");
@@ -241,12 +248,13 @@ public final class VpakDeltaPatcher {
                         }
                         long done = 0;
                         while (done < len) {
-                            buffer.clear().limit((int) Math.min(buffer.capacity(), len - done));
+                            buffer.clear().limit((int) Math.min(PROGRESS_STEP, len - done));
                             readFully(oldChannel, buffer, from + done);
                             buffer.flip();
                             digest.update(buffer.array(), 0, buffer.limit());
                             writeFully(out, buffer);
                             done += buffer.limit();
+                            progress.accept(written + done);
                         }
                         written += len;
                     } else if (type == OP_INSERT) {
@@ -272,8 +280,12 @@ public final class VpakDeltaPatcher {
                     }
                     if (produced != null) {
                         digest.update(produced);
-                        writeFully(out, ByteBuffer.wrap(produced));
-                        written += produced.length;
+                        for (int at = 0; at < produced.length; at += PROGRESS_STEP) {
+                            int step = Math.min(PROGRESS_STEP, produced.length - at);
+                            writeFully(out, ByteBuffer.wrap(produced, at, step));
+                            written += step;
+                            progress.accept(written);
+                        }
                     }
                 }
                 if (patch.read() != -1) {

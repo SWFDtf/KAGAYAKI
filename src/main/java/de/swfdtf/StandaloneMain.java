@@ -4,7 +4,10 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
+import de.swfdtf.tools.VpatchTransaction;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -29,9 +32,26 @@ public final class StandaloneMain {
             return;
         }
         EngineConfig parsed = buildConfig(args);
+        recoverInterruptedPatch(parsed.projectDir());
 
         try (EngineApplication app = new EngineApplication(parsed)) {
             app.run();
+        }
+    }
+
+    /**
+     * Rollt vor dem Start ein abgebrochenes {@code .vpatch}-Update zurück ({@code #2830}).
+     *
+     * @param projectDir Installationsverzeichnis oder {@code null}
+     */
+    public static void recoverInterruptedPatch(Path projectDir) {
+        if (projectDir == null) {
+            return;
+        }
+        try {
+            VpatchTransaction.recover(projectDir);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Abgebrochenes Update konnte nicht zurückgerollt werden", ex);
         }
     }
 
