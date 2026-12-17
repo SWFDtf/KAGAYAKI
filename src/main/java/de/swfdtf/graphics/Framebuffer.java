@@ -1,5 +1,6 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.core.VramTracker;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
@@ -92,6 +93,7 @@ public final class Framebuffer {
 
             this.textureId = newTexture;
             this.fboId = newFbo;
+            VramTracker.global().allocate(VramTracker.Kind.TEXTURE, newTexture, (long) width * height * 4L);
             newTexture = 0;
             newFbo = 0;
         } finally {
@@ -139,6 +141,7 @@ public final class Framebuffer {
                     GL11.GL_UNSIGNED_BYTE,
                     (ByteBuffer) null
             );
+            VramTracker.global().allocate(VramTracker.Kind.TEXTURE, textureId, (long) width * height * 4L);
         } finally {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex);
         }
@@ -252,6 +255,7 @@ public final class Framebuffer {
         }
         if (textureId != 0) {
             GL11.glDeleteTextures(textureId);
+            VramTracker.global().release(VramTracker.Kind.TEXTURE, textureId);
             textureId = 0;
         }
     }

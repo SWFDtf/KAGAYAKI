@@ -129,6 +129,24 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `AssetSearchIndex` (+ `Query`, `Result`) | `final class` / `record`s | `#1243`: hierarchische Tag-Facetten, Medientyp-, Auflösungs-/Dauerfilter und tippfehlertolerante Pfadsuche über `AssetCatalogIndex.all()` (Tags per `setTags(Map)` gebündelt). Beleg: `AssetSearchIndexTest`. |
 | `AssetBrowserView` | `final class` | `#1243`: virtualisiertes Treffer-Grid (`UiNode`); noch nicht in das Studio-Fenster eingebaut. |
 | `TimelineScriptSync` | `final class` | `#1235`: `move`/`parallel`- und ATL-Schritte ⇄ `ui.SceneTimeline`; `writeBack()` patcht nur geänderte Literale. Beleg: `TimelineScriptSyncTest`. |
+| `PseudoLocEngine` | `final class` | Multi-Profil-Pseudolokalisierung (`#2643`): `de-PSEUDO` (+35 %), `acc-PSEUDO` (+20 %, Diakritika), `ja-PSEUDO` (CJK-Vollbreite, +30 %), `ar-PSEUDO` (RTL mit Bidi-Umschluss, +30 %); `{tags}`/`[vars]` bleiben unversehrt, Füllzeichen deterministisch über `expectedPadCodePoints`. |
+| `PseudoLocEngine.Profile` | `enum` | Pseudolokalisierungs-Profil mit `localeTag()`, `prefixCode()`, `expansionPercent()` und `padChar()`. |
+| `VoiceSubtitleSyncService` | `final class` | Voice-over-zu-Untertitel-Synchronisation (`#2641`): parst SRT/WebVTT-Cues, quantisiert auf ganze Frames (`fps` teilt 1000), erzeugt je vertonter Szene eine WebVTT-Spur und meldet `SUBTITLE_DURATION_OVERRUN` über 15 %. |
+| `DubTimingRiskChecker` | `final class` | Zielsprachabhängige Lip-Flap-/Voice-Budget-Prüfung (`#2642`): Duration-Ratio je Zeile aus Silben/s und Referenzdauer, `DUB_TIMING_RISK` über 1,25; CLI `run(args, out, err)` mit Exit-Codes 0/1/2. |
+| `PoPotBridge` | `final class` | GNU-Gettext-PO/POT-Brücke (`#2645`) mit `msgctxt`, `msgid_plural`, `msgstr[n]`, gettext-`Plural-Forms` für de/en/pl/ru/ar, verlustfreiem Round-Trip und Escapes. |
+| `PoPotBridge.PoEntry` | `record` | Ein PO-Eintrag mit `msgctxt`, `msgid`, `msgidPlural`, `msgstr` und Übersetzerkommentar. |
+| `TabularLocalizationBridge` | `final class` | CSV/TSV- (UTF-8-BOM) und XLSX-Lokalisierungsbrücke mit Spaltenschutz (`#2646`): Import gegen Projektreferenz, `READONLY_COLUMN_CHANGED`, `FORMULA_CELL_IGNORED`, `CORRUPT_ROW_ID` mit Zeilennummer. |
+| `TabularLocalizationBridge.LocRow` | `record` | Übersetzungszeile mit `id`, `context`, `original`, `comment` und Übersetzungen je Sprache. |
+| `XlsxSheetCodec` | `final class` | Minimaler XLSX-Codec nur mit `java.util.zip` und JDK-XML (`#2646`): Blattschutz, entsperrte Übersetzungszellen, Zip-Slip-/DOCTYPE-/Größenschutz beim Lesen. |
+| `PseudoLocLayoutAuditor` | `final class` | Headless-Clipping- und Overlap-Detektor (`#2644`) über den gelayouteten `UiNode`-Baum mit `TEXT_OVERFLOW`/`TEXT_OVERLAP` und exaktem Widget-Pfad; `run(root, out)` liefert Exit-Code 1 bei Befunden. |
+| `MemoryMonitor` (+ `Sample`) | `final class` / `record` | `#1246`: Zeitreihe aus Heap-Pools, Allokationsrate, GC (JMX) und `core.VramTracker`; noch ohne Studio-Panel. |
+| `AssetTagStore` (+ `Rule`) | `final class` / `record` | `#1251`: Key-Value-Tags, Batch-Zuweisung, Auto-Tag-Regeln beim Import, `.kagayaki/asset-tags.json`; noch ohne Studio-Editor. |
+| `DesyncBisector` (+ `ChecksumLog`, `Result`) | `final class` / `record` | `#2246`: Binärsuche über verkettete Tick-Prüfsummen zweier Replays. |
+| `TmxMemoryStore` (+ `Unit`, `Variant`, `Part`, `Text`, `Element`) | `final class` / `record`s | `#2638`: TMX-1.4b-Import/-Export, Validierung gegen `tmx14.dtd`. |
+| `TranslationFuzzyIndex` (+ `Suggestion`, `Tier`) | `final class` | `#2639`: Trigramm-Index, Levenshtein, Match-Stufen 101/100/75–99, Inline-Diff. |
+| `TbxGlossary` (+ `Entry`, `LangSet`, `Term`) | `record` | `#2640`: TBX-Basic-Parser (`termEntry`/`tig`/`descrip`). |
+| `GlossaryStemmer` | `enum` | `#2640`: lemmagestützte deutsche/englische Flexionsformen. |
+| `GlossaryVerifier` (+ `Finding`, `Kind`) | `final class` | `#2640`: meldet verbotene Synonyme und falsch gebeugte Fachbegriffe. |
 
 ## Öffentliche API-Signaturen
 
@@ -683,3 +701,50 @@ public final class ShowcaseBenchmarkSuite {      // SCHEMA_ID = "kagayaki.benchm
 - `Main --benchmark-suite [--frames N] [--warmup N] [--output pfad]` läuft headless ohne Fenster; Draw-Calls/VRAM
   sind headless simuliert (`gpuMetricsSource = "headless-simulated"`), Frame-Zeiten messen nur CPU-Arbeit.
 - `template.vjava.json` wird nicht in `.vpak` gepackt (Packfilter: Deskriptor, `.vjava`, `assets/`, `tl/`).
+
+### P1-Welle 49 (Teil A): Monitor, Asset-Tags, Desync-Bisector, TMX, Fuzzy, Glossar (#1246, #1251, #2246, #2638–#2640)
+```java
+public final class MemoryMonitor implements AutoCloseable {
+    public record Sample(long nanos, SortedMap<String, Long> heapUsedByPool, long heapUsed, double allocationMbPerSecond,
+            long gcCount, long gcPauseMillis, long textureBytes, long bufferBytes)
+    public MemoryMonitor(VramTracker tracker, int capacity); public void start(long periodMillis); public Sample sample()
+    public void addListener(Consumer<Sample> listener); public List<Sample> series(); public void close()
+}
+public final class AssetTagStore {
+    public record Rule(String glob, String key, String value) { static Rule parse(String text) }
+    public static AssetTagStore open(Path projectRoot); public void addRule(Rule rule); public List<Rule> rules()
+    public void attach(AssetImportPipeline pipeline); public int onImport(Collection<String> paths)
+    public void assign(Collection<String> paths, String key, String value); public void remove(Collection<String> paths, String key)
+    public SortedMap<String, String> tags(String path); public List<String> find(String key, String value)
+}
+public final class DesyncBisector {
+    public static final class ChecksumLog { void append(long stateHash); int size(); long checksum(int tick);
+        void writeTo(OutputStream out); static ChecksumLog readFrom(InputStream in) }
+    public record Result(OptionalLong firstDivergentTick, int steps)
+    public static Result bisect(ChecksumLog left, ChecksumLog right)
+}
+public final class TmxMemoryStore {
+    public sealed interface Part permits Text, Element
+    public record Text(String value); public record Element(String name, Map<String, String> attributes, List<Part> content)
+    public record Variant(Map<String, String> attributes, List<Element> metadata, List<Part> segment)
+    public record Unit(Map<String, String> attributes, List<Element> metadata, List<Variant> variants)
+    public TmxMemoryStore(String sourceLanguage); public void add(Unit unit); public List<Unit> units()
+    public static TmxMemoryStore load(Path file); public void save(Path file); public static List<String> validate(Path file)
+}
+public final class TranslationFuzzyIndex {
+    public enum Tier { IN_CONTEXT, EXACT, FUZZY, NO_MATCH }
+    public record Suggestion(String source, String translation, String context, int score, Tier tier, String diff)
+    public void add(String source, String translation, String context); public List<Suggestion> suggest(String query, String context, int limit)
+}
+public record TbxGlossary(List<Entry> entries) {   // records Term, LangSet, Entry
+    public static TbxGlossary load(Path file); public static TbxGlossary parse(InputStream in)
+}
+public enum GlossaryStemmer {                     // GERMAN, ENGLISH
+    public Set<String> validForms(String lemma, String plural, String gender); public Boolean attributeForm(String token, String lemma)
+}
+public final class GlossaryVerifier {
+    public enum Kind { FORBIDDEN_SYNONYM, WRONG_INFLECTION }
+    public record Finding(Kind kind, String found, int start, String entryId, String suggestion)
+    public GlossaryVerifier(TbxGlossary glossary, String language); public List<Finding> verify(String text)
+}
+```

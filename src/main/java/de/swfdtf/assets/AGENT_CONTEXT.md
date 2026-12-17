@@ -256,6 +256,7 @@ public final class AssetImportPipeline {
     public AssetImportPipeline(ImportDatabase database, AssetDependencyGraph graph,
             Function<AssetGuid, SourceAsset> sources)
     public void registerImporter(AssetImporter importer)
+    public void addImportListener(Consumer<List<String>> listener)          // Quellpfade nach Commit (#1251)
     public List<AssetGuid> importAll(Collection<AssetGuid> guids) throws IOException
     public List<AssetGuid> reimportChanged(Collection<AssetGuid> changed) throws IOException
     public Optional<ImportResult> latestResult(AssetGuid guid)

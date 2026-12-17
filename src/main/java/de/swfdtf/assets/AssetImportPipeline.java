@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -41,6 +42,7 @@ public final class AssetImportPipeline {
     private final Map<AssetGuid, ImportResult> latest = new HashMap<>();
     private final List<AssetGuid> history = new ArrayList<>();
     private ArtifactCache artifactCache;
+    private final List<Consumer<List<String>>> importListeners = new ArrayList<>();
 
     /**
      * Erstellt eine Pipeline.
@@ -63,6 +65,16 @@ public final class AssetImportPipeline {
      */
     public void registerImporter(AssetImporter importer) {
         importers.put(importer.id(), importer);
+    }
+
+    /**
+     * Meldet nach jedem erfolgreich festgeschriebenen Lauf die Quellpfade der importierten Assets, z. B. an
+     * Auto-Tag-Regeln ({@code #1251}).
+     *
+     * @param listener Empfänger
+     */
+    public void addImportListener(Consumer<List<String>> listener) {
+        importListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /**
@@ -155,6 +167,10 @@ public final class AssetImportPipeline {
             applyToGraph(result);
             latest.put(result.guid(), result);
             history.add(result.guid());
+        }
+        if (!importListeners.isEmpty() && !reimported.isEmpty()) {
+            List<String> paths = reimported.stream().map(guid -> sources.apply(guid).path()).toList();
+            importListeners.forEach(listener -> listener.accept(paths));
         }
         return Collections.unmodifiableList(reimported);
     }

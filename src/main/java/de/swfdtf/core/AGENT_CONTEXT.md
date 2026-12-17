@@ -170,6 +170,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `TaskScheduler` (+ `Mode`, `SlicedTask`) | `final class` / `enum` / `@FunctionalInterface` | P1-Welle 6 (`#5450`): Aufgabenplaner mit Worker-Pool oder kooperativem Single-Thread-Rückfall (`detectMode(sharedArrayBuffer, cpus)`); `runFrameSlice()` arbeitet pro Frame im Budget (Standard 4 ms, Schrittdauer-Schätzung) ab. |
 | `StreamControlBackchannel` (+ `ClientSender`, `HostReceiver`, `ControlEvent`, `EventKind`, `DatagramSink`) | `final class` / `record` / `enum` / `@FunctionalInterface` | P1-Welle 6 (`#6050`): zuverlässiger, geordneter Rückkanal für Bedienereignisse über unzuverlässige Datagramme (Sequenznummern, Fenster ≤ 64, kumulative + selektive ACKs, Wiederholung, CRC über `PortableBinaryWriter`). WebRTC-Transport selbst fehlt (Bibliothek nötig). |
 | `AdaptiveBitrateController` (+ `Rung`, `Feedback`, `Decision`, `Trend`) | `final class` / `record`s / `enum` | P1-Welle 6 (`#6051`): misst RTT (Echo − Haltezeit), Verlust und Empfangsrate aus Empfängerberichten; Überlast → 85 % der Empfangsrate, Unterlast → +8 %/s; Auflösungsleiter 1080p/720p/540p/360p mit 20 %-Hysterese. |
+| `VramTracker` (+ `Kind`) | `final class` / `enum` | `#1246`: engineseitige Textur-/Puffer-VRAM-Buchführung; melden `Texture`, `Framebuffer` und der Quad-VBO von `RenderPipeline2D`. |
 ## Öffentliche API-Signaturen
 
 ### `EngineMode`
@@ -1353,3 +1354,11 @@ public final class AdaptiveBitrateController {                         // DEFAUL
 API (nur `src/nativeIntegration/java`):
 - `CloudStreamHost(Settings, FrameRenderer, AudioRenderer)`: `createOffer()`, `acceptAnswer(String)`, `start()`, `close()`, `framesSent()`, `audioChunksSent()`, `connectionState()`, `settings()`.
 - `HardwareVideoEncoder`: `static isAvailable(Backend, Codec)`, `static open(Config)`, `encode(byte[] nv12)`, `config()`, `close()`.
+
+### P1-Welle 49: `VramTracker` (#1246)
+```java
+public final class VramTracker {                 // enum Kind { TEXTURE, BUFFER }
+    public static VramTracker global(); public void allocate(Kind kind, int id, long bytes)
+    public void release(Kind kind, int id); public long bytes(Kind kind)
+}
+```

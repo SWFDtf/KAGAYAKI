@@ -1,6 +1,7 @@
 package de.swfdtf.graphics;
 
 import de.swfdtf.core.NativeResourceLeakDetector;
+import de.swfdtf.core.VramTracker;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -254,6 +255,7 @@ public final class Texture {
 
             Texture result = new Texture(newTexture, width, height, name, true, fallback);
             NativeResourceLeakDetector.global().trackGlTexture(newTexture, name);
+            VramTracker.global().allocate(VramTracker.Kind.TEXTURE, newTexture, expectedBytes);
             newTexture = 0;
             return result;
         } finally {
@@ -298,6 +300,7 @@ public final class Texture {
     public void dispose() {
         if (textureId != 0) {
             NativeResourceLeakDetector.global().releaseGlTexture(textureId);
+            VramTracker.global().release(VramTracker.Kind.TEXTURE, textureId);
             if (hasActiveGlContext()) {
                 GL11.glDeleteTextures(textureId);
             }
@@ -437,6 +440,7 @@ public final class Texture {
             if (enabled) {
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
                 GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+                VramTracker.global().allocate(VramTracker.Kind.TEXTURE, textureId, getEstimatedMemoryBytes());
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
             }
             setSamplingMode(this.samplingMode, true);

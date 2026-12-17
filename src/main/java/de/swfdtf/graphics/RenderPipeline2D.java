@@ -1,5 +1,6 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.core.VramTracker;
 import de.swfdtf.math.ColorMatrix4f;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.ScreenShake;
@@ -600,6 +601,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             FloatBuffer buffer = stack.mallocFloat(vertices.length);
             buffer.put(vertices).flip();
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer, GL15.GL_STATIC_DRAW);
+            VramTracker.global().allocate(VramTracker.Kind.BUFFER, quadVbo, (long) vertices.length * Float.BYTES);
         }
 
         int stride = 4 * Float.BYTES;
@@ -1666,6 +1668,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
         if (quadVbo != 0) {
             GL15.glDeleteBuffers(quadVbo);
+            VramTracker.global().release(VramTracker.Kind.BUFFER, quadVbo);
             quadVbo = 0;
         }
         if (postProcessPingFbo != null) {

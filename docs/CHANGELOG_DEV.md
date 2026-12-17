@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 49] tools: Speicher-Monitor, Auto-Tagging, Desync-Bisector, Übersetzungs-Speicher, Glossar, Lokalisierungs-Brücken (#1246, #1251, #2246, #2638–#2643, #2646)
+
+* **tools**: `MemoryMonitor` + `VramTracker`, `AssetTagStore`, `DesyncBisector`, `TmxMemoryStore`, `TranslationFuzzyIndex`, `TbxGlossary`/`GlossaryVerifier`, `VoiceSubtitleSyncService`, `DubTimingRiskChecker`, `PseudoLocEngine`, `TabularLocalizationBridge`.
+* Offen: `#2644` (nicht alle Screens, kein CI-Task), `#2645` (keine Konvertierung aus `.vjava`-Projekten).
+* Grenzen: nichts ist ins Studio oder die CLI eingebaut; der VRAM-Zähler ist Engine-Buchführung für Texturen, Framebuffer und 2D-VBO; `tmx14.dtd` ist nach der Spezifikation nachgeschrieben; `#2639` max. 2,13 ms im Einzelfall auf kleinem Vokabular; `#2640` gegen selbst gebauten Korpus.
+
+---
+
 ## [P1-Welle 48] xr und tools: Passthrough-Simulator, Timeline-Sync, Debugger-Ausbau, Asset-Suche (#1235, #1240–#1243, #6034)
 
 * **parser/tools**: `TimelineScriptSync`, bedingte Breakpoints mit Trefferzähler, `WatchExpressionEvaluator`, `DebugHistory` (Step Back), `AssetSearchIndex` + `AssetBrowserView`, `IncrementalScriptDocument`.
