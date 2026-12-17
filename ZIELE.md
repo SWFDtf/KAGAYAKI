@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.222** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.650** offene Ziele (`[ ]`) (**551** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.642** offene Ziele (`[ ]`) (**559** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 19 | 173 |
-| `[P1]` | 541 | 211 | 752 |
+| `[P1]` | 549 | 203 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.572** | **4.650** | **6.222** |
+| **Summe** | **1.580** | **4.642** | **6.222** |
 
 ## Legende
 
@@ -6051,17 +6051,17 @@
 - [x] **#5832** `[P1]` `de.swfdtf.liveops` — **Absturzgruppierung per Stacktrace-Fingerabdruck:** Normalisiert Stacktraces und gruppiert gleichartige Abstürze über einen Fingerabdruck der relevanten Frames. *Akzeptanz:* 1.000 Berichte desselben Fehlers mit verschiedenen Zeilen aus Bibliotheken landen in einer Gruppe.
 - [ ] **#5833** `[P1]` `de.swfdtf.liveops` — **Absturzdialog mit Datenvorschau:** Zeigt nach einem Absturz genau die zu sendenden Daten, ein optionales Kommentarfeld und die Wahl „Senden“ oder „Verwerfen“. *Akzeptanz:* Ohne Klick auf „Senden“ wird kein Bericht übertragen (Netzwerk-Mock-Test).
 - [x] **#5834** `[P1]` `de.swfdtf.net` — **Gesicherter Telemetrietransport:** Überträgt Ereignisbündel komprimiert per HTTPS mit TLS 1.3 an konfigurierbare, auch selbst gehostete Endpunkte. *Akzeptanz:* Verbindung mit TLS 1.2 oder ungültigem Zertifikat wird abgewiesen.
-- [ ] **#5835** `[P1]` `de.swfdtf.liveops` — **Selbst hostbarer Ingest-Server `kagayaki-ingest`:** Referenzserver nimmt Ereignisse und Absturzberichte entgegen, validiert Schemata und speichert sie in einer konfigurierbaren Datenbank. *Akzeptanz:* Server verarbeitet im Lasttest 5.000 Ereignisse pro Sekunde auf einem Kern.
+- [x] **#5835** `[P1]` `de.swfdtf.liveops` — **Selbst hostbarer Ingest-Server `kagayaki-ingest`:** Referenzserver nimmt Ereignisse und Absturzberichte entgegen, validiert Schemata und speichert sie in einer konfigurierbaren Datenbank. *Akzeptanz:* Server verarbeitet im Lasttest 5.000 Ereignisse pro Sekunde auf einem Kern.
 - [ ] **#5836** `[P1]` `de.swfdtf.liveops` — **Kapitelfortschritts-Ereignisse:** Erfasst bei Zustimmung Kapitelstart, Kapitelabschluss und Endungen als Grundlage für Fortschritts-Funnels. *Akzeptanz:* Testlauf durch drei Kapitel erzeugt genau sechs Fortschrittsereignisse.
-- [ ] **#5837** `[P1]` `de.swfdtf.liveops` — **Aggregierte Auswahlstatistik:** Zählt Entscheidungen pro Auswahlmenü ohne Zuordnung zu Sitzungsverläufen. *Akzeptanz:* Dashboard zeigt Prozentverteilung je Option für ein Testmenü.
-- [ ] **#5838** `[P1]` `de.swfdtf.liveops` — **Sitzungs- und Spielzeitereignisse:** Erfasst Sitzungsbeginn, Dauer und Pausen ohne Uhrzeitbezug zur Ortszeit. *Akzeptanz:* Sitzungsdauer im Dashboard weicht weniger als 1 % von der Testmessung ab.
-- [ ] **#5839** `[P1]` `de.swfdtf.liveops` — **Frame-Zeit-Histogramme pro Szene:** Sammelt lokal Frame-Zeiten in Histogrammen pro Szene und sendet nur die Aggregate. *Akzeptanz:* Übertragenes Paket pro Szene ist kleiner als 1 KB.
-- [ ] **#5840** `[P1]` `de.swfdtf.liveops` — **Feature-Flags in vJava:** Stellt `flag("new_ending")` in der DSL bereit, das Werte aus `RemoteConfig` mit lokalem Standard liest. *Akzeptanz:* Umschalten des Flags im Remote-Dokument ändert den Skriptzweig nach Neustart.
-- [ ] **#5841** `[P1]` `de.swfdtf.liveops` — **Zeitgesteuerter Ereigniskalender `LiveEventSchedule`:** Plant zeitlich begrenzte Inhalte mit Start, Ende und Zeitzone und schaltet sie anhand verifizierter Zeit frei. *Akzeptanz:* Event erscheint im Test exakt zum Startzeitpunkt und verschwindet zum Ende.
+- [x] **#5837** `[P1]` `de.swfdtf.liveops` — **Aggregierte Auswahlstatistik:** Zählt Entscheidungen pro Auswahlmenü ohne Zuordnung zu Sitzungsverläufen. *Akzeptanz:* Dashboard zeigt Prozentverteilung je Option für ein Testmenü.
+- [x] **#5838** `[P1]` `de.swfdtf.liveops` — **Sitzungs- und Spielzeitereignisse:** Erfasst Sitzungsbeginn, Dauer und Pausen ohne Uhrzeitbezug zur Ortszeit. *Akzeptanz:* Sitzungsdauer im Dashboard weicht weniger als 1 % von der Testmessung ab.
+- [x] **#5839** `[P1]` `de.swfdtf.liveops` — **Frame-Zeit-Histogramme pro Szene:** Sammelt lokal Frame-Zeiten in Histogrammen pro Szene und sendet nur die Aggregate. *Akzeptanz:* Übertragenes Paket pro Szene ist kleiner als 1 KB.
+- [x] **#5840** `[P1]` `de.swfdtf.liveops` — **Feature-Flags in vJava:** Stellt `flag("new_ending")` in der DSL bereit, das Werte aus `RemoteConfig` mit lokalem Standard liest. *Akzeptanz:* Umschalten des Flags im Remote-Dokument ändert den Skriptzweig nach Neustart.
+- [x] **#5841** `[P1]` `de.swfdtf.liveops` — **Zeitgesteuerter Ereigniskalender `LiveEventSchedule`:** Plant zeitlich begrenzte Inhalte mit Start, Ende und Zeitzone und schaltet sie anhand verifizierter Zeit frei. *Akzeptanz:* Event erscheint im Test exakt zum Startzeitpunkt und verschwindet zum Ende.
 - [x] **#5842** `[P1]` `de.swfdtf.net` — **Serverzeitabgleich gegen Uhrmanipulation:** Gleicht die lokale Uhr über signierte Zeitstempel des Servers ab und erkennt manipulierte Systemzeit. *Akzeptanz:* Vorstellen der Systemuhr schaltet zukünftige Events nicht frei.
-- [ ] **#5843** `[P1]` `de.swfdtf.liveops` — **Fähigkeitsbegrenzte Mod-Sandbox:** Führt vJava-Mods nur mit deklarierten Fähigkeiten aus und sperrt Dateisystem- und Netzwerkzugriff standardmäßig. *Akzeptanz:* Mod ohne `net`-Fähigkeit erhält bei Netzwerkzugriff einen Laufzeitfehler.
+- [x] **#5843** `[P1]` `de.swfdtf.liveops` — **Fähigkeitsbegrenzte Mod-Sandbox:** Führt vJava-Mods nur mit deklarierten Fähigkeiten aus und sperrt Dateisystem- und Netzwerkzugriff standardmäßig. *Akzeptanz:* Mod ohne `net`-Fähigkeit erhält bei Netzwerkzugriff einen Laufzeitfehler.
 - [ ] **#5844** `[P1]` `de.swfdtf.liveops` — **Asset-Überlagerung durch Mods:** Hängt Mods als zusätzliche Ebenen in das virtuelle Dateisystem ein, sodass Dateien ohne Originaländerung ersetzt werden. *Akzeptanz:* Mod ersetzt ein Hintergrundbild, Deaktivieren stellt das Original sofort wieder her.
-- [ ] **#5845** `[P1]` `de.swfdtf.liveops` — **Mod-Konflikterkennung:** Erkennt, wenn mehrere Mods dieselbe Datei oder denselben Hook überschreiben, und zeigt die gewinnende Ebene. *Akzeptanz:* Zwei Mods mit gleicher Datei erzeugen eine Konfliktwarnung im Mod-Menü.
+- [x] **#5845** `[P1]` `de.swfdtf.liveops` — **Mod-Konflikterkennung:** Erkennt, wenn mehrere Mods dieselbe Datei oder denselben Hook überschreiben, und zeigt die gewinnende Ebene. *Akzeptanz:* Zwei Mods mit gleicher Datei erzeugen eine Konfliktwarnung im Mod-Menü.
 - [ ] **#5846** `[P1]` `de.swfdtf.tools` — **Mod-SDK-Export `kagayaki mod-sdk`:** Erzeugt ein Paket mit API-Stubs, Beispielmods, Schema-Dateien und Dokumentation für ein konkretes Spiel. *Akzeptanz:* Ein Beispielmod baut mit dem SDK ohne Zugriff auf den Spielquellcode.
 - [ ] **#5847** `[P1]` `de.swfdtf.liveops` — **Steam-Workshop-Anbindung:** Lädt Mods über die Steamworks-UGC-Schnittstelle hoch, abonniert sie und hält installierte Versionen aktuell. *Akzeptanz:* Abonnierter Testmod erscheint nach Neustart aktiv im Mod-Menü.
 - [ ] **#5848** `[P1]` `de.swfdtf.liveops` — **mod.io-Anbindung als plattformneutrale Alternative:** Bindet mod.io für Plattformen ohne Workshop mit gleicher Mod-Schnittstelle an. *Akzeptanz:* Derselbe Mod lässt sich über beide Anbieter installieren.

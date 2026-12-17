@@ -79,7 +79,7 @@ class ArchitectureGuardTest {
             )),
             Map.entry("de.swfdtf.ui", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
-                    "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser"
+                    "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.liveops"
             )),
             Map.entry("de.swfdtf.tools", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
@@ -98,7 +98,7 @@ class ArchitectureGuardTest {
             Map.entry("de.swfdtf.xr", Set.of("de.swfdtf.core")),
             Map.entry("de.swfdtf.vfx", Set.of()),
             Map.entry("de.swfdtf.net", Set.of("de.swfdtf.core", "de.swfdtf.state", "de.swfdtf.math")),
-            Map.entry("de.swfdtf.liveops", Set.of("de.swfdtf.core")),
+            Map.entry("de.swfdtf.liveops", Set.of("de.swfdtf.core", "de.swfdtf.parser")),
             Map.entry("de.swfdtf.world", Set.of("de.swfdtf.math", "de.swfdtf.physics", "de.swfdtf.assets"))
     );
 

@@ -1,10 +1,12 @@
 package de.swfdtf.liveops;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,9 +32,11 @@ import java.util.regex.Pattern;
  * @param name Anzeigename (Standard: ID)
  * @param dependencies benötigte Mods mit Versionsbereich
  * @param conflicts unverträgliche Mods mit Versionsbereich
+ * @param capabilities deklarierte Fähigkeiten ({@code capabilities = "net, fs.read"}); ohne Angabe keine
+ * @param hooks überschriebene Hooks ({@code hooks = "on_start, on_save"})
  */
 public record ModManifest(String id, Version version, String name, Map<String, VersionRange> dependencies,
-                          Map<String, VersionRange> conflicts) {
+                          Map<String, VersionRange> conflicts, Set<ModCapability> capabilities, Set<String> hooks) {
 
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9_-]{0,63}");
     private static final Pattern KEY_VALUE = Pattern.compile("^([A-Za-z0-9_-]+)\\s*=\\s*\"([^\"\\\\]*)\"$");
@@ -51,6 +55,36 @@ public record ModManifest(String id, Version version, String name, Map<String, V
         name = name == null || name.isBlank() ? id : name;
         dependencies = Map.copyOf(dependencies);
         conflicts = Map.copyOf(conflicts);
+        capabilities = Set.copyOf(capabilities);
+        hooks = Set.copyOf(hooks);
+    }
+
+    /**
+     * Manifest ohne Fähigkeiten und Hooks.
+     *
+     * @param id Mod-ID
+     * @param version Version
+     * @param name Anzeigename
+     * @param dependencies Abhängigkeiten
+     * @param conflicts Konflikte
+     * @throws IllegalArgumentException bei ungültiger ID
+     */
+    public ModManifest(String id, Version version, String name, Map<String, VersionRange> dependencies,
+                       Map<String, VersionRange> conflicts) {
+        this(id, version, name, dependencies, conflicts, Set.of(), Set.of());
+    }
+
+    private static List<String> list(String value) {
+        if (value == null) {
+            return List.of();
+        }
+        List<String> items = new ArrayList<>();
+        for (String item : value.split("[,\\s]+")) {
+            if (!item.isEmpty()) {
+                items.add(item);
+            }
+        }
+        return items;
     }
 
     /**
@@ -114,7 +148,12 @@ public record ModManifest(String id, Version version, String name, Map<String, V
             throw new ModManifestException(source + ": Pflichtfeld 'version' fehlt");
         }
         try {
-            return new ModManifest(id, Version.parse(version), root.get("name"), deps, conflicts);
+            Set<ModCapability> capabilities = new HashSet<>();
+            for (String item : list(root.get("capabilities"))) {
+                capabilities.add(ModCapability.fromId(item));
+            }
+            return new ModManifest(id, Version.parse(version), root.get("name"), deps, conflicts, capabilities,
+                    new HashSet<>(list(root.get("hooks"))));
         } catch (IllegalArgumentException e) {
             throw new ModManifestException(source + ": " + e.getMessage());
         }

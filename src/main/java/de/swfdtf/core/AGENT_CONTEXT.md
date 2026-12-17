@@ -24,6 +24,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `GameClock` | `final class` | Deterministische 60-Hz-Fixed-Timestep-Uhr (`FIXED_TIMESTEP = 1.0 / 60.0`) mit Frame-Delta-Clamping, Zeit-Skalierung, Pause und FPS-Messung. |
 | `InputManager` | `final class` | Zentraler GLFW-Eingabemanager für Tastatur, Modifier, Unicode-Texteingabe, Letterbox-gemappte logische Mauskoordinaten, Scroll-Deltas und Gamepads (inkl. Headless-Test-Hooks). |
 | `EngineAPI` | `final class` | Öffentliche Engine-Fassade für `@->{ ... }<<`-Java-Blöcke (`engine`), UI-Screens und Studio-Werkzeuge inklusive Properties und typisiertem Service-Locator. |
+| `ScriptFlags` | `final class` | Quelle für `flag("name")` der vJava-DSL (`#5840`): statisch installiert, ohne Quelle sind alle Flags aus; `parser` nutzt sie, ohne von `liveops` abzuhängen. |
 | `StudioBridge` | `interface` | Entkopplungsschnittstelle zwischen `EngineApplication` und `StudioWindowController` (`tools`-Paket) zum sauberen Ausschluss in Standalone-Builds. |
 | `GameHost` | `interface` | Lebenszyklus-Brücke, die `EngineApplication` von Spielablauf, UI-Screens, Audio-Mixing und Skript-Ausführung in `de.swfdtf.ui` (`GameRuntimeCoordinator`) entkoppelt. |
 | `EngineApplication` | `final class` | Top-Level-Laufzeitkoordinator (`AutoCloseable`) für Initialisierung, 60-Hz-Fixed-Timestep-Loop, 2D/3D-Pipeline-Umschaltung, OpenGL-Kontextwechsel zwischen Fenster A/B, Input-Routing, `GameHost`-Lebenszyklus und Dual-Window-/Standalone-Ausführung. |

@@ -38,7 +38,8 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 `EngineApplication`/`Main` verdrahtet.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.core` (`EngineVersion` in `CrashReporter`)
+- `de.swfdtf.core` (`EngineVersion` in `CrashReporter`; `VirtualFileSystem`, `DirectoryVfsSource` in `ModOverlay`)
+- `de.swfdtf.parser` (`ModScriptRunner`)
 - Externe Bibliotheken: Gson (`RemoteConfig`); sonst nur JDK (`java.net.http`, `java.security`, `java.nio`).
 
 ## Enthaltene Typen
@@ -70,10 +71,34 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `ModManifestException` | `final class` | Geprüfte Ausnahme mit Datei:Zeile-Meldung (`#5826`). |
 | `ModResolver` | `final class` | Abhängigkeitsprüfung und topologische Ladereihenfolge (`#5826`). |
 | `ModResolver.Resolution` | `record` | Ladereihenfolge oder verständliche Probleme. |
+| `VerifiedClock` | `final class` | Verifizierte Zeit aus Zeitstempel plus monotoner Uhr (`#5841`). |
+| `LiveEventSchedule` / `LiveEventSchedule.Event` | `final class` / `record` | Ereigniskalender mit Start, Ende, Zeitzone (`#5841`). |
+| `ModCapability` / `ModCapabilityException` | `enum` / `final class` | Deklarierte Mod-Fähigkeiten und Laufzeitfehler ohne sie (`#5843`). |
+| `ModScriptRunner` / `ModScriptRunner.NetAccess` / `ModScriptRunner.FileAccess` | `final class` | vJava-Mods ohne Java-Blöcke mit fähigkeitsgeprüftem `net`/`fs` (`#5843`). |
+| `InstalledMod` / `ModLibrary` | `record` / `final class` | Installierte Mods, Aktivierungszustand, Ladereihenfolge, Abgleich mit Anbietern. |
+| `ModOverlay` | `final class` | Mods als VFS-Ebenen, Pfad-Umleitung für `TextureManager` (`#5844`). |
+| `ModConflicts` / `ModConflicts.Conflict` / `ModConflicts.Kind` | `final class` / `record` / `enum` | Gleiche Datei oder gleicher Hook, gewinnende Ebene (`#5845`). |
+| `ModProvider` / `ModListing` / `ModInstaller` | `interface` / `record` / `final class` | Gemeinsame Anbieter-Schnittstelle und gehärtete Paketinstallation (`#5847`, `#5848`). |
+| `WorkshopUgc` / `SteamWorkshopProvider` | `interface` / `final class` | Steam-Workshop über UGC-SPI; kein nativer Adapter enthalten (`#5847`). |
+| `ModIoProvider` | `final class` | mod.io-REST-Anbindung, nur gegen Loopback getestet (`#5848`). |
 | `RemoteConfig` | `final class` | Ed25519-signierte Ferneinstellungen mit Rückfall auf Standardwerte (`#5827`). |
 | `RemoteConfig.Status` / `RemoteConfig.Source` | `enum` / `@FunctionalInterface` | Ladeergebnis, Dokumentquelle-SPI. |
 | `InstallationId` | `final class` | Rotierbare pseudonyme Installations-ID (zufällige UUID v4, persistiert, `reset()` ersetzt sie) (`#5828`). |
 | `PrivacyRequests` | `final class` | Datenschutzanfragen über die Ingest-API: Export (Art. 15) und Löschung (Art. 17), beide direkt über `LiveOpsTransport`, bewusst ohne Einwilligungs-Schranke, nur für die eigene ID (`#5829`). |
+| `TelemetryRecorder` | `final class` | Sendet Telemetrie nur über `ConsentGatedTransport` (Kategorie `TELEMETRY`), validiert per Schema, als NDJSON (`#5836`, `#5838`). |
+| `TelemetryEvents.ChapterStep` | `enum` | Kapitelschritt `START`, `COMPLETE`, `ENDING` (`#5836`). |
+| `TelemetryEvents.ChapterProgress` | `record` | Kapitelfortschritt für den Funnel, Version 1 (`#5836`). |
+| `TelemetryEvents.ChoiceSelected` | `record` | Auswahl in einem Menü, nur `menuId` und `choiceIndex`, ohne Sitzungs- oder Installations-ID (`#5837`). |
+| `TelemetryEvents.SessionPause` | `record` | Dauer einer Sitzungspause in Millisekunden (`#5838`). |
+| `SessionTimer` | `final class` | Sitzungsdauer und Pausen über einen monotonen Takt, ohne Uhrzeit oder Ortszeit; `sessionMillis` zählt nur aktive Zeit (`#5838`). |
+| `FrameHistogram` | `final class` | Lokales Frame-Zeit-Histogramm mit 24 Zweierpotenz-Buckets, Paket `frame_histogram` (`#5839`). |
+| `SceneFrameTimes` | `final class` | Sammelt Histogramme je Szene und liefert nur deren Aggregat-Pakete (`#5839`). |
+| `EventStore` | `interface` | Speicher für validierte Ingest-Zeilen, konfigurierbar (`#5835`). |
+| `EventStore.MemoryStore` / `EventStore.FileStore` | `final class` | Speicher im Arbeitsspeicher bzw. append-only Datei (`#5835`). |
+| `IngestPipeline` | `final class` | Validiert NDJSON-Ereignisse gegen die eingebauten Schemata (Name, Version, exakte Felder, Typen, Enum-Werte), speichert gültige Zeilen und pflegt das Dashboard-Aggregat (`#5835`, `#5837`, `#5838`). |
+| `IngestPipeline.Result` | `record` | Anzahl gespeicherter und verworfener Zeilen (`#5835`). |
+| `IngestServer` | `final class` | Selbst hostbarer Referenz-Ingest-Server nur auf Loopback mit `POST /v1/events`, `POST /v1/histograms` und `GET /v1/dashboard`; Anfragekörper höchstens 64 KiB, ein Arbeitsthread (`#5835`). |
+| `RemoteFlags` | `final class` | Verbindet `RemoteConfig` mit `flag("name")` der vJava-DSL; unbekannte Namen sind aus (`#5840`). |
 
 ## Öffentliche API-Signaturen
 

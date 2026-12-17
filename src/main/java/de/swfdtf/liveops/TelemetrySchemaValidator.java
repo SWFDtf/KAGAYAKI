@@ -29,7 +29,8 @@ public final class TelemetrySchemaValidator {
     /** Whitelist zulässiger Feldnamen (keine Freitext- oder Identifikationsfelder). */
     public static final Set<String> ALLOWED_FIELDS = Set.of(
             "platform", "engineMajor", "engineMinor", "chapterIndex", "playMillis", "frameP50Micros",
-            "frameP99Micros", "sessionMillis", "choiceIndex", "crashKind", "settingIndex", "enabled");
+            "frameP99Micros", "sessionMillis", "choiceIndex", "crashKind", "settingIndex", "enabled",
+            "menuId", "step", "pauseMillis");
 
     private static final Pattern EVENT_NAME = Pattern.compile("[a-z][a-z0-9_]{1,47}");
     private static final Set<Class<?>> STRUCTURED_TYPES = Set.of(

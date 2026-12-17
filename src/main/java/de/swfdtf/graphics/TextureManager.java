@@ -29,6 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
 
 /**
  * Pure LWJGL / STB texture loader, CPU image codec helper, procedural fallback generator,
@@ -90,6 +91,7 @@ public final class TextureManager {
     private final EngineLogger logger;
     private volatile Path assetRoot;
     private volatile ResourceProvider resourceProvider;
+    private volatile UnaryOperator<Path> pathOverlay = UnaryOperator.identity();
     private final Map<String, Texture> cache = new LinkedHashMap<>(16, 0.75f, true);
     private final Set<String> persistentPinnedKeys = new LinkedHashSet<>();
     private final Map<String, DecodedImage> preloadedImages = new ConcurrentHashMap<>();
@@ -351,6 +353,16 @@ public final class TextureManager {
             }
             MemoryUtil.memFree(rawFileBuffer);
         }
+    }
+
+    /**
+     * Sets a redirection for resolved asset paths, e.g. the mod overlay ({@code #5844}). Redirected files get their
+     * own cache entry, so switching the overlay takes effect on the next load.
+     *
+     * @param pathOverlay redirection of absolute paths, or {@code null} to remove it
+     */
+    public void setPathOverlay(UnaryOperator<Path> pathOverlay) {
+        this.pathOverlay = pathOverlay != null ? pathOverlay : UnaryOperator.identity();
     }
 
     /**
@@ -959,10 +971,10 @@ public final class TextureManager {
     }
 
     private Path resolvePath(Path path) {
-        if (!path.isAbsolute() && assetRoot != null) {
-            return assetRoot.resolve(path).toAbsolutePath().normalize();
-        }
-        return path.toAbsolutePath().normalize();
+        Path resolved = !path.isAbsolute() && assetRoot != null
+                ? assetRoot.resolve(path).toAbsolutePath().normalize()
+                : path.toAbsolutePath().normalize();
+        return pathOverlay.apply(resolved);
     }
 
     private static String toCanonicalKey(Path normalizedAbsolutePath) {

@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 46] liveops: Ingest-Server, Statistik, Histogramme, Feature-Flags, Ereigniskalender, Mod-Sandbox, Mod-Konflikte (#5835, #5837–#5841, #5843, #5845)
+
+* **liveops**: `IngestServer`/`IngestPipeline`/`EventStore`, `TelemetryRecorder`, `SessionTimer`, `SceneFrameTimes`, `RemoteFlags` (+ `flag("name")`), `LiveEventSchedule`, `ModScriptRunner` (Fähigkeiten), `ModConflicts` + `ui.ModMenuScreen`; außerdem `ModOverlay`, `ModProvider`/`ModInstaller`, Workshop- und mod.io-Adapter. Neu erlaubt: `liveops → parser`, `ui → liveops`.
+* Offen: `#5836` (nicht am Kapitelfluss), `#5844` (Overlay wirkt erst beim nächsten Laden und ist nicht verdrahtet), `#5847`/`#5848` (nur lokale Ersatzserver; Steam bräuchte steamworks4j + SDK/App-ID).
+* Grenzen: nichts davon ist in Spiel-Loop oder Hauptmenü eingebaut; Asset-Pfade in Mod-Skripten sind nicht fähigkeitsgeprüft; der Ingest-Server speichert in eine Datei, ohne Absturzbericht-Endpunkt.
+
+---
+
 ## [P1-Welle 45] liveops/lsp: Installations-ID, Symbolisierung, Absturzgruppierung (#5828, #5831, #5832)
 
 * **liveops**: `InstallationId`, `SymbolMappingStore`, `CrashGrouping`; außerdem `PrivacyRequests`, `CrashDialogModel`, erweiterter `CrashReport` (Skript-Stapel, Log-Ende). **lsp**: `IndexPersistence` (Warmstart 5000 Dateien 0,19 s).

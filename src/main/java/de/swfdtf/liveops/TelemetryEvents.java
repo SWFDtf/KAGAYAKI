@@ -9,9 +9,49 @@ public final class TelemetryEvents {
 
     /** Alle eingebauten Ereignistypen (Eingabe für das Schema-Gate im Build). */
     public static final List<Class<? extends TelemetryEvent>> BUILT_IN = List.of(
-            SessionStart.class, ChapterReached.class, FrameStats.class, SessionEnd.class);
+            SessionStart.class, ChapterReached.class, FrameStats.class, SessionEnd.class,
+            ChapterProgress.class, ChoiceSelected.class, SessionPause.class);
 
     private TelemetryEvents() {
+    }
+
+    /** Schritt eines Kapitels im Fortschritts-Funnel ({@code #5836}). */
+    public enum ChapterStep {
+        /** Kapitel begonnen. */
+        START,
+        /** Kapitel abgeschlossen. */
+        COMPLETE,
+        /** Kapitel endete in einem Ende. */
+        ENDING
+    }
+
+    /**
+     * Kapitelfortschritt ({@code #5836}).
+     *
+     * @param chapterIndex Kapitelindex
+     * @param step Schritt (Start, Abschluss oder Ende)
+     */
+    @TelemetrySchema(name = "chapter_progress", version = 1)
+    public record ChapterProgress(int chapterIndex, ChapterStep step) implements TelemetryEvent {
+    }
+
+    /**
+     * Auswahl in einem Auswahlmenü ({@code #5837}). Enthält bewusst weder Sitzungs- noch Installations-ID.
+     *
+     * @param menuId Menükennung
+     * @param choiceIndex gewählte Option
+     */
+    @TelemetrySchema(name = "choice_selected", version = 1)
+    public record ChoiceSelected(int menuId, int choiceIndex) implements TelemetryEvent {
+    }
+
+    /**
+     * Sitzungspause ({@code #5838}).
+     *
+     * @param pauseMillis Dauer der Pause in Millisekunden
+     */
+    @TelemetrySchema(name = "session_pause", version = 1)
+    public record SessionPause(long pauseMillis) implements TelemetryEvent {
     }
 
     /** Grobe Plattformklasse (keine Geräte-IDs). */

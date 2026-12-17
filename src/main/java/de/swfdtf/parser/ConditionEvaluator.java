@@ -1,5 +1,6 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.core.ScriptFlags;
 import de.swfdtf.state.PersistentAccess;
 import de.swfdtf.state.StateStore;
 
@@ -579,6 +580,13 @@ public final class ConditionEvaluator {
                 }
                 case IDENT -> {
                     advance();
+                    if ("flag".equals(tok.text()) && match(TokenKind.LPAREN)) {
+                        List<ExprNode> args = parseArgumentList();
+                        if (args.size() != 1) {
+                            throw new IllegalArgumentException("flag() erwartet genau einen Namen");
+                        }
+                        yield new FlagNode(args.get(0));
+                    }
                     yield new IdentNode(tok.text());
                 }
                 case LPAREN -> {
@@ -679,6 +687,7 @@ public final class ConditionEvaluator {
             RangeCheckNode,
             MemberAccessNode,
             MethodCallNode,
+            FlagNode,
             IndexAccessNode {
         Object eval(EvalContext ctx);
     }
@@ -712,6 +721,18 @@ public final class ConditionEvaluator {
         @Override
         public Object eval(EvalContext ctx) {
             return value;
+        }
+    }
+
+    /** Feature-Flag {@code flag("name")} aus der installierten {@link ScriptFlags}-Quelle ({@code #5840}). */
+    private record FlagNode(ExprNode name) implements ExprNode {
+        @Override
+        public Object eval(EvalContext ctx) {
+            Object key = name.eval(ctx);
+            if (!(key instanceof String flagName)) {
+                throw new IllegalArgumentException("flag() erwartet einen Text als Namen");
+            }
+            return ScriptFlags.isEnabled(flagName);
         }
     }
 

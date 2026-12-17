@@ -10,6 +10,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 - `de.swfdtf.parser` (`VJavaAst`, `ConditionEvaluator`, `JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `PreferencesState`, `LocalizationManager`, `SaveManager`, `SaveSlotData`, `HistoryLog`, `GalleryManager`, `EndingsManager`, `AchievementManager`; `SignalNode`, `SignalBinding` in `UiSignalBindings`)
 - `de.swfdtf.audio` (`AudioEngine`, `LipSyncAnalyzer`, `TextToSpeechService`)
+- `de.swfdtf.liveops` (`InstalledMod`, `ModConflicts`, `ModLibrary`, `ModOverlay` in `ModMenuScreen`)
 - Externe Bibliotheken: `org.lwjgl.glfw.GLFW`, `org.lwjgl.opengl.GL11`, `org.lwjgl.stb.STBImage`, `org.lwjgl.system.*`, `com.google.gson.*`.
 
 ## Enthaltene Typen
@@ -73,6 +74,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `MainMenuScreen` | `class` | Dark-Slate-Hauptmenü (`Z = 400`, modal) mit Projekt-Banner, `Start`, automatisch ermitteltem `Continue`, `Load`, `Gallery`, `Music Room`, `Endings`, `Achievements`, `Preferences`, `Controls`, `About` und `Quit`. |
+| `ModMenuScreen` | `final class` | Mod-Menü mit Umschaltern und Konfliktwarnungen über `de.swfdtf.liveops` (`#5845`). |
 | `SaveLoadScreen` | `class` | Dual-Mode Save/Load-Screen (`Z = 400`, modal) mit 5×6-Slot-Raster (`MANUAL`/`QUICK`/`AUTO`-Tabs), Custom-Namen, STB-PNG-Thumbnail-Vorschau, Metadaten und Slot-Löschung. |
 | `SaveLoadScreen.Mode`, `FilterTab` & `SlotCardView` | `enum` / `static final class` | Interaktionsmodus (`SAVE`/`LOAD`), Filter-Tab (`MANUAL`/`QUICK`/`AUTO`) und Slot-Karten-View-Model. |
 | `PreferencesScreen` | `class` | Einstellungs-Screen (`Z = 400`, modal) mit 5 Audio-Pegel-, Textgeschwindigkeits-, Auto-Delay- und UI-Scale-Slidern, Skip-/Fullscreen-Toggles, `ADV`/`NVL`/`BUBBLE`-, Sprach- (`LocalizationManager`), `2D`/`3D`- sowie TTS-/Dyslexie-Umschaltern. |
