@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 53] tools: Audio-Regression, Terrain-Sculpting, Prefab-Stamp, Spline-Road, Socket-Snap, Story-Analyse (#3246, #3845, #3846, #3847, #3848, #4228, #4229, #4236)
+
+* **tools**: `AudioMixdownRegression` + `OpenAlLoopbackMixdown` (echtes OpenAL-Loopback, -91 dB, Peak 0,518), `TerrainSculptor` (<= 2,73 ms für 512x512), `PrefabStampTool`, `RoadSplineEditor` + `SplineRoadTool`, `ModularSocketSnapper`, `StoryReachabilityAnalyzer` (`story-lint`, NAR001-003), `StoryGuardSatisfiability` (NAR004), `StoryRouteWordCounter`, `KgyTraceCoverageAnalyzer`, `DependencyCveAudit` (Task `cveAudit`).
+* Offen: `#3248` (kein `slsa-verifier`, `SlsaProvenanceGenerator` belegt kein Level 3), `#3250` (Task wirkungslos, solange `security/cve-mirror.json` fehlt; Vorschlag OWASP Dependency-Check oder NVD-API-2.0-Snapshot), `#3849` (kein Recast/Detour, nur `world/NavMeshBuilder`; Java-Portierung als Vorschlag), `#4237` (eigenes Trace-Format, kein CLI-Report).
+* Grenzen: Referenz-WAVs aus diesem Build erzeugt; Terrain/Prefab/Road/Snap nicht im Studio-UI verdrahtet; Schwellen für "knickfrei" (1,5 Grad je Station, Dichte +-5 %) selbst definiert; Ending = Szene mit Label-Präfix `ending`; Median bei gerader Anzahl abgerundet; `#4229` prüft pro Kante, nicht über den Pfad.
+
+---
+
 ## [P1-Welle 52] tools: Onboarding-Coach, Übungs-Checker, Template-Goldens, Migrator, JMH, Perf-Gate, Secret-Scanner (#3045, #3046, #3050, #3051, #3231, #3232, #3238)
 
 * **tools**: `StudioTutorialOverlay`, `TutorialExerciseChecker`, `TemplateFrameRenderer` + 20 Golden-PNGs (SSIM >= 0,995), `TemplateProjectMigrator` (`migrateTemplateProject`), `EngineHotPathBenchmark` (`jmh`, `jmhVariance`), `PerformanceBudgetGate` (`perfGate`, `perfBaseline`, `perf/baseline.json`), `SecretScanner` + `scripts/hooks/pre-push`, `DocSnippetVerifier` (`verifyDocSnippets`, Teil von `check`); `DirectoryVfsSource` lehnt Symlink-Ausbrüche ab.

@@ -430,6 +430,26 @@ tasks.register('sbom', JavaExec) {
     }
 }
 
+// #3250: prüft die Klassenpfad-JARs (inkl. LWJGL-Natives) gegen security/cve-mirror.json; ohne Spiegel (kein NVD-Download
+// im Repository) wird übersprungen, mit Spiegel hängt der Task an `check` und schlägt ab CVSS 7.0 ohne Suppression fehl.
+tasks.register('cveAudit', JavaExec) {
+    group = 'verification'
+    description = 'Fails on known CVEs with CVSS >= 7.0 without a documented suppression (security/cve-mirror.json, #3250).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.DependencyCveAudit'
+    def mirrorFile = file('security/cve-mirror.json')
+    def suppressionFile = file('security/cve-suppressions.json')
+    onlyIf { mirrorFile.exists() }
+    doFirst {
+        def cliArgs = [mirrorFile.absolutePath, suppressionFile.exists() ? suppressionFile.absolutePath : '-']
+        cliArgs.addAll(configurations.runtimeClasspath.files.collect { it.absolutePath }.sort())
+        args = cliArgs
+    }
+}
+if (file('security/cve-mirror.json').exists()) {
+    tasks.named('check') { dependsOn 'cveAudit' }
+}
+
 tasks.register('fuzzDsl', JavaExec) {
     group = 'verification'
     description = 'Coverage-guided fuzzing of VJavaLexer, VJavaParser and ConditionEvaluator (#3223); -PfuzzSeconds=600.'

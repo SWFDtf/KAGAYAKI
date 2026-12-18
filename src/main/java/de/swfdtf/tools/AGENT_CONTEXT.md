@@ -10,6 +10,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.math` (`Rect2f`, `Transform2D`)
 - `de.swfdtf.parser` (`JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`, `VJavaAst`, `VJavaCompileException`, `VJavaParseException`; P0-Welle 7: `VJavaBytecodeEmitter`, `VJavaCoreAst`, `VJavaModuleSystem`, `VJavaSsaIr`, `VJavaTypeChecker` in `KagayakiIr`; P0-Welle 10: `CldrPluralRules`, `ProjectScanner`, `VJavaAst` in `Xliff21Bridge`; P0-Welle 23: `VJavaLexer` in `AssetCatalogIndex`)
 - `de.swfdtf.state` (`HistoryLog`, `PersistentAccess`, `SaveSlotData`, `StateStore`)
+- `de.swfdtf.narrative` (P1-Welle 53 B: `StoryGraph`, `StoryNode`, `SceneNode`, `ChoiceEdge`, `ConditionGuard`, `GuardExpr`, `StoryFlowchartExtractor` in `StoryReachabilityAnalyzer`/`StoryGuardSatisfiability`/`StoryRouteWordCounter`/`StudioCliRunner` `story-lint`)
 - `de.swfdtf.world` (`TileLayerStack`, `TileLayer` in `WorldEditorScene`/`WorldEditDelta`/`WorldEditorViewport`; P0-Welle 15)
 - `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19; `DurableKvStore` in `AssetCatalogIndex`; P0-Welle 23)
 - `de.swfdtf.gameplay` (P0-Welle 24: `GenreSubsystem`, `GenreSubsystemRegistry`, `SeededRandom` in `TemplateManifestValidator`, `TemplateBotRunner`, `ShowcaseBenchmarkSuite`)
@@ -45,6 +46,18 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DiagnosticBundleExporter` | `final class` | Atomarer JSON-Diagnosebundle-Export (`DiagnosticReport`: Engine-Version, Konfiguration, `EngineLogger`-Einträge, optionaler `LintReport`, Metriken). |
 | `ScriptFlowGraphExporter` | `final class` | Generiert gerichtete Label-/Transition-Graphen (`FlowGraph`) aus `ProjectAst` und exportiert Mermaid (`flowchart TD`) sowie Graphviz DOT. |
 | `ScriptWordCountAnalyzer` | `final class` | Berechnet Wort-, Zeichen-, Dialogzeilen-Statistiken pro Sprecher und geschätzte Lesezeit unter Stripping von Rich-Text-Tags (`ScriptStatsReport`). |
+| `StoryReachabilityAnalyzer` (+ `Diagnostic`) | `final class` / `record` | P1-Welle 53 B (`#4228`): NAR001 (je unerreichbarem Teilgraph eine Diagnose), NAR002 (Sackgasse ohne Ending), NAR003 (Falle: Zyklus ohne Ausgang und Ending); Breitensuche + iteratives Tarjan. Ending = `SceneNode` mit Label-Präfix `ending`. |
+| `StoryGuardSatisfiability` | `final class` | P1-Welle 53 B (`#4229`): dreiwertige Auswertung von `ConditionGuard` über alle booleschen Belegungen (≤ 16 Variablen); NAR004_UNSAT_GUARD je erreichbarer unerfüllbarer Kante. Unbekanntes gilt als erfüllbar. |
+| `StoryRouteWordCounter` (+ `EndingStats`, `Report`) | `final class` / `record` | P1-Welle 53 B (`#4236`): alle einfachen Routen Start→Ending (≤ 100 000), Min/Max/ganzzahliger Median der Wortsummen, `toJson` (Gson). |
+| `KgyTraceCoverageAnalyzer` (+ `Report`) | `final class` / `record` | P1-Welle 53 B (`#4237`): `.kgytrace`-Auswertung (`N <id>`, `E <id>`, Limits 4 MiB/1 000 000 Zeilen, unbekannte IDs abgelehnt), Knoten-/Kanten-/Choice-Abdeckung und ungetestete `CHOICE`-Kanten-IDs. |
+| `ModularSocketSnapper` (+ `Point`, `Prefab`, `Socket`) | `final class` / `record` | P1-Welle 53 B (`#3848`): Socket-Snap mit exakten Vierteldrehungen um Y, `socketDeviation` (unabhängig gemessen), Grid-, Winkel- (15/45/90°), Vertex- und Surface-Ray-Snap. Nicht in der Studio-UI verdrahtet. |
+| `AudioMixdownRegression` (+ `Result`) | `final class` / `record` | P1-Welle 53 A (`#3246`): FFT-Betragsspektrum-Vergleich (Hann 2048/1024) eines gerenderten Mixdowns gegen eine Referenz in dB plus Peak-/Clipping-Prüfung (`0.99f`); `passed()` = unter `-60 dB`. |
+| `OpenAlLoopbackMixdown` (+ `Voice`) | `final class` / `record` | P1-Welle 53 A (`#3246`): rendert Mono-Stimmen über echtes OpenAL (`ALC_SOFT_loopback`, HRTF/Limiter aus) in einen Stereo-Float-Puffer; `isSupported`, `render`. |
+| `TerrainSculptor` (+ `Mode`, `Falloff`, `Brush`, `StrokeResult`) | `final class` / `enum` / `record` | P1-Welle 53 A (`#3845`): 16-Bit-Heightmap-Pinsel (Raise, Lower, Smooth, Flatten, Ramp, Noise) mit Radius, Stärke, Falloff; ein `stroke` aktualisiert Heightmap, Normalmap und angeschlossenen `TerrainColliderGenerator`. |
+| `PrefabStampTool` (+ `Surface`, `Hit`, `Part`, `Prefab`, `Settings`, `Placement`, `PlacedPart`) | `final class` / `interface` / `record` | P1-Welle 53 A (`#3846`): stempelt Prefabs auf Terrain oder Meshes mit Normalen-Ausrichtung, Zufallsdrehung und Maßstab-Jitter; Wurzelpunkte liegen bündig auf der Oberfläche. |
+| `RoadSplineEditor` | `final class` | P1-Welle 53 A (`#3847`): Catmull-Rom-/Hermite-Spline-Editor für Straßen (Punkte setzen, verschieben, entfernen, Tangenten, `length`). |
+| `SplineRoadTool` (+ `Config`, `Mesh`, `Report`, `Road`) | `final class` / `record` | P1-Welle 53 A (`#3847`): ebnet das Terrain unter einer Spline-Straße mit Böschung, malt Straße und Spurrillen in die Splatmap und extrudiert ein UV-korrektes Straßen-Mesh. |
+| `DependencyCveAudit` (+ `Affected`, `Vulnerability`, `Suppression`, `Finding`, `Result`) | `final class` / `record` | P1-Welle 53 A (`#3250`): prüft Komponenten (inkl. LWJGL-Natives) gegen einen Offline-CVE-Spiegel, Exit 2 bei ungedeckter CVE ab CVSS 7.0; Suppressions brauchen Begründung. |
 | `UnusedAssetDetector` | `final class` | Vergleicht `ProjectAst.discoveredAssets()` gegen Skript-, Charakter-, `LayeredImage`- und `Screen`-Referenzen (`AssetUsageReport`). |
 | `TranslationCoverageAuditor` | `final class` | Prüft Dialogzeilen gegen `TranslateBlock`-Übersetzungen pro Sprache (`CoverageReport`, `LanguageCoverage`). |
 | `TranslationExportService` | `final class` | Exportiert Projektdialoge als PO, CSV und XLIFF (`ExportFormat`) und importiert validiertes CSV zurück in `.vjava`-Übersetzungsblöcke. |
@@ -828,3 +841,59 @@ Die Kerne simulieren den Spielablauf der Vorlagen direkt auf den Genre-Modulen b
   Gradle `jmh`, `jmhVariance`, `perfGate`, `perfBaseline`. Benchmarks: `src/jmh/java/de/swfdtf/tools/EngineHotPathBenchmark`.
 - Tests: `StudioTutorialOverlayTest`, `TutorialExerciseCheckerTest`, `TemplateVisualGoldenTest`, `TemplateProjectMigratorTest`,
   `PerformanceBudgetGateTest`.
+
+### P1-Welle 53 Agent B: Story-Analysen, Routen-Wortzahl, Trace-Coverage, Socket-Snap (#3848, #4228, #4229, #4236, #4237)
+```java
+public final class StoryReachabilityAnalyzer {
+    public static List<Diagnostic> analyze(StoryGraph graph, String entryKey)   // NAR001, NAR002, NAR003
+    public record Diagnostic(String code, String nodeKey, String message)
+}
+public final class StoryGuardSatisfiability {
+    public static List<StoryReachabilityAnalyzer.Diagnostic> analyze(StoryGraph graph, String entryKey)  // NAR004_UNSAT_GUARD
+    public static boolean isUnsatisfiable(ConditionGuard guard)
+}
+public final class StoryRouteWordCounter {
+    public Report analyze(StoryGraph graph, String entryKey, Map<String, Integer> wordsByNodeKey, Set<String> endingKeys)
+    public String toJson(Report report)
+    public record Report(String entryKey, List<EndingStats> endings)
+    public record EndingStats(String endingKey, int routeCount, int minWords, int maxWords, int medianWords)
+}
+public final class KgyTraceCoverageAnalyzer {
+    public static Report analyze(StoryGraph graph, Collection<String> traces)   // Format: "N <id>", "E <id>", "#"-Kommentare
+    public record Report(int nodeCount, int coveredNodes, double nodePercent, int edgeCount, int coveredEdges,
+            double edgePercent, int choiceCount, int coveredChoices, double choicePercent, List<Integer> uncoveredChoiceIds)
+}
+public final class ModularSocketSnapper {
+    public static Prefab snapSocket(Prefab moving, Socket movingSocket, Prefab fixed, Socket fixedSocket)
+    public static float socketDeviation(Prefab a, Socket sa, Prefab b, Socket sb)
+    public static Point rotateY(Point p, int quarterTurns)
+    public static float snapToGrid(float value, float step)
+    public static float snapAngle(float degrees, int increment)
+    public static Point snapToVertex(Point point, float[] vertices, float radius)
+    public static Optional<Point> raySurfaceHit(Point origin, Point dir, float surfaceY)
+    public record Point(float x, float y, float z)  public record Socket(String id, Point local)
+    public record Prefab(Point position, int quarterTurnsY)
+}
+```
+- CLI: `StudioCliRunner story-lint <projectDir>` (Startlabel `start`, Exit 1 bei Diagnosen).
+- Tests: `StoryReachabilityAnalyzerTest`, `StoryGuardSatisfiabilityTest`, `StoryRouteWordCounterTest`, `KgyTraceCoverageAnalyzerTest`, `ModularSocketSnapperTest`.
+
+### P1-Welle 53 Agent A: Audio-Regression, CVE-Audit, Terrain-Editor (#3246, #3250, #3845, #3846, #3847)
+
+- `AudioMixdownRegression` (`#3246`, `final class`): `check(rendered, reference, channels)` → `Result(spectralDifferenceDb, peak, clippedSamples)`,
+  Hann-/FFT-Betragsspektrum (2048/1024) über alle Kanäle, `passed()` = Differenz `< -60 dB` und Peak `<= 0.99f`; `peak`, `clippedSamples`.
+  Referenz-WAVs: `src/test/resources/golden/audio` (neu erzeugen mit `KAGAYAKI_UPDATE_GOLDENS=1`).
+- `OpenAlLoopbackMixdown` (`#3246`): echtes OpenAL über `ALC_SOFT_loopback` (HRTF und Limiter aus): `isSupported(rate)`, `render(List<Voice>, rate, frames)`
+  → interleaved Stereo-Float; `Voice(audio, gain, pan)`.
+- `TerrainSculptor` (`#3845`): 16-Bit-Heightmap-Pinsel `Mode { RAISE, LOWER, SMOOTH, FLATTEN, RAMP, NOISE }`, `Falloff`, `Brush`; `stroke(brush, cx, cz)` →
+  `StrokeResult` aktualisiert Heightmap, Normalmap (`normals()`, Sobel wie `HeightmapNormals`) und per `attachCollider(TerrainColliderGenerator)` die
+  Physik-Collider; `editedRect` für externe Schreibzugriffe, `heightSource()`, `height16`, `heightMeters`. Noch nicht im Studio-UI verdrahtet.
+- `PrefabStampTool` (`#3846`): `stamp(Prefab, Surface, x, z)` → `Placement` (Position, Drehung, Maßstab, Teile) mit Normalen-Ausrichtung,
+  optionaler Zufallsdrehung und Maßstab-Jitter; `Surface` über `terrain(TerrainSculptor, …)` oder `mesh(vertices, triangles)`.
+  `WorldEditorScene.EditorEntity` speichert nur Position und Gier, die volle Ausrichtung steckt nur im `Placement`.
+- `RoadSplineEditor` (`#3847`): Stützpunkte hinzufügen/einfügen/verschieben/entfernen, `Mode { CATMULL_ROM, HERMITE }`, `setTangent`, `build()`, `length()`.
+- `SplineRoadTool` (`#3847`): `carve(editor, terrain, originX, originY, originZ, Config, splat)` → `Road` (Stationen, `Mesh`, `Report`): ebnet das Terrain mit
+  Böschung, malt Straße und Spurrillen in eine RGBA8-Splatmap und extrudiert ein UV-korrektes Mesh (`v` = 3D-Bogenlänge / Kachellänge).
+- `DependencyCveAudit` (`#3250`): `audit(components, mirror, suppressions, threshold, today)`, `parseMirror`, `parseSuppressions`, `run(args, out, today)`
+  (Exit 2 bei ungedeckter CVE ab CVSS 7.0); Gradle `cveAudit` (an `check`, sobald `security/cve-mirror.json` existiert). Kein NVD-Spiegel im Repository.
+- Tests: `AudioMixdownRegressionTest`, `TerrainSculptorTest`, `PrefabStampToolTest`, `SplineRoadToolTest`, `DependencyCveAuditTest`.

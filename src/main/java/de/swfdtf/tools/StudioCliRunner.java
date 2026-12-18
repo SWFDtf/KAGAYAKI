@@ -1,5 +1,7 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.narrative.StoryFlowchartExtractor;
+import de.swfdtf.narrative.StoryGraph;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
 
@@ -8,6 +10,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -55,8 +59,8 @@ public final class StudioCliRunner {
         Objects.requireNonNull(out, "out must not be null");
         Objects.requireNonNull(err, "err must not be null");
         if (args == null || args.length < 2) {
-            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report>"
-                    + " <projectDir> [outputPath]");
+            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report"
+                    + "|story-lint> <projectDir> [outputPath]");
             return 2;
         }
         String cmd = args[0].trim();
@@ -69,6 +73,7 @@ public final class StudioCliRunner {
                 case "standalone-build" -> runStandaloneBuild(projectDir, args, out, err);
                 case "release-check" -> runReleaseCheck(projectDir, out, err);
                 case "html-report" -> runHtmlReport(projectDir, args, out, err);
+                case "story-lint" -> runStoryLint(projectDir, out);
                 default -> {
                     err.println("Unknown Studio CLI command: " + cmd);
                     yield 2;
@@ -90,6 +95,27 @@ public final class StudioCliRunner {
             return 1;
         }
         return 0;
+    }
+
+    /**
+     * Prüft das Story-Flowchart auf Erreichbarkeit (NAR001–NAR003) und unerfüllbare Bedingungen (NAR004).
+     *
+     * @param projectDir Projektverzeichnis; Startlabel ist {@code start}
+     * @param out        Ausgabe für Diagnosen
+     * @return {@code 0} ohne Diagnosen, sonst {@code 1}
+     * @throws IOException wenn Skripte nicht gelesen werden können
+     */
+    private static int runStoryLint(Path projectDir, PrintStream out) throws IOException {
+        StoryGraph graph = StoryFlowchartExtractor.fromDirectory(projectDir);
+        String entry = StoryFlowchartExtractor.labelKey("start");
+        List<StoryReachabilityAnalyzer.Diagnostic> diagnostics = new ArrayList<>(
+                StoryReachabilityAnalyzer.analyze(graph, entry));
+        diagnostics.addAll(StoryGuardSatisfiability.analyze(graph, entry));
+        for (StoryReachabilityAnalyzer.Diagnostic diagnostic : diagnostics) {
+            out.println("[" + diagnostic.code() + "] " + diagnostic.nodeKey() + ": " + diagnostic.message());
+        }
+        out.println("Story lint result: diagnostics=" + diagnostics.size());
+        return diagnostics.isEmpty() ? 0 : 1;
     }
 
     private static int runPreflight(Path projectDir, PrintStream out, PrintStream err) {
