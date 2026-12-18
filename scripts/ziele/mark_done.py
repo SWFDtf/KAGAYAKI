@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 PR = ["P0", "P1", "P2", "P3", "P4", "P5"]
-LINE = re.compile(r"^- \[([ x])\] \*\*#(\d{4})\*\* `\[(P[0-5])\]`")
+LINE = re.compile(r"^- \[([ x])\] \*\*#(\d{4})([a-z]?)\*\* `\[(P[0-5])\]`")
 
 
 def de(n):
@@ -19,7 +19,7 @@ def main():
     flipped = set()
     for i, l in enumerate(lines):
         m = LINE.match(l)
-        if m and int(m.group(2)) in ids:
+        if m and not m.group(3) and int(m.group(2)) in ids:
             if m.group(1) == "x":
                 sys.exit(f"#{m.group(2)} already done")
             lines[i] = "- [x]" + l[5:]
@@ -31,7 +31,7 @@ def main():
     for l in lines:
         m = LINE.match(l)
         if m:
-            c[(m.group(1), m.group(3))] += 1
+            c[(m.group(1), m.group(4))] += 1
     done = sum(c[("x", p)] for p in PR)
     open_ = sum(c[(" ", p)] for p in PR)
     v2done = done - 1021

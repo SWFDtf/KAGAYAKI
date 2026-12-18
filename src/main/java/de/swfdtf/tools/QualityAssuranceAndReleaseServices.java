@@ -50,7 +50,7 @@ public final class QualityAssuranceAndReleaseServices {
     public static final class RoadmapProgressReporter {
 
         private static final Pattern GOAL_LINE =
-                Pattern.compile("^- \\[([ xX])\\] \\*\\*#\\d+\\*\\* `\\[(P[0-5])\\]`");
+                Pattern.compile("^- \\[([ xX])\\] \\*\\*#\\d+[a-z]?\\*\\* `\\[(P[0-5])\\]`");
 
         /**
          * Aggregated priority progress statistics ({@code #0982}).
