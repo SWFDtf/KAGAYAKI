@@ -1,4 +1,5 @@
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.extensions.IntelliJPlatformExtension
 
 plugins {
     id("java")
@@ -16,15 +17,31 @@ repositories {
     }
 }
 
+// Offline-Tests: -Pvjava.localTestFramework nimmt lib/testFramework.jar aus der IDE-Distribution statt des
+// Maven-Artefakts com.jetbrains.intellij.platform:test-framework (das sonst heruntergeladen werden muss) und die
+// JUnit-4-Jars aus -Pvjava.localJunit4=<junit-4.13.2.jar>:<hamcrest-core-1.3.jar> statt junit:junit:4.13.2.
+val localTestFramework = providers.gradleProperty("vjava.localTestFramework").isPresent
+val localJunit4 = providers.gradleProperty("vjava.localJunit4").orElse("")
+
 dependencies {
     intellijPlatform {
         // Target IntelliJ IDEA Community 2024.3+
         intellijIdeaCommunity("2024.3")
         // Java plugin for Language Injection (JavaLanguage.INSTANCE)
         bundledPlugin("com.intellij.java")
-        testFramework(TestFrameworkType.Platform)
+        if (!localTestFramework) {
+            testFramework(TestFrameworkType.Platform)
+        }
     }
-    testImplementation("junit:junit:4.13.2")
+    if (localTestFramework) {
+        testImplementation(files(provider {
+            val lib = project.extensions.getByType<IntelliJPlatformExtension>().platformPath.resolve("lib")
+            listOf(lib.resolve("testFramework.jar").toFile())
+        }))
+        testImplementation(files(provider { localJunit4.get().split(":").filter { it.isNotBlank() } }))
+    } else {
+        testImplementation("junit:junit:4.13.2")
+    }
 }
 
 intellijPlatform {

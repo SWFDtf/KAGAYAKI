@@ -1,0 +1,75 @@
+// Testkorpus: alle Sprachkonstrukte von vJava, je einmal (Struktur, nicht Semantik)
+config:
+    title = "Korpus"
+include "kapitel/eins.vjava"
+define e = Character("Eileen", color="#c8ffc8")
+default gold = 10
+$ gold = gold + 1
+image eileen happy = "eileen_happy.png"
+layeredimage sprite:
+    always "base.png"
+    group mood:
+        attribute happy default
+transform wiggle:
+    linear 0.5 xalign 1.0
+    parallel:
+        ease 1.0 yalign 0.5
+translate english start_1:
+    e "Hello"
+
+screen hud(player):
+    modal true
+    vbox:
+        text "Gold: [gold]" size 24
+        if gold > 5:
+            textbutton "Shop" action Jump("shop")
+        else:
+            text "arm"
+
+label start:
+    scene bg_room with dissolve
+    show eileen happy at left
+    "Erzähler ohne Sprecher."
+    e "Mit Sprecher." with dissolve
+    e happy "Sprecher mit Attribut."
+    $ gold += 5
+    if gold > 20:
+        "reich"
+    elif gold > 10 and not gold == 12:
+        "mittel"
+    else:
+        "arm"
+    while gold < 30:
+        $ gold = gold + 10
+        pass
+    menu "Wohin?":
+        timeout 8.0 -> jump zu_spaet
+        "Markt":
+            $ gold = gold - 3
+            e "Markt"
+        "Burg" if gold > 5 -> burg
+        "Tresor" disabled if gold < 12 -> jump tresor
+        "Ende" -> ende
+    call unterprogramm
+    jump ende
+
+label unterprogramm:
+    :: Java-Zugriff @->{
+        int x = state.getInt("gold");
+        if (x > 3) { System.out.println("{}"); }
+    }<<
+    return
+
+label burg:
+    play music "burg.ogg" fadein 1.0
+    jump ende
+
+label tresor:
+    @->{ state.set("k", 1); }<<
+    return
+
+label zu_spaet:
+    "Zu spät."
+
+label ende:
+    return

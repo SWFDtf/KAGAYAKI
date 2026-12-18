@@ -59,6 +59,15 @@
             language="vjava"
             implementationClass="de.swfdtf.vjava.plugin.lang.VJavaParserDefinition"/>
 
+        <!-- ============================================================ -->
+        <!--  Stub index: declarations (label, screen, define, ...) by name -->
+        <!-- ============================================================ -->
+        <stubElementTypeHolder
+            class="de.swfdtf.vjava.plugin.lang.VJavaStubTypes"
+            externalIdPrefix="vjava."/>
+        <stubIndex
+            implementation="de.swfdtf.vjava.plugin.stubs.VJavaDeclarationIndex"/>
+
     </extensions>
 
 </idea-plugin>

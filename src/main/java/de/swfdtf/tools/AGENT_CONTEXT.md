@@ -15,6 +15,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.assets` (`AssetImporter`, `ImportContext`, `ImportSettings` in `SkeletonImporter`; P0-Welle 19; `DurableKvStore` in `AssetCatalogIndex`; P0-Welle 23)
 - `de.swfdtf.gameplay` (P0-Welle 24: `GenreSubsystem`, `GenreSubsystemRegistry`, `SeededRandom` in `TemplateManifestValidator`, `TemplateBotRunner`, `ShowcaseBenchmarkSuite`)
 - `de.swfdtf.ai` (`DialogDraftProposal` in `DialogDraftPanel`; `#6036`)
+- `de.swfdtf.vfx` (`VfxWorld`, `VfxModule`, `VfxModuleType`, `VfxParam`, `VfxStage`, `EmitterAsset` in `ParticleEditorPanel`; `#4844`)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -79,6 +80,13 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `TranslationExportService` | `final class` | Exportiert Projektdialoge als PO, CSV und XLIFF (`ExportFormat`) und importiert validiertes CSV zurück in `.vjava`-Übersetzungsblöcke. |
 | `ProjectSearchService` | `final class` | Deterministische Volltext- und Regex-Suche über `**/*.vjava` (`SearchMatch`). |
 | `VJavaScriptFormatter` | `final class` | Formatiert `.vjava`-Skripte (4-Space-Einrückung, Leerzeilen, Trailing-Whitespace) unter Erhalt von `@->{ ... }<<`-Java-Blöcken. |
+| `VJavaFormatter` | `final class` | Deterministischer `.vjava`-Formatter (`#5239`): Breite, Einrückung, Klammerstil, Dialogumbruch; idempotent, Kommentare und Java-Blöcke bleiben erhalten; Zeilenumbruch greedy, kein Wadler-Printer auf dem CST. |
+| `FormatterConfig` | `record` | Einstellungen aus `.vjavafmt.toml` (TOML-Teilmenge, `#5240`); `resolve(file, root)` vererbt nach Verzeichnissen, nächste Datei gewinnt je Schlüssel. |
+| `FormatterCli` | `final class` | Kommandozeile `vjfmt` mit `--check`, `--diff`, `--stdin`, `--root`; parallele Verarbeitung, sortierte Ausgabe, Exit-Codes 0/1/2 (`#5241`). |
+| `AnimNotifyTrack` | `final class` | Notify-Spur eines zyklischen Clips; `firedBetween(von, bis]` zählt jede Position genau einmal pro Umlauf (`#4841`). |
+| `AnimNotifyBlender` | `final class` | Notify-Auswertung über überblendete Clips mit gemeinsamer Phase; nur der dominante Clip feuert, Kontakte genau einmal (`#4841`). |
+| `ClipPreviewViewport` | `final class` | Vorschau-Zustand für Clips: bitgenaues Scrubbing über `ClipAsset.readFrame`, Zeit-Einrasten auf Frames, Abspielen ohne Drift, Bone-Kurven (`#4840`). Ohne Root-Motion-Spur und Widget. |
+| `ParticleEditorPanel` | `final class` | Modul-Stack-Modell des Partikel-Editors: hinzufügen, umordnen (Stufenreihenfolge geprüft), parametrieren; Live-Wirkung über `VfxWorld` ohne Neustart (`#4844`). Ohne grafische Studio-Einbindung. |
 | `StateSnapshotDiffService` | `final class` | Berechnet strukturierte Deltas (`StateDiff`: `added`, `removed`, `modified`) zwischen State-Maps oder `SaveSlotData`. |
 | `AssetMetadataInspector` | `final class` | Liest PNG-`IHDR`-Dimensionen und WAV-`RIFF`-Metadaten (Samplerate, Kanäle, Dauer) ohne `java.awt`. |
 | `LabelBookmarkManager` | `final class` | Verwaltet kategorisierte Label-Lesezeichen mit atomarer Gson-JSON-Persistenz (`LabelBookmark`). |
@@ -132,6 +140,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `KagayakiIr.Terminator` / `KagayakiIr.Jump` / `KagayakiIr.Branch` / `KagayakiIr.Return` | `sealed interface` / `record` | Terminatoren mit expliziten Kanten (`successors()`). |
 | `KagayakiIr.Type` / `KagayakiIr.Opcode` | `enum` | Werttypen `int`/`float`/`bool`/`void`; Opcodes (`add` … `cmp.ge`, `neg`, `not`, `call`, `builtin`, `phi`). |
 | `KagayakiIr.KirParseException` | `final class` | Syntaxfehler im KIR-Text mit Zeilennummer. |
+| `IrLowering` | `final class` | P1-Welle 55 (`#5249`): AST-zu-KIR-Lowering nach Braun et al. (Phis erst beim Lesen, triviale Phis entfernt, RPO, dichte Neunummerierung): `lowerSource`, `lower` (Kernsprache: `if`/`while`/Kurzschluss/`if`-Ausdruck, `match` über Literal-/Bindungs-/Wildcard-Muster mit Guards, `async`/`await frame()`/`sleep`/Aufruf), `lowerScript` (VN-Skript → eine Funktion `main`: Labels = Blöcke, `jump`, `$`/`default`, `if`, `while`, `menu`, `say` als Host-Builtins). |
+| `IrLowering.LoweredScript` / `IrLowering.UnsupportedConstructException` | `record` / `final class` | Skript-Ergebnis (KIR-Modul + Texttabelle für `say`/`menu`-Operanden); nicht senkbares Konstrukt (ADT-/Tupel-/Listenmuster, `call`, Menü-Timeout, Strings). |
+| `IrVerifier` | `final class` | P1-Welle 55 (`#5250`): prüft Typkonsistenz, Dominanz (Cooper/Harvey/Kennedy), Terminatoren, Phi-Struktur, Definitionen und Positionsanker; `verify`, `verifyOrThrow`; jeder Verstoß ist ein `Diagnostic` mit Funktion, Block-ID und Wertnummer. |
+| `IrVerifier.Diagnostic` / `IrVerifier.Code` / `IrVerifier.Options` / `IrVerifier.IrVerificationException` | `record` / `enum` / `record` / `final class` | Verstoß (`code`, `function`, `block`, `value`, `message`), Regelgruppe (`STRUCTURE`, `DEFINITION`, `TYPE`, `DOMINANCE`, `TERMINATOR`, `ANCHOR`), Optionen (`requireAnchors`), Ausnahme mit allen Verstößen. |
+| `IrInterpreter` | `final class` | P1-Welle 55 (`#5251`): Referenzinterpreter für KIR mit explizitem Aufrufstapel; `call`, `evaluate` (Konstanten-Auswertung), `spawn`/`update` (Coroutinen mit `CoroutineScheduler`-Semantik), `trace`, Schritt-/Tiefenlimit, `Host` für `say`/`menu`. |
+| `IrInterpreter.Task` / `IrInterpreter.Host` / `IrInterpreter.IrExecutionException` | `class` / `interface` / `final class` | Coroutinen-Handle (`isDone`, `result`); Host-Callback für unbekannte Builtins; Laufzeitfehler (Division durch null, Limits). |
 | `FontSubsetterService` | `final class` | P0-Welle 10 (`#2626`): deterministisches TrueType-Subsetting für `.vpak`-Release-Builds (Codepoints aus `.vjava`/`tl/`/JSON + `DEFAULT_UI_CHARSET`), kompakte Glyph-Neunummerierung inkl. Composite-Komponenten, Neuschreiben von `cmap`/`glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`head`/`post`; Layout-Tabellen (`GSUB`/`GPOS`/`GDEF`/`kern`) werden verworfen, CFF unverändert; `SubsetResult`, `SubsetFont`. |
 | `Xliff21Bridge` | `final class` | P0-Welle 10 (`#2627`): bidirektionale XLIFF-2.1-Brücke für Dialoge/Menüoptionen mit Kontext-Notes, Segment-Status (`SegmentState`) und Inline-Tag-Schutz (`<pc>` für gepaarte, `<ph>` für eigenständige VN-Tags, Originaltext in `<originalData>`); Import mit `ph`/`pc`/`sc`/`ec`, `validateTags`, `toTranslateStringsBlock`; `Unit`, `Note`. |
 | `WorldEditorScene` | `final class` | P0-Welle 15 (`#3827`): Bearbeitungsdokument des World-Editors (Tilemap `TileLayerStack`, Höhenkarte `TerrainHeightmap`, Entities) mit `contentHash`. |
@@ -978,3 +992,35 @@ public final class MaterialPreviewViewport implements AutoCloseable {
 }
 ```
 - Tests: `NarrativeLinterTest`, `StoryGraphStructuralDiffTest`, `StoryPlaythroughFuzzerTest`, `ShaderGraphDocumentTest`, `MaterialPreviewModelTest`; GPU: `MaterialPreviewViewportGpuTest` (`src/gpuTest`).
+
+### P1-Welle 55 Agent B: `IrLowering`, `IrVerifier`, `IrInterpreter` (#5249, #5250, #5251)
+```java
+public final class IrLowering {
+    public static KagayakiIr.Module lowerSource(String sourceFile, String source)           // prüft + senkt
+    public static KagayakiIr.Module lower(VJavaTypeChecker.Result checked, String module)   // skalare Funktionen
+    public static LoweredScript lowerScript(VJavaAst.ProjectAst project, String entryLabel) // VN: eine Funktion main
+    public record LoweredScript(KagayakiIr.Module module, List<String> texts)
+    public static final class UnsupportedConstructException extends RuntimeException
+}
+public final class IrVerifier {
+    public static List<Diagnostic> verify(KagayakiIr.Module module)
+    public static List<Diagnostic> verify(KagayakiIr.Module module, Options options)
+    public static void verifyOrThrow(KagayakiIr.Module module)
+    public record Diagnostic(Code code, String function, int block, int value, String message)
+    public enum Code { STRUCTURE, DEFINITION, TYPE, DOMINANCE, TERMINATOR, ANCHOR }
+    public record Options(boolean requireAnchors)
+}
+public final class IrInterpreter {
+    public IrInterpreter(KagayakiIr.Module module)
+    public IrInterpreter(KagayakiIr.Module module, Host host)
+    public static Object evaluate(KagayakiIr.Module module, String function, Object... args)
+    public Object call(String function, Object... args)
+    public Task spawn(String function, Object... args)
+    public void update(double dt)
+    public List<Long> trace()
+    public interface Host { Object call(String name, Object[] args); }
+}
+```
+- Host-Builtins der Skript-Senkung: `say(speakerId, textId, werte..)` (Ids = Index in `LoweredScript.texts()`, `-1` = kein Sprecher) und `menu(captionId, {textId, aktiv, ausgeblendetWennInaktiv}..)` → gewählter Index.
+- Grenzen: KIR kennt nur `int`/`float`/`bool`; ADT-/Tupel-/Listenmuster, Strings, `call`/`return` mit Wert in VN-Skripten und `menu`-Timeouts sind nicht senkbar (`UnsupportedConstructException`).
+- Tests: `IrLoweringTest`, `IrVerifierTest`, `IrInterpreterDifferentialTest` (Hilfsklasse `KirProgramGenerator`, alle in `src/test`).

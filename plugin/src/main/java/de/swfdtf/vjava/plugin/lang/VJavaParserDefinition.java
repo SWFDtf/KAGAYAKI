@@ -9,20 +9,21 @@ import com.intellij.psi.FileViewProvider;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.TokenType;
+import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.tree.IFileElementType;
 import com.intellij.psi.tree.TokenSet;
+import de.swfdtf.vjava.plugin.parser.VJavaPsiParser;
+import de.swfdtf.vjava.plugin.psi.VJavaPsiElement;
+import de.swfdtf.vjava.plugin.stubs.VJavaNamedStubType;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Minimal {@link ParserDefinition} for the VJava language.
- *
- * <p>VJava does not need a full PSI tree for the current feature set
- * (syntax highlighting + injection). We produce a flat token stream only.
- * A proper parser (with statement PSI nodes) can be added later.
+ * {@link ParserDefinition} of vJava: full PSI tree ({@link VJavaPsiParser}) with stub-based declarations
+ * ({@link VJavaStubTypes}) that are indexed by {@link de.swfdtf.vjava.plugin.stubs.VJavaDeclarationIndex}.
  */
 public class VJavaParserDefinition implements ParserDefinition {
 
-    public static final IFileElementType FILE = new IFileElementType(VJavaLanguage.INSTANCE);
+    public static final IFileElementType FILE = new VJavaFileElementType();
 
     public static final TokenSet WHITESPACE = TokenSet.create(TokenType.WHITE_SPACE);
     public static final TokenSet COMMENTS   = TokenSet.create(VJavaTokenTypes.LINE_COMMENT);
@@ -35,15 +36,7 @@ public class VJavaParserDefinition implements ParserDefinition {
 
     @Override
     public @NotNull PsiParser createParser(Project project) {
-        // Flat-file parser: wraps the whole file in a single FILE element.
-        return (root, builder) -> {
-            com.intellij.lang.PsiBuilder.Marker file = builder.mark();
-            while (!builder.eof()) {
-                builder.advanceLexer();
-            }
-            file.done(FILE);
-            return builder.getTreeBuilt();
-        };
+        return new VJavaPsiParser();
     }
 
     @Override
@@ -68,10 +61,11 @@ public class VJavaParserDefinition implements ParserDefinition {
 
     @Override
     public @NotNull PsiElement createElement(ASTNode node) {
-        // All nodes are wrapped in a plain leaf element.
-        // Replace with generated PSI factory when a grammar is added.
-        throw new UnsupportedOperationException(
-            "VJava does not use PSI nodes yet – token type: " + node.getElementType());
+        IElementType type = node.getElementType();
+        if (type instanceof VJavaNamedStubType stubType) {
+            return stubType.createPsi(node);
+        }
+        return new VJavaPsiElement(node);
     }
 
     @Override

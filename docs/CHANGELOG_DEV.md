@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 55] tools/plugin: Anim-Notifies, Clip-Vorschau, Partikel-Editor, vJava-Formatter, IntelliJ-PSI, KIR-Pipeline (#4840, #4841, #4844, #5239, #5240, #5241, #5242, #5249, #5250, #5251)
+
+* **tools**: `VJavaFormatter`, `FormatterConfig` (`.vjavafmt.toml`), `FormatterCli` (`vjfmt`), `AnimNotifyTrack` + `AnimNotifyBlender`, `ClipPreviewViewport`, `ParticleEditorPanel`, `IrLowering`, `IrVerifier`, `IrInterpreter` (10 000 Programme, 0 Abweichungen gegen Bytecode). **plugin**: `VJavaPsiParser`, `VJavaParserDefinition`, Stub-Index `VJavaDeclarationIndex`, Offline-Schalter in `plugin/build.gradle.kts`.
+* Offen: `#5243` (`com.intellij.platform.lsp` fehlt in ideaIC 2024.3; Vorschlag: Plugin-Ziel auf IntelliJ 2025.2+ oder LSP4IJ, EPL-2.0), `#5244` (kein VS Code, tsc oder npm-Pakete; Vorschlag: vscode-languageclient, @vscode/test-electron, typescript).
+* Grenzen: `#5239` zeilenbasierter Greedy-Umbruch, kein Wadler-Printer auf dem CST; `#4840`, `#4841`, `#4844` nur auf Datenebene, ohne Studio-Widget/Einbindung (`#4844`: nur `SPAWN_RATE.rate`/`INIT_COLOR.color` live); `#5249` nur Literal-/Bind-/Wildcard-Muster, VN-`call` und Menü-Timeout werden abgelehnt; `#5242` Plugin-Tests liefen über den neuen Offline-Schalter, nicht im Projekt-Gate.
+
+---
+
 ## [P1-Welle 54] tools: Narrative-Linter, Story-Fuzzer, Shader-Graph, Material-Vorschau, GI-Bake, Lightmap-UV, Frame-Capture, Anim-Graph (#4244, #4249, #4250, #4251, #4636, #4639, #4642, #4644, #4645, #4838, #4839)
 
 * **tools**: `NarrativeLinter` + `NarrativeLintCli` + Task `checkNarrative` (7 von 20 Regelcodes), `StoryFlagDependencyAnalyzer`, `StoryGraphStructuralDiff`, `StoryPlaythroughFuzzer` (2,74 ms für 1000 Läufe), `ShaderGraphDocument` (`.kagshader`), `MaterialPreviewModel`/`MaterialPreviewViewport` (Farbwechsel 0,46 ms, gleiches Programm), `GiBakeJob` + `GiBakeJobPanel`, `LightmapUvGenerator`, `FrameCaptureInspector` (200 Draws in 2,17 ms auf GL), `ShaderHotReloader` (GL: 69 ms, keine Frame-Drops), `AnimGraphDocument`/`AnimGraphLiveHost`/`AnimGraphEditor`/`AnimGraphDebugView`.
