@@ -24,11 +24,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Timeout(180)
 class ZstdAssetDictionariesTest {
 
-    /** Zeilen echter Demo-Skripte; Trainings- und Prüfmenge stammen aus verschiedenen Kapiteldateien. */
+    /**
+     * Zeilen echter Demo-Skripte (eingefrorene Kopie, damit Demo-Änderungen den Test nicht verschieben);
+     * Trainings- und Prüfmenge stammen aus verschiedenen Kapiteldateien.
+     */
     private static List<String> linePool(boolean heldOut) throws IOException {
         List<Path> scripts;
-        try (Stream<Path> walk = Stream.concat(Files.walk(Path.of("demo/project/kapitel")),
-                Files.walk(Path.of("demo/akt2/kapitel")))) {
+        try (Stream<Path> walk = Stream.concat(Files.walk(Path.of("src/test/resources/zstd-corpus/project")),
+                Files.walk(Path.of("src/test/resources/zstd-corpus/akt2")))) {
             scripts = walk.filter(p -> p.toString().endsWith(".vjava")).sorted().toList();
         }
         List<String> lines = new ArrayList<>();

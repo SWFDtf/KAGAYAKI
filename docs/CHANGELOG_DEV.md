@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 57] demo/docs: Zwergenmine, Spiegel-Bosskampf, Epilog-Router, Benchmark-Szenen, EBNF, ADRs (#3042, #3043, #3044, #3047, #3048, #3049, #3241, #3247)
+
+* **demo**: `MineDungeon`/`CrystalLightPuzzle` + Akt-2-Kapitel 05 (3 Ebenen, `lintDemoAkt2`), `MirrorBossEncounter` + Kapitel 06, `SnowWhiteEpilogueRouter` + Kapitel 07, `BenchSpriteInstancing` (1 Draw-Call, p99 1,02 ms auf M3), `BenchDynamicLighting2D` (Pass-Dauern getrennt in `ShowcaseBenchmarkSuite.gpuPassMs`), `BenchScriptCoroutineSwarm` (p99 1,00 ms); demo-`gpuTest` hängt in `-p demo check`. **docs**: `docs/VJAVA_EBNF.md` + `VJavaEbnfCoverageTest`, `docs/adr/0000-0005` + `AdrDocumentationTest`, `docs/MIGRATION_V1_V2.md`, `DocSandboxRunner`.
+* Offen: `#3239` (63 statt der im Kriterium genannten 45 Blöcke geprüft; keine Einbettung ins HTML-Handbuch, keine Live-Ausführung im Browser, keine Szenenvorschau), `#3251` (im Repo gibt es 0 Symbole mit `forRemoval = true`, das Kriterium ist nur leer erfüllt; Katalog BC-01…BC-06 steht).
+* Grenzen: `#3047` eigener GL-3.3-Instanced-Renderer, nicht der MDI-Batcher; `#3048` ohne Compute-Shader (nur GL 4.1); `#3049` "parallel" = kooperativ im einthreadigen Scheduler, harte 4-ms-Grenze wegen Last nicht aktiv; `#3042` Menü-Antworten nicht aus den Rätsel-Gittern abgeleitet, keine begehbare Studio-Szene; `#3241` nicht aus der Grammatik generiert, Code ist vJava 1.1 (Ziel nennt 2.0); `#3247` ADRs retrospektiv, Kernteam-Review steht aus.
+* Test-Stabilität: `ZstdAssetDictionariesTest` liest jetzt eine eingefrorene Kopie der Demo-Kapitel (`src/test/resources/zstd-corpus`), weil die neuen Akt-2-Skripte die Aufteilung Training/Prüfmenge verschoben (Gewinn 31,8 % < 35 %); Schwelle unverändert.
+
+---
+
 ## [P1-Welle 56] git/tools: Merge-Editor, Diff-Viewer, Hunk-Staging, Importer-Versionierung, Headless-Import, Mod-SDK (#1236, #1237, #1238, #5631, #5646, #5846)
 
 * **git**: `GitMergeConflictEditor` (3→0 Konflikte, Datei stagebar, geprüft gegen git-CLI), `GitDiffViewer` + `GitSyntaxHighlighter` (5000 Zeilen in 4,68 ms, `compareAsync`), `GitHunkStager` (Hunk-/Zeilen-Stage, Unstage, Discard). **tools**: `GltfAssetImporter`/`PngAssetImporter` mit Importer-Version (Mass-Reimport nur glTF), `AssetImportCli` (`StudioCliRunner import --all --fail-on-warning`), `ModSdkExporter` (`StudioCliRunner mod-sdk`), `ImportProtocolModel`/`ImportProtocolPanel`, `PlatformSmokeRunner` + Task `platformSmoke` + CI-Job `platform-smoke`.

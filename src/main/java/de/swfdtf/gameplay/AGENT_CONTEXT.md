@@ -310,3 +310,7 @@ public final class StatCurveRegistry {
 public interface InventoryTransaction { default boolean merge(int from, int to) }  // Standard: UnsupportedOperationException
 public interface InventoryContainer { default boolean mergeSlots(int from, int to) }
 ```
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

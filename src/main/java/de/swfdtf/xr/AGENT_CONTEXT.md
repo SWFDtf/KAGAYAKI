@@ -182,3 +182,7 @@ public XrFoveationPass(int width, int height, float foveaFraction, float periphe
 - **Offen**: natives OpenXR über LWJGL, Prüfung gegen eine echte OpenXR-Laufzeit/einen Hersteller-Simulator und ein
   GL-Backend mit `glFramebufferTextureMultiviewOVR`/Layered-FBO sind nicht umgesetzt (keine neue Abhängigkeit,
   headless keine GPU).
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

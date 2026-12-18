@@ -1,0 +1,174 @@
+// ============================================================================
+// Datei: kapitel/03_drei_mordversuche.vjava
+// LEKTION 5: Gewichteter Zufall, Dynamische Sprites, Physik-Impulse & Events
+// ----------------------------------------------------------------------------
+// Demonstrierte Befehle (siehe docs/sprachreferenz.md §3.14, §3.25, §3.27 & §4):
+//   • `random:` mit `weight <n>:` für gewichtete Varianten
+//   • `if` / `elif` / `else` mit Bereichsprüfungen & Java-Objektzugriffen
+//     (`[letzter_anschlag.giftMittel]`)
+//   • `spawn` / `despawn` & `attach <kind> to <eltern> offset <x> <y>`
+//     (mit bestehenden PNG-Assets, OHNE neue Bilddateien!)
+//   • `knockback` & `impulse` bei den Giftanschlägen
+//   • Transitions `blinds`, `squares`, `pixellate`
+//   • `spawn_cutscene` & `on_event` für nicht-blockierende Hintergrund-Regie
+// ============================================================================
+
+label kapitel_5_mordversuche:
+    $ kapitel_nr = 5
+    set:
+        kapitel_titel = "Die drei Mordversuche der Königin"
+        fortschritt = 5
+        aktiver_befehl = "random/weight, spawn/despawn, attach, knockback, impulse, blinds/squares/pixellate, spawn_cutscene"
+        wetter_profil = "RAIN"
+
+    scene bg_spiegel_saal with blinds(0.6, 12)
+    play music "assets/audio/music/gefahr_thema.wav" fadein 1.0 volume 0.85
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 5{/sc}: {b}random:{/b}/{b}weight{/b}, {b}spawn{/b}/{b}despawn{/b}, {b}attach{/b}, {b}knockback{/b}, {b}impulse{/b}, {b}spawn_cutscene{/b} sowie das bedingte {b}layeredimage{/b}-Overlay ab Anschlag 3."
+
+    show stiefmutter normal at center with dissolve(0.4)
+    "Im Schloss trat die Stiefmutter erneut vor ihren Zauberspiegel und erschrak bis ins Mark:"
+    $ spiegel_abfragen = 3
+    call zauberspiegel_befragen(3)
+
+    // `random:` wählt gewichtet einen Zweig (mit gesetztem Seed in Tests 100 % reproduzierbar, Ref. §3.25)
+    random:
+        weight 70:
+            $ ambient_profil = "STORM_THUNDER"
+        weight 30:
+            $ ambient_profil = "DARK_HEX_WIND"
+
+    show stiefmutter wuetend at center with hpunch
+    stiefmutter "So lebt es noch! Dann soll es nicht länger atmen — ich ziehe selbst über die sieben Berge!"
+    jump anschlag_1_schnuerriemen
+
+label anschlag_1_schnuerriemen:
+    scene bg_zwergenhaus with wipeleft(0.6)
+    show schneewittchen alltag gesund at left with dissolve(0.3)
+    show stiefmutter kraemerin at right with easein(0.5)
+
+    // `spawn` erzeugt ein temporäres Requisiten-Sprite aus einem vorhandenen Asset; `attach` heftet es an (Ref. §4.10)
+    spawn haendler_korb "assets/images/char/brot_item.png" at 1480 680
+    attach haendler_korb to stiefmutter offset -60 40
+
+    "Verkleidet als alte Krämerin klopfte die Königin an das Zwergenhäuschen und rief: ‚Schöne Ware feil! Schöne bunte {a=codex:schnuerriemen}Schnürriemen{/a}!‘"
+    if vorsicht_bonus:
+        schneewittchen "Eigentlich darf ich niemanden einlassen... Aber eine alte Krämerin mit bunten Schnürriemen scheint doch harmlos."
+    else:
+        schneewittchen "Die arme alte Frau kann ich gewiss einlassen und mir einen schönen Riemen kaufen!"
+
+    stiefmutter "Komm, mein Kind, ich will dich einmal ordentlich mit dem neuen Schnürriemen einschnüren!"
+    play sound "assets/audio/sfx/fall.wav"
+    // `knockback` verleiht einen kurzen Rückstoß-Impuls samt Unverwundbarkeitsfenster (Ref. §4.9)
+    knockback schneewittchen vx -90 vy -20 invuln 0.4
+    "Sie schnürte so geschwind und so fest, dass Schneewittchen der Atem verging und es wie tot zu Boden fiel." with vpunch
+
+    :: Kode für VN: Anschlag 1 (Schnürriemen) -> OHNMAECHTIG @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.setzeZustand(FigurZustand.OHNMAECHTIG, "Häuschen der sieben Zwerge");
+        maerchen.registriereAnschlag(1, "Alte Krämerin", "Bunter Schnürriemen", false);
+        state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("letzter_anschlag", new AnschlagProtokoll(1, "Alte Krämerin", "Bunter Schnürriemen", false));
+        state.set("anschlags_zaehler", 1);
+    }<<
+
+    // `despawn` entfernt das dynamisch erzeugte Requisiten-Sprite wieder sauber
+    despawn haendler_korb
+    show schneewittchen alltag ohnmaechtig at fall_zu_boden
+    hide stiefmutter with easeout(0.4)
+    "Am Abend kamen die sieben Zwerge heim, sahen das arme Schneewittchen auf der Erde liegen und schnitten rasch den Schnürriemen durch."
+    show zwerge at right with easein(0.3)
+    zwerge "Die alte Krämerin war niemand anderes als die gottlose Königin! Hüte dein Leben und lass keinen Menschen herein!"
+
+    :: Kode für VN: Rettung nach Anschlag 1 -> LEBENDIG @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.setzeZustand(FigurZustand.LEBENDIG, "Häuschen der sieben Zwerge");
+        maerchen.registriereAnschlag(1, "Alte Krämerin", "Bunter Schnürriemen (durchgeschnitten)", true);
+        state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("letzter_anschlag", new AnschlagProtokoll(1, "Alte Krämerin", "Bunter Schnürriemen", true));
+    }<<
+
+    show schneewittchen alltag gesund at left with dissolve(0.3)
+    jump anschlag_2_giftkamm
+
+label anschlag_2_giftkamm:
+    hide zwerge with squares(0.4, 12)
+    "Da der Zauberspiegel der Königin verriet, dass Schneewittchen wieder lebte, schuf sie mit Hexenkünsten einen {a=codex:giftkamm}{color=#a371f7}vergifteten Kamm{/color}{/a}."
+    show stiefmutter kraemerin at right with easein(0.4)
+    stiefmutter "Gute Ware feil! Schau nur diesen herrlichen Kamm, mein liebes Kind!"
+    play sound "assets/audio/sfx/fall.wav"
+    // `impulse` setzt eine unmittelbare Geschwindigkeits-Impulskraft auf das Sprite (Ref. §4.9)
+    impulse schneewittchen vx -60 vy 0
+    "Kaum hatte die alte Frau Schneewittchen den Kamm ins Haar gesteckt, wirkte das Gift, und das Mädchen fiel besinnungslos nieder." with hpunch
+
+    :: Kode für VN: Anschlag 2 (Giftkamm) -> VERGIFTET @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.setzeZustand(FigurZustand.VERGIFTET, "Häuschen der sieben Zwerge");
+        state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("letzter_anschlag", new AnschlagProtokoll(2, "Anderes altes Weib", "Vergifteter Kamm", false));
+        state.set("anschlags_zaehler", 2);
+    }<<
+
+    show schneewittchen alltag vergiftet at fall_zu_boden
+    hide stiefmutter with pixellate(0.4)
+    "Zum Glück nahte bald der Abend. Die sieben Zwerge fanden den giftigen Kamm im Haar und zogen ihn sogleich heraus — da kam Schneewittchen wieder zu sich."
+    show zwerge at right with easein(0.3)
+    zwerg_meister "Das war das zweite Mal! Wenn wir fort sind, öffne niemandem — auch nicht durch ein Spaltbreit!"
+
+    :: Kode für VN: Rettung nach Anschlag 2 -> LEBENDIG @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.setzeZustand(FigurZustand.LEBENDIG, "Häuschen der sieben Zwerge");
+        maerchen.registriereAnschlag(2, "Anderes altes Weib", "Vergifteter Kamm (entfernt)", true);
+        state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("letzter_anschlag", new AnschlagProtokoll(2, "Anderes altes Weib", "Vergifteter Kamm", true));
+    }<<
+
+    show schneewittchen alltag gesund at left with dissolve(0.3)
+    jump anschlag_3_apfel
+
+label anschlag_3_apfel:
+    hide zwerge with dissolve(0.3)
+    // `on_event` registriert einen Event-Listener; `spawn_cutscene` führt eine Hintergrund-Coroutine aus (Ref. §3.27)
+    on_event "apfel_fluch_aktiv" call fluch_echo_notiz
+    spawn_cutscene apfel_gewitter_puls
+
+    "Voller Wut zog sich die Königin in ihre geheimste Kammer zurück und fertigte einen wunderschönen, halb weißen und halb roten {a=codex:giftapfel}{color=#f85149}Giftapfel{/color}{/a}."
+    "Nur die rote Wange war tödlich vergiftet. Als Bäuerin verkleidet trat sie ein drittes Mal vor das Häuschen."
+    show stiefmutter baeuerin at right with easein(0.4)
+
+    schneewittchen "Ich darf niemanden einlassen, die sieben Zwerge haben es mir streng verboten!"
+    stiefmutter "Mir ist’s recht, so esse ich die weiße Hälfte selbst — schau, da ist kein Gift! Die schöne rote Backe aber schenke ich dir."
+    play sound "assets/audio/sfx/fall.wav"
+    "Da hatte Schneewittchen Lust auf den schönen Apfel, biss in die {color=#f85149}vergiftete rote Hälfte{/color} — und fiel im selben Augenblick tot zur Erde nieder." with vpunch
+
+    :: Kode für VN: Anschlag 3 (Vergifteter Apfel) -> VERGIFTET (kein Gegenmittel) @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.setzeZustand(FigurZustand.VERGIFTET, "Häuschen der sieben Zwerge");
+        maerchen.registriereAnschlag(3, "Bäuerin", "Halb weißer, halb roter Giftapfel", false);
+        state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("letzter_anschlag", new AnschlagProtokoll(3, "Bäuerin", "Vergifteter Apfel", false));
+        state.set("anschlags_zaehler", 3);
+        persistent.unlockCg("cg_giftapfel");
+        persistent.unlockAchievement("ach_drei_anschlaege");
+    }<<
+
+    // Durch `anschlags_zaehler == 3` schaltet `layeredimage schneewittchen` automatisch `sw_apfel_aura.png` hinzu!
+    show schneewittchen prinzessin vergiftet at fall_zu_boden
+    hide stiefmutter with fade(0.4)
+    show zwerge at center with dissolve(0.4)
+    "Als die sieben Zwerge abends nach Hause kamen, schnürten sie auf, kämmten das Haar und wuschen es mit Wasser und Wein — doch alles war vergebens (Mittel: [letzter_anschlag.giftMittel])."
+    zwerge "Unser liebes Schneewittchen ist dahin... Aber es sieht noch immer so frisch und lebendig aus, wir können es nicht in die schwarze Erde versenken!"
+    jump kapitel_6_glassarg_und_erloesung
+
+// Nicht-blockierende Hintergrund-Coroutine für `spawn_cutscene`
+// Hinweis: `pause 0.01` hält die Coroutine asynchron im `activeCutscenes`-Puffer, ohne den Hauptdialog zu blockieren!
+label apfel_gewitter_puls:
+    shake background amp 4 dur 0.2
+    $ kamera_preset = "DRAMATIC_ZOOM"
+    pause 0.01
+
+// Event-Callback-Subroutine für `on_event "apfel_fluch_aktiv" call fluch_echo_notiz`
+label fluch_echo_notiz:
+    $ ambient_profil = "CURSE_RESONANCE"
+    return

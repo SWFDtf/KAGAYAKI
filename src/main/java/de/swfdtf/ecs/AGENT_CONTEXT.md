@@ -544,3 +544,8 @@ public final class IsolatedWorld implements AutoCloseable {
   Welten keine Lock-/Monitor-Objekte teilen, und per `ThreadMXBean`, dass die Welt-Threads in den Ticks weder
   blockieren noch warten (Messfenster je Tick ab Tick 1; der erste Tick eines frischen Threads enthält JVM-internes
   Linking).
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)
+- Archetypen, Chunks und Befehlspuffer: [ADR-0002](../../../../../../docs/adr/0002-ecs-archetypen-und-chunks.md)

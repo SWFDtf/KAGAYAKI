@@ -58,6 +58,23 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Echte OpenGL-Tests der Benchmark-Szenen (#3047, #3048): eigenes Source-Set, lokal mit GPU, auf CI übersprungen.
+// Aufruf: ./gradlew -p demo gpuTest
+sourceSets {
+    gpuTest {
+        java {
+            srcDirs = ['src/gpuTest/java']
+        }
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    gpuTestImplementation.extendsFrom testImplementation
+    gpuTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
 application {
     mainClass = 'de.swfdtf.demo.Main'
     if (isMac) {
@@ -75,6 +92,29 @@ test {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
     }
+}
+
+tasks.register('gpuTest', Test) {
+    group = 'verification'
+    description = 'Läuft echte OpenGL-Tests der Benchmark-Szenen aus src/gpuTest/java (übersprungen bei CI=true).'
+    testClassesDirs = sourceSets.gpuTest.output.classesDirs
+    classpath = sourceSets.gpuTest.runtimeClasspath
+    useJUnitPlatform()
+    maxParallelForks = 1
+    if (isMac) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+    onlyIf { System.getenv('CI') != 'true' }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = true
+    }
+}
+
+// Die echten GPU-Beweise der Benchmark-Szenen (#3047, #3048) laufen mit `check` (lokal; bei CI=true übersprungen).
+tasks.named('check') {
+    dependsOn tasks.named('gpuTest')
 }
 
 tasks.register('runDemoAuto', JavaExec) {
@@ -100,6 +140,19 @@ tasks.register('lintDemo', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'de.swfdtf.demo.Main'
     args '--lint', '--project', file('project').absolutePath
+}
+
+tasks.register('lintDemoAkt2', JavaExec) {
+    group = 'demo'
+    description = 'Prüft das Akt-2-.vjava-Projekt (Zwergenmine-Dungeon, Spiegel-Bosskampf, Epilog) mit VJavaLinter.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.demo.Main'
+    args '--lint-akt2', '--project', file('project').absolutePath
+}
+
+// Akt 2 wird mit jedem lintDemo-Lauf mitgeprüft (#3042).
+tasks.named('lintDemo') {
+    dependsOn tasks.named('lintDemoAkt2')
 }
 
 tasks.register('runDemoStudio', JavaExec) {

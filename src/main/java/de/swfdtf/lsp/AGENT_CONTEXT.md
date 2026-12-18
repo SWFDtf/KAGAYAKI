@@ -151,3 +151,7 @@ public final class AnalysisDatabase {
     public synchronized void clearTrace()
 }
 ```
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

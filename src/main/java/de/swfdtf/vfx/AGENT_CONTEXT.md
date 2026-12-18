@@ -140,3 +140,7 @@ public final class GpuParticleSimulator implements AutoCloseable { public GpuPar
 public interface ParticleDevice extends AutoCloseable { void create(String updateShader, int capacity)
     void dispatch(float dt, int spawnStart, int spawnCount, int seed); void draw(); void readPositionAge(float[] out) }
 ```
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

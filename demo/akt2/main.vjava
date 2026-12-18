@@ -18,6 +18,10 @@ define schneewittchen = Character("Schneewittchen", color="#f0f6fc")
 define zwerg_meister = Character("Ältester Zwerg", color="#d29922")
 define spiegel = Character("Zauberspiegel", color="#a371f7")
 define prinz = Character("Der Königssohn", color="#58a6ff")
+define koenigin = Character("Die Spiegelkönigin", color="#f778ba")
+define funkel = Character("Funkel", color="#e3b341")
+define brummer = Character("Brummer", color="#f0883e")
+define kurbel = Character("Kurbel", color="#7ee787")
 
 // --- v1-Variablen (Fallbacks via `default`, falls ohne Clear-Save gestartet) ---
 default zwergen_affinitaet = 0
@@ -32,7 +36,31 @@ default kristalle = 0
 default spiegel_hp = 3
 default spiegel_besiegt_mit = "keine"
 default epilog_ende = "offen"
+default epilog_vertrauen = 0
 default stollen_schritte = 0
+default ebenen_geschafft = 0
+default minen_geheimnisse = 0
+default raetsel_versuche = 0
+default tor_versuche = 0
+default gruppe_laterne = false
+default gruppe_spitzhacke = false
+default gruppe_winde = false
+
+// --- Bosskampf `mirror_boss_encounter` (#3043): Ergebnis-Flags und temporäre `mb_*`-Kampfvariablen ---
+default boss_ausgang = "offen"
+default boss_taktik = "keine"
+default boss_versuche = 0
+default mb_phase = 1
+default mb_shards = 2
+default mb_hp = 3
+default mb_round = 0
+default mb_gnade = 0
+default mb_smash = 0
+default mb_riss = 0
+default mb_warnung = 0
+default mb_hazard = 0
+default mb_feld = 0
+default mb_winkel = 0
 
 label akt2_start:
     set:

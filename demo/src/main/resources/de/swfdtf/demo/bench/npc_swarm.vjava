@@ -1,0 +1,143 @@
+module npc_swarm
+
+// ============================================================================
+// Datei: npc_swarm.vjava — „1.000-Agenten-Coroutinen“ (#3049, BenchScriptCoroutineSwarm)
+// Jeder NPC ist eine eigene `async def`-Coroutine mit
+//   * Wegfindung: lokale Greedy-Navigation (8 Richtungen, Eckenschneiden verboten) auf einem
+//     Pfeilerfeld (`blocked`), mit Seitwärts-Ausweichen vor Hindernissen,
+//   * Timer-Waits: `await sleep(...)` zwischen den Schritten,
+//   * Event-Bus: Schrittmeldungen über `bus`, Ankunftsmeldungen über `doneBus`; Alarme laufen über den
+//     Kanal `alarm` durch ein Relais, das die globale Alarm-Epoche `alarmEpoch` erhöht, auf die NPCs reagieren.
+// Gitter 64x64, Zelle = y * 100 + x. Alle Formeln stehen 1:1 in
+// `de.swfdtf.demo.bench.BenchScriptCoroutineSwarm` (Java-Gegenstück für die Tests).
+// ============================================================================
+
+var events = 0
+var arrivals = 0
+var alarmsHandled = 0
+var alarmEpoch = 0
+
+def makeChannel(cap: Int) -> Channel[Int] = channel(cap)
+
+def sgn(v: Int) -> Int:
+    if v > 0:
+        return 1
+    if v < 0:
+        return 0 - 1
+    return 0
+
+def absInt(v: Int) -> Int:
+    if v < 0:
+        return 0 - v
+    return v
+
+// Pfeilerfeld: jede vierte Zelle in beiden Achsen ist ein Hindernis.
+def blocked(x: Int, y: Int) -> Bool:
+    if x < 0 || y < 0 || x > 63 || y > 63:
+        return true
+    return x % 4 == 2 && y % 4 == 2
+
+// Zug (dx, dy) ist frei: Zielzelle frei und bei Diagonalen auch beide Nachbarzellen (kein Eckenschneiden).
+def freeMove(x: Int, y: Int, dx: Int, dy: Int) -> Bool:
+    if blocked(x + dx, y + dy):
+        return false
+    if dx != 0 && dy != 0:
+        if blocked(x + dx, y) || blocked(x, y + dy):
+            return false
+    return true
+
+// Wegfindungsschritt: liefert die nächste Zelle (y * 100 + x) Richtung Ziel.
+def nextCell(x: Int, y: Int, gx: Int, gy: Int) -> Int:
+    let dx = sgn(gx - x)
+    let dy = sgn(gy - y)
+    if dx != 0 && dy != 0 && freeMove(x, y, dx, dy):
+        return (y + dy) * 100 + x + dx
+    if absInt(gx - x) >= absInt(gy - y):
+        if dx != 0 && freeMove(x, y, dx, 0):
+            return y * 100 + x + dx
+        if dy != 0 && freeMove(x, y, 0, dy):
+            return (y + dy) * 100 + x
+    else:
+        if dy != 0 && freeMove(x, y, 0, dy):
+            return (y + dy) * 100 + x
+        if dx != 0 && freeMove(x, y, dx, 0):
+            return y * 100 + x + dx
+    if dx == 0:
+        if freeMove(x, y, 1, 0):
+            return y * 100 + x + 1
+        if freeMove(x, y, 0 - 1, 0):
+            return y * 100 + x - 1
+    if dy == 0:
+        if freeMove(x, y, 0, 1):
+            return (y + 1) * 100 + x
+        if freeMove(x, y, 0, 0 - 1):
+            return (y - 1) * 100 + x
+    return y * 100 + x
+
+def freeX(x: Int, y: Int) -> Int:
+    if blocked(x, y):
+        return x + 1
+    return x
+
+def startX(id: Int) -> Int = freeX((id * 7 + 3) % 62 + 1, (id * 13 + 5) % 62 + 1)
+def startY(id: Int) -> Int = (id * 13 + 5) % 62 + 1
+def goalX(id: Int, leg: Int) -> Int = freeX((id * 31 + leg * 17 + 9) % 62 + 1, (id * 11 + leg * 29 + 21) % 62 + 1)
+def goalY(id: Int, leg: Int) -> Int = (id * 11 + leg * 29 + 21) % 62 + 1
+
+// NPC: läuft Etappe für Etappe zu den Zielen goalX/goalY, meldet jeden Schritt und jede Ankunft auf dem Event-Bus.
+// tracing = 1 zeichnet jeden Schritt per `trace` auf (nur für Tests).
+async def npc(id: Int, bus: Channel[Int], doneBus: Channel[Int], tracing: Int) -> Int:
+    var x = startX(id)
+    var y = startY(id)
+    var leg = 0
+    var steps = 0
+    var seenEpoch = alarmEpoch
+    var gx = goalX(id, leg)
+    var gy = goalY(id, leg)
+    while true:
+        if x == gx && y == gy:
+            await send(doneBus, id)
+            leg = leg + 1
+            gx = goalX(id, leg)
+            gy = goalY(id, leg)
+        await sleep(0.05 + toFloat(id % 5) * 0.01)
+        let code = nextCell(x, y, gx, gy)
+        x = code % 100
+        y = code / 100
+        steps = steps + 1
+        if tracing == 1:
+            trace(id * 10000 + code)
+        await send(bus, id)
+        if alarmEpoch != seenEpoch:
+            seenEpoch = alarmEpoch
+            if (id + seenEpoch) % 3 == 0:
+                await sleep(0.2)
+    return steps
+
+// Event-Bus-Empfänger: zählt alle Meldungen beider Kanäle und die Ankünfte.
+async def hub(bus: Channel[Int], doneBus: Channel[Int]) -> Int:
+    while true:
+        select:
+            recv(bus) as step:
+                events = events + 1
+            recv(doneBus) as done:
+                events = events + 1
+                arrivals = arrivals + 1
+    return events
+
+// Alarm-Relais: wandelt jede Alarmmeldung des Kanals in eine neue Alarm-Epoche um.
+async def relay(alarm: Channel[Int]) -> Int:
+    while true:
+        let a = await recv(alarm)
+        alarmEpoch = alarmEpoch + 1
+        alarmsHandled = alarmsHandled + 1
+    return alarmEpoch
+
+// Alarmglocke: schickt jede Sekunde einen Alarm auf den Kanal `alarm`.
+async def bell(alarm: Channel[Int], rounds: Int) -> Int:
+    var r = 0
+    while r < rounds:
+        await sleep(1.0)
+        await send(alarm, r)
+        r = r + 1
+    return r

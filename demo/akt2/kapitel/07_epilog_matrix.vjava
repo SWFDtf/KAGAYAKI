@@ -1,24 +1,61 @@
 // ============================================================================
 // Datei: kapitel/07_epilog_matrix.vjava (Akt 2)
-// TUTORIAL AKT 2.3: Epilog-Matrix mit `match` & geschachtelten `if/elif/else`
+// TUTORIAL AKT 2.3: Epilog-Verzweigungsmatrix `SnowWhiteEpilogueRouter` (#3044)
+// Wertet Mine-Geheimnisse, Bosskampf-Taktik (Gnade vs. Zerschlagung) und
+// Zwergen-Affinität zu vier eigenständigen Nachspiel-Kapiteln aus. Die Regel
+// ist das Zwillings-Skript zu `de.swfdtf.demo.features.SnowWhiteEpilogueRouter`:
+//   verbunden = Affinität + (Geheimnisse >= 2 ? 1 : 0) >= 3
+//   verbunden & Gnade        -> herz_der_berge
+//   verbunden & Zerschlagung -> kristallkrone
+//   sonst & Gnade            -> stille_wahrheit
+//   sonst & Zerschlagung     -> glanz_der_mine
 // ============================================================================
 
 label akt2_epilog_matrix:
     $ fortschritt = 9
-    if zwergen_affinitaet >= 3:
-        match spiegel_besiegt_mit:
-            case "wahrheit":
-                $ epilog_ende = "herz_der_berge"
-                "Die Zwerge krönen Schneewittchen zur Hüterin der Berge – ihr Herz hat den Spiegel besiegt."
-            default:
-                $ epilog_ende = "kristallkrone"
-                "Aus den Kristallen schmieden die Zwerge eine Krone, die nie wieder lügt."
-    elif spiegel_besiegt_mit == "wahrheit":
-        $ epilog_ende = "stille_wahrheit"
-        "Still kehrt Schneewittchen ins Schloss zurück; der Spiegel schweigt für immer."
-    else:
+    "Die Splitter sind verklungen. Schneewittchen wägt ab, was ihr die Mine und der Spiegel gezeigt haben."
+    $ epilog_vertrauen = zwergen_affinitaet
+    if minen_geheimnisse >= 2:
+        $ epilog_vertrauen += 1
+    if epilog_vertrauen >= 3:
+        if boss_taktik == "zerschlagung":
+            $ epilog_ende = "kristallkrone"
+            jump akt2_epilog_kristallkrone
+        $ epilog_ende = "herz_der_berge"
+        jump akt2_epilog_herz_der_berge
+    if boss_taktik == "zerschlagung":
         $ epilog_ende = "glanz_der_mine"
-        "Die Mine erstrahlt in neuem Glanz, und die Zwerge feiern ein Fest bis zum Morgengrauen."
+        jump akt2_epilog_glanz_der_mine
+    $ epilog_ende = "stille_wahrheit"
+    jump akt2_epilog_stille_wahrheit
+
+label akt2_epilog_herz_der_berge:
+    "Epilog I: Das Herz der Berge."
+    zwerg_meister "Du hast dem Spiegel Gnade geschenkt, und die Berge haben es gehört."
+    "Die Zwerge krönen Schneewittchen zur Hüterin der Berge – ihr Herz hat den Spiegel besiegt."
+    schneewittchen "Wer in der Dunkelheit Mitgefühl zeigt, braucht kein Licht von anderen."
+    jump akt2_ende
+
+label akt2_epilog_kristallkrone:
+    "Epilog II: Die Kristallkrone."
+    zwerg_meister "Du hast den Spiegel zerschlagen, doch uns hast du vertraut. Das zählt mehr als jeder Hieb."
+    "Aus den Splittern des Spiegels schmieden die Zwerge eine Krone, die nie wieder lügt."
+    schneewittchen "Jede Scherbe trägt jetzt ein Stück Wahrheit."
+    jump akt2_ende
+
+label akt2_epilog_stille_wahrheit:
+    "Epilog III: Die stille Wahrheit."
+    "Still kehrt Schneewittchen ins Schloss zurück; der Spiegel schweigt für immer."
+    schneewittchen "Manches bleibt besser ungesagt, und manches Schweigen ist Frieden."
+    jump akt2_ende
+
+label akt2_epilog_glanz_der_mine:
+    "Epilog IV: Der Glanz der Mine."
+    "Die Mine erstrahlt in neuem Glanz, und die Zwerge feiern ein Fest bis zum Morgengrauen."
+    zwerg_meister "Auf die Kristalle! Und auf das Mädchen, das sie zum Singen gebracht hat."
+    jump akt2_ende
+
+label akt2_ende:
     if secret_ending_unlocked:
         prinz "Und alle sieben Zwerge sind wieder unsere Ehrengäste!"
     "Ende von Akt 2."

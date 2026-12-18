@@ -189,3 +189,7 @@ public final class RemoteConfig {
     public static PublicKey publicKeyFromRaw(byte[] raw) throws GeneralSecurityException
 }
 ```
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

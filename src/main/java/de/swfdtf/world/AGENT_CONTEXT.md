@@ -334,3 +334,7 @@ public final class PortalGraph {
 - **Portale (`#3826`)**: Die Räume eines Portals unterscheiden sich nur durch eine Translation (keine Rotation);
   daher bleibt die Geschwindigkeit beim Transfer bitgenau erhalten. Der Renderplan (`PortalView`) ist headless; das
   Zeichnen mit Stencil/Render-Targets übernimmt der jeweilige Renderer.
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

@@ -329,3 +329,8 @@ public final class ConnectionLifecycle {
     public State state(); public Reason reason(); public boolean initiatedRemotely()
 }
 ```
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)
+- UDP-Transport und Rollback-Netcode: [ADR-0003](../../../../../../docs/adr/0003-netzwerk-sync-udp-und-rollback.md)

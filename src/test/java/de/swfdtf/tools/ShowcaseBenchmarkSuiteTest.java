@@ -93,4 +93,47 @@ class ShowcaseBenchmarkSuiteTest {
         assertTrue(ShowcaseBenchmarkSuite.isRequested(new String[] {"--benchmark-suite"}));
         assertFalse(ShowcaseBenchmarkSuite.isRequested(new String[] {"--studio"}));
     }
+
+    @Test
+    void reportCapturesPassDurationsSeparatelyPerPass() throws Exception {
+        ShowcaseBenchmarkSuite.ShowcaseScene twoPasses = new ShowcaseBenchmarkSuite.ShowcaseScene() {
+            @Override
+            public String id() {
+                return "two_pass_scene";
+            }
+
+            @Override
+            public void setUp(ShowcaseBenchmarkSuite.GpuProbe gpu) {
+                // Kein Setup nötig.
+            }
+
+            @Override
+            public void frame(int frame, ShowcaseBenchmarkSuite.GpuProbe gpu) {
+                gpu.passNanos("light_culling", 1_000_000L + frame);
+                gpu.passNanos("shadow_map", 3_000_000L);
+                gpu.drawCalls(1);
+            }
+
+            @Override
+            public void tearDown(ShowcaseBenchmarkSuite.GpuProbe gpu) {
+                // Kein Aufräumen nötig.
+            }
+        };
+        JsonObject report = new ShowcaseBenchmarkSuite(List.of(twoPasses),
+                new ShowcaseBenchmarkSuite.SimulatedGpuProbe("opengl-timer-query")).run(50, 10);
+        assertEquals(List.of(), ShowcaseBenchmarkSuite.validateReport(report));
+        assertEquals("opengl-timer-query", report.get("gpuMetricsSource").getAsString());
+        JsonObject passes = report.getAsJsonArray("scenes").get(0).getAsJsonObject().getAsJsonObject("gpuPassMs");
+        assertEquals(java.util.Set.of("light_culling", "shadow_map"), passes.keySet());
+        // Warmup-Messungen zählen nicht; jede Pass-Zeile hat genau die 50 Mess-Frames.
+        assertEquals(50, passes.getAsJsonObject("light_culling").get("samples").getAsInt());
+        assertEquals(50, passes.getAsJsonObject("shadow_map").get("samples").getAsInt());
+        assertEquals(3.0, passes.getAsJsonObject("shadow_map").get("avg").getAsDouble(), 1e-9);
+        assertEquals(1.0, passes.getAsJsonObject("light_culling").get("avg").getAsDouble(), 0.01);
+
+        JsonObject broken = report.deepCopy();
+        broken.getAsJsonArray("scenes").get(0).getAsJsonObject().getAsJsonObject("gpuPassMs")
+                .getAsJsonObject("shadow_map").remove("p99");
+        assertTrue(ShowcaseBenchmarkSuite.validateReport(broken).stream().anyMatch(e -> e.contains("shadow_map")));
+    }
 }

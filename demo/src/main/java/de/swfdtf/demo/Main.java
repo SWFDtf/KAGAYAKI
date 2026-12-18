@@ -1,6 +1,7 @@
 package de.swfdtf.demo;
 
 import de.swfdtf.core.EngineMode;
+import de.swfdtf.demo.features.SnowWhiteActTwoBootstrap;
 import de.swfdtf.demo.qa.SnowWhiteFlowAndTranslationReport;
 import de.swfdtf.demo.qa.SnowWhiteShowcaseCli;
 import de.swfdtf.demo.service.SnowWhiteConsoleNarrator;
@@ -24,6 +25,8 @@ import java.nio.file.Path;
  *   <li>{@code --studio}: Startet das KAGAYAKI Dual-Window-Studio mit dem Schneewittchen-Projekt.</li>
  *   <li>{@code --standalone}: Startet das KAGAYAKI Standalone-Spielfenster.</li>
  *   <li>{@code --lint}: Prüft das {@code .vjava}-Projekt statisch mit {@link VJavaLinter}.</li>
+ *   <li>{@code --lint-akt2}: Prüft das Akt-2-Projekt ({@code akt2}, Zwergenmine-Dungeon, Bosskampf, Epilog)
+ *       neben dem Projektordner mit {@link VJavaLinter}; Teil von {@code lintDemo}.</li>
  *   <li>{@code --generate-assets}: Erzeugt alle prozeduralen PNG- und WAV-Assets.</li>
  *   <li>{@code --export <zielordner>}: Exportiert das Projekt als {@code .vpak}-Bundle.</li>
  *   <li>{@code --showcase <zielordner>}: Erzeugt Flow-Graph, Audit, Diagnostik und Asset-Manifest.</li>
@@ -74,15 +77,25 @@ public final class Main {
                         showcaseDir = Path.of(args[++i]);
                     }
                     case "--auto", "--interactive", "--studio", "--standalone",
-                            "--lint", "--generate-assets", "--preflight", "--flow-graph" ->
+                            "--lint", "--lint-akt2", "--generate-assets", "--preflight", "--flow-graph" ->
                             mode = arg;
                     default -> throw new IllegalArgumentException("Unbekanntes Argument: " + arg);
                 }
             }
         }
 
-        SnowWhiteEngineService service = new SnowWhiteEngineService(projectDir);
         SnowWhiteConsoleNarrator narrator = new SnowWhiteConsoleNarrator();
+        if ("--lint-akt2".equals(mode)) {
+            // Akt 2 liegt neben dem Projektordner und besitzt keine Assets: kein ensureAssets().
+            Path actTwo = SnowWhiteActTwoBootstrap.locateActTwoProject(projectDir.toAbsolutePath().getParent());
+            VJavaLinter.LintReport report = VJavaLinter.lint(actTwo);
+            narrator.printLintReport(report);
+            if (!report.isClean()) {
+                System.exit(1);
+            }
+            return;
+        }
+        SnowWhiteEngineService service = new SnowWhiteEngineService(projectDir);
 
         switch (mode) {
             case "--generate-assets" -> {

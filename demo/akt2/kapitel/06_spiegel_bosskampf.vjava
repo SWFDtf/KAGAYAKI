@@ -1,22 +1,187 @@
 // ============================================================================
 // Datei: kapitel/06_spiegel_bosskampf.vjava (Akt 2)
-// TUTORIAL AKT 2.2: Bosskampf-Logik mit `menu`, `while` & `block_rollback`
+// TUTORIAL AKT 2.2: Mehrphasen-Spiegel-Bosskampf `mirror_boss_encounter` (#3043)
+// „Spiegelbild der Eitelkeit“: drei Phasen gegen die Spiegelkönigin mit
+// Ausweichfeldern, Lichtstrahl-Reflektion und Dialog-Unterbrechungen. Die
+// Regeln sind das Zwillings-Skript zu `de.swfdtf.demo.act2.MirrorBossEncounter`
+// (gleiche Variablen `mb_*`). Alle Kampf-Variablen `mb_*` sind temporär und werden
+// von `mirror_boss_cleanup` bei Sieg UND Niederlage auf ihre Startwerte
+// zurückgesetzt; nur die Ergebnis-Flags `boss_ausgang` und `boss_taktik` bleiben.
 // ============================================================================
 
 label akt2_spiegel_bosskampf:
     spiegel "Frau Königin, Ihr seid die Schönste hier – doch wer bist du, die mich weckt?"
-    menu "Wie stellt sich Schneewittchen dem Spiegel?":
-        "Mit der Wahrheit: Die Schönheit liegt im Herzen":
-            $ spiegel_hp -= 2
-            $ spiegel_besiegt_mit = "wahrheit"
-            schneewittchen "Du hast nie gelogen, Spiegel. Darum sage ich dir die Wahrheit: Ich brauche dein Urteil nicht."
-        "Mit den Kristallen der Zwerge":
-            $ spiegel_hp -= kristalle
-            $ spiegel_besiegt_mit = "kristalle"
-            "Die Kristalle bündeln das Laternenlicht zu einem gleißenden Strahl."
-    while spiegel_hp > 0:
-        $ spiegel_hp -= 1
-        zwerg_meister "Gemeinsam! Sieben Spitzhacken treffen den Splitter zugleich!"
-    block_rollback
-    spiegel "So zerspringe ich... und mit mir der letzte Zauber der Königin."
+    koenigin "Ich bin das Spiegelbild deiner Eitelkeit, kleines Schneekind. Tritt vor mein Licht!"
+    jump mirror_boss_encounter
+
+label mirror_boss_encounter:
+    $ mb_phase = 1
+    $ mb_shards = 2
+    $ mb_hp = 3
+    $ mb_round = 0
+    $ mb_gnade = 0
+    $ mb_smash = 0
+    $ mb_riss = 0
+    $ mb_warnung = 0
+    $ mb_hazard = 0
+    $ mb_feld = 0
+    $ mb_winkel = 0
+    "Phase 1: Das Spiegelbild der Eitelkeit. Drei Lichtfelder liegen im Saal, ein Strahl fällt von links ein."
+    jump mirror_boss_round
+
+label mirror_boss_round:
+    $ mb_round += 1
+    $ mb_hazard = (mb_phase + mb_round) % 3
+    "Die Spiegelkönigin zeichnet Feld [mb_hazard] mit gleißendem Licht (Phase [mb_phase], Splitter [mb_shards], Herzen [mb_hp])."
+    menu "Wie begegnet Schneewittchen dem Strahl?":
+        "Die Zwerge helfen: Funkel richtet den Spiegel aus, Brummer hebt den Schild (Gnade)":
+            $ mb_shards -= 1
+            $ mb_gnade += 1
+            funkel "Ruhig, der Strahl prallt am Schild ab und kehrt zur Königin zurück."
+        "Selbst zielen und den Spiegel zerschlagen (Zerschlagung)":
+            $ mb_smash += 1
+            jump mirror_boss_smash
+        "Zögern und das Licht abwarten":
+            $ mb_hp -= 1
+            "Der Strahl versengt Schneewittchens Ärmel."
+    jump mirror_boss_resolve
+
+label mirror_boss_smash:
+    menu "Auf welches Ausweichfeld springt Schneewittchen? (Gefahr: Feld [mb_hazard])":
+        "Feld 0 (links)":
+            $ mb_feld = 0
+        "Feld 1 (Mitte)":
+            $ mb_feld = 1
+        "Feld 2 (rechts)":
+            $ mb_feld = 2
+    if mb_feld == mb_hazard:
+        $ mb_hp -= 1
+        "Der Lichtkegel streift Schneewittchen."
+    menu "Welchen Winkel gibt Schneewittchen dem Handspiegel, damit der Strahl die Königin trifft?":
+        "45 Grad (Strahl nach unten)":
+            $ mb_winkel = 0
+        "90 Grad (Strahl zurück zur Quelle)":
+            $ mb_winkel = 1
+        "135 Grad (Strahl nach oben)":
+            $ mb_winkel = 2
+    if mb_winkel == mb_phase - 1:
+        $ mb_shards -= 2
+        "Der reflektierte Strahl schlägt ein Splitterstück aus der Königin."
+    else:
+        $ mb_hp -= 1
+        "Der Strahl prallt in eine falsche Richtung und verbrennt den Boden."
+    jump mirror_boss_resolve
+
+label mirror_boss_resolve:
+    if mb_hp <= 0:
+        jump mirror_boss_defeat
+    if mb_shards <= 0:
+        if mb_phase >= 3:
+            jump mirror_boss_victory
+        $ mb_phase += 1
+        $ mb_shards = 2
+        $ mb_riss = 0
+        koenigin "Genug! Du hast mein Spiegelbild zerbrochen, nicht mich! Sieh, was unter dem Glas liegt!"
+        "Phase [mb_phase]: Die Spiegelfläche bricht auf, und der Strahl fällt aus einer neuen Richtung ein."
+    elif mb_shards == 1:
+        if mb_riss == 0:
+            $ mb_riss = 1
+            spiegel "Halt ein! Ein Sprung läuft durch mein Glas, das spüre ich bis in die Fassung."
+    if mb_hp == 1:
+        if mb_warnung == 0:
+            $ mb_warnung = 1
+            zwerg_meister "Kind, nur noch ein Herz! Zieh dich hinter unsere Schilde zurück!"
+    if mb_round >= 12:
+        jump mirror_boss_defeat
+    jump mirror_boss_round
+
+// ---------------------------------------------------------------------------
+// Sieg: eigene, nach Taktik verzweigte Story-Labels
+// ---------------------------------------------------------------------------
+label mirror_boss_victory:
+    $ boss_ausgang = "sieg"
+    spiegel "Du hast mich nie gebraucht, kleines Mädchen. Das war das ganze Geheimnis."
+    if mb_smash > mb_gnade:
+        jump mirror_boss_victory_smash
+    jump mirror_boss_victory_mercy
+
+label mirror_boss_victory_mercy:
+    $ boss_taktik = "gnade"
+    $ spiegel_besiegt_mit = "gnade"
+    "Schneewittchen reicht der Spiegelkönigin die Hand, und das Glas wird still, statt zu zerspringen."
+    schneewittchen "Du musst niemandem mehr gefallen. Ruh dich aus."
+    jump mirror_boss_cleanup
+
+label mirror_boss_victory_smash:
+    $ boss_taktik = "zerschlagung"
+    $ kristalle += 1
+    $ spiegel_besiegt_mit = "zerschlagung"
+    "Mit einem letzten Hieb zerspringt das Glas in tausend Splitter, und die Kristalle der Mine nehmen ihr Licht auf."
+    schneewittchen "Kein Spiegel soll mehr bestimmen, wer schön ist."
+    jump mirror_boss_cleanup
+
+// ---------------------------------------------------------------------------
+// Niederlage: eigene Story-Labels mit Rettung oder zweitem Versuch
+// ---------------------------------------------------------------------------
+label mirror_boss_defeat:
+    $ boss_ausgang = "niederlage"
+    koenigin "Siehst du? Gegen die Schönheit des Lichts kommt niemand an!"
+    "Das gleißende Licht reißt Schneewittchen zu Boden, der Saal versinkt in Weiß."
+    menu "Wer fängt Schneewittchen auf?":
+        "Die Zwerge ziehen sie aus dem Lichtkegel":
+            jump mirror_boss_defeat_dwarves
+        "Sie kriecht allein hinter einen Pfeiler":
+            jump mirror_boss_defeat_alone
+        "Noch einmal antreten" if boss_versuche < 1:
+            jump mirror_boss_defeat_retry
+
+label mirror_boss_defeat_dwarves:
+    $ zwergen_affinitaet += 1
+    $ boss_taktik = "gnade"
+    $ spiegel_besiegt_mit = "rettung"
+    brummer "Wir lassen dich nicht allein! Zurück, alle Mann!"
+    "Die Zwerge tragen Schneewittchen aus dem Saal; der Spiegelsplitter erlischt, als das Licht der Laternen ihn berührt."
+    jump mirror_boss_cleanup
+
+label mirror_boss_defeat_alone:
+    $ boss_taktik = "zerschlagung"
+    $ spiegel_besiegt_mit = "flucht"
+    "Schneewittchen schleppt sich allein davon, und hinter ihr zerspringt der Spiegel an einem herabstürzenden Felsbrocken."
+    jump mirror_boss_cleanup
+
+label mirror_boss_defeat_retry:
+    $ boss_versuche += 1
+    funkel "Zweiter Versuch, aber diesmal mit Plan!"
+    jump mirror_boss_cleanup_retry
+
+// ---------------------------------------------------------------------------
+// Aufräumen: alle temporären Kampf-Variablen auf Startwerte, Ergebnis bleibt
+// ---------------------------------------------------------------------------
+label mirror_boss_cleanup:
+    $ mb_phase = 1
+    $ mb_shards = 2
+    $ mb_hp = 3
+    $ mb_round = 0
+    $ mb_gnade = 0
+    $ mb_smash = 0
+    $ mb_riss = 0
+    $ mb_warnung = 0
+    $ mb_hazard = 0
+    $ mb_feld = 0
+    $ mb_winkel = 0
     jump akt2_epilog_matrix
+
+label mirror_boss_cleanup_retry:
+    $ mb_phase = 1
+    $ mb_shards = 2
+    $ mb_hp = 3
+    $ mb_round = 0
+    $ mb_gnade = 0
+    $ mb_smash = 0
+    $ mb_riss = 0
+    $ mb_warnung = 0
+    $ mb_hazard = 0
+    $ mb_feld = 0
+    $ mb_winkel = 0
+    $ boss_ausgang = "offen"
+    jump mirror_boss_encounter

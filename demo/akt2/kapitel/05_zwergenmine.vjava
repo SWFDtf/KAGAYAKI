@@ -1,26 +1,179 @@
 // ============================================================================
 // Datei: kapitel/05_zwergenmine.vjava (Akt 2)
-// TUTORIAL AKT 2.1: `repeat`, `menu`, Verbundoperatoren (`+=`) & v1-Affinität
+// TUTORIAL AKT 2.1: Zwergenmine-Dungeon `snowwhite_mine_dungeon` (#3042)
+// Drei begehbare Stollen-Ebenen mit Lore-Schienen, Kristalllicht-Rätseln und
+// kooperativen Zwergen-Fähigkeiten. Das spielbare Gittermodell steht in
+// `de.swfdtf.demo.act2.MineDungeon`; die Label-Namen `akt2_stollen_ebene_1..3`
+// sind dort pro Ebene hinterlegt. Jede Rätsel- und Tor-Schleife ist auf drei
+// Versuche begrenzt, danach helfen die Zwerge — so ist jede Ebene mit jeder
+// Auswahlstrategie komplett durchspielbar.
 // ============================================================================
 
 label akt2_zwergenmine:
     $ minen_tiefe = 1
     $ stollen_schritte = 0
+    $ ebenen_geschafft = 0
     repeat 3:
         $ stollen_schritte += 1
     "Laternenlicht tanzt über die feuchten Wände des ersten Stollens ([stollen_schritte] Stufen hinab)."
     menu "Welchen Stollen erkundet Schneewittchen zuerst?":
         "Den Kristallstollen mit den glitzernden Adern":
             $ kristalle += 2
-            $ minen_tiefe = 2
             schneewittchen "Seht nur, wie die Kristalle im Licht singen!"
         "Den alten Wasserstollen, den die Zwerge meiden":
             $ kristalle += 1
-            $ minen_tiefe = 3
             $ zwergen_affinitaet += 1
             zwerg_meister "Mutig! Dorthin hat sich seit hundert Jahren keiner gewagt."
     if zwergen_affinitaet >= 3:
         zwerg_meister "Weil du uns vertraust, zeigen wir dir den geheimen Schacht zum Spiegelsplitter."
         $ kristalle += 1
+    jump akt2_stollen_ebene_1
+
+// ---------------------------------------------------------------------------
+// Ebene 1: Der Glitzerstollen (Laterne + Kristallaltar)
+// ---------------------------------------------------------------------------
+label akt2_stollen_ebene_1:
+    $ minen_tiefe = 1
+    $ raetsel_versuche = 0
+    "Ebene 1: Der Glitzerstollen. Auf den Lore-Schienen steht ein verrosteter Wagen, am Ende glimmt ein Kristallaltar."
+    funkel "Ich bin Funkel und trage die Laterne. Ohne mein Licht bleibt jeder Kristall stumm."
+    $ gruppe_laterne = true
+    jump akt2_e1_raetsel
+
+label akt2_e1_raetsel:
+    menu "Zwei Kristallspiegel lenken Funkels Lichtstrahl zum Altar. Wie stellt Schneewittchen sie?":
+        "Nur den ersten Spiegel drehen":
+            $ raetsel_versuche += 1
+            "Der Strahl verliert sich im Fels."
+        "Beide Spiegel nach rechts unten kippen":
+            $ raetsel_versuche = 99
+            "Der Strahl knickt zweimal ab und trifft den Altarkristall."
+        "Beide Spiegel zur Wand richten":
+            $ raetsel_versuche += 1
+            "Der Strahl verglüht im Gestein."
+    if raetsel_versuche < 3:
+        jump akt2_e1_raetsel
+    if raetsel_versuche < 99:
+        funkel "Lass mich, ich stelle die Spiegel selbst."
+    $ kristalle += 1
+    "Der Kristallaltar flammt auf, und der Ausgang der Ebene schwingt auf."
+    menu "Neben der Schiene klingt die Wand hohl.":
+        "Die Wand abklopfen":
+            $ minen_geheimnisse += 1
+            schneewittchen "Eine verborgene Nische mit einer alten Zwergenrune!"
+        "Weitergehen":
+            schneewittchen "Wir haben noch einen weiten Weg."
+    $ ebenen_geschafft += 1
+    jump akt2_stollen_ebene_2
+
+// ---------------------------------------------------------------------------
+// Ebene 2: Der Wasserstollen (Geröll-Tor braucht zwei Zwerge, Abgrund + Lore-Brücke)
+// ---------------------------------------------------------------------------
+label akt2_stollen_ebene_2:
+    $ minen_tiefe = 2
+    $ tor_versuche = 0
+    "Ebene 2: Der Wasserstollen. Ein Geröll-Tor versperrt den Weg, dahinter gähnt ein Abgrund."
+    brummer "Ich bin Brummer, meine Spitzhacke bricht jeden Stein."
+    kurbel "Und ich bin Kurbel. Meine Winde bedient die Lore-Station."
+    $ gruppe_spitzhacke = true
+    $ gruppe_winde = true
+    jump akt2_e2_tor
+
+label akt2_e2_tor:
+    menu "Das Geröll ist zu schwer für einen allein. Wer packt mit an?":
+        "Brummer allein":
+            $ tor_versuche += 1
+            brummer "Allein schaffe ich es nicht!"
+        "Brummer und Kurbel gemeinsam":
+            $ tor_versuche = 99
+            "Brummer bricht den Stein, Kurbel zieht die Brocken mit der Winde beiseite."
+        "Funkel leuchtet nur":
+            $ tor_versuche += 1
+            funkel "Licht allein räumt keinen Stein."
+    if tor_versuche < 3:
+        jump akt2_e2_tor
+    if tor_versuche < 99:
+        zwerg_meister "Zusammen, Brummer und Kurbel!"
+    $ zwergen_affinitaet += 1
+    "Hinter dem Tor gähnt der Abgrund. Kurbel legt die Lore-Schienen über die Schlucht."
+    $ raetsel_versuche = 0
+    jump akt2_e2_raetsel
+
+label akt2_e2_raetsel:
+    menu "Der Lichtstrahl muss zwei Spiegel passieren, um den Kristall hinter der Schlucht zu treffen.":
+        "Beide Spiegel nach links oben kippen":
+            $ raetsel_versuche += 1
+            "Der Strahl prallt zurück zur Quelle."
+        "Beide Spiegel nach rechts unten kippen":
+            $ raetsel_versuche = 99
+            "Der Strahl fällt über die Schienenbrücke und lässt den Kristall singen."
+        "Keinen Spiegel berühren":
+            $ raetsel_versuche += 1
+            "Der Strahl bleibt ohne Ziel."
+    if raetsel_versuche < 3:
+        jump akt2_e2_raetsel
+    if raetsel_versuche < 99:
+        funkel "Ich richte sie aus, dafür bin ich da."
+    $ kristalle += 1
+    menu "Im Wasser schimmert etwas.":
+        "Nach dem Schimmer tauchen":
+            $ minen_geheimnisse += 1
+            schneewittchen "Ein versunkenes Zwergenbanner! Die Mine war einst eine Königshalle."
+        "Das Wasser meiden":
+            schneewittchen "Das Wasser ist eisig, wir gehen weiter."
+    $ ebenen_geschafft += 1
+    jump akt2_stollen_ebene_3
+
+// ---------------------------------------------------------------------------
+// Ebene 3: Der Spiegelschacht (alle drei Fähigkeiten, Vier-Spiegel-Rätsel)
+// ---------------------------------------------------------------------------
+label akt2_stollen_ebene_3:
+    $ minen_tiefe = 3
+    $ tor_versuche = 0
+    "Ebene 3: Der Spiegelschacht. Das letzte Geröll-Tor verlangt alle drei Fähigkeiten zugleich."
+    jump akt2_e3_tor
+
+label akt2_e3_tor:
+    menu "Wer arbeitet am Tor zusammen?":
+        "Brummer und Funkel":
+            $ tor_versuche += 1
+            "Der Stein rührt sich nicht, denn die Winde fehlt."
+        "Brummer, Funkel und Kurbel gemeinsam":
+            $ tor_versuche = 99
+            "Funkel leuchtet die Bruchstelle aus, Brummer hackt, Kurbel zieht: Das Tor kippt."
+        "Kurbel und Funkel":
+            $ tor_versuche += 1
+            "Ohne die Spitzhacke bleibt der Fels stehen."
+    if tor_versuche < 3:
+        jump akt2_e3_tor
+    if tor_versuche < 99:
+        zwerg_meister "Alle drei, ihr Hitzköpfe!"
+    $ zwergen_affinitaet += 1
+    $ raetsel_versuche = 0
+    jump akt2_e3_raetsel
+
+label akt2_e3_raetsel:
+    menu "Vier Spiegel führen den Strahl über Eck zum Kristall. Welche Folge stimmt?":
+        "Alle vier nach links oben":
+            $ raetsel_versuche += 1
+            "Der Strahl irrt im Kreis."
+        "Erster und dritter nach rechts unten, zweiter und vierter nach links oben":
+            $ raetsel_versuche = 99
+            "Der Strahl läuft in vier Knicken durch den Schacht und trifft den Kristall."
+        "Alle vier nach rechts unten":
+            $ raetsel_versuche += 1
+            "Der Strahl verfängt sich im Fels."
+    if raetsel_versuche < 3:
+        jump akt2_e3_raetsel
+    if raetsel_versuche < 99:
+        funkel "Das hier ist mein Schacht, ich zeige es dir."
+    $ kristalle += 1
+    menu "Hinter dem Altar liegt eine Spiegelscherbe, die leise flüstert.":
+        "Die Scherbe aufheben":
+            $ minen_geheimnisse += 1
+            schneewittchen "Sie flüstert den Namen der Königin."
+        "Die Scherbe liegen lassen":
+            schneewittchen "Dieses Flüstern gefällt mir nicht."
+    $ ebenen_geschafft += 1
     "Am Ende des Stollens schimmert ein kaltes, violettes Licht."
     jump akt2_spiegel_bosskampf

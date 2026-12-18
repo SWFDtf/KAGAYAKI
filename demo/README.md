@@ -17,7 +17,7 @@ Dieses Verzeichnis enthält das offizielle, direkt ausführbare **Lern- und Refe
 | **Lektion 5 (Kapitel 5)**<br>`03_drei_mordversuche.vjava` | Schnürriemen, Giftkamm & Giftapfel | `blinds`, `squares`, `pixellate`, `random:` mit `weight`, `spawn` / `despawn`, `attach ... offset`, `knockback`, `impulse`, `on_event`, `spawn_cutscene`, Java-Feldinterpolation `[letzter_anschlag.giftMittel]`, automatisches `layeredimage`-`if`-Overlay (`sw_apfel_aura.png`) |
 | **Lektion 6 & 7 (Kapitel 6–7)**<br>`04_glassarg_und_hochzeit.vjava` | Berg-Glassarg, Erlösung & Hochzeit | Hybrid-3D (`scene3d courtyard`, `fog3d`, `camera3d move/look_at`, `material3d`), verkettete `multiple(...)`-Blende, `block_rollback`-Schicksalsbarriere, `irisin` / `irisout`, `{wave}`, `stop music fadeout`, `return` |
 | **Lokalisierung**<br>`project/tl/english/translations.vjava` | Vollständige englische Übersetzung | `translate english strings:` (`old`/`new` für Dialoge, Menüs & Prompts) sowie `translate english <id>:` mit `#`-Quellkommentar und 100 % Tag-Parität |
-| **Akt 2 (Migration)**<br>`akt2/*.vjava` | Zwergenmine, Spiegel-Bosskampf & Epilog-Matrix | Savegame-Migration (`#3025`) aus v1-Clear-Save via `SnowWhiteActTwoBootstrap`, `repeat`, `while`, `match`, `block_rollback` und zustandsabhängige Epilog-Matrix |
+| **Akt 2 (Migration)**<br>`akt2/*.vjava` | Zwergenmine-Dungeon (3 Ebenen, `#3042`), Spiegel-Bosskampf `mirror_boss_encounter` (3 Phasen, `#3043`) & Epilog-Matrix mit 4 Nachspiel-Kapiteln (`#3044`) | Savegame-Migration (`#3025`) aus v1-Clear-Save via `SnowWhiteActTwoBootstrap`, `repeat`, `menu`, `if`/`elif`, `jump`, Labelketten mit begrenzten Rätsel-Schleifen und Aufräum-Label ohne State-Lecks; Java-Modelle in `de.swfdtf.demo.act2` und `SnowWhiteEpilogueRouter` |
 
 ---
 
@@ -72,10 +72,13 @@ demo/
 │   ├── ui/screens.vjava             # HUD (maerchen_hud), Befehls-Spickzettel & Barrierefreiheits-Dialog
 │   ├── tl/english/translations.vjava# Vollständige englische Live-Übersetzung (100 % Abdeckung)
 │   └── assets/                      # Bestehende prozedurale PNG-Bilder & WAV-Audiodateien (keine neuen Bilddateien!)
-├── akt2/                            # Akt-2-Kampagne (Zwergenmine, Spiegel-Bosskampf, Epilog-Matrix; #3025)
+├── akt2/                            # Akt-2-Kampagne (Zwergenmine-Dungeon, Spiegel-Bosskampf, Epilog-Matrix; #3025, #3042-#3044); lintDemo prüft sie mit
 └── src/
     ├── main/java/de/swfdtf/demo/    # CLI, StoryRunner, AssetGenerator, Progression-, Regie- & QA-Services
-    └── test/java/de/swfdtf/demo/    # JUnit-6-Tests für Linter, Befehls-Tutorial, Handlung, Rollback, I18n & .vpak-Export
+    ├── main/java/de/swfdtf/demo/act2/   # Zwergenmine-Dungeon-Modell, Kristalllicht-Rätsel, Spiegel-Bosskampf (Java-Zwilling der Skripte)
+    ├── main/java/de/swfdtf/demo/bench/  # Benchmark-Szenen: Glühwürmchen-Sturm, Schattenhöhle, 1.000-Agenten-Coroutinen (#3047-#3049)
+    ├── test/java/de/swfdtf/demo/        # JUnit-6-Tests für Linter, Befehls-Tutorial, Handlung, Rollback, I18n & .vpak-Export
+    └── gpuTest/java/de/swfdtf/demo/     # Echte OpenGL-Tests der Benchmark-Szenen (./gradlew -p demo gpuTest, lokal, auf CI übersprungen)
 ```
 
 ---

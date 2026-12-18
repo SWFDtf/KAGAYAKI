@@ -319,3 +319,7 @@ public static List<String> lines(Map<String, AssetMeta> assetsByPath); static Li
   ORCA nutzt nur `double`-Grundrechenarten und `Math.sqrt` in fester Reihenfolge.
 - **Zeitkriterien**: Tests messen den besten Durchlauf nach Warmup (BT, GOAP) bzw. den Mittelwert eines zweiten Laufs
   (ORCA).
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

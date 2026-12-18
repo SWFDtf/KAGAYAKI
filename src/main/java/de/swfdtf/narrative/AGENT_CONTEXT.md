@@ -233,3 +233,7 @@ public final class TimedChoiceScheduler {
     public Optional<TimedChoice> active(); public List<Resolution> resolutions(); public int pendingEvents()
 }
 ```
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

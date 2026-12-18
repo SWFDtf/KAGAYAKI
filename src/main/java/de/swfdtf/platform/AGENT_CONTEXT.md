@@ -376,3 +376,7 @@ public final class StorefrontServices {
 ### P1-Welle 50 Agent B: `ResumableRangeDownloader` (#2844)
 
 `new ResumableRangeDownloader(URI, Path target, Duration timeout)`; `long head()`; `Result download()` (Record `Result(totalBytes, resumedFromChunk, requests, sha256)`). Teildaten in `<ziel>.part`, Chunk-Hashes in `<ziel>.part.chunks`.
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

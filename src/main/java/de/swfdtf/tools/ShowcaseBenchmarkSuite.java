@@ -25,8 +25,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -41,6 +43,10 @@ import java.util.stream.Stream;
  * Referenz {@link SimulatedGpuProbe} zählt die von den Szenen abgesetzten Batches und Texturallokationen headless
  * ({@code "gpuMetricsSource": "headless-simulated"}); echte GPU-Zähler erfordern eine GL-/Vulkan-Implementierung
  * der Probe. Frame-Zeiten messen die CPU-Arbeit der Szenen ohne Rendering.</p>
+ *
+ * <p><b>Pass-Dauern ({@code #3048}):</b> Szenen mit mehreren Render-Passes melden deren Dauer je Frame über
+ * {@link GpuProbe#passNanos(String, long)}; der Report enthält sie getrennt je Pass unter {@code gpuPassMs}
+ * (Stichproben, min/avg/p95/p99/max in ms), z. B. {@code light_culling} und {@code shadow_map}.</p>
  *
  * <p>CLI: {@code --benchmark-suite [--frames N] [--warmup N] [--output pfad]}; Standardausgabe
  * {@code build/reports/benchmark.json} relativ zum Arbeitsverzeichnis.</p>
@@ -107,20 +113,76 @@ public final class ShowcaseBenchmarkSuite {
 
         /** Setzt alle Zähler zurück. */
         void reset();
+
+        /**
+         * Meldet die Dauer eines benannten Render-Passes im aktuellen Frame ({@code #3048}), z. B.
+         * {@code light_culling} oder {@code shadow_map}. Echte Backends melden GPU-Zeit aus
+         * {@code GL_TIME_ELAPSED}-Queries, die headless-Referenz die CPU-Zeit der Referenz-Passes. Standard: ignoriert.
+         *
+         * @param pass  Pass-Name
+         * @param nanos Dauer in Nanosekunden ({@code >= 0})
+         */
+        default void passNanos(String pass, long nanos) {
+        }
+
+        /**
+         * Liefert die seit {@link #resetPasses()} gemeldeten Pass-Dauern je Pass (eine Messung je Meldung).
+         *
+         * @return Pass-Name auf Nanosekunden in Meldungsreihenfolge; Standard: leer
+         */
+        default Map<String, long[]> passSamples() {
+            return Map.of();
+        }
+
+        /** Verwirft die gemeldeten Pass-Dauern; die Suite ruft dies nach dem Warmup jeder Szene. */
+        default void resetPasses() {
+        }
     }
 
-    /** Headless-Referenz der {@link GpuProbe}: zählt gemeldete Batches und Allokationen. */
+    /**
+     * Referenz der {@link GpuProbe}: zählt gemeldete Batches, Allokationen und Pass-Dauern. Standardmäßig als
+     * {@code headless-simulated} gekennzeichnet; Backends mit echten Treiberzählern übergeben ihre Quelle selbst.
+     */
     public static final class SimulatedGpuProbe implements GpuProbe {
+        private final String source;
+        private final Map<String, List<Long>> passes = new LinkedHashMap<>();
         private long draws;
         private long vram;
 
-        /** Erzeugt die Probe. */
+        /** Erzeugt die Probe mit der Quelle {@code headless-simulated}. */
         public SimulatedGpuProbe() {
+            this("headless-simulated");
+        }
+
+        /**
+         * Erzeugt die Probe mit eigener Quellenkennung (z. B. {@code opengl-timer-query}).
+         *
+         * @param source Kennung der Metrikquelle im Report
+         */
+        public SimulatedGpuProbe(String source) {
+            this.source = source;
         }
 
         @Override
         public String source() {
-            return "headless-simulated";
+            return source;
+        }
+
+        @Override
+        public void passNanos(String pass, long nanos) {
+            passes.computeIfAbsent(pass, k -> new ArrayList<>()).add(Math.max(0, nanos));
+        }
+
+        @Override
+        public Map<String, long[]> passSamples() {
+            Map<String, long[]> copy = new LinkedHashMap<>();
+            passes.forEach((name, values) -> copy.put(name, values.stream().mapToLong(Long::longValue).toArray()));
+            return copy;
+        }
+
+        @Override
+        public void resetPasses() {
+            passes.clear();
         }
 
         @Override
@@ -147,6 +209,7 @@ public final class ShowcaseBenchmarkSuite {
         public void reset() {
             draws = 0;
             vram = 0;
+            passes.clear();
         }
     }
 
@@ -284,6 +347,7 @@ public final class ShowcaseBenchmarkSuite {
             for (int i = 0; i < warmup; i++) {
                 scene.frame(i, gpu);
             }
+            gpu.resetPasses();
             long drawsBefore = gpu.totalDrawCalls();
             long gcCount0 = gcCount();
             long gcTime0 = gcTimeMs();
@@ -312,6 +376,22 @@ public final class ShowcaseBenchmarkSuite {
             dc.addProperty("avgPerFrame", draws / (double) frames);
             json.add("drawCalls", dc);
             json.addProperty("vramDeltaBytes", gpu.vramDelta());
+            Map<String, long[]> passes = gpu.passSamples();
+            if (!passes.isEmpty()) {
+                JsonObject passJson = new JsonObject();
+                for (Map.Entry<String, long[]> pass : passes.entrySet()) {
+                    FrameStats passStats = FrameStats.of(pass.getValue());
+                    JsonObject p = new JsonObject();
+                    p.addProperty("samples", pass.getValue().length);
+                    p.addProperty("min", passStats.min());
+                    p.addProperty("avg", passStats.avg());
+                    p.addProperty("p95", passStats.p95());
+                    p.addProperty("p99", passStats.p99());
+                    p.addProperty("max", passStats.max());
+                    passJson.add(pass.getKey(), p);
+                }
+                json.add("gpuPassMs", passJson);
+            }
             JsonObject gc = new JsonObject();
             gc.addProperty("count", gcCount);
             gc.addProperty("pauseMs", gcTime);
@@ -383,6 +463,9 @@ public final class ShowcaseBenchmarkSuite {
                     || !scene.getAsJsonPrimitive("vramDeltaBytes").isNumber()) {
                 errors.add(p + "vramDeltaBytes fehlt");
             }
+            if (scene.has("gpuPassMs")) {
+                validatePasses(scene, errors, p);
+            }
             JsonObject gc = object(scene, "gc", errors, p);
             if (gc != null) {
                 number(gc, "count", errors, p + "gc.count");
@@ -390,6 +473,35 @@ public final class ShowcaseBenchmarkSuite {
             }
         }
         return errors;
+    }
+
+    private static void validatePasses(JsonObject scene, List<String> errors, String prefix) {
+        JsonObject passes = object(scene, "gpuPassMs", errors, prefix);
+        if (passes == null) {
+            return;
+        }
+        if (passes.size() == 0) {
+            errors.add(prefix + "gpuPassMs darf nicht leer sein");
+        }
+        for (Map.Entry<String, JsonElement> entry : passes.entrySet()) {
+            String q = prefix + "gpuPassMs." + entry.getKey() + ".";
+            if (!entry.getValue().isJsonObject()) {
+                errors.add(q + " ist kein Objekt");
+                continue;
+            }
+            JsonObject pass = entry.getValue().getAsJsonObject();
+            if (number(pass, "samples", errors, q + "samples") < 1) {
+                errors.add(q + "samples muss >= 1 sein");
+            }
+            double min = decimal(pass, "min", errors, q);
+            double avg = decimal(pass, "avg", errors, q);
+            double p95 = decimal(pass, "p95", errors, q);
+            double p99 = decimal(pass, "p99", errors, q);
+            double max = decimal(pass, "max", errors, q);
+            if (!(min <= avg && avg <= max && min <= p95 && p95 <= p99 && p99 <= max)) {
+                errors.add(q + " verletzt min <= avg/p95 <= p99 <= max");
+            }
+        }
     }
 
     /**

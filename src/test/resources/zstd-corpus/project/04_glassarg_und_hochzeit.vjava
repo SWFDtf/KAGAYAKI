@@ -1,0 +1,123 @@
+// ============================================================================
+// Datei: kapitel/04_glassarg_und_hochzeit.vjava
+// LEKTION 6 & 7: 3D-Hybrid-Befehle, Rollback-Barriere, Finale & Audio-Fadeout
+// ----------------------------------------------------------------------------
+// Demonstrierte Befehle (siehe docs/sprachreferenz.md §3.20, §4.11, §7 & §8):
+//   • Kapitel 6 (Glassarg & Erlösung): Hybrid-3D-Bühnenbefehle mit eingebauten
+//     Prefabs (`scene3d`, `fog3d`, `camera3d move/look_at`, `material3d` —
+//     komplett ohne externe Mesh-/Bilddateien!), verkettete `multiple(...)`-
+//     Transitions, `sarg_erschuetterung`-Transform & Lip-Sync beim Erwachen.
+//   • Kapitel 7 (Hochzeit & Finale): `block_rollback` (unumkehrbare Schicksals-
+//     Barriere), `irisin` / `irisout`, `{wave}`- & `{gradient}`-Animationstags,
+//     Affinitäts-Bonus-Verzweigung und `stop music fadeout`.
+// ============================================================================
+
+label kapitel_6_glassarg_und_erloesung:
+    $ kapitel_nr = 6
+    set:
+        kapitel_titel = "Der Glassarg & die Erlösung"
+        fortschritt = 6
+        aktiver_befehl = "scene3d, fog3d, camera3d, material3d, multiple(...), sarg_erschuetterung"
+        wetter_profil = "SNOW"
+        kamera_preset = "WIDE"
+
+    // 3D-Hybrid-Bühnenbefehle mit eingebautem Prefab `courtyard` (Ref. §4.11 — kein externes Asset nötig)
+    scene3d courtyard
+    fog3d "#1a2840" density 0.03 falloff 0.12
+    camera3d move 0 2 8 duration 0.6
+    camera3d look_at 0 1 0 duration 0.6
+    material3d courtyard tint "#dceeff" roughness 0.25 metallic 0.15
+
+    // `multiple(...)` verkettet mehrere Transitions nacheinander (Ref. §7)
+    scene bg_berg_glassarg with multiple(fade(0.35, #0d0e15), dissolve(0.55))
+    play music "assets/audio/music/wald_thema.wav" fadein 1.0 volume 0.85
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 6{/sc}: Hybrid-3D-Regie ({b}scene3d{/b}, {b}fog3d{/b}, {b}camera3d{/b}, {b}material3d{/b}), verkettete {b}multiple(...){/b}-Blenden und ATL-Erschütterung."
+
+    show glassarg at center with dissolve(0.6)
+    show schneewittchen prinzessin vergiftet at center with dissolve(0.5)
+    show zwerge at left with dissolve(0.4)
+    "Sie ließen einen durchsichtigen {a=codex:glassarg}{color=#58a6ff}Sarg aus Glas{/color}{/a} fertigen, schrieben in goldenen Buchstaben darauf, dass es eine Königstochter war, und trugen ihn hinaus auf den Berg."
+    "Immer hielt einer der sieben Zwerge Wache. Lange, lange Zeit lag Schneewittchen im Sarg und veränderte sich nicht."
+
+    show prinz at right with easein(0.6)
+    "Eines Tages verirrte sich ein {a=codex:koenigssohn}{b}Königssohn{/b}{/a} in den Wald und kam zu dem Berg. Als er Schneewittchen im gläsernen Sarg erblickte, verliebte er sich sogleich."
+    prinz "Ich kann nicht leben, ohne Schneewittchen zu sehen! Überlasst mir den Sarg, ich will es ehren und hochachten als mein Liebstes."
+    zwerg_meister "Die sieben Zwerge hatten Mitleid mit dem Prinzen und schenkten ihm den Glassarg."
+
+    "Die Diener des Königssohns hoben den Sarg auf ihre Schultern und trugen ihn den Berg hinunter."
+    play sound "assets/audio/sfx/stolpern.wav"
+    show glassarg at sarg_erschuetterung with vpunch
+    "Da geschah es, dass die Diener über einen Strauch stolperten! Durch den heftigen Stoß fuhr das giftige Apfelstück, das Schneewittchen abgebissen hatte, aus seinem Hals."
+
+    :: Kode für VN: Errettung aus dem Todesschlaf -> ERLOEST @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.setzeZustand(FigurZustand.ERLOEST, "Berg mit dem Glassarg");
+        state.set("schneewittchen_status", maerchen.schneewittchenZustand.name());
+        state.set("anschlags_zaehler", 0);
+        persistent.unlockCg("cg_erloesung");
+        persistent.unlockAchievement("ach_erloest");
+        engine.logInfo("Schneewittchen wurde durch das Stolpern über den Strauch erlöst!");
+    }<<
+
+    show schneewittchen prinzessin erloest at center with dissolve(0.4)
+    voice "assets/audio/voice/sw_erwacht.wav"
+    schneewittchen "Ach Gott, wo bin ich?!"
+    prinz "{gradient=#58a6ff,#f0f6fc}Du bist bei mir!{/gradient} Ich habe dich lieber als alles auf der Welt — komm mit auf meines Vaters Schloss und werde meine Gemahlin."
+
+    jump kapitel_7_hochzeit_und_ende
+
+label kapitel_7_hochzeit_und_ende:
+    $ kapitel_nr = 7
+    set:
+        kapitel_titel = "Hochzeit & Strafe der bösen Königin"
+        fortschritt = 7
+        aktiver_befehl = "block_rollback, irisin/irisout, {wave}, {gradient}, stop music fadeout, return"
+        wetter_profil = "PETALS"
+        kamera_preset = "WIDE"
+        ambient_profil = "FINALE_AMBIENT_DUCKING"
+
+    // `block_rollback` setzt eine unumkehrbare Rollback-Barriere im `RevertableStateStore` (Ref. §3.20)
+    block_rollback
+
+    scene bg_hochzeitssaal with irisin(0.8)
+    play music "assets/audio/music/finale_hochzeit.wav" fadein 1.2 volume 0.9
+    play sound "assets/audio/sfx/jubel.wav"
+
+    if tutorial_hinweise:
+        erzaehler "{sc}Tutorial Lektion 7{/sc}: {b}block_rollback{/b} verhindert das Zurückspulen hinter diese Schicksalswende; {b}irisin{/b}/{b}irisout{/b} und {b}stop music fadeout{/b} runden das Märchen ab."
+
+    show schneewittchen braut erloest at left with easein(0.5)
+    show prinz at right with easein(0.5)
+    "Mit großer Pracht und Herrlichkeit wurde die Hochzeit gefeiert. Auch die böse Stiefmutter war zu dem Fest geladen, ohne zu ahnen, wer die Braut war."
+
+    show stiefmutter wuetend at center with dissolve(0.4)
+    "Als sie in den Festsaal trat und Schneewittchen lebendig vor sich stehen sah, erstarrte sie vor Schreck und Wut und konnte sich nicht regen."
+    stiefmutter "{shake}Nein... das ist unmöglich!{/shake}"
+
+    show stiefmutter wuetend at tanz_strafe with hpunch
+    "Aber es waren schon {color=#f85149}eiserne Pantoffeln{/color} über Kohlenfeuer gestellt und wurden mit Zangen hereingetragen. Sie musste in die rotglühenden Schuhe treten und so lange tanzen, bis sie tot zur Erde fiel."
+
+    :: Kode für VN: Märchenabschluss & Ending/Achievements freischalten @->{
+        MaerchenStatus maerchen = (MaerchenStatus) state.get("maerchen_status");
+        maerchen.stiefmutterZustand = FigurZustand.BESTRAFT;
+        maerchen.aktuellerOrt = "Hochzeitssaal des Königssohns";
+        state.set("stiefmutter_status", maerchen.stiefmutterZustand.name());
+        persistent.unlockEnding("ending_hochzeit");
+        persistent.unlockAchievement("ach_happy_end");
+        state.set("epilog_stats_aktiv", true);
+        state.set("gallery_screenshots", 7);
+        engine.logInfo("Finale abgeschlossen: Schneewittchen und der Prinz leben glücklich.");
+    }<<
+
+    if zwergen_affinitaet >= 3:
+        $ secret_ending_unlocked = true
+        zwerge "Geheime Bonus-Szene: Durch dein großes Vertrauen feiern alle sieben Zwerge als Ehrengäste das Glücksende!"
+
+    hide stiefmutter with irisout(0.7)
+    "{wave}Und Schneewittchen und der Prinz regierten lange in Frieden und Glück.{/wave} — {b}Ende des Märchens.{/b} (Epilog-Lesestatistik & Screenshot-Galerie freigeschaltet.)"
+    // `stop music fadeout <sek>` blendet den Musikkanal sanft aus und leert seine Queue (Ref. §3.11)
+    stop music fadeout 1.5
+    // `return` auf leerem Call-Stack beendet das Skript sauber (`Status.ENDED`, Ref. §3.18)
+    return

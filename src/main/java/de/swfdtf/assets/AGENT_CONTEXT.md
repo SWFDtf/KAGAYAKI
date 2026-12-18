@@ -432,3 +432,7 @@ public final class AssetReachability {
 - **Erreichbarkeit (`#5651`)**: konservativ (im Zweifel behalten); Labels werden über Bezeichner/Literale im Quelltext
   verknüpft, Skripte ohne Labels gelten als global erreichbar. Unerreichbare Skripte bleiben im `.vpak`, nur ihre
   Asset-Referenzen zählen nicht.
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

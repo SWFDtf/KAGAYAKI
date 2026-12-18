@@ -394,3 +394,7 @@ public final class SliderJoint extends Joint {
 - **Gelenke (`#3639`–`#3641`)**: Nach den Kontakten löst `JointSet` die Geschwindigkeitszeilen (wechselnde Richtung, Warm-Start),
   nach der Positionsintegration korrigiert ein NGS-Durchgang die Pose direkt. Limits sind spekulativ (`bias = max(C,0)/dt`).
   Verbundene Körper kollidieren nicht (außer `collideConnected`) und schlafen nicht, solange beide dynamisch sind.
+
+## Architekturentscheidungen (ADR)
+
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)
