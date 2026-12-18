@@ -58,6 +58,22 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `RoadSplineEditor` | `final class` | P1-Welle 53 A (`#3847`): Catmull-Rom-/Hermite-Spline-Editor für Straßen (Punkte setzen, verschieben, entfernen, Tangenten, `length`). |
 | `SplineRoadTool` (+ `Config`, `Mesh`, `Report`, `Road`) | `final class` / `record` | P1-Welle 53 A (`#3847`): ebnet das Terrain unter einer Spline-Straße mit Böschung, malt Straße und Spurrillen in die Splatmap und extrudiert ein UV-korrektes Straßen-Mesh. |
 | `DependencyCveAudit` (+ `Affected`, `Vulnerability`, `Suppression`, `Finding`, `Result`) | `final class` / `record` | P1-Welle 53 A (`#3250`): prüft Komponenten (inkl. LWJGL-Natives) gegen einen Offline-CVE-Spiegel, Exit 2 bei ungedeckter CVE ab CVSS 7.0; Suppressions brauchen Begründung. |
+| `GiBakeJob` (+ `State`, `AtlasState`, `AtlasSpec`) | `final class` / `enum` / `record` | P1-Welle 54 B (`#4642`): GI-Lightmap-Bake als Hintergrundjob (Start, Pause, Abbruch, Fortsetzen); je Atlas KTX2 `R16G16B16A16_SFLOAT` über `.part` und atomares Verschieben, Manifest mit Eingabe-Fingerabdruck und SHA-256. |
+| `GiBakeJobPanel` | `final class` | P1-Welle 54 B (`#4642`): Studio-Panel mit Starten/Pausieren/Abbrechen und `Bar` je Atlas; noch nicht in den `StudioWindowController` eingehängt. |
+| `LightmapUvGenerator` (+ `Config`, `Mesh`, `Chart`, `Result`) | `final class` / `record` | P1-Welle 54 B (`#4644`): zweites UV-Set: Chart-Segmentierung nach Normalenwinkel, flächentreue Skalierung (gleiche Texeldichte), Packen per Texel-Maske mit 4 Drehungen und Gutter, Bestes aus mehreren Winkeln. |
+| `AttachmentFormat` | `enum` | P1-Welle 54 B (`#4645`): Attachment-Pixelformate (RGBA8, sRGB, BGRA8, R8, RG8, RGBA16F, R16F, RGBA32F, R32F, DEPTH32F) mit Dekodierung nach linearem RGBA. |
+| `FrameCapture` (+ `CommandKind`, `AttachmentDesc`, `Snapshot`, `Command`, `Pass`, `DecodedImage`) | `final class` / `enum` / `record` | P1-Welle 54 B (`#4645`): aufgezeichneter Frame (Pässe, Draws, Dispatches, Snapshots) und `decode(Snapshot)`. |
+| `FrameCaptureRecorder` (+ `AttachmentReader`) | `final class` / `interface` | P1-Welle 54 B (`#4645`): Recorder (`beginFrame`, `beginPass`, `recordDraw`, `recordDispatch`, `endPass`, `endFrame`), Snapshots am Pass-Ende und optional je n-tem Befehl. |
+| `FrameCaptureInspector` | `final class` | P1-Welle 54 B (`#4645`): Viewer als `UiNode` (virtualisierte Liste, Klick auf Eintrag und Attachment, `probe`); Texturanzeige nicht verdrahtet. |
+| `CapturingRenderDevice` | `final class` | P1-Welle 54 B (`#4645`): `RenderDevice`-Dekorierer, der `submit`-Aufrufe als Pässe aufzeichnet. |
+| `GlFramebufferReader` | `final class` | P1-Welle 54 B (`#4645`): liest FBO-Attachments per `glReadPixels` in ihrem Format (Zeile 0 oben). |
+| `ShaderHotReloader` (+ `Program`, `SourceStage`, `PipelineFactory`, `Problem`, `ShaderCompileException`) | `final class` | P1-Welle 54 B (`#4650`): beobachtet `.vert/.frag/.comp/.glsl/.kagshader` per Polling, kompiliert im Hintergrund, tauscht nach `frameRetired` aus, Fehler im Problems-Panel mit alter Pipeline. |
+| `GlShaderPipelineFactory` | `final class` | P1-Welle 54 B (`#4650`): OpenGL-Fabrik, kompiliert in einem geteilten Hintergrund-Kontext. |
+| `VulkanBackendPipelineFactory` | `final class` | P1-Welle 54 B (`#4650`): Vulkan-Fabrik über `ShaderTranspiler` und den `PipelineBackend`-SPI (kein echtes Vulkan). |
+| `AnimGraphDocument` (+ `Kind`, `Op`, `BlendEntry`, `State`, `Condition`, `Transition`, `Node`, `MachineState`, `Compiled`) | `final class` / `enum` / `record` | P1-Welle 54 B (`#4838`, `#4839`): `.kaganim`-Dokument (Clips, Blend-Spaces, IK, Zustandsautomaten), Prüfung, Übersetzung nach `AnimGraph` mit Treibern und Gewichtsberechnung. |
+| `AnimGraphLiveHost` (+ `DebugFrame`) | `final class` / `record` | P1-Welle 54 B (`#4838`): laufender Graph mit Austausch ohne Neustart (`reload`), Eingaben je Charakter, Treiber vor jedem Tick. |
+| `AnimGraphEditor` | `final class` | P1-Welle 54 B (`#4838`): Knoteneditor als `UiNode` (Auswahl, Verschieben, Bedingungen, `save()` prüft, schreibt und lädt nach). |
+| `AnimGraphDebugView` | `final class` | P1-Welle 54 B (`#4839`): Live-Debugger mit Gewichtsbalken je Clip, aktivem Zustand und Übergangsfortschritt. |
 | `UnusedAssetDetector` | `final class` | Vergleicht `ProjectAst.discoveredAssets()` gegen Skript-, Charakter-, `LayeredImage`- und `Screen`-Referenzen (`AssetUsageReport`). |
 | `TranslationCoverageAuditor` | `final class` | Prüft Dialogzeilen gegen `TranslateBlock`-Übersetzungen pro Sprache (`CoverageReport`, `LanguageCoverage`). |
 | `TranslationExportService` | `final class` | Exportiert Projektdialoge als PO, CSV und XLIFF (`ExportFormat`) und importiert validiertes CSV zurück in `.vjava`-Übersetzungsblöcke. |
@@ -193,6 +209,14 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `NativeImageMetadataGenerator` (+ `Metadata`) | `final class` / `record` | P1-Welle 51 A (`#2846`): `reflect-/resource-/jni-config.json` und `reachability-metadata.json` aus einem Smoke-Lauf. |
 | `NativeImageSmoke` | `final class` | P1-Welle 51 A (`#2846`): begrenzter Headless-Lauf eines Projekts (Einstieg auch per `main`). |
 | `SlsaProvenanceGenerator` (+ `Build`) | `final class` / `record` | P1-Welle 51 A (`#2847`): `build.slsa.json` (SLSA-Provenance v1), DSSE-Signatur (Ed25519), Schema unter `resources`. |
+| `NarrativeLinter` (+ `Severity`, `Diagnostic`, `Context`, `Rule`, `Report`) | `final class` | P1-Welle 54 A (`#4250`): erweiterbarer Narrative-Linter; `lint(root[, rules])` → `Report` mit `hasErrors()`. Standardregeln NAR001–NAR004 (Schwere je Code), `NAR002_ORPHAN_FLAG`, `NAR005_EMPTY_CHOICE`, `NAR006_UNKNOWN_SPEAKER`; NAR007–NAR020 noch nicht belegt. |
+| `NarrativeLintCli` | `final class` | P1-Welle 54 A (`#4250`): `run(args, out, err)` mit Exitcodes 0 (ohne Fehler), 1 (Fehler), 2 (Aufruf/Lesen); Gradle `checkNarrative` (`-PnarrativeProject`, Standard `demo/project`), nicht an `check` gekoppelt. |
+| `StoryFlagDependencyAnalyzer` | `final class` | P1-Welle 54 A (`#4244`): Schreib-ohne-Lese-Analyse über alle `.vjava`-Skripte; `analyze(scripts)` meldet `NAR002_ORPHAN_FLAG` je Schreibstelle. Lesestellen sind überapproximierend (Bezeichner in Zeilen). |
+| `StoryGraphStructuralDiff` (+ `ChangeKind`, `Change`, `Result`) | `final class` | P1-Welle 54 A (`#4249`): `compare(before, after)` über Knotenschlüssel und Kantenidentität `(Quelle, Art, Text)`; brechend nur bei entferntem oder umgeartetem `SceneNode`; `run(args, out, err)` mit Exitcodes 0/1/2 für `.kstg` (Limit 16 MiB). |
+| `StoryPlaythroughFuzzer` (+ `Strategy`, `Options`, `Report`) | `final class` | P1-Welle 54 A (`#4251`): deterministischer grafikfreier Fuzzer für `StoryGraph`; `fuzz(graph, entryKey, Options)`; `MONTE_CARLO` oder `COVERAGE_GUIDED`; jeder Lauf ist abgefangen. |
+| `ShaderGraphDocument` (+ `PortType`, `Node`, `Link`) | `final class` | P1-Welle 54 A (`#4636`): Shader-Graph-Datenmodell mit typisierten Ports (`FLOAT1`–`FLOAT4`, `TEXTURE2D`, `SAMPLER`), Zyklen- und Typprüfung, kanonisches `.kagshader` (`toBytes`/`fromBytes`); 50 Beispiele unter `src/test/resources/kagshader`. |
+| `MaterialPreviewModel` (+ `Shape`, `Environment`, `Update`) | `final class` | P1-Welle 54 A (`#4639`): Headless-Kern der Material-Vorschau; Farbänderung = Uniform-Update, Strukturänderung = Neuübersetzung; GLSL-330-Erzeugung; Umgebung als prozedurale Tönung (keine HDRI-Dateien). |
+| `MaterialPreviewViewport` | `final class` | P1-Welle 54 A (`#4639`): OpenGL-3.3-Vorschau (Kugel, Würfel, Sprite-Quad) mit `setDocument`, `render`, `centerPixel`; noch nicht in `StudioWindowController` verdrahtet. |
 
 ## Öffentliche API-Signaturen
 
@@ -897,3 +921,60 @@ public final class ModularSocketSnapper {
 - `DependencyCveAudit` (`#3250`): `audit(components, mirror, suppressions, threshold, today)`, `parseMirror`, `parseSuppressions`, `run(args, out, today)`
   (Exit 2 bei ungedeckter CVE ab CVSS 7.0); Gradle `cveAudit` (an `check`, sobald `security/cve-mirror.json` existiert). Kein NVD-Spiegel im Repository.
 - Tests: `AudioMixdownRegressionTest`, `TerrainSculptorTest`, `PrefabStampToolTest`, `SplineRoadToolTest`, `DependencyCveAuditTest`.
+
+### P1-Welle 54 Agent A: Narrative-Linter, Flag-Analyse, Story-Diff, Fuzzer, Shader-Graph, Material-Vorschau (#4244, #4249, #4250, #4251, #4636, #4639)
+```java
+public final class NarrativeLinter {
+    public static Report lint(Path projectRoot)
+    public static Report lint(Path projectRoot, List<Rule> rules)
+    public static List<Rule> defaultRules()
+    public record Report(List<Diagnostic> diagnostics)
+    public record Diagnostic(String code, Severity severity, String sourceFile, int lineNumber, String message)
+    public enum Severity { ERROR, WARNING, INFO }
+}
+public final class NarrativeLintCli {
+    public static int run(String[] args, PrintStream out, PrintStream err)
+}
+public final class StoryFlagDependencyAnalyzer {
+    public static List<NarrativeLinter.Diagnostic> analyze(List<VJavaAst.ScriptFileAst> scripts)  // NAR002_ORPHAN_FLAG
+}
+public final class StoryGraphStructuralDiff {
+    public static Result compare(StoryGraph before, StoryGraph after)
+    public static int run(String[] args, PrintStream out, PrintStream err)
+    public record Change(ChangeKind kind, boolean breaking, String subject, String detail)
+    public record Result(List<Change> changes)
+    public enum ChangeKind { NODE_ADDED, NODE_REMOVED, NODE_KIND_CHANGED, EDGE_ADDED, EDGE_REMOVED, EDGE_REROUTED }
+}
+public final class StoryPlaythroughFuzzer {
+    public static Report fuzz(StoryGraph graph, String entryKey, Options options)
+    public record Options(long seed, int playthroughs, int maxSteps, Strategy strategy)
+    public record Report(int playthroughs, int completed, int capped, int failures, String firstFailure,
+            long steps, int nodesVisited, int nodeCount, int edgesVisited, int edgeCount)
+    public enum Strategy { MONTE_CARLO, COVERAGE_GUIDED }
+}
+public final class ShaderGraphDocument {
+    public int addNode(String kind, PortType output, List<PortType> inputs, List<Float> values)
+    public void setValues(int id, List<Float> values)
+    public void connect(int from, int to, int input)
+    public byte[] toBytes()
+    public static ShaderGraphDocument fromBytes(byte[] data)
+    public record Node(int id, String kind, PortType output, List<PortType> inputs, List<Float> values)
+    public record Link(int from, int to, int input)
+    public enum PortType { FLOAT1, FLOAT2, FLOAT3, FLOAT4, TEXTURE2D, SAMPLER }
+}
+public final class MaterialPreviewModel {
+    public Update update(ShaderGraphDocument doc)
+    public static String fragmentSource(ShaderGraphDocument doc)
+    public Map<String, float[]> uniformValues(ShaderGraphDocument doc)
+    public enum Shape { SPHERE, CUBE, SPRITE_QUAD }
+    public enum Environment { STUDIO, DUSK, NIGHT }
+    public enum Update { RECOMPILED, UNIFORMS_ONLY }
+}
+public final class MaterialPreviewViewport implements AutoCloseable {
+    public MaterialPreviewViewport(Shape shape)
+    public Update setDocument(ShaderGraphDocument doc)
+    public void render(int width, int height)
+    public float[] centerPixel(int width, int height)
+}
+```
+- Tests: `NarrativeLinterTest`, `StoryGraphStructuralDiffTest`, `StoryPlaythroughFuzzerTest`, `ShaderGraphDocumentTest`, `MaterialPreviewModelTest`; GPU: `MaterialPreviewViewportGpuTest` (`src/gpuTest`).

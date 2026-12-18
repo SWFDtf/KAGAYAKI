@@ -177,6 +177,36 @@ public final class AnimGraph {
     }
 
     /**
+     * Liefert die Überblendzeit eines Zustandsknotens.
+     *
+     * @param node Zustandsknoten
+     * @return Crossfade in Sekunden ({@code 0} bei anderen Knotenarten)
+     */
+    public float crossfadeSeconds(int node) {
+        return crossfades[node];
+    }
+
+    /**
+     * Liefert den Namen eines Parameters.
+     *
+     * @param index Parameterindex
+     * @return Name
+     */
+    public String parameterName(int index) {
+        return parameterNames[index];
+    }
+
+    /**
+     * Liefert den Startwert eines Parameters.
+     *
+     * @param index Parameterindex
+     * @return Standardwert
+     */
+    public float parameterDefault(int index) {
+        return parameterDefaults[index];
+    }
+
+    /**
      * Liefert den Ausgabeknoten.
      *
      * @return Knotenindex

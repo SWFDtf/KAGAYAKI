@@ -165,6 +165,36 @@ public final class AnimGraphRuntime {
     }
 
     /**
+     * Liefert den vorherigen Zustand eines Zustandsknotens (Quelle der laufenden Überblendung).
+     *
+     * @param character Charakter
+     * @param node Zustandsknoten
+     * @return Zustandsindex oder {@code -1}, wenn noch kein Wechsel stattfand
+     */
+    public int previousState(int character, int node) {
+        checkCharacter(character);
+        return statePrevious[character * nodeCount + node];
+    }
+
+    /**
+     * Stellt den Laufzeitzustand eines Knotens wieder her (Austausch des Graphen im laufenden Spiel): Zeit eines
+     * Clips bzw. Zustand, Vorgänger und Überblendzeit eines Zustandsknotens.
+     *
+     * @param character Charakter
+     * @param node Knoten
+     * @param current aktueller Zustand (bei Clips {@code 0})
+     * @param previous vorheriger Zustand oder {@code -1}
+     * @param time Clipzeit bzw. Überblendzeit in Sekunden
+     */
+    public void restoreNode(int character, int node, int current, int previous, float time) {
+        checkCharacter(character);
+        int i = character * nodeCount + node;
+        stateCurrent[i] = current;
+        statePrevious[i] = previous;
+        nodeTime[i] = time;
+    }
+
+    /**
      * Liefert den Ausgabepuffer (eine Pose je Charakter).
      *
      * @return Ausgabeposen

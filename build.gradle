@@ -458,6 +458,15 @@ tasks.register('fuzzDsl', JavaExec) {
     args(project.findProperty('fuzzSeconds')?.toString() ?: '600', project.findProperty('fuzzSeed')?.toString() ?: '3223')
 }
 
+// #4250: ./gradlew checkNarrative -PnarrativeProject=/pfad (Standard demo/project); bricht bei Fehlern ab, nicht in check.
+tasks.register('checkNarrative', JavaExec) {
+    group = 'verification'
+    description = 'Narrative-Linter NAR001–NAR006 (#4250); scheitert bei Diagnosen mit Schweregrad ERROR.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.NarrativeLintCli'
+    args(project.findProperty('narrativeProject')?.toString() ?: 'demo/project')
+}
+
 // #3051: ./gradlew migrateTemplateProject -PtemplateProject=/pfad/zum/v1-projekt (legt <projekt>.backup-v1 an)
 tasks.register('migrateTemplateProject', JavaExec) {
     group = 'kagayaki'

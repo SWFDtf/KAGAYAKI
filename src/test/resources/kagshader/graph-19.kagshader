@@ -1,0 +1,26 @@
+{
+  "format": "kagshader",
+  "version": 1,
+  "nodes": [
+    {"id": 0, "kind": "uv_constant", "output": "FLOAT2", "inputs": [], "values": [-0.31151885, 0.1]},
+    {"id": 1, "kind": "texture2d", "output": "TEXTURE2D", "inputs": [], "values": []},
+    {"id": 2, "kind": "sampler", "output": "SAMPLER", "inputs": [], "values": []},
+    {"id": 3, "kind": "sample", "output": "FLOAT4", "inputs": ["TEXTURE2D", "SAMPLER", "FLOAT2"], "values": []},
+    {"id": 4, "kind": "constant", "output": "FLOAT1", "inputs": [], "values": [1.0E-7]},
+    {"id": 5, "kind": "scale", "output": "FLOAT4", "inputs": ["FLOAT4", "FLOAT1"], "values": []},
+    {"id": 6, "kind": "mix", "output": "FLOAT4", "inputs": ["FLOAT4", "FLOAT4", "FLOAT1"], "values": []},
+    {"id": 7, "kind": "constant", "output": "FLOAT4", "inputs": [], "values": [-1.0779539, 0.5894185, -1.1874025, -0.68090534]},
+    {"id": 8, "kind": "output", "output": "FLOAT4", "inputs": ["FLOAT4"], "values": []}
+  ],
+  "links": [
+    {"from": 1, "to": 3, "input": 0},
+    {"from": 2, "to": 3, "input": 1},
+    {"from": 0, "to": 3, "input": 2},
+    {"from": 3, "to": 5, "input": 0},
+    {"from": 4, "to": 5, "input": 1},
+    {"from": 5, "to": 6, "input": 0},
+    {"from": 3, "to": 6, "input": 1},
+    {"from": 4, "to": 6, "input": 2},
+    {"from": 3, "to": 8, "input": 0}
+  ]
+}

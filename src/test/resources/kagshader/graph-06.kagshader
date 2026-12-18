@@ -1,0 +1,38 @@
+{
+  "format": "kagshader",
+  "version": 1,
+  "nodes": [
+    {"id": 0, "kind": "uv_constant", "output": "FLOAT2", "inputs": [], "values": [-0.9997082, -0.3333333]},
+    {"id": 1, "kind": "texture2d", "output": "TEXTURE2D", "inputs": [], "values": []},
+    {"id": 2, "kind": "sampler", "output": "SAMPLER", "inputs": [], "values": []},
+    {"id": 3, "kind": "constant", "output": "FLOAT4", "inputs": [], "values": [0.750714, -1.6383966, -1.8239722, -0.86836576]},
+    {"id": 4, "kind": "constant", "output": "FLOAT1", "inputs": [], "values": [1.0E-7]},
+    {"id": 5, "kind": "mix", "output": "FLOAT4", "inputs": ["FLOAT4", "FLOAT4", "FLOAT1"], "values": []},
+    {"id": 6, "kind": "constant", "output": "FLOAT4", "inputs": [], "values": [-1.1351221, -1.9154372, -1.033407, -1.4602449]},
+    {"id": 7, "kind": "constant", "output": "FLOAT4", "inputs": [], "values": [-1.0906878, 1.3010468, -1.507352, -0.33213827]},
+    {"id": 8, "kind": "constant", "output": "FLOAT4", "inputs": [], "values": [-1.7629759, -1.3469919, 1.0, 0.320822]},
+    {"id": 9, "kind": "mix", "output": "FLOAT4", "inputs": ["FLOAT4", "FLOAT4", "FLOAT1"], "values": []},
+    {"id": 10, "kind": "scale", "output": "FLOAT4", "inputs": ["FLOAT4", "FLOAT1"], "values": []},
+    {"id": 11, "kind": "sample", "output": "FLOAT4", "inputs": ["TEXTURE2D", "SAMPLER", "FLOAT2"], "values": []},
+    {"id": 12, "kind": "mix", "output": "FLOAT4", "inputs": ["FLOAT4", "FLOAT4", "FLOAT1"], "values": []},
+    {"id": 13, "kind": "constant", "output": "FLOAT4", "inputs": [], "values": [1.8828192, -0.49059758, 65504.0, -0.8229256]},
+    {"id": 14, "kind": "output", "output": "FLOAT4", "inputs": ["FLOAT4"], "values": []}
+  ],
+  "links": [
+    {"from": 3, "to": 5, "input": 0},
+    {"from": 3, "to": 5, "input": 1},
+    {"from": 4, "to": 5, "input": 2},
+    {"from": 3, "to": 9, "input": 0},
+    {"from": 8, "to": 9, "input": 1},
+    {"from": 4, "to": 9, "input": 2},
+    {"from": 8, "to": 10, "input": 0},
+    {"from": 4, "to": 10, "input": 1},
+    {"from": 1, "to": 11, "input": 0},
+    {"from": 2, "to": 11, "input": 1},
+    {"from": 0, "to": 11, "input": 2},
+    {"from": 10, "to": 12, "input": 0},
+    {"from": 3, "to": 12, "input": 1},
+    {"from": 4, "to": 12, "input": 2},
+    {"from": 10, "to": 14, "input": 0}
+  ]
+}

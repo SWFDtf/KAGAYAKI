@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 54] tools: Narrative-Linter, Story-Fuzzer, Shader-Graph, Material-Vorschau, GI-Bake, Lightmap-UV, Frame-Capture, Anim-Graph (#4244, #4249, #4250, #4251, #4636, #4639, #4642, #4644, #4645, #4838, #4839)
+
+* **tools**: `NarrativeLinter` + `NarrativeLintCli` + Task `checkNarrative` (7 von 20 Regelcodes), `StoryFlagDependencyAnalyzer`, `StoryGraphStructuralDiff`, `StoryPlaythroughFuzzer` (2,74 ms für 1000 Läufe), `ShaderGraphDocument` (`.kagshader`), `MaterialPreviewModel`/`MaterialPreviewViewport` (Farbwechsel 0,46 ms, gleiches Programm), `GiBakeJob` + `GiBakeJobPanel`, `LightmapUvGenerator`, `FrameCaptureInspector` (200 Draws in 2,17 ms auf GL), `ShaderHotReloader` (GL: 69 ms, keine Frame-Drops), `AnimGraphDocument`/`AnimGraphLiveHost`/`AnimGraphEditor`/`AnimGraphDebugView`.
+* Offen: `#4650` (Vulkan-Teil nur über `SimulatedPipelineCompiler`, kein echtes Vulkan auf dieser Maschine).
+* Grenzen: `#4639` ohne HDRI-Dateien und ohne Studio-Einbindung, nur Uniform-Subset; `#4636` Fixtures mit demselben Writer erzeugt (Round-Trip weitgehend selbstkonsistent); `#4644` Testset selbst gewählt, Kegel/Pyramiden/Tori nur 0,689 min Auslastung; `#4645` Compute-Dispatch nur aufgezeichnet; `#4642`, `#4838`, `#4645` nicht im `StudioWindowController`; `checkNarrative` nicht an `check` gehängt; harte Zeitgrenzen nur bei >= 8 Kernen und niedriger Last.
+
+---
+
 ## [P1-Welle 53] tools: Audio-Regression, Terrain-Sculpting, Prefab-Stamp, Spline-Road, Socket-Snap, Story-Analyse (#3246, #3845, #3846, #3847, #3848, #4228, #4229, #4236)
 
 * **tools**: `AudioMixdownRegression` + `OpenAlLoopbackMixdown` (echtes OpenAL-Loopback, -91 dB, Peak 0,518), `TerrainSculptor` (<= 2,73 ms für 512x512), `PrefabStampTool`, `RoadSplineEditor` + `SplineRoadTool`, `ModularSocketSnapper`, `StoryReachabilityAnalyzer` (`story-lint`, NAR001-003), `StoryGuardSatisfiability` (NAR004), `StoryRouteWordCounter`, `KgyTraceCoverageAnalyzer`, `DependencyCveAudit` (Task `cveAudit`).
