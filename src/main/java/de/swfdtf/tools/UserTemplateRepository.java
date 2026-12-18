@@ -94,6 +94,7 @@ public final class UserTemplateRepository {
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.NVL_LITERARY));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.STARTER));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.MINIMAL));
 
@@ -186,6 +187,14 @@ public final class UserTemplateRepository {
                     "Offener 2D-Raum mit Spieler-Sprite, Physik und Trigger-Stern für DSL-Tests.",
                     List.of("Sandbox", "WASD", "Physik"),
                     "#3fb950",
+                    false
+            );
+            case TOP_DOWN_RPG -> new TemplatePreviewCard(
+                    "TOP_DOWN_RPG",
+                    "Top-Down-RPG",
+                    "Dorf mit NPCs, Quest-Log, Inventar und Portal ins Dungeon.",
+                    List.of("RPG", "Tilemap", "Quest-Log", "Inventar"),
+                    "#f0883e",
                     false
             );
             case MINIMAL -> new TemplatePreviewCard(

@@ -1137,3 +1137,7 @@ public static AsyncImageStreamer AsyncImageStreamer.forGpu(GpuUploadQueue q, int
 public void ClosedCaptionOverlayScreen.setStyler(SpeakerCaptionStyler s)
 public FlexBox QuickMenuScreen.getBarBox()   // war HBox; Hochformat: einspaltig
 ```
+
+### Dauerhaftes Projekt-HUD (Ziel 3028)
+
+Ein `.vjava`-Screen namens `persistent_hud` wird von `GameRuntimeCoordinator` beim Registrieren direkt eingeblendet; alle anderen eigenen Screens bleiben verborgen, bis eine Aktion sie öffnet.

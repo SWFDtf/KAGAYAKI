@@ -65,6 +65,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     private static final String DEVELOPER_INSPECTORS_CLASS = "de.swfdtf.tools.DeveloperInspectors";
     private static final String COLLISION_DEBUG_TAG = "collision_debug_overlay";
     private static final float ACTION_PROMPT_MAX_DISTANCE = 160.0f;
+    /** Screen dieses Namens wird als dauerhaftes HUD eines Projekts direkt eingeblendet (#3028). */
+    private static final String PERSISTENT_HUD_SCREEN = "persistent_hud";
 
     private EngineApplication app;
     private EngineAPI api;
@@ -352,6 +354,9 @@ public final class GameRuntimeCoordinator implements GameHost {
                 custom = wrapTemplateSaveLoadScreen(def, custom);
             }
             registerHidden(custom);
+            if (PERSISTENT_HUD_SCREEN.equals(def.name())) {
+                screenManager.showScreen(custom);
+            }
         }
     }
 

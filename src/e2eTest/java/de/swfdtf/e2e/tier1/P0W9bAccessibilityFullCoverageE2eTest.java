@@ -334,7 +334,8 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
         assertEquals(List.of(ProjectTemplateGenerator.TemplateType.FULL_DEMO,
                         ProjectTemplateGenerator.TemplateType.ACTION_ADVENTURE_2D,
                         ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN,
-                        ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB),
+                        ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB,
+                        ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG),
                 arenaTemplates(tempDir.resolve("scan")),
                 "neue Arena-Vorlagen müssen in diesen Test aufgenommen werden");
 
@@ -370,6 +371,12 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
             pressBuiltInStart(app, bus);
             assertTrue(session.getSceneController().getMotionController().hasActiveWasd(), "Labor-Arena aktiv");
             walkRightUntil(app, bus, () -> "lab_goal".equals(session.getRuntime().getCurrentLabel()));
+        });
+        playTemplate(tempDir, ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG, (app, bus, session) -> {
+            pressBuiltInStart(app, bus);
+            bus.advanceUntil(() -> "village_idle".equals(session.getRuntime().getCurrentLabel()));
+            assertTrue(session.getSceneController().getMotionController().hasActiveWasd(), "Dorf-Arena aktiv");
+            walkRightUntil(app, bus, () -> "Gewölbe".equals(session.getStateStore().get("area_name")));
         });
     }
 
@@ -465,7 +472,12 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
             for (int i = 0; i < 20 && runtime.getStatus() != ScriptRuntime.Status.ENDED; i++) {
                 bus.say("weiter");
             }
-            assertEquals(ScriptRuntime.Status.ENDED, runtime.getStatus(), type + ": Skriptende nicht erreicht");
+            // Erkundungs-Vorlagen halten das Skript offen (nach `return` ignoriert die Laufzeit Kollisionssprünge).
+            boolean roaming = runtime.getStatus() == ScriptRuntime.Status.PAUSING
+                    && runtime.getCurrentLabel().endsWith("_idle");
+            if (!roaming) {
+                assertEquals(ScriptRuntime.Status.ENDED, runtime.getStatus(), type + ": Skriptende nicht erreicht");
+            }
             bus.assertOnlyBusInput();
         }
     }

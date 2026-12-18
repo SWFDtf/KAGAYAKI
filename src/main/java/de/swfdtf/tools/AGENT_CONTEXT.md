@@ -159,6 +159,20 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PatchChainPlanner` (+ `Edge`, `Plan`) | `final class` / `record`s | P1-Welle 50 B (`#2843`): Dijkstra über `.vpatch`-Kanten nach minimaler Download-Größe, Direkt-Patch über Zwischenversionen. |
 | `ModLockFile` (+ `Entry`, `HashMismatchException`) | `final class` / `record` / `IOException` | P1-Welle 50 B (`#2842`): `mods.lock.json` mit ID, SemVer, SHA-256 und Ladereihenfolge; Prüfung vor jeder Initialisierung. |
 | `DeterministicJarWriter` | `final class` | P1-Welle 50 B (`#2834`): ZIP/JAR mit sortierten Einträgen, `SOURCE_DATE_EPOCH`-Zeitstempel, zeitzonenunabhängigem DOS-Feld. |
+| `TurnTacticsStarter` | `final class` | P1-Welle 51 B (`#3030`): 12×12-Taktikkern mit Höhenbändern, Aktionspunkten, `HeroClass` und Gegner-KI; `playTutorial()` → `Battle`. |
+| `DetectiveBoardStarter` | `final class` | P1-Welle 51 B (`#3032`): Fall mit 10 Beweisstücken und 3 Aussagen über `EvidenceBoardGraph`; `solve()` → `Result`. |
+| `ActionPlatformerStarter` | `final class` | P1-Welle 51 B (`#3034`): Plattformlevel mit 3 Lücken, Bot-Lauf und reproduzierbares Replay über `PlatformerBody2D`. |
+| `CoopGateStarter` | `final class` | P1-Welle 51 B (`#3036`): Koop-Torrätsel mit `CoopLobbySubsystem` und In-Prozess-Loopback (`Server`, `Client`, `Snapshot`); `run()` → `Result`. |
+| `CardDeckbuilderStarter` | `final class` | P1-Welle 51 B (`#3038`): 18-Karten-Lauf mit 3 Begegnungen, Pfad-Auswahl und Boss über `CardCombatEngine`; `playRun(seed)` → `RunResult`. |
+| `FarmLifeSimStarter` | `final class` | P1-Welle 51 B (`#3040`): 24 Felder über `FarmSimClock`, Gießkanne, Versandkiste und `Wallet`-Erlös. |
+| `TopDownRpgStarter` | `final class` (paketintern) | P1-Welle 51 A (`#3028`): Vorlage `TOP_DOWN_RPG` (Mehr-Ebenen-`.tmj` und `@tilemap`, NPCs, Quest-Log, Inventar, Dungeon-Portal). |
+| `VpakStreamManifest` (+ `Group`) | `record` | P1-Welle 51 A (`#2851`): `.vpak.stream.json` mit `bootstrap`/`episodic_N`, CDN-URL, SHA-256, Labels. |
+| `VpakStreamPackager` | `final class` | P1-Welle 51 A (`#2851`): teilt ein Projekt je Episoden-Skript in `.vpak`-v3-Chunks. |
+| `VpakStreamInstaller` | `final class` | P1-Welle 51 A (`#2851`): On-Demand-Download (https bzw. Loopback), Prüfsumme, Zip-Slip-Schutz, `ensureLabel`; noch nicht automatisch an Laufzeit/`StandaloneMain` angebunden. |
+| `UniversalMacBundler` (+ `Spec`) | `final class` / `record` | P1-Welle 51 A (`#2845`): Universal-`.app` mit Runtime je Architektur, `lipo`-Natives und `lipo`-Launcher (macOS, `clang`). |
+| `NativeImageMetadataGenerator` (+ `Metadata`) | `final class` / `record` | P1-Welle 51 A (`#2846`): `reflect-/resource-/jni-config.json` und `reachability-metadata.json` aus einem Smoke-Lauf. |
+| `NativeImageSmoke` | `final class` | P1-Welle 51 A (`#2846`): begrenzter Headless-Lauf eines Projekts (Einstieg auch per `main`). |
+| `SlsaProvenanceGenerator` (+ `Build`) | `final class` / `record` | P1-Welle 51 A (`#2847`): `build.slsa.json` (SLSA-Provenance v1), DSSE-Signatur (Ed25519), Schema unter `resources`. |
 
 ## Öffentliche API-Signaturen
 
@@ -760,6 +774,18 @@ public final class GlossaryVerifier {
     public GlossaryVerifier(TbxGlossary glossary, String language); public List<Finding> verify(String text)
 }
 ```
+
+### P1-Welle 51 Agent B: Starter-Template-Kerne (#3030, #3032, #3034, #3036, #3038, #3040)
+
+Die Kerne simulieren den Spielablauf der Vorlagen direkt auf den Genre-Modulen bzw. eigenen Regeln. Sie sind **keine** eigenen `TemplateType`-Einträge und erzeugen keine Projektdateien (Stand: `TOP_DOWN_RPG` #3028 und die Generator-Verdrahtung sind offen).
+
+- `TurnTacticsStarter` (`#3030`): 12×12-Feld, Höhenbänder (Aufstieg max. 1), 3 `HeroClass` (KNIGHT/ARCHER/MAGE), Aktionspunkte, Gegner-KI; `playTutorial()` → `Battle(rounds, winner, heroesAlive, enemiesAlive, deadlock)`.
+- `DetectiveBoardStarter` (`#3032`): 10 Beweisstücke, 3 Aussagen mit Alibi über `EvidenceBoardGraph`; `solve()` → `Result(accused, solved, ending, presented, credibility, labels)`.
+- `ActionPlatformerStarter` (`#3034`): Level mit 3 Lücken, Bot-Lauf mit Sprunghaltung und reproduzierbares `replay(List<Boolean>)` → `Run(x, y, frames, fell, passagesCleared, jumps)`.
+- `CoopGateStarter` (`#3036`): Lobby über `CoopLobbySubsystem`, Loopback-Sitzung (`Server`, `Client`, `Snapshot`) mit Torrätsel; `run()` → `Result(gateOpenTick, lobbyState, clientsAgree)`.
+- `CardDeckbuilderStarter` (`#3038`): 18-Karten-Startdeck, Lauf mit 3 Begegnungen, Pfad-Auswahl (Shop) und Boss über `CardCombatEngine`; `playRun(seed)` → `RunResult(outcome, combatsWon, turns, heroHp, deckSize)`.
+- `FarmLifeSimStarter` (`#3040`): 24 Felder über `FarmSimClock`, Gießkanne (Ausdauer), Versandkiste und `Wallet`-Erlös; `harvestRipe()`, `shipBox()`, `balance()`.
+- Tests: `TurnTacticsStarterTest`, `DetectiveBoardStarterTest`, `ActionPlatformerStarterTest`, `CoopGateStarterTest`, `CardDeckbuilderStarterTest`, `FarmLifeSimStarterTest`.
 
 ### P1-Welle 50 Agent B: `PatchChainPlanner`, `ModLockFile`, `DeterministicJarWriter` (#2834, #2842, #2843)
 

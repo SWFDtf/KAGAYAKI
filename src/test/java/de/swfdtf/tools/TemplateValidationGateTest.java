@@ -85,7 +85,8 @@ class TemplateValidationGateTest {
         String output = buffer.toString(StandardCharsets.UTF_8);
         assertEquals(2, code, output);
         assertTrue(output.contains("stage=ASSET_BUDGET"), output);
-        assertTrue(output.contains("9/10 bestanden"), output);
+        int official = ProjectTemplateGenerator.TemplateType.values().length;
+        assertTrue(output.contains(official + "/" + (official + 1) + " bestanden"), output);
         assertEquals(1, TemplateValidationGate.runCli(new String[0],
                 new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8)));
     }

@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 51] tools: TOP_DOWN_RPG-Vorlage, Streaming-Manifest, Universal-Bundle, Native-Image-Metadaten (#2845, #2846, #2851, #3028)
+
+* **tools**: `TopDownRpgStarter` + `TemplateType.TOP_DOWN_RPG` (besteht das Validierungs-Gate), `VpakStreamManifest`/`Packager`/`Installer` (Start mit 13,06 % der Assets), `UniversalMacBundler`, `NativeImageMetadataGenerator`, `SlsaProvenanceGenerator`; sechs Starter-Module `FarmLifeSimStarter`, `ActionPlatformerStarter`, `CardDeckbuilderStarter`, `CoopGateStarter`, `TurnTacticsStarter`, `DetectiveBoardStarter`.
+* Offen: `#2847` (Schema ist eine eigene Abschrift), `#2849` (nicht umgesetzt, verlangt Verifikations-Metadaten je CI-System), `#3030`, `#3032`, `#3034`, `#3036`, `#3038`, `#3040` (nur Module, keine Generator-Vorlagen und kein `TemplateBotRunner`).
+* Grenzen: `#2845` ohne echte Intel-Runtime (Stellvertreter-`java`); `#2846` nie in einem echten Native-Image-Build geprüft; `#2851` nur mit 8 Kapiteln, das Demo-Projekt käme auf 47,3 %; `ScriptRuntime.handleCollisionJump` ignoriert Kollisionen nach `ENDED` (nicht behoben).
+
+---
+
 ## [P1-Welle 50] tools/platform: .vpak-Integrität, Patch-Rollback, LQA-Audit, Mod-Lock, wiederaufnehmbarer Download (#2650, #2829, #2830, #2842, #2844)
 
 * `VpakMerkle`, `VpatchTransaction`, `LqaAuditRunner`, `ModLockFile`, `ResumableRangeDownloader`; dazu als Teilstände `ZstdAssetDictionaries`, `MacNotarizationPipeline` (Task `notarizeMac`), `AuthenticodeSigner`, `PatchChainPlanner`, `DeterministicJarWriter`.

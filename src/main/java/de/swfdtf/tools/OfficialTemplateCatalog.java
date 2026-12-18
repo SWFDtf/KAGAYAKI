@@ -58,6 +58,7 @@ public final class OfficialTemplateCatalog {
             case NVL_LITERARY -> manifest(id, "Literarischer NVL-Roman", "visual_novel", false, "dialogue");
             case TUTORIAL_5_MIN -> manifest(id, "Fünf-Minuten-Tutorial", "tutorial", true, "dialogue", "physics");
             case SANDBOX_2D_LAB -> manifest(id, "2D-Sandbox-Labor", "sandbox", true, "dialogue", "physics", "grid");
+            case TOP_DOWN_RPG -> manifest(id, "Top-Down-RPG", "rpg", true, "dialogue", "party");
         };
     }
 

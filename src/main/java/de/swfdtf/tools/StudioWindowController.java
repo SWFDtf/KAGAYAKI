@@ -960,7 +960,8 @@ public final class StudioWindowController implements StudioBridge {
             case HYBRID_3D_MYSTERY -> ProjectTemplateGenerator.TemplateType.NVL_LITERARY;
             case NVL_LITERARY -> ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN;
             case TUTORIAL_5_MIN -> ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB;
-            case SANDBOX_2D_LAB -> ProjectTemplateGenerator.TemplateType.FULL_DEMO;
+            case SANDBOX_2D_LAB -> ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG;
+            case TOP_DOWN_RPG -> ProjectTemplateGenerator.TemplateType.FULL_DEMO;
         };
         if (templateToggleButton != null) {
             templateToggleButton.setText(formatTemplateButtonText());
@@ -978,6 +979,7 @@ public final class StudioWindowController implements StudioBridge {
             case NVL_LITERARY -> "Vorlage: Literarische NVL-Erzählung";
             case TUTORIAL_5_MIN -> "Vorlage: Tutorial — vJava in 5 Minuten";
             case SANDBOX_2D_LAB -> "Vorlage: 2D-Sandbox-Labor (WASD & Physik)";
+            case TOP_DOWN_RPG -> "Vorlage: Top-Down-RPG (Tilemap, Quest, Inventar)";
         };
     }
 

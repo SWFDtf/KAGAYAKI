@@ -51,7 +51,9 @@ public final class ProjectTemplateGenerator {
         /** Five-minute interactive walkthrough covering say, menu, show, move, WASD, collide &amp; Java (#0869). */
         TUTORIAL_5_MIN,
         /** Open 2D WASD + physics playground laboratory for rapid DSL prototyping (#0900). */
-        SANDBOX_2D_LAB
+        SANDBOX_2D_LAB,
+        /** Walkable top-down RPG: layered tilemap, village NPCs, quest log, inventory, dungeon portal (#3028). */
+        TOP_DOWN_RPG
     }
 
     private ProjectTemplateGenerator() {
@@ -244,6 +246,10 @@ public final class ProjectTemplateGenerator {
                 generateMinimalImages(root);
                 generateMinimalAudio(root);
                 generateSandboxArenaSprites(root);
+            }
+            case TOP_DOWN_RPG -> {
+                TopDownRpgStarter.write(root, effectiveTitle);
+                OfficialTemplateCatalog.manifestFor(effectiveType).writeTo(root);
             }
         }
 
