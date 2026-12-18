@@ -30,6 +30,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ReachableReleasePacker` (+ `Result`) | `final class` | P1-Welle 14/15 (`#5651`): packt ein Projekt ohne unreferenzierte Assets (`AssetReachability`, `VpakArchiver.packExcluding`), Bericht listet Ausgeschlossenes. |
 | `VpakArchiver.VpakEntryInfo` | `record` | Metadaten eines gepackten `.vpak`-Eintrags (`path`, `uncompressedSize`, `compressedSize`, `crc32`). |
 | `VpakArchiver.VpakArchive` | `static final class` | Geöffnetes `.vpak`-Archiv-Handle (`implements AutoCloseable`) für indiziertes Lesen, Pfadprüfung und CRC32-verifiziertes Entpacken. |
+| `SecretScanner` | `final class` | Pre-Push-Gate (#3238): sucht PEM-Privatschlüssel, AWS-/GitHub-Tokens und hartcodierte Zugangsdaten; Exit-Code `1` bei Fund (Hook `scripts/hooks/pre-push`). |
+| `DocSnippetVerifier` | `final class` | Gradle-Task `verifyDocSnippets` (#3240): kompiliert `java`-Blöcke und linted `vjava`-Blöcke aus `docs/*.md`; Fragmente mit `<!-- verify: skip -->` werden übersprungen. |
 | `VpakResourceProvider` | `final class` | `ResourceProvider`-Implementierung auf Basis von `VpakArchiver.VpakArchive` zum direkten Booten aus `game.vpak` ohne Entpacken. |
 | `StandaloneBuilder` | `final class` | Exportiert lint-validierte Projekte in eigenständige Standalone-Distributionen (`game.vpak`, `run_game.sh`/`run_game.bat` für `de.swfdtf.StandaloneMain --standalone .`, optionales JAR, `standalone-packaging.json`). `#2650`: `RELEASE` mit `lqa.json` bricht unter der LQA-Schwelle ab. |
 | `StandaloneBuilder.BuildResult` | `record` | Zusammenfassung eines abgeschlossenen Standalone-Exports mit Ausgabepfaden und Anzahl gepackter `.vpak`-Einträge. |
@@ -76,6 +78,11 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `OfficialTemplateCatalog` | `final class` | Manifeste aller offiziellen `TemplateType`-Vorlagen und `materialize(type, dir)` (Vorlage + Manifest) (#3022). |
 | `TemplateBotRunner` | `final class` | Deterministischer Headless-Bot (Bewegung, Kampf, Karten, Dialog, Genre-Befehle) mit fortlaufender SHA-256-Zustandsprüfsumme (`BotRun`, `BotAction`) (#3023). |
 | `TemplateValidationGate` | `final class` | Sechsstufiges Vorlagen-Gate (`Stage`: Manifest, Lint, Asset-Budget, Playthrough, `.vpak`-Roundtrip, Save/Load); CLI/Gradle `validateAllTemplates`, Exit-Code 2 mit Prüfstufe (#3027). |
+| `StudioTutorialOverlay` | `final class` | Onboarding-Coach-Overlay (`UiNode`): Markierungen über Editor/Szene-Canvas/Inspector, Fortschritt nur durch das erwartete `StudioEvent`, atomar persistierter Abschlussstatus (#3045). |
+| `TutorialExerciseChecker` | `final class` | Prüft Einsteiger-`.vjava` per Parser und AST-Prädikaten (menu mit ≥ 2 Optionen, jump auf vorhandenes Label), unabhängig von Formatierung und Namen (#3046). |
+| `TemplateFrameRenderer` | `final class` | Deterministischer CPU-Renderer (640×360) für Startscreen und erste Gameplay-Szene der Vorlagen; Basis der SSIM-Goldens (#3050). |
+| `TemplateProjectMigrator` | `final class` | `migrateTemplateProject`: v1-Manifest und -Skripte → v2/aktuelle Syntax per Regeln, mit Backup `<projekt>.backup-v1` (#3051). |
+| `PerformanceBudgetGate` | `final class` | JMH-JSON-Profil lesen, Varianz < 3 % prüfen und gegen `perf/baseline.json` vergleichen (> 5 % = Fehler, Exit-Code 2) (#3231, #3232). |
 | `ShowcaseBenchmarkSuite` | `final class` | Benchmark-Harness über Showcase-Szenen (`ShowcaseScene`, `GpuProbe`, `SimulatedGpuProbe`, `FrameStats`), JSON-Report `kagayaki.benchmark/v1` mit Schema-Validierung; CLI `--benchmark-suite` (#3026). |
 | `QualityAssuranceAndReleaseServices` | `final class` | `RoadmapProgressReporter`, `RepositoryLinkChecker`, `ProjectVersionCompatibilityBadge`, `LiveSpriteInspectorModel`, `ArenaScenarioCollisionWarper`, `StudioNewProjectAutoLayoutState`, `ScreenshotFormatExporter`, `ChangelogReleaseValidator` und `PlaytestSuiteAggregator`. |
 | `DialogScriptGitDiffService` | `final class` | Dialog- und Choice-Diff gegen Git `HEAD` inklusive Seitennavigation für Story-Reviews unter Ausblendung unveränderter Labels (`#0128`). |
@@ -792,3 +799,32 @@ Die Kerne simulieren den Spielablauf der Vorlagen direkt auf den Genre-Modulen b
 - `PatchChainPlanner.plan(Collection<Edge>, String from, String to)` → `Optional<Plan>` (`Plan(versions, totalBytes)`, `hops()`).
 - `ModLockFile.lock(versions, dependencies, jars)`, `toJson`/`fromJson`, `verify(lock, jars)`, `loadVerified(lock, jars, initializer)`.
 - `DeterministicJarWriter.write(Path, Map<String, byte[]>, epochSeconds)`, `sourceDateEpoch(String, long)`.
+
+### P1-Welle 52 Agent B: `SecretScanner`, `DocSnippetVerifier` (#3238, #3240)
+
+- `SecretScanner` (`final class`, Single-File-lauffähig): `scan(source, text)` → `List<Finding>`, `run(args, stdin, out)` → Exit-Code `0`/`1`; Hook `scripts/hooks/pre-push` (nicht automatisch installiert).
+- `DocSnippetVerifier` (`final class`): `verifyAll(docsDir)` → `Result(checked, skipped, failures)`, `extract(markdown)`; Gradle-Task `verifyDocSnippets` (Teil von `check`). Fragmente werden per `<!-- verify: skip ... -->` übersprungen.
+
+### P1-Welle 52 Agent A: Onboarding, Vorlagen-Goldens, Template-Migration, Performance-Gate (#3045, #3046, #3050, #3051, #3231, #3232)
+
+- `StudioTutorialOverlay` (`#3045`, `extends UiNode`): Onboarding-Coach. `Panel { EDITOR, SCENE_CANVAS, INSPECTOR }`, `StudioEventType`,
+  `StudioEvent(type, target)`, `Step`, `Lesson`; `bindPanel`, `layout(Rect2f)` (Markierung = Panel ± 4 px, auf die Overlay-Fläche begrenzt),
+  `start`/`resume(Lesson)`, `onStudioEvent` (nur das erwartete Ereignis schaltet weiter), `isCompleted`, `markerBounds`,
+  `firstSceneLesson()`. Fortschritt atomar als `kagayaki.tutorial-progress/v1`-JSON. Noch **nicht** an den `StudioWindowController`
+  angeschlossen (das Studio muss `onStudioEvent`/`bindPanel` aufrufen).
+- `TutorialExerciseChecker` (`#3046`): `.vjava` → `VJavaParser` → AST-Prädikate (`menuWithAtLeast(n)`, `jumpToExistingLabel()`,
+  `everyMenuOptionJumps()`); `Exercise`/`Check`/`Report`/`CheckResult`; `menuAndJumpExercise()`; Syntaxfehler → `Report(parsed=false)`.
+- `TemplateFrameRenderer` (`#3050`): deterministischer CPU-Renderer (640×360, Ganzzahlmathe, Pseudo-Glyphen statt Schrift) für
+  Startscreen (`template_main_menu` oder eingebautes `MainMenuScreen`) und erste Gameplay-Szene (`SceneGraph`, Dialogbox/Menü,
+  `*hud*`-Screens); `render(Path)` → `Frames`. Goldens: `src/test/resources/golden/templates`, aktualisieren mit
+  `KAGAYAKI_UPDATE_GOLDENS=1` (Test `TemplateVisualGoldenTest`).
+- `TemplateProjectMigrator` (`#3051`, Gradle `migrateTemplateProject -PtemplateProject=<dir>`): v1-Manifest
+  (`kagayaki.template/v1`) → v2, eingebaute Skriptregeln (`goto`→`jump`, `choice:`→`menu:`) plus `migrationRules` des Manifests
+  (Regex, `files` muss auf `.vjava` enden, Muster ≤ 200 Zeichen, 2 s Zeitbudget), Backup `<projekt>.backup-v1[-N]`, nichts wird
+  vor Validierung geschrieben (`Rule`, `Report`, `migrate`, `runCli`).
+- `PerformanceBudgetGate` (`#3231`, `#3232`): liest das JMH-JSON (`./gradlew jmh` → `build/reports/jmh/profile.json`, `-prof gc`),
+  `varianceViolations` (relative Standardabweichung der Iterationswerte < 3 %), `compare` gegen `perf/baseline.json`
+  (> 5 % Zeit/Durchsatz oder Allokation = Fehler, Exit-Code 2; fremde Umgebung wird übersprungen, `--strict` erzwingt);
+  Gradle `jmh`, `jmhVariance`, `perfGate`, `perfBaseline`. Benchmarks: `src/jmh/java/de/swfdtf/tools/EngineHotPathBenchmark`.
+- Tests: `StudioTutorialOverlayTest`, `TutorialExerciseCheckerTest`, `TemplateVisualGoldenTest`, `TemplateProjectMigratorTest`,
+  `PerformanceBudgetGateTest`.

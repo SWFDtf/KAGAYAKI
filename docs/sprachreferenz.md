@@ -135,6 +135,7 @@ label start:
 | `attribut …` | Bezeichner (0..n) | Varianten, z. B. `happy`, `winter`. |
 | `<pfad>` | String | Pfad relativ zum Projektordner (z. B. `assets/images/bg/hof.png`). Formate: PNG/JPG/WebP. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 
@@ -174,6 +175,7 @@ layeredimage <tag>:
 
 Laufzeitverhalten: `show <tag> <attribut …>` wählt Attribute; Attributwechsel innerhalb einer Gruppe überblenden **0,20 s**. Eine Gruppe namens `mouth` mit den Attributen `closed`, `half`/`half_open`, `open` wird automatisch vom Lip-Sync (Voice-Lautstärke) gesteuert.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 default stimmung = 0
@@ -225,6 +227,7 @@ transform <name>:
 
 **Steuerung:** `pause <sek>` · `repeat [n | infinite | forever]` (`<= 0` = endlos) · `pass` · `parallel:` (Zweige gleichzeitig) · `block:` · `choice:` (zufälliger Zweig) · `contains:` · `on <event>:`.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 image lena happy = "assets/images/char/lena_happy.png"
@@ -258,6 +261,7 @@ Siehe ausführlich [Abschnitt 9](#9-screen-sprache-ui).
 
 **Syntax:** `screen <name>[(<param>, …)]:` + eingerückte Direktiven/Widgets.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 screen punkte_hud:
     zorder 250
@@ -335,6 +339,7 @@ Siehe [Abschnitt 6](#6-eingebettetes-java----). Top-Level-Blöcke laufen **einma
 
 **Syntax:** `config:` mit eingerückten Schlüssel-Wert-Zuweisungen (`schluessel = wert`). Erlaubt projektweite Einstellungen (z. B. Fenster- oder Textvorgaben) direkt im Skript.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 config:
     title = "Mein Winter-Abenteuer"
@@ -423,6 +428,7 @@ Entfernt alle Sprites der Master-Ebene, setzt den Hintergrund (1920×1080) und l
 | `<bgTag>` | Bild-Tag (siehe `image`) oder direkter Pfad. |
 | `with <transition>` | Optionaler [Übergang](#7-transitions). |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image bg_hof = "assets/images/bg/hof.png"
 
@@ -447,6 +453,7 @@ label start:
 
 Ist der Tag schon sichtbar und wird kein `at` angegeben, bleibt die Position erhalten.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 image lena happy = "assets/images/char/lena_happy.png"
@@ -469,6 +476,7 @@ label start:
 
 **Syntax:** `hide <tag> [with <transition>]`
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 image lena happy = "assets/images/char/lena_happy.png"
@@ -527,6 +535,7 @@ label start:
 
 Unbekannte Optionen erzeugen einen Parserfehler. Auf `music` wird der Titel automatisch im Musikraum freigeschaltet.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label start:
     play music "assets/audio/theme.ogg" fadein 1.0 volume 0.8
@@ -549,6 +558,7 @@ queue <kanal>:
 
 Reiht Titel in die Warteschlange des Kanals ein; der nächste startet automatisch nach dem aktuellen. Mindestens ein Pfad ist Pflicht.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label start:
     play music "assets/audio/theme.ogg"
@@ -567,6 +577,7 @@ label start:
 | `<kanal>` | Kanalname oder `all` (alle Kanäle). |
 | `fadeout <sek>` | Lineares Ausblenden (Standard 0 = sofort). Leert die Queue. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label start:
     play music "assets/audio/theme.ogg"
@@ -581,6 +592,7 @@ label start:
 
 Setzt die Sprachausgabe für die **nachfolgende** Dialogzeile; steuert zugleich den Lip-Sync.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 
@@ -793,6 +805,7 @@ Siehe [Abschnitt 6](#6-eingebettetes-java----).
 
 **Syntax:** `match <ausdruck>:` mit eingerückten `case <muster>:`-Zweigen und optionalem `default:`-Zweig.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label bewertung:
     match rank:
@@ -809,6 +822,7 @@ label bewertung:
 
 **Syntax:** `repeat <anzahl>:` bzw. `while <bedingung>:` mit eingerücktem Rumpf. `while` ist gegen Endlosschleifen mit einem Iterationslimit abgesichert (`ScriptExecutionException`).
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label runde:
     repeat 3:
@@ -822,6 +836,7 @@ label runde:
 
 **Syntax:** `random:` mit eingerückten `weight <gewicht>:`-Blöcken.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label schatz:
     random:
@@ -836,6 +851,7 @@ label schatz:
 
 **Syntax:** `set:` weist mehrere Variablen in einem eingerückten Block (`name = ausdruck`) kompakt zu. `local $<name> = <ausdruck>` deklariert eine auf den aktuellen `call`-Stackframe begrenzte Variable.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label helfer:
     set:
@@ -855,6 +871,7 @@ label helfer:
 | `on_event` | `on_event "<name>" call\|jump <label>` | Bindet einen Listener am `EngineEventBus` an eine `.vjava`-Subroutine. |
 | `spawn_cutscene` | `spawn_cutscene <label>` | Führt `<label>` nicht-blockierend als Hintergrund-Coroutine aus. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label cutscene_start:
     on_event "tor_offen" call reaktion
@@ -884,6 +901,7 @@ Diese Anweisungen steuern **Sprites** auf der Bühne (Koordinaten im logischen R
 | `duration <sek>` | Zahl | `0` (sofort) | Dauer des Tweens. |
 | `ease` / `easing <kurve>` | `linear`, `ease_in`, `ease_out`, `ease_in_out` | `linear` | Beschleunigungskurve. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image player = "assets/images/char/player.png"
 
@@ -901,6 +919,7 @@ label start:
 
 Wie `move`, aber **relativ** zur aktuellen Position (kein `to`).
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image star = "assets/images/char/star.png"
 
@@ -924,6 +943,7 @@ Bindet die Tastatursteuerung (**W A S D** bzw. Pfeiltasten) an einen Sprite. Spr
 | `bounds x1 y1 x2 y2` | 4 Zahlen | unbegrenzt | Erlaubter Bewegungsbereich (min x, min y, max x, max y). |
 | `diagonal_norm` | `true`/`false` | `true` | Diagonale Bewegung auf konstante Geschwindigkeit normalisieren. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image player = "assets/images/char/player.png"
 
@@ -938,6 +958,7 @@ label start:
 
 **Syntax:** `wasd_stop [<tag>]` – ohne Tag werden **alle** Steuerungen beendet.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image player = "assets/images/char/player.png"
 
@@ -962,6 +983,7 @@ Aktiviert vertikale Schwerkraft und Sprungphysik.
 | `jump_force` | Zahl | `460` | Sprunggeschwindigkeit (px/s). |
 | `ground_y` | Zahl | `920` | Y-Koordinate des Bodens. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image player = "assets/images/char/player.png"
 
@@ -977,6 +999,7 @@ label start:
 
 **Syntax:** `physics_stop [<tag>]` – ohne Tag werden alle Physikkörper deaktiviert.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image player = "assets/images/char/player.png"
 
@@ -995,6 +1018,7 @@ label start:
 
 Registriert einen AABB-Kollisionsauslöser: Beim ersten Überlappen von `tagA` und `tagB` springt das Skript zum Label. Genau vier Wörter sind erlaubt, sonst Parserfehler.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 image player = "assets/images/char/player.png"
@@ -1074,6 +1098,7 @@ Aktiviert bzw. steuert die `RenderPipeline3D` innerhalb hybrider VN-/Erkundungss
 | `fog3d` | `fog3d "<hex>" [density <d>] [falloff <f>]` | Konfiguriert exponentiellen Distanz- und Höhen-Nebel. |
 | `material3d` | `material3d <id> tint "<hex>" [roughness <r>] [metallic <m>]` | Überschreibt PBR-/Toon-Materialeigenschaften eines `Node3D`. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 label schloss_3d:
     scene3d throne_room
@@ -1215,6 +1240,7 @@ Verwendbar in `with …` (an `scene`, `show`, `hide`, Dialog oder als eigene Zei
 | `multiple(t1, t2, …)` | Hintereinander ausgeführte Transitions. |
 | `vpunch`, `hpunch` | Bildschirmwackeln vertikal/horizontal. |
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena")
 image bg_hof = "assets/images/bg/hof.png"
@@ -1385,6 +1411,7 @@ label arena:
 
 Das folgende Projekt (`main.vjava`) deckt nahezu alle Konstrukte ab und besteht den `VJavaLinter` ohne Befunde, sofern die referenzierten Assets existieren.
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena", color="#58a6ff")
 define narrator = Character(None)

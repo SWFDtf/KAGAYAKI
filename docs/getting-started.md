@@ -375,6 +375,7 @@ Eine neue Skriptanweisung berührt immer **drei Stellen**:
 
 **1. AST-Record in `VJavaAst.java`:**
 
+<!-- verify: skip Fragment (#3240) -->
 ```java
 public record ShakeSpriteStatement(String tag, String sourceFile, int lineNumber) implements Statement {
 }
@@ -384,10 +385,12 @@ public record ShakeSpriteStatement(String tag, String sourceFile, int lineNumber
 
 **2. Parser in `VJavaParser.java`:** Eintrag im `switch (keyword)` von `parseStatementBlock(…)` und eine Parse-Methode (Vorbild: `parseWasdStopStatement`).
 
+<!-- verify: skip Fragment (#3240) -->
 ```java
 case "shake_sprite" -> statements.add(parseShakeSpriteStatement(curr));
 ```
 
+<!-- verify: skip Fragment (#3240) -->
 ```java
 private ShakeSpriteStatement parseShakeSpriteStatement(Token token) {
     String tag = stripKeyword(token.text(), "shake_sprite", token);
@@ -400,6 +403,7 @@ private ShakeSpriteStatement parseShakeSpriteStatement(Token token) {
 
 **3. Laufzeit in `ScriptRuntime.java`:** neuer Zweig vor dem abschließenden `throw new IllegalStateException("Unsupported AST statement type …")`:
 
+<!-- verify: skip Fragment (#3240) -->
 ```java
 if (stmt instanceof VJavaAst.ShakeSpriteStatement shake) {
     // Aufruf in SceneController / ObjectMotionController

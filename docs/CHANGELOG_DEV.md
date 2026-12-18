@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 52] tools: Onboarding-Coach, Übungs-Checker, Template-Goldens, Migrator, JMH, Perf-Gate, Secret-Scanner (#3045, #3046, #3050, #3051, #3231, #3232, #3238)
+
+* **tools**: `StudioTutorialOverlay`, `TutorialExerciseChecker`, `TemplateFrameRenderer` + 20 Golden-PNGs (SSIM >= 0,995), `TemplateProjectMigrator` (`migrateTemplateProject`), `EngineHotPathBenchmark` (`jmh`, `jmhVariance`), `PerformanceBudgetGate` (`perfGate`, `perfBaseline`, `perf/baseline.json`), `SecretScanner` + `scripts/hooks/pre-push`, `DocSnippetVerifier` (`verifyDocSnippets`, Teil von `check`); `DirectoryVfsSource` lehnt Symlink-Ausbrüche ab.
+* Offen: `#3236` (nur `DirectoryVfsSource`/ModInstaller geprüft, nicht Vpak-Installer/Archiver, Patch, include), `#3237` (TTML/TBX/TMX/Manifest geprüft, UI-Themes und XLSX nicht), `#3240` (42 von 70 Blöcken als Fragment übersprungen), `#3243` (braucht ErrorProne/NullAway, Freigabe nötig), `#3244` (glslang/SPIRV-Tools fehlen).
+* Grenzen: `#3045` ist nicht an den `StudioWindowController` angeschlossen; `#3050` nur Software-Renderer mit Pseudo-Glyphen, Goldens von aarch64; `#3231` Varianz nur auf ruhiger Hardware < 3 %; `#3232` nicht in `ci.yml` eingehängt, Baseline nur für die aufnehmende Umgebung; `#3051` v1-Format selbst festgelegt; Hook nicht in `.git/hooks` installiert.
+
+---
+
 ## [P1-Welle 51] tools: TOP_DOWN_RPG-Vorlage, Streaming-Manifest, Universal-Bundle, Native-Image-Metadaten (#2845, #2846, #2851, #3028)
 
 * **tools**: `TopDownRpgStarter` + `TemplateType.TOP_DOWN_RPG` (besteht das Validierungs-Gate), `VpakStreamManifest`/`Packager`/`Installer` (Start mit 13,06 % der Assets), `UniversalMacBundler`, `NativeImageMetadataGenerator`, `SlsaProvenanceGenerator`; sechs Starter-Module `FarmLifeSimStarter`, `ActionPlatformerStarter`, `CardDeckbuilderStarter`, `CoopGateStarter`, `TurnTacticsStarter`, `DetectiveBoardStarter`.

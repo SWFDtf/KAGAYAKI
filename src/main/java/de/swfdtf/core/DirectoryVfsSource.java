@@ -2,6 +2,7 @@ package de.swfdtf.core;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -106,6 +107,36 @@ public final class DirectoryVfsSource implements VfsSource {
         if (!resolved.startsWith(root)) {
             throw new IllegalArgumentException("Pfad verlässt die Wurzel: " + path);
         }
+        rejectSymlinkEscape(resolved, path);
         return resolved;
+    }
+
+    /**
+     * Verhindert, dass ein Symlink innerhalb der Wurzel auf Dateien außerhalb zeigt (#3236).
+     *
+     * <p>Der nächste existierende Vorfahr des Pfads (ggf. der Pfad selbst, auch als defekter Link) wird über
+     * {@link Path#toRealPath()} aufgelöst und muss unterhalb der realen Wurzel liegen.</p>
+     *
+     * @param resolved lexikalisch bereits geprüfter Zielpfad
+     * @param path     ursprünglicher Pfad für die Fehlermeldung
+     */
+    private void rejectSymlinkEscape(Path resolved, String path) {
+        if (!Files.exists(root)) {
+            return;
+        }
+        Path probe = resolved;
+        while (probe != null && !Files.exists(probe, LinkOption.NOFOLLOW_LINKS)) {
+            probe = probe.getParent();
+        }
+        if (probe == null) {
+            return;
+        }
+        try {
+            if (!probe.toRealPath().startsWith(root.toRealPath())) {
+                throw new IllegalArgumentException("Pfad verlässt die Wurzel über einen Symlink: " + path);
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Pfad ist nicht auflösbar: " + path, e);
+        }
     }
 }

@@ -3,6 +3,7 @@
 1. **Studio starten**: `./gradlew run --args="--studio"` öffnet **Studio (Fenster A)** und **Game Preview (Fenster B)**.
 2. **Neues Projekt anlegen**: Im Studio-Hub auf **Neues Projekt** klicken, Vorlage `FULL_DEMO` (oder `TUTORIAL_5_MIN`) wählen.
 3. **Erste Szene schreiben** in `main.vjava`:
+<!-- verify: skip Fragment (#3240) -->
    ```vjava
    define lena = Character("Lena", color="#58a6ff")
    label start:

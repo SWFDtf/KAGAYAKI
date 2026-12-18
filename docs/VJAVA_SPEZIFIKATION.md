@@ -78,12 +78,14 @@ mein_vn_projekt/
 * Eingebettete Java-21-Blöcke werden mit `@->{` geöffnet und mit `}<<` geschlossen:
   * **Einzeilig**: `@->{ state.set("punkte", 10); }<<` oder `:: Punkte setzen @->{ state.set("punkte", 10); }<<`
   * **Mehrzeilig mit Einzeilen-Header**:
+<!-- verify: skip Fragment (#3240) -->
     ```vjava
     :: Kode für VN: Eigene Logik @->{
         state.set("besucht", true);
     }<<
     ```
   * **Zweizeiliger Header** (`::` auf der Zeile unmittelbar vor `@->{`):
+<!-- verify: skip Fragment (#3240) -->
     ```vjava
     :: Kode für VN: Beschreibung
     @->{
@@ -102,6 +104,7 @@ Auf Einrückungstiefe `0` sind folgende Deklarationen gültig:
 
 ### 3.1 `define`, `default` & Top-Level-`$`
 * **Charakterdefinition (`CharacterDef`)**:
+<!-- verify: skip Fragment (#3240) -->
   ```vjava
   define lena = Character("Lena", color="#58a6ff", outline_color="#000000", image="lena", voice_tag="lena", textbox="modern", voice_bleep="assets/audio/bleep.ogg")
   define narrator = Character(None)
@@ -113,6 +116,7 @@ Auf Einrückungstiefe `0` sind folgende Deklarationen gültig:
 * **Top-Level-Zuweisung (`$`)**: `$ debug_modus = true` (unterstützt `=`, `+=`, `-=`, `*=`, `/=`).
 
 ### 3.2 `image`
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 image bg_akademie = "assets/images/bg/akademie.png"
 image lena happy winter = "assets/images/char/lena_happy_winter.png"
@@ -120,6 +124,7 @@ image lena happy winter = "assets/images/char/lena_happy_winter.png"
 * Das erste Wort nach `image` ist `tag`, alle weiteren Wörter vor `=` sind `attributes`. Der zusammengesetzte Schlüssel (`ImageDef.fullKey()`) wird automatisch bei `SceneController.registerImageDefinition(...)` registriert.
 
 ### 3.3 `layeredimage` (`LayeredImage` & `SceneController`, M6)
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 layeredimage lena:
     always "assets/images/char/lena_base.png"
@@ -142,6 +147,7 @@ layeredimage lena:
   * Über `LayeredImage.bindLipSync(LipSyncAnalyzer)` bzw. `applyMouthShape(MouthShape)` steuert der Voice-RMS-Analysator automatisch die Gruppe `mouth` (`closed`, `half`/`half_open`, `open`).
 
 ### 3.4 `transform` (ATL-Transformationsblöcke, `ATLTransform` & `AnimationEngine`)
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 transform center_zoom:
     xalign 0.5 yalign 1.0
@@ -160,6 +166,7 @@ transform center_zoom:
 * **Ausführung zur Laufzeit**: `ATLTransform.fromAst(transformDef)` überführt beliebige `VJavaAst.TransformDef`-/`AtlStep`-Bäume in zeitgesteuerte Timelines auf `Transform2D`, die über `AnimationEngine.play(id, sceneNode, atl)` pro Frame (`update(dt)`) aktualisiert werden können. `ScriptRuntime` wendet numerische ATL-Schritte beim `show`/`transform`-Aufruf zusätzlich unmittelbar auf die registrierten/initialen `Transform2D`-Werte an.
 
 ### 3.5 `screen` (Deklarative UI-Screens & `ScreenAstBuilder`, M6)
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 screen status_hud(titel):
     modal false
@@ -182,6 +189,7 @@ screen status_hud(titel):
   * **Kontrollfluss, Bindings & Properties**: `if`/`elif`/`else` werden über `ConditionEvaluator` ausgewertet; `key <KEY>` (z. B. `K_ESCAPE`, `ESCAPE`, `RETURN`, `SPACE`, `A`–`Z`) registriert `Screen.KeyBinding`; `timer <sec>` (`repeat`, `action`) registriert `Screen.ScreenTimer`; `VariableValue("var", max)` und `VariableInputValue("var")` lesen/schreiben direkt nach `StateStore`. Gemeinsame Properties auf allen Knoten: `id`, `xsize`/`width`, `ysize`/`height`, `padding`/`xpadding`/`ypadding`, `background` (`#...`), `border_color`, `border_thickness`, `corner_radius`, `alpha`, `sensitive`/`enabled`.
 
 ### 3.6 `translate` (Lokalisierungsblöcke & M4-Laufzeitauflösung)
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 translate deutsch kapitel_1_01:
     # lena "Good morning!"
@@ -266,6 +274,7 @@ Innerhalb eines `label:`-Blocks (sowie verschachtelt in `if`/`elif`/`else` und `
 
 ### 4.4 Auswahlmenüs (`menu`)
 `ScriptRuntime` wechselt in `Status.WAITING_MENU` und unterstützt sowohl **Inline-Sprünge** als auch **eingerückte Statement-Blöcke** sowie **Timeouts** und **Bedingungen**:
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 menu "Was möchtest du tun?":
     timeout 5.0 -> jump zeit_abgelaufen
@@ -402,6 +411,7 @@ Alle hier aufgeführten Tags, Interpolationen und Escape-Sequenzen sind in `de.s
 
 ## 8. Verifiziertes Referenzbeispiel (M3)
 
+<!-- verify: skip Fragment (#3240) -->
 ```vjava
 define lena = Character("Lena", color="#58a6ff", image="lena", voice_tag="lena")
 default punktzahl = 0

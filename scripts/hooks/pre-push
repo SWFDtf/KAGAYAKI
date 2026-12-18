@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# KAGAYAKI Pre-Push-Gate (#3238): blockiert Pushes, die private Schlüssel, Tokens oder Zugangsdaten enthalten.
+# Geprüft werden die hinzugefügten Diff-Zeilen und die Ressourcen-Dateien (*/resources/*) der gepushten Commits.
+# Installation (optional, nicht automatisch): cp scripts/hooks/pre-push .git/hooks/pre-push
+set -euo pipefail
+
+EMPTY_TREE=4b825dc642cb6eb9a060e54bf8d69288fbee4904
+ZERO_SHA=0000000000000000000000000000000000000000
+ROOT=$(git rev-parse --show-toplevel)
+SCANNER=${KAGAYAKI_SCANNER:-$ROOT/src/main/java/de/swfdtf/tools/SecretScanner.java}
+
+scan_stream() {
+    java "$SCANNER" --stdin
+}
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [[ "$local_sha" == "$ZERO_SHA" ]]; then
+        continue
+    fi
+    base=$remote_sha
+    if [[ "$remote_sha" == "$ZERO_SHA" ]]; then
+        base=$EMPTY_TREE
+    fi
+    {
+        git diff --no-ext-diff -U0 "$base" "$local_sha"
+        git ls-tree -r --name-only "$local_sha" | grep -E '(^|/)resources/' | while read -r f; do
+            git show "$local_sha:$f"
+        done || true
+    } | scan_stream || status=$?
+done
+
+if [[ $status -ne 0 ]]; then
+    echo "[KAGAYAKI pre-push] Push blockiert: mögliche Geheimnisse gefunden (siehe oben)." >&2
+    exit 1
+fi
+echo "[KAGAYAKI pre-push] Keine Geheimnisse gefunden."

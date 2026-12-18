@@ -284,8 +284,18 @@ tasks.register('verifySaveSchema', JavaExec) {
         args '--update'
     }
 }
+// Doku-Beispiele (```java, ```vjava in docs/*.md) gegen die aktuelle API (#3240); Fragmente sind per Marker markiert.
+tasks.register('verifyDocSnippets', JavaExec) {
+    group = 'verification'
+    description = 'Compiles java and lints vjava code blocks in docs/*.md against the current engine API (#3240).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.DocSnippetVerifier'
+    args file('docs').absolutePath
+}
 tasks.named('check') {
     dependsOn tasks.named('verifySaveSchema')
+    dependsOn tasks.named('verifyDocSnippets')
 }
 
 // JMH-Lauf (nicht Teil von check, zu langsam): ./gradlew jmhBench [-PjmhArgs="RollingStateHasher -i 10"]
@@ -301,6 +311,55 @@ tasks.register('jmhBench', JavaExec) {
     doFirst {
         resultFile.parentFile.mkdirs()
     }
+}
+
+// #3231: Hot-Path-Suite (Lexer, ECS, Batch-Aufbau, Text-Shaping, Audio-Mixing) mit GC-Profiler (Allokationsrate);
+// schreibt build/reports/jmh/profile.json und bricht ab, wenn eine Messung 3 % relative Standardabweichung erreicht.
+tasks.register('jmh', JavaExec) {
+    group = 'verification'
+    description = 'Runs the engine hot-path JMH suite (-prof gc) and exports build/reports/jmh/profile.json (variance < 3 %).'
+    dependsOn tasks.named('jmhClasses'), tasks.named('classes')
+    classpath = sourceSets.jmh.runtimeClasspath
+    mainClass = 'org.openjdk.jmh.Main'
+    def profile = layout.buildDirectory.file('reports/jmh/profile.json').get().asFile
+    def extraArgs = project.findProperty('jmhArgs')?.toString()?.trim()
+    args(['EngineHotPathBenchmark', '-prof', 'gc', '-rf', 'json', '-rff', profile.absolutePath] +
+            (extraArgs ? extraArgs.split(/\s+/).toList() : []))
+    doFirst {
+        profile.parentFile.mkdirs()
+    }
+    finalizedBy 'jmhVariance'
+}
+
+tasks.register('jmhVariance', JavaExec) {
+    group = 'verification'
+    description = 'Fails if a measurement in build/reports/jmh/profile.json has a relative standard deviation >= 3 %.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PerformanceBudgetGate'
+    args 'variance', layout.buildDirectory.file('reports/jmh/profile.json').get().asFile.absolutePath
+}
+
+// #3232: vergleicht das JMH-Profil mit perf/baseline.json (> 5 % Verschlechterung = Build-Fehler, Exit-Code 2);
+// Baseline neu aufnehmen: ./gradlew jmh perfBaseline
+tasks.register('perfGate', JavaExec) {
+    group = 'verification'
+    description = 'Compares build/reports/jmh/profile.json with perf/baseline.json; > 5 % regression fails the build (#3232).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PerformanceBudgetGate'
+    args 'compare', layout.buildDirectory.file('reports/jmh/profile.json').get().asFile.absolutePath,
+            file('perf/baseline.json').absolutePath
+    if (project.hasProperty('perfStrict')) {
+        args '--strict'
+    }
+}
+
+tasks.register('perfBaseline', JavaExec) {
+    group = 'verification'
+    description = 'Records build/reports/jmh/profile.json as the new perf/baseline.json (current machine only).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PerformanceBudgetGate'
+    args 'update', layout.buildDirectory.file('reports/jmh/profile.json').get().asFile.absolutePath,
+            file('perf/baseline.json').absolutePath
 }
 
 tasks.register('runStudio', JavaExec) {
@@ -377,6 +436,20 @@ tasks.register('fuzzDsl', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'de.swfdtf.tools.DslFuzzer'
     args(project.findProperty('fuzzSeconds')?.toString() ?: '600', project.findProperty('fuzzSeed')?.toString() ?: '3223')
+}
+
+// #3051: ./gradlew migrateTemplateProject -PtemplateProject=/pfad/zum/v1-projekt (legt <projekt>.backup-v1 an)
+tasks.register('migrateTemplateProject', JavaExec) {
+    group = 'kagayaki'
+    description = 'Migrates a v1 template project (template.vjava.json) to manifest v2 and current vJava syntax with backup (#3051).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.TemplateProjectMigrator'
+    doFirst {
+        if (!project.hasProperty('templateProject')) {
+            throw new GradleException('Usage: ./gradlew migrateTemplateProject -PtemplateProject=<dir>')
+        }
+        args = [file(project.property('templateProject').toString()).absolutePath]
+    }
 }
 
 tasks.register('validateAllTemplates', JavaExec) {

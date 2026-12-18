@@ -1,0 +1,37 @@
+{
+  "schema": "kagayaki.perf-baseline/v1",
+  "environment": "Mac OS X/aarch64/8 cores/java 21",
+  "thresholdPercent": 5.0,
+  "benchmarks": {
+    "de.swfdtf.tools.EngineHotPathBenchmark.audioMixing": {
+      "mode": "avgt",
+      "unit": "us/op",
+      "score": 113.96219641393554,
+      "allocBytesPerOp": 341.66417746031715
+    },
+    "de.swfdtf.tools.EngineHotPathBenchmark.batchBuild": {
+      "mode": "avgt",
+      "unit": "us/op",
+      "score": 40.69553873975823,
+      "allocBytesPerOp": 0.1177921856133451
+    },
+    "de.swfdtf.tools.EngineHotPathBenchmark.ecsIteration": {
+      "mode": "avgt",
+      "unit": "us/op",
+      "score": 10.604924775671664,
+      "allocBytesPerOp": 0.03067017280925045
+    },
+    "de.swfdtf.tools.EngineHotPathBenchmark.lexer": {
+      "mode": "avgt",
+      "unit": "us/op",
+      "score": 69.93496145559807,
+      "allocBytesPerOp": 140464.20462323327
+    },
+    "de.swfdtf.tools.EngineHotPathBenchmark.textShaping": {
+      "mode": "avgt",
+      "unit": "us/op",
+      "score": 111.98896844035046,
+      "allocBytesPerOp": 282124.86059473484
+    }
+  }
+}

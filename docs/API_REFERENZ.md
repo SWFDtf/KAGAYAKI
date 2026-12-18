@@ -81,6 +81,8 @@ Zentrale Engine-Fassade (verfügbar als `engine` in `@->{ ... }<<`-Java-Blöcken
 Unveränderliche Laufzeitkonfiguration als Java-`record`.
 
 ```java
+import java.nio.file.Path;
+
 public enum EngineMode { STUDIO_DUAL_WINDOW, STANDALONE_GAME }
 
 public record EngineConfig(
@@ -92,8 +94,10 @@ public record EngineConfig(
         boolean vsync,
         int targetFps,
         boolean smokeTest,
-        boolean headless
-)
+        boolean headless,
+        String vpakKey
+) {
+}
 ```
 * **Konstanten**: `DEFAULT_LOGICAL_WIDTH = 1920`, `DEFAULT_LOGICAL_HEIGHT = 1080`, `DEFAULT_TARGET_FPS = 120`.
 * **Fabrikmethoden & Abfragen**:
