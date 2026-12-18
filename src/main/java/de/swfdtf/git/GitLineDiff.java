@@ -260,7 +260,7 @@ public final class GitLineDiff {
      * Liefert für jede Zeile aus {@code a} den Index der zugeordneten Zeile in {@code b} oder {@code -1}
      * (Myers-LCS, monoton steigend).
      */
-    private static int[] matchLines(List<String> a, List<String> b) {
+    static int[] matchLines(List<String> a, List<String> b) {
         Map<String, Integer> ids = new HashMap<>();
         int[] x = new int[a.size()];
         int[] y = new int[b.size()];

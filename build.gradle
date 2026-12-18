@@ -299,6 +299,15 @@ tasks.named('check') {
 }
 
 // JMH-Lauf (nicht Teil von check, zu langsam): ./gradlew jmhBench [-PjmhArgs="RollingStateHasher -i 10"]
+// Plattform-Smoke-Test (#5447): headless Boot, Szene laden und Speichern; Gesamtbudget 60 s, Exitcode 1 bei Überschreitung.
+tasks.register('platformSmoke', JavaExec) {
+    group = 'verification'
+    description = 'Headless platform smoke test: boot, load scene, save within 60 s (#5447).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PlatformSmokeRunner'
+}
+
 tasks.register('jmhBench', JavaExec) {
     group = 'verification'
     description = 'Runs the JMH benchmarks from src/jmh/java and writes JSON results to build/reports/jmh/.'

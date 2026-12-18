@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [P1-Welle 56] git/tools: Merge-Editor, Diff-Viewer, Hunk-Staging, Importer-Versionierung, Headless-Import, Mod-SDK (#1236, #1237, #1238, #5631, #5646, #5846)
+
+* **git**: `GitMergeConflictEditor` (3→0 Konflikte, Datei stagebar, geprüft gegen git-CLI), `GitDiffViewer` + `GitSyntaxHighlighter` (5000 Zeilen in 4,68 ms, `compareAsync`), `GitHunkStager` (Hunk-/Zeilen-Stage, Unstage, Discard). **tools**: `GltfAssetImporter`/`PngAssetImporter` mit Importer-Version (Mass-Reimport nur glTF), `AssetImportCli` (`StudioCliRunner import --all --fail-on-warning`), `ModSdkExporter` (`StudioCliRunner mod-sdk`), `ImportProtocolModel`/`ImportProtocolPanel`, `PlatformSmokeRunner` + Task `platformSmoke` + CI-Job `platform-smoke`.
+* Offen: `#5447` (nur auf diesem macOS-Host ausgeführt; Linux/Windows und der CI-Lauf nicht verifiziert), `#5641` (Doppelklick erzeugt nur ein Anfrage-Objekt; Panel nicht im Studio, Asset-Inspector nicht angebunden).
+* Grenzen: Git-Werkzeuge nur auf Logik-/Modellebene, ohne Studio-Widget; kein Histogram-Diff (nur Myers), bei stark verschiedenen Dateien hoher Speicherbedarf; `#5631` "nächster Start" per neuer Pipeline-Instanz simuliert, kein Startup-Hook; `#5646` nur PNG und glTF, kein `kagayaki`-Binary; `#5846` Stubs handgeschrieben, nicht aus der Engine-API generiert.
+
+---
+
 ## [P1-Welle 55] tools/plugin: Anim-Notifies, Clip-Vorschau, Partikel-Editor, vJava-Formatter, IntelliJ-PSI, KIR-Pipeline (#4840, #4841, #4844, #5239, #5240, #5241, #5242, #5249, #5250, #5251)
 
 * **tools**: `VJavaFormatter`, `FormatterConfig` (`.vjavafmt.toml`), `FormatterCli` (`vjfmt`), `AnimNotifyTrack` + `AnimNotifyBlender`, `ClipPreviewViewport`, `ParticleEditorPanel`, `IrLowering`, `IrVerifier`, `IrInterpreter` (10 000 Programme, 0 Abweichungen gegen Bytecode). **plugin**: `VJavaPsiParser`, `VJavaParserDefinition`, Stub-Index `VJavaDeclarationIndex`, Offline-Schalter in `plugin/build.gradle.kts`.

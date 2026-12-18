@@ -14,6 +14,11 @@ Nicht-interaktive Git-CLI-Steuerung für das KAGAYAKI-Projekt und Studio-Automat
 | `GitController.CommandResult` | `record` | Unveränderliches Ergebnis einer Git-CLI-Ausführung mit `exitCode`, `stdout`, `stderr` und `success`-Flag. |
 | `GitRepositoryService` (+ `HashAlgorithm`, `ObjectType`, `GitObject`, `TreeEntry`, `IndexEntry`, `PersonIdent`, `CommitInfo`, `ChangeType`, `TreeChange`, `MergeOutcome`) | `final class` / `enum`s / `record`s | P0-Welle 23 (`#1226`): Pure-Java-Git-Kern: Repository-Erkennung (`.git`-Verzeichnis/-Datei), SHA-1/SHA-256-Objektformat, lose Objekte + Pack-Dateien (Index v2, `OFS_DELTA`/`REF_DELTA`), lose/gepackte Refs, Index DIRC v2/v3 lesen bzw. v2 schreiben, `stage`, `writeTreeFromIndex`, `commit`, `checkout`, `diffTrees`/`diffBlobs`, `mergeBase`, `mergeTrees` (3-Wege), `merge` (Fast-Forward oder Merge-Commit). Beleg: `GitRepositoryServiceTest` (Gegenprobe mit git-CLI). |
 | `GitLineDiff` (+ `Edit`, `MergeText`) | `final class` / `record`s | P0-Welle 23 (`#1226`): Myers-Zeilendiff (`diff`, `unified`), diff3-Drei-Wege-Merge mit Konfliktmarkern, bytegenaues `splitLines`/`join` (ISO-8859-1). |
+| `GitBlobs` | package-private `final class` | P1-Welle 56: gemeinsamer Leser für Dateiinhalte aus Arbeitsbaum, Index und Commits (`inWorkTree`, `inIndex`, `atRevision`) mit Pfadprüfung `checkPath` (keine absoluten Pfade, kein `..`, kein `.git`). |
+| `GitMergeConflictEditor` (+ `Chunk`, `Resolution`) | `final class` / `record` / `enum` | P1-Welle 56 (`#1236`): Modell des 3-Wege-Merge-Konflikt-Editors: Ours/Base/Theirs-Spalten, Resultat-Pane, `acceptLeft`/`acceptRight`/`acceptBoth`, `remainingConflicts`, `fromVersions`/`fromRevisions`/`fromMarkers` (Standard- und diff3-Marker), `stageResolved` (schreibt und stagt, ersetzt Konfliktstufen 1–3). Beleg: `GitMergeConflictEditorTest`. |
+| `GitDiffViewer` (+ `Source`, `SourceKind`, `RowKind`, `Range`, `DiffRow`, `Item`, `ItemKind`, `UnifiedKind`, `UnifiedLine`, `DiffModel`) | `final class` / `record`s / `enum`s | P1-Welle 56 (`#1237`): Side-by-Side- und Unified-Diff für Arbeitsbaum, Index und Commits; Wort-Highlighting innerhalb von Zeilen, einklappbare Kontextblöcke (`CONTEXT_LINES = 3`), asynchron per `compareAsync(Executor, …)`; Myers nach Abschneiden von Präfix/Suffix. Beleg: `GitDiffViewerTest`. |
+| `GitSyntaxHighlighter` (+ `Language`, `TokenType`, `Token`) | `final class` / `enum`s / `record` | P1-Welle 56 (`#1237`): zustandsbehaftetes Token-Highlighting (Schlüsselwörter, Strings, Kommentare inkl. Blockkommentare, Zahlen) für Java/vJava/GLSL und JSON. |
+| `GitHunkStager` (+ `Area`, `LineKind`, `HunkLine`, `Hunk`) | `final class` / `enum`s / `record`s | P1-Welle 56 (`#1238`): Hunk- und Zeilen-Staging direkt im Index (`stageHunk`/`stageLines`, `unstageHunk`/`unstageLines`, `discardHunk`/`discardLines`); Hunks aus `unstagedHunks`/`stagedHunks`, veraltete Hunks werden per Hash abgelehnt. Beleg: `GitHunkStagerTest`. |
 
 ## Öffentliche API-Signaturen
 
@@ -85,3 +90,38 @@ public final class GitLineDiff {                                   // OURS_LABEL
 ```
 - Nicht unterstützt: Index v4, Sparse-Index, Linked-Worktrees (`commondir`), Alternates, Pack-Schreiben, Hooks,
   Rename-Erkennung; `checkout` überschreibt lokale Änderungen verfolgter Dateien.
+
+### P1-Welle 56: Git-Panel (#1236, #1237, #1238)
+```java
+public final class GitMergeConflictEditor {
+    public enum Resolution { UNRESOLVED, OURS, THEIRS, BOTH }
+    public record Chunk(List<String> base, List<String> ours, List<String> theirs, List<String> merged, boolean conflict)
+    public static GitMergeConflictEditor fromVersions(List<String> base, List<String> ours, List<String> theirs)
+    public static GitMergeConflictEditor fromRevisions(GitRepositoryService svc, String base, String ours, String theirs, String path)
+    public static GitMergeConflictEditor fromMarkers(byte[] data)
+    public List<Chunk> chunks(); List<Integer> conflictIndices(); Resolution resolution(int i)
+    public void acceptLeft(int i); void acceptRight(int i); void acceptBoth(int i); void reopen(int i)
+    public int remainingConflicts(); int totalConflicts()
+    public List<String> oursLines(); List<String> baseLines(); List<String> theirsLines(); List<String> resultLines()
+    public byte[] resultBytes(); void stageResolved(GitRepositoryService svc, String path)
+    public static boolean hasMarkers(GitRepositoryService svc, String path)
+}
+public final class GitDiffViewer {                      // CONTEXT_LINES = 3
+    public record Source(SourceKind kind, String rev) { static Source workTree(); static Source index(); static Source revision(String rev) }
+    public record DiffRow(RowKind kind, int oldNo, int newNo, String oldText, String newText, List<Range> oldChanges, List<Range> newChanges)
+    public GitDiffViewer(GitRepositoryService svc)
+    public DiffModel compare(Source oldSource, Source newSource, String path)
+    public CompletableFuture<DiffModel> compareAsync(Executor executor, Source oldSource, Source newSource, String path)
+    public static DiffModel compareLines(List<String> oldLines, List<String> newLines, GitSyntaxHighlighter.Language language)
+    // DiffModel: rows(), changedRows(), collapsibleBlocks(), toggle(i), setAllExpanded(b), visibleItems(), unifiedLines(), oldTokens(), newTokens()
+}
+public final class GitSyntaxHighlighter { public static List<List<Token>> highlight(List<String> lines, Language language) }
+public final class GitHunkStager {
+    public GitHunkStager(GitRepositoryService svc)
+    public List<Hunk> unstagedHunks(String path); List<Hunk> stagedHunks(String path)
+    public void stageHunk(Hunk h); void stageLines(Hunk h, Set<Integer> ordinals)
+    public void unstageHunk(Hunk h); void unstageLines(Hunk h, Set<Integer> ordinals)
+    public void discardHunk(Hunk h); void discardLines(Hunk h, Set<Integer> ordinals)
+}
+```
+- Stand: reine Modell-/Logikschicht mit Tests; ein Studio-Widget (dreispaltiger Editor, Diff-Ansicht, Hunk-Buttons) ist noch nicht ins `StudioWindowController`-Layout eingebaut.

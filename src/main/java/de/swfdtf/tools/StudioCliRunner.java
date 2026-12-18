@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -58,6 +59,9 @@ public final class StudioCliRunner {
     public static int run(String[] args, PrintStream out, PrintStream err) {
         Objects.requireNonNull(out, "out must not be null");
         Objects.requireNonNull(err, "err must not be null");
+        if (args != null && args.length >= 1 && "import".equals(args[0].trim())) {
+            return AssetImportCli.run(Arrays.copyOfRange(args, 1, args.length), out, err);
+        }
         if (args == null || args.length < 2) {
             err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report"
                     + "|story-lint> <projectDir> [outputPath]");
@@ -74,6 +78,7 @@ public final class StudioCliRunner {
                 case "release-check" -> runReleaseCheck(projectDir, out, err);
                 case "html-report" -> runHtmlReport(projectDir, args, out, err);
                 case "story-lint" -> runStoryLint(projectDir, out);
+                case "mod-sdk" -> runModSdk(projectDir, args, out, err);
                 default -> {
                     err.println("Unknown Studio CLI command: " + cmd);
                     yield 2;
@@ -125,6 +130,17 @@ public final class StudioCliRunner {
             err.println("Preflight checks failed.");
             return 1;
         }
+        return 0;
+    }
+
+    private static int runModSdk(Path projectDir, String[] args, PrintStream out, PrintStream err)
+            throws IOException {
+        if (args.length < 3) {
+            err.println("Missing output directory for mod-sdk");
+            return 2;
+        }
+        ModSdkExporter.Result result = ModSdkExporter.export(projectDir, Path.of(args[2]).toAbsolutePath().normalize());
+        out.println("Mod SDK written to " + result.root() + " (" + result.files().size() + " files)");
         return 0;
     }
 

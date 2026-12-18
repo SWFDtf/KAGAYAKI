@@ -23,6 +23,17 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `AssetImportCli` | `final class` | Headless-Import `import --all [--fail-on-warning] [--project <dir>]` über `StudioCliRunner import` (`#5646`): importiert alle PNG/glTF-Quellen über `AssetImporter.execute`, Exit 0/1/2, Fehler `[ERROR]` und Warnungen `[WARN]` auf stderr, Quellen über 64 MiB abgelehnt. |
+| `AssetImportCli.Outcome` | `record` | Ergebnis eines Imports (`exitCode`, `assets`, `errors`, `warnings`, `protocol`). |
+| `PngAssetImporter` | `final class` | Importer `kagayaki.texture.png` (`#5646`): dekodiert über `PngImageCodec`, Artefakte `texture.rgba` und `texture.size`, defekte Dateien als `IllegalArgumentException`. |
+| `GltfAssetImporter` | `final class` | Importer `kagayaki.model.gltf` (`#5631`): reines glTF-2.0-JSON (GLB abgelehnt), Artefakt `model.summary`, Version `1` erhöht Reimporte nur für glTF-Assets. |
+| `ImportProtocolModel` | `final class` | Datenmodell des Import-Protokolls (`#5641`): Zeilen je Asset bzw. Warnung/Fehler, Schweregrad- und Pfadfilter, `activate(row)` liefert `InspectorRequest`. |
+| `ImportProtocolModel.Entry` / `Row` / `InspectorRequest` / `Severity` / `Filter` | `record` / `enum` | Protokolleintrag, sichtbare Zeile, Inspector-Anfrage, Schweregrad (`OK`, `WARNING`, `ERROR`) und Filter (`ALL`, `WARNINGS`, `ERRORS`). |
+| `ImportProtocolPanel` | `final class` | Studio-Widget (`UiNode`) für das Import-Protokoll (`#5641`): ein `TextWidget` je Zeile, Doppelklick (400 ms) auf Warnung/Fehler sendet eine Inspector-Anfrage. Noch nicht in das Studio-Layout eingehängt. |
+| `PlatformSmokeRunner` | `final class` | Headless-Smoke-Test (`#5447`, Gradle `platformSmoke`): Boot (Starterprojekt + Deskriptor), Szene laden (VJavaLinter ohne Fehler), Speichern (SaveManager-Slot zurücklesen); Gesamtbudget 60 s, Exit 1 bei Überschreitung. |
+| `PlatformSmokeRunner.Step` / `StepResult` / `Report` | `record` | Schritt (Name, Callable), Schrittergebnis und Gesamtbericht. |
+| `ModSdkExporter` | `final class` | Mod-SDK-Export `mod-sdk <projectDir> <outDir>` über `StudioCliRunner` (`#5846`): API-Stubs `de.swfdtf.modsdk` (`ModEntry`, `ModContext`), `schema/mod.schema.json`, Beispielmod `examples/hello-mod`, README; kein Spielquellcode. |
+| `ModSdkExporter.Result` | `record` | Wurzelpfad und relative Dateiliste eines SDK-Exports. |
 | `ProjectTemplateGenerator` | `final class` | Erzeugt vollständige, Lint-saubere KAGAYAKI-Starterprojekte (`project.vjava.json`, `main.vjava`, `ui/screens.vjava`, `tl/english/translations.vjava`) samt prozeduralen PNG- und WAV-Assets ohne `java.awt`. |
 | `VJavaLinter` | `final class` | Statischer Projekt- und Compiler-Validator für Entry-Label, `jump`/`call`/`menu`-Ziele, Label-Erreichbarkeit, `assets/`-Existenz, Sprecherdefinitionen und `@->{ ... }<<`-Java-21-Kompilierung. P1-Welle 12: zusätzlich Audio-Graph-Diagnosen (`AUDIO_GRAPH_CYCLE`, `STEM_DURATION_MISMATCH`, `STEM_SAMPLE_RATE_MISMATCH`, `MISSING_STEM_FILE`, `UNREACHABLE_MUSIC_STATE`, `#2049`) über `parser.VJavaAudioGraphAnalyzer` und statische ICU-Argumentprüfung (`ICU_SCHEMA_MISMATCH`, `ICU_SYNTAX_ERROR`, `#2628`) gegen die `default`-/`$`-Variablen. P1-Welle 36: `VJ-UI-101` (ERROR) für unbekannte StateStore-Pfade und Typfehler in `bind`/`twoWay`/`expr` von Screens (`#1829`, über `ui.UiDirectiveBinder`). |
 | `VJavaLinter.Severity` | `enum` | Schweregrad einer Lint-Diagnose (`ERROR`, `WARNING`). |
