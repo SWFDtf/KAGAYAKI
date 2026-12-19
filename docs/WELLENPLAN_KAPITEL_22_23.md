@@ -16,8 +16,8 @@ Entscheidungen (/grill-me 2026-12-18):
 | Welle | Prio | Agent A | Agent B | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | K-1 | P1 | `lsp`: `#5246`; `platform`: `#5429`, `#5430`, `#5431`, `#5432`, `#5435` | `platform`: `#5436`, `#5437`, `#5438`, `#5439`, `#5440`, `#5441` | teilweise (2 von 12 erledigt: #5246 #5429; Rest braucht Browser/Android/TeaVM/Windows/Wayland) |
-| K-2 | P1 | `platform`: `#5442`, `#5443`, `#5451` | `tools`: `#5243`, `#5244`, `#5447` | offen |
-| K-3 | P2 | `core`: `#5461`, `#5462`, `#5479`, `#5480`, `#5481`, `#5482` | `core`: `#5483`, `#5484`, `#5498`, `#5499`, `#5500`, `#5501` | offen |
+| K-2 | P1 | `platform`: `#5442`, `#5443`, `#5451` | `tools`: `#5243`, `#5244`, `#5447` | übersprungen (alle sechs brauchen Umgebung/Bibliothek; kein Agent gestartet) |
+| K-3 | P2 | `core`: `#5461`, `#5462`, `#5479`, `#5480`, `#5481`, `#5482` | `core`: `#5483`, `#5484`, `#5498`, `#5499`, `#5500`, `#5501` | teilweise (5 von 12 erledigt; offen #5479 #5481 #5482 #5483 #5498 #5499 #5501) |
 | K-4 | P2 | `core`: `#5502`, `#5511`; `parser`: `#5297`, `#5298`, `#5299`, `#5300` | `parser`: `#5301`, `#5302`, `#5303`; `lsp`: `#5252`, `#5253`, `#5254` | offen |
 | K-5 | P2 | `lsp`: `#5255`, `#5256`, `#5257`, `#5258`, `#5259`, `#5260` | `lsp`: `#5261`, `#5262`, `#5263`, `#5264`, `#5265`, `#5266` | offen |
 | K-6 | P2 | `lsp`: `#5267`, `#5268`, `#5269`, `#5270`, `#5271`, `#5272` | `lsp`: `#5273`, `#5274`, `#5275`, `#5276`, `#5277`, `#5278` | offen |
@@ -48,6 +48,10 @@ Entscheidungen (/grill-me 2026-12-18):
 | K-31 | P5 | `platform`: `#5617`, `#5618`, `#5619`, `#5621`; `tools`: `#5405`, `#5406` | `tools`: `#5407`, `#5408`, `#5409`, `#5412`, `#5413`, `#5415` | offen |
 | K-32 | P5 | `tools`: `#5416`, `#5417` | `tools`: `#5419`, `#5420` | offen |
 
+**Zusatzziel `#5621d` (Startbildschirm im Apple-Stil, 2026-12-19):** wird in Welle K-4 zusätzlich zu den 12 Zielen umgesetzt (Agent mit Sonnet). Konfiguration im Standalone per `.vjava`-`startup`-Block (Logo, Titel, Hintergrund, Mindestdauer, Ladebalken, Überspringen). Leitlinie: `docs/APPLE_STIL_LEITLINIE.md`; sie gilt ab jetzt im ZUSATZ jedes Agenten für neue UI-Ziele (bestehende UI bleibt unverändert).
+
 ## Sammelliste (Bibliotheks- und Werkzeugvorschläge)
 
 - **K-1:** TeaVM >= 0.11 (Apache-2.0, JSO-Interop) für `#5435`; Headless-Chromium über Playwright for Java (Apache-2.0) oder Selenium 4 (Apache-2.0) für `#5436`–`#5439` (Browser-Download nötig); Android SDK Platform 34/35 + Emulator-Image + Gradle-Plugin `com.android.application` (Apache-2.0) für `#5440`/`#5441`; Linux-CI-Job mit Weston und Xvfb für `#5431`; Windows-Host für `#5432`; zweiter Monitor plus Schnittstelle in `core`/`graphics` für `#5430`.
+- **K-2:** `#5442` iOS-AOT: GraalVM Native Image mit iOS-Target, Xcode-iOS-SDK/Simulator und Testgerät; `#5443` ANGLE (native Metal-Bibliothek, Lizenz BSD-3, Binärdistribution nötig); `#5451` `DisplayModeController` existiert samt Tests, das Kriterium verlangt Moduswechsel auf allen drei Desktop-OS (Windows/Linux-Host fehlt); `#5243` IntelliJ ≥ 2025.2 oder LSP4IJ (EPL-2.0); `#5244` VS Code, TypeScript, npm (`vscode-languageclient`, `@vscode/test-electron`); `#5447` CI-Job `platform-smoke` existiert in `.github/workflows/ci.yml`, der Beleg entsteht erst durch einen grünen Lauf auf GitHub (nach dem nächsten Push prüfen).
+- **K-3:** `glslangValidator` (glslang, BSD-3/Apache-2.0) für `#5481`; Mali-Emulation (Arm Mobile Studio Offline Compiler oder Mali-Gerät) für `#5482`; Energiemessgerät oder macOS `powermetrics` mit Messprotokoll für `#5479`; x86_64-Vergleichshost für `#5498`/`#5499`; Windows-Host für `#5501`; Anbindung von `TextureBudgetPolicy` an den Textur-Loader (`#5483`).

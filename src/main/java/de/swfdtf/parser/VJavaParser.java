@@ -1,5 +1,6 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.core.PlatformBlockFilter;
 import de.swfdtf.parser.VJavaAst.AfterTimerStatement;
 import de.swfdtf.parser.VJavaAst.AlwaysLayerEntry;
 import de.swfdtf.parser.VJavaAst.AnimStateStatement;
@@ -200,6 +201,22 @@ public final class VJavaParser {
         String preprocessed = MacroRegistry.preprocessSource(source);
         List<Token> tokens = VJavaLexer.tokenize(preprocessed, sf);
         return parse(filePath, tokens);
+    }
+
+    /**
+     * Wie {@link #parse(Path, String)}, wertet vorher alle {@code @platform(...) { ... }}-Blöcke für das Ziel aus
+     * ({@code #5461}); Blöcke fremder Ziele erreichen weder Parser noch Bytecode-Compiler.
+     *
+     * @param filePath path representing the script file
+     * @param source   raw {@code .vjava} script text
+     * @param targetId target id such as {@code web-wasm32}
+     * @return parsed {@link ScriptFileAst}
+     * @throws VJavaParseException if lexing or parsing fails
+     * @throws IllegalArgumentException if a {@code @platform} block is malformed
+     */
+    public static ScriptFileAst parse(Path filePath, String source, String targetId) {
+        Objects.requireNonNull(source, "source must not be null");
+        return parse(filePath, PlatformBlockFilter.filter(source, targetId));
     }
 
     /**

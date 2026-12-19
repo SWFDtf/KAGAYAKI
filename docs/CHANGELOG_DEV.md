@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Welle K-3] core/parser: @platform, Varianten, Auflösungsskalierung, Plattform-Config, Zeitquelle (#5461, #5462, #5480, #5484, #5500)
+
+* **core**: `PlatformBlockFilter` + `VJavaParser.parse(Path, String, String targetId)` (für `web-wasm32` enthält der Bytecode keine Desktop-only-Anweisungen), `VariantResolver` (`@mobile`/`@web`), `DynamicResolutionScaler` (GPU-Test: 13,5–14,3 ms bei Faktor 0,90–0,94), `PlatformConfigMerger`, `JumpSafeClock`; außerdem `IdleFrameThrottler` (GPU-Zeit ca. 99 % niedriger), `ShaderDialectTranslator`, `PrecisionQualifierInjector`, `TextureBudgetPolicy`, `StateHashDivergence`, `ScriptTextNormalizer`.
+* Offen: `#5479` (Energiemessgerät fehlt, GPU-Zeit nur Ersatz), `#5481` (`glslangValidator` fehlt; 82 von 84 Engine-Shadern übersetzbar, Stereo-Geometry- und `samplerBuffer`-Shader grundsätzlich nicht nach ES 300), `#5482` (keine Mali-Emulation, nur CPU-Simulation der FP16-Rundung), `#5483` (Policy nicht an den Textur-Loader angeschlossen), `#5498` (x86_64-Vergleichshost fehlt), `#5499` (keine goldenen Referenzdateien und kein CI-Gate), `#5501` (echte Parser-Fehlermeldungen unter Windows nicht geprüft).
+* Grenzen: `#5484` belegt nur den Merge der Effektivwerte, es gibt keinen `kagayaki.toml`-Parser für `[platform.*]`; `#5500` `JumpSafeClock` arbeitet über `LongSupplier` und ist nicht in den Frame-Timer verdrahtet; `#5480` UI-Faktor konstant 1,0 (kein UI-Text-Pfad), M3-GPU-Zeit schwankt stark (Warm-up, best-of-3).
+* Zusatz: Ziel `#5621d` (Startbildschirm im Apple-Stil) in `ZIELE.md` angelegt, Leitlinie `docs/APPLE_STIL_LEITLINIE.md` (gilt für alle neuen UI-Ziele); Umsetzung in Welle K-4.
+
+---
+
 ## [Kapitel-22/23-Welle K-1] lsp/platform: Warmstart-Index, macOS-Neustart (#5246, #5429)
 
 * **lsp**: `WorkspaceIndexSync` (Warmstart per Hash, `persist()`), `WorkspaceWatcher` (rekursiver `WatchService`), `VJavaLanguageServer.withIndexDirectory`; 5000 Dateien warm in 492 ms (kalt 657 ms), Tokenisierungszähler belegt, dass der Index greift (warm höchstens 1, kalt 5000). **platform**: `--smoke-test` ist nicht mehr vom macOS-Neustart ausgenommen (`java -jar --smoke-test` brach mit GLFW-Thread-Fehler ab), `MacOsDoubleClickLaunchGpuTest`; `GlfwPlatformSelector.configureForCurrentProcess()`, `Main.withLongPathSupport`.

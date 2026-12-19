@@ -39,7 +39,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaLexer` | `final class` | Zeilen- und einrückungsbewusster Lexer, der VN-Zeilen (`INDENT`/`DEDENT`/`LINE`) sauber von Java-Blöcken (`JAVA_BLOCK`) trennt. |
 | `VJavaLexer.TokenType` | `enum` | Token-Kategorien: `INDENT`, `DEDENT`, `LINE`, `JAVA_BLOCK`, `EOF`. |
 | `VJavaLexer.Token` | `final class` | Unveränderliches Token mit Typ, Quelldatei, Zeilennummer, Einrückungstiefe, Text, Java-Beschreibung und Java-Quellcode. |
-| `VJavaParser` | `final class` | Rekursiv-absteigender Parser, der `Token`-Listen in `ScriptFileAst` überführt. |
+| `VJavaParser` | `final class` | Rekursiv-absteigender Parser, der `Token`-Listen in `ScriptFileAst` überführt. `parse(Path, String, String targetId)` wertet vorher `@platform(...) { … }`-Blöcke über `core.PlatformBlockFilter` aus (Welle K-3, `#5461`). |
 | `ProjectScanner` | `final class` | Rekursiver Scanner für `**/*.vjava`, `project.vjava.json` und `assets/` mit deterministischer Sortierung und Last-Wins-Duplikatwarnungen. |
 | `VJavaCompileException` | `class` | Ausnahme bei Fehlern des In-Memory-Java-Compilers inklusive zeilen-gemappter `CompileDiagnostic`-Records und generiertem Quellcode. |
 | `VJavaCompileException.CompileDiagnostic` | `record` | Strukturierter Compiler-Diagnoseeintrag (`blockId`, `sourceFile`, `lineNumber`, `columnNumber`, `kind`, `message`). |
