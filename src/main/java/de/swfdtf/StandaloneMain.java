@@ -3,6 +3,7 @@ package de.swfdtf;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
+import de.swfdtf.platform.GlfwPlatformSelector;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
 import de.swfdtf.tools.VpatchTransaction;
 
@@ -31,7 +32,10 @@ public final class StandaloneMain {
             System.exit(relaunched.getAsInt());
             return;
         }
-        EngineConfig parsed = buildConfig(args);
+        if (!Main.isHeadless(args)) {
+            GlfwPlatformSelector.configureForCurrentProcess();
+        }
+        EngineConfig parsed = Main.withLongPathSupport(buildConfig(args));
         recoverInterruptedPatch(parsed.projectDir());
 
         try (EngineApplication app = new EngineApplication(parsed)) {

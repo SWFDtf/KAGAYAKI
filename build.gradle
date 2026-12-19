@@ -223,6 +223,9 @@ tasks.register('gpuTest', Test) {
     classpath = sourceSets.gpuTest.runtimeClasspath
     useJUnitPlatform()
     maxParallelForks = 1
+    // #5429: der Doppelklick-Start des echten JAR wird mit dem gebauten Standalone-JAR belegt.
+    dependsOn tasks.named('packageStandalone')
+    systemProperty 'kagayaki.standaloneJar', tasks.named('packageStandalone').get().archiveFile.get().asFile.absolutePath
     if (isMac) {
         jvmArgs '-XstartOnFirstThread'
     }

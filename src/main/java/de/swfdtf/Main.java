@@ -4,7 +4,9 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.platform.GlfwPlatformSelector;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
+import de.swfdtf.platform.WindowsLongPath;
 import de.swfdtf.tools.ProjectTemplateGenerator;
 import de.swfdtf.tools.ShowcaseBenchmarkSuite;
 
@@ -77,11 +79,32 @@ public final class Main {
             }
         }
 
-        EngineConfig parsed = buildConfig(args);
+        if (!isHeadless(args)) {
+            GlfwPlatformSelector.configureForCurrentProcess();
+        }
+        EngineConfig parsed = withLongPathSupport(buildConfig(args));
 
         try (EngineApplication app = new EngineApplication(parsed)) {
             app.run();
         }
+    }
+
+    /**
+     * Wendet die Windows-Langpfad-Normalisierung ({@code \\?\}-Präfix ab 260 Zeichen) auf das Projektverzeichnis an;
+     * auf anderen Systemen bleibt die Konfiguration unverändert ({@code #5432}).
+     *
+     * @param config Konfiguration
+     * @return Konfiguration mit E/A-tauglichem Projektpfad
+     */
+    static EngineConfig withLongPathSupport(EngineConfig config) {
+        if (config.projectDir() == null) {
+            return config;
+        }
+        return config.toBuilder().projectDir(WindowsLongPath.forIo(config.projectDir())).build();
+    }
+
+    static boolean isHeadless(String[] args) {
+        return args != null && java.util.Arrays.asList(args).contains("--headless");
     }
 
     static EngineConfig buildConfig(String[] args) {

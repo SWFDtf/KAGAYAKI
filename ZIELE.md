@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.224** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.562** offene Ziele (`[ ]`) (**641** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **4.560** offene Ziele (`[ ]`) (**643** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 154 | 21 | 175 |
-| `[P1]` | 631 | 121 | 752 |
+| `[P1]` | 633 | 119 | 752 |
 | `[P2]` | 853 | 1.560 | 2.413 |
 | `[P3]` | 24 | 1.300 | 1.324 |
 | `[P4]` | 0 | 1.040 | 1.040 |
 | `[P5]` | 0 | 520 | 520 |
-| **Summe** | **1.662** | **4.562** | **6.224** |
+| **Summe** | **1.664** | **4.560** | **6.224** |
 
 ## Legende
 
@@ -5447,7 +5447,7 @@
 - [ ] **#5243** `[P1]` `de.swfdtf.tools` — **IntelliJ-LSP-Client-Integration (`VJavaLspServerSupportProvider`):** Bindet den vJava-Language-Server über die IntelliJ-LSP-API an, inklusive Server-Start, Log-Konsole und Fallback auf native PSI-Features. *Akzeptanz:* Diagnosen und Vervollständigung des LSP erscheinen in IntelliJ ohne Doppelungen mit PSI-Inspektionen.
 - [ ] **#5244** `[P1]` `de.swfdtf.tools` — **VSCode-Erweiterung `kagayaki-vjava` (`vscode-extension`):** TypeScript-Erweiterung mit TextMate-Grammatik, Sprachkonfiguration, LSP-Client und gebündeltem Server-JAR. *Akzeptanz:* Erweiterung startet den Server in einem leeren VSCode und liefert Hover und Diagnosen für ein Beispielprojekt.
 - [x] **#5245** `[P1]` `de.swfdtf.lsp` — **Projektmodell und Modulauflösung (`WorkspaceModel`):** Liest `kagayaki.project`-Dateien, Quellwurzeln, Abhängigkeiten und Asset-Verzeichnisse und baut daraus den Analysegraphen. *Akzeptanz:* Änderung der Projektdatei aktualisiert die Modulauflösung ohne Server-Neustart.
-- [ ] **#5246** `[P1]` `de.swfdtf.lsp` — **Dateisystem-Beobachtung und Indexpersistenz (`IndexPersistence`):** Persistiert Symbol- und Referenzindex auf Disk und gleicht beim Start per Hash-Vergleich nur geänderte Dateien ab. *Akzeptanz:* Warmer Start eines 5000-Dateien-Projekts ist in unter 2 s bereit.
+- [x] **#5246** `[P1]` `de.swfdtf.lsp` — **Dateisystem-Beobachtung und Indexpersistenz (`IndexPersistence`):** Persistiert Symbol- und Referenzindex auf Disk und gleicht beim Start per Hash-Vergleich nur geänderte Dateien ab. *Akzeptanz:* Warmer Start eines 5000-Dateien-Projekts ist in unter 2 s bereit.
 - [x] **#5247** `[P1]` `de.swfdtf.parser` — **Fehlerwiederherstellung mit Synchronisationsmengen (`RecoveryStrategy`):** Panic-Mode-Recovery an Statement- und Block-Grenzen plus Token-Einfügung für fehlende Klammern und Doppelpunkte. *Akzeptanz:* Fehlende schließende Klammer erzeugt genau eine Diagnose statt Folgefehlern.
 - [x] **#5248** `[P1]` `de.swfdtf.parser` — **Präzise Quellpositions-Tabelle (`LineIndex`):** Effiziente Umrechnung zwischen Byte-Offset, UTF-16-Spalte und Zeile mit Unterstützung für CRLF und Surrogatpaare. *Akzeptanz:* Property-Test mit zufälligen Unicode-Texten bestätigt bijektive Umrechnung.
 - [x] **#5249** `[P1]` `de.swfdtf.tools` — **AST-zu-KIR-Lowering (`IrLowering`):** Senkt Kontrollfluss, `menu`-Konstrukte, Pattern-Matching und Coroutinen in KIR-Basisblöcke ab. *Akzeptanz:* Interpreter über KIR liefert für alle Testprogramme dasselbe Ergebnis wie der AST-Interpreter.
@@ -5635,7 +5635,7 @@
 - [x] **#5426** `[P0]` `de.swfdtf.tools` — **Ziel-Deskriptor `TargetTriple` für Cross-Builds:** Beschreibt Ziele wie `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32` und `android-arm64`, aus denen die Build-Pipeline Natives, Backends und Shader-Dialekt ableitet. *Akzeptanz:* `./gradlew buildTarget -Ptarget=web-wasm32` wählt ausschließlich Web-kompatible Module; Parser-Test deckt alle fünf Tripel ab.
 - [x] **#5427** `[P0]` `de.swfdtf.core` — **Invertierte Hauptschleife `FrameDriver`:** Ersetzt die blockierende `while`-Spielschleife durch einen callback-getriebenen Treiber, sodass `requestAnimationFrame`, `CADisplayLink` oder `Choreographer` den Takt vorgeben. *Akzeptanz:* Dieselbe Szene läuft unter Desktop-Loop und simuliertem rAF-Treiber mit identischer Logik-Tick-Anzahl nach 600 Frames.
 - [x] **#5428** `[P1]` `de.swfdtf.platform` — **Native-Bibliotheks-Extraktor `NativeLoader`:** Entpackt LWJGL-Natives passend zu OS und Architektur in ein versioniertes Benutzer-Cache-Verzeichnis und prüft sie per SHA-256 vor dem Laden. *Akzeptanz:* Manipulierte `.dylib` wird mit `NativeIntegrityException` abgewiesen; Zweitstart lädt ohne erneutes Entpacken.
-- [ ] **#5429** `[P1]` `de.swfdtf.platform` — **macOS-Main-Thread-Selbstneustart:** Erkennt fehlendes `-XstartOnFirstThread` auf macOS und startet die JVM transparent per `ProcessBuilder` mit korrektem Flag und identischen Argumenten neu. *Akzeptanz:* Start per Doppelklick auf das JAR öffnet das Studio auf macOS ohne GLFW-Thread-Fehler.
+- [x] **#5429** `[P1]` `de.swfdtf.platform` — **macOS-Main-Thread-Selbstneustart:** Erkennt fehlendes `-XstartOnFirstThread` auf macOS und startet die JVM transparent per `ProcessBuilder` mit korrektem Flag und identischen Argumenten neu. *Akzeptanz:* Start per Doppelklick auf das JAR öffnet das Studio auf macOS ohne GLFW-Thread-Fehler.
 - [ ] **#5430** `[P1]` `de.swfdtf.platform` — **Monitor-DPI-Verfolgung `DisplayScaleTracker`:** Wertet GLFW-Content-Scale-Callbacks pro Monitor aus und skaliert Framebuffer, UI und Schriftrasterung beim Verschieben zwischen Retina- und Standardmonitoren neu. *Akzeptanz:* Verschieben des Fensters zwischen 1x- und 2x-Monitor ändert die UI-Skalierung innerhalb eines Frames ohne Unschärfe.
 - [ ] **#5431** `[P1]` `de.swfdtf.platform` — **Wayland-Nativbetrieb mit X11-Rückfall:** Setzt den GLFW-Plattform-Hint bevorzugt auf Wayland, erkennt fehlende Compositor-Protokolle und fällt kontrolliert auf XWayland bzw. X11 zurück. *Akzeptanz:* CI-Lauf unter Weston und Xvfb startet beide Pfade; Log meldet das gewählte Backend eindeutig.
 - [ ] **#5432** `[P1]` `de.swfdtf.platform` — **Windows-Langpfad- und Unicode-Pfadunterstützung:** Normalisiert Pfade über `\\?\`-Präfix bei mehr als 260 Zeichen und testet Projektordner mit japanischen und Emoji-Namen auf Windows. *Akzeptanz:* `WindowsPathTest` öffnet ein Projekt unter `C:\ゲーム\…` mit 300 Zeichen Pfadlänge erfolgreich.

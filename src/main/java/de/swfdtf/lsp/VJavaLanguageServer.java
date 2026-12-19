@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -74,7 +75,9 @@ public final class VJavaLanguageServer {
     private final CodeActionProvider codeActions;
     private final FormattingProvider formatter = new FormattingProvider();
     private final Map<String, WorkspaceModel> models = new LinkedHashMap<>();
+    private final Map<String, WorkspaceIndexSync> syncs = new LinkedHashMap<>();
     private long symbolRevision;
+    private Path indexDirectory;
     private boolean resourceOperations;
     private boolean watchRegistration;
     private final Map<String, Integer> openDocuments = new LinkedHashMap<>();
@@ -110,6 +113,19 @@ public final class VJavaLanguageServer {
     }
 
     /**
+     * Aktiviert die persistente Indexablage ({@code #5246}): Symbol- und Referenzindex der Arbeitsbereiche werden in
+     * diesem Verzeichnis gehalten und beim nächsten Start per Hash-Vergleich nur für geänderte Dateien neu berechnet.
+     * Ohne Aufruf arbeitet der Server rein im Speicher.
+     *
+     * @param directory Verzeichnis für die Indexdateien
+     * @return dieser Server
+     */
+    public synchronized VJavaLanguageServer withIndexDirectory(Path directory) {
+        this.indexDirectory = directory;
+        return this;
+    }
+
+    /**
      * Startpunkt: {@code --stdio} (Standard), {@code --socket <port>} (lauscht auf Loopback und bedient einen
      * Client) oder {@code --connect <host>:<port>}.
      *
@@ -117,7 +133,8 @@ public final class VJavaLanguageServer {
      * @throws IOException bei Transportfehlern
      */
     public static void main(String[] args) throws IOException {
-        VJavaLanguageServer server = new VJavaLanguageServer();
+        VJavaLanguageServer server = new VJavaLanguageServer().withIndexDirectory(
+                Path.of(System.getProperty("user.home", "."), ".kagayaki", "lsp-index"));
         int code;
         if (args.length >= 2 && args[0].equals("--socket")) {
             try (ServerSocket ss = new ServerSocket(Integer.parseInt(args[1]), 1, InetAddress.getLoopbackAddress());
@@ -192,6 +209,17 @@ public final class VJavaLanguageServer {
      */
     public int run(LspTransport transport) throws IOException {
         connection = new JsonRpcConnection(transport.input(), transport.output());
+        try {
+            return serve();
+        } finally {
+            synchronized (this) {
+                syncs.values().forEach(WorkspaceIndexSync::close);
+                syncs.clear();
+            }
+        }
+    }
+
+    private int serve() throws IOException {
         while (true) {
             JsonRpcConnection.Message m = connection.read();
             if (m == null) {
@@ -361,6 +389,10 @@ public final class VJavaLanguageServer {
                     String uri = r.getAsJsonObject().get("uri").getAsString();
                     folders.removeIf(f -> f.uri().equals(uri));
                     models.remove(uri);
+                    WorkspaceIndexSync removed = syncs.remove(uri);
+                    if (removed != null) {
+                        removed.close();
+                    }
                 }
                 for (JsonElement a : event.getAsJsonArray("added")) {
                     addFolder(a.getAsJsonObject());
@@ -481,6 +513,59 @@ public final class VJavaLanguageServer {
         folders.add(new WorkspaceFolder(uri, name));
         if (!loadProject(uri)) {
             indexFolder(uri);
+        }
+        startIndexSync(uri);
+    }
+
+    private void startIndexSync(String uri) {
+        Path dir = folderPath(uri);
+        if (dir == null || !Files.isDirectory(dir)) {
+            return;
+        }
+        WorkspaceIndexSync old = syncs.remove(uri);
+        if (old != null) {
+            old.close();
+        }
+        WorkspaceIndexSync sync = new WorkspaceIndexSync(dir,
+                indexDirectory == null ? null : IndexPersistence.indexFileFor(indexDirectory, dir), db, index);
+        sync.warmStart();
+        if (!watchRegistration) {
+            sync.startWatching(changed -> onFilesChanged(uri, changed));
+        }
+        syncs.put(uri, sync);
+    }
+
+    /** Verarbeitet vom Server selbst beobachtete Dateiänderungen (nur ohne Client-seitige Beobachtung). */
+    private synchronized void onFilesChanged(String folderUri, Set<Path> changed) {
+        WorkspaceIndexSync sync = syncs.get(folderUri);
+        if (sync == null || state != State.RUNNING) {
+            return;
+        }
+        WorkspaceModel model = models.get(folderUri);
+        if (model != null) {
+            model.reload();
+        } else if (changed.contains(sync.root())) {
+            indexFolder(folderUri);
+        } else {
+            for (Path p : changed) {
+                if (p.toString().endsWith(".vjava") && !openDocuments.containsKey(p.toUri().toString())) {
+                    if (Files.isRegularFile(p)) {
+                        try {
+                            db.setFileText(p.toUri().toString(), Files.readString(p, StandardCharsets.UTF_8));
+                        } catch (IOException e) {
+                            db.removeFile(p.toUri().toString());
+                        }
+                    } else {
+                        db.removeFile(p.toUri().toString());
+                    }
+                }
+            }
+        }
+        sync.persist();
+        try {
+            publishAll();
+        } catch (IOException e) {
+            // Der Client ist weg; das Ende der Verbindung beendet die Schleife.
         }
     }
 

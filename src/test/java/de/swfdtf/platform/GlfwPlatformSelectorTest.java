@@ -175,6 +175,18 @@ class GlfwPlatformSelectorTest {
     }
 
     @Test
+    void configureForCurrentProcessChoosesBackendOfHostOperatingSystem() {
+        GlfwPlatformSelector.Selection s = GlfwPlatformSelector.configureForCurrentProcess();
+        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+        if (os.contains("mac")) {
+            assertEquals(GlfwPlatformSelector.Backend.COCOA, s.backend());
+        } else if (os.contains("win")) {
+            assertEquals(GlfwPlatformSelector.Backend.WIN32, s.backend());
+        }
+        assertTrue(s.logLine().startsWith("Fenster-Backend: "));
+    }
+
+    @Test
     void probeFailsOnClosedConnection() throws Exception {
         Path dir = Files.createTempDirectory("wl");
         Path socket = dir.resolve("wayland-test");

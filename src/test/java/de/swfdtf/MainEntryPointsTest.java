@@ -57,6 +57,20 @@ class MainEntryPointsTest {
     }
 
     @Test
+    void projectDirIsPassedThroughLongPathNormalizationUnchangedOffWindows(@TempDir Path tempDir) {
+        Path project = tempDir.resolve("ゲーム 🎮");
+        EngineConfig config = Main.withLongPathSupport(
+                Main.buildConfig(new String[]{"--project", project.toString(), "--headless"}));
+        if (java.io.File.separatorChar == '\\') {
+            assertEquals(de.swfdtf.platform.WindowsLongPath.forIo(project), config.projectDir());
+        } else {
+            assertEquals(project.normalize(), config.projectDir());
+        }
+        assertTrue(Main.isHeadless(new String[]{"--headless"}));
+        assertFalse(Main.isHeadless(new String[]{"--studio"}));
+    }
+
+    @Test
     void mainAndStandaloneSmokeTestRunCleanlyOnDefaultDemoProject() {
         Main.main(new String[]{"--smoke-test", "--headless"});
         StandaloneMain.main(new String[]{"--smoke-test", "--headless"});

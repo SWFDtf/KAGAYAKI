@@ -152,6 +152,26 @@ public final class GlfwPlatformSelector {
     }
 
     /**
+     * Wählt das Backend für den laufenden Prozess, protokolliert es auf {@code System.err} und setzt unter Linux den
+     * GLFW-Init-Hint {@code GLFW_PLATFORM}. Muss vor dem ersten {@code glfwInit} aufgerufen werden.
+     *
+     * @return gewählte Auswahl
+     */
+    public static Selection configureForCurrentProcess() {
+        String os = System.getProperty("os.name", "");
+        Selection selection = new GlfwPlatformSelector(new WaylandRegistryProbe(),
+                line -> System.err.println("[Platform] " + line)).select(os, System.getenv());
+        if (os.toLowerCase(Locale.ROOT).contains("linux")) {
+            try {
+                selection.applyTo(org.lwjgl.glfw.GLFW::glfwInitHint);
+            } catch (LinkageError e) {
+                System.err.println("[Platform] GLFW-Natives nicht ladbar, Plattform-Hint entfällt: " + e.getMessage());
+            }
+        }
+        return selection;
+    }
+
+    /**
      * Wählt das Backend und protokolliert die Entscheidung.
      *
      * @param osName {@code os.name}

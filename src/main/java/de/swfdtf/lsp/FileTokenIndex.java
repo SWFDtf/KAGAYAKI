@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Token-basierter Symbolindex einer vJava-Datei. Erfasst Deklarationen (Labels, Charaktere, Bilder, Definitionen,
@@ -56,10 +57,14 @@ final class FileTokenIndex {
     record Ref(String name, String role, int start, int line, int column, int length) {
     }
 
+    /** Zähler aller Tokenisierungen (Beleg, dass ein warmer Start keine Datei neu tokenisiert). */
+    private static final AtomicLong TOKENIZATIONS = new AtomicLong();
+
     private final String text;
-    private final String[] lines;
+    private String[] lines;
     private final List<Tok> tokens = new ArrayList<>();
     private final List<Tok> significant = new ArrayList<>();
+    private boolean tokenized;
     private final List<Decl> decls = new ArrayList<>();
     private final List<Ref> refs = new ArrayList<>();
     private final Map<Integer, Decl> declByStart = new HashMap<>();
@@ -73,6 +78,57 @@ final class FileTokenIndex {
      */
     FileTokenIndex(String text) {
         this.text = text;
+        ensureTokens();
+        collect();
+        buildLookups();
+    }
+
+    private FileTokenIndex(String text, List<Decl> restoredDecls, List<Ref> restoredRefs,
+                           Map<String, Integer> restoredCounts) {
+        this.text = text;
+        decls.addAll(restoredDecls);
+        refs.addAll(restoredRefs);
+        identCounts.putAll(restoredCounts);
+        buildLookups();
+    }
+
+    /**
+     * Stellt einen Index aus gespeicherten Ergebnissen her, ohne den Text zu tokenisieren. Die Tokenliste wird erst
+     * bei Bedarf ({@link #tokens()}, {@link #tokenAt(int)}) nachgeladen.
+     *
+     * @param text   Dokumenttext, zu dem die Ergebnisse gehören
+     * @param decls  gespeicherte Deklarationen
+     * @param refs   gespeicherte Verweise
+     * @param counts gespeicherte Bezeichner-Häufigkeiten
+     * @return wiederhergestellter Index
+     */
+    static FileTokenIndex restored(String text, List<Decl> decls, List<Ref> refs, Map<String, Integer> counts) {
+        return new FileTokenIndex(text, decls, refs, counts);
+    }
+
+    /**
+     * Liefert, wie oft seit Programmstart ein Dokumenttext tokenisiert wurde.
+     *
+     * @return Anzahl der Tokenisierungen
+     */
+    static long tokenizations() {
+        return TOKENIZATIONS.get();
+    }
+
+    private void buildLookups() {
+        for (Decl d : decls) {
+            declByStart.putIfAbsent(d.start(), d);
+        }
+        for (Ref r : refs) {
+            refByStart.put(r.start(), r);
+        }
+    }
+
+    private synchronized void ensureTokens() {
+        if (tokenized) {
+            return;
+        }
+        TOKENIZATIONS.incrementAndGet();
         this.lines = text.split("\n", -1);
         int off = 0;
         int line = 0;
@@ -97,13 +153,7 @@ final class FileTokenIndex {
             }
             off += s.length();
         }
-        collect();
-        for (Decl d : decls) {
-            declByStart.putIfAbsent(d.start(), d);
-        }
-        for (Ref r : refs) {
-            refByStart.put(r.start(), r);
-        }
+        tokenized = true;
     }
 
     /**
@@ -122,6 +172,7 @@ final class FileTokenIndex {
      * @return Zeilentext oder leer, wenn außerhalb
      */
     String line(int line) {
+        ensureTokens();
         if (line < 0 || line >= lines.length) {
             return "";
         }
@@ -134,6 +185,7 @@ final class FileTokenIndex {
      * @return Tokens in Dokumentreihenfolge
      */
     List<Tok> tokens() {
+        ensureTokens();
         return tokens;
     }
 
@@ -144,6 +196,7 @@ final class FileTokenIndex {
      * @return Token oder {@code null}
      */
     Tok tokenAt(int offset) {
+        ensureTokens();
         int lo = 0;
         int hi = tokens.size() - 1;
         while (lo <= hi) {

@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Welle K-1] lsp/platform: Warmstart-Index, macOS-Neustart (#5246, #5429)
+
+* **lsp**: `WorkspaceIndexSync` (Warmstart per Hash, `persist()`), `WorkspaceWatcher` (rekursiver `WatchService`), `VJavaLanguageServer.withIndexDirectory`; 5000 Dateien warm in 492 ms (kalt 657 ms), Tokenisierungszähler belegt, dass der Index greift (warm höchstens 1, kalt 5000). **platform**: `--smoke-test` ist nicht mehr vom macOS-Neustart ausgenommen (`java -jar --smoke-test` brach mit GLFW-Thread-Fehler ab), `MacOsDoubleClickLaunchGpuTest`; `GlfwPlatformSelector.configureForCurrentProcess()`, `Main.withLongPathSupport`.
+* Offen: `#5430` (`DisplayScaleTracker` nicht verdrahtet, `graphics` darf `platform` nicht importieren; kein zweiter Monitor), `#5431` (nur simulierter Compositor; echter Weston/Xvfb-CI-Job fehlt), `#5432` (echter Windows-Test fehlt), `#5435` (TeaVM fehlt), `#5436`/`#5437`/`#5440`/`#5441` (Browser bzw. Android-SDK fehlen), `#5438`/`#5439` (Java-Anteil grün, Browser-Beleg fehlt).
+* Grenzen: `#5429` per `java -jar` statt echtem Finder-Doppelklick belegt, ein Studio-JAR gibt es nicht; macOS-`WatchService` pollt nur etwa alle 10 s.
+
+---
+
 ## [P1-Welle 57] demo/docs: Zwergenmine, Spiegel-Bosskampf, Epilog-Router, Benchmark-Szenen, EBNF, ADRs (#3042, #3043, #3044, #3047, #3048, #3049, #3241, #3247)
 
 * **demo**: `MineDungeon`/`CrystalLightPuzzle` + Akt-2-Kapitel 05 (3 Ebenen, `lintDemoAkt2`), `MirrorBossEncounter` + Kapitel 06, `SnowWhiteEpilogueRouter` + Kapitel 07, `BenchSpriteInstancing` (1 Draw-Call, p99 1,02 ms auf M3), `BenchDynamicLighting2D` (Pass-Dauern getrennt in `ShowcaseBenchmarkSuite.gpuPassMs`), `BenchScriptCoroutineSwarm` (p99 1,00 ms); demo-`gpuTest` hängt in `-p demo check`. **docs**: `docs/VJAVA_EBNF.md` + `VJavaEbnfCoverageTest`, `docs/adr/0000-0005` + `AdrDocumentationTest`, `docs/MIGRATION_V1_V2.md`, `DocSandboxRunner`.

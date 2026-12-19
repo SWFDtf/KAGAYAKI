@@ -74,6 +74,20 @@ final class ProjectIndex {
     }
 
     /**
+     * Übernimmt einen aus der Indexpersistenz wiederhergestellten Datei-Index, sofern sein Text dem der Datenbank
+     * entspricht.
+     *
+     * @param uri   Dokument-URI
+     * @param index wiederhergestellter Datei-Index
+     */
+    synchronized void preload(String uri, FileTokenIndex index) {
+        String text = db.fileText(uri);
+        if (text != null && text.equals(index.text())) {
+            files.put(uri, index);
+        }
+    }
+
+    /**
      * Liefert alle Deklarationen eines Namens im Projekt.
      *
      * @param name Name

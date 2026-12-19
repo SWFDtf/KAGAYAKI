@@ -42,6 +42,9 @@ class MacOsMainThreadRelauncherTest {
                 Map.of("JAVA_STARTED_ON_FIRST_THREAD_4711", "1"), "a.jar", "a.jar"), args));
         assertFalse(MacOsMainThreadRelauncher.needsRestart(context("Mac OS X", List.of(), Map.of(), "a.jar", "a.jar"),
                 new String[]{"--smoke-test", "--headless"}));
+        // Ein Smoke-Test mit echtem GLFW-Fenster braucht den ersten Thread und startet daher neu.
+        assertTrue(MacOsMainThreadRelauncher.needsRestart(context("Mac OS X", List.of(), Map.of(), "a.jar", "a.jar"),
+                new String[]{"--smoke-test"}));
     }
 
     @Test

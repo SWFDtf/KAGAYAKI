@@ -20,7 +20,7 @@ import java.util.OptionalInt;
  * JVM per {@link ProcessBuilder} mit dem Flag, allen ursprünglichen JVM-Argumenten, demselben Klassenpfad
  * ({@code -jar} bzw. {@code -cp} + Hauptklasse) und den unveränderten Programmargumenten neu und liefert dessen
  * Exit-Code. Ein Systemproperty {@value #RELAUNCHED_PROPERTY} im Kind verhindert Schleifen; headless Läufe
- * ({@code --headless}, {@code --smoke-test}, {@code --benchmark-suite}) und {@value #SKIP_PROPERTY}{@code =true}
+ * ({@code --headless}, {@code --benchmark-suite}) und {@value #SKIP_PROPERTY}{@code =true}
  * starten nicht neu. Zustandslos, thread-sicher.</p>
  */
 public final class MacOsMainThreadRelauncher {
@@ -32,7 +32,7 @@ public final class MacOsMainThreadRelauncher {
     /** Wenn {@code true}, wird nie neu gestartet. */
     public static final String SKIP_PROPERTY = "kagayaki.noRelaunch";
 
-    private static final List<String> HEADLESS_ARGS = List.of("--headless", "--smoke-test", "--benchmark-suite");
+    private static final List<String> HEADLESS_ARGS = List.of("--headless", "--benchmark-suite");
 
     /**
      * Beschreibung des laufenden Prozesses (für Tests austauschbar).

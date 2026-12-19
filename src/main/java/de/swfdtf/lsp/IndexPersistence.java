@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -149,6 +151,43 @@ final class IndexPersistence {
             persisted = true;
         }
         return new Refresh(reused, reparsed, removed);
+    }
+
+    /**
+     * Liefert den Ort der Indexdatei eines Arbeitsbereichs: {@code <Basis>/<SHA-256(Wurzel)>.kidx}. Eine zentrale
+     * Basis hält die Projektordner frei von Indexdateien.
+     *
+     * @param baseDir Basisverzeichnis aller Indexdateien
+     * @param root    Wurzel des Arbeitsbereichs
+     * @return Pfad der Indexdatei
+     */
+    static Path indexFileFor(Path baseDir, Path root) {
+        String key = root.toAbsolutePath().normalize().toString();
+        StringBuilder hex = new StringBuilder();
+        for (byte b : sha256(key.getBytes(StandardCharsets.UTF_8))) {
+            hex.append(String.format("%02x", b));
+        }
+        return baseDir.resolve(hex.substring(0, 32) + ".kidx");
+    }
+
+    /**
+     * Stellt für jede Datei, deren Text weiterhin zum gespeicherten Hash passt, einen {@link FileTokenIndex} ohne
+     * Tokenisierung her.
+     *
+     * @param root   Wurzel des Arbeitsbereichs (wie bei {@link #refresh(Path)})
+     * @param textOf liefert den aktuellen Text zu einer Datei-URI oder {@code null}
+     * @param sink   nimmt URI und wiederhergestellten Index entgegen
+     */
+    void restoreInto(Path root, Function<String, String> textOf, BiConsumer<String, FileTokenIndex> sink) {
+        Path base = root.toAbsolutePath().normalize();
+        for (Map.Entry<String, Entry> e : entries.entrySet()) {
+            String uri = base.resolve(e.getKey()).toUri().toString();
+            String text = textOf.apply(uri);
+            if (text != null && Arrays.equals(e.getValue().hash(), sha256(text.getBytes(StandardCharsets.UTF_8)))) {
+                Entry v = e.getValue();
+                sink.accept(uri, FileTokenIndex.restored(text, v.decls(), v.refs(), v.identCounts()));
+            }
+        }
     }
 
     /**
