@@ -192,6 +192,103 @@ public final class MacroRegistry {
             return source;
         }
         MacroRegistry local = new MacroRegistry();
+        List<String> keptLines = local.collectDeclarations(source);
+
+        if (local.parameterizedMacros.isEmpty()) {
+            return source;
+        }
+
+        StringBuilder out = new StringBuilder(source.length());
+        for (int lineIdx = 0; lineIdx < keptLines.size(); lineIdx++) {
+            String line = keptLines.get(lineIdx);
+            int indent = countLeadingSpaces(line);
+            String indentStr = line.substring(0, indent);
+            String trimmed = line.substring(indent).trim();
+            if (local.calledMacro(trimmed).isPresent()) {
+                List<String> stages = local.expansionStages(trimmed);
+                String[] expLines = stages.get(stages.size() - 1).split("\n", -1);
+                for (String expLine : expLines) {
+                    if (!expLine.isBlank()) {
+                        out.append(indentStr).append(expLine);
+                    }
+                    out.append('\n');
+                }
+            } else {
+                out.append(line);
+                if (lineIdx < keptLines.size() - 1) {
+                    out.append('\n');
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Liest alle {@code macro name(a, b):}-Deklarationen eines Skripts.
+     *
+     * @param source {@code .vjava}-Quelltext
+     * @return Registry mit den Makros der Datei
+     */
+    public static MacroRegistry fromSource(String source) {
+        Objects.requireNonNull(source, "source must not be null");
+        MacroRegistry registry = new MacroRegistry();
+        registry.collectDeclarations(source);
+        return registry;
+    }
+
+    /**
+     * Liefert den Namen des Makros, das eine Zeile aufruft.
+     *
+     * @param line Zeile
+     * @return Name eines bekannten parametrisierten Makros oder leer
+     */
+    public synchronized Optional<String> calledMacro(String line) {
+        Matcher call = INVOCATION_PATTERN.matcher(line.strip());
+        return call.matches() && parameterizedMacros.containsKey(call.group(1))
+                ? Optional.of(call.group(1)) : Optional.empty();
+    }
+
+    /**
+     * Expandiert einen Aufruf schrittweise: Jede Stufe ersetzt alle Makroaufrufe der vorigen.
+     *
+     * @param callLine Aufrufzeile
+     * @return Stufe 0 ist der Aufruf, die letzte das vollständige Ergebnis
+     * @throws VJavaParseException bei zyklischen oder zu tief verschachtelten Makros
+     */
+    public List<String> expansionStages(String callLine) {
+        List<String> stages = new ArrayList<>();
+        String current = callLine.strip();
+        stages.add(current);
+        for (int depth = 0; ; depth++) {
+            List<String> next = new ArrayList<>();
+            boolean expanded = false;
+            for (String line : current.split("\n", -1)) {
+                Matcher call = INVOCATION_PATTERN.matcher(line.strip());
+                if (calledMacro(line).isPresent() && call.matches()) {
+                    expanded = true;
+                    String indent = line.substring(0, countLeadingSpaces(line));
+                    String body = expandParameterized(call.group(1), parseCommaArgs(call.group(2)));
+                    for (String bodyLine : body.split("\n", -1)) {
+                        next.add(bodyLine.isBlank() ? "" : indent + bodyLine);
+                    }
+                } else {
+                    next.add(line);
+                }
+            }
+            if (!expanded) {
+                return stages;
+            }
+            if (depth >= maxExpansionDepth) {
+                throw new VJavaParseException("<macro>", 0, "Macro expansion exceeded maximum depth ("
+                        + maxExpansionDepth + ") at '" + callLine.strip() + "'");
+            }
+            current = String.join("\n", next);
+            stages.add(current);
+        }
+    }
+
+    /** Registriert die Deklarationen und liefert die übrigen Zeilen. */
+    private List<String> collectDeclarations(String source) {
         String[] rawLines = source.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
         List<String> keptLines = new ArrayList<>(rawLines.length);
 
@@ -225,43 +322,14 @@ public final class MacroRegistry {
                         bodyLines.add(bLine.substring(strip));
                         i++;
                     }
-                    local.registerParameterized(macroName, params, String.join("\n", bodyLines));
+                    registerParameterized(macroName, params, String.join("\n", bodyLines));
                     continue;
                 }
             }
             keptLines.add(line);
             i++;
         }
-
-        if (local.parameterizedMacros.isEmpty()) {
-            return source;
-        }
-
-        StringBuilder out = new StringBuilder(source.length());
-        for (int lineIdx = 0; lineIdx < keptLines.size(); lineIdx++) {
-            String line = keptLines.get(lineIdx);
-            int indent = countLeadingSpaces(line);
-            String indentStr = line.substring(0, indent);
-            String trimmed = line.substring(indent).trim();
-            Matcher callMatcher = INVOCATION_PATTERN.matcher(trimmed);
-            if (callMatcher.matches() && local.parameterizedMacros.containsKey(callMatcher.group(1))) {
-                List<String> args = parseCommaArgs(callMatcher.group(2));
-                String expanded = local.expandParameterized(callMatcher.group(1), args);
-                String[] expLines = expanded.split("\n", -1);
-                for (String expLine : expLines) {
-                    if (!expLine.isBlank()) {
-                        out.append(indentStr).append(expLine);
-                    }
-                    out.append('\n');
-                }
-            } else {
-                out.append(line);
-                if (lineIdx < keptLines.size() - 1) {
-                    out.append('\n');
-                }
-            }
-        }
-        return out.toString();
+        return keptLines;
     }
 
     private static int countLeadingSpaces(String s) {

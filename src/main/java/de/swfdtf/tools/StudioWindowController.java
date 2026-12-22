@@ -15,6 +15,7 @@ import de.swfdtf.core.InputManager;
 import de.swfdtf.core.MultiClientLauncher;
 import de.swfdtf.core.PluginRegistry;
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.core.SafeAreaProvider;
 import de.swfdtf.core.StartupOverlay;
 import de.swfdtf.core.StudioBridge;
 import de.swfdtf.graphics.ColorBlindnessFilter;
@@ -42,6 +43,7 @@ import de.swfdtf.platform.SystemThemeProbe;
 import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.HBox;
@@ -218,6 +220,13 @@ public final class StudioWindowController implements StudioBridge {
     private TextWidget variablesListWidget;
     private TextWidget consoleLogWidget;
     private TextButton renderModeButton;
+    private final DeviceProfileLibrary deviceProfiles = DeviceProfileLibrary.builtin();
+    private TargetProfile targetProfile;
+    private TextButton targetProfileButton;
+    private TextWidget platformWarningsWidget;
+    private List<String> platformWarnings = List.of();
+    private int[] unsimulatedWindowSize;
+    private CompletableFuture<AdbDeployTask.Result> deviceRun;
 
     // Embedded Editor, Explorer & Asset Gallery (#0089, #0090, #0098, #0099)
     private TextInput codeEditorInput;
@@ -555,6 +564,7 @@ public final class StudioWindowController implements StudioBridge {
         flowGraphBox.setVisible(flowGraphVisible);
 
         lintCol.addChild(autoFixBtn);
+        lintCol.addChild(buildPlatformRow());
         lintCol.addChild(lintSummaryWidget);
         lintCol.addChild(lintIssuesBox);
         lintCol.addChild(flowGraphBox);
@@ -749,6 +759,16 @@ public final class StudioWindowController implements StudioBridge {
                 this::launchMultiClientTest));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "tools.irexplorer", "KIR-Explorer (Passes)", "Analysis", "", this::openIrExplorer));
+        for (TargetProfile profile : deviceProfiles.profiles()) {
+            commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                    "sim.profile." + profile.id(), "Zielprofil: " + profile.name(), "Simulator", "",
+                    () -> selectTargetProfile(profile.id())));
+        }
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "sim.profile.none", "Zielprofil: Ohne Simulation", "Simulator", "",
+                () -> selectTargetProfile(null)));
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "android.run", "Auf Gerät ausführen", "Android", "", this::runOnDevice));
     }
 
     /**
@@ -1263,7 +1283,147 @@ public final class StudioWindowController implements StudioBridge {
             this.lastScannedAst = null;
             this.lastLintReport = new VJavaLinter.LintReport(List.of(), 0, 0);
         }
+        if (targetProfile != null) {
+            updatePlatformWarnings();
+        }
         refreshInspectorTextViews();
+    }
+
+    private VBox buildPlatformRow() {
+        HBox row = new HBox();
+        row.setSpacing(8.0f);
+        row.setFillHeight(true);
+        row.setPreferredHeight(38.0f);
+        targetProfileButton = createToolbarButton("Zielprofil: Ohne Simulation", 360.0f, this::cycleTargetProfile);
+        row.addChild(targetProfileButton);
+        row.addChild(createToolbarButton("Auf Gerät ausführen", 220.0f, this::runOnDevice));
+        platformWarningsWidget = new TextWidget("");
+        platformWarningsWidget.setFontSize(14.0f).setColorHex(ThemePalette.TEXT_PRIMARY);
+        VBox box = new VBox();
+        box.setSpacing(6.0f).setFillWidth(true);
+        box.addChild(row);
+        box.addChild(platformWarningsWidget);
+        return box;
+    }
+
+    private void cycleTargetProfile() {
+        List<TargetProfile> profiles = deviceProfiles.profiles();
+        int next = targetProfile == null ? 0 : profiles.indexOf(targetProfile) + 1;
+        selectTargetProfile(next < profiles.size() ? profiles.get(next).id() : null);
+    }
+
+    /**
+     * Schaltet den Plattform-Simulator ({@code #5485}, {@code #5486}): Safe-Area und Fenstergröße des Spielfensters
+     * sowie die Warnungen im Studio ändern sich sofort.
+     *
+     * @param id Profil-ID der {@link DeviceProfileLibrary} oder {@code null} für keine Simulation
+     * @throws IllegalArgumentException bei unbekannter ID
+     */
+    public void selectTargetProfile(String id) {
+        TargetProfile previous = targetProfile;
+        targetProfile = id == null ? null : deviceProfiles.find(id)
+                .orElseThrow(() -> new IllegalArgumentException("Unbekanntes Profil: " + id));
+        if (targetProfile == null && previous == null) {
+            return;
+        }
+        SafeAreaProvider safeArea = targetProfile == null
+                ? new SafeAreaProvider(SafeAreaProvider.DESKTOP_1080P)
+                : PlatformSimulator.safeArea(targetProfile);
+        api.registerService(SafeAreaProvider.class, safeArea);
+        ScreenManager screens = api.getService(ScreenManager.class);
+        if (screens != null) {
+            for (Screen screen : screens.getVisibleScreensSorted()) {
+                if (screen instanceof AdvDialogueScreen adv) {
+                    adv.applySafeArea(safeArea);
+                }
+            }
+        }
+        resizeGameWindow(previous);
+        targetProfileButton.setText("Zielprofil: "
+                + (targetProfile == null ? "Ohne Simulation" : targetProfile.name()));
+        updatePlatformWarnings();
+        layoutWorkspace();
+    }
+
+    private void resizeGameWindow(TargetProfile previous) {
+        if (gameWindowHandle == 0L) {
+            return;
+        }
+        if (previous == null) {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                IntBuffer width = stack.mallocInt(1);
+                IntBuffer height = stack.mallocInt(1);
+                GLFW.glfwGetWindowSize(gameWindowHandle, width, height);
+                unsimulatedWindowSize = new int[] {width.get(0), height.get(0)};
+            }
+        }
+        int[] size = targetProfile == null
+                ? unsimulatedWindowSize
+                : PlatformSimulator.windowSize(targetProfile, 1280, 800);
+        GLFW.glfwSetWindowSize(gameWindowHandle, size[0], size[1]);
+    }
+
+    private void updatePlatformWarnings() {
+        if (targetProfile == null) {
+            platformWarnings = List.of();
+            platformWarningsWidget.setText("");
+            return;
+        }
+        platformWarnings = PlatformSimulator.analyze(targetProfile, lastScannedAst, getActiveProjectRoot());
+        StringBuilder text = new StringBuilder().append(targetProfile.width()).append('×')
+                .append(targetProfile.height()).append(", ").append(targetProfile.dpi()).append(" dpi, Texturen bis ")
+                .append(targetProfile.textureLimit()).append(" px");
+        for (String warning : platformWarnings) {
+            text.append('\n').append(warning);
+            api.getLogger().warn("Simulator", warning);
+        }
+        platformWarningsWidget.setText(text.toString());
+    }
+
+    /**
+     * Warnungen des aktiven Zielprofils.
+     *
+     * @return Warnungen; leer ohne Simulation
+     */
+    public List<String> getPlatformWarnings() {
+        return platformWarnings;
+    }
+
+    /**
+     * Text, den der Simulator im Studio anzeigt.
+     *
+     * @return Anzeigetext
+     */
+    public String getPlatformStatusText() {
+        return platformWarningsWidget == null ? "" : platformWarningsWidget.getText();
+    }
+
+    /**
+     * „Auf Gerät ausführen“ ({@code #5487}): installiert und startet das Debug-APK im Hintergrund.
+     *
+     * @return Ergebnis, sobald ADB fertig ist
+     */
+    public CompletableFuture<AdbDeployTask.Result> runOnDevice() {
+        if (deviceRun != null && !deviceRun.isDone()) {
+            return deviceRun;
+        }
+        Path projectRoot = getActiveProjectRoot();
+        api.getLogger().info("Android", "Bereitstellung gestartet…");
+        deviceRun = CompletableFuture.supplyAsync(() -> {
+            AdbDeployTask.Result result;
+            try {
+                result = AdbDeployTask.fromProject(projectRoot, AdbDeployTask.defaultAdb()).run();
+            } catch (IOException | IllegalArgumentException ex) {
+                result = new AdbDeployTask.Result(false, "", ex.getMessage(), 0L);
+            }
+            if (result.success()) {
+                api.getLogger().info("Android", result.message());
+            } else {
+                api.getLogger().warn("Android", result.message());
+            }
+            return result;
+        });
+        return deviceRun;
     }
 
     /** Refreshes the inspector text widgets from current AST, lint, and runtime state. */

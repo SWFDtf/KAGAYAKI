@@ -22,6 +22,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `VJavaAst` | `final class` | Unveränderliches AST-Modell für `.vjava`-Skripte (`Statement`-Hierarchie, Deklarationen, `ScriptFileAst`, `ProjectAst`). |
+| `LanguageEdition` | `enum` | Welle K-14 (`#5335`): Sprachversions-Edition einer `.vjava`-Datei aus dem Kopf (`// vJava-Edition: 1.1`); Edition `V1_1` ist der heutige Sprachstand, unbekannte Editionen werden mit `VJavaParseException` abgelehnt. `parse(Path, String)` parst editionsbewusst. |
 | `VJavaAst.Statement` | `sealed interface` | Gemeinsamer Vertrag aller ausführbaren Statements innerhalb von Labels, `if`-Zweigen und `menu`-Optionen (27 Record-Varianten). |
 | `VJavaAst.JavaBlockNode` | `record` | Eingebetteter nativer Java-Block (`@->{ ... }<<`) mit eindeutiger `id`, optionaler `description`, `code`, `sourceFile` und `lineNumber`. |
 | `VJavaAst.HostCommandStatement` | `record` | Host-Befehl `vfx.<befehl>(...)` mit unausgewerteten Argumenttexten (`#4848`). |
@@ -47,6 +48,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `JavaBlockCompiler` | `final class` | In-Memory-Java-21-Compiler; sammelt Imports, benutzerdefinierte Klassen/Typen (`VJavaUserTypes`) und Snippet-Klassen (`VJavaSnippet_<i>`). |
 | `JavaBlockCompiler.CompiledProjectBlocks` | `final class` | Registry aller kompilierten `VJavaExecutable`-Instanzen und des zugehörigen In-Memory-`ClassLoader` inklusive `loadUserType`/`findUserType`. |
 | `ConditionEvaluator` | `final class` | Rekursiv-absteigender Ausdrucks- und Bedingungs-Evaluator für Arithmetik, Vergleiche, Logik, Ternär-Operator, Reflexions-/Getter-Zugriff, Indexierung und Methodenaufrufe. Index außerhalb des Bereichs (Liste/String/Array) → `IllegalArgumentException` statt roher `IndexOutOfBoundsException` (P0-Welle 22, Fuzzing-Fund `#3223`). |
+| `MemberAccess` | `final class` (paketintern) | Reflexions-Zugriffsprüfungen (Module, `trySetAccessible`) für `ConditionEvaluator`; der Web-Build ersetzt die Klasse (`#5435`). |
 | `ScriptRuntime` | `final class` | Nicht-blockierende State-Machine-Skript-Laufzeit mit Dialogue/Menu/Input/Pause-Zuständen, ATL-/Scene-/`LayeredImage`-Anbindung (`SceneController.setStateContext` & `registerLayeredImage`), Audio-Bridge, Live-Lokalisierung (`LocalizationManager`), M4-Snapshot-Hooks und `SaveSlotData.SavedScriptPosition`-Serialisierung. |
 | `ScriptRuntime.Status` | `enum` | Laufzeitzustände: `READY`, `WAITING_DIALOGUE`, `WAITING_MENU`, `WAITING_INPUT`, `PAUSING`, `ENDED`. |
 | `ScriptRuntime.DialoguePrompt` | `record` | Aktive Dialogzeile während `WAITING_DIALOGUE` inklusive `lineId`, interpoliertem Text, Voice-Pfad, `alreadyRead` und `nvlMode`. |
@@ -58,7 +60,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `ScriptProfiler` | `final class` | Laufzeit-Profiler für Label-/Statement-Ausführungszeiten (`LabelProfile`, Hit-Counts, `hottestLabel()`, `topLabels(int)`, Bericht). |
 | `WatchpointEvent` | `record` | Unveränderliches Änderungsereignis für überwachte `StateStore`-Schlüssel (`previousOptional()`, `newOptional()`). |
 | `VariableWatchpointManager` | `final class` | Überwacht `StateStore`-Variablen auf Änderungen oder Bedingungserfüllung (`watchKey`, `watchWhen`, `checkAll`) inklusive Historie. |
-| `MacroRegistry` | `final class` | Text-Makro-Registry (`{{macro}}`) mit Zyklus-/Tiefenprüfung (`IllegalStateException`) und `Optional`-Lookup. |
+| `MacroRegistry` | `final class` | Text-Makro-Registry (`{{macro}}`) mit Zyklus-/Tiefenprüfung (`IllegalStateException`) und `Optional`-Lookup. Blockmakros `macro name(a):` expandieren seit Welle K-15 (`#5323`) auch verschachtelt (`fromSource`, `calledMacro`, `expansionStages`; Zyklus ⇒ `VJavaParseException`). |
 | `TypeSafeStateView` | `final class` | Typsichere Lese-Fassade über `StateStore` mit `Optional<String|Integer|Long|Double|Boolean|BigDecimal|T>`-Methoden. |
 | `VJavaLocalizationBridge` | `final class` | Brücke zwischen `VJavaAst.ProjectAst` und dem AST-freien `LocalizationManager` (`indexProject`, `toTranslationBlocks`, `extractTranslationTemplate`). |
 | `HotReloadWatcher` | `final class` | Nicht-blockierender Polling-Dateiwächter für `**/*.vjava` und `project.vjava.json` (`ReloadDelta` mit `added`/`modified`/`deleted`). |
@@ -126,6 +128,10 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `TextMateGrammarEmitter` | `final class` | Welle K-4 (`#5298`): `emit(ungram)` liefert `vjava.tmLanguage.json`; `embedLanguages` ergänzt Interpolation, Inline-Tags, Hex-Farben, Java- (`source.java`) und GLSL-Einbettung (`source.glsl`) und wird von `VJavaGrammarCodegen` aufgerufen. Test-Engine: `TextMateTestTokenizer` (src/test), Beispiele unter `src/test/resources/de/swfdtf/parser/textmate`. |
 | `DocCommentParser` (+ `DocComment`) | `final class` / `record` | Welle K-4 (`#5301`): parst `///`-Zeilen zu Fließtext, `@param`-Einträgen, `@returns` und Querverweisen `[[name]]`; `toMarkdown(linkFor)` setzt aufgelöste Verweise als Links, unbekannte bleiben Text. |
 | `GrammarFuzzer` | `final class` | Welle K-4 (`#5303`): erzeugt vJava-Programme aus den `ebnf`-Regeln der Referenz (`fromEbnf(text)`, `program(seed)`, `ruleNames()`); Ableitung mit Längen- und Tiefengrenze, danach beschädigte Varianten je Seed; reproduzierbar über den Seed. |
+| `PrattExpressionParser` (+ `Expr`, `Operator`, `Assoc`) | `final class` | Welle K-14 (`#5331`): Pratt-Parser mit Präzedenztabelle wie `ConditionEvaluator`, eigene Infix-/Präfix-Operatoren registrierbar. |
+| `LayoutResolver` (+ `Kind`, `LayoutToken`, `Result`) | `final class` | Welle K-14 (`#5332`): Offside-Regel mit virtuellen `INDENT`/`DEDENT`; genau eine Diagnose `MIXED_INDENTATION` bei gemischten Tabs/Leerzeichen. |
+| `SyntaxExtensionRegistry` (+ `Match`) | `final class` | Welle K-14 (`#5333`): deklarative Plugin-Statements (`quest start {name:string}`) als `HostCommandStatement`; von Parser, Formatter und semantischen Token genutzt (`global()`). |
+| `ExpectedTokenReporter` (+ `Report`) | `final class` | Welle K-14 (`#5334`): Fehlermeldungen mit Erwartung und Korrekturvorschlag (fehlendes `:`, vertipptes Schlüsselwort). |
 
 ## Öffentliche API-Signaturen
 

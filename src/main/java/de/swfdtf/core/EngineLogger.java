@@ -11,7 +11,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 /**
@@ -75,7 +74,7 @@ public final class EngineLogger {
 
     private final int capacity;
     private final ArrayDeque<LogEntry> buffer;
-    private final ReentrantLock bufferLock = new ReentrantLock();
+    private final Object bufferLock = new Object();
     private final CopyOnWriteArrayList<Consumer<LogEntry>> listeners = new CopyOnWriteArrayList<>();
 
     private volatile Level minimumLevel = Level.DEBUG;
@@ -118,14 +117,11 @@ public final class EngineLogger {
         String normalizedMessage = message != null ? message : "";
         LogEntry entry = new LogEntry(Instant.now(), level, normalizedCategory, normalizedMessage);
 
-        bufferLock.lock();
-        try {
+        synchronized (bufferLock) {
             if (buffer.size() >= capacity) {
                 buffer.pollFirst();
             }
             buffer.addLast(entry);
-        } finally {
-            bufferLock.unlock();
         }
 
         if (consoleOutputEnabled) {
@@ -275,8 +271,7 @@ public final class EngineLogger {
         if (max <= 0) {
             return List.of();
         }
-        bufferLock.lock();
-        try {
+        synchronized (bufferLock) {
             int count = Math.min(max, buffer.size());
             if (count == 0) {
                 return List.of();
@@ -291,8 +286,6 @@ public final class EngineLogger {
                 index++;
             }
             return Collections.unmodifiableList(result);
-        } finally {
-            bufferLock.unlock();
         }
     }
 
@@ -300,11 +293,8 @@ public final class EngineLogger {
      * Clears all buffered log entries.
      */
     public void clear() {
-        bufferLock.lock();
-        try {
+        synchronized (bufferLock) {
             buffer.clear();
-        } finally {
-            bufferLock.unlock();
         }
     }
 
@@ -314,11 +304,8 @@ public final class EngineLogger {
      * @return current buffer size
      */
     public int size() {
-        bufferLock.lock();
-        try {
+        synchronized (bufferLock) {
             return buffer.size();
-        } finally {
-            bufferLock.unlock();
         }
     }
 

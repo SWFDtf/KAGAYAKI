@@ -136,6 +136,10 @@ public final class VJavaParser {
 
     private static final Pattern SCREEN_BINDING_LINE =
             Pattern.compile("^([a-z_]+)\\s*:\\s*((?:bind|twoWay|expr)\\s*[(:].*)$");
+    private static final List<String> STATEMENT_KEYWORDS = List.of("scene", "show", "hide", "with", "play", "queue",
+            "stop", "voice", "nvl", "window", "pause", "preload", "jump", "call", "return", "input", "if", "menu",
+            "pass");
+
     private static final Set<String> SCREEN_TEXT_WIDGETS = Set.of("text", "label", "textbutton", "button");
 
     private static final Set<String> SCREEN_WIDGET_KEYWORDS = Set.of(
@@ -1471,12 +1475,20 @@ public final class VJavaParser {
                     case "elif", "else" -> throw error(curr, "Orphaned '" + keyword + "' without preceding 'if'");
                     case "menu" -> statements.add(parseMenuStatement(curr));
                     default -> {
+                        var extension = SyntaxExtensionRegistry.global().match(text);
+                        if (extension.isPresent()) {
+                            var match = extension.get();
+                            statements.add(new VJavaAst.HostCommandStatement(match.namespace(), match.command(),
+                                    match.arguments(), curr.sourceFile(), curr.lineNumber()));
+                            break;
+                        }
                         // Speaker dialogue: <speakerId> "<text>" [with <transition>]
                         String remainder = text.substring(keyword.length()).trim();
                         if (remainder.startsWith("\"")) {
                             statements.add(parseSayStatement(keyword, remainder, curr));
                         } else {
-                            throw error(curr, "Unknown statement: '" + text + "'");
+                            throw error(curr,
+                                    ExpectedTokenReporter.unknownStatement(text, STATEMENT_KEYWORDS).message());
                         }
                     }
                 }
@@ -3467,7 +3479,7 @@ public final class VJavaParser {
 
     private String stripRequiredColon(String text, Token token) {
         if (!endsWithColonOutsideQuotes(text)) {
-            throw error(token, "Expected ':' at end of line: " + token.text());
+            throw error(token, ExpectedTokenReporter.missingAtEndOfLine(token.text(), ":").message());
         }
         return text.substring(0, text.length() - 1).trim();
     }

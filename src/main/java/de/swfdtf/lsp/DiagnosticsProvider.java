@@ -2,6 +2,8 @@ package de.swfdtf.lsp;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import de.swfdtf.parser.LayoutResolver;
+import de.swfdtf.parser.VJavaDiagnostic;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,7 @@ final class DiagnosticsProvider {
     private final ProjectIndex index;
     private final Predicate<String> assetExists;
     private AssetLinkProvider assetLinks;
+    private WritingAssistance writing;
 
     /**
      * Erzeugt den Provider.
@@ -31,6 +34,15 @@ final class DiagnosticsProvider {
         this.db = db;
         this.index = index;
         this.assetExists = assetExists;
+    }
+
+    /**
+     * Schaltet die Schreibhilfen für Dialoge zu ({@code #5318}–{@code #5320}).
+     *
+     * @param assistance Rechtschreib-, Stil- und Stimmhinweise
+     */
+    void writing(WritingAssistance assistance) {
+        this.writing = assistance;
     }
 
     /**
@@ -62,8 +74,19 @@ final class DiagnosticsProvider {
         if (assetLinks != null && db.fileText(uri) != null) {
             out.addAll(assetLinks.warnings(uri));
         }
+        if (db.fileText(uri) != null) {
+            for (VJavaDiagnostic d : LayoutResolver.resolve(db.fileText(uri), uri).diagnostics()) {
+                if (d.code() == VJavaDiagnostic.Code.MIXED_INDENTATION) {
+                    out.add(new AnalysisDatabase.Diagnostic(AnalysisDatabase.Severity.WARNING, d.code().name(),
+                            d.message(), d.line(), d.column()));
+                }
+            }
+        }
         out.addAll(AssetReferenceChecker.check(db, uri));
         out.addAll(LocalizationLinter.diagnostics(db, uri));
+        if (writing != null) {
+            out.addAll(writing.diagnostics(uri));
+        }
         return out;
     }
 
@@ -110,7 +133,11 @@ final class DiagnosticsProvider {
             range.add("start", position(line, Math.min(col, lineLength)));
             range.add("end", position(line, Math.max(lineLength, col)));
             o.add("range", range);
-            o.addProperty("severity", d.severity() == AnalysisDatabase.Severity.ERROR ? 1 : 2);
+            o.addProperty("severity", switch (d.severity()) {
+                case ERROR -> 1;
+                case WARNING -> 2;
+                case HINT -> 4;
+            });
             o.addProperty("code", d.code());
             o.addProperty("source", "vjava");
             o.addProperty("message", d.message());

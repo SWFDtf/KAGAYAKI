@@ -260,6 +260,24 @@ public final class Framebuffer {
         }
     }
 
+    /**
+     * Stellt das FBO nach einem Kontextverlust im aktuellen Kontext neu her ({@code #5560}). Die alten Namen
+     * werden verworfen, nicht gelöscht (sie gehörten dem zerstörten Kontext).
+     */
+    public void restoreAfterContextLoss() {
+        forgetContextResources();
+        init();
+    }
+
+    /** Verwirft die GL-Namen ohne GL-Aufrufe ({@code #5560}). */
+    public void forgetContextResources() {
+        if (textureId != 0) {
+            VramTracker.global().release(VramTracker.Kind.TEXTURE, textureId);
+        }
+        fboId = 0;
+        textureId = 0;
+    }
+
     private static void validateDimensions(int width, int height) {
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException(

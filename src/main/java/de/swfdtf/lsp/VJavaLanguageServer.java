@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import de.swfdtf.parser.MacroRegistry;
 import de.swfdtf.parser.VJavaSyntaxTree;
 
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -67,6 +69,8 @@ public final class VJavaLanguageServer {
     private final DocumentStore docs = new DocumentStore();
     private final ProjectIndex index;
     private final DiagnosticsProvider diagnostics;
+    private final NotebookDocumentSync notebooks = new NotebookDocumentSync();
+    private final LspTraceRecorder trace = new LspTraceRecorder();
     private final CompletionEngine completion;
     private final AutoImportCompletion autoImport;
     private final EmbeddedJavaDelegate javaBlocks = new EmbeddedJavaDelegate();
@@ -100,6 +104,9 @@ public final class VJavaLanguageServer {
     private boolean shutdownRequested;
     private boolean initializedNotified;
     private final LspSettings settings = new LspSettings();
+    private final VirtualDocumentProvider virtualDocuments;
+    private boolean showDocumentSupport;
+    private int serverRequestId = 1;
     private boolean hierarchicalSymbols;
     private boolean diagnosticVersions;
     private boolean snippetSupport;
@@ -137,6 +144,8 @@ public final class VJavaLanguageServer {
         this.occurrences = new OccurrenceHighlighter(db);
         this.assetLinks = new AssetLinkProvider(db, this::resolveAsset);
         this.diagnostics.assetLinks(assetLinks);
+        this.diagnostics.writing(new WritingAssistance(db, index, this::workspaceRoots));
+        this.virtualDocuments = new VirtualDocumentProvider(db, index);
         this.colors = new ColorPresentationProvider(db);
         this.fileOperations = new FileOperationHandler(db, () -> folders.stream().map(WorkspaceFolder::uri).toList());
     }
@@ -225,6 +234,15 @@ public final class VJavaLanguageServer {
     }
 
     /**
+     * Liefert den Telemetrie-Recorder des Servers ({@code #5328}); er ist standardmäßig ausgeschaltet.
+     *
+     * @return Recorder für Anfrage-Latenzen
+     */
+    public LspTraceRecorder trace() {
+        return trace;
+    }
+
+    /**
      * Liefert den Lebenszyklus-Zustand.
      *
      * @return Zustand
@@ -289,7 +307,10 @@ public final class VJavaLanguageServer {
                 connection.error(null, JsonRpcConnection.PARSE_ERROR, "Parse error: " + m.parseError());
                 continue;
             }
-            handle(m.json());
+            JsonElement methodName = m.json().get("method");
+            try (LspTraceRecorder.Span span = trace.begin(methodName == null ? "response" : methodName.getAsString())) {
+                handle(m.json());
+            }
             synchronized (this) {
                 if (state == State.EXITED) {
                     return shutdownRequested ? 0 : 1;
@@ -352,20 +373,28 @@ public final class VJavaLanguageServer {
                 shutdownRequested = true;
                 connection.respond(id, JsonNull.INSTANCE);
             }
-            case "textDocument/documentSymbol" -> connection.respond(id, documentSymbols(params));
+            case "textDocument/documentSymbol" -> reply(id, () -> isVirtual(params)
+                    ? virtualDocuments.symbols(uriOf(params)) : documentSymbols(params));
+            case VirtualDocumentProvider.METHOD -> reply(id,
+                    () -> virtualDocuments.content(params.get("uri").getAsString()));
             case "textDocument/completion" -> reply(id, () -> completionItems(params));
             case "textDocument/hover" -> reply(id, () -> {
-                JsonObject h = hover.hover(uriOf(params), line(params), character(params));
+                JsonObject h = MacroExpansionHover.hover(db.fileText(uriOf(params)), line(params), character(params));
+                if (h == null) {
+                    h = hover.hover(uriOf(params), line(params), character(params));
+                }
                 return h == null ? JsonNull.INSTANCE : h;
             });
-            case "textDocument/definition" -> reply(id, () -> navigation.definition(uriOf(params),
-                    line(params), character(params)));
-            case "textDocument/declaration" -> reply(id, () -> navigation.declaration(uriOf(params),
-                    line(params), character(params)));
-            case "textDocument/typeDefinition" -> reply(id, () -> navigation.typeDefinition(uriOf(params),
-                    line(params), character(params)));
-            case "textDocument/implementation" -> reply(id, () -> navigation.implementation(uriOf(params),
-                    line(params), character(params)));
+            case "textDocument/definition" -> reply(id, () -> isVirtual(params)
+                    ? virtualDocuments.definition(uriOf(params), line(params), character(params))
+                    : MultiRootResolver.scope(uriOf(params),
+                            navigation.definition(uriOf(params), line(params), character(params))));
+            case "textDocument/declaration" -> reply(id, () -> MultiRootResolver.scope(uriOf(params),
+                    navigation.declaration(uriOf(params), line(params), character(params))));
+            case "textDocument/typeDefinition" -> reply(id, () -> MultiRootResolver.scope(uriOf(params),
+                    navigation.typeDefinition(uriOf(params), line(params), character(params))));
+            case "textDocument/implementation" -> reply(id, () -> MultiRootResolver.scope(uriOf(params),
+                    navigation.implementation(uriOf(params), line(params), character(params))));
             case "textDocument/references" -> reply(id, () -> navigation.references(uriOf(params), line(params),
                     character(params), params.getAsJsonObject("context").get("includeDeclaration").getAsBoolean()));
             case "textDocument/prepareCallHierarchy" -> reply(id, () -> callHierarchy.prepare(uriOf(params),
@@ -378,13 +407,9 @@ public final class VJavaLanguageServer {
             case "inlayHint/resolve" -> reply(id, () -> inlayHints.resolve(params));
             case "kagayaki/test/discover" -> reply(id, () -> testDiscovery.discoverRequest(params));
             case "kagayaki/test/run" -> reply(id, () -> testDiscovery.runRequest(params));
-            case "workspace/executeCommand" -> reply(id, () -> {
-                JsonArray arguments = params.has("arguments") && params.get("arguments").isJsonArray()
-                        ? params.getAsJsonArray("arguments") : new JsonArray();
-                String command = params.get("command").getAsString();
-                return CodeLensProvider.RUN_TEST.equals(command) ? testDiscovery.runCommand(arguments)
-                        : codeLens.execute(command, arguments);
-            });
+            case StructuralSearch.METHOD -> reply(id, () -> StructuralSearch.request(params, workspaceRoots()));
+            case StoryGraphExport.METHOD -> reply(id, () -> StoryGraphExport.request(workspaceRoots()));
+            case "workspace/executeCommand" -> executeCommand(id, params);
             case "callHierarchy/outgoingCalls" -> reply(id, () -> callHierarchy.outgoing(
                     params.getAsJsonObject("item")));
             case "textDocument/prepareTypeHierarchy" -> reply(id, () -> typeHierarchy.prepare(uriOf(params),
@@ -431,7 +456,40 @@ public final class VJavaLanguageServer {
         }
     }
 
+    /** {@code workspace/executeCommand}; „Makro expandieren“ öffnet das Ergebnis beim Client ({@code #5322}). */
+    private void executeCommand(JsonElement id, JsonObject params) throws IOException {
+        JsonArray arguments = params.has("arguments") && params.get("arguments").isJsonArray()
+                ? params.getAsJsonArray("arguments") : new JsonArray();
+        String command = params.get("command").getAsString();
+        if (!VirtualDocumentProvider.COMMAND.equals(command)) {
+            reply(id, () -> CodeLensProvider.RUN_TEST.equals(command) ? testDiscovery.runCommand(arguments)
+                    : codeLens.execute(command, arguments));
+            return;
+        }
+        String uri;
+        try {
+            uri = virtualDocuments.expand(arguments.get(0).getAsString(), arguments.get(1).getAsInt());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            connection.error(id, JsonRpcConnection.INVALID_PARAMS, e.getMessage());
+            return;
+        }
+        connection.respond(id, virtualDocuments.content(uri));
+        if (showDocumentSupport) {
+            JsonObject show = new JsonObject();
+            show.addProperty("uri", uri);
+            show.addProperty("takeFocus", true);
+            connection.request(++serverRequestId, "window/showDocument", show);
+        }
+    }
+
+    private static boolean isVirtual(JsonObject params) {
+        return uriOf(params).startsWith(VirtualDocumentProvider.SCHEME);
+    }
+
     private void handleNotification(String method, JsonObject params) throws IOException {
+        if (method.startsWith("textDocument/did") && params.has("textDocument") && isVirtual(params)) {
+            return;
+        }
         switch (method) {
             case "initialized" -> {
                 initializedNotified = true;
@@ -486,6 +544,9 @@ public final class VJavaLanguageServer {
                 publish(uri, List.of(), null);
                 publishAll();
             }
+            case "notebookDocument/didOpen" -> notebooks.open(params);
+            case "notebookDocument/didChange" -> notebooks.change(params);
+            case "notebookDocument/didClose" -> notebooks.close(params);
             case "workspace/didChangeWorkspaceFolders" -> {
                 JsonObject event = params.getAsJsonObject("event");
                 for (JsonElement r : event.getAsJsonArray("removed")) {
@@ -519,6 +580,7 @@ public final class VJavaLanguageServer {
         hierarchicalSymbols = bool(client, "textDocument", "documentSymbol", "hierarchicalDocumentSymbolSupport");
         diagnosticVersions = bool(client, "textDocument", "publishDiagnostics", "versionSupport");
         snippetSupport = bool(client, "textDocument", "completion", "completionItem", "snippetSupport");
+        showDocumentSupport = bool(client, "window", "showDocument", "support");
 
         resourceOperations = client.has("workspace") && client.getAsJsonObject("workspace").has("workspaceEdit")
                 && client.getAsJsonObject("workspace").getAsJsonObject("workspaceEdit").has("resourceOperations");
@@ -536,6 +598,15 @@ public final class VJavaLanguageServer {
         triggers.add(" ");
         completionCaps.add("triggerCharacters", triggers);
         caps.add("completionProvider", completionCaps);
+        JsonObject notebookSync = new JsonObject();
+        JsonArray notebookSelector = new JsonArray();
+        JsonObject selector = new JsonObject();
+        selector.addProperty("notebookType", "vjava-notebook");
+        JsonObject selectorEntry = new JsonObject();
+        selectorEntry.add("notebook", selector);
+        notebookSelector.add(selectorEntry);
+        notebookSync.add("notebookSelector", notebookSelector);
+        caps.add("notebookDocumentSync", notebookSync);
         caps.addProperty("hoverProvider", true);
         caps.addProperty("definitionProvider", true);
         caps.addProperty("declarationProvider", true);
@@ -547,7 +618,9 @@ public final class VJavaLanguageServer {
         lensCaps.addProperty("resolveProvider", false);
         caps.add("codeLensProvider", lensCaps);
         JsonObject execCaps = new JsonObject();
-        execCaps.add("commands", stringArray(CodeLensProvider.COMMANDS));
+        JsonArray commands = stringArray(CodeLensProvider.COMMANDS);
+        commands.add(VirtualDocumentProvider.COMMAND);
+        execCaps.add("commands", commands);
         caps.add("executeCommandProvider", execCaps);
         JsonObject inlayCaps = new JsonObject();
         inlayCaps.addProperty("resolveProvider", true);
@@ -582,7 +655,7 @@ public final class VJavaLanguageServer {
         signatureCaps.add("triggerCharacters", stringArray(List.of("(", ",")));
         caps.add("signatureHelpProvider", signatureCaps);
         JsonObject codeActionCaps = new JsonObject();
-        codeActionCaps.add("codeActionKinds", stringArray(List.of("quickfix", OrganizeImportsAction.KIND)));
+        codeActionCaps.add("codeActionKinds", stringArray(List.of("quickfix", "refactor", OrganizeImportsAction.KIND)));
         caps.add("codeActionProvider", codeActionCaps);
         caps.addProperty("documentFormattingProvider", true);
         caps.addProperty("documentRangeFormattingProvider", true);
@@ -881,6 +954,11 @@ public final class VJavaLanguageServer {
         String uri = uriOf(params);
         int line = line(params);
         int ch = character(params);
+        Optional<NotebookDocumentSync.VirtualDocument> cellDoc = notebooks.virtualDocument(uri);
+        if (cellDoc.isPresent()) {
+            db.setFileText(uri, cellDoc.get().text());
+            return completion.complete(uri, line + cellDoc.get().lineOffset(), ch);
+        }
         String text = db.fileText(uri);
         if (text == null) {
             return new JsonArray();
@@ -937,6 +1015,11 @@ public final class VJavaLanguageServer {
         JsonArray arr = new JsonArray();
         values.forEach(arr::add);
         return arr;
+    }
+
+    /** Wurzelordner der Arbeitsbereiche als Dateipfade. */
+    private List<Path> workspaceRoots() {
+        return folders.stream().map(folder -> Path.of(URI.create(folder.uri()))).toList();
     }
 
     /** Antwortet mit dem Ergebnis; Analysefehler (z. B. unbekanntes Dokument) werden als Antwortfehler gemeldet. */
@@ -1197,7 +1280,28 @@ public final class VJavaLanguageServer {
             arr.add(o);
         }
         addOrganizeImports(params, uri, arr);
+        addExpandMacro(text, uri, range.getAsJsonObject("start").get("line").getAsInt(), arr);
         return arr;
+    }
+
+    /** Ergänzt „Makro expandieren“ auf der Zeile eines Makroaufrufs ({@code #5322}). */
+    private static void addExpandMacro(String text, String uri, int line, JsonArray arr) {
+        String[] lines = text.split("\n", -1);
+        if (line >= lines.length || MacroRegistry.fromSource(text).calledMacro(lines[line]).isEmpty()) {
+            return;
+        }
+        JsonArray arguments = new JsonArray();
+        arguments.add(uri);
+        arguments.add(line);
+        JsonObject command = new JsonObject();
+        command.addProperty("title", "Makro expandieren");
+        command.addProperty("command", VirtualDocumentProvider.COMMAND);
+        command.add("arguments", arguments);
+        JsonObject action = new JsonObject();
+        action.addProperty("title", "Makro expandieren");
+        action.addProperty("kind", "refactor");
+        action.add("command", command);
+        arr.add(action);
     }
 
     /** Ergänzt die {@code source.organizeImports}-Action (Welle K-6, {@code #5273}), wenn sie etwas ändern würde. */

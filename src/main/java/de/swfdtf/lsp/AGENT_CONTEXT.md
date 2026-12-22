@@ -111,6 +111,28 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `DebugTarget` | `interface` | Welle K-7 (`#5279`): angeschlossene Skriptumgebung (`runtime`, `debugger`, `execute` auf dem Laufzeit-Thread, `autoAdvance`, `startScript`). |
 | `HeadlessDebugTarget` | `final class` | Welle K-7 (`#5279`): eigene `ScriptRuntime` auf einem Einzel-Thread; schaltet Dialoge weiter, wählt Menüs (erste Option) und Eingaben („Player“). |
 | `TestDiscoveryProvider` (+ `Kind`, `Status`, `TestItem`, `TestResult`) | `final class` | Welle K-7 (`#5280`): erkennt Labels mit Präfix `test_` (Test) und `playthrough_` (Playthrough), liefert den Testbaum für die VSCode-Testing-API und Startbeschreibungen für IntelliJ-Run-Configs (`kagayaki/test/discover`), führt einzelne Tests headless aus (`kagayaki/test/run`, `workspace/executeCommand` `kagayaki.runTest`). |
+| `StructuralSearch` | `final class` | Welle K-14 (`#5313`): strukturelle Projektsuche über Anweisungszeilen; `$name` ist ein Platzhalter für genau ein Wort, ein Treffer deckt die ganze Anweisung ab. LSP-Methode `vjava/structuralSearch` (`pattern` ⇒ Treffer mit `uri`, `line`, `text`). |
+| `StoryGraphExport` | `final class` | Welle K-14 (`#5314`): Story-Graph als JSON (`nodes` mit `kind`, `sourceFile`, `line`; `edges` mit `kind`, `guard`) für Editor-Visualisierungen. LSP-Methode `vjava/storyGraph`. Die Webview selbst liegt außerhalb dieses Pakets. |
+| `BranchCoverageAnalyzer` | `final class` | Welle K-14 (`#5315`): Pfadabdeckung bis zu einer Tiefe; Enden mit widersprüchlichen Flag-Forderungen (`flag` und `not flag` auf demselben Pfad) gelten als unerreichbar. Report-Typen `Report`, `Unreachable`. |
+| `DataflowDiagnostics` | `final class` | Welle K-14 (`#5316`): KIR-Datenfluss mit Konstantenfaltung (`DF_CONSTANT_CONDITION` für immer wahre/falsche Verzweigungen) und toten reinen Werten (`DF_DEAD_VALUE`); Lesen vor Schreiben liegt nicht vor (SSA). Record `Finding`. |
+| `SaveCompatChecker` | `final class` | Welle K-14 (`#5317`): meldet entfernte Labels, die gespeicherte Rücksprungpunkte referenzieren (`SAVE_LABEL_REMOVED`), mit Brücken-Migrationsvorschlag. Die gespeicherten Labels übergibt der Aufrufer; Lesen von `.ksav` ist nicht angebunden. Record `Warning`. |
+| `NotebookDocumentSync` | `final class` | Welle K-15 (`#5324`): `notebookDocument/didOpen`, `didChange` (Zellstruktur und Zelltext) und `didClose`; liefert je Zelle ein virtuelles Dokument aus den vorangehenden Zellen, damit die Completion Variablen früherer Zellen sieht. Eingebunden in `VJavaLanguageServer` (Capability `notebookDocumentSync`). |
+| `NotebookDocumentSync.Cell` / `NotebookDocumentSync.VirtualDocument` | `record` | Zelle (`uri`, `languageId`, `text`) und virtuelles Dokument (`text`, `lineOffset`). |
+| `VJavaReplServer` (+ `Evaluator`) | `final class` | Welle K-15 (`#5325`): zeilenbasierter REPL über Reader/Writer oder TCP (`serve`); `:type <ausdruck>`, Auswertung, `:help`, `:quit`. Der Spielzustand wird über den injizierten `Evaluator` eingebunden. |
+| `RemoteLspBridge` | `final class` | Welle K-15 (`#5326`): WebSocket-Server (RFC 6455, reines Java) auf dem Loopback-Interface; je Verbindung eine `VJavaLanguageServer`-Instanz, Textframes ↔ `Content-Length`-Nachrichten. |
+| `SharedEditingSession` (+ `Id`, `Op`, `Insert`, `Delete`, `Cursor`) | `final class` | Welle K-15 (`#5327`): RGA-CRDT für gemeinsames Editieren mit Lamport-Zeitstempeln, Tombstones, Pufferung nicht anwendbarer Operationen und Cursor-Synchronisation. |
+| `LspTraceRecorder` (+ `Event`, `Span`) | `final class` | Welle K-15 (`#5328`): opt-in Latenzen je LSP-Anfrage und verschachtelte Spans; Export im Chrome-Trace-Format (`toChromeTrace`). Der Server erfasst jede Anfrage über `trace()`. |
+| `ParallelQueryExecutor` (+ `Query`, `CyclicQueryException`) | `final class` | Welle K-15 (`#5329`): Queries mit Abhängigkeiten auf virtuellen Threads (Fork-Join-Work-Stealing), Zyklenerkennung vor dem Lauf (`findCycle`). |
+| `WritingAssistance` | `final class` | Welle K-15 (`#5318`–`#5320`): Schreibhilfen als Diagnosen (über `DiagnosticsProvider.writing`); Wörterbücher `dictionaries/<sprache>.dic`/`.aff`, Projektwörter `dictionaries/project.txt` (`# language: xx`, sonst `de`). |
+| `HunspellDictionary` | `final class` | Welle K-15: Hunspell-Leser in reinem Java (PFX/SFX, Kreuzprodukt, `FLAG`, `AF`, `COMPOUNDFLAG`; ohne zweistufige Affixe und `COMPOUNDBEGIN`). |
+| `DialogueLines` | `final class` | Welle K-15: paketintern, Dialog-/Erzähltext mit ausgeblendetem Markup und Absatznummern. |
+| `DialogueSpellChecker` | `final class` | Welle K-15 (`#5318`): prüft nur Dialogtext; Variablen- und Charakternamen sind keine Tippfehler (`SPELL_UNKNOWN_WORD`). |
+| `ProseStyleAnalyzer` | `final class` | Welle K-15 (`#5319`): `STYLE_REPETITION`, `STYLE_LONG_SENTENCE`, `STYLE_READABILITY` (Flesch/Amstad) als Hinweise. |
+| `VoiceConsistencyHints` | `final class` | Welle K-15 (`#5320`): Regeln `# @voice siezt`, `duzt`, `endet "…"`, `nie "…"` über `define x = Character(...)`. |
+| `MultiRootResolver` | `final class` | Welle K-15 (`#5321`): Definitionen nur aus eigenem Projekt und dessen `dependencies`. |
+| `VirtualDocumentProvider` | `final class` | Welle K-15 (`#5322`): schreibgeschützte `vjava-gen://`-Dokumente für Makro-Expansionen (`kagayaki.expandMacro`, `vjava/virtualDocument`); Codecs gibt es nicht. |
+| `MacroExpansionHover` | `final class` | Welle K-15 (`#5323`): Hover mit allen Expansionsstufen aus `MacroRegistry`. |
+
 
 ## Öffentliche API-Signaturen
 

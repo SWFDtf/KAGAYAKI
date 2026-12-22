@@ -60,7 +60,11 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         /** {@code impl}-Block lässt eine Pflichtmethode des Traits ohne Default-Implementierung aus. */
         MISSING_TRAIT_METHOD,
         /** Unzulässige Verwendung von Typ-Aliasen, Union-Typen oder Newtypes. */
-        INVALID_TYPE_DECLARATION
+        INVALID_TYPE_DECLARATION,
+        /** Tabs und Leerzeichen in der Einrückung gemischt ({@code #5332}). */
+        MIXED_INDENTATION,
+        /** Ausrückung passt zu keinem offenen Block ({@code #5332}). */
+        INCONSISTENT_DEDENT
     }
 
     /** Schweregrad einer Diagnose. */

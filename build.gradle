@@ -665,3 +665,60 @@ tasks.register('releaseDryRun', Exec) {
 tasks.withType(Checkstyle).configureEach {
     maxHeapSize = '1g'
 }
+
+// Web-Build (#5435): Source-Set `web` mit TeaVM-Code (JSO), Build-Werkzeug und Playwright-Tests. Nicht im
+// Runtime-Classpath, nicht im Fat-JAR und nicht in check.
+sourceSets {
+    web {
+        java {
+            srcDirs = ['src/web/java']
+        }
+        resources {
+            srcDirs = ['src/web/resources']
+        }
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    webImplementation.extendsFrom testImplementation
+    webRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+dependencies {
+    webImplementation 'org.teavm:teavm-tooling:0.17.0'
+    webImplementation 'org.teavm:teavm-classlib:0.17.0'
+    webImplementation 'org.teavm:teavm-jso-apis:0.17.0'
+    webImplementation 'org.teavm:teavm-extension-spi:0.17.0'
+    webImplementation 'com.microsoft.playwright:playwright:1.65.1'
+}
+
+// Übersetzt die Web-Anwendungen nach build/web/<name>/ (demo-vn: WASM-GC, JS-Glue, index.html, Skripte).
+tasks.register('webBuild', JavaExec) {
+    group = 'kagayaki'
+    description = 'Builds the browser export (TeaVM, WebAssembly GC) of demo-vn into build/web/ (#5435).'
+    classpath = sourceSets.web.runtimeClasspath
+    mainClass = 'de.swfdtf.web.build.WebBuild'
+    args layout.buildDirectory.dir('web').get().asFile.absolutePath, file('demo/project').absolutePath
+}
+
+// Playwright in Chromium, Firefox und WebKit (vorinstalliert, kein Download); auf CI übersprungen.
+tasks.register('webTest', Test) {
+    group = 'verification'
+    description = 'Runs the browser tests from src/web/java in Chromium, Firefox and WebKit (skipped when CI=true).'
+    dependsOn tasks.named('webBuild')
+    testClassesDirs = sourceSets.web.output.classesDirs
+    classpath = sourceSets.web.runtimeClasspath
+    useJUnitPlatform()
+    maxParallelForks = 1
+    environment 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD', '1'
+    systemProperty 'kagayaki.webDir', layout.buildDirectory.dir('web').get().asFile.absolutePath
+    onlyIf { System.getenv('CI') != 'true' }
+    jacoco { enabled = false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+        showStandardStreams = true
+    }
+}

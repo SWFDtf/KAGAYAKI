@@ -1,5 +1,7 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.parser.SyntaxExtensionRegistry;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -216,6 +218,10 @@ public final class VJavaScriptFormatter {
     }
 
     private static String canonicalizeDslLineWhitespace(String content) {
+        var extension = SyntaxExtensionRegistry.global().match(content);
+        if (extension.isPresent()) {
+            return extension.get().canonical();
+        }
         int sp = content.indexOf(' ');
         String kw = sp >= 0 ? content.substring(0, sp) : content;
         if (!CANONICAL_SPACE_KEYWORDS.contains(kw)) {

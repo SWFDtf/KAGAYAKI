@@ -143,7 +143,7 @@ public final class ProjectDescriptor {
     public static ProjectDescriptor parseJson(String json) throws IOException {
         Objects.requireNonNull(json, "json must not be null");
         try {
-            ProjectDescriptor loaded = GSON.fromJson(json, ProjectDescriptor.class);
+            ProjectDescriptor loaded = ProjectDescriptorJson.read(GSON, json);
             if (loaded == null) {
                 throw new IOException("Empty project descriptor JSON");
             }

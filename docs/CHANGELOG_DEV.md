@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-12 bis K-15 und Web-Stufe W0] Geräteprofile, Parser, LSP, Browser-Build
+* Erledigt: `#5315`, `#5316`, `#5318`–`#5324`, `#5331`–`#5334`, `#5435`, `#5437`, `#5438`, `#5485`, `#5486`, `#5508`, `#5525`, `#5540`.
+* Web: neues Source-Set `web` (`webBuild`, `webTest`). `demo-vn` läuft als WASM bis zum ersten Menü in Playwright-Chromium, -Firefox und -WebKit. WebKit ist nicht Safari, Chromium nicht Chrome. Nur DOM-Text, Audio-Mixer und IndexedDB-Speicher sind noch nicht in `demo-vn` verdrahtet. Echter Quota-Fehler nur in Firefox ausgelöst.
+* Grenzen: `#5315`/`#5316` sind API mit Tests, ohne Verdrahtung in die Diagnosen. `#5318` ohne mitgeliefertes Wörterbuch. `#5525`: der 600-s-Lauf wurde direkt per `java` gemessen (Gate-Test 15 s), Startskripte nutzen weiter G1. `#5540` nur auf Apple M3 kalibriert. `#5485` meldet Single-Thread-Verstöße, erzwingt sie nicht.
+* Teilweise/offen: `#5313` (Zeitmessung fehlt), `#5314`, `#5317`, `#5325`–`#5329`, `#5335` (keine alten Schlüsselwörter definiert), `#5439`/`#5490` (nur an Testseiten gemessen), `#5466` (echtes Kapitel 1 fehlt), `#5467` (Lighthouse fehlt), `#5468`–`#5470`, `#5487`–`#5489`, `#5509`, `#5510`, `#5515`, `#5516`, `#5524`, `#5526`, `#5539`, `#5541`, `#5548`–`#5550`, `#5552` (19 % statt 40 %), `#5560`, `#5561`.
+* `#5548`/`#5549` liegen in `tools` statt `core` (Architekturmatrix). `parser.MacroRegistry` expandiert Blockmakros jetzt auch verschachtelt.
+
 ## [Kapitel-22/23-Wellen K-9 bis K-11] IntelliJ-Plugin, IR- und Lint-Werkzeuge, Plattformdienste
 * Erledigt: `#5281`–`#5286` (IntelliJ-Plugin), `#5296`, `#5304`, `#5305`, `#5308`, `#5309`, `#5311`, `#5491`, `#5494`, `#5495`, `#5503`, `#5507`.
 * Grenzen: Die Plugin-Ziele sind über Plugin-Tests belegt (nicht Teil des Projekt-Gates, 28 Tests), ohne Bedienung einer laufenden IDE. `#5296` nur macOS arm64, Größe ohne Server-Jars. `#5309` ist noch nicht in die `lint`-Ausgabe eingehängt. `#5494` läuft über das VFS, der Save-Manager nutzt den Kontobereich noch nicht. `#5495` nur gegen simulierte Store-Dienste. `#5507`: Aufrufe von `Main.main` schreiben nach `~/Library/Logs/KAGAYAKI` (höchstens 5 Dateien).

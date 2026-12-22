@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "web",
+      "name": "Web-Browser (WebAssembly)",
+      "category": "web",
+      "platform": "web",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "gpuClass": "mid",
+      "textureLimit": 4096,
+      "singleThread": true
+    },
+    {
+      "id": "desktop-1080p",
+      "name": "Desktop 1080p",
+      "category": "desktop",
+      "platform": "desktop",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 96,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "gpuClass": "high",
+      "textureLimit": 16384,
+      "singleThread": false
+    },
+    {
+      "id": "iphone-15-pro",
+      "name": "iPhone 15 Pro",
+      "category": "phone",
+      "platform": "ios",
+      "width": 2556,
+      "height": 1179,
+      "dpi": 461,
+      "safeArea": {
+        "left": 177,
+        "top": 0,
+        "right": 177,
+        "bottom": 63
+      },
+      "gpuClass": "high",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "iphone-se-3",
+      "name": "iPhone SE (3. Gen.)",
+      "category": "phone",
+      "platform": "ios",
+      "width": 1334,
+      "height": 750,
+      "dpi": 326,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "gpuClass": "mid",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "pixel-8",
+      "name": "Google Pixel 8",
+      "category": "phone",
+      "platform": "android",
+      "width": 2400,
+      "height": 1080,
+      "dpi": 428,
+      "safeArea": {
+        "left": 132,
+        "top": 0,
+        "right": 0,
+        "bottom": 63
+      },
+      "gpuClass": "high",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "galaxy-s23",
+      "name": "Samsung Galaxy S23",
+      "category": "phone",
+      "platform": "android",
+      "width": 2340,
+      "height": 1080,
+      "dpi": 425,
+      "safeArea": {
+        "left": 100,
+        "top": 0,
+        "right": 0,
+        "bottom": 63
+      },
+      "gpuClass": "high",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "android-budget",
+      "name": "Android Einsteiger-Smartphone",
+      "category": "phone",
+      "platform": "android",
+      "width": 1600,
+      "height": 720,
+      "dpi": 270,
+      "safeArea": {
+        "left": 80,
+        "top": 0,
+        "right": 0,
+        "bottom": 48
+      },
+      "gpuClass": "low",
+      "textureLimit": 4096,
+      "singleThread": false
+    },
+    {
+      "id": "ipad-air-11",
+      "name": "iPad Air 11 Zoll",
+      "category": "tablet",
+      "platform": "ios",
+      "width": 2360,
+      "height": 1640,
+      "dpi": 264,
+      "safeArea": {
+        "left": 0,
+        "top": 48,
+        "right": 0,
+        "bottom": 40
+      },
+      "gpuClass": "high",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "galaxy-tab-s9",
+      "name": "Samsung Galaxy Tab S9",
+      "category": "tablet",
+      "platform": "android",
+      "width": 2560,
+      "height": 1600,
+      "dpi": 274,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 48
+      },
+      "gpuClass": "high",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "steam-deck",
+      "name": "Steam Deck",
+      "category": "handheld",
+      "platform": "linux",
+      "width": 1280,
+      "height": 800,
+      "dpi": 215,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "gpuClass": "mid",
+      "textureLimit": 8192,
+      "singleThread": false
+    },
+    {
+      "id": "rog-ally",
+      "name": "ASUS ROG Ally",
+      "category": "handheld",
+      "platform": "windows",
+      "width": 1920,
+      "height": 1080,
+      "dpi": 315,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "gpuClass": "mid",
+      "textureLimit": 16384,
+      "singleThread": false
+    },
+    {
+      "id": "switch-handheld",
+      "name": "Nintendo Switch (Handheld)",
+      "category": "handheld",
+      "platform": "console",
+      "width": 1280,
+      "height": 720,
+      "dpi": 237,
+      "safeArea": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "gpuClass": "low",
+      "textureLimit": 4096,
+      "singleThread": false
+    }
+  ]
+}

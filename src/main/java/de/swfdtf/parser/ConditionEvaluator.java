@@ -1115,7 +1115,7 @@ public final class ConditionEvaluator {
             try {
                 Field f = walk.getDeclaredField(member);
                 if (!staticOnly || Modifier.isStatic(f.getModifiers())) {
-                    if (f.trySetAccessible()) {
+                    if (MemberAccess.open(f)) {
                         return assertReturnValueAllowed(f.get(receiver), member);
                     }
                 }
@@ -1209,9 +1209,7 @@ public final class ConditionEvaluator {
         }
 
         try {
-            if (!bestMethod.canAccess(receiver)) {
-                bestMethod.trySetAccessible();
-            }
+            MemberAccess.ensureAccessible(bestMethod, receiver);
             return assertReturnValueAllowed(bestMethod.invoke(receiver, bestArgs), methodName);
         } catch (IllegalAccessException | InvocationTargetException e) {
             Throwable cause = e instanceof InvocationTargetException ite ? ite.getCause() : e;
@@ -1233,7 +1231,7 @@ public final class ConditionEvaluator {
                 continue;
             }
             if (Modifier.isPublic(current.getModifiers())
-                    || current.getModule().equals(ConditionEvaluator.class.getModule())) {
+                    || MemberAccess.sharesEngineModule(current)) {
                 ordered.add(current);
             }
             if (current.getSuperclass() != null) {

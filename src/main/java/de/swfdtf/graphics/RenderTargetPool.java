@@ -101,7 +101,7 @@ public final class RenderTargetPool implements AutoCloseable {
     private static final class Backing {
         final int id;
         final Desc desc;
-        final Object handle;
+        Object handle;
         final List<int[]> intervals = new ArrayList<>();
         int idleFrames;
 
@@ -341,6 +341,30 @@ public final class RenderTargetPool implements AutoCloseable {
             }
         }
         return -1;
+    }
+
+    /**
+     * Legt nach einem Kontextverlust alle lebenden Backings mit ihrer Beschreibung neu an ({@code #5560}), ohne
+     * die verlorenen Handles freizugeben. Zuvor ausgegebene {@link Target}-Werte sind ungültig.
+     *
+     * @throws IllegalStateException während eines Frames
+     */
+    public void restoreAfterContextLoss() {
+        if (inFrame) {
+            throw new IllegalStateException("restoreAfterContextLoss während eines Frames");
+        }
+        for (Backing b : backings) {
+            b.handle = backend.create(b.desc);
+        }
+    }
+
+    /**
+     * Liefert die Handles aller lebenden Backings.
+     *
+     * @return Backend-Handles in Anlagereihenfolge
+     */
+    public List<Object> liveHandles() {
+        return backings.stream().map(b -> b.handle).toList();
     }
 
     /** Gibt alle Backings sofort frei. */

@@ -7,6 +7,7 @@ import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.RenderPipeline3DStub;
 import de.swfdtf.graphics.SceneGraph;
+import de.swfdtf.graphics.ShaderProgram;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.WindowManager;
 import de.swfdtf.math.Rect2f;
@@ -495,6 +496,8 @@ public final class EngineApplication implements AutoCloseable {
         } else {
             RenderPipeline2D pipeline2D = new RenderPipeline2D();
             if (!config.headless()) {
+                Path shaderCache = config.projectDir().resolve(".kagcache").resolve("shaders");
+                ShaderProgram.setBinaryCache(new ShaderBinaryCache(shaderCache, new ShaderBinaryCache.GlBackend()));
                 pipeline2D.init(config.logicalWidth(), config.logicalHeight());
             }
             activePipeline = pipeline2D;

@@ -580,6 +580,43 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
     }
 
+    /**
+     * Verwirft nach einem Kontextverlust alle GL-Handles ohne GL-Aufrufe ({@code #5560}); danach legt
+     * {@link #init(int, int)} Render-Targets, Shader und Geometrie neu an. Einstellungen bleiben erhalten.
+     */
+    public void forgetContextResources() {
+        if (!initialized) {
+            return;
+        }
+        for (Framebuffer fbo : new Framebuffer[]{offscreenFbo, postProcessPingFbo, postProcessPongFbo}) {
+            fbo.forgetContextResources();
+        }
+        if (quadVbo != 0) {
+            VramTracker.global().release(VramTracker.Kind.BUFFER, quadVbo);
+        }
+        offscreenFbo = null;
+        postProcessPingFbo = null;
+        postProcessPongFbo = null;
+        quadShader = null;
+        blitShader = null;
+        gaussianBlurShader = null;
+        bloomThresholdShader = null;
+        bloomCompositeShader = null;
+        quadVao = 0;
+        quadVbo = 0;
+        if (resourceAuditor != null) {
+            for (int i = 0; i < 3; i++) {
+                resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.FBO);
+            }
+            for (int i = 0; i < 5; i++) {
+                resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.SHADER);
+            }
+            resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VAO);
+            resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VBO);
+        }
+        initialized = false;
+    }
+
     private void initQuadGeometry() {
         float[] vertices = {
             // x,    y,    u,    v

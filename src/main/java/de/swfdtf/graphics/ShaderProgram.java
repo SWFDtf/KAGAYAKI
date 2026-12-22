@@ -1,8 +1,11 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.core.ShaderBinaryCache;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL41;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.FloatBuffer;
@@ -15,8 +18,19 @@ import java.util.Objects;
  */
 public final class ShaderProgram {
 
+    private static ShaderBinaryCache binaryCache;
+
     private int programId = 0;
     private final Map<String, Integer> uniformLocations = new HashMap<>();
+
+    /**
+     * Installiert den Binär-Cache für alle folgenden {@link #compile(String, String)}-Aufrufe ({@code #5561}).
+     *
+     * @param cache Cache oder {@code null} zum Abschalten
+     */
+    public static void setBinaryCache(ShaderBinaryCache cache) {
+        binaryCache = cache;
+    }
 
     /**
      * Creates an uncompiled {@code ShaderProgram}. Call {@link #compile(String, String)} before binding.
@@ -54,6 +68,14 @@ public final class ShaderProgram {
             dispose();
         }
 
+        ShaderBinaryCache cache = binaryCache;
+        this.programId = cache == null
+                ? link(vertexSrc, fragmentSrc, false)
+                : cache.program(vertexSrc, fragmentSrc, () -> link(vertexSrc, fragmentSrc, true));
+        this.uniformLocations.clear();
+    }
+
+    private static int link(String vertexSrc, String fragmentSrc, boolean retrievable) {
         int vertexShader = 0;
         int fragmentShader = 0;
         int newProgram = 0;
@@ -69,6 +91,9 @@ public final class ShaderProgram {
 
             GL20.glAttachShader(newProgram, vertexShader);
             GL20.glAttachShader(newProgram, fragmentShader);
+            if (retrievable && (GL.getCapabilities().OpenGL41 || GL.getCapabilities().GL_ARB_get_program_binary)) {
+                GL41.glProgramParameteri(newProgram, GL41.GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL11.GL_TRUE);
+            }
             GL20.glLinkProgram(newProgram);
 
             if (GL20.glGetProgrami(newProgram, GL20.GL_LINK_STATUS) != GL11.GL_TRUE) {
@@ -79,9 +104,9 @@ public final class ShaderProgram {
             GL20.glDetachShader(newProgram, vertexShader);
             GL20.glDetachShader(newProgram, fragmentShader);
 
-            this.programId = newProgram;
-            this.uniformLocations.clear();
+            int linked = newProgram;
             newProgram = 0;
+            return linked;
         } finally {
             if (newProgram != 0) {
                 GL20.glDeleteProgram(newProgram);

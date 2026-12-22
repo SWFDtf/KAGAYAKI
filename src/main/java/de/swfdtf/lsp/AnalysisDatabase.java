@@ -108,7 +108,9 @@ public final class AnalysisDatabase {
         /** Fehler. */
         ERROR,
         /** Warnung. */
-        WARNING
+        WARNING,
+        /** Unaufdringlicher Hinweis (Stil, Stimme). */
+        HINT
     }
 
     /**

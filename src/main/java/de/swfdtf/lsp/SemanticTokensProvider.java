@@ -2,6 +2,7 @@ package de.swfdtf.lsp;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import de.swfdtf.parser.SyntaxExtensionRegistry;
 import de.swfdtf.parser.VJavaSyntaxKind;
 
 import java.util.ArrayList;
@@ -162,7 +163,19 @@ final class SemanticTokensProvider {
         return data;
     }
 
+    private static boolean isExtensionKeyword(FileTokenIndex idx, FileTokenIndex.Tok t) {
+        String line = idx.line(t.line());
+        String content = line.stripLeading();
+        int column = t.column() - (line.length() - content.length());
+        return SyntaxExtensionRegistry.global().match(content)
+                .map(m -> m.keywords().contains(column))
+                .orElse(false);
+    }
+
     private int typeOf(FileTokenIndex idx, FileTokenIndex.Tok t) {
+        if (isExtensionKeyword(idx, t)) {
+            return TYPE_KEYWORD;
+        }
         if (t.kind() == VJavaSyntaxKind.COMMENT) {
             return TYPE_COMMENT;
         }

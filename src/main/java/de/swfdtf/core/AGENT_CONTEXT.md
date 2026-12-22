@@ -20,6 +20,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `EngineLogger.Level` | `enum` | Schweregrade für Log-Einträge (`DEBUG`, `INFO`, `WARN`, `ERROR`). |
 | `EngineLogger.LogEntry` | `record` | Unveränderlicher strukturierter Log-Eintrag mit Zeitstempel, Level, Kategorie, Nachricht und Einzeilen-Formatierung. |
 | `ProjectDescriptor` | `final class` | Gson-serialisierbares Projekt-Metadatenmodell für `project.vjava.json` inklusive Laden, Speichern und Standardwert-Normalisierung. |
+| `ProjectDescriptorJson` | `final class` (paketintern) | Reflexionsbasiertes Einlesen für `ProjectDescriptor.parseJson`; der Web-Build ersetzt die Klasse (`#5435`). |
 | `EngineVersion` | `final class` | Zentrale Versionskonstanten (`ENGINE_NAME`, `VERSION`, `VJAVA_SPEC_VERSION`) und Banner-/Header-Formatierer. |
 | `GameClock` | `final class` | Deterministische 60-Hz-Fixed-Timestep-Uhr (`FIXED_TIMESTEP = 1.0 / 60.0`) mit Frame-Delta-Clamping, Zeit-Skalierung, Pause und FPS-Messung. |
 | `InputManager` | `final class` | Zentraler GLFW-Eingabemanager für Tastatur, Modifier, Unicode-Texteingabe, Letterbox-gemappte logische Mauskoordinaten, Scroll-Deltas und Gamepads (inkl. Headless-Test-Hooks). |
@@ -62,6 +63,10 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `FrameClock` | `final class` | Deterministische Logik-Uhr mit exaktem ganzzahligem Akkumulator (`ns × Tickrate`), Max-Ticks pro Frame, `alpha()`, `droppedTicks()` (`#2227`). |
 | `TextureBudgetPolicy` | `final class` | Texturbudget: Mip-Auswahl je Textur gegen ein Geräte-Limit, Protokoll verkleinerter Assets (`#5483`). |
 | `TextureBudgetPolicy.Decision` | `record` | Zielgröße, Quellgröße und `mipSkip` einer Textur (`#5483`). |
+| `DeviceTierClassifier` (+ `Tier`, `Profile`) | `final class` / `enum` / `record` | Geräteklassen-Einstufung LOW/MID/HIGH aus GPU-Kennung, physischem Speicher und Kurzbenchmark (`cpuBenchmark`, Bestwert aus drei Läufen); `classify` ist rein (`#5540`). |
+| `QualityPreset` | `record` | Startwerte je Geräteklasse für Auflösungsskala, Partikeldichte und Nachbearbeitung; `withOverrides` für Spieler-Überschreibungen (`#5541`). |
+| `StaticPluginRegistry` | `final class` | Feste Plugin-Fabriken statt `ServiceLoader` für AOT-Ziele, ohne Reflexion; Kennungsprüfung und `registerAll` (`#5550`). |
+| `StartupArchive` | `record` | AppCDS-Startabbild: `dumpOptions`, `useOptions`, `launchOptions` für `-XX:ArchiveClassesAtExit` / `-XX:SharedArchiveFile` (`#5552`). CRaC ist nicht enthalten. |
 | `ScriptTextNormalizer` | `final class` | `.vjava`-Normalisierung: UTF-8, BOM entfernt, CRLF/CR zu LF (`#5501`). |
 | `JumpSafeClock` | `final class` | Monotone Uhr über `LongSupplier`, absorbiert Rückwärtssprünge (`#5500`). |
 | `PlatformConfigMerger` | `final class` | Effektivwerte je Plattform aus Basiswerten und `[platform.*]`-Abschnitten (`#5484`). |
@@ -146,6 +151,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `DwellClickController` (+ `DwellMode`, `ClickKind`, `PointerClick`) | `final class` / `enum`s / `record` | P1-Welle 3 (`#2447`): Dwell-Click- & Fixations-Aktivierungs-Engine (`0.3..2.5 s`, `12..40 px`) für Links-, Rechtsklick und Drag mit Cooldown-/Exit-Sperre. |
 | `CopilotInputCombiner` (+ `SourceKind`, `KeyboardProfile`, `InputSource`, `MergedState`) | `final class` / `enum` / `record`s | P1-Welle 3 (`#2448`): Verschmilzt zwei Gamepads oder Tastatur + Gamepad zu einem logischen `Player1`-Eingabestrom (Achsen additiv + geclampt, Tasten logisch ODER). |
 | `GyroClutchController` (+ `ActivationMode`, `ClutchSource`, `ClutchInput`, `GyroDelta`) | `final class` / `enum`s / `record`s | P1-Welle 3 (`#2449`): `@Deterministic` Gyro-Ratcheting-Steuerung per Clutch-Taste, Touchpad oder Trigger-Halbzug (Hysterese) mit sanfter 40-ms-Fade-Out-Rampe. |
+| `GpuRecipeRegistry` (+ `Report`) | `final class` | Welle K-14 (`#5560`): Erzeugungsrezepte (`forget`/`recreate`) je GPU-Ressource, Wiederaufbau nach Kontextverlust in Registrierungsreihenfolge; Hooks `RenderPipeline2D.forgetContextResources`, `RenderTargetPool.restoreAfterContextLoss`, `Framebuffer.restoreAfterContextLoss`. |
+| `ShaderBinaryCache` (+ `Backend`, `Binary`, `GlBackend`) | `final class` | Welle K-14 (`#5561`): Programm-Binaries je Treiber-Fingerprint unter `.kagcache/shaders`; alte Treiberverzeichnisse werden gelöscht; über `ShaderProgram.setBinaryCache` in `EngineApplication` installiert. Apple-GL liefert keine Binärformate (Fallback Übersetzen). |
 
 | `AccessibilityTimingProfile` | `record` | P1-Welle 4 (`#2451`): globaler Barrierefreiheits-Faktor `1.0..5.0` (`global()`/`setGlobal`) skaliert Action-Buffer (120 ms → max. 500 ms), Coyote-Time (80 ms → max. 350 ms) und Skript-QTE-Fenster ganzzahlig in ns; Standardprofil liefert exakt die Basiswerte. Beleg: `AccessibilityTimingProfileTest`. |
 | `JumpAssistTimer` | `final class` | P1-Welle 4 (`#2451`): deterministischer Sprung-Buffer + Coyote-Time, liest das Profil bei jedem `update(nanos, grounded)`. |
@@ -189,6 +196,13 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `StreamControlBackchannel` (+ `ClientSender`, `HostReceiver`, `ControlEvent`, `EventKind`, `DatagramSink`) | `final class` / `record` / `enum` / `@FunctionalInterface` | P1-Welle 6 (`#6050`): zuverlässiger, geordneter Rückkanal für Bedienereignisse über unzuverlässige Datagramme (Sequenznummern, Fenster ≤ 64, kumulative + selektive ACKs, Wiederholung, CRC über `PortableBinaryWriter`). WebRTC-Transport selbst fehlt (Bibliothek nötig). |
 | `AdaptiveBitrateController` (+ `Rung`, `Feedback`, `Decision`, `Trend`) | `final class` / `record`s / `enum` | P1-Welle 6 (`#6051`): misst RTT (Echo − Haltezeit), Verlust und Empfangsrate aus Empfängerberichten; Überlast → 85 % der Empfangsrate, Unterlast → +8 %/s; Auflösungsleiter 1080p/720p/540p/360p mit 20 %-Hysterese. |
 | `VramTracker` (+ `Kind`) | `final class` / `enum` | `#1246`: engineseitige Textur-/Puffer-VRAM-Buchführung; melden `Texture`, `Framebuffer` und der Quad-VBO von `RenderPipeline2D`. |
+| `ArenaAllocator` | `final class` | K-13 (`#5524`, teilweise): Off-Heap-Frame-Allokator über `java.lang.foreign.Arena` (reflektiv); `allocate` liefert Offsets in einen direkten `ByteBuffer`, ohne Heap-Objekte. |
+| `ForeignAccess` | `final class` (paketintern) | K-13: reflektive FFM-Anbindung für `ArenaAllocator` und `ForeignPlatformCalls`. |
+| `ForeignPlatformCalls` | `final class` | K-13 (`#5526`, teilweise): `sysctlbyname`, IOKit, D-Bus und DWM per FFM ohne eigene JNI-Bibliothek; Windows/Linux ungeprüft. |
+| `GcProfileSelector` (+ `Target`, `Collector`, `Profile`) | `final class` / `enum` / `record` | K-13 (`#5525`): wählt Generational ZGC, G1 oder Serial samt Heap-Grenzen. Beleg: `GcProfileSelectorTest`, `GcProfilePauseGpuTest`. |
+| `FramePacer` | `final class` | K-13 (`#5539`, teilweise): plant Frame-Start und Swap aus gemessenen Präsentationszeiten; nur gegen simuliertes 120-Hz-Display belegt. |
+| `PipelineStateCache` (+ `Description`) | `final class` / `record` | K-13 (`#5516`, teilweise): persistiert Pipeline-Beschreibungen je Gerät und wärmt sie beim Laden vor. |
+
 ## Öffentliche API-Signaturen
 
 ### `EngineMode`

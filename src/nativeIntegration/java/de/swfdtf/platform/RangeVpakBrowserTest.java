@@ -5,8 +5,9 @@ import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -67,13 +68,14 @@ class RangeVpakBrowserTest {
     @TempDir
     Path tmp;
 
-    @Test
-    void browserFetchRangeLoadsTitleScreenWithLessThanTwentyMegabytes()
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"chromium", "firefox", "webkit"})
+    void browserFetchRangeLoadsTitleScreenWithLessThanTwentyMegabytes(String engine)
             throws IOException, NoSuchAlgorithmException {
         RangeVpakFixture.Archive archive = RangeVpakFixture.create(tmp.resolve("game.vpak"));
         try (RangeVpakFixture.RangeServer server = new RangeVpakFixture.RangeServer(archive.file());
              Playwright playwright = Playwright.create();
-             Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(true))) {
+             Browser browser = launch(playwright, engine)) {
             Page page = browser.newPage();
             page.navigate(server.origin() + "/index.html");
             List<String> titlePaths = List.of(RangeVpakFixture.TITLE_SCRIPT, RangeVpakFixture.TITLE_BACKGROUND,
@@ -93,9 +95,18 @@ class RangeVpakBrowserTest {
                         result.get(path).get(1), path);
             }
             assertTrue(server.sentBytes() < LIMIT, "Browser lud " + server.sentBytes() + " Bytes");
-            System.out.println("#5439 Chromium-Fetch: " + server.sentBytes() + " Bytes ("
-                    + String.format("%.2f", server.sentBytes() / 1048576.0) + " MiB) in " + server.requests()
-                    + " Requests von " + RangeVpakFixture.ARCHIVE_SIZE / 1048576 + " MiB");
+            System.out.println("#5439 " + engine + "-Fetch: " + server.sentBytes() + " Bytes ("
+                    + String.format(java.util.Locale.ROOT, "%.2f", server.sentBytes() / 1048576.0) + " MiB) in "
+                    + server.requests() + " Requests von " + RangeVpakFixture.ARCHIVE_SIZE / 1048576 + " MiB");
         }
+    }
+
+    private static Browser launch(Playwright playwright, String engine) {
+        BrowserType type = switch (engine) {
+            case "firefox" -> playwright.firefox();
+            case "webkit" -> playwright.webkit();
+            default -> playwright.chromium();
+        };
+        return type.launch(new BrowserType.LaunchOptions().setHeadless(true));
     }
 }
