@@ -5,12 +5,15 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Lokaler Web-Vorschauserver ({@code #5490}) mit Cross-Origin-Isolation-Headern.
@@ -19,6 +22,9 @@ import java.util.Map;
  * {@code Cross-Origin-Opener-Policy: same-origin} und {@code Cross-Origin-Embedder-Policy: require-corp}.
  * Damit kann der Browser {@code crossOriginIsolated} setzen und {@code SharedArrayBuffer} sowie Threads
  * freigeben. Pfade außerhalb des Wurzelverzeichnisses werden mit 403 abgewiesen.</p>
+ *
+ * <p>Ein einzelner {@code Range: bytes=a-b}-Bereich wird mit {@code 206} und {@code Content-Range} beantwortet und
+ * streamend gelesen, damit der Browser Teile großer {@code .vpak}-Archive gezielt lädt ({@code #5439}).</p>
  *
  * <p>Ob ein echter Web-Build im Browser {@code crossOriginIsolated === true} meldet, prüft dieser Server nicht;
  * das verlangt einen Browserlauf.</p>
@@ -43,6 +49,8 @@ public final class WebPreviewServer implements AutoCloseable {
             Map.entry("ogg", "audio/ogg"),
             Map.entry("wav", "audio/wav"),
             Map.entry("txt", "text/plain; charset=utf-8"));
+
+    private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)");
 
     private final Path root;
     private final HttpServer server;
@@ -105,7 +113,65 @@ public final class WebPreviewServer implements AutoCloseable {
                 respond(exchange, 404, "text/plain; charset=utf-8", new byte[0]);
                 return;
             }
+            exchange.getResponseHeaders().set("Accept-Ranges", "bytes");
+            String range = exchange.getRequestHeaders().getFirst("Range");
+            Matcher bounds = range == null ? null : RANGE.matcher(range.trim());
+            if (bounds != null && bounds.matches()) {
+                serveRange(exchange, file, bounds);
+                return;
+            }
             respond(exchange, 200, contentType(file), Files.readAllBytes(file));
+        }
+    }
+
+    /**
+     * Antwortet auf einen einzelnen Byte-Bereich; unerfüllbare Bereiche mit {@code 416}.
+     *
+     * @param exchange Anfrage
+     * @param file     angeforderte Datei
+     * @param bounds   Treffer des Range-Musters ({@code bytes=a-b}, offene Enden erlaubt)
+     * @throws IOException bei Lesefehlern
+     */
+    private static void serveRange(HttpExchange exchange, Path file, Matcher bounds) throws IOException {
+        long length = Files.size(file);
+        String fromText = bounds.group(1);
+        String toText = bounds.group(2);
+        long start;
+        long end;
+        if (fromText.isEmpty() && toText.isEmpty()) {
+            respond(exchange, 416, "text/plain; charset=utf-8", new byte[0]);
+            return;
+        }
+        if (fromText.isEmpty()) {
+            long suffix = Long.parseLong(toText);
+            start = Math.max(0, length - suffix);
+            end = length - 1;
+        } else {
+            start = Long.parseLong(fromText);
+            end = toText.isEmpty() ? length - 1 : Math.min(Long.parseLong(toText), length - 1);
+        }
+        if (start >= length || end < start) {
+            exchange.getResponseHeaders().set("Content-Range", "bytes */" + length);
+            respond(exchange, 416, "text/plain; charset=utf-8", new byte[0]);
+            return;
+        }
+        long count = end - start + 1;
+        exchange.getResponseHeaders().set("Content-Type", contentType(file));
+        exchange.getResponseHeaders().set("Content-Range", "bytes " + start + "-" + end + "/" + length);
+        exchange.sendResponseHeaders(206, count);
+        try (OutputStream out = exchange.getResponseBody();
+             RandomAccessFile raf = new RandomAccessFile(file.toFile(), "r")) {
+            raf.seek(start);
+            byte[] buffer = new byte[64 * 1024];
+            long remaining = count;
+            while (remaining > 0) {
+                int read = raf.read(buffer, 0, (int) Math.min(buffer.length, remaining));
+                if (read < 0) {
+                    break;
+                }
+                out.write(buffer, 0, read);
+                remaining -= read;
+            }
         }
     }
 

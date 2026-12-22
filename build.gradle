@@ -688,6 +688,7 @@ configurations {
 
 dependencies {
     webImplementation 'org.teavm:teavm-tooling:0.17.0'
+    webImplementation 'org.teavm:teavm-relocated-libs-asm:0.17.0' // Bytecode-Gate (#5509)
     webImplementation 'org.teavm:teavm-classlib:0.17.0'
     webImplementation 'org.teavm:teavm-jso-apis:0.17.0'
     webImplementation 'org.teavm:teavm-extension-spi:0.17.0'
@@ -700,7 +701,9 @@ tasks.register('webBuild', JavaExec) {
     description = 'Builds the browser export (TeaVM, WebAssembly GC) of demo-vn into build/web/ (#5435).'
     classpath = sourceSets.web.runtimeClasspath
     mainClass = 'de.swfdtf.web.build.WebBuild'
-    args layout.buildDirectory.dir('web').get().asFile.absolutePath, file('demo/project').absolutePath
+    // -PwebProject=<Ordner> baut ein anderes Projekt; das API-Gate (#5509) prüft es samt plugins/*.jar.
+    args layout.buildDirectory.dir('web').get().asFile.absolutePath,
+            file(project.findProperty('webProject') ?: 'demo/project').absolutePath
 }
 
 // Playwright in Chromium, Firefox und WebKit (vorinstalliert, kein Download); auf CI übersprungen.

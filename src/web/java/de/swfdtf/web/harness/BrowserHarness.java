@@ -30,9 +30,24 @@ public final class BrowserHarness {
         }
     }
 
+    /**
+     * Schaltet den Tonausgang einer Seite stumm, damit Tests nicht aus den Lautsprechern spielen. Der Signalweg
+     * davor bleibt messbar.
+     *
+     * @param page Seite, noch vor der Navigation
+     */
+    public static void mute(Page page) {
+        page.addInitScript("const connect = AudioNode.prototype.connect;"
+                + "AudioNode.prototype.connect = function (target, ...rest) {"
+                + "  if (!(target instanceof AudioDestinationNode)) { return connect.call(this, target, ...rest); }"
+                + "  const gain = this.context.createGain(); gain.gain.value = 0; connect.call(gain, target);"
+                + "  connect.call(this, gain); return target; };");
+    }
+
     private static void run(String engine, BrowserType type, BiConsumer<String, Page> check) {
         try (Browser browser = type.launch()) {
             Page page = browser.newPage();
+            mute(page);
             List<String> errors = new ArrayList<>();
             page.onPageError(errors::add);
             page.onConsoleMessage(message -> {

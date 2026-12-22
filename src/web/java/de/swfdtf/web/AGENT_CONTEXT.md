@@ -5,14 +5,24 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage` und `site` haben eig
 | Typ | Art | Zweck |
 | :--- | :--- | :--- |
 | `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM. |
+| `PageVisibility` | `final class` | `#5580`: `AudioContext` und Zeitgeber ruhen in verborgenen Tabs. |
+| `WebSaveCodec` | `final class` | Zeilenformat des Schnellspeicherstands (ohne Reflexion; nur einfache Variablentypen). |
+| `render.WebGl2Renderer` / `CanvasSurface` | `final class` | WebGL 2 (VAO, UBO, Instancing, Kontextverlust); bildfüllendes Canvas in Gerätepixeln (`#5436`, `#5464`). |
+| `sub.…core.WebGl2RenderDevice` | `final class` | GPU-Fassung von `core.WebGl2RenderDevice` für den Browser (`#5436`). |
+| `DemoVnPlatformBrowserTest` | Test | `#5580` und Speicherstand in der demo-vn. |
+| `render.WebGlParityBrowserTest` / `CanvasSurfaceBrowserTest` / `CanvasTestPage` | Test | Abnahme `#5436` / `#5464`. |
 | `WebBlockRegistry` | `final class` | Register der zur Build-Zeit übersetzten `@->{ … }<<`-Blöcke. |
 | `DemoVnBrowserTest` | Test | Abnahme: bis zum ersten Auswahlmenü in Chromium, Firefox und WebKit. |
 | `build.WebBuild` | `final class` | `webBuild`: Java-Blöcke übersetzen, Startklasse erzeugen, TeaVM-Build, Skripte ablegen. |
 | `build.TeaVmWebBuilder` | `final class` | TeaVM nach WebAssembly GC samt Lader; Fehler mit Aufrufkette. |
 | `build.WebSubstitutionPolicy` | `final class` | TeaVM-SPI: `de.swfdtf.web.sub.<Paket>` ersetzt die gleichnamige Engine-Klasse. |
+| `build.ForbiddenApiGate` | `final class` | `#5509`: Abbruch bei verbotenen APIs in Projektquellen (`PortabilityLinter`) und `plugins/*.jar` (Bytecode). |
+| `keep.KeepReflectionPolicy` / `KeepReachPlugin` | `final class` | `#5469`: Keep-Regeln über TeaVM-SPI (`ReflectionPolicy`, `TeaVMPlugin`); Skripttypen der Blöcke behalten auch Methoden (`#5547`). |
+| `keep.JsonSchema` / `JsonBinder` / `JsonTypesPage` | `final class` | Projekt-JSON-Typen im Browser lesen (Gson-Databinding übersetzt TeaVM nicht); Schema zur Build-Zeit. |
+| `keep.JsonTypesBrowserTest`, `build.ForbiddenApiGateTest`, `build.MinimalVnBrowserTest` | Test | Abnahme `#5469`, `#5509`, `#5546`/`#5547`. |
 | `harness.BrowserHarness` / `WebTestServer` / `WebPages` | `final class` | Playwright für drei Engines, Server auf `127.0.0.1`, HTML-Hülle. |
 | `sub.…parser.JavaBlockCompiler` / `MemberAccess`, `sub.…core.ProjectDescriptorJson`, `sub.…graphics.TextureManager` | `final class` | Web-Ersatzklassen (kein javac, keine Module, keine Gson-Reflexion, keine Texturen). |
 
-Grenzen: keine Bühnengrafik und kein Ton in der demo-vn (`#5436`, `#5437`); Reflexionszugriff in `[…]`-Ausdrücken
-auf eigene Typen ist im Browser nicht belegt. Ändert sich eine ersetzte Kernklasse, muss die Ersatzklasse folgen
+Grenzen: keine Bilder und Sprites auf der Bühne der demo-vn (nur Farbverlauf je Szene); Gson-`fromJson` der Engine-Klassen läuft im Browser
+nicht (dafür `keep.JsonBinder`). Ändert sich eine ersetzte Kernklasse, muss die Ersatzklasse folgen
 (`webBuild` meldet fehlende Methoden).

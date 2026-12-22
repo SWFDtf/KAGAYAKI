@@ -162,6 +162,8 @@ public final class StudioWindowController implements StudioBridge {
     private final ScriptDebugger scriptDebugger = new ScriptDebugger();
     private final StudioCommandPalette commandPalette = new StudioCommandPalette();
     private final AssetMetadataInspector assetMetadataInspector = new AssetMetadataInspector();
+    private final CompilerPluginHost compilerPlugins =
+            CompilerPluginHost.discover(StudioWindowController.class.getClassLoader());
     private final UnusedAssetDetector unusedAssetDetector = new UnusedAssetDetector();
     private final ScriptFlowGraphExporter flowGraphExporter = new ScriptFlowGraphExporter();
     private final ProjectSearchService searchService = new ProjectSearchService();
@@ -772,6 +774,15 @@ public final class StudioWindowController implements StudioBridge {
     }
 
     /**
+     * Liefert den Host der Compiler-Plugins ({@code #5344}); ihre Passes erscheinen im KIR-Explorer.
+     *
+     * @return Plugin-Host
+     */
+    public CompilerPluginHost getCompilerPlugins() {
+        return compilerPlugins;
+    }
+
+    /**
      * Öffnet den KIR-Explorer für das Skript im Editor ({@code #5305}); die Pipeline stammt aus
      * {@code [ir] passes} der {@code kagayaki.toml} des Projekts, sonst aus den Standard-Passes.
      *
@@ -784,7 +795,7 @@ public final class StudioWindowController implements StudioBridge {
         }
         try {
             Path projectRoot = getActiveProjectRoot();
-            IrPassManager manager = IrPassManager.standard();
+            IrPassManager manager = compilerPlugins.passManager();
             Path toml = projectRoot.resolve("kagayaki.toml");
             if (Files.isRegularFile(toml)) {
                 manager.configureFromToml(Files.readString(toml, StandardCharsets.UTF_8));

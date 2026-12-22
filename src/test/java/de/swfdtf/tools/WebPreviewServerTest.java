@@ -45,6 +45,27 @@ class WebPreviewServerTest {
     }
 
     @Test
+    void rangeRequestsReturnOnlyTheRequestedBytes() throws Exception {
+        Path site = tempDir.resolve("site");
+        Files.createDirectories(site);
+        Files.write(site.resolve("game.vpak"), "0123456789".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        try (WebPreviewServer server = WebPreviewServer.start(site, 0)) {
+            HttpResponse<String> middle = getWithRange(server, "/game.vpak", "bytes=2-4");
+            assertEquals(206, middle.statusCode());
+            assertEquals("234", middle.body());
+            assertEquals("bytes 2-4/10", middle.headers().firstValue("Content-Range").orElse(""));
+            assertEquals("bytes", middle.headers().firstValue("Accept-Ranges").orElse(""));
+
+            HttpResponse<String> suffix = getWithRange(server, "/game.vpak", "bytes=-3");
+            assertEquals("789", suffix.body());
+
+            HttpResponse<String> unsatisfiable = getWithRange(server, "/game.vpak", "bytes=20-30");
+            assertEquals(416, unsatisfiable.statusCode());
+            assertEquals("bytes */10", unsatisfiable.headers().firstValue("Content-Range").orElse(""));
+        }
+    }
+
+    @Test
     void pathsOutsideRootAndMissingFilesAreRejected() throws Exception {
         Path site = tempDir.resolve("site");
         Files.createDirectories(site);
@@ -58,6 +79,15 @@ class WebPreviewServerTest {
 
             assertEquals(404, get(server, "/missing.txt").statusCode());
         }
+    }
+
+    private static HttpResponse<String> getWithRange(WebPreviewServer server, String path, String range)
+            throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
+                .header("Range", range)
+                .GET()
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private static HttpResponse<String> get(WebPreviewServer server, String path) throws IOException,

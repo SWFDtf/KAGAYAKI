@@ -92,10 +92,11 @@ public final class VJavaCoreParser {
             "let", "var", "trait", "impl", "typealias", "newtype");
 
     /** Erlaubte Annotationen vor einer {@code def} (ohne {@code @}). */
-    public static final Set<String> ANNOTATIONS = Set.of("tailrec", "inline");
+    public static final Set<String> ANNOTATIONS = Set.of("tailrec", "inline", "pure");
 
     /**
-     * Prüft, ob ein Schlüsselwort eine bekannte Annotation ({@code @tailrec}, {@code @inline}) einleitet.
+     * Prüft, ob ein Schlüsselwort eine bekannte Annotation ({@code @tailrec}, {@code @inline},
+     * {@code @pure}) einleitet.
      *
      * @param keyword erstes Wort einer Zeile
      * @return {@code true} bei {@code @name} mit bekanntem Namen

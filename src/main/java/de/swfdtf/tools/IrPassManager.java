@@ -182,7 +182,7 @@ public final class IrPassManager {
             IrPass pass = registry.get(pipeline.get(i));
             List<KagayakiIr.Function> next = new ArrayList<>();
             for (KagayakiIr.Function before : current.functions()) {
-                KagayakiIr.Function after = pass.run(before, analyses());
+                KagayakiIr.Function after = DebugLocationTracker.repair(before, pass.run(before, analyses()));
                 if (!after.equals(before)) {
                     invalidate(before, after, pass);
                 }

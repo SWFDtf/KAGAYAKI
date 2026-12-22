@@ -64,6 +64,7 @@ public final class FontManager implements AutoCloseable {
     private boolean systemFontFallbackEnabled;
     private boolean dyslexiaFriendlyMode = false;
     private float globalTextScale = 1.0f;
+    private float deviceTextScale = 1.0f;
     private boolean disposed = false;
     private float letterSpacing = 1.5f;
     private float wordSpacing = 0.0f;
@@ -276,13 +277,25 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Setzt den gerätebedingten Schriftfaktor ({@code #5553}); er wirkt zusätzlich zur Spielereinstellung.
+     *
+     * @param deviceTextScale Faktor größer 0
+     */
+    public void setDeviceTextScale(float deviceTextScale) {
+        if (!Float.isFinite(deviceTextScale) || deviceTextScale <= 0.0f) {
+            throw new IllegalArgumentException("deviceTextScale must be finite and > 0, got " + deviceTextScale);
+        }
+        this.deviceTextScale = deviceTextScale;
+    }
+
+    /**
      * Computes an accessibility-scaled pixel font size using {@link #getGlobalTextScale()}.
      *
      * @param requestedSizePx requested pixel font size
      * @return scaled pixel size clamped to at least {@code 6.0f}
      */
     public float scaleFontSize(float requestedSizePx) {
-        return Math.max(6.0f, requestedSizePx * globalTextScale);
+        return Math.max(6.0f, requestedSizePx * globalTextScale * deviceTextScale);
     }
 
     /**

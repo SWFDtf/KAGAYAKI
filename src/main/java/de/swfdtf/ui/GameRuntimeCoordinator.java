@@ -8,6 +8,7 @@ import de.swfdtf.audio.ClosedCaptionQueue;
 import de.swfdtf.audio.LipSyncAnalyzer;
 import de.swfdtf.audio.TextToSpeechService;
 import de.swfdtf.audio.VoicePlaybackBookmark;
+import de.swfdtf.core.DeviceTextScale;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.GameHost;
@@ -215,6 +216,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
 
+        DeviceTextScale deviceScale = api.getService(DeviceTextScale.class);
+        if (deviceScale != null) {
+            fontManager.setDeviceTextScale(deviceScale.factor());
+        }
         applyPreferencesToSubsystems(session.getPreferencesState());
         registerCoreServices();
         buildAndRegisterScreens();

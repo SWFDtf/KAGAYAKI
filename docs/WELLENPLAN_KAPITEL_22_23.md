@@ -31,11 +31,11 @@ Entscheidungen (/grill-me 2026-12-18):
 | K-14 | P3 | `core`: `#5560`, `#5561`; `parser`: `#5331`, `#5332`, `#5333`, `#5334` | `parser`: `#5335`; `lsp`: `#5313`, `#5314`, `#5315`, `#5316`, `#5317` | teilweise: erledigt #5315, #5316, #5331–#5334; Rest offen |
 | K-15 | P3 | `lsp`: `#5318`, `#5319`, `#5320`, `#5321`, `#5322`, `#5323` | `lsp`: `#5324`, `#5325`, `#5326`, `#5327`, `#5328`, `#5329` | teilweise: erledigt #5318–#5324; offen #5325–#5329 |
 | K-16 | P3 | `lsp`: `#5330`, `#5361`; `platform`: `#5512`, `#5513`, `#5514`, `#5517` | `platform`: `#5518`, `#5519`, `#5520`, `#5521`, `#5522`, `#5523` | offen |
-| K-17 | P3 | `platform`: `#5527`, `#5528`, `#5529`, `#5530`, `#5531`, `#5532` | `platform`: `#5533`, `#5534`, `#5535`, `#5536`, `#5537`, `#5538` | offen |
-| K-18 | P3 | `platform`: `#5551`, `#5553`, `#5554`, `#5555`, `#5556`, `#5557` | `platform`: `#5558`, `#5559`; `tools`: `#5312`, `#5336`, `#5337`, `#5338` | offen |
-| K-19 | P3 | `tools`: `#5339`, `#5340`, `#5341`, `#5342`, `#5343`, `#5344` | `tools`: `#5345`, `#5346`, `#5347`, `#5348`, `#5349`, `#5350` | offen |
+| K-17 | P3 | `platform`: `#5527`, `#5528`, `#5529`, `#5530`, `#5531`, `#5532` | `platform`: `#5533`, `#5534`, `#5535`, `#5536`, `#5537`, `#5538` | teilweise: erledigt #5527; offen #5528–#5538 |
+| K-18 | P3 | `platform`: `#5551`, `#5553`, `#5554`, `#5555`, `#5556`, `#5557` | `platform`: `#5558`, `#5559`; `tools`: `#5312`, `#5336`, `#5337`, `#5338` | teilweise: erledigt #5337, #5338, #5553; offen #5312, #5336, #5551, #5554–#5559 |
+| K-19 | P3 | `tools`: `#5339`, `#5340`, `#5341`, `#5342`, `#5343`, `#5344` | `tools`: `#5345`, `#5346`, `#5347`, `#5348`, `#5349`, `#5350` | teilweise: erledigt #5339–#5344, #5348; offen #5345–#5347, #5349, #5350 |
 | K-20 | P3 | `tools`: `#5351`, `#5352`, `#5353`, `#5354`, `#5355`, `#5356` | `tools`: `#5357`, `#5358`, `#5359`, `#5360`, `#5542`, `#5543` | offen |
-| K-21 | P3 | `tools`: `#5544`, `#5545` | `tools`: `#5546`, `#5547` | offen |
+| K-21 | P3 | `tools`: `#5544`, `#5545` | `tools`: `#5546`, `#5547` | teilweise: erledigt #5546, #5547; offen #5544, #5545 |
 | K-22 | P4 | `core`: `#5581`, `#5582`, `#5583`, `#5592`, `#5593`, `#5600` | `core`: `#5601`; `parser`: `#5385`, `#5386`, `#5387`, `#5400`; `lsp`: `#5381` | offen |
 | K-23 | P4 | `lsp`: `#5382`, `#5383`, `#5384`, `#5399`; `platform`: `#5562`, `#5563` | `platform`: `#5564`, `#5565`, `#5566`, `#5567`, `#5568`, `#5573` | offen |
 | K-24 | P4 | `platform`: `#5574`, `#5575`, `#5576`, `#5577`, `#5578`, `#5579` | `platform`: `#5580`, `#5588`, `#5589`, `#5590`, `#5591`, `#5594` | offen |
@@ -60,3 +60,4 @@ Entscheidungen (/grill-me 2026-12-18):
 - K-6–K-8: Eclipse JDT LS (EPL-2.0, #5269), glslang (BSD-3/Apache-2.0, #5270), Playwright oder Selenium (Apache-2.0) + TeaVM (#5464–#5468), Android SDK/AndroidX Test (#5471, #5472), Android-/iOS-Geräte (#5473–#5478), lwjgl-tinyfd 3.3.6 (optional, #5454), Windows-/Linux-Prüfumgebung (#5453–#5460), VS Code/IntelliJ (#5279, #5280).
 - K-9–K-11: Steamworks, Game Center, Google Play Games, iCloud/Drive/Steam-Cloud-SDKs (#5492–#5497), TeaVM + Playwright (#5504), @vscode/test-electron, vscode-languageclient, @vscode/vsce (MIT), ovsx (EPL-2.0) (#5291–#5295; VS Code und Node sind lokal installiert, das `code`-Kommando nicht im Pfad), verifyPlugin + Signierung/Marketplace-Token (#5289, #5290), zweiter Rechner (#5307).
 - K-12–K-15/W0: GraalVM JDK 21 (#5470, #5550), Android SDK (#5487), Java-WebSocket (MIT, #5489), lwjgl-shaderc/spvc + naga oder Tint (#5515), lwjgl-vulkan + MoltenVK (#5516), Lighthouse (#5467), 120-Hz-Display (#5539), Linux-/Windows-GL-Host (#5526, #5561).
+- K-17–K-19/W1: Android-SDK mit Emulator/Gerät (#5528–#5530, #5532, #5558, #5559), Raspberry Pi 5 (#5533), QEMU-RISC-V (#5534), Windows-ARM64 (#5535), HDR-/VRR-Monitor (#5537, #5538), nativer Launcher (#5551), Wine/Gamescope (#5554, #5555), japicmp (#5345), maven-plugin-api und mvn (#5347), nvim-lspconfig (#5350), echtes Safari (#5463–#5468).

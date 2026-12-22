@@ -851,6 +851,7 @@ public final class FontManager implements AutoCloseable {
     public FontManager setSystemFontFallbackEnabled(boolean enabled) / public boolean isSystemFontFallbackEnabled()
     public FontManager setDyslexiaFriendlyMode(boolean dyslexiaFriendlyMode) / public boolean isDyslexiaFriendlyMode()
     public FontManager setGlobalTextScale(float globalTextScale) / public float getGlobalTextScale()
+    public void setDeviceTextScale(float deviceTextScale)                 // Geraetefaktor (#5553)
     public float scaleFontSize(float requestedSizePx)
     public float getAccessibilityExtraKerning()
     public float getAccessibilityLineSpacingMultiplier()

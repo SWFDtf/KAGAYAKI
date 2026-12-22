@@ -26,3 +26,9 @@ try (WebTestServer server = new WebTestServer(dir)) {      // nur 127.0.0.1, Por
 
 - `./gradlew webBuild` baut demo-vn nach `build/web/demo-vn/`.
 - `./gradlew webTest` baut und testet (`--tests '...'` zum Filtern). Auf CI übersprungen; kein Browser-Download.
+
+## Keep-Regeln, API-Gate, Größenbericht (#5469, #5509, #5546, #5547)
+
+- `TeaVmWebBuilder.build(main, dir, name, reflect, preserve)`: Klassen für Reflexion bzw. ganz erhalten.
+- `webBuild` prüft zuerst Quellen und `plugins/*.jar` auf verbotene APIs; `-PwebProject=<Ordner>` baut ein anderes Projekt.
+- Größenbericht mit Treemap: `build/web/demo-vn-work/size-report.html`.

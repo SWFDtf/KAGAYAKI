@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,7 +69,9 @@ class ShaderHotReloaderTest {
     }
 
     private void write(String name, String text) throws IOException {
-        Files.writeString(dir.resolve(name), text);
+        Path temp = Files.createTempFile(dir, "w", ".tmp");
+        Files.writeString(temp, text);
+        Files.move(temp, dir.resolve(name), StandardCopyOption.ATOMIC_MOVE);
     }
 
     @Test

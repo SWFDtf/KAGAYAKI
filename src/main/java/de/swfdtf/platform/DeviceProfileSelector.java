@@ -20,7 +20,8 @@ import java.util.Set;
  *   <li>eine Gamescope-Sitzung ({@code GAMESCOPE_WAYLAND_DISPLAY} oder {@code XDG_CURRENT_DESKTOP=gamescope})
  *       läuft zusammen mit {@code SteamOS=1} oder {@code SteamGameId}.</li>
  * </ul>
- * <p>Gamescope allein genügt nicht, weil es auch auf gewöhnlichen Desktop-Rechnern läuft.</p>
+ * <p>Gamescope allein genügt nicht, weil es auch auf gewöhnlichen Desktop-Rechnern läuft. Eine Streaming-Sitzung
+ * ({@link RemotePlayDetector}) hat Vorrang und liefert {@link DeviceProfile#REMOTE} ({@code #5553}).</p>
  */
 public final class DeviceProfileSelector {
 
@@ -99,9 +100,12 @@ public final class DeviceProfileSelector {
      *
      * @param env Umgebungsvariablen
      * @param dmi DMI-Zugriff
-     * @return {@link DeviceProfile#STEAM_DECK} oder {@link DeviceProfile#DESKTOP}
+     * @return {@link DeviceProfile#REMOTE}, {@link DeviceProfile#STEAM_DECK} oder {@link DeviceProfile#DESKTOP}
      */
     public static DeviceProfile select(Map<String, String> env, Dmi dmi) {
+        if (RemotePlayDetector.isRemoteSession(env)) {
+            return DeviceProfile.REMOTE;
+        }
         return isSteamDeck(env, dmi) ? DeviceProfile.STEAM_DECK : DeviceProfile.DESKTOP;
     }
 

@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-17 bis K-19 und Web-Stufe W1] KIR-Backends, Plattformbausteine, WebGL2
+* Erledigt: `#5337`–`#5344`, `#5348`, `#5436`, `#5464`, `#5469`, `#5490`, `#5505`, `#5509`, `#5527`, `#5546`, `#5547`, `#5553`.
+* Grenzen: `#5436`/`#5464` in Playwright-Chromium, -Firefox und -WebKit gemessen (WebKit ist nicht Safari), Zoom über DPR nachgebildet. `#5469` liest JSON im Web mit `JsonBinder`, die `gson.fromJson`-Stellen der Engine sind nicht umgestellt. `#5527` ist noch nicht in `RenderBackendSelector` eingebaut. `#5348` prüft als Linter nur die Syntax. `#5337` arbeitet zeichenweise statt auf dem CST. `#5341` nutzt WasmGC nur für das Trace-Array. `#5340`/`#5341` brauchen Node, sonst werden die Tests übersprungen.
+* Wieder offen: `#5296` — die gebündelte Laufzeit ist auf Linux 52,2 MiB groß (Grenze 50 MiB), belegt war nur macOS.
+* Teilweise/offen: `#5312` (kein `vjlint --fix`), `#5336`, `#5345`–`#5347`, `#5349`, `#5350`, `#5439`, `#5463`, `#5465`, `#5468`, `#5504`, `#5528`–`#5538`, `#5551`, `#5554`–`#5559`, `#5580`.
+* CI: `ShaderHotReloaderTest` und `DebouncedReimporterTest` gegen Zeitfenster auf Linux-Runnern gehärtet. Die Quellordner `src/web/.../build/` und `plugin/.../run/` fehlten wegen `.gitignore` im Repository und sind jetzt eingecheckt.
+
 ## [Kapitel-22/23-Wellen K-12 bis K-15 und Web-Stufe W0] Geräteprofile, Parser, LSP, Browser-Build
 * Erledigt: `#5315`, `#5316`, `#5318`–`#5324`, `#5331`–`#5334`, `#5435`, `#5437`, `#5438`, `#5485`, `#5486`, `#5508`, `#5525`, `#5540`.
 * Web: neues Source-Set `web` (`webBuild`, `webTest`). `demo-vn` läuft als WASM bis zum ersten Menü in Playwright-Chromium, -Firefox und -WebKit. WebKit ist nicht Safari, Chromium nicht Chrome. Nur DOM-Text, Audio-Mixer und IndexedDB-Speicher sind noch nicht in `demo-vn` verdrahtet. Echter Quota-Fehler nur in Firefox ausgelöst.

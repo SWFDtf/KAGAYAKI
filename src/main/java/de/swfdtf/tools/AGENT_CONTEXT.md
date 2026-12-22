@@ -24,6 +24,13 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `EffectAnalyzer` | `final class` | Escape-/Effektanalyse, meldet unreine `@pure`-Funktionen (`#5339`). |
+| `IrToJsEmitter` | `final class` | KIR → JavaScript (`#5340`). |
+| `IrToWasmEmitter` | `final class` | KIR → WebAssembly-Binärmodul (`#5341`). |
+| `IrBinaryFormat` | `final class` | Versioniertes KIR-Binärformat für Build-Caches (`#5342`). |
+| `DebugLocationTracker` | `final class` | Erhält Quellpositionen durch KIR-Passes (`#5343`). |
+| `CompilerPluginHost` | `final class` | Compiler-Plugin-API für Passes, Diagnosen, Codegen-Hooks (`#5344`). |
+| `StrengthReductionPlugin` | `final class` | Beispiel-Plugin mit Pass `strength-reduce` (`#5344`). |
 | `AssetImportCli` | `final class` | Headless-Import `import --all [--fail-on-warning] [--project <dir>]` über `StudioCliRunner import` (`#5646`): importiert alle PNG/glTF-Quellen über `AssetImporter.execute`, Exit 0/1/2, Fehler `[ERROR]` und Warnungen `[WARN]` auf stderr, Quellen über 64 MiB abgelehnt. |
 | `AssetImportCli.Outcome` | `record` | Ergebnis eines Imports (`exitCode`, `assets`, `errors`, `warnings`, `protocol`). |
 | `PngAssetImporter` | `final class` | Importer `kagayaki.texture.png` (`#5646`): dekodiert über `PngImageCodec`, Artefakte `texture.rgba` und `texture.size`, defekte Dateien als `IllegalArgumentException`. |
@@ -41,6 +48,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VJavaLinter.Severity` | `enum` | Schweregrad einer Lint-Diagnose (`ERROR`, `WARNING`). |
 | `VJavaLinter.LintIssue` | `record` | Einzelne Lint-Diagnose mit `severity`, `code`, `message`, `sourceFile` und 1-basierter `lineNumber`. |
 | `VJavaLinter.LintReport` | `record` | Aggregierter Lint-Bericht mit unveränderlicher `issues`-Liste sowie `errorCount`, `warningCount`, `isClean()` und `hasErrors()`. |
+| `VJavaCodemod` | `final class` | Deklarative Umbau-Regeln für `.vjava`-Quelltext (`#5337`): `apply(source, rules)` benennt Aufrufstellen `alt(…)` in `neu(…)` um, zeichenweise mit Erkennung von Kommentaren, Strings und Blockkommentaren; alles außerhalb der Treffer bleibt byte-genau erhalten, Regeln werden in einem Durchlauf angewendet. |
+| `VJavaCodemod.CallRule` | `record` | Regel `from` → `to` mit Bezeichnerprüfung im Konstruktor. |
+| `VJavaCodemod.Result` | `record` | Umgeschriebener Text (`text`) und Anzahl ersetzter Aufrufstellen (`replacements`). |
 | `VpakArchiver` | `final class` | Binärer `.vpak`-Packer und -Reader (`MAGIC = "VPAK"`, `FORMAT_VERSION = 1` bzw. `2` mit AES-256-CTR) mit Deflate-Kompression und CRC32-Integritätsprüfung pro Eintrag. |
 | `ReachableReleasePacker` (+ `Result`) | `final class` | P1-Welle 14/15 (`#5651`): packt ein Projekt ohne unreferenzierte Assets (`AssetReachability`, `VpakArchiver.packExcluding`), Bericht listet Ausgeschlossenes. |
 | `VpakArchiver.VpakEntryInfo` | `record` | Metadaten eines gepackten `.vpak`-Eintrags (`path`, `uncompressedSize`, `compressedSize`, `crc32`). |
@@ -99,6 +109,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VJavaFormatter` | `final class` | Deterministischer `.vjava`-Formatter (`#5239`): Breite, Einrückung, Klammerstil, Dialogumbruch; idempotent, Kommentare und Java-Blöcke bleiben erhalten; Zeilenumbruch greedy, kein Wadler-Printer auf dem CST. |
 | `FormatterConfig` | `record` | Einstellungen aus `.vjavafmt.toml` (TOML-Teilmenge, `#5240`); `resolve(file, root)` vererbt nach Verzeichnissen, nächste Datei gewinnt je Schlüssel. |
 | `FormatterCli` | `final class` | Kommandozeile `vjfmt` mit `--check`, `--diff`, `--stdin`, `--root`; parallele Verarbeitung, sortierte Ausgabe, Exit-Codes 0/1/2 (`#5241`). |
+| `VJavaCompilerApi` | `final class` | Stabile Fassade für Drittwerkzeuge: `format`, `parse`, `syntaxErrors`; `API_VERSION` 1.0.0 (SemVer), geprüft gegen eine Signatur-Basislinie (`#5345`). |
+| `VJavaPreCommitHooks` | `final class` | Git-`pre-commit`-Hook für gestagte `.vjava`-Dateien: blockiert Syntaxfehler, korrigiert unformatierte Dateien und blockiert den Commit bis zum erneuten Stagen (`#5348`). |
+| `VJavaGithubAnnotations` | `final class` | Formatiert `VJavaDiagnostic` als GitHub-Workflow-Befehl `::error|warning|notice file=…,line=…` für Inline-Annotationen in Pull-Requests (`#5349`, Teil). |
 | `AnimNotifyTrack` | `final class` | Notify-Spur eines zyklischen Clips; `firedBetween(von, bis]` zählt jede Position genau einmal pro Umlauf (`#4841`). |
 | `AnimNotifyBlender` | `final class` | Notify-Auswertung über überblendete Clips mit gemeinsamer Phase; nur der dominante Clip feuert, Kontakte genau einmal (`#4841`). |
 | `ClipPreviewViewport` | `final class` | Vorschau-Zustand für Clips: bitgenaues Scrubbing über `ClipAsset.readFrame`, Zeit-Einrasten auf Frames, Abspielen ohne Drift, Bone-Kurven (`#4840`). Ohne Root-Motion-Spur und Widget. |
@@ -251,7 +264,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PlatformSimulator` | `final class` | Welle K-12 (`#5485`): Safe-Area, Fenstergröße, Single-Thread- und Texturlimit-Warnungen; Auswahl über `StudioWindowController.selectTargetProfile`. |
 | `AdbDeployTask` (+ `Result`) | `final class` / `record` | Welle K-12 (`#5487`): fertiges APK per ADB installieren und starten (`[android]` in `kagayaki.toml`); ohne echtes Gerät erprobt. |
 | `WebManifestGenerator` | `final class` | Welle K-12 (`#5467`): `manifest.webmanifest` und Icons 192/512; ohne Lighthouse-Nachweis. |
-| `TeaVmReflectionScanner` (+ `Report`) | `final class` / `record` | Welle K-12 (`#5469`): Keep-Liste für Gson/`Class.forName` aus Bytecode; ohne TeaVM-Build erprobt. |
+| `TeaVmReflectionScanner` (+ `Report`) | `final class` / `record` | `#5469`: Keep-Liste für Gson/`Class.forName` aus Bytecode; `scanEngineJson` liefert nur die Projekt-JSON-Typen für die Keep-Regeln des Web-Builds (Beleg: `web.keep.JsonTypesBrowserTest`). |
+| `WasmSizeProfiler` (+ `Report`, `Entry`) | `final class` / `record` | `#5546`: zerlegt ein WASM-Modul über Code- und Name-Sektion nach Klassen und Paketen; HTML-Treemap mit den zehn größten Klassen. |
 | `SlsaProvenanceGenerator` (+ `Build`) | `final class` / `record` | P1-Welle 51 A (`#2847`): `build.slsa.json` (SLSA-Provenance v1), DSSE-Signatur (Ed25519), Schema unter `resources`. |
 | `NarrativeLinter` (+ `Severity`, `Diagnostic`, `Context`, `Rule`, `Report`) | `final class` | P1-Welle 54 A (`#4250`): erweiterbarer Narrative-Linter; `lint(root[, rules])` → `Report` mit `hasErrors()`. Standardregeln NAR001–NAR004 (Schwere je Code), `NAR002_ORPHAN_FLAG`, `NAR005_EMPTY_CHOICE`, `NAR006_UNKNOWN_SPEAKER`; NAR007–NAR020 noch nicht belegt. |
 | `NarrativeLintCli` | `final class` | P1-Welle 54 A (`#4250`): `run(args, out, err)` mit Exitcodes 0 (ohne Fehler), 1 (Fehler), 2 (Aufruf/Lesen); Gradle `checkNarrative` (`-PnarrativeProject`, Standard `demo/project`), nicht an `check` gekoppelt. |
@@ -270,7 +284,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VJavaLintEngine` (+ `LintRule`, `Config`) | `final class` / `interface` / `record` | P2-Welle K-11 (`#5311`): Lint-Lauf mit Erweiterungspunkt `LintRule`, `.vjavalint.toml` (`[rules]`, Schweregrade `error`/`warning`/`info`/`off`) und Unterdrückung per `vjlint:allow(regel)` auf derselben oder der Kommentarzeile darüber. Beleg: `VJavaLintEngineTest`. |
 | `PortabilityLinter` (+ `Target`, `Finding`) | `final class` / `enum` / `record` | P2-Welle K-12 (`#5508`, `#5509`): textueller Portabilitäts-Scan für Web, iOS und Android (`java.awt`, `javax.imageio`, `java.io.File` auf Web/iOS, `Class.forName`/`loadClass`, Windows-Pfadtrenner in Literalen); Kommentare und Literale werden vor dem Regelabgleich ausgeblendet. `requireCompatible` bricht mit Fundstellen ab (Gate, noch nicht in einen Web-/iOS-Build verdrahtet). Beleg: `PortabilityLinterTest`. |
 | `DeviceLogBridge` (+ `Source`, `Level`, `Entry`) | `final class` / `enum` / `record` | P2-Welle K-12 (`#5488`): zerlegt logcat-, iOS-Syslog- und Browser-Konsolenzeilen, filtert nach Mindestpegel und leitet `[quelle] PEGEL tag: text` an eine Senke. `pump(Source, Reader)` liest einen übergebenen Stream; das Starten von `adb logcat` bzw. der Syslog-Quelle fehlt. Beleg: `DeviceLogBridgeTest`. |
-| `WebPreviewServer` | `final class` | P2-Welle K-12 (`#5490`): lokaler GET-Server (`com.sun.net.httpserver`, nur `127.0.0.1`) mit `Cross-Origin-Opener-Policy: same-origin` und `Cross-Origin-Embedder-Policy: require-corp` auf jeder Antwort; Pfade außerhalb der Wurzel → 403. `crossOriginIsolated` im Browser ist nicht geprüft. Beleg: `WebPreviewServerTest`. |
+| `WebPreviewServer` | `final class` | P2-Welle K-12 (`#5490`): lokaler GET-Server (`com.sun.net.httpserver`, nur `127.0.0.1`) mit `Cross-Origin-Opener-Policy: same-origin` und `Cross-Origin-Embedder-Policy: require-corp` auf jeder Antwort; Pfade außerhalb der Wurzel → 403; ein einzelner `Range: bytes=a-b` → `206` mit `Content-Range` (streamend, `#5439`). `crossOriginIsolated` im Browser ist nicht geprüft. Beleg: `WebPreviewServerTest`. |
 | `HotReloadChangeSet` (+ `Kind`, `Change`) | `final class` / `enum` / `record` | P2-Welle K-12 (`#5489`): SHA-256-Snapshot eines Verzeichnisses und Diff (`ADDED`/`CHANGED`/`REMOVED`, sortiert); ohne WebSocket-Transport und ohne Geräteanbindung. Beleg: `HotReloadChangeSetTest`. |
 | `RenderParityReport` (+ `Result`) | `final class` / `record` | P2-Welle K-12 (`#5510`): ARGB-Pixelvergleich mit Toleranz (`compare`) und HTML-Bericht (`toHtml`), abweichende Backends in Klasse `fail` (rot). Keine Screenshots aus CI oder GLES-Lauf; Beleg: `RenderParityReportTest` mit synthetischen Puffern. |
 
@@ -1066,3 +1080,35 @@ public final class IrInterpreter {
 - Host-Builtins der Skript-Senkung: `say(speakerId, textId, werte..)` (Ids = Index in `LoweredScript.texts()`, `-1` = kein Sprecher) und `menu(captionId, {textId, aktiv, ausgeblendetWennInaktiv}..)` → gewählter Index.
 - Grenzen: KIR kennt nur `int`/`float`/`bool`; ADT-/Tupel-/Listenmuster, Strings, `call`/`return` mit Wert in VN-Skripten und `menu`-Timeouts sind nicht senkbar (`UnsupportedConstructException`).
 - Tests: `IrLoweringTest`, `IrVerifierTest`, `IrInterpreterDifferentialTest` (Hilfsklasse `KirProgramGenerator`, alle in `src/test`).
+
+### Welle K-19 Agent B: Compiler-API, Pre-Commit-Hook, GitHub-Annotationen (#5345, #5348, #5349)
+- `VJavaCompilerApi` (`final class`, #5345): stabile Fassade mit `API_VERSION` (SemVer `1.0.0`), `format(String[, FormatterConfig])`, `parse(Path, String)` und `syntaxErrors(Path, String)`. Kompatibilität prüft `VJavaCompilerApiTest` gegen die Basislinie `src/test/resources/api/vjava-compiler-api-1.0.0.txt` (Reflection statt japicmp).
+- `VJavaPreCommitHooks` (`final class`, #5348): Git-`pre-commit`-Hook. Prüft gestagte `.vjava`-Dateien (ACMR), blockiert Syntaxfehler ohne Änderung und korrigiert unformatierte Dateien im Arbeitsbaum (Exit 1, erneut stagen). `install(repo, javaExe, classpath)` schreibt `.git/hooks/pre-commit` und überschreibt keine fremden Hooks.
+- `VJavaGithubAnnotations` (`final class`, #5349): formatiert `VJavaDiagnostic` als `::error|warning|notice file=…,line=…,col=…,title=…::Nachricht` mit GitHub-Escaping.
+- Tests: `VJavaCompilerApiTest`, `VJavaPreCommitHooksTest` (echtes Git-Repository in `@TempDir`, übersprungen ohne `git`), `VJavaGithubAnnotationsTest`.
+
+### Welle K-19 Agent A: Effekte, Backends, Binärformat, Plugins (#5339–#5344)
+```java
+public final class EffectAnalyzer {        // State = Modul-var; meldet unreine @pure-Funktionen (AST), I/O auch in KIR
+    public static Report analyzeSource(String sourceFile, String source)
+    public static Report analyze(VJavaCoreAst.ModuleUnit unit)
+    public static Map<String, Set<Effect>> analyze(KagayakiIr.Module module)
+}
+public final class IrToJsEmitter   { public static String emit(KagayakiIr.Module module) }   // Fabrik createModule(host)
+public final class IrToWasmEmitter { public static byte[] emit(KagayakiIr.Module module) }   // Trace im WasmGC-Array
+public final class IrBinaryFormat  { public static byte[] encode(KagayakiIr.Module m); public static KagayakiIr.Module decode(byte[] d) }
+public final class DebugLocationTracker {  // IrPassManager ruft repair nach jedem Pass
+    public static KagayakiIr.Function repair(KagayakiIr.Function before, KagayakiIr.Function after)
+    public static Optional<KagayakiIr.Anchor> resolveBreakpoint(Function original, Function optimized, int line)
+    public static List<String> missing(KagayakiIr.Module module)
+}
+public final class CompilerPluginHost {    // Plugin, Registry, Check, CodegenHook, Diagnostic, Target
+    public static CompilerPluginHost discover(ClassLoader loader)
+    public void register(Plugin plugin); public IrPassManager passManager()
+    public List<Diagnostic> diagnose(KagayakiIr.Module m); public byte[] generate(KagayakiIr.Module m, Target t)
+}
+public final class StrengthReductionPlugin implements CompilerPluginHost.Plugin  // Beispiel: x * 2 -> x + x
+```
+- `StudioWindowController.getCompilerPlugins()` speist den KIR-Explorer. `IrLowering` gibt Phis die Blockposition.
+- `frame`/`sleep` sind in beiden Backends nicht unterstützt. Backend-Tests brauchen `node` (sonst übersprungen).
+

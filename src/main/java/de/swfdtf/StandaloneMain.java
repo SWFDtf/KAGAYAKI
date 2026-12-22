@@ -4,8 +4,10 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.platform.DesktopIntegrations;
+import de.swfdtf.platform.GamescopeSession;
 import de.swfdtf.platform.GlfwPlatformSelector;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
+import de.swfdtf.platform.RemotePlayDetector;
 import de.swfdtf.tools.StartupConfigLoader;
 import de.swfdtf.tools.VpatchTransaction;
 
@@ -37,10 +39,12 @@ public final class StandaloneMain {
         if (!Main.isHeadless(args)) {
             GlfwPlatformSelector.configureForCurrentProcess();
         }
-        EngineConfig parsed = Main.withLongPathSupport(buildConfig(args));
+        EngineConfig parsed = GamescopeSession.detect(System.getenv())
+                .apply(Main.withLongPathSupport(buildConfig(args)));
         recoverInterruptedPatch(parsed.projectDir());
 
         try (EngineApplication app = new EngineApplication(parsed)) {
+            RemotePlayDetector.apply(app.getApi(), System.getenv());
             StartupConfigLoader.install(app, parsed);
             try (DesktopIntegrations integrations = DesktopIntegrations.install(app)) {
                 app.run();

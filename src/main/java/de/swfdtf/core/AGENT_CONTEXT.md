@@ -77,7 +77,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `ShaderDialect` | `enum` | Shader-Dialekt eines Render-Backends (`GLSL_330_CORE`, `GLSL_300_ES`, `GLSL_300_ES_WEBGL2`, `GLSL_450_VULKAN` für `graphics.VulkanRenderDevice`, P0-Welle 18) mit Präambel und `mediump`-Flag (`#5423`, `#5426`, `#4627`). |
 | `RenderTargetFormat` | `enum` | Pixelformat eines Render-Targets (`RGBA8`, `RGBA16F`) (`#5423`, `#5425`). |
 | `RenderBlendMode` | `enum` | Mischmodus (`REPLACE`, `PREMULTIPLIED_ALPHA`, `ADDITIVE`) für vormultiplizierte Farben (`#5423`). |
-| `RenderTarget` | `final class` | Farbziel (Ursprung unten links) mit formatgenauer Quantisierung (8 Bit bzw. FP16) und `toRgba8()` (`#5423`). |
+| `RenderTarget` | `final class` | Farbziel (Ursprung unten links) mit formatgenauer Quantisierung (8 Bit bzw. FP16) und `toRgba8()` / `upload(byte[])` für GPU-Backends (`#5423`, `#5436`). |
+| `HalfPrecision` | `final class` | Paketintern: FP16-Rundung ohne `Float.floatToFloat16` (TeaVM-tauglich, bitgleich zum JDK) (`#5436`). |
 | `RenderCommandBuffer` | `final class` | Backend-neutraler Befehlspuffer (`clear`, `viewport`, `scissor`, `blend`, `drawTriangles`) (`#5423`). |
 | `RenderCommandBuffer.Command` / `Clear` / `Viewport` / `Scissor` / `Blend` / `DrawTriangles` | `sealed interface` / `record` | Aufgezeichnete Befehle des Puffers. |
 | `RenderDevice` | `interface` | Render-Geräte-Abstraktion: Command-Buffer-Submit, Target-Erzeugung, Formatprüfung, Shader-Dialekt-Übersetzung (`#5423`). |
@@ -153,6 +154,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `GyroClutchController` (+ `ActivationMode`, `ClutchSource`, `ClutchInput`, `GyroDelta`) | `final class` / `enum`s / `record`s | P1-Welle 3 (`#2449`): `@Deterministic` Gyro-Ratcheting-Steuerung per Clutch-Taste, Touchpad oder Trigger-Halbzug (Hysterese) mit sanfter 40-ms-Fade-Out-Rampe. |
 | `GpuRecipeRegistry` (+ `Report`) | `final class` | Welle K-14 (`#5560`): Erzeugungsrezepte (`forget`/`recreate`) je GPU-Ressource, Wiederaufbau nach Kontextverlust in Registrierungsreihenfolge; Hooks `RenderPipeline2D.forgetContextResources`, `RenderTargetPool.restoreAfterContextLoss`, `Framebuffer.restoreAfterContextLoss`. |
 | `ShaderBinaryCache` (+ `Backend`, `Binary`, `GlBackend`) | `final class` | Welle K-14 (`#5561`): Programm-Binaries je Treiber-Fingerprint unter `.kagcache/shaders`; alte Treiberverzeichnisse werden gelöscht; über `ShaderProgram.setBinaryCache` in `EngineApplication` installiert. Apple-GL liefert keine Binärformate (Fallback Übersetzen). |
+| `DeviceTextScale` | `record` | Welle K-18 (`#5553`): gerätebedingter Schriftfaktor als Engine-Dienst, gelesen von `GameRuntimeCoordinator`. |
 
 | `AccessibilityTimingProfile` | `record` | P1-Welle 4 (`#2451`): globaler Barrierefreiheits-Faktor `1.0..5.0` (`global()`/`setGlobal`) skaliert Action-Buffer (120 ms → max. 500 ms), Coyote-Time (80 ms → max. 350 ms) und Skript-QTE-Fenster ganzzahlig in ns; Standardprofil liefert exakt die Basiswerte. Beleg: `AccessibilityTimingProfileTest`. |
 | `JumpAssistTimer` | `final class` | P1-Welle 4 (`#2451`): deterministischer Sprung-Buffer + Coyote-Time, liest das Profil bei jedem `update(nanos, grounded)`. |

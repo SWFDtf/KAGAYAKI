@@ -7,7 +7,8 @@ import java.util.Objects;
  *
  * <p>Der Fortschritt ist monoton: Werte werden auf 0 bis 1 geklammert, Rückschritte und {@code NaN} ignoriert.
  * {@link #finish()} und {@link #fail()} entfernen die Anzeige. Die nativen Anbindungen (Windows
- * {@code ITaskbarList3}, macOS {@code NSDockTile}) implementiert {@link ProgressSink}. Nicht thread-sicher.</p>
+ * {@code ITaskbarList3}, macOS {@code NSDockTile}) implementiert {@link ProgressSink}. Unter Wine/Proton wird die
+ * Senke nicht aufgerufen ({@code #5554}). Nicht thread-sicher.</p>
  */
 public final class TaskbarProgress {
 
@@ -35,7 +36,28 @@ public final class TaskbarProgress {
      * @param sink native Anzeige
      */
     public TaskbarProgress(ProgressSink sink) {
-        this.sink = Objects.requireNonNull(sink, "sink");
+        this(sink, WineRuntime.isCurrentProcess());
+    }
+
+    /**
+     * Erzeugt die Anzeige mit vorgegebener Wine-Erkennung.
+     *
+     * @param sink native Anzeige
+     * @param wine {@code true} unter Wine oder Proton; dann bleibt die Senke unberührt
+     */
+    public TaskbarProgress(ProgressSink sink, boolean wine) {
+        Objects.requireNonNull(sink, "sink");
+        this.sink = wine ? new ProgressSink() {
+            @Override
+            public void show(double fraction) {
+                // ITaskbarList3 ist unter Wine nicht verlässlich.
+            }
+
+            @Override
+            public void clear() {
+                // siehe show
+            }
+        } : sink;
     }
 
     /** Beginnt eine Anzeige bei 0 %; eine laufende Anzeige wird neu gestartet. */

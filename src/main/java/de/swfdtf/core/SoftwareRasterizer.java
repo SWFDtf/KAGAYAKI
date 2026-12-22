@@ -147,7 +147,7 @@ public final class SoftwareRasterizer {
     }
 
     private float fragment(float value) {
-        return mediumPrecision ? Float.float16ToFloat(Float.floatToFloat16(value)) : value;
+        return mediumPrecision ? HalfPrecision.round(value) : value;
     }
 
     private static float edge(float ax, float ay, float bx, float by, float cx, float cy) {

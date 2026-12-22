@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Tests des {@link DebouncedReimporter} ({@code #5629}). */
 class DebouncedReimporterTest {
@@ -39,11 +40,19 @@ class DebouncedReimporterTest {
         CountDownLatch latch = new CountDownLatch(1);
         try (DebouncedReimporter debouncer = reimporter(latch)) {
             debouncer.start();
+            long maxGap = 0;
+            long last = 0;
             for (int i = 1; i <= 8; i++) {
                 Files.write(file, CountingImporter.ppm(2, 2, i));
+                long now = System.nanoTime();
+                maxGap = last == 0 ? 0 : Math.max(maxGap, now - last);
+                last = now;
                 debouncer.notifyChanged(file);
                 Thread.sleep(60);
             }
+            maxGap = Math.max(maxGap, System.nanoTime() - last);
+            // Stockt der Rechner länger als das Fenster, ist die Schreibserie keine mehr.
+            assumeTrue(maxGap < Duration.ofMillis(300).toNanos(), "Pause in der Schreibserie über dem Fenster");
             assertEquals(0, debouncer.reimportCount(), "während der Schreibserie darf nichts ausgelöst werden");
             assertTrue(latch.await(5, TimeUnit.SECONDS));
             Thread.sleep(800);

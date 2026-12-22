@@ -195,7 +195,7 @@ public final class NativeLoader {
                 : "linux";
         String a = arch.toLowerCase(Locale.ROOT);
         String cpu = a.contains("aarch64") || a.contains("arm64") ? "arm64" : a.contains("arm") ? "arm32"
-                : a.contains("64") ? "x64" : "x86";
+                : a.contains("riscv64") ? "riscv64" : a.contains("64") ? "x64" : "x86";
         return family + "-" + cpu;
     }
 

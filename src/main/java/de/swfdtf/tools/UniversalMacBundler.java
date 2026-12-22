@@ -1,5 +1,7 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.platform.MacGameModeInfo;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
@@ -244,9 +246,10 @@ public final class UniversalMacBundler {
                     <key>CFBundleVersion</key><string>%3$s</string>
                     <key>LSMinimumSystemVersion</key><string>11.0</string>
                     <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
+                    %4$s
                 </dict>
                 </plist>
-                """.formatted(spec.appName(), spec.bundleId(), spec.version());
+                """.formatted(spec.appName(), spec.bundleId(), spec.version(), MacGameModeInfo.plistEntry());
     }
 
     static String run(List<String> command) throws IOException {

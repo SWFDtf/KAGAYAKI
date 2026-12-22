@@ -1,0 +1,4 @@
+public static java.lang.String format(java.lang.String)
+public static java.lang.String format(java.lang.String,de.swfdtf.tools.FormatterConfig)
+public static de.swfdtf.parser.VJavaAst$ScriptFileAst parse(java.nio.file.Path,java.lang.String)
+public static java.util.List syntaxErrors(java.nio.file.Path,java.lang.String)

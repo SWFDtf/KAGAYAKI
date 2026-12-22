@@ -7,7 +7,8 @@ import java.util.Objects;
  *
  * <p>Der native Aufruf {@code DwmSetWindowAttribute} (aus {@code dwmapi.dll}) steckt hinter
  * {@link DwmAttributeSetter}. Diese Klasse entscheidet nur, ob und mit welchem Wert gesetzt wird: ausschließlich unter
- * Windows und nur mit einem gültigen Fensterhandle. Auf allen anderen Systemen geschieht nichts.</p>
+ * Windows und nur mit einem gültigen Fensterhandle. Auf allen anderen Systemen und unter Wine/Proton
+ * ({@code #5554}) geschieht nichts.</p>
  */
 public final class DarkTitleBar {
 
@@ -16,6 +17,7 @@ public final class DarkTitleBar {
 
     private final HostOs os;
     private final DwmAttributeSetter setter;
+    private final boolean wine;
 
     /**
      * Erzeugt die Steuerung.
@@ -24,6 +26,18 @@ public final class DarkTitleBar {
      * @param setter Schreiber für DWM-Fensterattribute
      */
     public DarkTitleBar(HostOs os, DwmAttributeSetter setter) {
+        this(os, WineRuntime.isCurrentProcess(), setter);
+    }
+
+    /**
+     * Erzeugt die Steuerung mit vorgegebener Wine-Erkennung.
+     *
+     * @param os     Betriebssystem des Hosts
+     * @param wine   {@code true} unter Wine oder Proton
+     * @param setter Schreiber für DWM-Fensterattribute
+     */
+    public DarkTitleBar(HostOs os, boolean wine, DwmAttributeSetter setter) {
+        this.wine = wine;
         this.os = Objects.requireNonNull(os, "os");
         this.setter = Objects.requireNonNull(setter, "setter");
     }
@@ -36,7 +50,7 @@ public final class DarkTitleBar {
      * @return {@code true}, wenn ein Attribut geschrieben wurde
      */
     public boolean apply(long windowHandle, boolean dark) {
-        if (os != HostOs.WINDOWS || windowHandle == 0L) {
+        if (os != HostOs.WINDOWS || wine || windowHandle == 0L) {
             return false;
         }
         return setter.setIntAttribute(windowHandle, ATTRIBUTE_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);

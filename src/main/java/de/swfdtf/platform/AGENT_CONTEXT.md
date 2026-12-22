@@ -108,6 +108,11 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `ThermalGovernor` (+ `Level`, `Decision`) | `final class` | Welle K-8 (`#5473`): Headroom/`thermalState` auf eine Stufe, Hysterese, Auflösung vor Bildrate; NaN-Headroom zählt als unbekannt. |
 | `SceneFrameRatePolicy` (+ `Scene`, `FrameRateRange`) | `final class` | Welle K-8 (`#5474`, `#5477`): Bildrate je Szene; Android `androidRateHz`, iOS `iosRange` (`preferredFrameRateRange`), jeweils an Gerätefähigkeiten geklemmt. |
 | `FrameRateRequester` (+ `Sink`) | `final class` | Welle K-8 (`#5474`, `#5477`): gibt Bildratenvorgaben nur bei Änderung an das Backend weiter. |
+| `ArmBoardProfile` (+ `Quality`) | `final class` / `record` | Welle K-17B (`#5533`, teilweise): Qualitätswahl für `linux-arm64` aus GL-Version (GLES 3.1 → 60 Hz, sonst 30 Hz); Messung auf Raspberry Pi 5 offen. |
+| `RiscvLaunchProfile` | `final class` | Welle K-17B (`#5534`, teilweise): `linux-riscv64` setzt `LIBGL_ALWAYS_SOFTWARE=1`; `NativeLoader.platformId` erkennt `riscv64` jetzt korrekt. QEMU-Smoke-Test offen. |
+| `MacGameModeInfo` | `final class` | Welle K-17B (`#5536`, teilweise): Info.plist-Eintrag `LSApplicationCategoryType` = `public.app-category.games`, übernommen von `tools.UniversalMacBundler`; Game-Mode-Aktivierung auf macOS 14+ offen. |
+| `HdrOutputPath` (+ `Mode`) | `final class` / `enum` | Welle K-17B (`#5537`, teilweise): Modus scRGB (Windows) / EDR (macOS) / SDR, Headroom = Spitzennits/SDR-Weiß, Klemmung der Ausgabewerte; Monitormessung offen. |
+| `VrrFrameLimit` (+ `Sync`) | `final class` / `enum` | Welle K-17B (`#5538`, teilweise): Bildratengrenze 3 Hz unter Maximalrate bei adaptiven Displays; automatische VRR-Erkennung fehlt. |
 | `AudioSessionPolicy` (+ `Category`) | `final class` | Welle K-8 (`#5475`): `audio_session` (`ambient`/`playback`, Standard `playback`) aus den wirksamen Plattformwerten; `musicAudible` mit iOS-Stummschalter-Regel. |
 | `DeviceProfile` / `DeviceProfileSelector` (+ `Dmi`) / `DeviceProfileLoader` (+ `Loaded`) | `record` / `final class` / `final class` | Welle K-7 (`#5452`): Steam-Deck-Erkennung (`SteamDeck=1`, DMI `Valve`/`Jupiter`/`Galileo`, Gamescope mit Steam-Signal) und automatisches Laden des Profils `steamdeck` (1280×800, Schrift 1,25, 40-Hz-Option); Projektabschnitt überschreibt die Profilwerte, `main` gibt den Profilnamen aus. |
 | `FileDialog` / `FileDialogFilter` / `FileDialogs` (+ `Sandbox`) | `interface` / `record` / `final class` | Welle K-7 (`#5453`, `#5454`): Öffnen-/Speichern-/Ordner-Dialog, Filter `*.endung` (`VJAVA`), Auswahl Portal (Flatpak/Snap) oder Betriebssystem-Dialog. |
@@ -134,11 +139,22 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `SystemFontLocator` | `final class` | `core.SystemGlyphSource` über Systemschriften mit cmap- und Umrissprüfung (`forOs`, `install`, `fontFor`); keine Bitmap-Farb-Emojis (`#5503`). |
 | `GlfwPlatformClipboard` | `final class` | Echte System-Zwischenablage über GLFW, nur Haupt-Thread (`#5504`). |
 | `ClipboardService` | `final class` | `copy`/`paste` als `CompletableFuture`; kein Web-/Android-Backend (`#5504`). |
-| `UrlLauncher` / `UrlLauncher.CommandStarter` | `final class` / `@FunctionalInterface` | `open(url)` mit Schema-Whitelist `https`; `open`/`xdg-open`/`rundll32` (`#5505`). |
+| `UrlLauncher` / `UrlLauncher.CommandStarter` | `final class` / `@FunctionalInterface` | `open(url)` mit Schema-Whitelist `https`; `open`/`xdg-open`/`rundll32` (`#5505`). `validate(url)` ist öffentlich und wird vom Web-Build (`WebUrlOpener`) genutzt. |
 | `SystemThemeProbe` / `SystemThemeProbe.Appearance` | `final class` / `enum` | `read`, `start`, `refresh`, `pollChange`; das Studio folgt OS-Wechseln (`#5506`). |
 | `PlatformLogDirectory` | `final class` | Log-Konventionsordner je OS (`resolve`, `current`) (`#5507`). |
 | `RotatingLogFile` | `final class` | `EngineLogger`-Listener, höchstens 5 Dateien, Größenrotation (`#5507`). |
+| `RemotePlayDetector` | `final class` | Welle K-18 (`#5553`): Streaming-Sitzung aus Umgebungsvariablen; Profil `DeviceProfile.REMOTE`, `apply(api, env)` registriert `DeviceTextScale`. |
+| `WineRuntime` | `final class` | Welle K-18 (`#5554`): Wine/Proton-Erkennung; `DarkTitleBar`/`TaskbarProgress` rufen dann nichts Natives auf. Nicht unter Wine geprüft. |
+| `GamescopeSession` | `record` | Welle K-18 (`#5555`): unter Gamescope VSync statt Software-Limit (`StandaloneMain`); HDR nur gelesen. |
+| `WebHostBridge` (+ `Transport`) | `final class` | Welle K-18 (`#5556`): `postMessage`-Protokoll mit Ursprungsliste; Browser-Transport in `src/web` fehlt. |
+| `IframeSandboxMode` | `record` | Welle K-18 (`#5557`): In-Memory-Spielstände und Fensterfüllung mit Hinweisen; Browser-Anbindung in `src/web` fehlt. |
 | `DesktopIntegrations` | `final class` | `install(app)`: Verdrahtung von `#5497`, `#5503`, `#5507` für `Main`/`StandaloneMain`. |
+| `GpuDriverBlocklist` | `final class` | Welle K-17 (`#5527`): Sperrliste fehlerhafter Treiber; erzwingt GLES statt Vulkan mit Logeintrag. Voll belegt über Mock-Erkennung. |
+| `PerformanceHintReporter` | `final class` | Welle K-17 (`#5528`): meldet Ziel- und Ist-Frametime an `PerformanceHintSink`; ADPF-Sitzung und Android-Messung fehlen (teilweise). |
+| `FoldPostureListener` | `final class` | Welle K-17 (`#5529`): Scharnierzustand zu Haltung (`FLAT`/`TABLETOP`/`BOOK`); Textbox im Tabletop unten. Emulator fehlt (teilweise). |
+| `WindowAspectFit` | `final class` | Welle K-17 (`#5530`): verzerrungsfreie, zentrierte Einpassung für iPad-Fenster; Stage-Manager-Messung fehlt (teilweise). |
+| `FramePacingJitter` | `final class` | Welle K-17 (`#5531`): Frame-Abstands-Jitter in ms ohne Metal-Anbindung; `CAMetalDisplayLink` und Messlauf fehlen (teilweise). |
+| `ChromeOsWindowPolicy` | `final class` | Welle K-17 (`#5532`): ChromeOS über `CHROMEOS_RELEASE_NAME` erkennen, freies Fenster; Android-Runtime und Emulator fehlen (teilweise). |
 
 ## Öffentliche API-Signaturen
 
@@ -435,6 +451,15 @@ public final class StorefrontServices {
 - `PlatformUserService` mit Record `PlatformUser(id, displayName)`: `switchTo(id)`, `current()`, `saveSlots()`, `onSwitch(listener)`, `storageRoot(id)` unter `user://accounts/<hex>/` (`#5494`).
 - `AchievementRemote` (SPI) mit `SimulatedAchievementRemote`; `PlatformAchievementService` mit persistenter Offline-Warteschlange und idempotentem Abgleich (`#5495`). Eigene SPI, da `platform` nur von `core` abhängen darf.
 - `SaveVersion` (Record: Daten, Vorschaubild, Zeitstempel; `revision()` als SHA-256), `CloudSaveBackend` mit `SimulatedCloudSaveBackend`, `CloudSaveProvider` mit `sync(slot, local)`, `ConflictDialog` und `ConflictRequest` (`#5496`, Dialog-UI fehlt noch).
+
+### P3-Welle K-17 Agent A: GPU-Sperrliste, ADPF, Falt-Posture, iPad-Fenster, Metal-Pacing, ChromeOS (#5527–#5532)
+
+- `GpuDriverBlocklist` (Records `DriverInfo(vendor, renderer, version)`, `Entry(vendorContains, rendererContains, reason)`, `Decision(api, fellBack, reason)`; Enum `Api` `VULKAN`/`GLES`/`GL`): `resolve(info, requested, logger)` ersetzt Vulkan durch GLES mit Logeintrag der Kategorie `Renderer` (`#5527`, voll: Mock-Erkennung belegt).
+- `PerformanceHintReporter` mit Schnittstelle `PerformanceHintSink` (`updateTarget(ns)`, `reportActual(ns)`); `frameFinished(workNanos)`, `setTargetFps(fps)` (`#5528`, teilweise: ADPF-Sitzung und Varianzmessung auf Android fehlen).
+- `FoldPostureListener` (Enums `Orientation`, `Posture` FLAT/TABLETOP/BOOK; Records `Hinge`, `Bounds`, `Layout`): `update(hinge)`, `addListener(...)`, statisch `layout(posture, hinge, w, h)`; im Tabletop-Modus liegt die Textbox in der unteren Hälfte (`#5529`, teilweise: kein Tabletop-Emulator).
+- `WindowAspectFit` (Record `Viewport`, `fit(ww, wh, dw, dh)`, `aspectDistortion(...)`; Entwurf 1920×1080) (`#5530`, teilweise: Stage-Manager-Messung auf dem iPad fehlt).
+- `FramePacingJitter` (`frameShown(ns)`, `jitterMillis()`, `withinLimit(ms)`) als Messgröße ohne Metal-Anbindung (`#5531`, teilweise: `CAMetalDisplayLink` und Messlauf fehlen).
+- `ChromeOsWindowPolicy` (Record `WindowPolicy(freeWindowed, hoverEnabled, chromeKeyboardLayout)`; `isChromeOs(lsbRelease)`, `policyFor(bool)`; Schlüssel `CHROMEOS_RELEASE_NAME`) (`#5532`, teilweise: Android-Runtime-Erkennung und Emulator fehlen).
 
 ## Architekturentscheidungen (ADR)
 

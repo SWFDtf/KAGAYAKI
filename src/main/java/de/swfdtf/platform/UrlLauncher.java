@@ -87,7 +87,14 @@ public final class UrlLauncher {
         }
     }
 
-    private URI validate(String url) {
+    /**
+     * Prüft eine URL gegen die Whitelist, ohne sie zu öffnen ({@code #5505}; nutzt auch der Web-Build).
+     *
+     * @param url absolute URL mit Host
+     * @return geprüfte URI
+     * @throws SecurityException wenn die URL leer, ungültig, ohne Host oder ihr Schema nicht freigegeben ist
+     */
+    public URI validate(String url) {
         if (url == null || url.isBlank()) {
             throw new SecurityException("Leere URL");
         }

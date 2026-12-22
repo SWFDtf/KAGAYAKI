@@ -36,8 +36,8 @@ import java.util.stream.Stream;
  *
  * <p>Erfasst werden Klassenkonstanten vor {@code Gson.fromJson}, Typargumente von {@code TypeToken}-Unterklassen,
  * eine Ebene von Hilfsmethoden mit {@code Class}-Parameter und String-Konstanten vor {@code Class.forName}; danach
- * transitiv alle Feldtypen. Nicht auflösbare Aufrufstellen werden gemeldet. Die erzeugte Liste wurde noch nicht mit
- * einem TeaVM-Build erprobt.</p>
+ * transitiv alle Feldtypen. Nicht auflösbare Aufrufstellen werden gemeldet. {@code scanEngineJson} liefert die im
+ * Web-Build erprobte Liste.</p>
  */
 public final class TeaVmReflectionScanner {
 
@@ -89,6 +89,22 @@ public final class TeaVmReflectionScanner {
      * @throws IOException bei Lesefehlern
      */
     public static Report scanEngine(Map<String, byte[]> extra) throws IOException {
+        return scan(engineBytecode(extra), TeaVmReflectionScanner.class.getClassLoader());
+    }
+
+    /**
+     * Wie {@link #scanEngine(Map)}, aber nur mit den per Gson deserialisierten Typen samt Feldtypen (ohne
+     * {@code Class.forName}-Wurzeln): die Keep-Liste für die Projekt-JSON-Typen des Web-Builds.
+     *
+     * @param extra zusätzlicher Bytecode je binärem Namen
+     * @return Bericht
+     * @throws IOException bei Lesefehlern
+     */
+    public static Report scanEngineJson(Map<String, byte[]> extra) throws IOException {
+        return scan(engineBytecode(extra), TeaVmReflectionScanner.class.getClassLoader(), false);
+    }
+
+    private static Map<String, byte[]> engineBytecode(Map<String, byte[]> extra) throws IOException {
         Map<String, byte[]> classes = new LinkedHashMap<>(extra);
         Path source;
         try {
@@ -115,7 +131,7 @@ public final class TeaVmReflectionScanner {
                 }
             }
         }
-        return scan(classes, TeaVmReflectionScanner.class.getClassLoader());
+        return classes;
     }
 
     /**
@@ -127,6 +143,11 @@ public final class TeaVmReflectionScanner {
      * @throws IOException bei ungültigem Bytecode
      */
     public static Report scan(Map<String, byte[]> bytecode, ClassLoader loader) throws IOException {
+        return scan(bytecode, loader, true);
+    }
+
+    private static Report scan(Map<String, byte[]> bytecode, ClassLoader loader, boolean forName)
+            throws IOException {
         Map<String, ClassInfo> infos = new LinkedHashMap<>();
         for (byte[] bytes : bytecode.values()) {
             ClassInfo info = parse(bytes);
@@ -148,7 +169,7 @@ public final class TeaVmReflectionScanner {
         for (ClassInfo info : infos.values()) {
             for (Method method : info.methods()) {
                 for (Call call : method.calls()) {
-                    if (call.owner().equals("java/lang/Class") && call.name().equals("forName")) {
+                    if (forName && call.owner().equals("java/lang/Class") && call.name().equals("forName")) {
                         call.strings().forEach(s -> roots.add(s.replace('.', '/')));
                     }
                     if (!call.owner().equals("com/google/gson/Gson") || !call.name().equals("fromJson")) {

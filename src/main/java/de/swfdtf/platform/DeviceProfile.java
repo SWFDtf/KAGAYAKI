@@ -29,6 +29,13 @@ public record DeviceProfile(String name, int windowWidth, int windowHeight, floa
     public static final DeviceProfile STEAM_DECK =
             new DeviceProfile(STEAM_DECK_NAME, 1280, 800, 1.25f, List.of(40, 60));
 
+    /** Profilname einer Streaming-Sitzung. */
+    public static final String REMOTE_NAME = "remote";
+
+    /** Streaming-Sitzung: 35 % größere Schrift, damit Text die Videokompression übersteht. */
+    public static final DeviceProfile REMOTE =
+            new DeviceProfile(REMOTE_NAME, 1920, 1080, 1.35f, List.of(60));
+
     /** Standardprofil für Desktop-Rechner. */
     public static final DeviceProfile DESKTOP = new DeviceProfile(DESKTOP_NAME, 1920, 1080, 1.0f, List.of(60));
 

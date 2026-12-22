@@ -1119,6 +1119,8 @@ public final class IrLowering {
             }
             List<KagayakiIr.Block> out = new ArrayList<>();
             for (Blk b : rpo) {
+                // Phis übernehmen die Position des ersten Codes ihres Blocks (#5343).
+                Anchor phiAnchor = b.body.isEmpty() ? b.term.anchor : b.body.get(0).anchor;
                 List<Integer> preds = new ArrayList<>();
                 for (Blk p : b.preds) {
                     preds.add(blockIds.get(p));
@@ -1131,7 +1133,7 @@ public final class IrLowering {
                                 remap(in.phiOps.get(i), repl, valueIds)));
                     }
                     instrs.add(new Instruction(valueIds.get(in.result), in.type, Opcode.PHI, null, List.of(),
-                            incoming, in.anchor));
+                            incoming, phiAnchor));
                 }
                 for (Ins in : b.body) {
                     List<Operand> ops = new ArrayList<>();

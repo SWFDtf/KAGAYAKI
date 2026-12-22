@@ -86,6 +86,21 @@ public final class RenderTarget {
         return out;
     }
 
+    /**
+     * Übernimmt von einem GPU-Backend ausgelesene Pixel (Gegenstück zu {@link #toRgba8()}).
+     *
+     * @param rgba {@code width · height · 4} Bytes, Zeile 0 = unten
+     * @throws IllegalArgumentException bei abweichender Länge
+     */
+    public void upload(byte[] rgba) {
+        if (rgba.length != pixels.length) {
+            throw new IllegalArgumentException("Pixeldaten: " + rgba.length + " statt " + pixels.length + " Bytes");
+        }
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = quantize((rgba[i] & 0xFF) / 255.0f);
+        }
+    }
+
     float[] raw() {
         return pixels;
     }
@@ -94,7 +109,7 @@ public final class RenderTarget {
         if (format == RenderTargetFormat.RGBA8) {
             return toByte(value) / 255.0f;
         }
-        return Float.float16ToFloat(Float.floatToFloat16(value));
+        return HalfPrecision.round(value);
     }
 
     private static int toByte(float value) {
