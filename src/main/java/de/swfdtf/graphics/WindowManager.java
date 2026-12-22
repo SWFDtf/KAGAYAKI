@@ -192,6 +192,18 @@ public final class WindowManager {
     }
 
     /**
+     * Verwirft Schließanfragen aller Fenster, z. B. wenn ein Speichern-Dialog das Beenden aufhält ({@code #5455}).
+     */
+    public void cancelCloseRequests() {
+        if (gameWindow != null && !gameWindow.isDestroyed()) {
+            gameWindow.setShouldClose(false);
+        }
+        if (studioWindow != null && !studioWindow.isDestroyed()) {
+            studioWindow.setShouldClose(false);
+        }
+    }
+
+    /**
      * Descriptor for an available OS display monitor connected to GLFW.
      *
      * @param index       zero-based monitor index

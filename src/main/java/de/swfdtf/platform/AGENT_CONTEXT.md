@@ -87,8 +87,35 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `DisplayModeController` (+ `Mode`) | `final class` | P1-Welle 16b/17 (`#5451`): `setWindowed`/`setBorderless`/`setExclusive` mit Monitor-/Videomodus-Validierung, Fenstergeometrie-Merker, Kontext-Verlust-Prüfung, Abstufung ohne OS-Auflösungswechsel. |
 | `IndexedDbBackend` (+ `Transaction`, `StorageEstimate`) / `InMemoryIndexedDbBackend` / `QuotaExceededException` | `interface` / `final class` / `IOException` | P1-Welle 16b/17 (`#5438`): transaktionale Key-Value-SPI nach IndexedDB-Vorbild, Referenz im Speicher mit Quota. |
 | `IndexedDbSaveStore` (+ `Result`) | `final class` | P1-Welle 16b/17 (`#5438`): Spielstände/Einstellungen in Stores `saves`/`settings`, eine Transaktion je Schreibvorgang, Quota-Früherkennung (`QUOTA_EXCEEDED`, `SAVED_LOW_SPACE`) mit Spielmeldung. |
+| `CanvasSizeSync` (+ `BufferSize`) | `final class` | Welle K-8 (`#5464`): Canvas-Puffer = `round(css × dpr)`, Seitenverhältnis-Fehler; Browser-Adapter fehlt |
+| `AudioUnlockGate` (+ `AudioContextHandle`) | `final class` | Welle K-8 (`#5465`): „Zum Starten klicken“-Schranke, wartende Audio-Starts laufen nach erster Geste |
+| `PrecacheManifest` (+ `Entry`) | `final class` | Welle K-8 (`#5466`): Precache-Manifest (SHA-256, Kapitelgruppen) und `sw.js`-Generator |
+| `WasmHeapMonitor` (+ `EvictableCache`, `Report`) | `final class` | Welle K-8 (`#5468`): Hoch-/Niedrigwasser-Räumung von Caches mit Meldung |
+| `HostOs` | `enum` | Welle K-7B: Betriebssystemfamilie (`MACOS`, `WINDOWS`, `LINUX`, `OTHER`) aus `os.name` für die Desktop-Integrationen. |
+| `DarkTitleBar` (+ `DwmAttributeSetter`) | `final class` | Welle K-7B (`#5456`): dunkle Titelleiste nur unter Windows mit gültigem Handle über `DWMWA_USE_IMMERSIVE_DARK_MODE` (20); native DWM-Bindung fehlt. |
+| `TaskbarProgress` (+ `ProgressSink`) | `final class` | Welle K-7B (`#5457`): monotoner, geklammerter Fortschritt mit `begin`/`update`/`finish`/`fail`; native Taskleisten-/Dock-Senke fehlt. |
+| `DesktopNotifier` (+ `CommandRunner`) | `final class` | Welle K-7B (`#5458`): Befehle `osascript` (macOS, Argumente statt Skripttext) und `notify-send` (Linux); Windows-Toast fehlt, keine Verdrahtung in den Build. |
+| `ScreenSaverInhibitor` (+ `Hold`, `ProcessStarter`) | `final class` | Welle K-7B (`#5459`): referenzgezählter `caffeinate -d -i -w <pid>` unter macOS; Linux/Windows ohne Umsetzung, keine Verdrahtung in Auto-Modus/Video. |
+| `WindowPlacement` | `record` | Welle K-7B (`#5460`): gespeicherte Position, Größe und Monitor eines Fensters. |
+| `WindowPlacementStore` | `final class` | Welle K-7B (`#5460`): JSON-Speicher (Gson), `resolve` klemmt auf den Monitor bzw. zentriert auf dem Hauptmonitor; keine Verdrahtung in `WindowManager`. |
+| `BrowserFullscreenBinder` | `final class` | Welle K-7B (`#5463`): Browser-Vollbild und Pointer-Lock nur mit Nutzergeste, ESC über `onFullscreenChanged` zurück in den Fenstermodus; kein Web-Build vorhanden. |
+| `ScopedSaveStore` / `AndroidBackupRules` | `final class` | Welle K-8 (`#5471`): Spielstände in `files/saves`, atomar, SAF-ZIP-Export; Backup-/Extraktionsregeln-XML |
+| `ImmersiveCutoutLayout` (+ `Insets`, `Rect`, `BarsHider`) | `final class` | Welle K-8 (`#5472`): Vollbild-Renderfläche, sichere Textfläche ohne Cutout/Leisten, Wieder-Ausblenden |
 | `ResumableRangeDownloader` (+ `Result`) | `final class` | P1-Welle 50 B (`#2844`): HEAD + `Range`-Chunks à 256 KiB, Chunk-Hash-Log, Fortsetzung am letzten verifizierten Chunk, atomares Ziel. |
 | `RangeFetcher` (+ `Part`) / `HttpRangeFetcher` / `RangeVpakSource` | `interface` / `final class` / `final class` | P1-Welle 16b/17 (`#5439`): `VfsSource` über entferntes `.vpak` (Format 1) per Range-Requests (Header + Verzeichnis, Einträge on demand, CRC-geprüft), `bytesTransferred()`/`requestCount()`. |
+| `EmergencySaveHook` (+ `Encoder`, `Outcome`, `Result`) | `final class` | Welle K-8 (`#5476`): Notsicherung beim Hintergrundwechsel, synchron Temp-Datei, `force(true)`, `ATOMIC_MOVE`; Budget-Überschreitung oder Fehler lassen den alten Stand unverändert. |
+| `LowMemoryResponder` (+ `Level`, `Category`, `ReclaimableCache`, `Report`) | `final class` | Welle K-8 (`#5478`): gestaffelte Räumung von Textur-, Audio- und Skript-Caches; `fromAndroidTrimLevel` mappt explizit, `fromIosMemoryWarning` liefert `LOW`. |
+| `ThermalGovernor` (+ `Level`, `Decision`) | `final class` | Welle K-8 (`#5473`): Headroom/`thermalState` auf eine Stufe, Hysterese, Auflösung vor Bildrate; NaN-Headroom zählt als unbekannt. |
+| `SceneFrameRatePolicy` (+ `Scene`, `FrameRateRange`) | `final class` | Welle K-8 (`#5474`, `#5477`): Bildrate je Szene; Android `androidRateHz`, iOS `iosRange` (`preferredFrameRateRange`), jeweils an Gerätefähigkeiten geklemmt. |
+| `FrameRateRequester` (+ `Sink`) | `final class` | Welle K-8 (`#5474`, `#5477`): gibt Bildratenvorgaben nur bei Änderung an das Backend weiter. |
+| `AudioSessionPolicy` (+ `Category`) | `final class` | Welle K-8 (`#5475`): `audio_session` (`ambient`/`playback`, Standard `playback`) aus den wirksamen Plattformwerten; `musicAudible` mit iOS-Stummschalter-Regel. |
+| `DeviceProfile` / `DeviceProfileSelector` (+ `Dmi`) / `DeviceProfileLoader` (+ `Loaded`) | `record` / `final class` / `final class` | Welle K-7 (`#5452`): Steam-Deck-Erkennung (`SteamDeck=1`, DMI `Valve`/`Jupiter`/`Galileo`, Gamescope mit Steam-Signal) und automatisches Laden des Profils `steamdeck` (1280×800, Schrift 1,25, 40-Hz-Option); Projektabschnitt überschreibt die Profilwerte, `main` gibt den Profilnamen aus. |
+| `FileDialog` / `FileDialogFilter` / `FileDialogs` (+ `Sandbox`) | `interface` / `record` / `final class` | Welle K-7 (`#5453`, `#5454`): Öffnen-/Speichern-/Ordner-Dialog, Filter `*.endung` (`VJAVA`), Auswahl Portal (Flatpak/Snap) oder Betriebssystem-Dialog. |
+| `NativeFileDialog` (+ `Os`, `Runner`, `ProcessResult`) | `final class` | Welle K-7 (`#5454`): native Dialoge ohne Bibliothek über `osascript` (macOS), `powershell` + Windows Forms (Windows), `zenity`/`kdialog` (Linux) mit Dateifilter. |
+| `PortalFileDialog` | `final class` | Welle K-7 (`#5453`): `org.freedesktop.portal.FileChooser` (`OpenFile`/`SaveFile`, Ordner über `directory`) per D-Bus mit `Response`-Signal. |
+| `DBusClient` / `DBusCodec` (+ `Variant`, `Message`) | `final class` (paketintern) | Welle K-7 (`#5453`): D-Bus in reinem Java (Unix-Socket, `EXTERNAL`-Anmeldung, `Hello`, Aufrufe, Signale; Typen `y b u s o g v a ( ) {}`). |
+| `QuitCoordinator` (+ `Answer`, `UnsavedChanges`, `Prompt`) | `final class` | Welle K-7 (`#5455`): geordnetes Beenden; bei ungespeicherten Änderungen erscheint der Speichern-Dialog (Speichern, Verwerfen, Abbrechen) statt sofortigem Ende; wiederholte Anfragen bei offenem Dialog werden ignoriert. |
+| `MacMenuBar` (+ `Item`) | `final class` | Welle K-7 (`#5455`): Über-, Einstellungen- (Cmd+Komma) und Beenden-Eintrag (Cmd+Q) mit Aktionen und Tastenverteilung; zusätzliche native Menüeinträge (Objective-C) sind nicht enthalten, GLFW legt Über und Beenden selbst an. |
 
 ## Öffentliche API-Signaturen
 

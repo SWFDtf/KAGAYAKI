@@ -35,6 +35,9 @@ import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.parser.VariableWatchpointManager;
 import de.swfdtf.parser.WatchpointEvent;
+import de.swfdtf.platform.FileDialogFilter;
+import de.swfdtf.platform.FileDialogs;
+import de.swfdtf.platform.QuitCoordinator;
 import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
@@ -98,6 +101,9 @@ public final class StudioWindowController implements StudioBridge {
     /** Modal screen name for the interactive New Project creation dialog. */
     public static final String NEW_PROJECT_DIALOG_NAME = "studio_new_project_dialog";
 
+    /** Modal screen name for the save prompt shown when quitting with unsaved changes ({@code #5455}). */
+    public static final String QUIT_DIALOG_NAME = "studio_quit_dialog";
+
     /** Modal screen name for the {@code Ctrl+Shift+P} interactive Command Palette. */
     public static final String COMMAND_PALETTE_SCREEN_NAME = "studio_command_palette";
 
@@ -124,6 +130,11 @@ public final class StudioWindowController implements StudioBridge {
     private Screen studioMainMenuScreen;
     private Screen studioRootScreen;
     private Screen newProjectDialogScreen;
+    private Screen quitDialogScreen;
+    private QuitCoordinator quitCoordinator;
+    private java.util.function.Consumer<QuitCoordinator.Answer> pendingQuitAnswer;
+    private String savedEditorText = "";
+    private volatile Path pendingImport;
     private Screen commandPaletteScreen;
     private Screen shortcutOverlayScreen;
     private Screen inputLatencyOverlayScreen;
@@ -281,6 +292,18 @@ public final class StudioWindowController implements StudioBridge {
         buildMainMenuUi();
         buildStudioUi();
         buildNewProjectDialogUi();
+        buildQuitDialogUi();
+        this.quitCoordinator = new QuitCoordinator(new QuitCoordinator.UnsavedChanges() {
+            @Override
+            public boolean hasUnsavedChanges() {
+                return StudioWindowController.this.hasUnsavedChanges();
+            }
+
+            @Override
+            public boolean saveAll() {
+                return saveActiveEditorFile();
+            }
+        }, this::showQuitDialog, api::requestQuit);
         buildCommandPaletteUi();
         buildShortcutOverlayUi();
         buildInputLatencyOverlayUi();
@@ -481,8 +504,10 @@ public final class StudioWindowController implements StudioBridge {
         cleanupRow.setPreferredHeight(38.0f);
         TextButton cleanupBtn = createToolbarButton("Unused Cleanup", 180.0f, this::cleanupUnusedAssets);
         TextButton undoCleanupBtn = createToolbarButton("Undo Cleanup", 160.0f, this::undoLastAssetCleanup);
+        TextButton importBtn = createToolbarButton("Importieren\u2026", 160.0f, this::importScriptViaNativeDialog);
         cleanupRow.addChild(cleanupBtn);
         cleanupRow.addChild(undoCleanupBtn);
+        cleanupRow.addChild(importBtn);
 
         assetPreviewWidget = new TextWidget("Asset-Vorschau: Klicke ein Asset an.");
         assetPreviewWidget.setFontSize(14.0f).setColorHex(ThemePalette.TEXT_PRIMARY);
@@ -781,6 +806,11 @@ public final class StudioWindowController implements StudioBridge {
     @Override
     public void update(double dt) {
         elapsedSeconds += dt;
+        Path imported = pendingImport;
+        if (imported != null) {
+            pendingImport = null;
+            importScript(imported);
+        }
         refreshTimer += dt;
         refreshInputLatencyOverlay();
         syncLiveRuntimePanels();
@@ -1339,7 +1369,7 @@ public final class StudioWindowController implements StudioBridge {
         }
     }
 
-    private void openFileInEditor(Path file, int lineNumber) {
+    void openFileInEditor(Path file, int lineNumber) {
         if (file == null || !Files.isRegularFile(file) || codeEditorInput == null) {
             return;
         }
@@ -1351,6 +1381,7 @@ public final class StudioWindowController implements StudioBridge {
             this.activeEditorLine = Math.clamp(lineNumber, 1, maxLine);
             codeEditorInput.setVisible(true);
             codeEditorInput.setText(content);
+            this.savedEditorText = codeEditorInput.getText();
             List<VJavaSyntaxHighlighter.TokenRun> runs = syntaxHighlighter.tokenize(content);
             if (editorStatusWidget != null) {
                 editorStatusWidget.setText(
@@ -1364,13 +1395,14 @@ public final class StudioWindowController implements StudioBridge {
         }
     }
 
-    private void saveActiveEditorFile() {
+    private boolean saveActiveEditorFile() {
         if (activeEditorFile == null || codeEditorInput == null || !codeEditorInput.isVisible()) {
-            return;
+            return true;
         }
         try {
             String updated = codeEditorInput.getText();
             Files.writeString(activeEditorFile, updated, StandardCharsets.UTF_8);
+            this.savedEditorText = updated;
             List<VJavaSyntaxHighlighter.TokenRun> runs = syntaxHighlighter.tokenize(updated);
             if (editorStatusWidget != null) {
                 editorStatusWidget.setText("Gespeichert: " + activeEditorFile.getFileName()
@@ -1378,8 +1410,161 @@ public final class StudioWindowController implements StudioBridge {
             }
             runLint();
             api.requestLiveReload();
+            return true;
         } catch (IOException ex) {
             api.getLogger().error("Studio", "Failed saving editor file: " + ex.getMessage(), ex);
+            return false;
+        }
+    }
+
+    /**
+     * Liefert das Editorfeld für Tests im selben Paket.
+     *
+     * @return Editorfeld
+     */
+    TextInput codeEditorForTest() {
+        return codeEditorInput;
+    }
+
+    /**
+     * Prüft, ob der geöffnete Skripttext vom gespeicherten Stand abweicht ({@code #5455}).
+     *
+     * @return {@code true} bei ungespeicherten Änderungen
+     */
+    boolean hasUnsavedChanges() {
+        return activeEditorFile != null && codeEditorInput != null && codeEditorInput.isVisible()
+                && !Objects.equals(codeEditorInput.getText(), savedEditorText);
+    }
+
+    /**
+     * Behandelt eine Beenden-Anfrage (Cmd+Q, Fenster schließen): bei ungespeicherten Änderungen erscheint der
+     * Speichern-Dialog statt eines sofortigen Beendens ({@code #5455}).
+     *
+     * @return {@code true}, wenn die Engine sofort beenden darf
+     */
+    @Override
+    public boolean confirmQuit() {
+        return quitCoordinator == null || quitCoordinator.requestQuit();
+    }
+
+    /**
+     * Liefert, ob der Speichern-Dialog beim Beenden gerade angezeigt wird.
+     *
+     * @return {@code true} bei sichtbarem Dialog
+     */
+    boolean isQuitDialogVisible() {
+        return quitDialogScreen != null && quitDialogScreen.isVisible();
+    }
+
+    /**
+     * Beantwortet den Speichern-Dialog.
+     *
+     * @param answer Antwort des Nutzers
+     */
+    void answerQuitDialog(QuitCoordinator.Answer answer) {
+        studioScreenManager.hideScreenImmediate(QUIT_DIALOG_NAME);
+        java.util.function.Consumer<QuitCoordinator.Answer> pending = pendingQuitAnswer;
+        pendingQuitAnswer = null;
+        if (pending != null) {
+            pending.accept(answer);
+        }
+    }
+
+    private void showQuitDialog(java.util.function.Consumer<QuitCoordinator.Answer> answer) {
+        this.pendingQuitAnswer = answer;
+        studioScreenManager.showScreen(quitDialogScreen);
+    }
+
+    private void buildQuitDialogUi() {
+        quitDialogScreen = new Screen(QUIT_DIALOG_NAME, 900, true);
+        Frame backdrop = new Frame();
+        backdrop.setBackgroundColorHex(ThemePalette.PANEL_GLASS).setPadding(420.0f, 300.0f);
+        Frame card = new Frame();
+        card.setBackgroundColorHex(ThemePalette.PANEL_SURFACE)
+                .setBorderColorHex(ThemePalette.WARNING)
+                .setBorderThickness(1.5f)
+                .setCornerRadius(10.0f)
+                .setPadding(24.0f);
+        VBox box = new VBox();
+        box.setSpacing(14.0f).setFillWidth(true);
+        TextWidget title = new TextWidget("Änderungen speichern?");
+        title.setFontSize(26.0f).setColorHex(ThemePalette.TEXT_PRIMARY);
+        TextWidget text = new TextWidget("Das Skript enthält ungespeicherte Änderungen. "
+                + "Vor dem Beenden speichern?");
+        text.setFontSize(16.0f).setColorHex(ThemePalette.TEXT_MUTED);
+        HBox actions = new HBox();
+        actions.setSpacing(12.0f);
+        actions.setFillHeight(true);
+        actions.setPreferredHeight(44.0f);
+        TextButton save = createToolbarButton("Speichern", 160.0f,
+                () -> answerQuitDialog(QuitCoordinator.Answer.SAVE));
+        save.setBackgroundColorHex(ThemePalette.ACCENT_IDLE);
+        TextButton discard = createToolbarButton("Verwerfen", 160.0f,
+                () -> answerQuitDialog(QuitCoordinator.Answer.DISCARD));
+        TextButton cancel = createToolbarButton("Abbrechen", 160.0f,
+                () -> answerQuitDialog(QuitCoordinator.Answer.CANCEL));
+        actions.addChild(save);
+        actions.addChild(discard);
+        actions.addChild(cancel);
+        box.addChild(title);
+        box.addChild(text);
+        box.addChild(actions);
+        card.addChild(box);
+        backdrop.addChild(card);
+        quitDialogScreen.setRoot(backdrop);
+        quitDialogScreen.setVisible(false);
+        quitDialogScreen.addKeyBinding(GLFW.GLFW_KEY_ESCAPE,
+                () -> answerQuitDialog(QuitCoordinator.Answer.CANCEL));
+        studioScreenManager.registerScreen(quitDialogScreen);
+    }
+
+    /**
+     * Öffnet den nativen Dateidialog mit dem Filter {@code *.vjava} und importiert das gewählte Skript
+     * ({@code #5454}). Der Dialog läuft auf einem eigenen Thread; das Kopieren folgt im nächsten
+     * {@link #update(double)}.
+     */
+    private void importScriptViaNativeDialog() {
+        Path start = getActiveProjectRoot();
+        Thread t = new Thread(() -> {
+            try {
+                FileDialogs.forCurrentProcess().openFile("vJava-Skript importieren", start, FileDialogFilter.VJAVA)
+                        .ifPresent(chosen -> pendingImport = chosen);
+            } catch (IOException ex) {
+                api.getLogger().warn("Studio", "Dateidialog nicht verfügbar: " + ex.getMessage());
+            }
+        }, "studio-native-file-dialog");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /**
+     * Kopiert ein gewähltes Skript in das Projekt und öffnet es im Editor.
+     *
+     * @param source gewählte {@code .vjava}-Datei
+     * @return Zieldatei im Projekt oder {@code null}, wenn der Import scheiterte
+     */
+    Path importScript(Path source) {
+        if (source == null || !FileDialogFilter.VJAVA.accepts(source.getFileName().toString())) {
+            return null;
+        }
+        Path root = getActiveProjectRoot();
+        Path target = root.resolve(source.getFileName().toString());
+        try {
+            if (!source.toAbsolutePath().normalize().equals(target.toAbsolutePath().normalize())) {
+                String name = source.getFileName().toString();
+                String base = name.substring(0, name.length() - ".vjava".length());
+                for (int i = 1; Files.exists(target); i++) {
+                    target = root.resolve(base + "_import" + i + ".vjava");
+                }
+                Files.copy(source, target);
+            }
+            this.lastScannedAst = ProjectScanner.scan(root);
+            rebuildExplorerWidgets();
+            openFileInEditor(target, 1);
+            return target;
+        } catch (IOException ex) {
+            api.getLogger().warn("Studio", "Import fehlgeschlagen: " + ex.getMessage());
+            return null;
         }
     }
 

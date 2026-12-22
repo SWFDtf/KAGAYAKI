@@ -20,9 +20,9 @@ Entscheidungen (/grill-me 2026-12-18):
 | K-3 | P2 | `core`: `#5461`, `#5462`, `#5479`, `#5480`, `#5481`, `#5482` | `core`: `#5483`, `#5484`, `#5498`, `#5499`, `#5500`, `#5501` | teilweise (5 von 12 erledigt; offen #5479 #5481 #5482 #5483 #5498 #5499 #5501) |
 | K-4 | P2 | `core`: `#5502`, `#5511`; `parser`: `#5297`, `#5298`, `#5299`, `#5300` | `parser`: `#5301`, `#5302`, `#5303`; `lsp`: `#5252`, `#5253`, `#5254` | teilweise: erledigt #5298–#5301, #5303, #5254, #5511, #5621d; offen #5297, #5302, #5252, #5253; erledigt auch #5502 |
 | K-5 | P2 | `lsp`: `#5255`, `#5256`, `#5257`, `#5258`, `#5259`, `#5260` | `lsp`: `#5261`, `#5262`, `#5263`, `#5264`, `#5265`, `#5266` | teilweise: erledigt #5255–#5260, #5266; offen #5261–#5265 |
-| K-6 | P2 | `lsp`: `#5267`, `#5268`, `#5269`, `#5270`, `#5271`, `#5272` | `lsp`: `#5273`, `#5274`, `#5275`, `#5276`, `#5277`, `#5278` | offen |
-| K-7 | P2 | `lsp`: `#5279`, `#5280`; `platform`: `#5452`, `#5453`, `#5454`, `#5455` | `platform`: `#5456`, `#5457`, `#5458`, `#5459`, `#5460`, `#5463` | offen |
-| K-8 | P2 | `platform`: `#5464`, `#5465`, `#5466`, `#5468`, `#5471`, `#5472` | `platform`: `#5473`, `#5474`, `#5475`, `#5476`, `#5477`, `#5478` | offen |
+| K-6 | P2 | `lsp`: `#5267`, `#5268`, `#5269`, `#5270`, `#5271`, `#5272` | `lsp`: `#5273`, `#5274`, `#5275`, `#5276`, `#5277`, `#5278` | teilweise: erledigt #5268, #5271–#5278; offen #5267, #5269, #5270 |
+| K-7 | P2 | `lsp`: `#5279`, `#5280`; `platform`: `#5452`, `#5453`, `#5454`, `#5455` | `platform`: `#5456`, `#5457`, `#5458`, `#5459`, `#5460`, `#5463` | teilweise: erledigt #5452; offen #5279, #5280, #5453–#5460, #5463 |
+| K-8 | P2 | `platform`: `#5464`, `#5465`, `#5466`, `#5468`, `#5471`, `#5472` | `platform`: `#5473`, `#5474`, `#5475`, `#5476`, `#5477`, `#5478` | teilweise: erledigt #5476; offen #5464–#5466, #5468, #5471–#5475, #5477, #5478 |
 | K-9 | P2 | `platform`: `#5491`, `#5492`, `#5493`, `#5494`, `#5495`, `#5496` | `platform`: `#5497`, `#5503`, `#5504`, `#5505`, `#5506`, `#5507` | offen |
 | K-10 | P2 | `tools`: `#5281`, `#5282`, `#5283`, `#5284`, `#5285`, `#5286` | `tools`: `#5287`, `#5288`, `#5289`, `#5290`, `#5291`, `#5292` | offen |
 | K-11 | P2 | `tools`: `#5293`, `#5294`, `#5295`, `#5296`, `#5304`, `#5305` | `tools`: `#5306`, `#5307`, `#5308`, `#5309`, `#5310`, `#5311` | offen |
@@ -57,3 +57,4 @@ Entscheidungen (/grill-me 2026-12-18):
 - **K-3:** `glslangValidator` (glslang, BSD-3/Apache-2.0) für `#5481`; Mali-Emulation (Arm Mobile Studio Offline Compiler oder Mali-Gerät) für `#5482`; Energiemessgerät oder macOS `powermetrics` mit Messprotokoll für `#5479`; x86_64-Vergleichshost für `#5498`/`#5499`; Windows-Host für `#5501`; Anbindung von `TextureBudgetPolicy` an den Textur-Loader (`#5483`).
 
 - K-4/K-5: tree-sitter-cli 0.25.x (MIT) + Node.js + C-Compiler für #5297 (jtreesitter scheidet aus, braucht Java 22); CI-Runner-Baseline + `--strict` für #5302; Studio-Bridge-Befehlsoberfläche für #5253; echte VS-Code/IntelliJ/Neovim-Sitzungen für #5252/#5265.
+- K-6–K-8: Eclipse JDT LS (EPL-2.0, #5269), glslang (BSD-3/Apache-2.0, #5270), Playwright oder Selenium (Apache-2.0) + TeaVM (#5464–#5468), Android SDK/AndroidX Test (#5471, #5472), Android-/iOS-Geräte (#5473–#5478), lwjgl-tinyfd 3.3.6 (optional, #5454), Windows-/Linux-Prüfumgebung (#5453–#5460), VS Code/IntelliJ (#5279, #5280).

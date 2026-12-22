@@ -16,6 +16,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 - `de.swfdtf.gameplay` (P0-Welle 24: `GenreSubsystem`, `GenreSubsystemRegistry`, `SeededRandom` in `TemplateManifestValidator`, `TemplateBotRunner`, `ShowcaseBenchmarkSuite`)
 - `de.swfdtf.ai` (`DialogDraftProposal` in `DialogDraftPanel`; `#6036`)
 - `de.swfdtf.vfx` (`VfxWorld`, `VfxModule`, `VfxModuleType`, `VfxParam`, `VfxStage`, `EmitterAsset` in `ParticleEditorPanel`; `#4844`)
+- `de.swfdtf.platform` (`FileDialogs`, `FileDialogFilter`, `QuitCoordinator` im `StudioWindowController`; Welle K-7, `#5454`, `#5455`)
 - `de.swfdtf.ui` (`Fixed`, `HBox`, `Screen`, `ScreenManager`, `Slider`, `TextButton`, `TextInput`, `TextWidget`, `ThemePalette`, `UiNode`, `VBox`, `Viewport`, `WindowBox`)
 - Externe Bibliotheken: `com.google.gson.*` (`StandaloneBuilder`), `org.lwjgl.glfw.GLFW` (`LiveDirectorOverlay`, `DeveloperInspectors`); JDK `java.xml` (`org.w3c.dom`, `javax.xml.parsers`) in `Xliff21Bridge`.
 
@@ -54,7 +55,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DeveloperInspectors.StyleInspectionResult` | `record` | Schnappschuss-Bericht eines inspizierten `UiNode` inklusive `formatReport()`. |
 | `DeveloperInspectors.PickedCoordinate` | `record` | Erfasste Koordinate im logischen `1920x1080`- und normierten `[0..1]`-Raum samt ATL-Snippets. |
 | `DeveloperInspectors.ConsoleExecutionResult` | `record` | Ergebnis einer Ad-hoc-Java-Ausführung in der Live-Java-Konsole (`success`, `code`, `output`, `errorMessage`). |
-| `StudioWindowController` | `final class` | Dual-Window-Studio-Controller (`implements StudioBridge`) für Fenster A mit dediziertem `InputManager`, Projekt-Explorer, Template-Generator, Live-Linter, State-Variablen-Inspektor, Konsole, 2D/3D-RenderMode-Umschalter, Live-Reload und Standalone-Exporter. |
+| `StudioWindowController` | `final class` | Dual-Window-Studio-Controller (`implements StudioBridge`) für Fenster A mit dediziertem `InputManager`, Projekt-Explorer, Template-Generator, Live-Linter, State-Variablen-Inspektor, Konsole, 2D/3D-RenderMode-Umschalter, Live-Reload und Standalone-Exporter; Welle K-7: Speichern-Dialog beim Beenden mit ungespeicherten Änderungen (`#5455`) und Skript-Import über den nativen Dateidialog mit Filter `*.vjava` (`#5454`). |
 | `StartupScreen` (+ `StartupFrame`) | `final class` / `record` | Startbildschirm im Apple-Stil (`implements StartupOverlay`, `#5621d`): unterbrechbare Federeinblendung mit Geschwindigkeitsübergabe, Materialisieren (Skalierung + Versatz + Unschärfe + Deckkraft), transluzente Karte, größenabhängige Laufweite/Zeilenhöhe, Ladebalken, Reduced Motion als 200-ms-Cross-Fade, Mindestdauer inklusive Ausblendung, Überspringen per Taste; `frame(h)` liefert den GL-freien Zustand. |
 | `StartupConfigLoader` | `final class` | Liest den `startup:`-Block der `main.vjava` (Verzeichnis oder `.vpak`), liefert Standardwerte für Studio/Standalone und installiert den `StartupScreen` an der `EngineApplication` (`Main`, `StandaloneMain`). |
 | `AssetChecksumVerifier` | `final class` | SHA-256-Manifest-Erzeugung (`AssetManifest`) und Integritätsprüfung (`VerificationReport`) für `assets/**`. |

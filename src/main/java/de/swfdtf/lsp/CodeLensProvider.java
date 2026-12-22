@@ -21,7 +21,7 @@ final class CodeLensProvider {
     static final String PLAY_FROM_LABEL = "kagayaki.playFromLabel";
     /** Befehl des Verweiszählers; Argumente: Dokument-URI, Labelname. Die Anzeige übernimmt der Client. */
     static final String SHOW_REFERENCES = "kagayaki.showReferences";
-    /** Befehl „Test ausführen“ für Labels mit dem Präfix {@code test_}; nur Beschreibung, nicht ausführbar. */
+    /** Befehl „Test ausführen“ für Labels mit Präfix {@code test_}; ausgeführt vom {@link TestDiscoveryProvider}. */
     static final String RUN_TEST = "kagayaki.runTest";
     /** Alle vom Server angebotenen Befehle, für die Capability {@code executeCommandProvider}. */
     static final List<String> COMMANDS = List.of(PLAY_FROM_LABEL, SHOW_REFERENCES, RUN_TEST);

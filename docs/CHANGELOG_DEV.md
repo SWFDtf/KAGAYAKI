@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-6 bis K-8] LSP-Diagnosen und Refactorings, Plattformbausteine
+* Erledigt: `#5268`, `#5271`, `#5272` (Übersetzungs-Diagnosen, Snippets, Auto-Import), `#5273`–`#5278` (Refactorings), `#5452` (Steam-Deck-Profil), `#5476` (Notsicherung).
+* Grenzen: Von den Refactorings ist nur `source.organizeImports` im Server verdrahtet, `#5274`–`#5278` sind API mit Tests. Label-Parameter bindet die Laufzeit nur positional (`#5277`). Das Profil `steamdeck` wird beim Engine-Start noch nicht verwendet. `#5476` ist nur auf Testebene belegt, ohne Android-/iOS-Hintergrundwechsel.
+* Teilweise/offen: `#5267`, `#5269`, `#5270` (JDT LS, glslang fehlen); `#5279`, `#5280` (kein echter VS-Code-/IntelliJ-Client); `#5453`–`#5455`; `#5456`–`#5460`, `#5463` (nur Java-Kerne, keine native Bindung/Verdrahtung); `#5464`–`#5466`, `#5468`, `#5471`, `#5472` (Browser/Android fehlen); `#5473`–`#5475`, `#5477` (Geräte fehlen); `#5478` (nur synthetische Caches, keine Engine-Anbindung).
+
 ## [Kapitel-22/23-Wellen K-4 + K-5] core/parser/lsp: Locale, Seitenverhältnis, Modal-Lexer, Fuzzer, LSP-Features, Startbildschirm (#5298, #5299, #5300, #5301, #5303, #5511, #5254–#5260, #5266, #5621d)
 
 * **core**: `AspectRatioPolicy` (#5511, Snapshot über sieben Seitenverhältnisse); Locale-Neutralität im Quelltext (`Locale.ROOT`, Wächter `LocaleNeutralityTest`, Gradle `-PtestLocale`); Startbildschirm `StartupConfig`/`StartupOverlay`/`ResponseSpring` + `tools/StartupScreen` für Studio und Standalone, Konfiguration über den vJava-`startup`-Block (#5621d, Leitlinie `docs/APPLE_STIL_LEITLINIE.md`).

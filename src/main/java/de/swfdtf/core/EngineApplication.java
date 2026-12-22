@@ -793,6 +793,10 @@ public final class EngineApplication implements AutoCloseable {
             return true;
         }
         if (!config.headless() && windowManager.anyWindowShouldClose()) {
+            if (studioBridgeInitialized && studioBridge != null && !studioBridge.confirmQuit()) {
+                windowManager.cancelCloseRequests();
+                return api.isQuitRequested();
+            }
             return true;
         }
         return config.smokeTest() && frameCount >= SMOKE_TEST_FRAMES;

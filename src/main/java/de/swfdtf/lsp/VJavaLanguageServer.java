@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,15 +68,19 @@ public final class VJavaLanguageServer {
     private final ProjectIndex index;
     private final DiagnosticsProvider diagnostics;
     private final CompletionEngine completion;
+    private final AutoImportCompletion autoImport;
+    private final EmbeddedJavaDelegate javaBlocks = new EmbeddedJavaDelegate();
     private final NavigationService navigation;
     private final CallHierarchyProvider callHierarchy;
     private final CodeLensProvider codeLens;
+    private final TestDiscoveryProvider testDiscovery;
     private final InlayHintProvider inlayHints;
     private final HoverProvider hover;
     private final SemanticTokensProvider semantic;
     private final SymbolIndex symbolIndex = new SymbolIndex();
     private final SignatureHelpProvider signatures;
     private final CodeActionProvider codeActions;
+    private final OrganizeImportsAction organizeImports;
     private final FormattingProvider formatter = new FormattingProvider();
     private final TypeHierarchyProvider typeHierarchy;
     private final StructureRangeProvider structure;
@@ -97,6 +102,7 @@ public final class VJavaLanguageServer {
     private final LspSettings settings = new LspSettings();
     private boolean hierarchicalSymbols;
     private boolean diagnosticVersions;
+    private boolean snippetSupport;
     private JsonObject serverCapabilities;
     private JsonRpcConnection connection;
 
@@ -114,14 +120,17 @@ public final class VJavaLanguageServer {
         this.db = db;
         this.signatures = new SignatureHelpProvider(db);
         this.codeActions = new CodeActionProvider(db);
+        this.organizeImports = new OrganizeImportsAction(db);
         this.index = new ProjectIndex(db);
         this.diagnostics = new DiagnosticsProvider(db, index, this::assetExists);
         this.completion = new CompletionEngine(db, index);
+        this.autoImport = new AutoImportCompletion(db);
         this.navigation = new NavigationService(index);
         this.hover = new HoverProvider(index, navigation);
         this.semantic = new SemanticTokensProvider(index);
         this.callHierarchy = new CallHierarchyProvider(index, navigation);
         this.codeLens = new CodeLensProvider(index);
+        this.testDiscovery = new TestDiscoveryProvider(index);
         this.inlayHints = new InlayHintProvider(index);
         this.typeHierarchy = new TypeHierarchyProvider(db);
         this.structure = new StructureRangeProvider(db);
@@ -164,6 +173,11 @@ public final class VJavaLanguageServer {
     public static void main(String[] args) throws IOException {
         VJavaLanguageServer server = new VJavaLanguageServer().withIndexDirectory(
                 Path.of(System.getProperty("user.home", "."), ".kagayaki", "lsp-index"));
+        for (int i = 0; i + 1 < args.length; i++) {
+            if (args[i].equals("--engine-api")) {
+                server.engineApi(loadEngineApi(args[i + 1]));
+            }
+        }
         int code;
         if (args.length >= 2 && args[0].equals("--socket")) {
             try (ServerSocket ss = new ServerSocket(Integer.parseInt(args[1]), 1, InetAddress.getLoopbackAddress());
@@ -182,6 +196,14 @@ public final class VJavaLanguageServer {
             }
         }
         System.exit(code);
+    }
+
+    private static Class<?> loadEngineApi(String name) throws IOException {
+        try {
+            return Class.forName(name);
+        } catch (ClassNotFoundException e) {
+            throw new IOException("Engine-API nicht gefunden: " + name, e);
+        }
     }
 
     /**
@@ -331,8 +353,7 @@ public final class VJavaLanguageServer {
                 connection.respond(id, JsonNull.INSTANCE);
             }
             case "textDocument/documentSymbol" -> connection.respond(id, documentSymbols(params));
-            case "textDocument/completion" -> reply(id, () -> completion.complete(uriOf(params),
-                    line(params), character(params)));
+            case "textDocument/completion" -> reply(id, () -> completionItems(params));
             case "textDocument/hover" -> reply(id, () -> {
                 JsonObject h = hover.hover(uriOf(params), line(params), character(params));
                 return h == null ? JsonNull.INSTANCE : h;
@@ -355,9 +376,15 @@ public final class VJavaLanguageServer {
             case "textDocument/inlayHint" -> reply(id, () -> inlayHints.hints(uriOf(params),
                     params.getAsJsonObject("range")));
             case "inlayHint/resolve" -> reply(id, () -> inlayHints.resolve(params));
-            case "workspace/executeCommand" -> reply(id, () -> codeLens.execute(params.get("command").getAsString(),
-                    params.has("arguments") && params.get("arguments").isJsonArray()
-                            ? params.getAsJsonArray("arguments") : new JsonArray()));
+            case "kagayaki/test/discover" -> reply(id, () -> testDiscovery.discoverRequest(params));
+            case "kagayaki/test/run" -> reply(id, () -> testDiscovery.runRequest(params));
+            case "workspace/executeCommand" -> reply(id, () -> {
+                JsonArray arguments = params.has("arguments") && params.get("arguments").isJsonArray()
+                        ? params.getAsJsonArray("arguments") : new JsonArray();
+                String command = params.get("command").getAsString();
+                return CodeLensProvider.RUN_TEST.equals(command) ? testDiscovery.runCommand(arguments)
+                        : codeLens.execute(command, arguments);
+            });
             case "callHierarchy/outgoingCalls" -> reply(id, () -> callHierarchy.outgoing(
                     params.getAsJsonObject("item")));
             case "textDocument/prepareTypeHierarchy" -> reply(id, () -> typeHierarchy.prepare(uriOf(params),
@@ -491,6 +518,7 @@ public final class VJavaLanguageServer {
         boolean clientFolders = bool(client, "workspace", "workspaceFolders");
         hierarchicalSymbols = bool(client, "textDocument", "documentSymbol", "hierarchicalDocumentSymbolSupport");
         diagnosticVersions = bool(client, "textDocument", "publishDiagnostics", "versionSupport");
+        snippetSupport = bool(client, "textDocument", "completion", "completionItem", "snippetSupport");
 
         resourceOperations = client.has("workspace") && client.getAsJsonObject("workspace").has("workspaceEdit")
                 && client.getAsJsonObject("workspace").getAsJsonObject("workspaceEdit").has("resourceOperations");
@@ -553,7 +581,9 @@ public final class VJavaLanguageServer {
         JsonObject signatureCaps = new JsonObject();
         signatureCaps.add("triggerCharacters", stringArray(List.of("(", ",")));
         caps.add("signatureHelpProvider", signatureCaps);
-        caps.addProperty("codeActionProvider", true);
+        JsonObject codeActionCaps = new JsonObject();
+        codeActionCaps.add("codeActionKinds", stringArray(List.of("quickfix", OrganizeImportsAction.KIND)));
+        caps.add("codeActionProvider", codeActionCaps);
         caps.addProperty("documentFormattingProvider", true);
         caps.addProperty("documentRangeFormattingProvider", true);
         JsonObject onType = new JsonObject();
@@ -840,6 +870,57 @@ public final class VJavaLanguageServer {
         return false;
     }
 
+    /**
+     * Vervollständigung: innerhalb eines Java-Blocks nur Engine-API-Methoden; sonst Symbole, Auto-Import und Snippets.
+     * Ein fremdes Symbol erscheint dabei nur einmal, nämlich mit seinem Importvorschlag.
+     *
+     * @param params Parameter von {@code textDocument/completion}
+     * @return CompletionItem-Array
+     */
+    private JsonArray completionItems(JsonObject params) {
+        String uri = uriOf(params);
+        int line = line(params);
+        int ch = character(params);
+        String text = db.fileText(uri);
+        if (text == null) {
+            return new JsonArray();
+        }
+        if (EmbeddedJavaDelegate.isInside(text, line, ch)) {
+            return javaBlocks.items(text, line, ch);
+        }
+        JsonArray imports = autoImport.items(uri, line, ch);
+        JsonArray snippets = SnippetCompletionSource.items(text, line, ch, snippetSupport);
+        Set<String> replaced = new HashSet<>();
+        for (JsonElement e : imports) {
+            replaced.add(e.getAsJsonObject().get("label").getAsString());
+        }
+        for (JsonElement e : snippets) {
+            replaced.add(e.getAsJsonObject().get("label").getAsString());
+        }
+        JsonArray out = new JsonArray();
+        for (JsonElement e : completion.complete(uri, line, ch)) {
+            if (!replaced.contains(e.getAsJsonObject().get("label").getAsString())) {
+                out.add(e);
+            }
+        }
+        for (JsonElement e : imports) {
+            out.add(e);
+        }
+        for (JsonElement e : snippets) {
+            out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * Setzt die Engine-API, deren öffentliche Methoden in eingebetteten Java-Blöcken vorgeschlagen werden.
+     *
+     * @param api API-Klasse
+     */
+    void engineApi(Class<?> api) {
+        javaBlocks.engineApi(api);
+    }
+
     private static String uriOf(JsonObject params) {
         return params.getAsJsonObject("textDocument").get("uri").getAsString();
     }
@@ -1115,6 +1196,31 @@ public final class VJavaLanguageServer {
             o.add("edit", workspaceEdit(a.edit(), Map.of()));
             arr.add(o);
         }
+        addOrganizeImports(params, uri, arr);
         return arr;
+    }
+
+    /** Ergänzt die {@code source.organizeImports}-Action (Welle K-6, {@code #5273}), wenn sie etwas ändern würde. */
+    private void addOrganizeImports(JsonObject params, String uri, JsonArray arr) {
+        JsonObject context = params.has("context") && params.get("context").isJsonObject()
+                ? params.getAsJsonObject("context") : null;
+        if (context != null && context.has("only") && context.get("only").isJsonArray()
+                && context.getAsJsonArray("only").size() > 0) {
+            boolean wanted = false;
+            for (JsonElement kind : context.getAsJsonArray("only")) {
+                wanted |= kind.getAsString().equals("source") || kind.getAsString().equals(OrganizeImportsAction.KIND);
+            }
+            if (!wanted) {
+                return;
+            }
+        }
+        RefactoringResult organized = organizeImports.organize(uri);
+        if (organized.isApplied() && !organized.edit().changes().isEmpty()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("title", "Imports organisieren");
+            o.addProperty("kind", OrganizeImportsAction.KIND);
+            o.add("edit", workspaceEdit(organized.edit(), Map.of()));
+            arr.add(o);
+        }
     }
 }

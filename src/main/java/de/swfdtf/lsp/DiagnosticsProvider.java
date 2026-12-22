@@ -62,6 +62,8 @@ final class DiagnosticsProvider {
         if (assetLinks != null && db.fileText(uri) != null) {
             out.addAll(assetLinks.warnings(uri));
         }
+        out.addAll(AssetReferenceChecker.check(db, uri));
+        out.addAll(LocalizationLinter.diagnostics(db, uri));
         return out;
     }
 

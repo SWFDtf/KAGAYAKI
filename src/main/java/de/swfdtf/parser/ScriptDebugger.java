@@ -100,6 +100,7 @@ public final class ScriptDebugger {
     private final Map<Breakpoint, Condition> conditions = new HashMap<>();
     private final Map<Breakpoint, Integer> hitCounts = new HashMap<>();
     private final List<Consumer<ScriptRuntime>> pauseListeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> stopListeners = new CopyOnWriteArrayList<>();
     private ScriptRuntime attached;
     private DebugHistory history;
     private VJavaAst.Statement resumeStatement;
@@ -202,6 +203,17 @@ public final class ScriptDebugger {
     }
 
     /**
+     * Registriert einen Beobachter, der aufgerufen wird, sobald die Ausführung an einem Breakpoint oder nach einem
+     * Schritt anhält ({@code #5279}). Anders als {@link #addPauseListener(Consumer)} feuert er auch dann, wenn die
+     * Laufzeit von der Engine selbst vorangetrieben wird (Aufruf auf dem Laufzeit-Thread, direkt beim Anhalten).
+     *
+     * @param listener Beobachter
+     */
+    public void addStopListener(Runnable listener) {
+        stopListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /**
      * Verbindet den Debugger mit einem Laufzeitsystem: Breakpoints halten dann vor der Anweisung an (auch mitten in
      * Schleifen) und jeder Anweisungsschritt wird für {@link #stepBack()} aufgezeichnet.
      *
@@ -240,6 +252,7 @@ public final class ScriptDebugger {
         suspended = true;
         resumeStatement = stmt;
         stepDepth = -1;
+        stopListeners.forEach(Runnable::run);
         return true;
     }
 
@@ -461,6 +474,15 @@ public final class ScriptDebugger {
      */
     public synchronized boolean isPaused() {
         return mode == DebugMode.PAUSED;
+    }
+
+    /**
+     * Liefert die Anweisung, vor der die Ausführung gerade anhält ({@code #5279}).
+     *
+     * @return Anweisung oder leer, solange nicht angehalten wurde
+     */
+    public synchronized Optional<VJavaAst.Statement> getPausedStatement() {
+        return suspended ? Optional.ofNullable(resumeStatement) : Optional.empty();
     }
 
     /**

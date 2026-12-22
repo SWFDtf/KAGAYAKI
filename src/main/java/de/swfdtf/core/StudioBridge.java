@@ -52,4 +52,16 @@ public interface StudioBridge {
      */
     default void attachStartupOverlay(StartupOverlay overlay) {
     }
+
+    /**
+     * Wird aufgerufen, wenn der Nutzer das Beenden anfordert (Cmd+Q, Fenster schließen, Menü „Beenden“)
+     * ({@code #5455}). Liegen ungespeicherte Änderungen vor, zeigt das Studio den Speichern-Dialog und gibt
+     * {@code false} zurück; die Engine verwirft die Schließanfrage dann und läuft weiter. Nach der Antwort des
+     * Nutzers beendet das Studio über {@link EngineAPI#requestQuit()}. Standard: sofort beenden.
+     *
+     * @return {@code true}, wenn die Engine sofort beenden darf
+     */
+    default boolean confirmQuit() {
+        return true;
+    }
 }
