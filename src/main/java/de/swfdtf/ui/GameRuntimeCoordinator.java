@@ -19,16 +19,19 @@ import de.swfdtf.graphics.AnimationEngine;
 import de.swfdtf.graphics.ColorBlindnessFilter;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.IRenderPipeline;
+import de.swfdtf.graphics.MovieSprite;
 import de.swfdtf.graphics.ObjectMotionController;
 import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
+import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.SceneNode;
 import de.swfdtf.graphics.SpriteNode;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.Transition;
 import de.swfdtf.graphics.TransitionManager;
+import de.swfdtf.graphics.VideoPlayer;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
@@ -47,6 +50,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -85,6 +90,9 @@ public final class GameRuntimeCoordinator implements GameHost {
     private ScriptRuntime.Status lastObservedRuntimeStatus = ScriptRuntime.Status.READY;
 
     private AdvDialogueScreen advScreen;
+    /** Vom Plattform-Overlay angehaltene Videos (nur diese laufen beim Schließen weiter). */
+    private final List<VideoPlayer> overlayPausedVideos = new ArrayList<>();
+    private SceneGraph overlaySceneGraph;
     private NvlDialogueScreen nvlScreen;
     private BubbleDialogueScreen bubbleScreen;
     private QuickMenuScreen quickMenuScreen;
@@ -170,6 +178,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         SceneGraph sceneGraph = app.getSceneGraph();
+        this.overlaySceneGraph = sceneGraph;
         SceneController sceneController = new SceneController(
                 sceneGraph, textureManager, api.getLogger(), projectRoot, glEnabled
         );
@@ -214,7 +223,11 @@ public final class GameRuntimeCoordinator implements GameHost {
             attachStudioToolsIfPresent();
         }
 
-        if (autoStartMainMenu && mainMenuScreen != null) {
+        String startLabel = api.getConfig().startLabel();
+        if (!startLabel.isEmpty()) {
+            // #5286: Direktstart an einem Label (Run-Configuration der IDE) statt Hauptmenü
+            session.start(startLabel);
+        } else if (autoStartMainMenu && mainMenuScreen != null) {
             showPrimaryMainMenu();
         }
 
@@ -643,6 +656,29 @@ public final class GameRuntimeCoordinator implements GameHost {
                 || (tmpl != null && tmpl.isVisible())
                 || (customMain != null && customMain.isVisible())
                 || (configured != null && configured.isVisible());
+    }
+
+    @Override
+    public void setPlatformOverlayOpen(boolean open) {
+        if (advScreen != null) {
+            advScreen.setAutoSuspended(open);
+        }
+        if (open && overlaySceneGraph != null) {
+            for (SceneLayer layer : overlaySceneGraph.getLayersSorted()) {
+                layer.getNodes().forEach(this::pauseVideos);
+            }
+        } else if (!open) {
+            overlayPausedVideos.forEach(VideoPlayer::resume);
+            overlayPausedVideos.clear();
+        }
+    }
+
+    private void pauseVideos(SceneNode node) {
+        if (node instanceof MovieSprite movie && movie.getVideoPlayer().isPlaying()) {
+            movie.getVideoPlayer().pause();
+            overlayPausedVideos.add(movie.getVideoPlayer());
+        }
+        node.getChildren().forEach(this::pauseVideos);
     }
 
     @Override

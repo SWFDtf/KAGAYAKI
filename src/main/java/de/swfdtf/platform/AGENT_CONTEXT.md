@@ -116,6 +116,29 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `DBusClient` / `DBusCodec` (+ `Variant`, `Message`) | `final class` (paketintern) | Welle K-7 (`#5453`): D-Bus in reinem Java (Unix-Socket, `EXTERNAL`-Anmeldung, `Hello`, Aufrufe, Signale; Typen `y b u s o g v a ( ) {}`). |
 | `QuitCoordinator` (+ `Answer`, `UnsavedChanges`, `Prompt`) | `final class` | Welle K-7 (`#5455`): geordnetes Beenden; bei ungespeicherten Änderungen erscheint der Speichern-Dialog (Speichern, Verwerfen, Abbrechen) statt sofortigem Ende; wiederholte Anfragen bei offenem Dialog werden ignoriert. |
 | `MacMenuBar` (+ `Item`) | `final class` | Welle K-7 (`#5455`): Über-, Einstellungen- (Cmd+Komma) und Beenden-Eintrag (Cmd+Q) mit Aktionen und Tastenverteilung; zusätzliche native Menüeinträge (Objective-C) sind nicht enthalten, GLFW legt Über und Beenden selbst an. |
+| `ConsolePlatformBridge` | `interface` | Welle K-9 (`#5491`): NDA-freie Konsolen-Brücke für Benutzer, Speicher, Suspend und Systemdialoge. |
+| `DesktopConsolePlatformBridge` | `final class` | Welle K-9 (`#5491`): Desktop-Referenz; Suspend immer erlaubt, Dialoge headless mit fester Antwort. |
+| `SimulatedConsolePlatformBridge` | `final class` | Welle K-9 (`#5491`): Mock-Konsole mit Dialogprotokoll und schaltbarer Suspend-Erlaubnis. |
+| `HandheldPerformanceProfile` | `enum` | Welle K-9 (`#5492`): Profile Akku, Ausgewogen, Leistung mit Bildrate, Renderskalierung und Effektstufe; keine Leistungsmessung. |
+| `CertificationEvent` | `enum` | Welle K-9 (`#5493`): Pflichtereignisse Nutzerwechsel, Speicherhinweis, Netzwerkverlust, Systemmenü-Pause. |
+| `CertificationHooks` | `final class` | Welle K-9 (`#5493`): Handler je Ereignis, `fire(event)`, `uncovered()` für die Checkliste. |
+| `PlatformUserService` (+ `PlatformUser`) | `final class` | Welle K-9 (`#5494`): angemeldete Konten, `switchTo(id)` lädt die Spielstandsliste neu; Speicherbereich `user://accounts/<hex>/`. |
+| `AchievementRemote` | `interface` | Welle K-9 (`#5495`): SPI eines entfernten Erfolgsdienstes (Steam, Game Center, Google Play Games). |
+| `SimulatedAchievementRemote` | `final class` | Welle K-9 (`#5495`): Mock-Erfolgsdienst mit Meldezähler und Erreichbarkeit. |
+| `PlatformAchievementService` | `final class` | Welle K-9 (`#5495`): Offline-Warteschlange in `user://`, idempotenter Abgleich, Meldung genau einmal. |
+| `SaveVersion` | `record` | Welle K-9 (`#5496`): Spielstand mit Vorschaubild und Zeitstempel; `revision()` als SHA-256. |
+| `CloudSaveBackend` | `interface` | Welle K-9 (`#5496`): Cloud-Speicher-SPI (Steam Cloud, iCloud, Google Drive). |
+| `SimulatedCloudSaveBackend` | `final class` | Welle K-9 (`#5496`): Mock-Cloud mit Schreibzähler. |
+| `CloudSaveProvider` | `final class` | Welle K-9 (`#5496`): Abgleich pro Steckplatz; bei divergierenden Ständen Nutzerdialog mit beiden Vorschaubildern, bis dahin keine Überschreibung. |
+| `PlatformOverlayWatcher` | `final class` | `attachSteam(app, steam)`, `poll()`: meldet Steam-Overlay-Wechsel an `GameHost.setPlatformOverlayOpen`; System-Overlays ohne Ereignis (`#5497`). |
+| `SystemFontLocator` | `final class` | `core.SystemGlyphSource` über Systemschriften mit cmap- und Umrissprüfung (`forOs`, `install`, `fontFor`); keine Bitmap-Farb-Emojis (`#5503`). |
+| `GlfwPlatformClipboard` | `final class` | Echte System-Zwischenablage über GLFW, nur Haupt-Thread (`#5504`). |
+| `ClipboardService` | `final class` | `copy`/`paste` als `CompletableFuture`; kein Web-/Android-Backend (`#5504`). |
+| `UrlLauncher` / `UrlLauncher.CommandStarter` | `final class` / `@FunctionalInterface` | `open(url)` mit Schema-Whitelist `https`; `open`/`xdg-open`/`rundll32` (`#5505`). |
+| `SystemThemeProbe` / `SystemThemeProbe.Appearance` | `final class` / `enum` | `read`, `start`, `refresh`, `pollChange`; das Studio folgt OS-Wechseln (`#5506`). |
+| `PlatformLogDirectory` | `final class` | Log-Konventionsordner je OS (`resolve`, `current`) (`#5507`). |
+| `RotatingLogFile` | `final class` | `EngineLogger`-Listener, höchstens 5 Dateien, Größenrotation (`#5507`). |
+| `DesktopIntegrations` | `final class` | `install(app)`: Verdrahtung von `#5497`, `#5503`, `#5507` für `Main`/`StandaloneMain`. |
 
 ## Öffentliche API-Signaturen
 
@@ -403,6 +426,15 @@ public final class StorefrontServices {
 ### P1-Welle 50 Agent B: `ResumableRangeDownloader` (#2844)
 
 `new ResumableRangeDownloader(URI, Path target, Duration timeout)`; `long head()`; `Result download()` (Record `Result(totalBytes, resumedFromChunk, requests, sha256)`). Teildaten in `<ziel>.part`, Chunk-Hashes in `<ziel>.part.chunks`.
+
+### P2-Welle K-9 Agent A: Konsole, Handheld, Zertifizierung, Nutzer, Erfolge, Cloud-Saves (#5491–#5496)
+
+- `ConsolePlatformBridge` (Interface: `userId()`, `storage()`, `requestSuspend()`, `confirm(title, message)`), Referenzen `DesktopConsolePlatformBridge` (Dialoge headless mit fester Antwort) und `SimulatedConsolePlatformBridge` (Mock mit Dialogprotokoll); gemeinsamer Vertrag in `ConsolePlatformBridgeContractTest` (`#5491`).
+- `HandheldPerformanceProfile` (Enum `BATTERY`, `BALANCED`, `PERFORMANCE`: `targetFps()`, `resolutionScale()`, `effectLevel()`, `toConfig()`); misst keine Leistungsaufnahme (`#5492`, teilweise).
+- `CertificationEvent` (Enum `USER_SWITCH`, `STORAGE_NOTICE`, `NETWORK_LOSS`, `SYSTEM_MENU_PAUSE`) und `CertificationHooks` (`on(event, handler)`, `fire(event)`, `uncovered()`) (`#5493`).
+- `PlatformUserService` mit Record `PlatformUser(id, displayName)`: `switchTo(id)`, `current()`, `saveSlots()`, `onSwitch(listener)`, `storageRoot(id)` unter `user://accounts/<hex>/` (`#5494`).
+- `AchievementRemote` (SPI) mit `SimulatedAchievementRemote`; `PlatformAchievementService` mit persistenter Offline-Warteschlange und idempotentem Abgleich (`#5495`). Eigene SPI, da `platform` nur von `core` abhängen darf.
+- `SaveVersion` (Record: Daten, Vorschaubild, Zeitstempel; `revision()` als SHA-256), `CloudSaveBackend` mit `SimulatedCloudSaveBackend`, `CloudSaveProvider` mit `sync(slot, local)`, `ConflictDialog` und `ConflictRequest` (`#5496`, Dialog-UI fehlt noch).
 
 ## Architekturentscheidungen (ADR)
 

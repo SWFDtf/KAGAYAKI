@@ -3,6 +3,7 @@ package de.swfdtf;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
+import de.swfdtf.platform.DesktopIntegrations;
 import de.swfdtf.platform.GlfwPlatformSelector;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
 import de.swfdtf.tools.StartupConfigLoader;
@@ -41,7 +42,9 @@ public final class StandaloneMain {
 
         try (EngineApplication app = new EngineApplication(parsed)) {
             StartupConfigLoader.install(app, parsed);
-            app.run();
+            try (DesktopIntegrations integrations = DesktopIntegrations.install(app)) {
+                app.run();
+            }
         }
     }
 

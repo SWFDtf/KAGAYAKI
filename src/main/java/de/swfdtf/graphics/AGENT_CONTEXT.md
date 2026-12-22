@@ -816,6 +816,7 @@ public final class FontAtlas implements AutoCloseable {
     public float getKerning(int cp1, int cp2, float fontSize)
     public float measureTextWidth(String text, float fontSize, float extraKerning)
     public boolean hasGlyph(int codepoint)
+    public boolean supportsCodepoint(int codepoint)  // cmap-Treffer, kein Tofu (#5503)
     public int getGlTextureId()
     public float getBaseSize()
     public float getAscent()

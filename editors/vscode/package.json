@@ -1,0 +1,29 @@
+{
+    "name": "vjava-language",
+    "displayName": "vjava Language Support",
+    "description": "Sprachkonfiguration und Snippets für vJava (.vjava) der KAGAYAKI-Engine",
+    "version": "1.0.0",
+    "engines": {
+        "vscode": "^1.85.0"
+    },
+    "categories": [
+        "Programming Languages",
+        "Snippets"
+    ],
+    "contributes": {
+        "languages": [
+            {
+                "id": "vjava",
+                "aliases": ["vJava", "vjava"],
+                "extensions": [".vjava"],
+                "configuration": "./language-configuration.json"
+            }
+        ],
+        "snippets": [
+            {
+                "language": "vjava",
+                "path": "./snippets/vjava.code-snippets"
+            }
+        ]
+    }
+}

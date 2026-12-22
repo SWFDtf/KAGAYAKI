@@ -81,6 +81,7 @@ public class AdvDialogueScreen extends Screen {
     private boolean skipActive = false;
     private boolean skipToChoiceActive = false;
     private boolean autoActive = false;
+    private boolean autoSuspended = false;
     private double autoTimer = 0.0;
     private double skipTimer = 0.0;
 
@@ -393,7 +394,7 @@ public class AdvDialogueScreen extends Screen {
             return;
         }
 
-        if (autoActive) {
+        if (autoActive && !autoSuspended) {
             boolean finished = tw == null || tw.isFinished();
             if (finished) {
                 autoTimer += dt;
@@ -475,6 +476,15 @@ public class AdvDialogueScreen extends Screen {
             this.skipTimer = 0.0;
         }
         updateStatusIndicators();
+    }
+
+    /**
+     * Hält den Auto-Modus an, ohne ihn auszuschalten (z. B. bei offenem Plattform-Overlay, {@code #5497}).
+     *
+     * @param suspended {@code true} zum Anhalten
+     */
+    public void setAutoSuspended(boolean suspended) {
+        this.autoSuspended = suspended;
     }
 
     /**

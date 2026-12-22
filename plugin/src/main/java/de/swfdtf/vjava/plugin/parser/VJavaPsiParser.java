@@ -33,6 +33,8 @@ public final class VJavaPsiParser implements PsiParser {
 
     private static final Set<String> EOF_KEYWORDS = Set.of("return", "pass");
 
+    private static final Set<String> MODIFIERS = Set.of("export", "pub", "sealed", "async");
+
     private enum Context { NORMAL, MENU, SCREEN }
 
     @Override
@@ -150,7 +152,10 @@ public final class VJavaPsiParser implements PsiParser {
         private void statement(int ind, Context ctx) {
             IElementType t = b.getTokenType();
             String word = b.getTokenText();
-            if (t == VJavaTokenTypes.JAVA_BLOCK_START || t == VJavaTokenTypes.DOC_PREFIX) {
+            String declared = codeDeclaration();
+            if (declared != null) {
+                declaration(ind, VJavaStubTypes.forCodeKeyword(declared), declared);
+            } else if (t == VJavaTokenTypes.JAVA_BLOCK_START || t == VJavaTokenTypes.DOC_PREFIX) {
                 javaBlock();
             } else if (t == VJavaTokenTypes.DOLLAR) {
                 assignment();
@@ -178,6 +183,33 @@ public final class VJavaPsiParser implements PsiParser {
                 consumeLine();
                 m.done(VJavaElementTypes.UNKNOWN_STATEMENT);
             }
+        }
+
+        /**
+         * Keyword of a function or type declaration ({@code def}, {@code record}, ...) starting this line, optionally
+         * behind modifiers, or an indented (local) {@code label}; {@code null} for any other line.
+         */
+        private String codeDeclaration() {
+            PsiBuilder.Marker m = b.mark();
+            boolean first = true;
+            String keyword = null;
+            while (!b.eof() && (first || !firstOnLine())) {
+                first = false;
+                String word = b.getTokenText();
+                if (MODIFIERS.contains(word)) {
+                    b.advanceLexer();
+                    continue;
+                }
+                if ("label".equals(word) || VJavaStubTypes.forCodeKeyword(word) != null) {
+                    b.advanceLexer();
+                    if (sameLine() && b.getTokenType() == VJavaTokenTypes.IDENTIFIER) {
+                        keyword = word;
+                    }
+                }
+                break;
+            }
+            m.rollbackTo();
+            return keyword;
         }
 
         /** {@code speaker [attributes] "text"}: identifiers followed by a string on the same line. */

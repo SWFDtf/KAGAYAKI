@@ -480,6 +480,16 @@ public final class FontAtlas implements AutoCloseable {
     }
 
     /**
+     * Returns whether the backing TrueType font maps {@code codepoint} to a real glyph (no tofu substitute).
+     *
+     * @param codepoint Unicode code point
+     * @return {@code false} for the built-in bitmap fallback and for unmapped codepoints
+     */
+    public boolean supportsCodepoint(int codepoint) {
+        return !builtinFallback && fontInfo != null && STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint) != 0;
+    }
+
+    /**
      * Returns the OpenGL texture ID.
      *
      * @return OpenGL texture ID, or {@code 0} if not uploaded (e.g. headless mode)

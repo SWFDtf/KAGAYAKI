@@ -62,11 +62,67 @@
         <!-- ============================================================ -->
         <!--  Stub index: declarations (label, screen, define, ...) by name -->
         <!-- ============================================================ -->
+        <!-- no externalIdPrefix: the ids are vjava.<keyword>, not prefix + field name, so the class is loaded early -->
         <stubElementTypeHolder
-            class="de.swfdtf.vjava.plugin.lang.VJavaStubTypes"
-            externalIdPrefix="vjava."/>
+            class="de.swfdtf.vjava.plugin.lang.VJavaStubTypes"/>
         <stubIndex
             implementation="de.swfdtf.vjava.plugin.stubs.VJavaDeclarationIndex"/>
+
+        <!-- #5281: references and Find Usages -->
+        <psi.referenceContributor
+            language="vjava"
+            implementation="de.swfdtf.vjava.plugin.references.VJavaReferenceContributor"/>
+        <referencesSearch
+            implementation="de.swfdtf.vjava.plugin.references.VJavaImageReferencesSearch"/>
+        <lang.findUsagesProvider
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.references.VJavaFindUsagesProvider"/>
+
+        <!-- #5282: Go to Symbol over the stub index -->
+        <gotoSymbolContributor
+            implementation="de.swfdtf.vjava.plugin.navigation.VJavaGotoSymbolContributor"/>
+
+        <!-- #5284: Reformat Code through the engine formatter -->
+        <lang.formatter
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.format.VJavaFormattingModelBuilder"/>
+        <postFormatProcessor
+            implementation="de.swfdtf.vjava.plugin.format.VJavaFormatPostProcessor"/>
+        <langCodeStyleSettingsProvider
+            implementation="de.swfdtf.vjava.plugin.format.VJavaCodeStyleSettingsProvider"/>
+
+        <!-- #5285: structure view and breadcrumbs -->
+        <lang.psiStructureViewFactory
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.structure.VJavaStructureViewFactory"/>
+        <breadcrumbsInfoProvider
+            implementation="de.swfdtf.vjava.plugin.structure.VJavaBreadcrumbsProvider"/>
+
+        <!-- #5283: inspections -->
+        <localInspection
+            language="vjava"
+            shortName="VJavaUnusedVariable"
+            displayName="Unused variable"
+            groupName="vjava"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="de.swfdtf.vjava.plugin.inspections.VJavaUnusedVariableInspection"/>
+        <localInspection
+            language="vjava"
+            shortName="VJavaUnreachableLabel"
+            displayName="Unreachable label"
+            groupName="vjava"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="de.swfdtf.vjava.plugin.inspections.VJavaUnreachableLabelInspection"/>
+        <localInspection
+            language="vjava"
+            shortName="VJavaDeprecatedUsage"
+            displayName="Deprecated usage"
+            groupName="vjava"
+            enabledByDefault="true"
+            level="WARNING"
+            implementationClass="de.swfdtf.vjava.plugin.inspections.VJavaDeprecatedUsageInspection"/>
 
     </extensions>
 

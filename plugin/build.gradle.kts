@@ -70,12 +70,32 @@ tasks.generateLexer {
 
 // Alternative: use jflex plugin approach manually
 // We'll include the generated lexer in the src/main/gen source set
+// #5281/#5284: LSP-Token-Index und vjfmt-Formatter der Engine werden unverändert aus deren Quellen mitübersetzt
+// (reine JDK-Klassen), damit IDE, LSP und CLI dieselbe Implementierung nutzen.
+val engineSources = tasks.register<Sync>("engineSources") {
+    from("../src/main/java") {
+        include("de/swfdtf/lsp/FileTokenIndex.java")
+        listOf("GreenElement", "GreenNode", "GreenNodeCache", "GreenToken", "SyntaxElement", "SyntaxNode",
+                "SyntaxToken", "VJavaCstNodes", "VJavaCstParser", "VJavaSyntaxKind", "VJavaSyntaxTree")
+                .forEach { include("de/swfdtf/parser/$it.java") }
+        include("de/swfdtf/tools/VJavaFormatter.java", "de/swfdtf/tools/FormatterConfig.java")
+    }
+    into(layout.buildDirectory.dir("engine-src"))
+}
+
 sourceSets {
     main {
         java {
             srcDir("src/main/gen")
+            srcDir(engineSources)
         }
     }
+}
+
+// Nur für Tests: die übersetzte Engine (LSP-Server, vjfmt-CLI, Spielstart) als Vergleichsmaßstab.
+// Voraussetzung: './gradlew compileJava' im Hauptprojekt.
+dependencies {
+    testImplementation(files("../build/classes/java/main", "../build/resources/main"))
 }
 
 tasks.compileJava {
@@ -86,4 +106,6 @@ tasks.compileJava {
 
 tasks.test {
     useJUnit()
+    systemProperty("kagayaki.root", file("..").absolutePath)
+    providers.gradleProperty("vjava.engineRuntime").orNull?.let { systemProperty("kagayaki.runtime", it) }
 }

@@ -4,6 +4,7 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.platform.DesktopIntegrations;
 import de.swfdtf.platform.GlfwPlatformSelector;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
 import de.swfdtf.platform.WindowsLongPath;
@@ -87,7 +88,9 @@ public final class Main {
 
         try (EngineApplication app = new EngineApplication(parsed)) {
             StartupConfigLoader.install(app, parsed);
-            app.run();
+            try (DesktopIntegrations integrations = DesktopIntegrations.install(app)) {
+                app.run();
+            }
         }
     }
 
@@ -202,7 +205,7 @@ public final class Main {
     private static boolean isFlagWithValue(String prev) {
         return "--project".equals(prev) || "--mode".equals(prev) || "--render-mode".equals(prev)
                 || "--width".equals(prev) || "--height".equals(prev) || "--fps".equals(prev)
-                || "--target-fps".equals(prev);
+                || "--target-fps".equals(prev) || "--start-label".equals(prev);
     }
 
     static boolean containsExplicitModeFlag(String[] args) {

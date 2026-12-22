@@ -9,4 +9,14 @@
             implementation="de.swfdtf.vjava.plugin.injection.VJavaJavaInjector"/>
 
     </extensions>
+    <!-- #5286: run/debug configurations (need the Java run support) -->
+    <extensions defaultExtensionNs="com.intellij">
+        <configurationType
+            implementation="de.swfdtf.vjava.plugin.run.KagayakiRunConfigurationType"/>
+        <runConfigurationProducer
+            implementation="de.swfdtf.vjava.plugin.run.KagayakiRunConfigurationProducer"/>
+        <runLineMarkerContributor
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.run.KagayakiRunLineMarker"/>
+    </extensions>
 </idea-plugin>

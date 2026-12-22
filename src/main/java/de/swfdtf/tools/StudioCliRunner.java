@@ -62,6 +62,9 @@ public final class StudioCliRunner {
         if (args != null && args.length >= 1 && "import".equals(args[0].trim())) {
             return AssetImportCli.run(Arrays.copyOfRange(args, 1, args.length), out, err);
         }
+        if (args != null && args.length >= 1 && ("--explain".equals(args[0]) || "--list".equals(args[0]))) {
+            return DiagnosticCatalog.runCli(args, out, err);
+        }
         if (args == null || args.length < 2) {
             err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report"
                     + "|story-lint> <projectDir> [outputPath]");

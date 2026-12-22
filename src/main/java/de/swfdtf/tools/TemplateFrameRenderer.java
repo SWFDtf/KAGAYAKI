@@ -106,6 +106,32 @@ public final class TemplateFrameRenderer {
         return new Frames(start.toImage(), source, scene.toImage(), runtime.getStatus().name());
     }
 
+    /**
+     * Rendert die Szene eines Labels bis zum ersten Dialog, Menü oder Skriptende ({@code #5293}).
+     *
+     * @param root    Projektwurzel
+     * @param project gescanntes Projekt
+     * @param label   Einstiegslabel
+     * @return Bild
+     * @throws IOException bei Lesefehlern
+     */
+    static PngImageCodec.Image renderLabel(Path root, VJavaAst.ProjectAst project, String label) throws IOException {
+        EngineAPI engine = new EngineAPI(EngineConfig.builder().projectDir(root).headless(true).build());
+        engine.setProjectDescriptor(project.descriptor());
+        engine.getLogger().setConsoleOutputEnabled(false);
+        ScriptRuntime runtime = new ScriptRuntime(project, engine);
+        runtime.setRandomSeed(3050L);
+        runtime.start(label);
+        for (int i = 0; i < MAX_STEPS && runtime.getStatus() != ScriptRuntime.Status.WAITING_DIALOGUE
+                && runtime.getStatus() != ScriptRuntime.Status.WAITING_MENU
+                && runtime.getStatus() != ScriptRuntime.Status.ENDED; i++) {
+            stepRuntime(runtime);
+        }
+        TemplateFrameRenderer scene = new TemplateFrameRenderer(root);
+        scene.drawGameplay(project, runtime);
+        return scene.toImage();
+    }
+
     private static boolean firstSceneReached(ScriptRuntime runtime) {
         ScriptRuntime.Status status = runtime.getStatus();
         boolean hasBackground = runtime.getSceneController().getBackgroundNode() != null;

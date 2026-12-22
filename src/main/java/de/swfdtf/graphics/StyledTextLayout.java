@@ -1373,7 +1373,7 @@ public final class StyledTextLayout {
                     float baseW = measureStyledCharsWidth(rubyBaseChars);
                     float effBaseSize = fontManager.scaleFontSize(firstStyle.resolveFontSize(baseFontSize));
                     float rubySize = Math.max(6.0f, effBaseSize * RUBY_FONT_SCALE);
-                    FontAtlas rubyAtlas = fontManager.getAtlas(firstStyle.fontPath(), rubySize, uploadGl);
+                    FontAtlas rubyAtlas = atlasFor(firstStyle.fontPath(), rubySize, rubyReading);
                     rubyAtlas.ensureCodepoints(rubyReading);
                     float extraK = firstStyle.kerning() + fontManager.getAccessibilityExtraKerning();
                     float rubyW = rubyAtlas.measureTextWidth(rubyReading, rubySize, extraK);
@@ -1514,13 +1514,26 @@ public final class StyledTextLayout {
         ) {
         }
 
+        /** Projektschrift, außer ihr fehlt ein Glyph aus {@code text}: dann der Fallback für diesen (#5503). */
+        private FontAtlas atlasFor(String fontPath, float size, String text) {
+            FontAtlas atlas = fontManager.getAtlas(fontPath, size, uploadGl);
+            if (atlas.isBuiltinFallback()) {
+                return atlas;
+            }
+            return text.codePoints()
+                    .filter(cp -> cp >= 0x80 && !atlas.supportsCodepoint(cp))
+                    .mapToObj(cp -> fontManager.resolveAtlasForCodepoint(fontPath, size, cp, uploadGl))
+                    .findFirst()
+                    .orElse(atlas);
+        }
+
         private ResolvedGlyph resolveGlyph(StyledChar sc) {
             TextTagParser.TextStyle style = sc.style();
             float fullSize = fontManager.scaleFontSize(style.resolveFontSize(baseFontSize));
             boolean isLowerSc = style.smallCaps() && Character.isLowerCase(sc.codepoint());
             int renderCp = isLowerSc ? Character.toUpperCase(sc.codepoint()) : sc.codepoint();
             float effSize = isLowerSc ? Math.max(6.0f, fullSize * SMALL_CAPS_SCALE) : fullSize;
-            FontAtlas atlas = fontManager.getAtlas(style.fontPath(), effSize, uploadGl);
+            FontAtlas atlas = atlasFor(style.fontPath(), effSize, Character.toString(renderCp));
             FontAtlas.GlyphMetrics metrics = atlas.getGlyph(renderCp);
             if (uploadGl && atlas.getGlTextureId() != 0) {
                 atlas.ensureCodepoints(Character.toString(renderCp));

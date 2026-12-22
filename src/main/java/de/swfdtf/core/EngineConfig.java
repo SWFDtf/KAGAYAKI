@@ -17,6 +17,7 @@ import java.util.Objects;
  * @param smokeTest      whether to run automated initialization/smoke verification and exit cleanly
  * @param headless       whether to skip creating native GLFW/OpenGL windows
  * @param vpakKey        optional decryption key for encrypted {@code .vpak} archives
+ * @param startLabel     label the game starts at instead of the main menu (empty: normal start, {@code #5286})
  */
 public record EngineConfig(
         EngineMode engineMode,
@@ -28,7 +29,8 @@ public record EngineConfig(
         int targetFps,
         boolean smokeTest,
         boolean headless,
-        String vpakKey
+        String vpakKey,
+        String startLabel
 ) {
 
     /**
@@ -57,6 +59,36 @@ public record EngineConfig(
     ) {
         this(engineMode, renderModeName, projectDir, logicalWidth, logicalHeight,
                 vsync, targetFps, smokeTest, headless, "");
+    }
+
+    /**
+     * Backwards-compatible 10-argument constructor without a start label.
+     *
+     * @param engineMode     execution mode
+     * @param renderModeName active render backend mode
+     * @param projectDir     project root directory
+     * @param logicalWidth   logical canvas width
+     * @param logicalHeight  logical canvas height
+     * @param vsync          whether vertical synchronization is enabled
+     * @param targetFps      render frame cap
+     * @param smokeTest      whether smoke test mode is enabled
+     * @param headless       whether headless mode is enabled
+     * @param vpakKey        decryption key for {@code .vpak} archives
+     */
+    public EngineConfig(
+            EngineMode engineMode,
+            String renderModeName,
+            Path projectDir,
+            int logicalWidth,
+            int logicalHeight,
+            boolean vsync,
+            int targetFps,
+            boolean smokeTest,
+            boolean headless,
+            String vpakKey
+    ) {
+        this(engineMode, renderModeName, projectDir, logicalWidth, logicalHeight,
+                vsync, targetFps, smokeTest, headless, vpakKey, "");
     }
 
     /**
@@ -91,6 +123,7 @@ public record EngineConfig(
             throw new IllegalArgumentException("targetFps must be positive, got: " + targetFps);
         }
         vpakKey = vpakKey != null ? vpakKey : "";
+        startLabel = startLabel != null ? startLabel.strip() : "";
     }
 
     /**
@@ -174,6 +207,8 @@ public record EngineConfig(
                     builder.targetFps(parsePositiveInt(requireNextValue(args, i++, arg), arg));
                 case "--vpak-key" ->
                     builder.vpakKey(requireNextValue(args, i++, "--vpak-key"));
+                case "--start-label" ->
+                    builder.startLabel(requireNextValue(args, i++, "--start-label"));
                 default -> {
                     if (arg.startsWith("--project=")) {
                         builder.projectDir(Path.of(arg.substring("--project=".length())));
@@ -194,6 +229,8 @@ public record EngineConfig(
                         builder.vsync(Boolean.parseBoolean(arg.substring("--vsync=".length())));
                     } else if (arg.startsWith("--vpak-key=")) {
                         builder.vpakKey(arg.substring("--vpak-key=".length()));
+                    } else if (arg.startsWith("--start-label=")) {
+                        builder.startLabel(arg.substring("--start-label=".length()));
                     } else if (!arg.startsWith("-") && !projectExplicitlySet) {
                         builder.projectDir(Path.of(arg));
                         projectExplicitlySet = true;
@@ -278,6 +315,7 @@ public record EngineConfig(
         private boolean smokeTest = false;
         private boolean headless = false;
         private String vpakKey = "";
+        private String startLabel = "";
 
         private Builder() {
         }
@@ -293,6 +331,7 @@ public record EngineConfig(
             this.smokeTest = config.smokeTest();
             this.headless = config.headless();
             this.vpakKey = config.vpakKey();
+            this.startLabel = config.startLabel();
         }
 
         /**
@@ -406,6 +445,17 @@ public record EngineConfig(
         }
 
         /**
+         * Sets the label the game starts at instead of showing the main menu ({@code #5286}).
+         *
+         * @param startLabel label name (empty or {@code null} for the normal start)
+         * @return this builder
+         */
+        public Builder startLabel(String startLabel) {
+            this.startLabel = startLabel != null ? startLabel : "";
+            return this;
+        }
+
+        /**
          * Builds an immutable {@link EngineConfig}.
          *
          * @return validated engine configuration
@@ -421,7 +471,8 @@ public record EngineConfig(
                     targetFps,
                     smokeTest,
                     headless,
-                    vpakKey
+                    vpakKey,
+                    startLabel
             );
         }
     }

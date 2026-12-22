@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-9 bis K-11] IntelliJ-Plugin, IR- und Lint-Werkzeuge, Plattformdienste
+* Erledigt: `#5281`–`#5286` (IntelliJ-Plugin), `#5296`, `#5304`, `#5305`, `#5308`, `#5309`, `#5311`, `#5491`, `#5494`, `#5495`, `#5503`, `#5507`.
+* Grenzen: Die Plugin-Ziele sind über Plugin-Tests belegt (nicht Teil des Projekt-Gates, 28 Tests), ohne Bedienung einer laufenden IDE. `#5296` nur macOS arm64, Größe ohne Server-Jars. `#5309` ist noch nicht in die `lint`-Ausgabe eingehängt. `#5494` läuft über das VFS, der Save-Manager nutzt den Kontobereich noch nicht. `#5495` nur gegen simulierte Store-Dienste. `#5507`: Aufrufe von `Main.main` schreiben nach `~/Library/Logs/KAGAYAKI` (höchstens 5 Dateien).
+* Nebenbei behoben: `externalIdPrefix` in `plugin.xml` ließ das Plugin je nach Ladereihenfolge abbrechen.
+* Teilweise/offen: `#5287`–`#5290` (IntelliJ-Laufzeit/CI/Signierung), `#5291`, `#5292` (VS Code nicht bedient), `#5293`–`#5295`, `#5306`, `#5307`, `#5310`, `#5492`, `#5493`, `#5496`, `#5497` (nur nachgebaute Steam-Bibliothek), `#5504`–`#5506`.
+
 ## [Kapitel-22/23-Wellen K-6 bis K-8] LSP-Diagnosen und Refactorings, Plattformbausteine
 * Erledigt: `#5268`, `#5271`, `#5272` (Übersetzungs-Diagnosen, Snippets, Auto-Import), `#5273`–`#5278` (Refactorings), `#5452` (Steam-Deck-Profil), `#5476` (Notsicherung).
 * Grenzen: Von den Refactorings ist nur `source.organizeImports` im Server verdrahtet, `#5274`–`#5278` sind API mit Tests. Label-Parameter bindet die Laufzeit nur positional (`#5277`). Das Profil `steamdeck` wird beim Engine-Start noch nicht verwendet. `#5476` ist nur auf Testebene belegt, ohne Android-/iOS-Hintergrundwechsel.

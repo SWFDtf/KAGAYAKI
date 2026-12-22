@@ -35,6 +35,14 @@ public interface GameHost {
     void onReload();
 
     /**
+     * Ein Plattform-Overlay (z. B. Steam) wurde geöffnet oder geschlossen ({@code #5497}).
+     *
+     * @param open {@code true}, solange das Overlay offen ist
+     */
+    default void setPlatformOverlayOpen(boolean open) {
+    }
+
+    /**
      * Releases audio, font, texture, and script resources cleanly.
      */
     void dispose();

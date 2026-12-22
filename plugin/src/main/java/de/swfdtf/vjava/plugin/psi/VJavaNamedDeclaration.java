@@ -1,19 +1,27 @@
 package de.swfdtf.vjava.plugin.psi;
 
 import com.intellij.extapi.psi.StubBasedPsiElementBase;
+import com.intellij.ide.projectView.PresentationData;
 import com.intellij.lang.ASTNode;
+import com.intellij.navigation.ItemPresentation;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiNameIdentifierOwner;
+import com.intellij.psi.PsiReference;
+import com.intellij.psi.impl.source.resolve.reference.ReferenceProvidersRegistry;
 import com.intellij.psi.StubBasedPsiElement;
 import com.intellij.psi.stubs.IStubElementType;
 import com.intellij.psi.tree.IElementType;
 import com.intellij.util.IncorrectOperationException;
 import de.swfdtf.vjava.plugin.lang.VJavaElementTypes;
+import de.swfdtf.vjava.plugin.lang.VJavaIcons;
 import de.swfdtf.vjava.plugin.lang.VJavaTokenTypes;
 import de.swfdtf.vjava.plugin.stubs.VJavaNamedStub;
+import de.swfdtf.vjava.plugin.stubs.VJavaNamedStubType;
 import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Set;
 
 /**
  * Named top-level declaration ({@code label}, {@code screen}, {@code define}, ...). The name is available from the
@@ -21,6 +29,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStub>
         implements PsiNameIdentifierOwner, StubBasedPsiElement<VJavaNamedStub> {
+
+    private static final Set<String> MODIFIERS = Set.of("export", "pub", "sealed", "async");
 
     public VJavaNamedDeclaration(@NotNull ASTNode node) {
         super(node);
@@ -30,10 +40,9 @@ public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStu
         super(stub, type);
     }
 
-    /** @return the declaring keyword ({@code label}, {@code screen}, ...) */
+    /** @return the declaring keyword ({@code label}, {@code screen}, {@code def}, ...) */
     public @NotNull String getKind() {
-        VJavaNamedStub stub = getGreenStub();
-        return stub != null ? stub.getKind() : getFirstChild().getText();
+        return ((VJavaNamedStubType) getElementType()).kind();
     }
 
     @Override
@@ -48,13 +57,37 @@ public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStu
                 name.append(' ');
             }
             name.append(e.getText());
+            // only 'image a b' and 'translate lang id' have names of several words
+            if (!getKind().equals("image") && !getKind().equals("translate")) {
+                break;
+            }
         }
         return name.length() == 0 ? null : name.toString();
     }
 
     private @Nullable PsiElement firstNameToken() {
-        PsiElement first = getFirstChild();
-        return first == null ? null : nextToken(first);
+        PsiElement keyword = getFirstChild();
+        while (keyword != null && MODIFIERS.contains(keyword.getText())) {
+            keyword = nextToken(keyword);
+        }
+        return keyword == null ? null : nextToken(keyword);
+    }
+
+    @Override
+    public PsiReference @NotNull [] getReferences() {
+        return ReferenceProvidersRegistry.getReferencesFromProviders(this);
+    }
+
+    @Override
+    public PsiReference getReference() {
+        PsiReference[] references = getReferences();
+        return references.length == 0 ? null : references[0];
+    }
+
+    @Override
+    public ItemPresentation getPresentation() {
+        return new PresentationData(getName(), getKind() + " in " + getContainingFile().getName(),
+                VJavaIcons.FILE, null);
     }
 
     private static @Nullable PsiElement nextToken(PsiElement e) {

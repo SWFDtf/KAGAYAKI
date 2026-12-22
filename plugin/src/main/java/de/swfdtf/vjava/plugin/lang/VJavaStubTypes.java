@@ -27,9 +27,39 @@ public interface VJavaStubTypes {
     /** {@code translate language label:}. */
     VJavaNamedStubType TRANSLATE_DECL = new VJavaNamedStubType("translate");
 
+    /** {@code def name(...)}. */
+    VJavaNamedStubType DEF_DECL = new VJavaNamedStubType("def");
+    /** {@code record Name(...)} / {@code struct Name}. */
+    VJavaNamedStubType RECORD_DECL = new VJavaNamedStubType("record");
+    /** {@code enum Name:}. */
+    VJavaNamedStubType ENUM_DECL = new VJavaNamedStubType("enum");
+    /** {@code trait Name:}. */
+    VJavaNamedStubType TRAIT_DECL = new VJavaNamedStubType("trait");
+    /** {@code type Name = ...} / {@code newtype Name}. */
+    VJavaNamedStubType TYPE_DECL = new VJavaNamedStubType("type");
+
     /** All declaration element types. */
     TokenSet DECLARATIONS = TokenSet.create(LABEL_DECL, SCREEN_DECL, DEFINE_DECL, DEFAULT_DECL, IMAGE_DECL,
-            LAYEREDIMAGE_DECL, TRANSFORM_DECL, TRANSLATE_DECL);
+            LAYEREDIMAGE_DECL, TRANSFORM_DECL, TRANSLATE_DECL, DEF_DECL, RECORD_DECL, ENUM_DECL, TRAIT_DECL,
+            TYPE_DECL);
+
+    /**
+     * Maps the keyword of a function or type declaration to its element type.
+     *
+     * @param keyword the declaring word
+     * @return the declaration type ({@code label} included) or {@code null}
+     */
+    static IElementType forCodeKeyword(String keyword) {
+        return switch (keyword) {
+            case "label" -> LABEL_DECL;
+            case "def" -> DEF_DECL;
+            case "record", "struct" -> RECORD_DECL;
+            case "enum" -> ENUM_DECL;
+            case "trait" -> TRAIT_DECL;
+            case "type", "newtype" -> TYPE_DECL;
+            default -> null;
+        };
+    }
 
     /**
      * Maps a statement keyword to its declaration element type.

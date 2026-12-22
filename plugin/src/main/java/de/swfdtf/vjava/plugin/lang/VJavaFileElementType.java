@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 public final class VJavaFileElementType extends IStubFileElementType<com.intellij.psi.stubs.PsiFileStub<?>> {
 
     /** Bump when the parser structure or the stub layout changes. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     public VJavaFileElementType() {
         super("vjava.FILE", VJavaLanguage.INSTANCE);

@@ -1,0 +1,18 @@
+{
+    "Label": {
+        "prefix": "label",
+        "body": [
+            "label ${1:name}:",
+            "    ${0:jump start}"
+        ],
+        "description": "vJava-Skript-Label"
+    },
+    "Screen": {
+        "prefix": "scr",
+        "body": [
+            "screen ${1:name}:",
+            "    text \"${0:Text}\""
+        ],
+        "description": "vJava-Screen-Gerüst"
+    }
+}

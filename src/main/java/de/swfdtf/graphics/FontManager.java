@@ -1,5 +1,7 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.core.SystemGlyphSource;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -415,18 +417,22 @@ public final class FontManager implements AutoCloseable {
      */
     public FontAtlas resolveAtlasForCodepoint(String primaryFontKey, float sizePx, int codepoint, boolean uploadGl) {
         FontAtlas primary = getAtlas(primaryFontKey, sizePx, uploadGl);
-        if (primary.hasGlyph(codepoint)) {
-            return primary;
-        }
-        primary.getGlyph(codepoint);
-        if (!primary.isBuiltinFallback() || codepoint < 0x80) {
+        if (codepoint < 0x80 || primary.supportsCodepoint(codepoint)) {
             return primary;
         }
         for (String fallbackKey : fallbackFontChain) {
             FontAtlas candidate = getAtlas(fallbackKey, sizePx, uploadGl);
-            candidate.getGlyph(codepoint);
-            if (candidate.hasGlyph(codepoint)) {
+            if (candidate.supportsCodepoint(codepoint)) {
                 return candidate;
+            }
+        }
+        if (systemFontFallbackEnabled) {
+            Optional<Path> systemFont = SystemGlyphSource.installed().flatMap(source -> source.fontFor(codepoint));
+            if (systemFont.isPresent()) {
+                FontAtlas candidate = getAtlas(systemFont.get().toString(), sizePx, uploadGl);
+                if (candidate.supportsCodepoint(codepoint)) {
+                    return candidate;
+                }
             }
         }
         return primary;

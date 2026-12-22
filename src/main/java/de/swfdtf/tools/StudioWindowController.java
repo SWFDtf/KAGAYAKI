@@ -38,6 +38,7 @@ import de.swfdtf.parser.WatchpointEvent;
 import de.swfdtf.platform.FileDialogFilter;
 import de.swfdtf.platform.FileDialogs;
 import de.swfdtf.platform.QuitCoordinator;
+import de.swfdtf.platform.SystemThemeProbe;
 import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
@@ -71,6 +72,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -104,6 +106,8 @@ public final class StudioWindowController implements StudioBridge {
     /** Modal screen name for the save prompt shown when quitting with unsaved changes ({@code #5455}). */
     public static final String QUIT_DIALOG_NAME = "studio_quit_dialog";
 
+    /** Modal screen name of the KIR explorer overlay ({@code #5305}). */
+    public static final String IR_EXPLORER_SCREEN_NAME = "studio_ir_explorer";
     /** Modal screen name for the {@code Ctrl+Shift+P} interactive Command Palette. */
     public static final String COMMAND_PALETTE_SCREEN_NAME = "studio_command_palette";
 
@@ -258,6 +262,8 @@ public final class StudioWindowController implements StudioBridge {
     private double elapsedSeconds = 0.0;
     private double refreshTimer = 0.0;
     private boolean disposed = false;
+    /** Folgt Hell-/Dunkelwechseln des Betriebssystems ({@code #5506}). */
+    private SystemThemeProbe systemThemeProbe;
 
     /** Creates a new {@code StudioWindowController} instance. */
     public StudioWindowController() {
@@ -287,6 +293,8 @@ public final class StudioWindowController implements StudioBridge {
             this.studioPipeline = new RenderPipeline2D();
             this.studioPipeline.init(1920, 1080);
             this.studioInput.attachToWindow(studioWindowHandle);
+            setSystemThemeProbe(SystemThemeProbe.system());
+            systemThemeProbe.start(2000L);
         }
 
         buildMainMenuUi();
@@ -739,6 +747,40 @@ public final class StudioWindowController implements StudioBridge {
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "net.multiclient", "Multi-Instanz-Test (Server + 3 Clients)", "Network", "",
                 this::launchMultiClientTest));
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "tools.irexplorer", "KIR-Explorer (Passes)", "Analysis", "", this::openIrExplorer));
+    }
+
+    /**
+     * Öffnet den KIR-Explorer für das Skript im Editor ({@code #5305}); die Pipeline stammt aus
+     * {@code [ir] passes} der {@code kagayaki.toml} des Projekts, sonst aus den Standard-Passes.
+     *
+     * @return die angezeigte Ansicht oder leer, wenn keine Datei offen ist oder sie nicht gesenkt werden kann
+     */
+    public Optional<IrExplorerView> openIrExplorer() {
+        if (activeEditorFile == null || studioScreenManager == null) {
+            api.getLogger().warn("Studio", "KIR-Explorer: kein Skript im Editor geöffnet");
+            return Optional.empty();
+        }
+        try {
+            Path projectRoot = getActiveProjectRoot();
+            IrPassManager manager = IrPassManager.standard();
+            Path toml = projectRoot.resolve("kagayaki.toml");
+            if (Files.isRegularFile(toml)) {
+                manager.configureFromToml(Files.readString(toml, StandardCharsets.UTF_8));
+            }
+            IrExplorerView view = new IrExplorerView(manager,
+                    IrExplorerView.load(activeEditorFile, codeEditorInput.getText(), projectRoot,
+                            1 + (int) codeEditorInput.getText().substring(0, codeEditorInput.getCursorIndex())
+                                    .chars().filter(ch -> ch == '\n').count()));
+            dismissOverlays();
+            studioScreenManager.showScreen(
+                    IrExplorerView.overlay(IR_EXPLORER_SCREEN_NAME, view, this::dismissOverlays));
+            return Optional.of(view);
+        } catch (IOException | RuntimeException ex) {
+            api.getLogger().warn("Studio", "KIR-Explorer: " + ex.getMessage());
+            return Optional.empty();
+        }
     }
 
     /** Ein-Klick-Multi-Instanz-Test ({@code #5050}): Server + 3 Clients, Ausgaben in der Studio-Log-Konsole. */
@@ -803,9 +845,32 @@ public final class StudioWindowController implements StudioBridge {
         studioScreenManager.registerScreen(inputLatencyOverlayScreen);
     }
 
+    /**
+     * Setzt die Quelle für Wechsel des Betriebssystem-Themas; die bisherige wird geschlossen.
+     *
+     * @param probe Probe oder {@code null}
+     */
+    public void setSystemThemeProbe(SystemThemeProbe probe) {
+        if (systemThemeProbe != null) {
+            systemThemeProbe.close();
+        }
+        this.systemThemeProbe = probe;
+    }
+
+    /** Übernimmt einen OS-Wechsel; das bewusst gewählte Kontrast-Thema bleibt unangetastet. */
+    private void followSystemTheme() {
+        if (systemThemeProbe == null || themeVariant == ThemePalette.ThemeVariant.MIDNIGHT_HIGH_CONTRAST) {
+            return;
+        }
+        systemThemeProbe.pollChange().ifPresent(appearance -> applyThemeVariant(
+                appearance == SystemThemeProbe.Appearance.DARK
+                        ? ThemePalette.ThemeVariant.DARK_SLATE : ThemePalette.ThemeVariant.DAYLIGHT));
+    }
+
     @Override
     public void update(double dt) {
         elapsedSeconds += dt;
+        followSystemTheme();
         Path imported = pendingImport;
         if (imported != null) {
             pendingImport = null;
@@ -1932,6 +1997,7 @@ public final class StudioWindowController implements StudioBridge {
         }
         disposed = true;
         saveWorkspaceState();
+        setSystemThemeProbe(null);
         if (eventBusSnifferSub != null) {
             eventBusSnifferSub.unsubscribe();
             eventBusSnifferSub = null;
@@ -2674,6 +2740,7 @@ public final class StudioWindowController implements StudioBridge {
             studioScreenManager.hideScreenImmediate(SHORTCUT_OVERLAY_SCREEN_NAME);
             studioScreenManager.hideScreenImmediate(COMMAND_PALETTE_SCREEN_NAME);
             studioScreenManager.hideScreenImmediate(NEW_PROJECT_DIALOG_NAME);
+            studioScreenManager.hideScreenImmediate(IR_EXPLORER_SCREEN_NAME);
         }
     }
 
@@ -2735,6 +2802,7 @@ public final class StudioWindowController implements StudioBridge {
      */
     public void applyThemeVariant(ThemePalette.ThemeVariant variant) {
         ThemePalette.ThemeVariant effective = variant != null ? variant : ThemePalette.ThemeVariant.DARK_SLATE;
+        ThemePalette.ThemeVariant previous = this.themeVariant;
         this.themeVariant = effective;
         workspaceState.setThemeVariant(effective.name());
         for (WindowBox wb : themedWindowBoxes) {
@@ -2747,6 +2815,28 @@ public final class StudioWindowController implements StudioBridge {
         }
         applyRootScreenBackground(studioMainMenuScreen, effective.canvasBg());
         applyRootScreenBackground(studioRootScreen, effective.canvasBg());
+        recolorText(studioMainMenuScreen, previous, effective);
+        recolorText(studioRootScreen, previous, effective);
+    }
+
+    /** Zieht Textfarben mit, sonst stünde beim hellen Thema helle Schrift auf hellem Grund. */
+    private static void recolorText(Screen screen, ThemePalette.ThemeVariant from, ThemePalette.ThemeVariant to) {
+        if (screen != null && screen.getRoot() != null) {
+            recolorText(screen.getRoot(), from, to);
+        }
+    }
+
+    private static void recolorText(UiNode node, ThemePalette.ThemeVariant from, ThemePalette.ThemeVariant to) {
+        if (node instanceof TextWidget text) {
+            if (from.textPrimary().equalsIgnoreCase(text.getColorHex())) {
+                text.setColorHex(to.textPrimary());
+            } else if (from.textMuted().equalsIgnoreCase(text.getColorHex())) {
+                text.setColorHex(to.textMuted());
+            }
+        }
+        for (UiNode child : node.getChildren()) {
+            recolorText(child, from, to);
+        }
     }
 
     private static void applyRootScreenBackground(Screen screen, String hex) {

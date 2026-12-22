@@ -48,6 +48,7 @@ public class VJavaStubIndexTest extends BasePlatformTestCase {
         myFixture.configureByText("a.vjava", SCRIPT);
         myFixture.addFileToProject("b.vjava", "label zweite:\n    return\n");
         Set<String> keys = new TreeSet<>(StubIndex.getInstance().getAllKeys(VJavaDeclarationIndex.KEY, getProject()));
+        keys.removeIf(key -> find(key).isEmpty()); // the shared light project keeps keys of deleted files
         assertEquals(Set.of("e", "eileen happy", "ende", "gold", "hud", "start", "zweite"), keys);
         assertEquals(1, find("zweite").size());
     }

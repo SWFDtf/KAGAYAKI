@@ -14,7 +14,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `EngineMode` | `enum` | Definiert den Laufzeitmodus (`STUDIO_DUAL_WINDOW` für Dual-Window-Entwicklung oder `STANDALONE_GAME` für exportierte Spiele). |
-| `EngineConfig` | `record` | Unveränderliche Laufzeitkonfiguration inklusive Validierung, Builder-API und CLI-Argument-Parser (`fromArgs`). |
+| `EngineConfig` | `record` | Unveränderliche Laufzeitkonfiguration inklusive Validierung, Builder-API und CLI-Argument-Parser (`fromArgs`); `--start-label <name>` startet das Spiel an einem Label statt im Hauptmenü (`#5286`). |
 | `EngineConfig.Builder` | `final class` | Fluent-Builder zur Erstellung unveränderlicher `EngineConfig`-Instanzen. |
 | `EngineLogger` | `final class` | Thread-sicherer, strukturierter Logger mit begrenztem Ringpuffer (`DEFAULT_CAPACITY = 2000`) und Listener-Fan-Out für Studio-Konsolen. |
 | `EngineLogger.Level` | `enum` | Schweregrade für Log-Einträge (`DEBUG`, `INFO`, `WARN`, `ERROR`). |
@@ -27,6 +27,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `ScriptFlags` | `final class` | Quelle für `flag("name")` der vJava-DSL (`#5840`): statisch installiert, ohne Quelle sind alle Flags aus; `parser` nutzt sie, ohne von `liveops` abzuhängen. |
 | `StudioBridge` | `interface` | Entkopplungsschnittstelle zwischen `EngineApplication` und `StudioWindowController` (`tools`-Paket) zum sauberen Ausschluss in Standalone-Builds; `confirmQuit()` lässt das Studio ein Beenden mit ungespeicherten Änderungen abfangen (`#5455`). |
 | `GameHost` | `interface` | Lebenszyklus-Brücke, die `EngineApplication` von Spielablauf, UI-Screens, Audio-Mixing und Skript-Ausführung in `de.swfdtf.ui` (`GameRuntimeCoordinator`) entkoppelt. |
+| `SystemGlyphSource` (+ `Holder`) | `@FunctionalInterface` / `final class` | Prozessweit registrierte Quelle für Systemschrift-Fallback (`install`, `installed`, `fontFor`); Implementierung `platform.SystemFontLocator`, Abnehmer `graphics.FontManager` (`#5503`). `GameHost.setPlatformOverlayOpen(boolean)` meldet Plattform-Overlays (`#5497`). |
 | `EngineApplication` | `final class` | Top-Level-Laufzeitkoordinator (`AutoCloseable`) für Initialisierung, 60-Hz-Fixed-Timestep-Loop, 2D/3D-Pipeline-Umschaltung, OpenGL-Kontextwechsel zwischen Fenster A/B, Input-Routing, `GameHost`-Lebenszyklus und Dual-Window-/Standalone-Ausführung. |
 | `EngineApplication.Updatable` | `@FunctionalInterface` | Funktionaler Callback für deterministische Fixed-Timestep-Subsysteme (`update(double fixedDeltaSeconds)`). |
 | `EngineEvent` | `interface` | Basisvertrag für Ereignisse im `EngineEventBus` (`default long timestampNanos()`). |
@@ -209,8 +210,11 @@ public record EngineConfig(
         boolean vsync,
         int targetFps,
         boolean smokeTest,
-        boolean headless
+        boolean headless,
+        String vpakKey,
+        String startLabel
 )
+// Kompatibilitätskonstruktoren mit 9 bzw. 10 Komponenten (ohne vpakKey/startLabel)
 public static final int DEFAULT_LOGICAL_WIDTH = 1920
 public static final int DEFAULT_LOGICAL_HEIGHT = 1080
 public static final int DEFAULT_TARGET_FPS = 120
@@ -233,6 +237,7 @@ public static final class Builder {
     public Builder targetFps(int targetFps)
     public Builder smokeTest(boolean smokeTest)
     public Builder headless(boolean headless)
+    public Builder startLabel(String startLabel)
     public EngineConfig build()
 }
 ```
