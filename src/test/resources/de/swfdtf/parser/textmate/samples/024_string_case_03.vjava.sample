@@ -1,0 +1,4 @@
+label text_3:
+    erzaehler "Verschachtelt [fmt("x [y] z")] Text"
+    $ ergebnis = "Verschachtelt [fmt("x [y] z")] Text"
+    jump text_4

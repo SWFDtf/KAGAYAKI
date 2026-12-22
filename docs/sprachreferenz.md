@@ -346,6 +346,31 @@ config:
     rollback_enabled = true
 ```
 
+### 2.11a `startup` – Startbildschirm (Standalone)
+
+**Syntax:** `startup:` mit eingerückten Schlüssel-Wert-Zuweisungen in der `main.vjava` (`#5621d`). Konfiguriert den Startbildschirm im Apple-Stil, der ab dem ersten gerenderten Frame nach der Fenstererzeugung erscheint, Simulation und Eingabe aber nie sperrt.
+
+| Schlüssel | Bedeutung | Standard |
+| :--- | :--- | :--- |
+| `title` / `subtitle` | Titel und Untertitel | Projekttitel / leer |
+| `logo` | Logo-Bild (Pfad relativ zum Projekt) | keins |
+| `background` | Farbe `#rrggbb[aa]` oder Bildpfad | `#0d0e15` |
+| `min_duration` | Mindestdauer in Sekunden ab Fenstererzeugung (inkl. Ausblendung) | `1.5` |
+| `progress_bar` | Ladebalken an/aus | `true` |
+| `skip_key` | Taste zum Überspringen: `space`, `enter`, `escape`, `any`, `none` | `space` |
+| `reduced_motion` | `auto`, `on`, `off`: nur Cross-Fade statt Feder-Bewegung | `auto` |
+| `enabled` | `false` unterdrückt den Startbildschirm | `true` |
+
+<!-- verify: skip Fragment (#5621d) -->
+```vjava
+startup:
+    title = "Mein Winter-Abenteuer"
+    subtitle = "Kapitel 1"
+    background = "#101820"
+    min_duration = 2.0
+    skip_key = enter
+```
+
 ### 2.12 `include` – Skript-Einbindung
 
 **Syntax:** `include "<relativer_pfad.vjava>"`

@@ -1,0 +1,7 @@
+label m5:
+    if a:
+        "A"
+    elif b:
+        "B"
+    else:
+        "C"

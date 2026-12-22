@@ -1,0 +1,3 @@
+label rechnen_6:
+    $ g = Modul::Name
+    erzaehler "Ergebnis: [a]"

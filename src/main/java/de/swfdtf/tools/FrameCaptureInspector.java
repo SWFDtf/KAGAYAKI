@@ -7,6 +7,7 @@ import de.swfdtf.ui.UiNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -184,8 +185,9 @@ public final class FrameCaptureInspector extends UiNode {
         }
         selectedAttachment = attachmentIndex;
         image = FrameCapture.decode(shown.get(attachmentIndex));
-        info.setText(String.format("%s %s %dx%d  min %s  max %s", image.name(), image.format(), image.width(),
-                image.height(), java.util.Arrays.toString(image.min()), java.util.Arrays.toString(image.max())));
+        info.setText(String.format(Locale.ROOT, "%s %s %dx%d  min %s  max %s", image.name(), image.format(),
+                image.width(), image.height(), java.util.Arrays.toString(image.min()),
+                java.util.Arrays.toString(image.max())));
         layout(getBounds());
         return image;
     }

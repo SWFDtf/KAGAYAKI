@@ -235,6 +235,7 @@ public final class AnalysisDatabase {
     private final Map<QueryKey, Memo> memos = new HashMap<>();
     private final Deque<Set<QueryKey>> active = new ArrayDeque<>();
     private final List<QueryEvent> trace = new ArrayList<>();
+    private static final int TRACE_LIMIT = 50_000;
     private long revision = 1;
     private long fileSetChangedAt = 1;
 
@@ -333,6 +334,33 @@ public final class AnalysisDatabase {
      * Liefert die aktuelle Revision.
      *
      * @return Revision
+     */
+    /**
+     * Anzahl der gespeicherten abgeleiteten Ergebnisse (Memos).
+     *
+     * @return Anzahl der Memo-Einträge
+     */
+    public synchronized int memoCount() {
+        return memos.size();
+    }
+
+    /**
+     * Verwirft abgeleitete Ergebnisse, die in der aktuellen Revision nicht geprüft wurden ({@code #5264}).
+     * Eingaben (Dateitexte, Dateiliste) bleiben erhalten; ein verworfenes Ergebnis wird bei der nächsten Anfrage
+     * neu berechnet, abhängige Abfragen erkennen die Änderung über die Revision.
+     *
+     * @return Anzahl der verworfenen Einträge
+     */
+    public synchronized int evictColdMemos() {
+        int before = memos.size();
+        memos.values().removeIf(memo -> memo.verifiedAt < revision);
+        return before - memos.size();
+    }
+
+    /**
+     * Liefert die aktuelle Revision der Datenbank.
+     *
+     * @return Revisionszähler, der mit jeder Änderung steigt
      */
     public synchronized long revision() {
         return revision;
@@ -441,6 +469,13 @@ public final class AnalysisDatabase {
         return value;
     }
 
+    private void record(QueryEvent event) {
+        trace.add(event);
+        if (trace.size() > TRACE_LIMIT) {
+            trace.subList(0, trace.size() - TRACE_LIMIT).clear();
+        }
+    }
+
     private String inputText(String file) {
         Input in = inputs.get(file);
         return in == null ? null : in.text();
@@ -460,7 +495,7 @@ public final class AnalysisDatabase {
     private Memo refresh(QueryKey key) {
         Memo memo = memos.get(key);
         if (memo != null && memo.verifiedAt == revision) {
-            trace.add(new QueryEvent(revision, key, EventKind.CACHED));
+            record(new QueryEvent(revision, key, EventKind.CACHED));
             return memo;
         }
         if (memo != null) {
@@ -473,7 +508,7 @@ public final class AnalysisDatabase {
             }
             if (unchanged) {
                 memo.verifiedAt = revision;
-                trace.add(new QueryEvent(revision, key, EventKind.VALIDATED));
+                record(new QueryEvent(revision, key, EventKind.VALIDATED));
                 return memo;
             }
         }
@@ -489,10 +524,10 @@ public final class AnalysisDatabase {
         Memo next;
         if (memo != null && Objects.equals(memo.value, value)) {
             next = new Memo(memo.value, memo.changedAt, revision, deps);
-            trace.add(new QueryEvent(revision, key, EventKind.BACKDATED));
+            record(new QueryEvent(revision, key, EventKind.BACKDATED));
         } else {
             next = new Memo(value, revision, revision, deps);
-            trace.add(new QueryEvent(revision, key, EventKind.EXECUTED));
+            record(new QueryEvent(revision, key, EventKind.EXECUTED));
         }
         memos.put(key, next);
         return next;

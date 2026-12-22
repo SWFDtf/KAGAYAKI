@@ -1,0 +1,4 @@
+label text_0:
+    erzaehler "Hallo [name]!"
+    $ ergebnis = "Hallo [name]!"
+    jump text_1

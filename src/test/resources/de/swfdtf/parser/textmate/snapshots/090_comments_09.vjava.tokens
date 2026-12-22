@@ -1,0 +1,10 @@
+1:0-1 $ | keyword.operator.vjava
+1:1-4  x  | 
+1:4-5 = | keyword.operator.vjava
+1:6-7 1 | constant.numeric.vjava
+1:8-14 # Wert | comment.line.vjava
+2:0-1 $ | keyword.operator.vjava
+2:1-4  y  | 
+2:4-5 = | keyword.operator.vjava
+2:6-7 2 | constant.numeric.vjava
+2:8-15 // Wert | comment.line.vjava

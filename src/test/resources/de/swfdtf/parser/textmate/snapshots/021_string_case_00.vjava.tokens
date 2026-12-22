@@ -1,0 +1,19 @@
+1:0-5 label | keyword.control.vjava
+1:6-12 text_0 | entity.name.function.vjava
+1:12-13 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-21 "Hallo  | string.quoted.double.vjava
+2:21-22 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:22-26 name | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:26-27 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:27-29 !" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-24 "Hallo  | string.quoted.double.vjava
+3:24-25 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:25-29 name | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:29-30 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:30-32 !" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-15 text_1 | entity.name.function.vjava

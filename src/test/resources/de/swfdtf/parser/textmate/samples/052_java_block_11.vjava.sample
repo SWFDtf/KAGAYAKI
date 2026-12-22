@@ -1,0 +1,5 @@
+label code_11:
+    :: Kode für VN: Beispiel 11 @->{
+    Runnable r = () -> System.out.println("[nicht interpoliert] {nicht markiert}");
+}<<
+    erzaehler "Nach dem Block 11."

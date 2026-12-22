@@ -1,0 +1,14 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 code_10 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:4-6 :: | keyword.operator.vjava
+2:6-18  Kode für VN | 
+2:18-19 : | keyword.operator.vjava
+2:19-29  Beispiel  | 
+2:29-31 10 | constant.numeric.vjava
+2:32-36 @->{ | meta.embedded.block.java.vjava
+3:0-39     // Zeilenkommentar mit @->{ im Text | meta.embedded.block.java.vjava
+4:0-18         int z = 3; | meta.embedded.block.java.vjava
+5:0-3 }<< | meta.embedded.block.java.vjava
+6:0-14     erzaehler  | 
+6:14-34 "Nach dem Block 10." | string.quoted.double.vjava

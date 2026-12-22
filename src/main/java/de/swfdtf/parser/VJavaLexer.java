@@ -8,6 +8,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -621,7 +622,7 @@ public final class VJavaLexer {
         if (trimmed.startsWith(KODE_PREFIX)) {
             trimmed = trimmed.substring(KODE_PREFIX.length()).trim();
         }
-        String lower = trimmed.toLowerCase();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
         if (lower.startsWith("kode für vn")) {
             trimmed = trimmed.substring("kode für vn".length()).trim();
             if (trimmed.startsWith(":")) {

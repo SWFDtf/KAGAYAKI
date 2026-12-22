@@ -1,0 +1,25 @@
+1:0-5 label | keyword.control.vjava
+1:6-8 m9 | entity.name.function.vjava
+1:8-9 : | keyword.operator.vjava
+2:4-15 "Anführung  | string.quoted.double.vjava
+2:15-17 \\" | string.quoted.double.vjava constant.character.escape.vjava
+2:17-22  und  | string.quoted.double.vjava
+2:22-23 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:23-24 x | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:24-25 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:25-26 0 | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava constant.numeric.vjava
+2:26-27 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:27-28 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:28-33  und  | string.quoted.double.vjava
+2:33-34 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:34-39 color | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:39-40 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+2:40-44 #0f0 | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+2:44-45 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:45-49 grün | string.quoted.double.vjava
+2:49-50 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:50-51 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:51-56 color | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:56-57 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:57-58 " | string.quoted.double.vjava
+3:4-13 'Einfach' | string.quoted.single.vjava

@@ -1,0 +1,4 @@
+label text_18:
+    erzaehler "{n, plural, one {# Apfel} other {# Äpfel}} und {b}fett{/b}"
+    $ ergebnis = "{n, plural, one {# Apfel} other {# Äpfel}} und {b}fett{/b}"
+    jump text_19

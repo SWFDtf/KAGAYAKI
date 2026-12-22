@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -83,7 +84,7 @@ class TemplateManifestValidatorTest {
         assertTrue(fromJson.valid(), fromJson.diagnostics().toString());
         assertEquals(expected, fromJson.manifest().orElseThrow());
 
-        Path root = OfficialTemplateCatalog.materialize(type, dir.resolve(type.name().toLowerCase()));
+        Path root = OfficialTemplateCatalog.materialize(type, dir.resolve(type.name().toLowerCase(Locale.ROOT)));
         Path file = root.resolve(TemplateManifest.FILE_NAME);
         assertTrue(Files.isRegularFile(file));
         TemplateManifestValidator.Result fromFile = TemplateManifestValidator.validate(file);

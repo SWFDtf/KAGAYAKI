@@ -1,0 +1,6 @@
+label code_10:
+    :: Kode für VN: Beispiel 10 @->{
+    // Zeilenkommentar mit @->{ im Text
+        int z = 3;
+}<<
+    erzaehler "Nach dem Block 10."

@@ -1,0 +1,3 @@
+# Deklaration 9
+var zaehler = 0
+zaehler = zaehler + 1

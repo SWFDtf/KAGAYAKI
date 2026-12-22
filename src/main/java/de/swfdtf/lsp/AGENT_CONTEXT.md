@@ -14,7 +14,8 @@ invalidiert daher keine Typabfragen anderer Dateien.
 Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port> | --connect <host>:<port>]`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.parser` (`VJavaAst`, `VJavaCoreAst`, `VJavaCoreParser`, `VJavaCstNodes`, `VJavaCstParser`, `VJavaDiagnostic`, `VJavaModuleSystem`, `VJavaParseException`, `SyntaxNode`, `SyntaxToken`, `VJavaParser`, `VJavaSyntaxKind`, `VJavaSyntaxTree`, `VJavaTypeChecker`)
+- `de.swfdtf.parser` (`DialogueMarkupParser`, `VJavaAst`, `VJavaCoreAst`, `VJavaCoreParser`, `VJavaCstNodes`, `VJavaCstParser`, `VJavaDiagnostic`, `VJavaModuleSystem`, `VJavaParseException`, `SyntaxNode`, `SyntaxToken`, `VJavaParser`, `VJavaSyntaxKind`, `VJavaSyntaxTree`, `VJavaTypeChecker`)
+- `de.swfdtf.narrative` (`ChoiceEdge`, `StoryFlowchartExtractor`, `StoryGraph`, `StoryNode` für `NarrativeLinter`)
 - `de.swfdtf.tools` (`VJavaScriptFormatter` für `FormattingProvider`)
 - Externe Bibliotheken: Gson (bereits vorhanden) für JSON; JDK `java.net` für den Socket-Transport.
 
@@ -52,7 +53,7 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `DiagnosticsProvider` | `final class` | Push- und Pull-Diagnosen (`textDocument/diagnostic` mit Result-ID und `unchanged`), Asset-Prüfung `ASSET_MISSING` (`#5229`). |
 | `CompletionEngine` | `final class` | Kontextsensitive Vervollständigung: nach `show`/`hide` nur Charaktere und Bilder, nach `jump`/`call` Labels, Ranking nach Kontext und Häufigkeit (`#5230`). |
 | `NavigationService` | `final class` | `definition`, `declaration`, `typeDefinition`, `implementation`, `references` über den Projektindex (`#5231`). |
-| `HoverProvider` | `final class` | Markdown-Hover mit Signatur, `///`-Dokumentation, Asset-Pfad und Fundort (`#5232`). |
+| `HoverProvider` | `final class` | Markdown-Hover mit Signatur, `///`-Dokumentation, Asset-Pfad und Fundort (`#5232`). Welle K-4 (`#5301`): Dokumentation über `DocCommentParser`, `[[label]]` wird zu Links auf die Deklarationszeile (`uri#Lzeile`). |
 | `SemanticTokensProvider` | `final class` | Semantische Token (Label, Charakter, Asset, Variable, Funktion; Modifier `mutable`, `deprecated`) mit Delta-Antworten (`#5233`). |
 | `LspWorkspaceEdit` | `record` | Protokollneutrales `WorkspaceEdit` (Offset-Änderungen, Dateiumbenennungen), `apply` (`#5234`, `#5237`, `#5238`). |
 | `LspWorkspaceEdit.TextEdit` | `record` | Ersetzung (`offset`, `length`, `newText`). |
@@ -73,6 +74,24 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `CodeActionProvider.Action` | `record` | Titel und `LspWorkspaceEdit`. |
 | `FormattingProvider` | `final class` | `formatting`/`rangeFormatting`/`onTypeFormatting` über den `VJavaScriptFormatter` (`#5238`). |
 | `WorkspaceModel` | `final class` | Liest `kagayaki.project` (JSON: `sourceRoots`, `dependencies`, `assetDirs`), baut Modulgraph, `reload()` ohne Neustart (`#5245`). |
+| `CallHierarchyProvider` | `final class` | Welle K-4 (`#5254`): `prepareCallHierarchy`, `callHierarchy/incomingCalls` und `outgoingCalls` für Labels und Funktionen; Aufrufe sind `jump`/`call`-Verweise, der Aufrufer ist der umschließende Block derselben Datei. |
+| `InlayHintProvider` | `final class` | Welle K-4 (`#5252`): `textDocument/inlayHint` und `inlayHint/resolve`; Typ-Hinweise aus Literalen bei `define`, Asset-Hinweise bei `image`, Parameter-Namen vor Argumenten von `def`-Funktionen; Tooltips entstehen erst beim Auflösen. |
+| `CodeLensProvider` | `final class` | Welle K-4 (`#5253`): Code-Lenses je Label (Verweiszähler, „Ab hier abspielen“, „Test ausführen“) und `workspace/executeCommand`; `PlayFromLabel` ist der Rückruf des Hosts, ohne Host meldet der Befehl einen Fehler. |
+| `TypeHierarchyProvider` | `final class` | Welle K-5 (`#5255`): `prepareTypeHierarchy`, `typeHierarchy/supertypes` und `subtypes` für `trait`, `struct`, `record`, `enum`/`sealed enum`; Untertypen eines Traits sind alle Ziele seiner `impl`-Blöcke projektweit, ein Enum hat seine Varianten als Untertypen; nicht deklarierte `impl`-Ziele erscheinen mit der Fundstelle des `impl`-Kopfs. |
+| `StructureRangeProvider` | `final class` | Welle K-5 (`#5256`): `foldingRange` (mehrzeilige Blöcke, Java-Blöcke, Strings, Kommentar- und Import-Folgen) und `selectionRange` entlang der CST-Elternkette (Token, Vorfahren mit getrimmtem Bereich, identische Bereiche zusammengefasst). |
+| `OccurrenceHighlighter` | `final class` | Welle K-5 (`#5257`): `documentHighlight` mit `Write` (Zuweisung, Variablen-/Parameter-/`define`-Deklaration), `Read` (Verwendung), `Text` (Funktions-/Typ-/Label-Deklaration) und `linkedEditingRange` für gepaarte Dialog-Tags `{b}…{/b}` über den `DialogueMarkupParser`. |
+| `AssetLinkProvider` | `final class` | Welle K-5 (`#5258`): `documentLink` für Asset-Pfade in Strings (Ziel = Datei im Arbeitsbereich, fehlende Datei ohne Ziel) und `warnings` (`ASSET_LINK_MISSING`), die `DiagnosticsProvider` einbindet. |
+| `AssetLinkProvider.Resolution` | `record` | Ergebnis der Pfadauflösung (`verifiable`, `uri`); Fabriken `found`, `missing`, `unverifiable`. |
+| `ColorPresentationProvider` | `final class` | Welle K-5 (`#5259`): `documentColor` (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`) und `colorPresentation`; die erste Darstellung schreibt die Farbe im Format des ursprünglichen Literals zurück. |
+| `FileOperationHandler` | `final class` | Welle K-5 (`#5260`): `workspace/willRenameFiles`; zieht `import`/`from … import` (bei Dateien ohne `module`-Deklaration), `include`-Pfade und Asset-Strings nach, auch bei Ordnerumbenennungen. |
+| `FileOperationHandler.Rename` | `record` | Angekündigte Umbenennung (`oldUri`, `newUri`). |
+| `LspTextLines` | `final class` | Paketintern: Zeilentabelle (Offset ↔ Zeile/Spalte, LSP-`Range`-Objekte). |
+| `NarrativeLinter` | `final class` | Welle K-5 (`#5266`): story-spezifische Diagnosen aus Dateitexten (`lint(Map<Path,String>)`): unerreichbare Labels (`NAR001`, eigene Erreichbarkeit ab `start`), Sackgassen ohne `return`/`jump` (`NAR012_DEAD_END_WITHOUT_RETURN`), gelesene, nie gesetzte Flags (`NAR010_NEVER_SET_FLAG`), Charaktere ohne Dialogzeile (`NAR011_CHARACTER_WITHOUT_DIALOG`). Noch nicht in `publishDiagnostics` eingebunden. |
+| `NarrativeLinter.Finding` | `record` | Befund (`code`, `file`, `line`, `message`). |
+| `RequestScheduler` | `final class` | Welle K-5 (`#5261`): Anfragen mit `Priority.INTERACTIVE`/`BACKGROUND` auf einem Arbeitsthread; Hintergrundarbeit gibt an `Context.checkpoint()` wartende interaktive Anfragen ab; `cancel(id)` entspricht `$/cancelRequest`. Noch nicht in den Server-Dispatch eingebunden. |
+| `ProgressReporter` | `final class` | Welle K-5 (`#5262`): `$/progress` mit Work-Done-Token (`begin`, `advance`, `end`); Prozentwert steigt monoton. Noch nicht in die Indexierung verdrahtet. |
+| `LspSettings` | `final class` | Welle K-5 (`#5263`): Einstellungen aus `workspace/didChangeConfiguration` (`vjava.diagnostics`, `vjava.formatter.indentSize`, `vjava.features`); `version()` zählt Aktualisierungen. `workspace/configuration`-Abfrage fehlt. |
+| `ServerHealthMonitor` | `final class` | Welle K-5 (`#5264`): Heap-, Cache- und Anfragezeitüberwachung; `enforceBudget()` verwirft kalte Memos über `AnalysisDatabase.evictColdMemos()`. |
 
 ## Öffentliche API-Signaturen
 

@@ -1,0 +1,6 @@
+label m7:
+    menu:
+        "Ja":
+            jump ja
+        "Nein":
+            jump nein

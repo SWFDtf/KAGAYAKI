@@ -1,0 +1,7 @@
+label code_3:
+    :: Kode für VN: Beispiel 3 @->{
+    String t = """
+            Text-Block
+            """;
+}<<
+    erzaehler "Nach dem Block 3."

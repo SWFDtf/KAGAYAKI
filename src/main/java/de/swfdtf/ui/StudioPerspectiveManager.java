@@ -12,6 +12,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -88,7 +89,7 @@ public final class StudioPerspectiveManager extends UiNode {
         workspace = new DockWorkspace(states.get(current).dock);
         addChild(workspace);
         for (Perspective p : Perspective.values()) {
-            TextButton button = new TextButton(p.name().charAt(0) + p.name().substring(1).toLowerCase(),
+            TextButton button = new TextButton(p.name().charAt(0) + p.name().substring(1).toLowerCase(Locale.ROOT),
                     () -> switchTo(p));
             buttons.put(p, button);
             addChild(button);

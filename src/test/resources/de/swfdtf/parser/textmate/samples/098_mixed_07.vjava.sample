@@ -1,0 +1,6 @@
+label m8:
+    :: Kode für VN: Rechnen @->{
+    int summe = 0;
+    for (int i = 0; i < 4; i++) summe += i;
+}<<
+    "Summe: [summe]"

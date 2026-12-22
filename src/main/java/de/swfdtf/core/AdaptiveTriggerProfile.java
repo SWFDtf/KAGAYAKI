@@ -1,6 +1,7 @@
 package de.swfdtf.core;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -208,7 +209,7 @@ public final class AdaptiveTriggerProfile {
     public String toString() {
         StringBuilder hex = new StringBuilder(mode.name()).append('[');
         for (int i = 0; i < parameters.length; i++) {
-            hex.append(i == 0 ? "" : " ").append(String.format("%02X", parameters[i] & 0xFF));
+            hex.append(i == 0 ? "" : " ").append(String.format(Locale.ROOT, "%02X", parameters[i] & 0xFF));
         }
         return hex.append(']').toString();
     }

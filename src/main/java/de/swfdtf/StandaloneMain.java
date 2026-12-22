@@ -5,6 +5,7 @@ import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.platform.GlfwPlatformSelector;
 import de.swfdtf.platform.MacOsMainThreadRelauncher;
+import de.swfdtf.tools.StartupConfigLoader;
 import de.swfdtf.tools.VpatchTransaction;
 
 import java.io.IOException;
@@ -39,6 +40,7 @@ public final class StandaloneMain {
         recoverInterruptedPatch(parsed.projectDir());
 
         try (EngineApplication app = new EngineApplication(parsed)) {
+            StartupConfigLoader.install(app, parsed);
             app.run();
         }
     }

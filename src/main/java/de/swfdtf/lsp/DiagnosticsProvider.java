@@ -18,6 +18,7 @@ final class DiagnosticsProvider {
     private final AnalysisDatabase db;
     private final ProjectIndex index;
     private final Predicate<String> assetExists;
+    private AssetLinkProvider assetLinks;
 
     /**
      * Erzeugt den Provider.
@@ -30,6 +31,15 @@ final class DiagnosticsProvider {
         this.db = db;
         this.index = index;
         this.assetExists = assetExists;
+    }
+
+    /**
+     * Schaltet die Warnungen für fehlende, in Strings verlinkte Assets zu ({@code #5258}).
+     *
+     * @param provider Asset-Link-Provider
+     */
+    void assetLinks(AssetLinkProvider provider) {
+        this.assetLinks = provider;
     }
 
     /**
@@ -48,6 +58,9 @@ final class DiagnosticsProvider {
                             "Asset nicht gefunden: " + d.detail(), d.line() + 1, d.column() + 1));
                 }
             }
+        }
+        if (assetLinks != null && db.fileText(uri) != null) {
+            out.addAll(assetLinks.warnings(uri));
         }
         return out;
     }

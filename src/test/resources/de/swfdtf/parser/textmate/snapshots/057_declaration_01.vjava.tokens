@@ -1,0 +1,5 @@
+1:0-15 # Deklaration 1 | comment.line.vjava
+2:0-6 import | keyword.control.vjava
+2:7-17 spiel.util | entity.name.namespace.vjava
+2:18-20 as | keyword.control.vjava
+2:20-25  util | 

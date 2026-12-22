@@ -1,0 +1,7 @@
+label code_12:
+    :: Kode für VN: Beispiel 12 @->{
+    String a = "x"; String b = /*glsl*/ """
+        uniform float u;
+        """; int n = 4;
+}<<
+    erzaehler "Nach dem Block 12."

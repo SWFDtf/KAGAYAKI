@@ -1,0 +1,14 @@
+1:0-5 label | keyword.control.vjava
+1:6-8 m5 | entity.name.function.vjava
+1:8-9 : | keyword.operator.vjava
+2:4-6 if | keyword.control.vjava
+2:6-8  a | 
+2:8-9 : | keyword.operator.vjava
+3:8-11 "A" | string.quoted.double.vjava
+4:4-8 elif | keyword.control.vjava
+4:8-10  b | 
+4:10-11 : | keyword.operator.vjava
+5:8-11 "B" | string.quoted.double.vjava
+6:4-8 else | keyword.control.vjava
+6:8-9 : | keyword.operator.vjava
+7:8-11 "C" | string.quoted.double.vjava

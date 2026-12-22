@@ -1,0 +1,4 @@
+label text_8:
+    erzaehler "{color=[farbe]}Dynamisch{/color}"
+    $ ergebnis = "{color=[farbe]}Dynamisch{/color}"
+    jump text_9

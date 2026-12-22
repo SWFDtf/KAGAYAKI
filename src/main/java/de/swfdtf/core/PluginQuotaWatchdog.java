@@ -3,6 +3,7 @@ package de.swfdtf.core;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -149,7 +150,8 @@ public final class PluginQuotaWatchdog implements AutoCloseable {
             worker.thread.interrupt();
             worker.thread.setPriority(Thread.MIN_PRIORITY);
             long wall = System.nanoTime() - start;
-            suspend(worker, String.format("Zeitbudget überschritten: %.2f ms Wartezeit, %.2f ms CPU (Budget %.2f ms)"
+            suspend(worker, String.format(Locale.ROOT,
+                    "Zeitbudget überschritten: %.2f ms Wartezeit, %.2f ms CPU (Budget %.2f ms)"
                     + " – Worker unterbrochen", wall / 1e6, cpu / 1e6, cpuBudgetNanos / 1e6));
             return new TickReport(pluginId, Outcome.CPU_BUDGET_EXCEEDED, wall, cpu, -1, null);
         } catch (ExecutionException ex) {

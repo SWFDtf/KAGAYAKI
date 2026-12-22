@@ -1,0 +1,31 @@
+1:0-5 label | keyword.control.vjava
+1:6-12 text_2 | entity.name.function.vjava
+1:12-13 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-21 "Tiefe  | string.quoted.double.vjava
+2:21-22 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:22-23 a | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:23-24 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:24-25 b | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava variable.other.interpolated.vjava
+2:25-26 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava meta.index.vjava
+2:26-27 c | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava meta.index.vjava variable.other.interpolated.vjava
+2:27-28 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava meta.index.vjava
+2:28-29 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:29-30 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:30-39  Indizes" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-24 "Tiefe  | string.quoted.double.vjava
+3:24-25 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:25-26 a | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:26-27 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:27-28 b | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava variable.other.interpolated.vjava
+3:28-29 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava meta.index.vjava
+3:29-30 c | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava meta.index.vjava variable.other.interpolated.vjava
+3:30-31 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava meta.index.vjava
+3:31-32 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:32-33 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:33-42  Indizes" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-15 text_3 | entity.name.function.vjava

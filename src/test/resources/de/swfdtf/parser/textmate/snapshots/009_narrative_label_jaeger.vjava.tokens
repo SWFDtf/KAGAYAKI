@@ -1,0 +1,17 @@
+1:0-20 // Dialog mit jaeger | comment.line.vjava
+2:0-5 label | keyword.control.vjava
+2:6-13 szene_8 | entity.name.function.vjava
+2:13-14 : | keyword.operator.vjava
+3:0-31     scene bg_ort8 with dissolve | 
+3:31-32 ( | keyword.operator.vjava
+3:32-35 0.9 | constant.numeric.vjava
+3:35-36 ) | keyword.operator.vjava
+4:0-28     show jaeger froh at left | 
+5:0-11     jaeger  | 
+5:11-60 "Guten Tag, ich bin jaeger und habe 10 Aufgaben." | string.quoted.double.vjava
+6:0-29     hide jaeger with dissolve | 
+6:29-30 ( | keyword.operator.vjava
+6:30-33 0.3 | constant.numeric.vjava
+6:33-34 ) | keyword.operator.vjava
+7:4-8 jump | keyword.control.vjava
+7:9-16 szene_9 | entity.name.function.vjava

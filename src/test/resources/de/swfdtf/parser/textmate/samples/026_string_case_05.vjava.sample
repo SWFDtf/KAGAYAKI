@@ -1,0 +1,4 @@
+label text_5:
+    erzaehler "{b}Fett{/b} und {i}schief{/i}"
+    $ ergebnis = "{b}Fett{/b} und {i}schief{/i}"
+    jump text_6

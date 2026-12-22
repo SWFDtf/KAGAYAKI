@@ -1,0 +1,6 @@
+1:0-5 label | keyword.control.vjava
+1:6-7 a | entity.name.function.vjava
+1:7-8 : | keyword.operator.vjava
+1:9-19 # trailing | comment.line.vjava
+2:0-10     pass   | 
+2:10-23 // trailing 2 | comment.line.vjava

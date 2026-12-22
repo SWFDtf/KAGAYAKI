@@ -1,0 +1,12 @@
+1:0-16 # Deklaration 13 | comment.line.vjava
+2:0-3 let | keyword.control.vjava
+2:4-5 t | variable.other.definition.vjava
+2:6-7 = | keyword.operator.vjava
+2:8-10 if | keyword.control.vjava
+2:10-13  x  | 
+2:13-14 > | keyword.operator.vjava
+2:15-16 0 | constant.numeric.vjava
+2:17-21 then | keyword.control.vjava
+2:22-27 "pos" | string.quoted.double.vjava
+2:28-32 else | keyword.control.vjava
+2:33-38 "neg" | string.quoted.double.vjava

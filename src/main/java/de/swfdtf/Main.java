@@ -9,6 +9,7 @@ import de.swfdtf.platform.MacOsMainThreadRelauncher;
 import de.swfdtf.platform.WindowsLongPath;
 import de.swfdtf.tools.ProjectTemplateGenerator;
 import de.swfdtf.tools.ShowcaseBenchmarkSuite;
+import de.swfdtf.tools.StartupConfigLoader;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -85,6 +86,7 @@ public final class Main {
         EngineConfig parsed = withLongPathSupport(buildConfig(args));
 
         try (EngineApplication app = new EngineApplication(parsed)) {
+            StartupConfigLoader.install(app, parsed);
             app.run();
         }
     }

@@ -6,6 +6,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -408,7 +409,7 @@ public final class DeterministicReplayHarness {
         if (!verifyBitIdentical(rec, rep)) {
             throw new IllegalStateException("Replay-Abweichung erkannt!");
         }
-        System.out.printf("REPLAY_OK arch=%s seed=%d ticks=%d final=%016x rolling=%016x%n",
+        System.out.printf(Locale.ROOT, "REPLAY_OK arch=%s seed=%d ticks=%d final=%016x rolling=%016x%n",
                 rep.osArch(), seed, ticks, rep.finalChecksum(), rep.rollingChecksum());
     }
 }

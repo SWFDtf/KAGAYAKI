@@ -135,7 +135,7 @@ class ItchPushAdapterTest {
 
     @Test
     void dryRunWorksWithAnExternalButlerProcess() throws Exception {
-        assumeTrue(!System.getProperty("os.name").toLowerCase().contains("win"), "Shell-Skript");
+        assumeTrue(!System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win"), "Shell-Skript");
         Path fakeButler = work.resolve("butler");
         Files.writeString(fakeButler, """
                 #!/bin/sh

@@ -1,0 +1,7 @@
+1:0-15 # Deklaration 2 | comment.line.vjava
+2:0-4 from | keyword.control.vjava
+2:5-15 spiel.util | entity.name.namespace.vjava
+2:16-22 import | keyword.control.vjava
+2:23-28 hilfe | entity.name.namespace.vjava
+2:28-29 , | keyword.operator.vjava
+2:29-34  mehr | 

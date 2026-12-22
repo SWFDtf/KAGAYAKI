@@ -1,0 +1,8 @@
+label code_4:
+    :: Kode für VN: Beispiel 4 @->{
+    String v = /*glsl*/ """
+            #version 330 core
+            void main() { gl_Position = vec4(0.0); }
+            """;
+}<<
+    erzaehler "Nach dem Block 4."

@@ -1,0 +1,7 @@
+// Dialog mit erzaehler
+label szene_2:
+    scene bg_ort2 with dissolve(0.3)
+    show erzaehler froh at left
+    erzaehler "Guten Tag, ich bin erzaehler und habe 4 Aufgaben."
+    hide erzaehler with dissolve(0.3)
+    jump szene_3

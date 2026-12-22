@@ -1,0 +1,5 @@
+1:4-28 # eingerückter Kommentar | comment.line.vjava
+2:0-5 label | keyword.control.vjava
+2:6-7 b | entity.name.function.vjava
+2:7-8 : | keyword.operator.vjava
+3:0-8     pass | 

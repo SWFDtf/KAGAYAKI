@@ -1,0 +1,13 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 code_14 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:4-6 :: | keyword.operator.vjava
+2:6-18  Kode für VN | 
+2:18-19 : | keyword.operator.vjava
+2:19-29  Beispiel  | 
+2:29-31 14 | constant.numeric.vjava
+2:32-36 @->{ | meta.embedded.block.java.vjava
+3:0-78     if (a > b) { return; } else { throw new IllegalStateException("fehler"); } | meta.embedded.block.java.vjava
+4:0-3 }<< | meta.embedded.block.java.vjava
+5:0-14     erzaehler  | 
+5:14-34 "Nach dem Block 14." | string.quoted.double.vjava

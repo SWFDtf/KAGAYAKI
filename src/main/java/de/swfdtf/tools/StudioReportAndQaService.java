@@ -386,7 +386,7 @@ public final class StudioReportAndQaService {
         String title = ast.descriptor() != null ? ast.descriptor().getTitle() : "KAGAYAKI Projekt";
         String version = ast.descriptor() != null ? ast.descriptor().getVersion() : "1.0.0";
 
-        String html = """
+        String html = String.format(Locale.ROOT, """
                 <!DOCTYPE html>
                 <html lang="de">
                 <head>
@@ -413,7 +413,7 @@ public final class StudioReportAndQaService {
                   </div>
                 </body>
                 </html>
-                """.formatted(
+                """,
                 escapeHtml(title), escapeHtml(title), escapeHtml(version),
                 ast.scriptFiles().size(), ast.labels().size(), stats.totalLines(),
                 stats.totalWords(), stats.estimatedReadingMinutes(),

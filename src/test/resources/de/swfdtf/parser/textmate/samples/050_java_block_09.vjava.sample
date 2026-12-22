@@ -1,0 +1,6 @@
+label code_9:
+    :: Kode für VN: Beispiel 9 @->{
+    var map = new java.util.HashMap<String, Integer>();
+        map.put("k", 1);
+}<<
+    erzaehler "Nach dem Block 9."

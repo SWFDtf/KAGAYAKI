@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -230,7 +231,7 @@ public final class TranslationExportService {
             if (stmt instanceof VJavaAst.SayStatement say) {
                 String text = say.text() != null ? say.text() : "";
                 String speaker = say.speakerId() != null ? say.speakerId().trim() : "";
-                String id = String.format("line_%02d", seq[0]++);
+                String id = String.format(Locale.ROOT, "line_%02d", seq[0]++);
                 rows.add(new ExportRow(id, speaker, text));
             } else if (stmt instanceof VJavaAst.IfStatement ifStmt) {
                 for (VJavaAst.IfBranch branch : ifStmt.branches()) {

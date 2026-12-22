@@ -1,0 +1,41 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_14 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-15 " | string.quoted.double.vjava
+2:15-16 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:16-17 a | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:17-18 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+2:18-37 https://beispiel.de | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+2:37-38 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:38-42 Link | string.quoted.double.vjava
+2:42-43 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:43-44 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:44-45 a | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:45-46 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:46-47   | string.quoted.double.vjava
+2:47-48 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:48-51 url | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:51-52 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:52-53 " | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-18 " | string.quoted.double.vjava
+3:18-19 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:19-20 a | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:20-21 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+3:21-40 https://beispiel.de | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+3:40-41 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:41-45 Link | string.quoted.double.vjava
+3:45-46 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:46-47 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:47-48 a | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:48-49 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:49-50   | string.quoted.double.vjava
+3:50-51 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:51-54 url | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:54-55 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:55-56 " | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_15 | entity.name.function.vjava

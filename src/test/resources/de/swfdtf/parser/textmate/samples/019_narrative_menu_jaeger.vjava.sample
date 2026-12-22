@@ -1,0 +1,10 @@
+label wahl_8:
+    jaeger "Was tun wir?"
+    menu "Entscheidung 8":
+        "Weitergehen":
+            $ mut += 9
+            jump weg_8
+        "Umkehren" if mut > 8:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 16:
+            pass

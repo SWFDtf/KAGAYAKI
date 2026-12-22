@@ -1,0 +1,3 @@
+label rechnen_1:
+    $ b = a >= 3 && a <= 9 || !(a == 5)
+    erzaehler "Ergebnis: [a]"

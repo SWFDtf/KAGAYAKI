@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
@@ -150,6 +151,6 @@ public record StructSchema(Kind kind, String name, int version, List<Field> fiel
             hash ^= b & 0xFF;
             hash *= FNV_PRIME;
         }
-        return String.format("%016x", hash);
+        return String.format(Locale.ROOT, "%016x", hash);
     }
 }

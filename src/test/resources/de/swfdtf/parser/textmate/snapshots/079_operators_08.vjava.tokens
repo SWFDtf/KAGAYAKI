@@ -1,0 +1,20 @@
+1:0-5 label | keyword.control.vjava
+1:6-15 rechnen_8 | entity.name.function.vjava
+1:15-16 : | keyword.operator.vjava
+2:4-5 $ | keyword.operator.vjava
+2:5-8  i  | 
+2:8-9 = | keyword.operator.vjava
+2:10-11 ~ | keyword.operator.vjava
+2:11-13 a  | 
+2:13-14 & | keyword.operator.vjava
+2:14-17  b  | 
+2:17-18 | | keyword.operator.vjava
+2:18-21  c  | 
+2:21-22 ^ | keyword.operator.vjava
+2:22-24  d | 
+3:0-14     erzaehler  | 
+3:14-25 "Ergebnis:  | string.quoted.double.vjava
+3:25-26 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:26-27 a | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:27-28 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:28-29 " | string.quoted.double.vjava

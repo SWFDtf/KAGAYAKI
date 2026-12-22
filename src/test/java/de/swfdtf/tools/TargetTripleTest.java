@@ -48,7 +48,7 @@ class TargetTripleTest {
         assertEquals(os, triple.os());
         assertEquals(arch, triple.arch());
         assertEquals(text, triple.id());
-        assertEquals(triple, TargetTriple.parse(" " + text.toUpperCase() + " "));
+        assertEquals(triple, TargetTriple.parse(" " + text.toUpperCase(java.util.Locale.ROOT) + " "));
         assertEquals(natives.isEmpty() ? Optional.empty() : Optional.of(natives), triple.nativesClassifier());
         assertEquals(dialect, triple.shaderDialect());
         assertTrue(triple.modules().contains(BuildModule.ENGINE_CORE));

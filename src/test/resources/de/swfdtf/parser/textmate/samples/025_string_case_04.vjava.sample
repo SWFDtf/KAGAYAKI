@@ -1,0 +1,4 @@
+label text_4:
+    erzaehler "Dreifach [f("a [g("b [h]")]")] ende"
+    $ ergebnis = "Dreifach [f("a [g("b [h]")]")] ende"
+    jump text_5

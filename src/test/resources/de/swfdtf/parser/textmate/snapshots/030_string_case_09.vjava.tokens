@@ -1,0 +1,19 @@
+1:0-5 label | keyword.control.vjava
+1:6-12 text_9 | entity.name.function.vjava
+1:12-13 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-22 "Escape  | string.quoted.double.vjava
+2:22-24 [[ | string.quoted.double.vjava constant.character.escape.vjava
+2:24-47 kein Platzhalter]] und  | string.quoted.double.vjava
+2:47-49 {{ | string.quoted.double.vjava constant.character.escape.vjava
+2:49-63 keine Marke}}" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-25 "Escape  | string.quoted.double.vjava
+3:25-27 [[ | string.quoted.double.vjava constant.character.escape.vjava
+3:27-50 kein Platzhalter]] und  | string.quoted.double.vjava
+3:50-52 {{ | string.quoted.double.vjava constant.character.escape.vjava
+3:52-66 keine Marke}}" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_10 | entity.name.function.vjava

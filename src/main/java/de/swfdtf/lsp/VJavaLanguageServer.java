@@ -68,12 +68,21 @@ public final class VJavaLanguageServer {
     private final DiagnosticsProvider diagnostics;
     private final CompletionEngine completion;
     private final NavigationService navigation;
+    private final CallHierarchyProvider callHierarchy;
+    private final CodeLensProvider codeLens;
+    private final InlayHintProvider inlayHints;
     private final HoverProvider hover;
     private final SemanticTokensProvider semantic;
     private final SymbolIndex symbolIndex = new SymbolIndex();
     private final SignatureHelpProvider signatures;
     private final CodeActionProvider codeActions;
     private final FormattingProvider formatter = new FormattingProvider();
+    private final TypeHierarchyProvider typeHierarchy;
+    private final StructureRangeProvider structure;
+    private final OccurrenceHighlighter occurrences;
+    private final AssetLinkProvider assetLinks;
+    private final ColorPresentationProvider colors;
+    private final FileOperationHandler fileOperations;
     private final Map<String, WorkspaceModel> models = new LinkedHashMap<>();
     private final Map<String, WorkspaceIndexSync> syncs = new LinkedHashMap<>();
     private long symbolRevision;
@@ -85,6 +94,7 @@ public final class VJavaLanguageServer {
     private State state = State.UNINITIALIZED;
     private boolean shutdownRequested;
     private boolean initializedNotified;
+    private final LspSettings settings = new LspSettings();
     private boolean hierarchicalSymbols;
     private boolean diagnosticVersions;
     private JsonObject serverCapabilities;
@@ -110,6 +120,25 @@ public final class VJavaLanguageServer {
         this.navigation = new NavigationService(index);
         this.hover = new HoverProvider(index, navigation);
         this.semantic = new SemanticTokensProvider(index);
+        this.callHierarchy = new CallHierarchyProvider(index, navigation);
+        this.codeLens = new CodeLensProvider(index);
+        this.inlayHints = new InlayHintProvider(index);
+        this.typeHierarchy = new TypeHierarchyProvider(db);
+        this.structure = new StructureRangeProvider(db);
+        this.occurrences = new OccurrenceHighlighter(db);
+        this.assetLinks = new AssetLinkProvider(db, this::resolveAsset);
+        this.diagnostics.assetLinks(assetLinks);
+        this.colors = new ColorPresentationProvider(db);
+        this.fileOperations = new FileOperationHandler(db, () -> folders.stream().map(WorkspaceFolder::uri).toList());
+    }
+
+    /**
+     * Setzt den Host-Rückruf für den Befehl „Ab hier abspielen“ ({@code #5253}).
+     *
+     * @param handler Rückruf, der das Label in der laufenden Anwendung anspringt
+     */
+    synchronized void playFromLabel(CodeLensProvider.PlayFromLabel handler) {
+        codeLens.playFromLabel(handler);
     }
 
     /**
@@ -162,6 +191,15 @@ public final class VJavaLanguageServer {
      */
     public AnalysisDatabase database() {
         return db;
+    }
+
+    /**
+     * Liefert die aktuellen Benutzereinstellungen ({@code workspace/didChangeConfiguration}).
+     *
+     * @return Einstellungen des Servers
+     */
+    public LspSettings settings() {
+        return settings;
     }
 
     /**
@@ -309,6 +347,36 @@ public final class VJavaLanguageServer {
                     line(params), character(params)));
             case "textDocument/references" -> reply(id, () -> navigation.references(uriOf(params), line(params),
                     character(params), params.getAsJsonObject("context").get("includeDeclaration").getAsBoolean()));
+            case "textDocument/prepareCallHierarchy" -> reply(id, () -> callHierarchy.prepare(uriOf(params),
+                    line(params), character(params)));
+            case "callHierarchy/incomingCalls" -> reply(id, () -> callHierarchy.incoming(
+                    params.getAsJsonObject("item")));
+            case "textDocument/codeLens" -> reply(id, () -> codeLens.lenses(uriOf(params)));
+            case "textDocument/inlayHint" -> reply(id, () -> inlayHints.hints(uriOf(params),
+                    params.getAsJsonObject("range")));
+            case "inlayHint/resolve" -> reply(id, () -> inlayHints.resolve(params));
+            case "workspace/executeCommand" -> reply(id, () -> codeLens.execute(params.get("command").getAsString(),
+                    params.has("arguments") && params.get("arguments").isJsonArray()
+                            ? params.getAsJsonArray("arguments") : new JsonArray()));
+            case "callHierarchy/outgoingCalls" -> reply(id, () -> callHierarchy.outgoing(
+                    params.getAsJsonObject("item")));
+            case "textDocument/prepareTypeHierarchy" -> reply(id, () -> typeHierarchy.prepare(uriOf(params),
+                    line(params), character(params)));
+            case "typeHierarchy/supertypes" -> reply(id, () -> typeHierarchy.supertypes(
+                    params.getAsJsonObject("item")));
+            case "typeHierarchy/subtypes" -> reply(id, () -> typeHierarchy.subtypes(params.getAsJsonObject("item")));
+            case "textDocument/foldingRange" -> reply(id, () -> structure.foldingRanges(uriOf(params)));
+            case "textDocument/selectionRange" -> reply(id, () -> structure.selectionRanges(uriOf(params),
+                    params.getAsJsonArray("positions")));
+            case "textDocument/documentHighlight" -> reply(id, () -> occurrences.highlights(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/linkedEditingRange" -> reply(id, () -> occurrences.linkedEditingRanges(uriOf(params),
+                    line(params), character(params)));
+            case "textDocument/documentLink" -> reply(id, () -> assetLinks.links(uriOf(params)));
+            case "textDocument/documentColor" -> reply(id, () -> colors.documentColors(uriOf(params)));
+            case "textDocument/colorPresentation" -> reply(id, () -> colors.colorPresentations(uriOf(params),
+                    params.getAsJsonObject("color"), params.getAsJsonObject("range")));
+            case "workspace/willRenameFiles" -> reply(id, () -> willRenameFiles(params));
             case "textDocument/semanticTokens/full" -> reply(id, () -> semantic.full(uriOf(params)));
             case "textDocument/semanticTokens/full/delta" -> reply(id, () -> semantic.delta(uriOf(params),
                     params.get("previousResultId").getAsString()));
@@ -342,6 +410,14 @@ public final class VJavaLanguageServer {
                 initializedNotified = true;
                 if (watchRegistration) {
                     registerWatchers();
+                }
+            }
+            case "workspace/didChangeConfiguration" -> {
+                if (params.has("settings") && params.get("settings").isJsonObject()
+                        && params.getAsJsonObject("settings").has("vjava")
+                        && params.getAsJsonObject("settings").get("vjava").isJsonObject()) {
+                    settings.update(params.getAsJsonObject("settings").getAsJsonObject("vjava"));
+                    publishAll();
                 }
             }
             case "workspace/didChangeWatchedFiles" -> {
@@ -438,6 +514,16 @@ public final class VJavaLanguageServer {
         caps.addProperty("typeDefinitionProvider", true);
         caps.addProperty("implementationProvider", true);
         caps.addProperty("referencesProvider", true);
+        caps.addProperty("callHierarchyProvider", true);
+        JsonObject lensCaps = new JsonObject();
+        lensCaps.addProperty("resolveProvider", false);
+        caps.add("codeLensProvider", lensCaps);
+        JsonObject execCaps = new JsonObject();
+        execCaps.add("commands", stringArray(CodeLensProvider.COMMANDS));
+        caps.add("executeCommandProvider", execCaps);
+        JsonObject inlayCaps = new JsonObject();
+        inlayCaps.addProperty("resolveProvider", true);
+        caps.add("inlayHintProvider", inlayCaps);
         JsonObject legend = new JsonObject();
         legend.add("tokenTypes", stringArray(SemanticTokensProvider.TOKEN_TYPES));
         legend.add("tokenModifiers", stringArray(SemanticTokensProvider.TOKEN_MODIFIERS));
@@ -463,6 +549,7 @@ public final class VJavaLanguageServer {
         renameCaps.addProperty("prepareProvider", true);
         caps.add("renameProvider", renameCaps);
         caps.addProperty("workspaceSymbolProvider", true);
+        addStructureCapabilities(caps, bool(client, "workspace", "fileOperations", "willRename"));
         JsonObject signatureCaps = new JsonObject();
         signatureCaps.add("triggerCharacters", stringArray(List.of("(", ",")));
         caps.add("signatureHelpProvider", signatureCaps);
@@ -652,6 +739,82 @@ public final class VJavaLanguageServer {
         JsonObject end = range.getAsJsonObject("end");
         return DocumentStore.Change.range(start.get("line").getAsInt(), start.get("character").getAsInt(),
                 end.get("line").getAsInt(), end.get("character").getAsInt(), text);
+    }
+
+    /**
+     * Trägt die Fähigkeiten der Welle K-5 ein: Typhierarchie, Falten, Auswahl, Hervorhebung, gekoppeltes Editieren,
+     * Dokument-Links, Farbwähler und {@code willRename} für Dateien ({@code #5255}–{@code #5260}).
+     *
+     * @param caps       Server-Capabilities
+     * @param willRename {@code true}, wenn der Client {@code workspace/willRenameFiles} unterstützt
+     */
+    private static void addStructureCapabilities(JsonObject caps, boolean willRename) {
+        caps.addProperty("typeHierarchyProvider", true);
+        caps.addProperty("foldingRangeProvider", true);
+        caps.addProperty("selectionRangeProvider", true);
+        caps.addProperty("documentHighlightProvider", true);
+        caps.addProperty("linkedEditingRangeProvider", true);
+        JsonObject linkCaps = new JsonObject();
+        linkCaps.addProperty("resolveProvider", false);
+        caps.add("documentLinkProvider", linkCaps);
+        caps.addProperty("colorProvider", true);
+        if (!willRename) {
+            return;
+        }
+        JsonObject pattern = new JsonObject();
+        pattern.addProperty("glob", "**/*");
+        JsonObject filter = new JsonObject();
+        filter.add("pattern", pattern);
+        JsonArray filters = new JsonArray();
+        filters.add(filter);
+        JsonObject rename = new JsonObject();
+        rename.add("filters", filters);
+        JsonObject fileOps = new JsonObject();
+        fileOps.add("willRename", rename);
+        JsonObject ws = caps.has("workspace") ? caps.getAsJsonObject("workspace") : new JsonObject();
+        ws.add("fileOperations", fileOps);
+        caps.add("workspace", ws);
+    }
+
+    /**
+     * Beantwortet {@code workspace/willRenameFiles}: zieht Importe, {@code include}-Pfade und Asset-Referenzen nach.
+     *
+     * @param params Anfrageparameter ({@code files}: Liste aus {@code oldUri}/{@code newUri})
+     * @return {@code WorkspaceEdit} oder JSON-{@code null}, wenn nichts nachzuziehen ist
+     */
+    private JsonElement willRenameFiles(JsonObject params) {
+        List<FileOperationHandler.Rename> renames = new ArrayList<>();
+        for (JsonElement e : params.getAsJsonArray("files")) {
+            JsonObject f = e.getAsJsonObject();
+            renames.add(new FileOperationHandler.Rename(f.get("oldUri").getAsString(),
+                    f.get("newUri").getAsString()));
+        }
+        LspWorkspaceEdit edit = fileOperations.willRename(renames);
+        return edit.changes().isEmpty() ? JsonNull.INSTANCE : workspaceEdit(edit, Map.of());
+    }
+
+    /**
+     * Löst einen Asset-Pfad gegen die Arbeitsbereichsordner auf ({@code #5258}).
+     *
+     * @param asset Asset-Pfad aus der Quelldatei
+     * @return Fundort als Datei-URI, fehlend oder nicht prüfbar (ohne Arbeitsbereich)
+     */
+    private AssetLinkProvider.Resolution resolveAsset(String asset) {
+        if (folders.isEmpty()) {
+            return AssetLinkProvider.Resolution.unverifiable();
+        }
+        String relative = asset.startsWith("./") ? asset.substring(2) : asset;
+        for (WorkspaceFolder f : folders) {
+            try {
+                Path candidate = Path.of(URI.create(f.uri())).resolve(relative).normalize();
+                if (Files.exists(candidate)) {
+                    return AssetLinkProvider.Resolution.found(candidate.toUri().toString());
+                }
+            } catch (IllegalArgumentException e) {
+                // Ungültige URI oder Pfad: dieser Arbeitsbereich kommt als Fundort nicht in Frage.
+            }
+        }
+        return AssetLinkProvider.Resolution.missing();
     }
 
     /**

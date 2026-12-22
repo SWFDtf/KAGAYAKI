@@ -1,0 +1,19 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_17 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-30 "Unicode: Größe  | string.quoted.double.vjava
+2:30-31 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:31-35 wert | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:35-36 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:36-50  — äöüß € 日本語" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-33 "Unicode: Größe  | string.quoted.double.vjava
+3:33-34 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:34-38 wert | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:38-39 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:39-53  — äöüß € 日本語" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_18 | entity.name.function.vjava

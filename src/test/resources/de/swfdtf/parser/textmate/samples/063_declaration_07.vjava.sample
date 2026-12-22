@@ -1,0 +1,4 @@
+# Deklaration 7
+sealed enum Form:
+    Kreis(r: Float)
+    Quadrat(s: Float)

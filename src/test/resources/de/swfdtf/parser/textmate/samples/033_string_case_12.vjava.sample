@@ -1,0 +1,4 @@
+label text_12:
+    erzaehler "Zahl [1 + 2 * 3] und [wert > 5]"
+    $ ergebnis = "Zahl [1 + 2 * 3] und [wert > 5]"
+    jump text_13

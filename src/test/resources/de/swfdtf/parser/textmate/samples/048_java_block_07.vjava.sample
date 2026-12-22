@@ -1,0 +1,5 @@
+label code_7:
+    :: Kode für VN: Beispiel 7 @->{
+    char c = '"'; String q = "\"";
+}<<
+    erzaehler "Nach dem Block 7."

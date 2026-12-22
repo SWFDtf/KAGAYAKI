@@ -1,0 +1,10 @@
+1:0-15 # Deklaration 9 | comment.line.vjava
+2:0-3 var | keyword.control.vjava
+2:4-11 zaehler | variable.other.definition.vjava
+2:12-13 = | keyword.operator.vjava
+2:14-15 0 | constant.numeric.vjava
+3:0-8 zaehler  | 
+3:8-9 = | keyword.operator.vjava
+3:9-18  zaehler  | 
+3:18-19 + | keyword.operator.vjava
+3:20-21 1 | constant.numeric.vjava

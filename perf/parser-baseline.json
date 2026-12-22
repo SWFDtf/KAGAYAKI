@@ -1,0 +1,22 @@
+{
+  "schema": "kagayaki.perf-baseline/v1",
+  "environment": "Mac OS X/aarch64/8 cores/java 21",
+  "thresholdPercent": 10.0,
+  "benchmarks": {
+    "de.swfdtf.parser.ParserBenchmarks.incrementalReparse": {
+      "mode": "thrpt",
+      "unit": "ops/s",
+      "score": 8822.109605426942
+    },
+    "de.swfdtf.parser.ParserBenchmarks.lexer": {
+      "mode": "thrpt",
+      "unit": "ops/s",
+      "score": 4298.842468543507
+    },
+    "de.swfdtf.parser.ParserBenchmarks.parse": {
+      "mode": "thrpt",
+      "unit": "ops/s",
+      "score": 1412.755816132113
+    }
+  }
+}

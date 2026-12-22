@@ -1,0 +1,55 @@
+1:0-5 label | keyword.control.vjava
+1:6-12 text_6 | entity.name.function.vjava
+1:12-13 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-15 " | string.quoted.double.vjava
+2:15-16 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:16-21 color | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:21-22 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+2:22-26 #f00 | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+2:26-27 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:27-30 Rot | string.quoted.double.vjava
+2:30-31 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:31-32 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:32-37 color | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:37-38 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:38-39   | string.quoted.double.vjava
+2:39-40 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:40-44 size | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:44-45 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+2:45-47 24 | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+2:47-48 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:48-52 Groß | string.quoted.double.vjava
+2:52-53 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:53-54 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:54-58 size | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:58-59 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:59-60 " | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-18 " | string.quoted.double.vjava
+3:18-19 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:19-24 color | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:24-25 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+3:25-29 #f00 | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+3:29-30 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:30-33 Rot | string.quoted.double.vjava
+3:33-34 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:34-35 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:35-40 color | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:40-41 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:41-42   | string.quoted.double.vjava
+3:42-43 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:43-47 size | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:47-48 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+3:48-50 24 | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+3:50-51 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:51-55 Groß | string.quoted.double.vjava
+3:55-56 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:56-57 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:57-61 size | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:61-62 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:62-63 " | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-15 text_7 | entity.name.function.vjava

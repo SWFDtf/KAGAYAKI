@@ -8,6 +8,7 @@ import de.swfdtf.ui.UiNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -132,7 +133,7 @@ public final class AnimGraphDebugView extends UiNode {
             Bar bar = clipBars.get(e.getKey());
             if (bar != null) {
                 bar.setValue(e.getValue());
-                clipLabels.get(e.getKey()).setText(e.getKey() + String.format(" %.3f", e.getValue()));
+                clipLabels.get(e.getKey()).setText(e.getKey() + String.format(Locale.ROOT, " %.3f", e.getValue()));
             }
         }
         for (AnimGraphDocument.MachineState m : next.machines()) {

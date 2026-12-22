@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,11 +51,11 @@ class VJavaGrammarCodegenTest {
         String treeSitter = out.get(VJavaGrammarCodegen.TREE_SITTER_PATH);
         for (String kind : g.nodeKinds()) {
             assertTrue(kinds.contains("    " + kind + "(Category.NODE"), kind);
-            assertTrue(treeSitter.contains(kind.toLowerCase() + ": $ =>") || kind.equals("ERROR"), kind);
+            assertTrue(treeSitter.contains(kind.toLowerCase(Locale.ROOT) + ": $ =>") || kind.equals("ERROR"), kind);
         }
         for (String category : g.categories().keySet()) {
             assertTrue(nodes.contains("public sealed interface " + category + " extends AstNode"), category);
-            assertTrue(treeSitter.contains("_" + category.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase()
+            assertTrue(treeSitter.contains("_" + category.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT)
                     + ": $ => choice("), category);
         }
         assertTrue(nodes.contains("public static final class LabelDecl implements Item"));

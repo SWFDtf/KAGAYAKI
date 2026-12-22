@@ -1,0 +1,17 @@
+1:0-15 # Deklaration 7 | comment.line.vjava
+2:0-6 sealed | keyword.control.vjava
+2:7-11 enum | keyword.control.vjava
+2:12-16 Form | entity.name.type.vjava
+2:16-17 : | keyword.operator.vjava
+3:0-9     Kreis | 
+3:9-10 ( | keyword.operator.vjava
+3:10-11 r | 
+3:11-12 : | keyword.operator.vjava
+3:12-18  Float | 
+3:18-19 ) | keyword.operator.vjava
+4:0-11     Quadrat | 
+4:11-12 ( | keyword.operator.vjava
+4:12-13 s | 
+4:13-14 : | keyword.operator.vjava
+4:14-20  Float | 
+4:20-21 ) | keyword.operator.vjava

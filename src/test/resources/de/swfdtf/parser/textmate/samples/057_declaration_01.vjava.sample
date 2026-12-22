@@ -1,0 +1,2 @@
+# Deklaration 1
+import spiel.util as util

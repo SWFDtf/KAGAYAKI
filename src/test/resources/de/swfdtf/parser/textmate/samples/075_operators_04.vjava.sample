@@ -1,0 +1,3 @@
+label rechnen_4:
+    $ e = x -> x + 1
+    erzaehler "Ergebnis: [a]"

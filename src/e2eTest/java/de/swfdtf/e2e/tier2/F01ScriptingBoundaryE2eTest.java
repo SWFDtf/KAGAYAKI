@@ -59,7 +59,8 @@ public final class F01ScriptingBoundaryE2eTest {
         assertFalse(report.issues().isEmpty(), "Expected lint diagnostic for boolean + path addition");
         assertTrue(
                 report.hasErrors() || report.issues().stream()
-                        .anyMatch(i -> i.code().contains("TYPE") || i.message().toLowerCase().contains("type")),
+                        .anyMatch(i -> i.code().contains("TYPE")
+                                || i.message().toLowerCase(Locale.ROOT).contains("type")),
                 "Expected clear type diagnostic, got: " + report.issues()
         );
         assertTrue(

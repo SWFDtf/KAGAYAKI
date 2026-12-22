@@ -43,4 +43,13 @@ public interface StudioBridge {
      * Releases all resources owned by the Studio window controller.
      */
     void dispose();
+
+    /**
+     * Übergibt den Startbildschirm ({@code #5621d}), den das Studio-Fenster A in seinen Frames über die
+     * Studio-Oberfläche zeichnet, solange {@link StartupOverlay#isActive()} gilt. Standard: ignoriert.
+     *
+     * @param overlay Startbildschirm (nie {@code null})
+     */
+    default void attachStartupOverlay(StartupOverlay overlay) {
+    }
 }

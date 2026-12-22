@@ -1,0 +1,7 @@
+// Dialog mit koenig
+label szene_5:
+    scene bg_ort5 with dissolve(0.6)
+    show koenig froh at left
+    koenig "Guten Tag, ich bin koenig und habe 7 Aufgaben."
+    hide koenig with dissolve(0.3)
+    jump szene_6

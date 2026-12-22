@@ -1,0 +1,17 @@
+1:0-19 // Dialog mit prinz | comment.line.vjava
+2:0-5 label | keyword.control.vjava
+2:6-13 szene_9 | entity.name.function.vjava
+2:13-14 : | keyword.operator.vjava
+3:0-31     scene bg_ort9 with dissolve | 
+3:31-32 ( | keyword.operator.vjava
+3:32-36 0.10 | constant.numeric.vjava
+3:36-37 ) | keyword.operator.vjava
+4:0-27     show prinz froh at left | 
+5:0-10     prinz  | 
+5:10-58 "Guten Tag, ich bin prinz und habe 11 Aufgaben." | string.quoted.double.vjava
+6:0-28     hide prinz with dissolve | 
+6:28-29 ( | keyword.operator.vjava
+6:29-32 0.3 | constant.numeric.vjava
+6:32-33 ) | keyword.operator.vjava
+7:4-8 jump | keyword.control.vjava
+7:9-17 szene_10 | entity.name.function.vjava

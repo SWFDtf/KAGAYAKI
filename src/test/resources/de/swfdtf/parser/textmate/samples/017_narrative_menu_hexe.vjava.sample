@@ -1,0 +1,10 @@
+label wahl_6:
+    hexe "Was tun wir?"
+    menu "Entscheidung 6":
+        "Weitergehen":
+            $ mut += 7
+            jump weg_6
+        "Umkehren" if mut > 6:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 12:
+            pass

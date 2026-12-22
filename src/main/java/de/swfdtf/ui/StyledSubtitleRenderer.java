@@ -8,6 +8,7 @@ import de.swfdtf.math.Rect2f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -736,7 +737,7 @@ public final class StyledSubtitleRenderer {
 
     private static void text(RenderPipeline2D pipeline, FontManager fonts, TextureManager textures, RunItem run,
             float x, float y, float size, int argb) {
-        String hex = String.format("#%06x%02x", argb & 0xFFFFFF, argb >>> 24);
+        String hex = String.format(Locale.ROOT, "#%06x%02x", argb & 0xFFFFFF, argb >>> 24);
         StudioWidgetPaint.text(pipeline, fonts, textures, run.text(), x, y, size, hex, false);
     }
 }

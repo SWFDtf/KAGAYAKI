@@ -1,0 +1,5 @@
+1:0-5 label | keyword.control.vjava
+1:6-7 c | entity.name.function.vjava
+1:7-8 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-56 "# kein Kommentar im String // auch nicht" | string.quoted.double.vjava

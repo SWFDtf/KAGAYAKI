@@ -1,0 +1,5 @@
+1:0-15 # Deklaration 8 | comment.line.vjava
+2:0-3 let | keyword.control.vjava
+2:4-13 konstante | variable.other.definition.vjava
+2:14-15 = | keyword.operator.vjava
+2:16-18 42 | constant.numeric.vjava

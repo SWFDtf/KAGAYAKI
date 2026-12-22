@@ -1,0 +1,3 @@
+label rechnen_9:
+    $ k = liste[0].feld.untermethode(1, 2)
+    erzaehler "Ergebnis: [a]"

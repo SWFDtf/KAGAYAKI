@@ -1,0 +1,10 @@
+label wahl_9:
+    prinz "Was tun wir?"
+    menu "Entscheidung 9":
+        "Weitergehen":
+            $ mut += 10
+            jump weg_9
+        "Umkehren" if mut > 9:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 18:
+            pass

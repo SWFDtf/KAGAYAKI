@@ -1,0 +1,5 @@
+label code_5:
+    :: Kode für VN: Beispiel 5 @->{
+    String f = "#version 330 core\n" + "void main() { }\n";
+}<<
+    erzaehler "Nach dem Block 5."

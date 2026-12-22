@@ -1,0 +1,2 @@
+# Deklaration 4
+pub def addiere(a: Int, b: Int) -> Int = a + b

@@ -1,0 +1,37 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_11 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-23 'Einfach  | string.quoted.single.vjava
+2:23-24 [ | string.quoted.single.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:24-25 x | string.quoted.single.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:25-26 ] | string.quoted.single.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:26-31  und  | string.quoted.single.vjava
+2:31-32 { | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:32-33 b | string.quoted.single.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:33-34 } | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:34-39 Marke | string.quoted.single.vjava
+2:39-40 { | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:40-41 / | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:41-42 b | string.quoted.single.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:42-43 } | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:43-44 ' | string.quoted.single.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-26 'Einfach  | string.quoted.single.vjava
+3:26-27 [ | string.quoted.single.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:27-28 x | string.quoted.single.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:28-29 ] | string.quoted.single.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:29-34  und  | string.quoted.single.vjava
+3:34-35 { | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:35-36 b | string.quoted.single.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:36-37 } | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:37-42 Marke | string.quoted.single.vjava
+3:42-43 { | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:43-44 / | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:44-45 b | string.quoted.single.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:45-46 } | string.quoted.single.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:46-47 ' | string.quoted.single.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_12 | entity.name.function.vjava

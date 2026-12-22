@@ -1,0 +1,3 @@
+# Deklaration 12
+async def lade() -> Int:
+    return await hole()

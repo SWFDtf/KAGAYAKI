@@ -1,0 +1,5 @@
+label code_0:
+    :: Kode für VN: Beispiel 0 @->{
+    int x = 1;
+}<<
+    erzaehler "Nach dem Block 0."

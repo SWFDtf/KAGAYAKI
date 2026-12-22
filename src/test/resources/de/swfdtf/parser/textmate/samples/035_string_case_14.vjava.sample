@@ -1,0 +1,4 @@
+label text_14:
+    erzaehler "{a=https://beispiel.de}Link{/a} [url]"
+    $ ergebnis = "{a=https://beispiel.de}Link{/a} [url]"
+    jump text_15

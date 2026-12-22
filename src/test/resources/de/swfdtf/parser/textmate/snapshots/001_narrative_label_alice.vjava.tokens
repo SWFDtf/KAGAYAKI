@@ -1,0 +1,17 @@
+1:0-19 // Dialog mit alice | comment.line.vjava
+2:0-5 label | keyword.control.vjava
+2:6-13 szene_0 | entity.name.function.vjava
+2:13-14 : | keyword.operator.vjava
+3:0-31     scene bg_ort0 with dissolve | 
+3:31-32 ( | keyword.operator.vjava
+3:32-35 0.1 | constant.numeric.vjava
+3:35-36 ) | keyword.operator.vjava
+4:0-27     show alice froh at left | 
+5:0-10     alice  | 
+5:10-57 "Guten Tag, ich bin alice und habe 2 Aufgaben." | string.quoted.double.vjava
+6:0-28     hide alice with dissolve | 
+6:28-29 ( | keyword.operator.vjava
+6:29-32 0.3 | constant.numeric.vjava
+6:32-33 ) | keyword.operator.vjava
+7:4-8 jump | keyword.control.vjava
+7:9-16 szene_1 | entity.name.function.vjava

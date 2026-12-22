@@ -1,0 +1,7 @@
+// Dialog mit bob
+label szene_1:
+    scene bg_ort1 with dissolve(0.2)
+    show bob froh at left
+    bob "Guten Tag, ich bin bob und habe 3 Aufgaben."
+    hide bob with dissolve(0.3)
+    jump szene_2

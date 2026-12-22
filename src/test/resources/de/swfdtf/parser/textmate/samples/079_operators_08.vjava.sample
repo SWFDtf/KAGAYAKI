@@ -1,0 +1,3 @@
+label rechnen_8:
+    $ i = ~a & b | c ^ d
+    erzaehler "Ergebnis: [a]"

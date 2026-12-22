@@ -1,0 +1,2 @@
+# Deklaration 6
+pub record Punkt(x: Float, y: Float)

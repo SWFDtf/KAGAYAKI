@@ -1,0 +1,4 @@
+label text_19:
+    erzaehler "[a][b][c] direkt hintereinander {w}{p}{nw}"
+    $ ergebnis = "[a][b][c] direkt hintereinander {w}{p}{nw}"
+    jump text_20

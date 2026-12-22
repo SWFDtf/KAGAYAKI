@@ -1,0 +1,7 @@
+// Dialog mit nixe
+label szene_4:
+    scene bg_ort4 with dissolve(0.5)
+    show nixe froh at left
+    nixe "Guten Tag, ich bin nixe und habe 6 Aufgaben."
+    hide nixe with dissolve(0.3)
+    jump szene_5

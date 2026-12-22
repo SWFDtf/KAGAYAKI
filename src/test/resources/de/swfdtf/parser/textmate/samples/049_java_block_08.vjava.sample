@@ -1,0 +1,5 @@
+label code_8:
+    :: Kode für VN: Beispiel 8 @->{
+    for (int i = 0; i < 3; i++) { state.put("i", i); }
+}<<
+    erzaehler "Nach dem Block 8."

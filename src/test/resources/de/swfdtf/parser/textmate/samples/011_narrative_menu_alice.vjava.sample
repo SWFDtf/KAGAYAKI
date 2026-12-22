@@ -1,0 +1,10 @@
+label wahl_0:
+    alice "Was tun wir?"
+    menu "Entscheidung 0":
+        "Weitergehen":
+            $ mut += 1
+            jump weg_0
+        "Umkehren" if mut > 0:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 0:
+            pass

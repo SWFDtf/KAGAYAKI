@@ -1,0 +1,47 @@
+1:0-5 label | keyword.control.vjava
+1:6-12 text_4 | entity.name.function.vjava
+1:12-13 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-24 "Dreifach  | string.quoted.double.vjava
+2:24-25 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:25-26 f | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:26-27 ( | string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+2:27-30 "a  | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+2:30-31 [ | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:31-32 g | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:32-33 ( | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+2:33-36 "b  | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+2:36-37 [ | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:37-38 h | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:38-39 ] | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:39-40 " | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+2:40-41 ) | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+2:41-42 ] | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:42-43 " | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+2:43-44 ) | string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+2:44-45 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:45-51  ende" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-27 "Dreifach  | string.quoted.double.vjava
+3:27-28 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:28-29 f | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:29-30 ( | string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+3:30-33 "a  | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+3:33-34 [ | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:34-35 g | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:35-36 ( | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+3:36-39 "b  | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+3:39-40 [ | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:40-41 h | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:41-42 ] | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:42-43 " | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+3:43-44 ) | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+3:44-45 ] | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:45-46 " | string.quoted.double.vjava meta.interpolation.vjava string.quoted.double.vjava
+3:46-47 ) | string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+3:47-48 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:48-54  ende" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-15 text_5 | entity.name.function.vjava

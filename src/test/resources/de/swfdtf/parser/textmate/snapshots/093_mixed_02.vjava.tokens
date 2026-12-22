@@ -1,0 +1,21 @@
+1:0-5 label | keyword.control.vjava
+1:6-8 m3 | entity.name.function.vjava
+1:8-9 : | keyword.operator.vjava
+2:4-9 while | keyword.control.vjava
+2:9-17  hunger  | 
+2:17-18 < | keyword.operator.vjava
+2:19-21 10 | constant.numeric.vjava
+2:21-22 : | keyword.operator.vjava
+3:8-9 $ | keyword.operator.vjava
+3:9-17  hunger  | 
+3:17-19 += | keyword.operator.vjava
+3:20-21 1 | constant.numeric.vjava
+4:8-14 "Noch  | string.quoted.double.vjava
+4:14-15 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+4:15-17 10 | string.quoted.double.vjava meta.interpolation.vjava constant.numeric.vjava
+4:17-18   | string.quoted.double.vjava meta.interpolation.vjava
+4:18-19 - | string.quoted.double.vjava meta.interpolation.vjava keyword.operator.vjava
+4:19-20   | string.quoted.double.vjava meta.interpolation.vjava
+4:20-26 hunger | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+4:26-27 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+4:27-36  Runden." | string.quoted.double.vjava

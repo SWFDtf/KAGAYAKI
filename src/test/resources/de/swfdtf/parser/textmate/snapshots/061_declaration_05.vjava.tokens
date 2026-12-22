@@ -1,0 +1,27 @@
+1:0-15 # Deklaration 5 | comment.line.vjava
+2:0-3 def | keyword.control.vjava
+2:4-13 fakultaet | entity.name.function.vjava
+2:13-14 ( | keyword.operator.vjava
+2:14-15 n | 
+2:15-16 : | keyword.operator.vjava
+2:16-20  Int | 
+2:20-21 ) | keyword.operator.vjava
+2:22-24 -> | keyword.operator.vjava
+2:24-28  Int | 
+2:28-29 : | keyword.operator.vjava
+3:4-6 if | keyword.control.vjava
+3:6-9  n  | 
+3:9-10 < | keyword.operator.vjava
+3:11-12 2 | constant.numeric.vjava
+3:12-13 : | keyword.operator.vjava
+4:8-14 return | keyword.control.vjava
+4:15-16 1 | constant.numeric.vjava
+5:4-10 return | keyword.control.vjava
+5:10-13  n  | 
+5:13-14 * | keyword.operator.vjava
+5:14-24  fakultaet | 
+5:24-25 ( | keyword.operator.vjava
+5:25-27 n  | 
+5:27-28 - | keyword.operator.vjava
+5:29-30 1 | constant.numeric.vjava
+5:30-31 ) | keyword.operator.vjava

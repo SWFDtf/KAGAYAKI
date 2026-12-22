@@ -1,0 +1,34 @@
+1:0-5 label | keyword.control.vjava
+1:6-12 wahl_6 | entity.name.function.vjava
+1:12-13 : | keyword.operator.vjava
+2:0-9     hexe  | 
+2:9-23 "Was tun wir?" | string.quoted.double.vjava
+3:4-8 menu | keyword.control.vjava
+3:9-25 "Entscheidung 6" | string.quoted.double.vjava
+3:25-26 : | keyword.operator.vjava
+4:8-21 "Weitergehen" | string.quoted.double.vjava
+4:21-22 : | keyword.operator.vjava
+5:12-13 $ | keyword.operator.vjava
+5:13-18  mut  | 
+5:18-20 += | keyword.operator.vjava
+5:21-22 7 | constant.numeric.vjava
+6:12-16 jump | keyword.control.vjava
+6:17-22 weg_6 | entity.name.function.vjava
+7:8-18 "Umkehren" | string.quoted.double.vjava
+7:19-21 if | keyword.control.vjava
+7:21-26  mut  | 
+7:26-27 > | keyword.operator.vjava
+7:28-29 6 | constant.numeric.vjava
+7:29-30 : | keyword.operator.vjava
+8:12-13 $ | keyword.operator.vjava
+8:13-18  mut  | 
+8:18-20 -= | keyword.operator.vjava
+8:21-22 1 | constant.numeric.vjava
+9:8-16 "Rasten" | string.quoted.double.vjava
+9:16-26  disabled  | 
+9:26-28 if | keyword.control.vjava
+9:28-36  hunger  | 
+9:36-38 >= | keyword.operator.vjava
+9:39-41 12 | constant.numeric.vjava
+9:41-42 : | keyword.operator.vjava
+10:0-16             pass | 

@@ -37,7 +37,7 @@ class StorefrontServiceTest {
     }
 
     private static SimulatedStoreSdkBridge bridge(StorefrontKind kind) {
-        return new SimulatedStoreSdkBridge(kind, kind.name().toLowerCase() + "-user-42",
+        return new SimulatedStoreSdkBridge(kind, kind.name().toLowerCase(java.util.Locale.ROOT) + "-user-42",
                 Set.copyOf(IDS.get(kind).values()));
     }
 
@@ -48,7 +48,7 @@ class StorefrontServiceTest {
             StorefrontService store = StorefrontServices.select(List.of(sdk), IDS, work.resolve(kind.name()), "local");
             assertInstanceOf(SdkStorefrontService.class, store);
             assertEquals(kind, store.kind());
-            assertEquals(kind.name().toLowerCase() + "-user-42", store.userId());
+            assertEquals(kind.name().toLowerCase(java.util.Locale.ROOT) + "-user-42", store.userId());
 
             assertTrue(onFinalBossDefeated(store), kind + ": neu freigeschaltet");
             assertFalse(onFinalBossDefeated(store), kind + ": idempotent");

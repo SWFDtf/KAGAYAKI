@@ -1,0 +1,24 @@
+1:0-5 label | keyword.control.vjava
+1:6-15 rechnen_9 | entity.name.function.vjava
+1:15-16 : | keyword.operator.vjava
+2:4-5 $ | keyword.operator.vjava
+2:5-8  k  | 
+2:8-9 = | keyword.operator.vjava
+2:9-15  liste | 
+2:15-16 [ | keyword.operator.vjava
+2:16-17 0 | constant.numeric.vjava
+2:17-19 ]. | keyword.operator.vjava
+2:19-23 feld | 
+2:23-24 . | keyword.operator.vjava
+2:24-36 untermethode | 
+2:36-37 ( | keyword.operator.vjava
+2:37-38 1 | constant.numeric.vjava
+2:38-39 , | keyword.operator.vjava
+2:40-41 2 | constant.numeric.vjava
+2:41-42 ) | keyword.operator.vjava
+3:0-14     erzaehler  | 
+3:14-25 "Ergebnis:  | string.quoted.double.vjava
+3:25-26 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:26-27 a | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:27-28 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:28-29 " | string.quoted.double.vjava

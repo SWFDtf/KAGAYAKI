@@ -1,0 +1,4 @@
+label text_11:
+    erzaehler 'Einfach [x] und {b}Marke{/b}'
+    $ ergebnis = 'Einfach [x] und {b}Marke{/b}'
+    jump text_12

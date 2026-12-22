@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -294,12 +295,12 @@ public final class DependencyCveAudit {
             }
             Result result = audit(components, mirror, suppressions, DEFAULT_THRESHOLD, today);
             for (Finding f : result.failing()) {
-                out.printf("FEHLER %s (CVSS %.1f) in %s ohne Suppression%n", f.cve(), f.cvss(), f.purl());
+                out.printf(Locale.ROOT, "FEHLER %s (CVSS %.1f) in %s ohne Suppression%n", f.cve(), f.cvss(), f.purl());
             }
             for (Finding f : result.suppressed()) {
-                out.printf("unterdrückt %s (CVSS %.1f) in %s%n", f.cve(), f.cvss(), f.purl());
+                out.printf(Locale.ROOT, "unterdrückt %s (CVSS %.1f) in %s%n", f.cve(), f.cvss(), f.purl());
             }
-            out.printf("%d Komponenten geprüft, %d Treffer ab CVSS %.1f ungedeckt%n", result.checked(),
+            out.printf(Locale.ROOT, "%d Komponenten geprüft, %d Treffer ab CVSS %.1f ungedeckt%n", result.checked(),
                     result.failing().size(), DEFAULT_THRESHOLD);
             return result.passed() ? 0 : 2;
         } catch (IOException | RuntimeException e) {

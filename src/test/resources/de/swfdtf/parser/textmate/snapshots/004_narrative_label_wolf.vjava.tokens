@@ -1,0 +1,17 @@
+1:0-18 // Dialog mit wolf | comment.line.vjava
+2:0-5 label | keyword.control.vjava
+2:6-13 szene_3 | entity.name.function.vjava
+2:13-14 : | keyword.operator.vjava
+3:0-31     scene bg_ort3 with dissolve | 
+3:31-32 ( | keyword.operator.vjava
+3:32-35 0.4 | constant.numeric.vjava
+3:35-36 ) | keyword.operator.vjava
+4:0-26     show wolf froh at left | 
+5:0-9     wolf  | 
+5:9-55 "Guten Tag, ich bin wolf und habe 5 Aufgaben." | string.quoted.double.vjava
+6:0-27     hide wolf with dissolve | 
+6:27-28 ( | keyword.operator.vjava
+6:28-31 0.3 | constant.numeric.vjava
+6:31-32 ) | keyword.operator.vjava
+7:4-8 jump | keyword.control.vjava
+7:9-16 szene_4 | entity.name.function.vjava

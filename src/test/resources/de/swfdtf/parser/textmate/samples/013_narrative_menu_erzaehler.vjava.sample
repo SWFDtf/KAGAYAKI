@@ -1,0 +1,10 @@
+label wahl_2:
+    erzaehler "Was tun wir?"
+    menu "Entscheidung 2":
+        "Weitergehen":
+            $ mut += 3
+            jump weg_2
+        "Umkehren" if mut > 2:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 4:
+            pass

@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-4 + K-5] core/parser/lsp: Locale, Seitenverhältnis, Modal-Lexer, Fuzzer, LSP-Features, Startbildschirm (#5298, #5299, #5300, #5301, #5303, #5511, #5254–#5260, #5266, #5621d)
+
+* **core**: `AspectRatioPolicy` (#5511, Snapshot über sieben Seitenverhältnisse); Locale-Neutralität im Quelltext (`Locale.ROOT`, Wächter `LocaleNeutralityTest`, Gradle `-PtestLocale`); Startbildschirm `StartupConfig`/`StartupOverlay`/`ResponseSpring` + `tools/StartupScreen` für Studio und Standalone, Konfiguration über den vJava-`startup`-Block (#5621d, Leitlinie `docs/APPLE_STIL_LEITLINIE.md`).
+* **parser**: `ModalLexer` (#5299), `DialogueMarkupParser` (#5300), `DocCommentParser` (#5301), `GrammarFuzzer` (#5303, 1.000.000 Programme ohne Absturz), `TextMateGrammarEmitter` (#5298, 100 Snapshot-Beispiele).
+* **lsp**: `CallHierarchyProvider` (#5254), `TypeHierarchyProvider` (#5255), `StructureRangeProvider` (#5256), `OccurrenceHighlighter` (#5257), `AssetLinkProvider` (#5258), `ColorPresentationProvider` (#5259), `FileOperationHandler` (#5260), `NarrativeLinter` (#5266).
+* Offen/teilweise: `#5297` (tree-sitter-CLI, Node.js, C-Compiler fehlen), `#5302` (Baseline nur lokal, CI-Lauf fehlt), `#5252` (VS-Code/IntelliJ-Abnahme), `#5253` (Studio-Bridge-Verdrahtung), `#5261`–`#5265` (Scheduler, ProgressReporter, Settings, HealthMonitor, Conformance: Klassen und Tests vorhanden, nicht in den Server-Dispatch verdrahtet bzw. keine echten Editor-Aufzeichnungen), `#5502` (tr-Lauf nur durch ein Last-Flake rot, wird nach dem Gate erneut gelaufen).
+* Grenzen: `#5298` nutzt eine eigene Mini-TextMate-Engine in Java statt vscode-textmate; `#5266` ist nicht in `publishDiagnostics` verdrahtet; `#5621d` zeigt im 3D-Modus keinen Startbildschirm, OS-Reduced-Motion ist nicht angebunden.
+
+---
+
 ## [Kapitel-22/23-Welle K-3] core/parser: @platform, Varianten, Auflösungsskalierung, Plattform-Config, Zeitquelle (#5461, #5462, #5480, #5484, #5500)
 
 * **core**: `PlatformBlockFilter` + `VJavaParser.parse(Path, String, String targetId)` (für `web-wasm32` enthält der Bytecode keine Desktop-only-Anweisungen), `VariantResolver` (`@mobile`/`@web`), `DynamicResolutionScaler` (GPU-Test: 13,5–14,3 ms bei Faktor 0,90–0,94), `PlatformConfigMerger`, `JumpSafeClock`; außerdem `IdleFrameThrottler` (GPU-Zeit ca. 99 % niedriger), `ShaderDialectTranslator`, `PrecisionQualifierInjector`, `TextureBudgetPolicy`, `StateHashDivergence`, `ScriptTextNormalizer`.

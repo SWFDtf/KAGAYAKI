@@ -1,0 +1,3 @@
+label m2:
+    play music "assets/audio/theme.ogg" fadein 1.0 volume 0.8
+    scene bg_wald with wipeleft(0.7)

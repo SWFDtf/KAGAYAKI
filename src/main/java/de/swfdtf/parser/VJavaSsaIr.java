@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -563,7 +564,7 @@ public final class VJavaSsaIr {
                     }
                 }
                 for (Value v : b.instructions) {
-                    sb.append("  v").append(v.id).append(" = ").append(v.kind.name().toLowerCase());
+                    sb.append("  v").append(v.id).append(" = ").append(v.kind.name().toLowerCase(Locale.ROOT));
                     if (v.op != null) {
                         sb.append(' ').append(v.op);
                     }

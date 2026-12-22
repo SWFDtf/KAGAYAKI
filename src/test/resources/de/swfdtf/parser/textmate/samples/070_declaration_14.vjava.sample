@@ -1,0 +1,5 @@
+# Deklaration 14
+def klassifiziere(x: Float) -> Int:
+    match x:
+        case 0.0: return 0
+        default: return 1

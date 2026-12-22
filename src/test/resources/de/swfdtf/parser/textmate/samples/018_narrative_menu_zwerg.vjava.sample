@@ -1,0 +1,10 @@
+label wahl_7:
+    zwerg "Was tun wir?"
+    menu "Entscheidung 7":
+        "Weitergehen":
+            $ mut += 8
+            jump weg_7
+        "Umkehren" if mut > 7:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 14:
+            pass

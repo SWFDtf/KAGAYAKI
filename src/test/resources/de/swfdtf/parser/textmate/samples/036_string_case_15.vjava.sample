@@ -1,0 +1,4 @@
+label text_15:
+    erzaehler "{wave}Welle{/wave}{jitter}Zittern{/jitter}{shake}Beben{/shake}"
+    $ ergebnis = "{wave}Welle{/wave}{jitter}Zittern{/jitter}{shake}Beben{/shake}"
+    jump text_16

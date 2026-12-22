@@ -1,0 +1,17 @@
+1:0-17 // Dialog mit bob | comment.line.vjava
+2:0-5 label | keyword.control.vjava
+2:6-13 szene_1 | entity.name.function.vjava
+2:13-14 : | keyword.operator.vjava
+3:0-31     scene bg_ort1 with dissolve | 
+3:31-32 ( | keyword.operator.vjava
+3:32-35 0.2 | constant.numeric.vjava
+3:35-36 ) | keyword.operator.vjava
+4:0-25     show bob froh at left | 
+5:0-8     bob  | 
+5:8-53 "Guten Tag, ich bin bob und habe 3 Aufgaben." | string.quoted.double.vjava
+6:0-26     hide bob with dissolve | 
+6:26-27 ( | keyword.operator.vjava
+6:27-30 0.3 | constant.numeric.vjava
+6:30-31 ) | keyword.operator.vjava
+7:4-8 jump | keyword.control.vjava
+7:9-16 szene_2 | entity.name.function.vjava

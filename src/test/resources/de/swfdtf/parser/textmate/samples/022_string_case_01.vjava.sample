@@ -1,0 +1,4 @@
+label text_1:
+    erzaehler "Du hast [gold] Taler und [items[0]] Items."
+    $ ergebnis = "Du hast [gold] Taler und [items[0]] Items."
+    jump text_2

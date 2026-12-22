@@ -1,0 +1,4 @@
+label m3:
+    while hunger < 10:
+        $ hunger += 1
+        "Noch [10 - hunger] Runden."

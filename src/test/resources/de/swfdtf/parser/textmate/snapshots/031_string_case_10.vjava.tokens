@@ -1,0 +1,19 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_10 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-25 "Anführung  | string.quoted.double.vjava
+2:25-27 \\" | string.quoted.double.vjava constant.character.escape.vjava
+2:27-40  im Text und  | string.quoted.double.vjava
+2:40-42 \\\\ | string.quoted.double.vjava constant.character.escape.vjava
+2:42-53  Backslash" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-28 "Anführung  | string.quoted.double.vjava
+3:28-30 \\" | string.quoted.double.vjava constant.character.escape.vjava
+3:30-43  im Text und  | string.quoted.double.vjava
+3:43-45 \\\\ | string.quoted.double.vjava constant.character.escape.vjava
+3:45-56  Backslash" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_11 | entity.name.function.vjava

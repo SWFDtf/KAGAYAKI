@@ -15,6 +15,7 @@ import de.swfdtf.core.InputManager;
 import de.swfdtf.core.MultiClientLauncher;
 import de.swfdtf.core.PluginRegistry;
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.core.StartupOverlay;
 import de.swfdtf.core.StudioBridge;
 import de.swfdtf.graphics.ColorBlindnessFilter;
 import de.swfdtf.graphics.FontManager;
@@ -115,6 +116,7 @@ public final class StudioWindowController implements StudioBridge {
     private boolean glReady = false;
 
     private RenderPipeline2D studioPipeline;
+    private StartupOverlay startupOverlay;
     private InputManager studioInput;
     private FontManager fontManager;
     private TextureManager textureManager;
@@ -798,12 +800,20 @@ public final class StudioWindowController implements StudioBridge {
     }
 
     @Override
+    public void attachStartupOverlay(StartupOverlay overlay) {
+        this.startupOverlay = overlay;
+    }
+
+    @Override
     public void render(int windowWidth, int windowHeight) {
         if (!glReady || studioPipeline == null || windowWidth <= 0 || windowHeight <= 0) {
             return;
         }
         studioPipeline.beginFrame(windowWidth, windowHeight);
         studioScreenManager.render(studioPipeline, fontManager, textureManager, elapsedSeconds);
+        if (startupOverlay != null && startupOverlay.isActive()) {
+            startupOverlay.render(studioPipeline, fontManager, textureManager);
+        }
         studioPipeline.endFrame();
         updateStudioInputViewport(windowWidth, windowHeight);
     }

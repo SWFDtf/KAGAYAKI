@@ -1,0 +1,4 @@
+label text_2:
+    erzaehler "Tiefe [a[b[c]]] Indizes"
+    $ ergebnis = "Tiefe [a[b[c]]] Indizes"
+    jump text_3

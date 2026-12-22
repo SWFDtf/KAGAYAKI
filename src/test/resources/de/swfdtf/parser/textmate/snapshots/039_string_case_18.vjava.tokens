@@ -1,0 +1,29 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_18 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-62 "{n, plural, one {# Apfel} other {# Äpfel}} und  | string.quoted.double.vjava
+2:62-63 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:63-64 b | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:64-65 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:65-69 fett | string.quoted.double.vjava
+2:69-70 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:70-71 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:71-72 b | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:72-73 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:73-74 " | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-65 "{n, plural, one {# Apfel} other {# Äpfel}} und  | string.quoted.double.vjava
+3:65-66 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:66-67 b | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:67-68 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:68-72 fett | string.quoted.double.vjava
+3:72-73 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:73-74 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:74-75 b | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:75-76 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:76-77 " | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_19 | entity.name.function.vjava

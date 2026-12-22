@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -271,6 +272,7 @@ public final class RuntimeWatchdog implements AutoCloseable {
                 if (silentNanos >= hangThresholdNanos && isCooldownElapsed(entry.lastHangDumpNanos, nowNanos)) {
                     entry.lastHangDumpNanos = nowNanos;
                     String summary = String.format(
+                            Locale.ROOT,
                             "Thread '%s' (%s, id=%d) hängt seit %.2f s ohne Heartbeat",
                             entry.role,
                             entry.thread.getName(),
@@ -377,7 +379,7 @@ public final class RuntimeWatchdog implements AutoCloseable {
         try {
             Files.createDirectories(dumpDirectory);
             long seq = dumpSequence.incrementAndGet();
-            String fileName = "watchdog-" + kind.name().toLowerCase()
+            String fileName = "watchdog-" + kind.name().toLowerCase(Locale.ROOT)
                     + "-" + FILE_TIMESTAMP.format(timestamp) + "-" + seq + ".txt";
             Path target = dumpDirectory.resolve(fileName);
             Files.writeString(target, dumpText, StandardCharsets.UTF_8);
@@ -408,7 +410,7 @@ public final class RuntimeWatchdog implements AutoCloseable {
                     .append(" -> ").append(entry.thread.getName())
                     .append(" (id=").append(entry.thread.threadId())
                     .append(", alive=").append(entry.thread.isAlive())
-                    .append(", silent=").append(String.format("%.3f s", silentSec))
+                    .append(", silent=").append(String.format(Locale.ROOT, "%.3f s", silentSec))
                     .append(")\n");
         }
         sb.append('\n');

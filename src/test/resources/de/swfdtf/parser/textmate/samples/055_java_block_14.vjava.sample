@@ -1,0 +1,5 @@
+label code_14:
+    :: Kode für VN: Beispiel 14 @->{
+    if (a > b) { return; } else { throw new IllegalStateException("fehler"); }
+}<<
+    erzaehler "Nach dem Block 14."

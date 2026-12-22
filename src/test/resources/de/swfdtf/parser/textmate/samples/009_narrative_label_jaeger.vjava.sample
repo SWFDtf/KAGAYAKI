@@ -1,0 +1,7 @@
+// Dialog mit jaeger
+label szene_8:
+    scene bg_ort8 with dissolve(0.9)
+    show jaeger froh at left
+    jaeger "Guten Tag, ich bin jaeger und habe 10 Aufgaben."
+    hide jaeger with dissolve(0.3)
+    jump szene_9

@@ -1,0 +1,7 @@
+// Dialog mit wolf
+label szene_3:
+    scene bg_ort3 with dissolve(0.4)
+    show wolf froh at left
+    wolf "Guten Tag, ich bin wolf und habe 5 Aufgaben."
+    hide wolf with dissolve(0.3)
+    jump szene_4

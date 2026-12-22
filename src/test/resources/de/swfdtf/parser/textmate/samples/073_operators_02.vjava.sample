@@ -1,0 +1,3 @@
+label rechnen_2:
+    $ c = a != 7 and not b
+    erzaehler "Ergebnis: [a]"

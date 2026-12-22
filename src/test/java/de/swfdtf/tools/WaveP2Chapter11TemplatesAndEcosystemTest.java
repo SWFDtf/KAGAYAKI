@@ -39,7 +39,7 @@ class WaveP2Chapter11TemplatesAndEcosystemTest {
             throws Exception {
         long t0 = System.nanoTime();
         Path projectDir = ProjectTemplateGenerator.generate(
-                tempDir.resolve(type.name().toLowerCase()),
+                tempDir.resolve(type.name().toLowerCase(java.util.Locale.ROOT)),
                 "Test " + type.name(),
                 "QA Bot",
                 "2D",

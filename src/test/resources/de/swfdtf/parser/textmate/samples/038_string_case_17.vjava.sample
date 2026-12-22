@@ -1,0 +1,4 @@
+label text_17:
+    erzaehler "Unicode: Größe [wert] — äöüß € 日本語"
+    $ ergebnis = "Unicode: Größe [wert] — äöüß € 日本語"
+    jump text_18

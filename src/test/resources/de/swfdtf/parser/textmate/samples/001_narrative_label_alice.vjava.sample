@@ -1,0 +1,7 @@
+// Dialog mit alice
+label szene_0:
+    scene bg_ort0 with dissolve(0.1)
+    show alice froh at left
+    alice "Guten Tag, ich bin alice und habe 2 Aufgaben."
+    hide alice with dissolve(0.3)
+    jump szene_1

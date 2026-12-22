@@ -1,0 +1,13 @@
+1:0-5 label | keyword.control.vjava
+1:6-8 m2 | entity.name.function.vjava
+1:8-9 : | keyword.operator.vjava
+2:0-15     play music  | 
+2:15-39 "assets/audio/theme.ogg" | string.quoted.double.vjava
+2:39-47  fadein  | 
+2:47-50 1.0 | constant.numeric.vjava
+2:50-58  volume  | 
+2:58-61 0.8 | constant.numeric.vjava
+3:0-31     scene bg_wald with wipeleft | 
+3:31-32 ( | keyword.operator.vjava
+3:32-35 0.7 | constant.numeric.vjava
+3:35-36 ) | keyword.operator.vjava

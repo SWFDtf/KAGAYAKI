@@ -1,0 +1,5 @@
+label code_13:
+    :: Kode für VN: Beispiel 13 @->{
+    double d = 1.5e3; long l = 0xFFL;
+}<<
+    erzaehler "Nach dem Block 13."

@@ -1,0 +1,10 @@
+label wahl_4:
+    nixe "Was tun wir?"
+    menu "Entscheidung 4":
+        "Weitergehen":
+            $ mut += 5
+            jump weg_4
+        "Umkehren" if mut > 4:
+            $ mut -= 1
+        "Rasten" disabled if hunger >= 8:
+            pass

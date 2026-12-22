@@ -1,0 +1,61 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_15 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-15 " | string.quoted.double.vjava
+2:15-16 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:16-20 wave | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:20-21 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:21-26 Welle | string.quoted.double.vjava
+2:26-27 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:27-28 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:28-32 wave | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:32-33 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:33-34 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:34-40 jitter | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:40-41 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:41-48 Zittern | string.quoted.double.vjava
+2:48-49 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:49-50 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:50-56 jitter | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:56-57 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:57-58 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:58-63 shake | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:63-64 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:64-69 Beben | string.quoted.double.vjava
+2:69-70 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:70-71 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+2:71-76 shake | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:76-77 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:77-78 " | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-18 " | string.quoted.double.vjava
+3:18-19 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:19-23 wave | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:23-24 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:24-29 Welle | string.quoted.double.vjava
+3:29-30 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:30-31 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:31-35 wave | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:35-36 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:36-37 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:37-43 jitter | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:43-44 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:44-51 Zittern | string.quoted.double.vjava
+3:51-52 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:52-53 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:53-59 jitter | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:59-60 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:60-61 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:61-66 shake | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:66-67 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:67-72 Beben | string.quoted.double.vjava
+3:72-73 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:73-74 / | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.closing.vjava
+3:74-79 shake | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:79-80 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:80-81 " | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_16 | entity.name.function.vjava

@@ -1,0 +1,3 @@
+label rechnen_5:
+    $ f = (a, b) => a * b
+    erzaehler "Ergebnis: [a]"

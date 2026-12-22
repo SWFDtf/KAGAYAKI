@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
@@ -165,7 +166,7 @@ final class IndexPersistence {
         String key = root.toAbsolutePath().normalize().toString();
         StringBuilder hex = new StringBuilder();
         for (byte b : sha256(key.getBytes(StandardCharsets.UTF_8))) {
-            hex.append(String.format("%02x", b));
+            hex.append(String.format(Locale.ROOT, "%02x", b));
         }
         return baseDir.resolve(hex.substring(0, 32) + ".kidx");
     }

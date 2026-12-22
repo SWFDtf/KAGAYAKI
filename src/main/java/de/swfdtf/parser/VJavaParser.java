@@ -292,6 +292,7 @@ public final class VJavaParser {
                             case "default" -> defaultVariables.add(parseDefaultVar(token));
                             case "config" -> configValues.putAll(parseConfigBlock(token));
                             case "theme" -> configValues.putAll(parseThemeBlock(token));
+                            case "startup" -> configValues.putAll(parseStartupBlock(token));
                             case "include" -> includes.add(parseIncludeDirective(token));
                             case "image" -> images.add(parseImageDef(token));
                             case "layeredimage" -> layeredImages.add(parseLayeredImageDef(token));
@@ -529,6 +530,20 @@ public final class VJavaParser {
             }
             result.put(prefix + key, value);
         });
+        return result;
+    }
+
+    /**
+     * Parst {@code startup:} ({@code #5621d}) zu Konfigurationseinträgen {@code startup.<schlüssel>}, die
+     * {@code de.swfdtf.core.StartupConfig} liest (Logo, Titel, Hintergrund, Mindestdauer, Ladebalken, Überspringen).
+     */
+    private Map<String, String> parseStartupBlock(Token token) {
+        String headerRest = stripRequiredColon(stripKeywordSafe(token.text(), "startup"), token);
+        if (!headerRest.isEmpty()) {
+            throw error(token, "Unexpected header text after 'startup:': " + headerRest);
+        }
+        Map<String, String> result = new LinkedHashMap<>();
+        parseConfigEntries(token).forEach((key, value) -> result.put("startup." + key, value));
         return result;
     }
 

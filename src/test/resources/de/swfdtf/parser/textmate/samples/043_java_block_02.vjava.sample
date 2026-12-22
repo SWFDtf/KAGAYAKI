@@ -1,0 +1,5 @@
+label code_2:
+    :: Kode für VN: Beispiel 2 @->{
+    /* Kommentar */ int y = 2;
+}<<
+    erzaehler "Nach dem Block 2."

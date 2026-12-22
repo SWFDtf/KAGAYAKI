@@ -1,0 +1,4 @@
+label text_6:
+    erzaehler "{color=#f00}Rot{/color} {size=24}Groß{/size}"
+    $ ergebnis = "{color=#f00}Rot{/color} {size=24}Groß{/size}"
+    jump text_7

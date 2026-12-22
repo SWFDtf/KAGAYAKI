@@ -1,0 +1,5 @@
+label code_1:
+    :: Kode für VN: Beispiel 1 @->{
+    String s = "}<"; // Fast-Ende }<
+}<<
+    erzaehler "Nach dem Block 1."

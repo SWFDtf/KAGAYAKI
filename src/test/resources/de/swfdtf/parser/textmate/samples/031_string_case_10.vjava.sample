@@ -1,0 +1,4 @@
+label text_10:
+    erzaehler "Anführung \" im Text und \\ Backslash"
+    $ ergebnis = "Anführung \" im Text und \\ Backslash"
+    jump text_11

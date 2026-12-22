@@ -1,0 +1,3 @@
+label m4:
+    repeat 3:
+        wolf "{shake}Grr{/shake}"

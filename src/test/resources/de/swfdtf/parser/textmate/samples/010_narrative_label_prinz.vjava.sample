@@ -1,0 +1,7 @@
+// Dialog mit prinz
+label szene_9:
+    scene bg_ort9 with dissolve(0.10)
+    show prinz froh at left
+    prinz "Guten Tag, ich bin prinz und habe 11 Aufgaben."
+    hide prinz with dissolve(0.3)
+    jump szene_10

@@ -1,0 +1,4 @@
+label text_13:
+    erzaehler "Index [liste[i + 1]] und [liste["schlüssel"]]"
+    $ ergebnis = "Index [liste[i + 1]] und [liste["schlüssel"]]"
+    jump text_14

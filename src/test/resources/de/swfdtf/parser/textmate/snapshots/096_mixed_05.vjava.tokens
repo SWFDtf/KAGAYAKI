@@ -1,0 +1,6 @@
+1:0-5 label | keyword.control.vjava
+1:6-8 m6 | entity.name.function.vjava
+1:8-9 : | keyword.operator.vjava
+2:4-8 call | keyword.control.vjava
+2:9-22 unterprogramm | entity.name.function.vjava
+3:4-10 return | keyword.control.vjava

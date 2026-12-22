@@ -1,0 +1,4 @@
+label text_7:
+    erzaehler "Warte {w=0.5} dann {nod} weiter {p}"
+    $ ergebnis = "Warte {w=0.5} dann {nod} weiter {p}"
+    jump text_8

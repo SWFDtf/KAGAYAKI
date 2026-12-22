@@ -121,6 +121,11 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `DialogueBeatTokenizer` | `final class` | P1-Welle 12b (`#4247`): Inline-Parser für `[beat Nms]`, `[breath]`, `[overlap ±Nms]`, `[cut]` (`tokenize`, `displayText`); `Result(displayText, beats)` mit `Beat(kind, valueMs, textIndex, sourceStart, sourceEnd)`; `[var]`, `[[`, `[beat abc]` bleiben Text, `\[` escaped. |
 | `RecoveryStrategy` | `final class` | P1-Welle 12b (`#5247`): tokenbasierte Fehlerwiederherstellung für `.vjava` (`recover`): Token-Einfügung für fehlende `)`/`]`/`}` und Blockdoppelpunkte, Panic-Mode (Sync = Anweisungsende) für Strings/Java-Blöcke und überzählige Klammern; eine `Diagnostic` je Ursache, `Result.repaired()` parst im `VJavaCstParser` fehlerfrei. Nicht in den `VJavaCstParser` eingebaut (Vorverarbeitung). |
 | `LineIndex` | `final class` | P1-Welle 12b (`#5248`): Positionstabelle für Byte-Offset (UTF-8) ↔ UTF-16-Offset ↔ `Position(line, column)` (0-basiert); CRLF/LF/CR, Surrogatpaare, bijektiv über alle Zeichengrenzen; `positionAtByte`, `byteOffset`, `positionAtChar`, `charOffset`, `byteToChar`, `charToByte`. |
+| `ModalLexer` (+ `Mode`, `Kind`, `Token`, `LexError`, `Result`) | `final class` / `enum`s / `record`s | Welle K-4 (`#5299`): Lexer mit Modi `CODE`, `STRING`, `INTERPOLATION`, `MARKUP`, `JAVA`, `GLSL`; verschachtelte `[ausdruck]`-Interpolation mit Strings beliebiger Tiefe, Inline-Tags `{name=wert}`, Java-Blöcke (`}<<` in Java-Strings beendet nicht) und GLSL nach `/*glsl*/` bzw. `#version`; verlustfrei (`Result.join()`), Fehler mit Zeile/Spalte. Eigenständig, vom `VJavaLexer` unabhängig. |
+| `DialogueMarkupParser` (+ `Node`, `Text`, `Interpolation`, `Cue`, `Tag`, `Diagnostic`, `Problem`, `Result`) | `final class` / `sealed interface` / `record`s / `enum` | Welle K-4 (`#5300`): parst Inline-Tags in Dialogtexten (`{b}…{/b}`, `{color=#f00}`, `{w=0.5}`, `{nod}`) zu einem Teilbaum; unbalancierte Tags als `Diagnostic` mit Offset, Länge, Zeile und Spalte (`UNCLOSED_TAG` an der öffnenden, `UNEXPECTED_CLOSE` an der schließenden Klammer); `parse(text[, baseLine, baseColumn])`; `{{`/`[[` sind Escapes, ICU-Platzhalter bleiben Text. |
+| `TextMateGrammarEmitter` | `final class` | Welle K-4 (`#5298`): `emit(ungram)` liefert `vjava.tmLanguage.json`; `embedLanguages` ergänzt Interpolation, Inline-Tags, Hex-Farben, Java- (`source.java`) und GLSL-Einbettung (`source.glsl`) und wird von `VJavaGrammarCodegen` aufgerufen. Test-Engine: `TextMateTestTokenizer` (src/test), Beispiele unter `src/test/resources/de/swfdtf/parser/textmate`. |
+| `DocCommentParser` (+ `DocComment`) | `final class` / `record` | Welle K-4 (`#5301`): parst `///`-Zeilen zu Fließtext, `@param`-Einträgen, `@returns` und Querverweisen `[[name]]`; `toMarkdown(linkFor)` setzt aufgelöste Verweise als Links, unbekannte bleiben Text. |
+| `GrammarFuzzer` | `final class` | Welle K-4 (`#5303`): erzeugt vJava-Programme aus den `ebnf`-Regeln der Referenz (`fromEbnf(text)`, `program(seed)`, `ruleNames()`); Ableitung mit Längen- und Tiefengrenze, danach beschädigte Varianten je Seed; reproduzierbar über den Seed. |
 
 ## Öffentliche API-Signaturen
 
@@ -872,3 +877,7 @@ public final class InkJsonTranspiler {                               // #4234
 ## P1-Welle 36 (Agent B): `theme`-Block (`#1842`)
 
 `VJavaParser` akzeptiert top-level `theme <name> [extends <parent>]:` mit Zeilen `--token = wert` und legt sie als `configValues`-Einträge `theme.<name>.<--token|extends>` ab (gelesen von `ui.UiThemeTokenSheet#load`).
+
+## `startup`-Block (`#5621d`)
+
+`VJavaParser` akzeptiert top-level `startup:` mit Zeilen `schluessel = wert` (wie `config`) und legt sie als `configValues`-Einträge `startup.<schlüssel>` ab (gelesen von `core.StartupConfig#fromConfigValues`; Logo, Titel, Untertitel, Hintergrund, `min_duration`, `progress_bar`, `skip_key`, `reduced_motion`, `enabled`). Keine AST-Änderung; `tools.StartupConfigLoader` parst nur die `main.vjava`.

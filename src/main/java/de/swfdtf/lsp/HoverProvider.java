@@ -1,6 +1,7 @@
 package de.swfdtf.lsp;
 
 import com.google.gson.JsonObject;
+import de.swfdtf.parser.DocCommentParser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +49,7 @@ final class HoverProvider {
         StringBuilder md = new StringBuilder("```vjava\n").append(idx.line(d.line()).trim()).append("\n```\n");
         List<String> doc = docLines(idx, d.line());
         if (!doc.isEmpty()) {
-            md.append('\n').append(String.join("\n", doc)).append('\n');
+            md.append('\n').append(DocCommentParser.parse(doc).toMarkdown(this::referenceLink)).append('\n');
         }
         if ("image".equals(d.kind()) && !d.detail().isEmpty()) {
             md.append("\n**Asset:** `").append(d.detail()).append("`\n");
@@ -79,6 +80,22 @@ final class HoverProvider {
             doc.add(0, s.substring(3).strip());
         }
         return doc;
+    }
+
+    /**
+     * Liefert die Link-Adresse eines Querverweises {@code [[name]]}: die erste Deklaration im Projekt, als
+     * Dateiadresse mit Zeilenanker.
+     *
+     * @param name Name des Ziels
+     * @return {@code uri#Lzeile} oder {@code null}, wenn das Ziel unbekannt ist
+     */
+    private String referenceLink(String name) {
+        List<ProjectIndex.DeclSite> sites = index.declarations(name);
+        if (sites.isEmpty()) {
+            return null;
+        }
+        ProjectIndex.DeclSite site = sites.get(0);
+        return site.uri() + "#L" + (site.decl().line() + 1);
     }
 
     private static String fileName(String uri) {

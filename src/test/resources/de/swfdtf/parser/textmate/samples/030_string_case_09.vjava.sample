@@ -1,0 +1,4 @@
+label text_9:
+    erzaehler "Escape [[kein Platzhalter]] und {{keine Marke}}"
+    $ ergebnis = "Escape [[kein Platzhalter]] und {{keine Marke}}"
+    jump text_10

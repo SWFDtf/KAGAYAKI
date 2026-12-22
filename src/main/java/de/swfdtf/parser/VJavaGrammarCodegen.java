@@ -1261,7 +1261,7 @@ public final class VJavaGrammarCodegen {
 
         Map<String, Object> number = new LinkedHashMap<>();
         number.put("name", "constant.numeric.vjava");
-        number.put("match", "\\b[0-9][0-9_]*(\\.[0-9]+)?([eE][+-]?[0-9]+)?\\b");
+        number.put("match", "\\b[0-9][0-9_]*(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
         repository.put("number", number);
 
         List<Object> declarations = new ArrayList<>();
@@ -1315,10 +1315,11 @@ public final class VJavaGrammarCodegen {
         operator.put("match", String.join("|", escapedOps));
         repository.put("operator", operator);
 
-        for (String key : List.of("java_block", "comment", "string", "declaration", "keyword", "constant", "number",
-                "operator")) {
+        for (String key : List.of("java_block", "color", "comment", "string", "declaration", "keyword", "constant",
+                "number", "operator")) {
             patterns.add(Map.of("include", "#" + key));
         }
+        TextMateGrammarEmitter.embedLanguages(repository);
         root.put("patterns", patterns);
         root.put("repository", repository);
         return PRETTY_GSON.toJson(root) + "\n";

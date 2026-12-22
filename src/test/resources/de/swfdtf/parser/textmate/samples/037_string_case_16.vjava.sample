@@ -1,0 +1,4 @@
+label text_16:
+    erzaehler "{image=assets/bild.png} Symbol [[x]]"
+    $ ergebnis = "{image=assets/bild.png} Symbol [[x]]"
+    jump text_17

@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -121,7 +122,7 @@ public final class PluginAndRuntimeLifecycleServices {
             if (raw.permissions() != null) {
                 for (String p : raw.permissions()) {
                     if (p != null && !p.isBlank()) {
-                        perms.add(PluginPermission.valueOf(p.trim().toUpperCase()));
+                        perms.add(PluginPermission.valueOf(p.trim().toUpperCase(Locale.ROOT)));
                     }
                 }
             }
@@ -332,7 +333,8 @@ public final class PluginAndRuntimeLifecycleServices {
          */
         public synchronized void register(PluginCommandHandler handler) {
             Objects.requireNonNull(handler, "handler must not be null");
-            String key = Objects.requireNonNull(handler.prefix(), "prefix must not be null").trim().toLowerCase();
+            String key = Objects.requireNonNull(handler.prefix(), "prefix must not be null")
+                    .trim().toLowerCase(Locale.ROOT);
             if (key.isEmpty()) {
                 throw new IllegalArgumentException("Command prefix must not be blank");
             }
@@ -351,7 +353,7 @@ public final class PluginAndRuntimeLifecycleServices {
             }
             String trimmed = statementLine.trim();
             int sp = trimmed.indexOf(' ');
-            String prefix = (sp > 0 ? trimmed.substring(0, sp) : trimmed).toLowerCase();
+            String prefix = (sp > 0 ? trimmed.substring(0, sp) : trimmed).toLowerCase(Locale.ROOT);
             String args = sp > 0 ? trimmed.substring(sp + 1).trim() : "";
             PluginCommandHandler handler = handlers.get(prefix);
             if (handler == null) {

@@ -1,0 +1,2 @@
+# Deklaration 2
+from spiel.util import hilfe, mehr

@@ -1,0 +1,12 @@
+1:0-16 # Deklaration 10 | comment.line.vjava
+2:0-6 define | keyword.control.vjava
+2:7-8 e | variable.other.definition.vjava
+2:9-10 = | keyword.operator.vjava
+2:10-20  Character | 
+2:20-21 ( | keyword.operator.vjava
+2:21-29 "Eileen" | string.quoted.double.vjava
+2:29-30 , | keyword.operator.vjava
+2:30-36  color | 
+2:36-37 = | keyword.operator.vjava
+2:37-46 "#c8ffc8" | string.quoted.double.vjava
+2:46-47 ) | keyword.operator.vjava

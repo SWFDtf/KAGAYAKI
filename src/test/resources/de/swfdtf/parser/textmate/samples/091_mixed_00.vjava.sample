@@ -1,0 +1,4 @@
+label m1:
+    show eileen happy at center
+    eileen "Ich bin [name]. {b}Hallo{/b}!"
+    $ punkte += [bonus]

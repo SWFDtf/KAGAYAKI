@@ -1,0 +1,3 @@
+label rechnen_7:
+    $ h = a ? b : c
+    erzaehler "Ergebnis: [a]"

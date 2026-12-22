@@ -1,0 +1,7 @@
+// Dialog mit zwerg
+label szene_7:
+    scene bg_ort7 with dissolve(0.8)
+    show zwerg froh at left
+    zwerg "Guten Tag, ich bin zwerg und habe 9 Aufgaben."
+    hide zwerg with dissolve(0.3)
+    jump szene_8

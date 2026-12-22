@@ -1,0 +1,5 @@
+label code_6:
+    :: Kode für VN: Beispiel 6 @->{
+    String g = /*glsl*/ "#version 410 core\nvoid main() {}";
+}<<
+    erzaehler "Nach dem Block 6."

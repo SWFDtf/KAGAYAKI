@@ -1,0 +1,27 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_16 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-15 " | string.quoted.double.vjava
+2:15-16 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+2:16-21 image | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+2:21-22 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+2:22-37 assets/bild.png | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+2:37-38 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+2:38-46  Symbol  | string.quoted.double.vjava
+2:46-48 [[ | string.quoted.double.vjava constant.character.escape.vjava
+2:48-52 x]]" | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-18 " | string.quoted.double.vjava
+3:18-19 { | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.begin.vjava
+3:19-24 image | string.quoted.double.vjava meta.tag.markup.vjava entity.name.tag.vjava
+3:24-25 = | string.quoted.double.vjava meta.tag.markup.vjava punctuation.separator.key-value.vjava
+3:25-40 assets/bild.png | string.quoted.double.vjava meta.tag.markup.vjava string.unquoted.argument.vjava
+3:40-41 } | string.quoted.double.vjava meta.tag.markup.vjava punctuation.definition.tag.end.vjava
+3:41-49  Symbol  | string.quoted.double.vjava
+3:49-51 [[ | string.quoted.double.vjava constant.character.escape.vjava
+3:51-55 x]]" | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_17 | entity.name.function.vjava

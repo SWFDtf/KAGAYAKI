@@ -1,0 +1,47 @@
+1:0-5 label | keyword.control.vjava
+1:6-13 text_13 | entity.name.function.vjava
+1:13-14 : | keyword.operator.vjava
+2:0-14     erzaehler  | 
+2:14-21 "Index  | string.quoted.double.vjava
+2:21-22 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:22-27 liste | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:27-28 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:28-29 i | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava variable.other.interpolated.vjava
+2:29-30   | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:30-31 + | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava keyword.operator.vjava
+2:31-32   | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:32-33 1 | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava constant.numeric.vjava
+2:33-34 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:34-35 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:35-40  und  | string.quoted.double.vjava
+2:40-41 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+2:41-46 liste | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+2:46-47 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:47-58 "schlüssel" | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava string.quoted.double.vjava
+2:58-59 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+2:59-60 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+2:60-61 " | string.quoted.double.vjava
+3:4-5 $ | keyword.operator.vjava
+3:5-15  ergebnis  | 
+3:15-16 = | keyword.operator.vjava
+3:17-24 "Index  | string.quoted.double.vjava
+3:24-25 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:25-30 liste | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:30-31 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:31-32 i | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava variable.other.interpolated.vjava
+3:32-33   | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:33-34 + | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava keyword.operator.vjava
+3:34-35   | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:35-36 1 | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava constant.numeric.vjava
+3:36-37 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:37-38 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:38-43  und  | string.quoted.double.vjava
+3:43-44 [ | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.begin.vjava
+3:44-49 liste | string.quoted.double.vjava meta.interpolation.vjava variable.other.interpolated.vjava
+3:49-50 [ | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:50-61 "schlüssel" | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava string.quoted.double.vjava
+3:61-62 ] | string.quoted.double.vjava meta.interpolation.vjava meta.index.vjava
+3:62-63 ] | string.quoted.double.vjava meta.interpolation.vjava punctuation.section.interpolation.end.vjava
+3:63-64 " | string.quoted.double.vjava
+4:4-8 jump | keyword.control.vjava
+4:9-16 text_14 | entity.name.function.vjava

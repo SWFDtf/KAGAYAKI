@@ -1,0 +1,7 @@
+// Dialog mit hexe
+label szene_6:
+    scene bg_ort6 with dissolve(0.7)
+    show hexe froh at left
+    hexe "Guten Tag, ich bin hexe und habe 8 Aufgaben."
+    hide hexe with dissolve(0.3)
+    jump szene_7

@@ -188,7 +188,7 @@ class AudioImporterTest {
         AudioImporter importer = new AudioImporter(ffmpeg);
         for (AudioImporter.Category category : AudioImporter.Category.values()) {
             ImportResult result = AssetImporter.execute(importer, AssetGuid.newGuid(), source,
-                    settings(category.name().toLowerCase(), "pcm"));
+                    settings(category.name().toLowerCase(java.util.Locale.ROOT), "pcm"));
             assertEquals(category.targetLufs(),
                     lufsOfWav(result.artifacts().get(AudioImporter.ARTIFACT_AUDIO_WAV)), CRITERION_LU);
         }

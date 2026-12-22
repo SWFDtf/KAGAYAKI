@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -215,6 +216,6 @@ public final class BlurHash {
         if (!isValid(hash)) {
             throw new IllegalArgumentException("Ungültiger BlurHash: " + hash);
         }
-        return String.format("#%06x", decode83(hash, 2, 6));
+        return String.format(Locale.ROOT, "#%06x", decode83(hash, 2, 6));
     }
 }

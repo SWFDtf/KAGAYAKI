@@ -1,11 +1,13 @@
 package de.swfdtf.core;
 
+import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.GlfwWindow;
 import de.swfdtf.graphics.IRenderPipeline;
 import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.RenderPipeline3DStub;
 import de.swfdtf.graphics.SceneGraph;
+import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.WindowManager;
 import de.swfdtf.math.Rect2f;
 
@@ -50,6 +52,10 @@ public final class EngineApplication implements AutoCloseable {
     private boolean gameHostInitialized = false;
     private boolean initialized = false;
     private boolean disposed = false;
+    private StartupOverlay startupOverlay;
+    private FontManager startupFonts;
+    private TextureManager startupTextures;
+    private long startupLastNanos;
 
     /**
      * Functional hook for fixed-timestep engine subsystems.
@@ -152,15 +158,27 @@ public final class EngineApplication implements AutoCloseable {
             GlfwWindow gameWindow = windowManager.getGameWindow();
             gameWindow.makeCurrent();
             api.getInput().attachToWindow(gameWindow.getHandle());
+            startupLastNanos = System.nanoTime();
         }
         installPointerBridgeIfAvailable();
 
         switchRenderPipeline(requestedMode);
 
+        // #5621d: erster gerenderter Frame nach der Fenstererzeugung zeigt den Startbildschirm, bevor geladen wird.
+        reportStartupProgress(0.1f);
+        renderStartupFrame();
+
         initializeGameHostIfApplicable();
+        reportStartupProgress(0.7f);
+        renderStartupFrame();
 
         if (config.isStudioMode()) {
             initializeStudioBridgeIfAvailable();
+            if (studioBridge != null && startupOverlay != null) {
+                studioBridge.attachStartupOverlay(startupOverlay);
+            }
+            reportStartupProgress(0.9f);
+            renderStartupFrame();
         }
 
         if (config.projectDir() != null) {
@@ -171,7 +189,91 @@ public final class EngineApplication implements AutoCloseable {
             api.registerService(InputLatencyTracker.class, new InputLatencyTracker());
         }
 
+        reportStartupProgress(1.0f);
+        if (startupOverlay != null) {
+            startupOverlay.markLoadingComplete();
+        }
         initialized = true;
+    }
+
+    /**
+     * Installiert den Startbildschirm ({@code #5621d}); muss vor {@link #initialize()} aufgerufen werden. Er wird
+     * ab dem ersten gerenderten Frame nach der Fenstererzeugung gezeichnet und blockiert weder Simulation noch Eingabe.
+     *
+     * @param overlay Startbildschirm oder {@code null} für keinen
+     */
+    public void setStartupOverlay(StartupOverlay overlay) {
+        this.startupOverlay = overlay;
+    }
+
+    /**
+     * Liefert den installierten Startbildschirm.
+     *
+     * @return Startbildschirm oder {@code null}
+     */
+    public StartupOverlay getStartupOverlay() {
+        return startupOverlay;
+    }
+
+    /** Schreitet den Startbildschirm um die Wanduhrzeit seit dem letzten Aufruf voran und meldet Fortschritt. */
+    private void reportStartupProgress(float fraction) {
+        if (startupOverlay == null || config.headless()) {
+            return;
+        }
+        long now = System.nanoTime();
+        double dt = Math.max(0.0, (now - startupLastNanos) / 1_000_000_000.0);
+        startupLastNanos = now;
+        startupOverlay.update(dt, null);
+        startupOverlay.reportProgress(fraction);
+    }
+
+    /** Zeichnet einen eigenständigen Frame nur mit dem Startbildschirm in das Spielfenster (während des Ladens). */
+    private void renderStartupFrame() {
+        if (startupOverlay == null || !startupOverlay.isActive() || config.headless()
+                || !(activePipeline instanceof RenderPipeline2D pipeline2D) || !pipeline2D.isInitialized()) {
+            return;
+        }
+        GlfwWindow gameWindow = windowManager.getGameWindow();
+        if (gameWindow == null || gameWindow.isDestroyed()) {
+            return;
+        }
+        gameWindow.makeCurrent();
+        gameWindow.pollFramebufferSize();
+        int fbW = gameWindow.getFramebufferWidth();
+        int fbH = gameWindow.getFramebufferHeight();
+        if (fbW <= 0 || fbH <= 0) {
+            return;
+        }
+        pipeline2D.beginFrame(fbW, fbH);
+        drawStartupOverlay(pipeline2D);
+        pipeline2D.endFrame();
+        gameWindow.swapBuffers();
+    }
+
+    private void drawStartupOverlay(RenderPipeline2D pipeline2D) {
+        if (startupOverlay == null || !startupOverlay.isActive()) {
+            return;
+        }
+        if (startupFonts == null) {
+            Path root = config.projectDir() != null
+                    ? config.projectDir().toAbsolutePath().normalize()
+                    : Path.of("").toAbsolutePath();
+            startupFonts = new FontManager(root.resolve("assets/fonts"), true);
+            startupTextures = new TextureManager(api.getLogger(), root);
+            startupTextures.setResourceProvider(resourceProvider);
+        }
+        startupOverlay.render(pipeline2D, startupFonts, startupTextures);
+    }
+
+    /** Gibt die GL-Ressourcen des Startbildschirms frei, sobald er ausgeblendet ist (Spielfenster aktuell). */
+    private void releaseStartupResourcesIfFinished() {
+        if (startupOverlay == null || startupOverlay.isActive() || startupFonts == null) {
+            return;
+        }
+        startupTextures.dispose();
+        startupFonts.dispose();
+        startupTextures = null;
+        startupFonts = null;
     }
 
     /**
@@ -228,6 +330,10 @@ public final class EngineApplication implements AutoCloseable {
             accessibilityBus.pump(input);
         }
         input.completeFrameInput();
+
+        if (startupOverlay != null && startupOverlay.isActive()) {
+            startupOverlay.update(realDeltaSeconds, input);
+        }
 
         if (api.consumeLiveReloadRequested()) {
             if (gameHostInitialized && gameHost != null) {
@@ -295,6 +401,9 @@ public final class EngineApplication implements AutoCloseable {
                 if (gameHostInitialized && gameHost != null) {
                     gameHost.renderUi(api.getClock().getTotalTimeSeconds());
                 }
+                if (activePipeline instanceof RenderPipeline2D overlayPipeline) {
+                    drawStartupOverlay(overlayPipeline);
+                }
                 activePipeline.endFrame();
                 if (activePipeline instanceof RenderPipeline2D p2d) {
                     Rect2f vp = p2d.getLastLetterboxViewport();
@@ -315,6 +424,7 @@ public final class EngineApplication implements AutoCloseable {
                 }
             }
             gameWindow.swapBuffers();
+            releaseStartupResourcesIfFinished();
             InputLatencyTracker latencyTracker = api.getService(InputLatencyTracker.class);
             if (latencyTracker != null) {
                 latencyTracker.markSwapBuffers();
