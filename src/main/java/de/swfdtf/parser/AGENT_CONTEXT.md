@@ -137,6 +137,13 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `ScriptSessionHandoff` | `final class` | `.ksav`-Zustand einer laufenden `ScriptSession` für `core.SessionHandoff` (`#5603`). |
 | `ProjectionalEditorModel` | `final class` | Welle K-29 (`#5411`): Dialoge als Formulare (`Dialogue`), eingerückte Anweisungen als Blöcke (`Logic`), Rest als `Text`; verlustfreier Round-Trip, `save` nur bei parsebarem Ergebnis. |
 | `NeuralSyntaxRepair` | `final class` | Welle K-29 (`#5410`): Ein-Schritt-Reparaturen, geprüft mit `VJavaParser`, gereiht durch ein Trigramm-Modell (nicht neuronal); `Suggestion` (`record`). |
+| `VJavaCognitiveComplexity` | `final class` | `#1167`: kognitive Komplexität je Funktion (`score`, `analyze`), Schwelle `THRESHOLD = 15`, Warnung `HIGH_COGNITIVE_COMPLEXITY`. |
+| `VJavaReloadLoader` | `final class` | `#1131`: `reload(checked, module[, traceEnabled])` lädt jedes Modul in einen eigenen `ClassLoader`; Record `Reloaded(loader, type)`. |
+| `VJavaDocExamples` | `final class` | `#1164`: `extract(file, source)` liest `///`-Beispiele mit ```` ```vjava ````-Fence und `/// expect:`; `check(example)` prüft sie. |
+| `VJavaTraceHooks` | `final class` | `#1170`: Laufzeit-Hook `enter(String)` (JSON-Ereignis) und `drain()`; nur bei aktivem Trace-Flag im Bytecode. |
+| `VJavaMemberCompletion` | `final class` | `#1172`: `complete(source, offset)` liefert Felder und Extensions nach einem Punkt (Probe über den Typchecker). |
+| `VJavaLiterate` | `final class` | `#1165`: `extractModule(markdown)` sammelt `vjava`-Fences; `compile(file, markdown)` übersetzt sie. |
+| `VJavaMermaidExport` | `final class` | `#1168`: `flowchart(fn)` und `stateDiagram(fn)` aus dem SSA-IR (ohne `await`-Zustände). |
 
 ## Öffentliche API-Signaturen
 
@@ -892,20 +899,3 @@ public final class InkJsonTranspiler {                               // #4234
 ## `startup`-Block (`#5621d`)
 
 `VJavaParser` akzeptiert top-level `startup:` mit Zeilen `schluessel = wert` (wie `config`) und legt sie als `configValues`-Einträge `startup.<schlüssel>` ab (gelesen von `core.StartupConfig#fromConfigValues`; Logo, Titel, Untertitel, Hintergrund, `min_duration`, `progress_bar`, `skip_key`, `reduced_motion`, `enabled`). Keine AST-Änderung; `tools.StartupConfigLoader` parst nur die `main.vjava`.
-
-## Ziele #1130–#1172 (Agent A9, Paket parser)
-| Typ | Art | Beschreibung |
-| :--- | :--- | :--- |
-| `VJavaSsaOptimizer` (Erweiterung) | `final class` | `#1130`: Int-Identität `x - x` faltet zu `0` (Float bleibt unverändert, NaN/Inf). |
-| `VJavaCognitiveComplexity` | `final class` | `#1167`: kognitive Komplexität je Funktion (`score(FunctionDecl)`, `analyze(ModuleUnit)`), Schwelle `THRESHOLD = 15`, Warnung `HIGH_COGNITIVE_COMPLEXITY`. |
-| `VJavaDiagnostic.Code.HIGH_COGNITIVE_COMPLEXITY` | Enum-Wert | Warnung für Funktionen über dem Schwellwert (`#1167`). |
-| `VJavaReloadLoader` | `final class` | `#1131`: `reload(checked, module[, traceEnabled])` lädt jedes Modul in einen eigenen `ClassLoader`; Record `Reloaded(loader, type)`. |
-| `VJavaDocExamples` | `final class` | `#1164`: `extract(file, source)` liest `///`-Beispiele (```` ```vjava ````-Fence, `/// expect: …`), `check(example)` prüft sie. |
-| `VJavaTraceHooks` | `final class` | `#1170`: Laufzeit-Hook `enter(String)` (JSON-Ereignis) und `drain()`; nur bei aktivem Trace-Flag im Bytecode. |
-| `VJavaBytecodeEmitter.emit(checked, module, optimize, traceEnabled)` | Überladung | `#1170`: `@trace`-Funktionen erhalten nur mit Flag einen `ldc`/`invokestatic` auf `VJavaTraceHooks.enter`. |
-| `VJavaClassWriter.stringConstant` / `MethodWriter.ldcString` | Methoden | `#1170`: `CONSTANT_String` und `ldc_w` für den Funktionsnamen. |
-| `VJavaCoreParser.ANNOTATIONS` (Erweiterung) | `Set<String>` | `#1170`: `trace` ist zulässige Annotation neben `tailrec`, `inline`, `pure`. |
-| `VJavaMemberCompletion` | `final class` | `#1172`: `complete(source, offset)` liefert Felder und Vec2-artige Extensions nach einem Punkt (Probe über den Typchecker, Cursorzeile wird ausgelassen). |
-| `VJavaLiterate` | `final class` | `#1165`: `extractModule(markdown)` sammelt `vjava`-Fences; `compile(file, markdown)` übersetzt sie. |
-| `VJavaMermaidExport` | `final class` | `#1168`: `flowchart(fn)` und `stateDiagram(fn)` aus dem SSA-IR (ohne `await`-Zustände). |
-| `PrattExpressionParser.declare(String)` | Methode | `#1169`: registriert `infixl|infixr <Präzedenz> <Symbol>`. |

@@ -346,6 +346,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoryDriver` | `final class` | Paketintern: treibt die `ScriptRuntime` von Entscheidung zu Entscheidung. |
 | `StoryPathSampler` | `final class` | Monte-Carlo-Schätzung von End-Häufigkeiten und Pfadlängen (`#5408`). |
 | `SymbolicStoryExecutor` | `final class` | Entscheidungsfolge je erreichbarem Ende per Zustandsraumsuche (`#5409`). |
+| `VdocTestCli` | `final class` | `#1164`: CLI `vdoc-test [Verzeichnis]` prüft die `///`-Beispiele aller `.vjava`-Dateien; `run(root, out)` liefert den Exit-Code. |
 
 ## Öffentliche API-Signaturen
 
@@ -1193,8 +1194,3 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - `BlockScriptBridge` (#5412): Blockmodell, `toScript`/`fromScript`/`run`; keine grafische Oberfläche.
 - `ContextualMtPipeline` (#5413): `translate(project, language)` über `AiProviderRegistry`, Glossar/Markup per Platzhalter, Unsicher-Markierungen.
 - `BootstrappedCompiler` (#5415): lexikalische Stufe in vJava (Ressource `bootstrap_scanner.vjava`), dreistufiger Bootstrap.
-
-## Ziel #1164 (Agent A9, Paket tools)
-| Typ | Art | Beschreibung |
-| :--- | :--- | :--- |
-| `VdocTestCli` | `final class` | CLI `vdoc-test [Verzeichnis]`: prüft alle `///`-Beispiele der `.vjava`-Dateien und meldet `<Datei>:<Zeile>: vdoc-test: <Grund>`; `run(root, out)` liefert den Exit-Code. |
