@@ -96,6 +96,8 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `OrientedBox3D` | `record` | PCA-OBB über exakte Flächen-Momente der Hülle; Nebenachsen bei quadratischem Querschnitt entartet (`#1747`). |
 | `RayShapes3D` | `final class` | Strahl-Kapsel (analytisch), Strahl-Torus (Quartik über Kritikpunkt-Bisektion) und Abstand zum Segment (`#1786`). |
 | `SphereDistribution` | `final class` | Fibonacci-Gitter und Icosphere mit `10·4^s + 2` Punkten (`#1785`). |
+| `Noise3D` | `final class` | 3D-Simplex (Kernradius² 0,5, C²), FBM und Worley F1 ohne Allokation pro Aufruf (`#1787`). |
+| `CurlNoise3D` | `final class` | Divergenzfreies 3D-Wirbelfeld `∇×Ψ` aus drei Simplex-Potentialen per zentraler Differenz (`#1748`). |
 
 ## Öffentliche API-Signaturen
 
