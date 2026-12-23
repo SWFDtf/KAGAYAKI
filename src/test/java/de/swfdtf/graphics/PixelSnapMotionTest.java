@@ -30,4 +30,14 @@ class PixelSnapMotionTest {
             assertEquals(12_000.0 * sign, m.exactX(), 1e-9);
         }
     }
+
+    @Test
+    void opposingDiagonalStepsInTheSameFrame() {
+        PixelSnapMotion m = new PixelSnapMotion(60);
+        m.reset(0, 100);
+        for (int frame = 0; frame < 600; frame++) {
+            m.tick(30, -30);
+            assertEquals(m.pixelX(), 100 - m.pixelY());
+        }
+    }
 }

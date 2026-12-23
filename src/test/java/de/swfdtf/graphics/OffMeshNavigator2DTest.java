@@ -34,6 +34,23 @@ class OffMeshNavigator2DTest {
         assertTrue(length(nav.plan(18, 2, 2, 2), 18, 2) > 20, "Link ist gerichtet");
     }
 
+    @Test
+    void everyLinkStateIsObservableEvenWhenShorterThanOneTick() {
+        for (OffMeshLink2D.State state : new OffMeshLink2D.State[] {
+                OffMeshLink2D.State.TELEPORT, OffMeshLink2D.State.CLIMB, OffMeshLink2D.State.JUMP}) {
+            OffMeshNavigator2D nav = new OffMeshNavigator2D(room(9));
+            double endX = state == OffMeshLink2D.State.TELEPORT ? 11.5 : 11.05;
+            nav.addLink(new OffMeshLink2D(8.95, 2, endX, 2, state));
+            OffMeshNavigator2D.Agent agent = new OffMeshNavigator2D.Agent(2, 2, nav.plan(2, 2, 18, 2));
+            boolean seen = false;
+            for (int tick = 0; tick < 100 && !agent.arrived(); tick++) {
+                agent.advance(5);
+                seen |= agent.state() == state;
+            }
+            assertTrue(seen && agent.arrived(), "State " + state);
+        }
+    }
+
     private static double length(List<OffMeshNavigator2D.Waypoint> route, double x, double y) {
         double sum = 0;
         for (OffMeshNavigator2D.Waypoint w : route) {

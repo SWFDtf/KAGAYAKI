@@ -2289,7 +2289,7 @@ Root-Motion koppelt über `RootMotionExtractor.Target` an Controller/Physik (kei
 
 ### Kapitel 1: Bewegung, IK und Navigation
 ```java
-AdaptiveIntegrator.select(boolean damped, double omega, double dt); static void step(Method m, State s, Acceleration a, double dt)
+AdaptiveIntegrator.select(boolean damped, double omega, double dt); static void step(Method m, State s, Acceleration a, double omega, double dt)
 new PixelSnapMotion(int tickRate); tick(double vx, double vy); long pixelX(), pixelY()
 static AeroMotion2D.Force force(Profile p, double vx, double vy, double pitch, double spin)
 static List<GridCell> ThetaStarPathfinder2D.findPath(GridMap g, GridCell start, GridCell goal, boolean lazy)

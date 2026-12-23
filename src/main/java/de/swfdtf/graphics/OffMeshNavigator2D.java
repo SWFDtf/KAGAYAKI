@@ -157,6 +157,10 @@ public final class OffMeshNavigator2D {
                 x = w.x();
                 y = w.y();
                 next++;
+                if (state != OffMeshLink2D.State.WALK) {
+                    // Link-State mindestens bis zum nächsten Aufruf sichtbar lassen.
+                    return;
+                }
             }
             state = OffMeshLink2D.State.WALK;
         }

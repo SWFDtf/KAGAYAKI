@@ -3,13 +3,15 @@ package de.swfdtf.graphics;
 /**
  * Subpixel-Akkumulator mit gerasterter Renderposition ({@code #1144}). Die Physikposition wird ganzzahlig in
  * {@code 1 / (tickRate · 1000)} Pixel geführt, dadurch entsteht ohne Gleitkommadrift ein fester Bresenham-Rhythmus.
- * Gerundet wird symmetrisch zu {@code 0}, beide Achsen schalten bei gleicher Geschwindigkeit im selben Tick.
+ * Gerundet wird symmetrisch zum Startpunkt, beide Achsen schalten bei gleicher Geschwindigkeit im selben Tick.
  */
 public final class PixelSnapMotion {
 
     private final long unitsPerPixel;
     private long x;
     private long y;
+    private long originX;
+    private long originY;
 
     /**
      * Erzeugt den Akkumulator am Ursprung.
@@ -31,8 +33,10 @@ public final class PixelSnapMotion {
      * @param py Pixel Y
      */
     public void reset(int px, int py) {
-        x = px * unitsPerPixel;
-        y = py * unitsPerPixel;
+        originX = px * unitsPerPixel;
+        originY = py * unitsPerPixel;
+        x = originX;
+        y = originY;
     }
 
     /**
@@ -52,7 +56,7 @@ public final class PixelSnapMotion {
      * @return Pixel
      */
     public long pixelX() {
-        return snap(x);
+        return snap(x, originX);
     }
 
     /**
@@ -61,7 +65,7 @@ public final class PixelSnapMotion {
      * @return Pixel
      */
     public long pixelY() {
-        return snap(y);
+        return snap(y, originY);
     }
 
     /**
@@ -82,8 +86,10 @@ public final class PixelSnapMotion {
         return (double) y / unitsPerPixel;
     }
 
-    private long snap(long units) {
-        long p = (Math.abs(units) + unitsPerPixel / 2) / unitsPerPixel;
-        return units < 0 ? -p : p;
+    /** Rundet relativ zum Ursprung, damit gegenläufige Achsen im selben Tick schalten. */
+    private long snap(long units, long origin) {
+        long moved = units - origin;
+        long p = (Math.abs(moved) + unitsPerPixel / 2) / unitsPerPixel;
+        return origin / unitsPerPixel + (moved < 0 ? -p : p);
     }
 }

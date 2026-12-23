@@ -16,6 +16,8 @@ class DampedLeastSquaresIk2DTest {
         DampedLeastSquaresIk2D ik = new DampedLeastSquaresIk2D(sk, 0.3, 0.2, 0.1);
         double prevX = 2;
         double prevY = 0;
+        double prevElbow = 0;
+        double prevChange = 0;
         for (int frame = 0; frame <= 600; frame++) {
             // Ziel wandert von innen (1,2) bis weit außerhalb (3,6) und zurück.
             double r = 1.2 + 2.4 * Math.sin(Math.PI * frame / 600.0);
@@ -25,6 +27,13 @@ class DampedLeastSquaresIk2DTest {
             if (frame > 60) {
                 assertTrue(Math.hypot(lower.tipX() - prevX, lower.tipY() - prevY) < 0.08, "Sprung " + frame);
             }
+            double change = lower.rotation() - prevElbow;
+            if (frame > 60) {
+                assertTrue(change * prevChange >= 0 || Math.min(Math.abs(change), Math.abs(prevChange)) < 0.005,
+                        "Zucken bei Frame " + frame + ": " + prevChange + " / " + change);
+            }
+            prevChange = change;
+            prevElbow = lower.rotation();
             prevX = lower.tipX();
             prevY = lower.tipY();
         }
