@@ -66,8 +66,8 @@ public final class StudioCliRunner {
             return DiagnosticCatalog.runCli(args, out, err);
         }
         if (args == null || args.length < 2) {
-            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report|perf-budget"
-                    + "|story-lint> <projectDir> [outputPath]");
+            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report"
+                    + "|story-lint|perf-budget> <projectDir> [outputPath]");
             return 2;
         }
         String cmd = args[0].trim();

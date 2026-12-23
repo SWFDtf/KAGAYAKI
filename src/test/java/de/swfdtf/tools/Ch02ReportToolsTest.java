@@ -87,7 +87,8 @@ class Ch02ReportToolsTest {
                     return
                 """);
         List<List<String>> logs = List.of(play(ast, dir, 0), play(ast, dir, 1));
-        FlowCoverageGraph.Result result = FlowCoverageGraph.analyze(new ScriptFlowGraphExporter().buildGraph(ast), logs);
+        FlowCoverageGraph.Result result =
+                FlowCoverageGraph.analyze(new ScriptFlowGraphExporter().buildGraph(ast), logs);
 
         result.edges().forEach((edge, coverage) -> {
             boolean unused = edge.fromLabel().equals("pathC") || edge.toLabel().equals("pathC");
