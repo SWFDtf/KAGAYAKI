@@ -1,0 +1,46 @@
+{
+  "name": "kagayaki-light",
+  "type": "light",
+  "colors": {
+    "editor.background": "#f4f3ef",
+    "editor.foreground": "#1a1d24"
+  },
+  "tokenColors": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#646c7a"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#17663a"
+      }
+    },
+    {
+      "scope": "constant",
+      "settings": {
+        "foreground": "#8a5300"
+      }
+    },
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#2558d9"
+      }
+    },
+    {
+      "scope": "variable",
+      "settings": {
+        "foreground": "#7a2fb0"
+      }
+    },
+    {
+      "scope": "meta.embedded.block.java",
+      "settings": {
+        "foreground": "#1b44ad"
+      }
+    }
+  ]
+}

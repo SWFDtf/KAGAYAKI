@@ -18,6 +18,14 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `ResumePoint` | `record` | Lesestand (Kapitel-ID, Zeilenindex, Titel, Zeitpunkt); `latest(...)`, `NEWEST_FIRST` (`#5574`–`#5577`). |
+| `ResumeDeepLink` | `class` | Deep-Link `kagayaki://resume/<kapitel>?line=<n>`: `encode(point)`, `decode(uri)` (`#5574`, `#5576`, `#5577`). |
+| `WindowsJumpList` | `class` | Drei neueste Spielstände als Sprungliste-Einträge; ohne Taskleisten-Anbindung (`#5574`, teilweise). |
+| `HandoffActivity` | `record` | Handoff-Aktivität mit `userInfo()` aus Kapitel-ID und Zeilenindex; ohne `NSUserActivity`-Brücke (`#5575`, teilweise). |
+| `ResumeWidgetModel` | `record` | Inhalt des Startbildschirm-Widgets mit Tipp-Link; ohne Android-Widget (`#5576`, teilweise). |
+| `ResumeAppIntent` | `class` | Aktion „Kapitel fortsetzen“ über die SPI `Launcher`; ohne iOS-App-Intent (`#5577`, teilweise). |
+| `ScreenshotShareRequest` | `class` | PNG-Anhang mit Signatur- und Namensprüfung, übergeben an `ShareSheet`; ohne natives Share-Sheet (`#5578`, teilweise). |
+| `AutoModeWakeLock` | `class` | Wake-Lock im Auto-Modus über die SPI `WakeLockSink`; ohne `navigator.wakeLock` (`#5579`, teilweise). |
 | `PlatformServices` | `interface` | SPI: `kind`, `fileSystem`, `window`, `clock`, `threads`, `clipboard`, `renderDevice`, `capabilities`, `newFrameDriver`, `close` (`#5422`). |
 | `PlatformKind` | `enum` | Plattformfamilie (`DESKTOP`, `WEB`, `ANDROID`, `IOS`). |
 | `AbstractPlatformServices` | `abstract class` | Gemeinsame Basis der Backends (hält die Dienste, `fixedProbe`, `probeWritable`, `probeMultithreading`). |
@@ -110,6 +118,9 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `SceneFrameRatePolicy` (+ `Scene`, `FrameRateRange`) | `final class` | Welle K-8 (`#5474`, `#5477`): Bildrate je Szene; Android `androidRateHz`, iOS `iosRange` (`preferredFrameRateRange`), jeweils an Gerätefähigkeiten geklemmt. |
 | `FrameRateRequester` (+ `Sink`) | `final class` | Welle K-8 (`#5474`, `#5477`): gibt Bildratenvorgaben nur bei Änderung an das Backend weiter. |
 | `ArmBoardProfile` (+ `Quality`) | `final class` / `record` | Welle K-17B (`#5533`, teilweise): Qualitätswahl für `linux-arm64` aus GL-Version (GLES 3.1 → 60 Hz, sonst 30 Hz); Messung auf Raspberry Pi 5 offen. |
+| `SteamDeckSelfTest` (+ `Measurements`, `CriterionResult`, `Report`) | `final class` / `record` | Welle K-23B (`#5568`, teilweise): bewertet gemessene Werte je Kriterium (Auflösung, Textgröße, Vollbild, Standardsteuerung) gegen `STEAM_DECK` und erzeugt Bestanden/Nicht-bestanden-Bericht; Messung am echten Deck offen, nicht verdrahtet. |
+| `GlesLegacyPath` | `record` | Welle K-23B (`#5564`, teilweise): Notfallpfad für OpenGL ES 2.x ohne Instancing, UBOs und Effekte (`select(rendererVersion)`); Referenzszene auf GLES-2-Gerät offen. |
+| `SystemTrayController` (+ `Backend`, `QuickMenuItem`) | `final class` / `interface` / `record` | Welle K-23B (`#5573`, teilweise): Tray-Zustand, Minimieren/Wiederherstellen und Schnellmenü über ein `Backend`; kein natives Backend für Windows/Linux/macOS. |
 | `RiscvLaunchProfile` | `final class` | Welle K-17B (`#5534`, teilweise): `linux-riscv64` setzt `LIBGL_ALWAYS_SOFTWARE=1`; `NativeLoader.platformId` erkennt `riscv64` jetzt korrekt. QEMU-Smoke-Test offen. |
 | `MacGameModeInfo` | `final class` | Welle K-17B (`#5536`, teilweise): Info.plist-Eintrag `LSApplicationCategoryType` = `public.app-category.games`, übernommen von `tools.UniversalMacBundler`; Game-Mode-Aktivierung auf macOS 14+ offen. |
 | `HdrOutputPath` (+ `Mode`) | `final class` / `enum` | Welle K-17B (`#5537`, teilweise): Modus scRGB (Windows) / EDR (macOS) / SDR, Headroom = Spitzennits/SDR-Weiß, Klemmung der Ausgabewerte; Monitormessung offen. |
@@ -158,6 +169,15 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `WindowAspectFit` | `final class` | Welle K-17 (`#5530`): verzerrungsfreie, zentrierte Einpassung für iPad-Fenster; Stage-Manager-Messung fehlt (teilweise). |
 | `FramePacingJitter` | `final class` | Welle K-17 (`#5531`): Frame-Abstands-Jitter in ms ohne Metal-Anbindung; `CAMetalDisplayLink` und Messlauf fehlen (teilweise). |
 | `ChromeOsWindowPolicy` | `final class` | Welle K-17 (`#5532`): ChromeOS über `CHROMEOS_RELEASE_NAME` erkennen, freies Fenster; Android-Runtime und Emulator fehlen (teilweise). |
+| `SoftwareRendererNotice` | `final class` | Welle K-24 (`#5588`): erkennt llvmpipe/SwiftShader/WARP, Hinweis einmalig über Markerdatei; Dialog-Verdrahtung im Engine-Start und echter llvmpipe-Start fehlen (teilweise). |
+| `QuirkRegistry` (+ `Quirk`) | `final class` | Welle K-24 (`#5594`): Geräte-Umgehungen anhand der Modellkennung mit Logeintrag der Kategorie `Quirks`. Voll belegt über Mock-Modellkennung. |
+| `DriverVersionWarning` (+ `MinimumDriver`) | `final class` | Welle K-24 (`#5589`): Warnung bei Treibern unterhalb des Mindeststands mit Link; segmentweiser Versionsvergleich. Voll belegt über Mock-Treiber, Windows-Auslesen fehlt. |
+| `TilingWindowManagerProfile` (+ `Profile`) | `final class` | Welle K-24 (`#5590`): erkennt Sway (`SWAYSOCK`) und i3 (`I3SOCK`), Mindestgrößen-Klemme; echte Sway-Sitzung fehlt (teilweise). |
+| `MacNotchLayout` (+ `Mode`) | `final class` | Welle K-24 (`#5591`): Inhaltsfläche unter oder neben der Kamera-Aussparung ohne Überlappung; `safeAreaInsets` und Notch-Gerät fehlen (teilweise). |
+| `LightweightModePolicy` (+ `Settings`) | `final class` / `record` | P4-Welle K-25 (`#5595`, teilweise): `decide(cores, averageFrameMillis)`; schwach = höchstens 2 Kerne oder Bildzeit über dem 30-FPS-Budget, dann Renderskalierung 0,75, ein Worker, Effekte aus. Die FPS-Messung auf einem gedrosselten Chrome-Profil fehlt. Beleg: `LightweightModePolicyTest`. |
+| `KioskMode` | `final class` | P4-Welle K-25 (`#5596`, teilweise): `onInput()` und `poll()` über injizierbare `MonotonicClock`; Ablauf nach `DEFAULT_IDLE_TIMEOUT` (2 min) ruft `onIdleReset` einmal je Leerlauf auf. Verdrahtung zum Titelbildschirm, Sperre von Beenden/Systemmenü und Demo-Hinweis fehlen. Beleg: `KioskModeTest` mit simulierter Uhr. |
+| `ReadOnlyMediaRedirect` | `final class` | P4-Welle K-25 (`#5597`, teilweise): `resolve(appFilesDir, userFilesDir)` liefert das App-Verzeichnis, wenn beschreibbar, sonst das Benutzerverzeichnis. Beleg: `ReadOnlyMediaRedirectTest` mit schreibgeschütztem Verzeichnis; ein echtes schreibgeschütztes Disk-Image ist nicht Teil der Tests. |
+| `PlayerProfileStore` | `final class` | P4-Welle K-25 (`#5598`): je Profil ein Verzeichnis `<root>/<id>/saves` mit eigenem `ScopedSaveStore` (`createProfile`, `profiles`, `savesOf`); Kennungen `[A-Za-z0-9_-]{1,32}`. Anbindung des Spielstand-Menüs an die Profilwahl fehlt. Beleg: `PlayerProfileStoreTest`. |
 
 ## Öffentliche API-Signaturen
 
@@ -454,6 +474,17 @@ public final class StorefrontServices {
 - `PlatformUserService` mit Record `PlatformUser(id, displayName)`: `switchTo(id)`, `current()`, `saveSlots()`, `onSwitch(listener)`, `storageRoot(id)` unter `user://accounts/<hex>/` (`#5494`).
 - `AchievementRemote` (SPI) mit `SimulatedAchievementRemote`; `PlatformAchievementService` mit persistenter Offline-Warteschlange und idempotentem Abgleich (`#5495`). Eigene SPI, da `platform` nur von `core` abhängen darf.
 - `SaveVersion` (Record: Daten, Vorschaubild, Zeitstempel; `revision()` als SHA-256), `CloudSaveBackend` mit `SimulatedCloudSaveBackend`, `CloudSaveProvider` mit `sync(slot, local)`, `ConflictDialog` und `ConflictRequest` (`#5496`, Dialog-UI fehlt noch).
+
+### P4-Welle K-24 Agent A: Fortsetzen-Oberflächen, Teilen, Wake-Lock (#5574–#5579)
+
+- `ResumePoint` (Record `chapterId, lineIndex, title, savedAt`; `latest(...)`, `NEWEST_FIRST`) als gemeinsame Eingabe; hängt nicht von `state` ab (`#5574`–`#5577`).
+- `ResumeDeepLink` (`encode(point)`, `decode(uri)` → Record `Target(chapterId, lineIndex)`; Schema `kagayaki://resume/<kapitel>?line=<n>`) (`#5574`, `#5576`, `#5577`).
+- `WindowsJumpList` (`recentEntries(points)`, Record `Entry(title, link)`, drei neueste Einträge; Eintragen in die Taskleiste fehlt, braucht Windows-Host) (`#5574`, teilweise).
+- `HandoffActivity` (Record `chapterId, lineIndex, title`; `of(point)`, `userInfo()` mit `chapterId` und `lineIndex`; `NSUserActivity`-Brücke fehlt) (`#5575`, teilweise).
+- `ResumeWidgetModel` (Record `title, tapTarget`; `of(Optional<ResumePoint>)`; Vorschaubild und Android-Widget-Provider fehlen) (`#5576`, teilweise).
+- `ResumeAppIntent` (`Launcher` SPI `open(URI)`, `perform(saves)`; iOS-App-Intent-Registrierung fehlt) (`#5577`, teilweise).
+- `ScreenshotShareRequest` (`of(fileName, png)` prüft PNG-Signatur und Dateinamen; `shareVia(ShareSheet)`; natives Share-Sheet fehlt) (`#5578`, teilweise).
+- `AutoModeWakeLock` (SPI `WakeLockSink.request()` → `Hold.release()`; `autoModeStarted()`, `paused()`, `isHeld()`; `navigator.wakeLock` liegt im Web-Quellset, nicht hier) (`#5579`, teilweise).
 
 ### P3-Welle K-17 Agent A: GPU-Sperrliste, ADPF, Falt-Posture, iPad-Fenster, Metal-Pacing, ChromeOS (#5527–#5532)
 

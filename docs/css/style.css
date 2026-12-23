@@ -528,3 +528,17 @@ details.faq-item[open] summary {
     font-weight: 600;
   }
 }
+
+/* vJava-Highlighting (erzeugt von ShikiVJavaTheme, #5369) */
+.tok-keyword { color: var(--accent); font-weight: 600; }
+.tok-string { color: #17663a; }
+.tok-comment { color: var(--text-muted); font-style: italic; }
+.tok-number { color: #8a5300; }
+.tok-variable { color: #7a2fb0; }
+.tok-java { color: var(--accent-hover); }
+
+@media (prefers-color-scheme: dark) {
+  .tok-string { color: #7ee2a8; }
+  .tok-number { color: #ffc777; }
+  .tok-variable { color: #d7a6ff; }
+}

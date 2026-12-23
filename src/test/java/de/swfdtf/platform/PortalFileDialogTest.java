@@ -57,12 +57,14 @@ class PortalFileDialogTest {
     }
 
     @AfterEach
-    void stopDaemon() throws IOException {
+    void stopDaemon() throws IOException, InterruptedException {
         if (service != null) {
             service.interrupt();
         }
         if (daemon != null) {
             daemon.destroy();
+            // Der Daemon entfernt seinen Socket beim Beenden selbst; erst danach aufräumen.
+            daemon.waitFor(5, java.util.concurrent.TimeUnit.SECONDS);
         }
         if (dir != null) {
             try (var files = Files.walk(dir)) {

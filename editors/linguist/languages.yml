@@ -1,0 +1,7 @@
+vJava:
+  type: programming
+  color: "#2558d9"
+  extensions:
+  - ".vjava"
+  tm_scope: source.vjava
+  ace_mode: text

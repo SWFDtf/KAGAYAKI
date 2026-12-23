@@ -1,0 +1,351 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "vjava",
+  "scopeName": "source.vjava",
+  "fileTypes": [
+    "vjava"
+  ],
+  "comment": "GENERIERT aus vjava.ungram durch VJavaGrammarCodegen — nicht von Hand bearbeiten (./gradlew generateVJavaGrammar).",
+  "patterns": [
+    {
+      "match": "(?:^\\s*|(?<=->)\\s*)(scene|show|hide|jump|call|return|play|queue|stop|voice|nvl|block_rollback|input|menu|if|elif|else|pause|with|window|move|move_path|rotate|scale|collision_mask|hitbox|on_overlap|solid_platform|parallel|wait_move|camera|trigger_zone|wasd_init|wasd_stop|physics_init|physics_stop|on_collide|match|case|patrol|follow|after|on_interact|repeat|while|anim_state|collider|shake|knockback|climb_zone|moving_platform|attract|spawn|despawn|on_tween_end|on_event|spawn_cutscene|random|set|local|time_scale|attach|ysort|point_click_init|surface_friction|impulse|scene3d|spawn3d|camera3d|wasd3d_init|fog3d|material3d|preload|define|default|image|layeredimage|transform|screen|translate|label|include|style|group|attribute|always|vbox|hbox|frame|text|textbutton|bar)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.control.story.vjava"
+        }
+      }
+    },
+    {
+      "include": "#java_block"
+    },
+    {
+      "include": "#color"
+    },
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#string"
+    },
+    {
+      "include": "#declaration"
+    },
+    {
+      "include": "#keyword"
+    },
+    {
+      "include": "#constant"
+    },
+    {
+      "include": "#number"
+    },
+    {
+      "include": "#operator"
+    },
+    {
+      "name": "keyword.other.clause.vjava",
+      "match": "\\b(at|with|to|rel|loop|fadeout|behind|onlayer|zorder|collides_with|between|target|radius|rect|duration|offset|one_way|None|True|False)\\b"
+    }
+  ],
+  "repository": {
+    "java_block": {
+      "name": "meta.embedded.block.java.vjava",
+      "begin": "@->\\{",
+      "end": "\\}<<",
+      "patterns": [
+        {
+          "include": "#glsl_marked_text_block"
+        },
+        {
+          "include": "#glsl_marked_string"
+        },
+        {
+          "include": "#glsl_version_string"
+        },
+        {
+          "include": "source.java"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.vjava",
+      "match": "(#|//).*$"
+    },
+    "string": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.vjava",
+          "begin": "\"",
+          "end": "\"|$",
+          "patterns": [
+            {
+              "include": "#string_escape"
+            },
+            {
+              "include": "#interpolation"
+            },
+            {
+              "include": "#markup_tag"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.vjava",
+          "begin": "'",
+          "end": "'|$",
+          "patterns": [
+            {
+              "include": "#string_escape"
+            },
+            {
+              "include": "#interpolation"
+            },
+            {
+              "include": "#markup_tag"
+            }
+          ]
+        }
+      ]
+    },
+    "number": {
+      "name": "constant.numeric.vjava",
+      "match": "\\b[0-9][0-9_]*(\\.[0-9]+)?([eE][+-]?[0-9]+)?"
+    },
+    "declaration": {
+      "patterns": [
+        {
+          "match": "\\b(module|import|from)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.namespace.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(export)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(def|label|jump|call)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.function.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(record|struct|enum)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "entity.name.type.vjava"
+            }
+          }
+        },
+        {
+          "match": "\\b(let|var|define|default)\\s+([\\p{L}_][\\p{L}\\p{N}_.]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.vjava"
+            },
+            "2": {
+              "name": "variable.other.definition.vjava"
+            }
+          }
+        }
+      ]
+    },
+    "keyword": {
+      "name": "keyword.control.vjava",
+      "match": "\\b(module|import|as|from|export|pub|async|def|record|struct|sealed|enum|let|var|define|default|label|menu|if|elif|else|while|jump|call|return|then|not|await|match)\\b"
+    },
+    "constant": {
+      "name": "constant.language.vjava",
+      "match": "\\b(true|false)\\b"
+    },
+    "operator": {
+      "name": "keyword.operator.vjava",
+      "match": "!=|&&|->|::|<=|==|=>|>=|\\|\\||!|\\$|%|&|\\(|\\)|\\*|\\+|,|-|\\.|/|:|;|<|=|>|\\?|@|\\[|\\]|\\^|\\{|\\||\\}|~"
+    },
+    "glsl_marked_text_block": {
+      "name": "meta.embedded.glsl.vjava",
+      "contentName": "source.glsl",
+      "begin": "/\\*\\s*glsl\\s*\\*/\\s*(\"\"\")",
+      "end": "\"\"\"",
+      "patterns": [
+        {
+          "include": "source.glsl"
+        }
+      ]
+    },
+    "glsl_marked_string": {
+      "name": "meta.embedded.glsl.vjava",
+      "contentName": "source.glsl",
+      "begin": "/\\*\\s*glsl\\s*\\*/\\s*(\")",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.vjava",
+          "match": "\\\\."
+        },
+        {
+          "include": "source.glsl"
+        }
+      ]
+    },
+    "glsl_version_string": {
+      "name": "meta.embedded.glsl.vjava",
+      "contentName": "source.glsl",
+      "begin": "(\")(?=#version)",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "name": "constant.character.escape.vjava",
+          "match": "\\\\."
+        },
+        {
+          "include": "source.glsl"
+        }
+      ]
+    },
+    "color": {
+      "match": "([(,=])(\\s*)(#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?![\\p{L}\\p{N}_]))",
+      "captures": {
+        "1": {
+          "name": "keyword.operator.vjava"
+        },
+        "3": {
+          "name": "constant.numeric.color.vjava"
+        }
+      }
+    },
+    "string_escape": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.vjava",
+          "match": "\\[\\[|\\{\\{|\\\\."
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.interpolation.vjava",
+      "begin": "\\[",
+      "end": "\\]|$",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.begin.vjava"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.end.vjava"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#interpolation_index"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#interpolation_name"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "interpolation_index": {
+      "name": "meta.index.vjava",
+      "begin": "\\[",
+      "end": "\\]|$",
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#interpolation_index"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#constant"
+        },
+        {
+          "include": "#interpolation_name"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "interpolation_name": {
+      "name": "variable.other.interpolated.vjava",
+      "match": "[\\p{L}_][\\p{L}\\p{N}_]*"
+    },
+    "markup_tag": {
+      "name": "meta.tag.markup.vjava",
+      "begin": "(\\{)(/)?([A-Za-z_][A-Za-z0-9_]*)(?=[=}])",
+      "end": "\\}|$",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.vjava"
+        },
+        "2": {
+          "name": "punctuation.definition.tag.closing.vjava"
+        },
+        "3": {
+          "name": "entity.name.tag.vjava"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.end.vjava"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#interpolation"
+        },
+        {
+          "match": "(=)([^}\\[]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.key-value.vjava"
+            },
+            "2": {
+              "name": "string.unquoted.argument.vjava"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "displayName": "vJava",
+  "aliases": [
+    "kagayaki"
+  ]
+}

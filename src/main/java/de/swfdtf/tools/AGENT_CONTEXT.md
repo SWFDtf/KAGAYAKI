@@ -73,6 +73,15 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DiagnosticBundleExporter` | `final class` | Atomarer JSON-Diagnosebundle-Export (`DiagnosticReport`: Engine-Version, Konfiguration, `EngineLogger`-Einträge, optionaler `LintReport`, Metriken). |
 | `ScriptFlowGraphExporter` | `final class` | Generiert gerichtete Label-/Transition-Graphen (`FlowGraph`) aus `ProjectAst` und exportiert Mermaid (`flowchart TD`) sowie Graphviz DOT. |
 | `ScriptWordCountAnalyzer` | `final class` | Berechnet Wort-, Zeichen-, Dialogzeilen-Statistiken pro Sprecher und geschätzte Lesezeit unter Stripping von Rich-Text-Tags (`ScriptStatsReport`). |
+| `ScriptMetricsReport` | `record` | Wörter je Charakter, zyklomatische Komplexität, Label-Größe, Verzweigungsgrad; `analyze`, `toHtml` (#5370). |
+| `VoiceScriptExporter` | `final class` | Druckbares Sprecher-Drehbuch (HTML) mit Kontext und stabilen Zeilen-IDs; `collect`, `toHtml` (#5371). |
+| `RenPyImporter` | `final class` | `convertProject(gameDir, target)`: `.rpy` samt Bildern/Audio in ein vJava-Projekt, Python als Java-Block mit Hinweis (#5372). |
+| `NarrativeScriptImporter` | `final class` | `importScript(fileName, source)` für `.ink`, `.ink.json`, `.yarn` (#5373). |
+| `InkSourceTranslator` | `final class` (intern) | Ink-Quelltext-Teilmenge nach vJava; Nichtunterstütztes wird gemeldet. |
+| `TwineImporter` | `final class` | Twee 3 und Twine-2-HTML, Passagen als Labels, Links als `jump` (#5374). |
+| `FountainImporter` | `final class` | Szenenüberschriften als Labels, Dialoge als Sprecherzeilen (#5375). |
+| `ImportSupport` | `final class` (intern) | Bezeichner, Stringliterale und Projektausgabe der Importer. |
+| `SayStatements` | `final class` (intern) | Vollständige AST-Traversierung in Quellreihenfolge. |
 | `StoryReachabilityAnalyzer` (+ `Diagnostic`) | `final class` / `record` | P1-Welle 53 B (`#4228`): NAR001 (je unerreichbarem Teilgraph eine Diagnose), NAR002 (Sackgasse ohne Ending), NAR003 (Falle: Zyklus ohne Ausgang und Ending); Breitensuche + iteratives Tarjan. Ending = `SceneNode` mit Label-Präfix `ending`. |
 | `StoryGuardSatisfiability` | `final class` | P1-Welle 53 B (`#4229`): dreiwertige Auswertung von `ConditionGuard` über alle booleschen Belegungen (≤ 16 Variablen); NAR004_UNSAT_GUARD je erreichbarer unerfüllbarer Kante. Unbekanntes gilt als erfüllbar. |
 | `StoryRouteWordCounter` (+ `EndingStats`, `Report`) | `final class` / `record` | P1-Welle 53 B (`#4236`): alle einfachen Routen Start→Ending (≤ 100 000), Min/Max/ganzzahliger Median der Wortsummen, `toJson` (Gson). |
@@ -144,6 +153,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `OfficialTemplateCatalog` | `final class` | Manifeste aller offiziellen `TemplateType`-Vorlagen und `materialize(type, dir)` (Vorlage + Manifest) (#3022). |
 | `TemplateBotRunner` | `final class` | Deterministischer Headless-Bot (Bewegung, Kampf, Karten, Dialog, Genre-Befehle) mit fortlaufender SHA-256-Zustandsprüfsumme (`BotRun`, `BotAction`) (#3023). |
 | `TemplateValidationGate` | `final class` | Sechsstufiges Vorlagen-Gate (`Stage`: Manifest, Lint, Asset-Budget, Playthrough, `.vpak`-Roundtrip, Save/Load); CLI/Gradle `validateAllTemplates`, Exit-Code 2 mit Prüfstufe (#3027). |
+| `SnippetPack` (+ `Snippet`) | `final class` | Editor-unabhängige Snippets: `toVsCodeJson` (VSCode und Neovim/LuaSnip), `toIntelliJXml` mit Kontext `VJAVA` (K-26, #5376). |
+| `VJavaColorThemes` (+ `Theme`) | `final class` | Schemata „Dark Slate“ und „Light“ für alle `TokenType`; `contrastRatio`, `wcagFailures` (WCAG AA 4,5:1), `toVsCodeTokenColors` (K-26, #5377). |
+| `ExtensionWalkthrough` (+ `Step`) | `final class` | Rundgang Projekt anlegen, ausführen, prüfen, debuggen; `unresolvedCommands` prüft Befehle gegen `build.gradle` (K-26, #5378). |
+| `ProjectTemplateWizard` (+ `Preset`) | `final class` | Assistent: Kinetic-Novel (Starter), Hybrid-Spiel (3D-Erkundung) über `OfficialTemplateCatalog`; `UNAVAILABLE` nennt Dating-Sim (K-26, #5379). |
+| `FileIconTheme` (+ `Icon`) | `final class` | Icons für `.vjava`, `.kagshader`, `.kagvfx`, `.kagrec`, `.vpak`, `.ksav`; `svg`, `toVsCodeIconTheme`, `write` (K-26, #5380). |
+| `AstExplorerView` (+ `Pane`, `Node`) | `final class` | CST-Knoten und Tokens, AST-Labels und KIR-Funktionen mit Quelltextbereich; `highlightedText` liefert den markierten Quelltext. Ohne Fensterdarstellung; KIR nur für Kernsyntax (K-26, #5388). |
 | `StudioTutorialOverlay` | `final class` | Onboarding-Coach-Overlay (`UiNode`): Markierungen über Editor/Szene-Canvas/Inspector, Fortschritt nur durch das erwartete `StudioEvent`, atomar persistierter Abschlussstatus (#3045). |
 | `TutorialExerciseChecker` | `final class` | Prüft Einsteiger-`.vjava` per Parser und AST-Prädikaten (menu mit ≥ 2 Optionen, jump auf vorhandenes Label), unabhängig von Formatierung und Namen (#3046). |
 | `TemplateFrameRenderer` | `final class` | Deterministischer CPU-Renderer (640×360) für Startscreen und erste Gameplay-Szene der Vorlagen; Basis der SSIM-Goldens (#3050). |
@@ -292,6 +307,13 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `EditorConfigsBundle` | `final class` | P3-Welle K-20 (`#5351`, teilweise): erzeugt Helix-`languages.toml` und eine Zed-Extension mit Startbefehl des Sprachservers und Tree-sitter-Pfad. Belegt ist, dass der Befehl den Server startet und Diagnosen liefert; Zed/Helix selbst sind nicht geprüft. Beleg: `EditorConfigsBundleTest`. |
 | `LegacyEditorPackages` | `final class` | P3-Welle K-20 (`#5352`, teilweise): erzeugt `vjava-mode.el` (`eglot`, `lsp-mode`) und das Sublime-LSP-Paket. Vervollständigung über den eingetragenen Befehl belegt, Emacs selbst nicht geprüft. Beleg: `EditorConfigsBundleTest`. |
 | `AudioPreviewCli` | `final class` | P3-Welle K-20 (`#5354`): dekodiert Ogg/WAV mit `AudioDecoder` nach PCM-WAV für die Audio-Vorschau des IntelliJ-Plugins. Beleg: `AudioPreviewCliTest`. |
+| `VJavaDocGenerator` | `final class` | P4-Welle K-25 (`#5363`): `generate(sourceRoot, outDir)` erzeugt HTML aus `///`-Kommentaren der `.vjava`-Dateien (Anker `d<Zeile>`, Querverweise `[[name]]` als interne Links, unbekannte Namen als Text, Codezäune als Beispiele, Startseite `index.html`). Beleg: `VJavaDocGeneratorTest` mit internem Linkcheck (keine toten Links); ein externer Linkchecker wurde nicht eingesetzt. |
+| `DocTestRunner` (+ `Example`, `Failure`, `Report`) | `final class` / `record`s | P4-Welle K-25 (`#5364`): führt `vjava`-Blöcke in `///`-Kommentaren mit Kern-Parser, Typprüfer und Interpreter im Modul der Datei aus (`ausdruck // => wert` prüft Ergebnisse); Fehler mit Datei:Zeile, CLI-Exit 1. |
+| `VJavaPackageClient` (+ `Registry`, `Manifest`, `Release`, `Locked`) | `final class` / `interface` / `record`s | P4-Welle K-25 (`#5365`): Suchen/Installieren/Veröffentlichen über Verzeichnis- oder HTTP-Registry, Ed25519-Signaturen, Schlüssel-Pinning, `vjava.lock`, reproduzierbare Archive. |
+| `DependencyAuditor` (+ `Advisory`, `Finding`, `Kind`) | `final class` / `record`s / `enum` | P4-Welle K-25 (`#5366`): prüft `vjava.lock` gegen Advisory-JSON (mit Fix-Version), Lizenzliste und neueste Registry-Version; Exit 1 bei Schwachstelle. |
+| `GrammarRailroadDocs` | `final class` | P4-Welle K-25 (`#5367`): erzeugt `docs/grammatik-diagramme.html` mit SVG-Railroad-Diagrammen aller Regeln aus `vjava.ungram` und `VJAVA_EBNF.md`; `./gradlew generateGrammarDiagrams`. |
+| `LinguistDefinition` | `final class` | P4-Welle K-25 (`#5368`, teilweise): `languages.yml`-Eintrag und `.gitattributes`-Zeile (`editors/linguist`); die Erkennung auf GitHub braucht die Übernahme in Linguist. |
+| `ShikiVJavaTheme` | `final class` | P4-Welle K-25 (`#5369`): Shiki-Sprache/-Themes und Prism-Definition (`editors/highlighting`), statisches Highlighting der `language-vjava`-Blöcke in `docs/*.html`; nach `md2html.py` erneut `./gradlew highlightDocs`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1116,4 +1138,3 @@ public final class StrengthReductionPlugin implements CompilerPluginHost.Plugin 
 ```
 - `StudioWindowController.getCompilerPlugins()` speist den KIR-Explorer. `IrLowering` gibt Phis die Blockposition.
 - `frame`/`sleep` sind in beiden Backends nicht unterstützt. Backend-Tests brauchen `node` (sonst übersprungen).
-

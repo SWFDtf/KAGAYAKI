@@ -1,0 +1,46 @@
+{
+  "name": "kagayaki-dark",
+  "type": "dark",
+  "colors": {
+    "editor.background": "#1d212d",
+    "editor.foreground": "#f1f3f7"
+  },
+  "tokenColors": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#98a0b0"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#7ee2a8"
+      }
+    },
+    {
+      "scope": "constant",
+      "settings": {
+        "foreground": "#ffc777"
+      }
+    },
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#7aa2ff"
+      }
+    },
+    {
+      "scope": "variable",
+      "settings": {
+        "foreground": "#d7a6ff"
+      }
+    },
+    {
+      "scope": "meta.embedded.block.java",
+      "settings": {
+        "foreground": "#a3beff"
+      }
+    }
+  ]
+}

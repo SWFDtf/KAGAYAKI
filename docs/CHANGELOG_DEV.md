@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-23 bis K-26] Skript-Werkzeuge, Importer, Plattformbausteine
+* Erledigt: `#5363`–`#5367`, `#5369`–`#5372`, `#5374`, `#5375`, `#5377`, `#5589`, `#5594`, `#5598`.
+* Grenzen: `#5372` wurde am Original-"The Question" geprüft, der Test braucht `KAGAYAKI_THE_QUESTION` und wird sonst übersprungen. `#5377` nur berechnet, ohne IDE-Anbindung. `#5363` mit internem Linkcheck. `#5364` führt nur die Kernsprache aus. `#5365` ohne öffentliche Registry, `vjava_packages/` wird beim Modulimport noch nicht durchsucht. `#5589`/`#5594` mit Mock-Kennungen, `#5598` ohne Menü-Anbindung.
+* Teilweise/offen: `#5368`, `#5373` (nur eigene Ink-Geschichte), `#5376`, `#5378`–`#5380`, `#5388`, `#5564`–`#5568`, `#5573`–`#5579`, `#5588`, `#5590`, `#5591`, `#5595`–`#5597`.
+* Tests: `PortalFileDialogTest` wartet beim Aufräumen auf das Ende des D-Bus-Daemons.
+
 ## [Kapitel-22/23-Wellen K-16, K-20, K-22, K-23 (Teil) und Web-Stufe W2] IDE-Werkzeuge, Web-Laufzeit, Mobilprofile
 * Erledigt: `#2421`, `#5079`, `#5353`–`#5356`, `#5361`, `#5383`, `#5386`, `#5399`, `#5400`, `#5514`, `#5517`, `#5518`, `#5520`, `#5521`, `#5581`, `#5592`, `#5593`, `#5621`, `#6094`.
 * Grenzen Web: gemessen in Playwright-Chromium, -Firefox und -WebKit (nicht Google Chrome, nicht Safari). `#5514` nur Chromium (mit `--enable-unsafe-webgpu`) und WebKit. `#5518`, `#5520`, `#5521` sind nicht in `demo-vn` verdrahtet, `#5520` mit 6-MB-Testkapitel. `#5621` ist ein Prototyp mit eigener DOM-Oberfläche, nicht das GL-Studio.

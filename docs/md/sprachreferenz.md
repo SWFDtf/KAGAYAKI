@@ -6,6 +6,8 @@ Vollständige Referenz aller Schlüsselwörter, Anweisungen, Operatoren und Inli
 
 > **Verifikation:** Alle Syntaxregeln wurden gegen `VJavaLexer`, `VJavaParser`, `ScriptRuntime` und `ObjectMotionController` abgeglichen. Die Beispiele wurden mit dem eingebauten Linter (`VJavaLinter`) geprüft (0 Fehler, 0 Warnungen). Ergänzende Detailtiefe: [VJAVA_SPEZIFIKATION.md](VJAVA_SPEZIFIKATION.md).
 
+Alle Grammatikregeln als Railroad-Diagramme: [grammatik-diagramme.html](../grammatik-diagramme.html).
+
 ## Inhaltsverzeichnis
 
 1. [Allgemeine Syntaxregeln](#1-allgemeine-syntaxregeln)
