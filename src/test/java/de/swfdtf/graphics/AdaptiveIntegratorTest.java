@@ -26,8 +26,8 @@ class AdaptiveIntegratorTest {
     void selectionAndOtherMethodsStayBounded() {
         assertEquals(AdaptiveIntegrator.Method.SEMI_IMPLICIT_EULER, AdaptiveIntegrator.select(true, 1, 0.01));
         assertEquals(AdaptiveIntegrator.Method.VERLET, AdaptiveIntegrator.select(false, 100, 1.0 / 60));
-        for (AdaptiveIntegrator.Method m : new AdaptiveIntegrator.Method[] {
-                AdaptiveIntegrator.Method.VERLET, AdaptiveIntegrator.Method.SEMI_IMPLICIT_EULER}) {
+        for (AdaptiveIntegrator.Method m : java.util.List.of(
+                AdaptiveIntegrator.Method.VERLET, AdaptiveIntegrator.Method.SEMI_IMPLICIT_EULER)) {
             AdaptiveIntegrator.State s = new AdaptiveIntegrator.State(1.0, 0.0);
             for (int i = 0; i < 10_000; i++) {
                 AdaptiveIntegrator.step(m, s, (x, v) -> -x, 0.01);
