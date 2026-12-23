@@ -533,6 +533,20 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `StencilSilhouettePass` | `final class` | `#1693`: Stencil-Zustände für Röntgen-Silhouetten (obere vier Bits). |
 | `PlanarWaterPass` (+ `Water`) | `final class` | `#1694`: Brechung, Beer-Lambert, Uferschaum, Kaustiken. |
 | `CollisionParticleSimulator` | `final class` | `#1695`: Ping-Pong-Transform-Feedback mit Tiefenpuffer-Abprall. |
+| `TiltShiftProfile` | `record` | Stufenloses Tilt-Shift-Profil (Winkel, Bandbreite, Sättigung), `lerp` und `applyTo` (`#1764`). |
+| `LetterboxCameraSync` | `final class` | Startet Kamerafahrt und 2.39:1-Balken mit gleicher Dauer; Textbox und Skip-Button bleiben balkenfrei (`#1765`). |
+| `LensFlareVisibility` | `final class` | Flare-Sichtbarkeit als Anteil unverdeckter Licht-Pixel; Geister auf der Achse Licht–Mitte (`#1766`). |
+| `ToroidalTrailBuffer` | `final class` | Kamera-zentrierter Ringpuffer für Fußspuren; Verschiebung lässt Überlappungs-Spuren erhalten (`#1767`). |
+| `HeatHazeField` | `final class` | Tiefenabhängige Noise-Verzerrung; Vordergrund vor der Volumen-Nahebene exakt unverzerrt (`#1768`). |
+| `Ps1RetroMode` | `final class` | Globaler und materialbezogener Retro-Schalter für Vertex-Snapping und affine UV, rückstandslos aus (`#1769`). |
+| `HologramDissolve` | `final class` | Aufbau von der Basis mit leuchtender Schnittkante, Fresnel-Rim und Scanline (`#1770`). |
+| `InteriorMapping` | `final class` | Ray-Box-Schnitt für Fake-3D-Räume; liefert getroffene Fläche und Position (`#1771`). |
+| `SkyCelestial` | `final class` | Polarstern-Höhe und -Azimut, Julianisches Datum, Sternzeit und Mondbeleuchtung (`#1772`). |
+| `LightShaftOccluder` | `final class` | Strahlbündel aus einer Alpha-Zeile; jede Lücke zwischen Zinnen ist ein Bündel (`#1773`). |
+| `StereoSbsExport` | `record` | Konvergenz über asymmetrischen Frustum-Versatz (Disparität 0 in der Konvergenzebene) und Side-by-Side-Komposition (`#1774`). |
+| `CameraShakePresets` | `final class` | Register Earthquake, TrainRumble, Heartbeat; Amplituden skaliert mit globalem Intensitäts-Multiplikator `0..1` (`#1775`). |
+| `AerialPerspectiveTinter` | `final class` | Luftperspektive mit Kontrastkompression; ab Fern-Tiefe exakt die Horizontfarbe (`#1776`). |
+| `WaypointEdgeClamp` | `final class` | HUD-Platzierung von Zielen: elliptische Randklemmung, hinter der Kamera unten am Rand, Höhenpfeil (`#1777`). |
 
 ## Öffentliche API-Signaturen
 
@@ -2629,3 +2643,28 @@ public final class EquirectCubeMapping { static double[] directionOf(double u, d
 public final class DioramaTurntable { static double framingDistance(double radius, double fovYRadians, double aspect, double margin); static Vec3 cameraOnTurntable(Vec3 center, double distance, double yaw, double pitch); static Light[] threePointRig(); }
 public final class PeriodicGradientNoise3D { PeriodicGradientNoise3D(int period, long seed); double noise(double x, double y, double z); double driftingNoise(double x, double y, double z, double phase); }
 ```
+### Roadmap-Ziele Graphics-Paket A7 (#1764–#1777)
+
+Alle Typen sind reine CPU-Modelle ohne GL-Abhängigkeit. Shader-, Render-Pass- und HUD-Verdrahtung ist noch offen,
+die Akzeptanzkriterien sind durch JUnit-Tests belegt.
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+
+public record TiltShiftProfile(double angleRadians, double bandHalfWidth, double saturation) { public TiltShiftProfile lerp(TiltShiftProfile other, double t); public void applyTo(TiltShiftDofPass pass, double centerX, double centerY) }
+public final class LetterboxCameraSync { public LetterboxCameraSync(CinematicLetterboxController letterbox, CameraDirectorPresets camera); public void startShot(CameraDirectorPresets.CameraState target, double seconds); public void update(double deltaSeconds); public Rect2f textBoxRect(float boxHeight); public Rect2f skipButtonRect(float size) }
+public final class LensFlareVisibility { public static double unoccludedFraction(boolean[] lightMask, float[] lightDepth, float[] sceneDepth); public static double flareAlpha(double unoccludedFraction, double maxAlpha); public static double[][] ghostPositions(double lightX, double lightY, double centerX, double centerY, int count) }
+public final class ToroidalTrailBuffer { public ToroidalTrailBuffer(int size); public void stamp(int worldX, int worldY, float depth); public float read(int worldX, int worldY); public void moveTo(int newOriginX, int newOriginY); public boolean contains(int worldX, int worldY) }
+public final class HeatHazeField { public HeatHazeField(float volumeNear, float volumeFar, float strengthPixels, float noiseScale); public double[] offsetAt(int px, int py, float sceneDepth, double time); public static double valueNoise(double x, double y) }
+public final class Ps1RetroMode { public void setGlobalEnabled(boolean enabled); public void setMaterialOverride(String materialId, Boolean enabled); public boolean isEnabledFor(String materialId); public double snapCoordinate(String materialId, double value, double step); public double interpolateUv(String materialId, double uv0, double w0, double uv1, double w1, double t) }
+public final class HologramDissolve { public HologramDissolve(double progress); public void setProgress(double progress); public boolean isVisible(double heightFraction); public double edgeGlow(double heightFraction); public static double fresnelRim(double nDotV, double power); public static double scanline(double heightFraction, double time, double frequency) }
+public final class InteriorMapping { public enum Face { BACK_WALL, CEILING, FLOOR, LEFT_WALL, RIGHT_WALL }; public record Hit(Face face, double u, double v, double depth); public static Hit trace(double u, double v, double dirX, double dirY, double dirZ, double roomDepth) }
+public final class SkyCelestial { public record AltAz(double altitudeDeg, double azimuthDeg); public static double julianDate(int year, int month, int day, int hour, int minute); public static double localSiderealDeg(double jd, double longitudeDeg); public static AltAz toHorizontal(double raDeg, double decDeg, double latDeg, double lstDeg); public static AltAz polaris(double latDeg, double lonDeg, double jd); public static double moonIllumination(double jd) }
+public final class LightShaftOccluder { public record Bundle(int startX, int endX); public static List<Bundle> shaftBundles(float[] alphaRow, float threshold); public static boolean[] blockedColumns(float[] alphaRow, float threshold) }
+public record StereoSbsExport(double interpupillaryDistance, double convergenceDistance) { public double eyeOffset(boolean right); public double projectX(double worldX, double worldZ, double focal, boolean right); public double disparity(double worldX, double worldZ, double focal); public static int[] sideBySide(int[] left, int[] right, int width, int height) }
+public final class CameraShakePresets { public enum Preset { EARTHQUAKE, TRAIN_RUMBLE, HEARTBEAT }; public CameraShakePresets(double intensity); public void setIntensity(double intensity); public ScreenShake create(Preset preset) }
+public final class AerialPerspectiveTinter { public static int tint(int argb, double depth, double farDepth, int horizonArgb, double contrastCompression) }
+public final class WaypointEdgeClamp { public record Placement(double x, double y, boolean onScreen, boolean behindCamera, String heightArrow); public static Placement place(double clipX, double clipY, double clipW, double screenWidth, double screenHeight, double margin, double heightDelta) }
+Hinweise: Der Ring-Puffer (`#1767`) bildet den `R16F`-Puffer ohne GPU-Textur ab; Vertex-Displacement und Shader-Abdunkelung fehlen.
+`#1765` ist bis zur Verdrahtung in `CinematicLetterboxController` nur ein Modell. `#1772` hat keine Sternbilder und keine Milchstraße.
+`#1774` erzeugt keinen GIF-Export. `#1777` ist noch nicht im HUD verdrahtet (`CompassBarWidget` bleibt unverändert).
