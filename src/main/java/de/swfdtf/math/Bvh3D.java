@@ -84,7 +84,7 @@ public final class Bvh3D {
                 for (int k = 0; k < nodeCount[node]; k++) {
                     int tri = order[nodeStart[node] + k];
                     double t = intersect(tri, origin, dir);
-                    if (!Double.isNaN(t) && (best == null || t < best.t() || (t == best.t() && tri < best.triangle()))) {
+                    if (!Double.isNaN(t) && isBetter(t, tri, best)) {
                         best = new Hit(t, tri);
                     }
                 }
@@ -109,11 +109,16 @@ public final class Bvh3D {
         int count = triangles.length / 9;
         for (int tri = 0; tri < count; tri++) {
             double t = intersectArray(triangles, tri, origin, dir);
-            if (!Double.isNaN(t) && (best == null || t < best.t() || (t == best.t() && tri < best.triangle()))) {
+            if (!Double.isNaN(t) && isBetter(t, tri, best)) {
                 best = new Hit(t, tri);
             }
         }
         return best;
+    }
+
+    /** Ordnung der Treffer: kleinerer Parameter gewinnt, bei Gleichstand das kleinere Dreiecksindex. */
+    private static boolean isBetter(double t, int tri, Hit best) {
+        return best == null || t < best.t() || (t == best.t() && tri < best.triangle());
     }
 
     private int buildNode(int start, int end) {

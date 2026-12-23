@@ -7,7 +7,10 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Akzeptanz {@code #1746}: bekannte Rotation und Translation werden mit verrauschten Punkten auf {@code < 1e-4} gefunden. */
+/**
+ * Akzeptanz {@code #1746}: bekannte Rotation und Translation werden mit verrauschten Punkten auf {@code < 1e-4}
+ * gefunden.
+ */
 class RigidFit3DTest {
 
     private static final int POINTS = 5000;

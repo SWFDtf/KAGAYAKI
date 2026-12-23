@@ -51,11 +51,11 @@ public final class RayShapes3D {
             }
         }
         double tA = sphereHit(origin, dir, a, r2);
-        if (!Double.isNaN(tA) && axisParam(origin, dir, a, ba,tA) > 0.0) {
+        if (!Double.isNaN(tA) && axisParam(origin, dir, a, ba, tA) > 0.0) {
             tA = NO_HIT;
         }
         double tB = sphereHit(origin, dir, b, r2);
-        if (!Double.isNaN(tB) && axisParam(origin, dir, a, ba,tB) < baba) {
+        if (!Double.isNaN(tB) && axisParam(origin, dir, a, ba, tB) < baba) {
             tB = NO_HIT;
         }
         return minValid(minValid(NO_HIT, tA), tB);

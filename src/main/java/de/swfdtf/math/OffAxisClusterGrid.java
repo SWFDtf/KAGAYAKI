@@ -10,7 +10,8 @@ import java.util.List;
  * {@code (i, j)} liegen und deren Tiefe im logarithmischen Scheibenbereich {@code k} liegt. Die Eckpunkte entstehen
  * aus den Schnitten der NDC-Kantenstrahlen mit den Tiefenebenen. Die Projektion selbst bestimmt diese Strahlen,
  * deshalb funktioniert die Konstruktion für Off-Axis-Spiegel und schräge Projektionen ohne Sonderfall. Die
- * Zellbox ist die AABB der acht Ecken und damit eine Obermenge der Zelle; Punktlichter werden nie zu eng zugewiesen.</p>
+ * Zellbox ist die AABB der acht Ecken und damit eine Obermenge der Zelle; Punktlichter werden nie zu eng
+ * zugewiesen.</p>
  *
  * <p>Die Matrix ist row-major {@code P[r·4 + c]} mit letzter Zeile {@code (0, 0, -1, 0)} (Perspektive).</p>
  */

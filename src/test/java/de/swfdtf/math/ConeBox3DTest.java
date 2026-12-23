@@ -30,7 +30,8 @@ class ConeBox3DTest {
             Vec3 axis = new Vec3(rnd.nextGaussian(), rnd.nextGaussian(), rnd.nextGaussian()).normalize();
             double half = 0.1 + rnd.nextDouble() * 1.2;
             Vec3 lo = new Vec3(rnd.nextGaussian() * 3, rnd.nextGaussian() * 3, rnd.nextGaussian() * 3);
-            Vec3 hi = lo.add(new Vec3(0.2 + rnd.nextDouble() * 3, 0.2 + rnd.nextDouble() * 3, 0.2 + rnd.nextDouble() * 3));
+            Vec3 hi = lo.add(new Vec3(0.2 + rnd.nextDouble() * 3, 0.2 + rnd.nextDouble() * 3,
+                    0.2 + rnd.nextDouble() * 3));
             boolean reported = ConeBox3D.intersects(apex, axis, half, lo, hi);
             boolean sampled = false;
             for (int i = 0; i <= 12 && !sampled; i++) {

@@ -10,7 +10,8 @@ import java.util.Arrays;
  * Abstand wird für das gefundene Dreieck exakt berechnet (Punkt-Dreieck-Abstand). Das Vorzeichen folgt aus der
  * Parität der Schnitte eines Strahls in +x: ungerade bedeutet innen (negativ).</p>
  *
- * <p>Gitterkoordinaten sind Voxelkoordinaten; die Zellmitte von {@code (i, j, k)} liegt bei {@code (i+½, j+½, k+½)}.</p>
+ * <p>Gitterkoordinaten sind Voxelkoordinaten; die Zellmitte von {@code (i, j, k)} liegt bei
+ * {@code (i+½, j+½, k+½)}.</p>
  */
 public final class JumpFloodSDF3D {
 
