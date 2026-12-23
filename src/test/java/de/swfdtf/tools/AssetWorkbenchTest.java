@@ -1,9 +1,5 @@
 package de.swfdtf.tools;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import de.swfdtf.graphics.OpenTypeFontBuilder;
 import de.swfdtf.graphics.OpenTypeFontFile;
 import de.swfdtf.graphics.Texture;
@@ -12,6 +8,9 @@ import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.parser.VJavaParser;
 import de.swfdtf.ui.ThemePalette;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -24,9 +23,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.lwjgl.glfw.GLFW;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Akzeptanztests für {@code #1278} bis {@code #1285}. */
 class AssetWorkbenchTest {

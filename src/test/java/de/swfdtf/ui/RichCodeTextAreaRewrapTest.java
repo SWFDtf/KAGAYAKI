@@ -1,14 +1,13 @@
 package de.swfdtf.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import de.swfdtf.math.Rect2f;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Der inkrementelle Umbruch ({@code #1232}) muss dem vollständigen Umbruch entsprechen. */
 class RichCodeTextAreaRewrapTest {

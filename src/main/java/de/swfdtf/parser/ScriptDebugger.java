@@ -755,7 +755,6 @@ public final class ScriptDebugger {
         stopListeners.forEach(Runnable::run);
     }
 
-
     // Der Lexer verwirft den Zeilenumbruch direkt hinter "@->{"; die Snippet-Zeilen beginnen dann eine Zeile später.
     private boolean opensOnOwnLine(VJavaAst.JavaBlockNode block) {
         try {

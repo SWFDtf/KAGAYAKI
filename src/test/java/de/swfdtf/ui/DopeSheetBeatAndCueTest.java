@@ -1,16 +1,15 @@
 package de.swfdtf.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.core.EngineEventBus;
 import de.swfdtf.math.Rect2f;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-import org.lwjgl.glfw.GLFW;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Akzeptanztests für {@code #1267} und {@code #1271}. */
 class DopeSheetBeatAndCueTest {

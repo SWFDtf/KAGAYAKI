@@ -43,6 +43,10 @@ public final class TimelineCues {
 
     private final List<Cue> cues = new ArrayList<>();
 
+    /** Zeitachse ohne Marker. */
+    public TimelineCues() {
+    }
+
     /**
      * Fügt einen Marker hinzu.
      *

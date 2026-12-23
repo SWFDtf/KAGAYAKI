@@ -44,6 +44,10 @@ public final class SmartCollections {
     private final Map<String, SortedSet<String>> members = new LinkedHashMap<>();
     private final Map<String, AssetCatalogIndex.AssetRecord> assets = new LinkedHashMap<>();
 
+    /** Leere Sammlung. */
+    public SmartCollections() {
+    }
+
     /**
      * Legt eine Sammlung an oder ersetzt sie.
      *

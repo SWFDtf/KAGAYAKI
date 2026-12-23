@@ -245,6 +245,16 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `AssetCatalogIndex` (+ `AssetRecord`, `ScanReport`) | `final class` / `record`s | P0-Welle 23 (`#1227`): persistenter Asset-Katalog unter `.kagayaki/asset-catalog.db` (`assets.DurableKvStore`): Größe, mtime, SHA-256, Tags, PNG-Abmessungen, WAV-Dauer (`AssetMetadataInspector`) und Skript-Referenzen (`VJavaLexer`-Tokens); inkrementeller, paralleler Delta-Scan (nur geänderte Dateien gehasht, nur geänderte Skripte tokenisiert, eine Transaktion), `scanInBackground`. Beleg: `AssetCatalogIndexTest`. |
 | `AssetSearchIndex` (+ `Query`, `Result`) | `final class` / `record`s | `#1243`: hierarchische Tag-Facetten, Medientyp-, Auflösungs-/Dauerfilter und tippfehlertolerante Pfadsuche über `AssetCatalogIndex.all()` (Tags per `setTags(Map)` gebündelt). Beleg: `AssetSearchIndexTest`. |
 | `AssetBrowserView` | `final class` | `#1243`: virtualisiertes Treffer-Grid (`UiNode`); noch nicht in das Studio-Fenster eingebaut. |
+| `KagRecording` | `class` | `.kagrec`-Aufzeichnung, Replay, Scrubbing, `StateSnapshot`-Hash (`#1266`) |
+| `SmartCollections` | `class` | gespeicherte Abfragen als virtuelle Ordner (`#1278`) |
+| `AssetUsageIndex` | `class` | `Used By` / `Depends On` mit Sprung ins Skript (`#1279`) |
+| `AssetUsageView` | `class` | `Used By` / `Depends On` mit Sprung ins Skript (`#1279`) |
+| `AtlasSlicer` | `class` | Raster-/JSON-Atlas, Frame-Vorschau, `.vjava`-Export (`#1280`) |
+| `FontCoverage` | `class` | Glyphen-Abdeckung je `tl/`-Sprache (`#1281`) |
+| `FontPreviewView` | `class` | Glyphen-Abdeckung je `tl/`-Sprache (`#1281`) |
+| `AssetBatchProcessor` | `class` | Alpha-Trim, Halbieren, PNG-Wandlung mit `.trash/`-Undo (`#1282`) |
+| `PaletteExtractor` | `class` | Median-Cut-Palette, OKLab-Ähnlichkeit, Character-Export (`#1283`) |
+| `VramTreemap` | `class` | Texturspeicher-Treemap mit Selektion und Downscale (`#1285`) |
 | `TimelineScriptSync` | `final class` | `#1235`: `move`/`parallel`- und ATL-Schritte ⇄ `ui.SceneTimeline`; `writeBack()` patcht nur geänderte Literale. Beleg: `TimelineScriptSyncTest`. |
 | `PseudoLocEngine` | `final class` | Multi-Profil-Pseudolokalisierung (`#2643`): `de-PSEUDO` (+35 %), `acc-PSEUDO` (+20 %, Diakritika), `ja-PSEUDO` (CJK-Vollbreite, +30 %), `ar-PSEUDO` (RTL mit Bidi-Umschluss, +30 %); `{tags}`/`[vars]` bleiben unversehrt, Füllzeichen deterministisch über `expectedPadCodePoints`. |
 | `PseudoLocEngine.Profile` | `enum` | Pseudolokalisierungs-Profil mit `localeTag()`, `prefixCode()`, `expansionPercent()` und `padChar()`. |
@@ -1194,16 +1204,3 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - `BlockScriptBridge` (#5412): Blockmodell, `toScript`/`fromScript`/`run`; keine grafische Oberfläche.
 - `ContextualMtPipeline` (#5413): `translate(project, language)` über `AiProviderRegistry`, Glossar/Markup per Platzhalter, Unsicher-Markierungen.
 - `BootstrappedCompiler` (#5415): lexikalische Stufe in vJava (Ressource `bootstrap_scanner.vjava`), dreistufiger Bootstrap.
-
-## Kapitel 2: Debugging und Asset-Werkzeuge (`#1266`, `#1278`–`#1285`)
-
-| Typ | Zweck |
-| :--- | :--- |
-| `KagRecording` | `.kagrec`-Aufzeichnung, Replay, Scrubbing, `StateSnapshot`-Hash (`#1266`) |
-| `SmartCollections` | gespeicherte Abfragen als virtuelle Ordner (`#1278`) |
-| `AssetUsageIndex`, `AssetUsageView` | `Used By` / `Depends On` mit Sprung ins Skript (`#1279`) |
-| `AtlasSlicer` | Raster-/JSON-Atlas, Frame-Vorschau, `.vjava`-Export (`#1280`) |
-| `FontCoverage`, `FontPreviewView` | Glyphen-Abdeckung je `tl/`-Sprache (`#1281`) |
-| `AssetBatchProcessor` | Alpha-Trim, Halbieren, PNG-Wandlung mit `.trash/`-Undo (`#1282`) |
-| `PaletteExtractor` | Median-Cut-Palette, OKLab-Ähnlichkeit, Character-Export (`#1283`) |
-| `VramTreemap` | Texturspeicher-Treemap mit Selektion und Downscale (`#1285`) |
