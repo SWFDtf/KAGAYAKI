@@ -2657,6 +2657,7 @@ public final class EquirectCubeMapping { static double[] directionOf(double u, d
 public final class DioramaTurntable { static double framingDistance(double radius, double fovYRadians, double aspect, double margin); static Vec3 cameraOnTurntable(Vec3 center, double distance, double yaw, double pitch); static Light[] threePointRig(); }
 public final class PeriodicGradientNoise3D { PeriodicGradientNoise3D(int period, long seed); double noise(double x, double y, double z); double driftingNoise(double x, double y, double z, double phase); }
 ```
+
 ### Roadmap-Ziele Graphics-Paket A7 (#1764–#1777)
 
 Alle Typen sind reine CPU-Modelle ohne GL-Abhängigkeit. Shader-, Render-Pass- und HUD-Verdrahtung ist noch offen,
@@ -2665,6 +2666,7 @@ die Akzeptanzkriterien sind durch JUnit-Tests belegt.
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 
+```java
 public record TiltShiftProfile(double angleRadians, double bandHalfWidth, double saturation) { public TiltShiftProfile lerp(TiltShiftProfile other, double t); public void applyTo(TiltShiftDofPass pass, double centerX, double centerY) }
 public final class LetterboxCameraSync { public LetterboxCameraSync(CinematicLetterboxController letterbox, CameraDirectorPresets camera); public void startShot(CameraDirectorPresets.CameraState target, double seconds); public void update(double deltaSeconds); public Rect2f textBoxRect(float boxHeight); public Rect2f skipButtonRect(float size) }
 public final class LensFlareVisibility { public static double unoccludedFraction(boolean[] lightMask, float[] lightDepth, float[] sceneDepth); public static double flareAlpha(double unoccludedFraction, double maxAlpha); public static double[][] ghostPositions(double lightX, double lightY, double centerX, double centerY, int count) }
@@ -2679,13 +2681,17 @@ public record StereoSbsExport(double interpupillaryDistance, double convergenceD
 public final class CameraShakePresets { public enum Preset { EARTHQUAKE, TRAIN_RUMBLE, HEARTBEAT }; public CameraShakePresets(double intensity); public void setIntensity(double intensity); public ScreenShake create(Preset preset) }
 public final class AerialPerspectiveTinter { public static int tint(int argb, double depth, double farDepth, int horizonArgb, double contrastCompression) }
 public final class WaypointEdgeClamp { public record Placement(double x, double y, boolean onScreen, boolean behindCamera, String heightArrow); public static Placement place(double clipX, double clipY, double clipW, double screenWidth, double screenHeight, double margin, double heightDelta) }
+```
 Hinweise: Der Ring-Puffer (`#1767`) bildet den `R16F`-Puffer ohne GPU-Textur ab; Vertex-Displacement und Shader-Abdunkelung fehlen.
 `#1765` ist bis zur Verdrahtung in `CinematicLetterboxController` nur ein Modell. `#1772` hat keine Sternbilder und keine Milchstraße.
 `#1774` erzeugt keinen GIF-Export. `#1777` ist noch nicht im HUD verdrahtet (`CompassBarWidget` bleibt unverändert).
+
 ### Kapitel 4, Paket graphics, Agent A8 (#1778–#1800, ohne #1799, #1802)
 
 Reine CPU-Kerne ohne GL-Pipeline. Die Ziele sind nur teilweise verdrahtet; Details in `ZIELE.md`-Status und im Bericht.
 
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
 | `ExposureMonitor` | `final class` | Falschfarben-Belichtung, 101-Klassen-IRE-Histogramm und Clipping strikt über `1.0` (`#1778`). Kein Overlay. |
 | `MeasureTape3D` | `final class` | Messband und Winkelmesser über OBB-Raycast auf orientierte Quader (`#1779`). Kein Viewport-Overlay. |
 | `TexelDensityChecker` | `final class` | Texel-Dichte `sqrt(uvArea * pixels / worldArea)` mit Grenzen 128 und 1024 px/m (`#1780`). Keine Material-Verdrahtung. |
@@ -2699,6 +2705,7 @@ Reine CPU-Kerne ohne GL-Pipeline. Die Ziele sind nur teilweise verdrahtet; Detai
 | `ShadowCatcherAlpha` | `final class` | Schatten-Catcher-Alpha, endlicher AO-Radius (`#1798`). Ohne Renderpass. |
 | `CameraAnimationGltf` | `final class` | glTF-Kamera-Export und Import mit Elternknoten-Auswertung (`#1800`). Kein animiertes FOV. |
 
+```java
 public final class ExposureMonitor { public static final float CLIP_LEVEL = 1.0f; public static final int CLIP_ARGB = 0xFFFF1F1F; public static int falseColor(float linearLuminance); public static int[] histogram(float[] luminance); public static int clippedCount(float[] luminance) }
 public final class MeasureTape3D { public record Box(Vec3 center, Vec3 axisX, Vec3 axisY, Vec3 axisZ, Vec3 halfExtents); public record Ray(Vec3 origin, Vec3 direction); public record Hit(Box box, double distance, Vec3 point, Vec3 normal); public static Optional<Hit> raycast(Ray ray, Box box); public static Optional<Hit> nearestHit(Ray ray, List<Box> boxes); public static double distance(Vec3 a, Vec3 b); public static double angleDegrees(Vec3 a, Vec3 vertex, Vec3 c); public static double inclinationDegrees(Vec3 from, Vec3 to) }
 public final class TexelDensityChecker { public static double density(double uvArea, double texturePixels, double worldArea); public static double triangleDensity(Vec3[] positions, double[] uv, Vec3 scale, int textureWidth, int textureHeight); public static Verdict classify(double pixelsPerMeter); public static int colorFor(double pixelsPerMeter) }
@@ -2711,8 +2718,12 @@ public final class DichromacySimulation { public enum Type { NONE, PROTANOPIA, D
 public final class LensDropController { public static final double FADE_SECONDS = 2.0; public LensDropController(RoofOcclusionMap roof); public void updateCamera(double time, double camX, double camY, double camZ); public boolean trySpawn(double time, double u, double v); public double opacity(double time); public double totalOpacity(double time); public int dropCount() }
 public final class ShadowCatcherAlpha { public static float shadowAlpha(float light, float occlusion, float strength); public static float ambientOcclusion(double distance, double radius); public static float straightChannel(float premultiplied, float alpha) }
 public final class CameraAnimationGltf { public record Key(double time, Vec3 position, Vec3 forward); public record Track(double yfovRadians, List<Key> keys); public static String export(double yfovRadians, List<Key> keys); public static void write(Path file, double yfovRadians, List<Key> keys) throws IOException; public static Track read(Path file) throws IOException }
+```
+
 ### Roadmap-Ziele Graphics-Paket Kapitel 4, Agent A9 (#1809, #1815)
 
+```java
 public final class SphericalHarmonicsL2 { public static final int COEFFICIENTS = 9; public static SphericalHarmonicsL2 project(SkyFunction sky, int samples); public double[] irradiance(double nx, double ny, double nz); public interface SkyFunction { void radiance(double x, double y, double z, double[] rgbOut); } }
 public final class RelightOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_RELATIVE_ERROR = 0.05; public RelightOptimizer(double[][] basis, double[] target, double[] initialIntensities, double learningRate); public static double[][] basisFor(double[][] points, double[][] normals, double[][] lights); public static double safeLearningRate(double[][] basis); public double relativeError(); public Result optimize(); public record Result(double[] intensities, double relativeError, int iterations, boolean converged) {} }
+```
 Hinweise: Beide Typen sind reine CPU-Logik ohne GPU-Anbindung. `RelightOptimizer` nutzt Lambert mit quadratischem Abstandsabfall und vorberechnete Basiswerte.
