@@ -29,6 +29,29 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiEvent` | `record` | Bedienereignis (Aktion, Ziel), unabhängig vom Eingabegerät. |
 | `WasmRemoteUiCompanion` / `Snapshot` / `Location` | `final class` / `record` | Spiegelt Inventar, Karte und Dialoglog per WebSocket; `pump` liefert `UiEvent`s auf dem Spiel-Thread. Kopplung per Token. |
 
+### HUD- und Bewegungs-Bausteine (Kapitel 5, `#1865`–`#1879`)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `HeroTransitionCoordinator` / `HeroPainter` | `final class` / `interface` | Shared-Element-Flug über `heroId` in einem Overlay-Knoten (`#1865`). |
+| `FlipLayoutAnimator` | `final class` | FLIP-Reflow; Versatz nur beim Rendern (`#1866`). |
+| `StaggeredChoreography` / `Timing` | `final class` / `record` | Gestaffelte Blende mit 280-ms-Deckel; `.vjava`-Eigenschaft `stagger` (`#1867`). |
+| `AnimationTrack` / `Player` | `final class` | Keyframes mit `cubic-bezier`, Loop, Spiel-/Realzeit; `.vjava`-Block `keyframes` (`#1868`). |
+| `InterruptibleGestureTracker` | `final class` | Schubladen-Geste mit Geschwindigkeitsübergabe an die Feder (`#1869`). |
+| `QuestTrackerHud` | `final class` | Zusammenklappbarer Quest-Tracker (`#1870`). |
+| `DelayedTrailResourceBar` | `final class` | Balken mit Schadens-Spur und Heilvorschau (`#1871`). |
+| `BossVitalBarWidget` | `final class` | Boss-Leiste mit Phasenkerben und Schild (`#1872`). |
+| `WorldProjectedFloatingText` | `final class` | Projizierte Schwebetexte (`#1873`). |
+| `StatusEffectBarWidget` | `final class` | Statuseffekte mit radialem Sweep (`#1874`). |
+| `WorldMapCanvasWidget` | `final class` | Weltkarte mit zeigerfestem Zoom (`#1875`). |
+| `EquipmentDollWidget` | `final class` | Paperdoll mit Slot-Prüfung und Stat-Vergleich (`#1876`). |
+| `StealthAwarenessArcWidget` | `final class` | Entdeckungsbogen (`#1877`). |
+| `HoldConfirmButton` | `final class` | Halten zum Bestätigen (`#1878`). |
+| `DirectionalAudioRadarHud` | `final class` | Richtungs-Radar aus OpenAL-Quellen (`#1879`). |
+| `UiMotion` / `HudPaint` | paketintern | Federhilfe; Sektor-, Linien- und Texthilfen. |
+
+`Screen.addAnimator(DoubleConsumer)` und `Screen.getKeyframePlayer(name)` bedienen die `.vjava`-Animationen;
+`SpringTransitionEngine.Spring.reset(position, velocity)` dient Gesten.
+
 ### Layout-Container
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |

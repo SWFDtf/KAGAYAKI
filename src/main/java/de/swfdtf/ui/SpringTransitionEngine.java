@@ -156,6 +156,18 @@ public final class SpringTransitionEngine {
         }
 
         /**
+         * Übernimmt Position und Geschwindigkeit, z. B. nach einer Geste ({@code #1869}). Das Ziel bleibt.
+         *
+         * @param newPosition Position
+         * @param newVelocity Geschwindigkeit in Einheiten je Sekunde
+         */
+        public void reset(double newPosition, double newVelocity) {
+            this.position = newPosition;
+            this.velocity = newVelocity;
+            this.displayPosition = newPosition;
+        }
+
+        /**
          * Integriert einen festen RK4-Schritt und übernimmt den Zustand.
          *
          * @param h Schrittweite in Sekunden
