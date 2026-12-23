@@ -13,12 +13,17 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Feste Version nach GitHub Packages veroeffentlichen, z. B. 1.2.0 (leer: nur pruefen)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -228,8 +233,8 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             version=("-PkagayakiVersion=${GITHUB_REF_NAME#v}")
           fi
-          ./gradlew publish "${version[@]}" --no-daemon --console=plain
-          ./gradlew -p gradle-plugin publish "${version[@]}" --no-daemon --console=plain
+          ./gradlew publishAllPublicationsToCentralRepository "${version[@]}" --no-daemon --console=plain
+          ./gradlew -p gradle-plugin publishAllPublicationsToCentralRepository "${version[@]}" --no-daemon --console=plain
 
       - name: Feste Version an das Central Portal uebergeben
         # Muss im selben Job (gleiche IP) wie der Upload laufen. publishing_type=automatic ist unumkehrbar.
@@ -240,6 +245,40 @@ jobs:
           echo "::add-mask::$token"
           curl --fail-with-body --silent --show-error -X POST -H "Authorization: Bearer $token" \
             "https://ossrh-staging-api.central.sonatype.com/manual/upload/defaultRepository/io.github.swfdtf?publishing_type=automatic"
+
+  github-packages:
+    # Push auf main: Snapshot. Tag v* oder manueller Start mit Version: feste Version. Nur das GITHUB_TOKEN, keine Signatur.
+    name: GitHub Packages
+    needs: [linux-x64, linux-fuzz-and-reproducibility, windows-shader-validator]
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+      || (github.event_name == 'workflow_dispatch' && inputs.version != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REQUESTED_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Bibliothek und Gradle-Plugin nach GitHub Packages
+        shell: bash
+        run: |
+          version=()
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version=("-PkagayakiVersion=${GITHUB_REF_NAME#v}")
+          elif [[ -n "$REQUESTED_VERSION" ]]; then
+            version=("-PkagayakiVersion=$REQUESTED_VERSION")
+          fi
+          ./gradlew publishAllPublicationsToGitHubPackagesRepository "${version[@]}" --no-daemon --console=plain
+          ./gradlew -p gradle-plugin publishAllPublicationsToGitHubPackagesRepository "${version[@]}" --no-daemon --console=plain
 
   github-release:
     # Tag v*: GitHub-Release mit Bibliotheks-JAR, lauffaehiger JAR und Doku-ZIP; unabhaengig von den Maven-Secrets.

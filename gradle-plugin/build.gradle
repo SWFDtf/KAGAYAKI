@@ -93,6 +93,16 @@ publishing {
         }
     }
     repositories {
+        if (System.getenv('GITHUB_TOKEN')) {
+            maven {
+                name = 'GitHubPackages'
+                url = 'https://maven.pkg.github.com/SWFDtf/KAGAYAKI'
+                credentials {
+                    username = System.getenv('GITHUB_ACTOR')
+                    password = System.getenv('GITHUB_TOKEN')
+                }
+            }
+        }
         if (System.getenv('CENTRAL_USERNAME')) {
             maven {
                 name = 'central'

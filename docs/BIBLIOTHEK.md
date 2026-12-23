@@ -120,6 +120,23 @@ Beim Export entsteht noch keine lauffähige Runtime-JAR: Der Ausgabeordner enth�
 eine Hinweisdatei. Die dort genannte `kagayaki-standalone.jar` baust du im Engine-Repository, siehe
 [PACKAGING_AND_MODDING.md](PACKAGING_AND_MODDING.md).
 
+## Aus GitHub Packages
+
+Dieselben Artefakte liegen auch unter `https://maven.pkg.github.com/SWFDtf/KAGAYAKI`. GitHub verlangt dort auch für
+öffentliche Pakete eine Anmeldung: Benutzername und ein eigenes Token mit dem Recht `read:packages`, das du außerhalb
+des Projekts ablegst (nie einchecken). In Gradle gehört das Repository in `pluginManagement.repositories` und in
+`repositories`:
+
+```groovy
+maven {
+    url = 'https://maven.pkg.github.com/SWFDtf/KAGAYAKI'
+    credentials {
+        username = System.getenv('GITHUB_ACTOR')
+        password = System.getenv('GITHUB_TOKEN')
+    }
+}
+```
+
 ## Ohne Build-Werkzeug: JAR vom GitHub-Release
 
 Jedes Release auf GitHub enthält `kagayaki-<Version>-all.jar` (Spiel, Studio und die Natives aller Desktop-Plattformen;
