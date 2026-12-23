@@ -498,6 +498,15 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `Mode7HorizonPass` | `final class` | `#1586` (teilweise): CPU-Referenz der Mode-7-Bodenebene mit tiefenbasiertem Nebel zur Horizontfarbe; GPU-Shader fehlt. |
 | `GlfwCursorAnimator` | `final class` | `#1594` (teilweise): Frame-Auswahl aus der Zeit und Monitortakt-Logik, unabhängig von Game-FPS; GLFW-Cursor-Upload fehlt. |
 | `PlanckBlackbodyColor` | `final class` | `#1595` (Kriterium offen): Planck-Strahler 1.800–12.000 K als lineares RGB und Chromazität, CIE-1931-Näherung; 6.500 K weicht von D65 um `5,4e-3` ab, nicht `1e-4`. |
+| `PhotometricUnits` | `final class` | `#1739` (TEILWEISE): Lux/Lumen zu linearem HDR-RGB (Luminanz `lux / 683`) auf Basis von `PlanckBlackbodyColor`; ΔE*ab &lt; 1,0 gegen Kim-et-al.-Referenz nur ab 2.856 K belegt. |
+| `PhysicalCameraExposure` | `final class` | `#1740` (TEILWEISE): ISO, Verschlusszeit, Blende → `EV100`, Belichtungsmultiplikator `t·ISO/(120·N²)`, Bewegungsunschärfe `v·t`; Halbieren von `t` halbiert beides exakt. Kein Unschärfekreis (CoC). |
+| `AudioOcclusionRaycaster` (+ `Occluder`, `Material`, `LowpassSink`) | `final class` | `#1741` (TEILWEISE): Slab-Strahl gegen AABB-Wände, Dicke → Grenzfrequenz 200–20.000 Hz je Material (`WOOD`, `STONE`, `GLASS`); Anbindung an den Audio-Filter fehlt. |
+| `TemporalHistoryGuard` | `final class` | `#1744` (TEILWEISE): Schnitt-Erkennung über Verschiebung und Blickwinkel (`isCut`), `resolve` liefert bei Schnitt bitgenau den aktuellen Frame. Die vier Verbraucher (TAA, Froxel, SSR, HBAO) sind nicht angebunden. |
+| `CascadeRefreshScheduler` | `final class` | `#1760` (TEILWEISE): Render-Plan je Cascade mit Periode (Standard `1,1,2,4`), `renderCount`, `savingsRatio` (31,25 % über 4 Frames). Keine Anbindung an `CascadedShadowMaps`. |
+| `VertexQuantization` | `final class` | `#1761` (TEILWEISE): SNORM16-Quantisierung je Achse relativ zur AABB (`quantize`, `dequantize`, Positions-Arrays), Stride-Konstanten 32 vs. 16 Byte; Oktaeder-Normalen über `math.OctahedralNormals`. Kein Shader-Pfad. |
+| `EquirectCubeMapping` | `final class` | `#1762` (TEILWEISE): Equirectangular ↔ Richtung (`directionOf`, `uvOf`), Naht bei ±180° und Horizont geprüft. Kein `.hdr`/`.exr`-Import, kein GPU-Shader, kein Export. |
+| `DioramaTurntable` (+ `Light`) | `final class` | `#1763` (TEILWEISE): Framing über Bounding-Sphere (`framingDistance`, `r / sin(θ)`), Turntable-Position um den Sphere-Mittelpunkt (`cameraOnTurntable`), Drei-Punkt-Rig (`threePointRig`). Kein Renderer-Anschluss. |
+| `PeriodicGradientNoise3D` | `final class` | `#1759` (TEILWEISE): periodisches 3D-Gradientrauschen (Periode `P` je Achse, `noise`), Drift-Schleife über Phase (`driftingNoise`). Nicht in `FroxelVolumetricFog.inject` eingebunden. |
 | `PaletteMatchTool` (+ `CubeLut`) | `final class` / `record` | `#1598`: 3D-LUT per regularisiertem Least-Squares-Fit (Konjugierter Gradient), `.cube`-Ausgabe, CIE-76-Delta-E. |
 | `ChannelPackerCli` | `final class` | `#1597`: CLI packt Roughness/Metallic/AO/Height verlustfrei in RGBA, fehlender Kanal füllt Default, Exit-Codes `0/1/2`. |
 | `RasterImageFile` (+ `Raster`) | `final class` / `record` | Gemeinsame PNG-Ein-/Ausgabe über STB (`stbi_load`, `stbi_write_png`) als `ARGB`, ohne `java.awt`; für `#1589` und `#1597`. |
@@ -2607,3 +2616,16 @@ public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; publ
 Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
 Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.
 
+### Kapitel 4, Agent A6: Graphics-Ziele #1739–#1763 (CPU-Kern, TEILWEISE)
+
+```java
+public final class PhotometricUnits { static double[] rgbFromLux(double kelvin, double lux); static double[] rgbFromLumen(double kelvin, double lumen); static double luminance(double[] rgb); }
+public final class PhysicalCameraExposure { PhysicalCameraExposure(double iso, double shutterSeconds, double aperture); double ev100(); double exposureMultiplier(); double frameLuminance(double sceneLuminance); double motionBlurLengthPx(double velocityPxPerSecond); }
+public final class AudioOcclusionRaycaster { static double cutoffHz(Vec3 listener, Vec3 source, List<Occluder> occluders); static void update(Vec3 listener, Vec3 source, List<Occluder> occluders, LowpassSink sink); static double materialCutoffHz(Material material, double thickness); }
+public final class TemporalHistoryGuard { static boolean isCut(Vec3 prevPos, Vec3 curPos, Vec3 prevForward, Vec3 curForward, double maxTranslation, double maxAngleDegrees); static float[] resolve(float[] current, float[] history, boolean cut, float historyWeight); }
+public final class CascadeRefreshScheduler { CascadeRefreshScheduler(int... periods); static CascadeRefreshScheduler standard(); boolean renders(int cascade, long frame); long renderCount(long frames); double savingsRatio(long frames); }
+public final class VertexQuantization { static short quantize(double value, double min, double max); static double dequantize(short q, double min, double max); static short[] quantizePositions(float[] xyz, double[] min, double[] max); static double[] dequantizePositions(short[] packed, double[] min, double[] max); }
+public final class EquirectCubeMapping { static double[] directionOf(double u, double v); static double[] uvOf(double x, double y, double z); }
+public final class DioramaTurntable { static double framingDistance(double radius, double fovYRadians, double aspect, double margin); static Vec3 cameraOnTurntable(Vec3 center, double distance, double yaw, double pitch); static Light[] threePointRig(); }
+public final class PeriodicGradientNoise3D { PeriodicGradientNoise3D(int period, long seed); double noise(double x, double y, double z); double driftingNoise(double x, double y, double z, double phase); }
+```
