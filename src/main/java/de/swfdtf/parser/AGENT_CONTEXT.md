@@ -168,6 +168,13 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaMemberCompletion` | `final class` | `#1172`: `complete(source, offset)` liefert Felder und Extensions nach einem Punkt (Probe über den Typchecker). |
 | `VJavaLiterate` | `final class` | `#1165`: `extractModule(markdown)` sammelt `vjava`-Fences; `compile(file, markdown)` übersetzt sie. |
 | `VJavaMermaidExport` | `final class` | `#1168`: `flowchart(fn)` und `stateDiagram(fn)` aus dem SSA-IR (ohne `await`-Zustände). |
+| `DotGraphExporter` | `final class` | Graphviz-DOT für den Modul-Importgraphen (`moduleGraph`) und den SSA-Blockgraphen (`blockGraph`, Reverse-Postorder mit Nachfolgerkanten) (`#1173`). Dominatorbäume fehlen. |
+| `VJavaBenchmark` & `Result` | `final class` / `record` | Messung einer `Runnable`: Warmup, Median, p99 und Allokation je Aufruf über den Thread-Allokationszähler; `toLine()` liefert `name;median_ns=…;p99_ns=…;alloc_bytes_per_op=…` (`#1174`). Die `@bench`-Direktive in `.vjava` fehlt. |
+| `FfiStructLayout` & `Layout`, `Field`, `CType` | `final class` / `record` / `enum` | C-Struct-Layout nach LP64 (natürliche Ausrichtung, Endpadding) aus einer Teilmenge von `struct`-Deklarationen (`parse`), abgeglichen mit `sizeof`/`offsetof` aus `clang` (`#1175`). Keine Panama-Wrapper. |
+| `StateMachineTable` & `Runner`, `Diagnostic` | `final class` / `record` | Zustandsautomat aus `zustand -> ereignis -> nächster`-Zeilen als Sprungtabelle `int[][]`, Hooks `onEnter`/`onExit`, statischer Strict-Linter `lint` mit `FSM_UNDECLARED_TRANSITION` (`#1176`). Keine `fsm`-Syntax in `.vjava`. |
+| `BehaviorTree` (`Node`, `Leaf`, `Selector`, `Sequence`, `Parallel`, `Status`) | `final class` mit verschachtelten Typen | Verhaltensbaum mit `RUNNING`/`SUCCESS`/`FAILURE`; reaktiver `Selector` bricht niedriger priorisierte laufende Blätter im selben Tick ab (`#1177`). Keine `bt`-Syntax, keine Anbindung an `CoroutineScheduler`. |
+| `SmtBoundsObligation` & `Verdict` | `final class` / `enum` | SMT-LIB-Skript (`QF_LIA`) für die Indexgrenzen-Obligation `lo <= i < hi ⇒ 0 <= i < len` und Auswertung der Solver-Ausgabe (`#1202`). Kein Einsatz im Compiler, kein eingebundener Solver. |
+| `PatternDecisionTreeCompiler` & `Pat`, `Ctor`, `Wild`, `Adt`, `Row`, `Node`, `Leaf`, `Switch`, `Value` | `final class` mit verschachtelten Records | Maranget-Entscheidungsbaum mit DAG-Teilung; jede Teilposition wird je Pfad höchstens einmal inspiziert (`#1209`). Nicht an `VJavaCoreAst.Match` angebunden. |
 
 ## Öffentliche API-Signaturen
 
