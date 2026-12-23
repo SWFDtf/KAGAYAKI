@@ -1,7 +1,6 @@
 package de.swfdtf.graphics;
 
 import de.swfdtf.graphics.ColorBlindnessFilter.AccessibilityMode;
-
 import org.lwjgl.opengl.GL20;
 
 /**
