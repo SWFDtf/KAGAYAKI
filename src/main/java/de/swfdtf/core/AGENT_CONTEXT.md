@@ -221,6 +221,10 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `PipelineStateCache` (+ `Description`) | `final class` / `record` | K-13 (`#5516`, teilweise): persistiert Pipeline-Beschreibungen je Gerät und wärmt sie beim Laden vor. |
 | `PropertyShrinker` | `final class` | `#1163`: `shrinkList(failing, holds)` entfernt Elemente, solange die Eigenschaft verletzt bleibt (lokal minimales Gegenbeispiel). |
 | `PrivacyFilter` | `final class` | `#1385`: maskiert Home-Pfade (`<workspace>`), Geheimwerte und `@spoiler`-Labels; wird über `EngineLogger.setMessageFilter` und `GlfwWindow.setTitleFilter` verdrahtet. Der Studio-Schalter fehlt noch. |
+| `ZoneCallTree` | `final class` | `#1284` (teilweise, ohne Studio-Ansicht): hierarchischer Call-Tree je Zone mit Aufrufanzahl, Inklusiv-/Eigenzeit und p95/p99 im gleitenden Fenster; sortierbar. Beleg: `ZoneCallTreeTest` (Overhead nur auf ruhigen 8-Kern-Rechnern). |
+| `JavaBlockDryRunner` | `final class` | `#1335` (teilweise): führt einen Java-Block mit Zeitlimit aus; Abbruch per Interrupt, ein nicht unterbrechbarer Block läuft nach dem Timeout weiter. Beleg: `JavaBlockDryRunnerTest`. |
+| `ContentionSampler` (+ `Span`) | `final class` / `record` | `#1352` (teilweise, ohne Studio-Darstellung): liest blockierte Threads mit Lock, Besitzer und Stacktrace über `ThreadMXBean`. Beleg: `ContentionSamplerTest`. |
+| `WatchHistory` (+ `Point`) | `final class` / `record` | `#1359` (teilweise, ohne Mini-Diagramm-Zeichnung und ohne Time-Travel-Sprung): Ringpuffer numerischer Watch-Werte mit exaktem Min/Max, Sparkline-Höhen und Spalte-zu-Schritt. Beleg: `WatchHistoryTest`. |
 
 ## Öffentliche API-Signaturen
 
@@ -1416,5 +1420,27 @@ API (nur `src/nativeIntegration/java`):
 public final class VramTracker {                 // enum Kind { TEXTURE, BUFFER }
     public static VramTracker global(); public void allocate(Kind kind, int id, long bytes)
     public void release(Kind kind, int id); public long bytes(Kind kind)
+}
+```
+
+### Kapitel 2, Paket core, Agent A11 (#1284, #1335, #1352, #1359)
+
+```java
+public final class ZoneCallTree {                // #1284: Call-Tree je Zone, Inklusiv-/Eigenzeit, p95/p99
+    public ZoneCallTree(); public ZoneCallTree(LongSupplier clock)
+    public void enter(String zone); public void exit(); public void reset()
+    public List<NodeStats> snapshot(SortKey sortKey)   // record NodeStats(path, depth, count, inclusiveNanos, selfNanos, p95Nanos, p99Nanos)
+}
+public final class JavaBlockDryRunner {         // #1335: Java-Block mit Zeitlimit (Abbruch per Interrupt)
+    public static Result run(Runnable block, Duration timeout) // Outcome { OK, EXCEPTION, TIMEOUT }
+}
+public final class ContentionSampler {          // #1352: blockierte Threads mit Lock-Besitzer und Stacktrace
+    public ContentionSampler(); public ContentionSampler(ThreadMXBean bean)
+    public List<Span> sample(int maxDepth)         // record Span(blockedThread, lockName, ownerThread, blockedMillis, stack)
+}
+public final class WatchHistory {               // #1359: Verlauf numerischer Watch-Werte, Min/Max, Sparkline
+    public WatchHistory(int capacity); public boolean record(long step, Object value)
+    public Optional<Double> min(); public Optional<Double> max(); public List<Point> points()
+    public double[] sparkline(int columns); public Optional<Long> stepAtColumn(int column, int columns)
 }
 ```
