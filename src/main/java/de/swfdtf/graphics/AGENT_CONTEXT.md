@@ -416,6 +416,20 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `PostFxProfileBlender` | `final class` | Kapitel 3 (`#1498`): blendet Uniforms und LUT-Gewichte zweier Composer-Graphen. |
 | `ShaderCompareOverlay` | `final class` | Kapitel 3 (`#1499`): A/B-Trennregler; noch nicht in den Studio-Viewport eingebaut. |
 | `IndexedPaletteSprite` | `final class` | Kapitel 3 (`#1500`): Index- plus Palettentextur, ein Draw-Call. |
+| `SecondaryRenderQueue` | `final class` | Parallele Bucket-Aufnahme mit deterministischem Merge in fester Reihenfolge (`#1559`, CPU). |
+| `LruGlyphAtlas` | `final class` | Guillotine-Packing dynamischer Glyphen mit Seiten-LRU-Eviction und festem Speicherbudget (`#1560`, CPU). |
+| `Live2dModelBridge` | `final class` | Parameter-Registry mit Klemmung für Live2D-Cubism-Parameter (`#1562`, CPU; `.vjava`-Anweisung offen). |
+| `SpineJsonImporter` | `final class` | Spine-`.atlas`-Regionen und Skeleton-JSON mit Welt-Bind-Pose (`#1563`, CPU; Mesh-Gewichte offen). |
+| `LayeredPsdLoader` | `final class` | PSD-Ebenen mit Reihenfolge, Offsets, Deckkraft, Blend-Modus und Raw/PackBits (`#1564`, CPU; `.kra` offen). |
+| `AnimatedExportTool` | `final class` | Animiertes GIF89a mit Alpha-Transparenz und Frame-Verzögerung, reiner Java-LZW (`#1565`, CPU; APNG offen). |
+| `FxBundleArchive` | `final class` | `.kfx`-ZIP mit SHA-256-Manifest; Manipulation führt zu `KGY-FX-403` (`#1566`, CPU; keine Signatur mit Schlüssel). |
+| `AsciiArtPostPass` | `final class` | Zeichenmatrix aus Luminanz-Dichte und Sobel-Kantenrichtung (`#1567`, CPU; GPU-Pass offen). |
+| `RetroLcdPass` | `final class` | Nachleuchten, Vier-Stufen-Palette und Subpixel-Gitter für Handheld-Displays (`#1568`, CPU; GPU offen). |
+| `KaleidoscopeFxPass` | `final class` | Radialsymmetrie mit gefalteten Sektoren, stetig an allen Grenzen (`#1569`, CPU; GPU-Pass offen). |
+| `TiltShiftDofPass` | `final class` | Tilt-Shift-Schärfeband mit linearem Unschärferadius und Sättigung (`#1570`, CPU; GPU offen). |
+| `ColorScopeOverlay` | `final class` | RGB-Parade und Vektorskop (BT.601-Chroma) als Auswertung (`#1571`, CPU; Studio-Widget offen). |
+| `PixelOutlinePass` | `final class` | 1-px-Umriss um sichtbare Pixel, auch an inneren Löchern (`#1572`, CPU; GPU-Shader offen). |
+| `SpeedLinesOverlay` | `final class` | Polarkoordinaten-Speedlines mit geglätteter Fokusnachführung (`#1573`, CPU; GPU offen). |
 
 ## Öffentliche API-Signaturen
 
@@ -2454,3 +2468,21 @@ public final class TetherConstraint2D { public static final class Particle { pub
 Hinweise: Alle Typen sind CPU-Logik (`java.*` und `de.swfdtf.math`), keine GPU-Abhängigkeit. `PersonalSpaceAvoider2D` wählt die Umgehungsseite nach der Rechts-vorbei-Regel
 aus der eigenen Zielrichtung, damit sich Frontalpartner trennen. `IdleMicroMotion` arbeitet auf einem generischen Pose-Array (`float[]`) und ist noch nicht an
 `BoneNode2D`/`Skeleton2D` gebunden. `SkidDynamics2D` enthält keine Drehimpuls-Übertragung. `SvgPathImporter` lehnt `H V S T` ab.
+
+### Roadmap-Ziele Graphics-Paket A7 (#1559, #1560, #1562–#1573)
+```java
+public final class SecondaryRenderQueue { public static <T> List<T> record(int bucketCount, int threads, IntFunction<List<T>> recorder) }
+public final class LruGlyphAtlas { public LruGlyphAtlas(int pageSize, long byteBudget); public record Placement(int page, int x, int y, int width, int height); public Placement request(int codePoint, int width, int height); public boolean contains(int codePoint); public int residentGlyphs(); public long allocatedBytes() }
+public final class Live2dModelBridge { public record Parameter(String id, double min, double max, double defaultValue); public void register(Parameter parameter); public double set(String id, double value); public double get(String id); public Map<String, Double> snapshot() }
+public final class SpineJsonImporter { public record Region(String name, String page, int x, int y, int width, int height); public record Atlas(List<Region> regions); public record Bone(String name, SkinnedMesh2D.Rigid2D world); public record Skeleton(List<Bone> bones) { public SkinnedMesh2D.Rigid2D[] bindPose() } public static Atlas parseAtlas(String text); public static Skeleton parseSkeleton(String json) }
+public final class LayeredPsdLoader { public record Layer(String name, int left, int top, int width, int height, int opacity, String blendKey, boolean visible, int[] argb); public record Document(int width, int height, List<Layer> layers); public static Document load(byte[] data) }
+public final class AnimatedExportTool { public record Frame(int[] argb, int delayMs); public static void writeGif(OutputStream out, int width, int height, List<Frame> frames) throws IOException }
+public final class FxBundleArchive { public static final String DIAGNOSTIC_CODE = "KGY-FX-403"; public static void write(Path target, Map<String, byte[]> entries) throws IOException; public static Map<String, byte[]> read(Path source) throws IOException }
+public final class AsciiArtPostPass { public AsciiArtPostPass(int cellWidth, int cellHeight, double edgeThreshold); public char[][] render(int[] argb, int width, int height) }
+public final class RetroLcdPass { public RetroLcdPass(int width, int height, float response); public int[] process(int[] argb) }
+public final class KaleidoscopeFxPass { public KaleidoscopeFxPass(int sectors); public double[] mapUv(double u, double v); public int[] apply(int[] argb, int width, int height) }
+public final class TiltShiftDofPass { public TiltShiftDofPass(int width, int height, int maxRadius); public void setFocus(double centerX, double centerY, double angleRadians, double bandHalfWidth); public void setSaturation(double factor); public double blurRadiusAt(int x, int y); public int[] apply(int[] argb) }
+public final class ColorScopeOverlay { public record Scopes(int[][] parade, int[][] vectorscope); public static Scopes analyze(int[] argb) }
+public final class PixelOutlinePass { public static int[] outline(int[] argb, int width, int height, int outlineArgb, boolean eightNeighbour) }
+public final class SpeedLinesOverlay { public SpeedLinesOverlay(int width, int height, int lineCount, double innerRadius, double outerRadius, long seed); public void follow(double targetX, double targetY, double smoothing); public double focusX(); public double focusY(); public int[] render(int frame) }
+```
