@@ -125,3 +125,15 @@ public final class GitHunkStager {
 }
 ```
 - Stand: reine Modell-/Logikschicht mit Tests; ein Studio-Widget (dreispaltiger Editor, Diff-Ansicht, Hunk-Buttons) ist noch nicht ins `StudioWindowController`-Layout eingebaut.
+
+## Kapitel 2 (Paket git, Ziele #1272, #1273, #1277, #1304, #1337, #1368, #1395)
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `GitBisector` (+ `Result`) | `final class` / `record` | `#1368`: binäre Suche nach dem ersten fehlerhaften Commit einer linearen Historie (16 Commits: höchstens 4 Prüfungen); `firstParentHistory` liefert die Kette. |
+| `GitBranchComparison` (+ `Divergence`, `MergePreview`) | `final class` / `record`s | `#1277`: Ahead/Behind-Zahlen und Trockenlauf-Merge, rein lesend; Konfliktentscheidung wie `mergeTrees`, ohne Objekt- oder Ref-Schreiben. |
+| `GitReviewNotes` (+ `ReviewThread`) | `final class` / `record` | `#1337`: Review-Threads als flacher Notes-Baum unter `refs/notes/kagreview`, verankert an Commit-IDs und Zeilenbereichen. |
+| `GitStagingGuard` (+ `Reason`, `Finding`) | `final class` / `enum` / `record` | `#1304`: Warnung vor `build/`, `.trash/` und ungetrackten Binärdateien über 50 MB; `addGitignoreEntry` als Ein-Klick-Option. |
+| `CommitMessageValidator` | `final class` | `#1395`: Prüfung der Kopfzeile `typ(bereich): kurzbeschreibung` und Bereichsvorschläge aus Verzeichnissen. |
+| `GitBlame` (+ `BlameLine`) | `final class` / `record` | `#1272`: zeilenweise Herkunft über die First-Parent-Kette, synchron und asynchron (`blameAsync`). |
+| `GitGraphLayout` (+ `Commit`, `Row`) | `final class` / `record`s | `#1273`: topologische Reihenfolge (Kinder vor Eltern) und Spurzuordnung, ohne Zeichnung. |
