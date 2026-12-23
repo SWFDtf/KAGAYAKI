@@ -11,12 +11,16 @@ Beim Schreiben einer Visual Novel möchtest du dich auf Figuren, Stimmungen und 
 
 ## 2. Das Zwei-Fenster-Prinzip
 
-KAGAYAKI unterscheidet zwei Betriebsarten:
+KAGAYAKI unterscheidet zwei Betriebsarten. Standard ist Standalone; das Studio ist zum Debuggen da und startet nur auf Wunsch (`runStudio` bzw. `--studio`):
 
 - **Studio-Modus (`--studio`):** Öffnet zwei Fenster gleichzeitig. Fenster A zeigt Werkzeuge wie den Projekt-Explorer und das Protokoll. Fenster B zeigt dein laufendes Spiel und aktualisiert Änderungen sofort per Live-Reload.
 - **Standalone-Modus (`--standalone`):** Startet nur das eigentliche Spielfenster. So lieferst du dein fertiges Spiel sauber und ohne Entwicklungswerkzeuge an Spielerinnen und Spieler aus.
 
-## 3. Wie ein Projekt aufgebaut ist
+## 3. Engine als Bibliothek
+
+Dein Spiel ist ein eigenes kleines Projekt: Die Engine kommt als eine JAR über Gradle oder Maven dazu, deine Geschichte liegt im Ordner `project/`. Mehr dazu in [KAGAYAKI als Bibliothek](../BIBLIOTHEK.md).
+
+## 4. Wie ein Projekt aufgebaut ist
 
 KAGAYAKI findet deine Skripte und Medien automatisch. Du kannst deine Kapitel-Ordner so sortieren, wie es für deine Geschichte am besten passt:
 
@@ -34,7 +38,7 @@ mein_projekt/
 └── saves/                # Spielstände und Einstellungen
 ```
 
-## 4. Die Bühne in Schichten
+## 5. Die Bühne in Schichten
 
 Alles, was auf dem Bildschirm erscheint, liegt auf geordneten Ebenen (genannt **Z-Order**). So bleibt immer klar, was vorne und was hinten liegt:
 
@@ -46,7 +50,7 @@ Alles, was auf dem Bildschirm erscheint, liegt auf geordneten Ebenen (genannt **
 | Dialoge (`screens`) | Textfenster (ADV, NVL oder Sprechblasen) und Schnellmenü |
 | Menüs & Hinweise | Auswahl-Buttons, Speicherbildschirm und Benachrichtigungen |
 
-## 5. Zurückspulen, Speichern und Barrierefreiheit
+## 6. Zurückspulen, Speichern und Barrierefreiheit
 
 Jeder Schritt in einer Geschichte wird ordentlich protokolliert. Dadurch können Spielerinnen und Spieler jederzeit mit dem Mausrad oder der Taste zurückblättern (**Rollback**), ohne dass Spielstände durcheinandergeraten.
 

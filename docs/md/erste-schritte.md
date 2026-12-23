@@ -4,33 +4,59 @@ In wenigen Minuten läuft KAGAYAKI auf deinem Rechner. Du brauchst keine tiefen 
 
 ## 1. Was du brauchst
 
-- **Java 21:** Die Laufzeitumgebung, auf der KAGAYAKI aufbaut.
+- **Java 21 (JDK):** Die Laufzeitumgebung, auf der KAGAYAKI aufbaut.
+- **Gradle:** einmalig, um in deinem Projekt den Wrapper (`gradlew`) zu erzeugen. Eine IDE mit Gradle-Unterstützung geht auch.
 - **Ein Texteditor:** Zum Beispiel VS Code, IntelliJ IDEA oder jeder andere Editor, der UTF-8-Textdateien speichert.
-- **Das Projekt-Repository:** Lade KAGAYAKI herunter oder klone es mit Git.
 
-Gradle — das Werkzeug zum Bauen und Starten des Projekts — ist über den mitgelieferten `gradlew`-Wrapper bereits enthalten. Du musst es nicht extra installieren.
+Das KAGAYAKI-Repository musst du nicht herunterladen.
 
-## 2. KAGAYAKI starten
+## 2. Projekt anlegen und starten
 
-Öffne ein Terminal im Hauptordner des Projekts und führe diesen Befehl aus:
+Lege einen leeren Ordner mit zwei Dateien an. Solange nur Vorabversionen (Snapshots) erscheinen, muss das Snapshot-Repository eingetragen sein.
+
+`settings.gradle`:
+
+```groovy
+pluginManagement {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'mein-spiel'
+```
+
+`build.gradle`:
+
+```groovy
+plugins {
+    id 'io.github.swfdtf.kagayaki' version '1.1.0-SNAPSHOT'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+}
+```
+
+Erzeuge den Wrapper mit `gradle wrapper`. Danach:
 
 ```bash
-./gradlew runStudio
+./gradlew createProject   # legt das vJava-Projekt im Ordner project/ an
+./gradlew run             # startet dein Spiel
+./gradlew runStudio       # startet das Studio zum Debuggen
 ```
 
-Unter Windows nutzt du stattdessen:
+Unter Windows nutzt du `gradlew.bat` statt `./gradlew`.
 
-```bat
-gradlew.bat runStudio
-```
+`run` öffnet nur das Spielfenster. `runStudio` zeigt ein Werkzeugfenster und daneben das laufende Spiel. Mit `-Ptemplate=<Name>` wählst du eine andere Vorlage, mit `-Pdir=<Ordner>` einen anderen Zielordner (dann auch bei `run` und `runStudio` angeben). Maven und weitere Optionen: [KAGAYAKI als Bibliothek](../BIBLIOTHEK.md).
 
-Damit startet der **Studio-Modus**: Du siehst ein Werkzeugfenster für dein Projekt und ein zweites Fenster, in dem dein Spiel live läuft.
-
-> **Tipp:** Mit `./gradlew runStandalone` startest du nur das Spielfenster ohne Entwicklungswerkzeuge.
+> **Am Engine-Code arbeiten?** Dann klone das Repository und starte dort mit `./gradlew runStudio` oder `./gradlew runStandalone`.
 
 ## 3. Deine erste Szene schreiben
 
-Geschichten in KAGAYAKI stehen in Dateien mit der Endung `.vjava`. Hier ist ein vollständiges, kleines Beispiel für eine Datei `main.vjava`:
+Geschichten in KAGAYAKI stehen in Dateien mit der Endung `.vjava`. Hier ist ein vollständiges, kleines Beispiel für eine Datei `main.vjava` (nach `createProject` liegt sie unter `project/main.vjava`):
 
 ```vjava
 define a = Character("Aoi", color="#7aa2ff")
@@ -45,7 +71,7 @@ Jede eingerückte Zeile unter `label start:` gehört zu dieser Szene. Die Anfüh
 
 ## 4. Prüfen, ob alles gesund ist
 
-Wenn du sicherstellen möchtest, dass alle Funktionen der Engine sauber arbeiten, kannst du jederzeit die eingebauten Tests ausführen:
+Im geklonten Repository prüfst du die Engine selbst mit den eingebauten Tests:
 
 ```bash
 ./gradlew test

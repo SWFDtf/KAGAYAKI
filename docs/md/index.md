@@ -17,7 +17,8 @@ Viele Werkzeuge für Spieleentwicklung zwingen Autorinnen und Autoren in komplex
 
 ## Alle Bereiche der Dokumentation
 
-- [Erste Schritte](erste-schritte.md) — Voraussetzungen installieren, Studio starten und die erste Szene schreiben.
+- [Erste Schritte](erste-schritte.md) — Projekt anlegen, Spiel und Studio starten, die erste Szene schreiben.
+- [KAGAYAKI als Bibliothek](../BIBLIOTHEK.md) — Einbinden mit Gradle-Plugin oder Maven, ohne das Repository.
 - [Konzepte](konzepte.md) — Philosophie, Zwei-Fenster-Prinzip und Projektstruktur verständlich erklärt.
 - [Anleitungen & FAQ](anleitungen.md) — Schritt-für-Schritt-Hilfen für Dialoge, Bilder, Musik, Export und häufige Fragen.
 

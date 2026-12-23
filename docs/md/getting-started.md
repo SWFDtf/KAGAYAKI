@@ -1,6 +1,6 @@
 # Erste Schritte mit vjava
 
-Schritt-für-Schritt-Anleitung vom Klonen des Repositorys bis zum ersten laufenden `.vjava`-Programm.
+Schritt-für-Schritt-Anleitung bis zum ersten laufenden `.vjava`-Programm: als Bibliothek in einem eigenen Projekt oder aus dem geklonten Repository.
 
 > **Wichtig zum Verständnis:** vjava ist eine **Skriptsprache für die Visual-Novel-Engine KAGAYAKI**. Es gibt keinen eigenständigen Kommandozeilen-Interpreter wie `vjava datei.vjava`. Stattdessen startest du die **Engine** (Java 21 + LWJGL 3) und gibst ihr einen **Projektordner** mit `.vjava`-Dateien. Die Engine öffnet ein Fenster, parst die Skripte und führt sie aus. Die Sprachsyntax steht in der [Sprachreferenz](sprachreferenz.md).
 
@@ -24,7 +24,7 @@ Schritt-für-Schritt-Anleitung vom Klonen des Repositorys bis zum ersten laufend
 | Komponente | Anforderung | Hinweis |
 | :--- | :--- | :--- |
 | **JDK** | **Java 21 oder neuer** (nicht 17!) | `build.gradle` setzt `sourceCompatibility = JavaVersion.VERSION_21`. Ein **JDK** (kein reines JRE) ist nötig, weil `@->{ … }<<`-Blöcke zur Laufzeit mit `javax.tools.JavaCompiler` kompiliert werden. |
-| **Build-Tool** | **Gradle** | Der Wrapper (`gradlew` / `gradlew.bat`) liegt im Repository – eine eigene Gradle-Installation ist **nicht** nötig. Maven wird nicht verwendet. |
+| **Build-Tool** | **Gradle** | Der Wrapper (`gradlew` / `gradlew.bat`) liegt im Repository – eine eigene Gradle-Installation ist **nicht** nötig. Das Repository selbst wird nur mit Gradle gebaut; eigene Projekte können auch Maven verwenden. |
 | **Git** | beliebig aktuell | Zum Klonen. |
 | **Grafik** | OpenGL-fähige GPU/Treiber | Die Engine rendert mit LWJGL/GLFW/OpenGL. |
 | **Audio** | OpenAL (über LWJGL gebündelt) | Keine Zusatzinstallation. |
@@ -42,6 +42,44 @@ Unterstützte Plattformen: Windows, macOS (Intel und Apple Silicon) und Linux (x
 ---
 
 ## 2. Installation & Setup
+
+### 2.0 Ohne Repository: als Bibliothek (empfohlen für eigene Spiele)
+
+`settings.gradle`:
+
+```groovy
+pluginManagement {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'mein-spiel'
+```
+
+`build.gradle`:
+
+```groovy
+plugins {
+    id 'io.github.swfdtf.kagayaki' version '1.1.0-SNAPSHOT'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+}
+```
+
+Nach einmaligem `gradle wrapper`:
+
+```bash
+./gradlew createProject   # vJava-Projekt in project/ (Vorlage STARTER)
+./gradlew run             # Spiel (Standalone)
+./gradlew runStudio       # Studio zum Debuggen
+```
+
+`-Ptemplate=<Name>` wählt die Vorlage, `-PwithMain=true` erzeugt zusätzlich eine kleine Java-Main, `-Pdir=<Ordner>` einen anderen Zielordner (auch bei `run` und `runStudio` angeben). Maven: [KAGAYAKI als Bibliothek](https://github.com/SWFDtf/KAGAYAKI/blob/main/docs/BIBLIOTHEK.md). Die folgenden Abschnitte beschreiben den Weg über das geklonte Repository.
 
 ### 2.1 Repository klonen
 
@@ -93,7 +131,7 @@ Mit `-PkagayakiProject=<pfad>` wählst du das Projekt aus (Pfad zum Ordner mit `
 ./gradlew runStandalone -PkagayakiProject=/pfad/zu/meinem_projekt
 ```
 
-Ohne `-PkagayakiProject` sucht die Engine automatisch ein Projekt: zuerst `./project.vjava.json` im aktuellen Ordner, dann `./demo/project/project.vjava.json`. Im **Studio-Modus** öffnet sich zudem der integrierte Project Hub; Recent Projects, zuletzt geöffnetes Projekt und gewählte Vorlage werden automatisch beim Beenden unter `~/.kagayaki/studio.json` gespeichert und sind direkt klickbar (öffnet das Projekt und lädt das Vorschaufenster neu).
+Ohne `-PkagayakiProject` sucht die Engine automatisch ein Projekt: zuerst `./project.vjava.json` im aktuellen Ordner, dann `./project/`, dann `./demo/project/`. Im **Studio-Modus** öffnet sich zudem der integrierte Project Hub; Recent Projects, zuletzt geöffnetes Projekt und gewählte Vorlage werden automatisch beim Beenden unter `~/.kagayaki/studio.json` gespeichert und sind direkt klickbar (öffnet das Projekt und lädt das Vorschaufenster neu).
 
 ### 3.2 Direkt über die Java-Klassen
 
@@ -252,7 +290,7 @@ Alle Bausteine – Bilder, Audio, Transitions, Animationen, UI, Java-Blöcke –
 
 > Hinweis: Die Gradle-Aufgabe `run` startet `de.swfdtf.Main` (Standalone; Studio nur mit `--studio`) und wird vom `application`-Plugin bereitgestellt. Alternativ startest du `de.swfdtf.Main` mit `--create-template <dir>` in deiner IDE.
 
-Der Generator (`ProjectTemplateGenerator`) unterstützt 9 Vorlagen (`FULL_DEMO`, `STARTER`, `MINIMAL`, `ACTION_ADVENTURE_2D`, `HYBRID_3D_EXPLORATION`, `HYBRID_3D_MYSTERY`, `NVL_LITERARY`, `TUTORIAL_5_MIN`, `SANDBOX_2D_LAB`) und erzeugt `project.vjava.json`, `main.vjava` (mit Java-Klassen, `layeredimage`, Verzweigung), `ui/screens.vjava`, `tl/english/translations.vjava` sowie prozedurale PNG- und WAV-Assets.
+Der Generator (`ProjectTemplateGenerator`) unterstützt 10 Vorlagen (`FULL_DEMO`, `STARTER`, `MINIMAL`, `ACTION_ADVENTURE_2D`, `HYBRID_3D_EXPLORATION`, `HYBRID_3D_MYSTERY`, `NVL_LITERARY`, `TUTORIAL_5_MIN`, `SANDBOX_2D_LAB`, `TOP_DOWN_RPG`) und erzeugt `project.vjava.json`, `main.vjava` (mit Java-Klassen, `layeredimage`, Verzweigung), `ui/screens.vjava`, `tl/english/translations.vjava` sowie prozedurale PNG- und WAV-Assets.
 
 ### 5.2 Demo „Schneewittchen“
 
@@ -312,7 +350,7 @@ KAGAYAKI/
 ├── gradlew, gradlew.bat          # Gradle-Wrapper
 ├── src/
 │   ├── main/java/de/swfdtf/
-│   │   ├── Main.java             # Einstieg (Studio, --create-template)
+│   │   ├── Main.java             # Einstieg (Standalone; --studio, --create-template)
 │   │   ├── StandaloneMain.java   # Einstieg für exportierte Spiele
 │   │   ├── parser/               # ★ Sprache: Lexer, Parser, AST, Laufzeit, Java-Compiler
 │   │   ├── core/                 # Engine-Kern: EngineApplication, EngineConfig, ProjectDescriptor, EngineAPI, Input, Events
