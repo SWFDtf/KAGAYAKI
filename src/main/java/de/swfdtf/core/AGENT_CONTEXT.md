@@ -231,6 +231,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `ReplayTrack` (+ `Frame`) | `final class` / `record` | Kapitel 4, `#1706` (TEILWEISE): frame-genauer Track aus Kamerapose, Blend-Gewichten und Licht-Zustand als rohe Float-Bits; Zustands-Checksummen (XXH3) und headless Pixel-Checksummen über `SoftwareRasterizer` (nur 2D-Quad-Projektion, keine echte 3D-Pipeline). Beleg: `ReplayTrackTest`. |
 | `RenderSortKey` | `final class` | Kapitel 4, `#1751` (VOLL): 64-Bit-Sortierschlüssel; opak = Layer/Shader/Material/Tiefe vorn-hinten, transparent = Layer/Tiefe hinten-vorn/Shader/Material. |
 | `RadixSorter` | `final class` | Kapitel 4, `#1751` (VOLL): stabiler LSD-Radix-Sort unsigniert über 8 Byte-Pässe mit Nutzlast; konstante Pässe werden übersprungen, Puffer vorallokiert. Beleg: `RadixSorterTest`. |
+| `LightmapBakeCoordinator` | `final class` | Kapitel 4, `#1754` (TEILWEISE): progressiver Lightmap-Bake im Hintergrund-Thread über `PathTracedLightmapBaker.accumulate` in Blöcken, Abbruch, bitgleich zum Einzeldurchlauf. UV2-Packung (`tools.LightmapUvGenerator`, #4644) nicht verdrahtet (Architekturregel core→tools). Beleg: `LightmapBakeCoordinatorTest`. |
 
 ## Öffentliche API-Signaturen
 
