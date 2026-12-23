@@ -11,6 +11,7 @@ import de.swfdtf.graphics.ShaderProgram;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.WindowManager;
 import de.swfdtf.math.Rect2f;
+import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -50,6 +51,7 @@ public final class EngineApplication implements AutoCloseable {
     private IRenderPipeline activePipeline;
     private StudioBridge studioBridge;
     private GameHost gameHost;
+    private boolean studioMinimized;
     private boolean studioBridgeInitialized = false;
     private boolean gameHostInitialized = false;
     private boolean initialized = false;
@@ -326,6 +328,7 @@ public final class EngineApplication implements AutoCloseable {
         if (!config.headless()) {
             windowManager.pollEvents();
             input.pollGamepads();
+            syncStudioMinimized();
         }
         AccessibilityInputBus accessibilityBus = api.getService(AccessibilityInputBus.class);
         if (accessibilityBus != null) {
@@ -923,5 +926,15 @@ public final class EngineApplication implements AutoCloseable {
             }
         }
         return ProjectDescriptor.createDefault("KAGAYAKI");
+    }
+
+    private void syncStudioMinimized() {
+        GlfwWindow studio = windowManager.getStudioWindow();
+        boolean minimized = studio != null && !studio.isDestroyed()
+                && GLFW.glfwGetWindowAttrib(studio.getHandle(), GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE;
+        if (minimized != studioMinimized && gameHostInitialized && gameHost != null) {
+            studioMinimized = minimized;
+            gameHost.setStudioMinimized(minimized);
+        }
     }
 }

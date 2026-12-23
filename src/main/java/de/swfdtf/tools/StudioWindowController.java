@@ -43,12 +43,14 @@ import de.swfdtf.platform.SystemThemeProbe;
 import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.ui.AccessibilityInspectorScreen;
 import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.HBox;
 import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenManager;
+import de.swfdtf.ui.StudioCueService;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.TextWidget;
@@ -160,6 +162,7 @@ public final class StudioWindowController implements StudioBridge {
     private final VJavaSyntaxHighlighter syntaxHighlighter = new VJavaSyntaxHighlighter();
     private final VariableWatchpointManager watchpointManager = new VariableWatchpointManager();
     private final ScriptDebugger scriptDebugger = new ScriptDebugger();
+    private final StudioCueService studioCues = new StudioCueService(event -> { });
     private final StudioCommandPalette commandPalette = new StudioCommandPalette();
     private final AssetMetadataInspector assetMetadataInspector = new AssetMetadataInspector();
     private final CompilerPluginHost compilerPlugins =
@@ -324,6 +327,7 @@ public final class StudioWindowController implements StudioBridge {
             }
         }, this::showQuitDialog, api::requestQuit);
         buildCommandPaletteUi();
+        installStudioCues();
         buildShortcutOverlayUi();
         buildInputLatencyOverlayUi();
         registerPaletteCommands();
@@ -631,6 +635,17 @@ public final class StudioWindowController implements StudioBridge {
         studioRootScreen.addKeyBinding(GLFW.GLFW_KEY_ESCAPE, this::dismissOverlays);
         studioRootScreen.addKeyBinding(GLFW.GLFW_KEY_ENTER, this::onWorkspaceEnterPressed);
         studioScreenManager.registerScreen(studioRootScreen);
+    }
+
+    /** Randblitze für Breakpoint und Linter ({@code #1363}) sowie Barrierefreiheits-Inspektor auf F8. */
+    private void installStudioCues() {
+        Screen cueScreen = new Screen("studio_cues", 19_000, false);
+        cueScreen.setRoot(studioCues.overlay());
+        studioScreenManager.showScreen(cueScreen);
+        studioCues.attach(scriptDebugger);
+        studioScreenManager.registerScreen(new AccessibilityInspectorScreen(studioScreenManager));
+        studioRootScreen.addKeyBinding(GLFW.GLFW_KEY_F8,
+                () -> studioScreenManager.toggleScreen(AccessibilityInspectorScreen.SCREEN_NAME));
     }
 
     private static TextButton createToolbarButton(String label, float width, Runnable action) {
@@ -1226,6 +1241,9 @@ public final class StudioWindowController implements StudioBridge {
      */
     public VJavaLinter.LintReport runLint() {
         refreshProjectAndLint();
+        if (lastLintReport.hasErrors()) {
+            studioCues.signal(StudioCueService.Event.LINT_ERROR);
+        }
         return lastLintReport;
     }
 
@@ -1269,6 +1287,7 @@ public final class StudioWindowController implements StudioBridge {
             StandaloneBuilder.BuildResult result =
                     StandaloneBuilder.build(projectRoot, outputDir, optionalStandaloneJar);
             this.lastExportResult = result;
+            studioCues.signal(StudioCueService.Event.BUILD_FINISHED);
             api.getLogger().info("Studio", "Exported standalone bundle to " + result.outputDir()
                     + " (" + result.packagedEntries() + " entries in .vpak)");
             refreshInspectors();

@@ -178,6 +178,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.keybindingRemapper = createDefaultKeybindingRemapper();
 
         this.screenManager = new ScreenManager();
+        this.screenManager.setFocusNarrator(new FocusSpeechNarrator(screenManager, ttsService::speak));
+        this.screenManager.registerScreen(new SafeAreaMaskScreen());
         this.screenManager.setLogicalSize(api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
         this.screenManager.setActionGlyphResolver(new ActionGlyphResolver().setKeybindings(keybindingRemapper));
 
@@ -702,6 +704,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!initialized) {
             return;
         }
+        if (simulationPaused) {
+            screenManager.update(dt, input);
+            return;
+        }
         session.update(dt);
         if (autoSaveScheduler != null && autoSaveScheduler.isEnabled()) {
             ScriptRuntime.Status currentStatus = session.getRuntime().getStatus();
@@ -813,6 +819,11 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
         }
 
+        boolean safeAreaChord = input.isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT)
+                || input.isKeyDown(GLFW.GLFW_KEY_RIGHT_SHIFT);
+        if (safeAreaChord && justPressed(input, GLFW.GLFW_KEY_F7)) {
+            screenManager.toggleScreen(SafeAreaMaskScreen.SCREEN_NAME);
+        }
         if (justPressed(input, GLFW.GLFW_KEY_F9)) {
             collisionDebugOverlayEnabled = !collisionDebugOverlayEnabled;
             api.setProperty("collisionDebugOverlay", collisionDebugOverlayEnabled);
@@ -1134,6 +1145,40 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D
                 && pipeline2D.isInitialized()) {
             transitionManager.initGl(width, height);
+        }
+    }
+
+    private boolean simulationPaused;
+
+    /**
+     * Hält die Spielsimulation an; die Oberfläche bleibt bedienbar ({@code #1354}).
+     *
+     * @param paused {@code true} zum Anhalten
+     */
+    public void setSimulationPaused(boolean paused) {
+        this.simulationPaused = paused;
+    }
+
+    /**
+     * Liefert, ob die Simulation angehalten ist.
+     *
+     * @return {@code true} bei Pause
+     */
+    public boolean isSimulationPaused() {
+        return simulationPaused;
+    }
+
+    @Override
+    public void setStudioMinimized(boolean minimized) {
+        if (!initialized) {
+            return;
+        }
+        if (minimized) {
+            screenManager.showScreen(new MiniInspectorScreen(this::isSimulationPaused, this::setSimulationPaused,
+                    () -> session.getStateStore().snapshotMap(), this::onReload));
+        } else {
+            screenManager.hideScreenImmediate(MiniInspectorScreen.SCREEN_NAME);
+            setSimulationPaused(false);
         }
     }
 

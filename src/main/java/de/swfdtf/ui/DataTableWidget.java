@@ -427,13 +427,38 @@ public class DataTableWidget extends UiNode {
             }
             float x = b.x();
             for (int i = 0; i < widths.length; i++) {
-                String value = columns.get(i).type() == ColumnType.NUMBER
-                        ? formatNumber(model.number(row, i)) : model.text(row, i);
-                StudioWidgetPaint.text(pipeline, fontManager, textureManager, value, x + 6.0f, b.y() + 4.0f,
-                        13.0f, ThemePalette.TEXT_PRIMARY, false);
+                String background = cellBackgroundHex(row, i);
+                if (background != null) {
+                    UiRenderSupport.drawRect(pipeline, x, b.y(), widths[i], b.height(), background, getAlpha());
+                }
+                StudioWidgetPaint.text(pipeline, fontManager, textureManager, cellText(row, i), x + 6.0f,
+                        b.y() + 4.0f, 13.0f, ThemePalette.TEXT_PRIMARY, false);
                 x += widths[i];
             }
         }
+    }
+
+    /**
+     * Liefert den angezeigten Zellentext.
+     *
+     * @param row    Modell-Zeile
+     * @param column Spalte
+     * @return Text
+     */
+    protected String cellText(int row, int column) {
+        return columns.get(column).type() == ColumnType.NUMBER
+                ? formatNumber(model.number(row, column)) : model.text(row, column);
+    }
+
+    /**
+     * Liefert die Hintergrundfarbe einer Zelle zur Markierung.
+     *
+     * @param row    Modell-Zeile
+     * @param column Spalte
+     * @return Farbe oder {@code null} ohne Markierung
+     */
+    protected String cellBackgroundHex(int row, int column) {
+        return null;
     }
 
     private static String formatNumber(double value) {

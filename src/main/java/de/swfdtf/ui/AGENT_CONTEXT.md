@@ -246,6 +246,31 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | `QuestJournalViewModel.Category` / `QuestView` / `PhaseView` / `ObjectiveView` | `enum` / `record` | Kategorie und Momentaufnahmen. |
 | `QuestJournalPanel` | `final class` | `VBox`-Widget zum ViewModel (Pin-Knöpfe, Log, Checkboxen); noch nicht in Studio/Spiel eingebunden. |
 
+### Kapitel 2 (A3)
+
+| Typ | Art | Zweck |
+| :--- | :--- | :--- |
+| `AssetDropInserter` | `final class` | Asset-Drop zu `.vjava`-Befehl (`#1361`) |
+| `CsvTableModel` | `final class` | typisierte CSV-Tabelle (`#1350`) |
+| `CsvTableEditor` | `class` | Tabellen-Editor (`#1350`) |
+| `WindowSnapGrid` | `final class` | Fenster einrasten und kacheln (`#1339`) |
+| `GlfwWindowSnapper` | `final class` | Raster auf GLFW-Fenstern (`#1339`) |
+| `SafeAreaMaskScreen` | `class` | 90-/80-%-Rahmen, Shift+F7 (`#1347`) |
+| `CameraRail` | `final class` | Kamerafahrt (`#1324`) |
+| `CameraRailEditor` | `class` | Editor mit Geschwindigkeits-Graph (`#1324`) |
+| `OklchColor` | `record` | OKLCH-Farbe (`#1330`) |
+| `ColorPickerDock` | `class` | Farb- und Gradient-Dock (`#1330`) |
+| `AccessibilityInspectorScreen` | `class` | A11y-Overlay, F8 im Studio (`#1342`) |
+| `StudioCueService` | `final class` | Ton- und Randblitz-Signale (`#1363`) |
+| `FocusSpeechNarrator` | `final class` | Vorlesetexte (`#1366`) |
+| `SpeechPreviewPanel` | `class` | Vorschau-Spalte (`#1366`) |
+| `StudioRoleProfile` | `enum` | Rollenprofile (`#1333`) |
+| `EditorKeymap` | `final class` | Vim-/Emacs-Belegung (`#1362`) |
+| `MiniInspectorScreen` | `class` | Leiste in Fenster B (`#1354`) |
+| `VectorIcon` | `enum` | Vektor-Icons (`#1357`) |
+| `IconThemeManager` | `final class` | Icon-/Cursor-Theme (`#1357`) |
+| `IconToolbar` | `class` | Icon-Werkzeugleiste (`#1357`) |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`

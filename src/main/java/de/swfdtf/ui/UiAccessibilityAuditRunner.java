@@ -225,7 +225,7 @@ public final class UiAccessibilityAuditRunner {
         ancestors.remove(ancestors.size() - 1);
     }
 
-    private static String segment(UiNode node, UiNode parent) {
+    static String segment(UiNode node, UiNode parent) {
         int index = 0;
         if (parent != null) {
             for (UiNode sibling : parent.getChildren()) {
