@@ -88,6 +88,14 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `XpbdSoftBody2D` | `final class` | CPU-XPBD für Stoffgitter mit Abstandsbedingungen; ohne Biege-/Flächen-Constraints und Compute (`#1617`, teilweise). |
 | `ConstrainedDelaunay2D` | `final class` | Bowyer-Watson-Delaunay mit Ruppert-Verfeinerung für einfache Polygone; Garantie bei Eingabewinkeln ≥ 60° (`#1583`). |
 | `ConstrainedDelaunay2D.Mesh` | `record` | Punkte und Dreiecksindizes des Ergebnisses. |
+| `MortonCode3D` | `final class` | 3D-Morton-Codes für 10-Bit-Koordinaten, bijektiv über alle `2^30` Codes (`#1702`). |
+| `SmoothDampExact` | `final class` | Exakt integrierte, kritisch gedämpfte Feder für Skalar, `Vec3` und `Quat`, framerate-unabhängig, ohne Überschwingen (`#1701`). |
+| `SymmetricEigen` | `final class` | Jacobi-Eigenzerlegung symmetrischer Matrizen, absteigend sortiert (`#1746`, `#1747`). |
+| `RigidFit3D` | `final class` | Horns Quaternion-Methode für Rotation und Translation zwischen gepaarten 3D-Punkten (`record Result`, `#1746`). |
+| `ConvexHull3D` | `final class` | Inkrementelle 3D-Konvexhülle mit nach außen orientierten Dreiecken, `O(n²)` (`#1747`). |
+| `OrientedBox3D` | `record` | PCA-OBB über exakte Flächen-Momente der Hülle; Nebenachsen bei quadratischem Querschnitt entartet (`#1747`). |
+| `RayShapes3D` | `final class` | Strahl-Kapsel (analytisch), Strahl-Torus (Quartik über Kritikpunkt-Bisektion) und Abstand zum Segment (`#1786`). |
+| `SphereDistribution` | `final class` | Fibonacci-Gitter und Icosphere mit `10·4^s + 2` Punkten (`#1785`). |
 
 ## Öffentliche API-Signaturen
 
