@@ -559,6 +559,8 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `CameraShakePresets` | `final class` | Register Earthquake, TrainRumble, Heartbeat; Amplituden skaliert mit globalem Intensitäts-Multiplikator `0..1` (`#1775`). |
 | `AerialPerspectiveTinter` | `final class` | Luftperspektive mit Kontrastkompression; ab Fern-Tiefe exakt die Horizontfarbe (`#1776`). |
 | `WaypointEdgeClamp` | `final class` | HUD-Platzierung von Zielen: elliptische Randklemmung, hinter der Kamera unten am Rand, Höhenpfeil (`#1777`). |
+| `SphericalHarmonicsL2` (+ `SkyFunction`) | `final class` | CPU-Projektion der Himmelsstrahlung auf 9 SH-Koeffizienten je RGB-Kanal, Irradianz über Lambert-Faltung (`#1809`, teilweise: keine GPU-Zeitmessung, keine Architektur-Beleuchtung). |
+| `RelightOptimizer` (+ `Result`) | `final class` / `record` | Gradientenabstieg für Lichtintensitäten gegen ein Zielbild, relativer Farbfehler < 5 % in höchstens 200 Schritten (`#1815`, teilweise: Lichtpositionen und Probe-Gewichte nicht optimiert). |
 
 ## Öffentliche API-Signaturen
 
@@ -2709,3 +2711,8 @@ public final class DichromacySimulation { public enum Type { NONE, PROTANOPIA, D
 public final class LensDropController { public static final double FADE_SECONDS = 2.0; public LensDropController(RoofOcclusionMap roof); public void updateCamera(double time, double camX, double camY, double camZ); public boolean trySpawn(double time, double u, double v); public double opacity(double time); public double totalOpacity(double time); public int dropCount() }
 public final class ShadowCatcherAlpha { public static float shadowAlpha(float light, float occlusion, float strength); public static float ambientOcclusion(double distance, double radius); public static float straightChannel(float premultiplied, float alpha) }
 public final class CameraAnimationGltf { public record Key(double time, Vec3 position, Vec3 forward); public record Track(double yfovRadians, List<Key> keys); public static String export(double yfovRadians, List<Key> keys); public static void write(Path file, double yfovRadians, List<Key> keys) throws IOException; public static Track read(Path file) throws IOException }
+### Roadmap-Ziele Graphics-Paket Kapitel 4, Agent A9 (#1809, #1815)
+
+public final class SphericalHarmonicsL2 { public static final int COEFFICIENTS = 9; public static SphericalHarmonicsL2 project(SkyFunction sky, int samples); public double[] irradiance(double nx, double ny, double nz); public interface SkyFunction { void radiance(double x, double y, double z, double[] rgbOut); } }
+public final class RelightOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_RELATIVE_ERROR = 0.05; public RelightOptimizer(double[][] basis, double[] target, double[] initialIntensities, double learningRate); public static double[][] basisFor(double[][] points, double[][] normals, double[][] lights); public static double safeLearningRate(double[][] basis); public double relativeError(); public Result optimize(); public record Result(double[] intensities, double relativeError, int iterations, boolean converged) {} }
+Hinweise: Beide Typen sind reine CPU-Logik ohne GPU-Anbindung. `RelightOptimizer` nutzt Lambert mit quadratischem Abstandsabfall und vorberechnete Basiswerte.
