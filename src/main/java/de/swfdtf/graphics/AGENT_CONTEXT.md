@@ -2507,6 +2507,7 @@ public final class ColorScopeOverlay { public record Scopes(int[][] parade, int[
 public final class PixelOutlinePass { public static int[] outline(int[] argb, int width, int height, int outlineArgb, boolean eightNeighbour) }
 public final class SpeedLinesOverlay { public SpeedLinesOverlay(int width, int height, int lineCount, double innerRadius, double outerRadius, long seed); public void follow(double targetX, double targetY, double smoothing); public double focusX(); public double focusY(); public int[] render(int frame) }
 ```
+
 ### Roadmap-Ziele Graphics-Paket A9 (#1600, #1602, #1605, #1608, #1609, #1614, #1619, #1621)
 
 | Typ | Art | Beschreibung |
