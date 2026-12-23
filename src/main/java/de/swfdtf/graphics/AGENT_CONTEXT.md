@@ -341,6 +341,18 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `RailGrindController2D` | `final class` | #1091: Einrasten und Grinden auf Spline-Schienen (`Rail`), Schienenwechsel. |
 | `BicycleVehicle2D` | `final class` | #1092: Einspurmodell mit Drift und Handbremse; `Config`. |
 | `IsoMotionMapper` | `record` | #1093: WASD zu isometrischen/dimetrischen Weltkoordinaten mit Höhen-Offset; `Vector`. |
+| `PageCurlTransition` | `final class` (+ `CurlPoint`) | `#1517`: Page-Curl über Zylinder mit Pergament-/Textur-Rückseite und Schlagschatten; Ziel-FBO mit Tiefe. |
+| `SpriteShatterToVfx` | `final class` | `#1518`: opake Sprite-Pixel als Transform-Feedback-Partikel; Sprite-Rest und Partikel sind bei Freigabe deckungsgleich. |
+| `SubpixelFontPass` | `final class` | `#1522`: RGB-Subpixel-MSDF-Text mit 5-Tap-Filter und Dual-Source-Blending. |
+| `AutoTileMeshBuilder` | `final class` (+ `Mesh`, `GpuBuffer`) | `#1523`: 47-Blob-Masken → ein indiziertes Netz mit abgeschrägten Ecken, statischer Puffer, ein Draw-Call. |
+| `IsoColumnPass` | `final class` (+ `Column`) | `#1524`: isometrische Höhensäulen mit Tiefe je Pixel aus der Basis-Y-Linie. |
+| `OverdrawHeatmapPass` | `final class` | `#1525`: additive `R16F`-Zählung der Fragment-Schreibzugriffe, Heatmap Blau→Weiß. |
+| `IrradianceGrid2D` | `final class` | `#1526`: 2D-Sondengitter mit Basis {1, cos, sin, z} je RGB, bilinear, Half-Float-Bake-Format. |
+| `NormalBrushTool` | `final class` (+ `Preview`, `GlPreview`) | `#1527`: Normal-Map-Pinsel (Winkel, Bevel), schreibt `_n.png` und meldet die Vorschau synchron; noch kein Studio-Panel. |
+| `JiggleMeshDeformer` | `final class` | `#1528`: gedämpftes Nachschwingen je Vertex-Gruppe mit Flächenerhaltung. |
+| `PortalRenderPass` | `final class` (+ `Portal`, `Scene`) | `#1530`: rekursive Portale/Spiegel per Stencil bis `maxDepth`, schräge Nahebene. |
+| `ShaderVariantCache` | `final class` (+ `Compiler`, `Glslc`) | `#1531`: nur angeforderte Define-Varianten als SPIR-V, persistent auf Platte. |
+| `AudioSpectrumTexture` | `final class` | `#1537`: Sample-Push → Hann-FFT → 1D-`R32F`-Textur. |
 | `ForceField2D` | `record` | #1094: Förderband, Wind, Drag, Wirbel; `Kind`, `Effect`, Schritt für `PlatformerMotor2D`. |
 | `SquashStretchDeformer` | `final class` | #1095: volumenwahrendes Squash-and-Stretch; `Zoom`. |
 | `LookAheadCamera2D` | `final class` | #1096: Kamera-Vorlauf mit Flip-Deadzone und Glättung. |
