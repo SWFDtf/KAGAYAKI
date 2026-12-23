@@ -111,7 +111,8 @@ public final class VJavaCoreParser {
 
     /** Zeile, die nur aus einer Annotation (ggf. mit Text) besteht. */
     static boolean isAnnotationOnly(String line) {
-        return line.matches("@derive\\([^)]*\\)") || line.matches("@[A-Za-z_]+(\\s*\\(\\s*\"(?:[^\"\\\\]|\\\\.)*\"\\s*\\))?");
+        return line.matches("@derive\\([^)]*\\)")
+                || line.matches("@[A-Za-z_]+(\\s*\\(\\s*\"(?:[^\"\\\\]|\\\\.)*\"\\s*\\))?");
     }
 
     private static final Set<String> DECL_KEYWORDS = Set.of(
