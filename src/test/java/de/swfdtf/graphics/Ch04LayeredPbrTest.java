@@ -80,4 +80,23 @@ class Ch04LayeredPbrTest {
                 new LayeredPbr.Layers(0, 0, 0, 0, 0, 0, 1, 2.0f, 400));
         assertTrue(Math.abs(iridescent[0] - iridescent[2]) > 0.02, "farbige Interferenz bei grauer Basis");
     }
+
+    @Test
+    void sheenBrightensDarkBaseAtGrazingAngle() {
+        double[] n = {0, 0, 1};
+        double[] v = {-Math.sin(1.3), 0, Math.cos(1.3)};
+        double[] l = {Math.sin(1.3), 0.3, Math.cos(1.3)};
+        double len = Math.sqrt(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]);
+        double[] toLight = {l[0] / len, l[1] / len, l[2] / len};
+        double[] black = {0.02, 0.02, 0.02};
+        double[] dir = {-v[0], v[1], v[2]};
+        double[] side = {Math.sin(0.2), toLight[1], toLight[2]};
+        double sideLen = Math.sqrt(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]);
+        double[] back = {side[0] / sideLen, side[1] / sideLen, side[2] / sideLen};
+        LayeredPbr.Layers plain = new LayeredPbr.Layers(0, 0, 0, 0, 0, 0, 0, 1.3f, 0);
+        LayeredPbr.Layers velvet = new LayeredPbr.Layers(0, 0, 0.8f, 0.4f, 0.2f, 0.6f, 0, 1.3f, 0);
+        double[] retro = dir[2] > 0 ? v : back;
+        assertTrue(LayeredPbr.shade(n, v, retro, black, 0.9, 0, velvet)[0]
+                > 2 * LayeredPbr.shade(n, v, retro, black, 0.9, 0, plain)[0]);
+    }
 }

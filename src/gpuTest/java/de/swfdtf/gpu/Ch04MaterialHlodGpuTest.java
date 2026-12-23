@@ -66,6 +66,39 @@ class Ch04MaterialHlodGpuTest {
     }
 
     @Test
+    void allLayersMatchCpuReference() {
+        try (GlTestContext gl = GlTestContext.create(64, 64)) {
+            String fragment = "#version 330 core\n" + LayeredPbr.GLSL + """
+                    out vec4 color;
+                    void main() {
+                        float t = (gl_FragCoord.x / 64.0 - 0.5) * 1.6;
+                        vec3 v = vec3(-0.29552021, 0.0, 0.95533649);
+                        vec3 l = normalize(vec3(t, 0.2, 1.0));
+                        color = vec4(layeredBrdf(vec3(0.0, 0.0, 1.0), v, l, vec3(0.5, 0.4, 0.3), 0.5, 0.0, 0.5,
+                                0.4, vec3(0.3, 0.2, 0.1), 0.6, 1.0, 2.0, 400.0), 1.0);
+                    }
+                    """;
+            int program = GlPassSupport.program(GlPassSupport.FULLSCREEN_VERTEX, fragment);
+            GL30.glBindVertexArray(GL30.glGenVertexArrays());
+            GlPassSupport.framebuffer(GlPassSupport.texture(GL30.GL_RGBA32F, 64, 1, GL11.GL_RGBA, null), 64, 1);
+            GL20.glUseProgram(program);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+            float[] px = GlPassSupport.read(64, 1, GL11.GL_RGBA, 4);
+            gl.assertNoGlError();
+            LayeredPbr.Layers layers = new LayeredPbr.Layers(0.5f, 0.4f, 0.3f, 0.2f, 0.1f, 0.6f, 1f, 2f, 400f);
+            for (int i = 0; i < 64; i++) {
+                double t = ((i + 0.5) / 64 - 0.5) * 1.6;
+                double len = Math.sqrt(t * t + 1.04);
+                double[] cpu = LayeredPbr.shade(new double[] {0, 0, 1}, new double[] {-0.29552021, 0, 0.95533649},
+                        new double[] {t / len, 0.2 / len, 1 / len}, new double[] {0.5, 0.4, 0.3}, 0.5, 0.0, layers);
+                for (int c = 0; c < 3; c++) {
+                    assertEquals(cpu[c], px[i * 4 + c], 0.005 + 0.02 * cpu[c], "Pixel " + i + " Kanal " + c);
+                }
+            }
+        }
+    }
+
+    @Test
     void villageClusterSubmitsOneDrawInsteadOf180Beyond120Meters() {
         HlodProxyBuilder.SourceMesh quad = new HlodProxyBuilder.SourceMesh(
                 new float[] {0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0},

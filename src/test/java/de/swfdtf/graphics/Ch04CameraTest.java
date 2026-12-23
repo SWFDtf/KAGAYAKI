@@ -153,11 +153,13 @@ class Ch04CameraTest {
             Quat q = Quat.fromAxisAngle(new Vec3(0, 1, 0), Math.toRadians(yaw))
                     .mul(Quat.fromAxisAngle(new Vec3(1, 0, 0), 0.4));
             VirtualCamera.State s = box.confine(new VirtualCamera.State(new Vec3(9, -3, 8), q, 170, 1, 2), 2.4, 0.1);
+            assertEquals(170.0, s.fovDegrees(), "Sichtfeld bleibt maximal");
             assertNearPlaneInside(s, 2.4, 0.1,
                     p -> Math.abs(p.x()) <= 5 && p.y() >= 0 && p.y() <= 4 && Math.abs(p.z()) <= 5);
         }
         CameraConfiner triangle = CameraConfiner.polygon(new double[] {0, 0, 20, 0, 0, 5});
         VirtualCamera.State s = triangle.confine(state(new Vec3(40, -2, 1), 120), 1.78, 0.2);
+        assertEquals(120.0, s.fovDegrees());
         assertNearPlaneInside(s, 1.78, 0.2, p -> p.x() >= 0 && p.y() >= 0 && p.x() / 20 + p.y() / 5 <= 1);
         CameraConfiner tiny = CameraConfiner.box(new Vec3(-0.2, -0.2, -0.2), new Vec3(0.2, 0.2, 0.2));
         VirtualCamera.State narrowed = tiny.confine(state(Vec3.ZERO, 175), 1.78, 0.1);
