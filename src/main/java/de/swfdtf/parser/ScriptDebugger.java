@@ -175,6 +175,26 @@ public final class ScriptDebugger {
     }
 
     /**
+     * Liefert die Bedingung eines Breakpoints.
+     *
+     * @param breakpoint Breakpoint
+     * @return vJava-Ausdruck oder leer
+     */
+    public synchronized Optional<String> getPredicate(Breakpoint breakpoint) {
+        return Optional.ofNullable(conditions.get(breakpoint)).map(Condition::predicate);
+    }
+
+    /**
+     * Liefert den Trefferfilter eines Breakpoints.
+     *
+     * @param breakpoint Breakpoint
+     * @return Filter oder leer
+     */
+    public synchronized Optional<HitCondition> getHitCondition(Breakpoint breakpoint) {
+        return Optional.ofNullable(conditions.get(breakpoint)).map(Condition::hitCondition);
+    }
+
+    /**
      * Liefert die gezählten Treffer eines Breakpoints.
      *
      * @param breakpoint Breakpoint
