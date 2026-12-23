@@ -110,6 +110,11 @@ public class RichCodeTextArea extends UiNode {
     private int[] rowLine = {0};
     private int rowCount = 1;
     private float rowsBuiltForWidth = Float.NaN;
+    private int rowsBuiltForLimit;
+    private int rowsTextLength;
+    /** Seit dem letzten Umbruch unveränderte Zeichen am Anfang und Ende ({@code #1232}). */
+    private int keptPrefix;
+    private int keptSuffix;
 
     /** Erzeugt ein leeres Eingabefeld. */
     public RichCodeTextArea() {
@@ -244,6 +249,8 @@ public class RichCodeTextArea extends UiNode {
     }
 
     private void edited(int offset, int removedLength, String inserted) {
+        keptPrefix = Math.min(keptPrefix, offset);
+        keptSuffix = Math.max(0, Math.min(keptSuffix, text.length() - offset - inserted.length()));
         if (editListener != null) {
             editListener.edited(offset, removedLength, inserted);
         }
@@ -323,6 +330,7 @@ public class RichCodeTextArea extends UiNode {
                 lines++;
             }
         }
+        int[] oldLineStarts = lineStarts;
         lineStarts = new int[lines];
         int line = 0;
         for (int i = 0; i < text.length(); i++) {
@@ -335,9 +343,33 @@ public class RichCodeTextArea extends UiNode {
         int[] ends = new int[lines + 8];
         int[] owners = new int[lines + 8];
         int count = 0;
+        // Unberührte logische Zeilen behalten ihren Umbruch; nur der editierte Bereich wird neu umbrochen.
+        boolean reuse = limit == rowsBuiltForLimit;
+        int delta = text.length() - rowsTextLength;
+        int lineDelta = lines - oldLineStarts.length;
+        int oldRow = 0;
         for (int l = 0; l < lines; l++) {
             int lineStart = lineStarts[l];
             int lineEnd = l + 1 < lines ? lineStarts[l + 1] - 1 : text.length();
+            boolean before = lineEnd < keptPrefix;
+            if (reuse && (before || lineStart > text.length() - keptSuffix)) {
+                int oldLine = before ? l : l - lineDelta;
+                int shift = before ? 0 : delta;
+                while (rowLine[oldRow] < oldLine) {
+                    oldRow++;
+                }
+                for (; oldRow < rowCount && rowLine[oldRow] == oldLine; oldRow++) {
+                    if (count + 1 >= starts.length) {
+                        starts = Arrays.copyOf(starts, starts.length * 2);
+                        ends = Arrays.copyOf(ends, ends.length * 2);
+                        owners = Arrays.copyOf(owners, owners.length * 2);
+                    }
+                    starts[count] = rowStart[oldRow] + shift;
+                    ends[count] = rowEnd[oldRow] + shift;
+                    owners[count++] = l;
+                }
+                continue;
+            }
             int rowBegin = lineStart;
             int used = 0;
             int lastBreak = -1;
@@ -376,6 +408,10 @@ public class RichCodeTextArea extends UiNode {
         rowEnd = Arrays.copyOf(ends, count);
         rowLine = Arrays.copyOf(owners, count);
         rowCount = count;
+        rowsBuiltForLimit = limit;
+        rowsTextLength = text.length();
+        keptPrefix = text.length();
+        keptSuffix = text.length();
     }
 
     /**
