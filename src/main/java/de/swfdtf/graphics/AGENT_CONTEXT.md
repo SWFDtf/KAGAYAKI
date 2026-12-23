@@ -341,6 +341,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
 | `FramebufferProbe` | `final class` | `#1381`/`#1399`: Luminanz-Histogramm (Gewichte 54/183/19), RGB-Parade und Pipetten-Abtastung mit Retina-Skalierung auf top-down RGBA8. Nur Framebuffer-Readback belegt, keine Scope-Anzeige. |
 | `CompositionGuides` (+ `Options`) | `final class` / `record` | `#1397`: nicht-destruktive Drittelregel und Seitenverhältnis-Maske auf einer Puffer-Kopie; keine goldene Spirale, kein Pixelraster. |
+| `ProceduralWetMap` | `final class` | `#1574`: prozedurale, auf beiden Achsen kachelbare Nass-Normal-Map aus periodischem Wertrauschen; Pfützen mit Normale `(0,0,1)`, CPU, `ARGB`. |
+| `BuildAssetOptimizer` (+ `Report`) | `final class` / `record` | `#1579` (teilweise): Mip-Stufen oberhalb der Zielkante entfernen, Speicherbilanz; Zielprofil 720p = Kante 1280; ohne CLI-Exporter. |
+| `ShaderComplexityPass` (+ `FunctionCost`) | `final class` / `record` | `#1581` (teilweise): statische SPIR-V-Kostenanalyse je Funktion (ALU-Ops, Verzweigungen), Budget 64, rote Overlay-Farbe; Studio-Anschluss fehlt. |
+| `EraseRevealCanvas` | `final class` | `#1587` (teilweise): CPU-Pinsel-Maske für Rubbelspiele, exakte Flächenabdeckung in Prozent; GPU-FBO und Compute-Reduktion fehlen (GL 4.3 nicht verfügbar). |
+| `SpanDisplayProjector` (+ `Position`) | `final class` / `record` | `#1588`: Panorama über mehrere Displays, Rahmenbreite wird ohne oder mit Kompensation übersprungen; CPU. |
+| `AutoPivotAnalyzer` (+ `Pivot`, `Result`) | `final class` / `record` | `#1589`: unterste solide Zeile als Fuß-Pivot, Batch über PNG-Ordner; nutzt `RasterImageFile`. |
+| `SdfUiCompiler` (+ `Template`) | `final class` / `record` | `#1590` (teilweise): Alpha-Form in 8-Bit-Signed-Distance per Chamfer-Distanz; Darstellung bei 4K und PNG-Speicherkriterium offen. |
+| `Mode7HorizonPass` | `final class` | `#1586` (teilweise): CPU-Referenz der Mode-7-Bodenebene mit tiefenbasiertem Nebel zur Horizontfarbe; GPU-Shader fehlt. |
+| `GlfwCursorAnimator` | `final class` | `#1594` (teilweise): Frame-Auswahl aus der Zeit und Monitortakt-Logik, unabhängig von Game-FPS; GLFW-Cursor-Upload fehlt. |
+| `PlanckBlackbodyColor` | `final class` | `#1595` (Kriterium offen): Planck-Strahler 1.800–12.000 K als lineares RGB und Chromazität, CIE-1931-Näherung; 6.500 K weicht von D65 um `5,4e-3` ab, nicht `1e-4`. |
+| `PaletteMatchTool` (+ `CubeLut`) | `final class` / `record` | `#1598`: 3D-LUT per regularisiertem Least-Squares-Fit (Konjugierter Gradient), `.cube`-Ausgabe, CIE-76-Delta-E. |
+| `ChannelPackerCli` | `final class` | `#1597`: CLI packt Roughness/Metallic/AO/Height verlustfrei in RGBA, fehlender Kanal füllt Default, Exit-Codes `0/1/2`. |
+| `RasterImageFile` (+ `Raster`) | `final class` / `record` | Gemeinsame PNG-Ein-/Ausgabe über STB (`stbi_load`, `stbi_write_png`) als `ARGB`, ohne `java.awt`; für `#1589` und `#1597`. |
 
 ## Öffentliche API-Signaturen
 
