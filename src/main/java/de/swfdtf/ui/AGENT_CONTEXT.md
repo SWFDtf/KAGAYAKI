@@ -22,7 +22,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `PoseLibraryPanel` | `final class` | Pose-Bibliothek mit Drag-and-Drop (`#1315`) |
 | `ErrorLineCodeArea` | `final class` | Code-Editor mit unterstrichener Fehlerzeile (`#1323`) |
 | `ThemePalette` | `final class` | Kanonische Dark-Slate-Farbkonstanten (`CANVAS_BG`..`ERROR`), kuratierte `ThemeVariant`-Varianten (`DARK_SLATE`, `MIDNIGHT_HIGH_CONTRAST`, `DAYLIGHT`), Straight-/Premultiplied-RGBA-Konverter sowie WCAG-2.1-Kontrastberechnung (`contrastRatio`, `meetsWcagAA`). |
-| `UiNode` | `abstract class` | Abstrakte Basisklasse aller UI-Container und -Widgets mit `measure`/`layout`/`update`/`render`, Padding, Box-Styling, Z-order-Input-Dispatching und Fokus-Flags. |
+| `UiNode` | `abstract class` | Abstrakte Basisklasse aller UI-Container und -Widgets mit `z-index`-Stapelkontexten (`isolation: isolate` gilt immer, #1852), `measure`/`layout`/`update`/`render`, Padding, Box-Styling, Z-order-Input-Dispatching und Fokus-Flags. |
 | `Screen` | `class` | Deklarativer Screen-Container mit Wurzel-`UiNode`, `zOrder`, `modal`-Flag, `onShow`/`onHide`-Lebenszyklus, `KeyBinding`-Shortcuts und `ScreenTimer`-Timern. |
 | `Screen.KeyBinding` & `ScreenTimer` | `record` / `final class` | Screen-lokale GLFW-Tastenkürzel-Bindung (`glfwKey`, `requiredModsMask`, `action`) sowie einmaliger/wiederholender Screen-Timer. |
 | `ScreenManager` | `final class` | Z-sortierter Screen-Stack-Verwalter mit Modal-Input-Sperrung, Mouse-/Scroll-/Char-/Key-Routing, `Tab`/`Shift+Tab`-Focus-Traversal und Rendering. |
@@ -46,6 +46,15 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ### Widgets & AST-Builder
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `CssExpression` / `UiCssSizes` | `final class` | Vorkompilierte `calc()`/`clamp()`/`min()`/`max()`-Maße und `aspect-ratio`-Layoutpass (#1855, #1856). |
+| `UiStateStyles` / `InputModality` | `final class` | Pseudo-Klassen `:hover`, `:focus`, `:focus-visible`, `:checked`, `:invalid`; Eingabeart (#1861). |
+| `StickyScrollContainer` | `class` | Klebende Sektionsköpfe und erste Tabellenspalte (#1853). |
+| `MasonryLayoutContainer` | `class` | Karten in die kürzeste Spalte (#1854). |
+| `VirtualTreeView` / `TreeNode` | `final class` | Virtualisierter Baum mit Scroll-Anker (#1862). |
+| `SnapCarouselWidget` | `final class` | Einrastendes, virtualisiertes Karussell (#1863). |
+| `ReorderableVirtualList` | `final class` | Umsortieren per Maus/Gamepad, schreibt in den `StateStore` (#1864). |
+| `GamepadNavigationCapture` | `interface` | Fokussiertes Widget verbraucht Gamepad-Navigation (#1864). |
+| `ColorVisionSupport` | `final class` (paketintern) | Schaltet die Daltonisierungs-Korrektur zur Laufzeit (#1834). |
 | `TextWidget` | `class` | Rich-Text-UI-Widget (`extends UiNode`) auf Basis von `TextTagParser` und `StyledTextLayout` mit Wortumbruch, Drop-Shadow und optionalem `TypewriterController`. |
 | `TextButton` | `class` | Interaktiver Dark-Slate-Button (`extends UiNode`) mit Hover-/Focus-/Selected-/Disabled-Styling sowie Mausklick- und `Enter`/`Space`-Aktivierung. |
 | `ImageButton` | `class` | Bildbasierter interaktiver Button (`extends UiNode`) mit eigenen Asset-Pfaden für Idle, Hover, Selected und Disabled. |
