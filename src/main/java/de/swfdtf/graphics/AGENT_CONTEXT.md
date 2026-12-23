@@ -19,6 +19,14 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GlParticleDevice` | `final class` | GL-4.1-Gerät (Transform-Feedback, indirekter Draw) für `vfx.GpuEmitterExecutor`/`GpuParticleSimulator` (`#1441`, `#4842`). |
 | `GlWaterCausticsRenderer` | `final class` | Fragment-Shader zu `vfx.WaterCausticsPass`; `render(int framebuffer)` (`#1443`). |
 | `GlVolumetricLightRenderer` | `final class` | Fragment-Shader zu `vfx.VolumetricLight2D`; `render(int framebuffer)` (`#1448`). |
+| `AreaLight2D` (+ `Segment`, `Rect`) | `final class` | `#1452`: analytische Segment-/Kapsel-/Rechtecklichter (geschlossener Diffusanteil, Specular per repräsentativem Punkt), `FRAGMENT_GLSL`. |
+| `ParallaxHeightShadow` | `final class` | `#1453`: Relief-Selbstschatten per Raymarch über optionale `_h.png`-Höhenkarten (`load`, `visibility`, `FRAGMENT_GLSL`). |
+| `SelectiveEmissionPass` | `final class` | `#1455`: Bloom nur aus dem MRT-Emissionskanal (`composite`, `BLUR_FRAGMENT_GLSL`, `COMPOSITE_FRAGMENT_GLSL`). |
+| `SunShadow2D` (+ `Occluder`) | `final class` | `#1456`: gerichtete Schatten mit weltfest gerasterten Ortho-Kaskaden (`render`, `visibility`, `FRAGMENT_GLSL`). |
+| `LightGrid2D` (+ `GlPass`) | `final class` | `#1457`: 16×16-Kacheln für bis zu 1024 Lichter, CPU-Binning, GL-4.1-Light-Pass über 2D-Datentexturen (ohne Compute, ES-300-übersetzbar). |
+| `WrapLight2D` | `final class` | `#1458`: Wrapped-Diffuse mit Durchlicht über Dickenmaske (`shade`, `FRAGMENT_GLSL`). |
+| `EnvProbe2D` (+ `Emitter`) | `final class` | `#1459`: 2D-Panorama-Proben und positionsabhängige Metallreflexion (`capture`, `reflect`, `FRAGMENT_GLSL`). |
+| `HeightToNormalPass` (+ `Kernel`) | `final class` | `#1460`: Sobel-/Scharr-Normal-Maps aus Höhenkarten im Sprite-Tangent-Space (`generate`, `FRAGMENT_GLSL`). |
 | `VfxGlSupport` | `final class` (paketintern) | Shader-/Textur-Hilfen der VFX-GL-Klassen. |
 | `RenderMode` | `enum` | Definiert den aktiven Render-Backend-Modus (`MODE_2D`, `MODE_3D`) inklusive String-Parser `fromString`. |
 | `IRenderPipeline` | `interface` | Einheitlicher Render-Pipeline-Vertrag (`init`, `beginFrame`, `renderSceneGraph`, `endFrame`, `getMode`, `dispose`) zur Abstraktion von 2D- und 3D-Backends. |
@@ -198,6 +206,21 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `BoxProjectedProbes` (+ `Probe`, `Tracer`, `Capture`) | `final class` | P1-Welle 27 (`#1635`): parallax-korrigierte Box-Projected-Reflection-Probes — `parallaxCorrect` (Strahl gegen Proxy-AABB), glatte Proxy-Gewichte (`weight`, `weights` mit Fallback-Anteil), `capture` einer Cubemap mit Trefferstrecke, `reflection` über überlappende Probes. |
 | `SplitSumIbl` (+ `EnvSampler`, `PrefilteredCube`, `GlUpload`) | `final class` | P1-Welle 27 (`#1636`): Split-Sum-PBR — GGX-importance-gesampelte Specular-Mipmaps (`prefilter`), `RG16F`-DFG-Tabelle (`buildDfgLut`, Hammersley), Energiekompensation der Mehrfachstreuung (`specular`), GLSL `splitSumSpecular`; `GlUpload` lädt `RG16F`-LUT und `RGB16F`-Cubemap. |
 | `TemporalAntiAliasing` (+ `Params`, `GlPass`) | `final class` | P1-Welle 27 (`#1637`): TAA mit Halton-(2,3)-Jitter (`jitter`, `applyJitter`), Velocity-Reprojektion (Catmull-Rom) und YCoCg-Variance-Clipping (`resolve`, GLSL-Pendant als `GlPass`). |
+| `AnalogFilmPass` | `final class` | Kapitel 3 (`#1501`): Korn, Halation nur an starken Kanten, Gate-Weave. |
+| `AtlasGutterGenerator` | `final class` | Kapitel 3 (`#1502`): 8-px-Extrusion und Ausrichtung für Atlas-Mipmaps. |
+| `DynamicScalePass` | `final class` | Kapitel 3 (`#1503`): Szenen-FBO 50–100 % (Ziel 15 ms), UI nativ. |
+| `BindlessTexturePool` | `final class` | Kapitel 3 (`#1504`): Bindless-Handles bzw. Texture2DArray-Fallback. |
+| `GlStateTracker` | `final class` | Kapitel 3 (`#1505`): State-Cache für Programm, FBO, Blend. |
+| `AtlasDefragmenter` | `final class` | Kapitel 3 (`#1506`): Inkrementelle Neupackung mit Pixelbudget. |
+| `FrontToBackSorter` | `final class` | Kapitel 3 (`#1507`): Opak vorn→hinten, transparent hinten→vorn. |
+| `RenderGraphProfiler` | `final class` | Kapitel 3 (`#1508`): GPU-Zeit, Draws, Overdraw, VRAM je Pass, HUD-Zeilen. |
+| `GpuDebugMarker` | `final class` | Kapitel 3 (`#1510`): `KHR_debug`/Debug-Utils-Gruppen (macOS-GL: wirkungslos). |
+| `VirtualTileMap2D` | `final class` | Kapitel 3 (`#1512`): 32K-Karte, Kachel-Pool, Indirection und Feedback. |
+| `Taa2DPass` | `final class` | Kapitel 3 (`#1513`): 2D-Jitter und Historie auf `TemporalAntiAliasing`. |
+| `VelocityBuffer2D` | `final class` | Kapitel 3 (`#1514`): Bewegungsvektoren in Pixeln (`RG32F`). |
+| `ObjectMotionBlurPass` | `final class` | Kapitel 3 (`#1515`): Sprite-Unschärfe entlang des Bewegungsvektors. |
+| `LaplacianToneMap` | `final class` | Kapitel 3 (`#1516`): Lokales Tone-Mapping über Laplace-Pyramide. |
+| `PassGl` | `final class` | Kapitel 3 (intern): Gemeinsame GL-Hilfen dieser Pässe. |
 | `HdrAutoExposurePipeline` | `final class` | P1-Welle 28 (`#1647`): 64-Bin-Log2-Luminanzhistogramm (`buildHistogram`, `binOf`), Ziel-EV, exponentielle Augen-Adaption mit `adaptSpeed` (framerate-unabhängig), AgX-Tone-Mapping über `ToneMappingPass` (`toneMap`). |
 | `PortalSectorCuller` (+ `Aabb`, `Result`) | `final class` | P1-Welle 28 (`#1648`): Sektoren, Meshes und rechteckige Portale (`setPortalOpen` für Türen); rekursive Frustum-Beschneidung durch Portale (`cull`), Zyklenschutz, Tiefenlimit. |
 | `ContactShadowPass` | `final class` | P1-Welle 28 (`#1651`): 8-Schritt-Micro-Raymarch im linearen Tiefenpuffer Richtung Hauptlicht (`visibility`, `render`), GLSL `FRAGMENT_GLSL` (GPU-Test: `ContactShadowPassGpuTest`). |
@@ -217,6 +240,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GlyphAtlas` (+ `Format`, `PageStorage`, `GlyphRegion`, `CompactionResult`) | `final class` | P1-Welle 29 (`#2647`): LRU-Glyphenatlas (R8/RGBA8, 2048²-Seiten, Shelf-Packing, 1-px-Rand) mit striktem Byte-Budget (`Seiten × Bytes < Budget`), Verdrängungs-Listener, `compact()` (höhensortiertes Neupacken über CPU-Schatten, leere Seiten werden freigegeben). |
 | `GlyphAtlasGlStorage` | `final class` | P1-Welle 29 (`#2647`): `GlyphAtlas.PageStorage` mit echten `GL_TEXTURE_2D`-Seiten (`R8`/`RGBA8`). |
 | `OutlineRasterizer` | `final class` | P1-Welle 29 (`#2651`): reiner Java-Rasterisierer (quadratische Konturen, exakte Flächenabdeckung per Akkumulation). |
+| `BezierTessellator` | `final class` | `#1549`: zoomabhängige Tessellierung von Bézierkurven (Sehnenabweichung < 0,5 px). |
+| `FractureMeshSplitter` (+ `Shard`) | `final class` / `record` | `#1550`: Voronoi-Zerlegung eines Sprites in triangulierte Scherben mit UVs, Schwerpunkt, Fläche, Trägheit. |
+| `FullscreenProgram` | `final class` (paketintern) | Vollbild-Pass-Hilfe der Stilisierungs-Pässe. |
+| `DaltonizePass` (+ `GlPass`) | `final class` | `#1558`: Daltonisierung mit Helligkeitstrennung (Kontrast ≥ 4,5:1 zwischen verwechselbaren Seiten). |
+| `VhsGlitchPass` (+ `GlPass`) | `final class` | `#1538`: VHS-/Datamosh-Preset als Composer-Pass; Intensität 0 umgeht ihn (`PostFxComposer.bypassWhenDisabled`). |
+| `WatercolorPostPass` (+ `GlPass`) | `final class` | `#1539`: Kuwahara, Pigment-Randsaum, Papierfaser, UI-Maske. |
+| `HatchingShader2D` (+ `GlPass`) | `final class` | `#1540`: sechs verschachtelte Schraffur-Stufen mit stufenlosem Übergang. |
+| `ScaleFxPass` (+ `GlPass`) | `final class` | `#1541`: 9er-Nachbarschafts-Eckenerkennung (4×) plus Jinc2-Resampling mit Anti-Ringing. |
+| `StochasticAlphaPass` (+ `GlPass`) | `final class` | `#1543`: temporal geditherte Alpha-Schwelle für Schattenwerfer, Glättung per TAA. |
+| `Hdr10OutputPass` (+ `Mode`, `Display`, `GlPass`) | `final class` | `#1544` (Teilumsetzung): Rec.2020-PQ-Signal bzw. sRGB8 je Monitor; keine echte HDR-Ausgabe unter OpenGL. |
+| `DeepParallaxCard` (+ `GlPass`) | `final class` | `#1551`: Steep-Parallax-Raymarching innerhalb eines Portraits. |
+| `SelectiveFxMask` (+ `Effect`, `GlPass`) | `final class` | `#1553`: Effekte nur auf gewählte Ebenen/Figuren per ID-Puffer. |
+| `GpuImageDiff` (+ `Result`, `GlPass`) | `final class` | `#1554`: SSIM/PSNR/Delta-Heatmap per Fragment-Shader, Exit-Code und Koordinaten für CI. |
 | `ColorGlyphDecoder` (+ `Kind`, `ColorBitmap`) | `final class` | P1-Welle 29 (`#2651`): dekodiert `COLR` v0/v1 (`PaintColrLayers`/`Solid`/`LinearGradient`/`Glyph`/`ColrGlyph`) mit `CPAL`, `CBLC`/`CBDT` (PNG, Formate 17/18) und `sbix` zu vormultiplizierten RGBA8-Bitmaps; andere Paint-Formate werden gezählt (`unsupportedPaintCount`). |
 | `ColorTextBatch` | `final class` | P1-Welle 29 (`#2651`): Text- und Farb-Emoji-Batch über einen `RGBA8`-`GlyphAtlas`; ein instanzierter Draw-Call je Atlas-Seite, vormultipliziertes Blending (keine Alpha-Halos), `addLayout` für `FontCascadeResolver.Layout`. |
 | `DebugLineBuffer` (+ `BodyState`) | `final class` | P1-Welle 29 (`#3650`): fester CPU-Linienpuffer (24 Byte je Linie) mit Helfern für Kreis, Box, Vieleck, AABB, Kontakt+Normale, Sleep- und Tiefen-Farbcodierung; Überlauf wird gezählt statt realloziert. |
@@ -318,6 +354,18 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `RailGrindController2D` | `final class` | #1091: Einrasten und Grinden auf Spline-Schienen (`Rail`), Schienenwechsel. |
 | `BicycleVehicle2D` | `final class` | #1092: Einspurmodell mit Drift und Handbremse; `Config`. |
 | `IsoMotionMapper` | `record` | #1093: WASD zu isometrischen/dimetrischen Weltkoordinaten mit Höhen-Offset; `Vector`. |
+| `PageCurlTransition` | `final class` (+ `CurlPoint`) | `#1517`: Page-Curl über Zylinder mit Pergament-/Textur-Rückseite und Schlagschatten; Ziel-FBO mit Tiefe. |
+| `SpriteShatterToVfx` | `final class` | `#1518`: opake Sprite-Pixel als Transform-Feedback-Partikel; Sprite-Rest und Partikel sind bei Freigabe deckungsgleich. |
+| `SubpixelFontPass` | `final class` | `#1522`: RGB-Subpixel-MSDF-Text mit 5-Tap-Filter und Dual-Source-Blending. |
+| `AutoTileMeshBuilder` | `final class` (+ `Mesh`, `GpuBuffer`) | `#1523`: 47-Blob-Masken → ein indiziertes Netz mit abgeschrägten Ecken, statischer Puffer, ein Draw-Call. |
+| `IsoColumnPass` | `final class` (+ `Column`) | `#1524`: isometrische Höhensäulen mit Tiefe je Pixel aus der Basis-Y-Linie. |
+| `OverdrawHeatmapPass` | `final class` | `#1525`: additive `R16F`-Zählung der Fragment-Schreibzugriffe, Heatmap Blau→Weiß. |
+| `IrradianceGrid2D` | `final class` | `#1526`: 2D-Sondengitter mit Basis {1, cos, sin, z} je RGB, bilinear, Half-Float-Bake-Format. |
+| `NormalBrushTool` | `final class` (+ `Preview`, `GlPreview`) | `#1527`: Normal-Map-Pinsel (Winkel, Bevel), schreibt `_n.png` und meldet die Vorschau synchron; noch kein Studio-Panel. |
+| `JiggleMeshDeformer` | `final class` | `#1528`: gedämpftes Nachschwingen je Vertex-Gruppe mit Flächenerhaltung. |
+| `PortalRenderPass` | `final class` (+ `Portal`, `Scene`) | `#1530`: rekursive Portale/Spiegel per Stencil bis `maxDepth`, schräge Nahebene. |
+| `ShaderVariantCache` | `final class` (+ `Compiler`, `Glslc`) | `#1531`: nur angeforderte Define-Varianten als SPIR-V, persistent auf Platte. |
+| `AudioSpectrumTexture` | `final class` | `#1537`: Sample-Push → Hann-FFT → 1D-`R32F`-Textur. |
 | `ForceField2D` | `record` | #1094: Förderband, Wind, Drag, Wirbel; `Kind`, `Effect`, Schritt für `PlatformerMotor2D`. |
 | `SquashStretchDeformer` | `final class` | #1095: volumenwahrendes Squash-and-Stretch; `Zoom`. |
 | `LookAheadCamera2D` | `final class` | #1096: Kamera-Vorlauf mit Flip-Deadzone und Glättung. |
@@ -341,6 +389,68 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
 | `FramebufferProbe` | `final class` | `#1381`/`#1399`: Luminanz-Histogramm (Gewichte 54/183/19), RGB-Parade und Pipetten-Abtastung mit Retina-Skalierung auf top-down RGBA8. Nur Framebuffer-Readback belegt, keine Scope-Anzeige. |
 | `CompositionGuides` (+ `Options`) | `final class` / `record` | `#1397`: nicht-destruktive Drittelregel und Seitenverhältnis-Maske auf einer Puffer-Kopie; keine goldene Spirale, kein Pixelraster. |
+| `GoboProjector2D` (+ `Light`) | `final class` | `#1461`: `FRAGMENT_GLSL`, `project(light, px, py)`; Punkt- und Spotlicht, außerhalb exakt 0. |
+| `Ssao2DPass` | `final class` | `#1462`: `FRAGMENT_GLSL`, `offsets()`, `weights()`, `render(depth, height, w, h)`. |
+| `AnimatedLightCookie` (+ `State`) | `record` | `#1463`: `stateAt(seconds)`, `state(GameClock)`, `transformUv`, `TRANSFORM_GLSL`. |
+| `VectorSdfLayer` | `final class` | `#1464`: `quadratic`, `cubic`, `toTexels()`, `segmentCount()`, `distance`, `FRAGMENT_GLSL`. |
+| `SdfStylePass` | `final class` | `#1465`: `FRAGMENT_GLSL` (Bänder, Glow, Bevel in Pixeln), `bandCoverage`. |
+| `SdfShapeMorph` | `final class` | `#1466`: `morph(a, b, w, h, t)`, `components`, `holes`. |
+| `BurnEdgeDissolve` (+ `Zone`) | `final class` | `#1468`: `FRAGMENT_GLSL`, `zone(mask, progress, edge, ash)`. |
+| `VoronoiShatterPass` | `final class` | `#1469`: `FRAGMENT_GLSL`, `cellAt(u, v, cells, seed)`. |
+| `ProceduralPatternFill` (+ `Pattern`) | `final class` | `#1471`: `FRAGMENT_GLSL` (Karo, Guilloche, Marmor, Pergament, nahtlos). |
+| `AnimStateMachine2D` (+ `Clip`, `BlendPoint`, `Layer`) | `final class` | `#1482`: `addState`, `addBlendState`, `addTransition`, `addFinishTransition`, `onFrame`, `trigger`, `update`, `layers`. |
+| `AsepriteAssetLoader` (+ `Sprite`, `Frame`, `Tag`, `Slice`) | `final class` | `#1483`: `load(path)`, `parse(bytes)`, `parseJson(json, sheetRgba, sheetWidth)`. |
+| `InverseKinematics2D` (+ `Pose`) | `final class` | `#1484`: `solve(rootX, rootY, lengths, targetX, targetY, bendSign)`, `aim`. |
+| `FaceMorphMesh2D` | `final class` | `#1485`: `addTarget`, `setWeight`, `evaluate()`. |
+| `FoliageSwayShader` (+ `Wind`) | `final class` | `#1486`: `VERTEX_GLSL`, `FRAGMENT_GLSL`, `displace`. |
+| `TiledMeshSprite` | `final class` | Kapitel 3 (`#1487`): 9-Slice als ein Mesh; Ränder mit konstanter Texeldichte gekachelt, Inneres gestreckt. |
+| `SquashStretchNode` | `final class` | Kapitel 3 (`#1488`): flächenerhaltende 2x2-Matrix entlang eines beliebigen Bewegungsvektors. |
+| `PerspectiveQuad2D` (+ `GlRenderer`) | `final class` | Kapitel 3 (`#1489`): gekippte Karte mit homogener `q`-Koordinate. |
+| `SpritePolygonPacker` | `final class` | Kapitel 3 (`#1491`): konvexe Hülle bzw. konkaves Streifen-Mesh gegen Overdraw. |
+| `PixelPerfectCamera` | `final class` | Kapitel 3 (`#1492`): ganzzahliger Zoom und Rasterung auf Viewport-Pixel. |
+| `CleanPixelRotate` | `final class` | Kapitel 3 (`#1493`): Drehung per Shader mit geschlossener 1-px-Kontur (Konturfarbe als Parameter). |
+| `DualKawaseBlurPass` | `final class` | Kapitel 3 (`#1494`): Dual-Filter-Blur über 1/4–1/16, optional Tiefenunschärfe. |
+| `AnamorphicFlarePass` | `final class` | Kapitel 3 (`#1495`): horizontale, getönte Lichtstreifen über Breiten-Mips. |
+| `HexagonBokehPass` | `final class` | Kapitel 3 (`#1496`): Sechseck-/Kreis-Bokeh, sammelt jedes Texel der Öffnung. |
+| `TemporalBlueNoisePass` | `final class` | Kapitel 3 (`#1497`): 64x64x16-Blue-Noise-Dithering mit Golden-Ratio-Versatz. |
+| `PostFxProfileBlender` | `final class` | Kapitel 3 (`#1498`): blendet Uniforms und LUT-Gewichte zweier Composer-Graphen. |
+| `ShaderCompareOverlay` | `final class` | Kapitel 3 (`#1499`): A/B-Trennregler; noch nicht in den Studio-Viewport eingebaut. |
+| `IndexedPaletteSprite` | `final class` | Kapitel 3 (`#1500`): Index- plus Palettentextur, ein Draw-Call. |
+| `SecondaryRenderQueue` | `final class` | Parallele Bucket-Aufnahme mit deterministischem Merge in fester Reihenfolge (`#1559`, CPU). |
+| `LruGlyphAtlas` | `final class` | Guillotine-Packing dynamischer Glyphen mit Seiten-LRU-Eviction und festem Speicherbudget (`#1560`, CPU). |
+| `Live2dModelBridge` | `final class` | Parameter-Registry mit Klemmung für Live2D-Cubism-Parameter (`#1562`, CPU; `.vjava`-Anweisung offen). |
+| `SpineJsonImporter` | `final class` | Spine-`.atlas`-Regionen und Skeleton-JSON mit Welt-Bind-Pose (`#1563`, CPU; Mesh-Gewichte offen). |
+| `LayeredPsdLoader` | `final class` | PSD-Ebenen mit Reihenfolge, Offsets, Deckkraft, Blend-Modus und Raw/PackBits (`#1564`, CPU; `.kra` offen). |
+| `AnimatedExportTool` | `final class` | Animiertes GIF89a mit Alpha-Transparenz und Frame-Verzögerung, reiner Java-LZW (`#1565`, CPU; APNG offen). |
+| `FxBundleArchive` | `final class` | `.kfx`-ZIP mit SHA-256-Manifest; Manipulation führt zu `KGY-FX-403` (`#1566`, CPU; keine Signatur mit Schlüssel). |
+| `AsciiArtPostPass` | `final class` | Zeichenmatrix aus Luminanz-Dichte und Sobel-Kantenrichtung (`#1567`, CPU; GPU-Pass offen). |
+| `RetroLcdPass` | `final class` | Nachleuchten, Vier-Stufen-Palette und Subpixel-Gitter für Handheld-Displays (`#1568`, CPU; GPU offen). |
+| `KaleidoscopeFxPass` | `final class` | Radialsymmetrie mit gefalteten Sektoren, stetig an allen Grenzen (`#1569`, CPU; GPU-Pass offen). |
+| `TiltShiftDofPass` | `final class` | Tilt-Shift-Schärfeband mit linearem Unschärferadius und Sättigung (`#1570`, CPU; GPU offen). |
+| `ColorScopeOverlay` | `final class` | RGB-Parade und Vektorskop (BT.601-Chroma) als Auswertung (`#1571`, CPU; Studio-Widget offen). |
+| `PixelOutlinePass` | `final class` | 1-px-Umriss um sichtbare Pixel, auch an inneren Löchern (`#1572`, CPU; GPU-Shader offen). |
+| `SpeedLinesOverlay` | `final class` | Polarkoordinaten-Speedlines mit geglätteter Fokusnachführung (`#1573`, CPU; GPU offen). |
+| `ProceduralWetMap` | `final class` | `#1574`: prozedurale, auf beiden Achsen kachelbare Nass-Normal-Map aus periodischem Wertrauschen; Pfützen mit Normale `(0,0,1)`, CPU, `ARGB`. |
+| `BuildAssetOptimizer` (+ `Report`) | `final class` / `record` | `#1579` (teilweise): Mip-Stufen oberhalb der Zielkante entfernen, Speicherbilanz; Zielprofil 720p = Kante 1280; ohne CLI-Exporter. |
+| `ShaderComplexityPass` (+ `FunctionCost`) | `final class` / `record` | `#1581` (teilweise): statische SPIR-V-Kostenanalyse je Funktion (ALU-Ops, Verzweigungen), Budget 64, rote Overlay-Farbe; Studio-Anschluss fehlt. |
+| `EraseRevealCanvas` | `final class` | `#1587` (teilweise): CPU-Pinsel-Maske für Rubbelspiele, exakte Flächenabdeckung in Prozent; GPU-FBO und Compute-Reduktion fehlen (GL 4.3 nicht verfügbar). |
+| `SpanDisplayProjector` (+ `Position`) | `final class` / `record` | `#1588`: Panorama über mehrere Displays, Rahmenbreite wird ohne oder mit Kompensation übersprungen; CPU. |
+| `AutoPivotAnalyzer` (+ `Pivot`, `Result`) | `final class` / `record` | `#1589`: unterste solide Zeile als Fuß-Pivot, Batch über PNG-Ordner; nutzt `RasterImageFile`. |
+| `SdfUiCompiler` (+ `Template`) | `final class` / `record` | `#1590` (teilweise): Alpha-Form in 8-Bit-Signed-Distance per Chamfer-Distanz; Darstellung bei 4K und PNG-Speicherkriterium offen. |
+| `Mode7HorizonPass` | `final class` | `#1586` (teilweise): CPU-Referenz der Mode-7-Bodenebene mit tiefenbasiertem Nebel zur Horizontfarbe; GPU-Shader fehlt. |
+| `GlfwCursorAnimator` | `final class` | `#1594` (teilweise): Frame-Auswahl aus der Zeit und Monitortakt-Logik, unabhängig von Game-FPS; GLFW-Cursor-Upload fehlt. |
+| `PlanckBlackbodyColor` | `final class` | `#1595` (Kriterium offen): Planck-Strahler 1.800–12.000 K als lineares RGB und Chromazität, CIE-1931-Näherung; 6.500 K weicht von D65 um `5,4e-3` ab, nicht `1e-4`. |
+| `PaletteMatchTool` (+ `CubeLut`) | `final class` / `record` | `#1598`: 3D-LUT per regularisiertem Least-Squares-Fit (Konjugierter Gradient), `.cube`-Ausgabe, CIE-76-Delta-E. |
+| `ChannelPackerCli` | `final class` | `#1597`: CLI packt Roughness/Metallic/AO/Height verlustfrei in RGBA, fehlender Kanal füllt Default, Exit-Codes `0/1/2`. |
+| `RasterImageFile` (+ `Raster`) | `final class` / `record` | Gemeinsame PNG-Ein-/Ausgabe über STB (`stbi_load`, `stbi_write_png`) als `ARGB`, ohne `java.awt`; für `#1589` und `#1597`. |
+| `MipPriorityQueue` | `final class` | Textur-Streaming-Warteschlange: Vordergrund vor Story-Vorschau vor Hintergrund, Vordergrund stets Mip-Stufe 0 (`#1600`, CPU). |
+| `AdaptiveFallbackGraph` | `final class` | Selbstheilender Pass-Satz `FULL`/`REDUCED`/`BASIC_2D`; Frame-Fehler wirken ab dem nächsten Frame, nur abwärts (`#1621`, CPU-Modell). |
+| `TemporalGiCache` | `final class` | Temporaler GI-Akkumulator: verwirft Verlauf bei starker Abweichung, glättet kleines Rauschen (`#1605`, CPU-Modell). |
+| `DiffShaderOptimizer` | `final class` | Gradientenabstieg für Gain und Bias eines Post-FX-Schritts, Ziel L2 < 0.01 in höchstens 200 Schritten (`#1608`, CPU-Modell). |
+| `Rt2dLightPipeline` | `final class` | Lichtpfad-Auswahl `RAY_QUERY` nur mit Vulkan und `VK_KHR_ray_query`, sonst `RADIANCE_CASCADES` (`#1602`, ohne Raytracing-Shader). |
+| `GaussianSplat2D` | `final class` | Anisotrope 2D-Gauß-Splats mit Gewicht, Tiefensortierung und Over-Komposition (`#1609`, ohne GPU-Renderer). |
+| `BrushStrokePainter` | `final class` | Weltverankerte Strichmaske aus einer SDF, Feld nur von Weltkoordinaten abhängig (`#1619`, CPU). |
+| `VrsFocusPass` | `final class` | 2x2-Grobblock-Maske außerhalb der Fokuszone für Variable-Rate-Shading (`#1614`, ohne VRS-Hardware). |
 
 ## Öffentliche API-Signaturen
 
@@ -2379,3 +2489,47 @@ public final class TetherConstraint2D { public static final class Particle { pub
 Hinweise: Alle Typen sind CPU-Logik (`java.*` und `de.swfdtf.math`), keine GPU-Abhängigkeit. `PersonalSpaceAvoider2D` wählt die Umgehungsseite nach der Rechts-vorbei-Regel
 aus der eigenen Zielrichtung, damit sich Frontalpartner trennen. `IdleMicroMotion` arbeitet auf einem generischen Pose-Array (`float[]`) und ist noch nicht an
 `BoneNode2D`/`Skeleton2D` gebunden. `SkidDynamics2D` enthält keine Drehimpuls-Übertragung. `SvgPathImporter` lehnt `H V S T` ab.
+
+### Roadmap-Ziele Graphics-Paket A7 (#1559, #1560, #1562–#1573)
+```java
+public final class SecondaryRenderQueue { public static <T> List<T> record(int bucketCount, int threads, IntFunction<List<T>> recorder) }
+public final class LruGlyphAtlas { public LruGlyphAtlas(int pageSize, long byteBudget); public record Placement(int page, int x, int y, int width, int height); public Placement request(int codePoint, int width, int height); public boolean contains(int codePoint); public int residentGlyphs(); public long allocatedBytes() }
+public final class Live2dModelBridge { public record Parameter(String id, double min, double max, double defaultValue); public void register(Parameter parameter); public double set(String id, double value); public double get(String id); public Map<String, Double> snapshot() }
+public final class SpineJsonImporter { public record Region(String name, String page, int x, int y, int width, int height); public record Atlas(List<Region> regions); public record Bone(String name, SkinnedMesh2D.Rigid2D world); public record Skeleton(List<Bone> bones) { public SkinnedMesh2D.Rigid2D[] bindPose() } public static Atlas parseAtlas(String text); public static Skeleton parseSkeleton(String json) }
+public final class LayeredPsdLoader { public record Layer(String name, int left, int top, int width, int height, int opacity, String blendKey, boolean visible, int[] argb); public record Document(int width, int height, List<Layer> layers); public static Document load(byte[] data) }
+public final class AnimatedExportTool { public record Frame(int[] argb, int delayMs); public static void writeGif(OutputStream out, int width, int height, List<Frame> frames) throws IOException }
+public final class FxBundleArchive { public static final String DIAGNOSTIC_CODE = "KGY-FX-403"; public static void write(Path target, Map<String, byte[]> entries) throws IOException; public static Map<String, byte[]> read(Path source) throws IOException }
+public final class AsciiArtPostPass { public AsciiArtPostPass(int cellWidth, int cellHeight, double edgeThreshold); public char[][] render(int[] argb, int width, int height) }
+public final class RetroLcdPass { public RetroLcdPass(int width, int height, float response); public int[] process(int[] argb) }
+public final class KaleidoscopeFxPass { public KaleidoscopeFxPass(int sectors); public double[] mapUv(double u, double v); public int[] apply(int[] argb, int width, int height) }
+public final class TiltShiftDofPass { public TiltShiftDofPass(int width, int height, int maxRadius); public void setFocus(double centerX, double centerY, double angleRadians, double bandHalfWidth); public void setSaturation(double factor); public double blurRadiusAt(int x, int y); public int[] apply(int[] argb) }
+public final class ColorScopeOverlay { public record Scopes(int[][] parade, int[][] vectorscope); public static Scopes analyze(int[] argb) }
+public final class PixelOutlinePass { public static int[] outline(int[] argb, int width, int height, int outlineArgb, boolean eightNeighbour) }
+public final class SpeedLinesOverlay { public SpeedLinesOverlay(int width, int height, int lineCount, double innerRadius, double outerRadius, long seed); public void follow(double targetX, double targetY, double smoothing); public double focusX(); public double focusY(); public int[] render(int frame) }
+```
+
+### Roadmap-Ziele Graphics-Paket A9 (#1600, #1602, #1605, #1608, #1609, #1614, #1619, #1621)
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `MipPriorityQueue` | `final class` | Textur-Streaming-Warteschlange (`#1600`). Vordergrund vor Story-Vorschau vor Hintergrund, Vordergrund stets Mip-Stufe 0. |
+| `AdaptiveFallbackGraph` | `final class` | Selbstheilender Pass-Satz (`#1621`). `FULL`, `REDUCED`, `BASIC_2D`; Fehler wirken ab dem nächsten Frame, nur abwärts. |
+| `TemporalGiCache` | `final class` | CPU-Modell des temporalen GI-Akkumulators (`#1605`). Verwirft Verlauf bei starker Abweichung, glättet Rauschen. |
+| `DiffShaderOptimizer` | `final class` | Gradientenabstieg für Gain und Bias eines Post-FX-Schritts (`#1608`). Ziel: L2 < 0.01 in höchstens 200 Schritten. |
+| `Rt2dLightPipeline` | `final class` | Auswahl `RAY_QUERY` bzw. `RADIANCE_CASCADES` nach Fähigkeiten (`#1602`). Kein Raytracing-Shader. |
+| `GaussianSplat2D` | `final class` | Anisotrope 2D-Gauß-Splats, Gewicht, Tiefensortierung, Over-Komposition (`#1609`). Kein GPU-Renderer. |
+| `BrushStrokePainter` | `final class` | Weltverankerte Strichmaske aus einer SDF (`#1619`). Feld hängt nur von Weltkoordinaten ab. |
+| `VrsFocusPass` | `final class` | 2x2-Grobblock-Maske außerhalb der Fokuszone (`#1614`). Keine VRS-Hardware, keine Zeitmessung. |
+
+```java
+public final class MipPriorityQueue { public record Request(String id, double distance, double screenArea, boolean foreground, boolean storyPreview); public static final int MAX_MIP_LEVEL = 8; public void offer(Request); public Optional<Request> poll(); public int size(); public static int mipLevelFor(Request) }
+public final class AdaptiveFallbackGraph { public enum Tier { FULL, REDUCED, BASIC_2D }; public enum FailureKind { GPU_TIMEOUT, OUT_OF_MEMORY, MISSING_EXTENSION, SHADER_COMPILE_ERROR }; public Tier beginFrame(); public void reportFailure(FailureKind); public Tier activeTier(); public long frameIndex(); public int failureCount() }
+public final class TemporalGiCache { public TemporalGiCache(int width, int height, double blend, double rejectThreshold); public void accumulate(double[] sample); public double value(int x, int y); public int frameCount() }
+public final class DiffShaderOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_LOSS = 0.01; public record Result(double gain, double bias, double loss, int iterations, boolean converged); public DiffShaderOptimizer(double[] source, double[] target, double learningRate); public double loss(); public Result optimize() }
+public final class Rt2dLightPipeline { public enum LightPath { RAY_QUERY, RADIANCE_CASCADES }; public record Capabilities(boolean vulkan, boolean rayQueryExtension); public Rt2dLightPipeline(Capabilities); public LightPath activePath(); public static LightPath select(Capabilities) }
+public final class GaussianSplat2D { public GaussianSplat2D(int count); public void set(int index, double cx, double cy, double sMajor, double sMinor, double rotation, double z, double alpha); public int count(); public double weightAt(int index, double px, double py); public int[] sortedBackToFront(); public double compositeAt(double px, double py) }
+public final class BrushStrokePainter { public static final double STROKE_CELL = 4.0; public interface Sdf { double distance(double worldX, double worldY) }; public static double strokeValue(double worldX, double worldY); public static double[] paint(Sdf sdf, int width, int height, double cameraX, double cameraY) }
+public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; public VrsFocusPass(int width, int height, double innerRadius); public int blocksX(); public int blocksY(); public boolean isCoarse(int bx, int by); public double coarseFraction() }
+```
+Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
+Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.

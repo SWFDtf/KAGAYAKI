@@ -132,6 +132,18 @@ public final class FluidSim2D {
     }
 
     /**
+     * Geschwindigkeit an beliebiger Stelle, bilinear auf dem versetzten Gitter abgetastet ({@code #1546}).
+     *
+     * @param px Position in Zellen, X (außerhalb des Gitters geklemmt)
+     * @param py Position in Zellen, Y (außerhalb des Gitters geklemmt)
+     * @param out Ziel mit mindestens zwei Werten: {@code [0]} = u, {@code [1]} = v in Zellen je Sekunde
+     */
+    public void velocity(float px, float py, float[] out) {
+        out[0] = sample(u, width + 1, height, px, py - 0.5f);
+        out[1] = sample(v, width, height + 1, px - 0.5f, py);
+    }
+
+    /**
      * Größter Betrag der Divergenz über alle Zellen (Maß für die Inkompressibilität).
      *
      * @return maximale Divergenz je Sekunde

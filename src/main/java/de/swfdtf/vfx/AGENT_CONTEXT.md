@@ -59,6 +59,38 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 | `LifetimeCurveModule` (+ `Range`, `ColorRange`) | `record` | Farbe, Größe, Rotation, Geschwindigkeit über die Lebenszeit mit Zufallsbereich; `VfxWorld.setLifetimeCurves` (`#4845`). |
 | `SubEmitterModule` (+ `Trigger`) | `record` | Kind-Emitter bei Geburt, Tod, Kollision mit Vererbung; `VfxWorld.addSubEmitter`, `setCollisionPlane` (`#4847`). |
 | `VfxScriptApi` (+ `BoneSource`) | `final class` | `vfx.play/stop/attach/set` mit Typprüfung und Vervollständigung, driftfreies Folgen von Bones (`#4848`). |
+| `RefractionDistortionPass` | `final class` | Snell-Brechung über Normal-Map auf RGBA-Puffern; `ior == 1` kopiert bit-identisch (`#1472`). |
+| `WaterImpulseEmitter` | `final class` | Wellenfeld mit absorbierender Randzone; Dipol-Impulse je Lauf-Ereignis, Sprung-Impuls (`#1473`). |
+| `CurlAdvectionModule` | `final class` | Divergenzfreies Curl-Noise-Feld aus Strömungspotential-Moden, RK2-Advektion (`#1474`). |
+| `SdfParticleCollider` (+ `Field`) | `final class` | Partikel-Kollision an signiertem Distanzfeld, Normale per zentraler Differenz, Restitution (`#1475`). |
+| `RibbonTrailMesh` | `final class` | Catmull-Rom-Ribbon mit konstanter Querschnittsnormale, Verjüngung und UV-Dehnung (`#1476`). |
+| `LightningArcVfx` | `final class` | Midpoint-Displacement-Blitz mit exakten Endpunkten und HDR-Kern-/Halo-Raster (`#1477`). |
+| `DeformableGroundPass` | `final class` | Displacement-Textur mit Abdruck, Schleifspur und byte-identischer Speicherung (`#1478`). |
+| `ShockwaveRingPass` | `final class` | Ease-Out-Ring mit quadratischem Falloff (exakt 0.0 am Ende), Brechung und chromatische Aberration (`#1479`). |
+| `VerletCloth2D` | `final class` | Verlet-Kette mit Windkopplung und Abstandsbedingungen, fixierter erster Knoten (`#1480`). |
+| `OpticalFlowFlipbook` | `final class` | Block-Matching-Fluss und bewegungskompensierte Zwischenbilder ohne Geisterbild (`#1481`). |
+| `LitSmokeFluid2D` | `final class` | Lichtmarschierung mit Selbstabschattung über ein Dichtefeld, lichtzugewandte Konturen (`#1519`). |
+| `GrayScottFxPass` | `final class` | Gray-Scott-Reaktions-Diffusion mit Feed/Kill, begrenzt auf [0, 1] (`#1520`). |
+| `FoliageBendField` | `final class` | Weltverfolgende Offset-Textur mit exponentiellem Zurückfedern (`#1521`). |
+| `ThinFilmIridescence` | `final class` | Airy-Dünnschichtreflexion, CIE-Fit zu sRGB, Newton-Maxima (`#1529`). |
+| `WetSurfacePass` | `final class` | Nass-Roughness und Kreiswellen-Regenpfützen, überdachte Zonen bleiben trocken (`#1545`). |
+| `FluidParticleBridge` | `final class` | Partikel werden mit dem Geschwindigkeitsfeld eines `FluidSim2D` bilinear mitgeführt; CPU-Referenz (`#1546`). |
+| `LayeredFogVolume` (+ `Light`) | `final class` | Geschichteter Nebel mit scrollendem fBm-Rauschen und lokaler Lichtfärbung; CPU-Raymarch (`#1547`). |
+| `GpuBoidsPass` | `final class` | Schwarm nach Reynolds mit räumlichem Gitter; CPU-Referenz ohne Compute-Shader (`#1548`). |
+| `SdfRayLaser` (+ `Sdf`, `Hit`, `Spark`) | `final class` | Strahl per Sphere-Tracing gegen ein 2D-Distanzfeld, Funken am Treffer; CPU-Referenz (`#1561`). |
+| `ConfettiVfxEmitter` | `final class` | Drehende Rechtecke mit zweiseitiger Beleuchtung und Sekundärfarbe auf der Rückseite; ohne Backface-Culling (`#1575`). |
+| `FrostCreepPass` | `final class` | Eisdeckung von den Rändern zur Mitte, monoton im Fortschritt; CPU-Referenz (`#1577`). |
+| `NightSkyShader` | `final class` | Prozeduraler Nachthimmel als Funktion der Weltkoordinate, nahtlos bei ganzzahligem Scroll (`#1578`). |
+| `PersistentDecalBuffer` (+ `Decal`) | `final class` | Decals je Sektor, Entladen gibt den Speicher frei (`#1591`). |
+| `ThermalConvectionPass` | `final class` | Verschiebungsfeld im Konvektionskegel über einer Feuerquelle, außerhalb exakt null (`#1592`). |
+| `ArcaneCircleShader` (+ `Ring`) | `final class` | Konzentrische Runen-Ringe als Instanzdaten in einem Batch (`#1599`). |
+| `SpectralDispersion2D` | `final class` | Prisma-Ablenkung für sieben Bänder nach Cauchy und Snellius (`#1607`). |
+| `ImmersedBoundaryFluid` | `final class` | Zwei-Wege-Kopplung eines Rechtecks an ein `FluidSim2D` (`#1612`). |
+| `PhotonCaustics2D` | `final class` | Strahlverfolgung durch eine plankonvexe Linse mit exaktem Brennpunkt (`#1615`). |
+| `AcousticRippleField` | `final class` | Druckwellenfeld aus Quellen mit Pegeln, Interferenz; ohne OpenAL-Anbindung (`#1620`). |
+| `VfxNoise` | `final class` (paketintern) | Wert-Rauschen und fBm für die prozeduralen Effekte (`#1577`, `#1578`, `#1592`, `#1547`). |
+
+Erweiterung `FluidSim2D#velocity(float, float, float[])` für die Geschwindigkeitsabtastung (`#1546`, `#1612`).
 
 ## Öffentliche API-Signaturen
 

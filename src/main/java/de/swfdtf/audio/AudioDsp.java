@@ -464,7 +464,13 @@ public final class AudioDsp {
         return (float) Math.clamp((2.0 * mag) / windowSum, 0.0, 1.0);
     }
 
-    private static void fftInPlace(double[] real, double[] imag) {
+    /**
+     * Iterative Radix-2-FFT an Ort und Stelle ({@code #1537}).
+     *
+     * @param real Realteile (Länge Zweierpotenz), wird überschrieben
+     * @param imag Imaginärteile gleicher Länge, wird überschrieben
+     */
+    public static void fftInPlace(double[] real, double[] imag) {
         int n = real.length;
         int j = 0;
         for (int i = 1; i < n; i++) {
