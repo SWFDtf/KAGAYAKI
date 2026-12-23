@@ -11,11 +11,27 @@ import java.util.Objects;
  */
 public final class CascadeFade {
 
-    /** GLSL-Baustein: Gewicht der gröberen Kaskade bzw. des Ausblendens. */
+    /** GLSL: Überblendgewicht und gefilterter Vergleich; {@code bias} ist auf die Tiefe normiert. */
     public static final String GLSL = """
             float cascadeBlend(float viewDepth, float splitFar, float blendFraction) {
                 float start = splitFar * (1.0 - blendFraction);
                 return smoothstep(start, splitFar, viewDepth);
+            }
+            float cascadeLit(sampler2DArray maps, mat4 light, int layer, vec3 p, float bias) {
+                vec3 q = (light * vec4(p, 1.0)).xyz;
+                vec2 size = vec2(textureSize(maps, 0).xy);
+                vec2 t = q.xy * size - 0.5;
+                ivec2 i = ivec2(floor(t));
+                if (any(lessThan(i, ivec2(0))) || any(greaterThanEqual(i + 1, ivec2(size)))) {
+                    return 1.0;
+                }
+                vec2 f = t - vec2(i);
+                float r = q.z - bias;
+                float a = r > texelFetch(maps, ivec3(i, layer), 0).r ? 0.0 : 1.0;
+                float b = r > texelFetch(maps, ivec3(i + ivec2(1, 0), layer), 0).r ? 0.0 : 1.0;
+                float c = r > texelFetch(maps, ivec3(i + ivec2(0, 1), layer), 0).r ? 0.0 : 1.0;
+                float d = r > texelFetch(maps, ivec3(i + 1, layer), 0).r ? 0.0 : 1.0;
+                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
             }
             """;
 

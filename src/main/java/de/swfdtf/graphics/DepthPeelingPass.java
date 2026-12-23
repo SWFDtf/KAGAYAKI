@@ -49,6 +49,8 @@ public final class DepthPeelingPass implements AutoCloseable {
     private final int[] depth = new int[2];
     private final int[] color = new int[2];
     private final int[] fbos = new int[2];
+    private final int sum;
+    private final int sumFbo = GL30.glGenFramebuffers();
     private final int program = VfxGlSupport.program(VfxGlSupport.FULLSCREEN_VERTEX, UNDER);
     private final int vao = GL30.glGenVertexArrays();
 
@@ -73,6 +75,9 @@ public final class DepthPeelingPass implements AutoCloseable {
             GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
                     color[i], 0);
         }
+        sum = VfxGlSupport.floatTexture(GL30.GL_RGBA16F, width, height, GL11.GL_RGBA);
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, sumFbo);
+        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, sum, 0);
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
     }
 
@@ -84,11 +89,7 @@ public final class DepthPeelingPass implements AutoCloseable {
      * @param transparent  zeichnet alle transparenten Objekte mit ihrem eigenen Programm
      */
     public void render(int targetFbo, int opaqueDepth, Runnable transparent) {
-        int[] accumulated = {
-            VfxGlSupport.floatTexture(GL30.GL_RGBA16F, width, height, GL11.GL_RGBA), GL30.glGenFramebuffers()};
-        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, accumulated[1]);
-        GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
-                accumulated[0], 0);
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, sumFbo);
         GL11.glClearColor(0, 0, 0, 0);
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
         GL11.glViewport(0, 0, width, height);
@@ -110,7 +111,7 @@ public final class DepthPeelingPass implements AutoCloseable {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, opaqueDepth);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             transparent.run();
-            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, accumulated[1]);
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, sumFbo);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glEnable(GL11.GL_BLEND);
             GL14.glBlendFunc(GL11.GL_ONE_MINUS_DST_ALPHA, GL11.GL_ONE);
@@ -118,10 +119,8 @@ public final class DepthPeelingPass implements AutoCloseable {
         }
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, targetFbo);
         GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        fullscreen(accumulated[0]);
+        fullscreen(sum);
         GL11.glDisable(GL11.GL_BLEND);
-        GL30.glDeleteFramebuffers(accumulated[1]);
-        GL11.glDeleteTextures(accumulated[0]);
     }
 
     private void fullscreen(int texture) {
@@ -136,6 +135,8 @@ public final class DepthPeelingPass implements AutoCloseable {
     @Override
     public void close() {
         GL30.glDeleteFramebuffers(fbos);
+        GL30.glDeleteFramebuffers(sumFbo);
+        GL11.glDeleteTextures(sum);
         GL11.glDeleteTextures(depth);
         GL11.glDeleteTextures(color);
         GL20.glDeleteProgram(program);

@@ -87,6 +87,7 @@ public final class CascadedShadowMaps {
     private boolean texelSnapping = true;
     private final Cascade[] cascades = new Cascade[CASCADE_COUNT];
     private final float[][] maps;
+    private double blendOverlap;
     private Vec3 lightDir = new Vec3(0, -1, 0);
     private Vec3 lightRight = Vec3.UNIT_X;
     private Vec3 lightUp = Vec3.UNIT_Z;
@@ -118,6 +119,84 @@ public final class CascadedShadowMaps {
     public CascadedShadowMaps texelSnapping(boolean enabled) {
         this.texelSnapping = enabled;
         return this;
+    }
+
+    /**
+     * Erweitert jede Kaskade ab der zweiten um einen Anteil ihres Beginns nach vorn, damit sie das Überblendband
+     * vor der Grenze abdeckt ({@code #1666}); Standard {@code 0}.
+     *
+     * @param fraction Anteil {@code 0..<1}
+     * @return dieses System
+     */
+    public CascadedShadowMaps blendOverlap(double fraction) {
+        if (!(fraction >= 0.0 && fraction < 1.0)) {
+            throw new IllegalArgumentException("Anteil in [0, 1) erwartet: " + fraction);
+        }
+        this.blendOverlap = fraction;
+        return this;
+    }
+
+    /**
+     * Weich gefilterte Sichtbarkeit (bilineare Tiefenvergleiche) eines Punkts in einer Kaskade.
+     *
+     * @param cascade  Kaskade
+     * @param worldPos Weltposition
+     * @param bias     Tiefen-Bias
+     * @return {@code 0} verschattet bis {@code 1} beleuchtet, {@code -1} außerhalb der Map
+     */
+    double visibility(int cascade, Vec3 worldPos, double bias) {
+        Cascade c = cascades[cascade];
+        double x = (worldPos.dot(lightRight) - c.originU()) / c.texelSize() - 0.5;
+        double y = (worldPos.dot(lightUp) - c.originV()) / c.texelSize() - 0.5;
+        int x0 = (int) Math.floor(x);
+        int y0 = (int) Math.floor(y);
+        if (x0 < 0 || y0 < 0 || x0 + 1 >= resolution || y0 + 1 >= resolution) {
+            return -1.0;
+        }
+        double receiver = (worldPos.dot(lightDir) - c.depthNear() - bias) / c.depthRange();
+        double fx = x - x0;
+        double fy = y - y0;
+        double sum = 0.0;
+        for (int i = 0; i < 4; i++) {
+            int dx = i & 1;
+            int dy = i >> 1;
+            double w = (dx == 0 ? 1 - fx : fx) * (dy == 0 ? 1 - fy : fy);
+            sum += receiver > maps[cascade][(y0 + dy) * resolution + x0 + dx] ? 0.0 : w;
+        }
+        return sum;
+    }
+
+    /**
+     * Tiefenkarte einer Kaskade ({@code y · Auflösung + x}).
+     *
+     * @param cascade Kaskade
+     * @return Kopie der normierten Tiefen
+     */
+    public float[] depthMap(int cascade) {
+        return maps[cascade].clone();
+    }
+
+    /**
+     * Spaltenweise Matrix von Weltkoordinaten nach {@code (u, v, Tiefe)} in {@code 0..1} einer Kaskade.
+     *
+     * @param cascade Kaskade
+     * @return 16 Floats
+     */
+    public float[] lightMatrix(int cascade) {
+        Cascade c = cascades[cascade];
+        double uv = c.texelSize() * resolution;
+        Vec3[] axes = {lightRight.scale(1.0 / uv), lightUp.scale(1.0 / uv), lightDir.scale(1.0 / c.depthRange())};
+        float[] m = new float[16];
+        for (int row = 0; row < 3; row++) {
+            m[row] = (float) axes[row].x();
+            m[4 + row] = (float) axes[row].y();
+            m[8 + row] = (float) axes[row].z();
+        }
+        m[12] = (float) (-c.originU() / uv);
+        m[13] = (float) (-c.originV() / uv);
+        m[14] = (float) (-c.depthNear() / c.depthRange());
+        m[15] = 1f;
+        return m;
     }
 
     /**
@@ -161,7 +240,7 @@ public final class CascadedShadowMaps {
         double tanHalf = StrictMath.tan(Math.toRadians(fovYDegrees) * 0.5);
         double k2 = tanHalf * tanHalf * (1.0 + aspect * aspect);
         for (int i = 0; i < CASCADE_COUNT; i++) {
-            double n = splits[i];
+            double n = i == 0 ? splits[i] : splits[i] * (1.0 - blendOverlap);
             double f = splits[i + 1];
             double c = Math.min(f, 0.5 * (f + n) * (1.0 + k2));
             double r = Math.sqrt((f - c) * (f - c) + f * f * k2);
@@ -181,7 +260,7 @@ public final class CascadedShadowMaps {
                 originV = cv - r;
             }
             double depthNear = cd - r - casterMargin;
-            cascades[i] = new Cascade(n, f, r, texel, originU, originV, depthNear, 2.0 * r + casterMargin);
+            cascades[i] = new Cascade(splits[i], f, r, texel, originU, originV, depthNear, 2.0 * r + casterMargin);
             if (scene != null) {
                 renderCascade(i, scene);
             }

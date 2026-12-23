@@ -4,6 +4,7 @@ import de.swfdtf.math.Vec3;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
@@ -121,6 +122,13 @@ public final class FroxelVolumetricFog {
             uniform vec4 uSpotPos[4];
             uniform vec4 uSpotDir[4];
             uniform vec4 uSpotColor[4];
+            uniform int uShadowSpot;
+            uniform sampler2DShadow uSpotShadow;
+            uniform mat4 uSpotShadowMatrix;
+            uniform int uFogCount;
+            uniform mat4 uFogWorldToLocal[4];
+            uniform vec4 uFogHalf[4];
+            uniform float uFogDensity[4];
             flat in int gSlice;
             out vec4 fragColor;
             float hg(float c, float g) {
@@ -157,9 +165,23 @@ public final class FroxelVolumetricFog {
                     float d = length(l);
                     vec3 ln = l / d;
                     float cone = smoothstep(uSpotDir[i].w, uSpotColor[i].w, dot(-ln, uSpotDir[i].xyz));
+                    if (uShadowSpot == i + 1) {
+                        vec4 sc = uSpotShadowMatrix * vec4(p, 1.0);
+                        if (sc.w > 0.0) {
+                            cone *= textureLod(uSpotShadow, sc.xyz / sc.w * 0.5 + 0.5, 0.0);
+                        }
+                    }
                     radiance += uSpotColor[i].rgb * window(d, uSpotPos[i].w) * cone * hg(dot(ln, v), uG);
                 }
-                vec4 cur = vec4(radiance * uSigmaT * uAlbedo, uSigmaT);
+                float sigma = uSigmaT;
+                for (int i = 0; i < uFogCount; ++i) {
+                    vec3 q = uFogHalf[i].xyz - abs((uFogWorldToLocal[i] * vec4(p, 1.0)).xyz);
+                    float inside = min(q.x, min(q.y, q.z));
+                    if (inside > 0.0) {
+                        sigma += uFogDensity[i] * smoothstep(0.0, uFogHalf[i].w, inside);
+                    }
+                }
+                vec4 cur = vec4(radiance * sigma * uAlbedo, sigma);
                 float valid = 0.0;
                 vec3 uvw = vec3(0.0);
                 if (uAlpha > 0.0) {
@@ -681,6 +703,38 @@ public final class FroxelVolumetricFog {
         private int current;
         private boolean historyValid;
         private Camera previous;
+        private int shadowSpot;
+        private int shadowTexture;
+        private float[] shadowMatrix = new float[16];
+        private List<LocalFogVolume> volumes = List.of();
+
+        /**
+         * Verbindet ein Spotlicht mit seiner Shadow-Map ({@code #1674}).
+         *
+         * @param spotIndex     Index in {@link Lights#spots()} oder {@code -1} zum Abschalten
+         * @param depthTexture  Tiefentextur aus Sicht des Spots
+         * @param worldToShadow spaltenweise View-Projection-Matrix des Spots
+         */
+        public void setSpotShadow(int spotIndex, int depthTexture, float[] worldToShadow) {
+            shadowSpot = spotIndex + 1;
+            shadowTexture = depthTexture;
+            shadowMatrix = worldToShadow.clone();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexture);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_MODE, GL30.GL_COMPARE_REF_TO_TEXTURE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_COMPARE_FUNC, GL11.GL_LEQUAL);
+        }
+
+        /**
+         * Setzt lokale Bodennebel-Volumen ({@code #1675}, höchstens 4).
+         *
+         * @param localVolumes Volumen
+         */
+        public void setLocalVolumes(List<LocalFogVolume> localVolumes) {
+            if (localVolumes.size() > 4) {
+                throw new IllegalArgumentException("Höchstens 4 Nebelvolumen");
+            }
+            this.volumes = List.copyOf(localVolumes);
+        }
 
         /** Legt Shader, 3D-Texturen und geschichtete Framebuffer an. */
         public GlPass() {
@@ -816,6 +870,19 @@ public final class FroxelVolumetricFog {
             GL20.glUniform1f(loc(prog, "uAlbedo"), (float) medium.albedo());
             GL20.glUniform1f(loc(prog, "uG"), (float) medium.g());
             uploadLights(prog, lights);
+            GL20.glUniform1i(loc(prog, "uShadowSpot"), shadowSpot);
+            GL20.glUniform1i(loc(prog, "uSpotShadow"), 1);
+            GL20.glUniformMatrix4fv(loc(prog, "uSpotShadowMatrix"), false, shadowMatrix);
+            GL13.glActiveTexture(GL13.GL_TEXTURE1);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, shadowTexture);
+            GL20.glUniform1i(loc(prog, "uFogCount"), volumes.size());
+            for (int i = 0; i < volumes.size(); i++) {
+                LocalFogVolume v = volumes.get(i);
+                GL20.glUniformMatrix4fv(loc(prog, "uFogWorldToLocal[" + i + "]"), false, v.worldToLocal());
+                GL20.glUniform4f(loc(prog, "uFogHalf[" + i + "]"), (float) v.halfExtents().x(),
+                        (float) v.halfExtents().y(), (float) v.halfExtents().z(), (float) v.falloff());
+                GL20.glUniform1f(loc(prog, "uFogDensity[" + i + "]"), (float) v.density());
+            }
             GL20.glUniform1i(loc(prog, "uHistory"), 0);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL11.glBindTexture(GL12.GL_TEXTURE_3D, injectTex[source]);
