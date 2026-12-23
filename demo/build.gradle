@@ -32,7 +32,7 @@ repositories {
 
 dependencies {
     // vJava-Engine (KAGAYAKI) über Composite Build
-    implementation 'de.swfdtf:KAGAYAKI:1.0.0'
+    implementation 'io.github.swfdtf.kagayaki:kagayaki'
 
     // Transitive / direkte Laufzeit-Abhängigkeiten passend zum Hauptprojekt
     implementation platform("org.lwjgl:lwjgl-bom:${lwjglVersion}")

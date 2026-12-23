@@ -21,7 +21,11 @@ class MainEntryPointsTest {
 
     @Test
     void mainAndStandaloneFallbackToDemoProjectWhenNoExplicitProjectArgProvided() {
-        EngineConfig studioCfg = Main.buildConfig(new String[]{"--smoke-test", "--headless"});
+        EngineConfig mainCfg = Main.buildConfig(new String[]{"--smoke-test", "--headless"});
+        assertEquals(EngineMode.STANDALONE_GAME, mainCfg.engineMode());
+        assertEquals(Path.of("demo/project"), mainCfg.projectDir());
+
+        EngineConfig studioCfg = Main.buildConfig(new String[]{"--studio", "--smoke-test", "--headless"});
         assertEquals(EngineMode.STUDIO_DUAL_WINDOW, studioCfg.engineMode());
         assertEquals(Path.of("demo/project"), studioCfg.projectDir());
 
@@ -39,6 +43,10 @@ class MainEntryPointsTest {
         Files.writeString(demoDir.resolve("project.vjava.json"), "{\"title\":\"Demo\"}");
         Optional<Path> demoResolved = Main.resolveDefaultProjectDir(tempDir);
         assertEquals(Optional.of(demoDir.normalize()), demoResolved);
+
+        Path subDir = Files.createDirectories(tempDir.resolve("project"));
+        Files.writeString(subDir.resolve("project.vjava.json"), "{\"title\":\"Sub\"}");
+        assertEquals(Optional.of(subDir.normalize()), Main.resolveDefaultProjectDir(tempDir));
 
         Files.writeString(tempDir.resolve("project.vjava.json"), "{\"title\":\"Root\"}");
         Optional<Path> rootResolved = Main.resolveDefaultProjectDir(tempDir);

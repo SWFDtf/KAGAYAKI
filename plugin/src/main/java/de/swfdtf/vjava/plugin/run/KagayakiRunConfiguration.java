@@ -184,6 +184,9 @@ public final class KagayakiRunConfiguration extends LocatableConfigurationBase<R
                     // GLFW needs the first thread; without the flag the engine would relaunch and lose the debugger
                     parameters.getVMParametersList().add("-XstartOnFirstThread");
                 }
+                if (mode == Mode.STUDIO) {
+                    parameters.getProgramParametersList().add("--studio");
+                }
                 parameters.getProgramParametersList().addAll("--project", gameDirectory);
                 if (!startLabel.isBlank()) {
                     parameters.getProgramParametersList().addAll("--start-label", startLabel);

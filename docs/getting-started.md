@@ -99,7 +99,7 @@ Ohne `-PkagayakiProject` sucht die Engine automatisch ein Projekt: zuerst `./pro
 
 | Einstiegspunkt | Klasse | Standardmodus |
 | :--- | :--- | :--- |
-| Studio/Allgemein | `de.swfdtf.Main` | Studio (zwei Fenster), sofern nicht `--standalone` |
+| Spiel/Allgemein | `de.swfdtf.Main` | Standalone (nur Spielfenster); Studio nur mit `--studio` |
 | Exportierte Spiele | `de.swfdtf.StandaloneMain` | Immer Standalone |
 
 ### 3.3 Kommandozeilen-Flags
@@ -250,7 +250,7 @@ Alle Bausteine – Bilder, Audio, Transitions, Animationen, UI, Java-Blöcke –
 ./gradlew run --args="--create-template /pfad/zum/neuen_projekt"
 ```
 
-> Hinweis: Die Gradle-Aufgabe `run` startet `de.swfdtf.Main` (Studio-Modus) und wird vom `application`-Plugin bereitgestellt. Alternativ startest du `de.swfdtf.Main` mit `--create-template <dir>` in deiner IDE.
+> Hinweis: Die Gradle-Aufgabe `run` startet `de.swfdtf.Main` (Standalone; Studio nur mit `--studio`) und wird vom `application`-Plugin bereitgestellt. Alternativ startest du `de.swfdtf.Main` mit `--create-template <dir>` in deiner IDE.
 
 Der Generator (`ProjectTemplateGenerator`) unterstützt 9 Vorlagen (`FULL_DEMO`, `STARTER`, `MINIMAL`, `ACTION_ADVENTURE_2D`, `HYBRID_3D_EXPLORATION`, `HYBRID_3D_MYSTERY`, `NVL_LITERARY`, `TUTORIAL_5_MIN`, `SANDBOX_2D_LAB`) und erzeugt `project.vjava.json`, `main.vjava` (mit Java-Klassen, `layeredimage`, Verzweigung), `ui/screens.vjava`, `tl/english/translations.vjava` sowie prozedurale PNG- und WAV-Assets.
 

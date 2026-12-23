@@ -23,8 +23,8 @@ import java.util.OptionalInt;
 /**
  * Primary entry point for KAGAYAKI.
  *
- * <p>Defaults to {@link EngineMode#STUDIO_DUAL_WINDOW} (Studio Window A + Live Preview Window B)
- * unless {@code --standalone} is explicitly passed on the command line. Also supports
+ * <p>Defaults to {@link EngineMode#STANDALONE_GAME} (game window only); the Studio (Studio Window A + Live
+ * Preview Window B, used for debugging) starts only when {@code --studio} is passed. Also supports
  * {@code --create-template <dir>} to generate a complete playable starter project.</p>
  */
 public final class Main {
@@ -153,7 +153,7 @@ public final class Main {
         String[] filtered = remainingArgs.toArray(String[]::new);
         EngineConfig parsed = EngineConfig.fromArgs(filtered);
         if (!containsExplicitModeFlag(filtered)) {
-            parsed = parsed.toBuilder().engineMode(EngineMode.STUDIO_DUAL_WINDOW).build();
+            parsed = parsed.toBuilder().engineMode(EngineMode.STANDALONE_GAME).build();
         }
         return parsed;
     }
@@ -162,7 +162,8 @@ public final class Main {
      * Resolves a default project directory when no explicit {@code --project} argument was supplied.
      *
      * @param workingDir current working directory to probe
-     * @return an {@link Optional} containing {@code workingDir} or {@code demo/project} if it holds a descriptor
+     * @return an {@link Optional} with the first of {@code workingDir}, {@code project} and {@code demo/project} that
+     *         holds a descriptor
      */
     static Optional<Path> resolveDefaultProjectDir(Path workingDir) {
         if (workingDir == null) {
@@ -171,6 +172,10 @@ public final class Main {
         Path rootDescriptor = workingDir.resolve(ProjectDescriptor.FILE_NAME);
         if (Files.isRegularFile(rootDescriptor)) {
             return Optional.of(workingDir.normalize());
+        }
+        Path subProject = workingDir.resolve("project");
+        if (Files.isRegularFile(subProject.resolve(ProjectDescriptor.FILE_NAME))) {
+            return Optional.of(subProject.normalize());
         }
         Path demoProject = workingDir.resolve("demo").resolve("project");
         if (Files.isRegularFile(demoProject.resolve(ProjectDescriptor.FILE_NAME))) {
