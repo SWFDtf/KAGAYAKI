@@ -136,6 +136,16 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `PrattExpressionParser` (+ `Expr`, `Operator`, `Assoc`) | `final class` | Welle K-14 (`#5331`): Pratt-Parser mit Präzedenztabelle wie `ConditionEvaluator`, eigene Infix-/Präfix-Operatoren registrierbar. |
 | `LayoutResolver` (+ `Kind`, `LayoutToken`, `Result`) | `final class` | Welle K-14 (`#5332`): Offside-Regel mit virtuellen `INDENT`/`DEDENT`; genau eine Diagnose `MIXED_INDENTATION` bei gemischten Tabs/Leerzeichen. |
 | `SyntaxExtensionRegistry` (+ `Match`) | `final class` | Welle K-14 (`#5333`): deklarative Plugin-Statements (`quest start {name:string}`) als `HostCommandStatement`; von Parser, Formatter und semantischen Token genutzt (`global()`). |
+| `VJavaDerive` (+ `Trait`) | `final class` | `@derive(Eq, Hash, Json, Debug)` vor `record`/`struct`/`enum`; `elaborate(unit)` leitet aus dem AST ab (`#1116`). |
+| `VJavaQuasiQuotes` (+ `SvgPath`, `PathSegment`, `Color`, `QuoteError`) | `final class` | `path"…"`, `regex"…"`, `color"…"`: Prüfung beim Parsen, Konstante in `StringLit.constant()` (`#1117`). |
+| `ReactiveSignals` (+ `SignalException`) | `final class` | `signal $a = …` mit DAG, `CYCLIC_SIGNAL_GRAPH`, topologische Ein-Pass-Propagation (`#1118`). |
+| `VJavaBudgetScheduler` | `final class` | Zeitbudget je Frame, Unterbrechung an Schleifenkanten (`#1120`). |
+| `VJavaSlotCoalescer` | `final class` (paketsichtbar) | Lebendigkeit + Graphfärbung der JVM-Local-Slots im Bytecode-Emitter (`#1121`). |
+| `VJavaSpecializer` | `final class` | `monomorphize` (skalare Generics, `#1122`), `devirtualize` (Trait-Aufrufe auf Skalaren, `#1123`). |
+| `VJavaLoopUnroller` | `final class` | Entrollt Zählschleifen in `@hot`-Funktionen (`#1124`). |
+| `VJavaAotConfig` | `final class` | `reflect-config.json` aus emittiertem Bytecode (`#1125`). |
+| `VJavaTreeShaker` | `final class` | `shake`, `writeReleaseBytecode` (`#1126`). |
+| `VJavaCapabilityChecker` (+ `Capability`, `Violation`) | `final class` | Statische Sandbox-Prüfung vor der Bytecode-Erzeugung (`#1129`). |
 | `ExpectedTokenReporter` (+ `Report`) | `final class` | Welle K-14 (`#5334`): Fehlermeldungen mit Erwartung und Korrekturvorschlag (fehlendes `:`, vertipptes Schlüsselwort). |
 | `ScriptSessionHandoff` | `final class` | `.ksav`-Zustand einer laufenden `ScriptSession` für `core.SessionHandoff` (`#5603`). |
 | `ProjectionalEditorModel` | `final class` | Welle K-29 (`#5411`): Dialoge als Formulare (`Dialogue`), eingerückte Anweisungen als Blöcke (`Logic`), Rest als `Text`; verlustfreier Round-Trip, `save` nur bei parsebarem Ergebnis. |
@@ -915,3 +925,7 @@ Syntax: `fn` = `def`; `$name`-Globale; `@pure`, `@serializable`, `@deprecated("�
 `def Polar.unapply(v)` als Muster `Polar(r, t)` (nur im selben Modul); `r"…"`; neue Builtin `atan2`.
 Grenzen: Invarianten nur bei Konstruktion im eigenen Modul; Heredocs nur in eigenständigen Kernquellen.
 
+## Kapitel 1: `@async_iter` (`#1119`)
+
+`@async_iter async def f(out: Channel[T])` erlaubt `yield x` (= `await send(out, x)`) und schließt den Kanal am Ende;
+Backpressure entsteht durch die Kanalkapazität, z. B. `channel(1)` (`#1119`).

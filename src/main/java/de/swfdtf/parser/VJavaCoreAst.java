@@ -389,9 +389,11 @@ public final class VJavaCoreAst {
      * @param exported   Export-Flag
      * @param pos        Position
      * @param typeParamDecls Typparameter mit Schranken und Varianz (parallel zu {@code typeParams})
+     * @param derives Traits aus {@code @derive(...)}
      */
     public record RecordDecl(String name, List<String> typeParams, List<FieldDecl> fields, RecordKind kind,
-                             boolean exported, Pos pos, List<TypeParam> typeParamDecls) implements Decl {
+                             boolean exported, Pos pos, List<TypeParam> typeParamDecls,
+                             List<String> derives) implements Decl {
         /**
          * Kopiert die Listen.
          *
@@ -407,6 +409,33 @@ public final class VJavaCoreAst {
             typeParams = List.copyOf(typeParams);
             fields = List.copyOf(fields);
             typeParamDecls = typeParamDecls.isEmpty() ? plainParams(typeParams, pos) : List.copyOf(typeParamDecls);
+            derives = List.copyOf(derives);
+        }
+
+        /**
+         * Konstruktor ohne Derive-Traits.
+         *
+         * @param name name
+         * @param typeParams typeParams
+         * @param fields fields
+         * @param kind kind
+         * @param exported exported
+         * @param pos pos
+         * @param typeParamDecls typeParamDecls
+         */
+        public RecordDecl(String name, List<String> typeParams, List<FieldDecl> fields, RecordKind kind,
+                          boolean exported, Pos pos, List<TypeParam> typeParamDecls) {
+            this(name, typeParams, fields, kind, exported, pos, typeParamDecls, List.of());
+        }
+
+        /**
+         * Kopie mit {@code @derive}-Traits ({@code #1116}).
+         *
+         * @param traits Trait-Namen
+         * @return Kopie
+         */
+        public RecordDecl withDerives(List<String> traits) {
+            return new RecordDecl(name, typeParams, fields, kind, exported, pos, typeParamDecls, traits);
         }
 
         /**
@@ -455,9 +484,11 @@ public final class VJavaCoreAst {
      * @param exported   Export-Flag
      * @param pos        Position
      * @param typeParamDecls Typparameter mit Schranken und Varianz (parallel zu {@code typeParams})
+     * @param derives Traits aus {@code @derive(...)}
      */
     public record EnumDecl(String name, List<String> typeParams, List<VariantDecl> variants, boolean sealed,
-                           boolean exported, Pos pos, List<TypeParam> typeParamDecls) implements Decl {
+                           boolean exported, Pos pos, List<TypeParam> typeParamDecls,
+                             List<String> derives) implements Decl {
         /**
          * Kopiert die Listen.
          *
@@ -473,6 +504,33 @@ public final class VJavaCoreAst {
             typeParams = List.copyOf(typeParams);
             variants = List.copyOf(variants);
             typeParamDecls = typeParamDecls.isEmpty() ? plainParams(typeParams, pos) : List.copyOf(typeParamDecls);
+            derives = List.copyOf(derives);
+        }
+
+        /**
+         * Konstruktor ohne Derive-Traits.
+         *
+         * @param name name
+         * @param typeParams typeParams
+         * @param variants variants
+         * @param sealed sealed
+         * @param exported exported
+         * @param pos pos
+         * @param typeParamDecls typeParamDecls
+         */
+        public EnumDecl(String name, List<String> typeParams, List<VariantDecl> variants, boolean sealed,
+                        boolean exported, Pos pos, List<TypeParam> typeParamDecls) {
+            this(name, typeParams, variants, sealed, exported, pos, typeParamDecls, List.of());
+        }
+
+        /**
+         * Kopie mit {@code @derive}-Traits ({@code #1116}).
+         *
+         * @param traits Trait-Namen
+         * @return Kopie
+         */
+        public EnumDecl withDerives(List<String> traits) {
+            return new EnumDecl(name, typeParams, variants, sealed, exported, pos, typeParamDecls, traits);
         }
 
         /**
@@ -873,8 +931,18 @@ public final class VJavaCoreAst {
      *
      * @param value Wert
      * @param pos   Position
+     * @param constant vorkompiliertes Objekt eines Quasi-Quotes ({@code #1117}), sonst {@code null}
      */
-    public record StringLit(String value, Pos pos) implements Expr {
+    public record StringLit(String value, Object constant, Pos pos) implements Expr {
+        /**
+         * Gewöhnliches String-Literal ohne Quasi-Quote-Konstante.
+         *
+         * @param value Zeichenkette
+         * @param pos Position
+         */
+        public StringLit(String value, Pos pos) {
+            this(value, null, pos);
+        }
     }
 
     /**

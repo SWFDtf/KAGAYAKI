@@ -21,17 +21,20 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Direkter JVM-21-Bytecode-Compiler für die skalare Teilsprache der vJava-Kernsprache ({@code #1026}).
  *
  * <p>Pipeline: typgeprüfter AST → {@link VJavaSsaIr} (SSA, Braun et al.) → JVM-Bytecode über den eigenen
- * {@link VJavaClassWriter}, ohne {@code javac}. Jeder SSA-Wert erhält einen eigenen lokalen Slot; Phis werden an
+ * {@link VJavaClassWriter}, ohne {@code javac}. SSA-Werte teilen sich
+ * per {@code VJavaSlotCoalescer} lokale Slots ({@code #1121}); Phis werden an
  * den Kanten über den Operandenstapel als parallele Kopie aufgelöst (alle Quellen laden, dann in umgekehrter
  * Reihenfolge speichern), wodurch das Swap-Problem entfällt. Alle Slots werden im Prolog mit 0 vorbelegt, daher
  * genügt an jeder Sprungmarke ein einheitlicher {@code full_frame} der {@code StackMapTable}.</p>
@@ -329,30 +332,32 @@ public final class VJavaBytecodeEmitter {
                 verification.add(item(t));
                 next += t.width();
             }
-            List<Value> locals = new ArrayList<>();
-            for (Block b : order) {
-                for (Value p : b.phis()) {
-                    if (!fn.isReplaced(p)) {
-                        locals.add(p);
-                    }
-                }
-                for (Value v : b.instructions()) {
-                    if (v.type() != ValueType.VOID) {
-                        locals.add(v);
-                    }
-                }
-                labels.put(b, new Label());
-            }
+            order.forEach(b -> labels.put(b, new Label()));
+            // Lebensdaueranalyse (#1121): Werte gleichen Typs mit gleicher Farbe teilen sich einen Slot.
+            Map<String, Integer> shared = new HashMap<>();
             List<int[]> init = new ArrayList<>();
-            for (Value v : locals) {
-                slots.put(v, next);
-                if (v.name != null) {
-                    mw.localVariable(v.name, v.type().descriptor(), next);
+            Map<Value, Integer> colors = VJavaSlotCoalescer.color(fn);
+            for (Map.Entry<Value, Integer> e : colors.entrySet()) {
+                ValueType t = e.getKey().type();
+                Integer slot = shared.get(t + ":" + e.getValue());
+                if (slot == null) {
+                    slot = next;
+                    shared.put(t + ":" + e.getValue(), slot);
+                    init.add(new int[]{slot, t.ordinal()});
+                    verification.add(item(t));
+                    next += t.width();
                 }
-                init.add(new int[]{next, v.type().ordinal()});
-                verification.add(item(v.type()));
-                next += v.type().width();
+                slots.put(e.getKey(), slot);
             }
+            // Namen (#1075) nur für exklusive Slots: ein geteilter Slot zeigte im Debugger fremde Werte.
+            Map<Integer, Long> users = slots.values().stream()
+                    .collect(Collectors.groupingBy(s -> s, Collectors.counting()));
+            colors.keySet().forEach(v -> {
+                int slot = slots.get(v);
+                if (v.name != null && users.get(Integer.valueOf(slot)) == 1) {
+                    mw.localVariable(v.name, v.type().descriptor(), slot);
+                }
+            });
             mw.maxLocals(next);
             mw.frameLocals(verification.stream().mapToInt(Integer::intValue).toArray());
             for (int[] slotInit : init) {

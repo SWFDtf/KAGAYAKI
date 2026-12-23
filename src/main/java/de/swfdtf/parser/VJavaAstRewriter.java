@@ -49,6 +49,11 @@ final class VJavaAstRewriter {
         this.stmtFn = stmtFn;
     }
 
+    /** Schreibt nur Ausdrücke um; Anweisungen bleiben erhalten. */
+    VJavaAstRewriter(UnaryOperator<Expr> exprFn) {
+        this(exprFn, List::of);
+    }
+
     /** Besucht alle Anweisungen und Ausdrücke eines Rumpfs, ohne ihn zu verändern. */
     static void visit(List<Stmt> body, Consumer<Stmt> stmts, Consumer<Expr> exprs) {
         new VJavaAstRewriter(e -> {

@@ -38,6 +38,8 @@ public final class CoroutineScheduler {
     private Coroutine[] active = new Coroutine[16];
     private int count;
     private long tick;
+    /** Unterbrechungsprüfung an Schleifenkanten ({@code #1120}), {@code null} ohne Zeitbudget. */
+    java.util.function.BooleanSupplier preempt;
 
     /** Erzeugt einen leeren Scheduler. */
     public CoroutineScheduler() {

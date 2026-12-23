@@ -58,6 +58,7 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `CompletionEngine` | `final class` | Kontextsensitive Vervollständigung: nach `show`/`hide` nur Charaktere und Bilder, nach `jump`/`call` Labels, Ranking nach Kontext und Häufigkeit (`#5230`). |
 | `NavigationService` | `final class` | `definition`, `declaration`, `typeDefinition`, `implementation`, `references` über den Projektindex (`#5231`). |
 | `HoverProvider` | `final class` | Markdown-Hover mit Signatur, `///`-Dokumentation, Asset-Pfad und Fundort (`#5232`). Welle K-4 (`#5301`): Dokumentation über `DocCommentParser`, `[[label]]` wird zu Links auf die Deklarationszeile (`uri#Lzeile`). |
+| `InferredTypeHover` | `final class` (paketsichtbar) | Ergänzt den Hover um den inferierten Typ der Kernsprach-Deklaration (`#1127`). |
 | `SemanticTokensProvider` | `final class` | Semantische Token (Label, Charakter, Asset, Variable, Funktion; Modifier `mutable`, `deprecated`) mit Delta-Antworten (`#5233`). |
 | `LspWorkspaceEdit` | `record` | Protokollneutrales `WorkspaceEdit` (Offset-Änderungen, Dateiumbenennungen), `apply` (`#5234`, `#5237`, `#5238`). |
 | `LspWorkspaceEdit.TextEdit` | `record` | Ersetzung (`offset`, `length`, `newText`). |

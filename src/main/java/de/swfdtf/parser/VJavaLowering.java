@@ -82,7 +82,7 @@ final class VJavaLowering {
                 case LetDecl let -> l.global(let);
                 case RecordDecl r -> new RecordDecl(r.name(), r.typeParams(), r.fields().stream()
                         .map(x -> new FieldDecl(x.name(), erase(x.type()), x.pos())).toList(), r.kind(),
-                        r.exported(), r.pos(), r.typeParamDecls());
+                        r.exported(), r.pos(), r.typeParamDecls(), r.derives());
                 default -> d;
             });
         }

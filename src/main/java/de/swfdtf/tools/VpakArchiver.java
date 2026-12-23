@@ -578,7 +578,8 @@ public final class VpakArchiver {
         return ProjectDescriptor.FILE_NAME.equals(relPath)
                 || relPath.endsWith(".vjava")
                 || relPath.startsWith("assets/")
-                || relPath.startsWith("tl/");
+                || relPath.startsWith("tl/")
+                || relPath.startsWith("bytecode/");
     }
 
     private static ByteBuffer serializeToc(List<StoredEntry> entries) {

@@ -183,6 +183,11 @@ final class VJavaReferences {
                     }
                 }
                 case PATH -> {
+                    // Typ-Referenz (#1128): letztes Segment eines Pfads in Annotationen und Typargumenten.
+                    if (g.parent().kind() == VJavaSyntaxKind.PATH_TYPE
+                            && g.text().strip().endsWith(t.text())) {
+                        role = Role.REFERENCE;
+                    }
                     if (g.parent().kind() == VJavaSyntaxKind.DEFINE_DECL && t.offset() == g.offset()
                             + g.text().length() - g.text().stripLeading().length()) {
                         role = Role.DEFINITION;
