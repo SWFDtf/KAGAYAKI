@@ -34,7 +34,7 @@ class Ch04A8CameraAnimationGltfTest {
     Path tempDir;
 
     @Test
-    void ch04a8_1800_roundTripKeepsCameraPathTimesAndVerticalFovWithinTolerance() throws IOException {
+    void ch04a81800RoundTripKeepsCameraPathTimesAndVerticalFovWithinTolerance() throws IOException {
         Path file = tempDir.resolve("rail.gltf");
         CameraAnimationGltf.write(file, YFOV, RAIL);
 
@@ -52,7 +52,7 @@ class Ch04A8CameraAnimationGltfTest {
     }
 
     @Test
-    void ch04a8_1800_parentNodeTransformIsEvaluatedOnImport() throws IOException {
+    void ch04a81800ParentNodeTransformIsEvaluatedOnImport() throws IOException {
         String json = CameraAnimationGltf.export(YFOV, RAIL);
         String withParent = json
                 .replace("{\"name\":\"Camera\",\"camera\":0}",
@@ -71,7 +71,7 @@ class Ch04A8CameraAnimationGltfTest {
     }
 
     @Test
-    void ch04a8_1800_quaternionSignsStayContinuousAcrossKeys() {
+    void ch04a81800QuaternionSignsStayContinuousAcrossKeys() {
         List<Key> flipping = List.of(
                 new Key(0.0, Vec3.ZERO, new Vec3(0.0, 0.0, -1.0)),
                 new Key(1.0, Vec3.ZERO, new Vec3(0.0, 0.0, 1.0)),
@@ -98,7 +98,7 @@ class Ch04A8CameraAnimationGltfTest {
     }
 
     @Test
-    void ch04a8_1800_invalidTracksAreRejected() {
+    void ch04a81800InvalidTracksAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> CameraAnimationGltf.export(YFOV, List.of()));
         assertThrows(IllegalArgumentException.class, () -> CameraAnimationGltf.export(0.0, RAIL));
         assertThrows(IllegalArgumentException.class, () -> CameraAnimationGltf.export(YFOV, List.of(

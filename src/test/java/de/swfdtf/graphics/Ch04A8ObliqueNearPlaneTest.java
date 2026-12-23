@@ -15,7 +15,7 @@ class Ch04A8ObliqueNearPlaneTest {
             (float) Math.toRadians(60.0), 16.0f / 9.0f, 0.1f, 100.0f);
 
     @Test
-    void ch04a8_1795_geometryBetweenCameraAndPortalVanishesWhileBeyondStaysComplete() {
+    void ch04a81795GeometryBetweenCameraAndPortalVanishesWhileBeyondStaysComplete() {
         Vector4f portal = new Vector4f(0.0f, 0.0f, -1.0f, -5.0f);
         Matrix4f oblique = ObliqueNearPlane.apply(PROJECTION, portal);
 
@@ -25,7 +25,7 @@ class Ch04A8ObliqueNearPlaneTest {
     }
 
     @Test
-    void ch04a8_1795_sweepOfObliquePlanesMatchesSideOfPlaneForEveryPoint() {
+    void ch04a81795SweepOfObliquePlanesMatchesSideOfPlaneForEveryPoint() {
         int checked = 0;
         for (int yawDeg = -60; yawDeg <= 60; yawDeg += 20) {
             for (int pitchDeg = -60; pitchDeg <= 60; pitchDeg += 20) {
@@ -54,7 +54,7 @@ class Ch04A8ObliqueNearPlaneTest {
     }
 
     @Test
-    void ch04a8_1795_onlyNearRowChangesSoXyAndWStayIdentical() {
+    void ch04a81795OnlyNearRowChangesSoXyAndWStayIdentical() {
         Matrix4f oblique = ObliqueNearPlane.apply(PROJECTION, new Vector4f(0.0f, 0.0f, -1.0f, -5.0f));
         float[] before = new float[16];
         float[] after = new float[16];
@@ -71,7 +71,7 @@ class Ch04A8ObliqueNearPlaneTest {
     }
 
     @Test
-    void ch04a8_1795_cameraExactlyOnPlaneStillHonoursSideRule() {
+    void ch04a81795CameraExactlyOnPlaneStillHonoursSideRule() {
         Vector4f plane = new Vector4f(0.0f, 0.0f, -1.0f, 0.0f);
         Matrix4f oblique = ObliqueNearPlane.apply(PROJECTION, plane);
         assertTrue(clipSum(oblique, 0.0f, 0.0f, -1.0f) > 0.0f);
@@ -79,7 +79,7 @@ class Ch04A8ObliqueNearPlaneTest {
     }
 
     @Test
-    void ch04a8_1795_planeFacingTheCameraIsRejected() {
+    void ch04a81795PlaneFacingTheCameraIsRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> ObliqueNearPlane.apply(PROJECTION, new Vector4f(0.0f, 0.0f, 1.0f, 5.0f)));
     }

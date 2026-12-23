@@ -12,7 +12,7 @@ class Ch04A8BookPageCurlTest {
     private static final double TOL = 1.0e-6;
 
     @Test
-    void ch04a8_1782_edgeArcLengthEqualsPageWidthForAllProgressAndRows() {
+    void ch04a81782EdgeArcLengthEqualsPageWidthForAllProgressAndRows() {
         double[] widths = {1.0, 3.7};
         double[] rows = {-1.0, 0.0, 2.5};
         for (double width : widths) {
@@ -27,7 +27,7 @@ class Ch04A8BookPageCurlTest {
     }
 
     @Test
-    void ch04a8_1782_spineStaysFixedAndFullyTurnedEdgeComesBackOverSpine() {
+    void ch04a81782SpineStaysFixedAndFullyTurnedEdgeComesBackOverSpine() {
         double width = 2.0;
         Vec3 spine = BookPageCurl3D.bend(0.0, 1.0, width, 0.6);
         assertEquals(0.0, spine.x(), 1.0e-12);
@@ -41,7 +41,7 @@ class Ch04A8BookPageCurlTest {
     }
 
     @Test
-    void ch04a8_1782_zeroProgressKeepsPageFlat() {
+    void ch04a81782ZeroProgressKeepsPageFlat() {
         Vec3 p = BookPageCurl3D.bend(0.75, -0.5, 1.0, 0.0);
         assertEquals(0.75, p.x(), 1.0e-12);
         assertEquals(0.0, p.z(), 1.0e-12);

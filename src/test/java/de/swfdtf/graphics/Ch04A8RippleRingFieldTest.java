@@ -17,7 +17,7 @@ class Ch04A8RippleRingFieldTest {
     private static final RippleRingField FIELD = new RippleRingField(SPEED, LIFETIME, 0.15, 0.02, PERIOD);
 
     @Test
-    void ch04a8_1783_radiusGrowsLinearlyInTime() {
+    void ch04a81783RadiusGrowsLinearlyInTime() {
         Ring ring = new Ring(1.0, 1.0, 0.5);
         for (int k = 0; k < 20; k++) {
             double t = 0.5 + k * 0.05;
@@ -27,7 +27,7 @@ class Ch04A8RippleRingFieldTest {
     }
 
     @Test
-    void ch04a8_1783_normalStrengthFadesQuadraticallyAndIsExactlyZeroAtLifetime() {
+    void ch04a81783NormalStrengthFadesQuadraticallyAndIsExactlyZeroAtLifetime() {
         Ring ring = new Ring(0.0, 0.0, 0.0);
         for (int k = 1; k < 20; k++) {
             double age = k * LIFETIME / 20.0;
@@ -40,7 +40,7 @@ class Ch04A8RippleRingFieldTest {
     }
 
     @Test
-    void ch04a8_1783_prunedRemovesRingsAfterLifetime() {
+    void ch04a81783PrunedRemovesRingsAfterLifetime() {
         List<Ring> rings = List.of(new Ring(0.0, 0.0, 0.0), new Ring(1.0, 1.0, 1.5));
         List<Ring> alive = FIELD.pruned(rings, 2.5);
         assertEquals(1, alive.size());
@@ -48,7 +48,7 @@ class Ch04A8RippleRingFieldTest {
     }
 
     @Test
-    void ch04a8_1783_gradientSumsMatchNumericalHeightDerivativeForTwoRings() {
+    void ch04a81783GradientSumsMatchNumericalHeightDerivativeForTwoRings() {
         List<Ring> rings = List.of(new Ring(1.0, 1.0, 0.0), new Ring(2.2, 1.3, 0.4));
         double time = 1.2;
         double eps = 1.0e-6;
@@ -66,7 +66,7 @@ class Ch04A8RippleRingFieldTest {
     }
 
     @Test
-    void ch04a8_1783_ringCrossingTileSeamHasNoCut() {
+    void ch04a81783RingCrossingTileSeamHasNoCut() {
         List<Ring> rings = List.of(new Ring(PERIOD - 0.05, 2.0, 0.0));
         double time = 0.35;
         for (double y = 0.5; y < 3.5; y += 0.5) {

@@ -20,7 +20,7 @@ class Ch04A8MeasureTapeTest {
     private static final double TOL = MeasureTape3D.EXACT_TOLERANCE_METERS;
 
     @Test
-    void ch04a8_1779_distanceBetweenTwoReferenceCubesIsExactWithinOneMillimetre() {
+    void ch04a81779DistanceBetweenTwoReferenceCubesIsExactWithinOneMillimetre() {
         Box cubeA = Box.axisAligned(new Vec3(0.0, 0.0, 0.0), new Vec3(0.5, 0.5, 0.5));
         Box cubeB = Box.axisAligned(new Vec3(3.0, 0.0, 0.0), new Vec3(0.5, 0.5, 0.5));
 
@@ -33,7 +33,7 @@ class Ch04A8MeasureTapeTest {
     }
 
     @Test
-    void ch04a8_1779_rotatedAndScaledCubeIsHitThroughItsRealFaces() {
+    void ch04a81779RotatedAndScaledCubeIsHitThroughItsRealFaces() {
         double yaw = Math.toRadians(30.0);
         Box rotated = Box.yawRotated(new Vec3(0.0, 0.0, 10.0), yaw, new Vec3(1.0, 0.5, 2.0));
         Hit hit = MeasureTape3D.raycast(new Ray(Vec3.ZERO, Vec3.UNIT_Z), rotated).orElseThrow();
@@ -46,7 +46,7 @@ class Ch04A8MeasureTapeTest {
     }
 
     @Test
-    void ch04a8_1779_nearestHitPicksFrontmostCube() {
+    void ch04a81779NearestHitPicksFrontmostCube() {
         Box far = Box.axisAligned(new Vec3(8.0, 0.0, 0.0), new Vec3(1.0, 1.0, 1.0));
         Box near = Box.axisAligned(new Vec3(4.0, 0.0, 0.0), new Vec3(0.5, 0.5, 0.5));
 
@@ -58,7 +58,7 @@ class Ch04A8MeasureTapeTest {
     }
 
     @Test
-    void ch04a8_1779_missAndOriginInsideReturnNoHit() {
+    void ch04a81779MissAndOriginInsideReturnNoHit() {
         Box cube = Box.axisAligned(Vec3.ZERO, new Vec3(1.0, 1.0, 1.0));
 
         assertFalse(MeasureTape3D.raycast(new Ray(new Vec3(-5.0, 3.0, 0.0), Vec3.UNIT_X), cube).isPresent());
@@ -67,7 +67,7 @@ class Ch04A8MeasureTapeTest {
     }
 
     @Test
-    void ch04a8_1779_heightAndAngleAreExact() {
+    void ch04a81779HeightAndAngleAreExact() {
         assertEquals(2.5, MeasureTape3D.height(new Vec3(4.0, 0.0, 1.0), new Vec3(4.0, 2.5, 1.0)), TOL);
         assertEquals(90.0, MeasureTape3D.angleDegrees(new Vec3(1.0, 0.0, 0.0), Vec3.ZERO,
                 new Vec3(0.0, 1.0, 0.0)), 1.0e-9);
@@ -75,7 +75,7 @@ class Ch04A8MeasureTapeTest {
     }
 
     @Test
-    void ch04a8_1779_invalidBoxAndRayArgumentsAreRejected() {
+    void ch04a81779InvalidBoxAndRayArgumentsAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> new Box(Vec3.ZERO, Vec3.UNIT_X, Vec3.UNIT_X,
                 Vec3.UNIT_Z, new Vec3(1.0, 1.0, 1.0)));
         assertThrows(IllegalArgumentException.class, () -> Box.axisAligned(Vec3.ZERO, new Vec3(0.0, 1.0, 1.0)));

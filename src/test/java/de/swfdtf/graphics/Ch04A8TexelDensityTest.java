@@ -14,7 +14,7 @@ class Ch04A8TexelDensityTest {
     private static final double[] FULL_UV = {0.0, 0.0, 1.0, 0.0, 0.0, 1.0};
 
     @Test
-    void ch04a8_1780_exactlyOneTexelPerUnitIsOkAtBothBoundaries() {
+    void ch04a81780ExactlyOneTexelPerUnitIsOkAtBothBoundaries() {
         assertEquals(128.0, TexelDensityChecker.density(1.0, 128.0 * 128.0, 1.0), 1.0e-12);
         assertEquals(1024.0, TexelDensityChecker.density(1.0, 1024.0 * 1024.0, 1.0), 1.0e-12);
         assertEquals(Verdict.OK, TexelDensityChecker.classify(128.0));
@@ -22,7 +22,7 @@ class Ch04A8TexelDensityTest {
     }
 
     @Test
-    void ch04a8_1780_overAndUnderResolvedAreFlaggedWithRedAndBlue() {
+    void ch04a81780OverAndUnderResolvedAreFlaggedWithRedAndBlue() {
         double over = TexelDensityChecker.density(1.0, 2048.0 * 2048.0, 1.0);
         double under = TexelDensityChecker.density(1.0, 64.0 * 64.0, 1.0);
 
@@ -36,7 +36,7 @@ class Ch04A8TexelDensityTest {
     }
 
     @Test
-    void ch04a8_1780_modelScaleEntersTheWorldArea() {
+    void ch04a81780ModelScaleEntersTheWorldArea() {
         Vec3 scale2 = new Vec3(2.0, 2.0, 2.0);
         double unscaled = TexelDensityChecker.triangleDensity(UNIT_TRIANGLE, FULL_UV, Vec3.UNIT_X.add(
                 Vec3.UNIT_Y).add(Vec3.UNIT_Z), 1024, 1024);
@@ -48,7 +48,7 @@ class Ch04A8TexelDensityTest {
     }
 
     @Test
-    void ch04a8_1780_triangleWithOnlyPartOfTextureUsedUsesUvArea() {
+    void ch04a81780TriangleWithOnlyPartOfTextureUsedUsesUvArea() {
         double[] quarterUv = {0.0, 0.0, 0.5, 0.0, 0.0, 0.5};
         double density = TexelDensityChecker.triangleDensity(UNIT_TRIANGLE, quarterUv, Vec3.UNIT_X.add(
                 Vec3.UNIT_Y).add(Vec3.UNIT_Z), 1024, 1024);
@@ -57,7 +57,7 @@ class Ch04A8TexelDensityTest {
     }
 
     @Test
-    void ch04a8_1780_invalidInputsAreRejected() {
+    void ch04a81780InvalidInputsAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> TexelDensityChecker.density(1.0, 1024.0, 0.0));
         assertThrows(IllegalArgumentException.class, () -> TexelDensityChecker.triangleDensity(
                 new Vec3[]{Vec3.ZERO, Vec3.UNIT_X, Vec3.UNIT_X.scale(2.0)}, FULL_UV, Vec3.UNIT_X.add(
