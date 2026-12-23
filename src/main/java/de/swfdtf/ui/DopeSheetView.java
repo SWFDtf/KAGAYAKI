@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Multi-Track-Keyframe-Dope-Sheet mit Box-Selektion, gemeinsamem Verschieben und Scrub-Vorschau ({@code #1233}).
@@ -46,6 +47,13 @@ public final class DopeSheetView extends UiNode {
     private float startY;
     private float currentX;
     private float currentY;
+    private double beatSeconds;
+    private int beatsPerBar = 4;
+    private TimelineWaveform waveform;
+    private TimelineCues cues;
+    private Consumer<TimelineCues.Cue> cueSink;
+    private boolean playing;
+    private double firedUpTo;
 
     /**
      * Erzeugt das Dope-Sheet.
@@ -66,6 +74,65 @@ public final class DopeSheetView extends UiNode {
      */
     public void setPixelsPerSecond(float value) {
         pixelsPerSecond = Math.max(1.0f, value);
+    }
+
+    /**
+     * Blendet ein Takt-Raster ein, auf dessen Viertelnoten verschobene Keyframes einrasten ({@code #1267}).
+     *
+     * @param bpm     Schläge je Minute; {@code 0} schaltet das Raster ab
+     * @param perBar  Schläge je Takt
+     */
+    public void setBeatGrid(double bpm, int perBar) {
+        beatSeconds = bpm > 0.0 ? 60.0 / bpm : 0.0;
+        beatsPerBar = Math.max(1, perBar);
+    }
+
+    /**
+     * Setzt die Wellenform der aktiven Musikspur als Hintergrund ({@code #1267}).
+     *
+     * @param value Wellenform oder {@code null}
+     */
+    public void setWaveform(TimelineWaveform value) {
+        waveform = value;
+    }
+
+    /**
+     * Verbindet Marker mit dem Empfänger ihrer Ereignisse ({@code #1271}).
+     *
+     * @param markers Marker
+     * @param sink    Empfänger, z. B. {@code bus::publish}
+     */
+    public void setCues(TimelineCues markers, Consumer<TimelineCues.Cue> sink) {
+        cues = Objects.requireNonNull(markers, "markers");
+        cueSink = Objects.requireNonNull(sink, "sink");
+    }
+
+    /** Startet die Wiedergabe am Abspielkopf. */
+    public void play() {
+        playing = true;
+        firedUpTo = playhead == 0.0 ? -1.0 : playhead;
+    }
+
+    /** Hält die Wiedergabe an. */
+    public void pause() {
+        playing = false;
+    }
+
+    /**
+     * Rückt die Wiedergabe weiter und feuert die durchlaufenen Marker.
+     *
+     * @param seconds vergangene Zeit
+     */
+    public void tick(double seconds) {
+        if (!playing || seconds <= 0.0) {
+            return;
+        }
+        double to = playhead + seconds;
+        setPlayhead(to);
+        if (cues != null) {
+            cues.fire(firedUpTo, to, cueSink);
+        }
+        firedUpTo = to;
     }
 
     /**
@@ -200,6 +267,7 @@ public final class DopeSheetView extends UiNode {
             return;
         }
         Rect2f b = getBounds();
+        renderBackdrop(pipeline, b);
         int row = 0;
         for (SceneTimeline.Track track : timeline.tracks()) {
             UiRenderSupport.drawRect(pipeline, b.x(), rowY(row) + ROW_HEIGHT * 0.5f - 1.0f, b.width(), 1.0f,
@@ -213,11 +281,45 @@ public final class DopeSheetView extends UiNode {
             }
             row++;
         }
+        if (cues != null) {
+            for (TimelineCues.Cue cue : cues.cues()) {
+                UiRenderSupport.drawRect(pipeline, keyX(cue.time()), b.y(), 2.0f, RULER_HEIGHT,
+                        ThemePalette.ACCENT_IDLE, 1.0f);
+                StudioWidgetPaint.text(pipeline, fontManager, textureManager, cue.name(), keyX(cue.time()) + 4.0f,
+                        b.y() + 2.0f, 11.0f, ThemePalette.TEXT_MUTED, false);
+            }
+        }
         UiRenderSupport.drawRect(pipeline, keyX(playhead), b.y(), 1.0f, b.height(), ThemePalette.ERROR, 1.0f);
         if (drag == Drag.BOX) {
             Rect2f box = box();
             UiRenderSupport.drawRect(pipeline, box.x(), box.y(), box.width(), box.height(),
                     ThemePalette.ACCENT_IDLE, 0.25f);
+        }
+    }
+
+    private void renderBackdrop(RenderPipeline2D pipeline, Rect2f b) {
+        float left = b.x() + LABEL_WIDTH;
+        float right = b.x() + b.width();
+        if (waveform != null) {
+            float laneHeight = (b.height() - RULER_HEIGHT) / waveform.channels();
+            for (int c = 0; c < waveform.channels(); c++) {
+                float mid = b.y() + RULER_HEIGHT + (c + 0.5f) * laneHeight;
+                for (float x = left; x < right; x += 1.0f) {
+                    int bucket = (int) ((x - left) / pixelsPerSecond * TimelineWaveform.BUCKETS_PER_SECOND);
+                    if (bucket >= waveform.buckets()) {
+                        break;
+                    }
+                    float top = mid - waveform.max(c, bucket) * laneHeight * 0.5f;
+                    float height = (waveform.max(c, bucket) - waveform.min(c, bucket)) * laneHeight * 0.5f;
+                    UiRenderSupport.drawRect(pipeline, x, top, 1.0f, height, ThemePalette.ACCENT_IDLE, 0.25f);
+                }
+            }
+        }
+        if (beatSeconds > 0.0) {
+            for (int beat = 0; keyX(beat * beatSeconds) < right; beat++) {
+                UiRenderSupport.drawRect(pipeline, keyX(beat * beatSeconds), b.y(), 1.0f, b.height(),
+                        ThemePalette.BORDER, beat % beatsPerBar == 0 ? 1.0f : 0.5f);
+            }
         }
     }
 
@@ -235,7 +337,8 @@ public final class DopeSheetView extends UiNode {
             for (SceneTimeline.Keyframe key : track.keys()) {
                 Double origin = origins.get(key);
                 if (origin != null) {
-                    track.setTime(key, origin + safe);
+                    double time = origin + safe;
+                    track.setTime(key, beatSeconds > 0.0 ? Math.round(time / beatSeconds) * beatSeconds : time);
                 }
             }
             track.sort();

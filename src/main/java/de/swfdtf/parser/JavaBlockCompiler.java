@@ -973,6 +973,27 @@ public final class JavaBlockCompiler {
         );
     }
 
+    /** Bildet eine Zeile der generierten Snippet-Klasse zur Laufzeit auf die {@code .vjava}-Zeile ab. */
+    static int runtimeSourceLine(List<VJavaAst.JavaBlockNode> blocks, VJavaAst.JavaBlockNode block,
+            int generatedLine) {
+        Set<String> imports = new LinkedHashSet<>();
+        boolean userTypes = false;
+        ParsedBlock target = null;
+        for (VJavaAst.JavaBlockNode candidate : blocks) {
+            ParsedBlock parsed = parseBlock(candidate);
+            parsed.imports().forEach(seg -> imports.add(normalizeImportStatement(seg.text())));
+            userTypes |= !parsed.typeDeclarations().isEmpty() || !parsed.staticMembers().isEmpty();
+            if (candidate.id().equals(block.id())) {
+                target = parsed;
+            }
+        }
+        if (target == null) {
+            return block.lineNumber();
+        }
+        SnippetSource built = buildSnippetSource("Probe", target, imports, userTypes);
+        return mapSnippetLine(new SnippetUnit(target, "Probe", "Probe", built, null), generatedLine);
+    }
+
     private static int mapSnippetLine(SnippetUnit unit, int generatedLine) {
         VJavaAst.JavaBlockNode block = unit.parsed().block();
         int bodyStart = unit.built().bodyStartLine();

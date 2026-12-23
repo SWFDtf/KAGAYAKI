@@ -110,6 +110,7 @@ class IncrementalScriptDocumentTest {
         int cores = Runtime.getRuntime().availableProcessors();
         if (cores >= 8 && ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage() < cores * 0.5) {
             assertTrue(update[0] < 1_500_000, "best ns=" + update[0]);
+            assertTrue(whole < 1_500_000, "ganzer Tastendruck ns=" + whole);
         }
     }
 

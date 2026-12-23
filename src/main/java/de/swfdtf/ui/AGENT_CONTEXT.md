@@ -230,6 +230,8 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `SplitPaneWidget` | `class` | Zwei-Panel-Split mit Divider-Ziehen, `minSize`-Klemmen (auch verschachtelt, `minimumSize()`), Doppelklick-Reset (#1843). |
+| `TimelineCues` (+ `Cue`, `Action`) | `final class` | `#1271`: benannte Zeitachsen-Marker, feuern beim Playback genau einmal |
+| `TimelineWaveform` | `final class` | `#1267`: Stereo-Min/Max-Hüllkurve für den Dope-Sheet-Hintergrund |
 | `RichCodeTextArea` | `class` | Mehrzeiliges Codefeld: Zeilennummern, Wortumbruch (Zellenraster, CJK = 2 Zellen), Selektion, Undo/Redo, Spans, `imeRect()` (#1844), `EditListener` für jede Textänderung (#1232). |
 | `GlfwImeBridge` | `final class` | GLFW-Preedit-Callback und `glfwSetPreeditCursorRectangle`; `toWindowRect` rechnet logisch in Fensterkoordinaten (#1844). |
 | `UiResponsive` | `final class` | `@media`/`@container`-Regeln (`Rule`, `Size`), `apply` je Layout-Durchlauf in `Screen.layout`; `.vjava`-Schlüssel `@media (...)|prop` (#1846). |

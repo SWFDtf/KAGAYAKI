@@ -2,6 +2,7 @@ package de.swfdtf.tools;
 
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.ui.TextWidget;
+import de.swfdtf.ui.ThemePalette;
 import de.swfdtf.ui.UiNode;
 
 import java.util.List;
@@ -21,6 +22,7 @@ public final class AssetBrowserView extends UiNode {
     private final AssetSearchIndex index;
     private AssetSearchIndex.Result result;
     private int firstRow;
+    private String selected;
 
     /**
      * Erzeugt den Browser mit allen Assets.
@@ -45,6 +47,34 @@ public final class AssetBrowserView extends UiNode {
         return result;
     }
 
+    /**
+     * Selektiert ein Asset und scrollt es in den sichtbaren Bereich ({@code #1285}).
+     *
+     * @param path Asset-Pfad
+     * @return {@code false}, wenn das Asset nicht unter den Treffern ist
+     */
+    public boolean select(String path) {
+        List<AssetCatalogIndex.AssetRecord> hits = result.hits();
+        for (int i = 0; i < hits.size(); i++) {
+            if (hits.get(i).path().equals(path)) {
+                selected = path;
+                firstRow = i / Math.max(1, (int) (getContentBounds().width() / CELL_WIDTH));
+                layout(getBounds());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Selektiertes Asset.
+     *
+     * @return Pfad oder {@code null}
+     */
+    public String selected() {
+        return selected;
+    }
+
     @Override
     public void layout(Rect2f resolvedBounds) {
         super.layout(resolvedBounds);
@@ -66,6 +96,7 @@ public final class AssetBrowserView extends UiNode {
             String path = hits.get(start + i).path();
             TextWidget cell = (TextWidget) getChildren().get(i);
             cell.setText(path.substring(path.lastIndexOf('/') + 1));
+            cell.setBackgroundColorHex(path.equals(selected) ? ThemePalette.ACTIVE_SELECTED : null);
             cell.layout(new Rect2f(area.x() + i % columns * CELL_WIDTH, area.y() + i / columns * CELL_HEIGHT,
                     CELL_WIDTH, CELL_HEIGHT));
         }

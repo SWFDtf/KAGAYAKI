@@ -334,6 +334,7 @@ public final class StudioWindowController implements StudioBridge {
         refreshGitStatusBadge();
         api.registerService(VariableWatchpointManager.class, watchpointManager);
         api.registerService(ScriptDebugger.class, scriptDebugger);
+        scriptDebugger.setLogSink(message -> api.getLogger().info("Logpoint", message));
         api.registerService(StudioCommandPalette.class, commandPalette);
         api.registerService(StudioWindowController.class, this);
 
