@@ -448,6 +448,7 @@ public final class VJavaLanguageServer {
                 if (h == null) {
                     h = hover.hover(uriOf(params), line(params), character(params));
                 }
+                h = InferredTypeHover.enrich(db, uriOf(params), line(params), character(params), h);
                 return h == null ? JsonNull.INSTANCE : h;
             });
             case "textDocument/definition" -> reply(id, () -> isVirtual(params)

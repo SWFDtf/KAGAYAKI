@@ -1020,7 +1020,7 @@ public final class VJavaTypeChecker {
         return switch (e) {
             case IntLit ignored -> VJavaType.INT;
             case FloatLit ignored -> VJavaType.FLOAT;
-            case StringLit ignored -> VJavaType.STRING;
+            case StringLit s -> s.constant() == null ? VJavaType.STRING : VJavaQuasiQuotes.typeOf(s.constant());
             case BoolLit ignored -> VJavaType.BOOL;
             case UnitLit ignored -> VJavaType.UNIT;
             case Name n -> lookupValueType(n.name(), env, n.pos());

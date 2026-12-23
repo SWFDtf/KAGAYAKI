@@ -586,7 +586,16 @@ public final class VJavaCoreInterpreter {
                         pc = op.jump;
                     }
                 }
-                case OP_JUMP -> pc = op.jump;
+                case OP_JUMP -> {
+                    boolean backEdge = op.jump < pc;
+                    pc = op.jump;
+                    if (backEdge && co.scheduler.preempt != null && co.scheduler.preempt.getAsBoolean()) {
+                        // Zeitbudget erschöpft (#1120): an der Schleifenkante unterbrechen, später dort weiter.
+                        co.state = CoroutineScheduler.Coroutine.READY;
+                        f.pc = pc;
+                        return SUSPENDED;
+                    }
+                }
                 case OP_BOX_PARAM -> f.slots[op.slot] = new Cell(f.slots[op.slot]);
                 case OP_SCOPE_ENTER -> {
                     TaskScope ts = new TaskScope(co);
@@ -1278,7 +1287,7 @@ public final class VJavaCoreInterpreter {
     }
 
     /** Laufzeitwert eines Tupels {@code (a, b, ...)}. */
-    private record TupleValue(List<Object> items) {
+    record TupleValue(List<Object> items) {
         @Override
         public String toString() {
             StringBuilder sb = new StringBuilder("(");
@@ -2183,7 +2192,7 @@ public final class VJavaCoreInterpreter {
             return switch (e) {
                 case IntLit i -> new ConstCode(i.value());
                 case FloatLit fl -> new ConstCode(fl.value());
-                case StringLit s -> new ConstCode(s.value());
+                case StringLit s -> new ConstCode(s.constant() == null ? s.value() : s.constant());
                 case BoolLit b -> new ConstCode(b.value());
                 case UnitLit ignored -> new ConstCode(UNIT);
                 case Name n -> name(n.name());

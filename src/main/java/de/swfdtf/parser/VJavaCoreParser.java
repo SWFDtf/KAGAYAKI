@@ -92,7 +92,7 @@ public final class VJavaCoreParser {
             "let", "var", "trait", "impl", "typealias", "newtype");
 
     /** Erlaubte Annotationen vor einer {@code def} (ohne {@code @}). */
-    public static final Set<String> ANNOTATIONS = Set.of("tailrec", "inline", "pure");
+    public static final Set<String> ANNOTATIONS = Set.of("tailrec", "inline", "pure", "hot", "async_iter");
 
     /**
      * Prüft, ob ein Schlüsselwort eine bekannte Annotation ({@code @tailrec}, {@code @inline},
@@ -102,7 +102,8 @@ public final class VJavaCoreParser {
      * @return {@code true} bei {@code @name} mit bekanntem Namen
      */
     public static boolean isAnnotationKeyword(String keyword) {
-        return keyword.startsWith("@") && ANNOTATIONS.contains(keyword.substring(1));
+        return keyword.startsWith("@") && ANNOTATIONS.contains(keyword.substring(1))
+                || keyword.equals("@derive") || keyword.startsWith("@derive(");
     }
 
     private static final Set<String> DECL_KEYWORDS = Set.of(
@@ -114,6 +115,8 @@ public final class VJavaCoreParser {
     private String moduleName;
     private final List<ImportDecl> imports = new ArrayList<>();
     private final List<Decl> decls = new ArrayList<>();
+    /** Ausgabekanal der gerade geparsten {@code @async_iter}-Funktion ({@code #1119}), sonst {@code null}. */
+    private String yieldChannel;
     /** Annotationen einer alleinstehenden {@code @name}-Zeile, die auf die nächste {@code def} wirken. */
     private List<String> pendingAnnotations = List.of();
 
@@ -231,6 +234,14 @@ public final class VJavaCoreParser {
         while (lx.peekText().startsWith("@")) {
             Tk at = lx.next();
             String name = at.text.substring(1);
+            if (name.equals("derive")) {
+                lx.expect("(");
+                do {
+                    annotations.add("derive:" + lx.ident());
+                } while (lx.accept(","));
+                lx.expect(")");
+                continue;
+            }
             if (!ANNOTATIONS.contains(name)) {
                 throw lx.err("Unbekannte Annotation '@" + name + "' (erlaubt: " + new java.util.TreeSet<>(ANNOTATIONS)
                         + ")");
@@ -242,7 +253,8 @@ public final class VJavaCoreParser {
             return;
         }
         String kw = lx.peekText();
-        if (!annotations.isEmpty() && !kw.equals("def") && !kw.equals("async") && !kw.equals("pub")
+        boolean derive = !annotations.isEmpty() && annotations.stream().allMatch(a -> a.startsWith("derive:"));
+        if (!annotations.isEmpty() && !derive && !kw.equals("def") && !kw.equals("async") && !kw.equals("pub")
                 && !kw.equals("export")) {
             throw lx.err("Annotationen sind nur vor 'def' erlaubt");
         }
@@ -314,8 +326,8 @@ public final class VJavaCoreParser {
                 lx.expectEnd();
                 decls.add(new NewtypeDecl(name, underlying, exported, pos));
             }
-            case "record", "struct" -> decls.add(parseRecord(lx, exported, pos));
-            case "enum", "sealed" -> decls.add(parseEnum(lx, exported, pos));
+            case "record", "struct" -> decls.add(parseRecord(lx, exported, pos).withDerives(derives(lx, annotations)));
+            case "enum", "sealed" -> decls.add(parseEnum(lx, exported, pos).withDerives(derives(lx, annotations)));
             case "let", "var" -> {
                 boolean mutable = lx.next().text.equals("var");
                 String name = lx.ident();
@@ -327,6 +339,19 @@ public final class VJavaCoreParser {
             }
             default -> throw lx.err("Unbekannte Kerndeklaration: '" + t.text() + "'");
         }
+    }
+
+    private static List<String> derives(Lx lx, List<String> annotations) {
+        List<String> out = new ArrayList<>();
+        for (String a : annotations) {
+            String trait = a.startsWith("derive:") ? a.substring("derive:".length()) : null;
+            if (trait == null || !VJavaDerive.TRAITS.contains(trait)) {
+                throw lx.err("Unbekanntes Derive-Trait oder Annotation: " + a + " (erlaubt: " + VJavaDerive.TRAITS
+                        + ")");
+            }
+            out.add(trait);
+        }
+        return out;
     }
 
     private TypeAliasDecl parseTypeAlias(Lx lx, boolean exported, Pos pos) {
@@ -364,6 +389,15 @@ public final class VJavaCoreParser {
         }
         TypeRef ret = lx.accept("->") ? parseType(lx) : null;
         List<Stmt> body;
+        String channel = null;
+        if (annotations.contains("async_iter")) {
+            channel = params.stream().filter(p -> p.type() instanceof NamedTypeRef n
+                    && n.name().equals(VJavaType.CHANNEL)).map(Param::name).findFirst().orElse(null);
+            if (!async || channel == null) {
+                throw lx.err("@async_iter erwartet 'async def' mit einem Parameter vom Typ Channel[T]");
+            }
+        }
+        yieldChannel = channel;
         if (lx.accept("=")) {
             Pos ep = lx.pos();
             Expr e = parseExpr(lx);
@@ -374,8 +408,24 @@ public final class VJavaCoreParser {
             lx.expectEnd();
             body = parseBlock(lx.line);
         }
+        if (channel != null) {
+            body = new ArrayList<>(body);
+            body.add(new ExprStmt(channelAwait("close", pos, null), pos));
+        }
+        yieldChannel = null;
         return new FunctionDecl(name, typeParams, params, ret, async, exported, body, pos, typeParamDecls,
                 annotations);
+    }
+
+    /** Baut {@code await <builtin>(kanal, ...)} für {@code yield} und das abschließende {@code close}. */
+    private Expr channelAwait(String builtin, Pos pos, Expr value) {
+        List<Expr> args = new ArrayList<>();
+        args.add(new Name(yieldChannel, pos));
+        if (value != null) {
+            args.add(value);
+        }
+        Expr call = new Call(new Name(builtin, pos), args, pos);
+        return value == null ? call : new Await(call, pos);
     }
 
     private RecordDecl parseRecord(Lx lx, boolean exported, Pos pos) {
@@ -635,6 +685,17 @@ public final class VJavaCoreParser {
     }
 
     private void parseStmt(Token t, List<Stmt> out) {
+        if (yieldChannel != null) {
+            Lx probe = lex(t);
+            if (probe.peekText().equals("yield")) {
+                Pos p = probe.pos();
+                probe.next();
+                Expr value = parseExpr(probe);
+                probe.expectEnd();
+                out.add(new ExprStmt(channelAwait("send", p, value), p));
+                return;
+            }
+        }
         Lx lx = lex(t);
         Pos pos = lx.pos();
         String kw = lx.peekText();
@@ -934,7 +995,7 @@ public final class VJavaCoreParser {
             }
             case STR -> {
                 lx.next();
-                return new StringLit(tk.text, p);
+                return new StringLit(tk.text, tk.constant, p);
             }
             case ID -> {
                 if (tk.text.startsWith("@")) {
@@ -1177,7 +1238,10 @@ public final class VJavaCoreParser {
 
     private enum Kind { ID, INT, FLOAT, STR, SYM, EOL }
 
-    private record Tk(Kind kind, String text, int column) {
+    private record Tk(Kind kind, String text, int column, Object constant) {
+        Tk(Kind kind, String text, int column) {
+            this(kind, text, column, null);
+        }
     }
 
     private static final String[] TWO_CHAR_SYMBOLS = {"=>", "->", "==", "!=", "<=", ">=", "&&", "||", "?.", "?:"};
@@ -1201,7 +1265,28 @@ public final class VJavaCoreParser {
                 while (i < text.length() && (Character.isLetterOrDigit(text.charAt(i)) || text.charAt(i) == '_')) {
                     i++;
                 }
-                out.add(new Tk(Kind.ID, text.substring(start, i), base + start));
+                String word = text.substring(start, i);
+                if (i < text.length() && text.charAt(i) == '"' && VJavaQuasiQuotes.isPrefix(word)) {
+                    int end = text.indexOf('"', i + 1);
+                    while (end > 0 && text.charAt(end - 1) == '\\') {
+                        end = text.indexOf('"', end + 1);
+                    }
+                    if (end < 0) {
+                        throw new VJavaParseException(line.sourceFile(), line.lineNumber(),
+                                "Nicht geschlossenes Quasi-Quote (Spalte " + (base + start) + ")");
+                    }
+                    String raw = text.substring(i + 1, end);
+                    try {
+                        out.add(new Tk(Kind.STR, raw, base + start, VJavaQuasiQuotes.compile(word, raw)));
+                    } catch (VJavaQuasiQuotes.QuoteError ex) {
+                        throw new VJavaParseException(line.sourceFile(), line.lineNumber(), word + "-Literal: "
+                                + ex.getMessage() + " (Zeichen " + ex.index() + " im String, Spalte "
+                                + (base + i + 1 + ex.index()) + ")");
+                    }
+                    i = end + 1;
+                    continue;
+                }
+                out.add(new Tk(Kind.ID, word, base + start));
             } else if (Character.isDigit(c)) {
                 boolean isFloat = false;
                 while (i < text.length() && Character.isDigit(text.charAt(i))) {
