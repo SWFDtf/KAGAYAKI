@@ -110,7 +110,10 @@ public final class GltfImporter {
         if (!string(root.getAsJsonObject("asset"), "version", "").startsWith("2.")) {
             throw new IllegalArgumentException("Nur glTF 2.x");
         }
-        if (!array(root, "extensionsRequired").isEmpty()) {
+        for (JsonElement required : array(root, "extensionsRequired")) {
+            if (GltfMaterialExtensions.SUPPORTED.contains(required.getAsString())) {
+                continue;
+            }
             throw new IllegalArgumentException("Nicht unterstützte Erweiterungen: " + root.get("extensionsRequired"));
         }
         for (JsonObject b : objects(root, "buffers")) {
@@ -132,7 +135,8 @@ public final class GltfImporter {
         JsonArray scenes = array(root, "scenes");
         int[] roots = scenes.isEmpty() ? new int[0]
                 : ints(scenes.get(integer(root, "scene", 0)).getAsJsonObject(), "nodes");
-        return new GltfModel(meshes(), materials(), images, nodes, cameras(), skins(), animations(), roots);
+        return new GltfModel(meshes(), materials(), images, nodes, cameras(), skins(), animations(), roots,
+                GltfMaterialExtensions.read(objects(root, "materials"), objects(root, "textures")));
     }
 
     private ByteBuffer resolve(String uri) throws IOException {
