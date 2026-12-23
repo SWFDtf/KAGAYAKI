@@ -100,6 +100,8 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `CurlNoise3D` | `final class` | Divergenzfreies 3D-Wirbelfeld `∇×Ψ` aus drei Simplex-Potentialen per zentraler Differenz (`#1748`). |
 | `FrustumCuller3D` | `final class` | Frustum-Culling von 3D-AABBs in SoA-Arrays, Ebenen aus View-Projection (Gribb/Hartmann), ohne Allokation; Durchsatz offen (`#1697`, teilweise). |
 | `Bvh3D` | `final class` | Binned-SAH-BVH über Dreiecke mit nächstem Treffer; Brute-Force mit identischer Dreiecksroutine (`record Hit`, `#1699`). |
+| `SphericalHarmonicsL2` | `final class` | Band-2-SH (9 Koeffizienten) mit Gauß-Legendre-Projektion und exakter Rotationsmatrix `D` (`#1698`). |
+| `JumpFloodSDF3D` | `final class` | Vorzeichenbehaftetes 3D-Distanzfeld eines Dreiecksnetzes per Jump-Flooding mit exakter Punkt-Dreieck-Distanz (`#1750`). |
 
 ## Öffentliche API-Signaturen
 
