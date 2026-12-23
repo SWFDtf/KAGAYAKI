@@ -33,6 +33,47 @@ class DopeSheetBeatAndCueTest {
     }
 
     @Test
+    void rippleWithBeatGridShiftsFollowersRigidly() {
+        SceneTimeline timeline = new SceneTimeline();
+        SceneTimeline.Track track = timeline.addTrack(SceneTimeline.TrackKind.CHARACTER, "mira", "xpos");
+        SceneTimeline.Keyframe key = track.add(0.5, 1.0f);
+        SceneTimeline.Keyframe follower = track.add(1.2, 2.0f);
+        DopeSheetView view = new DopeSheetView(timeline);
+        view.layout(new Rect2f(0, 0, 900, 200));
+        view.setBeatGrid(120.0, 4);
+        view.setRippleMode(true);
+        drag(view, key.time(), 1.4, 0);
+        assertEquals(1.5, key.time(), 1e-9);
+        assertEquals(2.2, follower.time(), 1e-9);
+    }
+
+    @Test
+    void stretchWithBeatGridStaysProportional() {
+        SceneTimeline timeline = new SceneTimeline();
+        SceneTimeline.Track track = timeline.addTrack(SceneTimeline.TrackKind.CHARACTER, "mira", "xpos");
+        track.add(1.0, 1.0f);
+        SceneTimeline.Keyframe middle = track.add(1.3, 2.0f);
+        SceneTimeline.Keyframe last = track.add(2.0, 3.0f);
+        DopeSheetView view = new DopeSheetView(timeline);
+        view.layout(new Rect2f(0, 0, 900, 200));
+        view.setBeatGrid(120.0, 4);
+        view.dispatchMouseDown(view.keyX(1.0) - 8, view.rowY(0) - 9, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        view.dispatchMouseMove(view.keyX(2.0) + 8, view.rowY(0) + 9);
+        view.dispatchMouseUp(view.keyX(2.0) + 8, view.rowY(0) + 9, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        drag(view, last.time(), 3.1, GLFW.GLFW_MOD_ALT);
+        assertEquals(3.0, last.time(), 1e-9);
+        assertEquals(1.6, middle.time(), 1e-9);
+    }
+
+    private static void drag(DopeSheetView view, double from, double to, int modifiers) {
+        UiNode.setActiveModifiers(modifiers);
+        view.dispatchMouseDown(view.keyX(from), view.rowY(0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        view.dispatchMouseMove(view.keyX(to), view.rowY(0));
+        view.dispatchMouseUp(view.keyX(to), view.rowY(0), GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        UiNode.setActiveModifiers(0);
+    }
+
+    @Test
     void waveformKeepsStereoPeaks() {
         float[] samples = new float[2 * 48000];
         samples[0] = 0.5f;

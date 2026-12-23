@@ -394,8 +394,7 @@ public final class DopeSheetView extends UiNode {
 
     private void moveSelection(double delta) {
         double origin = origins.get(grabbed);
-        double target = delta == 0.0 ? origin : KeyframeEditing.snap(origin + delta,
-                snapCandidates(), snapSeconds);
+        double target = delta == 0.0 ? origin : snapTarget(origin + delta);
         if (drag == Drag.STRETCH) {
             double first = selection.stream().mapToDouble(origins::get).min().orElse(origin);
             double pivot = origin > first ? first : selection.stream().mapToDouble(origins::get).max().orElse(origin);
@@ -406,13 +405,20 @@ public final class DopeSheetView extends UiNode {
         } else {
             KeyframeEditing.move(timeline, origins, selection, target - origin, ripple);
         }
-        if (delta != 0.0) {
+        // Ripple und Strecken bleiben starr bzw. proportional: dort rastet nur der gezogene Key ein.
+        if (delta != 0.0 && drag == Drag.KEYS && !ripple) {
             snapToBeat();
         }
         setPlayhead(playhead);
     }
 
     /** Das Takt-Raster hat Vorrang vor dem Einrasten an Nachbar-Keys ({@code #1267}). */
+    private double snapTarget(double time) {
+        return beatSeconds > 0.0 ? Math.round(time / beatSeconds) * beatSeconds
+                : KeyframeEditing.snap(time, snapCandidates(), snapSeconds);
+    }
+
+    /** Rastet beim gemeinsamen Verschieben jeden ausgewählten Key auf das Raster ({@code #1267}). */
     private void snapToBeat() {
         if (beatSeconds <= 0.0) {
             return;
