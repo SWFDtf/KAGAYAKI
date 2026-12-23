@@ -228,6 +228,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `DirtyTransformTree` | `final class` | Kapitel 4, `#1704` (VOLL): SoA-Transform-Baum mit Dirty-Liste ohne Vollscan; `update()` rechnet nur oberste geänderte Teilbäume neu, Normalmatrix = Kofaktor der oberen 3×3. Beleg: `DirtyTransformTreeTest`. |
 | `PrefabTemplate` (+ `Node`) | `record` | Kapitel 4, `#1705` (VOLL, reines Datenmodell ohne Szenen-Anbindung): Basis- oder Varianten-Template mit Knoten, Property-Deltas je Knotenname, Gson-JSON-Roundtrip. Beleg: `PrefabLibraryTest`. |
 | `PrefabLibrary` | `final class` | Kapitel 4, `#1705`: Registry mit Basis-Prüfung, Zykluserkennung, Auflösung der Vererbungskette und Instanz-Overrides (`resolveInstance`). |
+| `ReplayTrack` (+ `Frame`) | `final class` / `record` | Kapitel 4, `#1706` (TEILWEISE): frame-genauer Track aus Kamerapose, Blend-Gewichten und Licht-Zustand als rohe Float-Bits; Zustands-Checksummen (XXH3) und headless Pixel-Checksummen über `SoftwareRasterizer` (nur 2D-Quad-Projektion, keine echte 3D-Pipeline). Beleg: `ReplayTrackTest`. |
 
 ## Öffentliche API-Signaturen
 
