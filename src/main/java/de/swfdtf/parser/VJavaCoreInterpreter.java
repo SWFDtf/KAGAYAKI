@@ -128,6 +128,9 @@ public final class VJavaCoreInterpreter {
     private static final int OP_SCOPE_ENTER = 10;
     private static final int OP_SCOPE_JOIN = 11;
     private static final int OP_SCOPE_CLOSE = 12;
+    private static final int OP_YIELD = 13;
+    /** Marker: ein Generator hat bei {@code yield} angehalten ({@code #1061}). */
+    private static final Object YIELDED = new Object();
 
     /** Speichermodi eines Variablenzugriffs. */
     private static final int M_PLAIN = 0;
@@ -155,6 +158,7 @@ public final class VJavaCoreInterpreter {
         builtins.put("toInt", new Builtin("toInt", a -> (long) (double) (Double) a[0]));
         builtins.put("sqrt", new Builtin("sqrt", a -> Math.sqrt((Double) a[0])));
         builtins.put("frame", new Builtin("frame", a -> FRAME_AWAIT));
+        builtins.put("take", new Builtin("take", a -> ((Generator) a[0]).take((Long) a[1])));
         builtins.put("sleep", new Builtin("sleep", a -> new SleepAwait((Double) a[0])));
         builtins.put("trace", new Builtin("trace", a -> {
             appendTrace((Long) a[0]);
@@ -185,6 +189,8 @@ public final class VJavaCoreInterpreter {
             }
             return Collections.unmodifiableList(out);
         }));
+        builtins.put("$map", builtins.get("map"));
+        builtins.put("$filter", builtins.get("filter"));
         builtins.put("fold", new Builtin("fold", a -> {
             Object acc = a[1];
             for (Object x : (List<?>) a[0]) {
@@ -403,6 +409,8 @@ public final class VJavaCoreInterpreter {
         final Cell[] upvals;
         int pc;
         Object[] tailArgs;
+        Object yielded;
+        boolean resumed;
 
         Frame(int size, Cell[] upvals) {
             this.slots = new Object[size];
@@ -415,6 +423,7 @@ public final class VJavaCoreInterpreter {
         final String name;
         final int paramCount;
         final boolean async;
+        boolean generator;
         Op[] ops;
         int frameSize;
 
@@ -508,9 +517,43 @@ public final class VJavaCoreInterpreter {
 
     // ---- Ausführung ----
 
+    /** Verzögerte Folge einer {@code gen fn}: eigener Frame, der je Element bis zum nächsten {@code yield} läuft. */
+    private final class Generator {
+        private final FunctionCode fn;
+        private final Frame frame;
+        private boolean done;
+
+        Generator(FunctionCode fn, Frame frame) {
+            this.fn = fn;
+            this.frame = frame;
+        }
+
+        /** Zieht höchstens {@code count} Elemente; nach dem letzten läuft der Rumpf nicht weiter. */
+        List<Object> take(long count) {
+            List<Object> out = new ArrayList<>();
+            while (!done && out.size() < count) {
+                frame.resumed = true;
+                if (run(fn, frame) == YIELDED) {
+                    out.add(frame.yielded);
+                } else {
+                    done = true;
+                }
+            }
+            return Collections.unmodifiableList(out);
+        }
+
+        @Override
+        public String toString() {
+            return "<generator " + fn.name + ">";
+        }
+    }
+
     private Object run(FunctionCode fn, Frame f) {
+        if (fn.generator && !f.resumed) {
+            return new Generator(fn, f);
+        }
         Op[] ops = fn.ops;
-        int pc = 0;
+        int pc = f.pc;
         while (true) {
             Op op = ops[pc++];
             switch (op.kind) {
@@ -532,6 +575,11 @@ public final class VJavaCoreInterpreter {
                 }
                 case OP_JUMP -> pc = op.jump;
                 case OP_BOX_PARAM -> f.slots[op.slot] = new Cell(f.slots[op.slot]);
+                case OP_YIELD -> {
+                    f.yielded = op.expr.eval(f);
+                    f.pc = pc;
+                    return YIELDED;
+                }
                 case OP_RETURN -> {
                     Object r = op.expr == null ? UNIT : op.expr.eval(f);
                     if (r != TAIL) {
@@ -1535,6 +1583,7 @@ public final class VJavaCoreInterpreter {
                     }
                     case FunctionDecl fd -> {
                         FunctionCode fn = new FunctionCode(mod + "::" + fd.name(), fd.params().size(), fd.async());
+                        fn.generator = fd.hasAnnotation("gen");
                         cell(mod, fd.name()).value = new Closure(fn, null);
                         bodies.add(() -> compileFunction(m, fn, fd));
                     }
@@ -2006,7 +2055,9 @@ public final class VJavaCoreInterpreter {
                 case FieldAssignStmt fa -> ops.add(new Op(OP_STORE_FIELD, expr(fa.value()), -1, null,
                         expr(fa.target()), fa.field()));
                 case ExprStmt es -> {
-                    if (es.expr() instanceof Await a) {
+                    if (es.expr() instanceof Call c && c.callee() instanceof Name n && n.name().equals("$yield")) {
+                        ops.add(new Op(OP_YIELD, expr(c.args().get(0)), -1, null, null, null));
+                    } else if (es.expr() instanceof Await a) {
                         ops.add(new Op(OP_AWAIT, expr(a.operand()), -1, null, null, null));
                     } else {
                         ops.add(new Op(OP_EVAL, expr(es.expr()), -1, null, null, null));
