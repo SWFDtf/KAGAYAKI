@@ -2287,7 +2287,7 @@ Hinweise: Kein Vulkan/Compute — `IndirectCountSubmitter` ist gegen eine headle
 ein instanziertes Draw mit Culling im Vertex-Shader (`IndirectCountSubmitterGpuTest`). Layer-Masken wirken auf lokale Bone-Transformationen.
 Root-Motion koppelt über `RootMotionExtractor.Target` an Controller/Physik (keine Abhängigkeit `graphics` → `physics`).
 
-### Kapitel 1: Bewegung, IK und Navigation (`#1135`–`#1147`)
+### Kapitel 1: Bewegung, IK und Navigation
 ```java
 AdaptiveIntegrator.select(boolean damped, double omega, double dt); static void step(Method m, State s, Acceleration a, double dt)
 new PixelSnapMotion(int tickRate); tick(double vx, double vy); long pixelX(), pixelY()
