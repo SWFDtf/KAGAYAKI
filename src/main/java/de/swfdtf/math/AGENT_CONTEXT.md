@@ -98,6 +98,8 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `SphereDistribution` | `final class` | Fibonacci-Gitter und Icosphere mit `10·4^s + 2` Punkten (`#1785`). |
 | `Noise3D` | `final class` | 3D-Simplex (Kernradius² 0,5, C²), FBM und Worley F1 ohne Allokation pro Aufruf (`#1787`). |
 | `CurlNoise3D` | `final class` | Divergenzfreies 3D-Wirbelfeld `∇×Ψ` aus drei Simplex-Potentialen per zentraler Differenz (`#1748`). |
+| `FrustumCuller3D` | `final class` | Frustum-Culling von 3D-AABBs in SoA-Arrays, Ebenen aus View-Projection (Gribb/Hartmann), ohne Allokation; Durchsatz offen (`#1697`, teilweise). |
+| `Bvh3D` | `final class` | Binned-SAH-BVH über Dreiecke mit nächstem Treffer; Brute-Force mit identischer Dreiecksroutine (`record Hit`, `#1699`). |
 
 ## Öffentliche API-Signaturen
 
