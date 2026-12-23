@@ -357,6 +357,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoryPathSampler` | `final class` | Monte-Carlo-Schätzung von End-Häufigkeiten und Pfadlängen (`#5408`). |
 | `SymbolicStoryExecutor` | `final class` | Entscheidungsfolge je erreichbarem Ende per Zustandsraumsuche (`#5409`). |
 | `VdocTestCli` | `final class` | `#1164`: CLI `vdoc-test [Verzeichnis]` prüft die `///`-Beispiele aller `.vjava`-Dateien; `run(root, out)` liefert den Exit-Code. |
+| `ProfilerTraceExporter` | `final class` | `#1398`: `Recorder.begin`/`end` sammelt CPU-, GPU-, Script- und Audio-Spannen; `toJson()` exportiert Chrome-Trace-Events (Phase `X`, `ts`/`dur` in µs) und lehnt ungeschlossene Spannen ab. |
+| `SyntheticSpeechPlaceholderGenerator` | `final class` | `#1420`: `generateWav(text, Voice)` und `writeBatch(lines, voice, dir)` erzeugen 16-kHz-Mono-WAV-Platzhalter, Länge exakt 80 ms je Zeichen bei Tempo 1,0; ohne Lip-Sync-Spur. |
+| `RoomImpulseResponseDesigner` | `final class` | `#1416`: `Room` (Grundriss, Höhe, Absorption) mit `sabineRt60()`; `impulseResponse(room, seed)` und `toWav(samples)` für 48-kHz-Mono-IR; ohne Studio-Grundrissansicht und OpenAL-Vorschau. |
+| `NoveltyPlaytestBot` | `final class` | `#1412`: `noveltySearch` wählt die seltenst besuchte Folgeaktion, `randomWalk` als Vergleich; Modell über das Interface `Game`. |
 
 ## Öffentliche API-Signaturen
 
