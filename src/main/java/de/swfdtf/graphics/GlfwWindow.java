@@ -10,6 +10,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.nio.IntBuffer;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 /**
  * Object-oriented wrapper around a native GLFW window handle and its OpenGL 3.3 Core context.
@@ -34,6 +35,7 @@ public final class GlfwWindow {
 
     private long handle;
     private String title;
+    private UnaryOperator<String> titleFilter = UnaryOperator.identity();
     private int windowWidth;
     private int windowHeight;
     private int framebufferWidth;
@@ -126,7 +128,19 @@ public final class GlfwWindow {
     public void setTitle(String title) {
         ensureAlive();
         this.title = Objects.requireNonNull(title, "title must not be null");
-        GLFW.glfwSetWindowTitle(handle, this.title);
+        GLFW.glfwSetWindowTitle(handle, titleFilter.apply(this.title));
+    }
+
+    /**
+     * Setzt einen Filter, der den Titel vor der Übergabe an die Titelleiste umschreibt ({@code #1385}).
+     * Der gespeicherte Titel bleibt unverändert.
+     *
+     * @param filter Filter, nicht {@code null}; {@link UnaryOperator#identity()} schaltet ihn aus
+     */
+    public void setTitleFilter(UnaryOperator<String> filter) {
+        this.titleFilter = Objects.requireNonNull(filter, "filter must not be null");
+        ensureAlive();
+        GLFW.glfwSetWindowTitle(handle, titleFilter.apply(this.title));
     }
 
     /**

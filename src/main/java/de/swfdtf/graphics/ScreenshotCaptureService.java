@@ -122,6 +122,26 @@ public final class ScreenshotCaptureService {
     }
 
     /**
+     * Speichert ein RGBA-Bild und blendet Kompositionsraster nur bei aktivem Include-Guides-Schalter ein
+     * ({@code #1397}). Ohne Schalter entspricht der Export exakt {@link #captureRgba}.
+     *
+     * @param outputDir    Zielverzeichnis
+     * @param baseName     gewünschter Dateiname ohne Erweiterung
+     * @param width        Bildbreite in Pixeln
+     * @param height       Bildhöhe in Pixeln
+     * @param rgbaBytes    top-down RGBA8-Bytes
+     * @param includeGuides {@code true} nur, wenn der Benutzer {@code Include Guides} ausdrücklich aktiviert hat
+     * @param guides       Raster, die bei aktivem Schalter eingeblendet werden
+     * @return Pfad der geschriebenen PNG-Datei
+     * @throws IOException bei Schreibfehlern
+     */
+    public Path captureRgbaWithGuides(Path outputDir, String baseName, int width, int height, byte[] rgbaBytes,
+            boolean includeGuides, CompositionGuides.Options guides) throws IOException {
+        byte[] pixels = includeGuides ? CompositionGuides.overlay(rgbaBytes, width, height, guides) : rgbaBytes;
+        return captureRgba(outputDir, baseName, width, height, pixels);
+    }
+
+    /**
      * Lists all regular {@code .png} files directly inside {@code outputDir} sorted lexicographically
      * by file name.
      *

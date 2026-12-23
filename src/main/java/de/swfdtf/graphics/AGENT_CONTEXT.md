@@ -339,6 +339,8 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `FootstepEventDetector` | `final class` | Fußtritt-Ereignisse am Bodenkontakt im Gehzyklus (`#1184`, CPU). |
 | `SkidDynamics2D` | `final class` | Seitenhalt, Driftwinkel und elastischer Stoß für Rutschen (`#1185`, CPU). |
 | `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
+| `FramebufferProbe` | `final class` | `#1381`/`#1399`: Luminanz-Histogramm (Gewichte 54/183/19), RGB-Parade und Pipetten-Abtastung mit Retina-Skalierung auf top-down RGBA8. Nur Framebuffer-Readback belegt, keine Scope-Anzeige. |
+| `CompositionGuides` (+ `Options`) | `final class` / `record` | `#1397`: nicht-destruktive Drittelregel und Seitenverhältnis-Maske auf einer Puffer-Kopie; keine goldene Spirale, kein Pixelraster. |
 
 ## Öffentliche API-Signaturen
 

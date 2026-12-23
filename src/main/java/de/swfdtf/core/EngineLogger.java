@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * Thread-safe structured logger backed by a bounded in-memory ring buffer and
@@ -79,6 +80,17 @@ public final class EngineLogger {
 
     private volatile Level minimumLevel = Level.DEBUG;
     private volatile boolean consoleOutputEnabled = true;
+    private volatile UnaryOperator<String> messageFilter = UnaryOperator.identity();
+
+    /**
+     * Setzt einen Filter, der jede Nachricht vor dem Speichern, der Konsole und den Listenern umschreibt
+     * ({@code #1385}, z. B. {@link PrivacyFilter#apply}).
+     *
+     * @param filter Filter, nicht {@code null}; {@link UnaryOperator#identity()} schaltet ihn aus
+     */
+    public void setMessageFilter(UnaryOperator<String> filter) {
+        this.messageFilter = Objects.requireNonNull(filter, "filter must not be null");
+    }
 
     /**
      * Creates a logger with {@link #DEFAULT_CAPACITY} retained entries.
@@ -114,7 +126,7 @@ public final class EngineLogger {
         }
 
         String normalizedCategory = (category == null || category.isBlank()) ? DEFAULT_CATEGORY : category.trim();
-        String normalizedMessage = message != null ? message : "";
+        String normalizedMessage = messageFilter.apply(message != null ? message : "");
         LogEntry entry = new LogEntry(Instant.now(), level, normalizedCategory, normalizedMessage);
 
         synchronized (bufferLock) {
