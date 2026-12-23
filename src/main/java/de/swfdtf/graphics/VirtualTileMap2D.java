@@ -30,6 +30,8 @@ public final class VirtualTileMap2D {
     public static final int WORLD_SIZE = 32768;
     /** Kachelkante in Texeln. */
     public static final int TILE_SIZE = 256;
+    /** Obergrenze des Kachel-VRAM. */
+    public static final long MAX_VRAM_BYTES = 128L * 1024 * 1024;
     /** Mip-Stufen (0 = volle Auflösung, {@code LEVELS − 1} = eine Kachel). */
     public static final int LEVELS = 8;
 
@@ -273,6 +275,12 @@ public final class VirtualTileMap2D {
             this.poolTiles = poolTiles;
             this.source = Objects.requireNonNull(source, "source");
             this.cache = new VirtualTileMap2D(poolTiles);
+            if (vramBytes() > MAX_VRAM_BYTES) {
+                GL30.glDeleteVertexArrays(vao);
+                GL20.glDeleteProgram(feedbackProgram);
+                GL20.glDeleteProgram(drawProgram);
+                throw new IllegalArgumentException("Pool überschreitet 128 MB: " + poolTiles + " Kacheln");
+            }
             pool = GL11.glGenTextures();
             GL11.glBindTexture(GL30.GL_TEXTURE_2D_ARRAY, pool);
             GL11.glTexParameteri(GL30.GL_TEXTURE_2D_ARRAY, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);

@@ -246,6 +246,21 @@ class Ch03RenderPassesTest {
         assertEquals(3, t.passes().get(0).drawCalls());
         assertEquals(1 << 20, t.passes().get(0).vramBytes());
         assertEquals(2, p.hudRows().size());
+        List<Float> bars = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        p.drawHud(new RenderGraphProfiler.HudCanvas() {
+            @Override
+            public void rect(float x, float y, float width, float height, float[] rgba) {
+                bars.add(width);
+            }
+
+            @Override
+            public void text(float x, float y, String text) {
+                labels.add(text);
+            }
+        }, 0, 0, 1000);
+        assertEquals(List.of(1000f, 700f, 250f), bars);
+        assertTrue(labels.get(0).startsWith("Szene"));
     }
 
     @Test
@@ -343,6 +358,26 @@ class Ch03RenderPassesTest {
         float[] ortho = new float[16];
         float[] jittered = taa.jitteredOrtho(ortho);
         assertTrue(jittered[12] != 0f && jittered[8] == 0f);
+    }
+
+    @Test
+    void fastBrightObjectLeavesNoGhostTrail() {
+        int w = 64;
+        Taa2DPass taa = new Taa2DPass(w, 8, TemporalAntiAliasing.Params.defaults());
+        for (int f = 0; f < 10; f++) {
+            int left = 4 + 5 * f;
+            float[] image = gray(w, 8, (x, y) -> x >= left && x < left + 6 ? 1000 : 0);
+            float[] velocity = new float[w * 8 * 2];
+            for (int i = 0; i < w * 8; i++) {
+                if (i % w >= left && i % w < left + 6) {
+                    velocity[i * 2] = 5f;
+                }
+            }
+            float[] out = taa.resolve(image, velocity);
+            for (int x = 0; x < left - 1; x++) {
+                assertTrue(out[(4 * w + x) * 3] < 0.02f, "Schweif bei x=" + x + " Bild " + f);
+            }
+        }
     }
 
     @Test

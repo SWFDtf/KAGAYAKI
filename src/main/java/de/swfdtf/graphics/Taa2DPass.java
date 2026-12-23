@@ -49,7 +49,10 @@ public final class Taa2DPass {
      * @return gejitterte Kopie
      */
     public float[] jitteredOrtho(float[] ortho) {
-        double[] j = jitter();
+        return shift(ortho, jitter(), width, height);
+    }
+
+    private static float[] shift(float[] ortho, double[] j, int width, int height) {
         float[] out = ortho.clone();
         out[12] += (float) (2.0 * j[0] / width);
         out[13] += (float) (2.0 * j[1] / height);
@@ -85,6 +88,32 @@ public final class Taa2DPass {
         private final int[] fbos = new int[2];
         private int write;
         private boolean hasHistory;
+        private int frame;
+
+        /**
+         * Jitter des als Nächstes zu rendernden Bildes.
+         *
+         * @return {@code {dx, dy}} in Pixeln
+         */
+        public double[] jitter() {
+            return TemporalAntiAliasing.jitter(frame, SAMPLES);
+        }
+
+        /**
+         * Gejitterte Orthoprojektion des nächsten Bildes.
+         *
+         * @param ortho column-major 4×4
+         * @return Kopie mit Jitter
+         */
+        public float[] jitteredOrtho(float[] ortho) {
+            return shift(ortho, jitter(), width, height);
+        }
+
+        /** Verwirft die Historie (z. B. nach einem Szenenschnitt). */
+        public void reset() {
+            hasHistory = false;
+            frame = 0;
+        }
 
         /**
          * Legt die Historienpuffer an.
@@ -115,6 +144,7 @@ public final class Taa2DPass {
             int result = textures[write];
             write = 1 - write;
             hasHistory = true;
+            frame++;
             return result;
         }
 

@@ -33,6 +33,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class Ch03RenderPassesGpuTest {
@@ -214,18 +215,19 @@ class Ch03RenderPassesGpuTest {
                 GL11.glViewport(0, 0, 32, 32);
                 tracker.invalidate();
                 for (int i = 0; i < 200; i++) {
-                    int fbo = (i < 100 ? one : two)[1];
-                    int program = i / 25 % 2 == 0 ? a : b;
+                    int fbo = (i / 25 % 2 == 0 ? one : two)[1];
+                    int program = i / 4 % 2 == 0 ? a : b;
+                    int destination = i / 5 % 2 == 0 ? GL11.GL_ONE_MINUS_SRC_ALPHA : GL11.GL_ONE;
                     if (run == 0) {
                         real.bindFramebuffer(fbo);
                         real.useProgram(program);
                         real.blend(true);
-                        real.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                        real.blendFunc(GL11.GL_ONE, destination);
                     } else {
                         tracker.bindFramebuffer(fbo);
                         tracker.useProgram(program);
                         tracker.blend(true);
-                        tracker.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                        tracker.blendFunc(GL11.GL_ONE, destination);
                     }
                     GL20.glUniform4f(GL20.glGetUniformLocation(program, "uColor"), (i % 7) / 7f, 0.3f, 0.1f, 0.5f);
                     GL30.glBindVertexArray(vao);
@@ -239,17 +241,30 @@ class Ch03RenderPassesGpuTest {
         }
     }
 
+    private static void upload(AtlasDefragmenter.GlCopier copier, AtlasDefragmenter.Slot slot, int id) {
+        ByteBuffer data = BufferUtils.createByteBuffer(slot.width() * slot.height() * 4);
+        for (int p = 0; p < slot.width() * slot.height(); p++) {
+            data.put((byte) id).put((byte) (id >> 8)).put((byte) 7).put((byte) 255);
+        }
+        data.flip();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, copier.frontTexture());
+        GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, slot.x(), slot.y(), slot.width(), slot.height(), GL11.GL_RGBA,
+                GL11.GL_UNSIGNED_BYTE, data);
+    }
+
     @Test
     void defragStepStaysUnderHalfMillisecond() {
         try (GlTestContext gl = GlTestContext.create(16, 16);
              AtlasDefragmenter.GlCopier copier = new AtlasDefragmenter.GlCopier(2048)) {
-            AtlasDefragmenter d = new AtlasDefragmenter(2048, 128 * 256, copier);
+            AtlasDefragmenter d = new AtlasDefragmenter(2048, 8192, copier);
             int n = 0;
-            while (d.allocate("s" + n, 128, 96) != null) {
-                n++;
+            for (AtlasDefragmenter.Slot s = d.allocate("s0", 128, 96); s != null;
+                    s = d.allocate("s" + n, 128, 96)) {
+                upload(copier, s, n++);
             }
-            List<Long> gpu = new ArrayList<>();
+            List<Long> synced = new ArrayList<>();
             List<Long> cpu = new ArrayList<>();
+            List<Long> empty = new ArrayList<>();
             for (int round = 0; round < 2; round++) {
                 for (int i = 0; i < n; i += 5) {
                     d.free("s" + i);
@@ -257,30 +272,48 @@ class Ch03RenderPassesGpuTest {
                 }
                 d.startDefrag();
                 while (d.isRunning()) {
-                    long[] nanos = new long[1];
                     GL11.glFinish();
                     long start = System.nanoTime();
                     d.step();
-                    nanos[0] = System.nanoTime() - start;
+                    long issued = System.nanoTime() - start;
+                    GL11.glFinish();
+                    long done = System.nanoTime() - start;
+                    long idle = System.nanoTime();
                     GL11.glFinish();
                     if (round == 1) {
-                        gpu.add(System.nanoTime() - start);
-                        cpu.add(nanos[0]);
+                        cpu.add(issued);
+                        synced.add(done);
+                        empty.add(System.nanoTime() - idle);
+                    }
+                }
+                ByteBuffer pixel = BufferUtils.createByteBuffer(4);
+                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, copier.frontFramebuffer());
+                for (int i = 0; i < n; i++) {
+                    AtlasDefragmenter.Slot s = d.slot("s" + i);
+                    if (s == null) {
+                        continue;
+                    }
+                    for (int[] at : new int[][] {{s.x(), s.y()}, {s.x() + 127, s.y() + 95}}) {
+                        GL11.glReadPixels(at[0], at[1], 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixel);
+                        assertEquals(i, (pixel.get(0) & 0xFF) | (pixel.get(1) & 0xFF) << 8, "Sprite " + i);
                     }
                 }
                 for (int i = 0; i < n; i++) {
                     if (d.slot("s" + i) == null) {
-                        d.allocate("s" + i, 128, 96);
+                        upload(copier, d.allocate("s" + i, 128, 96), i);
                     }
                 }
             }
-            gpu.sort(null);
+            synced.sort(null);
             cpu.sort(null);
-            System.out.println("#1506: inkl. glFinish Median/Max ns " + gpu.get(gpu.size() / 2) + "/"
-                    + gpu.get(gpu.size() - 1)
-                    + ", CPU " + cpu.get(cpu.size() / 2) + "/" + cpu.get(cpu.size() - 1));
-            assertTrue(gpu.get(gpu.size() / 2) < 500_000L);
-            assertTrue(cpu.get(cpu.size() / 2) < 500_000L);
+            empty.sort(null);
+            long p95 = synced.get(synced.size() * 95 / 100);
+            System.out.println("#1506: Bilder " + synced.size() + ", inkl. glFinish Median/p95/Max ns "
+                    + synced.get(synced.size() / 2) + "/" + p95 + "/" + synced.get(synced.size() - 1)
+                    + ", CPU Max " + cpu.get(cpu.size() - 1) + ", leeres glFinish Median/Max "
+                    + empty.get(empty.size() / 2) + "/" + empty.get(empty.size() - 1));
+            assertTrue(cpu.get(cpu.size() - 1) < 500_000L, "CPU-Maximum");
+            assertTrue(p95 < 500_000L, "p95 " + p95);
             gl.assertNoGlError();
         }
     }
@@ -326,7 +359,8 @@ class Ch03RenderPassesGpuTest {
                 GL15.glEndQuery(GL15.GL_SAMPLES_PASSED);
                 samples[run] = GL15.glGetQueryObjecti(query, GL15.GL_QUERY_RESULT);
             }
-            System.out.println("#1507: GL_SAMPLES_PASSED " + samples[0] + " -> " + samples[1]);
+            System.out.println("#1507: ARB_pipeline_statistics_query="
+                    + GL.getCapabilities().GL_ARB_pipeline_statistics_query + ", GL_SAMPLES_PASSED " + samples[0] + " -> " + samples[1]);
             assertTrue(samples[1] < samples[0] * 0.5);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             gl.assertNoGlError();
@@ -398,6 +432,8 @@ class Ch03RenderPassesGpuTest {
     void fastPanOverWholeMapStaysUnder128Mb() {
         try (GlTestContext gl = GlTestContext.create(64, 64)) {
             int[] dst = target(640, 360);
+            assertThrows(IllegalArgumentException.class,
+                    () -> new VirtualTileMap2D.GlPass(640, 360, 512, (level, x, y) -> 0));
             try (VirtualTileMap2D.GlPass map = new VirtualTileMap2D.GlPass(640, 360, 64,
                     (level, x, y) -> level << 16 | 0x40 << 8 | 0x80)) {
                 long peak = 0;
@@ -484,6 +520,64 @@ class Ch03RenderPassesGpuTest {
             pass.render(src, dst[1], LaplacianToneMap.Params.defaults());
             assertArrayEquals(rgba(LaplacianToneMap.apply(hdr, 64, 32, LaplacianToneMap.Params.defaults())),
                     read(dst[1], 64, 32), 0.01f);
+            gl.assertNoGlError();
+        }
+    }
+
+    @Test
+    void gpuTaaStopsThinLineFlickerThroughItsOwnJitter() {
+        try (GlTestContext gl = GlTestContext.create(64, 8);
+             VelocityBuffer2D.GlPass velocity = new VelocityBuffer2D.GlPass(64, 8);
+             Taa2DPass.GlPass taa = new Taa2DPass.GlPass(64, 8)) {
+            int program = GlPassSupport.program(GlPassSupport.FULLSCREEN_VERTEX, """
+                    #version 330 core
+                    uniform float uOffset;
+                    out vec4 color;
+                    void main() {
+                        color = vec4(vec3(mod(floor(gl_FragCoord.x + uOffset), 8.0) == 3.0 ? 1.0 : 0.0), 1.0);
+                    }
+                    """);
+            int vao = GL30.glGenVertexArrays();
+            int[] image = target(64, 8);
+            float[] ortho = {2f / 64, 0, 0, 0, 0, 2f / 8, 0, 0, 0, 0, -1, 0, -1, -1, 0, 1};
+            velocity.render(List.of());
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, velocity.texture());
+            float[] slow = new float[64 * 8 * 2];
+            for (int i = 0; i < 64 * 8; i++) {
+                slow[i * 2] = -0.1f;
+            }
+            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 64, 8, GL30.GL_RG, GL11.GL_FLOAT, slow);
+            double rawJump = 0;
+            double taaJump = 0;
+            float[] lastRaw = null;
+            float[] last = null;
+            for (int f = 0; f < 100; f++) {
+                float shift = (taa.jitteredOrtho(ortho)[12] - ortho[12]) * 32f;
+                float[][] out = new float[2][];
+                GL30.glBindVertexArray(vao);
+                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, image[1]);
+                GL11.glViewport(0, 0, 64, 8);
+                GL20.glUseProgram(program);
+                GL20.glUniform1f(GL20.glGetUniformLocation(program, "uOffset"), f * 0.1f);
+                GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+                out[0] = read(image[1], 64, 8);
+                GL20.glUniform1f(GL20.glGetUniformLocation(program, "uOffset"), f * 0.1f - shift);
+                GL30.glBindVertexArray(vao);
+                GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+                taa.resolve(image[0], velocity.texture(), TemporalAntiAliasing.Params.defaults());
+                out[1] = read(taa.resultFramebuffer(), 64, 8);
+                if (f > 40) {
+                    for (int x = 8; x < 56; x++) {
+                        rawJump = Math.max(rawJump, Math.abs(out[0][x * 4] - lastRaw[x * 4]));
+                        taaJump = Math.max(taaJump, Math.abs(out[1][x * 4] - last[x * 4]));
+                    }
+                }
+                lastRaw = out[0];
+                last = out[1];
+            }
+            System.out.println("#1513: GPU-Sprung ohne/mit TAA " + rawJump + "/" + taaJump);
+            assertEquals(1.0, rawJump, 1e-6);
+            assertTrue(taaJump < 0.3, "Flimmern " + taaJump);
             gl.assertNoGlError();
         }
     }

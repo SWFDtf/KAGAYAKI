@@ -105,6 +105,31 @@ public final class RenderGraphProfiler {
     public record HudRow(String label, double start, double length) {
     }
 
+    /** Zeichenfläche des HUD, z. B. {@code RenderPipeline2D::drawRect} plus Textausgabe. */
+    public interface HudCanvas {
+        /**
+         * Gefülltes Rechteck.
+         *
+         * @param x links
+         * @param y oben
+         * @param width Breite
+         * @param height Höhe
+         * @param rgba Farbe
+         */
+        void rect(float x, float y, float width, float height, float[] rgba);
+
+        /**
+         * Beschriftung.
+         *
+         * @param x links
+         * @param y oben
+         * @param text Text
+         */
+        void text(float x, float y, String text);
+    }
+
+    private static final float ROW_HEIGHT = 22f;
+
     private record Pending(String name, int time, int samples, int drawCalls, long pixels, long vram) {
     }
 
@@ -281,5 +306,26 @@ public final class RenderGraphProfiler {
             start += p.nanos() / total;
         }
         return rows;
+    }
+
+    /**
+     * Zeichnet die Timeline: abgedunkelte Tafel, je Pass Beschriftung (Zeit, Draws, Overdraw, VRAM) und Balken an
+     * seiner Position innerhalb der Bildzeit.
+     *
+     * @param canvas Zeichenfläche
+     * @param x links
+     * @param y oben
+     * @param width Breite
+     */
+    public void drawHud(HudCanvas canvas, float x, float y, float width) {
+        List<HudRow> rows = hudRows();
+        canvas.rect(x, y, width, ROW_HEIGHT * rows.size(), new float[] {0.08f, 0.08f, 0.10f, 0.82f});
+        float rowY = y;
+        for (HudRow row : rows) {
+            canvas.rect(x + (float) row.start() * width, rowY + ROW_HEIGHT - 6f,
+                    Math.max(1f, (float) row.length() * width), 4f, new float[] {0.04f, 0.52f, 1f, 1f});
+            canvas.text(x + 8f, rowY + 2f, row.label());
+            rowY += ROW_HEIGHT;
+        }
     }
 }
