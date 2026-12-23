@@ -493,6 +493,7 @@ public final class ScriptRuntime {
     private final Map<String, HostCommandHandler> hostCommandHandlers = new HashMap<>();
     private PreloadHandler preloadHandler;
     private Runnable checkpointListener;
+    private java.util.function.Consumer<String> labelListener;
     private LocalizationManager localizationManager;
 
     private Status status = Status.READY;
@@ -2525,6 +2526,9 @@ public final class ScriptRuntime {
         this.currentLabel = label.name();
         this.currentStatements = label.statements();
         this.statementIndex = 0;
+        if (labelListener != null) {
+            labelListener.accept(label.name());
+        }
     }
 
     String resolveLabelName(String rawTarget) {
@@ -2902,6 +2906,15 @@ public final class ScriptRuntime {
     private String resolveLocalizedUiText(String fallback) {
         LocalizationManager lm = getLocalizationManager();
         return lm != null ? lm.translateUi(fallback, fallback) : fallback;
+    }
+
+    /**
+     * Setzt einen Beobachter, der jedes betretene Label meldet, auch solche ohne Interaktionspunkt.
+     *
+     * @param labelListener Beobachter oder {@code null}
+     */
+    public void setLabelListener(java.util.function.Consumer<String> labelListener) {
+        this.labelListener = labelListener;
     }
 
     /**

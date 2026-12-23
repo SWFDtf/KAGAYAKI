@@ -117,8 +117,22 @@ public final class ExportPreFlightChecker {
         checkAssetsDirectory(normalizedRoot, checks);
         checkTranslationsDirectory(normalizedRoot, checks);
         checkPlaceholderMedia(normalizedRoot, checks);
+        checkPerformanceBudget(normalizedRoot, checks);
 
         return buildReport(checks);
+    }
+
+    private static void checkPerformanceBudget(Path projectRoot, List<CheckItem> checks) {
+        if (!Files.isRegularFile(projectRoot.resolve(PlaythroughBudgetCheck.FILE_NAME))) {
+            return;
+        }
+        try {
+            PlaythroughBudgetCheck.Result result = PlaythroughBudgetCheck.check(projectRoot);
+            checks.add(new CheckItem("Performance Budget", result.passed() ? CheckStatus.PASS : CheckStatus.FAIL,
+                    result.passed() ? "Within budget" : String.join("; ", result.violations())));
+        } catch (IOException | RuntimeException ex) {
+            checks.add(new CheckItem("Performance Budget", CheckStatus.FAIL, ex.getMessage()));
+        }
     }
 
     private static void checkDescriptorAndMetadata(Path projectRoot, List<CheckItem> checks) {

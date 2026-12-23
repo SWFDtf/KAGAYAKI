@@ -39,6 +39,16 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DuplicateAssetDetector` | `final class` | dHash und Audio-Fingerprint (`#1313`). |
 | `StructuralAstReplace` | `final class` | Pattern-Variablen-Ersetzung (`#1314`). |
 | `VJavaSourceRegions` | `final class` | Paketintern: Code/Text/Kommentar-Regionen. |
+| `VoiceCueSheet` | `final class` | Aufnahmebogen CSV/JSON mit `MISSING`-Status (`#1325`) |
+| `FlowCoverageGraph` | `final class` | Besuchsabdeckung im Flow-Graph, Mermaid (`#1331`) |
+| `PlaythroughBudgetCheck` | `final class` | `perf-budget.json`-Gate, CLI `perf-budget`, Preflight (`#1326`) |
+| `EditorMacro` | `final class` | Makro-Rekorder, `.kagmacro`, Command-Palette (`#1332`) |
+| `SplitLanguagePreview` | `final class` | Gekoppelte Quell-/Zielsprachen-Viewports (`#1329`) |
+| `SharedDebugSession` | `final class` | Geteilte Debug-Sitzung Host/Client über TCP (`#1319`) |
+| `DrawCallInspector` | `final class` | Draw-Calls listen und hervorheben (`#1321`) |
+| `SceneHierarchyInspector` | `final class` | Ebenen/Knoten mit Sichtbarkeits-Schalter (`#1334`) |
+| `ShaderTuningEditor` | `final class` | Shader-Editor mit Fehlerzeile und `@uniform`-Slidern (`#1323`) |
+| `ParticlePresets` | `final class` | Preset `snow_gentle` (`#1328`) |
 | `EffectAnalyzer` | `final class` | Escape-/Effektanalyse, meldet unreine `@pure`-Funktionen (`#5339`). |
 | `IrToJsEmitter` | `final class` | KIR → JavaScript (`#5340`). |
 | `IrToWasmEmitter` | `final class` | KIR → WebAssembly-Binärmodul (`#5341`). |

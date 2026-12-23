@@ -18,6 +18,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ### Kern, Theme & Screen-Management
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `CompoundClip` | `final class` | Verschachtelbare `sequence`-Clips mit Zeit-Kurve (`#1336`) |
+| `PoseLibraryPanel` | `final class` | Pose-Bibliothek mit Drag-and-Drop (`#1315`) |
+| `ErrorLineCodeArea` | `final class` | Code-Editor mit unterstrichener Fehlerzeile (`#1323`) |
 | `ThemePalette` | `final class` | Kanonische Dark-Slate-Farbkonstanten (`CANVAS_BG`..`ERROR`), kuratierte `ThemeVariant`-Varianten (`DARK_SLATE`, `MIDNIGHT_HIGH_CONTRAST`, `DAYLIGHT`), Straight-/Premultiplied-RGBA-Konverter sowie WCAG-2.1-Kontrastberechnung (`contrastRatio`, `meetsWcagAA`). |
 | `UiNode` | `abstract class` | Abstrakte Basisklasse aller UI-Container und -Widgets mit `measure`/`layout`/`update`/`render`, Padding, Box-Styling, Z-order-Input-Dispatching und Fokus-Flags. |
 | `Screen` | `class` | Deklarativer Screen-Container mit Wurzel-`UiNode`, `zOrder`, `modal`-Flag, `onShow`/`onHide`-Lebenszyklus, `KeyBinding`-Shortcuts und `ScreenTimer`-Timern. |

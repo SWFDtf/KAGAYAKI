@@ -945,3 +945,5 @@ Grenzen: Invarianten nur bei Konstruktion im eigenen Modul; Heredocs nur in eige
 
 `@async_iter async def f(out: Channel[T])` erlaubt `yield x` (= `await send(out, x)`) und schließt den Kanal am Ende;
 Backpressure entsteht durch die Kanalkapazität, z. B. `channel(1)` (`#1119`).
+
+`ScriptRuntime.setLabelListener(Consumer<String>)` meldet jedes betretene Label (`#1331`).
