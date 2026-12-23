@@ -16,6 +16,18 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `ExposureMonitor` | `final class` | `#1778`: Falschfarben-Belichtung, IRE-Histogramm und Clipping strikt über `1.0` (CPU-Kern, ohne Overlay). |
+| `MeasureTape3D` | `final class` | `#1779`: Messband und Winkelmesser über OBB-Raycast (CPU-Kern, ohne Viewport-Overlay). |
+| `TexelDensityChecker` | `final class` | `#1780`: Texel-Dichte mit Grenzen 128 und 1024 px/m (CPU-Kern, ohne Material-Verdrahtung). |
+| `PhotoModeController` | `final class` | `#1781`: Fotomodus über die echte `GameClock`, Orbit-Grenzen, Vollauflösungs-Export ohne HUD (CPU-Kern). |
+| `BookPageCurl3D` | `final class` | `#1782`: isometrische Buchseiten-Biegung, Bogenlänge gleich Seitenbreite (CPU-Modell, ohne GLSL-Shader). |
+| `RippleRingField` | `final class` | `#1783`: Ringe mit linearem Radius, `(1-t/T)^2`-Stärke, Gradientensumme (CPU-Modell, ohne Normalmap-Anbindung). |
+| `RoofOcclusionMap` | `final class` | `#1794`: Dachhöhenkarte mit NEAREST-Abfrage und Verwerfungsprüfung (CPU-Modell, ohne GPU-Textur). |
+| `ObliqueNearPlane` | `final class` | `#1795`: Lengyel-schräge Nahebene für Portale, nur die dritte Projektionszeile ändert sich (CPU-Kern). |
+| `DichromacySimulation` | `final class` | `#1796`: Protanopie, Deuteranopie, Tritanopie nach Machado 2009 im linearen RGB (CPU-Kern, keine Brettel-Halbebenen). |
+| `LensDropController` | `final class` | `#1797`: Linsentropfen mit Spawn-Sperre unter Dach und 2-s-Ausblendung (CPU-Modell, ohne Shader). |
+| `ShadowCatcherAlpha` | `final class` | `#1798`: Schatten-Catcher-Alpha, AO mit endlichem Radius (CPU-Kern, ohne Renderpass). |
+| `CameraAnimationGltf` (+ `Key`, `Track`) | `final class` | `#1800`: glTF-Kamera-Export und Import mit Elternknoten-Auswertung, ohne animiertes FOV. |
 | `GlParticleDevice` | `final class` | GL-4.1-Gerät (Transform-Feedback, indirekter Draw) für `vfx.GpuEmitterExecutor`/`GpuParticleSimulator` (`#1441`, `#4842`). |
 | `GlWaterCausticsRenderer` | `final class` | Fragment-Shader zu `vfx.WaterCausticsPass`; `render(int framebuffer)` (`#1443`). |
 | `GlVolumetricLightRenderer` | `final class` | Fragment-Shader zu `vfx.VolumetricLight2D`; `render(int framebuffer)` (`#1448`). |
@@ -2668,3 +2680,32 @@ public final class WaypointEdgeClamp { public record Placement(double x, double 
 Hinweise: Der Ring-Puffer (`#1767`) bildet den `R16F`-Puffer ohne GPU-Textur ab; Vertex-Displacement und Shader-Abdunkelung fehlen.
 `#1765` ist bis zur Verdrahtung in `CinematicLetterboxController` nur ein Modell. `#1772` hat keine Sternbilder und keine Milchstraße.
 `#1774` erzeugt keinen GIF-Export. `#1777` ist noch nicht im HUD verdrahtet (`CompassBarWidget` bleibt unverändert).
+### Kapitel 4, Paket graphics, Agent A8 (#1778–#1800, ohne #1799, #1802)
+
+Reine CPU-Kerne ohne GL-Pipeline. Die Ziele sind nur teilweise verdrahtet; Details in `ZIELE.md`-Status und im Bericht.
+
+| `ExposureMonitor` | `final class` | Falschfarben-Belichtung, 101-Klassen-IRE-Histogramm und Clipping strikt über `1.0` (`#1778`). Kein Overlay. |
+| `MeasureTape3D` | `final class` | Messband und Winkelmesser über OBB-Raycast auf orientierte Quader (`#1779`). Kein Viewport-Overlay. |
+| `TexelDensityChecker` | `final class` | Texel-Dichte `sqrt(uvArea * pixels / worldArea)` mit Grenzen 128 und 1024 px/m (`#1780`). Keine Material-Verdrahtung. |
+| `PhotoModeController` | `final class` | Fotomodus über die echte `GameClock` (`#1781`). Kein Export-Aufruf, kein Kamera-Wiring. |
+| `BookPageCurl3D` | `final class` | Isometrische Buchseiten-Biegung, Bogenlänge gleich Seitenbreite (`#1782`). Ohne GLSL-Shader. |
+| `RippleRingField` | `final class` | Ringe mit linearem Radius und `(1-t/T)^2`-Stärke, Gradientensumme, umlaufende Distanz (`#1783`). Ohne Normalmap-Anbindung. |
+| `RoofOcclusionMap` | `final class` | Dachhöhenkarte mit NEAREST-Abfrage für Partikel-Verwerfung (`#1794`). Ohne GPU-Textur. |
+| `ObliqueNearPlane` | `final class` | Lengyel-Schräge Nahebene für Portale (`#1795`). Nur die dritte Projektionszeile ändert sich. |
+| `DichromacySimulation` | `final class` | Protanopie, Deuteranopie und Tritanopie nach Machado 2009 im linearen RGB (`#1796`). Keine Brettel-Halbebenen. |
+| `LensDropController` | `final class` | Linsentropfen mit Spawn-Sperre unter Dach und 2-s-Ausblendung (`#1797`). Ohne Shader. |
+| `ShadowCatcherAlpha` | `final class` | Schatten-Catcher-Alpha, endlicher AO-Radius (`#1798`). Ohne Renderpass. |
+| `CameraAnimationGltf` | `final class` | glTF-Kamera-Export und Import mit Elternknoten-Auswertung (`#1800`). Kein animiertes FOV. |
+
+public final class ExposureMonitor { public static final float CLIP_LEVEL = 1.0f; public static final int CLIP_ARGB = 0xFFFF1F1F; public static int falseColor(float linearLuminance); public static int[] histogram(float[] luminance); public static int clippedCount(float[] luminance) }
+public final class MeasureTape3D { public record Box(Vec3 center, Vec3 axisX, Vec3 axisY, Vec3 axisZ, Vec3 halfExtents); public record Ray(Vec3 origin, Vec3 direction); public record Hit(Box box, double distance, Vec3 point, Vec3 normal); public static Optional<Hit> raycast(Ray ray, Box box); public static Optional<Hit> nearestHit(Ray ray, List<Box> boxes); public static double distance(Vec3 a, Vec3 b); public static double angleDegrees(Vec3 a, Vec3 vertex, Vec3 c); public static double inclinationDegrees(Vec3 from, Vec3 to) }
+public final class TexelDensityChecker { public static double density(double uvArea, double texturePixels, double worldArea); public static double triangleDensity(Vec3[] positions, double[] uv, Vec3 scale, int textureWidth, int textureHeight); public static Verdict classify(double pixelsPerMeter); public static int colorFor(double pixelsPerMeter) }
+public final class PhotoModeController { public PhotoModeController(GameClock clock); public void enter(); public void exit(); public void orbit(double yawDelta, double pitchDelta); public void zoom(double delta); public void setFStop(double value); public double[] orbitOffset(); public static double[] thirdsGrid(int width, int height); public static CaptureRequest captureRequest(int renderWidth, int renderHeight) }
+public final class BookPageCurl3D { public static Vec3 bend(double arcFromSpine, double y, double pageWidth, double t); public static double arcLength(double pageWidth, double t, double y, int samples) }
+public final class RippleRingField { public RippleRingField(double speed, double lifetime, double ringWidth, double amplitude, double tilePeriod); public double radius(Ring ring, double time); public double normalStrength(Ring ring, double time); public List<Ring> pruned(List<Ring> rings, double time); public double[] gradient(double x, double y, double time, List<Ring> rings); public double height(double x, double y, double time, List<Ring> rings) }
+public final class RoofOcclusionMap { public RoofOcclusionMap(int width, int height, double originX, double originZ, double cellSize); public void setRoof(int cx, int cz, float yRoof); public float roofYAt(double x, double z); public boolean discardParticle(double x, double y, double z); public boolean covered(double x, double y, double z) }
+public final class ObliqueNearPlane { public static Matrix4f apply(Matrix4f projection, Vector4f clipPlane) }
+public final class DichromacySimulation { public enum Type { NONE, PROTANOPIA, DEUTERANOPIA, TRITANOPIA }; public static int simulate(int argb, Type type); public static double[] simulateLinear(double r, double g, double b, Type type) }
+public final class LensDropController { public static final double FADE_SECONDS = 2.0; public LensDropController(RoofOcclusionMap roof); public void updateCamera(double time, double camX, double camY, double camZ); public boolean trySpawn(double time, double u, double v); public double opacity(double time); public double totalOpacity(double time); public int dropCount() }
+public final class ShadowCatcherAlpha { public static float shadowAlpha(float light, float occlusion, float strength); public static float ambientOcclusion(double distance, double radius); public static float straightChannel(float premultiplied, float alpha) }
+public final class CameraAnimationGltf { public record Key(double time, Vec3 position, Vec3 forward); public record Track(double yfovRadians, List<Key> keys); public static String export(double yfovRadians, List<Key> keys); public static void write(Path file, double yfovRadians, List<Key> keys) throws IOException; public static Track read(Path file) throws IOException }
