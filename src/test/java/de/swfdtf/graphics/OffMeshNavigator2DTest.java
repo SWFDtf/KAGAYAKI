@@ -36,8 +36,8 @@ class OffMeshNavigator2DTest {
 
     @Test
     void everyLinkStateIsObservableEvenWhenShorterThanOneTick() {
-        for (OffMeshLink2D.State state : new OffMeshLink2D.State[] {
-                OffMeshLink2D.State.TELEPORT, OffMeshLink2D.State.CLIMB, OffMeshLink2D.State.JUMP}) {
+        for (OffMeshLink2D.State state : List.of(
+                OffMeshLink2D.State.TELEPORT, OffMeshLink2D.State.CLIMB, OffMeshLink2D.State.JUMP)) {
             OffMeshNavigator2D nav = new OffMeshNavigator2D(room(9));
             double endX = state == OffMeshLink2D.State.TELEPORT ? 11.5 : 11.05;
             nav.addLink(new OffMeshLink2D(8.95, 2, endX, 2, state));
