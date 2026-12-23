@@ -346,6 +346,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoryDriver` | `final class` | Paketintern: treibt die `ScriptRuntime` von Entscheidung zu Entscheidung. |
 | `StoryPathSampler` | `final class` | Monte-Carlo-Schätzung von End-Häufigkeiten und Pfadlängen (`#5408`). |
 | `SymbolicStoryExecutor` | `final class` | Entscheidungsfolge je erreichbarem Ende per Zustandsraumsuche (`#5409`). |
+| `VdocTestCli` | `final class` | `#1164`: CLI `vdoc-test [Verzeichnis]` prüft die `///`-Beispiele aller `.vjava`-Dateien; `run(root, out)` liefert den Exit-Code. |
 
 ## Öffentliche API-Signaturen
 

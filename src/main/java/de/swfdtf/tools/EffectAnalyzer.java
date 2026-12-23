@@ -2,6 +2,7 @@ package de.swfdtf.tools;
 
 import de.swfdtf.parser.VJavaCoreAst;
 import de.swfdtf.parser.VJavaCoreParser;
+import de.swfdtf.parser.VJavaDiagnostic;
 import de.swfdtf.parser.VJavaTypeChecker;
 
 import java.util.ArrayList;
@@ -109,7 +110,9 @@ public final class EffectAnalyzer {
      */
     public static Report analyzeSource(String sourceFile, String source) {
         VJavaTypeChecker.Result checked = VJavaTypeChecker.checkSource(sourceFile, source);
-        if (checked.hasErrors()) {
+        // Reinheitsverstöße meldet diese Analyse selbst; sie brechen sie nicht ab (#1070).
+        if (checked.diagnostics().stream().anyMatch(d -> d.severity() == VJavaDiagnostic.Severity.ERROR
+                && d.code() != VJavaDiagnostic.Code.IMPURE_IN_PURE_FN)) {
             throw new IllegalArgumentException("Typfehler: " + checked.diagnostics());
         }
         return analyze(VJavaCoreParser.parse(sourceFile, source));

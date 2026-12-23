@@ -161,6 +161,13 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `VJavaSemanticChecks` | `final class` (paketintern) | Orphan-Rule, Effekte, `@pure`, `@deprecated`, Refinement-Konstanten; läuft in `VJavaTypeChecker.check`. |
 | `VJavaAstRewriter` | `final class` (paketintern) | Umschreiber/Besucher der Kern-AST. |
 | `VJavaHeredoc` | `final class` (paketintern) | `"""…"""`-Vorverarbeitung für `VJavaCoreParser` (`#1073`). |
+| `VJavaCognitiveComplexity` | `final class` | `#1167`: kognitive Komplexität je Funktion (`score`, `analyze`), Schwelle `THRESHOLD = 15`, Warnung `HIGH_COGNITIVE_COMPLEXITY`. |
+| `VJavaReloadLoader` | `final class` | `#1131`: `reload(checked, module[, traceEnabled])` lädt jedes Modul in einen eigenen `ClassLoader`; Record `Reloaded(loader, type)`. |
+| `VJavaDocExamples` | `final class` | `#1164`: `extract(file, source)` liest `///`-Beispiele mit ```` ```vjava ````-Fence und `/// expect:`; `check(example)` prüft sie. |
+| `VJavaTraceHooks` | `final class` | `#1170`: Laufzeit-Hook `enter(String)` (JSON-Ereignis) und `drain()`; nur bei aktivem Trace-Flag im Bytecode. |
+| `VJavaMemberCompletion` | `final class` | `#1172`: `complete(source, offset)` liefert Felder und Extensions nach einem Punkt (Probe über den Typchecker). |
+| `VJavaLiterate` | `final class` | `#1165`: `extractModule(markdown)` sammelt `vjava`-Fences; `compile(file, markdown)` übersetzt sie. |
+| `VJavaMermaidExport` | `final class` | `#1168`: `flowchart(fn)` und `stateDiagram(fn)` aus dem SSA-IR (ohne `await`-Zustände). |
 
 ## Öffentliche API-Signaturen
 

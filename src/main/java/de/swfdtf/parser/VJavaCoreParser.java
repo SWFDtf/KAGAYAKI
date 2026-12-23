@@ -93,7 +93,8 @@ public final class VJavaCoreParser {
 
     /** Erlaubte Annotationen vor einer {@code def} (ohne {@code @}). */
     public static final Set<String> ANNOTATIONS = Set.of("tailrec", "inline", "pure", "serializable",
-            "deprecated", "hot", "async_iter");
+            "deprecated", "hot", "async_iter",
+            "trace");
 
     /**
      * Prüft, ob ein Schlüsselwort eine bekannte Annotation ({@code @tailrec}, {@code @inline},

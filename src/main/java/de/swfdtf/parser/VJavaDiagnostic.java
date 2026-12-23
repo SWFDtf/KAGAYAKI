@@ -80,7 +80,9 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         /** Konstante verletzt einen Refinement-Typ ({@code #1114}). */
         REFINEMENT_OUT_OF_RANGE,
         /** Aufruf einer mit {@code @deprecated} markierten Funktion ({@code #1069}). */
-        DEPRECATED_SYMBOL
+        DEPRECATED_SYMBOL,
+        /** Kognitive Komplexität einer Funktion überschreitet den Schwellwert ({@code #1167}). */
+        HIGH_COGNITIVE_COMPLEXITY
     }
 
     /** Schweregrad einer Diagnose. */

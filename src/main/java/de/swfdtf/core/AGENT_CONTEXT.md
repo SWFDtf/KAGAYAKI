@@ -219,6 +219,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `GcProfileSelector` (+ `Target`, `Collector`, `Profile`) | `final class` / `enum` / `record` | K-13 (`#5525`): wählt Generational ZGC, G1 oder Serial samt Heap-Grenzen. Beleg: `GcProfileSelectorTest`, `GcProfilePauseGpuTest`. |
 | `FramePacer` | `final class` | K-13 (`#5539`, teilweise): plant Frame-Start und Swap aus gemessenen Präsentationszeiten; nur gegen simuliertes 120-Hz-Display belegt. |
 | `PipelineStateCache` (+ `Description`) | `final class` / `record` | K-13 (`#5516`, teilweise): persistiert Pipeline-Beschreibungen je Gerät und wärmt sie beim Laden vor. |
+| `PropertyShrinker` | `final class` | `#1163`: `shrinkList(failing, holds)` entfernt Elemente, solange die Eigenschaft verletzt bleibt (lokal minimales Gegenbeispiel). |
 
 ## Öffentliche API-Signaturen
 

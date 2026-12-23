@@ -234,6 +234,9 @@ public final class VJavaSsaOptimizer {
                 if (rc && rv == 0L) {
                     return l;
                 }
+                if (l == r) {
+                    return constant(fn, st, ValueType.INT, 0L, v.pos());
+                }
             }
             case "*" -> {
                 if ((rc && rv == 1L)) {
