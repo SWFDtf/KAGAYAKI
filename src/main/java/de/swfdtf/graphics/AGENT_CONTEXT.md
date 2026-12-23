@@ -312,6 +312,20 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
 | `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
 | `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |
+| `PersonalSpaceAvoider2D` | `final class` | Passanten-Ausweichen mit tangentialen Umgehungskräften (`#1148`, CPU). |
+| `CameraRail2D` | `final class` | Kamera auf Spline-Schiene mit Look-Target-Blending und C1-stetigem Sichtfeld (`#1149`, CPU). |
+| `SurfaceGravityWalker2D` | `final class` | Wandlauf auf konvexem Polygon mit rotierender Gravitation (`#1150`, CPU). |
+| `TrajectoryPredictor` | `final class` | Wurfbahn-Vorhersage mit Abprallern; `Projectile` nutzt denselben Integrator (`#1151`, CPU). |
+| `SplinePath2D` | `final class` | Pfad aus kubischen Bézier-Segmenten für Bewegungs- und Kamerabahnen (`#1178`, CPU). |
+| `SvgPathImporter` | `final class` | SVG-Pfad-Import (`M L Q C A Z`, absolut und relativ) nach `SplinePath2D` (`#1178`, CPU). |
+| `ClothGrid2D` | `final class` | Stoffgitter als Gitter-Verlet mit Struktur-, Scher- und Biegefedern (`#1179`, CPU). |
+| `SoftBodyBlob2D` | `final class` | Weicher Feder-Masse-Ring mit idealem Gasdruck (`#1180`, CPU). |
+| `PeriodicPath2D` | `final class` | Orbit-, Lissajous- und Epizyklus-Pfadgeneratoren (`#1181`, CPU). |
+| `AfterimageTrail2D` | `final class` | Poolbasierter Bewegungs-Trail und Ghost-Afterimage (`#1182`, CPU). |
+| `IdleMicroMotion` | `final class` | Additive Idle-Schicht für Atmung, Blinzeln und Kopfmikrobewegung (`#1183`, CPU). |
+| `FootstepEventDetector` | `final class` | Fußtritt-Ereignisse am Bodenkontakt im Gehzyklus (`#1184`, CPU). |
+| `SkidDynamics2D` | `final class` | Seitenhalt, Driftwinkel und elastischer Stoß für Rutschen (`#1185`, CPU). |
+| `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
 
 ## Öffentliche API-Signaturen
 
@@ -2329,3 +2343,24 @@ static Ragdoll2D activate(Skeleton2D previous, Skeleton2D current, dt, massPerLe
 new RootMotion2D(double[]... keys); Delta extract(from, to); static Body slide(SolidWorld2D w, Body b, dx, dy)
 new MotionWarp2D(RootMotion2D m, double start, double end); Delta advance(Delta pose, from, to, Delta anchor)
 ```
+### Roadmap-Ziele Graphics-Paket A4 (#1148–#1151, #1178–#1186, rein CPU, ohne GPU)
+
+```java
+public final class PersonalSpaceAvoider2D { public PersonalSpaceAvoider2D(double[] x, double[] y, double[] goalX, double[] goalY, double radius, double personalSpace, double maxSpeed, double minY, double maxY); public void step(double dt); public double x(int); public double y(int); public boolean isAtGoal(int, double); public int agentCount() }
+public final class CameraRail2D { public CameraRail2D(CentripetalSpline2D rail); public double project(double px, double py); public double[] position(double u, double[] out); public static double[] lookTarget(double px, double py, double poiX, double poiY, double poiWeight, double[] out); public static double blendFov(double from, double to, double t); public static double smoothstep(double t) }
+public final class SurfaceGravityWalker2D { public SurfaceGravityWalker2D(double[] polygonCcw, double cornerBlendLength, double startArc); public void move(double distance); public double[] position(double[] out); public double[] gravity(double[] out); public double perimeter(); public double arc() }
+public final class TrajectoryPredictor { public record Impact(double x, double y, int step, int bounces); public TrajectoryPredictor(double gx, double gy, double floorY, double minX, double maxX, double restitution); public Projectile launch(double x, double y, double vx, double vy); public Optional<Impact> predictFirstFloorImpact(double x, double y, double vx, double vy, double dt, int steps); public final class Projectile { public void step(double dt); public boolean lastStepHitFloor(); public double x(); public double y(); public double vx(); public double vy(); public int bounces() } }
+public final class SplinePath2D { public void moveTo(double x, double y); public void lineTo(double x, double y); public void quadTo(double cx, double cy, double x, double y); public void cubicTo(double c1x, double c1y, double c2x, double c2y, double x, double y); public void close(); public int segmentCount(); public double[] sample(int perSegment) }
+public final class SvgPathImporter { public static SplinePath2D parse(String d) }  // M L Q C A Z, absolut und relativ
+public final class ClothGrid2D { public ClothGrid2D(int cols, int rows, double spacing, double originX, double originY, double damping); public void pin(int row, int col); public void step(double dt, double windX, double windY); public double x(int row, int col); public double y(int row, int col); public int springCount(); public double maxStretch() }
+public final class SoftBodyBlob2D { public SoftBodyBlob2D(int count, double cx, double cy, double radius, double pressureGain, double edgeStiffness, double damping); public void compress(double areaFactor); public void step(double dt); public double area(); public double referenceArea(); public double x(int); public double y(int) }
+public final class PeriodicPath2D { public static PeriodicPath2D orbit(double r, double omega, double phase); public static PeriodicPath2D lissajous(double ax, double ay, int fx, int fy, double phaseX, double phaseY); public static PeriodicPath2D epicycle(double bigR, double smallR, int k); public double[] point(double t, double[] out); public double period() }
+public final class AfterimageTrail2D { public AfterimageTrail2D(int capacity, double lifetime, double speedThreshold); public boolean emitIfFast(double px, double py, double speed); public void emit(double px, double py); public void update(double dt); public double alpha(int); public int activeCount(); public int capacity(); public double x(int); public double y(int); public boolean isAlive(int) }
+public final class IdleMicroMotion { public IdleMicroMotion(int chestChannel, int headChannel, int blinkChannel, double breathAmplitude); public void apply(float[] pose, double timeSeconds, float weight); public double breathOffset(double); public double blinkOffset(double); public double headOffset(double) }
+public final class FootstepEventDetector { public enum Foot { LEFT, RIGHT } public record FootstepEvent(Foot foot, double time, double worldX); public FootstepEventDetector(double threshold); public void sample(double time, double leftHeight, double leftX, double rightHeight, double rightX, List<FootstepEvent> out) }
+public final class SkidDynamics2D { public static double[] applyLateralGrip(double vx, double vy, double hx, double hy, double gripPerSecond, double dt, double[] out); public static double driftAngle(double vx, double vy, double hx, double hy); public static void elasticCollision(double[] va, double[] vb, double massA, double massB, double nx, double ny) }
+public final class TetherConstraint2D { public static final class Particle { public Particle(double x, double y, double mass); public double x(); public double y(); public void setVelocity(double vx, double vy); public double vx(); public double vy() } public TetherConstraint2D(double maxLength, double stiffness); public void solve(Particle a, Particle b); public double maxLength() }
+```
+Hinweise: Alle Typen sind CPU-Logik (`java.*` und `de.swfdtf.math`), keine GPU-Abhängigkeit. `PersonalSpaceAvoider2D` wählt die Umgehungsseite nach der Rechts-vorbei-Regel
+aus der eigenen Zielrichtung, damit sich Frontalpartner trennen. `IdleMicroMotion` arbeitet auf einem generischen Pose-Array (`float[]`) und ist noch nicht an
+`BoneNode2D`/`Skeleton2D` gebunden. `SkidDynamics2D` enthält keine Drehimpuls-Übertragung. `SvgPathImporter` lehnt `H V S T` ab.
