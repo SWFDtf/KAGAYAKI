@@ -28,6 +28,23 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `EnvProbe2D` (+ `Emitter`) | `final class` | `#1459`: 2D-Panorama-Proben und positionsabhängige Metallreflexion (`capture`, `reflect`, `FRAGMENT_GLSL`). |
 | `HeightToNormalPass` (+ `Kernel`) | `final class` | `#1460`: Sobel-/Scharr-Normal-Maps aus Höhenkarten im Sprite-Tangent-Space (`generate`, `FRAGMENT_GLSL`). |
 | `VfxGlSupport` | `final class` (paketintern) | Shader-/Textur-Hilfen der VFX-GL-Klassen. |
+| `ClothCape3D` (+ `Capsule`, `WindField`) | `final class` | `#1724`: 3D-Verlet-Umhang mit Windfeld und dreiecksdichter Kapsel-Kollision; `step`/`stepAsync`. |
+| `RibbonTrail3D` (+ `Section`) | `final class` | `#1725`: Catmull-Rom-Trail, kamera-/fest orientiert, Taper und UV-Scroll. |
+| `GrassBendMap` | `final class` | `#1726`: gedämpfte Biegekarte. |
+| `GrassFieldPass` | `final class` | `#1726`: instanziertes Gras. |
+| `GerstnerOcean` (+ `Wave`) | `final class` | `#1727`: Gerstner-Wellen CPU/Shader identisch, Jacobi-Schaum. |
+| `StateDrivenCamera` | `final class` | `#1728`: VirtualCamera und Blend-Profil je FSM-Zustand. |
+| `DollyTrack` (+ `Waypoint`, `LookKey`) | `final class` | `#1729`: Tempokurven, Roll, gewichtete Blickziele. |
+| `AnamorphicBokehPass` | `final class` | `#1730`: ovales Bokeh mit `squeezeRatio`. |
+| `PidResolutionController` | `final class` | `#1731`: PID-Renderskalierung 65-100 %. |
+| `DrsRenderTarget` | `final class` | `#1731`: Szenenziel, UI nativ. |
+| `CasSharpenPass` | `final class` | `#1732`: halo-freies kontrastadaptives Schärfen. |
+| `FootprintTrail` | `final class` | `#1733`: Fußspuren (Höhe und Normalen) im Ringpuffer. |
+| `MeshletMesh` (+ `Meshlet`) | `final class` | `#1734`: 64-Vertex-Meshlets mit Normalenkegel-Culling. |
+| `VertexBaker` (+ `Baked`) | `final class` | `#1735`: Vertex-AO und Krümmung. |
+| `MultiViewRenderer` (+ `Viewport`) | `final class` | `#1736`: bis 4 Kameras, geteilter Schattenatlas. |
+| `DepthNormalOutlinePass` | `final class` | `#1737`: Sobel-Umrisslinien 1-3 px. |
+| `TonalArtHatchPass` | `final class` | `#1738`: Schraffur mit 6 Tonal-Art-Maps. |
 | `RenderMode` | `enum` | Definiert den aktiven Render-Backend-Modus (`MODE_2D`, `MODE_3D`) inklusive String-Parser `fromString`. |
 | `IRenderPipeline` | `interface` | Einheitlicher Render-Pipeline-Vertrag (`init`, `beginFrame`, `renderSceneGraph`, `endFrame`, `getMode`, `dispose`) zur Abstraktion von 2D- und 3D-Backends. |
 | `RenderPipeline2D` | `final class` | Produktive OpenGL-3.3-Core-2D-Pipeline mit `1920×1080`-Offscreen-FBO, Premultiplied-Alpha-Blending, `ColorMatrix4f`, SDF-Rounded-Rectangles, Pivot-Rotation, Custom-Render-Kontext und Letterbox-/Pillarbox-Blit. |
