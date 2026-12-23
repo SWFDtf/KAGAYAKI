@@ -347,6 +347,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoryPathSampler` | `final class` | Monte-Carlo-Schätzung von End-Häufigkeiten und Pfadlängen (`#5408`). |
 | `SymbolicStoryExecutor` | `final class` | Entscheidungsfolge je erreichbarem Ende per Zustandsraumsuche (`#5409`). |
 | `VdocTestCli` | `final class` | `#1164`: CLI `vdoc-test [Verzeichnis]` prüft die `///`-Beispiele aller `.vjava`-Dateien; `run(root, out)` liefert den Exit-Code. |
+| `WavLoopPointFinder` | `final class` | `#1382`: Schleifenpunkt-Vorschlag für 16-Bit-PCM-WAV; kleinste Sprungdifferenz an steigenden Nulldurchgängen (`MAX_JUMP` 0,01). Beleg: `WavLoopPointFinderTest`. |
+| `SpritePivotAligner` | `final class` | `#1384`: Alpha-Bounding-Box und Standlinie je Variante, Versätze auf gemeinsame Bodenlinie. Beleg: `SpritePivotAlignerTest`. |
+| `StoreCapsuleComposer` | `final class` | `#1390` (teilweise): Ebenen in exakte Store-Zielmaße ohne Verzerrung komponieren; Projekttitel als Text fehlt. Beleg: `StoreCapsuleComposerTest`. |
+| `KagdictChecker` | `final class` | `#1375` (Kern): `.kagdict`-Prüfung mit Schreibvarianten (Auto-Fix) und verbotenen Begriffen. Beleg: `KagdictCheckerTest`. |
+| `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
+| `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 
 ## Öffentliche API-Signaturen
 
