@@ -846,3 +846,22 @@ tasks.withType(PublishToMavenRepository).configureEach {
         }
     }
 }
+
+// Sauberes Doku-Paket fuer das Release: nur Nutzer-Doku, keine Plaene, Changelogs oder Agenten-Dateien.
+tasks.register('docsZip', Zip) {
+    group = 'documentation'
+    description = 'Packt die Nutzer-Dokumentation nach build/distributions/kagayaki-docs-<version>.zip.'
+    archiveBaseName = 'kagayaki-docs'
+    archiveVersion = libraryVersion
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from('.') {
+        include 'README.md', 'LICENSE'
+    }
+    from('docs') {
+        into 'docs'
+        include '*.html', 'css/**'
+        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
+                'MIGRATION_V1_V2.md', 'PACKAGING_AND_MODDING.md', 'SAVE_SCHEMA.md', 'TUTORIAL_ERSTES_PROJEKT.md',
+                'VJAVA_EBNF.md', 'VJAVA_SPEZIFIKATION.md'
+    }
+}

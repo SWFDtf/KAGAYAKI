@@ -87,6 +87,8 @@ Projekt anlegen:
 mvn compile exec:java -Dexec.mainClass=de.swfdtf.tools.CreateProjectCli
 ```
 
+Optionen über `-Dexec.args="…"`: `--dir <Ordner>`, `--template <Name>`, `--with-main`, `--java-dir <Ordner>`.
+
 Spiel und Studio starten in einem eigenen Java-Prozess (`exec:exec`), weil macOS für das Fenster
 `-XstartOnFirstThread` verlangt. Unter Windows und Linux entfällt diese Option.
 
