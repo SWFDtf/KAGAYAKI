@@ -46,7 +46,13 @@ class Ch03PostFxStudioWidgetsTest {
         widget.export(file);
         Map<String, String> values = defines(file);
         CrtFilterPass.Settings s = widget.settings();
-        assertEquals("\"" + s.mask() + "\"", values.get("crt_uMask"));
+        for (int i = 0; i < CrtFilterPass.Mask.values().length; i++) {
+            widget.export(file);
+            int shaderValue = widget.settings().mask() == CrtFilterPass.Mask.NONE ? 0
+                    : widget.settings().mask() == CrtFilterPass.Mask.APERTURE_GRILLE ? 1 : 2;
+            assertEquals(shaderValue, Integer.parseInt(defines(file).get("crt_uMask")));
+            widget.maskButton().getOnClick().run();
+        }
         Map<String, Float> expected = Map.of("uMaskStrength", s.maskStrength(), "uTriadsAcross", s.triadsAcross(),
                 "uScan", s.scanlineStrength(), "uConvergence", s.convergence(), "uHalation", s.halation(),
                 "uHalationRadius", s.halationRadius(), "uCurvature", s.curvature());

@@ -159,7 +159,8 @@ public final class CrtCalibrationWidget extends UiNode {
     public String toVJava() {
         Settings s = settings();
         return "# CRT-Preset\n"
-                + "define crt_uMask = \"" + s.mask() + "\"\n"
+                + "# Maske: " + s.mask() + "\n"
+                + "define crt_uMask = " + s.mask().ordinal() + "\n"
                 + define("uMaskStrength", s.maskStrength())
                 + define("uTriadsAcross", s.triadsAcross())
                 + define("uScan", s.scanlineStrength())
