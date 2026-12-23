@@ -1,7 +1,5 @@
 package de.swfdtf.ui;
 
-import de.swfdtf.audio.AudioDecoder;
-import de.swfdtf.audio.AudioEngine;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.TextureManager;
@@ -65,33 +63,6 @@ public final class StudioCueService {
         cues.put(Event.BUILD_FINISHED, new VisualCue(ThemePalette.SUCCESS, 0.6));
         cues.put(Event.LINT_ERROR, new VisualCue(ThemePalette.ERROR, 0.6));
         cues.put(Event.BREAKPOINT_HIT, new VisualCue(ThemePalette.ACTIVE_SELECTED, 0.8));
-    }
-
-    /**
-     * Tonausgang über die Engine: kurzer, leiser Sinuston je Ereignis.
-     *
-     * @param audio Audio-Engine
-     * @return Ausgang für den Konstruktor
-     */
-    public static Consumer<Event> toneSink(AudioEngine audio) {
-        int rate = 22_050;
-        for (Event event : Event.values()) {
-            float[] samples = new float[rate / 10];
-            short[] pcm = new short[samples.length];
-            double frequency = 440.0 * (1 + event.ordinal() * 0.25);
-            for (int i = 0; i < samples.length; i++) {
-                samples[i] = (float) (0.15 * Math.sin(2 * Math.PI * frequency * i / rate)
-                        * Math.sin(Math.PI * i / samples.length));
-                pcm[i] = (short) (samples[i] * Short.MAX_VALUE);
-            }
-            audio.registerInMemoryAudio(key(event),
-                    new AudioDecoder.DecodedAudio(samples, pcm, 1, rate, samples.length / (double) rate));
-        }
-        return event -> audio.play("sound", key(event), false, 0.0, 1.0);
-    }
-
-    private static String key(Event event) {
-        return "studio-cue:" + event.ordinal();
     }
 
     /**

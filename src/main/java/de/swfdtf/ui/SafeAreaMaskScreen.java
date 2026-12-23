@@ -24,6 +24,7 @@ public class SafeAreaMaskScreen extends Screen {
     public SafeAreaMaskScreen() {
         super(SCREEN_NAME, 10_000, false);
         setRoot(new Mask());
+        setVisible(false);
     }
 
     /**

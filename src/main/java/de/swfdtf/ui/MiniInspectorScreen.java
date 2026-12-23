@@ -68,6 +68,9 @@ public class MiniInspectorScreen extends Screen {
         boolean isPaused = paused.getAsBoolean();
         playPause.setText(isPaused ? "Play" : "Pause");
         setModal(isPaused);
+        // Fokussierbar nur in der Pause, sonst nähme die Leiste dem Spielmenü die Tastaturnavigation weg.
+        playPause.setFocusable(isPaused);
+        reload.setFocusable(isPaused);
         StringBuilder text = new StringBuilder();
         new TreeMap<>(variables.get()).entrySet().stream().limit(MAX_WATCH)
                 .forEach(e -> text.append(e.getKey()).append(" = ").append(e.getValue()).append('\n'));

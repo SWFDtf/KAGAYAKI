@@ -4,6 +4,7 @@ import de.swfdtf.audio.AudioEngine;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.parser.VJavaParser;
+import de.swfdtf.tools.VJavaLinter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Drag-and-Drop-Codeerzeugung {@code #1361}. */
 class AssetDropInserterTest {
@@ -33,7 +35,11 @@ class AssetDropInserterTest {
     @Test
     void droppingRainGeneratesExactPlayMusicCommandThatParses() {
         RichCodeTextArea editor = editor();
-        String command = AssetDropInserter.drop(editor, 300.0f, rowY(editor, 1), "assets/audio/bgm/rain.ogg")
+        // Ablage mitten im String "Hallo".
+        editor.setSelection(SCRIPT.indexOf("llo"), SCRIPT.indexOf("llo"));
+        float insideHallo = editor.imeRect().x() + 1.0f;
+        assertEquals(SCRIPT.indexOf("llo"), editor.offsetAtPoint(insideHallo, rowY(editor, 1)));
+        String command = AssetDropInserter.drop(editor, insideHallo, rowY(editor, 1), "assets/audio/bgm/rain.ogg")
                 .orElseThrow();
         assertEquals("play music rain fadein 1.0", command);
         assertEquals("label start:\n    \"Hallo\"\n    play music rain fadein 1.0\n    \"Welt\"\n", editor.getText(),
@@ -57,6 +63,9 @@ class AssetDropInserterTest {
         Path rain = project.resolve("assets/audio/bgm/rain.ogg");
         Files.createDirectories(rain.getParent());
         Files.write(rain, new byte[] {1});
+        Files.writeString(project.resolve("script.vjava"),
+                "label start:\n    play music rain fadein 1.0\n    return\n");
+        assertTrue(VJavaLinter.lint(project).issues().stream().noneMatch(i -> i.code().equals("MISSING_ASSET")));
         AudioEngine audio = new AudioEngine();
         try {
             audio.setProjectRoot(project);

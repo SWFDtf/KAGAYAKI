@@ -36,6 +36,31 @@ class CameraRailTest {
     }
 
     @Test
+    void arcLengthPerStepStaysConstantEvenAroundASharpBend() {
+        CameraRail rail = new CameraRail(CameraRail.Kind.BEZIER, List.of(
+                new CameraRail.Anchor(50, 300, 0, 0, 0, 200, -250),
+                new CameraRail.Anchor(400, 100, 0, -80, 0, 250, 10),
+                new CameraRail.Anchor(600, 350, 0, -40, -200, 0, 90),
+                new CameraRail.Anchor(900, 200, 0, -300, 20, 0, 0)));
+        int steps = 600;
+        int fine = 64;
+        double min = Double.MAX_VALUE;
+        double max = 0;
+        double[] previous = rail.positionAtDistance(0);
+        for (int i = 0; i < steps; i++) {
+            double arc = 0;
+            for (int j = 1; j <= fine; j++) {
+                double[] next = rail.positionAtDistance(rail.length() * (i + (double) j / fine) / steps);
+                arc += Math.hypot(next[0] - previous[0], next[1] - previous[1]);
+                previous = next;
+            }
+            min = Math.min(min, arc);
+            max = Math.max(max, arc);
+        }
+        assertTrue((max - min) / (rail.length() / steps) < 0.01, min + " " + max);
+    }
+
+    @Test
     void draggingAnchorOnPreviewMovesTheRail() {
         CameraRail rail = rail(CameraRail.Kind.BEZIER);
         CameraRailEditor editor = new CameraRailEditor(rail);

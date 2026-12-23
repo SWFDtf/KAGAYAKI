@@ -1,17 +1,29 @@
 package de.swfdtf.gpu;
 
-import de.swfdtf.math.Rect2f;
 import de.swfdtf.graphics.RenderPipeline2D;
+import de.swfdtf.math.Rect2f;
+import de.swfdtf.ui.AccessibilityInspectorScreen;
+import de.swfdtf.ui.CsvTableEditor;
+import de.swfdtf.ui.CsvTableModel;
 import de.swfdtf.ui.DockLayoutEngine;
+import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.GlfwWindowSnapper;
 import de.swfdtf.ui.SafeAreaMaskScreen;
+import de.swfdtf.ui.Screen;
+import de.swfdtf.ui.ScreenManager;
+import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.WindowSnapGrid;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,6 +58,54 @@ class StudioWindowSnapGpuTest {
                 GLFW.glfwMakeContextCurrent(gl.window());
             }
         }
+    }
+
+    @Test
+    void invalidCellAndA11yFindingAreRedOnTheCanvas(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("t.csv");
+        Files.writeString(file, "power\nabc\n");
+        CsvTableModel model = CsvTableModel.load(file, List.of(CsvTableModel.CellType.INTEGER));
+        try (GlTestContext gl = GlTestContext.create(64, 64)) {
+            RenderPipeline2D pipeline = new RenderPipeline2D();
+            pipeline.init(400, 300);
+            try {
+                CsvTableEditor editor = new CsvTableEditor(model);
+                editor.layout(new Rect2f(0, 0, 400, 300));
+                pipeline.beginFrame(400, 300);
+                editor.render(pipeline, null, null, 0.0);
+                assertRed(130, 300 - 1 - 50);
+                pipeline.endFrame();
+
+                ScreenManager screens = new ScreenManager();
+                screens.setLogicalSize(400, 300);
+                Screen screen = new Screen("s");
+                Fixed root = new Fixed();
+                TextButton small = new TextButton("x", () -> { });
+                small.setPreferredSize(30, 30);
+                root.addChild(small);
+                screen.setRoot(root);
+                screens.showScreen(screen);
+                AccessibilityInspectorScreen inspector = new AccessibilityInspectorScreen(screens);
+                screens.showScreen(inspector);
+                screens.update(0.016, null);
+                Rect2f marked = inspector.markers().get(0).bounds();
+                inspector.layout(400, 300);
+                pipeline.beginFrame(400, 300);
+                inspector.getRoot().render(pipeline, null, null, 0.0);
+                assertRed(Math.round(marked.x()) + 1, 300 - 1 - Math.round(marked.y() + marked.height() / 2));
+                pipeline.endFrame();
+                gl.assertNoGlError();
+            } finally {
+                pipeline.dispose();
+            }
+        }
+    }
+
+    private static void assertRed(int x, int y) {
+        ByteBuffer pixel = BufferUtils.createByteBuffer(4);
+        GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixel);
+        int red = pixel.get(0) & 255;
+        assertTrue(red > 180 && (pixel.get(1) & 255) < 130, "rot erwartet: " + red + "," + (pixel.get(1) & 255));
     }
 
     @Test

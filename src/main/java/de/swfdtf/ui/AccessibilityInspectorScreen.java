@@ -49,6 +49,7 @@ public class AccessibilityInspectorScreen extends Screen {
         super(SCREEN_NAME, 20_000, false);
         this.screens = Objects.requireNonNull(screens, "screens");
         setRoot(new Canvas());
+        setVisible(false);
     }
 
     /** Prüft alle sichtbaren Screens neu. */

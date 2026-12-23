@@ -66,6 +66,8 @@ class MiniInspectorScreenTest {
             screens.update(0.016, null);
             MiniInspectorScreen inspector = (MiniInspectorScreen) screens.getScreen(MiniInspectorScreen.SCREEN_NAME);
             assertTrue(inspector.isVisible());
+            assertFalse(screens.getScreen(SafeAreaMaskScreen.SCREEN_NAME).isVisible(), "Maske nur auf Wunsch");
+            assertFalse(inspector.playPauseButton().isFocusable(), "ohne Pause kein Fokus-Klau");
 
             click(screens, inspector.playPauseButton());
             assertTrue(game.isSimulationPaused());
