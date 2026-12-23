@@ -285,6 +285,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GltfModel` | `final class` | P1-Welle 33 (`#5633`): Meshes, PBR-Materialien, Skins, Kameras, Animationen; Umwandlung `toMesh3D`, `toMaterial3D`, `toCamera3D`, `toRig`, `toClip`, `worldMatrices`. |
 | `GltfAccessor` | `final class` | P1-Welle 33 (`#5634`): typisierte Off-Heap-Sicht auf einen Accessor (Stride, Normalisierung). |
 | `GltfGpuMesh` | `final class` | P1-Welle 33 (`#5634`): lädt BufferViews direkt per `glBufferData` hoch und zeichnet je Primitiv (GL 3.3). |
+| `ComboInputBuffer` | `final class` | #1088: priorisierter, zeitgestempelter Eingabepuffer mit Cancel-Fenstern (`CancelWindow`). |
+| `GrapplePendulum2D` | `final class` | #1089: Enterhaken-Pendel (energieerhaltend, Aufrollen, schlaffes Seil). |
+| `BuoyancyZone2D` | `final class` | #1090: Auftrieb nach eingetauchter Fläche, quadratischer Widerstand; `Body`. |
+| `RailGrindController2D` | `final class` | #1091: Einrasten und Grinden auf Spline-Schienen (`Rail`), Schienenwechsel. |
+| `BicycleVehicle2D` | `final class` | #1092: Einspurmodell mit Drift und Handbremse; `Config`. |
+| `IsoMotionMapper` | `record` | #1093: WASD zu isometrischen/dimetrischen Weltkoordinaten mit Höhen-Offset; `Vector`. |
+| `ForceField2D` | `record` | #1094: Förderband, Wind, Drag, Wirbel; `Kind`, `Effect`, Schritt für `PlatformerMotor2D`. |
+| `SquashStretchDeformer` | `final class` | #1095: volumenwahrendes Squash-and-Stretch; `Zoom`. |
+| `LookAheadCamera2D` | `final class` | #1096: Kamera-Vorlauf mit Flip-Deadzone und Glättung. |
+| `FormationMovement2D` | `final class` | #1097: Keil-, Kreis- und Eskort-Slots; `Slot`, `Pose`. |
+| `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
+| `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
+| `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |
 
 ## Öffentliche API-Signaturen
 
