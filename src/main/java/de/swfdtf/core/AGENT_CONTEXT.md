@@ -226,6 +226,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `ContentionSampler` (+ `Span`) | `final class` / `record` | `#1352` (teilweise, ohne Studio-Darstellung): liest blockierte Threads mit Lock, Besitzer und Stacktrace über `ThreadMXBean`. Beleg: `ContentionSamplerTest`. |
 | `WatchHistory` (+ `Point`) | `final class` / `record` | `#1359` (teilweise, ohne Mini-Diagramm-Zeichnung und ohne Time-Travel-Sprung): Ringpuffer numerischer Watch-Werte mit exaktem Min/Max, Sparkline-Höhen und Spalte-zu-Schritt. Beleg: `WatchHistoryTest`. |
 | `DirtyTransformTree` | `final class` | Kapitel 4, `#1704` (VOLL): SoA-Transform-Baum mit Dirty-Liste ohne Vollscan; `update()` rechnet nur oberste geänderte Teilbäume neu, Normalmatrix = Kofaktor der oberen 3×3. Beleg: `DirtyTransformTreeTest`. |
+| `PrefabTemplate` (+ `Node`) | `record` | Kapitel 4, `#1705` (VOLL, reines Datenmodell ohne Szenen-Anbindung): Basis- oder Varianten-Template mit Knoten, Property-Deltas je Knotenname, Gson-JSON-Roundtrip. Beleg: `PrefabLibraryTest`. |
+| `PrefabLibrary` | `final class` | Kapitel 4, `#1705`: Registry mit Basis-Prüfung, Zykluserkennung, Auflösung der Vererbungskette und Instanz-Overrides (`resolveInstance`). |
 
 ## Öffentliche API-Signaturen
 
