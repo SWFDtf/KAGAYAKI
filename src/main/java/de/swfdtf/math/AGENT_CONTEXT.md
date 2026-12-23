@@ -88,6 +88,23 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `XpbdSoftBody2D` | `final class` | CPU-XPBD für Stoffgitter mit Abstandsbedingungen; ohne Biege-/Flächen-Constraints und Compute (`#1617`, teilweise). |
 | `ConstrainedDelaunay2D` | `final class` | Bowyer-Watson-Delaunay mit Ruppert-Verfeinerung für einfache Polygone; Garantie bei Eingabewinkeln ≥ 60° (`#1583`). |
 | `ConstrainedDelaunay2D.Mesh` | `record` | Punkte und Dreiecksindizes des Ergebnisses. |
+| `MortonCode3D` | `final class` | 3D-Morton-Codes für 10-Bit-Koordinaten, bijektiv über alle `2^30` Codes (`#1702`). |
+| `SmoothDampExact` | `final class` | Exakt integrierte, kritisch gedämpfte Feder für Skalar, `Vec3` und `Quat`, framerate-unabhängig, ohne Überschwingen (`#1701`). |
+| `SymmetricEigen` | `final class` | Jacobi-Eigenzerlegung symmetrischer Matrizen, absteigend sortiert (`#1746`, `#1747`). |
+| `RigidFit3D` | `final class` | Horns Quaternion-Methode für Rotation und Translation zwischen gepaarten 3D-Punkten (`record Result`, `#1746`). |
+| `ConvexHull3D` | `final class` | Inkrementelle 3D-Konvexhülle mit nach außen orientierten Dreiecken, `O(n²)` (`#1747`). |
+| `OrientedBox3D` | `record` | PCA-OBB über exakte Flächen-Momente der Hülle; Nebenachsen bei quadratischem Querschnitt entartet (`#1747`). |
+| `RayShapes3D` | `final class` | Strahl-Kapsel (analytisch), Strahl-Torus (Quartik über Kritikpunkt-Bisektion) und Abstand zum Segment (`#1786`). |
+| `SphereDistribution` | `final class` | Fibonacci-Gitter und Icosphere mit `10·4^s + 2` Punkten (`#1785`). |
+| `Noise3D` | `final class` | 3D-Simplex (Kernradius² 0,5, C²), FBM und Worley F1 ohne Allokation pro Aufruf (`#1787`). |
+| `CurlNoise3D` | `final class` | Divergenzfreies 3D-Wirbelfeld `∇×Ψ` aus drei Simplex-Potentialen per zentraler Differenz (`#1748`). |
+| `FrustumCuller3D` | `final class` | Frustum-Culling von 3D-AABBs in SoA-Arrays, Ebenen aus View-Projection (Gribb/Hartmann), ohne Allokation; Durchsatz offen (`#1697`, teilweise). |
+| `Bvh3D` | `final class` | Binned-SAH-BVH über Dreiecke mit nächstem Treffer; Brute-Force mit identischer Dreiecksroutine (`record Hit`, `#1699`). |
+| `SphericalHarmonicsL2` | `final class` | Band-2-SH (9 Koeffizienten) mit Gauß-Legendre-Projektion und exakter Rotationsmatrix `D` (`#1698`). |
+| `JumpFloodSDF3D` | `final class` | Vorzeichenbehaftetes 3D-Distanzfeld eines Dreiecksnetzes per Jump-Flooding mit exakter Punkt-Dreieck-Distanz (`#1750`). |
+| `XpbdSystem3D` | `final class` | XPBD-Löser für 3D-Abstandsbedingungen mit `α̃ = α/dt²`; Seile, Haare und Stoffgitter, ohne Biege-/Flächenbedingungen (`#1818`). |
+| `ConeBox3D` | `final class` | Kegel-AABB-Schnitt über konkave Maximierung von `g(p) = (p−a)·u − |p−a|·cos α` über die Box; Treffer durch Zeugenpunkt belegt (`#1703`, teilweise: Kriterium nur bei 90° Frustum). |
+| `OffAxisClusterGrid` | `final class` | Cluster-Gitter aus row-major Projektionsmatrix (auch asymmetrisch) mit Zellboxen aus NDC-Kantenschnitten; konservative Punktlicht-Abdeckung (`#1788`). |
 
 ## Öffentliche API-Signaturen
 
