@@ -64,7 +64,17 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         /** Tabs und Leerzeichen in der Einrückung gemischt ({@code #5332}). */
         MIXED_INDENTATION,
         /** Ausrückung passt zu keinem offenen Block ({@code #5332}). */
-        INCONSISTENT_DEDENT
+        INCONSISTENT_DEDENT,
+        /** {@code @pure}-Funktion schreibt globalen Zustand ({@code #1070}). */
+        IMPURE_IN_PURE_FN,
+        /** {@code impl} eines fremden Traits für einen fremden Typ ({@code #1112}). */
+        ORPHAN_IMPL_FORBIDDEN,
+        /** Aufruf mit einem Effekt, den der Aufrufer nicht deklariert ({@code #1113}). */
+        UNDECLARED_EFFECT,
+        /** Konstante verletzt einen Refinement-Typ ({@code #1114}). */
+        REFINEMENT_OUT_OF_RANGE,
+        /** Aufruf einer mit {@code @deprecated} markierten Funktion ({@code #1069}). */
+        DEPRECATED_SYMBOL
     }
 
     /** Schweregrad einer Diagnose. */

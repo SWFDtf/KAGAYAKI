@@ -235,7 +235,9 @@ public final class VJavaBytecodeEmitter {
         Map<String, List<ValueType>> signatures = new LinkedHashMap<>();
         for (Decl d : m.unit().decls()) {
             if (d instanceof FunctionDecl fd) {
-                List<ValueType> sig = fd.async() ? null : signature(checked.scheme(module, fd.name()), checked);
+                // Punktnamen (unapply, checked) sind keine zulässigen Methodennamen
+                List<ValueType> sig = fd.async() || fd.name().indexOf('.') >= 0 ? null
+                        : signature(checked.scheme(module, fd.name()), checked);
                 if (sig == null) {
                     diags.add(VJavaDiagnostic.warning(Code.UNSUPPORTED_BYTECODE, "'" + fd.name()
                             + "' hat keine monomorphe skalare Signatur", fd.pos()));
@@ -270,11 +272,14 @@ public final class VJavaBytecodeEmitter {
         }
         String internal = "vjava/gen/Module_" + module.replaceAll("[^A-Za-z0-9_]", "_");
         VJavaClassWriter cw = new VJavaClassWriter(internal);
+        String source = m.unit().sourceFile().replace('\\', '/');
+        cw.sourceFile(source.substring(source.lastIndexOf('/') + 1));
         for (Function fn : built.values()) {
             if (optimize) {
                 VJavaSsaOptimizer.optimize(fn);
             }
-            new MethodEmitter(cw, fn).emit();
+            FunctionDecl declaration = candidates.get(fn.name());
+            new MethodEmitter(cw, fn).emit(declaration.params().stream().map(VJavaCoreAst.Param::name).toList());
         }
         return new Emitted(internal.replace('/', '.'), cw.toByteArray(), built, diags);
     }
@@ -314,12 +319,13 @@ public final class VJavaBytecodeEmitter {
             this.fn = fn;
         }
 
-        void emit() {
+        void emit(List<String> paramNames) {
             mw = cw.method(VJavaClassWriter.ACC_PUBLIC | VJavaClassWriter.ACC_STATIC, fn.name(), fn.descriptor());
             List<Block> order = fn.reversePostOrder();
             List<Integer> verification = new ArrayList<>();
             int next = 0;
             for (ValueType t : fn.paramTypes()) {
+                mw.localVariable(paramNames.get(verification.size()), t.descriptor(), next);
                 verification.add(item(t));
                 next += t.width();
             }
@@ -340,6 +346,9 @@ public final class VJavaBytecodeEmitter {
             List<int[]> init = new ArrayList<>();
             for (Value v : locals) {
                 slots.put(v, next);
+                if (v.name != null) {
+                    mw.localVariable(v.name, v.type().descriptor(), next);
+                }
                 init.add(new int[]{next, v.type().ordinal()});
                 verification.add(item(v.type()));
                 next += v.type().width();
@@ -359,6 +368,9 @@ public final class VJavaBytecodeEmitter {
                     mw.frame(l);
                 }
                 for (Value v : b.instructions()) {
+                    if (v.pos() != null) {
+                        mw.line(v.pos().line());
+                    }
                     instruction(v);
                 }
                 Block nextBlock = i + 1 < order.size() ? order.get(i + 1) : null;
@@ -557,6 +569,9 @@ public final class VJavaBytecodeEmitter {
 
         private void terminator(Block b, Block nextBlock) {
             TerminatorKind kind = b.terminator();
+            if (b.terminatorPos() != null) {
+                mw.line(b.terminatorPos().line());
+            }
             if (kind == TerminatorKind.RETURN) {
                 Value rv = b.terminatorValue();
                 if (rv == null) {

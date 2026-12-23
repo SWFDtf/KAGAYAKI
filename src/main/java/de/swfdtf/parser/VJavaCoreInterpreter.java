@@ -154,6 +154,26 @@ public final class VJavaCoreInterpreter {
         builtins.put("toFloat", new Builtin("toFloat", a -> (double) (Long) a[0]));
         builtins.put("toInt", new Builtin("toInt", a -> (long) (double) (Double) a[0]));
         builtins.put("sqrt", new Builtin("sqrt", a -> Math.sqrt((Double) a[0])));
+        builtins.put("atan2", new Builtin("atan2", a -> Math.atan2((Double) a[0], (Double) a[1])));
+        builtins.put(VJavaContracts.CONTRACT, new Builtin(VJavaContracts.CONTRACT, a -> {
+            if (!(Boolean) a[0]) {
+                throw new ContractViolationException((String) a[1], (String) a[2], (int) (long) (Long) a[3]);
+            }
+            return UNIT;
+        }));
+        builtins.put(VJavaLowering.REFINE, new Builtin(VJavaLowering.REFINE, a -> {
+            long v = (Long) a[0];
+            if (v < (Long) a[1] || v >= (Long) a[2]) {
+                throw new ContractViolationException("refinement", (String) a[3], (int) (long) (Long) a[4]);
+            }
+            return a[0];
+        }));
+        builtins.put(VJavaLowering.NON_EMPTY, new Builtin(VJavaLowering.NON_EMPTY, a -> {
+            if (a[0] instanceof java.util.List<?> list && list.isEmpty()) {
+                throw new ContractViolationException("NonEmptyList", "<core>", 0);
+            }
+            return a[0];
+        }));
         builtins.put("frame", new Builtin("frame", a -> FRAME_AWAIT));
         builtins.put("sleep", new Builtin("sleep", a -> new SleepAwait((Double) a[0])));
         builtins.put("trace", new Builtin("trace", a -> {

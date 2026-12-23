@@ -17,11 +17,15 @@ import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.parser.VJavaAudioAst;
 import de.swfdtf.parser.VJavaAudioGraphAnalyzer;
 import de.swfdtf.parser.VJavaCompileException;
+import de.swfdtf.parser.VJavaCoreAst;
+import de.swfdtf.parser.VJavaCoreParser;
+import de.swfdtf.parser.VJavaDiagnostic;
 import de.swfdtf.parser.VJavaInputDslParser;
 import de.swfdtf.parser.VJavaParseException;
 import de.swfdtf.parser.VJavaParser;
 import de.swfdtf.parser.VJavaTilemapAst;
 import de.swfdtf.parser.VJavaTilemapDslParser;
+import de.swfdtf.parser.VJavaTypeChecker;
 import de.swfdtf.ui.UiBindingExpression;
 import de.swfdtf.ui.UiDirectiveBinder;
 import de.swfdtf.ui.UiResponsive;
@@ -230,6 +234,8 @@ public final class VJavaLinter {
                     0
             ));
         }
+
+        lintDeprecatedCalls(project, issues);
 
         String entryLabel = resolveEntryLabel(project.descriptor());
         if (!project.labels().containsKey(entryLabel)) {
@@ -606,6 +612,27 @@ public final class VJavaLinter {
             }
         }
         return adjusted;
+    }
+
+    /** Meldet Aufrufe von {@code @deprecated}-Funktionen der Kernsprache mit ihrem Migrationshinweis (#1069). */
+    private static void lintDeprecatedCalls(VJavaAst.ProjectAst project, List<LintIssue> issues) {
+        List<VJavaCoreAst.ModuleUnit> units = new ArrayList<>();
+        for (Path file : project.scriptFiles()) {
+            try {
+                VJavaCoreAst.ModuleUnit unit = VJavaCoreParser.parseScriptFile(VJavaParser.parse(file));
+                if (!unit.decls().isEmpty()) {
+                    units.add(unit);
+                }
+            } catch (IOException | VJavaParseException e) {
+                // Syntaxfehler meldet bereits der Projekt-Scan
+                continue;
+            }
+        }
+        for (VJavaDiagnostic d : VJavaTypeChecker.checkUnits(units).diagnostics()) {
+            if (d.code() == VJavaDiagnostic.Code.DEPRECATED_SYMBOL) {
+                issues.add(new LintIssue(Severity.WARNING, d.code().name(), d.message(), d.sourceFile(), d.line()));
+            }
+        }
     }
 
     private static String resolveEntryLabel(ProjectDescriptor descriptor) {

@@ -323,10 +323,11 @@ public final class VJavaModuleSystem {
             collectSymbols(m, diags);
             byName.put(u.name(), m);
         }
-        for (LinkedModule m : byName.values()) {
-            resolveImports(m, byName, diags);
-        }
         List<LinkedModule> order = topologicalOrder(byName, diags);
+        for (LinkedModule m : order) {
+            resolveImports(m, byName, diags);
+            reExport(m);
+        }
         return new LinkResult(order, diags);
     }
 
@@ -391,6 +392,9 @@ public final class VJavaModuleSystem {
         for (ExportDecl x : exportLists) {
             for (String n : x.names()) {
                 if (!m.values.containsKey(n) && !m.types.containsKey(n)) {
+                    if (isImportAlias(m, n)) {
+                        continue; // Re-Export, wird nach der Import-Auflösung eingetragen (#1069)
+                    }
                     diags.add(VJavaDiagnostic.error(Code.UNKNOWN_SYMBOL,
                             "Export eines unbekannten Symbols '" + n + "'", x.pos()));
                 } else {
@@ -401,6 +405,32 @@ public final class VJavaModuleSystem {
         for (Map.Entry<String, List<String>> e : enumVariants.entrySet()) {
             if (m.exported.contains(e.getKey())) {
                 m.exported.addAll(e.getValue());
+            }
+        }
+    }
+
+    private static boolean isImportAlias(LinkedModule m, String name) {
+        return m.unit.imports().stream().anyMatch(i -> i.items().stream().anyMatch(it -> it.alias().equals(name)));
+    }
+
+    /** Trägt exportierte Import-Aliase als eigene, exportierte Symbole ein (Fassaden-Module, {@code #1069}). */
+    private static void reExport(LinkedModule m) {
+        for (Decl d : m.unit.decls()) {
+            if (!(d instanceof ExportDecl x)) {
+                continue;
+            }
+            for (String n : x.names()) {
+                SymbolRef value = m.importedValues.get(n);
+                SymbolRef type = m.importedTypes.get(n);
+                if (value != null) {
+                    m.values.putIfAbsent(n, value);
+                }
+                if (type != null) {
+                    m.types.putIfAbsent(n, type);
+                }
+                if (value != null || type != null) {
+                    m.exported.add(n);
+                }
             }
         }
     }

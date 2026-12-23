@@ -107,7 +107,7 @@ public final class VJavaTypeChecker {
     public static final Set<String> BUILTINS = Set.of(
             "print", "str", "toFloat", "toInt", "sqrt", "frame", "sleep", "trace", "map", "filter", "fold",
             "channel", "send", "recv", "close", "spawn", "cancel", "cancel_task", "is_cancelled", "await_all",
-            "await_race");
+            "await_race", "atan2", "__contract", "__refine", "__nonEmpty");
 
     private final List<VJavaDiagnostic> diags = new ArrayList<>();
     private final Map<String, Scheme> globals = new HashMap<>();
@@ -141,6 +141,13 @@ public final class VJavaTypeChecker {
         builtins.put("toFloat", Scheme.mono(new Fun(List.of(VJavaType.INT), VJavaType.FLOAT)));
         builtins.put("toInt", Scheme.mono(new Fun(List.of(VJavaType.FLOAT), VJavaType.INT)));
         builtins.put("sqrt", Scheme.mono(new Fun(List.of(VJavaType.FLOAT), VJavaType.FLOAT)));
+        builtins.put("atan2", Scheme.mono(new Fun(List.of(VJavaType.FLOAT, VJavaType.FLOAT), VJavaType.FLOAT)));
+        builtins.put("__contract", Scheme.mono(new Fun(
+                List.of(VJavaType.BOOL, VJavaType.STRING, VJavaType.STRING, VJavaType.INT), VJavaType.UNIT)));
+        builtins.put("__refine", Scheme.mono(new Fun(List.of(VJavaType.INT, VJavaType.INT, VJavaType.INT,
+                VJavaType.STRING, VJavaType.INT), VJavaType.INT)));
+        Var n = new Var(nextVarId++, Integer.MAX_VALUE, Constraint.NONE);
+        builtins.put("__nonEmpty", new Scheme(List.of(n), new Fun(List.of(VJavaType.list(n)), VJavaType.list(n))));
         builtins.put("frame", Scheme.mono(new Fun(List.of(), VJavaType.async(VJavaType.FLOAT))));
         builtins.put("sleep", Scheme.mono(new Fun(List.of(VJavaType.FLOAT), VJavaType.async(VJavaType.UNIT))));
         builtins.put("trace", Scheme.mono(new Fun(List.of(VJavaType.INT), VJavaType.UNIT)));
@@ -355,6 +362,7 @@ public final class VJavaTypeChecker {
         for (LinkedModule m : linked.modules()) {
             tc.checkModule(m);
         }
+        tc.diags.addAll(VJavaSemanticChecks.run(linked));
         return new Result(tc.diags, tc.globals, tc.exprTypes, linked, tc);
     }
 
