@@ -198,6 +198,21 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `BoxProjectedProbes` (+ `Probe`, `Tracer`, `Capture`) | `final class` | P1-Welle 27 (`#1635`): parallax-korrigierte Box-Projected-Reflection-Probes — `parallaxCorrect` (Strahl gegen Proxy-AABB), glatte Proxy-Gewichte (`weight`, `weights` mit Fallback-Anteil), `capture` einer Cubemap mit Trefferstrecke, `reflection` über überlappende Probes. |
 | `SplitSumIbl` (+ `EnvSampler`, `PrefilteredCube`, `GlUpload`) | `final class` | P1-Welle 27 (`#1636`): Split-Sum-PBR — GGX-importance-gesampelte Specular-Mipmaps (`prefilter`), `RG16F`-DFG-Tabelle (`buildDfgLut`, Hammersley), Energiekompensation der Mehrfachstreuung (`specular`), GLSL `splitSumSpecular`; `GlUpload` lädt `RG16F`-LUT und `RGB16F`-Cubemap. |
 | `TemporalAntiAliasing` (+ `Params`, `GlPass`) | `final class` | P1-Welle 27 (`#1637`): TAA mit Halton-(2,3)-Jitter (`jitter`, `applyJitter`), Velocity-Reprojektion (Catmull-Rom) und YCoCg-Variance-Clipping (`resolve`, GLSL-Pendant als `GlPass`). |
+| `AnalogFilmPass` | `final class` | Kapitel 3 (`#1501`): Korn, Halation nur an starken Kanten, Gate-Weave. |
+| `AtlasGutterGenerator` | `final class` | Kapitel 3 (`#1502`): 8-px-Extrusion und Ausrichtung für Atlas-Mipmaps. |
+| `DynamicScalePass` | `final class` | Kapitel 3 (`#1503`): Szenen-FBO 50–100 % (Ziel 15 ms), UI nativ. |
+| `BindlessTexturePool` | `final class` | Kapitel 3 (`#1504`): Bindless-Handles bzw. Texture2DArray-Fallback. |
+| `GlStateTracker` | `final class` | Kapitel 3 (`#1505`): State-Cache für Programm, FBO, Blend. |
+| `AtlasDefragmenter` | `final class` | Kapitel 3 (`#1506`): Inkrementelle Neupackung mit Pixelbudget. |
+| `FrontToBackSorter` | `final class` | Kapitel 3 (`#1507`): Opak vorn→hinten, transparent hinten→vorn. |
+| `RenderGraphProfiler` | `final class` | Kapitel 3 (`#1508`): GPU-Zeit, Draws, Overdraw, VRAM je Pass, HUD-Zeilen. |
+| `GpuDebugMarker` | `final class` | Kapitel 3 (`#1510`): `KHR_debug`/Debug-Utils-Gruppen (macOS-GL: wirkungslos). |
+| `VirtualTileMap2D` | `final class` | Kapitel 3 (`#1512`): 32K-Karte, Kachel-Pool, Indirection und Feedback. |
+| `Taa2DPass` | `final class` | Kapitel 3 (`#1513`): 2D-Jitter und Historie auf `TemporalAntiAliasing`. |
+| `VelocityBuffer2D` | `final class` | Kapitel 3 (`#1514`): Bewegungsvektoren in Pixeln (`RG32F`). |
+| `ObjectMotionBlurPass` | `final class` | Kapitel 3 (`#1515`): Sprite-Unschärfe entlang des Bewegungsvektors. |
+| `LaplacianToneMap` | `final class` | Kapitel 3 (`#1516`): Lokales Tone-Mapping über Laplace-Pyramide. |
+| `PassGl` | `final class` | Kapitel 3 (intern): Gemeinsame GL-Hilfen dieser Pässe. |
 | `HdrAutoExposurePipeline` | `final class` | P1-Welle 28 (`#1647`): 64-Bin-Log2-Luminanzhistogramm (`buildHistogram`, `binOf`), Ziel-EV, exponentielle Augen-Adaption mit `adaptSpeed` (framerate-unabhängig), AgX-Tone-Mapping über `ToneMappingPass` (`toneMap`). |
 | `PortalSectorCuller` (+ `Aabb`, `Result`) | `final class` | P1-Welle 28 (`#1648`): Sektoren, Meshes und rechteckige Portale (`setPortalOpen` für Türen); rekursive Frustum-Beschneidung durch Portale (`cull`), Zyklenschutz, Tiefenlimit. |
 | `ContactShadowPass` | `final class` | P1-Welle 28 (`#1651`): 8-Schritt-Micro-Raymarch im linearen Tiefenpuffer Richtung Hauptlicht (`visibility`, `render`), GLSL `FRAGMENT_GLSL` (GPU-Test: `ContactShadowPassGpuTest`). |
