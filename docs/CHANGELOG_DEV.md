@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 4] 3D-Rendering, Kamera, Partikel, Mathematik und Core
+
+- Neue Kamera-, Schatten-, Beleuchtungs-, Geometrie- und Datenstruktur-Bausteine (12 Aufträge).
+- 85 Ziele abgehakt. Offen bleiben Ziele, die Vulkan, OpenGL ab 4.3 oder besondere Hardware brauchen oder
+  nur als CPU-Modell ohne Anbindung vorliegen.
+- Die neuen Pässe sind eigenständige Klassen und noch nicht in die Render-Schleife eingebaut.
+- Offen zum Aufräumen: `SphericalHarmonicsL2` doppelt (graphics, math), `LodMeshSimplifier` neben
+  `world.HlodProxyBuilder`.
+- Bibliotheksfragen: meshoptimizer oder Draco (#1752), lwjgl-vulkan (#1803, #1807).
+- F12-Build-Test: Grenze für den internen Build lokal von 10 auf 20 Minuten.
+
 ## [Kapitel 3] 2D-Rendering, Shader, VFX und Mathematik
 
 - Neue Render-Pässe, Licht-, Partikel- und Geometrie-Bausteine in graphics, vfx und math (12 Agenten-Zweige).

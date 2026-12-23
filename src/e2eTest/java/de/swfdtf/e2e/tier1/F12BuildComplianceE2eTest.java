@@ -671,7 +671,7 @@ public final class F12BuildComplianceE2eTest {
                 repoRoot,
                 List.of("check", "javadoc"),
                 // check enthält seit Welle 22 Mutation-Gate und 2-GiB-Patch-Test; CI-Runner sind langsamer.
-                Duration.ofMinutes(10)
+                Duration.ofMinutes(20)
         );
         assertTrue(result.isSuccess(), "Gradle check/javadoc failed:\n" + result.stdout() + "\n" + result.stderr());
     }
