@@ -1,6 +1,14 @@
 # KAGAYAKI — Öffentliche API-Referenz (v1.0.0 / vJava 1.1)
 
-Diese Referenz dokumentiert die verifizierten öffentlichen Java-Schnittstellen aller abgeschlossenen KAGAYAKI-Pakete (`de.swfdtf`, `de.swfdtf.core`, `de.swfdtf.graphics`, `de.swfdtf.math`, `de.swfdtf.git`, `de.swfdtf.parser`, `de.swfdtf.state`, `de.swfdtf.audio`, `de.swfdtf.ui`, `de.swfdtf.tools`) sowie die Gradle-Tasks aus `build.gradle`.
+Diese Referenz dokumentiert die öffentlichen Java-Haupttypen der KAGAYAKI-Pakete unter `de.swfdtf` sowie die Gradle-Tasks aus `build.gradle`. Sie ist keine Vollabschrift: Die Abschnitte 2 bis 11 beschreiben den Kern der Engine, Abschnitt 12 die darauf aufbauenden Erweiterungen und Abschnitt 13 die eigenständigen Subsysteme.
+
+Nicht jeder Typ ist bereits Teil des laufenden Spiels oder des Studios. Die Tabellen in den Abschnitten 12 und 13 nennen deshalb einen **Stand**:
+
+| Stand | Bedeutung |
+| :--- | :--- |
+| **eingebaut** | Wird von Engine, Spiel oder Studio verwendet. |
+| **Werkzeug** | Über Kommandozeile, Gradle-Task oder Sprachserver nutzbar. |
+| **Bibliothek** | Programmierschnittstelle mit Tests, noch nicht in Engine oder Studio eingebaut. |
 
 ---
 
@@ -9,25 +17,44 @@ Diese Referenz dokumentiert die verifizierten öffentlichen Java-Schnittstellen 
 | Task | Gruppe | Beschreibung |
 | :--- | :--- | :--- |
 | `./gradlew build` | `build` | Kompiliert Java 21 Quellen, führt JUnit-6-Tests aus und paketiert das Standard-JAR. |
-| `./gradlew check` | `verification` | Führt Unit-Tests und Checkstyle (main + test, 0 Verstöße) aus. |
+| `./gradlew check` | `verification` | Führt Unit-Tests, Checkstyle (main + test, 0 Verstöße), `verifySaveSchema` und `verifyDocSnippets` aus. |
 | `./gradlew javadoc` | `documentation` | Prüft alle öffentlichen Javadoc-Kommentare strikt (`-Xdoclint:all -Werror`). |
-| `./gradlew test` | `verification` | Führt alle Unit-Suites unter `src/test/java` (`JUnit Jupiter 6.0.0` + Mockito) inklusive `ArchitectureGuardTest` (`#0936`/`#0937`) und `WaveP0FinalGoalsTest` aus. |
+| `./gradlew test` | `verification` | Führt alle Unit-Suites unter `src/test/java` (`JUnit Jupiter 6.0.0` + Mockito) inklusive `ArchitectureGuardTest` aus. |
 | `./gradlew e2eTest` | `verification` | Führt isolierte End-to-End-Tests aus `src/e2eTest/java` aus. |
 | `./gradlew jacocoTestReport` | `verification` | Erzeugt JaCoCo XML-/HTML-Coverage-Berichte auf Basis von `test`. |
 | `./gradlew run` | `application` | Startet `de.swfdtf.Main` (unter macOS automatisch mit `-XstartOnFirstThread`). |
 | `./gradlew runStudio` | `kagayaki` | Startet `de.swfdtf.Main` mit `--studio` (optional `-PkagayakiProject=<pfad>` ergänzt `--project <pfad>`). |
 | `./gradlew runStandalone` | `kagayaki` | Startet `de.swfdtf.StandaloneMain` (optional `-PkagayakiProject=<pfad>` ergänzt `--standalone <pfad>`). |
-| `./gradlew packageStandalone` | `kagayaki` | Erstellt ein ausführbares Fat-JAR `build/dist/kagayaki-standalone-<version>.jar` mit `Main-Class: de.swfdtf.StandaloneMain` und schließt `de/swfdtf/tools/StudioWindowController*` sowie `**/AGENT_CONTEXT.md` aus. |
+| `./gradlew packageStandalone` | `kagayaki` | Erstellt ein ausführbares Fat-JAR `build/dist/kagayaki-standalone-<version>.jar` mit `Main-Class: de.swfdtf.StandaloneMain` und schließt `de/swfdtf/tools/StudioWindowController*` sowie paketinterne Notizdateien aus. |
 | `./gradlew jpackageBundle` | `kagayaki` | Paketiert ein natives OS-App-Bundle (macOS `.app`, Windows `.msi`, Linux `.AppImage`) via `jpackage`. |
-| `./gradlew releaseDryRun` | `kagayaki` | Führt den vollständigen Release-Dry-Run (`check`, `javadoc`, `packageStandalone` und `demo:check/lintDemo/packageDemo`) aus. |
+| `./gradlew releaseDryRun` | `kagayaki` | Release-Probelauf: `check`, `javadoc`, `packageStandalone` und im Demo-Projekt `check`, `lintDemo`, `packageDemo`. |
 | `./gradlew -p demo check test lintDemo` | `verification` | Prüft und lintet die Schneewittchen-Demo (`demo:lintDemo` mit 0 Fehlern/Warnungen). |
+| `./gradlew gpuTest` | `verification` | Tests mit echter GPU aus `src/gpuTest/java` (auf CI übersprungen). |
+| `./gradlew nativeIntegrationTest` | `verification` | Native Integrationen (TeaVM-WASM, WebRTC, FFmpeg) aus `src/nativeIntegration/java` (auf CI übersprungen). |
+| `./gradlew webBuild` / `webTest` | `kagayaki` / `verification` | Browser-Export nach `build/web/` (`-PwebProject=<ordner>`) und Browser-Tests. |
+| `./gradlew buildTarget -Ptarget=<os-arch>` | `kagayaki` | Plant einen Cross-Build (z. B. `web-wasm32`) unter `build/targets/`. |
+| `./gradlew notarizeMac` | `kagayaki` | Signiert und notarisiert die macOS-App (Developer ID nötig). |
+| `./gradlew sbom` | `kagayaki` | CycloneDX-SBOM nach `build/reports/sbom/bom.json`. |
+| `./gradlew cveAudit` | `verification` | Prüft Abhängigkeiten gegen `security/cve-mirror.json` (ohne diese Datei übersprungen). |
+| `./gradlew verifySaveSchema` / `verifyDocSnippets` | `verification` | Schema-Evolution der `@SaveRecord`-Typen bzw. Codebeispiele in `docs/`. |
+| `./gradlew checkNarrative` | `verification` | Story-Linter über `-PnarrativeProject=<pfad>` (Standard `demo/project`). |
+| `./gradlew validateAllTemplates` | `verification` | Prüft alle offiziellen Projektvorlagen. |
+| `./gradlew migrateTemplateProject -PtemplateProject=<pfad>` | `kagayaki` | Migriert ein älteres Vorlagenprojekt und legt eine Sicherung an. |
+| `./gradlew platformSmoke` | `verification` | Headless-Start, Szene laden, speichern. |
+| `./gradlew fuzzDsl` / `mutationGate` | `verification` | Fuzzing von Lexer/Parser bzw. Mutationstests. |
+| `./gradlew jmh` / `jmhBench` | `verification` | JMH-Benchmarks. |
+| `./gradlew perfGate` / `perfBaseline` / `parserPerfGate` / `parserPerfBaseline` / `jmhVariance` | `verification` | Vergleich der Benchmark-Ergebnisse mit den Baselines in `perf/`. |
+| `./gradlew compilerShootout` | `verification` | Vergleichsbericht vJava/Ren'Py/Ink. |
+| `./gradlew runPlayground` | `application` | Formatter-Playground und Sprach-Tour auf `127.0.0.1:8765`. |
+| `./gradlew generateVJavaGrammar` | `kagayaki` | Erzeugt Syntaxdefinitionen aus `vjava.ungram`. |
+| `./gradlew generateGrammarDiagrams` / `highlightDocs` | `documentation` | Grammatikdiagramme bzw. Syntaxhervorhebung der HTML-Doku. |
 
 ---
 
 ## 2. Paket `de.swfdtf` (Einstiegspunkte)
 
 ### `Main`
-Primärer Anwendungs-Einstiegspunkt. Verarbeitet optional `--create-template <dir>` bzw. `--create-template=<dir>` (erzeugt ein Starterprojekt via `ProjectTemplateGenerator.generate(...)` und ergänzt `--project <dir>`) und startet `EngineApplication` standardmäßig im `EngineMode.STUDIO_DUAL_WINDOW`-Modus, sofern `--standalone` nicht explizit übergeben wurde.
+Primärer Anwendungs-Einstiegspunkt. Verarbeitet optional `--create-template <dir>` bzw. `--create-template=<dir>` (erzeugt ein Starterprojekt via `ProjectTemplateGenerator.generate(...)` und ergänzt `--project <dir>`) und startet `EngineApplication` standardmäßig im `EngineMode.STUDIO_DUAL_WINDOW`-Modus, sofern nicht `--standalone` übergeben wurde. Ohne Projektangabe wird ein `project.vjava.json` im Arbeitsverzeichnis bzw. unter `demo/project` verwendet. `--benchmark-suite [--frames N] [--warmup N] [--output <pfad>]` führt stattdessen headless die Benchmark-Szenen aus. Auf macOS startet sich die JVM bei Bedarf selbst mit `-XstartOnFirstThread` neu.
 * `public static void main(String[] args)`
 
 ### `StandaloneMain`
@@ -95,7 +122,8 @@ public record EngineConfig(
         int targetFps,
         boolean smokeTest,
         boolean headless,
-        String vpakKey
+        String vpakKey,
+        String startLabel
 ) {
 }
 ```
@@ -104,10 +132,10 @@ public record EngineConfig(
   * `public static EngineConfig defaults()`
   * `public static EngineConfig.Builder builder()`
   * `public EngineConfig.Builder toBuilder()`
-  * `public static EngineConfig fromArgs(String[] args)` — unterstützt `--studio`, `--standalone [projectDir]`, `--project <dir>`, `--mode <2D|3D>`, `--render-mode <2D|3D>`, `--2d`, `--3d`, `--width <px>`, `--height <px>`, `--vsync`, `--no-vsync`, `--fps <n>`, `--target-fps <n>`, `--smoke-test`, `--headless` sowie `=`-Varianten.
+  * `public static EngineConfig fromArgs(String[] args)` — unterstützt `--studio`, `--standalone [projectDir]`, `--project <dir>`, `--mode <2D|3D>`, `--render-mode <2D|3D>`, `--2d`, `--3d`, `--width <px>`, `--height <px>`, `--vsync`, `--no-vsync`, `--fps <n>`, `--target-fps <n>`, `--smoke-test`, `--headless`, `--vpak-key <schlüssel>`, `--start-label <label>` sowie `=`-Varianten.
   * `public boolean isStudioMode()` / `public boolean isStandaloneMode()` / `public boolean is3DMode()`
 * **`EngineConfig.Builder`**:
-  * `engineMode(EngineMode)`, `renderModeName(String)`, `projectDir(Path)`, `logicalWidth(int)`, `logicalHeight(int)`, `vsync(boolean)`, `targetFps(int)`, `smokeTest(boolean)`, `headless(boolean)`, `build()`.
+  * `engineMode(EngineMode)`, `renderModeName(String)`, `projectDir(Path)`, `logicalWidth(int)`, `logicalHeight(int)`, `vsync(boolean)`, `targetFps(int)`, `smokeTest(boolean)`, `headless(boolean)`, `vpakKey(String)`, `startLabel(String)`, `build()`.
 
 ### `ProjectDescriptor`
 Gson-serialisierbares Projekt-Metadatenmodell für `project.vjava.json`.
@@ -203,7 +231,7 @@ Top-Level-Laufzeitkoordinator (`implements AutoCloseable`) für Initialisierung,
 * `EngineLogger`: Thread-sicherer Ringpuffer-Logger (`DEFAULT_CAPACITY = 2000`, `Level`, `LogEntry`, `addListener`, `getRecentEntries`, `setMinimumLevel`).
 * `StudioBridge`: Entkopplungsinterface (`init`, `update`, `render`, `onReload`, `dispose`) für `StudioWindowController`.
 * `GameHost`: Lebenszyklus-Interface (`init(EngineApplication, boolean)`, `update(double, InputManager)`, `renderUi(double)`, `onReload()`, `dispose()`) zur Entkopplung von `GameRuntimeCoordinator`.
-* `EngineEventBus`, `CommandStack`, `PluginRegistry`/`PluginLoader`, `ResourceProvider`, `KeybindingRemapper`, `GamepadNavigationRouter`, `KagayakiException`/`SaveCorruptionException`, `RuntimeQualityAndDiagnosticsServices` und `WebAssemblyFeasibilityAnalyzer`: Infrastruktur-, Input-, Plugin- und Diagnose-APIs (vollständige Signaturen in [core/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/core/AGENT_CONTEXT.md)).
+* `EngineEventBus`, `CommandStack`, `PluginRegistry`/`PluginLoader`, `ResourceProvider`, `KeybindingRemapper`, `GamepadNavigationRouter`, `KagayakiException`/`SaveCorruptionException`, `RuntimeQualityAndDiagnosticsServices` und `WebAssemblyFeasibilityAnalyzer`: Infrastruktur-, Input-, Plugin- und Diagnose-APIs.
 
 ---
 
@@ -274,7 +302,7 @@ Hierarchischer, Z-sortierter Szenengraph mit 8 vorregistrierten Standard-Ebenen 
   * `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)`
   * `default float getPreferredWidth()` / `default float getPreferredHeight()`
 
-### `SceneController` (M3 + M6, Binding `scene`)
+### `SceneController` (Binding `scene`)
 High-Level-Bühnensteuerung für `scene`/`show`/`hide` auf `SceneGraph` (`LAYER_BACKGROUND`, `LAYER_MASTER`) inklusive Positionserhalt beim Tag-Wechsel, `LayeredImage`-Auswertung und deterministischer Stage-Snapshots.
 * **Records**:
   * `public record StageEntry(String tag, List<String> attributes, String positionName, String assetPath, Transform2D transform)`
@@ -299,7 +327,7 @@ High-Level-Bühnensteuerung für `scene`/`show`/`hide` auf `SceneGraph` (`LAYER_
   * `public String getBackgroundTag()` / `public SpriteNode getBackgroundNode()` / `public String getLastTransitionExpr()` / `public SceneGraph getSceneGraph()`
   * `public void setTransitionListener(BiConsumer<String, String> listener)` / `public void setProjectRoot(Path projectRoot)`
 
-### `LayeredImage` (M6, `implements CustomDisplayable`)
+### `LayeredImage` (`implements CustomDisplayable`)
 Mehrstufiges Composite-Sprite aus `VJavaAst.LayeredImageDef` oder `LayeredImage.builder(name)` mit `always`-, `group`- (inkl. `0.20s`-Crossfade und `LipSyncAnalyzer`-Anbindung) und `if`-Ebenen:
 * **Konstanten**: `DEFAULT_CROSSFADE_DURATION_SECONDS = 0.20f`, `DEFAULT_MOUTH_GROUP_NAME = "mouth"`.
 * **Record & Builder**: `LayerRenderInfo(String assetPath, float alpha)`; `LayeredImage.Builder` (`always`, `group`, `attribute`, `conditional`, `textureManager`, `crossfadeDuration`, `mouthGroupName`, `build`).
@@ -352,7 +380,7 @@ Rich-Text-, Font-Atlas-, Furigana-, Barrierefreiheits- und Typewriter-Subsystem:
 * **`GlfwWindow`**: Wrapper um natives GLFW-Fenster (`GlfwWindow(handle, title, w, h)`, `makeCurrent`, `swapBuffers`, `shouldClose`, `setShouldClose`, `setTitle`, `setVsync`, `pollFramebufferSize`, `show`, `hide`, `focus`, `destroy`, `getHandle`, `getTitle`, `getWindowWidth`, `getWindowHeight`, `getFramebufferWidth`, `getFramebufferHeight`, `getGlCapabilities`, `isVsync`, `isDestroyed`).
 * **`WindowManager`**: GLFW-Lebenszyklus & Fenstererzeugung (`WindowManager()`, `WindowManager(EngineLogger)`, `initDualWindows(...)`, `initStandaloneWindow(...)`, `getGameWindow()`, `getStudioWindow()`, `hasStudioWindow()`, `pollEvents()`, `anyWindowShouldClose()`, `isGlfwInitialized()`, `dispose()`).
 
-### `ATLTransform` & `AnimationEngine` (M5)
+### `ATLTransform` & `AnimationEngine`
 Deklarative ATL-Transformations-Timelines und knotengebundene Animationsverwaltung:
 * **`ATLTransform`**:
   * Fabriken & Parser: `fromAst(List<VJavaAst.AtlStep>)`, `fromAst(VJavaAst.TransformDef)`, `builder()`, `parseColorMatrix(String)`, `parseCropRect(String)`.
@@ -361,7 +389,7 @@ Deklarative ATL-Transformations-Timelines und knotengebundene Animationsverwaltu
 * **`AnimationEngine`**:
   * Methoden: `play(String id, SceneNode node, ATLTransform anim)`, `play(String id, SceneNode node, ATLTransform anim, Runnable onComplete)`, `stop(String id)`, `stopAll()`, `update(double dt)`, `isPlaying(String id)`, `getActiveCount()`, `getAnimation(String id)`, `getActiveIds()`.
 
-### `Transition` & `TransitionManager` (M5)
+### `Transition` & `TransitionManager`
 Szenenübergangs-Deskriptoren und Dual-FBO-OpenGL-Compositor:
 * **`Transition`**:
   * Enum `Kind`: `NONE`, `DISSOLVE`, `FADE`, `PIXELLATE`, `MOVE`, `EASE`, `WIPE_LEFT`, `WIPE_RIGHT`, `WIPE_UP`, `WIPE_DOWN`, `SLIDE_LEFT`, `SLIDE_RIGHT`, `PUSH_LEFT`, `PUSH_RIGHT`, `IRIS_IN`, `IRIS_OUT`, `BLINDS`, `SQUARES`, `IMAGE_DISSOLVE`, `MULTIPLE`.
@@ -372,7 +400,7 @@ Szenenübergangs-Deskriptoren und Dual-FBO-OpenGL-Compositor:
   * Timeline: `startTransition(Transition)`, `update(double dt)`, `cancel()`, `isActive()`, `getProgress()`, `getActiveTransition()`, `getActiveStepIndex()`, `getActiveStepProgress()`, `getCurrentEffectiveTransition()`.
   * OpenGL-Compositor: `initGl(int logicalW, int logicalH)`, `captureFromFbo(Framebuffer src)`, `renderComposite(Framebuffer toFbo, TextureManager texMgr, int targetWidth, int targetHeight)`, `disposeGl()`, `isGlInitialized()`, `getFromFramebuffer()`.
 
-### `ParticleSystem`, `VideoPlayer` & `MovieSprite` (M5)
+### `ParticleSystem`, `VideoPlayer` & `MovieSprite`
 2D-Partikelsystem (`CustomDisplayable`) und Video-Playback:
 * **`ParticleSystem` (`implements CustomDisplayable`)**:
   * Konstanten: `DEFAULT_WIDTH = RenderPipeline2D.DEFAULT_LOGICAL_WIDTH`, `DEFAULT_HEIGHT = RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT`.
@@ -463,7 +491,7 @@ Gedämpfter harmonischer Oszillator: `Delta(t) = A * exp(-lambda * t) * sin(omeg
 
 ---
 
-## 7. Paket `de.swfdtf.parser` (M3 + M4)
+## 7. Paket `de.swfdtf.parser`
 
 ### `VJavaLexer` & `VJavaParseException`
 Einrückungs- und Java-Block-bewusster Lexer (`4` Leerzeichen bzw. Tabulator = `4` Spalten, `#`/`//`-Kommentare, `@->{ ... }<<` unter Beachtung von Java-Strings/Textblöcken/Kommentaren).
@@ -482,7 +510,7 @@ Rekursiv-absteigender `.vjava`-Parser und unveränderliche AST-Datenstrukturen:
   * `public static ScriptFileAst parse(List<Token> tokens)`
   * `public static ScriptFileAst parse(Path filePath, List<Token> tokens)`
 * **`VJavaAst`**:
-  * `Statement` (`sealed interface` mit `sourceFile()`, `lineNumber()`): `JavaBlockStatement`, `SceneStatement`, `ShowStatement`, `HideStatement`, `SayStatement`, `JumpStatement`, `CallStatement`, `ReturnStatement`, `PlayStatement`, `QueueStatement`, `StopStatement`, `VoiceStatement`, `NvlStatement`, `BlockRollbackStatement`, `InputStatement`, `MenuStatement` (+ `MenuChoice`), `IfStatement` (+ `IfBranch`), `SetVarStatement`, `PauseStatement`, `WithStatement`, `WindowStatement`.
+  * `Statement` (`sealed interface` mit `sourceFile()`, `lineNumber()`): `JavaBlockStatement`, `SceneStatement`, `ShowStatement`, `HideStatement`, `SayStatement`, `JumpStatement`, `CallStatement`, `ReturnStatement`, `PlayStatement`, `QueueStatement`, `StopStatement`, `VoiceStatement`, `NvlStatement`, `BlockRollbackStatement`, `InputStatement`, `MenuStatement` (+ `MenuChoice`), `IfStatement` (+ `IfBranch`), `SetVarStatement`, `PauseStatement`, `WithStatement`, `WindowStatement`; dazu Anweisungen für Bewegung, Physik, Kamera, 3D-Bühne, Schleifen und Ereignisse (insgesamt 75 Typen, z. B. `MoveStatement`, `MatchStatement`, `WhileStatement`, `Scene3DStatement`, `PreloadStatement`).
   * Top-Level-Records: `JavaBlockNode`, `CharacterDef`, `ImageDef` (`fullKey()`), `LayeredImageDef` (`LayeredEntry`: `AlwaysLayerEntry`, `GroupLayerEntry` mit `AttributeEntry`, `ConditionalLayerEntry`), `TransformDef` (`AtlStep`), `ScreenDef` (`ScreenItem`), `TranslateBlock` (`TranslateEntry`), `LabelNode`, `ScriptFileAst`, `ProjectAst`.
 
 ### `ProjectScanner`
@@ -510,7 +538,7 @@ Ausdrucks- und Bedingungs-Evaluator für Arithmetik, Vergleiche, Logik (`&&`/`||
 * `public static boolean isTruthy(Object value)`
 
 ### `ScriptRuntime`
-Nicht-blockierende State-Machine-Skript-Laufzeit mit Dialogue-/Menu-/Input-/Pause-Zuständen, Audio-Bridge, Live-Lokalisierung und M4-Snapshot-/Save-Hooks:
+Nicht-blockierende State-Machine-Skript-Laufzeit mit Dialogue-/Menu-/Input-/Pause-Zuständen, Audio-Bridge, Live-Lokalisierung und Snapshot-/Save-Hooks:
 * **Enum**: `Status { READY, WAITING_DIALOGUE, WAITING_MENU, WAITING_INPUT, PAUSING, ENDED }`
 * **Records & Interfaces**: `DialoguePrompt`, `ChoiceOption`, `MenuPrompt`, `InputPrompt`, `AudioBridge`, `AudioEvent`, `StackFrame`, `ExecutionSnapshot`.
 * **Konstruktoren**:
@@ -522,7 +550,7 @@ Nicht-blockierende State-Machine-Skript-Laufzeit mit Dialogue-/Menu-/Input-/Paus
 * **Getter & Hooks**:
   * `getStatus()`, `getActiveDialogue()`, `getActiveMenu()`, `getActiveInput()`, `getStateStore()`, `getPersistentAccess()`, `getSceneController()`, `getEngineApi()`, `getProjectAst()`, `getAudioEvents()`, `setAudioBridge(AudioBridge)`, `setLocalizationManager(LocalizationManager)`, `getLocalizationManager()`, `setCheckpointListener(Runnable)`, `getCompiledBlocks()`, `getCurrentLabel()`, `getStatementIndex()`, `isNvlMode()`, `getNvlLines()`, `getActiveVoicePath()`, `getPauseRemainingSeconds()`, `getWindowAction()`.
 
-### `ScriptSession` (M4)
+### `ScriptSession`
 High-Level-Sitzungskoordinator, der `ScriptRuntime` mit der 4-Tier-Persistenz (`SessionState`, `RevertableStateStore`, `PersistentState`, `PreferencesState`), `HistoryLog`, `SaveManager`, `LocalizationManager` sowie `AchievementManager`, `GalleryManager` und `EndingsManager` verbindet und automatisch im `EngineAPI`-Service-Locator registriert.
 * **Konstruktoren**:
   * `public ScriptSession(VJavaAst.ProjectAst project, EngineAPI engineApi) throws IOException`
@@ -537,11 +565,11 @@ High-Level-Sitzungskoordinator, der `ScriptRuntime` mit der 4-Tier-Persistenz (`
   * `quickSave() throws IOException`, `quickLoad() throws IOException`, `autoSave() throws IOException`
   * `loadFromSlot(String slotId) throws IOException`, `saveMetaState() throws IOException`
 * **Getter**:
-  * `getRuntime()`, `getStateStore()`, `getPersistentState()`, `getPreferencesState()`, `getSessionState()`, `getHistoryLog()`, `getSaveManager()`, `getLocalizationManager()`, `getAchievementManager()`, `getGalleryManager()`, `getEndingsManager()`, `getSceneController()`, `getEngineApi()`.
+  * `getRuntime()`, `getStateStore()`, `getPersistentState()`, `getPreferencesState()`, `getSessionState()`, `getHistoryLog()`, `getSaveManager()`, `getLocalizationManager()`, `getAchievementManager()`, `getGalleryManager()`, `getEndingsManager()`, `getSceneController()`, `getEngineApi()`, `getSaveMigrationService()`.
 
 ---
 
-## 8. Paket `de.swfdtf.state` (M3 + M4)
+## 8. Paket `de.swfdtf.state`
 
 ### `StateStore` & `SimpleStateStore`
 Vertrag (Binding `state`) und thread-sichere In-Memory-Basisimplementierung für Sitzungsvariablen und Rollback-Barrieren:
@@ -555,7 +583,7 @@ Vertrag (Binding `persistent`) und thread-sichere In-Memory-Basisimplementierung
 * **Variablen**: `set(String key, Object value)`, `get(String key)`, `getOrDefault(String key, Object defaultValue)`, `has(String key)`
 * **Read-Tracking & Freischaltungen**: `markLineRead(String)` / `isLineRead(String)`, `unlockCg(String)` / `isCgUnlocked(String)` / `getUnlockedCgs()`, `unlockTrack(String)` / `isTrackUnlocked(String)` / `getUnlockedTracks()`, `unlockEnding(String)` / `isEndingUnlocked(String)` / `getUnlockedEndings()`, `unlockAchievement(String)` / `isAchievementUnlocked(String)` / `getUnlockedAchievements()`.
 
-### `Revertable<S>`, `RevertableMap<K, V>`, `RevertableList<E>` & `RevertableStateStore` (M4)
+### `Revertable<S>`, `RevertableMap<K, V>`, `RevertableList<E>` & `RevertableStateStore`
 Deterministisches Rollback-/Roll-Forward-Subsystem mit Deep-Safe-Snapshot-Kloning und Checkpoint-Timeline:
 * **`Revertable<S>`**: `S captureState()`, `void restoreState(S snapshot)`.
 * **`RevertableMap<K, V>` (`extends AbstractMap<K, V> implements Revertable<Map<K, V>>`)**: Konstruktoren `RevertableMap()`, `RevertableMap(Map<? extends K, ? extends V>)`; `captureState()`, `restoreState(...)`; statische Helfer `cloneValue(Object)`, `deepEquals(Object, Object)`.
@@ -564,26 +592,26 @@ Deterministisches Rollback-/Roll-Forward-Subsystem mit Deep-Safe-Snapshot-Klonin
   * Record: `Checkpoint(long id, Map<String, Object> variablesSnapshot, Object runtimeSnapshot, String summary, boolean rollbackBarrierBefore)`.
   * Methoden: `setRuntimeHooks(Supplier<Object>, Consumer<Object>)`, `recordCheckpoint(String)`, `recordCheckpoint(Object, String)`, `canRollback()`, `rollback()`, `canRollForward()`, `rollForward()`, `jumpToCheckpoint(long)`, `getCurrentCheckpoint()`, `getCheckpoints()`, `getCursorIndex()`, `clearCheckpoints()` sowie alle `StateStore`-Methoden.
 
-### `SessionState`, `PersistentState` & `PreferencesState` (M4)
+### `SessionState`, `PersistentState` & `PreferencesState`
 Tier-1-, Tier-3- und Tier-4-Zustandscontainer:
 * **`SessionState`** (Tier 1): `updatePlaytime(double)`, `setFlag(String, boolean)`, `getFlag(String)` / `getFlag(String, boolean)`, `hasFlag(String)`, `removeFlag(String)`, `getSessionFlags()`, `getSessionStartTime()` / `setSessionStartTime(Instant)`, `getPlaytimeSeconds()` / `setPlaytimeSeconds(double)`, `getActiveSaveSlotId()` / `setActiveSaveSlotId(String)`, `getLastAutoSaveTime()` / `setLastAutoSaveTime(Instant)`, `markAutoSaved()`, `reset()`.
 * **`PersistentState`** (Tier 3, `implements PersistentAccess`): Konstante `FILE_NAME = "persistent.dat"`; `load(Path)`, `load(Path, ClassLoader)`, `save(Path)`, `getReadLines()`, `getDataSnapshot()`, `clear()` sowie alle `PersistentAccess`-Methoden.
-* **`PreferencesState`** (Tier 4): Konstante `FILE_NAME = "preferences.json"`; `load(Path)`, `save(Path)`, `normalizeDefaults()`; Getter/Setter für `masterVolume`, `musicVolume`, `soundVolume`, `voiceVolume`, `ambientVolume`, `textSpeedCps`, `autoForwardDelaySeconds`, `skipUnread`, `skipAfterChoices`, `fullscreen`, `renderMode`, `language`, `dialogueMode`, `selfVoicing`, `highContrastDyslexiaFont`, `uiTextScale`.
+* **`PreferencesState`** (Tier 4): Konstante `FILE_NAME = "preferences.json"`; `load(Path)`, `save(Path)`, `normalizeDefaults()`; Getter/Setter für `masterVolume`, `musicVolume`, `soundVolume`, `voiceVolume`, `ambientVolume`, `textSpeedCps`, `autoForwardDelaySeconds`, `skipUnread`, `skipAfterChoices`, `fullscreen`, `renderMode`, `language`, `dialogueMode`, `selfVoicing`, `highContrastDyslexiaFont`, `uiTextScale` und weitere Felder (vollständige Liste in [SAVE_SCHEMA.md](SAVE_SCHEMA.md)).
 
-### `HistoryLog`, `SaveValueCodec`, `SaveSlotData` & `SaveManager` (M4)
+### `HistoryLog`, `SaveValueCodec`, `SaveSlotData` & `SaveManager`
 Dialog-Backlog und atomares GZIP-JSON-Save/Load-System:
 * **`HistoryLog`**: Konstante `DEFAULT_MAX_ENTRIES = 500`; Record `HistoryEntry(long entryId, long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath, Instant timestamp)`; Konstruktoren `HistoryLog()`, `HistoryLog(int)`; Methoden `append(...)`, `getEntries()`, `getRecentEntries(int)`, `truncateAfterCheckpoint(long)`, `clear()`, `snapshot()`, `restore(List<HistoryEntry>)`, `size()`, `isEmpty()`, `getMaxEntries()`.
 * **`SaveValueCodec`**: Konstanten `KEY_VJAVA_CLASS = "__vjavaClass"`, `KEY_FIELDS = "fields"`, `KEY_KTYPE = "__ktype"`; Methoden `createGson(boolean prettyPrinting)`, `encode(Object)`, `encodeMap(Map<String, ?>)`, `decode(JsonElement, ClassLoader)`, `decodeMap(JsonObject, ClassLoader)`.
-* **`SaveSlotData`**: Record `(SaveMetadata metadata, Map<String, Object> variables, SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries)` mit `withMetadata(SaveMetadata)` sowie Sub-Records `SaveMetadata`, `SavedStackFrame`, `SavedScriptPosition`.
-* **`SaveManager`**: Konstanten `SAVE_EXTENSION = ".ksav"`, `QUICK_SAVE_SLOT = "quick"`, `AUTO_SAVE_PREFIX = "auto_"`, `DEFAULT_AUTO_SAVE_SLOTS = 3`; statische Helfer `encodeRgbaToPng(int, int, byte[])`, `encodeRgbaToPng(int, int, byte[], boolean)`, `slotIdForPage(int, int, int)`; Methoden `saveSlot(...)`, `loadSlot(...)`, `readSlotMetadata(String)`, `listPageSlots(int, int)`, `quickSave(SaveSlotData)`, `quickLoad(...)`, `autoSave(SaveSlotData)`, `deleteSlot(String)`, `slotExists(String)`, `getSavesDir()`, `getAutoSaveSlotCount()`.
+* **`SaveSlotData`**: Record `(SaveMetadata metadata, Map<String, Object> variables, SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SavedVoiceBookmark voiceBookmark, List<SavedMod> activeMods)` mit `withMetadata(SaveMetadata)` sowie Sub-Records `SaveMetadata`, `SavedStackFrame`, `SavedScriptPosition`, `SavedVoiceBookmark`, `SavedMod`. Dateiformat: [SAVE_SCHEMA.md](SAVE_SCHEMA.md).
+* **`SaveManager`**: Konstanten `SAVE_EXTENSION = ".ksav"`, `BACKUP_EXTENSION = ".bak"`, `QUICK_SAVE_SLOT = "quick"`, `AUTO_SAVE_PREFIX = "auto_"`, `DEFAULT_AUTO_SAVE_SLOTS = 3`; statische Helfer `encodeRgbaToPng(int, int, byte[])`, `encodeRgbaToPng(int, int, byte[], boolean)`, `slotIdForPage(int, int, int)`; Methoden `saveSlot(...)`, `loadSlot(...)`, `readSlotMetadata(String)`, `listPageSlots(int, int)`, `quickSave(SaveSlotData)`, `quickLoad(...)`, `autoSave(SaveSlotData)`, `deleteSlot(String)`, `slotExists(String)`, `getSavesDir()`, `getAutoSaveSlotCount()`.
 
-### `AchievementManager`, `GalleryManager` & `EndingsManager` (M4)
+### `AchievementManager`, `GalleryManager` & `EndingsManager`
 Meta-Progression auf Basis von `PersistentAccess`:
 * **`AchievementManager`**: Records `AchievementDef(String id, String title, String description, String iconPath, boolean hidden)` und `AchievementToast(AchievementDef achievement, Instant unlockedAt)`; Methoden `register(AchievementDef)`, `unlock(String)`, `isUnlocked(String)`, `pollToast()`, `getAllAchievements()`, `getUnlockedCount()`, `getTotalCount()`, `setOnUnlockListener(Consumer<AchievementToast>)`.
 * **`GalleryManager`**: Record `GalleryEntry(String id, String title, String category, String thumbnailPath, List<String> variationPaths, String description)`; Methoden `register(GalleryEntry)`, `unlock(String)`, `isUnlocked(String)`, `getAllEntries()`, `getUnlockedEntries()`, `getEntry(String)`, `getUnlockedCount()`, `getTotalCount()`.
 * **`EndingsManager`**: Record `EndingDef(String id, String title, String description, String branchLabel, String parentEndingId)`; Methoden `register(EndingDef)`, `unlock(String)`, `isUnlocked(String)`, `getAllEndings()`, `getEnding(String)`, `getChildEndings(String)`, `getCompletionPercentage()`, `getUnlockedCount()`, `getTotalCount()`.
 
-### `LocalizationManager` (M4)
+### `LocalizationManager`
 Live-Lokalisierung, `tl/<lang>/`-Asset-Auflösung und Template-Extraktion:
 * Konstruktoren: `LocalizationManager()`, `LocalizationManager(String defaultLanguage)`.
 * Methoden: `setLanguage(String)`, `getCurrentLanguage()`, `getDefaultLanguage()`, `addLanguageChangeListener(Consumer<String>)`, `removeLanguageChangeListener(Consumer<String>)`, `indexProject(VJavaAst.ProjectAst)`, `registerTranslation(String language, String keyOrOriginal, String translatedText)`, `translateDialogue(String lineId, String originalText)`, `translateUi(String key, String fallbackText)`, `resolveLocalizedAsset(Path projectRoot, String assetPath)`, `getAvailableLanguages()`, `extractTranslationTemplate(VJavaAst.ProjectAst project, String targetLanguage)`.
@@ -591,7 +619,7 @@ Live-Lokalisierung, `tl/<lang>/`-Asset-Auflösung und Template-Extraktion:
 
 ---
 
-## 9. Paket `de.swfdtf.audio` (M5)
+## 9. Paket `de.swfdtf.audio`
 
 ### `AudioDsp`
 DSP-Helferklasse für Biquad-IIR-Filter, RMS-Messung, logarithmische Spektrumbänder und Goertzel-Frequenzanalyse:
@@ -639,7 +667,7 @@ Nicht-blockierender Self-Voicing-TTS-Dienst auf einem Java-21-Virtual-Thread mit
 
 ---
 
-## 10. Paket `de.swfdtf.ui` (M6)
+## 10. Paket `de.swfdtf.ui`
 
 ### Kern, Dark-Slate-Theme & Screen-Stack
 * **`ThemePalette`**: Kanonische Dark-Slate-Hexkonstanten (`CANVAS_BG = "#0d0e15"`, `PANEL_SURFACE = "#161822"`, `PANEL_GLASS = "#161822d9"`, `ELEVATED = "#1f2232"`, `BORDER = "#2e334a"`, `ACCENT_IDLE = "#388bfd"`, `ACCENT_HOVER = "#58a6ff"`, `ACTIVE_SELECTED = "#f0883e"`, `DISABLED = "#8b949e7f"`, `TEXT_PRIMARY = "#f0f6fc"`, `TEXT_MUTED = "#8b949e"`, `SUCCESS = "#3fb950"`, `WARNING = "#d29922"`, `ERROR = "#f85149"`) sowie `straightRgba(String)` und `premultipliedRgba(String, float)`.
@@ -694,12 +722,13 @@ Nicht-blockierender Self-Voicing-TTS-Dienst auf einem Java-21-Virtual-Thread mit
 
 ---
 
-## 11. Paket `de.swfdtf.tools` (M7)
+## 11. Paket `de.swfdtf.tools`
 
 ### `ProjectTemplateGenerator`
 Erzeugt vollständige, Lint-saubere Starterprojekte inklusive prozeduraler PNG-/WAV-Assets (ohne `java.awt`).
 * `public static Path generate(Path targetDir) throws IOException`
 * `public static Path generate(Path targetDir, String title, String renderMode) throws IOException`
+* `TemplateType`: `FULL_DEMO`, `STARTER`, `MINIMAL`, `ACTION_ADVENTURE_2D`, `HYBRID_3D_EXPLORATION`, `HYBRID_3D_MYSTERY`, `NVL_LITERARY`, `TUTORIAL_5_MIN`, `SANDBOX_2D_LAB`, `TOP_DOWN_RPG`
 
 ### `VJavaLinter`
 Statischer Analyzer und Java-21-Compiler-Validator für KAGAYAKI-`.vjava`-Projekte:
@@ -712,7 +741,7 @@ Statischer Analyzer und Java-21-Compiler-Validator für KAGAYAKI-`.vjava`-Projek
   * `public static LintReport lint(VJavaAst.ProjectAst project)`
 
 ### `VpakArchiver`
-Binärer `.vpak`-Packer und -Reader (`MAGIC = "VPAK"`, `FORMAT_VERSION = 1`) mit Deflate-Kompression und CRC32-Prüfung:
+Binärer `.vpak`-Packer und -Reader (`MAGIC = "VPAK"`, `FORMAT_VERSION` 1 bzw. 2 mit AES-CTR-Verschlüsselung) mit Deflate-Kompression und CRC32-Prüfung:
 * **Record**: `public record VpakEntryInfo(String path, long uncompressedSize, long compressedSize, long crc32)`
 * **Statische Methoden**: `pack(Path projectDir, Path outputVpak) throws IOException`, `open(Path vpakFile) throws IOException`
 * **`VpakArchive` (`implements AutoCloseable`)**: `listEntries()`, `contains(String path)`, `readEntry(String path) throws IOException`, `extractAll(Path targetDir) throws IOException`, `close()`.
@@ -749,12 +778,483 @@ Dual-Window-Studio-Controller für Fenster A:
 
 ---
 
-## 12. Erweiterte APIs (Waves P1–P3 & P0-Final)
+## 12. Erweiterungen der Kernpakete
 
-Die vollständigen Methodensignaturen aller nach M7 ergänzten Subsysteme sind direkt in den jeweiligen `AGENT_CONTEXT.md`-Dokumenten gepflegt:
-* **`de.swfdtf.graphics`**: `RenderPipeline3D`, `Advanced3DRenderingServices`, `Scene3DAnimationAndPhysicsServices`, `ObjectMotionController`, `GridPathfinder2D`, `Skeletal2DAdapter`, `WeatherOverlayController`, `ColorBlindnessFilter`, `CameraDirectorPresets`, `ScreenshotCaptureService`, `CinematicLetterboxController` ([graphics/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/graphics/AGENT_CONTEXT.md)).
-* **`de.swfdtf.parser`**: `CompiledScriptBundle`, `ScriptRuntime.hotSwapProject`, `VJavaDslReferenceGenerator`, `AstJsonSerializer`, `TextMateGrammarGenerator`, `ScriptDebugger`, `ScriptCoverageTracker`, `VJavaReplEvaluator`, `HotReloadWatcher`, `MacroRegistry`, `VariableWatchpointManager` ([parser/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/parser/AGENT_CONTEXT.md)).
-* **`de.swfdtf.state`**: `CloudSyncManifest`, `SaveMigrationService`, `ChapterRegistry`, `CodexGlossaryManager`, `RelationshipAffinityTracker`, `AutoReadController`, `SkipModeController`, `SaveVerificationServices` ([state/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/state/AGENT_CONTEXT.md)).
-* **`de.swfdtf.audio`**: `AudioEngine` 3D-Listener-Sync (`Camera3DAudioListenerBridge`), `AudioDuckingController`, `AmbientCrossfadeMixer`, `ClosedCaptionQueue`, `AudioCueRegistry`, `VoicePlaybackBookmark` ([audio/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/audio/AGENT_CONTEXT.md)).
-* **`de.swfdtf.ui`**: `WrapBox`, `SegmentedControl`, `ContextMenuOverlay`, `CreditsScreen`, `SplashScreen`, `ChapterBannerOverlay`, `ProgressSpinnerModal`, `UiPolishAndServices` ([ui/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/ui/AGENT_CONTEXT.md)).
-* **`de.swfdtf.tools`**: `StudioWorkspaceState` (`~/.kagayaki/studio.json`), `StudioUndockedWindowManager`, `DialogScriptGitDiffService`, `DialogPacingLinter`, `VisualNodeGraphEditor`, `Studio3DInspectorService`, `LocalizationToolingServices`, `GameVfsAndModServices`, `PackagingAndDistributionServices`, `TemplateEcosystemServices`, `QualityAssuranceAndReleaseServices` ([tools/AGENT_CONTEXT.md](../src/main/java/de/swfdtf/tools/AGENT_CONTEXT.md)).
+### Erweiterungen in `de.swfdtf.core`
+
+Laufzeit-Infrastruktur: Nebenläufigkeit, Zeit, Plattform-Abstraktion, Eingabe und Plugins.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `StartupConfig` | Konfiguration des Startbildschirms | — | eingebaut |
+| `StartupOverlay` | Startbildschirm über Studio und Spiel | — | eingebaut |
+| `TouchGestureRecognizer` | Erkennt Touch-Gesten | — | eingebaut |
+| `SafeAreaProvider` | Sichere Bildschirmränder, u. a. für die Studio-Vorschau | — | eingebaut |
+| `InputLatencyTracker` | Misst die Eingabelatenz | — | eingebaut |
+| `JobSystem` | Work-Stealing-Job-System für kurze Frame-Jobs | `submit`, `execute` | Bibliothek |
+| `FrameClock` | Deterministische Logik-Uhr, unabhängig von der Bildrate | `advance`, `alpha`, `reset` | Bibliothek |
+| `FrameProfiler` | Allokationsfreie Profiler-Marker mit JFR-Export | `beginFrame`, `begin`, `end`, `endFrame` | Bibliothek |
+| `EngineKernel` | Subsysteme mit Abhängigkeiten geordnet starten und stoppen | `register`, `start`, `stop` | Bibliothek |
+| `VirtualFileSystem` | Dateizugriff über `res://`, `user://`, `cache://` | `mount`, `unmount`, `exists` | Bibliothek |
+| `RenderDevice` | Schnittstelle zwischen Engine-Code und Grafik-API | — | Werkzeug |
+| `InputActionStack` | Aktions-Sets und Ebenen über Tastatur, Maus und Gamepad | `pushSet` | Bibliothek |
+| `InputReplayStream` | Aufzeichnung von Eingaben, Entscheidungen und Zufallswerten | `recordInput`, `recordChoice`, `recordRandom` | Bibliothek |
+| `PluginModuleLayerLoader` | Lädt Plugins isoliert und prüft ihre Berechtigungen | `load`, `loadAll` | Bibliothek |
+| `RuntimeWatchdog` | Erkennt hängende Threads | `registerThread`, `heartbeat`, `start` | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.parser`
+
+Die getypte vJava-Kernsprache (Module, Funktionen, Records, Coroutinen) sowie Werkzeuge rund um Skripte.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `ScriptDebugger` | Haltepunkte und Schrittbetrieb | — | eingebaut |
+| `HotReloadWatcher` | Überwacht Skriptänderungen | — | eingebaut |
+| `ScriptCoverageTracker` | Erfasst ausgeführte Zeilen | — | eingebaut |
+| `VariableWatchpointManager` | Beobachtet Variablen | — | eingebaut |
+| `MacroRegistry` | Blockmakros | — | eingebaut |
+| `CompiledScriptBundle` | Vorkompilierte Skripte für `.vpak` | — | eingebaut |
+| `AstJsonSerializer` | Syntaxbaum als JSON | — | eingebaut |
+| `VJavaDslReferenceGenerator` | Erzeugt eine Sprachreferenz | — | Bibliothek |
+| `TextMateGrammarGenerator` | Erzeugt eine TextMate-Grammatik | — | Bibliothek |
+| `VJavaReplEvaluator` | Auswertung einzelner Eingaben | — | Bibliothek |
+| `VJavaCoreParser` | Parser der Kernsprache | `parse`, `parseScriptFile` | eingebaut |
+| `VJavaTypeChecker` | Typprüfung mit lokaler Typinferenz, genutzt vom Linter | `check`, `checkSource` | eingebaut |
+| `VJavaModuleSystem` | Importe und Sichtbarkeit zwischen Modulen | `link` | eingebaut |
+| `VJavaCoreInterpreter` | Führt typgeprüfte Module aus | `fromSource`, `call`, `invoke` | Bibliothek |
+| `CoroutineScheduler` | Deterministischer Scheduler für `async def` | `spawn`, `update`, `capture`, `restore` | Bibliothek |
+| `VJavaBytecodeEmitter` | Übersetzt die skalare Teilsprache in JVM-Bytecode | `emit`, `verify` | Werkzeug |
+| `VJavaCstParser` | Verlustfreier, fehlertoleranter Syntaxbaum mit inkrementellem Reparsing | `parse`, `reparse` | Werkzeug |
+| `DialogueMarkupParser` | Inline-Tags in Dialogtexten | `parse` | Werkzeug |
+| `IcuMessageCompiler` | ICU-MessageFormat mit Pluralregeln | — | eingebaut |
+| `InkJsonTranspiler` | Ink-Geschichten (`.ink.json`) nach `.vjava` | `transpile` | Bibliothek |
+| `YarnImporter` | Yarn-Spinner-Skripte nach `.vjava` | `importYarn` | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.graphics`
+
+Render-Graphen, Vulkan-Backend, Animation, 2D/3D-Welt und Typografie. Die Spielschleife rendert über `RenderPipeline2D` bzw. im 3D-Modus über `RenderPipeline3DStub`.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `ObjectMotionController` | Bewegung, WASD, Physik und Kollision der Sprites | — | eingebaut |
+| `ColorBlindnessFilter` | Farbfilter für Farbfehlsichtigkeit | — | eingebaut |
+| `CinematicLetterboxController` | Kinobalken | — | eingebaut |
+| `ScreenshotCaptureService` | Bildschirmfotos | — | eingebaut |
+| `RenderPipeline3D` | 3D-Pipeline (der 3D-Modus der Anwendung nutzt derzeit `RenderPipeline3DStub`) | — | Bibliothek |
+| `Advanced3DRenderingServices` | IBL, SSAO, Tiefenschärfe und weitere 3D-Effekte | — | Bibliothek |
+| `Scene3DAnimationAndPhysicsServices` | 3D-Skinning, Instancing, Partikel und 3D-Hörer | — | Bibliothek |
+| `GridPathfinder2D` | A*-Wegsuche auf Gittern | — | Bibliothek |
+| `Skeletal2DAdapter` | 2D-Skelettanimation | — | Bibliothek |
+| `WeatherOverlayController` | Wettereffekte | — | Bibliothek |
+| `CameraDirectorPresets` | Vorgefertigte Kameraeinstellungen | — | Bibliothek |
+| `FrameGraph2D` | Deklarativer Render-Graph für 2D-Pässe | `createTexture`, `addPass` | Bibliothek |
+| `FrameGraph3D` | Deklarativer Render-Graph für 3D-Pässe | `addPass`, `compile` | Bibliothek |
+| `VulkanRenderDevice` | Vulkan-1.3-Variante von `RenderDevice` | `submit` | Bibliothek |
+| `Deferred2DRenderer` | 2D-Deferred-Beleuchtung mit G-Buffer | — | Bibliothek |
+| `RadianceCascadesGI` | Globale 2D-Beleuchtung | `cascadeCount` | Bibliothek |
+| `ClusteredForwardPlus` | Lichtgitter für viele 3D-Lichter | `clusterOf`, `clearLights` | Bibliothek |
+| `PostFxComposer` | Ketten eigener Post-Processing-Effekte | `addPass`, `removePass` | Bibliothek |
+| `ShaderGraphCompiler` | Shader-Graph nach GLSL/SPIR-V | `compile`, `toSpirv` | Bibliothek |
+| `CameraBrain` | Virtuelle Kameras mit Prioritäten und Überblendung | `register`, `update`, `output` | Bibliothek |
+| `AnimGraphRuntime` | Animationsgraph je Figur | `addCharacter`, `setParameter` | Bibliothek |
+| `GltfImporter` | Import von `.gltf`/`.glb` | `load` | Bibliothek |
+| `NavMesh2D` | 2D-Navigationsnetz mit Pfadglättung | `findPath`, `findTriangle` | Bibliothek |
+| `TilemapChunkMeshBaker` | Meshes für Tilemap-Blöcke | `bake` | Bibliothek |
+| `MsdfFontRenderer` | Scharf skalierbare Schrift | `draw` | Bibliothek |
+| `OpenTypeShaper` | Textsatz (Shaping) in reinem Java | `shape` | Bibliothek |
+| `UnicodeBidiAlgorithm` | Rechts-nach-links-Text nach UAX #9 | `resolve`, `reorderLine` | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.audio`
+
+Ducking und Untertitel sind in `AudioEngine` eingebaut; die Bausteine für DSP-Graph, adaptive Musik, Raumklang und Sprachaufnahme noch nicht.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `AudioDuckingController` | Senkt Musik bei Sprache ab | — | eingebaut |
+| `AmbientCrossfadeMixer` | Überblendet Umgebungsklänge | — | eingebaut |
+| `ClosedCaptionQueue` | Untertitel für Geräusche | — | eingebaut |
+| `AudioCueRegistry` | Benannte Audio-Hinweise | — | eingebaut |
+| `VoicePlaybackBookmark` | Merkt die Position einer Sprachaufnahme | — | eingebaut |
+| `AudioGraphCompiler` | Modularer DSP-Graph | `addNode`, `connect`, `setOutput`, `compile` | Bibliothek |
+| `AudioBusMatrix` | Bus-Hierarchie mit Mix-Snapshots | `addBus`, `registerSnapshot`, `applySnapshot` | Bibliothek |
+| `StemClock` | Samplegenaue Uhr für Musikspuren | `addStem`, `update` | Bibliothek |
+| `MusicTransitionScheduler` | Taktgenaue Musikübergänge | `start` | Bibliothek |
+| `ConvolutionReverb` | Faltungshall aus WAV-Impulsantworten | `fromWav`, `processStereo` | Bibliothek |
+| `BinauralRenderer` | Kopfhörer-Raumklang mit HRIRs | `render` | Bibliothek |
+| `AudioOcclusionPipeline` | Verdeckung durch Geometrie | `addBox`, `addMesh`, `evaluate` | Bibliothek |
+| `SmfSequencer` | Wiedergabe von MIDI-Dateien | `seek`, `setPlaying` | Bibliothek |
+| `PolyBlepSynth` | Polyphoner Synthesizer | `noteOn`, `noteOff` | Bibliothek |
+| `LoudnessMeter` | Lautheit nach ITU-R BS.1770 / EBU R 128 | `momentaryLufs`, `shortTermLufs` | Bibliothek |
+| `CapturePipeline` | Mikrofonaufnahme mit Echounterdrückung | `feedReference`, `process` | Bibliothek |
+| `VoiceJitterBuffer` | Puffer für Sprach-Chat | `push`, `pull` | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.math`
+
+Deterministische Mathematik für Physik, Prozedurales und Netzwerk.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `Vec3` | 3D-Vektor mit doppelter Genauigkeit | `add`, `sub`, `dot`, `cross` | Bibliothek |
+| `Quat` | Einheitsquaternion | `fromAxisAngle`, `mul`, `normalize` | Bibliothek |
+| `Mat3` | 3×3-Matrix für Trägheit und Rotation | `mul`, `transpose` | Bibliothek |
+| `Fixed64` | Festkommazahl Q32.32 | `fromDouble`, `toDouble`, `mul`, `sqrt` | Bibliothek |
+| `Pcg32` | Seed-basierter Zufallsgenerator | `nextInt`, `nextFloat` | Bibliothek |
+| `CentripetalSpline2D` | Catmull-Rom- und Hermite-Splines | `catmullRom`, `hermite`, `point` | Bibliothek |
+| `SdfScene2D` | 2D-Distanzfelder mit Boolean-Operationen | `distance`, `smoothMin` | Bibliothek |
+| `SpatialHashGrid2D` | Bereichsabfragen ohne Allokation | `insert`, `query`, `clear` | Bibliothek |
+| `PoissonDiscSampler` | Gleichmäßige Zufallsverteilung | `sample2D`, `sample3D` | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.state`
+
+Unveränderlicher Zustand, verzweigte Spielstände, Quests und Replikation.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `ChapterRegistry` | Freischaltbare Kapitel | — | eingebaut |
+| `CodexGlossaryManager` | Codex- und Glossareinträge | — | eingebaut |
+| `RelationshipAffinityTracker` | Beziehungswerte der Figuren | — | eingebaut |
+| `SaveMigrationService` | Migrationsschritte für Spielstände | `registerStep`, `migrateToLatest` | eingebaut |
+| `CloudSyncManifest` | Manifest für Cloud-Abgleich | — | Bibliothek |
+| `AutoReadController` | Eigenständige Auto-Modus-Logik | — | Bibliothek |
+| `SkipModeController` | Eigenständige Skip-Logik | — | Bibliothek |
+| `PersistentStateTrie` | Unveränderliche Map mit Structural Sharing | `put`, `remove`, `get` | Bibliothek |
+| `MerkleTimelineDag` | Verzweigte, inhaltsadressierte Spielstandhistorie | `commit`, `node` | Bibliothek |
+| `ThreeWayMergeEngine` | Zusammenführen von Spielständen zweier Geräte | `merge` | Bibliothek |
+| `SignalGraph` | Reaktive Abhängigkeiten | `signal`, `computed`, `batch` | Bibliothek |
+| `WriteAheadSaveLog` | Journal vor dem Schreiben des Checkpoints | `open`, `append`, `replay` | Bibliothek |
+| `StreamingSaveWriter` | Segmentierte Spielstände | `write` | Bibliothek |
+| `CrossSaveCipher` | Verschlüsselte geräteübergreifende Spielstände | `seal`, `open` | Bibliothek |
+| `QuestGraph` | Quests als gerichteter azyklischer Graph | `builder`, `parse`, `node` | Bibliothek |
+| `SnapshotReplicator` | Zustandsabgleich mit Delta-Kompression | — | Bibliothek |
+| `PredictionReconciler` | Client-Vorhersage mit Server-Abgleich | `predict`, `reconcile` | Bibliothek |
+| `IcuMessageFormatter` | Plural- und Auswahlformen in Texten | `format` | eingebaut |
+
+### Erweiterungen in `de.swfdtf.ui`
+
+Zusätzliche Screens, Layouts und Editor-Widgets.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `ClosedCaptionOverlayScreen` | Einblendung der Geräusch-Untertitel | — | eingebaut |
+| `RelationshipOverviewScreen` | Beziehungsübersicht | — | eingebaut |
+| `AccessibilityInspectorScreen` | Barrierefreiheits-Inspektor im Studio | — | eingebaut |
+| `ToggleSwitch` | Umschalter | — | eingebaut |
+| `Checkbox` | Kontrollkästchen | — | eingebaut |
+| `CodexScreen` | Codex/Glossar im Spiel | `refreshEntries`, `openEntry` | eingebaut |
+| `ChapterSelectScreen` | Kapitelauswahl | `refreshChapters` | eingebaut |
+| `QuoteBookScreen` | Gemerkte Dialogzeilen | `refreshQuotes` | eingebaut |
+| `FlexBox` | Flexbox-Layout | `itemStyle`, `layout` | eingebaut |
+| `SelectBox` | Auswahlliste | `setOptions`, `setSelectedOption` | eingebaut |
+| `WrapBox` | Umbrechendes Layout | — | Bibliothek |
+| `SegmentedControl` | Segmentierte Auswahl | — | Bibliothek |
+| `ContextMenuOverlay` | Kontextmenü | — | Bibliothek |
+| `CreditsScreen` | Abspann | — | Bibliothek |
+| `SplashScreen` | Startlogo | — | Bibliothek |
+| `ChapterBannerOverlay` | Kapiteltitel-Einblendung | — | Bibliothek |
+| `ProgressSpinnerModal` | Fortschrittsdialog | — | Bibliothek |
+| `GridBox` | Rasterlayout | `setCols`, `setSpacing` | eingebaut |
+| `VirtualScrollView` | Virtualisierte Liste für sehr viele Zeilen | `notifyDataChanged`, `scrollBy` | Bibliothek |
+| `TabPanel` | Registerkarten | `addTab`, `selectTab`, `cycleTab` | eingebaut |
+| `AnchorLayout` | Verankerung innerhalb der Safe-Zone | `add`, `setSafeZone` | Bibliothek |
+| `ModMenuScreen` | Mods aktivieren und Konflikte anzeigen | `refresh` | Bibliothek |
+| `DockWorkspace` | Andockbare Panels | `register`, `dock` | Bibliothek |
+| `RichCodeTextArea` | Mehrzeiliges Code-Eingabefeld | `setText`, `getText`, `setWordWrap` | Bibliothek |
+| `SceneTimeline` | Zeitspuren mit Keyframes | `addTrack`, `addMarker` | Bibliothek |
+| `BezierCurveEditor` | Kurven-Editor | `select`, `setHermite` | Bibliothek |
+| `QuestJournalPanel` | Quest-Journal | `showCategory` | Bibliothek |
+| `UiPolishAndServices` | Gesammelte Oberflächen-Hilfsdienste | — | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.tools`
+
+Studio-Werkzeuge, Kommandozeile, Import und Packaging. `StudioCliRunner` kennt die Befehle `lint`, `preflight`, `flow-graph`, `standalone-build`, `release-check`, `html-report`, `story-lint`, `perf-budget`, `mod-sdk` und `port`. Viele neuere Editor-Werkzeuge sind noch nicht in `StudioWindowController` eingebaut.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `StartupScreen` | Startbildschirm für Studio und Standalone | — | eingebaut |
+| `StartupConfigLoader` | Liest die Startbildschirm-Konfiguration des Projekts | `install` | eingebaut |
+| `ExportPreFlightChecker` | Prüfungen vor dem Export | — | eingebaut |
+| `AdbDeployTask` | Ausführen auf einem Android-Gerät | `fromProject`, `run` | eingebaut |
+| `VJavaLinterAutoFixer` | Automatische Lint-Korrekturen | — | eingebaut |
+| `ProjectSearchService` | Projektweite Suche | — | eingebaut |
+| `AutomatedPlaythroughRunner` | Automatische Durchläufe | — | eingebaut |
+| `StudioWorkspaceState` | Gespeicherter Studio-Zustand | — | eingebaut |
+| `StudioUndockedWindowManager` | Abgedockte Studio-Fenster | — | eingebaut |
+| `DialogPacingLinter` | Prüft das Dialogtempo | — | eingebaut |
+| `VisualNodeGraphEditor` | Knotengraph der Geschichte | — | Bibliothek |
+| `DialogScriptGitDiffService` | Dialogvergleich mit Git-`HEAD` | — | Bibliothek |
+| `Studio3DInspectorService` | 3D-Inspektor | — | Bibliothek |
+| `LocalizationToolingServices` | Werkzeuge für Übersetzungen | — | Bibliothek |
+| `GameVfsAndModServices` | Virtuelles Dateisystem und Mods | — | Bibliothek |
+| `PackagingAndDistributionServices` | Packaging und Auslieferung | — | Bibliothek |
+| `TemplateEcosystemServices` | Vorlagenverwaltung | — | Bibliothek |
+| `QualityAssuranceAndReleaseServices` | Qualitäts- und Release-Prüfungen | — | Bibliothek |
+| `StudioCommandPalette` | Befehlspalette des Studios (`Ctrl+Shift+P`) | `register`, `search`, `executeById` | eingebaut |
+| `IrExplorerView` | Zwischencode vor und nach Optimierungsschritten | `selectPass`, `selectFunction` | eingebaut |
+| `TestRunMatrixPanel` | Ergebnisse von Playthroughs und Tests | `runPlaythroughs`, `runJUnit` | eingebaut |
+| `AssetMetadataInspector` | Metadaten von Projektassets | `inspectAsset`, `inspectAll` | eingebaut |
+| `StudioCliRunner` | Studio-Prüfungen für CI | `run` | Werkzeug |
+| `VJavaDocGenerator` | HTML-Dokumentation aus `///`-Kommentaren | `generate` | Bibliothek |
+| `TargetBuildPlanner` | Build-Plan je Zielplattform | `plan`, `writePlan` | Werkzeug |
+| `VJavaScriptFormatter` | Formatter für `.vjava` | `format`, `formatFile` | eingebaut |
+| `RenPyImporter` | Ren'Py-Projekte konvertieren | `convertProject` | Bibliothek |
+| `TwineImporter` | Twine-Geschichten importieren | `importStory` | Bibliothek |
+| `FrameCaptureInspector` | Draw-Calls und Attachments eines Frames | `capture` | Bibliothek |
+| `VpakV3Writer` | `.vpak`-Container im Format 3 (Zstd-Frames) | `addEntry`, `close` | Bibliothek |
+| `AnimGraphEditor` | Knoteneditor für Animationsgraphen | `select` | Bibliothek |
+| `ParticleEditorPanel` | Modell des Partikel-Editors | `addModule`, `removeModule`, `setParam` | Bibliothek |
+| `StoryReachabilityAnalyzer` | Unerreichbare Szenen und Sackgassen | `analyze` | Werkzeug |
+| `SecretScanner` | Sucht Schlüssel und Tokens in Dateien | `scan` | Bibliothek |
+
+### Erweiterungen in `de.swfdtf.git`
+
+Git ohne externe `git`-Installation und die Bausteine eines Git-Panels. Die Panels sind noch nicht ins Studio eingebaut.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `GitRepositoryService` | Git-Kern in reinem Java | — | Bibliothek |
+| `GitDiffViewer` | Seiten- und Zeilenvergleich | `compare`, `compareAsync` | Bibliothek |
+| `GitHunkStager` | Einzelne Hunks und Zeilen vormerken | `unstagedHunks`, `stageHunk`, `stageLines` | Bibliothek |
+| `GitMergeConflictEditor` | Drei-Wege-Konfliktauflösung | `fromVersions`, `fromMarkers`, `acceptLeft` | Bibliothek |
+| `GitBlame` | Herkunft jeder Zeile | `blame` | Bibliothek |
+| `GitBisector` | Binäre Regressionssuche | `find` | Bibliothek |
+| `CommitMessageValidator` | Prüft Commit-Nachrichten | `validate`, `suggestScopes` | Bibliothek |
+
+---
+
+## 13. Eigenständige Subsysteme
+
+### Paket `de.swfdtf.core.api`
+
+Die stabile Oberfläche für isoliert geladene Plugins. Plugins sehen ausschließlich dieses Paket.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `IsolatedPlugin` | Einstiegspunkt eines Plugins | `start`, `invoke`, `stop` | Bibliothek |
+| `PluginContext` | Host-Kontext mit gewährten Berechtigungen | `service`, `log`, `pluginId` | Bibliothek |
+| `PluginCapability` | Berechtigungen (`fs.read`, `fs.write`, `net.http`, `audio.capture`, `ffi.native`, `net.raw`) | `id`, `fromId` | Bibliothek |
+| `PluginFileService` | Dateizugriff mit Berechtigungsprüfung | `read`, `write` | Bibliothek |
+| `PluginEventBus` | Ereignisse zwischen Plugins | `publish`, `subscribe` | Bibliothek |
+
+### Paket `de.swfdtf.platform`
+
+Plattformdienste für Desktop, Web, Android und iOS. Die Desktop-Integrationen (Logdatei, Dateidialoge, Beenden mit Rückfrage, Start unter macOS) sind eingebaut; die Backends für andere Plattformen sind Referenz-Implementierungen ohne native Anbindung.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `DesktopIntegrations` | Logdatei, Systemschrift und Overlay-Erkennung | `install`, `close` | eingebaut |
+| `FileDialogs` | Passenden Dateidialog wählen | `forCurrentProcess` | eingebaut |
+| `QuitCoordinator` | Beenden mit Speicherabfrage | `requestQuit` | eingebaut |
+| `MacOsMainThreadRelauncher` | Neustart mit `-XstartOnFirstThread` | `relaunchIfNeeded` | eingebaut |
+| `PlatformServices` | Schnittstelle aller Plattformdienste | — | Bibliothek |
+| `PlatformServicesRegistry` | Registrierte Plattformen | `detect`, `register`, `create` | Bibliothek |
+| `PlatformCapabilities` | Fähigkeiten der Laufzeitumgebung | `probe`, `supports` | Bibliothek |
+| `RenderBackendSelector` | Wahl zwischen OpenGL und Vulkan | `select` | Bibliothek |
+| `UserDirs` | Ordner für Spielstände, Konfiguration, Cache | `resolve`, `saveDir` | Bibliothek |
+| `CloudSaveProvider` | Spielstände mit einem Cloud-Backend abgleichen | `sync` | Bibliothek |
+| `DeviceProfileSelector` | Geräteprofil, z. B. Steam Deck | `detectCurrent`, `isSteamDeck` | Bibliothek |
+| `ResumableRangeDownloader` | Fortsetzbare Downloads | `head`, `download` | Bibliothek |
+
+### Paket `de.swfdtf.assets`
+
+Asset-Datenbank mit stabilen IDs (`.vmeta`-Dateien) und inkrementeller Importpipeline.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `AssetGuidIndex` | Stabile GUIDs, auch nach Umbenennen | `scan`, `moveAsset`, `guidOf`, `pathOf` | Bibliothek |
+| `ImportDatabase` | Transaktionale Datenbank unter `.kagayaki/import.db` | `open`, `begin`, `compact` | Bibliothek |
+| `AssetImporter` | Vertrag für deterministische Importer | `importAsset` | Werkzeug |
+| `AssetImportPipeline` | Inkrementeller Import | `registerImporter`, `importAll`, `reimportChanged` | Bibliothek |
+| `AssetDependencyGraph` | Abhängigkeiten zwischen Quellen und Ergebnissen | `addNode`, `addEdge` | Bibliothek |
+| `AssetCache` | Referenzgezähltes asynchrones Laden | `acquire` | Bibliothek |
+| `AssetIoScheduler` | Priorisierte Lesezugriffe | `submitRead`, `submit`, `close` | Bibliothek |
+| `DebouncedReimporter` | Reimport bei Dateiänderungen | `start`, `close` | Bibliothek |
+| `TiledMapImporter` | Tiled-Karten (TMX/TMJ) | `importAsset` | Bibliothek |
+| `AudioImporter` | Audio mit Lautheitsnormalisierung | `importAsset`, `normalize` | Bibliothek |
+
+### Paket `de.swfdtf.ecs`
+
+Entity-Component-System mit Off-Heap-Speicher und parallelen Systemen. Die Spiel-Laufzeit nutzt weiterhin den `SceneGraph`.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `EcsWorld` | Welt mit Entities und Komponenten | `component`, `relation` | Bibliothek |
+| `EntityHandle` | 64-Bit-Handle mit Generation | `pack`, `index`, `generation` | Bibliothek |
+| `SystemScheduler` | Parallele Ausführung nach Lese-/Schreibkonflikten | `add`, `runAfter`, `build` | Bibliothek |
+| `EcsQuery` | Kompilierte Abfrage mit Änderungsfilter | `forEachChunk` | Bibliothek |
+| `CommandBuffer` | Verzögerte Strukturänderungen | `spawn`, `despawn`, `addComponent` | Bibliothek |
+| `PhasePipeline` | Feste Systemphasen | `add`, `runAfter`, `run` | Bibliothek |
+| `Prefab` | Vorlagen für Entity-Gruppen | `capture`, `instantiate` | Bibliothek |
+| `EventStream` | Typisierte Ereignisse je Frame | `send`, `tick`, `update` | Bibliothek |
+
+### Paket `de.swfdtf.physics`
+
+Deterministische 2D- und 3D-Physik. Die `.vjava`-Physikanweisungen der Spiel-Laufzeit verwenden diesen Kern noch nicht.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `PhysicsWorld` | 3D-Starrkörperwelt | `setSolverMode`, `setLayerMatrix`, `setPairFilter` | Bibliothek |
+| `PhysicsWorld2D` | Eigener 2D-Pfad | `createCircle`, `createBox`, `setGravity` | Bibliothek |
+| `RigidBody` | Starrkörper | `id`, `shape`, `setCcdMode` | Bibliothek |
+| `FixedStepLoop` | Feste Zeitschritte mit Interpolation | `advance`, `alpha` | Bibliothek |
+| `SceneQuery` | Raycasts und Sweeps | `raycastFirst`, `sphereCast`, `boxCast` | Bibliothek |
+| `CharacterController` | Kinematische Figurensteuerung | `setPosition`, `setMaxSlopeAngle` | Bibliothek |
+| `TriggerSystem` | Enter/Stay/Exit für Trigger | `update` | Bibliothek |
+| `Joint` | Basis aller Gelenke | `bodyA`, `bodyB` | Bibliothek |
+| `PhysicsBodyCompiler` | Physik-Annotationen in Körper übersetzen | `lower`, `compile` | Bibliothek |
+
+### Paket `de.swfdtf.world`
+
+Offene Welten: Navigation, Streaming, Tilemaps, Portale und prozedurale Erzeugung.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `NavMeshBuilder` | NavMesh aus Dreiecksgeometrie | `build` | Bibliothek |
+| `NavMeshQuery` | Pfadsuche auf dem NavMesh | `findPath`, `findPolygon` | Bibliothek |
+| `HpaStarPathfinder` | Hierarchische Pfadsuche auf Gittern | `findPath` | Bibliothek |
+| `WorldPartitionGrid` | Zellraster für große Welten | `cell`, `cellAt` | Bibliothek |
+| `WorldStreamingScheduler` | Asynchrones Nachladen | `update` | Bibliothek |
+| `OriginShiftManager` | Verschiebt den Weltursprung | `register`, `update`, `shiftTo` | Bibliothek |
+| `TileLayerStack` | Tilemap-Ebenen | `addLayer`, `layer`, `topLayerAt` | Bibliothek |
+| `PortalGraph` | Innen-/Außenräume mit Portalen | `addSpace`, `link`, `spawn` | Bibliothek |
+| `WfcSolver` | Wave-Function-Collapse | `solve` | Bibliothek |
+| `BspDungeonGenerator` | Dungeon-Layouts | `generate` | Bibliothek |
+| `CaveGenerator` | Höhlen per Zellautomat | `generate` | Bibliothek |
+| `AstronomyCycle` | Sonnen- und Mondbahn | `evaluate` | Bibliothek |
+
+### Paket `de.swfdtf.gameplay`
+
+Spielsysteme für RPG, Kampf, Wirtschaft und Genre-Module. Die Genre-Module laufen bisher nur in den Vorlagenprüfungen und der Benchmark-Suite.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `StatContainer` | Attribute mit Modifikatoren | `defineBase`, `addModifier`, `get` | Bibliothek |
+| `ItemRegistry` | Item-Definitionen | `register`, `get` | Bibliothek |
+| `SlotInventory` | Inventar mit Slots und Gewicht | `slot`, `weight`, `begin` | Bibliothek |
+| `CombatEngine` | Rundenbasierter und ATB-Kampf | `phase`, `step`, `context` | Bibliothek |
+| `TransactionLedger` | Handel, Beute und Crafting | `purchase`, `rollLoot`, `grant` | Bibliothek |
+| `BuffManager` | Zeitlich begrenzte Effekte | `apply`, `tick`, `dispel` | Bibliothek |
+| `DamagePipeline` | Schadensberechnung in Phasen | `resolve`, `replace` | Bibliothek |
+| `TalentTree` | Talentbaum | `invest`, `respec`, `rank` | Bibliothek |
+| `CardCombatEngine` | Deckbuilder-Kampf | — | Bibliothek |
+| `TacticalGridSolver` | Reichweiten und Wege auf Rastern | `setTerrain`, `setEnemy` | Bibliothek |
+| `PlatformerBody2D` | Sprungverhalten mit Coyote-Time | `step`, `isGrounded` | Bibliothek |
+| `RpgQuestTracker` | Quest-Fortschritt | `register`, `accept`, `progress` | Bibliothek |
+| `GenreSubsystemRegistry` | Genre-Module verwalten | `register`, `activate`, `create` | Werkzeug |
+
+### Paket `de.swfdtf.narrative`
+
+Story-Graph, Beziehungen, Barks, Regie und Ermittlungsspiele. Außer der Story-Analyse ist nichts davon an Skript-Laufzeit, Renderer oder Studio angebunden.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `StoryGraph` | Flussdiagramm der Geschichte | `nodes`, `edges`, `outgoing` | Werkzeug |
+| `StoryFlowchartExtractor` | Leitet den Graphen aus Skripten ab | `fromDirectory`, `fromScripts` | Werkzeug |
+| `RelationshipGraph` | Beziehungswerte mit Rollback | `apply`, `markSaveTick` | Bibliothek |
+| `BarkQueryEngine` | Kontextabhängige Einwürfe | `register`, `query` | Bibliothek |
+| `StageDirector` | Framegenaue Inszenierung | `advance`, `seek` | Bibliothek |
+| `TimedChoiceScheduler` | Entscheidungen mit Zeitlimit | `open`, `select`, `pause`, `resume` | Bibliothek |
+| `EvidenceBoard` | Hinweise und Schlussregeln | `addClue`, `addRule` | Bibliothek |
+| `DeductionSynthesizer` | Kombiniert Hinweise | `combine` | Bibliothek |
+| `CameraRigController` | Kamerafahrten | `dolly`, `pan`, `zoom`, `shake` | Bibliothek |
+| `FactionReputationGraph` | Ruf bei Fraktionen | `addMember`, `link`, `value` | Bibliothek |
+
+### Paket `de.swfdtf.ai`
+
+Spiel-KI und Anbindung von KI-Anbietern. Cloud-Anbieter werden nur aufgerufen, wenn die Projektrichtlinie sie ausdrücklich freigibt.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `BehaviorTreeRuntime` | Behavior-Trees für viele Agenten | `tick`, `tickAll` | Bibliothek |
+| `Blackboard` | Gemeinsames Gedächtnis mit Geltungsbereichen | `get`, `set`, `addListener` | Bibliothek |
+| `GoapPlanner` | Zielorientierte Planung | `plan` | Bibliothek |
+| `UtilityScorer` | Bewertungsbasierte Auswahl | `score`, `select` | Bibliothek |
+| `OrcaSimulator` | Kollisionsfreie Gruppenbewegung | `addAgent`, `setGoal`, `step` | Bibliothek |
+| `PerceptionSightSensor` | Sichtprüfung | `evaluate` | Bibliothek |
+| `EpisodicMemory` | Gedächtnis mit Verfall | `observe`, `confidence` | Bibliothek |
+| `AiProviderRegistry` | Zugang zu KI-Anbietern mit Freigabeprüfung | `register`, `setPolicy`, `generate` | Bibliothek |
+| `PlaceholderAudit` | Findet verbliebene KI-Platzhalter vor dem Export | `scan` | eingebaut |
+| `DialogDraftAssistant` | Dialogvorschläge, die bestätigt werden müssen | `propose` | Bibliothek |
+
+### Paket `de.swfdtf.net`
+
+Netzwerkschicht für Mehrspieler. Keine Anbindung an die Spiel-Laufzeit.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `KagTransport` | UDP-Protokoll mit zuverlässigen und unzuverlässigen Kanälen | `send`, `poll`, `update` | Bibliothek |
+| `DatagramLink` | Austauschbarer Paket-Transport | `send` | Bibliothek |
+| `RollbackSession` | Rollback-Netcode für zwei Spieler | `advanceFrame`, `currentTick` | Bibliothek |
+| `BitStreamCodec` | Bitgenaue Nachrichten | `encode`, `decode`, `builder` | Bibliothek |
+| `MessageFragmenter` | Große Nachrichten zerlegen | `send`, `update` | Bibliothek |
+| `CongestionController` | Staukontrolle | `submit`, `poll`, `onAck` | Bibliothek |
+| `PacketCrypto` | Verschlüsselte Pakete | `fromKeys`, `seal`, `open` | Bibliothek |
+| `NetRpc` | Entfernte Methodenaufrufe | `register`, `call`, `addPeer` | Bibliothek |
+| `LobbyService` | Räume erstellen und beitreten | `createRoom`, `join`, `leave` | Bibliothek |
+| `NatPuncher` | Verbindung durch NAT | `start`, `connectTo` | Bibliothek |
+| `RelayTransport` | Umleitung über einen Server | `send`, `receive` | Bibliothek |
+| `DurableEventQueue` | Offline-feste Ereigniswarteschlange | `open`, `enqueue`, `pump` | Bibliothek |
+
+### Paket `de.swfdtf.liveops`
+
+Einwilligung, Telemetrie, Absturzberichte, Ferneinstellungen und Mods. Es gibt keine fest eingestellten Server; Übertragungen erfordern eine Zustimmung.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `ConsentManager` | Getrennte Einwilligungen je Kategorie | `grant`, `revoke`, `isGranted` | Bibliothek |
+| `TelemetryRecorder` | Ereignisse nur mit Einwilligung senden | `record`, `recordBatch` | Bibliothek |
+| `CrashReporter` | Absturzerfassung mit Wächterprozess | `install`, `startWatchdog` | Bibliothek |
+| `ModManifest` | `mod.toml` lesen | `parse` | Bibliothek |
+| `ModResolver` | Abhängigkeiten und Ladereihenfolge | `resolve`, `resolveDirectory` | Bibliothek |
+| `ModLibrary` | Installierte Mods verwalten | `installed`, `loadOrder`, `setEnabled` | Bibliothek |
+| `ModInstaller` | Mod-Pakete sicher installieren | `install` | Bibliothek |
+| `RemoteConfig` | Signierte Ferneinstellungen | `load`, `getInt`, `usingDefaults` | Bibliothek |
+| `NewsFeed` | Signierter Neuigkeiten-Feed | `refresh`, `loadCached` | Bibliothek |
+| `IngestServer` | Selbst betriebener Empfangsserver | `port`, `close` | Bibliothek |
+
+### Paket `de.swfdtf.lsp`
+
+Sprachserver für `.vjava`. Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port> | --connect <host>:<port>]`. Einige Klassen sind noch nicht in den Nachrichtenversand des Servers eingebunden (Stand „Bibliothek“).
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `VJavaLanguageServer` | Server nach LSP 3.17 | `main`, `withIndexDirectory` | Werkzeug |
+| `AnalysisDatabase` | Inkrementelle Analyse mit Zwischenspeicher | — | Werkzeug |
+| `CodeActionProvider` | Quickfixes | `codeActions` | Werkzeug |
+| `RenameProvider` | Projektweites Umbenennen | `prepareRename`, `rename` | Werkzeug |
+| `FormattingProvider` | Formatierung | `formatting`, `rangeFormatting` | Werkzeug |
+| `SymbolIndex` | Symbolsuche | `documentSymbols`, `update`, `sync` | Werkzeug |
+| `VJavaDebugAdapter` | Debug Adapter Protocol | `run`, `main` | Bibliothek |
+| `VJavaReplServer` | Interaktive Auswertung | `execute`, `serve` | Bibliothek |
+| `VJavaMcpServer` | Model-Context-Protocol-Server | `serve`, `main` | Bibliothek |
+| `NarrativeLinter` | Story-Diagnosen | `lint` | Bibliothek |
+| `PlotHoleDetector` | Widersprüche im Figurenwissen | `analyze` | Bibliothek |
+
+### Paket `de.swfdtf.vfx`
+
+Datengetriebene Partikeleffekte (`.kagvfx`) und 2D-Simulationen. Das Spiel verwendet weiterhin das `ParticleSystem` aus Abschnitt 4.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `EmitterAsset` | Emitter als Modul-Stack | `toJson`, `fromJson` | Bibliothek |
+| `VfxWorld` | Laufzeit mit Partikelbudget | `spawn`, `stop`, `particleCount` | Bibliothek |
+| `VfxScriptApi` | Effektsteuerung aus Skripten | `registerEffect`, `execute` | Bibliothek |
+| `GpuParticleBackend` | Schnittstelle zur GPU-Simulation | — | Bibliothek |
+| `FluidSim2D` | Rauch und Flüssigkeit | `addDensity`, `addVelocity`, `step` | Bibliothek |
+| `WaterCausticsPass` | Wasseroberfläche mit Kaustiken | `drop`, `step` | Bibliothek |
+| `VolumetricLight2D` | 2D-Lichtstrahlen | `render` | Bibliothek |
+
+### Paket `de.swfdtf.xr`
+
+VR/XR-Bausteine. Es gibt keine native OpenXR-Anbindung; getestet wird gegen eine simulierte Laufzeit.
+
+| Typ | Aufgabe | Wichtige Methoden | Stand |
+| :--- | :--- | :--- | :--- |
+| `XrSession` | Sitzungsverwaltung | `open`, `run`, `requestExit` | Bibliothek |
+| `XrRuntime` | Schnittstelle zu OpenXR | — | Bibliothek |
+| `SimulatedXrRuntime` | Laufzeit ohne Headset | `createSession`, `pollEvent` | Bibliothek |
+| `StereoRenderer` | Rendern für beide Augen | `renderStereo`, `renderMono` | Bibliothek |
+| `XrSpaces` | Referenzräume und Neuzentrierung | `recenter`, `toScene` | Bibliothek |
+| `XrComfort` | Komforteinstellungen gegen Übelkeit | `update` | Bibliothek |
+| `XrRayMenu` | Menüauswahl per Strahl | `update`, `hovered` | Bibliothek |
+| `XrWorldTextbox` | Textbox im Raum | `layout` | Bibliothek |
+| `XrTheaterMode` | Virtuelle Kinoleinwand | `pointAt` | Bibliothek |
