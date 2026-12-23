@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.LongSupplier;
+import java.util.function.ToIntFunction;
 
 /**
  * Tastatur-Palette mit den Modi {@code >} (Befehle), {@code @} (Symbole), {@code :} (Zeile) und {@code #}
@@ -196,6 +197,17 @@ public final class MultiModeCommandPalette extends UiNode {
         return digits.matches("\\d{1,9}") ? Integer.parseInt(digits) : 0;
     }
 
+    private ToIntFunction<Entry> priority = entry -> 0;
+
+    /**
+     * Setzt eine Rollen-Priorität ({@code #1333}): Höhere Werte stehen bei gleicher Trefferklasse weiter oben.
+     *
+     * @param value Priorität je Eintrag
+     */
+    public void setPriority(ToIntFunction<Entry> value) {
+        this.priority = Objects.requireNonNull(value, "value");
+    }
+
     /**
      * Treffer zur aktuellen Eingabe in Ranking-Reihenfolge.
      *
@@ -215,6 +227,7 @@ public final class MultiModeCommandPalette extends UiNode {
             }
         }
         hits.sort(Comparator.<Entry>comparingInt(e -> matchClass(e.name(), term))
+                .thenComparingInt(e -> -priority.applyAsInt(e))
                 .thenComparingDouble(e -> -frecency(e, now))
                 .thenComparing(Entry::name, String.CASE_INSENSITIVE_ORDER));
         return hits;

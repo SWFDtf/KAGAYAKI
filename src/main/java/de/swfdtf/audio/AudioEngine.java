@@ -301,6 +301,10 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
                     return underAssets;
                 }
             }
+            Path byName = resolveBareAudioName(normalized);
+            if (byName != null) {
+                return byName;
+            }
         }
 
         try {
@@ -310,6 +314,22 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             }
         } catch (InvalidPathException ignored) {
             return null;
+        }
+        return null;
+    }
+
+    /** Kurznamen wie {@code play music rain}: sucht in den üblichen Audio-Unterordnern ({@code #1361}). */
+    private Path resolveBareAudioName(String name) {
+        if (name.indexOf('/') >= 0 || name.indexOf('.') >= 0) {
+            return null;
+        }
+        for (String folder : new String[] {"bgm", "music", "sfx", "sound", "ambient", "voice"}) {
+            for (String extension : new String[] {".ogg", ".wav"}) {
+                Path found = tryRegularFile(projectRoot, "assets/audio/" + folder + "/" + name + extension);
+                if (found != null) {
+                    return found;
+                }
+            }
         }
         return null;
     }

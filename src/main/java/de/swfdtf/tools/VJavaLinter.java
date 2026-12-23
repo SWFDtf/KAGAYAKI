@@ -2263,6 +2263,9 @@ public final class VJavaLinter {
             return true;
         }
         Path root = project.projectRoot();
+        if (root != null && isBareAudioName(root, normalized)) {
+            return true;
+        }
         if (root != null) {
             try {
                 Path candidate = root.resolve(normalized).normalize();
@@ -2271,6 +2274,21 @@ public final class VJavaLinter {
                 }
             } catch (InvalidPathException ignored) {
                 return false;
+            }
+        }
+        return false;
+    }
+
+    /** Kurznamen wie in {@code play music rain}, die die Audio-Engine selbst auflöst ({@code #1361}). */
+    private static boolean isBareAudioName(Path root, String name) {
+        if (!name.matches("[A-Za-z0-9_\\-]+")) {
+            return false;
+        }
+        for (String folder : new String[] {"bgm", "music", "sfx", "sound", "ambient", "voice"}) {
+            for (String extension : new String[] {".ogg", ".wav"}) {
+                if (Files.isRegularFile(root.resolve("assets/audio/" + folder + "/" + name + extension))) {
+                    return true;
+                }
             }
         }
         return false;

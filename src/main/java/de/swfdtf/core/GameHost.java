@@ -53,6 +53,14 @@ public interface GameHost {
     }
 
     /**
+     * Meldet, ob Fenster A (Studio) minimiert ist ({@code #1354}).
+     *
+     * @param minimized {@code true}, solange minimiert
+     */
+    default void setStudioMinimized(boolean minimized) {
+    }
+
+    /**
      * Releases audio, font, texture, and script resources cleanly.
      */
     void dispose();

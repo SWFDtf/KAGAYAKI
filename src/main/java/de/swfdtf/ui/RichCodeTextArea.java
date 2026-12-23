@@ -116,6 +116,28 @@ public class RichCodeTextArea extends UiNode {
     private int keptPrefix;
     private int keptSuffix;
 
+    /** Fängt Tasten vor der Standardbehandlung ab (modale Tastaturbelegungen, {@code #1362}). */
+    public interface KeyInterceptor {
+        /**
+         * Behandelt eine Funktions- oder Steuertaste.
+         *
+         * @param key  GLFW-Tastencode
+         * @param mods GLFW-Modifikatoren
+         * @return {@code true}, wenn die Taste verbraucht ist
+         */
+        boolean keyPressed(int key, int mods);
+
+        /**
+         * Behandelt ein getipptes Zeichen.
+         *
+         * @param ch Zeichen
+         * @return {@code true}, wenn das Zeichen verbraucht ist
+         */
+        boolean charTyped(char ch);
+    }
+
+    private KeyInterceptor keyInterceptor;
+
     /** Erzeugt ein leeres Eingabefeld. */
     public RichCodeTextArea() {
         setFocusable(true);
@@ -846,8 +868,31 @@ public class RichCodeTextArea extends UiNode {
 
     // ---- Eingabe ---------------------------------------------------------------------------------------------------
 
+    /**
+     * Setzt die Tastaturbelegung.
+     *
+     * @param interceptor Belegung oder {@code null} für die Standardbelegung
+     */
+    public void setKeyInterceptor(KeyInterceptor interceptor) {
+        this.keyInterceptor = interceptor;
+    }
+
+    /**
+     * Liefert den Zeichenindex an einem Punkt (dieselbe Zuordnung wie beim Mausklick).
+     *
+     * @param lx x-Koordinate
+     * @param ly y-Koordinate
+     * @return Zeichenindex
+     */
+    public int offsetAtPoint(float lx, float ly) {
+        return offsetAt(lx, ly);
+    }
+
     @Override
     protected boolean onCharTyped(char ch) {
+        if (isFocused() && keyInterceptor != null && keyInterceptor.charTyped(ch)) {
+            return true;
+        }
         if (!isFocused() || ch < 0x20 && ch != '\t' || ch == 0x7F) {
             return false;
         }
@@ -873,6 +918,9 @@ public class RichCodeTextArea extends UiNode {
     protected boolean onKeyPressed(int key, int mods) {
         if (!isFocused()) {
             return false;
+        }
+        if (keyInterceptor != null && keyInterceptor.keyPressed(key, mods)) {
+            return true;
         }
         boolean shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
         boolean control = (mods & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
