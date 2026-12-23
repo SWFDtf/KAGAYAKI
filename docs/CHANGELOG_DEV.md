@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 3] 2D-Rendering, Shader, VFX und Mathematik
+
+- Neue Render-Pässe, Licht-, Partikel- und Geometrie-Bausteine in graphics, vfx und math (12 Agenten-Zweige).
+- 88 Ziele abgehakt. Offen bleiben Ziele, die Vulkan, OpenGL ab 4.3, besondere Hardware oder eine Sichtprüfung
+  brauchen oder nur als CPU-Referenz vorliegen.
+- Noch nicht in Pipeline oder Studio eingebaut: viele Pässe und Widgets sind Bibliotheksbausteine.
+- Offen zum Aufräumen: `ConstrainedDelaunay2D` doppelt (math, graphics), eigene GL-Helfer in mehreren Pässen.
+- Bibliotheksfragen: libktx (#1429), OpenColorIO (#1435), lwjgl-vulkan mit Validation Layers (#1533), ncnn (#1604).
+
 ## [Kapitel 2] Studio-IDE, Editor, Debugger, Werkzeuge
 * Erledigt: 90 Ziele aus `#1223`–`#1421` (Editor-Komfort, Timeline, Debugger, Asset- und Git-Werkzeuge), je mit JUnit- oder GPU-Test.
 * Grenzen: die meisten neuen Widgets sind noch nicht in `StudioWindowController` eingebaut.
