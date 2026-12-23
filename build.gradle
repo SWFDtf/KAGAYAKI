@@ -764,7 +764,7 @@ tasks.register('webTest', Test) {
 
 // Veröffentlichung auf Maven Central (docs/VEROEFFENTLICHEN.md). Die Bibliotheksversion ist bewusst von der
 // Projekt-Version getrennt (Engine-Version, demo/, jpackage).
-def libraryVersion = (findProperty('kagayakiVersion') ?: '1.1.0-SNAPSHOT').toString()
+def libraryVersion = (findProperty('kagayakiVersion') ?: '1.3.0-SNAPSHOT').toString()
 def isSnapshot = libraryVersion.endsWith('-SNAPSHOT')
 
 publishing {
