@@ -349,6 +349,20 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
 | `FramebufferProbe` | `final class` | `#1381`/`#1399`: Luminanz-Histogramm (Gewichte 54/183/19), RGB-Parade und Pipetten-Abtastung mit Retina-Skalierung auf top-down RGBA8. Nur Framebuffer-Readback belegt, keine Scope-Anzeige. |
 | `CompositionGuides` (+ `Options`) | `final class` / `record` | `#1397`: nicht-destruktive Drittelregel und Seitenverhältnis-Maske auf einer Puffer-Kopie; keine goldene Spirale, kein Pixelraster. |
+| `GoboProjector2D` (+ `Light`) | `final class` | `#1461`: `FRAGMENT_GLSL`, `project(light, px, py)`; Punkt- und Spotlicht, außerhalb exakt 0. |
+| `Ssao2DPass` | `final class` | `#1462`: `FRAGMENT_GLSL`, `offsets()`, `weights()`, `render(depth, height, w, h)`. |
+| `AnimatedLightCookie` (+ `State`) | `record` | `#1463`: `stateAt(seconds)`, `state(GameClock)`, `transformUv`, `TRANSFORM_GLSL`. |
+| `VectorSdfLayer` | `final class` | `#1464`: `quadratic`, `cubic`, `toTexels()`, `segmentCount()`, `distance`, `FRAGMENT_GLSL`. |
+| `SdfStylePass` | `final class` | `#1465`: `FRAGMENT_GLSL` (Bänder, Glow, Bevel in Pixeln), `bandCoverage`. |
+| `SdfShapeMorph` | `final class` | `#1466`: `morph(a, b, w, h, t)`, `components`, `holes`. |
+| `BurnEdgeDissolve` (+ `Zone`) | `final class` | `#1468`: `FRAGMENT_GLSL`, `zone(mask, progress, edge, ash)`. |
+| `VoronoiShatterPass` | `final class` | `#1469`: `FRAGMENT_GLSL`, `cellAt(u, v, cells, seed)`. |
+| `ProceduralPatternFill` (+ `Pattern`) | `final class` | `#1471`: `FRAGMENT_GLSL` (Karo, Guilloche, Marmor, Pergament, nahtlos). |
+| `AnimStateMachine2D` (+ `Clip`, `BlendPoint`, `Layer`) | `final class` | `#1482`: `addState`, `addBlendState`, `addTransition`, `addFinishTransition`, `onFrame`, `trigger`, `update`, `layers`. |
+| `AsepriteAssetLoader` (+ `Sprite`, `Frame`, `Tag`, `Slice`) | `final class` | `#1483`: `load(path)`, `parse(bytes)`, `parseJson(json, sheetRgba, sheetWidth)`. |
+| `InverseKinematics2D` (+ `Pose`) | `final class` | `#1484`: `solve(rootX, rootY, lengths, targetX, targetY, bendSign)`, `aim`. |
+| `FaceMorphMesh2D` | `final class` | `#1485`: `addTarget`, `setWeight`, `evaluate()`. |
+| `FoliageSwayShader` (+ `Wind`) | `final class` | `#1486`: `VERTEX_GLSL`, `FRAGMENT_GLSL`, `displace`. |
 
 ## Öffentliche API-Signaturen
 
