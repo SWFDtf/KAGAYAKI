@@ -341,6 +341,14 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
 | `FramebufferProbe` | `final class` | `#1381`/`#1399`: Luminanz-Histogramm (Gewichte 54/183/19), RGB-Parade und Pipetten-Abtastung mit Retina-Skalierung auf top-down RGBA8. Nur Framebuffer-Readback belegt, keine Scope-Anzeige. |
 | `CompositionGuides` (+ `Options`) | `final class` / `record` | `#1397`: nicht-destruktive Drittelregel und Seitenverhältnis-Maske auf einer Puffer-Kopie; keine goldene Spirale, kein Pixelraster. |
+| `MipPriorityQueue` | `final class` | Textur-Streaming-Warteschlange: Vordergrund vor Story-Vorschau vor Hintergrund, Vordergrund stets Mip-Stufe 0 (`#1600`, CPU). |
+| `AdaptiveFallbackGraph` | `final class` | Selbstheilender Pass-Satz `FULL`/`REDUCED`/`BASIC_2D`; Frame-Fehler wirken ab dem nächsten Frame, nur abwärts (`#1621`, CPU-Modell). |
+| `TemporalGiCache` | `final class` | Temporaler GI-Akkumulator: verwirft Verlauf bei starker Abweichung, glättet kleines Rauschen (`#1605`, CPU-Modell). |
+| `DiffShaderOptimizer` | `final class` | Gradientenabstieg für Gain und Bias eines Post-FX-Schritts, Ziel L2 < 0.01 in höchstens 200 Schritten (`#1608`, CPU-Modell). |
+| `Rt2dLightPipeline` | `final class` | Lichtpfad-Auswahl `RAY_QUERY` nur mit Vulkan und `VK_KHR_ray_query`, sonst `RADIANCE_CASCADES` (`#1602`, ohne Raytracing-Shader). |
+| `GaussianSplat2D` | `final class` | Anisotrope 2D-Gauß-Splats mit Gewicht, Tiefensortierung und Over-Komposition (`#1609`, ohne GPU-Renderer). |
+| `BrushStrokePainter` | `final class` | Weltverankerte Strichmaske aus einer SDF, Feld nur von Weltkoordinaten abhängig (`#1619`, CPU). |
+| `VrsFocusPass` | `final class` | 2x2-Grobblock-Maske außerhalb der Fokuszone für Variable-Rate-Shading (`#1614`, ohne VRS-Hardware). |
 
 ## Öffentliche API-Signaturen
 
@@ -2379,3 +2387,29 @@ public final class TetherConstraint2D { public static final class Particle { pub
 Hinweise: Alle Typen sind CPU-Logik (`java.*` und `de.swfdtf.math`), keine GPU-Abhängigkeit. `PersonalSpaceAvoider2D` wählt die Umgehungsseite nach der Rechts-vorbei-Regel
 aus der eigenen Zielrichtung, damit sich Frontalpartner trennen. `IdleMicroMotion` arbeitet auf einem generischen Pose-Array (`float[]`) und ist noch nicht an
 `BoneNode2D`/`Skeleton2D` gebunden. `SkidDynamics2D` enthält keine Drehimpuls-Übertragung. `SvgPathImporter` lehnt `H V S T` ab.
+
+### Roadmap-Ziele Graphics-Paket A9 (#1600, #1602, #1605, #1608, #1609, #1614, #1619, #1621)
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `MipPriorityQueue` | `final class` | Textur-Streaming-Warteschlange (`#1600`). Vordergrund vor Story-Vorschau vor Hintergrund, Vordergrund stets Mip-Stufe 0. |
+| `AdaptiveFallbackGraph` | `final class` | Selbstheilender Pass-Satz (`#1621`). `FULL`, `REDUCED`, `BASIC_2D`; Fehler wirken ab dem nächsten Frame, nur abwärts. |
+| `TemporalGiCache` | `final class` | CPU-Modell des temporalen GI-Akkumulators (`#1605`). Verwirft Verlauf bei starker Abweichung, glättet Rauschen. |
+| `DiffShaderOptimizer` | `final class` | Gradientenabstieg für Gain und Bias eines Post-FX-Schritts (`#1608`). Ziel: L2 < 0.01 in höchstens 200 Schritten. |
+| `Rt2dLightPipeline` | `final class` | Auswahl `RAY_QUERY` bzw. `RADIANCE_CASCADES` nach Fähigkeiten (`#1602`). Kein Raytracing-Shader. |
+| `GaussianSplat2D` | `final class` | Anisotrope 2D-Gauß-Splats, Gewicht, Tiefensortierung, Over-Komposition (`#1609`). Kein GPU-Renderer. |
+| `BrushStrokePainter` | `final class` | Weltverankerte Strichmaske aus einer SDF (`#1619`). Feld hängt nur von Weltkoordinaten ab. |
+| `VrsFocusPass` | `final class` | 2x2-Grobblock-Maske außerhalb der Fokuszone (`#1614`). Keine VRS-Hardware, keine Zeitmessung. |
+
+```java
+public final class MipPriorityQueue { public record Request(String id, double distance, double screenArea, boolean foreground, boolean storyPreview); public static final int MAX_MIP_LEVEL = 8; public void offer(Request); public Optional<Request> poll(); public int size(); public static int mipLevelFor(Request) }
+public final class AdaptiveFallbackGraph { public enum Tier { FULL, REDUCED, BASIC_2D }; public enum FailureKind { GPU_TIMEOUT, OUT_OF_MEMORY, MISSING_EXTENSION, SHADER_COMPILE_ERROR }; public Tier beginFrame(); public void reportFailure(FailureKind); public Tier activeTier(); public long frameIndex(); public int failureCount() }
+public final class TemporalGiCache { public TemporalGiCache(int width, int height, double blend, double rejectThreshold); public void accumulate(double[] sample); public double value(int x, int y); public int frameCount() }
+public final class DiffShaderOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_LOSS = 0.01; public record Result(double gain, double bias, double loss, int iterations, boolean converged); public DiffShaderOptimizer(double[] source, double[] target, double learningRate); public double loss(); public Result optimize() }
+public final class Rt2dLightPipeline { public enum LightPath { RAY_QUERY, RADIANCE_CASCADES }; public record Capabilities(boolean vulkan, boolean rayQueryExtension); public Rt2dLightPipeline(Capabilities); public LightPath activePath(); public static LightPath select(Capabilities) }
+public final class GaussianSplat2D { public GaussianSplat2D(int count); public void set(int index, double cx, double cy, double sMajor, double sMinor, double rotation, double z, double alpha); public int count(); public double weightAt(int index, double px, double py); public int[] sortedBackToFront(); public double compositeAt(double px, double py) }
+public final class BrushStrokePainter { public static final double STROKE_CELL = 4.0; public interface Sdf { double distance(double worldX, double worldY) }; public static double strokeValue(double worldX, double worldY); public static double[] paint(Sdf sdf, int width, int height, double cameraX, double cameraY) }
+public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; public VrsFocusPass(int width, int height, double innerRadius); public int blocksX(); public int blocksY(); public boolean isCoarse(int bx, int by); public double coarseFraction() }
+```
+Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
+Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.
