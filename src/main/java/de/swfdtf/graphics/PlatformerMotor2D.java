@@ -247,6 +247,18 @@ public final class PlatformerMotor2D {
         }
     }
 
+    /**
+     * Verschiebt den Körper mit Kollision, ohne Eingabe (Förderbänder, {@code #1094}).
+     *
+     * @param dx Versatz X
+     * @param dy Versatz Y
+     */
+    public void carry(double dx, double dy) {
+        moveX(dx);
+        moveY(dy);
+        refreshContacts();
+    }
+
     private static double approach(double v, double target, double delta) {
         if (v < target) {
             return Math.min(v + delta, target);
