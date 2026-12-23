@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 2] Studio-IDE, Editor, Debugger, Werkzeuge
+* Erledigt: 90 Ziele aus `#1223`–`#1421` (Editor-Komfort, Timeline, Debugger, Asset- und Git-Werkzeuge), je mit JUnit- oder GPU-Test.
+* Grenzen: die meisten neuen Widgets sind noch nicht in `StudioWindowController` eingebaut.
+* Offen: 83 Ziele, darunter `#1260` und `#1301` (Kriterium verlangt Fenster B).
+
 ## [Kapitel 1] vJava-Sprachkern, Bewegung, Mathematik und State
 * Erledigt: 123 Ziele aus `#1044`–`#1221` (Parser-/Compiler-Erweiterungen, IK/Spline/Physik/Navigation, 2D-Mathematik, State/Rollback/Replay), je mit JUnit-Test.
 * Grenzen: viele Bausteine sind noch nicht in Skriptlader, Engine oder Studio verdrahtet; neue Sprachsyntax ist in der Sprachreferenz unter `docs/` noch nicht beschrieben.
