@@ -229,6 +229,18 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `ScreenSpaceReflections` (+ `Camera`, `Ray`, `Hit`, `GlPass`) | `final class` | P1-Welle 28 (`#1638`): SSR mit Hi-Z-Raymarching — Bildschirmraum-Strahl (`setup`, linear in Pixel und `1/z`) wird adaptiv durch die Nächste-Tiefe-Pyramide (`HiZPyramid` mit `REVERSED_Z` über linearer Tiefe) marschiert (`trace`, exakter Schnitt, keine Treppenstufen), `confidence` blendet an Bildrand/Verdeckung weich aus, `blend` mischt auf `BoxProjectedProbes`, `temporal` = TAA-Resolve; GLSL `TRACE_GLSL`, GPU-Pass `GlPass`. |
 | `FramingTransposer` (+ `Settings`) | `final class` | P1-Welle 28 (`#1639`): Cinemachine-artiger Framing-Transposer — Dead-Zone (Kamera bitgenau unverändert), gedämpfte Soft-Zone (`1−e^(−dt/damping)`), harte Klemmung außerhalb der Soft-Zone, geschwindigkeitsbasierte Look-Ahead-Prädiktion; arbeitet auf `VirtualCamera.State`. |
 | `TargetGroupFraming` (+ `Member`, `Sphere`, `Settings`, `Mode`) | `final class` | P1-Welle 28 (`#1640`): TargetGroup-Kamera — gewichtete Bounding-Sphere (`boundingSphere`), exakt je Akteur gelöster Abstand/FOV für den Safe-Frame (`DOLLY`/`FOV`), Vergrößern sofort, Verkleinern gedämpft; `saturated()` bei erreichten Grenzen. |
+| `AtmosphereLuts` | `final class` | Kapitel 4 (`#1652`): Transmittance-, Multi-Scattering-, Sky-View- und Aerial-Perspective-LUTs (GL 4.1). |
+| `BlendListCamera` (+ `Shot`) | `final class` | Kapitel 4 (`#1665`): Shot-Sequenz mit Haltezeit, Blend-Kurve und einmaligem End-Signal. |
+| `CameraAimComposer` | `final class` | Kapitel 4 (`#1658`): gedämpfter Yaw/Pitch-Composer auf eine Bildschirmposition. |
+| `CameraConfiner` | `final class` | Kapitel 4 (`#1663`): hält Auge und Near-Plane in Box, Polygon; verengt notfalls das Sichtfeld. |
+| `CameraImpulse` (+ `Source`, `Listener`, `Offset`) | `final class` | Kapitel 4 (`#1662`): abklingende 6D-Kameraimpulse mit Reichweite. |
+| `ClearShotSelector` (+ `Occlusion`) | `final class` | Kapitel 4 (`#1661`): Kamerawechsel bei verdeckter Sichtlinie. |
+| `DollyCameraTracker` | `final class` | Kapitel 4 (`#1659`): Zielprojektion auf einen `DollySpline` mit Versatz. |
+| `FreeLookRig` (+ `Ring`) | `final class` | Kapitel 4 (`#1660`): Orbitkamera mit drei C1-stetig verbundenen Ringen. |
+| `GltfMaterialExtensions` | `record` | Kapitel 4 (`#1654`): Daten von `KHR_materials_clearcoat`, `sheen`, `iridescence`. |
+| `LayeredPbr` (+ `Layers`) | `final class` | Kapitel 4 (`#1654`): Clearcoat-, Sheen- und Iridescence-BRDF (CPU und GLSL). |
+| `LodGroupSelector` | `final class` | Kapitel 4 (`#1655`): LOD-Wahl nach Bildschirmhöhen-Anteil und Quality-Bias. |
+| `MixingCamera` | `final class` | Kapitel 4 (`#1664`): gewichtete Mischung von bis zu acht Kameras. |
 | `DitheredLodCrossfade` (+ `Selection`) | `final class` | P1-Welle 28 (`#1641`): Screen-Door-LOD-Crossfade mit 4×4-Bayer — `keepNear`/`keepFar` sind komplementär, `select` liefert Stufen und Übergang `t` über das Band um die LOD-Grenze; GLSL `FRAGMENT_GLSL` (`ditherKeep`). |
 | `PointLightShadowAtlas` (+ `Light`, `Settings`, `Tile`, `Entry`, `Result`) | `final class` | P1-Welle 28 (`#1645`): fester 4096×4096-Atlas für Punktlicht-Cubemaps — 6 Kacheln je Licht (512/256/128 px nach Entfernung), Herabstufung der fernsten Lichter statt Überlauf, ausgerichtete Packung auf 128-px-Raster (`allocate`), `atlasTexel` für den Zugriff. |
 | `SpriteNormalRimLighting` (+ `Params`, `Light`, `Sprite`, `GlPass`) | `final class` | P1-Welle 28 (`#1646`): 2.5D-Sprite-Beleuchtung mit Tangent-Space-Normal-Map, Emissive-Maske und tiefengeprüftem Rim aus 3D-Punktlichtern (`render` als CPU-Referenz, GLSL `FRAGMENT_SHADER_GLSL`, GPU-Pass `GlPass`). |
@@ -2534,8 +2546,3 @@ public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; publ
 Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
 Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.
 
-## Kapitel 4, Agent A1 (#1652, #1654-#1665)
-- Kameras auf `VirtualCamera.State`: `CameraAimComposer` (#1658), `DollyCameraTracker` (#1659), `FreeLookRig` (#1660), `ClearShotSelector` mit `Occlusion`-SPI (#1661), `CameraImpulse.Source`/`Listener` (#1662), `CameraConfiner` (#1663), `MixingCamera` (#1664), `BlendListCamera` (#1665).
-- `LodGroupSelector` (#1655): LOD-Wahl nach `screenHeightRatio` und Quality-Bias.
-- `GltfMaterialExtensions` (`GltfModel.materialExtensions`) und `LayeredPbr` (CPU + GLSL): Clearcoat, Sheen, Iridescence (#1654).
-- `AtmosphereLuts` (#1652): Transmittance, Multi-Scattering, Sky-View, Aerial Perspective.
