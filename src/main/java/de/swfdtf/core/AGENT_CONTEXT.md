@@ -1416,3 +1416,8 @@ public final class VramTracker {                 // enum Kind { TEXTURE, BUFFER 
     public void release(Kind kind, int id); public long bytes(Kind kind)
 }
 ```
+
+## Ziel #1163 (Agent A9, Paket core)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `PropertyShrinker` | `final class` | `shrinkList(failing, holds)`: entfernt Elemente, solange die Eigenschaft verletzt bleibt; liefert ein lokal minimales Gegenbeispiel. |
