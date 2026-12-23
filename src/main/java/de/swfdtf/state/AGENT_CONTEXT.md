@@ -156,6 +156,29 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SnapshotReplicator` | `final class` | P1-Welle 10/11 (`#5034`): `Server` (`record`, `ack`, `encode` = Delta gegen bestätigten Snapshot mit Feld-Dirty-Masken, `encodeFull`) und `Client` (`apply`, `read`); `ownerOnly`-Felder nur an den Besitzer. |
 | `PredictionReconciler` | `final class` | P1-Welle 10/11 (`#5037`): Client-Vorhersage (`predict`), Eingabepuffer und Neuabspielen nach `reconcile`; `maxCorrection`. |
 | `InterpolationBuffer` | `final class` | P1-Welle 10/11 (`#5038`): Snapshot-Interpolation mit adaptivem Verzug (2 × Intervall + 4 × Jitter), stetiger Renderzeit, Extrapolation (max. 250 ms) und Ausblenden der Abweichung. |
+| `StateCodec<T>` | `interface` | Ausbau-Ziel `#1106`: binärer Codec (`encode`/`decode`) für einen typisierten State-Wert. |
+| `StateKey<T>` | `record` | Ausbau-Ziel `#1106`: statisch typisiertes Handle (`name`, `type`) für `TypedStateStore`; der Rückgabetyp folgt dem Handle. |
+| `StateCodecRegistry` | `final class` | Ausbau-Ziel `#1106`: Codecs je Werttyp (eingebaut für Grundtypen, `registerEnum` über Namen, `register` für Structs), `codecFor`. |
+| `TypedStateStore` | `final class` | Ausbau-Ziel `#1106`: `put`/`get`/`find`/`remove` über `StateKey`-Handles, `snapshot`, `encode`/`restore` über die Registry. |
+| `SkeletonPoseSnapshot` | `record` | Ausbau-Ziel `#1107`: Momentaufnahme aus Knochenwinkeln, IK-Zielen (`IkTarget`) und Spring-Geschwindigkeiten; `encode`/`decode` bitgenau (`KPS1`), `sameBits`. |
+| `NavPath` | `final class` | Ausbau-Ziel `#1108`: geschlossener Wegpunktpfad mit Bogenlängen-Parametrisierung (`pointAt`, `length`). |
+| `NpcNavProgress` | `record` | Ausbau-Ziel `#1108`: Patrouillenfortschritt je NPC (Wegpunktindex, Bogenlänge, Pausenzeit); `encodeAll`/`decodeAll` (`KNP1`). |
+| `MoveCommandLog` | `final class` | Ausbau-Ziel `#1109`: Event-sourced Zuglog mit Delta je geänderter Position; `move`, `endTurn`, `undo`. |
+| `ModuleStateScopes` | `final class` | Ausbau-Ziel `#1110`: isolierte Namespaces (`GLOBAL` = `main`), `resetScope` löscht nur den genannten Namespace. |
+| `GhostRecorder` | `final class` | Ausbau-Ziel `#1111`: Ring-Buffer (60 Hz) für Position, Rotation und Animationskennung; kubische Hermite-Interpolation (`sampleAt`), `memoryBytes`. |
+| `FixedStateFrame` | `record` | Ausbau-Ziel `#1158`: Rollback-Snapshot aus Tick und 64-Bit-Worten mit CRC32 (`of`, `isValid`, `words`). |
+| `StateTransaction` | `final class` | Ausbau-Ziel `#1159`: journalisierte Änderungen über `ModuleStateScopes` mit `commit`/`rollback`, `AutoCloseable` (Rollback ohne Commit). |
+| `DeltaStreamCodec` | `final class` | Ausbau-Ziel `#1160`: geglättete Geschwindigkeitsvorhersage, Totzone `MAX_ERROR` = 0.09 px, Quantum `0.125` px, Lauflängen unveränderter Frames und Zigzag-Varint-Residuen (`encode`/`decode`). |
+| `VarInt` | `final class` (paketintern) | Gemeinsame LEB128- und Zigzag-Hilfen für `DeltaStreamCodec` und `ReplayCompressor`. |
+| `SplitMix64` | `final class` | Ausbau-Ziel `#1161`: Seed-Expansion, nicht kryptografisch. |
+| `Xoroshiro128PlusPlus` | `final class` | Ausbau-Ziel `#1161`: 128-Bit-Zufallsgenerator (`nextLong`, `nextDouble`, `nextInt`). |
+| `RandomStreams` | `final class` | Ausbau-Ziel `#1161`: je Systemname isolierter Strom, abgeleitet aus Hauptseed und FNV-1a des Namens. |
+| `ReplayCompressor` | `final class` | Ausbau-Ziel `#1198`: verlustfreies Run-Length-Encoding von Eingabemasken mit Bit-Breiten-Packing (`encode`/`decode`). |
+| `StateDiffInspector` | `final class` | Ausbau-Ziel `#1199`: pfadgenauer Diff (`Change(path, before, after)`) verschachtelter Snapshots. |
+| `HotStateMigrator` | `final class` | Ausbau-Ziel `#1200`: `extend` übernimmt kompatible Felder, befüllt neue Felder mit Default und meldet `added`/`dropped`. |
+| `InputMerkleProof` | `final class` | Ausbau-Ziel `#1220`: BLAKE3-Blätter je Eingabeframe, Hash-Kette (`chainNext`), Merkle-Wurzel mit Inklusionsbeweis (`prove`/`verify`). |
+| `LwwElementSet<K, V>` | `final class` | Ausbau-Ziel `#1221`: Last-Writer-Wins-Set für `$`-Variablen mit Lamport-Stempeln, Grabsteinen und Delta (`drainChanges`/`apply`). |
+| `RgaSequence<T>` | `final class` | Ausbau-Ziel `#1221`: RGA für geordnete Listen (Wegpunkte, Splines) mit Zwischenspeicher für fehlende Abhängigkeiten (`insertAfter`/`delete`/`apply`). |
 
 ## Öffentliche API-Signaturen
 
