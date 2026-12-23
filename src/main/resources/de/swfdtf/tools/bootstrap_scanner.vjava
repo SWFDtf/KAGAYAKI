@@ -1,0 +1,67 @@
+# Lexikalische Stufe des vJava-Kern-Compilers, in vJava selbst geschrieben (#5415).
+# Eingabe: Quelltext als Liste von Zeichencodes. Ausgabe: kanonischer Quelltext ohne Kommentare,
+# Leerzeilen, Zeilenendleerraum und mehrfache Leerzeichen (umgekehrt verkettet).
+module boot
+
+enum Out:
+    Nil
+    Cons(head: Int, tail: Out)
+
+# mode: 0 Code, 1 Zeichenkette, 2 Escape, 3 Kommentar, 4 Schrägstrich gesehen
+record St(mode: Int, indent: Int, space: Bool, code: Bool, out: Out)
+
+def pad(out: Out, n: Int) -> Out:
+    if n == 0:
+        return out
+    return pad(Cons(32, out), n - 1)
+
+def emit(s: St, c: Int) -> St:
+    if s.code:
+        if s.space:
+            return St(0, 0, false, true, Cons(c, Cons(32, s.out)))
+        return St(0, 0, false, true, Cons(c, s.out))
+    return St(0, 0, false, true, Cons(c, pad(s.out, s.indent)))
+
+def newline(s: St) -> St:
+    if s.code:
+        return St(0, 0, false, false, Cons(10, s.out))
+    return St(0, 0, false, false, s.out)
+
+def plain(s: St, c: Int) -> St:
+    if c == 10:
+        return newline(s)
+    if c == 35:
+        return St(3, s.indent, s.space, s.code, s.out)
+    if c == 47:
+        return St(4, s.indent, s.space, s.code, s.out)
+    if c == 32 || c == 13:
+        if s.code:
+            return St(0, s.indent, true, true, s.out)
+        return St(0, s.indent + 1, false, false, s.out)
+    if c == 34:
+        let e = emit(s, c)
+        return St(1, e.indent, e.space, e.code, e.out)
+    return emit(s, c)
+
+def step(s: St, c: Int) -> St:
+    if s.mode == 1:
+        if c == 92:
+            return St(2, 0, false, true, Cons(c, s.out))
+        if c == 34:
+            return St(0, 0, false, true, Cons(c, s.out))
+        return St(1, 0, false, true, Cons(c, s.out))
+    if s.mode == 2:
+        return St(1, 0, false, true, Cons(c, s.out))
+    if s.mode == 3:
+        if c == 10:
+            return newline(s)
+        return s
+    if s.mode == 4:
+        if c == 47:
+            return St(3, s.indent, s.space, s.code, s.out)
+        return plain(emit(s, 47), c)
+    return plain(s, c)
+
+def compile(source: List[Int]) -> Out:
+    let last = step(fold(source, St(0, 0, false, false, Nil), step), 10)
+    return last.out

@@ -139,6 +139,12 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `QueryCacheSnapshot` | `final class` | P3-Welle K-16 (`#5330`): persistenter Diagnose-Cache zwischen Sitzungen (Datei `query-cache.kqc` im Index-Verzeichnis); je Datei Diagnosen unter einem Fingerabdruck des gesamten Arbeitsbereichs (`fingerprint`), Format und Analyse-Revision (`ANALYSIS_REVISION`) im Kopf; `open`, `lookup`, `store`, `save` (atomar). Eingebunden in `DiagnosticsProvider.compute`, gespeichert beim `shutdown`. |
 | `WorkspaceDiagnosticScheduler` (+ `FileReport`, `Sink`) | `final class` / `record` / `interface` | P3-Welle K-16 (`#5361`): Reihenfolge der Workspace-Diagnosen (`order`: geöffnete Dokumente in Öffnungsreihenfolge, dann alphabetisch) und `run`, das jede Datei sofort an einen `Sink` meldet. Der Server beantwortet `workspace/diagnostic` mit `$/progress`-Teilergebnissen je Datei, wenn ein `partialResultToken` mitkommt. |
 | `LspMessageBundle` | `final class` | Mehrsprachige Diagnosetexte (`#5381`): `negotiate(locale)` wählt Deutsch, Englisch oder Japanisch aus dem `locale` des `initialize`-Requests (Rückfall Deutsch); `message(key, locale, args)` übersetzt bisher `ASSET_MISSING`. |
+| `NarrativeCopilot` | `final class` | Welle K-29 (`#5402`): `textDocument/inlineCompletion` mit Sprechregeln (`speech_*` an `Character`), austauschbares `DialogueModel`, Standard ist ein lokales Bigramm-Modell; `SpeechRules`, `Completion`. |
+| `EmbeddingCodeSearch` | `final class` | Welle K-29 (`#5403`): `vjava/semanticSearch`, lokaler TF-IDF-Vektorindex mit festem deutschem Begriffslexikon (keine gelernten Embeddings); `Hit` (`record`). |
+| `VJavaMcpServer` | `final class` | `#5404`: MCP-Server (stdio, eine JSON-RPC-Nachricht je Zeile) mit `project_overview`, `search_symbols`, `story_graph`, `story_paths`, `label_source`; ohne Durchfall-Kanten (Laufzeitsemantik). |
+| `PlotHoleDetector` | `final class` | `#5414`: meldet tote/abgereiste Figuren, die sprechen oder auftreten, entlang aller Story-Pfade; regelbasiert, ohne Sprachmodell. |
+| `LiveValueOverlay` | `final class` | `#5418`: Variablenwerte je Zeile aus der laufenden `ScriptRuntime` als Zeitachse und Inlay-Hints (`VJavaLanguageServer.liveValues`). |
+| `SpeculativeAnalysis` | `final class` | `#5421`: paketintern, berechnet Diagnosen wahrscheinlicher nächster Tastendrücke auf einer Spiegel-Datenbank (`enableSpeculativeAnalysis`, in `main` aktiv). |
 
 
 ## Öffentliche API-Signaturen

@@ -229,7 +229,7 @@ public final class TutorialExerciseChecker {
         return new Report(exercise.id(), true, "", results);
     }
 
-    private static void walk(VJavaAst.ScriptFileAst script, Consumer<VJavaAst.Statement> visitor) {
+    static void walk(VJavaAst.ScriptFileAst script, Consumer<VJavaAst.Statement> visitor) {
         for (VJavaAst.LabelNode label : script.labels()) {
             walkStatements(label.statements(), visitor);
         }

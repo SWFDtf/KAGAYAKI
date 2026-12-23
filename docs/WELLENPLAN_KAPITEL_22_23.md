@@ -41,12 +41,12 @@ Entscheidungen (/grill-me 2026-12-18):
 | K-24 | P4 | `platform`: `#5574`, `#5575`, `#5576`, `#5577`, `#5578`, `#5579` | `platform`: `#5580`, `#5588`, `#5589`, `#5590`, `#5591`, `#5594` | teilweise: erledigt #5589, #5594; offen #5574–#5580, #5588, #5590, #5591 |
 | K-25 | P4 | `platform`: `#5595`, `#5596`, `#5597`, `#5598`; `tools`: `#5362`, `#5363` | `tools`: `#5364`, `#5365`, `#5366`, `#5367`, `#5368`, `#5369` | teilweise: erledigt #5363–#5367, #5369, #5598; offen #5362, #5368, #5595–#5597 |
 | K-26 | P4 | `tools`: `#5370`, `#5371`, `#5372`, `#5373`, `#5374`, `#5375` | `tools`: `#5376`, `#5377`, `#5378`, `#5379`, `#5380`, `#5388` | teilweise: erledigt #5370–#5372, #5374, #5375, #5377; offen #5373, #5376, #5378–#5380, #5388 |
-| K-27 | P4 | `tools`: `#5389`, `#5390`, `#5391`, `#5392`, `#5393`, `#5394` | `tools`: `#5395`, `#5396`, `#5397`, `#5398`, `#5401`, `#5569` | offen |
-| K-28 | P4 | `tools`: `#5570`, `#5571`, `#5572`, `#5584` | `tools`: `#5585`, `#5586`, `#5587`, `#5599` | offen |
-| K-29 | P5 | `core`: `#5602`, `#5603`, `#5607`, `#5609`, `#5612`, `#5613` | `core`: `#5616`, `#5620`; `parser`: `#5410`, `#5411`; `lsp`: `#5402`, `#5403` | offen |
-| K-30 | P5 | `lsp`: `#5404`, `#5414`, `#5418`, `#5421`; `platform`: `#5604`, `#5605` | `platform`: `#5606`, `#5608`, `#5610`, `#5611`, `#5614`, `#5615` | offen |
-| K-31 | P5 | `platform`: `#5617`, `#5618`, `#5619`, `#5621`; `tools`: `#5405`, `#5406` | `tools`: `#5407`, `#5408`, `#5409`, `#5412`, `#5413`, `#5415` | offen |
-| K-32 | P5 | `tools`: `#5416`, `#5417` | `tools`: `#5419`, `#5420` | offen |
+| K-27 | P4 | `tools`: `#5389`, `#5390`, `#5391`, `#5392`, `#5393`, `#5394` | `tools`: `#5395`, `#5396`, `#5397`, `#5398`, `#5401`, `#5569` | teilweise: erledigt #5389, #5391, #5392, #5396–#5398, #5401; offen #5390, #5393–#5395, #5569 |
+| K-28 | P4 | `tools`: `#5570`, `#5571`, `#5572`, `#5584` | `tools`: `#5585`, `#5586`, `#5587`, `#5599` | teilweise: erledigt #5599; offen #5570–#5572, #5584–#5587 |
+| K-29 | P5 | `core`: `#5602`, `#5603`, `#5607`, `#5609`, `#5612`, `#5613` | `core`: `#5616`, `#5620`; `parser`: `#5410`, `#5411`; `lsp`: `#5402`, `#5403` | teilweise: erledigt #5402, #5403, #5410, #5411, #5607, #5616, #5620; offen #5602, #5603, #5609, #5612, #5613 |
+| K-30 | P5 | `lsp`: `#5404`, `#5414`, `#5418`, `#5421`; `platform`: `#5604`, `#5605` | `platform`: `#5606`, `#5608`, `#5610`, `#5611`, `#5614`, `#5615` | teilweise: erledigt #5414, #5421, #5604, #5605, #5614, #5615; offen #5404, #5418, #5606, #5608, #5610, #5611 |
+| K-31 | P5 | `platform`: `#5617`, `#5618`, `#5619`, `#5621`; `tools`: `#5405`, `#5406` | `tools`: `#5407`, `#5408`, `#5409`, `#5412`, `#5413`, `#5415` | teilweise: erledigt #5406–#5409, #5412, #5413, #5621; offen #5405, #5415, #5617–#5619 |
+| K-32 | P5 | `tools`: `#5416`, `#5417` | `tools`: `#5419`, `#5420` | teilweise: erledigt #5419; offen #5416, #5417, #5420 |
 
 **Zusatzziel `#5621d` (Startbildschirm im Apple-Stil, 2026-12-19):** wird in Welle K-4 zusätzlich zu den 12 Zielen umgesetzt (Agent mit Sonnet). Konfiguration im Standalone per `.vjava`-`startup`-Block (Logo, Titel, Hintergrund, Mindestdauer, Ladebalken, Überspringen). Leitlinie: `docs/APPLE_STIL_LEITLINIE.md`; sie gilt ab jetzt im ZUSATZ jedes Agenten für neue UI-Ziele (bestehende UI bleibt unverändert).
 
@@ -63,3 +63,4 @@ Entscheidungen (/grill-me 2026-12-18):
 - K-17–K-19/W1: Android-SDK mit Emulator/Gerät (#5528–#5530, #5532, #5558, #5559), Raspberry Pi 5 (#5533), QEMU-RISC-V (#5534), Windows-ARM64 (#5535), HDR-/VRR-Monitor (#5537, #5538), nativer Launcher (#5551), Wine/Gamescope (#5554, #5555), japicmp (#5345), maven-plugin-api und mvn (#5347), nvim-lspconfig (#5350), echtes Safari (#5463–#5468).
 - K-16/K-20/K-22/K-23/W2: Monaco (#5362, #5326), Zed/Helix/Emacs/Sublime (#5351, #5352), Vulkan-Validierungs-Layer (#5513), wasi-sdk und wasmtime (#5519), antlr4 (#5385), JSON-Schema-Validator (#5387), Valhalla-EA (#5601), wabt (#1204), WebXR-Emulator (#6065), Linux-/s390x-/32-Bit-Umgebungen (#5543, #5582, #5583).
 - K-23–K-26: github-linguist (#5368), offizielle Ink-Beispielgeschichte und inklecate (#5373), Editor-Läufe (#5376, #5378, #5380), Android-TV-, tvOS- und Headset-Emulator (#5565–#5567), Windows-, Android- und iOS-Umgebungen (#5574–#5579), Playwright mit CPU-Drosselung (#5595).
+- K-27–K-32: Eclipse mit LSP4E (#5394), Ren'Py SDK und inklecate (#5390), K oder Lean (#5405), truffle-api und GraalVM (#5416, #5417), naga-cli (#5602), lwjgl-vulkan (#5613), ONNX Runtime oder Core ML mit NPU (#5618), Android-Geräte und -Emulatoren (#5571, #5585–#5587, #5606), QEMU/Unikraft (#5610).

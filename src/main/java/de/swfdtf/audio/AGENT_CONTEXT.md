@@ -93,6 +93,7 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `Hdf5SofaReader` | `final class` (package-private) | `#2050`: HDF5-/NetCDF-4-Leser (jHDF 0.16.0): Variablen als Wurzel-Datensätze, Attribute an Wurzel bzw. Datensatz, numerische Typen werden zu `double[]` |
 | `BinauralRenderer` | `final class` | `#2050`: HRIR-Faltung bewegter Mono-Quellen mit Block-Überblendung; `sphericalFromListenerSpace` |
 | `BeatGridImporter` | `final class` | `#2051`: Beat-Grid/Cues aus MIDI (Tempo/Taktart/Marker), WAV (`cue `/`labl`/`ltxt`) und Reaper-RPP; `BeatGrid` (`toJson`, `withCues`, `toMusicSegment`), `Beat`, `TempoPoint`, `SignaturePoint`, `Marker`, `Region` |
+| `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen
 

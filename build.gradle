@@ -304,6 +304,21 @@ tasks.register('verifyDocSnippets', JavaExec) {
     mainClass = 'de.swfdtf.tools.DocSnippetVerifier'
     args file('docs').absolutePath
 }
+// Vergleichsbericht vJava/Ren'Py/Ink (#5390) nach build/reports/shootout/report.md.
+tasks.register('compilerShootout', JavaExec) {
+    group = 'verification'
+    description = 'Writes build/reports/shootout/report.md comparing vJava with Ren\'Py and Ink (#5390).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.CompilerShootout'
+    args layout.buildDirectory.dir('reports/shootout').get().asFile.absolutePath
+}
+// Formatter-Playground und Sprach-Tour (#5389, #5393) auf http://127.0.0.1:8765/.
+tasks.register('runPlayground', JavaExec) {
+    group = 'application'
+    description = 'Serves the formatter playground and the vJava tour on 127.0.0.1:8765 (#5389, #5393).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.FormatterPlayground'
+}
 // Railroad-Diagramme der Grammatik (#5367) und vJava-Highlighting der Doku-Seiten (#5369) neu erzeugen.
 tasks.register('generateGrammarDiagrams', JavaExec) {
     group = 'documentation'

@@ -134,6 +134,9 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `LayoutResolver` (+ `Kind`, `LayoutToken`, `Result`) | `final class` | Welle K-14 (`#5332`): Offside-Regel mit virtuellen `INDENT`/`DEDENT`; genau eine Diagnose `MIXED_INDENTATION` bei gemischten Tabs/Leerzeichen. |
 | `SyntaxExtensionRegistry` (+ `Match`) | `final class` | Welle K-14 (`#5333`): deklarative Plugin-Statements (`quest start {name:string}`) als `HostCommandStatement`; von Parser, Formatter und semantischen Token genutzt (`global()`). |
 | `ExpectedTokenReporter` (+ `Report`) | `final class` | Welle K-14 (`#5334`): Fehlermeldungen mit Erwartung und Korrekturvorschlag (fehlendes `:`, vertipptes Schlüsselwort). |
+| `ScriptSessionHandoff` | `final class` | `.ksav`-Zustand einer laufenden `ScriptSession` für `core.SessionHandoff` (`#5603`). |
+| `ProjectionalEditorModel` | `final class` | Welle K-29 (`#5411`): Dialoge als Formulare (`Dialogue`), eingerückte Anweisungen als Blöcke (`Logic`), Rest als `Text`; verlustfreier Round-Trip, `save` nur bei parsebarem Ergebnis. |
+| `NeuralSyntaxRepair` | `final class` | Welle K-29 (`#5410`): Ein-Schritt-Reparaturen, geprüft mit `VJavaParser`, gereiht durch ein Trigramm-Modell (nicht neuronal); `Suggestion` (`record`). |
 
 ## Öffentliche API-Signaturen
 

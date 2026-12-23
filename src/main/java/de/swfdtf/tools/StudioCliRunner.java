@@ -82,6 +82,7 @@ public final class StudioCliRunner {
                 case "html-report" -> runHtmlReport(projectDir, args, out, err);
                 case "story-lint" -> runStoryLint(projectDir, out);
                 case "mod-sdk" -> runModSdk(projectDir, args, out, err);
+                case "port" -> PortCli.run(projectDir, Arrays.copyOfRange(args, 2, args.length), out, err);
                 default -> {
                     err.println("Unknown Studio CLI command: " + cmd);
                     yield 2;

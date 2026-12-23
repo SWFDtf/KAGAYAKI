@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -98,6 +100,10 @@ public final class VJavaLanguageServer {
     private Path indexDirectory;
     private boolean resourceOperations;
     private boolean watchRegistration;
+    private boolean inlayRefresh;
+    private volatile LiveValueOverlay liveValues;
+    private final AtomicInteger liveRequestId = new AtomicInteger(1_000_000);
+    private SpeculativeAnalysis speculation;
     private final Map<String, Integer> openDocuments = new LinkedHashMap<>();
     private final List<WorkspaceFolder> folders = new ArrayList<>();
     private State state = State.UNINITIALIZED;
@@ -152,6 +158,61 @@ public final class VJavaLanguageServer {
     }
 
     /**
+     * Schaltet die vorausschauende Vorab-Analyse ein ({@code #5421}).
+     *
+     * @return dieser Server
+     */
+    public synchronized VJavaLanguageServer enableSpeculativeAnalysis() {
+        if (speculation == null) {
+            speculation = new SpeculativeAnalysis(mirror -> {
+                DiagnosticsProvider provider =
+                        new DiagnosticsProvider(mirror, new ProjectIndex(mirror), this::assetExists);
+                provider.assetLinks(new AssetLinkProvider(mirror, this::resolveAsset));
+                provider.writing(new WritingAssistance(mirror, new ProjectIndex(mirror), this::workspaceRoots));
+                return provider;
+            });
+        }
+        return this;
+    }
+
+    SpeculativeAnalysis speculation() {
+        return speculation;
+    }
+
+    /**
+     * Zeigt die Werte eines laufenden Spiels als Inlay-Hints an ({@code #5418}). Nach jedem Durchlauf fordert der
+     * Server den Editor per {@code workspace/inlayHint/refresh} zum Neuladen auf.
+     *
+     * @param overlay an die Laufzeit angeschlossenes Overlay
+     * @return dieser Server
+     */
+    public synchronized VJavaLanguageServer liveValues(LiveValueOverlay overlay) {
+        this.liveValues = overlay;
+        overlay.onUpdate(this::refreshInlayHints);
+        return this;
+    }
+
+    private void refreshInlayHints() {
+        JsonRpcConnection target = connection;
+        if (target == null || !inlayRefresh) {
+            return;
+        }
+        try {
+            target.request(liveRequestId.incrementAndGet(), "workspace/inlayHint/refresh", null);
+        } catch (IOException e) {
+            errors.record("workspace/inlayHint/refresh: " + e.getMessage());
+        }
+    }
+
+    private JsonArray inlayHintsWithLiveValues(String uri, JsonObject range) {
+        JsonArray hints = inlayHints.hints(uri, range);
+        if (liveValues != null) {
+            hints.addAll(liveValues.hints(uri, db.fileText(uri), range));
+        }
+        return hints;
+    }
+
+    /**
      * Setzt den Host-Rückruf für den Befehl „Ab hier abspielen“ ({@code #5253}).
      *
      * @param handler Rückruf, der das Label in der laufenden Anwendung anspringt
@@ -189,6 +250,7 @@ public final class VJavaLanguageServer {
                 server.engineApi(loadEngineApi(args[i + 1]));
             }
         }
+        server.enableSpeculativeAnalysis();
         int code;
         if (args.length >= 2 && args[0].equals("--socket")) {
             try (ServerSocket ss = new ServerSocket(Integer.parseInt(args[1]), 1, InetAddress.getLoopbackAddress());
@@ -405,15 +467,17 @@ public final class VJavaLanguageServer {
             case "callHierarchy/incomingCalls" -> reply(id, () -> callHierarchy.incoming(
                     params.getAsJsonObject("item")));
             case "textDocument/codeLens" -> reply(id, () -> codeLens.lenses(uriOf(params)));
-            case "textDocument/inlayHint" -> reply(id, () -> inlayHints.hints(uriOf(params),
+            case "textDocument/inlayHint" -> reply(id, () -> inlayHintsWithLiveValues(uriOf(params),
                     params.getAsJsonObject("range")));
-            case "inlayHint/resolve" -> reply(id, () -> inlayHints.resolve(params));
+            case "inlayHint/resolve" -> reply(id, () -> params.has("tooltip") ? params : inlayHints.resolve(params));
             case "kagayaki/test/discover" -> reply(id, () -> testDiscovery.discoverRequest(params));
             case "kagayaki/test/run" -> reply(id, () -> testDiscovery.runRequest(params));
             case StructuralSearch.METHOD -> reply(id, () -> StructuralSearch.request(params, workspaceRoots()));
             case StoryGraphExport.METHOD -> reply(id, () -> StoryGraphExport.request(workspaceRoots()));
             case ServerStatusReport.METHOD -> reply(id, this::serverStatus);
             case ProblemsSummaryProvider.METHOD -> reply(id, this::problemsSummary);
+            case NarrativeCopilot.METHOD -> reply(id, () -> inlineCompletion(params));
+            case EmbeddingCodeSearch.METHOD -> reply(id, () -> semanticSearch(params));
             case "workspace/executeCommand" -> executeCommand(id, params);
             case "callHierarchy/outgoingCalls" -> reply(id, () -> callHierarchy.outgoing(
                     params.getAsJsonObject("item")));
@@ -493,6 +557,9 @@ public final class VJavaLanguageServer {
     }
 
     private void handleNotification(String method, JsonObject params) throws IOException {
+        if (speculation != null && !method.equals("textDocument/didChange")) {
+            speculation.invalidate();
+        }
         if (method.startsWith("textDocument/did") && params.has("textDocument") && isVirtual(params)) {
             return;
         }
@@ -538,10 +605,15 @@ public final class VJavaLanguageServer {
                 for (JsonElement ce : params.getAsJsonArray("contentChanges")) {
                     changes.add(changeOf(ce.getAsJsonObject()));
                 }
+                int caret = -1;
                 for (VJavaSyntaxTree.Edit edit : docs.change(uri, version, changes)) {
                     db.applyEdit(uri, edit);
+                    caret = edit.offset() + edit.insertedText().length();
                 }
                 publishAll();
+                if (speculation != null) {
+                    speculation.speculate(uri, caret, db);
+                }
             }
             case "textDocument/didClose" -> {
                 String uri = params.getAsJsonObject("textDocument").get("uri").getAsString();
@@ -594,6 +666,10 @@ public final class VJavaLanguageServer {
         String clientLocale = params.has("locale") && params.get("locale").isJsonPrimitive()
                 ? params.get("locale").getAsString() : null;
         diagnostics.setLocale(LspMessageBundle.negotiate(clientLocale));
+        if (speculation != null) {
+            speculation.setLocale(LspMessageBundle.negotiate(clientLocale));
+        }
+        inlayRefresh = bool(client, "workspace", "inlayHint", "refreshSupport");
 
         JsonObject caps = new JsonObject();
         caps.addProperty("positionEncoding", "utf-16");
@@ -1008,6 +1084,40 @@ public final class VJavaLanguageServer {
         javaBlocks.engineApi(api);
     }
 
+    private JsonElement inlineCompletion(JsonObject params) {
+        String[] lines = textOf(uriOf(params)).split("\n", -1);
+        String line = line(params) < lines.length ? lines[line(params)] : "";
+        String prefix = line.substring(0, Math.min(character(params), line.length()));
+        JsonArray items = new JsonArray();
+        new NarrativeCopilot().complete(sourcesByUri(), prefix, 3).forEach(completion -> {
+            JsonObject item = new JsonObject();
+            item.addProperty("insertText", completion.insertText());
+            items.add(item);
+        });
+        JsonObject result = new JsonObject();
+        result.add("items", items);
+        return result;
+    }
+
+    private JsonElement semanticSearch(JsonObject params) {
+        int limit = params.has("limit") ? params.get("limit").getAsInt() : 3;
+        JsonArray result = new JsonArray();
+        EmbeddingCodeSearch.index(sourcesByUri()).search(params.get("query").getAsString(), limit).forEach(hit -> {
+            JsonObject item = new JsonObject();
+            item.addProperty("uri", hit.file());
+            item.addProperty("line", hit.line());
+            item.addProperty("score", hit.score());
+            result.add(item);
+        });
+        return result;
+    }
+
+    private Map<String, String> sourcesByUri() {
+        Map<String, String> sources = new TreeMap<>();
+        db.files().forEach(uri -> sources.put(uri, db.fileText(uri)));
+        return sources;
+    }
+
     private static String uriOf(JsonObject params) {
         return params.getAsJsonObject("textDocument").get("uri").getAsString();
     }
@@ -1108,7 +1218,8 @@ public final class VJavaLanguageServer {
 
     private void publishAll() throws IOException {
         for (Map.Entry<String, Integer> e : openDocuments.entrySet()) {
-            publish(e.getKey(), diagnostics.compute(e.getKey()), e.getValue());
+            publish(e.getKey(), speculation == null ? diagnostics.compute(e.getKey())
+                    : speculation.diagnostics(e.getKey(), db, diagnostics), e.getValue());
         }
     }
 

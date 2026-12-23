@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -1425,9 +1426,27 @@ public final class ScriptRuntime {
                 return;
             }
             boolean yielded = executeStatement(stmt);
+            observe(stmt);
             if (yielded) {
                 return;
             }
+        }
+    }
+
+    private Consumer<VJavaAst.Statement> executionObserver;
+
+    /**
+     * Setzt einen Beobachter, der nach jeder ausgeführten Anweisung aufgerufen wird ({@code #5418}).
+     *
+     * @param observer Beobachter oder {@code null}
+     */
+    public void setExecutionObserver(Consumer<VJavaAst.Statement> observer) {
+        this.executionObserver = observer;
+    }
+
+    private void observe(VJavaAst.Statement stmt) {
+        if (executionObserver != null) {
+            executionObserver.accept(stmt);
         }
     }
 
@@ -2284,7 +2303,9 @@ public final class ScriptRuntime {
             if (statementIndex >= currentStatements.size()) {
                 popCompletedFrameOrEnd();
             } else {
-                executeStatement(currentStatements.get(statementIndex));
+                VJavaAst.Statement callbackStmt = currentStatements.get(statementIndex);
+                executeStatement(callbackStmt);
+                observe(callbackStmt);
             }
         }
         if (callStack.size() == baseDepth && status == Status.READY) {

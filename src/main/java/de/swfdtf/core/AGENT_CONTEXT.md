@@ -162,6 +162,14 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `DeviceTextScale` | `record` | Welle K-18 (`#5553`): gerätebedingter Schriftfaktor als Engine-Dienst, gelesen von `GameRuntimeCoordinator`. |
 | `LocalWebSocketServer` | `final class` | RFC-6455-Server (Standard Loopback, `Origin`-Prüfung, optional eingebettete Seite); `Connection`, `Message`, `Resource`. |
 | `WideMath` | `final class` (paketintern) | `unsignedMultiplyHigh` für `Xxh3`; im Web-Build ersetzt. |
+| `Kshader` (+ `Parameter`), `KshaderException`, `KshaderCompiler` (paketintern) | `record` / `final class` | Prototyp der Shader-Sprache `kshader`: typisierte Materialparameter, Ausgabe GLSL-Rümpfe und WGSL-Modul; WGSL ist mangels Validator ungeprüft (`#5602`). |
+| `SessionHandoff` (+ `Receiver`, `Applier`) | `final class` | Szenenübergabe über TCP mit Kopplungsschlüssel (HMAC, unverschlüsselt); Zustand liefern `parser.ScriptSessionHandoff` und `audio.AudioHandoff` (`#5603`). |
+| `GpuLifecycleMachine`, `GpuLifecycleModelChecker`, `GpuLifecycleController` | `final class` | Übergänge für Suspend/Resume/Kontextverlust als reine Funktion, erschöpfend geprüft und über `GpuRecipeRegistry` ausgeführt; noch nicht in `EngineApplication` verdrahtet (`#5607`). |
+| `MicroRuntimeBundler` (+ `Report`) | `final class` | Beschnittenes startbares JAR (erreichbare Klassen, alle Ressourcen und Natives, ohne JRE) (`#5609`). |
+| `SceneEnergyMeter` (+ `Report`) | `final class` | CPU-Joule pro Szene aus `proc_pid_rusage` (macOS arm64, ohne GPU/Display) (`#5612`). |
+| `RenderBackendSwitcher` | `final class` | Gerätewechsel zur Laufzeit mit Neuaufbau der Render-Targets (Software ↔ GL, kein Vulkan) (`#5613`). |
+| `LongTermArchive` | `final class` | Welle K-29 (`#5616`, Prototyp): Archiv aus Projekt, Klassenpfad, `jlink`-Laufzeit, Emulationsdoku und SHA-256-Manifest; `launch` startet es in leerer Sandbox mit leerer Umgebung. `LongTermArchive.LaunchResult` (`record`) liefert Exit-Code, Ausgabe und Kommando. |
+| `FieldProfileAdvisor` | `final class` | Welle K-29 (`#5620`, Prototyp): schlägt aus freiwilligen, vergröberten Messungen ähnlicher Geräte (`Features`, `Sample`, `Suggestion`) per kNN ein `QualityPreset` vor; kein Netzversand. |
 
 | `AccessibilityTimingProfile` | `record` | P1-Welle 4 (`#2451`): globaler Barrierefreiheits-Faktor `1.0..5.0` (`global()`/`setGlobal`) skaliert Action-Buffer (120 ms → max. 500 ms), Coyote-Time (80 ms → max. 350 ms) und Skript-QTE-Fenster ganzzahlig in ns; Standardprofil liefert exakt die Basiswerte. Beleg: `AccessibilityTimingProfileTest`. |
 | `JumpAssistTimer` | `final class` | P1-Welle 4 (`#2451`): deterministischer Sprung-Buffer + Coyote-Time, liest das Profil bei jedem `update(nanos, grounded)`. |

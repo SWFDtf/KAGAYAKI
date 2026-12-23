@@ -141,6 +141,10 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `HandheldPerformanceProfile` | `enum` | Welle K-9 (`#5492`): Profile Akku, Ausgewogen, Leistung mit Bildrate, Renderskalierung und Effektstufe; keine Leistungsmessung. |
 | `CertificationEvent` | `enum` | Welle K-9 (`#5493`): Pflichtereignisse Nutzerwechsel, Speicherhinweis, Netzwerkverlust, Systemmenü-Pause. |
 | `CertificationHooks` | `final class` | Welle K-9 (`#5493`): Handler je Ereignis, `fire(event)`, `uncovered()` für die Checkliste. |
+| `ConsoleShimSpecification` (+ `Hook`) | `final class` / `record` | Welle K-30 (`#5615`): Entwurf der offenen Konsolen-Shim-Schnittstelle; `draft()` ordnet jedem `CertificationEvent` einen Callback und eine Engine-Reaktion zu, `uncoveredEvents()` ist leer. Generisch, ohne proprietäre SDK-Details. |
+| `PlatformModuleDescriptor` | `record` | Welle K-30 (`#5614`): Deskriptor eines Plattform-Plugins (`id`, `name`, `version`, `kinds`); `parse(text)` im Format `schlüssel=wert`. |
+| `PlatformModuleRegistry` (+ `Result`) | `final class` / `record` | Welle K-30 (`#5614`): lokale Verzeichnis-Registry; `load(id)` prüft die Ed25519-Signatur der `.pmod`-Datei vor dem Parsen, `sign(content, key)` für den Herausgeber. Netz-Registry fehlt. |
+| `HandheldReferenceSpecification` (+ `Soc`, `Display`, `Memory`, `GraphicsApi`) | `record` / `enum` | Welle K-30 (`#5611`): Modell der offenen Handheld-Referenz für SoC, Display und Speicher; `draft()` liefert den Vorschlag, ungültige Werte werden abgelehnt. Kein veröffentlichtes Dokument. |
 | `PlatformUserService` (+ `PlatformUser`) | `final class` | Welle K-9 (`#5494`): angemeldete Konten, `switchTo(id)` lädt die Spielstandsliste neu; Speicherbereich `user://accounts/<hex>/`. |
 | `AchievementRemote` | `interface` | Welle K-9 (`#5495`): SPI eines entfernten Erfolgsdienstes (Steam, Game Center, Google Play Games). |
 | `SimulatedAchievementRemote` | `final class` | Welle K-9 (`#5495`): Mock-Erfolgsdienst mit Meldezähler und Erreichbarkeit. |
@@ -178,6 +182,18 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `KioskMode` | `final class` | P4-Welle K-25 (`#5596`, teilweise): `onInput()` und `poll()` über injizierbare `MonotonicClock`; Ablauf nach `DEFAULT_IDLE_TIMEOUT` (2 min) ruft `onIdleReset` einmal je Leerlauf auf. Verdrahtung zum Titelbildschirm, Sperre von Beenden/Systemmenü und Demo-Hinweis fehlen. Beleg: `KioskModeTest` mit simulierter Uhr. |
 | `ReadOnlyMediaRedirect` | `final class` | P4-Welle K-25 (`#5597`, teilweise): `resolve(appFilesDir, userFilesDir)` liefert das App-Verzeichnis, wenn beschreibbar, sonst das Benutzerverzeichnis. Beleg: `ReadOnlyMediaRedirectTest` mit schreibgeschütztem Verzeichnis; ein echtes schreibgeschütztes Disk-Image ist nicht Teil der Tests. |
 | `PlayerProfileStore` | `final class` | P4-Welle K-25 (`#5598`): je Profil ein Verzeichnis `<root>/<id>/saves` mit eigenem `ScopedSaveStore` (`createProfile`, `profiles`, `savesOf`); Kennungen `[A-Za-z0-9_-]{1,32}`. Anbindung des Spielstand-Menüs an die Profilwahl fehlt. Beleg: `PlayerProfileStoreTest`. |
+| `DialogSpeechAnnouncement` (+ `Api`, `SpeechEvent`, `SpeechSink`) | `final class` | Welle K-31 (`#5617`, teilweise): Dialogtext als Ansage für VoiceOver (`AXAnnouncementRequested`) und NVDA (UIA-Live-Region) aufbereitet; ohne echtes Vorlesen unter den Screenreadern. |
+| `CpuBilinearUpscaler` | `final class` | Welle K-31 (`#5618`, teilweise): reine Java-Bilinear-Hochskalierung als CPU-Referenz; ohne NPU und ohne die 20-ms-Messung auf einer Test-NPU. |
+| `LanDiscoveryPacket` | `record` | Welle K-31 (`#5619`, teilweise): mDNS-Antwort (PTR `_kagayaki._tcp.local`, SRV mit Port), Kodierung und Dekodierung; ohne Multicast-Versand. |
+| `LanSaveSync` | `final class` | Welle K-31 (`#5619`, teilweise): Spielstand-Abgleich über Loopback-TCP mit SHA-256-Prüfung, übernimmt nur neuere Versionen; ohne Abgleich zwischen zwei physischen Geräten. |
+| `EInkImage` | `record` | `#5604`: Graustufenbild eines E-Ink-Panels. |
+| `EInkRenderProfile` | `record` | `#5604`: RGBA nach Graustufen mit ortsfestem Bayer-Dithering. |
+| `EInkPanelSimulator` | `class` | `#5604`: Panel-Modell mit ghostender schneller und löschender Wellenform. |
+| `EInkRefreshController` | `class` | `#5604`: kachelweiser Teil-Refresh ohne Ghosting, periodischer Voll-Refresh. |
+| `DrivingState` | `enum` | `#5605`: `PARKED`, `DRIVING`, `UNKNOWN`. |
+| `VehicleStateSource` | `interface` | `#5605`: Quelle des Fahrzustands (Android-Automotive-Brücke fehlt). |
+| `SimulatedVehicle` | `class` | `#5605`: simuliertes Fahrzeug. |
+| `ParkModeController` | `class` | `#5605`: pausiert `GameClock` und sperrt Eingaben bei Fahrt, setzt beim Parken fort. |
 
 ## Öffentliche API-Signaturen
 

@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-27 bis K-32] Sprachwerkzeuge, Analyse, Forschungsprototypen
+* Erledigt: `#5389`, `#5391`, `#5392`, `#5396`–`#5398`, `#5401`–`#5403`, `#5406`–`#5414`, `#5419`, `#5421`, `#5599`, `#5604`, `#5605`, `#5607`, `#5614`–`#5616`, `#5620`.
+* Grenzen: Prototypen und Modelle, meist ohne Studio-Anbindung. `#5402`/`#5403`/`#5410` mit kleinen lokalen Modellen bzw. Lexikon, ohne LLM. `#5413` mit simuliertem Übersetzungsmodell. `#5414` am selbst geschriebenen Testprojekt. `#5604`/`#5605` gegen eigene Simulatoren. `#5620` mit simulierten Felddaten. `#5607` ist nicht in `EngineApplication` verdrahtet. `#5409` ohne SMT-Solver.
+* Teilweise/offen: `#5390`, `#5393` (nicht mit Anfängern erprobt), `#5394`, `#5395`, `#5404`, `#5405` (nur add/sub/mul/neg), `#5415`–`#5418`, `#5420`, `#5569`–`#5572`, `#5584`–`#5587`, `#5602`, `#5603`, `#5606`, `#5608`, `#5609` (unter 10 MB nur ohne JRE), `#5610`–`#5613`, `#5617`–`#5619`.
+* Damit sind alle 32 Wellen aus dem Wellenplan einmal bearbeitet.
+
 ## [Kapitel-22/23-Wellen K-23 bis K-26] Skript-Werkzeuge, Importer, Plattformbausteine
 * Erledigt: `#5363`–`#5367`, `#5369`–`#5372`, `#5374`, `#5375`, `#5377`, `#5589`, `#5594`, `#5598`.
 * Grenzen: `#5372` wurde am Original-"The Question" geprüft, der Test braucht `KAGAYAKI_THE_QUESTION` und wird sonst übersprungen. `#5377` nur berechnet, ohne IDE-Anbindung. `#5363` mit internem Linkcheck. `#5364` führt nur die Kernsprache aus. `#5365` ohne öffentliche Registry, `vjava_packages/` wird beim Modulimport noch nicht durchsucht. `#5589`/`#5594` mit Mock-Kennungen, `#5598` ohne Menü-Anbindung.

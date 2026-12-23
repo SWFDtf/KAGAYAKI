@@ -118,6 +118,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VJavaFormatter` | `final class` | Deterministischer `.vjava`-Formatter (`#5239`): Breite, Einrückung, Klammerstil, Dialogumbruch; idempotent, Kommentare und Java-Blöcke bleiben erhalten; Zeilenumbruch greedy, kein Wadler-Printer auf dem CST. |
 | `FormatterConfig` | `record` | Einstellungen aus `.vjavafmt.toml` (TOML-Teilmenge, `#5240`); `resolve(file, root)` vererbt nach Verzeichnissen, nächste Datei gewinnt je Schlüssel. |
 | `FormatterCli` | `final class` | Kommandozeile `vjfmt` mit `--check`, `--diff`, `--stdin`, `--root`; parallele Verarbeitung, sortierte Ausgabe, Exit-Codes 0/1/2 (`#5241`). |
+| `StableDiffFormatting` | `final class` | Diff-freundlicher Modus (`#5401`): einzeilige Listen `[a, b]` werden zu einer Zeile je Element mit nachgestelltem Komma; Indexzugriffe, Kommentare und Java-Blöcke bleiben unverändert. |
+| `LineIdAssigner` | `final class` | Stabile Zeilen-IDs für Dialogzeilen (`#5398`): `# @id <ID>` als Kommentarzeile darüber; `assign(source)`, `idToContent(source)`; überlebt Formatierung und Blockverschieben. |
+| `LanguageChangelog` | `final class` | Sprach-Changelog (`#5396`): `Snapshot(version, keywords, apiSymbols)` und `markdown(from, to)` mit Hinzugefügt/Entfernt je Schlüsselwörter und API. |
+| `PluginIssueReporter` | `final class` | Fehlerbericht-Vorlage für das Plugin (`#5397`): `Input` mit Versionen, Server-Status und Logs; Quelltext nur mit `sourceConsent`, Benutzerpfade als `~`. Öffnet keinen Browser. |
+| `EditorSupportMatrix` | `final class` | Plugin-Kompatibilitätsmatrix (`#5395`): liest JUnit-XML aus `support[<Editor>\|<Version>\|<Feature>]`-Testfällen und erzeugt Markdown-Tabellen. |
+| `PortingAssistant` | `final class` | Schrittmodell des Portierungsassistenten (`#5569`): Zielwahl, Profil, Linterbefunde, Testbuild in fester Reihenfolge; ohne Studio-Oberfläche und Web-Build. |
 | `VJavaCompilerApi` | `final class` | Stabile Fassade für Drittwerkzeuge: `format`, `parse`, `syntaxErrors`; `API_VERSION` 1.0.0 (SemVer), geprüft gegen eine Signatur-Basislinie (`#5345`). |
 | `VJavaPreCommitHooks` | `final class` | Git-`pre-commit`-Hook für gestagte `.vjava`-Dateien: blockiert Syntaxfehler, korrigiert unformatierte Dateien und blockiert den Commit bis zum erneuten Stagen (`#5348`). |
 | `VJavaGithubAnnotations` | `final class` | Formatiert `VJavaDiagnostic` als GitHub-Workflow-Befehl `::error|warning|notice file=…,line=…` für Inline-Annotationen in Pull-Requests (`#5349`, Teil). |
@@ -278,6 +284,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `JsonSchemaValidator` | `final class` | Welle K-12: Teilmenge von JSON Schema; unbekannte Schlüsselwörter werden abgelehnt. |
 | `PlatformSimulator` | `final class` | Welle K-12 (`#5485`): Safe-Area, Fenstergröße, Single-Thread- und Texturlimit-Warnungen; Auswahl über `StudioWindowController.selectTargetProfile`. |
 | `AdbDeployTask` (+ `Result`) | `final class` / `record` | Welle K-12 (`#5487`): fertiges APK per ADB installieren und starten (`[android]` in `kagayaki.toml`); ohne echtes Gerät erprobt. |
+| `ExperimentalSyntaxGate` | `final class` | P5-Welle K-32 (`#5419`): Schalter für experimentelle Syntax per `#![feature(...)]`. |
+| `VoiceCodingCommands` | `final class` | P5-Welle K-32 (`#5420`): erkannte Sprachbefehle zur Label-Navigation. |
+| `PortCli` | `final class` | Welle K-28 (`#5571`): Befehl `StudioCliRunner port <projectDir> --target android [--run]`; Linter, dann optional `AdbDeployTask`. APK-Build nicht enthalten; ohne Emulator nur mit Ersatz-ADB getestet. |
+| `PlatformProfileResolver` | `final class` | Welle K-28 (`#5584`): vererbbare Profile aus `profiles/*.toml` per `extends`; Effektivwerte über `PlatformConfigMerger`, Zyklen und fehlende Basen werden abgewiesen. |
+| `PlatformCodecHints` (+ `Hint`) | `final class` / `record` | Welle K-28 (`#5572`): textuelle Heuristik für `.mkv`/`.avi`/`.wmv`/`.flv`/`.mov` in String-Literalen von vJava-Quelltext; keine Editor-Anbindung. |
+| `PlatformScreenshotGallery` (+ `Shot`) | `final class` / `record` | Welle K-28 (`#5570`): Plattformvergleich einer Szene, Umschalter, Differenzbild, Laden aus `<szene>/<plattform>.png`; ohne Oberfläche. |
 | `WebManifestGenerator` | `final class` | Welle K-12 (`#5467`): `manifest.webmanifest` und Icons 192/512; ohne Lighthouse-Nachweis. |
 | `TeaVmReflectionScanner` (+ `Report`) | `final class` / `record` | `#5469`: Keep-Liste für Gson/`Class.forName` aus Bytecode; `scanEngineJson` liefert nur die Projekt-JSON-Typen für die Keep-Regeln des Web-Builds (Beleg: `web.keep.JsonTypesBrowserTest`). |
 | `WasmSizeProfiler` (+ `Report`, `Entry`) | `final class` / `record` | `#5546`: zerlegt ein WASM-Modul über Code- und Name-Sektion nach Klassen und Paketen; HTML-Treemap mit den zehn größten Klassen. |
@@ -303,6 +315,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `HotReloadChangeSet` (+ `Kind`, `Change`) | `final class` / `enum` / `record` | P2-Welle K-12 (`#5489`): SHA-256-Snapshot eines Verzeichnisses und Diff (`ADDED`/`CHANGED`/`REMOVED`, sortiert); ohne WebSocket-Transport und ohne Geräteanbindung. Beleg: `HotReloadChangeSetTest`. |
 | `ExternalEditorHotReload` | `final class` | P3-Welle K-20 (`#5360`, teilweise): pollt `HotReloadWatcher` in einem Daemon-Thread und ruft bei Änderung den Callback auf (z. B. `StudioBridge#onReload`). Belegt Erkennung und Latenz (Best-of-5 unter 500 ms) bis zum Callback; ohne laufendes Studio und Spiel, daher kein Nachweis des Hot-Swaps im Spiel. Beleg: `ExternalEditorHotReloadTest`. |
 | `PortabilityDashboard` (+ `BuildStatus`, `SourceLink`, `Issue`, `Row`, `Snapshot`) | `final class` / `enum` / `record` | P3-Welle K-16 (`#5545`, teilweise): Datenmodell des Portabilitäts-Dashboards je Zielplattform (`onBuild` scannt den Quellbaum neu und speichert Build-Status, Testergebnisse und `PortabilityLinter`-Befunde als `SourceLink` mit Datei und Zeile; `render` als Text). Die Studio-Oberfläche ist nicht enthalten. |
+| `PortingEffortEstimator` (+ `Blocker`, `PlatformEstimate`, `Report`) | `final class` / `record` | P4-Welle K-28 (`#5599`): scannt Java-Quelltext über `PortabilityLinter.scanTree` und Binärdateien (`.dll`/`.dylib`/`.exe` für alle Ziele, `.so` und Plugin-`.jar` für Web und iOS) je Zielplattform; Aufwand als Heuristik (2 h je Befund). Beleg: `PortingEffortEstimatorTest` mit Temp-Testprojekt. |
+| `DeviceScreenshotService` (+ `CommandRunner`, `Capture`) | `final class` / `interface` / `record` | P4-Welle K-28 (`#5586`, teilweise): `adb -s <serial> exec-out screencap -p` über einen austauschbaren Runner, PNG-Prüfung, Ablage unter `screenshots/` mit Budgetmessung (3 s). Ohne Studio-Klick und ohne echtes Gerät. Beleg: `DeviceScreenshotServiceTest` mit simuliertem Runner. |
+| `EnergyProbe` (+ `BatterySnapshot`, `PowerSample`, `SceneEnergy`) | `final class` / `record` | P4-Welle K-28 (`#5585`, teilweise): `dumpsys battery` parsen, Entladung und Trapezintegration einer Leistungsreihe in mWh je Szene. Ohne Geräteauslesung, Messgerät und Studio-Anzeige. Beleg: `EnergyProbeTest`. |
+| `GpuInfoInspector` (+ `GpuInfo`) | `final class` / `record` | P4-Welle K-28 (`#5587`, teilweise): Renderer, Treiber, sortierte eindeutige Extensions und Limits aus Rohwerten, Textdarstellung. Ersatzbeleg auf dem lokalen Desktop-GL in `GpuInfoInspectorGpuTest` (`gpuTest`); die geforderte GLES-Liste des Emulators fehlt. Beleg: `GpuInfoInspectorTest`. |
 | `RenderParityReport` (+ `Result`) | `final class` / `record` | P2-Welle K-12 (`#5510`): ARGB-Pixelvergleich mit Toleranz (`compare`) und HTML-Bericht (`toHtml`), abweichende Backends in Klasse `fail` (rot). Keine Screenshots aus CI oder GLES-Lauf; Beleg: `RenderParityReportTest` mit synthetischen Puffern. |
 | `EditorConfigsBundle` | `final class` | P3-Welle K-20 (`#5351`, teilweise): erzeugt Helix-`languages.toml` und eine Zed-Extension mit Startbefehl des Sprachservers und Tree-sitter-Pfad. Belegt ist, dass der Befehl den Server startet und Diagnosen liefert; Zed/Helix selbst sind nicht geprüft. Beleg: `EditorConfigsBundleTest`. |
 | `LegacyEditorPackages` | `final class` | P3-Welle K-20 (`#5352`, teilweise): erzeugt `vjava-mode.el` (`eglot`, `lsp-mode`) und das Sublime-LSP-Paket. Vervollständigung über den eingetragenen Befehl belegt, Emacs selbst nicht geprüft. Beleg: `EditorConfigsBundleTest`. |
@@ -314,6 +330,22 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `GrammarRailroadDocs` | `final class` | P4-Welle K-25 (`#5367`): erzeugt `docs/grammatik-diagramme.html` mit SVG-Railroad-Diagrammen aller Regeln aus `vjava.ungram` und `VJAVA_EBNF.md`; `./gradlew generateGrammarDiagrams`. |
 | `LinguistDefinition` | `final class` | P4-Welle K-25 (`#5368`, teilweise): `languages.yml`-Eintrag und `.gitattributes`-Zeile (`editors/linguist`); die Erkennung auf GitHub braucht die Übernahme in Linguist. |
 | `ShikiVJavaTheme` | `final class` | P4-Welle K-25 (`#5369`): Shiki-Sprache/-Themes und Prism-Definition (`editors/highlighting`), statisches Highlighting der `language-vjava`-Blöcke in `docs/*.html`; nach `md2html.py` erneut `./gradlew highlightDocs`. |
+| `FormatterPlayground` | `final class` | `#5389`/`#5393`: lokaler Server (nur `127.0.0.1`, Host-Prüfung) mit Formatter-Playground (Live über `VJavaFormatter`, Export `.vjavafmt.toml`) und Tour unter `/tour`; Task `runPlayground`. Beleg: `FormatterPlaygroundTest`. |
+| `CompilerShootout` | `final class` | `#5390`: äquivalente Skripte in vJava/Ren'Py/Ink, Bericht per Task `compilerShootout`; Ren'Py/inklecate nur mit `KAGAYAKI_RENPY`/`KAGAYAKI_INKLECATE`. Beleg: `CompilerShootoutTest`. |
+| `TriviaPreservingEmitter` | `final class` | `#5391`: Bereiche durch generierten Code ersetzen (`emit`, `transform` auf dem CST), verdrängte Kommentare bleiben erhalten; `missingComments` prüft. Beleg: `TriviaPreservingEmitterTest`. |
+| `LicenseHeaderLint` | `final class` | `#5392`: `LintRule` und CLI `[--fix] [--header <datei>] <projekt>`; Kopftext in `.vjava-license-header`. Beleg: `LicenseHeaderLintTest`. |
+| `VJavaTour` | `final class` | `#5393`: 20 Lektionen mit AST-Prüfung (`TutorialExerciseChecker`). Beleg: `VJavaTourTest`. |
+| `AdditionalIdeClients` | `final class` | `#5394`: erzeugt ein LSP4E-Plugin-Projekt für Eclipse (in Eclipse ungeprüft; Fleet fehlt). Beleg: `AdditionalIdeClientsTest`. |
+| `KirReferenceSemantics` | `final class` | Welle K-31 (`#5405`, Akzeptanz belegt, K/Lean fehlt): Referenzauswertung ganzzahliger KIR-Funktionen (`add`, `sub`, `mul`, `neg`, `return`) als unabhängige Vergleichsinstanz zum `IrInterpreter`. |
+| `VerifiedConstantFolder` (+ `Verdict`) | `final class` | Welle K-31 (`#5406`, teilweise): Translation Validation eines KIR-Passes: Original und Ergebnis laufen im `IrInterpreter` auf einem Eingabegitter, Abweichung wird mit Gegenbeispiel abgelehnt; ohne SMT-Solver. |
+| `BlockScriptBridge` | `final class` | Blockmodell für einfache Skripte, `toScript`/`fromScript`/`run`, ohne Grafik-Oberfläche (`#5412`). |
+| `BootstrappedCompiler` | `final class` | Dreistufiger Bootstrap der in vJava geschriebenen lexikalischen Stufe (`#5415`). |
+| `ContextualMtPipeline` | `final class` | Dialogübersetzung mit Charakterkontext, Glossar und Unsicher-Markierungen (`#5413`). |
+| `IrSuperoptimizer` | `final class` | Kürzeste äquivalente KIR-Folge für geradlinige `int`-Funktionen (`#5407`). |
+| `StoryDecision` | `record` | Menüwahl, Eingabe oder Zeitablauf (`#5408`, `#5409`). |
+| `StoryDriver` | `final class` | Paketintern: treibt die `ScriptRuntime` von Entscheidung zu Entscheidung. |
+| `StoryPathSampler` | `final class` | Monte-Carlo-Schätzung von End-Häufigkeiten und Pfadlängen (`#5408`). |
+| `SymbolicStoryExecutor` | `final class` | Entscheidungsfolge je erreichbarem Ende per Zustandsraumsuche (`#5409`). |
 
 ## Öffentliche API-Signaturen
 
@@ -1138,3 +1170,26 @@ public final class StrengthReductionPlugin implements CompilerPluginHost.Plugin 
 ```
 - `StudioWindowController.getCompilerPlugins()` speist den KIR-Explorer. `IrLowering` gibt Phis die Blockposition.
 - `frame`/`sleep` sind in beiden Backends nicht unterstützt. Backend-Tests brauchen `node` (sonst übersprungen).
+
+### Welle K-32 Agent A: Feature-Gate und Sprachbefehle (#5419, #5420)
+```
+public final class ExperimentalSyntaxGate  // #![feature(...)]-Kopf, Diagnose EXPERIMENTAL_NOT_ENABLED mit Aktivierungshinweis, Nutzungszählung
+    public Result check(String source); public synchronized Map<String, Long> usageCounts()
+    public record Result(Set<String> enabled, List<Diagnostic> diagnostics, Map<String, Integer> usage)
+    public record Diagnostic(String code, String feature, int line, String message)
+    public enum Feature { PIPE }  // "pipe", Muster |>
+public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>" -> Zeile der Label-Definition (echter Parser)
+    public static Optional<String> parseGoToLabel(String utterance)
+    public static Result execute(String utterance, Path filePath, String source)
+    public record Result(Status status, String label, int line, String message)  // Status: JUMPED, LABEL_NOT_FOUND, PARSE_FAILED, NOT_RECOGNIZED
+```
+- Die Spracherkennung selbst ist nicht enthalten; `execute` nimmt bereits erkannten Text entgegen.
+
+## Welle K-31 B (#5407–#5409, #5412, #5413, #5415)
+- `IrSuperoptimizer` (#5407): `optimize(KagayakiIr.Function|Module)`; kürzeste Folge für geradlinige `int`-Funktionen, Beweis über Polynom-Normalform (kein SMT).
+- `StoryDecision`, `StoryDriver` (paketintern): Entscheidungen und Antrieb der echten `ScriptRuntime`.
+- `StoryPathSampler` (#5408): `sample(samples, seed)` → End-Häufigkeiten und Pfadlängen (randomisiertes Quasi-Monte-Carlo).
+- `SymbolicStoryExecutor` (#5409): `explore()` → je erreichbarem Ende Entscheidungsfolge und Flags (Breitensuche, kein SMT).
+- `BlockScriptBridge` (#5412): Blockmodell, `toScript`/`fromScript`/`run`; keine grafische Oberfläche.
+- `ContextualMtPipeline` (#5413): `translate(project, language)` über `AiProviderRegistry`, Glossar/Markup per Platzhalter, Unsicher-Markierungen.
+- `BootstrappedCompiler` (#5415): lexikalische Stufe in vJava (Ressource `bootstrap_scanner.vjava`), dreistufiger Bootstrap.
