@@ -61,6 +61,12 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         MISSING_TRAIT_METHOD,
         /** Unzulässige Verwendung von Typ-Aliasen, Union-Typen oder Newtypes. */
         INVALID_TYPE_DECLARATION,
+        /** {@code ?} in einer Funktion ohne {@code Result}/{@code Option}-Rückgabe ({@code #1057}). */
+        INVALID_TRY_OPERATOR,
+        /** {@code match}-Zweig, den frühere Zweige vollständig abdecken ({@code #1063}). */
+        UNREACHABLE_MATCH_ARM,
+        /** Methodenname für einen Typ mehrfach durch {@code extend}/{@code impl} definiert ({@code #1055}). */
+        AMBIGUOUS_METHOD,
         /** Tabs und Leerzeichen in der Einrückung gemischt ({@code #5332}). */
         MIXED_INDENTATION,
         /** Ausrückung passt zu keinem offenen Block ({@code #5332}). */

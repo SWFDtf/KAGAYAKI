@@ -89,7 +89,7 @@ public final class VJavaCoreParser {
     /** Schlüsselwörter, mit denen eine Kerndeklaration auf Top-Level-Ebene einer {@code .vjava}-Datei beginnt. */
     public static final Set<String> TOP_LEVEL_KEYWORDS = Set.of(
             "module", "import", "from", "export", "pub", "def", "async", "record", "struct", "enum", "sealed",
-            "let", "var", "trait", "impl", "typealias", "newtype");
+            "let", "var", "trait", "impl", "typealias", "newtype", "fn", "gen", "extend", "defmacro");
 
     /** Erlaubte Annotationen vor einer {@code def} (ohne {@code @}). */
     public static final Set<String> ANNOTATIONS = Set.of("tailrec", "inline", "pure");
@@ -106,7 +106,8 @@ public final class VJavaCoreParser {
     }
 
     private static final Set<String> DECL_KEYWORDS = Set.of(
-            "def", "async", "record", "struct", "enum", "sealed", "let", "var", "trait", "typealias", "newtype");
+            "def", "async", "record", "struct", "enum", "sealed", "let", "var", "trait", "typealias", "newtype", "fn",
+            "gen");
 
     private final String file;
     private final List<Token> tokens;
@@ -116,6 +117,12 @@ public final class VJavaCoreParser {
     private final List<Decl> decls = new ArrayList<>();
     /** Annotationen einer alleinstehenden {@code @name}-Zeile, die auf die nächste {@code def} wirken. */
     private List<String> pendingAnnotations = List.of();
+    private VJavaCoreDesugarer.Sugar sugar = new VJavaCoreDesugarer.Sugar();
+    /** Destructuring-Parameter der zuletzt gelesenen Parameterliste ({@code #1054}). */
+    private final List<ParamPattern> paramPatterns = new ArrayList<>();
+
+    private record ParamPattern(Pattern pattern, String name, Pos pos) {
+    }
 
     private VJavaCoreParser(String file, List<Token> tokens) {
         this.file = file;
@@ -144,9 +151,9 @@ public final class VJavaCoreParser {
      * @throws VJavaParseException bei Syntaxfehlern
      */
     public static ModuleUnit parse(String sourceFile, String source, int firstLine) {
-        VJavaCoreParser parser = parseRaw(sourceFile, source, firstLine);
+        VJavaCoreParser parser = parseRaw(sourceFile, source, firstLine, new VJavaCoreDesugarer.Sugar());
         String name = parser.moduleName != null ? parser.moduleName : defaultModuleName(sourceFile);
-        return new ModuleUnit(name, sourceFile, parser.imports, parser.decls);
+        return new ModuleUnit(name, sourceFile, parser.imports, VJavaCoreDesugarer.apply(parser.decls, parser.sugar));
     }
 
     /**
@@ -161,6 +168,7 @@ public final class VJavaCoreParser {
         String name = null;
         List<ImportDecl> allImports = new ArrayList<>();
         List<Decl> allDecls = new ArrayList<>();
+        VJavaCoreDesugarer.Sugar sugar = new VJavaCoreDesugarer.Sugar();
         for (VJavaAst.CoreDeclaration cd : scriptFile.coreDeclarations()) {
             if (VJavaPhysicsDslParser.BODY_KEYWORD.equals(cd.keyword())) {
                 continue; // Physik-Deklaration (#3644), gehört nicht zur Kernsprache
@@ -171,7 +179,7 @@ public final class VJavaCoreParser {
             if ("behavior".equals(cd.keyword())) {
                 continue; // Behavior-Tree (#4428), übersetzt in de.swfdtf.ai
             }
-            VJavaCoreParser parser = parseRaw(cd.sourceFile(), cd.source(), cd.lineNumber());
+            VJavaCoreParser parser = parseRaw(cd.sourceFile(), cd.source(), cd.lineNumber(), sugar);
             if (parser.moduleName != null) {
                 if (name != null && !name.equals(parser.moduleName)) {
                     throw new VJavaParseException(cd.sourceFile(), cd.lineNumber(),
@@ -182,7 +190,8 @@ public final class VJavaCoreParser {
             allImports.addAll(parser.imports);
             allDecls.addAll(parser.decls);
         }
-        return new ModuleUnit(name != null ? name : defaultModuleName(sf), sf, allImports, allDecls);
+        return new ModuleUnit(name != null ? name : defaultModuleName(sf), sf, allImports,
+                VJavaCoreDesugarer.apply(allDecls, sugar));
     }
 
     /**
@@ -204,9 +213,11 @@ public final class VJavaCoreParser {
         return s.isEmpty() ? "main" : s;
     }
 
-    private static VJavaCoreParser parseRaw(String sourceFile, String source, int firstLine) {
+    private static VJavaCoreParser parseRaw(String sourceFile, String source, int firstLine,
+                                            VJavaCoreDesugarer.Sugar sugar) {
         String padded = "\n".repeat(Math.max(0, firstLine - 1)) + source;
         VJavaCoreParser parser = new VJavaCoreParser(sourceFile, VJavaLexer.tokenize(padded, sourceFile));
+        parser.sugar = sugar;
         parser.parseTopLevel();
         return parser;
     }
@@ -242,7 +253,8 @@ public final class VJavaCoreParser {
             return;
         }
         String kw = lx.peekText();
-        if (!annotations.isEmpty() && !kw.equals("def") && !kw.equals("async") && !kw.equals("pub")
+        if (!annotations.isEmpty() && !kw.equals("def") && !kw.equals("fn") && !kw.equals("async")
+                && !kw.equals("pub")
                 && !kw.equals("export")) {
             throw lx.err("Annotationen sind nur vor 'def' erlaubt");
         }
@@ -304,7 +316,13 @@ public final class VJavaCoreParser {
             }
             case "trait" -> decls.add(parseTrait(lx, exported, pos));
             case "impl" -> decls.add(parseImpl(lx, pos));
-            case "def", "async" -> decls.add(parseFunction(lx, exported, pos, annotations));
+            case "def", "fn", "async" -> decls.add(parseFunction(lx, exported, pos, annotations));
+            case "gen" -> {
+                lx.next();
+                decls.add(parseGenerator(lx, exported, pos));
+            }
+            case "extend" -> parseExtend(lx, pos);
+            case "defmacro" -> parseMacro(lx);
             case "typealias" -> decls.add(parseTypeAlias(lx, exported, pos));
             case "newtype" -> {
                 lx.next();
@@ -350,7 +368,9 @@ public final class VJavaCoreParser {
         if (lx.acceptWord("async")) {
             async = true;
         }
-        lx.expectWord("def");
+        if (!lx.acceptWord("fn")) {
+            lx.expectWord("def");
+        }
         String name = lx.ident();
         List<TypeParam> typeParamDecls = parseTypeParams(lx);
         List<String> typeParams = typeParamNames(typeParamDecls);
@@ -358,11 +378,12 @@ public final class VJavaCoreParser {
         List<Param> params = new ArrayList<>();
         if (!lx.accept(")")) {
             do {
-                params.add(parseParam(lx));
+                params.add(parseFunctionParam(lx));
             } while (lx.accept(","));
             lx.expect(")");
         }
         TypeRef ret = lx.accept("->") ? parseType(lx) : null;
+        List<Stmt> prologue = destructureParams();
         List<Stmt> body;
         if (lx.accept("=")) {
             Pos ep = lx.pos();
@@ -374,8 +395,104 @@ public final class VJavaCoreParser {
             lx.expectEnd();
             body = parseBlock(lx.line);
         }
+        if (!prologue.isEmpty()) {
+            prologue.addAll(body);
+            body = prologue;
+        }
         return new FunctionDecl(name, typeParams, params, ret, async, exported, body, pos, typeParamDecls,
                 annotations);
+    }
+
+    /** {@code gen fn name(...) -> T:} liefert {@code Gen[T]} ({@code #1061}). */
+    private FunctionDecl parseGenerator(Lx lx, boolean exported, Pos pos) {
+        FunctionDecl fd = parseFunction(lx, exported, pos, List.of("gen"));
+        if (fd.returnType() == null || fd.async()) {
+            throw lx.err("'gen' benötigt '-> Elementtyp' und darf nicht 'async' sein");
+        }
+        TypeRef type = new NamedTypeRef(null, "Gen", List.of(fd.returnType()), pos);
+        return new FunctionDecl(fd.name(), fd.typeParams(), fd.params(), type, false, exported, fd.body(), pos,
+                fd.typeParamDecls(), fd.annotations());
+    }
+
+    /**
+     * {@code extend Typ:} mit Methoden ({@code #1055}); wird als namenloser Trait samt {@code impl} abgebildet,
+     * der Empfänger heißt im Rumpf {@code self}.
+     */
+    private void parseExtend(Lx lx, Pos pos) {
+        lx.expectWord("extend");
+        TypeRef target = parseType(lx);
+        lx.expect(":");
+        lx.expectEnd();
+        String trait = "$ext$" + file + "$" + pos.line();
+        List<MethodSig> methods = parseMethodSigs(lx.line);
+        List<MethodSig> signatures = new ArrayList<>();
+        for (MethodSig m : methods) {
+            if (!m.hasBody()) {
+                throw new VJavaParseException(file, m.pos().line(), "Methode in 'extend' benötigt einen Rumpf");
+            }
+            signatures.add(new MethodSig(m.name(), m.params(), m.returnType(), m.pos(), null));
+        }
+        decls.add(new TraitDecl(trait, signatures, false, pos));
+        decls.add(new ImplDecl(trait, target, methods, pos));
+    }
+
+    /** {@code defmacro name(a, b):} mit einem {@code quote:}-Block ({@code #1052}). */
+    private void parseMacro(Lx lx) {
+        lx.expectWord("defmacro");
+        String name = lx.ident();
+        List<String> params = new ArrayList<>();
+        lx.expect("(");
+        if (!lx.accept(")")) {
+            do {
+                params.add(lx.ident());
+            } while (lx.accept(","));
+            lx.expect(")");
+        }
+        lx.expect(":");
+        lx.expectEnd();
+        expectIndent(lx.line);
+        if (atEnd() || peekType() != TokenType.LINE) {
+            throw lx.err("'quote:' erwartet");
+        }
+        Token quote = next();
+        Lx ql = lex(quote);
+        ql.expectWord("quote");
+        ql.expect(":");
+        ql.expectEnd();
+        List<Stmt> body = parseBlock(quote);
+        expectDedent(lx.line);
+        if (sugar.macros.put(name, new VJavaCoreDesugarer.Macro(params, body)) != null) {
+            throw lx.err("Makro '" + name + "' ist doppelt deklariert");
+        }
+    }
+
+    /** Funktionsparameter inklusive {@code ..name: T} und Standardwert ({@code #1062}). */
+    private Param parseFunctionParam(Lx lx) {
+        boolean variadic = lx.acceptSpread();
+        Param p = parseParam(lx);
+        if (variadic) {
+            if (p.type() == null) {
+                throw lx.err("Variadischer Parameter benötigt einen Elementtyp");
+            }
+            p = new Param(p.name(), new NamedTypeRef(null, "List", List.of(p.type()), p.pos()), p.pos());
+            sugar.variadic.put(p, true);
+        } else if (lx.accept("=")) {
+            Expr value = parseExpr(lx);
+            if (!VJavaCoreDesugarer.isConstant(value)) {
+                throw lx.err("Standardwert von '" + p.name() + "' muss eine Konstante sein");
+            }
+            sugar.defaults.put(p, value);
+        }
+        return p;
+    }
+
+    private List<Stmt> destructureParams() {
+        List<Stmt> out = new ArrayList<>();
+        for (ParamPattern p : paramPatterns) {
+            VJavaCoreDesugarer.destructure(sugar, p.pattern(), new Name(p.name(), p.pos()), false, p.pos(), out);
+        }
+        paramPatterns.clear();
+        return out;
     }
 
     private RecordDecl parseRecord(Lx lx, boolean exported, Pos pos) {
@@ -512,6 +629,10 @@ public final class VJavaCoreParser {
                 ml.expect(")");
             }
             TypeRef ret = ml.accept("->") ? parseType(ml) : null;
+            if (!params.isEmpty() && params.get(0).name().equals("self") && params.get(0).type() == null) {
+                params.remove(0);
+            }
+            List<Stmt> prologue = destructureParams();
             List<Stmt> body = null;
             if (ml.accept("=")) {
                 Pos ep = ml.pos();
@@ -524,6 +645,10 @@ public final class VJavaCoreParser {
             } else {
                 ml.expectEnd();
             }
+            if (body != null && !prologue.isEmpty()) {
+                prologue.addAll(body);
+                body = prologue;
+            }
             sigs.add(new MethodSig(mn, params, ret, mp, body));
         }
         expectDedent(header);
@@ -532,7 +657,14 @@ public final class VJavaCoreParser {
 
     private Param parseParam(Lx lx) {
         Pos p = lx.pos();
-        String n = lx.ident();
+        String n;
+        if (lx.peekIs("(")) {
+            Pattern pattern = parsePattern(lx);
+            n = sugar.gensym("$p");
+            paramPatterns.add(new ParamPattern(pattern, n, p));
+        } else {
+            n = lx.ident();
+        }
         TypeRef type = lx.accept(":") ? parseType(lx) : null;
         return new Param(n, type, p);
     }
@@ -645,6 +777,15 @@ public final class VJavaCoreParser {
             }
             case "let", "var" -> {
                 boolean mutable = lx.next().text.equals("var");
+                if (lx.peekIs("(") || lx.peekIs("[")
+                        || lx.peek().kind == Kind.ID && lx.peekAt(1).text.equals("(")) {
+                    Pattern pattern = parsePattern(lx);
+                    lx.expect("=");
+                    Expr value = parseExpr(lx);
+                    lx.expectEnd();
+                    VJavaCoreDesugarer.destructure(sugar, pattern, value, mutable, pos, out);
+                    return;
+                }
                 String name = lx.ident();
                 TypeRef type = lx.accept(":") ? parseType(lx) : null;
                 lx.expect("=");
@@ -659,7 +800,13 @@ public final class VJavaCoreParser {
                 out.add(new ReturnStmt(value, pos));
             }
             case "if" -> out.add(parseIf(lx, t, pos));
-            case "def" -> {
+            case "yield" -> {
+                lx.next();
+                Expr value = parseExpr(lx);
+                lx.expectEnd();
+                out.add(new ExprStmt(new Call(new Name("$yield", pos), List.of(value), pos), pos));
+            }
+            case "def", "fn" -> {
                 FunctionDecl fd = parseFunction(lx, false, pos, List.of());
                 if (fd.async()) {
                     throw lx.err("Lokale Funktionen dürfen nicht 'async' sein");
@@ -705,6 +852,9 @@ public final class VJavaCoreParser {
             lx.expectEnd();
             if (e instanceof Name n) {
                 out.add(new AssignStmt(n.name(), value, pos));
+            } else if (e instanceof Call c && c.callee() instanceof Name f && f.name().equals("unquote")
+                    && c.args().size() == 1 && c.args().get(0) instanceof Name p) {
+                out.add(new AssignStmt("$unquote$" + p.name(), value, pos));
             } else if (e instanceof FieldAccess fa) {
                 out.add(new FieldAssignStmt(fa.target(), fa.field(), value, pos));
             } else {
@@ -800,8 +950,47 @@ public final class VJavaCoreParser {
 
     // ---- Ausdrücke ----
 
+    /** Pipeline {@code x |> f(a)} = {@code f(x, a)} ({@code #1059}): reine Umschreibung, keine Closure. */
     private Expr parseExpr(Lx lx) {
-        return parseOr(lx);
+        Expr left = parseComposition(lx);
+        while (lx.peekIs("|>")) {
+            Pos p = lx.pos();
+            lx.next();
+            List<Expr> stages = new ArrayList<>();
+            do {
+                stages.add(parseOr(lx));
+            } while (lx.acceptCompose());
+            for (Expr stage : stages) {
+                left = applyStage(stage, left, p);
+            }
+        }
+        return left;
+    }
+
+    /** Komposition {@code f >> g} = {@code x => g(f(x))}. */
+    private Expr parseComposition(Lx lx) {
+        Expr first = parseOr(lx);
+        Pos p = lx.pos();
+        if (!lx.acceptCompose()) {
+            return first;
+        }
+        String arg = sugar.gensym("$x");
+        Expr body = applyStage(first, new Name(arg, p), p);
+        do {
+            body = applyStage(parseOr(lx), body, p);
+        } while (lx.acceptCompose());
+        return new Lambda(List.of(new Param(arg, null, p)), body, p);
+    }
+
+    /** Wendet eine Stufe auf {@code value} an; bei partiellem Aufruf wird der Wert das erste Argument. */
+    private static Expr applyStage(Expr stage, Expr value, Pos pos) {
+        if (stage instanceof Call c && !(c.callee() instanceof Name n && n.name().startsWith("$"))) {
+            List<Expr> args = new ArrayList<>();
+            args.add(value);
+            args.addAll(c.args());
+            return new Call(c.callee(), args, c.pos());
+        }
+        return new Call(stage, List.of(value), pos);
     }
 
     private Expr parseOr(Lx lx) {
@@ -836,7 +1025,7 @@ public final class VJavaCoreParser {
 
     private Expr parseRelational(Lx lx) {
         Expr left = parseElvis(lx);
-        while (lx.peekIs("<") || lx.peekIs("<=") || lx.peekIs(">") || lx.peekIs(">=")) {
+        while (lx.peekIs("<") || lx.peekIs("<=") || lx.peekIs(">") && !lx.composeAhead() || lx.peekIs(">=")) {
             Pos p = lx.pos();
             String op = lx.next().text;
             left = new Binary(op, left, parseElvis(lx), p);
@@ -898,12 +1087,14 @@ public final class VJavaCoreParser {
                 lx.noLambda = false;
                 if (!lx.accept(")")) {
                     do {
-                        args.add(parseExpr(lx));
+                        args.add(parseArgument(lx));
                     } while (lx.accept(","));
                     lx.expect(")");
                 }
                 lx.noLambda = saved;
                 e = new Call(e, args, p);
+            } else if (lx.accept("?")) {
+                e = new Call(new Name(VJavaCoreDesugarer.TRY, p), List.of(e), p);
             } else if (lx.peekIs(".")) {
                 lx.next();
                 e = new FieldAccess(e, lx.ident(), p);
@@ -914,6 +1105,33 @@ public final class VJavaCoreParser {
                 return e;
             }
         }
+    }
+
+    /** Argument, optional benannt ({@code name: wert}) oder gespreizt ({@code ..liste}). */
+    private Expr parseArgument(Lx lx) {
+        Pos p = lx.pos();
+        if (lx.acceptSpread()) {
+            return new Call(new Name(VJavaCoreDesugarer.SPREAD, p), List.of(parseExpr(lx)), p);
+        }
+        if (lx.peek().kind == Kind.ID && lx.peekAt(1).text.equals(":")) {
+            String name = lx.ident();
+            lx.expect(":");
+            return new Call(new Name(VJavaCoreDesugarer.NAMED + name, p), List.of(parseExpr(lx)), p);
+        }
+        return parseExpr(lx);
+    }
+
+    /** {@code [f(x) for x in xs if c]} = {@code $map($filter(xs, x => c), x => f(x))} ({@code #1060}). */
+    private Expr parseComprehension(Lx lx, Expr element, Pos p) {
+        Pos vp = lx.pos();
+        List<Param> var = List.of(new Param(lx.ident(), null, vp));
+        lx.expectWord("in");
+        Expr source = parseExpr(lx);
+        if (lx.acceptWord("if")) {
+            source = new Call(new Name("$filter", p), List.of(source, new Lambda(var, parseExpr(lx), p)), p);
+        }
+        lx.expect("]");
+        return new Call(new Name("$map", p), List.of(source, new Lambda(var, element, p)), p);
     }
 
     private Expr parsePrimary(Lx lx) {
@@ -975,6 +1193,10 @@ public final class VJavaCoreParser {
                     if (!lx.accept("]")) {
                         do {
                             items.add(parseExpr(lx));
+                            if (items.size() == 1 && lx.acceptWord("for")) {
+                                lx.noLambda = saved;
+                                return parseComprehension(lx, items.get(0), p);
+                            }
                         } while (lx.accept(","));
                         lx.expect("]");
                     }
@@ -1035,7 +1257,15 @@ public final class VJavaCoreParser {
             lx.expect(")");
         }
         lx.expect("=>");
-        return new Lambda(params, parseExpr(lx), p);
+        List<ParamPattern> patterns = new ArrayList<>(paramPatterns);
+        paramPatterns.clear();
+        Expr body = parseExpr(lx);
+        Pos syn = new Pos(p.sourceFile(), p.line(), 0);
+        for (int i = patterns.size() - 1; i >= 0; i--) {
+            body = VJavaCoreDesugarer.matchOne(new Name(patterns.get(i).name(), syn), patterns.get(i).pattern(),
+                    body, syn);
+        }
+        return new Lambda(params, body, p);
     }
 
     private List<MatchArm> parseMatchArms(Token header) {
@@ -1077,6 +1307,11 @@ public final class VJavaCoreParser {
         if (lx.accept("(")) {
             List<Pattern> items = new ArrayList<>();
             do {
+                if (lx.acceptSpread()) {
+                    String rest = lx.ident();
+                    lx.expect(")");
+                    return new ListPattern(items, true, rest.equals("_") ? null : rest, p);
+                }
                 items.add(parsePattern(lx));
             } while (lx.accept(","));
             lx.expect(")");
@@ -1180,7 +1415,7 @@ public final class VJavaCoreParser {
     private record Tk(Kind kind, String text, int column) {
     }
 
-    private static final String[] TWO_CHAR_SYMBOLS = {"=>", "->", "==", "!=", "<=", ">=", "&&", "||", "?.", "?:"};
+    private static final String[] TWO_CHAR_SYMBOLS = {"=>", "->", "==", "!=", "<=", ">=", "&&", "||", "?.", "?:", "|>"};
     private static final String ONE_CHAR_SYMBOLS = "+-*/%<>=()[],:.!?|";
 
     private Lx lex(Token line) {
@@ -1311,6 +1546,29 @@ public final class VJavaCoreParser {
         boolean peekIs(String sym) {
             Tk t = peek();
             return t.kind == Kind.SYM && t.text.equals(sym);
+        }
+
+        /** Zwei direkt benachbarte {@code >}: Komposition (nicht als Token, wegen {@code List<List<Int>>}). */
+        boolean composeAhead() {
+            Tk a = peek();
+            Tk b = peekAt(1);
+            return a.text.equals(">") && b.text.equals(">") && b.column == a.column + 1;
+        }
+
+        boolean acceptCompose() {
+            if (composeAhead()) {
+                pos += 2;
+                return true;
+            }
+            return false;
+        }
+
+        boolean acceptSpread() {
+            if (peekIs(".") && peekAt(1).text.equals(".")) {
+                pos += 2;
+                return true;
+            }
+            return false;
         }
 
         boolean peekWord(String word) {

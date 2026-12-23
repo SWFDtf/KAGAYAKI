@@ -107,7 +107,7 @@ public final class VJavaTypeChecker {
     public static final Set<String> BUILTINS = Set.of(
             "print", "str", "toFloat", "toInt", "sqrt", "frame", "sleep", "trace", "map", "filter", "fold",
             "channel", "send", "recv", "close", "spawn", "cancel", "cancel_task", "is_cancelled", "await_all",
-            "await_race");
+            "await_race", "take", "$map", "$filter");
 
     private final List<VJavaDiagnostic> diags = new ArrayList<>();
     private final Map<String, Scheme> globals = new HashMap<>();
@@ -124,6 +124,7 @@ public final class VJavaTypeChecker {
     private final Map<String, TraitInfo> traits = new LinkedHashMap<>();
     private final Map<String, Set<String>> implementors = new HashMap<>();
     private final Map<String, Map<String, Fun>> implMethods = new HashMap<>();
+    private final Map<String, Map<String, String>> methodOwners = new HashMap<>();
     private final Map<String, LinkedModule> modulesByName = new HashMap<>();
     private final Map<String, VJavaType> newtypeUnderlying = new HashMap<>();
     private final Set<String> newtypeIds = new HashSet<>();
@@ -181,6 +182,11 @@ public final class VJavaTypeChecker {
         Var m = generic();
         builtins.put("await_all", new Scheme(List.of(m), new Fun(List.of(VJavaType.list(VJavaType.async(m))),
                 VJavaType.async(VJavaType.list(m)))));
+        builtins.put("$map", builtins.get("map"));
+        builtins.put("$filter", builtins.get("filter"));
+        Var o = generic();
+        builtins.put("take", new Scheme(List.of(o), new Fun(
+                List.of(new Con("Gen", "Gen", List.of(o)), VJavaType.INT), VJavaType.list(o))));
         Var n = generic();
         builtins.put("await_race", new Scheme(List.of(n), new Fun(List.of(VJavaType.list(VJavaType.async(n))),
                 VJavaType.async(n))));
@@ -830,7 +836,10 @@ public final class VJavaTypeChecker {
             }
             case ReturnStmt r -> {
                 if (r.value() == null) {
-                    expect(VJavaType.UNIT, ctx.ret, r.pos(), "return");
+                    boolean generator = VJavaType.prune(ctx.ret) instanceof Con gen && gen.id().equals("Gen");
+                    if (!generator) {
+                        expect(VJavaType.UNIT, ctx.ret, r.pos(), "return");
+                    }
                 } else {
                     ctx.sawValueReturn = true;
                     check(r.value(), ctx.ret, env, ctx);
@@ -1136,6 +1145,24 @@ public final class VJavaTypeChecker {
     }
 
     private VJavaType inferCall(Call c, Env env, Ctx ctx) {
+        if (c.callee() instanceof Name n && n.name().equals(VJavaCoreDesugarer.INVALID_TRY)) {
+            error(Code.INVALID_TRY_OPERATOR, "'?' ist nur in Funktionen mit Rückgabetyp Result oder Option "
+                    + "erlaubt, und dort nur als zuerst ausgewerteter Teil einer Anweisung", c.pos());
+            infer(c.args().get(0), env, ctx);
+            exprTypes.put(c.callee(), VJavaType.UNIT);
+            return fresh(Constraint.NONE);
+        }
+        if (c.callee() instanceof Name n && n.name().equals("$yield")) {
+            if (VJavaType.prune(ctx.ret) instanceof Con gen && gen.id().equals("Gen")) {
+                check(c.args().get(0), gen.args().get(0), env, ctx);
+                ctx.sawValueReturn = true;
+            } else {
+                error(Code.TYPE_MISMATCH, "'yield' ist nur in 'gen fn' erlaubt", c.pos());
+                infer(c.args().get(0), env, ctx);
+            }
+            exprTypes.put(c.callee(), VJavaType.UNIT);
+            return VJavaType.UNIT;
+        }
         VJavaType callee = VJavaType.prune(infer(c.callee(), env, ctx));
         if (VJavaType.isNullable(callee)) {
             error(Code.NULLABLE_DEREF, "Aufruf eines Werts vom Typ '" + VJavaType.show(callee)
@@ -1373,107 +1400,196 @@ public final class VJavaTypeChecker {
         return null;
     }
 
+    /** Vollständigkeit und Redundanz verschachtelter Muster ({@code #1063}). */
     private void checkExhaustive(Match m, VJavaType scrutineeType) {
-        Set<String> covered = new HashSet<>();
-        Set<String> partial = new HashSet<>();
-        boolean emptyList = false;
-        int minRest = Integer.MAX_VALUE;
-        for (MatchArm arm : m.arms()) {
-            if (arm.guard() != null) {
-                continue; // ein Guard kann fehlschlagen: zählt nie zur Abdeckung
-            }
-            Pattern p = arm.pattern();
-            if (p instanceof WildcardPattern || p instanceof BindPattern) {
-                return;
-            }
-            if (p instanceof TuplePattern t && allIrrefutable(t.items())) {
-                return;
-            }
-            if (p instanceof CtorPattern c) {
-                if (allIrrefutable(c.args())) {
-                    covered.add(c.name());
-                } else {
-                    partial.add(c.name());
-                }
-            }
-            if (p instanceof LiteralPattern l && l.literal() instanceof BoolLit bl) {
-                covered.add(String.valueOf(bl.value()));
-            }
-            if (p instanceof TypePattern tp && typePatternTypes.containsKey(tp)) {
-                VJavaType tpt = VJavaType.prune(typePatternTypes.get(tp));
-                for (VJavaType part : VJavaType.isUnion(tpt) ? ((Con) tpt).args() : List.of(tpt)) {
-                    covered.add("type:" + VJavaType.show(part));
-                }
-            }
-            if (p instanceof ListPattern lp && allIrrefutable(lp.items())) {
-                if (lp.hasRest()) {
-                    minRest = Math.min(minRest, lp.items().size());
-                } else if (lp.items().isEmpty()) {
-                    emptyList = true;
-                }
-            }
+        if (m.pos().column() == 0) {
+            return; // synthetisches match aus Destructuring bzw. '?'
         }
         VJavaType st = VJavaType.prune(scrutineeType);
-        if (st instanceof Con lc && lc.id().equals(VJavaType.LIST) && (minRest == 0 || emptyList && minRest <= 1)) {
-            return;
-        }
-        if (st.equals(VJavaType.BOOL) && covered.contains("true") && covered.contains("false")) {
-            return;
-        }
-        if (VJavaType.isUnion(st)) {
-            List<String> missing = new ArrayList<>();
-            for (VJavaType member : ((Con) st).args()) {
-                if (!covered.contains("type:" + VJavaType.show(member))) {
-                    missing.add(VJavaType.show(member));
+        VJavaPatternCoverage coverage = new VJavaPatternCoverage(this::signature);
+        List<List<VJavaPatternCoverage.Pat>> rows = new ArrayList<>();
+        for (MatchArm arm : m.arms()) {
+            boolean useful = false;
+            for (VJavaPatternCoverage.Pat p : normalize(arm.pattern(), st)) {
+                useful |= coverage.witness(rows, List.of(p), List.of(st)) != null;
+                if (arm.guard() == null) {
+                    rows.add(List.of(p)); // ein Guard kann fehlschlagen: zählt nie zur Abdeckung
                 }
             }
-            if (!missing.isEmpty()) {
-                error(Code.NON_EXHAUSTIVE_MATCH, "match über '" + VJavaType.show(st) + "' deckt nicht ab: "
-                        + String.join(", ", missing), m.pos());
+            if (!useful) {
+                diags.add(VJavaDiagnostic.warning(Code.UNREACHABLE_MATCH_ARM,
+                        "match-Zweig ist unerreichbar: frühere Zweige decken ihn ab", arm.pos()));
             }
+        }
+        List<String> example = coverage.witness(rows, List.of(VJavaPatternCoverage.Pat.ANY), List.of(st));
+        if (example == null) {
             return;
         }
         if (st instanceof Con c && adts.containsKey(c.id())) {
             AdtInfo info = adts.get(c.id());
             List<String> missing = new ArrayList<>();
-            for (String ctor : info.ctors.keySet()) {
-                if (!covered.contains(ctor)) {
-                    missing.add(ctor);
+            boolean untouched = false;
+            for (VJavaPatternCoverage.Ctor ctor : signature(st)) {
+                List<String> w = coverage.specializedWitness(rows, ctor,
+                        Collections.nCopies(ctor.argTypes().size(), VJavaPatternCoverage.Pat.ANY),
+                        List.of(VJavaPatternCoverage.Pat.ANY), List.of(st));
+                if (w != null) {
+                    missing.add(w.get(0));
+                    untouched |= rows.stream().noneMatch(r -> ctor.head().equals(r.get(0).head()));
                 }
             }
-            if (missing.isEmpty()) {
-                return;
-            }
             String msg = "match über '" + info.display + "' deckt nicht ab: " + String.join(", ", missing);
-            boolean onlyPartial = partial.containsAll(missing);
-            if (info.sealed && !onlyPartial) {
+            if (info.sealed && untouched) {
                 error(Code.NON_EXHAUSTIVE_MATCH, msg, m.pos());
             } else {
                 diags.add(VJavaDiagnostic.warning(Code.NON_EXHAUSTIVE_MATCH, msg, m.pos()));
             }
-            return;
-        }
-        diags.add(VJavaDiagnostic.warning(Code.NON_EXHAUSTIVE_MATCH,
-                "match ohne '_'-Zweig ist möglicherweise nicht erschöpfend", m.pos()));
-    }
-
-    private boolean allIrrefutable(List<Pattern> patterns) {
-        for (Pattern p : patterns) {
-            if (p instanceof WildcardPattern || p instanceof BindPattern) {
-                continue;
-            }
-            if (p instanceof TuplePattern t && allIrrefutable(t.items())) {
-                continue;
-            }
-            if (p instanceof CtorPattern c) {
-                Lookup lk = module.lookupValue(c.name());
-                if (lk.found() && lk.symbol().kind() == SymbolKind.CONSTRUCTOR && allIrrefutable(c.args())) {
-                    continue;
+        } else if (VJavaType.isUnion(st)) {
+            List<String> missing = new ArrayList<>();
+            for (VJavaType member : ((Con) st).args()) {
+                String head = "type:" + VJavaType.show(member);
+                if (rows.stream().noneMatch(r -> r.get(0).head() == null || head.equals(r.get(0).head()))) {
+                    missing.add(VJavaType.show(member));
                 }
             }
-            return false;
+            error(Code.NON_EXHAUSTIVE_MATCH, "match über '" + VJavaType.show(st) + "' deckt nicht ab: "
+                    + String.join(", ", missing), m.pos());
+        } else {
+            diags.add(VJavaDiagnostic.warning(Code.NON_EXHAUSTIVE_MATCH,
+                    "match ohne '_'-Zweig ist möglicherweise nicht erschöpfend, z. B. " + example.get(0), m.pos()));
         }
-        return true;
+    }
+
+    /** Alle Konstruktoren eines Typs für die Abdeckungsprüfung oder {@code null}, wenn nicht aufzählbar. */
+    private List<VJavaPatternCoverage.Ctor> signature(VJavaType type) {
+        VJavaType t = VJavaType.prune(type);
+        if (t.equals(VJavaType.BOOL)) {
+            return List.of(new VJavaPatternCoverage.Ctor("true", List.of(), a -> "true"),
+                    new VJavaPatternCoverage.Ctor("false", List.of(), a -> "false"));
+        }
+        if (VJavaType.isUnion(t)) {
+            List<VJavaPatternCoverage.Ctor> out = new ArrayList<>();
+            for (VJavaType member : ((Con) t).args()) {
+                String name = VJavaType.show(member);
+                out.add(new VJavaPatternCoverage.Ctor("type:" + name, List.of(), a -> "_: " + name));
+            }
+            return out;
+        }
+        if (!(t instanceof Con c)) {
+            return null;
+        }
+        if (c.id().equals(VJavaType.LIST)) {
+            return List.of(new VJavaPatternCoverage.Ctor("[]", List.of(), a -> "[]"),
+                    new VJavaPatternCoverage.Ctor("::", List.of(c.args().get(0), t),
+                            a -> "[" + a.get(0) + ", .._]"));
+        }
+        if (c.id().startsWith(VJavaType.TUPLE) && c.displayName().equals(VJavaType.TUPLE)) {
+            return List.of(new VJavaPatternCoverage.Ctor("()", c.args(), a -> "(" + String.join(", ", a) + ")"));
+        }
+        AdtInfo info = adts.get(c.id());
+        if (info == null) {
+            return null;
+        }
+        Map<Var, VJavaType> subst = new IdentityHashMap<>();
+        for (int i = 0; i < info.params.size() && i < c.args().size(); i++) {
+            subst.put(info.params.get(i), c.args().get(i));
+        }
+        List<VJavaPatternCoverage.Ctor> out = new ArrayList<>();
+        for (CtorInfo ctor : info.ctors.values()) {
+            List<VJavaType> args = new ArrayList<>();
+            for (VJavaType f : ctor.fieldTypes) {
+                args.add(substitute(f, subst));
+            }
+            String name = ctor.name();
+            out.add(new VJavaPatternCoverage.Ctor(name, args,
+                    a -> a.isEmpty() ? name : name + "(" + String.join(", ", a) + ")"));
+        }
+        return out;
+    }
+
+    /** Muster in die Normalform der Abdeckungsprüfung; mehrere Ergebnisse bei Union-Typmustern. */
+    private List<VJavaPatternCoverage.Pat> normalize(Pattern p, VJavaType type) {
+        VJavaPatternCoverage.Pat any = VJavaPatternCoverage.Pat.ANY;
+        VJavaType t = VJavaType.prune(type);
+        switch (p) {
+            case WildcardPattern ignored -> {
+                return List.of(any);
+            }
+            case BindPattern ignored -> {
+                return List.of(any);
+            }
+            case LiteralPattern l -> {
+                Object value = switch (l.literal()) {
+                    case BoolLit b -> b.value();
+                    case IntLit i -> i.value();
+                    case FloatLit f -> f.value();
+                    case StringLit s -> "\"" + s.value() + "\"";
+                    case Unary u when u.operand() instanceof IntLit i -> "-" + i.value();
+                    case Unary u when u.operand() instanceof FloatLit f -> "-" + f.value();
+                    default -> l.literal();
+                };
+                return List.of(new VJavaPatternCoverage.Pat(String.valueOf(value), List.of()));
+            }
+            case TypePattern tp -> {
+                if (!VJavaType.isUnion(t) || !typePatternTypes.containsKey(tp)) {
+                    return List.of(any);
+                }
+                VJavaType pt = VJavaType.prune(typePatternTypes.get(tp));
+                List<VJavaPatternCoverage.Pat> out = new ArrayList<>();
+                for (VJavaType part : VJavaType.isUnion(pt) ? ((Con) pt).args() : List.of(pt)) {
+                    out.add(new VJavaPatternCoverage.Pat("type:" + VJavaType.show(part), List.of()));
+                }
+                return out;
+            }
+            case TuplePattern tp -> {
+                List<VJavaType> types = t instanceof Con c && c.args().size() == tp.items().size() ? c.args() : null;
+                return product("()", tp.items(), types);
+            }
+            case ListPattern lp -> {
+                VJavaType elem = t instanceof Con c && c.id().equals(VJavaType.LIST) ? c.args().get(0) : null;
+                VJavaPatternCoverage.Pat tail = lp.hasRest() ? any : new VJavaPatternCoverage.Pat("[]", List.of());
+                for (int i = lp.items().size() - 1; i >= 0; i--) {
+                    tail = new VJavaPatternCoverage.Pat("::",
+                            List.of(normalize(lp.items().get(i), elem != null ? elem : t).get(0), tail));
+                }
+                return List.of(tail);
+            }
+            case CtorPattern cp -> {
+                List<VJavaPatternCoverage.Ctor> ctors = signature(t);
+                if (ctors != null) {
+                    for (VJavaPatternCoverage.Ctor ctor : ctors) {
+                        if (ctor.head().equals(cp.name()) && ctor.argTypes().size() == cp.args().size()) {
+                            return product(cp.name(), cp.args(), ctor.argTypes());
+                        }
+                    }
+                }
+                // Newtype u. Ä.: trifft alles, wenn die Teilmuster unwiderlegbar sind
+                boolean irrefutable = cp.args().stream()
+                        .allMatch(a -> a instanceof WildcardPattern || a instanceof BindPattern);
+                return List.of(irrefutable ? any : new VJavaPatternCoverage.Pat("new:" + cp.args(), List.of()));
+            }
+        }
+    }
+
+    private List<VJavaPatternCoverage.Pat> product(String head, List<Pattern> items, List<VJavaType> types) {
+        List<List<VJavaPatternCoverage.Pat>> combos = new ArrayList<>(List.of(List.of()));
+        for (int i = 0; i < items.size(); i++) {
+            List<List<VJavaPatternCoverage.Pat>> next = new ArrayList<>();
+            for (VJavaPatternCoverage.Pat alternative : normalize(items.get(i),
+                    types != null ? types.get(i) : VJavaType.UNIT)) {
+                for (List<VJavaPatternCoverage.Pat> prefix : combos) {
+                    List<VJavaPatternCoverage.Pat> row = new ArrayList<>(prefix);
+                    row.add(alternative);
+                    next.add(row);
+                }
+            }
+            combos = next;
+        }
+        List<VJavaPatternCoverage.Pat> out = new ArrayList<>();
+        for (List<VJavaPatternCoverage.Pat> args : combos) {
+            out.add(new VJavaPatternCoverage.Pat(head, args));
+        }
+        return out;
     }
 
     // ---- Traits, Schranken & Null-Safety-Hilfen ----
@@ -1639,6 +1755,14 @@ public final class VJavaTypeChecker {
             }
             if (!absent.isEmpty() || !mismatched.isEmpty()) {
                 continue;
+            }
+            Map<String, String> owners = methodOwners.computeIfAbsent(con.id(), k -> new HashMap<>());
+            for (String name : all.keySet()) {
+                String other = owners.putIfAbsent(name, trait.name);
+                if (other != null && (other.startsWith("$ext$") || trait.name.startsWith("$ext$"))) {
+                    error(Code.AMBIGUOUS_METHOD, "Methode '" + name + "' ist für '" + VJavaType.show(con)
+                            + "' mehrdeutig (mehrfach durch 'extend'/'impl' definiert)", impl.pos());
+                }
             }
             implementors.computeIfAbsent(trait.id, k -> new HashSet<>()).add(con.id());
             implMethods.computeIfAbsent(con.id(), k -> new LinkedHashMap<>()).putAll(all);
@@ -1958,6 +2082,9 @@ public final class VJavaTypeChecker {
                     return fresh(Constraint.NONE);
                 }
                 return VJavaType.channel(args.get(0));
+            }
+            if (n.name().equals("Gen") && args.size() == 1) {
+                return new Con("Gen", "Gen", args);
             }
             if (n.name().equals("TaskScope") && args.isEmpty()) {
                 return VJavaType.TASK_SCOPE;
