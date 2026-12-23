@@ -124,6 +124,21 @@
             level="WARNING"
             implementationClass="de.swfdtf.vjava.plugin.inspections.VJavaDeprecatedUsageInspection"/>
 
+        <!-- #5353: dialogue preview under the caret -->
+        <toolWindow id="vjava Preview" anchor="right"
+                    factoryClass="de.swfdtf.vjava.plugin.preview.DialoguePreviewToolWindow"/>
+        <!-- #5354: miniatures and play buttons at asset references -->
+        <codeInsight.lineMarkerProvider
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.assets.AssetGutterIconProvider"/>
+        <!-- #5355: story graph -->
+        <toolWindow id="vjava Story Graph" anchor="bottom"
+                    factoryClass="de.swfdtf.vjava.plugin.graph.StoryGraphToolWindow"/>
+        <!-- #5356: XDebugger over the engine's debug adapter -->
+        <configurationType implementation="de.swfdtf.vjava.plugin.debug.VJavaDebugConfigurationType"/>
+        <programRunner implementation="de.swfdtf.vjava.plugin.debug.VJavaDebugRunner"/>
+        <xdebugger.breakpointType implementation="de.swfdtf.vjava.plugin.debug.VJavaLineBreakpointType"/>
+
     </extensions>
 
 </idea-plugin>

@@ -1,6 +1,7 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.core.EngineAPI;
+import de.swfdtf.core.PlatformDefaults;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
@@ -19,6 +20,7 @@ import de.swfdtf.state.SaveSlotData;
 import de.swfdtf.state.SessionState;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Objects;
@@ -126,6 +128,9 @@ public final class ScriptSession {
         this.stateStore = new RevertableStateStore();
         this.persistentState = PersistentState.load(resolvedSavesDir);
         this.preferencesState = PreferencesState.load(resolvedSavesDir);
+        if (Files.notExists(resolvedSavesDir.resolve(PreferencesState.FILE_NAME))) {
+            PlatformDefaults.resolve(engineApi).ifPresent(this::applyPlatformDefaults);
+        }
         this.sessionState = new SessionState();
         this.historyLog = new HistoryLog();
         this.saveManager = new SaveManager(resolvedSavesDir);
@@ -515,6 +520,16 @@ public final class ScriptSession {
      */
     public PersistentState getPersistentState() {
         return persistentState;
+    }
+
+    /** Übernimmt beim Erststart die Startwerte der Plattform ({@code #5593}). */
+    private void applyPlatformDefaults(PlatformDefaults defaults) {
+        preferencesState.setTextSpeedCps(defaults.textSpeedCps());
+        preferencesState.setUiTextScale(defaults.uiTextScale());
+        preferencesState.setMasterVolume(defaults.masterVolume());
+        preferencesState.setMusicVolume(defaults.musicVolume());
+        preferencesState.setSoundVolume(defaults.soundVolume());
+        preferencesState.setVoiceVolume(defaults.voiceVolume());
     }
 
     /**

@@ -1,9 +1,9 @@
 package de.swfdtf.tools;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.core.PathCanon;
 import de.swfdtf.core.ProjectDescriptor;
@@ -314,7 +314,7 @@ public final class VJavaLinter {
         for (Path script : scripts) {
             String rel = root.relativize(script).toString().replace('\\', '/');
             try {
-                String text = Files.readString(script, StandardCharsets.UTF_8);
+                String text = readUtf8(script);
                 if (!text.contains("tilemap")) {
                     continue;
                 }
@@ -346,7 +346,7 @@ public final class VJavaLinter {
         List<VJavaAudioAst.AudioDeclaration> declarations = new ArrayList<>();
         for (Path script : project.scriptFiles()) {
             try {
-                String source = Files.readString(script, StandardCharsets.UTF_8);
+                String source = readUtf8(script);
                 if (!source.contains("music_graph") && !source.contains("dsp_bus")) {
                     continue;
                 }
@@ -566,8 +566,9 @@ public final class VJavaLinter {
         }
         Map<String, String> overrides = new LinkedHashMap<>();
         try {
-            String raw = Files.readString(configPath, StandardCharsets.UTF_8);
-            JsonObject root = new Gson().fromJson(raw, JsonObject.class);
+            // Baumparser statt Databinding: Letzteres übersetzt TeaVM nicht (Web-Playground, #3323).
+            JsonElement parsed = JsonParser.parseString(readUtf8(configPath));
+            JsonObject root = parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
             if (root != null) {
                 JsonObject rulesObj = root.has("rules") && root.get("rules").isJsonObject()
                         ? root.getAsJsonObject("rules")
@@ -1695,7 +1696,7 @@ public final class VJavaLinter {
         for (Path script : project.scriptFiles()) {
             try {
                 Path file = script.isAbsolute() ? script : project.projectRoot().resolve(script);
-                Matcher m = STATE_WRITE_PATTERN.matcher(Files.readString(file, StandardCharsets.UTF_8));
+                Matcher m = STATE_WRITE_PATTERN.matcher(readUtf8(file));
                 while (m.find()) {
                     String name = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
                     schema.putIfAbsent(name, UiBindingExpression.Type.UNKNOWN);
@@ -2605,5 +2606,11 @@ public final class VJavaLinter {
             return false;
         }
         return Pattern.compile("\\b" + Pattern.quote(word) + "\\b").matcher(corpus).find();
+    }
+
+    // Statt Files.readString, das der TeaVM-Klassenbibliothek fehlt; die Skripte hat der Scanner bereits
+    // streng dekodiert.
+    private static String readUtf8(Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 }

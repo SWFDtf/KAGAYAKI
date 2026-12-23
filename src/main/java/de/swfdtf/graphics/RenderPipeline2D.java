@@ -448,6 +448,9 @@ public final class RenderPipeline2D implements IRenderPipeline {
     private int quadVbo = 0;
 
     private final Matrix4f logicalProjection = new Matrix4f();
+    private Rect2f stageViewport;
+    private float stageDesignWidth;
+    private float stageDesignHeight;
     private float pixelDensity = 1.0f;
     private int targetWidth = DEFAULT_LOGICAL_WIDTH;
     private int targetHeight = DEFAULT_LOGICAL_HEIGHT;
@@ -684,16 +687,25 @@ public final class RenderPipeline2D implements IRenderPipeline {
         float mouseX = graph.getNormalizedMouseX();
         float mouseY = graph.getNormalizedMouseY();
 
+        Matrix4f canvasProjection = new Matrix4f(logicalProjection);
+        boolean inStage = false;
         for (SceneLayer layer : graph.getLayersSorted()) {
             if (!layer.isVisible()) {
                 continue;
             }
 
+            boolean stage = stageViewport != null && layer.getZOrder() < SceneLayer.Z_SCREENS;
+            if (stage != inStage) {
+                inStage = switchStage(stage, canvasProjection);
+            }
+            float viewWidth = stage ? stageDesignWidth : logicalWidth;
+            float viewHeight = stage ? stageDesignHeight : logicalHeight;
+
             boolean applyShake = layer.getZOrder() < SceneLayer.Z_SCREENS;
             float layerShakeX = applyShake ? shakeOffset.x() : 0.0f;
             float layerShakeY = applyShake ? shakeOffset.y() : 0.0f;
-            float rawLayerPxX = mouseX * layer.getParallaxFactor() * (logicalWidth * 0.5f);
-            float rawLayerPxY = mouseY * layer.getParallaxFactor() * (logicalHeight * 0.5f);
+            float rawLayerPxX = mouseX * layer.getParallaxFactor() * (viewWidth * 0.5f);
+            float rawLayerPxY = mouseY * layer.getParallaxFactor() * (viewHeight * 0.5f);
             float layerParallaxX = Math.clamp(rawLayerPxX, -maxParallaxOffsetPx, maxParallaxOffsetPx);
             float layerParallaxY = Math.clamp(rawLayerPxY, -maxParallaxOffsetPx, maxParallaxOffsetPx);
 
@@ -707,8 +719,8 @@ public final class RenderPipeline2D implements IRenderPipeline {
                         node,
                         0.0f,
                         0.0f,
-                        logicalWidth,
-                        logicalHeight,
+                        viewWidth,
+                        viewHeight,
                         1.0f,
                         ColorMatrix4f.identity(),
                         layerShakeX,
@@ -720,6 +732,38 @@ public final class RenderPipeline2D implements IRenderPipeline {
                 );
             }
         }
+        if (inStage) {
+            switchStage(false, canvasProjection);
+        }
+    }
+
+    /** Bildet den Entwurfs-Canvas auf den Bühnenbereich ab (mit Beschnitt) bzw. stellt den Canvas wieder her. */
+    private boolean switchStage(boolean enter, Matrix4f canvasProjection) {
+        if (enter) {
+            pushScissor(stageViewport);
+            float scale = Math.min(stageViewport.width() / stageDesignWidth,
+                    stageViewport.height() / stageDesignHeight);
+            logicalProjection.set(canvasProjection)
+                    .translate(stageViewport.x(), stageViewport.y(), 0.0f)
+                    .scale(scale, scale, 1.0f);
+        } else {
+            logicalProjection.set(canvasProjection);
+            popScissor();
+        }
+        return enter;
+    }
+
+    /**
+     * Zeichnet Szenenebenen unterhalb der Screens verkleinert in einen Teilbereich des Canvas ({@code #5592}).
+     *
+     * @param viewport     Zielbereich in Canvas-Koordinaten oder {@code null} für den ganzen Canvas
+     * @param designWidth  Breite, für die die Szene entworfen ist
+     * @param designHeight Höhe, für die die Szene entworfen ist
+     */
+    public void setStageViewport(Rect2f viewport, float designWidth, float designHeight) {
+        this.stageViewport = viewport;
+        this.stageDesignWidth = designWidth;
+        this.stageDesignHeight = designHeight;
     }
 
     private void renderNodeRecursive(

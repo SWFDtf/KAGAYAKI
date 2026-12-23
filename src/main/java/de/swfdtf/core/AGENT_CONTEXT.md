@@ -63,9 +63,14 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `FrameClock` | `final class` | Deterministische Logik-Uhr mit exaktem ganzzahligem Akkumulator (`ns × Tickrate`), Max-Ticks pro Frame, `alpha()`, `droppedTicks()` (`#2227`). |
 | `TextureBudgetPolicy` | `final class` | Texturbudget: Mip-Auswahl je Textur gegen ein Geräte-Limit, Protokoll verkleinerter Assets (`#5483`). |
 | `TextureBudgetPolicy.Decision` | `record` | Zielgröße, Quellgröße und `mipSkip` einer Textur (`#5483`). |
+| `LowMemoryProfile` | `record` | Grenzen für 512-MB-Geräte (`MB_512`): Texturkante, Textur-Cache, Audio-Vorpuffer; als Service registriert, von `ui.GameRuntimeCoordinator` angewendet (`#5581`). |
+| `PlatformDefaults` | `record` | Plattformabhängige Startwerte (Textgeschwindigkeit, Schriftfaktor, Lautstärken); `resolve` nutzt Service oder `SafeAreaProvider`, Anwendung nur beim Erststart in `parser.ScriptSession` (`#5593`). |
+| `ScreenOrientation` | `enum` | Quer-/Hochformat; Wechsel über `EngineApplication.setOrientation`, Meldung an `GameHost.onOrientationChanged` (`#5592`). |
+| `PortraitLayout` | `record` | Hochformat-Geometrie: Bühne oben, Textbox unten (`#5592`). |
 | `DeviceTierClassifier` (+ `Tier`, `Profile`) | `final class` / `enum` / `record` | Geräteklassen-Einstufung LOW/MID/HIGH aus GPU-Kennung, physischem Speicher und Kurzbenchmark (`cpuBenchmark`, Bestwert aus drei Läufen); `classify` ist rein (`#5540`). |
 | `QualityPreset` | `record` | Startwerte je Geräteklasse für Auflösungsskala, Partikeldichte und Nachbearbeitung; `withOverrides` für Spieler-Überschreibungen (`#5541`). |
 | `StaticPluginRegistry` | `final class` | Feste Plugin-Fabriken statt `ServiceLoader` für AOT-Ziele, ohne Reflexion; Kennungsprüfung und `registerAll` (`#5550`). |
+| `DynamicCodegenPolicy` (+ `Scope`) | `final class` / `interface` | Welle K-16 (`#5522`): simulierter No-JIT-Modus. `simulateNoJit()` als try-with-resources-Bereich, `requireAllowed(operation)` verbietet dynamische Codegenerierung (In-Memory-javac in `JavaBlockCompiler`, Bytecode-Definition in `VJavaBytecodeEmitter`). Vorkompilierter Bytecode und der Interpreter bleiben erlaubt. |
 | `StartupArchive` | `record` | AppCDS-Startabbild: `dumpOptions`, `useOptions`, `launchOptions` für `-XX:ArchiveClassesAtExit` / `-XX:SharedArchiveFile` (`#5552`). CRaC ist nicht enthalten. |
 | `ScriptTextNormalizer` | `final class` | `.vjava`-Normalisierung: UTF-8, BOM entfernt, CRLF/CR zu LF (`#5501`). |
 | `JumpSafeClock` | `final class` | Monotone Uhr über `LongSupplier`, absorbiert Rückwärtssprünge (`#5500`). |
@@ -74,7 +79,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `InputReplayStream` | `final class` | Tick-genaue Aufzeichnung von Inputs, Choice-Indizes und PRNG-Abrufen (`Kind`, `Event`) mit kompaktem `KIR1`-Binärformat (`#2227`). |
 | `DeterministicGameLoop` | `final class` | Headless Game-Loop aus `FrameClock` + `InputReplayStream` (Aufnahme/Wiedergabe, SplitMix64-PRNG mit Desync-Erkennung, XXH3-64-State-Hash pro Tick) (`#2227`). |
 | `DeterministicGameLoop.Simulation` / `LiveInput` / `TickContext` | `interface` / `@FunctionalInterface` / `final class` | Spiellogik-Vertrag (`step`, `snapshot`), Live-Input-Quelle und Tick-Kontext (`inputs`, `choice`, `nextLong`, `nextInt`). |
-| `ShaderDialect` | `enum` | Shader-Dialekt eines Render-Backends (`GLSL_330_CORE`, `GLSL_300_ES`, `GLSL_300_ES_WEBGL2`, `GLSL_450_VULKAN` für `graphics.VulkanRenderDevice`, P0-Welle 18) mit Präambel und `mediump`-Flag (`#5423`, `#5426`, `#4627`). |
+| `ShaderDialect` | `enum` | Shader-Dialekt eines Render-Backends (`GLSL_330_CORE`, `GLSL_300_ES`, `GLSL_300_ES_WEBGL2`, `GLSL_450_VULKAN` für `graphics.VulkanRenderDevice`, P0-Welle 18, `WGSL` für `web.gpu.WebGpuRenderDevice`, `#5514`) mit Präambel und `mediump`-Flag (`#5423`, `#5426`, `#4627`). |
 | `RenderTargetFormat` | `enum` | Pixelformat eines Render-Targets (`RGBA8`, `RGBA16F`) (`#5423`, `#5425`). |
 | `RenderBlendMode` | `enum` | Mischmodus (`REPLACE`, `PREMULTIPLIED_ALPHA`, `ADDITIVE`) für vormultiplizierte Farben (`#5423`). |
 | `RenderTarget` | `final class` | Farbziel (Ursprung unten links) mit formatgenauer Quantisierung (8 Bit bzw. FP16) und `toRgba8()` / `upload(byte[])` für GPU-Backends (`#5423`, `#5436`). |
@@ -155,6 +160,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `GpuRecipeRegistry` (+ `Report`) | `final class` | Welle K-14 (`#5560`): Erzeugungsrezepte (`forget`/`recreate`) je GPU-Ressource, Wiederaufbau nach Kontextverlust in Registrierungsreihenfolge; Hooks `RenderPipeline2D.forgetContextResources`, `RenderTargetPool.restoreAfterContextLoss`, `Framebuffer.restoreAfterContextLoss`. |
 | `ShaderBinaryCache` (+ `Backend`, `Binary`, `GlBackend`) | `final class` | Welle K-14 (`#5561`): Programm-Binaries je Treiber-Fingerprint unter `.kagcache/shaders`; alte Treiberverzeichnisse werden gelöscht; über `ShaderProgram.setBinaryCache` in `EngineApplication` installiert. Apple-GL liefert keine Binärformate (Fallback Übersetzen). |
 | `DeviceTextScale` | `record` | Welle K-18 (`#5553`): gerätebedingter Schriftfaktor als Engine-Dienst, gelesen von `GameRuntimeCoordinator`. |
+| `LocalWebSocketServer` | `final class` | RFC-6455-Server (Standard Loopback, `Origin`-Prüfung, optional eingebettete Seite); `Connection`, `Message`, `Resource`. |
+| `WideMath` | `final class` (paketintern) | `unsignedMultiplyHigh` für `Xxh3`; im Web-Build ersetzt. |
 
 | `AccessibilityTimingProfile` | `record` | P1-Welle 4 (`#2451`): globaler Barrierefreiheits-Faktor `1.0..5.0` (`global()`/`setGlobal`) skaliert Action-Buffer (120 ms → max. 500 ms), Coyote-Time (80 ms → max. 350 ms) und Skript-QTE-Fenster ganzzahlig in ns; Standardprofil liefert exakt die Basiswerte. Beleg: `AccessibilityTimingProfileTest`. |
 | `JumpAssistTimer` | `final class` | P1-Welle 4 (`#2451`): deterministischer Sprung-Buffer + Coyote-Time, liest das Profil bei jedem `update(nanos, grounded)`. |
@@ -648,7 +655,7 @@ Loop-Kern (Integration in die Fenster-Laufzeit folgt mit dem `FrameDriver` aus W
 
 ### P0-Welle 5: `RenderDevice`, `RenderCommandBuffer`, `RenderTarget`, Backends (#5423)
 ```java
-public enum ShaderDialect { GLSL_330_CORE, GLSL_300_ES, GLSL_300_ES_WEBGL2, GLSL_450_VULKAN;
+public enum ShaderDialect { GLSL_330_CORE, GLSL_300_ES, GLSL_300_ES_WEBGL2, GLSL_450_VULKAN, WGSL;
     public String preamble(); public boolean mediumPrecision(); public String apply(String body) }
 public enum RenderTargetFormat { RGBA8, RGBA16F }
 public enum RenderBlendMode { REPLACE, PREMULTIPLIED_ALPHA, ADDITIVE }
@@ -1386,6 +1393,7 @@ public final class AdaptiveBitrateController {                         // DEFAUL
 | Typ | Art | Zweck |
 | :--- | :--- | :--- |
 | `CloudStreamHost` (+ `FrameRenderer`, `AudioRenderer`, `Settings`) | `final class` / `@FunctionalInterface` / `record` | `#6048`: headless Bild- (I420) und Tonquelle (48 kHz PCM16, 10-ms-Blöcke) per `webrtc-java` (libwebrtc, `HeadlessAudioDeviceModule`) an einen Browser; Offer/Answer ohne Trickle-ICE. Beleg `CloudStreamHostTest` (Playwright/Chromium, Latenz-Balkencode). |
+| `StreamClientInteropTest` | Test (`nativeIntegration`) | `#6094`: Web-Client gegen `CloudStreamHost` (Datenkanal `kag.ctl`, `onControl(Consumer<ControlEvent>)`) in Chromium, Firefox, WebKit; braucht vorher `webTest`. |
 | `HardwareVideoEncoder` (+ `Backend`, `Codec`, `Config`, `EncodedPacket`) | `final class` / `enum` / `record` | `#6049`: FFmpeg (JavaCPP, LGPL-Build) `h264`/`hevc` über `videotoolbox`/`nvenc`/`vaapi`, NV12-Eingabe, Low-Delay; Beleg `HardwareVideoEncoderTest` (nur VideoToolbox real geprüft). |
 | `PortableWasmProbe` | `final class` | `#5448`: TeaVM-WASM-Einstieg, lädt/schreibt den Referenz-Spielstand und gibt Hex-Abbilder aus. |
 

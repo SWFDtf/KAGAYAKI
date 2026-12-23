@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vJava-Playground</title>
+<link rel="stylesheet" href="playground.css">
+</head>
+<body>
+<main>
+<h1>vJava-Playground</h1>
+<p id="missing" hidden>Der Web-Build fehlt neben dieser Seite.</p>
+<section data-example>
+<textarea class="source" rows="14" spellcheck="false" aria-label="vJava-Skript">label start:
+    "Hallo aus dem Browser."
+</textarea>
+<button class="run" disabled>Ausführen</button><button class="share" disabled>Link teilen</button>
+<input class="link" readonly aria-label="Link zum Teilen">
+<h2>Diagnosen</h2><pre class="diagnostics" aria-live="polite"></pre>
+<h2>Vorschau</h2><pre class="output" aria-live="polite"></pre>
+</section>
+</main>
+<script src="playground/playground.wasm-runtime.js"></script>
+<script src="playground.js"></script>
+</body>
+</html>

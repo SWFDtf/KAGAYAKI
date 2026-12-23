@@ -89,6 +89,7 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `IndexedDbSaveStore` (+ `Result`) | `final class` | P1-Welle 16b/17 (`#5438`): Spielstände/Einstellungen in Stores `saves`/`settings`, eine Transaktion je Schreibvorgang, Quota-Früherkennung (`QUOTA_EXCEEDED`, `SAVED_LOW_SPACE`) mit Spielmeldung. |
 | `CanvasSizeSync` (+ `BufferSize`) | `final class` | Welle K-8 (`#5464`): Canvas-Puffer = `round(css × dpr)`, Seitenverhältnis-Fehler; Browser-Adapter fehlt |
 | `AudioUnlockGate` (+ `AudioContextHandle`) | `final class` | Welle K-8 (`#5465`): „Zum Starten klicken“-Schranke, wartende Audio-Starts laufen nach erster Geste |
+| `ChapterStreamLoader` (+ `Source`) | `final class` / `@FunctionalInterface` | `#5520`: hält nur aktuelles und nächstes Kapitel, Prefetch Datei für Datei; Browser-Quelle in `src/web` (`web.stream`). |
 | `PrecacheManifest` (+ `Entry`) | `final class` | Welle K-8 (`#5466`): Precache-Manifest (SHA-256, Kapitelgruppen) und `sw.js`-Generator |
 | `WasmHeapMonitor` (+ `EvictableCache`, `Report`) | `final class` | Welle K-8 (`#5468`): Hoch-/Niedrigwasser-Räumung von Caches mit Meldung |
 | `HostOs` | `enum` | Welle K-7B: Betriebssystemfamilie (`MACOS`, `WINDOWS`, `LINUX`, `OTHER`) aus `os.name` für die Desktop-Integrationen. |
@@ -124,6 +125,8 @@ Schnittstellen. Das echte Desktop-Fenster verwaltet weiterhin `EngineApplication
 | `ConsolePlatformBridge` | `interface` | Welle K-9 (`#5491`): NDA-freie Konsolen-Brücke für Benutzer, Speicher, Suspend und Systemdialoge. |
 | `DesktopConsolePlatformBridge` | `final class` | Welle K-9 (`#5491`): Desktop-Referenz; Suspend immer erlaubt, Dialoge headless mit fester Antwort. |
 | `SimulatedConsolePlatformBridge` | `final class` | Welle K-9 (`#5491`): Mock-Konsole mit Dialogprotokoll und schaltbarer Suspend-Erlaubnis. |
+| `GdkBridge` (+ `SuspendableState`) | `final class` | Welle K-16 (`#5523`, teilweise): Xbox-GDK-Brücke über `ConsolePlatformBridge`; Suspend sichert den Spielzustand, `resume()` stellt ihn vollständig wieder her. Keine nativen GDK-Aufrufe; Beleg nur über Simulator. |
+| `GdkServices` | `interface` | Welle K-16 (`#5523`): Dienste der GDK-Laufzeit (Nutzer-ID, Suspend-Erlaubnis, Dialog); native Anbindung unter Windows mit GDK fehlt. |
 | `HandheldPerformanceProfile` | `enum` | Welle K-9 (`#5492`): Profile Akku, Ausgewogen, Leistung mit Bildrate, Renderskalierung und Effektstufe; keine Leistungsmessung. |
 | `CertificationEvent` | `enum` | Welle K-9 (`#5493`): Pflichtereignisse Nutzerwechsel, Speicherhinweis, Netzwerkverlust, Systemmenü-Pause. |
 | `CertificationHooks` | `final class` | Welle K-9 (`#5493`): Handler je Ereignis, `fire(event)`, `uncovered()` für die Checkliste. |

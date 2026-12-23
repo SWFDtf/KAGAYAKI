@@ -1,5 +1,6 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.core.DynamicCodegenPolicy;
 import de.swfdtf.parser.VJavaClassWriter.Label;
 import de.swfdtf.parser.VJavaClassWriter.MethodWriter;
 import de.swfdtf.parser.VJavaCoreAst.Decl;
@@ -165,6 +166,7 @@ public final class VJavaBytecodeEmitter {
 
         ByteClassLoader(String name, byte[] bytes) {
             super(VJavaBytecodeEmitter.class.getClassLoader());
+            DynamicCodegenPolicy.requireAllowed("VJavaBytecodeEmitter.define");
             this.name = name;
             this.bytes = bytes;
         }

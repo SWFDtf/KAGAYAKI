@@ -121,6 +121,8 @@ keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsp
 | `RollbackSession.Game` / `RollbackSession.ChecksumListener` / `RollbackSession.Config` | `interface` / `@FunctionalInterface` / `record` | Spielvertrag (`advance`, `saveState`, `loadState`), Hash-Empfänger, Konfiguration (Delay, Vorhersage, Zustandsgröße). |
 | `TelemetryTransport` | `final class` | `#5834`: Ereignisbündel GZIP-komprimiert per HTTPS-POST, ausschließlich TLS 1.3, Zertifikats-/Hostname-/Gültigkeitsprüfung, eigener Vertrauensspeicher für selbst gehostete Endpunkte, Adapter `batchSender()` für `DurableEventQueue`. |
 | `ServerTimeSync` | `final class` | `#5842`: Ed25519-signierte Serverzeit mit Nonce, Anker an der monotonen Uhr, `isUnlocked` nur gegen vertrauenswürdige Zeit (fail closed), `isSystemClockTampered`, Replay-/Rückwärts-Schutz. |
+| `WebSocketTransport` / `WebSocketTransport.Host` | `final class` | `DatagramLink` über WebSocket (eine Binärnachricht je Datagramm) unter `KagTransport`. |
+| `WebRtcSignalingServer` | `final class` | ICE-Signalisierung über `LobbyService` (zwei Mitglieder je Raum). |
 
 ## Öffentliche API-Signaturen
 

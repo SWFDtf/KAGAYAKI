@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vJava Remote-Editor</title>
+<link rel="stylesheet" href="playground.css">
+</head>
+<body>
+<main>
+<h1>Remote-Editor</h1>
+<section>
+<textarea id="source" rows="14" spellcheck="false" aria-label="vJava-Skript"></textarea>
+<h2>Diagnosen</h2><pre id="diagnostics" aria-live="polite"></pre>
+</section>
+</main>
+<script>
+  // LSP über WebSocket: eine JSON-RPC-Nachricht je Textframe (RemoteLspBridge).
+  const socket = new WebSocket('ws://127.0.0.1:' + new URLSearchParams(location.search).get('port') + '/');
+  const uri = 'file:///remote/script.vjava';
+  const source = document.getElementById('source');
+  let version = 1;
+  let ready = false;
+  const send = message => socket.send(JSON.stringify(Object.assign({ jsonrpc: '2.0' }, message)));
+  socket.onopen = () => send({ id: 1, method: 'initialize',
+    params: { processId: null, rootUri: null, capabilities: {} } });
+  socket.onmessage = event => {
+    const message = JSON.parse(event.data);
+    if (message.id === 1) {
+      send({ method: 'initialized', params: {} });
+      send({ method: 'textDocument/didOpen',
+        params: { textDocument: { uri: uri, languageId: 'vjava', version: version, text: source.value } } });
+      ready = true;
+    } else if (message.method === 'textDocument/publishDiagnostics') {
+      const found = message.params.diagnostics;
+      document.getElementById('diagnostics').textContent =
+        found.map(d => 'Zeile ' + (d.range.start.line + 1) + ': ' + d.message).join('\n') || 'Keine Befunde';
+      document.body.dataset.count = String(found.length);
+    }
+  };
+  source.addEventListener('input', () => {
+    if (ready) {
+      send({ method: 'textDocument/didChange',
+        params: { textDocument: { uri: uri, version: ++version }, contentChanges: [{ text: source.value }] } });
+    }
+  });
+</script>
+</body>
+</html>

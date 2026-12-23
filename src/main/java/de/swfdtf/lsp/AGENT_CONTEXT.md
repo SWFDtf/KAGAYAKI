@@ -26,6 +26,10 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `VJavaLanguageServer` | `final class` | LSP-3.17-Server: Lebenszyklus (`initialize`/`initialized`/`shutdown`/`exit`, `-32002` vor Init, `-32600` nach Shutdown, Exit-Code 0/1), Capability-Aushandlung (UTF-16, Workspace-Folder, hierarchische Symbole, versionierte Diagnosen), inkrementelle Textsynchronisation, `publishDiagnostics`, `documentSymbol`, Workspace-Folder-Verwaltung inkl. Indizierung (`#5222`). |
 | `VJavaLanguageServer.State` | `enum` | `UNINITIALIZED`, `RUNNING`, `SHUTDOWN`, `EXITED`. |
 | `VJavaLanguageServer.WorkspaceFolder` | `record` | Workspace-Folder (`uri`, `name`). |
+| `ProblemsSummaryProvider` | `final class` | Projektweite Diagnosezusammenfassung (`vjava/problemsSummary`, `#5399`): Summen nach Schweregrad, Diagnosecode und Datei stimmen mit der Gesamtzahl der veröffentlichten Diagnosen überein. |
+| `ServerStatusReport` | `final class` | Selbstdiagnose (`vjava/serverStatus`, `#5383`): Klartext-Bericht mit Version, Zustand, Projektmodell, Indexstatus, Cache-Einträgen, Heap und letzten Fehlern (`ErrorLog`, begrenzt auf 10 Einträge). |
+| `ReviewBotAdapter` | `final class` | Review-Kommentare aus Diagnosen (`#5384`): filtert auf neu hinzugefügte Diff-Zeilen, erzeugt GitHub- und GitLab-Nutzdaten. Kein Versand, keine HTTP-Anbindung. |
+| `AccessibleDiagnostics` | `final class` | Screenreader-taugliche Diagnosetexte (`#5382`): Satzform mit Schweregrad und Position, Symbole werden entfernt, Dateizusammenfassung. |
 | `JsonRpcConnection` | `final class` | JSON-RPC-2.0 mit `Content-Length`-Framing über Byte-Streams: `read`, `write`, `request`, `notify`, `respond`, `error`, Fehlercodes. |
 | `JsonRpcConnection.Message` | `record` | Gelesene Nachricht (`json` oder `parseError`). |
 | `LspTransport` | `interface` | Transport-SPI (`input`, `output`, `close`) mit Fabriken `of`, `stdio`, `socket`, `connect`, `accept`. |
@@ -132,6 +136,9 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 | `MultiRootResolver` | `final class` | Welle K-15 (`#5321`): Definitionen nur aus eigenem Projekt und dessen `dependencies`. |
 | `VirtualDocumentProvider` | `final class` | Welle K-15 (`#5322`): schreibgeschützte `vjava-gen://`-Dokumente für Makro-Expansionen (`kagayaki.expandMacro`, `vjava/virtualDocument`); Codecs gibt es nicht. |
 | `MacroExpansionHover` | `final class` | Welle K-15 (`#5323`): Hover mit allen Expansionsstufen aus `MacroRegistry`. |
+| `QueryCacheSnapshot` | `final class` | P3-Welle K-16 (`#5330`): persistenter Diagnose-Cache zwischen Sitzungen (Datei `query-cache.kqc` im Index-Verzeichnis); je Datei Diagnosen unter einem Fingerabdruck des gesamten Arbeitsbereichs (`fingerprint`), Format und Analyse-Revision (`ANALYSIS_REVISION`) im Kopf; `open`, `lookup`, `store`, `save` (atomar). Eingebunden in `DiagnosticsProvider.compute`, gespeichert beim `shutdown`. |
+| `WorkspaceDiagnosticScheduler` (+ `FileReport`, `Sink`) | `final class` / `record` / `interface` | P3-Welle K-16 (`#5361`): Reihenfolge der Workspace-Diagnosen (`order`: geöffnete Dokumente in Öffnungsreihenfolge, dann alphabetisch) und `run`, das jede Datei sofort an einen `Sink` meldet. Der Server beantwortet `workspace/diagnostic` mit `$/progress`-Teilergebnissen je Datei, wenn ein `partialResultToken` mitkommt. |
+| `LspMessageBundle` | `final class` | Mehrsprachige Diagnosetexte (`#5381`): `negotiate(locale)` wählt Deutsch, Englisch oder Japanisch aus dem `locale` des `initialize`-Requests (Rückfall Deutsch); `message(key, locale, args)` übersetzt bisher `ASSET_MISSING`. |
 
 
 ## Öffentliche API-Signaturen

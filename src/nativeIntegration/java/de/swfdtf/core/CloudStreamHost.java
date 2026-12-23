@@ -4,6 +4,10 @@ import dev.onvoid.webrtc.CreateSessionDescriptionObserver;
 import dev.onvoid.webrtc.PeerConnectionFactory;
 import dev.onvoid.webrtc.PeerConnectionObserver;
 import dev.onvoid.webrtc.RTCConfiguration;
+import dev.onvoid.webrtc.RTCDataChannel;
+import dev.onvoid.webrtc.RTCDataChannelBuffer;
+import dev.onvoid.webrtc.RTCDataChannelInit;
+import dev.onvoid.webrtc.RTCDataChannelObserver;
 import dev.onvoid.webrtc.RTCIceCandidate;
 import dev.onvoid.webrtc.RTCIceGatheringState;
 import dev.onvoid.webrtc.RTCOfferOptions;
@@ -30,6 +34,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.Consumer;
 
 /**
  * Cloud-Streaming-Host ({@code #6048}): rendert das Spiel headless (ohne Fenster, ohne Audiogerät) und überträgt
@@ -126,6 +131,8 @@ public final class CloudStreamHost implements AutoCloseable {
     private volatile RTCPeerConnectionState state = RTCPeerConnectionState.NEW;
     private volatile boolean running;
     private Thread clock;
+    private final RTCDataChannel control;
+    private volatile Consumer<StreamControlBackchannel.ControlEvent> controlListener = event -> { };
 
     /**
      * Erzeugt Peer-Verbindung, Quellen und Spuren.
@@ -163,6 +170,50 @@ public final class CloudStreamHost implements AutoCloseable {
         });
         videoSender = peer.addTrack(videoTrack, List.of("game"));
         audioSender = peer.addTrack(audioTrack, List.of("game"));
+        control = createControlChannel();
+    }
+
+    // Eingabekanal des Browser-Clients (#6094): unzuverlässig, Ordnung und Wiederholung macht der Backchannel.
+    private RTCDataChannel createControlChannel() {
+        RTCDataChannelInit init = new RTCDataChannelInit();
+        init.ordered = false;
+        init.maxRetransmits = 0;
+        RTCDataChannel channel = peer.createDataChannel("kag.ctl", init);
+        var receiver = new StreamControlBackchannel.HostReceiver(ack -> {
+            try {
+                channel.send(new RTCDataChannelBuffer(ByteBuffer.wrap(ack), true));
+            } catch (Exception e) {
+                // Verlorene Bestätigungen holt die Wiederholung des Clients nach.
+            }
+        }, event -> controlListener.accept(event));
+        channel.registerObserver(new RTCDataChannelObserver() {
+            @Override
+            public void onBufferedAmountChange(long previousAmount) {
+                // Nicht benötigt.
+            }
+
+            @Override
+            public void onStateChange() {
+                // Nicht benötigt.
+            }
+
+            @Override
+            public void onMessage(RTCDataChannelBuffer buffer) {
+                byte[] datagram = new byte[buffer.data.remaining()];
+                buffer.data.get(datagram);
+                receiver.onDatagram(datagram);
+            }
+        });
+        return channel;
+    }
+
+    /**
+     * Setzt das Ziel der Bedienereignisse des Clients; der Aufruf erfolgt auf einem WebRTC-Thread.
+     *
+     * @param listener Empfänger der geordneten Ereignisse
+     */
+    public void onControl(Consumer<StreamControlBackchannel.ControlEvent> listener) {
+        controlListener = Objects.requireNonNull(listener, "listener");
     }
 
     /**
@@ -341,6 +392,9 @@ public final class CloudStreamHost implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
         }
+        control.unregisterObserver();
+        control.close();
+        control.dispose();
         // Spuren erst von den Sendern lösen, sonst hält libwebrtc noch Referenzen auf die Tracks.
         peer.removeTrack(videoSender);
         peer.removeTrack(audioSender);

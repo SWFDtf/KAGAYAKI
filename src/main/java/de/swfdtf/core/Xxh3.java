@@ -208,7 +208,7 @@ public final class Xxh3 {
     }
 
     private static long mulFold(long a, long b) {
-        return (a * b) ^ Math.unsignedMultiplyHigh(a, b);
+        return (a * b) ^ WideMath.unsignedHigh(a, b);
     }
 
     private static long avalanche(long h) {

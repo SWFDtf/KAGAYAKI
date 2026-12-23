@@ -23,6 +23,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `Screen` | `class` | Deklarativer Screen-Container mit Wurzel-`UiNode`, `zOrder`, `modal`-Flag, `onShow`/`onHide`-Lebenszyklus, `KeyBinding`-Shortcuts und `ScreenTimer`-Timern. |
 | `Screen.KeyBinding` & `ScreenTimer` | `record` / `final class` | Screen-lokale GLFW-Tastenkürzel-Bindung (`glfwKey`, `requiredModsMask`, `action`) sowie einmaliger/wiederholender Screen-Timer. |
 | `ScreenManager` | `final class` | Z-sortierter Screen-Stack-Verwalter mit Modal-Input-Sperrung, Mouse-/Scroll-/Char-/Key-Routing, `Tab`/`Shift+Tab`-Focus-Traversal und Rendering. |
+| `UiEvent` | `record` | Bedienereignis (Aktion, Ziel), unabhängig vom Eingabegerät. |
+| `WasmRemoteUiCompanion` / `Snapshot` / `Location` | `final class` / `record` | Spiegelt Inventar, Karte und Dialoglog per WebSocket; `pump` liefert `UiEvent`s auf dem Spiel-Thread. Kopplung per Token. |
 
 ### Layout-Container
 | Typ | Art | Beschreibung |

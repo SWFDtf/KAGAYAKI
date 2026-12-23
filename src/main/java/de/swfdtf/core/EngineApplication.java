@@ -37,6 +37,7 @@ public final class EngineApplication implements AutoCloseable {
     private static final int SMOKE_TEST_FRAMES = 5;
 
     private final EngineConfig config;
+    private ScreenOrientation orientation = ScreenOrientation.LANDSCAPE;
     private final EngineAPI api;
     private final SceneGraph sceneGraph;
     private final WindowManager windowManager;
@@ -452,21 +453,63 @@ public final class EngineApplication implements AutoCloseable {
         }
     }
 
+    /**
+     * Wechselt zwischen Quer- und Hochformat ({@code #5592}); Skript- und Dialogzustand bleiben unberührt.
+     *
+     * @param target neue Ausrichtung
+     */
+    public void setOrientation(ScreenOrientation target) {
+        Objects.requireNonNull(target, "target must not be null");
+        if (target == orientation) {
+            return;
+        }
+        orientation = target;
+        api.getInput().setLogicalSize(canvasWidth(), canvasHeight());
+        if (activePipeline instanceof RenderPipeline2D pipeline2D) {
+            if (pipeline2D.isInitialized()) {
+                windowManager.getGameWindow().makeCurrent();
+                pipeline2D.init(canvasWidth(), canvasHeight());
+            }
+            applyStageViewport(pipeline2D);
+        }
+        if (gameHostInitialized && gameHost != null) {
+            gameHost.onOrientationChanged(target, canvasWidth(), canvasHeight());
+        }
+    }
+
+    private void applyStageViewport(RenderPipeline2D pipeline2D) {
+        if (orientation == ScreenOrientation.PORTRAIT) {
+            pipeline2D.setStageViewport(
+                    PortraitLayout.of(config.logicalWidth(), config.logicalHeight()).stage(),
+                    config.logicalWidth(), config.logicalHeight());
+        } else {
+            pipeline2D.setStageViewport(null, 0.0f, 0.0f);
+        }
+    }
+
+    private int canvasWidth() {
+        return orientation == ScreenOrientation.PORTRAIT ? config.logicalHeight() : config.logicalWidth();
+    }
+
+    private int canvasHeight() {
+        return orientation == ScreenOrientation.PORTRAIT ? config.logicalWidth() : config.logicalHeight();
+    }
+
     private void updateNormalizedMouseAndViewport(GlfwWindow gameWindow, int fbW, int fbH) {
         if (activePipeline instanceof RenderPipeline2D) {
             Rect2f vp = RenderPipeline2D.computeLetterboxViewport(
                     gameWindow.getWindowWidth(),
                     gameWindow.getWindowHeight(),
-                    config.logicalWidth(),
-                    config.logicalHeight()
+                    canvasWidth(),
+                    canvasHeight()
             );
             api.getInput().setViewport(vp.x(), vp.y(), vp.width(), vp.height());
         } else {
             api.getInput().updateLetterboxViewport(gameWindow.getWindowWidth(), gameWindow.getWindowHeight());
         }
 
-        float nx = (float) (api.getInput().getClampedLogicalMouseX() / config.logicalWidth());
-        float ny = (float) (api.getInput().getClampedLogicalMouseY() / config.logicalHeight());
+        float nx = (float) (api.getInput().getClampedLogicalMouseX() / canvasWidth());
+        float ny = (float) (api.getInput().getClampedLogicalMouseY() / canvasHeight());
         sceneGraph.setNormalizedMouse(nx, ny);
     }
 
@@ -492,15 +535,16 @@ public final class EngineApplication implements AutoCloseable {
 
         if (mode == RenderMode.MODE_3D) {
             activePipeline = new RenderPipeline3DStub(api.getLogger(), !config.headless());
-            activePipeline.init(config.logicalWidth(), config.logicalHeight());
+            activePipeline.init(canvasWidth(), canvasHeight());
         } else {
             RenderPipeline2D pipeline2D = new RenderPipeline2D();
             if (!config.headless()) {
                 Path shaderCache = config.projectDir().resolve(".kagcache").resolve("shaders");
                 ShaderProgram.setBinaryCache(new ShaderBinaryCache(shaderCache, new ShaderBinaryCache.GlBackend()));
-                pipeline2D.init(config.logicalWidth(), config.logicalHeight());
+                pipeline2D.init(canvasWidth(), canvasHeight());
             }
             activePipeline = pipeline2D;
+            applyStageViewport(pipeline2D);
         }
 
         api.registerService(IRenderPipeline.class, activePipeline);

@@ -2,6 +2,8 @@ package de.swfdtf.parser;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
@@ -45,6 +47,43 @@ public final class AstJsonSerializer {
         root.put("discoveredAssets", project.discoveredAssets());
         root.put("warnings", project.warnings());
         return PRETTY_GSON.toJson(root);
+    }
+
+    /**
+     * Serializes the lossless concrete syntax tree of {@code source} ({@code #5387}). Every node carries its kind,
+     * offsets and children; every token carries its kind, offsets and exact source text.
+     *
+     * @param source vJava source text (must not be {@code null})
+     * @return formatted JSON representation of the CST
+     */
+    public static String cstToJson(String source) {
+        Objects.requireNonNull(source, "source must not be null");
+        return PRETTY_GSON.toJson(cstElementJson(VJavaCstParser.parse(source).root()));
+    }
+
+    private static JsonObject cstElementJson(SyntaxElement element) {
+        return switch (element) {
+            case SyntaxToken token -> {
+                JsonObject obj = new JsonObject();
+                obj.addProperty("kind", token.kind().name());
+                obj.addProperty("offset", token.offset());
+                obj.addProperty("endOffset", token.endOffset());
+                obj.addProperty("text", token.text());
+                yield obj;
+            }
+            case SyntaxNode node -> {
+                JsonObject obj = new JsonObject();
+                obj.addProperty("kind", node.kind().name());
+                obj.addProperty("offset", node.offset());
+                obj.addProperty("endOffset", node.endOffset());
+                JsonArray children = new JsonArray();
+                for (SyntaxElement child : node.children()) {
+                    children.add(cstElementJson(child));
+                }
+                obj.add("children", children);
+                yield obj;
+            }
+        };
     }
 
     private static Map<String, Object> serializeMapValues(Map<String, ?> map) {

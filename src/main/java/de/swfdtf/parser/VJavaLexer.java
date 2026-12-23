@@ -1,7 +1,6 @@
 package de.swfdtf.parser;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -287,16 +286,16 @@ public final class VJavaLexer {
     }
 
     /**
-     * Reads and tokenizes a {@code .vjava} file from disk using UTF-8 encoding.
+     * Reads and tokenizes a {@code .vjava} file from disk; the encoding is detected by {@link SourceDecoder}.
      *
      * @param file path to the {@code .vjava} script file
      * @return immutable list of tokens ending with {@link TokenType#EOF}
-     * @throws IOException         if reading the file fails
+     * @throws IOException         if reading the file fails or its encoding is not recognized
      * @throws VJavaParseException if lexical or indentation rules are violated
      */
     public static List<Token> tokenize(Path file) throws IOException {
         Objects.requireNonNull(file, "file must not be null");
-        String content = Files.readString(file, StandardCharsets.UTF_8);
+        String content = SourceDecoder.decode(Files.readAllBytes(file)).text();
         return tokenize(content, file.toString().replace('\\', '/'));
     }
 

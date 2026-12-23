@@ -14,3 +14,7 @@ Tests offline (vorher im Hauptprojekt `./gradlew compileJava processResources in
 | `#5284` Reformat Code | `VJavaFormattingModelBuilder`, `VJavaFormatPostProcessor`, `VJavaCodeStyleSettings(Provider)` |
 | `#5285` Struktur | `VJavaStructureViewFactory`, `VJavaBreadcrumbsProvider` |
 | `#5286` Run/Debug | `KagayakiRunConfigurationType`, `KagayakiRunConfiguration`, `KagayakiRunConfigurationEditor`, `KagayakiRunConfigurationProducer`, `KagayakiRunLineMarker`; Engine-Schalter `--start-label` |
+| `#5353` Dialogvorschau | `DialoguePreviewToolWindow`, `DialoguePreviewPanel` (Swing-Annäherung der ADV-Textbox, kein Engine-Rendering), `DialoguePreviewModel`, `VJavaAssets` |
+| `#5354` Asset-Gutter | `AssetGutterIconProvider`, `AudioPreviewPlayer` (WAV direkt, Ogg über `de.swfdtf.tools.AudioPreviewCli`; braucht `installDist`) |
+| `#5355` Story-Graph | `StoryGraphToolWindow`, `StoryGraphPanel` (Kanten: `jump`/`call`) |
+| `#5356` XDebugger | `VJavaDebugConfiguration(Type)`, `VJavaDebugRunner`, `VJavaDebugProcess`, `VJavaLineBreakpointType`, `DapClient`; der DAP-Adapter führt das Skript ohne Fenster aus (Dialoge laufen weiter, Menüs wählen die erste Option) |

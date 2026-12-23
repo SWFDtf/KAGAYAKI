@@ -104,6 +104,7 @@ public final class VJavaLanguageServer {
     private boolean shutdownRequested;
     private boolean initializedNotified;
     private final LspSettings settings = new LspSettings();
+    private final ServerStatusReport.ErrorLog errors = new ServerStatusReport.ErrorLog();
     private final VirtualDocumentProvider virtualDocuments;
     private boolean showDocumentSupport;
     private int serverRequestId = 1;
@@ -169,6 +170,7 @@ public final class VJavaLanguageServer {
      */
     public synchronized VJavaLanguageServer withIndexDirectory(Path directory) {
         this.indexDirectory = directory;
+        diagnostics.cache(QueryCacheSnapshot.open(directory.resolve(QueryCacheSnapshot.FILE_NAME)));
         return this;
     }
 
@@ -371,6 +373,7 @@ public final class VJavaLanguageServer {
             case "shutdown" -> {
                 state = State.SHUTDOWN;
                 shutdownRequested = true;
+                diagnostics.saveCache();
                 connection.respond(id, JsonNull.INSTANCE);
             }
             case "textDocument/documentSymbol" -> reply(id, () -> isVirtual(params)
@@ -409,6 +412,8 @@ public final class VJavaLanguageServer {
             case "kagayaki/test/run" -> reply(id, () -> testDiscovery.runRequest(params));
             case StructuralSearch.METHOD -> reply(id, () -> StructuralSearch.request(params, workspaceRoots()));
             case StoryGraphExport.METHOD -> reply(id, () -> StoryGraphExport.request(workspaceRoots()));
+            case ServerStatusReport.METHOD -> reply(id, this::serverStatus);
+            case ProblemsSummaryProvider.METHOD -> reply(id, this::problemsSummary);
             case "workspace/executeCommand" -> executeCommand(id, params);
             case "callHierarchy/outgoingCalls" -> reply(id, () -> callHierarchy.outgoing(
                     params.getAsJsonObject("item")));
@@ -434,6 +439,7 @@ public final class VJavaLanguageServer {
                     params.get("previousResultId").getAsString()));
             case "textDocument/diagnostic" -> reply(id, () -> diagnostics.pull(uriOf(params),
                     params.has("previousResultId") ? params.get("previousResultId").getAsString() : null));
+            case "workspace/diagnostic" -> workspaceDiagnostic(id, params);
             case "textDocument/prepareRename" -> reply(id, () -> prepareRename(params));
             case "textDocument/rename" -> reply(id, () -> rename(params));
             case "workspace/symbol" -> reply(id, () -> workspaceSymbols(params));
@@ -585,6 +591,9 @@ public final class VJavaLanguageServer {
         resourceOperations = client.has("workspace") && client.getAsJsonObject("workspace").has("workspaceEdit")
                 && client.getAsJsonObject("workspace").getAsJsonObject("workspaceEdit").has("resourceOperations");
         watchRegistration = bool(client, "workspace", "didChangeWatchedFiles", "dynamicRegistration");
+        String clientLocale = params.has("locale") && params.get("locale").isJsonPrimitive()
+                ? params.get("locale").getAsString() : null;
+        diagnostics.setLocale(LspMessageBundle.negotiate(clientLocale));
 
         JsonObject caps = new JsonObject();
         caps.addProperty("positionEncoding", "utf-16");
@@ -636,7 +645,7 @@ public final class VJavaLanguageServer {
         caps.add("semanticTokensProvider", semanticCaps);
         JsonObject diagCaps = new JsonObject();
         diagCaps.addProperty("interFileDependencies", false);
-        diagCaps.addProperty("workspaceDiagnostics", false);
+        diagCaps.addProperty("workspaceDiagnostics", true);
         caps.add("diagnosticProvider", diagCaps);
         if (clientFolders) {
             JsonObject wf = new JsonObject();
@@ -1028,10 +1037,73 @@ public final class VJavaLanguageServer {
         try {
             value = result.get();
         } catch (IllegalArgumentException | IllegalStateException e) {
+            errors.record(e.getMessage());
             connection.error(id, JsonRpcConnection.INVALID_PARAMS, e.getMessage());
             return;
         }
         connection.respond(id, value);
+    }
+
+    /** Selbstdiagnose für {@code vjava/serverStatus} ({@code #5383}). */
+    private JsonObject serverStatus() {
+        Runtime runtime = Runtime.getRuntime();
+        List<String> roots = new ArrayList<>();
+        for (WorkspaceModel model : models.values()) {
+            roots.add(model.root().toString());
+        }
+        return ServerStatusReport.request(new ServerStatusReport.Snapshot(VERSION, state.name(), folders.size(),
+                openDocuments.size(), roots, db.files().size(), indexDirectory != null, db.memoCount(),
+                runtime.totalMemory() - runtime.freeMemory(), runtime.maxMemory(), errors.recent()));
+    }
+
+    /** Projektweite Diagnosezusammenfassung für {@code vjava/problemsSummary} ({@code #5399}). */
+    private JsonObject problemsSummary() {
+        Map<String, JsonArray> published = new LinkedHashMap<>();
+        for (String uri : openDocuments.keySet()) {
+            published.put(uri, DiagnosticsProvider.toJson(db.fileText(uri), diagnostics.compute(uri)));
+        }
+        return ProblemsSummaryProvider.summarize(openDocuments.keySet(), published);
+    }
+
+    /**
+     * Workspace-Diagnosen ({@code #5361}): geöffnete Dokumente zuerst. Mit {@code partialResultToken} streamt der
+     * Server je Datei ein {@code $/progress}-Teilergebnis, die Antwort bleibt dann leer; ohne Token enthält die
+     * Antwort alle Dateien.
+     */
+    private void workspaceDiagnostic(JsonElement id, JsonObject params) throws IOException {
+        boolean partial = params.has("partialResultToken") && !params.get("partialResultToken").isJsonNull();
+        JsonArray all = new JsonArray();
+        List<String> ordered = WorkspaceDiagnosticScheduler.order(db.files(), openDocuments.keySet());
+        WorkspaceDiagnosticScheduler.run(ordered, diagnostics::compute, report -> {
+            JsonObject doc = workspaceReport(report);
+            if (!partial) {
+                all.add(doc);
+                return;
+            }
+            JsonArray batch = new JsonArray();
+            batch.add(doc);
+            JsonObject value = new JsonObject();
+            value.add("items", batch);
+            JsonObject progress = new JsonObject();
+            progress.add("token", params.get("partialResultToken"));
+            progress.add("value", value);
+            connection.notify("$/progress", progress);
+        });
+        JsonObject result = new JsonObject();
+        result.add("items", all);
+        connection.respond(id, result);
+    }
+
+    private JsonObject workspaceReport(WorkspaceDiagnosticScheduler.FileReport report) {
+        String text = db.fileText(report.uri());
+        JsonObject doc = new JsonObject();
+        doc.addProperty("kind", "full");
+        doc.addProperty("uri", report.uri());
+        doc.add("version", openDocuments.containsKey(report.uri())
+                ? new JsonPrimitive(openDocuments.get(report.uri())) : JsonNull.INSTANCE);
+        doc.addProperty("resultId", DiagnosticsProvider.resultId(text));
+        doc.add("items", DiagnosticsProvider.toJson(text, report.diagnostics()));
+        return doc;
     }
 
     private void publishAll() throws IOException {

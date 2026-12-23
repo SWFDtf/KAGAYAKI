@@ -15,7 +15,10 @@ import de.swfdtf.core.GameHost;
 import de.swfdtf.core.GamepadNavigationRouter;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.KeybindingRemapper;
+import de.swfdtf.core.LowMemoryProfile;
+import de.swfdtf.core.PortraitLayout;
 import de.swfdtf.core.ResourceProvider;
+import de.swfdtf.core.ScreenOrientation;
 import de.swfdtf.graphics.AnimationEngine;
 import de.swfdtf.graphics.ColorBlindnessFilter;
 import de.swfdtf.graphics.FontManager;
@@ -160,6 +163,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         ResourceProvider resourceProvider = api.getService(ResourceProvider.class);
         this.textureManager = new TextureManager(api.getLogger(), projectRoot);
         this.textureManager.setResourceProvider(resourceProvider);
+        LowMemoryProfile lowMemory = api.getService(LowMemoryProfile.class);
+        if (lowMemory != null) {
+            textureManager.setMaxTextureDimension(lowMemory.maxTextureDimension());
+            textureManager.setMaxMemoryBudgetBytes(lowMemory.textureCacheBytes());
+        }
         this.fontManager = new FontManager(projectRoot.resolve("assets/fonts"), true);
         this.animationEngine = new AnimationEngine();
         this.transitionManager = new TransitionManager();
@@ -213,6 +221,9 @@ public final class GameRuntimeCoordinator implements GameHost {
                 api.getConfig().headless()
         );
         this.audioEngine.setResourceProvider(resourceProvider);
+        if (lowMemory != null) {
+            audioEngine.setDecodedCacheBudgetBytes(lowMemory.audioCacheBytes());
+        }
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
 
@@ -1113,6 +1124,17 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean result = down && !prevKeys[key];
         prevKeys[key] = down;
         return result;
+    }
+
+    @Override
+    public void onOrientationChanged(ScreenOrientation orientation, int width, int height) {
+        screenManager.setLogicalSize(width, height);
+        advScreen.applyOrientation(orientation,
+                PortraitLayout.of(api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
+        if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D
+                && pipeline2D.isInitialized()) {
+            transitionManager.initGl(width, height);
+        }
     }
 
     @Override

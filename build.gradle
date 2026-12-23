@@ -229,6 +229,8 @@ tasks.register('gpuTest', Test) {
     classpath = sourceSets.gpuTest.runtimeClasspath
     useJUnitPlatform()
     maxParallelForks = 1
+    // Jede Testklasse bekommt eine eigene JVM: GL-Kontexte hinterlassen sonst Zustand für die nächste Klasse.
+    forkEvery = 1
     // #5429: der Doppelklick-Start des echten JAR wird mit dem gebauten Standalone-JAR belegt.
     dependsOn tasks.named('packageStandalone')
     systemProperty 'kagayaki.standaloneJar', tasks.named('packageStandalone').get().archiveFile.get().asFile.absolutePath

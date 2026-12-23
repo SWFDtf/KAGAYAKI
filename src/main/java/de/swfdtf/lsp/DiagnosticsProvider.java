@@ -7,6 +7,8 @@ import de.swfdtf.parser.VJavaDiagnostic;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
@@ -22,6 +24,10 @@ final class DiagnosticsProvider {
     private final Predicate<String> assetExists;
     private AssetLinkProvider assetLinks;
     private WritingAssistance writing;
+    private QueryCacheSnapshot cache;
+    private long fingerprintRevision = -1;
+    private byte[] fingerprint;
+    private volatile Locale locale = Locale.GERMAN;
 
     /**
      * Erzeugt den Provider.
@@ -55,19 +61,71 @@ final class DiagnosticsProvider {
     }
 
     /**
-     * Berechnet alle Diagnosen eines Dokuments.
+     * Setzt die Sprache der Diagnosetexte ({@code #5381}); gilt ab der nächsten Berechnung.
+     *
+     * @param language Sprache aus {@link LspMessageBundle#negotiate(String)}
+     */
+    void setLocale(Locale language) {
+        this.locale = language;
+    }
+
+    /**
+     * Schaltet den persistenten Abfrage-Cache zu ({@code #5330}).
+     *
+     * @param snapshot Cache, dessen Einträge unter dem Revisions-Fingerabdruck des Arbeitsbereichs gültig sind
+     */
+    void cache(QueryCacheSnapshot snapshot) {
+        this.cache = snapshot;
+    }
+
+    /**
+     * Schreibt den Abfrage-Cache auf Platte, sofern einer zugeschaltet ist.
+     *
+     * @return {@code false} bei einem Schreibfehler, sonst {@code true}
+     */
+    boolean saveCache() {
+        return cache == null || cache.save();
+    }
+
+    /**
+     * Berechnet alle Diagnosen eines Dokuments. Mit zugeschaltetem Cache wird ein gespeichertes Ergebnis übernommen,
+     * solange sich der Arbeitsbereich nicht verändert hat.
      *
      * @param uri Dokument-URI
      * @return Diagnosen (Zeilen und Spalten 1-basiert wie in {@link AnalysisDatabase.Diagnostic})
      */
     List<AnalysisDatabase.Diagnostic> compute(String uri) {
+        if (cache == null || db.fileText(uri) == null) {
+            return computeFresh(uri);
+        }
+        byte[] print = fingerprint();
+        Optional<List<AnalysisDatabase.Diagnostic>> hit = cache.lookup(uri, print);
+        if (hit.isPresent()) {
+            return hit.get();
+        }
+        List<AnalysisDatabase.Diagnostic> fresh = computeFresh(uri);
+        cache.store(uri, print, fresh);
+        return fresh;
+    }
+
+    private byte[] fingerprint() {
+        long revision = db.revision();
+        if (fingerprint == null || revision != fingerprintRevision) {
+            fingerprint = QueryCacheSnapshot.fingerprint(db);
+            fingerprintRevision = revision;
+        }
+        return fingerprint;
+    }
+
+    private List<AnalysisDatabase.Diagnostic> computeFresh(String uri) {
         List<AnalysisDatabase.Diagnostic> out = new ArrayList<>(db.diagnostics(uri));
         FileTokenIndex idx = index.of(uri);
         if (idx != null) {
             for (FileTokenIndex.Decl d : idx.decls()) {
                 if ("image".equals(d.kind()) && !d.detail().isEmpty() && !assetExists.test(d.detail())) {
                     out.add(new AnalysisDatabase.Diagnostic(AnalysisDatabase.Severity.WARNING, "ASSET_MISSING",
-                            "Asset nicht gefunden: " + d.detail(), d.line() + 1, d.column() + 1));
+                            LspMessageBundle.message("ASSET_MISSING", locale, d.detail()),
+                            d.line() + 1, d.column() + 1));
                 }
             }
         }

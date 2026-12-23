@@ -129,10 +129,19 @@ public final class KagayakiRunConfiguration extends LocatableConfigurationBase<R
         if (!engineClasspath.isBlank()) {
             return List.of(engineClasspath.split(File.pathSeparator));
         }
-        for (String start : new String[] {gameDirectory, getProject().getBasePath()}) {
+        return find(getProject(), gameDirectory, mode == Mode.STUDIO);
+    }
+
+    /** @return the classpath of the engine build next to the game directory or the IDE project, empty if none */
+    public static @NotNull List<String> engineClasspath(@NotNull Project project, String gameDirectory) {
+        return find(project, gameDirectory, false);
+    }
+
+    private static List<String> find(Project project, String gameDirectory, boolean studio) {
+        for (String start : new String[] {gameDirectory, project.getBasePath()}) {
             for (Path dir = start == null || start.isBlank() ? null : Path.of(start); dir != null;
                     dir = dir.getParent()) {
-                List<String> found = builtEngine(dir.resolve("build"));
+                List<String> found = builtEngine(dir.resolve("build"), studio);
                 if (!found.isEmpty()) {
                     return found;
                 }
@@ -141,9 +150,9 @@ public final class KagayakiRunConfiguration extends LocatableConfigurationBase<R
         return List.of();
     }
 
-    private List<String> builtEngine(Path build) {
+    private static List<String> builtEngine(Path build, boolean studio) {
         List<String> installed = jars(build.resolve("install/KAGAYAKI/lib"), "");
-        if (!installed.isEmpty() || mode == Mode.STUDIO) {
+        if (!installed.isEmpty() || studio) {
             return installed;
         }
         return jars(build.resolve("dist"), "kagayaki-standalone");

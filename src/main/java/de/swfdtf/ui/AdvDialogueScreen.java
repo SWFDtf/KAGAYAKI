@@ -3,7 +3,9 @@ package de.swfdtf.ui;
 import de.swfdtf.audio.AudioEngine;
 import de.swfdtf.audio.TextToSpeechService;
 import de.swfdtf.core.KeybindingRemapper;
+import de.swfdtf.core.PortraitLayout;
 import de.swfdtf.core.SafeAreaProvider;
+import de.swfdtf.core.ScreenOrientation;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneLayer;
@@ -72,6 +74,7 @@ public class AdvDialogueScreen extends Screen {
 
     private Rect2f panelBounds = new Rect2f(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
     private String sidePortraitAssetPath;
+    private ScreenOrientation orientation = ScreenOrientation.LANDSCAPE;
     private ScriptRuntime.DialoguePrompt lastPrompt;
     private StyledTextLayout.TypewriterController fallbackTypewriter;
     private int lastObservedVisibleChars = 0;
@@ -215,7 +218,8 @@ public class AdvDialogueScreen extends Screen {
         this.rootContainer.addChildAt(this.dialoguePanel, x, y, w, h);
         this.rootContainer.addChildAt(this.sidePortraitNode, x + 18.0f, y + 26.0f, 110.0f, 140.0f);
         this.rootContainer.addChildAt(this.speakerBox, x + 24.0f, y - SPEAKER_RISE, 340.0f, 50.0f);
-        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 26.0f, w - 180.0f, 152.0f);
+        float textHeight = Math.max(152.0f, h - 98.0f);
+        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 26.0f, w - 180.0f, textHeight);
         this.rootContainer.addChildAt(this.statusBadge, x + w - 240.0f, y + 12.0f, 210.0f, 28.0f);
         this.rootContainer.addChildAt(this.quickMenuRow, x + w - 770.0f, y + h - 50.0f, 740.0f, 36.0f);
     }
@@ -234,6 +238,22 @@ public class AdvDialogueScreen extends Screen {
         }
         Rect2f block = provider.fit(new Rect2f(PANEL_X, PANEL_Y - SPEAKER_RISE, PANEL_W, PANEL_H + SPEAKER_RISE));
         placePanel(block.x(), block.y() + SPEAKER_RISE, block.width(), block.height() - SPEAKER_RISE);
+    }
+
+    /**
+     * Setzt die Textbox für die Ausrichtung ({@code #5592}); Text, Schreibmaschinenstand und Skip/Auto bleiben.
+     *
+     * @param target   Ausrichtung
+     * @param portrait Hochformat-Geometrie (nur bei {@link ScreenOrientation#PORTRAIT} benutzt)
+     */
+    public void applyOrientation(ScreenOrientation target, PortraitLayout portrait) {
+        this.orientation = Objects.requireNonNull(target, "target");
+        if (target == ScreenOrientation.PORTRAIT) {
+            Rect2f box = portrait.textbox();
+            placePanel(box.x(), box.y(), box.width(), box.height());
+        } else {
+            applySafeArea(session.getEngineApi().getService(SafeAreaProvider.class));
+        }
     }
 
     /**
@@ -271,7 +291,7 @@ public class AdvDialogueScreen extends Screen {
     @Override
     public void onShow() {
         SafeAreaProvider safeArea = session.getEngineApi().getService(SafeAreaProvider.class);
-        if (safeArea != null) {
+        if (safeArea != null && orientation == ScreenOrientation.LANDSCAPE) {
             applySafeArea(safeArea);
         }
         syncFromRuntime(true);

@@ -69,7 +69,9 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `WatchExpressionEvaluator` (+ `WatchNode`, `WatchResult`) | `final class` / `record`s | `#1241`: bleibende Watch-Ausdrücke mit Objektbaum (Map, Liste, Felder; Tiefe 4, Zyklenschutz) und Inline-Diagnose je Eintrag. |
 | `IncrementalScriptDocument` (+ `SyntaxRun`) | `final class` / `record` | `#1232`: inkrementelles Dokument über `VJavaCstParser.reparse`; Syntax-Runs und Fehler je Top-Level-Knoten zwischengespeichert. |
 | `ScriptExecutionException` | `class` | Laufzeitausnahme bei Verstößen gegen Skript-Schutzgrenzen (z. B. `while`-Iterationslimit). |
-| `AstJsonSerializer` | `final class` | Strukturierter JSON-Export von `VJavaAst.ProjectAst` für externe Story-, LQA- und CI-Werkzeuge. |
+| `AstJsonSerializer` | `final class` | Strukturierter JSON-Export von `VJavaAst.ProjectAst` für externe Story-, LQA- und CI-Werkzeuge; `cstToJson(String)` exportiert zusätzlich den verlustfreien CST mit Kind, Offsets und Token-Text (`#5387`, Schema-Validierung offen). |
+| `SourceDecoder` | `final class` | Kodierungserkennung für Skriptquellen (`#5400`): UTF-8 mit/ohne BOM, UTF-16 mit BOM, Shift_JIS; `decode(byte[])` liefert `Decoded(text, charset)`. Genutzt von `VJavaParser.parse(Path)` und `VJavaLexer.tokenize(Path)`. |
+| `AnsiHighlighter` | `final class` | ANSI-Syntaxhervorhebung von vJava-Quelltext auf Basis des CST (`#5386`); `colorAllowed(env, terminal)` respektiert `NO_COLOR`, `TERM=dumb` und Nicht-Terminal-Ausgabe. |
 | `TextMateGrammarGenerator` | `final class` | Generator für offizielle TextMate-Syntaxgrammatik (`vjava.tmLanguage.json`) aller DSL-Schlüsselwörter. |
 | `VJavaReplEvaluator` | `final class` | Interaktiver Einzelzeilen-REPL-Evaluator für Live-`.vjava`-Befehle und `?`-Ausdrücke in `ScriptRuntime`. |
 | `ScriptCoverageTracker` | `final class` | Laufzeit-Coverage-Tracker für Statement- und Branch-Abdeckung je `.vjava`-Datei. |

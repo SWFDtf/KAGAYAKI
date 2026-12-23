@@ -62,6 +62,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SaveWorkflowServices` | `final class` | Enthält `SaveIntegrityAndCodec` (HMAC-SHA256, GZIP-Magie-Erkennung, `.vsave`-Pakete, `.corrupt`-Repair, Snapshot-Diff), `CloudSyncAndProfileManager`, `SaveWorkflowController`, `formatWasdArenaBadge` und `SessionResetCoordinator`. |
 | `KStateV2Codec` | `final class` | Binäres `KST2`-Containerformat (`#2222`): 64-Byte-Header (Magic, Version, Schema-Fingerprint FNV-1a-64, Längen, Payload-/Header-CRC32C), sortierte LEB128/ZigZag-Einträge, 64-Byte-Alignment; `byte[]`-Layout statt `MemorySegment` (Java-21-Preview). |
 | `KStateV2Codec.Snapshot` | `record` | Dekodierergebnis (`schemaFingerprint`, `values`). |
+| `EphemeralBrowserWasmSaveBridge` (+ `ChunkStore`) | `final class` / `interface` | `#2421`: Spielstand in `KStateV2`-Segmenten (große `byte[]` geteilt), Pause nach jedem Segment, Manifest zuletzt (voriger Stand bleibt bei Fehlern). Browser-Ablagen: `de.swfdtf.web.save`. `save(slot, state)`, `load(slot)`. |
 | `CorruptSaveHeaderException` | `class` | Ungeprüfte Ausnahme für manipulierte/beschädigte `KST2`-Header, Längen oder Prüfsummen. |
 | `PersistentStateTrie` | `final class` | Unveränderlicher 32-Wege-HAMT (Bitmap-Knoten, Kollisionsknoten) mit Copy-on-Write-Pfadkopie, O(1)-`fork()` und `sharedNodeRatio`-Messung (`#2223`). |
 | `Blake3` | `final class` | Reine Java-BLAKE3-Implementierung (32-Byte-Hash, inkrementell), geprüft gegen offizielle Testvektoren (`#2224`). |

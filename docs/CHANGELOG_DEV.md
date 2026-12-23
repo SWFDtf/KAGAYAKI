@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel-22/23-Wellen K-16, K-20, K-22, K-23 (Teil) und Web-Stufe W2] IDE-Werkzeuge, Web-Laufzeit, Mobilprofile
+* Erledigt: `#2421`, `#5079`, `#5353`–`#5356`, `#5361`, `#5383`, `#5386`, `#5399`, `#5400`, `#5514`, `#5517`, `#5518`, `#5520`, `#5521`, `#5581`, `#5592`, `#5593`, `#5621`, `#6094`.
+* Grenzen Web: gemessen in Playwright-Chromium, -Firefox und -WebKit (nicht Google Chrome, nicht Safari). `#5514` nur Chromium (mit `--enable-unsafe-webgpu`) und WebKit. `#5518`, `#5520`, `#5521` sind nicht in `demo-vn` verdrahtet, `#5520` mit 6-MB-Testkapitel. `#5621` ist ein Prototyp mit eigener DOM-Oberfläche, nicht das GL-Studio.
+* Grenzen IDE/Engine: `#5353`–`#5356` in der IntelliJ-Testplattform ohne laufende IDE, die Textbox der Vorschau ist eine Swing-Annäherung. `#5386` hat noch keinen CLI-Aufrufer. `#5400` mit synthetischem Shift_JIS-Skript, `ProjectScanner` liest weiter UTF-8. `#5581` auf dem Desktop gemessen (1 h, 411 MiB), nicht auf einem 512-MB-Gerät. `#5592` nur ADV-Modus, Umschalten per API.
+* Teilweise/offen: `#1204`, `#1611`, `#2015`, `#3323`, `#3819`, `#4812`, `#5080`, `#5326`, `#5330`, `#5351`, `#5352`, `#5357`–`#5360`, `#5362`, `#5381`, `#5382`, `#5384`, `#5385`, `#5387`, `#5512`, `#5513`, `#5519`, `#5522`, `#5523`, `#5542`–`#5545`, `#5562`, `#5563`, `#5582`, `#5583`, `#5600`, `#5601`, `#6065`, `#6197`.
+* Sicherheit (offen): `RemoteLspBridge` prüft keinen `Origin`.
+* Tests: `gpuTest` startet je Testklasse eine eigene JVM, weil GL-Zustand in die nächste Klasse durchschlug.
+
 ## [Kapitel-22/23-Wellen K-17 bis K-19 und Web-Stufe W1] KIR-Backends, Plattformbausteine, WebGL2
 * Erledigt: `#5337`–`#5344`, `#5348`, `#5436`, `#5464`, `#5469`, `#5490`, `#5505`, `#5509`, `#5527`, `#5546`, `#5547`, `#5553`.
 * Grenzen: `#5436`/`#5464` in Playwright-Chromium, -Firefox und -WebKit gemessen (WebKit ist nicht Safari), Zoom über DPR nachgebildet. `#5469` liest JSON im Web mit `JsonBinder`, die `gson.fromJson`-Stellen der Engine sind nicht umgestellt. `#5527` ist noch nicht in `RenderBackendSelector` eingebaut. `#5348` prüft als Linter nur die Syntax. `#5337` arbeitet zeichenweise statt auf dem CST. `#5341` nutzt WasmGC nur für das Trace-Array. `#5340`/`#5341` brauchen Node, sonst werden die Tests übersprungen.

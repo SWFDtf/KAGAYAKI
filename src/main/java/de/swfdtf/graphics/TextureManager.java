@@ -2,6 +2,7 @@ package de.swfdtf.graphics;
 
 import de.swfdtf.core.EngineLogger;
 import de.swfdtf.core.ResourceProvider;
+import de.swfdtf.core.TextureBudgetPolicy;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.stb.STBImageWrite;
 import org.lwjgl.system.MemoryStack;
@@ -98,6 +99,7 @@ public final class TextureManager {
     private final Map<String, CompletableFuture<Boolean>> inFlightPreloads = new ConcurrentHashMap<>();
     private final ExecutorService preloadExecutor;
     private long maxMemoryBudgetBytes = DEFAULT_MEMORY_BUDGET_BYTES;
+    private int maxTextureDimension = Integer.MAX_VALUE;
     private long cacheHitCount = 0L;
     private long cacheMissCount = 0L;
     private Texture.SamplingMode defaultSamplingMode = Texture.SamplingMode.LINEAR;
@@ -427,8 +429,8 @@ public final class TextureManager {
 
         DecodedImage preloaded = preloadedImages.remove(cacheKey);
         if (preloaded != null) {
-            Texture uploadedPreloaded = Texture.createFromRgba(
-                    preloaded.width(), preloaded.height(), preloaded.straightRgba(), false, cacheKey
+            Texture uploadedPreloaded = upload(
+                    preloaded.width(), preloaded.height(), preloaded.straightRgba(), cacheKey
             );
             uploadedPreloaded.setSamplingMode(defaultSamplingMode, true);
             cache.put(cacheKey, uploadedPreloaded);
@@ -459,11 +461,73 @@ public final class TextureManager {
             return getOrCreateFallbackTexture();
         }
 
-        Texture uploaded = Texture.createFromRgba(size[0], size[1], straightRgba, false, cacheKey);
+        Texture uploaded = upload(size[0], size[1], straightRgba, cacheKey);
         uploaded.setSamplingMode(defaultSamplingMode, true);
         cache.put(cacheKey, uploaded);
         evictToBudget();
         return uploaded;
+    }
+
+    /** Lädt Pixel hoch und verkleinert sie vorher auf {@link #setMaxTextureDimension(int)}. */
+    private Texture upload(int width, int height, byte[] straightRgba, String cacheKey) {
+        TextureBudgetPolicy.Decision plan =
+                new TextureBudgetPolicy(maxTextureDimension).plan(cacheKey, width, height);
+        byte[] pixels = straightRgba;
+        int w = width;
+        int h = height;
+        for (int i = 0; i < plan.mipSkip(); i++) {
+            pixels = halve(pixels, w, h);
+            w = Math.max(1, w / 2);
+            h = Math.max(1, h / 2);
+        }
+        Texture texture = Texture.createFromRgba(w, h, pixels, false, cacheKey);
+        texture.setSourceSize(width, height);
+        return texture;
+    }
+
+    /** Halbiert ein RGBA-Bild (2×2-Mittel, Farben nach Alpha gewichtet, damit keine dunklen Säume entstehen). */
+    static byte[] halve(byte[] rgba, int width, int height) {
+        int w = Math.max(1, width / 2);
+        int h = Math.max(1, height / 2);
+        byte[] out = new byte[w * h * 4];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int alpha = 0;
+                int red = 0;
+                int green = 0;
+                int blue = 0;
+                for (int i = 0; i < 4; i++) {
+                    int sx = Math.min(width - 1, x * 2 + (i & 1));
+                    int sy = Math.min(height - 1, y * 2 + (i >> 1));
+                    int p = (sy * width + sx) * 4;
+                    int a = rgba[p + 3] & 0xFF;
+                    alpha += a;
+                    red += (rgba[p] & 0xFF) * a;
+                    green += (rgba[p + 1] & 0xFF) * a;
+                    blue += (rgba[p + 2] & 0xFF) * a;
+                }
+                int o = (y * w + x) * 4;
+                if (alpha > 0) {
+                    out[o] = (byte) (red / alpha);
+                    out[o + 1] = (byte) (green / alpha);
+                    out[o + 2] = (byte) (blue / alpha);
+                }
+                out[o + 3] = (byte) (alpha / 4);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Begrenzt die Kantenlänge neu geladener Dateitexturen ({@code #5581}); die logische Größe bleibt erhalten.
+     *
+     * @param maxTextureDimension größte Kantenlänge in Pixeln, mindestens {@code 1}
+     */
+    public void setMaxTextureDimension(int maxTextureDimension) {
+        if (maxTextureDimension < 1) {
+            throw new IllegalArgumentException("maxTextureDimension muss >= 1 sein: " + maxTextureDimension);
+        }
+        this.maxTextureDimension = maxTextureDimension;
     }
 
     private String extractRelativeKey(Path originalPath, Path resolvedPath) {
@@ -758,7 +822,7 @@ public final class TextureManager {
             if (existing != null && !existing.isDisposed()) {
                 continue;
             }
-            Texture tex = Texture.createFromRgba(img.width(), img.height(), img.straightRgba(), false, key);
+            Texture tex = upload(img.width(), img.height(), img.straightRgba(), key);
             tex.setSamplingMode(defaultSamplingMode, true);
             cache.put(key, tex);
             evictToBudget();

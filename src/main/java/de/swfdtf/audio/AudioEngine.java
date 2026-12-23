@@ -62,7 +62,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final EngineLogger logger;
     private final boolean headless;
     private final Map<String, AudioChannel> channels = new LinkedHashMap<>();
-    private final Map<String, AudioDecoder.DecodedAudio> decodedFileCache = new LinkedHashMap<>();
+    private final Map<String, AudioDecoder.DecodedAudio> decodedFileCache = new LinkedHashMap<>(16, 0.75f, true);
+    private long decodedCacheBudgetBytes = Long.MAX_VALUE;
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
@@ -822,6 +823,47 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     /**
+     * Begrenzt den Vorpuffer dekodierter Audiodaten ({@code #5581}); ältester Eintrag wird zuerst verworfen.
+     *
+     * @param bytes Budget in Bytes, mindestens {@code 1}
+     */
+    public synchronized void setDecodedCacheBudgetBytes(long bytes) {
+        if (bytes < 1) {
+            throw new IllegalArgumentException("bytes muss >= 1 sein: " + bytes);
+        }
+        this.decodedCacheBudgetBytes = bytes;
+        trimDecodedCache();
+    }
+
+    /**
+     * Liefert die Größe der zwischengespeicherten dekodierten Audiodaten.
+     *
+     * @return Bytes im Cache
+     */
+    public synchronized long getDecodedCacheBytes() {
+        long sum = 0L;
+        for (AudioDecoder.DecodedAudio audio : decodedFileCache.values()) {
+            sum += audio.monoOrInterleavedFloat().length * 4L + audio.pcm16().length * 2L;
+        }
+        return sum;
+    }
+
+    private void cacheDecoded(String key, AudioDecoder.DecodedAudio audio) {
+        decodedFileCache.put(key, audio);
+        trimDecodedCache();
+    }
+
+    private void trimDecodedCache() {
+        java.util.Iterator<AudioDecoder.DecodedAudio> oldest = decodedFileCache.values().iterator();
+        long bytes = getDecodedCacheBytes();
+        while (bytes > decodedCacheBudgetBytes && oldest.hasNext()) {
+            AudioDecoder.DecodedAudio audio = oldest.next();
+            bytes -= audio.monoOrInterleavedFloat().length * 4L + audio.pcm16().length * 2L;
+            oldest.remove();
+        }
+    }
+
+    /**
      * Returns the attached {@link PreferencesState}.
      *
      * @return attached {@link PreferencesState}
@@ -1015,7 +1057,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         }
         try {
             AudioDecoder.DecodedAudio decoded = AudioDecoder.decode(resolved);
-            decodedFileCache.put(cacheKey, decoded);
+            cacheDecoded(cacheKey, decoded);
             return decoded;
         } catch (IOException e) {
             logger.warn(LOG_CATEGORY, "Failed to decode audio asset '" + resolved + "': " + e.getMessage());
@@ -1186,7 +1228,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             AudioDecoder.DecodedAudio decoded = isOgg
                     ? AudioDecoder.decodeOgg(bytes)
                     : AudioDecoder.decodeWav(bytes);
-            decodedFileCache.put(cacheKey, decoded);
+            cacheDecoded(cacheKey, decoded);
             return decoded;
         } catch (IOException ex) {
             logger.warn(LOG_CATEGORY, "Failed to decode packed audio '" + candidate + "': " + ex.getMessage());

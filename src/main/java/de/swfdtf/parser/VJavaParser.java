@@ -102,7 +102,6 @@ import de.swfdtf.parser.VJavaLexer.Token;
 import de.swfdtf.parser.VJavaLexer.TokenType;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -183,7 +182,7 @@ public final class VJavaParser {
      */
     public static ScriptFileAst parse(Path filePath) throws IOException {
         Objects.requireNonNull(filePath, "filePath must not be null");
-        String raw = Files.readString(filePath, StandardCharsets.UTF_8);
+        String raw = SourceDecoder.decode(Files.readAllBytes(filePath)).text();
         String preprocessed = MacroRegistry.preprocessSource(raw);
         String sf = filePath.toString().replace('\\', '/');
         List<Token> tokens = VJavaLexer.tokenize(preprocessed, sf);

@@ -65,7 +65,7 @@ public final class ShaderDialectTranslator {
         if (target == ShaderDialect.GLSL_330_CORE) {
             return glsl330;
         }
-        if (target == ShaderDialect.GLSL_450_VULKAN) {
+        if (target == ShaderDialect.GLSL_450_VULKAN || target == ShaderDialect.WGSL) {
             throw new IllegalArgumentException("Zieldialekt nicht unterstützt: " + target);
         }
         if (!VERSION_330.matcher(glsl330).find()) {

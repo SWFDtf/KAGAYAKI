@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAGAYAKI – Live-Beispiele</title>
+<link rel="stylesheet" href="playground.css">
+</head>
+<body>
+<main>
+<h1>Live-Beispiele</h1>
+<p>Jedes Beispiel lässt sich ändern und läuft mit dem echten Parser, Linter und der Laufzeit direkt im Browser.</p>
+<p id="missing" hidden>Diese Seite braucht den Web-Build (Ordner <code>playground/</code>).</p>
+<section data-example>
+<h2>Dialog und Figur</h2>
+<textarea class="source" rows="6" spellcheck="false" aria-label="Beispiel Dialog">define s = Character("Schneewittchen")
+
+label start:
+    s "Guten Morgen!"
+    "Die Sonne geht auf."
+</textarea>
+<button class="run" disabled>Ausführen</button>
+<h3>Diagnosen</h3><pre class="diagnostics" aria-live="polite"></pre>
+<h3>Ausgabe</h3><pre class="output" aria-live="polite"></pre>
+</section>
+<section data-example>
+<h2>Menü und Sprung</h2>
+<textarea class="source" rows="10" spellcheck="false" aria-label="Beispiel Menü">label start:
+    menu:
+        "In den Wald":
+            jump wald
+        "Zu Hause bleiben":
+            "Ein ruhiger Tag."
+
+label wald:
+    "Zwischen den Bäumen ist es still."
+</textarea>
+<button class="run" disabled>Ausführen</button>
+<h3>Diagnosen</h3><pre class="diagnostics" aria-live="polite"></pre>
+<h3>Ausgabe</h3><pre class="output" aria-live="polite"></pre>
+</section>
+<section data-example>
+<h2>Variablen</h2>
+<textarea class="source" rows="7" spellcheck="false" aria-label="Beispiel Variablen">default aepfel = 2
+
+label start:
+    $ aepfel += 1
+    "Im Korb liegen [aepfel] Äpfel."
+</textarea>
+<button class="run" disabled>Ausführen</button>
+<h3>Diagnosen</h3><pre class="diagnostics" aria-live="polite"></pre>
+<h3>Ausgabe</h3><pre class="output" aria-live="polite"></pre>
+</section>
+</main>
+<script src="playground/playground.wasm-runtime.js"></script>
+<script src="playground.js"></script>
+</body>
+</html>

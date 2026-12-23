@@ -43,6 +43,16 @@ public interface GameHost {
     }
 
     /**
+     * Die Ausrichtung des logischen Canvas wurde gewechselt ({@code #5592}).
+     *
+     * @param orientation neue Ausrichtung
+     * @param width       neue Canvas-Breite
+     * @param height      neue Canvas-Höhe
+     */
+    default void onOrientationChanged(ScreenOrientation orientation, int width, int height) {
+    }
+
+    /**
      * Releases audio, font, texture, and script resources cleanly.
      */
     void dispose();

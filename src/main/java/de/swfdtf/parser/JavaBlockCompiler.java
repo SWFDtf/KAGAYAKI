@@ -1,5 +1,6 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.core.DynamicCodegenPolicy;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.math.Transform2D;
@@ -403,6 +404,7 @@ public final class JavaBlockCompiler {
         if (blocks.isEmpty()) {
             return new CompiledProjectBlocks(Map.of(), resolveParentClassLoader(), false);
         }
+        DynamicCodegenPolicy.requireAllowed("JavaBlockCompiler.compile");
         CachedProjectArtifact artifact = compileToArtifact(blocks, projectRoot, true);
         return instantiateArtifact(artifact, resolveParentClassLoader());
     }

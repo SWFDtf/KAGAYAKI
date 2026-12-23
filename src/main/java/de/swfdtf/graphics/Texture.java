@@ -34,6 +34,8 @@ public final class Texture {
     private int textureId;
     private final int width;
     private final int height;
+    private int sourceWidth;
+    private int sourceHeight;
     private final String name;
     private final boolean premultiplied;
     private final boolean fallback;
@@ -65,6 +67,8 @@ public final class Texture {
         this.textureId = textureId;
         this.width = width;
         this.height = height;
+        this.sourceWidth = width;
+        this.sourceHeight = height;
         this.name = name != null ? name : "";
         this.premultiplied = premultiplied;
         this.fallback = fallback;
@@ -332,7 +336,7 @@ public final class Texture {
      * @return texture width in pixels
      */
     public int getWidth() {
-        return width;
+        return sourceWidth;
     }
 
     /**
@@ -341,7 +345,13 @@ public final class Texture {
      * @return texture height in pixels
      */
     public int getHeight() {
-        return height;
+        return sourceHeight;
+    }
+
+    /** Behält die Quellgröße als logische Größe, wenn die Pixel verkleinert hochgeladen wurden ({@code #5581}). */
+    void setSourceSize(int logicalWidth, int logicalHeight) {
+        this.sourceWidth = logicalWidth;
+        this.sourceHeight = logicalHeight;
     }
 
     /**
