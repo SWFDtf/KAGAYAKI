@@ -233,7 +233,8 @@ public class TextButton extends UiNode {
      * @return active text hex color
      */
     public String getCurrentTextColorHex() {
-        return isEnabled() ? ThemePalette.TEXT_PRIMARY : ThemePalette.DISABLED;
+        String base = isEnabled() ? ThemePalette.TEXT_PRIMARY : ThemePalette.DISABLED;
+        return getStateStyles() == null ? base : getStateStyles().resolve(this, UiStateStyles.COLOR, base);
     }
 
     /**

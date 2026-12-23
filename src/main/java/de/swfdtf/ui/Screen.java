@@ -145,9 +145,11 @@ public class Screen {
             Rect2f full = new Rect2f(0.0f, 0.0f, logicalWidth, logicalHeight);
             root.layout(full);
             for (int pass = 0; pass < UiResponsive.MAX_PASSES
-                    && UiResponsive.apply(root, logicalWidth, logicalHeight); pass++) {
+                    && (UiResponsive.apply(root, logicalWidth, logicalHeight)
+                    | UiCssSizes.apply(root, logicalWidth, logicalHeight)); pass++) {
                 root.layout(full);
             }
+            UiCssSizes.finish(root);
             RtlLayoutMirror.apply(root, layoutDirection);
         }
     }

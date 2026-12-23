@@ -47,6 +47,7 @@ public final class PreferencesState {
     private String dialogueMode = "ADV";
     private boolean selfVoicing = false;
     private boolean highContrastDyslexiaFont = false;
+    private String colorVision = "none";
     private float uiTextScale = 1.0f;
     private float gamepadDeadzone = 0.15f;
     private float textboxOpacity = 0.88f;
@@ -249,6 +250,7 @@ public final class PreferencesState {
         dialogueMode = defaults.dialogueMode;
         selfVoicing = defaults.selfVoicing;
         highContrastDyslexiaFont = defaults.highContrastDyslexiaFont;
+        colorVision = defaults.colorVision;
         uiTextScale = defaults.uiTextScale;
         gamepadDeadzone = defaults.gamepadDeadzone;
         textboxOpacity = defaults.textboxOpacity;
@@ -568,6 +570,25 @@ public final class PreferencesState {
      */
     public synchronized void setSelfVoicing(boolean selfVoicing) {
         this.selfVoicing = selfVoicing;
+    }
+
+    /**
+     * Farbfehlsichtigkeit für die Korrektur ({@code #1834}).
+     *
+     * @return {@code none}, {@code protanopia}, {@code deuteranopia} oder {@code tritanopia}
+     */
+    public synchronized String getColorVision() {
+        return colorVision == null ? "none" : colorVision;
+    }
+
+    /**
+     * Setzt die Farbfehlsichtigkeit; Unbekanntes wird zu {@code none}.
+     *
+     * @param value Wert
+     */
+    public synchronized void setColorVision(String value) {
+        this.colorVision = value != null
+                && java.util.List.of("protanopia", "deuteranopia", "tritanopia").contains(value) ? value : "none";
     }
 
     /**
@@ -1232,6 +1253,7 @@ public final class PreferencesState {
                 && fullscreen == other.fullscreen
                 && selfVoicing == other.selfVoicing
                 && highContrastDyslexiaFont == other.highContrastDyslexiaFont
+                && getColorVision().equals(other.getColorVision())
                 && Float.compare(uiTextScale, other.uiTextScale) == 0
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
@@ -1275,7 +1297,7 @@ public final class PreferencesState {
                 masterVolume, musicVolume, soundVolume, voiceVolume, ambientVolume,
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
-                selfVoicing, highContrastDyslexiaFont, uiTextScale, gamepadDeadzone,
+                selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
                 textboxOpacity, reduceMotion, safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
                 safeLetterboxUltrawide, choiceNumberHotkeysEnabled,

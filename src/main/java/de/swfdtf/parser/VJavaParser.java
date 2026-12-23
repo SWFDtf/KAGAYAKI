@@ -135,6 +135,7 @@ public final class VJavaParser {
 
     private static final Pattern SCREEN_BINDING_LINE =
             Pattern.compile("^([a-z_]+)\\s*:\\s*((?:bind|twoWay|expr)\\s*[(:].*)$");
+    private static final Pattern PSEUDO_CLASS_HEADER = Pattern.compile("^:[a-z-]+\\s*:$");
     private static final List<String> STATEMENT_KEYWORDS = List.of("scene", "show", "hide", "with", "play", "queue",
             "stop", "voice", "nvl", "window", "pause", "preload", "jump", "call", "return", "input", "if", "menu",
             "pass");
@@ -1176,6 +1177,10 @@ public final class VJavaParser {
                     parseResponsiveBlock(lineChild, properties);
                     continue;
                 }
+                if (PSEUDO_CLASS_HEADER.matcher(childText).matches()) {
+                    parsePseudoClassBlock(lineChild, properties);
+                    continue;
+                }
                 Matcher binding = SCREEN_BINDING_LINE.matcher(childText);
                 if (binding.matches()
                         && (!"text".equals(binding.group(1)) || SCREEN_TEXT_WIDGETS.contains(keyword))) {
@@ -1197,6 +1202,25 @@ public final class VJavaParser {
                 itemTok.sourceFile(),
                 itemTok.lineNumber()
         );
+    }
+
+    /**
+     * Parst {@code :hover:}-, {@code :focus-visible:}- und ähnliche Blöcke innerhalb eines Widgets ({@code #1861}) zu
+     * Eigenschaften mit dem Schlüssel {@code :zustand|eigenschaft}.
+     */
+    private void parsePseudoClassBlock(Token header, Map<String, String> properties) {
+        String text = header.text().strip();
+        String state = text.substring(0, text.length() - 1).strip();
+        if (!consumeOptionalIndent()) {
+            throw error(header, "Pseudo-class needs an indented property block: " + text);
+        }
+        Map<String, String> overrides = new LinkedHashMap<>();
+        while (!isAtEnd() && peek().type() != TokenType.DEDENT) {
+            Token line = expectLine("pseudo-class body");
+            parseScreenPropertyLine(line.text(), overrides, line);
+        }
+        consumeRequiredDedent(header);
+        overrides.forEach((name, value) -> properties.put(state + "|" + name, value));
     }
 
     private static boolean isResponsiveHeader(String line) {
@@ -1244,6 +1268,9 @@ public final class VJavaParser {
             return;
         }
         String key = line.substring(0, firstSpace).trim();
+        if (key.endsWith(":") && key.length() > 1) {
+            key = key.substring(0, key.length() - 1);
+        }
         String val = unquoteIfSingleStringLiteral(line.substring(firstSpace + 1).trim(), lineTok);
         properties.put(key, val);
     }

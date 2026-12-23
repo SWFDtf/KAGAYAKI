@@ -283,7 +283,7 @@ public class DragGroup extends UiNode {
         }
         drawBackgroundBox(pipeline, getAlpha());
         renderSelf(pipeline, fontManager, textureManager, elapsedSeconds);
-        for (UiNode child : children) {
+        for (UiNode child : paintOrder()) {
             if (child.isVisible() && child != activeDraggedItem) {
                 child.render(pipeline, fontManager, textureManager, elapsedSeconds);
             }

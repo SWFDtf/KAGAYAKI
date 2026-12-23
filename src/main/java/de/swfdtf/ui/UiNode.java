@@ -44,6 +44,14 @@ public abstract class UiNode {
     private UiResponsive.State responsiveState;
     private static int activeModifiers;
 
+    private int zIndex;
+    private float aspectRatio;
+    private CssExpression widthExpression;
+    private CssExpression heightExpression;
+    private UiCssSizes.State cssSizes;
+    private UiStateStyles stateStyles;
+    private boolean invalid;
+
     private UiNode parent;
     /** Ordered child UI nodes. */
     protected final List<UiNode> children = new ArrayList<>();
@@ -149,7 +157,7 @@ public abstract class UiNode {
         }
         drawBackgroundBox(pipeline, alpha);
         renderSelf(pipeline, fontManager, textureManager, elapsedSeconds);
-        for (UiNode child : children) {
+        for (UiNode child : paintOrder()) {
             if (child.isVisible()) {
                 child.render(pipeline, fontManager, textureManager, elapsedSeconds);
             }
@@ -182,6 +190,9 @@ public abstract class UiNode {
         if (pipeline == null || !pipeline.isInitialized() || bounds.width() <= 0.0f || bounds.height() <= 0.0f) {
             return;
         }
+        String backgroundColorHex = getBackgroundColorHex();
+        String borderColorHex = getBorderColorHex();
+        float borderThickness = getBorderThickness();
         if (backgroundColorHex != null || (borderColorHex != null && borderThickness > 0.0f)) {
             float[] fill = backgroundColorHex != null
                     ? ThemePalette.premultipliedRgba(backgroundColorHex, effectiveAlpha)
@@ -214,7 +225,7 @@ public abstract class UiNode {
             return null;
         }
         UiNode hitChild = null;
-        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(paintOrder());
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             UiNode child = snapshot.get(i);
             if (child instanceof SelectBox sb && sb.isVisible() && sb.isEnabled() && sb.isExpanded()) {
@@ -253,7 +264,7 @@ public abstract class UiNode {
         if (!visible || !enabled || !bounds.contains(lx, ly)) {
             return false;
         }
-        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(paintOrder());
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             UiNode child = snapshot.get(i);
             if (child instanceof SelectBox sb && sb.isVisible() && sb.isEnabled() && sb.isExpanded()
@@ -286,7 +297,7 @@ public abstract class UiNode {
             return false;
         }
         boolean handled = false;
-        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(paintOrder());
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             UiNode child = snapshot.get(i);
             if (child instanceof SelectBox sb && sb.isVisible() && sb.isExpanded()
@@ -321,7 +332,7 @@ public abstract class UiNode {
         if (!visible || !enabled || !bounds.contains(lx, ly)) {
             return false;
         }
-        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(children);
+        List<UiNode> snapshot = children.isEmpty() ? List.of() : List.copyOf(paintOrder());
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             if (snapshot.get(i).dispatchMouseScroll(lx, ly, scrollY)) {
                 return true;
@@ -825,7 +836,7 @@ public abstract class UiNode {
      * @return the resulting value
      */
     public String getBackgroundColorHex() {
-        return backgroundColorHex;
+        return stateValue(UiStateStyles.BACKGROUND, backgroundColorHex);
     }
 
     /**
@@ -845,7 +856,7 @@ public abstract class UiNode {
      * @return the resulting value
      */
     public String getBorderColorHex() {
-        return borderColorHex;
+        return stateValue(UiStateStyles.BORDER_COLOR, borderColorHex);
     }
 
     /**
@@ -865,7 +876,8 @@ public abstract class UiNode {
      * @return the resulting value
      */
     public float getBorderThickness() {
-        return borderThickness;
+        String t = stateValue(UiStateStyles.BORDER_THICKNESS, null);
+        return t == null ? borderThickness : Float.parseFloat(t);
     }
 
     /**
@@ -963,5 +975,139 @@ public abstract class UiNode {
             responsiveState = new UiResponsive.State();
         }
         return responsiveState;
+    }
+
+    // ---- Stapelreihenfolge, Zustands-Styles, CSS-Maße -------------------------------------------------------------
+
+    /**
+     * Liefert den {@code z-index} dieses Knotens ({@code #1852}).
+     *
+     * @return Stapelwert, Standard {@code 0}
+     */
+    public int getZIndex() {
+        return zIndex;
+    }
+
+    /**
+     * Setzt den {@code z-index} gegenüber den Geschwistern. Jeder Knoten bildet für seine Kinder einen eigenen
+     * Stapelkontext ({@code isolation: isolate} gilt damit immer): Kinder durchbrechen nie die Ebene ihres Elternteils.
+     *
+     * @param value Stapelwert; höher liegt weiter oben, bei Gleichstand zählt die Kind-Reihenfolge
+     * @return {@code this}
+     */
+    public UiNode setZIndex(int value) {
+        this.zIndex = value;
+        return this;
+    }
+
+    /**
+     * Liefert die Kinder von unten nach oben (stabil nach {@code z-index} sortiert).
+     *
+     * @return Kinder in Zeichenreihenfolge; ohne gesetzten {@code z-index} die Kinderliste selbst
+     */
+    List<UiNode> paintOrder() {
+        for (UiNode child : children) {
+            if (child.zIndex != 0) {
+                List<UiNode> sorted = new ArrayList<>(children);
+                sorted.sort((a, b) -> Integer.compare(a.zIndex, b.zIndex));
+                return sorted;
+            }
+        }
+        return children;
+    }
+
+    /**
+     * Liefert die Pseudo-Klassen-Styles ({@code #1861}).
+     *
+     * @return Styles oder {@code null}
+     */
+    public UiStateStyles getStateStyles() {
+        return stateStyles;
+    }
+
+    /**
+     * Setzt die Pseudo-Klassen-Styles; sie überlagern beim Zeichnen die Grundwerte.
+     *
+     * @param styles Styles oder {@code null}
+     * @return {@code this}
+     */
+    public UiNode setStateStyles(UiStateStyles styles) {
+        this.stateStyles = styles;
+        return this;
+    }
+
+    /**
+     * Liefert, ob der Knoten als ungültig markiert ist ({@code :invalid}).
+     *
+     * @return {@code true} bei ungültiger Eingabe
+     */
+    public boolean isInvalid() {
+        return invalid;
+    }
+
+    /**
+     * Markiert den Knoten als ungültig.
+     *
+     * @param value {@code true} bei ungültiger Eingabe
+     * @return {@code this}
+     */
+    public UiNode setInvalid(boolean value) {
+        this.invalid = value;
+        return this;
+    }
+
+    private String stateValue(String property, String base) {
+        return stateStyles == null ? base : stateStyles.resolve(this, property, base);
+    }
+
+    /**
+     * Setzt das Seitenverhältnis Breite/Höhe ({@code #1856}); wirkt, wenn höchstens eine Dimension vorgegeben ist.
+     *
+     * @param ratio Verhältnis, {@code 0} schaltet ab
+     * @return {@code this}
+     */
+    public UiNode setAspectRatio(float ratio) {
+        if (!(ratio >= 0.0f) || Float.isInfinite(ratio)) {
+            throw new IllegalArgumentException("aspect-ratio: " + ratio);
+        }
+        this.aspectRatio = ratio;
+        return this;
+    }
+
+    /**
+     * Liefert das Seitenverhältnis.
+     *
+     * @return Breite durch Höhe oder {@code 0}
+     */
+    public float getAspectRatio() {
+        return aspectRatio;
+    }
+
+    /**
+     * Setzt vorkompilierte Maßausdrücke ({@code #1855}); ausgewertet werden sie bei jedem Screen-Layout.
+     *
+     * @param width  Breite oder {@code null}
+     * @param height Höhe oder {@code null}
+     * @return {@code this}
+     */
+    public UiNode setSizeExpressions(CssExpression width, CssExpression height) {
+        this.widthExpression = width;
+        this.heightExpression = height;
+        return this;
+    }
+
+    CssExpression widthExpression() {
+        return widthExpression;
+    }
+
+    CssExpression heightExpression() {
+        return heightExpression;
+    }
+
+    UiCssSizes.State cssSizes() {
+        if (cssSizes == null) {
+            cssSizes = new UiCssSizes.State();
+        }
+        return cssSizes;
     }
 }
