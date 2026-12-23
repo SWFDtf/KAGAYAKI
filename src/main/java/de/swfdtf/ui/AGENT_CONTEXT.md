@@ -248,6 +248,25 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | `QuestJournalViewModel.Category` / `QuestView` / `PhaseView` / `ObjectiveView` | `enum` / `record` | Kategorie und Momentaufnahmen. |
 | `QuestJournalPanel` | `final class` | `VBox`-Widget zum ViewModel (Pin-Knöpfe, Log, Checkboxen); noch nicht in Studio/Spiel eingebunden. |
 
+### Kapitel 2: Studio-Werkzeuge (#1270–#1317)
+Eigenständig nutzbar, noch **nicht** in `tools.StudioWindowController` bzw. `GameRuntimeCoordinator` eingebaut.
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `OnionSkin` (+ `Ghost`, `Silhouette`) | `final class` / `record` / `interface` | Geisterposen (±n Keys, Schrittweite, Tönung) in eigener Framebuffer-Ebene, Komposit ins Fensterbild (`#1270`). |
+| `ThemeTokenEditor` (+ `Contrast`) | `final class` / `record` | Token-Editor mit Live-Refresh, Kontrastprüfung, JSON unter `~/.kagayaki/themes/` (`#1289`). |
+| `StudioKeymap` (+ `Stroke`, `Conflict`) | `final class` / `record`s | Chords, Konflikterkennung, `keybindings.json` (`#1290`). |
+| `WorkspaceSessionManager` (+ `Session`, `TabState`, `BreakpointState`) | `final class` / `record`s | Benannte Kontexte aus Tabs, Breakpoints, Watches, Zoom (`#1291`). |
+| `TransformGizmo` (+ `Handle`) | `final class` / `enum` | Verschieben/Drehen/Skalieren/Pivot; schreibt ATL-Werte in den Knoten (`#1294`). |
+| `FloatingActionToolbar` | `final class` | `Wrap in if`, `Extract label`, `Align center` (`#1295`). |
+| `ScriptOutlinePanel` (+ `Symbol`) | `final class` / `record` | Filterbarer Symbolbaum, folgt dem Cursor je Frame (`#1298`). |
+| `QuickSwitchOverlay` | `final class` | `Ctrl+Tab`-MRU-Umschalter (`#1299`). |
+| `WidgetInspector` (+ `Boxes`) | `final class` / `record` | Box-Overlay und Live-Padding (`#1301`). |
+| `StatusTelemetryBar` (+ `Badge`, `Problem`, `ProblemPanel`) | `final class` / `enum` / `record` | Telemetrie-Badges mit Popups und Problem-Panel (`#1306`). |
+| `ZenMode` (+ `TypewriterView`) | `final class` | `F11`-Zen-Mode, Typewriter-Scroll, Dimmen (`#1308`). |
+| `AssetBulkInspector` (+ `AssetSettings`) | `final class` / `record` | Bulk-Bearbeitung als ein Undo-Schritt (`#1311`). |
+| `CollaborationPresence` (+ `Presence`, `Relay`) | `final class` / `record` | Live-Cursor und Follow-Modus über TCP mit Token, unverschlüsselt (`#1317`). |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`
