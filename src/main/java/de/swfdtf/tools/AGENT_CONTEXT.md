@@ -390,6 +390,12 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `LabelEditHints` | `final class` | Weiche Label-Belegung mit synchronen Hinweisen an Beobachter (`#1353`). |
 | `FountainExporter` | `final class` | Fountain-Export in topologischer Reihenfolge, wieder lesbar mit `FountainImporter` (`#1364`). |
 | `InfiniteScriptLoopDetector` | `final class` | SCC-Analyse des Label-Sprunggraphen, meldet `INFINITE_SCRIPT_LOOP` (`#1360`, Linter-Anbindung offen). |
+| `WavLoopPointFinder` | `final class` | `#1382`: Schleifenpunkt-Vorschlag für 16-Bit-PCM-WAV; kleinste Sprungdifferenz an steigenden Nulldurchgängen (`MAX_JUMP` 0,01). Beleg: `WavLoopPointFinderTest`. |
+| `SpritePivotAligner` | `final class` | `#1384`: Alpha-Bounding-Box und Standlinie je Variante, Versätze auf gemeinsame Bodenlinie. Beleg: `SpritePivotAlignerTest`. |
+| `StoreCapsuleComposer` | `final class` | `#1390` (teilweise): Ebenen in exakte Store-Zielmaße ohne Verzerrung komponieren; Projekttitel als Text fehlt. Beleg: `StoreCapsuleComposerTest`. |
+| `KagdictChecker` | `final class` | `#1375` (Kern): `.kagdict`-Prüfung mit Schreibvarianten (Auto-Fix) und verbotenen Begriffen. Beleg: `KagdictCheckerTest`. |
+| `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
+| `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 
 ## Öffentliche API-Signaturen
 
