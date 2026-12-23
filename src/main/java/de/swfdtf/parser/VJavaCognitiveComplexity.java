@@ -1,7 +1,7 @@
 package de.swfdtf.parser;
 
-import de.swfdtf.parser.VJavaCoreAst.Await;
 import de.swfdtf.parser.VJavaCoreAst.AssignStmt;
+import de.swfdtf.parser.VJavaCoreAst.Await;
 import de.swfdtf.parser.VJavaCoreAst.Binary;
 import de.swfdtf.parser.VJavaCoreAst.Call;
 import de.swfdtf.parser.VJavaCoreAst.CondBranch;

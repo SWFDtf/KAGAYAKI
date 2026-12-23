@@ -33,6 +33,7 @@ class VJavaMemberCompletionTest {
 
         assertEquals(List.of("x: Float", "y: Float", "length: (Vec2) -> Float"), items);
     }
+
     @Test
     void completionLatencyIsMeasuredAndBoundedOnlyOnIdleMachine() {
         int offset = SOURCE.indexOf("player.pos.") + "player.pos.".length();
