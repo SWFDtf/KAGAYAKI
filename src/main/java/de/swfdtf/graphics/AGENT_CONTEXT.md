@@ -451,6 +451,21 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GaussianSplat2D` | `final class` | Anisotrope 2D-Gauß-Splats mit Gewicht, Tiefensortierung und Over-Komposition (`#1609`, ohne GPU-Renderer). |
 | `BrushStrokePainter` | `final class` | Weltverankerte Strichmaske aus einer SDF, Feld nur von Weltkoordinaten abhängig (`#1619`, CPU). |
 | `VrsFocusPass` | `final class` | 2x2-Grobblock-Maske außerhalb der Fokuszone für Variable-Rate-Shading (`#1614`, ohne VRS-Hardware). |
+| `SnowHeightSplat` | `final class` | `#1681`: 4-Schicht-Splatting, Schnee füllt laut Height-Channel zuerst die Fugen (`FRAGMENT_GLSL`, `snowCoverage`). |
+| `ObbDecalPass` | `final class` | `#1682`: Deferred-Decals per OBB-Projektion in Albedo, Normale und Roughness (`apply`). |
+| `TriplanarMapping` | `final class` | `#1683`: `FUNCTION_GLSL` und `weights` für triplanare Projektion. |
+| `WeatherSurfaceOverlay` | `final class` | `#1684`: Nässe, Regen-Rippel und Schnee mit Vertikal-Occlusion-Karte (`addOccluder`, `snowMask`, `FUNCTION_GLSL`). |
+| `InfluenceVolumeGizmo` (+ `Edge`) | `final class` | `#1685`: Kanten-Griffe für Probe-, Decal- und Portal-Volumen (`pick`, `drag`, `falloffPreview`); noch nicht im Studio-Viewport verdrahtet. |
+| `HeadLookAtLayer` | `final class` | `#1686`: begrenzter Kopf-/Nacken-LookAt über einer `PoseBuffer`-Pose (`apply`). |
+| `FootPlacementIk3D` (+ `Ground`, `Hit`, `Leg`, `Result`) | `final class` | `#1687`: analytische 3D-Fuß-IK mit Beckenabsenkung. |
+| `MorphTargetGpu` | `final class` | `#1688`: bis 16 Blendshapes im Vertex-Shader (Texture-Buffer und UBO). |
+| `LensEffectsPass` (+ `Lens`) | `final class` | `#1689`: invertierbare Verzeichnung, chromatische Aberration, Vignette (`toSource`, `toOutput`). |
+| `HexBokehDofPass` | `final class` | `#1690`: Tiefenunschärfe mit CoC-Tile-Max und sechseckigem Gather. |
+| `TileMotionBlurPass` | `final class` | `#1691`: Velocity-Tile-Motion-Blur (`cameraVelocity`, `render`). |
+| `ToonRampShading` | `final class` | `#1692`: 1D-Rampe, MatCap, getönte Schatten (`FUNCTION_GLSL`, `shade`). |
+| `StencilSilhouettePass` | `final class` | `#1693`: Stencil-Zustände für Röntgen-Silhouetten (obere vier Bits). |
+| `PlanarWaterPass` (+ `Water`) | `final class` | `#1694`: Brechung, Beer-Lambert, Uferschaum, Kaustiken. |
+| `CollisionParticleSimulator` | `final class` | `#1695`: Ping-Pong-Transform-Feedback mit Tiefenpuffer-Abprall. |
 
 ## Öffentliche API-Signaturen
 
@@ -2533,23 +2548,3 @@ public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; publ
 ```
 Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
 Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.
-
-### Kapitel 4: Grafik-Erweiterungen (#1681 bis #1695)
-
-| Typ | Art | Beschreibung |
-| :--- | :--- | :--- |
-| `SnowHeightSplat` | `final class` | `#1681`: 4-Schicht-Splatting, Schnee füllt laut Height-Channel zuerst die Fugen (`FRAGMENT_GLSL`, `snowCoverage`). |
-| `ObbDecalPass` | `final class` | `#1682`: Deferred-Decals per OBB-Projektion in Albedo, Normale und Roughness (`apply`). |
-| `TriplanarMapping` | `final class` | `#1683`: `FUNCTION_GLSL` und `weights` für triplanare Projektion. |
-| `WeatherSurfaceOverlay` | `final class` | `#1684`: Nässe, Regen-Rippel und Schnee mit Vertikal-Occlusion-Karte (`addOccluder`, `snowMask`, `FUNCTION_GLSL`). |
-| `InfluenceVolumeGizmo` (+ `Edge`) | `final class` | `#1685`: Kanten-Griffe für Probe-, Decal- und Portal-Volumen (`pick`, `drag`, `falloffPreview`); noch nicht im Studio-Viewport verdrahtet. |
-| `HeadLookAtLayer` | `final class` | `#1686`: begrenzter Kopf-/Nacken-LookAt über einer `PoseBuffer`-Pose (`apply`). |
-| `FootPlacementIk3D` (+ `Ground`, `Hit`, `Leg`, `Result`) | `final class` | `#1687`: analytische 3D-Fuß-IK mit Beckenabsenkung. |
-| `MorphTargetGpu` | `final class` | `#1688`: bis 16 Blendshapes im Vertex-Shader (Texture-Buffer und UBO). |
-| `LensEffectsPass` (+ `Lens`) | `final class` | `#1689`: invertierbare Verzeichnung, chromatische Aberration, Vignette (`toSource`, `toOutput`). |
-| `HexBokehDofPass` | `final class` | `#1690`: Tiefenunschärfe mit CoC-Tile-Max und sechseckigem Gather. |
-| `TileMotionBlurPass` | `final class` | `#1691`: Velocity-Tile-Motion-Blur (`cameraVelocity`, `render`). |
-| `ToonRampShading` | `final class` | `#1692`: 1D-Rampe, MatCap, getönte Schatten (`FUNCTION_GLSL`, `shade`). |
-| `StencilSilhouettePass` | `final class` | `#1693`: Stencil-Zustände für Röntgen-Silhouetten (obere vier Bits). |
-| `PlanarWaterPass` (+ `Water`) | `final class` | `#1694`: Brechung, Beer-Lambert, Uferschaum, Kaustiken. |
-| `CollisionParticleSimulator` | `final class` | `#1695`: Ping-Pong-Transform-Feedback mit Tiefenpuffer-Abprall. |

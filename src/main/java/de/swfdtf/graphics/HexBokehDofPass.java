@@ -54,8 +54,10 @@ public final class HexBokehDofPass implements AutoCloseable {
                 float radius = max(abs(own), near);
                 vec3 center = texelFetch(uColor, p, 0).rgb;
                 if (radius < 0.5) { fragColor = vec4(center, 1.0); return; }
-                vec3 fg = vec3(0.0), bg = center;
-                float fgSum = 0.0, bgSum = 1.0, total = 0.0;
+                // Vordergrundpixel rekonstruieren den verdeckten Hintergrund aus den Nachbarn
+                bool front = own < -0.5;
+                vec3 fg = vec3(0.0), bg = front ? vec3(0.0) : center;
+                float fgSum = 0.0, bgSum = front ? 0.0 : 1.0, total = 0.0;
                 for (int ring = 0; ring <= RINGS; ring++) {
                     int count = max(ring * 6, 1);
                     for (int i = 0; i < count; i++) {
@@ -73,6 +75,9 @@ public final class HexBokehDofPass implements AutoCloseable {
                             float area = radius * radius / max(c * c, 1.0);
                             fg += color * w * area;
                             fgSum += w * area;
+                        } else if (front) {
+                            bg += color;
+                            bgSum += 1.0;
                         } else if (own > 0.5 && length(o) <= own) {
                             float w = clamp(abs(c), 0.0, 1.0);
                             bg += color * w;
@@ -81,8 +86,8 @@ public final class HexBokehDofPass implements AutoCloseable {
                     }
                 }
                 float alpha = clamp(fgSum / total, 0.0, 1.0);
-                vec3 front = fgSum > 0.0 ? fg / fgSum : center;
-                fragColor = vec4(mix(bg / bgSum, front, alpha), 1.0);
+                vec3 near3 = fgSum > 0.0 ? fg / fgSum : center;
+                fragColor = vec4(mix(bgSum > 0.0 ? bg / bgSum : center, near3, alpha), 1.0);
             }
             """;
 

@@ -1,6 +1,5 @@
 package de.swfdtf.graphics;
 
-import java.nio.FloatBuffer;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -8,6 +7,8 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
 import org.lwjgl.system.MemoryUtil;
+
+import java.nio.FloatBuffer;
 
 /**
  * Blendshapes vollständig im Vertex-Shader ({@code #1688}): Deltas liegen einmalig in einem Texture-Buffer,
@@ -105,7 +106,11 @@ public final class MorphTargetGpu implements AutoCloseable {
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
     }
 
-    /** @return seit Erzeugung je Frame hochgeladene Bytes (nur Gewichte) */
+    /**
+     * Liefert: seit Erzeugung je Frame hochgeladene Bytes (nur Gewichte).
+     *
+     * @return seit Erzeugung je Frame hochgeladene Bytes (nur Gewichte)
+     */
     public long uploadedBytes() {
         return uploadedBytes;
     }

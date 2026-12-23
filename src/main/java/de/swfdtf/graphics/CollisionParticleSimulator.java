@@ -115,7 +115,11 @@ public final class CollisionParticleSimulator implements AutoCloseable {
         current = 1 - current;
     }
 
-    /** @return Vertex-Array mit dem aktuellen Zustand (Attribut 0 = Position) zum Zeichnen als Punkte */
+    /**
+     * Liefert: Vertex-Array mit dem aktuellen Zustand (Attribut 0 = Position) zum Zeichnen als Punkte.
+     *
+     * @return Vertex-Array mit dem aktuellen Zustand (Attribut 0 = Position) zum Zeichnen als Punkte
+     */
     public int vertexArray() {
         return arrays[current];
     }
@@ -132,7 +136,11 @@ public final class CollisionParticleSimulator implements AutoCloseable {
         return data;
     }
 
-    /** @return insgesamt von der CPU hochgeladene Vertex-Bytes */
+    /**
+     * Liefert: insgesamt von der CPU hochgeladene Vertex-Bytes.
+     *
+     * @return insgesamt von der CPU hochgeladene Vertex-Bytes
+     */
     public long uploadedBytes() {
         return uploadedBytes;
     }

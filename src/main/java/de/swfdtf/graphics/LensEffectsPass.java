@@ -60,6 +60,10 @@ public final class LensEffectsPass implements AutoCloseable {
 
     private final FullscreenProgram program = new FullscreenProgram(FRAGMENT);
 
+    /** Übersetzt den Shader; benötigt einen GL-Kontext. */
+    public LensEffectsPass() {
+    }
+
     /**
      * Ausgabepunkt nach Szenenpunkt (für Picking), Koordinaten in halben Bildhöhen um die Mitte.
      *

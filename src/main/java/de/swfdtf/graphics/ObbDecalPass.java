@@ -41,6 +41,10 @@ public final class ObbDecalPass implements AutoCloseable {
 
     private final FullscreenProgram program = new FullscreenProgram(FRAGMENT);
 
+    /** Übersetzt den Shader; benötigt einen GL-Kontext. */
+    public ObbDecalPass() {
+    }
+
     /**
      * Projiziert ein Decal in den G-Buffer.
      *

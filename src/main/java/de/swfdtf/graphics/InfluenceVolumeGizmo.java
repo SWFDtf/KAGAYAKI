@@ -1,9 +1,10 @@
 package de.swfdtf.graphics;
 
-import java.util.ArrayList;
-import java.util.List;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Gizmo mit Kanten-Griffen für Decal-, Probe- und Portal-Volumen ({@code #1685}).
@@ -44,17 +45,29 @@ public final class InfluenceVolumeGizmo {
         this.falloff = falloff;
     }
 
-    /** @return Mitte des Volumens */
+    /**
+     * Liefert: Mitte des Volumens.
+     *
+     * @return Mitte des Volumens
+     */
     public Vector3f center() {
         return new Vector3f(center);
     }
 
-    /** @return halbe Ausdehnungen */
+    /**
+     * Liefert: halbe Ausdehnungen.
+     *
+     * @return halbe Ausdehnungen
+     */
     public Vector3f extents() {
         return new Vector3f(extents);
     }
 
-    /** @return alle zwölf Kanten */
+    /**
+     * Liefert: alle zwölf Kanten.
+     *
+     * @return alle zwölf Kanten
+     */
     public static List<Edge> edges() {
         List<Edge> edges = new ArrayList<>(12);
         for (int axis = 0; axis < 3; axis++) {

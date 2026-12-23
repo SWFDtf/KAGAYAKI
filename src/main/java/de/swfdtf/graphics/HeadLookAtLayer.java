@@ -32,7 +32,11 @@ public final class HeadLookAtLayer {
         this.rate = rate;
     }
 
-    /** @return Einblendgewicht in {@code [0, 1]} */
+    /**
+     * Liefert: Einblendgewicht in {@code [0, 1]}.
+     *
+     * @return Einblendgewicht in {@code [0, 1]}
+     */
     public float weight() {
         return weight;
     }

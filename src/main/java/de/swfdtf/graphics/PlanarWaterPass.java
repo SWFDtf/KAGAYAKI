@@ -52,6 +52,10 @@ public final class PlanarWaterPass implements AutoCloseable {
 
     private final FullscreenProgram program = new FullscreenProgram(FRAGMENT);
 
+    /** Übersetzt den Shader; benötigt einen GL-Kontext. */
+    public PlanarWaterPass() {
+    }
+
     /**
      * Beer-Lambert-Farbe ohne Brechung, Kaustik und Schaum.
      *
