@@ -21,7 +21,13 @@ import java.util.Optional;
  */
 public final class MipStreamingController {
 
-    /** Eine nachzuladende Stufe. */
+    /**
+     * Eine nachzuladende Stufe.
+     *
+     * @param texture Kennung der Textur
+     * @param level   geladene Mip-Stufe
+     * @param bytes   Bytes dieser Stufe
+     */
     public record Upload(String texture, int level, long bytes) {
     }
 

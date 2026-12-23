@@ -19,6 +19,11 @@ public final class PrefabLibrary {
 
     private final Map<String, PrefabTemplate> templates = new LinkedHashMap<>();
 
+    /** Erzeugt eine leere Bibliothek. */
+    public PrefabLibrary() {
+        // Keine weitere Initialisierung nötig.
+    }
+
     /**
      * Legt ein Template an oder ersetzt es.
      *

@@ -296,7 +296,7 @@ public final class DirtyTransformTree {
         if (parent == NONE) {
             System.arraycopy(localByNode, offset, worldByNode, offset, MATRIX_FLOATS);
         } else {
-            // Welt(Knoten) = Welt(Eltern) * Lokal(Knoten); Eltern-Welt ist bereits aktuell (Oberstes-zuerst-Reihenfolge).
+            // Welt = Welt(Eltern) * Lokal; die Eltern-Welt ist schon aktuell (Reihenfolge: oben zuerst).
             multiply(worldByNode, parent * MATRIX_FLOATS, localByNode, offset, worldByNode, offset);
         }
         cofactor3(worldByNode, offset, normalByNode, node * NORMAL_FLOATS);

@@ -89,7 +89,8 @@ class RenderGraphProfilerPollingTest {
             }
             profiler.endFrame();
         }
-        // Der Profiler prüft Handles nacheinander und bricht beim ersten unfertigen ab; viele Nachläufe leeren die Schlange.
+        // Der Profiler prüft Handles nacheinander und bricht beim ersten unfertigen ab;
+        // viele Nachläufe leeren deshalb die Schlange.
         for (int extra = 0; extra < 400; extra++) {
             profiler.collect();
         }

@@ -28,7 +28,14 @@ import java.util.Set;
  */
 public final class LodMeshSimplifier {
 
-    /** Ergebnis: Vertexdaten (kompaktiert) und Dreiecke. */
+    /**
+     * Ergebnis: Vertexdaten (kompaktiert) und Dreiecke.
+     *
+     * @param positions Positionen (3 Floats je Vertex)
+     * @param uvs       UV-Koordinaten (2 Floats je Vertex)
+     * @param indices   Dreiecksindizes (3 je Dreieck)
+     * @param materials Material je Dreieck
+     */
     public record Result(float[] positions, float[] uvs, int[] indices, int[] materials) {
 
         /**
