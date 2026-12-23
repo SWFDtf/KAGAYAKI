@@ -313,7 +313,7 @@ public final class PaletteDitherPass {
     /**
      * Void-and-Cluster (Ulichney) auf einem Torus; liefert eine Permutation der Ränge {@code 0..size²-1}.
      */
-    private static int[] voidAndCluster(int size, long seed) {
+    static int[] voidAndCluster(int size, long seed) {
         int n = size * size;
         double sigma = 1.5;
         double[] kernel = new double[n];
