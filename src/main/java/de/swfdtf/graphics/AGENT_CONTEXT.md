@@ -240,6 +240,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GlyphAtlas` (+ `Format`, `PageStorage`, `GlyphRegion`, `CompactionResult`) | `final class` | P1-Welle 29 (`#2647`): LRU-Glyphenatlas (R8/RGBA8, 2048²-Seiten, Shelf-Packing, 1-px-Rand) mit striktem Byte-Budget (`Seiten × Bytes < Budget`), Verdrängungs-Listener, `compact()` (höhensortiertes Neupacken über CPU-Schatten, leere Seiten werden freigegeben). |
 | `GlyphAtlasGlStorage` | `final class` | P1-Welle 29 (`#2647`): `GlyphAtlas.PageStorage` mit echten `GL_TEXTURE_2D`-Seiten (`R8`/`RGBA8`). |
 | `OutlineRasterizer` | `final class` | P1-Welle 29 (`#2651`): reiner Java-Rasterisierer (quadratische Konturen, exakte Flächenabdeckung per Akkumulation). |
+| `BezierTessellator` | `final class` | `#1549`: zoomabhängige Tessellierung von Bézierkurven (Sehnenabweichung < 0,5 px). |
+| `FractureMeshSplitter` (+ `Shard`) | `final class` / `record` | `#1550`: Voronoi-Zerlegung eines Sprites in triangulierte Scherben mit UVs, Schwerpunkt, Fläche, Trägheit. |
+| `FullscreenProgram` | `final class` (paketintern) | Vollbild-Pass-Hilfe der Stilisierungs-Pässe. |
+| `DaltonizePass` (+ `GlPass`) | `final class` | `#1558`: Daltonisierung mit Helligkeitstrennung (Kontrast ≥ 4,5:1 zwischen verwechselbaren Seiten). |
+| `VhsGlitchPass` (+ `GlPass`) | `final class` | `#1538`: VHS-/Datamosh-Preset als Composer-Pass; Intensität 0 umgeht ihn (`PostFxComposer.bypassWhenDisabled`). |
+| `WatercolorPostPass` (+ `GlPass`) | `final class` | `#1539`: Kuwahara, Pigment-Randsaum, Papierfaser, UI-Maske. |
+| `HatchingShader2D` (+ `GlPass`) | `final class` | `#1540`: sechs verschachtelte Schraffur-Stufen mit stufenlosem Übergang. |
+| `ScaleFxPass` (+ `GlPass`) | `final class` | `#1541`: 9er-Nachbarschafts-Eckenerkennung (4×) plus Jinc2-Resampling mit Anti-Ringing. |
+| `StochasticAlphaPass` (+ `GlPass`) | `final class` | `#1543`: temporal geditherte Alpha-Schwelle für Schattenwerfer, Glättung per TAA. |
+| `Hdr10OutputPass` (+ `Mode`, `Display`, `GlPass`) | `final class` | `#1544` (Teilumsetzung): Rec.2020-PQ-Signal bzw. sRGB8 je Monitor; keine echte HDR-Ausgabe unter OpenGL. |
+| `DeepParallaxCard` (+ `GlPass`) | `final class` | `#1551`: Steep-Parallax-Raymarching innerhalb eines Portraits. |
+| `SelectiveFxMask` (+ `Effect`, `GlPass`) | `final class` | `#1553`: Effekte nur auf gewählte Ebenen/Figuren per ID-Puffer. |
+| `GpuImageDiff` (+ `Result`, `GlPass`) | `final class` | `#1554`: SSIM/PSNR/Delta-Heatmap per Fragment-Shader, Exit-Code und Koordinaten für CI. |
 | `ColorGlyphDecoder` (+ `Kind`, `ColorBitmap`) | `final class` | P1-Welle 29 (`#2651`): dekodiert `COLR` v0/v1 (`PaintColrLayers`/`Solid`/`LinearGradient`/`Glyph`/`ColrGlyph`) mit `CPAL`, `CBLC`/`CBDT` (PNG, Formate 17/18) und `sbix` zu vormultiplizierten RGBA8-Bitmaps; andere Paint-Formate werden gezählt (`unsupportedPaintCount`). |
 | `ColorTextBatch` | `final class` | P1-Welle 29 (`#2651`): Text- und Farb-Emoji-Batch über einen `RGBA8`-`GlyphAtlas`; ein instanzierter Draw-Call je Atlas-Seite, vormultipliziertes Blending (keine Alpha-Halos), `addLayout` für `FontCascadeResolver.Layout`. |
 | `DebugLineBuffer` (+ `BodyState`) | `final class` | P1-Welle 29 (`#3650`): fester CPU-Linienpuffer (24 Byte je Linie) mit Helfern für Kreis, Box, Vieleck, AABB, Kontakt+Normale, Sleep- und Tiefen-Farbcodierung; Überlauf wird gezählt statt realloziert. |

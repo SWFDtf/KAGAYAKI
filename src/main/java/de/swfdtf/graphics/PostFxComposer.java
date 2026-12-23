@@ -174,6 +174,7 @@ public final class PostFxComposer implements AutoCloseable {
     private final Set<GpuTextureFormat> device;
     private final Map<String, FrameGraph2D.PassExecutor> executors = new HashMap<>();
     private List<PassSpec> passes = new ArrayList<>();
+    private final Set<String> bypass = new HashSet<>();
     private String presentBuffer;
     private FrameGraph2D.Compiled compiled;
     private final List<Integer> heldIds = new ArrayList<>();
@@ -335,6 +336,16 @@ public final class PostFxComposer implements AutoCloseable {
     }
 
     /**
+     * Lässt Leser eines abgeschalteten Passes direkt dessen ersten Eingang lesen, statt an einem unbekannten
+     * Eingang zu scheitern ({@code #1538}).
+     *
+     * @param passName Pass-Name
+     */
+    public void bypassWhenDisabled(String passName) {
+        bypass.add(passName);
+    }
+
+    /**
      * Hängt einen Pass an.
      *
      * @param spec Deklaration
@@ -432,8 +443,17 @@ public final class PostFxComposer implements AutoCloseable {
         FrameGraph2D.ResourceHandle back = g.importTexture(BACKBUFFER, width, height, GpuTextureFormat.RGBA8);
         Map<String, FrameGraph2D.ResourceHandle> buffers = new LinkedHashMap<>();
         buffers.put(SCENE, scene);
-        for (PassSpec p : active) {
-            buffers.put(p.output(), g.createTexture(p.output(), width, height, p.format()));
+        String chainEnd = SCENE;
+        for (PassSpec p : specs) {
+            if (p.enabled()) {
+                buffers.put(p.output(), g.createTexture(p.output(), width, height, p.format()));
+                chainEnd = p.output();
+            } else if (bypass.contains(p.name())) {
+                FrameGraph2D.ResourceHandle in = buffers.get(p.inputs().isEmpty() ? chainEnd : p.inputs().get(0));
+                if (in != null) {
+                    buffers.put(p.output(), in);
+                }
+            }
         }
         String previous = SCENE;
         for (PassSpec p : active) {
