@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Pratt-Parser für vJava-Ausdrücke mit datengetriebener Präzedenztabelle ({@code #5331}). Die Standardtabelle
@@ -65,6 +67,8 @@ public final class PrattExpressionParser {
     private static final Map<String, String> ALIASES = Map.of("and", "&&", "or", "||", "not", "!");
     private static final List<String> PUNCTUATION = List.of("..", "(", ")", "[", "]", ".", ",", "?", ":");
     private static final int PREFIX_PRECEDENCE = 100;
+    private static final Pattern DECLARATION =
+            Pattern.compile("^(infixl|infixr)\\s+(\\d{1,3})\\s+(\\S+)$");
 
     private final Map<String, Operator> infix = new LinkedHashMap<>();
     private final Map<String, Integer> prefix = new LinkedHashMap<>();
@@ -93,6 +97,23 @@ public final class PrattExpressionParser {
         check(symbol, precedence);
         infix.put(symbol, new Operator(precedence, Objects.requireNonNull(assoc, "assoc")));
         return this;
+    }
+
+    /**
+     * Registriert einen Infix-Operator aus einer Deklarationszeile {@code infixl <Präzedenz> <Symbol>} oder
+     * {@code infixr <Präzedenz> <Symbol>} ({@code #1169}).
+     *
+     * @param declaration Deklarationszeile, z. B. {@code infixl 60 dot}
+     * @return dieser Parser
+     * @throws IllegalArgumentException wenn die Zeile keine gültige Deklaration ist
+     */
+    public PrattExpressionParser declare(String declaration) {
+        Matcher m = DECLARATION.matcher(Objects.requireNonNull(declaration, "declaration").strip());
+        if (!m.matches()) {
+            throw new IllegalArgumentException("Ungültige Operator-Deklaration: '" + declaration + "'");
+        }
+        Assoc assoc = "infixr".equals(m.group(1)) ? Assoc.RIGHT : Assoc.LEFT;
+        return infix(m.group(3), Integer.parseInt(m.group(2)), assoc);
     }
 
     /**
