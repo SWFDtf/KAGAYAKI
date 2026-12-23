@@ -1,6 +1,7 @@
 package de.swfdtf.graphics;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * FABRIK-Solver ({@code #1044}) für offene und verzweigte 2D-Gelenkketten (Tentakel, Arme, Seile).
@@ -9,6 +10,11 @@ import java.util.Arrays;
  * aus der Startgeometrie und bleiben erhalten. Ziele liegen an Blättern (Endeffektoren). Jede Iteration besteht aus
  * einem Backward-Pass (Blätter auf ihr Ziel, rückwärts zur Wurzel; an Verzweigungen wird der Mittelwert der
  * Kandidaten genommen) und einem Forward-Pass (Wurzel zurück an die Basis, vorwärts zu den Blättern).</p>
+ *
+ * <p>Bei unverzweigten Ketten ohne Gelenkschranken ist die letzte Iteration des Budgets eine Rückfalllösung:
+ * konvergiert FABRIK bis dahin nicht (z. B. Ziele nahe der Wurzel oder an der Reichweitengrenze), wird die Kette als
+ * Kreisbogen analytisch auf das Ziel gelegt. Mit Gelenkschranken ({@code #1080}) klemmt der Forward-Pass jeden
+ * Winkel.</p>
  */
 public final class FabrikSolver2D {
 
@@ -36,6 +42,8 @@ public final class FabrikSolver2D {
     private final int[] accCount;
     private final double baseX;
     private final double baseY;
+    private final HingeConstraint2D[] limits;
+    private boolean constrained;
 
     /**
      * Erzeugt einen Baum aus Gelenkpositionen.
@@ -70,6 +78,7 @@ public final class FabrikSolver2D {
         accCount = new int[count];
         baseX = x[0];
         baseY = y[0];
+        limits = new HingeConstraint2D[count];
     }
 
     /**
@@ -102,6 +111,38 @@ public final class FabrikSolver2D {
         targetX[joint] = tx;
         targetY[joint] = ty;
         hasTarget[joint] = true;
+    }
+
+    /**
+     * Begrenzt den Winkel des Segments {@code parent[joint] -> joint} relativ zum Elternsegment (bei Segmenten an der
+     * Wurzel relativ zur X-Achse).
+     *
+     * @param joint      Gelenkindex ab 1
+     * @param constraint Schranke
+     * @throws IllegalArgumentException bei ungültigem Gelenkindex
+     */
+    public void setConstraint(int joint, HingeConstraint2D constraint) {
+        if (joint < 1 || joint >= count) {
+            throw new IllegalArgumentException("Ungültiges Gelenk: " + joint);
+        }
+        limits[joint] = Objects.requireNonNull(constraint, "constraint");
+        constrained = true;
+    }
+
+    /**
+     * Relativer Winkel des Segments {@code parent[joint] -> joint} zum Elternsegment.
+     *
+     * @param joint Gelenkindex ab 1
+     * @return Winkel in Radiant in {@code (-pi, pi]}
+     */
+    public double jointAngle(int joint) {
+        int p = parent[joint];
+        double own = Math.atan2(y[joint] - y[p], x[joint] - x[p]);
+        return HingeConstraint2D.wrap(own - parentDirection(p));
+    }
+
+    private double parentDirection(int p) {
+        return p == 0 ? 0.0 : Math.atan2(y[p] - y[parent[p]], x[p] - x[parent[p]]);
     }
 
     /**
@@ -152,8 +193,12 @@ public final class FabrikSolver2D {
      */
     public Result solve(double tolerance, int maxIterations) {
         int it = 0;
+        if (constrained) {
+            forward();
+        }
         double err = maxError();
-        while (err > tolerance && it < maxIterations) {
+        int budget = arcEligible() ? maxIterations - 1 : maxIterations;
+        while (err > tolerance && it < budget) {
             double before = checksum();
             backward();
             forward();
@@ -163,7 +208,65 @@ public final class FabrikSolver2D {
                 break;
             }
         }
+        if (err > tolerance && it < maxIterations && arcEligible() && seedArc()) {
+            it++;
+            err = maxError();
+        }
         return new Result(it, err <= tolerance, err);
+    }
+
+    private boolean arcEligible() {
+        if (constrained || !hasTarget[count - 1]) {
+            return false;
+        }
+        for (int i = 1; i < count; i++) {
+            if (parent[i] != i - 1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Legt die Kette mit konstantem Knickwinkel so, dass die Spitze das (erreichbare) Ziel trifft. */
+    private boolean seedArc() {
+        double dx = targetX[count - 1] - baseX;
+        double dy = targetY[count - 1] - baseY;
+        double distance = Math.hypot(dx, dy);
+        double lo = 0.0;
+        double hi = 2.0 * Math.PI / (count - 1);
+        if (distance > chord(0.0)[0] || distance < chord(hi)[0]) {
+            return false;
+        }
+        for (int i = 0; i < 80; i++) {
+            double mid = (lo + hi) / 2.0;
+            if (chord(mid)[0] > distance) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        // Auf der Seite der bisherigen Pose bleiben, damit die Kette nicht umschlägt.
+        int middle = (count - 1) / 2;
+        double side = dx * (y[middle] - baseY) - dy * (x[middle] - baseX);
+        double bend = side > 0.0 ? -lo : lo;
+        double angle = Math.atan2(dy, dx) - chord(bend)[1];
+        for (int i = 1; i < count; i++) {
+            double a = angle + (i - 1) * bend;
+            x[i] = x[i - 1] + segment[i] * Math.cos(a);
+            y[i] = y[i - 1] + segment[i] * Math.sin(a);
+        }
+        return true;
+    }
+
+    /** Länge und Richtung der Sehne eines Bogens mit dem Knickwinkel {@code bend}. */
+    private double[] chord(double bend) {
+        double sx = 0.0;
+        double sy = 0.0;
+        for (int i = 1; i < count; i++) {
+            sx += segment[i] * Math.cos((i - 1) * bend);
+            sy += segment[i] * Math.sin((i - 1) * bend);
+        }
+        return new double[] {Math.hypot(sx, sy), Math.atan2(sy, sx)};
     }
 
     private double checksum() {
@@ -212,6 +315,11 @@ public final class FabrikSolver2D {
         for (int i = 1; i < count; i++) {
             int p = parent[i];
             double[] d = unit(x[i] - x[p], y[i] - y[p]);
+            if (limits[i] != null) {
+                double base = parentDirection(p);
+                double angle = base + limits[i].clamp(Math.atan2(d[1], d[0]) - base);
+                d = new double[] {Math.cos(angle), Math.sin(angle)};
+            }
             x[i] = x[p] + d[0] * segment[i];
             y[i] = y[p] + d[1] * segment[i];
         }
