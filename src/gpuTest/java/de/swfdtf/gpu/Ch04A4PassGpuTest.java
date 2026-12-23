@@ -343,7 +343,7 @@ class Ch04A4PassGpuTest {
                 assertEquals(w / 2.0, edge(air), 1.0, "IOR 1 bricht nicht");
                 assertTrue(partial(rough, measured) >= partial(sharp, measured) + 4,
                         partial(rough, measured) + " vs " + partial(sharp, measured));
-                assertTrue(sharp[w - 20] > 0.9f && sharp[w - 20] < 1f, "Fresnel nimmt Energie, ergänzt keine");
+                assertTrue(sharp[w / 2 + 60] > 0.9f && sharp[w / 2 + 60] < 1f, "Fresnel nimmt Energie, ergänzt keine");
             }
             gl.assertNoGlError();
         }
