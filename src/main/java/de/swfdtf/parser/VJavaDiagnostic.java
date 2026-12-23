@@ -64,7 +64,9 @@ public record VJavaDiagnostic(Code code, Severity severity, String message, Stri
         /** Tabs und Leerzeichen in der Einrückung gemischt ({@code #5332}). */
         MIXED_INDENTATION,
         /** Ausrückung passt zu keinem offenen Block ({@code #5332}). */
-        INCONSISTENT_DEDENT
+        INCONSISTENT_DEDENT,
+        /** Kognitive Komplexität einer Funktion überschreitet den Schwellwert ({@code #1167}). */
+        HIGH_COGNITIVE_COMPLEXITY
     }
 
     /** Schweregrad einer Diagnose. */
