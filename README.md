@@ -8,7 +8,7 @@ A **Java 21** & **LWJGL 3** (`OpenGL 3.3 Core`, `GLFW`, `OpenAL`, `STB`) visual 
 - **vJava 1.1 Hybrid DSL & In-Memory Java 21**: 73 AST statement types covering VN dialogue (`ADV`/`NVL`/`BUBBLE`), inline `@->{ ... }<<` Java compilation, WASD/physics/collision motion, A* pathfinding, 2D/3D skeletal animation, and precompiled `.vpak` script bundles.
 - **2D & 3D OpenGL 3.3 Rendering**: Premultiplied-alpha 2D pipeline (`1920x1080` offscreen letterbox FBO, ATL transforms, transitions, particles) plus 3D pipeline (`RenderPipeline3D` with IBL, SSAO, DoF, God-Rays, Light Probes, SSS, glTF skinning, instancing, and OpenAL 3D listener sync).
 - **Standalone Runtime & Packaging (`runStandalone` / `packageStandalone` / `jpackageBundle`)**: Builds an executable standalone JAR (`build/dist/kagayaki-standalone-*.jar`) or native app bundle with encrypted/verified `.vpak` VFS & modding support, strictly guarded against `java.awt.*`/`javax.imageio.*` for macOS `-XstartOnFirstThread` safety.
-- **Library & Gradle Plugin (`io.github.swfdtf.kagayaki`)**: use the engine in your own project without cloning this repository (`createProject`, `run`, `runStudio`).
+- **Library & Gradle Plugin (`io.github.swfdtf`)**: use the engine in your own project without cloning this repository (`createProject`, `run`, `runStudio`).
 - **UI & Start Screen in `.vjava`**: `startup:` block, `theme` blocks with `var(--x)` tokens, data binding (`bind` / `expr` / `twoWay`), `@media` / `@container` layout queries and gamepad focus navigation.
 - **Command-Line Tools**: project lint, story reachability lint, narrative lint, `.vjava` formatter and a language server.
 
@@ -46,7 +46,7 @@ rootProject.name = 'mein-spiel'
 
 ```groovy
 plugins {
-    id 'io.github.swfdtf.kagayaki' version '1.1.0-SNAPSHOT'
+    id 'io.github.swfdtf' version '1.1.0-SNAPSHOT'
 }
 
 repositories {

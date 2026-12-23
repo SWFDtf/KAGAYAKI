@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KagayakiPluginTest {
 
     private static final String BUILD = """
-            plugins { id 'io.github.swfdtf.kagayaki' }
+            plugins { id 'io.github.swfdtf' }
             tasks.register('probe') {
                 def main = application.mainClass
                 def run = tasks.named('run', JavaExec)
@@ -54,7 +54,7 @@ class KagayakiPluginTest {
         assertTrue(out.contains("main=de.swfdtf.Main"), out);
         assertTrue(out.contains("run=[]"), out);
         assertTrue(out.contains("studio=[--studio]"), out);
-        assertTrue(out.contains("io.github.swfdtf.kagayaki:kagayaki:"), out);
+        assertTrue(out.contains("io.github.swfdtf:kagayaki:"), out);
         assertTrue(out.contains("natives=30"), out);
         assertTrue(out.contains("MavenRepo"), out);
         assertTrue(out.contains("--dir, ") && !out.contains("--with-main"), out);

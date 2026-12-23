@@ -1,6 +1,6 @@
 # KAGAYAKI auf Maven Central veröffentlichen
 
-Koordinaten: `io.github.swfdtf.kagayaki:kagayaki`, Gradle-Plugin `io.github.swfdtf.kagayaki`.
+Koordinaten: `io.github.swfdtf:kagayaki`, Gradle-Plugin `io.github.swfdtf`.
 
 | Auslöser | Version | Signatur | Ziel |
 | :--- | :--- | :--- | :--- |

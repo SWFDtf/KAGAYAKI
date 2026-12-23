@@ -1,4 +1,4 @@
 rootProject.name = 'KAGAYAKI'
 
-// Gradle-Plugin io.github.swfdtf.kagayaki (createProject, run, runStudio)
+// Gradle-Plugin io.github.swfdtf (createProject, run, runStudio)
 includeBuild('gradle-plugin')

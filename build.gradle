@@ -770,7 +770,7 @@ def isSnapshot = libraryVersion.endsWith('-SNAPSHOT')
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            groupId = 'io.github.swfdtf.kagayaki'
+            groupId = 'io.github.swfdtf'
             artifactId = 'kagayaki'
             version = libraryVersion
             from components.java

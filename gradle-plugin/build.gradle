@@ -5,7 +5,7 @@ plugins {
     id 'checkstyle'
 }
 
-group = 'io.github.swfdtf.kagayaki'
+group = 'io.github.swfdtf'
 version = providers.gradleProperty('kagayakiVersion').getOrElse('1.1.0-SNAPSHOT')
 
 java {
@@ -28,7 +28,7 @@ dependencies {
 gradlePlugin {
     plugins {
         kagayaki {
-            id = 'io.github.swfdtf.kagayaki'
+            id = 'io.github.swfdtf'
             implementationClass = 'de.swfdtf.gradle.KagayakiPlugin'
             displayName = 'KAGAYAKI'
             description = 'Tasks createProject, run und runStudio für KAGAYAKI-vJava-Spiele.'

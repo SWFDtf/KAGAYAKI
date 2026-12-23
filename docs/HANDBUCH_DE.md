@@ -4,7 +4,7 @@
 
 ## 0. Schnellstart als Bibliothek
 
-Ein eigenes Spiel braucht das Repository nicht: Das Gradle-Plugin `io.github.swfdtf.kagayaki` bindet Engine und Studio ein. `./gradlew createProject` legt das Projekt an, `./gradlew run` startet das Spiel (Standalone), `./gradlew runStudio` das Studio zum Debuggen. Einrichtung, Optionen und Maven: [BIBLIOTHEK.md](BIBLIOTHEK.md).
+Ein eigenes Spiel braucht das Repository nicht: Das Gradle-Plugin `io.github.swfdtf` bindet Engine und Studio ein. `./gradlew createProject` legt das Projekt an, `./gradlew run` startet das Spiel (Standalone), `./gradlew runStudio` das Studio zum Debuggen. Einrichtung, Optionen und Maven: [BIBLIOTHEK.md](BIBLIOTHEK.md).
 
 ## 1. Architektur-Überblick
 

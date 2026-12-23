@@ -1,6 +1,6 @@
 # KAGAYAKI als Bibliothek verwenden
 
-Du brauchst Java 21, aber nicht das KAGAYAKI-Repository. Die eine JAR `io.github.swfdtf.kagayaki:kagayaki`
+Du brauchst Java 21, aber nicht das KAGAYAKI-Repository. Die eine JAR `io.github.swfdtf:kagayaki`
 enthält Engine und Studio; die LWJGL-Natives für Windows, macOS und Linux (x64, arm64) kommen automatisch mit.
 
 Solange nur Snapshots erscheinen, muss das Snapshot-Repository
@@ -25,7 +25,7 @@ rootProject.name = 'mein-spiel'
 
 ```groovy
 plugins {
-    id 'io.github.swfdtf.kagayaki' version '1.1.0-SNAPSHOT'
+    id 'io.github.swfdtf' version '1.1.0-SNAPSHOT'
 }
 
 repositories {
@@ -77,7 +77,7 @@ Maven bekommt die Bibliothek als Dependency; Projektanlage und Studio laufen üb
 
 <dependencies>
   <dependency>
-    <groupId>io.github.swfdtf.kagayaki</groupId>
+    <groupId>io.github.swfdtf</groupId>
     <artifactId>kagayaki</artifactId>
     <version>1.1.0-SNAPSHOT</version>
   </dependency>

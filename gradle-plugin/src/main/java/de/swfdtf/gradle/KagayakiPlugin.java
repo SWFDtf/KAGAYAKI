@@ -28,7 +28,7 @@ import java.util.Properties;
  */
 public final class KagayakiPlugin implements Plugin<Project> {
 
-    private static final String GROUP = "io.github.swfdtf.kagayaki";
+    private static final String GROUP = "io.github.swfdtf";
     private static final String ENGINE_MAIN = "de.swfdtf.Main";
     private static final String SNAPSHOTS = "https://central.sonatype.com/repository/maven-snapshots/";
     private static final String LWJGL_VERSION = "3.3.6";

@@ -16,7 +16,7 @@ See [ARCHITEKTUR.md](ARCHITEKTUR.md), [SAVE_SCHEMA.md](SAVE_SCHEMA.md), and [PAC
 
 ## 2. Quickstart & vJava 1.1 Commands
 
-- Own game without cloning the repository (Gradle plugin `io.github.swfdtf.kagayaki`, setup in [BIBLIOTHEK.md](BIBLIOTHEK.md), German): `./gradlew createProject`, `./gradlew run` (standalone game), `./gradlew runStudio` (debugging)
+- Own game without cloning the repository (Gradle plugin `io.github.swfdtf`, setup in [BIBLIOTHEK.md](BIBLIOTHEK.md), German): `./gradlew createProject`, `./gradlew run` (standalone game), `./gradlew runStudio` (debugging)
 - In this repository, launch Studio (`Window A + Window B`): `./gradlew runStudio` (`./gradlew run` starts the game only)
 - Build standalone package: `./gradlew packageStandalone`
 - Run Snow White showcase & linter: `./gradlew -p demo check lintDemo packageDemo`
