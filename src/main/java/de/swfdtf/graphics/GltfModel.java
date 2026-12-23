@@ -215,9 +215,12 @@ public final class GltfModel {
     private final List<Skin> skins;
     private final List<Animation> animations;
     private final int[] roots;
+    private final List<GltfMaterialExtensions> extensions;
 
     GltfModel(List<Mesh> meshes, List<Material> materials, List<Image> images, List<Node> nodes,
-              List<Camera> cameras, List<Skin> skins, List<Animation> animations, int[] roots) {
+              List<Camera> cameras, List<Skin> skins, List<Animation> animations, int[] roots,
+              List<GltfMaterialExtensions> extensions) {
+        this.extensions = List.copyOf(extensions);
         this.meshes = List.copyOf(meshes);
         this.materials = List.copyOf(materials);
         this.images = List.copyOf(images);
@@ -226,6 +229,16 @@ public final class GltfModel {
         this.skins = List.copyOf(skins);
         this.animations = List.copyOf(animations);
         this.roots = roots;
+    }
+
+    /**
+     * Liefert Clearcoat-, Sheen- und Iridescence-Daten eines Materials ({@code #1654}).
+     *
+     * @param index Materialindex
+     * @return Erweiterungsdaten (Spec-Standardwerte, wenn die Erweiterung fehlt)
+     */
+    public GltfMaterialExtensions materialExtensions(int index) {
+        return extensions.get(index);
     }
 
     /**
