@@ -51,7 +51,7 @@ Jedes Paket hat eine **`AGENT_CONTEXT.md`** mit Zweck, Abhängigkeiten, Typ-Tabe
 
 | Paket | Inhalt (Kurzfassung) | Kontext |
 | :--- | :--- | :--- |
-| `de.swfdtf` | Einstiegspunkte `Main` (Studio, `--standalone`, `--create-template <dir>`) und `StandaloneMain` | [AGENT_CONTEXT](src/main/java/de/swfdtf/AGENT_CONTEXT.md) |
+| `de.swfdtf` | Einstiegspunkte `Main` (Standalone, `--studio`, `--create-template <dir>`) und `StandaloneMain` | [AGENT_CONTEXT](src/main/java/de/swfdtf/AGENT_CONTEXT.md) |
 | `core` | `EngineApplication`, `EngineConfig`/`EngineMode`, `ProjectDescriptor` (`project.vjava.json`), Logging, 60-Hz-Simulationsuhr, `InputManager`, `EngineAPI`, `StudioBridge`, `GameHost`, `EngineVersion` | [AGENT_CONTEXT](src/main/java/de/swfdtf/core/AGENT_CONTEXT.md) |
 | `parser` | vJava-Pipeline: `VJavaLexer`, `VJavaParser`/`VJavaAst` (73 Statement-Typen), `JavaBlockCompiler` (In-Memory-Java-21 für `@->{ … }<<`), `ConditionEvaluator`, `ScriptRuntime`, `ScriptSession` | [AGENT_CONTEXT](src/main/java/de/swfdtf/parser/AGENT_CONTEXT.md) |
 | `graphics` | GLFW/Dual-Window (`WindowManager`), `SceneGraph`, `RenderPipeline2D` (Premultiplied Alpha, 1920×1080-Letterbox-FBO), `RenderPipeline3D`, Shader, Texturen, Text/Typografie, ATL-Animationen, Transitions, Partikel, Video | [AGENT_CONTEXT](src/main/java/de/swfdtf/graphics/AGENT_CONTEXT.md) |

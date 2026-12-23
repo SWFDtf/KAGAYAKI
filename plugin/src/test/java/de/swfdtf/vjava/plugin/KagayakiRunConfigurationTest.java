@@ -71,6 +71,8 @@ public class KagayakiRunConfigurationTest extends BasePlatformTestCase {
 
             for (KagayakiRunConfiguration.Mode mode : KagayakiRunConfiguration.Mode.values()) {
                 configuration.setMode(mode);
+                assertEquals(mode == KagayakiRunConfiguration.Mode.STUDIO,
+                        parameters(configuration).contains("--studio"));
                 String output = execute(configuration);
                 assertTrue(mode + ": " + output, output.contains("MARKER-KAPITEL2"));
                 assertFalse(mode + ": " + output, output.contains("MARKER-START"));
@@ -123,6 +125,14 @@ public class KagayakiRunConfigurationTest extends BasePlatformTestCase {
         return (KagayakiRunConfiguration) found.stream()
                 .map(ConfigurationFromContext::getConfiguration)
                 .filter(c -> c instanceof KagayakiRunConfiguration).findFirst().orElseThrow();
+    }
+
+    private List<String> parameters(KagayakiRunConfiguration configuration) throws Exception {
+        ExecutionEnvironment environment = ExecutionEnvironmentBuilder
+                .create(DefaultRunExecutor.getRunExecutorInstance(), configuration).build();
+        JavaCommandLineState state = (JavaCommandLineState) configuration.getState(
+                DefaultRunExecutor.getRunExecutorInstance(), environment);
+        return state.getJavaParameters().getProgramParametersList().getList();
     }
 
     private String execute(KagayakiRunConfiguration configuration) throws Exception {

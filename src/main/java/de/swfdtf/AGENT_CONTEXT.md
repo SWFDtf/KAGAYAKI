@@ -1,7 +1,7 @@
 # Package `de.swfdtf` — AGENT_CONTEXT
 
 ## Zweck des Pakets
-Wurzelpaket mit den Anwendungs-Einstiegspunkten von KAGAYAKI: `Main` für den standardmäßigen Studio-Dual-Window-Start (mit optionalem `--standalone`-Override und `--create-template <dir>` zur Starterprojekt-Generierung) und `StandaloneMain` als dedizierter Einstiegspunkt für exportierte Standalone-Builds (`packageStandalone`).
+Wurzelpaket mit den Anwendungs-Einstiegspunkten von KAGAYAKI: `Main` für den standardmäßigen Standalone-Start (Studio nur mit `--studio`; `--create-template <dir>` zur Starterprojekt-Generierung) und `StandaloneMain` als dedizierter Einstiegspunkt für exportierte Standalone-Builds (`packageStandalone`).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`EngineApplication`, `EngineConfig`, `EngineMode`, `ProjectDescriptor`)
@@ -12,7 +12,7 @@ Wurzelpaket mit den Anwendungs-Einstiegspunkten von KAGAYAKI: `Main` für den st
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
-| `Main` | `final class` | Primärer Anwendungs-Einstiegspunkt; verarbeitet optional `--create-template <dir>` / `--create-template=<dir>` über `ProjectTemplateGenerator`, führt bei `--benchmark-suite` headless die `ShowcaseBenchmarkSuite` aus (Exit-Code 0, Report `build/reports/benchmark.json`) und startet `EngineApplication` standardmäßig im `STUDIO_DUAL_WINDOW`-Modus, sofern `--standalone` nicht explizit übergeben wurde. |
+| `Main` | `final class` | Primärer Anwendungs-Einstiegspunkt; verarbeitet optional `--create-template <dir>` / `--create-template=<dir>` über `ProjectTemplateGenerator`, führt bei `--benchmark-suite` headless die `ShowcaseBenchmarkSuite` aus (Exit-Code 0, Report `build/reports/benchmark.json`) und startet `EngineApplication` standardmäßig im `STANDALONE_GAME`-Modus, sofern `--studio` nicht explizit übergeben wurde. Ohne `--project` sucht sie ein Projekt in `.`, `./project` und `./demo/project`. |
 | `StandaloneMain` | `final class` | Dedizierter Einstiegspunkt für exportierte Standalone-JARs; erzwingt `EngineMode.STANDALONE_GAME` (nur Live-Game-Fenster B ohne Studio-Werkzeuge). |
 
 ## Öffentliche API-Signaturen

@@ -1,0 +1,116 @@
+plugins {
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+    id 'signing'
+    id 'checkstyle'
+}
+
+group = 'io.github.swfdtf.kagayaki'
+version = providers.gradleProperty('kagayakiVersion').getOrElse('1.1.0-SNAPSHOT')
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+    withJavadocJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:6.0.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+gradlePlugin {
+    plugins {
+        kagayaki {
+            id = 'io.github.swfdtf.kagayaki'
+            implementationClass = 'de.swfdtf.gradle.KagayakiPlugin'
+            displayName = 'KAGAYAKI'
+            description = 'Tasks createProject, run und runStudio für KAGAYAKI-vJava-Spiele.'
+        }
+    }
+}
+
+// Die Engine-Version des Plugins ist immer die eigene Version.
+tasks.named('processResources') {
+    def pluginVersion = project.version.toString()
+    inputs.property('version', pluginVersion)
+    filesMatching('de/swfdtf/gradle/version.properties') {
+        expand(version: pluginVersion)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all', true)
+    options.addBooleanOption('Werror', true)
+}
+
+checkstyle {
+    toolVersion = '10.24.0'
+    configDirectory = file('../gradle/checkstyle')
+    configFile = file('../gradle/checkstyle/checkstyle.xml')
+    maxWarnings = 0
+}
+
+test {
+    useJUnitPlatform()
+}
+
+publishing {
+    // Hauptpublikation und Plugin-Marker legt java-gradle-plugin selbst an.
+    publications.withType(MavenPublication).configureEach {
+        pom {
+            name = 'KAGAYAKI Gradle Plugin'
+            description = 'Gradle-Plugin für die KAGAYAKI-Engine (vJava).'
+            url = 'https://github.com/SWFDtf/KAGAYAKI'
+            licenses {
+                license {
+                    name = 'MIT License'
+                    url = 'https://opensource.org/licenses/MIT'
+                }
+            }
+            developers {
+                developer {
+                    id = 'SWFDtf'
+                    name = 'SWFD'
+                }
+            }
+            scm {
+                connection = 'scm:git:https://github.com/SWFDtf/KAGAYAKI.git'
+                developerConnection = 'scm:git:https://github.com/SWFDtf/KAGAYAKI.git'
+                url = 'https://github.com/SWFDtf/KAGAYAKI'
+            }
+        }
+    }
+    repositories {
+        if (System.getenv('CENTRAL_USERNAME')) {
+            maven {
+                name = 'central'
+                url = version.toString().endsWith('-SNAPSHOT')
+                        ? 'https://central.sonatype.com/repository/maven-snapshots/'
+                        : 'https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/'
+                credentials {
+                    username = System.getenv('CENTRAL_USERNAME')
+                    password = System.getenv('CENTRAL_PASSWORD')
+                }
+            }
+        }
+    }
+}
+
+signing {
+    if (System.getenv('SIGNING_KEY')) {
+        useInMemoryPgpKeys(System.getenv('SIGNING_KEY'), System.getenv('SIGNING_PASSWORD'))
+        sign publishing.publications
+    }
+}
