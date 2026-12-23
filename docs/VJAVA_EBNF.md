@@ -4,7 +4,7 @@ Diese Referenz beschreibt die Syntax der `.vjava`-DSL in erweiterter Backus-Naur
 und wird durch den Test `VJavaEbnfCoverageTest` gegen den Parser geprüft:
 
 - Jede erlaubte Statement-Klasse `VJavaAst.Statement` (75 Stück) hat eine gleichnamige Regel.
-- Jedes Literal, auf das `VJavaParser` per `case` oder Literalmenge verzweigt (234 Stück), erscheint als Terminal in
+- Jedes Literal, auf das `VJavaParser` per `case` oder Literalmenge verzweigt (235 Stück), erscheint als Terminal in
   der Regel `Keyword`.
 - Jedes Referenzbeispiel aus `VJavaDslReferenceGenerator` wird durch `VJavaParser` geparst.
 
@@ -39,19 +39,41 @@ BinOp        = "+" | "-" | "*" | "/" | "%" | "==" | "!=" | "<" | "<=" | ">" | ">
 
 ```ebnf
 Script           = { TopLevel } ;
-TopLevel         = Statement | DefineDeclaration | ImageDeclaration | LayeredImageDeclaration
-                 | TransformDeclaration | ScreenDeclaration | TranslateDeclaration
-                 | LabelDeclaration | IncludeDeclaration ;
+TopLevel         = SetVarStatement | JavaBlockStatement | DefineDeclaration | DefaultDeclaration
+                 | ImageDeclaration | LayeredImageDeclaration | TransformDeclaration | ScreenDeclaration
+                 | TranslateDeclaration | LabelDeclaration | IncludeDeclaration | ConfigDeclaration
+                 | ThemeDeclaration | StartupDeclaration | MacroDeclaration | BehaviorDeclaration
+                 | AudioDeclaration | InputDeclaration | BodyDeclaration | TilemapDeclaration ;
 
 (* Deklarationen laut docs/VJAVA_SPEZIFIKATION.md, Kapitel 3. *)
 DefineDeclaration       = "define" Ident "=" Expr ;
 ImageDeclaration        = "image" Ident "=" Path { Attribute } ;
 LayeredImageDeclaration = "layeredimage" Ident ":" Block ;
 TransformDeclaration    = "transform" Ident ":" Block ;
-ScreenDeclaration       = "screen" Ident ":" Block ;
+ScreenDeclaration       = "screen" Ident [ "(" [ Ident { "," Ident } ] ")" ] ":"
+                          INDENT ScreenItemDeclaration { ScreenItemDeclaration } DEDENT ;
 TranslateDeclaration    = "translate" Ident ":" Block ;
 LabelDeclaration        = "label" Label ":" Block ;
 IncludeDeclaration      = "include" Path ;
+DefaultDeclaration      = "default" Ident "=" Expr ;
+ConfigDeclaration       = "config" ":" INDENT { ConfigEntryDeclaration } DEDENT ;
+StartupDeclaration      = "startup" ":" INDENT { ConfigEntryDeclaration } DEDENT ;
+ConfigEntryDeclaration  = Ident [ "=" ] ( String | Number | Bool | Ident ) ;
+ThemeDeclaration        = "theme" Ident [ "extends" Ident ] ":" INDENT { ThemeTokenDeclaration } DEDENT ;
+ThemeTokenDeclaration   = "--" Ident [ "=" ] ( String | Number | Ident ) ;
+
+(* Blockmakro: textuelle Ersetzung vor dem Lexen. Der Kopf steht ohne Einrückung, ein Aufruf
+   "name(a, b)" steht allein auf einer Zeile. *)
+MacroDeclaration        = "macro" Ident "(" [ Ident { "," Ident } ] ")" ":" Block ;
+
+(* Widgets, Eigenschaften und responsive Regeln innerhalb eines Screens. *)
+ScreenItemDeclaration   = Ident [ String ] { Ident String } [ ":" INDENT ScreenBodyDeclaration
+                          { ScreenBodyDeclaration } DEDENT ] ;
+ScreenBodyDeclaration   = ScreenItemDeclaration | ScreenBindingDeclaration | ResponsiveDeclaration ;
+ScreenBindingDeclaration = Ident ":" ( "bind" | "twoWay" | "expr" ) "(" Expr ")" ;
+ResponsiveDeclaration   = ( "@media" | "@container" ) "(" Ident ":" ( Ident | Number ) ")"
+                          { "and" "(" Ident ":" ( Ident | Number ) ")" } ":"
+                          INDENT ConfigEntryDeclaration { ConfigEntryDeclaration } DEDENT ;
 ```
 
 ## 3. Anweisungen (alle 75 erlaubten Statement-Klassen)
@@ -155,7 +177,193 @@ PreloadStatement         = "preload" ( "chapter" | "asset" ) String ;
 HostCommandStatement     = "vfx" "." Ident "(" [ Expr { "," Expr } ] ")" ;
 ```
 
-## 4. Schlüsselwörter und Attributnamen
+## 4. Weitere Deklarationsblöcke der Story-DSL
+
+`VJavaParser` gibt diese Blöcke an eigene Parser weiter (`VJavaAudioDslParser`, `VJavaInputDslParser`,
+`VJavaPhysicsDslParser`, `VJavaTilemapDslParser`). `behavior` wird nur erfasst; den Inhalt liest
+`de.swfdtf.ai.BehaviorDslCompiler`.
+
+```ebnf
+(* Adaptive Musik und DSP-Graph. Kommentarzeilen und Leerzeilen sind erlaubt. *)
+AudioDeclaration          = MusicGraphDeclaration | DspBusDeclaration | DspNodeDeclaration
+                          | AudioZoneDeclaration ;
+MusicGraphDeclaration     = "music_graph" Ident ":" INDENT MusicEntryDeclaration { MusicEntryDeclaration } DEDENT ;
+MusicEntryDeclaration     = AudioPropertyDeclaration | MusicStateDeclaration | MusicTransitionDeclaration
+                          | MusicStingerDeclaration ;
+MusicStateDeclaration     = "state" Ident [ ":" AudioPropertyBlock ] ;
+MusicTransitionDeclaration = "transition" ( Ident | "*" ) "->" Ident [ "on" ( Ident | String ) ]
+                             [ ":" AudioPropertyBlock ] ;
+MusicStingerDeclaration   = "stinger" Ident [ String ] [ ":" AudioPropertyBlock ] ;
+DspBusDeclaration         = "dsp_bus" Ident [ "->" Ident ] [ ":" INDENT DspBusEntryDeclaration
+                            { DspBusEntryDeclaration } DEDENT ] ;
+DspBusEntryDeclaration    = DspNodeDeclaration | AudioPropertyDeclaration ;
+DspNodeDeclaration        = "dsp_node" Ident Ident [ ":" AudioPropertyBlock ] ;
+AudioZoneDeclaration      = "audio_zone" Ident [ ":" AudioPropertyBlock ] ;
+AudioPropertyBlock        = INDENT AudioPropertyDeclaration { AudioPropertyDeclaration } DEDENT ;
+AudioPropertyDeclaration  = Ident { Ident | Number | String } ;
+
+(* Eingabe-Aktionen, Kombos und Trigger-Profile. *)
+InputDeclaration          = InputSetDeclaration | ComboDeclaration | TriggerProfileDeclaration ;
+InputSetDeclaration       = "input_set" Ident [ ( "extends" | "parent" ) Ident ] ":"
+                            INDENT InputEntryDeclaration { InputEntryDeclaration } DEDENT ;
+InputEntryDeclaration     = ( "parent" | "extends" ) Ident | "priority" Number
+                          | ( "consumes" | "consumes_input" | "blocking" ) Bool
+                          | ( "action" | "analog" | "digital" ) Ident [ ":" ( "analog" | "digital" ) ] [ "=" ]
+                            InputControl { "," InputControl } ;
+InputControl              = ( "key" | "mouse" | "pad" | "axis" | "axis+" | "axis-" ) ":" Number ;
+ComboDeclaration          = "combo" Ident ":" INDENT ComboEntryDeclaration { ComboEntryDeclaration } DEDENT ;
+ComboEntryDeclaration     = ( "sequence" | "steps" ) [ "=" ] Ident { "," Ident }
+                          | ( "window_ms" | "window" | "triggers" | "result" ) [ "=" ] ( Number | Ident ) ;
+TriggerProfileDeclaration = "trigger_profile" Ident ":"
+                            INDENT TriggerEntryDeclaration { TriggerEntryDeclaration } DEDENT ;
+TriggerEntryDeclaration   = ( "trigger" | "mode" | "start_zone" | "end_zone" | "force" | "end_force"
+                            | "amplitude" | "frequency" | "action" ) [ "=" ] ( Ident | Number ) ;
+
+(* Physikkörper: eine Annotation je Zeile, danach "body". *)
+BodyDeclaration           = { PhysicsAnnotationDeclaration } "body" Ident ;
+PhysicsAnnotationDeclaration = "@" ( "Rigidbody" | "BoxCollider" | "SphereCollider" | "CapsuleCollider"
+                            | "Trigger" ) [ "(" [ AnnotationArgument { "," AnnotationArgument } ] ")" ] ;
+
+(* Tilemap: eine Annotation je Zeile, danach "tilemap". *)
+TilemapDeclaration        = TilemapAnnotationDeclaration { TilemapAnnotationDeclaration } "tilemap" Ident ;
+TilemapAnnotationDeclaration = "@" ( "tilemap" | "layer" | "autotile" )
+                            "(" AnnotationArgument { "," AnnotationArgument } ")" ;
+AnnotationArgument        = Ident "=" ( Number | Bool | String | "[" Number { "," Number } "]" ) ;
+
+(* Behavior-Tree. Knoten dürfen zusätzlich durch Semikolon getrennt werden. *)
+BehaviorDeclaration       = "behavior" Ident [ "(" BehaviorArgument { "," BehaviorArgument } ")" ]
+                            "{" BehaviorNode { BehaviorNode } "}" ;
+BehaviorNode              = BehaviorKind [ "(" [ BehaviorArgument { "," BehaviorArgument } ] ")" ]
+                            [ "{" { BehaviorNode } "}" ] ;
+BehaviorKind              = "sequence" | "selector" | "reactive_sequence" | "reactive_selector" | "parallel"
+                          | "inverter" | "force_success" | "repeater" | "cooldown" | "timeout" | "blackboard"
+                          | "condition" Ident | "action" Ident | "subtree" Ident ;
+BehaviorArgument          = [ Ident ":" ] ( Number | String | Bool | Ident | "$" Ident ) ;
+```
+
+## 5. Typisierte Kernsprache
+
+Die Kernsprache hat einen eigenen Parser (`VJavaCoreParser`) mit eigenen Ausdrücken. `VJavaParser` nimmt ihre
+Deklarationen auf der obersten Ebene einer `.vjava`-Datei an und reicht sie unverändert weiter; in `label`-Blöcken
+sind sie nicht erlaubt. Die Regeln hier sind deshalb bewusst nicht mit `Script` verbunden. Startregel ist
+`CoreModule`. Kommentare und Einrückung verhalten sich wie in der Story-DSL.
+
+```ebnf
+CoreModule                = { CoreTopDeclaration } ;
+CoreTopDeclaration        = CoreModuleNameDeclaration | CoreImportDeclaration | CoreExportListDeclaration
+                          | CoreReExportDeclaration | CoreLetDeclaration | CoreFunctionDeclaration
+                          | CoreGeneratorDeclaration | CoreRecordDeclaration | CoreEnumDeclaration
+                          | CoreTraitDeclaration | CoreImplDeclaration | CoreExtendDeclaration
+                          | CoreTypeAliasDeclaration | CoreNewtypeDeclaration | CoreMacroDeclaration ;
+
+CoreModuleNameDeclaration = "module" CoreQualifiedName ;
+CoreImportDeclaration     = "import" CoreQualifiedName [ "as" Ident ]
+                          | "from" CoreQualifiedName "import" CoreImportItem { "," CoreImportItem } ;
+CoreImportItem            = Ident [ "as" Ident ] ;
+CoreExportListDeclaration = "export" Ident { "," Ident } ;
+CoreReExportDeclaration   = "pub" "use" CoreQualifiedName ":" ":" Ident [ "as" Ident ] ;
+CoreQualifiedName         = Ident { "." Ident } ;
+CoreVisibility            = "pub" | "export" ;
+
+CoreLetDeclaration        = [ CoreVisibility ] ( "let" | "var" ) Ident [ ":" CoreType ] "=" CoreExpr ;
+CoreFunctionDeclaration   = { CoreAnnotation } [ CoreVisibility ] [ "async" ] ( "def" | "fn" ) Ident
+                            [ "." Ident ] [ CoreTypeParams ] "(" [ CoreFunctionParam { "," CoreFunctionParam } ] ")"
+                            [ "->" CoreType ] { "!" Ident } ( "=" CoreExpr | ":" CoreBlock ) ;
+CoreAnnotation            = "@" ( "tailrec" | "inline" | "pure" | "serializable" | "hot" | "async_iter" | "trace"
+                            | "deprecated" [ "(" String ")" ] ) ;
+CoreFunctionParam         = [ ".." ] CoreParam [ "=" CoreExpr ] ;
+CoreParam                 = ( Ident | CorePattern ) [ ":" CoreType ] ;
+CoreGeneratorDeclaration  = [ CoreVisibility ] "gen" ( "fn" | "def" ) Ident [ CoreTypeParams ]
+                            "(" [ CoreFunctionParam { "," CoreFunctionParam } ] ")" "->" CoreType ":" CoreBlock ;
+
+CoreRecordDeclaration     = { CoreDerive } [ CoreVisibility ] ( "record" | "struct" ) Ident [ CoreTypeParams ]
+                            "(" [ CoreField { "," CoreField } ] ")" [ "invariant" CoreExpr ] ;
+CoreEnumDeclaration       = { CoreDerive } [ CoreVisibility ] [ "sealed" ] "enum" Ident [ CoreTypeParams ] ":"
+                            INDENT CoreVariantLine { CoreVariantLine } DEDENT ;
+CoreDerive                = "@derive" "(" CoreDeriveTrait { "," CoreDeriveTrait } ")" ;
+CoreDeriveTrait           = "Eq" | "Hash" | "Json" | "Debug" ;
+CoreVariantLine           = CoreVariant { "," CoreVariant } ;
+CoreVariant               = Ident [ "(" [ CoreField { "," CoreField } ] ")" ] ;
+CoreField                 = Ident ":" CoreType ;
+CoreTypeParams            = ( "[" | "<" ) CoreTypeParam { "," CoreTypeParam } ( "]" | ">" ) ;
+CoreTypeParam             = [ "+" | "-" ] Ident [ ":" Ident { "+" Ident } ] ;
+
+CoreTraitDeclaration      = [ CoreVisibility ] "trait" Ident ":" CoreMethodBlock ;
+CoreImplDeclaration       = "impl" Ident "for" CoreType ":" CoreMethodBlock ;
+(* In "extend" braucht jede Methode einen Rumpf. *)
+CoreExtendDeclaration     = "extend" CoreType ":" CoreMethodBlock ;
+CoreMethodBlock           = INDENT CoreMethod { CoreMethod } DEDENT ;
+CoreMethod                = "def" Ident "(" [ CoreParam { "," CoreParam } ] ")" [ "->" CoreType ]
+                            [ "=" CoreExpr | ":" CoreBlock ] ;
+CoreTypeAliasDeclaration  = [ CoreVisibility ] "typealias" Ident [ "[" Ident { "," Ident } "]" ] "=" CoreType ;
+CoreNewtypeDeclaration    = [ CoreVisibility ] "newtype" Ident "=" CoreType ;
+CoreMacroDeclaration      = "defmacro" Ident "(" [ Ident { "," Ident } ] ")" ":"
+                            INDENT "quote" ":" CoreBlock DEDENT ;
+
+CoreType                  = CoreTypeAtom { "|" CoreTypeAtom } ;
+CoreTypeAtom              = "(" [ CoreType { "," CoreType } ] ")" "->" CoreType
+                          | "(" CoreType { "," CoreType } ")" { "?" }
+                          | "Int" "<" CoreBound "." "." [ "=" ] CoreBound ">"
+                          | Ident [ "." Ident ] [ "[" CoreType { "," CoreType } "]"
+                                                | "<" CoreType { "," CoreType } ">" ] { "?" } ;
+CoreBound                 = [ "-" ] digit { digit } ;
+
+CoreBlock                 = INDENT CoreStmt { CoreStmt } DEDENT ;
+CoreStmt                  = "pass"
+                          | ( "let" | "var" ) Ident [ ":" CoreType ] "=" CoreExpr
+                          | ( "let" | "var" ) CorePattern "=" CoreExpr
+                          | "return" [ CoreExpr ]
+                          | "if" CoreExpr ":" CoreBlock { "elif" CoreExpr ":" CoreBlock } [ "else" ":" CoreBlock ]
+                          | "while" CoreExpr ":" CoreBlock
+                          | "yield" CoreExpr
+                          | ( "requires" | "ensures" ) CoreExpr
+                          | CoreFunctionDeclaration
+                          | "select" ":" INDENT CoreSelectArm { CoreSelectArm } DEDENT
+                          | "task_scope" Ident ":" CoreBlock
+                          | CoreExpr [ "=" CoreExpr ] ;
+CoreSelectArm             = "recv" "(" CoreExpr ")" [ "as" Ident ] ":" CoreBlock
+                          | "send" "(" CoreExpr "," CoreExpr ")" ":" CoreBlock
+                          | "else" ":" CoreBlock ;
+
+(* Vorrang von schwach nach stark. ">>" sind zwei direkt benachbarte ">". *)
+CoreExpr                  = CoreComposition { "|>" CoreOr { ">" ">" CoreOr } } ;
+CoreComposition           = CoreOr { ">" ">" CoreOr } ;
+CoreOr                    = CoreAnd { "||" CoreAnd } ;
+CoreAnd                   = CoreEquality { "&&" CoreEquality } ;
+CoreEquality              = CoreRelational { ( "==" | "!=" ) CoreRelational } ;
+CoreRelational            = CoreElvis { ( "<" | "<=" | ">" | ">=" ) CoreElvis } ;
+CoreElvis                 = CoreAdditive [ "?:" CoreElvis ] ;
+CoreAdditive              = CoreTerm { ( "+" | "-" ) CoreTerm } ;
+CoreTerm                  = CoreUnary { ( "*" | "/" | "%" ) CoreUnary } ;
+CoreUnary                 = ( "-" | "!" | "await" ) CoreUnary | CorePostfix ;
+CorePostfix               = CorePrimary { "(" [ CoreArgument { "," CoreArgument } ] ")" | "?"
+                                        | "." Ident | "?." Ident } ;
+CoreArgument              = ".." CoreExpr | [ Ident ":" ] CoreExpr ;
+CorePrimary               = CoreLiteral | Ident | "(" ")"
+                          | "(" CoreExpr { "," CoreExpr } ")"
+                          | "[" [ CoreExpr { "," CoreExpr } ] "]"
+                          | "[" CoreExpr "for" Ident "in" CoreExpr [ "if" CoreExpr ] "]"
+                          | Ident "=>" CoreExpr
+                          | "(" [ CoreParam { "," CoreParam } ] ")" "=>" CoreExpr
+                          | "if" CoreExpr "then" CoreExpr "else" CoreExpr
+                          | "match" CoreExpr ":" INDENT CoreMatchArm { CoreMatchArm } DEDENT ;
+CoreLiteral               = digit { digit } [ "." digit { digit } ] [ ( "e" | "E" ) [ "+" | "-" ] digit { digit } ]
+                          | String | "true" | "false" | "null"
+                          | ( "r" | "path" | "regex" | "color" ) String ;
+CoreMatchArm              = CorePattern [ "when" CoreExpr ] "=>" CoreExpr ;
+CorePattern               = [ "-" ] CoreLiteral
+                          | "_"
+                          | Ident [ "(" [ CorePattern { "," CorePattern } ] ")" ]
+                          | Ident ":" CoreTypeAtom
+                          | "(" CorePattern { "," CorePattern } [ "," ".." Ident ] ")"
+                          | "[" [ CorePattern { "," CorePattern } ] [ [ "," ] ".." [ Ident ] ] "]" ;
+```
+
+Ergänzungen, die die Regeln nicht ausdrücken: Ein String darf in der Kernsprache auch als `"""…"""` über mehrere
+Zeilen gehen (roher Inhalt, gemeinsame Einrückung entfällt). Ein Muster mit großem Anfangsbuchstaben ist eine
+Variante bzw. ein Konstruktor, mit kleinem eine Bindung. Standardwerte von Parametern müssen Konstanten sein.
+
+## 6. Schlüsselwörter und Attributnamen
 
 Die Regel `Keyword` enthält alle Literale, auf die `VJavaParser` verzweigt. Sie sind alphabetisch sortiert.
 Attributnamen wie `duration`, `ease` oder `tint` stehen hier, weil sie in den Regeln mit `Attribute` erlaubt sind.
@@ -194,10 +402,12 @@ Keyword =
         | "window" | "with" | "x" | "ysort" | "zorder" ;
 ```
 
-## 5. Hinweise zur Präzision
+## 7. Hinweise zur Präzision
 
-- Die Regeln der Abschnitte 3 und 2 entsprechen den Referenzsyntax-Zeilen in `VJavaDslReferenceGenerator`. Die
-  Regeln für Ausdrücke und Attribute sind bewusst allgemein gehalten, weil der Parser sie gemeinsam verarbeitet.
+- Die Regeln aus Abschnitt 3 entsprechen den Referenzsyntax-Zeilen in `VJavaDslReferenceGenerator`. Die
+  Regeln für Ausdrücke, Attribute und Screen-Widgets sind bewusst allgemein gehalten, weil der Parser sie gemeinsam
+  verarbeitet. Bereiche, Slicing und `get?` in Story-Ausdrücken beschreibt die
+  [Sprachreferenz](md/sprachreferenz.md#5-ausdrücke--operatoren).
 - Die Deklarationen aus Abschnitt 2 sind aus `docs/VJAVA_SPEZIFIKATION.md` übernommen. Sie werden durch den Test nur
   über ihre Terminale geprüft, nicht über eigene Statement-Klassen.
 - `JavaCode` steht für den Inhalt eines `@->{ … }<<`-Blocks, der von `JavaBlockCompiler` übersetzt wird.
