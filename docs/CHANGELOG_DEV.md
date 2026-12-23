@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 1] vJava-Sprachkern, Bewegung, Mathematik und State
+* Erledigt: 123 Ziele aus `#1044`–`#1221` (Parser-/Compiler-Erweiterungen, IK/Spline/Physik/Navigation, 2D-Mathematik, State/Rollback/Replay), je mit JUnit-Test.
+* Grenzen: viele Bausteine sind noch nicht in Skriptlader, Engine oder Studio verdrahtet; neue Sprachsyntax ist in der Sprachreferenz unter `docs/` noch nicht beschrieben.
+* Offen: 48 Ziele, darunter `#1067`, `#1120`, `#1129`, `#1215` (Test trifft das Kriterium nicht ganz).
+
 ## [Kapitel-22/23-Wellen K-27 bis K-32] Sprachwerkzeuge, Analyse, Forschungsprototypen
 * Erledigt: `#5389`, `#5391`, `#5392`, `#5396`–`#5398`, `#5401`–`#5403`, `#5406`–`#5414`, `#5419`, `#5421`, `#5599`, `#5604`, `#5605`, `#5607`, `#5614`–`#5616`, `#5620`.
 * Grenzen: Prototypen und Modelle, meist ohne Studio-Anbindung. `#5402`/`#5403`/`#5410` mit kleinen lokalen Modellen bzw. Lexikon, ohne LLM. `#5413` mit simuliertem Übersetzungsmodell. `#5414` am selbst geschriebenen Testprojekt. `#5604`/`#5605` gegen eigene Simulatoren. `#5620` mit simulierten Felddaten. `#5607` ist nicht in `EngineApplication` verdrahtet. `#5409` ohne SMT-Solver.
