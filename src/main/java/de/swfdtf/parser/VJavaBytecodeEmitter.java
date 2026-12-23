@@ -22,12 +22,14 @@ import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * Direkter JVM-21-Bytecode-Compiler für die skalare Teilsprache der vJava-Kernsprache ({@code #1026}).
@@ -372,12 +374,17 @@ public final class VJavaBytecodeEmitter {
                 }
                 slots.put(e.getKey(), slot);
             }
-            // Namen (#1075) nur für exklusive Slots: ein geteilter Slot zeigte im Debugger fremde Werte.
-            Map<Integer, Long> users = slots.values().stream()
-                    .collect(Collectors.groupingBy(s -> s, Collectors.counting()));
+            // Namen (#1075) nur, wenn alle Werte eines Slots denselben tragen: sonst zeigte der Debugger Fremdes.
+            Map<Integer, Value> named = new LinkedHashMap<>();
+            Set<Integer> mixed = new HashSet<>();
             colors.keySet().forEach(v -> {
-                int slot = slots.get(v);
-                if (v.name != null && users.get(Integer.valueOf(slot)) == 1) {
+                Value first = named.putIfAbsent(slots.get(v), v);
+                if (first != null && !Objects.equals(first.name, v.name)) {
+                    mixed.add(slots.get(v));
+                }
+            });
+            named.forEach((slot, v) -> {
+                if (v.name != null && !mixed.contains(slot)) {
                     mw.localVariable(v.name, v.type().descriptor(), slot);
                 }
             });

@@ -83,7 +83,8 @@ public final class VJavaLoopUnroller {
         }
         List<Stmt> body = loop.body().subList(0, loop.body().size() - 1);
         if (start == null || end.value() - start > MAX_TRIPS || !isIncrement(loop.body().get(loop.body().size() - 1),
-                counter.name()) || assigns(body, counter.name()) || body.stream().anyMatch(s -> s instanceof LetStmt)) {
+                counter.name()) || assigns(body, counter.name()) || body.stream().anyMatch(s -> s instanceof LetStmt)
+                || mayRebind(body)) {
             return false;
         }
         for (long i = start; i < end.value(); i++) {
@@ -94,6 +95,15 @@ public final class VJavaLoopUnroller {
         }
         out.add(new AssignStmt(counter.name(), new IntLit(Math.max(start, end.value()), loop.pos()), loop.pos()));
         return true;
+    }
+
+    /** Konstrukte, die den Zählernamen neu binden können: dann wird nicht ausgerollt. */
+    private static boolean mayRebind(List<Stmt> body) {
+        boolean[] found = {false};
+        VJavaAstRewriter.visit(body, s -> found[0] |= s instanceof VJavaCoreAst.LocalFunStmt
+                || s instanceof VJavaCoreAst.SelectStmt || s instanceof VJavaCoreAst.TaskScopeStmt,
+                e -> found[0] |= e instanceof VJavaCoreAst.Match);
+        return found[0];
     }
 
     private static boolean isIncrement(Stmt s, String counter) {
