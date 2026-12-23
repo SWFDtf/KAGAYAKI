@@ -41,6 +41,7 @@ public final class Texture {
     private final boolean fallback;
     private SamplingMode samplingMode = SamplingMode.LINEAR;
     private boolean mipmapsEnabled = false;
+    private volatile long lastUsedNanos = System.nanoTime();
     private float anisotropyLevel = 1.0f;
     private boolean disposed = false;
 
@@ -274,6 +275,15 @@ public final class Texture {
     }
 
     /**
+     * Zeitpunkt der letzten Bindung bzw. der Erzeugung ({@code #1285}).
+     *
+     * @return {@link System#nanoTime()}
+     */
+    public long getLastUsedNanos() {
+        return lastUsedNanos;
+    }
+
+    /**
      * Activates texture unit {@code GL_TEXTURE0 + textureUnit} and binds this texture to {@code GL_TEXTURE_2D}.
      *
      * @param textureUnit zero-based texture unit index in {@code [0, 31]}
@@ -281,6 +291,7 @@ public final class Texture {
      * @throws IllegalStateException    if this texture has been disposed or has {@code textureId == 0}
      */
     public void bind(int textureUnit) {
+        lastUsedNanos = System.nanoTime();
         if (textureUnit < 0 || textureUnit >= 32) {
             throw new IllegalArgumentException("textureUnit must be in [0, 31], got " + textureUnit);
         }

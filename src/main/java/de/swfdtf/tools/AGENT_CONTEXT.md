@@ -1194,3 +1194,16 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - `BlockScriptBridge` (#5412): Blockmodell, `toScript`/`fromScript`/`run`; keine grafische Oberfläche.
 - `ContextualMtPipeline` (#5413): `translate(project, language)` über `AiProviderRegistry`, Glossar/Markup per Platzhalter, Unsicher-Markierungen.
 - `BootstrappedCompiler` (#5415): lexikalische Stufe in vJava (Ressource `bootstrap_scanner.vjava`), dreistufiger Bootstrap.
+
+## Kapitel 2: Debugging und Asset-Werkzeuge (`#1266`, `#1278`–`#1285`)
+
+| Typ | Zweck |
+| :--- | :--- |
+| `KagRecording` | `.kagrec`-Aufzeichnung, Replay, Scrubbing, `StateSnapshot`-Hash (`#1266`) |
+| `SmartCollections` | gespeicherte Abfragen als virtuelle Ordner (`#1278`) |
+| `AssetUsageIndex`, `AssetUsageView` | `Used By` / `Depends On` mit Sprung ins Skript (`#1279`) |
+| `AtlasSlicer` | Raster-/JSON-Atlas, Frame-Vorschau, `.vjava`-Export (`#1280`) |
+| `FontCoverage`, `FontPreviewView` | Glyphen-Abdeckung je `tl/`-Sprache (`#1281`) |
+| `AssetBatchProcessor` | Alpha-Trim, Halbieren, PNG-Wandlung mit `.trash/`-Undo (`#1282`) |
+| `PaletteExtractor` | Median-Cut-Palette, OKLab-Ähnlichkeit, Character-Export (`#1283`) |
+| `VramTreemap` | Texturspeicher-Treemap mit Selektion und Downscale (`#1285`) |
