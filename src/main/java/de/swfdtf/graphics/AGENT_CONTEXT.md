@@ -2533,3 +2533,9 @@ public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; publ
 ```
 Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
 Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.
+
+## Kapitel 4, Agent A1 (#1652, #1654-#1665)
+- Kameras auf `VirtualCamera.State`: `CameraAimComposer` (#1658), `DollyCameraTracker` (#1659), `FreeLookRig` (#1660), `ClearShotSelector` mit `Occlusion`-SPI (#1661), `CameraImpulse.Source`/`Listener` (#1662), `CameraConfiner` (#1663), `MixingCamera` (#1664), `BlendListCamera` (#1665).
+- `LodGroupSelector` (#1655): LOD-Wahl nach `screenHeightRatio` und Quality-Bias.
+- `GltfMaterialExtensions` (`GltfModel.materialExtensions`) und `LayeredPbr` (CPU + GLSL): Clearcoat, Sheen, Iridescence (#1654).
+- `AtmosphereLuts` (#1652): Transmittance, Multi-Scattering, Sky-View, Aerial Perspective.
