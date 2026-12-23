@@ -3,6 +3,8 @@ plugins {
     id 'application'
     id 'checkstyle'
     id 'jacoco'
+    id 'maven-publish'
+    id 'signing'
 }
 
 group = 'de.swfdtf'
@@ -11,6 +13,8 @@ version = '1.0.0'
 java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+    withJavadocJar()
 }
 
 def lwjglVersion = '3.3.6'
@@ -755,5 +759,90 @@ tasks.register('webTest', Test) {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
         showStandardStreams = true
+    }
+}
+
+// Veröffentlichung auf Maven Central (docs/VEROEFFENTLICHEN.md). Die Bibliotheksversion ist bewusst von der
+// Projekt-Version getrennt (Engine-Version, demo/, jpackage).
+def libraryVersion = (findProperty('kagayakiVersion') ?: '1.1.0-SNAPSHOT').toString()
+def isSnapshot = libraryVersion.endsWith('-SNAPSHOT')
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            groupId = 'io.github.swfdtf.kagayaki'
+            artifactId = 'kagayaki'
+            version = libraryVersion
+            from components.java
+            pom {
+                name = 'KAGAYAKI'
+                description = 'Visual-Novel- und 2D/3D-Hybrid-Engine in Java 21 mit der Skriptsprache vJava und Studio.'
+                url = 'https://github.com/SWFDtf/KAGAYAKI'
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://opensource.org/license/mit'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'SWFDtf'
+                        name = 'SWFD'
+                        url = 'https://github.com/SWFDtf'
+                    }
+                }
+                scm {
+                    connection = 'scm:git:https://github.com/SWFDtf/KAGAYAKI.git'
+                    developerConnection = 'scm:git:ssh://git@github.com/SWFDtf/KAGAYAKI.git'
+                    url = 'https://github.com/SWFDtf/KAGAYAKI'
+                }
+                // LWJGL-Natives aller Desktop-Plattformen; runtimeOnly enthält nur die des Build-Rechners.
+                withXml {
+                    def dependencyNodes = asNode().dependencies[0]
+                    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-stb'].each { module ->
+                        ['natives-windows', 'natives-windows-arm64', 'natives-linux', 'natives-linux-arm64',
+                         'natives-macos', 'natives-macos-arm64'].findAll { it != lwjglNatives }.each { platform ->
+                            def node = dependencyNodes.appendNode('dependency')
+                            node.appendNode('groupId', 'org.lwjgl')
+                            node.appendNode('artifactId', module)
+                            node.appendNode('version', lwjglVersion)
+                            node.appendNode('classifier', platform)
+                            node.appendNode('scope', 'runtime')
+                        }
+                    }
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'central'
+            url = isSnapshot ? 'https://central.sonatype.com/repository/maven-snapshots/'
+                    : 'https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/'
+            credentials {
+                username = System.getenv('CENTRAL_USERNAME')
+                password = System.getenv('CENTRAL_PASSWORD')
+            }
+        }
+    }
+}
+
+// Gradle-Konsumenten würden die .module-Datei dem POM vorziehen; sie nennt nur die Natives des Build-Rechners.
+tasks.withType(GenerateModuleMetadata).configureEach {
+    enabled = false
+}
+
+signing {
+    if (System.getenv('SIGNING_KEY')) {
+        useInMemoryPgpKeys(System.getenv('SIGNING_KEY'), System.getenv('SIGNING_PASSWORD'))
+        sign publishing.publications.mavenJava
+    }
+}
+
+tasks.withType(PublishToMavenRepository).configureEach {
+    doFirst {
+        if (!isSnapshot && !System.getenv('SIGNING_KEY')) {
+            throw new GradleException('Feste Versionen brauchen SIGNING_KEY und SIGNING_PASSWORD.')
+        }
     }
 }
