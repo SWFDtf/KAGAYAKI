@@ -103,6 +103,7 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `SphericalHarmonicsL2` | `final class` | Band-2-SH (9 Koeffizienten) mit Gauß-Legendre-Projektion und exakter Rotationsmatrix `D` (`#1698`). |
 | `JumpFloodSDF3D` | `final class` | Vorzeichenbehaftetes 3D-Distanzfeld eines Dreiecksnetzes per Jump-Flooding mit exakter Punkt-Dreieck-Distanz (`#1750`). |
 | `XpbdSystem3D` | `final class` | XPBD-Löser für 3D-Abstandsbedingungen mit `α̃ = α/dt²`; Seile, Haare und Stoffgitter, ohne Biege-/Flächenbedingungen (`#1818`). |
+| `OffAxisClusterGrid` | `final class` | Cluster-Gitter aus row-major Projektionsmatrix (auch asymmetrisch) mit Zellboxen aus NDC-Kantenschnitten; konservative Punktlicht-Abdeckung (`#1788`). |
 
 ## Öffentliche API-Signaturen
 
