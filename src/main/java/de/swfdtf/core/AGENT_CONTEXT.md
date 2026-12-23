@@ -229,6 +229,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `PrefabTemplate` (+ `Node`) | `record` | Kapitel 4, `#1705` (VOLL, reines Datenmodell ohne Szenen-Anbindung): Basis- oder Varianten-Template mit Knoten, Property-Deltas je Knotenname, Gson-JSON-Roundtrip. Beleg: `PrefabLibraryTest`. |
 | `PrefabLibrary` | `final class` | Kapitel 4, `#1705`: Registry mit Basis-Prüfung, Zykluserkennung, Auflösung der Vererbungskette und Instanz-Overrides (`resolveInstance`). |
 | `ReplayTrack` (+ `Frame`) | `final class` / `record` | Kapitel 4, `#1706` (TEILWEISE): frame-genauer Track aus Kamerapose, Blend-Gewichten und Licht-Zustand als rohe Float-Bits; Zustands-Checksummen (XXH3) und headless Pixel-Checksummen über `SoftwareRasterizer` (nur 2D-Quad-Projektion, keine echte 3D-Pipeline). Beleg: `ReplayTrackTest`. |
+| `RenderSortKey` | `final class` | Kapitel 4, `#1751` (VOLL): 64-Bit-Sortierschlüssel; opak = Layer/Shader/Material/Tiefe vorn-hinten, transparent = Layer/Tiefe hinten-vorn/Shader/Material. |
+| `RadixSorter` | `final class` | Kapitel 4, `#1751` (VOLL): stabiler LSD-Radix-Sort unsigniert über 8 Byte-Pässe mit Nutzlast; konstante Pässe werden übersprungen, Puffer vorallokiert. Beleg: `RadixSorterTest`. |
 
 ## Öffentliche API-Signaturen
 
