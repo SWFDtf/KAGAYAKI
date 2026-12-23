@@ -135,9 +135,9 @@ public class StickyScrollContainer extends UiNode {
             tops[i] = total;
             total += heights[i];
         }
-        boolean firstPass = contentHeight != total;
+        boolean resized = contentHeight != total;
         contentHeight = total;
-        if (firstPass) {
+        if (resized) {
             scrollY = Math.clamp(scrollY, 0.0, Math.max(0.0, total - inner.height()));
         }
         float sx = Math.round(scrollX);

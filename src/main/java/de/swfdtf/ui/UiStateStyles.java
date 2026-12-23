@@ -98,6 +98,10 @@ public final class UiStateStyles {
             if (pseudo == null || !PROPERTIES.contains(property)) {
                 throw new IllegalArgumentException("Unbekannter Zustands-Style: " + e.getKey());
             }
+            if (property.equals(BORDER_THICKNESS)) {
+                // Fehler beim Aufbau statt beim Zeichnen.
+                Float.parseFloat(e.getValue());
+            }
             found.computeIfAbsent(pseudo, k -> new LinkedHashMap<>()).put(property, e.getValue());
         }
         return found.isEmpty() ? null : new UiStateStyles(found);

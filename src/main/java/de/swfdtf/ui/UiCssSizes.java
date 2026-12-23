@@ -2,8 +2,6 @@ package de.swfdtf.ui;
 
 import de.swfdtf.math.Rect2f;
 
-import java.util.List;
-
 /**
  * Layout-Pass für Maßausdrücke ({@code #1855}) und {@code aspect-ratio} ({@code #1856}). {@link Screen#layout} ruft
  * {@link #apply} bis zur Stabilität und danach {@link #finish}.
@@ -67,8 +65,8 @@ public final class UiCssSizes {
         if (node.getAspectRatio() > 0.0f) {
             changed |= applyRatio(node);
         }
-        for (UiNode child : List.copyOf(node.getChildren())) {
-            changed |= apply(child, viewWidth, viewHeight);
+        for (int i = 0; i < node.children.size(); i++) {
+            changed |= apply(node.children.get(i), viewWidth, viewHeight);
         }
         return changed;
     }
@@ -118,8 +116,8 @@ public final class UiCssSizes {
                 node.layout(new Rect2f(b.x(), b.y(), w, h));
             }
         }
-        for (UiNode child : List.copyOf(node.getChildren())) {
-            finish(child);
+        for (int i = 0; i < node.children.size(); i++) {
+            finish(node.children.get(i));
         }
     }
 

@@ -1,8 +1,8 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.parser.VJavaParser;
-import de.swfdtf.math.Rect2f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
@@ -148,7 +148,8 @@ class CssSizingAndStylesTest {
 
     @Test
     void focusVisibleAppearsOnlyForKeyboardAndGamepadNeverForMouse() {
-        Screen screen = screen("vbox:\n    textbutton \"A\" id=a:\n        :hover:\n            background \"#111111\"\n"
+        Screen screen = screen("vbox:\n    textbutton \"A\" id=a:\n"
+                + "        :hover:\n            background \"#111111\"\n"
                 + "        :focus-visible:\n            border_color \"#ff00ff\"\n            border_thickness 3\n"
                 + "            color \"#00ff00\"\n    textbutton \"B\" id=b\n");
         ScreenManager manager = new ScreenManager();
@@ -184,7 +185,8 @@ class CssSizingAndStylesTest {
 
     @Test
     void checkedAndInvalidStatesStyleTheWidget() {
-        Screen screen = screen("vbox:\n    checkbox \"C\" id=c:\n        :checked:\n            background \"#222222\"\n"
+        Screen screen = screen("vbox:\n    checkbox \"C\" id=c:\n"
+                + "        :checked:\n            background \"#222222\"\n"
                 + "        :invalid:\n            border_color \"#ff0000\"\n");
         Checkbox box = (Checkbox) find(screen.getRoot(), "c");
         assertNotEquals("#222222", box.getBackgroundColorHex());
