@@ -54,6 +54,9 @@ Gradle einmal `gradle wrapper` aus.
 
 Ein nicht leerer Zielordner wird nicht überschrieben.
 
+Vorlagen für `-Ptemplate`: `FULL_DEMO`, `STARTER`, `MINIMAL`, `ACTION_ADVENTURE_2D`, `HYBRID_3D_EXPLORATION`,
+`HYBRID_3D_MYSTERY`, `NVL_LITERARY`, `TUTORIAL_5_MIN`, `SANDBOX_2D_LAB`, `TOP_DOWN_RPG`.
+
 ## Maven
 
 Maven bekommt die Bibliothek als Dependency; Projektanlage und Studio laufen über `exec`-Aufrufe.
@@ -106,3 +109,13 @@ mvn compile exec:exec -Dexec.executable=java \
 
 LWJGL, JOML und Gson sind nur Laufzeit-Abhängigkeiten. Wer deren Typen im eigenen Code benutzt, trägt sie
 zusätzlich selbst ein.
+
+## Werkzeuge und Export
+
+Die Kommandozeilenwerkzeuge (Formatter, Lint, Export, Language Server, Debug-Adapter) sind in derselben JAR
+enthalten. Wie du sie aus Gradle oder Maven aufrufst und was das Studio kann, steht in
+[WERKZEUGE.md](WERKZEUGE.md).
+
+Beim Export entsteht noch keine lauffähige Runtime-JAR: Der Ausgabeordner enthält `game.vpak`, Startskripte und
+eine Hinweisdatei. Die dort genannte `kagayaki-standalone.jar` baust du im Engine-Repository, siehe
+[PACKAGING_AND_MODDING.md](PACKAGING_AND_MODDING.md).

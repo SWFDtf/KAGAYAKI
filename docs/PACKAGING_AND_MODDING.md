@@ -1,35 +1,67 @@
-# KAGAYAKI Packaging, Distribution, Code-Signing & Modding (`#0791`, `#0830`, `#0850`)
+# KAGAYAKI Packaging, Distribution, Code-Signing & Modding
 
 ## 1. `.vpak` Binary Format (`v1` & `v2`)
-- Magic header: ASCII `"VPAK"`, version `1` (plaintext TOC) or `2` (AES-256-CTR encrypted TOC + payloads).
-- Deterministic packed entries sort alphabetically by relative Unix path (`UTF-8`), resetting archive timestamps so repeated exports of identical content produce identical SHA-256 checksums (`#0779`).
-- Pre-compressed media (`.png`, `.ogg`, `.jpg`, `.jpeg`, `.webp`) skips redundant CPU deflation via Store mode (`#0774`).
+- Magic header: ASCII `"VPAK"`, version `1` (plaintext TOC) or `2` (AES-256-CTR encrypted TOC + payloads). Export writes, and the engine loads, only these two versions.
+- Deterministic packed entries sort alphabetically by relative Unix path (`UTF-8`), resetting archive timestamps so repeated exports of identical content produce identical SHA-256 checksums.
+- Pre-compressed media (`.png`, `.ogg`, `.jpg`, `.jpeg`, `.webp`) skips redundant CPU deflation via Store mode.
 
 ## 2. Virtual File System (`GameVfs`) & Mod Loading
-Resolution precedence from highest to lowest (`#0771`, `#0773`, `#0781`):
+> **Status:** `GameVfs` and `ModManager` (`GameVfsAndModServices`) are library building blocks. The engine does not use them yet: `mods.json`, mod priority, quarantine and DLC packs have no effect on a running game. What the engine does load is `game.vpak` and `plugins/*.jar` (section 3).
+
+Resolution precedence from highest to lowest:
 1. Enabled non-quarantined mods in `mods.json` priority order
 2. Mounted DLC `.vpak` packs (`mountAdditionalVpak`)
 3. Base `game.vpak` / base project directory
 4. Embedded engine classpath defaults
 
-All virtual paths pass strict `normalizeSafeRelativePath(...)` traversal sanitization (`SecurityException` on `..` or absolute paths `#0798`).
+All virtual paths pass strict `normalizeSafeRelativePath(...)` traversal sanitization (`SecurityException` on `..` or absolute paths).
 
-## 3. Standalone Distribution & Plugin Sandboxing
-- Built via `StandaloneBuilder` (`game.vpak`, `run_game.sh` / `run_game.bat`, `NOTICE.txt`, `TROUBLESHOOTING.html`, `store_manifest.json`).
-- Studio tooling packages (`de.swfdtf.tools.*`) are excluded from player runtime JARs (`#0783`).
-- Plugins declare API compatibility (`minEngineApiVersion`) and permissions (`UI`, `AUDIO`, `STATE`, `FILESYSTEM`) in `plugin.json` (`#0785`).
+## 3. Standalone Distribution & Plugins
 
-## 4. macOS & Windows Code-Signing Hooks (`#0791`)
+### Export
+Export from the Studio (toolbar **Export**, output in `<project>/dist`) or headless with `StudioCliRunner standalone-build <project> <outDir>` (see [WERKZEUGE.md](WERKZEUGE.md), German). Export lints the project first and fails on lint errors. It writes:
+- `game.vpak`
+- `run_game.sh` / `run_game.bat`
+- a packaging descriptor and SHA-256 checksums
+- the runtime JAR if one was supplied (`exportStandalone` API); otherwise a reference file that explains how to add it. The Studio button and the CLI command supply none.
+
+The launchers expect `kagayaki-standalone.jar` next to them. In the engine repository, build it with `./gradlew packageStandalone` (result: `build/dist/kagayaki-standalone-<version>.jar`) and copy it there under that name. This task is not available to projects that only use the library.
+
+`packageStandalone` leaves out the Studio window controller; other classes from `de.swfdtf.tools` are part of the JAR because the runtime uses some of them.
+
+### Plugins
+At startup the engine loads every `<project>/plugins/*.jar` that provides a `de.swfdtf.core.EnginePlugin` through `ServiceLoader` (`id`, `displayName`, `version`, `onEnable`, `onDisable`). A broken plugin is logged and does not stop the engine. Plugins run with full Java permissions, so only install plugins you trust.
+
+Not wired into the engine yet: `plugin.json` permissions and API version checks, isolated `ModuleLayer` plugins with a bytecode verifier and signature trust levels.
+
+### Mod SDK
+`StudioCliRunner mod-sdk <project> <outDir>` exports API stubs, a JSON schema for `mod.json`, an example mod and a README for your game, without your source code. The engine has no loader for these `mod.json` mods yet.
+
+### Patches
+`VpakDeltaPatcher` builds and applies `.vpatch` files between two `.vpak` versions (API only, no command line). `StandaloneMain` rolls back a `VpatchTransaction` that was interrupted, before the game starts.
+
+## 4. Native Bundles & Code Signing
+These Gradle tasks exist in the engine repository:
+
 ```bash
-# macOS hardened runtime + entitlements (allowing LWJGL JIT / OpenGL)
-codesign --force --deep --options runtime --entitlements packaging/entitlements.plist -s "Developer ID Application: ..." dist/KagayakiGame.app
-xcrun notarytool submit dist/KagayakiGame.zip --apple-id ... --team-id ... --wait
+# app-image by default; -PkagayakiBundleType=<type> selects another jpackage type
+./gradlew jpackageBundle
 
-# Windows Authenticode signing
+# macOS only: codesign, notarize and staple build/jpackage/KAGAYAKI.app
+export KAGAYAKI_SIGN_IDENTITY="Developer ID Application: ..."
+export KAGAYAKI_NOTARY_PROFILE="<notarytool keychain profile>"
+./gradlew notarizeMac
+```
+
+The bundle contains the engine runtime only; your `game.vpak` is not added automatically.
+
+For Windows, sign the executable with your own certificate, for example:
+
+```bash
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 dist\KagayakiGame.exe
 ```
 
-## 5. Docker Headless CI Verification (`#0830`)
+## 5. Docker Headless CI Verification
 ```dockerfile
 FROM eclipse-temurin:21-jdk
 WORKDIR /workspace
