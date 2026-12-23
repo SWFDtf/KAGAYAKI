@@ -19,7 +19,7 @@ All virtual paths pass strict `normalizeSafeRelativePath(...)` traversal sanitiz
 ## 3. Standalone Distribution & Plugins
 
 ### Export
-Export from the Studio (toolbar **Export**, output in `<project>/dist`) or headless with `StudioCliRunner standalone-build <project> <outDir>` (see [WERKZEUGE.md](WERKZEUGE.md), German). Export lints the project first and fails on lint errors. It writes:
+Export from the Studio (toolbar **Export**, output in `<project>/dist`) or headless with `StudioCliRunner standalone-build <project> <outDir>` (see [WERKZEUGE.md](WERKZEUGE.md), German). Export lints the project first and fails on lint errors. Export uses the `RELEASE` profile by default; if the project has an `lqa.json`, it also fails when the localisation quality is below the threshold set there. It writes:
 - `game.vpak`
 - `run_game.sh` / `run_game.bat`
 - a packaging descriptor and SHA-256 checksums

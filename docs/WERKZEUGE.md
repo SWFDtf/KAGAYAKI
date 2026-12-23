@@ -24,7 +24,7 @@ Continue, Reload, die Umschaltung 2D/3D, Export und die Befehlspalette.
 
 | Bereich | Inhalt |
 | :--- | :--- |
-| Projekt, Editor, Assets | `.vjava`-Dateien bearbeiten, Asset-Vorschau, unbenutzte Assets aufräumen (mit Rückgängig), Skripte importieren |
+| Projekt, Editor, Assets | `.vjava`-Dateien bearbeiten, Asset-Vorschau, unbenutzte Assets aufräumen (mit Rückgängig), „Importieren…“ kopiert eine `.vjava`-Datei ins Projekt |
 | Statische Analyse, Flow-Graph | Lint-Meldungen mit Sprung zur Zeile, One-Click Auto-Fix, Story-Graph (Klick auf ein Label springt dorthin) |
 | Variablen, Debugger | Zustandsvariablen live ansehen und ändern, Debugger-Status |
 | Konsole | Ausgaben von Studio und Engine |
@@ -129,7 +129,8 @@ Exit-Code `0` bedeutet Erfolg, `1` Fehler oder Befunde, `2` falscher Aufruf.
 | `de.swfdtf.tools.CreateProjectCli` | `[--dir …] [--template …] [--with-main] [--java-dir …]` | Projekt anlegen |
 | `de.swfdtf.tools.FormatterCli` | `[--check] [--diff] [--stdin] [--root <Ordner>] <Pfad>…` | `.vjava` formatieren |
 | `de.swfdtf.tools.NarrativeLintCli` | `<Projekt>` | Story-Lint (Repository: `./gradlew checkNarrative`) |
-| `de.swfdtf.tools.DocTestRunner` | `<Datei oder Ordner>` | `vjava`-Beispiele in `///`-Kommentaren ausführen |
+| `de.swfdtf.tools.DocTestRunner` | `<Datei oder Ordner>` | `vjava`-Beispiele in `///`-Kommentaren ausführen (nur Kernsprache) |
+| `de.swfdtf.tools.FormatterPlayground` | `[Port]` | lokale Seite zum Ausprobieren der Formatter-Optionen (Port 8765), Sprach-Tour unter `/tour` |
 | `de.swfdtf.tools.VJavaPreCommitHooks` | `<Repository>` | gestagte `.vjava`-Dateien vor dem Commit prüfen |
 | `de.swfdtf.tools.LicenseHeaderLint` | `[--fix] [--header <Datei>] <Projekt>` | Lizenzköpfe prüfen und ergänzen |
 | `de.swfdtf.graphics.ShaderValidatorCli` | `[--engine-core] [--external] [Dateien…]` | Shader prüfen |
@@ -142,7 +143,7 @@ Exit-Code `0` bedeutet Erfolg, `1` Fehler oder Befunde, `2` falscher Aufruf.
 
 **IntelliJ** (Plugin im Ordner `plugin/` des Repositorys): Syntax-Hervorhebung, Navigation und Verwendungssuche,
 Formatierung, Struktur-Ansicht, Inspektionen, Werkzeugfenster für Dialog-Vorschau und Story-Graph,
-Run-Konfigurationen für Studio und Standalone sowie Skript-Debugging über den Debug-Adapter. Findet das Plugin
+Run-Konfigurationen für Studio und Standalone (nur mit Java-Plugin) sowie Skript-Debugging über den Debug-Adapter. Findet das Plugin
 keinen Engine-Build, trägst du beim Debuggen den Klassenpfad unter „Engine classpath“ ein.
 
 **VS Code** (Ordner `editors/vscode/`): Sprachkonfiguration und Snippets für `.vjava`. Die Erweiterung startet
@@ -157,7 +158,16 @@ Das Gradle-Plugin bringt die Natives für Windows, macOS und Linux (x64, arm64) 
 - Unter Linux nutzt die Engine Wayland, wenn die Sitzung alles Nötige bietet, sonst X11 bzw. XWayland.
 - Unter macOS startet sich die Engine bei Bedarf selbst mit `-XstartOnFirstThread` neu.
 - Unter Windows werden lange Projektpfade unterstützt.
-- Die Logdatei liegt unter macOS in `~/Library/Logs/KAGAYAKI`, unter Windows in `%LOCALAPPDATA%\KAGAYAKI\Logs`.
+- Die Logdatei liegt unter macOS in `~/Library/Logs/KAGAYAKI`, unter Windows in `%LOCALAPPDATA%\KAGAYAKI\Logs`,
+  unter Linux in `~/.local/state/KAGAYAKI/logs` (bzw. unter `XDG_STATE_HOME`).
+- Für Zeichen, die der Spielschrift fehlen, greift die Engine auf Systemschriften zurück. Ist die Steam-Bibliothek
+  vorhanden, reagiert das Spiel auch auf das Steam-Overlay.
+- Den Startbildschirm stellst du im `startup:`-Block der `main.vjava` ein. Im 3D-Modus erscheint er nicht.
+
+Nur bei `de.swfdtf.StandaloneMain` (exportierte Spiele, `runStandalone`), nicht bei `run` des Gradle-Plugins:
+
+- In einer Gamescope-Sitzung (Steam Deck) wird VSync eingeschaltet.
+- Bei Steam Remote Play, Sunshine oder Windows-Remotedesktop wird die Schrift vergrößert.
 
 ### Android
 
@@ -178,9 +188,9 @@ Der Web-Export ist ein Task im Engine-Repository und noch experimentell:
 ./gradlew webBuild -PwebProject=<Ordner>
 ```
 
-Das Ergebnis liegt in `build/web/`. Gebaut wird die Web-Anwendung `demo-vn` mit dem angegebenen Projekt. Gemessen
-wurde in Playwright-Chromium, -Firefox und -WebKit, nicht in Google Chrome oder Safari. Audio-Mixer und
-Speichern im Browser sind dort noch nicht angebunden.
+Das Ergebnis liegt in `build/web/`. Gebaut wird die Web-Anwendung `demo-vn` mit dem angegebenen Projekt, mit Ton und
+Schnellspeicherstand im Browser. Getestet wird mit Playwright in Chromium, Firefox und WebKit, nicht in Google
+Chrome oder Safari.
 
 ### Cross-Build
 
