@@ -233,6 +233,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `RadixSorter` | `final class` | Kapitel 4, `#1751` (VOLL): stabiler LSD-Radix-Sort unsigniert über 8 Byte-Pässe mit Nutzlast; konstante Pässe werden übersprungen, Puffer vorallokiert. Beleg: `RadixSorterTest`. |
 | `LightmapBakeCoordinator` | `final class` | Kapitel 4, `#1754` (TEILWEISE): progressiver Lightmap-Bake im Hintergrund-Thread über `PathTracedLightmapBaker.accumulate` in Blöcken, Abbruch, bitgleich zum Einzeldurchlauf. UV2-Packung (`tools.LightmapUvGenerator`, #4644) nicht verdrahtet (Architekturregel core→tools). Beleg: `LightmapBakeCoordinatorTest`. |
 | `DynamicBufferRing` (+ `Backend`) | `final class` / `interface` | Kapitel 4, `#1753` (TEILWEISE): dreifacher Ring mit Fences; statt Warten wird verwaist (`orphanCount`). Kein persistent-gemappter Pfad (GL 4.1 ohne `glBufferStorage`). Belege: `DynamicBufferRingTest` (Fake-GPU) und `DynamicBufferRingGpuTest` (GL, 600 Frames, 0 `GL_WAIT_FAILED`). |
+| `LodMeshSimplifier` (+ `Result`) | `final class` / `record` | Kapitel 4, `#1709` (TEILWEISE): QEM-Kantenkollaps auf vorhandene Endpunkte; Randkanten, Materialgrenzen und nicht-mannigfaltige Kanten gesperrt; Verbindungs-, Umklapp- und UV-Schwellen-Prüfung. Ohne Importer-Anbindung; bei UV-Schwelle 0,05 nur 38,7 % statt 25 %. Beleg: `LodMeshSimplifierTest`. Parallel existiert die private Variante in `world.HlodProxyBuilder`. |
 
 ## Öffentliche API-Signaturen
 
