@@ -30,7 +30,19 @@ public final class VJavaReloadLoader {
      * @throws IllegalStateException wenn die Klasse nach dem Übersetzen nicht geladen werden kann
      */
     public static Reloaded reload(VJavaTypeChecker.Result checked, String module) {
-        VJavaBytecodeEmitter.Emitted emitted = VJavaBytecodeEmitter.emit(checked, module);
+        return reload(checked, module, false);
+    }
+
+    /**
+     * Wie {@link #reload(VJavaTypeChecker.Result, String)}, mit Tracing für {@code @trace}-Funktionen ({@code #1170}).
+     *
+     * @param checked      geprüftes Modul
+     * @param module       Modulname
+     * @param traceEnabled Tracing beim Übersetzen einschalten
+     * @return geladene Klasse samt eigenem Lader
+     */
+    public static Reloaded reload(VJavaTypeChecker.Result checked, String module, boolean traceEnabled) {
+        VJavaBytecodeEmitter.Emitted emitted = VJavaBytecodeEmitter.emit(checked, module, false, traceEnabled);
         IsolatedLoader loader = new IsolatedLoader(emitted.className(), emitted.bytes());
         try {
             return new Reloaded(loader, loader.loadClass(emitted.className()));

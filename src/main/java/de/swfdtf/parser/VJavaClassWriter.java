@@ -96,6 +96,20 @@ public final class VJavaClassWriter {
     }
 
     /**
+     * Fügt einen {@code CONSTANT_String}-Eintrag hinzu ({@code #1170}, für {@code ldc}).
+     *
+     * @param value Text
+     * @return Pool-Index
+     */
+    public int stringConstant(String value) {
+        int text = utf8(value);
+        return add("S" + value, 1, bytes(out -> {
+            out.writeByte(8);
+            out.writeShort(text);
+        }));
+    }
+
+    /**
      * Fügt einen {@code CONSTANT_Class}-Eintrag hinzu.
      *
      * @param internal interner Name
@@ -299,6 +313,16 @@ public final class VJavaClassWriter {
         public void invokeStatic(String ownerClass, String name, String descriptor, int stackDelta) {
             u1u2(0xb8, owner.methodRef(ownerClass, name, descriptor));
             adjust(stackDelta);
+        }
+
+        /**
+         * Emittiert {@code ldc_w} für eine String-Konstante ({@code #1170}).
+         *
+         * @param value Text
+         */
+        public void ldcString(String value) {
+            u1u2(0x13, owner.stringConstant(value));
+            adjust(1);
         }
 
         /**

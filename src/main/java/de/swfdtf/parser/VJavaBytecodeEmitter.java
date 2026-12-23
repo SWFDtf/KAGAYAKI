@@ -223,6 +223,21 @@ public final class VJavaBytecodeEmitter {
      * @throws IllegalArgumentException bei Typfehlern oder unbekanntem Modul
      */
     public static Emitted emit(VJavaTypeChecker.Result checked, String module, boolean optimize) {
+        return emit(checked, module, optimize, false);
+    }
+
+    /**
+     * Übersetzt ein Modul; {@code @trace}-Funktionen erhalten nur bei {@code traceEnabled} einen Eintrittsaufruf
+     * von {@link VJavaTraceHooks#enter(String)} ({@code #1170}). Ohne Trace-Flag entfällt er vollständig.
+     *
+     * @param checked      geprüftes Modul
+     * @param module       Modulname
+     * @param optimize     SSA-Optimierung an/aus
+     * @param traceEnabled Tracing beim Übersetzen einschalten
+     * @return erzeugte Klasse
+     */
+    public static Emitted emit(VJavaTypeChecker.Result checked, String module, boolean optimize,
+                               boolean traceEnabled) {
         if (checked.hasErrors()) {
             throw new IllegalArgumentException("Programm enthält Typfehler");
         }
@@ -274,7 +289,9 @@ public final class VJavaBytecodeEmitter {
             if (optimize) {
                 VJavaSsaOptimizer.optimize(fn);
             }
-            new MethodEmitter(cw, fn).emit();
+            FunctionDecl decl = candidates.get(fn.name());
+            boolean traced = traceEnabled && decl != null && decl.hasAnnotation("trace");
+            new MethodEmitter(cw, fn, traced).emit();
         }
         return new Emitted(internal.replace('/', '.'), cw.toByteArray(), built, diags);
     }
@@ -307,15 +324,21 @@ public final class VJavaBytecodeEmitter {
         private final Function fn;
         private final Map<Value, Integer> slots = new IdentityHashMap<>();
         private final Map<Block, Label> labels = new IdentityHashMap<>();
+        private final boolean traced;
         private MethodWriter mw;
 
-        MethodEmitter(VJavaClassWriter cw, Function fn) {
+        MethodEmitter(VJavaClassWriter cw, Function fn, boolean traced) {
             this.cw = cw;
             this.fn = fn;
+            this.traced = traced;
         }
 
         void emit() {
             mw = cw.method(VJavaClassWriter.ACC_PUBLIC | VJavaClassWriter.ACC_STATIC, fn.name(), fn.descriptor());
+            if (traced) {
+                mw.ldcString(fn.name());
+                mw.invokeStatic("de/swfdtf/parser/VJavaTraceHooks", "enter", "(Ljava/lang/String;)V", -1);
+            }
             List<Block> order = fn.reversePostOrder();
             List<Integer> verification = new ArrayList<>();
             int next = 0;
