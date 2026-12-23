@@ -1,6 +1,6 @@
 # `.vjava` Sprach- und Projekt-Spezifikation (`vJava 1.1` / `KAGAYAKI v1.0.0`)
 
-> **Implementierungsstand (Roadmap `1.021 / 1.021` Ziele abgeschlossen)**: Alle in diesem Dokument beschriebenen `.vjava`-Sprachkonstrukte (`73` ausführbare `VJavaAst.Statement`-Typen, vollständige Referenz in [sprachreferenz.md](sprachreferenz.md)), Projektscan-Regeln, Ausdrucks- und Bedingungsgrammatiken, die In-Memory-Java-21-Kompilierung, das 4-Tier-State-/Rollback-/Save-/Lokalisierungssystem, die Audio-, ATL-Animations-, Transitions-, Partikel-, Video-, TTS-, 2D-Motion-/A*- und 3D-Subsysteme (`RenderPipeline3D`), `LayeredImage`, das deklarative Dark-Slate-UI-Subsystem (`de.swfdtf.ui`) sowie die komplette Studio-/Tooling-/Packager-Pipeline (`de.swfdtf.tools`) sind implementiert und verifiziert:
+> **Implementierungsstand**: Dieses Dokument beschreibt die `.vjava`-Sprachkonstrukte (`75` ausführbare `VJavaAst.Statement`-Typen, vollständige Referenz in [sprachreferenz.md](sprachreferenz.md)), Projektscan-Regeln, Ausdrucks- und Bedingungsgrammatiken, die In-Memory-Java-21-Kompilierung, das 4-Tier-State-/Rollback-/Save-/Lokalisierungssystem, die Audio-, ATL-Animations-, Transitions-, Partikel-, Video-, TTS-, 2D-Motion-/A*- und 3D-Subsysteme (`RenderPipeline3D`), `LayeredImage`, das deklarative Dark-Slate-UI-Subsystem (`de.swfdtf.ui`) sowie die komplette Studio-/Tooling-/Packager-Pipeline (`de.swfdtf.tools`) sind im Folgenden nach Meilensteinen zusammengefasst. Spätere Erweiterungen (typisierte Kernsprache, weitere Deklarationsblöcke) stehen in [Abschnitt 11](#11-typisierte-kernsprache-vjavacoreparser) und [Abschnitt 12](#12-weitere-deklarationen-und-vorverarbeitung); dort ist auch vermerkt, was noch nicht an die Laufzeit angeschlossen ist:
 > * **M1**: Projekt-Metadaten (`ProjectDescriptor` für `project.vjava.json`), Laufzeit-Konfiguration (`EngineConfig`) und Java-Skript-Fassade (`EngineAPI`, Binding `engine`).
 > * **M2**: Komplette Inline-Rich-Text-Syntax inklusive Variableninterpolation, Flow-Control-Cues, Furigana, Inline-Bildern, Hyperlinks und Text-Animationstags (`TextTagParser`, `StyledTextLayout`, `TypewriterController`, `FontAtlas`, `FontManager`) sowie `CustomDisplayable`.
 > * **M3**: Vollständiger Lexer (`VJavaLexer`), rekursiv-absteigender AST-Parser (`VJavaParser` / `VJavaAst`), rekursiver Projektscanner (`ProjectScanner`), In-Memory-Java-21-Compiler (`JavaBlockCompiler` / `VJavaExecutable`), Ausdrucks-Evaluator (`ConditionEvaluator`), nicht-blockierende Skript-Laufzeit (`ScriptRuntime`), Bühnensteuerung (`SceneController`, Binding `scene`) sowie State-Verträge (`StateStore` als `state`, `PersistentAccess` als `persistent`).
@@ -322,6 +322,7 @@ menu "Was möchtest du tun?":
   7. Logisches UND: `&&`, `and` (Short-Circuit)
   8. Logisches ODER: `||`, `or` (Short-Circuit)
   9. Ternär: `<cond> ? <a_expr> : <b_expr>`
+* **Bereiche, Ausschnitte, sicherer Zugriff**: `a..b` (halboffen) und `a..=b` erzeugen Listen; `liste[von:bis]` schneidet Listen und Strings aus (negative Werte zählen vom Ende); `liste.get?(i)` liefert `Option.Some`/`Option.None` statt eines Fehlers. Die Prüfung `x in a..b` schließt beide Grenzen ein.
 * **Vordefinierte Bezeichner**: `state` (`StateStore`), `persistent` (`PersistentAccess`), `Math` (`java.lang.Math`), sowie jeder Variablenname direkt aus `state` (Priorität) bzw. `persistent`.
 * **KAGAYAKI-Truthiness (`isTruthy`)**:
   * `null` → `false`
@@ -457,7 +458,7 @@ label start:
 * **`.vpak`-Archiv & Standalone-Export (`VpakArchiver`, `StandaloneBuilder`)**:
   * `StandaloneBuilder.build(...)` verweigert den Export bei Lint-Fehlern und bündelt `project.vjava.json`, `**/*.vjava`, `assets/**` und `tl/**` (ohne `saves/`, `.git/`, `build/`, `dist/`) in ein Deflate-/CRC32-geprüftes `game.vpak` samt `run_game.sh`, `run_game.bat`, optionalem `kagayaki-standalone.jar` (`de.swfdtf.StandaloneMain --standalone .`) und `standalone-packaging.json`.
 * **vJava-1.1-Ausbau & Studio-Erweiterungen (`[P0]`–`[P3]`)**:
-  * **73 ausführbare Statement-Typen**: Vollständige Syntax für 2D-/3D-Bewegung (`move`, `move_by`, `move_path`, `wasd_init`/`wasd3d_init`, `physics_init`, `on_collide`, `scene3d`, `spawn3d`, `camera3d`, `fog3d`, `material3d`), Kontrollfluss (`match`, `repeat`, `while`, `parallel`, `after`) und A*-/`GridPathfinder2D` in [sprachreferenz.md](sprachreferenz.md).
+  * **75 ausführbare Statement-Typen**: Vollständige Syntax für 2D-/3D-Bewegung (`move`, `move_by`, `move_path`, `wasd_init`/`wasd3d_init`, `physics_init`, `on_collide`, `scene3d`, `spawn3d`, `camera3d`, `fog3d`, `material3d`), Kontrollfluss (`match`, `repeat`, `while`, `parallel`, `after`) und A*-/`GridPathfinder2D` in [sprachreferenz.md](sprachreferenz.md).
   * **Vorkompilierte Skript-Bundles & Node-Graph**: `CompiledScriptBundle` (`META-INF/compiled-scripts.vjc`) für schnelle `.vpak`-Starts sowie verlustfreier `VisualNodeGraphEditor`-Round-Trip unter Erhalt eingebetteter `@->{ ... }<<`-Java-Blöcke.
   * **Pacing-Linter & Hauptmenü-Flag**: `DialogPacingLinter` ergänzt optionale `Severity.INFO`-Monologhinweise ab 15 Sätzen; `ProjectDescriptor.useCustomMainMenuScreen` steuert die überlappungsfreie Umschaltung auf `template_main_menu`.
 
@@ -475,3 +476,83 @@ vfx.attach("s1", hero.hand_l)
 vfx.set("s1", "rate", 20)                        // rate, sizeScale, tint = [r, g, b, a]
 vfx.stop("s1")
 ```
+
+---
+
+## 11. Typisierte Kernsprache (`VJavaCoreParser`)
+
+### 11.1 Einordnung
+
+Neben der Story-DSL enthält eine `.vjava`-Datei auf oberster Ebene optional Deklarationen einer statisch typisierten Sprache: `module`, `import`, `from`, `export`, `pub`, `def`/`fn`, `async def`, `gen fn`, `record`, `struct`, `enum`, `sealed enum`, `trait`, `impl`, `extend`, `typealias`, `newtype`, `defmacro`, `let`, `var`. Ablauf: `VJavaParser` erfasst jede Deklaration als `VJavaAst.CoreDeclaration` und prüft ihre Syntax; `VJavaCoreParser` baut daraus den AST (`VJavaCoreAst`); `VJavaModuleSystem` verlinkt Module; `VJavaTypeChecker` prüft mit Typinferenz.
+
+| Ausführung | Weg | Grenzen |
+| :--- | :--- | :--- |
+| Interpreter | `VJavaCoreInterpreter.fromSource(…)` bzw. `fromChecked(…)`, `call(modul, funktion, …)` | einzige Ausführung für Koroutinen, Kanäle und Task-Scopes |
+| Bytecode | `VJavaBytecodeEmitter.emit(…)` | nur die skalare Teilsprache (`UNSUPPORTED_BYTECODE` sonst) |
+| Prüfung ohne Ausführung | `VJavaLinter` | |
+
+**Nicht angeschlossen:** `ScriptRuntime` führt Kerndeklarationen nicht aus; Label-Anweisungen und `ConditionEvaluator` können Kernfunktionen nicht aufrufen.
+
+### 11.2 Sprachumfang
+
+| Bereich | Konstrukte |
+| :--- | :--- |
+| Module | `module`, `import … as`, `from … import … as`, `pub`, `export`, `pub use a::x as y`; Zyklen sind ein Fehler |
+| Funktionen | Standard- und variadische Parameter, benannte und gespreizte Argumente (nur bei direktem Parsen als Kernsprache, in `.vjava`-Dateien des Projektscans ein Parserfehler), Lambdas `(a, b) => …`, `\|>`, `>>`, Comprehensions, `extend` |
+| Daten | `record`, `struct` (mit `invariant`), `sealed enum`, Generics mit Trait-Schranken, `typealias`, `newtype`, Union `A \| B`, `T?` mit `?.`/`?:`, `Int<a..b>`, `NonEmptyList[T]` |
+| Muster | `match` mit Guards `when`, Tupel, Listen mit `..rest`, Konstruktoren, Typmuster, eigene `unapply`-Muster; Vollständigkeits- und Erreichbarkeitsprüfung |
+| Fehler | `?` für `Result`/`Option` |
+| Abstraktion | `trait`/`impl` mit Default-Methoden und Orphan-Regel, hygienische `defmacro`/`quote`/`unquote`, `@derive(Eq, Hash, Json, Debug)` |
+| Nebenläufigkeit | `async`/`await`, `frame()`, `sleep`, Kanäle, `select`, `task_scope` mit `spawn`, `cancel`, `await_all`, `await_race`, `gen fn`/`yield`, `@async_iter` |
+| Prüfungen | `requires`, `ensures`, Effekte `!io`/`!scene`/`!state`, `@pure`, `@tailrec`, `@inline`, `@hot`, `@deprecated`, `@trace`, `@serializable` |
+| Literale | `"""…"""`, `r"…"`, `path"…"`, `regex"…"`, `color"…"` (beim Parsen geprüft) |
+
+Eingebaute Funktionen: `print`, `str`, `toInt`, `toFloat`, `sqrt`, `atan2`, `map`, `filter`, `fold`, `take`, `frame`, `sleep`, `trace`, `channel`, `send`, `recv`, `close`, `spawn`, `cancel`, `cancel_task`, `is_cancelled`, `await_all`, `await_race`.
+
+Beispiel:
+
+<!-- verify: skip Fragment -->
+```vjava
+record Item(name: String, price: Int)
+
+def total(items: List[Item]) -> Int = fold(items, 0, (sum, item) => sum + item.price)
+
+def cheapest() -> String:
+    let items = [Item("Apfel", 2), Item("Schwert", 90)]
+    let names = [i.name for i in items if i.price < 10]
+    return match names:
+        [first, ..] => first
+        [] => "nichts"
+```
+
+Die Grammatik steht in [VJAVA_EBNF.md](VJAVA_EBNF.md#5-typisierte-kernsprache), Beispiele zu allen Bereichen in [sprachreferenz.md](md/sprachreferenz.md#13-typisierte-kernsprache).
+
+### 11.3 Diagnosecodes (`VJavaDiagnostic.Code`)
+
+| Gruppe | Codes |
+| :--- | :--- |
+| Typen | `TYPE_MISMATCH`, `UNKNOWN_SYMBOL`, `UNKNOWN_TYPE`, `UNKNOWN_FIELD`, `AMBIGUOUS_FIELD`, `ARITY_MISMATCH`, `INFINITE_TYPE`, `IMMUTABLE_ASSIGNMENT`, `UNSATISFIED_TYPE_BOUND`, `NULLABLE_DEREF`, `INVALID_TYPE_DECLARATION`, `REFINEMENT_OUT_OF_RANGE` |
+| Muster | `NON_EXHAUSTIVE_MATCH`, `UNREACHABLE_MATCH_ARM` |
+| Module, Traits | `DUPLICATE_SYMBOL`, `CYCLIC_MODULE_IMPORT`, `UNKNOWN_MODULE`, `DUPLICATE_MODULE`, `SYMBOL_NOT_EXPORTED`, `AMBIGUOUS_METHOD`, `MISSING_TRAIT_METHOD`, `ORPHAN_IMPL_FORBIDDEN` |
+| Ablauf, Effekte | `AWAIT_OUTSIDE_ASYNC`, `AWAIT_POSITION`, `INVALID_TAILREC`, `INVALID_TRY_OPERATOR`, `IMPURE_IN_PURE_FN`, `UNDECLARED_EFFECT` |
+| Sonstiges | `UNSUPPORTED_BYTECODE`, `MIXED_INDENTATION`, `INCONSISTENT_DEDENT`, `DEPRECATED_SYMBOL`, `HIGH_COGNITIVE_COMPLEXITY` |
+
+---
+
+## 12. Weitere Deklarationen und Vorverarbeitung
+
+| Konstrukt | Wirkung | Stand |
+| :--- | :--- | :--- |
+| `macro name(a, b):` | textuelle Ersetzung je Datei vor dem Lexen (`MacroRegistry`) | wirkt im Projektscan |
+| `theme <name> [extends <eltern>]:` | Design-Tokens, in Screens per `var(--…)` | wirkt in Screens |
+| `startup:` | Startbildschirm (`StartupConfig`) | wirkt in Studio und Standalone |
+| Screens: `flexbox`, `cssgrid`, `selectbox`, `checkbox`, `toggleswitch`, `tabpanel`, `bind`/`twoWay`/`expr`, `@media`/`@container`, `transition:` | siehe [sprachreferenz.md](md/sprachreferenz.md#9-screen-sprache-ui) | wirkt; bei `transition:` wird nur `alpha` gezeichnet |
+| `preload chapter\|asset "…"` | Aufruf eines `ScriptRuntime.PreloadHandler` | kein Handler in Engine oder Studio |
+| `{n, plural, …}`, `{v, select, …}` in Dialogtexten | `IcuMessageFormatter` | wirkt in der Laufzeit |
+| `music_graph`, `dsp_bus`, `dsp_node`, `audio_zone` | Audio-Deklarationen (`VJavaAudioDslParser`) | Linter und Java-API |
+| `input_set`, `combo`, `trigger_profile` | Eingabe-Deklarationen (`VJavaInputDslParser`) | Linter und Java-API |
+| `@Rigidbody`, `@…Collider`, `@Trigger` + `body` | Physikkörper (`PhysicsBodyCompiler`) | Java-API |
+| `@tilemap`, `@layer`, `@autotile` + `tilemap` | Tilemap (`VJavaTilemapDslParser`), Linter-Codes `WLD-104`, `WLD-105` | Linter |
+| `behavior Name(…) { … }` | Behavior-Tree (`de.swfdtf.ai.BehaviorDslCompiler`) | Java-API |
+| `@platform(web, mobile) { … }` | entfernt Blöcke fremder Ziele | nur `VJavaParser.parse(pfad, quelle, zielId)`, nicht der Projektscan |
+| `// vJava-Edition: 1.1` im Dateikopf | Sprachedition | nur `LanguageEdition.parse` lehnt Unbekanntes ab |

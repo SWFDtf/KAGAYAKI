@@ -2,7 +2,7 @@
 
 Dieser Leitfaden listet alle Breaking Changes auf, die beim Wechsel von der Engine-Version `1.0.0` (Paket-Root
 `de.swfdtf`, vJava `1.1`) auf die v2.x-Linie nötig sind, mit Ersatz und Beispiel. Er ist nach Stand
-**2026-12-18** erstellt; Quellen sind jeweils angegeben.
+**2026-12-18** erstellt und am **2026-12-23** um die Spracherweiterungen ergänzt; Quellen sind jeweils angegeben.
 
 ## 1. Entfernte Java-APIs (`@Deprecated(forRemoval = true)`)
 
@@ -64,7 +64,23 @@ Nachher:  Gradle-Task migrateTemplateProject ausführen. Der Migrator legt zuers
           die Vorlage auf Manifest v2 (engineMinVersion, modules, inputMaps, assetBudgets) an.
 ```
 
-## 4. Offene Punkte
+## 4. Neue Sprachmittel (kein Anpassungsbedarf)
+
+Die typisierte Kernsprache und die neuen Blöcke (`theme`, `startup`, `macro`, Audio-, Eingabe-, Physik-, Tilemap- und
+Behavior-Deklarationen) sind additiv: Ihre Schlüsselwörter waren auf oberster Ebene bisher ein Parserfehler. In
+Label-Blöcken kommen `preload` und Host-Befehle (`vfx.*`) hinzu, in Ausdrücken Bereiche, Ausschnitte und `get?`.
+Details stehen in [VJAVA_SPEZIFIKATION.md](VJAVA_SPEZIFIKATION.md), Abschnitte 11 und 12.
+
+Beim Übernehmen dieser Mittel ist zu beachten:
+
+| Punkt | Folge |
+| :--- | :--- |
+| Die Spiel-Laufzeit führt die Kernsprache nicht aus. | Spiellogik, die während der Story laufen soll, bleibt in Story-Anweisungen oder `@->{ … }<<`. |
+| `vfx.*` braucht einen registrierten Empfänger, den die Engine noch nicht setzt. | Ohne eigenen Empfänger bricht das Skript mit `ScriptExecutionException` ab. |
+| `@platform(…) { … }` wertet der Projektscan nicht aus. | Nur beim Parsen mit Ziel-ID über die Java-API verwendbar. |
+| Die Kopfzeile `// vJava-Edition: 1.1` wird nur von `LanguageEdition.parse` geprüft. | Unbekannte Editionen lehnt nur dieser Aufruf ab, der Projektscan liest die Datei weiterhin. |
+
+## 5. Offene Punkte
 
 - Das Host-Paket aus BC-06 ist noch nicht benannt (RFC-0004, Abschnitt „Offene Fragen“).
 - Ein vollständiger Abgleich der v1-Sprachreferenz mit der v2-DSL ist noch nicht erfolgt. Neue DSL-Änderungen werden
