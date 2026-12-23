@@ -860,8 +860,59 @@ tasks.register('docsZip', Zip) {
     from('docs') {
         into 'docs'
         include '*.html', 'css/**'
-        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
+        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'WERKZEUGE.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
                 'MIGRATION_V1_V2.md', 'PACKAGING_AND_MODDING.md', 'SAVE_SCHEMA.md', 'TUTORIAL_ERSTES_PROJEKT.md',
                 'VJAVA_EBNF.md', 'VJAVA_SPEZIFIKATION.md'
     }
 }
+
+// Release-Anhaenge: die Bibliotheks-JAR und eine allein lauffaehige JAR mit den Natives aller Desktop-Plattformen.
+configurations {
+    releaseNatives
+}
+
+dependencies {
+    releaseNatives platform("org.lwjgl:lwjgl-bom:${lwjglVersion}")
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-stb'].each { module ->
+        ['natives-windows', 'natives-windows-arm64', 'natives-linux', 'natives-linux-arm64',
+         'natives-macos', 'natives-macos-arm64'].each { platform ->
+            releaseNatives "org.lwjgl:${module}::${platform}"
+        }
+    }
+}
+
+tasks.register('releaseLibraryJar', Jar) {
+    group = 'distribution'
+    description = 'Bibliotheks-JAR als build/release/kagayaki-<version>.jar.'
+    archiveBaseName = 'kagayaki'
+    archiveVersion = libraryVersion
+    destinationDirectory = layout.buildDirectory.dir('release')
+    from(sourceSets.main.output) {
+        exclude '**/AGENT_CONTEXT.md'
+    }
+}
+
+tasks.register('releaseAllJar', Jar) {
+    group = 'distribution'
+    description = 'Lauffaehige JAR (Spiel, Studio, alle Desktop-Natives) als kagayaki-<version>-all.jar.'
+    archiveBaseName = 'kagayaki'
+    archiveVersion = libraryVersion
+    archiveClassifier = 'all'
+    destinationDirectory = layout.buildDirectory.dir('release')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes('Main-Class': 'de.swfdtf.Main', 'Implementation-Title': 'KAGAYAKI',
+                'Implementation-Version': libraryVersion)
+    }
+    from(sourceSets.main.output) {
+        exclude '**/AGENT_CONTEXT.md'
+    }
+    from {
+        (configurations.runtimeClasspath + configurations.releaseNatives).collect {
+            it.isDirectory() ? it : zipTree(it)
+        }
+    } {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    }
+}
+

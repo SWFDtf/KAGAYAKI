@@ -106,3 +106,21 @@ mvn compile exec:exec -Dexec.executable=java \
 
 LWJGL, JOML und Gson sind nur Laufzeit-Abhängigkeiten. Wer deren Typen im eigenen Code benutzt, trägt sie
 zusätzlich selbst ein.
+
+## Ohne Build-Werkzeug: JAR vom GitHub-Release
+
+Jedes Release auf GitHub enthält `kagayaki-<Version>-all.jar` (Spiel, Studio und die Natives aller Desktop-Plattformen;
+Java 21 genügt). `kagayaki-<Version>.jar` ist nur die Bibliothek ohne Abhängigkeiten.
+
+```bash
+java -cp kagayaki-1.1.0-all.jar de.swfdtf.tools.CreateProjectCli
+```
+
+```bash
+java -jar kagayaki-1.1.0-all.jar --project project
+```
+
+```bash
+java -jar kagayaki-1.1.0-all.jar --studio --project project
+```
+

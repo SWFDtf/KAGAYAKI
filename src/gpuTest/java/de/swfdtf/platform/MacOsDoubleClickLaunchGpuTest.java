@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * Belegt {@code #5429} mit echten Prozessen auf macOS: {@code java -jar kagayaki-standalone.jar} entspricht dem
  * Doppelklick auf das JAR (Finder startet {@code java -jar} ohne {@code -XstartOnFirstThread}). Das Programm startet
  * sich neu, öffnet ein echtes GLFW-Fenster, rendert die Smoke-Test-Frames und endet ohne den GLFW-Thread-Fehler.
- * Dasselbe gilt für das Studio ({@code de.swfdtf.Main}). Als Gegenprobe zeigt der Lauf mit abgeschaltetem
+ * Dasselbe gilt für das Studio ({@code de.swfdtf.Main --studio}). Als Gegenprobe zeigt der Lauf mit abgeschaltetem
  * Selbstneustart den Thread-Fehler — der Test erkennt ihn also.
  */
 @Timeout(value = 5, unit = TimeUnit.MINUTES)
@@ -78,7 +78,7 @@ class MacOsDoubleClickLaunchGpuTest {
     void doubleClickStartOpensStudioWithoutGlfwThreadError(@TempDir Path temp) throws Exception {
         assumeMac();
         List<String> command = new ArrayList<>(List.of(java(), "-cp", System.getProperty("java.class.path"),
-                "de.swfdtf.Main", "--smoke-test", "--project", project(temp).toString()));
+                "de.swfdtf.Main", "--studio", "--smoke-test", "--project", project(temp).toString()));
         Run result = run(temp, command);
         assertFalse(result.output().contains(THREAD_ERROR), result.output());
         assertEquals(0, result.exit(), result.output());
