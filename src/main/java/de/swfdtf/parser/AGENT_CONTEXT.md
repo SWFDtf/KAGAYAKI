@@ -140,6 +140,17 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `ScriptSessionHandoff` | `final class` | `.ksav`-Zustand einer laufenden `ScriptSession` für `core.SessionHandoff` (`#5603`). |
 | `ProjectionalEditorModel` | `final class` | Welle K-29 (`#5411`): Dialoge als Formulare (`Dialogue`), eingerückte Anweisungen als Blöcke (`Logic`), Rest als `Text`; verlustfreier Round-Trip, `save` nur bei parsebarem Ergebnis. |
 | `NeuralSyntaxRepair` | `final class` | Welle K-29 (`#5410`): Ein-Schritt-Reparaturen, geprüft mit `VJavaParser`, gereiht durch ein Trigramm-Modell (nicht neuronal); `Suggestion` (`record`). |
+| `VJavaScalarReplacement` | `final class` | `apply(ModuleUnit)`: nicht entkommende lokale Records → Skalare, vor `check`/`emit` (`#1066`). |
+| `VJavaCallSites` (+ `InlineCacheSite`) | `final class` | `invokedynamic`-Bootstraps mit Inline-Cache und `LambdaMetafactory` (`#1067`); der Emitter nutzt sie noch nicht. |
+| `VJavaPackageResolver` (+ `Version`, `Resolution`) | `final class` / `record`s | SemVer-Backtracking, `vjava.lock`, CLI `run`/`main` (`#1068`). |
+| `VJavaIncrementalCompiler` (+ `Build`) | `final class` / `record` | Signatur-Hash-Cache je Modul (`#1074`). |
+| `VJavaContracts` | `final class` | `release(ModuleUnit)` entfernt Vertragsprüfungen; Parser liefert Debug (`#1071`). |
+| `ContractViolationException` | `class` | Verletzter Vertrag oder Refinement-Guard mit Quelldatei/Zeile. |
+| `VJavaOption` | `record` | Ergebnis von `.get?(i)` im `ConditionEvaluator` (`#1072`). |
+| `VJavaLowering` | `final class` (paketintern) | Senkt Refinements, `ensures`, Invarianten, Extraktoren direkt nach dem Parsen ab. |
+| `VJavaSemanticChecks` | `final class` (paketintern) | Orphan-Rule, Effekte, `@pure`, `@deprecated`, Refinement-Konstanten; läuft in `VJavaTypeChecker.check`. |
+| `VJavaAstRewriter` | `final class` (paketintern) | Umschreiber/Besucher der Kern-AST. |
+| `VJavaHeredoc` | `final class` (paketintern) | `"""…"""`-Vorverarbeitung für `VJavaCoreParser` (`#1073`). |
 
 ## Öffentliche API-Signaturen
 
@@ -895,3 +906,12 @@ public final class InkJsonTranspiler {                               // #4234
 ## `startup`-Block (`#5621d`)
 
 `VJavaParser` akzeptiert top-level `startup:` mit Zeilen `schluessel = wert` (wie `config`) und legt sie als `configValues`-Einträge `startup.<schlüssel>` ab (gelesen von `core.StartupConfig#fromConfigValues`; Logo, Titel, Untertitel, Hintergrund, `min_duration`, `progress_bar`, `skip_key`, `reduced_motion`, `enabled`). Keine AST-Änderung; `tools.StartupConfigLoader` parst nur die `main.vjava`.
+
+## Kapitel-1-Compilerziele (#1066–#1075, #1112–#1115)
+
+Syntax: `fn` = `def`; `$name`-Globale; `@pure`, `@serializable`, `@deprecated("…")`; `pub use a.b::X as Y`;
+`requires`/`ensures` (mit `result`); `struct S(v: Int) invariant v >= 0`; Effekte `def f() -> T !io !scene !state`
+(nur deklarierte Funktionen, Builtins zählen nicht); `Int<lo..hi>`, `Int<lo..=hi>`, `NonEmptyList[T]`;
+`def Polar.unapply(v)` als Muster `Polar(r, t)` (nur im selben Modul); `r"…"`; neue Builtin `atan2`.
+Grenzen: Invarianten nur bei Konstruktion im eigenen Modul; Heredocs nur in eigenständigen Kernquellen.
+

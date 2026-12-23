@@ -146,6 +146,9 @@ public final class ConditionEvaluator {
         if (value instanceof Boolean b) {
             return b;
         }
+        if (value instanceof VJavaOption option) {
+            return option.present();
+        }
         if (value instanceof Number n) {
             double d = n.doubleValue();
             return d != 0.0 && !Double.isNaN(d);
@@ -241,6 +244,12 @@ public final class ConditionEvaluator {
                 Token numToken = readNumberToken(expr, start);
                 i = numToken.position() + numToken.text().length();
                 tokens.add(numToken);
+                continue;
+            }
+
+            if (expr.startsWith("..=", i)) {
+                tokens.add(new Token(TokenKind.OP, "..=", null, i));
+                i += 3;
                 continue;
             }
 
@@ -464,17 +473,28 @@ public final class ConditionEvaluator {
             }
         }
 
-        private ExprNode parseRelational() {
+        private ExprNode parseRange() {
             ExprNode left = parseAdditive();
+            if (matchOp("..")) {
+                return new RangeNode(left, parseAdditive(), false);
+            }
+            if (matchOp("..=")) {
+                return new RangeNode(left, parseAdditive(), true);
+            }
+            return left;
+        }
+
+        private ExprNode parseRelational() {
+            ExprNode left = parseRange();
             while (true) {
                 if (matchOp("<")) {
-                    left = new BinaryOpNode("<", left, parseAdditive());
+                    left = new BinaryOpNode("<", left, parseRange());
                 } else if (matchOp("<=")) {
-                    left = new BinaryOpNode("<=", left, parseAdditive());
+                    left = new BinaryOpNode("<=", left, parseRange());
                 } else if (matchOp(">")) {
-                    left = new BinaryOpNode(">", left, parseAdditive());
+                    left = new BinaryOpNode(">", left, parseRange());
                 } else if (matchOp(">=")) {
-                    left = new BinaryOpNode(">=", left, parseAdditive());
+                    left = new BinaryOpNode(">=", left, parseRange());
                 } else if (peek().kind() == TokenKind.IDENT && "in".equalsIgnoreCase(peek().text())) {
                     advance();
                     ExprNode low = parseAdditive();
@@ -544,16 +564,31 @@ public final class ConditionEvaluator {
             while (true) {
                 if (match(TokenKind.DOT)) {
                     Token memberTok = expect(TokenKind.IDENT, "Expected field or method name after '.'");
-                    if (match(TokenKind.LPAREN)) {
+                    if (memberTok.text().equals("get") && check(TokenKind.QUESTION)
+                            && peek().position() == memberTok.position() + 3) {
+                        advance();
+                        expect(TokenKind.LPAREN, "Expected '(' after 'get?'");
+                        List<ExprNode> args = parseArgumentList();
+                        if (args.size() != 1) {
+                            throw syntaxError("get?() expects exactly one argument", memberTok);
+                        }
+                        expr = new SafeGetNode(expr, args.get(0));
+                    } else if (match(TokenKind.LPAREN)) {
                         List<ExprNode> args = parseArgumentList();
                         expr = new MethodCallNode(expr, memberTok.text(), args);
                     } else {
                         expr = new MemberAccessNode(expr, memberTok.text());
                     }
                 } else if (match(TokenKind.LBRACKET)) {
-                    ExprNode index = parseTernary();
-                    expect(TokenKind.RBRACKET, "Expected ']' after index expression");
-                    expr = new IndexAccessNode(expr, index);
+                    ExprNode index = check(TokenKind.COLON) ? null : parseTernary();
+                    if (match(TokenKind.COLON)) {
+                        ExprNode to = check(TokenKind.RBRACKET) ? null : parseTernary();
+                        expect(TokenKind.RBRACKET, "Expected ']' after slice expression");
+                        expr = new SliceNode(expr, index, to);
+                    } else {
+                        expect(TokenKind.RBRACKET, "Expected ']' after index expression");
+                        expr = new IndexAccessNode(expr, index);
+                    }
                 } else {
                     return expr;
                 }
@@ -688,7 +723,7 @@ public final class ConditionEvaluator {
             MemberAccessNode,
             MethodCallNode,
             FlagNode,
-            IndexAccessNode {
+            IndexAccessNode, RangeNode, SliceNode, SafeGetNode {
         Object eval(EvalContext ctx);
     }
 
@@ -873,6 +908,68 @@ public final class ConditionEvaluator {
                 return Array.get(container, checkedIndex(idx, Array.getLength(container)));
             }
             throw new IllegalArgumentException("Type " + container.getClass().getName() + " does not support indexing");
+        }
+    }
+
+    /** Bereichsliteral {@code a..b} (halboffen) bzw. {@code a..=b} als unveränderliche Liste ({@code #1072}). */
+    private record RangeNode(ExprNode low, ExprNode high, boolean inclusive) implements ExprNode {
+        @Override
+        public Object eval(EvalContext ctx) {
+            long from = requireNumber(low.eval(ctx), "..").longValue();
+            long to = requireNumber(high.eval(ctx), "..").longValue();
+            long size = Math.max(0, to - from + (inclusive ? 1 : 0));
+            if (size > 1_000_000) {
+                throw new IllegalArgumentException("Range too large: " + size);
+            }
+            List<Object> values = new ArrayList<>((int) size);
+            for (long v = from; v < from + size; v++) {
+                if (v >= Integer.MIN_VALUE && v <= Integer.MAX_VALUE) {
+                    values.add((int) v);
+                } else {
+                    values.add(v);
+                }
+            }
+            return Collections.unmodifiableList(values);
+        }
+    }
+
+    /** Teilbereich {@code x[a:b]}; negative Grenzen zählen vom Ende, Grenzen werden eingeklemmt ({@code #1072}). */
+    private record SliceNode(ExprNode target, ExprNode from, ExprNode to) implements ExprNode {
+        @Override
+        public Object eval(EvalContext ctx) {
+            Object container = target.eval(ctx);
+            if (!(container instanceof List<?>) && !(container instanceof String)) {
+                throw new IllegalArgumentException("Only lists and strings can be sliced");
+            }
+            int length = container instanceof List<?> l ? l.size() : ((String) container).length();
+            int start = sliceBound(from, ctx, 0, length);
+            int end = Math.max(start, sliceBound(to, ctx, length, length));
+            if (container instanceof List<?> list) {
+                return Collections.unmodifiableList(new ArrayList<>(list.subList(start, end)));
+            }
+            return ((String) container).substring(start, end);
+        }
+
+        private static int sliceBound(ExprNode node, EvalContext ctx, int fallback, int length) {
+            if (node == null) {
+                return fallback;
+            }
+            int i = requireNumber(node.eval(ctx), "[:]").intValue();
+            return Math.max(0, Math.min(length, i < 0 ? i + length : i));
+        }
+    }
+
+    /** {@code x.get?(i)}: {@link VJavaOption} statt Ausnahme bei ungültigem Index ({@code #1072}). */
+    private record SafeGetNode(ExprNode target, ExprNode index) implements ExprNode {
+        @Override
+        public Object eval(EvalContext ctx) {
+            Object container = target.eval(ctx);
+            int i = requireNumber(index.eval(ctx), "get?").intValue();
+            if (container instanceof List<?> list) {
+                int at = i < 0 ? i + list.size() : i;
+                return at >= 0 && at < list.size() ? new VJavaOption(true, list.get(at)) : VJavaOption.NONE;
+            }
+            throw new IllegalArgumentException("get?() requires a list");
         }
     }
 

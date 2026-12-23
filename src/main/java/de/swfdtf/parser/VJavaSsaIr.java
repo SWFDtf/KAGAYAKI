@@ -121,6 +121,8 @@ public final class VJavaSsaIr {
         final List<Value> operands = new ArrayList<>();
         Block block;
         final VJavaCoreAst.Pos pos;
+        /** Quellname der ersten Variable, die diesen Wert trägt (für die LocalVariableTable, #1075). */
+        String name;
 
         Value(int id, ValueKind kind, ValueType type, String op, Object constant, int paramIndex, Block block,
               VJavaCoreAst.Pos pos) {
@@ -1156,6 +1158,9 @@ public final class VJavaSsaIr {
         }
 
         private void write(String var, Block b, Value v) {
+            if (v.name == null && var.indexOf('#') > 0) {
+                v.name = var.substring(0, var.indexOf('#'));
+            }
             b.defs.put(var, v);
         }
 

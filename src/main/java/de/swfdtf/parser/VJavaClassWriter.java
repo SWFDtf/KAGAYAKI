@@ -44,6 +44,8 @@ public final class VJavaClassWriter {
     private final List<byte[]> pool = new ArrayList<>();
     private final Map<String, Integer> poolIndex = new HashMap<>();
     private int poolCount = 1;
+    private int sourceAttributeName;
+    private int sourceFileIndex;
     private final List<MethodWriter> methods = new ArrayList<>();
     private final int thisClass;
     private final int superClass;
@@ -191,6 +193,16 @@ public final class VJavaClassWriter {
         return mw;
     }
 
+    /**
+     * Setzt das Attribut {@code SourceFile} der Klasse ({@code #1075}).
+     *
+     * @param name Dateiname ohne Pfad
+     */
+    public void sourceFile(String name) {
+        sourceAttributeName = utf8("SourceFile");
+        sourceFileIndex = utf8(name);
+    }
+
     /** Sprungmarke innerhalb einer Methode. */
     public static final class Label {
         private int position = -1;
@@ -220,6 +232,8 @@ public final class VJavaClassWriter {
         private final List<Label> fixupLabels = new ArrayList<>();
         private final List<Label> frameLabels = new ArrayList<>();
         private int[] frameLocals = new int[0];
+        private final List<int[]> lines = new ArrayList<>();
+        private final List<int[]> localVariables = new ArrayList<>();
         private int stack;
         private int maxStack;
         private int maxLocals;
@@ -238,6 +252,31 @@ public final class VJavaClassWriter {
          */
         public int position() {
             return code.size();
+        }
+
+        /**
+         * Ordnet den ab hier emittierten Befehlen eine Quellzeile zu ({@code LineNumberTable}).
+         *
+         * @param line 1-basierte Zeile
+         */
+        public void line(int line) {
+            if (line > 0 && line <= 0xffff && (lines.isEmpty() || lines.get(lines.size() - 1)[1] != line)) {
+                if (!lines.isEmpty() && lines.get(lines.size() - 1)[0] == code.size()) {
+                    lines.remove(lines.size() - 1);
+                }
+                lines.add(new int[]{code.size(), line});
+            }
+        }
+
+        /**
+         * Trägt eine über die ganze Methode gültige lokale Variable ein ({@code LocalVariableTable}).
+         *
+         * @param name       Quellname
+         * @param descriptor Felddeskriptor
+         * @param slot       Slot
+         */
+        public void localVariable(String name, String descriptor, int slot) {
+            localVariables.add(new int[]{owner.utf8(name), owner.utf8(descriptor), slot});
         }
 
         /**
@@ -395,13 +434,17 @@ public final class VJavaClassWriter {
             }
             int codeName = owner.utf8("Code");
             int smtName = frameLabels.isEmpty() ? 0 : owner.utf8("StackMapTable");
+            int lntName = lines.isEmpty() ? 0 : owner.utf8("LineNumberTable");
+            int lvtName = localVariables.isEmpty() ? 0 : owner.utf8("LocalVariableTable");
             return bytes(out -> {
                 out.writeShort(access);
                 out.writeShort(nameIndex);
                 out.writeShort(descriptorIndex);
                 out.writeShort(1);
                 byte[] smt = stackMapTable();
-                int attrLen = 2 + 2 + 4 + bytecode.length + 2 + 2 + (smt.length > 0 ? 6 + smt.length : 0);
+                int attrLen = 2 + 2 + 4 + bytecode.length + 2 + 2 + (smt.length > 0 ? 6 + smt.length : 0)
+                        + (lines.isEmpty() ? 0 : 8 + 4 * lines.size())
+                        + (localVariables.isEmpty() ? 0 : 8 + 10 * localVariables.size());
                 out.writeShort(codeName);
                 out.writeInt(attrLen);
                 out.writeShort(maxStack);
@@ -409,11 +452,33 @@ public final class VJavaClassWriter {
                 out.writeInt(bytecode.length);
                 out.write(bytecode);
                 out.writeShort(0);
-                out.writeShort(smt.length > 0 ? 1 : 0);
+                out.writeShort((smt.length > 0 ? 1 : 0) + (lines.isEmpty() ? 0 : 1)
+                        + (localVariables.isEmpty() ? 0 : 1));
                 if (smt.length > 0) {
                     out.writeShort(smtName);
                     out.writeInt(smt.length);
                     out.write(smt);
+                }
+                if (!lines.isEmpty()) {
+                    out.writeShort(lntName);
+                    out.writeInt(2 + 4 * lines.size());
+                    out.writeShort(lines.size());
+                    for (int[] entry : lines) {
+                        out.writeShort(entry[0]);
+                        out.writeShort(entry[1]);
+                    }
+                }
+                if (!localVariables.isEmpty()) {
+                    out.writeShort(lvtName);
+                    out.writeInt(2 + 10 * localVariables.size());
+                    out.writeShort(localVariables.size());
+                    for (int[] entry : localVariables) {
+                        out.writeShort(0);
+                        out.writeShort(bytecode.length);
+                        out.writeShort(entry[0]);
+                        out.writeShort(entry[1]);
+                        out.writeShort(entry[2]);
+                    }
                 }
             });
         }
@@ -473,7 +538,14 @@ public final class VJavaClassWriter {
             for (byte[] m : methodBytes) {
                 out.write(m);
             }
-            out.writeShort(0);
+            if (sourceFileIndex == 0) {
+                out.writeShort(0);
+            } else {
+                out.writeShort(1);
+                out.writeShort(sourceAttributeName);
+                out.writeInt(2);
+                out.writeShort(sourceFileIndex);
+            }
         });
     }
 }

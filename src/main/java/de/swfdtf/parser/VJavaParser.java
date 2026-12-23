@@ -471,7 +471,7 @@ public final class VJavaParser {
         StringBuilder sb = new StringBuilder(token.text());
         int baseIndent = token.indentColumns();
         int lastLine = token.lineNumber();
-        if (VJavaCoreParser.isAnnotationKeyword(keyword) && token.text().trim().equals(keyword)) {
+        if (VJavaCoreParser.isAnnotationKeyword(keyword) && VJavaCoreParser.isAnnotationOnly(token.text().trim())) {
             // alleinstehende Annotationszeile (@tailrec): gehört zur nächsten Funktionsdeklaration
             if (isAtEnd() || peek().type() != TokenType.LINE) {
                 throw error(token, "Annotation '" + keyword + "' ohne nachfolgende Funktion");
