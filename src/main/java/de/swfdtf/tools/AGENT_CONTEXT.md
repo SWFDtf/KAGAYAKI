@@ -24,6 +24,21 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `AudioUnderrunMonitor` | `final class` | Stimmenpool, Puffer-Füllstand, Latenz und Underruns (`#1286`). |
+| `AssetLatencyHistogram` | `final class` | I/O-, STB- und Upload-Latenz getrennt (`#1287`). |
+| `KagProfile` | `final class` | `.kagprof`-Trace mit A/B-Vergleich (`#1288`). |
+| `ReviewTaskIndex` | `final class` | Kommentar-Tags als Task-Panel (`#1292`). |
+| `ScenePacingDashboard` | `final class` | Wortbudget und Pacing je Skript (`#1293`). |
+| `StateWatchHistory` | `final class` | Delta-Baum je Debugger-Schritt (`#1296`). |
+| `HotSwapCompatibilityCheck` | `final class` | Soft-Reset-Prüfung vor Hot-Swap (`#1297`). |
+| `AssetImportAssistant` | `final class` | `snake_case`-Import mit `image`-Deklaration (`#1300`). |
+| `JavaBlockImportAssistant` | `final class` | Vervollständigung samt Header-Import (`#1302`). |
+| `VisemeTrackEditor` | `final class` | Editierbare Visem-Spur (`#1305`). |
+| `ScopedSearchReplace` | `final class` | Suchen/Ersetzen mit Scope und Vorschau (`#1307`). |
+| `TestRunMatrixPanel` | `final class` | Playthrough-/JUnit-Matrix (`#1309`). |
+| `DuplicateAssetDetector` | `final class` | dHash und Audio-Fingerprint (`#1313`). |
+| `StructuralAstReplace` | `final class` | Pattern-Variablen-Ersetzung (`#1314`). |
+| `VJavaSourceRegions` | `final class` | Paketintern: Code/Text/Kommentar-Regionen. |
 | `EffectAnalyzer` | `final class` | Escape-/Effektanalyse, meldet unreine `@pure`-Funktionen (`#5339`). |
 | `IrToJsEmitter` | `final class` | KIR → JavaScript (`#5340`). |
 | `IrToWasmEmitter` | `final class` | KIR → WebAssembly-Binärmodul (`#5341`). |

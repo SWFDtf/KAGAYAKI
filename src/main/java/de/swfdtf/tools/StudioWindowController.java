@@ -1605,6 +1605,15 @@ public final class StudioWindowController implements StudioBridge {
         }
     }
 
+    /**
+     * Erzeugt die Test-Run-Matrix, deren Fehlschläge im eingebetteten Editor geöffnet werden ({@code #1309}).
+     *
+     * @return neues Panel
+     */
+    public TestRunMatrixPanel createTestRunMatrix() {
+        return new TestRunMatrixPanel(this::openFileInEditor);
+    }
+
     void openFileInEditor(Path file, int lineNumber) {
         if (file == null || !Files.isRegularFile(file) || codeEditorInput == null) {
             return;
