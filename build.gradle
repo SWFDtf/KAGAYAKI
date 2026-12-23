@@ -851,7 +851,8 @@ signing {
 
 tasks.withType(PublishToMavenRepository).configureEach {
     doFirst {
-        if (!isSnapshot && !System.getenv('SIGNING_KEY')) {
+        // Nur Maven Central verlangt Signaturen, GitHub Packages nicht.
+        if (repository.name == 'central' && !isSnapshot && !System.getenv('SIGNING_KEY')) {
             throw new GradleException('Feste Versionen brauchen SIGNING_KEY und SIGNING_PASSWORD.')
         }
     }
