@@ -877,17 +877,6 @@ public class RichCodeTextArea extends UiNode {
         this.keyInterceptor = interceptor;
     }
 
-    /**
-     * Liefert den Zeichenindex an einem Punkt (dieselbe Zuordnung wie beim Mausklick).
-     *
-     * @param lx x-Koordinate
-     * @param ly y-Koordinate
-     * @return Zeichenindex
-     */
-    public int offsetAtPoint(float lx, float ly) {
-        return offsetAt(lx, ly);
-    }
-
     @Override
     protected boolean onCharTyped(char ch) {
         if (isFocused() && keyInterceptor != null && keyInterceptor.charTyped(ch)) {

@@ -19,6 +19,13 @@ Nicht-interaktive Git-CLI-Steuerung für das KAGAYAKI-Projekt und Studio-Automat
 | `GitDiffViewer` (+ `Source`, `SourceKind`, `RowKind`, `Range`, `DiffRow`, `Item`, `ItemKind`, `UnifiedKind`, `UnifiedLine`, `DiffModel`) | `final class` / `record`s / `enum`s | P1-Welle 56 (`#1237`): Side-by-Side- und Unified-Diff für Arbeitsbaum, Index und Commits; Wort-Highlighting innerhalb von Zeilen, einklappbare Kontextblöcke (`CONTEXT_LINES = 3`), asynchron per `compareAsync(Executor, …)`; Myers nach Abschneiden von Präfix/Suffix. Beleg: `GitDiffViewerTest`. |
 | `GitSyntaxHighlighter` (+ `Language`, `TokenType`, `Token`) | `final class` / `enum`s / `record` | P1-Welle 56 (`#1237`): zustandsbehaftetes Token-Highlighting (Schlüsselwörter, Strings, Kommentare inkl. Blockkommentare, Zahlen) für Java/vJava/GLSL und JSON. |
 | `GitHunkStager` (+ `Area`, `LineKind`, `HunkLine`, `Hunk`) | `final class` / `enum`s / `record`s | P1-Welle 56 (`#1238`): Hunk- und Zeilen-Staging direkt im Index (`stageHunk`/`stageLines`, `unstageHunk`/`unstageLines`, `discardHunk`/`discardLines`); Hunks aus `unstagedHunks`/`stagedHunks`, veraltete Hunks werden per Hash abgelehnt. Beleg: `GitHunkStagerTest`. |
+| `CommitMessageValidator` | `final class` | Conventional-Commits-Prüfung mit Bereichsvorschlägen aus geänderten Pfaden (`#1395`). |
+| `GitBisector` (+ `Result`)` | `final class` / `record` | Binäre Suche nach dem ersten fehlerhaften Commit einer linearen Historie (`#1368`). |
+| `GitBlame` (+ `BlameLine`)` | `final class` / `record` | Zeilenweise Herkunft einer Datei entlang der First-Parent-Kette, auch asynchron (`#1272`). |
+| `GitBranchComparison` (+ `Divergence`, `MergePreview`)` | `final class` / `record`s | Ahead/Behind und rein lesender Trockenlauf-Merge (`#1277`). |
+| `GitGraphLayout` (+ `Commit`, `Row`)` | `final class` / `record`s | Topologische Reihenfolge und Spurzuordnung des Commit-Graphen (`#1273`). |
+| `GitReviewNotes` (+ `ReviewThread`)` | `final class` / `record` | Review-Threads im Notes-Ref `refs/notes/kagreview` (`#1337`). |
+| `GitStagingGuard` (+ `Reason`, `Finding`)` | `final class` / `enum` / `record` | Wächter gegen Stagen von Build-Ausgaben, `.trash/` und großen Binärdateien (`#1304`). |
 
 ## Öffentliche API-Signaturen
 
