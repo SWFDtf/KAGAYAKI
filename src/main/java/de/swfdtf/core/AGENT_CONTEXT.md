@@ -232,6 +232,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `RenderSortKey` | `final class` | Kapitel 4, `#1751` (VOLL): 64-Bit-Sortierschlüssel; opak = Layer/Shader/Material/Tiefe vorn-hinten, transparent = Layer/Tiefe hinten-vorn/Shader/Material. |
 | `RadixSorter` | `final class` | Kapitel 4, `#1751` (VOLL): stabiler LSD-Radix-Sort unsigniert über 8 Byte-Pässe mit Nutzlast; konstante Pässe werden übersprungen, Puffer vorallokiert. Beleg: `RadixSorterTest`. |
 | `LightmapBakeCoordinator` | `final class` | Kapitel 4, `#1754` (TEILWEISE): progressiver Lightmap-Bake im Hintergrund-Thread über `PathTracedLightmapBaker.accumulate` in Blöcken, Abbruch, bitgleich zum Einzeldurchlauf. UV2-Packung (`tools.LightmapUvGenerator`, #4644) nicht verdrahtet (Architekturregel core→tools). Beleg: `LightmapBakeCoordinatorTest`. |
+| `DynamicBufferRing` (+ `Backend`) | `final class` / `interface` | Kapitel 4, `#1753` (TEILWEISE): dreifacher Ring mit Fences; statt Warten wird verwaist (`orphanCount`). Kein persistent-gemappter Pfad (GL 4.1 ohne `glBufferStorage`). Belege: `DynamicBufferRingTest` (Fake-GPU) und `DynamicBufferRingGpuTest` (GL, 600 Frames, 0 `GL_WAIT_FAILED`). |
 
 ## Öffentliche API-Signaturen
 
