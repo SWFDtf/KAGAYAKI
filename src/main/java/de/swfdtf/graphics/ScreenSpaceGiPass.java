@@ -7,7 +7,8 @@ import org.lwjgl.opengl.GL30;
 /**
  * Stochastisches Screen-Space-GI mit zeitlichem und räumlichem Entrauschen ({@code #1715}).
  *
- * <p>In Viertelauflösung wird je Pixel und Frame ein kosinusgewichteter Strahl (bis 3 m) gegen den G-Buffer marschiert; der
+ * <p>In Viertelauflösung wird je Pixel und Frame ein kosinusgewichteter Strahl (bis 3 m) gegen den G-Buffer
+ * marschiert; der
  * Treffer liefert dessen beleuchtete Farbe. Die Schätzung wird mit dem reprojizierten Verlauf gemittelt
  * (Verwerfen bei Tiefensprung) und in voller Auflösung kantenerhaltend hochgerechnet. Ergebnis: indirektes Licht
  * {@code E/π} (vor Multiplikation mit der Albedo). Verlangt einen aktuellen GL-Kontext.</p>
