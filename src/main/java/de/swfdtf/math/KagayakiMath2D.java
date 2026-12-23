@@ -325,6 +325,31 @@ public final class KagayakiMath2D {
         }
 
         /**
+         * Sphärische lineare Interpolation (SLERP) auf dem Einheitskreis, Kürzestweg ({@code #1099}).
+         *
+         * @param p Start
+         * @param q Ende
+         * @param t Parameter
+         * @return {@code this}
+         */
+        public Rotor2D slerp(Rotor2D p, Rotor2D q, double t) {
+            double sign = p.s * q.s + p.b * q.b < 0.0 ? -1.0 : 1.0;
+            double qs = q.s * sign;
+            double qb = q.b * sign;
+            double cosTheta = Math.min(1.0, Math.abs(p.s * qs + p.b * qb));
+            double theta = Math.acos(cosTheta);
+            if (theta < 1e-6) {
+                return nlerp(p, q, t);
+            }
+            double sinTheta = Math.sin(theta);
+            double w0 = Math.sin((1.0 - t) * theta) / sinTheta;
+            double w1 = Math.sin(t * theta) / sinTheta;
+            s = w0 * p.s + w1 * qs;
+            b = w0 * p.b + w1 * qb;
+            return this;
+        }
+
+        /**
          * Integriert eine Winkelgeschwindigkeit: {@code this = rot(omega·dt) * this}, danach renormiert.
          *
          * @param omega Winkelgeschwindigkeit (rad/s)
