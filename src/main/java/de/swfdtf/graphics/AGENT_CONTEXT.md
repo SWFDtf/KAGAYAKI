@@ -341,6 +341,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TetherConstraint2D` | `final class` | Seilkopplung mit Maximalabstand und Impulsverteilung nach Masse (`#1186`, CPU). |
 | `FramebufferProbe` | `final class` | `#1381`/`#1399`: Luminanz-Histogramm (Gewichte 54/183/19), RGB-Parade und Pipetten-Abtastung mit Retina-Skalierung auf top-down RGBA8. Nur Framebuffer-Readback belegt, keine Scope-Anzeige. |
 | `CompositionGuides` (+ `Options`) | `final class` / `record` | `#1397`: nicht-destruktive Drittelregel und Seitenverhältnis-Maske auf einer Puffer-Kopie; keine goldene Spirale, kein Pixelraster. |
+| `TiledMeshSprite` | `final class` | Kapitel 3 (`#1487`): 9-Slice als ein Mesh; Ränder mit konstanter Texeldichte gekachelt, Inneres gestreckt. |
+| `SquashStretchNode` | `final class` | Kapitel 3 (`#1488`): flächenerhaltende 2x2-Matrix entlang eines beliebigen Bewegungsvektors. |
+| `PerspectiveQuad2D` (+ `GlRenderer`) | `final class` | Kapitel 3 (`#1489`): gekippte Karte mit homogener `q`-Koordinate. |
+| `SpritePolygonPacker` | `final class` | Kapitel 3 (`#1491`): konvexe Hülle bzw. konkaves Streifen-Mesh gegen Overdraw. |
+| `PixelPerfectCamera` | `final class` | Kapitel 3 (`#1492`): ganzzahliger Zoom und Rasterung auf Viewport-Pixel. |
+| `CleanPixelRotate` | `final class` | Kapitel 3 (`#1493`): Drehung per Shader mit geschlossener 1-px-Kontur (Konturfarbe als Parameter). |
+| `DualKawaseBlurPass` | `final class` | Kapitel 3 (`#1494`): Dual-Filter-Blur über 1/4–1/16, optional Tiefenunschärfe. |
+| `AnamorphicFlarePass` | `final class` | Kapitel 3 (`#1495`): horizontale, getönte Lichtstreifen über Breiten-Mips. |
+| `HexagonBokehPass` | `final class` | Kapitel 3 (`#1496`): Sechseck-/Kreis-Bokeh, sammelt jedes Texel der Öffnung. |
+| `TemporalBlueNoisePass` | `final class` | Kapitel 3 (`#1497`): 64x64x16-Blue-Noise-Dithering mit Golden-Ratio-Versatz. |
+| `PostFxProfileBlender` | `final class` | Kapitel 3 (`#1498`): blendet Uniforms und LUT-Gewichte zweier Composer-Graphen. |
+| `ShaderCompareOverlay` | `final class` | Kapitel 3 (`#1499`): A/B-Trennregler; noch nicht in den Studio-Viewport eingebaut. |
+| `IndexedPaletteSprite` | `final class` | Kapitel 3 (`#1500`): Index- plus Palettentextur, ein Draw-Call. |
 
 ## Öffentliche API-Signaturen
 

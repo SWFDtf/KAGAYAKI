@@ -181,7 +181,8 @@ class Ch03MeshBokehNoiseGpuTest {
     @Test
     @Timeout(value = 120, unit = TimeUnit.SECONDS)
     void ditherResidualSpectrumIsHighPassWithoutPeaks() {
-        try (GlTestContext gl = GlTestContext.create(64, 64); TemporalBlueNoisePass pass = new TemporalBlueNoisePass()) {
+        try (GlTestContext gl = GlTestContext.create(64, 64);
+             TemporalBlueNoisePass pass = new TemporalBlueNoisePass()) {
             int target = GlPassSupport.texture(GL30.GL_RGBA32F, S, S, GL11.GL_RGBA, null);
             int fbo = GlPassSupport.framebuffer(target, S, S);
             float[] mean = new float[S * S];
