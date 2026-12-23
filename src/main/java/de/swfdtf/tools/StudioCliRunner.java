@@ -66,7 +66,7 @@ public final class StudioCliRunner {
             return DiagnosticCatalog.runCli(args, out, err);
         }
         if (args == null || args.length < 2) {
-            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report"
+            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report|perf-budget"
                     + "|story-lint> <projectDir> [outputPath]");
             return 2;
         }
@@ -81,6 +81,7 @@ public final class StudioCliRunner {
                 case "release-check" -> runReleaseCheck(projectDir, out, err);
                 case "html-report" -> runHtmlReport(projectDir, args, out, err);
                 case "story-lint" -> runStoryLint(projectDir, out);
+                case "perf-budget" -> PlaythroughBudgetCheck.run(projectDir, out, err);
                 case "mod-sdk" -> runModSdk(projectDir, args, out, err);
                 case "port" -> PortCli.run(projectDir, Arrays.copyOfRange(args, 2, args.length), out, err);
                 default -> {
