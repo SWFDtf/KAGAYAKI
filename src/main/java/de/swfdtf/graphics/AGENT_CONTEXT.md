@@ -260,6 +260,20 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `SyncMarkerTrack` (+ `Marker`, `Group`) | `final class` | P1-Welle 32 (`#4829`): Fußkontakt-Marker und Sync-Gruppe mit gemeinsamer Markerphase. |
 | `InertialBlender` | `final class` | P1-Welle 32 (`#4830`): Inertialisierungs-Übergänge mit quintischem Abklingen der Pose-Differenz. |
 | `RootMotionExtractor` (+ `Delta`, `Target`) | `final class` | P1-Welle 32 (`#4831`): Root-Translation und Yaw extrahieren, anwenden und aus der Pose entfernen. |
+| `AdaptiveIntegrator` | `final class` | Kapitel 1 (`#1143`): Verlet / semi-implizites Euler / RK4, Auswahl je Kraftfeld. |
+| `PixelSnapMotion` | `final class` | Kapitel 1 (`#1144`): ganzzahliger Subpixel-Akkumulator mit gerasterter Renderposition. |
+| `AeroMotion2D` | `final class` | Kapitel 1 (`#1147`): Auftrieb, Strömungsabriss, Magnus, laminarer Widerstand (Y nach unten). |
+| `ThetaStarPathfinder2D` | `final class` | Kapitel 1 (`#1139`): Theta* und Lazy-Theta* auf `GridMap`. |
+| `TacticalInfluenceMap2D` | `final class` | Kapitel 1 (`#1142`): Sichtkegel, Gefahrenradius, Wanddeckung, nächste verdeckte Kachel. |
+| `OrcaCrowd2D` | `final class` | Kapitel 1 (`#1138`): ORCA-Halbebenen mit linearem Programm. |
+| `OffMeshLink2D` | `record` | Kapitel 1 (`#1141`): gerichtete NavMesh-Spezialkante mit Bewegungs-State. |
+| `OffMeshNavigator2D` | `final class` | Kapitel 1 (`#1141`): Routenplanung über `NavMesh2D` plus Links, Wegfolger. |
+| `HierarchicalPathfinder2D` | `final class` | Kapitel 1 (`#1140`): HPA* über Cluster-Portale. |
+| `DampedLeastSquaresIk2D` | `final class` | Kapitel 1 (`#1135`): DLS-IK für verzweigte `Skeleton2D`-Rigs. |
+| `FootPlanting2D` | `final class` | Kapitel 1 (`#1136`): Zwei-/Vierbeiner-Schritte mit Sohlen-Bodenanpassung. |
+| `Ragdoll2D` | `final class` | Kapitel 1 (`#1137`): Starrkörper-Gliedmaßen, Limits, Motoren, reißende Gelenke. |
+| `RootMotion2D` | `final class` | Kapitel 1 (`#1145`): 2D-Root-Kurven und Gleiten an `SolidWorld2D`. |
+| `MotionWarp2D` | `final class` | Kapitel 1 (`#1146`): Root-Motion auf beweglichen Anker verformen. |
 | `AnimLayerStack` (+ `Mode`) | `final class` | P1-Welle 32 (`#4832`): Override- und additive Animationsebenen mit Bone-Masken. |
 | `TextureCompressionPreset` (+ `TargetPlatform`, `Format`) | `enum` | P1-Welle 33 (`#5639`): UI verlustfrei (RGBA8), Hintergrund BC7/ASTC 6×6, Sprite BC7/ASTC 4×4 je Zielplattform. |
 | `TextureImporter` (+ `ImportedTexture`) | `final class` | P1-Welle 33 (`#5639`): Import nach Preset zu KTX2 mit Mip-Kette; Format und Bytes im Import-Log (`EngineLogger`, Kategorie `TextureImport`). `CompressedTextureLoader.writeKtx2` kann seither mehrere Level und andere `VkFormat`s. |
@@ -2272,3 +2286,20 @@ public final class AnimLayerStack { public enum Mode { OVERRIDE, ADDITIVE } publ
 Hinweise: Kein Vulkan/Compute — `IndirectCountSubmitter` ist gegen eine headless Referenz gebaut; `GlInstancedBucketBackend` (GL 4.1) zeichnet je Bucket
 ein instanziertes Draw mit Culling im Vertex-Shader (`IndirectCountSubmitterGpuTest`). Layer-Masken wirken auf lokale Bone-Transformationen.
 Root-Motion koppelt über `RootMotionExtractor.Target` an Controller/Physik (keine Abhängigkeit `graphics` → `physics`).
+
+### Kapitel 1: Bewegung, IK und Navigation (`#1135`–`#1147`)
+```java
+AdaptiveIntegrator.select(boolean damped, double omega, double dt); static void step(Method m, State s, Acceleration a, double dt)
+new PixelSnapMotion(int tickRate); tick(double vx, double vy); long pixelX(), pixelY()
+static AeroMotion2D.Force force(Profile p, double vx, double vy, double pitch, double spin)
+static List<GridCell> ThetaStarPathfinder2D.findPath(GridMap g, GridCell start, GridCell goal, boolean lazy)
+new TacticalInfluenceMap2D(GridMap g); addThreat(Threat t); Optional<GridCell> findCover(GridCell from)
+new OrcaCrowd2D(double radius, double maxSpeed, double timeHorizon); add(x, y, goalX, goalY); step(double dt)
+new OffMeshNavigator2D(NavMesh2D mesh); addLink(OffMeshLink2D l); List<Waypoint> plan(sx, sy, gx, gy)
+new HierarchicalPathfinder2D(GridMap g, int clusterSize); Route find(GridCell s, GridCell t); List<GridCell> refine(a, b)
+new DampedLeastSquaresIk2D(Skeleton2D s, double damping, double maxError, double maxStep); setTarget(bone, x, y); solve(n)
+new FootPlanting2D(double[] ground, List<Leg> legs, stride, stepHeight, duty); List<Pose> update(bodyX, bodyY)
+static Ragdoll2D activate(Skeleton2D previous, Skeleton2D current, dt, massPerLength); step(dt); applyTo(sk, blendTime)
+new RootMotion2D(double[]... keys); Delta extract(from, to); static Body slide(SolidWorld2D w, Body b, dx, dy)
+new MotionWarp2D(RootMotion2D m, double start, double end); Delta advance(Delta pose, from, to, Delta anchor)
+```
