@@ -1,10 +1,9 @@
 package de.swfdtf.graphics;
 
 import de.swfdtf.math.Vec3;
+import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;

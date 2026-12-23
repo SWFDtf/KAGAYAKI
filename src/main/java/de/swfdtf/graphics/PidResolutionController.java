@@ -46,7 +46,7 @@ public final class PidResolutionController {
         return scale();
     }
 
-    /** @return Skalierung je Achse */
+    /** {@return Skalierung je Achse} */
     public double scale() {
         return Math.sqrt(area);
     }

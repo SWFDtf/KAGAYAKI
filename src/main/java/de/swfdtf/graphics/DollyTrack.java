@@ -74,7 +74,7 @@ public final class DollyTrack {
         }
     }
 
-    /** @return Gesamtlänge */
+    /** {@return Gesamtlänge} */
     public double length() {
         return spline.length();
     }

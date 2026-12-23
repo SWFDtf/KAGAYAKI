@@ -85,12 +85,12 @@ public final class FootprintTrail {
         return Math.max(0, Math.min(byTime, bySnow));
     }
 
-    /** @return Zahl belegter Pufferplätze, nie größer als {@link #capacity()} */
+    /** {@return Zahl belegter Pufferplätze, nie größer als capacity()} */
     public int size() {
         return count;
     }
 
-    /** @return Puffergröße */
+    /** {@return Puffergröße} */
     public int capacity() {
         return ring.length;
     }

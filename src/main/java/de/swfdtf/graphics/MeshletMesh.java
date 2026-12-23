@@ -164,12 +164,12 @@ public final class MeshletMesh {
         return new Vec3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
     }
 
-    /** @return Dreiecksindizes, nach Meshlets gruppiert */
+    /** {@return Dreiecksindizes, nach Meshlets gruppiert} */
     public int[] indices() {
         return indices.clone();
     }
 
-    /** @return Meshlets */
+    /** {@return Meshlets} */
     public List<Meshlet> meshlets() {
         return meshlets;
     }

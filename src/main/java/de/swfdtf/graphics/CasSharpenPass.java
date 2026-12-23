@@ -32,6 +32,10 @@ public final class CasSharpenPass implements AutoCloseable {
 
     private final FullscreenProgram pass = new FullscreenProgram(FRAGMENT);
 
+    /** Übersetzt den Shader; braucht einen aktiven GL-Kontext. */
+    public CasSharpenPass() {
+    }
+
     /**
      * Skaliert und schärft.
      *

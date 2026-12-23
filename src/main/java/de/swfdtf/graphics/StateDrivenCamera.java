@@ -73,7 +73,7 @@ public final class StateDrivenCamera {
         return output;
     }
 
-    /** @return aktive Kamera oder {@code null} */
+    /** {@return aktive Kamera oder {@code null}} */
     public VirtualCamera activeCamera() {
         return active == null ? null : active.camera;
     }

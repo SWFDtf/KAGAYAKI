@@ -59,7 +59,7 @@ public final class RibbonTrail3D {
         }
     }
 
-    /** @return Anzahl gespeicherter Punkte */
+    /** {@return Anzahl gespeicherter Punkte} */
     public int size() {
         return history.size();
     }

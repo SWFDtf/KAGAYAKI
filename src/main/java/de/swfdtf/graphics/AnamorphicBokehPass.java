@@ -38,6 +38,10 @@ public final class AnamorphicBokehPass implements AutoCloseable {
 
     private final FullscreenProgram pass = new FullscreenProgram(FRAGMENT);
 
+    /** Übersetzt den Shader; braucht einen aktiven GL-Kontext. */
+    public AnamorphicBokehPass() {
+    }
+
     /**
      * Rendert die Unschärfe.
      *

@@ -53,7 +53,8 @@ public final class GrassFieldPass implements AutoCloseable {
             in vec3 vWorld;
             out vec4 fragColor;
             void main() {
-                fragColor = vec4(mix(vec3(0.08, 0.3, 0.05), vec3(0.4, 0.75, 0.2), clamp(vWorld.y * 2.0, 0.0, 1.0)), 1.0);
+                float h = clamp(vWorld.y * 2.0, 0.0, 1.0);
+                fragColor = vec4(mix(vec3(0.08, 0.3, 0.05), vec3(0.4, 0.75, 0.2), h), 1.0);
             }
             """;
 

@@ -111,6 +111,7 @@ public final class VertexBaker {
         }
         record Side(Vec3 normal, Vec3 opposite) {
         }
+
         Map<Long, Side> open = new HashMap<>();
         double[] convex = new double[ids.size()];
         double[] concave = new double[ids.size()];

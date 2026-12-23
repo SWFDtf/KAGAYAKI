@@ -88,17 +88,17 @@ public final class GrassBendMap {
         return new float[] {bend[o], bend[o + 1]};
     }
 
-    /** @return Zellen je Kante */
+    /** {@return Zellen je Kante} */
     public int resolution() {
         return resolution;
     }
 
-    /** @return Kantenlänge */
+    /** {@return Kantenlänge} */
     public double size() {
         return size;
     }
 
-    /** @return Rohdaten (x, z je Zelle) für die Textur, nicht verändern */
+    /** {@return Rohdaten (x, z je Zelle) für die Textur, nicht verändern} */
     float[] data() {
         return bend;
     }

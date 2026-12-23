@@ -137,22 +137,22 @@ public final class MultiViewRenderer implements AutoCloseable {
         return compiled.passOrder();
     }
 
-    /** @return gemeinsame Farbtextur */
+    /** {@return gemeinsame Farbtextur} */
     public int colorTexture() {
         return color;
     }
 
-    /** @return gemeinsamer Schattenatlas */
+    /** {@return gemeinsamer Schattenatlas} */
     public int shadowAtlas() {
         return shadowAtlas;
     }
 
-    /** @return Framebuffer mit allen Ansichten */
+    /** {@return Framebuffer mit allen Ansichten} */
     public int framebuffer() {
         return sceneFbo;
     }
 
-    /** @return belegter Texturspeicher in Bytes (4 Byte je Texel) */
+    /** {@return belegter Texturspeicher in Bytes (4 Byte je Texel)} */
     public long textureBytes() {
         return 4L * (2L * width * height + (long) shadowSize * shadowSize);
     }

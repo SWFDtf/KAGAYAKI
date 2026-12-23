@@ -118,7 +118,7 @@ public final class ClothCape3D {
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    /** @return Anzahl der Vertices */
+    /** {@return Anzahl der Vertices} */
     public int vertexCount() {
         return columns * rows;
     }

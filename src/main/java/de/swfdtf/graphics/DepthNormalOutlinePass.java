@@ -47,6 +47,10 @@ public final class DepthNormalOutlinePass implements AutoCloseable {
 
     private final FullscreenProgram pass = new FullscreenProgram(FRAGMENT);
 
+    /** Übersetzt den Shader; braucht einen aktiven GL-Kontext. */
+    public DepthNormalOutlinePass() {
+    }
+
     /**
      * Zeichnet die Linien über das Farbbild.
      *

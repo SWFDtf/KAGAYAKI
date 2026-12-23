@@ -2,12 +2,11 @@ package de.swfdtf.graphics;
 
 import de.swfdtf.core.JobSystem;
 import de.swfdtf.math.Vec3;
+import org.junit.jupiter.api.Test;
 
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.List;
-
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;

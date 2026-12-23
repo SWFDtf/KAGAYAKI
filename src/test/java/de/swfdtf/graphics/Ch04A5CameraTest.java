@@ -2,11 +2,10 @@ package de.swfdtf.graphics;
 
 import de.swfdtf.math.Quat;
 import de.swfdtf.math.Vec3;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
