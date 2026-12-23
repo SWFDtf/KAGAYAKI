@@ -451,6 +451,8 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `GaussianSplat2D` | `final class` | Anisotrope 2D-Gauß-Splats mit Gewicht, Tiefensortierung und Over-Komposition (`#1609`, ohne GPU-Renderer). |
 | `BrushStrokePainter` | `final class` | Weltverankerte Strichmaske aus einer SDF, Feld nur von Weltkoordinaten abhängig (`#1619`, CPU). |
 | `VrsFocusPass` | `final class` | 2x2-Grobblock-Maske außerhalb der Fokuszone für Variable-Rate-Shading (`#1614`, ohne VRS-Hardware). |
+| `SphericalHarmonicsL2` (+ `SkyFunction`) | `final class` | CPU-Projektion der Himmelsstrahlung auf 9 SH-Koeffizienten je RGB-Kanal, Irradianz über Lambert-Faltung (`#1809`, teilweise: keine GPU-Zeitmessung, keine Architektur-Beleuchtung). |
+| `RelightOptimizer` (+ `Result`) | `final class` / `record` | Gradientenabstieg für Lichtintensitäten gegen ein Zielbild, relativer Farbfehler < 5 % in höchstens 200 Schritten (`#1815`, teilweise: Lichtpositionen und Probe-Gewichte nicht optimiert). |
 
 ## Öffentliche API-Signaturen
 
@@ -2533,3 +2535,11 @@ public final class VrsFocusPass { public static final int COARSE_BLOCK = 2; publ
 ```
 Hinweise: Alle Typen sind reine CPU-Logik ohne GPU-Abhängigkeit. `TemporalGiCache`, `DiffShaderOptimizer`, `AdaptiveFallbackGraph` sind Modelle der
 Akzeptanzkriterien und noch nicht in `RadianceCascadesGI` beziehungsweise den Post-FX-Pfad verdrahtet. `GaussianSplat2D` hat keine Zeitmessung für 120 FPS.
+
+### Roadmap-Ziele Graphics-Paket Kapitel 4, Agent A9 (#1809, #1815)
+
+```java
+public final class SphericalHarmonicsL2 { public static final int COEFFICIENTS = 9; public static SphericalHarmonicsL2 project(SkyFunction sky, int samples); public double[] irradiance(double nx, double ny, double nz); public interface SkyFunction { void radiance(double x, double y, double z, double[] rgbOut); } }
+public final class RelightOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_RELATIVE_ERROR = 0.05; public RelightOptimizer(double[][] basis, double[] target, double[] initialIntensities, double learningRate); public static double[][] basisFor(double[][] points, double[][] normals, double[][] lights); public static double safeLearningRate(double[][] basis); public double relativeError(); public Result optimize(); public record Result(double[] intensities, double relativeError, int iterations, boolean converged) {} }
+```
+Hinweise: Beide Typen sind reine CPU-Logik ohne GPU-Anbindung. `RelightOptimizer` nutzt Lambert mit quadratischem Abstandsabfall und vorberechnete Basiswerte.
