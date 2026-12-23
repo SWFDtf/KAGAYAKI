@@ -245,6 +245,12 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | `QuestJournalViewModel` | `final class` | Reaktives Journal über `QuestJournal`-Ereignisse: `quests(Category)`, `togglePin`, `addChangeListener`; Log pro Phase (neueste zuerst), Ziel-Häkchen. Vor `start` erzeugen. |
 | `QuestJournalViewModel.Category` / `QuestView` / `PhaseView` / `ObjectiveView` | `enum` / `record` | Kategorie und Momentaufnahmen. |
 | `QuestJournalPanel` | `final class` | `VBox`-Widget zum ViewModel (Pin-Knöpfe, Log, Checkboxen); noch nicht in Studio/Spiel eingebunden. |
+| `AdaptiveToolSuggester` | `final class` | `#1417`: lokales Zählmodell für Aktionsübergänge mit deterministischer Gleichstandsauflösung; ohne Telemetrie, nicht in der Studio-Oberfläche verdrahtet. |
+| `ContextRadialMenu` | `final class` | `#1370`: 8-Sektoren-Radialmenü per Rechtsklick-Geste (Öffnen am Zeiger, Richtung bewegen, Loslassen feuert die Aktion). |
+| `RadialPinLayout` | `final class` | `#1370`: speichert Toolbar-Pins und Sektor-Profile je Kontext, nur für bekannte Befehle; keine Studio-Toolbar-Verdrahtung. |
+| `ProjectScratchpad` | `final class` | `#1389`: `.kagayaki/scratch.md` laden/speichern und `@label`/`#asset` an einer Klickposition gegen den `ProjectSymbolIndex` auflösen. |
+| `ReadingModeController` (+ `Typeface`) | `final class` / `enum` | `#1372`: reiner Ansichtsmodus (Umbruch, gedämpfte Kontrollfluss-Wörter); Text, Caret und Zeilen bleiben unverändert. Schriftprofil nur gewählt, nicht gerendert. |
+| `ReferenceOverlayNode` | `class` | `#1376`: schwebendes Referenz-Overlay mit Click-Through-Schalter und Deckkraft; ohne Bildanzeige. |
 
 ## Öffentliche API-Signaturen
 

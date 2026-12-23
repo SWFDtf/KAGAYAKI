@@ -4,11 +4,12 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Analysen auf top-down RGBA8-Puffern eines Framebuffers: Luminanz-Histogramm, RGB-Parade und Pipetten-Abtastung
- * ({@code #1381}, {@code #1399}).
+ * Analysen auf top-down RGBA8-Puffern eines Framebuffers: Luminanz-Histogramm, RGB-Parade
+ * und Pipetten-Abtastung ({@code #1381}, {@code #1399}).
  *
  * <p>Die Luminanz nutzt ganzzahlige Gewichte {@code 54 / 183 / 19}, die sich exakt zu {@code 256} summieren. Ein
- * vollweißer Pixel ergibt daher exakt den Wert {@code 255}, also Luminanz {@code 1.0} im rechten Randbereich des Histogramms.</p>
+ * vollweißer Pixel ergibt daher exakt den Wert {@code 255}, also Luminanz {@code 1.0} im rechten
+ * Randbereich des Histogramms.</p>
  */
 public final class FramebufferProbe {
 

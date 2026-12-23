@@ -39,6 +39,11 @@ public final class ReadingModeController {
     private List<RichCodeTextArea.Span> savedSpans = List.of();
     private boolean savedWrap;
 
+    /** Erzeugt einen ausgeschalteten Lesemodus mit Serifenprofil. */
+    public ReadingModeController() {
+        // Standardzustand: ausgeschaltet, Serifenprofil.
+    }
+
     /**
      * Liefert, ob der Lesemodus aktiv ist.
      *

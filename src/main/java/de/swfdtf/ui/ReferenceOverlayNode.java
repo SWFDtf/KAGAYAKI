@@ -11,6 +11,11 @@ public class ReferenceOverlayNode extends UiNode {
 
     private boolean clickThrough;
 
+    /** Erzeugt ein Overlay ohne Click-Through. */
+    public ReferenceOverlayNode() {
+        // Standardzustand: Overlay fängt Klicks ab.
+    }
+
     /**
      * Liefert, ob Mausklicks durch das Overlay hindurchgehen.
      *

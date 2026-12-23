@@ -20,6 +20,11 @@ public final class AdaptiveToolSuggester {
     private final Map<String, Map<String, Integer>> transitions = new LinkedHashMap<>();
     private String previous;
 
+    /** Erzeugt ein leeres Modell ohne gelernte Übergänge. */
+    public AdaptiveToolSuggester() {
+        // Standardzustand: keine Übergänge, keine vorherige Aktion.
+    }
+
     /**
      * Registriert den Übergang von der zuletzt beobachteten Aktion zu {@code action}.
      *

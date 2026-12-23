@@ -220,6 +220,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `FramePacer` | `final class` | K-13 (`#5539`, teilweise): plant Frame-Start und Swap aus gemessenen Präsentationszeiten; nur gegen simuliertes 120-Hz-Display belegt. |
 | `PipelineStateCache` (+ `Description`) | `final class` / `record` | K-13 (`#5516`, teilweise): persistiert Pipeline-Beschreibungen je Gerät und wärmt sie beim Laden vor. |
 | `PropertyShrinker` | `final class` | `#1163`: `shrinkList(failing, holds)` entfernt Elemente, solange die Eigenschaft verletzt bleibt (lokal minimales Gegenbeispiel). |
+| `PrivacyFilter` | `final class` | `#1385`: maskiert Home-Pfade (`<workspace>`), Geheimwerte und `@spoiler`-Labels; wird über `EngineLogger.setMessageFilter` und `GlfwWindow.setTitleFilter` verdrahtet. Der Studio-Schalter fehlt noch. |
 
 ## Öffentliche API-Signaturen
 
