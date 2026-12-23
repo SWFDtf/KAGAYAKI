@@ -72,6 +72,22 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `SymbolicExpr` | `sealed interface` | Unveränderlicher Ausdrucksbaum mit Vereinfachung, Ableitung und Auswertung (`#1217`); ohne JVM-Bytecode-Erzeugung. |
 | `Interval2D` | `final class` | Intervall-Arithmetik, konservative Bézier-Hülle über Parameterintervallen (`records Interval`, `Box`, `#1218`). |
 | `FastMarchingDistance` | `final class` | Fast-Marching-Eikonal-Löser erster Ordnung auf dem 2D-Raster (`#1219`). |
+| `OkLabColorSpace` | `final class` | OKLab/OKLCH-Umrechnung über linearisiertes sRGB, Mischung im OKLab-Raum (`#1584`). |
+| `CubicBezierLut` | `final class` | 256-Stufen-Tabelle für kubische Bézier-Timing-Kurven mit exakter Newton-Referenz (`#1582`). |
+| `ObbCuller2D` | `final class` | Separating-Axis-Culling konvexer Polygone und rotierter Sprites gegen ein Kamera-Rechteck (`#1555`). |
+| `VisibilityMesh2D` | `final class` | Sichtbarkeitsfächer aus Lichtquelle und Liniensegment-Wänden per Winkelsweep (`#1534`, `O(N²)`). |
+| `CurveSubdivider2D` | `final class` | Kurvenvariante der Catmull-Clark-Verfeinerung für geschlossene 2D-Polygone (`#1535`). |
+| `SdfAtlasBaker` | `final class` | Backt Alpha-Masken in 8-Bit-Signed-Distance-Kacheln und Atlanten über `JumpFloodSDF2D` (`#1467`). |
+| `MortonSpatialHash` | `final class` | 16-Bit-Morton-Kodierung (exakt umkehrbar) und Sortierung nach Z-Order (`#1509`). |
+| `QuasiRandom2D` | `final class` | Halton-/Sobol-Serien und Stern-Diskrepanz-Schätzung über `LowDiscrepancy2D` (`#1585`). |
+| `BlueNoiseScatter2D` | `final class` | Streuen mit konstantem Mindestabstand über `PoissonDiscSampler` (`#1536`). |
+| `SplineCameraPath` | `final class` | Kamerapfad auf zentripetalem Spline mit konstanter Bogenlängen-Geschwindigkeit und Zoom (`#1596`). |
+| `DeformedAabbSolver` | `final class` | Konservative AABB für Gitter- und Knochendeformation (`#1601`). |
+| `SimdTransform2D` | `final class` | Skalare Batch-Transformation von Sprites mit AABB-Bounds; ohne Vector API (`#1511`, teilweise). |
+| `CageDeformer2D` | `final class` | Käfigdeformation über Mittelwert-Koordinaten, keine harmonischen Gewichte (`#1557`, teilweise). |
+| `XpbdSoftBody2D` | `final class` | CPU-XPBD für Stoffgitter mit Abstandsbedingungen; ohne Biege-/Flächen-Constraints und Compute (`#1617`, teilweise). |
+| `ConstrainedDelaunay2D` | `final class` | Bowyer-Watson-Delaunay mit Ruppert-Verfeinerung für einfache Polygone; Garantie bei Eingabewinkeln ≥ 60° (`#1583`). |
+| `ConstrainedDelaunay2D.Mesh` | `record` | Punkte und Dreiecksindizes des Ergebnisses. |
 
 ## Öffentliche API-Signaturen
 
