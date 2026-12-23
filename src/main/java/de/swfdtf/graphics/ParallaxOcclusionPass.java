@@ -81,6 +81,10 @@ public final class ParallaxOcclusionPass implements AutoCloseable {
     private final ShaderProgram program = new ShaderProgram(VERTEX, FRAGMENT);
     private final int vao = GL30.glGenVertexArrays();
 
+    /** Kompiliert den Shader (verlangt einen GL-Kontext). */
+    public ParallaxOcclusionPass() {
+    }
+
     /**
      * Zeichnet das Quad in das gebundene Ziel.
      *

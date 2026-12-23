@@ -192,6 +192,21 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `CubeLut3DPass` (+ `Lut`, `GlPass`) | `final class` | P1-Welle 27 (`#1449`): lädt `.cube`-3D-LUTs (`parse`, `toCube`, `identity`) und wendet sie per Tetrahedral-Interpolation auf dem Residuum `LUT − Gitter` an (Identität = 0 Bit Abweichung auf RGB8/HDR, Werte außerhalb der Domain mit Steigung 1 fortgesetzt); CPU-Referenz `applyRgb8`/`applyHdr`, GPU-Variante als `GL_TEXTURE_3D` (`RGB32F`). |
 | `WboitPass` (+ `Precision`, `Accumulator`, `GlPass`) | `final class` | P1-Welle 27 (`#1450`): Weighted-Blended OIT (McGuire/Bavoil) ohne Sortierung: `ACCUMULATE_GLSL` für transparente Shader, `GlPass` mit Akkumulations-/Reveal-Zielen (`FLOAT32` Standard, `FLOAT16` sparsam) und Auflösung; CPU-Referenz `Accumulator`, Gewicht `weight`. |
 | `HiZPyramid` (+ `Convention`, `GlBuilder`) | `final class` | P1-Welle 27 (`#1628`): Hi-Z-Tiefenpyramide mit konservativem Fernwert (`max` klassisch, `min` unter Reversed-Z) je 2×2-Block, Größen `max(1, w/2)`; CPU-Referenz `build`, GPU-Aufbau als `R32F`-Mip-Kette (`GlBuilder`, ein Pass je Ebene). |
+| `DirectionalSpriteSelector` | `final class` | `#1720`: 8/16-Richtungs-Sprite-Wahl, Wechsel exakt an der Sektorgrenze, Hysterese nur für die Rückkehr. |
+| `PlanarShadowProjector` (+ `HeightFunction`, `Plane`) | `final class` | `#1721`: Polygon-Schatten per Scher-Projektion auf die Terrain-Ebene unter der Figur. |
+| `PixelSnapCamera3D` (+ `Snap`) | `final class` | `#1722`: rastet die orthografische Kamera im View-Space auf das virtuelle Pixel-Gitter. |
+| `MeshSlicer` (+ `Piece`, `Cut`) | `final class` | `#1723`: Ebenenschnitt und Voronoi-Shatter mit wasserdichten Hälften und UV-Deckeln (keine Löcher im Querschnitt). |
+| `VirtualShadowMap` (+ `Page`) | `final class` | `#1716`: Clipmap-Stufenwahl und Seiten-Pool (CPU); rendert selbst keine Schattenseiten. |
+| `SubsurfaceBlurPass` | `final class` | `#1696`: separabler SSSSS-Pass mit Material-Maske (GL). |
+| `LutZoneGrading` (+ `Zone`, `GlPass`) | `final class` | `#1710`: 32³-LUT-Grading (trilinear auf dem Residuum) mit Überblendung je Kamera-Zone. |
+| `DebugVisualizerPass` (+ `Mode`, `Inputs`) | `final class` | `#1711`: Cluster-Heatmap, Cascade-Bänder, Hi-Z-Mip per Uniform; ohne `kagayaki.debug` nicht im Graphen. |
+| `ParallaxOcclusionPass` | `final class` | `#1718`: POM mit Selbstschatten und Silhouette (GL). |
+| `SpecularOcclusion` (+ `Sample`) | `final class` | `#1719`: Bent-Normal-Bake (CPU) und Kegelschnitt-Specular-Occlusion (CPU und GLSL). |
+| `TransmissionPass` (+ `Glass`) | `final class` | `#1717`: Screen-Space-Refraktion nach `KHR_materials_transmission`/`volume` auf Halbauflösungs-Mips. |
+| `DdgiProbeGrid` (+ `Box`) | `final class` | `#1714`: Probe-Gitter mit Oktaeder-Atlanten und Chebyshev-Cutoff; Tracing auf der CPU, Sampling CPU/GLSL. |
+| `LightPropagationVolume` (+ `Vpl`) | `final class` | `#1713`: SH-L1-LPV, Ausbreitung auf der CPU, Auswertung per GLSL. |
+| `ScreenSpaceGiPass` | `final class` | `#1715`: SSGI mit Zeit-/Raumfilter (GL). |
+| `VolumetricCloudPass` (+ `View`) | `final class` | `#1712`: Wolken-Raymarching mit 4×4-Reprojektion und Bodenschattenkarte (GL). |
 | `HiZOcclusionCuller` (+ `Occludee`, `Renderer`, `FrameStats`, `SoftwareRenderer`) | `final class` | P1-Welle 27 (`#1629`): zweiphasiges Hi-Z-Occlusion-Culling — Phase 1 gegen den Vorframe-Hi-Z, Hi-Z-Update, Phase 2 für neu enthüllte Nachzügler; konservativer AABB-Test `isOccluded`, `SoftwareRenderer` als Headless-Referenz auf `ReversedZDepth.DepthBuffer`. |
 | `PcssShadow` (+ `Settings`, `ShadowMap`) | `final class` | P1-Welle 27 (`#1630`): Percentage-Closer Soft Shadows mit Blocker-Search und Poisson-Disk-PCF (128 Taps); Penumbra ∝ Okkluder-Empfänger-Abstand (orthografisch bzw. perspektivisch); CPU-Referenz `shadow` und GLSL-Baustein `glsl`. |
 | `PbrLighting` (+ `Surface`, `Light`) | `final class` | P1-Welle 27 (`#1631`): gemeinsame Cook-Torrance-GGX-Beleuchtung für Forward+ und Deferred-Hybrid (Punktlichter über das Clustergitter), CPU-Referenz `shade` und GLSL-Baustein `GLSL`. |

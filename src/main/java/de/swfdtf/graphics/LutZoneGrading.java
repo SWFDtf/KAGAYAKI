@@ -149,6 +149,10 @@ public final class LutZoneGrading {
         private final FullscreenProgram program = new FullscreenProgram(FRAGMENT);
         private final java.util.Map<CubeLut3DPass.Lut, Integer> textures = new java.util.IdentityHashMap<>();
 
+        /** Kompiliert den Shader (verlangt einen GL-Kontext). */
+        public GlPass() {
+        }
+
         /**
          * Graduiert die Quelle mit dem aktuellen Blendzustand.
          *

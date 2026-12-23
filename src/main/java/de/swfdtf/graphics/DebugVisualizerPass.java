@@ -89,6 +89,10 @@ public final class DebugVisualizerPass implements AutoCloseable {
     private Mode mode = Mode.OFF;
     private int programId;
 
+    /** Kompiliert das Overlay-Programm (verlangt einen GL-Kontext). */
+    public DebugVisualizerPass() {
+    }
+
     /**
      * Ob dieser Lauf ein Debug-Build ist.
      *
