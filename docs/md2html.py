@@ -7,7 +7,6 @@ mirrors the Markdown sources into docs/md/.
 """
 import html
 import re
-import shutil
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent
@@ -268,7 +267,12 @@ def main():
         md = (DOCS / f"{src}.md").read_text(encoding="utf-8")
         _, body = convert(md)
         (DOCS / f"{name}.html").write_text(page(name, title, desc, body), encoding="utf-8")
-        shutil.copyfile(DOCS / f"{src}.md", DOCS / "md" / f"{src}.md")
+        # Die Kopie liegt eine Ebene tiefer: relative Links auf Nachbardateien bekommen "../".
+        siblings = {other for other, *_ in PAGES}
+        mirrored = re.sub(r"\]\((?![a-z]+:|#|\.\./)([^)#\s]+)",
+                          lambda m: m.group(0) if m.group(1).removesuffix(".md") in siblings else "](../" + m.group(1),
+                          md)
+        (DOCS / "md" / f"{src}.md").write_text(mirrored, encoding="utf-8")
         print("wrote", name + ".html")
     add_nav_to_existing()
 

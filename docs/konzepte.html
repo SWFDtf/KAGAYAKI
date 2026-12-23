@@ -75,7 +75,10 @@
 
     <section aria-labelledby="zwei-fenster-titel">
       <h2 id="zwei-fenster-titel">2. Das Zwei-Fenster-Prinzip</h2>
-      <p>KAGAYAKI unterscheidet zwei Betriebsarten:</p>
+      <p>
+        KAGAYAKI unterscheidet zwei Betriebsarten. Standard ist Standalone; das Studio ist zum
+        Debuggen da und startet nur auf Wunsch (<code>runStudio</code> bzw. <code>--studio</code>):
+      </p>
       <ul>
         <li>
           <strong>Studio-Modus (<code>--studio</code>):</strong>
@@ -91,8 +94,17 @@
       </ul>
     </section>
 
+    <section aria-labelledby="bibliothek-titel">
+      <h2 id="bibliothek-titel">3. Engine als Bibliothek</h2>
+      <p>
+        Dein Spiel ist ein eigenes kleines Projekt: Die Engine kommt als eine JAR über Gradle oder
+        Maven dazu, deine Geschichte liegt im Ordner <code>project/</code>. Mehr dazu in
+        <a href="https://github.com/SWFDtf/KAGAYAKI/blob/main/docs/BIBLIOTHEK.md">KAGAYAKI als Bibliothek</a>.
+      </p>
+    </section>
+
     <section aria-labelledby="projektstruktur-titel">
-      <h2 id="projektstruktur-titel">3. Wie ein Projekt aufgebaut ist</h2>
+      <h2 id="projektstruktur-titel">4. Wie ein Projekt aufgebaut ist</h2>
       <p>
         KAGAYAKI findet deine Skripte und Medien automatisch. Du kannst deine Kapitel-Ordner so
         sortieren, wie es für deine Geschichte am besten passt:
@@ -111,7 +123,7 @@
     </section>
 
     <section aria-labelledby="ebenen-titel">
-      <h2 id="ebenen-titel">4. Die Bühne in Schichten</h2>
+      <h2 id="ebenen-titel">5. Die Bühne in Schichten</h2>
       <p>
         Alles, was auf dem Bildschirm erscheint, liegt auf geordneten Ebenen (genannt
         <strong>Z-Order</strong>). So bleibt immer klar, was vorne und was hinten liegt:
@@ -151,7 +163,7 @@
     </section>
 
     <section aria-labelledby="speicher-titel">
-      <h2 id="speicher-titel">5. Zurückspulen, Speichern und Barrierefreiheit</h2>
+      <h2 id="speicher-titel">6. Zurückspulen, Speichern und Barrierefreiheit</h2>
       <p>
         Jeder Schritt in einer Geschichte wird ordentlich protokolliert. Dadurch können Spielerinnen
         und Spieler jederzeit mit dem Mausrad oder der Taste zurückblättern (<strong>Rollback</strong>),

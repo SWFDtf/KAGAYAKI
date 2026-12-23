@@ -12,9 +12,9 @@ Alle Grammatikregeln als Railroad-Diagramme: [grammatik-diagramme.html](grammati
 
 1. [Allgemeine Syntaxregeln](#1-allgemeine-syntaxregeln)
 2. [Top-Level-Deklarationen](#2-top-level-deklarationen)
-   `define` · `default` · `$` · `image` · `layeredimage` · `transform` · `screen` · `translate` · `label` · `config` · `include` · `@->{ }<<`
+   `define` · `default` · `$` · `image` · `layeredimage` · `transform` · `screen` · `translate` · `label` · `config` · `include` · `@->{ }<<` · `theme` · `startup` · `macro`
 3. [Label-Anweisungen](#3-label-anweisungen)
-   Dialog · `nvl` · `window` · `scene` · `show` · `hide` · `with` · `pause` · `play` · `queue` · `stop` · `voice` · `menu` · `if` · `match` · `repeat` · `while` · `random` · `set` · `local` · `parallel` · `after` · `on_event` · `spawn_cutscene` · `$` · `jump` · `call` · `return` · `input` · `block_rollback` · `pass`
+   Dialog · `nvl` · `window` · `scene` · `show` · `hide` · `with` · `pause` · `play` · `queue` · `stop` · `voice` · `menu` · `if` · `match` · `repeat` · `while` · `random` · `set` · `local` · `parallel` · `after` · `on_event` · `spawn_cutscene` · `$` · `jump` · `call` · `return` · `input` · `block_rollback` · `pass` · `preload` · Host-Befehle
 4. [Bewegung, Steuerung, Physik & 3D](#4-bewegung-steuerung-physik--3d)
    `move` · `move_by` · `move_path` · `rotate` · `scale` · `wait_move` · `on_tween_end` · `wasd_init` · `wasd_stop` · `point_click_init` · `physics_init` · `physics_stop` · `on_collide` · `on_overlap` · `on_interact` · `collision_mask` · `hitbox` · `trigger_zone` · `solid_platform` · `moving_platform` · `collider` · `climb_zone` · `surface_friction` · `knockback` · `impulse` · `attract` · `camera` · `shake` · `anim_state` · `patrol` · `follow` · `spawn` · `despawn` · `attach` · `ysort` · `time_scale` · `scene3d` · `spawn3d` · `camera3d` · `wasd3d_init` · `fog3d` · `material3d`
 5. [Ausdrücke & Operatoren](#5-ausdrücke--operatoren)
@@ -24,6 +24,10 @@ Alle Grammatikregeln als Railroad-Diagramme: [grammatik-diagramme.html](grammati
 9. [Screen-Sprache (UI)](#9-screen-sprache-ui)
 10. [Vollständiges Beispiel](#10-vollständiges-beispiel)
 11. [Typische Fehler](#11-typische-fehler)
+12. [Weitere Deklarationsblöcke](#12-weitere-deklarationsblöcke)
+    `music_graph` · `dsp_bus` · `input_set` · `combo` · `trigger_profile` · `body` · `tilemap` · `behavior`
+13. [Typisierte Kernsprache](#13-typisierte-kernsprache)
+    Module · Funktionen · Datentypen · Muster · Traits · Makros · Nebenläufigkeit · Prüfungen
 
 ---
 
@@ -37,7 +41,7 @@ Alle Grammatikregeln als Railroad-Diagramme: [grammatik-diagramme.html](grammati
 | Leerzeilen | Leerzeilen und reine Kommentarzeilen sind bedeutungslos. |
 | Geschweifte Klammern | Auf Skriptebene gibt es **keine** `{}`-Blöcke. `{…}` in Dialogtexten sind Text-Tags (siehe [Abschnitt 8](#8-inline-text-tags)). |
 | Strings | In doppelten Anführungszeichen: `"Text"`. |
-| Zugelassene Top-Level-Schlüsselwörter | `define`, `default`, `$`, `image`, `layeredimage`, `transform`, `screen`, `translate`, `label`, `config`, `include` sowie `@->{ … }<<`. Alles andere auf Ebene 0 ist ein Parserfehler. |
+| Zugelassene Top-Level-Schlüsselwörter | `define`, `default`, `$`, `image`, `layeredimage`, `transform`, `screen`, `translate`, `label`, `config`, `include`, `theme`, `startup`, `macro` sowie `@->{ … }<<`, außerdem die Blöcke aus [Abschnitt 12](#12-weitere-deklarationsblöcke) und die Deklarationen der [Kernsprache](#13-typisierte-kernsprache). Alles andere auf Ebene 0 ist ein Parserfehler. |
 | Dateien | Alle `*.vjava` unter dem Projektordner werden rekursiv gefunden und in lexikografischer Pfadreihenfolge zu **einem** Projekt zusammengeführt. Ausgeschlossen: `.git`, `build`, `.gradle`, `saves`, `out`, `dist`. |
 | Doppelte Definitionen | Spätere Definitionen überschreiben frühere (*Last-Wins*) und erzeugen eine Warnung. |
 
@@ -378,6 +382,36 @@ startup:
 **Syntax:** `include "<relativer_pfad.vjava>"`
 
 Deklariert eine explizite Modul-Abhängigkeit auf eine weitere `.vjava`-Datei im Projekt. `ProjectScanner` lädt alle `.vjava`-Dateien des Projektordners und prüft `include`-Ziele über `VJavaLinter`.
+
+### 2.13 `theme` – Design-Tokens für Screens
+
+**Syntax:** `theme <name> [extends <eltern>]:` mit eingerückten Tokens `--name = wert`. Jeder Schlüssel muss mit `--` beginnen. Screen-Eigenschaften lesen Tokens mit `var(--name)` bzw. `var(--name, ersatz)` (siehe [Abschnitt 9](#9-screen-sprache-ui)).
+
+<!-- verify: skip Fragment -->
+```vjava
+theme dark:
+    --color-surface "#161b22"
+    --space-2 = 8
+
+theme light extends dark:
+    --color-surface "#ffffff"
+```
+
+### 2.14 `macro` – Blockmakros
+
+**Syntax:** `macro <name>(<param>, …):` mit eingerücktem Rumpf. Der Kopf steht ohne Einrückung. Ein Aufruf `name(argumente)` steht allein auf einer Zeile und wird vor dem Parsen textuell durch den Rumpf ersetzt; Parameter werden als ganze Wörter ausgetauscht. Makros gelten nur in der Datei, in der sie stehen. Makros dürfen Makros aufrufen, ein Zyklus ist ein Parserfehler.
+
+```vjava
+macro begruessung(wer, text):
+    wer text
+    pause 0.5
+
+define lena = Character("Lena")
+
+label start:
+    begruessung(lena, "Hallo!")
+    return
+```
 
 ---
 
@@ -910,6 +944,24 @@ label cutscene_start:
     return
 ```
 
+### 3.28 `preload` – Vorausladen
+
+**Syntax:** `preload chapter "<name>"` oder `preload asset "<pfad>"`
+
+Die Laufzeit reicht den Aufruf an einen `ScriptRuntime.PreloadHandler` weiter. Engine und Studio setzen noch keinen Handler; ohne Handler passiert nichts.
+
+```vjava
+label start:
+    preload asset "assets/images/bg/hof.png"
+    return
+```
+
+### 3.29 Host-Befehle (`vfx.…`)
+
+**Syntax:** `vfx.<befehl>(<argumente>)`
+
+Die Zeile wird an den Empfänger übergeben, der mit `ScriptRuntime.setHostCommandHandler("vfx", …)` registriert ist (Baustein dafür: `VfxScriptApi`). **Die Engine registriert ihn noch nicht selbst:** Ohne Empfänger bricht das Skript an dieser Zeile mit `ScriptExecutionException` ab.
+
 ---
 
 ## 4. Bewegung, Steuerung, Physik & 3D
@@ -1187,6 +1239,17 @@ label start:
     return
 ```
 
+### 5.4 Bereiche, Ausschnitte und sicherer Zugriff
+
+| Ausdruck | Ergebnis |
+| :--- | :--- |
+| `0..3` | Liste `0, 1, 2` (Ende ausgeschlossen) |
+| `0..=3` | Liste `0, 1, 2, 3` |
+| `liste[1:-1]`, `text[:3]`, `liste[2:]` | Ausschnitt einer Liste oder eines Strings; negative Werte zählen vom Ende |
+| `liste.get?(i)` | `Option.Some(wert)` bzw. `Option.None` statt eines Fehlers bei ungültigem Index |
+
+`x in 1..10` bleibt die Bereichsprüfung mit beiden Grenzen eingeschlossen.
+
 ---
 
 ## 6. Eingebettetes Java (`@->{ … }<<`)
@@ -1345,6 +1408,18 @@ label start:
     return
 ```
 
+### 8.5 Mehrzahl und Auswahl (ICU)
+
+`{variable, plural, …}` und `{variable, select, …}` werden in Dialogtexten ausgewertet. Zweige heißen bei `plural` `=<zahl>`, `zero`, `one`, `two`, `few`, `many`, `other` (`#` steht für die Zahl), bei `select` entsprechen sie dem Variablenwert; `other` ist der Rückfall.
+
+```vjava
+default anzahl = 3
+
+label start:
+    "Du hast {anzahl, plural, =0 {keine Äpfel} one {einen Apfel} other {# Äpfel}}."
+    return
+```
+
 ---
 
 ## 9. Screen-Sprache (UI)
@@ -1431,6 +1506,62 @@ label arena:
 ```
 
 > **Hinweis:** Es gibt keine eigene Label-Anweisung zum Einblenden eines Screens. Screens werden über UI-Aktionen (`show_screen:<name>` / `ShowMenu("<name>")`) oder aus Java über `ScreenManager.showScreen(name)` angezeigt. Beachte außerdem, dass der Aktionsstring in `action "…"` Anführungszeichen mit `\"` maskieren muss.
+
+### 9.1 Zusätzliche Container und Widgets
+
+| Element | Argumente |
+| :--- | :--- |
+| `flexbox` | `direction`, `wrap`, `justify`, `align_items`, `align_content`, `gap`, `row_gap`, `column_gap`; Kinder: `flex`, `flex_grow`, `flex_shrink`, `flex_basis`, `align_self` |
+| `cssgrid` | `columns`, `rows`, `areas`, `auto_columns`, `auto_rows`, `gap`; Kinder: `grid_area`, `grid_column`, `grid_row` |
+| `selectbox` | `options "a, b, c"`, `value`, `default` |
+| `checkbox "<s>"`, `toggleswitch "<s>"` | `value` |
+| `tabpanel` | Kinder `tab "<titel>":` |
+
+Ein `flexbox` oder `cssgrid` innerhalb eines anderen Containers braucht den Doppelpunkt am Zeilenende, sonst wird die Zeile als Eigenschaft gelesen.
+
+### 9.2 Daten-Bindung
+
+`bind(…)` folgt dem State, `twoWay($pfad)` schreibt zusätzlich zurück (nur `value` von `slider`, `input`, `checkbox`, `toggleswitch`, `selectbox`), `expr: …` wird einmal beim Aufbau berechnet. Bindbar sind `text` (Text und Buttons), `visible`, `enabled`, `sensitive`, `alpha` und `value`.
+
+### 9.3 Responsive Regeln
+
+Ein Block `@media (…):` (Fenster) oder `@container (…):` (Elternfläche) innerhalb eines Widgets überschreibt Eigenschaften, solange die Bedingung gilt. Merkmale: `orientation` (`portrait`, `landscape`, `square`), `aspect`, `min-aspect`, `max-aspect`, `min-width`, `max-width`, `min-height`, `max-height`; mehrere werden mit `and` verknüpft.
+
+### 9.4 `transition:` – Feder-Übergänge
+
+Ein Block `transition:` in einem Widget nimmt `stiffness`, `damping`, `mass` und je Zustand (`normal`, `hover`, `pressed`, `focused`, `disabled`) Zielwerte. Sichtbar wirkt derzeit nur `alpha`; `scale`, `offset_x` und `offset_y` werden berechnet, aber noch nicht gezeichnet.
+
+<!-- verify: skip Fragment -->
+```vjava
+theme dark:
+    --color-surface "#161b22"
+
+default volume = 0.8
+default muted = false
+
+screen optionen():
+    flexbox direction "column" gap 10:
+        background "var(--color-surface)"
+        @media (orientation: portrait):
+            gap 4
+        slider value twoWay($volume) xsize 200
+        checkbox "Stumm":
+            value: twoWay($muted)
+        selectbox options "leicht, normal, schwer" value VariableValue("stufe", 1)
+        textbutton "OK" action "Return()":
+            transition:
+                stiffness 200
+                damping 20
+                normal:
+                    alpha 0.8
+                hover:
+                    alpha 1.0
+        tabpanel:
+            tab "Ton":
+                text "Lautstärke"
+            tab "Grafik":
+                text "Auflösung"
+```
 
 ---
 
@@ -1539,3 +1670,276 @@ label ende:
 | `PACING_LONG_MONOLOGUE` | Optionaler Pacing-Hinweis (`INFO`) ab 15 Sätzen ohne Choice/Szenenwechsel. | Ggf. Choice, Pause oder Szenenwechsel einstreuen (`DialogPacingLinter`). |
 | `ScriptExecutionException` (`MAX_CALL_STACK_DEPTH` / Schleifenlimit) | Endlos-`call` (`> 128` Ebenen) oder unbegrenzte `while`-Schleife. | Abbruchbedingung bzw. `return` prüfen. |
 | `VJavaCompileException` | Fehler in `@->{ }<<`. | Fehlerzeile bezieht sich auf die `.vjava`-Datei; Java-21-Syntax prüfen, JDK (nicht JRE) verwenden. |
+
+---
+
+## 12. Weitere Deklarationsblöcke
+
+Diese Blöcke stehen auf oberster Ebene und werden beim Parsen geprüft. **Nicht alle sind schon an die Spiel-Laufzeit angeschlossen:**
+
+| Block | Wer wertet ihn aus |
+| :--- | :--- |
+| `music_graph`, `dsp_bus`, `dsp_node`, `audio_zone` | Linter; `AudioBusMatrix.fromDeclarations` baut Busse (Java-API). Kein automatischer Einbau in die Engine. |
+| `input_set`, `combo`, `trigger_profile` | Linter; Übersetzung in Aktions-Sets per `VJavaInputDslParser` (Java-API). Kein automatischer Einbau in die Engine. |
+| `body` mit Physik-Annotationen | `PhysicsBodyCompiler` (Java-API) |
+| `tilemap` mit Annotationen | Linter; keine Anbindung an die Engine |
+| `behavior` | `BehaviorDslCompiler` (Java-API) |
+
+### 12.1 Musik und DSP
+
+<!-- verify: skip Fragment -->
+```vjava
+music_graph forest:
+    tempo 112
+    meter 4/4
+    initial calm
+    state calm:
+        stem "music/forest_pad.ogg" gain -3.0
+        loop true
+    state danger:
+        stem "music/danger_drums.ogg"
+    transition calm -> danger on "enemy_spotted":
+        quantize bar
+        fade 2.0
+
+dsp_bus master
+dsp_bus music -> master:
+    gain -6.0
+    dsp_node lowpass music_lp:
+        cutoff 8000
+
+audio_zone cave:
+    bounds 0 0 0 12 6 20
+    bus music
+```
+
+### 12.2 Eingabe
+
+<!-- verify: skip Fragment -->
+```vjava
+input_set Gameplay:
+    priority 10
+    consumes true
+    action move_x : analog = axis:0
+    action light_punch = key:74, pad:2
+    action heavy_kick = key:75, pad:1
+
+combo Hadouken:
+    sequence light_punch, heavy_kick
+    window_ms 220
+    triggers fire_ball
+
+trigger_profile BowTension:
+    trigger R2
+    mode weapon
+    start_zone 2
+    end_zone 6
+    force 7
+    action light_punch
+```
+
+### 12.3 Physikkörper und Tilemaps
+
+Jede Annotation steht auf einer eigenen Zeile vor `body <Name>` bzw. `tilemap <Name>`.
+
+<!-- verify: skip Fragment -->
+```vjava
+@Rigidbody(mass=5.0)
+@BoxCollider(size=[1,2,1])
+body Crate
+
+@tilemap(width=64, height=48, tileSize=16, atlas="tiles/world.png")
+@layer(name="ground", parallax=1.0)
+@layer(name="clouds", parallax=0.5, after="ground", atlas="tiles/sky.png")
+@autotile(layer="ground", rule="blob47")
+tilemap Overworld
+```
+
+### 12.4 Behavior-Tree
+
+<!-- verify: skip Fragment -->
+```vjava
+behavior Guard(speed: 1.5) {
+    reactive_selector {
+        blackboard(key: alarm, equals: true, abort: lower_priority) { action attack(damage: 5) }
+        cooldown(2s) { action patrol(speed: $speed) }
+    }
+}
+```
+
+---
+
+## 13. Typisierte Kernsprache
+
+Neben den Story-Anweisungen kennt `.vjava` eine statisch typisierte Programmiersprache mit eigenem Parser (`VJavaCoreParser`). Ihre Deklarationen stehen auf oberster Ebene, auch in derselben Datei wie `label`-Blöcke.
+
+> **Wichtig:** Die Spiel-Laufzeit führt die Kernsprache **nicht** aus, und Story-Anweisungen können Kernfunktionen nicht aufrufen. Der Linter prüft die Deklarationen; ausgeführt werden sie über die Java-API (`VJavaCoreInterpreter.fromSource(…)`, `call(modul, funktion, …)`) oder als JVM-Bytecode (`VJavaBytecodeEmitter`, nur skalare Teilsprache).
+
+Die vollständige Grammatik steht in [VJAVA_EBNF.md](VJAVA_EBNF.md#5-typisierte-kernsprache). Grundregeln: Blöcke entstehen durch `:` und Einrückung, `if`, `while` und `match` funktionieren wie gewohnt (eine `for`-Schleife gibt es nicht, nur `[… for x in xs]`), logische Operatoren heißen `&&`, `||`, `!`, Indexzugriff mit `[…]` gibt es nicht.
+
+### 13.1 Module, Variablen und Funktionen
+
+`module`, `import a.b as c`, `from a.b import x as y`, `pub`/`export` für Sichtbarkeit und `pub use a::x as y` zum Weiterreichen. `let` ist unveränderlich, `var` veränderlich. Typen werden abgeleitet oder angegeben: `Int`, `Float`, `Bool`, `String`, `Unit`, `List[T]`, Tupel `(A, B)`, Funktionen `(A) -> B`.
+
+<!-- verify: skip Fragment -->
+```vjava
+module game.math
+
+pub def clamp(v: Float, lo: Float, hi: Float) -> Float:
+    if v < lo:
+        return lo
+    elif v > hi:
+        return hi
+    return v
+
+def inc(x: Int) -> Int = x + 1
+def tagged(x: Int, y: Int = 5, tag: String = "enemy") -> String = str(x) + "/" + str(y) + "/" + tag
+def sum(start: Int, ..xs: Int) -> Int = fold(xs, start, (a, b) => a + b)
+
+def demo() -> Int:
+    let items = [1, 2, 3, 4] |> filter(x => x > 2) |> map(inc >> inc)
+    let doubled = [x * 2 for x in items if x > 0]
+    let text = tagged(10, 5, "npc")
+    return fold(doubled, sum(0, 1, 2), (a, b) => a + b)
+```
+
+`x |> f(a)` bedeutet `f(x, a)`, `f >> g` verkettet Funktionen. Parameter dürfen Standardwerte haben (nur Konstanten) und mit `..name: T` beliebig viele Werte sammeln.
+
+**Einschränkung:** Benannte (`f(x: 10)`) und gespreizte (`f(0, ..liste)`) Argumente gehen nur, wenn die Quelle direkt als Kernsprache verarbeitet wird (`VJavaCoreInterpreter.fromSource`, `VJavaTypeChecker.checkSource`). In einer Datei, die der Projektscan liest, sind sie ein Parserfehler.
+
+`gen fn` erzeugt eine Folge, aus der `take(n)` Werte zieht:
+
+<!-- verify: skip Fragment -->
+```vjava
+gen fn fib() -> Int:
+    var a = 0
+    var b = 1
+    while true:
+        yield a
+        let next = a + b
+        a = b
+        b = next
+
+def first() -> List[Int] = fib() |> take(5)
+```
+
+`let (a, ..rest) = [1, 2, 3]` und `let Point(x, y) = p` zerlegen Werte; dasselbe geht in Parametern. `extend Typ:` fügt Methoden hinzu (Empfänger `self`).
+
+### 13.2 Datentypen und Muster
+
+<!-- verify: skip Fragment -->
+```vjava
+record Point(x: Int, y: Int)
+struct Health(value: Int) invariant value >= 0
+
+sealed enum Result[T, E]:
+    Ok(value: T)
+    Err(error: E)
+
+typealias Score = Int
+newtype EntityId = Int
+
+def parse(n: Int) -> Result[Int, String]:
+    if n < 0:
+        return Err("negativ")
+    return Ok(n)
+
+def twice(n: Int) -> Result[Int, String]:
+    let v = parse(n)?
+    return Ok(v * 2)
+
+def text(r: Result[Int, String]) -> String:
+    return match r:
+        Ok(v) when v > 10 => "groß"
+        Ok(v) => str(v)
+        Err(e) => e
+```
+
+* `?` gibt `Err` bzw. `None` sofort aus der Funktion zurück.
+* `match` muss bei `sealed enum` alle Fälle abdecken; unerreichbare Zweige werden gemeldet.
+* `T?` ist ein optionaler Typ, `null` sein Leerwert, mit `?.` und `?:`; nach `if x != null:` gilt der Typ als `T`.
+* `A | B` ist ein Union-Typ, `Int<0..100>` (oder `Int<0..=100>`) ein eingeschränkter Zahlentyp, `NonEmptyList[T]` eine nicht leere Liste.
+* `@derive(Eq, Hash, Json, Debug)` vor `record`, `struct` oder `enum` erzeugt die Implementierungen.
+* `def Polar.unapply(v: Vec2) -> (Float, Float) = …` definiert ein eigenes Muster `Polar(r, theta)`.
+* `path"…"`, `regex"…"`, `color"#ff8800"` und `r"…"` werden schon beim Parsen geprüft.
+
+Generische Parameter stehen in `[…]` oder `<…>`, mit Schranken `<T: Comparable + Clone>`.
+
+### 13.3 Traits
+
+<!-- verify: skip Fragment -->
+```vjava
+record Circle(r: Float)
+
+trait Shape:
+    def area() -> Float
+    def describe() -> String = "Fläche " + str(self.area())
+
+impl Shape for Circle:
+    def area() -> Float = 3.0 * self.r * self.r
+```
+
+Ein `impl` ist nur erlaubt, wenn Trait oder Zieltyp im eigenen Modul liegen.
+
+### 13.4 Makros
+
+`defmacro` arbeitet auf dem Syntaxbaum. Variablen im Makro erfassen keine gleichnamigen Variablen des Aufrufers.
+
+<!-- verify: skip Fragment -->
+```vjava
+defmacro add_times(target, n, step):
+    quote:
+        var i = 0
+        while i < unquote(n):
+            unquote(target) = unquote(target) + unquote(step)
+            i = i + 1
+
+def main() -> Int:
+    var acc = 0
+    add_times(acc, 3, 5)
+    return acc
+```
+
+### 13.5 Nebenläufigkeit
+
+`async def` wird kooperativ und deterministisch ausgeführt; `await` steht auf Anweisungsebene. `frame()` wartet ein Bild, `sleep(sekunden)` eine Zeit. Kanäle entstehen mit `channel(kapazität)` (`send`, `recv`, `close`; `recv` liefert `T?`), `select:` wartet auf den ersten bereiten Zweig. In `task_scope name:` startet `spawn(name, f())` Kind-Aufgaben, die der Block am Ende abwartet; `cancel`, `await_all` und `await_race` steuern sie.
+
+<!-- verify: skip Fragment -->
+```vjava
+async def work(n: Int) -> Int:
+    await frame()
+    return n * 10
+
+async def all() -> Int:
+    task_scope s:
+        let rs = await await_all([spawn(s, work(1)), spawn(s, work(2))])
+        return fold(rs, 0, (a, b) => a + b)
+    return -1
+
+async def pick(a: Channel[Int], b: Channel[Int]) -> Int:
+    var got = 0
+    select:
+        recv(a) as v:
+            got = 1
+        recv(b) as v:
+            got = 2
+        else:
+            got = 0
+    return got
+```
+
+`@async_iter async def f(out: Channel[Int])` macht aus `yield` ein `await send(out, …)` und schließt den Kanal am Ende.
+
+### 13.6 Prüfungen und Annotationen
+
+| Angabe | Wirkung |
+| :--- | :--- |
+| `requires <bed>`, `ensures <bed>` im Rumpf | Vor- und Nachbedingung (`result` = Rückgabewert); Verletzung wirft `ContractViolationException`. `VJavaContracts.release(…)` entfernt alle Prüfungen. |
+| `def f() !io:` (`!scene`, `!state`) | Effekt-Deklaration; Aufrufer müssen den Effekt selbst deklarieren |
+| `@pure` | Funktion darf keinen globalen Zustand schreiben |
+| `@tailrec` | Endrekursion wird Schleife; sonst Fehler |
+| `@inline`, `@hot` | Optimierungshinweise |
+| `@deprecated("Hinweis")` | Warnung an jeder Aufrufstelle |
+| `@trace`, `@serializable` | Aufruf-Protokoll bzw. Kennzeichnung |
+
+Der Typprüfer meldet unter anderem `TYPE_MISMATCH`, `UNKNOWN_SYMBOL`, `NON_EXHAUSTIVE_MATCH`, `UNREACHABLE_MATCH_ARM`, `NULLABLE_DEREF`, `CYCLIC_MODULE_IMPORT`, `SYMBOL_NOT_EXPORTED`, `ORPHAN_IMPL_FORBIDDEN`, `UNDECLARED_EFFECT`, `IMPURE_IN_PURE_FN`, `REFINEMENT_OUT_OF_RANGE`, `INVALID_TAILREC`, `AWAIT_OUTSIDE_ASYNC` und `DEPRECATED_SYMBOL` (Warnung).

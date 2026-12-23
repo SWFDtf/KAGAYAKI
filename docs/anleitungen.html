@@ -96,20 +96,54 @@ a "Hörst du die Vögel? Ein guter Tag beginnt."</code></pre>
       </p>
     </section>
 
-    <section aria-labelledby="export-titel">
-      <h2 id="export-titel">4. Fertiges Spiel exportieren</h2>
+    <section aria-labelledby="startbildschirm-titel">
+      <h2 id="startbildschirm-titel">4. Startbildschirm und Farbschema anpassen</h2>
+      <p>Schreibe in <code>main.vjava</code>:</p>
+      <pre><code>startup:
+    title = "Mein Winter-Abenteuer"
+    background = "#101820"
+    min_duration = 2.0
+
+theme dunkel:
+    --color-accent = "#58a6ff"</code></pre>
       <p>
-        Um eine eigenständige Datei für Spielerinnen und Spieler zu erzeugen, führst du diesen
-        Befehl aus:
+        In eigenen Screens liest du die Farbe mit <code>color "var(--color-accent)"</code>.
+        Im 3D-Modus erscheint kein Startbildschirm.
+      </p>
+    </section>
+
+    <section aria-labelledby="pruefen-titel">
+      <h2 id="pruefen-titel">5. Skripte prüfen</h2>
+      <p>
+        Ergänze in deiner <code>build.gradle</code> eine Aufgabe und starte sie mit
+        <code>./gradlew lintGame</code>:
+      </p>
+      <pre><code>tasks.register('lintGame', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.StudioCliRunner'
+    args 'lint', 'project'
+}</code></pre>
+      <p>Statt <code>lint</code> findet <code>story-lint</code> unerreichbare Szenen und Sackgassen.</p>
+    </section>
+
+    <section aria-labelledby="export-titel">
+      <h2 id="export-titel">6. Fertiges Spiel exportieren</h2>
+      <p>
+        Im geklonten KAGAYAKI-Repository erzeugst du eine eigenständige Datei für Spielerinnen und
+        Spieler so (das Gradle-Plugin für eigene Projekte hat diesen Befehl nicht):
       </p>
       <pre><code>./gradlew packageStandalone</code></pre>
       <p>
-        Das fertige Programm liegt anschließend im Ordner <code>build/dist/</code>.
+        Das fertige Programm liegt anschließend im Ordner <code>build/dist/</code>. Der Studio-Export
+        <strong>Build Standalone (.vpak)</strong> bündelt Skripte und Medien deines Projekts, aber nicht
+        die Engine: Lege zusätzlich <code>kagayaki-standalone.jar</code> in den Exportordner. Du erhältst
+        sie bisher nur im geklonten Repository mit <code>./gradlew packageStandalone</code> (Datei aus
+        <code>build/dist/</code> kopieren und so umbenennen).
       </p>
     </section>
 
     <section aria-labelledby="faq-titel">
-      <h2 id="faq-titel">5. Häufige Fragen (FAQ)</h2>
+      <h2 id="faq-titel">7. Häufige Fragen (FAQ)</h2>
 
       <details class="faq-item">
         <summary>Muss ich Java können, um mit KAGAYAKI zu arbeiten?</summary>
@@ -139,7 +173,7 @@ a "Hörst du die Vögel? Ein guter Tag beginnt."</code></pre>
         <summary>Auf welchen Betriebssystemen läuft KAGAYAKI?</summary>
         <p>
           Die Engine unterstützt Windows, macOS (inklusive Apple Silicon) und Linux.
-          Die passenden Grafik- und Audio-Bibliotheken werden automatisch über Gradle geladen.
+          Die passenden Grafik- und Audio-Bibliotheken werden automatisch über Gradle oder Maven geladen.
         </p>
       </details>
     </section>

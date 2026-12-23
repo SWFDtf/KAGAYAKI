@@ -48,19 +48,43 @@
 
   <main id="hauptinhalt" class="container prose">
 <h1 id="erste-schritte-mit-vjava">Erste Schritte mit vjava</h1>
-<p>Schritt-für-Schritt-Anleitung vom Klonen des Repositorys bis zum ersten laufenden <code>.vjava</code>-Programm.</p>
+<p>Schritt-für-Schritt-Anleitung bis zum ersten laufenden <code>.vjava</code>-Programm: als Bibliothek in einem eigenen Projekt oder aus dem geklonten Repository.</p>
 <blockquote><p><strong>Wichtig zum Verständnis:</strong> vjava ist eine <strong>Skriptsprache für die Visual-Novel-Engine KAGAYAKI</strong>. Es gibt keinen eigenständigen Kommandozeilen-Interpreter wie <code>vjava datei.vjava</code>. Stattdessen startest du die <strong>Engine</strong> (Java 21 + LWJGL 3) und gibst ihr einen <strong>Projektordner</strong> mit <code>.vjava</code>-Dateien. Die Engine öffnet ein Fenster, parst die Skripte und führt sie aus. Die Sprachsyntax steht in der <a href="sprachreferenz.html">Sprachreferenz</a>.</p></blockquote>
 <h2 id="inhalt">Inhalt</h2>
 <ol><li><a href="#1-voraussetzungen">Voraussetzungen</a></li><li><a href="#2-installation--setup">Installation &amp; Setup</a></li><li><a href="#3-engine-auf-der-konsole-starten-cli">Engine auf der Konsole starten (CLI)</a></li><li><a href="#4-das-erste-programm-hello-world">Das erste Programm: „Hello World“</a></li><li><a href="#5-starterprojekt--demo">Starterprojekt &amp; Demo</a></li><li><a href="#6-skripte-prüfen--fehler-finden">Skripte prüfen &amp; Fehler finden</a></li><li><a href="#7-spiel-verpacken">Spiel verpacken</a></li><li><a href="#8-projektstruktur-des-quellcodes">Projektstruktur des Quellcodes</a></li><li><a href="#9-vjava-erweitern">vjava erweitern</a></li><li><a href="#10-fehlerbehebung">Fehlerbehebung</a></li></ol>
 <hr>
 <h2 id="1-voraussetzungen">1. Voraussetzungen</h2>
-<div class="table-wrap"><table><thead><tr><th>Komponente</th><th>Anforderung</th><th>Hinweis</th></tr></thead><tbody><tr><td><strong>JDK</strong></td><td><strong>Java 21 oder neuer</strong> (nicht 17!)</td><td><code>build.gradle</code> setzt <code>sourceCompatibility = JavaVersion.VERSION_21</code>. Ein <strong>JDK</strong> (kein reines JRE) ist nötig, weil <code>@-&gt;{ … }&lt;&lt;</code>-Blöcke zur Laufzeit mit <code>javax.tools.JavaCompiler</code> kompiliert werden.</td></tr><tr><td><strong>Build-Tool</strong></td><td><strong>Gradle</strong></td><td>Der Wrapper (<code>gradlew</code> / <code>gradlew.bat</code>) liegt im Repository – eine eigene Gradle-Installation ist <strong>nicht</strong> nötig. Maven wird nicht verwendet.</td></tr><tr><td><strong>Git</strong></td><td>beliebig aktuell</td><td>Zum Klonen.</td></tr><tr><td><strong>Grafik</strong></td><td>OpenGL-fähige GPU/Treiber</td><td>Die Engine rendert mit LWJGL/GLFW/OpenGL.</td></tr><tr><td><strong>Audio</strong></td><td>OpenAL (über LWJGL gebündelt)</td><td>Keine Zusatzinstallation.</td></tr><tr><td><strong>Editor</strong></td><td>beliebig (UTF-8)</td><td>z. B. IntelliJ IDEA oder VS Code.</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Komponente</th><th>Anforderung</th><th>Hinweis</th></tr></thead><tbody><tr><td><strong>JDK</strong></td><td><strong>Java 21 oder neuer</strong> (nicht 17!)</td><td><code>build.gradle</code> setzt <code>sourceCompatibility = JavaVersion.VERSION_21</code>. Ein <strong>JDK</strong> (kein reines JRE) ist nötig, weil <code>@-&gt;{ … }&lt;&lt;</code>-Blöcke zur Laufzeit mit <code>javax.tools.JavaCompiler</code> kompiliert werden.</td></tr><tr><td><strong>Build-Tool</strong></td><td><strong>Gradle</strong></td><td>Der Wrapper (<code>gradlew</code> / <code>gradlew.bat</code>) liegt im Repository – eine eigene Gradle-Installation ist <strong>nicht</strong> nötig. Das Repository selbst wird nur mit Gradle gebaut; eigene Projekte können auch Maven verwenden.</td></tr><tr><td><strong>Git</strong></td><td>beliebig aktuell</td><td>Zum Klonen.</td></tr><tr><td><strong>Grafik</strong></td><td>OpenGL-fähige GPU/Treiber</td><td>Die Engine rendert mit LWJGL/GLFW/OpenGL.</td></tr><tr><td><strong>Audio</strong></td><td>OpenAL (über LWJGL gebündelt)</td><td>Keine Zusatzinstallation.</td></tr><tr><td><strong>Editor</strong></td><td>beliebig (UTF-8)</td><td>z. B. IntelliJ IDEA oder VS Code.</td></tr></tbody></table></div>
 <p>Version prüfen:</p>
 <pre><code class="language-bash">java -version      # muss 21 oder höher anzeigen
 javac -version     # beweist, dass ein JDK installiert ist</code></pre>
 <p>Unterstützte Plattformen: Windows, macOS (Intel und Apple Silicon) und Linux (x64 und arm64). Die passenden LWJGL-Natives werden automatisch gewählt. Auf macOS setzt Gradle selbstständig das nötige JVM-Argument <code>-XstartOnFirstThread</code>.</p>
 <hr>
 <h2 id="2-installation--setup">2. Installation &amp; Setup</h2>
+<h3 id="20-ohne-repository-als-bibliothek-empfohlen-für-eigene-spiele">2.0 Ohne Repository: als Bibliothek (empfohlen für eigene Spiele)</h3>
+<p><code>settings.gradle</code>:</p>
+<pre><code class="language-groovy">pluginManagement {
+    repositories {
+        mavenCentral()
+        maven { url = &#x27;https://central.sonatype.com/repository/maven-snapshots/&#x27; }
+        gradlePluginPortal()
+    }
+}
+rootProject.name = &#x27;mein-spiel&#x27;</code></pre>
+<p><code>build.gradle</code>:</p>
+<pre><code class="language-groovy">plugins {
+    id &#x27;io.github.swfdtf.kagayaki&#x27; version &#x27;1.1.0-SNAPSHOT&#x27;
+}
+
+repositories {
+    mavenCentral()
+    maven { url = &#x27;https://central.sonatype.com/repository/maven-snapshots/&#x27; }
+}</code></pre>
+<p>Nach einmaligem <code>gradle wrapper</code>:</p>
+<pre><code class="language-bash">./gradlew createProject   # vJava-Projekt in project/ (Vorlage STARTER)
+./gradlew run             # Spiel (Standalone)
+./gradlew runStudio       # Studio zum Debuggen</code></pre>
+<p><code>-Ptemplate=&lt;Name&gt;</code> wählt die Vorlage, <code>-PwithMain=true</code> erzeugt zusätzlich eine kleine Java-Main, <code>-Pdir=&lt;Ordner&gt;</code> einen anderen Zielordner (auch bei <code>run</code> und <code>runStudio</code> angeben). Maven: <a href="https://github.com/SWFDtf/KAGAYAKI/blob/main/docs/BIBLIOTHEK.md">KAGAYAKI als Bibliothek</a>. Die folgenden Abschnitte beschreiben den Weg über das geklonte Repository.</p>
 <h3 id="21-repository-klonen">2.1 Repository klonen</h3>
 <pre><code class="language-bash">git clone https://github.com/SWFDtf/KAGAYAKI.git
 cd KAGAYAKI</code></pre>
@@ -81,7 +105,7 @@ gradlew.bat build        # Windows</code></pre>
 
 # Nur Spiel (Standalone)
 ./gradlew runStandalone -PkagayakiProject=/pfad/zu/meinem_projekt</code></pre>
-<p>Ohne <code>-PkagayakiProject</code> sucht die Engine automatisch ein Projekt: zuerst <code>./project.vjava.json</code> im aktuellen Ordner, dann <code>./demo/project/project.vjava.json</code>. Im <strong>Studio-Modus</strong> öffnet sich zudem der integrierte Project Hub; Recent Projects, zuletzt geöffnetes Projekt und gewählte Vorlage werden automatisch beim Beenden unter <code>~/.kagayaki/studio.json</code> gespeichert und sind direkt klickbar (öffnet das Projekt und lädt das Vorschaufenster neu).</p>
+<p>Ohne <code>-PkagayakiProject</code> sucht die Engine automatisch ein Projekt: zuerst <code>./project.vjava.json</code> im aktuellen Ordner, dann <code>./project/</code>, dann <code>./demo/project/</code>. Im <strong>Studio-Modus</strong> öffnet sich zudem der integrierte Project Hub; Recent Projects, zuletzt geöffnetes Projekt und gewählte Vorlage werden automatisch beim Beenden unter <code>~/.kagayaki/studio.json</code> gespeichert und sind direkt klickbar (öffnet das Projekt und lädt das Vorschaufenster neu).</p>
 <h3 id="32-direkt-über-die-java-klassen">3.2 Direkt über die Java-Klassen</h3>
 <div class="table-wrap"><table><thead><tr><th>Einstiegspunkt</th><th>Klasse</th><th>Standardmodus</th></tr></thead><tbody><tr><td>Spiel/Allgemein</td><td><code>de.swfdtf.Main</code></td><td>Standalone (nur Spielfenster); Studio nur mit <code>--studio</code></td></tr><tr><td>Exportierte Spiele</td><td><code>de.swfdtf.StandaloneMain</code></td><td>Immer Standalone</td></tr></tbody></table></div>
 <h3 id="33-kommandozeilen-flags">3.3 Kommandozeilen-Flags</h3>
@@ -106,12 +130,12 @@ cd ~/vjava/hello</code></pre>
 <div class="table-wrap"><table><thead><tr><th>Feld</th><th>Typ</th><th>Standard</th><th>Beschreibung</th></tr></thead><tbody><tr><td><code>title</code></td><td>String</td><td><code>&quot;Untitled KAGAYAKI Project&quot;</code></td><td>Projekttitel</td></tr><tr><td><code>version</code></td><td>String</td><td><code>&quot;1.0.0&quot;</code></td><td>Projektversion</td></tr><tr><td><code>author</code></td><td>String</td><td><code>&quot;&quot;</code></td><td>Autor</td></tr><tr><td><code>renderMode</code></td><td>String</td><td><code>&quot;2D&quot;</code></td><td><code>&quot;2D&quot;</code> oder <code>&quot;3D&quot;</code></td></tr><tr><td><code>logicalWidth</code> / <code>logicalHeight</code></td><td>int</td><td><code>1920</code> / <code>1080</code></td><td>Logische Auflösung</td></tr><tr><td><code>entryLabel</code></td><td>String</td><td><code>&quot;start&quot;</code></td><td>Label, mit dem das Skript beginnt</td></tr><tr><td><code>defaultLanguage</code></td><td>String</td><td><code>&quot;deutsch&quot;</code></td><td>Standardsprache</td></tr><tr><td><code>dialogueMode</code></td><td>String</td><td><code>&quot;ADV&quot;</code></td><td><code>&quot;ADV&quot;</code>, <code>&quot;NVL&quot;</code> oder <code>&quot;BUBBLE&quot;</code></td></tr><tr><td><code>windowTitle</code></td><td>String</td><td>= <code>title</code></td><td>Fenstertitel</td></tr><tr><td><code>iconPath</code></td><td>String</td><td><code>&quot;&quot;</code></td><td>Pfad zum Fenster-Icon</td></tr><tr><td><code>vpakEncryptionKey</code></td><td>String</td><td><code>&quot;&quot;</code></td><td>Optionaler AES-256-CTR-Schlüssel für verschlüsselte <code>.vpak</code>-Pakete</td></tr><tr><td><code>accentColorHex</code></td><td>String</td><td><code>&quot;&quot;</code></td><td>Optionaler Projekt-Akzentfarbe-Hex-Override (<code>#RRGGBB</code>)</td></tr><tr><td><code>useCustomMainMenuScreen</code></td><td>boolean</td><td><code>false</code></td><td>Schaltet überlappungsfrei auf ein projektspezifisches <code>.vjava</code>-Hauptmenü (<code>true</code>) um</td></tr><tr><td><code>customMainMenuScreenName</code></td><td>String</td><td><code>&quot;template_main_menu&quot;</code></td><td>Name des <code>.vjava</code>-Hauptmenü-Screens (Fallback auf <code>&quot;main_menu&quot;</code>)</td></tr></tbody></table></div>
 <h3 id="43-mainvjava-schreiben">4.3 <code>main.vjava</code> schreiben</h3>
 <p>Datei <code>~/vjava/hello/main.vjava</code> (UTF-8, <strong>4 Leerzeichen</strong> Einrückung):</p>
-<pre><code class="language-vjava"><span class="tok-keyword">define</span> a = Character(<span class="tok-string">&quot;Aoi&quot;</span>, color=<span class="tok-string">&quot;#7aa2ff&quot;</span>)
+<pre><code class="language-vjava">define a = Character(&quot;Aoi&quot;, color=&quot;#7aa2ff&quot;)
 
-<span class="tok-keyword">label</span> start:
-    <span class="tok-string">&quot;Hallo, Welt! Das ist mein erstes vjava-Programm.&quot;</span>
-    a <span class="tok-string">&quot;Schön, dass du da bist.&quot;</span>
-    <span class="tok-keyword">return</span></code></pre>
+label start:
+    &quot;Hallo, Welt! Das ist mein erstes vjava-Programm.&quot;
+    a &quot;Schön, dass du da bist.&quot;
+    return</code></pre>
 <p>So liest du es:</p>
 <div class="table-wrap"><table><thead><tr><th>Zeile</th><th>Bedeutung</th></tr></thead><tbody><tr><td><code>define a = Character(&quot;Aoi&quot;, color=&quot;#7aa2ff&quot;)</code></td><td>Legt den Sprecher <code>a</code> mit Anzeigename „Aoi“ und blauer Namensfarbe an.</td></tr><tr><td><code>label start:</code></td><td>Startpunkt (entspricht <code>entryLabel</code> aus der JSON-Datei).</td></tr><tr><td><code>&quot;Hallo, Welt! …&quot;</code></td><td>Text ohne Sprecher = Erzähler. Der Spieler klickt weiter.</td></tr><tr><td><code>a &quot;Schön, …&quot;</code></td><td>Dialogzeile des Sprechers <code>a</code>.</td></tr><tr><td><code>return</code></td><td>Beendet das Skript.</td></tr></tbody></table></div>
 <p>Bei der Statement-Verschachtelung zählt die Einrückung: alles Eingerückte unter <code>label start:</code> gehört zum Label.</p>
@@ -123,30 +147,30 @@ cd ~/vjava/hello</code></pre>
 <p>Im Studio-Modus lädt <strong><code>Shift+R</code></strong> das Skript neu und behält die aktuelle Position und Variablen bei.</p>
 <h3 id="45-nächste-ausbaustufe">4.5 Nächste Ausbaustufe</h3>
 <p>Erweitere <code>main.vjava</code> um Variablen, Menü, Hintergrund und Musik (Assets müssen existieren):</p>
-<pre><code class="language-vjava"><span class="tok-keyword">define</span> a = Character(<span class="tok-string">&quot;Aoi&quot;</span>, color=<span class="tok-string">&quot;#7aa2ff&quot;</span>)
-<span class="tok-keyword">default</span> mut = <span class="tok-number">0</span>
+<pre><code class="language-vjava">define a = Character(&quot;Aoi&quot;, color=&quot;#7aa2ff&quot;)
+default mut = 0
 
-<span class="tok-keyword">label</span> start:
-    a <span class="tok-string">&quot;Willst du ein Abenteuer erleben?&quot;</span>
-    <span class="tok-keyword">menu</span>:
-        <span class="tok-string">&quot;Ja&quot;</span> -&gt; <span class="tok-keyword">jump</span> abenteuer
-        <span class="tok-string">&quot;Nein&quot;</span> -&gt; <span class="tok-keyword">jump</span> ende
+label start:
+    a &quot;Willst du ein Abenteuer erleben?&quot;
+    menu:
+        &quot;Ja&quot; -&gt; jump abenteuer
+        &quot;Nein&quot; -&gt; jump ende
 
-<span class="tok-keyword">label</span> abenteuer:
-    <span class="tok-variable">$ mut</span> += <span class="tok-number">1</span>
-    a <span class="tok-string">&quot;Mut: [mut]. Los geht&#x27;s!&quot;</span>
-    <span class="tok-keyword">jump</span> ende
+label abenteuer:
+    $ mut += 1
+    a &quot;Mut: [mut]. Los geht&#x27;s!&quot;
+    jump ende
 
-<span class="tok-keyword">label</span> ende:
-    <span class="tok-string">&quot;Ende.&quot;</span>
-    <span class="tok-keyword">return</span></code></pre>
+label ende:
+    &quot;Ende.&quot;
+    return</code></pre>
 <p>Alle Bausteine – Bilder, Audio, Transitions, Animationen, UI, Java-Blöcke – stehen in der <a href="sprachreferenz.html">Sprachreferenz</a>.</p>
 <hr>
 <h2 id="5-starterprojekt--demo">5. Starterprojekt &amp; Demo</h2>
 <h3 id="51-starterprojekt-generieren">5.1 Starterprojekt generieren</h3>
 <pre><code class="language-bash">./gradlew run --args=&quot;--create-template /pfad/zum/neuen_projekt&quot;</code></pre>
 <blockquote><p>Hinweis: Die Gradle-Aufgabe <code>run</code> startet <code>de.swfdtf.Main</code> (Standalone; Studio nur mit <code>--studio</code>) und wird vom <code>application</code>-Plugin bereitgestellt. Alternativ startest du <code>de.swfdtf.Main</code> mit <code>--create-template &lt;dir&gt;</code> in deiner IDE.</p></blockquote>
-<p>Der Generator (<code>ProjectTemplateGenerator</code>) unterstützt 9 Vorlagen (<code>FULL_DEMO</code>, <code>STARTER</code>, <code>MINIMAL</code>, <code>ACTION_ADVENTURE_2D</code>, <code>HYBRID_3D_EXPLORATION</code>, <code>HYBRID_3D_MYSTERY</code>, <code>NVL_LITERARY</code>, <code>TUTORIAL_5_MIN</code>, <code>SANDBOX_2D_LAB</code>) und erzeugt <code>project.vjava.json</code>, <code>main.vjava</code> (mit Java-Klassen, <code>layeredimage</code>, Verzweigung), <code>ui/screens.vjava</code>, <code>tl/english/translations.vjava</code> sowie prozedurale PNG- und WAV-Assets.</p>
+<p>Der Generator (<code>ProjectTemplateGenerator</code>) unterstützt 10 Vorlagen (<code>FULL_DEMO</code>, <code>STARTER</code>, <code>MINIMAL</code>, <code>ACTION_ADVENTURE_2D</code>, <code>HYBRID_3D_EXPLORATION</code>, <code>HYBRID_3D_MYSTERY</code>, <code>NVL_LITERARY</code>, <code>TUTORIAL_5_MIN</code>, <code>SANDBOX_2D_LAB</code>, <code>TOP_DOWN_RPG</code>) und erzeugt <code>project.vjava.json</code>, <code>main.vjava</code> (mit Java-Klassen, <code>layeredimage</code>, Verzweigung), <code>ui/screens.vjava</code>, <code>tl/english/translations.vjava</code> sowie prozedurale PNG- und WAV-Assets.</p>
 <h3 id="52-demo-schneewittchen">5.2 Demo „Schneewittchen“</h3>
 <p>Im Ordner <code>demo/project/</code> liegt ein vollständiges Beispielspiel (vier Kapitel, UI-Screens, Übersetzung, Audio). Es ist auch der <strong>Standard</strong>, wenn im Repository-Stamm kein Projekt angegeben wird:</p>
 <pre><code class="language-bash">./gradlew runStudio</code></pre>
@@ -178,7 +202,7 @@ public class LintDemo {
 ├── gradlew, gradlew.bat          # Gradle-Wrapper
 ├── src/
 │   ├── main/java/de/swfdtf/
-│   │   ├── Main.java             # Einstieg (Studio, --create-template)
+│   │   ├── Main.java             # Einstieg (Standalone; --studio, --create-template)
 │   │   ├── StandaloneMain.java   # Einstieg für exportierte Spiele
 │   │   ├── parser/               # ★ Sprache: Lexer, Parser, AST, Laufzeit, Java-Compiler
 │   │   ├── core/                 # Engine-Kern: EngineApplication, EngineConfig, ProjectDescriptor, EngineAPI, Input, Events
@@ -211,11 +235,14 @@ public class LintDemo {
 <h3 id="91-neue-anweisung-hinzufügen-beispiel-shakesprite-tag">9.1 Neue Anweisung hinzufügen (Beispiel: <code>shake_sprite &lt;tag&gt;</code>)</h3>
 <p>Eine neue Skriptanweisung berührt immer <strong>drei Stellen</strong>:</p>
 <p><strong>1. AST-Record in <code>VJavaAst.java</code>:</strong></p>
+<p>&lt;!-- verify: skip Fragment (#3240) --&gt;</p>
 <pre><code class="language-java">public record ShakeSpriteStatement(String tag, String sourceFile, int lineNumber) implements Statement {
 }</code></pre>
 <p><code>Statement</code> ist ein <code>sealed interface</code> mit <code>permits</code>-Liste: Der neue Typ <strong>muss</strong> dort ergänzt werden (<code>public sealed interface Statement permits …, ShakeSpriteStatement</code>).</p>
 <p><strong>2. Parser in <code>VJavaParser.java</code>:</strong> Eintrag im <code>switch (keyword)</code> von <code>parseStatementBlock(…)</code> und eine Parse-Methode (Vorbild: <code>parseWasdStopStatement</code>).</p>
+<p>&lt;!-- verify: skip Fragment (#3240) --&gt;</p>
 <pre><code class="language-java">case &quot;shake_sprite&quot; -&gt; statements.add(parseShakeSpriteStatement(curr));</code></pre>
+<p>&lt;!-- verify: skip Fragment (#3240) --&gt;</p>
 <pre><code class="language-java">private ShakeSpriteStatement parseShakeSpriteStatement(Token token) {
     String tag = stripKeyword(token.text(), &quot;shake_sprite&quot;, token);
     if (tag.isEmpty() || tag.contains(&quot; &quot;)) {
@@ -224,6 +251,7 @@ public class LintDemo {
     return new ShakeSpriteStatement(tag, token.sourceFile(), token.lineNumber());
 }</code></pre>
 <p><strong>3. Laufzeit in <code>ScriptRuntime.java</code>:</strong> neuer Zweig vor dem abschließenden <code>throw new IllegalStateException(&quot;Unsupported AST statement type …&quot;)</code>:</p>
+<p>&lt;!-- verify: skip Fragment (#3240) --&gt;</p>
 <pre><code class="language-java">if (stmt instanceof VJavaAst.ShakeSpriteStatement shake) {
     // Aufruf in SceneController / ObjectMotionController
     statementIndex++;

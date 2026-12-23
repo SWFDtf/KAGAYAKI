@@ -56,31 +56,53 @@
     <section aria-labelledby="voraussetzungen-titel">
       <h2 id="voraussetzungen-titel">1. Was du brauchst</h2>
       <ul>
-        <li><strong>Java 21:</strong> Die Laufzeitumgebung, auf der KAGAYAKI aufbaut.</li>
+        <li><strong>Java 21 (JDK):</strong> Die Laufzeitumgebung, auf der KAGAYAKI aufbaut.</li>
+        <li><strong>Gradle:</strong> einmalig, um in deinem Projekt den Wrapper (<code>gradlew</code>) zu erzeugen. Eine IDE mit Gradle-Unterstützung geht auch.</li>
         <li><strong>Ein Texteditor:</strong> Zum Beispiel VS Code, IntelliJ IDEA oder jeder andere Editor, der UTF-8-Textdateien speichert.</li>
-        <li><strong>Das Projekt-Repository:</strong> Lade KAGAYAKI herunter oder klone es mit Git.</li>
       </ul>
-      <p>
-        Gradle — das Werkzeug zum Bauen und Starten des Projekts — ist über den mitgelieferten
-        <code>gradlew</code>-Wrapper bereits enthalten. Du musst es nicht extra installieren.
-      </p>
+      <p>Das KAGAYAKI-Repository musst du nicht herunterladen.</p>
     </section>
 
     <section aria-labelledby="starten-titel">
-      <h2 id="starten-titel">2. KAGAYAKI starten</h2>
-      <p>Öffne ein Terminal im Hauptordner des Projekts und führe diesen Befehl aus:</p>
-      <pre><code>./gradlew runStudio</code></pre>
-      <p>Unter Windows nutzt du stattdessen:</p>
-      <pre><code>gradlew.bat runStudio</code></pre>
+      <h2 id="starten-titel">2. Projekt anlegen und starten</h2>
       <p>
-        Damit startet der <strong>Studio-Modus</strong>: Du siehst ein Werkzeugfenster für dein
-        Projekt und ein zweites Fenster, in dem dein Spiel live läuft.
+        Lege einen leeren Ordner mit zwei Dateien an. Solange nur Vorabversionen (Snapshots)
+        erscheinen, muss das Snapshot-Repository eingetragen sein.
+      </p>
+      <p><code>settings.gradle</code>:</p>
+      <pre><code>pluginManagement {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'mein-spiel'</code></pre>
+      <p><code>build.gradle</code>:</p>
+      <pre><code>plugins {
+    id 'io.github.swfdtf.kagayaki' version '1.1.0-SNAPSHOT'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+}</code></pre>
+      <p>Erzeuge den Wrapper mit <code>gradle wrapper</code>. Danach:</p>
+      <pre><code>./gradlew createProject   # legt das vJava-Projekt im Ordner project/ an
+./gradlew run             # startet dein Spiel
+./gradlew runStudio       # startet das Studio zum Debuggen</code></pre>
+      <p>Unter Windows nutzt du <code>gradlew.bat</code> statt <code>./gradlew</code>.</p>
+      <p>
+        <code>run</code> öffnet nur das Spielfenster. <code>runStudio</code> zeigt ein Werkzeugfenster
+        und daneben das laufende Spiel. Mit <code>-Ptemplate=&lt;Name&gt;</code> wählst du eine andere
+        Vorlage, mit <code>-Pdir=&lt;Ordner&gt;</code> einen anderen Zielordner (dann auch bei
+        <code>run</code> und <code>runStudio</code> angeben). Maven und weitere Optionen: <a href="https://github.com/SWFDtf/KAGAYAKI/blob/main/docs/BIBLIOTHEK.md">KAGAYAKI als Bibliothek</a>.
       </p>
       <div class="callout">
-        <span class="callout-title">Nur spielen statt entwickeln?</span>
+        <span class="callout-title">Am Engine-Code arbeiten?</span>
         <p>
-          Mit <code>./gradlew runStandalone</code> startest du nur das Spielfenster ohne
-          Entwicklungswerkzeuge.
+          Dann klone das Repository und starte dort mit <code>./gradlew runStudio</code> oder
+          <code>./gradlew runStandalone</code>.
         </p>
       </div>
     </section>
@@ -89,7 +111,8 @@
       <h2 id="erste-szene-titel">3. Deine erste Szene schreiben</h2>
       <p>
         Geschichten in KAGAYAKI stehen in Dateien mit der Endung <code>.vjava</code>.
-        Hier ist ein vollständiges, kleines Beispiel für eine Datei <code>main.vjava</code>:
+        Hier ist ein vollständiges, kleines Beispiel für eine Datei <code>main.vjava</code>
+        (nach <code>createProject</code> liegt sie unter <code>project/main.vjava</code>):
       </p>
       <pre><code>define a = Character("Aoi", color="#7aa2ff")
 
@@ -107,8 +130,7 @@ label start:
     <section aria-labelledby="tests-titel">
       <h2 id="tests-titel">4. Prüfen, ob alles gesund ist</h2>
       <p>
-        Wenn du sicherstellen möchtest, dass alle Funktionen der Engine sauber arbeiten,
-        kannst du jederzeit die eingebauten Tests ausführen:
+        Im geklonten Repository prüfst du die Engine selbst mit den eingebauten Tests:
       </p>
       <pre><code>./gradlew test</code></pre>
     </section>
