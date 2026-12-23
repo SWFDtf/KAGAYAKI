@@ -225,6 +225,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `JavaBlockDryRunner` | `final class` | `#1335` (teilweise): führt einen Java-Block mit Zeitlimit aus; Abbruch per Interrupt, ein nicht unterbrechbarer Block läuft nach dem Timeout weiter. Beleg: `JavaBlockDryRunnerTest`. |
 | `ContentionSampler` (+ `Span`) | `final class` / `record` | `#1352` (teilweise, ohne Studio-Darstellung): liest blockierte Threads mit Lock, Besitzer und Stacktrace über `ThreadMXBean`. Beleg: `ContentionSamplerTest`. |
 | `WatchHistory` (+ `Point`) | `final class` / `record` | `#1359` (teilweise, ohne Mini-Diagramm-Zeichnung und ohne Time-Travel-Sprung): Ringpuffer numerischer Watch-Werte mit exaktem Min/Max, Sparkline-Höhen und Spalte-zu-Schritt. Beleg: `WatchHistoryTest`. |
+| `DirtyTransformTree` | `final class` | Kapitel 4, `#1704` (VOLL): SoA-Transform-Baum mit Dirty-Liste ohne Vollscan; `update()` rechnet nur oberste geänderte Teilbäume neu, Normalmatrix = Kofaktor der oberen 3×3. Beleg: `DirtyTransformTreeTest`. |
 
 ## Öffentliche API-Signaturen
 
