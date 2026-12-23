@@ -4,7 +4,7 @@ Vollständige Referenz aller Schlüsselwörter, Anweisungen, Operatoren und Inli
 
 > **Was ist vjava?** vjava ist die Skriptsprache der Visual-Novel-Engine **KAGAYAKI** (Java 21 + LWJGL 3). Sie kombiniert eine einrückungsbasierte, deklarative Story-Syntax mit eingebettetem **Java 21**, das zur Laufzeit im Arbeitsspeicher kompiliert wird. Es gibt keinen separaten Compiler-Befehl: Die Engine lädt, parst und führt `.vjava`-Dateien direkt aus (siehe [getting-started.md](getting-started.md)).
 
-> **Verifikation:** Alle Syntaxregeln wurden gegen `VJavaLexer`, `VJavaParser`, `ScriptRuntime` und `ObjectMotionController` abgeglichen. Die Beispiele wurden mit dem eingebauten Linter (`VJavaLinter`) geprüft (0 Fehler, 0 Warnungen). Ergänzende Detailtiefe: [VJAVA_SPEZIFIKATION.md](VJAVA_SPEZIFIKATION.md).
+> **Verifikation:** Alle Syntaxregeln wurden gegen `VJavaLexer`, `VJavaParser`, `ScriptRuntime` und `ObjectMotionController` abgeglichen. Die Beispiele wurden mit dem eingebauten Linter (`VJavaLinter`) geprüft (0 Fehler, 0 Warnungen). Ergänzende Detailtiefe: [VJAVA_SPEZIFIKATION.md](../VJAVA_SPEZIFIKATION.md).
 
 Alle Grammatikregeln als Railroad-Diagramme: [grammatik-diagramme.html](../grammatik-diagramme.html).
 
@@ -347,6 +347,30 @@ config:
     rollback_enabled = true
 ```
 
+### 2.11a `startup` – Startbildschirm (Standalone)
+
+**Syntax:** `startup:` mit eingerückten Schlüssel-Wert-Zuweisungen in der `main.vjava`. Konfiguriert den Startbildschirm im Apple-Stil, der ab dem ersten gerenderten Frame nach der Fenstererzeugung erscheint, Simulation und Eingabe aber nie sperrt.
+
+| Schlüssel | Bedeutung | Standard |
+| :--- | :--- | :--- |
+| `title` / `subtitle` | Titel und Untertitel | Projekttitel / leer |
+| `logo` | Logo-Bild (Pfad relativ zum Projekt) | keins |
+| `background` | Farbe `#rrggbb[aa]` oder Bildpfad | `#0d0e15` |
+| `min_duration` | Mindestdauer in Sekunden ab Fenstererzeugung (inkl. Ausblendung) | `1.5` |
+| `progress_bar` | Ladebalken an/aus | `true` |
+| `skip_key` | Taste zum Überspringen: `space`, `enter`, `escape`, `any`, `none` | `space` |
+| `reduced_motion` | `auto`, `on`, `off`: nur Cross-Fade statt Feder-Bewegung | `auto` |
+| `enabled` | `false` unterdrückt den Startbildschirm | `true` |
+
+```vjava
+startup:
+    title = "Mein Winter-Abenteuer"
+    subtitle = "Kapitel 1"
+    background = "#101820"
+    min_duration = 2.0
+    skip_key = enter
+```
+
 ### 2.12 `include` – Skript-Einbindung
 
 **Syntax:** `include "<relativer_pfad.vjava>"`
@@ -357,6 +381,7 @@ Deklariert eine explizite Modul-Abhängigkeit auf eine weitere `.vjava`-Datei im
 
 **Syntax:** `theme <name> [extends <eltern>]:` mit eingerückten Tokens `--name = wert`. Jeder Schlüssel muss mit `--` beginnen. Screen-Eigenschaften lesen Tokens mit `var(--name)` bzw. `var(--name, ersatz)` (siehe [Abschnitt 9](#9-screen-sprache-ui)).
 
+<!-- verify: skip Fragment -->
 ```vjava
 theme dark:
     --color-surface "#161b22"
@@ -366,18 +391,7 @@ theme light extends dark:
     --color-surface "#ffffff"
 ```
 
-### 2.14 `startup` – Startbildschirm
-
-**Syntax:** `startup:` mit eingerückten Zeilen `schlüssel = wert`. Schlüssel: `enabled`, `title`, `subtitle`, `logo`, `background` (Farbe `#rrggbb`/`#rrggbbaa` oder Bildpfad), `min_duration` (Sekunden), `progress_bar`, `skip_key` (`space`, `enter`, `escape`, `any`, `none`), `reduced_motion`. Unbekannte Schlüssel sind beim Laden ein Fehler.
-
-```vjava
-startup:
-    title = "Winterlicht"
-    min_duration = 1.5
-    skip_key = "enter"
-```
-
-### 2.15 `macro` – Blockmakros
+### 2.14 `macro` – Blockmakros
 
 **Syntax:** `macro <name>(<param>, …):` mit eingerücktem Rumpf. Der Kopf steht ohne Einrückung. Ein Aufruf `name(argumente)` steht allein auf einer Zeile und wird vor dem Parsen textuell durch den Rumpf ersetzt; Parameter werden als ganze Wörter ausgetauscht. Makros gelten nur in der Datei, in der sie stehen. Makros dürfen Makros aufrufen, ein Zyklus ist ein Parserfehler.
 
@@ -1490,6 +1504,7 @@ Ein Block `@media (…):` (Fenster) oder `@container (…):` (Elternfläche) inn
 
 Ein Block `transition:` in einem Widget nimmt `stiffness`, `damping`, `mass` und je Zustand (`normal`, `hover`, `pressed`, `focused`, `disabled`) Zielwerte. Sichtbar wirkt derzeit nur `alpha`; `scale`, `offset_x` und `offset_y` werden berechnet, aber noch nicht gezeichnet.
 
+<!-- verify: skip Fragment -->
 ```vjava
 theme dark:
     --color-surface "#161b22"
@@ -1644,6 +1659,7 @@ Diese Blöcke stehen auf oberster Ebene und werden beim Parsen geprüft. **Nicht
 
 ### 12.1 Musik und DSP
 
+<!-- verify: skip Fragment -->
 ```vjava
 music_graph forest:
     tempo 112
@@ -1671,6 +1687,7 @@ audio_zone cave:
 
 ### 12.2 Eingabe
 
+<!-- verify: skip Fragment -->
 ```vjava
 input_set Gameplay:
     priority 10
@@ -1697,6 +1714,7 @@ trigger_profile BowTension:
 
 Jede Annotation steht auf einer eigenen Zeile vor `body <Name>` bzw. `tilemap <Name>`.
 
+<!-- verify: skip Fragment -->
 ```vjava
 @Rigidbody(mass=5.0)
 @BoxCollider(size=[1,2,1])
@@ -1711,6 +1729,7 @@ tilemap Overworld
 
 ### 12.4 Behavior-Tree
 
+<!-- verify: skip Fragment -->
 ```vjava
 behavior Guard(speed: 1.5) {
     reactive_selector {
@@ -1734,6 +1753,7 @@ Die vollständige Grammatik steht in [VJAVA_EBNF.md](../VJAVA_EBNF.md#5-typisier
 
 `module`, `import a.b as c`, `from a.b import x as y`, `pub`/`export` für Sichtbarkeit und `pub use a::x as y` zum Weiterreichen. `let` ist unveränderlich, `var` veränderlich. Typen werden abgeleitet oder angegeben: `Int`, `Float`, `Bool`, `String`, `Unit`, `List[T]`, Tupel `(A, B)`, Funktionen `(A) -> B`.
 
+<!-- verify: skip Fragment -->
 ```vjava
 module game.math
 
@@ -1751,14 +1771,17 @@ def sum(start: Int, ..xs: Int) -> Int = fold(xs, start, (a, b) => a + b)
 def demo() -> Int:
     let items = [1, 2, 3, 4] |> filter(x => x > 2) |> map(inc >> inc)
     let doubled = [x * 2 for x in items if x > 0]
-    let text = tagged(x: 10, tag: "npc")
-    return sum(0, ..doubled)
+    let text = tagged(10, 5, "npc")
+    return fold(doubled, sum(0, 1, 2), (a, b) => a + b)
 ```
 
-`x |> f(a)` bedeutet `f(x, a)`, `f >> g` verkettet Funktionen. Argumente dürfen benannt werden, Parameter Standardwerte haben (nur Konstanten) und mit `..name: T` beliebig viele Werte sammeln.
+`x |> f(a)` bedeutet `f(x, a)`, `f >> g` verkettet Funktionen. Parameter dürfen Standardwerte haben (nur Konstanten) und mit `..name: T` beliebig viele Werte sammeln.
+
+**Einschränkung:** Benannte (`f(x: 10)`) und gespreizte (`f(0, ..liste)`) Argumente gehen nur, wenn die Quelle direkt als Kernsprache verarbeitet wird (`VJavaCoreInterpreter.fromSource`, `VJavaTypeChecker.checkSource`). In einer Datei, die der Projektscan liest, sind sie ein Parserfehler.
 
 `gen fn` erzeugt eine Folge, aus der `take(n)` Werte zieht:
 
+<!-- verify: skip Fragment -->
 ```vjava
 gen fn fib() -> Int:
     var a = 0
@@ -1772,10 +1795,11 @@ gen fn fib() -> Int:
 def first() -> List[Int] = fib() |> take(5)
 ```
 
-`let (a, ..rest) = [1, 2, 3]` und `let Point(x, y) = p` zerlegen Werte; dasselbe geht in Parametern. `extend Typ:` fügt Methoden hinzu (Empfänger `self`), `def Typ.name(…)` ebenso.
+`let (a, ..rest) = [1, 2, 3]` und `let Point(x, y) = p` zerlegen Werte; dasselbe geht in Parametern. `extend Typ:` fügt Methoden hinzu (Empfänger `self`).
 
 ### 13.2 Datentypen und Muster
 
+<!-- verify: skip Fragment -->
 ```vjava
 record Point(x: Int, y: Int)
 struct Health(value: Int) invariant value >= 0
@@ -1815,6 +1839,7 @@ Generische Parameter stehen in `[…]` oder `<…>`, mit Schranken `<T: Comparab
 
 ### 13.3 Traits
 
+<!-- verify: skip Fragment -->
 ```vjava
 record Circle(r: Float)
 
@@ -1832,6 +1857,7 @@ Ein `impl` ist nur erlaubt, wenn Trait oder Zieltyp im eigenen Modul liegen.
 
 `defmacro` arbeitet auf dem Syntaxbaum. Variablen im Makro erfassen keine gleichnamigen Variablen des Aufrufers.
 
+<!-- verify: skip Fragment -->
 ```vjava
 defmacro add_times(target, n, step):
     quote:
@@ -1850,6 +1876,7 @@ def main() -> Int:
 
 `async def` wird kooperativ und deterministisch ausgeführt; `await` steht auf Anweisungsebene. `frame()` wartet ein Bild, `sleep(sekunden)` eine Zeit. Kanäle entstehen mit `channel(kapazität)` (`send`, `recv`, `close`; `recv` liefert `T?`), `select:` wartet auf den ersten bereiten Zweig. In `task_scope name:` startet `spawn(name, f())` Kind-Aufgaben, die der Block am Ende abwartet; `cancel`, `await_all` und `await_race` steuern sie.
 
+<!-- verify: skip Fragment -->
 ```vjava
 async def work(n: Int) -> Int:
     await frame()

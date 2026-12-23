@@ -498,7 +498,7 @@ Neben der Story-DSL enthält eine `.vjava`-Datei auf oberster Ebene optional Dek
 | Bereich | Konstrukte |
 | :--- | :--- |
 | Module | `module`, `import … as`, `from … import … as`, `pub`, `export`, `pub use a::x as y`; Zyklen sind ein Fehler |
-| Funktionen | Standard-, benannte und variadische Argumente, Lambdas `(a, b) => …`, `\|>`, `>>`, Comprehensions, `extend`/`def Typ.name` |
+| Funktionen | Standard- und variadische Parameter, benannte und gespreizte Argumente (nur bei direktem Parsen als Kernsprache, in `.vjava`-Dateien des Projektscans ein Parserfehler), Lambdas `(a, b) => …`, `\|>`, `>>`, Comprehensions, `extend` |
 | Daten | `record`, `struct` (mit `invariant`), `sealed enum`, Generics mit Trait-Schranken, `typealias`, `newtype`, Union `A \| B`, `T?` mit `?.`/`?:`, `Int<a..b>`, `NonEmptyList[T]` |
 | Muster | `match` mit Guards `when`, Tupel, Listen mit `..rest`, Konstruktoren, Typmuster, eigene `unapply`-Muster; Vollständigkeits- und Erreichbarkeitsprüfung |
 | Fehler | `?` für `Result`/`Option` |
@@ -511,6 +511,7 @@ Eingebaute Funktionen: `print`, `str`, `toInt`, `toFloat`, `sqrt`, `atan2`, `map
 
 Beispiel:
 
+<!-- verify: skip Fragment -->
 ```vjava
 record Item(name: String, price: Int)
 

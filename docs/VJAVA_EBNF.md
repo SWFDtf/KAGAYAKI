@@ -361,7 +361,9 @@ CorePattern               = [ "-" ] CoreLiteral
 
 Ergänzungen, die die Regeln nicht ausdrücken: Ein String darf in der Kernsprache auch als `"""…"""` über mehrere
 Zeilen gehen (roher Inhalt, gemeinsame Einrückung entfällt). Ein Muster mit großem Anfangsbuchstaben ist eine
-Variante bzw. ein Konstruktor, mit kleinem eine Bindung. Standardwerte von Parametern müssen Konstanten sein.
+Variante bzw. ein Konstruktor, mit kleinem eine Bindung. Standardwerte von Parametern müssen Konstanten sein. Benannte und
+gespreizte Argumente (`CoreArgument`) nimmt nur `VJavaCoreParser` bei direktem Aufruf an; `VJavaParser` prüft jede
+Deklaration einzeln und lehnt sie ab.
 
 ## 6. Schlüsselwörter und Attributnamen
 
