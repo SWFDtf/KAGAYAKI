@@ -347,6 +347,20 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoryPathSampler` | `final class` | Monte-Carlo-Schätzung von End-Häufigkeiten und Pfadlängen (`#5408`). |
 | `SymbolicStoryExecutor` | `final class` | Entscheidungsfolge je erreichbarem Ende per Zustandsraumsuche (`#5409`). |
 | `VdocTestCli` | `final class` | `#1164`: CLI `vdoc-test [Verzeichnis]` prüft die `///`-Beispiele aller `.vjava`-Dateien; `run(root, out)` liefert den Exit-Code. |
+| `ResourceLeakDetector` | `final class` | Referenzzähler für Texturen, OpenAL-Buffer und Listener mit Erzeugungs-Label; `leaksAfterSceneChange` meldet offene Handles der verlassenen Szene (`#1338`). |
+| `ResourceLeakDetector.Handle` / `Leak` | `record` | Offenes Handle (Art, Label, Szene) und Leak-Meldung. |
+| `LoreCrossReferenceIndex` | `final class` | Querverweise Lore-Dokument ↔ Skript als ganze Wörter; `renameInScripts` liefert veraltete Lore-Stellen (`#1340`). |
+| `AssetLicenseRegister` | `final class` | Lizenz- und Provenienzregister mit `releaseViolations` und `creditsText` für `CREDITS.txt` (`#1346`). |
+| `AssetVariantResolver` | `final class` | Override-Regeln je Profil (`mobile`, `4k`, `streamer`, `seasonal`), deterministische `resolve` (`#1351`). |
+| `ContinuityChecker` | `final class` | Tageszeit-Kreis, meldet `TIME_JUMP` und `OUTFIT_CHANGE` ohne Übergangskante (`#1356`). |
+| `ContinuityChecker.TimeOfDay` | `enum` | Tageszeiten in Kreisreihenfolge (`DAWN` bis `NIGHT`). |
+| `TelemetryCorrelator` | `final class` | Ordnet Frame-Spikes dem nächsten Ereignis im Zeitfenster zu (`#1348`). |
+| `DuckCurve` | `record` | dB-Hüllkurve Attack/Hold/Release mit `gainDbAt` (`#1343`). |
+| `TimelineFrameSchedule` | `final class` | Deterministische Frame-Zeitpunkte und Dateinamen für den Batch-Export (`#1358`). |
+| `ScrubInputMapper` | `final class` | MIDI-CC-Normalisierung, Totzone, `offer`/`drain` mit neuestem Wert ohne Queue (`#1365`). |
+| `LabelEditHints` | `final class` | Weiche Label-Belegung mit synchronen Hinweisen an Beobachter (`#1353`). |
+| `FountainExporter` | `final class` | Fountain-Export in topologischer Reihenfolge, wieder lesbar mit `FountainImporter` (`#1364`). |
+| `InfiniteScriptLoopDetector` | `final class` | SCC-Analyse des Label-Sprunggraphen, meldet `INFINITE_SCRIPT_LOOP` (`#1360`, Linter-Anbindung offen). |
 
 ## Öffentliche API-Signaturen
 
