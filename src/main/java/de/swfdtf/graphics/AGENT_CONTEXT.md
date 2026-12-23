@@ -23,7 +23,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `ParallaxHeightShadow` | `final class` | `#1453`: Relief-Selbstschatten per Raymarch über optionale `_h.png`-Höhenkarten (`load`, `visibility`, `FRAGMENT_GLSL`). |
 | `SelectiveEmissionPass` | `final class` | `#1455`: Bloom nur aus dem MRT-Emissionskanal (`composite`, `BLUR_FRAGMENT_GLSL`, `COMPOSITE_FRAGMENT_GLSL`). |
 | `SunShadow2D` (+ `Occluder`) | `final class` | `#1456`: gerichtete Schatten mit weltfest gerasterten Ortho-Kaskaden (`render`, `visibility`, `FRAGMENT_GLSL`). |
-| `LightGrid2D` (+ `GlPass`) | `final class` | `#1457`: 16×16-Kacheln für bis zu 1024 Lichter, CPU-Binning, GL-4.1-Light-Pass über Texture-Buffer (ohne Compute). |
+| `LightGrid2D` (+ `GlPass`) | `final class` | `#1457`: 16×16-Kacheln für bis zu 1024 Lichter, CPU-Binning, GL-4.1-Light-Pass über 2D-Datentexturen (ohne Compute, ES-300-übersetzbar). |
 | `WrapLight2D` | `final class` | `#1458`: Wrapped-Diffuse mit Durchlicht über Dickenmaske (`shade`, `FRAGMENT_GLSL`). |
 | `EnvProbe2D` (+ `Emitter`) | `final class` | `#1459`: 2D-Panorama-Proben und positionsabhängige Metallreflexion (`capture`, `reflect`, `FRAGMENT_GLSL`). |
 | `HeightToNormalPass` (+ `Kernel`) | `final class` | `#1460`: Sobel-/Scharr-Normal-Maps aus Höhenkarten im Sprite-Tangent-Space (`generate`, `FRAGMENT_GLSL`). |

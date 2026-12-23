@@ -2,10 +2,8 @@ package de.swfdtf.graphics;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL31;
 
 import java.util.Arrays;
 
@@ -13,7 +11,8 @@ import java.util.Arrays;
  * Gekacheltes 2D-Light-Clustering ({@code #1457}): bis zu {@value #MAX_LIGHTS} Lichter in {@value #TILE}²-Kacheln.
  *
  * <p>Die Zuordnung läuft auf der CPU (Compute-Shader gibt es erst ab GL 4.3); der Light-Pass liest Lichter, Kacheln
- * und Indizes aus Texture-Buffern (GL 4.1). Ein Licht sind {@value #STRIDE} Floats
+ * und Indizes aus 2D-Datentexturen ({@code texelFetch}, damit nach GLSL ES 300 übersetzbar).
+ * Ein Licht sind {@value #STRIDE} Floats
  * {@code x, y, radius, r, g, b} in Framebuffer-Pixeln (Ursprung unten links), Abfall {@code (1 − (d/r)²)²}.</p>
  */
 public final class LightGrid2D {
@@ -24,6 +23,8 @@ public final class LightGrid2D {
     public static final int MAX_LIGHTS = 1024;
     /** Floats je Licht. */
     public static final int STRIDE = 6;
+    /** Breite der Indextextur; steht als Literal auch im Shader. */
+    private static final int INDEX_ROW = 1024;
 
     private static final String VERTEX_GLSL = """
             #version 330 core
@@ -35,22 +36,22 @@ public final class LightGrid2D {
 
     private static final String FRAGMENT_GLSL = """
             #version 330 core
-            uniform samplerBuffer uLights;
-            uniform usamplerBuffer uTiles;
-            uniform usamplerBuffer uIndices;
-            uniform int uTilesX;
+            uniform sampler2D uLights;
+            uniform usampler2D uTiles;
+            uniform usampler2D uIndices;
             out vec4 fragColor;
             void main() {
                 ivec2 t = ivec2(gl_FragCoord.xy) / 16;
-                uvec2 range = texelFetch(uTiles, t.y * uTilesX + t.x).rg;
+                uvec2 range = texelFetch(uTiles, t, 0).rg;
                 vec3 sum = vec3(0.0);
                 for (uint k = 0u; k < range.y; k++) {
-                    int i = int(texelFetch(uIndices, int(range.x + k)).r);
-                    vec4 a = texelFetch(uLights, i * 2);
+                    int n = int(range.x + k);
+                    int i = int(texelFetch(uIndices, ivec2(n % 1024, n / 1024), 0).r);
+                    vec4 a = texelFetch(uLights, ivec2(0, i), 0);
                     vec2 d = gl_FragCoord.xy - a.xy;
                     float q = 1.0 - dot(d, d) / (a.z * a.z);
                     if (q > 0.0) {
-                        vec4 b = texelFetch(uLights, i * 2 + 1);
+                        vec4 b = texelFetch(uLights, ivec2(1, i), 0);
                         sum += b.rgb * (q * q);
                     }
                 }
@@ -175,21 +176,17 @@ public final class LightGrid2D {
 
         private final int program;
         private final int vao;
-        private final int[] buffers = new int[3];
         private final int[] textures = new int[3];
 
-        /** Kompiliert Shader und legt die Texture-Buffer an. */
+        /** Kompiliert Shader und legt die Datentexturen an. */
         public GlPass() {
             program = VfxGlSupport.program(VERTEX_GLSL, FRAGMENT_GLSL);
             vao = GL30.glGenVertexArrays();
-            int[] formats = {GL30.GL_RGBA32F, GL30.GL_RG32UI, GL30.GL_R32UI};
             for (int i = 0; i < 3; i++) {
-                buffers[i] = GL15.glGenBuffers();
-                GL15.glBindBuffer(GL31.GL_TEXTURE_BUFFER, buffers[i]);
-                GL15.glBufferData(GL31.GL_TEXTURE_BUFFER, 16, GL15.GL_STREAM_DRAW);
                 textures[i] = GL11.glGenTextures();
-                GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, textures[i]);
-                GL31.glTexBuffer(GL31.GL_TEXTURE_BUFFER, formats[i], buffers[i]);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[i]);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             }
         }
 
@@ -205,21 +202,23 @@ public final class LightGrid2D {
                 System.arraycopy(grid.lights, i * STRIDE, texels, i * 8, 3);
                 System.arraycopy(grid.lights, i * STRIDE + 3, texels, i * 8 + 4, 3);
             }
-            GL15.glBindBuffer(GL31.GL_TEXTURE_BUFFER, buffers[0]);
-            GL15.glBufferData(GL31.GL_TEXTURE_BUFFER, texels, GL15.GL_STREAM_DRAW);
-            GL15.glBindBuffer(GL31.GL_TEXTURE_BUFFER, buffers[1]);
-            GL15.glBufferData(GL31.GL_TEXTURE_BUFFER, grid.tiles, GL15.GL_STREAM_DRAW);
-            GL15.glBindBuffer(GL31.GL_TEXTURE_BUFFER, buffers[2]);
-            GL15.glBufferData(GL31.GL_TEXTURE_BUFFER,
-                    Arrays.copyOf(grid.indices, Math.max(1, grid.indexCount)), GL15.GL_STREAM_DRAW);
+            int rows = Math.max(1, (grid.indexCount + INDEX_ROW - 1) / INDEX_ROW);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[0]);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, 2, Math.max(1, count), 0,
+                    GL11.GL_RGBA, GL11.GL_FLOAT, texels);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[1]);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RG32UI, grid.tilesX, grid.tilesY, 0,
+                    GL30.GL_RG_INTEGER, GL11.GL_UNSIGNED_INT, grid.tiles);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[2]);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R32UI, INDEX_ROW, rows, 0,
+                    GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_INT, Arrays.copyOf(grid.indices, rows * INDEX_ROW));
             GL20.glUseProgram(program);
             String[] names = {"uLights", "uTiles", "uIndices"};
             for (int i = 0; i < 3; i++) {
                 GL13.glActiveTexture(GL13.GL_TEXTURE0 + i);
-                GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, textures[i]);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[i]);
                 GL20.glUniform1i(GL20.glGetUniformLocation(program, names[i]), i);
             }
-            GL20.glUniform1i(GL20.glGetUniformLocation(program, "uTilesX"), grid.tilesX);
             GL11.glViewport(0, 0, grid.width, grid.height);
             GL30.glBindVertexArray(vao);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
@@ -232,7 +231,6 @@ public final class LightGrid2D {
         public void close() {
             for (int i = 0; i < 3; i++) {
                 GL11.glDeleteTextures(textures[i]);
-                GL15.glDeleteBuffers(buffers[i]);
             }
             GL30.glDeleteVertexArrays(vao);
             GL20.glDeleteProgram(program);
