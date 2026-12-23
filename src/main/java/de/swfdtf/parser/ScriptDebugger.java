@@ -1,5 +1,10 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.state.StateStore;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -225,13 +230,43 @@ public final class ScriptDebugger {
         resumeStatement = null;
         suspended = false;
         stepDepth = -1;
-        runtime.setStatementGate(this::pauseBefore);
+        runtime.setStatementGate(new ScriptRuntime.StatementGate() {
+            @Override
+            public boolean pauseBefore(VJavaAst.Statement stmt) {
+                return ScriptDebugger.this.pauseBefore(stmt);
+            }
+
+            @Override
+            public boolean pauseOnError(VJavaAst.Statement stmt, RuntimeException error) {
+                return ScriptDebugger.this.pauseOnError(stmt, error);
+            }
+
+            @Override
+            public StateStore javaBlockState(VJavaAst.JavaBlockNode block, StateStore state) {
+                return watches.isEmpty() ? state : new WatchedStateStore(state,
+                        key -> javaWrite(block, key), watches);
+            }
+        });
     }
 
     private boolean pauseBefore(VJavaAst.Statement stmt) {
         if (stmt == resumeStatement) {
             resumeStatement = null;
+            if (lastBreak != null && lastBreak.kind() == BreakKind.SCRIPT_ERROR) {
+                passThrough = stmt;
+            }
             return false;
+        }
+        if (watchPending) {
+            watchPending = false;
+            return suspend(stmt);
+        }
+        log(stmt);
+        BreakInfo info = checkStatement(stmt);
+        if (info != null) {
+            history.capture(Map.copyOf(hitCounts));
+            lastBreak = info;
+            return suspend(stmt);
         }
         Breakpoint hit = null;
         for (Breakpoint bp : breakpoints) {
@@ -248,6 +283,10 @@ public final class ScriptDebugger {
             return false;
         }
         lastHitBreakpoint = hit != null ? hit : lastHitBreakpoint;
+        return suspend(stmt);
+    }
+
+    private boolean suspend(VJavaAst.Statement stmt) {
         mode = DebugMode.PAUSED;
         suspended = true;
         resumeStatement = stmt;
@@ -517,5 +556,217 @@ public final class ScriptDebugger {
             frames.add(current + ":" + runtime.getStatementIndex());
         }
         return Collections.unmodifiableList(frames);
+    }
+
+    // ---- Logpoints, Watchpoints und Ausnahme-Breakpoints (#1262-#1264) --------------------------------------------
+
+    private static final Pattern INTERPOLATION = Pattern.compile("\\{\\$([\\w.]+)\\}|\\$([\\w.]+)");
+
+    /** Grund eines Halts, der nicht von einem normalen Breakpoint stammt. */
+    public enum BreakKind {
+        /** Schreibzugriff oder Löschung eines beobachteten State-Keys. */
+        DATA_WATCH,
+        /** Die Anweisung würde eine Skriptausnahme auslösen. */
+        SCRIPT_ERROR,
+        /** Die Anweisung würde auf ein fehlendes Asset zurückfallen. */
+        MISSING_ASSET
+    }
+
+    /**
+     * Beschreibung des letzten Sonderhalts.
+     *
+     * @param kind       Grund
+     * @param detail     State-Key, Fehlermeldung oder Asset-Pfad
+     * @param sourceFile Skriptdatei
+     * @param line       Zeile (bei Java-Blöcken die Zeile der schreibenden Java-Anweisung)
+     */
+    public record BreakInfo(BreakKind kind, String detail, String sourceFile, int line) {
+    }
+
+    private final Map<Breakpoint, String> logpoints = new HashMap<>();
+    private final List<Pattern> watches = new CopyOnWriteArrayList<>();
+    private Consumer<String> logSink = System.out::println;
+    private boolean breakOnError;
+    private java.util.function.Predicate<String> assetExists;
+    private BreakInfo lastBreak;
+    private VJavaAst.Statement passThrough;
+    private boolean watchPending;
+
+    /**
+     * Setzt einen Logpoint ({@code #1262}): protokolliert beim Durchlauf, ohne anzuhalten.
+     *
+     * @param label          Label
+     * @param statementIndex Anweisungsindex
+     * @param template       Meldung mit {@code {$var}} oder {@code $var}
+     */
+    public synchronized void addLogpoint(String label, int statementIndex, String template) {
+        logpoints.put(new Breakpoint(label, statementIndex), Objects.requireNonNull(template, "template"));
+    }
+
+    /**
+     * Ziel der Logpoint-Meldungen (Live-Konsole).
+     *
+     * @param sink Empfänger
+     */
+    public void setLogSink(Consumer<String> sink) {
+        logSink = Objects.requireNonNull(sink, "sink");
+    }
+
+    /**
+     * Beobachtet alle State-Keys, die auf das Muster passen ({@code #1263}).
+     *
+     * @param glob Muster mit {@code *} und {@code ?}, z. B. {@code quest_*}
+     */
+    public void watchData(String glob) {
+        StringBuilder regex = new StringBuilder();
+        for (char c : glob.toCharArray()) {
+            regex.append(c == '*' ? ".*" : c == '?' ? "." : Pattern.quote(String.valueOf(c)));
+        }
+        watchData(Pattern.compile(regex.toString()));
+    }
+
+    /**
+     * Beobachtet alle State-Keys, die vollständig auf den regulären Ausdruck passen.
+     *
+     * @param regex Ausdruck
+     */
+    public void watchData(Pattern regex) {
+        watches.add(Objects.requireNonNull(regex, "regex"));
+    }
+
+    /**
+     * Schaltet „Break on ScriptError“ ({@code #1264}).
+     *
+     * @param enabled {@code true} hält auf der fehlerhaften Anweisung an
+     */
+    public void setBreakOnScriptError(boolean enabled) {
+        breakOnError = enabled;
+    }
+
+    /**
+     * Schaltet „Break on MissingAsset“ ({@code #1264}).
+     *
+     * @param exists prüft, ob ein Asset-Pfad auflösbar ist; {@code null} schaltet ab
+     */
+    public void setBreakOnMissingAsset(java.util.function.Predicate<String> exists) {
+        assetExists = exists;
+    }
+
+    /**
+     * Letzter Sonderhalt.
+     *
+     * @return Beschreibung, leer solange keiner auftrat oder nach dem Weiterlaufen
+     */
+    public synchronized Optional<BreakInfo> getLastBreak() {
+        return Optional.ofNullable(lastBreak);
+    }
+
+    private void log(VJavaAst.Statement stmt) {
+        if (logpoints.isEmpty()) {
+            return;
+        }
+        logpoints.forEach((at, template) -> {
+            if (isAt(at, stmt)) {
+                Matcher m = INTERPOLATION.matcher(template);
+                logSink.accept(m.replaceAll(r -> Matcher.quoteReplacement(String.valueOf(
+                        attached.getStateStore().get(r.group(1) != null ? r.group(1) : r.group(2))))));
+            }
+        });
+    }
+
+    private BreakInfo checkStatement(VJavaAst.Statement stmt) {
+        lastBreak = null;
+        if (!watches.isEmpty() && stmt instanceof VJavaAst.SetVarStatement set && watched(set.varName())) {
+            return new BreakInfo(BreakKind.DATA_WATCH, set.varName(), set.sourceFile(), set.lineNumber());
+        }
+        if (breakOnError && stmt instanceof VJavaAst.JumpStatement jump && !jump.isExpression()) {
+            return missingLabel(jump.targetLabel(), jump.sourceFile(), jump.lineNumber());
+        }
+        if (breakOnError && stmt instanceof VJavaAst.CallStatement call) {
+            return missingLabel(call.targetLabel(), call.sourceFile(), call.lineNumber());
+        }
+        return assetExists == null ? null : missingAsset(stmt);
+    }
+
+    private BreakInfo missingLabel(String target, String file, int line) {
+        return attached.getProjectAst().labels().containsKey(attached.resolveLabelName(target.trim())) ? null
+                : new BreakInfo(BreakKind.SCRIPT_ERROR, "Unbekanntes Label: " + target, file, line);
+    }
+
+    private BreakInfo missingAsset(VJavaAst.Statement stmt) {
+        String path = null;
+        String file = "";
+        int line = 0;
+        Map<String, VJavaAst.ImageDef> images = attached.getProjectAst().images();
+        if (stmt instanceof VJavaAst.SceneStatement s && images.get(s.bgTag()) != null) {
+            path = images.get(s.bgTag()).assetPath();
+            file = s.sourceFile();
+            line = s.lineNumber();
+        } else if (stmt instanceof VJavaAst.ShowStatement s) {
+            String key = (s.tag() + " " + String.join(" ", s.attributes())).strip();
+            path = images.containsKey(key) ? images.get(key).assetPath() : null;
+            file = s.sourceFile();
+            line = s.lineNumber();
+        } else if (stmt instanceof VJavaAst.PlayStatement s) {
+            path = s.assetPath();
+            file = s.sourceFile();
+            line = s.lineNumber();
+        } else if (stmt instanceof VJavaAst.VoiceStatement s) {
+            path = s.assetPath();
+            file = s.sourceFile();
+            line = s.lineNumber();
+        }
+        return path == null || path.isBlank() || assetExists.test(path) ? null
+                : new BreakInfo(BreakKind.MISSING_ASSET, path, file, line);
+    }
+
+    private boolean pauseOnError(VJavaAst.Statement stmt, RuntimeException error) {
+        if (!breakOnError || stmt == passThrough) {
+            passThrough = null;
+            return false;
+        }
+        int line = stmt instanceof VJavaAst.JavaBlockStatement j ? j.block().lineNumber() : 0;
+        lastBreak = new BreakInfo(BreakKind.SCRIPT_ERROR, String.valueOf(error.getMessage()), "", line);
+        return suspend(stmt);
+    }
+
+    private boolean watched(String key) {
+        for (Pattern p : watches) {
+            if (p.matcher(key).matches()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void javaWrite(VJavaAst.JavaBlockNode block, String key) {
+        int line = block.lineNumber();
+        for (StackTraceElement frame : new Throwable().getStackTrace()) {
+            if (frame.getClassName().startsWith(JavaBlockCompiler.GENERATED_PACKAGE + ".VJavaSnippet_")) {
+                line = JavaBlockCompiler.runtimeSourceLine(
+                        JavaBlockCompiler.collectJavaBlocks(attached.getProjectAst()), block, frame.getLineNumber());
+                line += opensOnOwnLine(block) ? 1 : 0;
+                break;
+            }
+        }
+        lastBreak = new BreakInfo(BreakKind.DATA_WATCH, key, block.sourceFile(), line);
+        mode = DebugMode.PAUSED;
+        watchPending = true;
+        stopListeners.forEach(Runnable::run);
+    }
+
+
+    // Der Lexer verwirft den Zeilenumbruch direkt hinter "@->{"; die Snippet-Zeilen beginnen dann eine Zeile später.
+    private boolean opensOnOwnLine(VJavaAst.JavaBlockNode block) {
+        try {
+            Path file = Path.of(block.sourceFile());
+            if (!file.isAbsolute() && attached.getProjectAst().projectRoot() != null) {
+                file = attached.getProjectAst().projectRoot().resolve(file);
+            }
+            List<String> lines = Files.readAllLines(file);
+            return lines.get(block.lineNumber() - 1).strip().endsWith("@->{");
+        } catch (IOException | IndexOutOfBoundsException e) {
+            return true;
+        }
     }
 }

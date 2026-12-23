@@ -1425,7 +1425,15 @@ public final class ScriptRuntime {
             if (statementGate != null && statementGate.pauseBefore(stmt)) {
                 return;
             }
-            boolean yielded = executeStatement(stmt);
+            boolean yielded;
+            try {
+                yielded = executeStatement(stmt);
+            } catch (RuntimeException e) {
+                if (statementGate != null && statementGate.pauseOnError(stmt, e)) {
+                    return;
+                }
+                throw e;
+            }
             observe(stmt);
             if (yielded) {
                 return;
@@ -1453,6 +1461,16 @@ public final class ScriptRuntime {
     /** Debugger-Haken vor jeder Anweisung; {@code true} hält vor ihr an (Status bleibt {@code READY}). */
     interface StatementGate {
         boolean pauseBefore(VJavaAst.Statement stmt);
+
+        /** {@code true} hält auf der fehlerhaften Anweisung an, statt die Ausnahme weiterzureichen. */
+        default boolean pauseOnError(VJavaAst.Statement stmt, RuntimeException error) {
+            return false;
+        }
+
+        /** State-Sicht, die ein Java-Block erhält (Watchpoints, {@code #1263}). */
+        default StateStore javaBlockState(VJavaAst.JavaBlockNode block, StateStore state) {
+            return state;
+        }
     }
 
     private StatementGate statementGate;
@@ -2438,7 +2456,8 @@ public final class ScriptRuntime {
         }
         VJavaExecutable exec = compiledBlocks.requireExecutable(block.id());
         try {
-            exec.execute(stateStore, persistentAccess, engineApi, sceneController);
+            exec.execute(statementGate == null ? stateStore : statementGate.javaBlockState(block, stateStore),
+                    persistentAccess, engineApi, sceneController);
         } catch (Exception e) {
             String message = "Error executing VJava block '" + block.id() + "' ("
                     + block.sourceFile() + ":" + block.lineNumber() + "): " + e.getMessage();
@@ -2508,7 +2527,7 @@ public final class ScriptRuntime {
         this.statementIndex = 0;
     }
 
-    private String resolveLabelName(String rawTarget) {
+    String resolveLabelName(String rawTarget) {
         if (rawTarget == null) {
             return null;
         }
