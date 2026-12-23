@@ -67,6 +67,7 @@ public final class PlatformerMotor2D {
     private boolean wallSliding;
     private double lockRemaining;
     private int facing = 1;
+    private JumpGravity2D jumpGravity;
 
     /**
      * Erzeugt einen Motor.
@@ -208,13 +209,34 @@ public final class PlatformerMotor2D {
     }
 
     /**
-     * Simuliert einen Zeitschritt.
+     * Aktiviert die phasenabhängige Sprung-Schwerkraft ({@code #1087}).
+     *
+     * @param curve Kurve oder {@code null} für die konstante Schwerkraft aus {@link Config}
+     */
+    public void setJumpGravity(JumpGravity2D curve) {
+        this.jumpGravity = curve;
+    }
+
+    /**
+     * Simuliert einen Zeitschritt mit gehaltener Sprungtaste.
      *
      * @param dt          Schrittweite in s
      * @param moveX       horizontale Eingabe in {@code [-1, 1]}
      * @param jumpPressed {@code true} im Frame des Tastendrucks
      */
     public void step(double dt, double moveX, boolean jumpPressed) {
+        step(dt, moveX, jumpPressed, true);
+    }
+
+    /**
+     * Simuliert einen Zeitschritt.
+     *
+     * @param dt          Schrittweite in s
+     * @param moveX       horizontale Eingabe in {@code [-1, 1]}
+     * @param jumpPressed {@code true} im Frame des Tastendrucks
+     * @param jumpHeld    {@code true}, solange die Sprungtaste gehalten wird (wirkt nur mit {@link #setJumpGravity})
+     */
+    public void step(double dt, double moveX, boolean jumpPressed, boolean jumpHeld) {
         refreshContacts();
         lockRemaining = Math.max(0.0, lockRemaining - dt);
         boolean locked = lockRemaining > 0.0;
@@ -238,9 +260,14 @@ public final class PlatformerMotor2D {
             wallSliding = false;
         }
         double g = cfg.gravity() * (wallSliding ? cfg.wallSlideGravityScale() : 1.0);
+        if (jumpGravity != null && !wallSliding) {
+            g = jumpGravity.gravityAt(vy, jumpHeld, cfg.jumpSpeed());
+        }
+        double before = vy;
         vy = Math.min(vy + g * dt, wallSliding ? cfg.wallSlideSpeed() : cfg.maxFallSpeed());
         moveX(vx * dt);
-        moveY(vy * dt);
+        // Mit Sprungkurve trapezförmig integrieren, damit die Sprunghöhe nicht von der Schrittweite abhängt.
+        moveY((jumpGravity == null ? vy : (before + vy) / 2.0) * dt);
         refreshContacts();
         if (grounded && vy > 0.0) {
             vy = 0.0;

@@ -81,6 +81,19 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `Skeleton2D` | `final class` | `#1042`: Vorwärtskinematik-Skelett (`addBone`, `reparent` mit Zyklenprüfung, `topologicalOrder`, iteratives `update()` = `Welt(Eltern) · Lokal`, beliebig tiefe Bäume). |
 | `TwoBoneIk2D` | `final class` | `#1043`: Analytischer Two-Bone-IK (Kosinussatz) mit Beugerichtung oder Pole-Target; Ziele außerhalb der Reichweite werden entlang der Sichtlinie geklemmt (`Solution`). |
 | `FabrikSolver2D` | `final class` | `#1044`: FABRIK-Solver für offene und verzweigte Ketten (Baum mit fester Wurzel, mehrere Endeffektoren, Mittelwert an Verzweigungen; `Result`). |
+| `HingeConstraint2D` | `record` | `#1080`: Winkelschranke `[minDeg, maxDeg]` für `FabrikSolver2D.setConstraint` und `CcdIkSolver2D.setConstraint`. |
+| `CcdIkSolver2D` (+ `Result`) | `final class` | `#1079`: CCD-IK mit Winkellimit je Iteration und je Aufruf (kein 180°-Umschlagen). |
+| `PathSegment2D` | `interface` | `#1077`: Bahnsegment über `u in [0,1]` (`bezier`, `hermite`, `BSplinePath2D`). |
+| `BSplinePath2D` | `final class` | `#1076`: (nicht-)uniformer B-Spline mit De Boor (`evaluate`, `uniform`). |
+| `SplinePathStitcher` (+ `Finding`, `Kind`) | `final class` | `#1077`: Verkettung und Audit auf G0/G1 (> 0,5°)/C2. |
+| `SpeedEnvelope` (+ `Zone`) | `final class` | `#1078`: Ease-Zonen mit Rampen; `totalDuration`, `speedAt`, `positionAt`. |
+| `SpringBoneSystem2D` (+ `Params`) | `final class` | `#1081`: gedämpfte Spring-Bones an `Skeleton2D` (Trägheit, Wind, Ruheschwelle). |
+| `VerletRope2D` | `final class` | `#1082`: Verlet-Seil mit Ankern, Distanz- und Biege-Constraints. |
+| `Flocking2D` (+ `Config`) | `final class` | `#1083`: Boids mit Sichtkegel und hartem Mindestabstand. |
+| `FlowField2D` | `final class` | `#1084`: BFS-Flow-Field auf `GridPathfinder2D.GridMap`. |
+| `JumpPointSearch2D` (+ `Result`) | `final class` | `#1085`: JPS und Referenz-A* ohne Eckenschneiden. |
+| `CarvedNavMesh2D` | `final class` | `#1086`: lokales Ausstanzen konvexer Hindernisse aus der Triangulierung. |
+| `JumpGravity2D` | `record` | `#1087`: Sprungkurve für `PlatformerMotor2D.setJumpGravity` / `step(dt, moveX, pressed, held)`. |
 | `ConstrainedDelaunay2D` | `final class` | `#1045`: Constrained-Delaunay-Triangulierung von Polygonen mit Löchern (Brücken + Ear-Clipping + Lawson-Flips; `Triangulation`). |
 | `NavMesh2D` | `final class` | `#1045`: NavMesh aus der Triangulierung mit Dreiecks-A* und Simple-Stupid-Funnel (`findPath`, `findTriangle`, `PathResult`). |
 | `SolidWorld2D` | `interface` | `#1046`/`#1047`: Kollisionsabfrage `overlaps(minX, minY, maxX, maxY)` für Plattformer-Bausteine. |
