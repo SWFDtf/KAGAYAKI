@@ -225,6 +225,12 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `JavaBlockDryRunner` | `final class` | `#1335` (teilweise): führt einen Java-Block mit Zeitlimit aus; Abbruch per Interrupt, ein nicht unterbrechbarer Block läuft nach dem Timeout weiter. Beleg: `JavaBlockDryRunnerTest`. |
 | `ContentionSampler` (+ `Span`) | `final class` / `record` | `#1352` (teilweise, ohne Studio-Darstellung): liest blockierte Threads mit Lock, Besitzer und Stacktrace über `ThreadMXBean`. Beleg: `ContentionSamplerTest`. |
 | `WatchHistory` (+ `Point`) | `final class` / `record` | `#1359` (teilweise, ohne Mini-Diagramm-Zeichnung und ohne Time-Travel-Sprung): Ringpuffer numerischer Watch-Werte mit exaktem Min/Max, Sparkline-Höhen und Spalte-zu-Schritt. Beleg: `WatchHistoryTest`. |
+| `ShotPresetRegistry` (+ `ActorPose`, `ShotTemplate`, `ShotPose`, `BodyFrameShot`) | `final class` / `record` | `#1756`: benannte Kamera-Schuss-Vorlagen (`over_shoulder_left`, `low_angle_hero`, `dutch_tension`) mit Auflösung relativ zu Körper-Forward und Augenhöhe; `bodyFrame` liefert die körperbezogenen Kennwerte, bei Akteurwechsel bleiben sie gleich. |
+| `ProjectResourceAudit` (+ `Report`) | `final class` / `record` | `#1789` (teilweise, ohne Binär-Parsing von `.glb`): Abhängigkeitsgraph über Skripte, JSON und Texte; verwaiste Dateien unter `assets/` werden gelistet. CLI-Exit-Codes `0` sauber, `1` verwaist, `2` Fehler. |
+| `GlslIncludeGraph` (+ `IncludeDirective`) | `final class` / `record` | `#1790` (teilweise, ohne Verdrahtung in `ShaderHotReloader`): parst `#include`-Direktiven mit Zeilennummern und ermittelt die bei einer Include-Änderung neu zu kompilierenden Shader-Quellen. |
+| `RenderBudgetProfile` | `enum` | `#1791` (teilweise, ohne GPU-Messung): `HANDHELD`, `LAPTOP`, `DESKTOP_ULTRA` mit Cluster-Gitter, Volumetric-Samples, Shadow-Cascades, LOD-Bias und Pass-Auflösungsfaktor. |
+| `RenderBudgetSwitcher` (+ `PassTarget`, `TargetAllocator`) | `final class` | `#1791` (teilweise): wendet ein Profil gebündelt auf alle Pass-Ziele an, erzeugt nur geänderte Ziele neu und gibt bei Fehlern das alte Profil mit den Zielen frei. |
+| `SceneSeedPropagator` | `final class` | `#1792` (teilweise, nur macOS geprüft): leitet Teil-Seeds per `Xxh3` ab und platziert Bäume bitgenau reproduzierbar, ohne `Math`-Trigonometrie. |
 
 ## Öffentliche API-Signaturen
 
