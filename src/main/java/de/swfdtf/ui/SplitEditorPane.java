@@ -32,6 +32,8 @@ public final class SplitEditorPane extends UiNode {
     private double scrollX;
     private Runnable onEdit = () -> {
     };
+    private Runnable onScroll = () -> {
+    };
 
     /**
      * Erzeugt eine Ansicht.
@@ -99,6 +101,11 @@ public final class SplitEditorPane extends UiNode {
     public void scrollTo(double x, double y) {
         scrollX = Math.max(0.0, x);
         scrollY = Math.clamp(y, 0.0, Math.max(0.0, (document.table().lineCount() - 1) * (double) LINE_HEIGHT));
+        onScroll.run();
+    }
+
+    void onScroll(Runnable action) {
+        onScroll = action;
     }
 
     /**

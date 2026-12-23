@@ -113,6 +113,8 @@ public final class MultiMonitorWindowManager {
         }
     }
 
+    private static final int TITLE_BAR = 32;
+
     private final NativeWindowBackend backend;
     private final long primaryWindow;
     private final Map<String, Shared> shared = new LinkedHashMap<>();
@@ -130,6 +132,42 @@ public final class MultiMonitorWindowManager {
         this.backend = Objects.requireNonNull(backend, "backend");
         NativeWindowBackend.MonitorDescriptor m = monitor(0);
         this.primaryWindow = backend.createWindow(title, m.x() + 32, m.y() + 32, width, height, 0L);
+        backend.setMonitorListener(this::reattachOrphanedWindows);
+    }
+
+    /**
+     * Holt abgedockte Fenster zurück, die nicht mehr vollständig in einem Arbeitsbereich liegen ({@code #1252}):
+     * sie werden auf den primären Monitor geschoben und bei Bedarf verkleinert, mit Platz für die Titelleiste.
+     * Wird bei Monitoränderungen automatisch aufgerufen.
+     *
+     * @return verschobene Panels
+     */
+    public List<String> reattachOrphanedWindows() {
+        List<NativeWindowBackend.MonitorDescriptor> monitors = backend.monitors();
+        NativeWindowBackend.MonitorDescriptor primary = monitor(0);
+        List<String> moved = new ArrayList<>();
+        for (WindowState st : panels.values()) {
+            PanelWindow w = st.info;
+            NativeWindowBackend.MonitorDescriptor home = monitors.stream()
+                    .filter(m -> w.x() >= m.x() && w.y() >= m.y() && w.x() + w.width() <= m.x() + m.width()
+                            && w.y() + w.height() <= m.y() + m.height())
+                    .findFirst().orElse(null);
+            if (home != null) {
+                st.info = new PanelWindow(w.panelId(), w.window(), home.index(), w.x(), w.y(), w.width(), w.height());
+                continue;
+            }
+            int width = Math.min(w.width(), primary.width());
+            int height = Math.min(w.height(), primary.height() - TITLE_BAR);
+            int cascade = moved.size() * TITLE_BAR;
+            int x = primary.x() + Math.min((primary.width() - width) / 2 + cascade, primary.width() - width);
+            int y = primary.y() + Math.max(TITLE_BAR,
+                    Math.min((primary.height() - height) / 2 + cascade, primary.height() - height));
+            backend.setWindowSize(w.window(), width, height);
+            backend.setWindowPosition(w.window(), x, y);
+            st.info = new PanelWindow(w.panelId(), w.window(), primary.index(), x, y, width, height);
+            moved.add(w.panelId());
+        }
+        return moved;
     }
 
     /**

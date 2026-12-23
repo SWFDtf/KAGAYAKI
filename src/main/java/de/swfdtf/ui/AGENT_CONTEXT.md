@@ -162,6 +162,26 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `SimulatedGlWindowBackend` | `final class` | Headless Referenz-Backend mit GL-Fehlersemantik (Share-Group vs. kontextlokale VAOs, `GL_INVALID_OPERATION`/`GL_INVALID_VALUE`) und DPI-abhängiger Framebuffer-Größe. |
 | `MultiMonitorWindowManager` (+ `SharedKind`, `FrameReport`, `PanelWindow`, `PanelPainter`, `PanelFrame`) | `final class` / `enum` / `record`s / `interface`s | Löst Panels aus dem `DockLayoutEngine`-Baum in eigene Fenster auf beliebigen Monitoren, teilt Texturen/VBOs/Font-Atlanten des Primärkontexts, baut VAOs je Kontext neu auf, rendert Frames mit DPI-gerechtem Viewport und meldet den ersten GL-Fehler; `redock` fügt das Panel wieder als Reiter ein. Beleg: `MultiMonitorWindowManagerTest`. |
 
+### Kapitel 2: Editor-Komfort, Timeline-Werkzeuge, Monitor-Abstecken (#1252–#1261, #1268, #1269)
+Eigenständige Widgets, noch **nicht** in `tools.StudioWindowController` eingebaut.
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `SmartCodeTextArea` | `class` | `RichCodeTextArea` mit Multi-Cursor, Klammern, Snippets, Inlay-Hints, Code-Lens, Sticky-Kopf, Hover (`setCodeLenses`, `setInlayHints`, `setHoverPreview`, `revealLine`). |
+| `MultiCursorModel` (+ `Cursor`) | `final class` | Beliebig viele Carets: `Ctrl+D`, Blockauswahl, Clipboard-Stack je Caret, zeilenweises Einfügen (`#1254`). |
+| `BracketPairs` (+ `Pair`, `AutoEdit`) | `final class` / `record`s | Regenbogen-Paare und automatisches Schließen inkl. `@->{ }<<` (`#1259`). |
+| `SnippetSession` | `final class` | Vorlagen mit Tab-Stopps und gespiegelten Platzhaltern (`#1261`). |
+| `ScriptOutline` (+ `Block`) | `final class` / `record` | Einrückungsbasierte Blockstruktur für Sticky-Scroll und Breadcrumb. |
+| `StickyScrollHeader` | `final class` | Fixierte, anklickbare Block-Kopfzeilen (`#1255`). |
+| `BreadcrumbBar` | `final class` | `Datei > Label > Block > Statement` mit Label-Dropdown (`#1256`). |
+| `EditorInlayHints` (+ `Hint`, `AssetProbe`) | `final class` / `record` / `interface` | Virtuelle Hinweise: Bildmaße, Audiodauer, Variablentyp (`#1257`). |
+| `HoverPreviewPopover` (+ `Waveform`), `HoverPreviewResolver` (+ `Kind`, `Target`) | `final class`es | Vorschau für Bild (Cache des `AsyncImageStreamer`), Audio, Charakter, Label (`#1258`). |
+| `EditorCodeLens` (+ `Lens`) | `final class` / `record` | `Referenzen \| Ab hier testen \| Wörter`; Testaktion z. B. an `StudioWindowController#jumpToLabelInPreview` (`#1260`). |
+| `LockScrollLink` (+ `Mode`, `Anchor`) | `final class` | Gekoppeltes Scrollen zweier `SplitEditorPane` über Zeilenabstand oder `label`-/Say-/`translate`-Anker (`#1253`). |
+| `KeyframeEditing` | `final class` | Einrasten, Strecken (`Alt+Drag`), Ripple im `DopeSheetView`; `SceneTimeline.Track` hat Mute/Solo/Lock, `SceneTimeline` Marker (`#1268`, `#1269`). |
+
+`MultiMonitorWindowManager.reattachOrphanedWindows()` holt beim Monitor-Disconnect (`NativeWindowBackend.setMonitorListener`) Fenster auf den Primärbildschirm (`#1252`).
+
 ### P1-Welle 35: Split-Editor, Docking-Overlay, Perspektiven, Dope-Sheet, Kurven-Editor (#1228–#1231, #1233, #1234)
 Alle Widgets sind eigenständig nutzbar, aber noch **nicht** in `tools.StudioWindowController` eingebaut.
 

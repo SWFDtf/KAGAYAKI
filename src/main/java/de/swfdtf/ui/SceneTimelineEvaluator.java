@@ -64,7 +64,8 @@ public final class SceneTimelineEvaluator {
      */
     public void apply(String target, double time, Transform2D out) {
         for (SceneTimeline.Track track : timeline.tracks()) {
-            if (track.property() == null || track.keys().isEmpty() || !track.target().equals(target)) {
+            if (track.property() == null || track.keys().isEmpty() || !track.target().equals(target)
+                    || !timeline.isAudible(track)) {
                 continue;
             }
             float v = sample(track, time);

@@ -2,6 +2,7 @@ package de.swfdtf.ui;
 
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWMonitorCallback;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -107,6 +108,22 @@ public final class GlfwNativeWindowBackend implements NativeWindowBackend {
     @Override
     public void setWindowPosition(long window, int x, int y) {
         GLFW.glfwSetWindowPos(window, x, y);
+    }
+
+    @Override
+    public void setWindowSize(long window, int width, int height) {
+        GLFW.glfwSetWindowSize(window, width, height);
+    }
+
+    @Override
+    public void setMonitorListener(Runnable listener) {
+        GLFWMonitorCallback previous = GLFW.glfwSetMonitorCallback(null);
+        GLFW.glfwSetMonitorCallback((monitor, event) -> {
+            if (previous != null) {
+                previous.invoke(monitor, event);
+            }
+            listener.run();
+        });
     }
 
     @Override

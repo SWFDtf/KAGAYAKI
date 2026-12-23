@@ -7,9 +7,11 @@ import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Transform2D;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -31,7 +33,7 @@ public final class DopeSheetView extends UiNode {
     private static final float HALF = 6.0f;
 
     private enum Drag {
-        NONE, BOX, KEYS, SCRUB
+        NONE, BOX, KEYS, STRETCH, SCRUB
     }
 
     private final SceneTimeline timeline;
@@ -46,6 +48,11 @@ public final class DopeSheetView extends UiNode {
     private float startY;
     private float currentX;
     private float currentY;
+    private SceneTimeline.Keyframe grabbed;
+    private boolean ripple;
+    private double snapSeconds = 0.05;
+
+    private static final float TOGGLE_WIDTH = 14.0f;
 
     /**
      * Erzeugt das Dope-Sheet.
@@ -93,6 +100,7 @@ public final class DopeSheetView extends UiNode {
      */
     public void setPlayhead(double time) {
         playhead = Math.max(0.0, time);
+        previewState.clear();
         for (SceneTimeline.Track track : timeline.tracks()) {
             if (track.property() != null) {
                 Transform2D state = previewState.computeIfAbsent(track.target(), k -> new Transform2D());
@@ -108,6 +116,36 @@ public final class DopeSheetView extends UiNode {
      */
     public Map<String, Transform2D> preview() {
         return Collections.unmodifiableMap(previewState);
+    }
+
+    /**
+     * Schaltet den Ripple-Modus: Folge-Keys rücken beim Verschieben und Strecken nach ({@code #1268}).
+     *
+     * @param value neuer Zustand
+     */
+    public void setRippleMode(boolean value) {
+        ripple = value;
+    }
+
+    /**
+     * Setzt den Fangbereich für Nachbar-Keys und Marker.
+     *
+     * @param seconds Sekunden; {@code 0} schaltet das Einrasten aus
+     */
+    public void setSnapSeconds(double seconds) {
+        snapSeconds = Math.max(0.0, seconds);
+    }
+
+    /**
+     * Liefert das Rechteck eines Spur-Schalters ({@code #1269}).
+     *
+     * @param track  Spurindex
+     * @param toggle {@code 0} Mute, {@code 1} Solo, {@code 2} Lock
+     * @return Rechteck
+     */
+    public Rect2f toggleBounds(int track, int toggle) {
+        float x = getBounds().x() + LABEL_WIDTH - HALF - 2.0f - (3 - toggle) * (TOGGLE_WIDTH + 2.0f);
+        return new Rect2f(x, rowY(track) - 7.0f, TOGGLE_WIDTH, 14.0f);
     }
 
     /**
@@ -139,6 +177,20 @@ public final class DopeSheetView extends UiNode {
         startY = ly;
         currentX = lx;
         currentY = ly;
+        for (int i = 0; i < timeline.tracks().size(); i++) {
+            SceneTimeline.Track track = timeline.tracks().get(i);
+            if (toggleBounds(i, 0).contains(lx, ly)) {
+                track.setMuted(!track.isMuted());
+            } else if (toggleBounds(i, 1).contains(lx, ly)) {
+                track.setSolo(!track.isSolo());
+            } else if (toggleBounds(i, 2).contains(lx, ly)) {
+                track.setLocked(!track.isLocked());
+            } else {
+                continue;
+            }
+            setPlayhead(playhead);
+            return true;
+        }
         if (ly < getBounds().y() + RULER_HEIGHT) {
             drag = Drag.SCRUB;
             setPlayhead(timeAt(lx));
@@ -147,16 +199,19 @@ public final class DopeSheetView extends UiNode {
         SceneTimeline.Keyframe hit = keyAt(lx, ly);
         if (hit == null) {
             drag = Drag.BOX;
-            selection.clear();
+            if ((activeModifiers() & GLFW.GLFW_MOD_SHIFT) == 0) {
+                selection.clear();
+            }
             return true;
         }
         if (!selection.contains(hit)) {
             selection.clear();
             selection.add(hit);
         }
-        drag = Drag.KEYS;
+        drag = (activeModifiers() & GLFW.GLFW_MOD_ALT) != 0 ? Drag.STRETCH : Drag.KEYS;
+        grabbed = hit;
         origins.clear();
-        selection.forEach(k -> origins.put(k, k.time()));
+        timeline.tracks().forEach(t -> t.keys().forEach(k -> origins.put(k, k.time())));
         return true;
     }
 
@@ -166,7 +221,7 @@ public final class DopeSheetView extends UiNode {
         currentY = ly;
         if (drag == Drag.SCRUB) {
             setPlayhead(timeAt(lx));
-        } else if (drag == Drag.KEYS) {
+        } else if (drag == Drag.KEYS || drag == Drag.STRETCH) {
             moveSelection((lx - startX) / pixelsPerSecond);
         }
     }
@@ -207,6 +262,14 @@ public final class DopeSheetView extends UiNode {
             StudioWidgetPaint.text(pipeline, fontManager, textureManager,
                     track.target() + (track.property() == null ? "" : "." + track.property()),
                     b.x() + 4.0f, rowY(row) - 8.0f, 12.0f, ThemePalette.TEXT_MUTED, false);
+            boolean[] state = {track.isMuted(), track.isSolo(), track.isLocked()};
+            for (int t = 0; t < state.length; t++) {
+                Rect2f r = toggleBounds(row, t);
+                UiRenderSupport.drawRect(pipeline, r.x(), r.y(), r.width(), r.height(),
+                        state[t] ? ThemePalette.ACTIVE_SELECTED : ThemePalette.ELEVATED, 1.0f);
+                StudioWidgetPaint.text(pipeline, fontManager, textureManager, "MSL".substring(t, t + 1),
+                        r.x() + 3.0f, r.y() - 1.0f, 11.0f, ThemePalette.TEXT_PRIMARY, false);
+            }
             for (SceneTimeline.Keyframe key : track.keys()) {
                 diamond(pipeline, keyX(key.time()), rowY(row),
                         selection.contains(key) ? ThemePalette.ACTIVE_SELECTED : ThemePalette.ACCENT_HOVER);
@@ -229,18 +292,31 @@ public final class DopeSheetView extends UiNode {
     }
 
     private void moveSelection(double delta) {
-        double earliest = origins.values().stream().mapToDouble(Double::doubleValue).min().orElse(0.0);
-        double safe = Math.max(delta, -earliest);
-        for (SceneTimeline.Track track : timeline.tracks()) {
-            for (SceneTimeline.Keyframe key : track.keys()) {
-                Double origin = origins.get(key);
-                if (origin != null) {
-                    track.setTime(key, origin + safe);
-                }
+        double origin = origins.get(grabbed);
+        double target = delta == 0.0 ? origin : KeyframeEditing.snap(origin + delta,
+                snapCandidates(), snapSeconds);
+        if (drag == Drag.STRETCH) {
+            double first = selection.stream().mapToDouble(origins::get).min().orElse(origin);
+            double pivot = origin > first ? first : selection.stream().mapToDouble(origins::get).max().orElse(origin);
+            if (origin != pivot) {
+                KeyframeEditing.stretch(timeline, origins, selection, pivot, (target - pivot) / (origin - pivot),
+                        ripple);
             }
-            track.sort();
+        } else {
+            KeyframeEditing.move(timeline, origins, selection, target - origin, ripple);
         }
         setPlayhead(playhead);
+    }
+
+    /** Fangpunkte aus den Ausgangszeiten, damit nachgeschobene Keys nicht an sich selbst einrasten. */
+    private List<Double> snapCandidates() {
+        List<Double> times = new ArrayList<>(timeline.markers());
+        origins.forEach((key, time) -> {
+            if (!selection.contains(key)) {
+                times.add(time);
+            }
+        });
+        return times;
     }
 
     private SceneTimeline.Keyframe keyAt(float lx, float ly) {

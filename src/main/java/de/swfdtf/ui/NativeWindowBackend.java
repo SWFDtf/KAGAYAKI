@@ -143,4 +143,22 @@ public interface NativeWindowBackend {
      * @return Fehlercode oder {@link #GL_NO_ERROR}
      */
     int getError();
+
+    /**
+     * Meldet Änderungen der Monitorkonfiguration (Anschließen, Abstecken) ({@code #1252}).
+     *
+     * @param listener Rückruf auf dem Hauptthread
+     */
+    default void setMonitorListener(Runnable listener) {
+    }
+
+    /**
+     * Ändert die Fenstergröße.
+     *
+     * @param window Handle
+     * @param width  Breite in Bildschirmkoordinaten
+     * @param height Höhe in Bildschirmkoordinaten
+     */
+    default void setWindowSize(long window, int width, int height) {
+    }
 }
