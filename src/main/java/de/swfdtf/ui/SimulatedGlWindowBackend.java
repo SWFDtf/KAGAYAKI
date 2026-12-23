@@ -43,8 +43,8 @@ public final class SimulatedGlWindowBackend implements NativeWindowBackend {
     private static final class Window {
         private int x;
         private int y;
-        private final int width;
-        private final int height;
+        private int width;
+        private int height;
         private final Context context;
         private int swaps;
 
@@ -57,7 +57,9 @@ public final class SimulatedGlWindowBackend implements NativeWindowBackend {
         }
     }
 
-    private final List<MonitorDescriptor> monitors;
+    private List<MonitorDescriptor> monitors;
+    private Runnable monitorListener = () -> {
+    };
     private final Map<Long, Window> windows = new HashMap<>();
     private final Deque<Integer> noContextErrors = new ArrayDeque<>();
     private long nextHandle = 0x1000;
@@ -268,5 +270,27 @@ public final class SimulatedGlWindowBackend implements NativeWindowBackend {
             }
         }
         return monitors.get(0);
+    }
+
+    @Override
+    public void setMonitorListener(Runnable listener) {
+        monitorListener = listener;
+    }
+
+    @Override
+    public void setWindowSize(long window, int width, int height) {
+        Window w = require(window);
+        w.width = width;
+        w.height = height;
+    }
+
+    /**
+     * Simuliert das Abstecken eines Monitors.
+     *
+     * @param index {@link MonitorDescriptor#index()} des Monitors
+     */
+    public void disconnectMonitor(int index) {
+        monitors = monitors.stream().filter(m -> m.index() != index).toList();
+        monitorListener.run();
     }
 }

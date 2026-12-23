@@ -126,6 +126,9 @@ public final class SceneTimeline {
         private final String target;
         private final String property;
         private final List<Keyframe> keys = new ArrayList<>();
+        private boolean muted;
+        private boolean solo;
+        private boolean locked;
 
         private Track(TrackKind kind, String target, String property) {
             this.kind = kind;
@@ -183,7 +186,64 @@ public final class SceneTimeline {
             return key;
         }
 
+        /**
+         * Prüft, ob die Spur stummgeschaltet ist ({@code #1269}).
+         *
+         * @return {@code true}, wenn stumm
+         */
+        public boolean isMuted() {
+            return muted;
+        }
+
+        /**
+         * Schaltet die Spur stumm.
+         *
+         * @param value neuer Zustand
+         */
+        public void setMuted(boolean value) {
+            muted = value;
+        }
+
+        /**
+         * Prüft, ob die Spur isoliert ist.
+         *
+         * @return {@code true} bei Solo
+         */
+        public boolean isSolo() {
+            return solo;
+        }
+
+        /**
+         * Isoliert die Spur.
+         *
+         * @param value neuer Zustand
+         */
+        public void setSolo(boolean value) {
+            solo = value;
+        }
+
+        /**
+         * Prüft, ob die Spur schreibgeschützt ist.
+         *
+         * @return {@code true}, wenn gesperrt
+         */
+        public boolean isLocked() {
+            return locked;
+        }
+
+        /**
+         * Sperrt die Spur gegen Zeitänderungen.
+         *
+         * @param value neuer Zustand
+         */
+        public void setLocked(boolean value) {
+            locked = value;
+        }
+
         void setTime(Keyframe key, double time) {
+            if (locked) {
+                return;
+            }
             key.time = Math.max(0.0, time);
         }
 
@@ -193,6 +253,8 @@ public final class SceneTimeline {
     }
 
     private final List<Track> tracks = new ArrayList<>();
+
+    private final List<Double> markers = new ArrayList<>();
 
     /** Erzeugt eine leere Zeitleiste. */
     public SceneTimeline() {
@@ -223,5 +285,33 @@ public final class SceneTimeline {
      */
     public List<Track> tracks() {
         return Collections.unmodifiableList(tracks);
+    }
+
+    /**
+     * Setzt einen Marker als Fangpunkt ({@code #1268}).
+     *
+     * @param time Sekunden
+     */
+    public void addMarker(double time) {
+        markers.add(Math.max(0.0, time));
+    }
+
+    /**
+     * Liefert die Marker.
+     *
+     * @return Zeiten
+     */
+    public List<Double> markers() {
+        return Collections.unmodifiableList(markers);
+    }
+
+    /**
+     * Prüft, ob eine Spur wirkt: nicht stumm und, falls irgendeine Spur solo ist, selbst solo.
+     *
+     * @param track Spur
+     * @return {@code true}, wenn hörbar bzw. sichtbar
+     */
+    public boolean isAudible(Track track) {
+        return !track.muted && (track.solo || tracks.stream().noneMatch(t -> t.solo));
     }
 }

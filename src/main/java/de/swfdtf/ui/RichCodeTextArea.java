@@ -968,7 +968,14 @@ public class RichCodeTextArea extends UiNode {
         return true;
     }
 
-    private int offsetAt(float lx, float ly) {
+    /**
+     * Liefert den Zeichenindex unter einem Punkt.
+     *
+     * @param lx logische X-Koordinate
+     * @param ly logische Y-Koordinate
+     * @return nächstgelegener Zeichenindex
+     */
+    public int offsetAtPoint(float lx, float ly) {
         ensureRows();
         int row = Math.clamp(topRow + (int) Math.floor((ly - getContentBounds().y()) / LINE_HEIGHT), 0, rowCount - 1);
         int cell = Math.max(0, (int) Math.floor((lx - textLeft()) / CELL_WIDTH + 0.5));
@@ -981,7 +988,7 @@ public class RichCodeTextArea extends UiNode {
             return false;
         }
         boolean extend = (activeModifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
-        moveCaret(offsetAt(lx, ly), extend);
+        moveCaret(offsetAtPoint(lx, ly), extend);
         dragging = true;
         return true;
     }
@@ -989,7 +996,7 @@ public class RichCodeTextArea extends UiNode {
     @Override
     protected void onMouseMoved(float lx, float ly, boolean inside) {
         if (dragging) {
-            moveCaret(offsetAt(lx, ly), true);
+            moveCaret(offsetAtPoint(lx, ly), true);
         }
     }
 
@@ -1150,5 +1157,30 @@ public class RichCodeTextArea extends UiNode {
             }
         }
         return result;
+    }
+
+    /**
+     * Liefert das Cursor-Rechteck eines Zeichenindex.
+     *
+     * @param offset Zeichenindex
+     * @return Rechteck in logischen Koordinaten (Breite {@code 1}, Höhe {@link #LINE_HEIGHT})
+     */
+    public Rect2f caretRect(int offset) {
+        ensureRows();
+        int row = rowOfOffset(offset);
+        return new Rect2f(textLeft() + cellInRow(offset, row) * CELL_WIDTH,
+                getContentBounds().y() + (row - topRow) * LINE_HEIGHT, 1.0f, LINE_HEIGHT);
+    }
+
+    /**
+     * Scrollt so, dass eine logische Zeile möglichst in der Mitte steht; der Cursor bleibt unverändert.
+     *
+     * @param line logische Zeile ab {@code 0}
+     */
+    public void centerOnLine(int line) {
+        ensureRows();
+        int row = rowOfOffset(lineStarts[Math.clamp(line, 0, lineStarts.length - 1)]);
+        topRow = Math.clamp(row - visibleRows() / 2, 0, Math.max(0, rowCount - 1));
+        notifyIme();
     }
 }
