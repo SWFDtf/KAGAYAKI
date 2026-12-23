@@ -50,6 +50,28 @@ Mathematische Kernprimitiven und Transformationsmodelle für KAGAYAKI: 2D-Vektor
 | `PoissonDiscSampler.RadiusField2D` / `RadiusField3D` | `interface` | Lokale Mindestdistanz am Ort. |
 | `NoisePipeline` | `final class` | P1-Welle 1 (`#4448`): thread-sichere, allokationsfreie 2D-Noise (Value, Perlin, OpenSimplex2, Worley) mit FBM, Ridged-Multifractal, Domain-Warping und parallelem Raster-`fill`; Ausgabe garantiert in `[-1, 1]`. |
 | `NoisePipeline.Basis` | `enum` | `VALUE`, `PERLIN`, `OPEN_SIMPLEX2`, `WORLEY`. |
+| `Fixed32` | `final class` | Q16.16-Festkomma auf `int` mit Sättigung, Ganzzahl-CORDIC für `sin`/`cos`, exakte Wurzel `sqrt` (`#1098`). |
+| `Fixed64` | `final class` | Q32.32-Festkomma auf `long`: 128-Bit-Multiplikation, Sättigung, exakte Wurzel über `BigInteger` (`#1098`); ohne Trigonometrie. |
+| `SmoothDamp` | `final class` | Kritisch gedämpfter Feder-Dämpfer-Schritt mit Überschwing-Klemme (`record State`), Hermite-Polynome `smoothstep`/`smootherstep` (`#1100`). |
+| `SplineCurvature2D` | `final class` | Kubischer Bézier-Abschnitt: Punkt, signierte Krümmung, Projektion per goldenem Schnitt plus Newton-Polierung (`record Projection`, `#1101`). |
+| `ConvexCollision2D` | `final class` | Abstand und MTV konvexer 2D-Polygone per Separating-Axis-Test und Punkt-Strecke-Abstand; ersetzt GJK/EPA (`record Penetration`, `#1102`). |
+| `SweptAabb2D` | `final class` | Kontinuierliche Kollision zweier achsenparalleler Boxen per Slab-Verfahren mit exaktem `t` und Normale (`record Hit`, `#1103`). |
+| `SpatialHashGrid2D` | `final class` | Allokationsfreies 2D-Hash-Grid mit verketteten Listen; Bereichsabfrage ohne Duplikate (`#1104`). |
+| `CurlNoise2D` | `final class` | Seeded Perlin-Gradientenrauschen und divergenzfreies Curl-Feld `(∂ψ/∂y, −∂ψ/∂x)` (`#1105`); ohne Simplex/Worley. |
+| `DualNumber` | `record` | Vorwärtsmodus-AD mit Wert und Ableitung, Grundrechenarten, `sin`, `cos`, `exp`, `log`, `sqrt`, `pow` (`#1152`). |
+| `MatrixDecomp2D` | `final class` | Geschlossene 2×2-SVD (`record Svd`) und Polarzerlegung (`record Polar`) (`#1153`); ohne 3×3-SVD. |
+| `MeanValueCoordinates2D` | `final class` | Floater-Mean-Value-Gewichte für nicht-konvexe Käfigpolygone (`#1154`). |
+| `ConvexHull2D` | `final class` | Monotone-Chain-Hülle in `O(n log n)` (`#1156`). |
+| `MinEnclosingCircle2D` | `final class` | Welzl-Kreis mit seeded Mischung (`record Circle`, `#1156`). |
+| `SignalFilters` | `final class` | `Kalman1D` (Konstante Geschwindigkeit) und `OneEuro` (geschwindigkeitsabhängige Grenzfrequenz) (`#1157`). |
+| `SimdMotionBatch` | `final class` | SoA-Bewegungsintegration, nur skalarer Pfad (`#1193`, `jdk.incubator.vector` nicht freigeschaltet). |
+| `LowDiscrepancy2D` | `final class` | Halton-Radikalinverse (Basen 2, 3) und 2D-Sobol mit Gray-Code (`#1194`). |
+| `FourierContour2D` | `final class` | DFT-Epizyklen geschlossener Konturen mit `record Epicycles` (`#1195`). |
+| `BallisticIntercept2D` | `final class` | Abfangschüsse auf bewegtes Ziel unter Schwerkraft; Quartik numerisch per Rasterbisektion (`record Shot`, `#1196`). |
+| `TrajectoryDistance2D` | `final class` | DTW (kumuliert) und diskrete Fréchet-Distanz für 2D-Polylinien (`#1197`). |
+| `SymbolicExpr` | `sealed interface` | Unveränderlicher Ausdrucksbaum mit Vereinfachung, Ableitung und Auswertung (`#1217`); ohne JVM-Bytecode-Erzeugung. |
+| `Interval2D` | `final class` | Intervall-Arithmetik, konservative Bézier-Hülle über Parameterintervallen (`records Interval`, `Box`, `#1218`). |
+| `FastMarchingDistance` | `final class` | Fast-Marching-Eikonal-Löser erster Ordnung auf dem 2D-Raster (`#1219`). |
 
 ## Öffentliche API-Signaturen
 
