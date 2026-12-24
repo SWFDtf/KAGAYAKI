@@ -135,7 +135,11 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         coordinator.getFontManager().setDefaultFontPath(FONT);
         SystemGlyphSource.install(codepoint -> Optional.of(Path.of(CJK_FONT)).filter(Files::isReadable));
         mobile = new MobileLayout(coordinator.getMainMenuScreen(), coordinator.getScreenManager(), coordinator.getAdvScreen(),
-                coordinator.getSession().getStateStore(), logicalWidth, logicalHeight);
+                coordinator.getSession().getStateStore(), logicalWidth, logicalHeight, () -> switch (coordinator.getSession()
+                        .getRuntime().getStatus()) {
+                    case WAITING_DIALOGUE, WAITING_MENU, PAUSING -> true;
+                    default -> false;
+                });
         ScriptSession session = coordinator.getSession();
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
@@ -345,6 +349,10 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         }
         Screen top = coordinator.getScreenManager().getTopModalScreen();
         if (top != null && MainMenuScreen.SCREEN_NAME.equals(top.getName())) {
+            if (mobile.resumable()) {
+                coordinator.getScreenManager().hideScreen(MainMenuScreen.SCREEN_NAME);
+                return;
+            }
             window.quit();
             return;
         }

@@ -27,6 +27,8 @@ final class MobileLayout {
     private static final float HEIGHT = 150.0f;
     private static final float ARROW_HEIGHT = 110.0f;
     private static final float GAP = 20.0f;
+    private static final float BAR_WIDTH = 174.0f;
+    private static final float BAR_HEIGHT = 100.0f;
 
     private final MainMenuScreen menu;
     private final QuickMenuScreen quick;
@@ -41,9 +43,11 @@ final class MobileLayout {
     private final TextButton down = arrow("\u25BC", 1);
     private int page;
     private boolean shown;
+    private final TextButton resume;
+    private final java.util.function.BooleanSupplier running;
 
     MobileLayout(MainMenuScreen menu, ScreenManager screens, AdvDialogueScreen dialogue, StateStore state, float width,
-            float height) {
+            float height, java.util.function.BooleanSupplier running) {
         QuickMenuScreen quick = (QuickMenuScreen) screens.getScreen(QuickMenuScreen.SCREEN_NAME);
         this.menu = menu;
         this.quick = quick;
@@ -51,7 +55,15 @@ final class MobileLayout {
         this.dialogue = dialogue;
         this.height = height;
         textboxRow = find(dialogue.getRoot(), "Rollback");
-        items = List.of(menu.getStartButton(), menu.getContinueButton(), menu.getLoadButton(),
+        this.running = running;
+        // Am Desktop fuehrt Esc ins Hauptmenue ohne Weg zurueck; mit Fingern braucht es Knopf und Rueckweg.
+        resume = new TextButton("Weiterspielen", () -> screens.hideScreen(MainMenuScreen.SCREEN_NAME));
+        resume.setVisible(false);
+        TextButton menuButton = new TextButton("Men\u00fc", () -> screens.showScreen(menu));
+        menuButton.setFontSize(30.0f);
+        menuButton.setPreferredSize(BAR_WIDTH, BAR_HEIGHT);
+        quick.getBarBox().addChild(menuButton);
+        items = List.of(resume, menu.getStartButton(), menu.getContinueButton(), menu.getLoadButton(),
                 menu.getGalleryButton(), menu.getMusicRoomButton(), menu.getEndingsButton(),
                 menu.getAchievementsButton(), menu.getPreferencesButton(), menu.getControlsButton(),
                 menu.getAboutButton(), menu.getQuitButton());
@@ -89,9 +101,15 @@ final class MobileLayout {
             textboxRow.setVisible(state.getBoolean("textbox_quick_menu", false));
         }
         if (menu.isVisible() && !shown) {
+            resume.setVisible(running.getAsBoolean());
             show(0);
         }
         shown = menu.isVisible();
+    }
+
+    /** Ob das Menue ueber einem laufenden Spiel liegt. */
+    boolean resumable() {
+        return menu.isVisible() && resume.isVisible();
     }
 
     /** Die Zeile mit dem Knopf {@code label}; die Zweitleiste des Dialogkastens hat keinen eigenen Getter. */
@@ -151,7 +169,7 @@ final class MobileLayout {
                 quick.getSkipChoiceButton(), quick.getAutoButton(), quick.getSaveButton(),
                 quick.getQuickSaveButton(), quick.getQuickLoadButton(), quick.getPrefsButton())) {
             button.setFontSize(30.0f);
-            button.setPreferredSize(196.0f, 100.0f);
+            button.setPreferredSize(BAR_WIDTH, BAR_HEIGHT);
         }
     }
 }
