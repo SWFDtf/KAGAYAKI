@@ -195,7 +195,7 @@ public final class Stage3D {
     private boolean active;
     private long revision;
 
-    /** Leere, ausgeblendete Buehne mit Tageslicht. */
+    /** Leere, ausgeblendete Buehne mit Sonne und Himmelsfarbe als Anfangswerten. */
     public Stage3D() {
     }
 
@@ -287,6 +287,16 @@ public final class Stage3D {
      */
     public void setLight(PointLight light) {
         lights.put(light.id(), light);
+    }
+
+    /**
+     * Entfernt ein Punktlicht.
+     *
+     * @param id Name
+     * @return {@code true}, wenn es eines gab
+     */
+    public boolean removeLight(String id) {
+        return lights.remove(id) != null;
     }
 
     /**

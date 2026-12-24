@@ -95,6 +95,7 @@ public final class ProjectScanner {
         Map<String, String> configValues = new LinkedHashMap<>();
         List<String> includes = new ArrayList<>();
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
+        Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
 
         for (Path scriptPath : scriptFiles) {
             String relativeSource = toUnixRelativePath(normalizedRoot, scriptPath);
@@ -115,6 +116,7 @@ public final class ProjectScanner {
                     configValues,
                     includes,
                     inputDeclarations,
+                    declarations3d,
                     warnings
             );
         }
@@ -136,7 +138,8 @@ public final class ProjectScanner {
                 warnings,
                 configValues,
                 includes,
-                inputDeclarations
+                inputDeclarations,
+                List.copyOf(declarations3d.values())
         );
     }
 
@@ -178,6 +181,7 @@ public final class ProjectScanner {
         Map<String, String> configValues = new LinkedHashMap<>();
         List<String> includes = new ArrayList<>();
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
+        Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
 
         for (String relPath : scriptRelPaths) {
             Path virtualFile = normalizedRoot.resolve(relPath);
@@ -204,6 +208,7 @@ public final class ProjectScanner {
                     configValues,
                     includes,
                     inputDeclarations,
+                    declarations3d,
                     warnings
             );
         }
@@ -225,7 +230,8 @@ public final class ProjectScanner {
                 warnings,
                 configValues,
                 includes,
-                inputDeclarations
+                inputDeclarations,
+                List.copyOf(declarations3d.values())
         );
     }
 
@@ -245,6 +251,7 @@ public final class ProjectScanner {
             Map<String, String> configValues,
             List<String> includes,
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
+            Map<String, VJavaAst.Declaration3D> declarations3d,
             List<String> warnings
     ) {
         String preprocessed = MacroRegistry.preprocessSource(content);
@@ -264,12 +271,22 @@ public final class ProjectScanner {
         mergeEntries("screen", fileAst.screens(), screens, warnings,
                 ScreenDef::name, ScreenDef::sourceFile, ScreenDef::lineNumber);
 
+        mergeEntries("3D declaration", only(fileAst, VJavaAst.Object3DDecl.class), declarations3d, warnings,
+                d -> "object3d " + d.name(), VJavaAst.Declaration3D::sourceFile, VJavaAst.Declaration3D::lineNumber);
+        mergeEntries("3D declaration", only(fileAst, VJavaAst.Room3DDecl.class), declarations3d, warnings,
+                d -> "room3d " + d.name(), VJavaAst.Declaration3D::sourceFile, VJavaAst.Declaration3D::lineNumber);
+
         translations.addAll(fileAst.translations());
         topLevelJavaBlocks.addAll(fileAst.topLevelJavaBlocks());
         defaultVariables.addAll(fileAst.defaultVariables());
         configValues.putAll(fileAst.configValues());
         includes.addAll(fileAst.includes());
         inputDeclarations.addAll(fileAst.inputDeclarations());
+    }
+
+    private static List<VJavaAst.Declaration3D> only(ScriptFileAst file,
+                                                     Class<? extends VJavaAst.Declaration3D> kind) {
+        return file.declarations3d().stream().filter(kind::isInstance).toList();
     }
 
     private static ProjectDescriptor loadDescriptorFromProvider(Path virtualRoot, ResourceProvider provider) {

@@ -12,7 +12,7 @@ bleibt. Gierwinkel und Drehungen rechtsdrehend (positiver Gierwinkel blickt nach
 | `Stage3DRenderer` | `final class` | Schatten, Himmel, Objekte, Bloom; `dispose()` gibt alles frei |
 | `Stage3DBackdrop` | `final class` | Buehne als `RenderPipeline2D.Backdrop`, Renderer erst bei Bedarf |
 | `ProjectStage3DAssets` | `final class` | Assets aus Projektordner oder `ResourceProvider` |
-| `StageResources` (+ `Mesh`, `Part`) | `final class` / `record` | paketintern: Netze, Texturen, glTF auf der GPU |
+| `StageResources` (+ `Mesh`, `Part`) | `final class` / `record` | paketintern: Netze, Texturen, glTF und OBJ auf der GPU |
 | `StageGeometry` (+ `Data`) | `final class` / `record` | paketintern: Grundformen mit UVs in Metern |
 | `StageShaders` | `final class` | paketintern: GLSL, gueltig als 330 core und 300 es |
 
@@ -30,5 +30,5 @@ bleibt. Gierwinkel und Drehungen rechtsdrehend (positiver Gierwinkel blickt nach
 ## Abhängigkeiten
 
 - `de.swfdtf.core`: `ResourceProvider`.
-- `de.swfdtf.graphics`: `GltfImporter`, `GltfModel`, `Mesh3D`, `TextureManager`, `RenderPipeline2D`.
-- `de.swfdtf.graphics.stage3d`: `Stage3D`, `Object3D`, `Gl3`, `Stage3DAssets`.
+- `de.swfdtf.graphics`: `GltfImporter`, `GltfModel`, `Mesh3D`, `Material3D`, `TextureManager`, `RenderPipeline2D`.
+- `de.swfdtf.graphics.stage3d`: `Stage3D`, `Object3D`, `Gl3`, `Stage3DAssets`, `Stage3DBuiltins`.

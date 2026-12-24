@@ -10,6 +10,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 **Warum ein eigener Class-File-Writer (`#1026`)?** Die Class-File-API `java.lang.classfile` ist erst in Java 24 final (22/23 Preview) und unter Java 21 nicht verfügbar; ASM o. Ä. wären neue Abhängigkeiten, `javac` widerspricht der Anforderung „ohne externen `javac`-Aufruf“. `VJavaClassWriter` schreibt daher Konstantenpool, `Code` und `StackMapTable` selbst. Statt `ClassFile.of().verify(...)` prüft `VJavaBytecodeEmitter.verify` die Klasse durch Laden und Linken mit dem HotSpot-Typprüf-Verifier.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- `de.swfdtf.graphics.stage3d`: 3D-Buehnenzustand (`Stage3D`, `Stage3DSnapshot`, `Stage3DBuiltins`).
 - `de.swfdtf.core` (`ProjectDescriptor` in `VJavaAst`, `ProjectScanner`, `ScriptSession`; `EngineAPI`, `EngineConfig` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`)
 - `de.swfdtf.graphics` (`SceneController`, `SceneGraph`, `SpriteNode`, `TextTagParser` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`; `TextureManager` in `ScriptSession`)
 - `de.swfdtf.graphics.stage3d` (`Stage3D` in `ScriptRuntime`)
@@ -114,6 +115,8 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `IcuMessageCompiler` | `final class` | ICU-MessageFormat-Parser/-Compiler (`#2623`): verschachtelte `plural`/`selectordinal` (Offset, `=n`, `#`), `select`, `number` (Stile + Skeletons), `date`/`time` (Stile + Skeletons), Apostroph-Quoting; Ergebnis `CompiledMessage` mit typgeprüftem Knotenbaum (`Node`: `Text`, `SimpleArg`, `NumberArg`, `DateArg`, `PluralArg`, `SelectArg`, `Pound`) und Argument-Typsignatur (`ArgType`); `compileAll` für Build-Validierung. |
 | `VJavaAudioAst` | `final class` | P0-Welle 11 (`#2025`): AST der Adaptive-Music-/DSP-Graph-DSL — `SourceSpan` (1-basierte Zeile/Spalte, `endColumn` exklusiv), `Property` (`key`, Rohwerte, `value`, `number`), `sealed interface AudioDeclaration` mit `MusicGraphDecl` (+ `MusicStateDecl`, `TransitionDecl`, `StingerDecl`), `DspBusDecl`, `DspNodeDecl`, `AudioZoneDecl`; kanonischer Drucker `print` (Round-Trip), `unquote`. Neue 14. Komponente `audioDeclarations` von `ScriptFileAst` (13-Argument-Konstruktor bleibt erhalten). |
 | `VJavaAudioDslParser` | `final class` | Parser der Audio-DSL (`#2025`) auf `VJavaLexer`-Tokens plus `VJavaLexer.splitDslWords`; `parse(sourceFile, source)`, `parseDeclaration(tokens)`, `isTopLevelKeyword`; semantische Prüfungen (Zustands-/Stinger-Referenzen, Duplikate). Von `VJavaParser` für `music_graph`/`dsp_bus`/`dsp_node`/`audio_zone` auf oberster Ebene aufgerufen (strikt additiv). |
+| `VJavaStage3DDslParser` | `final class` | Paketintern: Zeilen von `object3d`/`room3d` und 3D-Anweisungen. |
+| `Stage3DInterpreter` | `final class` | Paketintern: fuehrt 3D-Anweisungen auf der `Stage3D` aus. |
 | `VJavaLexer.DslWord` | `record` | Wort-Token einer Audio-DSL-Zeile (`text`, `startOffset`, `endOffset`); `VJavaLexer.AUDIO_DSL_KEYWORDS`/`AUDIO_DSL_TOP_LEVEL_KEYWORDS` (`#2025`). |
 | `NarrativeSymbolResolver` | `final class` | P0-Welle 12 (`#4227`): Compiler-Pass zur Auflösung narrativer Referenzen über mehrere `.vjava`-Story-Pakete — `jump`/`call` (inkl. Menü-Sprungzielen, Menü-Timeouts, Ereignis-Auslösern) gegen alle Labels, Flags (freie Bezeichner in Bedingungen) gegen `default`/`$`/lokale/`input`-Variablen, Charakter-IDs, Java-Block-Schlüssel und externe Deklarationen, `codex://`/`evidence://`-URIs in Dialog-/Menütexten gegen extern deklarierte Einträge. Diagnosen `NAR_ERR_UNRESOLVED_REF` (Datei + Zeile) und `NAR_ERR_DUPLICATE_DEF`; `RefKind`, `Reference`, `Diagnostic`, `Result`. |
 | `VJavaInputAst` | `final class` | P1-Welle 3 (`#2445`): Unveränderliches AST-Modell für deklarative `input_set`-, `combo`- und `trigger_profile`-Blöcke (`InputDeclaration`, `InputSetDecl`, `ActionBindingDecl`, `ActionValueType`, `ComboDecl`, `TriggerProfileDecl`). Neue 15. Komponente `inputDeclarations` in `ScriptFileAst` bzw. 17. Komponente in `ProjectAst` (abwärtskompatible Konstruktoren bleiben erhalten). |
@@ -507,10 +510,10 @@ public final class VJavaLocalizationBridge {
 
 ### Wave P2-4 3D-DSL-Statements (`VJavaAst`, `VJavaParser`, `ScriptRuntime`, `VJavaDslReferenceGenerator`)
 - `Scene3DStatement(String prefabOrAsset, String sourceFile, int lineNumber)` (`scene3d <prefabOrAsset>`)
-- `Spawn3DStatement(String id, String meshAsset, double x, double y, double z, String sourceFile, int lineNumber)` (`spawn3d [<id>] <mesh> at <x> <y> <z>`)
-- `Camera3DStatement(String mode, double x, double y, double z, double durationSeconds, String sourceFile, int lineNumber)` (`camera3d <move|look_at> <x> <y> <z> [duration <s>]`)
+- `Spawn3DStatement(String id, String meshAsset, String x, String y, String z, String sourceFile, int lineNumber)` (`spawn3d [<id>] <mesh> at <x> <y> <z>`)
+- `Camera3DStatement(String mode, String x, String y, String z, String duration, String sourceFile, int lineNumber)` (`camera3d <move|look_at> <x> <y> <z> [duration <s>]`)
 - `Wasd3DInitStatement(double speed, double fovDegrees, String sourceFile, int lineNumber)` (`wasd3d_init [speed <s>] [fov <f>]`)
-- `Fog3DStatement(String colorHex, double density, double heightFalloff, String sourceFile, int lineNumber)` (`fog3d <hexColor> [density <d>] [falloff <f>]`)
+- `Fog3DStatement(String colorHex, String density, double heightFalloff, String sourceFile, int lineNumber)` (`fog3d <hexColor> [density <d>] [falloff <f>]`)
 - `Material3DStatement(String targetId, String tintHex, double roughness, double metallic, String sourceFile, int lineNumber)` (`material3d <id> tint <hex> [roughness <r>] [metallic <m>]`)
 
 ### `VJavaCoreParser`
@@ -949,3 +952,12 @@ Grenzen: Invarianten nur bei Konstruktion im eigenen Modul; Heredocs nur in eige
 Backpressure entsteht durch die Kanalkapazität, z. B. `channel(1)` (`#1119`).
 
 `ScriptRuntime.setLabelListener(Consumer<String>)` meldet jedes betretene Label (`#1331`).
+
+## 3D (docs/3D.md)
+- `VJavaStage3DDslParser`: Zeilen von `object3d`/`room3d` und 3D-Anweisungen; `Stage3DInterpreter` fuehrt sie auf der
+  `Stage3D` aus (beide paketintern).
+- `VJavaAst.Declaration3D` (`Object3DDecl`, `Room3DDecl`) in `ScriptFileAst`/`ProjectAst.declarations3d`.
+- Neue Anweisungen: `Despawn3DStatement`, `Set3DStatement`, `Light3DStatement`, `Sun3DStatement`, `Sky3DStatement`,
+  `Bloom3DStatement`, `Hide3DStatement`.
+- `ConditionEvaluator.evaluate(expr, state, persistent, fallback)` loest unbekannte Namen auf (`s1.y`).
+- `ExecutionSnapshot.stage3d` und `SaveSlotData.SavedScriptPosition.stage3d` tragen den Buehnenstand.

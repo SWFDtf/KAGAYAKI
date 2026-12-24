@@ -1,30 +1,38 @@
-# AGENT_CONTEXT — `de.swfdtf.graphics.stage3d`
+# Package `de.swfdtf.graphics.stage3d` — AGENT_CONTEXT
 
-Plattformneutrale 3D-Buehne: Zustand und die Schnittstellen, gegen die der Renderer geschrieben ist. Zugriff zur
-Laufzeit ueber `ScriptRuntime.getStage3d()`. Das Paket haengt von keinem anderen Engine-Paket ab (es soll ausserhalb
-des Paketzyklus bleiben); gezeichnet wird in `graphics/stage3d/render`.
+## Zweck des Pakets
+Plattformneutrale 3D-Buehne: Zustand, Vorlagen, Uebergaenge, speicherbarer Stand und die schmale
+Grafikschnittstelle. Zugriff zur Laufzeit ueber `ScriptRuntime.getStage3d()`; Sprache in `docs/3D.md`.
+Blickrichtung: `(-sin yaw*cos p, sin p, -cos yaw*cos p)`.
+
+## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- Keine internen Paketabhängigkeiten (JOML, `java.util`).
 
 ## Enthaltene Typen
 
-| Typ | Art | Aufgabe |
-| :-- | :-- | :-- |
-| `Stage3D` (+ `Instance`, `PointLight`, `Sun`) | `final class` / `record` | Szenenzustand: Vorlagen, Objekte, Lichter, Kamera, Himmel, Nebel |
-| `Object3D` (+ `Shape`) | `record` / `enum` | Vorlage aus `object3d` |
-| `Gl3` (+ `TextureFormat`) | `interface` / `enum` | Teilmenge von GL 3.3, GLES 3.0, WebGL 2 |
-| `Stage3DAssets` (+ `Image`) | `interface` / `record` | Dateien und dekodierte RGBA-Bilder je Plattform |
-| `package-info` | Paketdoku | Javadoc des Pakets |
-| `LwjglGl3` | `final class` | Desktop-Anbindung; nur Aufrufe, die der Android-Ersatz auch hat |
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `Stage3D` | `final class` | Veraenderlicher Buehnenzustand: Vorlagen, Objekte, Lichter, Kamera, Umgebung. |
+| `Object3D` | `record` | Vorlage aus `object3d`. |
+| `Gl3` | `interface` | Grafikschnittstelle, Teilmenge von GL 3.3, GLES 3.0, WebGL 2. |
+| `Stage3DAnimator` | `final class` | Uebergaenge, Zuruecksetzen, `capture`/`restore`. |
+| `Stage3DSnapshot` | `record` | Stand fuer Spielstand und Rollback. |
+| `Stage3DBuiltins` | `final class` | Grundkoerper, eingebaute Raeume (Boden heisst wie der Raum), Asset-Ordner. |
+| `Stage3DViews` | `final class` | Lesende Sicht fuer Skriptausdruecke (`s1.y`). |
+| `Stage3DAssets` | `interface` | Dateien und dekodierte RGBA-Bilder je Plattform (+ `Image`). |
+| `LwjglGl3` | `final class` | Desktop-Anbindung an `Gl3`; nur Aufrufe, die der Android-Ersatz auch hat. |
+| `package-info` | Paketdoku | Javadoc des Pakets. |
 
 ## Öffentliche API-Signaturen
 
-### `Gl3`
+### `Stage3DAnimator`
+```java
+public void animate(String target, String property, List<Float> values, float seconds)
+public void update(float seconds)
+public void reset()
+public Stage3DSnapshot capture()
+public void restore(Stage3DSnapshot snapshot)
+```
 
-`Runnable saveState()` merkt Ziel, Ausschnitt, Faehigkeiten, Blend, Tiefe, Programm, Netz und Textureinheiten 0/1.
-
-### `Stage3DAssets`
-
-`byte[] bytes(String path)`, `Image decode(byte[] encoded, String name)`, `default Image image(String path)`.
-
-## Abhängigkeiten
-
-- Keine internen Pakete.
+Gezeichnet wird in `graphics/stage3d/render`; dieses Paket bleibt ein Blatt ausserhalb des Paketzyklus.
+`Gl3.saveState()` merkt Ziel, Ausschnitt, Faehigkeiten, Blend, Tiefe, Programm, Netz und Textureinheiten 0/1.

@@ -59,7 +59,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TonalArtHatchPass` | `final class` | `#1738`: Schraffur mit 6 Tonal-Art-Maps. |
 | `RenderMode` | `enum` | Definiert den aktiven Render-Backend-Modus (`MODE_2D`, `MODE_3D`) inklusive String-Parser `fromString`. |
 | `IRenderPipeline` | `interface` | Einheitlicher Render-Pipeline-Vertrag (`init`, `beginFrame`, `renderSceneGraph`, `endFrame`, `getMode`, `dispose`) zur Abstraktion von 2D- und 3D-Backends. |
-| `RenderPipeline2D` | `final class` | Produktive OpenGL-3.3-Core-2D-Pipeline mit `1920×1080`-Offscreen-FBO, Premultiplied-Alpha-Blending, `ColorMatrix4f`, SDF-Rounded-Rectangles, Pivot-Rotation, Custom-Render-Kontext und Letterbox-/Pillarbox-Blit. |
+| `RenderPipeline2D` | `final class` | Produktive OpenGL-3.3-Core-2D-Pipeline mit `1920×1080`-Offscreen-FBO, Premultiplied-Alpha-Blending, `ColorMatrix4f`, SDF-Rounded-Rectangles, Pivot-Rotation, Custom-Render-Kontext und Letterbox-/Pillarbox-Blit. 3D-Kulisse: `RenderPipeline2D.Backdrop` über `setBackdrop`; solange aktiv, entfallen die Hintergrundebenen. |
 | `RenderPipeline3DStub` | `final class` | Architektonischer 3D-Bühnen-Stub mit Perspektiv-Projektion (`FOV = 75°`, `Z_NEAR = 100`, `Z_FAR = 100000`), LookAt-Kamera und kontrolliertem Warning-Logging. |
 | `SceneGraph` | `final class` | Wurzel-Szenengraph mit 8 vorregistrierten Z-Order-Ebenen (`-100` bis `1000`), aktivem `ScreenShake` und normalisierten Mauskoordinaten für 2.5D-Parallax. |
 | `SceneLayer` | `final class` | Benannte, Z-sortierte Ebene im `SceneGraph` mit Sichtbarkeit, Parallax-Faktor, Tag-/ID-Suche und stabiler Z-Sortierung der Knoten. |
@@ -412,7 +412,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `MipmapGenerator` (+ `Level`) | `final class` | P1-Welle 33 (`#5649`): Mipmaps im linearen Farbraum mit Kaiser-Filter und Alpha-Coverage-Erhalt. |
 | `PremultipliedAlpha` | `final class` | P1-Welle 33 (`#5650`): Kantenausblutung (`bleedEdges`) und Premultiplication (`convert`). |
 | `AnimUpdateLod` (+ `Tier`) | `final class` | P1-Welle 33 (`#4851`): Animations-LOD – Update-Intervall und weggelassene Blattknochen je Abstandsstufe, versetzte Auswertung, Paletten-Interpolation; `add`, `setPosition`, `update(dt, camera)`, `palettes()`. |
-| `GltfImporter` | `final class` | P1-Welle 33 (`#5633`, `#5634`): `load(Path)` für `.gltf`/`.glb`; Dateien gemappt (BIN ohne Kopie), Sparse-Accessoren, externe und `data:`-Puffer. |
+| `GltfImporter` | `final class` | P1-Welle 33 (`#5633`, `#5634`): `load(Path)` für `.gltf`/`.glb`; Dateien gemappt (BIN ohne Kopie), Sparse-Accessoren, externe und `data:`-Puffer. `load(byte[], GltfImporter.Resolver)` importiert aus dem Speicher (Archiv, Plattformen ohne Dateisystem). |
 | `GltfModel` | `final class` | P1-Welle 33 (`#5633`): Meshes, PBR-Materialien, Skins, Kameras, Animationen; Umwandlung `toMesh3D`, `toMaterial3D`, `toCamera3D`, `toRig`, `toClip`, `worldMatrices`. |
 | `GltfAccessor` | `final class` | P1-Welle 33 (`#5634`): typisierte Off-Heap-Sicht auf einen Accessor (Stride, Normalisierung). |
 | `GltfGpuMesh` | `final class` | P1-Welle 33 (`#5634`): lädt BufferViews direkt per `glBufferData` hoch und zeichnet je Primitiv (GL 3.3). |

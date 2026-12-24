@@ -98,6 +98,8 @@ Statement = JavaBlockStatement | SceneStatement | ShowStatement | HideStatement 
           | TimeScaleStatement | AttachStatement | YSortStatement | PointClickInitStatement
           | SurfaceFrictionStatement | ImpulseStatement | Scene3DStatement | Spawn3DStatement
           | Camera3DStatement | Wasd3DInitStatement | Fog3DStatement | Material3DStatement
+          | Despawn3DStatement | Set3DStatement | Light3DStatement | Sun3DStatement | Sky3DStatement
+          | Bloom3DStatement | Hide3DStatement
           | PreloadStatement | HostCommandStatement ;
 
 JavaBlockStatement       = "@->{" JavaCode "}<<" ;
@@ -167,12 +169,21 @@ YSortStatement           = "ysort" Bool ;
 PointClickInitStatement  = "point_click_init" Tag [ "speed" Number ] ;
 SurfaceFrictionStatement = "surface_friction" Ident "rect" Number Number Number Number "factor" Number ;
 ImpulseStatement         = "impulse" Tag "vx" Number "vy" Number ;
-Scene3DStatement         = "scene3d" Ident ;
-Spawn3DStatement         = "spawn3d" [ Ident ] Ident "at" Number Number Number ;
-Camera3DStatement        = "camera3d" ( "move" | "look_at" ) Number Number Number [ "duration" Seconds ] ;
+Scene3DStatement         = "scene3d" ( Ident | String ) ;
+Spawn3DStatement         = "spawn3d" [ Ident ] ( Ident | String ) "at" Value3D Value3D Value3D ;
+Camera3DStatement        = "camera3d" ( "move" | "look_at" ) Value3D Value3D Value3D [ "duration" Value3D ] ;
 Wasd3DInitStatement      = "wasd3d_init" [ "speed" Number ] [ "fov" Number ] ;
-Fog3DStatement           = "fog3d" String [ "density" Number ] [ "falloff" Number ] ;
+Fog3DStatement           = "fog3d" Value3D [ "density" Value3D ] [ "falloff" Number ] ;
 Material3DStatement      = "material3d" Ident "tint" String [ "roughness" Number ] [ "metallic" Number ] ;
+Despawn3DStatement       = "despawn3d" Ident ;
+Set3DStatement           = "set3d" Ident Ident Value3D [ Value3D Value3D ] [ "duration" Value3D ] ;
+Light3DStatement         = "light3d" Ident ( "off" | "at" Value3D Value3D Value3D { Ident Value3D } ) ;
+Sun3DStatement           = "sun3d" { "direction" Value3D Value3D Value3D | Ident Value3D } ;
+Sky3DStatement           = "sky3d" [ Value3D ] [ "texture" String ] ;
+Bloom3DStatement         = "bloom3d" ( "on" | "off" ) ;
+Hide3DStatement          = "hide3d" ;
+Value3D                  = Number | String | Ident | "(" Expr ")" ;
+(* Top-Level-Bloecke: "object3d" Ident ":" und "room3d" Ident ":", Zeilen siehe docs/3D.md *)
 PreloadStatement         = "preload" ( "chapter" | "asset" ) String ;
 HostCommandStatement     = "vfx" "." Ident "(" [ Expr { "," Expr } ] ")" ;
 ```
@@ -372,7 +383,17 @@ Attributnamen wie `duration`, `ease` oder `tint` stehen hier, weil sie in den Re
 
 ```ebnf
 Keyword =
-        "accel" | "acceleration" | "add" | "after" | "allow" | "always" | "ambient" | "amp" | "anim_state"
+        "sun3d"
+        | "sky3d"
+        | "set3d"
+        | "room3d"
+        | "object3d"
+        | "light3d"
+        | "hide3d"
+        | "floor"
+        | "despawn3d"
+        | "bloom3d"
+        | "accel" | "acceleration" | "add" | "after" | "allow" | "always" | "ambient" | "amp" | "anim_state"
         | "asset" | "at" | "attach" | "attract" | "attribute" | "auto" | "auto_flip" | "bar" | "behavior"
         | "between" | "block" | "block_rollback" | "bounds" | "box" | "button" | "call" | "camera"
         | "camera3d" | "case" | "chapter" | "checkbox" | "choice" | "circle" | "clamp" | "clear"

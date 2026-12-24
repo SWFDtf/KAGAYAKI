@@ -1,6 +1,7 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.graphics.stage3d.Object3D;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -99,6 +100,13 @@ public final class VJavaAst {
             Wasd3DInitStatement,
             Fog3DStatement,
             Material3DStatement,
+            Despawn3DStatement,
+            Set3DStatement,
+            Light3DStatement,
+            Sun3DStatement,
+            Sky3DStatement,
+            Bloom3DStatement,
+            Hide3DStatement,
             PreloadStatement,
             HostCommandStatement {
 
@@ -1890,22 +1898,22 @@ public final class VJavaAst {
     }
 
     /**
-     * Spawns a 3D mesh node into the active stage ({@code spawn3d [<id>] <mesh> at <x> <y> <z>}).
+     * Places an object on the 3D stage ({@code spawn3d [<id>] <object|mesh> at <x> <y> <z>}).
      *
-     * @param id         optional node identifier
-     * @param meshAsset  asset path to {@code .glb} or {@code .obj}
-     * @param x          world X position
-     * @param y          world Y position
-     * @param z          world Z position
+     * @param id         node identifier (the object name if omitted)
+     * @param meshAsset  {@code object3d} name, built-in shape or mesh asset path
+     * @param x          world X position expression
+     * @param y          world Y position expression
+     * @param z          world Z position expression
      * @param sourceFile source script path
      * @param lineNumber 1-based line number
      */
     public record Spawn3DStatement(
             String id,
             String meshAsset,
-            double x,
-            double y,
-            double z,
+            String x,
+            String y,
+            String z,
             String sourceFile,
             int lineNumber
     ) implements Statement {
@@ -1914,20 +1922,20 @@ public final class VJavaAst {
     /**
      * Moves or points the 3D camera ({@code camera3d move|look_at <x> <y> <z> [duration <d>]}).
      *
-     * @param mode            subcommand ({@code move} or {@code look_at})
-     * @param x               target X
-     * @param y               target Y
-     * @param z               target Z
-     * @param durationSeconds interpolation duration in seconds
-     * @param sourceFile      source script path
-     * @param lineNumber      1-based line number
+     * @param mode       subcommand ({@code move} or {@code look_at})
+     * @param x          target X expression
+     * @param y          target Y expression
+     * @param z          target Z expression
+     * @param duration   interpolation duration expression in seconds
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
      */
     public record Camera3DStatement(
             String mode,
-            double x,
-            double y,
-            double z,
-            double durationSeconds,
+            String x,
+            String y,
+            String z,
+            String duration,
             String sourceFile,
             int lineNumber
     ) implements Statement {
@@ -1952,15 +1960,15 @@ public final class VJavaAst {
     /**
      * Configures 3D exponential distance &amp; height fog ({@code fog3d <hexColor> density <d> [falloff <f>]}).
      *
-     * @param colorHex      fog hex tint
-     * @param density       fog density
+     * @param colorHex      fog colour ({@code #rrggbb} or expression)
+     * @param density       fog density expression
      * @param heightFalloff vertical falloff
      * @param sourceFile    source script path
      * @param lineNumber    1-based line number
      */
     public record Fog3DStatement(
             String colorHex,
-            double density,
+            String density,
             double heightFalloff,
             String sourceFile,
             int lineNumber
@@ -1989,6 +1997,159 @@ public final class VJavaAst {
     }
 
     /**
+     * Removes an object from the 3D stage ({@code despawn3d <id>}).
+     *
+     * @param id         node identifier
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Despawn3DStatement(String id, String sourceFile, int lineNumber) implements Statement {
+    }
+
+    /**
+     * Changes a placed object ({@code set3d <id> <property> <values> [duration <s>]}).
+     *
+     * @param id         node identifier
+     * @param property   {@code position}, {@code rotation}, {@code scale}, {@code color}, {@code visible}
+     *                   or {@code animation}
+     * @param values     value expressions
+     * @param duration   transition duration expression in seconds
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Set3DStatement(String id, String property, List<String> values, String duration,
+                                 String sourceFile, int lineNumber) implements Statement {
+        /** Copies the value list. */
+        public Set3DStatement {
+            values = List.copyOf(values);
+        }
+    }
+
+    /**
+     * Places or removes a point light ({@code light3d <id> at <x> <y> <z> ...} or {@code light3d <id> off}).
+     *
+     * @param id         light identifier
+     * @param position   three coordinate expressions, empty for {@code off}
+     * @param color      colour ({@code #rrggbb} or expression)
+     * @param strength   brightness expression
+     * @param range      reach expression in metres
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Light3DStatement(String id, List<String> position, String color, String strength, String range,
+                                   String sourceFile, int lineNumber) implements Statement {
+        /** Copies the position list. */
+        public Light3DStatement {
+            position = List.copyOf(position);
+        }
+    }
+
+    /**
+     * Changes sun and ambient light ({@code sun3d ...}); unnamed settings stay as they are.
+     *
+     * @param direction  three expressions or empty
+     * @param color      colour or {@code null}
+     * @param strength   brightness expression or {@code null}
+     * @param shadows    {@code on}/{@code off} or {@code null}
+     * @param ambient    ambient colour or {@code null}
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Sun3DStatement(List<String> direction, String color, String strength, Boolean shadows,
+                                 String ambient, String sourceFile, int lineNumber) implements Statement {
+        /** Copies the direction list. */
+        public Sun3DStatement {
+            direction = List.copyOf(direction);
+        }
+    }
+
+    /**
+     * Sets the sky ({@code sky3d [<color>] [texture "<panorama>"]}).
+     *
+     * @param color      colour or {@code null}
+     * @param texture    panorama asset path, empty without
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Sky3DStatement(String color, String texture, String sourceFile, int lineNumber)
+            implements Statement {
+    }
+
+    /**
+     * Switches bloom ({@code bloom3d on|off}).
+     *
+     * @param enabled    on or off
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Bloom3DStatement(boolean enabled, String sourceFile, int lineNumber) implements Statement {
+    }
+
+    /**
+     * Hides the 3D stage without clearing it ({@code hide3d}).
+     *
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Hide3DStatement(String sourceFile, int lineNumber) implements Statement {
+    }
+
+    /** Top-level 3D declaration ({@code object3d} or {@code room3d}). */
+    public sealed interface Declaration3D permits Object3DDecl, Room3DDecl {
+        /**
+         * Declared name.
+         *
+         * @return name
+         */
+        String name();
+
+        /**
+         * Source script.
+         *
+         * @return path
+         */
+        String sourceFile();
+
+        /**
+         * Line of the header.
+         *
+         * @return 1-based line number
+         */
+        int lineNumber();
+    }
+
+    /**
+     * {@code object3d <name>:} block.
+     *
+     * @param object         template
+     * @param sourceFile     source script path
+     * @param lineNumber     1-based line number
+     */
+    public record Object3DDecl(Object3D object, String sourceFile, int lineNumber) implements Declaration3D {
+        @Override
+        public String name() {
+            return object.name();
+        }
+    }
+
+    /**
+     * {@code room3d <name>:} block.
+     *
+     * @param name       room name
+     * @param floor      floor template or {@code null}
+     * @param statements 3D statements run when the room is entered
+     * @param sourceFile source script path
+     * @param lineNumber 1-based line number
+     */
+    public record Room3DDecl(String name, Object3D floor, List<Statement> statements, String sourceFile,
+                             int lineNumber) implements Declaration3D {
+        /** Copies the statement list. */
+        public Room3DDecl {
+            statements = List.copyOf(statements);
+        }
+    }
+
+    /**
      * Single parsed {@code .vjava} source unit prior to global project merging.
      *
      * @param filePath           source file path
@@ -2008,6 +2169,7 @@ public final class VJavaAst {
      * @param audioDeclarations  adaptive-music / DSP-graph declarations ({@code music_graph}, {@code dsp_bus},
      *                           {@code dsp_node}, {@code audio_zone}; {@code #2025})
      * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
+     * @param declarations3d 3D templates and rooms
      */
     public record ScriptFileAst(
             Path filePath,
@@ -2024,8 +2186,51 @@ public final class VJavaAst {
             List<String> includes,
             List<CoreDeclaration> coreDeclarations,
             List<VJavaAudioAst.AudioDeclaration> audioDeclarations,
-            List<VJavaInputAst.InputDeclaration> inputDeclarations
+            List<VJavaInputAst.InputDeclaration> inputDeclarations,
+            List<Declaration3D> declarations3d
     ) {
+        /**
+         * Backwards-compatible constructor without 3D declarations.
+         *
+         * @param filePath see record component
+         * @param characters see record component
+         * @param images see record component
+         * @param layeredImages see record component
+         * @param transforms see record component
+         * @param labels see record component
+         * @param screens see record component
+         * @param translations see record component
+         * @param topLevelJavaBlocks see record component
+         * @param defaultVariables see record component
+         * @param configValues see record component
+         * @param includes see record component
+         * @param coreDeclarations see record component
+         * @param audioDeclarations see record component
+         * @param inputDeclarations see record component
+         */
+        public ScriptFileAst(
+                Path filePath,
+                List<CharacterDef> characters,
+                List<ImageDef> images,
+                List<LayeredImageDef> layeredImages,
+                List<TransformDef> transforms,
+                List<LabelNode> labels,
+                List<ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<CoreDeclaration> coreDeclarations,
+                List<VJavaAudioAst.AudioDeclaration> audioDeclarations,
+                List<VJavaInputAst.InputDeclaration> inputDeclarations
+        ) {
+            this(filePath, characters, images, layeredImages, transforms, labels,
+                    screens, translations, topLevelJavaBlocks, defaultVariables, configValues, includes,
+                    coreDeclarations, audioDeclarations, inputDeclarations,
+                    List.of());
+        }
+
         /**
          * Backwards-compatible 14-argument constructor without input DSL declarations.
          *
@@ -2185,6 +2390,7 @@ public final class VJavaAst {
             coreDeclarations = coreDeclarations != null ? List.copyOf(coreDeclarations) : List.of();
             audioDeclarations = audioDeclarations != null ? List.copyOf(audioDeclarations) : List.of();
             inputDeclarations = inputDeclarations != null ? List.copyOf(inputDeclarations) : List.of();
+            declarations3d = declarations3d != null ? List.copyOf(declarations3d) : List.of();
         }
     }
 
@@ -2223,6 +2429,7 @@ public final class VJavaAst {
      * @param configValues       merged declarative {@code config:} entries
      * @param includes           ordered resolved include paths
      * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
+     * @param declarations3d 3D templates and rooms
      */
     public record ProjectAst(
             Path projectRoot,
@@ -2241,8 +2448,55 @@ public final class VJavaAst {
             List<String> warnings,
             Map<String, String> configValues,
             List<String> includes,
-            List<VJavaInputAst.InputDeclaration> inputDeclarations
+            List<VJavaInputAst.InputDeclaration> inputDeclarations,
+            List<Declaration3D> declarations3d
     ) {
+        /**
+         * Backwards-compatible constructor without 3D declarations.
+         *
+         * @param projectRoot see record component
+         * @param descriptor see record component
+         * @param scriptFiles see record component
+         * @param characters see record component
+         * @param images see record component
+         * @param layeredImages see record component
+         * @param transforms see record component
+         * @param labels see record component
+         * @param screens see record component
+         * @param translations see record component
+         * @param topLevelJavaBlocks see record component
+         * @param defaultVariables see record component
+         * @param discoveredAssets see record component
+         * @param warnings see record component
+         * @param configValues see record component
+         * @param includes see record component
+         * @param inputDeclarations see record component
+         */
+        public ProjectAst(
+                Path projectRoot,
+                ProjectDescriptor descriptor,
+                List<Path> scriptFiles,
+                Map<String, CharacterDef> characters,
+                Map<String, ImageDef> images,
+                Map<String, LayeredImageDef> layeredImages,
+                Map<String, TransformDef> transforms,
+                Map<String, LabelNode> labels,
+                Map<String, ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                List<String> discoveredAssets,
+                List<String> warnings,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<VJavaInputAst.InputDeclaration> inputDeclarations
+        ) {
+            this(projectRoot, descriptor, scriptFiles, characters, images, layeredImages,
+                    transforms, labels, screens, translations, topLevelJavaBlocks, defaultVariables,
+                    discoveredAssets, warnings, configValues, includes, inputDeclarations,
+                    List.of());
+        }
+
         /**
          * Backwards-compatible 16-argument constructor without input DSL declarations.
          *
@@ -2343,6 +2597,7 @@ public final class VJavaAst {
                     : Map.of();
             includes = includes != null ? List.copyOf(includes) : List.of();
             inputDeclarations = inputDeclarations != null ? List.copyOf(inputDeclarations) : List.of();
+            declarations3d = declarations3d != null ? List.copyOf(declarations3d) : List.of();
         }
     }
 }

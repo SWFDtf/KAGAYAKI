@@ -2,6 +2,7 @@ package de.swfdtf.graphics.stage3d.render;
 
 import de.swfdtf.graphics.GltfImporter;
 import de.swfdtf.graphics.GltfModel;
+import de.swfdtf.graphics.Material3D;
 import de.swfdtf.graphics.Mesh3D;
 import de.swfdtf.graphics.stage3d.Gl3;
 import de.swfdtf.graphics.stage3d.Object3D;
@@ -11,11 +12,13 @@ import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -86,7 +89,7 @@ final class StageResources {
         List<Part> cached = models.get(path);
         if (cached == null) {
             try {
-                cached = load(path);
+                cached = path.toLowerCase(Locale.ROOT).endsWith(".obj") ? loadObj(path) : load(path);
             } catch (IOException | RuntimeException e) {
                 warnings.accept("Modell '" + path + "': " + e.getMessage());
                 cached = List.of(new Part(shape(Object3D.Shape.BOX, 1, 1, 1), new Matrix4f(), 0, MISSING, 0, false));
@@ -94,6 +97,89 @@ final class StageResources {
             models.put(path, cached);
         }
         return cached;
+    }
+
+    /**
+     * OBJ: eine {@code .mtl} ist freiwillig. Ohne {@code vn} werden Flaechennormalen gerechnet; mit {@code vn} wird
+     * die Wicklung an sie angeglichen, weil von Hand geschriebene Dateien sie oft verdrehen.
+     */
+    private List<Part> loadObj(String path) throws IOException {
+        String folder = path.substring(0, path.lastIndexOf('/') + 1);
+        String source = new String(assets.bytes(path), StandardCharsets.UTF_8);
+        String library = null;
+        boolean authored = true;
+        for (String line : source.split("\\R")) {
+            String[] words = line.trim().split("\\s+");
+            if ("mtllib".equals(words[0]) && words.length > 1) {
+                try {
+                    library = new String(assets.bytes(folder + words[1]), StandardCharsets.UTF_8);
+                } catch (IOException e) {
+                    warnings.accept("Material '" + folder + words[1] + "': " + e.getMessage());
+                }
+            } else if ("f".equals(words[0])) {
+                for (int i = 1; i < words.length; i++) {
+                    authored &= words[i].matches("[^/]*/[^/]*/[^/]+");
+                }
+            }
+        }
+        Mesh3D mesh = Mesh3D.parseObj(source, library, path);
+        float[] positions = mesh.getPositions();
+        float[] normals = mesh.getNormals();
+        float[] uvs = mesh.getUvs();
+        int[] indices = mesh.getIndices();
+        List<Part> out = new ArrayList<>();
+        for (Mesh3D.SubMesh range : mesh.getSubMeshes()) {
+            float[] vertices = new float[range.indexCount() * StageGeometry.STRIDE];
+            int[] own = new int[range.indexCount()];
+            for (int t = 0; t + 2 < range.indexCount(); t += 3) {
+                int[] corner = {indices[range.firstIndex() + t], indices[range.firstIndex() + t + 1],
+                    indices[range.firstIndex() + t + 2]};
+                Vector3f a = new Vector3f().set(positions[corner[0] * 3], positions[corner[0] * 3 + 1],
+                        positions[corner[0] * 3 + 2]);
+                Vector3f face = new Vector3f().set(positions[corner[1] * 3], positions[corner[1] * 3 + 1],
+                        positions[corner[1] * 3 + 2]).sub(a);
+                face.cross(new Vector3f().set(positions[corner[2] * 3], positions[corner[2] * 3 + 1],
+                        positions[corner[2] * 3 + 2]).sub(a));
+                Vector3f given = new Vector3f();
+                for (int c : corner) {
+                    given.add(normals[c * 3], normals[c * 3 + 1], normals[c * 3 + 2]);
+                }
+                if (authored && face.dot(given) < 0) {
+                    int swap = corner[1];
+                    corner[1] = corner[2];
+                    corner[2] = swap;
+                }
+                face.normalize();
+                for (int k = 0; k < 3; k++) {
+                    int v = corner[k];
+                    int at = (t + k) * StageGeometry.STRIDE;
+                    System.arraycopy(positions, v * 3, vertices, at, 3);
+                    if (authored) {
+                        System.arraycopy(normals, v * 3, vertices, at + 3, 3);
+                    } else {
+                        vertices[at + 3] = face.x;
+                        vertices[at + 4] = face.y;
+                        vertices[at + 5] = face.z;
+                    }
+                    // OBJ zaehlt v von unten, die Texturen hier von oben.
+                    vertices[at + 6] = uvs[v * 2];
+                    vertices[at + 7] = 1 - uvs[v * 2 + 1];
+                    own[t + k] = t + k;
+                }
+            }
+            Material3D material = mesh.getParsedMaterials().get(range.materialName());
+            float[] color = {1, 1, 1};
+            int texture = 0;
+            if (material != null) {
+                float[] rgba = material.getAlbedoRgba();
+                color = new float[] {rgba[0], rgba[1], rgba[2]};
+                if (material.getAlbedoTexturePath() != null) {
+                    texture = texture(folder + material.getAlbedoTexturePath(), true);
+                }
+            }
+            out.add(new Part(upload(vertices, own), new Matrix4f(), texture, color, 0.5f, true));
+        }
+        return out;
     }
 
     private List<Part> load(String path) throws IOException {

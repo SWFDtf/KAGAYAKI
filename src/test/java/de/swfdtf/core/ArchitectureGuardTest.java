@@ -70,7 +70,7 @@ class ArchitectureGuardTest {
             Map.entry("de.swfdtf.git", Set.of()),
             Map.entry("de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.core.api")),
             Map.entry("de.swfdtf.core.api", Set.of()),
-            Map.entry("de.swfdtf.state", Set.of("de.swfdtf.math", "de.swfdtf.graphics")),
+            Map.entry("de.swfdtf.state", Set.of("de.swfdtf.graphics.stage3d", "de.swfdtf.math", "de.swfdtf.graphics")),
             Map.entry("de.swfdtf.graphics", Set.of(
                     "de.swfdtf.math", "de.swfdtf.core", "de.swfdtf.state", "de.swfdtf.audio", "de.swfdtf.parser",
                     "de.swfdtf.vfx"
@@ -87,7 +87,7 @@ class ArchitectureGuardTest {
                     "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.liveops",
                     "de.swfdtf.graphics.stage3d", "de.swfdtf.graphics.stage3d.render"
             )),
-            Map.entry("de.swfdtf.tools", Set.of(
+            Map.entry("de.swfdtf.tools", Set.of("de.swfdtf.graphics.stage3d",
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
                     "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.ui", "de.swfdtf.world",
                     "de.swfdtf.assets", "de.swfdtf.gameplay", "de.swfdtf.ai", "de.swfdtf.narrative",

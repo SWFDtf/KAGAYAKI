@@ -232,6 +232,7 @@ public record SaveSlotData(
      * @param nvlLines           accumulated NVL lines
      * @param activeVoicePath    pending or active voice clip path (nullable)
      * @param stageSnapshot      visual stage snapshot (background and active sprites)
+     * @param stage3d            3D stage state, {@code null} in saves without 3D
      */
     public record SavedScriptPosition(
             String currentLabel,
@@ -244,8 +245,32 @@ public record SaveSlotData(
             boolean nvlMode,
             List<String> nvlLines,
             String activeVoicePath,
-            SceneController.StageSnapshot stageSnapshot
+            SceneController.StageSnapshot stageSnapshot,
+            de.swfdtf.graphics.stage3d.Stage3DSnapshot stage3d
     ) {
+        /**
+         * Position without 3D stage state.
+         *
+         * @param currentLabel       see record component
+         * @param statementIndex     see record component
+         * @param callStack          see record component
+         * @param statusName         see record component
+         * @param activeSpeakerId    see record component
+         * @param activeSpeakerName  see record component
+         * @param activeDialogueText see record component
+         * @param nvlMode            see record component
+         * @param nvlLines           see record component
+         * @param activeVoicePath    see record component
+         * @param stageSnapshot      see record component
+         */
+        public SavedScriptPosition(String currentLabel, int statementIndex, List<SavedStackFrame> callStack,
+                                   String statusName, String activeSpeakerId, String activeSpeakerName,
+                                   String activeDialogueText, boolean nvlMode, List<String> nvlLines,
+                                   String activeVoicePath, SceneController.StageSnapshot stageSnapshot) {
+            this(currentLabel, statementIndex, callStack, statusName, activeSpeakerId, activeSpeakerName,
+                    activeDialogueText, nvlMode, nvlLines, activeVoicePath, stageSnapshot, null);
+        }
+
         /** Defensively copies call stack and NVL line lists. */
         public SavedScriptPosition {
             callStack = callStack != null ? List.copyOf(callStack) : List.of();

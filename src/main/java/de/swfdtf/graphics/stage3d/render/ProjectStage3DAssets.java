@@ -3,20 +3,17 @@ package de.swfdtf.graphics.stage3d.render;
 import de.swfdtf.core.ResourceProvider;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.stage3d.Stage3DAssets;
+import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 /**
  * Assets eines Projekts: erst Dateien im Projektordner, dann der {@link ResourceProvider} (Archiv). Ein Pfad wird
- * der Reihe nach wie angegeben, unter {@code assets/}, {@code assets/images/} und {@code assets/models/} gesucht;
- * Pfade aus dem Projekt hinaus werden abgelehnt.
+ * der Reihe nach in {@link Stage3DBuiltins#ASSET_FOLDERS} gesucht; Pfade aus dem Projekt hinaus werden abgelehnt.
  */
 public final class ProjectStage3DAssets implements Stage3DAssets {
-
-    private static final List<String> FOLDERS = List.of("", "assets/", "assets/images/", "assets/models/");
 
     private final Path root;
     private final ResourceProvider provider;
@@ -34,7 +31,7 @@ public final class ProjectStage3DAssets implements Stage3DAssets {
 
     @Override
     public byte[] bytes(String path) throws IOException {
-        for (String folder : FOLDERS) {
+        for (String folder : Stage3DBuiltins.ASSET_FOLDERS) {
             Path file = root.resolve(folder + path).normalize();
             if (!file.startsWith(root)) {
                 continue;

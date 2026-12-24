@@ -409,6 +409,7 @@ public final class ScriptRuntime {
      * @param stageSnapshot   captured {@link SceneController} stage snapshot
      * @param audioSnapshot   optional captured audio channels snapshot (nullable)
      * @param loops           laufende Schleifen je Stapeltiefe
+     * @param stage3d           3D stage state (nullable)
      */
     public record ExecutionSnapshot(
             String currentLabel,
@@ -423,8 +424,46 @@ public final class ScriptRuntime {
             String activeVoicePath,
             SceneController.StageSnapshot stageSnapshot,
             Object audioSnapshot,
-            Map<Integer, LoopState> loops
+            Map<Integer, LoopState> loops,
+            de.swfdtf.graphics.stage3d.Stage3DSnapshot stage3d
     ) {
+        /**
+         * Backwards-compatible constructor without 3D stage state (restoring leaves the stage as it is).
+         *
+         * @param currentLabel see record component
+         * @param statementIndex see record component
+         * @param callStack see record component
+         * @param status see record component
+         * @param activeDialogue see record component
+         * @param activeMenu see record component
+         * @param activeInput see record component
+         * @param nvlMode see record component
+         * @param nvlLines see record component
+         * @param activeVoicePath see record component
+         * @param stageSnapshot see record component
+         * @param audioSnapshot see record component
+         * @param loops see record component
+         */
+        public ExecutionSnapshot(
+                String currentLabel,
+                int statementIndex,
+                List<StackFrame> callStack,
+                Status status,
+                DialoguePrompt activeDialogue,
+                MenuPrompt activeMenu,
+                InputPrompt activeInput,
+                boolean nvlMode,
+                List<String> nvlLines,
+                String activeVoicePath,
+                SceneController.StageSnapshot stageSnapshot,
+                Object audioSnapshot,
+                Map<Integer, LoopState> loops
+        ) {
+            this(currentLabel, statementIndex, callStack, status, activeDialogue, activeMenu,
+                    activeInput, nvlMode, nvlLines, activeVoicePath, stageSnapshot, audioSnapshot,
+                    loops, null);
+        }
+
         /** Normalizes null call stack and NVL line lists to empty immutable lists. */
         public ExecutionSnapshot {
             callStack = callStack != null ? List.copyOf(callStack) : List.of();
@@ -520,6 +559,7 @@ public final class ScriptRuntime {
     private final PersistentAccess persistentAccess;
     private final SceneController sceneController;
     private final de.swfdtf.graphics.stage3d.Stage3D stage3d = new de.swfdtf.graphics.stage3d.Stage3D();
+    private final Stage3DInterpreter interpreter3d;
     private final JavaBlockCompiler javaBlockCompiler = new JavaBlockCompiler();
 
     private JavaBlockCompiler.CompiledProjectBlocks compiledBlocks;
@@ -624,6 +664,8 @@ public final class ScriptRuntime {
             this.sceneController.setProjectRoot(project.projectRoot());
         }
         this.sceneController.setStateContext(this.stateStore, this.persistentAccess);
+        this.interpreter3d = new Stage3DInterpreter(stage3d, this.stateStore, this::eval);
+        this.interpreter3d.define(project);
         ObjectMotionController motion = this.sceneController.getMotionController();
         motion.setCollisionJumpListener(this::handleCollisionJump);
         motion.setSubroutineCallListener(this::handleSubroutineCallback);
@@ -718,6 +760,7 @@ public final class ScriptRuntime {
         }
 
         this.projectAst = updatedProject;
+        interpreter3d.define(updatedProject);
         registerAssetsAndTransforms();
 
         boolean topLevelCurrent = callStack.isEmpty()
@@ -1028,6 +1071,7 @@ public final class ScriptRuntime {
         double timeScale = sceneController.getMotionController().getTimeScale();
         double scaledDt = dt * timeScale;
         sceneController.updateAtl(scaledDt);
+        interpreter3d.update(scaledDt);
         updateScheduledTimers(scaledDt);
         updateActiveCutscenes(scaledDt);
         if (status == Status.PAUSING && waitingMoveTag != null) {
@@ -1202,7 +1246,8 @@ public final class ScriptRuntime {
                 activeVoicePath,
                 sceneController.snapshotState(),
                 audioBridge != null ? audioBridge.captureAudioSnapshot() : null,
-                activeLoopFrames
+                activeLoopFrames,
+                interpreter3d.capture()
         );
     }
 
@@ -1250,6 +1295,9 @@ public final class ScriptRuntime {
 
         if (snapshot.stageSnapshot() != null) {
             sceneController.restoreState(snapshot.stageSnapshot());
+        }
+        if (snapshot.stage3d() != null) {
+            interpreter3d.restore(snapshot.stage3d());
         }
         if (audioBridge != null && snapshot.audioSnapshot() != null) {
             audioBridge.restoreAudioSnapshot(snapshot.audioSnapshot());
@@ -1323,7 +1371,8 @@ public final class ScriptRuntime {
                 nvlMode,
                 List.copyOf(nvlLines),
                 activeVoicePath,
-                sceneController.snapshotState()
+                sceneController.snapshotState(),
+                interpreter3d.capture()
         );
     }
 
@@ -1424,6 +1473,7 @@ public final class ScriptRuntime {
         } else {
             sceneController.getMotionController().clearAll();
         }
+        interpreter3d.restore(pos.stage3d());
     }
 
     // ---- Blockkette eines Spielstands ----
@@ -1531,7 +1581,7 @@ public final class ScriptRuntime {
     }
 
     /** Alle Kind-Blöcke einer Anweisung in fester Reihenfolge; ihr Index steht im Spielstand. */
-    private static List<List<VJavaAst.Statement>> childBlocks(VJavaAst.Statement stmt) {
+    static List<List<VJavaAst.Statement>> childBlocks(VJavaAst.Statement stmt) {
         if (stmt instanceof VJavaAst.IfStatement ifs) {
             return ifs.branches().stream().map(VJavaAst.IfBranch::body).toList();
         }
@@ -1672,7 +1722,7 @@ public final class ScriptRuntime {
         LoopState loop = activeLoopFrames.get(callStack.size());
         if (loop != null) {
             if (loop.condition() != null) {
-                if (ConditionEvaluator.evaluateBoolean(loop.condition(), stateStore, persistentAccess)) {
+                if (test(loop.condition())) {
                     int iterations = loop.iterations() + 1;
                     if (iterations > maxLoopIterations) {
                         throw new ScriptExecutionException(
@@ -1760,7 +1810,7 @@ public final class ScriptRuntime {
         }
         if (stmt instanceof VJavaAst.JumpStatement jump) {
             String target = jump.isExpression()
-                    ? String.valueOf(ConditionEvaluator.evaluate(jump.targetLabel(), stateStore, persistentAccess))
+                    ? String.valueOf(eval(jump.targetLabel()))
                     : jump.targetLabel();
             unwindLocalBlockFrames();
             enterLabel(resolveLabelName(target.trim()));
@@ -1770,7 +1820,7 @@ public final class ScriptRuntime {
             if (!call.args().isEmpty()) {
                 List<Object> evaluated = new ArrayList<>(call.args().size());
                 for (String argExpr : call.args()) {
-                    evaluated.add(ConditionEvaluator.evaluate(argExpr, stateStore, persistentAccess));
+                    evaluated.add(eval(argExpr));
                 }
                 stateStore.set("_call_args", List.copyOf(evaluated));
             }
@@ -1780,7 +1830,7 @@ public final class ScriptRuntime {
         }
         if (stmt instanceof VJavaAst.ReturnStatement ret) {
             if (ret.expression() != null && !ret.expression().isBlank()) {
-                Object val = ConditionEvaluator.evaluate(ret.expression(), stateStore, persistentAccess);
+                Object val = eval(ret.expression());
                 stateStore.set("_return", val);
             }
             unwindLocalBlockFrames();
@@ -1900,7 +1950,7 @@ public final class ScriptRuntime {
                 VJavaAst.IfBranch branch = ifs.branches().get(armIdx);
                 boolean matched = branch.conditionExpr() == null
                         || branch.conditionExpr().isBlank()
-                        || ConditionEvaluator.evaluateBoolean(branch.conditionExpr(), stateStore, persistentAccess);
+                        || test(branch.conditionExpr());
                 if (matched) {
                     if (coverageTracker != null) {
                         coverageTracker.recordBranch(ifs.sourceFile(), ifs.lineNumber(), armIdx);
@@ -1917,10 +1967,10 @@ public final class ScriptRuntime {
             return false;
         }
         if (stmt instanceof VJavaAst.MatchStatement match) {
-            Object subject = ConditionEvaluator.evaluate(match.subjectExpr(), stateStore, persistentAccess);
+            Object subject = eval(match.subjectExpr());
             for (int caseIdx = 0; caseIdx < match.cases().size(); caseIdx++) {
                 VJavaAst.MatchCase mc = match.cases().get(caseIdx);
-                Object pattern = ConditionEvaluator.evaluate(mc.patternExpr(), stateStore, persistentAccess);
+                Object pattern = eval(mc.patternExpr());
                 if (valuesMatch(subject, pattern)) {
                     if (coverageTracker != null) {
                         coverageTracker.recordBranch(match.sourceFile(), mc.lineNumber(), caseIdx);
@@ -1947,8 +1997,8 @@ public final class ScriptRuntime {
         }
         if (stmt instanceof VJavaAst.SetVarStatement setVar) {
             if (!setVar.isDefaultOnly() || !stateStore.has(setVar.varName())) {
-                Object value = ConditionEvaluator.evaluate(setVar.expression(), stateStore, persistentAccess);
-                stateStore.set(setVar.varName(), value);
+                Object value = eval(setVar.expression());
+                assign(setVar, value);
             }
             statementIndex++;
             return false;
@@ -1960,7 +2010,7 @@ public final class ScriptRuntime {
                         + "' at " + host.sourceFile() + ":" + host.lineNumber());
             }
             handler.execute(host.command(), host.arguments(),
-                    expression -> ConditionEvaluator.evaluate(expression, stateStore, persistentAccess));
+                    expression -> eval(expression));
             statementIndex++;
             return false;
         }
@@ -2198,7 +2248,7 @@ public final class ScriptRuntime {
             return false;
         }
         if (stmt instanceof VJavaAst.RepeatStatement rep) {
-            Object rawCount = ConditionEvaluator.evaluate(rep.countExpr(), stateStore, persistentAccess);
+            Object rawCount = eval(rep.countExpr());
             int count = rawCount instanceof Number n ? n.intValue() : 0;
             if (count > maxLoopIterations) {
                 throw new ScriptExecutionException(
@@ -2213,7 +2263,7 @@ public final class ScriptRuntime {
             return false;
         }
         if (stmt instanceof VJavaAst.WhileStatement wh) {
-            boolean cond = ConditionEvaluator.evaluateBoolean(wh.conditionExpr(), stateStore, persistentAccess);
+            boolean cond = test(wh.conditionExpr());
             if (!cond || wh.body().isEmpty()) {
                 statementIndex++;
                 return false;
@@ -2336,10 +2386,10 @@ public final class ScriptRuntime {
         if (stmt instanceof VJavaAst.SetBlockStatement sb) {
             List<Object> vals = new ArrayList<>(sb.assignments().size());
             for (VJavaAst.SetVarStatement sv : sb.assignments()) {
-                vals.add(ConditionEvaluator.evaluate(sv.expression(), stateStore, persistentAccess));
+                vals.add(eval(sv.expression()));
             }
             for (int i = 0; i < sb.assignments().size(); i++) {
-                stateStore.set(sb.assignments().get(i).varName(), vals.get(i));
+                assign(sb.assignments().get(i), vals.get(i));
             }
             statementIndex++;
             return false;
@@ -2355,7 +2405,7 @@ public final class ScriptRuntime {
                     added.add(lv.varName());
                 }
             }
-            Object val = ConditionEvaluator.evaluate(lv.expression(), stateStore, persistentAccess);
+            Object val = eval(lv.expression());
             stateStore.set(lv.varName(), val);
             statementIndex++;
             return false;
@@ -2411,39 +2461,35 @@ public final class ScriptRuntime {
             statementIndex++;
             return false;
         }
-        if (stmt instanceof VJavaAst.Scene3DStatement s3d) {
-            stateStore.set("scene3d.active", s3d.prefabOrAsset());
-            statementIndex++;
-            return false;
-        }
-        if (stmt instanceof VJavaAst.Spawn3DStatement sp3d) {
-            stateStore.set("scene3d.spawn." + sp3d.id(), sp3d.meshAsset());
-            statementIndex++;
-            return false;
-        }
-        if (stmt instanceof VJavaAst.Camera3DStatement cam3d) {
-            stateStore.set("scene3d.camera." + cam3d.mode(), cam3d.x() + "," + cam3d.y() + "," + cam3d.z());
+        if (interpreter3d.execute(stmt)) {
             statementIndex++;
             return false;
         }
         if (stmt instanceof VJavaAst.Wasd3DInitStatement wasd3d) {
             stateStore.set("scene3d.wasd.speed", wasd3d.speed());
             stateStore.set("scene3d.wasd.fov", wasd3d.fovDegrees());
+            stage3d.setFovDegrees((float) wasd3d.fovDegrees());
             statementIndex++;
             return false;
         }
-        if (stmt instanceof VJavaAst.Fog3DStatement fog3d) {
-            stateStore.set("scene3d.fog", fog3d.colorHex() + ":" + fog3d.density());
-            statementIndex++;
-            return false;
-        }
-        if (stmt instanceof VJavaAst.Material3DStatement mat3d) {
-            stateStore.set("scene3d.material." + mat3d.targetId(), mat3d.tintHex());
-            statementIndex++;
-            return false;
-        }
-
         throw new IllegalStateException("Unsupported AST statement type: " + stmt.getClass().getName());
+    }
+
+    private Object eval(String expression) {
+        VJavaAst.Statement current = statementIndex >= 0 && statementIndex < currentStatements.size()
+                ? currentStatements.get(statementIndex) : null;
+        return ConditionEvaluator.evaluate(expression, stateStore, persistentAccess,
+                name -> interpreter3d.lookup(name, current));
+    }
+
+    private boolean test(String expression) {
+        return ConditionEvaluator.isTruthy(eval(expression));
+    }
+
+    private void assign(VJavaAst.SetVarStatement statement, Object value) {
+        if (!interpreter3d.assign(statement.varName(), value, statement.sourceFile(), statement.lineNumber())) {
+            stateStore.set(statement.varName(), value);
+        }
     }
 
     /**
@@ -2578,7 +2624,7 @@ public final class ScriptRuntime {
             VJavaAst.MenuChoice choice = menu.choices().get(i);
             boolean hasCondition = choice.conditionExpr() != null && !choice.conditionExpr().isBlank();
             boolean condPassed = !hasCondition
-                    || ConditionEvaluator.evaluateBoolean(choice.conditionExpr(), stateStore, persistentAccess);
+                    || test(choice.conditionExpr());
             boolean enabled = hasCondition ? condPassed : !choice.disabledWhenFalse();
             boolean visible = condPassed || choice.disabledWhenFalse();
             String labelText = resolveLocalizedUiText(choice.text());
@@ -2684,7 +2730,7 @@ public final class ScriptRuntime {
     private void initializeDefaultVariables() {
         for (VJavaAst.SetVarStatement dv : projectAst.defaultVariables()) {
             if (!stateStore.has(dv.varName())) {
-                Object val = ConditionEvaluator.evaluate(dv.expression(), stateStore, persistentAccess);
+                Object val = eval(dv.expression());
                 stateStore.set(dv.varName(), val);
             }
         }
@@ -2787,6 +2833,7 @@ public final class ScriptRuntime {
         this.waitingMoveTag = null;
         this.windowAction = "auto";
         this.audioEvents.clear();
+        interpreter3d.reset();
     }
 
     private String interpolateText(String raw) {
@@ -2810,7 +2857,7 @@ public final class ScriptRuntime {
         }
         if (key.indexOf('.') >= 0 || key.indexOf('[') >= 0 || key.indexOf('(') >= 0) {
             try {
-                return ConditionEvaluator.evaluate(key, stateStore, persistentAccess);
+                return eval(key);
             } catch (RuntimeException ignored) {
                 return null;
             }

@@ -46,6 +46,7 @@ def names(jar, pattern):
 saved = [r'de/swfdtf/state/(SaveSlotData|SaveRecord|HistoryLog|PersistentState|PreferencesState)(\$\w+)*\.class',
          r'de/swfdtf/graphics/SceneController\$(StageSnapshot|StageEntry)\.class',
          r'de/swfdtf/graphics/ObjectMotionController\$(MotionSnapshot|Saved\w+)\.class',
+         r'de/swfdtf/graphics/stage3d/(Stage3D|Stage3DSnapshot)(\$\w+)*\.class',
          r'de/swfdtf/math/Transform2D\.class']
 types = names(sys.argv[1], r'.*\.class') + names(sys.argv[2], '|'.join(saved))
 reflect = [{"type": n, "allDeclaredConstructors": True, "allDeclaredMethods": True, "allDeclaredFields": True,

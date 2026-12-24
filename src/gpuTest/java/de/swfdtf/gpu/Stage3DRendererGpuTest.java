@@ -5,6 +5,7 @@ import de.swfdtf.graphics.stage3d.Gl3;
 import de.swfdtf.graphics.stage3d.LwjglGl3;
 import de.swfdtf.graphics.stage3d.Object3D;
 import de.swfdtf.graphics.stage3d.Stage3D;
+import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 import de.swfdtf.graphics.stage3d.render.ProjectStage3DAssets;
 import de.swfdtf.graphics.stage3d.render.Stage3DRenderer;
 import org.junit.jupiter.api.AfterAll;
@@ -290,6 +291,52 @@ class Stage3DRendererGpuTest {
             assertTrue(brightness(pixel(glow, W / 2, top - 4)) > 30, "Schein um die helle Kante, floats=" + floats);
             renderer.dispose();
         }
+    }
+
+    /** OBJ wie in den Projektvorlagen: Vieleck, verdrehte Wicklung, mit und ohne vn, Farbe aus der MTL. */
+    @Test
+    void objMeshesLoadWithPolygonsAndWithoutNormals(@TempDir Path project) throws IOException {
+        Files.createDirectories(project.resolve("assets/models"));
+        Files.writeString(project.resolve("assets/models/farben.mtl"), "newmtl gruen\nKd 0 1 0\n");
+        // Boden: von oben gesehen im Uhrzeigersinn, vn zeigt nach oben.
+        Files.writeString(project.resolve("assets/models/boden.obj"), """
+                v -8 0 -8
+                v 8 0 -8
+                v 8 0 8
+                v -8 0 8
+                vn 0 1 0
+                f 1//1 2//1 3//1 4//1
+                """);
+        // Tafel: Viereck ohne Normalen und ohne Texturkoordinaten.
+        Files.writeString(project.resolve("assets/models/tafel.obj"), """
+                mtllib farben.mtl
+                usemtl gruen
+                v -1 0 0
+                v 1 0 0
+                v 1 2 0
+                v -1 2 0
+                f 1 2 3 4
+                """);
+        List<String> warnings = new ArrayList<>();
+        Target target = new Target();
+        Stage3DRenderer renderer = new Stage3DRenderer(new LwjglGl3(), new ProjectStage3DAssets(project, null),
+                warnings::add);
+        Stage3D stage = new Stage3D();
+        stage.cameraPosition().set(0, 1.5f, 4);
+        stage.setSun(new Stage3D.Sun(0, -1, -1, "#ffffff", 1, false));
+        stage.setAmbientHex("#000000");
+        stage.setSky("#000000", "");
+        stage.define(Stage3DBuiltins.mesh("boden.obj"));
+        stage.define(Stage3DBuiltins.mesh("assets/models/tafel.obj"));
+        stage.spawn("b", "boden.obj", 0, 0, 0);
+        stage.spawn("t", "assets/models/tafel.obj", 0, 0, 0);
+        byte[] image = target.render(renderer, stage);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        int[] floor = pixel(image, 60, H - 10);
+        assertTrue(floor[0] > 100 && floor[0] == floor[1], "Boden von oben beleuchtet: " + floor[0]);
+        int[] board = pixel(image, W / 2, H / 2);
+        assertTrue(board[1] > 100 && board[0] < 40, "Tafel gruen und beleuchtet");
+        renderer.dispose();
     }
 
     @Test

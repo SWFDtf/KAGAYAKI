@@ -72,6 +72,57 @@ class Stage3DGameGpuTest {
         }
     }
 
+    /** Dieselbe Buehne, nur aus vJava beschrieben (docs/3D.md). */
+    @Test
+    void drawsStageDescribedInVJava(@TempDir Path project) throws Exception {
+        Files.createDirectories(project.resolve("assets/images"));
+        solid(project.resolve("assets/images/dielen.png"), 16, 16, 0x9a7048);
+        Files.writeString(project.resolve("main.vjava"), """
+                object3d sarg:
+                    box 2 0.8 1
+                    color "#c02020"
+
+                object3d kugel:
+                    sphere 1
+                    color "#2060c0"
+
+                room3d huette:
+                    floor 12 12 texture "dielen.png"
+                    light3d lampe at 1 2 0 color "#ffcc88" strength 1 range 6
+                    spawn3d s1 sarg at -1 0 -1
+                    spawn3d k1 kugel at 1.5 0 0
+                    spawn3d c1 cylinder at 0 0 -3
+
+                label start:
+                    scene3d huette
+                    set3d s1 rotation 0 30 0
+                    camera3d move 0 2.5 4
+                    camera3d look_at 0 0.5 -1
+                    sun3d direction 0.6 -1 -0.4 strength 1 shadows on
+                    sky3d "#87a8d0"
+                    "Die Huette."
+                    return
+                """);
+        EngineConfig config = EngineConfig.builder()
+                .engineMode(EngineMode.STANDALONE_GAME)
+                .projectDir(project)
+                .headless(false)
+                .smokeTest(false)
+                .build();
+        try (EngineApplication app = new EngineApplication(config, null, new GameRuntimeCoordinator(false))) {
+            app.initialize();
+            GameplayDriver.start(app).getPreferencesState().setMasterVolume(0.0f);
+            byte[] shown = settle(app);
+            Path out = Path.of("build", "stage3d", "vjava.png");
+            Files.createDirectories(out.getParent());
+            TextureManager.writePng(out, 1920, 1080, shown);
+            assertArrayEquals(new int[] {135, 168, 208}, pixel(shown, 100, 50), "Himmel aus sky3d");
+            int[] floor = pixel(shown, 100, 700);
+            assertEquals(true, floor[0] > floor[2] + 20, "Dielen aus room3d: " + Arrays.toString(floor));
+            assertEquals(GL11.GL_NO_ERROR, GL11.glGetError());
+        }
+    }
+
     private static byte[] settle(EngineApplication app) {
         for (int frame = 0; frame < 90; frame++) {
             app.stepOnce(1.0 / 60.0);

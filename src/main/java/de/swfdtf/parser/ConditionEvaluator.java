@@ -114,13 +114,28 @@ public final class ConditionEvaluator {
      * @return evaluated result object (may be {@code null})
      */
     public static Object evaluate(String expr, StateStore state, PersistentAccess persistent) {
+        return evaluate(expr, state, persistent, name -> null);
+    }
+
+    /**
+     * Wie {@link #evaluate(String, StateStore, PersistentAccess)}; Namen, die weder Variable noch persistent sind,
+     * loest {@code fallback} auf.
+     *
+     * @param expr       expression text (must not be null or blank)
+     * @param state      mutable variable store (may be {@code null})
+     * @param persistent persistent storage (may be {@code null})
+     * @param fallback   resolver for unknown names, returning {@code null} if unknown
+     * @return evaluated result object (may be {@code null})
+     */
+    public static Object evaluate(String expr, StateStore state, PersistentAccess persistent,
+                                  java.util.function.Function<String, Object> fallback) {
         if (expr == null || expr.isBlank()) {
             throw new IllegalArgumentException("Expression must not be null or blank");
         }
         List<Token> tokens = tokenize(expr);
         Parser parser = new Parser(expr, tokens);
         ExprNode ast = parser.parseExpression();
-        return ast.eval(new EvalContext(state, persistent));
+        return ast.eval(new EvalContext(state, persistent, fallback));
     }
 
     /**
@@ -712,7 +727,8 @@ public final class ConditionEvaluator {
 
     // ---- AST & Evaluation ----
 
-    private record EvalContext(StateStore state, PersistentAccess persistent) {
+    private record EvalContext(StateStore state, PersistentAccess persistent,
+                               java.util.function.Function<String, Object> fallback) {
     }
 
     private sealed interface ExprNode permits
@@ -804,7 +820,7 @@ public final class ConditionEvaluator {
                     return ctx.persistent().get(key);
                 }
             }
-            return null;
+            return ctx.fallback().apply(name);
         }
     }
 
