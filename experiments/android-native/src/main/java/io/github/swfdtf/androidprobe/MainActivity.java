@@ -1,118 +1,140 @@
 package io.github.swfdtf.androidprobe;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Color;
+import android.graphics.Rect;
 import android.opengl.GLSurfaceView;
+import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.Gravity;
-import android.widget.FrameLayout;
-import android.widget.TextView;
+import android.view.DisplayCutout;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 import de.swfdtf.parser.JavaBlockCompiler;
-import de.swfdtf.parser.ScriptRuntime;
-import de.swfdtf.parser.VJavaAst;
 
+import java.io.BufferedReader;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Ein Sprite, eine Dialogzeile, Tippen = weiter. */
+/** Fenster, Touch und Lebenszyklus; Spiel und Darstellung liegen im GL-Thread ({@link GameRenderer}). */
 public final class MainActivity extends Activity {
 
-    private static final String TAG = "Probe";
-
-    private final SpriteRenderer renderer = new SpriteRenderer();
     private GLSurfaceView surface;
-    private TextView text;
-    private ScriptDriver driver;
-    private Path project;
+    private GameRenderer renderer;
+    private File project;
 
     @Override
+    @SuppressLint("ClickableViewAccessibility")
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams window = getWindow().getAttributes();
+        window.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(window);
+
+        System.setProperty("user.home", getFilesDir().getAbsolutePath());
+        project = new File(getFilesDir(), "project");
+        renderer = new GameRenderer(this::load, project);
         surface = new GLSurfaceView(this);
         surface.setEGLContextClientVersion(3);
         surface.setRenderer(renderer);
-        text = new TextView(this);
-        text.setTextColor(Color.WHITE);
-        text.setTextSize(20);
-        text.setBackgroundColor(0xC0000000);
-        text.setPadding(80, 30, 80, 40);
-        FrameLayout root = new FrameLayout(this);
-        root.addView(surface);
-        root.addView(text, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        root.setOnClickListener(v -> {
-            if (driver != null) {
-                advance();
-            }
+        surface.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            float x = event.getX();
+            float y = event.getY();
+            surface.queueEvent(() -> renderer.touch(action, x, y));
+            return true;
         });
-        setContentView(root);
-        try {
-            start();
-        } catch (Throwable t) {
-            Log.e(TAG, "Start fehlgeschlagen", t);
-            text.setText(t.toString());
-        }
+        surface.setOnApplyWindowInsetsListener((v, insets) -> {
+            Rect safe = safeInsets(insets);
+            surface.queueEvent(() -> renderer.setInsets(safe));
+            return insets;
+        });
+        setContentView(surface);
+        hideSystemBars();
     }
 
-    private void start() throws IOException {
-        System.setProperty("user.home", getFilesDir().getAbsolutePath());
-        project = new File(getFilesDir(), "project").toPath();
-        for (String name : assetLines("project.txt")) {
-            Path target = project.resolve(name);
-            Files.createDirectories(target.getParent());
-            try (InputStream in = getAssets().open("project/" + name)) {
-                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+    @SuppressWarnings("deprecation")
+    private static Rect safeInsets(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.graphics.Insets safe = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            return new Rect(safe.left, safe.top, safe.right, safe.bottom);
+        }
+        // Android 10: die Leisten sind ausgeblendet, es bleibt der Ausschnitt.
+        DisplayCutout cutout = insets.getDisplayCutout();
+        return cutout == null ? new Rect()
+                : new Rect(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(), cutout.getSafeInsetRight(),
+                        cutout.getSafeInsetBottom());
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getDecorView().getWindowInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
             }
-        }
-        driver = new ScriptDriver(project, readBlocks());
-        show();
-        int autoplay = getIntent().getIntExtra("autoplay", 0);
-        for (int i = 0; i < autoplay; i++) {
-            advance();
-        }
-        if (getIntent().getBooleanExtra("probe", false)) {
-            List<String> classes = assetLines("classes.txt");
-            new Thread(() -> EngineProbe.run(classes, driver), "probe").start();
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
     }
 
-    private void advance() {
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            hideSystemBars();
+        }
+    }
+
+    /** Laeuft im GL-Thread: Assets entpacken und das Spiel starten. */
+    private Game load() {
         try {
-            driver.step();
-            show();
-        } catch (Throwable t) {
-            Log.e(TAG, "Schritt fehlgeschlagen", t);
-            text.setText(t.toString());
-        }
-    }
-
-    private void show() {
-        String line = driver.line();
-        Log.i(TAG, "LINE " + line.replace('\n', ' '));
-        text.setText(line);
-        // Sprite des Sprechers; der Erzaehler behaelt das letzte Bild.
-        ScriptRuntime.DialoguePrompt dialogue = driver.runtime().getActiveDialogue();
-        VJavaAst.CharacterDef speaker = dialogue == null || dialogue.speakerId() == null
-                ? null : driver.ast().characters().get(dialogue.speakerId());
-        String tag = speaker == null || speaker.imageTag() == null ? null : speaker.imageTag();
-        Bitmap bitmap = tag == null ? null
-                : BitmapFactory.decodeFile(project.resolve("assets/images/char/" + tag + ".png").toString());
-        if (bitmap != null) {
-            renderer.setSprite(bitmap);
+            for (String name : assetLines("project.txt")) {
+                File target = new File(project, name);
+                Files.createDirectories(target.getParentFile().toPath());
+                try (InputStream in = getAssets().open("project/" + name)) {
+                    Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+            if (getIntent().getBooleanExtra("testszene", false)) {
+                return new TestGame();
+            }
+            ScriptDriver driver = new ScriptDriver(project.toPath(), readBlocks());
+            ScriptGame game = new ScriptGame(driver);
+            for (int i = getIntent().getIntExtra("autoplay", 0); i > 0; i--) {
+                game.advance();
+            }
+            if (getIntent().getBooleanExtra("probe", false)) {
+                List<String> classes = assetLines("classes.txt");
+                new Thread(() -> EngineProbe.run(classes, driver), "probe").start();
+            }
+            return game;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -137,14 +159,20 @@ public final class MainActivity extends Activity {
     }
 
     private List<String> assetLines(String name) throws IOException {
-        try (InputStream in = getAssets().open(name)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(getAssets().open(name), StandardCharsets.UTF_8))) {
+            List<String> lines = new ArrayList<>();
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                lines.add(line);
+            }
+            return lines;
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        surface.queueEvent(renderer::resumeClock);
         surface.onResume();
     }
 

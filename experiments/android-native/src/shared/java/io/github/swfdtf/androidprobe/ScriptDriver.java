@@ -10,6 +10,7 @@ import de.swfdtf.parser.VJavaAst;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.stream.Collectors;
 
 /** Fuehrt ein vJava-Projekt Schritt fuer Schritt aus; identisch auf JDK und ART. */
 public final class ScriptDriver {
@@ -59,7 +60,8 @@ public final class ScriptDriver {
                 yield (d.speakerName() == null ? "" : d.speakerName() + ": ") + d.interpolatedText();
             }
             case WAITING_MENU -> "[Menue] " + runtime.getActiveMenu().options().stream()
-                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text).toList();
+                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text)
+                    .collect(Collectors.toList());
             case WAITING_INPUT -> "[Eingabe] " + runtime.getActiveInput().prompt();
             default -> "[" + runtime.getStatus() + "]";
         };
@@ -70,7 +72,7 @@ public final class ScriptDriver {
         ScriptRuntime runtime = session.getRuntime();
         switch (runtime.getStatus()) {
             case WAITING_MENU -> session.choose(runtime.getActiveMenu().options().stream()
-                    .filter(o -> o.visible() && o.enabled()).findFirst().orElseThrow().index());
+                    .filter(o -> o.visible() && o.enabled()).findFirst().get().index());
             case WAITING_INPUT -> session.submitInput(runtime.getActiveInput().defaultValue());
             case PAUSING -> session.update(60.0);
             default -> session.advance();
