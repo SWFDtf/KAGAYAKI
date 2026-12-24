@@ -48,7 +48,12 @@ public final class ScriptGame implements Game {
     @Override
     public void advance() {
         guard(() -> {
-            driver.step();
+            // step() spult Pausen fuer den Autoplay vor; ein Tipp ueberspringt sie wie am Desktop.
+            if (driver.runtime().getStatus() == ScriptRuntime.Status.PAUSING) {
+                driver.session().advance();
+            } else {
+                driver.step();
+            }
             log();
         });
     }
@@ -79,6 +84,18 @@ public final class ScriptGame implements Game {
 
     @Override
     public View view() {
+        try {
+            return build();
+        } catch (Throwable t) {
+            if (error == null) {
+                Log.e(TAG, "Bildaufbau fehlgeschlagen", t);
+                error = t.toString();
+            }
+            return new View(null, new ArrayList<>(), null, Color.WHITE, error, true, new ArrayList<>());
+        }
+    }
+
+    private View build() {
         ScriptRuntime runtime = driver.runtime();
         SceneController scene = driver.session().getSceneController();
         SpriteNode backgroundNode = scene.getBackgroundNode();

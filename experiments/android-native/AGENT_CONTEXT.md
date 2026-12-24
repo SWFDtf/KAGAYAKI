@@ -24,7 +24,7 @@ Intent-Extras: `--ez testszene true` (feste Szene ohne Engine), `--ei autoplay N
 Regeln: Spiel und Texturen gehoeren dem GL-Thread (Eingaben per `queueEvent`). Nach Kontextverlust werden
 Texturen aus Dateien bzw. behaltenen Bildern neu erzeugt.
 
-Fehlt noch: Ton, Uebergaenge und Farbeffekte, Texteingabe (Tippen uebernimmt die Vorgabe), Speichern und
+Fehlt noch: Zuschnitt und Spiegeln von Sprites, Textkasten waehrend Pausen, Zustand ueber Zurueck/Neustart, Ton, Uebergaenge und Farbeffekte, Texteingabe (Tippen uebernimmt die Vorgabe), Speichern und
 Prozess-Neustart, Stil/Farben innerhalb einer Zeile, Ruby ueber der Zeile, Pause-Menue, frei waehlbares Projekt.
 
 ## Stand (2026-12-24, Emulator API 29 und 36)
