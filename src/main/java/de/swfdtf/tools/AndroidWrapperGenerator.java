@@ -32,12 +32,12 @@ public final class AndroidWrapperGenerator {
     public static final int MIN_SDK = 29;
 
     /** Ziel-API; bleibt unter 36, damit {@code onBackPressed} weiter aufgerufen wird. */
-    public static final int TARGET_SDK = 35;
+    public static final int TARGET_SDK = 36;
 
     /**
      * Android-Gradle-Plugin-Version. Ungeprüft: der APK-Build ist ein späterer Schritt.
      */
-    public static final String AGP_VERSION = "8.7.3";
+    public static final String AGP_VERSION = "9.5.3";
 
     /** Startdatei des Web-Builds; die Activity lädt sie beim Start. */
     public static final String START_FILE = "index.html";
@@ -177,6 +177,13 @@ public final class AndroidWrapperGenerator {
                         google()
                         mavenCentral()
                         gradlePluginPortal()
+                    }
+                }
+
+                dependencyResolutionManagement {
+                    repositories {
+                        google()
+                        mavenCentral()
                     }
                 }
 
