@@ -2501,6 +2501,16 @@ public final class ScriptRuntime {
         return stage3d;
     }
 
+    /**
+     * Nach dem Neuladen: baut gezeigte {@code room3d}-Raeume, deren Definition sich geaendert hat, neu auf. Kamera
+     * und Objekte ausserhalb des Raums bleiben.
+     *
+     * @param previous Laufzeit vor dem Neuladen
+     */
+    public void reapplyRooms3d(ScriptRuntime previous) {
+        interpreter3d.reapply(previous.interpreter3d);
+    }
+
     private void handleCollisionJump(String targetLabel) {
         if (targetLabel == null || targetLabel.isBlank() || status == Status.ENDED) {
             return;

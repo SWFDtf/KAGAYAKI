@@ -1,5 +1,6 @@
 package de.swfdtf.graphics.stage3d.render;
 
+import de.swfdtf.graphics.GltfAccessor;
 import de.swfdtf.graphics.GltfImporter;
 import de.swfdtf.graphics.GltfModel;
 import de.swfdtf.graphics.Material3D;
@@ -7,6 +8,7 @@ import de.swfdtf.graphics.Mesh3D;
 import de.swfdtf.graphics.stage3d.Gl3;
 import de.swfdtf.graphics.stage3d.Object3D;
 import de.swfdtf.graphics.stage3d.Stage3DAssets;
+import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -15,8 +17,10 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,18 +36,17 @@ final class StageResources {
     record Mesh(int id, int indexCount, Vector3f min, Vector3f max) {
     }
 
-    /** Teil eines Modells; {@code texture} 0 heisst ohne. Farbe linear. */
-    record Part(Mesh mesh, Matrix4f local, int texture, float[] color, float cutoff, boolean doubleSided) {
-    }
-
     private static final float[] MISSING = {1, 0, 1};
+    private static final int[] RIGID = {3, 3, 2};
+    private static final int[] SKINNED = {3, 3, 2, 4, 4};
+    private static final int SKINNED_STRIDE = 16;
 
     private final Gl3 gl;
     private final Stage3DAssets assets;
     private final Consumer<String> warnings;
     private final Map<String, Mesh> meshes = new HashMap<>();
     private final Map<String, Integer> textures = new HashMap<>();
-    private final Map<String, List<Part>> models = new HashMap<>();
+    private final Map<String, StageModel> models = new HashMap<>();
     private final List<Integer> ownedMeshes = new ArrayList<>();
     private final List<Integer> ownedTextures = new ArrayList<>();
     private int white;
@@ -84,26 +87,37 @@ final class StageResources {
         });
     }
 
-    /** Teile eines Modells; bei Fehlern ein magentafarbener Wuerfel. */
-    List<Part> model(String path) {
-        List<Part> cached = models.get(path);
+    /** Ein Modell; bei Fehlern ein magentafarbener Wuerfel. */
+    StageModel model(String path) {
+        StageModel cached = models.get(path);
         if (cached == null) {
             try {
-                cached = path.toLowerCase(Locale.ROOT).endsWith(".obj") ? loadObj(path) : load(path);
+                if (Stage3DBuiltins.FIGURE.equals(path)) {
+                    cached = StageFigure.build(this);
+                } else if (path.toLowerCase(Locale.ROOT).endsWith(".obj")) {
+                    cached = StageModel.still(loadObj(path));
+                } else {
+                    cached = load(path);
+                }
             } catch (IOException | RuntimeException e) {
                 warnings.accept("Modell '" + path + "': " + e.getMessage());
-                cached = List.of(new Part(shape(Object3D.Shape.BOX, 1, 1, 1), new Matrix4f(), 0, MISSING, 0, false));
+                cached = StageModel.still(List.of(StageModel.Part.rigid(shape(Object3D.Shape.BOX, 1, 1, 1), -1, 0,
+                        MISSING, 0, false)));
             }
             models.put(path, cached);
         }
         return cached;
     }
 
+    void warn(String message) {
+        warnings.accept(message);
+    }
+
     /**
      * OBJ: eine {@code .mtl} ist freiwillig. Ohne {@code vn} werden Flaechennormalen gerechnet; mit {@code vn} wird
      * die Wicklung an sie angeglichen, weil von Hand geschriebene Dateien sie oft verdrehen.
      */
-    private List<Part> loadObj(String path) throws IOException {
+    private List<StageModel.Part> loadObj(String path) throws IOException {
         String folder = path.substring(0, path.lastIndexOf('/') + 1);
         String source = new String(assets.bytes(path), StandardCharsets.UTF_8);
         String library = null;
@@ -127,7 +141,7 @@ final class StageResources {
         float[] normals = mesh.getNormals();
         float[] uvs = mesh.getUvs();
         int[] indices = mesh.getIndices();
-        List<Part> out = new ArrayList<>();
+        List<StageModel.Part> out = new ArrayList<>();
         for (Mesh3D.SubMesh range : mesh.getSubMeshes()) {
             float[] vertices = new float[range.indexCount() * StageGeometry.STRIDE];
             int[] own = new int[range.indexCount()];
@@ -177,12 +191,17 @@ final class StageResources {
                     texture = texture(folder + material.getAlbedoTexturePath(), true);
                 }
             }
-            out.add(new Part(upload(vertices, own), new Matrix4f(), texture, color, 0.5f, true));
+            out.add(StageModel.Part.rigid(upload(vertices, own), -1, texture, color, 0.5f, true));
         }
         return out;
     }
 
-    private List<Part> load(String path) throws IOException {
+    /** Netz eines Teilnetzes; {@code joints} sind die belegten Plaetze im Skin, leer ohne Haeutung. */
+    private record Piece(Mesh mesh, int[] joints, float[][] bounds, int texture, float[] color, float cutoff,
+                         boolean doubleSided) {
+    }
+
+    private StageModel load(String path) throws IOException {
         String folder = path.substring(0, path.lastIndexOf('/') + 1);
         GltfModel model = GltfImporter.load(assets.bytes(path), relative -> assets.bytes(folder + relative));
         int[] images = new int[model.images().size()];
@@ -192,12 +211,11 @@ final class StageResources {
             data.get(encoded);
             images[i] = upload(assets.decode(encoded, path + "#" + i), true);
         }
-        Matrix4f[] world = model.worldMatrices(-1, 0);
-        List<List<Part>> perMesh = new ArrayList<>();
+        List<List<Piece>> perMesh = new ArrayList<>();
         for (int i = 0; i < model.meshes().size(); i++) {
-            perMesh.add(parts(model, i, images));
+            perMesh.add(pieces(model, i, images, path));
         }
-        List<Part> out = new ArrayList<>();
+        List<StageModel.Part> out = new ArrayList<>();
         Deque<Integer> open = new ArrayDeque<>();
         for (int root : model.rootNodes()) {
             open.add(root);
@@ -209,17 +227,43 @@ final class StageResources {
                 open.add(child);
             }
             if (node.mesh() >= 0) {
-                // Gehaeutete Netze liegen schon im Modellraum; ihre Knotenlage zaehlt laut glTF nicht.
-                Matrix4f local = node.skin() >= 0 ? new Matrix4f() : world[index];
-                for (Part p : perMesh.get(node.mesh())) {
-                    out.add(new Part(p.mesh(), local, p.texture(), p.color(), p.cutoff(), p.doubleSided()));
+                for (Piece piece : perMesh.get(node.mesh())) {
+                    out.add(part(model, index, piece));
                 }
             }
         }
-        return out;
+        Map<String, GltfModel.Animation> animations = new LinkedHashMap<>();
+        for (GltfModel.Animation animation : model.animations()) {
+            animations.put(animation.name(), animation);
+        }
+        return new StageModel(model.nodes(), animations, out);
     }
 
-    private List<Part> parts(GltfModel model, int index, int[] images) {
+    private static StageModel.Part part(GltfModel model, int index, Piece piece) {
+        GltfModel.Node node = model.nodes().get(index);
+        if (node.skin() < 0 || piece.joints().length == 0) {
+            return StageModel.Part.rigid(piece.mesh(), index, piece.texture(), piece.color(), piece.cutoff(),
+                    piece.doubleSided());
+        }
+        GltfModel.Skin skin = model.skins().get(node.skin());
+        int[] joints = new int[piece.joints().length];
+        Matrix4f[] inverseBind = new Matrix4f[joints.length];
+        for (int j = 0; j < joints.length; j++) {
+            joints[j] = skin.joints()[piece.joints()[j]];
+            inverseBind[j] = new Matrix4f();
+            if (skin.inverseBindMatrices() != null) {
+                float[] values = new float[16];
+                for (int c = 0; c < 16; c++) {
+                    values[c] = skin.inverseBindMatrices().getFloat(piece.joints()[j], c);
+                }
+                inverseBind[j].set(values);
+            }
+        }
+        return new StageModel.Part(piece.mesh(), index, joints, inverseBind, piece.bounds(), piece.texture(),
+                piece.color(), piece.cutoff(), piece.doubleSided());
+    }
+
+    private List<Piece> pieces(GltfModel model, int index, int[] images, String path) {
         List<GltfModel.Primitive> triangles = model.meshes().get(index).primitives().stream()
                 .filter(p -> p.mode() >= Gl3.TRIANGLES).toList();
         if (triangles.isEmpty()) {
@@ -230,19 +274,57 @@ final class StageResources {
         float[] normals = mesh.getNormals();
         float[] uvs = mesh.getUvs();
         int[] indices = mesh.getIndices();
-        float[] vertices = new float[mesh.getVertexCount() * StageGeometry.STRIDE];
-        for (int v = 0; v < mesh.getVertexCount(); v++) {
-            int at = v * StageGeometry.STRIDE;
-            System.arraycopy(positions, v * 3, vertices, at, 3);
-            System.arraycopy(normals, v * 3, vertices, at + 3, 3);
-            System.arraycopy(uvs, v * 2, vertices, at + 6, 2);
-        }
-        List<Part> out = new ArrayList<>();
+        List<Piece> out = new ArrayList<>();
+        int base = 0;
         for (int s = 0; s < triangles.size(); s++) {
+            GltfModel.Primitive primitive = triangles.get(s);
             Mesh3D.SubMesh range = mesh.getSubMeshes().get(s);
+            int count = primitive.attributes().get("POSITION").count();
+            GltfAccessor joints = primitive.attributes().get("JOINTS_0");
+            GltfAccessor weights = primitive.attributes().get("WEIGHTS_0");
+            Map<Integer, Integer> slots = new LinkedHashMap<>();
+            List<float[]> bounds = new ArrayList<>();
+            boolean skinned = joints != null && weights != null;
+            int stride = skinned ? SKINNED_STRIDE : StageGeometry.STRIDE;
+            float[] vertices = new float[count * stride];
+            for (int v = 0; v < count; v++) {
+                int at = v * stride;
+                System.arraycopy(positions, (base + v) * 3, vertices, at, 3);
+                System.arraycopy(normals, (base + v) * 3, vertices, at + 3, 3);
+                System.arraycopy(uvs, (base + v) * 2, vertices, at + 6, 2);
+                for (int k = 0; skinned && k < 4; k++) {
+                    float weight = weights.getFloat(v, k);
+                    if (weight <= 0) {
+                        continue;
+                    }
+                    int slot = slots.computeIfAbsent((int) joints.getFloat(v, k), j -> slots.size());
+                    if (slot == bounds.size()) {
+                        bounds.add(new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE,
+                            -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE});
+                    }
+                    for (int c = 0; c < 3; c++) {
+                        bounds.get(slot)[c] = Math.min(bounds.get(slot)[c], vertices[at + c]);
+                        bounds.get(slot)[c + 3] = Math.max(bounds.get(slot)[c + 3], vertices[at + c]);
+                    }
+                    vertices[at + 8 + k] = slot;
+                    vertices[at + 12 + k] = weight;
+                }
+            }
+            if (slots.size() > StageShaders.MAX_JOINTS) {
+                warnings.accept("Modell '" + path + "': " + slots.size() + " Gelenke in einem Teilnetz, hoechstens "
+                        + StageShaders.MAX_JOINTS + "; es bleibt starr");
+                slots.clear();
+                bounds.clear();
+                for (int v = 0; v < count; v++) {
+                    Arrays.fill(vertices, v * stride + 8, (v + 1) * stride, 0);
+                }
+            }
             int[] own = new int[range.indexCount()];
-            System.arraycopy(indices, range.firstIndex(), own, 0, own.length);
-            int material = triangles.get(s).material();
+            for (int i = 0; i < own.length; i++) {
+                own[i] = indices[range.firstIndex() + i] - base;
+            }
+            base += count;
+            int material = primitive.material();
             int texture = 0;
             float[] color = {1, 1, 1};
             float cutoff = 0;
@@ -259,22 +341,29 @@ final class StageResources {
                 };
                 doubleSided = m.doubleSided();
             }
-            out.add(new Part(upload(vertices, own), new Matrix4f(), texture, color, cutoff, doubleSided));
+            out.add(new Piece(upload(vertices, skinned ? SKINNED : RIGID, own),
+                    slots.keySet().stream().mapToInt(Integer::intValue).toArray(), bounds.toArray(new float[0][]),
+                    texture, color, cutoff, doubleSided));
         }
         return out;
     }
 
     private Mesh upload(float[] vertices, int[] indices) {
+        return upload(vertices, RIGID, indices);
+    }
+
+    private Mesh upload(float[] vertices, int[] sizes, int[] indices) {
+        int stride = Arrays.stream(sizes).sum();
         Vector3f min = new Vector3f(Float.MAX_VALUE);
         Vector3f max = new Vector3f(-Float.MAX_VALUE);
         Vector3f point = new Vector3f();
         for (int index : indices) {
-            int at = index * StageGeometry.STRIDE;
+            int at = index * stride;
             point.set(vertices[at], vertices[at + 1], vertices[at + 2]);
             min.min(point);
             max.max(point);
         }
-        int id = gl.createMesh(vertices, new int[] {3, 3, 2}, indices);
+        int id = gl.createMesh(vertices, sizes, indices);
         ownedMeshes.add(id);
         return new Mesh(id, indices.length, min, max);
     }

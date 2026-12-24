@@ -97,6 +97,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private ScriptRuntime.Status lastObservedRuntimeStatus = ScriptRuntime.Status.READY;
 
     private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
+    private Stage3DScriptWatch scriptWatch3d;
 
     private AdvDialogueScreen advScreen;
     /** Vom Plattform-Overlay angehaltene Videos (nur diese laufen beim Schließen weiter). */
@@ -208,6 +209,7 @@ public final class GameRuntimeCoordinator implements GameHost {
                     () -> session.getRuntime().getStage3d(), de.swfdtf.graphics.stage3d.LwjglGl3::new,
                     new de.swfdtf.graphics.stage3d.render.ProjectStage3DAssets(projectRoot, resourceProvider),
                     api::logWarn);
+            stageBackdrop.setHotReload(api.getConfig().isStudioMode());
             pipeline2D.setBackdrop(stageBackdrop);
         }
 
@@ -257,6 +259,9 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
+            if (Files.isDirectory(projectRoot)) {
+                scriptWatch3d = new Stage3DScriptWatch(projectRoot);
+            }
         }
 
         String startLabel = api.getConfig().startLabel();
@@ -727,6 +732,9 @@ public final class GameRuntimeCoordinator implements GameHost {
     public void update(double dt, InputManager input) {
         if (!initialized) {
             return;
+        }
+        if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
+            onReload();
         }
         if (simulationPaused) {
             screenManager.update(dt, input);
@@ -1275,10 +1283,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!Files.isDirectory(projectRoot)) {
             return;
         }
-        VJavaAst.ProjectAst rescanned = ProjectScanner.scan(projectRoot);
         ScriptRuntime.ExecutionSnapshot snapshot = session.getRuntime().snapshotExecution();
         java.util.Map<String, Object> vars = session.getStateStore().snapshotMap();
         try {
+            // Innerhalb des try: ein Tippfehler meldet Datei:Zeile, die alte Sitzung laeuft weiter.
+            VJavaAst.ProjectAst rescanned = ProjectScanner.scan(projectRoot);
             ScriptSession reloaded = new ScriptSession(
                     rescanned,
                     api,
@@ -1292,6 +1301,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             reloaded.getRuntime().setAudioBridge(audioEngine.createScriptAudioBridge());
             reloaded.getSceneController().setTransitionListener((context, expr) -> handleSceneTransition(expr));
             reloaded.getRuntime().restoreExecution(snapshot);
+            reloaded.getRuntime().reapplyRooms3d(session.getRuntime());
             this.session = reloaded;
             api.logInfo("Live Reload completed cleanly for project: " + projectRoot.getFileName());
             if (toastOverlay != null) {

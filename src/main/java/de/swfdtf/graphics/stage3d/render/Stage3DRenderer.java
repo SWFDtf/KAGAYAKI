@@ -4,14 +4,18 @@ import de.swfdtf.graphics.stage3d.Gl3;
 import de.swfdtf.graphics.stage3d.Object3D;
 import de.swfdtf.graphics.stage3d.Stage3D;
 import de.swfdtf.graphics.stage3d.Stage3DAssets;
+import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
@@ -29,13 +33,19 @@ public final class Stage3DRenderer {
     private static final float FAR = 500;
     private static final float BLOOM_STRENGTH = 0.8f;
 
-    private record Draw(StageResources.Mesh mesh, Matrix4f model, int texture, float[] color, float uvScale,
-                        float cutoff, boolean cull, float handedness) {
+    /** {@code joints} sind 3 Zeilen je Gelenk oder {@code null}; min und max gelten im Netzraum. */
+    private record Draw(StageResources.Mesh mesh, Matrix4f model, float[] joints, Vector3f min, Vector3f max,
+                        int texture, float[] color, float uvScale, float cutoff, boolean cull, float handedness) {
     }
 
     private final Gl3 gl;
     private final StageResources resources;
     private final Map<Integer, Map<String, Integer>> locations = new HashMap<>();
+    private final StagePose poses = new StagePose();
+    private final Set<String> unknownAnimations = new HashSet<>();
+    private List<Stage3D.DebugBox> lineBoxes = List.of();
+    private int lineProgram;
+    private int lineMesh;
 
     private int sceneProgram;
     private int depthProgram;
@@ -123,6 +133,7 @@ public final class Stage3DRenderer {
                 renderBloom();
             }
             composite(stage.bloom(), target, viewport);
+            renderDebugBoxes(stage);
         } finally {
             restore.run();
         }
@@ -134,7 +145,7 @@ public final class Stage3DRenderer {
         deleteTargets();
         if (sceneProgram != 0) {
             for (int program : new int[] {sceneProgram, depthProgram, skyProgram, brightProgram, blurProgram,
-                compositeProgram}) {
+                compositeProgram, lineProgram}) {
                 gl.deleteProgram(program);
             }
             gl.deleteMesh(screenMesh);
@@ -142,7 +153,15 @@ public final class Stage3DRenderer {
             gl.deleteTexture(shadowTexture);
             sceneProgram = 0;
         }
+        deleteLines();
         locations.clear();
+    }
+
+    /** Verwirft alle geladenen Netze, Texturen und Modelle; das naechste Bild laedt sie neu. */
+    public void reloadAssets() {
+        resources.dispose();
+        poses.clear();
+        unknownAnimations.clear();
     }
 
     private void ensurePrograms() {
@@ -155,6 +174,7 @@ public final class Stage3DRenderer {
         brightProgram = gl.createProgram(StageShaders.SCREEN_VERTEX, StageShaders.BRIGHT_FRAGMENT);
         blurProgram = gl.createProgram(StageShaders.SCREEN_VERTEX, StageShaders.BLUR_FRAGMENT);
         compositeProgram = gl.createProgram(StageShaders.SCREEN_VERTEX, StageShaders.COMPOSITE_FRAGMENT);
+        lineProgram = gl.createProgram(StageShaders.LINE_VERTEX, StageShaders.LINE_FRAGMENT);
         screenMesh = gl.createMesh(new float[] {-1, -1, 3, -1, -1, 3}, new int[] {2}, new int[] {0, 1, 2});
         shadowTexture = gl.createTexture(SHADOW_SIZE, SHADOW_SIZE, Gl3.TextureFormat.DEPTH24, null, false, false);
         shadowTarget = gl.createFramebuffer(0, shadowTexture);
@@ -203,8 +223,13 @@ public final class Stage3DRenderer {
 
     private List<Draw> collect(Stage3D stage) {
         List<Draw> draws = new ArrayList<>();
-        for (Stage3D.Instance instance : stage.instances()) {
+        List<Stage3D.Instance> instances = stage.instances();
+        poses.retain(instances);
+        for (Stage3D.Instance instance : instances) {
             Object3D object = stage.object(instance.object());
+            if (object == null && Stage3DBuiltins.FIGURE.equals(instance.object())) {
+                object = Stage3DBuiltins.figure();
+            }
             float scale = object == null ? 0 : object.scale() * instance.scale();
             if (object == null || !instance.visible() || scale == 0) {
                 continue;
@@ -219,22 +244,128 @@ public final class Stage3DRenderer {
             float repeat = object.textureRepeat() > 0 ? object.textureRepeat() : 1;
             int override = resources.texture(object.texture(), true);
             if (object.shape() == Object3D.Shape.MESH) {
-                for (StageResources.Part part : resources.model(object.meshPath())) {
-                    Matrix4f model = new Matrix4f(world).mul(part.local());
-                    float[] color = {tint[0] * part.color()[0], tint[1] * part.color()[1], tint[2] * part.color()[2]};
-                    draws.add(new Draw(part.mesh(), model, override != 0 ? override : part.texture(), color, repeat,
-                            part.cutoff(), !part.doubleSided() && model.determinant3x3() > 0,
-                            model.determinant3x3() < 0 ? -1 : 1));
-                }
+                collectModel(instance, object, world, tint, repeat, override, draws);
             } else {
                 StageResources.Mesh mesh = resources.shape(object.shape(), object.sizeX(), object.sizeY(),
                         object.sizeZ());
                 // UVs der Grundformen sind Meter; die Skalierung vergroessert die Flaeche, nicht die Kacheln.
-                draws.add(new Draw(mesh, world, override, tint, repeat * Math.abs(scale), 0.5f,
-                        object.shape() != Object3D.Shape.PLANE && scale > 0, scale < 0 ? -1 : 1));
+                draws.add(new Draw(mesh, world, null, mesh.min(), mesh.max(), override, tint,
+                        repeat * Math.abs(scale), 0.5f, object.shape() != Object3D.Shape.PLANE && scale > 0,
+                        scale < 0 ? -1 : 1));
             }
         }
         return draws;
+    }
+
+    private void collectModel(Stage3D.Instance instance, Object3D object, Matrix4f world, float[] tint, float repeat,
+                              int override, List<Draw> draws) {
+        StageModel model = resources.model(object.meshPath());
+        Matrix4f[] nodes = null;
+        if (!model.nodes().isEmpty()) {
+            String name = instance.animation();
+            if (!name.isEmpty() && !model.animations().containsKey(name)
+                    && unknownAnimations.add(object.meshPath() + '\n' + name)) {
+                resources.warn("Modell '" + object.meshPath() + "': keine Animation '" + name + "', vorhanden "
+                        + new TreeSet<>(model.animations().keySet()));
+            }
+            nodes = StagePose.world(model.nodes(),
+                    poses.pose(instance, model, name, instance.animationSeconds()));
+        }
+        for (StageModel.Part part : model.parts()) {
+            Matrix4f matrix = new Matrix4f(world);
+            float[] joints = null;
+            Vector3f min = part.mesh().min();
+            Vector3f max = part.mesh().max();
+            if (part.joints() != null) {
+                // Gehaeutete Netze: die Lage ihres Knotens zaehlt laut glTF nicht, nur die der Gelenke.
+                joints = new float[part.joints().length * 12];
+                min = new Vector3f(Float.MAX_VALUE);
+                max = new Vector3f(-Float.MAX_VALUE);
+                Matrix4f joint = new Matrix4f();
+                Vector3f low = new Vector3f();
+                Vector3f high = new Vector3f();
+                for (int j = 0; j < part.joints().length; j++) {
+                    nodes[part.joints()[j]].mul(part.inverseBind()[j], joint);
+                    rows(joint, joints, j * 12);
+                    float[] box = part.jointBounds()[j];
+                    joint.transformAab(box[0], box[1], box[2], box[3], box[4], box[5], low, high);
+                    min.min(low);
+                    max.max(high);
+                }
+            } else if (part.node() >= 0) {
+                matrix.mul(nodes[part.node()]);
+            }
+            float[] color = {tint[0] * part.color()[0], tint[1] * part.color()[1], tint[2] * part.color()[2]};
+            draws.add(new Draw(part.mesh(), matrix, joints, min, max, override != 0 ? override : part.texture(),
+                    color, repeat, part.cutoff(), !part.doubleSided() && matrix.determinant3x3() > 0,
+                    matrix.determinant3x3() < 0 ? -1 : 1));
+        }
+    }
+
+    /** Die oberen drei Zeilen, wie sie der Shader erwartet. */
+    private static void rows(Matrix4f m, float[] out, int at) {
+        float[] c = m.get(new float[16]);
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 4; column++) {
+                out[at + row * 4 + column] = c[column * 4 + row];
+            }
+        }
+    }
+
+    private void skin(int program, Draw draw) {
+        integer(program, "uSkinned", draw.joints() == null ? 0 : 1);
+        if (draw.joints() != null) {
+            gl.uniform4fv(location(program, "uJoints[0]"), draw.joints());
+        }
+    }
+
+    /** Liegt ueber allem, damit auch verdeckte Kaesten zu sehen sind. */
+    private void renderDebugBoxes(Stage3D stage) {
+        List<Stage3D.DebugBox> boxes = stage.debugBoxes();
+        if (!boxes.equals(lineBoxes)) {
+            deleteLines();
+            lineBoxes = boxes;
+            if (!boxes.isEmpty()) {
+                lineMesh = boxLines(boxes);
+            }
+        }
+        if (lineMesh == 0) {
+            return;
+        }
+        gl.useProgram(lineProgram);
+        matrix(lineProgram, "uViewProjection", viewProjection(stage));
+        vector(lineProgram, "uColor", new float[] {0.1f, 1, 0.3f});
+        gl.drawMesh(lineMesh, Gl3.LINES, lineBoxes.size() * 24);
+    }
+
+    private int boxLines(List<Stage3D.DebugBox> boxes) {
+        float[] vertices = new float[boxes.size() * 8 * 3];
+        int[] indices = new int[boxes.size() * 24];
+        int at = 0;
+        for (int b = 0; b < boxes.size(); b++) {
+            Stage3D.DebugBox box = boxes.get(b);
+            for (int i = 0; i < 8; i++) {
+                vertices[(b * 8 + i) * 3] = (i & 1) == 0 ? box.minX() : box.maxX();
+                vertices[(b * 8 + i) * 3 + 1] = (i & 2) == 0 ? box.minY() : box.maxY();
+                vertices[(b * 8 + i) * 3 + 2] = (i & 4) == 0 ? box.minZ() : box.maxZ();
+                // Von jeder Ecke mit geloeschtem Bit die Kante entlang dieser Achse.
+                for (int bit = 1; bit <= 4; bit <<= 1) {
+                    if ((i & bit) == 0) {
+                        indices[at++] = b * 8 + i;
+                        indices[at++] = b * 8 + (i | bit);
+                    }
+                }
+            }
+        }
+        return gl.createMesh(vertices, new int[] {3}, indices);
+    }
+
+    private void deleteLines() {
+        if (lineMesh != 0) {
+            gl.deleteMesh(lineMesh);
+            lineMesh = 0;
+        }
+        lineBoxes = List.of();
     }
 
     /**
@@ -249,9 +380,9 @@ public final class Stage3DRenderer {
         Vector3f corner = new Vector3f();
         for (Draw draw : draws) {
             for (int i = 0; i < 8; i++) {
-                corner.set((i & 1) == 0 ? draw.mesh().min().x : draw.mesh().max().x,
-                        (i & 2) == 0 ? draw.mesh().min().y : draw.mesh().max().y,
-                        (i & 4) == 0 ? draw.mesh().min().z : draw.mesh().max().z);
+                corner.set((i & 1) == 0 ? draw.min().x : draw.max().x,
+                        (i & 2) == 0 ? draw.min().y : draw.max().y,
+                        (i & 4) == 0 ? draw.min().z : draw.max().z);
                 draw.model().transformPosition(corner);
                 min.min(corner);
                 max.max(corner);
@@ -287,6 +418,7 @@ public final class Stage3DRenderer {
             matrix(depthProgram, "uModel", draw.model());
             number(depthProgram, "uUvScale", draw.uvScale());
             number(depthProgram, "uCutoff", draw.cutoff());
+            skin(depthProgram, draw);
             gl.bindTexture(0, draw.texture() != 0 ? draw.texture() : resources.white());
             gl.drawMesh(draw.mesh().id(), Gl3.TRIANGLES, draw.mesh().indexCount());
         }
@@ -316,12 +448,17 @@ public final class Stage3DRenderer {
                 .rotateX((float) Math.toRadians(stage.cameraPitch()));
     }
 
-    private void renderScene(Stage3D stage, List<Draw> draws, Vector3f toSun, Matrix4f light, float texelWorld) {
+    private Matrix4f viewProjection(Stage3D stage) {
         Vector3f camera = stage.cameraPosition();
-        Matrix4f viewProjection = new Matrix4f()
+        return new Matrix4f()
                 .perspective((float) Math.toRadians(stage.fovDegrees()), (float) width / height, NEAR, FAR)
                 .mul(turn(stage).invert())
                 .translate(-camera.x, -camera.y, -camera.z);
+    }
+
+    private void renderScene(Stage3D stage, List<Draw> draws, Vector3f toSun, Matrix4f light, float texelWorld) {
+        Vector3f camera = stage.cameraPosition();
+        Matrix4f viewProjection = viewProjection(stage);
         gl.setEnabled(Gl3.DEPTH_TEST, true);
         gl.useProgram(sceneProgram);
         int program = sceneProgram;
@@ -349,6 +486,7 @@ public final class Stage3DRenderer {
             matrix(program, "uNormalMatrix", draw.model().normal(new Matrix4f()));
             number(program, "uUvScale", draw.uvScale());
             number(program, "uCutoff", draw.cutoff());
+            skin(program, draw);
             number(program, "uHandedness", draw.handedness());
             vector(program, "uColor", draw.color());
             gl.bindTexture(0, draw.texture() != 0 ? draw.texture() : resources.white());

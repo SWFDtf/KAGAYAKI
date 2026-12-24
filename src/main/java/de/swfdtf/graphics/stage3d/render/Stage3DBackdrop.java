@@ -11,12 +11,16 @@ import java.util.function.Supplier;
 /** Haengt die Buehne hinter die 2D-Ebenen. Der Renderer entsteht erst beim ersten Bild mit aktiver Buehne. */
 public final class Stage3DBackdrop implements RenderPipeline2D.Backdrop {
 
+    private static final long CHECK_NANOS = 500_000_000L;
+
     private final Supplier<Stage3D> stage;
     private final Supplier<Gl3> gl;
     private final Stage3DAssets assets;
     private final Consumer<String> warnings;
     private Stage3DRenderer renderer;
     private boolean failed;
+    private boolean hotReload;
+    private long lastCheck;
 
     /**
      * Erzeugt die Kulisse.
@@ -34,6 +38,15 @@ public final class Stage3DBackdrop implements RenderPipeline2D.Backdrop {
         this.warnings = warnings;
     }
 
+    /**
+     * Entwicklungsmodus: geaenderte Modelle und Texturen beim Zeichnen bemerken und neu laden.
+     *
+     * @param value an oder aus
+     */
+    public void setHotReload(boolean value) {
+        hotReload = value;
+    }
+
     @Override
     public boolean active() {
         return !failed && stage.get().active();
@@ -43,6 +56,13 @@ public final class Stage3DBackdrop implements RenderPipeline2D.Backdrop {
     public void draw() {
         if (renderer == null) {
             renderer = new Stage3DRenderer(gl.get(), assets, warnings);
+        }
+        // Hier und nicht im Update: nur beim Zeichnen ist sicher der richtige GL-Kontext aktiv.
+        if (hotReload && System.nanoTime() - lastCheck >= CHECK_NANOS) {
+            lastCheck = System.nanoTime();
+            if (assets.changed()) {
+                renderer.reloadAssets();
+            }
         }
         try {
             renderer.render(stage.get());

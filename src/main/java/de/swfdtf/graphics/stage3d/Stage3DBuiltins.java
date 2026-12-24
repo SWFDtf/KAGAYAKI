@@ -13,6 +13,9 @@ public final class Stage3DBuiltins {
     /** Eingebaute Raeume. */
     public static final Set<String> ROOMS = Set.of("hall", "courtyard", "arena", "default", "empty");
 
+    /** Vorlage der eingebauten Figur; der Renderer erzeugt sie mit den Animationen {@code idle} und {@code walk}. */
+    public static final String FIGURE = "@figure";
+
     /** Ordner, unter denen 3D-Modelle und -Texturen relativ zum Projekt gesucht werden. */
     public static final List<String> ASSET_FOLDERS = List.of("", "assets/", "assets/images/", "assets/models/");
 
@@ -57,12 +60,23 @@ public final class Stage3DBuiltins {
     }
 
     /**
+     * Vorlage der eingebauten Figur: 0,6 x 1,8 x 0,4 m, Fuesse im Ursprung, Blick nach -Z, laeuft {@code idle}.
+     *
+     * @return Vorlage {@link #FIGURE}
+     */
+    public static Object3D figure() {
+        return new Object3D(FIGURE, Object3D.Shape.MESH, FIGURE, 0.6f, 1.8f, 0.4f, "", "#ffffff", 1, 1, true, false,
+                70, "", "idle");
+    }
+
+    /**
      * Registriert die Vorlagen der Grundkoerper und eingebauten Raeume.
      *
      * @param stage Buehne
      */
     public static void define(Stage3D stage) {
         SHAPES.forEach(name -> stage.define(shape(name)));
+        stage.define(figure());
         stage.define(template("hall#floor", Object3D.Shape.PLANE, 12, 0, 20, "#8a8078"));
         stage.define(template("hall#pillar", Object3D.Shape.CYLINDER, 0.8f, 4, 0.8f, "#c8c0b0"));
         stage.define(template("courtyard#floor", Object3D.Shape.PLANE, 16, 0, 16, "#7d8570"));

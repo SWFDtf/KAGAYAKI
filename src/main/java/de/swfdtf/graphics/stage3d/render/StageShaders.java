@@ -3,8 +3,41 @@ package de.swfdtf.graphics.stage3d.render;
 /** GLSL-Ruempfe, gueltig als 330 core und 300 es (keine impliziten Umwandlungen, keine Sampler-Vergleiche). */
 final class StageShaders {
 
+    /** Gelenke je Teilnetz; 3 vec4 je Gelenk, passt in die 256 Vektoren von GLES 3.0. */
+    static final int MAX_JOINTS = 64;
+
+    /** Haeutung: je Gelenk die oberen drei Zeilen der Matrix. Ohne Gewichte bleibt der Vertex stehen. */
+    private static final String SKIN = """
+            layout(location = 3) in vec4 aJoints;
+            layout(location = 4) in vec4 aWeights;
+            uniform int uSkinned;
+            uniform vec4 uJoints[192];
+            void skin(inout vec3 position, inout vec3 normal) {
+                if (uSkinned == 0) {
+                    return;
+                }
+                float total = aWeights.x + aWeights.y + aWeights.z + aWeights.w;
+                if (total <= 0.0) {
+                    return;
+                }
+                vec4 row0 = vec4(0.0);
+                vec4 row1 = vec4(0.0);
+                vec4 row2 = vec4(0.0);
+                for (int i = 0; i < 4; i++) {
+                    int at = int(aJoints[i]) * 3;
+                    float weight = aWeights[i] / total;
+                    row0 += uJoints[at] * weight;
+                    row1 += uJoints[at + 1] * weight;
+                    row2 += uJoints[at + 2] * weight;
+                }
+                vec4 p = vec4(position, 1.0);
+                position = vec3(dot(row0, p), dot(row1, p), dot(row2, p));
+                normal = vec3(dot(row0.xyz, normal), dot(row1.xyz, normal), dot(row2.xyz, normal));
+            }
+            """;
+
     /** Objekte: Lage, Normale, Textur- und Schattenkoordinaten. */
-    static final String SCENE_VERTEX = """
+    static final String SCENE_VERTEX = SKIN + """
             layout(location = 0) in vec3 aPosition;
             layout(location = 1) in vec3 aNormal;
             layout(location = 2) in vec2 aUv;
@@ -19,9 +52,12 @@ final class StageShaders {
             out vec2 vUv;
             out vec4 vShadow;
             void main() {
-                vec4 world = uModel * vec4(aPosition, 1.0);
+                vec3 position = aPosition;
+                vec3 normal = aNormal;
+                skin(position, normal);
+                vec4 world = uModel * vec4(position, 1.0);
                 vWorld = world.xyz;
-                vNormal = mat3(uNormalMatrix) * aNormal;
+                vNormal = mat3(uNormalMatrix) * normal;
                 vUv = aUv * uUvScale;
                 vShadow = uLightViewProjection * vec4(world.xyz + normalize(vNormal) * uNormalOffset, 1.0);
                 gl_Position = uViewProjection * world;
@@ -105,7 +141,7 @@ final class StageShaders {
             """;
 
     /** Schattenkarte. */
-    static final String DEPTH_VERTEX = """
+    static final String DEPTH_VERTEX = SKIN + """
             layout(location = 0) in vec3 aPosition;
             layout(location = 2) in vec2 aUv;
             uniform mat4 uViewProjection;
@@ -114,7 +150,10 @@ final class StageShaders {
             out vec2 vUv;
             void main() {
                 vUv = aUv * uUvScale;
-                gl_Position = uViewProjection * uModel * vec4(aPosition, 1.0);
+                vec3 position = aPosition;
+                vec3 normal = vec3(0.0);
+                skin(position, normal);
+                gl_Position = uViewProjection * uModel * vec4(position, 1.0);
             }
             """;
 
@@ -127,6 +166,24 @@ final class StageShaders {
                 if (texture(uTexture, vUv).a < uCutoff) {
                     discard;
                 }
+            }
+            """;
+
+    /** Debug-Linien in Weltkoordinaten. */
+    static final String LINE_VERTEX = """
+            layout(location = 0) in vec3 aPosition;
+            uniform mat4 uViewProjection;
+            void main() {
+                gl_Position = uViewProjection * vec4(aPosition, 1.0);
+            }
+            """;
+
+    /** Debug-Linien: feste Farbe. */
+    static final String LINE_FRAGMENT = """
+            uniform vec3 uColor;
+            out vec4 fragColor;
+            void main() {
+                fragColor = vec4(uColor, 1.0);
             }
             """;
 

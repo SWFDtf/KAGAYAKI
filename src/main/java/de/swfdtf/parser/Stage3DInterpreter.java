@@ -65,6 +65,46 @@ final class Stage3DInterpreter {
         }
     }
 
+    /** Siehe {@link ScriptRuntime#reapplyRooms3d}. */
+    void reapply(Stage3DInterpreter previous) {
+        previous.rooms.forEach((name, old) -> {
+            VJavaAst.Room3DDecl room = rooms.get(name);
+            List<String> placed = placed(old);
+            if (room == null || room.equals(old) || placed.stream().allMatch(id -> stage.instance(id) == null)) {
+                return;
+            }
+            boolean active = stage.active();
+            placed.forEach(id -> {
+                animator.cancel(id);
+                stage.remove(id);
+            });
+            old.statements().forEach(s -> {
+                if (s instanceof VJavaAst.Light3DStatement light) {
+                    stage.removeLight(light.id());
+                }
+            });
+            if (room.floor() != null) {
+                stage.spawn(name, room.floor().name(), 0, 0, 0);
+            }
+            room.statements().stream().filter(s -> !(s instanceof VJavaAst.Camera3DStatement)).forEach(this::execute);
+            stage.setActive(active);
+        });
+    }
+
+    /** Ids, die ein Raum selbst platziert. */
+    private static List<String> placed(VJavaAst.Room3DDecl room) {
+        List<String> out = new ArrayList<>();
+        if (room.floor() != null) {
+            out.add(room.name());
+        }
+        room.statements().forEach(s -> {
+            if (s instanceof VJavaAst.Spawn3DStatement spawn) {
+                out.add(spawn.id());
+            }
+        });
+        return out;
+    }
+
     void update(double seconds) {
         animator.update((float) seconds);
     }

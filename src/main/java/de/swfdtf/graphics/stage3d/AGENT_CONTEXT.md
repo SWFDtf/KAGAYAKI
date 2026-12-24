@@ -17,9 +17,9 @@ Blickrichtung: `(-sin yaw*cos p, sin p, -cos yaw*cos p)`.
 | `Gl3` | `interface` | Grafikschnittstelle, Teilmenge von GL 3.3, GLES 3.0, WebGL 2. |
 | `Stage3DAnimator` | `final class` | Uebergaenge, Zuruecksetzen, `capture`/`restore`. |
 | `Stage3DSnapshot` | `record` | Stand fuer Spielstand und Rollback. |
-| `Stage3DBuiltins` | `final class` | Grundkoerper, eingebaute Raeume (Boden heisst wie der Raum), Asset-Ordner. |
+| `Stage3DBuiltins` | `final class` | Grundkoerper, Figur `@figure`, eingebaute Raeume (Boden heisst wie der Raum), Asset-Ordner. |
 | `Stage3DViews` | `final class` | Lesende Sicht fuer Skriptausdruecke (`s1.y`). |
-| `Stage3DAssets` | `interface` | Dateien und dekodierte RGBA-Bilder je Plattform (+ `Image`). |
+| `Stage3DAssets` | `interface` | Dateien, dekodierte RGBA-Bilder und `changed()` fuer Hot-Reload je Plattform (+ `Image`). |
 | `LwjglGl3` | `final class` | Desktop-Anbindung an `Gl3`; nur Aufrufe, die der Android-Ersatz auch hat. |
 | `package-info` | Paketdoku | Javadoc des Pakets. |
 

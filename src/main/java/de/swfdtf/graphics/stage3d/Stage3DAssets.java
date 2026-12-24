@@ -25,6 +25,16 @@ public interface Stage3DAssets {
     byte[] bytes(String path) throws IOException;
 
     /**
+     * Ob sich eine seit dem letzten {@code true} angefragte Datei geaendert hat, neu entstanden oder verschwunden
+     * ist. Danach wird neu mitgezaehlt. Quellen ohne veraenderliche Dateien melden nie etwas.
+     *
+     * @return {@code true}, wenn neu geladen werden soll
+     */
+    default boolean changed() {
+        return false;
+    }
+
+    /**
      * Dekodiert ein PNG- oder JPEG-Bild.
      *
      * @param encoded kodierte Bytes

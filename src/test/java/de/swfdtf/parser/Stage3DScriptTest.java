@@ -184,6 +184,38 @@ class Stage3DScriptTest {
     }
 
     @Test
+    @DisplayName("Neuladen baut den gezeigten Raum mit geaenderter Definition neu auf")
+    void reloadRebuildsChangedRoom() throws IOException {
+        String main = """
+                label start:
+                    scene3d huette
+                    spawn3d k1 kiste at 1 0 0
+                    "eins"
+                """;
+        ScriptRuntime before = new ScriptRuntime(project(main));
+        before.start();
+        Files.writeString(dir.resolve("raum.vjava"), ROOM.replace("at 0 0 -2", "at 3 0 -2")
+                .replace("    light3d lampe at 0 2.5 0 color \"#ffcc88\" strength 2 range 6\n", ""));
+        ScriptRuntime after = new ScriptRuntime(ProjectScanner.scan(dir));
+        after.restoreExecution(before.snapshotExecution());
+        Stage3D stage = after.getStage3d();
+        stage.cameraPosition().set(9, 9, 9);
+        assertEquals(0f, stage.instance("s1").position().x);
+
+        after.reapplyRooms3d(before);
+        assertEquals(3f, stage.instance("s1").position().x);
+        assertEquals(1f, stage.instance("k1").position().x);
+        assertTrue(stage.lights().isEmpty());
+        assertEquals(9f, stage.cameraPosition().x);
+
+        ScriptRuntime same = new ScriptRuntime(ProjectScanner.scan(dir));
+        same.restoreExecution(after.snapshotExecution());
+        same.getStage3d().instance("s1").position().x = 7;
+        same.reapplyRooms3d(after);
+        assertEquals(7f, same.getStage3d().instance("s1").position().x, "unveraenderter Raum bleibt");
+    }
+
+    @Test
     @DisplayName("Speichern mitten im Uebergang, Laden in neuer Sitzung; alter Stand ohne 3D laedt leer")
     void savesAndLoads() throws IOException {
         VJavaAst.ProjectAst project = project(MAIN);

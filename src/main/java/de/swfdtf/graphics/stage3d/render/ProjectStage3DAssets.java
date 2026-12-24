@@ -8,6 +8,8 @@ import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Assets eines Projekts: erst Dateien im Projektordner, dann der {@link ResourceProvider} (Archiv). Ein Pfad wird
@@ -17,6 +19,8 @@ public final class ProjectStage3DAssets implements Stage3DAssets {
 
     private final Path root;
     private final ResourceProvider provider;
+    /** Angefragter Pfad und Stand der Datei dahinter, vor dem Lesen genommen. */
+    private final Map<String, String> seen = new HashMap<>();
 
     /**
      * Erzeugt die Quelle.
@@ -31,6 +35,7 @@ public final class ProjectStage3DAssets implements Stage3DAssets {
 
     @Override
     public byte[] bytes(String path) throws IOException {
+        seen.put(path, stamp(path));
         for (String folder : Stage3DBuiltins.ASSET_FOLDERS) {
             Path file = root.resolve(folder + path).normalize();
             if (!file.startsWith(root)) {
@@ -45,6 +50,32 @@ public final class ProjectStage3DAssets implements Stage3DAssets {
             }
         }
         throw new IOException("Asset nicht gefunden: " + path);
+    }
+
+    @Override
+    public boolean changed() {
+        for (var entry : seen.entrySet()) {
+            if (!entry.getValue().equals(stamp(entry.getKey()))) {
+                seen.clear();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Aenderungszeit und Groesse der ersten passenden Datei; leer ohne Datei. */
+    private String stamp(String path) {
+        for (String folder : Stage3DBuiltins.ASSET_FOLDERS) {
+            Path file = root.resolve(folder + path).normalize();
+            if (file.startsWith(root) && Files.isRegularFile(file)) {
+                try {
+                    return folder + Files.getLastModifiedTime(file).toMillis() + ':' + Files.size(file);
+                } catch (IOException e) {
+                    return "";
+                }
+            }
+        }
+        return "";
     }
 
     @Override

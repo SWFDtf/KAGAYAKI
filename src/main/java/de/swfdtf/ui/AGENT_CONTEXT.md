@@ -431,6 +431,7 @@ Eigenständig nutzbar, noch **nicht** in `GameRuntimeCoordinator` bzw. `tools.St
 | `SkeletonShimmerNode` | `class` | Lade-Platzhalter ohne Layout-Sprung (`#1895`). |
 | `AccordionGroupWidget` | `class` | Gefederte Klappsektionen (`#1896`). |
 | `OverlayPaint`, `UiSpring` | `final class` (paketintern) | Zeichenhilfen und Feder dieser Widgets. |
+| `Stage3DScriptWatch` | `final class` (paketintern) | Meldet im Studio gespeicherte `.vjava` mit 3D-Definitionen. |
 
 ## Öffentliche API-Signaturen
 
