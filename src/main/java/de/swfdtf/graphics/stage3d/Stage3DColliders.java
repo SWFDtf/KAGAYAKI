@@ -82,13 +82,18 @@ final class Stage3DColliders {
         }
     }
 
+    private record Placed(float[] model, List<Float> transform, float[] world) {
+    }
+
     private final Map<String, float[]> local = new HashMap<>();
+    private final Map<String, Placed> placed = new HashMap<>();
     private Stage3DMeshes meshes;
 
     void setMeshes(Stage3DMeshes source) {
         if (meshes != source) {
             meshes = source;
             local.clear();
+            placed.clear();
         }
     }
 
@@ -141,7 +146,7 @@ final class Stage3DColliders {
             boolean room = instance.id().equals(object.meshPath());
             if (model.length >= 9) {
                 if (exact || room) {
-                    shape.triangles = world(model, instance, scale);
+                    shape.triangles = placed(model, instance, scale);
                     shape.bounds();
                 } else {
                     boxFromModel(shape, model, p, yaw, scale);
@@ -158,6 +163,19 @@ final class Stage3DColliders {
         shape.box(p.x, p.z, y0, y1, hx, circular ? hx : hz, yaw);
         shape.round = circular && !object.dynamic();
         return shape;
+    }
+
+    /** Weltdreiecke, nur bei geaenderter Lage neu gerechnet. */
+    private float[] placed(float[] model, Stage3D.Instance instance, float scale) {
+        Vector3f p = instance.position();
+        Vector3f r = instance.rotation();
+        List<Float> transform = List.of(p.x, p.y, p.z, r.x, r.y, r.z, scale);
+        Placed known = placed.get(instance.id());
+        if (known == null || known.model() != model || !known.transform().equals(transform)) {
+            known = new Placed(model, transform, world(model, instance, scale));
+            placed.put(instance.id(), known);
+        }
+        return known.world();
     }
 
     private static void boxFromModel(Shape shape, float[] model, Vector3f p, float yaw, float scale) {
@@ -266,6 +284,9 @@ final class Stage3DColliders {
         float[] clipped = new float[15];
         Vector3f normal = new Vector3f();
         for (int i = 0; i + 8 < t.length; i += 9) {
+            if (apart(t, i, 0, pos.x, radius) || apart(t, i, 2, pos.z, radius)) {
+                continue;
+            }
             normal(t, i, normal);
             if (Math.abs(normal.y) >= WALKABLE_NORMAL_Y) {
                 continue;
@@ -312,6 +333,14 @@ final class Stage3DColliders {
             }
         }
         return moved;
+    }
+
+    /** Ob das Dreieck auf einer Achse ausser Reichweite liegt. */
+    private static boolean apart(float[] t, int i, int axis, float centre, float radius) {
+        float a = t[i + axis];
+        float b = t[i + 3 + axis];
+        float c = t[i + 6 + axis];
+        return Math.min(a, Math.min(b, c)) >= centre + radius || Math.max(a, Math.max(b, c)) <= centre - radius;
     }
 
     /** Schneidet ein Polygon an der Ebene {@code y = limit}; {@code sign} +1 behaelt oben, -1 unten. */

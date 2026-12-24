@@ -180,6 +180,13 @@ public final class AutomatedPlaythroughRunner {
                     case ENDED -> {
                         // Loop condition handles ENDED cleanly.
                     }
+                    case EXPLORING -> {
+                        // Weiter ginge es nur durch Laufen; das kann dieser Durchlauf nicht.
+                        return new PlaythroughReport(false, stepsExecuted, dialogueCount, choicesTaken,
+                                visitedLabels, computeCoverage(visitedLabels.size(), project.labels().size()),
+                                Optional.of("explore3d waits for the player at label '"
+                                        + runtime.getCurrentLabel() + "'"));
+                    }
                 }
                 recordCurrentLabel(runtime, visitedLabels);
             }

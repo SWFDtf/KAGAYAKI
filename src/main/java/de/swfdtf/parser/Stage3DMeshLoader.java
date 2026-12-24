@@ -76,7 +76,8 @@ final class Stage3DMeshLoader implements Stage3DMeshes {
             for (int child : node.children()) {
                 open.add(child);
             }
-            if (node.mesh() >= 0 && model.meshes().get(node.mesh()).primitives().stream().anyMatch(p -> p.mode() >= 4)) {
+            if (node.mesh() >= 0
+                    && model.meshes().get(node.mesh()).primitives().stream().anyMatch(p -> p.mode() >= 4)) {
                 Mesh3D mesh = model.toMesh3D(node.mesh(), null);
                 // Gehaeutete Netze liegen schon im Modellraum.
                 parts.add(expand(mesh.getPositions(), mesh.getIndices(),

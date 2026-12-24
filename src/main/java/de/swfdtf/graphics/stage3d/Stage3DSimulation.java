@@ -291,6 +291,10 @@ public final class Stage3DSimulation {
     }
 
     private String step(boolean steer, float forward, float right) {
+        if (!steer && !settings.physics()) {
+            // Reine Kulisse: nichts zu rechnen.
+            return null;
+        }
         List<Stage3DColliders.Shape> shapes = shapes();
         List<Stage3DColliders.Shape> moving = new ArrayList<>();
         List<Stage3DColliders.Shape> statics = new ArrayList<>();

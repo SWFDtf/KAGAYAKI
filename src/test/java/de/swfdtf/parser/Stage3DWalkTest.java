@@ -9,6 +9,7 @@ import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.graphics.stage3d.Stage3DInput.Phase;
 import de.swfdtf.graphics.stage3d.Stage3DSimulation;
 import de.swfdtf.graphics.stage3d.Stage3DSnapshot;
+import de.swfdtf.tools.VJavaLinter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -348,6 +349,20 @@ class Stage3DWalkTest {
         assertThrows(RuntimeException.class, () -> start("config:\n    world3d.camera = fisch\n\n", "explore3d"));
         assertThrows(RuntimeException.class, () -> project("", "explore3d sideways"));
         assertThrows(RuntimeException.class, () -> project("", "zone3d z at 0 0 0 jump x"));
+    }
+
+    @Test
+    void linterAcceptsAWalkableProjectAndReportsBadTargets() {
+        var good = VJavaLinter.lint(project("config:\n    world3d.physics = on\n\n", """
+                spawn3d t tuer at 0 0 1
+                zone3d z at 0 0 3 size 1 1 1 jump zone_da
+                zone3d z off
+                explore3d third"""));
+        assertEquals(List.of(), good.issues(), good.issues().toString());
+        var bad = VJavaLinter.lint(project("config:\n    world3d.camera = fisch\n\n",
+                "zone3d z at 0 0 3 size 1 1 1 jump nirgends\nexplore3d"));
+        assertTrue(bad.issues().stream().anyMatch(i -> i.code().equals("INVALID_WORLD3D_SETTING")));
+        assertTrue(bad.issues().stream().anyMatch(i -> i.code().equals("MISSING_TRIGGER_TARGET")));
     }
 
     private static void pointer(ScriptSession s, Phase phase, float x, float y) {

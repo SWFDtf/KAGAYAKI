@@ -52,8 +52,6 @@ final class Stage3DInterpreter {
         project.labels().values().forEach(label -> collectIds(label.statements()));
         Stage3DBuiltins.define(stage);
         simulation.configure(Stage3DSettings.from(project.configValues()));
-        // Die Figur entsteht beim ersten Erkunden, ein Zugriff davor ist ein Fehler.
-        ids.add(Stage3DSimulation.PLAYER);
         for (VJavaAst.Declaration3D declaration : project.declarations3d()) {
             if (declaration instanceof VJavaAst.Object3DDecl object) {
                 stage.define(object.object());
@@ -72,6 +70,9 @@ final class Stage3DInterpreter {
         for (VJavaAst.Statement statement : statements) {
             if (statement instanceof VJavaAst.Spawn3DStatement spawn) {
                 ids.add(spawn.id());
+            } else if (statement instanceof VJavaAst.Explore3DStatement) {
+                // Die Figur entsteht beim ersten Erkunden, ein Zugriff davor ist ein Fehler.
+                ids.add(Stage3DSimulation.PLAYER);
             }
             ScriptRuntime.childBlocks(statement).forEach(this::collectIds);
         }
