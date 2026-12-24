@@ -32,6 +32,7 @@ public final class SkipNavigationLink extends UiNode {
         this.target = Objects.requireNonNull(target, "target");
         this.screens = Objects.requireNonNull(screens, "screens");
         setFocusable(true);
+        setPreferredSize(260.0f, 32.0f);
     }
 
     /**

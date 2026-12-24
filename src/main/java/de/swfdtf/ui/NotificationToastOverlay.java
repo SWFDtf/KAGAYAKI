@@ -174,10 +174,7 @@ public class NotificationToastOverlay extends Screen {
         Optional<AchievementManager.AchievementToast> polled;
         while ((polled = am.pollToast()).isPresent()) {
             AchievementManager.AchievementDef def = polled.get().achievement();
-            pendingToasts.addLast(new ToastPayload(
-                    def.title(),
-                    def.description() != null ? def.description() : ""
-            ));
+            pushToast(def.title(), def.description());
         }
     }
 

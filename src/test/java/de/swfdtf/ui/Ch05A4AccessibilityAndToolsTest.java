@@ -56,47 +56,20 @@ class Ch05A4AccessibilityAndToolsTest {
         return session;
     }
 
-    private static final class RecordingBackend implements AccessibilityBackend {
-        private final String platform;
-        private final List<String> focused = new ArrayList<>();
-        private final List<String> announced = new ArrayList<>();
-
-        RecordingBackend(String platform) {
-            this.platform = platform;
-        }
-
-        @Override
-        public String platform() {
-            return platform;
-        }
-
-        @Override
-        public void nodeCreated(AccessibilityNode node) {
-        }
-
-        @Override
-        public void nodeUpdated(AccessibilityNode before, AccessibilityNode after) {
-        }
-
-        @Override
-        public void nodeRemoved(int id) {
-        }
-
-        @Override
-        public void focusChanged(AccessibilityNode node) {
-            focused.add(node.name());
-        }
-
-        @Override
-        public void announce(int sourceId, String text, PlatformAccessibilityBridge.Politeness politeness) {
-            announced.add(text);
-        }
+    private static String lastFocus(NativeAccessibilityBackends.RecordingSink sink,
+            NativeAccessibilityBackends.MappedBackend backend) {
+        List<NativeAccessibilityBackends.PlatformEvent> events = sink.events(backend.focusEvent());
+        return events.get(events.size() - 1).attributes().get(backend.nameAttribute());
     }
 
     @Test
     void mockAtSpiAndUiaReceiveStatusTokensForCheckboxesAndChoices(@TempDir Path dir) throws IOException {
-        for (String platform : List.of("at-spi", "uia")) {
-            RecordingBackend backend = new RecordingBackend(platform);
+        List<java.util.function.Function<NativeAccessibilityBackends.NativeSink,
+                NativeAccessibilityBackends.MappedBackend>> platforms = List.of(
+                NativeAccessibilityBackends.LinuxAtSpiBackend::new, NativeAccessibilityBackends.WindowsUiaBackend::new);
+        for (var platform : platforms) {
+            NativeAccessibilityBackends.RecordingSink sink = new NativeAccessibilityBackends.RecordingSink();
+            NativeAccessibilityBackends.MappedBackend backend = platform.apply(sink);
             ScreenManager screens = new ScreenManager();
             ChoiceMenuScreen menu = new ChoiceMenuScreen(menuSession(dir));
             screens.showScreen(menu);
@@ -106,7 +79,7 @@ class Ch05A4AccessibilityAndToolsTest {
             screens.cycleFocus(menu, false);
             screens.cycleFocus(menu, false);
             bridge.sync();
-            assertEquals("(2/4) Rechts", backend.focused.get(backend.focused.size() - 1));
+            assertEquals("(2/4) Rechts", lastFocus(sink, backend));
             screens.hideScreenImmediate(ChoiceMenuScreen.SCREEN_NAME);
 
             Screen options = new Screen("options", 10, false);
@@ -117,13 +90,14 @@ class Ch05A4AccessibilityAndToolsTest {
             screens.showScreen(options);
             screens.cycleFocus(options, false);
             bridge.sync();
-            assertEquals("[ ] Untertitel", backend.focused.get(backend.focused.size() - 1));
+            assertEquals("[ ] Untertitel", lastFocus(sink, backend));
             box.setChecked(true);
             bridge.sync();
-            assertEquals("[x] Untertitel", backend.focused.get(backend.focused.size() - 1));
+            assertEquals("[x] Untertitel", lastFocus(sink, backend));
             bridge.announce("Eine sehr lange Dialogzeile, die niemals auf eine Braillezeile passt",
                     PlatformAccessibilityBridge.Politeness.POLITE);
-            String line = backend.announced.get(backend.announced.size() - 1);
+            List<NativeAccessibilityBackends.PlatformEvent> said = sink.events(backend.announcementEvent());
+            String line = said.get(said.size() - 1).attributes().get("text");
             assertEquals(40, line.length());
             assertTrue(line.endsWith("…"));
         }
@@ -181,13 +155,18 @@ class Ch05A4AccessibilityAndToolsTest {
         ReadingRulerOverlay ruler = new ReadingRulerOverlay(34.0f);
         screens.showScreen(ruler);
         TextWidget text = adv.getDialogueTextWidget();
-        screens.update(0.016, null);
+        var input = session.getEngineApi().getInput();
+        screens.update(0.016, input);
         ruler.follow(text);
         var lines = text.getLayout().getLines();
         assertTrue(lines.size() > 1);
         assertEquals(text.getContentBounds().y() + lines.get(0).baselineY(), ruler.band().y() + 17.0f, 0.01f);
+        for (int i = 0; i < 5; i++) {
+            screens.update(0.001, input);
+            assertEquals(text.getContentBounds().y() + lines.get(0).baselineY(), ruler.band().y() + 17.0f, 0.01f);
+        }
         for (int i = 0; i < 200; i++) {
-            screens.update(0.1, null);
+            screens.update(0.1, input);
         }
         assertEquals(text.getContentBounds().y() + lines.get(lines.size() - 1).baselineY(),
                 ruler.band().y() + 17.0f, 0.01f);
@@ -215,6 +194,7 @@ class Ch05A4AccessibilityAndToolsTest {
         screens.update(0.016, null);
         screens.dispatchKeyPressed(GLFW.GLFW_KEY_TAB, 0);
         assertEquals(link, screens.getFocusedNode());
+        assertTrue(link.getBounds().width() > 0.0f && link.getBounds().height() > 0.0f);
         screens.dispatchKeyPressed(GLFW.GLFW_KEY_ENTER, 0);
         assertEquals(next, screens.getFocusedNode());
 
@@ -251,6 +231,24 @@ class Ch05A4AccessibilityAndToolsTest {
         live.announce("Kurz", PlatformAccessibilityBridge.Politeness.POLITE);
         live.update(10.0);
         assertEquals("", live.speaking());
+    }
+
+    @Test
+    void achievementToastsAlsoGoThroughTheLiveRegionQueue(@TempDir Path dir) throws IOException {
+        ScriptSession session = menuSession(dir);
+        var achievements = session.getAchievementManager();
+        achievements.register(new de.swfdtf.state.AchievementManager.AchievementDef("a", "Held", "Start", "", false));
+        achievements.unlock("a");
+        List<String> spoken = new ArrayList<>();
+        AriaLiveRegionManager live = new AriaLiveRegionManager((text, politeness) -> spoken.add(text));
+        live.announce("Fehler", PlatformAccessibilityBridge.Politeness.ASSERTIVE);
+        NotificationToastOverlay toasts = new NotificationToastOverlay(session, new ScreenManager());
+        toasts.setLiveRegions(live);
+        toasts.setVisible(true);
+        toasts.update(0.01);
+        assertEquals("Fehler", live.speaking());
+        live.speechFinished();
+        assertEquals(List.of("Fehler", "Held. Start"), spoken);
     }
 
     @Test
@@ -338,6 +336,23 @@ class Ch05A4AccessibilityAndToolsTest {
                 }
             }
         }
+        for (String typed : List.of("0.6280 0.2577 29.23", "0.5000 0.1000 250.00")) {
+            picker.oklchInput().setText(typed);
+            enter(picker.oklchInput());
+            int[] rgba = picker.rgba();
+            assertEquals(picker.hex(), picker.hexInput().getText());
+            assertEquals(rgba[0] + ", " + rgba[1] + ", " + rgba[2] + ", " + rgba[3], picker.rgbaInput().getText());
+            OklchColor before = picker.color();
+            enter(picker.oklchInput());
+            enter(picker.hexInput());
+            enter(picker.rgbaInput());
+            assertEquals(before, picker.color());
+        }
+        assertEquals(0.5, picker.color().lightness());
+        picker.setColor(new OklchColor(0.123456789, 0.05, 12.3456));
+        OklchColor exact = picker.color();
+        enter(picker.oklchInput());
+        assertEquals(exact, picker.color());
         picker.setRgba(10, 20, 30, 128);
         assertEquals("#0a141e80", picker.hex());
         assertArrayEquals(new int[] {10, 20, 30, 128}, picker.rgba());
@@ -380,6 +395,12 @@ class Ch05A4AccessibilityAndToolsTest {
         }
         editor.setInset(NineSliceEdgeEditorWidget.Edge.LEFT, 999);
         assertEquals(54, editor.inset(NineSliceEdgeEditorWidget.Edge.LEFT));
+    }
+
+    private static void enter(TextInput field) {
+        field.setFocused(true);
+        assertTrue(field.dispatchKeyPressed(GLFW.GLFW_KEY_ENTER, 0));
+        field.setFocused(false);
     }
 
     private static void drag(NineSliceEdgeEditorWidget editor, NineSliceEdgeEditorWidget.Edge edge, float x, float y) {

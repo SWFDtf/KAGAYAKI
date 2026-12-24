@@ -43,7 +43,7 @@ public final class ChoiceStatPreviewBadge extends UiNode {
     }
 
     /**
-     * Angezeigter Text; dient auch Sprachausgabe und Braille.
+     * Angezeigter Text.
      *
      * @return z. B. {@code "♥ Vertrauen +2"}
      */

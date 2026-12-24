@@ -49,6 +49,7 @@ public final class ReadingRulerOverlay extends Screen {
         this.source = Objects.requireNonNull(widget, "widget");
         this.manualLine = 0;
         this.lastBaseline = Float.NaN;
+        band.lastMouseY = Float.NaN;
         sync();
     }
 
@@ -121,6 +122,7 @@ public final class ReadingRulerOverlay extends Screen {
         private final float height;
         private float centerY;
         private float dim;
+        private float lastMouseY = Float.NaN;
 
         Band(float height) {
             this.height = height;
@@ -128,8 +130,12 @@ public final class ReadingRulerOverlay extends Screen {
 
         @Override
         protected void onMouseMoved(float lx, float ly, boolean inside) {
-            if (inside) {
-                centerY = ly;
+            // Der ScreenManager meldet die Position in jedem Frame; nur echte Bewegung verschiebt das Band.
+            if (inside && ly != lastMouseY) {
+                if (!Float.isNaN(lastMouseY)) {
+                    centerY = ly;
+                }
+                lastMouseY = ly;
             }
         }
 

@@ -92,8 +92,13 @@ public final class BrailleOutputAdapter implements AccessibilityBackend {
     @Override
     public void nodeUpdated(AccessibilityNode before, AccessibilityNode after) {
         nodes.put(after.id(), after);
-        delegate.nodeUpdated(before, after);
-        if (after.id() == focused && (!before.value().equals(after.value()) || !before.name().equals(after.name()))) {
+        if (after.id() != focused) {
+            delegate.nodeUpdated(before, after);
+            return;
+        }
+        // Das fokussierte Element behält auch bei Aktualisierungen seine Braille-Zeile.
+        delegate.nodeUpdated(braille(before), braille(after));
+        if (!before.value().equals(after.value()) || !before.name().equals(after.name())) {
             delegate.focusChanged(braille(after));
         }
     }

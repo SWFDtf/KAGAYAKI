@@ -235,8 +235,11 @@ public final class ColorPickerPopover extends UiNode {
         int[] c = rgba();
         hexInput.setText(hex());
         rgbaInput.setText(String.format(Locale.ROOT, "%d, %d, %d, %d", c[0], c[1], c[2], c[3]));
-        oklchInput.setText(String.format(Locale.ROOT, "%.4f %.4f %.2f", color.lightness(), color.chroma(),
-                color.hue()));
+        oklchInput.setText(oklchText());
+    }
+
+    private String oklchText() {
+        return String.format(Locale.ROOT, "%.4f %.4f %.2f", color.lightness(), color.chroma(), color.hue());
     }
 
     private void submitHex(String value) {
@@ -255,7 +258,8 @@ public final class ColorPickerPopover extends UiNode {
     }
 
     private void submitOklch(String value) {
-        String[] p = value.trim().split("[,\\s]+");
+        // Bestätigt der Nutzer nur den gerundet angezeigten Text, bleibt die Farbe exakt erhalten.
+        String[] p = value.equals(oklchText()) ? new String[0] : value.trim().split("[,\\s]+");
         if (p.length == 3 && java.util.Arrays.stream(p).allMatch(s -> s.matches("-?[0-9]+(\\.[0-9]+)?"))) {
             setColor(new OklchColor(Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2])));
         } else {

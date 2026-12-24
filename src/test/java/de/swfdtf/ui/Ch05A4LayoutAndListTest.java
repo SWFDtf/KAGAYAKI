@@ -220,7 +220,7 @@ class Ch05A4LayoutAndListTest {
         double later = peak(screens, bouncy, () -> { }, "later");
         assertTrue(later <= 1.0, "Peak " + later);
         matrix.setAllowed(MotionSensitivityMatrix.Effect.SPRING_OVERSHOOT, true);
-        assertTrue(peak(screens, bouncy, () -> { }, "allowed") > 0.99);
+        assertTrue(peak(screens, bouncy, () -> { }, "allowed") > 1.0);
         assertTrue(matrix.isAllowed(MotionSensitivityMatrix.Effect.UI_PARALLAX));
         prefs.setReduceMotion(true);
         assertFalse(matrix.isAllowed(MotionSensitivityMatrix.Effect.UI_PARALLAX));
