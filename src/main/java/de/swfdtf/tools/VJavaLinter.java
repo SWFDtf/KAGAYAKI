@@ -8,6 +8,7 @@ import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.core.PathCanon;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.Mesh3D;
+import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 import de.swfdtf.graphics.ObjectMotionController;
 import de.swfdtf.graphics.Transition;
 import de.swfdtf.parser.IcuMessageExtractor;
@@ -264,6 +265,9 @@ public final class VJavaLinter {
             Set<String> outgoing = callGraph.computeIfAbsent(label.name(), ignored -> new LinkedHashSet<>());
             checkStatements(project, label.name(), label.statements(), outgoing, knownAssets, issues);
         }
+
+        checkStage3DDeclarations(project, callGraph.computeIfAbsent(entryLabel, ignored -> new LinkedHashSet<>()),
+                knownAssets, issues);
 
         checkUnreachableLabels(project, entryLabel, callGraph, issues);
         checkStrictTypes(project, issues);
@@ -1202,33 +1206,65 @@ public final class VJavaLinter {
                     ));
                 }
             } else if (stmt instanceof VJavaAst.Scene3DStatement scene3d) {
-                verifyMeshAssetAndPolyBudget(
-                        project,
-                        knownAssets,
-                        scene3d.prefabOrAsset(),
-                        true,
-                        scene3d.sourceFile(),
-                        scene3d.lineNumber(),
-                        issues
-                );
+                checkStage3DReference(project, knownAssets, scene3d.prefabOrAsset(), scene3d.sourceFile(),
+                        scene3d.lineNumber(), issues);
             } else if (stmt instanceof VJavaAst.Spawn3DStatement spawn3d) {
-                verifyMeshAssetAndPolyBudget(
-                        project,
-                        knownAssets,
-                        spawn3d.meshAsset(),
-                        true,
-                        spawn3d.sourceFile(),
-                        spawn3d.lineNumber(),
-                        issues
-                );
+                checkStage3DReference(project, knownAssets, spawn3d.meshAsset(), spawn3d.sourceFile(),
+                        spawn3d.lineNumber(), issues);
             }
         }
     }
 
     private static final int HIGH_POLY_VERTEX_THRESHOLD = 100_000;
-    private static final Set<String> BUILTIN_3D_PREFAB_KEYWORDS = Set.of(
-            "cube", "sphere", "plane", "cylinder", "hall", "courtyard", "arena", "default", "empty"
-    );
+
+    /** Namen aus {@code object3d}/{@code room3d} und eingebaute brauchen kein Asset. */
+    private static void checkStage3DReference(VJavaAst.ProjectAst project, Set<String> knownAssets, String name,
+                                              String sourceFile, int lineNumber, List<LintIssue> issues) {
+        if (Stage3DBuiltins.SHAPES.contains(name) || Stage3DBuiltins.ROOMS.contains(name)
+                || project.declarations3d().stream().anyMatch(d -> d.name().equals(name))) {
+            return;
+        }
+        verifyMeshAssetAndPolyBudget(project, knownAssets, stage3DPath(project, knownAssets, name), true,
+                sourceFile, lineNumber, issues);
+    }
+
+    /** Pfad so aufgeloest wie beim Zeichnen; unaufloesbar bleibt er und wird als fehlend gemeldet. */
+    private static String stage3DPath(VJavaAst.ProjectAst project, Set<String> knownAssets, String path) {
+        return Stage3DBuiltins.ASSET_FOLDERS.stream()
+                .map(folder -> folder + path)
+                .filter(candidate -> assetExists(project, knownAssets, candidate))
+                .findFirst()
+                .orElse(path);
+    }
+
+    private static void checkStage3DDeclarations(VJavaAst.ProjectAst project, Set<String> reachable,
+                                                 Set<String> knownAssets, List<LintIssue> issues) {
+        for (VJavaAst.Declaration3D declaration : project.declarations3d()) {
+            String file = declaration.sourceFile();
+            int line = declaration.lineNumber();
+            if (declaration instanceof VJavaAst.Object3DDecl decl) {
+                var object = decl.object();
+                if (!object.meshPath().isEmpty()) {
+                    verifyMeshAssetAndPolyBudget(project, knownAssets,
+                            stage3DPath(project, knownAssets, object.meshPath()), true, file, line, issues);
+                }
+                if (!object.texture().isEmpty()) {
+                    verifyAssetExists(project, knownAssets, stage3DPath(project, knownAssets, object.texture()), file,
+                            line, issues);
+                }
+                if (!object.onClickLabel().isEmpty()) {
+                    checkResolvedTarget(project, "", object.onClickLabel(), "MISSING_JUMP_TARGET", "on_click target",
+                            file, line, reachable, issues);
+                }
+            } else if (declaration instanceof VJavaAst.Room3DDecl room) {
+                if (room.floor() != null && !room.floor().texture().isEmpty()) {
+                    verifyAssetExists(project, knownAssets, stage3DPath(project, knownAssets, room.floor().texture()),
+                            file, line, issues);
+                }
+                checkStatements(project, "", room.statements(), reachable, knownAssets, issues);
+            }
+        }
+    }
 
     private static void verifyMeshAssetAndPolyBudget(
             VJavaAst.ProjectAst project,
@@ -1244,9 +1280,6 @@ public final class VJavaLinter {
         }
         String stripped = stripQuotes(rawMeshRef);
         String lower = stripped.toLowerCase(Locale.ROOT);
-        if (!stripped.contains("/") && BUILTIN_3D_PREFAB_KEYWORDS.contains(lower)) {
-            return;
-        }
         verifyAssetExists(project, knownAssets, stripped, sourceFile, lineNumber, issues);
         if (!checkVertexBudget || project.projectRoot() == null) {
             return;
@@ -2540,6 +2573,11 @@ public final class VJavaLinter {
         for (VJavaAst.LabelNode lbl : project.labels().values()) {
             collectUsageFromStatements(lbl.statements(), usedSpeakers, codeCorpus);
         }
+        for (VJavaAst.Declaration3D declaration : project.declarations3d()) {
+            if (declaration instanceof VJavaAst.Room3DDecl room) {
+                collectUsageFromStatements(room.statements(), usedSpeakers, codeCorpus);
+            }
+        }
         for (VJavaAst.ScreenDef screen : project.screens().values()) {
             for (VJavaAst.ScreenItem item : screen.items()) {
                 collectScreenCorpus(item, codeCorpus);
@@ -2598,6 +2636,9 @@ public final class VJavaLinter {
                 corpus.append(lv.expression()).append('\n');
             } else if (stmt instanceof VJavaAst.JumpStatement js) {
                 corpus.append(js.targetLabel()).append('\n');
+            } else if (stmt.getClass().getSimpleName().contains("3D")) {
+                // Die Record-Darstellung nennt alle Wertausdruecke; Variablen darin gelten als gelesen.
+                corpus.append(stmt).append('\n');
             } else if (stmt instanceof VJavaAst.IfStatement ifs) {
                 for (VJavaAst.IfBranch br : ifs.branches()) {
                     if (br.conditionExpr() != null) {

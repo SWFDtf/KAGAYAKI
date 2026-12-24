@@ -10,7 +10,6 @@ import de.swfdtf.parser.VJavaAst.AttractStatement;
 import de.swfdtf.parser.VJavaAst.AttributeEntry;
 import de.swfdtf.parser.VJavaAst.BlockRollbackStatement;
 import de.swfdtf.parser.VJavaAst.CallStatement;
-import de.swfdtf.parser.VJavaAst.Camera3DStatement;
 import de.swfdtf.parser.VJavaAst.CameraClampStatement;
 import de.swfdtf.parser.VJavaAst.CameraFollowStatement;
 import de.swfdtf.parser.VJavaAst.CharacterDef;
@@ -20,7 +19,6 @@ import de.swfdtf.parser.VJavaAst.ColliderWallStatement;
 import de.swfdtf.parser.VJavaAst.CollisionMaskStatement;
 import de.swfdtf.parser.VJavaAst.ConditionalLayerEntry;
 import de.swfdtf.parser.VJavaAst.DespawnStatement;
-import de.swfdtf.parser.VJavaAst.Fog3DStatement;
 import de.swfdtf.parser.VJavaAst.FollowStatement;
 import de.swfdtf.parser.VJavaAst.GroupLayerEntry;
 import de.swfdtf.parser.VJavaAst.HideStatement;
@@ -78,7 +76,6 @@ import de.swfdtf.parser.VJavaAst.SetVarStatement;
 import de.swfdtf.parser.VJavaAst.ShakeLayerStatement;
 import de.swfdtf.parser.VJavaAst.ShowStatement;
 import de.swfdtf.parser.VJavaAst.SolidPlatformStatement;
-import de.swfdtf.parser.VJavaAst.Spawn3DStatement;
 import de.swfdtf.parser.VJavaAst.SpawnCutsceneStatement;
 import de.swfdtf.parser.VJavaAst.SpawnStatement;
 import de.swfdtf.parser.VJavaAst.Statement;
@@ -139,7 +136,8 @@ public final class VJavaParser {
     private static final Pattern PSEUDO_CLASS_HEADER = Pattern.compile("^:[a-z-]+\\s*:$");
     private static final List<String> STATEMENT_KEYWORDS = List.of("scene", "show", "hide", "with", "play", "queue",
             "stop", "voice", "nvl", "window", "pause", "preload", "jump", "call", "return", "input", "if", "menu",
-            "pass");
+            "pass", "scene3d", "spawn3d", "despawn3d", "set3d", "camera3d", "fog3d", "material3d", "light3d",
+            "sun3d", "sky3d", "bloom3d", "hide3d");
 
     private static final Set<String> SCREEN_TEXT_WIDGETS = Set.of("text", "label", "textbutton", "button");
 
@@ -270,6 +268,7 @@ public final class VJavaParser {
         List<VJavaAst.CoreDeclaration> coreDeclarations = new ArrayList<>();
         List<VJavaAudioAst.AudioDeclaration> audioDeclarations = new ArrayList<>();
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
+        List<VJavaAst.Declaration3D> declarations3d = new ArrayList<>();
 
         while (!isAtEnd()) {
             Token token = peek();
@@ -305,6 +304,8 @@ public final class VJavaParser {
                             case "screen" -> screens.add(parseScreenDef(token));
                             case "translate" -> translations.add(parseTranslateBlock(token));
                             case "label" -> labels.add(parseLabelNode(token));
+                            case "object3d" -> declarations3d.add(parseObject3DDecl(token));
+                            case "room3d" -> declarations3d.add(parseRoom3DDecl(token));
                             case "behavior" -> coreDeclarations.add(parseBehaviorDeclaration(token));
                             default -> {
                                 if (VJavaAudioDslParser.isTopLevelKeyword(keyword)) {
@@ -344,7 +345,8 @@ public final class VJavaParser {
                 includes,
                 coreDeclarations,
                 audioDeclarations,
-                inputDeclarations
+                inputDeclarations,
+                declarations3d
         );
     }
 
@@ -1491,11 +1493,10 @@ public final class VJavaParser {
                     case "surface_friction" -> statements.add(parseSurfaceFrictionStatement(curr));
                     case "impulse" -> statements.add(parseImpulseStatement(curr));
                     case "scene3d" -> statements.add(parseScene3DStatement(curr));
-                    case "spawn3d" -> statements.add(parseSpawn3DStatement(curr));
-                    case "camera3d" -> statements.add(parseCamera3DStatement(curr));
+                    case "spawn3d", "despawn3d", "set3d", "camera3d", "fog3d", "material3d", "light3d",
+                            "sun3d", "sky3d", "bloom3d" -> statements.add(parse3DStatement(keyword, curr));
+                    case "hide3d" -> statements.add(VJavaStage3DDslParser.hide3d(curr));
                     case "wasd3d_init" -> statements.add(parseWasd3DInitStatement(curr));
-                    case "fog3d" -> statements.add(parseFog3DStatement(curr));
-                    case "material3d" -> statements.add(parseMaterial3DStatement(curr));
                     case "match" -> statements.add(parseMatchStatement(curr));
                     case "case", "default" -> throw error(curr, "Orphaned '" + keyword + "' outside 'match' block");
                     case "if" -> statements.add(parseIfStatement(curr));
@@ -2793,53 +2794,58 @@ public final class VJavaParser {
         );
     }
 
-    private Spawn3DStatement parseSpawn3DStatement(Token token) {
-        String rest = stripKeyword(token.text(), "spawn3d", token);
-        List<String> parts = splitWhitespaceTopLevel(rest);
-        int atIdx = -1;
-        for (int i = 0; i < parts.size(); i++) {
-            if ("at".equalsIgnoreCase(parts.get(i))) {
-                atIdx = i;
-                break;
-            }
-        }
-        if (atIdx < 1 || atIdx + 3 >= parts.size()) {
-            throw error(token, "Expected 'spawn3d [<id>] <mesh> at <x> <y> <z>'");
-        }
-        String id = atIdx >= 2
-                ? parts.get(0)
-                : unquoteIfSingleStringLiteral(parts.get(0), token);
-        String mesh = atIdx >= 2
-                ? unquoteIfSingleStringLiteral(parts.get(1), token)
-                : unquoteIfSingleStringLiteral(parts.get(0), token);
-        double x = parseDoubleStrict(parts.get(atIdx + 1), token, "spawn3d x");
-        double y = parseDoubleStrict(parts.get(atIdx + 2), token, "spawn3d y");
-        double z = parseDoubleStrict(parts.get(atIdx + 3), token, "spawn3d z");
-        return new Spawn3DStatement(id, mesh, x, y, z, token.sourceFile(), token.lineNumber());
+    private Statement parse3DStatement(String keyword, Token token) {
+        return switch (keyword) {
+            case "spawn3d" -> VJavaStage3DDslParser.spawn3d(token);
+            case "despawn3d" -> VJavaStage3DDslParser.despawn3d(token);
+            case "set3d" -> VJavaStage3DDslParser.set3d(token);
+            case "camera3d" -> VJavaStage3DDslParser.camera3d(token);
+            case "fog3d" -> VJavaStage3DDslParser.fog3d(token);
+            case "material3d" -> parseMaterial3DStatement(token);
+            case "light3d" -> VJavaStage3DDslParser.light3d(token);
+            case "sun3d" -> VJavaStage3DDslParser.sun3d(token);
+            case "sky3d" -> VJavaStage3DDslParser.sky3d(token);
+            case "bloom3d" -> VJavaStage3DDslParser.bloom3d(token);
+            default -> throw error(token, "Not allowed in 'room3d': " + token.text());
+        };
     }
 
-    private Camera3DStatement parseCamera3DStatement(Token token) {
-        String rest = stripKeyword(token.text(), "camera3d", token);
-        List<String> parts = splitWhitespaceTopLevel(rest);
-        if (parts.size() < 4) {
-            throw error(token, "Expected 'camera3d <move|look_at> <x> <y> <z> [duration <s>]'");
+    private String parse3DHeader(Token token, String keyword) {
+        String name = stripRequiredColon(stripKeyword(token.text(), keyword, token), token);
+        if (!name.matches("[\\p{L}_][\\p{L}\\p{N}_]*")) {
+            throw error(token, "Expected '" + keyword + " <name>:'");
         }
-        String mode = parts.get(0).toLowerCase(Locale.ROOT);
-        if (!"move".equals(mode) && !"look_at".equals(mode)) {
-            throw error(token, "Unknown camera3d mode '" + parts.get(0) + "', expected 'move' or 'look_at'");
+        expectIndent(token);
+        return name;
+    }
+
+    private VJavaAst.Object3DDecl parseObject3DDecl(Token token) {
+        var builder = new VJavaStage3DDslParser.ObjectBuilder(parse3DHeader(token, "object3d"));
+        while (!isAtEnd() && peek().type() != TokenType.DEDENT) {
+            builder.line(expectLine("object3d block"));
         }
-        double x = parseDoubleStrict(parts.get(1), token, "camera3d x");
-        double y = parseDoubleStrict(parts.get(2), token, "camera3d y");
-        double z = parseDoubleStrict(parts.get(3), token, "camera3d z");
-        double duration = 0.0;
-        int i = 4;
-        while (i + 1 < parts.size()) {
-            if ("duration".equalsIgnoreCase(parts.get(i))) {
-                duration = parseDoubleStrict(parts.get(i + 1), token, "camera3d duration");
+        consumeRequiredDedent(token);
+        return new VJavaAst.Object3DDecl(builder.build(), token.sourceFile(), token.lineNumber());
+    }
+
+    private VJavaAst.Room3DDecl parseRoom3DDecl(Token token) {
+        String name = parse3DHeader(token, "room3d");
+        de.swfdtf.graphics.stage3d.Object3D floor = null;
+        List<Statement> statements = new ArrayList<>();
+        while (!isAtEnd() && peek().type() != TokenType.DEDENT) {
+            Token line = expectLine("room3d block");
+            String keyword = firstWord(line.text());
+            if ("floor".equals(keyword)) {
+                if (floor != null) {
+                    throw error(line, "'room3d " + name + "' has more than one floor");
+                }
+                floor = VJavaStage3DDslParser.floor(line, name);
+            } else {
+                statements.add(parse3DStatement(keyword, line));
             }
-            i += 2;
         }
-        return new Camera3DStatement(mode, x, y, z, duration, token.sourceFile(), token.lineNumber());
+        consumeRequiredDedent(token);
+        return new VJavaAst.Room3DDecl(name, floor, statements, token.sourceFile(), token.lineNumber());
     }
 
     private Wasd3DInitStatement parseWasd3DInitStatement(Token token) {
@@ -2858,28 +2864,6 @@ public final class VJavaParser {
             i += 2;
         }
         return new Wasd3DInitStatement(speed, fov, token.sourceFile(), token.lineNumber());
-    }
-
-    private Fog3DStatement parseFog3DStatement(Token token) {
-        String rest = stripKeyword(token.text(), "fog3d", token);
-        List<String> parts = splitWhitespaceTopLevel(rest);
-        if (parts.isEmpty()) {
-            throw error(token, "Expected 'fog3d <hexColor> [density <d>] [falloff <f>]'");
-        }
-        String colorHex = unquoteIfSingleStringLiteral(parts.get(0), token);
-        double density = 0.03;
-        double falloff = 0.1;
-        int i = 1;
-        while (i + 1 < parts.size()) {
-            String k = parts.get(i).toLowerCase(Locale.ROOT);
-            if ("density".equals(k)) {
-                density = parseDoubleStrict(parts.get(i + 1), token, "fog3d density");
-            } else if ("falloff".equals(k)) {
-                falloff = parseDoubleStrict(parts.get(i + 1), token, "fog3d falloff");
-            }
-            i += 2;
-        }
-        return new Fog3DStatement(colorHex, density, falloff, token.sourceFile(), token.lineNumber());
     }
 
     private Material3DStatement parseMaterial3DStatement(Token token) {
@@ -3585,7 +3569,7 @@ public final class VJavaParser {
         throw error(token, "Invalid boolean for " + context + ": '" + text + "'");
     }
 
-    private static List<String> splitWhitespaceTopLevel(String input) {
+    static List<String> splitWhitespaceTopLevel(String input) {
         List<String> result = new ArrayList<>();
         int parenDepth = 0;
         int bracketDepth = 0;

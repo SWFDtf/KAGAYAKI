@@ -86,7 +86,7 @@ final class DebugHistory {
         ScriptRuntime.ExecutionSnapshot e = (ScriptRuntime.ExecutionSnapshot) state.get(EXECUTION);
         runtime.restoreExecution(new ScriptRuntime.ExecutionSnapshot(e.currentLabel(), e.statementIndex(),
                 e.callStack(), e.status(), e.activeDialogue(), e.activeMenu(), e.activeInput(), e.nvlMode(),
-                e.nvlLines(), e.activeVoicePath(), stage, e.audioSnapshot()));
+                e.nvlLines(), e.activeVoicePath(), stage, e.audioSnapshot(), e.loops(), e.stage3d()));
         runtime.restoreDebugState((ScriptRuntime.DebugState) state.get(LOOPS));
         return state.get(DEBUGGER);
     }

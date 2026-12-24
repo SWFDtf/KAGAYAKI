@@ -471,7 +471,8 @@ public class DeveloperInspectors extends Screen {
                                 savedPosition.nvlMode(),
                                 savedPosition.nvlLines(),
                                 savedPosition.activeVoicePath(),
-                                savedPosition.stageSnapshot()
+                                savedPosition.stageSnapshot(),
+                                savedPosition.stage3d()
                         );
                 newRuntime.restoreSavedPosition(adjustedPos);
             } else {

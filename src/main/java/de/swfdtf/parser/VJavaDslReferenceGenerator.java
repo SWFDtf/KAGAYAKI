@@ -289,6 +289,27 @@ public final class VJavaDslReferenceGenerator {
         reg(m, VJavaAst.Material3DStatement.class, "material3d <id> tint <hex> [roughness <r>] [metallic <m>]",
                 "Overrides material properties on a spawned 3D node.",
                 "material3d statue tint \"#ffd700\" roughness 0.25 metallic 0.9");
+        reg(m, VJavaAst.Despawn3DStatement.class, "despawn3d <id>",
+                "Removes an object from the 3D stage.",
+                "despawn3d statue");
+        reg(m, VJavaAst.Set3DStatement.class, "set3d <id> <property> <values> [duration <s>]",
+                "Changes a placed 3D object, optionally as a transition.",
+                "set3d s1 position 0 1 -2 duration 0.5");
+        reg(m, VJavaAst.Light3DStatement.class, "light3d <id> at <x> <y> <z> [color <c>] [strength <s>] [range <r>]",
+                "Places or removes (off) a point light.",
+                "light3d lampe at 0 2.5 0 color \"#ffcc88\" range 6");
+        reg(m, VJavaAst.Sun3DStatement.class, "sun3d [direction <x> <y> <z>] [color <c>] [strength <s>] [shadows on|off] [ambient <c>]",
+                "Changes sun and ambient light.",
+                "sun3d direction -0.4 -1 -0.3 strength 0.8");
+        reg(m, VJavaAst.Sky3DStatement.class, "sky3d [<color>] [texture \"<image>\"]",
+                "Sets the 3D sky.",
+                "sky3d \"#223355\"");
+        reg(m, VJavaAst.Bloom3DStatement.class, "bloom3d on|off",
+                "Switches bloom.",
+                "bloom3d on");
+        reg(m, VJavaAst.Hide3DStatement.class, "hide3d",
+                "Hides the 3D stage.",
+                "hide3d");
         return java.util.Collections.unmodifiableMap(m);
     }
 }

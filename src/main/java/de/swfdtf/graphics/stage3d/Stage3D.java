@@ -285,6 +285,16 @@ public final class Stage3D {
     }
 
     /**
+     * Entfernt ein Punktlicht.
+     *
+     * @param id Name
+     * @return {@code true}, wenn es eines gab
+     */
+    public boolean removeLight(String id) {
+        return lights.remove(id) != null;
+    }
+
+    /**
      * Punktlichter.
      *
      * @return Kopie der Liste

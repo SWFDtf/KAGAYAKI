@@ -1,0 +1,317 @@
+package de.swfdtf.parser;
+
+import de.swfdtf.graphics.stage3d.Stage3D;
+import de.swfdtf.graphics.stage3d.Stage3DAnimator;
+import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
+import de.swfdtf.graphics.stage3d.Stage3DSnapshot;
+import de.swfdtf.graphics.stage3d.Stage3DViews;
+import de.swfdtf.state.StateStore;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Fuehrt die 3D-Anweisungen auf der {@link Stage3D} aus. Unbekannte Objekte, Raeume und ids sind Fehler mit
+ * Datei und Zeile.
+ */
+final class Stage3DInterpreter {
+
+    private final Stage3D stage;
+    private final Stage3DAnimator animator;
+    private final StateStore state;
+    private final Function<String, Object> evaluator;
+    private final Map<String, VJavaAst.Room3DDecl> rooms = new LinkedHashMap<>();
+
+    Stage3DInterpreter(Stage3D stage, StateStore state, Function<String, Object> evaluator) {
+        this.stage = stage;
+        this.animator = new Stage3DAnimator(stage);
+        this.state = state;
+        this.evaluator = evaluator;
+    }
+
+    /** Registriert Vorlagen und Raeume des Projekts. */
+    void define(VJavaAst.ProjectAst project) {
+        rooms.clear();
+        Stage3DBuiltins.define(stage);
+        for (VJavaAst.Declaration3D declaration : project.declarations3d()) {
+            if (declaration instanceof VJavaAst.Object3DDecl object) {
+                stage.define(object.object());
+            } else if (declaration instanceof VJavaAst.Room3DDecl room) {
+                rooms.put(room.name(), room);
+                if (room.floor() != null) {
+                    stage.define(room.floor());
+                }
+            }
+        }
+    }
+
+    void update(double seconds) {
+        animator.update((float) seconds);
+    }
+
+    void reset() {
+        animator.reset();
+    }
+
+    Stage3DSnapshot capture() {
+        return animator.capture();
+    }
+
+    void restore(Stage3DSnapshot snapshot) {
+        if (snapshot == null || snapshot.camera() == null || snapshot.sun() == null) {
+            animator.reset();
+        } else {
+            animator.restore(snapshot);
+        }
+    }
+
+    /** Namensaufloesung fuer Ausdruecke, nachdem keine Variable passt. */
+    Object lookup(String name) {
+        Stage3D.Instance instance = stage.instance(name);
+        return instance != null ? Stage3DViews.of(instance) : null;
+    }
+
+    /**
+     * Fuehrt eine 3D-Anweisung aus.
+     *
+     * @return {@code false}, wenn {@code stmt} keine ist
+     */
+    boolean execute(VJavaAst.Statement stmt) {
+        if (stmt instanceof VJavaAst.Scene3DStatement s) {
+            enter(s);
+        } else if (stmt instanceof VJavaAst.Spawn3DStatement s) {
+            spawn(s);
+        } else if (stmt instanceof VJavaAst.Despawn3DStatement s) {
+            require(s.id(), s.sourceFile(), s.lineNumber());
+            animator.cancel(s.id());
+            stage.remove(s.id());
+        } else if (stmt instanceof VJavaAst.Set3DStatement s) {
+            set(s);
+        } else if (stmt instanceof VJavaAst.Camera3DStatement s) {
+            camera(s);
+        } else if (stmt instanceof VJavaAst.Fog3DStatement s) {
+            stage.setFog(color(s.colorHex(), s.sourceFile(), s.lineNumber()),
+                    number(s.density(), s.sourceFile(), s.lineNumber()));
+        } else if (stmt instanceof VJavaAst.Material3DStatement s) {
+            Stage3D.Instance instance = require(s.targetId(), s.sourceFile(), s.lineNumber());
+            animator.cancel(s.targetId(), "color");
+            instance.setColorHex(color(s.tintHex(), s.sourceFile(), s.lineNumber()));
+        } else if (stmt instanceof VJavaAst.Light3DStatement s) {
+            light(s);
+        } else if (stmt instanceof VJavaAst.Sun3DStatement s) {
+            sun(s);
+        } else if (stmt instanceof VJavaAst.Sky3DStatement s) {
+            stage.setSky(s.color() != null ? color(s.color(), s.sourceFile(), s.lineNumber()) : stage.skyHex(),
+                    s.texture());
+        } else if (stmt instanceof VJavaAst.Bloom3DStatement s) {
+            stage.setBloom(s.enabled());
+        } else if (stmt instanceof VJavaAst.Hide3DStatement) {
+            stage.setActive(false);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Behandelt {@code $ <id>.<eigenschaft> = wert}. Variablen gleichen Namens haben Vorrang.
+     *
+     * @return {@code false}, wenn {@code name} kein platziertes Objekt meint
+     */
+    boolean assign(String name, Object value, String file, int line) {
+        int dot = name.indexOf('.');
+        if (dot <= 0 || state.has(name) || state.has(name.substring(0, dot))) {
+            return false;
+        }
+        String id = name.substring(0, dot);
+        Stage3D.Instance instance = stage.instance(id);
+        if (instance == null) {
+            return false;
+        }
+        String property = name.substring(dot + 1);
+        switch (property) {
+            case "x", "position.x" -> move(instance, "position", 0, value, file, line);
+            case "y", "position.y" -> move(instance, "position", 1, value, file, line);
+            case "z", "position.z" -> move(instance, "position", 2, value, file, line);
+            case "rotation.x" -> move(instance, "rotation", 0, value, file, line);
+            case "rotation.y" -> move(instance, "rotation", 1, value, file, line);
+            case "rotation.z" -> move(instance, "rotation", 2, value, file, line);
+            case "scale" -> {
+                animator.cancel(id, "scale");
+                instance.setScale(finite(value, name, file, line));
+            }
+            case "visible" -> instance.setVisible(truth(value, name, file, line));
+            case "color" -> {
+                animator.cancel(id, "color");
+                instance.setColorHex(hex(String.valueOf(value), file, line));
+            }
+            case "animation" -> instance.setAnimation(String.valueOf(value), 0);
+            default -> throw fail("Unknown 3D property '" + property + "' of '" + id + "'", file, line);
+        }
+        return true;
+    }
+
+    private void move(Stage3D.Instance instance, String property, int axis, Object value, String file, int line) {
+        animator.cancel(instance.id(), property);
+        var vector = "position".equals(property) ? instance.position() : instance.rotation();
+        vector.setComponent(axis, finite(value, property, file, line));
+    }
+
+    private void enter(VJavaAst.Scene3DStatement s) {
+        String name = s.prefabOrAsset();
+        VJavaAst.Room3DDecl room = rooms.get(name);
+        boolean builtin = Stage3DBuiltins.ROOMS.contains(name);
+        if (room == null && !builtin) {
+            template(name, "3D room", s.sourceFile(), s.lineNumber());
+        }
+        animator.reset();
+        stage.setActive(true);
+        if (room != null) {
+            if (room.floor() != null) {
+                stage.spawn(name, room.floor().name(), 0, 0, 0);
+            }
+            room.statements().forEach(this::execute);
+        } else if (builtin) {
+            Stage3DBuiltins.build(stage, name);
+        } else {
+            stage.spawn(name, name, 0, 0, 0);
+        }
+    }
+
+    private void template(String name, String kind, String file, int line) {
+        if (stage.object(name) != null) {
+            return;
+        }
+        if (!Stage3DBuiltins.isMeshPath(name)) {
+            throw fail("Unknown " + kind + " '" + name + "'", file, line);
+        }
+        stage.define(Stage3DBuiltins.mesh(name));
+    }
+
+    private void spawn(VJavaAst.Spawn3DStatement s) {
+        float x = number(s.x(), s.sourceFile(), s.lineNumber());
+        float y = number(s.y(), s.sourceFile(), s.lineNumber());
+        float z = number(s.z(), s.sourceFile(), s.lineNumber());
+        template(s.meshAsset(), "3D object", s.sourceFile(), s.lineNumber());
+        animator.cancel(s.id());
+        stage.spawn(s.id(), s.meshAsset(), x, y, z);
+    }
+
+    private void set(VJavaAst.Set3DStatement s) {
+        String file = s.sourceFile();
+        int line = s.lineNumber();
+        Stage3D.Instance instance = require(s.id(), file, line);
+        float seconds = number(s.duration(), file, line);
+        String first = s.values().get(0);
+        switch (s.property()) {
+            case "visible" -> instance.setVisible(truth(value(first, file, line), first, file, line));
+            case "animation" -> instance.setAnimation(animation(first, file, line), 0);
+            case "color" -> animator.animate(s.id(), "color",
+                    Stage3DAnimator.rgb(color(first, file, line)), seconds);
+            default -> animator.animate(s.id(), s.property(), numbers(s.values(), file, line), seconds);
+        }
+    }
+
+    private void camera(VJavaAst.Camera3DStatement s) {
+        List<Float> target = numbers(List.of(s.x(), s.y(), s.z()), s.sourceFile(), s.lineNumber());
+        animator.animate(Stage3DAnimator.CAMERA, "move".equals(s.mode()) ? "position" : "look", target,
+                number(s.duration(), s.sourceFile(), s.lineNumber()));
+    }
+
+    private void light(VJavaAst.Light3DStatement s) {
+        String file = s.sourceFile();
+        int line = s.lineNumber();
+        if (s.position().isEmpty()) {
+            if (!stage.removeLight(s.id())) {
+                throw fail("Unknown light3d id '" + s.id() + "'", file, line);
+            }
+            return;
+        }
+        List<Float> p = numbers(s.position(), file, line);
+        stage.setLight(new Stage3D.PointLight(s.id(), p.get(0), p.get(1), p.get(2), color(s.color(), file, line),
+                number(s.strength(), file, line), number(s.range(), file, line)));
+    }
+
+    private void sun(VJavaAst.Sun3DStatement s) {
+        String file = s.sourceFile();
+        int line = s.lineNumber();
+        Stage3D.Sun old = stage.sun();
+        List<Float> d = s.direction().isEmpty() ? List.of(old.dirX(), old.dirY(), old.dirZ())
+                : numbers(s.direction(), file, line);
+        stage.setSun(new Stage3D.Sun(d.get(0), d.get(1), d.get(2),
+                s.color() != null ? color(s.color(), file, line) : old.colorHex(),
+                s.strength() != null ? number(s.strength(), file, line) : old.strength(),
+                s.shadows() != null ? s.shadows() : old.shadows()));
+        if (s.ambient() != null) {
+            stage.setAmbientHex(color(s.ambient(), file, line));
+        }
+    }
+
+    private Stage3D.Instance require(String id, String file, int line) {
+        Stage3D.Instance instance = stage.instance(id);
+        if (instance == null) {
+            throw fail("Unknown 3D id '" + id + "'", file, line);
+        }
+        return instance;
+    }
+
+    private Object value(String expression, String file, int line) {
+        try {
+            return evaluator.apply(expression);
+        } catch (RuntimeException ex) {
+            throw new ScriptExecutionException("Invalid 3D value '" + expression + "': " + ex.getMessage()
+                    + " at " + file + ":" + line, ex);
+        }
+    }
+
+    private float number(String expression, String file, int line) {
+        return finite(value(expression, file, line), expression, file, line);
+    }
+
+    private List<Float> numbers(List<String> expressions, String file, int line) {
+        List<Float> result = new ArrayList<>(expressions.size());
+        expressions.forEach(e -> result.add(number(e, file, line)));
+        return result;
+    }
+
+    private static float finite(Object value, String what, String file, int line) {
+        if (value instanceof Number n && Float.isFinite(n.floatValue())) {
+            return n.floatValue();
+        }
+        throw fail("Expected a number for '" + what + "', got " + value, file, line);
+    }
+
+    private static boolean truth(Object value, String what, String file, int line) {
+        if (value instanceof Boolean || value instanceof Number) {
+            return ConditionEvaluator.isTruthy(value);
+        }
+        throw fail("Expected true or false for '" + what + "', got " + value, file, line);
+    }
+
+    /** {@code #rrggbb} woertlich, sonst Ausdruck. */
+    private String color(String word, String file, int line) {
+        return hex(word.startsWith("#") ? word : String.valueOf(value(word, file, line)), file, line);
+    }
+
+    private static String hex(String color, String file, int line) {
+        if (!color.matches("#[0-9a-fA-F]{6}")) {
+            throw fail("Expected colour '#rrggbb', got '" + color + "'", file, line);
+        }
+        return color;
+    }
+
+    /** Variable oder Ausdruck in Anfuehrungszeichen, sonst der Name selbst. */
+    private String animation(String word, String file, int line) {
+        String name = VJavaStage3DDslParser.unquote(word);
+        if (name.equals(word) && state.has(word)) {
+            return String.valueOf(value(word, file, line));
+        }
+        return name;
+    }
+
+    private static ScriptExecutionException fail(String message, String file, int line) {
+        return new ScriptExecutionException(message + " at " + file + ":" + line);
+    }
+}

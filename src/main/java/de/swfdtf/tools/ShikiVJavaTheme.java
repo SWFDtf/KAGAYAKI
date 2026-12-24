@@ -38,6 +38,7 @@ public final class ShikiVJavaTheme {
             "knockback", "climb_zone", "moving_platform", "attract", "spawn", "despawn", "on_tween_end", "on_event",
             "spawn_cutscene", "random", "set", "local", "time_scale", "attach", "ysort", "point_click_init",
             "surface_friction", "impulse", "scene3d", "spawn3d", "camera3d", "wasd3d_init", "fog3d", "material3d",
+            "despawn3d", "set3d", "light3d", "sun3d", "sky3d", "bloom3d", "hide3d", "object3d", "room3d",
             "preload", "define", "default", "image", "layeredimage", "transform", "screen", "translate", "label",
             "include", "style", "group", "attribute", "always", "vbox", "hbox", "frame", "text", "textbutton", "bar");
 
