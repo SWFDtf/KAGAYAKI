@@ -524,11 +524,17 @@ static UIColor *color(NSString *hex, float alpha) {
             label.text = f[9];
             label.textAlignment = f[7].intValue ? NSTextAlignmentCenter : NSTextAlignmentLeft;
             // Die Systemschrift laeuft etwas anders als die des Desktops: etwas Luft, sonst verkleinern.
+            label.numberOfLines = 0;  // sonst misst sizeThatFits immer nur eine Zeile
             CGFloat fit = [label sizeThatFits:CGSizeMake(frame.size.width + 2, CGFLOAT_MAX)].height;
-            label.numberOfLines = fit > label.font.lineHeight * 1.5 && frame.size.height > label.font.lineHeight * 1.5
-                ? 0 : 1;
+            // Umbrechen nur, wenn jedes Wort in die Breite passt: sonst trennt UIKit mitten im Wort.
+            BOOL wordsFit = YES;
+            for (NSString *word in [f[9] componentsSeparatedByString:@" "]) {
+                wordsFit &= [word sizeWithAttributes:@{NSFontAttributeName: label.font}].width <= frame.size.width + 2;
+            }
+            label.numberOfLines = wordsFit && fit > label.font.lineHeight * 1.5
+                && frame.size.height > label.font.lineHeight * 1.5 ? 0 : 1;
             label.adjustsFontSizeToFitWidth = label.numberOfLines == 1;
-            label.minimumScaleFactor = 0.6;
+            label.minimumScaleFactor = 0.4;
             CGFloat height = label.numberOfLines == 1 ? label.font.lineHeight : fit;
             CGFloat top = f[7].intValue ? CGRectGetMidY(frame) - height / 2 : frame.origin.y;
             label.frame = CGRectMake(frame.origin.x, top, frame.size.width + 2, height);

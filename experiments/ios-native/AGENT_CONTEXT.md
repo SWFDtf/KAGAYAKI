@@ -64,7 +64,10 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
   Codex, Kapitelwahl, Beziehungen, Zitatebuch, eigene `.vjava`-Screens, Sprechblasen.
 - Fehlt: Stimmwiedergabe aus Verlauf und Musikraum, `template_save_screen`-Umhuellung, Credits-Ablauf,
   Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, fingergrosse Knoepfe in den Unterfenstern.
-- `applyPreferencesToSubsystems` ist nicht gespiegelt: UI-Textgroesse, Legasthenie-Schrift, Farbsehen und Vorlesen
-  wirken nicht.
+- "UI Text Scale" wirkt: `UiExport` skaliert jede Schrift, `MobileLayout.scale` laesst Menue-, Leisten- und
+  Auswahlknoepfe sowie die Textbox mitwachsen (gedeckelt, damit alles auf 1920x1080 bleibt). Zu lange Zeilen in
+  einzeiligen Feldern (Titel, Menue-Frage) werden verkleinert statt umbrochen; Knoepfe der Unterfenster wachsen nicht.
+  Sonst ist `applyPreferencesToSubsystems` nicht gespiegelt: Legasthenie-Schrift, Farbsehen und Vorlesen wirken
+  nicht.
 - Waehrend eines Spiels: Knopf "Menü" in der unteren Leiste (und oben rechts, falls die Leiste aus ist) oeffnet das
   Hauptmenue; dessen erster Eintrag "Weiterspielen" fuehrt ohne Verlust zurueck.

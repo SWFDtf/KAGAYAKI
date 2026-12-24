@@ -19,9 +19,11 @@ public final class UiExport {
 
     private final StringBuilder out = new StringBuilder();
     private final List<TextInput> inputs = new ArrayList<>();
+    private final float textScale;
     private boolean active;
 
-    private UiExport() {
+    private UiExport(float textScale) {
+        this.textScale = textScale;
     }
 
     /**
@@ -35,10 +37,11 @@ public final class UiExport {
 
     /**
      * @param screens Screens mit dem Verlauf
+     * @param textScale Faktor fuer jede Schriftgroesse (Regler "UI Text Scale"), wie der {@code FontManager}
      * @return Zeichenliste aller sichtbaren Screens von hinten nach vorn
      */
-    public static Frame export(ScreenManager screens) {
-        UiExport export = new UiExport();
+    public static Frame export(ScreenManager screens, float textScale) {
+        UiExport export = new UiExport(textScale);
         List<Screen> visible = screens.getVisibleScreensSorted();
         Screen modal = screens.getTopModalScreen();
         // Was unter dem obersten Fenster liegt, ist nicht bedienbar und bekommt keine B- und F-Zeilen.
@@ -201,7 +204,7 @@ public final class UiExport {
             return;
         }
         line("T", b);
-        field(Float.toString(size));
+        field(Float.toString(size * textScale));
         field(color == null ? ThemePalette.TEXT_PRIMARY : color);
         field(centered ? "1" : "0");
         field(Float.toString(alpha));

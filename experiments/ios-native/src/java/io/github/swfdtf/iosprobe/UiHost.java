@@ -85,6 +85,7 @@ final class UiHost {
     private List<TextInput> inputs = List.of();
     private UiThemeTokenSheet theme;
     private boolean downHandled;
+    private float appliedScale;
     final List<String> screenNames = new ArrayList<>();
 
     UiHost(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks, ScriptRuntime.AudioBridge audio)
@@ -123,7 +124,6 @@ final class UiHost {
         api.registerService(QuoteBook.class, quotes);
 
         adv = hidden(new AdvDialogueScreen(session, screens));
-        MobileLayout.liftTextbox(adv);
         nvl = hidden(new NvlDialogueScreen(session));
         bubble = hidden(new BubbleDialogueScreen(session));
         quickMenu = hidden(new QuickMenuScreen(session, screens));
@@ -287,7 +287,18 @@ final class UiHost {
     }
 
     // Wie GameRuntimeCoordinator#syncDialogueAndOverlayScreens.
+    // Knoepfe und Textbox wachsen mit dem Regler "UI Text Scale"; die Schrift skaliert UiExport.
+    private void applyTextScale() {
+        float scale = session.getPreferencesState().getUiTextScale();
+        if (scale != appliedScale) {
+            appliedScale = scale;
+            MobileLayout.scale(mobileMenu, quickMenu, adv, scale);
+        }
+        MobileLayout.scaleChoices(choice, scale);
+    }
+
     private void syncScreens() {
+        applyTextScale();
         ScriptRuntime.Status status = session.getRuntime().getStatus();
         boolean menu = mainMenu.isVisible();
         boolean dialogue = !menu && (status == ScriptRuntime.Status.WAITING_DIALOGUE
@@ -384,7 +395,7 @@ final class UiHost {
     }
 
     String ui() {
-        UiExport.Frame frame = UiExport.export(screens);
+        UiExport.Frame frame = UiExport.export(screens, session.getPreferencesState().getUiTextScale());
         inputs = frame.inputs();
         return frame.list();
     }

@@ -4,6 +4,7 @@ import de.swfdtf.core.PortraitLayout;
 import de.swfdtf.core.ScreenOrientation;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.ui.AdvDialogueScreen;
+import de.swfdtf.ui.ChoiceMenuScreen;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.MainMenuScreen;
@@ -24,6 +25,10 @@ final class MobileLayout {
 
     private static final int PER_PAGE = 3;
     private static final float BUTTON_HEIGHT = 140.0f;
+    // Groesser passen fuenf Zeilen samt Titel nicht in 1080.
+    private static final float MAX_BUTTON_HEIGHT = 160.0f;
+    private static final float BAR_WIDTH = 166.0f;
+    private static final float BAR_HEIGHT = 112.0f;
     private static final float SPACING = 18.0f;
 
     private final List<TextButton> entries = new ArrayList<>();
@@ -53,7 +58,7 @@ final class MobileLayout {
         root.setBackgroundColorHex(ThemePalette.CANVAS_BG);
         Fixed layout = new Fixed();
         float left = (width - buttonWidth) / 2;
-        float columnHeight = 5 * BUTTON_HEIGHT + 4 * SPACING;
+        float columnHeight = 5 * MAX_BUTTON_HEIGHT + 4 * SPACING;
         float top = Math.max(120.0f, (height - columnHeight + 100.0f) / 2);
         layout.addChildAt(menu.getTitleBanner(), left, Math.max(16.0f, top - 90.0f), buttonWidth, 70.0f);
         layout.addChildAt(column, left, top, buttonWidth, columnHeight);
@@ -71,7 +76,7 @@ final class MobileLayout {
         buttons.add(menu);
         for (TextButton button : buttons) {
             button.setFontSize(28.0f);
-            button.setPreferredSize(166.0f, 112.0f);
+            button.setPreferredSize(BAR_WIDTH, BAR_HEIGHT);
         }
     }
 
@@ -88,12 +93,40 @@ final class MobileLayout {
         }
     }
 
-    /** Hebt die Textbox ueber die grosse Leiste. */
-    static void liftTextbox(AdvDialogueScreen adv) {
-        Rect2f box = new Rect2f(AdvDialogueScreen.PANEL_X, AdvDialogueScreen.PANEL_Y - 80.0f,
-                AdvDialogueScreen.PANEL_W, AdvDialogueScreen.PANEL_H);
+    /**
+     * Passt Knopfhoehen und Textbox an "UI Text Scale" an; kleiner als fingergross wird nichts. Die Textbox liegt
+     * immer ueber der Leiste.
+     */
+    static void scale(MobileLayout menu, QuickMenuScreen quickMenu, AdvDialogueScreen adv, float textScale) {
+        float grow = Math.max(1.0f, textScale);
+        List<TextButton> entries = new ArrayList<>(menu.entries);
+        entries.add(menu.resume);
+        entries.add(menu.up);
+        entries.add(menu.down);
+        for (TextButton button : entries) {
+            button.setPreferredSize(button.getPreferredWidth(), Math.min(BUTTON_HEIGHT * grow, MAX_BUTTON_HEIGHT));
+        }
+        float barHeight = BAR_HEIGHT * Math.min(grow, 1.4f);
+        List<TextButton> bar = new ArrayList<>();
+        collect(quickMenu.getRoot(), bar);
+        for (TextButton button : bar) {
+            button.setPreferredSize(BAR_WIDTH, barHeight);
+        }
+        float boxBottom = AdvDialogueScreen.PANEL_Y + AdvDialogueScreen.PANEL_H - 80.0f - (barHeight - BAR_HEIGHT);
+        float boxHeight = AdvDialogueScreen.PANEL_H * grow;
+        Rect2f box = new Rect2f(AdvDialogueScreen.PANEL_X, boxBottom - boxHeight, AdvDialogueScreen.PANEL_W, boxHeight);
         // Nur diese Methode setzt die Textbox frei; "Hochformat" heisst hier lediglich: an diese Stelle.
         adv.applyOrientation(ScreenOrientation.PORTRAIT, new PortraitLayout(box, box));
+    }
+
+    /** Die Auswahlknoepfe entstehen je Menue neu und werden deshalb nach jedem Abgleich angepasst. */
+    static void scaleChoices(ChoiceMenuScreen choice, float textScale) {
+        List<TextButton> buttons = new ArrayList<>();
+        collect(choice.getRoot(), buttons);
+        float height = 54.0f * Math.clamp(textScale, 1.0f, 1.4f);
+        for (TextButton button : buttons) {
+            button.setPreferredSize(button.getPreferredWidth(), height);
+        }
     }
 
     /** Beim naechsten Oeffnen wieder Seite 1. */

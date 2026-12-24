@@ -191,6 +191,7 @@ xcrun simctl launch --console-pty booted <App-Kennung>
   Telefonen sind Knöpfe außerhalb von Hauptmenü und Schnellleiste klein. Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV). „Beenden“ beendet die App; der App
   Store lehnt das üblicherweise ab.
 
+"UI Text Scale" vergrößert Schrift, Menü-, Leisten- und Auswahlknöpfe und den Dialogkasten.
 Während eines Spiels öffnet "Menü" (untere Leiste, oben rechts) das Hauptmenü; "Weiterspielen" führt zurück.
 
 ## Android (WebView-Hülle um den Web-Build)
