@@ -11,8 +11,8 @@ import java.util.Map;
 /**
  * Weiche Uebergaenge auf der {@link Stage3D} sowie deren Speichern und Wiederherstellen.
  *
- * <p>Blickrichtung: {@code (sin(yaw)*cos(pitch), sin(pitch), -cos(yaw)*cos(pitch))}; positiver Gierwinkel dreht
- * also nach rechts (+X).</p>
+ * <p>Blickrichtung: {@code (-sin(yaw)*cos(pitch), sin(pitch), -cos(yaw)*cos(pitch))}, also die Drehung um +Y wie
+ * bei Objekten; positiver Gierwinkel dreht nach links (-X).</p>
  */
 public final class Stage3DAnimator {
 
@@ -236,7 +236,7 @@ public final class Stage3DAnimator {
         if (x == 0 && y == 0 && z == 0) {
             return;
         }
-        float yaw = x == 0 && z == 0 ? t.from().get(0) : (float) Math.toDegrees(Math.atan2(x, -z));
+        float yaw = x == 0 && z == 0 ? t.from().get(0) : (float) Math.toDegrees(Math.atan2(-x, -z));
         float pitch = (float) Math.toDegrees(Math.atan2(y, Math.hypot(x, z)));
         float turn = (yaw - t.from().get(0)) % 360;
         turn = turn > 180 ? turn - 360 : turn < -180 ? turn + 360 : turn;

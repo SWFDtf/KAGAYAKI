@@ -271,7 +271,8 @@ public final class BlockScriptBridge {
     public static Program fromScript(String source) {
         VJavaAst.ScriptFileAst ast = VJavaParser.parse(Path.of("blocks.vjava"), source);
         if (!ast.characters().isEmpty() || !ast.images().isEmpty() || !ast.screens().isEmpty()
-                || !ast.topLevelJavaBlocks().isEmpty() || !ast.coreDeclarations().isEmpty()) {
+                || !ast.topLevelJavaBlocks().isEmpty() || !ast.coreDeclarations().isEmpty()
+                || !ast.declarations3d().isEmpty()) {
             throw new IllegalArgumentException("Nur 'default' und 'label' werden unterstützt");
         }
         Map<String, Integer> variables = new LinkedHashMap<>();

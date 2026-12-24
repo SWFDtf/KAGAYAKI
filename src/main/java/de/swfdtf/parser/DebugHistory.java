@@ -105,7 +105,7 @@ final class DebugHistory {
                 stage.backgroundTransform(), stage.motionSnapshot()));
         state.put(EXECUTION, new ScriptRuntime.ExecutionSnapshot(e.currentLabel(), e.statementIndex(), e.callStack(),
                 e.status(), e.activeDialogue(), e.activeMenu(), e.activeInput(), e.nvlMode(), e.nvlLines(),
-                e.activeVoicePath(), null, e.audioSnapshot()));
+                e.activeVoicePath(), null, e.audioSnapshot(), e.loops(), e.stage3d()));
         state.put(LOOPS, runtime.captureDebugState());
         state.put(DEBUGGER, debuggerState);
         return state;

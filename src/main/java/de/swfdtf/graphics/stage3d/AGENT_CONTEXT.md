@@ -3,7 +3,7 @@
 ## Zweck des Pakets
 Plattformneutrale 3D-Buehne: Zustand, Vorlagen, Uebergaenge, speicherbarer Stand und die schmale
 Grafikschnittstelle. Zugriff zur Laufzeit ueber `ScriptRuntime.getStage3d()`; Sprache in `docs/3D.md`.
-Blickrichtung: `(sin yaw*cos p, sin p, -cos yaw*cos p)`.
+Blickrichtung: `(-sin yaw*cos p, sin p, -cos yaw*cos p)`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine internen Paketabhängigkeiten (JOML, `java.util`).

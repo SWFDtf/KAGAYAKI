@@ -1581,7 +1581,7 @@ public final class ScriptRuntime {
     }
 
     /** Alle Kind-Blöcke einer Anweisung in fester Reihenfolge; ihr Index steht im Spielstand. */
-    private static List<List<VJavaAst.Statement>> childBlocks(VJavaAst.Statement stmt) {
+    static List<List<VJavaAst.Statement>> childBlocks(VJavaAst.Statement stmt) {
         if (stmt instanceof VJavaAst.IfStatement ifs) {
             return ifs.branches().stream().map(VJavaAst.IfBranch::body).toList();
         }
@@ -2476,7 +2476,10 @@ public final class ScriptRuntime {
     }
 
     private Object eval(String expression) {
-        return ConditionEvaluator.evaluate(expression, stateStore, persistentAccess, interpreter3d::lookup);
+        VJavaAst.Statement current = statementIndex >= 0 && statementIndex < currentStatements.size()
+                ? currentStatements.get(statementIndex) : null;
+        return ConditionEvaluator.evaluate(expression, stateStore, persistentAccess,
+                name -> interpreter3d.lookup(name, current));
     }
 
     private boolean test(String expression) {

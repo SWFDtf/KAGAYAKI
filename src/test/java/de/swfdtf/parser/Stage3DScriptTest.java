@@ -269,4 +269,37 @@ class Stage3DScriptTest {
         assertEquals(List.of(), report.issues(), report.issues().toString());
         assertNotNull(project);
     }
+
+    @Test
+    @DisplayName("$ id.y und Lesen ohne platziertes Objekt sind Fehler, keine stille Variable")
+    void unplacedIds() throws IOException {
+        for (String script : List.of("label start:\n    $ s9.y = 1\n    spawn3d s9 kiste at 0 0 0\n",
+                "label start:\n    spawn3d s9 kiste at 0 0 0\n    despawn3d s9\n    $ s9.y = 1\n",
+                "label start:\n    spawn3d s9 kiste at 0 0 0\n    despawn3d s9\n    if s9.visible:\n"
+                        + "        \"x\"\n")) {
+            ScriptRuntime runtime = new ScriptRuntime(project(script));
+            var error = assertThrows(ScriptExecutionException.class, runtime::start, script);
+            assertTrue(error.getMessage().contains("Unknown 3D id 's9'"), error.getMessage());
+            assertTrue(error.getMessage().contains("main.vjava:"), error.getMessage());
+            assertFalse(runtime.getStateStore().has("s9.y"));
+        }
+    }
+
+    @Test
+    @DisplayName("look_at dreht wie der Renderer: Ziel rechts (+X) ergibt Gierwinkel -90")
+    void lookDirection() throws IOException {
+        ScriptRuntime runtime = new ScriptRuntime(project(
+                "label start:\n    camera3d move 0 0 0\n    camera3d look_at 1 0 0\n    \"a\"\n"));
+        runtime.start();
+        assertEquals(-90f, runtime.getStage3d().cameraYaw(), 1e-3);
+    }
+
+    @Test
+    @DisplayName("Spielstand-JSON ohne stage3d laedt")
+    void oldJson() {
+        var gson = new com.google.gson.Gson();
+        var old = gson.fromJson("{\"currentLabel\":\"start\",\"statementIndex\":0}",
+                de.swfdtf.state.SaveSlotData.SavedScriptPosition.class);
+        assertNull(old.stage3d());
+    }
 }

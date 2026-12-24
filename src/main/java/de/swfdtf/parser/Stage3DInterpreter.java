@@ -8,9 +8,11 @@ import de.swfdtf.graphics.stage3d.Stage3DViews;
 import de.swfdtf.state.StateStore;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -24,6 +26,8 @@ final class Stage3DInterpreter {
     private final StateStore state;
     private final Function<String, Object> evaluator;
     private final Map<String, VJavaAst.Room3DDecl> rooms = new LinkedHashMap<>();
+    /** Namen, die irgendwo im Projekt ein Objekt bezeichnen; ein Zugriff ohne platziertes Objekt ist ein Fehler. */
+    private final Set<String> ids = new HashSet<>();
 
     Stage3DInterpreter(Stage3D stage, StateStore state, Function<String, Object> evaluator) {
         this.stage = stage;
@@ -35,16 +39,29 @@ final class Stage3DInterpreter {
     /** Registriert Vorlagen und Raeume des Projekts. */
     void define(VJavaAst.ProjectAst project) {
         rooms.clear();
+        ids.clear();
+        project.labels().values().forEach(label -> collectIds(label.statements()));
         Stage3DBuiltins.define(stage);
         for (VJavaAst.Declaration3D declaration : project.declarations3d()) {
             if (declaration instanceof VJavaAst.Object3DDecl object) {
                 stage.define(object.object());
             } else if (declaration instanceof VJavaAst.Room3DDecl room) {
                 rooms.put(room.name(), room);
+                ids.add(room.name());
+                collectIds(room.statements());
                 if (room.floor() != null) {
                     stage.define(room.floor());
                 }
             }
+        }
+    }
+
+    private void collectIds(List<VJavaAst.Statement> statements) {
+        for (VJavaAst.Statement statement : statements) {
+            if (statement instanceof VJavaAst.Spawn3DStatement spawn) {
+                ids.add(spawn.id());
+            }
+            ScriptRuntime.childBlocks(statement).forEach(this::collectIds);
         }
     }
 
@@ -69,9 +86,16 @@ final class Stage3DInterpreter {
     }
 
     /** Namensaufloesung fuer Ausdruecke, nachdem keine Variable passt. */
-    Object lookup(String name) {
+    Object lookup(String name, VJavaAst.Statement at) {
         Stage3D.Instance instance = stage.instance(name);
-        return instance != null ? Stage3DViews.of(instance) : null;
+        if (instance != null) {
+            return Stage3DViews.of(instance);
+        }
+        if (ids.contains(name)) {
+            throw fail("Unknown 3D id '" + name + "' (not placed)",
+                    at != null ? at.sourceFile() : "?", at != null ? at.lineNumber() : 0);
+        }
+        return null;
     }
 
     /**
@@ -119,16 +143,19 @@ final class Stage3DInterpreter {
     /**
      * Behandelt {@code $ <id>.<eigenschaft> = wert}. Variablen gleichen Namens haben Vorrang.
      *
-     * @return {@code false}, wenn {@code name} kein platziertes Objekt meint
+     * @return {@code false}, wenn {@code name} kein Objekt meint
      */
     boolean assign(String name, Object value, String file, int line) {
         int dot = name.indexOf('.');
-        if (dot <= 0 || state.has(name) || state.has(name.substring(0, dot))) {
+        if (dot <= 0 || state.has(name.substring(0, dot))) {
             return false;
         }
         String id = name.substring(0, dot);
         Stage3D.Instance instance = stage.instance(id);
         if (instance == null) {
+            if (ids.contains(id)) {
+                throw fail("Unknown 3D id '" + id + "' (not placed)", file, line);
+            }
             return false;
         }
         String property = name.substring(dot + 1);

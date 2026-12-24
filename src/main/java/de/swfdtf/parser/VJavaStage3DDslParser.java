@@ -97,7 +97,7 @@ final class VJavaStage3DDslParser {
             throw error(token, "Expected 'fog3d <color> [density <d>] [falloff <f>]'");
         }
         checkColor(token, parts.get(0));
-        String density = "0.02";
+        String density = "0.03";
         double falloff = 0.0;
         for (int i = 1; i < parts.size(); i += 2) {
             switch (parts.get(i)) {
