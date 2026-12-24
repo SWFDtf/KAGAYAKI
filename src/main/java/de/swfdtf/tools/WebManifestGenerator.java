@@ -19,7 +19,8 @@ public final class WebManifestGenerator {
     /** Dateiname des Manifests. */
     public static final String FILE_NAME = "manifest.webmanifest";
 
-    private static final String DEFAULT_COLOR = "#0d0e15";
+    /** Standardfarbe ohne Akzentfarbe; auch für das Android-Icon genutzt. */
+    static final String DEFAULT_COLOR = "#0d0e15";
     private static final int[] SIZES = {192, 512};
     private static final Pattern HEX = Pattern.compile("#[0-9a-fA-F]{6}");
 
@@ -77,7 +78,7 @@ public final class WebManifestGenerator {
     }
 
     /** Box-Filter; nicht quadratische Vorlagen werden zentriert mit transparentem Rand eingepasst. */
-    private static PngImageCodec.Image scaleToSquare(PngImageCodec.Image source, int size) {
+    static PngImageCodec.Image scaleToSquare(PngImageCodec.Image source, int size) {
         byte[] in = source.rgba();
         byte[] out = new byte[size * size * 4];
         int edge = Math.max(source.width(), source.height());
@@ -112,7 +113,7 @@ public final class WebManifestGenerator {
         return new PngImageCodec.Image(size, size, out);
     }
 
-    private static PngImageCodec.Image solid(int rgb) {
+    static PngImageCodec.Image solid(int rgb) {
         byte[] pixel = {(byte) (rgb >> 16), (byte) (rgb >> 8), (byte) rgb, (byte) 255};
         return new PngImageCodec.Image(1, 1, pixel);
     }
