@@ -22,6 +22,10 @@ public final class Compat {
 
     private static java.util.function.BiConsumer<String, Boolean> slots;
 
+    private static java.util.function.Consumer<String> musicRoom;
+
+    private static boolean portrait;
+
     private Compat() {
     }
 
@@ -32,6 +36,30 @@ public final class Compat {
     public static void slot(String slotId, boolean saved) {
         if (slots != null) {
             slots.accept(slotId, saved);
+        }
+    }
+
+    /** Vor dem Aufbau der Screens setzen. */
+    static void setPortrait(boolean value) {
+        portrait = value;
+    }
+
+    public static int slotColumns() {
+        return portrait ? 1 : 3;
+    }
+
+    public static int slotRows() {
+        return portrait ? 6 : 2;
+    }
+
+    static void setMusicListener(java.util.function.Consumer<String> listener) {
+        musicRoom = listener;
+    }
+
+    /** Aus dem Musikraum: {@code track} abspielen, {@code null} = Stopp. */
+    public static void music(String track) {
+        if (musicRoom != null) {
+            musicRoom.accept(track);
         }
     }
 

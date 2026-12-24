@@ -20,7 +20,6 @@ import de.swfdtf.state.PreferencesState;
 import de.swfdtf.ui.GameRuntimeCoordinator;
 import de.swfdtf.ui.InputOverlayScreen;
 import de.swfdtf.ui.MainMenuScreen;
-import de.swfdtf.ui.QuickMenuScreen;
 import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.UiNode;
@@ -125,23 +124,33 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         // headless: kein GLFW-Fenster und kein OpenAL; gezeichnet wird trotzdem, weil die Pipeline hier startet.
         coordinator = new GameRuntimeCoordinator();
         app = new EngineApplication(EngineConfig.builder().projectDir(root).headless(true)
-                .logicalWidth(logicalWidth).logicalHeight(logicalHeight).build(), null, coordinator);
+                // Wie am Desktop stehen hier die Querformat-Masse; das Hochformat ist deren Transponierte.
+                .logicalWidth(Math.max(logicalWidth, logicalHeight))
+                .logicalHeight(Math.min(logicalWidth, logicalHeight)).build(), null, coordinator);
         app.switchRenderPipeline(RenderMode.MODE_2D);
         pipeline = (RenderPipeline2D) app.getActivePipeline();
         pipeline.init(logicalWidth, logicalHeight);
+        Compat.setPortrait(logicalHeight > logicalWidth);
         coordinator.init(app, true);
         coordinator.getFontManager().setDefaultFontPath(FONT);
         SystemGlyphSource.install(codepoint -> Optional.of(Path.of(CJK_FONT)).filter(Files::isReadable));
         if (logicalHeight > logicalWidth) {
             coordinator.onOrientationChanged(ScreenOrientation.PORTRAIT, logicalWidth, logicalHeight);
+            app.getApi().getInput().setLogicalSize(logicalWidth, logicalHeight);
         }
-        mobile = new MobileLayout(coordinator.getMainMenuScreen(), (QuickMenuScreen) coordinator.getScreenManager()
-                .getScreen(QuickMenuScreen.SCREEN_NAME), coordinator.getAdvScreen(),
+        mobile = new MobileLayout(coordinator.getMainMenuScreen(), coordinator.getScreenManager(), coordinator.getAdvScreen(),
                 coordinator.getSession().getStateStore(), logicalWidth, logicalHeight);
         ScriptSession session = coordinator.getSession();
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
         Compat.setSlotListener(this::slot);
+        Compat.setMusicListener(track -> {
+            if (track == null) {
+                audio.stop("music", 0.2);
+            } else {
+                audio.play("music", track, true, 0.25, 1.0);
+            }
+        });
         test(session);
         Log.i(TAG, "STARTED " + logicalWidth + "x" + logicalHeight);
     }

@@ -216,6 +216,9 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
      */
     public synchronized void setMix(String ch, float factor) {
         Float old = mix.put(ch, factor);
+        if (old != null && old != factor) {
+            Log.i(TAG, "MIX " + ch + " " + factor);
+        }
         Channel channel = channels.get(ch);
         if (channel != null && channel.player != null && (old == null || old != factor)) {
             apply(ch, channel);

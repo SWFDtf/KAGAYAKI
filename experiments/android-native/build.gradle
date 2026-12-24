@@ -67,11 +67,70 @@ class CompatClassVisitor extends ClassVisitor {
                 return new CompatMethodVisitor(new SlotHook(out, 1, null, false))
             }
         }
+        // Slot-Raster: im Hochformat eine Spalte, die Karten sind 510 breit.
+        if (className == 'de.swfdtf.ui.SaveLoadScreen' && name == '<init>') {
+            return new CompatMethodVisitor(new SlotGrid(out))
+        }
+        // Der Musikraum spielt direkt ueber die AudioEngine, die auf Android stumm ist.
+        if (className == 'de.swfdtf.ui.MusicRoomScreen') {
+            if (name == 'playTrack') {
+                return new CompatMethodVisitor(new MusicHook(out, true))
+            }
+            if (name == 'stopPlayback') {
+                return new CompatMethodVisitor(new MusicHook(out, false))
+            }
+        }
         // TextInput und VpGrid geben ihren Clip ohne Pipeline zurueck; das schneidet alles Folgende weg (Fehler auch am Desktop).
         if ((className == 'de.swfdtf.ui.TextInput' || className == 'de.swfdtf.ui.VpGrid') && descriptor.startsWith('(Lde/swfdtf/graphics/RenderPipeline2D;')) {
             return new CompatMethodVisitor(new PopWithPipeline(out))
         }
         return new CompatMethodVisitor(out)
+    }
+}
+
+class SlotGrid extends MethodVisitor {
+    SlotGrid(MethodVisitor next) {
+        super(Opcodes.ASM9, next)
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        if (owner == 'de/swfdtf/ui/Grid' && name == '<init>') {
+            super.visitInsn(Opcodes.POP2)
+            for (String size : ['slotColumns', 'slotRows']) {
+                super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', size, '()I', false)
+            }
+        }
+        super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+    }
+}
+
+class MusicHook extends MethodVisitor {
+    private final boolean play
+
+    MusicHook(MethodVisitor next, boolean play) {
+        super(Opcodes.ASM9, next)
+        this.play = play
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        // Direkt nach dem Aufruf der AudioEngine: dann sind die Pruefungen der Methode schon bestanden.
+        if (owner == 'de/swfdtf/audio/AudioEngine' && name == (play ? 'play' : 'stop')) {
+            if (play) {
+                super.visitVarInsn(Opcodes.ALOAD, 1)
+            } else {
+                super.visitInsn(Opcodes.ACONST_NULL)
+            }
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', 'music',
+                    '(Ljava/lang/String;)V', false)
+        }
+    }
+
+    @Override
+    void visitMaxs(int maxStack, int maxLocals) {
+        super.visitMaxs(maxStack + 1, maxLocals)
     }
 }
 

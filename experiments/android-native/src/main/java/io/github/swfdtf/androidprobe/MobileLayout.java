@@ -7,6 +7,7 @@ import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.HBox;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.QuickMenuScreen;
+import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.UiNode;
 
@@ -37,8 +38,9 @@ final class MobileLayout {
     private int page;
     private boolean shown;
 
-    MobileLayout(MainMenuScreen menu, QuickMenuScreen quick, AdvDialogueScreen dialogue, StateStore state, float width,
+    MobileLayout(MainMenuScreen menu, ScreenManager screens, AdvDialogueScreen dialogue, StateStore state, float width,
             float height) {
+        QuickMenuScreen quick = (QuickMenuScreen) screens.getScreen(QuickMenuScreen.SCREEN_NAME);
         this.menu = menu;
         this.quick = quick;
         this.state = state;
