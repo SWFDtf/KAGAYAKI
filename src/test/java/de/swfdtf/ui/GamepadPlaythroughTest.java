@@ -46,9 +46,14 @@ class GamepadPlaythroughTest {
     private InputManager input;
 
     @BeforeEach
-    void boot() throws IOException {
-        Files.writeString(root.resolve("script.vjava"), SCRIPT);
-        EngineConfig config = EngineConfig.builder().engineMode(EngineMode.STANDALONE_GAME).projectDir(root)
+    void bootDefault() throws IOException {
+        boot(root, SCRIPT);
+    }
+
+    private void boot(Path project, String script) throws IOException {
+        Files.createDirectories(project);
+        Files.writeString(project.resolve("script.vjava"), script);
+        EngineConfig config = EngineConfig.builder().engineMode(EngineMode.STANDALONE_GAME).projectDir(project)
                 .headless(true).build();
         app = new EngineApplication(config, null, new GameRuntimeCoordinator(true));
         app.initialize();
@@ -101,6 +106,56 @@ class GamepadPlaythroughTest {
         assertEquals("eins", line(), "Schnellspeichern (RB) und -laden (LB)");
         press(GLFW.GLFW_GAMEPAD_BUTTON_START);
         assertTrue(visible(MainMenuScreen.SCREEN_NAME), "Start = Menü");
+    }
+
+    @Test
+    void inputPromptCanBeSubmittedWithThePad() throws IOException {
+        app.close();
+        boot(root.resolve("eingabe"),
+                "label start:\n    \"eins\"\n    input name \"Wer?\" default \"Ada\"\n    \"hallo [name]\"\n");
+        start();
+        finishTyping();
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        assertEquals(ScriptRuntime.Status.WAITING_INPUT, status());
+        for (int i = 0; i < 3 && status() == ScriptRuntime.Status.WAITING_INPUT; i++) {
+            press(GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        }
+        assertEquals("hallo Ada", line());
+    }
+
+    @Test
+    void viewSavesIntoARealSlotAndTheMainMenuLoadsIt() {
+        start();
+        press(GLFW.GLFW_GAMEPAD_BUTTON_BACK);
+        assertTrue(visible(SaveLoadScreen.SCREEN_NAME), "View = Speichern");
+        SaveLoadScreen saveLoad = (SaveLoadScreen) screens.getScreen(SaveLoadScreen.SCREEN_NAME);
+        pressUntilFocused(saveLoad.getVisibleCards().get(0).getActionButton());
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        press(GLFW.GLFW_GAMEPAD_BUTTON_B);
+        assertFalse(visible(SaveLoadScreen.SCREEN_NAME));
+        finishTyping();
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        assertEquals("zwei", line());
+        press(GLFW.GLFW_GAMEPAD_BUTTON_START);
+        MainMenuScreen menu = (MainMenuScreen) screens.getScreen(MainMenuScreen.SCREEN_NAME);
+        pressUntilFocused(menu.getLoadButton());
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        assertTrue(visible(SaveLoadScreen.SCREEN_NAME), "Laden aus dem Hauptmenü");
+        pressUntilFocused(saveLoad.getVisibleCards().get(0).getActionButton());
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        frames(5);
+        assertEquals("eins", line(), "Spielstand geladen");
+    }
+
+    private void pressUntilFocused(UiNode target) {
+        int[] directions = {GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN, GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT};
+        for (int direction : directions) {
+            for (int i = 0; i < 30 && screens.getFocusedNode() != target; i++) {
+                press(direction);
+            }
+        }
+        assertEquals(target, screens.getFocusedNode(), "per Steuerkreuz erreichbar");
     }
 
     @Test

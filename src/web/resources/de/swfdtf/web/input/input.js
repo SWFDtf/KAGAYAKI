@@ -11,13 +11,16 @@
   style.textContent = `
     html, body { overscroll-behavior: none; }
     body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    #app, #stage { touch-action: none; }
+    /* Nur eine überlange Auswahl darf scrollen; sonst nähme der Browser den Wisch nach oben weg. */
+    body, #app, #stage { touch-action: none; }
+    body.kg-scroll, body.kg-scroll #app { touch-action: pan-y; }
     body[data-input=pad] :focus { outline: 3px solid #0a84ff; }
     #pad-hint { display: none; position: fixed; z-index: 5; pointer-events: none; color: #a1a1a6; font-size: 14px;
       top: calc(env(safe-area-inset-top, 0px) + 64px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
     body[data-input=pad] #pad-hint { display: block; }
     .kg-overlay { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.92); display: flex;
-      flex-direction: column; gap: 12px; align-items: center; justify-content: center; box-sizing: border-box;
+      flex-direction: column; gap: 12px; align-items: center; justify-content: safe center; box-sizing: border-box; overflow-y: auto;
+      touch-action: pan-y;
       padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
         max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
     .kg-overlay button { min-width: 240px; flex: none; }
@@ -99,9 +102,17 @@
       const entry = (who ? who.textContent + ': ' : '') + (text ? text.textContent : '');
       if (entry && log[log.length - 1] !== entry) { log.push(entry); }
     }
+    fit();
     if (body.dataset.input === 'pad' && !overlay) { focusFirst(); }
   }
+  function fit() {
+    const tall = status() !== 'WAITING_DIALOGUE' && document.documentElement.scrollHeight > window.innerHeight + 1;
+    body.classList.toggle('kg-scroll', tall);
+  }
+  window.addEventListener('resize', fit);
   new MutationObserver(record).observe(app, { childList: true });
+  new MutationObserver(() => { log.length = 0; record(); })
+    .observe(body, { attributeFilter: ['data-loaded'] });
 
   // Fokus -----------------------------------------------------------------------------------------------------
   function focusables() {
@@ -210,6 +221,7 @@
   const cancel = () => { if (touch) { clearTimeout(touch.timer); touch = null; } };
 
   document.addEventListener('pointerdown', (event) => {
+    swallowUntil = 0;
     if (event.pointerType === 'mouse') { input('keyboard'); return; }
     input('touch');
     cancel();
@@ -234,6 +246,8 @@
       swallowUntil = Date.now() + 400;
       history();
     } else if (Math.hypot(dx, dy) <= 12) {
+      // Sonst träfe der nachgelieferte Klick desselben Tippens eine eben erschienene Auswahl.
+      swallowUntil = Date.now() + 400;
       advance();
     }
   });

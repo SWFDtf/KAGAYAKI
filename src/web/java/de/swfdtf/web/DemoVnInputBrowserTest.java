@@ -1,6 +1,9 @@
 package de.swfdtf.web;
 
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.BoundingBox;
 import de.swfdtf.web.harness.BrowserHarness;
 import de.swfdtf.web.harness.WebPages;
 import de.swfdtf.web.harness.WebTestServer;
@@ -68,6 +71,11 @@ class DemoVnInputBrowserTest {
                 assertNotEquals(first, second, engine);
                 assertTrue(page.innerText("#pad-hint").contains("[A] Weiter"), engine);
 
+                press(page, Y);
+                assertTrue(page.innerText(".kg-overlay[data-overlay=history]").contains(firstLine), engine);
+                press(page, B);
+                assertEquals(null, page.querySelector(".kg-overlay"), engine);
+
                 press(page, RB);
                 page.waitForSelector("body[data-saved='SAVED']");
                 press(page, A);
@@ -75,11 +83,6 @@ class DemoVnInputBrowserTest {
                 press(page, LB);
                 page.waitForSelector("body[data-loaded]");
                 assertEquals(second, page.innerText("#app"), engine + ": Laden");
-
-                press(page, Y);
-                assertTrue(page.innerText(".kg-overlay[data-overlay=history]").contains(firstLine), engine);
-                press(page, B);
-                assertEquals(null, page.querySelector(".kg-overlay"), engine);
 
                 press(page, START);
                 press(page, A);
@@ -129,20 +132,53 @@ class DemoVnInputBrowserTest {
                 assertTrue(back(page), engine);
                 assertFalse(back(page), engine);
 
-                // Der Knopf „Weiter“ schaltet genau einmal: Pointer-Ereignisse auf Knöpfen zählen nicht als Tippen.
-                page.evaluate("() => { window.clicks = 0;"
-                        + " document.getElementById('app').addEventListener('click', () => window.clicks++); }");
-                page.dispatchEvent("#app button", "pointerdown", java.util.Map.of("pointerType", "touch",
-                        "pointerId", 9, "isPrimary", true));
-                page.dispatchEvent("#app button", "pointerup", java.util.Map.of("pointerType", "touch",
-                        "pointerId", 9, "isPrimary", true));
-                assertEquals(second, page.innerText("#app"), engine + ": doppeltes Weiter");
-
                 assertTrue(page.getAttribute("meta[name=viewport]", "content").contains("viewport-fit=cover"));
                 engines.add(engine);
             });
         }
         assertEquals(List.of("chromium", "firefox", "webkit"), engines);
+    }
+
+    // Echtes Tippen: Der Browser liefert nach den Pointer-Ereignissen selbst einen Klick nach.
+    @Test
+    void realTapsAdvanceOnceAndNeverPickAChoice() throws IOException {
+        List<String> engines = new ArrayList<>();
+        try (WebTestServer server = new WebTestServer(WebPages.workDir("demo-vn"))) {
+            BrowserHarness.forEachEngine((engine, unused) -> {
+                try (BrowserContext context = unused.context().browser().newContext(
+                        new Browser.NewContextOptions().setHasTouch(true).setViewportSize(844, 390))) {
+                    Page page = context.newPage();
+                    BrowserHarness.mute(page);
+                    page.navigate(server.url("index.html"));
+                    page.waitForSelector("#app button");
+                    String first = page.innerText("#app");
+                    tap(page, "#app button");
+                    page.waitForSelector("#app button");
+                    String second = page.innerText("#app");
+                    assertNotEquals(first, second, engine + ": Knopf");
+                    // Mitte unten: dort erscheint später die unterste Option.
+                    for (int i = 0; i < 400 && !"WAITING_MENU".equals(page.getAttribute("body", "data-status")); i++) {
+                        if ("WAITING_INPUT".equals(page.getAttribute("body", "data-status"))) {
+                            tap(page, "#app button");
+                        } else {
+                            page.touchscreen().tap(422, 390 - 24 - 22);
+                        }
+                        page.waitForSelector("#app button");
+                    }
+                    page.waitForTimeout(300);
+                    assertEquals("WAITING_MENU", page.getAttribute("body", "data-status"), engine);
+                    assertEquals("none", page.evaluate("() => getComputedStyle(document.querySelector('#stage')"
+                            + " || document.body).touchAction"), engine);
+                    engines.add(engine);
+                }
+            });
+        }
+        assertEquals(List.of("chromium", "firefox", "webkit"), engines);
+    }
+
+    private static void tap(Page page, String selector) {
+        BoundingBox box = page.locator(selector).first().boundingBox();
+        page.touchscreen().tap(box.x + box.width / 2, box.y + box.height / 2);
     }
 
     private static void press(Page page, int button) {
