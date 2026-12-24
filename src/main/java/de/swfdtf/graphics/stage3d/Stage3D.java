@@ -175,12 +175,25 @@ public final class Stage3D {
     public record Sun(float dirX, float dirY, float dirZ, String colorHex, float strength, boolean shadows) {
     }
 
+    /** Achsenparalleler Kasten fuer die Debug-Ansicht.
+     *
+     * @param minX kleinstes X
+     * @param minY kleinstes Y
+     * @param minZ kleinstes Z
+     * @param maxX groesstes X
+     * @param maxY groesstes Y
+     * @param maxZ groesstes Z
+     */
+    public record DebugBox(float minX, float minY, float minZ, float maxX, float maxY, float maxZ) {
+    }
+
     /** Hoechstzahl wirksamer Punktlichter. */
     public static final int MAX_POINT_LIGHTS = 8;
 
     private final Map<String, Object3D> objects = new LinkedHashMap<>();
     private final Map<String, Instance> instances = new LinkedHashMap<>();
     private final Map<String, PointLight> lights = new LinkedHashMap<>();
+    private List<DebugBox> debugBoxes = List.of();
     private final Vector3f cameraPosition = new Vector3f(0, 1.7f, 5);
     private float cameraYaw;
     private float cameraPitch;
@@ -501,5 +514,23 @@ public final class Stage3D {
      */
     public long revision() {
         return revision;
+    }
+
+    /**
+     * Kollisionskaesten, die der Renderer als Linien zeigt; leer ohne Debug-Ansicht. Nicht Teil des Spielstands.
+     *
+     * @return Kaesten
+     */
+    public List<DebugBox> debugBoxes() {
+        return debugBoxes;
+    }
+
+    /**
+     * Setzt die angezeigten Kollisionskaesten.
+     *
+     * @param boxes Kaesten
+     */
+    public void setDebugBoxes(List<DebugBox> boxes) {
+        debugBoxes = List.copyOf(boxes);
     }
 }
