@@ -2,7 +2,7 @@ package io.github.swfdtf.androidprobe;
 
 import java.util.List;
 
-/** Was die Darstellung braucht: ein Schnappschuss der Buehne und drei Eingaben. Nur vom GL-Thread aufrufen. */
+/** Was die Darstellung braucht: ein Schnappschuss der Buehne und die Eingaben. Nur vom GL-Thread aufrufen. */
 public interface Game {
 
     /** {@return der aktuelle Bildinhalt} */
@@ -24,6 +24,18 @@ public interface Game {
      * @param index Index aus {@link Option#index()}
      */
     void choose(int index);
+
+    /**
+     * Beantwortet die offene Texteingabe.
+     *
+     * @param text Eingabe
+     */
+    default void submit(String text) {
+    }
+
+    /** Menueknopf oder Zurueck-Taste: Pausenmenue auf oder zu. */
+    default void toggleMenu() {
+    }
 
     /**
      * Ein Bild in der logischen Flaeche 1920x1080 (Ursprung oben links).
@@ -53,6 +65,16 @@ public interface Game {
     }
 
     /**
+     * Offene Texteingabe.
+     *
+     * @param prompt    Frage
+     * @param value     Vorgabe
+     * @param maxLength Hoechstlaenge, {@code <= 0} = beliebig
+     */
+    record Input(String prompt, String value, int maxLength) {
+    }
+
+    /**
      * Bildinhalt.
      *
      * @param background Pfad des Hintergrunds oder {@code null}
@@ -62,8 +84,10 @@ public interface Game {
      * @param text       Text des Textkastens, leer = kein Kasten
      * @param nvl        Text darf fast den ganzen Schirm fuellen
      * @param options    Menue, leer = keines
+     * @param input      offene Texteingabe oder {@code null}
+     * @param menuButton Knopf fuer das Pausenmenue zeigen
      */
     record View(String background, List<Sprite> sprites, String speaker, int color, String text, boolean nvl,
-                List<Option> options) {
+                List<Option> options, Input input, boolean menuButton) {
     }
 }

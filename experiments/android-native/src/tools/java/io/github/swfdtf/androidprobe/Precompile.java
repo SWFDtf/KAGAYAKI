@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 /** Desktop-Vorstufe des Probebaus: Bloecke kompilieren, Assets und Referenzprotokoll erzeugen. */
 public final class Precompile {
 
-    private static final int REFERENCE_STEPS = 60;
+    private static final int MAX_STEPS = 2000;
 
     private Precompile() {
     }
@@ -88,11 +88,12 @@ public final class Precompile {
                     .toList());
         }
 
-        ScriptDriver driver = new ScriptDriver(copy, pkg);
+        ScriptDriver driver = new ScriptDriver(copy, pkg, null);
         List<String> transcript = new ArrayList<>();
-        for (int i = 0; i < REFERENCE_STEPS; i++) {
-            transcript.add(driver.line().replace('\n', ' '));
+        transcript.add(driver.line().replace('\n', ' '));
+        for (int i = 0; i < MAX_STEPS && !driver.ended(); i++) {
             driver.step();
+            transcript.add(driver.line().replace('\n', ' '));
         }
         Files.write(out.resolve("reference.txt"), transcript, StandardCharsets.UTF_8);
     }

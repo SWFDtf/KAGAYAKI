@@ -24,6 +24,9 @@ public final class ScriptGame implements Game {
 
     private final ScriptDriver driver;
     private String error;
+    private String lastSpeaker;
+    private int lastColor = Color.WHITE;
+    private String lastText = "";
 
     /**
      * @param driver gestartetes Skript
@@ -36,7 +39,11 @@ public final class ScriptGame implements Game {
     @Override
     public void update(double dt) {
         guard(() -> {
+            boolean pausing = driver.runtime().getStatus() == ScriptRuntime.Status.PAUSING;
             driver.session().update(dt);
+            if (pausing && driver.runtime().getStatus() != ScriptRuntime.Status.PAUSING) {
+                log();
+            }
             SceneController scene = driver.session().getSceneController();
             scene.updateMotion(dt, ObjectMotionController.MotionInput.NONE);
             for (SpriteNode sprite : scene.getActiveSprites().values()) {
@@ -66,6 +73,30 @@ public final class ScriptGame implements Game {
         });
     }
 
+    @Override
+    public void submit(String text) {
+        guard(() -> {
+            if (driver.runtime().getStatus() == ScriptRuntime.Status.WAITING_INPUT) {
+                driver.session().submitInput(text);
+                log();
+            }
+        });
+    }
+
+    /**
+     * Spielt ohne Tippen weiter, mit denselben Schritten wie die Desktop-Referenz.
+     *
+     * @param steps hoechste Schrittzahl
+     */
+    public void autoplay(int steps) {
+        for (int i = 0; i < steps && error == null && !driver.ended(); i++) {
+            guard(() -> {
+                driver.step();
+                log();
+            });
+        }
+    }
+
     private void log() {
         Log.i(TAG, "LINE " + driver.line().replace('\n', ' '));
     }
@@ -91,7 +122,7 @@ public final class ScriptGame implements Game {
                 Log.e(TAG, "Bildaufbau fehlgeschlagen", t);
                 error = t.toString();
             }
-            return new View(null, new ArrayList<>(), null, Color.WHITE, error, true, new ArrayList<>());
+            return new View(null, new ArrayList<>(), null, Color.WHITE, error, true, new ArrayList<>(), null, false);
         }
     }
 
@@ -114,6 +145,7 @@ public final class ScriptGame implements Game {
         String text = "";
         boolean nvl = false;
         List<Option> options = new ArrayList<>();
+        Input input = null;
         ScriptRuntime.Status status = runtime.getStatus();
         if (error != null) {
             text = error;
@@ -128,6 +160,14 @@ public final class ScriptGame implements Game {
                 color = parseColor(dialogue.speakerColorHex());
                 text = plain(dialogue.interpolatedText());
             }
+            lastSpeaker = speaker;
+            lastColor = color;
+            lastText = text;
+        } else if (status == ScriptRuntime.Status.PAUSING && !"hide".equals(runtime.getWindowAction())) {
+            // Wie am Desktop bleibt der letzte Text waehrend einer Pause stehen.
+            speaker = lastSpeaker;
+            color = lastColor;
+            text = lastText;
         } else if (status == ScriptRuntime.Status.WAITING_MENU) {
             ScriptRuntime.MenuPrompt menu = runtime.getActiveMenu();
             text = menu.caption() == null ? "" : plain(menu.caption());
@@ -137,12 +177,13 @@ public final class ScriptGame implements Game {
                 }
             }
         } else if (status == ScriptRuntime.Status.WAITING_INPUT) {
-            ScriptRuntime.InputPrompt input = runtime.getActiveInput();
-            text = plain(input.prompt()) + "\n[Tippen uebernimmt: " + input.defaultValue() + "]";
+            ScriptRuntime.InputPrompt prompt = runtime.getActiveInput();
+            input = new Input(plain(prompt.prompt()), prompt.defaultValue(), prompt.maxLength());
+            text = input.prompt() + "\n[Tippen zum Eingeben]";
         } else if (status == ScriptRuntime.Status.ENDED) {
             text = "Ende.";
         }
-        return new View(background, sprites, speaker, color, text, nvl, options);
+        return new View(background, sprites, speaker, color, text, nvl, options, input, false);
     }
 
     private static void add(List<Sprite> sprites, SpriteNode node) {

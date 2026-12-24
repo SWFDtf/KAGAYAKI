@@ -291,7 +291,7 @@ public class RevertableMap<K, V> extends AbstractMap<K, V> implements Revertable
         Object clonedSnapshot = cloneValueInternal(captured, visited);
         try {
             Constructor<?> ctor = revertable.getClass().getDeclaredConstructor();
-            ctor.trySetAccessible();
+            ReflectionAccess.tryOpen(ctor);
             @SuppressWarnings("unchecked")
             Revertable<Object> copy = (Revertable<Object>) ctor.newInstance();
             visited.put(revertable, copy);

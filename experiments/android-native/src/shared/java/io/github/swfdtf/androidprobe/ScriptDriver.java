@@ -7,9 +7,12 @@ import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.state.SaveValueCodec;
+import de.swfdtf.state.StateStore;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /** Fuehrt ein vJava-Projekt Schritt fuer Schritt aus; identisch auf JDK und ART. */
@@ -23,9 +26,11 @@ public final class ScriptDriver {
      *
      * @param project Projektverzeichnis
      * @param blocks  vorkompilierte Java-Bloecke
+     * @param audio   Tonausgabe oder {@code null}
      * @throws IOException wenn Projekt oder Zustand nicht gelesen werden koennen
      */
-    public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks) throws IOException {
+    public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks,
+            ScriptRuntime.AudioBridge audio) throws IOException {
         ast = ProjectScanner.scan(project);
         EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(project).headless(true).build());
         if (ast.descriptor() != null) {
@@ -33,6 +38,7 @@ public final class ScriptDriver {
         }
         session = new ScriptSession(ast, api);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
+        session.getRuntime().setAudioBridge(audio);
         session.start();
     }
 
@@ -65,6 +71,19 @@ public final class ScriptDriver {
             case WAITING_INPUT -> "[Eingabe] " + runtime.getActiveInput().prompt();
             default -> "[" + runtime.getStatus() + "]";
         };
+    }
+
+    /** {@return ob das Skript zu Ende ist} */
+    public boolean ended() {
+        return session.getRuntime().getStatus() == ScriptRuntime.Status.ENDED;
+    }
+
+    /** {@return alle Zustandsvariablen als JSON, sortiert, zum Vergleich vor und nach dem Laden} */
+    public List<String> state() {
+        StateStore store = session.getStateStore();
+        return store.keys().stream().sorted()
+                .map(key -> key + "=" + SaveValueCodec.encode(store.get(key)))
+                .collect(Collectors.toList());
     }
 
     /** Ein Tipp: weiter, erste waehlbare Menueoption, Vorgabe-Eingabe oder Pause ueberspringen. */

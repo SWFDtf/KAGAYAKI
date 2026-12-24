@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import javax.microedition.khronos.egl.EGLConfig;
@@ -37,6 +38,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private static final float TEXT_SIZE = 44f;
     private static final int NOTHING = -2;
     private static final int ADVANCE = -1;
+    private static final int MENU = -3;
 
     private static final String VERTEX = """
             #version 300 es
@@ -65,6 +67,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private final Supplier<Game> loader;
+    private final Consumer<Game.Input> keyboard;
     private final File project;
     private final FloatBuffer quad = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer()
             .put(new float[] {0, 0, 1, 0, 0, 1, 1, 1});
@@ -89,10 +92,12 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
 
     /**
      * @param loader  laedt das Spiel; laeuft einmal im GL-Thread nach dem ersten Bild
-     * @param project Projektverzeichnis mit den Bildern
+     * @param project  Projektverzeichnis mit den Bildern
+     * @param keyboard oeffnet den Eingabedialog; wird im GL-Thread aufgerufen
      */
-    public GameRenderer(Supplier<Game> loader, File project) {
+    public GameRenderer(Supplier<Game> loader, File project, Consumer<Game.Input> keyboard) {
         this.loader = loader;
+        this.keyboard = keyboard;
         this.project = project;
     }
 
@@ -168,7 +173,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             }
             view = game.view();
         } else {
-            view = new Game.View(null, List.of(), null, Color.WHITE, failure, true, List.of());
+            view = new Game.View(null, List.of(), null, Color.WHITE, failure, true, List.of(), null, false);
         }
 
         GLES30.glEnable(GLES30.GL_BLEND);
@@ -278,7 +283,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
 
     /** Baut Textkasten und Menue nur neu, wenn sich Inhalt oder Flaeche geaendert haben. */
     private void layoutWidgets() {
-        Object key = List.of(String.valueOf(view.speaker()), view.color(), view.text(), view.nvl(), view.options());
+        Object key = List.of(String.valueOf(view.speaker()), view.color(), view.text(), view.nvl(), view.options(),
+                view.menuButton());
         if (key.equals(widgetKey)) {
             return;
         }
@@ -296,6 +302,13 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float gap = size * 0.4f;
         int boxWidth = Math.round(safe.width() - 2 * gap);
         float bottom = safe.bottom - gap;
+        Widget button = null;
+        if (view.menuButton()) {
+            int side = Math.round(size * 2.2f);
+            Bitmap bitmap = TextPanel.render(null, 0, "\u2261", Color.WHITE, side, side, size, true);
+            button = new Widget(bitmap, new RectF(safe.right - gap - side, safe.top + gap, safe.right - gap,
+                    safe.top + gap + bitmap.getHeight()), MENU);
+        }
         if (!view.text().isEmpty()) {
             float share = view.nvl() ? 0.9f : view.options().isEmpty() ? 0.45f : 0.25f;
             Bitmap box = TextPanel.render(view.speaker(), view.color(), view.text(), Color.WHITE, boxWidth,
@@ -307,6 +320,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         }
         int count = view.options().size();
         if (count == 0) {
+            add(button);
             return;
         }
         // Menue: zentrierte Zeilen im freien Platz ueber dem Textkasten.
@@ -330,9 +344,22 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
                     option.enabled() ? option.index() : NOTHING));
             top += row.getHeight() + gap;
         }
+        add(button);
+    }
+
+    /** Der Menueknopf kommt zuletzt, damit er ueber einem langen Textkasten liegt. */
+    private void add(Widget widget) {
+        if (widget != null) {
+            widgets.add(widget);
+        }
     }
 
     private int target(float x, float y) {
+        for (Widget widget : widgets) {
+            if (widget.target() == MENU && widget.bounds().contains(x, y)) {
+                return MENU;
+            }
+        }
         boolean menu = view != null && !view.options().isEmpty();
         if (!menu) {
             return ADVANCE;
@@ -343,6 +370,30 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             }
         }
         return NOTHING;
+    }
+
+    /** Bis zum naechsten Bild darf derselbe Zustand nicht noch einmal getroffen werden. */
+    private void refresh() {
+        view = game.view();
+        layoutWidgets();
+    }
+
+    /**
+     * @param text Antwort aus dem Eingabedialog
+     */
+    public void submit(String text) {
+        if (game != null) {
+            game.submit(text);
+            refresh();
+        }
+    }
+
+    /** Zurueck-Taste. */
+    public void toggleMenu() {
+        if (game != null) {
+            game.toggleMenu();
+            refresh();
+        }
     }
 
     /**
@@ -360,14 +411,16 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         } else if (action == MotionEvent.ACTION_UP) {
             int released = target(x, y);
             if (game != null && released == pressed && released != NOTHING) {
-                if (released == ADVANCE) {
+                if (released == MENU) {
+                    game.toggleMenu();
+                } else if (released == ADVANCE && view.input() != null) {
+                    keyboard.accept(view.input());
+                } else if (released == ADVANCE) {
                     game.advance();
                 } else {
                     game.choose(released);
                 }
-                // Bis zum naechsten Bild darf derselbe Zustand nicht noch einmal getroffen werden.
-                view = game.view();
-                layoutWidgets();
+                refresh();
             }
             pressed = NOTHING;
         }

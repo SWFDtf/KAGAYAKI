@@ -1,6 +1,7 @@
 package de.swfdtf.core;
 
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -112,7 +113,7 @@ public record EngineConfig(
     public EngineConfig {
         Objects.requireNonNull(engineMode, "engineMode must not be null");
         renderModeName = normalizeRenderMode(renderModeName);
-        projectDir = (projectDir != null ? projectDir : Path.of(".")).normalize();
+        projectDir = (projectDir != null ? projectDir : Paths.get(".")).normalize();
         if (logicalWidth <= 0) {
             throw new IllegalArgumentException("logicalWidth must be positive, got: " + logicalWidth);
         }
@@ -183,7 +184,7 @@ public record EngineConfig(
                 case "--standalone" -> {
                     builder.engineMode(EngineMode.STANDALONE_GAME);
                     if (i + 1 < args.length && args[i + 1] != null && !args[i + 1].startsWith("-")) {
-                        builder.projectDir(Path.of(args[++i]));
+                        builder.projectDir(Paths.get(args[++i]));
                         projectExplicitlySet = true;
                     }
                 }
@@ -194,7 +195,7 @@ public record EngineConfig(
                 case "--smoke-test" -> builder.smokeTest(true);
                 case "--headless" -> builder.headless(true);
                 case "--project" -> {
-                    builder.projectDir(Path.of(requireNextValue(args, i++, "--project")));
+                    builder.projectDir(Paths.get(requireNextValue(args, i++, "--project")));
                     projectExplicitlySet = true;
                 }
                 case "--mode", "--render-mode" ->
@@ -211,7 +212,7 @@ public record EngineConfig(
                     builder.startLabel(requireNextValue(args, i++, "--start-label"));
                 default -> {
                     if (arg.startsWith("--project=")) {
-                        builder.projectDir(Path.of(arg.substring("--project=".length())));
+                        builder.projectDir(Paths.get(arg.substring("--project=".length())));
                         projectExplicitlySet = true;
                     } else if (arg.startsWith("--mode=")) {
                         builder.renderModeName(arg.substring("--mode=".length()));
@@ -232,7 +233,7 @@ public record EngineConfig(
                     } else if (arg.startsWith("--start-label=")) {
                         builder.startLabel(arg.substring("--start-label=".length()));
                     } else if (!arg.startsWith("-") && !projectExplicitlySet) {
-                        builder.projectDir(Path.of(arg));
+                        builder.projectDir(Paths.get(arg));
                         projectExplicitlySet = true;
                     } else {
                         throw new IllegalArgumentException("Unknown CLI argument: " + arg);
@@ -307,7 +308,7 @@ public record EngineConfig(
 
         private EngineMode engineMode = EngineMode.STANDALONE_GAME;
         private String renderModeName = "2D";
-        private Path projectDir = Path.of(".");
+        private Path projectDir = Paths.get(".");
         private int logicalWidth = DEFAULT_LOGICAL_WIDTH;
         private int logicalHeight = DEFAULT_LOGICAL_HEIGHT;
         private boolean vsync = true;

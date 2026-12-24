@@ -2,8 +2,10 @@ package de.swfdtf.parser;
 
 import de.swfdtf.core.KagayakiException;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Exception thrown when compiling embedded {@code @->{ ... }<<} Java blocks fails.
@@ -166,7 +168,7 @@ public class VJavaCompileException extends KagayakiException {
         this.diagnostics = diagnostics != null ? List.copyOf(diagnostics) : List.of();
         this.diagnosticMessages = this.diagnostics.stream()
                 .map(CompileDiagnostic::message)
-                .toList();
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
         this.generatedSource = generatedSource != null ? generatedSource : "";
     }
 
@@ -235,7 +237,7 @@ public class VJavaCompileException extends KagayakiException {
         }
         return messages.stream()
                 .map(msg -> new CompileDiagnostic(blockId, sourceFile, lineNumber, -1L, "ERROR", msg))
-                .toList();
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
     }
 
     private static String buildDefaultMessage(

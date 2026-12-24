@@ -20,6 +20,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `PersistentAccess` | `interface` | Vertrag für globale, spielstandübergreifende Persistenz (`persistent`) für Variablen, gelesene Zeilen-IDs sowie freigeschaltete CGs, Musik-Tracks, Endings und Achievements. |
 | `SimpleStateStore` | `class` | Thread-sichere In-Memory-Implementierung von `StateStore` (`LinkedHashMap` + `rollbackBlocked`-Flag) für leichtgewichtige M3-Laufzeiten und Unit-Tests. |
 | `SimplePersistentAccess` | `class` | Thread-sichere In-Memory-Implementierung von `PersistentAccess` (`LinkedHashMap` + `LinkedHashSet`s) für leichtgewichtige M3-Laufzeiten und Unit-Tests. |
+| `ReflectionAccess` | `final class` | Reflexionszugriff auf JDK und Android (ART): `tryOpen` (auf dem JDK `trySetAccessible`, auf ART ohne Module, nicht öffentliche Mitglieder von Plattformklassen bleiben gesperrt), `isRecord` auch für von D8 umgeschriebene Records. |
 | `Revertable<S>` | `interface` | Generischer Vertrag für deterministische Snapshot-Erfassung (`captureState`) und -Wiederherstellung (`restoreState`). |
 | `RevertableMap<K, V>` | `class` | `LinkedHashMap`-basierte `Revertable<Map<K, V>>`-Map mit zyklus- und tiefensicherem Cloning (`cloneValue`, `deepEquals`) für Container, Arrays, `Transform2D`, `Serializable` und Referenz-Erhalt für nicht-serialisierbare POJOs. |
 | `RevertableList<E>` | `class` | `ArrayList`-basierte `Revertable<List<E>>`-Liste mit tiefensicherer Snapshot-Kopie und `modCount`-Pflege. |

@@ -2,16 +2,22 @@ package io.github.swfdtf.androidprobe;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Rect;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputFilter;
+import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.window.OnBackInvokedDispatcher;
 
 import de.swfdtf.parser.JavaBlockCompiler;
 
@@ -35,9 +41,13 @@ import java.util.Set;
 /** Fenster, Touch und Lebenszyklus; Spiel und Darstellung liegen im GL-Thread ({@link GameRenderer}). */
 public final class MainActivity extends Activity {
 
+    private static final String TAG = "Probe";
+
     private GLSurfaceView surface;
     private GameRenderer renderer;
     private File project;
+    private AndroidAudio audio;
+    private AlertDialog dialog;
 
     @Override
     @SuppressLint("ClickableViewAccessibility")
@@ -51,7 +61,8 @@ public final class MainActivity extends Activity {
 
         System.setProperty("user.home", getFilesDir().getAbsolutePath());
         project = new File(getFilesDir(), "project");
-        renderer = new GameRenderer(this::load, project);
+        audio = new AndroidAudio(project);
+        renderer = new GameRenderer(this::load, project, this::askText);
         surface = new GLSurfaceView(this);
         surface.setEGLContextClientVersion(3);
         surface.setRenderer(renderer);
@@ -69,6 +80,27 @@ public final class MainActivity extends Activity {
         });
         setContentView(surface);
         hideSystemBars();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+        }
+    }
+
+    private void back() {
+        surface.queueEvent(renderer::toggleMenu);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    @SuppressLint("GestureBackNavigation")
+    public void onBackPressed() {
+        back();
+    }
+
+    @Override
+    protected void onDestroy() {
+        audio.stopAll();
+        super.onDestroy();
     }
 
     @SuppressWarnings("deprecation")
@@ -123,19 +155,79 @@ public final class MainActivity extends Activity {
             if (getIntent().getBooleanExtra("testszene", false)) {
                 return new TestGame();
             }
-            ScriptDriver driver = new ScriptDriver(project.toPath(), readBlocks());
+            ScriptDriver driver = newDriver();
             ScriptGame game = new ScriptGame(driver);
-            for (int i = getIntent().getIntExtra("autoplay", 0); i > 0; i--) {
-                game.advance();
+            // --ez load true: zuerst den Schnellspielstand laden; --ez save true: nach autoplay speichern.
+            if (getIntent().getBooleanExtra("load", false)) {
+                driver.session().quickLoad();
+                logState("LOADED", driver);
             }
+            game.autoplay(getIntent().getIntExtra("autoplay", 0));
+            if (getIntent().getBooleanExtra("save", false)) {
+                driver.session().quickSave();
+                logState("SAVED", driver);
+            }
+            Log.i(TAG, "DONE ended=" + driver.ended());
             if (getIntent().getBooleanExtra("probe", false)) {
                 List<String> classes = assetLines("classes.txt");
                 new Thread(() -> EngineProbe.run(classes, driver), "probe").start();
             }
-            return game;
+            return new PauseMenu(game, driver, () -> {
+                try {
+                    ScriptDriver fresh = newDriver();
+                    return new PauseMenu.Run(new ScriptGame(fresh), fresh);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }, audio, () -> runOnUiThread(this::finish));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private ScriptDriver newDriver() throws IOException {
+        audio.stopAll();
+        return new ScriptDriver(project.toPath(), readBlocks(), audio);
+    }
+
+    private static void logState(String tag, ScriptDriver driver) {
+        for (String entry : driver.state()) {
+            Log.i(TAG, tag + " " + entry);
+        }
+    }
+
+    /** Aus dem GL-Thread: Tastatur fuer {@code input} oeffnen. */
+    private void askText(Game.Input input) {
+        runOnUiThread(() -> {
+            if (dialog != null && dialog.isShowing()) {
+                return;
+            }
+            EditText field = new EditText(this);
+            field.setSingleLine();
+            field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            field.setText(input.value());
+            if (input.maxLength() > 0) {
+                field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(input.maxLength())});
+            }
+            field.selectAll();
+            Runnable send = () -> {
+                String text = field.getText().toString();
+                surface.queueEvent(() -> renderer.submit(text));
+                dialog.dismiss();
+            };
+            dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(input.prompt()).setView(field)
+                    .setPositiveButton(android.R.string.ok, (d, which) -> send.run())
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create();
+            field.setOnEditorActionListener((v, action, event) -> {
+                send.run();
+                return true;
+            });
+            dialog.setOnDismissListener(d -> hideSystemBars());
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            dialog.show();
+            field.requestFocus();
+        });
     }
 
     private JavaBlockCompiler.CompiledBytecodePackage readBlocks() throws IOException {
@@ -174,11 +266,13 @@ public final class MainActivity extends Activity {
         super.onResume();
         surface.queueEvent(renderer::resumeClock);
         surface.onResume();
+        audio.setBackground(false);
     }
 
     @Override
     protected void onPause() {
         surface.onPause();
+        audio.setBackground(true);
         super.onPause();
     }
 }

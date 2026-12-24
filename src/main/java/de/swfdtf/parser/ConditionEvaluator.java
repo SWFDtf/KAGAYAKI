@@ -92,7 +92,11 @@ public final class ConditionEvaluator {
             "javax.script.",
             "sun.misc.",
             "jdk.internal.",
-            "java.nio.file."
+            "java.nio.file.",
+            "dalvik.",
+            "libcore.",
+            "android.",
+            "com.android."
     );
 
     /**
@@ -1147,7 +1151,7 @@ public final class ConditionEvaluator {
         }
         if (clazz == Class.class
                 || ClassLoader.class.isAssignableFrom(clazz)
-                || Module.class.isAssignableFrom(clazz)
+                || "java.lang.Module".equals(clazz.getName())
                 || Runtime.class.isAssignableFrom(clazz)
                 || System.class.isAssignableFrom(clazz)
                 || ProcessBuilder.class.isAssignableFrom(clazz)

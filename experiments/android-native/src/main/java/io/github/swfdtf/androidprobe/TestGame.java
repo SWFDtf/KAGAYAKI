@@ -51,7 +51,7 @@ public final class TestGame implements Game {
             text = "Gewählt wurde Option " + (chosen + 1) + ". (Tippen: zurück)";
         }
         return new View("assets/images/bg/bg_wald.png", sprites, "Erzählerin", Color.rgb(210, 168, 255), text,
-                false, options);
+                false, options, null, false);
     }
 
     private static Sprite sprite(String asset, float xalign) {

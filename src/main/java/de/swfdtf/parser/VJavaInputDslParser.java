@@ -362,7 +362,7 @@ public final class VJavaInputDslParser {
                             .consumesInput(setDecl.consumesInput())
                             .blocking(setDecl.blocking());
                     for (ActionBindingDecl action : setDecl.actions()) {
-                        builder.bind(action.actionName(), action.controls().toArray(String[]::new));
+                        builder.bind(action.actionName(), action.controls().toArray(new String[0]));
                     }
                     sets.putIfAbsent(setDecl.name(), builder.build());
                 } else {
@@ -372,7 +372,7 @@ public final class VJavaInputDslParser {
                                 .priority(setDecl.priority())
                                 .consumesInput(setDecl.consumesInput());
                         for (ActionBindingDecl action : setDecl.actions()) {
-                            builder.bind(action.actionName(), action.controls().toArray(String[]::new));
+                            builder.bind(action.actionName(), action.controls().toArray(new String[0]));
                         }
                         layers.putIfAbsent(setDecl.name(), builder.build());
                     }
