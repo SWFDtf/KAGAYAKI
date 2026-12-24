@@ -1,0 +1,67 @@
+// Probebau: native Android-App mit unveraenderter Engine (ohne LWJGL). Kein Teil des Hauptbuilds.
+// Vorher im Repo-Stamm `gradlew jar`, dann `gradlew -p experiments/android-native assembleDebug`.
+plugins {
+    id 'com.android.application' version '9.5.3'
+}
+
+def repo = file('../..')
+def engineJar = new File(repo, 'build/libs/KAGAYAKI-1.0.0.jar')
+def demo = new File(repo, 'demo/project')
+def gen = layout.buildDirectory.dir('gen').get().asFile
+def engineLibs = ['com.google.code.gson:gson:2.11.0', 'org.joml:joml:1.10.8']
+
+configurations {
+    desktop
+}
+
+dependencies {
+    implementation files(engineJar)
+    engineLibs.each { implementation it }
+    implementation files("$gen/blocks.jar")
+    desktop files(engineJar)
+    engineLibs.each { desktop it }
+    // Nur fuer die JVM-Vorstufe: deren Verifier braucht die LWJGL-Typen; in die App kommt LWJGL nicht.
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-stb'].each { desktop "org.lwjgl:$it:3.3.6" }
+}
+
+// Desktop-Vorstufe: kompiliert die @->{}<<-Bloecke auf dem JDK und schreibt die Referenz-Dialogfolge.
+def toolClasses = layout.buildDirectory.dir('toolClasses')
+def compileTools = tasks.register('compileTools', JavaCompile) {
+    source = files('src/tools/java', 'src/shared/java').asFileTree
+    classpath = configurations.desktop
+    destinationDirectory = toolClasses
+    options.release = 21
+}
+def precompile = tasks.register('precompile', JavaExec) {
+    dependsOn compileTools
+    classpath = files(toolClasses) + configurations.desktop
+    mainClass = 'io.github.swfdtf.androidprobe.Precompile'
+    args demo.absolutePath, gen.absolutePath, engineJar.absolutePath
+    inputs.dir demo
+    inputs.file engineJar
+    outputs.dir gen
+}
+tasks.named('preBuild') { dependsOn precompile }
+
+android {
+    namespace = 'io.github.swfdtf.androidprobe'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+    defaultConfig {
+        applicationId = 'io.github.swfdtf.androidprobe'
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1'
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+    sourceSets {
+        main {
+            java.directories.add('src/shared/java')
+            assets.directories.add("$gen/assets")
+        }
+    }
+}
