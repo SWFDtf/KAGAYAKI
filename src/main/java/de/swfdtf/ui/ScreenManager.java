@@ -24,6 +24,8 @@ import java.util.function.Consumer;
  */
 public final class ScreenManager {
 
+    private int reservedKey = -1;
+
     /** Internal non-modal overlay screen name used for delayed hover tooltips. */
     public static final String TOOLTIP_OVERLAY_NAME = "_tooltip_overlay";
     private static final double TOOLTIP_HOVER_DELAY_SECONDS = 0.4;
@@ -569,6 +571,16 @@ public final class ScreenManager {
     }
 
     /**
+     * Reserviert eine Taste für eine Eingabehilfe (Switch-Scanning, {@code #1881}): sie erreicht weder
+     * Screen-Belegungen noch Widgets.
+     *
+     * @param key GLFW-Tastencode oder {@code -1}
+     */
+    public void setReservedKey(int key) {
+        this.reservedKey = key;
+    }
+
+    /**
      * Executes {@code routeInput}.
      *
      * @param input the input argument
@@ -629,7 +641,7 @@ public final class ScreenManager {
             boolean down = input.isKeyDown(key);
             boolean justPressed = down && !previousTrackedKeys[key];
             previousTrackedKeys[key] = down;
-            if (justPressed) {
+            if (justPressed && key != reservedKey) {
                 dispatchKeyPressed(key, mods);
             }
         }

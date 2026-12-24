@@ -296,6 +296,10 @@ public final class FlexLayoutSolver {
         private Align alignSelf = Align.AUTO;
         private DoubleUnaryOperator crossForMain;
 
+        float[] margins() {
+            return new float[]{marginLeft, marginTop, marginRight, marginBottom};
+        }
+
         /** Erzeugt einen Stil mit CSS-Initialwerten ({@code flex: 0 1 auto}). */
         public ItemStyle() {
         }
