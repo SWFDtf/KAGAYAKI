@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Central font registry and {@link FontAtlas} cache for KAGAYAKI.
@@ -53,6 +54,8 @@ public final class FontManager implements AutoCloseable {
 
     private record AtlasKey(String fontKey, int pixelSize) {
     }
+
+    private static final AtomicInteger ATLAS_GENERATION = new AtomicInteger();
 
     private final Map<String, byte[]> registeredFontBytes = new HashMap<>();
     private final Map<AtlasKey, FontAtlas> atlasCache = new HashMap<>();
@@ -263,8 +266,25 @@ public final class FontManager implements AutoCloseable {
         if (!Float.isFinite(globalTextScale) || globalTextScale <= 0.0f) {
             throw new IllegalArgumentException("globalTextScale must be finite and > 0, got " + globalTextScale);
         }
-        this.globalTextScale = Math.clamp(globalTextScale, MIN_TEXT_SCALE, MAX_TEXT_SCALE);
+        // Raster in 5-%-Schritten: ein gezogener Regler backt sonst für jeden Zwischenwert neue Atlanten.
+        float scale = Math.clamp(Math.round(globalTextScale * 20.0f) / 20.0f, MIN_TEXT_SCALE, MAX_TEXT_SCALE);
+        if (scale != this.globalTextScale) {
+            this.globalTextScale = scale;
+            // Atlanten der alten Größe freigeben; gemerkte Layouts verfallen über atlasGeneration().
+            atlasCache.values().forEach(FontAtlas::dispose);
+            atlasCache.clear();
+            ATLAS_GENERATION.incrementAndGet();
+        }
         return this;
+    }
+
+    /**
+     * Zähler, der steigt, sobald Atlanten verworfen werden. Wer ein Layout aufbewahrt, baut es dann neu.
+     *
+     * @return aktueller Stand
+     */
+    public static int atlasGeneration() {
+        return ATLAS_GENERATION.get();
     }
 
     /**
@@ -594,6 +614,7 @@ public final class FontManager implements AutoCloseable {
         atlasCache.entrySet().removeIf(entry -> {
             if (entry.getKey().fontKey().equals(fontKey)) {
                 entry.getValue().dispose();
+                ATLAS_GENERATION.incrementAndGet();
                 return true;
             }
             return false;

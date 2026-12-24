@@ -49,7 +49,7 @@ final class UiRenderSupport {
 
     /** Zähler, an dem Widgets veraltete Textlayouts erkennen. */
     static int typographyEpoch() {
-        return typographyEpoch;
+        return typographyEpoch + FontManager.atlasGeneration();
     }
 
     /** Größe eines Labels unter den aktuellen Metriken. */
