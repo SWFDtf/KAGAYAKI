@@ -19,6 +19,9 @@ import java.util.regex.Pattern;
  */
 public final class TextTagParser {
 
+    private static final java.util.regex.Pattern RUBY_COLON =
+            java.util.regex.Pattern.compile("(?<!\\{)\\{ruby:([^{}|]*)\\|([^{}]*)\\}");
+
     /**
      * Unicode Object Replacement Character inserted into {@link ParsedRichText#plainText()} at the
      * character position of each {@code {image=...}} inline image span.
@@ -505,7 +508,9 @@ public final class TextTagParser {
             return new ParsedRichText("", List.of(), List.of(), 0, false);
         }
 
-        String expanded = interpolateVariables(raw, lookup);
+        // Kurzform {ruby:Basis|Lesung} (#1884)
+        String expanded = RUBY_COLON.matcher(interpolateVariables(raw, lookup))
+                .replaceAll("{rb}$1{/rb}{rt}$2{/rt}");
         ParserState state = new ParserState();
         int len = expanded.length();
         int i = 0;

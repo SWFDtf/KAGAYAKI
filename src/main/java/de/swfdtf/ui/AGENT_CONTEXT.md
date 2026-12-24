@@ -321,6 +321,28 @@ Eigenständig nutzbar, noch **nicht** in `tools.StudioWindowController` bzw. `Ga
 | `IconThemeManager` | `final class` | Icon-/Cursor-Theme (`#1357`) |
 | `IconToolbar` | `class` | Icon-Werkzeugleiste (`#1357`) |
 
+### Kapitel 5 (A3): Barrierefreiheit, RTL, Debug-Overlay, Widgets (#1880–#1896)
+Eigenständig nutzbar, noch **nicht** in `GameRuntimeCoordinator` bzw. `tools.StudioWindowController` eingebaut.
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `ScreenMagnifierOverlay` | `class` | Lupe 2x–4x (`Strg+M`), Framebuffer-Kopie ohne Selbstrekursion (`#1880`). |
+| `SwitchScanningNavigator` | `final class` | Ein-Tasten-Scanning über `core.SwitchScanEngine`; `ScreenManager.setReservedKey` (`#1881`). |
+| `PhotosensitiveSafetyPass` | `final class` | GPU-Limiter gegen Blitze über 3 Hz, je Pixel (`#1882`). |
+| `BiDiRtlTextEngine` (+ `Line`) | `final class` / `record` | Arabische Formung, Umbruch, UAX-#9-Umordnung; noch nicht im Dialogkasten (`#1883`). |
+| `RubyAnnotationRenderer` | `class` | Furigana-Widget, Markup `{ruby:漢\|かん}` (`#1884`). |
+| `LiveLayoutBoxInspector` (+ `Measurement`) | `class` / `record` | Box-Model-, Gap-, Grid- und Flex-Overlay (`#1886`). |
+| `ClosableTabBarWidget` | `class` | Ziehbare, schließbare Reiter mit Überlauf-Menü (`#1888`). |
+| `DockLayoutManager` (+ `Zone`) | `final class` / `enum` | Fassade über `DockLayoutEngine` mit JSON-Datei (`#1889`). |
+| `MultiSelectChipField` | `class` | Suchbare Chip-Auswahl (`#1890`). |
+| `MaskedTextField` | `class` | Eingabemasken (`#1891`). |
+| `AnchoredPopoverOverlay` (+ `Placement`, `Side`) | `class` | Popover mit Kantenflip (`#1892`). |
+| `NestedInspectTooltip` | `class` | Bis zu vier gestapelte Tooltips (`#1893`). |
+| `ActionableSnackbarQueue` (+ `Snackbar`) | `class` / `record` | Snackbar mit Aktion, Hover-Pause, Wegwischen (`#1894`). |
+| `SkeletonShimmerNode` | `class` | Lade-Platzhalter ohne Layout-Sprung (`#1895`). |
+| `AccordionGroupWidget` | `class` | Gefederte Klappsektionen (`#1896`). |
+| `OverlayPaint`, `UiSpring` | `final class` (paketintern) | Zeichenhilfen und Feder dieser Widgets. |
+
 ## Öffentliche API-Signaturen
 
 ### `ThemePalette`
