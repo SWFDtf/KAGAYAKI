@@ -168,6 +168,15 @@ public class CodexScreen extends Screen {
         }
     }
 
+    /**
+     * Liefert den Volltext der Detailkarte (Ziel des Leselineals, {@code #1906}).
+     *
+     * @return Text-Widget
+     */
+    public TextWidget getDetailBodyWidget() {
+        return detailBody;
+    }
+
     private void clearDetail() {
         detailTitle.setText("");
         detailSummary.setText("");

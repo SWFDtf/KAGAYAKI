@@ -98,6 +98,7 @@ public class Screen {
     private double transitionElapsed = 0.0;
     private float transitionStartAlpha = 1.0f;
     private SpringTransitionEngine springTransitions;
+    private boolean springOvershootAllowed = true;
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
 
     /**
@@ -215,8 +216,17 @@ public class Screen {
     public SpringTransitionEngine getSpringTransitions() {
         if (springTransitions == null) {
             springTransitions = new SpringTransitionEngine();
+            springTransitions.setOvershootAllowed(springOvershootAllowed);
         }
         return springTransitions;
+    }
+
+    /** Übernimmt die Bewegungs-Präferenz für vorhandene und spätere Federn ({@code #1911}). */
+    void setSpringOvershootAllowed(boolean allowed) {
+        springOvershootAllowed = allowed;
+        if (springTransitions != null) {
+            springTransitions.setOvershootAllowed(allowed);
+        }
     }
 
     /**

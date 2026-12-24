@@ -278,6 +278,10 @@ public final class VJavaLinter {
         checkAudioGraphs(project, knownAssets, issues);
         checkIcuSchema(project, issues);
         issues.addAll(DialogPacingLinter.analyze(project));
+        for (de.swfdtf.ui.ThemeContrastChecker.Violation violation
+                : de.swfdtf.ui.ThemeContrastChecker.check(project.configValues())) {
+            issues.add(new LintIssue(Severity.WARNING, "THEME_CONTRAST", violation.message(), "", 0));
+        }
 
         List<LintIssue> effectiveIssues = applyProjectRuleOverrides(project.projectRoot(), issues);
         return createReport(effectiveIssues);

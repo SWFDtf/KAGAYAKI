@@ -37,6 +37,8 @@ public final class ScreenManager {
     private final boolean[] previousButtons = new boolean[InputManager.MOUSE_BUTTON_COUNT];
     private final boolean[] previousTrackedKeys = new boolean[512];
     private final boolean[] widgetSuppressedKeys = new boolean[512];
+    private MotionSensitivityMatrix motionMatrix;
+    private OneHandedAccessibilityMode oneHandedMode;
     private UiNode focusedNode;
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
@@ -437,6 +439,15 @@ public final class ScreenManager {
     }
 
     /**
+     * Setzt die Bewegungs-Präferenzen ({@code #1911}); sie wirken ab dem nächsten Frame.
+     *
+     * @param matrix Matrix oder {@code null}
+     */
+    public void setMotionMatrix(MotionSensitivityMatrix matrix) {
+        this.motionMatrix = matrix;
+    }
+
+    /**
      * Executes {@code update}.
      *
      * @param dt the dt argument
@@ -455,6 +466,8 @@ public final class ScreenManager {
                 bindActionGlyphs(s.getRoot(), actionGlyphResolver);
             }
             s.setLayoutDirection(layoutDirection);
+            s.setSpringOvershootAllowed(motionMatrix == null
+                    || motionMatrix.isAllowed(MotionSensitivityMatrix.Effect.SPRING_OVERSHOOT));
             s.layout(logicalWidth, logicalHeight);
             s.update(dt);
             if (s.advanceTransition(dt)) {
@@ -699,6 +712,12 @@ public final class ScreenManager {
      * @return the resulting value
      */
     public boolean dispatchKeyPressed(int key, int mods) {
+        if (oneHandedMode != null && oneHandedMode.isEnabled()) {
+            if (oneHandedMode.latch(key)) {
+                return true;
+            }
+            mods = oneHandedMode.consume(mods);
+        }
         enforceFocusTrap();
         List<Screen> eligible = getInputEligibleScreensTopDown();
         if (key == GLFW.GLFW_KEY_TAB && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
@@ -749,6 +768,15 @@ public final class ScreenManager {
     }
 
     /**
+     * Setzt den Einhand-Modus mit einrastenden Modifiern ({@code #1907}).
+     *
+     * @param mode Modus oder {@code null}
+     */
+    public void setOneHandedMode(OneHandedAccessibilityMode mode) {
+        this.oneHandedMode = mode;
+    }
+
+    /**
      * Executes {@code dispatchCharTyped}.
      *
      * @param ch the ch argument
@@ -775,6 +803,7 @@ public final class ScreenManager {
     public void cycleFocus(Screen screen, boolean reverse) {
         List<UiNode> focusables = new ArrayList<>();
         collectFocusables(focusScope(screen), focusables);
+        orderForTab(focusables);
         if (focusables.isEmpty()) {
             return;
         }
@@ -786,6 +815,27 @@ public final class ScreenManager {
                 ? (currentIndex <= 0 ? focusables.size() - 1 : currentIndex - 1)
                 : (currentIndex + 1) % focusables.size();
         focus(focusables.get(nextIndex));
+    }
+
+    /** Skip-Links zuerst, dann positive Tab-Indizes aufsteigend, dann Baumreihenfolge ({@code #1903}). */
+    private static void orderForTab(List<UiNode> focusables) {
+        focusables.removeIf(n -> n.getTabIndex() < 0);
+        focusables.sort(Comparator.comparingInt((UiNode n) -> n instanceof SkipNavigationLink ? 0 : 1)
+                .thenComparingInt(n -> n.getTabIndex() > 0 ? n.getTabIndex() : Integer.MAX_VALUE));
+    }
+
+    /** Fokussiert das Ziel eines Skip-Links oder dessen erstes fokussierbares Kind ({@code #1903}). */
+    void focusFirstIn(UiNode target) {
+        List<UiNode> focusables = new ArrayList<>();
+        collectFocusables(target, focusables);
+        orderForTab(focusables);
+        UiNode next = target.isFocusable() ? target : focusables.stream().findFirst().orElse(null);
+        if (next != null) {
+            if (focusedNode != null) {
+                focusedNode.setFocused(false);
+            }
+            focus(next);
+        }
     }
 
     /** D-Pad und Pfeiltasten räumlich ({@code #1833}); ohne Fokus oder Layout wie bisher zyklisch. */
@@ -829,6 +879,7 @@ public final class ScreenManager {
         String label = switch (node) {
             case TextButton btn -> btn.getText();
             case SegmentedControl seg -> seg.getSelectedOption();
+            case SkipNavigationLink link -> link.label();
             case Slider sl -> String.format(java.util.Locale.ROOT, "Slider %.2f", sl.getValue());
             default -> node.getId().isBlank() ? node.getClass().getSimpleName() : node.getId();
         };

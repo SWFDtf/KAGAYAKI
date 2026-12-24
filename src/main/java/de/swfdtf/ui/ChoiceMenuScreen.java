@@ -3,7 +3,9 @@ package de.swfdtf.ui;
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.state.PersistentAccess;
+import de.swfdtf.state.PreferencesState;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,6 +37,9 @@ public class ChoiceMenuScreen extends Screen {
     private final List<TextButton> optionButtons = new ArrayList<>();
     private final Map<Integer, String> disabledReasons = new HashMap<>();
     private final Map<Integer, String> choiceBadges = new HashMap<>();
+
+    private final Map<Integer, List<ChoiceStatPreviewBadge.Effect>> statPreviews = new HashMap<>();
+    private PreferencesState statHintPreferences = new PreferencesState();
 
     private ScriptRuntime.MenuPrompt lastPrompt;
     private boolean numericHotkeysEnabled = true;
@@ -193,8 +198,48 @@ public class ChoiceMenuScreen extends Screen {
             }
             btn.setBorderThickness(1.5f);
             btn.setCornerRadius(8.0f);
+            if (statPreviews.containsKey(opt.index())) {
+                btn.addChild(new ChoiceStatPreviewBadge(statPreviews.get(opt.index()), statHintPreferences));
+            }
             optionButtons.add(btn);
             optionsContainer.addChild(btn);
+        }
+    }
+
+    /**
+     * Hinterlegt die angekündigten Wirkungen einer Option ({@code #1900}).
+     *
+     * @param optionIndex 0-basierter Optionsindex
+     * @param effects     Wirkungen, leer entfernt den Hinweis
+     */
+    public void setStatPreview(int optionIndex, List<ChoiceStatPreviewBadge.Effect> effects) {
+        if (effects == null || effects.isEmpty()) {
+            statPreviews.remove(optionIndex);
+        } else {
+            statPreviews.put(optionIndex, List.copyOf(effects));
+        }
+        if (lastPrompt != null) {
+            syncFromRuntime(true);
+        }
+    }
+
+    /**
+     * Koppelt die Hinweise an die Spoiler-Einstellung ({@code #1900}).
+     *
+     * @param preferences Einstellungen
+     */
+    public void bindStatHintPreference(PreferencesState preferences) {
+        this.statHintPreferences = Objects.requireNonNull(preferences, "preferences");
+    }
+
+    @Override
+    public void layout(float logicalWidth, float logicalHeight) {
+        super.layout(logicalWidth, logicalHeight);
+        for (TextButton button : optionButtons) {
+            Rect2f b = button.getBounds();
+            for (UiNode child : button.getChildren()) {
+                child.layout(new Rect2f(b.x() + 12.0f, b.y() + 4.0f, b.width() - 24.0f, 20.0f));
+            }
         }
     }
 

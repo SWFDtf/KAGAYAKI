@@ -105,6 +105,7 @@ public final class SpringTransitionEngine {
         private double velocity;
         private double target;
         private double displayPosition;
+        private boolean overshootAllowed = true;
 
         /**
          * Erzeugt eine ruhende Feder.
@@ -117,6 +118,32 @@ public final class SpringTransitionEngine {
             this.position = start;
             this.target = start;
             this.displayPosition = start;
+        }
+
+        /**
+         * Erlaubt oder sperrt das Überschwingen ({@code #1911}); gesperrt gilt mindestens kritische Dämpfung.
+         *
+         * @param allowed {@code true} für die eigenen Parameter
+         */
+        public void setOvershootAllowed(boolean allowed) {
+            this.overshootAllowed = allowed;
+        }
+
+        /**
+         * Wirksamer Dämpfungsgrad {@code zeta}.
+         *
+         * @return {@code zeta}
+         */
+        public double dampingRatio() {
+            return damping() / critical();
+        }
+
+        private double critical() {
+            return 2.0 * Math.sqrt(params.stiffness() * params.mass());
+        }
+
+        private double damping() {
+            return overshootAllowed ? params.damping() : Math.max(params.damping(), critical());
         }
 
         /**
@@ -187,7 +214,7 @@ public final class SpringTransitionEngine {
         }
 
         private double acceleration(double x, double v) {
-            return (-params.stiffness() * (x - target) - params.damping() * v) / params.mass();
+            return (-params.stiffness() * (x - target) - damping() * v) / params.mass();
         }
 
         private double[] rk4(double x, double v, double h) {
@@ -305,6 +332,7 @@ public final class SpringTransitionEngine {
     private final List<Binding> order = new ArrayList<>();
     private double accumulator;
     private long substeps;
+    private boolean overshootAllowed = true;
 
     /** Erzeugt eine leere Engine. */
     public SpringTransitionEngine() {
@@ -325,7 +353,26 @@ public final class SpringTransitionEngine {
             order.remove(old);
         }
         order.add(b);
+        for (Spring s : b.springs) {
+            s.setOvershootAllowed(overshootAllowed);
+        }
         apply(b);
+    }
+
+    /**
+     * Erlaubt oder sperrt das Überschwingen aller laufenden und künftigen Federn ({@code #1911}).
+     *
+     * @param allowed {@code false} klemmt auf kritische Dämpfung
+     */
+    public void setOvershootAllowed(boolean allowed) {
+        if (overshootAllowed != allowed) {
+            overshootAllowed = allowed;
+            for (Binding b : order) {
+                for (Spring s : b.springs) {
+                    s.setOvershootAllowed(allowed);
+                }
+            }
+        }
     }
 
     /**
