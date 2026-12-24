@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, Teil 1] UI-Layout, Widgets, Animation und Barrierefreiheit
+
+- 55 Ziele abgehakt (vier Aufträge); der Rest von Kapitel 5 folgt nach den Mobil-Apps.
+- Viele neue Widgets sind noch nicht in Spiel oder Studio eingebaut.
+- #1882 bleibt offen: Die ersten Blitze vor der Erkennung werden nicht gedämpft.
+
 ## [Kapitel 4] 3D-Rendering, Kamera, Partikel, Mathematik und Core
 
 - Neue Kamera-, Schatten-, Beleuchtungs-, Geometrie- und Datenstruktur-Bausteine (12 Aufträge).
