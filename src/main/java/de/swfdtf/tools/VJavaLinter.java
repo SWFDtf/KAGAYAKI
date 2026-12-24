@@ -1221,6 +1221,7 @@ public final class VJavaLinter {
     private static void checkStage3DReference(VJavaAst.ProjectAst project, Set<String> knownAssets, String name,
                                               String sourceFile, int lineNumber, List<LintIssue> issues) {
         if (Stage3DBuiltins.SHAPES.contains(name) || Stage3DBuiltins.ROOMS.contains(name)
+                || Stage3DBuiltins.FIGURE.equals(name)
                 || project.declarations3d().stream().anyMatch(d -> d.name().equals(name))) {
             return;
         }

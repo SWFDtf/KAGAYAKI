@@ -734,7 +734,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             return;
         }
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
-            onReload();
+            api.requestLiveReload();
         }
         if (simulationPaused) {
             screenManager.update(dt, input);

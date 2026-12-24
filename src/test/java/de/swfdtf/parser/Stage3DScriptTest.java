@@ -216,6 +216,54 @@ class Stage3DScriptTest {
     }
 
     @Test
+    @DisplayName("Zwei Raeume mit gleicher id: nur der gezeigte wird neu aufgebaut, entfallener Nebel verschwindet")
+    void reloadRebuildsOnlyTheShownRoom() throws IOException {
+        String rooms = """
+                room3d a:
+                    floor 4 4
+                    fog3d "#ff0000" density 0.5
+                    spawn3d s1 cube at 1 0 0
+
+                room3d b:
+                    floor 9 9
+                    spawn3d s1 sphere at 2 0 0
+                """;
+        Files.writeString(dir.resolve("main.vjava"), "label start:\n    scene3d a\n    \"eins\"\n");
+        Files.writeString(dir.resolve("raeume.vjava"), rooms);
+        ScriptRuntime before = new ScriptRuntime(ProjectScanner.scan(dir));
+        before.start();
+        String edited = "# neu\n" + rooms.replace("    fog3d \"#ff0000\" density 0.5\n", "");
+        Files.writeString(dir.resolve("raeume.vjava"), edited);
+        ScriptRuntime after = new ScriptRuntime(ProjectScanner.scan(dir));
+        after.restoreExecution(before.snapshotExecution());
+        after.reapplyRooms3d(before);
+
+        Stage3D stage = after.getStage3d();
+        assertNull(stage.instance("b"));
+        assertEquals("a#floor", stage.instance("a").object());
+        assertEquals("cube", stage.instance("s1").object());
+        assertEquals(1f, stage.instance("s1").position().x);
+        assertEquals(0f, stage.fogDensity());
+    }
+
+    @Test
+    @DisplayName("Die eingebaute Figur laesst sich im Skript platzieren, ohne Linter-Meldung")
+    void placesBuiltinFigureFromScript() throws IOException {
+        Files.writeString(dir.resolve("main.vjava"), """
+                label start:
+                    spawn3d held @figure at 1 0 0
+                    set3d held animation "walk"
+                    "eins"
+                """);
+        VJavaAst.ProjectAst project = ProjectScanner.scan(dir);
+        assertTrue(VJavaLinter.lint(project).isClean(), () -> VJavaLinter.lint(project).toString());
+        ScriptRuntime runtime = new ScriptRuntime(project);
+        runtime.start();
+        assertEquals("@figure", runtime.getStage3d().instance("held").object());
+        assertEquals("walk", runtime.getStage3d().instance("held").animation());
+    }
+
+    @Test
     @DisplayName("Speichern mitten im Uebergang, Laden in neuer Sitzung; alter Stand ohne 3D laedt leer")
     void savesAndLoads() throws IOException {
         VJavaAst.ProjectAst project = project(MAIN);

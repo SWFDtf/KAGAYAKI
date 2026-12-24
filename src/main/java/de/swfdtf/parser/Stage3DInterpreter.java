@@ -67,42 +67,73 @@ final class Stage3DInterpreter {
 
     /** Siehe {@link ScriptRuntime#reapplyRooms3d}. */
     void reapply(Stage3DInterpreter previous) {
-        previous.rooms.forEach((name, old) -> {
-            VJavaAst.Room3DDecl room = rooms.get(name);
-            List<String> placed = placed(old);
-            if (room == null || room.equals(old) || placed.stream().allMatch(id -> stage.instance(id) == null)) {
+        // scene3d leert die Buehne, also ist hoechstens ein Raum gezeigt. Zeilennummern zaehlen zum Vergleich,
+        // deshalb gelten auch unveraenderte Raeume derselben Datei als geaendert.
+        for (VJavaAst.Room3DDecl old : previous.rooms.values()) {
+            if (shown(old)) {
+                VJavaAst.Room3DDecl room = rooms.get(old.name());
+                if (room != null && !room.equals(old)) {
+                    rebuild(old, room);
+                }
                 return;
             }
-            boolean active = stage.active();
-            placed.forEach(id -> {
-                animator.cancel(id);
-                stage.remove(id);
-            });
-            old.statements().forEach(s -> {
-                if (s instanceof VJavaAst.Light3DStatement light) {
-                    stage.removeLight(light.id());
-                }
-            });
-            if (room.floor() != null) {
-                stage.spawn(name, room.floor().name(), 0, 0, 0);
-            }
-            room.statements().stream().filter(s -> !(s instanceof VJavaAst.Camera3DStatement)).forEach(this::execute);
-            stage.setActive(active);
-        });
+        }
     }
 
-    /** Ids, die ein Raum selbst platziert. */
-    private static List<String> placed(VJavaAst.Room3DDecl room) {
-        List<String> out = new ArrayList<>();
+    /** Am Boden erkannt; ohne Boden daran, dass alle eigenen Objekte mit ihrer Vorlage dastehen. */
+    private boolean shown(VJavaAst.Room3DDecl room) {
         if (room.floor() != null) {
-            out.add(room.name());
+            return placedAs(room.name(), room.floor().name());
         }
-        room.statements().forEach(s -> {
-            if (s instanceof VJavaAst.Spawn3DStatement spawn) {
-                out.add(spawn.id());
-            }
+        List<VJavaAst.Spawn3DStatement> spawns = spawns(room);
+        return !spawns.isEmpty() && spawns.stream().allMatch(s -> placedAs(s.id(), s.meshAsset()));
+    }
+
+    private boolean placedAs(String id, String object) {
+        Stage3D.Instance instance = stage.instance(id);
+        return instance != null && instance.object().equals(object);
+    }
+
+    private static List<VJavaAst.Spawn3DStatement> spawns(VJavaAst.Room3DDecl room) {
+        return room.statements().stream().filter(VJavaAst.Spawn3DStatement.class::isInstance)
+                .map(VJavaAst.Spawn3DStatement.class::cast).toList();
+    }
+
+    private void rebuild(VJavaAst.Room3DDecl old, VJavaAst.Room3DDecl room) {
+        boolean active = stage.active();
+        List<String> ids3d = new ArrayList<>(spawns(old).stream().map(VJavaAst.Spawn3DStatement::id).toList());
+        if (old.floor() != null) {
+            ids3d.add(old.name());
+        }
+        ids3d.forEach(id -> {
+            animator.cancel(id);
+            stage.remove(id);
         });
-        return out;
+        resetSettings(old);
+        if (room.floor() != null) {
+            stage.spawn(room.name(), room.floor().name(), 0, 0, 0);
+        }
+        room.statements().stream().filter(s -> !(s instanceof VJavaAst.Camera3DStatement)).forEach(this::execute);
+        stage.setActive(active);
+    }
+
+    /** Nimmt zurueck, was der alte Raum an Licht und Umgebung gesetzt hat; der neue setzt seines danach. */
+    private void resetSettings(VJavaAst.Room3DDecl old) {
+        Stage3D initial = new Stage3D();
+        for (VJavaAst.Statement s : old.statements()) {
+            if (s instanceof VJavaAst.Light3DStatement light) {
+                stage.removeLight(light.id());
+            } else if (s instanceof VJavaAst.Fog3DStatement) {
+                stage.setFog(initial.fogHex(), initial.fogDensity());
+            } else if (s instanceof VJavaAst.Sun3DStatement) {
+                stage.setSun(initial.sun());
+                stage.setAmbientHex(initial.ambientHex());
+            } else if (s instanceof VJavaAst.Sky3DStatement) {
+                stage.setSky(initial.skyHex(), initial.skyTexture());
+            } else if (s instanceof VJavaAst.Bloom3DStatement) {
+                stage.setBloom(initial.bloom());
+            }
+        }
     }
 
     void update(double seconds) {
