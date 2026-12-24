@@ -1,0 +1,83 @@
+// Android-Huelle: ./gradlew buildAndroid [-PmobileProject=<vJava-Ordner>]
+// -> build/android/ (Gradle-Projekt mit Wrapper) und build/android/app/build/outputs/apk/debug/app-debug.apk.
+// Das Debug-APK wird zusaetzlich nach <vJava-Ordner>/dist/android/app-debug.apk kopiert, dort liest es AdbDeployTask.
+def mobileProjectDir = file(project.findProperty('mobileProject') ?: project.findProperty('webProject')
+        ?: 'demo/project').absolutePath
+def androidDir = layout.buildDirectory.dir('android').get().asFile
+def apkBuilt = new File(androidDir, 'app/build/outputs/apk/debug/app-debug.apk')
+def isWindows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+
+// WebAssembly-Export fuer den WebView (Android-WebView liest WASM GC); Ausgabe build/web-android/demo-vn/.
+tasks.register('webBuildAndroid', JavaExec) {
+    group = 'kagayaki'
+    description = 'Builds the WebAssembly browser export for the Android shell into build/web-android/ (used by buildAndroid).'
+    classpath = sourceSets.web.runtimeClasspath
+    mainClass = 'de.swfdtf.web.build.WebBuild'
+    args layout.buildDirectory.dir('web-android').get().asFile.absolutePath, mobileProjectDir
+}
+
+// Der Generator schreibt das Projekt; danach kommt der Gradle-Wrapper des Hauptprojekts dazu, damit es
+// eigenständig baut. Kopiert wird von Hand: ein Copy-Task würde build/android als eigene Ausgabe beanspruchen.
+tasks.register('generateAndroidProject', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes the Gradle project for the Android WebView shell to build/android/.'
+    dependsOn tasks.named('webBuildAndroid')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.AndroidWrapperGenerator'
+    args mobileProjectDir,
+            layout.buildDirectory.dir('web-android/demo-vn').get().asFile.absolutePath,
+            androidDir.absolutePath
+    doLast {
+        def wrapperFiles = ['gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar',
+                            'gradle/wrapper/gradle-wrapper.properties']
+        wrapperFiles.each { name ->
+            def target = new File(androidDir, name)
+            target.parentFile.mkdirs()
+            java.nio.file.Files.copy(new File(rootProject.projectDir, name).toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+        new File(androidDir, 'gradlew').setExecutable(true)
+    }
+}
+
+tasks.register('writeAndroidLocalProperties') {
+    group = 'kagayaki'
+    description = 'Writes sdk.dir into build/android/local.properties (ANDROID_HOME or ~/Library/Android/sdk).'
+    dependsOn tasks.named('generateAndroidProject')
+    doLast {
+        def sdk = System.getenv('ANDROID_HOME') ?: new File(System.getProperty('user.home'), 'Library/Android/sdk').absolutePath
+        if (!new File(sdk).isDirectory()) {
+            throw new GradleException("Android-SDK nicht gefunden: ${sdk} (ANDROID_HOME setzen)")
+        }
+        // Eigenschaftsdatei: Doppelpunkt und Backslash muessen maskiert werden.
+        new File(androidDir, 'local.properties').text = 'sdk.dir=' + sdk.replace('\\', '\\\\').replace(':', '\\:') + '\n'
+    }
+}
+
+tasks.register('assembleAndroidDebug', Exec) {
+    group = 'kagayaki'
+    description = 'Runs assembleDebug in build/android/ (uses the copied Gradle wrapper).'
+    dependsOn tasks.named('writeAndroidLocalProperties')
+    workingDir androidDir
+    if (isWindows) {
+        commandLine 'cmd', '/c', 'gradlew.bat', 'assembleDebug'
+    } else {
+        commandLine './gradlew', 'assembleDebug'
+    }
+}
+
+tasks.register('buildAndroid') {
+    group = 'kagayaki'
+    description = 'Builds the debug APK of the Android WebView shell and copies it to <project>/dist/android/.'
+    dependsOn tasks.named('assembleAndroidDebug')
+    doLast {
+        if (!apkBuilt.isFile()) {
+            throw new GradleException("APK fehlt nach assembleDebug: ${apkBuilt}")
+        }
+        def target = new File(mobileProjectDir, 'dist/android/app-debug.apk')
+        target.parentFile.mkdirs()
+        java.nio.file.Files.copy(apkBuilt.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        logger.lifecycle("Android-APK: ${apkBuilt.absolutePath}")
+        logger.lifecycle("Kopie fuer AdbDeployTask: ${target.absolutePath}")
+    }
+}

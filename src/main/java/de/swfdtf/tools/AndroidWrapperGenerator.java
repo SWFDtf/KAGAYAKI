@@ -31,7 +31,7 @@ public final class AndroidWrapperGenerator {
     /** Mindest-API der WebView-Hülle. */
     public static final int MIN_SDK = 29;
 
-    /** Ziel-API; bleibt unter 36, damit {@code onBackPressed} weiter aufgerufen wird. */
+    /** Ziel-API 36 (Android 16): die Zurück-Taste läuft dort über {@code OnBackInvokedCallback}, siehe Activity. */
     public static final int TARGET_SDK = 36;
 
     /**
@@ -58,6 +58,20 @@ public final class AndroidWrapperGenerator {
     private static final Pattern HEX = Pattern.compile("#[0-9a-fA-F]{6}");
 
     private AndroidWrapperGenerator() {
+    }
+
+    /**
+     * Kommandozeilenaufruf für den Gradle-Task {@code buildAndroid}.
+     *
+     * @param args {@code <projectDir> <webBuildDir> <outputDir>}
+     * @throws IOException wenn die Erzeugung fehlschlägt
+     */
+    public static void main(String[] args) throws IOException {
+        if (args.length != 3) {
+            throw new IllegalArgumentException("Aufruf: <projectDir> <webBuildDir> <outputDir>");
+        }
+        Result result = generate(Path.of(args[0]), Path.of(args[1]), Path.of(args[2]));
+        System.out.println("Android-Projekt für " + result.applicationId() + " geschrieben: " + args[2]);
     }
 
     /**
@@ -267,6 +281,7 @@ public final class AndroidWrapperGenerator {
                 import android.annotation.SuppressLint;
                 import android.app.Activity;
                 import android.net.Uri;
+                import android.os.Build;
                 import android.os.Bundle;
                 import android.view.View;
                 import android.webkit.WebResourceRequest;
@@ -274,6 +289,7 @@ public final class AndroidWrapperGenerator {
                 import android.webkit.WebSettings;
                 import android.webkit.WebView;
                 import android.webkit.WebViewClient;
+                import android.window.OnBackInvokedDispatcher;
 
                 import java.io.IOException;
                 import java.io.InputStream;
@@ -302,6 +318,7 @@ public final class AndroidWrapperGenerator {
                         webView.setWebViewClient(new AssetClient());
                         setContentView(webView);
                         webView.loadUrl(START_URL);
+                        registerBackCallback();
                     }
 
                     @Override
@@ -312,8 +329,22 @@ public final class AndroidWrapperGenerator {
                         }
                     }
 
+                    /** Vor API 33 bzw. ohne registrierten Callback: klassischer Pfad. */
                     @Override
                     public void onBackPressed() {
+                        handleBack();
+                    }
+
+                    /** Ab API 33 (Pflicht bei targetSdk 36): Zurück läuft über den System-Callback. */
+                    @SuppressLint("NewApi")
+                    private void registerBackCallback() {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+                        }
+                    }
+
+                    private void handleBack() {
                         if (webView.canGoBack()) {
                             webView.goBack();
                         } else {

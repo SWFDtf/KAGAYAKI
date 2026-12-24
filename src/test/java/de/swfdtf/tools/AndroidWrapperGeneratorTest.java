@@ -75,6 +75,7 @@ class AndroidWrapperGeneratorTest {
         assertTrue(activitySource.contains("ORIGIN_HOST + \"/index.html\""));
         assertTrue(activitySource.contains("return \"application/wasm\";"));
         assertTrue(activitySource.contains("setMediaPlaybackRequiresUserGesture(false)"));
+        assertTrue(activitySource.contains("OnBackInvokedDispatcher.PRIORITY_DEFAULT"));
         assertFalse(activitySource.contains("__"), "Platzhalter nicht ersetzt");
 
         assertTrue(Files.isRegularFile(out.resolve("app/src/main/assets/index.html")));
