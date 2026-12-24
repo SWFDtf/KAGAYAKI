@@ -61,6 +61,7 @@ public final class ScreenManager {
     private final Frame tooltipBox;
     private final TextWidget tooltipLabel;
     private UiNode hoveredTooltipNode;
+    private boolean lastPressHandled;
     private double hoverTooltipElapsed = 0.0;
 
     /**
@@ -470,6 +471,8 @@ public final class ScreenManager {
      * @param input the input argument
      */
     public void update(double dt, InputManager input) {
+        // Vor jedem fruehen Ausstieg: ohne Screen nimmt die Oberflaeche keinen Druck.
+        lastPressHandled = false;
         List<Screen> sorted = getVisibleScreensSorted();
         if (actionGlyphResolver != null && input != null) {
             actionGlyphResolver.observe(input);
@@ -730,7 +733,10 @@ public final class ScreenManager {
             previousButtons[btn] = down;
 
             if (justPressed) {
-                dispatchMouseDown(lx, ly, btn);
+                boolean handled = dispatchMouseDown(lx, ly, btn);
+                if (btn == 0) {
+                    lastPressHandled = handled;
+                }
             } else if (justReleased) {
                 dispatchMouseUp(lx, ly, btn);
             }
@@ -1214,6 +1220,11 @@ public final class ScreenManager {
      */
     public void setUiAudio(SpatialUiAudioCueEngine engine) {
         this.uiAudio = engine;
+    }
+
+    /** Ob der letzte Druck der linken Maustaste von der Oberflaeche verarbeitet wurde. */
+    boolean lastPressHandled() {
+        return lastPressHandled;
     }
 
     private UiNode interactiveAt(float lx, float ly) {

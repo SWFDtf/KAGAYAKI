@@ -182,6 +182,9 @@ Sun3DStatement           = "sun3d" { "direction" Value3D Value3D Value3D | Ident
 Sky3DStatement           = "sky3d" [ Value3D ] [ "texture" String ] ;
 Bloom3DStatement         = "bloom3d" ( "on" | "off" ) ;
 Hide3DStatement          = "hide3d" ;
+Explore3DStatement       = "explore3d" [ "first" | "third" | "off" ] ;
+Zone3DStatement          = "zone3d" Ident ( "off" | "at" Value3D Value3D Value3D
+                           "size" Value3D Value3D Value3D "jump" Ident ) ;
 Value3D                  = Number | String | Ident | "(" Expr ")" ;
 (* Top-Level-Bloecke: "object3d" Ident ":" und "room3d" Ident ":", Zeilen siehe docs/3D.md *)
 PreloadStatement         = "preload" ( "chapter" | "asset" ) String ;
@@ -390,6 +393,8 @@ Keyword =
         | "object3d"
         | "light3d"
         | "hide3d"
+        | "explore3d"
+        | "zone3d"
         | "floor"
         | "despawn3d"
         | "bloom3d"

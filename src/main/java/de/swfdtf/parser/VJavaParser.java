@@ -137,7 +137,7 @@ public final class VJavaParser {
     private static final List<String> STATEMENT_KEYWORDS = List.of("scene", "show", "hide", "with", "play", "queue",
             "stop", "voice", "nvl", "window", "pause", "preload", "jump", "call", "return", "input", "if", "menu",
             "pass", "scene3d", "spawn3d", "despawn3d", "set3d", "camera3d", "fog3d", "material3d", "light3d",
-            "sun3d", "sky3d", "bloom3d", "hide3d");
+            "sun3d", "sky3d", "bloom3d", "hide3d", "explore3d", "zone3d");
 
     private static final Set<String> SCREEN_TEXT_WIDGETS = Set.of("text", "label", "textbutton", "button");
 
@@ -1494,7 +1494,8 @@ public final class VJavaParser {
                     case "impulse" -> statements.add(parseImpulseStatement(curr));
                     case "scene3d" -> statements.add(parseScene3DStatement(curr));
                     case "spawn3d", "despawn3d", "set3d", "camera3d", "fog3d", "material3d", "light3d",
-                            "sun3d", "sky3d", "bloom3d" -> statements.add(parse3DStatement(keyword, curr));
+                            "sun3d", "sky3d", "bloom3d", "zone3d" -> statements.add(parse3DStatement(keyword, curr));
+                    case "explore3d" -> statements.add(VJavaStage3DDslParser.explore3d(curr));
                     case "hide3d" -> statements.add(VJavaStage3DDslParser.hide3d(curr));
                     case "wasd3d_init" -> statements.add(parseWasd3DInitStatement(curr));
                     case "match" -> statements.add(parseMatchStatement(curr));
@@ -2806,6 +2807,7 @@ public final class VJavaParser {
             case "sun3d" -> VJavaStage3DDslParser.sun3d(token);
             case "sky3d" -> VJavaStage3DDslParser.sky3d(token);
             case "bloom3d" -> VJavaStage3DDslParser.bloom3d(token);
+            case "zone3d" -> VJavaStage3DDslParser.zone3d(token);
             default -> throw error(token, "Not allowed in 'room3d': " + token.text());
         };
     }

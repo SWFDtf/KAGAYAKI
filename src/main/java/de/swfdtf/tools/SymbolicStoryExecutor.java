@@ -120,6 +120,8 @@ public final class SymbolicStoryExecutor {
                         next.add(StoryDecision.timeout());
                     }
                 }
+                // explore3d: hier entscheidet der Spieler durch Laufen; die Erkundung bleibt unvollstaendig.
+                case EXPLORING -> truncated = true;
                 case WAITING_INPUT -> {
                     next.add(StoryDecision.input(null));
                     inputs.forEach(text -> next.add(StoryDecision.input(text)));

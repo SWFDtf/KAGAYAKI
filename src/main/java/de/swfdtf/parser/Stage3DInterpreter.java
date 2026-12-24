@@ -3,6 +3,10 @@ package de.swfdtf.parser;
 import de.swfdtf.graphics.stage3d.Stage3D;
 import de.swfdtf.graphics.stage3d.Stage3DAnimator;
 import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
+import de.swfdtf.graphics.stage3d.Stage3DInput;
+import de.swfdtf.graphics.stage3d.Stage3DMeshes;
+import de.swfdtf.graphics.stage3d.Stage3DSettings;
+import de.swfdtf.graphics.stage3d.Stage3DSimulation;
 import de.swfdtf.graphics.stage3d.Stage3DSnapshot;
 import de.swfdtf.graphics.stage3d.Stage3DViews;
 import de.swfdtf.state.StateStore;
@@ -23,15 +27,20 @@ final class Stage3DInterpreter {
 
     private final Stage3D stage;
     private final Stage3DAnimator animator;
+    private final Stage3DSimulation simulation;
+    private Stage3DInput input = Stage3DInput.NONE;
+    private boolean paused;
     private final StateStore state;
     private final Function<String, Object> evaluator;
     private final Map<String, VJavaAst.Room3DDecl> rooms = new LinkedHashMap<>();
     /** Namen, die irgendwo im Projekt ein Objekt bezeichnen; ein Zugriff ohne platziertes Objekt ist ein Fehler. */
     private final Set<String> ids = new HashSet<>();
 
-    Stage3DInterpreter(Stage3D stage, StateStore state, Function<String, Object> evaluator) {
+    Stage3DInterpreter(Stage3D stage, StateStore state, Function<String, Object> evaluator, Stage3DMeshes meshes) {
         this.stage = stage;
         this.animator = new Stage3DAnimator(stage);
+        this.simulation = new Stage3DSimulation(stage);
+        this.simulation.setMeshes(meshes);
         this.state = state;
         this.evaluator = evaluator;
     }
@@ -42,6 +51,7 @@ final class Stage3DInterpreter {
         ids.clear();
         project.labels().values().forEach(label -> collectIds(label.statements()));
         Stage3DBuiltins.define(stage);
+        simulation.configure(Stage3DSettings.from(project.configValues()));
         for (VJavaAst.Declaration3D declaration : project.declarations3d()) {
             if (declaration instanceof VJavaAst.Object3DDecl object) {
                 stage.define(object.object());
@@ -60,6 +70,9 @@ final class Stage3DInterpreter {
         for (VJavaAst.Statement statement : statements) {
             if (statement instanceof VJavaAst.Spawn3DStatement spawn) {
                 ids.add(spawn.id());
+            } else if (statement instanceof VJavaAst.Explore3DStatement) {
+                // Die Figur entsteht beim ersten Erkunden, ein Zugriff davor ist ein Fehler.
+                ids.add(Stage3DSimulation.PLAYER);
             }
             ScriptRuntime.childBlocks(statement).forEach(this::collectIds);
         }
@@ -142,17 +155,47 @@ final class Stage3DInterpreter {
 
     void reset() {
         animator.reset();
+        simulation.reset();
     }
 
     Stage3DSnapshot capture() {
-        return animator.capture();
+        return simulation.capture(animator.capture());
+    }
+
+    Stage3DSimulation simulation() {
+        return simulation;
+    }
+
+    void input(Stage3DInput value, boolean menuOpen) {
+        input = value;
+        paused = menuOpen;
+    }
+
+    /**
+     * Rechnet Figur, Physik und Zonen weiter.
+     *
+     * @param walking Steuerung erlaubt
+     * @return Sprungziel oder {@code null}
+     */
+    String simulate(double seconds, boolean walking) {
+        if (paused) {
+            simulation.releasePointers();
+            return null;
+        }
+        Object speed = state.get("scene3d.wasd.speed");
+        simulation.setSpeed(speed instanceof Number n ? n.floatValue() : 0);
+        String label = simulation.update((float) seconds, walking, input);
+        input = Stage3DInput.NONE;
+        return label;
     }
 
     void restore(Stage3DSnapshot snapshot) {
         if (snapshot == null || snapshot.camera() == null || snapshot.sun() == null) {
             animator.reset();
+            simulation.reset();
         } else {
             animator.restore(snapshot);
+            simulation.restore(snapshot.world());
         }
     }
 
@@ -205,6 +248,15 @@ final class Stage3DInterpreter {
             stage.setBloom(s.enabled());
         } else if (stmt instanceof VJavaAst.Hide3DStatement) {
             stage.setActive(false);
+        } else if (stmt instanceof VJavaAst.Explore3DStatement s) {
+            if ("off".equals(s.mode())) {
+                simulation.stop();
+            } else {
+                animator.cancel(Stage3DAnimator.CAMERA);
+                simulation.explore(s.mode());
+            }
+        } else if (stmt instanceof VJavaAst.Zone3DStatement s) {
+            zone(s);
         } else {
             return false;
         }
@@ -266,6 +318,7 @@ final class Stage3DInterpreter {
             template(name, "3D room", s.sourceFile(), s.lineNumber());
         }
         animator.reset();
+        simulation.roomChanged(room == null && !builtin ? name : "");
         stage.setActive(true);
         if (room != null) {
             if (room.floor() != null) {
@@ -346,6 +399,18 @@ final class Stage3DInterpreter {
         if (s.ambient() != null) {
             stage.setAmbientHex(color(s.ambient(), file, line));
         }
+    }
+
+    private void zone(VJavaAst.Zone3DStatement s) {
+        if (s.box().isEmpty()) {
+            if (!simulation.removeZone(s.id())) {
+                throw fail("Unknown zone3d id '" + s.id() + "'", s.sourceFile(), s.lineNumber());
+            }
+            return;
+        }
+        List<Float> b = numbers(s.box(), s.sourceFile(), s.lineNumber());
+        simulation.zone(new Stage3DSnapshot.Zone(s.id(), b.get(0), b.get(1), b.get(2), b.get(3), b.get(4), b.get(5),
+                s.targetLabel()));
     }
 
     private Stage3D.Instance require(String id, String file, int line) {

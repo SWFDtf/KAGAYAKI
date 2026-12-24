@@ -269,6 +269,12 @@ public final class VJavaLinter {
         checkStage3DDeclarations(project, callGraph.computeIfAbsent(entryLabel, ignored -> new LinkedHashSet<>()),
                 knownAssets, issues);
 
+        try {
+            de.swfdtf.graphics.stage3d.Stage3DSettings.from(project.configValues());
+        } catch (IllegalArgumentException ex) {
+            issues.add(new LintIssue(Severity.ERROR, "INVALID_WORLD3D_SETTING", ex.getMessage(), "", 0));
+        }
+
         checkUnreachableLabels(project, entryLabel, callGraph, issues);
         checkStrictTypes(project, issues);
         checkUiBindings(project, issues);
@@ -1205,6 +1211,9 @@ public final class VJavaLinter {
                             phys.lineNumber()
                     ));
                 }
+            } else if (stmt instanceof VJavaAst.Zone3DStatement zone3d && !zone3d.targetLabel().isEmpty()) {
+                checkResolvedTarget(project, currentLabel, zone3d.targetLabel(), "MISSING_TRIGGER_TARGET",
+                        "zone3d target", zone3d.sourceFile(), zone3d.lineNumber(), outgoingEdges, issues);
             } else if (stmt instanceof VJavaAst.Scene3DStatement scene3d) {
                 checkStage3DReference(project, knownAssets, scene3d.prefabOrAsset(), scene3d.sourceFile(),
                         scene3d.lineNumber(), issues);

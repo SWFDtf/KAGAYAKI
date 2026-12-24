@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Die eingebaute Figur {@code @figure}: gut 1,75 m, Fuesse im Ursprung, Blick nach -Z, Animationen {@code idle} und
+ * Die eingebaute Figur {@code @figure}: gut 1,75 m, Fuesse im Ursprung, Blick nach +Z (wie glTF), Animationen {@code idle} und
  * {@code walk}. Gelenke sind Knoten, die Koerperteile haengen als starre Quader daran.
  */
 final class StageFigure {
@@ -42,9 +42,9 @@ final class StageFigure {
         box(torso, 0, 0, 0, 0.42f, 0.58f, 0.22f, SHIRT);
         int head = joint(torso, 0, 0.6f, 0);
         box(head, 0, 0, 0, 0.25f, 0.27f, 0.25f, SKIN);
-        box(head, 0, 0.2f, 0.01f, 0.27f, 0.09f, 0.28f, HAIR);
-        box(head, -0.055f, 0.13f, -0.128f, 0.04f, 0.04f, 0.01f, SHOE);
-        box(head, 0.055f, 0.13f, -0.128f, 0.04f, 0.04f, 0.01f, SHOE);
+        box(head, 0, 0.2f, -0.01f, 0.27f, 0.09f, 0.28f, HAIR);
+        box(head, -0.055f, 0.13f, 0.128f, 0.04f, 0.04f, 0.01f, SHOE);
+        box(head, 0.055f, 0.13f, 0.128f, 0.04f, 0.04f, 0.01f, SHOE);
         int[] arms = new int[2];
         int[] legs = new int[2];
         for (int side = 0; side < 2; side++) {
@@ -54,7 +54,7 @@ final class StageFigure {
             box(arms[side], 0, -0.6f, 0, 0.09f, 0.14f, 0.1f, SKIN);
             legs[side] = joint(hips, sign * 0.11f, 0, 0);
             box(legs[side], 0, -0.82f, 0, 0.17f, 0.84f, 0.18f, PANTS);
-            box(legs[side], 0, -HIP, -0.04f, 0.17f, 0.09f, 0.27f, SHOE);
+            box(legs[side], 0, -HIP, 0.04f, 0.17f, 0.09f, 0.27f, SHOE);
         }
         for (int i = 0; i < nodes.size(); i++) {
             GltfModel.Node n = nodes.get(i);

@@ -118,7 +118,7 @@ public final class Stage3DAnimator {
         return new Stage3DSnapshot(nodes, stage.lights(), new Stage3DSnapshot.Camera(eye.x, eye.y, eye.z,
                 stage.cameraYaw(), stage.cameraPitch(), stage.fovDegrees()), stage.sun(), stage.ambientHex(),
                 stage.skyHex(), stage.skyTexture(), stage.fogHex(), stage.fogDensity(), stage.bloom(),
-                stage.active(), List.copyOf(running.values()));
+                stage.active(), List.copyOf(running.values()), null);
     }
 
     /**

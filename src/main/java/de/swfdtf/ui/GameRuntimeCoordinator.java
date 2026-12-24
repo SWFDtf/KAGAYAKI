@@ -98,6 +98,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
     private Stage3DScriptWatch scriptWatch3d;
+    private final Stage3DControls stageControls = new Stage3DControls();
 
     private AdvDialogueScreen advScreen;
     /** Vom Plattform-Overlay angehaltene Videos (nur diese laufen beim Schließen weiter). */
@@ -203,6 +204,9 @@ public final class GameRuntimeCoordinator implements GameHost {
                 sceneGraph, textureManager, api.getLogger(), projectRoot, glEnabled
         );
         sceneController.setTransitionListener((context, expr) -> handleSceneTransition(expr));
+
+        api.registerService(de.swfdtf.graphics.stage3d.Stage3DMeshes.class,
+                new de.swfdtf.parser.Stage3DMeshLoader(api));
 
         if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D) {
             stageBackdrop = new de.swfdtf.graphics.stage3d.render.Stage3DBackdrop(
@@ -380,6 +384,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         this.gamepadHintScreen = new GamepadHintScreen();
         registerHidden(gamepadHintScreen);
+        registerHidden(stageControls.debugScreen());
         registerHidden(advScreen);
         registerHidden(nvlScreen);
         registerHidden(bubbleScreen);
@@ -740,6 +745,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             screenManager.update(dt, input);
             return;
         }
+        stageControls.apply(session.getRuntime(), screenManager.isModalActive() || mainMenuScreen.isVisible());
         session.update(dt);
         if (autoSaveScheduler != null && autoSaveScheduler.isEnabled()) {
             ScriptRuntime.Status currentStatus = session.getRuntime().getStatus();
@@ -778,7 +784,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         syncActionPromptOverlay();
         syncGamepadHint(input);
+        stageControls.draw(session.getRuntime(), app.getSceneGraph());
         screenManager.update(dt, input);
+        stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
+                screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
+                api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
     }
 
     private ObjectMotionController.MotionInput extractMotionInput(InputManager input) {
@@ -826,7 +836,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             return;
         }
 
-        boolean wasdActive = session.getSceneController().getMotionController().hasActiveWasd();
+        boolean wasdActive = session.getSceneController().getMotionController().hasActiveWasd()
+                || stageControls.capturesKeys(session.getRuntime());
 
         if (!wasdActive && justPressed(input, GLFW.GLFW_KEY_D) && !shift && !ctrl && api.getConfig().isStudioMode()
                 && liveDirectorScreen != null && !screenManager.isModalActive()) {
@@ -863,6 +874,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             api.setProperty("collisionDebugOverlay", collisionDebugOverlayEnabled);
             syncCollisionDebugOverlay();
         }
+
+        handleStage3dDebug(input);
 
         if (screenManager.isModalActive()) {
             if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
@@ -945,6 +958,27 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (skipHeld && advScreen != null) {
             advScreen.setSkipActive(true);
             toastOverlay.setSkipPillActive(true);
+        }
+    }
+
+    // F4 (nur Entwicklungsmodus): Kollisionskaesten, Koordinaten, Flugkamera; C kopiert die Lage als vJava.
+    private void handleStage3dDebug(InputManager input) {
+        if (!api.getConfig().isStudioMode() || screenManager.isModalActive()) {
+            return;
+        }
+        var sim = session.getRuntime().getStage3dSimulation();
+        if (justPressed(input, GLFW.GLFW_KEY_F4) && session.getRuntime().getStage3d().active()) {
+            sim.setDebug(!sim.debug());
+        }
+        if (sim.debug() && justPressed(input, GLFW.GLFW_KEY_C) && !input.isShiftDown()) {
+            String line = sim.vjavaLine();
+            api.logInfo(line);
+            if (glEnabled) {
+                GLFW.glfwSetClipboardString(0L, line);
+            }
+            if (toastOverlay != null) {
+                toastOverlay.pushToast("3D", "Kopiert: " + line);
+            }
         }
     }
 

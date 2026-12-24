@@ -21,6 +21,13 @@ Blickrichtung: `(-sin yaw*cos p, sin p, -cos yaw*cos p)`.
 | `Stage3DViews` | `final class` | Lesende Sicht fuer Skriptausdruecke (`s1.y`). |
 | `Stage3DAssets` | `interface` | Dateien, dekodierte RGBA-Bilder und `changed()` fuer Hot-Reload je Plattform (+ `Image`). |
 | `LwjglGl3` | `final class` | Desktop-Anbindung an `Gl3`; nur Aufrufe, die der Android-Ersatz auch hat. |
+| `Stage3DSimulation` | `final class` | Begehen: Figur, Kameras, Zonen, Klick, Touch, Debug-Flugkamera, fester Schritt. |
+| `Stage3DSettings` | `record` | `world3d.*` aus dem `config:`-Block. |
+| `Stage3DInput` | `record` (+ `Pointer`, `Phase`) | Geraeteunabhaengige Eingaben eines Bildes. |
+| `Stage3DMeshes` | `interface` | Modelldreiecke fuer Kollision und Anklicken. |
+| `Stage3DColliders` | `final class` | paketintern: Kaesten, Zylinder, Dreiecke, Strahl. |
+| `Stage3DPhysics` | `final class` | paketintern: `dynamic`-Koerper. |
+| `Stage3DPath` | `final class` | paketintern: A* zum Hinlaufen. |
 | `package-info` | Paketdoku | Javadoc des Pakets. |
 
 ## Öffentliche API-Signaturen
@@ -32,6 +39,18 @@ public void update(float seconds)
 public void reset()
 public Stage3DSnapshot capture()
 public void restore(Stage3DSnapshot snapshot)
+```
+
+### `Stage3DSimulation`
+```java
+public String update(float seconds, boolean walking, Stage3DInput input)
+public void explore(String mode)
+public void stop()
+public void zone(Stage3DSnapshot.Zone zone)
+public void walkTo(float x, float z)
+public void setDebug(boolean value)
+public Stage3DSnapshot capture(Stage3DSnapshot base)
+public void restore(Stage3DSnapshot.World world)
 ```
 
 Gezeichnet wird in `graphics/stage3d/render`; dieses Paket bleibt ein Blatt ausserhalb des Paketzyklus.

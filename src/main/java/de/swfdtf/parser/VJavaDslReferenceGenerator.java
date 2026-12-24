@@ -311,6 +311,12 @@ public final class VJavaDslReferenceGenerator {
         reg(m, VJavaAst.Hide3DStatement.class, "hide3d",
                 "Hides the 3D stage.",
                 "hide3d");
+        reg(m, VJavaAst.Explore3DStatement.class, "explore3d [first|third|off]",
+                "Lets the player walk the 3D stage.",
+                "explore3d third");
+        reg(m, VJavaAst.Zone3DStatement.class, "zone3d <id> at <x> <y> <z> size <w> <h> <d> jump <label>",
+                "Jumps when the player walks into the box; 'zone3d <id> off' removes it.",
+                "zone3d tor at 0 0 -5 size 2 2 1 jump draussen");
         return java.util.Collections.unmodifiableMap(m);
     }
 }
