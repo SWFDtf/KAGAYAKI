@@ -8,8 +8,11 @@ import de.swfdtf.math.Rect2f;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.DoubleConsumer;
 
 /**
  * Declarative UI screen container holding a root {@link UiNode} tree, Z-order, modal flag,
@@ -98,6 +101,8 @@ public class Screen {
     private double transitionElapsed = 0.0;
     private float transitionStartAlpha = 1.0f;
     private SpringTransitionEngine springTransitions;
+    private final List<DoubleConsumer> animators = new ArrayList<>();
+    private final Map<String, AnimationTrack.Player> keyframePlayers = new HashMap<>();
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
 
     /**
@@ -197,6 +202,9 @@ public class Screen {
         if (springTransitions != null) {
             springTransitions.update(dt);
         }
+        for (int i = 0; i < animators.size(); i++) {
+            animators.get(i).accept(dt);
+        }
     }
 
     /**
@@ -206,6 +214,36 @@ public class Screen {
      */
     void addBinding(Runnable refresh) {
         bindings.add(refresh);
+    }
+
+    /**
+     * Legt den Abspieler einer {@code keyframes}-Timeline unter ihrem Namen ab.
+     *
+     * @param id     Name
+     * @param player Abspieler
+     */
+    void addKeyframePlayer(String id, AnimationTrack.Player player) {
+        keyframePlayers.put(id, player);
+    }
+
+    /**
+     * Abspieler einer {@code keyframes}-Timeline: Pause, Richtung, Tempo und die nicht automatisch angewandten
+     * Werte ({@code scale}, {@code translate}, {@code rotate}, {@code color}).
+     *
+     * @param id Name
+     * @return Abspieler oder {@code null}
+     */
+    public AnimationTrack.Player getKeyframePlayer(String id) {
+        return keyframePlayers.get(id);
+    }
+
+    /**
+     * Registriert eine Animation, die nach dem Widget-Update mit {@code dt} fortgeschrieben wird.
+     *
+     * @param animator Fortschreibung in Spielzeit
+     */
+    public void addAnimator(DoubleConsumer animator) {
+        animators.add(Objects.requireNonNull(animator, "animator"));
     }
 
     /**

@@ -154,9 +154,19 @@ public final class ScreenAstBuilder {
                 continue;
             }
 
+            if ("keyframes".equals(kw)) {
+                bindKeyframes(screen, parent, item);
+                continue;
+            }
+
             UiNode child = buildItem(item, screen, runtime, actionDispatcher);
             if (child != null) {
                 attachChild(parent, child, item.properties());
+                if (item.properties().containsKey("stagger")) {
+                    StaggeredChoreography choreography = new StaggeredChoreography(
+                            child, StaggeredChoreography.Timing.parse(item.properties()));
+                    screen.addAnimator(choreography::update);
+                }
             }
         }
     }
@@ -378,6 +388,26 @@ public final class ScreenAstBuilder {
             }
         }
         return rows.toArray(new String[0]);
+    }
+
+    /** Bindet {@code keyframes "name":} an den umgebenden Knoten ({@code #1868}); Deckkraft wird direkt gesetzt. */
+    private static void bindKeyframes(Screen screen, UiNode node, VJavaAst.ScreenItem item) {
+        Map<String, String> props = item.properties();
+        AnimationTrack track = new AnimationTrack(parseDouble(props.get("duration"), 1.0),
+                AnimationTrack.LoopMode.valueOf(props.getOrDefault("loop", "none").toUpperCase(java.util.Locale.ROOT)),
+                props.getOrDefault("easing", "linear"));
+        for (VJavaAst.ScreenItem stop : item.children()) {
+            double offset = parseDouble(stop.keyword().replace("%", ""), 0.0) / 100.0;
+            stop.properties().forEach((name, value) -> track.key(offset, name, value));
+        }
+        AnimationTrack.Player player = new AnimationTrack.Player(track, AnimationTrack.Clock.valueOf(
+                props.getOrDefault("clock", "game").toUpperCase(java.util.Locale.ROOT)));
+        String name = item.primaryArg() != null ? item.primaryArg() : "default";
+        screen.addKeyframePlayer(name, player);
+        screen.addAnimator(dt -> {
+            player.advance(dt);
+            node.setAlpha((float) player.value(AnimationTrack.Property.OPACITY, node.getAlpha()));
+        });
     }
 
     private static SpringTransitionEngine.TransitionSpec buildTransitionSpec(VJavaAst.ScreenItem item) {
