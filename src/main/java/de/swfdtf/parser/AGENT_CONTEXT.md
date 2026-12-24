@@ -12,6 +12,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`ProjectDescriptor` in `VJavaAst`, `ProjectScanner`, `ScriptSession`; `EngineAPI`, `EngineConfig` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`)
 - `de.swfdtf.graphics` (`SceneController`, `SceneGraph`, `SpriteNode`, `TextTagParser` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`; `TextureManager` in `ScriptSession`)
+- `de.swfdtf.graphics.stage3d` (`Stage3D` in `ScriptRuntime`)
 - `de.swfdtf.math` (`Transform2D`, `ScreenShake` in `JavaBlockCompiler`, `ScriptRuntime`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `SimpleStateStore`, `SimplePersistentAccess` in `VJavaExecutable`, `JavaBlockCompiler`, `ConditionEvaluator`, `ScriptRuntime`; `LocalizationManager`, `SaveSlotData` in `ScriptRuntime`, `ScriptSession`; `LocalizationManager`, `TranslationEntry` in `VJavaLocalizationBridge`; `RevertableStateStore`, `PersistentState`, `PreferencesState`, `SessionState`, `HistoryLog`, `SaveManager`, `AchievementManager`, `GalleryManager`, `EndingsManager` in `ScriptSession`)
 - JDK-Module: `javax.tools.*` (`JavaCompiler`, `ForwardingJavaFileManager`, `DiagnosticCollector`) in `JavaBlockCompiler` und `VJavaCompileException`.

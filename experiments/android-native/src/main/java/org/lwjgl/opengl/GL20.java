@@ -126,4 +126,19 @@ public final class GL20 {
     public static void glVertexAttribPointer(int index, int size, int type, boolean normalized, int stride, long offset) {
         GLES30.glVertexAttribPointer(index, size, type, normalized, stride, (int) offset);
     }
+
+    /** Siehe LWJGL. */
+    public static void glUniform3fv(int location, float[] values) {
+        GLES30.glUniform3fv(location, values.length / 3, values, 0);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glUniform4fv(int location, float[] values) {
+        GLES30.glUniform4fv(location, values.length / 4, values, 0);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glDrawBuffers(int buffer) {
+        GLES30.glDrawBuffers(1, new int[] {buffer}, 0);
+    }
 }

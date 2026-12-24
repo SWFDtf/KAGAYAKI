@@ -95,4 +95,34 @@ public final class GL11 {
     public static void glReadPixels(int x, int y, int w, int h, int format, int type, ByteBuffer pixels) {
         GLES30.glReadPixels(x, y, w, h, format, type, pixels);
     }
+
+    /** Siehe LWJGL. */
+    public static void glDrawElements(int mode, int count, int type, long offset) {
+        GLES30.glDrawElements(mode, count, type, (int) offset);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glGetIntegerv(int name, int[] values) {
+        GLES30.glGetIntegerv(name, values, 0);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glGetFloatv(int name, float[] values) {
+        GLES30.glGetFloatv(name, values, 0);
+    }
+
+    /** Siehe LWJGL. */
+    public static boolean glIsEnabled(int cap) {
+        return GLES30.glIsEnabled(cap);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glDepthMask(boolean write) {
+        GLES30.glDepthMask(write);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glReadBuffer(int mode) {
+        GLES30.glReadBuffer(mode);
+    }
 }

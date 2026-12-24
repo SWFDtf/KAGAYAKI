@@ -96,6 +96,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     private AutoSaveScheduler autoSaveScheduler;
     private ScriptRuntime.Status lastObservedRuntimeStatus = ScriptRuntime.Status.READY;
 
+    private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
+
     private AdvDialogueScreen advScreen;
     /** Vom Plattform-Overlay angehaltene Videos (nur diese laufen beim Schließen weiter). */
     private final List<VideoPlayer> overlayPausedVideos = new ArrayList<>();
@@ -200,6 +202,14 @@ public final class GameRuntimeCoordinator implements GameHost {
                 sceneGraph, textureManager, api.getLogger(), projectRoot, glEnabled
         );
         sceneController.setTransitionListener((context, expr) -> handleSceneTransition(expr));
+
+        if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D) {
+            stageBackdrop = new de.swfdtf.graphics.stage3d.render.Stage3DBackdrop(
+                    () -> session.getRuntime().getStage3d(), de.swfdtf.graphics.stage3d.LwjglGl3::new,
+                    new de.swfdtf.graphics.stage3d.render.ProjectStage3DAssets(projectRoot, resourceProvider),
+                    api::logWarn);
+            pipeline2D.setBackdrop(stageBackdrop);
+        }
 
         Path savesDir = projectRoot.resolve("saves");
         try {
@@ -1311,6 +1321,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         if (audioEngine != null) {
             audioEngine.dispose();
+        }
+        if (stageBackdrop != null) {
+            if (app.getActivePipeline() instanceof RenderPipeline2D pipeline2D) {
+                pipeline2D.setBackdrop(null);
+            }
+            stageBackdrop.dispose();
         }
         if (transitionManager != null) {
             transitionManager.disposeGl();

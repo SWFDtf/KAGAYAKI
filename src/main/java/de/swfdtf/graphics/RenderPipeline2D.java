@@ -39,6 +39,21 @@ import java.util.Optional;
  */
 public final class RenderPipeline2D implements IRenderPipeline {
 
+    /** Fremd gezeichneter Hintergrund, etwa die 3D-Bühne. */
+    public interface Backdrop {
+        /**
+         * Ob in diesem Bild gezeichnet wird.
+         *
+         * @return {@code true}, wenn die Kulisse den Hintergrund ersetzt
+         */
+        boolean active();
+
+        /** Zeichnet in das gebundene Ziel und den gesetzten Ausschnitt und stellt den GL-Zustand wieder her. */
+        void draw();
+    }
+
+    private Backdrop backdrop;
+
     /** Default logical canvas width in pixels. */
     public static final int DEFAULT_LOGICAL_WIDTH = 1920;
 
@@ -687,10 +702,15 @@ public final class RenderPipeline2D implements IRenderPipeline {
         float mouseX = graph.getNormalizedMouseX();
         float mouseY = graph.getNormalizedMouseY();
 
+        boolean backdropShown = backdrop != null && backdrop.active();
+        if (backdropShown) {
+            drawBackdrop();
+        }
+
         Matrix4f canvasProjection = new Matrix4f(logicalProjection);
         boolean inStage = false;
         for (SceneLayer layer : graph.getLayersSorted()) {
-            if (!layer.isVisible()) {
+            if (!layer.isVisible() || backdropShown && layer.getZOrder() <= SceneLayer.Z_BACKGROUND) {
                 continue;
             }
 
@@ -735,6 +755,30 @@ public final class RenderPipeline2D implements IRenderPipeline {
         if (inStage) {
             switchStage(false, canvasProjection);
         }
+    }
+
+    /** Zeichnet die Kulisse in den Bühnenbereich; sie stellt ihren GL-Zustand selbst wieder her. */
+    private void drawBackdrop() {
+        if (stageViewport != null) {
+            Rect2f physical = new Rect2f(stageViewport.x() * pixelDensity, stageViewport.y() * pixelDensity,
+                    stageViewport.width() * pixelDensity, stageViewport.height() * pixelDensity);
+            int[] box = toGlScissorBox(physical, targetHeight);
+            GL11.glViewport(box[0], box[1], box[2], box[3]);
+        }
+        backdrop.draw();
+        if (stageViewport != null) {
+            GL11.glViewport(0, 0, targetWidth, targetHeight);
+        }
+    }
+
+    /**
+     * Setzt die Kulisse hinter allen Szenenebenen. Solange sie aktiv ist, entfallen die Hintergrundebenen
+     * (Z bis {@link SceneLayer#Z_BACKGROUND}).
+     *
+     * @param value Kulisse oder {@code null}
+     */
+    public void setBackdrop(Backdrop value) {
+        this.backdrop = value;
     }
 
     /** Bildet den Entwurfs-Canvas auf den Bühnenbereich ab (mit Beschnitt) bzw. stellt den Canvas wieder her. */

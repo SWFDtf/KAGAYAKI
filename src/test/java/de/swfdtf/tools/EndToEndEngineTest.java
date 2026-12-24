@@ -165,6 +165,8 @@ class EndToEndEngineTest {
                 "de.swfdtf.core.api",
                 "de.swfdtf.math",
                 "de.swfdtf.graphics",
+                "de.swfdtf.graphics.stage3d",
+                "de.swfdtf.graphics.stage3d.render",
                 "de.swfdtf.parser",
                 "de.swfdtf.state",
                 "de.swfdtf.audio",

@@ -62,6 +62,10 @@ class ArchitectureGuardTest {
     );
 
     private static final Map<String, Set<String>> ALLOWED_PACKAGE_DEPENDENCIES = Map.ofEntries(
+            Map.entry("de.swfdtf.graphics.stage3d", Set.of()),
+            Map.entry("de.swfdtf.graphics.stage3d.render", Set.of(
+                    "de.swfdtf.core", "de.swfdtf.graphics", "de.swfdtf.graphics.stage3d"
+            )),
             Map.entry("de.swfdtf.math", Set.of()),
             Map.entry("de.swfdtf.git", Set.of()),
             Map.entry("de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.core.api")),
@@ -75,11 +79,13 @@ class ArchitectureGuardTest {
                     "de.swfdtf.core", "de.swfdtf.graphics", "de.swfdtf.state", "de.swfdtf.parser"
             )),
             Map.entry("de.swfdtf.parser", Set.of(
-                    "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.state"
+                    "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.state",
+                    "de.swfdtf.graphics.stage3d"
             )),
             Map.entry("de.swfdtf.ui", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
-                    "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.liveops"
+                    "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.liveops",
+                    "de.swfdtf.graphics.stage3d", "de.swfdtf.graphics.stage3d.render"
             )),
             Map.entry("de.swfdtf.tools", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",

@@ -38,14 +38,32 @@ public final class GltfImporter {
     private static final int CHUNK_BIN = 0x004E4942;
 
     private final JsonObject root;
-    private final Path baseDir;
+    private final Source external;
     private final List<ByteBuffer> buffers = new ArrayList<>();
     private final List<ByteBuffer> views = new ArrayList<>();
     private final List<GltfAccessor> accessors = new ArrayList<>();
 
-    private GltfImporter(JsonObject root, Path baseDir) {
+    private GltfImporter(JsonObject root, Source external) {
         this.root = root;
-        this.baseDir = baseDir;
+        this.external = external;
+    }
+
+    /** Öffnet einen geprüften relativen Verweis; der Dateiweg mappt, ohne auf den Heap zu kopieren. */
+    private interface Source {
+        ByteBuffer open(String relativePath) throws IOException;
+    }
+
+    /** Liefert Dateien, auf die ein Modell verweist. */
+    @FunctionalInterface
+    public interface Resolver {
+        /**
+         * Liest eine Datei neben dem Modell.
+         *
+         * @param relativePath geprüfter Pfad relativ zum Modellordner, ohne {@code ..}
+         * @return Inhalt
+         * @throws IOException wenn die Datei nicht lesbar ist
+         */
+        byte[] read(String relativePath) throws IOException;
     }
 
     /**
@@ -57,7 +75,28 @@ public final class GltfImporter {
      * @throws IllegalArgumentException bei ungültigem Inhalt oder nicht unterstützten Pflicht-Erweiterungen
      */
     public static GltfModel load(Path file) throws IOException {
-        ByteBuffer data = map(file);
+        Path baseDir = file.toAbsolutePath().getParent();
+        return parse(map(file), relative -> map(baseDir.resolve(relative)));
+    }
+
+    /**
+     * Importiert ein Modell aus dem Speicher, etwa aus einem Archiv oder auf Plattformen ohne Dateisystem.
+     *
+     * @param content  Inhalt einer {@code .gltf}- oder {@code .glb}-Datei
+     * @param external Zugriff auf externe Puffer und Bilder
+     * @return Modell
+     * @throws IOException              wenn eine verwiesene Datei nicht lesbar ist
+     * @throws IllegalArgumentException bei ungültigem Inhalt oder nicht unterstützten Pflicht-Erweiterungen
+     */
+    public static GltfModel load(byte[] content, Resolver external) throws IOException {
+        return parse(direct(content), relative -> direct(external.read(relative)));
+    }
+
+    private static ByteBuffer direct(byte[] bytes) {
+        return ByteBuffer.allocateDirect(bytes.length).order(ByteOrder.LITTLE_ENDIAN).put(0, bytes);
+    }
+
+    private static GltfModel parse(ByteBuffer data, Source external) throws IOException {
         try {
             JsonObject json;
             ByteBuffer bin = null;
@@ -83,7 +122,7 @@ public final class GltfImporter {
             } else {
                 json = parseJson(data);
             }
-            return new GltfImporter(json, file.toAbsolutePath().getParent()).read(bin);
+            return new GltfImporter(json, external).read(bin);
         } catch (IOException | IllegalArgumentException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -145,18 +184,17 @@ public final class GltfImporter {
             if (comma < 0 || !uri.substring(0, comma).endsWith(";base64")) {
                 throw new IllegalArgumentException("Nur base64-data:-URIs");
             }
-            byte[] bytes = Base64.getDecoder().decode(uri.substring(comma + 1));
-            return ByteBuffer.allocateDirect(bytes.length).order(ByteOrder.LITTLE_ENDIAN).put(0, bytes);
+            return direct(Base64.getDecoder().decode(uri.substring(comma + 1)));
         }
         try {
             URI parsed = new URI(uri.replace(" ", "%20"));
             Path target = parsed.getScheme() == null && parsed.getPath() != null
-                    ? baseDir.resolve(parsed.getPath()).normalize() : null;
+                    ? Path.of(parsed.getPath()).normalize() : null;
             // Verweise außerhalb des Modellordners ablehnen (fremde Dateien)
-            if (target == null || !target.startsWith(baseDir.normalize())) {
+            if (target == null || target.isAbsolute() || target.startsWith("..")) {
                 throw new IllegalArgumentException("Unzulässige URI: " + uri);
             }
-            return map(target);
+            return external.open(target.toString().replace('\\', '/'));
         } catch (URISyntaxException e) {
             throw new IllegalArgumentException("Unzulässige URI: " + uri, e);
         }

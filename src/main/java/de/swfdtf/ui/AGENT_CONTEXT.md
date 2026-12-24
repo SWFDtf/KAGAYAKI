@@ -6,6 +6,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - `de.swfdtf.core` (`InputManager` in `ScreenManager`, `GameRuntimeCoordinator`; `ProjectDescriptor` in `MainMenuScreen`, `AboutScreen`; `EngineAPI`, `EngineApplication`, `GameHost` in `AboutScreen`, `GameRuntimeCoordinator`; `AccessibilityInputBus` in `PlatformAccessibilityBridge`)
 - `de.swfdtf.graphics` (`SceneNode` in `ThemePalette`; `FontManager`, `RenderPipeline2D`, `TextureManager`, `Texture`, `NineSliceDrawable`, `SceneLayer`, `SceneController`, `SpriteNode`, `StyledTextLayout`, `TextTagParser`, `CustomDisplayable`, `RenderMode`, `AnimationEngine`, `TransitionManager`, `IRenderPipeline`, `SceneGraph` in Widgets, `Screen`, `ScreenAstBuilder`, `UiRenderSupport`, `UiMediaSupport`, Dialogue-/Meta-Screens, `GameRuntimeCoordinator`)
+- `de.swfdtf.graphics.stage3d` (`LwjglGl3` in `GameRuntimeCoordinator`)
+- `de.swfdtf.graphics.stage3d.render` (`Stage3DBackdrop`, `ProjectStage3DAssets` in `GameRuntimeCoordinator`)
 - `de.swfdtf.math` (`Rect2f`, `Vec2f`, `ColorMatrix4f`)
 - `de.swfdtf.parser` (`VJavaAst`, `ConditionEvaluator`, `JavaBlockCompiler`, `ProjectScanner`, `ScriptRuntime`, `ScriptSession`)
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `PreferencesState`, `LocalizationManager`, `SaveManager`, `SaveSlotData`, `HistoryLog`, `GalleryManager`, `EndingsManager`, `AchievementManager`; `SignalNode`, `SignalBinding` in `UiSignalBindings`)

@@ -28,4 +28,20 @@ public final class GL15 {
     public static void glBufferData(int target, FloatBuffer data, int usage) {
         GLES30.glBufferData(target, data.remaining() * 4, data, usage);
     }
+
+    /** Siehe LWJGL. */
+    public static void glBufferData(int target, float[] data, int usage) {
+        java.nio.FloatBuffer buffer = java.nio.ByteBuffer.allocateDirect(data.length * 4)
+                .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer().put(data);
+        buffer.flip();
+        GLES30.glBufferData(target, data.length * 4, buffer, usage);
+    }
+
+    /** Siehe LWJGL. */
+    public static void glBufferData(int target, int[] data, int usage) {
+        java.nio.IntBuffer buffer = java.nio.ByteBuffer.allocateDirect(data.length * 4)
+                .order(java.nio.ByteOrder.nativeOrder()).asIntBuffer().put(data);
+        buffer.flip();
+        GLES30.glBufferData(target, data.length * 4, buffer, usage);
+    }
 }

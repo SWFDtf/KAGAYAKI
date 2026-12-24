@@ -18,6 +18,8 @@ public interface Gl3 {
     int CULL_FACE = 0x0B44;
     /** Mischen. */
     int BLEND = 0x0BE2;
+    /** Beschnitt. */
+    int SCISSOR_TEST = 0x0C11;
     /** Blendfaktor Quell-Alpha. */
     int SRC_ALPHA = 0x0302;
     /** Blendfaktor eins minus Quell-Alpha. */
@@ -241,7 +243,8 @@ public interface Gl3 {
     /**
      * Schaltet eine Faehigkeit.
      *
-     * @param capability {@link #DEPTH_TEST}, {@link #CULL_FACE} oder {@link #BLEND}
+     * @param capability {@link #DEPTH_TEST}, {@link #CULL_FACE}, {@link #BLEND} oder
+     *                   {@link #SCISSOR_TEST}
      * @param enabled    an oder aus
      */
     void setEnabled(int capability, boolean enabled);
@@ -260,4 +263,12 @@ public interface Gl3 {
      * @param write an oder aus
      */
     void depthMask(boolean write);
+
+    /**
+     * Merkt sich den von dieser Schnittstelle veraenderbaren Zustand: Zeichenziel, Ausschnitt, Faehigkeiten,
+     * Blendfunktion, Tiefenschreiben, Loeschfarbe, Programm, Netzbindung und die Textureinheiten 0 und 1.
+     *
+     * @return stellt genau diesen Zustand wieder her
+     */
+    Runnable saveState();
 }
