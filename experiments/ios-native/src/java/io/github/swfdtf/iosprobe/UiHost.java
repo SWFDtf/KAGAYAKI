@@ -122,7 +122,7 @@ final class UiHost {
         nvl = hidden(new NvlDialogueScreen(session));
         bubble = hidden(new BubbleDialogueScreen(session));
         quickMenu = hidden(new QuickMenuScreen(session, screens));
-        MobileLayout.enlarge(quickMenu);
+        MobileLayout.enlarge(quickMenu, height > width);
         choice = hidden(new ChoiceMenuScreen(session));
         choice.bindStatHintPreference(session.getPreferencesState());
         input = hidden(new InputOverlayScreen(session));

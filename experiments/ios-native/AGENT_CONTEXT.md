@@ -7,15 +7,19 @@ Bauen (macOS arm64, Xcode, GraalVM CE 25):
 `./gradlew buildIosNative -PmobileProject=<vJava-Ordner> -PgraalvmHome=<Home>` (`gradle/ios-native.gradle`),
 Ergebnis in `build/ios-native/`. `build.sh` wird nur von Gradle aufgerufen.
 
-Bedienung: Tippen = weiter; Menueoptionen, "Text eingeben" und "Pause" (Weiter, Speichern, Laden, Neustart) sind
-UIKit-Knoepfe in der Safe-Area. Startargument `--steps N` spielt N Autoplay-Schritte. Die Zeilen `KG LINE ...` im
-Log sind mit `build/ios-native/gen/reference.txt` vergleichbar (nur mit `--steps`); `KG SAVED`/`KG LOADED` listen
-die Variablen.
+Oberflaeche: die Desktop-Screens (`de.swfdtf.ui`) laufen im Image; `UiExport` schreibt ihren Widgetbaum als
+Zeichenliste, der Host zeichnet sie als UIKit-Ansichten in der Safe-Area und gibt Beruehrungen an den
+`ScreenManager` zurueck. Menues gibt es im Host nicht; einzig der Knopf "Menü" ersetzt die Escape-Taste.
+Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen `KG LINE ...` im Log sind dann mit
+`build/ios-native/gen/reference.txt` vergleichbar; beim Wechsel in den Hintergrund listet `KG STATE` die Variablen.
 
 | Typ | Aufgabe |
 | --- | --- |
-| `Bridge` | `@CEntryPoint`s (Start, Schritt, Wahl, Eingabe, Speichern, Laden, Neustart, Ansicht, Ton); `main` fuer die Agentenlaeufe |
-| `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Overlays, `AVAudioPlayer` je Kanal, Lebenszyklus |
+| `Bridge` | `@CEntryPoint`s (Start, Takt, Beruehrung, Text, Ansicht, Ton); `main` fuer die Agentenlaeufe |
+| `UiHost` | Sitzung und Screens, verdrahtet wie `GameRuntimeCoordinator` (bei Aenderungen dort nachziehen) |
+| `MobileLayout` | Hauptmenue mit drei Eintraegen je Seite, fingergrosse Schnellleiste |
+| `UiExport` (`de.swfdtf.ui`) | Zeichenliste; bildet `renderSelf` der Widgets nach (neue Widgets hier ergaenzen) |
+| `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Zeichenliste, `AVAudioPlayer` je Kanal, Lebenszyklus |
 | `src/host/Info.plist` | Vorlage; Platzhalter fuellt `IosProjectGenerator --plist` aus dem Projekt |
 | `retag.py` | setzt `LC_BUILD_VERSION` in Kopien der statischen macOS-Bibliotheken auf iOS bzw. Simulator |
 | `build.sh` | Vorstufe, Agent, `native-image`, Umetikettieren, `libkagayaki.a`, App |
@@ -48,10 +52,15 @@ die Variablen.
 ## Stand (2026-12-24, Simulator iPhone 16 / iOS 18.3, Xcode 27.3, GraalVM CE 25.5.5)
 
 - Autoplay der Demo (`--steps 200`) liefert alle 79 Zeilen der JVM-Referenz.
-- Per XCUITest (Testprojekt nicht eingecheckt): Laden ohne Spielstand, Menuewahl (nicht die erste Option),
-  Texteingabe mit Umlauten, Speichern, App beenden, Laden, Neustart, Home und zurueck; an der Demo und an einem
-  zweiten Projekt (Hochformat 720x1280, eigene Java-Typen, Block nur hinter der fuenften Option).
+- Per XCUITest (Testprojekt nicht eingecheckt), Demo: Blaettern im Hauptmenue, Einstellung aendern, Unterfenster
+  oeffnen, Texteingabe mit Umlauten, Menuewahl, Speichern auf Seite 2 mit Ueberschreib-Dialog, Neustart der App,
+  Fortsetzen, Laden, Loeschen, Beenden. Zweites Projekt (Hochformat 720x1280, eigene Java-Typen, Block hinter der
+  fuenften Option): Schnellspeichern, Fortsetzen, beide `quick_menu`-Schalter.
 - Ton: nur per Log (`playing=1`, Pause/weiter), nicht gehoert. Nur WAV.
 - Geraet (`ios`): nur gebaut und gelinkt, unsigniert, nie ausgefuehrt.
-- Fehlt: Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, NVL-Seiten, Bewegungen, Spielstandplaetze,
-  Rollback, Verlauf.
+- Screens: nachgewiesen Hauptmenue, Speichern/Laden, Bestaetigung, Einstellungen, Verlauf, Schnellleiste, ADV, NVL,
+  Menue, Eingabe. Nur geoeffnet: Galerie, Musikraum, Enden, Erfolge, Steuerung, Ueber. Registriert, ungeprueft:
+  Codex, Kapitelwahl, Beziehungen, Zitatebuch, eigene `.vjava`-Screens, Sprechblasen.
+- Fehlt: Stimmwiedergabe aus Verlauf und Musikraum, `template_save_screen`-Umhuellung, Credits-Ablauf,
+  Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, fingergrosse Knoepfe in den Unterfenstern,
+  Dialogkasten im Hochformat (Desktop-Layout ragt ueber den Rand).

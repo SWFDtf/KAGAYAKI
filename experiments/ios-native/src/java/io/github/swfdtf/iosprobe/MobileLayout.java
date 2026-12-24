@@ -1,6 +1,8 @@
 package io.github.swfdtf.iosprobe;
 
 import de.swfdtf.ui.Fixed;
+import de.swfdtf.ui.FlexBox;
+import de.swfdtf.ui.FlexLayoutSolver;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.QuickMenuScreen;
@@ -55,13 +57,20 @@ final class MobileLayout {
         menu.setRoot(root);
     }
 
-    /** Vergroessert die untere Schnellleiste auf Fingermass. */
-    static void enlarge(QuickMenuScreen quickMenu) {
+    /**
+     * Vergroessert die untere Schnellleiste auf Fingermass. Im Hochformat stellt der Desktop sie als Spalte an den
+     * rechten Rand (ueber den Dialogkasten); mobil bleibt sie unten mittig und bricht in zwei Zeilen um.
+     */
+    static void enlarge(QuickMenuScreen quickMenu, boolean portrait) {
         List<TextButton> buttons = new ArrayList<>();
         collect(quickMenu.getRoot(), buttons);
         for (TextButton button : buttons) {
-            button.setFontSize(30.0f);
-            button.setPreferredSize(180.0f, 112.0f);
+            button.setFontSize(portrait ? 26.0f : 30.0f);
+            button.setPreferredSize(portrait ? 124.0f : 180.0f, portrait ? 90.0f : 112.0f);
+        }
+        if (portrait && quickMenu.getRoot().getChildren().get(0) instanceof FlexBox bar) {
+            bar.setResponsiveRules(List.of());
+            bar.getStyle().wrap(FlexLayoutSolver.Wrap.WRAP).justifyContent(FlexLayoutSolver.Justify.CENTER);
         }
     }
 

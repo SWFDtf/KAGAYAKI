@@ -172,16 +172,24 @@ xcrun simctl install booted build/ios-native/ios-simulator/KagayakiGame.app
 xcrun simctl launch --console-pty booted <App-Kennung>
 ```
 
-- Bedienung: Tippen = weiter, Menüoptionen und „Text eingeben“ sind Knöpfe, „Pause“ öffnet Weiter, Speichern,
-  Laden, Neustart. Es gibt einen Schnellspielstand; er bleibt bei Updates mit derselben App-Kennung erhalten.
+- Bedienung wie am Desktop: Hauptmenü, Speicherplätze (fünf Seiten, Schnell- und Auto-Stände), Einstellungen,
+  Verlauf, Schnellleiste und die übrigen Fenster sind dieselben Java-Screens aus `de.swfdtf.ui`; der iOS-Teil
+  zeichnet sie nur. Spielstände bleiben bei Updates mit derselben App-Kennung erhalten.
+- Mobil angepasst: Das Hauptmenü zeigt je Seite drei große Knöpfe mit Pfeilen. Die Schnellleiste unten mittig ist
+  fingergroß (im Hochformat zweizeilig). Der Knopf „Menü“ oben rechts ersetzt die Escape-Taste.
+- Schalter im Skript: `$ quick_menu = false` blendet die untere Leiste aus (Standard: an),
+  `$ textbox_quick_menu = true` zeigt die Zweitleiste im Dialogkasten (Standard: aus).
 - Reflection-Metadaten: der Bau führt das Projekt auf der JVM mit dem native-image-Agent aus (vier
-  Menüstrategien, Speichern und Laden je Schritt) und trägt alle Blockklassen und Spielstand-Datentypen fest ein.
+  Menüstrategien, alle Screens, Speichern und Laden je Schritt) und trägt alle Blockklassen und Spielstand-Datentypen fest ein.
   `java`-Blöcke, die selbst per Reflection auf JDK- oder Bibliotheksklassen zugreifen und dabei in keinem dieser
   Läufe erreicht werden, scheitern erst zur Laufzeit.
 - Die Vorstufe spielt das Projekt einmal mit der jeweils ersten Menüoption durch und schreibt dabei `saves/` in
   eine Kopie, nicht in das Projekt.
-- Noch nicht dargestellt: Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Übergänge, NVL-Seiten.
-  Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV).
+- Einschränkungen: Rich-Text erscheint als reiner Text; Drehung/Zuschnitt, `LayeredImage`, Übergänge fehlen.
+  „Replay Voice“ und die Wiedergabe im Musikraum sind ohne Funktion. Die Screens nutzen das Desktop-Layout: auf
+  Telefonen sind Knöpfe außerhalb von Hauptmenü und Schnellleiste klein, im Hochformat ragt der Dialogkasten über
+  den Rand. Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV). „Beenden“ beendet die App; der App
+  Store lehnt das üblicherweise ab.
 
 ## Android (WebView-Hülle um den Web-Build)
 
