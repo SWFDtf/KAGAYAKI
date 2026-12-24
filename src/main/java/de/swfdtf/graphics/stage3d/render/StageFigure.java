@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Die eingebaute Figur {@code @figure}: gut 1,75 m, Fuesse im Ursprung, Blick nach +Z (wie glTF), Animationen {@code idle} und
- * {@code walk}. Gelenke sind Knoten, die Koerperteile haengen als starre Quader daran.
+ * Die eingebaute Figur {@code @figure}: gut 1,75 m, Fuesse im Ursprung, Blick nach +Z (wie glTF), Animationen
+ * {@code idle} und {@code walk}. Gelenke sind Knoten, die Koerperteile haengen als starre Quader daran.
  */
 final class StageFigure {
 
