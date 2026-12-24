@@ -1,9 +1,5 @@
 package de.swfdtf.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Vec2f;
 import de.swfdtf.state.CodexGlossaryManager;
@@ -16,6 +12,10 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Kapitel 5, A4: Breadcrumb, Baseline, Leselineal, Gruppenliste, Fadenkreuz, Musik-Badge, Bewegungsmatrix. */
 class Ch05A4LayoutAndListTest {

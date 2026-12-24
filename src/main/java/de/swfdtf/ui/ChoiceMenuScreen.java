@@ -1,9 +1,9 @@
 package de.swfdtf.ui;
 
 import de.swfdtf.graphics.SceneLayer;
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
-import de.swfdtf.math.Rect2f;
 import de.swfdtf.state.PersistentAccess;
 import de.swfdtf.state.PreferencesState;
 

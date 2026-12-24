@@ -25,6 +25,7 @@ public final class ReadingRulerOverlay extends Screen {
     private TextWidget source;
     private int manualLine;
     private float lastBaseline = Float.NaN;
+    private String lastText = "";
 
     /**
      * Erzeugt das Overlay.
@@ -97,7 +98,7 @@ public final class ReadingRulerOverlay extends Screen {
         }
         int active = Math.min(manualLine, lines.size() - 1);
         StyledTextLayout.TypewriterController writer = source.getTypewriter();
-        if (writer != null && !writer.isFinished()) {
+        if (writer != null) {
             int visible = writer.getVisibleCharCount();
             active = 0;
             for (int i = 1; i < lines.size(); i++) {
@@ -108,8 +109,9 @@ public final class ReadingRulerOverlay extends Screen {
             manualLine = active;
         }
         float baseline = source.getContentBounds().y() + lines.get(active).baselineY();
-        if (baseline != lastBaseline) {
+        if (baseline != lastBaseline || !source.getText().equals(lastText)) {
             lastBaseline = baseline;
+            lastText = source.getText();
             band.centerY = baseline;
         }
     }

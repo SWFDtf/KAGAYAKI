@@ -1,11 +1,5 @@
 package de.swfdtf.ui;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.ProjectDescriptor;
@@ -27,6 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Kapitel 5, A4: Farbwähler, NineSlice, Stat-Badge, Braille, Skip-Link, Live-Region, Kontrast, Einhand. */
 class Ch05A4AccessibilityAndToolsTest {
@@ -147,12 +147,50 @@ class Ch05A4AccessibilityAndToolsTest {
         assertTrue(badge.isVisible());
         List<Rect2f> expected = plain.getOptionButtons().stream().map(UiNode::getBounds).toList();
         assertEquals(expected, menu.getOptionButtons().stream().map(UiNode::getBounds).toList());
-        session.getPreferencesState().setChoiceStatHints(false);
+        PreferencesScreen preferences = new PreferencesScreen(session, new ScreenManager());
+        statHintsToggle(preferences.getRoot()).click();
+        assertFalse(session.getPreferencesState().isChoiceStatHints());
         assertFalse(badge.isVisible());
         menu.layout(1920, 1080);
         assertEquals(expected, menu.getOptionButtons().stream().map(UiNode::getBounds).toList());
         session.getPreferencesState().resetToDefaults();
         assertTrue(badge.isVisible());
+    }
+
+    private static TextButton statHintsToggle(UiNode node) {
+        List<UiNode> children = node.getChildren();
+        if (children.size() == 2 && children.get(0) instanceof TextWidget label
+                && "Choice Stat Hints".equals(label.getText())) {
+            return (TextButton) children.get(1);
+        }
+        return children.stream().map(Ch05A4AccessibilityAndToolsTest::statHintsToggle)
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
+    @Test
+    void rulerFollowsTheLineOfTheRealDialogueScreen(@TempDir Path dir) throws IOException {
+        ScriptSession session = menuSession(dir);
+        Files.writeString(dir.resolve("main.vjava"), "label start:\n    \"" + "Ein langer Satz. ".repeat(14)
+                + "\"\n    return\n");
+        session = new ScriptSession(ProjectScanner.scan(dir), session.getEngineApi());
+        session.start();
+        ScreenManager screens = new ScreenManager();
+        AdvDialogueScreen adv = new AdvDialogueScreen(session, screens);
+        screens.showScreen(adv);
+        screens.update(0.016, null);
+        ReadingRulerOverlay ruler = new ReadingRulerOverlay(34.0f);
+        screens.showScreen(ruler);
+        TextWidget text = adv.getDialogueTextWidget();
+        screens.update(0.016, null);
+        ruler.follow(text);
+        var lines = text.getLayout().getLines();
+        assertTrue(lines.size() > 1);
+        assertEquals(text.getContentBounds().y() + lines.get(0).baselineY(), ruler.band().y() + 17.0f, 0.01f);
+        for (int i = 0; i < 200; i++) {
+            screens.update(0.1, null);
+        }
+        assertEquals(text.getContentBounds().y() + lines.get(lines.size() - 1).baselineY(),
+                ruler.band().y() + 17.0f, 0.01f);
     }
 
     @Test
