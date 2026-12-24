@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [3D Demo] `3d-dem/` auf der Engine-Bühne
+
+- Die Demo nutzt `object3d`/`room3d` statt eines eigenen OpenGL-Renderers; eigene `.glb`-Modelle (`Demo3DModels`).
+- Neu in der Engine: `billboard`, Sprechblasen über 3D-Objekten, `world3d_target`, Sprinten/Springen/Kamerataste `T`, `config: overlay_screen`; `dialogueMode` des Projekts gilt ohne gespeicherte Einstellungen.
+
 ## [3D Stufe 1] Echte 3D-Bühne am Desktop
 
 - `object3d`, `room3d`, `scene3d`, `spawn3d`, `set3d`, Kamera, Licht, Nebel, Himmel, Bloom; Referenz in `docs/3D.md`.

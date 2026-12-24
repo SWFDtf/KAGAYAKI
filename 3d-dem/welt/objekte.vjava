@@ -1,0 +1,163 @@
+// ============================================================================
+// Datei: welt/objekte.vjava
+// Bausteine der Welt, mehrere Vorlagen in einer Datei (Figuren und Kisten: obj/).
+// ============================================================================
+
+// Boden und Rand
+object3d boden:
+    plane 96 64
+    texture "tiles/boden_tile.png"
+    repeat 0.5
+
+object3d hecke_lang:
+    box 93 2.4 1
+    texture "tex/laub.png"
+    repeat 0.5
+
+object3d hecke_kurz:
+    box 1 2.4 59
+    texture "tex/laub.png"
+    repeat 0.5
+
+// Westufer: flaches Wasser hinter einem Gelaender
+object3d fluss:
+    box 9 0.12 59
+    texture "tex/wasser.png"
+    repeat 0.5
+    solid false
+
+object3d gelaender:
+    box 0.2 0.16 59
+    texture "tex/holz.png"
+    repeat 1
+
+object3d pfosten:
+    box 0.25 1.4 0.25
+    texture "tex/holz.png"
+    repeat 1
+
+// Baeume (die Kronen stoeren weder Figur noch Kamera)
+object3d stamm:
+    box 0.75 2.8 0.75
+    texture "tex/rinde.png"
+    repeat 1
+
+object3d krone_unten:
+    box 2.9 2 2.9
+    texture "tex/laub.png"
+    repeat 0.5
+    solid false
+
+object3d krone_oben:
+    box 1.8 1.4 1.8
+    texture "tex/laub.png"
+    repeat 0.5
+    solid false
+
+// Ruine
+object3d mauer_lang:
+    box 12 3.2 1.6
+    texture "tex/stein.png"
+    repeat 0.6
+
+object3d mauer_kurz:
+    box 8 2.8 1.4
+    texture "tex/stein.png"
+    repeat 0.6
+
+object3d sockel:
+    box 3 1.6 2.2
+    texture "tex/stein.png"
+    repeat 0.6
+
+object3d schalter_aus:
+    box 1.2 1.4 1.2
+    texture "tex/schalter_aus.png"
+    repeat 0.75
+    on_click jump aktion_ruinen_schalter
+
+object3d schalter_an:
+    box 1.2 1.4 1.2
+    texture "tex/schalter_an.png"
+    repeat 0.75
+    on_click jump aktion_ruinen_schalter
+
+// Steintor: geschlossen blockiert es, als Portal geht man hindurch
+object3d torsaeule:
+    box 1.8 6.4 1.8
+    texture "tex/stein.png"
+    repeat 0.6
+
+object3d torsturz:
+    box 8.4 1.4 2.2
+    texture "tex/stein.png"
+    repeat 0.6
+
+object3d tor_zu:
+    box 4.2 6.2 0.7
+    texture "tex/tor_zu.png"
+    repeat 0.238
+    on_click jump aktion_steintor
+
+object3d tor_portal:
+    box 4.2 6.2 0.1
+    texture "tex/portal_gold.png"
+    repeat 0.238
+    solid false
+    on_click jump aktion_steintor
+
+// Dorf und Markt
+object3d wegweiser_pfahl:
+    box 0.25 1.8 0.25
+    texture "tex/holz.png"
+    repeat 1
+    on_click jump aktion_wegweiser_dorf
+
+object3d wegweiser_brett:
+    box 1.4 0.55 0.28
+    texture "tex/holz.png"
+    repeat 1
+    on_click jump aktion_wegweiser_dorf
+
+object3d truhe:
+    box 1.5 1.1 1.1
+    texture "tex/holz.png"
+    repeat 0.9
+    on_click jump aktion_truhe_markt
+
+object3d theke:
+    box 3.6 1.1 1.6
+    texture "tex/holz.png"
+    repeat 0.9
+
+object3d standpfosten:
+    box 0.22 2.2 0.22
+    texture "tex/holz.png"
+    repeat 1
+
+object3d markise:
+    box 4 0.35 2.2
+    texture "tex/markise.png"
+    repeat 1
+    solid false
+
+object3d laternenmast:
+    box 0.18 2.4 0.18
+    texture "tex/rinde.png"
+    repeat 1
+
+object3d laterne:
+    box 0.4 0.45 0.4
+    color "#ffe9a0"
+    solid false
+
+// Sammelstuecke: kleine Modelle mit eigener Dreh- und Schwebe-Animation
+object3d kristall:
+    mesh "kristall.glb"
+    solid false
+    animation "idle"
+
+object3d schluessel:
+    mesh "schluessel.glb"
+    solid false
+    animation "idle"

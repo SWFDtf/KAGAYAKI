@@ -1,6 +1,6 @@
 // ============================================================================
 // Datei: welt/figuren.vjava
-// Die 4 Figuren mit 3D-verankerten Sprechblasen ("Hi, wie geht es dir? ...")
+// Die 4 Figuren mit Sprechblasen ueber den 3D-Figuren ("Hi, wie geht es dir? ...")
 // und waehlbaren Antwort-Optionen. Sobald alle 4 Figuren befragt wurden
 // (>= 6 Fragen), wird das Achievement "Neugieriger Entdecker" freigeschaltet.
 // ============================================================================
@@ -33,12 +33,12 @@ label gespraech_aeltester:
                 if !befragt_aeltester:
                     $ befragt_aeltester = true
                     $ figuren_befragt += 1
-                npc_aeltester "Schau dich mit Maus-Ziehen oder den Pfeiltasten um, sprinte mit Shift und öffne mit M jederzeit die 3x2-Karte!"
+                npc_aeltester "Schau dich mit Maus-Ziehen um, sprinte mit Shift, wechsle mit T die Kamera und öffne mit M jederzeit die 3x2-Karte!"
                 call pruefe_entdecker_achievement
             "Danke, bis später!":
                 $ gespraech_aktiv = false
                 npc_aeltester "Viel Glück auf deiner Reise, Wanderer!"
-    return
+    jump erkunden
 
 // ============================================================================
 // 2. HAENDLERIN MIRA (Marktplatz)
@@ -73,7 +73,7 @@ label gespraech_haendlerin:
             "Auf Wiedersehen, Mira!":
                 $ gespraech_aktiv = false
                 npc_haendlerin "Komm gern wieder am Marktplatz vorbei!"
-    return
+    jump erkunden
 
 // ============================================================================
 // 3. WALDLAEUFER KAEL (Waldpfad)
@@ -108,7 +108,7 @@ label gespraech_waldlaeufer:
             "Mach's gut, Kael!":
                 $ gespraech_aktiv = false
                 npc_waldlaeufer "Viel Erfolg in der Ruine!"
-    return
+    jump erkunden
 
 // ============================================================================
 // 4. ANGLER TARO (Flussufer)
@@ -143,4 +143,4 @@ label gespraech_angler:
             "Bis bald, Taro!":
                 $ gespraech_aktiv = false
                 npc_angler "Petri Heil — und vergiss deine M-Karte nicht!"
-    return
+    jump erkunden

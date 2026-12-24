@@ -14,22 +14,22 @@ screen welt_hud:
         corner_radius 8.0
         padding 14
         vbox spacing 6:
-            text "bind(\"3D-Gebiet: \" + $aktuelle_zone)" size 20 color "#f0f6fc"
-            text "bind(\"Figuren: \" + $figuren_befragt + \"/4  |  Fragen: \" + $fragen_gestellt + \"/6\")" size 15 color "#58a6ff"
-            text "bind(\"Schlüssel: \" + ($hat_schluessel ? \"Gefunden!\" : \"Gesucht\") + \"  |  Kristalle: \" + $kristalle + \"/4\")" size 15 color "#d29922"
-            text "bind($ziel_hinweis)" size 14 color "#8b949e"
-            text "WASD: Laufen | Maus-Drag/Pfeile: Blick | Space: Sprung | Shift: Sprint | E: Aktion" size 12 color "#3fb950"
+            text "bind(\"3D-Gebiet: \" + $aktuelle_zone)" size 20 width 480 color "#f0f6fc"
+            text "bind(\"Figuren: \" + $figuren_befragt + \"/4  |  Fragen: \" + $fragen_gestellt + \"/6\")" size 15 width 480 color "#58a6ff"
+            text "bind(\"Schlüssel: \" + ($hat_schluessel ? \"Gefunden!\" : \"Gesucht\") + \"  |  Kristalle: \" + $kristalle + \"/4\")" size 15 width 480 color "#d29922"
+            text "bind($ziel_hinweis)" size 14 width 480 color "#8b949e"
+            text "WASD: Laufen | Maus ziehen: Blick | Space: Sprung | Shift: Sprint | E: Aktion | T: Kamera" size 12 width 480 color "#3fb950"
             hbox spacing 8:
                 textbutton "Karte [M]" size 14 action "show_screen:welt_karte"
                 textbutton "Achievements" size 14 action "ShowMenu(\"achievements\")"
     frame xpos 700 ypos 985 width 520:
-        visible "bind($interaktion_hinweis != \"\")"
+        visible "bind($world3d_target != \"\")"
         background "#161822e6"
         border_color "#58a6ff"
         border_thickness 1.5
         corner_radius 8.0
         padding 12
-        text "bind($interaktion_hinweis)" size 20 color "#f0f6fc"
+        text "bind($world3d_target == \"npc_aeltester\" ? \"[E] Ältester Bram ansprechen\" : ($world3d_target == \"npc_haendlerin\" ? \"[E] Händlerin Mira ansprechen\" : ($world3d_target == \"npc_waldlaeufer\" ? \"[E] Waldläufer Kael ansprechen\" : ($world3d_target == \"npc_angler\" ? \"[E] Angler Taro ansprechen\" : ($world3d_target == \"wegweiser_pfahl\" ? \"[E] Wegweiser lesen\" : ($world3d_target == \"wegweiser_brett\" ? \"[E] Wegweiser lesen\" : ($world3d_target == \"truhe\" ? \"[E] Marktkiste öffnen\" : ($world3d_target == \"schalter\" ? \"[E] Runen-Schalter drücken\" : ($world3d_target == \"tor\" ? \"[E] Steintor untersuchen / öffnen\" : \"\")))))))))" size 20 color "#f0f6fc"
 
 screen welt_karte:
     modal true
@@ -43,41 +43,41 @@ screen welt_karte:
         corner_radius 10.0
         padding 24
         vbox spacing 14:
-            text "3D-Weltkarte (96x64m mit wiederholter Boden-Tile) & Aufgaben" size 26 color "#f0f6fc"
-            text "Alle 6 Gebiete liegen nahtlos in einer begehbaren 3D-Landschaft." size 15 color "#8b949e"
+            text "3D-Weltkarte (96x64m mit wiederholter Boden-Tile) & Aufgaben" size 26 width 1220 color "#f0f6fc"
+            text "Alle 6 Gebiete liegen nahtlos in einer begehbaren 3D-Landschaft." size 15 width 1220 color "#8b949e"
             grid 3 2 spacing 12:
                 frame padding 12 background "#1f2232" border_color "#2e334a" corner_radius 6:
                     vbox spacing 4:
-                        text "bind($zone_id == \"waldpfad\" ? \"[HIER] Waldpfad\" : \"Waldpfad\")" size 18 color "#3fb950"
-                        text "Figur: Waldläufer Kael" size 14 color "#8b949e"
-                        text "bind(\"Befragt: \" + ($befragt_waldlaeufer ? \"Ja\" : \"Nein\"))" size 14 color "#58a6ff"
+                        text "bind($zone_id == \"waldpfad\" ? \"[HIER] Waldpfad\" : \"Waldpfad\")" size 18 width 370 color "#3fb950"
+                        text "Figur: Waldläufer Kael" size 14 width 370 color "#8b949e"
+                        text "bind(\"Befragt: \" + ($befragt_waldlaeufer ? \"Ja\" : \"Nein\"))" size 14 width 370 color "#58a6ff"
                 frame padding 12 background "#1f2232" border_color "#2e334a" corner_radius 6:
                     vbox spacing 4:
-                        text "bind($zone_id == \"ruine\" ? \"[HIER] Alte Ruine\" : \"Alte Ruine\")" size 18 color "#d2a8ff"
-                        text "bind(\"Schalter: \" + ($schalter_aktiv ? \"Aktiv\" : \"Inaktiv\"))" size 14 color "#8b949e"
-                        text "bind(\"Schlüssel: \" + ($hat_schluessel ? \"Eingesammelt\" : ($schalter_aktiv ? \"Erschienen!\" : \"Verborgen\")))" size 14 color "#d29922"
+                        text "bind($zone_id == \"ruine\" ? \"[HIER] Alte Ruine\" : \"Alte Ruine\")" size 18 width 370 color "#d2a8ff"
+                        text "bind(\"Schalter: \" + ($schalter_aktiv ? \"Aktiv\" : \"Inaktiv\"))" size 14 width 370 color "#8b949e"
+                        text "bind(\"Schlüssel: \" + ($hat_schluessel ? \"Eingesammelt\" : ($schalter_aktiv ? \"Erschienen!\" : \"Verborgen\")))" size 14 width 370 color "#d29922"
                 frame padding 12 background "#1f2232" border_color "#2e334a" corner_radius 6:
                     vbox spacing 4:
-                        text "bind($zone_id == \"steintor\" ? \"[HIER] Steintor\" : \"Steintor\")" size 18 color "#f0883e"
-                        text "bind(\"Status: \" + ($tor_offen ? \"Geöffnet\" : \"Verschlossen\"))" size 14 color "#8b949e"
-                        text "bind(\"Abenteuer: \" + ($spiel_gewonnen ? \"Geschafft!\" : \"Zielzone\"))" size 14 color "#3fb950"
+                        text "bind($zone_id == \"steintor\" ? \"[HIER] Steintor\" : \"Steintor\")" size 18 width 370 color "#f0883e"
+                        text "bind(\"Status: \" + ($tor_offen ? \"Geöffnet\" : \"Verschlossen\"))" size 14 width 370 color "#8b949e"
+                        text "bind(\"Abenteuer: \" + ($spiel_gewonnen ? \"Geschafft!\" : \"Zielzone\"))" size 14 width 370 color "#3fb950"
                 frame padding 12 background "#1f2232" border_color "#2e334a" corner_radius 6:
                     vbox spacing 4:
-                        text "bind($zone_id == \"flussufer\" ? \"[HIER] Flussufer\" : \"Flussufer\")" size 18 color "#79c0ff"
-                        text "Figur: Angler Taro" size 14 color "#8b949e"
-                        text "bind(\"Befragt: \" + ($befragt_angler ? \"Ja\" : \"Nein\"))" size 14 color "#58a6ff"
+                        text "bind($zone_id == \"flussufer\" ? \"[HIER] Flussufer\" : \"Flussufer\")" size 18 width 370 color "#79c0ff"
+                        text "Figur: Angler Taro" size 14 width 370 color "#8b949e"
+                        text "bind(\"Befragt: \" + ($befragt_angler ? \"Ja\" : \"Nein\"))" size 14 width 370 color "#58a6ff"
                 frame padding 12 background "#1f2232" border_color "#2e334a" corner_radius 6:
                     vbox spacing 4:
-                        text "bind($zone_id == \"dorfplatz\" ? \"[HIER] Dorfplatz (Start)\" : \"Dorfplatz (Start)\")" size 18 color "#f0f6fc"
-                        text "Figur: Ältester Bram" size 14 color "#8b949e"
-                        text "bind(\"Befragt: \" + ($befragt_aeltester ? \"Ja\" : \"Nein\"))" size 14 color "#58a6ff"
+                        text "bind($zone_id == \"dorfplatz\" ? \"[HIER] Dorfplatz (Start)\" : \"Dorfplatz (Start)\")" size 18 width 370 color "#f0f6fc"
+                        text "Figur: Ältester Bram" size 14 width 370 color "#8b949e"
+                        text "bind(\"Befragt: \" + ($befragt_aeltester ? \"Ja\" : \"Nein\"))" size 14 width 370 color "#58a6ff"
                 frame padding 12 background "#1f2232" border_color "#2e334a" corner_radius 6:
                     vbox spacing 4:
-                        text "bind($zone_id == \"markt\" ? \"[HIER] Marktplatz\" : \"Marktplatz\")" size 18 color "#f0883e"
-                        text "Figur: Händlerin Mira" size 14 color "#8b949e"
-                        text "bind(\"Befragt: \" + ($befragt_haendlerin ? \"Ja\" : \"Nein\"))" size 14 color "#58a6ff"
-            text "bind(\"Achievement 1 (Neugieriger Entdecker): \" + ($ach_entdecker_frei ? \"FREIGESCHALTET\" : $figuren_befragt + \"/4 Figuren, \" + $fragen_gestellt + \"/6 Fragen\"))" size 15 color "#58a6ff"
-            text "bind(\"Achievement 2 (Schlüsselmeister): \" + ($ach_schluessel_frei ? \"FREIGESCHALTET\" : ($hat_schluessel ? \"Schlüssel bereit — ab zum Steintor!\" : \"Schalter in der Ruine umlegen\")))" size 15 color "#d29922"
+                        text "bind($zone_id == \"markt\" ? \"[HIER] Marktplatz\" : \"Marktplatz\")" size 18 width 370 color "#f0883e"
+                        text "Figur: Händlerin Mira" size 14 width 370 color "#8b949e"
+                        text "bind(\"Befragt: \" + ($befragt_haendlerin ? \"Ja\" : \"Nein\"))" size 14 width 370 color "#58a6ff"
+            text "bind(\"Achievement 1 (Neugieriger Entdecker): \" + ($ach_entdecker_frei ? \"FREIGESCHALTET\" : $figuren_befragt + \"/4 Figuren, \" + $fragen_gestellt + \"/6 Fragen\"))" size 15 width 1220 color "#58a6ff"
+            text "bind(\"Achievement 2 (Schlüsselmeister): \" + ($ach_schluessel_frei ? \"FREIGESCHALTET\" : ($hat_schluessel ? \"Schlüssel bereit — ab zum Steintor!\" : \"Schalter in der Ruine umlegen\")))" size 15 width 1220 color "#d29922"
             hbox spacing 12:
                 textbutton "Schließen [M / ESC]" action "hide_screen:welt_karte"
                 textbutton "Achievements-Liste" action "ShowMenu(\"achievements\")"

@@ -1,0 +1,7 @@
+// Schiebbare Kiste: faellt, stapelt sich und laesst sich anschieben.
+object3d kiste:
+    box 0.8 0.8 0.8
+    texture "tex/holz.png"
+    repeat 1.25
+    dynamic true
+    mass 20

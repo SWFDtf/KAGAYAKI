@@ -1,0 +1,5 @@
+// Händlerin Mira als aufrechtes Bild, das sich zur Kamera dreht.
+object3d figur_mira:
+    billboard 1.6 2.2
+    texture "sprites/npc_haendlerin.png"
+    on_click jump gespraech_haendlerin

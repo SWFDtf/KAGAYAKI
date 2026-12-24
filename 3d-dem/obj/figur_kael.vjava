@@ -1,0 +1,5 @@
+// Waldläufer Kael als aufrechtes Bild, das sich zur Kamera dreht.
+object3d figur_kael:
+    billboard 1.6 2.2
+    texture "sprites/npc_waldlaeufer.png"
+    on_click jump gespraech_waldlaeufer

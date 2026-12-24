@@ -1,0 +1,5 @@
+// Angler Taro als aufrechtes Bild, das sich zur Kamera dreht.
+object3d figur_taro:
+    billboard 1.6 2.2
+    texture "sprites/npc_angler.png"
+    on_click jump gespraech_angler

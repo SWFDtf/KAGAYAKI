@@ -1,0 +1,140 @@
+// ============================================================================
+// Datei: welt/welt.vjava
+// Die ganze Landschaft (96 x 64 m) als ein room3d; scene3d welt baut sie neu auf.
+// ============================================================================
+
+room3d welt:
+    // Licht und Stimmung: tiefe Abendsonne mit Schatten, Dunst, Laternen
+    sky3d "#9cc8ee" texture "bg/sky_backdrop.png"
+    sun3d direction 0.45 -0.75 -0.5 color "#ffe2b8" strength 1.1 shadows on ambient "#78809a"
+    fog3d "#a8c8e8" density 0.012
+    camera3d move 0 1.65 19
+
+    spawn3d boden boden at 0 0 0
+
+    // Rand und Westufer
+    spawn3d hecke_n hecke_lang at 0 0 -30
+    spawn3d hecke_s hecke_lang at 0 0 30
+    spawn3d hecke_w hecke_kurz at -46 0 0
+    spawn3d hecke_o hecke_kurz at 46 0 0
+    spawn3d fluss fluss at -41 0 0
+    spawn3d gelaender gelaender at -36.4 1.24 0
+    spawn3d pfosten_0 pfosten at -36.4 0 -28
+    spawn3d pfosten_1 pfosten at -36.4 0 -20
+    spawn3d pfosten_2 pfosten at -36.4 0 -12
+    spawn3d pfosten_3 pfosten at -36.4 0 -4
+    spawn3d pfosten_4 pfosten at -36.4 0 4
+    spawn3d pfosten_5 pfosten at -36.4 0 12
+    spawn3d pfosten_6 pfosten at -36.4 0 20
+    spawn3d pfosten_7 pfosten at -36.4 0 28
+
+    // Waldpfad und Baeume am Rand
+    spawn3d stamm_0 stamm at -34 0 -26
+    spawn3d krone_a0 krone_unten at -34 2.5 -26
+    spawn3d krone_b0 krone_oben at -34 4.2 -26
+    spawn3d stamm_1 stamm at -24 0 -26
+    spawn3d krone_a1 krone_unten at -24 2.5 -26
+    spawn3d krone_b1 krone_oben at -24 4.2 -26
+    spawn3d stamm_2 stamm at -22 0 -8
+    spawn3d krone_a2 krone_unten at -22 2.5 -8
+    spawn3d krone_b2 krone_oben at -22 4.2 -8
+    spawn3d stamm_3 stamm at -34 0 -4
+    spawn3d krone_a3 krone_unten at -34 2.5 -4
+    spawn3d krone_b3 krone_oben at -34 4.2 -4
+    spawn3d stamm_4 stamm at -26 0 -18
+    spawn3d krone_a4 krone_unten at -26 2.5 -18
+    spawn3d krone_b4 krone_oben at -26 4.2 -18
+    spawn3d stamm_5 stamm at -33 0 -10
+    spawn3d krone_a5 krone_unten at -33 2.5 -10
+    spawn3d krone_b5 krone_oben at -33 4.2 -10
+    spawn3d stamm_6 stamm at -12 0 26
+    spawn3d krone_a6 krone_unten at -12 2.5 26
+    spawn3d krone_b6 krone_oben at -12 4.2 26
+    spawn3d stamm_7 stamm at 12 0 26
+    spawn3d krone_a7 krone_unten at 12 2.5 26
+    spawn3d krone_b7 krone_oben at 12 4.2 26
+    spawn3d stamm_8 stamm at 41 0 24
+    spawn3d krone_a8 krone_unten at 41 2.5 24
+    spawn3d krone_b8 krone_oben at 41 4.2 24
+    spawn3d stamm_9 stamm at 42 0 4
+    spawn3d krone_a9 krone_unten at 42 2.5 4
+    spawn3d krone_b9 krone_oben at 42 4.2 4
+    spawn3d stamm_10 stamm at -14 0 -27
+    spawn3d krone_a10 krone_unten at -14 2.5 -27
+    spawn3d krone_b10 krone_oben at -14 4.2 -27
+    spawn3d stamm_11 stamm at 14 0 -27
+    spawn3d krone_a11 krone_unten at 14 2.5 -27
+    spawn3d krone_b11 krone_oben at 14 4.2 -27
+    spawn3d stamm_12 stamm at 42 0 -24
+    spawn3d krone_a12 krone_unten at 42 2.5 -24
+    spawn3d krone_b12 krone_oben at 42 4.2 -24
+
+    // Alte Ruine
+    spawn3d mauer_nw mauer_lang at -14 0 -24
+    spawn3d mauer_no mauer_lang at 14 0 -24
+    spawn3d mauer_sw mauer_kurz at -14 0 -5
+    spawn3d mauer_so mauer_kurz at 14 0 -5
+    spawn3d sockel sockel at 0 0 -12
+    spawn3d schalter schalter_aus at -6 0 -16
+    light3d l_schalter at -6 2.2 -15 color "#ff6040" strength 1.6 range 6
+
+    // Steintor
+    spawn3d saeule_l torsaeule at 29 0 -18
+    spawn3d saeule_r torsaeule at 35 0 -18
+    spawn3d sturz torsturz at 32 6.2 -18
+    spawn3d tor tor_zu at 32 0 -18
+    spawn3d mast_tor_l laternenmast at 28 0 -15
+    spawn3d laterne_tor_l laterne at 28 2.4 -15
+    light3d l_tor_l at 28 2.3 -14.6 color "#ffb050" strength 1.4 range 7
+    spawn3d mast_tor_r laternenmast at 36 0 -15
+    spawn3d laterne_tor_r laterne at 36 2.4 -15
+    light3d l_tor_r at 36 2.3 -14.6 color "#ffb050" strength 1.4 range 7
+
+    // Dorfplatz
+    spawn3d wegweiser_pfahl wegweiser_pfahl at 7 0 12
+    spawn3d wegweiser_brett wegweiser_brett at 7 1.35 12
+    spawn3d mast_dorf laternenmast at -5 0 9
+    spawn3d laterne_dorf laterne at -5 2.4 9
+    light3d l_dorf at -5 2.3 9.4 color "#ffc870" strength 1.4 range 7
+    spawn3d kiste_a kiste at -4 0 13
+    spawn3d kiste_b kiste at -3.1 0 13
+    spawn3d kiste_c kiste at -3.55 0.8 13
+    spawn3d kiste_d kiste at 4 0 4
+
+    // Marktplatz
+    spawn3d truhe truhe at 36 0 20
+    spawn3d theke_0 theke at 26 0 8
+    spawn3d stand_l0 standpfosten at 24.4 0.5 7.4
+    spawn3d stand_r0 standpfosten at 27.6 0.5 7.4
+    spawn3d markise_0 markise at 26 2.65 8
+    spawn3d theke_1 theke at 35 0 8
+    spawn3d stand_l1 standpfosten at 33.4 0.5 7.4
+    spawn3d stand_r1 standpfosten at 36.6 0.5 7.4
+    spawn3d markise_1 markise at 35 2.65 8
+    spawn3d mast_markt laternenmast at 31 0 11
+    spawn3d laterne_markt laterne at 31 2.4 11
+    light3d l_markt at 31 2.3 11.4 color "#ffc870" strength 1.4 range 7
+
+    // Bewohner (Ids wie die Sprecher, damit die Sprechblasen ueber ihnen haengen)
+    spawn3d npc_aeltester figur_bram at 0 0 10
+    spawn3d npc_haendlerin figur_mira at 30 0 14
+    spawn3d npc_waldlaeufer figur_kael at -30 0 -14
+    spawn3d npc_angler figur_taro at -25 0 16
+
+    // Kristalle: wer nah genug kommt, sammelt sie ein
+    spawn3d k_dorf kristall at -10 0 22
+    zone3d z_dorf at -10 0 22 size 3.6 2 3.6 jump sammle_kristall_dorf
+    spawn3d k_markt kristall at 22 0 8
+    zone3d z_markt at 22 0 8 size 3.6 2 3.6 jump sammle_kristall_markt
+    spawn3d k_wald kristall at -36 0 -22
+    zone3d z_wald at -36 0 -22 size 3.6 2 3.6 jump sammle_kristall_wald
+    spawn3d k_fluss kristall at -21 0 23
+    zone3d z_fluss at -21 0 23 size 3.6 2 3.6 jump sammle_kristall_fluss
+
+    // Gebiete
+    zone3d gebiet_waldpfad at -32 0 -16 size 32 8 32 jump gebiet_waldpfad
+    zone3d gebiet_ruine at 0 0 -16 size 32 8 32 jump gebiet_ruine
+    zone3d gebiet_steintor at 32 0 -16 size 32 8 32 jump gebiet_steintor
+    zone3d gebiet_flussufer at -32 0 16 size 32 8 32 jump gebiet_flussufer
+    zone3d gebiet_dorfplatz at 0 0 16 size 32 8 32 jump gebiet_dorfplatz
+    zone3d gebiet_markt at 32 0 16 size 32 8 32 jump gebiet_markt
