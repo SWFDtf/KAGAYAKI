@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  */
 public final class CodexLinkTokenizer {
 
-    private static final Pattern TAG = Pattern.compile("\\{/?[A-Za-z][A-Za-z0-9_]*(?:=[^{}]*)?}");
+    private static final Pattern TAG = Pattern.compile("\\{/?[A-Za-z][A-Za-z0-9_]*(?:=[^{}]*)?\\}");
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_./-]+");
 
     private CodexLinkTokenizer() {

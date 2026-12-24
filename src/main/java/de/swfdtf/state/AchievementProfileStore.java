@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.io.Writer;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -58,7 +60,9 @@ public final class AchievementProfileStore {
         Data data = new Data();
         if (Files.isRegularFile(file)) {
             try {
-                Data parsed = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), Data.class);
+                String json = StandardCharsets.UTF_8.newDecoder()
+                        .decode(ByteBuffer.wrap(Files.readAllBytes(file))).toString();
+                Data parsed = GSON.fromJson(json, Data.class);
                 if (parsed != null) {
                     data = parsed;
                     if (data.unlocked == null) {
@@ -158,7 +162,9 @@ public final class AchievementProfileStore {
                 Files.createDirectories(parent);
             }
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(tmp, GSON.toJson(data), StandardCharsets.UTF_8);
+            try (Writer out = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+                out.write(GSON.toJson(data));
+            }
             try {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {

@@ -614,7 +614,7 @@ public final class TextTagParser {
         }
 
         void flushSpan() {
-            if (currentRun.isEmpty()) {
+            if (currentRun.length() == 0) {
                 return;
             }
             spans.add(new TextSpan(currentRun.toString(), currentStyle(), shorthandRubyReading, null));

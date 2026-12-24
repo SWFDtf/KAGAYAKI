@@ -15,10 +15,12 @@ import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.VJavaAst;
 
+import java.io.BufferedReader;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +30,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Ein Sprite, eine Dialogzeile, Tippen = weiter. */
 public final class MainActivity extends Activity {
@@ -80,13 +83,30 @@ public final class MainActivity extends Activity {
         }
         driver = new ScriptDriver(project, readBlocks());
         show();
+        // --ez load true: zuerst den Schnellspielstand laden; --ez save true: nach autoplay speichern.
+        if (getIntent().getBooleanExtra("load", false)) {
+            driver.session().quickLoad();
+            logState("LOADED");
+            show();
+        }
         int autoplay = getIntent().getIntExtra("autoplay", 0);
-        for (int i = 0; i < autoplay; i++) {
+        for (int i = 0; i < autoplay && !driver.ended(); i++) {
             advance();
         }
+        if (getIntent().getBooleanExtra("save", false)) {
+            driver.session().quickSave();
+            logState("SAVED");
+        }
+        Log.i(TAG, "DONE ended=" + driver.ended());
         if (getIntent().getBooleanExtra("probe", false)) {
             List<String> classes = assetLines("classes.txt");
             new Thread(() -> EngineProbe.run(classes, driver), "probe").start();
+        }
+    }
+
+    private void logState(String tag) {
+        for (String entry : driver.state()) {
+            Log.i(TAG, tag + " " + entry);
         }
     }
 
@@ -138,7 +158,8 @@ public final class MainActivity extends Activity {
 
     private List<String> assetLines(String name) throws IOException {
         try (InputStream in = getAssets().open(name)) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+            return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))
+                    .lines().collect(Collectors.toList());
         }
     }
 

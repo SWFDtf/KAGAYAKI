@@ -26,6 +26,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.Collections;
@@ -422,7 +423,7 @@ public final class SaveValueCodec {
         JsonObject fieldsObj = new JsonObject();
 
         for (Field field : collectSerializableFields(value.getClass())) {
-            field.trySetAccessible();
+            ReflectionAccess.tryOpen(field);
             Object fieldVal;
             try {
                 fieldVal = field.get(value);
@@ -616,7 +617,7 @@ public final class SaveValueCodec {
             }
         }
 
-        if (clazz.isRecord()) {
+        if (ReflectionAccess.isRecord(clazz)) {
             return instantiateRecord(clazz, decodedFields);
         }
         if (clazz.isEnum()) {
@@ -631,7 +632,7 @@ public final class SaveValueCodec {
         // 1. Prefer no-arg constructor if present
         try {
             Constructor<?> noArg = clazz.getDeclaredConstructor();
-            noArg.trySetAccessible();
+            ReflectionAccess.tryOpen(noArg);
             Object instance = noArg.newInstance();
             assignFields(instance, fields, decodedFields, false);
             return instance;
@@ -656,7 +657,7 @@ public final class SaveValueCodec {
         }
 
         try {
-            best.constructor.trySetAccessible();
+            ReflectionAccess.tryOpen(best.constructor);
             Object instance = best.constructor.newInstance(best.args);
             assignFields(instance, fields, decodedFields, true);
             return instance;
@@ -668,6 +669,9 @@ public final class SaveValueCodec {
     }
 
     private static Object instantiateRecord(Class<?> recordClass, Map<String, Object> decodedFields) {
+        if (ReflectionAccess.isAndroidRuntime()) {
+            return instantiateByParameterNames(recordClass, decodedFields);
+        }
         RecordComponent[] components = recordClass.getRecordComponents();
         Class<?>[] paramTypes = new Class<?>[components.length];
         Object[] args = new Object[components.length];
@@ -678,11 +682,40 @@ public final class SaveValueCodec {
         }
         try {
             Constructor<?> canonical = recordClass.getDeclaredConstructor(paramTypes);
-            canonical.trySetAccessible();
+            ReflectionAccess.tryOpen(canonical);
             return canonical.newInstance(args);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Failed to instantiate record " + recordClass.getName(), e);
         }
+    }
+
+    /**
+     * Records auf ART: ohne {@code getRecordComponents} und ohne verlässliche Feldreihenfolge wird der kanonische
+     * Konstruktor über die Parameternamen gefunden.
+     */
+    static Object instantiateByParameterNames(Class<?> type, Map<String, Object> decodedFields) {
+        Map<String, Class<?>> fields = new LinkedHashMap<>();
+        for (Field field : collectSerializableFields(type)) {
+            fields.put(field.getName(), field.getType());
+        }
+        for (Constructor<?> ctor : type.getDeclaredConstructors()) {
+            Parameter[] params = ctor.getParameters();
+            if (params.length != fields.size() || !Arrays.stream(params)
+                    .allMatch(p -> p.isNamePresent() && p.getType() == fields.get(p.getName()))) {
+                continue;
+            }
+            Object[] args = new Object[params.length];
+            for (int i = 0; i < params.length; i++) {
+                args[i] = coerceValue(decodedFields.get(params[i].getName()), params[i].getType());
+            }
+            try {
+                ReflectionAccess.tryOpen(ctor);
+                return ctor.newInstance(args);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Failed to instantiate record " + type.getName(), e);
+            }
+        }
+        throw new IllegalStateException("No canonical constructor with parameter names on " + type.getName());
     }
 
     private record ConstructorCandidate(Constructor<?> constructor, Object[] args, int score) {
@@ -761,7 +794,7 @@ public final class SaveValueCodec {
             if (!decodedFields.containsKey(field.getName())) {
                 continue;
             }
-            field.trySetAccessible();
+            ReflectionAccess.tryOpen(field);
             Object targetVal = coerceValue(decodedFields.get(field.getName()), field.getType());
             if (skipIfAlreadyEqual) {
                 Object existingVal = field.get(instance);

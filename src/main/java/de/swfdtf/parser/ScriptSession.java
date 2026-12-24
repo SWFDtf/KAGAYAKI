@@ -22,6 +22,7 @@ import de.swfdtf.state.SessionState;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -491,7 +492,7 @@ public final class ScriptSession {
     }
 
     private static Path resolveSavesDir(VJavaAst.ProjectAst project) {
-        Path root = project.projectRoot() != null ? project.projectRoot() : Path.of(".");
+        Path root = project.projectRoot() != null ? project.projectRoot() : Paths.get(".");
         return root.resolve("saves");
     }
 

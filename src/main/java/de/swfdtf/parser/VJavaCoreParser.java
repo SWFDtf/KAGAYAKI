@@ -74,8 +74,10 @@ import de.swfdtf.parser.VJavaLexer.Token;
 import de.swfdtf.parser.VJavaLexer.TokenType;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Parser der getypten vJava-Kernsprache ({@code #1022}–{@code #1026}).
@@ -602,8 +604,10 @@ public final class VJavaCoreParser {
                 .withDerives(derives));
         if (invariant != null) {
             // synthetischer Konstruktor Name.checked (#1071); die Absenkung leitet Aufrufe dorthin um
-            List<Param> params = fields.stream().map(f -> new Param(f.name(), f.type(), f.pos())).toList();
-            List<Expr> args = fields.stream().<Expr>map(f -> new Name(f.name(), f.pos())).toList();
+            List<Param> params = fields.stream().map(f -> new Param(f.name(), f.type(), f.pos()))
+                    .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
+            List<Expr> args = fields.stream().<Expr>map(f -> new Name(f.name(), f.pos()))
+                    .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
             List<Stmt> body = List.of(contract(invariant, "invariant", invariantPos),
                     new ReturnStmt(new Call(new Name(name, pos), args, pos), pos));
             decls.add(new FunctionDecl(name + VJavaLowering.CHECKED, typeParamNames(typeParamDecls), params, null,
