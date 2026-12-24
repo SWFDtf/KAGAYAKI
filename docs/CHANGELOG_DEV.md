@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [1.3.0] Mobil
+
+- Android- und iOS-Apps aus einem vJava-Projekt (`buildAndroid`, `buildIos`, WebView-Hülle).
+- Gamepad- und Touch-Bedienung; Skript-Laufzeit auf Android (ART).
+- Nativ ohne WebView nur als Versuch: `experiments/android-native/`, `experiments/ios-native/` (inoffizieller
+  GraalVM-Weg, nie auf einem iPhone gelaufen).
+- Kapitel 3 und 4 sowie Teil 1 von Kapitel 5 der Ziele.
+
 ## [Mobil] Android- und iOS-Apps
 
 - `buildAndroid` (APK und unsigniertes AAB) und `buildIos` bauen WebView-Apps aus einem vJava-Projekt.

@@ -5,7 +5,7 @@ Koordinaten: `io.github.swfdtf:kagayaki`, Gradle-Plugin `io.github.swfdtf`.
 | Auslöser | Version | Signatur | Ziel |
 | :--- | :--- | :--- | :--- |
 | Push auf `main` (CI grün) | `1.3.0-SNAPSHOT` | nicht nötig | Snapshot-Repository |
-| Tag `v1.2.0` (CI grün) | `1.2.0` | GPG | Maven Central |
+| Tag `v1.3.0` (CI grün) | `1.3.0` | GPG | Maven Central |
 
 Der Job `publish` in `.github/workflows/ci.yml` überspringt alle Schritte mit einem Hinweis, solange Secrets fehlen.
 
@@ -38,8 +38,8 @@ irgendwo eingefügt, widerrufe es im Portal und erzeuge ein neues.
 ## Feste Version herausgeben
 
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 Der Job lädt beide Teile hoch und übergibt sie mit `publishing_type=automatic`: Besteht die Prüfung des Portals,

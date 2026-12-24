@@ -143,13 +143,13 @@ Jedes Release auf GitHub enthält `kagayaki-<Version>-all.jar` (Spiel, Studio un
 Java 21 genügt). `kagayaki-<Version>.jar` ist nur die Bibliothek ohne Abhängigkeiten.
 
 ```bash
-java -cp kagayaki-1.2.0-all.jar de.swfdtf.tools.CreateProjectCli
+java -cp kagayaki-1.3.0-all.jar de.swfdtf.tools.CreateProjectCli
 ```
 
 ```bash
-java -jar kagayaki-1.2.0-all.jar --project project
+java -jar kagayaki-1.3.0-all.jar --project project
 ```
 
 ```bash
-java -jar kagayaki-1.2.0-all.jar --studio --project project
+java -jar kagayaki-1.3.0-all.jar --studio --project project
 ```

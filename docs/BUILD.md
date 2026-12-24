@@ -35,7 +35,7 @@ In den Beispielen steht `./gradlew` (macOS, Linux). Unter Windows heißt es `gra
 | `./gradlew releaseLibraryJar` | `build/release/kagayaki-<Version>.jar` | nur die Bibliothek |
 | `./gradlew packageStandalone` | `build/dist/kagayaki-standalone-<Version>.jar` | Spiel ohne Studio, Natives nur für das bauende System |
 
-`-PkagayakiVersion=1.2.0` setzt die Version der beiden `release`-JARs.
+`-PkagayakiVersion=1.3.0` setzt die Version der beiden `release`-JARs.
 
 Die All-in-one-JAR starten:
 
