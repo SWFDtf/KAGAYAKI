@@ -101,7 +101,53 @@ Danach `http://127.0.0.1:8000` öffnen. Der Browser muss WebAssembly GC unterst�
 `./gradlew webTest` prüft in Chromium, Firefox und WebKit über Playwright (auf CI übersprungen). Google Chrome und
 Safari selbst werden nicht getestet.
 
-## Android, iOS, Konsolen
+## iOS (WKWebView-Hülle um den Web-Build)
+
+Nur unter macOS mit Xcode. Braucht eine iOS-SDK und für den Test eine Simulator-Laufzeit; die App verlangt
+iOS 18.0 oder neuer (geprüft nur mit 18.3).
+
+Anders als `webBuild` übersetzt `buildIos` das Spiel nach JavaScript (`build/web-js/`): Das WASM-Modul von TeaVM
+nutzt `exnref`, das WebKit erst ab iOS 18.4 liest.
+
+```bash
+./gradlew buildIos -PmobileProject=demo/project
+```
+
+`-PmobileProject` ist der vJava-Ordner (Standard `demo/project`). In `build/ios/` liegen danach das Xcode-Projekt
+`KagayakiGame.xcodeproj` und die unsignierte Simulator-App `products/Debug-iphonesimulator/KagayakiGame.app`.
+Auf einem gestarteten Simulator installieren und starten:
+
+```bash
+xcrun simctl install booted build/ios/products/Debug-iphonesimulator/KagayakiGame.app
+xcrun simctl launch booted <App-Kennung>
+```
+
+Name und Version kommen aus `project.vjava.json`. Die App-Kennung ist `io.github.swfdtf.<Titel in
+Kleinbuchstaben und Ziffern>`. Optional im Projekt, `kagayaki.toml`:
+
+```toml
+orientation = "portrait"            # Standard: landscape
+
+[ios]
+application_id = "de.beispiel.spiel"
+```
+
+Spielstände liegen in der IndexedDB der App und bleiben bei Updates mit derselben App-Kennung erhalten.
+
+### Echtes iPhone (Signieren, hier nicht geprüft)
+
+1. `build/ios/KagayakiGame.xcodeproj` in Xcode öffnen.
+2. Unter Settings → Accounts die eigene Apple-ID anmelden (kostenlos reicht).
+3. Target `KagayakiGame` → Signing & Capabilities → „Automatically manage signing“, als Team „Personal Team“.
+4. iPhone anschließen, als Ziel wählen, Run. Auf dem Gerät den Entwicklermodus einschalten und dem Zertifikat
+   vertrauen.
+
+Mit kostenloser Apple-ID läuft die Installation nach 7 Tagen ab. `buildIos` überschreibt das Xcode-Projekt, das
+Team muss danach neu gewählt werden. TestFlight und App Store brauchen das Apple Developer Program und ein
+App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plugin `io.github.swfdtf` hat keinen
+`buildIos`-Task, weil der Web-Build nur im Engine-Repository liegt.
+
+## Android, Konsolen
 
 Dafür gibt es keinen Build. `./gradlew buildTarget -Ptarget=<os-arch>` plant nur einen Cross-Build und erzeugt kein
 lauffähiges Programm.
