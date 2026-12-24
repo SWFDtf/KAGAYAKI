@@ -30,6 +30,34 @@ public final class WebPages {
      * @param title  Seitentitel (ohne HTML-Sonderzeichen)
      */
     public static void writeIndex(Path dir, String module, String title) {
+        write(dir, module, title, """
+                <script src="%MODULE%.wasm-runtime.js"></script>
+                <script>
+                  TeaVM.wasmGC.load("%MODULE%.wasm")
+                    .then(function (teavm) { teavm.exports.main([]); })
+                    .catch(function (error) {
+                      document.body.dataset.error = String(error && error.stack || error);
+                      console.error(error);
+                    });
+                </script>
+                """);
+    }
+
+    /**
+     * Wie {@link #writeIndex} für ein mit dem JavaScript-Backend gebautes {@code <module>.js}.
+     *
+     * @param dir    Zielordner
+     * @param module Basisname des Skripts
+     * @param title  Seitentitel (ohne HTML-Sonderzeichen)
+     */
+    public static void writeScriptIndex(Path dir, String module, String title) {
+        write(dir, module, title, """
+                <script src="%MODULE%.js"></script>
+                <script>main([]);</script>
+                """);
+    }
+
+    private static void write(Path dir, String module, String title, String scripts) {
         String html = """
                 <!DOCTYPE html>
                 <html lang="de">
@@ -53,18 +81,9 @@ public final class WebPages {
                 </head>
                 <body>
                 <main id="app" aria-live="polite"></main>
-                <script src="%MODULE%.wasm-runtime.js"></script>
-                <script>
-                  TeaVM.wasmGC.load("%MODULE%.wasm")
-                    .then(function (teavm) { teavm.exports.main([]); })
-                    .catch(function (error) {
-                      document.body.dataset.error = String(error && error.stack || error);
-                      console.error(error);
-                    });
-                </script>
-                </body>
+                %SCRIPTS%</body>
                 </html>
-                """.replace("%TITLE%", title).replace("%MODULE%", module);
+                """.replace("%SCRIPTS%", scripts).replace("%TITLE%", title).replace("%MODULE%", module);
         try {
             Files.createDirectories(dir);
             Files.writeString(dir.resolve("index.html"), html, StandardCharsets.UTF_8);

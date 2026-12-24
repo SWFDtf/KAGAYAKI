@@ -135,15 +135,47 @@ public final class TeaVmWebBuilder {
         }
     }
 
+    /**
+     * Wie {@link #build(String, ClassLoader, Path, String, Set, Set)} mit dem JavaScript-Backend, für WebViews ohne
+     * die WASM-Ausnahmebehandlung {@code exnref} (iOS vor 18.4).
+     *
+     * @param mainClass Klassenname
+     * @param loader    Klassenlader, der sie findet
+     * @param dir       Zielordner, wird angelegt
+     * @param name      Basisname der Ausgabedatei
+     * @param reflect   Klassen für die Reflexion
+     * @return Pfad der {@code .js}-Datei
+     * @throws IllegalStateException bei TeaVM-Fehlern
+     */
+    public static Path buildJavaScript(String mainClass, ClassLoader loader, Path dir, String name,
+                                       Set<String> reflect) {
+        try {
+            Path generated = dir.resolveSibling(dir.getFileName() + "-keep");
+            try (URLClassLoader keeping = new URLClassLoader(
+                    new URL[] {KeepMain.write(generated, mainClass, reflect)}, loader)) {
+                return compile(KeepMain.NAME, keeping, dir, name, reflect, Set.of(), TeaVMTargetType.JAVASCRIPT);
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
     private static Path compile(String mainClass, ClassLoader loader, Path dir, String name, Set<String> reflect,
                                 Set<String> preserve) {
+        return compile(mainClass, loader, dir, name, reflect, preserve, TeaVMTargetType.WEBASSEMBLY_GC);
+    }
+
+    private static Path compile(String mainClass, ClassLoader loader, Path dir, String name, Set<String> reflect,
+                                Set<String> preserve, TeaVMTargetType target) {
         try {
             Files.createDirectories(dir);
             TeaVMTool tool = new TeaVMTool();
-            tool.setTargetType(TeaVMTargetType.WEBASSEMBLY_GC);
+            tool.setTargetType(target);
             tool.setMainClass(mainClass);
             tool.setTargetDirectory(dir.toFile());
-            tool.setTargetFileName(name + ".wasm");
+            boolean wasm = target == TeaVMTargetType.WEBASSEMBLY_GC;
+            String file = name + (wasm ? ".wasm" : ".js");
+            tool.setTargetFileName(file);
             tool.setClassLoader(loader);
             tool.setObfuscated(false);
             tool.setOptimizationLevel(TeaVMOptimizationLevel.ADVANCED);
@@ -158,6 +190,9 @@ public final class TeaVmWebBuilder {
                 TeaVMProblemRenderer.describeProblems(tool.getDependencyInfo().getCallGraph(),
                         tool.getProblemProvider(), new Collector(message));
                 throw new IllegalStateException(message.toString());
+            }
+            if (!wasm) {
+                return dir.resolve(file);
             }
             try (InputStream in = TeaVMTool.class.getClassLoader()
                     .getResourceAsStream("org/teavm/backend/wasm/wasm-gc-runtime.js")) {

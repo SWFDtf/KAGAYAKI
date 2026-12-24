@@ -101,7 +101,72 @@ Danach `http://127.0.0.1:8000` öffnen. Der Browser muss WebAssembly GC unterst�
 `./gradlew webTest` prüft in Chromium, Firefox und WebKit über Playwright (auf CI übersprungen). Google Chrome und
 Safari selbst werden nicht getestet.
 
-## Android, iOS, Konsolen
+## iOS (WKWebView-Hülle um den Web-Build)
+
+Nur unter macOS mit Xcode. Braucht eine iOS-SDK und für den Test eine Simulator-Laufzeit; die App verlangt
+iOS 18.0 oder neuer (geprüft nur mit 18.3).
+
+Anders als `webBuild` übersetzt `buildIos` das Spiel nach JavaScript (`build/web-js/`): Das WASM-Modul von TeaVM
+nutzt `exnref`, das WebKit erst ab iOS 18.4 liest.
+
+```bash
+./gradlew buildIos -PmobileProject=demo/project
+```
+
+`-PmobileProject` ist der vJava-Ordner (Standard `demo/project`). In `build/ios/` liegen danach das Xcode-Projekt
+`KagayakiGame.xcodeproj` und die unsignierte Simulator-App `products/Debug-iphonesimulator/KagayakiGame.app`.
+Auf einem gestarteten Simulator installieren und starten:
+
+```bash
+xcrun simctl install booted build/ios/products/Debug-iphonesimulator/KagayakiGame.app
+xcrun simctl launch booted <App-Kennung>
+```
+
+Name und Version kommen aus `project.vjava.json`. Die App-Kennung ist `io.github.swfdtf.<Projektordner in
+Kleinbuchstaben und Ziffern>`, bei Android und iOS gleich. Optional im Projekt, `kagayaki.toml`:
+
+```toml
+orientation = "portrait"            # Standard: landscape
+
+[ios]
+application_id = "de.beispiel.spiel"
+```
+
+Spielstände liegen in der IndexedDB der App und bleiben bei Updates mit derselben App-Kennung erhalten.
+
+### Echtes iPhone (Signieren, hier nicht geprüft)
+
+1. `build/ios/KagayakiGame.xcodeproj` in Xcode öffnen.
+2. Unter Settings → Accounts die eigene Apple-ID anmelden (kostenlos reicht).
+3. Target `KagayakiGame` → Signing & Capabilities → „Automatically manage signing“, als Team „Personal Team“.
+4. iPhone anschließen, als Ziel wählen, Run. Auf dem Gerät den Entwicklermodus einschalten und dem Zertifikat
+   vertrauen.
+
+Mit kostenloser Apple-ID läuft die Installation nach 7 Tagen ab. `buildIos` überschreibt das Xcode-Projekt, das
+Team muss danach neu gewählt werden. TestFlight und App Store brauchen das Apple Developer Program und ein
+App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plugin `io.github.swfdtf` hat keinen
+`buildIos`-Task, weil der Web-Build nur im Engine-Repository liegt.
+
+## Android (WebView-Hülle um den Web-Build)
+
+Braucht das Android-SDK (Plattform 36, Build-Tools 36) in `ANDROID_HOME` oder `~/Library/Android/sdk`. Die App läuft
+ab Android 10 und braucht eine aktuelle System-WebView (WebAssembly GC).
+
+```bash
+./gradlew buildAndroid -PmobileProject=demo/project
+```
+
+Das Debug-APK liegt danach in `build/android/app/build/outputs/apk/debug/` und als Kopie in
+`<Projekt>/dist/android/`. Auf ein Gerät mit eingeschaltetem USB-Debugging installieren:
+
+```bash
+adb install -r demo/project/dist/android/app-debug.apk
+```
+
+Name, Version, Ausrichtung und App-Kennung stehen in `kagayaki.toml` im Abschnitt `[android]`. Ein signiertes
+Release-APK oder AAB erzeugt der Task noch nicht. Geprüft ist der Start auf einem Gerät mit Android 17.
+
+## Konsolen
 
 Dafür gibt es keinen Build. `./gradlew buildTarget -Ptarget=<os-arch>` plant nur einen Cross-Build und erzeugt kein
 lauffähiges Programm.

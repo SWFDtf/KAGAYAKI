@@ -1,0 +1,34 @@
+// iOS-Huelle: ./gradlew buildIos [-PmobileProject=<vJava-Ordner>] -> build/ios/ (Xcode-Projekt und Simulator-App).
+def mobileProjectDir = file(project.findProperty('mobileProject') ?: project.findProperty('webProject')
+        ?: 'demo/project').absolutePath
+
+// JavaScript statt WASM-GC: TeaVM nutzt exnref, das WebKit erst ab iOS 18.4 liest.
+tasks.register('webBuildJs', JavaExec) {
+    group = 'kagayaki'
+    description = 'Builds the browser export as JavaScript into build/web-js/ (used by buildIos).'
+    classpath = sourceSets.web.runtimeClasspath
+    mainClass = 'de.swfdtf.web.build.WebBuild'
+    args layout.buildDirectory.dir('web-js').get().asFile.absolutePath, mobileProjectDir, 'js'
+}
+
+tasks.register('generateIosProject', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes the Xcode project for the iOS WKWebView shell to build/ios/.'
+    dependsOn tasks.named('webBuildJs')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.IosProjectGenerator'
+    args layout.buildDirectory.dir('web-js/demo-vn').get().asFile.absolutePath, mobileProjectDir,
+            layout.buildDirectory.dir('ios').get().asFile.absolutePath
+}
+
+tasks.register('buildIos', Exec) {
+    group = 'kagayaki'
+    description = 'Builds the unsigned iOS simulator app with xcodebuild (macOS only).'
+    dependsOn tasks.named('generateIosProject')
+    workingDir layout.buildDirectory.dir('ios')
+    commandLine 'xcodebuild', '-project', 'KagayakiGame.xcodeproj', '-target', 'KagayakiGame',
+            '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-quiet',
+            'SYMROOT=' + layout.buildDirectory.dir('ios/products').get().asFile.absolutePath,
+            'OBJROOT=' + layout.buildDirectory.dir('ios/intermediates').get().asFile.absolutePath,
+            'CODE_SIGNING_ALLOWED=NO', 'build'
+}

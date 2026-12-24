@@ -41,10 +41,12 @@ public final class WebBuild {
     /**
      * Baut die Browser-Anwendung.
      *
-     * @param args {@code [0]} Ausgabeordner, {@code [1]} Projektordner der demo-vn
+     * @param args {@code [0]} Ausgabeordner, {@code [1]} Projektordner der demo-vn, optional {@code [2]} {@code js}
+     *             für JavaScript statt WASM-GC (iOS)
      * @throws IOException bei Dateifehlern
      */
     public static void main(String[] args) throws IOException {
+        boolean javaScript = args.length > 2 && args[2].equals("js");
         Path out = Path.of(args[0], "demo-vn");
         Path work = Path.of(args[0], "demo-vn-work");
         delete(out);
@@ -56,13 +58,23 @@ public final class WebBuild {
         try (URLClassLoader loader = new URLClassLoader(new URL[] {classes.toUri().toURL()},
                 WebBuild.class.getClassLoader())) {
             // Skriptanalyse (#5547): eigene Typen der Blöcke sind über Reflexion in [ … ] erreichbar.
-            TeaVmWebBuilder.build(MAIN, loader, out, "demo-vn", scriptTypes(classes), Set.of());
+            if (javaScript) {
+                TeaVmWebBuilder.buildJavaScript(MAIN, loader, out, "demo-vn", scriptTypes(classes));
+            } else {
+                TeaVmWebBuilder.build(MAIN, loader, out, "demo-vn", scriptTypes(classes), Set.of());
+            }
         }
-        WasmSizeProfiler.main(new String[] {out.resolve("demo-vn.wasm").toString(),
-            work.resolve("size-report.html").toString()}); // #5546
+        if (!javaScript) {
+            WasmSizeProfiler.main(new String[] {out.resolve("demo-vn.wasm").toString(),
+                work.resolve("size-report.html").toString()}); // #5546
+        }
         publishScripts(game, out);
         publishAudio(Path.of(args[1]), out);
-        WebPages.writeIndex(out, "demo-vn", "Schneewittchen");
+        if (javaScript) {
+            WebPages.writeScriptIndex(out, "demo-vn", "Schneewittchen");
+        } else {
+            WebPages.writeIndex(out, "demo-vn", "Schneewittchen");
+        }
     }
 
     private static Set<String> scriptTypes(Path classes) throws IOException {
