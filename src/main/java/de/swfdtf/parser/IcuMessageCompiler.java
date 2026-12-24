@@ -1,5 +1,7 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.state.ReflectionAccess;
+
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -345,10 +347,12 @@ public final class IcuMessageCompiler {
                 temporal = instant.atZone(ZoneOffset.UTC);
             }
             DateTimeFormatter formatter;
-            if (style != null && style.startsWith("::")) {
+            // Android hat kein ofLocalizedPattern; Skeletons fallen dort auf das Format MEDIUM zurück.
+            boolean skeleton = style != null && style.startsWith("::");
+            if (skeleton && !ReflectionAccess.isAndroidRuntime()) {
                 formatter = DateTimeFormatter.ofLocalizedPattern(style.substring(2).trim());
             } else {
-                FormatStyle fs = style == null ? FormatStyle.MEDIUM : FormatStyle.valueOf(style.toUpperCase(
+                FormatStyle fs = style == null || skeleton ? FormatStyle.MEDIUM : FormatStyle.valueOf(style.toUpperCase(
                         Locale.ROOT));
                 if (time) {
                     formatter = DateTimeFormatter.ofLocalizedTime(fs == FormatStyle.FULL || fs == FormatStyle.LONG
@@ -361,7 +365,7 @@ public final class IcuMessageCompiler {
                 temporal = date.atStartOfDay();
             }
             if (temporal instanceof LocalTime lt && !time) {
-                temporal = lt.atDate(LocalDate.EPOCH);
+                temporal = lt.atDate(LocalDate.ofEpochDay(0));
             }
             return formatter.withLocale(locale).format(temporal);
         }
@@ -481,7 +485,7 @@ public final class IcuMessageCompiler {
     }
 
     private static void flush(StringBuilder text, List<Node> nodes) {
-        if (!text.isEmpty()) {
+        if (text.length() > 0) {
             nodes.add(new Text(text.toString()));
             text.setLength(0);
         }

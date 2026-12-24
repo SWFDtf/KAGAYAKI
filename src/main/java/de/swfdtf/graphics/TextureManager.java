@@ -15,6 +15,7 @@ import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -393,7 +394,7 @@ public final class TextureManager {
             return getOrCreateFallbackTexture();
         }
         try {
-            return loadTexture(Path.of(assetPath));
+            return loadTexture(Paths.get(assetPath));
         } catch (InvalidPathException ex) {
             logger.warn(
                     LOG_CATEGORY,
@@ -579,7 +580,7 @@ public final class TextureManager {
             return null;
         }
         try {
-            return getCached(Path.of(assetPath));
+            return getCached(Paths.get(assetPath));
         } catch (InvalidPathException ignored) {
             return null;
         }
@@ -678,7 +679,7 @@ public final class TextureManager {
             return CompletableFuture.completedFuture(Boolean.FALSE);
         }
         try {
-            return preloadAsync(Path.of(assetPath));
+            return preloadAsync(Paths.get(assetPath));
         } catch (InvalidPathException ex) {
             logger.warn(LOG_CATEGORY, "Invalid preload asset path '" + assetPath + "': " + ex.getMessage());
             return CompletableFuture.completedFuture(Boolean.FALSE);
@@ -758,7 +759,7 @@ public final class TextureManager {
             return false;
         }
         try {
-            return isPreloaded(Path.of(assetPath));
+            return isPreloaded(Paths.get(assetPath));
         } catch (InvalidPathException ignored) {
             return false;
         }
@@ -1028,7 +1029,7 @@ public final class TextureManager {
 
     private String canonicalKeyForLookup(String assetPath) {
         try {
-            return toCanonicalKey(resolvePath(Path.of(assetPath)));
+            return toCanonicalKey(resolvePath(Paths.get(assetPath)));
         } catch (InvalidPathException ignored) {
             return assetPath;
         }

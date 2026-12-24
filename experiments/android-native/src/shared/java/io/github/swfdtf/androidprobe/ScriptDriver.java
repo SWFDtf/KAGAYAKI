@@ -7,9 +7,13 @@ import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.state.SaveValueCodec;
+import de.swfdtf.state.StateStore;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /** Fuehrt ein vJava-Projekt Schritt fuer Schritt aus; identisch auf JDK und ART. */
 public final class ScriptDriver {
@@ -59,10 +63,23 @@ public final class ScriptDriver {
                 yield (d.speakerName() == null ? "" : d.speakerName() + ": ") + d.interpolatedText();
             }
             case WAITING_MENU -> "[Menue] " + runtime.getActiveMenu().options().stream()
-                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text).toList();
+                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text).collect(Collectors.toList());
             case WAITING_INPUT -> "[Eingabe] " + runtime.getActiveInput().prompt();
             default -> "[" + runtime.getStatus() + "]";
         };
+    }
+
+    /** {@return ob das Skript zu Ende ist} */
+    public boolean ended() {
+        return session.getRuntime().getStatus() == ScriptRuntime.Status.ENDED;
+    }
+
+    /** {@return alle Zustandsvariablen als JSON, sortiert, zum Vergleich vor und nach dem Laden} */
+    public List<String> state() {
+        StateStore store = session.getStateStore();
+        return store.keys().stream().sorted()
+                .map(key -> key + "=" + SaveValueCodec.encode(store.get(key)))
+                .collect(Collectors.toList());
     }
 
     /** Ein Tipp: weiter, erste waehlbare Menueoption, Vorgabe-Eingabe oder Pause ueberspringen. */

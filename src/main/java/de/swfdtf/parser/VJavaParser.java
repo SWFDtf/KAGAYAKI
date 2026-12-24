@@ -104,6 +104,7 @@ import de.swfdtf.parser.VJavaLexer.TokenType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -233,7 +234,7 @@ public final class VJavaParser {
     public static ScriptFileAst parse(List<Token> tokens) {
         Objects.requireNonNull(tokens, "tokens must not be null");
         String sf = tokens.isEmpty() ? "script.vjava" : tokens.get(0).sourceFile();
-        Path inferredPath = Path.of(sf.equals("<memory>") || sf.equals("<unknown>") ? "script.vjava" : sf);
+        Path inferredPath = Paths.get(sf.equals("<memory>") || sf.equals("<unknown>") ? "script.vjava" : sf);
         return parse(inferredPath, tokens);
     }
 

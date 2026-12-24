@@ -16,6 +16,7 @@ import de.swfdtf.parser.VJavaAst.TranslateBlock;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -23,6 +24,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +33,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 
 /**
  * Recursively discovers and compiles all {@code .vjava} scripts, project metadata,
@@ -155,11 +158,11 @@ public final class ProjectScanner {
         List<String> scriptRelPaths = allPaths.stream()
                 .filter(p -> p.endsWith(SCRIPT_EXTENSION) && !hasSkippedDirectory(p))
                 .sorted()
-                .toList();
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
         List<String> discoveredAssets = allPaths.stream()
                 .filter(p -> p.startsWith(ASSETS_DIR_NAME + "/"))
                 .sorted()
-                .toList();
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
 
         List<Path> scriptFiles = new ArrayList<>(scriptRelPaths.size());
         Map<String, CharacterDef> characters = new LinkedHashMap<>();
@@ -366,7 +369,8 @@ public final class ProjectScanner {
 
     private static String readUtf8(Path file) {
         try {
-            return Files.readString(file, StandardCharsets.UTF_8);
+            return StandardCharsets.UTF_8.newDecoder()
+                    .decode(ByteBuffer.wrap(Files.readAllBytes(file))).toString();
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read .vjava script: " + file, e);
         }

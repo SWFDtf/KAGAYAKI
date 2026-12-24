@@ -1,5 +1,7 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.state.ReflectionAccess;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -13,16 +15,27 @@ final class MemberAccess {
     }
 
     static boolean open(Field field) {
-        return field.trySetAccessible();
+        return ReflectionAccess.tryOpen(field);
     }
 
     static void ensureAccessible(Method method, Object receiver) {
-        if (!method.canAccess(receiver)) {
-            method.trySetAccessible();
+        // ART kennt canAccess nicht.
+        if (ReflectionAccess.isAndroidRuntime() || !method.canAccess(receiver)) {
+            ReflectionAccess.tryOpen(method);
         }
     }
 
     static boolean sharesEngineModule(Class<?> type) {
-        return type.getModule().equals(ConditionEvaluator.class.getModule());
+        return ReflectionAccess.isAndroidRuntime()
+                ? isApplicationClass(type.getName())
+                : type.getModule().equals(ConditionEvaluator.class.getModule());
+    }
+
+    /**
+     * Ersatz für den Modulvergleich auf ART: nur Engine-Klassen. Skript-Typen liegen auf dem JDK in einem eigenen
+     * Loader (anderes Modul), in der App dagegen im selben Dex.
+     */
+    static boolean isApplicationClass(String name) {
+        return name.startsWith("de.swfdtf.") && !name.startsWith(JavaBlockCompiler.GENERATED_PACKAGE + ".");
     }
 }

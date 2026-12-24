@@ -141,7 +141,7 @@ public final class VariationAxisSettings {
     public String toSpec() {
         StringBuilder sb = new StringBuilder();
         values.forEach((tag, value) -> {
-            if (!sb.isEmpty()) {
+            if (sb.length() > 0) {
                 sb.append(',');
             }
             sb.append(tag).append(':').append(value);

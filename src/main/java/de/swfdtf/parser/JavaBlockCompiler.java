@@ -16,6 +16,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.math.BigInteger;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -24,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.security.CodeSource;
 import java.security.MessageDigest;
@@ -31,7 +33,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,6 +41,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
 import javax.tools.FileObject;
@@ -523,7 +525,7 @@ public final class JavaBlockCompiler {
                 md.update((byte) '=');
                 md.update(block.code().getBytes(StandardCharsets.UTF_8));
             }
-            return HexFormat.of().formatHex(md.digest());
+            return String.format("%064x", new BigInteger(1, md.digest()));
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 MessageDigest unavailable", ex);
         }
@@ -554,10 +556,8 @@ public final class JavaBlockCompiler {
                 if (len < 0 || len > 16 * 1024 * 1024) {
                     return null;
                 }
-                byte[] bytes = in.readNBytes(len);
-                if (bytes.length != len) {
-                    return null;
-                }
+                byte[] bytes = new byte[len];
+                in.readFully(bytes);
                 bytecode.put(name, bytes);
             }
             int mapCount = in.readInt();
@@ -593,7 +593,7 @@ public final class JavaBlockCompiler {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Path tmp = Files.createTempFile(parent != null ? parent : Path.of("."), "vjc-", ".tmp");
+            Path tmp = Files.createTempFile(parent != null ? parent : Paths.get("."), "vjc-", ".tmp");
             try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(tmp)))) {
                 out.writeInt(CACHE_MAGIC);
                 out.writeBoolean(artifact.hasUserTypes());
@@ -843,7 +843,7 @@ public final class JavaBlockCompiler {
     ) {
         List<JavaFileObject> sources = units.stream()
                 .<JavaFileObject>map(SnippetUnit::sourceFile)
-                .toList();
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
 
         try (StandardJavaFileManager stdManager = compiler.getStandardFileManager(
@@ -1018,9 +1018,10 @@ public final class JavaBlockCompiler {
                 .filter(d -> "ERROR".equals(d.kind()) || entries.size() <= 3)
                 .limit(5)
                 .map(VJavaCompileException.CompileDiagnostic::format)
-                .toList();
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
         if (formatted.isEmpty()) {
-            formatted = entries.stream().limit(5).map(VJavaCompileException.CompileDiagnostic::format).toList();
+            formatted = entries.stream().limit(5).map(VJavaCompileException.CompileDiagnostic::format)
+                    .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
         }
         return prefix + ": " + String.join(" | ", formatted);
     }
@@ -1689,6 +1690,8 @@ public final class JavaBlockCompiler {
         options.add("-encoding");
         options.add("UTF-8");
         options.add("-proc:none");
+        // Parameternamen: Spielstände finden Konstruktoren auch dort, wo die Feldreihenfolge abweicht (ART).
+        options.add("-parameters");
         if (!classpath.isBlank()) {
             options.add("-classpath");
             options.add(classpath);
@@ -1726,7 +1729,7 @@ public final class JavaBlockCompiler {
                 for (URL url : urlLoader.getURLs()) {
                     if ("file".equalsIgnoreCase(url.getProtocol())) {
                         try {
-                            Path path = Path.of(url.toURI()).toAbsolutePath().normalize();
+                            Path path = Paths.get(url.toURI()).toAbsolutePath().normalize();
                             if (Files.exists(path)) {
                                 entries.add(path.toString());
                             }
@@ -1744,7 +1747,7 @@ public final class JavaBlockCompiler {
         try {
             CodeSource cs = anchor.getProtectionDomain().getCodeSource();
             if (cs != null && cs.getLocation() != null) {
-                Path path = Path.of(cs.getLocation().toURI()).toAbsolutePath().normalize();
+                Path path = Paths.get(cs.getLocation().toURI()).toAbsolutePath().normalize();
                 if (Files.exists(path)) {
                     entries.add(path.toString());
                 }
@@ -1759,7 +1762,7 @@ public final class JavaBlockCompiler {
             return;
         }
         try {
-            Path p = Path.of(rawPath.trim()).toAbsolutePath().normalize();
+            Path p = Paths.get(rawPath.trim()).toAbsolutePath().normalize();
             if (Files.exists(p)) {
                 entries.add(p.toString());
             }

@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Elaboriert {@code @derive(Eq, Hash, Json, Debug)} an Records und Enums aus dem AST ({@code #1116}), ohne
@@ -213,8 +214,10 @@ public final class VJavaDerive {
     private static Codec ctor(VJavaAdtValue.Kind kind, String module, String type, String ctor,
                               List<FieldDecl> fields, Map<String, Codec> bound, Map<String, Decl> types,
                               Map<String, Trait> traits, Map<String, Codec> building) {
-        List<String> names = fields.stream().map(FieldDecl::name).toList();
-        List<Codec> codecs = fields.stream().map(f -> of(module, f.type(), bound, types, traits, building)).toList();
+        List<String> names = fields.stream().map(FieldDecl::name)
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
+        List<Codec> codecs = fields.stream().map(f -> of(module, f.type(), bound, types, traits, building))
+                .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
         VJavaAdtValue.Descriptor descriptor = new VJavaAdtValue.Descriptor(kind, module + "." + type, ctor, names);
         return codec(value -> {
             JsonObject o = new JsonObject();
@@ -243,7 +246,8 @@ public final class VJavaDerive {
                     j -> j.isJsonNull() ? null : inner.decode(j));
         }
         if (ref instanceof TupleTypeRef t) {
-            List<Codec> items = t.items().stream().map(i -> of(module, i, bound, types, traits, building)).toList();
+            List<Codec> items = t.items().stream().map(i -> of(module, i, bound, types, traits, building))
+                    .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
             return codec(v -> {
                 JsonArray a = new JsonArray();
                 List<Object> values = ((VJavaCoreInterpreter.TupleValue) v).items();

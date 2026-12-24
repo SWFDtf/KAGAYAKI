@@ -636,7 +636,7 @@ public final class InputManager {
      * @return typed Unicode characters in arrival order (empty string if none)
      */
     public String drainTypedChars() {
-        if (typedCharsBuffer.isEmpty()) {
+        if (typedCharsBuffer.length() == 0) {
             return "";
         }
         String result = typedCharsBuffer.toString();

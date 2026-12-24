@@ -18,6 +18,7 @@ import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -264,7 +265,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         }
         String trimmed = assetPath.trim();
         try {
-            Path directPath = Path.of(trimmed);
+            Path directPath = Paths.get(trimmed);
             if (directPath.isAbsolute() && Files.isRegularFile(directPath)) {
                 return directPath.normalize();
             }
@@ -308,7 +309,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         }
 
         try {
-            Path standalone = Path.of(assetPath.trim());
+            Path standalone = Paths.get(assetPath.trim());
             if (Files.isRegularFile(standalone)) {
                 return standalone.toAbsolutePath().normalize();
             }

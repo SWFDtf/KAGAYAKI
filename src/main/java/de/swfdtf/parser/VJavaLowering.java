@@ -25,12 +25,14 @@ import de.swfdtf.parser.VJavaCoreAst.StringLit;
 import de.swfdtf.parser.VJavaCoreAst.TypeRef;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
+import java.util.stream.Collectors;
 
 /**
  * Absenkung der Spracherweiterungen auf die Kernsprache direkt nach dem Parsen: Refinement-Typen ({@code #1114}),
@@ -69,7 +71,8 @@ final class VJavaLowering {
             } else if (d instanceof FunctionDecl f && f.name().endsWith(CHECKED)) {
                 l.invariantTypes.add(f.name().substring(0, f.name().length() - CHECKED.length()));
             } else if (d instanceof RecordDecl r) {
-                List<Refinement> fields = r.fields().stream().map(x -> refinement(x.type())).toList();
+                List<Refinement> fields = r.fields().stream().map(x -> refinement(x.type()))
+                        .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList));
                 if (fields.stream().anyMatch(java.util.Objects::nonNull)) {
                     l.constructors.put(r.name(), fields);
                 }
@@ -81,7 +84,9 @@ final class VJavaLowering {
                 case FunctionDecl f -> l.function(f);
                 case LetDecl let -> l.global(let);
                 case RecordDecl r -> new RecordDecl(r.name(), r.typeParams(), r.fields().stream()
-                        .map(x -> new FieldDecl(x.name(), erase(x.type()), x.pos())).toList(), r.kind(),
+                        .map(x -> new FieldDecl(x.name(), erase(x.type()), x.pos()))
+                        .collect(Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList)),
+                        r.kind(),
                         r.exported(), r.pos(), r.typeParamDecls(), r.derives());
                 default -> d;
             });
