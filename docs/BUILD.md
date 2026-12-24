@@ -2,6 +2,20 @@
 
 Anleitung für das Engine-Repository. Wer KAGAYAKI nur als Bibliothek nutzt, liest [BIBLIOTHEK.md](BIBLIOTHEK.md).
 
+## Was baut was
+
+| Ziel | Befehl | Ergebnis | Braucht |
+|---|---|---|---|
+| Desktop-JAR | `./gradlew releaseAllJar` | `build/release/` | JDK 21 |
+| Desktop-App | `./gradlew jpackageBundle` | `build/jpackage/` | JDK 21, Zielsystem |
+| Web (installierbar) | `./gradlew webBuild` | `build/web/demo-vn/` | JDK 21 |
+| Android (WebView) | `./gradlew buildAndroid` | `<Projekt>/dist/android/app-debug.apk`, `.aab` | Android-SDK |
+| Android nativ | `./gradlew buildAndroidNative` | `<Projekt>/dist/android/app-native-debug.apk`, `.aab` | Android-SDK |
+| iOS (WebView) | `./gradlew buildIos` | `build/ios/` | macOS, Xcode |
+| iOS nativ | `./gradlew buildIosNative` | `build/ios-native/` | macOS (Apple Silicon), Xcode, GraalVM CE 25 |
+
+Die vier Mobil-Tasks nehmen mit `-PmobileProject=<Ordner>` ein eigenes vJava-Projekt (Standard: `demo/project`).
+
 ## Voraussetzungen
 
 - JDK 21 (z. B. Temurin), `JAVA_HOME` zeigt darauf
@@ -128,6 +142,19 @@ Die Android- und iOS-Hüllen bauen ohne Manifest und Service Worker (eigene Modi
 `./gradlew webTest` prüft in Chromium, Firefox und WebKit über Playwright (auf CI übersprungen). Google Chrome und
 Safari selbst werden nicht getestet.
 
+## Android-SDK einrichten
+
+Ohne Android Studio reichen die [Command Line Tools](https://developer.android.com/studio#command-line-tools-only),
+entpackt nach `<SDK>/cmdline-tools/latest/`. Danach:
+
+```bash
+~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+```
+
+Liegt das SDK nicht unter `~/Library/Android/sdk`, setze `ANDROID_HOME`. Der erste Android-Build lädt das Android
+Gradle Plugin nach. Für die Installation per Kabel auf dem Telefon die Entwickleroptionen und darin USB-Debugging
+einschalten; `adb` liegt in `<SDK>/platform-tools/`.
+
 ## iOS (WKWebView-Hülle um den Web-Build)
 
 Nur unter macOS mit Xcode. Braucht eine iOS-SDK und für den Test eine Simulator-Laufzeit; die App verlangt
@@ -184,7 +211,9 @@ App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plug
 WebView eine App mit OpenGL ES 3.0, UIKit und AVFoundation. GraalVM CE kennt iOS nicht: die statischen
 macOS-Bibliotheken werden nur umetikettiert (Kniffe und Risiken in `experiments/ios-native/AGENT_CONTEXT.md`).
 
-Braucht macOS auf Apple Silicon, Xcode mit iOS-SDK und GraalVM CE 25 (nicht Teil des Repositorys).
+Braucht macOS auf Apple Silicon, Xcode mit iOS-SDK und GraalVM CE 25 (nicht Teil des Repositorys). Geprüft ist
+`graal-25.5.5.0.3` von den [GraalVM-CE-Releases](https://github.com/graalvm/graalvm-ce-builds/releases)
+(macOS aarch64, rund 340 MB); entpacken genügt, eine Installation ist nicht nötig.
 
 ```bash
 ./gradlew buildIosNative -PmobileProject=demo/project -PgraalvmHome=<GraalVM>/Contents/Home
@@ -192,7 +221,7 @@ Braucht macOS auf Apple Silicon, Xcode mit iOS-SDK und GraalVM CE 25 (nicht Teil
 ```
 
 In `build/ios-native/` liegen danach `ios-simulator/KagayakiGame.app` und `ios/KagayakiGame.app` (Gerät,
-unsigniert, nie ausgeführt). Name, Version, App-Kennung und `audio_session` wie bei `buildIos`. Die native App läuft
+unsigniert, nie ausgeführt; anders als bei `buildIos` gibt es kein Xcode-Projekt zum Signieren). Name, Version, App-Kennung und `audio_session` wie bei `buildIos`. Die native App läuft
 immer im Querformat; `orientation` wird nicht ausgewertet, und ein Projekt mit hochkanter Bühne bekommt 1920x1080.
 
 ```bash
@@ -204,7 +233,10 @@ xcrun simctl launch --console-pty booted <App-Kennung>
   Verlauf, Schnellleiste und die übrigen Fenster sind dieselben Java-Screens aus `de.swfdtf.ui`; der iOS-Teil
   zeichnet sie nur. Spielstände bleiben bei Updates mit derselben App-Kennung erhalten.
 - Mobil angepasst: Das Hauptmenü zeigt je Seite drei große Knöpfe mit Pfeilen. Die Schnellleiste unten mittig ist
-  fingergroß. Der Knopf „Menü“ oben rechts ersetzt die Escape-Taste.
+  fingergroß.
+- „Menü“ (untere Leiste und oben rechts) ersetzt die Escape-Taste und öffnet während eines Spiels das Hauptmenü;
+  „Weiterspielen“ führt zurück.
+- „UI Text Scale“ vergrößert Schrift, Menü-, Leisten- und Auswahlknöpfe und den Dialogkasten.
 - Schalter im Skript: `$ quick_menu = false` blendet die untere Leiste aus (Standard: an),
   `$ textbox_quick_menu = true` zeigt die Zweitleiste im Dialogkasten (Standard: aus).
 - Reflection-Metadaten: der Bau führt das Projekt auf der JVM mit dem native-image-Agent aus (vier
@@ -217,9 +249,6 @@ xcrun simctl launch --console-pty booted <App-Kennung>
   „Replay Voice“ und die Wiedergabe im Musikraum sind ohne Funktion. Die Screens nutzen das Desktop-Layout: auf
   Telefonen sind Knöpfe außerhalb von Hauptmenü und Schnellleiste klein. Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV). „Beenden“ beendet die App; der App
   Store lehnt das üblicherweise ab.
-
-"UI Text Scale" vergrößert Schrift, Menü-, Leisten- und Auswahlknöpfe und den Dialogkasten.
-Während eines Spiels öffnet "Menü" (untere Leiste, oben rechts) das Hauptmenü; "Weiterspielen" führt zurück.
 
 ## Android (WebView-Hülle um den Web-Build)
 
@@ -272,12 +301,10 @@ in die App.
 Die App zeigt die Oberfläche des Desktop-Spiels: Startmenü, Laden und Speichern (6 Plätze je Seite, 5 Seiten,
 Schnell- und Auto-Speicher), Einstellungen, Verlauf, Schnellmenü, Galerie, Musikraum, Enden, Erfolge, Steuerung und
 Über. Für das Telefon ist angepasst: Das Startmenü zeigt drei große Einträge je Seite mit Pfeilen, die Schnellleiste
-ist groß und unten mittig, die Textbox rückt darüber. `$ quick_menu = false` blendet die Leiste aus. Zurück wirkt
+ist groß und unten mittig, die Textbox rückt darüber. `$ quick_menu = false` blendet die Leiste aus. „Menü“ in der
+Leiste öffnet das Startmenü, „Weiterspielen“ führt ins laufende Spiel zurück. Zurück wirkt
 wie Esc, bei Texteingaben öffnet sich die Android-Tastatur. Die native App läuft immer im Querformat, auch wenn
 `orientation` oder die Projektmaße hochkant sind.
-
-Bekannt auf allen Plattformen: Wird in einem eingerückten Block (etwa `if`) gespeichert, beginnt das Skript nach dem
-Laden mit dem nächsten Tipp von vorn.
 
 Es fehlen: Vorschaubilder der Spielstände, Ton bei der Sprachwiederholung im Verlauf, 3D, Video. Die übrigen Screens
 haben Desktop-Maße, ihre Knöpfe sind auf dem Telefon klein. Nach einem Prozessende geht es ohne Speichern nicht
