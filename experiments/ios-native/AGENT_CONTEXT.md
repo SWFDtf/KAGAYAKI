@@ -71,3 +71,6 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
   nicht.
 - Waehrend eines Spiels: Knopf "Menü" in der unteren Leiste (und oben rechts, falls die Leiste aus ist) oeffnet das
   Hauptmenue; dessen erster Eintrag "Weiterspielen" fuehrt ohne Verlust zurueck.
+- Hinter dem Hauptmenue steht das Spiel (kein `session.update`); jeder Weg ins Menue laeuft ueber `showMainMenu`.
+- NVL-Absaetze bekommen eine aus der Zeichenzahl geschaetzte Hoehe (`MobileLayout.wrapNvl`), weil ohne
+  Schriftmessung sonst jeder Absatz einzeilig ist.

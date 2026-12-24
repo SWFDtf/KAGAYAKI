@@ -2,14 +2,17 @@ package io.github.swfdtf.iosprobe;
 
 import de.swfdtf.core.PortraitLayout;
 import de.swfdtf.core.ScreenOrientation;
+import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.ChoiceMenuScreen;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.MainMenuScreen;
+import de.swfdtf.ui.NvlDialogueScreen;
 import de.swfdtf.ui.QuickMenuScreen;
 import de.swfdtf.ui.TextButton;
+import de.swfdtf.ui.TextWidget;
 import de.swfdtf.ui.ThemePalette;
 import de.swfdtf.ui.UiNode;
 import de.swfdtf.ui.VBox;
@@ -29,6 +32,8 @@ final class MobileLayout {
     private static final float MAX_BUTTON_HEIGHT = 160.0f;
     private static final float BAR_WIDTH = 166.0f;
     private static final float BAR_HEIGHT = 112.0f;
+    // 1920 abzueglich der Raender des NVL-Screens (2 x 240 und 2 x 20).
+    private static final float NVL_TEXT_WIDTH = 1400.0f;
     private static final float SPACING = 18.0f;
 
     private final List<TextButton> entries = new ArrayList<>();
@@ -127,6 +132,29 @@ final class MobileLayout {
         for (TextButton button : buttons) {
             button.setPreferredSize(button.getPreferredWidth(), height);
         }
+    }
+
+    /**
+     * Gibt NVL-Absaetzen Platz fuer ihren Umbruch: ohne Schriftmessung sind sie am Desktop-Widget nur eine Zeile
+     * hoch. Die Zeilenzahl ist aus der Zeichenzahl geschaetzt (eher zu grosszuegig).
+     *
+     * @return ob sich eine Hoehe geaendert hat (dann ans Ende blaettern)
+     */
+    static boolean wrapNvl(NvlDialogueScreen nvl, float textScale) {
+        boolean changed = false;
+        for (UiNode child : nvl.getParagraphContainer().getChildren()) {
+            if (child instanceof TextWidget entry) {
+                float size = entry.getFontSize() * textScale;
+                int chars = TextTagParser.parse(entry.getText()).plainText().length();
+                double lines = Math.max(1.0, Math.ceil(chars * size * 0.52 / NVL_TEXT_WIDTH));
+                float height = (float) lines * size * 1.3f;
+                if (entry.getPreferredHeight() != height) {
+                    entry.setPreferredSize(entry.getPreferredWidth(), height);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
     }
 
     /** Beim naechsten Oeffnen wieder Seite 1. */

@@ -86,6 +86,7 @@ final class UiHost {
     private UiThemeTokenSheet theme;
     private boolean downHandled;
     private float appliedScale;
+    private int nvlScroll;
     final List<String> screenNames = new ArrayList<>();
 
     UiHost(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks, ScriptRuntime.AudioBridge audio)
@@ -208,7 +209,7 @@ final class UiHost {
         if (trimmed.startsWith("jump:")) {
             session.getRuntime().jumpToLabel(trimmed.substring(5).trim());
         } else if (trimmed.startsWith("show_screen:")) {
-            screens.showScreen(trimmed.substring(12).trim());
+            open(trimmed.substring(12).trim());
         } else if (trimmed.startsWith("hide_screen:")) {
             screens.hideScreen(trimmed.substring(12).trim());
         } else if ("start".equalsIgnoreCase(trimmed) || "Start()".equalsIgnoreCase(trimmed)) {
@@ -222,7 +223,7 @@ final class UiHost {
             hideMainMenus();
             session.getRuntime().jumpToLabel(argument);
         } else if (trimmed.startsWith("ShowMenu(") && argument != null) {
-            screens.showScreen(alias(argument));
+            open(alias(argument));
         } else if (trimmed.startsWith("SetTheme(") && argument != null) {
             theme.activate(argument);
         } else if (trimmed.startsWith("Hide(") && argument != null) {
@@ -232,6 +233,18 @@ final class UiHost {
             if (top != null && !MainMenuScreen.SCREEN_NAME.equals(top.getName())) {
                 screens.hideScreen(top.getName());
             }
+        }
+    }
+
+    // Jeder Weg ins Hauptmenue laeuft ueber showMainMenu: nur so gibt es "Weiterspielen".
+    private void open(String screen) {
+        ProjectDescriptor descriptor = api.getProjectDescriptor();
+        if (MainMenuScreen.SCREEN_NAME.equals(screen) || "main_menu".equals(screen)
+                || "template_main_menu".equals(screen)
+                || descriptor != null && screen.equals(descriptor.getCustomMainMenuScreenName())) {
+            showMainMenu();
+        } else {
+            screens.showScreen(screen);
         }
     }
 
@@ -258,7 +271,10 @@ final class UiHost {
     }
 
     void tick(double dt) {
-        session.update(dt);
+        // Hinter dem Hauptmenue steht das Spiel: sonst liefen Pausen und Auswahl-Fristen weiter.
+        if (!mainMenu.isVisible()) {
+            session.update(dt);
+        }
         SceneController scene = session.getSceneController();
         scene.updateMotion(dt, ObjectMotionController.MotionInput.NONE);
         for (SpriteNode sprite : scene.getActiveSprites().values()) {
@@ -301,6 +317,9 @@ final class UiHost {
         applyTextScale();
         ScriptRuntime.Status status = session.getRuntime().getStatus();
         boolean menu = mainMenu.isVisible();
+        if (menu) {
+            mobileMenu.running(status != ScriptRuntime.Status.READY && status != ScriptRuntime.Status.ENDED);
+        }
         boolean dialogue = !menu && (status == ScriptRuntime.Status.WAITING_DIALOGUE
                 || status == ScriptRuntime.Status.WAITING_MENU || status == ScriptRuntime.Status.PAUSING);
         String mode = dialogueMode();
@@ -311,6 +330,14 @@ final class UiHost {
         adv.setVisible(dialogue && !showNvl && !showBubble);
         if (nvl.isVisible()) {
             nvl.syncFromRuntime(false);
+            if (MobileLayout.wrapNvl(nvl, appliedScale)) {
+                nvlScroll = 2;
+            }
+            if (nvlScroll > 0) {
+                // Erst nach dem naechsten Layout kennt der Ausschnitt sein neues Ende.
+                nvlScroll--;
+                nvl.getViewport().setScrollY(Float.MAX_VALUE);
+            }
         } else if (bubble.isVisible()) {
             bubble.syncFromRuntime(false);
         } else if (adv.isVisible()) {
