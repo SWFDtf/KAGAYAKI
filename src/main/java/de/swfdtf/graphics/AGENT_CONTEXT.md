@@ -93,6 +93,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `CameraDirectorPresets` | `final class` | Kinematische Kamera-Presets (`ESTABLISHING`, `CLOSE_UP`, `DRAMATIC_TILT`, `PAN_LEFT_TO_RIGHT`, `ZOOM_PULSE`) mit flüssiger Interpolation zu `CameraState` und `Transform2D`. |
 | `ObjectMotionController` | `final class` | Interaktive Bewegungs-, WASD-, 2D-Physik- und AABB-Kollisionssteuerung (`MotionInput`) auf aktiven `SceneController`-Sprites. |
 | `ObjectMotionController.MotionInput` | `record` | Unveränderlicher Bewegungs- und Sprung-Eingabevektor (`up`, `down`, `left`, `right`, `jumpPressed`) für `ObjectMotionController.update`. |
+| `ObjectMotionController.SavedFollow` | `record` | Serialisierbarer Snapshot einer laufenden `follow`-Verfolgung (Tag, Ziel, Tempo, Radien, `moving`) im `MotionSnapshot` für Save/Load. |
 | `ScreenshotCaptureService` | `final class` | Schreibt RGBA8-Framebuffer-Snapshots ohne `java.awt` über `TextureManager.writePng` als PNGs inklusive Dateinamen-Bereinigung und Listing. |
 | `CinematicLetterboxController` | `final class` | Animiert Kinobalken (`Rect2f` oben/unten) im logischen `1920x1080`-Koordinatenraum. |
 | `DynamicTextureAtlas` | `final class` | Dynamischer Shelf-Packer für Sprite-/Icon-Atlanten (`AtlasRegion`, `BatchStats`) im Premultiplied-`RGBA8`-Format zur Minimierung von Textur-Binds. |

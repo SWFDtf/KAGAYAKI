@@ -247,6 +247,26 @@ public final class ObjectMotionController {
     }
 
     /**
+     * Serializable snapshot of a running {@code follow} pursuit.
+     *
+     * @param tag          follower sprite tag
+     * @param targetTag    target sprite tag
+     * @param speedPxPerSec movement speed in pixels/sec
+     * @param stopRadius   radius at which pursuit halts
+     * @param resumeRadius radius at which pursuit resumes
+     * @param moving       whether the follower is currently moving
+     */
+    public record SavedFollow(
+            String tag,
+            String targetTag,
+            float speedPxPerSec,
+            float stopRadius,
+            float resumeRadius,
+            boolean moving
+    ) {
+    }
+
+    /**
      * Immutable serializable snapshot of all active motion, physics, collision, and camera state.
      *
      * @param wasdBindings      active WASD bindings
@@ -257,6 +277,7 @@ public final class ObjectMotionController {
      * @param triggerZones      registered trigger zones
      * @param collisionMasks    configured collision masks
      * @param hitboxes          configured custom hitboxes
+     * @param follows           running follow pursuits
      * @param cameraFollowTag   camera follow target tag (nullable)
      * @param cameraSmooth      camera smooth rate
      * @param cameraOffsetX     current camera offset X
@@ -271,6 +292,7 @@ public final class ObjectMotionController {
             List<SavedTriggerZone> triggerZones,
             List<SavedCollisionMask> collisionMasks,
             List<SavedHitbox> hitboxes,
+            List<SavedFollow> follows,
             String cameraFollowTag,
             float cameraSmooth,
             float cameraOffsetX,
@@ -286,6 +308,7 @@ public final class ObjectMotionController {
             triggerZones = triggerZones != null ? List.copyOf(triggerZones) : List.of();
             collisionMasks = collisionMasks != null ? List.copyOf(collisionMasks) : List.of();
             hitboxes = hitboxes != null ? List.copyOf(hitboxes) : List.of();
+            follows = follows != null ? List.copyOf(follows) : List.of();
         }
     }
 
@@ -1794,9 +1817,14 @@ public final class ObjectMotionController {
                     entry.getValue().param1(),
                     entry.getValue().param2()));
         }
+        List<SavedFollow> savedFollows = new ArrayList<>(followStates.size());
+        for (FollowState f : followStates.values()) {
+            savedFollows.add(new SavedFollow(
+                    f.tag, f.targetTag, f.speedPxPerSec, f.stopRadius, f.resumeRadius, f.moving));
+        }
         return new MotionSnapshot(
                 savedWasd, savedPhysics, savedCollisions, savedOverlaps,
-                savedPlatforms, savedZones, savedMasks, savedHitboxes,
+                savedPlatforms, savedZones, savedMasks, savedHitboxes, savedFollows,
                 cameraFollowTag, cameraSmoothFactor, cameraOffsetX, cameraOffsetY);
     }
 
@@ -1862,6 +1890,12 @@ public final class ObjectMotionController {
             } else if ("rect".equalsIgnoreCase(h.shape()) && h.param1() > 0.0f && h.param2() > 0.0f) {
                 setRectHitbox(h.tag(), h.param1(), h.param2());
             }
+        }
+        for (SavedFollow f : snapshot.follows()) {
+            FollowState follow = new FollowState(
+                    f.tag(), f.targetTag(), f.speedPxPerSec(), f.stopRadius(), f.resumeRadius());
+            follow.moving = f.moving();
+            followStates.put(f.tag(), follow);
         }
         this.cameraFollowTag = snapshot.cameraFollowTag();
         this.cameraSmoothFactor = snapshot.cameraSmooth();
