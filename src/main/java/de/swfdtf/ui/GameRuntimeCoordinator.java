@@ -204,6 +204,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         );
         sceneController.setTransitionListener((context, expr) -> handleSceneTransition(expr));
 
+        api.registerService(de.swfdtf.graphics.stage3d.Stage3DMeshes.class,
+                new de.swfdtf.parser.Stage3DMeshLoader(api));
+
         if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D) {
             stageBackdrop = new de.swfdtf.graphics.stage3d.render.Stage3DBackdrop(
                     () -> session.getRuntime().getStage3d(), de.swfdtf.graphics.stage3d.LwjglGl3::new,

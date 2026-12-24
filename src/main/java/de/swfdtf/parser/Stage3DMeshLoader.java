@@ -20,12 +20,20 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 
-/** Liest Modelldreiecke fuer Kollision und Anklicken, ohne Grafikschnittstelle. */
-final class Stage3DMeshLoader implements Stage3DMeshes {
+/**
+ * Liest Modelldreiecke fuer Kollision und Anklicken, ohne Grafikschnittstelle. Die Plattform registriert ihn als
+ * Dienst {@link Stage3DMeshes}; die Laufzeit kennt ihn nicht, damit der Web-Build den Modellimport nicht mitzieht.
+ */
+public final class Stage3DMeshLoader implements Stage3DMeshes {
 
     private final EngineAPI api;
 
-    Stage3DMeshLoader(EngineAPI api) {
+    /**
+     * Lader fuer das Projekt der Engine (Ordner oder Archiv).
+     *
+     * @param api Engine
+     */
+    public Stage3DMeshLoader(EngineAPI api) {
         this.api = api;
     }
 

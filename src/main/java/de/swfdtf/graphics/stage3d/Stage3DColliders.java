@@ -1,7 +1,6 @@
 package de.swfdtf.graphics.stage3d;
 
 import org.joml.Intersectionf;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -253,13 +252,15 @@ final class Stage3DColliders {
 
     private static float[] world(float[] model, Stage3D.Instance instance, float scale) {
         Vector3f r = instance.rotation();
-        Matrix4f matrix = new Matrix4f().translate(instance.position())
-                .rotateY((float) Math.toRadians(r.y)).rotateX((float) Math.toRadians(r.x))
-                .rotateZ((float) Math.toRadians(r.z)).scale(scale);
+        float rx = (float) Math.toRadians(r.x);
+        float ry = (float) Math.toRadians(r.y);
+        float rz = (float) Math.toRadians(r.z);
         float[] out = new float[model.length];
         Vector3f v = new Vector3f();
         for (int i = 0; i + 2 < model.length; i += 3) {
-            matrix.transformPosition(v.set(model[i], model[i + 1], model[i + 2]));
+            // Wie der Renderer: skalieren, um Z, X, Y drehen, verschieben. Ohne Matrix4f (Web-Build).
+            v.set(model[i], model[i + 1], model[i + 2]).mul(scale).rotateZ(rz).rotateX(rx).rotateY(ry)
+                    .add(instance.position());
             out[i] = v.x;
             out[i + 1] = v.y;
             out[i + 2] = v.z;

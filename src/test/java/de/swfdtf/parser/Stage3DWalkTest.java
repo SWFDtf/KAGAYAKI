@@ -7,6 +7,7 @@ import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.stage3d.Stage3D;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.graphics.stage3d.Stage3DInput.Phase;
+import de.swfdtf.graphics.stage3d.Stage3DMeshes;
 import de.swfdtf.graphics.stage3d.Stage3DSimulation;
 import de.swfdtf.graphics.stage3d.Stage3DSnapshot;
 import de.swfdtf.tools.VJavaLinter;
@@ -90,11 +91,17 @@ class Stage3DWalkTest {
 
     private ScriptSession start(String config, String body) throws IOException {
         VJavaAst.ProjectAst ast = project(config + GROUND, "spawn3d boden boden at 0 0 0\n" + body);
-        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(dir).build());
+        EngineAPI api = api();
         ScriptSession session = new ScriptSession(ast, api,
                 new SceneController(new SceneGraph(), null, api.getLogger(), dir, false), dir.resolve("saves"));
         session.start("start");
         return session;
+    }
+
+    private EngineAPI api() {
+        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(dir).build());
+        api.registerService(Stage3DMeshes.class, new Stage3DMeshLoader(api));
+        return api;
     }
 
     private static Stage3D stage(ScriptSession s) {
@@ -333,7 +340,7 @@ class Stage3DWalkTest {
                     explore3d
                 """);
         VJavaAst.ProjectAst ast = ProjectScanner.scan(dir);
-        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(dir).build());
+        EngineAPI api = api();
         ScriptSession s = new ScriptSession(ast, api,
                 new SceneController(new SceneGraph(), null, api.getLogger(), dir, false), dir.resolve("saves"));
         s.start("start");

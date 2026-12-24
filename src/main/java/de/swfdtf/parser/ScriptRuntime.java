@@ -667,7 +667,7 @@ public final class ScriptRuntime {
         }
         this.sceneController.setStateContext(this.stateStore, this.persistentAccess);
         this.interpreter3d = new Stage3DInterpreter(stage3d, this.stateStore, this::eval,
-                new Stage3DMeshLoader(this.engineApi));
+                this::stageTriangles);
         this.interpreter3d.define(project);
         ObjectMotionController motion = this.sceneController.getMotionController();
         motion.setCollisionJumpListener(this::handleCollisionJump);
@@ -2537,6 +2537,12 @@ public final class ScriptRuntime {
      */
     public de.swfdtf.graphics.stage3d.Stage3DSimulation getStage3dSimulation() {
         return interpreter3d.simulation();
+    }
+
+    /** Modelldreiecke vom Dienst der Plattform; ohne ihn zaehlt die Kastengroesse der Vorlage. */
+    private float[] stageTriangles(String path) {
+        var meshes = engineApi.getService(de.swfdtf.graphics.stage3d.Stage3DMeshes.class);
+        return meshes != null ? meshes.triangles(path) : new float[0];
     }
 
     private Object eval(String expression) {
