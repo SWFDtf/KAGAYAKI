@@ -1,6 +1,7 @@
 package de.swfdtf.ui;
 
 import de.swfdtf.core.InputManager;
+import de.swfdtf.core.KeybindingRemapper;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.SceneNode;
@@ -24,6 +25,8 @@ final class Stage3DControls {
 
     private Stage3DInput pending = Stage3DInput.NONE;
     private boolean pointerDown;
+    private boolean keysArmed;
+    private boolean padArmed;
     private final Screen debugScreen = new Screen("stage3d_debug", SceneLayer.Z_TOAST - 5, false);
     private final TextWidget debugText = UiMediaSupport.createMutedText("", 18.0f);
 
@@ -39,8 +42,13 @@ final class Stage3DControls {
         return debugScreen;
     }
 
-    /** Uebergibt die gelesenen Eingaben vor {@code update}. */
+    /**
+     * Uebergibt die gelesenen Eingaben vor {@code update} und merkt, wem die Tasten zu Bildbeginn gehoeren: ein
+     * Druck, der gerade ein Menue schliesst oder den Dialog weiterblaettert, interagiert nicht zugleich.
+     */
     void apply(ScriptRuntime runtime, boolean menuOpen) {
+        keysArmed = !menuOpen && capturesKeys(runtime);
+        padArmed = keysArmed && runtime.getStatus() != ScriptRuntime.Status.WAITING_DIALOGUE;
         runtime.setStage3dInput(menuOpen ? Stage3DInput.NONE : pending, menuOpen);
         pending = Stage3DInput.NONE;
     }
@@ -60,26 +68,26 @@ final class Stage3DControls {
      *
      * @param pointerTaken die Oberflaeche hat den Mausdruck verarbeitet
      */
-    void read(ScriptRuntime runtime, InputManager input, double dt, boolean menuOpen, boolean pointerTaken,
-              float viewWidth, float viewHeight) {
+    void read(ScriptRuntime runtime, InputManager input, KeybindingRemapper keys, double dt, boolean menuOpen,
+              boolean pointerTaken, float viewWidth, float viewHeight) {
         if (menuOpen || input == null || !capturesKeys(runtime)) {
             pointerDown = false;
             pending = Stage3DInput.NONE;
             return;
         }
-        float forward = axis(input, GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_S)
-                + axis(input, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN)
+        // Dieselben Belegungen wie bei den 2D-Figuren.
+        float forward = axis(keys.isActionDown("Up", input) || input.isKeyDown(GLFW.GLFW_KEY_UP),
+                keys.isActionDown("Down", input) || input.isKeyDown(GLFW.GLFW_KEY_S))
                 - input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y);
-        float right = axis(input, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_A)
-                + axis(input, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_LEFT)
+        float right = axis(keys.isActionDown("Right", input) || input.isKeyDown(GLFW.GLFW_KEY_RIGHT),
+                keys.isActionDown("Left", input) || input.isKeyDown(GLFW.GLFW_KEY_A))
                 + input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X);
         float turn = (float) (LOOK_DEGREES_PER_SECOND * dt);
         float yaw = -input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X) * turn;
         float pitch = -input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y) * turn;
-        // Gamepad A blaettert im Dialog weiter und interagiert deshalb nur ohne.
-        boolean interact = input.wasKeyJustPressed(GLFW.GLFW_KEY_E)
-                || input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A)
-                && runtime.getStatus() != ScriptRuntime.Status.WAITING_DIALOGUE;
+        int interactKey = keys.getKeyCode("Interact").orElse(GLFW.GLFW_KEY_E);
+        boolean interact = keysArmed && input.wasKeyJustPressed(interactKey)
+                || padArmed && input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A);
         float x = (float) input.getLogicalMouseX();
         float y = (float) input.getLogicalMouseY();
         List<Stage3DInput.Pointer> pointers = new ArrayList<>(2);
@@ -96,7 +104,8 @@ final class Stage3DControls {
             pointerDown = false;
         }
         pending = new Stage3DInput(clamp(forward), clamp(right),
-                axis(input, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_Q), yaw, pitch, interact, pointers, viewWidth,
+                axis(input.isKeyDown(GLFW.GLFW_KEY_E),
+                input.isKeyDown(GLFW.GLFW_KEY_Q)), yaw, pitch, interact, pointers, viewWidth,
                 viewHeight);
     }
 
@@ -127,8 +136,8 @@ final class Stage3DControls {
         return node;
     }
 
-    private static float axis(InputManager input, int positive, int negative) {
-        return (input.isKeyDown(positive) ? 1 : 0) - (input.isKeyDown(negative) ? 1 : 0);
+    private static float axis(boolean positive, boolean negative) {
+        return (positive ? 1 : 0) - (negative ? 1 : 0);
     }
 
     private static float clamp(float value) {

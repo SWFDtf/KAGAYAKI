@@ -108,6 +108,7 @@ final class Stage3DInterpreter {
      */
     String simulate(double seconds, boolean walking) {
         if (paused) {
+            simulation.releasePointers();
             return null;
         }
         Object speed = state.get("scene3d.wasd.speed");
@@ -246,7 +247,7 @@ final class Stage3DInterpreter {
             template(name, "3D room", s.sourceFile(), s.lineNumber());
         }
         animator.reset();
-        simulation.roomChanged();
+        simulation.roomChanged(room == null && !builtin ? name : "");
         stage.setActive(true);
         if (room != null) {
             if (room.floor() != null) {

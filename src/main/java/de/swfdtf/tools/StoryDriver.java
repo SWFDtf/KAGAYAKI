@@ -34,6 +34,9 @@ final class StoryDriver {
     /** Indizes der wählbaren Optionen des offenen Menüs. */
     List<Integer> selectable() {
         List<Integer> out = new ArrayList<>();
+        if (runtime.getActiveMenu() == null) {
+            return out;
+        }
         for (ScriptRuntime.ChoiceOption option : runtime.getActiveMenu().options()) {
             if (option.visible() && option.enabled()) {
                 out.add(option.index());

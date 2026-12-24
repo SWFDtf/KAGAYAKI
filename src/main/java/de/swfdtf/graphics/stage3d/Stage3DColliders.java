@@ -5,6 +5,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,51 @@ final class Stage3DColliders {
     /** Flaechen bekommen Dicke nach unten, damit nichts hindurchfaellt. */
     static final float PLANE_THICKNESS = 0.5f;
     private static final float WALKABLE_NORMAL_Y = 0.7f;
+
+    /** Raster ueber die Dreiecke in der XZ-Ebene, damit Raummodelle nicht jedes Mal ganz durchsucht werden. */
+    static final class Grid {
+        private static final float CELL = 1;
+        private static final int[] EMPTY = new int[0];
+        private final Map<Long, int[]> cells = new HashMap<>();
+
+        Grid(float[] t) {
+            Map<Long, List<Integer>> filling = new HashMap<>();
+            for (int i = 0; i + 8 < t.length; i += 9) {
+                for (int x = cell(Math.min(t[i], Math.min(t[i + 3], t[i + 6])));
+                        x <= cell(Math.max(t[i], Math.max(t[i + 3], t[i + 6]))); x++) {
+                    for (int z = cell(Math.min(t[i + 2], Math.min(t[i + 5], t[i + 8])));
+                            z <= cell(Math.max(t[i + 2], Math.max(t[i + 5], t[i + 8]))); z++) {
+                        filling.computeIfAbsent(key(x, z), k -> new ArrayList<>()).add(i);
+                    }
+                }
+            }
+            filling.forEach((k, v) -> cells.put(k, v.stream().mapToInt(Integer::intValue).toArray()));
+        }
+
+        private static int cell(float v) {
+            return (int) Math.floor(v / CELL);
+        }
+
+        private static long key(int x, int z) {
+            return (long) x << 32 | z & 0xffffffffL;
+        }
+
+        /** Startindizes der Dreiecke nahe x/z; ein Dreieck kann mehrfach vorkommen. */
+        int[] near(float x, float z, float radius) {
+            int[] out = EMPTY;
+            for (int cx = cell(x - radius); cx <= cell(x + radius); cx++) {
+                for (int cz = cell(z - radius); cz <= cell(z + radius); cz++) {
+                    int[] found = cells.get(key(cx, cz));
+                    if (found != null) {
+                        int size = out.length;
+                        out = Arrays.copyOf(out, size + found.length);
+                        System.arraycopy(found, 0, out, size, found.length);
+                    }
+                }
+            }
+            return out;
+        }
+    }
 
     /** Eine Form im Weltraum. */
     static final class Shape {
@@ -36,6 +82,7 @@ final class Stage3DColliders {
         float sin;
         /** Weltdreiecke oder {@code null}. */
         float[] triangles;
+        Grid grid;
         float minX;
         float maxX;
         float minZ;
@@ -82,11 +129,13 @@ final class Stage3DColliders {
         }
     }
 
-    private record Placed(float[] model, List<Float> transform, float[] world) {
+    private record Placed(float[] model, List<Float> transform, float[] world, Grid grid) {
     }
 
     private final Map<String, float[]> local = new HashMap<>();
     private final Map<String, Placed> placed = new HashMap<>();
+    /** Ecken je Modell: kleinstes x, y, z, groesstes x, y, z. */
+    private final Map<String, float[]> extents = new HashMap<>();
     private Stage3DMeshes meshes;
 
     void setMeshes(Stage3DMeshes source) {
@@ -94,6 +143,7 @@ final class Stage3DColliders {
             meshes = source;
             local.clear();
             placed.clear();
+            extents.clear();
         }
     }
 
@@ -109,13 +159,13 @@ final class Stage3DColliders {
      * @param skip  ausgelassene id (Spielfigur)
      * @return Formen in Einfuegereihenfolge
      */
-    List<Shape> collect(Stage3D stage, boolean exact, String skip) {
+    List<Shape> collect(Stage3D stage, boolean exact, String skip, String room) {
         List<Shape> shapes = new ArrayList<>();
         for (Stage3D.Instance instance : stage.instances()) {
             if (instance.id().equals(skip)) {
                 continue;
             }
-            Shape shape = shape(stage, instance, exact);
+            Shape shape = shape(stage, instance, exact || instance.id().equals(room));
             if (shape != null) {
                 shapes.add(shape);
             }
@@ -142,14 +192,14 @@ final class Stage3DColliders {
         float yaw = instance.rotation().y;
         if (object.shape() == Object3D.Shape.MESH) {
             float[] model = triangles(object.meshPath());
-            // Ein Modell als ganzer Raum (scene3d "x.glb") waere als Kasten ein Block um die Figur.
-            boolean room = instance.id().equals(object.meshPath());
             if (model.length >= 9) {
-                if (exact || room) {
-                    shape.triangles = placed(model, instance, scale);
+                if (exact) {
+                    Placed world = placed(model, instance, scale);
+                    shape.triangles = world.world();
+                    shape.grid = world.grid();
                     shape.bounds();
                 } else {
-                    boxFromModel(shape, model, p, yaw, scale);
+                    boxFromModel(shape, extents.computeIfAbsent(object.meshPath(), k -> extent(model)), p, yaw, scale);
                 }
                 return shape;
             }
@@ -166,32 +216,39 @@ final class Stage3DColliders {
     }
 
     /** Weltdreiecke, nur bei geaenderter Lage neu gerechnet. */
-    private float[] placed(float[] model, Stage3D.Instance instance, float scale) {
+    private Placed placed(float[] model, Stage3D.Instance instance, float scale) {
         Vector3f p = instance.position();
         Vector3f r = instance.rotation();
         List<Float> transform = List.of(p.x, p.y, p.z, r.x, r.y, r.z, scale);
         Placed known = placed.get(instance.id());
         if (known == null || known.model() != model || !known.transform().equals(transform)) {
-            known = new Placed(model, transform, world(model, instance, scale));
+            float[] world = world(model, instance, scale);
+            known = new Placed(model, transform, world, new Grid(world));
             placed.put(instance.id(), known);
         }
-        return known.world();
+        return known;
     }
 
-    private static void boxFromModel(Shape shape, float[] model, Vector3f p, float yaw, float scale) {
-        Vector3f min = new Vector3f(Float.MAX_VALUE);
-        Vector3f max = new Vector3f(-Float.MAX_VALUE);
-        for (int i = 0; i < model.length; i += 3) {
-            min.set(Math.min(min.x, model[i]), Math.min(min.y, model[i + 1]), Math.min(min.z, model[i + 2]));
-            max.set(Math.max(max.x, model[i]), Math.max(max.y, model[i + 1]), Math.max(max.z, model[i + 2]));
+    private static float[] extent(float[] model) {
+        float[] e = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE,
+            -Float.MAX_VALUE};
+        for (int i = 0; i + 2 < model.length; i += 3) {
+            for (int c = 0; c < 3; c++) {
+                e[c] = Math.min(e[c], model[i + c]);
+                e[c + 3] = Math.max(e[c + 3], model[i + c]);
+            }
         }
+        return e;
+    }
+
+    private static void boxFromModel(Shape shape, float[] e, Vector3f p, float yaw, float scale) {
         double radians = Math.toRadians(yaw);
         float cos = (float) StrictMath.cos(radians);
         float sin = (float) StrictMath.sin(radians);
-        float mx = (min.x + max.x) / 2 * scale;
-        float mz = (min.z + max.z) / 2 * scale;
-        shape.box(p.x + cos * mx + sin * mz, p.z - sin * mx + cos * mz, p.y + min.y * scale, p.y + max.y * scale,
-                (max.x - min.x) / 2 * scale, (max.z - min.z) / 2 * scale, yaw);
+        float mx = (e[0] + e[3]) / 2 * scale;
+        float mz = (e[2] + e[5]) / 2 * scale;
+        shape.box(p.x + cos * mx + sin * mz, p.z - sin * mx + cos * mz, p.y + e[1] * scale, p.y + e[4] * scale,
+                (e[3] - e[0]) / 2 * scale, (e[5] - e[2]) / 2 * scale, yaw);
     }
 
     private static float[] world(float[] model, Stage3D.Instance instance, float scale) {
@@ -230,7 +287,7 @@ final class Stage3DColliders {
                     continue;
                 }
                 moved |= shape.triangles == null ? pushFromSolid(shape, pos, radius)
-                        : pushFromTriangles(shape.triangles, pos, radius, low, high);
+                        : pushFromTriangles(shape, pos, radius, low, high);
             }
             if (!moved) {
                 return;
@@ -278,12 +335,13 @@ final class Stage3DColliders {
         return true;
     }
 
-    private static boolean pushFromTriangles(float[] t, Vector3f pos, float radius, float low, float high) {
+    private static boolean pushFromTriangles(Shape shape, Vector3f pos, float radius, float low, float high) {
+        float[] t = shape.triangles;
         boolean moved = false;
         float[] polygon = new float[15];
         float[] clipped = new float[15];
         Vector3f normal = new Vector3f();
-        for (int i = 0; i + 8 < t.length; i += 9) {
+        for (int i : shape.grid.near(pos.x, pos.z, radius)) {
             if (apart(t, i, 0, pos.x, radius) || apart(t, i, 2, pos.z, radius)) {
                 continue;
             }
@@ -386,7 +444,7 @@ final class Stage3DColliders {
                 continue;
             }
             if (shape.triangles != null) {
-                best = Math.max(best, triangleGround(shape.triangles, x, z, radius, limit));
+                best = Math.max(best, triangleGround(shape, x, z, radius, limit));
             } else if (shape.top <= limit && shape.top > best && overlaps(shape, x, z, radius)) {
                 best = shape.top;
             }
@@ -407,12 +465,16 @@ final class Stage3DColliders {
         return ox * ox + oz * oz < radius * radius;
     }
 
-    private static float triangleGround(float[] t, float x, float z, float radius, float limit) {
+    private static float triangleGround(Shape shape, float x, float z, float radius, float limit) {
+        float[] t = shape.triangles;
         float best = Float.NEGATIVE_INFINITY;
         Vector3f normal = new Vector3f();
         float side = radius * 0.7f;
         float[] offsets = {0, 0, side, 0, -side, 0, 0, side, 0, -side};
-        for (int i = 0; i + 8 < t.length; i += 9) {
+        for (int i : shape.grid.near(x, z, side)) {
+            if (apart(t, i, 0, x, radius) || apart(t, i, 2, z, radius)) {
+                continue;
+            }
             normal(t, i, normal);
             if (Math.abs(normal.y) < WALKABLE_NORMAL_Y) {
                 continue;

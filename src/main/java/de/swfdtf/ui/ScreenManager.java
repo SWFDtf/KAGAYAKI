@@ -471,6 +471,8 @@ public final class ScreenManager {
      * @param input the input argument
      */
     public void update(double dt, InputManager input) {
+        // Vor jedem fruehen Ausstieg: ohne Screen nimmt die Oberflaeche keinen Druck.
+        lastPressHandled = false;
         List<Screen> sorted = getVisibleScreensSorted();
         if (actionGlyphResolver != null && input != null) {
             actionGlyphResolver.observe(input);

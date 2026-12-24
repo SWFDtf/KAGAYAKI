@@ -306,6 +306,45 @@ class Stage3DWalkTest {
     }
 
     @Test
+    void aModelUsedAsRoomIsNotOneSolidBox() throws IOException {
+        // Zwei Waende links und rechts: als Kasten um das ganze Modell saesse die Figur fest.
+        Files.writeString(dir.resolve("flur.obj"), """
+                v -2 0 0
+                v -2 0 8
+                v -2 3 8
+                v -2 3 0
+                v 2 0 0
+                v 2 0 8
+                v 2 3 8
+                v 2 3 0
+                f 1 2 3
+                f 1 3 4
+                f 5 6 7
+                f 5 7 8
+                f 1 5 6
+                f 1 6 2
+                """);
+        Files.writeString(dir.resolve("start.vjava"), """
+                object3d haus:
+                    mesh "flur.obj"
+
+                label start:
+                    scene3d haus
+                    explore3d
+                """);
+        VJavaAst.ProjectAst ast = ProjectScanner.scan(dir);
+        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(dir).build());
+        ScriptSession s = new ScriptSession(ast, api,
+                new SceneController(new SceneGraph(), null, api.getLogger(), dir, false), dir.resolve("saves"));
+        s.start("start");
+        frames(s, 60, AHEAD);
+        assertEquals(2f, node(s, "player").position().z, 0.01f);
+        frames(s, 120, Stage3DInput.move(0, 1));
+        assertEquals(1.7f, node(s, "player").position().x, 0.01f, "die Wand haelt");
+        assertEquals(0f, node(s, "player").position().y, 0.001f, "auf dem Boden des Modells");
+    }
+
+    @Test
     void meshCollisionFollowsTriangles() throws IOException {
         // Ein Torbogen: zwei Pfosten aus Dreiecken, in der Mitte frei. Als Kasten waere er zu.
         Files.writeString(dir.resolve("bogen.obj"), """

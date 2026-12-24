@@ -64,13 +64,15 @@ public record Stage3DSnapshot(List<Node> nodes, List<Stage3D.PointLight> lights,
      * @param stuck         Schritte ohne Fortschritt beim Hinlaufen
      * @param home          Startpunkt der Figur (x, y, z) oder leer
      * @param bodies        Physikkoerper
+     * @param room          id des Raummodells oder leer
      */
     public record World(boolean exploring, String camera, float yaw, float pitch, float verticalSpeed,
                         double accumulator, List<Zone> zones, List<String> inside, List<Float> path, int stuck,
-                        List<Float> home, List<Body> bodies) {
+                        List<Float> home, List<Body> bodies, String room) {
         /** Kopiert die Listen; fehlende werden leer. */
         public World {
             camera = camera != null ? camera : "";
+            room = room != null ? room : "";
             zones = zones != null ? List.copyOf(zones) : List.of();
             inside = inside != null ? List.copyOf(inside) : List.of();
             path = path != null ? List.copyOf(path) : List.of();

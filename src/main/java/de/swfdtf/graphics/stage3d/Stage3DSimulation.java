@@ -65,6 +65,8 @@ public final class Stage3DSimulation {
     private int stuck;
     private double clock;
     private float speedOverride;
+    /** id des Modells, das den Raum bildet ({@code scene3d} mit Modell); es zaehlt immer nach Dreiecken. */
+    private String room = "";
     private boolean debug;
     private boolean ownsBoxes;
     private final Vector3f flyPosition = new Vector3f();
@@ -192,8 +194,13 @@ public final class Stage3DSimulation {
         return List.copyOf(zones.values());
     }
 
-    /** Neuer Raum: Zonen, Koerper und Wege verfallen; das Erkunden laeuft weiter. */
-    public void roomChanged() {
+    /**
+     * Neuer Raum: Zonen, Koerper und Wege verfallen; das Erkunden laeuft weiter.
+     *
+     * @param modelId id des Modells, das den ganzen Raum bildet, oder leer
+     */
+    public void roomChanged(String modelId) {
+        room = modelId;
         zones.clear();
         inside.clear();
         path.clear();
@@ -205,9 +212,14 @@ public final class Stage3DSimulation {
         stuck = 0;
     }
 
+    /** Vergisst aufliegende Zeiger, etwa solange ein Menue offen ist. */
+    public void releasePointers() {
+        touches.clear();
+    }
+
     /** Alles auf Anfang (neues Spiel). */
     public void reset() {
-        roomChanged();
+        roomChanged("");
         exploring = false;
         camera = "";
         yaw = 0;
@@ -271,7 +283,7 @@ public final class Stage3DSimulation {
     }
 
     private List<Stage3DColliders.Shape> shapes() {
-        List<Stage3DColliders.Shape> shapes = colliders.collect(stage, settings.mesh(), PLAYER);
+        List<Stage3DColliders.Shape> shapes = colliders.collect(stage, settings.mesh(), PLAYER, room);
         if (!settings.physics()) {
             shapes.forEach(s -> s.dynamic = false);
         }
@@ -754,7 +766,7 @@ public final class Stage3DSimulation {
         List<Float> start = homeSet ? List.of(home.x, home.y, home.z) : List.of();
         return base.with(gameCamera != null ? gameCamera : base.camera(), new Stage3DSnapshot.World(exploring,
                 camera, yaw, pitch, verticalSpeed, accumulator, zones(), List.copyOf(inside), path, stuck, start,
-                bodies));
+                bodies, room));
     }
 
     /**
@@ -770,6 +782,7 @@ public final class Stage3DSimulation {
         if (world == null) {
             return;
         }
+        room = world.room();
         exploring = world.exploring();
         camera = world.camera();
         yaw = world.yaw();

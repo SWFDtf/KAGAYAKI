@@ -34,6 +34,8 @@ class Stage3DCoordinatorTest {
 
             label auf:
                 "offen"
+                explore3d
+                "nie"
             """;
 
     @TempDir
@@ -78,8 +80,89 @@ class Stage3DCoordinatorTest {
         input.endFrame();
     }
 
+    private void mouse(int action, double x, double y) {
+        input.beginFrame();
+        input.onCursorPos(x, y);
+        input.onMouseButton(GLFW.GLFW_MOUSE_BUTTON_LEFT, action, 0);
+        game.update(1.0 / 60, input);
+        input.endFrame();
+    }
+
+    private void click(double x, double y) {
+        mouse(GLFW.GLFW_PRESS, x, y);
+        mouse(GLFW.GLFW_RELEASE, x, y);
+        frames(2);
+    }
+
+    private void pad(int button) {
+        boolean[] buttons = new boolean[15];
+        buttons[button] = true;
+        input.beginFrame();
+        input.updateGamepadState(0, true, buttons, new float[6]);
+        game.update(1.0 / 60, input);
+        input.endFrame();
+        input.beginFrame();
+        input.updateGamepadState(0, true, new boolean[15], new float[6]);
+        game.update(1.0 / 60, input);
+        input.endFrame();
+        frames(2);
+    }
+
     private float playerZ() {
         return game.getSession().getRuntime().getStage3d().instance(Stage3DSimulation.PLAYER).position().z;
+    }
+
+    @Test
+    void clicksStillReachTheStageAfterAMouseDrivenDialogue() {
+        ScriptRuntime runtime = game.getSession().getRuntime();
+        click(960, 540);
+        assertEquals("auf", runtime.getCurrentLabel());
+        // Dialog per Maus weiterklicken (Tippeffekt, dann naechste Zeile) bis zurueck ins Erkunden.
+        for (int i = 0; i < 8 && runtime.getStatus() != ScriptRuntime.Status.EXPLORING; i++) {
+            frames(60);
+            click(960, 940);
+        }
+        assertEquals(ScriptRuntime.Status.EXPLORING, runtime.getStatus());
+        frames(5);
+        click(960, 540);
+        assertEquals(ScriptRuntime.Status.WAITING_DIALOGUE, runtime.getStatus(), "die Tuer ist wieder klickbar");
+    }
+
+    @Test
+    void gamepadAThatAdvancesTheDialogueDoesNotInteractAgain() {
+        ScriptRuntime runtime = game.getSession().getRuntime();
+        key(GLFW.GLFW_KEY_W, GLFW.GLFW_PRESS);
+        frames(130);
+        key(GLFW.GLFW_KEY_W, GLFW.GLFW_RELEASE);
+        frames(2);
+        pad(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        assertEquals("auf", runtime.getCurrentLabel(), "A interagiert beim Erkunden");
+        for (int i = 0; i < 8 && runtime.getStatus() != ScriptRuntime.Status.EXPLORING; i++) {
+            frames(60);
+            pad(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        }
+        frames(10);
+        assertEquals(ScriptRuntime.Status.EXPLORING, runtime.getStatus(), "die Tuer geht nicht von selbst wieder auf");
+    }
+
+    @Test
+    void aMenuReleasesTheVirtualStick() {
+        mouse(GLFW.GLFW_PRESS, 200, 900);
+        input.beginFrame();
+        input.onCursorPos(200, 800);
+        game.update(1.0 / 60, input);
+        input.endFrame();
+        frames(20);
+        assertTrue(playerZ() < 5, "der Stick laeuft");
+        key(GLFW.GLFW_KEY_ESCAPE, GLFW.GLFW_PRESS);
+        key(GLFW.GLFW_KEY_ESCAPE, GLFW.GLFW_RELEASE);
+        mouse(GLFW.GLFW_RELEASE, 200, 800);
+        frames(5);
+        game.getScreenManager().hideScreenImmediate(MainMenuScreen.SCREEN_NAME);
+        frames(3);
+        float z = playerZ();
+        frames(20);
+        assertEquals(z, playerZ(), "kein Geister-Stick");
     }
 
     @Test

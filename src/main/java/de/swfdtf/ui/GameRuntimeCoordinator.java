@@ -775,7 +775,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         syncGamepadHint(input);
         stageControls.draw(session.getRuntime(), app.getSceneGraph());
         screenManager.update(dt, input);
-        stageControls.read(session.getRuntime(), input, dt,
+        stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
     }

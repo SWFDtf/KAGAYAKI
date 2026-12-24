@@ -112,8 +112,7 @@ public final class SymbolicStoryExecutor {
             states++;
             List<StoryDecision> next = new ArrayList<>();
             switch (runtime.getStatus()) {
-                // explore3d: hier entscheidet der Spieler durch Laufen, der Pfad endet fuer die Analyse.
-                case ENDED, EXPLORING -> endings.putIfAbsent(runtime.getCurrentLabel(),
+                case ENDED -> endings.putIfAbsent(runtime.getCurrentLabel(),
                         new Witness(runtime.getCurrentLabel(), path, flags));
                 case WAITING_MENU -> {
                     driver.selectable().forEach(i -> next.add(StoryDecision.choice(i)));
@@ -121,6 +120,8 @@ public final class SymbolicStoryExecutor {
                         next.add(StoryDecision.timeout());
                     }
                 }
+                // explore3d: hier entscheidet der Spieler durch Laufen; die Erkundung bleibt unvollstaendig.
+                case EXPLORING -> truncated = true;
                 case WAITING_INPUT -> {
                     next.add(StoryDecision.input(null));
                     inputs.forEach(text -> next.add(StoryDecision.input(text)));

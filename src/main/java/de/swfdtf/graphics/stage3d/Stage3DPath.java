@@ -13,6 +13,8 @@ final class Stage3DPath {
     private static final float CELL = 0.25f;
     private static final float MARGIN = 6;
     private static final int MAX_CELLS = 200;
+    /** Obergrenze untersuchter Felder: ein unerreichbares Ziel darf das Bild nicht anhalten. */
+    private static final int MAX_EXPANDED = 6000;
 
     private final List<Stage3DColliders.Shape> statics;
     private final float radius;
@@ -79,12 +81,14 @@ final class Stage3DPath {
         open.add(new float[] {0, first});
         int best = first;
         float bestDistance = Float.MAX_VALUE;
-        while (!open.isEmpty()) {
+        int expanded = 0;
+        while (!open.isEmpty() && expanded < MAX_EXPANDED) {
             int cell = (int) open.poll()[1];
             if (closed[cell]) {
                 continue;
             }
             closed[cell] = true;
+            expanded++;
             int cx = cell % width;
             int cz = cell / width;
             float distance = (float) Math.hypot(originX + cx * CELL - goalX, originZ + cz * CELL - goalZ);
