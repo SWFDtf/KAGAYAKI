@@ -1,0 +1,408 @@
+package __APP_ID__;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Display;
+import android.view.DisplayCutout;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.window.OnBackInvokedDispatcher;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/** Vollbild-WebView für den Web-Build aus den Assets; erzeugt vom AndroidWrapperGenerator. */
+public final class MainActivity extends Activity {
+
+    private static final String ORIGIN_HOST = "__ORIGIN_HOST__";
+    private static final String START_URL = "https://" + ORIGIN_HOST + "/__START__";
+
+    /** Spielstände unter files/__SAVES_DIR__; nur dieses Verzeichnis geht ins Auto-Backup. */
+    private static final String SAVES_DIR = "__SAVES_DIR__";
+    private static final int EXPORT_REQUEST = 1;
+
+    private WebView webView;
+    /** Ränder für Text in CSS-Pixeln: oben, rechts, unten, links. */
+    private final int[] insets = new int[4];
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        useWholeScreen();
+        createWebView();
+        registerBackCallback();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void createWebView() {
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        webView.addJavascriptInterface(new Host(), "KagayakiHost");
+        webView.setWebViewClient(new AssetClient());
+        webView.setOnApplyWindowInsetsListener((view, windowInsets) -> {
+            updateInsets(windowInsets);
+            return view.onApplyWindowInsets(windowInsets);
+        });
+        setContentView(webView);
+        webView.loadUrl(START_URL);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        script("window.kagayakiLifecycle && window.kagayakiLifecycle(false)");
+        webView.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        webView.onResume();
+        script("window.kagayakiLifecycle && window.kagayakiLifecycle(true)");
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        script("window.kagayakiTrim && window.kagayakiTrim(" + level + ")");
+    }
+
+    private void script(String source) {
+        webView.evaluateJavascript(source, null);
+    }
+
+    /** Rendert auch in die Kameraaussparung; Text hält über die CSS-Variablen Abstand. */
+    private void useWholeScreen() {
+        WindowManager.LayoutParams attributes = getWindow().getAttributes();
+        attributes.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(attributes);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+        }
+    }
+
+    private void updateInsets(WindowInsets windowInsets) {
+        int top = 0;
+        int right = 0;
+        int bottom = 0;
+        int left = 0;
+        DisplayCutout cutout = windowInsets.getDisplayCutout();
+        if (cutout != null) {
+            top = cutout.getSafeInsetTop();
+            right = cutout.getSafeInsetRight();
+            bottom = cutout.getSafeInsetBottom();
+            left = cutout.getSafeInsetLeft();
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                && windowInsets.isVisible(WindowInsets.Type.systemBars())) {
+            // Nach einer Wischgeste: Abstand halten und wieder ausblenden.
+            Insets bars = windowInsets.getInsets(WindowInsets.Type.systemBars());
+            top = Math.max(top, bars.top);
+            right = Math.max(right, bars.right);
+            bottom = Math.max(bottom, bars.bottom);
+            left = Math.max(left, bars.left);
+            hideSystemBars();
+        }
+        float density = getResources().getDisplayMetrics().density;
+        insets[0] = (int) Math.ceil(top / density);
+        insets[1] = (int) Math.ceil(right / density);
+        insets[2] = (int) Math.ceil(bottom / density);
+        insets[3] = (int) Math.ceil(left / density);
+        applyInsets();
+    }
+
+    private void applyInsets() {
+        // Vor dem Laden gibt es noch kein documentElement; onPageFinished setzt die Werte dann erneut.
+        script("document.documentElement && (function(s){s.setProperty('--kg-top','" + insets[0] + "px');s.setProperty('--kg-right','"
+                + insets[1] + "px');s.setProperty('--kg-bottom','" + insets[2] + "px');s.setProperty('--kg-left','"
+                + insets[3] + "px')})(document.documentElement.style)");
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            hideSystemBars();
+        }
+    }
+
+    /** Vor API 33 bzw. ohne registrierten Callback: klassischer Pfad. */
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    /** Ab API 33 (Pflicht bei targetSdk 36): Zurück läuft über den System-Callback. */
+    @SuppressLint("NewApi")
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+    }
+
+    private void handleBack() {
+        // Erst offene Overlays schließen (window.kagayakiBack), sonst in den Hintergrund.
+        webView.evaluateJavascript("!!(window.kagayakiBack && window.kagayakiBack())", handled -> {
+            if (!"true".equals(handled)) {
+                moveTaskToBack(true);
+            }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }
+            return;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    private File saveFile(String slot) {
+        if (slot == null || !slot.matches("[A-Za-z0-9_-]{1,64}")) {
+            return null;
+        }
+        return new File(new File(getFilesDir(), SAVES_DIR), slot + ".sav");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != EXPORT_REQUEST || resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        File[] saves = new File(getFilesDir(), SAVES_DIR).listFiles((dir, name) -> name.endsWith(".sav"));
+        try (OutputStream out = getContentResolver().openOutputStream(data.getData());
+                ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (File save : saves == null ? new File[0] : saves) {
+                zip.putNextEntry(new ZipEntry(save.getName()));
+                Files.copy(save.toPath(), zip);
+                zip.closeEntry();
+            }
+        } catch (IOException ex) {
+            android.util.Log.w("Kagayaki", "Export fehlgeschlagen", ex);
+        }
+    }
+
+    /** window.KagayakiHost; Aufrufe kommen nicht auf dem UI-Thread an. */
+    private final class Host {
+        @JavascriptInterface
+        public boolean save(String slot, String data) {
+            File file = saveFile(slot);
+            if (file == null) {
+                return false;
+            }
+            try {
+                Files.createDirectories(file.getParentFile().toPath());
+                File temporary = new File(file.getPath() + ".tmp");
+                Files.write(temporary.toPath(), data.getBytes(StandardCharsets.UTF_8));
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE);
+                return true;
+            } catch (IOException ex) {
+                android.util.Log.w("Kagayaki", "Speichern fehlgeschlagen", ex);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String load(String slot) {
+            File file = saveFile(slot);
+            try {
+                return file == null || !file.isFile() ? null
+                        : new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                android.util.Log.w("Kagayaki", "Laden fehlgeschlagen", ex);
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public void exportSaves() {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip")
+                    .putExtra(Intent.EXTRA_TITLE, "spielstaende.zip");
+            runOnUiThread(() -> startActivityForResult(intent, EXPORT_REQUEST));
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            clipboard().setPrimaryClip(ClipData.newPlainText("KAGAYAKI", text));
+        }
+
+        @JavascriptInterface
+        public String paste() {
+            ClipData clip = clipboard().getPrimaryClip();
+            return clip == null || clip.getItemCount() == 0 ? null
+                    : String.valueOf(clip.getItemAt(0).coerceToText(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public String refreshRates() {
+            Display display = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? getDisplay() : getWindowManager().getDefaultDisplay();
+            StringBuilder rates = new StringBuilder();
+            for (Display.Mode mode : display.getSupportedModes()) {
+                rates.append(rates.length() == 0 ? "" : ",").append(mode.getRefreshRate());
+            }
+            return rates.toString();
+        }
+
+        /** Die WebView gibt ihre Surface nicht heraus, daher die Vorgabe am Fenster statt Surface.setFrameRate. */
+        @JavascriptInterface
+        public void setFrameRate(float hz) {
+            runOnUiThread(() -> {
+                WindowManager.LayoutParams attributes = getWindow().getAttributes();
+                attributes.preferredRefreshRate = hz;
+                getWindow().setAttributes(attributes);
+            });
+        }
+
+        private ClipboardManager clipboard() {
+            return (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        }
+    }
+
+    /** Liefert Assets nur für den eigenen https-Ursprung; alles andere bekommt 404. */
+    private final class AssetClient extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            applyInsets();
+        }
+
+        /** Fremde Seiten dürfen nie geladen werden: sie sähen sonst window.KagayakiHost. */
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return !ORIGIN_HOST.equals(request.getUrl().getHost());
+        }
+
+        /** Ohne diese Behandlung beendet Android die App, wenn der Renderer stirbt (z. B. Speichermangel). */
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            ((ViewGroup) view.getParent()).removeView(view);
+            view.destroy();
+            createWebView();
+            return true;
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri uri = request.getUrl();
+            if (!"https".equals(uri.getScheme()) || !ORIGIN_HOST.equals(uri.getHost())) {
+                return notFound();
+            }
+            String path = uri.getPath() == null ? "" : uri.getPath();
+            String asset = path.isEmpty() || "/".equals(path) ? "__START__" : path.substring(1);
+            if (asset.contains("..") || asset.startsWith("/")) {
+                return notFound();
+            }
+            try {
+                InputStream in = getAssets().open(asset);
+                String mime = mimeType(asset);
+                String encoding = mime.startsWith("text/") || "application/json".equals(mime)
+                        ? "UTF-8" : null;
+                return new WebResourceResponse(mime, encoding, 200, "OK",
+                        Collections.<String, String>emptyMap(), in);
+            } catch (IOException ex) {
+                return notFound();
+            }
+        }
+    }
+
+    private static WebResourceResponse notFound() {
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                Collections.<String, String>emptyMap(), new java.io.ByteArrayInputStream(new byte[0]));
+    }
+
+    /** MIME-Typ nach Dateiendung; {@code .wasm} muss exakt {@code application/wasm} sein. */
+    static String mimeType(String path) {
+        int dot = path.lastIndexOf('.');
+        String ext = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
+        switch (ext) {
+            case "html":
+            case "htm":
+                return "text/html";
+            case "js":
+            case "mjs":
+                return "text/javascript";
+            case "css":
+                return "text/css";
+            case "json":
+                return "application/json";
+            case "wasm":
+                return "application/wasm";
+            case "png":
+                return "image/png";
+            case "jpg":
+            case "jpeg":
+                return "image/jpeg";
+            case "gif":
+                return "image/gif";
+            case "svg":
+                return "image/svg+xml";
+            case "ogg":
+                return "audio/ogg";
+            case "wav":
+                return "audio/wav";
+            case "mp3":
+                return "audio/mpeg";
+            case "woff":
+                return "font/woff";
+            case "woff2":
+                return "font/woff2";
+            case "ttf":
+                return "font/ttf";
+            case "webmanifest":
+                return "application/manifest+json";
+            default:
+                return "application/octet-stream";
+        }
+    }
+}

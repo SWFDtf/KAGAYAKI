@@ -64,6 +64,37 @@ public final class AudioTestPage {
         stream(mixer);
         queueAndVoice(mixer);
         busesAndVolume(mixer);
+        trimAndReload(mixer);
+    }
+
+    // Räumen des Audio-Caches (#5478): während einer Überblendung und vor play/queue geräumter Dateien.
+    private static void trimAndReload(WebAudioMixer mixer) throws IOException, InterruptedException {
+        mixer.setReloader(path -> wav(sine(440, RATE)));
+        mixer.stop("all", 0);
+        // Den Tiefpass der Bus-Messung zurücknehmen.
+        mixer.buses().setBusSettings("music", new AudioBusMatrix.BusSettings(0, 20_000));
+        mixer.syncBuses(0);
+        mixer.registerSamples("old", RATE, sine(440, RATE * 2), null);
+        mixer.registerSamples("new", RATE, sine(440, RATE * 2), null);
+        mixer.play("music", "old", true, 0, 1);
+        Thread.sleep(300);
+        mixer.play("music", "new", true, 1.0, 1);
+        Thread.sleep(200);
+        line("trimFreed", String.valueOf(mixer.trim(1.0)));
+        // Erst nach der Überblendung messen: gleich hohe Töne löschen sich darin je nach Phase teilweise aus.
+        Thread.sleep(1200);
+        record();
+        Thread.sleep(300);
+        report("trimFade");
+        mixer.stop("all", 0);
+        // "wav" ist jetzt geräumt, "fresh" vorhanden: beide müssen nacheinander starten.
+        mixer.registerSamples("fresh", RATE, sine(440, RATE / 5), null);
+        int[] starts = {0};
+        mixer.onStarted((id, seconds) -> starts[0]++);
+        mixer.play("sound", "wav", false, 0, 1);
+        mixer.queue("sound", List.of("fresh"));
+        Thread.sleep(2500);
+        line("reloadStarts", String.valueOf(starts[0]));
     }
 
     private static void latency(WebAudioMixer mixer, JSObject context) throws InterruptedException {

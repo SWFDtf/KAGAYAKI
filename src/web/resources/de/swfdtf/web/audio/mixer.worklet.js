@@ -40,6 +40,9 @@ class KagayakiMixer extends AudioWorkletProcessor {
       case 'buffer':
         this.buffers.set(m.id, { rate: m.rate, data: m.data });
         break;
+      case 'unload':
+        this.buffers.delete(m.id);
+        break;
       case 'play':
         this.channel(m.channel).queue.length = 0;
         this.start(m.channel, this.voice(m), m.fade);
@@ -145,7 +148,7 @@ class KagayakiMixer extends AudioWorkletProcessor {
       }
       return true;
     }
-    const buffer = this.buffers.get(voice.id);
+    const buffer = voice.buffer;
     const data = buffer.data;
     const length = data[0].length;
     if (voice.position >= length) {
@@ -206,6 +209,8 @@ class KagayakiMixer extends AudioWorkletProcessor {
           const voice = channel.voices[v];
           if (!voice.started) {
             if (voice.chunks ? voice.chunks.length === 0 : !this.buffers.has(voice.id)) { continue; }
+            // Die Stimme hält den Puffer selbst: ein Räumen während des Ausblendens darf sie nicht treffen.
+            voice.buffer = this.buffers.get(voice.id);
             voice.started = true;
             this.port.postMessage({ type: 'started', tag: voice.tag, frame: currentFrame + i });
           }

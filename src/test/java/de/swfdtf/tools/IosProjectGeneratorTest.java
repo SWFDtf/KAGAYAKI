@@ -41,6 +41,8 @@ class IosProjectGeneratorTest {
         assertTrue(read("KagayakiGame.xcodeproj/project.pbxproj").contains("\"io.github.swfdtf.project\""));
         assertEquals("main.vjava", read("web/game/files.txt"));
         assertTrue(read("KagayakiApp.swift").contains("WKURLSchemeHandler"));
+        assertTrue(read("KagayakiApp.swift").contains("setCategory(.playback)"));
+        assertTrue(read("Info.plist").contains("CADisableMinimumFrameDurationOnPhone"));
     }
 
     @Test
@@ -59,6 +61,21 @@ class IosProjectGeneratorTest {
 
         assertTrue(read("KagayakiGame.xcodeproj/project.pbxproj").contains("\"de.beispiel.spiel\""));
         assertTrue(read("Info.plist").contains("UIInterfaceOrientationPortrait"));
+    }
+
+    @Test
+    void audioSessionComesFromIosSection() throws IOException {
+        Path project = Files.createDirectories(dir.resolve("project"));
+        Files.writeString(project.resolve("kagayaki.toml"), "[ios]\naudio_session = \"ambient\"\n");
+
+        IosProjectGenerator.generate(web(), project, dir.resolve("out"));
+
+        assertTrue(read("KagayakiApp.swift").contains("setCategory(.ambient)"));
+        assertTrue(read("KagayakiApp.swift").contains("audioSession.type = 'ambient'"));
+
+        Files.writeString(project.resolve("kagayaki.toml"), "audio_session = \"laut\"");
+        Path web = dir.resolve("web-build");
+        assertThrows(IOException.class, () -> IosProjectGenerator.generate(web, project, dir.resolve("out")));
     }
 
     @Test

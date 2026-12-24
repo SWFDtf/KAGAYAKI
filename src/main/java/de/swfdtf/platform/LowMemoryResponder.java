@@ -20,8 +20,8 @@ import java.util.Objects;
  * <p>Die OS-Anbindung ist hier als reine Übersetzung umgesetzt: {@link #fromAndroidTrimLevel(int)} bildet die
  * {@code onTrimMemory}-Stufen explizit ab, weil die Android-Konstanten nicht nach Schwere geordnet sind
  * ({@code UI_HIDDEN} = 20 ist milder als {@code RUNNING_CRITICAL} = 15). {@link #fromIosMemoryWarning()} gilt für
- * {@code didReceiveMemoryWarning}, das keine Stufe liefert. Der Aufruf aus dem nativen Android-/iOS-Host fehlt
- * noch; die Abnahme ist also nur auf Ebene dieser Klasse belegt.</p>
+ * {@code didReceiveMemoryWarning}, das keine Stufe liefert. Die WebView-Hüllen rufen beides im Web-Build auf; dort
+ * ist bisher nur der Audio-Cache registriert. Eine Senkung des gesamten Engine-Speichers um 40 % ist nicht belegt.</p>
  */
 public final class LowMemoryResponder {
 

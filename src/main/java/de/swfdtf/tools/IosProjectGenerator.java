@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.swfdtf.core.PlatformConfigMerger;
+import de.swfdtf.platform.AudioSessionPolicy;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,13 +15,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
 /**
  * Erzeugt aus dem Web-Build ein Xcode-Projekt, das das Spiel in einer {@code WKWebView} zeigt (Task
  * {@code buildIos}). Name und Version stammen aus {@code project.vjava.json}; {@code kagayaki.toml} kann
- * {@code orientation} ({@code landscape}, Standard, oder {@code portrait}) und {@code [ios] application_id} setzen.
+ * {@code orientation} ({@code landscape}, Standard, oder {@code portrait}), {@code audio_session}
+ * ({@code playback}, Standard, oder {@code ambient}; {@code #5475}) und {@code [ios] application_id} setzen.
  */
 public final class IosProjectGenerator {
 
@@ -71,6 +74,13 @@ public final class IosProjectGenerator {
             default -> throw new IOException("kagayaki.toml: orientation muss landscape oder portrait sein");
         };
 
+        String audioSession;
+        try {
+            audioSession = AudioSessionPolicy.fromConfig(config).name().toLowerCase(Locale.ROOT);
+        } catch (IllegalArgumentException ex) {
+            throw new IOException("kagayaki.toml: " + ex.getMessage(), ex);
+        }
+
         Path target = out.resolve("web");
         delete(target);
         try (Stream<Path> walk = Files.walk(web)) {
@@ -80,7 +90,8 @@ public final class IosProjectGenerator {
                 Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
             }
         }
-        Files.writeString(out.resolve("KagayakiApp.swift"), template("KagayakiApp.swift"));
+        Files.writeString(out.resolve("KagayakiApp.swift"),
+                template("KagayakiApp.swift").replace("@AUDIO_SESSION@", audioSession));
         Files.writeString(out.resolve("Info.plist"), template("Info.plist")
                 .replace("@APP_NAME@", xml(title))
                 .replace("@VERSION@", version)

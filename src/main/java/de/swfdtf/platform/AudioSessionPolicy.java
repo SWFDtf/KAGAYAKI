@@ -12,8 +12,8 @@ import java.util.Objects;
  * {@link Category#AMBIENT} beim Umlegen des Stummschalters, {@link Category#PLAYBACK} spielt weiter.</p>
  *
  * <p><b>Nicht belegt:</b> Die Abnahme verlangt, dass Musik auf einem echten iPhone beim Umlegen des Schalters
- * verstummt. Diese Klasse liefert die Regel und die Konfiguration. Die Anbindung an {@code AVAudioSession} fehlt,
- * ebenso ein Testgerät mit Stummschalter.</p>
+ * verstummt. Die Konfiguration landet über {@code tools.IosProjectGenerator} in der iOS-Hülle
+ * ({@code AVAudioSession} und {@code navigator.audioSession}); ein Testgerät mit Stummschalter fehlt.</p>
  */
 public final class AudioSessionPolicy {
 
