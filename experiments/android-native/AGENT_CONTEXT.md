@@ -10,8 +10,8 @@ Gezeichnet und bedient wird das Desktop-Spiel selbst: `ui.GameRuntimeCoordinator
 `graphics.RenderPipeline2D`. Unter `src/main/java/org/lwjgl/` liegt ein kleiner Ersatz der benutzten LWJGL-Methoden
 (GL nach `GLES30`, stb nach `BitmapFactory`/`Paint`). `build.gradle` schreibt beim Bauen Aufrufe der Engine um, die
 Android nicht kennt oder die hier anders laufen muessen (Klasse `Compat`): JDK-Methoden nach API 29, `StackWalker`,
-Ton je Speicherplatz, Musikraum, Slot-Raster im Hochformat und der Clip in `TextInput`/`VpGrid` (Fehler auch am
-Desktop: `popScissor` ohne Pipeline).
+Ton je Speicherplatz, Musikraum, der bildschirmfuellende Hintergrund und der Clip in `TextInput`/`VpGrid` (beides
+Fehler auch am Desktop). Die App laeuft immer im Querformat.
 
 Bedienung: Startmenue mit drei grossen Eintraegen je Seite und Pfeilen, grosse Schnellleiste unten mittig
 (`$ quick_menu = false` blendet sie aus, `$ textbox_quick_menu = true` zeigt die Zweitleiste im Dialogkasten),
@@ -44,7 +44,7 @@ Die uebrigen Screens haben Desktop-Groesse (kleine Knoepfe auf dem Telefon).
 
 ## Stand (2026-12-24, Emulator API 29 und 36, ohne Desugaring-Bibliothek)
 
-- `demo/project` per Autoplay 79 Zeilen wie auf dem JDK; ein frisch erzeugtes Projekt (STARTER, Hochformat) mit
+- `demo/project` per Autoplay 79 Zeilen wie auf dem JDK; ein frisch erzeugtes Projekt (STARTER, hochkant angelegt) mit
   Uebergaengen, Speicherplaetzen und Ton nach dem Laden, auch nach Prozessende.
 - Auf ART weiterhin nicht nutzbar: Kompilieren zur Laufzeit (`javax.tools`), `AstJsonSerializer`/
   `CompiledScriptBundle` (Record-Komponenten), `VJavaCallSites`, `CowArena`, `KStateV2Codec` und `InputTape`

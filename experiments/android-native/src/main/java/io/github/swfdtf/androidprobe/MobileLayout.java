@@ -1,10 +1,11 @@
 package io.github.swfdtf.androidprobe;
 
+import de.swfdtf.core.PortraitLayout;
+import de.swfdtf.core.ScreenOrientation;
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.state.StateStore;
 import de.swfdtf.ui.AdvDialogueScreen;
-import de.swfdtf.ui.FlexBox;
 import de.swfdtf.ui.Fixed;
-import de.swfdtf.ui.HBox;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.QuickMenuScreen;
 import de.swfdtf.ui.ScreenManager;
@@ -31,6 +32,9 @@ final class MobileLayout {
     private final QuickMenuScreen quick;
     private final UiNode textboxRow;
     private final StateStore state;
+    private final AdvDialogueScreen dialogue;
+    private final float height;
+    private Boolean barShown;
     private final List<TextButton> items;
     private final UiNode column;
     private final TextButton up = arrow("\u25B2", -1);
@@ -44,6 +48,8 @@ final class MobileLayout {
         this.menu = menu;
         this.quick = quick;
         this.state = state;
+        this.dialogue = dialogue;
+        this.height = height;
         textboxRow = find(dialogue.getRoot(), "Rollback");
         items = List.of(menu.getStartButton(), menu.getContinueButton(), menu.getLoadButton(),
                 menu.getGalleryButton(), menu.getMusicRoomButton(), menu.getEndingsButton(),
@@ -67,13 +73,18 @@ final class MobileLayout {
         layout.addChildAt(banner, left, top, panelWidth, bannerHeight);
         layout.addChildAt(panel, left, top + bannerHeight + GAP, panelWidth, panelHeight);
         show(0);
-        enlarge(quick, height > width);
+        enlarge(quick);
     }
 
     /** Nach jedem Oeffnen beginnt das Startmenue wieder auf der ersten Seite. */
     void update() {
         // Dieselben vJava-Schalter wie am Desktop: untere Leiste an, Zweitleiste im Dialogkasten aus.
-        quick.getBarBox().setVisible(state.getBoolean("quick_menu", true));
+        boolean bar = state.getBoolean("quick_menu", true);
+        quick.getBarBox().setVisible(bar);
+        if (barShown == null || barShown != bar) {
+            barShown = bar;
+            placeTextbox(bar);
+        }
         if (textboxRow != null) {
             textboxRow.setVisible(state.getBoolean("textbox_quick_menu", false));
         }
@@ -95,6 +106,15 @@ final class MobileLayout {
             }
         }
         return null;
+    }
+
+    /** Die grosse Leiste darf den Dialog nicht verdecken: die Textbox rueckt ueber sie. */
+    private void placeTextbox(boolean bar) {
+        float top = height - AdvDialogueScreen.PANEL_H - (bar ? 130.0f : 40.0f);
+        // applyOrientation setzt nur fuer PORTRAIT ein frei gewaehltes Rechteck, deshalb auch im Querformat.
+        dialogue.applyOrientation(ScreenOrientation.PORTRAIT,
+                new PortraitLayout(new Rect2f(0, 0, 1, 1), new Rect2f(AdvDialogueScreen.PANEL_X, top,
+                        AdvDialogueScreen.PANEL_W, AdvDialogueScreen.PANEL_H)));
     }
 
     private void show(int newPage) {
@@ -126,27 +146,12 @@ final class MobileLayout {
         return button;
     }
 
-    /** Querformat: eine Reihe; Hochformat: zwei Reihen. */
-    private static void enlarge(QuickMenuScreen quick, boolean portrait) {
-        List<TextButton> buttons = List.of(quick.getBackButton(), quick.getHistoryButton(), quick.getSkipButton(),
+    private static void enlarge(QuickMenuScreen quick) {
+        for (TextButton button : List.of(quick.getBackButton(), quick.getHistoryButton(), quick.getSkipButton(),
                 quick.getSkipChoiceButton(), quick.getAutoButton(), quick.getSaveButton(),
-                quick.getQuickSaveButton(), quick.getQuickLoadButton(), quick.getPrefsButton());
-        for (TextButton button : buttons) {
+                quick.getQuickSaveButton(), quick.getQuickLoadButton(), quick.getPrefsButton())) {
             button.setFontSize(30.0f);
             button.setPreferredSize(196.0f, 100.0f);
-        }
-        if (!portrait) {
-            return;
-        }
-        FlexBox bar = quick.getBarBox();
-        bar.setResponsiveRules(List.of());
-        bar.clearChildren();
-        bar.getStyle().direction(de.swfdtf.ui.FlexLayoutSolver.Direction.COLUMN);
-        for (int start = 0; start < buttons.size(); start += 5) {
-            HBox row = new HBox();
-            row.setSpacing(8.0f);
-            buttons.subList(start, Math.min(start + 5, buttons.size())).forEach(row::addChild);
-            bar.addChild(row);
         }
     }
 }

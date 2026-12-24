@@ -7,7 +7,6 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.ProjectDescriptor;
-import de.swfdtf.core.ScreenOrientation;
 import de.swfdtf.core.SystemGlyphSource;
 import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
@@ -48,6 +47,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     private static final String FONT = "/system/fonts/Roboto-Regular.ttf";
     private static final String CJK_FONT = "/system/fonts/NotoSansCJK-Regular.ttc";
     private static final int ESCAPE = 256;
+    private static final int STEP_FRAMES = 30;
 
     /** Was der Host von der Activity braucht. */
     interface Window {
@@ -77,6 +77,8 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     private long last;
     private String line = "";
     private boolean prompted;
+    private int steps;
+    private int frames;
     private boolean tapped;
     private float downX;
     private float downY;
@@ -119,25 +121,19 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     private void start() throws IOException {
         Path root = project.toPath();
         ProjectDescriptor descriptor = ProjectDescriptor.load(root);
-        int logicalWidth = descriptor.getLogicalWidth();
-        int logicalHeight = descriptor.getLogicalHeight();
+        // Die App laeuft immer im Querformat, auch wenn das Projekt hochkant angelegt ist.
+        int logicalWidth = Math.max(descriptor.getLogicalWidth(), descriptor.getLogicalHeight());
+        int logicalHeight = Math.min(descriptor.getLogicalWidth(), descriptor.getLogicalHeight());
         // headless: kein GLFW-Fenster und kein OpenAL; gezeichnet wird trotzdem, weil die Pipeline hier startet.
         coordinator = new GameRuntimeCoordinator();
         app = new EngineApplication(EngineConfig.builder().projectDir(root).headless(true)
-                // Wie am Desktop stehen hier die Querformat-Masse; das Hochformat ist deren Transponierte.
-                .logicalWidth(Math.max(logicalWidth, logicalHeight))
-                .logicalHeight(Math.min(logicalWidth, logicalHeight)).build(), null, coordinator);
+                .logicalWidth(logicalWidth).logicalHeight(logicalHeight).build(), null, coordinator);
         app.switchRenderPipeline(RenderMode.MODE_2D);
         pipeline = (RenderPipeline2D) app.getActivePipeline();
         pipeline.init(logicalWidth, logicalHeight);
-        Compat.setPortrait(logicalHeight > logicalWidth);
         coordinator.init(app, true);
         coordinator.getFontManager().setDefaultFontPath(FONT);
         SystemGlyphSource.install(codepoint -> Optional.of(Path.of(CJK_FONT)).filter(Files::isReadable));
-        if (logicalHeight > logicalWidth) {
-            coordinator.onOrientationChanged(ScreenOrientation.PORTRAIT, logicalWidth, logicalHeight);
-            app.getApi().getInput().setLogicalSize(logicalWidth, logicalHeight);
-        }
         mobile = new MobileLayout(coordinator.getMainMenuScreen(), coordinator.getScreenManager(), coordinator.getAdvScreen(),
                 coordinator.getSession().getStateStore(), logicalWidth, logicalHeight);
         ScriptSession session = coordinator.getSession();
@@ -165,16 +161,36 @@ final class DesktopHost implements GLSurfaceView.Renderer {
             ScriptDriver.state(session).forEach(entry -> Log.i(TAG, "LOADED " + entry));
         } else if (autoplay > 0) {
             session.start();
-            logLine(session);
-            for (int i = 0; i < autoplay && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED; i++) {
-                ScriptDriver.step(session);
-                logLine(session);
-            }
-            Log.i(TAG, "DONE ended=" + (session.getRuntime().getStatus() == ScriptRuntime.Status.ENDED));
+            steps = autoplay;
+            return;
         }
+        save(session);
+    }
+
+    private void save(ScriptSession session) throws IOException {
         if (quickSave) {
             session.quickSave();
             ScriptDriver.state(session).forEach(entry -> Log.i(TAG, "SAVED " + entry));
+        }
+    }
+
+    /** Autoplay mit echter Darstellung: alle paar Bilder ein Schritt. */
+    private void autoplayStep() {
+        if (steps <= 0 || ++frames % STEP_FRAMES != 0) {
+            return;
+        }
+        ScriptSession session = coordinator.getSession();
+        ScriptDriver.step(session);
+        steps--;
+        boolean ended = session.getRuntime().getStatus() == ScriptRuntime.Status.ENDED;
+        if (ended || steps == 0) {
+            steps = 0;
+            Log.i(TAG, "DONE ended=" + ended);
+            try {
+                save(session);
+            } catch (IOException e) {
+                Log.w(TAG, "Speichern nach Autoplay", e);
+            }
         }
     }
 
@@ -242,6 +258,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         input.endFrame();
 
         logLine(coordinator.getSession());
+        autoplayStep();
         textInput(input);
         if (app.getApi().isQuitRequested()) {
             window.quit();
@@ -262,7 +279,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         ScriptSession session = coordinator.getSession();
         boolean asking = session.getRuntime().getStatus() == ScriptRuntime.Status.WAITING_INPUT;
         Screen overlay = coordinator.getScreenManager().getScreen(InputOverlayScreen.SCREEN_NAME);
-        if (asking && overlay instanceof InputOverlayScreen screen && screen.isVisible()
+        if (steps == 0 && asking && overlay instanceof InputOverlayScreen screen && screen.isVisible()
                 && !coordinator.getMainMenuScreen().isVisible()) {
             if (!prompted || tapped && coordinator.getScreenManager().getFocusedNode() == screen.getTextInput()) {
                 prompted = true;

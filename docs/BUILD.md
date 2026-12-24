@@ -193,17 +193,21 @@ adb install -r <vJava-Ordner>/dist/android/app-native-debug.apk
 ```
 
 In `<Projekt>/dist/android/` liegen danach `app-native-debug.apk` und das unsignierte `app-native-release.aab`.
-App-Kennung, Name, Version, Ausrichtung (`kagayaki.toml`, `[android]`) und Icon gelten wie bei `buildAndroid`. Beide
-Apps haben dieselbe Kennung, auf einem Gerät ersetzt also die eine die andere. Die Bühne hat die Größe
-`logicalWidth` x `logicalHeight` aus `project.vjava.json`. Die `@->{ ... }<<`-Blöcke werden beim Bauen kompiliert.
+App-Kennung, Name, Version (`kagayaki.toml`, `[android]`) und Icon gelten wie bei `buildAndroid`. Beide
+Apps haben dieselbe Kennung, auf einem Gerät ersetzt also die eine die andere. Die Bühne hat die Maße
+aus `project.vjava.json`, die größere Zahl als Breite. Die `@->{ ... }<<`-Blöcke werden beim Bauen kompiliert.
 Der Ordner darf keine Dateien mit führendem `_` enthalten; `build/`, `dist/`, `saves/` und Punktdateien kommen nicht
 in die App.
 
 Die App zeigt die Oberfläche des Desktop-Spiels: Startmenü, Laden und Speichern (6 Plätze je Seite, 5 Seiten,
 Schnell- und Auto-Speicher), Einstellungen, Verlauf, Schnellmenü, Galerie, Musikraum, Enden, Erfolge, Steuerung und
 Über. Für das Telefon ist angepasst: Das Startmenü zeigt drei große Einträge je Seite mit Pfeilen, die Schnellleiste
-ist groß und unten mittig, im Hochformat zweizeilig, und das Slot-Raster einspaltig. `$ quick_menu = false` blendet
-die Leiste aus. Zurück wirkt wie Esc, bei Texteingaben öffnet sich die Android-Tastatur.
+ist groß und unten mittig, die Textbox rückt darüber. `$ quick_menu = false` blendet die Leiste aus. Zurück wirkt
+wie Esc, bei Texteingaben öffnet sich die Android-Tastatur. Die native App läuft immer im Querformat, auch wenn
+`orientation` oder die Projektmaße hochkant sind.
+
+Bekannt auf allen Plattformen: Wird in einem eingerückten Block (etwa `if`) gespeichert, beginnt das Skript nach dem
+Laden mit dem nächsten Tipp von vorn.
 
 Es fehlen: Vorschaubilder der Spielstände, Ton bei der Sprachwiederholung im Verlauf, 3D, Video. Die übrigen Screens
 haben Desktop-Maße, ihre Knöpfe sind auf dem Telefon klein. Nach einem Prozessende geht es ohne Speichern nicht

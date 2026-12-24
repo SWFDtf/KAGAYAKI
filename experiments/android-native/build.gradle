@@ -67,9 +67,9 @@ class CompatClassVisitor extends ClassVisitor {
                 return new CompatMethodVisitor(new SlotHook(out, 1, null, false))
             }
         }
-        // Slot-Raster: im Hochformat eine Spalte, die Karten sind 510 breit.
-        if (className == 'de.swfdtf.ui.SaveLoadScreen' && name == '<init>') {
-            return new CompatMethodVisitor(new SlotGrid(out))
+        // setScene setzt den Hintergrund auf Buehnengroesse, setTexture ueberschreibt das (Fehler auch am Desktop).
+        if (className == 'de.swfdtf.graphics.SceneController' && name == 'setScene') {
+            return new CompatMethodVisitor(new FullStage(out))
         }
         // Der Musikraum spielt direkt ueber die AudioEngine, die auf Android stumm ist.
         if (className == 'de.swfdtf.ui.MusicRoomScreen') {
@@ -88,20 +88,20 @@ class CompatClassVisitor extends ClassVisitor {
     }
 }
 
-class SlotGrid extends MethodVisitor {
-    SlotGrid(MethodVisitor next) {
+class FullStage extends MethodVisitor {
+    private static final String NODE = 'de/swfdtf/graphics/SpriteNode'
+
+    FullStage(MethodVisitor next) {
         super(Opcodes.ASM9, next)
     }
 
     @Override
     void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
-        if (owner == 'de/swfdtf/ui/Grid' && name == '<init>') {
-            super.visitInsn(Opcodes.POP2)
-            for (String size : ['slotColumns', 'slotRows']) {
-                super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', size, '()I', false)
-            }
-        }
         super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        if (owner == NODE && name == 'setTexture') {
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', 'fill',
+                    "(L$NODE;)L$NODE;", false)
+        }
     }
 }
 

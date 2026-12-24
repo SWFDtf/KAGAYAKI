@@ -29,7 +29,7 @@ class AndroidNativeGeneratorTest {
         assertEquals("io.github.swfdtf.meinspiel", id);
         String properties = Files.readString(out.resolve("app.properties"));
         assertTrue(properties.contains("versionCode=20304"), properties);
-        assertTrue(Files.readString(out.resolve("AndroidManifest.xml")).contains("sensorPortrait"));
+        assertTrue(Files.readString(out.resolve("AndroidManifest.xml")).contains("sensorLandscape"));
         assertTrue(Files.readString(out.resolve("res/values/strings.xml")).contains("Mein Spiel"));
         assertTrue(Files.isRegularFile(out.resolve("res/mipmap-xxxhdpi/ic_launcher.png")));
         assertFalse(Files.exists(out.resolve("res/alt.xml")));

@@ -24,8 +24,6 @@ public final class Compat {
 
     private static java.util.function.Consumer<String> musicRoom;
 
-    private static boolean portrait;
-
     private Compat() {
     }
 
@@ -39,17 +37,10 @@ public final class Compat {
         }
     }
 
-    /** Vor dem Aufbau der Screens setzen. */
-    static void setPortrait(boolean value) {
-        portrait = value;
-    }
-
-    public static int slotColumns() {
-        return portrait ? 1 : 3;
-    }
-
-    public static int slotRows() {
-        return portrait ? 6 : 2;
+    /** Hintergrund auf die Buehne ziehen. */
+    public static de.swfdtf.graphics.SpriteNode fill(de.swfdtf.graphics.SpriteNode node) {
+        node.setSize(1920, 1080);
+        return node;
     }
 
     static void setMusicListener(java.util.function.Consumer<String> listener) {

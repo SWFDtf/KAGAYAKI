@@ -14,7 +14,8 @@ import java.nio.file.Path;
  * {@code experiments/android-native}.
  *
  * <p>Die Einstellungen kommen wie bei der WebView-Hülle ({@link AndroidWrapperGenerator}) aus {@code kagayaki.toml}
- * ({@code [android]}, {@code [platform.android]}) und {@code project.vjava.json}.</p>
+ * ({@code [android]}, {@code [platform.android]}) und {@code project.vjava.json}. Die Ausrichtung ist immer
+ * Querformat, {@code orientation} wird nicht gelesen.</p>
  */
 public final class AndroidNativeGenerator {
 
@@ -56,14 +57,13 @@ public final class AndroidNativeGenerator {
                 AndroidWrapperGenerator.defaultApplicationId(projectDir));
         String name = AndroidWrapperGenerator.config(toml, "name", descriptor.getTitle());
         String version = AndroidWrapperGenerator.config(toml, "version", descriptor.getVersion());
-        String orientation = AndroidWrapperGenerator.config(toml, "orientation", "landscape");
-        AndroidWrapperGenerator.validate(applicationId, name, version, orientation);
+        AndroidWrapperGenerator.validate(applicationId, name, version, "landscape");
 
         Path res = outputDir.resolve("res");
         AndroidWrapperGenerator.deleteTree(res);
         AndroidWrapperGenerator.write(outputDir.resolve("app.properties"), "applicationId=" + applicationId
                 + "\nversionName=" + version + "\nversionCode=" + AndroidWrapperGenerator.versionCode(version) + "\n");
-        AndroidWrapperGenerator.write(outputDir.resolve("AndroidManifest.xml"), manifest(orientation));
+        AndroidWrapperGenerator.write(outputDir.resolve("AndroidManifest.xml"), manifest());
         AndroidWrapperGenerator.write(res.resolve("values/strings.xml"), AndroidWrapperGenerator.strings(name));
         // Die native App speichert neben dem entpackten Projekt, nicht wie die WebView-Hülle unter files/saves.
         AndroidWrapperGenerator.write(res.resolve("xml/backup_rules.xml"),
@@ -78,7 +78,7 @@ public final class AndroidNativeGenerator {
         return backupRules.replace("path=\"", "path=\"project/");
     }
 
-    private static String manifest(String orientation) {
+    private static String manifest() {
         return """
                 <?xml version="1.0" encoding="utf-8"?>
                 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -95,7 +95,7 @@ public final class AndroidNativeGenerator {
                             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout\
                 |screenSize|smallestScreenSize|uiMode|density"
                             android:exported="true"
-                            android:screenOrientation="__ORIENTATION__"
+                            android:screenOrientation="sensorLandscape"
                             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
                             <intent-filter>
                                 <action android:name="android.intent.action.MAIN" />
@@ -104,6 +104,6 @@ public final class AndroidNativeGenerator {
                         </activity>
                     </application>
                 </manifest>
-                """.replace("__ORIENTATION__", "portrait".equals(orientation) ? "sensorPortrait" : "sensorLandscape");
+                """;
     }
 }
