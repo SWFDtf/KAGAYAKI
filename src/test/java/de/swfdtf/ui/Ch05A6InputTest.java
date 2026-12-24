@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,6 +82,16 @@ class Ch05A6InputTest {
             }
         }
         assertTrue(generated > 100);
+        for (ActionGlyphResolver.DeviceFamily family : ActionGlyphResolver.DeviceFamily.values()) {
+            Map<String, String> labelById = new HashMap<>();
+            for (String control : controls) {
+                ActionGlyphResolver.glyphFor("a", control, family).ifPresent(glyph -> {
+                    String previous = labelById.put(glyph.atlasId(), glyph.label());
+                    assertTrue(previous == null || previous.equalsIgnoreCase(glyph.label()),
+                            glyph.atlasId() + ": " + previous + " / " + glyph.label());
+                });
+            }
+        }
         var plus = ActionGlyphResolver.glyphFor("a", InputActionStack.gamepadButton(
                 GLFW.GLFW_GAMEPAD_BUTTON_START), ActionGlyphResolver.DeviceFamily.NINTENDO).orElseThrow();
         var minus = ActionGlyphResolver.glyphFor("a", InputActionStack.gamepadButton(
@@ -111,6 +123,11 @@ class Ch05A6InputTest {
         manager.showScreen(bound("quick_menu", 2, false, GLFW.GLFW_MOD_CONTROL));
         assertEquals(List.of(new ShortcutCollisionAuditor.Conflict("Ctrl+S", "quick_menu", "hud")),
                 ShortcutCollisionAuditor.audit(manager, List.of()));
+        ScreenManager nested = new ScreenManager();
+        nested.showScreen(bound("low", 1, false, GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT));
+        nested.showScreen(bound("high", 2, false, GLFW.GLFW_MOD_CONTROL));
+        assertEquals("Ctrl+Shift+S: high <-> low",
+                ShortcutCollisionAuditor.audit(nested, List.of()).get(0).toString());
         manager.showScreen(bound("dialog", 3, true, GLFW.GLFW_MOD_SHIFT));
         assertEquals(List.of(), ShortcutCollisionAuditor.audit(manager, List.of()));
         assertEquals("Shift+S: dialog <-> studio", ShortcutCollisionAuditor.audit(manager, List.of(

@@ -540,11 +540,12 @@ public final class ScreenManager {
         tooltipLabel.setText(text);
         float boxW = Math.min(460.0f, Math.max(160.0f, text.length() * 11.0f + 28.0f));
         float boxH = 44.0f;
-        float boxX = Math.max(0.0f, Math.min(logicalWidth - boxW, lx + 14.0f));
-        float boxY = Math.max(0.0f, Math.min(logicalHeight - boxH, ly + 18.0f));
+        float boxX = Math.max(0.0f, Math.min(logicalWidth - boxW, lx - originX + 14.0f));
+        float boxY = Math.max(0.0f, Math.min(logicalHeight - boxH, ly - originY + 18.0f));
         tooltipOverlayRoot.clearChildren();
         tooltipOverlayRoot.addChildAt(tooltipBox, boxX, boxY, boxW, boxH);
         tooltipOverlayScreen.setVisible(true);
+        tooltipOverlayScreen.setOrigin(originX, originY);
         tooltipOverlayScreen.layout(logicalWidth, logicalHeight);
     }
 

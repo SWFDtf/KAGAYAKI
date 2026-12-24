@@ -289,13 +289,15 @@ public final class PlatformAccessibilityBridge {
     /** Zellen als virtuelle Knoten, auch die nicht gerenderten Zeilen ({@code #1940}). */
     private void collectCells(
             DataTableWidget table, int parentId, List<Integer> parentChildren, List<AccessibilityNode> out) {
-        int[] ids = cellIds.computeIfAbsent(table, ignored -> new int[table.rowCount() * table.columns().size()]);
+        int cells = table.rowCount() * table.columns().size();
+        int[] ids = cellIds.computeIfAbsent(table, ignored -> new int[cells]);
+        if (ids.length < cells) {
+            ids = java.util.Arrays.copyOf(ids, cells);
+            cellIds.put(table, ids);
+        }
         for (int row = 0; row < table.rowCount(); row++) {
             for (int column = 0; column < table.columns().size(); column++) {
                 int cell = row * table.columns().size() + column;
-                if (cell >= ids.length) {
-                    return;
-                }
                 if (ids[cell] == 0) {
                     ids[cell] = nextId++;
                 }

@@ -9,8 +9,9 @@ import java.util.Locale;
 /**
  * Meldet Tastenkürzel, die auf gleichzeitig aktiven Screen-Ebenen mehrdeutig belegt sind ({@code #1950}).
  *
- * <p>Geprüft wird mit derselben Regel wie {@link Screen#triggerKeyBindings}: eine Bindung ohne Modifikator
- * passt auf jeden Anschlag der Taste. Screens unterhalb eines modalen Screens sind nicht aktiv.</p>
+ * <p>Geprüft wird mit derselben Regel wie {@link Screen#triggerKeyBindings}: zusätzliche Modifikatoren werden
+ * toleriert, {@code Ctrl+S} passt also auch auf {@code Ctrl+Shift+S}.
+ * Screens unterhalb eines modalen Screens sind nicht aktiv.</p>
  */
 public final class ShortcutCollisionAuditor {
 
@@ -79,7 +80,7 @@ public final class ShortcutCollisionAuditor {
             for (int j = i + 1; j < layers.size(); j++) {
                 for (Binding a : layers.get(i).bindings()) {
                     for (Binding b : layers.get(j).bindings()) {
-                        if (a.key() == b.key() && (a.mods() == b.mods() || a.mods() == 0 || b.mods() == 0)) {
+                        if (a.key() == b.key() && subset(a.mods(), b.mods())) {
                             Conflict c = new Conflict(chord(a.key(), a.mods() | b.mods()),
                                     layers.get(i).name(), layers.get(j).name());
                             if (!conflicts.contains(c)) {
@@ -91,6 +92,10 @@ public final class ShortcutCollisionAuditor {
             }
         }
         return conflicts;
+    }
+
+    private static boolean subset(int a, int b) {
+        return (a & b) == a || (a & b) == b;
     }
 
     private static String chord(int key, int mods) {

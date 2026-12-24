@@ -68,6 +68,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
+    private static final String CHANNEL_UI = "ui";
     private float uiDuckGain = 1.0f;
     private double uiDuckSeconds;
     private final AmbientCrossfadeMixer ambientCrossfadeMixer = new AmbientCrossfadeMixer();
@@ -635,7 +636,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         if (audio == null) {
             return;
         }
-        getChannel("ui").playPanned(cue, audio, volume, pan, pitch);
+        getChannel(CHANNEL_UI).playPanned(cue, audio, volume, pan, pitch);
         if (duckGain < 1.0f && duckSeconds > 0.0) {
             uiDuckGain = Math.clamp(duckGain, 0.0f, 1.0f);
             uiDuckSeconds = duckSeconds;
@@ -670,7 +671,10 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     public synchronized Map<String, AudioChannel.ChannelSnapshot> snapshotAllChannels() {
         Map<String, AudioChannel.ChannelSnapshot> snapshots = new LinkedHashMap<>();
         for (Map.Entry<String, AudioChannel> entry : channels.entrySet()) {
-            snapshots.put(entry.getKey(), entry.getValue().captureSnapshot());
+            // UI-Ticks gehören nicht in Rollback und Spielstände.
+            if (!CHANNEL_UI.equals(entry.getKey())) {
+                snapshots.put(entry.getKey(), entry.getValue().captureSnapshot());
+            }
         }
         return Collections.unmodifiableMap(snapshots);
     }

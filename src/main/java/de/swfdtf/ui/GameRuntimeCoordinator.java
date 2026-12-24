@@ -83,6 +83,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private TextureManager textureManager;
     private FontManager fontManager;
+    private final UiAudioThemeSheet uiAudioTheme = new UiAudioThemeSheet();
     private AudioEngine audioEngine;
     private LipSyncAnalyzer lipSyncAnalyzer;
     private TextToSpeechService ttsService;
@@ -233,7 +234,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
-        this.screenManager.setUiAudio(new SpatialUiAudioCueEngine(new UiAudioThemeSheet(), audioEngine::playUiCue,
+        this.screenManager.setUiAudio(new SpatialUiAudioCueEngine(uiAudioTheme, audioEngine::playUiCue,
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
 
         DeviceTextScale deviceScale = api.getService(DeviceTextScale.class);
@@ -1329,6 +1330,15 @@ public final class GameRuntimeCoordinator implements GameHost {
      */
     public ScriptSession getSession() {
         return session;
+    }
+
+    /**
+     * Liefert das UI-Audio-Theme; Überschreiben wirkt sofort ({@code #1946}).
+     *
+     * @return Audio-Theme
+     */
+    public UiAudioThemeSheet getUiAudioTheme() {
+        return uiAudioTheme;
     }
 
     /**

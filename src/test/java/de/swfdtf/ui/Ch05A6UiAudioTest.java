@@ -2,8 +2,10 @@ package de.swfdtf.ui;
 
 import de.swfdtf.audio.AudioChannel;
 import de.swfdtf.audio.AudioDecoder;
+import de.swfdtf.audio.AudioEngine;
 import de.swfdtf.tools.OpenAlLoopbackMixdown;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.openal.AL;
 import org.lwjgl.openal.ALC;
 import org.lwjgl.openal.ALC10;
@@ -15,10 +17,12 @@ import org.lwjgl.system.MemoryUtil;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -79,6 +83,16 @@ class Ch05A6UiAudioTest {
             for (int i = 0; i < expected.length; i++) {
                 assertEquals(expected[i], actual[i], 1e-4f, "Sample " + i + " bei pan " + pan);
             }
+        }
+    }
+
+    @Test
+    void uiTicksStayOutOfRollbackSnapshots(@TempDir Path project) {
+        try (AudioEngine audio = new AudioEngine(project, true)) {
+            audio.init();
+            audio.playUiCue("tone:880", 0.5f, 0.0f, 1.0f, 1.0f, 0.0);
+            assertEquals("tone:880", audio.getChannel("ui").getAssetPath());
+            assertFalse(audio.snapshotAllChannels().containsKey("ui"));
         }
     }
 

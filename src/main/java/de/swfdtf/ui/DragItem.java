@@ -1,6 +1,8 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
+import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Vec2f;
 
@@ -221,6 +223,20 @@ public class DragItem extends UiNode {
     }
 
     @Override
+    protected void renderSelf(
+            RenderPipeline2D pipeline,
+            FontManager fontManager,
+            TextureManager textureManager,
+            double elapsedSeconds
+    ) {
+        if (dropFeedback == DropFeedback.FORBIDDEN) {
+            // In der Ecke, damit das gezogene Item das Zeichen nicht verdeckt.
+            StudioWidgetPaint.text(pipeline, fontManager, textureManager, "X", getBounds().right() - 20.0f,
+                    getBounds().y() + 2.0f, 24.0f, ThemePalette.ERROR, false);
+        }
+    }
+
+    @Override
     protected void drawBackgroundBox(RenderPipeline2D pipeline, float effectiveAlpha) {
         Rect2f b = getBounds();
         String fillHex = getBackgroundColorHex() != null
@@ -238,9 +254,5 @@ public class DragItem extends UiNode {
                         : dropFeedback == DropFeedback.ALLOWED ? ThemePalette.SUCCESS : borderHex,
                 effectiveAlpha
         );
-        if (dropFeedback == DropFeedback.FORBIDDEN) {
-            StudioWidgetPaint.text(pipeline, null, null, "X", b.centerX() - 8.0f, b.centerY() - 12.0f, 24.0f,
-                    ThemePalette.ERROR, false);
-        }
     }
 }

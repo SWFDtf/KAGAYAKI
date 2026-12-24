@@ -1,7 +1,11 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.core.EngineAPI;
+import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.parser.ProjectScanner;
+import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.state.PersistentState;
 import de.swfdtf.state.SimpleStateStore;
 import org.junit.jupiter.api.Test;
@@ -9,11 +13,13 @@ import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -98,10 +104,11 @@ class Ch05A6WidgetsTest {
         for (String title : titles) {
             columns.add(new DataTableWidget.Column(title, DataTableWidget.ColumnType.TEXT, 100.0f));
         }
+        AtomicInteger rows = new AtomicInteger(20);
         DataTableWidget table = new DataTableWidget(new DataTableWidget.Model() {
             @Override
             public int rowCount() {
-                return 20;
+                return rows.get();
             }
 
             @Override
@@ -139,6 +146,11 @@ class Ch05A6WidgetsTest {
         List<String> names = bridge.tree().values().stream().map(AccessibilityNode::name)
                 .filter(n -> n.startsWith("Inventar, Reihe ")).toList();
         assertEquals(100, names.stream().distinct().count());
+        rows.set(25);
+        table.notifyDataChanged();
+        bridge.sync();
+        assertEquals(125, bridge.tree().values().stream().filter(n -> n.name().startsWith("Inventar, Reihe "))
+                .count());
     }
 
     @Test
@@ -154,21 +166,30 @@ class Ch05A6WidgetsTest {
                 }
             }
         }
-        SplitScreenHudLayout layout = new SplitScreenHudLayout(2, 1920.0f, 1080.0f);
-        TextButton[] buttons = new TextButton[2];
-        Screen[] huds = new Screen[2];
-        for (int i = 0; i < 2; i++) {
+        for (int players = 2; players <= 4; players++) {
+            assertIndependentFocusAndModals(players);
+        }
+    }
+
+    private static void assertIndependentFocusAndModals(int players) {
+        SplitScreenHudLayout layout = new SplitScreenHudLayout(players, 1920.0f, 1080.0f);
+        TextButton[] buttons = new TextButton[players];
+        Screen[] huds = new Screen[players];
+        for (int i = 0; i < players; i++) {
             buttons[i] = new TextButton("B" + i, null);
             huds[i] = screen("hud", false, buttons[i], 200.0f, 50.0f);
             layout.manager(i).showScreen(huds[i]);
         }
-        assertEquals(960.0f, buttons[1].getBounds().x(), 1e-3f);
+        int last = players - 1;
+        assertEquals(layout.viewport(last).x(), buttons[last].getBounds().x(), 1e-3f);
+        assertEquals(layout.viewport(last).y(), buttons[last].getBounds().y(), 1e-3f);
         layout.manager(0).cycleFocus(huds[0], false);
         assertEquals(buttons[0], layout.manager(0).getFocusedNode());
         assertEquals(null, layout.manager(1).getFocusedNode());
         layout.manager(1).showScreen(screen("dialog", true, new TextButton("OK", null), 100.0f, 50.0f));
-        layout.update(0, 0.016, null);
-        layout.update(1, 0.016, null);
+        for (int i = 0; i < players; i++) {
+            layout.update(i, 0.016, null);
+        }
         assertTrue(layout.manager(1).isModalActive());
         assertFalse(layout.manager(0).isModalActive());
         assertEquals(buttons[0], layout.manager(0).getFocusedNode());
@@ -288,6 +309,56 @@ class Ch05A6WidgetsTest {
         menu.getRoot().dispatchMouseMove(owner.centerX(), owner.centerY());
         menu.getRoot().dispatchMouseMove(neighbour.x() + 10, neighbour.centerY());
         assertEquals(null, menu.getSubmenuBounds());
+    }
+
+    @Test
+    void cursorRestingOnANeighbourInsideTheCorridorSwitchesAfterAWhile() {
+        ContextMenuOverlay menu = new ContextMenuOverlay();
+        ScreenManager manager = new ScreenManager();
+        manager.showScreen(menu);
+        menu.openAt(100.0f, 100.0f, List.of(
+                new ContextMenuOverlay.MenuEntry("Mehr", true, null, List.of(
+                        new ContextMenuOverlay.MenuEntry("Kind", true, null),
+                        new ContextMenuOverlay.MenuEntry("Kind 2", true, null),
+                        new ContextMenuOverlay.MenuEntry("Kind 3", true, null))),
+                new ContextMenuOverlay.MenuEntry("Nachbar", true, null)));
+        InputManager input = new InputManager();
+        Rect2f owner = menu.getEntryButtons().get(0).getBounds();
+        Rect2f neighbour = menu.getEntryButtons().get(1).getBounds();
+        input.onCursorPos(owner.right() - 60, owner.centerY());
+        manager.update(0.05, input);
+        input.onCursorPos(owner.right() - 20, neighbour.y() + 2);
+        manager.update(0.05, input);
+        assertEquals(0, menu.getSubmenuOwner());
+        for (int i = 0; i < 20; i++) {
+            manager.update(0.05, input);
+        }
+        assertEquals(null, menu.getSubmenuBounds());
+    }
+
+    @Test
+    void pseudoLocaleRunFindsClippedTextBoxes(@TempDir Path project) throws Exception {
+        TextWidget small = new TextWidget("Einstellungen speichern");
+        TextWidget roomy = new TextWidget("Einstellungen speichern");
+        small.setId("small");
+        float fits = UiRenderSupport.measureText(small.getText(), small.getFontSize(), 1.0f, Float.MAX_VALUE).x();
+        Fixed root = new Fixed();
+        root.addChildAt(small, 0.0f, 0.0f, fits + 4.0f, small.getFontSize() * 1.6f);
+        root.addChildAt(roomy, 0.0f, 100.0f, 1600.0f, 200.0f);
+        Screen screen = new Screen("t", 1, false);
+        screen.setRoot(root);
+        ScreenManager manager = new ScreenManager();
+        manager.showScreen(screen);
+        assertEquals(List.of("small"),
+                PseudoLocaleStressMode.run(manager).stream().map(PseudoLocaleStressMode.Clip::nodeId).toList());
+
+        Files.writeString(project.resolve("main.vjava"), "label start:\n    return\n");
+        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(project).headless(true).build());
+        ScreenManager menus = new ScreenManager();
+        MainMenuScreen menu = new MainMenuScreen(new ScriptSession(ProjectScanner.scan(project), api), menus);
+        menus.showScreen(menu);
+        PseudoLocaleStressMode.run(menus);
+        assertTrue(menu.getStartButton().getText().startsWith("[["), menu.getStartButton().getText());
     }
 
     @Test

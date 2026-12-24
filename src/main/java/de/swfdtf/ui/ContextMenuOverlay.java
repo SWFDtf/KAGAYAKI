@@ -97,6 +97,7 @@ public class ContextMenuOverlay extends Screen {
     public void openAt(float anchorX, float anchorY, List<MenuEntry> items) {
         Objects.requireNonNull(items, "items must not be null");
         closeSubmenu();
+        lastX = Float.NaN;
         this.entries.clear();
         this.entries.addAll(items);
         this.entriesBox.clearChildren();
@@ -138,6 +139,8 @@ public class ContextMenuOverlay extends Screen {
     private float apexX;
     private float apexY;
     private double restSeconds;
+    private float lastX = Float.NaN;
+    private float lastY = Float.NaN;
     private SafeMenuHoverTriangle corridor;
 
     /**
@@ -159,6 +162,11 @@ public class ContextMenuOverlay extends Screen {
     }
 
     private void pointerMoved(float lx, float ly) {
+        if (lx == lastX && ly == lastY) {
+            return;
+        }
+        lastX = lx;
+        lastY = ly;
         restSeconds = 0.0;
         hoveredIndex = -1;
         for (int i = 0; i < buttons.size(); i++) {
