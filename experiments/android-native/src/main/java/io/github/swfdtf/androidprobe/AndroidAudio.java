@@ -6,11 +6,16 @@ import android.util.Log;
 
 import de.swfdtf.parser.ScriptRuntime;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +31,7 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
     private static final class Channel {
         private final Deque<String> queue = new ArrayDeque<>();
         private MediaPlayer player;
+        private String path = "";
         private boolean loop;
         private float volume = 1f;
         private float gain = 1f;
@@ -37,6 +43,7 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
     private boolean paused;
     private boolean background;
     private boolean menu;
+    private boolean voiceResumed;
 
     /**
      * @param project Projektverzeichnis mit den Tondateien
@@ -78,6 +85,98 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
     @Override
     public synchronized void voice(String path) {
         play("voice", path, false, 0, 1);
+    }
+
+    @Override
+    public synchronized String getActiveVoiceAssetPath() {
+        Channel voice = channels.get("voice");
+        return voice == null || voice.player == null ? null : voice.path;
+    }
+
+    @Override
+    public synchronized double getActiveVoicePlaybackSeconds() {
+        Channel voice = channels.get("voice");
+        return voice == null || voice.player == null ? 0 : voice.player.getCurrentPosition() / 1000.0;
+    }
+
+    @Override
+    public synchronized void resumeVoiceAt(String path, double offsetSeconds) {
+        voice(path);
+        Channel voice = channels.get("voice");
+        if (voice.player != null) {
+            voice.player.seekTo((int) (offsetSeconds * 1000));
+        }
+        voiceResumed = true;
+    }
+
+    /**
+     * Haelt alle Kanaele ausser der Stimme fest (die merkt sich der Spielstand selbst). Ausblendende gelten als
+     * gestoppt. Im Menue sind die Spieler pausiert, zaehlen also trotzdem.
+     *
+     * @return Daten fuer {@link #restore(byte[])}
+     * @throws IOException bei Schreibfehlern
+     */
+    public synchronized byte[] save() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            for (Map.Entry<String, Channel> entry : channels.entrySet()) {
+                Channel channel = entry.getValue();
+                boolean sounding = channel.player != null && channel.gainPerSecond >= 0
+                        && (paused || channel.player.isPlaying());
+                if ("voice".equals(entry.getKey()) || !sounding && channel.queue.isEmpty()) {
+                    continue;
+                }
+                out.writeBoolean(true);
+                out.writeUTF(entry.getKey());
+                out.writeUTF(sounding ? channel.path : "");
+                out.writeBoolean(channel.loop);
+                out.writeFloat(channel.volume);
+                out.writeInt(sounding ? channel.player.getCurrentPosition() : 0);
+                out.writeInt(channel.queue.size());
+                for (String path : channel.queue) {
+                    out.writeUTF(path);
+                }
+            }
+            out.writeBoolean(false);
+        }
+        return bytes.toByteArray();
+    }
+
+    /**
+     * Ersetzt alle laufenden Kanaele durch den gespeicherten Stand.
+     *
+     * @param data aus {@link #save()}
+     * @throws IOException bei unlesbaren Daten
+     */
+    public synchronized void restore(byte[] data) throws IOException {
+        Iterator<Map.Entry<String, Channel>> old = channels.entrySet().iterator();
+        while (old.hasNext()) {
+            Map.Entry<String, Channel> entry = old.next();
+            if (!"voice".equals(entry.getKey()) || !voiceResumed) {
+                release(entry.getValue());
+                old.remove();
+            }
+        }
+        voiceResumed = false;
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(data))) {
+            while (in.readBoolean()) {
+                String name = in.readUTF();
+                String path = in.readUTF();
+                Channel channel = channels.computeIfAbsent(name, key -> new Channel());
+                channel.loop = in.readBoolean();
+                channel.volume = in.readFloat();
+                int position = in.readInt();
+                for (int i = in.readInt(); i > 0; i--) {
+                    channel.queue.add(in.readUTF());
+                }
+                if (!path.isEmpty()) {
+                    start(name, channel, path);
+                    if (channel.player != null) {
+                        channel.player.seekTo(position);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -170,6 +269,7 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
                 player.start();
             }
             channel.player = player;
+            channel.path = path;
             Log.i(TAG, "AUDIO " + name + " " + path + (channel.loop ? " loop" : ""));
         } catch (IOException | IllegalStateException e) {
             Log.w(TAG, "Ton fehlt: " + path, e);

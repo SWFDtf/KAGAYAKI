@@ -11,6 +11,8 @@ public final class TestGame implements Game {
 
     private static final String CHARS = "assets/images/char/";
 
+    private static final String BACKGROUND = "assets/images/bg/bg_wald.png";
+
     private int step;
     private int chosen = -1;
 
@@ -38,6 +40,9 @@ public final class TestGame implements Game {
         for (String layer : new String[] {"sw_base", "sw_kleid_alltag", "sw_zustand_gesund", "sw_mouth_closed"}) {
             sprites.add(sprite(CHARS + layer + ".png", 0.85f));
         }
+        // Zuschnitt (linke obere Haelfte des Bilds) und daneben dasselbe gespiegelt.
+        sprites.add(new Sprite(BACKGROUND, 60f, 40f, 400f, 225f, 1f, 0f, 0f, 0f, 0f, 0f, 0.5f, 0.5f));
+        sprites.add(new Sprite(BACKGROUND, 480f, 40f, 400f, 225f, 1f, 0f, 0f, 0f, 0.5f, 0f, -0.5f, 0.5f));
         List<Option> options = new ArrayList<>();
         String text = "Es war einmal mitten im Winter, und die Schneeflocken fielen wie Federn vom Himmel herab. "
                 + "Da saß eine Königin an einem Fenster, das einen Rahmen von schwarzem Ebenholz hatte, und nähte. "
@@ -50,7 +55,7 @@ public final class TestGame implements Game {
         } else if (step == 2) {
             text = "Gewählt wurde Option " + (chosen + 1) + ". (Tippen: zurück)";
         }
-        return new View("assets/images/bg/bg_wald.png", sprites, "Erzählerin", Color.rgb(210, 168, 255), text,
+        return new View(BACKGROUND, sprites, "Erzählerin", Color.rgb(210, 168, 255), text,
                 false, options, null, false);
     }
 
@@ -58,6 +63,6 @@ public final class TestGame implements Game {
         // Wie die Engine: 600x960 in der Flaeche 1920x1080, unten buendig.
         float x = xalign * (1920f - 600f);
         float y = 1080f - 960f;
-        return new Sprite(asset, x, y, 600f, 960f, 1f, 0f, x, y);
+        return new Sprite(asset, x, y, 600f, 960f, 1f, 0f, x, y, 0f, 0f, 1f, 1f);
     }
 }

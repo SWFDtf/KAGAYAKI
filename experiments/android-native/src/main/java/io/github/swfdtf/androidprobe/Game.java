@@ -8,6 +8,30 @@ public interface Game {
     /** {@return der aktuelle Bildinhalt} */
     View view();
 
+    /** {@return ob gerade ein Uebergang laeuft oder begonnen hat; {@code null}, wenn nie einer lief} */
+    default Fade fade() {
+        return null;
+    }
+
+    /** {@return Breite der logischen Buehne} */
+    default float stageWidth() {
+        return 1920f;
+    }
+
+    /** {@return Hoehe der logischen Buehne} */
+    default float stageHeight() {
+        return 1080f;
+    }
+
+    /** {@return Versatz des Bildschirmwackelns ({@code vpunch}, {@code hpunch}) in Buehneneinheiten: x, y} */
+    default float[] shake() {
+        return new float[2];
+    }
+
+    /** Verwirft den laufenden Uebergang, etwa wenn das alte Bild verloren ist. */
+    default void cancelFade() {
+    }
+
     /**
      * Zeit fortschreiben (Pausen, Menue-Fristen, Bewegungen).
      *
@@ -49,9 +73,33 @@ public interface Game {
      * @param rotate Drehung in Grad
      * @param pivotX Drehpunkt x
      * @param pivotY Drehpunkt y
+     * @param u      linker Texturrand (0..1)
+     * @param v      oberer Texturrand
+     * @param uWidth Texturbreite, negativ = gespiegelt
+     * @param vHeight Texturhoehe, negativ = gespiegelt
      */
     record Sprite(String asset, float x, float y, float width, float height, float alpha, float rotate,
-                  float pivotX, float pivotY) {
+                  float pivotX, float pivotY, float u, float v, float uWidth, float vHeight) {
+    }
+
+    /**
+     * Stand eines Uebergangs; die Felder entsprechen den Uniforms des Desktop-Shaders.
+     *
+     * @param id       zaehlt jeden begonnenen Uebergang; ein neuer Wert friert das alte Bild ein
+     * @param active   ob noch ueberblendet wird
+     * @param mode     Shader-Modus
+     * @param progress Fortschritt 0..1
+     * @param color    Blendfarbe (RGBA)
+     * @param ramp     Weichheit der Maske
+     * @param reverse  Maske umkehren
+     * @param slices   Streifen bzw. Kacheln
+     * @param focusX   Iris-Mitte x
+     * @param focusY   Iris-Mitte y
+     * @param curve    Kurvenvorspannung
+     * @param mask     Maskenbild relativ zum Projekt oder {@code null}
+     */
+    record Fade(int id, boolean active, int mode, float progress, float[] color, float ramp, boolean reverse,
+                int slices, float focusX, float focusY, float curve, String mask) {
     }
 
     /**

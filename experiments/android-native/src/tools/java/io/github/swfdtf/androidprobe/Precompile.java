@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.jar.JarEntry;
@@ -27,12 +28,14 @@ public final class Precompile {
     }
 
     /**
-     * @param args Demo-Projekt, Ausgabeverzeichnis, Engine-JAR
+     * @param args Projekt, Ausgabeverzeichnis, Engine-JAR, optional {@code noreference}
      * @throws IOException bei Dateifehlern
      */
     public static void main(String[] args) throws IOException {
         Path demo = Path.of(args[0]);
         Path out = Path.of(args[1]);
+        // Reste eines anderen Projekts duerfen nicht im APK bleiben.
+        deleteTree(out.resolve("assets"));
         Path assets = Files.createDirectories(out.resolve("assets"));
 
         // Kopie ohne build/, damit weder Cache noch Spielstaende in die App oder den Referenzlauf geraten.
@@ -41,8 +44,12 @@ public final class Precompile {
         try (Stream<Path> walk = Files.walk(demo)) {
             for (Path file : walk.filter(Files::isRegularFile).toList()) {
                 String name = demo.relativize(file).toString().replace('\\', '/');
-                if (name.startsWith("build/") || name.startsWith("saves/")) {
+                if (name.startsWith("build/") || name.startsWith("saves/") || name.startsWith("dist/")
+                        || name.startsWith(".") || name.contains("/.")) {
                     continue;
+                }
+                if (name.startsWith("_") || name.contains("/_")) {
+                    throw new IOException("aapt verwirft Assets mit fuehrendem Unterstrich: " + name);
                 }
                 files.add(name);
                 for (Path root : List.of(copy, assets.resolve("project"))) {
@@ -88,6 +95,9 @@ public final class Precompile {
                     .toList());
         }
 
+        if (args.length > 3 && "noreference".equals(args[3])) {
+            return;
+        }
         ScriptDriver driver = new ScriptDriver(copy, pkg, null);
         List<String> transcript = new ArrayList<>();
         transcript.add(driver.line().replace('\n', ' '));
@@ -96,5 +106,15 @@ public final class Precompile {
             transcript.add(driver.line().replace('\n', ' '));
         }
         Files.write(out.resolve("reference.txt"), transcript, StandardCharsets.UTF_8);
+    }
+
+    private static void deleteTree(Path dir) throws IOException {
+        if (Files.exists(dir)) {
+            try (Stream<Path> walk = Files.walk(dir)) {
+                for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+                    Files.delete(path);
+                }
+            }
+        }
     }
 }

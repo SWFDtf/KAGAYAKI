@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import javax.microedition.khronos.egl.EGLConfig;
@@ -44,10 +45,20 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             #version 300 es
             layout(location = 0) in vec2 corner;
             uniform mat4 transform;
+            uniform vec4 uvRect;
             out vec2 uv;
             void main() {
-                uv = corner;
+                uv = uvRect.xy + corner * uvRect.zw;
                 gl_Position = transform * vec4(corner, 0.0, 1.0);
+            }
+            """;
+    private static final String FADE_VERTEX = """
+            #version 300 es
+            layout(location = 0) in vec2 corner;
+            out vec2 vScreenUv;
+            void main() {
+                vScreenUv = corner;
+                gl_Position = vec4(corner.x * 2.0 - 1.0, 1.0 - corner.y * 2.0, 0.0, 1.0);
             }
             """;
     private static final String FRAGMENT = """
@@ -69,6 +80,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private final Supplier<Game> loader;
     private final Consumer<Game.Input> keyboard;
     private final File project;
+    private final Function<String, String> text;
+    private final Compositor compositor = new Compositor();
     private final FloatBuffer quad = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer()
             .put(new float[] {0, 0, 1, 0, 0, 1, 1, 1});
     private final Map<String, int[]> assets = new HashMap<>();
@@ -84,6 +97,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private int program;
     private int transformLocation;
     private int alphaLocation;
+    private int uvLocation;
     private int width = 1;
     private int height = 1;
     private int frames;
@@ -93,9 +107,12 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     /**
      * @param loader  laedt das Spiel; laeuft einmal im GL-Thread nach dem ersten Bild
      * @param project  Projektverzeichnis mit den Bildern
+     * @param text     liest eine Textdatei aus den Assets der App
      * @param keyboard oeffnet den Eingabedialog; wird im GL-Thread aufgerufen
      */
-    public GameRenderer(Supplier<Game> loader, File project, Consumer<Game.Input> keyboard) {
+    public GameRenderer(Supplier<Game> loader, File project, Function<String, String> text,
+                        Consumer<Game.Input> keyboard) {
+        this.text = text;
         this.loader = loader;
         this.keyboard = keyboard;
         this.project = project;
@@ -120,16 +137,25 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         Log.i(TAG, "onSurfaceCreated, verworfene Texturen: " + (assets.size() + panels.size()));
         assets.clear();
         panels.clear();
-        program = GLES30.glCreateProgram();
-        GLES30.glAttachShader(program, compile(GLES30.GL_VERTEX_SHADER, VERTEX));
-        GLES30.glAttachShader(program, compile(GLES30.GL_FRAGMENT_SHADER, FRAGMENT));
-        GLES30.glLinkProgram(program);
-        int[] status = new int[1];
-        GLES30.glGetProgramiv(program, GLES30.GL_LINK_STATUS, status, 0);
-        Log.i(TAG, "GL " + GLES30.glGetString(GLES30.GL_VERSION) + " link=" + status[0]);
+        program = link(VERTEX, FRAGMENT);
         transformLocation = GLES30.glGetUniformLocation(program, "transform");
         alphaLocation = GLES30.glGetUniformLocation(program, "alpha");
+        uvLocation = GLES30.glGetUniformLocation(program, "uvRect");
+        compositor.create(link(FADE_VERTEX, text.apply("transition.frag")));
+        cancelFade();
         resumeClock();
+    }
+
+    private static int link(String vertex, String fragment) {
+        int linked = GLES30.glCreateProgram();
+        GLES30.glAttachShader(linked, compile(GLES30.GL_VERTEX_SHADER, vertex));
+        GLES30.glAttachShader(linked, compile(GLES30.GL_FRAGMENT_SHADER, fragment));
+        GLES30.glLinkProgram(linked);
+        int[] status = new int[1];
+        GLES30.glGetProgramiv(linked, GLES30.GL_LINK_STATUS, status, 0);
+        Log.i(TAG, "GL " + GLES30.glGetString(GLES30.GL_VERSION) + " link=" + status[0]
+                + GLES30.glGetProgramInfoLog(linked));
+        return linked;
     }
 
     private static int compile(int type, String source) {
@@ -145,6 +171,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         height = newHeight;
         widgetKey = null;
         GLES30.glViewport(0, 0, newWidth, newHeight);
+        compositor.resize(newWidth, newHeight);
+        cancelFade();
         Matrix.orthoM(projection, 0, 0, newWidth, newHeight, 0, -1, 1);
     }
 
@@ -176,48 +204,77 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             view = new Game.View(null, List.of(), null, Color.WHITE, failure, true, List.of(), null, false);
         }
 
-        GLES30.glEnable(GLES30.GL_BLEND);
-        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA);
-        GLES30.glUseProgram(program);
-        quad.position(0);
-        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 0, quad);
-        GLES30.glEnableVertexAttribArray(0);
-
-        drawBackground(view.background());
+        Game.Fade fade = game == null ? null : game.fade();
+        compositor.begin(fade);
+        useSprites();
         RectF stage = stage();
-        float scale = stage.width() / STAGE_WIDTH;
+        float scale = stage.width() / stageWidth();
+        float[] shake = game == null ? new float[2] : game.shake();
+        drawBackground(view.background(), shake[0] * scale, shake[1] * scale);
+        stage.offset(shake[0] * scale, shake[1] * scale);
         for (Game.Sprite s : view.sprites()) {
             int[] texture = asset(s.asset());
             if (texture != null) {
                 draw(texture[0], stage.left + s.x() * scale, stage.top + s.y() * scale, s.width() * scale,
                         s.height() * scale, s.alpha(), s.rotate(), stage.left + s.pivotX() * scale,
-                        stage.top + s.pivotY() * scale);
+                        stage.top + s.pivotY() * scale, s.u(), s.v(), s.uWidth(), s.vHeight());
             }
         }
+        int[] mask = fade == null || fade.mask() == null ? null : asset(fade.mask());
+        compositor.end(fade, mask == null ? 0 : mask[0], quadAttribute());
+        useSprites();
         layoutWidgets();
         for (Widget widget : widgets) {
             RectF b = widget.bounds();
-            draw(panel(widget.bitmap()), b.left, b.top, b.width(), b.height(), 1f, 0f, 0f, 0f);
+            draw(panel(widget.bitmap()), b.left, b.top, b.width(), b.height(), 1f, 0f, 0f, 0f, 0f, 0f, 1f, 1f);
         }
+    }
+
+    private FloatBuffer quadAttribute() {
+        quad.position(0);
+        return quad;
+    }
+
+    private void useSprites() {
+        GLES30.glEnable(GLES30.GL_BLEND);
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        GLES30.glUseProgram(program);
+        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 0, quadAttribute());
+        GLES30.glEnableVertexAttribArray(0);
+    }
+
+    private void cancelFade() {
+        compositor.reset();
+        if (game != null) {
+            game.cancelFade();
+        }
+    }
+
+    private float stageWidth() {
+        return game == null ? STAGE_WIDTH : game.stageWidth();
+    }
+
+    private float stageHeight() {
+        return game == null ? STAGE_HEIGHT : game.stageHeight();
     }
 
     private RectF safeArea() {
         return new RectF(insets.left, insets.top, width - insets.right, height - insets.bottom);
     }
 
-    /** {@return die 16:9-Buehne, eingepasst in den sicheren Bereich} */
+    /** {@return die Buehne, eingepasst in den sicheren Bereich} */
     private RectF stage() {
         RectF safe = safeArea();
-        float scale = Math.min(safe.width() / STAGE_WIDTH, safe.height() / STAGE_HEIGHT);
-        float w = STAGE_WIDTH * scale;
-        float h = STAGE_HEIGHT * scale;
+        float scale = Math.min(safe.width() / stageWidth(), safe.height() / stageHeight());
+        float w = stageWidth() * scale;
+        float h = stageHeight() * scale;
         float left = safe.centerX() - w / 2;
         float top = safe.centerY() - h / 2;
         return new RectF(left, top, left + w, top + h);
     }
 
     /** Der Hintergrund fuellt den ganzen Schirm, auch hinter Ausschnitt und Leisten. */
-    private void drawBackground(String path) {
+    private void drawBackground(String path, float dx, float dy) {
         int[] texture = path == null ? null : asset(path);
         if (texture == null) {
             return;
@@ -225,11 +282,11 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         float scale = Math.max((float) width / texture[1], (float) height / texture[2]);
         float w = texture[1] * scale;
         float h = texture[2] * scale;
-        draw(texture[0], (width - w) / 2, (height - h) / 2, w, h, 1f, 0f, 0f, 0f);
+        draw(texture[0], (width - w) / 2 + dx, (height - h) / 2 + dy, w, h, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 1f);
     }
 
     private void draw(int texture, float x, float y, float w, float h, float alpha, float rotate, float pivotX,
-                      float pivotY) {
+                      float pivotY, float u, float v, float uWidth, float vHeight) {
         System.arraycopy(projection, 0, matrix, 0, 16);
         if (rotate != 0f) {
             Matrix.translateM(matrix, 0, pivotX, pivotY, 0);
@@ -240,6 +297,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         Matrix.scaleM(matrix, 0, w, h, 1);
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture);
         GLES30.glUniformMatrix4fv(transformLocation, 1, false, matrix, 0);
+        GLES30.glUniform4f(uvLocation, u, v, uWidth, vHeight);
         GLES30.glUniform1f(alphaLocation, Math.max(0f, Math.min(1f, alpha)));
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4);
     }
@@ -298,7 +356,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         widgets.clear();
 
         RectF safe = safeArea();
-        float size = TEXT_SIZE * stage().width() / STAGE_WIDTH;
+        float size = TEXT_SIZE * stage().width() / stageWidth();
         float gap = size * 0.4f;
         int boxWidth = Math.round(safe.width() - 2 * gap);
         float bottom = safe.bottom - gap;

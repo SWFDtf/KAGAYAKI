@@ -1,12 +1,22 @@
-// Probebau: native Android-App mit unveraenderter Engine (ohne LWJGL). Kein Teil des Hauptbuilds.
-// Vorher im Repo-Stamm `gradlew jar`, dann `gradlew -p experiments/android-native assembleDebug`.
+// Native Android-App mit unveraenderter Engine (ohne LWJGL). Kein Teil des Hauptbuilds; gebaut wird ueber
+// `gradlew buildAndroidNative -PmobileProject=<vJava-Ordner>` (gradle/android-native.gradle), das die
+// Eigenschaften kgRepo, kgProject, kgEngine, kgWrapper und kgBuild uebergibt.
 plugins {
     id 'com.android.application' version '9.5.3'
 }
 
-def repo = file('../..')
-def engineJar = new File(repo, 'build/libs/KAGAYAKI-1.0.0.jar')
-def demo = new File(repo, 'demo/project')
+['kgProject', 'kgEngine', 'kgWrapper', 'kgBuild'].each {
+    if (!project.hasProperty(it)) {
+        throw new GradleException('Bitte ueber den Repo-Stamm bauen: ./gradlew buildAndroidNative')
+    }
+}
+layout.buildDirectory = file(kgBuild)
+
+def engineJar = file(kgEngine)
+def gameDir = file(kgProject)
+def wrapper = file(kgWrapper)
+def app = new Properties()
+new File(wrapper, 'app.properties').withInputStream { app.load(it) }
 def gen = layout.buildDirectory.dir('gen').get().asFile
 def engineLibs = ['com.google.code.gson:gson:2.11.0', 'org.joml:joml:1.10.8']
 
@@ -21,10 +31,10 @@ dependencies {
     desktop files(engineJar)
     engineLibs.each { desktop it }
     // Nur fuer die JVM-Vorstufe: deren Verifier braucht die LWJGL-Typen; in die App kommt LWJGL nicht.
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-stb'].each { desktop "org.lwjgl:$it:3.3.6" }
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-stb', 'lwjgl-opengl'].each { desktop "org.lwjgl:$it:3.3.6" }
 }
 
-// Desktop-Vorstufe: kompiliert die @->{}<<-Bloecke auf dem JDK und schreibt die Referenz-Dialogfolge.
+// Desktop-Vorstufe: kompiliert die @->{}<<-Bloecke auf dem JDK und packt das Projekt in die Assets.
 def toolClasses = layout.buildDirectory.dir('toolClasses')
 def compileTools = tasks.register('compileTools', JavaCompile) {
     source = files('src/tools/java', 'src/shared/java').asFileTree
@@ -36,23 +46,35 @@ def precompile = tasks.register('precompile', JavaExec) {
     dependsOn compileTools
     classpath = files(toolClasses) + configurations.desktop
     mainClass = 'io.github.swfdtf.androidprobe.Precompile'
-    args demo.absolutePath, gen.absolutePath, engineJar.absolutePath
-    inputs.dir demo
+    args gameDir.absolutePath, gen.absolutePath, engineJar.absolutePath
+    // Die Desktop-Referenzfolge nur auf Wunsch: sie spielt das ganze Skript durch.
+    if (!project.hasProperty('kgReference')) {
+        args 'noreference'
+    }
+    inputs.dir gameDir
     inputs.file engineJar
+    inputs.property 'reference', project.hasProperty('kgReference')
     outputs.dir gen
 }
-tasks.named('preBuild') { dependsOn precompile }
+def exportTransitions = tasks.register('exportTransitions', JavaExec) {
+    // Nach precompile: das leert die Assets.
+    dependsOn precompile
+    classpath = files(toolClasses) + configurations.desktop
+    mainClass = 'io.github.swfdtf.androidprobe.TransitionExport'
+    args "$gen/assets"
+}
+tasks.named('preBuild') { dependsOn exportTransitions }
 
 android {
     namespace = 'io.github.swfdtf.androidprobe'
     compileSdk = 36
     buildToolsVersion = '36.0.0'
     defaultConfig {
-        applicationId = 'io.github.swfdtf.androidprobe'
+        applicationId = app.applicationId
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = '0.1'
+        versionCode = app.versionCode as int
+        versionName = app.versionName
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -60,6 +82,8 @@ android {
     }
     sourceSets {
         main {
+            manifest.srcFile new File(wrapper, 'AndroidManifest.xml')
+            res.directories.add(new File(wrapper, 'res').path)
             java.directories.add('src/shared/java')
             assets.directories.add("$gen/assets")
         }

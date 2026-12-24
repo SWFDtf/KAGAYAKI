@@ -182,14 +182,31 @@ Instrumentierungstest auf einem eigenen Emulator (API 36), nach `buildAndroid`:
 src/test/android/run-instrumentation.sh emulator-5554
 ```
 
-### Nativer Android-Stand (Versuch)
+## Android nativ (ohne WebView)
 
-`experiments/android-native/` zeichnet ohne WebView mit OpenGL ES 3.0 und nutzt die unveränderte Skript-Laufzeit
-der Engine. Er spielt die Demo, ist aber noch kein Export für eigene Projekte.
+Zeichnet mit OpenGL ES 3.0 und führt das Spiel mit der Skript-Laufzeit der Engine direkt auf ART aus. Gleiche
+Voraussetzungen wie oben (Android ab 10, SDK 36), kein NDK.
 
 ```bash
-ANDROID_HOME=~/Library/Android/sdk ./gradlew -p experiments/android-native assembleDebug
+./gradlew buildAndroidNative -PmobileProject=<vJava-Ordner>
+adb install -r <vJava-Ordner>/dist/android/app-native-debug.apk
 ```
+
+In `<Projekt>/dist/android/` liegen danach `app-native-debug.apk` und das unsignierte `app-native-release.aab`.
+App-Kennung, Name, Version, Ausrichtung (`kagayaki.toml`, `[android]`) und Icon gelten wie bei `buildAndroid`. Beide
+Apps haben dieselbe Kennung, auf einem Gerät ersetzt also die eine die andere. Die Bühne hat die Größe
+`logicalWidth` x `logicalHeight` aus `project.vjava.json`. Die `@->{ ... }<<`-Blöcke werden beim Bauen kompiliert.
+Der Ordner darf keine Dateien mit führendem `_` enthalten; `build/`, `dist/`, `saves/` und Punktdateien kommen nicht
+in die App.
+
+Vorhanden: Hintergrund, Figuren (auch geschichtete), Zuschnitt und Spiegeln, die `with`-Übergänge, `vpunch`/`hpunch`,
+Textkasten, Menüs, Texteingabe, Ton, Pausenmenü mit 12 Speicherplätzen. Nach dem Laden laufen wieder die Musik- und
+Geräuschkanäle des Spielstands.
+
+Es fehlen: Farbeffekte (`matrixcolor`, Weichzeichner), Stile und Farben innerhalb einer Zeile, Ruby über der Zeile
+(es steht in Klammern), `screen`-Blöcke, 3D, `loop_start` bei Musik. Eine laufende Bewegung (`follow`) steht nach dem
+Laden still. Nach einem Prozessende geht es ohne Speichern nicht weiter. Ein Farbwert in einem Übergang braucht
+Anführungszeichen (`fade(1.0, "#ff0000")`), sonst liest der Parser ab `#` einen Kommentar.
 
 ## Konsolen
 

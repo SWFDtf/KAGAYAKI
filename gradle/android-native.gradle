@@ -1,0 +1,64 @@
+// Native Android-App ohne WebView: ./gradlew buildAndroidNative [-PmobileProject=<vJava-Ordner>]
+// -> <vJava-Ordner>/dist/android/app-native-debug.apk und app-native-release.aab (unsigniert). Die App selbst liegt
+// in experiments/android-native; Arbeitsdateien in build/android-native/. -PkgReference schreibt zusaetzlich die
+// Desktop-Dialogfolge nach build/android-native/inner/gen/reference.txt.
+def nativeProjectDir = file(project.findProperty('mobileProject') ?: 'demo/project')
+def workDir = layout.buildDirectory.dir('android-native').get().asFile
+def wrapperDir = new File(workDir, 'wrapper')
+def innerDir = new File(workDir, 'inner')
+def engineArchive = tasks.named('jar').flatMap { it.archiveFile }
+
+tasks.register('generateAndroidNativeProject', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes manifest, icons and app settings for the native Android app to build/android-native/.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.AndroidNativeGenerator'
+    args nativeProjectDir.absolutePath, wrapperDir.absolutePath
+}
+
+tasks.register('assembleAndroidNative', Exec) {
+    group = 'kagayaki'
+    description = 'Runs assembleDebug and bundleRelease of experiments/android-native for -PmobileProject.'
+    dependsOn tasks.named('generateAndroidNativeProject'), tasks.named('jar')
+    workingDir rootProject.projectDir
+    doFirst {
+        def sdk = System.getenv('ANDROID_HOME') ?: new File(System.getProperty('user.home'), 'Library/Android/sdk').path
+        if (!new File(sdk).isDirectory()) {
+            throw new GradleException("Android-SDK nicht gefunden: ${sdk} (ANDROID_HOME setzen)")
+        }
+        environment 'ANDROID_HOME', sdk
+        def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+        def command = windows ? ['cmd', '/c', 'gradlew.bat'] : ['./gradlew']
+        command += ['-p', 'experiments/android-native', 'assembleDebug', 'bundleRelease',
+                    "-PkgProject=${nativeProjectDir.absolutePath}",
+                    "-PkgEngine=${engineArchive.get().asFile.absolutePath}",
+                    "-PkgWrapper=${wrapperDir.absolutePath}", "-PkgBuild=${innerDir.absolutePath}"]
+        if (project.hasProperty('kgReference')) {
+            command += '-PkgReference'
+        }
+        if (gradle.startParameter.offline) {
+            command += '--offline'
+        }
+        commandLine command
+    }
+}
+
+tasks.register('buildAndroidNative') {
+    group = 'kagayaki'
+    description = 'Builds debug APK and unsigned release AAB of the native Android app into <project>/dist/android/.'
+    dependsOn tasks.named('assembleAndroidNative')
+    doLast {
+        ['outputs/apk/debug/android-native-debug.apk': 'app-native-debug.apk',
+         'outputs/bundle/release/android-native-release.aab': 'app-native-release.aab'].each { source, name ->
+            def built = new File(innerDir, source)
+            if (!built.isFile()) {
+                throw new GradleException("Ausgabe fehlt: ${built}")
+            }
+            def target = new File(nativeProjectDir, "dist/android/${name}")
+            target.parentFile.mkdirs()
+            java.nio.file.Files.copy(built.toPath(), target.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            logger.lifecycle("Android nativ: ${target.absolutePath}")
+        }
+    }
+}

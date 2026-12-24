@@ -3,12 +3,14 @@ package io.github.swfdtf.androidprobe;
 import android.graphics.Color;
 import android.util.Log;
 
+import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.LayeredImage;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.SceneNode;
 import de.swfdtf.graphics.SpriteNode;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.math.ScreenShake;
 import de.swfdtf.math.Transform2D;
 import de.swfdtf.parser.DialogueMarkupParser;
 import de.swfdtf.graphics.ObjectMotionController;
@@ -23,6 +25,9 @@ public final class ScriptGame implements Game {
     private static final String TAG = "Probe";
 
     private final ScriptDriver driver;
+    private final Fades fades;
+    private final float stageWidth;
+    private final float stageHeight;
     private String error;
     private String lastSpeaker;
     private int lastColor = Color.WHITE;
@@ -30,15 +35,47 @@ public final class ScriptGame implements Game {
 
     /**
      * @param driver gestartetes Skript
+     * @param fades  Uebergaenge dieser Sitzung
      */
-    public ScriptGame(ScriptDriver driver) {
+    public ScriptGame(ScriptDriver driver, Fades fades) {
         this.driver = driver;
+        this.fades = fades;
+        ProjectDescriptor descriptor = driver.ast().descriptor();
+        stageWidth = descriptor == null ? 1920f : descriptor.getLogicalWidth();
+        stageHeight = descriptor == null ? 1080f : descriptor.getLogicalHeight();
         log();
+    }
+
+    @Override
+    public Fade fade() {
+        return fades.state();
+    }
+
+    @Override
+    public void cancelFade() {
+        fades.cancel();
+    }
+
+    @Override
+    public float[] shake() {
+        ScreenShake shake = driver.session().getSceneController().getSceneGraph().getScreenShake();
+        return shake == null ? new float[2] : new float[] {shake.getOffset().x(), shake.getOffset().y()};
+    }
+
+    @Override
+    public float stageWidth() {
+        return stageWidth;
+    }
+
+    @Override
+    public float stageHeight() {
+        return stageHeight;
     }
 
     @Override
     public void update(double dt) {
         guard(() -> {
+            fades.update(dt);
             boolean pausing = driver.runtime().getStatus() == ScriptRuntime.Status.PAUSING;
             driver.session().update(dt);
             if (pausing && driver.runtime().getStatus() != ScriptRuntime.Status.PAUSING) {
@@ -46,6 +83,13 @@ public final class ScriptGame implements Game {
             }
             SceneController scene = driver.session().getSceneController();
             scene.updateMotion(dt, ObjectMotionController.MotionInput.NONE);
+            ScreenShake shake = scene.getSceneGraph().getScreenShake();
+            if (shake != null) {
+                shake.update((float) dt);
+                if (shake.isFinished()) {
+                    scene.getSceneGraph().setScreenShake(null);
+                }
+            }
             for (SpriteNode sprite : scene.getActiveSprites().values()) {
                 sprite.update(dt);
             }
@@ -186,20 +230,47 @@ public final class ScriptGame implements Game {
         return new View(background, sprites, speaker, color, text, nvl, options, input, false);
     }
 
-    private static void add(List<Sprite> sprites, SpriteNode node) {
+    private void add(List<Sprite> sprites, SpriteNode node) {
         Transform2D t = node.getTransform();
-        Rect2f b = t.resolveBounds(node.getWidth(), node.getHeight(), 1920f, 1080f);
+        Rect2f b = t.resolveBounds(node.getWidth(), node.getHeight(), stageWidth, stageHeight);
+        Rect2f uv = uv(node, t);
         float pivotX = b.x() + t.getXanchor() * b.width();
         float pivotY = b.y() + t.getYanchor() * b.height();
         if (node.getCustomDisplayable() instanceof LayeredImage layered) {
             for (LayeredImage.LayerRenderInfo layer : layered.getActiveRenderLayers()) {
                 sprites.add(new Sprite(layer.assetPath(), b.x(), b.y(), b.width(), b.height(),
-                        t.getAlpha() * layer.alpha(), t.getRotate(), pivotX, pivotY));
+                        t.getAlpha() * layer.alpha(), t.getRotate(), pivotX, pivotY, uv.x(), uv.y(), uv.width(),
+                        uv.height()));
             }
         } else if (node.getAssetPath() != null) {
             sprites.add(new Sprite(node.getAssetPath(), b.x(), b.y(), b.width(), b.height(), t.getAlpha(),
-                    t.getRotate(), pivotX, pivotY));
+                    t.getRotate(), pivotX, pivotY, uv.x(), uv.y(), uv.width(), uv.height()));
         }
+    }
+
+    /** Zuschnitt und Spiegeln wie {@code RenderPipeline2D.resolveEffectiveUv}. */
+    private static Rect2f uv(SpriteNode node, Transform2D transform) {
+        Rect2f uv = node.getUvRect();
+        float x = uv.x() + node.getUvScrollOffsetU();
+        float y = uv.y() + node.getUvScrollOffsetV();
+        float width = uv.width();
+        float height = uv.height();
+        Rect2f crop = transform.getCrop();
+        if (crop != null && node.getWidth() > 0f && node.getHeight() > 0f) {
+            x += crop.x() / node.getWidth() * width;
+            y += crop.y() / node.getHeight() * height;
+            width *= crop.width() / node.getWidth();
+            height *= crop.height() / node.getHeight();
+        }
+        if (transform.getXzoom() < 0f) {
+            x += width;
+            width = -width;
+        }
+        if (transform.getYzoom() < 0f) {
+            y += height;
+            height = -height;
+        }
+        return new Rect2f(x, y, width, height);
     }
 
     private static int parseColor(String hex) {

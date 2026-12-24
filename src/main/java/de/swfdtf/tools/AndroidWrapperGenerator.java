@@ -170,12 +170,12 @@ public final class AndroidWrapperGenerator {
         return (int) code;
     }
 
-    private static String config(String toml, String key, String fallback) {
+    static String config(String toml, String key, String fallback) {
         return AdbDeployTask.setting(toml, "platform.android", key,
                 AdbDeployTask.setting(toml, "android", key, fallback));
     }
 
-    private static void validate(String applicationId, String name, String version, String orientation) {
+    static void validate(String applicationId, String name, String version, String orientation) {
         if (!APP_ID.matcher(applicationId).matches()) {
             throw new IllegalArgumentException("Ungültige application_id: " + applicationId);
         }
@@ -267,7 +267,7 @@ public final class AndroidWrapperGenerator {
                 .replace("__CONFIG_CHANGES__", CONFIG_CHANGES);
     }
 
-    private static String strings(String name) {
+    static String strings(String name) {
         return """
                 <?xml version="1.0" encoding="utf-8"?>
                 <resources>
@@ -318,7 +318,7 @@ public final class AndroidWrapperGenerator {
         return copied;
     }
 
-    private static List<Path> writeIcons(ProjectDescriptor descriptor, Path projectDir, Path resDir)
+    static List<Path> writeIcons(ProjectDescriptor descriptor, Path projectDir, Path resDir)
             throws IOException {
         String accent = descriptor.getAccentColorHex();
         String color = accent != null && HEX.matcher(accent).matches() ? accent : WebManifestGenerator.DEFAULT_COLOR;
@@ -334,7 +334,7 @@ public final class AndroidWrapperGenerator {
         return written;
     }
 
-    private static Path write(Path file, String text) throws IOException {
+    static Path write(Path file, String text) throws IOException {
         return write(file, text.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -344,7 +344,7 @@ public final class AndroidWrapperGenerator {
         return file;
     }
 
-    private static void deleteTree(Path dir) throws IOException {
+    static void deleteTree(Path dir) throws IOException {
         if (!Files.exists(dir)) {
             return;
         }
