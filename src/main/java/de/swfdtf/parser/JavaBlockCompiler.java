@@ -525,7 +525,7 @@ public final class JavaBlockCompiler {
                 md.update((byte) '=');
                 md.update(block.code().getBytes(StandardCharsets.UTF_8));
             }
-            return String.format("%064x", new BigInteger(1, md.digest()));
+            return String.format(Locale.ROOT, "%064x", new BigInteger(1, md.digest()));
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 MessageDigest unavailable", ex);
         }

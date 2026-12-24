@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Mobil] Android- und iOS-Apps
+
+- `buildAndroid` (APK und unsigniertes AAB) und `buildIos` bauen WebView-Apps aus einem vJava-Projekt.
+- Gamepad auf Desktop und Web, Touch-Gesten im Web.
+- Skript-Laufzeit inklusive Speichern/Laden läuft auf Android (ART, API 29); nativer Versuch in `experiments/android-native/`.
+- Abgehakt: #5441, #5471, #5472, #2883.
+
 ## [Kapitel 5, Teil 1] UI-Layout, Widgets, Animation und Barrierefreiheit
 
 - 55 Ziele abgehakt (vier Aufträge); der Rest von Kapitel 5 folgt nach den Mobil-Apps.

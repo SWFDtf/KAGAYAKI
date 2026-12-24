@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.968** offene Ziele (`[ ]`) (**1.236** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.964** offene Ziele (`[ ]`) (**1.240** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
-| `[P1]` | 643 | 109 | 752 |
-| `[P2]` | 1.150 | 1.263 | 2.413 |
+| `[P1]` | 644 | 108 | 752 |
+| `[P2]` | 1.153 | 1.260 | 2.413 |
 | `[P3]` | 190 | 1.134 | 1.324 |
 | `[P4]` | 84 | 956 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.257** | **3.968** | **6.225** |
+| **Summe** | **2.261** | **3.964** | **6.225** |
 
 ## Legende
 
@@ -2847,7 +2847,7 @@
 - [ ] **#2880** `[P2]` `de.swfdtf.tools` — **Mod-Signing-Toolchain (`kagayaki-mod-sign`) für Community-Creator:** Bietet Mod-Autoren eine CLI zum Erzeugen eines Ed25519-Schlüsselpaars und Signieren ihrer Mod-`.vpak`- oder `.jar`-Pakete. *Akzeptanz:* Signierter Mod enthält `SIGNATURE.ed25519` und wird vom Spiel als `COMMUNITY_SIGNED` verifiziert.
 - [ ] **#2881** `[P2]` `de.swfdtf.tools` — **Lokaler Plugin-/Mod-Registry-Index-Generator (`registry-index.json`):** Erzeugt aus einem Ordner voller Mod-Archive einen statischen, signierbaren Repository-Index inklusive Abhängigkeiten und Download-Hashes. *Akzeptanz:* Client-Updater kann Mods direkt gegen den erzeugten statischen HTTP/File-Index auflösen.
 - [ ] **#2882** `[P2]` `de.swfdtf.tools` — **WebAssembly-/Browser-Export-Pipeline (TeaVM / CheerpJ-Staging):** Verpackt Spiel-Assets in ein Web-kompatibles Chunked-`.vpak` inklusive `index.html`, Service-Worker-Cache und WebGL2-Canvas-Bootstrap. *Akzeptanz:* Export-Task erzeugt vollständiges `dist/web/`-Verzeichnis mit gültigem `sw.js`-Pre-Cache-Manifest.
-- [ ] **#2883** `[P2]` `de.swfdtf.tools` — **Android-AAB-/APK-Packaging-Adapter (Gradle Android Plugin Bridge):** Generiert ein vorkonfiguriertes Android-Wrapper-Projekt mit OpenGL-ES-3.0-Surface, Touch-Input-Mapping und `.vpak` in `assets/`. *Akzeptanz:* Dry-Run-Export erzeugt valides `AndroidManifest.xml`, `build.gradle.kts` und korrekt skaliertes `mipmap-*`-Icon-Set.
+- [x] **#2883** `[P2]` `de.swfdtf.tools` — **Android-AAB-/APK-Packaging-Adapter (Gradle Android Plugin Bridge):** Generiert ein vorkonfiguriertes Android-Wrapper-Projekt mit OpenGL-ES-3.0-Surface, Touch-Input-Mapping und `.vpak` in `assets/`. *Akzeptanz:* Dry-Run-Export erzeugt valides `AndroidManifest.xml`, `build.gradle.kts` und korrekt skaliertes `mipmap-*`-Icon-Set.
 - [ ] **#2884** `[P2]` `de.swfdtf.tools` — **Console-SDK-Export-Sanitizer (`--target=console-prep`):** Entfernt dynamische `ClassLoader`- und `ProcessBuilder`-Aufrufe, prüft Groß-/Kleinschreibung und packt vorcompilierte AOT-kompatible Asset-Bundles. *Akzeptanz:* Verifikations-Linter meldet Fehler, falls ein Plugin dynamisches Code-Loading ohne AOT-Fallback nutzt.
 - [ ] **#2885** `[P2]` `de.swfdtf.tools` — **DLC-Verschlüsselungs-Schlüssel-Entkopplung (`DlcKeyProvider`):** Trennt den Hauptspiel-Key von DLC-Schlüsseln, sodass DLC-`.vpak`s erst nach Store-Entitlement-Prüfung entschlüsselt gemountet werden. *Akzeptanz:* DLC-`.vpak` bleibt ohne gültiges `StorefrontService.hasEntitlement("dlc_01")` unlesbar.
 - [ ] **#2886** `[P2]` `de.swfdtf.tools` — **Multi-Arch-Docker-Build-Images (x86_64 + arm64 Buildx) für Linux-Releases:** Stellt vorkonfigurierte Dockerfiles für reproduzierbare `.AppImage`- und `.tar.gz`-Builds auf beiden CPU-Architekturen bereit. *Akzeptanz:* Build-Skript prüft `TARGETARCH` und erzeugt getrennte Artefakte ohne Host-Abhängigkeiten.
@@ -5647,7 +5647,7 @@
 - [x] **#5438** `[P1]` `de.swfdtf.platform` — **IndexedDB-Spielstandspeicher `IndexedDbSaveStore`:** Persistiert Spielstände und Einstellungen im Browser transaktional in IndexedDB und erkennt Quota-Überschreitungen frühzeitig. *Akzeptanz:* Neuladen der Seite stellt 20 Spielstände vollständig wieder her; Quota-Fehler erscheint als Spielmeldung.
 - [ ] **#5439** `[P1]` `de.swfdtf.platform` — **HTTP-Range-Zugriff auf `.vpak` im Browser:** Lädt `.vpak`-Einträge per Fetch-API und Range-Requests gezielt nach, statt das Archiv komplett herunterzuladen. *Akzeptanz:* Start eines 800-MB-Spiels überträgt vor dem Titelbildschirm weniger als 20 MB.
 - [ ] **#5440** `[P1]` `de.swfdtf.platform` — **Android-Host-Activity `KagayakiActivity`:** Hostet die Engine in einer `GLSurfaceView` mit GLES-3.0-Kontext und leitet Oberflächen- und Größenereignisse an `FrameDriver` weiter. *Akzeptanz:* Beispiel-VN startet auf Android 10–15 Emulatoren bis zum Titelbildschirm.
-- [ ] **#5441** `[P1]` `de.swfdtf.platform` — **Android-Lebenszyklus- und Kontextverlust-Behandlung:** Bildet `onPause`/`onResume` auf Engine-Suspend/Resume ab und lädt GPU-Ressourcen nach EGL-Kontextverlust automatisch neu. *Akzeptanz:* App-Wechsel 50-mal hintereinander ohne schwarze Texturen oder Absturz im Instrumentierungstest.
+- [x] **#5441** `[P1]` `de.swfdtf.platform` — **Android-Lebenszyklus- und Kontextverlust-Behandlung:** Bildet `onPause`/`onResume` auf Engine-Suspend/Resume ab und lädt GPU-Ressourcen nach EGL-Kontextverlust automatisch neu. *Akzeptanz:* App-Wechsel 50-mal hintereinander ohne schwarze Texturen oder Absturz im Instrumentierungstest.
 - [ ] **#5442** `[P1]` `de.swfdtf.platform` — **iOS-AOT-Build mit GraalVM Native Image:** Kompiliert Engine und Spiel ahead-of-time für `ios-arm64` und bindet sie über eine schlanke Objective-C-Hülle an UIKit an. *Akzeptanz:* Beispiel-VN startet im iOS-Simulator und auf einem Testgerät ohne JIT-Verletzung.
 - [ ] **#5443** `[P1]` `de.swfdtf.platform` — **ANGLE-Backend für OpenGL-freie Apple-Plattformen:** Leitet GLES-Aufrufe über ANGLE auf Metal um, um die abgekündigte macOS-OpenGL-Implementierung zu umgehen. *Akzeptanz:* Referenzszene rendert über ANGLE auf macOS identisch zum GL33-Pfad innerhalb der Paritätstoleranz.
 - [x] **#5444** `[P1]` `de.swfdtf.core` — **Safe-Area-Anbieter `SafeAreaProvider`:** Liefert Notch-, Kamera-Loch- und Rundungs-Insets pro Plattform, die UI-Anker der Textbox und Menüs automatisch berücksichtigen. *Akzeptanz:* Textbox überlappt auf iPhone- und Pixel-Profilen mit Notch keinen unsicheren Bereich (Layout-Test).
@@ -5677,8 +5677,8 @@
 - [ ] **#5468** `[P2]` `de.swfdtf.platform` — **WASM-Heap-Überwachung `WasmHeapMonitor`:** Beobachtet lineares Speicherwachstum im WASM-Build und löst vor Erreichen des Browserlimits Cache-Räumung aus. *Akzeptanz:* Stresstest mit 2 GB Assets bricht nicht ab, sondern räumt Caches und meldet den Vorgang.
 - [x] **#5469** `[P2]` `de.swfdtf.tools` — **Reflexions-Metadaten-Scanner für TeaVM:** Ermittelt per Bytecode-Analyse alle per Gson und vJava-Reflexion genutzten Klassen und erzeugt die nötige TeaVM-Keep-Konfiguration. *Akzeptanz:* Web-Build deserialisiert alle Projekt-JSON-Typen ohne `ClassNotFound`-Fehler.
 - [ ] **#5470** `[P2]` `de.swfdtf.tools` — **Native-Image-Reachability-Metadaten-Generator:** Zeichnet beim Testlauf Reflexion, Ressourcen und JNI-Zugriffe auf und erzeugt `reachability-metadata.json` für GraalVM. *Akzeptanz:* Native-Image-Build des Beispielprojekts läuft ohne manuelle Konfiguration durch.
-- [ ] **#5471** `[P2]` `de.swfdtf.platform` — **Android-Spielstandspeicher mit Scoped Storage:** Speichert Spielstände im App-spezifischen Speicher, unterstützt Auto-Backup-Regeln und optionalen Export über das Storage Access Framework. *Akzeptanz:* Neuinstallation nach Auto-Backup stellt die Spielstände im Instrumentierungstest wieder her.
-- [ ] **#5472** `[P2]` `de.swfdtf.platform` — **Android-Immersive-Mode und Display-Cutout:** Blendet Systemleisten aus, behandelt `WindowInsets` für Cutouts und reagiert auf das Wiedereinblenden nach Wischgesten. *Akzeptanz:* Rendering nutzt den gesamten Bildschirm, ohne dass Text unter der Kameraaussparung liegt.
+- [x] **#5471** `[P2]` `de.swfdtf.platform` — **Android-Spielstandspeicher mit Scoped Storage:** Speichert Spielstände im App-spezifischen Speicher, unterstützt Auto-Backup-Regeln und optionalen Export über das Storage Access Framework. *Akzeptanz:* Neuinstallation nach Auto-Backup stellt die Spielstände im Instrumentierungstest wieder her.
+- [x] **#5472** `[P2]` `de.swfdtf.platform` — **Android-Immersive-Mode und Display-Cutout:** Blendet Systemleisten aus, behandelt `WindowInsets` für Cutouts und reagiert auf das Wiedereinblenden nach Wischgesten. *Akzeptanz:* Rendering nutzt den gesamten Bildschirm, ohne dass Text unter der Kameraaussparung liegt.
 - [ ] **#5473** `[P2]` `de.swfdtf.platform` — **Thermik-Regler `ThermalGovernor`:** Liest `getThermalHeadroom` unter Android und `thermalState` unter iOS und reduziert Auflösung oder Bildrate vor dem Throttling. *Akzeptanz:* Im Dauerlauf von 30 min bleibt die Bildrate stabil statt nach 10 min einzubrechen.
 - [ ] **#5474** `[P2]` `de.swfdtf.platform` — **Android-Bildwiederholraten-Wahl:** Nutzt `Surface.setFrameRate`, um auf 120-Hz-Geräten für Dialogszenen 60 Hz und für Animationen die volle Rate anzufordern. *Akzeptanz:* Auf einem 120-Hz-Gerät wechselt die gemeldete Rate je nach Szenentyp.
 - [ ] **#5475** `[P2]` `de.swfdtf.platform` — **iOS-Audiositzungs-Kategorie:** Setzt `AVAudioSession` konfigurierbar auf Ambient oder Playback und respektiert den Stummschalter gemäß Projekteinstellung. *Akzeptanz:* Mit Ambient-Kategorie verstummt die Musik beim Umlegen des Stummschalters.
