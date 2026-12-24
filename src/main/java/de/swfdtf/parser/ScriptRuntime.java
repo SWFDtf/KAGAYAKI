@@ -519,6 +519,7 @@ public final class ScriptRuntime {
     private final StateStore stateStore;
     private final PersistentAccess persistentAccess;
     private final SceneController sceneController;
+    private final de.swfdtf.graphics.stage3d.Stage3D stage3d = new de.swfdtf.graphics.stage3d.Stage3D();
     private final JavaBlockCompiler javaBlockCompiler = new JavaBlockCompiler();
 
     private JavaBlockCompiler.CompiledProjectBlocks compiledBlocks;
@@ -2443,6 +2444,15 @@ public final class ScriptRuntime {
         }
 
         throw new IllegalStateException("Unsupported AST statement type: " + stmt.getClass().getName());
+    }
+
+    /**
+     * 3D-Buehne dieses Laufs; Skript, Steuerung und Physik schreiben sie, der Renderer liest sie.
+     *
+     * @return Buehne
+     */
+    public de.swfdtf.graphics.stage3d.Stage3D getStage3d() {
+        return stage3d;
     }
 
     private void handleCollisionJump(String targetLabel) {
