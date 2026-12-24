@@ -386,3 +386,10 @@ public final class TruePeakLimiter { public TruePeakLimiter(int sampleRate, int 
     public void processPlanar(float[][] data, int offset, int frames); public void processMono(float[] data, int offset, int frames); public int latencyFrames(); }
 ```
 Hinweise: OpenAL-Anbindung erfolgt über die SPIs `AudioOutputSink` und `StemPlaybackSource`; headless sind `VirtualAudioSink` und `SimulatedStemSource` die Referenzen. `AudioRenderThread` misst Allokationen ab dem ersten Block nach dem Vorlauf.
+
+### UI-Klänge (#1938, #1946)
+
+```java
+public synchronized void AudioChannel.playPanned(String key, AudioDecoder.DecodedAudio mono, float vol, float pan, float pitch)
+public synchronized void AudioEngine.playUiCue(String cue, float vol, float pan, float pitch, float duckGain, double duckSeconds)
+```

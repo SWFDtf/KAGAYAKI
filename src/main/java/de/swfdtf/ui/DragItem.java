@@ -149,6 +149,52 @@ public class DragItem extends UiNode {
         this.snappedTo = snappedTo;
     }
 
+    /** Rückmeldung am Ziel während eines Zugs. */
+    public enum DropFeedback {
+        /** Kein Zug darüber. */
+        NONE,
+        /** Ablage möglich. */
+        ALLOWED,
+        /** Ablage verboten. */
+        FORBIDDEN
+    }
+
+    private String payloadType;
+    private DropFeedback dropFeedback = DropFeedback.NONE;
+
+    /**
+     * Setzt den Datentyp, z. B. {@code item/weapon} ({@code #1943}).
+     *
+     * @param type MIME-artiger Typ oder {@code null}
+     * @return dieses Item
+     */
+    public DragItem setPayloadType(String type) {
+        this.payloadType = type;
+        return this;
+    }
+
+    /**
+     * Liefert den Datentyp.
+     *
+     * @return Typ oder {@code null}
+     */
+    public String getPayloadType() {
+        return payloadType;
+    }
+
+    /**
+     * Liefert die aktuelle Ablage-Rückmeldung.
+     *
+     * @return Rückmeldung
+     */
+    public DropFeedback getDropFeedback() {
+        return dropFeedback;
+    }
+
+    void setDropFeedback(DropFeedback feedback) {
+        this.dropFeedback = feedback;
+    }
+
     /**
      * Returns {@code true} while currently being dragged.
      *
@@ -186,7 +232,15 @@ public class DragItem extends UiNode {
                 : (dragging ? ThemePalette.ACTIVE_SELECTED : fallbackBorder);
         UiRenderSupport.drawRoundedRect(
                 pipeline, b.x(), b.y(), b.width(), b.height(),
-                getCornerRadius(), fillHex, getBorderThickness(), borderHex, effectiveAlpha
+                getCornerRadius(), fillHex,
+                dropFeedback == DropFeedback.NONE ? getBorderThickness() : 3.0f,
+                dropFeedback == DropFeedback.FORBIDDEN ? ThemePalette.ERROR
+                        : dropFeedback == DropFeedback.ALLOWED ? ThemePalette.SUCCESS : borderHex,
+                effectiveAlpha
         );
+        if (dropFeedback == DropFeedback.FORBIDDEN) {
+            StudioWidgetPaint.text(pipeline, null, null, "X", b.centerX() - 8.0f, b.centerY() - 12.0f, 24.0f,
+                    ThemePalette.ERROR, false);
+        }
     }
 }

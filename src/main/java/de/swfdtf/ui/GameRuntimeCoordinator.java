@@ -13,7 +13,6 @@ import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.GameHost;
 import de.swfdtf.core.GamepadNavigationRouter;
-import de.swfdtf.core.InputDeviceAndAccessibilityServices;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.KeybindingRemapper;
 import de.swfdtf.core.LowMemoryProfile;

@@ -1,9 +1,5 @@
 package de.swfdtf.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-
 import de.swfdtf.audio.AudioChannel;
 import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.tools.OpenAlLoopbackMixdown;
@@ -21,6 +17,10 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** {@code #1938} und {@code #1946}. */
 class Ch05A6UiAudioTest {

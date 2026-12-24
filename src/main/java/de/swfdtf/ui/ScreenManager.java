@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * Manages the active stack of UI {@link Screen}s sorted by Z-order, handling modal input
@@ -48,6 +49,9 @@ public final class ScreenManager {
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
     private SpatialUiAudioCueEngine uiAudio;
+    private float originX;
+    private float originY;
+    private final List<IntConsumer> keyObservers = new ArrayList<>();
     private UiNode audioHovered;
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
     private ActionGlyphResolver actionGlyphResolver;
@@ -178,6 +182,7 @@ public final class ScreenManager {
         }
         screen.onShow();
         screen.setLayoutDirection(layoutDirection);
+        screen.setOrigin(originX, originY);
         screen.layout(logicalWidth, logicalHeight);
         if (opensModal && uiAudio != null && screen.getRoot() != null) {
             uiAudio.cue(screen.getRoot(), SpatialUiAudioCueEngine.Kind.OPEN);
@@ -479,6 +484,7 @@ public final class ScreenManager {
             s.setLayoutDirection(layoutDirection);
             s.setSpringOvershootAllowed(motionMatrix == null
                     || motionMatrix.isAllowed(MotionSensitivityMatrix.Effect.SPRING_OVERSHOOT));
+            s.setOrigin(originX, originY);
             s.layout(logicalWidth, logicalHeight);
             s.update(dt);
             if (s.advanceTransition(dt)) {
@@ -508,6 +514,12 @@ public final class ScreenManager {
             if (hit != null) {
                 break;
             }
+        }
+        if (hit == null && focusedNode instanceof SmartFocusMarqueeLabel marquee
+                && !marquee.getTooltipText().isBlank()) {
+            hit = marquee;
+            lx = marquee.getBounds().x();
+            ly = marquee.getBounds().bottom();
         }
         if (hit == null || hit != hoveredTooltipNode) {
             hoveredTooltipNode = hit;
@@ -842,6 +854,9 @@ public final class ScreenManager {
         }
         enforceFocusTrap();
         InputModality.keyUsed(key);
+        for (IntConsumer observer : keyObservers) {
+            observer.accept(key);
+        }
         List<Screen> eligible = getInputEligibleScreensTopDown();
         if (key == GLFW.GLFW_KEY_TAB && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
             if (cycleActiveTabPanel(eligible, (mods & GLFW.GLFW_MOD_SHIFT) != 0)) {
@@ -1232,6 +1247,26 @@ public final class ScreenManager {
         if (uiAudio != null && node instanceof Slider slider && slider.getValue() != before) {
             uiAudio.cue(slider, SpatialUiAudioCueEngine.Kind.TICK);
         }
+    }
+
+    /**
+     * Legt die linke obere Ecke des Bereichs dieses Stapels fest ({@code #1942}).
+     *
+     * @param x linke Kante
+     * @param y obere Kante
+     */
+    void setLogicalOrigin(float x, float y) {
+        originX = x;
+        originY = y;
+    }
+
+    /**
+     * Meldet jeden Tastendruck mit, ohne ihn zu verbrauchen ({@code #1939}).
+     *
+     * @param observer Empfänger des GLFW-Tastencodes
+     */
+    public void addKeyObserver(IntConsumer observer) {
+        keyObservers.add(Objects.requireNonNull(observer, "observer"));
     }
 
     /**

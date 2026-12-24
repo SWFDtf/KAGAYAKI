@@ -1,8 +1,5 @@
 package de.swfdtf.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import de.swfdtf.core.InputActionStack;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.graphics.MsdfGlyphGenerator;
@@ -11,6 +8,9 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** {@code #1941}, {@code #1950} und {@code #1953}. */
 class Ch05A6InputTest {
