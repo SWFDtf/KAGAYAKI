@@ -8,15 +8,15 @@ def apkBuilt = new File(androidDir, 'app/build/outputs/apk/debug/app-debug.apk')
 def aabBuilt = new File(androidDir, 'app/build/outputs/bundle/release/app-release.aab')
 def isWindows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
 
-// WebAssembly-Export fuer den WebView; Ausgabe build/web-android/demo-vn/. TeaVM nutzt exnref, das erst
-// neuere WebViews lesen (133 nicht). Fuer aeltere Geraete: -PandroidJs baut wie bei iOS JavaScript.
+// Browser-Export fuer den WebView; Ausgabe build/web-android/demo-vn/. Standard ist JavaScript wie bei iOS:
+// das WASM von TeaVM nutzt exnref, das aeltere WebViews (z. B. 133) nicht lesen. -PandroidWasm baut WASM.
 tasks.register('webBuildAndroid', JavaExec) {
     group = 'kagayaki'
-    description = 'Builds the WebAssembly browser export for the Android shell into build/web-android/ (used by buildAndroid).'
+    description = 'Builds the browser export for the Android shell into build/web-android/ (used by buildAndroid).'
     classpath = sourceSets.web.runtimeClasspath
     mainClass = 'de.swfdtf.web.build.WebBuild'
     args layout.buildDirectory.dir('web-android').get().asFile.absolutePath, mobileProjectDir
-    if (project.hasProperty('androidJs')) {
+    if (!project.hasProperty('androidWasm')) {
         args 'js'
     }
 }

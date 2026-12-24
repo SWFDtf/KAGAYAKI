@@ -154,8 +154,8 @@ App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plug
 ## Android (WebView-Hülle um den Web-Build)
 
 Braucht das Android-SDK (Plattform 36, Build-Tools 36) in `ANDROID_HOME` oder `~/Library/Android/sdk`. Die App läuft
-ab Android 10 und braucht eine aktuelle System-WebView (WebAssembly GC mit `exnref`; WebView 133 reicht nicht).
-Mit `-PandroidJs` übersetzt der Task wie bei iOS nach JavaScript und läuft auch auf älteren WebViews.
+ab Android 10. Das Spiel wird wie bei iOS nach JavaScript übersetzt. Mit `-PandroidWasm` entsteht stattdessen
+WebAssembly; das braucht eine neuere System-WebView (WebView 133 reicht nicht, 159 reicht).
 
 ```bash
 ./gradlew buildAndroid -PmobileProject=demo/project
@@ -176,11 +176,19 @@ Die App nutzt den ganzen Bildschirm (Text hält Abstand zur Kameraaussparung), p
 nach Szene eine Bildrate an und gibt bei Speicherdruck Audio-Puffer frei. Spielstände liegen zusätzlich in
 `files/saves` und gehen ins Android-Auto-Backup; „Exportieren“ schreibt sie als ZIP in einen gewählten Ordner.
 
-Instrumentierungstest auf einem eigenen Emulator (API 36), nach `buildAndroid -PandroidJs` (die WebView des
-Emulator-Abbilds liest den WASM-Build nicht):
+Instrumentierungstest auf einem eigenen Emulator (API 36), nach `buildAndroid`:
 
 ```bash
 src/test/android/run-instrumentation.sh emulator-5554
+```
+
+### Nativer Android-Stand (Versuch)
+
+`experiments/android-native/` zeichnet ohne WebView mit OpenGL ES 3.0 und nutzt die unveränderte Skript-Laufzeit
+der Engine. Er spielt die Demo, ist aber noch kein Export für eigene Projekte.
+
+```bash
+ANDROID_HOME=~/Library/Android/sdk ./gradlew -p experiments/android-native assembleDebug
 ```
 
 ## Konsolen
