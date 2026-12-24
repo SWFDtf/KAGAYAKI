@@ -927,3 +927,5 @@ tasks.register('releaseAllJar', Jar) {
     }
 }
 
+
+apply from: 'gradle/android.gradle'

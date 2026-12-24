@@ -71,12 +71,13 @@ public final class AdbDeployTask {
     public static AdbDeployTask fromProject(Path projectRoot, String adb) throws IOException {
         Path toml = projectRoot.resolve("kagayaki.toml");
         String text = Files.isRegularFile(toml) ? Files.readString(toml, StandardCharsets.UTF_8) : "";
-        String id = setting(text, "application_id", null);
+        String id = setting(text, "android", "application_id", null);
         if (id == null) {
             throw new IOException("kagayaki.toml: [android] application_id fehlt");
         }
-        return new AdbDeployTask(adb, projectRoot.resolve(setting(text, "apk", "dist/android/app-debug.apk")), id,
-                setting(text, "activity", ".MainActivity"));
+        String apk = setting(text, "android", "apk", "dist/android/app-debug.apk");
+        return new AdbDeployTask(adb, projectRoot.resolve(apk), id,
+                setting(text, "android", "activity", ".MainActivity"));
     }
 
     /**
@@ -156,13 +157,22 @@ public final class AdbDeployTask {
         }
     }
 
-    private static String setting(String toml, String key, String fallback) {
+    /**
+     * Liest einen Textwert aus einem Abschnitt von {@code kagayaki.toml}.
+     *
+     * @param toml     Dateiinhalt
+     * @param section  Abschnittsname ohne Klammern, z. B. {@code android} oder {@code platform.android}
+     * @param key      Schlüssel
+     * @param fallback Wert, wenn der Schlüssel fehlt
+     * @return Wert oder {@code fallback}
+     */
+    static String setting(String toml, String section, String key, String fallback) {
         boolean inSection = false;
         Pattern entry = Pattern.compile(Pattern.quote(key) + "\\s*=\\s*\"([^\"]*)\"\\s*(#.*)?");
         for (String raw : toml.split("\n")) {
             String line = raw.strip();
             if (line.startsWith("[")) {
-                inSection = line.startsWith("[android]");
+                inSection = line.equals("[" + section + "]");
             } else if (inSection) {
                 Matcher matcher = entry.matcher(line);
                 if (matcher.matches()) {
