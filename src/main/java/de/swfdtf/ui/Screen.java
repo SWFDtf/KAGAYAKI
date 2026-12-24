@@ -103,6 +103,7 @@ public class Screen {
     private SpringTransitionEngine springTransitions;
     private final List<DoubleConsumer> animators = new ArrayList<>();
     private final Map<String, AnimationTrack.Player> keyframePlayers = new HashMap<>();
+    private boolean springOvershootAllowed = true;
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
 
     /**
@@ -255,8 +256,17 @@ public class Screen {
     public SpringTransitionEngine getSpringTransitions() {
         if (springTransitions == null) {
             springTransitions = new SpringTransitionEngine();
+            springTransitions.setOvershootAllowed(springOvershootAllowed);
         }
         return springTransitions;
+    }
+
+    /** Übernimmt die Bewegungs-Präferenz für vorhandene und spätere Federn ({@code #1911}). */
+    void setSpringOvershootAllowed(boolean allowed) {
+        springOvershootAllowed = allowed;
+        if (springTransitions != null) {
+            springTransitions.setOvershootAllowed(allowed);
+        }
     }
 
     /**

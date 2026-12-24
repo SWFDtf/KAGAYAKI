@@ -55,6 +55,7 @@ public abstract class UiNode {
     private UiNode parent;
     /** Ordered child UI nodes. */
     protected final List<UiNode> children = new ArrayList<>();
+    private int tabIndex;
 
     /**
      * Creates a base UI node.
@@ -749,6 +750,27 @@ public abstract class UiNode {
      */
     public UiNode setEnabled(boolean enabled) {
         this.enabled = enabled;
+        return this;
+    }
+
+    /**
+     * Manueller Platz in der Tab-Reihenfolge ({@code #1903}): positive Werte zuerst und aufsteigend, {@code 0} in
+     * Baumreihenfolge, negative werden von Tab übersprungen.
+     *
+     * @return Tab-Index
+     */
+    public int getTabIndex() {
+        return tabIndex;
+    }
+
+    /**
+     * Setzt den Tab-Index ({@code #1903}).
+     *
+     * @param index Tab-Index
+     * @return dieser Knoten
+     */
+    public UiNode setTabIndex(int index) {
+        this.tabIndex = index;
         return this;
     }
 

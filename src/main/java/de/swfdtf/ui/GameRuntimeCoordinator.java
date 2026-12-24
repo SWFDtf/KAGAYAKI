@@ -332,6 +332,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.bubbleScreen = new BubbleDialogueScreen(session);
         this.quickMenuScreen = new QuickMenuScreen(session, screenManager);
         this.choiceMenuScreen = new ChoiceMenuScreen(session);
+        this.choiceMenuScreen.bindStatHintPreference(session.getPreferencesState());
         this.inputOverlayScreen = new InputOverlayScreen(session);
         this.mainMenuScreen = new MainMenuScreen(session, screenManager);
         this.saveLoadScreen = new SaveLoadScreen(session, screenManager);
@@ -352,6 +353,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.chapterSelectScreen = new ChapterSelectScreen(chapterRegistry, session, screenManager);
         this.relationshipOverviewScreen = new RelationshipOverviewScreen(relationshipTracker, screenManager);
         this.quoteBookScreen = new QuoteBookScreen(quoteBook, screenManager);
+
+        screenManager.setMotionMatrix(new MotionSensitivityMatrix(session.getPreferencesState()));
 
         registerHidden(advScreen);
         registerHidden(nvlScreen);

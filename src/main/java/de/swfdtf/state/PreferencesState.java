@@ -80,6 +80,11 @@ public final class PreferencesState {
     private boolean textCharFadeInEnabled = true;
     private boolean sharedReadLinesAcrossLanguages = true;
     private float displayGamma = 1.0f;
+    private boolean choiceStatHints = true;
+    private boolean motionStageShake = true;
+    private boolean motionUiParallax = true;
+    private boolean motionAutoScroll = true;
+    private boolean motionSpringOvershoot = true;
 
     /**
      * Creates a {@code PreferencesState} initialized with engine defaults.
@@ -282,6 +287,11 @@ public final class PreferencesState {
         letterSpacing = defaults.letterSpacing;
         textCharFadeInEnabled = defaults.textCharFadeInEnabled;
         sharedReadLinesAcrossLanguages = defaults.sharedReadLinesAcrossLanguages;
+        choiceStatHints = defaults.choiceStatHints;
+        motionStageShake = defaults.motionStageShake;
+        motionUiParallax = defaults.motionUiParallax;
+        motionAutoScroll = defaults.motionAutoScroll;
+        motionSpringOvershoot = defaults.motionSpringOvershoot;
     }
 
     /**
@@ -1309,5 +1319,95 @@ public final class PreferencesState {
                 lineSpacing, letterSpacing, textCharFadeInEnabled, sharedReadLinesAcrossLanguages,
                 displayGamma
         );
+    }
+
+    /**
+     * Stat-Hinweise an Entscheidungen (#1900).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isChoiceStatHints() {
+        return choiceStatHints;
+    }
+
+    /**
+     * Schaltet: Stat-Hinweise an Entscheidungen (#1900).
+     *
+     * @param choiceStatHints aktiv
+     */
+    public synchronized void setChoiceStatHints(boolean choiceStatHints) {
+        this.choiceStatHints = choiceStatHints;
+    }
+
+    /**
+     * Bühnen-Erschütterung (#1911).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isMotionStageShake() {
+        return motionStageShake;
+    }
+
+    /**
+     * Schaltet: Bühnen-Erschütterung (#1911).
+     *
+     * @param motionStageShake aktiv
+     */
+    public synchronized void setMotionStageShake(boolean motionStageShake) {
+        this.motionStageShake = motionStageShake;
+    }
+
+    /**
+     * UI-Parallaxe (#1911).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isMotionUiParallax() {
+        return motionUiParallax;
+    }
+
+    /**
+     * Schaltet: UI-Parallaxe (#1911).
+     *
+     * @param motionUiParallax aktiv
+     */
+    public synchronized void setMotionUiParallax(boolean motionUiParallax) {
+        this.motionUiParallax = motionUiParallax;
+    }
+
+    /**
+     * Auto-Scrollen (#1911).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isMotionAutoScroll() {
+        return motionAutoScroll;
+    }
+
+    /**
+     * Schaltet: Auto-Scrollen (#1911).
+     *
+     * @param motionAutoScroll aktiv
+     */
+    public synchronized void setMotionAutoScroll(boolean motionAutoScroll) {
+        this.motionAutoScroll = motionAutoScroll;
+    }
+
+    /**
+     * Feder-Überschwingen (#1911).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isMotionSpringOvershoot() {
+        return motionSpringOvershoot;
+    }
+
+    /**
+     * Schaltet: Feder-Überschwingen (#1911).
+     *
+     * @param motionSpringOvershoot aktiv
+     */
+    public synchronized void setMotionSpringOvershoot(boolean motionSpringOvershoot) {
+        this.motionSpringOvershoot = motionSpringOvershoot;
     }
 }

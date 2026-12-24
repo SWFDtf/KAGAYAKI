@@ -52,6 +52,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
     private final TextButton colorVisionToggle;
+    private final TextButton statHintsToggle;
 
     /**
      * Creates a {@code PreferencesScreen} bound to {@code session} and {@code screenManager}.
@@ -176,6 +177,10 @@ public class PreferencesScreen extends Screen {
             }
             refreshLabels();
         });
+        this.statHintsToggle = addToggleRow(rightCol, "Choice Stat Hints", prefs.isChoiceStatHints(), () -> {
+            prefs.setChoiceStatHints(!prefs.isChoiceStatHints());
+            refreshStatHintsToggle();
+        });
         this.uiScaleSlider = addSliderRow(rightCol, "UI Text Scale", prefs.getUiTextScale(), 0.75f, 1.75f, val -> {
             prefs.setUiTextScale(val);
             if (fontManager != null) {
@@ -202,6 +207,12 @@ public class PreferencesScreen extends Screen {
         addKeyBinding(GLFW.GLFW_KEY_ESCAPE, this::saveAndClose);
         session.getLocalizationManager().addLanguageChangeListener(ignored -> refreshLabels());
         refreshLabels();
+    }
+
+    private void refreshStatHintsToggle() {
+        boolean on = session.getPreferencesState().isChoiceStatHints();
+        statHintsToggle.setText(on ? "ON" : "OFF");
+        statHintsToggle.setSelected(on);
     }
 
     private Slider addSliderRow(
@@ -254,6 +265,7 @@ public class PreferencesScreen extends Screen {
 
     @Override
     public void onShow() {
+        refreshStatHintsToggle();
         refreshFromPreferences();
     }
 

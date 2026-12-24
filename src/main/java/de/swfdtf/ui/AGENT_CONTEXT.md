@@ -18,6 +18,21 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ### Kern, Theme & Screen-Management
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `BreadcrumbBarWidget` | `final class` | Pfad-Leiste mit `...`-Menü; erstes und letztes Segment bleiben bis `minimumWidth()` ungekürzt (`#1897`). |
+| `ColorPickerPopover` | `final class` | OKLCH-Farbwähler mit SV-Feld, Farbton, Pipette, Hex/RGBA/OKLCH-Eingabe und WCAG-Plakette (`#1898`). |
+| `NineSliceEdgeEditorWidget` | `final class` | Ziehbare NineSlice-Ränder mit zwei Vorschauen; schreibt und liest `config: nineslice.<slot>` (`#1899`). |
+| `ChoiceStatPreviewBadge` | `final class` | Konsequenz-Hinweis in der Menü-Schaltfläche, live über `PreferencesState.choiceStatHints` abschaltbar (`#1900`). |
+| `DynamicReticleWidget` | `final class` | Vier-Linien-Fadenkreuz mit bildratenunabhängiger Spreizung (`#1901`). |
+| `BrailleOutputAdapter` | `final class` | `AccessibilityBackend`-Aufsatz mit `[x]`- und `(n/m)`-Token, gekürzt auf die Zeilenlänge (`#1902`). |
+| `SkipNavigationLink` | `final class` | Nur bei Fokus sichtbarer Skip-Link vor der Tab-Reihenfolge; dazu `UiNode.tabIndex` (`#1903`). |
+| `AriaLiveRegionManager` | `final class` | `polite`/`assertive`-Ansagewarteschlange; Toasts über `NotificationToastOverlay.setLiveRegions` (`#1904`). |
+| `ThemeContrastChecker` | `final class` | WCAG-2.2-Prüfung der `theme`-Token-Paare, Warnung `THEME_CONTRAST` im `VJavaLinter` (`#1905`). |
+| `ReadingRulerOverlay` | `final class` | Leselineal mit Abdunklung, zentriert auf der Grundlinie der aktiven Zeile (`#1906`). |
+| `OneHandedAccessibilityMode` | `final class` | Einrastende Modifier (`ScreenManager.setOneHandedMode`) und seitliche Aktionsleiste (`#1907`). |
+| `MusicMoodCaptionBadge` | `final class` | Musik-Untertitel mit Noten-Icon, 3-s-Entprellung (`#1908`). |
+| `GroupedVirtualListView` | `final class` | Gruppierte virtuelle Liste mit Sticky-Köpfen; Einklappen ist ein Fenwick-Update (`#1909`). |
+| `BaselineRowAligner` | `final class` | Flexbox-Zeile mit Grundlinien-Ausrichtung (`#1910`). |
+| `MotionSensitivityMatrix` | `final class` | Einzeln abwählbare Bewegungseffekte; `springOvershoot` klemmt UI-Federn auf `zeta >= 1` (`#1911`). |
 | `CompoundClip` | `final class` | Verschachtelbare `sequence`-Clips mit Zeit-Kurve (`#1336`) |
 | `PoseLibraryPanel` | `final class` | Pose-Bibliothek mit Drag-and-Drop (`#1315`) |
 | `ErrorLineCodeArea` | `final class` | Code-Editor mit unterstrichener Fehlerzeile (`#1323`) |

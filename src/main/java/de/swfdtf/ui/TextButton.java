@@ -348,6 +348,19 @@ public class TextButton extends UiNode {
         );
     }
 
+    /** Grundlinie der ersten Zeile relativ zur Oberkante, zentriert wie beim Zeichnen ({@code #1910}). */
+    float firstBaseline() {
+        StyledTextLayout layout = StyledTextLayout.layout(TextTagParser.parse(text),
+                UiRenderSupport.resolveFontManager(null), Math.max(1.0f, getContentBounds().width()), fontSize, 1.1f,
+                getCurrentTextColorHex(), false);
+        if (layout.getLines().isEmpty()) {
+            return Float.NaN;
+        }
+        float top = getContentBounds().y() - getBounds().y();
+        return top + Math.max(0.0f, (getContentBounds().height() - layout.getTotalHeight()) * 0.5f)
+                + layout.getLines().get(0).baselineY();
+    }
+
     @Override
     protected void renderSelf(
             RenderPipeline2D pipeline,

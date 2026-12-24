@@ -23,6 +23,8 @@ public class NotificationToastOverlay extends Screen {
     /** Canonical screen registry name. */
     public static final String SCREEN_NAME = "notification_toast";
 
+    private AriaLiveRegionManager liveRegions;
+
     /** Total display duration for a single toast banner in seconds. */
     public static final double DEFAULT_TOAST_DURATION = 4.0;
 
@@ -125,6 +127,9 @@ public class NotificationToastOverlay extends Screen {
 
     @Override
     public void update(double dt) {
+        if (liveRegions != null) {
+            liveRegions.update(dt);
+        }
         if (!isVisible()) {
             return;
         }
@@ -136,12 +141,25 @@ public class NotificationToastOverlay extends Screen {
     }
 
     /**
+     * Sagt Toasts als {@code polite} über die Warteschlange an ({@code #1904}).
+     *
+     * @param manager Warteschlange oder {@code null}
+     */
+    public void setLiveRegions(AriaLiveRegionManager manager) {
+        this.liveRegions = manager;
+    }
+
+    /**
      * Pushes a custom toast notification banner onto the display queue.
      *
      * @param title    banner headline
      * @param subtitle banner detail text
      */
     public void pushToast(String title, String subtitle) {
+        if (liveRegions != null && title != null) {
+            liveRegions.announce(subtitle == null || subtitle.isBlank() ? title : title + ". " + subtitle,
+                    PlatformAccessibilityBridge.Politeness.POLITE);
+        }
         pendingToasts.addLast(new ToastPayload(
                 title != null ? title : "",
                 subtitle != null ? subtitle : ""
@@ -156,10 +174,7 @@ public class NotificationToastOverlay extends Screen {
         Optional<AchievementManager.AchievementToast> polled;
         while ((polled = am.pollToast()).isPresent()) {
             AchievementManager.AchievementDef def = polled.get().achievement();
-            pendingToasts.addLast(new ToastPayload(
-                    def.title(),
-                    def.description() != null ? def.description() : ""
-            ));
+            pushToast(def.title(), def.description());
         }
     }
 
