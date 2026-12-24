@@ -1067,7 +1067,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
         }
 
-        quickMenuScreen.setVisible(showDialogue);
+        quickMenuScreen.setVisible(showDialogue
+                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true));
         if (status == ScriptRuntime.Status.WAITING_MENU) {
             choiceMenuScreen.setVisible(true);
             choiceMenuScreen.syncFromRuntime(false);

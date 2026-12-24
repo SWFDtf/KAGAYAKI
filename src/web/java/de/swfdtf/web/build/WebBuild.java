@@ -1,9 +1,12 @@
 package de.swfdtf.web.build;
 
+import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.platform.PrecacheManifest;
 import de.swfdtf.tools.WasmSizeProfiler;
+import de.swfdtf.tools.WebManifestGenerator;
 import de.swfdtf.web.harness.WebPages;
 import de.swfdtf.web.keep.KeepReflectionPolicy;
 
@@ -41,12 +44,14 @@ public final class WebBuild {
     /**
      * Baut die Browser-Anwendung.
      *
-     * @param args {@code [0]} Ausgabeordner, {@code [1]} Projektordner der demo-vn, optional {@code [2]} {@code js}
-     *             für JavaScript statt WASM-GC (iOS)
+     * @param args {@code [0]} Ausgabeordner, {@code [1]} Projektordner der demo-vn, optional {@code [2]} Modus:
+     *             ohne Angabe WASM-GC als installierbare Web-App (Manifest, Icons, Service Worker);
+     *             {@code wasm} WASM-GC als reine Hülle (Android); {@code js} JavaScript (iOS, Android)
      * @throws IOException bei Dateifehlern
      */
     public static void main(String[] args) throws IOException {
-        boolean javaScript = args.length > 2 && args[2].equals("js");
+        String mode = args.length > 2 ? args[2] : "web";
+        boolean javaScript = mode.equals("js");
         Path out = Path.of(args[0], "demo-vn");
         Path work = Path.of(args[0], "demo-vn-work");
         delete(out);
@@ -76,6 +81,43 @@ public final class WebBuild {
             WebPages.writeIndex(out, "demo-vn", "Schneewittchen");
         }
         publishInput(out);
+        if (mode.equals("web")) {
+            publishWebApp(Path.of(args[1]), out);
+        }
+    }
+
+    /**
+     * Macht den Web-Build installierbar: Manifest und Icons, iOS-Meta-Tags und der Service Worker. Der
+     * Precache-Katalog kommt zuletzt, damit er alle ausgelieferten Dateien kennt (Versionswechsel bei neuem Build).
+     */
+    private static void publishWebApp(Path project, Path out) throws IOException {
+        ProjectDescriptor descriptor = ProjectDescriptor.load(project);
+        WebManifestGenerator.generate(descriptor, project, out);
+        try (InputStream script = WebBuild.class.getResourceAsStream("/de/swfdtf/web/pwa/pwa.js")) {
+            Files.copy(Objects.requireNonNull(script, "pwa.js"), out.resolve("pwa.js"));
+        }
+        String head = """
+                <link rel="manifest" href="manifest.webmanifest">
+                <link rel="apple-touch-icon" href="%s">
+                <meta name="theme-color" content="%s">
+                <meta name="apple-mobile-web-app-capable" content="yes">
+                <meta name="apple-mobile-web-app-title" content="%s">
+                """.formatted(WebManifestGenerator.APPLE_ICON, WebManifestGenerator.themeColor(descriptor),
+                escapeHtml(descriptor.getTitle()));
+        // pwa.js vor dem WASM-Start: die Spiellaufzeit wartet auf window.kagayakiReady (Vorladen der Textdateien).
+        Path index = out.resolve("index.html");
+        Files.writeString(index, Files.readString(index, StandardCharsets.UTF_8)
+                .replace("</head>", head + "</head>")
+                .replace("<script src=\"demo-vn.wasm-runtime.js\"></script>",
+                        "<script src=\"pwa.js\"></script>\n<script src=\"demo-vn.wasm-runtime.js\"></script>")
+                .replace("teavm.exports.main([]);",
+                        "window.kagayakiReady.then(function () { teavm.exports.main([]); });"),
+                StandardCharsets.UTF_8);
+        PrecacheManifest.scan(out).writeTo(out);
+    }
+
+    private static String escapeHtml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private static Set<String> scriptTypes(Path classes) throws IOException {

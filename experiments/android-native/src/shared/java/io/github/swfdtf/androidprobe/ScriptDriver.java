@@ -59,7 +59,14 @@ public final class ScriptDriver {
 
     /** {@return die aktuelle Zeile fuer Bildschirm und Protokoll} */
     public String line() {
-        ScriptRuntime runtime = session.getRuntime();
+        return line(session.getRuntime());
+    }
+
+    /**
+     * @param runtime Laufzeit
+     * @return die aktuelle Zeile fuer das Protokoll
+     */
+    public static String line(ScriptRuntime runtime) {
         return switch (runtime.getStatus()) {
             case WAITING_DIALOGUE -> {
                 ScriptRuntime.DialoguePrompt d = runtime.getActiveDialogue();
@@ -80,6 +87,14 @@ public final class ScriptDriver {
 
     /** {@return alle Zustandsvariablen als JSON, sortiert, zum Vergleich vor und nach dem Laden} */
     public List<String> state() {
+        return state(session);
+    }
+
+    /**
+     * @param session Sitzung
+     * @return alle Zustandsvariablen als JSON, sortiert
+     */
+    public static List<String> state(ScriptSession session) {
         StateStore store = session.getStateStore();
         return store.keys().stream().sorted()
                 .map(key -> key + "=" + SaveValueCodec.encode(store.get(key)))
@@ -88,6 +103,13 @@ public final class ScriptDriver {
 
     /** Ein Tipp: weiter, erste waehlbare Menueoption, Vorgabe-Eingabe oder Pause ueberspringen. */
     public void step() {
+        step(session);
+    }
+
+    /**
+     * @param session Sitzung, die einen Schritt weiter soll
+     */
+    public static void step(ScriptSession session) {
         ScriptRuntime runtime = session.getRuntime();
         switch (runtime.getStatus()) {
             case WAITING_MENU -> session.choose(runtime.getActiveMenu().options().stream()

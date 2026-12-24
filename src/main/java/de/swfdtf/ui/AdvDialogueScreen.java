@@ -35,6 +35,9 @@ public class AdvDialogueScreen extends Screen {
     /** Canonical screen registry name. */
     public static final String SCREEN_NAME = "adv_dialogue";
 
+    /** vJava-Variable für die Zweitleiste im Dialogkasten; {@code $ textbox_quick_menu = true} zeigt sie. */
+    public static final String TEXTBOX_QUICK_MENU_VARIABLE = "textbox_quick_menu";
+
     /** Logical X coordinate of the bottom ADV dialogue box. */
     public static final float PANEL_X = 140.0f;
 
@@ -205,6 +208,8 @@ public class AdvDialogueScreen extends Screen {
         this.quickMenuRow.addChild(qSaveBtn);
         this.quickMenuRow.addChild(qLoadBtn);
         this.quickMenuRow.addChild(prefsBtn);
+        // Die untere Leiste (QuickMenuScreen) zeigt dieselben Funktionen; im Kasten nur auf Wunsch.
+        this.quickMenuRow.setVisible(false);
 
         placePanel(PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
 
@@ -678,6 +683,7 @@ public class AdvDialogueScreen extends Screen {
      * @param force {@code true} to force refresh even if the active prompt reference is unchanged
      */
     public void syncFromRuntime(boolean force) {
+        quickMenuRow.setVisible(session.getStateStore().getBoolean(TEXTBOX_QUICK_MENU_VARIABLE, false));
         ScriptRuntime runtime = session.getRuntime();
         ScriptRuntime.DialoguePrompt prompt = runtime.getActiveDialogue();
         PreferencesState prefs = session.getPreferencesState();

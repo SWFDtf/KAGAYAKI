@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## Dialog-Schnellleisten
+
+- Nur die größere untere Leiste ist von Haus aus sichtbar (`$ quick_menu = false` blendet sie aus).
+- Die Leiste im Dialogkasten ist aus (`$ textbox_quick_menu = true` zeigt sie).
+
 ## [1.3.0] Mobil
 
 - Android- und iOS-Apps aus einem vJava-Projekt (`buildAndroid`, `buildIos`, WebView-Hülle).

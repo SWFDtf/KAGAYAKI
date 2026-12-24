@@ -1,12 +1,270 @@
-// Probebau: native Android-App mit unveraenderter Engine (ohne LWJGL). Kein Teil des Hauptbuilds.
-// Vorher im Repo-Stamm `gradlew jar`, dann `gradlew -p experiments/android-native assembleDebug`.
+// Native Android-App mit unveraenderter Engine (ohne LWJGL). Kein Teil des Hauptbuilds; gebaut wird ueber
+// `gradlew buildAndroidNative -PmobileProject=<vJava-Ordner>` (gradle/android-native.gradle), das die
+// Eigenschaften kgRepo, kgProject, kgEngine, kgWrapper und kgBuild uebergibt.
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
 plugins {
     id 'com.android.application' version '9.5.3'
 }
 
-def repo = file('../..')
-def engineJar = new File(repo, 'build/libs/KAGAYAKI-1.0.0.jar')
-def demo = new File(repo, 'demo/project')
+// Lenkt Aufrufe von Methoden, die Android erst nach Version 10 hat, auf die Klasse Compat der App um.
+abstract class CompatFactory implements AsmClassVisitorFactory<InstrumentationParameters.None> {
+    @Override
+    boolean isInstrumentable(ClassData data) {
+        return data.className.startsWith('de.swfdtf.')
+    }
+
+    @Override
+    ClassVisitor createClassVisitor(ClassContext context, ClassVisitor next) {
+        return new CompatClassVisitor(next, context.currentClassData.className)
+    }
+}
+
+class CompatClassVisitor extends ClassVisitor {
+    private static final String COMPAT = 'io/github/swfdtf/androidprobe/Compat'
+    private final String className
+
+    CompatClassVisitor(ClassVisitor next, String className) {
+        super(Opcodes.ASM9, next)
+        this.className = className
+    }
+
+    @Override
+    MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+        MethodVisitor out = super.visitMethod(access, name, descriptor, signature, exceptions)
+        // Android kennt StackWalker nicht: die Leck-Diagnose liefert dort keinen Aufrufstapel.
+        if (className == 'de.swfdtf.core.NativeResourceLeakDetector') {
+            if (name == 'captureStackTrace') {
+                out.visitCode()
+                out.visitMethodInsn(Opcodes.INVOKESTATIC, 'java/util/Collections', 'emptyList', '()Ljava/util/List;',
+                        false)
+                out.visitInsn(Opcodes.ARETURN)
+                out.visitMaxs(1, 0)
+                out.visitEnd()
+                return null
+            }
+            if (name == '<clinit>') {
+                return new CompatMethodVisitor(new NoStackWalker(out))
+            }
+        }
+        // Ton je Speicherplatz: Compat bekommt Platz und Richtung, sobald die Sitzung gespeichert oder geladen hat.
+        if (className == 'de.swfdtf.parser.ScriptSession') {
+            if (name == 'saveToSlot' && descriptor.startsWith('(Ljava/lang/String;Ljava/lang/String;')) {
+                return new CompatMethodVisitor(new SlotHook(out, 1, null, true))
+            }
+            if (name == 'quickSave') {
+                return new CompatMethodVisitor(new SlotHook(out, -1, 'quick', true))
+            }
+            if (name == 'loadFromSlot') {
+                return new CompatMethodVisitor(new SlotHook(out, 1, null, false))
+            }
+        }
+        // setScene setzt den Hintergrund auf Buehnengroesse, setTexture ueberschreibt das (Fehler auch am Desktop).
+        if (className == 'de.swfdtf.graphics.SceneController' && name == 'setScene') {
+            return new CompatMethodVisitor(new FullStage(out))
+        }
+        // Der Musikraum spielt direkt ueber die AudioEngine, die auf Android stumm ist.
+        if (className == 'de.swfdtf.ui.MusicRoomScreen') {
+            if (name == 'playTrack') {
+                return new CompatMethodVisitor(new MusicHook(out, true))
+            }
+            if (name == 'stopPlayback') {
+                return new CompatMethodVisitor(new MusicHook(out, false))
+            }
+        }
+        // TextInput und VpGrid geben ihren Clip ohne Pipeline zurueck; das schneidet alles Folgende weg (Fehler auch am Desktop).
+        if ((className == 'de.swfdtf.ui.TextInput' || className == 'de.swfdtf.ui.VpGrid') && descriptor.startsWith('(Lde/swfdtf/graphics/RenderPipeline2D;')) {
+            return new CompatMethodVisitor(new PopWithPipeline(out))
+        }
+        return new CompatMethodVisitor(out)
+    }
+}
+
+class FullStage extends MethodVisitor {
+    private static final String NODE = 'de/swfdtf/graphics/SpriteNode'
+
+    FullStage(MethodVisitor next) {
+        super(Opcodes.ASM9, next)
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        if (owner == NODE && name == 'setTexture') {
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', 'fill',
+                    "(L$NODE;)L$NODE;", false)
+        }
+    }
+}
+
+class MusicHook extends MethodVisitor {
+    private final boolean play
+
+    MusicHook(MethodVisitor next, boolean play) {
+        super(Opcodes.ASM9, next)
+        this.play = play
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        // Direkt nach dem Aufruf der AudioEngine: dann sind die Pruefungen der Methode schon bestanden.
+        if (owner == 'de/swfdtf/audio/AudioEngine' && name == (play ? 'play' : 'stop')) {
+            if (play) {
+                super.visitVarInsn(Opcodes.ALOAD, 1)
+            } else {
+                super.visitInsn(Opcodes.ACONST_NULL)
+            }
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', 'music',
+                    '(Ljava/lang/String;)V', false)
+        }
+    }
+
+    @Override
+    void visitMaxs(int maxStack, int maxLocals) {
+        super.visitMaxs(maxStack + 1, maxLocals)
+    }
+}
+
+class PopWithPipeline extends MethodVisitor {
+    PopWithPipeline(MethodVisitor next) {
+        super(Opcodes.ASM9, next)
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        if (name == 'popScissor' && descriptor == '(Lde/swfdtf/ui/UiRenderSupport$ScissorState;)V') {
+            super.visitVarInsn(Opcodes.ALOAD, 1)
+            super.visitInsn(Opcodes.SWAP)
+            descriptor = '(Lde/swfdtf/graphics/RenderPipeline2D;' + descriptor.substring(1)
+        }
+        super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+    }
+
+    @Override
+    void visitMaxs(int maxStack, int maxLocals) {
+        super.visitMaxs(maxStack + 1, maxLocals)
+    }
+}
+
+class NoStackWalker extends MethodVisitor {
+    NoStackWalker(MethodVisitor next) {
+        super(Opcodes.ASM9, next)
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        if (owner == 'java/lang/StackWalker') {
+            super.visitInsn(Opcodes.ACONST_NULL)
+        } else {
+            super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        }
+    }
+}
+
+class SlotHook extends MethodVisitor {
+    private final int local
+    private final String constant
+    private final boolean saved
+
+    SlotHook(MethodVisitor next, int local, String constant, boolean saved) {
+        super(Opcodes.ASM9, next)
+        this.local = local
+        this.constant = constant
+        this.saved = saved
+    }
+
+    @Override
+    void visitInsn(int opcode) {
+        if (opcode == Opcodes.RETURN) {
+            if (constant == null) {
+                super.visitVarInsn(Opcodes.ALOAD, local)
+            } else {
+                super.visitLdcInsn(constant)
+            }
+            super.visitInsn(saved ? Opcodes.ICONST_1 : Opcodes.ICONST_0)
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'io/github/swfdtf/androidprobe/Compat', 'slot',
+                    '(Ljava/lang/String;Z)V', false)
+        }
+        super.visitInsn(opcode)
+    }
+
+    @Override
+    void visitMaxs(int maxStack, int maxLocals) {
+        super.visitMaxs(maxStack + 2, maxLocals)
+    }
+}
+
+class CompatMethodVisitor extends MethodVisitor {
+    private static final String COMPAT = 'io/github/swfdtf/androidprobe/Compat'
+    // Methode samt Deskriptor -> Typ, als den Compat den Empfaenger annimmt.
+    private static final Map<String, String> VIRTUAL = [
+        'java/util/stream/Stream.toList()Ljava/util/List;': 'java/util/stream/Stream',
+        'java/lang/String.lines()Ljava/util/stream/Stream;': 'java/lang/String',
+        'java/lang/String.formatted([Ljava/lang/Object;)Ljava/lang/String;': 'java/lang/String',
+        'java/lang/StringBuilder.isEmpty()Z': 'java/lang/StringBuilder',
+        'java/util/regex/Matcher.appendReplacement(Ljava/lang/StringBuilder;Ljava/lang/String;)Ljava/util/regex/Matcher;':
+                'java/util/regex/Matcher',
+        'java/util/regex/Matcher.appendTail(Ljava/lang/StringBuilder;)Ljava/lang/StringBuilder;':
+                'java/util/regex/Matcher',
+        'java/io/ByteArrayOutputStream.writeBytes([B)V': 'java/io/ByteArrayOutputStream',
+        'java/io/ByteArrayOutputStream.toString(Ljava/nio/charset/Charset;)Ljava/lang/String;':
+                'java/io/ByteArrayOutputStream',
+        'java/nio/ByteBuffer.get(I[B)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
+        'java/nio/ByteBuffer.get(I[BII)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
+        'java/nio/ByteBuffer.put(I[B)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
+        'java/nio/ByteBuffer.put(I[BII)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
+    ]
+    private static final Set<String> STREAM_METHODS = [
+        'readAllBytes()[B', 'readNBytes(I)[B', 'transferTo(Ljava/io/OutputStream;)J'] as Set
+
+    CompatMethodVisitor(MethodVisitor next) {
+        super(Opcodes.ASM9, next)
+    }
+
+    @Override
+    void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean isInterface) {
+        String method = name + descriptor
+        String receiver = VIRTUAL.get(owner + '.' + method)
+        if (receiver == null && owner.endsWith('InputStream') && STREAM_METHODS.contains(method)) {
+            receiver = 'java/io/InputStream'
+        }
+        if (owner == 'java/lang/Class' && (method == 'isRecord()Z'
+                || method == 'getRecordComponents()[Ljava/lang/reflect/RecordComponent;') && name == 'isRecord') {
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, COMPAT, name, '(Ljava/lang/Class;)Z', false)
+        } else if (receiver != null && opcode != Opcodes.INVOKESTATIC && opcode != Opcodes.INVOKESPECIAL) {
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, COMPAT, name, '(L' + receiver + ';' + descriptor.substring(1),
+                    false)
+        } else if (owner == 'java/nio/file/Path' && name == 'of') {
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, 'java/nio/file/Paths', 'get', descriptor, false)
+        } else if (owner == 'java/lang/Thread' && name == 'onSpinWait') {
+            super.visitMethodInsn(Opcodes.INVOKESTATIC, COMPAT, name, descriptor, false)
+        } else {
+            super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+        }
+    }
+}
+
+['kgProject', 'kgEngine', 'kgWrapper', 'kgBuild'].each {
+    if (!project.hasProperty(it)) {
+        throw new GradleException('Bitte ueber den Repo-Stamm bauen: ./gradlew buildAndroidNative')
+    }
+}
+layout.buildDirectory = file(kgBuild)
+
+def engineJar = file(kgEngine)
+def gameDir = file(kgProject)
+def wrapper = file(kgWrapper)
+def app = new Properties()
+new File(wrapper, 'app.properties').withInputStream { app.load(it) }
 def gen = layout.buildDirectory.dir('gen').get().asFile
 def engineLibs = ['com.google.code.gson:gson:2.11.0', 'org.joml:joml:1.10.8']
 
@@ -21,10 +279,10 @@ dependencies {
     desktop files(engineJar)
     engineLibs.each { desktop it }
     // Nur fuer die JVM-Vorstufe: deren Verifier braucht die LWJGL-Typen; in die App kommt LWJGL nicht.
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-stb'].each { desktop "org.lwjgl:$it:3.3.6" }
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-stb', 'lwjgl-opengl'].each { desktop "org.lwjgl:$it:3.3.6" }
 }
 
-// Desktop-Vorstufe: kompiliert die @->{}<<-Bloecke auf dem JDK und schreibt die Referenz-Dialogfolge.
+// Desktop-Vorstufe: kompiliert die @->{}<<-Bloecke auf dem JDK und packt das Projekt in die Assets.
 def toolClasses = layout.buildDirectory.dir('toolClasses')
 def compileTools = tasks.register('compileTools', JavaCompile) {
     source = files('src/tools/java', 'src/shared/java').asFileTree
@@ -36,23 +294,35 @@ def precompile = tasks.register('precompile', JavaExec) {
     dependsOn compileTools
     classpath = files(toolClasses) + configurations.desktop
     mainClass = 'io.github.swfdtf.androidprobe.Precompile'
-    args demo.absolutePath, gen.absolutePath, engineJar.absolutePath
-    inputs.dir demo
+    args gameDir.absolutePath, gen.absolutePath, engineJar.absolutePath
+    // Die Desktop-Referenzfolge nur auf Wunsch: sie spielt das ganze Skript durch.
+    if (!project.hasProperty('kgReference')) {
+        args 'noreference'
+    }
+    inputs.dir gameDir
     inputs.file engineJar
+    inputs.property 'reference', project.hasProperty('kgReference')
     outputs.dir gen
 }
 tasks.named('preBuild') { dependsOn precompile }
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.instrumentation.transformClassesWith(CompatFactory, InstrumentationScope.ALL) {}
+        variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+    }
+}
 
 android {
     namespace = 'io.github.swfdtf.androidprobe'
     compileSdk = 36
     buildToolsVersion = '36.0.0'
     defaultConfig {
-        applicationId = 'io.github.swfdtf.androidprobe'
+        applicationId = app.applicationId
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = '0.1'
+        versionCode = app.versionCode as int
+        versionName = app.versionName
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -60,6 +330,8 @@ android {
     }
     sourceSets {
         main {
+            manifest.srcFile new File(wrapper, 'AndroidManifest.xml')
+            res.directories.add(new File(wrapper, 'res').path)
             java.directories.add('src/shared/java')
             assets.directories.add("$gen/assets")
         }

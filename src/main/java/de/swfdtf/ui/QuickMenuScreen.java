@@ -17,6 +17,11 @@ public class QuickMenuScreen extends Screen {
     /** Canonical screen registry name. */
     public static final String SCREEN_NAME = "quick_menu";
 
+    /** vJava-Variable der unteren Leiste; {@code $ quick_menu = false} blendet sie aus. */
+    public static final String VISIBLE_VARIABLE = "quick_menu";
+
+    private static final float BUTTON_HEIGHT = 48.0f;
+
     /** Z-order immediately above dialogue screens ({@code 210}). */
     public static final int Z_ORDER = SceneLayer.Z_SCREENS + 10;
 
@@ -46,7 +51,7 @@ public class QuickMenuScreen extends Screen {
         this.screenManager = screenManager;
 
         Fixed root = new Fixed();
-        root.setPadding(16.0f, 8.0f);
+        root.setPadding(16.0f, 0.0f);
 
         this.barBox = new FlexBox();
         this.barBox.getStyle()
@@ -57,12 +62,13 @@ public class QuickMenuScreen extends Screen {
                 .setBorderColorHex(ThemePalette.BORDER)
                 .setBorderThickness(1.0f)
                 .setCornerRadius(8.0f)
-                .setPadding(12.0f, 6.0f);
+                .setPadding(12.0f, 4.0f);
 
         this.backButton = createHudButton("Back", () -> session.rollback());
         this.historyButton = createHudButton("History", () -> openScreen(HistoryLogScreen.SCREEN_NAME));
         this.skipButton = createHudButton("Skip", this::toggleSkip);
-        this.skipChoiceButton = UiMediaSupport.createActionButton("Skip Choice", 118.0f, 32.0f, this::skipToChoice);
+        this.skipChoiceButton = UiMediaSupport.createActionButton("Skip Choice", 140.0f, BUTTON_HEIGHT,
+                this::skipToChoice);
         this.autoButton = createHudButton("Auto", this::toggleAuto);
         this.saveButton = createHudButton("Save", this::openSaveScreen);
         this.quickSaveButton = createHudButton("Q.Save", this::quickSave);
@@ -88,7 +94,7 @@ public class QuickMenuScreen extends Screen {
     }
 
     private static TextButton createHudButton(String label, Runnable action) {
-        return UiMediaSupport.createActionButton(label, 98.0f, 32.0f, action);
+        return UiMediaSupport.createActionButton(label, 120.0f, BUTTON_HEIGHT, action);
     }
 
     @Override

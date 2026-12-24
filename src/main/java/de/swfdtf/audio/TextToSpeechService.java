@@ -64,9 +64,19 @@ public final class TextToSpeechService implements AutoCloseable {
     public TextToSpeechService(EngineLogger logger, boolean osCommandExecutionEnabled) {
         this.logger = Objects.requireNonNull(logger, "logger must not be null");
         this.osCommandExecutionEnabled = osCommandExecutionEnabled;
-        this.workerThread = Thread.ofVirtual()
-                .name("kagayaki-tts-worker")
-                .start(this::workerLoop);
+        this.workerThread = startWorker();
+    }
+
+    private Thread startWorker() {
+        try {
+            return Thread.ofVirtual().name("kagayaki-tts-worker").start(this::workerLoop);
+        } catch (NoSuchMethodError e) {
+            // Android (ART) kennt keine virtuellen Threads.
+            Thread thread = new Thread(this::workerLoop, "kagayaki-tts-worker");
+            thread.setDaemon(true);
+            thread.start();
+            return thread;
+        }
     }
 
     /**

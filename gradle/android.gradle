@@ -16,9 +16,8 @@ tasks.register('webBuildAndroid', JavaExec) {
     classpath = sourceSets.web.runtimeClasspath
     mainClass = 'de.swfdtf.web.build.WebBuild'
     args layout.buildDirectory.dir('web-android').get().asFile.absolutePath, mobileProjectDir
-    if (!project.hasProperty('androidWasm')) {
-        args 'js'
-    }
+    // Hülle: ohne Manifest und Service Worker (WebBuild-Modus "wasm" bzw. "js").
+    args(project.hasProperty('androidWasm') ? 'wasm' : 'js')
 }
 
 // Der Generator schreibt das Projekt; danach kommt der Gradle-Wrapper des Hauptprojekts dazu, damit es

@@ -350,6 +350,12 @@ public final class DemoVnMain {
     }
 
     private static String fetch(String url) {
+        // Web-App: index.html lädt die Textdateien vorab (pwa.js), weil Chromium synchrone Anfragen nicht über den
+        // Service Worker leitet; ohne Vorladen (Hüllen) bleibt es beim synchronen Abruf.
+        String preloaded = preloaded(url);
+        if (preloaded != null) {
+            return preloaded;
+        }
         XMLHttpRequest request = new XMLHttpRequest();
         request.open("GET", url, false);
         request.send();
@@ -404,6 +410,11 @@ public final class DemoVnMain {
 
     @JSBody(params = "message", script = "console.warn(message);")
     private static native void warn(String message);
+
+    @JSBody(params = "url", script = """
+            const p = window.kagayakiPreload;
+            return p && p[url] !== undefined ? p[url] : null;""")
+    private static native String preloaded(String url);
 
     private static ResourceProvider loadScripts() {
         Map<String, byte[]> files = new HashMap<>();

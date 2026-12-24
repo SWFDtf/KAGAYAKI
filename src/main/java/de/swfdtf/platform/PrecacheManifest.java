@@ -130,6 +130,11 @@ public final class PrecacheManifest {
     /**
      * Erzeugt den Service-Worker-Quelltext, der alle Einträge vorab cached.
      *
+     * <p>Installation holt jede Datei frisch vom Server ({@code cache: 'reload'}), damit kein veralteter HTTP-Cache
+     * in den neuen Cache gelangt. Navigationen erhalten die gecachte {@code index.html}; Anfragen mit
+     * {@code Range}-Header gehen unverändert ans Netz. Ein neuer Stand wird erst aktiv, wenn alle Fenster des
+     * alten Stands geschlossen sind (kein {@code skipWaiting}, damit laufende Partien nicht umschalten).</p>
+     *
      * @return JavaScript
      */
     public String serviceWorkerScript() {
@@ -137,12 +142,16 @@ public final class PrecacheManifest {
         List<String> urls = entries.stream().map(Entry::url).toList();
         return "const CACHE = 'kagayaki-" + version + "';\n"
                 + "const URLS = " + gson.toJson(urls) + ";\n"
-                + "self.addEventListener('install', e => e.waitUntil("
-                + "caches.open(CACHE).then(c => c.addAll(URLS))));\n"
+                + "self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all("
+                + "URLS.map(u => c.add(new Request(u, { cache: 'reload' })))))));\n"
                 + "self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all("
                 + "keys.filter(k => k !== CACHE).map(k => caches.delete(k))))));\n"
-                + "self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || "
-                + "fetch(e.request).catch(() => caches.match('index.html')))));\n";
+                + "self.addEventListener('fetch', e => {\n"
+                + "  const req = e.request;\n"
+                + "  if (req.method !== 'GET' || req.headers.has('range')) { return; }\n"
+                + "  const key = req.mode === 'navigate' ? 'index.html' : req;\n"
+                + "  e.respondWith(caches.match(key).then(r => r || fetch(req)));\n"
+                + "});\n";
     }
 
     /**

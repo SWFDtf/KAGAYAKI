@@ -74,6 +74,12 @@ public final class WebTestServer implements AutoCloseable {
         if (name.endsWith(".json")) {
             return "application/json; charset=utf-8";
         }
+        if (name.endsWith(".webmanifest")) {
+            return "application/manifest+json; charset=utf-8";
+        }
+        if (name.endsWith(".png")) {
+            return "image/png";
+        }
         return "text/plain; charset=utf-8";
     }
 
