@@ -1,6 +1,5 @@
 package de.swfdtf.testutil;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -10,6 +9,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import javax.imageio.ImageIO;
 
 /**
  * Erzeugt gültige glTF-2.0-Binärdateien (GLB) ohne Fremdbibliothek. Die Geometrie ist ein Würfel mit Kantenlänge 1
