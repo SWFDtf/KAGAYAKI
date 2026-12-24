@@ -2495,6 +2495,11 @@ public final class ScriptRuntime {
         boolean walking = together ? status != Status.WAITING_MENU && status != Status.WAITING_INPUT
                 : status == Status.EXPLORING;
         String target = interpreter3d.simulate(seconds, walking);
+        // Fuer Hinweise in Screens: welches Objekt E gerade ausloesen wuerde.
+        String near = interpreter3d.simulation().target();
+        if (!near.equals(stateStore.getString("world3d_target", ""))) {
+            stateStore.set("world3d_target", near);
+        }
         if (target == null) {
             return false;
         }

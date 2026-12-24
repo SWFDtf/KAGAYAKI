@@ -1080,7 +1080,23 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
     }
 
+    /** Der Screen aus {@code config: overlay_screen} steht, solange gespielt wird, auch nach dem Laden. */
+    private void syncProjectOverlay() {
+        Object name = session.getRuntime().getProjectAst().configValues().get("overlay_screen");
+        Screen overlay = name != null ? screenManager.getScreen(name.toString()) : null;
+        if (overlay == null) {
+            return;
+        }
+        boolean playing = !mainMenuScreen.isVisible() && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
+        if (playing && !overlay.isVisible()) {
+            screenManager.showScreen(overlay);
+        } else if (!playing && overlay.isVisible()) {
+            screenManager.hideScreenImmediate(overlay.getName());
+        }
+    }
+
     private void syncDialogueAndOverlayScreens() {
+        syncProjectOverlay();
         if (mainMenuScreen.isVisible()) {
             advScreen.setVisible(false);
             nvlScreen.setVisible(false);
@@ -1220,6 +1236,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         remapper.registerDefault("Right", GLFW.GLFW_KEY_D);
         remapper.registerDefault("Jump", GLFW.GLFW_KEY_UP);
         remapper.registerDefault("Interact", GLFW.GLFW_KEY_E);
+        remapper.registerDefault("Camera", GLFW.GLFW_KEY_T);
         return remapper;
     }
 

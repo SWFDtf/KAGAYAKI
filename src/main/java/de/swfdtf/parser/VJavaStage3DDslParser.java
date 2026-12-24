@@ -275,6 +275,11 @@ final class VJavaStage3DDslParser {
                     float[] v = numbers(token, key, values, 2);
                     size = new float[] {v[0], 0, v[1]};
                 }
+                case "billboard" -> {
+                    shape(token, Object3D.Shape.BILLBOARD);
+                    float[] v = numbers(token, key, values, 2);
+                    size = new float[] {v[0], v[1], v[0]};
+                }
                 case "texture" -> texture = single(token, values);
                 case "color" -> color = literalColor(token, single(token, values));
                 case "repeat" -> repeat = numbers(token, key, values, 1)[0];

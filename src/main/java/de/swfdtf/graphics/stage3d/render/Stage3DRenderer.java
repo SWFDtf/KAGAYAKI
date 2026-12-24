@@ -235,14 +235,17 @@ public final class Stage3DRenderer {
                 continue;
             }
             Vector3f rotation = instance.rotation();
+            boolean billboard = object.shape() == Object3D.Shape.BILLBOARD;
+            double facing = billboard ? Math.toDegrees(Math.atan2(stage.cameraPosition().x - instance.position().x,
+                    stage.cameraPosition().z - instance.position().z)) : rotation.y;
             Matrix4f world = new Matrix4f().translate(instance.position())
-                    .rotateY((float) Math.toRadians(rotation.y))
+                    .rotateY((float) Math.toRadians(facing))
                     .rotateX((float) Math.toRadians(rotation.x))
                     .rotateZ((float) Math.toRadians(rotation.z))
                     .scale(scale);
             float[] tint = linear(instance.colorHex().isEmpty() ? object.colorHex() : instance.colorHex());
             float repeat = object.textureRepeat() > 0 ? object.textureRepeat() : 1;
-            int override = resources.texture(object.texture(), true);
+            int override = resources.texture(object.texture(), !billboard);
             if (object.shape() == Object3D.Shape.MESH) {
                 collectModel(instance, object, world, tint, repeat, override, draws);
             } else {
@@ -250,7 +253,8 @@ public final class Stage3DRenderer {
                         object.sizeZ());
                 // UVs der Grundformen sind Meter; die Skalierung vergroessert die Flaeche, nicht die Kacheln.
                 draws.add(new Draw(mesh, world, null, mesh.min(), mesh.max(), override, tint,
-                        repeat * Math.abs(scale), 0.5f, object.shape() != Object3D.Shape.PLANE && scale > 0,
+                        billboard ? 1 : repeat * Math.abs(scale), 0.5f,
+                        !billboard && object.shape() != Object3D.Shape.PLANE && scale > 0,
                         scale < 0 ? -1 : 1));
             }
         }

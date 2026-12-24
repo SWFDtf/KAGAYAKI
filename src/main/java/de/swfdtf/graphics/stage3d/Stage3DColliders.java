@@ -208,7 +208,8 @@ final class Stage3DColliders {
         boolean plane = object.shape() == Object3D.Shape.PLANE;
         float y0 = plane ? p.y - PLANE_THICKNESS : p.y;
         float y1 = plane ? p.y : p.y + object.sizeY() * scale;
-        boolean circular = object.shape() == Object3D.Shape.CYLINDER || object.shape() == Object3D.Shape.SPHERE;
+        boolean circular = object.shape() == Object3D.Shape.CYLINDER || object.shape() == Object3D.Shape.SPHERE
+                || object.shape() == Object3D.Shape.BILLBOARD;
         shape.box(p.x, p.z, y0, y1, hx, circular ? hx : hz, yaw);
         shape.round = circular && !object.dynamic();
         return shape;

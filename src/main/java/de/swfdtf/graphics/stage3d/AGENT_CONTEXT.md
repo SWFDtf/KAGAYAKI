@@ -55,3 +55,12 @@ public void restore(Stage3DSnapshot.World world)
 
 Gezeichnet wird in `graphics/stage3d/render`; dieses Paket bleibt ein Blatt ausserhalb des Paketzyklus.
 `Gl3.saveState()` merkt Ziel, Ausschnitt, Faehigkeiten, Blend, Tiefe, Programm, Netz und Textureinheiten 0/1.
+
+### Ergaenzungen fuer die 3D-Demo
+```java
+public float[] Stage3D.screenTop(String id, float width, float height)
+public String Stage3DSimulation.target()
+public void Stage3DSimulation.toggleCamera()
+Object3D.Shape.BILLBOARD
+Stage3DInput(forward, right, up, lookYaw, lookPitch, interact, pointers, viewWidth, viewHeight, sprint, jump)
+```

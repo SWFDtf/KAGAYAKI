@@ -15,9 +15,11 @@ import java.util.List;
  * @param pointers   Zeigerereignisse dieses Bildes (Maus zaehlt als Zeiger 0)
  * @param viewWidth  Breite der Flaeche, auf die sich die Zeiger beziehen
  * @param viewHeight Hoehe dieser Flaeche
+ * @param sprint     Sprinten gehalten
+ * @param jump       Springen gedrueckt (Flanke)
  */
 public record Stage3DInput(float forward, float right, float up, float lookYaw, float lookPitch, boolean interact,
-                           List<Pointer> pointers, float viewWidth, float viewHeight) {
+                           List<Pointer> pointers, float viewWidth, float viewHeight, boolean sprint, boolean jump) {
 
     /** Art eines Zeigerereignisses. */
     public enum Phase {
@@ -42,6 +44,24 @@ public record Stage3DInput(float forward, float right, float up, float lookYaw, 
 
     /** Keine Eingabe. */
     public static final Stage3DInput NONE = new Stage3DInput(0, 0, 0, 0, 0, false, List.of(), 1, 1);
+
+    /**
+     * Eingabe ohne Sprinten und Springen.
+     *
+     * @param forward    vorwaerts
+     * @param right      rechts
+     * @param up         Flughoehe
+     * @param lookYaw    Blickdrehung
+     * @param lookPitch  Blickneigung
+     * @param interact   Interagieren
+     * @param pointers   Zeiger
+     * @param viewWidth  Breite
+     * @param viewHeight Hoehe
+     */
+    public Stage3DInput(float forward, float right, float up, float lookYaw, float lookPitch, boolean interact,
+                        List<Pointer> pointers, float viewWidth, float viewHeight) {
+        this(forward, right, up, lookYaw, lookPitch, interact, pointers, viewWidth, viewHeight, false, false);
+    }
 
     /** Kopiert die Zeiger. */
     public Stage3DInput {

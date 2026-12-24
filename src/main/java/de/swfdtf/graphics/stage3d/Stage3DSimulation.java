@@ -29,6 +29,9 @@ public final class Stage3DSimulation {
     private static final float EYE = 1.65f;
     private static final float PIVOT = 1.5f;
     private static final float REACH = 2;
+    /** Absprung fuer gut 1 m Hoehe. */
+    private static final float JUMP_SPEED = (float) Math.sqrt(2 * Stage3DPhysics.GRAVITY);
+    private static final float SPRINT = 1.7f;
     private static final int MAX_STEPS = 8;
     private static final float FALL_LIMIT = -30;
     private static final float MAX_PITCH = 80;
@@ -65,6 +68,8 @@ public final class Stage3DSimulation {
     private int stuck;
     private double clock;
     private float speedOverride;
+    private boolean sprinting;
+    private boolean jumpQueued;
     /** id des Modells, das den Raum bildet ({@code scene3d} mit Modell); es zaehlt immer nach Dreiecken. */
     private String room = "";
     private boolean debug;
@@ -140,10 +145,12 @@ public final class Stage3DSimulation {
     /**
      * Beginnt das Erkunden; die Blickrichtung kommt von der aktuellen Kamera.
      *
-     * @param mode {@code first}, {@code third} oder leer fuer die Projekteinstellung
+     * @param mode {@code first}, {@code third} oder leer: die zuletzt gewaehlte, sonst die Projekteinstellung
      */
     public void explore(String mode) {
-        camera = mode;
+        if (!mode.isEmpty()) {
+            camera = mode;
+        }
         if (!exploring) {
             exploring = true;
             yaw = stage.cameraYaw();
@@ -154,6 +161,14 @@ public final class Stage3DSimulation {
         stage.setActive(true);
         ensurePlayer();
         follow(shapes());
+    }
+
+    /** Wechselt beim Erkunden zwischen Ich- und Third-Person. */
+    public void toggleCamera() {
+        if (exploring) {
+            camera = "third".equals(cameraMode()) ? "first" : "third";
+            follow(shapes());
+        }
     }
 
     /** Beendet das Erkunden; Figur und Kamera bleiben stehen. */
@@ -258,6 +273,8 @@ public final class Stage3DSimulation {
             }
             forward = input.forward();
             right = input.right();
+            sprinting = input.sprint();
+            jumpQueued |= input.jump();
             for (Touch touch : touches.values()) {
                 if (touch.stick) {
                     float reach = input.viewHeight() * 0.1f;
@@ -267,6 +284,7 @@ public final class Stage3DSimulation {
             }
         } else {
             touches.clear();
+            jumpQueued = false;
         }
         accumulator += Math.max(0, seconds);
         int steps = 0;
@@ -332,7 +350,7 @@ public final class Stage3DSimulation {
 
     private void walk(Stage3D.Instance player, List<Stage3DColliders.Shape> shapes, float forward, float right) {
         Vector3f pos = player.position();
-        float speed = speedOverride > 0 ? speedOverride : settings.speed();
+        float speed = (speedOverride > 0 ? speedOverride : settings.speed()) * (sprinting ? SPRINT : 1);
         double radians = Math.toRadians(yaw);
         float sin = (float) StrictMath.sin(radians);
         float cos = (float) StrictMath.cos(radians);
@@ -392,6 +410,12 @@ public final class Stage3DSimulation {
         float ground = shapes.stream().noneMatch(s -> s.solid) ? 0
                 : Stage3DColliders.ground(shapes, pos.x, pos.z, RADIUS * 0.7f, pos.y + STEP_HEIGHT);
         boolean grounded = verticalSpeed == 0;
+        if (jumpQueued && grounded && ground != Float.NEGATIVE_INFINITY && pos.y - ground < 0.01f) {
+            verticalSpeed = JUMP_SPEED;
+            grounded = false;
+        }
+        // Erst ein fester Schritt verbraucht den Druck; ein Bild kann ohne Schritt bleiben.
+        jumpQueued = false;
         verticalSpeed -= Stage3DPhysics.GRAVITY * STEP;
         float next = pos.y + verticalSpeed * STEP;
         if (ground != Float.NEGATIVE_INFINITY && (next <= ground || grounded && pos.y - ground <= STEP_HEIGHT)) {
@@ -584,14 +608,24 @@ public final class Stage3DSimulation {
     }
 
     private String interact() {
+        String found = target();
+        return found.isEmpty() ? null : clickLabel(found);
+    }
+
+    /**
+     * Anklickbares Objekt, das {@code E} jetzt ausloesen wuerde.
+     *
+     * @return id oder leer (auch ausserhalb des Erkundens)
+     */
+    public String target() {
         Stage3D.Instance player = stage.instance(PLAYER);
-        if (player == null) {
-            return null;
+        if (player == null || !exploring || !stage.active()) {
+            return "";
         }
         Vector3f feet = player.position();
         Vector3f forward = direction(yaw, 0);
         float best = REACH;
-        String found = null;
+        String found = "";
         for (Stage3DColliders.Shape shape : shapes()) {
             if (!shape.clickable) {
                 continue;
@@ -607,7 +641,7 @@ public final class Stage3DSimulation {
                 found = shape.id;
             }
         }
-        return found == null ? null : clickLabel(found);
+        return found;
     }
 
     /**

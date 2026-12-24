@@ -490,6 +490,38 @@ public final class Stage3D {
     }
 
     /**
+     * Wo die Oberkante eines Objekts auf dem Bild liegt, z. B. fuer eine Sprechblase.
+     *
+     * @param id     Objekt
+     * @param width  Breite der Flaeche
+     * @param height Hoehe der Flaeche
+     * @return x, y (0 oben links, auch ausserhalb der Flaeche) oder leer, wenn es fehlt, unsichtbar ist oder hinter
+     *         der Kamera liegt
+     */
+    public float[] screenTop(String id, float width, float height) {
+        Instance instance = instance(id);
+        if (instance == null || !instance.visible()) {
+            return new float[0];
+        }
+        Object3D object = object(instance.object());
+        if (object == null && Stage3DBuiltins.FIGURE.equals(instance.object())) {
+            object = Stage3DBuiltins.figure();
+        }
+        if (object == null) {
+            return new float[0];
+        }
+        Vector3f rel = new Vector3f(instance.position()).add(0, object.sizeY() * object.scale() * instance.scale(), 0)
+                .sub(cameraPosition())
+                .rotateY((float) Math.toRadians(-cameraYaw()))
+                .rotateX((float) Math.toRadians(-cameraPitch()));
+        if (rel.z > -0.1f) {
+            return new float[0];
+        }
+        float scale = -rel.z * (float) Math.tan(Math.toRadians(fovDegrees()) / 2);
+        return new float[] {(rel.x / (scale * width / height) + 1) * width / 2, (1 - rel.y / scale) * height / 2};
+    }
+
+    /**
      * Ob die Buehne gezeichnet wird.
      *
      * @return {@code true}, wenn sichtbar

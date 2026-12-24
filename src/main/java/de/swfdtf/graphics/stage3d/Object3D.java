@@ -34,7 +34,9 @@ public record Object3D(String name, Shape shape, String meshPath, float sizeX, f
         /** Zylinder. */
         CYLINDER,
         /** Waagerechte Flaeche. */
-        PLANE
+        PLANE,
+        /** Aufrechtes Bild, das sich um die Hochachse zur Kamera dreht. */
+        BILLBOARD
     }
 
     /**

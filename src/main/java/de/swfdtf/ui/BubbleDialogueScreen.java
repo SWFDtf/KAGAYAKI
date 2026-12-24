@@ -411,6 +411,13 @@ public class BubbleDialogueScreen extends Screen {
                 return new Vec2f(tx, ty);
             }
         }
+        if (speakerId != null && session.getRuntime().getStage3d().active()) {
+            float[] head = session.getRuntime().getStage3d().screenTop(speakerId,
+                    RenderPipeline2D.DEFAULT_LOGICAL_WIDTH, RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT);
+            if (head.length == 2) {
+                return new Vec2f(clamp(head[0], 40.0f, 1880.0f), clamp(head[1], 40.0f, 1020.0f));
+            }
+        }
         return new Vec2f(RenderPipeline2D.DEFAULT_LOGICAL_WIDTH * 0.5f, 760.0f);
     }
 

@@ -33,6 +33,7 @@ final class StageGeometry {
         switch (shape) {
             case PLANE -> g.face(-hx, 0, hz, x, 0, 0, 0, 0, -z, 0, 1, 0);
             case SPHERE -> g.sphere(hx, y / 2);
+            case BILLBOARD -> g.billboard(hx, y);
             case CYLINDER -> g.cylinder(hx, y);
             default -> {
                 g.face(-hx, 0, hz, x, 0, 0, 0, y, 0, 0, 0, 1);
@@ -44,6 +45,16 @@ final class StageGeometry {
             }
         }
         return g.data();
+    }
+
+    /** Das ganze Bild einmal (UV 0..1); Normale nach oben, damit die Sonne es unabhaengig vom Blick gleich trifft. */
+    private void billboard(float hx, float height) {
+        int a = vertex(-hx, 0, 0, 0, 1, 0, 0, 1);
+        int b = vertex(hx, 0, 0, 0, 1, 0, 1, 1);
+        int c = vertex(hx, height, 0, 0, 1, 0, 1, 0);
+        int d = vertex(-hx, height, 0, 0, 1, 0, 0, 0);
+        triangle(a, b, c);
+        triangle(a, c, d);
     }
 
     /** Rechteck ab der linken unteren Ecke mit Kanten {@code u} (rechts) und {@code v} (oben). */

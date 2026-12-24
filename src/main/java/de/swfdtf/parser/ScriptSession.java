@@ -131,6 +131,10 @@ public final class ScriptSession {
         this.preferencesState = PreferencesState.load(resolvedSavesDir);
         if (Files.notExists(resolvedSavesDir.resolve(PreferencesState.FILE_NAME))) {
             PlatformDefaults.resolve(engineApi).ifPresent(this::applyPlatformDefaults);
+            // dialogueMode des Projekts gilt, bis der Spieler selbst gewaehlt hat.
+            if (project.descriptor() != null) {
+                preferencesState.setDialogueMode(project.descriptor().getDialogueMode());
+            }
         }
         this.sessionState = new SessionState();
         this.historyLog = new HistoryLog();

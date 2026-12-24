@@ -91,6 +91,11 @@ final class Stage3DControls {
         float x = (float) input.getLogicalMouseX();
         float y = (float) input.getLogicalMouseY();
         List<Stage3DInput.Pointer> pointers = new ArrayList<>(2);
+        int cameraKey = keys.getKeyCode("Camera").orElse(GLFW.GLFW_KEY_T);
+        if (keysArmed && input.wasKeyJustPressed(cameraKey)) {
+            runtime.getStage3dSimulation().toggleCamera();
+        }
+        boolean jump = padArmed && input.wasKeyJustPressed(GLFW.GLFW_KEY_SPACE);
         boolean down = input.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         boolean pressed = input.wasMouseButtonJustPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         if (!pointerDown && pressed && !pointerTaken) {
@@ -106,7 +111,7 @@ final class Stage3DControls {
         pending = new Stage3DInput(clamp(forward), clamp(right),
                 axis(input.isKeyDown(GLFW.GLFW_KEY_E),
                 input.isKeyDown(GLFW.GLFW_KEY_Q)), yaw, pitch, interact, pointers, viewWidth,
-                viewHeight);
+                viewHeight, input.isShiftDown(), jump);
     }
 
     /** Stick und Koordinaten anzeigen. */
