@@ -81,6 +81,23 @@ public final class UiThemeTokenSheet {
     }
 
     /**
+     * Ändert ein Token des aktiven Themes (Live-Patch, {@code #1937}) und aktualisiert die Widget-Bäume.
+     *
+     * @param token Token ({@code --name})
+     * @param value Wert
+     */
+    public void setToken(String token, String value) {
+        Theme theme = activeTheme != null ? themes.get(activeTheme) : null;
+        if (theme == null) {
+            defineTheme("default", null, Map.of(token, value));
+            return;
+        }
+        Map<String, String> tokens = new HashMap<>(theme.tokens());
+        tokens.put(token, value);
+        defineTheme(activeTheme, theme.parent(), tokens);
+    }
+
+    /**
      * Wechselt das aktive Theme und aktualisiert alle angemeldeten Widget-Bäume.
      *
      * @param name Theme-Name

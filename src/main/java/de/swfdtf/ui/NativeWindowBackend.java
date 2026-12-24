@@ -161,4 +161,14 @@ public interface NativeWindowBackend {
      */
     default void setWindowSize(long window, int width, int height) {
     }
+
+    /**
+     * Hat der Nutzer das Schließen dieses Fensters verlangt?
+     *
+     * @param window Handle
+     * @return {@code true}, wenn das Fenster geschlossen werden soll
+     */
+    default boolean closeRequested(long window) {
+        return false;
+    }
 }

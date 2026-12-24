@@ -62,6 +62,7 @@ public final class SimulatedGlWindowBackend implements NativeWindowBackend {
     };
     private final Map<Long, Window> windows = new HashMap<>();
     private final Deque<Integer> noContextErrors = new ArrayDeque<>();
+    private final Set<Long> closing = new HashSet<>();
     private long nextHandle = 0x1000;
     private Window current;
 
@@ -248,6 +249,21 @@ public final class SimulatedGlWindowBackend implements NativeWindowBackend {
      */
     public List<Long> openWindows() {
         return new ArrayList<>(windows.keySet());
+    }
+
+    @Override
+    public boolean closeRequested(long window) {
+        return closing.contains(window);
+    }
+
+    /**
+     * Simuliert den Schließen-Knopf des Betriebssystems.
+     *
+     * @param window Handle
+     */
+    public void requestClose(long window) {
+        require(window);
+        closing.add(window);
     }
 
     private int noContext() {

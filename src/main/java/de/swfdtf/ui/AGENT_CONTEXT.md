@@ -211,6 +211,26 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `GlfwNativeWindowBackend` | `final class` | GLFW/OpenGL-3.3-Core-Implementierung (`glfwCreateWindow(..., share)`, `GLCapabilities` je Kontext, geteiltes Shader-Programm); headless nicht getestet. |
 | `SimulatedGlWindowBackend` | `final class` | Headless Referenz-Backend mit GL-Fehlersemantik (Share-Group vs. kontextlokale VAOs, `GL_INVALID_OPERATION`/`GL_INVALID_VALUE`) und DPI-abhängiger Framebuffer-Größe. |
 | `MultiMonitorWindowManager` (+ `SharedKind`, `FrameReport`, `PanelWindow`, `PanelPainter`, `PanelFrame`) | `final class` / `enum` / `record`s / `interface`s | Löst Panels aus dem `DockLayoutEngine`-Baum in eigene Fenster auf beliebigen Monitoren, teilt Texturen/VBOs/Font-Atlanten des Primärkontexts, baut VAOs je Kontext neu auf, rendert Frames mit DPI-gerechtem Viewport und meldet den ersten GL-Fehler; `redock` fügt das Panel wieder als Reiter ein. Beleg: `MultiMonitorWindowManagerTest`. |
+| `SkillTreeCanvasWidget` | `final class` | Pan/Zoom-Skill-Tree mit Bezierkanten, Voraussetzungspfad, Suchsprung, Minikarte, Culling (`#1915`). |
+| `TimelineScrubberWidget` | `final class` | Spuren, Keyframe-Rauten, Loop, Abspielkopf mit Einrasten über `SceneTimeline` (`#1916`). |
+| `EasingCurveEditorWidget` | `final class` | Bezier-/Feder-Editor mit Vorschaukugel und `cubic-bezier`-Export (`#1917`). |
+| `DetachedWindowManager` | `final class` | Panels herausziehen; Schließen dockt zurück (`closeRequested`) (`#1920`). |
+| `OnScreenVirtualKeyboard` | `class` | QWERTZ/QWERTY/Kana, Raster und Daisywheel für `TextInput` (`#1921`). |
+| `HudMarkerOcclusionSolver` | `final class` | Entzerrt Weltmarker mit Sperrzonen und Federdämpfung (`#1923`). |
+| `StructuredQuery` | `final class` | Parser und Filter für Abfrage-Tokens (`#1926`). |
+| `StructuredQueryFilterBar` | `final class` | Suchleiste mit Einfärbung und Autocomplete (`#1926`). |
+| `SparklineAndRadarChartWidget` | `final class` | LTTB-Verlauf und Spinnennetz-Diagramm (`#1927`). |
+| `AudioSpectrumHudWidget` | `final class` | FFT-Balken/Wellenform aus `AudioEngine`-Bändern (`#1928`). |
+| `UiGestureRecognizer` | `final class` | Gesten-Arena Zoom/Scroll, Randwischen, Maus über `TouchGestureRecognizer` (`#1929`). |
+| `MapMarkerClusterSolver` | `final class` | Quadtree-Clustering von Kartenpins (`#1930`). |
+| `MapClusterLayer` | `final class` | Kartenebene mit Badges und Klick-Zoom (`#1930`). |
+| `ComponentSlotCompiler` | `final class` | `@component`-Vorlagen mit `slot`/`fill`, Scopes, Stilen, Ereignis-Bubbling (`#1931`). |
+| `RecordSchemaFormBuilder` | `final class` | Formular aus Records, neue Kopie je Änderung (`#1932`). |
+| `UiRange` | `@interface` | Zahlenbereich einer Record-Komponente (`#1932`). |
+| `UiLabel` | `@interface` | Beschriftung einer Record-Komponente (`#1932`). |
+| `SignLanguagePipWidget` | `final class` | Gebärdensprach-Overlay mit Zeitmarken je Zeile und Sprache (`#1933`). |
+| `UiStyleHotPatchBridge` | `final class` | Loopback-Brücke für Live-Style-Patches ohne Neubau (`#1937`). |
+| `UiMeshBatch` | `final class (paketintern)` | Farbige Dreiecke in einem Draw-Call für Diagramme und Canvas. |
 
 ### Kapitel 2: Editor-Komfort, Timeline-Werkzeuge, Monitor-Abstecken (#1252–#1261, #1268, #1269)
 Eigenständige Widgets, noch **nicht** in `tools.StudioWindowController` eingebaut.

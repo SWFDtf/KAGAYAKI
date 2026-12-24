@@ -100,6 +100,11 @@ public final class GlfwNativeWindowBackend implements NativeWindowBackend {
     }
 
     @Override
+    public boolean closeRequested(long window) {
+        return GLFW.glfwWindowShouldClose(window);
+    }
+
+    @Override
     public void destroyWindow(long window) {
         capabilities.remove(window);
         GLFW.glfwDestroyWindow(window);
