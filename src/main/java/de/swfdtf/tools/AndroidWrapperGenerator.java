@@ -345,11 +345,12 @@ public final class AndroidWrapperGenerator {
                     }
 
                     private void handleBack() {
-                        if (webView.canGoBack()) {
-                            webView.goBack();
-                        } else {
-                            moveTaskToBack(true);
-                        }
+                        // Erst schließt das Spiel offene Overlays (window.kagayakiBack), sonst geht die App in den Hintergrund.
+                        webView.evaluateJavascript("!!(window.kagayakiBack && window.kagayakiBack())", handled -> {
+                            if (!"true".equals(handled)) {
+                                moveTaskToBack(true);
+                            }
+                        });
                     }
 
                     @SuppressWarnings("deprecation")

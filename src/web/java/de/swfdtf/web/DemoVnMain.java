@@ -67,7 +67,7 @@ public final class DemoVnMain {
         runtime.start();
         render();
         Window.setInterval(() -> {
-            if (PageVisibility.hidden()) {
+            if (PageVisibility.hidden() || paused()) {
                 return;
             }
             runtime.update(TICK_MILLIS / 1000.0);
@@ -110,7 +110,8 @@ public final class DemoVnMain {
         HTMLDocument document = Window.current().getDocument();
         HTMLElement bar = document.createElement("nav");
         bar.setAttribute("aria-label", "Spielmenü");
-        bar.setAttribute("style", "position:fixed;top:12px;right:12px;display:flex;gap:8px");
+        bar.setAttribute("style", "position:fixed;display:flex;gap:8px;"
+                + "top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))");
         document.getBody().appendChild(bar);
         text(document, bar, "button", "Speichern").addEventListener("click", event -> save());
         text(document, bar, "button", "Laden").addEventListener("click", event -> load());
@@ -313,6 +314,10 @@ public final class DemoVnMain {
     // Für die Abnahme von #5580: Zustand und Ausgang des Mixers.
     @JSBody(params = {"context", "node"}, script = "window.kagayakiAudio = { context: context, node: node };")
     private static native void expose(JSObject context, JSObject node);
+
+    // Verlauf oder Menü offen (input.js): Skriptzeit und Auto-Modus stehen.
+    @JSBody(script = "return document.body.dataset.paused === 'true';")
+    private static native boolean paused();
 
     @JSBody(params = "message", script = "console.warn(message);")
     private static native void warn(String message);

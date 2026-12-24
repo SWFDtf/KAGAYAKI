@@ -31,6 +31,9 @@ public final class ScreenManager {
     private static final double TOOLTIP_HOVER_DELAY_SECONDS = 0.4;
 
     private final Map<String, Screen> screens = new LinkedHashMap<>();
+    private static final double STICK_SCROLL_PIXELS_PER_SECOND = 1200.0;
+
+    private boolean gamepadConfirmSuppressed;
     private final GamepadNavigationRouter gamepadRouter = new GamepadNavigationRouter();
     private final Deque<String> breadcrumbStack = new ArrayDeque<>();
     private final Deque<UiNode> focusRestoreStack = new ArrayDeque<>();
@@ -547,6 +550,9 @@ public final class ScreenManager {
     }
 
     private void routeGamepadNavigation(double dt, InputManager input) {
+        boolean confirmSuppressed = gamepadConfirmSuppressed;
+        gamepadConfirmSuppressed = false;
+        scrollWithRightStick(dt, input);
         List<GamepadNavigationRouter.NavigationDirection> navEvents = gamepadRouter.poll(input, Math.max(0.0, dt));
         if (navEvents.isEmpty()) {
             return;
@@ -565,7 +571,7 @@ public final class ScreenManager {
                     }
                 }
                 case CONFIRM -> {
-                    if (focusedNode != null && focusedNode.isVisible() && focusedNode.isEnabled()) {
+                    if (!confirmSuppressed && hasActiveFocus()) {
                         focusedNode.dispatchKeyPressed(GLFW.GLFW_KEY_ENTER, 0);
                         eligible = getInputEligibleScreensTopDown();
                         focusTarget = findTopFocusableScreen(eligible);
@@ -573,7 +579,11 @@ public final class ScreenManager {
                 }
                 case CANCEL -> {
                     Screen topModal = getTopModalScreen();
-                    if (topModal != null && !MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
+                    if (topModal == null) {
+                        clearFocus();
+                    } else if (topModal instanceof ConfirmationDialogScreen dialog) {
+                        dialog.cancel();
+                    } else if (!MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
                         hideScreenImmediate(topModal.getName());
                         eligible = getInputEligibleScreensTopDown();
                         focusTarget = findTopFocusableScreen(eligible);
@@ -581,6 +591,61 @@ public final class ScreenManager {
                 }
             }
         }
+    }
+
+    private void clearFocus() {
+        if (focusedNode != null) {
+            focusedNode.setFocused(false);
+            focusedNode = null;
+        }
+    }
+
+    /**
+     * Liefert, ob das fokussierte Widget sichtbar, aktiv und Teil eines eingabeberechtigten Screens ist.
+     *
+     * @return {@code true}, wenn „Bestätigen“ ein Widget auslösen würde
+     */
+    boolean hasActiveFocus() {
+        if (focusedNode == null || !focusedNode.isVisible() || !focusedNode.isEnabled()) {
+            return false;
+        }
+        return getInputEligibleScreensTopDown().stream()
+                .anyMatch(s -> s.getRoot() != null && containsNode(s.getRoot(), focusedNode));
+    }
+
+    /** Verhindert, dass die A-Taste dieses Frames zusätzlich ein Widget auslöst. */
+    void suppressGamepadConfirm() {
+        gamepadConfirmSuppressed = true;
+    }
+
+    private void scrollWithRightStick(double dt, InputManager input) {
+        float stick = input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y);
+        if (stick == 0.0f) {
+            return;
+        }
+        for (Screen s : getInputEligibleScreensTopDown()) {
+            Viewport viewport = findViewport(s.getRoot());
+            if (viewport != null) {
+                viewport.setScrollY(viewport.getScrollY() + stick * (float) (STICK_SCROLL_PIXELS_PER_SECOND * dt));
+                return;
+            }
+        }
+    }
+
+    private static Viewport findViewport(UiNode node) {
+        if (node == null || !node.isVisible()) {
+            return null;
+        }
+        if (node instanceof Viewport viewport) {
+            return viewport;
+        }
+        for (UiNode child : node.getChildren()) {
+            Viewport found = findViewport(child);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**

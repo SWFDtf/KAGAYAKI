@@ -290,6 +290,7 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (`StudioTextField`, `
 | `StyledSubtitleRenderer` (+ `TextMetrics`, `MonospaceMetrics`, `EngineTextMetrics`, `Frame`, `LineItem`, `RunItem`) | `final class` | Pixel-Layout mit Kollisionsvermeidung, Karaoke, Verläufen, Fade; `rasterize` (Ganzzahl-ARGB) und `draw`. |
 | `VirtualTouchOverlay` (+ `StickMode`) | `class` | Schwebender/fester Stick, Totzone, Ursprungs-Tracking, JOML-`Vector2f`-Achsen, Radial-Aktionsbuttons (`#2437`). |
 | `ActionGlyphResolver` (+ `DeviceFamily`, `Glyph`) | `final class` | Prompt-Symbole je zuletzt benutztem Gerät und aktivem `InputActionStack` (`#2442`); `{action:name}`-Tags; von `ScreenManager`/`TextWidget` genutzt. |
+| `GamepadHintScreen` | `final class` | Tastensymbol-Leiste fürs Gamepad-Spielen (A weiter, Y Verlauf, RB/LB Schnellspeicher, Start Menü). |
 | `UiLayoutDirection` | `enum` | `LTR`/`RTL`, `forLanguage("ar_SA")` (`#2634`). |
 | `RtlLayoutMirror` | `final class` | Spiegelt fertiges Layout am Elternmittelpunkt (`AnchorLayout`: Safe-Zone); `Screen.layout` wendet es an; `Bar` füllt von rechts, `Viewport`-Scrollbar links, Pfeil-Beschriftungen gespiegelt. |
 | `BidiTextModel` | `final class` | Anzeigereihenfolge (`java.text.Bidi`), visuelle Caret-Plätze, Split-Caret-Plätze (`#2635`). |

@@ -63,14 +63,15 @@ public final class WebPages {
                 <html lang="de">
                 <head>
                 <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
                 <title>%TITLE%</title>
                 <style>
                   html, body { margin: 0; height: 100%; background: #000; color: #f5f5f7;
                     font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
                   #app { max-width: 720px; margin: 0 auto; min-height: 100%; display: flex;
-                    flex-direction: column; justify-content: flex-end; gap: 12px; padding: 24px;
-                    box-sizing: border-box; }
+                    flex-direction: column; justify-content: flex-end; gap: 12px; box-sizing: border-box;
+                    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+                      max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
                   button { font: inherit; color: inherit; background: rgba(255,255,255,.12); border: 0;
                     border-radius: 12px; padding: 12px 16px; min-height: 44px; cursor: pointer; }
                   button:hover { background: rgba(255,255,255,.2); }

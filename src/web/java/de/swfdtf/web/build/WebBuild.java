@@ -75,6 +75,7 @@ public final class WebBuild {
         } else {
             WebPages.writeIndex(out, "demo-vn", "Schneewittchen");
         }
+        publishInput(out);
     }
 
     private static Set<String> scriptTypes(Path classes) throws IOException {
@@ -167,6 +168,16 @@ public final class WebBuild {
             }
         }
         Files.write(out.resolve("game/files.txt"), names, StandardCharsets.UTF_8);
+    }
+
+    /** Legt {@code input.js} (Gamepad, Touch, Zurück-Taste) ab und bindet es in {@code index.html} ein. */
+    private static void publishInput(Path out) throws IOException {
+        try (InputStream script = WebBuild.class.getResourceAsStream("/de/swfdtf/web/input/input.js")) {
+            Files.copy(Objects.requireNonNull(script, "input.js"), out.resolve("input.js"));
+        }
+        Path index = out.resolve("index.html");
+        Files.writeString(index, Files.readString(index, StandardCharsets.UTF_8)
+                .replace("</body>", "<script src=\"input.js\"></script>\n</body>"), StandardCharsets.UTF_8);
     }
 
     /** Kopiert Mixer-Worklet und Audio-Assets und listet letztere in {@code game/audio.txt}. */

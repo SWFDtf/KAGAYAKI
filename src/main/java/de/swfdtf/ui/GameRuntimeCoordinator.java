@@ -13,6 +13,7 @@ import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.GameHost;
 import de.swfdtf.core.GamepadNavigationRouter;
+import de.swfdtf.core.InputDeviceAndAccessibilityServices;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.KeybindingRemapper;
 import de.swfdtf.core.LowMemoryProfile;
@@ -89,6 +90,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     private AnimationEngine animationEngine;
     private TransitionManager transitionManager;
     private ScreenManager screenManager;
+    private ActionGlyphResolver glyphResolver;
+    private GamepadHintScreen gamepadHintScreen;
     private ScriptSession session;
     private AutoSaveScheduler autoSaveScheduler;
     private ScriptRuntime.Status lastObservedRuntimeStatus = ScriptRuntime.Status.READY;
@@ -182,7 +185,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.screenManager.setFocusNarrator(new FocusSpeechNarrator(screenManager, ttsService::speak));
         this.screenManager.registerScreen(new SafeAreaMaskScreen());
         this.screenManager.setLogicalSize(api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
-        this.screenManager.setActionGlyphResolver(new ActionGlyphResolver().setKeybindings(keybindingRemapper));
+        this.glyphResolver = new ActionGlyphResolver(GamepadHintScreen.padActions())
+                .setKeybindings(keybindingRemapper);
+        this.screenManager.setActionGlyphResolver(glyphResolver);
 
         VJavaAst.ProjectAst projectAst = loadProjectAst(projectRoot);
         if (projectAst.descriptor() != null) {
@@ -356,6 +361,8 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         screenManager.setMotionMatrix(new MotionSensitivityMatrix(session.getPreferencesState()));
 
+        this.gamepadHintScreen = new GamepadHintScreen();
+        registerHidden(gamepadHintScreen);
         registerHidden(advScreen);
         registerHidden(nvlScreen);
         registerHidden(bubbleScreen);
@@ -739,6 +746,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         if (input != null) {
             handleGlobalShortcuts(input);
+            handleGamepadShortcuts(input);
         }
 
         if (collisionDebugOverlayEnabled) {
@@ -749,6 +757,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             closedCaptionOverlay.syncFromQueue();
         }
         syncActionPromptOverlay();
+        syncGamepadHint(input);
         screenManager.update(dt, input);
     }
 
@@ -916,6 +925,52 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (skipHeld && advScreen != null) {
             advScreen.setSkipActive(true);
             toastOverlay.setSkipPillActive(true);
+        }
+    }
+
+    // Spielbedienung nur mit dem Gamepad: A weiter, Y Verlauf, X Auto, RB/LB Schnellspeichern/-laden,
+    // View Speichern, Start Menü. In Menüs übernimmt ScreenManager (Steuerkreuz, A, B).
+    private void handleGamepadShortcuts(InputManager input) {
+        if (screenManager.isModalActive()) {
+            return;
+        }
+        try {
+            if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A) && !screenManager.hasActiveFocus()) {
+                advanceCurrentDialogueMode();
+                screenManager.suppressGamepadConfirm();
+            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_Y)) {
+                historyLogScreen.refreshEntries();
+                screenManager.showScreen(historyLogScreen);
+            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_X)) {
+                advScreen.toggleAuto();
+                toastOverlay.setAutoPillActive(advScreen.isAutoActive());
+            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)) {
+                session.quickSave();
+                toastOverlay.pushToast("Quick Save", "Saved to Quick Slot");
+            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)
+                    && session.getSaveManager().slotExists("quick")) {
+                session.quickLoad();
+                toastOverlay.pushToast("Quick Load", "Loaded Quick Slot");
+            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_BACK)) {
+                saveLoadScreen.setMode(SaveLoadScreen.Mode.SAVE);
+                screenManager.showScreen(saveLoadScreen);
+            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_START)) {
+                screenManager.showScreen(mainMenuScreen);
+            }
+        } catch (IOException ex) {
+            api.logError("Gamepad quick save/load failed: " + ex.getMessage());
+        }
+    }
+
+    private void syncGamepadHint(InputManager input) {
+        boolean pad = glyphResolver.activeDevice().isGamepad();
+        if (pad && glEnabled && input != null && input.getActiveGamepadId() >= 0) {
+            glyphResolver.setGamepadStyle(InputDeviceAndAccessibilityServices.GamepadDeviceProfiles
+                    .detectGlyphStyle(0, 0, GLFW.glfwGetGamepadName(input.getActiveGamepadId())));
+        }
+        gamepadHintScreen.setVisible(pad);
+        if (pad) {
+            gamepadHintScreen.showMenuHint(screenManager.isModalActive());
         }
     }
 
