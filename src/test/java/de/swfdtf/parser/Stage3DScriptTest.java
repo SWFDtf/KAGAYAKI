@@ -1,24 +1,25 @@
 package de.swfdtf.parser;
 
+import de.swfdtf.core.EngineAPI;
+import de.swfdtf.core.EngineConfig;
+import de.swfdtf.graphics.stage3d.Object3D;
+import de.swfdtf.graphics.stage3d.Stage3D;
+import de.swfdtf.tools.VJavaLinter;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import de.swfdtf.core.EngineAPI;
-import de.swfdtf.core.EngineConfig;
-import de.swfdtf.graphics.stage3d.Object3D;
-import de.swfdtf.graphics.stage3d.Stage3D;
-import de.swfdtf.tools.VJavaLinter;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 class Stage3DScriptTest {
 

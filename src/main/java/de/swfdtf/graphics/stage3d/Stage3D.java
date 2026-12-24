@@ -1,10 +1,11 @@
 package de.swfdtf.graphics.stage3d;
 
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.joml.Vector3f;
 
 /**
  * Veraenderlicher Zustand der 3D-Buehne. Skript, Steuerung und Physik schreiben ihn, der Renderer liest ihn.
@@ -193,6 +194,10 @@ public final class Stage3D {
     private boolean bloom;
     private boolean active;
     private long revision;
+
+    /** Leere, ausgeblendete Buehne mit Sonne und Himmelsfarbe als Anfangswerten. */
+    public Stage3D() {
+    }
 
     /**
      * Registriert oder ersetzt eine Vorlage.

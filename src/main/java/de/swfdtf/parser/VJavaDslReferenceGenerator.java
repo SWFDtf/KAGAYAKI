@@ -298,7 +298,8 @@ public final class VJavaDslReferenceGenerator {
         reg(m, VJavaAst.Light3DStatement.class, "light3d <id> at <x> <y> <z> [color <c>] [strength <s>] [range <r>]",
                 "Places or removes (off) a point light.",
                 "light3d lampe at 0 2.5 0 color \"#ffcc88\" range 6");
-        reg(m, VJavaAst.Sun3DStatement.class, "sun3d [direction <x> <y> <z>] [color <c>] [strength <s>] [shadows on|off] [ambient <c>]",
+        reg(m, VJavaAst.Sun3DStatement.class,
+                "sun3d [direction <x> <y> <z>] [color <c>] [strength <s>] [shadows on|off] [ambient <c>]",
                 "Changes sun and ambient light.",
                 "sun3d direction -0.4 -1 -0.3 strength 0.8");
         reg(m, VJavaAst.Sky3DStatement.class, "sky3d [<color>] [texture \"<image>\"]",

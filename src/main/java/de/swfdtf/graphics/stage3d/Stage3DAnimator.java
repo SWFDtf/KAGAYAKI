@@ -1,11 +1,12 @@
 package de.swfdtf.graphics.stage3d;
 
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import org.joml.Vector3f;
 
 /**
  * Weiche Uebergaenge auf der {@link Stage3D} sowie deren Speichern und Wiederherstellen.

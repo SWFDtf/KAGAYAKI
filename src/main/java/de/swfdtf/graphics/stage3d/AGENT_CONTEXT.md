@@ -1,8 +1,33 @@
-# graphics/stage3d
+# Package `de.swfdtf.graphics.stage3d` — AGENT_CONTEXT
 
-Plattformneutrale 3D-Buehne. `Stage3D` (Zustand), `Object3D` (Vorlage aus `object3d`), `Gl3` (Grafikschnittstelle,
-Teilmenge von GL 3.3, GLES 3.0, WebGL 2). Zugriff zur Laufzeit ueber `ScriptRuntime.getStage3d()`.
+## Zweck des Pakets
+Plattformneutrale 3D-Buehne: Zustand, Vorlagen, Uebergaenge, speicherbarer Stand und die schmale
+Grafikschnittstelle. Zugriff zur Laufzeit ueber `ScriptRuntime.getStage3d()`; Sprache in `docs/3D.md`.
+Blickrichtung: `(sin yaw*cos p, sin p, -cos yaw*cos p)`.
 
-`Stage3DAnimator` (Uebergaenge, Zuruecksetzen, `capture`/`restore`), `Stage3DSnapshot` (Spielstand und Rollback),
-`Stage3DBuiltins` (Grundkoerper, eingebaute Raeume wie `courtyard`; der Boden heisst wie der Raum),
-`Stage3DViews` (lesende Sicht fuer Ausdruecke). Blickrichtung: `(sin yaw*cos p, sin p, -cos yaw*cos p)`.
+## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- Keine internen Paketabhängigkeiten (JOML, `java.util`).
+
+## Enthaltene Typen
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `Stage3D` | `final class` | Veraenderlicher Buehnenzustand: Vorlagen, Objekte, Lichter, Kamera, Umgebung. |
+| `Object3D` | `record` | Vorlage aus `object3d`. |
+| `Gl3` | `interface` | Grafikschnittstelle, Teilmenge von GL 3.3, GLES 3.0, WebGL 2. |
+| `Stage3DAnimator` | `final class` | Uebergaenge, Zuruecksetzen, `capture`/`restore`. |
+| `Stage3DSnapshot` | `record` | Stand fuer Spielstand und Rollback. |
+| `Stage3DBuiltins` | `final class` | Grundkoerper, eingebaute Raeume (Boden heisst wie der Raum), Asset-Ordner. |
+| `Stage3DViews` | `final class` | Lesende Sicht fuer Skriptausdruecke (`s1.y`). |
+| `package-info` | Paketdoku | Javadoc des Pakets. |
+
+## Öffentliche API-Signaturen
+
+### `Stage3DAnimator`
+```java
+public void animate(String target, String property, List<Float> values, float seconds)
+public void update(float seconds)
+public void reset()
+public Stage3DSnapshot capture()
+public void restore(Stage3DSnapshot snapshot)
+```

@@ -1,8 +1,8 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.core.ProjectDescriptor;
-
 import de.swfdtf.graphics.stage3d.Object3D;
+
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;

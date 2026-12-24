@@ -3,6 +3,7 @@ package de.swfdtf.parser;
 import de.swfdtf.graphics.stage3d.Object3D;
 import de.swfdtf.parser.VJavaAst.Statement;
 import de.swfdtf.parser.VJavaLexer.Token;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;

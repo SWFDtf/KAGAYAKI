@@ -6,6 +6,7 @@ import de.swfdtf.graphics.stage3d.Stage3DBuiltins;
 import de.swfdtf.graphics.stage3d.Stage3DSnapshot;
 import de.swfdtf.graphics.stage3d.Stage3DViews;
 import de.swfdtf.state.StateStore;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

@@ -8,6 +8,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 - **Tier 4 (User Preferences & Live Localization)**: `PreferencesState` (`saves/preferences.json`), `TranslationEntry` und `LocalizationManager` (AST-freie `TranslationBlock`/`TranslationEntry`-Indizierung, Live-Sprachwechsel und `tl/<lang>/`-Asset-Auflösung).
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- `de.swfdtf.graphics.stage3d`: 3D-Buehnenzustand (`Stage3D`, `Stage3DSnapshot`, `Stage3DBuiltins`).
 - `de.swfdtf.math` (`Transform2D` in `RevertableMap`, `SaveValueCodec`; `ColorMatrix4f`, `Rect2f` in `SaveValueCodec`; `SplitMix64` in `DeterministicWorld`)
 - `de.swfdtf.graphics` (`SceneController` in `SaveSlotData`)
 - Externe Bibliotheken: `com.google.gson.*` (`PersistentState`, `PreferencesState`, `SaveManager`, `SaveValueCodec`), `org.lwjgl.stb.STBImageWrite` / `STBIWriteCallback` / `org.lwjgl.system.MemoryUtil` (`SaveManager`).
