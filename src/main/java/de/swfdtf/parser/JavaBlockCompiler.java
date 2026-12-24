@@ -517,7 +517,7 @@ public final class JavaBlockCompiler {
     private static String computeBlocksDigest(List<VJavaAst.JavaBlockNode> blocks) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update("kagayaki-vjc-v1|".getBytes(StandardCharsets.UTF_8));
+            md.update("kagayaki-vjc-v2|".getBytes(StandardCharsets.UTF_8));
             md.update(System.getProperty("java.specification.version", "21").getBytes(StandardCharsets.UTF_8));
             for (VJavaAst.JavaBlockNode block : blocks) {
                 md.update((byte) '|');

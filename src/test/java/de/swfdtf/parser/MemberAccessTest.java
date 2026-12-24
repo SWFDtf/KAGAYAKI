@@ -5,8 +5,11 @@ import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +37,13 @@ class MemberAccessTest {
         for (String expr : List.of("text.value", "list.elementData")) {
             assertThrows(RuntimeException.class, () -> ConditionEvaluator.evaluate(expr, state, null), expr);
         }
+    }
+
+    @Test
+    void mapMemberIsAKeyLookupNotThePrivateField() {
+        SimpleStateStore state = new SimpleStateStore();
+        state.set("map", new HashMap<>(Map.of("table", "nur-schluessel")));
+        assertEquals("nur-schluessel", ConditionEvaluator.evaluate("map.table", state, null));
     }
 
     @Test

@@ -71,7 +71,7 @@ public final class EngineProbe {
         state.set("file", new java.io.File("/"));
         state.set("text", "geheim");
         state.set("list", new java.util.ArrayList<>(List.of("a")));
-        state.set("map", new java.util.HashMap<>());
+        state.set("map", new java.util.HashMap<>(java.util.Map.of("table", "nur-schluessel")));
         state.set("handler", new android.os.Handler(android.os.Looper.getMainLooper()));
         for (String expr : List.of("thread.name", "thread.getName()", "loader.parent", "file.path", "file.list()",
                 "text.value", "text.hash", "list.elementData", "list.size", "map.table", "handler.mLooper",

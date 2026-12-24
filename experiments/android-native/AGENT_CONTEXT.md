@@ -24,6 +24,6 @@ Logcat-Tag `Probe`; die Desktop-Referenz liegt in `build/gen/reference.txt`.
 - Schnellspeichern mit eigenen Typen der Bloecke, Prozess beendet, Schnellladen: Zustand identisch, Rest identisch.
 - Die Sandbox weist Thread, ClassLoader, File, private JDK-Felder, Android-Typen und Plattformklassen im Spielstand ab.
 - Auf ART weiterhin nicht nutzbar: Kompilieren zur Laufzeit (`javax.tools`), `AstJsonSerializer`/`CompiledScriptBundle`
-  (Record-Komponenten), `VJavaCallSites`, `CowArena`, Textur-Lecksuche (`StackWalker`), `ATLTransform`-Zufallswahl
+  (Record-Komponenten), `VJavaCallSites`, `CowArena`, `KStateV2Codec` und `InputTape` (`CRC32C`), Textur-Lecksuche (`StackWalker`), `ATLTransform`-Zufallswahl
   (`RandomGenerator`), Teile von Audio, Grafik und Werkzeugen (Regex, fehlende JDK-APIs, LWJGL).
 - ART nutzt ICU-Regex: `\w`, `\d`, `\s` sind dort Unicode-weit, auf dem JDK nur ASCII.
