@@ -26,9 +26,11 @@ public final class ScriptDriver {
      *
      * @param project Projektverzeichnis
      * @param blocks  vorkompilierte Java-Bloecke
+     * @param audio   Tonausgabe oder {@code null}
      * @throws IOException wenn Projekt oder Zustand nicht gelesen werden koennen
      */
-    public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks) throws IOException {
+    public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks,
+            ScriptRuntime.AudioBridge audio) throws IOException {
         ast = ProjectScanner.scan(project);
         EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(project).headless(true).build());
         if (ast.descriptor() != null) {
@@ -36,6 +38,7 @@ public final class ScriptDriver {
         }
         session = new ScriptSession(ast, api);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
+        session.getRuntime().setAudioBridge(audio);
         session.start();
     }
 
@@ -63,7 +66,8 @@ public final class ScriptDriver {
                 yield (d.speakerName() == null ? "" : d.speakerName() + ": ") + d.interpolatedText();
             }
             case WAITING_MENU -> "[Menue] " + runtime.getActiveMenu().options().stream()
-                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text).collect(Collectors.toList());
+                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text)
+                    .collect(Collectors.toList());
             case WAITING_INPUT -> "[Eingabe] " + runtime.getActiveInput().prompt();
             default -> "[" + runtime.getStatus() + "]";
         };
@@ -87,7 +91,7 @@ public final class ScriptDriver {
         ScriptRuntime runtime = session.getRuntime();
         switch (runtime.getStatus()) {
             case WAITING_MENU -> session.choose(runtime.getActiveMenu().options().stream()
-                    .filter(o -> o.visible() && o.enabled()).findFirst().orElseThrow().index());
+                    .filter(o -> o.visible() && o.enabled()).findFirst().get().index());
             case WAITING_INPUT -> session.submitInput(runtime.getActiveInput().defaultValue());
             case PAUSING -> session.update(60.0);
             default -> session.advance();

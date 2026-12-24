@@ -88,7 +88,7 @@ public final class Precompile {
                     .toList());
         }
 
-        ScriptDriver driver = new ScriptDriver(copy, pkg);
+        ScriptDriver driver = new ScriptDriver(copy, pkg, null);
         List<String> transcript = new ArrayList<>();
         transcript.add(driver.line().replace('\n', ' '));
         for (int i = 0; i < MAX_STEPS && !driver.ended(); i++) {
