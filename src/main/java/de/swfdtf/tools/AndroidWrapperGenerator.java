@@ -345,7 +345,7 @@ public final class AndroidWrapperGenerator {
                     }
 
                     private void handleBack() {
-                        // Erst schließt das Spiel offene Overlays (window.kagayakiBack), sonst geht die App in den Hintergrund.
+                        // Erst offene Overlays schließen (window.kagayakiBack), sonst in den Hintergrund.
                         webView.evaluateJavascript("!!(window.kagayakiBack && window.kagayakiBack())", handled -> {
                             if (!"true".equals(handled)) {
                                 moveTaskToBack(true);
