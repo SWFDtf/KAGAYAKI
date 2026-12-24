@@ -85,20 +85,6 @@ public final class ScriptRuntime {
         }
     }
 
-    private static final class LoopControl {
-        private final boolean isWhile;
-        private final String condExpr;
-        private int remainingRepeat;
-        private int iterations;
-
-        private LoopControl(boolean isWhile, String condExpr, int remainingRepeat, int iterations) {
-            this.isWhile = isWhile;
-            this.condExpr = condExpr;
-            this.remainingRepeat = remainingRepeat;
-            this.iterations = iterations;
-        }
-    }
-
     private static final class EventListenerBinding {
         private final String eventName;
         private final boolean callAction;
@@ -398,6 +384,16 @@ public final class ScriptRuntime {
     }
 
     /**
+     * Stand einer laufenden {@code repeat}- oder {@code while}-Schleife.
+     *
+     * @param condition  Bedingung der {@code while}-Schleife, {@code null} bei {@code repeat}
+     * @param remaining  restliche {@code repeat}-Durchläufe
+     * @param iterations bisherige Durchläufe
+     */
+    public record LoopState(String condition, int remaining, int iterations) {
+    }
+
+    /**
      * Immutable execution state snapshot used for deterministic M4 rollback and save/load restoration.
      *
      * @param currentLabel    currently active label name
@@ -412,6 +408,7 @@ public final class ScriptRuntime {
      * @param activeVoicePath pending or active voice path (nullable)
      * @param stageSnapshot   captured {@link SceneController} stage snapshot
      * @param audioSnapshot   optional captured audio channels snapshot (nullable)
+     * @param loops           laufende Schleifen je Stapeltiefe
      */
     public record ExecutionSnapshot(
             String currentLabel,
@@ -425,12 +422,48 @@ public final class ScriptRuntime {
             List<String> nvlLines,
             String activeVoicePath,
             SceneController.StageSnapshot stageSnapshot,
-            Object audioSnapshot
+            Object audioSnapshot,
+            Map<Integer, LoopState> loops
     ) {
         /** Normalizes null call stack and NVL line lists to empty immutable lists. */
         public ExecutionSnapshot {
             callStack = callStack != null ? List.copyOf(callStack) : List.of();
             nvlLines = nvlLines != null ? List.copyOf(nvlLines) : List.of();
+            loops = loops != null ? Map.copyOf(loops) : Map.of();
+        }
+
+        /**
+         * Konstruktor ohne Schleifenstand.
+         *
+         * @param currentLabel    currently active label name
+         * @param statementIndex  current statement index within active block
+         * @param callStack       immutable copy of active stack frames
+         * @param status          runtime status at snapshot time
+         * @param activeDialogue  active dialogue prompt (nullable)
+         * @param activeMenu      active menu prompt (nullable)
+         * @param activeInput     active input prompt (nullable)
+         * @param nvlMode         whether NVL mode is enabled
+         * @param nvlLines        immutable list of accumulated NVL lines
+         * @param activeVoicePath pending or active voice path (nullable)
+         * @param stageSnapshot   captured {@link SceneController} stage snapshot
+         * @param audioSnapshot   optional captured audio channels snapshot (nullable)
+         */
+        public ExecutionSnapshot(
+                String currentLabel,
+                int statementIndex,
+                List<StackFrame> callStack,
+                Status status,
+                DialoguePrompt activeDialogue,
+                MenuPrompt activeMenu,
+                InputPrompt activeInput,
+                boolean nvlMode,
+                List<String> nvlLines,
+                String activeVoicePath,
+                SceneController.StageSnapshot stageSnapshot,
+                Object audioSnapshot
+        ) {
+            this(currentLabel, statementIndex, callStack, status, activeDialogue, activeMenu, activeInput, nvlMode,
+                    nvlLines, activeVoicePath, stageSnapshot, audioSnapshot, Map.of());
         }
 
         /**
@@ -517,7 +550,7 @@ public final class ScriptRuntime {
     private final List<AudioEvent> audioEvents = new ArrayList<>();
     private final List<ScheduledTimer> scheduledTimers = new ArrayList<>();
     private final List<CutsceneCoroutine> activeCutscenes = new ArrayList<>();
-    private final Map<Integer, LoopControl> activeLoopFrames = new HashMap<>();
+    private final Map<Integer, LoopState> activeLoopFrames = new HashMap<>();
     private final Map<Integer, Map<String, Object>> localVarPrevValues = new HashMap<>();
     private final Map<Integer, Set<String>> localVarAddedKeys = new HashMap<>();
     private final List<EventListenerBinding> eventListenerBindings = new ArrayList<>();
@@ -837,20 +870,9 @@ public final class ScriptRuntime {
         status = Status.READY;
 
         String inlineJump = astChoice.inlineJumpTarget();
-        boolean hasInlineJump = inlineJump != null && !inlineJump.isBlank();
-        List<VJavaAst.Statement> choiceBody = astChoice.body();
-
-        if (!choiceBody.isEmpty()) {
-            List<VJavaAst.Statement> effectiveBody = choiceBody;
-            if (hasInlineJump) {
-                List<VJavaAst.Statement> combined = new ArrayList<>(choiceBody.size() + 1);
-                combined.addAll(choiceBody);
-                combined.add(new VJavaAst.JumpStatement(
-                        inlineJump, false, astChoice.sourceFile(), astChoice.lineNumber()));
-                effectiveBody = List.copyOf(combined);
-            }
-            pushNestedBlock(effectiveBody);
-        } else if (hasInlineJump) {
+        if (!astChoice.body().isEmpty()) {
+            pushNestedBlock(choiceBlock(astChoice));
+        } else if (inlineJump != null && !inlineJump.isBlank()) {
             unwindLocalBlockFrames();
             enterLabel(inlineJump.trim());
         } else {
@@ -1145,6 +1167,7 @@ public final class ScriptRuntime {
             compile();
         }
         callStack.clear();
+        activeLoopFrames.clear();
         activeDialogue = null;
         activeMenu = null;
         activeMenuAst = null;
@@ -1177,7 +1200,8 @@ public final class ScriptRuntime {
                 List.copyOf(nvlLines),
                 activeVoicePath,
                 sceneController.snapshotState(),
-                audioBridge != null ? audioBridge.captureAudioSnapshot() : null
+                audioBridge != null ? audioBridge.captureAudioSnapshot() : null,
+                activeLoopFrames
         );
     }
 
@@ -1192,6 +1216,8 @@ public final class ScriptRuntime {
         this.statementIndex = snapshot.statementIndex();
         this.callStack.clear();
         this.callStack.addAll(snapshot.callStack());
+        this.activeLoopFrames.clear();
+        this.activeLoopFrames.putAll(snapshot.loops());
         this.status = snapshot.status();
         this.activeDialogue = snapshot.activeDialogue();
         this.activeMenu = snapshot.activeMenu();
@@ -1267,11 +1293,22 @@ public final class ScriptRuntime {
      */
     public SaveSlotData.SavedScriptPosition toSavedPosition() {
         List<SaveSlotData.SavedStackFrame> savedFrames = new ArrayList<>(callStack.size());
-        for (StackFrame frame : callStack) {
+        for (int i = 0; i < callStack.size(); i++) {
+            StackFrame frame = callStack.get(i);
+            Integer block = null;
+            if (!frame.isCallBoundary()) {
+                int found = childBlocks(statementAt(frame.statements(), frame.statementIndex() - 1))
+                        .indexOf(frame.childStatements());
+                block = found >= 0 ? found : null;
+            }
+            LoopState loop = frame.isCallBoundary() ? null : activeLoopFrames.get(i + 1);
             savedFrames.add(new SaveSlotData.SavedStackFrame(
                     frame.labelName(),
                     frame.statementIndex(),
-                    frame.isCallBoundary()
+                    frame.isCallBoundary(),
+                    block,
+                    loop != null ? loop.remaining() : null,
+                    loop != null ? loop.iterations() : null
             ));
         }
         return new SaveSlotData.SavedScriptPosition(
@@ -1303,22 +1340,6 @@ public final class ScriptRuntime {
 
         this.currentLabel = pos.currentLabel();
         this.statementIndex = pos.statementIndex();
-        this.callStack.clear();
-        for (SaveSlotData.SavedStackFrame sf : pos.callStack()) {
-            List<VJavaAst.Statement> frameStmts =
-                    (sf.labelName() != null && projectAst.labels().containsKey(sf.labelName()))
-                            ? projectAst.labels().get(sf.labelName()).statements()
-                            : List.of();
-            this.callStack.add(new StackFrame(
-                    sf.labelName(), sf.statementIndex(), frameStmts, List.of(), sf.isCallBoundary()));
-        }
-
-        if (this.currentLabel != null && projectAst.labels().containsKey(this.currentLabel)) {
-            this.currentStatements = projectAst.labels().get(this.currentLabel).statements();
-        } else {
-            this.currentStatements = List.of();
-        }
-
         this.nvlMode = pos.nvlMode();
         this.nvlLines.clear();
         this.nvlLines.addAll(pos.nvlLines());
@@ -1341,6 +1362,7 @@ public final class ScriptRuntime {
             }
         }
         this.status = restoredStatus;
+        restoreFrames(pos);
 
         if (this.status == Status.WAITING_DIALOGUE) {
             VJavaAst.Statement currentStmt = (statementIndex >= 0 && statementIndex < currentStatements.size())
@@ -1401,6 +1423,149 @@ public final class ScriptRuntime {
         } else {
             sceneController.getMotionController().clearAll();
         }
+    }
+
+    // ---- Blockkette eines Spielstands ----
+
+    /**
+     * Baut Aufrufstapel, Blockkette und Schleifenstände aus {@code pos} wieder auf. Alte Spielstände nennen den
+     * betretenen Block nicht; dann entscheidet, welcher Block zum gespeicherten Prompt passt.
+     */
+    private void restoreFrames(SaveSlotData.SavedScriptPosition pos) {
+        callStack.clear();
+        activeLoopFrames.clear();
+        List<SaveSlotData.SavedStackFrame> saved = pos.callStack();
+        String firstLabel = saved.isEmpty() ? pos.currentLabel() : saved.get(0).labelName();
+        for (int strictness = 2; strictness >= 0; strictness--) {
+            if (restoreFrom(pos, 0, labelStatements(firstLabel), strictness)) {
+                return;
+            }
+        }
+        // Skript passt nicht mehr zum Stand: hinter der ersten Blockanweisung weitermachen, die sich nicht
+        // auflösen lässt, statt das Label von vorn zu beginnen.
+        currentStatements = labelStatements(currentLabel);
+        for (SaveSlotData.SavedStackFrame sf : saved) {
+            if (sf.isCallBoundary()) {
+                callStack.add(new StackFrame(sf.labelName(), sf.statementIndex(),
+                        labelStatements(sf.labelName()), List.of(), true));
+                continue;
+            }
+            currentLabel = sf.labelName();
+            currentStatements = labelStatements(currentLabel);
+            boolean dialogue = status == Status.WAITING_DIALOGUE;
+            statementIndex = dialogue ? sf.statementIndex() - 1 : sf.statementIndex();
+            status = dialogue || status == Status.ENDED ? status : Status.READY;
+            return;
+        }
+    }
+
+    private boolean restoreFrom(SaveSlotData.SavedScriptPosition pos, int depth,
+                                List<VJavaAst.Statement> block, int strictness) {
+        if (depth == pos.callStack().size()) {
+            if (statementIndex > block.size() || !matchesPrompt(statementAt(block, statementIndex), pos, strictness)) {
+                return false;
+            }
+            currentStatements = block;
+            return true;
+        }
+        SaveSlotData.SavedStackFrame sf = pos.callStack().get(depth);
+        if (sf.isCallBoundary()) {
+            String next = depth + 1 < pos.callStack().size()
+                    ? pos.callStack().get(depth + 1).labelName()
+                    : pos.currentLabel();
+            callStack.add(new StackFrame(sf.labelName(), sf.statementIndex(), block, List.of(), true));
+            if (restoreFrom(pos, depth + 1, labelStatements(next), strictness)) {
+                return true;
+            }
+            callStack.remove(depth);
+            return false;
+        }
+        VJavaAst.Statement owner = statementAt(block, sf.statementIndex() - 1);
+        List<List<VJavaAst.Statement>> children = childBlocks(owner);
+        for (int i = 0; i < children.size(); i++) {
+            if ((sf.block() != null && sf.block() != i) || children.get(i).isEmpty()) {
+                continue;
+            }
+            callStack.add(new StackFrame(sf.labelName(), sf.statementIndex(), block, children.get(i), false));
+            if (restoreFrom(pos, depth + 1, children.get(i), strictness)) {
+                restoreLoop(owner, depth + 1, sf);
+                return true;
+            }
+            callStack.remove(depth);
+        }
+        return false;
+    }
+
+    private void restoreLoop(VJavaAst.Statement owner, int depth, SaveSlotData.SavedStackFrame sf) {
+        int remaining = sf.loopRemaining() != null ? sf.loopRemaining() : 0;
+        int iterations = sf.loopIterations() != null ? sf.loopIterations() : 1;
+        if (owner instanceof VJavaAst.WhileStatement wh) {
+            activeLoopFrames.put(depth, new LoopState(wh.conditionExpr(), 0, iterations));
+        } else if (owner instanceof VJavaAst.RepeatStatement) {
+            activeLoopFrames.put(depth, new LoopState(null, remaining, iterations));
+        }
+    }
+
+    private boolean matchesPrompt(VJavaAst.Statement stmt, SaveSlotData.SavedScriptPosition pos, int strictness) {
+        if (strictness == 0) {
+            return true;
+        }
+        return switch (status) {
+            case WAITING_DIALOGUE -> stmt instanceof VJavaAst.SayStatement say && (strictness == 1
+                    || interpolateText(resolveLocalizedDialogue(say, say.text() != null ? say.text() : ""))
+                    .equals(pos.activeDialogueText()));
+            case WAITING_MENU -> stmt instanceof VJavaAst.MenuStatement;
+            case WAITING_INPUT -> stmt instanceof VJavaAst.InputStatement;
+            default -> true;
+        };
+    }
+
+    private List<VJavaAst.Statement> labelStatements(String label) {
+        VJavaAst.LabelNode node = label != null ? projectAst.labels().get(label) : null;
+        return node != null ? node.statements() : List.of();
+    }
+
+    private static VJavaAst.Statement statementAt(List<VJavaAst.Statement> block, int index) {
+        return index >= 0 && index < block.size() ? block.get(index) : null;
+    }
+
+    /** Alle Kind-Blöcke einer Anweisung in fester Reihenfolge; ihr Index steht im Spielstand. */
+    private static List<List<VJavaAst.Statement>> childBlocks(VJavaAst.Statement stmt) {
+        if (stmt instanceof VJavaAst.IfStatement ifs) {
+            return ifs.branches().stream().map(VJavaAst.IfBranch::body).toList();
+        }
+        if (stmt instanceof VJavaAst.MatchStatement match) {
+            List<List<VJavaAst.Statement>> blocks = new ArrayList<>();
+            match.cases().forEach(c -> blocks.add(c.body()));
+            if (match.defaultBody() != null) {
+                blocks.add(match.defaultBody());
+            }
+            return blocks;
+        }
+        if (stmt instanceof VJavaAst.MenuStatement menu) {
+            return menu.choices().stream().map(ScriptRuntime::choiceBlock).toList();
+        }
+        if (stmt instanceof VJavaAst.RandomStatement random) {
+            return random.branches().stream().map(VJavaAst.RandomBranch::body).toList();
+        }
+        if (stmt instanceof VJavaAst.RepeatStatement repeat) {
+            return List.of(repeat.body());
+        }
+        if (stmt instanceof VJavaAst.WhileStatement loop) {
+            return List.of(loop.body());
+        }
+        return List.of();
+    }
+
+    /** Block einer Menüwahl; ein Inline-Sprung wird als letzte Anweisung angehängt. */
+    private static List<VJavaAst.Statement> choiceBlock(VJavaAst.MenuChoice choice) {
+        String inlineJump = choice.inlineJumpTarget();
+        if (choice.body().isEmpty() || inlineJump == null || inlineJump.isBlank()) {
+            return choice.body();
+        }
+        List<VJavaAst.Statement> combined = new ArrayList<>(choice.body());
+        combined.add(new VJavaAst.JumpStatement(inlineJump, false, choice.sourceFile(), choice.lineNumber()));
+        return List.copyOf(combined);
     }
 
     // ---- Core Step Loop ----
@@ -1480,26 +1645,22 @@ public final class ScriptRuntime {
         this.statementGate = gate;
     }
 
-    /** Schleifen- und Lokalvariablen-Buchführung, die nicht Teil von {@link ExecutionSnapshot} ist. */
-    record DebugState(Map<Integer, List<Object>> loops, Map<Integer, Map<String, Object>> previousLocals,
+    /** Schleifen- und Lokalvariablen-Buchführung. */
+    record DebugState(Map<Integer, LoopState> loops, Map<Integer, Map<String, Object>> previousLocals,
                       Map<Integer, Set<String>> addedLocals) {
     }
 
     DebugState captureDebugState() {
-        Map<Integer, List<Object>> loops = new HashMap<>();
-        activeLoopFrames.forEach((depth, l) ->
-                loops.put(depth, List.of(l.isWhile, String.valueOf(l.condExpr), l.remainingRepeat, l.iterations)));
         Map<Integer, Map<String, Object>> previous = new HashMap<>();
         localVarPrevValues.forEach((depth, v) -> previous.put(depth, new HashMap<>(v)));
         Map<Integer, Set<String>> added = new HashMap<>();
         localVarAddedKeys.forEach((depth, v) -> added.put(depth, new HashSet<>(v)));
-        return new DebugState(loops, previous, added);
+        return new DebugState(Map.copyOf(activeLoopFrames), previous, added);
     }
 
     void restoreDebugState(DebugState state) {
         activeLoopFrames.clear();
-        state.loops().forEach((depth, l) -> activeLoopFrames.put(depth, new LoopControl((Boolean) l.get(0),
-                (String) l.get(1), (Integer) l.get(2), (Integer) l.get(3))));
+        activeLoopFrames.putAll(state.loops());
         localVarPrevValues.clear();
         state.previousLocals().forEach((depth, v) -> localVarPrevValues.put(depth, new HashMap<>(v)));
         localVarAddedKeys.clear();
@@ -1507,21 +1668,23 @@ public final class ScriptRuntime {
     }
 
     private boolean popCompletedFrameOrEnd() {
-        LoopControl activeLoop = activeLoopFrames.get(callStack.size());
-        if (activeLoop != null) {
-            if (activeLoop.isWhile) {
-                if (ConditionEvaluator.evaluateBoolean(activeLoop.condExpr, stateStore, persistentAccess)) {
-                    activeLoop.iterations++;
-                    if (activeLoop.iterations > maxLoopIterations) {
+        LoopState loop = activeLoopFrames.get(callStack.size());
+        if (loop != null) {
+            if (loop.condition() != null) {
+                if (ConditionEvaluator.evaluateBoolean(loop.condition(), stateStore, persistentAccess)) {
+                    int iterations = loop.iterations() + 1;
+                    if (iterations > maxLoopIterations) {
                         throw new ScriptExecutionException(
                                 "While loop exceeded maximum iterations (" + maxLoopIterations
                                         + ") near label '" + currentLabel + "'");
                     }
+                    activeLoopFrames.put(callStack.size(), new LoopState(loop.condition(), 0, iterations));
                     statementIndex = 0;
                     return true;
                 }
-            } else if (activeLoop.remainingRepeat > 0) {
-                activeLoop.remainingRepeat--;
+            } else if (loop.remaining() > 0) {
+                activeLoopFrames.put(callStack.size(),
+                        new LoopState(null, loop.remaining() - 1, loop.iterations()));
                 statementIndex = 0;
                 return true;
             }
@@ -2045,7 +2208,7 @@ public final class ScriptRuntime {
                 return false;
             }
             pushNestedBlock(rep.body());
-            activeLoopFrames.put(callStack.size(), new LoopControl(false, null, count - 1, 1));
+            activeLoopFrames.put(callStack.size(), new LoopState(null, count - 1, 1));
             return false;
         }
         if (stmt instanceof VJavaAst.WhileStatement wh) {
@@ -2055,7 +2218,7 @@ public final class ScriptRuntime {
                 return false;
             }
             pushNestedBlock(wh.body());
-            activeLoopFrames.put(callStack.size(), new LoopControl(true, wh.conditionExpr(), 0, 1));
+            activeLoopFrames.put(callStack.size(), new LoopState(wh.conditionExpr(), 0, 1));
             return false;
         }
         if (stmt instanceof VJavaAst.AnimStateStatement anim) {

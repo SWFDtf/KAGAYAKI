@@ -56,6 +56,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `ScriptRuntime.InputPrompt` | `record` | Aktiver Texteingabe-Prompt (`targetVar`, `prompt`, `defaultValue`, `allowChars`, `maxLength`). |
 | `ScriptRuntime.AudioBridge` & `AudioEvent` | `interface` / `record` | Entkoppelte Audio-Rückrufschnittstelle (`play`, `queue`, `stop`, `voice`) und protokolliertes Audio-Ereignis. |
 | `ScriptRuntime.StackFrame` & `ExecutionSnapshot` | `record` | Call-/Block-Stackframe und unveränderlicher Ausführungs-Snapshot für Subroutinen und deterministisches M4-Rollback. |
+| `ScriptRuntime.LoopState` | `record` | Stand einer laufenden `repeat`-/`while`-Schleife je Stapeltiefe; Teil von `ExecutionSnapshot` (Rollback) und je Block-Frame im Spielstand (`SavedStackFrame.block`/`loopRemaining`/`loopIterations`). Ohne diese Felder (alte Stände) wählt das Laden den Block passend zum gespeicherten Prompt. |
 | `ScriptSession` | `final class` | M4-Laufzeitsitzungskoordinator, der `ScriptRuntime` mit 4-Tier-Persistenz (`SessionState`, `RevertableStateStore`, `PersistentState`, `PreferencesState`), `HistoryLog`, `SaveManager`, `LocalizationManager` und Meta-Managern (`AchievementManager`, `GalleryManager`, `EndingsManager`) verdrahtet. |
 | `ScriptProfiler` | `final class` | Laufzeit-Profiler für Label-/Statement-Ausführungszeiten (`LabelProfile`, Hit-Counts, `hottestLabel()`, `topLabels(int)`, Bericht). |
 | `WatchpointEvent` | `record` | Unveränderliches Änderungsereignis für überwachte `StateStore`-Schlüssel (`previousOptional()`, `newOptional()`). |

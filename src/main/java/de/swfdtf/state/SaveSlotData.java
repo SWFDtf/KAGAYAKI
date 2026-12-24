@@ -193,12 +193,29 @@ public record SaveSlotData(
      * @param labelName      enclosing label name
      * @param statementIndex resume statement index within that label/block
      * @param isCallBoundary {@code true} for subroutine {@code call} frames, {@code false} for nested blocks
+     * @param block          welcher Kind-Block der Blockanweisung betreten wurde ({@code null} bei Aufrufen und
+     *                       alten Spielständen)
+     * @param loopRemaining  restliche {@code repeat}-Durchläufe ({@code null} ohne Schleife)
+     * @param loopIterations bisherige Schleifendurchläufe ({@code null} ohne Schleife)
      */
     public record SavedStackFrame(
             String labelName,
             int statementIndex,
-            boolean isCallBoundary
+            boolean isCallBoundary,
+            Integer block,
+            Integer loopRemaining,
+            Integer loopIterations
     ) {
+        /**
+         * Frame ohne Block- und Schleifenangaben.
+         *
+         * @param labelName      enclosing label name
+         * @param statementIndex resume statement index
+         * @param isCallBoundary whether this is a {@code call} frame
+         */
+        public SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary) {
+            this(labelName, statementIndex, isCallBoundary, null, null, null);
+        }
     }
 
     /**
