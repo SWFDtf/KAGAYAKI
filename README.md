@@ -46,7 +46,7 @@ rootProject.name = 'mein-spiel'
 
 ```groovy
 plugins {
-    id 'io.github.swfdtf' version '1.3.0-SNAPSHOT'
+    id 'io.github.swfdtf' version '1.4.0-SNAPSHOT'
 }
 
 repositories {

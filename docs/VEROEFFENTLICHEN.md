@@ -4,7 +4,7 @@ Koordinaten: `io.github.swfdtf:kagayaki`, Gradle-Plugin `io.github.swfdtf`.
 
 | Auslöser | Version | Signatur | Ziel |
 | :--- | :--- | :--- | :--- |
-| Push auf `main` (CI grün) | `1.3.0-SNAPSHOT` | nicht nötig | Snapshot-Repository |
+| Push auf `main` (CI grün) | `1.4.0-SNAPSHOT` | nicht nötig | Snapshot-Repository |
 | Tag `v1.3.0` (CI grün) | `1.3.0` | GPG | Maven Central |
 
 Der Job `publish` in `.github/workflows/ci.yml` überspringt alle Schritte mit einem Hinweis, solange Secrets fehlen.
@@ -47,7 +47,7 @@ wird die Version ohne weiteren Klick veröffentlicht. **Was auf Maven Central li
 oder ersetzen.** Wer vorher im Portal selbst freigeben will, ändert den Wert in `ci.yml` auf `user_managed`.
 Den Stand zeigt <https://central.sonatype.com/publishing/deployments>.
 
-Nach einem Release den Standardwert `1.3.0-SNAPSHOT` in `build.gradle` (und im Gradle-Plugin) auf die nächste
+Nach einem Release den Standardwert `1.4.0-SNAPSHOT` in `build.gradle` (und im Gradle-Plugin) auf die nächste
 Version anheben.
 
 ## Lokal prüfen

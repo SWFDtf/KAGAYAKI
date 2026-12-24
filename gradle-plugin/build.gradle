@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'io.github.swfdtf'
-version = providers.gradleProperty('kagayakiVersion').getOrElse('1.3.0-SNAPSHOT')
+version = providers.gradleProperty('kagayakiVersion').getOrElse('1.4.0-SNAPSHOT')
 
 java {
     sourceCompatibility = JavaVersion.VERSION_21
