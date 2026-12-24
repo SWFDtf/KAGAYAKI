@@ -170,7 +170,8 @@ public final class ScreenAstBuilder {
         String kw = item.keyword().toLowerCase(Locale.ROOT);
         StateStore state = runtime != null ? runtime.getStateStore() : null;
         Map<String, String> props = UiDirectiveBinder.rewriteTwoWay(kw,
-                UiThemeTokenSheet.plainProperties(UiResponsive.plainProperties(item.properties())));
+                UiThemeTokenSheet.plainProperties(UiStateStyles.plainProperties(
+                        UiResponsive.plainProperties(item.properties()))));
 
         UiNode node = switch (kw) {
             case "vbox" -> buildVBox(props);
@@ -206,6 +207,7 @@ public final class ScreenAstBuilder {
 
         applyCommonProperties(node, props);
         node.setResponsiveRules(UiResponsive.rulesOf(item.properties()));
+        node.setStateStyles(UiStateStyles.of(item.properties()));
         UiDirectiveBinder.attach(node, item, screen, state);
         node.setThemeStyle(UiThemeTokenSheet.themedProperties(item.properties()));
 
@@ -687,6 +689,25 @@ public final class ScreenAstBuilder {
         };
     }
 
+    /** {@code z-index} ({@code #1852}), Maßausdrücke ({@code #1855}) und {@code aspect-ratio} ({@code #1856}). */
+    private static void applyCssProperties(UiNode node, Map<String, String> props) {
+        String z = props.getOrDefault("z-index", props.get("z_index"));
+        if (z != null) {
+            node.setZIndex((int) parseFloat(z, 0.0f));
+        }
+        String width = props.getOrDefault("xsize", props.get("width"));
+        String height = props.getOrDefault("ysize", props.get("height"));
+        CssExpression w = CssExpression.isDynamic(width) ? CssExpression.parse(width) : null;
+        CssExpression h = CssExpression.isDynamic(height) ? CssExpression.parse(height) : null;
+        if (w != null || h != null) {
+            node.setSizeExpressions(w, h);
+        }
+        String ratio = props.getOrDefault("aspect-ratio", props.get("aspect_ratio"));
+        if (ratio != null) {
+            node.setAspectRatio(UiCssSizes.parseRatio(ratio));
+        }
+    }
+
     private static void applyCommonProperties(UiNode node, Map<String, String> props) {
         if (props.containsKey("id")) {
             node.setId(props.get("id"));
@@ -697,6 +718,7 @@ public final class ScreenAstBuilder {
         if (props.containsKey("ysize") || props.containsKey("height")) {
             node.setPreferredHeight(parseFloat(props.getOrDefault("ysize", props.get("height")), 0.0f));
         }
+        applyCssProperties(node, props);
         if (props.containsKey("padding")) {
             applyPaddingProp(node, props.get("padding"));
         }

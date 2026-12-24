@@ -516,7 +516,7 @@ public final class ScreenManager {
         if (node == null || !node.isVisible()) {
             return null;
         }
-        List<UiNode> children = node.getChildren();
+        List<UiNode> children = node.paintOrder();
         for (int i = children.size() - 1; i >= 0; i--) {
             UiNode nested = findTooltipNodeAt(children.get(i), lx, ly);
             if (nested != null) {
@@ -536,9 +536,13 @@ public final class ScreenManager {
         if (navEvents.isEmpty()) {
             return;
         }
+        InputModality.navigationUsed();
         List<Screen> eligible = getInputEligibleScreensTopDown();
         Screen focusTarget = findTopFocusableScreen(eligible);
         for (GamepadNavigationRouter.NavigationDirection dir : navEvents) {
+            if (focusedNode instanceof GamepadNavigationCapture capture && capture.navigate(dir)) {
+                continue;
+            }
             switch (dir) {
                 case UP, DOWN, LEFT, RIGHT -> {
                     if (focusTarget != null) {
@@ -640,6 +644,7 @@ public final class ScreenManager {
      * @return the resulting value
      */
     public boolean dispatchMouseDown(float lx, float ly, int button) {
+        InputModality.pointerUsed();
         for (Screen s : getInputEligibleScreensTopDown()) {
             if (s.getRoot() != null && s.getRoot().dispatchMouseDown(lx, ly, button)) {
                 return true;
@@ -700,6 +705,7 @@ public final class ScreenManager {
      */
     public boolean dispatchKeyPressed(int key, int mods) {
         enforceFocusTrap();
+        InputModality.keyUsed(key);
         List<Screen> eligible = getInputEligibleScreensTopDown();
         if (key == GLFW.GLFW_KEY_TAB && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
             if (cycleActiveTabPanel(eligible, (mods & GLFW.GLFW_MOD_SHIFT) != 0)) {

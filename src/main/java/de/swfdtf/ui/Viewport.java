@@ -269,7 +269,7 @@ public class Viewport extends UiNode {
         Rect2f inner = getContentBounds();
         UiRenderSupport.ScissorState scissor = UiRenderSupport.pushScissor(pipeline, inner);
         try {
-            for (UiNode child : children) {
+            for (UiNode child : paintOrder()) {
                 if (child.isVisible() && child.getBounds().intersects(inner)) {
                     child.render(pipeline, fontManager, textureManager, elapsedSeconds);
                 }

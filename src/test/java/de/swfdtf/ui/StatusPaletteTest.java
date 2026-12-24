@@ -1,6 +1,7 @@
 package de.swfdtf.ui;
 
 import de.swfdtf.graphics.ColorBlindnessFilter;
+import de.swfdtf.state.PreferencesState;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -62,6 +63,17 @@ class StatusPaletteTest {
         assertEquals(ThemePalette.ERROR, badge.colorHex());
         badge.setAccessibilityMode(ColorBlindnessFilter.AccessibilityMode.DEUTERANOPIA);
         assertNotEquals(ThemePalette.ERROR, badge.colorHex());
+    }
+
+    @Test
+    void chosenColorVisionSwitchesTheRuntimeFilterToCorrection() {
+        PreferencesState prefs = new PreferencesState();
+        ColorVisionSupport support = new ColorVisionSupport();
+        support.apply(prefs);
+        assertEquals(ColorBlindnessFilter.AccessibilityMode.NONE, support.filter().getMode());
+        prefs.setColorVision("deuteranopia");
+        support.apply(prefs);
+        assertEquals(ColorBlindnessFilter.daltonizationMatrix(TYPES[1], 1.0f), support.filter().buildMatrix());
     }
 
     @Test

@@ -122,6 +122,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private QuoteBookScreen quoteBookScreen;
     private KeybindingRemapper keybindingRemapper;
     private ColorBlindnessFilter colorBlindnessFilter;
+    private final ColorVisionSupport colorVision = new ColorVisionSupport();
 
     private CodexGlossaryManager codexGlossaryManager;
     private ChapterRegistry chapterRegistry;
@@ -318,6 +319,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         api.registerService(KeybindingRemapper.class, keybindingRemapper);
         api.registerService(GamepadNavigationRouter.class, screenManager.getGamepadRouter());
         api.registerService(ColorBlindnessFilter.class, colorBlindnessFilter);
+        api.registerService(ColorVisionSupport.class, colorVision);
         api.registerService(CodexGlossaryManager.class, codexGlossaryManager);
         api.registerService(ChapterRegistry.class, chapterRegistry);
         api.registerService(RelationshipAffinityTracker.class, relationshipTracker);
@@ -1122,6 +1124,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()
                 ? ColorBlindnessFilter.AccessibilityMode.HIGH_CONTRAST
                 : ColorBlindnessFilter.AccessibilityMode.NONE);
+        colorVision.apply(prefs);
+        if (app.getActivePipeline() instanceof RenderPipeline2D pipeline2D) {
+            pipeline2D.setColorBlindnessFilter(colorVision.filter());
+        }
         if ("3D".equalsIgnoreCase(prefs.getRenderMode())) {
             app.switchRenderPipeline(RenderMode.MODE_3D);
         }

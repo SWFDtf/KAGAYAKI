@@ -51,6 +51,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
+    private final TextButton colorVisionToggle;
 
     /**
      * Creates a {@code PreferencesScreen} bound to {@code session} and {@code screenManager}.
@@ -166,6 +167,15 @@ public class PreferencesScreen extends Screen {
                     }
                     refreshLabels();
                 });
+        this.colorVisionToggle = addToggleRow(rightCol, "Color Vision", false, () -> {
+            List<String> modes = List.of("none", "protanopia", "deuteranopia", "tritanopia");
+            prefs.setColorVision(modes.get((modes.indexOf(prefs.getColorVision()) + 1) % modes.size()));
+            ColorVisionSupport vision = session.getEngineApi().getService(ColorVisionSupport.class);
+            if (vision != null) {
+                vision.apply(prefs);
+            }
+            refreshLabels();
+        });
         this.uiScaleSlider = addSliderRow(rightCol, "UI Text Scale", prefs.getUiTextScale(), 0.75f, 1.75f, val -> {
             prefs.setUiTextScale(val);
             if (fontManager != null) {
@@ -272,6 +282,9 @@ public class PreferencesScreen extends Screen {
         PreferencesState prefs = session.getPreferencesState();
         fullscreenToggle.setText(prefs.isFullscreen() ? "ON" : "OFF");
         fullscreenToggle.setSelected(prefs.isFullscreen());
+
+        colorVisionToggle.setText(prefs.getColorVision().toUpperCase(java.util.Locale.ROOT));
+        colorVisionToggle.setSelected(!"none".equals(prefs.getColorVision()));
 
         skipUnreadToggle.setText(prefs.isSkipUnread() ? "ON" : "OFF");
         skipUnreadToggle.setSelected(prefs.isSkipUnread());
