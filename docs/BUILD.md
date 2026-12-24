@@ -151,6 +151,38 @@ Team muss danach neu gewählt werden. TestFlight und App Store brauchen das Appl
 App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plugin `io.github.swfdtf` hat keinen
 `buildIos`-Task, weil der Web-Build nur im Engine-Repository liegt.
 
+## iOS nativ (GraalVM Native Image, inoffiziell)
+
+`buildIosNative` übersetzt Engine und `java`-Blöcke mit GraalVM Native Image in Maschinencode und baut daraus ohne
+WebView eine App mit OpenGL ES 3.0, UIKit und AVFoundation. GraalVM CE kennt iOS nicht: die statischen
+macOS-Bibliotheken werden nur umetikettiert (Kniffe und Risiken in `experiments/ios-native/AGENT_CONTEXT.md`).
+
+Braucht macOS auf Apple Silicon, Xcode mit iOS-SDK und GraalVM CE 25 (nicht Teil des Repositorys).
+
+```bash
+./gradlew buildIosNative -PmobileProject=demo/project -PgraalvmHome=<GraalVM>/Contents/Home
+# oder GRAALVM_HOME statt -PgraalvmHome
+```
+
+In `build/ios-native/` liegen danach `ios-simulator/KagayakiGame.app` und `ios/KagayakiGame.app` (Gerät,
+unsigniert, nie ausgeführt). Name, Version, App-Kennung, `orientation` und `audio_session` wie bei `buildIos`.
+
+```bash
+xcrun simctl install booted build/ios-native/ios-simulator/KagayakiGame.app
+xcrun simctl launch --console-pty booted <App-Kennung>
+```
+
+- Bedienung: Tippen = weiter, Menüoptionen und „Text eingeben“ sind Knöpfe, „Pause“ öffnet Weiter, Speichern,
+  Laden, Neustart. Es gibt einen Schnellspielstand; er bleibt bei Updates mit derselben App-Kennung erhalten.
+- Reflection-Metadaten: der Bau führt das Projekt auf der JVM mit dem native-image-Agent aus (vier
+  Menüstrategien, Speichern und Laden je Schritt) und trägt alle Blockklassen und Spielstand-Datentypen fest ein.
+  `java`-Blöcke, die selbst per Reflection auf JDK- oder Bibliotheksklassen zugreifen und dabei in keinem dieser
+  Läufe erreicht werden, scheitern erst zur Laufzeit.
+- Die Vorstufe spielt das Projekt einmal mit der jeweils ersten Menüoption durch und schreibt dabei `saves/` in
+  eine Kopie, nicht in das Projekt.
+- Noch nicht dargestellt: Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Übergänge, NVL-Seiten.
+  Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV).
+
 ## Android (WebView-Hülle um den Web-Build)
 
 Braucht das Android-SDK (Plattform 36, Build-Tools 36) in `ANDROID_HOME` oder `~/Library/Android/sdk`. Die App läuft

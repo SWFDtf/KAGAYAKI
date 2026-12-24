@@ -1,0 +1,38 @@
+// Nativer iOS-Bau (GraalVM Native Image, experiments/ios-native, inoffiziell):
+// ./gradlew buildIosNative -PmobileProject=<vJava-Ordner> -PgraalvmHome=<GraalVM CE 25>  (oder GRAALVM_HOME)
+def nativeIosSources = layout.projectDirectory.dir('experiments/ios-native')
+def nativeIosOut = layout.buildDirectory.dir('ios-native')
+def nativeIosProject = file(project.findProperty('mobileProject') ?: 'demo/project')
+
+tasks.register('nativeIosPlist', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes the Info.plist of the native iOS app from the project settings (used by buildIosNative).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.IosProjectGenerator'
+    def plist = nativeIosOut.get().file('Info.plist').asFile
+    args '--plist', nativeIosSources.file('src/host/Info.plist').asFile.absolutePath,
+            nativeIosProject.absolutePath, plist.absolutePath
+    doFirst { plist.parentFile.mkdirs() }
+}
+
+tasks.register('buildIosNative', Exec) {
+    group = 'kagayaki'
+    description = 'Builds the native iOS app with GraalVM Native Image (macOS arm64, Xcode, unofficial).'
+    dependsOn tasks.named('jar'), tasks.named('nativeIosPlist')
+    def graalvmHome = project.findProperty('graalvmHome') ?: System.getenv('GRAALVM_HOME')
+    def engineJar = tasks.named('jar').flatMap { it.archiveFile }
+    def libraries = sourceSets.main.runtimeClasspath.filter {
+        it.name ==~ /(gson|joml|lwjgl|lwjgl-glfw|lwjgl-stb)-[\d.]+\.jar/
+    }
+    // Platzhalter; die Kommandozeile entsteht erst bei der Ausfuehrung.
+    commandLine 'bash'
+    doFirst {
+        if (graalvmHome == null || !file("${graalvmHome}/bin/native-image").exists()) {
+            throw new GradleException('buildIosNative braucht GraalVM CE 25: -PgraalvmHome=<Pfad> oder GRAALVM_HOME')
+        }
+        environment 'GRAALVM_HOME', file(graalvmHome).absolutePath
+        args nativeIosSources.file('build.sh').asFile.absolutePath, nativeIosOut.get().asFile.absolutePath,
+                engineJar.get().asFile.absolutePath, libraries.asPath, nativeIosProject.absolutePath,
+                nativeIosOut.get().file('Info.plist').asFile.absolutePath
+    }
+}

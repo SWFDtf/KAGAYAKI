@@ -1,20 +1,22 @@
 # experiments/ios-native
 
-Probebau: die unveraenderte Engine als GraalVM Native Image (statisch gelinkt) in einer iOS-App mit
-OpenGL ES 3.0. Kein Teil des Hauptbuilds, **inoffizieller Weg** (GraalVM CE kennt iOS nicht).
+Die unveraenderte Engine als GraalVM Native Image (statisch gelinkt) in einer iOS-App mit OpenGL ES 3.0, UIKit
+und AVFoundation. **Inoffizieller Weg** (GraalVM CE kennt iOS nicht); nicht Teil von `build`/`check`.
 
-Bauen (macOS arm64, Xcode, GraalVM CE 25, gson/joml/LWJGL-JARs im Gradle-Cache):
-`./gradlew jar`, dann `GRAALVM_HOME=... experiments/ios-native/build.sh [ausgabe]`.
-Starten: `simctl install <geraet> <ausgabe>/ios-simulator/KGProbe.app`, dann
-`simctl launch --console-pty <geraet> io.github.swfdtf.iosprobe [--steps N]`.
+Bauen (macOS arm64, Xcode, GraalVM CE 25):
+`./gradlew buildIosNative -PmobileProject=<vJava-Ordner> -PgraalvmHome=<Home>` (`gradle/ios-native.gradle`),
+Ergebnis in `build/ios-native/`. `build.sh` wird nur von Gradle aufgerufen.
 
-Bedienung: Tippen = weiter; im Menue waehlt es die erste Option, bei `input` die Vorgabe. `--steps N` spielt N
-Schritte ohne Tippen. Zeilen `LINE ...` auf stdout sind mit `<ausgabe>/gen/reference.txt` vergleichbar.
+Bedienung: Tippen = weiter; Menueoptionen, "Text eingeben" und "Pause" (Weiter, Speichern, Laden, Neustart) sind
+UIKit-Knoepfe in der Safe-Area. Startargument `--steps N` spielt N Autoplay-Schritte. Die Zeilen `KG LINE ...` im
+Log sind mit `build/ios-native/gen/reference.txt` vergleichbar (nur mit `--steps`); `KG SAVED`/`KG LOADED` listen
+die Variablen.
 
 | Typ | Aufgabe |
 | --- | --- |
-| `Bridge` | `@CEntryPoint`s `kg_start`, `kg_step`, `kg_update`, `kg_view`; `main` fuer den Agentenlauf |
-| `src/host/main.m` | UIKit-Szene, `GLKView`, Sprites und Textkasten in GLES 3.0, Tippen |
+| `Bridge` | `@CEntryPoint`s (Start, Schritt, Wahl, Eingabe, Speichern, Laden, Neustart, Ansicht, Ton); `main` fuer die Agentenlaeufe |
+| `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Overlays, `AVAudioPlayer` je Kanal, Lebenszyklus |
+| `src/host/Info.plist` | Vorlage; Platzhalter fuellt `IosProjectGenerator --plist` aus dem Projekt |
 | `retag.py` | setzt `LC_BUILD_VERSION` in Kopien der statischen macOS-Bibliotheken auf iOS bzw. Simulator |
 | `build.sh` | Vorstufe, Agent, `native-image`, Umetikettieren, `libkagayaki.a`, App |
 
@@ -36,17 +38,20 @@ Schritte ohne Tippen. Zeilen `LINE ...` auf stdout sind mit `<ausgabe>/gen/refer
    kostenlose Apple-ID nicht bekommt). Nicht geprueft.
 7. LWJGL: nur die Java-Typen liegen auf dem Image-Klassenpfad (`InputManager` hat Callback-Felder), ohne sie
    scheitert dessen Initialisierung. Keine nativen LWJGL-Bibliotheken.
-8. Reflection-Metadaten stammen aus einem Agentenlauf ueber `demo/project` (Autoplay, erste Menueoption).
-   Andere Zweige, Speichern/Laden oder andere Projekte koennen weitere Eintraege brauchen.
+8. Reflection-Metadaten: vier Agentenlaeufe (Menuewahl 1 bis 4, Speichern je Schritt, Laden in einer zweiten
+   Sitzung; Laden in der laufenden Sitzung haelt den Lauf an derselben Stelle fest) plus feste Eintraege fuer alle
+   Blockklassen und die Datensaetze des Spielstands (Liste in `build.sh`). Ein neuer Datentyp im Spielstand muss
+   dort ergaenzt werden, sonst scheitert erst das Laden auf dem Geraet.
 9. `OpenGLES`/`GLKit` sind seit iOS 12 abgekuendigt; fuer mehr als die Probe ANGLE/Metal oder Metal.
 10. App-Store-Pruefung mit umetikettierten Bibliotheken ist unbekannt.
 
-## Stand (2026-12-24, Simulator iOS 18.3, Xcode 27.3, GraalVM CE 25.5.5)
+## Stand (2026-12-24, Simulator iPhone 16 / iOS 18.3, Xcode 27.3, GraalVM CE 25.5.5)
 
-- Simulator: GLES 3.0, Hintergrund, Sprites und Textkasten sichtbar; `--steps 200` liefert alle 79 Zeilen der
-  JVM-Referenz.
+- Autoplay der Demo (`--steps 200`) liefert alle 79 Zeilen der JVM-Referenz.
+- Per XCUITest (Testprojekt nicht eingecheckt): Laden ohne Spielstand, Menuewahl (nicht die erste Option),
+  Texteingabe mit Umlauten, Speichern, App beenden, Laden, Neustart, Home und zurueck; an der Demo und an einem
+  zweiten Projekt (Hochformat 720x1280, eigene Java-Typen, Block nur hinter der fuenften Option).
+- Ton: nur per Log (`playing=1`, Pause/weiter), nicht gehoert. Nur WAV.
 - Geraet (`ios`): nur gebaut und gelinkt, unsigniert, nie ausgefuehrt.
-- Nicht geprueft: Antippen mit dem Finger bzw. per Werkzeug (nur der Weg ueber `--steps`), Speichern/Laden,
-  App-Wechsel.
-- Fehlt: Ton, Menueauswahl, Texteingabe, Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge,
-  Speichern/Laden, Safe-Area.
+- Fehlt: Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, NVL-Seiten, Bewegungen, Spielstandplaetze,
+  Rollback, Verlauf.

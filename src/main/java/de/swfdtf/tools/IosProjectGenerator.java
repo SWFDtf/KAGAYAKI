@@ -31,13 +31,19 @@ public final class IosProjectGenerator {
     }
 
     /**
-     * Befehlszeile: {@code <web-build> <vjava-projekt> <ausgabeordner>}.
+     * Befehlszeile: {@code <web-build> <vjava-projekt> <ausgabeordner>} oder
+     * {@code --plist <vorlage> <vjava-projekt> <Info.plist>} (nativer Bau, Task {@code buildIosNative}).
      *
-     * @param args die drei Pfade
+     * @param args die Argumente
      * @throws IOException bei Dateifehlern oder ungültiger Konfiguration
      */
     public static void main(String[] args) throws IOException {
-        generate(Path.of(args[0]), Path.of(args[1]), Path.of(args[2]));
+        if (args[0].equals("--plist")) {
+            App app = app(Path.of(args[2]));
+            Files.writeString(Path.of(args[3]), app.fill(Files.readString(Path.of(args[1]))));
+        } else {
+            generate(Path.of(args[0]), Path.of(args[1]), Path.of(args[2]));
+        }
     }
 
     /**
@@ -52,6 +58,24 @@ public final class IosProjectGenerator {
         if (!Files.isRegularFile(web.resolve("index.html"))) {
             throw new IOException("Kein Web-Build: " + web);
         }
+        App app = app(project);
+
+        Path target = out.resolve("web");
+        delete(target);
+        try (Stream<Path> walk = Files.walk(web)) {
+            for (Path file : walk.filter(Files::isRegularFile).toList()) {
+                Path copy = target.resolve(web.relativize(file).toString());
+                Files.createDirectories(copy.getParent());
+                Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        Files.writeString(out.resolve("KagayakiApp.swift"), app.fill(template("KagayakiApp.swift")));
+        Files.writeString(out.resolve("Info.plist"), app.fill(template("Info.plist")));
+        Path xcodeproj = Files.createDirectories(out.resolve("KagayakiGame.xcodeproj"));
+        Files.writeString(xcodeproj.resolve("project.pbxproj"), app.fill(template("project.pbxproj")));
+    }
+
+    private static App app(Path project) throws IOException {
         Path manifest = project.resolve("project.vjava.json");
         JsonObject json = Files.isRegularFile(manifest)
                 ? JsonParser.parseString(Files.readString(manifest, StandardCharsets.UTF_8)).getAsJsonObject()
@@ -81,24 +105,18 @@ public final class IosProjectGenerator {
             throw new IOException("kagayaki.toml: " + ex.getMessage(), ex);
         }
 
-        Path target = out.resolve("web");
-        delete(target);
-        try (Stream<Path> walk = Files.walk(web)) {
-            for (Path file : walk.filter(Files::isRegularFile).toList()) {
-                Path copy = target.resolve(web.relativize(file).toString());
-                Files.createDirectories(copy.getParent());
-                Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
-            }
+        return new App(title, version, bundleId, orientations, audioSession);
+    }
+
+    /** Aus dem Projekt gelesene Angaben zur App. */
+    private record App(String title, String version, String bundleId, String orientations, String audioSession) {
+        String fill(String text) {
+            return text.replace("@APP_NAME@", xml(title))
+                    .replace("@VERSION@", version)
+                    .replace("@ORIENTATIONS@", orientations)
+                    .replace("@BUNDLE_ID@", bundleId)
+                    .replace("@AUDIO_SESSION@", audioSession);
         }
-        Files.writeString(out.resolve("KagayakiApp.swift"),
-                template("KagayakiApp.swift").replace("@AUDIO_SESSION@", audioSession));
-        Files.writeString(out.resolve("Info.plist"), template("Info.plist")
-                .replace("@APP_NAME@", xml(title))
-                .replace("@VERSION@", version)
-                .replace("@ORIENTATIONS@", orientations));
-        Path xcodeproj = Files.createDirectories(out.resolve("KagayakiGame.xcodeproj"));
-        Files.writeString(xcodeproj.resolve("project.pbxproj"),
-                template("project.pbxproj").replace("@BUNDLE_ID@", bundleId));
     }
 
     // Nur einfache "schlüssel = wert"-Zeilen; [ios] und [platform.ios] überschreiben die Basiswerte.
