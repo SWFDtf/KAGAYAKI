@@ -2,8 +2,6 @@ package io.github.swfdtf.androidprobe;
 
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineConfig;
-import de.swfdtf.graphics.SceneController;
-import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
@@ -15,7 +13,6 @@ import de.swfdtf.state.StateStore;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /** Fuehrt ein vJava-Projekt Schritt fuer Schritt aus; identisch auf JDK und ART. */
@@ -34,32 +31,12 @@ public final class ScriptDriver {
      */
     public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks,
             ScriptRuntime.AudioBridge audio) throws IOException {
-        this(project, blocks, audio, null, null);
-    }
-
-    /**
-     * Wie oben, mit eigenem Speicherverzeichnis und Uebergaengen.
-     *
-     * @param project     Projektverzeichnis
-     * @param blocks      vorkompilierte Java-Bloecke
-     * @param audio       Tonausgabe oder {@code null}
-     * @param savesDir    Spielstaende oder {@code null} fuer {@code <projekt>/saves}
-     * @param transitions erhaelt jeden {@code with}-Ausdruck, schon ab der ersten Szene, oder {@code null}
-     * @throws IOException wenn Projekt oder Zustand nicht gelesen werden koennen
-     */
-    public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks,
-            ScriptRuntime.AudioBridge audio, Path savesDir, Consumer<String> transitions) throws IOException {
         ast = ProjectScanner.scan(project);
         EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(project).headless(true).build());
         if (ast.descriptor() != null) {
             api.setProjectDescriptor(ast.descriptor());
         }
-        session = new ScriptSession(ast, api,
-                new SceneController(new SceneGraph(), null, api.getLogger(), ast.projectRoot(), false),
-                savesDir != null ? savesDir : project.resolve("saves"));
-        if (transitions != null) {
-            session.getSceneController().setTransitionListener((context, expr) -> transitions.accept(expr));
-        }
+        session = new ScriptSession(ast, api);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
         session.start();
@@ -82,7 +59,14 @@ public final class ScriptDriver {
 
     /** {@return die aktuelle Zeile fuer Bildschirm und Protokoll} */
     public String line() {
-        ScriptRuntime runtime = session.getRuntime();
+        return line(session.getRuntime());
+    }
+
+    /**
+     * @param runtime Laufzeit
+     * @return die aktuelle Zeile fuer das Protokoll
+     */
+    public static String line(ScriptRuntime runtime) {
         return switch (runtime.getStatus()) {
             case WAITING_DIALOGUE -> {
                 ScriptRuntime.DialoguePrompt d = runtime.getActiveDialogue();
@@ -103,6 +87,14 @@ public final class ScriptDriver {
 
     /** {@return alle Zustandsvariablen als JSON, sortiert, zum Vergleich vor und nach dem Laden} */
     public List<String> state() {
+        return state(session);
+    }
+
+    /**
+     * @param session Sitzung
+     * @return alle Zustandsvariablen als JSON, sortiert
+     */
+    public static List<String> state(ScriptSession session) {
         StateStore store = session.getStateStore();
         return store.keys().stream().sorted()
                 .map(key -> key + "=" + SaveValueCodec.encode(store.get(key)))
@@ -111,6 +103,13 @@ public final class ScriptDriver {
 
     /** Ein Tipp: weiter, erste waehlbare Menueoption, Vorgabe-Eingabe oder Pause ueberspringen. */
     public void step() {
+        step(session);
+    }
+
+    /**
+     * @param session Sitzung, die einen Schritt weiter soll
+     */
+    public static void step(ScriptSession session) {
         ScriptRuntime runtime = session.getRuntime();
         switch (runtime.getStatus()) {
             case WAITING_MENU -> session.choose(runtime.getActiveMenu().options().stream()

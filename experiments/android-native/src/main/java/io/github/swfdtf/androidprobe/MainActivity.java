@@ -5,14 +5,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
-import android.graphics.Rect;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.InputFilter;
-import android.util.Log;
-import android.view.DisplayCutout;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -22,7 +17,6 @@ import android.widget.EditText;
 import android.window.OnBackInvokedDispatcher;
 
 import de.swfdtf.parser.JavaBlockCompiler;
-import de.swfdtf.state.SaveManager;
 import de.swfdtf.platform.ScopedSaveStore;
 
 import java.io.BufferedReader;
@@ -42,18 +36,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
-/** Fenster, Touch und Lebenszyklus; Spiel und Darstellung liegen im GL-Thread ({@link GameRenderer}). */
-public final class MainActivity extends Activity {
-
-    private static final String TAG = "Probe";
+/** Fenster, Touch und Lebenszyklus; das Spiel laeuft im GL-Thread ({@link DesktopHost}). */
+public final class MainActivity extends Activity implements DesktopHost.Window {
 
     private GLSurfaceView surface;
-    private GameRenderer renderer;
-    private File project;
+    private DesktopHost host;
     private AndroidAudio audio;
     private AlertDialog dialog;
-    private ScriptDriver lastDriver;
 
     @Override
     @SuppressLint("ClickableViewAccessibility")
@@ -66,23 +57,35 @@ public final class MainActivity extends Activity {
         getWindow().setAttributes(window);
 
         System.setProperty("user.home", getFilesDir().getAbsolutePath());
-        project = new File(getFilesDir(), "project");
+        File project = new File(getFilesDir(), "project");
+        File saves = new File(project, ScopedSaveStore.SAVES_DIR);
         audio = new AndroidAudio(project);
-        renderer = new GameRenderer(this::load, project, this::asset, this::askText);
+        try {
+            unpack(project, saves);
+            // Die Activity ist exportiert: Pruefschalter gelten nur im Debug-Build.
+            boolean debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            Intent intent = debug ? getIntent() : new Intent();
+            host = new DesktopHost(project, saves, readBlocks(), audio, this,
+                    intent.getIntExtra("autoplay", 0), intent.getBooleanExtra("load", false),
+                    intent.getBooleanExtra("save", false));
+            if (intent.getBooleanExtra("probe", false)) {
+                List<String> classes = assetLines("classes.txt");
+                ScriptDriver driver = new ScriptDriver(project.toPath(), readBlocks(), null);
+                new Thread(() -> EngineProbe.run(classes, driver), "probe").start();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         surface = new GLSurfaceView(this);
         surface.setEGLContextClientVersion(3);
-        surface.setRenderer(renderer);
+        surface.setPreserveEGLContextOnPause(true);
+        surface.setRenderer(host);
         surface.setOnTouchListener((v, event) -> {
             int action = event.getActionMasked();
             float x = event.getX();
             float y = event.getY();
-            surface.queueEvent(() -> renderer.touch(action, x, y));
+            surface.queueEvent(() -> host.touch(action, x, y));
             return true;
-        });
-        surface.setOnApplyWindowInsetsListener((v, insets) -> {
-            Rect safe = safeInsets(insets);
-            surface.queueEvent(() -> renderer.setInsets(safe));
-            return insets;
         });
         setContentView(surface);
         hideSystemBars();
@@ -93,7 +96,7 @@ public final class MainActivity extends Activity {
     }
 
     private void back() {
-        surface.queueEvent(renderer::toggleMenu);
+        surface.queueEvent(host::back);
     }
 
     @Override
@@ -109,18 +112,14 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    @SuppressWarnings("deprecation")
-    private static Rect safeInsets(WindowInsets insets) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.graphics.Insets safe = insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            return new Rect(safe.left, safe.top, safe.right, safe.bottom);
-        }
-        // Android 10: die Leisten sind ausgeblendet, es bleibt der Ausschnitt.
-        DisplayCutout cutout = insets.getDisplayCutout();
-        return cutout == null ? new Rect()
-                : new Rect(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(), cutout.getSafeInsetRight(),
-                        cutout.getSafeInsetBottom());
+    @Override
+    public void quit() {
+        runOnUiThread(this::finish);
+    }
+
+    @Override
+    public void restart() {
+        runOnUiThread(this::recreate);
     }
 
     @SuppressWarnings("deprecation")
@@ -148,70 +147,24 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private String asset(String name) {
-        try {
-            return String.join("\n", assetLines(name));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /** Laeuft im GL-Thread: Assets entpacken und das Spiel starten. */
-    private Game load() {
-        try {
-            // Ganz neu entpacken: sonst liest die Engine nach einem Update entfernte Skripte weiter mit.
-            delete(project);
-            for (String name : assetLines("project.txt")) {
-                File target = new File(project, name);
-                Files.createDirectories(target.getParentFile().toPath());
-                try (InputStream in = getAssets().open("project/" + name)) {
-                    Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    /** Projekt neu entpacken (sonst bleiben entfernte Skripte liegen); die Spielstaende bleiben stehen. */
+    private void unpack(File project, File saves) throws IOException {
+        File[] old = project.listFiles();
+        if (old != null) {
+            for (File file : old) {
+                if (!file.equals(saves)) {
+                    delete(file);
                 }
             }
-            // Die Activity ist exportiert: Pruefschalter gelten nur im Debug-Build.
-            boolean debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-            Intent intent = debug ? getIntent() : new Intent();
-            if (intent.getBooleanExtra("testszene", false)) {
-                return new TestGame();
-            }
-            PauseMenu.Run first = newRun();
-            ScriptGame game = first.game();
-            ScriptDriver driver = lastDriver;
-            // --ez load true: zuerst den Schnellspielstand laden; --ez save true: nach autoplay speichern.
-            if (intent.getBooleanExtra("load", false)) {
-                first.saves().load(SaveManager.QUICK_SAVE_SLOT);
-                game.cancelFade();
-                logState("LOADED", driver);
-            }
-            game.autoplay(intent.getIntExtra("autoplay", 0));
-            if (intent.getBooleanExtra("save", false)) {
-                first.saves().save(SaveManager.QUICK_SAVE_SLOT);
-                logState("SAVED", driver);
-            }
-            Log.i(TAG, "DONE ended=" + driver.ended());
-            if (intent.getBooleanExtra("probe", false)) {
-                List<String> classes = assetLines("classes.txt");
-                new Thread(() -> EngineProbe.run(classes, driver), "probe").start();
-            }
-            return new PauseMenu(first, () -> {
-                try {
-                    return newRun();
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            }, audio, () -> runOnUiThread(this::finish));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
-    }
-
-    private PauseMenu.Run newRun() throws IOException {
-        audio.stopAll();
-        Fades fades = new Fades(assetLines("transition-modes.txt"));
-        Path saves = new File(getFilesDir(), ScopedSaveStore.SAVES_DIR).toPath();
-        ScriptDriver driver = new ScriptDriver(project.toPath(), readBlocks(), audio, saves, fades::start);
-        lastDriver = driver;
-        return new PauseMenu.Run(new ScriptGame(driver, fades), new Saves(driver, audio, saves));
+        for (String name : assetLines("project.txt")) {
+            File target = new File(project, name);
+            Files.createDirectories(target.getParentFile().toPath());
+            try (InputStream in = getAssets().open("project/" + name)) {
+                Files.copy(in, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        Files.createDirectories(saves.toPath());
     }
 
     private static void delete(File file) throws IOException {
@@ -224,14 +177,9 @@ public final class MainActivity extends Activity {
         Files.deleteIfExists(file.toPath());
     }
 
-    private static void logState(String tag, ScriptDriver driver) {
-        for (String entry : driver.state()) {
-            Log.i(TAG, tag + " " + entry);
-        }
-    }
-
-    /** Aus dem GL-Thread: Tastatur fuer {@code input} oeffnen. */
-    private void askText(Game.Input input) {
+    /** Aus dem GL-Thread: Tastatur fuer Texteingaben oeffnen. */
+    @Override
+    public void askText(String title, String value, Consumer<String> result) {
         runOnUiThread(() -> {
             if (dialog != null && dialog.isShowing()) {
                 return;
@@ -239,18 +187,15 @@ public final class MainActivity extends Activity {
             EditText field = new EditText(this);
             field.setSingleLine();
             field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            field.setText(input.value());
-            if (input.maxLength() > 0) {
-                field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(input.maxLength())});
-            }
+            field.setText(value);
             field.selectAll();
             Runnable send = () -> {
                 String text = field.getText().toString();
-                surface.queueEvent(() -> renderer.submit(text));
+                surface.queueEvent(() -> result.accept(text));
                 dialog.dismiss();
             };
             dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                    .setTitle(input.prompt()).setView(field)
+                    .setTitle(title).setView(field)
                     .setPositiveButton(android.R.string.ok, (d, which) -> send.run())
                     .setNegativeButton(android.R.string.cancel, null)
                     .create();
@@ -299,13 +244,14 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        surface.queueEvent(renderer::resumeClock);
+        surface.queueEvent(host::resume);
         surface.onResume();
         audio.setBackground(false);
     }
 
     @Override
     protected void onPause() {
+        surface.queueEvent(host::pause);
         surface.onPause();
         audio.setBackground(true);
         super.onPause();

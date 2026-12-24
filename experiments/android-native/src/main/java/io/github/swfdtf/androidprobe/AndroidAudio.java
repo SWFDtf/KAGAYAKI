@@ -42,8 +42,8 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
     private final Map<String, Channel> channels = new HashMap<>();
     private boolean paused;
     private boolean background;
-    private boolean menu;
     private boolean voiceResumed;
+    private final Map<String, Float> mix = new HashMap<>();
 
     /**
      * @param project Projektverzeichnis mit den Tondateien
@@ -192,7 +192,7 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
             Channel channel = entry.getValue();
             if (channel.player != null && channel.gainPerSecond != 0f) {
                 channel.gain = Math.max(0f, Math.min(1f, channel.gain + channel.gainPerSecond * (float) dt));
-                channel.player.setVolume(channel.volume * channel.gain, channel.volume * channel.gain);
+                apply(entry.getKey(), channel);
                 if (channel.gain == 0f) {
                     release(channel);
                 } else if (channel.gain == 1f) {
@@ -209,6 +209,25 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
     }
 
     /**
+     * Lautstaerke aus den Einstellungen; wirkt sofort auf laufende Kanaele.
+     *
+     * @param ch     Kanalname
+     * @param factor 0..1 (bereits mit der Gesamtlautstaerke verrechnet)
+     */
+    public synchronized void setMix(String ch, float factor) {
+        Float old = mix.put(ch, factor);
+        Channel channel = channels.get(ch);
+        if (channel != null && channel.player != null && (old == null || old != factor)) {
+            apply(ch, channel);
+        }
+    }
+
+    private void apply(String name, Channel channel) {
+        float volume = channel.volume * channel.gain * mix.getOrDefault(name, 1f);
+        channel.player.setVolume(volume, volume);
+    }
+
+    /**
      * @param hidden App ist im Hintergrund
      */
     public synchronized void setBackground(boolean hidden) {
@@ -216,20 +235,12 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
         apply();
     }
 
-    /**
-     * @param open Pausenmenue ist offen
-     */
-    public synchronized void setMenu(boolean open) {
-        menu = open;
-        apply();
-    }
-
-    /** Ton laeuft nur, wenn weder Hintergrund noch Menue ihn anhalten. */
+    /** Im Hintergrund steht der Ton. */
     private void apply() {
-        if (paused == (background || menu)) {
+        if (paused == background) {
             return;
         }
-        paused = background || menu;
+        paused = background;
         if (!paused) {
             for (Channel channel : channels.values()) {
                 if (channel.player != null) {
@@ -264,15 +275,16 @@ public final class AndroidAudio implements ScriptRuntime.AudioBridge {
             player.setDataSource(new File(project, path).getPath());
             player.setLooping(channel.loop);
             player.prepare();
-            player.setVolume(channel.volume * channel.gain, channel.volume * channel.gain);
+            channel.player = player;
+            apply(name, channel);
             if (!paused) {
                 player.start();
             }
-            channel.player = player;
             channel.path = path;
             Log.i(TAG, "AUDIO " + name + " " + path + (channel.loop ? " loop" : ""));
         } catch (IOException | IllegalStateException e) {
             Log.w(TAG, "Ton fehlt: " + path, e);
+            channel.player = null;
             player.release();
         }
     }

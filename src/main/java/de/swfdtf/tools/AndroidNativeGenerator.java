@@ -65,11 +65,17 @@ public final class AndroidNativeGenerator {
                 + "\nversionName=" + version + "\nversionCode=" + AndroidWrapperGenerator.versionCode(version) + "\n");
         AndroidWrapperGenerator.write(outputDir.resolve("AndroidManifest.xml"), manifest(orientation));
         AndroidWrapperGenerator.write(res.resolve("values/strings.xml"), AndroidWrapperGenerator.strings(name));
-        AndroidWrapperGenerator.write(res.resolve("xml/backup_rules.xml"), AndroidBackupRules.fullBackupContentXml());
+        // Die native App speichert neben dem entpackten Projekt, nicht wie die WebView-Hülle unter files/saves.
+        AndroidWrapperGenerator.write(res.resolve("xml/backup_rules.xml"),
+                inProject(AndroidBackupRules.fullBackupContentXml()));
         AndroidWrapperGenerator.write(res.resolve("xml/data_extraction_rules.xml"),
-                AndroidBackupRules.dataExtractionRulesXml());
+                inProject(AndroidBackupRules.dataExtractionRulesXml()));
         AndroidWrapperGenerator.writeIcons(descriptor, projectDir, res);
         return applicationId;
+    }
+
+    private static String inProject(String backupRules) {
+        return backupRules.replace("path=\"", "path=\"project/");
     }
 
     private static String manifest(String orientation) {
@@ -79,6 +85,7 @@ public final class AndroidNativeGenerator {
                     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
                     <application
                         android:allowBackup="true"
+                        android:largeHeap="true"
                         android:fullBackupContent="@xml/backup_rules"
                         android:dataExtractionRules="@xml/data_extraction_rules"
                         android:icon="@mipmap/ic_launcher"
