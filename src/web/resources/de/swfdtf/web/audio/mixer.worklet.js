@@ -40,6 +40,9 @@ class KagayakiMixer extends AudioWorkletProcessor {
       case 'buffer':
         this.buffers.set(m.id, { rate: m.rate, data: m.data });
         break;
+      case 'unload':
+        this.buffers.delete(m.id);
+        break;
       case 'play':
         this.channel(m.channel).queue.length = 0;
         this.start(m.channel, this.voice(m), m.fade);

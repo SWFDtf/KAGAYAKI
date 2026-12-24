@@ -70,8 +70,10 @@ public final class WebPages {
                     font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
                   #app { max-width: 720px; margin: 0 auto; min-height: 100%; display: flex;
                     flex-direction: column; justify-content: flex-end; gap: 12px; box-sizing: border-box;
-                    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
-                      max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+                    padding: max(24px, env(safe-area-inset-top), var(--kg-top, 0px))
+                      max(24px, env(safe-area-inset-right), var(--kg-right, 0px))
+                      max(24px, env(safe-area-inset-bottom), var(--kg-bottom, 0px))
+                      max(24px, env(safe-area-inset-left), var(--kg-left, 0px)); }
                   button { font: inherit; color: inherit; background: rgba(255,255,255,.12); border: 0;
                     border-radius: 12px; padding: 12px 16px; min-height: 44px; cursor: pointer; }
                   button:hover { background: rgba(255,255,255,.2); }

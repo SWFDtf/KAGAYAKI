@@ -2,6 +2,7 @@ package de.swfdtf.web.audio;
 
 import de.swfdtf.audio.AudioBusMatrix;
 import de.swfdtf.parser.ScriptRuntime;
+import de.swfdtf.platform.LowMemoryResponder;
 import org.teavm.interop.Async;
 import org.teavm.interop.AsyncCallback;
 import org.teavm.jso.JSBody;
@@ -26,10 +27,25 @@ import java.util.function.BiConsumer;
  * sprechen ihn über dieselbe {@link ScriptRuntime.AudioBridge} an wie den Desktop-Mixer; Busse, Gains, Tiefpässe
  * und Snapshots werden mit {@link AudioBusMatrix} beschrieben.
  *
+ * <p>Die dekodierten Puffer sind als Audio-Cache räumbar ({@code #5478}); mit {@link #setReloader(Reloader)} werden
+ * geräumte Dateien beim nächsten Abspielen neu geladen.</p>
+ *
  * <p>Ablauf: Konstruktor und {@link #resume()} innerhalb einer Nutzergeste aufrufen, danach
  * {@link #load(String)} aus einem TeaVM-Thread.</p>
  */
-public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
+public final class WebAudioMixer implements ScriptRuntime.AudioBridge, LowMemoryResponder.ReclaimableCache {
+
+    /** Liefert den Inhalt einer geräumten Audiodatei erneut. */
+    public interface Reloader {
+        /**
+         * Liest die Datei.
+         *
+         * @param path Asset-Pfad
+         * @return Dateiinhalt
+         * @throws IOException wenn die Datei nicht gelesen werden kann
+         */
+        byte[] read(String path) throws IOException;
+    }
 
     private static final String MUSIC = "music";
     private static final String SOUND = "sound";
@@ -39,6 +55,12 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
     private final double sampleRate;
     private final AudioBusMatrix buses;
     private final Set<String> assets = new HashSet<>();
+    private final Map<String, Long> sizes = new HashMap<>();
+    private final Set<String> evicted = new HashSet<>();
+    // Je Kanal: zuletzt gestartete oder eingereihte Dateien (werden nicht geräumt) und zuletzt vergebene Kennung.
+    private final Map<String, Set<String>> inUse = new HashMap<>();
+    private final Map<String, Integer> latest = new HashMap<>();
+    private Reloader reloader;
     private final Map<String, Double> channelVolumes = new HashMap<>();
     private BiConsumer<Integer, Double> startListener = (tag, seconds) -> {
     };
@@ -86,8 +108,9 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
      * @param right rechter Kanal oder {@code null}
      */
     public void registerSamples(String path, int rate, float[] left, float[] right) {
+        long bytes = 4L * (left.length + (right == null ? 0 : right.length));
         postBuffer(node, path, rate, channelData(left, right));
-        assets.add(path);
+        registered(path, bytes);
     }
 
     /**
@@ -106,7 +129,74 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
         if (error != null) {
             throw new IOException("Audio nicht dekodierbar: " + path + " (" + error + ")");
         }
+        registered(path, (long) number(node, "bytes:" + path));
+    }
+
+    /**
+     * Setzt die Quelle für geräumte Dateien.
+     *
+     * @param source Quelle
+     */
+    public void setReloader(Reloader source) {
+        this.reloader = Objects.requireNonNull(source, "source");
+    }
+
+    @Override
+    public LowMemoryResponder.Category category() {
+        return LowMemoryResponder.Category.AUDIO;
+    }
+
+    @Override
+    public long residentBytes() {
+        long total = 0;
+        for (long bytes : sizes.values()) {
+            total += bytes;
+        }
+        return total;
+    }
+
+    @Override
+    public long trim(double fraction) {
+        if (reloader == null) {
+            return 0;
+        }
+        Set<String> busy = new HashSet<>();
+        inUse.values().forEach(busy::addAll);
+        double target = residentBytes() * fraction;
+        long freed = 0;
+        for (String path : List.copyOf(sizes.keySet())) {
+            if (freed >= target) {
+                break;
+            }
+            if (!busy.contains(path)) {
+                freed += sizes.remove(path);
+                assets.remove(path);
+                evicted.add(path);
+                postUnload(node, path);
+            }
+        }
+        return freed;
+    }
+
+    private void registered(String path, long bytes) {
         assets.add(path);
+        evicted.remove(path);
+        sizes.put(path, bytes);
+    }
+
+    private void reload(List<String> paths, Runnable then) {
+        new Thread(() -> {
+            for (String path : paths) {
+                try {
+                    if (evicted.contains(path)) {
+                        load(path, reloader.read(path));
+                    }
+                } catch (IOException ex) {
+                    warn(ex.getMessage());
+                }
+            }
+            then.run();
+        }).start();
     }
 
     @Override
@@ -126,13 +216,22 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
         }
         String channel = channel(ch, MUSIC);
         ensureBus(channel);
-        JSArray<JSObject> entries = new JSArray<>();
-        for (String path : paths) {
-            if (assets.contains(path)) {
-                entries.push(queueEntry(path, ++nextTag));
+        List<String> known = paths.stream().filter(p -> assets.contains(p) || evicted.contains(p)).toList();
+        inUse.computeIfAbsent(channel, key -> new HashSet<>()).addAll(known);
+        Runnable post = () -> {
+            JSArray<JSObject> entries = new JSArray<>();
+            for (String path : known) {
+                if (assets.contains(path)) {
+                    entries.push(queueEntry(path, ++nextTag));
+                }
             }
+            postQueue(node, channel, entries);
+        };
+        if (known.stream().anyMatch(evicted::contains)) {
+            reload(known, post);
+        } else {
+            post.run();
         }
-        postQueue(node, channel, entries);
     }
 
     @Override
@@ -140,6 +239,11 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
         String channel = channel(ch, "all");
         if ("all".equalsIgnoreCase(channel) || VOICE.equals(channel)) {
             activeVoice = null;
+        }
+        if ("all".equalsIgnoreCase(channel)) {
+            latest.clear();
+        } else {
+            latest.remove(channel);
         }
         postStop(node, "all".equalsIgnoreCase(channel) ? "all" : channel, frames(fadeOut));
     }
@@ -267,7 +371,7 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
     }
 
     private int start(String channel, String path, boolean loop, double fadeIn, double vol, double loopStart) {
-        if (path == null || !assets.contains(path)) {
+        if (path == null || !assets.contains(path) && !evicted.contains(path)) {
             warn("Audio nicht geladen: " + path);
             return 0;
         }
@@ -275,9 +379,22 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
         if (VOICE.equals(channel)) {
             activeVoice = null;
         }
-        nextTag++;
-        postPlay(node, channel, path, loop, frames(fadeIn), Math.max(0.0, Math.min(1.0, vol)), loopStart, nextTag);
-        return nextTag;
+        int tag = ++nextTag;
+        latest.put(channel, tag);
+        inUse.put(channel, new HashSet<>(List.of(path)));
+        Runnable post = () -> postPlay(node, channel, path, loop, frames(fadeIn), Math.max(0.0, Math.min(1.0, vol)),
+                loopStart, tag);
+        if (evicted.contains(path)) {
+            // Ein inzwischen ersetzter oder gestoppter Kanal wird nicht nachträglich gestartet.
+            reload(List.of(path), () -> {
+                if (Integer.valueOf(tag).equals(latest.get(channel)) && assets.contains(path)) {
+                    post.run();
+                }
+            });
+        } else {
+            post.run();
+        }
+        return tag;
     }
 
     private void ensureBus(String channel) {
@@ -377,11 +494,15 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge {
               for (let c = 0; c < Math.min(2, audio.numberOfChannels); c++) {
                 data.push(audio.getChannelData(c).slice());
               }
+              node['bytes:' + id] = data.reduce((sum, a) => sum + a.byteLength, 0);
               node.port.postMessage({ type: 'buffer', id: id, rate: audio.sampleRate, data: data },
                 data.map(a => a.buffer));
               done(null);
             }, e => done(String(e)));""")
     private static native void decode(JSObject context, JSObject node, String id, Uint8Array bytes, Done done);
+
+    @JSBody(params = {"node", "id"}, script = "node.port.postMessage({ type: 'unload', id: id });")
+    private static native void postUnload(JSObject node, String id);
 
     @JSBody(params = {"node", "channel", "id", "loop", "fade", "volume", "loopStart", "tag"}, script = """
             node.port.postMessage({ type: 'play', channel: channel, id: id, loop: loop, fade: fade, volume: volume,

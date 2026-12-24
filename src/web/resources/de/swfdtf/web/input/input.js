@@ -16,13 +16,16 @@
     body.kg-scroll, body.kg-scroll #app { touch-action: pan-y; }
     body[data-input=pad] :focus { outline: 3px solid #0a84ff; }
     #pad-hint { display: none; position: fixed; z-index: 5; pointer-events: none; color: #a1a1a6; font-size: 14px;
-      top: calc(env(safe-area-inset-top, 0px) + 64px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
+      top: calc(max(env(safe-area-inset-top, 0px), var(--kg-top, 0px)) + 64px);
+      left: calc(max(env(safe-area-inset-left, 0px), var(--kg-left, 0px)) + 12px); }
     body[data-input=pad] #pad-hint { display: block; }
     .kg-overlay { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.92); display: flex;
       flex-direction: column; gap: 12px; align-items: center; justify-content: safe center; box-sizing: border-box; overflow-y: auto;
       touch-action: pan-y;
-      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-        max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+      padding: max(16px, env(safe-area-inset-top), var(--kg-top, 0px))
+        max(16px, env(safe-area-inset-right), var(--kg-right, 0px))
+        max(16px, env(safe-area-inset-bottom), var(--kg-bottom, 0px))
+        max(16px, env(safe-area-inset-left), var(--kg-left, 0px)); }
     .kg-overlay button { min-width: 240px; flex: none; }
     .kg-list { overflow-y: auto; touch-action: pan-y; width: 100%; max-width: 720px; min-height: 0; }`;
   document.head.appendChild(style);

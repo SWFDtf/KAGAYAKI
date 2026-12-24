@@ -130,7 +130,11 @@ orientation = "portrait"            # Standard: landscape
 
 [ios]
 application_id = "de.beispiel.spiel"
+audio_session = "ambient"           # respektiert den Stummschalter; Standard: playback
 ```
+
+Die Hülle fordert bis zu 120 Hz an (`CADisplayLink`), leitet Speicherwarnungen an die Audio-Caches weiter und
+verbindet die Zwischenablage mit `UIPasteboard`. Auf einem echten iPhone sind Stummschalter und ProMotion nicht geprüft.
 
 Spielstände liegen in der IndexedDB der App und bleiben bei Updates mit derselben App-Kennung erhalten.
 
@@ -150,7 +154,8 @@ App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plug
 ## Android (WebView-Hülle um den Web-Build)
 
 Braucht das Android-SDK (Plattform 36, Build-Tools 36) in `ANDROID_HOME` oder `~/Library/Android/sdk`. Die App läuft
-ab Android 10 und braucht eine aktuelle System-WebView (WebAssembly GC).
+ab Android 10 und braucht eine aktuelle System-WebView (WebAssembly GC mit `exnref`; WebView 133 reicht nicht).
+Mit `-PandroidJs` übersetzt der Task wie bei iOS nach JavaScript und läuft auch auf älteren WebViews.
 
 ```bash
 ./gradlew buildAndroid -PmobileProject=demo/project
@@ -163,8 +168,19 @@ Das Debug-APK liegt danach in `build/android/app/build/outputs/apk/debug/` und a
 adb install -r demo/project/dist/android/app-debug.apk
 ```
 
-Name, Version, Ausrichtung und App-Kennung stehen in `kagayaki.toml` im Abschnitt `[android]`. Ein signiertes
-Release-APK oder AAB erzeugt der Task noch nicht. Geprüft ist der Start auf einem Gerät mit Android 17.
+Name, Version, Ausrichtung und App-Kennung stehen in `kagayaki.toml` im Abschnitt `[android]`. Zusätzlich entsteht
+ein unsigniertes App-Bundle `<Projekt>/dist/android/app-release.aab`; den Signierschlüssel für den Store legst du
+selbst an. Ein signiertes Release-APK erzeugt der Task nicht. Geprüft ist der Start auf einem Gerät mit Android 17.
+
+Die App nutzt den ganzen Bildschirm (Text hält Abstand zur Kameraaussparung), pausiert im Hintergrund, fordert je
+nach Szene eine Bildrate an und gibt bei Speicherdruck Audio-Puffer frei. Spielstände liegen zusätzlich in
+`files/saves` und gehen ins Android-Auto-Backup; „Exportieren“ schreibt sie als ZIP in einen gewählten Ordner.
+
+Instrumentierungstest auf einem eigenen Emulator (API 36), nach `buildAndroid`:
+
+```bash
+src/test/android/run-instrumentation.sh emulator-5554
+```
 
 ## Konsolen
 

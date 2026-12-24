@@ -183,7 +183,8 @@ apk = "dist/android/app-debug.apk"
 `de.swfdtf.tools.AndroidWrapperGenerator` erzeugt aus einem Projekt und dem Web-Build ein Gradle-Projekt mit einer
 WebView-Hülle (minSdk 29). Dafür gelten `application_id` (Standard `io.github.swfdtf.<Projektordner>`), `name`,
 `version` und `orientation` (`landscape` oder `portrait`, Standard `landscape`), jeweils unter `[android]` und
-überschrieben durch `[platform.android]`. Das Projekt baut noch kein APK; der Generator ist bisher nur per Test geprüft.
+überschrieben durch `[platform.android]`. Im Engine-Repository baut `buildAndroid` daraus APK und AAB, siehe
+[BUILD.md](BUILD.md).
 
 ### Browser
 

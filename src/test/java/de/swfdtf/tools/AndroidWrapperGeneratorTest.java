@@ -77,6 +77,15 @@ class AndroidWrapperGeneratorTest {
         assertTrue(activitySource.contains("setMediaPlaybackRequiresUserGesture(false)"));
         assertTrue(activitySource.contains("OnBackInvokedDispatcher.PRIORITY_DEFAULT"));
         assertFalse(activitySource.contains("__"), "Platzhalter nicht ersetzt");
+        assertTrue(activitySource.contains("SAVES_DIR = \"saves\""));
+        assertTrue(activitySource.contains("onRenderProcessGone"));
+        assertTrue(activitySource.contains("window.kagayakiTrim"));
+        assertTrue(activitySource.contains("LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS"));
+        Element application = (Element) manifest.getElementsByTagName("application").item(0);
+        assertEquals("true", application.getAttributeNS(ANDROID_NS, "allowBackup"));
+        assertEquals("@xml/backup_rules", application.getAttributeNS(ANDROID_NS, "fullBackupContent"));
+        xml(out.resolve("app/src/main/res/xml/backup_rules.xml"));
+        xml(out.resolve("app/src/main/res/xml/data_extraction_rules.xml"));
 
         assertTrue(Files.isRegularFile(out.resolve("app/src/main/assets/index.html")));
         assertTrue(Files.isRegularFile(out.resolve("app/src/main/assets/game.wasm")));

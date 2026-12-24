@@ -8,7 +8,8 @@ import java.util.concurrent.Executor;
  * Asynchrone Sicht auf die Plattform-Zwischenablage ({@code #5504}).
  *
  * <p>Die Signaturen sind asynchron, weil die Web-Clipboard-API es ist. Auf dem Desktop läuft der Zugriff über
- * den übergebenen Executor (bei GLFW: der Haupt-Thread). Ein Android- oder Web-Backend gibt es noch nicht.</p>
+ * den übergebenen Executor (bei GLFW: der Haupt-Thread). Im Web-Build übernimmt
+ * {@code web.platform.WebClipboard} diese Aufgabe, in den App-Hüllen über {@code window.KagayakiHost}.</p>
  */
 public final class ClipboardService {
 

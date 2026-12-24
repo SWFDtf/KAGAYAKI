@@ -6,7 +6,10 @@ import de.swfdtf.core.ResourceProvider;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
+import de.swfdtf.platform.FrameRateRequester;
 import de.swfdtf.platform.IndexedDbSaveStore;
+import de.swfdtf.platform.LowMemoryResponder;
+import de.swfdtf.platform.SceneFrameRatePolicy;
 import de.swfdtf.web.audio.WebAudioMixer;
 import de.swfdtf.web.render.CanvasSurface;
 import de.swfdtf.web.storage.BrowserGameMessages;
@@ -50,6 +53,17 @@ public final class DemoVnMain {
     private static String background;
     private static boolean auto;
     private static double autoElapsed;
+    private static final LowMemoryResponder MEMORY = new LowMemoryResponder();
+    // Übergang nach einem Szenenwechsel: so lange gilt die Szene als Animation.
+    private static final double TRANSITION_SECONDS = 0.6;
+    private static final FrameRateRequester<Float> ANDROID_RATE = new FrameRateRequester<>(HostBridge::setFrameRate);
+    private static final FrameRateRequester<SceneFrameRatePolicy.FrameRateRange> IOS_RATE = new FrameRateRequester<>(
+            range -> HostBridge.setFrameRateRange(range.minimum(), range.maximum(), range.preferred()));
+    private static float[] supportedHz;
+    private static int maxHz;
+    private static double transition;
+    private static boolean suspended;
+    private static JSObject audio;
 
     private DemoVnMain() {
     }
@@ -64,16 +78,68 @@ public final class DemoVnMain {
         connectStage();
         connectAudio();
         buildToolbar();
+        connectHost();
         runtime.start();
         render();
         Window.setInterval(() -> {
-            if (PageVisibility.hidden() || paused()) {
+            if (suspended || PageVisibility.hidden() || paused()) {
                 return;
             }
+            transition = Math.max(0, transition - TICK_MILLIS / 1000.0);
+            requestFrameRate();
             runtime.update(TICK_MILLIS / 1000.0);
             autoForward(TICK_MILLIS / 1000.0);
             render();
         }, TICK_MILLIS);
+    }
+
+    // App-Hülle (#5441, #5474, #5477, #5478); im normalen Browser bleiben die Rückrufe ungenutzt.
+    private static void connectHost() {
+        HostBridge.listen(active -> {
+            suspended = !active;
+            if (audio != null) {
+                suspendAudio(audio, suspended);
+            }
+            if (active && stage != null) {
+                stage.redraw();
+            }
+        }, level -> {
+            try {
+                reclaim(LowMemoryResponder.fromAndroidTrimLevel(level));
+            } catch (IllegalArgumentException ex) {
+                warn(ex.getMessage());
+            }
+        }, () -> reclaim(LowMemoryResponder.fromIosMemoryWarning()));
+        new Thread(() -> {
+            String rates = HostBridge.call("refreshRates", null);
+            String max = HostBridge.call("maxRefreshRate", null);
+            if (rates != null) {
+                String[] parts = rates.split(",");
+                float[] hz = new float[parts.length];
+                for (int i = 0; i < parts.length; i++) {
+                    hz[i] = Float.parseFloat(parts[i]);
+                }
+                supportedHz = hz;
+            } else if (max != null) {
+                maxHz = Integer.parseInt(max);
+            }
+        }).start();
+    }
+
+    private static void reclaim(LowMemoryResponder.Level level) {
+        LowMemoryResponder.Report report = MEMORY.respond(level);
+        Window.current().getDocument().getBody().setAttribute("data-trim",
+                report.level() + " " + report.residentBefore() + " " + report.residentAfter());
+    }
+
+    private static void requestFrameRate() {
+        SceneFrameRatePolicy.Scene scene = transition > 0 ? SceneFrameRatePolicy.Scene.ANIMATION
+                : SceneFrameRatePolicy.Scene.DIALOGUE;
+        if (supportedHz != null) {
+            ANDROID_RATE.request(SceneFrameRatePolicy.androidRateHz(scene, supportedHz));
+        } else if (maxHz > 0) {
+            IOS_RATE.request(SceneFrameRatePolicy.iosRange(scene, maxHz));
+        }
     }
 
     private static void connectStage() {
@@ -97,7 +163,10 @@ public final class DemoVnMain {
                     }
                 }
             }
+            mixer.setReloader(name -> fetchBytes("game/" + name));
+            MEMORY.register(mixer);
             runtime.setAudioBridge(mixer);
+            audio = mixer.audioContext();
             expose(mixer.audioContext(), mixer.outputNode());
             PageVisibility.bind(mixer.audioContext(), hidden -> {
             });
@@ -111,10 +180,15 @@ public final class DemoVnMain {
         HTMLElement bar = document.createElement("nav");
         bar.setAttribute("aria-label", "Spielmenü");
         bar.setAttribute("style", "position:fixed;display:flex;gap:8px;"
-                + "top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))");
+                + "top:max(12px,env(safe-area-inset-top),var(--kg-top,0px));"
+                + "right:max(12px,env(safe-area-inset-right),var(--kg-right,0px))");
         document.getBody().appendChild(bar);
         text(document, bar, "button", "Speichern").addEventListener("click", event -> save());
         text(document, bar, "button", "Laden").addEventListener("click", event -> load());
+        if (HostBridge.has("exportSaves")) {
+            text(document, bar, "button", "Exportieren")
+                    .addEventListener("click", event -> HostBridge.exportSaves());
+        }
         HTMLElement toggle = text(document, bar, "button", "Auto");
         toggle.setAttribute("aria-pressed", "false");
         toggle.addEventListener("click", event -> {
@@ -141,6 +215,7 @@ public final class DemoVnMain {
         String data = WebSaveCodec.encode(runtime);
         new Thread(() -> {
             BrowserGameMessages messages = new BrowserGameMessages();
+            HostBridge.save(SLOT, data);
             try {
                 IndexedDbSaveStore.Result result = store(messages).save(SLOT, data.getBytes(StandardCharsets.UTF_8));
                 if (result == IndexedDbSaveStore.Result.SAVED) {
@@ -157,7 +232,10 @@ public final class DemoVnMain {
         new Thread(() -> {
             BrowserGameMessages messages = new BrowserGameMessages();
             try {
-                byte[] data = store(messages).load(SLOT).orElse(null);
+                // Die Kopie der Hülle übersteht eine Neuinstallation aus dem Backup (#5471).
+                String mirrored = HostBridge.call("load", SLOT);
+                byte[] data = mirrored != null ? mirrored.getBytes(StandardCharsets.UTF_8)
+                        : store(messages).load(SLOT).orElse(null);
                 if (data == null) {
                     messages.accept("Kein Spielstand vorhanden");
                     return;
@@ -197,6 +275,8 @@ public final class DemoVnMain {
         String tag = snapshot == null ? null : snapshot.backgroundTag();
         if (stage != null && !java.util.Objects.equals(tag, background)) {
             background = tag;
+            transition = TRANSITION_SECONDS;
+            requestFrameRate();
             stage.redraw();
         }
     }
@@ -310,6 +390,9 @@ public final class DemoVnMain {
             fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status)))
               .then(b => done(new Uint8Array(b), null), e => done(null, String(e)));""")
     private static native void get(String url, Bytes done);
+
+    @JSBody(params = {"context", "suspend"}, script = "if (suspend) { context.suspend(); } else { context.resume(); }")
+    private static native void suspendAudio(JSObject context, boolean suspend);
 
     // Für die Abnahme von #5580: Zustand und Ausgang des Mixers.
     @JSBody(params = {"context", "node"}, script = "window.kagayakiAudio = { context: context, node: node };")

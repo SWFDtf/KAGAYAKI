@@ -1,8 +1,11 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.platform.AndroidBackupRules;
+import de.swfdtf.platform.ScopedSaveStore;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +21,8 @@ import java.util.stream.Stream;
 /**
  * Erzeugt ein Android-Wrapper-Projekt ({@code #2883}): eine Vollbild-WebView-Hülle um den Web-Build, ohne externe
  * Bibliotheken (nur {@code android.*}). Die Ausgabe ist ein Gradle-Projekt mit Modul {@code app/}, dessen
- * Debug-APK {@link AdbDeployTask} erwartet. Der APK-Build selbst findet hier nicht statt.
+ * Debug-APK {@link AdbDeployTask} erwartet. APK und AAB baut der Gradle-Task {@code buildAndroid}. Die Activity
+ * stammt aus der Vorlage {@code android/MainActivity.java.txt}.
  *
  * <p>Einstellungen aus {@code kagayaki.toml}, Abschnitt {@code [android]} und überschrieben durch
  * {@code [platform.android]}: {@code application_id}, {@code name}, {@code version}, {@code orientation}
@@ -35,7 +39,7 @@ public final class AndroidWrapperGenerator {
     public static final int TARGET_SDK = 36;
 
     /**
-     * Android-Gradle-Plugin-Version. Ungeprüft: der APK-Build ist ein späterer Schritt.
+     * Android-Gradle-Plugin-Version.
      */
     public static final String AGP_VERSION = "9.5.3";
 
@@ -118,6 +122,9 @@ public final class AndroidWrapperGenerator {
         files.add(write(app.resolve("build.gradle.kts"), appGradle(applicationId, version, versionCode)));
         files.add(write(main.resolve("AndroidManifest.xml"), manifest(orientation)));
         files.add(write(main.resolve("res/values/strings.xml"), strings(name)));
+        files.add(write(main.resolve("res/xml/backup_rules.xml"), AndroidBackupRules.fullBackupContentXml()));
+        files.add(write(main.resolve("res/xml/data_extraction_rules.xml"),
+                AndroidBackupRules.dataExtractionRulesXml()));
         Path activityDir = main.resolve("java").resolve(applicationId.replace('.', '/'));
         files.add(write(activityDir.resolve("MainActivity.java"), activity(applicationId)));
         files.addAll(copyAssets(webBuildDir, assets));
@@ -237,7 +244,9 @@ public final class AndroidWrapperGenerator {
                 <?xml version="1.0" encoding="utf-8"?>
                 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
                     <application
-                        android:allowBackup="false"
+                        android:allowBackup="true"
+                        android:fullBackupContent="@xml/backup_rules"
+                        android:dataExtractionRules="@xml/data_extraction_rules"
                         android:hardwareAccelerated="true"
                         android:icon="@mipmap/ic_launcher"
                         android:label="@string/app_name">
@@ -274,175 +283,17 @@ public final class AndroidWrapperGenerator {
         return escaped.startsWith("@") || escaped.startsWith("?") ? "\\" + escaped : escaped;
     }
 
-    private static String activity(String applicationId) {
-        return """
-                package __APP_ID__;
-
-                import android.annotation.SuppressLint;
-                import android.app.Activity;
-                import android.net.Uri;
-                import android.os.Build;
-                import android.os.Bundle;
-                import android.view.View;
-                import android.webkit.WebResourceRequest;
-                import android.webkit.WebResourceResponse;
-                import android.webkit.WebSettings;
-                import android.webkit.WebView;
-                import android.webkit.WebViewClient;
-                import android.window.OnBackInvokedDispatcher;
-
-                import java.io.IOException;
-                import java.io.InputStream;
-                import java.util.Collections;
-                import java.util.Locale;
-
-                /** Vollbild-WebView für den Web-Build aus den Assets; erzeugt vom AndroidWrapperGenerator. */
-                public final class MainActivity extends Activity {
-
-                    private static final String ORIGIN_HOST = "__ORIGIN_HOST__";
-                    private static final String START_URL = "https://" + ORIGIN_HOST + "/__START__";
-
-                    private WebView webView;
-
-                    @Override
-                    @SuppressLint("SetJavaScriptEnabled")
-                    protected void onCreate(Bundle savedInstanceState) {
-                        super.onCreate(savedInstanceState);
-                        webView = new WebView(this);
-                        WebSettings settings = webView.getSettings();
-                        settings.setJavaScriptEnabled(true);
-                        settings.setDomStorageEnabled(true);
-                        settings.setMediaPlaybackRequiresUserGesture(false);
-                        settings.setAllowFileAccess(false);
-                        settings.setAllowContentAccess(false);
-                        webView.setWebViewClient(new AssetClient());
-                        setContentView(webView);
-                        webView.loadUrl(START_URL);
-                        registerBackCallback();
-                    }
-
-                    @Override
-                    public void onWindowFocusChanged(boolean hasFocus) {
-                        super.onWindowFocusChanged(hasFocus);
-                        if (hasFocus) {
-                            hideSystemBars();
-                        }
-                    }
-
-                    /** Vor API 33 bzw. ohne registrierten Callback: klassischer Pfad. */
-                    @Override
-                    public void onBackPressed() {
-                        handleBack();
-                    }
-
-                    /** Ab API 33 (Pflicht bei targetSdk 36): Zurück läuft über den System-Callback. */
-                    @SuppressLint("NewApi")
-                    private void registerBackCallback() {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
-                        }
-                    }
-
-                    private void handleBack() {
-                        // Erst offene Overlays schließen (window.kagayakiBack), sonst in den Hintergrund.
-                        webView.evaluateJavascript("!!(window.kagayakiBack && window.kagayakiBack())", handled -> {
-                            if (!"true".equals(handled)) {
-                                moveTaskToBack(true);
-                            }
-                        });
-                    }
-
-                    @SuppressWarnings("deprecation")
-                    private void hideSystemBars() {
-                        getWindow().getDecorView().setSystemUiVisibility(
-                                View.SYSTEM_UI_FLAG_FULLSCREEN
-                                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
-                    }
-
-                    /** Liefert Assets nur für den eigenen https-Ursprung; alles andere bekommt 404. */
-                    private final class AssetClient extends WebViewClient {
-                        @Override
-                        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                            Uri uri = request.getUrl();
-                            if (!"https".equals(uri.getScheme()) || !ORIGIN_HOST.equals(uri.getHost())) {
-                                return notFound();
-                            }
-                            String path = uri.getPath() == null ? "" : uri.getPath();
-                            String asset = path.isEmpty() || "/".equals(path) ? "__START__" : path.substring(1);
-                            if (asset.contains("..") || asset.startsWith("/")) {
-                                return notFound();
-                            }
-                            try {
-                                InputStream in = getAssets().open(asset);
-                                String mime = mimeType(asset);
-                                String encoding = mime.startsWith("text/") || "application/json".equals(mime)
-                                        ? "UTF-8" : null;
-                                return new WebResourceResponse(mime, encoding, 200, "OK",
-                                        Collections.<String, String>emptyMap(), in);
-                            } catch (IOException ex) {
-                                return notFound();
-                            }
-                        }
-                    }
-
-                    private static WebResourceResponse notFound() {
-                        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
-                                Collections.<String, String>emptyMap(), new java.io.ByteArrayInputStream(new byte[0]));
-                    }
-
-                    /** MIME-Typ nach Dateiendung; {@code .wasm} muss exakt {@code application/wasm} sein. */
-                    static String mimeType(String path) {
-                        int dot = path.lastIndexOf('.');
-                        String ext = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
-                        switch (ext) {
-                            case "html":
-                            case "htm":
-                                return "text/html";
-                            case "js":
-                            case "mjs":
-                                return "text/javascript";
-                            case "css":
-                                return "text/css";
-                            case "json":
-                                return "application/json";
-                            case "wasm":
-                                return "application/wasm";
-                            case "png":
-                                return "image/png";
-                            case "jpg":
-                            case "jpeg":
-                                return "image/jpeg";
-                            case "gif":
-                                return "image/gif";
-                            case "svg":
-                                return "image/svg+xml";
-                            case "ogg":
-                                return "audio/ogg";
-                            case "wav":
-                                return "audio/wav";
-                            case "mp3":
-                                return "audio/mpeg";
-                            case "woff":
-                                return "font/woff";
-                            case "woff2":
-                                return "font/woff2";
-                            case "ttf":
-                                return "font/ttf";
-                            case "webmanifest":
-                                return "application/manifest+json";
-                            default:
-                                return "application/octet-stream";
-                        }
-                    }
-                }
-                """.replace("__APP_ID__", applicationId)
-                .replace("__ORIGIN_HOST__", ORIGIN_HOST)
-                .replace("__START__", START_FILE);
+    private static String activity(String applicationId) throws IOException {
+        try (InputStream in = AndroidWrapperGenerator.class.getResourceAsStream("android/MainActivity.java.txt")) {
+            if (in == null) {
+                throw new IOException("Vorlage fehlt: MainActivity.java.txt");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8)
+                    .replace("__APP_ID__", applicationId)
+                    .replace("__ORIGIN_HOST__", ORIGIN_HOST)
+                    .replace("__START__", START_FILE)
+                    .replace("__SAVES_DIR__", ScopedSaveStore.SAVES_DIR);
+        }
     }
 
     private static List<Path> copyAssets(Path webBuildDir, Path assets) throws IOException {

@@ -8,6 +8,9 @@ import org.teavm.jso.JSObject;
  * Browser-Zwischenablage über die asynchrone Clipboard-API ({@code #5504}). Die Operationen melden ihr Ergebnis über
  * einen Rückruf, weil {@code CompletableFuture} in der TeaVM-Klassenbibliothek nicht übersetzbar ist.
  *
+ * <p>In den App-Hüllen läuft der Zugriff über {@code window.KagayakiHost} (Android-{@code ClipboardManager},
+ * {@code UIPasteboard}), weil die WebView das Lesen nicht erlaubt.</p>
+ *
  * <p>Lesen und Schreiben verlangen je nach Browser eine Nutzergeste oder eine Berechtigung; wird der Zugriff
  * abgelehnt, erhält der Rückruf eine Fehlermeldung.</p>
  */
@@ -50,10 +53,20 @@ public final class WebClipboard {
     }
 
     @JSBody(params = {"text", "done"}, script = """
+            const h = window.KagayakiHost;
+            if (h && h.copy) {
+              Promise.resolve(h.copy(text)).then(() => done(null, null), e => done(String(e), null));
+              return;
+            }
             navigator.clipboard.writeText(text).then(() => done(null, null), e => done(String(e), null));""")
     private static native void writeText(String text, Done done);
 
     @JSBody(params = "done", script = """
+            const h = window.KagayakiHost;
+            if (h && h.paste) {
+              Promise.resolve(h.paste()).then(t => done(null, t), e => done(String(e), null));
+              return;
+            }
             navigator.clipboard.readText().then(t => done(null, t), e => done(String(e), null));""")
     private static native void readText(Done done);
 }

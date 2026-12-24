@@ -5,15 +5,20 @@ def mobileProjectDir = file(project.findProperty('mobileProject') ?: project.fin
         ?: 'demo/project').absolutePath
 def androidDir = layout.buildDirectory.dir('android').get().asFile
 def apkBuilt = new File(androidDir, 'app/build/outputs/apk/debug/app-debug.apk')
+def aabBuilt = new File(androidDir, 'app/build/outputs/bundle/release/app-release.aab')
 def isWindows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
 
-// WebAssembly-Export fuer den WebView (Android-WebView liest WASM GC); Ausgabe build/web-android/demo-vn/.
+// WebAssembly-Export fuer den WebView; Ausgabe build/web-android/demo-vn/. TeaVM nutzt exnref, das erst
+// neuere WebViews lesen (133 nicht). Fuer aeltere Geraete: -PandroidJs baut wie bei iOS JavaScript.
 tasks.register('webBuildAndroid', JavaExec) {
     group = 'kagayaki'
     description = 'Builds the WebAssembly browser export for the Android shell into build/web-android/ (used by buildAndroid).'
     classpath = sourceSets.web.runtimeClasspath
     mainClass = 'de.swfdtf.web.build.WebBuild'
     args layout.buildDirectory.dir('web-android').get().asFile.absolutePath, mobileProjectDir
+    if (project.hasProperty('androidJs')) {
+        args 'js'
+    }
 }
 
 // Der Generator schreibt das Projekt; danach kommt der Gradle-Wrapper des Hauptprojekts dazu, damit es
@@ -56,19 +61,19 @@ tasks.register('writeAndroidLocalProperties') {
 
 tasks.register('assembleAndroidDebug', Exec) {
     group = 'kagayaki'
-    description = 'Runs assembleDebug in build/android/ (uses the copied Gradle wrapper).'
+    description = 'Runs assembleDebug and bundleRelease in build/android/ (uses the copied Gradle wrapper).'
     dependsOn tasks.named('writeAndroidLocalProperties')
     workingDir androidDir
     if (isWindows) {
-        commandLine 'cmd', '/c', 'gradlew.bat', 'assembleDebug'
+        commandLine 'cmd', '/c', 'gradlew.bat', 'assembleDebug', 'bundleRelease'
     } else {
-        commandLine './gradlew', 'assembleDebug'
+        commandLine './gradlew', 'assembleDebug', 'bundleRelease'
     }
 }
 
 tasks.register('buildAndroid') {
     group = 'kagayaki'
-    description = 'Builds the debug APK of the Android WebView shell and copies it to <project>/dist/android/.'
+    description = 'Builds debug APK and unsigned release AAB of the Android shell into <project>/dist/android/.'
     dependsOn tasks.named('assembleAndroidDebug')
     doLast {
         if (!apkBuilt.isFile()) {
@@ -79,5 +84,12 @@ tasks.register('buildAndroid') {
         java.nio.file.Files.copy(apkBuilt.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         logger.lifecycle("Android-APK: ${apkBuilt.absolutePath}")
         logger.lifecycle("Kopie fuer AdbDeployTask: ${target.absolutePath}")
+        // Unsigniert: den Signierschluessel fuer den Store legt der Nutzer selbst an.
+        if (!aabBuilt.isFile()) {
+            throw new GradleException("AAB fehlt nach bundleRelease: ${aabBuilt}")
+        }
+        def bundle = new File(mobileProjectDir, 'dist/android/app-release.aab')
+        java.nio.file.Files.copy(aabBuilt.toPath(), bundle.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        logger.lifecycle("Android-AAB (unsigniert): ${bundle.absolutePath}")
     }
 }

@@ -5,6 +5,7 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage` und `site` haben eig
 | Typ | Art | Zweck |
 | :--- | :--- | :--- |
 | `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM. |
+| `HostBridge` | `final class` | Vertrag `window.KagayakiHost` zur Android-/iOS-Hülle (Speicherstand, Zwischenablage, Bildrate) und Rückrufe Lebenszyklus/Speicher. |
 | `PageVisibility` | `final class` | `#5580`: `AudioContext` und Zeitgeber ruhen in verborgenen Tabs. |
 | `WebSaveCodec` | `final class` | Zeilenformat des Schnellspeicherstands (ohne Reflexion; nur einfache Variablentypen). |
 | `render.WebGl2Renderer` / `CanvasSurface` | `final class` | WebGL 2 (VAO, UBO, Instancing, Kontextverlust); bildfüllendes Canvas in Gerätepixeln (`#5436`, `#5464`). |

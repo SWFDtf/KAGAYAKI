@@ -329,7 +329,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PlatformCodecHints` (+ `Hint`) | `final class` / `record` | Welle K-28 (`#5572`): textuelle Heuristik für `.mkv`/`.avi`/`.wmv`/`.flv`/`.mov` in String-Literalen von vJava-Quelltext; keine Editor-Anbindung. |
 | `PlatformScreenshotGallery` (+ `Shot`) | `final class` / `record` | Welle K-28 (`#5570`): Plattformvergleich einer Szene, Umschalter, Differenzbild, Laden aus `<szene>/<plattform>.png`; ohne Oberfläche. |
 | `WebManifestGenerator` | `final class` | Welle K-12 (`#5467`): `manifest.webmanifest` und Icons 192/512; ohne Lighthouse-Nachweis. |
-| `AndroidWrapperGenerator` (+ `Result`) | `final class` / `record` | `#2883`: Android-Gradle-Projekt (`app/`) mit WebView-Activity, Manifest, `strings.xml`, Assets aus dem Web-Build und `mipmap-*`-Icons; `[android]`/`[platform.android]` in `kagayaki.toml`. Ohne Android-SDK nur per Dry-Run getestet, kein APK gebaut. |
+| `AndroidWrapperGenerator` (+ `Result`) | `final class` / `record` | `#2883`: Android-Gradle-Projekt (`app/`) mit WebView-Activity, Manifest, `strings.xml`, Assets aus dem Web-Build und `mipmap-*`-Icons; `[android]`/`[platform.android]` in `kagayaki.toml`. Vorlage `android/MainActivity.java.txt` mit `KagayakiHost`-Brücke (`#5441`, `#5471`, `#5472`, `#5474`, `#5478`, `#5504`), Backup-Regeln aus `AndroidBackupRules`. Instrumentierungstest: `src/test/android/`. |
 | `TeaVmReflectionScanner` (+ `Report`) | `final class` / `record` | `#5469`: Keep-Liste für Gson/`Class.forName` aus Bytecode; `scanEngineJson` liefert nur die Projekt-JSON-Typen für die Keep-Regeln des Web-Builds (Beleg: `web.keep.JsonTypesBrowserTest`). |
 | `WasmSizeProfiler` (+ `Report`, `Entry`) | `final class` / `record` | `#5546`: zerlegt ein WASM-Modul über Code- und Name-Sektion nach Klassen und Paketen; HTML-Treemap mit den zehn größten Klassen. |
 | `SlsaProvenanceGenerator` (+ `Build`) | `final class` / `record` | P1-Welle 51 A (`#2847`): `build.slsa.json` (SLSA-Provenance v1), DSSE-Signatur (Ed25519), Schema unter `resources`. |
@@ -410,7 +410,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `KagdictChecker` | `final class` | `#1375` (Kern): `.kagdict`-Prüfung mit Schreibvarianten (Auto-Fix) und verbotenen Begriffen. Beleg: `KagdictCheckerTest`. |
 | `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
-| `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation` aus `kagayaki.toml`. Beleg: `IosProjectGeneratorTest`. |
+| `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. Beleg: `IosProjectGeneratorTest`. |
 
 ## Öffentliche API-Signaturen
 

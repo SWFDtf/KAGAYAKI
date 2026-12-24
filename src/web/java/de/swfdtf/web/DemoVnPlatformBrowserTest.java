@@ -137,6 +137,36 @@ class DemoVnPlatformBrowserTest {
         }
     }
 
+    @Test
+    void trimmedAudioIsLoadedAgainOnNextUse() throws IOException {
+        try (WebTestServer server = new WebTestServer(WebPages.workDir("demo-vn"))) {
+            BrowserHarness.forEachEngine((engine, page) -> {
+                List<String> fetched = new ArrayList<>();
+                page.navigate(server.url("index.html"));
+                advanceUntilMusic(page, engine);
+                page.evaluate("() => window.kagayakiTrim(15)");
+                String[] trim = page.getAttribute("body", "data-trim").split(" ");
+                assertEquals("CRITICAL", trim[0], engine);
+                assertTrue(Long.parseLong(trim[2]) < Long.parseLong(trim[1]) * 6 / 10, engine + ": " + trim[2]);
+                page.onRequest(request -> {
+                    if (request.url().endsWith(".wav")) {
+                        fetched.add(request.url());
+                    }
+                });
+                for (int i = 0; i < 60 && fetched.isEmpty(); i++) {
+                    if (page.querySelector("#app button") == null) {
+                        break;
+                    }
+                    next(page);
+                    page.waitForTimeout(100);
+                }
+                assertTrue(!fetched.isEmpty(), engine + ": nichts nachgeladen");
+                System.out.printf(Locale.ROOT, "WEB #5478 %s: Audio-Cache %s -> %s Bytes, nachgeladen %d%n",
+                        engine, trim[1], trim[2], fetched.size());
+            });
+        }
+    }
+
     private static void advanceUntilMusic(Page page, String engine) {
         page.waitForFunction("() => window.kagayakiAudio && document.body.dataset.status");
         for (int i = 0; i < 40; i++) {

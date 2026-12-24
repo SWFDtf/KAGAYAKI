@@ -1,10 +1,16 @@
 // Von KAGAYAKI erzeugt (./gradlew buildIos): WKWebView-Huelle um den Web-Build im Ordner "web".
+import AVFoundation
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
 
 @main
 struct KagayakiApp: App {
+    // Kategorie aus kagayaki.toml (audio_session); "ambient" respektiert den Stummschalter.
+    init() {
+        try? AVAudioSession.sharedInstance().setCategory(.@AUDIO_SESSION@)
+    }
+
     var body: some Scene {
         WindowGroup {
             GameView()
@@ -16,8 +22,14 @@ struct KagayakiApp: App {
 }
 
 struct GameView: UIViewRepresentable {
+    func makeCoordinator() -> HostBridge { HostBridge() }
+
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page,
+                                                                    name: "kagayaki")
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: HostBridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Feste Herkunft kagayaki://localhost: daran haengen die Spielstaende (IndexedDB).
         configuration.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: "kagayaki")
         configuration.websiteDataStore = .default()
@@ -32,11 +44,67 @@ struct GameView: UIViewRepresentable {
         #if DEBUG
         view.isInspectable = true
         #endif
+        context.coordinator.attach(view)
         view.load(URLRequest(url: URL(string: "kagayaki://localhost/index.html")!))
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+/// window.KagayakiHost: Zwischenablage, Bildrate und Speicherwarnung.
+final class HostBridge: NSObject, WKScriptMessageHandlerWithReply {
+    // WebKit verwaltet die Audiositzung der Seite selbst, daher zusaetzlich navigator.audioSession.
+    static let script = """
+    if (navigator.audioSession) { navigator.audioSession.type = '@AUDIO_SESSION@'; }
+    const post = (...message) => window.webkit.messageHandlers.kagayaki.postMessage(message);
+    window.KagayakiHost = {
+      copy: text => post('copy', text),
+      paste: () => post('paste'),
+      maxRefreshRate: () => post('maxRefreshRate'),
+      setFrameRateRange: (minimum, maximum, preferred) => post('frameRate', minimum, maximum, preferred)
+    };
+    """
+
+    private weak var view: WKWebView?
+    private var link: CADisplayLink?
+
+    func attach(_ view: WKWebView) {
+        self.view = view
+        link = CADisplayLink(target: self, selector: #selector(tick))
+        link?.add(to: .main, forMode: .common)
+        NotificationCenter.default.addObserver(self, selector: #selector(memoryWarning),
+                                               name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+    }
+
+    @objc private func tick() {}
+
+    @objc private func memoryWarning() {
+        view?.evaluateJavaScript("window.kagayakiMemoryWarning && window.kagayakiMemoryWarning()")
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        let body = message.body as? [Any] ?? []
+        switch body.first as? String {
+        case "copy":
+            UIPasteboard.general.string = body.count > 1 ? body[1] as? String : nil
+            replyHandler(nil, nil)
+        case "paste":
+            replyHandler(UIPasteboard.general.string, nil)
+        case "maxRefreshRate":
+            replyHandler(UIScreen.main.maximumFramesPerSecond, nil)
+        case "frameRate":
+            let rates = body.dropFirst().compactMap { ($0 as? NSNumber)?.floatValue }
+            if rates.count == 3 {
+                link?.preferredFrameRateRange = CAFrameRateRange(minimum: rates[0], maximum: rates[1],
+                                                                 preferred: rates[2])
+            }
+            replyHandler(nil, nil)
+        default:
+            replyHandler(nil, "unbekannt")
+        }
+    }
 }
 
 /// Liefert die Dateien aus dem Ordner "web" des App-Bundles aus.
