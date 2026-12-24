@@ -112,7 +112,9 @@ public final class ScriptRuntime {
         /** Paused on a timed or click-skipped {@code pause} statement. */
         PAUSING,
         /** Script execution reached top-level {@code return} or end of entry label. */
-        ENDED
+        ENDED,
+        /** Waiting while the player walks the 3D stage ({@code explore3d}). */
+        EXPLORING
     }
 
     /**
@@ -664,7 +666,8 @@ public final class ScriptRuntime {
             this.sceneController.setProjectRoot(project.projectRoot());
         }
         this.sceneController.setStateContext(this.stateStore, this.persistentAccess);
-        this.interpreter3d = new Stage3DInterpreter(stage3d, this.stateStore, this::eval);
+        this.interpreter3d = new Stage3DInterpreter(stage3d, this.stateStore, this::eval,
+                new Stage3DMeshLoader(this.engineApi));
         this.interpreter3d.define(project);
         ObjectMotionController motion = this.sceneController.getMotionController();
         motion.setCollisionJumpListener(this::handleCollisionJump);
@@ -865,7 +868,7 @@ public final class ScriptRuntime {
      */
     public void advance() {
         switch (status) {
-            case ENDED, WAITING_MENU, WAITING_INPUT -> {
+            case ENDED, WAITING_MENU, WAITING_INPUT, EXPLORING -> {
                 // No-op: cannot advance without choice/input or after end
             }
             case PAUSING -> {
@@ -1072,6 +1075,9 @@ public final class ScriptRuntime {
         double scaledDt = dt * timeScale;
         sceneController.updateAtl(scaledDt);
         interpreter3d.update(scaledDt);
+        if (simulate3d(scaledDt)) {
+            return;
+        }
         updateScheduledTimers(scaledDt);
         updateActiveCutscenes(scaledDt);
         if (status == Status.PAUSING && waitingMoveTag != null) {
@@ -2462,6 +2468,14 @@ public final class ScriptRuntime {
             return false;
         }
         if (interpreter3d.execute(stmt)) {
+            if (stmt instanceof VJavaAst.Explore3DStatement explore && !"off".equals(explore.mode())
+                    && !interpreter3d.simulation().settings().together()) {
+                // Exklusiv: das Skript haelt hier an, bis ein Klick oder eine Zone springt.
+                activeDialogue = null;
+                status = Status.EXPLORING;
+                notifyCheckpoint();
+                return true;
+            }
             statementIndex++;
             return false;
         }
@@ -2473,6 +2487,56 @@ public final class ScriptRuntime {
             return false;
         }
         throw new IllegalStateException("Unsupported AST statement type: " + stmt.getClass().getName());
+    }
+
+    /** Figur und Physik weiterrechnen; {@code true}, wenn ein Klick oder eine Zone gesprungen ist. */
+    private boolean simulate3d(double seconds) {
+        boolean together = interpreter3d.simulation().settings().together();
+        boolean walking = together ? status != Status.WAITING_MENU && status != Status.WAITING_INPUT
+                : status == Status.EXPLORING;
+        String target = interpreter3d.simulate(seconds, walking);
+        if (target == null) {
+            return false;
+        }
+        if (status == Status.EXPLORING) {
+            // Rollback fuehrt an die Stelle zurueck, an der geklickt wurde.
+            notifyCheckpoint();
+        }
+        if (!together) {
+            interpreter3d.simulation().stop();
+        }
+        activeDialogue = null;
+        activeMenu = null;
+        activeMenuAst = null;
+        activeInput = null;
+        activeVoicePath = null;
+        pauseTimed = false;
+        pauseRemainingSeconds = 0.0;
+        waitingMoveTag = null;
+        status = Status.READY;
+        unwindLocalBlockFrames();
+        enterLabel(target);
+        stepUntilPause();
+        return true;
+    }
+
+    /**
+     * Eingaben fuer das Begehen der 3D-Welt, gueltig fuer das naechste {@link #update}.
+     *
+     * @param input    Eingaben
+     * @param menuOpen ein Menue liegt darueber: Figur und Physik stehen
+     */
+    public void setStage3dInput(de.swfdtf.graphics.stage3d.Stage3DInput input, boolean menuOpen) {
+        interpreter3d.input(input, menuOpen);
+    }
+
+    /**
+     * Begeh-Simulation (Debug-Ansicht, Stick, Modus).
+     *
+     * @return Simulation
+     */
+    public de.swfdtf.graphics.stage3d.Stage3DSimulation getStage3dSimulation() {
+        return interpreter3d.simulation();
     }
 
     private Object eval(String expression) {

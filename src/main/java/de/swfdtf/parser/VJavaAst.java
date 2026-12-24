@@ -107,6 +107,8 @@ public final class VJavaAst {
             Sky3DStatement,
             Bloom3DStatement,
             Hide3DStatement,
+            Explore3DStatement,
+            Zone3DStatement,
             PreloadStatement,
             HostCommandStatement {
 
@@ -2092,6 +2094,33 @@ public final class VJavaAst {
      * @param lineNumber 1-based line number
      */
     public record Hide3DStatement(String sourceFile, int lineNumber) implements Statement {
+    }
+
+    /**
+     * Hands control to the player ({@code explore3d [first|third]}) or takes it back ({@code explore3d off}).
+     *
+     * @param mode       {@code first}, {@code third}, {@code off} or empty for the project setting
+     * @param sourceFile source file
+     * @param lineNumber source line
+     */
+    public record Explore3DStatement(String mode, String sourceFile, int lineNumber) implements Statement {
+    }
+
+    /**
+     * Invisible trigger box ({@code zone3d <id> at x y z size w h d jump <label>} or {@code zone3d <id> off}).
+     *
+     * @param id          zone id
+     * @param box         x, y, z, width, height, depth expressions; empty for {@code off}
+     * @param targetLabel label jumped to on entering, empty for {@code off}
+     * @param sourceFile  source file
+     * @param lineNumber  source line
+     */
+    public record Zone3DStatement(String id, List<String> box, String targetLabel, String sourceFile,
+                                  int lineNumber) implements Statement {
+        /** Copies the expressions. */
+        public Zone3DStatement {
+            box = List.copyOf(box);
+        }
     }
 
     /** Top-level 3D declaration ({@code object3d} or {@code room3d}). */

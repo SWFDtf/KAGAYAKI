@@ -17,7 +17,7 @@ final class VJavaStage3DDslParser {
 
     /** Anweisungen, die auch in {@code room3d} stehen duerfen. */
     static final Set<String> STATEMENTS = Set.of("spawn3d", "despawn3d", "set3d", "camera3d", "fog3d",
-            "material3d", "light3d", "sun3d", "sky3d", "bloom3d");
+            "material3d", "light3d", "sun3d", "sky3d", "bloom3d", "zone3d");
 
     private static final Set<String> PROPERTIES =
             Set.of("position", "rotation", "scale", "color", "visible", "animation");
@@ -198,6 +198,32 @@ final class VJavaStage3DDslParser {
             throw error(token, "Unexpected arguments after 'hide3d'");
         }
         return new VJavaAst.Hide3DStatement(token.sourceFile(), token.lineNumber());
+    }
+
+    static Statement explore3d(Token token) {
+        List<String> parts = arguments(token);
+        String mode = parts.isEmpty() ? "" : parts.get(0);
+        if (parts.size() > 1 || !parts.isEmpty() && !Set.of("first", "third", "off").contains(mode)) {
+            throw error(token, "Expected 'explore3d [first|third|off]'");
+        }
+        return new VJavaAst.Explore3DStatement(mode, token.sourceFile(), token.lineNumber());
+    }
+
+    static Statement zone3d(Token token) {
+        List<String> parts = arguments(token);
+        if (parts.size() == 2 && "off".equals(parts.get(1))) {
+            return new VJavaAst.Zone3DStatement(unquote(parts.get(0)), List.of(), "",
+                    token.sourceFile(), token.lineNumber());
+        }
+        if (parts.size() != 11 || !"at".equals(parts.get(1)) || !"size".equals(parts.get(5))
+                || !"jump".equals(parts.get(9))) {
+            throw error(token, "Expected 'zone3d <id> at <x> <y> <z> size <w> <h> <d> jump <label>'"
+                    + " or 'zone3d <id> off'");
+        }
+        List<String> box = new ArrayList<>(parts.subList(2, 5));
+        box.addAll(parts.subList(6, 9));
+        return new VJavaAst.Zone3DStatement(unquote(parts.get(0)), box, parts.get(10),
+                token.sourceFile(), token.lineNumber());
     }
 
     /** Sammelt die Zeilen eines {@code object3d}-Blocks. */
