@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [3D Stufe 1] Echte 3D-Bühne am Desktop
+
+- `object3d`, `room3d`, `scene3d`, `spawn3d`, `set3d`, Kamera, Licht, Nebel, Himmel, Bloom; Referenz in `docs/3D.md`.
+- Renderer (glTF, OBJ, Grundkörper, Schatten) hinter Figuren und Dialog; Speichern und Rollback.
+- Offen: Begehen, Kollision, Physik, Skelett-Animation (Stufe 2); Android, iOS, Web.
+
+## [Kapitel 5] UI-Widgets (Teil A5, A6)
+
+- Abgehakt: #1915-#1917, #1923, #1926-#1933, #1938-#1946, #1948, #1950-#1953.
+- Offen: #1920, #1921, #1937 (nur teilweise). Die neuen Widgets sind noch nicht in Studio oder Spiel eingebaut.
+
 ## Dialog-Schnellleisten
 
 - Nur die größere untere Leiste ist von Haus aus sichtbar (`$ quick_menu = false` blendet sie aus).
