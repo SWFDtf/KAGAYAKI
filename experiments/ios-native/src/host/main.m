@@ -36,19 +36,20 @@ static const char *FRAGMENT = "#version 300 es\n"
 @implementation Audio {
     NSMutableDictionary<NSString *, Channel *> *_channels;
     BOOL _paused;
-    float _master, _music, _sound, _voice;
+    float _master, _music, _sound, _voice, _ambient;
 }
 
 - (instancetype)init {
     self = [super init];
     _channels = [NSMutableDictionary new];
-    _master = _music = _sound = _voice = 1;
+    _master = _music = _sound = _voice = _ambient = 1;
     return self;
 }
 
 // Kanallautstaerke mal Blende mal Regler aus den Einstellungen.
 - (float)level:(NSString *)name channel:(Channel *)channel {
-    float kind = [name isEqualToString:@"music"] ? _music : [name isEqualToString:@"voice"] ? _voice : _sound;
+    float kind = [name isEqualToString:@"music"] ? _music : [name isEqualToString:@"voice"] ? _voice
+        : [name isEqualToString:@"ambient"] ? _ambient : _sound;
     return channel->volume * channel->gain * _master * kind;
 }
 
@@ -70,11 +71,12 @@ static const char *FRAGMENT = "#version 300 es\n"
             [channel->player stop];
         }
         [_channels removeAllObjects];
-    } else if ([f[0] isEqualToString:@"mix"] && f.count == 5) {
+    } else if ([f[0] isEqualToString:@"mix"] && f.count == 6) {
         _master = f[1].floatValue;
         _music = f[2].floatValue;
         _sound = f[3].floatValue;
         _voice = f[4].floatValue;
+        _ambient = f[5].floatValue;
         for (NSString *name in _channels) {
             _channels[name]->player.volume = [self level:name channel:_channels[name]];
         }
@@ -213,6 +215,10 @@ static const char *FRAGMENT = "#version 300 es\n"
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     self.touch(2, [touches.anyObject locationInView:self]);
 }
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.touch(3, [touches.anyObject locationInView:self]);
+}
 @end
 
 static UIColor *color(NSString *hex, float alpha) {
@@ -248,7 +254,7 @@ static UIColor *color(NSString *hex, float alpha) {
     NSString *_logged;
     NSMutableArray<NSArray<NSString *> *> *_fields;
     CGPoint _down, _last;
-    BOOL _dragging;
+    BOOL _dragging, _pressed;
     float _stageWidth, _stageHeight;
     size_t _size;
     char *_view;
@@ -556,21 +562,35 @@ static UIColor *color(NSString *hex, float alpha) {
     _menuButton.hidden = mainMenu;
 }
 
-// Punkt der Buehnenansicht in logische Koordinaten; Wischen blaettert, Tippen klickt.
+// Punkt der Buehnenansicht in logische Koordinaten. Gedrueckt wird erst beim Loslassen oder beim waagerechten
+// Ziehen (Schieberegler): senkrechtes Wischen blaettert nur und schaltet nie weiter.
 - (void)touch:(int)phase at:(CGPoint)point {
     CGFloat scale = _stage.bounds.size.width / _stageWidth;
     float x = point.x / scale, y = point.y / scale;
+    float downX = _down.x / scale, downY = _down.y / scale;
     if (phase == 0) {
         _down = _last = point;
-        _dragging = NO;
-    } else if (phase == 1) {
-        _dragging |= hypot(point.x - _down.x, point.y - _down.y) > 10;
-        if (_dragging) {
-            kg_scroll(_thread, _down.x / scale, _down.y / scale, (point.y - _last.y) / scale / 40);
+        _dragging = _pressed = NO;
+        return;
+    }
+    if (phase == 1) {
+        if (!_dragging && hypot(point.x - _down.x, point.y - _down.y) > 10) {
+            _dragging = YES;
+            if (fabs(point.x - _down.x) > fabs(point.y - _down.y)) {
+                _pressed = YES;
+                kg_pointer(_thread, 0, downX, downY);
+            }
+        }
+        if (_pressed) {
+            kg_pointer(_thread, 1, x, y);
+        } else if (_dragging) {
+            kg_scroll(_thread, downX, downY, (point.y - _last.y) / scale / 40);
         }
         _last = point;
-    } else {
-        for (NSUInteger i = 0; !_dragging && i < _fields.count; i++) {
+    } else if (phase == 2 && _pressed) {
+        kg_pointer(_thread, 2, x, y);
+    } else if (phase == 2 && !_dragging) {
+        for (NSUInteger i = 0; i < _fields.count; i++) {
             NSArray<NSString *> *f = _fields[i];
             CGRect field = CGRectMake(f[1].floatValue, f[2].floatValue, f[3].floatValue, f[4].floatValue);
             if (CGRectContainsPoint(field, CGPointMake(x, y))) {
@@ -578,10 +598,11 @@ static UIColor *color(NSString *hex, float alpha) {
                 return;
             }
         }
+        kg_pointer(_thread, 0, x, y);
+        kg_pointer(_thread, 2, x, y);
+    } else if (phase == 3 && _pressed) {
+        kg_pointer(_thread, 3, x, y);
     }
-    // Nach einem Wisch loest das Loslassen nichts aus.
-    BOOL cancel = phase == 2 && _dragging && fabs(point.y - _down.y) > fabs(point.x - _down.x);
-    kg_pointer(_thread, phase, cancel ? -1 : x, cancel ? -1 : y);
     [self refresh:NO];
 }
 

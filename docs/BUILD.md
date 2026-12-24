@@ -165,7 +165,8 @@ Braucht macOS auf Apple Silicon, Xcode mit iOS-SDK und GraalVM CE 25 (nicht Teil
 ```
 
 In `build/ios-native/` liegen danach `ios-simulator/KagayakiGame.app` und `ios/KagayakiGame.app` (Gerät,
-unsigniert, nie ausgeführt). Name, Version, App-Kennung, `orientation` und `audio_session` wie bei `buildIos`.
+unsigniert, nie ausgeführt). Name, Version, App-Kennung und `audio_session` wie bei `buildIos`. Die native App läuft
+immer im Querformat; `orientation` wird nicht ausgewertet, und ein Projekt mit hochkanter Bühne bekommt 1920x1080.
 
 ```bash
 xcrun simctl install booted build/ios-native/ios-simulator/KagayakiGame.app
@@ -176,7 +177,7 @@ xcrun simctl launch --console-pty booted <App-Kennung>
   Verlauf, Schnellleiste und die übrigen Fenster sind dieselben Java-Screens aus `de.swfdtf.ui`; der iOS-Teil
   zeichnet sie nur. Spielstände bleiben bei Updates mit derselben App-Kennung erhalten.
 - Mobil angepasst: Das Hauptmenü zeigt je Seite drei große Knöpfe mit Pfeilen. Die Schnellleiste unten mittig ist
-  fingergroß (im Hochformat zweizeilig). Der Knopf „Menü“ oben rechts ersetzt die Escape-Taste.
+  fingergroß. Der Knopf „Menü“ oben rechts ersetzt die Escape-Taste.
 - Schalter im Skript: `$ quick_menu = false` blendet die untere Leiste aus (Standard: an),
   `$ textbox_quick_menu = true` zeigt die Zweitleiste im Dialogkasten (Standard: aus).
 - Reflection-Metadaten: der Bau führt das Projekt auf der JVM mit dem native-image-Agent aus (vier
@@ -187,9 +188,10 @@ xcrun simctl launch --console-pty booted <App-Kennung>
   eine Kopie, nicht in das Projekt.
 - Einschränkungen: Rich-Text erscheint als reiner Text; Drehung/Zuschnitt, `LayeredImage`, Übergänge fehlen.
   „Replay Voice“ und die Wiedergabe im Musikraum sind ohne Funktion. Die Screens nutzen das Desktop-Layout: auf
-  Telefonen sind Knöpfe außerhalb von Hauptmenü und Schnellleiste klein, im Hochformat ragt der Dialogkasten über
-  den Rand. Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV). „Beenden“ beendet die App; der App
+  Telefonen sind Knöpfe außerhalb von Hauptmenü und Schnellleiste klein. Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV). „Beenden“ beendet die App; der App
   Store lehnt das üblicherweise ab.
+
+Während eines Spiels öffnet "Menü" (untere Leiste, oben rechts) das Hauptmenü; "Weiterspielen" führt zurück.
 
 ## Android (WebView-Hülle um den Web-Build)
 

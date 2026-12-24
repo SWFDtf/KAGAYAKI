@@ -10,6 +10,7 @@ Ergebnis in `build/ios-native/`. `build.sh` wird nur von Gradle aufgerufen.
 Oberflaeche: die Desktop-Screens (`de.swfdtf.ui`) laufen im Image; `UiExport` schreibt ihren Widgetbaum als
 Zeichenliste, der Host zeichnet sie als UIKit-Ansichten in der Safe-Area und gibt Beruehrungen an den
 `ScreenManager` zurueck. Menues gibt es im Host nicht; einzig der Knopf "Menü" ersetzt die Escape-Taste.
+Die App ist fest im Querformat (Vorgabe des Nutzers), `orientation` aus `kagayaki.toml` gilt hier nicht; eine hochkante Buehne wird zu 1920x1080.
 Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen `KG LINE ...` im Log sind dann mit
 `build/ios-native/gen/reference.txt` vergleichbar; beim Wechsel in den Hintergrund listet `KG STATE` die Variablen.
 
@@ -17,7 +18,7 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
 | --- | --- |
 | `Bridge` | `@CEntryPoint`s (Start, Takt, Beruehrung, Text, Ansicht, Ton); `main` fuer die Agentenlaeufe |
 | `UiHost` | Sitzung und Screens, verdrahtet wie `GameRuntimeCoordinator` (bei Aenderungen dort nachziehen) |
-| `MobileLayout` | Hauptmenue mit drei Eintraegen je Seite, fingergrosse Schnellleiste |
+| `MobileLayout` | Hauptmenue mit drei Eintraegen je Seite, fingergrosse Schnellleiste, angehobene Textbox |
 | `UiExport` (`de.swfdtf.ui`) | Zeichenliste; bildet `renderSelf` der Widgets nach (neue Widgets hier ergaenzen) |
 | `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Zeichenliste, `AVAudioPlayer` je Kanal, Lebenszyklus |
 | `src/host/Info.plist` | Vorlage; Platzhalter fuellt `IosProjectGenerator --plist` aus dem Projekt |
@@ -54,7 +55,7 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
 - Autoplay der Demo (`--steps 200`) liefert alle 79 Zeilen der JVM-Referenz.
 - Per XCUITest (Testprojekt nicht eingecheckt), Demo: Blaettern im Hauptmenue, Einstellung aendern, Unterfenster
   oeffnen, Texteingabe mit Umlauten, Menuewahl, Speichern auf Seite 2 mit Ueberschreib-Dialog, Neustart der App,
-  Fortsetzen, Laden, Loeschen, Beenden. Zweites Projekt (Hochformat 720x1280, eigene Java-Typen, Block hinter der
+  Fortsetzen, Laden, Loeschen, Beenden. Zweites Projekt (hochkant 720x1280, eigene Java-Typen, Block hinter der
   fuenften Option): Schnellspeichern, Fortsetzen, beide `quick_menu`-Schalter.
 - Ton: nur per Log (`playing=1`, Pause/weiter), nicht gehoert. Nur WAV.
 - Geraet (`ios`): nur gebaut und gelinkt, unsigniert, nie ausgefuehrt.
@@ -62,5 +63,8 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
   Menue, Eingabe. Nur geoeffnet: Galerie, Musikraum, Enden, Erfolge, Steuerung, Ueber. Registriert, ungeprueft:
   Codex, Kapitelwahl, Beziehungen, Zitatebuch, eigene `.vjava`-Screens, Sprechblasen.
 - Fehlt: Stimmwiedergabe aus Verlauf und Musikraum, `template_save_screen`-Umhuellung, Credits-Ablauf,
-  Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, fingergrosse Knoepfe in den Unterfenstern,
-  Dialogkasten im Hochformat (Desktop-Layout ragt ueber den Rand).
+  Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, fingergrosse Knoepfe in den Unterfenstern.
+- `applyPreferencesToSubsystems` ist nicht gespiegelt: UI-Textgroesse, Legasthenie-Schrift, Farbsehen und Vorlesen
+  wirken nicht.
+- Waehrend eines Spiels: Knopf "Menü" in der unteren Leiste (und oben rechts, falls die Leiste aus ist) oeffnet das
+  Hauptmenue; dessen erster Eintrag "Weiterspielen" fuehrt ohne Verlust zurueck.

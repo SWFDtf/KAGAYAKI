@@ -1,8 +1,10 @@
 package io.github.swfdtf.iosprobe;
 
+import de.swfdtf.core.PortraitLayout;
+import de.swfdtf.core.ScreenOrientation;
+import de.swfdtf.math.Rect2f;
+import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.Fixed;
-import de.swfdtf.ui.FlexBox;
-import de.swfdtf.ui.FlexLayoutSolver;
 import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.QuickMenuScreen;
@@ -28,9 +30,11 @@ final class MobileLayout {
     private final VBox column = new VBox();
     private final TextButton up = arrow("▲", -1);
     private final TextButton down = arrow("▼", 1);
+    private final TextButton resume;
     private int page;
 
-    MobileLayout(MainMenuScreen menu, int width, int height) {
+    MobileLayout(MainMenuScreen menu, int width, int height, Runnable resumeGame) {
+        resume = button("Weiterspielen", resumeGame);
         collect(menu.getRoot(), entries);
         for (TextButton entry : entries) {
             entry.setFontSize(52.0f);
@@ -41,6 +45,7 @@ final class MobileLayout {
         }
         up.setPreferredSize(buttonWidth, BUTTON_HEIGHT);
         down.setPreferredSize(buttonWidth, BUTTON_HEIGHT);
+        resume.setPreferredSize(buttonWidth, BUTTON_HEIGHT);
         column.setSpacing(SPACING);
         column.setFillWidth(true);
 
@@ -57,21 +62,38 @@ final class MobileLayout {
         menu.setRoot(root);
     }
 
-    /**
-     * Vergroessert die untere Schnellleiste auf Fingermass. Im Hochformat stellt der Desktop sie als Spalte an den
-     * rechten Rand (ueber den Dialogkasten); mobil bleibt sie unten mittig und bricht in zwei Zeilen um.
-     */
-    static void enlarge(QuickMenuScreen quickMenu, boolean portrait) {
+    /** Vergroessert die untere Schnellleiste auf Fingermass und haengt den Menue-Knopf an. */
+    static void enlarge(QuickMenuScreen quickMenu, Runnable openMenu) {
         List<TextButton> buttons = new ArrayList<>();
         collect(quickMenu.getRoot(), buttons);
+        TextButton menu = button("Menü", openMenu);
+        buttons.get(0).getParent().addChild(menu);
+        buttons.add(menu);
         for (TextButton button : buttons) {
-            button.setFontSize(portrait ? 26.0f : 30.0f);
-            button.setPreferredSize(portrait ? 124.0f : 180.0f, portrait ? 90.0f : 112.0f);
+            button.setFontSize(28.0f);
+            button.setPreferredSize(166.0f, 112.0f);
         }
-        if (portrait && quickMenu.getRoot().getChildren().get(0) instanceof FlexBox bar) {
-            bar.setResponsiveRules(List.of());
-            bar.getStyle().wrap(FlexLayoutSolver.Wrap.WRAP).justifyContent(FlexLayoutSolver.Justify.CENTER);
+    }
+
+    /** Solange ein Spiel laeuft, steht "Weiterspielen" zuerst im Hauptmenue. */
+    void running(boolean running) {
+        if (running != entries.contains(resume)) {
+            if (running) {
+                entries.add(0, resume);
+            } else {
+                entries.remove(resume);
+            }
+            page = 0;
+            show();
         }
+    }
+
+    /** Hebt die Textbox ueber die grosse Leiste. */
+    static void liftTextbox(AdvDialogueScreen adv) {
+        Rect2f box = new Rect2f(AdvDialogueScreen.PANEL_X, AdvDialogueScreen.PANEL_Y - 80.0f,
+                AdvDialogueScreen.PANEL_W, AdvDialogueScreen.PANEL_H);
+        // Nur diese Methode setzt die Textbox frei; "Hochformat" heisst hier lediglich: an diese Stelle.
+        adv.applyOrientation(ScreenOrientation.PORTRAIT, new PortraitLayout(box, box));
     }
 
     /** Beim naechsten Oeffnen wieder Seite 1. */
@@ -92,10 +114,14 @@ final class MobileLayout {
     }
 
     private TextButton arrow(String label, int direction) {
-        TextButton button = new TextButton(label, () -> {
+        return button(label, () -> {
             page += direction;
             show();
         });
+    }
+
+    private static TextButton button(String label, Runnable action) {
+        TextButton button = new TextButton(label, action);
         button.setFontSize(52.0f);
         button.setBackgroundColorHex(ThemePalette.ELEVATED);
         button.setBorderColorHex(ThemePalette.BORDER);

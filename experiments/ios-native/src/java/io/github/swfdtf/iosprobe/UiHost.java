@@ -83,6 +83,8 @@ final class UiHost {
     private AutoSaveScheduler autoSave;
     private ScriptRuntime.Status lastStatus;
     private List<TextInput> inputs = List.of();
+    private UiThemeTokenSheet theme;
+    private boolean downHandled;
     final List<String> screenNames = new ArrayList<>();
 
     UiHost(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks, ScriptRuntime.AudioBridge audio)
@@ -93,8 +95,10 @@ final class UiHost {
             api.setProjectDescriptor(ast.descriptor());
         }
         ProjectDescriptor descriptor = ast.descriptor();
-        width = descriptor == null ? 1920 : descriptor.getLogicalWidth();
-        height = descriptor == null ? 1080 : descriptor.getLogicalHeight();
+        // Die App ist fest im Querformat: eine hochkante Buehne wird durch 1920x1080 ersetzt.
+        boolean landscape = descriptor != null && descriptor.getLogicalWidth() >= descriptor.getLogicalHeight();
+        width = landscape ? descriptor.getLogicalWidth() : 1920;
+        height = landscape ? descriptor.getLogicalHeight() : 1080;
         session = new ScriptSession(ast, api);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
@@ -119,15 +123,19 @@ final class UiHost {
         api.registerService(QuoteBook.class, quotes);
 
         adv = hidden(new AdvDialogueScreen(session, screens));
+        MobileLayout.liftTextbox(adv);
         nvl = hidden(new NvlDialogueScreen(session));
         bubble = hidden(new BubbleDialogueScreen(session));
         quickMenu = hidden(new QuickMenuScreen(session, screens));
-        MobileLayout.enlarge(quickMenu, height > width);
+        MobileLayout.enlarge(quickMenu, this::showMainMenu);
         choice = hidden(new ChoiceMenuScreen(session));
         choice.bindStatHintPreference(session.getPreferencesState());
         input = hidden(new InputOverlayScreen(session));
         mainMenu = hidden(new MainMenuScreen(session, screens));
-        mobileMenu = new MobileLayout(mainMenu, width, height);
+        mobileMenu = new MobileLayout(mainMenu, width, height, () -> {
+            hideMainMenus();
+            syncScreens();
+        });
         saveLoad = hidden(new SaveLoadScreen(session, screens));
         history = hidden(new HistoryLogScreen(session, screens));
         hidden(new PreferencesScreen(session, screens));
@@ -145,7 +153,7 @@ final class UiHost {
         toast = new NotificationToastOverlay(session, screens);
         screens.showScreen(toast);
 
-        UiThemeTokenSheet theme = new UiThemeTokenSheet();
+        theme = new UiThemeTokenSheet();
         theme.load(ast.configValues());
         for (VJavaAst.ScreenDef def : ast.screens().values()) {
             Screen custom = hidden(ScreenAstBuilder.build(def, session.getRuntime(), this::action, theme));
@@ -166,7 +174,11 @@ final class UiHost {
     void showMainMenu() {
         String name = MainMenuScreen.SCREEN_NAME;
         ProjectDescriptor descriptor = api.getProjectDescriptor();
-        if (descriptor != null && descriptor.isUseCustomMainMenuScreen()) {
+        ScriptRuntime.Status status = session.getRuntime().getStatus();
+        boolean running = status != ScriptRuntime.Status.READY && status != ScriptRuntime.Status.ENDED;
+        mobileMenu.running(running);
+        // Waehrend eines Spiels immer das eingebaute Menue: nur dort gibt es den Rueckweg.
+        if (!running && descriptor != null && descriptor.isUseCustomMainMenuScreen()) {
             for (String custom : List.of(descriptor.getCustomMainMenuScreenName(), "template_main_menu",
                     "main_menu")) {
                 if (screens.getScreen(custom) != null) {
@@ -182,22 +194,21 @@ final class UiHost {
         screens.hideScreenImmediate(MainMenuScreen.SCREEN_NAME);
         screens.hideScreenImmediate("template_main_menu");
         screens.hideScreenImmediate("main_menu");
+        if (api.getProjectDescriptor() != null) {
+            screens.hideScreenImmediate(api.getProjectDescriptor().getCustomMainMenuScreenName());
+        }
     }
 
+    // Wie GameRuntimeCoordinator#handleAstScreenAction.
     private void action(String action) {
         String trimmed = action == null ? "" : action.trim();
-        int quote = trimmed.indexOf('"');
-        String argument = quote < 0 ? null : trimmed.substring(quote + 1, Math.max(quote + 1,
-                trimmed.lastIndexOf('"')));
+        int first = trimmed.indexOf('"');
+        int last = trimmed.lastIndexOf('"');
+        String argument = first >= 0 && last > first ? trimmed.substring(first + 1, last).trim() : null;
         if (trimmed.startsWith("jump:")) {
             session.getRuntime().jumpToLabel(trimmed.substring(5).trim());
-        } else if (trimmed.startsWith("Jump(") && argument != null) {
-            hideMainMenus();
-            session.getRuntime().jumpToLabel(argument);
         } else if (trimmed.startsWith("show_screen:")) {
             screens.showScreen(trimmed.substring(12).trim());
-        } else if (trimmed.startsWith("ShowMenu(") && argument != null) {
-            screens.showScreen(argument);
         } else if (trimmed.startsWith("hide_screen:")) {
             screens.hideScreen(trimmed.substring(12).trim());
         } else if ("start".equalsIgnoreCase(trimmed) || "Start()".equalsIgnoreCase(trimmed)) {
@@ -207,7 +218,29 @@ final class UiHost {
             api.requestQuit();
         } else if ("QuickSave()".equalsIgnoreCase(trimmed) || "QuickLoad()".equalsIgnoreCase(trimmed)) {
             quick("QuickSave()".equalsIgnoreCase(trimmed));
+        } else if (trimmed.startsWith("Jump(") && argument != null) {
+            hideMainMenus();
+            session.getRuntime().jumpToLabel(argument);
+        } else if (trimmed.startsWith("ShowMenu(") && argument != null) {
+            screens.showScreen(alias(argument));
+        } else if (trimmed.startsWith("SetTheme(") && argument != null) {
+            theme.activate(argument);
+        } else if (trimmed.startsWith("Hide(") && argument != null) {
+            screens.hideScreen(alias(argument));
+        } else if ("Return()".equalsIgnoreCase(trimmed)) {
+            Screen top = screens.getTopModalScreen();
+            if (top != null && !MainMenuScreen.SCREEN_NAME.equals(top.getName())) {
+                screens.hideScreen(top.getName());
+            }
         }
+    }
+
+    private static String alias(String screen) {
+        return switch (screen) {
+            case "save_screen", "load_screen" -> SaveLoadScreen.SCREEN_NAME;
+            case "preferences_screen" -> PreferencesScreen.SCREEN_NAME;
+            default -> screen;
+        };
     }
 
     private void quick(boolean save) {
@@ -288,16 +321,19 @@ final class UiHost {
         }
     }
 
-    /** Beruehrung in logischen Koordinaten; {@code phase} 0 = ab, 1 = bewegt, 2 = auf. */
+    /** Beruehrung in logischen Koordinaten; {@code phase} 0 = ab, 1 = bewegt, 2 = auf, 3 = abgebrochen. */
     void pointer(int phase, float x, float y) {
         if (phase == 0) {
-            screens.dispatchMouseDown(x, y, 0);
+            downHandled = screens.dispatchMouseDown(x, y, 0);
         } else if (phase == 2) {
-            // Ein Tipp, den kein Widget nimmt, schaltet wie ein Klick auf die Buehne weiter.
+            // Ein Tipp, den weder Druecken noch Loslassen nimmt, schaltet wie ein Klick auf die Buehne weiter.
+            // Der Dialogkasten schaltet selbst schon beim Druecken.
             boolean handled = screens.dispatchMouseUp(x, y, 0);
-            if (!handled && !screens.isModalActive() && !mainMenu.isVisible()) {
+            if (!handled && !downHandled && !screens.isModalActive() && !mainMenu.isVisible()) {
                 advance();
             }
+        } else if (phase == 3) {
+            screens.dispatchMouseUp(-1, -1, 0);
         } else if (screens.getTopModalScreen() != null && screens.getTopModalScreen().getRoot() != null) {
             screens.getTopModalScreen().getRoot().dispatchMouseMove(x, y);
         }
@@ -357,11 +393,11 @@ final class UiHost {
         return api.isQuitRequested();
     }
 
-    /** {@return Gesamt-, Musik-, Klang- und Sprachlautstaerke als Tonbefehl} */
+    /** {@return Gesamt-, Musik-, Klang-, Sprach- und Umgebungslautstaerke als Tonbefehl} */
     String mix() {
         PreferencesState prefs = session.getPreferencesState();
         return "mix\t" + prefs.getMasterVolume() + '\t' + prefs.getMusicVolume() + '\t' + prefs.getSoundVolume()
-                + '\t' + prefs.getVoiceVolume();
+                + '\t' + prefs.getVoiceVolume() + '\t' + prefs.getAmbientVolume();
     }
 
     void saveMetaState() {

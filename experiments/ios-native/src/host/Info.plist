@@ -16,7 +16,8 @@
     <key>UIDeviceFamily</key><array><integer>1</integer></array>
     <key>UISupportedInterfaceOrientations</key>
     <array>
-@ORIENTATIONS@
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>KGAudioSession</key><string>@AUDIO_SESSION@</string>
     <key>UIApplicationSceneManifest</key>
