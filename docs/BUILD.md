@@ -176,7 +176,8 @@ Die App nutzt den ganzen Bildschirm (Text hält Abstand zur Kameraaussparung), p
 nach Szene eine Bildrate an und gibt bei Speicherdruck Audio-Puffer frei. Spielstände liegen zusätzlich in
 `files/saves` und gehen ins Android-Auto-Backup; „Exportieren“ schreibt sie als ZIP in einen gewählten Ordner.
 
-Instrumentierungstest auf einem eigenen Emulator (API 36), nach `buildAndroid`:
+Instrumentierungstest auf einem eigenen Emulator (API 36), nach `buildAndroid -PandroidJs` (die WebView des
+Emulator-Abbilds liest den WASM-Build nicht):
 
 ```bash
 src/test/android/run-instrumentation.sh emulator-5554

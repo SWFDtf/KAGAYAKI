@@ -136,7 +136,10 @@ class BrowserAudioTest {
                 () -> assertEquals(SINE_RMS / 2, number(values, "rmsBusMinus6.meanRms"), 0.01),
                 () -> assertEquals(SINE_RMS / 4, number(values, "rmsMasterHalf.meanRms"), 0.01),
                 () -> assertTrue(number(values, "rmsLowpass.meanRms") < 0.1 * SINE_RMS, "Tiefpass"),
-                () -> assertTrue(number(values, "rmsStopped.maxRms") < 1e-3, "Stopp"));
+                () -> assertTrue(number(values, "rmsStopped.maxRms") < 1e-3, "Stopp"),
+                () -> assertTrue(number(values, "trimFreed") > 0, "nichts geräumt"),
+                () -> assertTrue(number(values, "trimFade.minRms") > 0.95 * SINE_RMS, "Ton nach Räumen weg"),
+                () -> assertEquals(2, number(values, "reloadStarts"), "play und queue nach Räumen"));
     }
 
     private static double number(Map<String, String> values, String key) {

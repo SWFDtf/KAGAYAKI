@@ -57,9 +57,8 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge, LowMemory
     private final Set<String> assets = new HashSet<>();
     private final Map<String, Long> sizes = new HashMap<>();
     private final Set<String> evicted = new HashSet<>();
-    // Je Kanal: zuletzt gestartete oder eingereihte Dateien (werden nicht geräumt) und zuletzt vergebene Kennung.
+    // Je Kanal die zuletzt gestarteten oder eingereihten Dateien; sie werden nicht geräumt.
     private final Map<String, Set<String>> inUse = new HashMap<>();
-    private final Map<String, Integer> latest = new HashMap<>();
     private Reloader reloader;
     private final Map<String, Double> channelVolumes = new HashMap<>();
     private BiConsumer<Integer, Double> startListener = (tag, seconds) -> {
@@ -184,18 +183,20 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge, LowMemory
         sizes.put(path, bytes);
     }
 
-    private void reload(List<String> paths, Runnable then) {
+    // Play und Queue gehen sofort ans Worklet, damit ihre Reihenfolge bleibt; es wartet auf fehlende Puffer.
+    private void reload(List<String> paths) {
+        List<String> missing = paths.stream().filter(evicted::contains).toList();
+        if (missing.isEmpty()) {
+            return;
+        }
         new Thread(() -> {
-            for (String path : paths) {
+            for (String path : missing) {
                 try {
-                    if (evicted.contains(path)) {
-                        load(path, reloader.read(path));
-                    }
+                    load(path, reloader.read(path));
                 } catch (IOException ex) {
                     warn(ex.getMessage());
                 }
             }
-            then.run();
         }).start();
     }
 
@@ -218,20 +219,12 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge, LowMemory
         ensureBus(channel);
         List<String> known = paths.stream().filter(p -> assets.contains(p) || evicted.contains(p)).toList();
         inUse.computeIfAbsent(channel, key -> new HashSet<>()).addAll(known);
-        Runnable post = () -> {
-            JSArray<JSObject> entries = new JSArray<>();
-            for (String path : known) {
-                if (assets.contains(path)) {
-                    entries.push(queueEntry(path, ++nextTag));
-                }
-            }
-            postQueue(node, channel, entries);
-        };
-        if (known.stream().anyMatch(evicted::contains)) {
-            reload(known, post);
-        } else {
-            post.run();
+        JSArray<JSObject> entries = new JSArray<>();
+        for (String path : known) {
+            entries.push(queueEntry(path, ++nextTag));
         }
+        postQueue(node, channel, entries);
+        reload(known);
     }
 
     @Override
@@ -239,11 +232,6 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge, LowMemory
         String channel = channel(ch, "all");
         if ("all".equalsIgnoreCase(channel) || VOICE.equals(channel)) {
             activeVoice = null;
-        }
-        if ("all".equalsIgnoreCase(channel)) {
-            latest.clear();
-        } else {
-            latest.remove(channel);
         }
         postStop(node, "all".equalsIgnoreCase(channel) ? "all" : channel, frames(fadeOut));
     }
@@ -380,20 +368,9 @@ public final class WebAudioMixer implements ScriptRuntime.AudioBridge, LowMemory
             activeVoice = null;
         }
         int tag = ++nextTag;
-        latest.put(channel, tag);
         inUse.put(channel, new HashSet<>(List.of(path)));
-        Runnable post = () -> postPlay(node, channel, path, loop, frames(fadeIn), Math.max(0.0, Math.min(1.0, vol)),
-                loopStart, tag);
-        if (evicted.contains(path)) {
-            // Ein inzwischen ersetzter oder gestoppter Kanal wird nicht nachträglich gestartet.
-            reload(List.of(path), () -> {
-                if (Integer.valueOf(tag).equals(latest.get(channel)) && assets.contains(path)) {
-                    post.run();
-                }
-            });
-        } else {
-            post.run();
-        }
+        postPlay(node, channel, path, loop, frames(fadeIn), Math.max(0.0, Math.min(1.0, vol)), loopStart, tag);
+        reload(List.of(path));
         return tag;
     }
 

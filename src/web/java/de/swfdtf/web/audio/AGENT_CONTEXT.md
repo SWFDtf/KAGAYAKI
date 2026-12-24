@@ -4,7 +4,7 @@ Browser-Audio (Source-Set `web`, TeaVM; `#5437`). Worklet: `src/web/resources/de
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
-| `WebAudioMixer` | `final class` | `ScriptRuntime.AudioBridge` auf `AudioWorklet`: `resume`, `load(url)`, `registerSamples`/`load(path, bytes)`, `play`/`queue`/`stop`/`voice`, Streaming (`openStream`/`append`/`endStream`), `buses()` (`AudioBusMatrix`) + `syncBuses`, `setVolume`. |
+| `WebAudioMixer` | `final class` | `ScriptRuntime.AudioBridge` auf `AudioWorklet`: `resume`, `load(url)`, `registerSamples`/`load(path, bytes)`, `play`/`queue`/`stop`/`voice`, Streaming (`openStream`/`append`/`endStream`), `buses()` (`AudioBusMatrix`) + `syncBuses`, `setVolume`. Räumbarer Audio-Cache (`LowMemoryResponder.ReclaimableCache`, `#5478`); `Reloader` lädt geräumte Dateien beim nächsten `play`/`queue` neu. |
 
 
 
