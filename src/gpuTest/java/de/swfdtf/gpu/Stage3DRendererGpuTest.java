@@ -1,6 +1,7 @@
 package de.swfdtf.gpu;
 
 import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.graphics.stage3d.Gl3;
 import de.swfdtf.graphics.stage3d.LwjglGl3;
 import de.swfdtf.graphics.stage3d.Object3D;
 import de.swfdtf.graphics.stage3d.Stage3D;
@@ -19,6 +20,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -251,6 +253,43 @@ class Stage3DRendererGpuTest {
         target.render(renderer, stage);
         assertEquals(1, warnings.size(), "fehlendes Modell wird genau einmal gemeldet");
         renderer.dispose();
+    }
+
+    /** Ohne Gleitkommaziele (GLES 3.0 ohne Erweiterung) speichert die Szene sRGB in RGBA8. */
+    @Test
+    void floatAndByteTargetsShadeAlikeAndBloomGlows(@TempDir Path project) {
+        for (boolean floats : new boolean[] {true, false}) {
+            Gl3 real = new LwjglGl3();
+            assertTrue(real.supportsFloatTargets(), "Desktop kann RGBA16F");
+            Gl3 gl = floats ? real : (Gl3) Proxy.newProxyInstance(Gl3.class.getClassLoader(),
+                    new Class<?>[] {Gl3.class}, (proxy, method, args) ->
+                            "supportsFloatTargets".equals(method.getName()) ? Boolean.FALSE : method.invoke(real, args));
+            Target target = new Target();
+            Stage3DRenderer renderer = new Stage3DRenderer(gl, new ProjectStage3DAssets(project, null));
+            Stage3D stage = base();
+            stage.define(object("rot", Object3D.Shape.BOX, 1.5f, 1.5f, 1.5f, "#e02020", ""));
+            stage.spawn("r", "rot", 0, 0, 0);
+            byte[] image = target.render(renderer, stage);
+            assertArrayEquals(new int[] {32, 64, 192}, pixel(image, W / 2, 5), "Himmel, floats=" + floats);
+            assertTrue(brightness(pixel(image, W / 2 - 53, H / 2 + 3))
+                    > brightness(pixel(image, W / 2 + 53, H / 2 + 3)) + 150, "Schatten, floats=" + floats);
+
+            stage.clear();
+            stage.setSky("#000000", "");
+            stage.setSun(new Stage3D.Sun(0, -0.5f, -1, "#ffffff", 3, false));
+            stage.define(object("weiss", Object3D.Shape.BOX, 1.5f, 1.5f, 1.5f, "#ffffff", ""));
+            stage.spawn("w", "weiss", 0, 0, 0);
+            byte[] plain = target.render(renderer, stage);
+            int top = 0;
+            while (brightness(pixel(plain, W / 2, top)) == 0) {
+                top++;
+            }
+            stage.setBloom(true);
+            byte[] glow = target.render(renderer, stage);
+            assertEquals(0, brightness(pixel(plain, W / 2, top - 4)));
+            assertTrue(brightness(pixel(glow, W / 2, top - 4)) > 30, "Schein um die helle Kante, floats=" + floats);
+            renderer.dispose();
+        }
     }
 
     @Test

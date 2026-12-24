@@ -26,6 +26,7 @@ public final class LwjglGl3 implements Gl3 {
     private static final int[] CAPABILITIES = {DEPTH_TEST, CULL_FACE, BLEND, SCISSOR_TEST};
 
     private final Map<Integer, int[]> meshBuffers = new HashMap<>();
+    private Boolean floatTargets;
 
     /** Erzeugt die Anbindung; der GL-Kontext wird erst beim ersten Aufruf gebraucht. */
     public LwjglGl3() {
@@ -38,7 +39,20 @@ public final class LwjglGl3 implements Gl3 {
 
     @Override
     public boolean supportsFloatTargets() {
-        return true;
+        if (floatTargets == null) {
+            // GLES 3.0 garantiert RGBA16F nicht als Zeichenziel: einmal ausprobieren.
+            int previous = currentFramebuffer();
+            int texture = createTexture(1, 1, TextureFormat.RGBA16F, null, false, false);
+            try {
+                deleteFramebuffer(createFramebuffer(texture, 0));
+                floatTargets = true;
+            } catch (IllegalStateException e) {
+                floatTargets = false;
+            }
+            deleteTexture(texture);
+            bindFramebuffer(previous);
+        }
+        return floatTargets;
     }
 
     @Override

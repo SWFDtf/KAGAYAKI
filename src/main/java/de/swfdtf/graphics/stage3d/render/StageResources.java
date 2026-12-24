@@ -165,7 +165,7 @@ final class StageResources {
                 GltfModel.Material m = model.materials().get(material);
                 texture = m.baseColorImage() < 0 ? 0 : images[m.baseColorImage()];
                 color = new float[] {m.baseColor()[0], m.baseColor()[1], m.baseColor()[2]};
-                // ponytail: BLEND wird wie MASK gezeichnet; echtes Durchscheinen braeuchte eine sortierte Runde.
+                // BLEND wird wie MASK gezeichnet; echtes Durchscheinen braeuchte eine sortierte Runde.
                 cutoff = switch (m.alphaMode()) {
                     case "MASK" -> m.alphaCutoff();
                     case "BLEND" -> 0.5f;

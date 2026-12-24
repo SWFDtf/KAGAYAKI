@@ -68,9 +68,7 @@ class Stage3DGameGpuTest {
 
             stage.setActive(false);
             byte[] hidden = settle(app);
-            assertArrayEquals(pixel(baseline, 100, 100), pixel(hidden, 100, 100), "2D wieder wie vorher");
-            assertArrayEquals(pixel(baseline, 100, 700), pixel(hidden, 100, 700));
-            assertArrayEquals(pixel(baseline, 960, 1000), pixel(hidden, 960, 1000), "Dialogkasten unveraendert");
+            assertArrayEquals(baseline, hidden, "ohne Buehne wieder Bild fuer Bild wie vorher");
         }
     }
 
