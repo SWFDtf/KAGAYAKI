@@ -1,0 +1,79 @@
+package io.github.swfdtf.androidprobe;
+
+import de.swfdtf.core.EngineAPI;
+import de.swfdtf.core.EngineConfig;
+import de.swfdtf.parser.JavaBlockCompiler;
+import de.swfdtf.parser.ProjectScanner;
+import de.swfdtf.parser.ScriptRuntime;
+import de.swfdtf.parser.ScriptSession;
+import de.swfdtf.parser.VJavaAst;
+
+import java.io.IOException;
+import java.nio.file.Path;
+
+/** Fuehrt ein vJava-Projekt Schritt fuer Schritt aus; identisch auf JDK und ART. */
+public final class ScriptDriver {
+
+    private final VJavaAst.ProjectAst ast;
+    private final ScriptSession session;
+
+    /**
+     * Laedt und startet das Projekt.
+     *
+     * @param project Projektverzeichnis
+     * @param blocks  vorkompilierte Java-Bloecke
+     * @throws IOException wenn Projekt oder Zustand nicht gelesen werden koennen
+     */
+    public ScriptDriver(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks) throws IOException {
+        ast = ProjectScanner.scan(project);
+        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(project).headless(true).build());
+        if (ast.descriptor() != null) {
+            api.setProjectDescriptor(ast.descriptor());
+        }
+        session = new ScriptSession(ast, api);
+        session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
+        session.start();
+    }
+
+    /** {@return das gelesene Projekt} */
+    public VJavaAst.ProjectAst ast() {
+        return ast;
+    }
+
+    /** {@return die Laufzeit der Sitzung} */
+    public ScriptRuntime runtime() {
+        return session.getRuntime();
+    }
+
+    /** {@return die laufende Sitzung} */
+    public ScriptSession session() {
+        return session;
+    }
+
+    /** {@return die aktuelle Zeile fuer Bildschirm und Protokoll} */
+    public String line() {
+        ScriptRuntime runtime = session.getRuntime();
+        return switch (runtime.getStatus()) {
+            case WAITING_DIALOGUE -> {
+                ScriptRuntime.DialoguePrompt d = runtime.getActiveDialogue();
+                yield (d.speakerName() == null ? "" : d.speakerName() + ": ") + d.interpolatedText();
+            }
+            case WAITING_MENU -> "[Menue] " + runtime.getActiveMenu().options().stream()
+                    .filter(o -> o.visible() && o.enabled()).map(ScriptRuntime.ChoiceOption::text).toList();
+            case WAITING_INPUT -> "[Eingabe] " + runtime.getActiveInput().prompt();
+            default -> "[" + runtime.getStatus() + "]";
+        };
+    }
+
+    /** Ein Tipp: weiter, erste waehlbare Menueoption, Vorgabe-Eingabe oder Pause ueberspringen. */
+    public void step() {
+        ScriptRuntime runtime = session.getRuntime();
+        switch (runtime.getStatus()) {
+            case WAITING_MENU -> session.choose(runtime.getActiveMenu().options().stream()
+                    .filter(o -> o.visible() && o.enabled()).findFirst().orElseThrow().index());
+            case WAITING_INPUT -> session.submitInput(runtime.getActiveInput().defaultValue());
+            case PAUSING -> session.update(60.0);
+            default -> session.advance();
+        }
+    }
+}
