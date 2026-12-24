@@ -68,6 +68,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
+    private float uiDuckGain = 1.0f;
+    private double uiDuckSeconds;
     private final AmbientCrossfadeMixer ambientCrossfadeMixer = new AmbientCrossfadeMixer();
     private AudioCueRegistry cueRegistry = new AudioCueRegistry();
     private ClosedCaptionQueue closedCaptionQueue = new ClosedCaptionQueue();
@@ -603,6 +605,44 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     /**
+     * Spielt einen UI-Klang auf dem Kanal {@code ui} ({@code #1938}, {@code #1946}).
+     *
+     * <p>{@code cue} ist {@code tone:<Hz>} (synthetisierter Tick), eine Cue-ID der {@link AudioCueRegistry} oder
+     * ein Asset-Pfad. Bei {@code duckGain < 1} werden Musik und Ambiente für {@code duckSeconds} abgesenkt.</p>
+     *
+     * @param cue         Klangschlüssel
+     * @param volume      Lautstärke in {@code [0, 1]}
+     * @param pan         Panning in {@code [-1, 1]}
+     * @param pitch       Tonhöhenfaktor
+     * @param duckGain    Absenkfaktor in {@code [0, 1]}, {@code 1} ohne Ducking
+     * @param duckSeconds Dauer der Absenkung in Sekunden
+     */
+    public synchronized void playUiCue(
+            String cue, float volume, float pan, float pitch, float duckGain, double duckSeconds) {
+        if (disposed || cue == null || cue.isBlank()) {
+            return;
+        }
+        syncVolumesFromPreferences();
+        AudioDecoder.DecodedAudio audio;
+        if (cue.startsWith("tone:")) {
+            audio = AudioDecoder.synthesizeTone(
+                    Double.parseDouble(cue.substring(5)), 0.04, DEFAULT_SYNTH_SAMPLE_RATE, 0.35f);
+        } else {
+            String path = cueRegistry == null ? cue
+                    : cueRegistry.findCue(cue).map(AudioCueRegistry.AudioCue::assetPath).orElse(cue);
+            audio = loadOrResolveAudio(path);
+        }
+        if (audio == null) {
+            return;
+        }
+        getChannel("ui").playPanned(cue, audio, volume, pan, pitch);
+        if (duckGain < 1.0f && duckSeconds > 0.0) {
+            uiDuckGain = Math.clamp(duckGain, 0.0f, 1.0f);
+            uiDuckSeconds = duckSeconds;
+        }
+    }
+
+    /**
      * Extracts real-time logarithmic frequency spectrum bands in {@code [0, 1]} from the
      * {@code music} channel for Music Room visualization.
      *
@@ -698,7 +738,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         boolean voiceActive = voiceChannel != null && voiceChannel.isPlaying();
         duckingController.setVoiceActive(voiceActive);
         duckingController.update(dt);
-        float duckMult = duckingController.getDuckMultiplier();
+        uiDuckSeconds = Math.max(0.0, uiDuckSeconds - dt);
+        float duckMult = Math.min(duckingController.getDuckMultiplier(), uiDuckSeconds > 0.0 ? uiDuckGain : 1.0f);
 
         AudioChannel music = channels.get(CHANNEL_MUSIC);
         if (music != null) {

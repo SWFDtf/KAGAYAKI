@@ -234,6 +234,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
+        this.screenManager.setUiAudio(new SpatialUiAudioCueEngine(new UiAudioThemeSheet(), audioEngine::playUiCue,
+                api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
 
         DeviceTextScale deviceScale = api.getService(DeviceTextScale.class);
         if (deviceScale != null) {

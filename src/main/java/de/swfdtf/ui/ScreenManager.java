@@ -47,6 +47,8 @@ public final class ScreenManager {
     private UiNode focusedNode;
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
+    private SpatialUiAudioCueEngine uiAudio;
+    private UiNode audioHovered;
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
     private ActionGlyphResolver actionGlyphResolver;
 
@@ -164,6 +166,7 @@ public final class ScreenManager {
     public void showScreen(Screen screen) {
         Objects.requireNonNull(screen, "screen must not be null");
         screens.put(screen.getName(), screen);
+        boolean opensModal = screen.isModal() && !screen.isVisible();
         if (screen.getTransitionDurationSeconds() > 0.0) {
             screen.beginShowTransition();
         } else {
@@ -176,6 +179,9 @@ public final class ScreenManager {
         screen.onShow();
         screen.setLayoutDirection(layoutDirection);
         screen.layout(logicalWidth, logicalHeight);
+        if (opensModal && uiAudio != null && screen.getRoot() != null) {
+            uiAudio.cue(screen.getRoot(), SpatialUiAudioCueEngine.Kind.OPEN);
+        }
         if (focusedNode != null && !screen.isVisible()) {
             focusedNode.setFocused(false);
             focusedNode = null;
@@ -682,9 +688,20 @@ public final class ScreenManager {
             }
         }
 
+        float sliderBefore = sliderValue(audioHovered);
         for (Screen s : eligible) {
             if (s.getRoot() != null) {
                 s.getRoot().dispatchMouseMove(lx, ly);
+            }
+        }
+        tickSlider(audioHovered, sliderBefore);
+        if (uiAudio != null) {
+            UiNode under = interactiveAt(lx, ly);
+            if (under != audioHovered && under != null) {
+                uiAudio.cue(under, SpatialUiAudioCueEngine.Kind.HOVER);
+            }
+            if (!input.isMouseButtonDown(0)) {
+                audioHovered = under;
             }
         }
 
@@ -735,6 +752,21 @@ public final class ScreenManager {
      */
     public boolean dispatchMouseDown(float lx, float ly, int button) {
         InputModality.pointerUsed();
+        if (uiAudio != null) {
+            UiNode hit = interactiveAt(lx, ly);
+            if (hit != null) {
+                audioHovered = hit;
+                float before = sliderValue(hit);
+                boolean handled = dispatchMouseDownToScreens(lx, ly, button);
+                uiAudio.cue(hit, SpatialUiAudioCueEngine.Kind.CLICK);
+                tickSlider(hit, before);
+                return handled;
+            }
+        }
+        return dispatchMouseDownToScreens(lx, ly, button);
+    }
+
+    private boolean dispatchMouseDownToScreens(float lx, float ly, int button) {
         for (Screen s : getInputEligibleScreensTopDown()) {
             if (s.getRoot() != null && s.getRoot().dispatchMouseDown(lx, ly, button)) {
                 return true;
@@ -775,6 +807,10 @@ public final class ScreenManager {
      * @return the resulting value
      */
     public boolean dispatchMouseScroll(float lx, float ly, double scrollY) {
+        UiNode scrolled = uiAudio == null ? null : interactiveAt(lx, ly);
+        if (scrolled != null) {
+            uiAudio.cue(scrolled, SpatialUiAudioCueEngine.Kind.SCROLL);
+        }
         for (Screen s : getInputEligibleScreensTopDown()) {
             if (s.getRoot() != null && s.getRoot().dispatchMouseScroll(lx, ly, scrollY)) {
                 return true;
@@ -816,7 +852,9 @@ public final class ScreenManager {
                 return true;
             }
             boolean widgetSuppressed = key >= 0 && key < widgetSuppressedKeys.length && widgetSuppressedKeys[key];
+            float sliderBefore = sliderValue(focusedNode);
             if (!widgetSuppressed && s.getRoot() != null && s.getRoot().dispatchKeyPressed(key, mods)) {
+                tickSlider(focusedNode, sliderBefore);
                 return true;
             }
             if (s.isModal()) {
@@ -950,6 +988,9 @@ public final class ScreenManager {
         focusedNode = node;
         focusedNode.setFocused(true);
         announceFocusedNode(focusedNode);
+        if (uiAudio != null) {
+            uiAudio.cue(node, SpatialUiAudioCueEngine.Kind.HOVER);
+        }
         if (soundCueListener != null) {
             soundCueListener.accept(UiPolishAndServices.UiCue.HOVER);
         }
@@ -1144,6 +1185,49 @@ public final class ScreenManager {
      */
     public void setFocusNarrator(Consumer<String> focusNarrator) {
         this.focusNarrator = focusNarrator;
+    }
+
+    /**
+     * Schaltet die räumlichen UI-Klänge zu ({@code #1938}, {@code #1946}).
+     *
+     * @param engine Cue-Engine oder {@code null}
+     */
+    public void setUiAudio(SpatialUiAudioCueEngine engine) {
+        this.uiAudio = engine;
+    }
+
+    private UiNode interactiveAt(float lx, float ly) {
+        for (Screen s : getInputEligibleScreensTopDown()) {
+            UiNode hit = s.getRoot() == null ? null : interactiveAt(s.getRoot(), lx, ly);
+            if (hit != null || s.isModal()) {
+                return hit;
+            }
+        }
+        return null;
+    }
+
+    private static UiNode interactiveAt(UiNode node, float lx, float ly) {
+        if (!node.isVisible() || !node.isEnabled() || !node.getBounds().contains(lx, ly)) {
+            return null;
+        }
+        List<UiNode> children = node.getChildren();
+        for (int i = children.size() - 1; i >= 0; i--) {
+            UiNode hit = interactiveAt(children.get(i), lx, ly);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return node.isFocusable() ? node : null;
+    }
+
+    private static float sliderValue(UiNode node) {
+        return node instanceof Slider slider ? slider.getValue() : 0.0f;
+    }
+
+    private void tickSlider(UiNode node, float before) {
+        if (uiAudio != null && node instanceof Slider slider && slider.getValue() != before) {
+            uiAudio.cue(slider, SpatialUiAudioCueEngine.Kind.TICK);
+        }
     }
 
     /**
