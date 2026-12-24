@@ -394,11 +394,9 @@ public class SaveLoadScreen extends Screen {
 
         try {
             if (filterTab == FilterTab.MANUAL) {
-                List<SaveSlotData.SaveMetadata> metas = saveManager.listPageSlots(currentPage, SLOTS_PER_PAGE);
                 for (int i = 0; i < SLOTS_PER_PAGE; i++) {
                     String slotId = SaveManager.slotIdForPage(currentPage, i, SLOTS_PER_PAGE);
-                    SaveSlotData.SaveMetadata meta = i < metas.size() ? metas.get(i) : null;
-                    addSlotCard(slotId, meta);
+                    addSlotCard(slotId, saveManager.readSlotMetadata(slotId).orElse(null));
                 }
             } else if (filterTab == FilterTab.QUICK) {
                 Optional<SaveSlotData.SaveMetadata> quickMeta = saveManager
