@@ -2,6 +2,7 @@ package de.swfdtf.ui;
 
 import de.swfdtf.core.InputActionContext;
 import de.swfdtf.core.InputActionStack;
+import de.swfdtf.core.InputDeviceAndAccessibilityServices;
 import de.swfdtf.core.InputDeviceAndAccessibilityServices.ControllerGlyphStyle;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.KeybindingRemapper;
@@ -82,7 +83,7 @@ public final class ActionGlyphResolver {
         }
     }
 
-    private static final Pattern ACTION_TAG = Pattern.compile("\\{action[:=]([A-Za-z0-9_.\\-]+)\\}");
+    private static final Pattern ACTION_TAG = Pattern.compile("\\{(?:action|btn)[:=]([A-Za-z0-9_.\\-]+)\\}");
     private static final String[] PAD_XBOX = {"A", "B", "X", "Y", "LB", "RB", "View", "Menu", "Xbox", "LS", "RS",
         "D-Pad Up", "D-Pad Right", "D-Pad Down", "D-Pad Left"};
     private static final String[] PAD_PLAYSTATION = {"Cross", "Circle", "Square", "Triangle", "L1", "R1", "Create",
@@ -192,6 +193,20 @@ public final class ActionGlyphResolver {
             case NINTENDO -> DeviceFamily.NINTENDO;
             case GENERIC_ABXY -> DeviceFamily.GENERIC_PAD;
         });
+    }
+
+    /**
+     * Erkennt die Controller-Familie am Gerätenamen (GLFW {@code glfwGetGamepadName}), auch Steam Deck.
+     *
+     * @param name Gerätename oder {@code null}
+     */
+    public void setGamepadName(String name) {
+        if (name != null && name.toLowerCase(Locale.ROOT).contains("steam")) {
+            setGamepadFamily(DeviceFamily.STEAM_DECK);
+        } else {
+            setGamepadStyle(InputDeviceAndAccessibilityServices.GamepadDeviceProfiles
+                    .detectGlyphStyle(0, 0, name));
+        }
     }
 
     /**
@@ -332,7 +347,7 @@ public final class ActionGlyphResolver {
         }
         String shown = hold ? "Hold " + label : label;
         String atlas = "glyph/" + family.name().toLowerCase(Locale.ROOT) + "/"
-                + label.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_") + (hold ? "+hold" : "");
+                + atlasName(label) + (hold ? "+hold" : "");
         return Optional.of(new Glyph(action, control, family, shown, hold, atlas));
     }
 
@@ -345,7 +360,7 @@ public final class ActionGlyphResolver {
      * @return Text mit Symbolen
      */
     public String expand(String text, boolean escapeBrackets) {
-        if (text == null || text.indexOf("{action") < 0) {
+        if (text == null || !hasTagStart(text)) {
             return text == null ? "" : text;
         }
         Matcher m = ACTION_TAG.matcher(text);
@@ -369,7 +384,19 @@ public final class ActionGlyphResolver {
      * @return {@code true} bei mindestens einem Tag
      */
     public static boolean containsTag(String text) {
-        return text != null && text.indexOf("{action") >= 0 && ACTION_TAG.matcher(text).find();
+        return text != null && hasTagStart(text) && ACTION_TAG.matcher(text).find();
+    }
+
+    private static String atlasName(String label) {
+        return switch (label) {
+            case "+" -> "plus";
+            case "-" -> "minus";
+            default -> label.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+        };
+    }
+
+    private static boolean hasTagStart(String text) {
+        return text.indexOf("{action") >= 0 || text.indexOf("{btn") >= 0;
     }
 
     private static int parseInt(String s) {

@@ -967,8 +967,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private void syncGamepadHint(InputManager input) {
         boolean pad = glyphResolver.activeDevice().isGamepad();
         if (pad && glEnabled && input != null && input.getActiveGamepadId() >= 0) {
-            glyphResolver.setGamepadStyle(InputDeviceAndAccessibilityServices.GamepadDeviceProfiles
-                    .detectGlyphStyle(0, 0, GLFW.glfwGetGamepadName(input.getActiveGamepadId())));
+            glyphResolver.setGamepadName(GLFW.glfwGetGamepadName(input.getActiveGamepadId()));
         }
         gamepadHintScreen.setVisible(pad);
         if (pad) {

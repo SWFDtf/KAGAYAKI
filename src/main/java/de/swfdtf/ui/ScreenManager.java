@@ -626,6 +626,10 @@ public final class ScreenManager {
 
     private void scrollWithRightStick(double dt, InputManager input) {
         float stick = input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y);
+        if (focusedNode instanceof DualStickInventoryMode inventory) {
+            inventory.applyRightStick(input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X), stick, dt);
+            return;
+        }
         if (stick == 0.0f) {
             return;
         }
