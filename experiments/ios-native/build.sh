@@ -27,7 +27,7 @@ echo "== Vorstufe: @->{}<<-Bloecke, Assets, Referenzfolge"
     "$project" "$B/gen" "$engine" > "$B/precompile.log"
 cp=$B/classes:$engine:$libs:$B/gen/blocks.jar
 "$H/bin/javac" -d "$B/classes" -cp "$cp" --add-modules org.graalvm.nativeimage \
-    "$here/src/java/io/github/swfdtf/iosprobe/Bridge.java" "$shared"
+    "$here"/src/java/io/github/swfdtf/iosprobe/*.java "$here/src/java/de/swfdtf/ui/UiExport.java" "$shared"
 
 echo "== Reflection-Metadaten: Agentenlaeufe ueber das Projekt, Block- und Spielstandklassen"
 cp -R "$B/gen/assets/project" "$B/run"

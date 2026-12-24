@@ -1,6 +1,6 @@
-// iOS-Huelle: GLKView (OpenGL ES 3) fuer die Buehne, UIKit-Overlays in der Safe-Area fuer Text, Menue,
-// Eingabe und Pause, AVAudioPlayer fuer Ton, Engine als statisch gelinktes Native Image.
-// Startargument "--steps N": N Autoplay-Schritte ohne Tippen.
+// iOS-Huelle: GLKView (OpenGL ES 3) fuer die Buehne, darueber die Zeichenliste der Desktop-Screens (de.swfdtf.ui
+// im Native Image) als UIKit-Ansichten in der Safe-Area; Beruehrungen gehen an den ScreenManager zurueck.
+// AVAudioPlayer fuer Ton. Startargument "--steps N": N Autoplay-Schritte ohne Hauptmenue.
 #import <AVFoundation/AVFoundation.h>
 #import <GLKit/GLKit.h>
 #import <OpenGLES/ES3/gl.h>
@@ -31,18 +31,25 @@ static const char *FRAGMENT = "#version 300 es\n"
 @interface Audio : NSObject
 @property(nonatomic, copy) NSString *project;
 @property(nonatomic) BOOL background;
-@property(nonatomic) BOOL menu;
 @end
 
 @implementation Audio {
     NSMutableDictionary<NSString *, Channel *> *_channels;
     BOOL _paused;
+    float _master, _music, _sound, _voice;
 }
 
 - (instancetype)init {
     self = [super init];
     _channels = [NSMutableDictionary new];
+    _master = _music = _sound = _voice = 1;
     return self;
+}
+
+// Kanallautstaerke mal Blende mal Regler aus den Einstellungen.
+- (float)level:(NSString *)name channel:(Channel *)channel {
+    float kind = [name isEqualToString:@"music"] ? _music : [name isEqualToString:@"voice"] ? _voice : _sound;
+    return channel->volume * channel->gain * _master * kind;
 }
 
 - (Channel *)channel:(NSString *)name {
@@ -63,6 +70,14 @@ static const char *FRAGMENT = "#version 300 es\n"
             [channel->player stop];
         }
         [_channels removeAllObjects];
+    } else if ([f[0] isEqualToString:@"mix"] && f.count == 5) {
+        _master = f[1].floatValue;
+        _music = f[2].floatValue;
+        _sound = f[3].floatValue;
+        _voice = f[4].floatValue;
+        for (NSString *name in _channels) {
+            _channels[name]->player.volume = [self level:name channel:_channels[name]];
+        }
     } else if ([f[0] isEqualToString:@"play"] && f.count == 6) {
         Channel *channel = [self channel:f[1]];
         [channel->queue removeAllObjects];
@@ -101,7 +116,7 @@ static const char *FRAGMENT = "#version 300 es\n"
         return;
     }
     player.numberOfLoops = channel->loop ? -1 : 0;
-    player.volume = channel->volume * channel->gain;
+    player.volume = [self level:name channel:channel];
     if (!_paused) {
         [player play];
     }
@@ -122,7 +137,7 @@ static const char *FRAGMENT = "#version 300 es\n"
         Channel *channel = _channels[name];
         if (channel->player && channel->gainPerSecond != 0) {
             channel->gain = MAX(0, MIN(1, channel->gain + channel->gainPerSecond * (float)dt));
-            channel->player.volume = channel->volume * channel->gain;
+            channel->player.volume = [self level:name channel:channel];
             if (channel->gain == 0) {
                 [self release:channel];
             } else if (channel->gain == 1) {
@@ -145,14 +160,9 @@ static const char *FRAGMENT = "#version 300 es\n"
     [self apply];
 }
 
-- (void)setMenu:(BOOL)menu {
-    _menu = menu;
-    [self apply];
-}
-
-// Ton laeuft nur, wenn weder Hintergrund noch Pausenmenue ihn anhalten.
+// Im Hintergrund steht der Ton.
 - (void)apply {
-    BOOL paused = _background || _menu;
+    BOOL paused = _background;
     if (paused == _paused) {
         return;
     }
@@ -180,9 +190,47 @@ static const char *FRAGMENT = "#version 300 es\n"
 
 @end
 
+#pragma mark Oberflaeche
+
+// Nimmt alle Beruehrungen der Buehne an; die Ansichten darunter sind nur Darstellung und Bedienungshilfe.
+@interface Stage : UIView
+@property(nonatomic, copy) void (^touch)(int phase, CGPoint point);
+@end
+
+@implementation Stage
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    return [self pointInside:point withEvent:event] ? self : nil;
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.touch(0, [touches.anyObject locationInView:self]);
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.touch(1, [touches.anyObject locationInView:self]);
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    self.touch(2, [touches.anyObject locationInView:self]);
+}
+@end
+
+static UIColor *color(NSString *hex, float alpha) {
+    if (hex.length < 7) {
+        return UIColor.clearColor;
+    }
+    unsigned long long value = 0;
+    [[NSScanner scannerWithString:[hex substringFromIndex:1]] scanHexLongLong:&value];
+    if (hex.length == 7) {
+        value = value << 8 | 0xFF;
+    }
+    return [UIColor colorWithRed:(value >> 24 & 0xFF) / 255.0 green:(value >> 16 & 0xFF) / 255.0
+                            blue:(value >> 8 & 0xFF) / 255.0 alpha:(value & 0xFF) / 255.0 * alpha];
+}
+
 #pragma mark Spiel
 
-@interface GameController : GLKViewController <UIGestureRecognizerDelegate>
+@interface GameController : GLKViewController
 - (void)setInBackground:(BOOL)background;
 @end
 
@@ -193,17 +241,17 @@ static const char *FRAGMENT = "#version 300 es\n"
     NSMutableDictionary<NSString *, NSNumber *> *_textures;
     NSString *_project;
     Audio *_audio;
-    UIButton *_pauseButton;
-    UIStackView *_choices;
-    UIView *_box;
-    UILabel *_speaker;
-    UILabel *_text;
-    UILabel *_message;
+    Stage *_stage;
+    UIView *_canvas;
+    UIButton *_menuButton;
     NSString *_shownUi;
-    NSArray<NSString *> *_input;
-    BOOL _menuOpen;
+    NSString *_logged;
+    NSMutableArray<NSArray<NSString *> *> *_fields;
+    CGPoint _down, _last;
+    BOOL _dragging;
     float _stageWidth, _stageHeight;
-    char _view[65536];
+    size_t _size;
+    char *_view;
     char _buffer[65536];
 }
 
@@ -223,6 +271,9 @@ static const char *FRAGMENT = "#version 300 es\n"
     self.preferredFramesPerSecond = 30;
     _stageWidth = 1920;
     _stageHeight = 1080;
+    _size = 65536;
+    _view = calloc(1, _size);
+    _fields = [NSMutableArray new];
     _textures = [NSMutableDictionary new];
     [self setUpGl];
     [self setUpAudioSession];
@@ -265,88 +316,52 @@ static const char *FRAGMENT = "#version 300 es\n"
 
 - (void)setInBackground:(BOOL)background {
     _audio.background = background;
+    if (background && _thread) {
+        // Stand fuer das Protokoll (Vergleich nach dem Laden) und Meta-Daten sichern.
+        kg_state(_thread, _buffer, sizeof _buffer);
+        for (NSString *line in [@(_buffer) componentsSeparatedByString:@"\n"]) {
+            NSLog(@"KG STATE %@", line);
+        }
+        kg_background(_thread);
+    }
     NSLog(@"KG APP %@", background ? @"Hintergrund" : @"aktiv");
 }
 
-- (UILabel *)label:(UIFontTextStyle)style color:(UIColor *)color in:(UIView *)parent {
-    UILabel *label = [UILabel new];
-    label.font = [UIFont preferredFontForTextStyle:style];
-    label.textColor = color;
-    label.numberOfLines = 0;
-    label.translatesAutoresizingMaskIntoConstraints = NO;
-    [parent addSubview:label];
-    return label;
-}
-
-- (UIButton *)button:(NSString *)title action:(void (^)(void))action {
-    UIButtonConfiguration *configuration = UIButtonConfiguration.filledButtonConfiguration;
-    configuration.baseBackgroundColor = [UIColor colorWithWhite:0.15 alpha:0.9];
-    configuration.title = title;
-    return [UIButton buttonWithConfiguration:configuration
-                               primaryAction:[UIAction actionWithHandler:^(UIAction *a) { action(); }]];
-}
-
 - (void)setUpUi {
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tap)];
-    tap.delegate = self;
-    [self.view addGestureRecognizer:tap];
-    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
-    _box = [UIView new];
-    _box.backgroundColor = [UIColor colorWithWhite:0 alpha:0.8];
-    _box.userInteractionEnabled = NO;
-    _box.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_box];
-    _speaker = [self label:UIFontTextStyleHeadline color:UIColor.yellowColor in:_box];
-    _speaker.accessibilityIdentifier = @"speaker";
-    _text = [self label:UIFontTextStyleBody color:UIColor.whiteColor in:_box];
-    _text.accessibilityIdentifier = @"text";
-    _message = [self label:UIFontTextStyleSubheadline color:UIColor.greenColor in:self.view];
-    _message.accessibilityIdentifier = @"message";
-
+    _stage = [Stage new];
+    _stage.clipsToBounds = YES;
     __weak GameController *weak = self;
-    _pauseButton = [self button:@"Pause" action:^{ [weak togglePause]; }];
-    _pauseButton.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_pauseButton];
-
-    UIScrollView *scroll = [UIScrollView new];
-    scroll.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:scroll];
-    _choices = [UIStackView new];
-    _choices.axis = UILayoutConstraintAxisVertical;
-    _choices.spacing = 6;
-    _choices.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:_choices];
-
-    // So hoch wie die Optionen, aber nie ueber die freie Flaeche hinaus (dann wird gescrollt).
-    NSLayoutConstraint *fit = [scroll.heightAnchor constraintEqualToAnchor:_choices.heightAnchor];
-    fit.priority = UILayoutPriorityDefaultHigh;
+    _stage.touch = ^(int phase, CGPoint point) { [weak touch:phase at:point]; };
+    [self.view addSubview:_stage];
+    _canvas = [UIView new];
+    [_stage addSubview:_canvas];
+    // Ersatz fuer die Escape-Taste des Desktops: Fenster schliessen bzw. ins Hauptmenue.
+    UIButtonConfiguration *configuration = UIButtonConfiguration.grayButtonConfiguration;
+    configuration.title = @"Menü";
+    _menuButton = [UIButton buttonWithConfiguration:configuration primaryAction:[UIAction
+        actionWithHandler:^(UIAction *a) { [weak escape]; }]];
+    _menuButton.translatesAutoresizingMaskIntoConstraints = NO;
+    _menuButton.accessibilityIdentifier = @"escape";
+    [self.view addSubview:_menuButton];
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [_box.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8],
-        [_box.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-8],
-        [_box.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-4],
-        [_speaker.leadingAnchor constraintEqualToAnchor:_box.leadingAnchor constant:12],
-        [_speaker.trailingAnchor constraintEqualToAnchor:_box.trailingAnchor constant:-12],
-        [_speaker.topAnchor constraintEqualToAnchor:_box.topAnchor constant:6],
-        [_text.leadingAnchor constraintEqualToAnchor:_speaker.leadingAnchor],
-        [_text.trailingAnchor constraintEqualToAnchor:_speaker.trailingAnchor],
-        [_text.topAnchor constraintEqualToAnchor:_speaker.bottomAnchor constant:2],
-        [_text.bottomAnchor constraintEqualToAnchor:_box.bottomAnchor constant:-8],
-        [_pauseButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:4],
-        [_pauseButton.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-4],
-        [_message.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
-        [_message.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8],
-        [_message.trailingAnchor constraintLessThanOrEqualToAnchor:_pauseButton.leadingAnchor constant:-8],
-        [scroll.topAnchor constraintGreaterThanOrEqualToAnchor:_pauseButton.bottomAnchor constant:4],
-        [scroll.bottomAnchor constraintLessThanOrEqualToAnchor:_box.topAnchor constant:-4],
-        [scroll.bottomAnchor constraintLessThanOrEqualToAnchor:safe.bottomAnchor],
-        [scroll.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
-        [scroll.widthAnchor constraintEqualToAnchor:safe.widthAnchor multiplier:0.75],
-        [_choices.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
-        [_choices.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
-        [_choices.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],
-        [_choices.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
-        [_choices.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
-        fit]];
+        [_menuButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:4],
+        [_menuButton.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-4]]];
+}
+
+// Buehne eingepasst und zentriert in der Safe-Area (in Punkten).
+- (CGRect)stageRect {
+    CGRect safe = UIEdgeInsetsInsetRect(self.view.bounds, self.view.safeAreaInsets);
+    CGFloat scale = MIN(safe.size.width / _stageWidth, safe.size.height / _stageHeight);
+    CGSize size = CGSizeMake(_stageWidth * scale, _stageHeight * scale);
+    return CGRectMake(CGRectGetMidX(safe) - size.width / 2, CGRectGetMidY(safe) - size.height / 2,
+                      size.width, size.height);
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    _stage.frame = [self stageRect];
+    _shownUi = nil;
 }
 
 // Spielinhalt frisch aus dem Bundle, Spielstaende (saves/) bleiben erhalten.
@@ -384,22 +399,27 @@ static const char *FRAGMENT = "#version 300 es\n"
     kg_start(_thread, (char *)_project.fileSystemRepresentation, (char *)blocks.fileSystemRepresentation,
              (char *)NSHomeDirectory().fileSystemRepresentation,
              (char *)NSTemporaryDirectory().fileSystemRepresentation);
-    [self refresh];
+    [self refresh:NO];
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
     NSUInteger at = [args indexOfObject:@"--steps"];
     if (at != NSNotFound && at + 1 < args.count) {
-        for (int i = args[at + 1].intValue; i > 0 && !strstr(_view, "E\t1"); i--) {
-            kg_step(_thread, 0);
-            [self refresh];
+        for (int i = args[at + 1].intValue; i > 0 && ![_logged isEqualToString:@"[ENDED]"]; i--) {
+            kg_step(_thread);
+            [self refresh:YES];
         }
     }
 }
 
-// Ansicht holen, neue Protokollzeilen schreiben, Ton und Oberflaeche nachziehen.
-- (void)refresh {
-    kg_view(_thread, _view, sizeof _view);
+// Ansicht holen (Puffer waechst mit), Protokollzeile schreiben, Ton und Oberflaeche nachziehen.
+- (void)refresh:(BOOL)logAlways {
+    int length = kg_view(_thread, _view, _size);
+    if ((size_t)length >= _size) {
+        _size = (size_t)length * 2;
+        _view = realloc(_view, _size);
+        kg_view(_thread, _view, _size);
+    }
     [self playAudio];
-    [self updateUi];
+    [self updateUi:logAlways];
 }
 
 - (void)playAudio {
@@ -411,99 +431,170 @@ static const char *FRAGMENT = "#version 300 es\n"
     }
 }
 
-// Baut die Oberflaeche nur neu, wenn sich Text, Menue oder Eingabe geaendert haben.
-- (void)updateUi {
-    NSString *speaker = @"", *text = @"", *logged = nil;
-    NSMutableArray<NSArray<NSString *> *> *options = [NSMutableArray new];
-    NSMutableString *key = [NSMutableString stringWithFormat:@"%d", _menuOpen];
-    _input = nil;
+- (void)updateUi:(BOOL)logAlways {
+    NSMutableArray<NSArray<NSString *> *> *items = [NSMutableArray new];
+    NSMutableString *key = [NSMutableString new];
     for (NSString *line in [@(_view) componentsSeparatedByString:@"\n"]) {
         NSArray<NSString *> *f = [line componentsSeparatedByString:@"\t"];
-        if (f.count < 2 || [f[0] isEqualToString:@"S"] || [f[0] isEqualToString:@"B"]) {
-            continue;
-        }
-        [key appendFormat:@"\n%@", line];
-        if ([f[0] isEqualToString:@"V"] && f.count == 3) {
+        NSString *kind = f[0];
+        if ([kind isEqualToString:@"V"] && f.count == 3) {
             _stageWidth = f[1].floatValue;
             _stageHeight = f[2].floatValue;
-        } else if ([f[0] isEqualToString:@"N"]) {
-            speaker = f[1];
-        } else if ([f[0] isEqualToString:@"T"]) {
-            text = f[1];
-        } else if ([f[0] isEqualToString:@"O"] && f.count == 4) {
-            [options addObject:f];
-        } else if ([f[0] isEqualToString:@"I"] && f.count == 4) {
-            _input = f;
-        } else if ([f[0] isEqualToString:@"L"]) {
-            logged = f[1];
+        } else if ([kind isEqualToString:@"L"] && f.count == 2) {
+            if (logAlways || ![f[1] isEqualToString:_logged]) {
+                _logged = f[1];
+                NSLog(@"KG LINE %@", _logged);
+            }
+        } else if ([kind isEqualToString:@"Q"]) {
+            NSLog(@"KG ENDE");
+            exit(0);
+        } else if (![kind isEqualToString:@"S"] && ![kind isEqualToString:@"G"] && line.length) {
+            [key appendFormat:@"%@\n", line];
+            [items addObject:f];
         }
     }
     if ([key isEqualToString:_shownUi]) {
         return;
     }
     _shownUi = key;
-    NSLog(@"KG LINE %@", logged ?: text);
-    for (UIView *view in _choices.arrangedSubviews) {
+    [self build:items];
+}
+
+// Zeichenliste in Ansichten uebersetzen; C/E oeffnet und schliesst einen Ausschnitt.
+- (void)build:(NSArray<NSArray<NSString *> *> *)items {
+    CGRect stage = [self stageRect];
+    _stage.frame = stage;
+    _canvas.frame = _stage.bounds;
+    for (UIView *view in _canvas.subviews) {
         [view removeFromSuperview];
     }
-    __weak GameController *weak = self;
-    if (_menuOpen) {
-        NSArray<NSString *> *titles = @[@"Weiter", @"Speichern", @"Laden", @"Neustart"];
-        for (NSUInteger i = 0; i < titles.count; i++) {
-            [_choices addArrangedSubview:[self button:titles[i] action:^{ [weak pauseEntry:i]; }]];
+    [_fields removeAllObjects];
+    CGFloat scale = stage.size.width / _stageWidth;
+    UIView *parent = _canvas;
+    BOOL mainMenu = NO;
+    for (NSArray<NSString *> *f in items) {
+        NSString *kind = f[0];
+        if ([kind isEqualToString:@"E"]) {
+            parent = parent.superview ?: _canvas;
+            continue;
         }
+        if ([kind isEqualToString:@"M"]) {
+            mainMenu = YES;
+            continue;
+        }
+        if ([kind isEqualToString:@"X"]) {
+            UILabel *label = [[UILabel alloc] initWithFrame:_canvas.bounds];
+            label.numberOfLines = 0;
+            label.textColor = UIColor.redColor;
+            label.text = f[1];
+            NSLog(@"KG FEHLER %@", f[1]);
+            [_canvas addSubview:label];
+            continue;
+        }
+        if (f.count < 5) {
+            continue;
+        }
+        CGPoint origin = [parent convertPoint:CGPointMake(f[1].floatValue * scale, f[2].floatValue * scale)
+                                     fromView:_canvas];
+        CGRect frame = CGRectMake(origin.x, origin.y, f[3].floatValue * scale, f[4].floatValue * scale);
+        UIView *view = nil;
+        if ([kind isEqualToString:@"C"]) {
+            view = [[UIView alloc] initWithFrame:frame];
+            view.clipsToBounds = YES;
+            [parent addSubview:view];
+            parent = view;
+            continue;
+        } else if ([kind isEqualToString:@"R"] && f.count == 10) {
+            float alpha = f[9].floatValue;
+            view = [[UIView alloc] initWithFrame:frame];
+            view.layer.cornerRadius = f[5].floatValue * scale;
+            view.backgroundColor = color(f[6], alpha);
+            view.layer.borderColor = color(f[7], alpha).CGColor;
+            view.layer.borderWidth = f[8].floatValue * scale;
+        } else if ([kind isEqualToString:@"T"] && f.count == 10) {
+            UILabel *label = [UILabel new];
+            label.font = [UIFont systemFontOfSize:f[5].floatValue * scale];
+            label.textColor = color(f[6], f[8].floatValue);
+            label.text = f[9];
+            label.textAlignment = f[7].intValue ? NSTextAlignmentCenter : NSTextAlignmentLeft;
+            // Die Systemschrift laeuft etwas anders als die des Desktops: etwas Luft, sonst verkleinern.
+            CGFloat fit = [label sizeThatFits:CGSizeMake(frame.size.width + 2, CGFLOAT_MAX)].height;
+            label.numberOfLines = fit > label.font.lineHeight * 1.5 && frame.size.height > label.font.lineHeight * 1.5
+                ? 0 : 1;
+            label.adjustsFontSizeToFitWidth = label.numberOfLines == 1;
+            label.minimumScaleFactor = 0.6;
+            CGFloat height = label.numberOfLines == 1 ? label.font.lineHeight : fit;
+            CGFloat top = f[7].intValue ? CGRectGetMidY(frame) - height / 2 : frame.origin.y;
+            label.frame = CGRectMake(frame.origin.x, top, frame.size.width + 2, height);
+            view = label;
+        } else if ([kind isEqualToString:@"I"] && f.count == 7) {
+            UIImageView *image = [[UIImageView alloc] initWithFrame:frame];
+            image.image = [UIImage imageWithContentsOfFile:[_project stringByAppendingPathComponent:f[5]]];
+            image.contentMode = UIViewContentModeScaleAspectFit;
+            image.alpha = f[6].floatValue;
+            view = image;
+        } else if (([kind isEqualToString:@"B"] || [kind isEqualToString:@"F"]) && f.count == 7) {
+            view = [[UIView alloc] initWithFrame:frame];
+            view.isAccessibilityElement = YES;
+            if ([kind isEqualToString:@"B"]) {
+                view.accessibilityLabel = f[6];
+                view.accessibilityTraits = f[5].intValue ? UIAccessibilityTraitButton
+                    : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled;
+            } else {
+                view.accessibilityIdentifier = @"textfield";
+                view.accessibilityLabel = @"Textfeld";
+                view.accessibilityValue = f[6];
+                view.accessibilityTraits = UIAccessibilityTraitButton;
+                [_fields addObject:f];
+            }
+        }
+        if (view) {
+            [parent addSubview:view];
+        }
+    }
+    // Im Hauptmenue hat "zurueck" kein Ziel.
+    _menuButton.hidden = mainMenu;
+}
+
+// Punkt der Buehnenansicht in logische Koordinaten; Wischen blaettert, Tippen klickt.
+- (void)touch:(int)phase at:(CGPoint)point {
+    CGFloat scale = _stage.bounds.size.width / _stageWidth;
+    float x = point.x / scale, y = point.y / scale;
+    if (phase == 0) {
+        _down = _last = point;
+        _dragging = NO;
+    } else if (phase == 1) {
+        _dragging |= hypot(point.x - _down.x, point.y - _down.y) > 10;
+        if (_dragging) {
+            kg_scroll(_thread, _down.x / scale, _down.y / scale, (point.y - _last.y) / scale / 40);
+        }
+        _last = point;
     } else {
-        for (NSArray<NSString *> *option in options) {
-            int index = option[1].intValue;
-            UIButton *button = [self button:option[3] action:^{ [weak choose:index]; }];
-            button.enabled = option[2].intValue != 0;
-            [_choices addArrangedSubview:button];
-        }
-        if (_input) {
-            [_choices addArrangedSubview:[self button:@"Text eingeben" action:^{ [weak askText]; }]];
-        }
-    }
-    _speaker.text = speaker;
-    _text.text = text;
-    _box.hidden = text.length == 0;
-}
-
-// Ein Tipp auf einen Knopf darf nicht zusaetzlich die Buehne weiterschalten.
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
-    for (UIView *view = touch.view; view; view = view.superview) {
-        if ([view isKindOfClass:UIControl.class] || view == _choices) {
-            return NO;
+        for (NSUInteger i = 0; !_dragging && i < _fields.count; i++) {
+            NSArray<NSString *> *f = _fields[i];
+            CGRect field = CGRectMake(f[1].floatValue, f[2].floatValue, f[3].floatValue, f[4].floatValue);
+            if (CGRectContainsPoint(field, CGPointMake(x, y))) {
+                [self askText:(int)i value:f[6] maxLength:f[5].intValue];
+                return;
+            }
         }
     }
-    return YES;
+    // Nach einem Wisch loest das Loslassen nichts aus.
+    BOOL cancel = phase == 2 && _dragging && fabs(point.y - _down.y) > fabs(point.x - _down.x);
+    kg_pointer(_thread, phase, cancel ? -1 : x, cancel ? -1 : y);
+    [self refresh:NO];
 }
 
-- (void)tap {
-    if (_menuOpen) {
-        return;
-    }
-    if (_input) {
-        [self askText];
-        return;
-    }
-    _message.text = nil;
-    kg_step(_thread, 1);
-    [self refresh];
+- (void)escape {
+    kg_escape(_thread);
+    [self refresh:NO];
 }
 
-- (void)choose:(int)index {
-    _message.text = nil;
-    kg_choose(_thread, index);
-    [self refresh];
-}
-
-- (void)askText {
-    if (!_input || self.presentedViewController) {
+- (void)askText:(int)index value:(NSString *)value maxLength:(int)maxLength {
+    if (self.presentedViewController) {
         return;
     }
-    int maxLength = _input[1].intValue;
-    NSString *value = _input[2];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:nil message:_input[3]
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:nil message:nil
         preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
         field.text = value;
@@ -517,57 +608,18 @@ static const char *FRAGMENT = "#version 300 es\n"
             // Nicht mitten in einem Zeichen (Emoji) abschneiden.
             text = [text substringToIndex:[text rangeOfComposedCharacterSequenceAtIndex:maxLength].location];
         }
-        self->_message.text = nil;
-        kg_submit(self->_thread, (char *)text.UTF8String);
-        [self refresh];
+        kg_text(self->_thread, index, (char *)text.UTF8String);
+        [self refresh:NO];
     }]];
     [self presentViewController:alert animated:YES completion:nil];
-}
-
-- (void)togglePause {
-    _menuOpen = !_menuOpen;
-    _audio.menu = _menuOpen;
-    _message.text = nil;
-    [self refresh];
-}
-
-- (void)logState:(NSString *)tag {
-    kg_state(_thread, _buffer, sizeof _buffer);
-    for (NSString *line in [@(_buffer) componentsSeparatedByString:@"\n"]) {
-        NSLog(@"KG %@ %@", tag, line);
-    }
-}
-
-- (void)pauseEntry:(NSUInteger)entry {
-    if (entry == 1 || entry == 2) {
-        (entry == 1 ? kg_save : kg_load)(_thread, _buffer, sizeof _buffer);
-        NSString *message = @(_buffer);
-        NSLog(@"KG %@", message);
-        [self logState:entry == 1 ? @"SAVED" : @"LOADED"];
-        // Nach erfolgreichem Laden zurueck ins Spiel.
-        if ([message isEqualToString:@"Geladen."]) {
-            [self togglePause];
-        } else {
-            [self refresh];
-        }
-        _message.text = message;
-    } else {
-        if (entry == 3) {
-            kg_restart(_thread);
-        }
-        [self togglePause];
-    }
 }
 
 - (void)update {
     // Zeit im Hintergrund zaehlt nicht.
     double dt = MIN(self.timeSinceLastUpdate, 0.1);
     [_audio update:dt];
-    if (_menuOpen) {
-        return;
-    }
-    kg_update(_thread, dt);
-    [self refresh];
+    kg_tick(_thread, dt);
+    [self refresh:NO];
 }
 
 - (GLuint)upload:(CGImageRef)image {
@@ -606,8 +658,10 @@ static const char *FRAGMENT = "#version 300 es\n"
 - (void)draw:(GLuint)texture x:(float)x y:(float)y w:(float)w h:(float)h alpha:(float)alpha {
     GLKView *view = (GLKView *)self.view;
     float width = view.drawableWidth, height = view.drawableHeight;
-    float scale = MIN(width / _stageWidth, height / _stageHeight);
-    float left = (width - _stageWidth * scale) / 2, top = (height - _stageHeight * scale) / 2;
+    CGRect stage = [self stageRect];
+    float pixels = view.contentScaleFactor;
+    float scale = stage.size.width * pixels / _stageWidth;
+    float left = stage.origin.x * pixels, top = stage.origin.y * pixels;
     float x0 = (left + x * scale) / width * 2 - 1, x1 = (left + (x + w) * scale) / width * 2 - 1;
     float y0 = 1 - (top + y * scale) / height * 2, y1 = 1 - (top + (y + h) * scale) / height * 2;
     const float quad[] = {x0, y0, 0, 0, x0, y1, 0, 1, x1, y0, 1, 0, x1, y1, 1, 1};
@@ -629,7 +683,7 @@ static const char *FRAGMENT = "#version 300 es\n"
     glEnableVertexAttribArray(1);
     for (NSString *line in [@(_view) componentsSeparatedByString:@"\n"]) {
         NSArray<NSString *> *f = [line componentsSeparatedByString:@"\t"];
-        if ([f[0] isEqualToString:@"B"] && f.count == 2) {
+        if ([f[0] isEqualToString:@"G"] && f.count == 2) {
             [self draw:[self texture:f[1]] x:0 y:0 w:_stageWidth h:_stageHeight alpha:1];
         } else if ([f[0] isEqualToString:@"S"] && f.count == 7) {
             [self draw:[self texture:f[1]] x:f[2].floatValue y:f[3].floatValue w:f[4].floatValue

@@ -22,7 +22,7 @@ tasks.register('buildIosNative', Exec) {
     def graalvmHome = project.findProperty('graalvmHome') ?: System.getenv('GRAALVM_HOME')
     def engineJar = tasks.named('jar').flatMap { it.archiveFile }
     def libraries = sourceSets.main.runtimeClasspath.filter {
-        it.name ==~ /(gson|joml|lwjgl|lwjgl-glfw|lwjgl-stb)-[\d.]+\.jar/
+        it.name ==~ /(gson|joml|lwjgl|lwjgl-glfw|lwjgl-stb|lwjgl-opengl|lwjgl-openal)-[\d.]+\.jar/
     }
     // Platzhalter; die Kommandozeile entsteht erst bei der Ausfuehrung.
     commandLine 'bash'
