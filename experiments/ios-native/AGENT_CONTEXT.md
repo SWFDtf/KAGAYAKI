@@ -1,20 +1,27 @@
 # experiments/ios-native
 
-Probebau: die unveraenderte Engine als GraalVM Native Image (statisch gelinkt) in einer iOS-App mit
-OpenGL ES 3.0. Kein Teil des Hauptbuilds, **inoffizieller Weg** (GraalVM CE kennt iOS nicht).
+Die unveraenderte Engine als GraalVM Native Image (statisch gelinkt) in einer iOS-App mit OpenGL ES 3.0, UIKit
+und AVFoundation. **Inoffizieller Weg** (GraalVM CE kennt iOS nicht); nicht Teil von `build`/`check`.
 
-Bauen (macOS arm64, Xcode, GraalVM CE 25, gson/joml/LWJGL-JARs im Gradle-Cache):
-`./gradlew jar`, dann `GRAALVM_HOME=... experiments/ios-native/build.sh [ausgabe]`.
-Starten: `simctl install <geraet> <ausgabe>/ios-simulator/KGProbe.app`, dann
-`simctl launch --console-pty <geraet> io.github.swfdtf.iosprobe [--steps N]`.
+Bauen (macOS arm64, Xcode, GraalVM CE 25):
+`./gradlew buildIosNative -PmobileProject=<vJava-Ordner> -PgraalvmHome=<Home>` (`gradle/ios-native.gradle`),
+Ergebnis in `build/ios-native/`. `build.sh` wird nur von Gradle aufgerufen.
 
-Bedienung: Tippen = weiter; im Menue waehlt es die erste Option, bei `input` die Vorgabe. `--steps N` spielt N
-Schritte ohne Tippen. Zeilen `LINE ...` auf stdout sind mit `<ausgabe>/gen/reference.txt` vergleichbar.
+Oberflaeche: die Desktop-Screens (`de.swfdtf.ui`) laufen im Image; `UiExport` schreibt ihren Widgetbaum als
+Zeichenliste, der Host zeichnet sie als UIKit-Ansichten in der Safe-Area und gibt Beruehrungen an den
+`ScreenManager` zurueck. Menues gibt es im Host nicht; einzig der Knopf "Menü" ersetzt die Escape-Taste.
+Die App ist fest im Querformat (Vorgabe des Nutzers), `orientation` aus `kagayaki.toml` gilt hier nicht; eine hochkante Buehne wird zu 1920x1080.
+Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen `KG LINE ...` im Log sind dann mit
+`build/ios-native/gen/reference.txt` vergleichbar; beim Wechsel in den Hintergrund listet `KG STATE` die Variablen.
 
 | Typ | Aufgabe |
 | --- | --- |
-| `Bridge` | `@CEntryPoint`s `kg_start`, `kg_step`, `kg_update`, `kg_view`; `main` fuer den Agentenlauf |
-| `src/host/main.m` | UIKit-Szene, `GLKView`, Sprites und Textkasten in GLES 3.0, Tippen |
+| `Bridge` | `@CEntryPoint`s (Start, Takt, Beruehrung, Text, Ansicht, Ton); `main` fuer die Agentenlaeufe |
+| `UiHost` | Sitzung und Screens, verdrahtet wie `GameRuntimeCoordinator` (bei Aenderungen dort nachziehen) |
+| `MobileLayout` | Hauptmenue mit drei Eintraegen je Seite, fingergrosse Schnellleiste, angehobene Textbox |
+| `UiExport` (`de.swfdtf.ui`) | Zeichenliste; bildet `renderSelf` der Widgets nach (neue Widgets hier ergaenzen) |
+| `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Zeichenliste, `AVAudioPlayer` je Kanal, Lebenszyklus |
+| `src/host/Info.plist` | Vorlage; Platzhalter fuellt `IosProjectGenerator --plist` aus dem Projekt |
 | `retag.py` | setzt `LC_BUILD_VERSION` in Kopien der statischen macOS-Bibliotheken auf iOS bzw. Simulator |
 | `build.sh` | Vorstufe, Agent, `native-image`, Umetikettieren, `libkagayaki.a`, App |
 
@@ -36,17 +43,34 @@ Schritte ohne Tippen. Zeilen `LINE ...` auf stdout sind mit `<ausgabe>/gen/refer
    kostenlose Apple-ID nicht bekommt). Nicht geprueft.
 7. LWJGL: nur die Java-Typen liegen auf dem Image-Klassenpfad (`InputManager` hat Callback-Felder), ohne sie
    scheitert dessen Initialisierung. Keine nativen LWJGL-Bibliotheken.
-8. Reflection-Metadaten stammen aus einem Agentenlauf ueber `demo/project` (Autoplay, erste Menueoption).
-   Andere Zweige, Speichern/Laden oder andere Projekte koennen weitere Eintraege brauchen.
+8. Reflection-Metadaten: vier Agentenlaeufe (Menuewahl 1 bis 4, Speichern je Schritt, Laden in einer zweiten
+   Sitzung; Laden in der laufenden Sitzung haelt den Lauf an derselben Stelle fest) plus feste Eintraege fuer alle
+   Blockklassen und die Datensaetze des Spielstands (Liste in `build.sh`). Ein neuer Datentyp im Spielstand muss
+   dort ergaenzt werden, sonst scheitert erst das Laden auf dem Geraet.
 9. `OpenGLES`/`GLKit` sind seit iOS 12 abgekuendigt; fuer mehr als die Probe ANGLE/Metal oder Metal.
 10. App-Store-Pruefung mit umetikettierten Bibliotheken ist unbekannt.
 
-## Stand (2026-12-24, Simulator iOS 18.3, Xcode 27.3, GraalVM CE 25.5.5)
+## Stand (2026-12-24, Simulator iPhone 16 / iOS 18.3, Xcode 27.3, GraalVM CE 25.5.5)
 
-- Simulator: GLES 3.0, Hintergrund, Sprites und Textkasten sichtbar; `--steps 200` liefert alle 79 Zeilen der
-  JVM-Referenz.
+- Autoplay der Demo (`--steps 200`) liefert alle 79 Zeilen der JVM-Referenz.
+- Per XCUITest (Testprojekt nicht eingecheckt), Demo: Blaettern im Hauptmenue, Einstellung aendern, Unterfenster
+  oeffnen, Texteingabe mit Umlauten, Menuewahl, Speichern auf Seite 2 mit Ueberschreib-Dialog, Neustart der App,
+  Fortsetzen, Laden, Loeschen, Beenden. Zweites Projekt (hochkant 720x1280, eigene Java-Typen, Block hinter der
+  fuenften Option): Schnellspeichern, Fortsetzen, beide `quick_menu`-Schalter.
+- Ton: nur per Log (`playing=1`, Pause/weiter), nicht gehoert. Nur WAV.
 - Geraet (`ios`): nur gebaut und gelinkt, unsigniert, nie ausgefuehrt.
-- Nicht geprueft: Antippen mit dem Finger bzw. per Werkzeug (nur der Weg ueber `--steps`), Speichern/Laden,
-  App-Wechsel.
-- Fehlt: Ton, Menueauswahl, Texteingabe, Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge,
-  Speichern/Laden, Safe-Area.
+- Screens: nachgewiesen Hauptmenue, Speichern/Laden, Bestaetigung, Einstellungen, Verlauf, Schnellleiste, ADV, NVL,
+  Menue, Eingabe. Nur geoeffnet: Galerie, Musikraum, Enden, Erfolge, Steuerung, Ueber. Registriert, ungeprueft:
+  Codex, Kapitelwahl, Beziehungen, Zitatebuch, eigene `.vjava`-Screens, Sprechblasen.
+- Fehlt: Stimmwiedergabe aus Verlauf und Musikraum, `template_save_screen`-Umhuellung, Credits-Ablauf,
+  Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, fingergrosse Knoepfe in den Unterfenstern.
+- "UI Text Scale" wirkt: `UiExport` skaliert jede Schrift, `MobileLayout.scale` laesst Menue-, Leisten- und
+  Auswahlknoepfe sowie die Textbox mitwachsen (gedeckelt, damit alles auf 1920x1080 bleibt). Zu lange Zeilen in
+  einzeiligen Feldern (Titel, Menue-Frage) werden verkleinert statt umbrochen; Knoepfe der Unterfenster wachsen nicht.
+  Sonst ist `applyPreferencesToSubsystems` nicht gespiegelt: Legasthenie-Schrift, Farbsehen und Vorlesen wirken
+  nicht.
+- Waehrend eines Spiels: Knopf "Menü" in der unteren Leiste (und oben rechts, falls die Leiste aus ist) oeffnet das
+  Hauptmenue; dessen erster Eintrag "Weiterspielen" fuehrt ohne Verlust zurueck.
+- Hinter dem Hauptmenue steht das Spiel (kein `session.update`); jeder Weg ins Menue laeuft ueber `showMainMenu`.
+- NVL-Absaetze bekommen eine aus der Zeichenzahl geschaetzte Hoehe (`MobileLayout.wrapNvl`), weil ohne
+  Schriftmessung sonst jeder Absatz einzeilig ist.

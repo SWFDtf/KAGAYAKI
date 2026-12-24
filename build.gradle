@@ -931,3 +931,4 @@ tasks.register('releaseAllJar', Jar) {
 apply from: 'gradle/android.gradle'
 apply from: 'gradle/ios.gradle'
 apply from: 'gradle/android-native.gradle'
+apply from: 'gradle/ios-native.gradle'

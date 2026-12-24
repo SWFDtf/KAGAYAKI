@@ -178,6 +178,49 @@ Team muss danach neu gewählt werden. TestFlight und App Store brauchen das Appl
 App-Icon als Asset-Katalog, das die Hülle noch nicht mitbringt. Das Gradle-Plugin `io.github.swfdtf` hat keinen
 `buildIos`-Task, weil der Web-Build nur im Engine-Repository liegt.
 
+## iOS nativ (GraalVM Native Image, inoffiziell)
+
+`buildIosNative` übersetzt Engine und `java`-Blöcke mit GraalVM Native Image in Maschinencode und baut daraus ohne
+WebView eine App mit OpenGL ES 3.0, UIKit und AVFoundation. GraalVM CE kennt iOS nicht: die statischen
+macOS-Bibliotheken werden nur umetikettiert (Kniffe und Risiken in `experiments/ios-native/AGENT_CONTEXT.md`).
+
+Braucht macOS auf Apple Silicon, Xcode mit iOS-SDK und GraalVM CE 25 (nicht Teil des Repositorys).
+
+```bash
+./gradlew buildIosNative -PmobileProject=demo/project -PgraalvmHome=<GraalVM>/Contents/Home
+# oder GRAALVM_HOME statt -PgraalvmHome
+```
+
+In `build/ios-native/` liegen danach `ios-simulator/KagayakiGame.app` und `ios/KagayakiGame.app` (Gerät,
+unsigniert, nie ausgeführt). Name, Version, App-Kennung und `audio_session` wie bei `buildIos`. Die native App läuft
+immer im Querformat; `orientation` wird nicht ausgewertet, und ein Projekt mit hochkanter Bühne bekommt 1920x1080.
+
+```bash
+xcrun simctl install booted build/ios-native/ios-simulator/KagayakiGame.app
+xcrun simctl launch --console-pty booted <App-Kennung>
+```
+
+- Bedienung wie am Desktop: Hauptmenü, Speicherplätze (fünf Seiten, Schnell- und Auto-Stände), Einstellungen,
+  Verlauf, Schnellleiste und die übrigen Fenster sind dieselben Java-Screens aus `de.swfdtf.ui`; der iOS-Teil
+  zeichnet sie nur. Spielstände bleiben bei Updates mit derselben App-Kennung erhalten.
+- Mobil angepasst: Das Hauptmenü zeigt je Seite drei große Knöpfe mit Pfeilen. Die Schnellleiste unten mittig ist
+  fingergroß. Der Knopf „Menü“ oben rechts ersetzt die Escape-Taste.
+- Schalter im Skript: `$ quick_menu = false` blendet die untere Leiste aus (Standard: an),
+  `$ textbox_quick_menu = true` zeigt die Zweitleiste im Dialogkasten (Standard: aus).
+- Reflection-Metadaten: der Bau führt das Projekt auf der JVM mit dem native-image-Agent aus (vier
+  Menüstrategien, alle Screens, Speichern und Laden je Schritt) und trägt alle Blockklassen und Spielstand-Datentypen fest ein.
+  `java`-Blöcke, die selbst per Reflection auf JDK- oder Bibliotheksklassen zugreifen und dabei in keinem dieser
+  Läufe erreicht werden, scheitern erst zur Laufzeit.
+- Die Vorstufe spielt das Projekt einmal mit der jeweils ersten Menüoption durch und schreibt dabei `saves/` in
+  eine Kopie, nicht in das Projekt.
+- Einschränkungen: Rich-Text erscheint als reiner Text; Drehung/Zuschnitt, `LayeredImage`, Übergänge fehlen.
+  „Replay Voice“ und die Wiedergabe im Musikraum sind ohne Funktion. Die Screens nutzen das Desktop-Layout: auf
+  Telefonen sind Knöpfe außerhalb von Hauptmenü und Schnellleiste klein. Ton nur in Formaten, die `AVAudioPlayer` liest (geprüft: WAV). „Beenden“ beendet die App; der App
+  Store lehnt das üblicherweise ab.
+
+"UI Text Scale" vergrößert Schrift, Menü-, Leisten- und Auswahlknöpfe und den Dialogkasten.
+Während eines Spiels öffnet "Menü" (untere Leiste, oben rechts) das Hauptmenü; "Weiterspielen" führt zurück.
+
 ## Android (WebView-Hülle um den Web-Build)
 
 Braucht das Android-SDK (Plattform 36, Build-Tools 36) in `ANDROID_HOME` oder `~/Library/Android/sdk`. Die App läuft
