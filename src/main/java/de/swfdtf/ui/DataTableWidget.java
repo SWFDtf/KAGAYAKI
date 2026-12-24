@@ -138,6 +138,34 @@ public class DataTableWidget extends UiNode {
         addChild(body);
     }
 
+    private AccessibleTableNavigator navigator;
+
+    void setNavigator(AccessibleTableNavigator value) {
+        this.navigator = value;
+        setFocusable(true);
+    }
+
+    AccessibleTableNavigator getNavigator() {
+        return navigator;
+    }
+
+    int rowCount() {
+        return order.length;
+    }
+
+    List<Column> columns() {
+        return columns;
+    }
+
+    String viewCellText(int viewRow, int column) {
+        return Objects.toString(cellText(order[viewRow], column), "");
+    }
+
+    @Override
+    protected boolean onKeyPressed(int key, int mods) {
+        return isFocused() && navigator != null && navigator.keyPressed(key);
+    }
+
     /** Liest die Daten neu ein; Selektion wird verworfen, die Sortierung neu angewendet. */
     public void notifyDataChanged() {
         selection.clear();

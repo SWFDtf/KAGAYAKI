@@ -49,6 +49,8 @@ public final class GamepadHintScreen extends Screen {
                 .bind("QuickLoad", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER))
                 .bind("Save", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_BACK))
                 .bind("Menu", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_START))
+                .bind("interact", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_A),
+                        InputActionStack.key(GLFW.GLFW_KEY_E))
                 .build());
         return stack;
     }

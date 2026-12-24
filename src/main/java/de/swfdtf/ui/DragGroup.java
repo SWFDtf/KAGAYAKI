@@ -29,6 +29,35 @@ public class DragGroup extends UiNode {
     public DragGroup() {
     }
 
+    private DragPayloadMimeRegistry mimeRegistry;
+    private DragItem feedbackTarget;
+
+    /**
+     * Aktiviert die Typprüfung beim Ziehen ({@code #1943}).
+     *
+     * @param registry Regeln oder {@code null}
+     * @return diese Gruppe
+     */
+    public DragGroup setMimeRegistry(DragPayloadMimeRegistry registry) {
+        this.mimeRegistry = registry;
+        return this;
+    }
+
+    private void showFeedback(DragItem target) {
+        if (feedbackTarget != null) {
+            feedbackTarget.setDropFeedback(DragItem.DropFeedback.NONE);
+        }
+        feedbackTarget = target;
+        if (target != null) {
+            target.setDropFeedback(accepts(activeDraggedItem, target)
+                    ? DragItem.DropFeedback.ALLOWED : DragItem.DropFeedback.FORBIDDEN);
+        }
+    }
+
+    private boolean accepts(DragItem dragged, DragItem target) {
+        return mimeRegistry == null || mimeRegistry.accepts(dragged.getPayloadType(), target.getPayloadType());
+    }
+
     /**
      * Registers a {@link DragItem} inside this group.
      *
@@ -182,6 +211,10 @@ public class DragGroup extends UiNode {
             float nextX = lx - dragOffsetX;
             float nextY = ly - dragOffsetY;
             activeDraggedItem.layout(new Rect2f(nextX, nextY, prev.width(), prev.height()));
+            if (mimeRegistry != null) {
+                DragItem over = findDropTargetAt(lx, ly, activeDraggedItem);
+                showFeedback(over != null ? over : findIntersectingDropTarget(activeDraggedItem));
+            }
         }
         return super.dispatchMouseMove(lx, ly);
     }
@@ -223,6 +256,7 @@ public class DragGroup extends UiNode {
         if (activeDraggedItem == null) {
             return false;
         }
+        showFeedback(null);
         Rect2f prev = activeDraggedItem.getBounds();
         activeDraggedItem.setDragging(false);
         activeDraggedItem.layout(new Rect2f(dragOriginX, dragOriginY, prev.width(), prev.height()));
@@ -242,13 +276,18 @@ public class DragGroup extends UiNode {
                 return true;
             }
             DragItem dragged = activeDraggedItem;
-            activeDraggedItem = null;
-            dragged.setDragging(false);
-
             DragItem target = findDropTargetAt(lx, ly, dragged);
             if (target == null) {
                 target = findIntersectingDropTarget(dragged);
             }
+            if (target != null && !accepts(dragged, target)) {
+                cancelActiveDrag();
+                super.dispatchMouseUp(lx, ly, button);
+                return true;
+            }
+            showFeedback(null);
+            activeDraggedItem = null;
+            dragged.setDragging(false);
             if (target != null) {
                 if (dragged.isSnappable() && target.isSnappable()) {
                     Rect2f tb = target.getBounds();

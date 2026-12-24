@@ -49,6 +49,7 @@ public final class PlatformAccessibilityBridge {
     private final Map<Screen, Integer> screenIds = new WeakHashMap<>();
     private final Map<UiNode, Politeness> liveRegions = new WeakHashMap<>();
     private Map<Integer, AccessibilityNode> current = new LinkedHashMap<>();
+    private final Map<DataTableWidget, int[]> cellIds = new java.util.IdentityHashMap<>();
     private final Map<Integer, UiNode> nodesById = new LinkedHashMap<>();
     private final Map<Integer, Screen> screenOfNode = new LinkedHashMap<>();
     private AccessibilityInputBus inputBus;
@@ -274,13 +275,38 @@ public final class PlatformAccessibilityBridge {
         List<Integer> children = new ArrayList<>();
         int index = out.size();
         out.add(null);
-        if (!(node instanceof TextButton) && !(node instanceof TextWidget)) {
+        if (node instanceof DataTableWidget table && table.getNavigator() != null) {
+            collectCells(table, id, children, out);
+        } else if (!(node instanceof TextButton) && !(node instanceof TextWidget)) {
             for (UiNode child : node.getChildren()) {
                 collect(screen, child, id, focusedNode, children, out);
             }
         }
         out.set(index, new AccessibilityNode(id, parentId, role, nameOf(node), valueOf(node),
                 node == focusedNode, node.isEnabled(), node.getBounds(), liveRegions.get(node), children));
+    }
+
+    /** Zellen als virtuelle Knoten, auch die nicht gerenderten Zeilen ({@code #1940}). */
+    private void collectCells(
+            DataTableWidget table, int parentId, List<Integer> parentChildren, List<AccessibilityNode> out) {
+        int cells = table.rowCount() * table.columns().size();
+        int[] ids = cellIds.computeIfAbsent(table, ignored -> new int[cells]);
+        if (ids.length < cells) {
+            ids = java.util.Arrays.copyOf(ids, cells);
+            cellIds.put(table, ids);
+        }
+        for (int row = 0; row < table.rowCount(); row++) {
+            for (int column = 0; column < table.columns().size(); column++) {
+                int cell = row * table.columns().size() + column;
+                if (ids[cell] == 0) {
+                    ids[cell] = nextId++;
+                }
+                parentChildren.add(ids[cell]);
+                out.add(new AccessibilityNode(ids[cell], parentId, AccessibilityRole.STATIC_TEXT,
+                        table.getNavigator().describe(row, column), table.viewCellText(row, column), false, true,
+                        table.getBounds(), null, List.of()));
+            }
+        }
     }
 
     static AccessibilityRole roleOf(UiNode node) {
@@ -297,6 +323,7 @@ public final class PlatformAccessibilityBridge {
             case SelectBox ignored -> AccessibilityRole.COMBO_BOX;
             case TabPanel ignored -> AccessibilityRole.TAB_LIST;
             case VirtualScrollView ignored -> AccessibilityRole.LIST;
+            case DataTableWidget table when table.getNavigator() != null -> AccessibilityRole.GROUP;
             default -> node.getParent() instanceof VirtualScrollView ? AccessibilityRole.LIST_ITEM : null;
         };
     }

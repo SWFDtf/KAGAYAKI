@@ -44,6 +44,25 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiEvent` | `record` | Bedienereignis (Aktion, Ziel), unabhängig vom Eingabegerät. |
 | `WasmRemoteUiCompanion` / `Snapshot` / `Location` | `final class` / `record` | Spiegelt Inventar, Karte und Dialoglog per WebSocket; `pump` liefert `UiEvent`s auf dem Spiel-Thread. Kopplung per Token. |
 
+### Audio, Eingabe und Widgets aus Kapitel 5 (#1938 bis #1953)
+
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `SpatialUiAudioCueEngine` / `Kind` / `CueSink` | `final class` / `enum` / `interface` | UI-Klänge mit Panning ±0,65 und Tonhöhe nach Position; `ScreenManager.setUiAudio` (`#1938`). |
+| `UiAudioThemeSheet` / `Token` | `final class` / `record` | Rolle (`UiNode.setAudioRole`) zu Cue, Pitch-Jitter, Ducking; wird beim Abspielen aufgelöst (`#1946`). |
+| `ControllerGlyphAtlas` | `final class` | MSDF-Tastensymbole je Gerätefamilie; Tag `{btn:aktion}` im `ActionGlyphResolver` (`#1941`). |
+| `ShortcutCollisionAuditor` / `Layer` / `Binding` / `Conflict` | `final class` / `record` | Mehrdeutige Kürzel über aktive Ebenen (`#1950`). |
+| `DualStickInventoryMode` | `class` | Links Gitterwahl, rechts Infokasten scrollen; Slot bleibt dabei gesperrt (`#1953`). |
+| `AdaptiveHudVisibilityController` | `final class` | HUD-Abblenden; `attach(manager, screen)` (`#1939`). |
+| `AccessibleTableNavigator` | `final class` | Zellen mit Header-Pfad für `DataTableWidget` und Accessibility-Tree (`#1940`). |
+| `SplitScreenHudLayout` | `final class` | 2–4 Viewports mit je eigenem `ScreenManager` (`#1942`). |
+| `DragPayloadMimeRegistry` | `final class` | Drag-Typprüfung; `DragGroup.setMimeRegistry`, `DragItem.setPayloadType` (`#1943`). |
+| `KanbanBoardWidget` / `Card` | `class` / `record` | Virtualisierte Spalten mit Limits und Drag-Transfer (`#1944`). |
+| `SmartFocusMarqueeLabel` | `class` | Ellipsis, Scrollen bei Fokus/Hover, Tooltip bei reduzierter Bewegung (`#1945`). |
+| `SafeMenuHoverTriangle` | `record` | Schutzkorridor für Untermenüs in `ContextMenuOverlay` (`MenuEntry.children`, `#1948`). |
+| `PseudoLocaleStressMode` / `Clip` | `final class` / `record` | Pseudo-Lokalisierung und Clip-Meldung im Testlauf (`#1951`). |
+| `RadialLoadoutCustomizer` | `final class` | 4–12 Sektoren, Drag-and-Drop, je Profil persistent (`#1952`). |
+
 ### HUD- und Bewegungs-Bausteine (Kapitel 5, `#1865`–`#1879`)
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |

@@ -140,6 +140,20 @@ public class Screen {
     public void onHide() {
     }
 
+    private float originX;
+    private float originY;
+
+    /**
+     * Verschiebt den Screen in einen Spieler-Viewport ({@code #1942}).
+     *
+     * @param x linke Kante
+     * @param y obere Kante
+     */
+    void setOrigin(float x, float y) {
+        originX = x;
+        originY = y;
+    }
+
     /**
      * Resolves layout of the root {@link UiNode} tree within the logical viewport.
      *
@@ -148,7 +162,7 @@ public class Screen {
      */
     public void layout(float logicalWidth, float logicalHeight) {
         if (root != null) {
-            Rect2f full = new Rect2f(0.0f, 0.0f, logicalWidth, logicalHeight);
+            Rect2f full = new Rect2f(originX, originY, logicalWidth, logicalHeight);
             root.layout(full);
             for (int pass = 0; pass < UiResponsive.MAX_PASSES
                     && (UiResponsive.apply(root, logicalWidth, logicalHeight)

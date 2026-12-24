@@ -78,6 +78,9 @@ public final class AudioChannel {
 
         int alSourceId;
         int alBufferId;
+
+        float pan;
+        float pitch = 1.0f;
     }
 
     private final String name;
@@ -94,6 +97,10 @@ public final class AudioChannel {
     private float duckGain = 1.0f;
     private boolean equalPowerCrossfade = false;
     private AudioDsp.BiquadFilter filter;
+    private float nextPan;
+    private float nextPitch = 1.0f;
+    private float lastPan;
+    private float lastPitch = 1.0f;
 
     private TrackSlot primary;
     private TrackSlot outgoing;
@@ -254,6 +261,8 @@ public final class AudioChannel {
         slot.targetVolume = clampedVolume;
         slot.playbackSeconds = Math.max(0.0, startSeconds);
         slot.playing = true;
+        slot.pan = nextPan;
+        slot.pitch = nextPitch;
         slot.equalPowerFade = crossfadeActive && equalPowerCrossfade;
         slot.stopWhenFadeEnds = false;
 
@@ -857,6 +866,47 @@ public final class AudioChannel {
     }
 
     /**
+     * Spielt einen kurzen Mono-Klang mit Stereo-Position und Tonhöhe ab ({@code #1938}).
+     *
+     * @param assetPath    Schlüssel des Klangs
+     * @param audio        dekodierte Mono-Daten (nur Mono wird gepannt)
+     * @param targetVolume Lautstärke in {@code [0, 1]}
+     * @param pan          Panning in {@code [-1, 1]}
+     * @param pitch        Tonhöhenfaktor ({@code > 0})
+     */
+    public synchronized void playPanned(
+            String assetPath, AudioDecoder.DecodedAudio audio, float targetVolume, float pan, float pitch) {
+        nextPan = Float.isFinite(pan) ? Math.clamp(pan, -1.0f, 1.0f) : 0.0f;
+        nextPitch = Float.isFinite(pitch) && pitch > 0.0f ? pitch : 1.0f;
+        lastPan = nextPan;
+        lastPitch = nextPitch;
+        try {
+            startSlot(assetPath, audio, null, false, 0.0, targetVolume, 0.0, 0.0);
+        } finally {
+            nextPan = 0.0f;
+            nextPitch = 1.0f;
+        }
+    }
+
+    /**
+     * Liefert das Panning des zuletzt mit {@link #playPanned} gestarteten Klangs.
+     *
+     * @return Panning in {@code [-1, 1]}
+     */
+    public synchronized float getLastPan() {
+        return lastPan;
+    }
+
+    /**
+     * Liefert die Tonhöhe des zuletzt mit {@link #playPanned} gestarteten Klangs.
+     *
+     * @return Tonhöhenfaktor
+     */
+    public synchronized float getLastPitch() {
+        return lastPitch;
+    }
+
+    /**
      * Stops playback, clears queued items and cached audio, and deletes any native OpenAL resources.
      */
     public synchronized void dispose() {
@@ -951,7 +1001,9 @@ public final class AudioChannel {
         AL10.alSourcei(sourceId, AL10.AL_BUFFER, bufferId);
         AL10.alSourcei(sourceId, AL10.AL_LOOPING, slot.loop ? AL10.AL_TRUE : AL10.AL_FALSE);
         AL10.alSourcei(sourceId, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
-        AL10.alSource3f(sourceId, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
+        float depth = slot.pan == 0.0f ? 0.0f : -(float) Math.sqrt(1.0 - slot.pan * slot.pan);
+        AL10.alSource3f(sourceId, AL10.AL_POSITION, slot.pan, 0.0f, depth);
+        AL10.alSourcef(sourceId, AL10.AL_PITCH, slot.pitch);
         AL10.alSourcef(sourceId, AL10.AL_GAIN, computeEffectiveGain(slot));
         if (startSeconds > 0.0 && slot.audio.durationSeconds() > 0.0) {
             float clampedOffset = (float) Math.min(startSeconds, Math.max(0.0, slot.audio.durationSeconds() - 0.001));

@@ -29,8 +29,25 @@ public class ContextMenuOverlay extends Screen {
      * @param label   entry text (e.g., {@code "Load"}, {@code "Overwrite"}, {@code "Delete"})
      * @param enabled whether the action may be clicked
      * @param action  callback executed when clicked
+     * @param children submenu entries (empty for none)
      */
-    public record MenuEntry(String label, boolean enabled, Runnable action) {
+    public record MenuEntry(String label, boolean enabled, Runnable action, List<MenuEntry> children) {
+
+        /** Kopiert die Untereinträge. */
+        public MenuEntry {
+            children = List.copyOf(children);
+        }
+
+        /**
+         * Eintrag ohne Untermenü.
+         *
+         * @param label   Text
+         * @param enabled anklickbar
+         * @param action  Rückruf
+         */
+        public MenuEntry(String label, boolean enabled, Runnable action) {
+            this(label, enabled, action, List.of());
+        }
     }
 
     private final Fixed rootContainer;
@@ -46,7 +63,14 @@ public class ContextMenuOverlay extends Screen {
         super(SCREEN_NAME, SceneLayer.Z_INSPECTOR - 40, true);
         setVisible(false);
 
-        this.rootContainer = new Fixed();
+        this.rootContainer = new Fixed() {
+            @Override
+            public UiNode dispatchMouseMove(float lx, float ly) {
+                pointerMoved(lx, ly);
+                return super.dispatchMouseMove(lx, ly);
+            }
+        };
+        addAnimator(this::tickSubmenu);
         this.menuBox = new Frame();
         this.menuBox.setBackgroundColorHex(ThemePalette.PANEL_SURFACE)
                 .setBorderColorHex(ThemePalette.ACCENT_IDLE)
@@ -72,6 +96,8 @@ public class ContextMenuOverlay extends Screen {
      */
     public void openAt(float anchorX, float anchorY, List<MenuEntry> items) {
         Objects.requireNonNull(items, "items must not be null");
+        closeSubmenu();
+        lastX = Float.NaN;
         this.entries.clear();
         this.entries.addAll(items);
         this.entriesBox.clearChildren();
@@ -80,7 +106,7 @@ public class ContextMenuOverlay extends Screen {
         for (MenuEntry entry : items) {
             TextButton btn = UiMediaSupport.createActionButton(
                     entry.label(), MENU_WIDTH - 12.0f, ENTRY_HEIGHT, () -> {
-                        if (entry.enabled()) {
+                        if (entry.enabled() && entry.children().isEmpty()) {
                             close();
                             if (entry.action() != null) {
                                 entry.action().run();
@@ -105,6 +131,124 @@ public class ContextMenuOverlay extends Screen {
         layout(LOGICAL_W, LOGICAL_H);
     }
 
+    private static final double REST_SECONDS = 0.4;
+
+    private Frame submenu;
+    private int submenuOwner = -1;
+    private int hoveredIndex = -1;
+    private float apexX;
+    private float apexY;
+    private double restSeconds;
+    private float lastX = Float.NaN;
+    private float lastY = Float.NaN;
+    private SafeMenuHoverTriangle corridor;
+
+    /**
+     * Liefert die Grenzen des offenen Untermenüs ({@code #1948}).
+     *
+     * @return Rechteck oder {@code null} ohne Untermenü
+     */
+    public Rect2f getSubmenuBounds() {
+        return submenu == null ? null : submenu.getBounds();
+    }
+
+    /**
+     * Liefert den Index des Eintrags, dem das offene Untermenü gehört.
+     *
+     * @return Index oder {@code -1}
+     */
+    public int getSubmenuOwner() {
+        return submenuOwner;
+    }
+
+    private void pointerMoved(float lx, float ly) {
+        if (lx == lastX && ly == lastY) {
+            return;
+        }
+        lastX = lx;
+        lastY = ly;
+        restSeconds = 0.0;
+        hoveredIndex = -1;
+        for (int i = 0; i < buttons.size(); i++) {
+            if (buttons.get(i).getBounds().contains(lx, ly)) {
+                hoveredIndex = i;
+            }
+        }
+        if (submenu != null) {
+            if (hoveredIndex == submenuOwner) {
+                apexX = lx;
+                apexY = ly;
+                corridor = SafeMenuHoverTriangle.between(apexX, apexY, submenu.getBounds());
+                return;
+            }
+            if (submenu.getBounds().contains(lx, ly) || corridor != null && corridor.contains(lx, ly)) {
+                return;
+            }
+        }
+        if (hoveredIndex >= 0) {
+            openSubmenu(hoveredIndex, lx, ly);
+        }
+    }
+
+    private void tickSubmenu(double dt) {
+        if (submenu == null || hoveredIndex < 0 || hoveredIndex == submenuOwner) {
+            return;
+        }
+        restSeconds += dt;
+        if (restSeconds >= REST_SECONDS) {
+            Rect2f b = buttons.get(hoveredIndex).getBounds();
+            openSubmenu(hoveredIndex, b.centerX(), b.centerY());
+        }
+    }
+
+    private void openSubmenu(int index, float lx, float ly) {
+        closeSubmenu();
+        MenuEntry owner = entries.get(index);
+        if (!owner.enabled() || owner.children().isEmpty()) {
+            return;
+        }
+        VBox box = new VBox();
+        box.setSpacing(4.0f);
+        box.setFillWidth(true);
+        for (MenuEntry child : owner.children()) {
+            TextButton button = UiMediaSupport.createActionButton(
+                    child.label(), MENU_WIDTH - 12.0f, ENTRY_HEIGHT, () -> {
+                        close();
+                        if (child.action() != null) {
+                            child.action().run();
+                        }
+                    });
+            button.setEnabled(child.enabled());
+            box.addChild(button);
+        }
+        submenu = new Frame();
+        submenu.setBackgroundColorHex(ThemePalette.PANEL_SURFACE)
+                .setBorderColorHex(ThemePalette.ACCENT_IDLE)
+                .setBorderThickness(1.5f)
+                .setCornerRadius(6.0f)
+                .setPadding(6.0f, 6.0f);
+        submenu.addChild(box);
+        Rect2f menu = menuBox.getBounds();
+        float height = Math.max(48.0f, owner.children().size() * (ENTRY_HEIGHT + 4.0f) + 12.0f);
+        float x = menu.right() + MENU_WIDTH <= LOGICAL_W ? menu.right() : menu.x() - MENU_WIDTH;
+        float y = Math.clamp(buttons.get(index).getBounds().y() - 6.0f, 8.0f, LOGICAL_H - height - 8.0f);
+        rootContainer.addChildAt(submenu, x, y, MENU_WIDTH, height);
+        submenuOwner = index;
+        apexX = lx;
+        apexY = ly;
+        layout(LOGICAL_W, LOGICAL_H);
+        corridor = SafeMenuHoverTriangle.between(apexX, apexY, submenu.getBounds());
+    }
+
+    private void closeSubmenu() {
+        if (submenu != null) {
+            rootContainer.removeChild(submenu);
+            submenu = null;
+        }
+        submenuOwner = -1;
+        corridor = null;
+    }
+
     /**
      * Handles a pointer click at {@code (lx, ly)}, closing immediately with zero leak-through
      * if the click falls outside the popup frame.
@@ -119,7 +263,7 @@ public class ContextMenuOverlay extends Screen {
             return false;
         }
         Rect2f box = menuBox.getBounds();
-        if (!box.contains(lx, ly)) {
+        if (!box.contains(lx, ly) && (submenu == null || !submenu.getBounds().contains(lx, ly))) {
             close();
             return true;
         }
@@ -130,6 +274,7 @@ public class ContextMenuOverlay extends Screen {
      * Hides this context menu overlay cleanly.
      */
     public void close() {
+        closeSubmenu();
         setVisible(false);
     }
 

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * Manages the active stack of UI {@link Screen}s sorted by Z-order, handling modal input
@@ -47,6 +48,11 @@ public final class ScreenManager {
     private UiNode focusedNode;
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
+    private SpatialUiAudioCueEngine uiAudio;
+    private float originX;
+    private float originY;
+    private final List<IntConsumer> keyObservers = new ArrayList<>();
+    private UiNode audioHovered;
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
     private ActionGlyphResolver actionGlyphResolver;
 
@@ -164,6 +170,7 @@ public final class ScreenManager {
     public void showScreen(Screen screen) {
         Objects.requireNonNull(screen, "screen must not be null");
         screens.put(screen.getName(), screen);
+        boolean opensModal = screen.isModal() && !screen.isVisible();
         if (screen.getTransitionDurationSeconds() > 0.0) {
             screen.beginShowTransition();
         } else {
@@ -175,7 +182,11 @@ public final class ScreenManager {
         }
         screen.onShow();
         screen.setLayoutDirection(layoutDirection);
+        screen.setOrigin(originX, originY);
         screen.layout(logicalWidth, logicalHeight);
+        if (opensModal && uiAudio != null && screen.getRoot() != null) {
+            uiAudio.cue(screen.getRoot(), SpatialUiAudioCueEngine.Kind.OPEN);
+        }
         if (focusedNode != null && !screen.isVisible()) {
             focusedNode.setFocused(false);
             focusedNode = null;
@@ -473,6 +484,7 @@ public final class ScreenManager {
             s.setLayoutDirection(layoutDirection);
             s.setSpringOvershootAllowed(motionMatrix == null
                     || motionMatrix.isAllowed(MotionSensitivityMatrix.Effect.SPRING_OVERSHOOT));
+            s.setOrigin(originX, originY);
             s.layout(logicalWidth, logicalHeight);
             s.update(dt);
             if (s.advanceTransition(dt)) {
@@ -503,6 +515,12 @@ public final class ScreenManager {
                 break;
             }
         }
+        if (hit == null && focusedNode instanceof SmartFocusMarqueeLabel marquee
+                && !marquee.getTooltipText().isBlank()) {
+            hit = marquee;
+            lx = marquee.getBounds().x();
+            ly = marquee.getBounds().bottom();
+        }
         if (hit == null || hit != hoveredTooltipNode) {
             hoveredTooltipNode = hit;
             hoverTooltipElapsed = 0.0;
@@ -522,11 +540,12 @@ public final class ScreenManager {
         tooltipLabel.setText(text);
         float boxW = Math.min(460.0f, Math.max(160.0f, text.length() * 11.0f + 28.0f));
         float boxH = 44.0f;
-        float boxX = Math.max(0.0f, Math.min(logicalWidth - boxW, lx + 14.0f));
-        float boxY = Math.max(0.0f, Math.min(logicalHeight - boxH, ly + 18.0f));
+        float boxX = Math.max(0.0f, Math.min(logicalWidth - boxW, lx - originX + 14.0f));
+        float boxY = Math.max(0.0f, Math.min(logicalHeight - boxH, ly - originY + 18.0f));
         tooltipOverlayRoot.clearChildren();
         tooltipOverlayRoot.addChildAt(tooltipBox, boxX, boxY, boxW, boxH);
         tooltipOverlayScreen.setVisible(true);
+        tooltipOverlayScreen.setOrigin(originX, originY);
         tooltipOverlayScreen.layout(logicalWidth, logicalHeight);
     }
 
@@ -620,6 +639,10 @@ public final class ScreenManager {
 
     private void scrollWithRightStick(double dt, InputManager input) {
         float stick = input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y);
+        if (focusedNode instanceof DualStickInventoryMode inventory) {
+            inventory.applyRightStick(input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X), stick, dt);
+            return;
+        }
         if (stick == 0.0f) {
             return;
         }
@@ -682,9 +705,20 @@ public final class ScreenManager {
             }
         }
 
+        float sliderBefore = sliderValue(audioHovered);
         for (Screen s : eligible) {
             if (s.getRoot() != null) {
                 s.getRoot().dispatchMouseMove(lx, ly);
+            }
+        }
+        tickSlider(audioHovered, sliderBefore);
+        if (uiAudio != null) {
+            UiNode under = interactiveAt(lx, ly);
+            if (under != audioHovered && under != null) {
+                uiAudio.cue(under, SpatialUiAudioCueEngine.Kind.HOVER);
+            }
+            if (!input.isMouseButtonDown(0)) {
+                audioHovered = under;
             }
         }
 
@@ -735,6 +769,21 @@ public final class ScreenManager {
      */
     public boolean dispatchMouseDown(float lx, float ly, int button) {
         InputModality.pointerUsed();
+        if (uiAudio != null) {
+            UiNode hit = interactiveAt(lx, ly);
+            if (hit != null) {
+                audioHovered = hit;
+                float before = sliderValue(hit);
+                boolean handled = dispatchMouseDownToScreens(lx, ly, button);
+                uiAudio.cue(hit, SpatialUiAudioCueEngine.Kind.CLICK);
+                tickSlider(hit, before);
+                return handled;
+            }
+        }
+        return dispatchMouseDownToScreens(lx, ly, button);
+    }
+
+    private boolean dispatchMouseDownToScreens(float lx, float ly, int button) {
         for (Screen s : getInputEligibleScreensTopDown()) {
             if (s.getRoot() != null && s.getRoot().dispatchMouseDown(lx, ly, button)) {
                 return true;
@@ -775,6 +824,10 @@ public final class ScreenManager {
      * @return the resulting value
      */
     public boolean dispatchMouseScroll(float lx, float ly, double scrollY) {
+        UiNode scrolled = uiAudio == null ? null : interactiveAt(lx, ly);
+        if (scrolled != null) {
+            uiAudio.cue(scrolled, SpatialUiAudioCueEngine.Kind.SCROLL);
+        }
         for (Screen s : getInputEligibleScreensTopDown()) {
             if (s.getRoot() != null && s.getRoot().dispatchMouseScroll(lx, ly, scrollY)) {
                 return true;
@@ -802,6 +855,9 @@ public final class ScreenManager {
         }
         enforceFocusTrap();
         InputModality.keyUsed(key);
+        for (IntConsumer observer : keyObservers) {
+            observer.accept(key);
+        }
         List<Screen> eligible = getInputEligibleScreensTopDown();
         if (key == GLFW.GLFW_KEY_TAB && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
             if (cycleActiveTabPanel(eligible, (mods & GLFW.GLFW_MOD_SHIFT) != 0)) {
@@ -816,7 +872,9 @@ public final class ScreenManager {
                 return true;
             }
             boolean widgetSuppressed = key >= 0 && key < widgetSuppressedKeys.length && widgetSuppressedKeys[key];
+            float sliderBefore = sliderValue(focusedNode);
             if (!widgetSuppressed && s.getRoot() != null && s.getRoot().dispatchKeyPressed(key, mods)) {
+                tickSlider(focusedNode, sliderBefore);
                 return true;
             }
             if (s.isModal()) {
@@ -950,6 +1008,9 @@ public final class ScreenManager {
         focusedNode = node;
         focusedNode.setFocused(true);
         announceFocusedNode(focusedNode);
+        if (uiAudio != null) {
+            uiAudio.cue(node, SpatialUiAudioCueEngine.Kind.HOVER);
+        }
         if (soundCueListener != null) {
             soundCueListener.accept(UiPolishAndServices.UiCue.HOVER);
         }
@@ -1144,6 +1205,69 @@ public final class ScreenManager {
      */
     public void setFocusNarrator(Consumer<String> focusNarrator) {
         this.focusNarrator = focusNarrator;
+    }
+
+    /**
+     * Schaltet die räumlichen UI-Klänge zu ({@code #1938}, {@code #1946}).
+     *
+     * @param engine Cue-Engine oder {@code null}
+     */
+    public void setUiAudio(SpatialUiAudioCueEngine engine) {
+        this.uiAudio = engine;
+    }
+
+    private UiNode interactiveAt(float lx, float ly) {
+        for (Screen s : getInputEligibleScreensTopDown()) {
+            UiNode hit = s.getRoot() == null ? null : interactiveAt(s.getRoot(), lx, ly);
+            if (hit != null || s.isModal()) {
+                return hit;
+            }
+        }
+        return null;
+    }
+
+    private static UiNode interactiveAt(UiNode node, float lx, float ly) {
+        if (!node.isVisible() || !node.isEnabled() || !node.getBounds().contains(lx, ly)) {
+            return null;
+        }
+        List<UiNode> children = node.getChildren();
+        for (int i = children.size() - 1; i >= 0; i--) {
+            UiNode hit = interactiveAt(children.get(i), lx, ly);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return node.isFocusable() ? node : null;
+    }
+
+    private static float sliderValue(UiNode node) {
+        return node instanceof Slider slider ? slider.getValue() : 0.0f;
+    }
+
+    private void tickSlider(UiNode node, float before) {
+        if (uiAudio != null && node instanceof Slider slider && slider.getValue() != before) {
+            uiAudio.cue(slider, SpatialUiAudioCueEngine.Kind.TICK);
+        }
+    }
+
+    /**
+     * Legt die linke obere Ecke des Bereichs dieses Stapels fest ({@code #1942}).
+     *
+     * @param x linke Kante
+     * @param y obere Kante
+     */
+    void setLogicalOrigin(float x, float y) {
+        originX = x;
+        originY = y;
+    }
+
+    /**
+     * Meldet jeden Tastendruck mit, ohne ihn zu verbrauchen ({@code #1939}).
+     *
+     * @param observer Empfänger des GLFW-Tastencodes
+     */
+    public void addKeyObserver(IntConsumer observer) {
+        keyObservers.add(Objects.requireNonNull(observer, "observer"));
     }
 
     /**

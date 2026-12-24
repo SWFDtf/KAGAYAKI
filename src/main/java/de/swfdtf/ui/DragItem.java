@@ -1,6 +1,8 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
+import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Vec2f;
 
@@ -149,6 +151,52 @@ public class DragItem extends UiNode {
         this.snappedTo = snappedTo;
     }
 
+    /** Rückmeldung am Ziel während eines Zugs. */
+    public enum DropFeedback {
+        /** Kein Zug darüber. */
+        NONE,
+        /** Ablage möglich. */
+        ALLOWED,
+        /** Ablage verboten. */
+        FORBIDDEN
+    }
+
+    private String payloadType;
+    private DropFeedback dropFeedback = DropFeedback.NONE;
+
+    /**
+     * Setzt den Datentyp, z. B. {@code item/weapon} ({@code #1943}).
+     *
+     * @param type MIME-artiger Typ oder {@code null}
+     * @return dieses Item
+     */
+    public DragItem setPayloadType(String type) {
+        this.payloadType = type;
+        return this;
+    }
+
+    /**
+     * Liefert den Datentyp.
+     *
+     * @return Typ oder {@code null}
+     */
+    public String getPayloadType() {
+        return payloadType;
+    }
+
+    /**
+     * Liefert die aktuelle Ablage-Rückmeldung.
+     *
+     * @return Rückmeldung
+     */
+    public DropFeedback getDropFeedback() {
+        return dropFeedback;
+    }
+
+    void setDropFeedback(DropFeedback feedback) {
+        this.dropFeedback = feedback;
+    }
+
     /**
      * Returns {@code true} while currently being dragged.
      *
@@ -175,6 +223,20 @@ public class DragItem extends UiNode {
     }
 
     @Override
+    protected void renderSelf(
+            RenderPipeline2D pipeline,
+            FontManager fontManager,
+            TextureManager textureManager,
+            double elapsedSeconds
+    ) {
+        if (dropFeedback == DropFeedback.FORBIDDEN) {
+            // In der Ecke, damit das gezogene Item das Zeichen nicht verdeckt.
+            StudioWidgetPaint.text(pipeline, fontManager, textureManager, "X", getBounds().right() - 20.0f,
+                    getBounds().y() + 2.0f, 24.0f, ThemePalette.ERROR, false);
+        }
+    }
+
+    @Override
     protected void drawBackgroundBox(RenderPipeline2D pipeline, float effectiveAlpha) {
         Rect2f b = getBounds();
         String fillHex = getBackgroundColorHex() != null
@@ -186,7 +248,11 @@ public class DragItem extends UiNode {
                 : (dragging ? ThemePalette.ACTIVE_SELECTED : fallbackBorder);
         UiRenderSupport.drawRoundedRect(
                 pipeline, b.x(), b.y(), b.width(), b.height(),
-                getCornerRadius(), fillHex, getBorderThickness(), borderHex, effectiveAlpha
+                getCornerRadius(), fillHex,
+                dropFeedback == DropFeedback.NONE ? getBorderThickness() : 3.0f,
+                dropFeedback == DropFeedback.FORBIDDEN ? ThemePalette.ERROR
+                        : dropFeedback == DropFeedback.ALLOWED ? ThemePalette.SUCCESS : borderHex,
+                effectiveAlpha
         );
     }
 }

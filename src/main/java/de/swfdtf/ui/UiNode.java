@@ -933,6 +933,28 @@ public abstract class UiNode {
         return this;
     }
 
+    private String audioRole;
+
+    /**
+     * Liefert die Audio-Rolle für das {@link UiAudioThemeSheet} ({@code #1946}).
+     *
+     * @return Rolle oder {@code null} für die Rolle nach Widget-Typ
+     */
+    public String getAudioRole() {
+        return audioRole;
+    }
+
+    /**
+     * Setzt die Audio-Rolle, z. B. {@code button.primary}.
+     *
+     * @param role Rolle oder {@code null}
+     * @return dieser Knoten
+     */
+    public UiNode setAudioRole(String role) {
+        this.audioRole = role;
+        return this;
+    }
+
     /**
      * Returns the hover tooltip text associated with this UI node.
      *
