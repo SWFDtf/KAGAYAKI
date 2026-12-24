@@ -215,7 +215,8 @@ public final class MainActivity extends Activity {
                 surface.queueEvent(() -> renderer.submit(text));
                 dialog.dismiss();
             };
-            dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(input.prompt()).setView(field)
+            dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle(input.prompt()).setView(field)
                     .setPositiveButton(android.R.string.ok, (d, which) -> send.run())
                     .setNegativeButton(android.R.string.cancel, null)
                     .create();
