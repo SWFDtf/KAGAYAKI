@@ -102,6 +102,7 @@ Optionally pass a project directory:
 
 ## Documentation
 
+- [Bauen für macOS, Windows, Linux und Web](docs/BUILD.md)
 - [KAGAYAKI als Bibliothek](docs/BIBLIOTHEK.md) — Gradle-Plugin und Maven
 - [Erste Schritte mit vjava](docs/getting-started.md) — Setup, CLI, Hello World, Quellcode-Struktur
 - [Entwickler-Handbuch (DE)](docs/HANDBUCH_DE.md) · [Developer Guide (EN)](docs/GUIDE_EN.md)

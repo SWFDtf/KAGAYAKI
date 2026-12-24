@@ -871,7 +871,7 @@ tasks.register('docsZip', Zip) {
     from('docs') {
         into 'docs'
         include '*.html', 'css/**'
-        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'WERKZEUGE.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
+        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'WERKZEUGE.md', 'BUILD.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
                 'MIGRATION_V1_V2.md', 'PACKAGING_AND_MODDING.md', 'SAVE_SCHEMA.md', 'TUTORIAL_ERSTES_PROJEKT.md',
                 'VJAVA_EBNF.md', 'VJAVA_SPEZIFIKATION.md'
     }
