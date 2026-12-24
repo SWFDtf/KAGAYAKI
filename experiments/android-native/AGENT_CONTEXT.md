@@ -6,40 +6,41 @@ unveraenderten Engine. Eigener Gradle-Build, gestartet vom Hauptbuild:
 Name, Icons und App-ID schreibt `de.swfdtf.tools.AndroidNativeGenerator`). `experiments/ios-native` nutzt
 `Precompile` und `ScriptDriver` mit.
 
-Bedienung: Tippen = weiter, Tippen bei `input` oeffnet den Eingabedialog, Menueknopf oben rechts oder Zurueck
-oeffnet Weiter / Speichern / Laden / Neustart / Beenden. Spielstaende liegen in `files/saves`, je Platz mit einer
-Begleitdatei `.audio` (der Spielstand der Engine kennt die Kanaele nicht).
+Gezeichnet und bedient wird das Desktop-Spiel selbst: `ui.GameRuntimeCoordinator` mit allen Screens auf
+`graphics.RenderPipeline2D`. Unter `src/main/java/org/lwjgl/` liegt ein kleiner Ersatz der benutzten LWJGL-Methoden
+(GL nach `GLES30`, stb nach `BitmapFactory`/`Paint`). `build.gradle` schreibt beim Bauen Aufrufe der Engine um, die
+Android nicht kennt oder die hier anders laufen muessen (Klasse `Compat`): JDK-Methoden nach API 29, `StackWalker`,
+Ton je Speicherplatz, Musikraum, Slot-Raster im Hochformat und der Clip in `TextInput`/`VpGrid` (Fehler auch am
+Desktop: `popScissor` ohne Pipeline).
 
-Intent-Extras (nur Debug-Build): `--ez testszene true` (feste Szene ohne Engine), `--ei autoplay N` (N Schritte, endet am
-Skriptende), `--ez save true` (danach Schnellspeichern), `--ez load true` (vorher Schnellladen),
-`--ez probe true` (Selbsttest: Klassen, Sandbox, Speicher-Codec). Logcat-Tag `Probe`; die Desktop-Referenz (`-PkgReference`)
-liegt in `build/android-native/inner/gen/reference.txt` im Repo-Stamm.
+Bedienung: Startmenue mit drei grossen Eintraegen je Seite und Pfeilen, grosse Schnellleiste unten mittig
+(`$ quick_menu = false` blendet sie aus, `$ textbox_quick_menu = true` zeigt die Zweitleiste im Dialogkasten),
+Zurueck wie Esc. Spielstaende liegen in `files/project/saves`, je Platz mit einer Begleitdatei `.audio`.
+
+Intent-Extras (nur Debug-Build): `--ei autoplay N` (N Schritte, endet am Skriptende), `--ez save true` (danach
+Schnellspeichern), `--ez load true` (vorher Schnellladen), `--ez probe true` (Selbsttest: Klassen, Sandbox,
+Speicher-Codec). Logcat-Tag `Probe`; die Desktop-Referenz (`-PkgReference`) liegt in
+`build/android-native/inner/gen/reference.txt` im Repo-Stamm.
 
 | Typ | Aufgabe |
 | --- | --- |
-| `MainActivity` | Fenster, Safe-Area, Touch, Zurueck, Eingabedialog, Lebenszyklus, Assets entpacken |
-| `GameRenderer` | GL-Thread: Hintergrund (bildschirmfuellend), Sprites, Textkasten, Menue, Treffertest |
-| `TextPanel` | Text mit Umbruch (`StaticLayout`) als Bild |
-| `Game` | Schnittstelle Spiel zu Darstellung (Schnappschuss der Buehne) |
-| `ScriptGame` | Engine-Sitzung als `Game` |
-| `PauseMenu` | Speicherplaetze, Laden, Neustart, Beenden ueber dem Spiel |
-| `Saves` | Speicherplaetze der Engine plus Ton-Begleitdatei |
-| `Fades` | Zeitverlauf der `with`-Uebergaenge (`TransitionManager` ohne GL) |
-| `Compositor` | Ueberblenden in Framebuffern mit dem Shader der Desktop-Engine |
+| `MainActivity` | Fenster, Touch, Zurueck, Eingabedialog, Lebenszyklus, Assets entpacken |
+| `DesktopHost` | Hauptschleife des Desktop-Spiels im GL-Thread, Eingaben an den `InputManager` |
+| `MobileLayout` | Startmenue und Schnellleiste fuer Finger anordnen |
+| `Compat` | Ziele der beim Bauen umgeschriebenen Aufrufe |
 | `AndroidAudio` | `ScriptRuntime.AudioBridge` mit `MediaPlayer`, ein Spieler je Kanal |
-| `TestGame` | feste Pruefszene |
 | `ScriptDriver` | Skript schrittweise ausfuehren und Zustand ausgeben, gleich auf JDK und ART |
 | `EngineProbe` | jede Engine-Klasse auf ART laden, Sandbox-Angriffe, Records, Speichern |
 | `SaveTypes` | Records und unveraenderliche Klasse fuer den Speicher-Codec |
-| `TransitionExport` | Desktop-Vorstufe: Ueberblend-Shader und Modusnummern der Engine in die Assets |
 | `Precompile` | Desktop-Vorstufe: `@->{}<<`-Bloecke kompilieren, Assets und Referenz-Dialogfolge erzeugen |
+| `org.lwjgl.*` | Ersatz fuer `GL*`, `STB*`, `MemoryStack`, `MemoryUtil` |
 
-Regeln: Spiel und Texturen gehoeren dem GL-Thread (Eingaben per `queueEvent`). Nach Kontextverlust werden
-Texturen aus Dateien bzw. behaltenen Bildern neu erzeugt.
+Regeln: Das Spiel gehoert dem GL-Thread (Eingaben per `queueEvent`, ein Maus-/Tastenwechsel je Bild). Geht der
+GL-Kontext verloren, startet die Activity neu. Neue LWJGL-Aufrufe der Engine brauchen hier ein Gegenstueck, sonst
+scheitert erst die Ausfuehrung.
 
-Fehlt noch: Farbeffekte und Weichzeichner, Stil/Farben innerhalb einer Zeile, Ruby ueber der Zeile, `screen`-Bloecke,
-3D, Wiederaufnahme nach Prozessende ohne Speichern. Der Speichercodec der Engine schreibt laufende Bewegungen
-(`follow`) nicht mit: nach dem Laden steht die Figur still.
+Fehlt noch: Vorschaubilder der Slots (der Desktop-Speicherweg erzeugt keine), Ton in Verlauf-Wiederholung, 3D, Video.
+Die uebrigen Screens haben Desktop-Groesse (kleine Knoepfe auf dem Telefon).
 
 ## Stand (2026-12-24, Emulator API 29 und 36, ohne Desugaring-Bibliothek)
 

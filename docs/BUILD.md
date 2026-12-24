@@ -199,14 +199,16 @@ Apps haben dieselbe Kennung, auf einem Gerät ersetzt also die eine die andere. 
 Der Ordner darf keine Dateien mit führendem `_` enthalten; `build/`, `dist/`, `saves/` und Punktdateien kommen nicht
 in die App.
 
-Vorhanden: Hintergrund, Figuren (auch geschichtete), Zuschnitt und Spiegeln, die `with`-Übergänge, `vpunch`/`hpunch`,
-Textkasten, Menüs, Texteingabe, Ton, Pausenmenü mit 12 Speicherplätzen. Nach dem Laden laufen wieder die Musik- und
-Geräuschkanäle des Spielstands.
+Die App zeigt die Oberfläche des Desktop-Spiels: Startmenü, Laden und Speichern (6 Plätze je Seite, 5 Seiten,
+Schnell- und Auto-Speicher), Einstellungen, Verlauf, Schnellmenü, Galerie, Musikraum, Enden, Erfolge, Steuerung und
+Über. Für das Telefon ist angepasst: Das Startmenü zeigt drei große Einträge je Seite mit Pfeilen, die Schnellleiste
+ist groß und unten mittig, im Hochformat zweizeilig, und das Slot-Raster einspaltig. `$ quick_menu = false` blendet
+die Leiste aus. Zurück wirkt wie Esc, bei Texteingaben öffnet sich die Android-Tastatur.
 
-Es fehlen: Farbeffekte (`matrixcolor`, Weichzeichner), Stile und Farben innerhalb einer Zeile, Ruby über der Zeile
-(es steht in Klammern), `screen`-Blöcke, 3D, `loop_start` bei Musik. Eine laufende Bewegung (`follow`) steht nach dem
-Laden still. Nach einem Prozessende geht es ohne Speichern nicht weiter. Ein Farbwert in einem Übergang braucht
-Anführungszeichen (`fade(1.0, "#ff0000")`), sonst liest der Parser ab `#` einen Kommentar.
+Es fehlen: Vorschaubilder der Spielstände, Ton bei der Sprachwiederholung im Verlauf, 3D, Video. Die übrigen Screens
+haben Desktop-Maße, ihre Knöpfe sind auf dem Telefon klein. Nach einem Prozessende geht es ohne Speichern nicht
+weiter. Ein Farbwert in einem Übergang braucht Anführungszeichen (`fade(1.0, "#ff0000")`), sonst liest der Parser ab
+`#` einen Kommentar.
 
 ## Konsolen
 
