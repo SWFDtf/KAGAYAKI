@@ -103,6 +103,7 @@ Eine Methode mit einer Ereignis-Annotation läuft automatisch:
 Falsche Parameter melden einen Fehler beim Start, zum Beispiel
 `Methode 'x' darf nur den Parameter GameCanvas haben`.
 
+<!-- verify: skip Methoden ohne Klasse -->
 ```java
 @OnLabel("ziel") void ziel(String label) { lastLabel = label; }
 @EveryFrame void tick(double dt) { zeit += dt; }
@@ -220,6 +221,7 @@ public class Minispiel {
 
 `game.stage3d()` steuert Objekte der 3D-Szene. Das Modell ist ein `object3d`-Name aus dem Skript:
 
+<!-- verify: skip Anweisungen ohne Klasse -->
 ```java
 game.stage3d().spawn("kiste", "truhe", 0, 0, 0);   // Modell, Id, x, y, z
 game.stage3d().move("truhe", 1, 0, 2);
@@ -290,6 +292,7 @@ eingeschaltet. Eigene `.java`-Dateien und `@->{ }<<`-Blöcke werden also nicht g
 
 `FakeGame` ist eine Engine ohne Fenster. Damit testest du eine Klasse mit JUnit:
 
+<!-- verify: skip braucht JUnit -->
 ```java
 import de.swfdtf.game.*;
 import org.junit.jupiter.api.Test;
