@@ -162,7 +162,8 @@ class GameCodeEdgeTest {
         write("Werte.java", source);
         ScriptSession session = session();
         session.start();
-        write("Werte.java", source.replace("@Save int a = 1;", "@Save String a = \"\";").replace("a = 7;", "a = \"\";"));
+        write("Werte.java", source.replace("@Save int a = 1;", "@Save String a = \"\";")
+                .replace("a = 7;", "a = \"\";"));
         session.hotSwapProject(ProjectScanner.scan(dir));
         assertEquals(8, eval(session, "Werte.b"));
     }
