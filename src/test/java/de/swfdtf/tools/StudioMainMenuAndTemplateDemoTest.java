@@ -123,7 +123,7 @@ class StudioMainMenuAndTemplateDemoTest {
                     .getScreen(StudioWindowController.MAIN_MENU_SCREEN_NAME)
                     .isVisible());
             assertTrue(studio.getEngineVersionBanner().contains(EngineVersion.VERSION));
-            assertEquals(EngineVersion.VERSION, studio.getActiveProjectVersion());
+            assertEquals("1.0.0", studio.getActiveProjectVersion());
             assertEquals(ProjectTemplateGenerator.TemplateType.FULL_DEMO, studio.getSelectedTemplateType());
 
             // Switch to Minimal & create a new project via "Neues Projekt" flow

@@ -773,11 +773,11 @@ public final class PackagingAndDistributionServices {
         }
 
         /**
-         * Checks build.gradle for exact engine version and all 6 LWJGL native module lines ({@code #0825},
+         * Checks build.gradle for exact project version and all 6 LWJGL native module lines ({@code #0825},
          * {@code #0849}).
          *
          * @param buildGradleText full {@code build.gradle} content
-         * @param expectedVersion expected {@code EngineVersion.VERSION}
+         * @param expectedVersion expected project version of {@code build.gradle}
          * @return list of missing checks (empty when fully synced)
          */
         public static List<String> auditBuildGradleSync(String buildGradleText, String expectedVersion) {
@@ -787,7 +787,7 @@ public final class PackagingAndDistributionServices {
                 return issues;
             }
             if (!buildGradleText.contains("version = '" + expectedVersion + "'")) {
-                issues.add("build.gradle version mismatch against EngineVersion=" + expectedVersion);
+                issues.add("build.gradle version mismatch against expected version " + expectedVersion);
             }
             List<String> requiredLwjgl = List.of(
                     "org.lwjgl:lwjgl:", "org.lwjgl:lwjgl-glfw:",

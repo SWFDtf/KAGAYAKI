@@ -84,6 +84,8 @@ class AboutMetadataTest {
         assertTrue(screens.contains("v[engine.version]"), screens);
         assertFalse(screens.contains(EngineVersion.VERSION), screens);
 
+        assertFalse(Files.readString(root.resolve("project.vjava.json")).contains(EngineVersion.VERSION));
+
         EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(root).headless(true).build());
         ScriptSession session = new ScriptSession(ProjectScanner.scan(root), api);
         Screen hud = ScreenAstBuilder.build(session.getRuntime().getProjectAst().screens().get("hud_badge"),

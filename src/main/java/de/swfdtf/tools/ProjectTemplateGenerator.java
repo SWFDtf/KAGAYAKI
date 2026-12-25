@@ -179,7 +179,7 @@ public final class ProjectTemplateGenerator {
         }
         descriptor.setDefaultLanguage(englishStarter ? "english" : "deutsch");
         descriptor.setAuthor(effectiveAuthor);
-        descriptor.setVersion(EngineVersion.VERSION);
+        descriptor.setVersion("1.0.0");
         descriptor.setIconPath("assets/icon.png");
         descriptor.setAccentColorHex(deriveTitleAccentHex(effectiveTitle));
         descriptor.normalizeDefaults();

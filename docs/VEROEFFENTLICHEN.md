@@ -60,7 +60,8 @@ Braucht weder Konto noch Schlüssel:
 
 ## Hinweise zum Build
 
-- Die Bibliotheksversion (`-PkagayakiVersion`) ist von der Projekt-Version in `build.gradle` getrennt.
+- Die Bibliotheksversion (`-PkagayakiVersion`) ist zugleich die Engine-Version (Über-Menü, `[engine.version]`) und
+  von der Projekt-Version in `build.gradle` getrennt.
 - Die LWJGL-Natives aller sechs Desktop-Plattformen stehen nur im veröffentlichten POM. Gradle-Modul-Metadaten
   sind deshalb abgeschaltet.
 
