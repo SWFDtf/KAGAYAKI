@@ -86,6 +86,23 @@ class WebStage3DSaveTest {
     }
 
     @Test
+    void rollbackReturnsToTheLoadedLine() throws IOException {
+        Files.writeString(project.resolve("main.vjava"), "label start:\n    \"eins\"\n    \"zwei\"\n");
+        WebRollback rollback = new WebRollback(ProjectScanner.scan(project),
+                new EngineAPI(EngineConfig.defaults()));
+        ScriptRuntime runtime = rollback.runtime();
+        runtime.start();
+        String saved = WebSaveCodec.encode(runtime);
+        WebSaveCodec.decode(saved, runtime);
+        rollback.restart();
+        runtime.advance();
+
+        assertTrue(rollback.back());
+
+        assertEquals("eins", runtime.getActiveDialogue().interpolatedText());
+    }
+
+    @Test
     void rollbackRestoresVariablesAndStage() throws IOException {
         Files.writeString(project.resolve("main.vjava"), """
                 label start:

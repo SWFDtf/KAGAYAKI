@@ -3,7 +3,6 @@ package de.swfdtf.web.stage3d;
 import de.swfdtf.web.build.WebBuild;
 import de.swfdtf.web.harness.WebPages;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -11,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import javax.imageio.ImageIO;
 
 /** Kleines 3D-Projekt fuer die Browser-Tests, ueber den echten {@code webBuild}-Weg gebaut. */
 final class Stage3DTestProject {

@@ -269,7 +269,7 @@ public final class DemoVnMain {
                     return;
                 }
                 WebSaveCodec.decode(new String(data, StandardCharsets.UTF_8), runtime);
-                history.forget();
+                history.restart();
                 shown = "";
                 render();
                 Window.current().getDocument().getBody().setAttribute("data-loaded", "true");
@@ -368,7 +368,8 @@ public final class DemoVnMain {
         if (tagged == null) {
             return "";
         }
-        return WebStage3D.hints(tagged).replace("{{", "\u0001").replaceAll("\\{[^{}]*\\}", "").replace('\u0001', '{').replace("}}", "}");
+        return WebStage3D.hints(tagged).replace("{{", "\u0001").replaceAll("\\{[^{}]*\\}", "")
+                .replace('\u0001', '{').replace("}}", "}");
     }
 
     private static HTMLElement text(HTMLDocument document, HTMLElement parent, String tag, String content) {
@@ -439,7 +440,9 @@ public final class DemoVnMain {
     }
 
     @JSBody(params = "press", script = """
-            document.addEventListener('keydown', e => { if (e.code === 'PageUp') { e.preventDefault(); press(); } });""")
+            document.addEventListener('keydown', e => {
+              if (e.code === 'PageUp') { e.preventDefault(); press(); }
+            });""")
     private static native void onPageUp(Press press);
 
     // Verlauf oder Menü offen (input.js): Skriptzeit und Auto-Modus stehen.

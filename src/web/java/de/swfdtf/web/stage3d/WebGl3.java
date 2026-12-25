@@ -222,7 +222,11 @@ final class WebGl3 implements Gl3 {
             gl.disable(gl.DITHER);
             // Platz 0 bleibt frei: 0 bedeutet "keines".
             return { gl: gl, objects: [null], free: [], error: '',
-              add(o) { const i = this.free.length ? this.free.pop() : this.objects.length; this.objects[i] = o; return i; },
+              add(o) {
+                const i = this.free.length ? this.free.pop() : this.objects.length;
+                this.objects[i] = o;
+                return i;
+              },
               remove(i) { if (i > 0 && this.objects[i]) { this.objects[i] = null; this.free.push(i); } } };""")
     private static native JSObject create(JSObject canvas);
 

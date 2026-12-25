@@ -65,10 +65,11 @@ final class WebRollback {
         return true;
     }
 
-    /** Nach dem Laden eines Spielstands fuehrt nichts in den alten Verlauf zurueck. */
-    void forget() {
+    /** Nach dem Laden fuehrt nichts in den alten Verlauf zurueck; der geladene Stand ist der erste Punkt. */
+    void restart() {
         checkpoints.clear();
         store.resetRollbackBlock();
+        record();
     }
 
     private static Map<String, Object> copy(Map<String, Object> map) {

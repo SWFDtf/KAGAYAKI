@@ -51,6 +51,9 @@
   let mouseDown = false;
   let lockWanted = false;
   let lockFailed = false;
+  // Selbst freigegeben (Dialog, Menü): beim Weiterlaufen ohne Klick neu fangen. Nach Esc bleibt die Maus frei.
+  let released = false;
+  let automatic = false;
   let walking = false;
   let active = false;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -59,11 +62,17 @@
   const button = (label, action) => {
     const b = buttons.appendChild(document.createElement('button'));
     b.textContent = label;
-    b.addEventListener('click', action);
+    return b.addEventListener.bind(b);
   };
-  button('Aktion', () => edges.add('action'));
-  button('Kamera', () => edges.add('camera'));
-  button('Menü', () => { if (window.kagayakiMenu) { window.kagayakiMenu(); } });
+  // Aufsetzen statt Klick: bei gehaltenem Stick erzeugt der zweite Finger keinen Klick. detail 0: Tastatur, Gamepad.
+  const press = (label, edge) => {
+    const on = button(label);
+    on('pointerdown', () => edges.add(edge));
+    on('click', (event) => { if (event.detail === 0) { edges.add(edge); } });
+  };
+  press('Aktion', 'action');
+  press('Kamera', 'camera');
+  button('Menü')('click', () => { if (window.kagayakiMenu) { window.kagayakiMenu(); } });
 
   const ui = (target) => target.closest && target.closest('button, input, textarea, select, nav, .kg-overlay');
   const locked = () => document.pointerLockElement === canvas;
@@ -71,7 +80,8 @@
   const moveKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
 
   document.addEventListener('keydown', (event) => {
-    if (!active || ui(event.target) && event.target.tagName !== 'BUTTON') { return; }
+    // Mit Cmd gedrückte Buchstaben melden auf macOS oft kein keyup.
+    if (!active || event.metaKey || event.ctrlKey || ui(event.target) && event.target.tagName !== 'BUTTON') { return; }
     if (walking && moveKeys.includes(event.code)) {
       event.preventDefault();
       // Sonst löste die Leertaste zum Springen auch einen noch angewählten Knopf aus.
@@ -81,7 +91,17 @@
     if (!event.repeat) { edges.add(event.code); }
   });
   document.addEventListener('keyup', (event) => held.delete(event.code));
-  window.addEventListener('blur', reset);
+  window.addEventListener('blur', () => { reset(); edges.add('cancel'); });
+
+  const capture = (byItself) => {
+    automatic = byItself;
+    const failed = (error) => {
+      console.info('Pointer-Lock abgelehnt: ' + (error && error.message || 'ohne Angabe'));
+      lockFailed = lockFailed || !automatic;
+    };
+    const request = canvas.requestPointerLock();
+    if (request && request.catch) { request.catch(failed); }
+  };
 
   const push = (id, phase, event) => pointers.push(id, phase, event.clientX, event.clientY);
 
@@ -94,8 +114,7 @@
         edges.add('click');
       } else if (lockWanted && !lockFailed && canvas.requestPointerLock) {
         // Dieser Klick faengt nur die Maus.
-        const request = canvas.requestPointerLock();
-        if (request && request.catch) { request.catch(() => { lockFailed = true; }); }
+        capture(false);
       } else {
         // Ohne Fang: ziehen zum Umsehen, klicken zum Hinlaufen; naechster Klick versucht den Fang erneut.
         lockFailed = false;
@@ -124,7 +143,10 @@
   document.addEventListener('mousemove', (event) => {
     if (locked()) { look[0] += event.movementX; look[1] += event.movementY; }
   });
-  document.addEventListener('pointerlockerror', () => { lockFailed = true; });
+  document.addEventListener('pointerlockerror', () => {
+    console.info('Pointer-Lock abgelehnt');
+    lockFailed = lockFailed || !automatic;
+  });
   document.addEventListener('pointerlockchange', () => { if (!locked()) { mouseDown = false; } });
 
   const show = (element, visible, display) => { element.style.display = visible ? display || 'block' : 'none'; };
@@ -179,10 +201,17 @@
     update(mode, lock, crosshair, stickX, stickY, knobX, knobY) {
       active = mode !== '';
       walking = mode === 'walk';
+      const again = lock && !lockWanted && released && canvas.requestPointerLock;
       lockWanted = lock;
       if (mode === '') { delete body.dataset.stage; reset(); } else { body.dataset.stage = mode; }
       canvas.style.display = active ? 'block' : 'none';
-      if (!lock && locked()) { document.exitPointerLock(); }
+      if (!lock && locked()) {
+        released = true;
+        document.exitPointerLock();
+      } else if (again) {
+        released = false;
+        capture(true);
+      }
       show(cross, crosshair);
       const stick = stickX >= 0;
       show(ring, stick);

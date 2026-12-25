@@ -179,6 +179,8 @@ public final class WebStage3D {
             sim.releasePointers();
         }
         if (menuOpen || menuMode || !captures) {
+            // Ein hier losgelassener Finger kaeme nie an: die Simulation vergisst alle.
+            sim.releasePointers();
             runtime.setStage3dInput(Stage3DInput.NONE, menuOpen || menuMode);
         } else {
             runtime.setStage3dInput(read(v, moves.copyToJavaArray(), seconds, keys, padKeys), false);

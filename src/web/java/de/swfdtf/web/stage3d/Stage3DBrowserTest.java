@@ -1,7 +1,10 @@
 package de.swfdtf.web.stage3d;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import de.swfdtf.web.build.WebBuild;
@@ -10,7 +13,6 @@ import de.swfdtf.web.harness.WebPages;
 import de.swfdtf.web.harness.WebTestServer;
 import org.junit.jupiter.api.Test;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -20,6 +22,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import javax.imageio.ImageIO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -191,7 +194,8 @@ class Stage3DBrowserTest {
                 tap(page, 0);
                 page.waitForSelector("body[data-status=EXPLORING]");
                 page.waitForTimeout(300);
-                assertEquals("EXPLORING", page.getAttribute("body", "data-status"), "A blaettert nur, interagiert nicht");
+                assertEquals("EXPLORING", page.getAttribute("body", "data-status"),
+                        "A blaettert nur, interagiert nicht");
                 page.evaluate("window.pad.axes[0] = 1");
                 say(page, "Durch das Tor.");
                 page.evaluate("window.pad.axes[0] = 0");
@@ -239,6 +243,59 @@ class Stage3DBrowserTest {
                 });
             }
         }
+    }
+
+    /** Echte Finger (CDP, nur Chromium): zwei zugleich, und Loslassen hinter dem Menue. */
+    @Test
+    void twoRealFingers() throws IOException {
+        Path site = Stage3DTestProject.build("stage3d-fingers", "wasm");
+        try (WebTestServer server = new WebTestServer(site); Playwright playwright = Playwright.create();
+             Browser browser = playwright.chromium().launch()) {
+            Page page = browser.newContext(new Browser.NewContextOptions().setViewportSize(390, 844)
+                    .setHasTouch(true).setIsMobile(true).setDeviceScaleFactor(1)).newPage();
+            BrowserHarness.mute(page);
+            List<String> errors = new ArrayList<>();
+            page.onPageError(errors::add);
+            open(page, server);
+            CDPSession touch = page.context().newCDPSession(page);
+            fingers(touch, "touchStart", new int[] {1, 80, 700});
+            fingers(touch, "touchMove", new int[] {1, 80, 600});
+            page.waitForTimeout(200);
+            page.evaluate("window.kagayakiMenu()");
+            page.waitForTimeout(200);
+            fingers(touch, "touchEnd");
+            page.evaluate("window.kagayakiBack()");
+            page.waitForTimeout(300);
+            BufferedImage stopped = shot(page, "fingers-stopped");
+            page.waitForTimeout(700);
+            double drift = difference(stopped, shot(page, "fingers-later"));
+            assertTrue(drift < 0.005, "Stick haengt nach dem Menue: " + drift);
+
+            fingers(touch, "touchStart", new int[] {2, 80, 700});
+            fingers(touch, "touchMove", new int[] {2, 80, 600});
+            page.waitForTimeout(3000);
+            var action = page.locator("text=Aktion").boundingBox();
+            int[] second = {3, (int) (action.x + action.width / 2), (int) (action.y + action.height / 2)};
+            fingers(touch, "touchStart", new int[] {2, 80, 600}, second);
+            fingers(touch, "touchMove", new int[] {2, 80, 600});
+            say(page, "Die Kiste ist offen [E].");
+            assertEquals(List.of(), errors);
+        }
+    }
+
+    private static void fingers(CDPSession session, String type, int[]... points) {
+        JsonArray list = new JsonArray();
+        for (int[] point : points) {
+            JsonObject finger = new JsonObject();
+            finger.addProperty("id", point[0]);
+            finger.addProperty("x", point[1]);
+            finger.addProperty("y", point[2]);
+            list.add(finger);
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("type", type);
+        event.add("touchPoints", list);
+        session.send("Input.dispatchTouchEvent", event);
     }
 
     private static void forPhones(BiConsumer<String, Page> check) {

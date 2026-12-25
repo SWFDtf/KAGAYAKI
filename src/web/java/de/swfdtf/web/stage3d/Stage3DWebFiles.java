@@ -18,8 +18,9 @@ import java.util.stream.Stream;
 
 /**
  * Build-Schritt: legt {@code stage3d.js} daneben und die Dateien der 3D-Buehne unter {@code game/} ab und listet sie
- * in {@code game/stage3d.txt} (bei Projekten ohne 3D leer). Modelle samt Nebendateien kommen ganz mit, Bilder nur, wenn {@code texture "..."},
- * {@code map_Kd} oder ein {@code .gltf} sie nennt; die 2D-Bilder bleiben so ausserhalb des Speichers der Buehne.
+ * in {@code game/stage3d.txt} (bei Projekten ohne 3D leer). Modelle samt Nebendateien kommen ganz mit, Bilder nur,
+ * wenn {@code texture "..."}, {@code map_Kd} oder ein {@code .gltf} sie nennt; die 2D-Bilder bleiben so ausserhalb des
+ * Speichers der Buehne.
  */
 public final class Stage3DWebFiles {
 
