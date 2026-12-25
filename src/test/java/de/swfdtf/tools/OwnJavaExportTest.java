@@ -261,6 +261,8 @@ class OwnJavaExportTest {
             assertNoSource(packed);
             assertTrue(packed.stream().noneMatch(p -> p.contains("gradle") || p.startsWith("test/")),
                     packed.toString());
+            assertTrue(Files.readString(out.resolve("run_game.sh"))
+                    .contains("-cp \"$JAR_FILE\" de.swfdtf.StandaloneMain --standalone ."));
             assertEquals(List.of("Ein Wolf springt aus dem Gebuesch.",
                     "Du triffst den Wolf. Er hat noch 25 Lebenspunkte.", "Im Rucksack liegen 1 Dinge.",
                     "Vor dir ist ein verschlossenes Tor. Ein Minispiel oeffnet es.",

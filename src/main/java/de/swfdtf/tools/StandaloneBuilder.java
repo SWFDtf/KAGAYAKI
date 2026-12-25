@@ -418,7 +418,7 @@ public final class StandaloneBuilder {
                   exit 1
                 fi
 
-                exec java $JVM_OPTS -cp "$JAR_FILE" """ + STANDALONE_MAIN_CLASS + """
+                exec java $JVM_OPTS -cp "$JAR_FILE"\s""" + STANDALONE_MAIN_CLASS + """
                  --standalone . "$@"
                 """;
 

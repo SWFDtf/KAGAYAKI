@@ -362,8 +362,9 @@ Im Skript: `@Java import {...}` am Dateianfang. Aufrufe `Klasse.methode(...)`, `
 ## 3. Export und Plattformen
 
 In jedem Export liegen die Klassen **übersetzt**, nie als Quelltext, und das fertige Spiel braucht kein JDK. Beim
-Bauen wird auch die Sperre geprüft (1.10); Fehler brechen den Export mit Datei und Zeile ab. `test/`, `tests/`,
-`build.gradle`, `settings.gradle`, `gradle/`, `gradlew` und `out/` (von `setupIde` oder der IDE) kommen nicht mit.
+Bauen wird auch die Sperre geprüft (1.10); Fehler brechen den Export mit Datei und Zeile ab. Kein Export nimmt
+`.java`-Dateien mit (also auch nicht die Tests in `test/`) und auch nicht die `build.gradle` und `settings.gradle`,
+die `setupIde` anlegt.
 Ein Projekt ohne `@Java import` wird wie bisher exportiert.
 
 | Weg | Stand | Geprüft mit |
