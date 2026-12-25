@@ -106,7 +106,10 @@ class Demo3DScreenshotsGpuTest {
             look(32, -16, 0);
             shot("31_tor_hinweis_ich");
             tap(GLFW.GLFW_KEY_E);
-            advance();
+            // Unter Last braucht die Frage mitunter laenger als eine Zeile: bis zum Menue weiterblaettern.
+            for (int i = 0; i < 5 && session.getRuntime().getStatus() != ScriptRuntime.Status.WAITING_MENU; i++) {
+                advance();
+            }
             session.getRuntime().choose(0);
             frames(5);
             look(32, -8, 0);

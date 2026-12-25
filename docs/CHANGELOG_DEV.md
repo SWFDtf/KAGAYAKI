@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [3D Stufe 2] Begehbare Welt am Desktop
+
+- Ich- und Third-Person, Kollision (Kaesten, Stufen, Dreiecksnetz), eigene Physik, `explore3d`, `zone3d`, `on_click`.
+- Stick, Wischen, Antippen-zum-Hinlaufen, Gamepad; Speichern und Rollback; Debug-Ansicht; Hot-Reload im Studio.
+- Skelett-Animation, eingebaute Figur `@figure`, `billboard`; `3d-dem` laeuft auf der Engine-Buehne.
+- Offen: Android, iOS, Web.
+
 ## [3D Demo] `3d-dem/` auf der Engine-Bühne
 
 - Die Demo nutzt `object3d`/`room3d` statt eines eigenen OpenGL-Renderers; eigene `.glb`-Modelle (`Demo3DModels`).
