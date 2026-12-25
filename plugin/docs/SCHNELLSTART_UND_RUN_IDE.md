@@ -90,7 +90,7 @@ Für schnelles Ausprobieren oder Plugin-Entwicklung erzeugt `prepareVsCodeDev` e
 
 ```bash
 ./gradlew -p plugin prepareVsCodeDev
-code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/vscode-dev /Users/swfd/IdeaProjects/KAGAYAKI/demo/project
+code --extensionDevelopmentPath="$PWD/plugin/build/vscode-dev" "$PWD/demo/project"
 ```
 
 ### LSP & Audio-Preview freischalten (empfohlen)

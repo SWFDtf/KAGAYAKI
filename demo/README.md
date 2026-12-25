@@ -1,6 +1,6 @@
 # Schneewittchen — Interaktives vJava-1.1-Tutorial & Befehls-Referenz (KAGAYAKI)
 
-Dieses Verzeichnis enthält das offizielle, direkt ausführbare **Lern- und Referenzprojekt** für **vJava 1.1** auf der Visual-Novel- und 2D/3D-Hybrid-Engine **KAGAYAKI**. Anhand des Märchens **„Schneewittchen und die sieben Zwerge“** wird **jeder zentrale Sprachbefehl** aus [`docs/sprachreferenz.md`](../docs/sprachreferenz.md) und [`docs/VJAVA_SPEZIFIKATION.md`](../docs/VJAVA_SPEZIFIKATION.md) in einer echten Szene demonstriert — ausschließlich mit den vorhandenen prozeduralen PNG- und WAV-Assets (**0 zusätzliche Bilddateien**, **0 Lint-Fehler**, **0 Lint-Warnungen**, **100 % englische Live-Übersetzung**).
+Dieses Verzeichnis enthält das offizielle, direkt ausführbare **Lern- und Referenzprojekt** für **vJava 1.1** auf der Visual-Novel- und 2D/3D-Hybrid-Engine **KAGAYAKI**. Anhand des Märchens **„Schneewittchen und die sieben Zwerge“** wird **jeder zentrale Sprachbefehl** aus der [Referenz der Anweisungen](../docs/reference/statements/index.md) und der [Spezifikation](../docs/reference/vjava-specification.md) in einer echten Szene demonstriert — ausschließlich mit den vorhandenen prozeduralen PNG- und WAV-Assets (**0 zusätzliche Bilddateien**, **0 Lint-Fehler**, **0 Lint-Warnungen**, **100 % englische Live-Übersetzung**).
 
 ---
 

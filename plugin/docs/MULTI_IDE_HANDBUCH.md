@@ -37,7 +37,7 @@ code --install-extension plugin/build/distributions/vjava-vscode-1.1.0.vsix
 
 # Oder ohne Installation direkt starten:
 ./gradlew -p plugin prepareVsCodeDev
-code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/vscode-dev /Users/swfd/IdeaProjects/KAGAYAKI/demo/project
+code --extensionDevelopmentPath="$PWD/plugin/build/vscode-dev" "$PWD/demo/project"
 ```
 
 ### Enthaltene Funktionen
@@ -58,7 +58,7 @@ code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/v
         "request": "launch",
         "name": "KAGAYAKI vJava Debug",
         "program": "${workspaceFolder}/main.vjava",
-        "startLabel": "start"
+        "entryLabel": "start"
       }
     ]
   }
@@ -78,7 +78,7 @@ code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/v
 
 ### Artefakte & Quellen
 - Tree-sitter-Grammatik & Queries: `plugin/multi-ide/tree-sitter/` (`grammar.js`, `queries/highlights.scm`, `queries/folds.scm`, `queries/injections.scm`, `queries/indents.scm`)
-- Neovim-Plugin: `plugin/multi-ide/neovim/` (`ftdetect/vjava.vim`, `lua/kagayaki_vjava/init.lua`)
+- Neovim-Plugin: `plugin/multi-ide/neovim/` (`ftdetect/vjava.lua`, `lua/kagayaki_vjava/init.lua`)
 - Gebautes Paket: `plugin/build/distributions/vjava-neovim-treesitter-1.1.0.zip`
 
 ### Einrichtung in `init.lua`
@@ -86,7 +86,7 @@ code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/v
 Entpacke `vjava-neovim-treesitter-1.1.0.zip` (oder verweise direkt auf `plugin/multi-ide/neovim` im Repo) und registriere das Plugin:
 
 ```lua
-vim.opt.runtimepath:append("/Users/swfd/IdeaProjects/KAGAYAKI/plugin/multi-ide/neovim")
+vim.opt.runtimepath:append("/pfad/zu/KAGAYAKI/plugin/multi-ide/neovim")
 
 require("kagayaki_vjava").setup({
   java_path = "java",

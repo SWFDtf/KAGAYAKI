@@ -53,7 +53,7 @@ Verwendet die Engine-eigenen Parser (`DialogueMarkupParser`, `DialogueBeatTokeni
 ```bash
 # Einmalig entpacken und Extension-Host direkt mit Demo-Projekt starten:
 ./gradlew -p plugin prepareVsCodeDev
-code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/vscode-dev /Users/swfd/IdeaProjects/KAGAYAKI/demo/project
+code --extensionDevelopmentPath="$PWD/plugin/build/vscode-dev" "$PWD/demo/project"
 ```
 
 > Alle Details zur festen Installation (`.zip` / `.vsix`), Neovim-Einrichtung, Architektur, ToolWindows und Debugging stehen im Ordner **[docs/](docs/INDEX.md)**.
