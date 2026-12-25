@@ -626,16 +626,19 @@ public final class Stage3DSimulation {
             return "";
         }
         Vector3f feet = player.position();
+        List<Stage3DColliders.Shape> shapes = shapes();
+        Stage3DColliders.Shape aimed = underCrosshair(shapes);
+        if (aimed != null && aimed.clickable && reachOf(aimed, feet) <= REACH) {
+            return aimed.id;
+        }
         Vector3f forward = direction(yaw, 0);
         float best = REACH;
         String found = "";
-        for (Stage3DColliders.Shape shape : shapes()) {
+        for (Stage3DColliders.Shape shape : shapes) {
             if (!shape.clickable) {
                 continue;
             }
-            float dx = Math.max(shape.minX, Math.min(shape.maxX, feet.x)) - feet.x;
-            float dz = Math.max(shape.minZ, Math.min(shape.maxZ, feet.z)) - feet.z;
-            float distance = (float) Math.sqrt(dx * dx + dz * dz);
+            float distance = reachOf(shape, feet);
             float cx = (shape.minX + shape.maxX) / 2 - feet.x;
             float cz = (shape.minZ + shape.maxZ) / 2 - feet.z;
             boolean ahead = cx * forward.x + cz * forward.z >= 0.3f * (float) Math.sqrt(cx * cx + cz * cz);
@@ -645,6 +648,28 @@ public final class Stage3DSimulation {
             }
         }
         return found;
+    }
+
+    // Erstes Objekt unter der Bildmitte.
+    private Stage3DColliders.Shape underCrosshair(List<Stage3DColliders.Shape> shapes) {
+        Vector3f eye = stage.cameraPosition();
+        Vector3f ray = direction(stage.cameraYaw(), stage.cameraPitch());
+        float best = Float.POSITIVE_INFINITY;
+        Stage3DColliders.Shape hit = null;
+        for (Stage3DColliders.Shape shape : shapes) {
+            float distance = Stage3DColliders.ray(shape, eye, ray);
+            if (distance < best) {
+                best = distance;
+                hit = shape;
+            }
+        }
+        return hit;
+    }
+
+    private static float reachOf(Stage3DColliders.Shape shape, Vector3f feet) {
+        float dx = Math.max(shape.minX, Math.min(shape.maxX, feet.x)) - feet.x;
+        float dz = Math.max(shape.minZ, Math.min(shape.maxZ, feet.z)) - feet.z;
+        return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
     /**

@@ -18,7 +18,7 @@ screen welt_hud:
             text "bind(\"Figuren: \" + $figuren_befragt + \"/4  |  Fragen: \" + $fragen_gestellt + \"/6\")" size 15 width 480 color "#58a6ff"
             text "bind(\"Schlüssel: \" + ($hat_schluessel ? \"Gefunden!\" : \"Gesucht\") + \"  |  Kristalle: \" + $kristalle + \"/4\")" size 15 width 480 color "#d29922"
             text "bind($ziel_hinweis)" size 14 width 480 color "#8b949e"
-            text "WASD: Laufen | Maus ziehen: Blick | Space: Sprung | Shift: Sprint | E: Aktion | T: Kamera" size 12 width 480 color "#3fb950"
+            text "WASD: Laufen | Maus: Blick | Space: Sprung | Shift: Sprint | {action:interact}: Aktion | T: Kamera" size 12 width 480 color "#3fb950"
             hbox spacing 8:
                 textbutton "Karte [M]" size 14 action "show_screen:welt_karte"
                 textbutton "Achievements" size 14 action "ShowMenu(\"achievements\")"
@@ -29,7 +29,7 @@ screen welt_hud:
         border_thickness 1.5
         corner_radius 8.0
         padding 12
-        text "bind($world3d_target == \"npc_aeltester\" ? \"[E] Ältester Bram ansprechen\" : ($world3d_target == \"npc_haendlerin\" ? \"[E] Händlerin Mira ansprechen\" : ($world3d_target == \"npc_waldlaeufer\" ? \"[E] Waldläufer Kael ansprechen\" : ($world3d_target == \"npc_angler\" ? \"[E] Angler Taro ansprechen\" : ($world3d_target == \"wegweiser_pfahl\" ? \"[E] Wegweiser lesen\" : ($world3d_target == \"wegweiser_brett\" ? \"[E] Wegweiser lesen\" : ($world3d_target == \"truhe\" ? \"[E] Marktkiste öffnen\" : ($world3d_target == \"schalter\" ? \"[E] Runen-Schalter drücken\" : ($world3d_target == \"tor\" ? \"[E] Steintor untersuchen / öffnen\" : \"\")))))))))" size 20 color "#f0f6fc"
+        text "bind($world3d_target == \"npc_aeltester\" ? \"{action:interact} Ältester Bram ansprechen\" : ($world3d_target == \"npc_haendlerin\" ? \"{action:interact} Händlerin Mira ansprechen\" : ($world3d_target == \"npc_waldlaeufer\" ? \"{action:interact} Waldläufer Kael ansprechen\" : ($world3d_target == \"npc_angler\" ? \"{action:interact} Angler Taro ansprechen\" : ($world3d_target == \"wegweiser_pfahl\" ? \"{action:interact} Wegweiser lesen\" : ($world3d_target == \"wegweiser_brett\" ? \"{action:interact} Wegweiser lesen\" : ($world3d_target == \"truhe\" ? \"{action:interact} Marktkiste öffnen\" : ($world3d_target == \"schalter\" ? \"{action:interact} Runen-Schalter drücken\" : ($world3d_target == \"tor\" ? \"{action:interact} Steintor untersuchen / öffnen\" : \"\")))))))))" size 20 color "#f0f6fc"
 
 screen welt_karte:
     modal true

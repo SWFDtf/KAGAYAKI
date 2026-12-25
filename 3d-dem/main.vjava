@@ -5,13 +5,14 @@
 // ----------------------------------------------------------------------------
 // Steuerung:
 //   WASD / Pfeile   : Laufen in Blickrichtung (Shift = Sprinten)
-//   Maus-Ziehen     : Umschauen
+//   Maus            : Umschauen (gefangen, Fadenkreuz; frei bei Menue, Auswahl, Karte)
 //   Space           : Springen
 //   E / Mausklick   : Mit Figuren sprechen, Schalter/Truhe/Tor benutzen
 //   T               : Ich- / Third-Person-Kamera
 //   M               : 3x2-Karten- & Quest-Uebersicht oeffnen/schliessen
 //   ESC             : Hauptmenue / Achievements / Speichern & Laden
-// Gamepad: linker Stick laufen, rechter Stick umsehen, A interagieren.
+// Gamepad: linker Stick/Steuerkreuz laufen, rechter Stick umsehen, A oder X interagieren,
+//          L3 Menuemodus (Knoepfe oben links waehlen), B oder L3 zurueck, Start Hauptmenue.
 // ============================================================================
 
 config:
@@ -58,7 +59,7 @@ default ach_entdecker_frei = false
 default ach_schluessel_frei = false
 default spiel_gewonnen = false
 default gespraech_aktiv = false
-default ziel_hinweis = "Sprich mit den 4 Bewohnern [E] und suche den Schlüssel!"
+default ziel_hinweis = "Sprich mit den 4 Bewohnern {action:interact} und suche den Schlüssel!"
 
 // --- Bild-Definitionen ---
 image player = "assets/images/sprites/player.png"
@@ -77,7 +78,7 @@ label start:
 
     if !begruesst:
         $ begruesst = true
-        npc_aeltester "Hi! Willkommen in der 3D-Welt! Lauf mit WASD her, schau dich mit Maus-Ziehen um und drück E!"
+        npc_aeltester "Hi! Willkommen in der 3D-Welt! Lauf mit WASD her, schau dich mit der Maus um und drück E (Controller: A)!"
 
     // explore3d haelt das Skript an: weiter geht es nur ueber Klick, E oder eine Zone.
     explore3d first
@@ -103,7 +104,7 @@ label neustart:
         hat_schluessel = false
         tor_offen = false
         spiel_gewonnen = false
-        ziel_hinweis = "Sprich mit den 4 Bewohnern [E] und suche den Schlüssel!"
+        ziel_hinweis = "Sprich mit den 4 Bewohnern {action:interact} und suche den Schlüssel!"
     scene3d welt
     explore3d first
 

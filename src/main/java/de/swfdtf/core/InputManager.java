@@ -114,6 +114,14 @@ public final class InputManager {
     private double prevLogicalMouseX = 0.0;
     private double prevLogicalMouseY = 0.0;
     private boolean hasCursorSample = false;
+    private boolean cursorCaptureSupported;
+    private boolean cursorCaptured;
+    private boolean windowFocused = true;
+    private boolean captureSample;
+    private double captureX;
+    private double captureY;
+    private double lookX;
+    private double lookY;
 
     private double scrollX = 0.0;
     private double scrollY = 0.0;
@@ -205,6 +213,7 @@ public final class InputManager {
         }
         detachCallbacks();
         this.attachedWindowHandle = windowHandle;
+        this.cursorCaptureSupported = true;
 
         keyCallback = GLFWKeyCallback.create((window, key, scancode, action, mods) ->
                 onKey(key, scancode, action, mods));
@@ -244,6 +253,7 @@ public final class InputManager {
      * Detaches and frees any GLFW callbacks currently owned by this {@link InputManager}.
      */
     public void detachCallbacks() {
+        setCursorCaptured(false);
         if (attachedWindowHandle != MemoryUtil.NULL) {
             GLFW.glfwSetKeyCallback(attachedWindowHandle, null);
             GLFW.glfwSetCharCallback(attachedWindowHandle, null);
@@ -518,6 +528,18 @@ public final class InputManager {
         this.windowMouseX = windowX;
         this.windowMouseY = windowY;
         recomputeLogicalMouse();
+        if (cursorCaptured) {
+            // Gefangen ist die Zeigerposition grenzenlos: nur die Bewegung zaehlt, die Oberflaeche sieht die Mitte.
+            if (captureSample) {
+                lookX += logicalMouseX - captureX;
+                lookY += logicalMouseY - captureY;
+            }
+            captureSample = true;
+            captureX = logicalMouseX;
+            captureY = logicalMouseY;
+            centerPointer();
+            return;
+        }
         if (!hasCursorSample) {
             prevLogicalMouseX = logicalMouseX;
             prevLogicalMouseY = logicalMouseY;
@@ -555,13 +577,94 @@ public final class InputManager {
      * @param focused {@code true} if the window gained focus
      */
     public void onWindowFocus(boolean focused) {
+        windowFocused = focused;
         if (!focused) {
+            setCursorCaptured(false);
             Arrays.fill(keysDown, false);
             Arrays.fill(mouseButtonsDown, false);
             for (int jid = 0; jid < MAX_JOYSTICKS; jid++) {
                 Arrays.fill(gamepadButtonsDown[jid], false);
             }
         }
+    }
+
+    /**
+     * Ob der Zeiger gefangen werden kann. Von sich aus nur mit angehaengtem GLFW-Fenster; Hosts ohne Maus
+     * (Touch) bleiben unberuehrt. Fuer Tests und eigene Hosts setzbar.
+     *
+     * @param supported {@code true}, wenn es eine Maus zum Fangen gibt
+     */
+    public void setCursorCaptureSupported(boolean supported) {
+        if (!supported) {
+            setCursorCaptured(false);
+        }
+        cursorCaptureSupported = supported;
+    }
+
+    /**
+     * Faengt den Mauszeiger ({@code GLFW_CURSOR_DISABLED}) oder gibt ihn frei. Gefangen meldet die logische
+     * Zeigerposition die Flaechenmitte, die Bewegung sammelt {@link #consumeLookDelta()}. Ohne Fensterfokus oder
+     * ohne Unterstuetzung bleibt der Zeiger frei.
+     *
+     * @param captured gewuenschter Zustand
+     */
+    public void setCursorCaptured(boolean captured) {
+        boolean next = captured && cursorCaptureSupported && windowFocused;
+        if (next == cursorCaptured) {
+            return;
+        }
+        cursorCaptured = next;
+        captureSample = false;
+        lookX = 0.0;
+        lookY = 0.0;
+        if (attachedWindowHandle != MemoryUtil.NULL) {
+            GLFW.glfwSetInputMode(attachedWindowHandle, GLFW.GLFW_CURSOR,
+                    next ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+        }
+        if (next) {
+            centerPointer();
+            return;
+        }
+        if (attachedWindowHandle != MemoryUtil.NULL) {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                DoubleBuffer x = stack.mallocDouble(1);
+                DoubleBuffer y = stack.mallocDouble(1);
+                GLFW.glfwGetCursorPos(attachedWindowHandle, x, y);
+                windowMouseX = x.get(0);
+                windowMouseY = y.get(0);
+            }
+        }
+        recomputeLogicalMouse();
+        prevLogicalMouseX = logicalMouseX;
+        prevLogicalMouseY = logicalMouseY;
+    }
+
+    /**
+     * Ob der Zeiger gerade gefangen ist.
+     *
+     * @return {@code true}, solange die Maus zum Umsehen dient
+     */
+    public boolean isCursorCaptured() {
+        return cursorCaptured;
+    }
+
+    /**
+     * Liefert die seit dem letzten Aufruf gesammelte Bewegung des gefangenen Zeigers und leert sie.
+     *
+     * @return {@code {dx, dy}} in logischen Pixeln
+     */
+    public double[] consumeLookDelta() {
+        double[] delta = {lookX, lookY};
+        lookX = 0.0;
+        lookY = 0.0;
+        return delta;
+    }
+
+    private void centerPointer() {
+        logicalMouseX = logicalWidth / 2.0;
+        logicalMouseY = logicalHeight / 2.0;
+        prevLogicalMouseX = logicalMouseX;
+        prevLogicalMouseY = logicalMouseY;
     }
 
     /**

@@ -742,10 +742,14 @@ public final class GameRuntimeCoordinator implements GameHost {
             api.requestLiveReload();
         }
         if (simulationPaused) {
+            if (input != null) {
+                input.setCursorCaptured(false);
+            }
             screenManager.update(dt, input);
             return;
         }
-        stageControls.apply(session.getRuntime(), screenManager.isModalActive() || mainMenuScreen.isVisible());
+        stageControls.apply(session.getRuntime(), input, screenManager,
+                screenManager.isModalActive() || mainMenuScreen.isVisible(), mainMenuScreen.isVisible());
         session.update(dt);
         if (autoSaveScheduler != null && autoSaveScheduler.isEnabled()) {
             ScriptRuntime.Status currentStatus = session.getRuntime().getStatus();
@@ -784,11 +788,14 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         syncActionPromptOverlay();
         syncGamepadHint(input);
-        stageControls.draw(session.getRuntime(), app.getSceneGraph());
+        stageControls.draw(session.getRuntime(), app.getSceneGraph(), api.getConfig().logicalWidth(),
+                api.getConfig().logicalHeight());
         screenManager.update(dt, input);
-        stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
+        if (stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
-                api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
+                api.getConfig().logicalWidth(), api.getConfig().logicalHeight())) {
+            advanceCurrentDialogueMode();
+        }
     }
 
     private ObjectMotionController.MotionInput extractMotionInput(InputManager input) {
@@ -982,20 +989,30 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
     }
 
-    // Spielbedienung nur mit dem Gamepad: A weiter, Y Verlauf, X Auto, RB/LB Schnellspeichern/-laden,
-    // View Speichern, Start Menü. In Menüs übernimmt ScreenManager (Steuerkreuz, A, B).
+    // Spielbedienung nur mit dem Gamepad: A weiter, Y Verlauf, X Auto (auf der 3D-Buehne wie A),
+    // RB/LB Schnellspeichern/-laden, View Speichern, Start Menü. In Menüs übernimmt ScreenManager (Steuerkreuz, A, B).
     private void handleGamepadShortcuts(InputManager input) {
         if (screenManager.isModalActive()) {
             return;
         }
+        // Menuemodus der 3D-Welt: A/X waehlen (ScreenManager), sonst wirkt nur Start.
+        if (stageControls.menuMode()) {
+            if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_START)) {
+                screenManager.showScreen(mainMenuScreen);
+            }
+            return;
+        }
+        boolean stage = session.getRuntime().getStage3d().active();
+        boolean advance = input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A)
+                || stage && input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_X);
         try {
-            if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A) && !screenManager.hasActiveFocus()) {
+            if (advance && (stageControls.walking() || !screenManager.hasActiveFocus())) {
                 advanceCurrentDialogueMode();
                 screenManager.suppressGamepadConfirm();
             } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_Y)) {
                 historyLogScreen.refreshEntries();
                 screenManager.showScreen(historyLogScreen);
-            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_X)) {
+            } else if (!stage && input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_X)) {
                 advScreen.toggleAuto();
                 toastOverlay.setAutoPillActive(advScreen.isAutoActive());
             } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)) {
@@ -1023,7 +1040,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         gamepadHintScreen.setVisible(pad);
         if (pad) {
-            gamepadHintScreen.showMenuHint(screenManager.isModalActive());
+            gamepadHintScreen.showHint(screenManager.isModalActive(), stageControls.walking(),
+                    stageControls.menuMode(), session.getRuntime().getStage3d().active());
         }
     }
 

@@ -35,6 +35,10 @@ public final class ScreenManager {
     private static final double STICK_SCROLL_PIXELS_PER_SECOND = 1200.0;
 
     private boolean gamepadConfirmSuppressed;
+    private boolean stageOwnsNavigation;
+    private boolean stageMenuMode;
+    private boolean stageActive;
+    private boolean padXWasDown;
     private final GamepadNavigationRouter gamepadRouter = new GamepadNavigationRouter();
     private final Deque<String> breadcrumbStack = new ArrayDeque<>();
     private final Deque<UiNode> focusRestoreStack = new ArrayDeque<>();
@@ -498,7 +502,12 @@ public final class ScreenManager {
         }
         enforceFocusTrap();
         if (input != null) {
-            updateHoverTooltip(dt, input);
+            if (input.isCursorCaptured()) {
+                hoveredTooltipNode = null;
+                tooltipOverlayScreen.setVisible(false);
+            } else {
+                updateHoverTooltip(dt, input);
+            }
             routeInput(input);
             routeGamepadNavigation(dt, input);
         }
@@ -574,8 +583,22 @@ public final class ScreenManager {
     private void routeGamepadNavigation(double dt, InputManager input) {
         boolean confirmSuppressed = gamepadConfirmSuppressed;
         gamepadConfirmSuppressed = false;
-        scrollWithRightStick(dt, input);
+        boolean xDown = input.isGamepadButtonDown(GLFW.GLFW_GAMEPAD_BUTTON_X);
+        boolean xPressed = stageActive && xDown && !padXWasDown;
+        padXWasDown = xDown;
+        if (!stageOwnsNavigation) {
+            scrollWithRightStick(dt, input);
+        }
+        // Auch beim Laufen abfragen: gehaltene Tasten loesen spaeter keine neue Flanke aus.
         List<GamepadNavigationRouter.NavigationDirection> navEvents = gamepadRouter.poll(input, Math.max(0.0, dt));
+        if (stageOwnsNavigation) {
+            return;
+        }
+        if (xPressed) {
+            // In der 3D-Welt wirkt X wie A.
+            navEvents = new ArrayList<>(navEvents);
+            navEvents.add(GamepadNavigationRouter.NavigationDirection.CONFIRM);
+        }
         if (navEvents.isEmpty()) {
             return;
         }
@@ -633,6 +656,45 @@ public final class ScreenManager {
         }
         return getInputEligibleScreensTopDown().stream()
                 .anyMatch(s -> s.getRoot() != null && containsNode(s.getRoot(), focusedNode));
+    }
+
+    /**
+     * Wem Stick, Steuerkreuz und Pfeile gehoeren, solange eine 3D-Buehne steht.
+     *
+     * @param active   eine Buehne steht (X wirkt dann wie A)
+     * @param walking  die Figur steuert: keine Fokusbewegung, kein Bestaetigen
+     * @param menuMode Menuemodus: alle sichtbaren Knoepfe sind erreichbar
+     */
+    void setStageNavigation(boolean active, boolean walking, boolean menuMode) {
+        boolean entersWalking = walking && !stageOwnsNavigation;
+        boolean entersMenu = menuMode && !stageMenuMode;
+        boolean leavesMenu = !menuMode && stageMenuMode;
+        stageActive = active;
+        stageOwnsNavigation = walking;
+        stageMenuMode = menuMode;
+        if (entersWalking || leavesMenu) {
+            clearFocus();
+        }
+        if (entersMenu) {
+            clearFocus();
+            List<UiNode> focusables = allFocusables();
+            if (!focusables.isEmpty()) {
+                InputModality.navigationUsed();
+                focus(focusables.stream().filter(TextButton.class::isInstance).findFirst()
+                        .orElse(focusables.get(0)));
+            }
+        }
+    }
+
+    // Menuemodus: HUD und Schnellleiste zusammen, oberster Screen zuerst.
+    private List<UiNode> allFocusables() {
+        List<UiNode> focusables = new ArrayList<>();
+        for (Screen s : getInputEligibleScreensTopDown()) {
+            if (s.getRoot() != null) {
+                collectFocusables(s.getRoot(), focusables);
+            }
+        }
+        return focusables;
     }
 
     /** Verhindert, dass die A-Taste dieses Frames zusätzlich ein Widget auslöst. */
@@ -708,6 +770,21 @@ public final class ScreenManager {
             }
         }
 
+        if (input.isCursorCaptured()) {
+            // Die gefangene Maus gehoert der Buehne: kein Zeigen, Klicken oder Rollen in der Oberflaeche.
+            for (Screen s : eligible) {
+                if (s.getRoot() != null) {
+                    s.getRoot().setHoveredDeep(false);
+                }
+            }
+            for (int btn = 0; btn < InputManager.MOUSE_BUTTON_COUNT; btn++) {
+                previousButtons[btn] = input.isMouseButtonDown(btn);
+            }
+            input.consumeScrollY();
+            routeKeys(input);
+            return;
+        }
+
         float sliderBefore = sliderValue(audioHovered);
         for (Screen s : eligible) {
             if (s.getRoot() != null) {
@@ -746,7 +823,10 @@ public final class ScreenManager {
         if (Math.abs(scrollY) > 1e-6) {
             dispatchMouseScroll(lx, ly, scrollY);
         }
+        routeKeys(input);
+    }
 
+    private void routeKeys(InputManager input) {
         String typed = input.drainTypedChars();
         if (!typed.isEmpty()) {
             for (int i = 0; i < typed.length(); i++) {
@@ -870,12 +950,21 @@ public final class ScreenManager {
                 return true;
             }
         }
+        // Beim Laufen gehoeren die Pfeile der Figur, nicht dem Fokus.
+        boolean walkingArrow = stageOwnsNavigation && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN
+                || key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT);
         for (Screen s : eligible) {
             if (TOOLTIP_OVERLAY_NAME.equals(s.getName())) {
                 continue;
             }
             if (s.triggerKeyBindings(key, mods)) {
                 return true;
+            }
+            if (walkingArrow) {
+                if (s.isModal()) {
+                    break;
+                }
+                continue;
             }
             boolean widgetSuppressed = key >= 0 && key < widgetSuppressedKeys.length && widgetSuppressedKeys[key];
             float sliderBefore = sliderValue(focusedNode);
@@ -893,7 +982,7 @@ public final class ScreenManager {
         boolean isForwardFocus = key == GLFW.GLFW_KEY_DOWN
                 || key == GLFW.GLFW_KEY_RIGHT
                 || (key == GLFW.GLFW_KEY_TAB && (mods & GLFW.GLFW_MOD_SHIFT) == 0);
-        if ((isReverseFocus || isForwardFocus) && !eligible.isEmpty()) {
+        if ((isReverseFocus || isForwardFocus) && !walkingArrow && !eligible.isEmpty()) {
             Screen target = findTopFocusableScreen(eligible);
             if (target != null) {
                 SpatialFocusNavigator.Direction direction = switch (key) {
@@ -988,9 +1077,32 @@ public final class ScreenManager {
     /** D-Pad und Pfeiltasten räumlich ({@code #1833}); ohne Fokus oder Layout wie bisher zyklisch. */
     private void moveFocus(Screen screen, SpatialFocusNavigator.Direction direction) {
         List<UiNode> focusables = new ArrayList<>();
-        collectFocusables(focusScope(screen), focusables);
+        if (stageMenuMode && !isModalActive()) {
+            focusables.addAll(allFocusables());
+        } else {
+            collectFocusables(focusScope(screen), focusables);
+        }
         boolean laidOut = focusables.stream()
                 .allMatch(n -> n.getBounds().width() > 0.0f && n.getBounds().height() > 0.0f);
+        if (stageMenuMode && !isModalActive()) {
+            SpatialFocusNavigator.Direction d = direction;
+            UiNode next = laidOut && focusables.contains(focusedNode)
+                    ? SpatialFocusNavigator.of(focusables).next(focusedNode, d) : null;
+            if (next == null || next == focusedNode) {
+                // Ohne Nachbarn in der Richtung reihum, damit HUD und Schnellleiste beide erreichbar sind.
+                boolean reverse = d == SpatialFocusNavigator.Direction.UP
+                        || d == SpatialFocusNavigator.Direction.LEFT;
+                int index = focusables.indexOf(focusedNode);
+                if (focusables.isEmpty()) {
+                    return;
+                }
+                next = focusables.get(index < 0 ? 0
+                        : Math.floorMod(index + (reverse ? -1 : 1), focusables.size()));
+            }
+            clearFocus();
+            focus(next);
+            return;
+        }
         if (!laidOut || !focusables.contains(focusedNode)) {
             cycleFocus(screen, direction == SpatialFocusNavigator.Direction.UP
                     || direction == SpatialFocusNavigator.Direction.LEFT);

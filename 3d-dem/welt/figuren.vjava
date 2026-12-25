@@ -33,7 +33,7 @@ label gespraech_aeltester:
                 if !befragt_aeltester:
                     $ befragt_aeltester = true
                     $ figuren_befragt += 1
-                npc_aeltester "Schau dich mit Maus-Ziehen um, sprinte mit Shift, wechsle mit T die Kamera und öffne mit M jederzeit die 3x2-Karte!"
+                npc_aeltester "Schau dich mit der Maus um, sprinte mit Shift, wechsle mit T die Kamera und öffne mit M jederzeit die 3x2-Karte!"
                 call pruefe_entdecker_achievement
             "Danke, bis später!":
                 $ gespraech_aktiv = false
