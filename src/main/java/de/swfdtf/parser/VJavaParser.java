@@ -2814,7 +2814,10 @@ public final class VJavaParser {
 
     private String parse3DHeader(Token token, String keyword) {
         String name = stripRequiredColon(stripKeyword(token.text(), keyword, token), token);
-        if (!name.matches("[\\p{L}_][\\p{L}\\p{N}_]*")) {
+        // Ohne Regex: TeaVM kennt \\p{L} nicht (Web-Build mit object3d/room3d).
+        boolean identifier = !name.isEmpty() && !Character.isDigit(name.charAt(0))
+                && name.chars().allMatch(c -> c == '_' || Character.isLetterOrDigit(c));
+        if (!identifier) {
             throw error(token, "Expected '" + keyword + " <name>:'");
         }
         expectIndent(token);

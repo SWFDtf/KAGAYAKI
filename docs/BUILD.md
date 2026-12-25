@@ -102,7 +102,16 @@ Windows mit eigenem Zertifikat: `signtool sign /fd SHA256 /tr <Zeitstempel-URL> 
 ```
 
 Baut das Demo-Projekt `demo/project` mit TeaVM nach WebAssembly, Ergebnis in `build/web/demo-vn/`. Ein eigenes
-Projekt gibst du mit `-PwebProject=<Ordner>` an.
+Projekt gibst du mit `-PwebProject=<Ordner>` an, zum Beispiel `./gradlew webBuild -PwebProject=2d-dem`. Der
+Ausgabeordner heißt immer `demo-vn`, der Seitentitel kommt aus `project.vjava.json`. Skripte und alle `assets/`
+liegen unter `game/`; `buildAndroid` und `buildIos` nehmen sie mit (Projekt dort mit `-PmobileProject=<Ordner>`).
+
+Die Web-Laufzeit zeigt Hintergründe und Figuren mit einfachen Übergängen, Sprechblasen (`dialogueMode` `BUBBLE`),
+Projekt-Screens (HUD, `overlay_screen`, Fenster) und ein Startmenü mit Schnellspeicher und sechs Slots. 2D-Spiele
+laufen mit WASD oder Pfeiltasten und E, am Handy mit Joystick und E-Knopf, am Gamepad mit linkem Stick und A oder X.
+Während Dialog, Auswahl und Eingabe steht die Figur. Bilder gehen als PNG oder JPEG (kein WebP).
+Einschränkung: Wie am Desktop fehlen nach dem Laden `on_interact`, `attract` und `collider` bis zum nächsten
+Zonenwechsel.
 
 Die Seite muss über HTTP ausgeliefert werden, ein Öffnen als Datei reicht nicht. Lokal zum Ausprobieren:
 
@@ -135,6 +144,8 @@ Die Android- und iOS-Hüllen bauen ohne Manifest und Service Worker (eigene Modi
 
 - **Gamepad** (Standardbelegung): A = Weiter/Bestätigen, B = Zurück bzw. Overlay schließen, X = Auto,
   Y = Verlauf, LB = Laden, RB = Speichern, Start oder Select = Menü, Steuerkreuz bzw. linker Stick = Auswahl.
+  Solange eine Figur läuft, bewegen Stick und Steuerkreuz die Figur, A oder X benutzen (Interaktion).
+- **Tastatur:** Leertaste oder Enter = Weiter, ESC = Menü, dazu die `key`-Bindungen der Screens (z. B. M).
 - **Touch:** Tippen = Weiter bzw. Auswahl, Wischen nach oben = Verlauf, langes Drücken = Menü.
 - **Bildschirm:** Knöpfe sind mindestens 44 px hoch; Hoch- und Querformat bleiben ohne abgeschnittenen Inhalt
   (Sicherheitsbereiche per `env(safe-area-inset-*)`).

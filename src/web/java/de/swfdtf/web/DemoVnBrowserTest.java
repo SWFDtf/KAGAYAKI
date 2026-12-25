@@ -36,6 +36,7 @@ class DemoVnBrowserTest {
                 });
                 long start = System.nanoTime();
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 page.waitForSelector("body[data-status]");
                 double bootMillis = (System.nanoTime() - start) / 1e6;
                 int clicks = playToFirstMenu(page);

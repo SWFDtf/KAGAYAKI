@@ -1,13 +1,14 @@
 # `de.swfdtf.web` – Browser-Export (`#5435`, Source-Set `web`)
 
-Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage` und `site` haben eigene Kontextdateien.
+Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage`, `site` und `stage2d` haben eigene Kontextdateien.
 
 | Typ | Art | Zweck |
 | :--- | :--- | :--- |
 | `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM. |
 | `HostBridge` | `final class` | Vertrag `window.KagayakiHost` zur Android-/iOS-Hülle (Speicherstand, Zwischenablage, Bildrate) und Rückrufe Lebenszyklus/Speicher. |
 | `PageVisibility` | `final class` | `#5580`: `AudioContext` und Zeitgeber ruhen in verborgenen Tabs. |
-| `WebSaveCodec` | `final class` | Zeilenformat des Schnellspeicherstands (ohne Reflexion; nur einfache Variablentypen). |
+| `WebSaveCodec` / `WebStageCodec` | `final class` | Zeilenformat der Spielstände (ohne Reflexion; nur einfache Variablentypen) samt Figuren und Bewegung. |
+| `sub.…ui.ScreenManager`, `sub.…state.AchievementProfileStore` | `final class` | Web-Ersatzklassen (DOM-Screens; keine Profildatei). |
 | `render.WebGl2Renderer` / `CanvasSurface` | `final class` | WebGL 2 (VAO, UBO, Instancing, Kontextverlust); bildfüllendes Canvas in Gerätepixeln (`#5436`, `#5464`). |
 | `sub.…core.WebGl2RenderDevice` | `final class` | GPU-Fassung von `core.WebGl2RenderDevice` für den Browser (`#5436`). |
 | `DemoVnPlatformBrowserTest` | Test | `#5580` und Speicherstand in der demo-vn. |
@@ -29,6 +30,8 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage` und `site` haben eig
 RB/LB Speichern/Laden, Start Menü) und Touch (Tippen weiter, Wisch hoch Verlauf, lang drücken Menü).
 `window.kagayakiBack()` für die Android-Zurück-Taste: `true` = Overlay geschlossen, `false` = App darf beenden.
 
-Grenzen: keine Bilder und Sprites auf der Bühne der demo-vn (nur Farbverlauf je Szene); Gson-`fromJson` der Engine-Klassen läuft im Browser
-nicht (dafür `keep.JsonBinder`). Ändert sich eine ersetzte Kernklasse, muss die Ersatzklasse folgen
-(`webBuild` meldet fehlende Methoden).
+Grenzen: Screens kennen frame, vbox, hbox, grid, fixed, text, textbutton, bar, slider und checkbox (kein `timer`,
+keine Bilder-Widgets); Spielstände enthalten wie am Desktop weder `on_interact` noch `attract` oder `collider`, weil
+der Motion-Snapshot der Engine sie nicht führt; Gson-`fromJson` der Engine-Klassen läuft im Browser nicht (dafür
+`keep.JsonBinder`). Ändert sich eine ersetzte Kernklasse, muss die Ersatzklasse folgen (`webBuild` meldet fehlende
+Methoden).

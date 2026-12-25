@@ -44,6 +44,15 @@ public final class BrowserHarness {
                 + "  connect.call(this, gain); return target; };");
     }
 
+    /**
+     * Wählt im Startmenü eines Spiels „Neues Spiel“.
+     *
+     * @param page Seite mit geladenem Spiel
+     */
+    public static void newGame(Page page) {
+        page.click("[data-overlay=start] button:has-text('Neues Spiel')");
+    }
+
     private static void run(String engine, BrowserType type, BiConsumer<String, Page> check) {
         try (Browser browser = type.launch()) {
             Page page = browser.newPage();

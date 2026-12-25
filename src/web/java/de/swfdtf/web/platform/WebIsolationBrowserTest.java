@@ -28,6 +28,7 @@ class WebIsolationBrowserTest {
         try (WebPreviewServer server = WebPreviewServer.start(site, 0)) {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.navigate("http://127.0.0.1:" + server.port() + "/index.html");
+                BrowserHarness.newGame(page);
                 page.waitForSelector("body[data-status]");
                 boolean isolated = Boolean.TRUE.equals(page.evaluate("() => self.crossOriginIsolated === true"));
                 String sharedBuffer = String.valueOf(page.evaluate("() => typeof SharedArrayBuffer"));
