@@ -142,6 +142,9 @@ public final class SaveValueCodec {
     private static final Map<Class<?>, WeakReference<ProjectTypes>> PROJECT_TYPES =
             Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Fuer Werkzeuge im laufenden Spiel, die ohne Projekt-Klassenlader laden (Slot-Uebersichten, QA). */
+    private static volatile WeakReference<ProjectTypes> latestProjectTypes = new WeakReference<>(null);
+
     /** Klassenlader, der beim Laden zusaetzlich die Projektklassen aufloesen darf. */
     private static final class ProjectLoader extends ClassLoader {
         private final ProjectTypes types;
@@ -160,6 +163,7 @@ public final class SaveValueCodec {
      */
     public static void registerProjectType(Class<?> type, ProjectTypes types) {
         PROJECT_TYPES.put(type, new WeakReference<>(types));
+        latestProjectTypes = new WeakReference<>(types);
     }
 
     /**
@@ -233,6 +237,10 @@ public final class SaveValueCodec {
     private static ProjectTypes requireProjectTypes(ClassLoader loader, String name) {
         if (loader instanceof ProjectLoader project) {
             return project.types;
+        }
+        ProjectTypes latest = latestProjectTypes.get();
+        if (latest != null) {
+            return latest;
         }
         throw new SecurityException("Project class outside of a project session: '" + name + "'");
     }

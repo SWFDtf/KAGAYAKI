@@ -160,6 +160,13 @@ final class ReflectiveGameClass implements GameClass {
     }
 
     @Override
+    public boolean hasEmptyConstructor() {
+        return !type.isInterface() && !type.isEnum() && !type.isRecord() && !Modifier.isAbstract(type.getModifiers())
+                && java.util.Arrays.stream(type.getDeclaredConstructors()).anyMatch(c -> c.getParameterCount() == 0
+                        || c.isVarArgs() && c.getParameterCount() == 1);
+    }
+
+    @Override
     public Object create(List<Object> args, Game game) {
         require(!type.isInterface() && !type.isEnum() && !Modifier.isAbstract(type.getModifiers()),
                 "kann nicht erzeugt werden");
@@ -344,19 +351,24 @@ final class ReflectiveGameClass implements GameClass {
 
     @Override
     public void apply(Object target, Map<String, Object> state) {
-        state.forEach((name, value) -> {
-            Field field = fields.get(name);
+        IllegalStateException failure = null;
+        for (Map.Entry<String, Object> entry : state.entrySet()) {
+            Field field = fields.get(entry.getKey());
             if (field == null) {
-                return;
+                continue;
             }
             try {
-                assign(target, field, value);
+                assign(target, field, entry.getValue());
             } catch (IllegalAccessException | IllegalArgumentException | UnsupportedOperationException
                      | ClassCastException e) {
-                throw new IllegalStateException("Gespeicherter Wert passt nicht zu " + type.getName() + "." + name
-                        + ": " + e.getMessage(), e);
+                // Ein geaenderter Feldtyp darf die uebrigen Werte nicht mitreissen.
+                failure = new IllegalStateException("Gespeicherter Wert passt nicht zu " + type.getName() + "."
+                        + entry.getKey() + ": " + e.getMessage(), e);
             }
-        });
+        }
+        if (failure != null) {
+            throw failure;
+        }
     }
 
     @SuppressWarnings("unchecked")

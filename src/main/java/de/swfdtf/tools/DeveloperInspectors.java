@@ -418,6 +418,7 @@ public class DeveloperInspectors extends Screen {
 
         String prevLabel = oldRuntime.getCurrentLabel();
         int prevIndex = oldRuntime.getStatementIndex();
+        oldRuntime.prepareSave();
         Map<String, Object> savedVariables = currentSession.getStateStore().snapshotMap();
         SaveSlotData.SavedScriptPosition savedPosition = oldRuntime.toSavedPosition();
         List<HistoryLog.HistoryEntry> savedHistory = currentSession.getHistoryLog().snapshot();
@@ -436,6 +437,7 @@ public class DeveloperInspectors extends Screen {
             engineApi.setProjectDescriptor(reloadedAst.descriptor());
         }
 
+        de.swfdtf.parser.GameCode gameCode = oldRuntime.compileGameCodeFor(reloadedAst);
         ScriptSession reloadedSession;
         try {
             reloadedSession = new ScriptSession(reloadedAst, engineApi, sceneController, savesDir);
@@ -444,6 +446,9 @@ public class DeveloperInspectors extends Screen {
         }
 
         ScriptRuntime newRuntime = reloadedSession.getRuntime();
+        if (gameCode != null) {
+            newRuntime.setGameCode(gameCode);
+        }
         newRuntime.compile();
 
         reloadedSession.getStateStore().restoreMap(savedVariables);

@@ -10,6 +10,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -25,6 +26,8 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
     private final boolean fullAccess;
     private final String fingerprint;
     private final Map<Object, Boolean> copying = new IdentityHashMap<>();
+    private final Map<Object, Object> comparing = new IdentityHashMap<>();
+    private Consumer<RuntimeException> problems = e -> { };
 
     private GameCode(Collection<GameClass> classes, Map<String, String> sources, List<String> imports,
                      boolean fullAccess, String fingerprint) {
@@ -97,6 +100,21 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
             }
         }
         return new GameCode(classes, sources, imports, fullAccess, fingerprint);
+    }
+
+    /**
+     * Aus vorkompilierten Klassendateien ({@link GameCodeCompiler#compileToBytecode}), ohne {@code javac}. Ohne
+     * Freischaltung wird jede vorher gegen die Sperrliste geprueft.
+     *
+     * @param bytecode   Klassendateien
+     * @param imports    Namen aus {@code @Java import}
+     * @param fullAccess ob das Projekt freigeschaltet ist
+     * @param parent     Klassenlader der Engine
+     * @return Projektklassen
+     * @throws VJavaCompileException bei verbotenen oder unladbaren Klassen
+     */
+    public static GameCode load(GameBytecode bytecode, List<String> imports, boolean fullAccess, ClassLoader parent) {
+        return load(bytecode, imports, fullAccess, parent, "");
     }
 
     /**
@@ -186,9 +204,14 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
         return required(typeName).member(null, constant, (Game) null);
     }
 
+    /** Wohin Fehler beim Kopieren gemeldet werden. */
+    void onProblem(Consumer<RuntimeException> listener) {
+        problems = listener;
+    }
+
     @Override
     public Object copy(Object value) {
-        // Gegenseitige Verweise: beim zweiten Besuch bleibt das Original stehen.
+        // Gegenseitige Verweise lassen sich nicht speichern; beim zweiten Besuch bleibt das Original stehen.
         if (copying.put(value, Boolean.TRUE) != null) {
             return value;
         }
@@ -197,6 +220,11 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
             Map<String, Object> state = new LinkedHashMap<>(type.state(value, true));
             state.replaceAll((name, field) -> RevertableMap.cloneValue(field));
             return type.restore(state);
+        } catch (RuntimeException e) {
+            problems.accept(new IllegalStateException(value.getClass().getName()
+                    + " laesst sich fuer das Zurueckrollen nicht kopieren (ein Konstruktor ohne Parameter hilft): "
+                    + e.getMessage(), e));
+            return value;
         } finally {
             copying.remove(value);
         }
@@ -204,8 +232,20 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
 
     @Override
     public boolean sameState(Object a, Object b) {
-        return a.getClass() == b.getClass() && (a instanceof Enum<?> ? a == b
-                : RevertableMap.deepEquals(saveState(a), saveState(b)));
+        if (a == b || a.getClass() != b.getClass() || a instanceof Enum<?>) {
+            return a == b;
+        }
+        if (comparing.containsKey(a)) {
+            return comparing.get(a) == b;
+        }
+        comparing.put(a, b);
+        try {
+            return RevertableMap.deepEquals(saveState(a), saveState(b));
+        } catch (RuntimeException e) {
+            return false;
+        } finally {
+            comparing.remove(a);
+        }
     }
 
     private GameClass required(String typeName) {

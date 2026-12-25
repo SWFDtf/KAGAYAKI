@@ -1372,6 +1372,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         try {
             // Innerhalb des try: ein Tippfehler meldet Datei:Zeile, die alte Sitzung laeuft weiter.
             VJavaAst.ProjectAst rescanned = ProjectScanner.scan(projectRoot);
+            // Vor der neuen Sitzung: sie meldet ihre Dienste schon im Konstruktor an.
+            de.swfdtf.parser.GameCode gameCode = session.getRuntime().compileGameCodeFor(rescanned);
             ScriptSession reloaded = new ScriptSession(
                     rescanned,
                     api,
@@ -1380,6 +1382,9 @@ public final class GameRuntimeCoordinator implements GameHost {
                     glEnabled,
                     projectRoot.resolve("saves")
             );
+            if (gameCode != null) {
+                reloaded.getRuntime().setGameCode(gameCode);
+            }
             reloaded.getRuntime().compile();
             reloaded.getStateStore().restoreMap(vars);
             reloaded.getRuntime().setAudioBridge(audioEngine.createScriptAudioBridge());

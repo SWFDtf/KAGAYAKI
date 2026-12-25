@@ -62,6 +62,14 @@ public interface GameClass {
     Class<?> type();
 
     /**
+     * Ob sich das eine Objekt der Klasse ohne Argumente erzeugen laesst; nur dann haben seine {@code @Save}-Felder
+     * einen Platz im Spielstand.
+     *
+     * @return ob ohne Argumente erzeugbar
+     */
+    boolean hasEmptyConstructor();
+
+    /**
      * Neues Objekt.
      *
      * @param args Argumente

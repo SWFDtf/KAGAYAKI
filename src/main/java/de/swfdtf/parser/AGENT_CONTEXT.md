@@ -200,6 +200,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 
 ```java
 public static GameCode of(Collection<GameClass> classes, Map<String, String> sources, List<String> imports, boolean fullAccess)
+public static GameCode load(GameBytecode bytecode, List<String> imports, boolean fullAccess, ClassLoader parent)
 public static GameCode fromClasses(Collection<Class<?>> types, Map<String, String> sources, List<String> imports, boolean fullAccess)
 public String typeName(Class<?> type)
 public Map<String, Object> saveState(Object value)
@@ -232,6 +233,7 @@ String binaryName()
 Class<?> type()
 Object create(List<Object> args, Game game)
 boolean isStatic(String method)
+boolean hasEmptyConstructor()
 Object call(Object target, String method, List<Object> args, Game game)
 Object member(Object target, String member, Game game)
 List<Hook> hooks()
@@ -459,7 +461,7 @@ public final class ConditionEvaluator {
 ### `ScriptRuntime`
 
 Eigene Java-Klassen: `record Drawer(String name, Consumer<GameCanvas> draw)`, `void setGameCode(GameCode code)`,
-`void ensureGameCode()`, `ClassLoader saveClassLoader(ClassLoader parent)`, `void prepareSave()`,
+`void ensureGameCode()`, `GameCode compileGameCodeFor(VJavaAst.ProjectAst project)`, `ClassLoader saveClassLoader(ClassLoader parent)`, `void prepareSave()`,
 `void setGameErrorListener(Consumer<String> listener)`, `boolean hasGameCode()`, `List<Drawer> gameDrawers()`,
 `void clickObject(String id)`, `Object textValue(String key)`, `void runExpression(String expression)`.
 ```java

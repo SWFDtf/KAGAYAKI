@@ -755,6 +755,18 @@ public final class ScriptRuntime {
         }
     }
 
+    /**
+     * Uebersetzt die Klassen eines neuen Projektstands, ohne etwas zu aendern; fuer das Neuladen, damit ein Fehler
+     * die laufende Sitzung nicht beruehrt.
+     *
+     * @param project neuer Stand
+     * @return Klassen fuer {@link #setGameCode} oder {@code null} ohne {@code @Java import}
+     * @throws VJavaCompileException bei Fehlern in den Dateien
+     */
+    public GameCode compileGameCodeFor(VJavaAst.ProjectAst project) {
+        return project.javaImports().isEmpty() ? null : compileGameCode(project, gameHost.code());
+    }
+
     private GameCode compileGameCode(VJavaAst.ProjectAst project, GameCode previous) {
         boolean fullAccess = project.descriptor() != null && project.descriptor().isJavaFullAccess();
         if (!fullAccess && project.projectRoot() != null
@@ -892,7 +904,7 @@ public final class ScriptRuntime {
     /** {@code $ x = await ...}: haelt das Skript an, bis das {@code Await} erfuellt ist. */
     private boolean executeAwait(VJavaAst.Statement stmt, String expression) {
         GameHost.Pending pending = gameHost.pending();
-        Object value = pending != null && pending.statement() == stmt ? pending.await() : eval(expression);
+        Object value = pending != null && pending.statement().equals(stmt) ? pending.await() : eval(expression);
         if (value instanceof de.swfdtf.game.Await<?> await) {
             if (!await.isDone()) {
                 gameHost.setPending(new GameHost.Pending(await, stmt));
@@ -965,6 +977,7 @@ public final class ScriptRuntime {
             this.compiledBlocks = javaBlockCompiler.compile(updatedProject);
         }
 
+        boolean javaChanged = nextJava != gameHost.code();
         this.projectAst = updatedProject;
         gameHost.setCode(nextJava);
         interpreter3d.define(updatedProject);
@@ -988,6 +1001,10 @@ public final class ScriptRuntime {
                 refreshActiveDialogueLive(say);
                 dialogueRefreshed = true;
             }
+        }
+
+        if (javaChanged) {
+            resumeAwait();
         }
 
         return new HotSwapResult(
@@ -1571,6 +1588,7 @@ public final class ScriptRuntime {
      * @return serializable script position snapshot
      */
     public SaveSlotData.SavedScriptPosition toSavedPosition() {
+        gameHost.flush();
         List<SaveSlotData.SavedStackFrame> savedFrames = new ArrayList<>(callStack.size());
         for (int i = 0; i < callStack.size(); i++) {
             StackFrame frame = callStack.get(i);

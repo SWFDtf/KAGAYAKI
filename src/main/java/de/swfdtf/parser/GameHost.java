@@ -102,12 +102,15 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
         if (code != null) {
             flush();
             retired.add(code);
+            // Offene await, Aufgaben und Rueckrufe gehoeren zum alten Code.
+            clearControl();
         }
         code = next;
         singletons.clear();
         reported.clear();
         ConditionEvaluator.bind(state, next != null ? this : null);
         if (next != null) {
+            next.onProblem(this::report);
             if (next.fullAccess()) {
                 engine.logWarn("Dieses Projekt hat vollen Java-Zugriff (project.vjava.json \"java\": fullAccess): "
                         + "seine .java-Dateien duerfen Dateien, Netz und Programme benutzen.");
@@ -147,7 +150,8 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
         }
         Map<String, Object> saved = new LinkedHashMap<>();
         for (GameClass type : code.classes()) {
-            if (type.hasSaveFields()) {
+            // Ohne parameterlosen Konstruktor gibt es kein festes Objekt, also auch keine eigenen Werte.
+            if (type.hasSaveFields() && (singletons.containsKey(type) || type.hasEmptyConstructor())) {
                 try {
                     Object instance = singleton(type);
                     saved.put(type.binaryName(), type.state(instance, false));
@@ -183,19 +187,27 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
         if (!(state.get(SAVE_KEY) instanceof String json)) {
             return;
         }
+        Object decoded;
         try {
-            if (GameSaveCodec.decode(code, json) instanceof Map<?, ?> saved) {
-                for (Map.Entry<?, ?> entry : saved.entrySet()) {
-                    GameClass type = code.byName(String.valueOf(entry.getKey()));
-                    if (type != null && entry.getValue() instanceof Map<?, ?> fields) {
-                        Map<String, Object> values = new LinkedHashMap<>();
-                        fields.forEach((k, v) -> values.put(String.valueOf(k), v));
-                        type.apply(singleton(type), values);
-                    }
-                }
-            }
+            decoded = GameSaveCodec.decode(code, json);
         } catch (RuntimeException e) {
             report(e);
+            return;
+        }
+        if (decoded instanceof Map<?, ?> saved) {
+            for (Map.Entry<?, ?> entry : saved.entrySet()) {
+                GameClass type = code.byName(String.valueOf(entry.getKey()));
+                if (type == null || !(entry.getValue() instanceof Map<?, ?> fields)) {
+                    continue;
+                }
+                Map<String, Object> values = new LinkedHashMap<>();
+                fields.forEach((k, v) -> values.put(String.valueOf(k), v));
+                try {
+                    type.apply(singleton(type), values);
+                } catch (RuntimeException e) {
+                    report(e);
+                }
+            }
         }
     }
 
