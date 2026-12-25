@@ -67,6 +67,7 @@ class ArchitectureGuardTest {
                     "de.swfdtf.core", "de.swfdtf.graphics", "de.swfdtf.graphics.stage3d"
             )),
             Map.entry("de.swfdtf.math", Set.of()),
+            Map.entry("de.swfdtf.game", Set.of()),
             Map.entry("de.swfdtf.git", Set.of()),
             Map.entry("de.swfdtf.core", Set.of("de.swfdtf.math", "de.swfdtf.graphics", "de.swfdtf.core.api")),
             Map.entry("de.swfdtf.core.api", Set.of()),
