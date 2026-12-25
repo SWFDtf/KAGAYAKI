@@ -147,12 +147,12 @@ public final class VJavaParser {
             "input", "selectbox", "checkbox", "toggleswitch", "tabpanel", "tab",
             "hotspot", "hotbar", "imagemap", "draggroup", "drag",
             "key", "timer", "custom", "add", "null", "button", "side", "mousearea",
-            "use", "on", "if", "elif", "else", "for"
+            "use", "on", "draw", "if", "elif", "else", "for"
     );
 
     private static final Set<String> SCREEN_POSITIONAL_WIDGETS = Set.of(
             "text", "textbutton", "label", "key", "timer", "custom",
-            "add", "use", "hotspot", "hotbar", "side", "tab"
+            "add", "use", "hotspot", "hotbar", "side", "tab", "draw"
     );
 
     private static final int MAX_BLOCK_DEPTH = 64;

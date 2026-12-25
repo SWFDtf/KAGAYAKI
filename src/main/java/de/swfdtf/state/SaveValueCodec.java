@@ -143,7 +143,8 @@ public final class SaveValueCodec {
             Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Fuer Werkzeuge im laufenden Spiel, die ohne Projekt-Klassenlader laden (Slot-Uebersichten, QA). */
-    private static volatile WeakReference<ProjectTypes> latestProjectTypes = new WeakReference<>(null);
+    // Nicht new WeakReference<>(null): das bricht im Web-Build (TeaVM) beim Klassenstart ab.
+    private static volatile WeakReference<ProjectTypes> latestProjectTypes;
 
     /** Klassenlader, der beim Laden zusaetzlich die Projektklassen aufloesen darf. */
     private static final class ProjectLoader extends ClassLoader {
@@ -238,7 +239,8 @@ public final class SaveValueCodec {
         if (loader instanceof ProjectLoader project) {
             return project.types;
         }
-        ProjectTypes latest = latestProjectTypes.get();
+        WeakReference<ProjectTypes> recent = latestProjectTypes;
+        ProjectTypes latest = recent != null ? recent.get() : null;
         if (latest != null) {
             return latest;
         }

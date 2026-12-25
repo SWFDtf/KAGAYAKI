@@ -974,6 +974,52 @@ tasks.register('transformJava', JavaExec) {
     }
 }
 
+// ./gradlew setupIde -PkagayakiProject=<Ordner>: build.gradle/settings.gradle fuer die IDE, ueberschreibt nichts.
+tasks.register('setupIde', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes build.gradle and settings.gradle into -PkagayakiProject for IDE support (never overwrites).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.IdeSetup'
+    def projectPath = project.findProperty('kagayakiProject')?.toString()
+    doFirst {
+        if (!projectPath) {
+            throw new GradleException('setupIde requires -PkagayakiProject=<dir>')
+        }
+        args = [file(projectPath).absolutePath]
+    }
+}
+
+// ./gradlew testGame -PkagayakiProject=<Ordner>: Tests aus <Ordner>/test/ mit de.swfdtf.game.FakeGame. Nur
+// Abhaengigkeiten, die die Engine-Tests ohnehin haben.
+def testedGame = project.findProperty('kagayakiProject')?.toString()
+sourceSets {
+    gameTest {
+        java {
+            srcDirs = testedGame ? [file(testedGame)] : []
+            exclude 'lib/**', 'build/**', 'out/**', 'dist/**', 'saves/**', '.*/**'
+        }
+        resources.srcDirs = []
+        compileClasspath = sourceSets.main.output + configurations.testRuntimeClasspath
+        if (testedGame) {
+            compileClasspath += fileTree(file("$testedGame/lib")) { include '*.jar' }
+        }
+        runtimeClasspath = output + compileClasspath
+    }
+}
+tasks.register('testGame', Test) {
+    group = 'kagayaki'
+    description = 'Runs the JUnit tests in <-PkagayakiProject>/test against its .java classes.'
+    testClassesDirs = sourceSets.gameTest.output.classesDirs
+    classpath = sourceSets.gameTest.runtimeClasspath
+    useJUnitPlatform()
+    jacoco { enabled = false }
+    doFirst {
+        if (!testedGame) {
+            throw new GradleException('testGame requires -PkagayakiProject=<dir>')
+        }
+    }
+}
+
 // ./gradlew exportGame -PkagayakiProject=<Ordner> [-Pexport=jar] [-Pobfuscate] [-PencryptStrings] [-PoutputDir=<Ordner>]
 tasks.register('exportGame', JavaExec) {
     group = 'kagayaki'

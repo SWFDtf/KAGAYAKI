@@ -820,6 +820,60 @@ public final class ScriptRuntime {
     }
 
     /**
+     * Laesst alle Zeichner dieses Namens auf eine Flaeche zeichnen.
+     *
+     * @param name   Name aus {@code @Draw}; leer = ueber dem Spiel
+     * @param canvas Flaeche
+     */
+    public void drawGame(String name, de.swfdtf.game.GameCanvas canvas) {
+        for (Drawer drawer : gameDrawers()) {
+            if (drawer.name().equals(name)) {
+                drawer.draw().accept(canvas);
+            }
+        }
+    }
+
+    /**
+     * Klick auf die 2D-Buehne: das oberste sichtbare Sprite an der Stelle, dessen Tag ein {@code @OnClick} hat.
+     *
+     * @param x logische Koordinate
+     * @param y logische Koordinate
+     * @param width  logische Breite der Buehne
+     * @param height logische Hoehe der Buehne
+     * @return ob ein Objekt getroffen wurde
+     */
+    public boolean clickSprite(float x, float y, float width, float height) {
+        Set<String> ids = gameHost.clickIds();
+        if (ids.isEmpty()) {
+            return false;
+        }
+        var layers = sceneController.getSceneGraph().getLayersSorted();
+        for (int l = layers.size() - 1; l >= 0; l--) {
+            var nodes = layers.get(l).getSortedNodes();
+            for (int n = nodes.size() - 1; n >= 0; n--) {
+                if (nodes.get(n) instanceof de.swfdtf.graphics.SpriteNode sprite && sprite.isVisible()
+                        && ids.contains(sprite.getImageTag()) && hits(sprite, x, y, width, height)) {
+                    clickObject(sprite.getImageTag());
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hits(de.swfdtf.graphics.SpriteNode sprite, float x, float y, float width, float height) {
+        var transform = sprite.getTransform();
+        var bounds = transform.resolveBounds(sprite.getWidth(), sprite.getHeight(), width, height);
+        // Den Klick um den Anker zurueckdrehen statt das Rechteck zu drehen.
+        double pivotX = bounds.x() + bounds.width() * transform.getXanchor();
+        double pivotY = bounds.y() + bounds.height() * transform.getYanchor();
+        double angle = -Math.toRadians(transform.getRotate());
+        double localX = pivotX + (x - pivotX) * Math.cos(angle) - (y - pivotY) * Math.sin(angle);
+        double localY = pivotY + (x - pivotX) * Math.sin(angle) + (y - pivotY) * Math.cos(angle);
+        return transform.getAlpha() > 0 && bounds.contains((float) localX, (float) localY);
+    }
+
+    /**
      * Ein Objekt wurde angeklickt oder benutzt ({@code @OnClick}).
      *
      * @param id Objekt-Id

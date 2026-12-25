@@ -12,7 +12,7 @@ module.exports = grammar({
   rules: {
     source_file: $ => repeat($._item),
 
-    _item: $ => choice($.module_decl, $.import_decl, $.from_import_decl, $.export_decl, $.fn_decl, $.record_decl, $.enum_decl, $.let_stmt, $.assign_stmt, $.define_decl, $.label_decl, $.menu_stmt, $.if_stmt, $.while_stmt, $.jump_stmt, $.call_stmt, $.return_stmt, $.say_stmt, $.java_block_stmt, $.match_arm, $.enum_variant, $.command_stmt),
+    _item: $ => choice($.module_decl, $.import_decl, $.java_import_decl, $.from_import_decl, $.export_decl, $.fn_decl, $.record_decl, $.enum_decl, $.let_stmt, $.assign_stmt, $.define_decl, $.label_decl, $.menu_stmt, $.if_stmt, $.while_stmt, $.jump_stmt, $.call_stmt, $.return_stmt, $.say_stmt, $.java_block_stmt, $.match_arm, $.enum_variant, $.command_stmt),
 
     block: $ => seq($._indent, repeat($._item), $._dedent),
 
@@ -29,6 +29,8 @@ module.exports = grammar({
     import_item: $ => seq($.name, optional(seq('as', field('alias', $.name)))),
 
     export_decl: $ => seq('export', $.name, repeat(seq(',', $.name))),
+
+    java_import_decl: $ => seq('@', $.ident, 'import', '{', optional(seq($.path, repeat(seq(',', $.path)))), '}'),
 
     fn_decl: $ => seq(optional(choice('pub', 'export')), optional('async'), 'def', $.name, optional($.type_param_list), $.param_list, optional($.ret_type), optional(seq('=', $._expr)), optional(seq(':', optional($.block)))),
 

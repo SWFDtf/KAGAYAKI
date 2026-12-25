@@ -65,6 +65,7 @@ import static de.swfdtf.parser.VJavaSyntaxKind.INT_NUMBER;
 import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_BLOCK;
 import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_BLOCK_STMT;
 import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_DESCRIPTION;
+import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_IMPORT_DECL;
 import static de.swfdtf.parser.VJavaSyntaxKind.JUMP_KW;
 import static de.swfdtf.parser.VJavaSyntaxKind.JUMP_STMT;
 import static de.swfdtf.parser.VJavaSyntaxKind.KEYWORD;
@@ -795,7 +796,7 @@ public final class VJavaCstParser {
                 while (peek() != null) {
                     bump();
                 }
-                return new Header(IMPORT_DECL, false);
+                return new Header(JAVA_IMPORT_DECL, false);
             }
             switch (f) {
                 case MODULE_KW -> {

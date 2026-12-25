@@ -11,6 +11,9 @@
       "include": "#java_block"
     },
     {
+      "include": "#java_import"
+    },
+    {
       "include": "#color"
     },
     {
@@ -169,6 +172,17 @@
     "operator": {
       "name": "keyword.operator.vjava",
       "match": "!=|&&|->|::|<=|==|=>|>=|\\|\\||!|\\$|%|&|\\(|\\)|\\*|\\+|,|-|\\.|/|:|;|<|=|>|\\?|@|\\[|\\]|\\^|\\{|\\||\\}|~"
+    },
+    "java_import": {
+      "match": "^\\s*(@Java)\\s+(import)\\b",
+      "captures": {
+        "1": {
+          "name": "storage.type.annotation.vjava"
+        },
+        "2": {
+          "name": "keyword.control.import.vjava"
+        }
+      }
     },
     "glsl_marked_text_block": {
       "name": "meta.embedded.glsl.vjava",

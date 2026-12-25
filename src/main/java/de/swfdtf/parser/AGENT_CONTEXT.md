@@ -24,6 +24,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `GameDrawList` | `final class` | `GameCanvas`, die ein Bild als Befehlsliste (`GameDrawList.Command`: `Rect`, `Line`, `Image`, `Text`) festhält und genommene Eingaben mitschreibt (`GameDrawList.Input`, `usedActions`, `consumesClick`); Desktop und Web. `ScriptRuntime.drawGame(name, canvas)` füllt sie, `ScriptRuntime.clickSprite` ist der Treffertest für 2D-`@OnClick`. |
 | `GameCode` | `final class` | Projektklassen aus `.java`-Dateien; Ladepunkt fuer vorkompilierte Klassen (`ScriptRuntime.setGameCode`). |
 | `GameCodeCompiler` | `final class` | Uebersetzt die `.java`-Dateien mit `javac` (nur Desktop; `web/sub` ersetzt die Klasse). |
 | `GameBytecode` | `record` | Uebersetzte Klassendateien mit Quellpfaden. |

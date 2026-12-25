@@ -14,8 +14,10 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -35,6 +37,8 @@ public final class ScreenManager {
     private static final double STICK_SCROLL_PIXELS_PER_SECOND = 1200.0;
 
     private boolean gamepadConfirmSuppressed;
+    private Set<Integer> consumedKeys = Set.of();
+    private Set<String> consumedActions = Set.of();
     private boolean stageOwnsNavigation;
     private boolean stageMenuMode;
     private boolean stageActive;
@@ -606,6 +610,9 @@ public final class ScreenManager {
         List<Screen> eligible = getInputEligibleScreensTopDown();
         Screen focusTarget = findTopFocusableScreen(eligible);
         for (GamepadNavigationRouter.NavigationDirection dir : navEvents) {
+            if (consumedActions.contains(dir.name().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
             if (focusedNode instanceof GamepadNavigationCapture capture && capture.navigate(dir)) {
                 continue;
             }
@@ -695,6 +702,12 @@ public final class ScreenManager {
             }
         }
         return focusables;
+    }
+
+    // Eingaben, die ein @Draw-Zeichner genommen hat: sie erreichen weder Belegungen noch Widgets noch den Fokus.
+    void consume(Set<Integer> keys, Set<String> actions) {
+        consumedKeys = keys;
+        consumedActions = actions;
     }
 
     /** Verhindert, dass die A-Taste dieses Frames zusätzlich ein Widget auslöst. */
@@ -839,7 +852,7 @@ public final class ScreenManager {
             boolean down = input.isKeyDown(key);
             boolean justPressed = down && !previousTrackedKeys[key];
             previousTrackedKeys[key] = down;
-            if (justPressed && key != reservedKey) {
+            if (justPressed && key != reservedKey && !consumedKeys.contains(key)) {
                 dispatchKeyPressed(key, mods);
             }
         }

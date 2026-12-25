@@ -1315,7 +1315,16 @@ public final class VJavaGrammarCodegen {
         operator.put("match", String.join("|", escapedOps));
         repository.put("operator", operator);
 
-        for (String key : List.of("java_block", "color", "comment", "string", "declaration", "keyword", "constant",
+        Map<String, Object> javaImport = new LinkedHashMap<>();
+        javaImport.put("match", "^\\s*(@Java)\\s+(import)\\b");
+        Map<String, Object> javaImportCaptures = new LinkedHashMap<>();
+        javaImportCaptures.put("1", Map.of("name", "storage.type.annotation.vjava"));
+        javaImportCaptures.put("2", Map.of("name", "keyword.control.import.vjava"));
+        javaImport.put("captures", javaImportCaptures);
+        repository.put("java_import", javaImport);
+
+        for (String key : List.of("java_block", "java_import", "color", "comment", "string", "declaration",
+                "keyword", "constant",
                 "number", "operator")) {
             patterns.add(Map.of("include", "#" + key));
         }

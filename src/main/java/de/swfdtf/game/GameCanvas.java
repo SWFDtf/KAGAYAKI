@@ -1,6 +1,9 @@
 package de.swfdtf.game;
 
-/** Zeichenflaeche in logischen Spielkoordinaten (Ursprung oben links) mit den Eingaben des Bildes. */
+/**
+ * Zeichenflaeche in logischen Spielkoordinaten (Ursprung oben links) mit den Eingaben des Bildes. Welche Eingaben
+ * der Zeichner damit fuer sich behaelt, steht bei {@link Draw}.
+ */
 public interface GameCanvas {
 
     /**
