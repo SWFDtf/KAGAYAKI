@@ -27,8 +27,9 @@ import java.util.TreeSet;
  *
  * <p>Neue Namen hängen nur vom alten Namen ab (Hash), bleiben also über Builds gleich. Namen behalten:
  * Blocktypen ({@code VJavaUserTypes}, sie stehen in Spielständen), {@code @Keep}, {@code @VJava}-Methoden,
- * {@code @Save}-Felder, Namen von Klassen mit Annotationen aus {@code de.swfdtf.game} samt Unterklassen, Enum- und Record-Zugriffe sowie alles, was eine Methode
- * außerhalb der Menge überschreibt. Methoden- und Feldnamen werden global je Name behandelt.</p>
+ * {@code @Save}-Felder, Namen von Klassen mit Annotationen aus {@code de.swfdtf.game} samt Unterklassen,
+ * Enum- und Record-Zugriffe sowie alles, was eine Methode außerhalb der Menge überschreibt. Methoden- und
+ * Feldnamen werden global je Name behandelt.</p>
  */
 public final class ClassObfuscator {
 
