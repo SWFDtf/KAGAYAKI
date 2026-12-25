@@ -310,7 +310,7 @@ class BuiltInScreensTest {
         assertTrue(about.getProjectVersionValue().getText().contains("2.1.0"));
         assertTrue(about.getEngineVersionValue().getText().contains(EngineAPI.ENGINE_VERSION));
         assertTrue(about.getBackendValue().getText().contains(EngineAPI.RENDER_BACKEND_NAME));
-        assertTrue(about.getRenderModeValue().getText().contains("MODE_2D"));
+        assertTrue(about.getRenderModeValue().getText().equals("Graphics: 2D"));
 
         assertFalse(controls.getVisibleBindings().isEmpty());
         controls.setCategory(ControlsScreen.Category.KEYBOARD);

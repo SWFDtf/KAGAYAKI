@@ -450,8 +450,9 @@ public void reset()
 ### `EngineAPI`
 ```java
 public final class EngineAPI
-public static final String ENGINE_VERSION = "KAGAYAKI 1.0.0"
+public static final String ENGINE_VERSION   // "KAGAYAKI " + EngineVersion.VERSION
 public static final String RENDER_BACKEND_NAME = "LWJGL 3 / OpenGL 3.3 Core"
+public static final String RENDER_BACKEND_PROPERTY = "render.backend"   // setzen Android-/iOS-Host
 
 public EngineAPI(EngineConfig config)
 public EngineAPI(EngineConfig config, ProjectDescriptor projectDescriptor, EngineLogger logger, GameClock clock, InputManager input)
@@ -539,9 +540,10 @@ public final class EngineApplication implements AutoCloseable {
 ```java
 public final class EngineVersion {
     public static final String ENGINE_NAME = "KAGAYAKI";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION;   // von Gradle erzeugt (-PkagayakiVersion), Task generateBuildInfo
     public static final String VJAVA_SPEC_VERSION = "1.1";
 
+    public static String textVariable(String key)   // [engine.version], [engine.vjava]
     public static String formatBanner()
     public static String formatProjectHeader(String projectTitle, String projectVersion)
     public static String formatProjectHeader(ProjectDescriptor descriptor)

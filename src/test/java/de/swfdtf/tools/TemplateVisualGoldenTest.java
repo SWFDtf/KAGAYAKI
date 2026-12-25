@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,7 +44,14 @@ class TemplateVisualGoldenTest {
     }
 
     private static Path materialize(Path dir, TemplateType type) throws IOException {
-        return OfficialTemplateCatalog.materialize(type, dir.resolve(type.name()));
+        Path root = OfficialTemplateCatalog.materialize(type, dir.resolve(type.name()));
+        // Die Goldens duerfen nicht mit jeder neuen Engine-Version brechen: Banner fuer das Bild festschreiben.
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path script : files.filter(f -> f.toString().endsWith(".vjava")).toList()) {
+                Files.writeString(script, Files.readString(script).replace("[engine.version]", "1.0.0"));
+            }
+        }
+        return root;
     }
 
     private static int distinctColors(PngImageCodec.Image image) {

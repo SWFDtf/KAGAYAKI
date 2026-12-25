@@ -4,6 +4,7 @@ import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineEvent;
 import de.swfdtf.core.EngineEventBus;
+import de.swfdtf.core.EngineVersion;
 import de.swfdtf.core.EventSubscription;
 import de.swfdtf.graphics.ObjectMotionController;
 import de.swfdtf.graphics.SceneController;
@@ -2941,6 +2942,10 @@ public final class ScriptRuntime {
         }
         if (persistentAccess.has(key)) {
             return persistentAccess.get(key);
+        }
+        String builtIn = EngineVersion.textVariable(key);
+        if (builtIn != null) {
+            return builtIn;
         }
         if (key.indexOf('.') >= 0 || key.indexOf('[') >= 0 || key.indexOf('(') >= 0) {
             try {

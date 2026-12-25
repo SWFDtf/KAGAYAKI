@@ -21,7 +21,7 @@ class EngineAPITest {
         EngineAPI api = new EngineAPI(config);
         api.getLogger().setConsoleOutputEnabled(false);
 
-        assertEquals("KAGAYAKI 1.0.0", api.getEngineVersion());
+        assertEquals("KAGAYAKI " + EngineVersion.VERSION, api.getEngineVersion());
         assertEquals("LWJGL 3 / OpenGL 3.3 Core", api.getRenderBackendName());
         assertSame(config, api.getConfig());
 

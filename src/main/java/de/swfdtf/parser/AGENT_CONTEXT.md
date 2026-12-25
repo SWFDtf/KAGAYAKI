@@ -258,7 +258,7 @@ public final class VJavaAst {
             Map<String, LabelNode> labels, Map<String, ScreenDef> screens,
             List<TranslateBlock> translations, List<JavaBlockNode> topLevelJavaBlocks,
             List<SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings
-    ) {}
+    ) { boolean usesStage3d(); }
 }
 ```
 

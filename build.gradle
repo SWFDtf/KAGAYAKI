@@ -18,6 +18,8 @@ java {
 }
 
 def lwjglVersion = '3.3.6'
+// Die eine Quelle der Engine-Version: Releases setzen -PkagayakiVersion (Tag), sonst gilt der naechste Stand.
+def libraryVersion = (findProperty('kagayakiVersion') ?: '1.4.0-SNAPSHOT').toString()
 def osName = System.getProperty('os.name').toLowerCase()
 def osArch = System.getProperty('os.arch').toLowerCase()
 def isMac = osName.contains('mac') || osName.contains('darwin')
@@ -70,6 +72,30 @@ dependencies {
     // #2249: eigener Annotation-Prozessor (SchemaRegistryCompiler) erzeugt BinaryCodecs für @SaveRecord-Testtypen.
     testAnnotationProcessor files(sourceSets.main.output.classesDirs)
 }
+
+// Schreibt die Engine-Version als Konstante: gilt so in JAR, nativen Android-/iOS-Builds und im Web ohne Ressourcen.
+def generateBuildInfo = tasks.register('generateBuildInfo') {
+    def outputDir = layout.buildDirectory.dir('generated/sources/buildInfo/java')
+    def engineVersion = libraryVersion
+    inputs.property('engineVersion', engineVersion)
+    outputs.dir(outputDir)
+    doLast {
+        def file = outputDir.get().file('de/swfdtf/core/BuildInfo.java').asFile
+        file.parentFile.mkdirs()
+        file.setText("""package de.swfdtf.core;
+
+/** Von Gradle erzeugte Build-Angaben (Task generateBuildInfo). */
+final class BuildInfo {
+
+    static final String VERSION = "${engineVersion}";
+
+    private BuildInfo() {
+    }
+}
+""", 'UTF-8')
+    }
+}
+sourceSets.main.java.srcDir(generateBuildInfo)
 
 tasks.named('compileTestJava') {
     options.compilerArgs += ['-processor',
@@ -762,9 +788,8 @@ tasks.register('webTest', Test) {
     }
 }
 
-// Veröffentlichung auf Maven Central (docs/VEROEFFENTLICHEN.md). Die Bibliotheksversion ist bewusst von der
-// Projekt-Version getrennt (Engine-Version, demo/, jpackage).
-def libraryVersion = (findProperty('kagayakiVersion') ?: '1.4.0-SNAPSHOT').toString()
+// Veröffentlichung auf Maven Central (docs/VEROEFFENTLICHEN.md). libraryVersion (oben) ist zugleich die Engine-Version
+// und bewusst von der Projekt-Version getrennt (demo/, jpackage).
 def isSnapshot = libraryVersion.endsWith('-SNAPSHOT')
 
 publishing {

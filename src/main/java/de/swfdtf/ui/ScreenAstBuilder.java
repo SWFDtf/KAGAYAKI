@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.core.EngineVersion;
 import de.swfdtf.graphics.CustomDisplayable;
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.TextTagParser;
@@ -948,10 +949,13 @@ public final class ScreenAstBuilder {
             return "";
         }
         if (runtime == null) {
-            return raw;
+            // Vorschauen ohne Laufzeit: nur die eingebauten Engine-Werte ersetzen.
+            return raw.contains("[engine.")
+                    ? TextTagParser.interpolateVariables(raw, EngineVersion::textVariable) : raw;
         }
         StateStore state = runtime.getStateStore();
-        return TextTagParser.interpolateVariables(raw, key -> state.get(key));
+        return TextTagParser.interpolateVariables(raw,
+                key -> state.has(key) ? state.get(key) : EngineVersion.textVariable(key));
     }
 
     private static Runnable toActionRunnable(String actionExpr, Consumer<String> actionDispatcher) {

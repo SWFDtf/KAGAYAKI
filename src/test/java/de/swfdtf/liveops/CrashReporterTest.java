@@ -40,7 +40,7 @@ class CrashReporterTest {
         assertEquals(CrashReport.Kind.NATIVE_SIGNAL, r.kind());
         assertTrue(r.signal().equals("SIGSEGV") || r.signal().equals("SIGBUS"), "Signal: " + r.signal());
         assertTrue(r.isComplete(), "unvollständig: " + r);
-        assertEquals("1.0.0", r.engineVersion());
+        assertEquals(de.swfdtf.core.EngineVersion.VERSION, r.engineVersion());
         assertTrue(r.stackTrace().contains("A fatal error has been detected"), "hs_err-Inhalt fehlt");
     }
 

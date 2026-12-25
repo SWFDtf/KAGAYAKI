@@ -2481,6 +2481,38 @@ public final class VJavaAst {
             List<Declaration3D> declarations3d
     ) {
         /**
+         * Whether the project uses the 3D stage: it declares 3D objects or rooms, or a label enters or fills a scene.
+         *
+         * @return {@code true} for a project with 3D content
+         */
+        public boolean usesStage3d() {
+            return !declarations3d.isEmpty()
+                    || labels.values().stream().anyMatch(label -> entersStage3d(label.statements()));
+        }
+
+        private static boolean entersStage3d(List<Statement> statements) {
+            for (Statement statement : statements) {
+                boolean found = switch (statement) {
+                    case Scene3DStatement ignored -> true;
+                    case Spawn3DStatement ignored -> true;
+                    case MenuStatement menu -> menu.choices().stream().anyMatch(c -> entersStage3d(c.body()));
+                    case IfStatement ifs -> ifs.branches().stream().anyMatch(b -> entersStage3d(b.body()));
+                    case RandomStatement random -> random.branches().stream().anyMatch(b -> entersStage3d(b.body()));
+                    case WhileStatement loop -> entersStage3d(loop.body());
+                    case RepeatStatement loop -> entersStage3d(loop.body());
+                    case ParallelStatement parallel -> entersStage3d(parallel.statements());
+                    case MatchStatement match -> match.cases().stream().anyMatch(c -> entersStage3d(c.body()))
+                            || match.defaultBody() != null && entersStage3d(match.defaultBody());
+                    default -> false;
+                };
+                if (found) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
          * Backwards-compatible constructor without 3D declarations.
          *
          * @param projectRoot see record component

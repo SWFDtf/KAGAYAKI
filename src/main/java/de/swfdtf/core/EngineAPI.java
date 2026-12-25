@@ -20,12 +20,15 @@ public final class EngineAPI {
     /**
      * Human-readable KAGAYAKI engine version string.
      */
-    public static final String ENGINE_VERSION = "KAGAYAKI 1.0.0";
+    public static final String ENGINE_VERSION = EngineVersion.ENGINE_NAME + " " + EngineVersion.VERSION;
 
     /**
      * Graphics backend identification string.
      */
     public static final String RENDER_BACKEND_NAME = "LWJGL 3 / OpenGL 3.3 Core";
+
+    /** Property key with which a non-desktop host names its own render backend. */
+    public static final String RENDER_BACKEND_PROPERTY = "render.backend";
 
     private static final String SCRIPT_LOG_CATEGORY = "Script";
 
@@ -216,7 +219,7 @@ public final class EngineAPI {
     /**
      * Returns the KAGAYAKI engine version identifier.
      *
-     * @return {@code "KAGAYAKI 1.0.0"}
+     * @return {@link #ENGINE_VERSION}
      */
     public String getEngineVersion() {
         return ENGINE_VERSION;
@@ -225,10 +228,10 @@ public final class EngineAPI {
     /**
      * Returns the active render backend identifier string.
      *
-     * @return {@code "LWJGL 3 / OpenGL 3.3 Core"}
+     * @return value of {@link #RENDER_BACKEND_PROPERTY}, else {@link #RENDER_BACKEND_NAME}
      */
     public String getRenderBackendName() {
-        return RENDER_BACKEND_NAME;
+        return getProperty(RENDER_BACKEND_PROPERTY) instanceof String name ? name : RENDER_BACKEND_NAME;
     }
 
     /**

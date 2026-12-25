@@ -2,7 +2,6 @@ package de.swfdtf.ui;
 
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.ProjectDescriptor;
-import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.parser.ScriptSession;
 import org.lwjgl.glfw.GLFW;
@@ -11,8 +10,8 @@ import java.util.Objects;
 
 /**
  * Built-in Dark-Slate About screen ({@code Z = 400}, modal) displaying project title, version,
- * author, {@link EngineAPI#ENGINE_VERSION}, {@link EngineAPI#RENDER_BACKEND_NAME}, active
- * {@link RenderMode}, and open-source library license attributions.
+ * author, {@link EngineAPI#ENGINE_VERSION}, render backend,
+ * graphics dimension (2D or 3D, derived from the project), and open-source library license attributions.
  */
 public class AboutScreen extends Screen {
 
@@ -62,7 +61,7 @@ public class AboutScreen extends Screen {
         this.projectVersionValue = UiMediaSupport.createTitleText("", 22.0f);
         this.authorValue = UiMediaSupport.createTitleText("", 22.0f);
         this.engineVersionValue = UiMediaSupport.createTitleText(EngineAPI.ENGINE_VERSION, 22.0f);
-        this.backendValue = UiMediaSupport.createTitleText(EngineAPI.RENDER_BACKEND_NAME, 22.0f);
+        this.backendValue = UiMediaSupport.createTitleText("", 22.0f);
         this.renderModeValue = UiMediaSupport.createTitleText("", 22.0f);
 
         Frame infoCard = new Frame();
@@ -80,8 +79,8 @@ public class AboutScreen extends Screen {
         Frame licenseCard = new Frame();
         UiMediaSupport.styleElevatedCard(licenseCard);
         this.licenseSummary = UiMediaSupport.createMutedText(
-                "Open-Source Attribution: Built with Java 21, LWJGL 3 (BSD-3-Clause), OpenGL 3.3 Core, "
-                        + "OpenAL Soft (LGPL-2.0+), STB (Public Domain / MIT), JOML (MIT), and Gson (Apache-2.0).",
+                "Open-Source Attribution: Java, LWJGL (BSD-3-Clause), OpenAL Soft (LGPL-2.0+), "
+                        + "STB (Public Domain / MIT), JOML (MIT), Gson (Apache-2.0), Concentus (BSD), and jHDF (MIT).",
                 19.0f
         );
         licenseCard.addChild(licenseSummary);
@@ -103,7 +102,7 @@ public class AboutScreen extends Screen {
     }
 
     /**
-     * Refreshes displayed metadata from {@link ProjectDescriptor}, {@link EngineAPI}, and {@link RenderMode}.
+     * Refreshes displayed metadata from {@link ProjectDescriptor}, {@link EngineAPI}, and the loaded project.
      */
     public void refreshInfo() {
         EngineAPI api = session.getEngineApi();
@@ -115,24 +114,20 @@ public class AboutScreen extends Screen {
                 ? desc.getAuthor()
                 : "Unspecified";
 
-        RenderMode activeMode = resolveActiveRenderMode(api);
         projectTitleValue.setText("Title: " + title);
         projectVersionValue.setText("Version: " + version);
         authorValue.setText("Author: " + author);
         engineVersionValue.setText("Engine: " + EngineAPI.ENGINE_VERSION);
-        backendValue.setText("Renderer: " + EngineAPI.RENDER_BACKEND_NAME);
-        renderModeValue.setText("Active RenderMode: " + activeMode.name());
+        backendValue.setText("Renderer: " + api.getRenderBackendName());
+        renderModeValue.setText("Graphics: " + (uses3d(api) ? "3D" : "2D"));
     }
 
-    private RenderMode resolveActiveRenderMode(EngineAPI api) {
-        String prefMode = session.getPreferencesState().getRenderMode();
-        String cfgMode = api.getConfig() != null ? api.getConfig().renderModeName() : prefMode;
-        String effective = prefMode != null && !prefMode.isBlank() ? prefMode : cfgMode;
-        try {
-            return RenderMode.fromString(effective);
-        } catch (IllegalArgumentException ignored) {
-            return RenderMode.MODE_2D;
-        }
+    private boolean uses3d(EngineAPI api) {
+        ProjectDescriptor desc = api.getProjectDescriptor();
+        return session.getRuntime().getProjectAst().usesStage3d()
+                || session.getRuntime().getStage3d().active()
+                || desc != null && "3D".equalsIgnoreCase(desc.getRenderMode())
+                || api.getConfig() != null && "3D".equalsIgnoreCase(api.getConfig().renderModeName());
     }
 
     private void closeScreen() {

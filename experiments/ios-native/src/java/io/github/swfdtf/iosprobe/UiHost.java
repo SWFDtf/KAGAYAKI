@@ -141,6 +141,7 @@ final class UiHost {
         history = hidden(new HistoryLogScreen(session, screens));
         hidden(new PreferencesScreen(session, screens));
         hidden(new ControlsScreen(screens, new KeybindingRemapper()));
+        api.setProperty(EngineAPI.RENDER_BACKEND_PROPERTY, "UIKit (iOS)");
         hidden(new AboutScreen(session, screens));
         hidden(new GalleryScreen(session, screens));
         hidden(new MusicRoomScreen(session, screens));

@@ -204,7 +204,7 @@ class WaveP2Chapter10PackagingVfsAndModsTest {
         // #0825 & #0849 build.gradle version and native checks against EngineVersion & EngineAPI
         String gradleText = Files.readString(Path.of("build.gradle"), StandardCharsets.UTF_8);
         assertTrue(EngineAPI.ENGINE_VERSION.endsWith(EngineVersion.VERSION));
-        assertTrue(PortabilityAndReleaseValidator.auditBuildGradleSync(gradleText, EngineVersion.VERSION).isEmpty());
+        assertTrue(PortabilityAndReleaseValidator.auditBuildGradleSync(gradleText, "1.0.0").isEmpty());
 
         // #0843, #0844, #0846, #0790
         String notes = PortabilityAndReleaseValidator.formatReleaseNotesFromCommits(

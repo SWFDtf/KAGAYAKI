@@ -157,7 +157,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `PreferencesScreen` | `class` | Einstellungs-Screen (`Z = 400`, modal) mit 5 Audio-Pegel-, Textgeschwindigkeits-, Auto-Delay- und UI-Scale-Slidern, Skip-/Fullscreen-Toggles, `ADV`/`NVL`/`BUBBLE`-, Sprach- (`LocalizationManager`), `2D`/`3D`- sowie TTS-/Dyslexie-Umschaltern. |
 | `ControlsScreen` | `class` | Tabellen-Referenzscreen (`Z = 400`, modal) aller Keyboard-, Mouse- und Gamepad-Bindungen mit Kategorie-Filtertabs. |
 | `ControlsScreen.Category` & `BindingEntry` | `enum` / `record` | Kategorie-Filter (`ALL`, `KEYBOARD`, `MOUSE`, `GAMEPAD`) und unveränderlicher Bindungseintrag. |
-| `AboutScreen` | `class` | Info-Screen (`Z = 400`, modal) für Projekttitel, Version, Autor, `EngineAPI.ENGINE_VERSION`, `RENDER_BACKEND_NAME`, aktiven `RenderMode` und Open-Source-Lizenzen. |
+| `AboutScreen` | `class` | Info-Screen (`Z = 400`, modal) für Projekttitel, Version, Autor, `EngineAPI.ENGINE_VERSION`, Render-Backend (`getRenderBackendName()`), Grafik 2D/3D (aus dem Projekt: `ProjectAst.usesStage3d()`) und Open-Source-Lizenzen. |
 | `HistoryLogScreen` | `class` | Scrollbares Dialog-Backlog (`Z = 400`, modal) mit Sprecherfarbe, Text, `Replay Voice` (`AudioEngine`) und `Jump Back` (`ScriptSession.jumpToHistoryEntry`). |
 | `HistoryLogScreen.HistoryRowView` | `static final class` | View-Model einer einzelnen History-Eintragskarte. |
 | `GalleryScreen` | `class` | CG-Galerie (`Z = 400`, modal) auf Basis von `GalleryManager` mit `VpGrid`, gesperrten/freigeschalteten Karten, Variations-Blättern (`Prev`/`Next`) und Vollbild-Zoom. |

@@ -20,6 +20,9 @@ import java.util.Objects;
 public final class ProjectTemplateGenerator {
 
     private static final String DEFAULT_TITLE = "KAGAYAKI Starter";
+
+    /** Engine-Banner als Text-Variablen, damit erzeugte Projekte immer die laufende Version zeigen. */
+    private static final String BANNER_TEXT = EngineVersion.ENGINE_NAME + " v[engine.version] (vJava [engine.vjava])";
     private static final String DEFAULT_RENDER_MODE = "2D";
     private static final int BG_WIDTH = 640;
     private static final int BG_HEIGHT = 360;
@@ -161,7 +164,7 @@ public final class ProjectTemplateGenerator {
 
         String effectiveTitle = (title == null || title.isBlank()) ? DEFAULT_TITLE : title.trim();
         String effectiveAuthor = (author == null || author.isBlank())
-                ? "KAGAYAKI Studio (" + EngineVersion.VERSION + ")"
+                ? "KAGAYAKI Studio"
                 : author.trim();
         boolean englishStarter = starterLanguage != null && "english".equalsIgnoreCase(starterLanguage.trim());
         ProjectDescriptor descriptor = ProjectDescriptor.createDefault(effectiveTitle);
@@ -591,7 +594,7 @@ public final class ProjectTemplateGenerator {
                             text "Einstellungen (Audio & Text)" size 28
                             text "Textgeschwindigkeit, Musik, SFX und Sprache im Optionsmenü konfigurierbar." size 16
                             textbutton "Zurück" action "Return()"
-                """.formatted(escapedTitle, EngineVersion.formatBanner());
+                """.formatted(escapedTitle, BANNER_TEXT);
     }
 
     private static String buildStarterScreensScript() {
@@ -624,7 +627,7 @@ public final class ProjectTemplateGenerator {
                             spacing 6
                             text "%s" size 20
                             text "%s" size 14
-                """.formatted(escapedTitle, EngineVersion.formatBanner());
+                """.formatted(escapedTitle, BANNER_TEXT);
     }
 
     private static String buildEnglishTranslationScript(boolean includeDemoArena) {

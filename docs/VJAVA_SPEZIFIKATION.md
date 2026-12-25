@@ -370,6 +370,7 @@ Alle hier aufgeführten Tags, Interpolationen und Escape-Sequenzen sind in `de.s
 | Syntax | Verhalten |
 | :--- | :--- |
 | `[variablenname]` | Ersetzt den Platzhalter vor dem Tag-Parsing über `state`/`persistent` (oder via `ConditionEvaluator` bei `.`/`[`/`(`); unbekannte Schlüssel bleiben wörtlich als `[key]` stehen. |
+| `[engine.version]`, `[engine.vjava]` | Eingebaute Werte: laufende Engine-Version und vJava-Version, in Dialogen und Screens. |
 | `[[` | Erzeugt eine wörtliche öffnende eckige Klammer `[` ohne Interpolation. |
 | `{{` | Erzeugt eine wörtliche öffnende geschweifte Klammer `{` ohne Tag-Interpretation. |
 

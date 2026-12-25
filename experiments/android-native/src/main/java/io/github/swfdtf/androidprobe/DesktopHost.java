@@ -3,6 +3,7 @@ package io.github.swfdtf.androidprobe;
 import android.opengl.GLSurfaceView;
 import android.util.Log;
 
+import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.InputManager;
@@ -129,6 +130,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         app = new EngineApplication(EngineConfig.builder().projectDir(root).headless(true)
                 .logicalWidth(logicalWidth).logicalHeight(logicalHeight).build(), null, coordinator);
         app.switchRenderPipeline(RenderMode.MODE_2D);
+        app.getApi().setProperty(EngineAPI.RENDER_BACKEND_PROPERTY, "OpenGL ES (Android)");
         pipeline = (RenderPipeline2D) app.getActivePipeline();
         pipeline.init(logicalWidth, logicalHeight);
         coordinator.init(app, true);
