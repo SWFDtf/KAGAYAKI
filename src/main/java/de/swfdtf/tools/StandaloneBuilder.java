@@ -32,6 +32,7 @@ import java.util.stream.Stream;
 public final class StandaloneBuilder {
 
     private static final String VPAK_FILE_NAME = "game.vpak";
+    private static final String GAME_JAR_NAME = "game.jar";
     private static final String STANDALONE_JAR_NAME = "kagayaki-standalone.jar";
     private static final String RUNTIME_REFERENCE_NAME = "STANDALONE_RUNTIME_README.txt";
     private static final String LAUNCHER_SH_NAME = "run_game.sh";
@@ -114,7 +115,7 @@ public final class StandaloneBuilder {
      * Summary of a completed standalone export build.
      *
      * @param outputDir           normalized export output directory
-     * @param vpakFile            path to generated {@code game.vpak}
+     * @param vpakFile            path to generated {@code game.vpak} (or {@code game.jar} for a JAR export)
      * @param standaloneJar       path to bundled standalone JAR inside {@code outputDir}, or {@code null} if omitted
      * @param launcherScript      path to generated POSIX launcher {@code run_game.sh}
      * @param packagingDescriptor path to generated {@code standalone-packaging.json}
@@ -130,7 +131,60 @@ public final class StandaloneBuilder {
     ) {
     }
 
+    /**
+     * Options of the JAR export ({@code -Pexport=jar}).
+     *
+     * @param obfuscate      rename classes and strip debug information
+     * @param encryptStrings store script texts encrypted
+     */
+    public record JarOptions(boolean obfuscate, boolean encryptStrings) {
+    }
+
     private StandaloneBuilder() {
+    }
+
+    /**
+     * Command line export used by the Gradle task {@code exportGame}.
+     *
+     * @param args {@code --project <dir> --out <dir> [--export vpak|jar] [--runtime <jar>] [--obfuscate]
+     *             [--encrypt-strings]}
+     * @throws IOException if the export fails
+     */
+    public static void main(String[] args) throws IOException {
+        Path project = null;
+        Path out = null;
+        Path runtime = null;
+        String format = "vpak";
+        boolean obfuscate = false;
+        boolean encrypt = false;
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i]) {
+                case "--project" -> project = Path.of(args[++i]);
+                case "--out" -> out = Path.of(args[++i]);
+                case "--runtime" -> runtime = Path.of(args[++i]);
+                case "--export" -> format = args[++i];
+                case "--obfuscate" -> obfuscate = true;
+                case "--encrypt-strings" -> encrypt = true;
+                default -> throw new IllegalArgumentException("Unbekannte Option: " + args[i]);
+            }
+        }
+        if (project == null || out == null || !format.equals("vpak") && !format.equals("jar")) {
+            throw new IllegalArgumentException("Benötigt: --project <dir> --out <dir> [--export vpak|jar]");
+        }
+        boolean jar = format.equals("jar");
+        if (!jar && (obfuscate || encrypt)) {
+            throw new IllegalArgumentException("Obfuskieren und Textverschlüsselung gibt es nur mit --export jar");
+        }
+        BuildResult result = build(project, out, runtime, ExportProfile.RELEASE, DEFAULT_ASSET_SIZE_BUDGET_BYTES,
+                jar ? new JarOptions(obfuscate, encrypt) : null);
+        System.out.println("Export: " + result.vpakFile() + " (" + result.packagedEntries() + " Einträge)");
+        if (obfuscate) {
+            System.out.println("Zuordnung (nicht ausliefern): " + mappingFile(result.outputDir()));
+        }
+    }
+
+    private static Path mappingFile(Path outputDir) {
+        return outputDir.resolveSibling(outputDir.getFileName() + "-mapping.txt");
     }
 
     /**
@@ -172,6 +226,30 @@ public final class StandaloneBuilder {
             ExportProfile profile,
             long assetSizeBudgetBytes
     ) throws IOException {
+        return build(projectDir, outputDir, optionalStandaloneJar, profile, assetSizeBudgetBytes, null);
+    }
+
+    /**
+     * Like {@link #build(Path, Path, Path, ExportProfile, long)}, optionally writing {@code game.jar} with
+     * compiled script classes instead of {@code game.vpak}.
+     *
+     * @param projectDir            source KAGAYAKI project root directory
+     * @param outputDir             target standalone distribution directory
+     * @param optionalStandaloneJar optional prebuilt {@code kagayaki-standalone.jar} to bundle (nullable)
+     * @param profile               target platform/build profile
+     * @param assetSizeBudgetBytes  uncompressed per-asset warning threshold in bytes
+     * @param jarOptions            {@code null} for the default {@code .vpak} export
+     * @return immutable {@link BuildResult} describing generated artifacts
+     * @throws IOException if writing distribution files fails
+     */
+    public static BuildResult build(
+            Path projectDir,
+            Path outputDir,
+            Path optionalStandaloneJar,
+            ExportProfile profile,
+            long assetSizeBudgetBytes,
+            JarOptions jarOptions
+    ) throws IOException {
         Objects.requireNonNull(projectDir, "projectDir must not be null");
         Objects.requireNonNull(outputDir, "outputDir must not be null");
         ExportProfile effectiveProfile = profile != null ? profile : ExportProfile.RELEASE;
@@ -193,9 +271,21 @@ public final class StandaloneBuilder {
 
         ProjectDescriptor descriptor = loadDescriptorOrDefault(normalizedProject);
         String encryptionKey = descriptor.getVpakEncryptionKey();
-        Path vpakFile = normalizedOutput.resolve(VPAK_FILE_NAME);
-        List<VpakArchiver.VpakEntryInfo> packedEntries =
-                VpakArchiver.pack(normalizedProject, vpakFile, encryptionKey);
+        boolean jar = jarOptions != null;
+        String gameFileName = jar ? GAME_JAR_NAME : VPAK_FILE_NAME;
+        Path vpakFile = normalizedOutput.resolve(gameFileName);
+        // Die Engine bevorzugt game.vpak: das Archiv eines früheren Exports im anderen Format muss weg.
+        Files.deleteIfExists(normalizedOutput.resolve(jar ? VPAK_FILE_NAME : GAME_JAR_NAME));
+        int packedEntries;
+        if (jar) {
+            if (encryptionKey != null && !encryptionKey.isBlank()) {
+                System.out.println("Hinweis: vpakEncryptionKey gilt nicht für den JAR-Export, Assets liegen offen.");
+            }
+            packedEntries = JarExporter.export(normalizedProject, vpakFile, jarOptions,
+                    mappingFile(normalizedOutput));
+        } else {
+            packedEntries = VpakArchiver.pack(normalizedProject, vpakFile, encryptionKey).size();
+        }
 
         Path bundledJar = bundleOrWriteRuntimeReference(normalizedOutput, optionalStandaloneJar);
         Path shLauncher = writeUnixLauncher(normalizedOutput, effectiveProfile);
@@ -204,7 +294,8 @@ public final class StandaloneBuilder {
         Path packagingDescriptor = writePackagingDescriptor(
                 normalizedOutput,
                 descriptor,
-                packedEntries.size(),
+                gameFileName,
+                packedEntries,
                 bundledJar != null,
                 effectiveProfile,
                 budgetWarnings
@@ -217,7 +308,7 @@ public final class StandaloneBuilder {
                 bundledJar,
                 shLauncher,
                 packagingDescriptor,
-                packedEntries.size()
+                packedEntries
         );
     }
 
@@ -364,6 +455,7 @@ public final class StandaloneBuilder {
     private static Path writePackagingDescriptor(
             Path outputDir,
             ProjectDescriptor descriptor,
+            String gameFileName,
             int packagedEntries,
             boolean jarBundled,
             ExportProfile profile,
@@ -381,8 +473,10 @@ public final class StandaloneBuilder {
         root.put("checksumsFile", CHECKSUMS_FILE_NAME);
         root.put("mainClass", STANDALONE_MAIN_CLASS);
         root.put("mainArgs", List.of("--standalone", "."));
-        root.put("vpakFile", VPAK_FILE_NAME);
-        root.put("vpakEncrypted", descriptor.getVpakEncryptionKey() != null
+        boolean vpak = VPAK_FILE_NAME.equals(gameFileName);
+        root.put("vpakFile", vpak ? gameFileName : null);
+        root.put("gameJar", vpak ? null : gameFileName);
+        root.put("vpakEncrypted", vpak && descriptor.getVpakEncryptionKey() != null
                 && !descriptor.getVpakEncryptionKey().isBlank());
         root.put("packagedEntries", packagedEntries);
         root.put("standaloneJar", STANDALONE_JAR_NAME);

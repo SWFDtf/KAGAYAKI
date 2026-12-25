@@ -254,10 +254,85 @@ public final class ProjectScanner {
             Map<String, VJavaAst.Declaration3D> declarations3d,
             List<String> warnings
     ) {
+        mergeScript(
+                parseScript(scriptPath, relativeSource, content),
+                characters, images, layeredImages, transforms, labels, screens, translations, topLevelJavaBlocks,
+                defaultVariables, configValues, includes, inputDeclarations, declarations3d, warnings
+        );
+    }
+
+    private static ScriptFileAst parseScript(Path scriptPath, String relativeSource, String content) {
         String preprocessed = MacroRegistry.preprocessSource(content);
         List<VJavaLexer.Token> tokens = VJavaLexer.tokenize(preprocessed, relativeSource);
-        ScriptFileAst fileAst = VJavaParser.parse(scriptPath, tokens);
+        return VJavaParser.parse(scriptPath, tokens);
+    }
 
+    /**
+     * Parses every {@code .vjava} file of a project without merging, in the order {@link #scan(Path)} merges them.
+     *
+     * @param projectRoot root directory of the KAGAYAKI project
+     * @return one AST per script file
+     */
+    public static List<ScriptFileAst> parseScripts(Path projectRoot) {
+        Path root = Objects.requireNonNull(projectRoot, "projectRoot must not be null").toAbsolutePath().normalize();
+        return discoverScriptFiles(root).stream()
+                .map(file -> parseScript(file, toUnixRelativePath(root, file), readUtf8(file)))
+                .toList();
+    }
+
+    /**
+     * Merges already parsed script files exactly like {@link #scan(Path)} (used by compiled exports).
+     *
+     * @param projectRoot project root
+     * @param descriptor  project descriptor
+     * @param scripts     script ASTs in merge order
+     * @param assets      sorted project-relative asset paths
+     * @return merged project AST
+     */
+    public static ProjectAst assemble(Path projectRoot, ProjectDescriptor descriptor, List<ScriptFileAst> scripts,
+                                      List<String> assets) {
+        Map<String, CharacterDef> characters = new LinkedHashMap<>();
+        Map<String, ImageDef> images = new LinkedHashMap<>();
+        Map<String, LayeredImageDef> layeredImages = new LinkedHashMap<>();
+        Map<String, TransformDef> transforms = new LinkedHashMap<>();
+        Map<String, LabelNode> labels = new LinkedHashMap<>();
+        Map<String, ScreenDef> screens = new LinkedHashMap<>();
+        List<TranslateBlock> translations = new ArrayList<>();
+        List<JavaBlockNode> topLevelJavaBlocks = new ArrayList<>();
+        List<SetVarStatement> defaultVariables = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
+        Map<String, String> configValues = new LinkedHashMap<>();
+        List<String> includes = new ArrayList<>();
+        List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
+        Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
+        for (ScriptFileAst script : scripts) {
+            mergeScript(script, characters, images, layeredImages, transforms, labels, screens, translations,
+                    topLevelJavaBlocks, defaultVariables, configValues, includes, inputDeclarations,
+                    declarations3d, warnings);
+        }
+        return new ProjectAst(projectRoot, descriptor, scripts.stream().map(ScriptFileAst::filePath).toList(),
+                characters, images, layeredImages, transforms, labels, screens, translations, topLevelJavaBlocks,
+                defaultVariables, assets, warnings, configValues, includes, inputDeclarations,
+                List.copyOf(declarations3d.values()));
+    }
+
+    private static void mergeScript(
+            ScriptFileAst fileAst,
+            Map<String, CharacterDef> characters,
+            Map<String, ImageDef> images,
+            Map<String, LayeredImageDef> layeredImages,
+            Map<String, TransformDef> transforms,
+            Map<String, LabelNode> labels,
+            Map<String, ScreenDef> screens,
+            List<TranslateBlock> translations,
+            List<JavaBlockNode> topLevelJavaBlocks,
+            List<SetVarStatement> defaultVariables,
+            Map<String, String> configValues,
+            List<String> includes,
+            List<VJavaInputAst.InputDeclaration> inputDeclarations,
+            Map<String, VJavaAst.Declaration3D> declarations3d,
+            List<String> warnings
+    ) {
         mergeEntries("character", fileAst.characters(), characters, warnings,
                 CharacterDef::id, CharacterDef::sourceFile, CharacterDef::lineNumber);
         mergeEntries("image", fileAst.images(), images, warnings,

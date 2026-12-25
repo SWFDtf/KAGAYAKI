@@ -82,6 +82,9 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `ScriptCoverageTracker` | `final class` | Laufzeit-Coverage-Tracker für Statement- und Branch-Abdeckung je `.vjava`-Datei. |
 | `VJavaDslReferenceGenerator` | `final class` | Automatischer Markdown-Referenz-Generator inklusive Parse-Verifikation für jedes `VJavaAst.Statement`. |
 | `CompiledScriptBundle` | `final class` | CRC32-geschützte Binärserialisierung voraufgelöster Labels und vorkompilierter JVM-Bytecode-Pakete für `.vpak`-Sofortstart ohne `javac` (`#0080`). |
+| `AotSupport` | `final class` | Helfer für den aus `.vjava` erzeugten Java-Code (Listen, Maps, lange und verschlüsselte Texte). |
+| `CompiledScripts` | `interface` | Von der Einstiegsklasse eines JAR-Exports implementiert: ASTs aller Skriptdateien. |
+| `CompiledGameJar` | `final class` | Liest `game.jar` (`ResourceProvider`): Projektdateien, Skript- und Blockklassen ohne JDK. |
 | `VJavaAst.CoreDeclaration` | `record` | Unverändert erfasste Kerndeklaration (`keyword`, rekonstruierter `source` inkl. eingerücktem Rumpf, `sourceFile`, `lineNumber`); neue 13. Komponente `coreDeclarations` von `ScriptFileAst` (12-Argument-Konstruktor bleibt erhalten). |
 | `VJavaCoreAst` | `final class` | AST der Kernsprache: `Pos`, `TypeRef` (`NamedTypeRef`, `FunctionTypeRef`), `ModuleUnit`, `ImportDecl`/`ImportItem`, `Decl` (`FunctionDecl`, `RecordDecl`+`RecordKind`, `EnumDecl`+`VariantDecl`, `LetDecl`, `ExportDecl`), `Stmt` (`LetStmt`, `AssignStmt`, `FieldAssignStmt`, `ExprStmt`, `ReturnStmt`, `IfStmt`/`CondBranch`, `WhileStmt`), `Expr` (Literale, `Name`, `FieldAccess`, `Call`, `Lambda`, `Binary`, `Unary`, `IfExpr`, `Match`/`MatchArm`, `Await`) und `Pattern` (`WildcardPattern`, `BindPattern`, `LiteralPattern`, `CtorPattern`) (`#1022`–`#1025`). |
 | `VJavaCoreParser` | `final class` | Parser der Kernsprache auf Basis von `VJavaLexer` (Zeilen/Einrückung) plus Zeilen-Tokenizer; `parse`, `parseScriptFile`, `defaultModuleName`, `TOP_LEVEL_KEYWORDS`. |
@@ -301,6 +304,23 @@ public final class VJavaParser {
     public static ScriptFileAst parse(List<Token> tokens)
     public static ScriptFileAst parse(Path filePath, List<Token> tokens)
 }
+```
+
+### `CompiledGameJar`, `CompiledScripts`, `AotSupport`
+```java
+public final class CompiledGameJar implements ResourceProvider {
+    public static CompiledGameJar open(Path jar) throws IOException;
+    public static byte[] index(String entryClass, boolean userTypes, List<String> blockClasses,
+                               Map<String, String> snippets, Set<String> emptyBlocks);
+    public VJavaAst.ProjectAst project(Path projectRoot);
+    public List<VJavaAst.ScriptFileAst> scripts(Path projectRoot);
+    public JavaBlockCompiler.CompiledProjectBlocks blocks();
+}
+public interface CompiledScripts { List<VJavaAst.ScriptFileAst> scripts(Path projectRoot); }
+// ProjectScanner zusätzlich:
+public static List<VJavaAst.ScriptFileAst> parseScripts(Path projectRoot);
+public static VJavaAst.ProjectAst assemble(Path projectRoot, ProjectDescriptor descriptor,
+        List<VJavaAst.ScriptFileAst> scripts, List<String> assets);
 ```
 
 ### `ProjectScanner`

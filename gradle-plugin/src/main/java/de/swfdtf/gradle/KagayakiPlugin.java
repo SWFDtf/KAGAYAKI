@@ -21,7 +21,7 @@ import java.util.Properties;
 
 /**
  * Bindet die KAGAYAKI-Engine samt LWJGL-Natives ein und stellt die Tasks {@code createProject}, {@code run}
- * (standalone) und {@code runStudio} (Studio zum Debuggen) bereit.
+ * (standalone), {@code runStudio} (Studio zum Debuggen), {@code transformJava} und {@code exportGame} bereit.
  *
  * <p>Schalter: {@code -Pdir=<ordner>} (vJava-Projekt, Standard {@code project}), {@code -Ptemplate=<name>} und
  * {@code -PwithMain=true} (beide nur für {@code createProject}).</p>
@@ -92,6 +92,52 @@ public final class KagayakiPlugin implements Plugin<Project> {
                     args.add("--with-main");
                     args.add("--java-dir");
                     args.add(root.toPath().resolve("src/main/java").toString());
+                }
+                return args;
+            });
+        });
+        registerExportTasks(project, main, dir, root);
+    }
+
+    /** {@code transformJava} und {@code exportGame} ({@code -PkagayakiProject} oder {@code -Pdir}). */
+    private static void registerExportTasks(Project project, SourceSet main, Provider<String> dir,
+                                            java.io.File root) {
+        Provider<String> source = project.getProviders().gradleProperty("kagayakiProject").orElse(dir)
+                .orElse("project");
+        Provider<String> format = project.getProviders().gradleProperty("export").orElse("vpak");
+        Provider<String> out = project.getProviders().gradleProperty("outputDir").orElse("build/export");
+        Provider<String> runtime = project.getProviders().gradleProperty("standaloneJar");
+        boolean obfuscate = project.getProviders().gradleProperty("obfuscate").isPresent();
+        boolean encrypt = project.getProviders().gradleProperty("encryptStrings").isPresent();
+
+        project.getTasks().register("transformJava", JavaExec.class, task -> {
+            task.setGroup("kagayaki");
+            task.setDescription("Übersetzt jede .vjava-Datei in Java (build/generated/vjava, nur Geändertes).");
+            task.setClasspath(project.getConfigurations().getByName("runtimeClasspath"));
+            task.getMainClass().set("de.swfdtf.tools.VJavaToJava");
+            task.getArgumentProviders().add(() -> List.of(
+                    root.toPath().resolve(source.get()).toString(),
+                    root.toPath().resolve("build/generated/vjava").toString()));
+        });
+        project.getTasks().register("exportGame", JavaExec.class, task -> {
+            task.setGroup("kagayaki");
+            task.setDescription("Exportiert das Spiel (-Pexport=jar, -Pobfuscate, -PencryptStrings).");
+            task.setClasspath(main.getRuntimeClasspath());
+            task.getMainClass().set("de.swfdtf.tools.StandaloneBuilder");
+            task.getArgumentProviders().add(() -> {
+                List<String> args = new ArrayList<>(List.of(
+                        "--project", root.toPath().resolve(source.get()).toString(),
+                        "--out", root.toPath().resolve(out.get()).toString(),
+                        "--export", format.get()));
+                if (runtime.isPresent()) {
+                    args.add("--runtime");
+                    args.add(root.toPath().resolve(runtime.get()).toString());
+                }
+                if (obfuscate) {
+                    args.add("--obfuscate");
+                }
+                if (encrypt) {
+                    args.add("--encrypt-strings");
                 }
                 return args;
             });

@@ -35,6 +35,7 @@ public final class EngineApplication implements AutoCloseable {
     private static final String GAME_COORDINATOR_CLASS = "de.swfdtf.ui.GameRuntimeCoordinator";
     private static final String POINTER_BRIDGE_CLASS = "de.swfdtf.platform.GlfwPointerBridge";
     private static final String VPAK_PROVIDER_CLASS = "de.swfdtf.tools.VpakResourceProvider";
+    private static final String GAME_JAR_PROVIDER_CLASS = "de.swfdtf.parser.CompiledGameJar";
     private static final int SMOKE_TEST_FRAMES = 5;
 
     private final EngineConfig config;
@@ -878,6 +879,10 @@ public final class EngineApplication implements AutoCloseable {
         } else if (projectDir.toString().endsWith(".vpak") && Files.isRegularFile(projectDir)) {
             vpakCandidate = projectDir;
         }
+        Path gameJar = projectDir.resolve("game.jar");
+        if (vpakCandidate == null && Files.isRegularFile(gameJar)) {
+            return openGameJar(gameJar);
+        }
         if (vpakCandidate == null) {
             return null;
         }
@@ -897,6 +902,16 @@ public final class EngineApplication implements AutoCloseable {
             closeProviderQuietly(provider);
             throw new IllegalStateException("Failed to open/verify VPAK archive '"
                     + vpakCandidate + "': " + ex.getMessage(), ex);
+        }
+    }
+
+    /** JAR-Export ({@code -Pexport=jar}): Skripte liegen als Klassen vor, siehe {@code parser.CompiledGameJar}. */
+    private static ResourceProvider openGameJar(Path jar) {
+        try {
+            Method open = Class.forName(GAME_JAR_PROVIDER_CLASS).getMethod("open", Path.class);
+            return (ResourceProvider) open.invoke(null, jar);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Failed to open game archive '" + jar + "'", ex);
         }
     }
 
