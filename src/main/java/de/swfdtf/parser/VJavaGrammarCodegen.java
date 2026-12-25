@@ -1319,7 +1319,7 @@ public final class VJavaGrammarCodegen {
         javaImport.put("match", "^\\s*(@Java)\\s+(import)\\b");
         Map<String, Object> javaImportCaptures = new LinkedHashMap<>();
         javaImportCaptures.put("1", Map.of("name", "storage.type.annotation.vjava"));
-        javaImportCaptures.put("2", Map.of("name", "keyword.control.import.vjava"));
+        javaImportCaptures.put("2", Map.of("name", "keyword.control.vjava"));
         javaImport.put("captures", javaImportCaptures);
         repository.put("java_import", javaImport);
 

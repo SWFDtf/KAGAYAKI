@@ -192,7 +192,7 @@
           "name": "storage.type.annotation.vjava"
         },
         "2": {
-          "name": "keyword.control.import.vjava"
+          "name": "keyword.control.vjava"
         }
       }
     },

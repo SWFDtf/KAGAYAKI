@@ -374,7 +374,7 @@ Ein Projekt ohne `@Java import` wird wie bisher exportiert.
 | Streaming-Paket (vpak v3) | wie vpak, `lib/*.jar` liegen im Bootstrap-Paket | ausgepackt und gestartet |
 | JAR (`-Pexport=jar`, mit `-Pobfuscate`, `-PencryptStrings`) | wie vpak | Lauf ohne `jdk.compiler`, `demo/java-beispiel` |
 | Android nativ (`buildAndroidNative`) | beim Bauen übersetzt und nach DEX gewandelt | Emulator API 36 (Beispiel samt `@Draw`) und API 29 (Speichern, Laden) |
-| iOS nativ (`buildIosNative`) | beim Bauen übersetzt, ins native Abbild gelinkt; **`@Draw` und 2D-`@OnClick` werden nicht angezeigt** | Simulator (Aufrufe, Speichern, Laden) |
+| iOS nativ (`buildIosNative`) | beim Bauen übersetzt, ins native Abbild gelinkt | Simulator (Beispiel samt `@Draw` bis zum Ende, 2D-`@OnClick`; Speichern, Laden) |
 | Web (`webBuild`, TeaVM) | mitübersetzt, ohne Reflexion | Chromium, Firefox, WebKit (`OwnJavaBrowserTest`) |
 
 **Obfuskieren** (nur JAR): Klassen-, Feld- und Parameternamen deiner Klassen bleiben, weil Skripte und Spielstände sie
@@ -389,12 +389,15 @@ mit echten Bibliotheken ist das **ungeprüft**.
 JDK-Klassen fehlen. Benutzt eine Klasse so etwas, bricht `webBuild` mit Projektdatei und Zeile ab (auch mit
 `fullAccess`). Ordner `test/` werden dabei nicht geprüft. Kein Hot-Reload.
 
-**Auf iOS wartet ein `await`, das nur über `@Draw` erfüllt wird (wie das Minispiel im Beispiel), für immer.**
+**Bedienung auf Android und iOS:** `clicked()` und `@OnClick` reagieren auf Antippen. `pressed(...)` braucht Tastatur
+oder Gamepad; auf iOS wird es nicht ausgelöst. Auf iOS zeigt die App 2D-Sprites heute in einem festen Rahmen von
+600x960 (eingepasst) statt in Bildgröße; die Klickfläche eines `@OnClick`-Sprites ist dieser Rahmen und damit anders
+als am Desktop.
 
 ## 4. Was (noch) nicht geht oder ungeprüft ist
 
-- **`@Draw`:** Desktop (Engine-Tests), Web (Browser-Tests) und Android (Emulator) zeichnen. **iOS zeigt `@Draw` und
-  2D-`@OnClick` nicht an.**
+- **`@Draw`:** Desktop (Engine-Tests), Web (Browser-Tests), Android (Emulator) und iOS (Simulator) zeichnen. Ein
+  Screen-Widget `draw "name"` ist auf iOS nicht eigens geprüft.
 - **Nicht geprüft:** echte Android- und iOS-Geräte; `lib/*.jar` mit echten Bibliotheken auf Android, iOS und im Web;
   die IDE-Unterstützung von Hand in IntelliJ.
 

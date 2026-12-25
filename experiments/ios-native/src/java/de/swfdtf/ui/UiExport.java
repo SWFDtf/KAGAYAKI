@@ -2,6 +2,7 @@ package de.swfdtf.ui;
 
 import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.parser.GameDrawList;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,7 +14,8 @@ import java.util.List;
  *
  * <p>Zeilen (TAB-getrennt, Koordinaten der logischen Buehne): {@code R x y w h radius fuellung rand randbreite
  * deckkraft}, {@code T x y w h groesse farbe mitte deckkraft text}, {@code I x y w h pfad deckkraft},
- * {@code B x y w h aktiv beschriftung}, {@code F x y w h maxLaenge wert}, {@code C x y w h} / {@code E}.</p>
+ * {@code B x y w h aktiv beschriftung}, {@code J x y w h pfad deckkraft} (gestrecktes Bild),
+ * {@code D x y w h winkel farbe deckkraft} (Linie), {@code F x y w h maxLaenge wert}, {@code C x y w h} / {@code E}.</p>
  */
 public final class UiExport {
 
@@ -154,7 +156,9 @@ public final class UiExport {
     }
 
     private void content(UiNode node, Rect2f b, float alpha) {
-        if (node instanceof TextWidget widget) {
+        if (node instanceof GameDrawWidget drawing) {
+            drawing(drawing, b, alpha);
+        } else if (node instanceof TextWidget widget) {
             String text = plain(widget.getText());
             if (widget.getTypewriter() != null) {
                 int visible = widget.getTypewriter().getVisibleCharCount();
@@ -220,6 +224,64 @@ public final class UiExport {
                 text(node.getContentBounds(), 18, ThemePalette.TEXT_MUTED, true, alpha, preview.getPlaceholderLabel());
             }
         }
+    }
+
+    // Wie GameDrawWidget#renderSelf: die Befehle der @Draw-Methoden, auf die Flaeche beschnitten.
+    private void drawing(GameDrawWidget widget, Rect2f area, float alpha) {
+        if (widget.frame() == null) {
+            return;
+        }
+        line("C", area);
+        out.append('\n');
+        float size = (float) GameDrawList.TEXT_SIZE;
+        for (GameDrawList.Command command : widget.frame().commands()) {
+            switch (command) {
+                case GameDrawList.Rect r -> box(rect(area, r.x(), r.y(), r.w(), r.h()), 0, hex(r.color()), null, 0,
+                        alpha);
+                case GameDrawList.Line l -> segment(area, l, alpha);
+                case GameDrawList.Image i -> {
+                    line("J", rect(area, i.x(), i.y(), i.w(), i.h()));
+                    field(widget.imagePath(i.image()));
+                    field(Float.toString(alpha));
+                    out.append('\n');
+                }
+                // Kein plain(): der Text wird nicht ausgewertet. y ist die Grundlinie.
+                case GameDrawList.Text t -> {
+                    if (!t.text().isEmpty()) {
+                        line("T", new Rect2f(area.x() + (float) t.x(), area.y() + (float) t.y() - size * 0.95f,
+                                Math.max(size, area.width() - (float) t.x()), size * 1.2f));
+                        field(Float.toString(size * textScale));
+                        field(hex(t.color()));
+                        field("0");
+                        field(Float.toString(alpha));
+                        field(t.text());
+                        out.append('\n');
+                    }
+                }
+            }
+        }
+        out.append("E\n");
+    }
+
+    // Eine Linie ist ein um seine Mitte gedrehtes Rechteck (Winkel im Bogenmass).
+    private void segment(Rect2f area, GameDrawList.Line l, float alpha) {
+        float length = (float) Math.hypot(l.x2() - l.x1(), l.y2() - l.y1());
+        float width = (float) Math.max(1, l.width());
+        line("D", new Rect2f(area.x() + (float) (l.x1() + l.x2()) / 2 - length / 2,
+                area.y() + (float) (l.y1() + l.y2()) / 2 - width / 2, length, width));
+        field(Float.toString((float) Math.atan2(l.y2() - l.y1(), l.x2() - l.x1())));
+        field(hex(l.color()));
+        field(Float.toString(alpha));
+        out.append('\n');
+    }
+
+    private static Rect2f rect(Rect2f area, double x, double y, double w, double h) {
+        return new Rect2f(area.x() + (float) x, area.y() + (float) y, (float) w, (float) h);
+    }
+
+    // Der Host kennt nur #rrggbb und #rrggbbaa.
+    private static String hex(String color) {
+        return color.length() == 4 ? "#" + color.substring(1).replaceAll("(.)", "$1$1") : color;
     }
 
     private void clickable(UiNode node, Rect2f b, String label) {

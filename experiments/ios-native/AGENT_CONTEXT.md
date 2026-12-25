@@ -103,3 +103,5 @@ Die Buehne zeichnet die unveraenderte Engine (`Stage3DBackdrop`, `Stage3DRendere
 `Precompile` uebersetzt sie beim App-Bau (Sperre wird dabei geprueft) und legt die Klassen in `blocks.jar`, die
 Namen ans Ende von `blocks.bin`; `ScriptDriver.installOwnClasses` setzt sie mit `GameCode.fromClasses`.
 Quelltext und `lib/` kommen nicht in die App; `lib/*.jar` (nur `fullAccess`) wird mit uebersetzt.
+`@Draw` und 2D-`@OnClick`: `UiStage.draw`/`press` (mit `GameDrawing` wie am Desktop), `UiExport` schreibt die
+Befehlsliste (`J` gestrecktes Bild, `D` Linie). Ohne eigene Klassen aendert sich nichts.

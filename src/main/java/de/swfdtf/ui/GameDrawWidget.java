@@ -42,6 +42,11 @@ final class GameDrawWidget extends UiNode {
         return frame;
     }
 
+    /** Datei zum Bildnamen aus {@code GameCanvas#image}. */
+    String imagePath(String image) {
+        return images.apply(image);
+    }
+
     void show(GameDrawList list, UnaryOperator<String> imagePaths) {
         frame = list;
         images = imagePaths;

@@ -318,8 +318,13 @@ final class UiHost {
         }
         lastStatus = status;
         syncScreens();
+        stage.draw(playing());
         screens.update(dt, null);
         stage.read(dt, menuOpen());
+    }
+
+    private boolean playing() {
+        return !mainMenu.isVisible() && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
     }
 
     private boolean menuOpen() {
@@ -394,7 +399,7 @@ final class UiHost {
     /** Beruehrung in logischen Koordinaten; {@code phase} 0 = ab, 1 = bewegt, 2 = auf, 3 = abgebrochen. */
     void pointer(int phase, float x, float y) {
         if (phase == 0) {
-            downHandled = screens.dispatchMouseDown(x, y, 0);
+            downHandled = stage.press(x, y, playing());
         } else if (phase == 2) {
             // Ein Tipp, den weder Druecken noch Loslassen nimmt, schaltet wie ein Klick auf die Buehne weiter.
             // Der Dialogkasten schaltet selbst schon beim Druecken.

@@ -615,6 +615,15 @@ static UIColor *color(NSString *hex, float alpha) {
             image.contentMode = UIViewContentModeScaleAspectFit;
             image.alpha = f[6].floatValue;
             view = image;
+        } else if ([kind isEqualToString:@"J"] && f.count == 7) {
+            UIImageView *image = [[UIImageView alloc] initWithFrame:frame];
+            image.image = [UIImage imageWithContentsOfFile:[_project stringByAppendingPathComponent:f[5]]];
+            image.alpha = f[6].floatValue;
+            view = image;
+        } else if ([kind isEqualToString:@"D"] && f.count == 8) {
+            view = [[UIView alloc] initWithFrame:frame];
+            view.backgroundColor = color(f[6], f[7].floatValue);
+            view.transform = CGAffineTransformMakeRotation(f[5].floatValue);
         } else if (([kind isEqualToString:@"B"] || [kind isEqualToString:@"F"]) && f.count == 7) {
             view = [[UIView alloc] initWithFrame:frame];
             view.isAccessibilityElement = YES;
