@@ -62,6 +62,25 @@ class Stage2dBrowserTest {
         story = project("stage2d-vn", "demo/project");
     }
 
+    // Die Android- und iOS-Hüllen nutzen den JavaScript-Build.
+    @Test
+    void javaScriptBuildOfTheShellsWalksToo() throws IOException {
+        Path root = WebPages.workDir("stage2d-js").toAbsolutePath();
+        WebBuild.main(new String[] {root.toString(), Path.of("2d-dem").toAbsolutePath().toString(), "js"});
+        try (WebTestServer server = new WebTestServer(root.resolve("demo-vn"))) {
+            BrowserHarness.forEachEngine((engine, page) -> {
+                page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
+                page.waitForSelector("#app button");
+                page.click("#app button");
+                double[] start = hold(page, "KeyA", 0);
+                assertTrue(hold(page, "KeyA", 500)[0] < start[0], engine + ": Laufen");
+                page.waitForSelector("[data-screen=welt_hud]");
+                shot(page, "2d-" + engine + "-js");
+            });
+        }
+    }
+
     private static Path project(String name, String source) throws IOException {
         Path root = WebPages.workDir(name).toAbsolutePath();
         WebBuild.main(new String[] {root.toString(), Path.of(source).toAbsolutePath().toString()});
