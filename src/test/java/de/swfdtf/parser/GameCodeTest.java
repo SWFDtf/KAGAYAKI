@@ -130,7 +130,8 @@ class GameCodeTest {
     }
 
     private ScriptSession session() throws IOException {
-        return new ScriptSession(ProjectScanner.scan(dir), new EngineAPI(EngineConfig.builder().headless(true).build()));
+        EngineAPI api = new EngineAPI(EngineConfig.builder().headless(true).build());
+        return new ScriptSession(ProjectScanner.scan(dir), api);
     }
 
     private static String text(ScriptSession session) {

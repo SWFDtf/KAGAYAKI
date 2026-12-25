@@ -1,5 +1,6 @@
 package de.swfdtf.parser;
 
+import com.google.gson.JsonParser;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.game.Await;
 import de.swfdtf.game.Game;
@@ -13,8 +14,6 @@ import de.swfdtf.graphics.stage3d.Stage3D;
 import de.swfdtf.graphics.stage3d.Stage3DSimulation;
 import de.swfdtf.state.SaveValueCodec;
 import de.swfdtf.state.StateStore;
-
-import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
 import java.util.HashSet;

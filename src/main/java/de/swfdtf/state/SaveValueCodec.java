@@ -16,8 +16,8 @@ import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Transform2D;
 
 import java.io.IOException;
-import java.lang.reflect.Array;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

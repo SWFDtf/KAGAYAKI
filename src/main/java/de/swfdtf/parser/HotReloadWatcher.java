@@ -19,7 +19,8 @@ import java.util.Objects;
 
 /**
  * Non-blocking polling watcher detecting additions, modifications, and deletions of
- * {@code **&#47;*.vjava} scripts, {@code **&#47;*.java} game classes and {@code project.vjava.json} under a KAGAYAKI project root.
+ * {@code **&#47;*.vjava} scripts, {@code **&#47;*.java} game classes and {@code project.vjava.json}
+ * under a KAGAYAKI project root.
  *
  * <p>Excludes the same build and runtime directories as {@link ProjectScanner}
  * ({@code .git}, {@code build}, {@code .gradle}, {@code saves}, {@code out}, {@code dist}).</p>

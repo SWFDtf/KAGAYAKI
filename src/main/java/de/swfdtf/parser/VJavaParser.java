@@ -378,8 +378,7 @@ public final class VJavaParser {
                 coreDeclarations,
                 audioDeclarations,
                 inputDeclarations,
-                declarations3d
-        ,
+                declarations3d,
                 javaImports);
     }
 

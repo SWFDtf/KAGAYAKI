@@ -366,6 +366,11 @@ public final class HistoryLog {
 ```
 
 ### `SaveValueCodec`, `SaveSlotData` & `SaveManager`
+
+`public interface ProjectTypes`: `String typeName(Class<?> type)`, `Map<String, Object> saveState(Object value)`,
+`Object restore(String typeName, Map<String, Object> state)`, `Object restoreEnum(String typeName, String constant)`.
+`static void registerProjectType(Class<?> type, ProjectTypes types)`,
+`static ClassLoader projectLoader(ClassLoader parent, ProjectTypes types)`, `static boolean isProjectValue(Object value)`.
 ```java
 public final class SaveValueCodec {
     public static final String KEY_VJAVA_CLASS = "__vjavaClass";

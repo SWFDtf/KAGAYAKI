@@ -2,7 +2,6 @@ package de.swfdtf.parser;
 
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineConfig;
-import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.graphics.stage3d.Stage3DSimulation;
 import de.swfdtf.tools.VJavaLinter;
 import org.junit.jupiter.api.Test;
