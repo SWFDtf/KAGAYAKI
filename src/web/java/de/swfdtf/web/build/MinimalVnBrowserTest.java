@@ -75,6 +75,7 @@ class MinimalVnBrowserTest {
         try (WebTestServer server = new WebTestServer(root.resolve("demo-vn"))) {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 page.waitForFunction("() => document.body.dataset.error"
                         + " || document.body.dataset.status === 'WAITING_DIALOGUE'");
                 String text = page.innerText("#app");

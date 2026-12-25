@@ -10,8 +10,13 @@ import de.swfdtf.platform.FrameRateRequester;
 import de.swfdtf.platform.IndexedDbSaveStore;
 import de.swfdtf.platform.LowMemoryResponder;
 import de.swfdtf.platform.SceneFrameRatePolicy;
+import de.swfdtf.state.AchievementManager;
+import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.web.audio.WebAudioMixer;
 import de.swfdtf.web.render.CanvasSurface;
+import de.swfdtf.web.stage2d.GameMenu;
+import de.swfdtf.web.stage2d.ScreenBoard;
+import de.swfdtf.web.stage2d.Stage2DView;
 import de.swfdtf.web.storage.BrowserGameMessages;
 import de.swfdtf.web.storage.BrowserIndexedDbBackend;
 import org.teavm.interop.Async;
@@ -31,13 +36,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Browser-Start der demo-vn: lädt die Skripte, führt sie mit der Engine-{@link ScriptRuntime} aus und zeigt Dialog,
- * Eingabe und Auswahlmenü als DOM-Elemente ({@code #5435}). Dahinter liegt eine WebGL-2-Fläche in Gerätepixeln
- * ({@code #5436}, {@code #5464}; bisher nur ein Farbverlauf je Szene, keine Bilder). Ton läuft über den
- * {@link WebAudioMixer}, der Schnellspeicherstand liegt in IndexedDB; in verborgenen Tabs stehen Ton, Zeitgeber und
+ * Eingabe und Auswahlmenü als DOM-Elemente ({@code #5435}). Hintergründe und Figuren zeigt die {@link Stage2DView},
+ * Projekt-Screens das {@link ScreenBoard}, Start- und Speichermenü das {@link GameMenu}. Dahinter liegt eine
+ * WebGL-2-Fläche in Gerätepixeln ({@code #5436}, {@code #5464}; Farbverlauf je Szene). Ton läuft über den
+ * {@link WebAudioMixer}, Spielstände liegen in IndexedDB; in verborgenen Tabs stehen Ton, Zeitgeber und
  * Auto-Modus ({@code #5580}).
  */
 public final class DemoVnMain {
@@ -64,6 +71,12 @@ public final class DemoVnMain {
     private static double transition;
     private static boolean suspended;
     private static JSObject audio;
+    private static Stage2DView view;
+    private static ScreenBoard screens;
+    private static GameMenu menu;
+    private static boolean started;
+    private static boolean bubbles;
+    private static double lastFrame;
 
     private DemoVnMain() {
     }
@@ -74,15 +87,17 @@ public final class DemoVnMain {
      * @param args unbenutzt
      */
     public static void main(String[] args) {
+        // TeaVM versteht JOMLs Zahlenmuster nicht (org.joml.Options bricht sonst bei der ersten 3D-Rechnung ab).
+        System.setProperty("joml.format", "false");
         runtime = new ScriptRuntime(ProjectScanner.scan(Path.of("/game"), loadScripts()));
         connectStage();
         connectAudio();
+        connectGame();
         buildToolbar();
         connectHost();
-        runtime.start();
-        render();
+        menu.start();
         Window.setInterval(() -> {
-            if (suspended || PageVisibility.hidden() || paused()) {
+            if (halted()) {
                 return;
             }
             transition = Math.max(0, transition - TICK_MILLIS / 1000.0);
@@ -90,7 +105,104 @@ public final class DemoVnMain {
             runtime.update(TICK_MILLIS / 1000.0);
             autoForward(TICK_MILLIS / 1000.0);
             render();
+            screens.update();
         }, TICK_MILLIS);
+        Window.requestAnimationFrame(DemoVnMain::frame);
+    }
+
+    private static boolean halted() {
+        return !started || suspended || PageVisibility.hidden() || paused() || menu.open();
+    }
+
+    // Bewegung und Darstellung laufen mit der Bildrate, damit das Laufen nicht ruckelt.
+    private static void frame(double now) {
+        double seconds = lastFrame == 0 ? 0 : (now - lastFrame) / 1000.0;
+        lastFrame = now;
+        if (started && !suspended && !PageVisibility.hidden()) {
+            boolean halted = halted();
+            view.frame(halted ? 0 : seconds, halted || screens.modal());
+            keys();
+            HTMLElement app = Window.current().getDocument().getElementById("app");
+            ScriptRuntime.DialoguePrompt say = runtime.getActiveDialogue();
+            if (say != null && "kg-bubble".equals(app.getClassName())) {
+                view.placeBubble(app, say.speakerId());
+            }
+        }
+        Window.requestAnimationFrame(DemoVnMain::frame);
+    }
+
+    private static void keys() {
+        String key = nextKey();
+        if (key == null || menu.open() || paused() || screens.key(key)) {
+            return;
+        }
+        if ("ESCAPE".equals(key)) {
+            menu.pause();
+        } else if (("SPACE".equals(key) || "ENTER".equals(key)) && !screens.modal()
+                && runtime.getStatus() == ScriptRuntime.Status.WAITING_DIALOGUE) {
+            runtime.advance();
+            render();
+        }
+    }
+
+    private static void connectGame() {
+        bubbles = "BUBBLE".equalsIgnoreCase(runtime.getProjectAst().descriptor().getDialogueMode());
+        view = new Stage2DView(runtime, fetch("game/images.txt"));
+        AchievementManager achievements = new AchievementManager(runtime.getPersistentAccess());
+        screens = new ScreenBoard(runtime, achievements, new ScreenBoard.Host() {
+            @Override
+            public void quickSave() {
+                save(SLOT);
+            }
+
+            @Override
+            public void quickLoad() {
+                load(SLOT);
+            }
+
+            @Override
+            public void changed() {
+                shown = "";
+                render();
+            }
+        });
+        runtime.getEngineApi().registerService(AchievementManager.class, achievements);
+        runtime.getEngineApi().registerService(ScreenManager.class, new ScreenManager());
+        menu = new GameMenu(runtime.getProjectAst().descriptor().getTitle(), new GameMenu.Host() {
+            @Override
+            public void newGame() {
+                startGame();
+            }
+
+            @Override
+            public void save(String slot) {
+                DemoVnMain.save(slot);
+            }
+
+            @Override
+            public void load(String slot) {
+                DemoVnMain.load(slot);
+            }
+
+            @Override
+            public String describe(String slot) {
+                return DemoVnMain.describe(slot);
+            }
+
+            @Override
+            public void achievements() {
+                screens.show("achievements");
+            }
+        });
+    }
+
+    private static void startGame() {
+        if (!started) {
+            started = true;
+            runtime.start();
+            render();
+            screens.update();
+        }
     }
 
     // App-Hülle (#5441, #5474, #5477, #5478); im normalen Browser bleiben die Rückrufe ungenutzt.
@@ -183,8 +295,9 @@ public final class DemoVnMain {
                 + "top:max(12px,env(safe-area-inset-top),var(--kg-top,0px));"
                 + "right:max(12px,env(safe-area-inset-right),var(--kg-right,0px))");
         document.getBody().appendChild(bar);
-        text(document, bar, "button", "Speichern").addEventListener("click", event -> save());
-        text(document, bar, "button", "Laden").addEventListener("click", event -> load());
+        text(document, bar, "button", "Speichern").addEventListener("click", event -> save(SLOT));
+        text(document, bar, "button", "Laden").addEventListener("click", event -> load(SLOT));
+        text(document, bar, "button", "Menü").addEventListener("click", event -> menu.pause());
         if (HostBridge.has("exportSaves")) {
             text(document, bar, "button", "Exportieren")
                     .addEventListener("click", event -> HostBridge.exportSaves());
@@ -211,13 +324,16 @@ public final class DemoVnMain {
     }
 
     // IndexedDB blockiert den TeaVM-Thread und darf deshalb nicht direkt aus dem DOM-Ereignis kommen.
-    private static void save() {
-        String data = WebSaveCodec.encode(runtime);
+    private static void save(String slot) {
+        ScriptRuntime.DialoguePrompt say = runtime.getActiveDialogue();
+        String line = say != null ? plain(say.interpolatedText()) : runtime.getCurrentLabel();
+        String data = "meta\t" + now() + "\t" + line.replace('\t', ' ').replace('\n', ' ') + "\n"
+                + WebSaveCodec.encode(runtime);
         new Thread(() -> {
             BrowserGameMessages messages = new BrowserGameMessages();
-            HostBridge.save(SLOT, data);
+            HostBridge.save(slot, data);
             try {
-                IndexedDbSaveStore.Result result = store(messages).save(SLOT, data.getBytes(StandardCharsets.UTF_8));
+                IndexedDbSaveStore.Result result = store(messages).save(slot, data.getBytes(StandardCharsets.UTF_8));
                 if (result == IndexedDbSaveStore.Result.SAVED) {
                     messages.accept("Gespeichert");
                 }
@@ -228,19 +344,18 @@ public final class DemoVnMain {
         }).start();
     }
 
-    private static void load() {
+    private static void load(String slot) {
         new Thread(() -> {
             BrowserGameMessages messages = new BrowserGameMessages();
             try {
-                // Die Kopie der Hülle übersteht eine Neuinstallation aus dem Backup (#5471).
-                String mirrored = HostBridge.call("load", SLOT);
-                byte[] data = mirrored != null ? mirrored.getBytes(StandardCharsets.UTF_8)
-                        : store(messages).load(SLOT).orElse(null);
+                String data = read(slot);
                 if (data == null) {
                     messages.accept("Kein Spielstand vorhanden");
                     return;
                 }
-                WebSaveCodec.decode(new String(data, StandardCharsets.UTF_8), runtime);
+                startGame();
+                WebSaveCodec.decode(data, runtime);
+                view.applySizes();
                 shown = "";
                 render();
                 Window.current().getDocument().getBody().setAttribute("data-loaded", "true");
@@ -250,8 +365,36 @@ public final class DemoVnMain {
         }).start();
     }
 
+    // Die Kopie der Hülle übersteht eine Neuinstallation aus dem Backup (#5471).
+    private static String read(String slot) throws IOException {
+        String mirrored = HostBridge.call("load", slot);
+        if (mirrored != null) {
+            return mirrored;
+        }
+        byte[] data = store(new BrowserGameMessages()).load(slot).orElse(null);
+        return data == null ? null : new String(data, StandardCharsets.UTF_8);
+    }
+
+    private static String describe(String slot) {
+        try {
+            String data = read(slot);
+            if (data == null) {
+                return null;
+            }
+            String[] meta = data.substring(0, Math.max(0, data.indexOf('\n'))).split("\t", -1);
+            return meta.length > 2 && "meta".equals(meta[0]) ? meta[1] + " " + meta[2] : " Spielstand";
+        } catch (IOException ex) {
+            warn(ex.getMessage());
+            return null;
+        }
+    }
+
+    // Die Demo behält ihren Datenbanknamen, andere Projekte teilen sich keine Stände mit ihr.
     private static IndexedDbSaveStore store(BrowserGameMessages messages) throws IOException {
-        return new IndexedDbSaveStore(new BrowserIndexedDbBackend("kagayaki-demo-vn"), messages);
+        String title = runtime.getProjectAst().descriptor().getTitle();
+        String name = title.startsWith("Schneewittchen") ? "demo-vn"
+                : title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
+        return new IndexedDbSaveStore(new BrowserIndexedDbBackend("kagayaki-" + name), messages);
     }
 
     // 16:9-Bühne mit Farbverlauf je Hintergrund, mittig in der Fläche.
@@ -285,9 +428,9 @@ public final class DemoVnMain {
         HTMLDocument document = Window.current().getDocument();
         ScriptRuntime.Status status = runtime.getStatus();
         ScriptRuntime.DialoguePrompt say = runtime.getActiveDialogue();
-        ScriptRuntime.MenuPrompt menu = runtime.getActiveMenu();
+        ScriptRuntime.MenuPrompt choices = runtime.getActiveMenu();
         ScriptRuntime.InputPrompt input = runtime.getActiveInput();
-        String key = status + "|" + say + "|" + menu + "|" + input;
+        String key = status + "|" + say + "|" + choices + "|" + input;
         if (key.equals(shown)) {
             return;
         }
@@ -296,9 +439,12 @@ public final class DemoVnMain {
         document.getBody().setAttribute("data-status", status.name());
         HTMLElement app = document.getElementById("app");
         app.clear();
-        if (status == ScriptRuntime.Status.WAITING_MENU && menu != null) {
-            text(document, app, "p", plain(menu.caption()));
-            for (ScriptRuntime.ChoiceOption option : menu.options()) {
+        boolean bubble = bubbles && !runtime.isNvlMode() && status == ScriptRuntime.Status.WAITING_DIALOGUE;
+        app.setClassName(bubble ? "kg-bubble" : "");
+        app.removeAttribute("style");
+        if (status == ScriptRuntime.Status.WAITING_MENU && choices != null) {
+            text(document, app, "p", plain(choices.caption()));
+            for (ScriptRuntime.ChoiceOption option : choices.options()) {
                 if (!option.visible()) {
                     continue;
                 }
@@ -324,7 +470,11 @@ public final class DemoVnMain {
             });
         } else if (status == ScriptRuntime.Status.WAITING_DIALOGUE && say != null) {
             if (say.speakerName() != null) {
-                text(document, app, "div", say.speakerName()).setClassName("who");
+                HTMLElement who = text(document, app, "div", say.speakerName());
+                who.setClassName("who");
+                if (say.speakerColorHex() != null) {
+                    who.setAttribute("style", "color:" + say.speakerColorHex());
+                }
             }
             text(document, app, "p", plain(say.interpolatedText()));
             text(document, app, "button", "Weiter").addEventListener("click", event -> {
@@ -407,6 +557,12 @@ public final class DemoVnMain {
     // Verlauf oder Menü offen (input.js): Skriptzeit und Auto-Modus stehen.
     @JSBody(script = "return document.body.dataset.paused === 'true';")
     private static native boolean paused();
+
+    @JSBody(script = "return new Date().toISOString();")
+    private static native String now();
+
+    @JSBody(script = "return window.kagayaki2d ? window.kagayaki2d.key() : null;")
+    private static native String nextKey();
 
     @JSBody(params = "message", script = "console.warn(message);")
     private static native void warn(String message);

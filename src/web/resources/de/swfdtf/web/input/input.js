@@ -37,15 +37,25 @@
   const toolbar = (name) => Array.from(document.querySelectorAll('nav button')).find((b) => b.textContent === name);
   const click = (name) => { const b = toolbar(name); if (b) { b.click(); } };
 
+  // Modale Screens und das Hauptmenü (Klasse kg-modal) liegen außerhalb dieses Skripts.
+  const modal = () => document.querySelector('.kg-modal');
+  // Laufen aktiv: Stick und Steuerkreuz bewegen die Figur und wählen nichts aus.
+  const walking = () => !overlay && !modal() && body.dataset.walk === 'true' && status() !== 'WAITING_MENU'
+    && status() !== 'WAITING_INPUT';
+
   function advance() {
-    if (!overlay && status() === 'WAITING_DIALOGUE') {
+    if (!overlay && !modal() && status() === 'WAITING_DIALOGUE') {
       const next = app.querySelector('button');
       if (next) { next.click(); }
     }
   }
 
   function close() {
-    if (!overlay) { return false; }
+    if (!overlay) {
+      const back = document.querySelector('.kg-modal [data-close]');
+      if (back) { back.click(); return true; }
+      return false;
+    }
     overlay.remove();
     overlay = null;
     delete body.dataset.paused;
@@ -92,6 +102,7 @@
     button(panel, 'Speichern', () => { close(); click('Speichern'); });
     button(panel, 'Laden', () => { close(); click('Laden'); });
     button(panel, 'Verlauf', history);
+    button(panel, 'Spielstände und Hauptmenü', () => { close(); click('Menü'); });
     button(panel, 'Auto an/aus', () => { close(); click('Auto'); });
     focusFirst();
   }
@@ -119,13 +130,14 @@
 
   // Fokus -----------------------------------------------------------------------------------------------------
   function focusables() {
-    const scope = overlay ? overlay.querySelectorAll('button')
-      : document.querySelectorAll('#app input, #app button, nav button');
+    const panel = overlay || modal();
+    const scope = panel ? panel.querySelectorAll('button')
+      : document.querySelectorAll('#app input, #app button, nav button, .kg-screen button');
     return Array.from(scope).filter((e) => !e.disabled);
   }
 
   function focusFirst() {
-    if (body.dataset.input !== 'pad') { return; }
+    if (body.dataset.input !== 'pad' || walking()) { return; }
     const first = focusables()[0];
     if (first) { first.focus(); }
   }
@@ -140,12 +152,13 @@
   // Gamepad (W3C-Standardbelegung) ------------------------------------------------------------------------------
   const scroll = (delta) => { const list = overlay && overlay.querySelector('.kg-list'); if (list) { list.scrollTop += delta; } };
   const vertical = (step) => {
-    if (overlay && overlay.dataset.overlay === 'history') { scroll(step * 80); } else { move(step); }
+    if (overlay && overlay.dataset.overlay === 'history') { scroll(step * 80); } else if (!walking()) { move(step); }
   };
 
   function confirm() {
+    if (walking() && status() !== 'WAITING_DIALOGUE') { return; }
     const active = document.activeElement;
-    if (focusables().includes(active) && active.tagName === 'BUTTON') {
+    if (!walking() && focusables().includes(active) && active.tagName === 'BUTTON') {
       active.click();
     } else if (!overlay && status() === 'WAITING_INPUT') {
       const next = app.querySelector('button');
@@ -158,15 +171,15 @@
   const actions = {
     0: confirm,
     1: () => { if (!close() && document.activeElement) { document.activeElement.blur(); } },
-    2: () => { if (!overlay) { click('Auto'); } },
+    2: () => { if (!overlay && !walking()) { click('Auto'); } },
     3: () => { if (overlay && overlay.dataset.overlay === 'history') { close(); } else { history(); } },
     4: () => { if (!overlay) { click('Laden'); } },
     5: () => { if (!overlay) { click('Speichern'); } },
     9: () => { if (overlay) { close(); } else { menu(); } },
     12: () => vertical(-1),
     13: () => vertical(1),
-    14: () => move(-1),
-    15: () => move(1)
+    14: () => { if (!walking()) { move(-1); } },
+    15: () => { if (!walking()) { move(1); } }
   };
   actions[8] = actions[9];
   const repeating = [12, 13, 14, 15];
@@ -228,7 +241,8 @@
     if (event.pointerType === 'mouse') { input('keyboard'); return; }
     input('touch');
     cancel();
-    if (event.isPrimary === false || overlay || event.target.closest('button, input, nav, .kg-overlay')) { return; }
+    if (event.isPrimary === false || overlay || modal()
+        || event.target.closest('button, input, label, nav, .kg-overlay, .kg-screen, .kg-touch')) { return; }
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
     touch.timer = setTimeout(() => { touch.done = true; menu(); }, 500);
   });

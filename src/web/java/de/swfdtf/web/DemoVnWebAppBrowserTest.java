@@ -28,6 +28,7 @@ class DemoVnWebAppBrowserTest {
         try (WebTestServer server = new WebTestServer(WebPages.workDir("demo-vn"))) {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 page.waitForSelector("#app button");
                 assertTrue((boolean) page.evaluate("() => !!document.querySelector('link[rel=manifest]')"), engine);
                 assertTrue((boolean) page.evaluate("() => !!document.querySelector('link[rel=apple-touch-icon]')"),
@@ -66,14 +67,17 @@ class DemoVnWebAppBrowserTest {
         try (WebTestServer server = new WebTestServer(WebPages.workDir("demo-vn"))) {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 page.waitForSelector("#app button");
                 page.evaluate("async () => { await navigator.serviceWorker.ready; return true; }");
                 page.reload();
                 page.waitForFunction("() => navigator.serviceWorker.controller !== null");
+                BrowserHarness.newGame(page);
                 page.waitForSelector("#app button");
 
                 page.context().setOffline(true);
                 page.reload();
+                BrowserHarness.newGame(page);
                 page.waitForSelector("#app button");
                 String before = page.innerText("#app");
                 page.click("#app button");
@@ -98,6 +102,7 @@ class DemoVnWebAppBrowserTest {
                         Page page = context.newPage();
                         BrowserHarness.mute(page);
                         page.navigate(server.url("index.html"));
+                        BrowserHarness.newGame(page);
                         page.waitForSelector("#app button");
                         for (int i = 0; i < 400 && !"WAITING_MENU".equals(page.getAttribute("body", "data-status"));
                              i++) {
