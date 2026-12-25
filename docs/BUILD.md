@@ -306,9 +306,19 @@ Leiste öffnet das Startmenü, „Weiterspielen“ führt ins laufende Spiel zur
 wie Esc, bei Texteingaben öffnet sich die Android-Tastatur. Die native App läuft immer im Querformat, auch wenn
 `orientation` oder die Projektmaße hochkant sind.
 
-Es fehlen: Vorschaubilder der Spielstände, Ton bei der Sprachwiederholung im Verlauf, 3D, Video. Die übrigen Screens
-haben Desktop-Maße, ihre Knöpfe sind auf dem Telefon klein. Nach einem Prozessende geht es ohne Speichern nicht
-weiter. Ein Farbwert in einem Übergang braucht Anführungszeichen (`fade(1.0, "#ff0000")`), sonst liest der Parser ab
+**3D.** Die Bühne aus [3D.md](3D.md) läuft mit (Schatten, Punktlichter, Nebel, Bloom, Figuren, Modelle und
+Modellkollision). Beim Laufen ersetzen Bildschirmknöpfe die Schnellleiste: oben rechts „Speichern“ und „Menü“
+(`$ quick_menu = false` blendet beide aus), unten rechts „Kamera“ und, wenn etwas in Reichweite ist, „Aktion“. Links
+unten ist der Stick, Wischen dreht den Blick, Antippen interagiert oder läuft hin (`world3d.touch`); mehrere Finger
+wirken gleichzeitig. Ein Controller bedient wie am Desktop (L3 Menümodus), die Knöpfe verschwinden dann. Auflösung
+und Schatten der Bühne regeln sich auf 60 Bilder/s, die Oberfläche bleibt scharf; `adb logcat -s Probe` zeigt alle
+fünf Sekunden `PERF fps= cpu= scale= shadow=`.
+
+**Hintergrund und Wiederkehr.** Beim Verlassen wird das laufende Spiel im Platz `resume` gesichert. Beendet Android
+die App oder geht der Grafikkontext verloren, geht es dort weiter; „Fortsetzen“ im Startmenü kennt diesen Stand auch.
+
+Es fehlen: Vorschaubilder der Spielstände, Ton bei der Sprachwiederholung im Verlauf, Video. Die übrigen Screens
+haben Desktop-Maße, ihre Knöpfe sind auf dem Telefon klein. Ein Farbwert in einem Übergang braucht Anführungszeichen (`fade(1.0, "#ff0000")`), sonst liest der Parser ab
 `#` einen Kommentar.
 
 ## Konsolen

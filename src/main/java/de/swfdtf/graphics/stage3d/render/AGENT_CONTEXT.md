@@ -11,6 +11,7 @@ bleibt. Gierwinkel und Drehungen rechtsdrehend (positiver Gierwinkel blickt nach
 | `package-info` | Paketdoku | Javadoc des Pakets |
 | `Stage3DRenderer` | `final class` | Schatten, Himmel, Objekte, Haeutung, Debug-Linien, Bloom; `dispose()` gibt alles frei |
 | `Stage3DBackdrop` | `final class` | Buehne als `RenderPipeline2D.Backdrop`, Renderer erst bei Bedarf |
+| `Stage3DQuality` | `final class` | Regelt Renderaufloesung und Schattengroesse nach der Bildzeit (Handys) |
 | `ProjectStage3DAssets` | `final class` | Assets aus Projektordner oder `ResourceProvider` |
 | `StageResources` (+ `Mesh`) | `final class` / `record` | paketintern: Netze, Texturen, glTF und OBJ auf der GPU |
 | `StageModel` (+ `Part`) | `record` | paketintern: Knoten, Animationen, Teile eines Modells |
@@ -24,11 +25,15 @@ bleibt. Gierwinkel und Drehungen rechtsdrehend (positiver Gierwinkel blickt nach
 ### `Stage3DRenderer`
 
 `Stage3DRenderer(Gl3 gl, Stage3DAssets assets, Consumer<String> warnings)`, `void render(Stage3D stage)`,
-`void reloadAssets()`, `void dispose()`.
+`void setQuality(float scale, int shadowSize)`, `void reloadAssets()`, `void dispose()`.
 
 ### `Stage3DBackdrop`
 
-`void setHotReload(boolean)`, `boolean active()`, `void draw()`, `boolean started()`, `void dispose()`.
+`void setHotReload(boolean)`, `void setQuality(Stage3DQuality)`, `boolean active()`, `void draw()`, `boolean started()`, `void dispose()`.
+
+### `Stage3DQuality`
+
+`boolean frame(float seconds)`, `float scale()`, `int shadowSize()`. Ohne Regler (Desktop) volle Aufloesung.
 
 ## Abhängigkeiten
 

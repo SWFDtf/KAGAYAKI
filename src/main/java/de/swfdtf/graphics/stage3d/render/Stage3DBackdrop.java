@@ -21,6 +21,8 @@ public final class Stage3DBackdrop implements RenderPipeline2D.Backdrop {
     private boolean failed;
     private boolean hotReload;
     private long lastCheck;
+    private Stage3DQuality quality;
+    private long lastFrame;
 
     /**
      * Erzeugt die Kulisse.
@@ -47,6 +49,15 @@ public final class Stage3DBackdrop implements RenderPipeline2D.Backdrop {
         hotReload = value;
     }
 
+    /**
+     * Regelt Aufloesung und Schatten nach der Bildzeit (Handys); ohne Regler bleibt alles in voller Aufloesung.
+     *
+     * @param value Regler oder {@code null}
+     */
+    public void setQuality(Stage3DQuality value) {
+        quality = value;
+    }
+
     @Override
     public boolean active() {
         return !failed && stage.get().active();
@@ -63,6 +74,12 @@ public final class Stage3DBackdrop implements RenderPipeline2D.Backdrop {
             if (assets.changed()) {
                 renderer.reloadAssets();
             }
+        }
+        if (quality != null) {
+            long now = System.nanoTime();
+            quality.frame(lastFrame == 0 ? 0 : (now - lastFrame) / 1e9f);
+            lastFrame = now;
+            renderer.setQuality(quality.scale(), quality.shadowSize());
         }
         try {
             renderer.render(stage.get());

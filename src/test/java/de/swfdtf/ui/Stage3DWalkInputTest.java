@@ -5,6 +5,7 @@ import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.EngineMode;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.graphics.SceneGraph;
+import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.graphics.stage3d.Stage3DSimulation;
 import de.swfdtf.parser.ScriptRuntime;
 import org.junit.jupiter.api.AfterEach;
@@ -420,5 +421,65 @@ class Stage3DWalkInputTest {
         glyphs.noteGamepad();
         assertEquals("[A] an", glyphs.expand("{action:interact} an", false));
         assertNotNull(glyphs.resolve("MenuMode").orElse(null));
+    }
+
+    private void finger(long id, Stage3DInput.Phase phase, float x, float y) {
+        game.stageTouch(id, phase, x, y);
+    }
+
+    private static UiNode button(UiNode node, String text) {
+        if (node instanceof TextButton found && text.equals(found.getText())) {
+            return found;
+        }
+        for (UiNode child : node.getChildren()) {
+            UiNode found = button(child, text);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void twoFingersWalkAndLookAtTheSameTime() throws IOException {
+        boot("");
+        assertTrue(game.stageTakesTouch(200, 800));
+        UiNode hud = button(screens.getScreen("hud").getRoot(), "Karte");
+        assertFalse(game.stageTakesTouch(hud.getBounds().x() + 5, hud.getBounds().y() + 5), "HUD-Knopf bleibt UI");
+        float before = playerZ();
+        float yaw = runtime.getStage3d().cameraYaw();
+        finger(1, Stage3DInput.Phase.DOWN, 200, 800);
+        finger(2, Stage3DInput.Phase.DOWN, 1500, 500);
+        frames(1);
+        finger(1, Stage3DInput.Phase.MOVE, 200, 650);
+        finger(2, Stage3DInput.Phase.MOVE, 1600, 500);
+        frames(30);
+        assertTrue(playerZ() < before - 0.5f, "Stick laeuft weiter, solange der Finger liegt");
+        assertTrue(runtime.getStage3d().cameraYaw() != yaw, "der zweite Finger dreht den Blick");
+        game.releaseStageTouches();
+        float stopped = playerZ();
+        frames(30);
+        assertEquals(stopped, playerZ(), 1e-4f, "nach Abbruch steht die Figur");
+        assertEquals(ScriptRuntime.Status.EXPLORING, runtime.getStatus(), "Abbruch ist kein Antippen");
+    }
+
+    @Test
+    void interactButtonWorksWhileTheStickIsHeld() throws IOException {
+        boot("");
+        walkToDoor();
+        finger(1, Stage3DInput.Phase.DOWN, 200, 800);
+        frames(2);
+        game.stageInteract();
+        frames(3);
+        assertEquals("auf", runtime.getCurrentLabel());
+        assertFalse(game.stageWalking(), "im Gespraech keine Laufknoepfe");
+    }
+
+    @Test
+    void openMenuLeavesTheFingersToTheInterface() throws IOException {
+        boot("");
+        key(GLFW.GLFW_KEY_M);
+        assertFalse(game.stageWalking());
+        assertFalse(game.stageTakesTouch(200, 800));
     }
 }

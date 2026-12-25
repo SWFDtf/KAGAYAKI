@@ -545,7 +545,9 @@ public final class Stage3DSimulation {
             }
             if (p.phase() == Stage3DInput.Phase.UP) {
                 touches.remove(p.id());
-                if (!touch.dragged && clock - touch.since <= TAP_SECONDS && label == null) {
+                // Ausserhalb der Flaeche (schwarze Balken) gibt es nichts anzutippen.
+                if (!touch.dragged && clock - touch.since <= TAP_SECONDS && label == null
+                        && p.x() >= 0 && p.x() <= input.viewWidth()) {
                     label = tap(p.x(), p.y(), input.viewWidth(), input.viewHeight());
                 }
             }

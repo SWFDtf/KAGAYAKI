@@ -26,7 +26,7 @@ import java.util.function.Consumer;
  */
 public final class Stage3DRenderer {
 
-    private static final int SHADOW_SIZE = 2048;
+    private static final int DEFAULT_SHADOW_SIZE = 2048;
     /** Groesste halbe Kantenlaenge des Schattenbereichs in Metern. */
     private static final float MAX_SHADOW_RADIUS = 30;
     private static final float NEAR = 0.1f;
@@ -57,6 +57,9 @@ public final class Stage3DRenderer {
     private int shadowTexture;
     private int shadowTarget;
 
+    private float scale = 1;
+    private int shadowSize = DEFAULT_SHADOW_SIZE;
+    private int shadowAllocated;
     private int width;
     private int height;
     private int sceneColor;
@@ -88,6 +91,18 @@ public final class Stage3DRenderer {
     }
 
     /**
+     * Aufloesung der Buehne als Anteil des Ausschnitts und Kantenlaenge der Schattenkarte, wirksam ab dem naechsten
+     * Bild.
+     *
+     * @param renderScale 0,25 bis 1
+     * @param shadows     256 bis 4096
+     */
+    public void setQuality(float renderScale, int shadows) {
+        scale = Math.max(0.25f, Math.min(1, renderScale));
+        shadowSize = Math.max(256, Math.min(4096, shadows));
+    }
+
+    /**
      * Zeichnet ein Bild. Die Aktivierung ({@link Stage3D#active()}) prueft der Aufrufer.
      *
      * @param stage Buehne
@@ -101,7 +116,9 @@ public final class Stage3DRenderer {
                 return;
             }
             ensurePrograms();
-            ensureTargets(viewport[2], viewport[3]);
+            ensureTargets(Math.max(1, Math.round(viewport[2] * scale)),
+                    Math.max(1, Math.round(viewport[3] * scale)));
+            ensureShadowMap();
             List<Draw> draws = collect(stage);
 
             gl.setEnabled(Gl3.SCISSOR_TEST, false);
@@ -149,8 +166,7 @@ public final class Stage3DRenderer {
                 gl.deleteProgram(program);
             }
             gl.deleteMesh(screenMesh);
-            gl.deleteFramebuffer(shadowTarget);
-            gl.deleteTexture(shadowTexture);
+            deleteShadowMap();
             sceneProgram = 0;
         }
         deleteLines();
@@ -176,8 +192,24 @@ public final class Stage3DRenderer {
         compositeProgram = gl.createProgram(StageShaders.SCREEN_VERTEX, StageShaders.COMPOSITE_FRAGMENT);
         lineProgram = gl.createProgram(StageShaders.LINE_VERTEX, StageShaders.LINE_FRAGMENT);
         screenMesh = gl.createMesh(new float[] {-1, -1, 3, -1, -1, 3}, new int[] {2}, new int[] {0, 1, 2});
-        shadowTexture = gl.createTexture(SHADOW_SIZE, SHADOW_SIZE, Gl3.TextureFormat.DEPTH24, null, false, false);
+    }
+
+    private void ensureShadowMap() {
+        if (shadowAllocated == shadowSize) {
+            return;
+        }
+        deleteShadowMap();
+        shadowTexture = gl.createTexture(shadowSize, shadowSize, Gl3.TextureFormat.DEPTH24, null, false, false);
         shadowTarget = gl.createFramebuffer(0, shadowTexture);
+        shadowAllocated = shadowSize;
+    }
+
+    private void deleteShadowMap() {
+        if (shadowAllocated != 0) {
+            gl.deleteFramebuffer(shadowTarget);
+            gl.deleteTexture(shadowTexture);
+            shadowAllocated = 0;
+        }
     }
 
     private Gl3.TextureFormat colorFormat() {
@@ -399,7 +431,7 @@ public final class Stage3DRenderer {
             centre.set(stage.cameraPosition());
         }
         Vector3f up = Math.abs(toSun.y) > 0.99f ? new Vector3f(0, 0, 1) : new Vector3f(0, 1, 0);
-        float texel = 2 * radius / SHADOW_SIZE;
+        float texel = 2 * radius / shadowSize;
         Matrix4f view = new Matrix4f().lookAt(toSun, new Vector3f(), up).setTranslation(0, 0, 0);
         Vector3f snapped = view.transformPosition(new Vector3f(centre));
         out.setOrtho(-radius, radius, -radius, radius, -2 * radius, 2 * radius)
@@ -411,7 +443,7 @@ public final class Stage3DRenderer {
 
     private void renderShadows(List<Draw> draws, Matrix4f light) {
         gl.bindFramebuffer(shadowTarget);
-        gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+        gl.viewport(0, 0, shadowSize, shadowSize);
         gl.setEnabled(Gl3.DEPTH_TEST, true);
         gl.setEnabled(Gl3.CULL_FACE, false);
         gl.clear(Gl3.DEPTH_BUFFER_BIT, 0, 0, 0, 1);
@@ -471,7 +503,7 @@ public final class Stage3DRenderer {
         integer(program, "uTexture", 0);
         integer(program, "uShadowMap", 1);
         integer(program, "uShadows", light != null ? 1 : 0);
-        number(program, "uShadowTexel", 1f / SHADOW_SIZE);
+        number(program, "uShadowTexel", 1f / shadowSize);
         number(program, "uNormalOffset", 1.5f * texelWorld);
         integer(program, "uEncode", encoded());
         vector(program, "uCameraPosition", array(camera));

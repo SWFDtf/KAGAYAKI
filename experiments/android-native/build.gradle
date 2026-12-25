@@ -222,6 +222,8 @@ class CompatMethodVisitor extends MethodVisitor {
         'java/nio/ByteBuffer.get(I[BII)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
         'java/nio/ByteBuffer.put(I[B)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
         'java/nio/ByteBuffer.put(I[BII)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
+        'java/nio/ByteBuffer.put(ILjava/nio/ByteBuffer;II)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
+        'java/nio/ByteBuffer.slice(II)Ljava/nio/ByteBuffer;': 'java/nio/ByteBuffer',
     ]
     private static final Set<String> STREAM_METHODS = [
         'readAllBytes()[B', 'readNBytes(I)[B', 'transferTo(Ljava/io/OutputStream;)J'] as Set

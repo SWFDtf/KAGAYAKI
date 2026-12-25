@@ -36,6 +36,7 @@ import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.Transition;
 import de.swfdtf.graphics.TransitionManager;
 import de.swfdtf.graphics.VideoPlayer;
+import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
@@ -1416,6 +1417,62 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         if (textureManager != null) {
             textureManager.dispose();
+        }
+    }
+
+    /**
+     * Ob gerade mit Figur und Kamera in der 3D-Welt gespielt wird (Bildschirmknoepfe fuer Finger zeigen).
+     *
+     * @return {@code true} beim Laufen ohne Menue
+     */
+    public boolean stageWalking() {
+        return stageControls.walking() && stageControls.capturesKeys(session.getRuntime())
+                && session.getRuntime().getStage3dSimulation().exploring()
+                && !screenManager.isModalActive() && !mainMenuScreen.isVisible();
+    }
+
+    /**
+     * Ob ein neu aufgesetzter Finger an dieser Stelle die Buehne steuert statt die Oberflaeche zu bedienen. Die
+     * Plattform entscheidet das beim Aufsetzen und behaelt es bis zum Abheben.
+     *
+     * @param x logische Koordinate, in schwarzen Balken auch ausserhalb
+     * @param y logische Koordinate
+     * @return {@code true}: weiter mit {@link #stageTouch}, sonst als Maus melden
+     */
+    public boolean stageTakesTouch(float x, float y) {
+        return stageWalking() && !screenManager.takesPointer(x, y) && !advScreen.panelContains(x, y);
+    }
+
+    /**
+     * Ein Finger auf der Buehne, mehrere gleichzeitig (links Stick, rechts Wischen). Wirkt im naechsten Bild.
+     *
+     * @param id    Finger, ab 1
+     * @param phase Art
+     * @param x     logische Koordinate
+     * @param y     logische Koordinate
+     */
+    public void stageTouch(long id, Stage3DInput.Phase phase, float x, float y) {
+        stageControls.touch(new Stage3DInput.Pointer(id, phase, x, y));
+    }
+
+    /** Bricht alle Finger auf der Buehne ab, ohne dass das als Antippen zaehlt. */
+    public void releaseStageTouches() {
+        stageControls.releaseTouches(session.getRuntime());
+    }
+
+    /** Interagieren ueber einen Bildschirmknopf, wirkt wie {@code E}. */
+    public void stageInteract() {
+        stageControls.requestInteract();
+    }
+
+    /**
+     * Regelt Aufloesung und Schatten der Buehne nach der Bildzeit; ohne Buehnenanzeige ohne Wirkung.
+     *
+     * @param quality Regler oder {@code null}
+     */
+    public void setStageQuality(de.swfdtf.graphics.stage3d.render.Stage3DQuality quality) {
+        if (stageBackdrop != null) {
+            stageBackdrop.setQuality(quality);
         }
     }
 

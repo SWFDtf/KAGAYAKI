@@ -12,6 +12,7 @@ import de.swfdtf.core.SystemGlyphSource;
 import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.TransitionManager;
+import de.swfdtf.graphics.stage3d.render.Stage3DQuality;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ScriptRuntime;
@@ -49,6 +50,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     private static final String CJK_FONT = "/system/fonts/NotoSansCJK-Regular.ttc";
     private static final int ESCAPE = 256;
     private static final int STEP_FRAMES = 30;
+    private static final String RESUME_SLOT = "resume";
 
     /** Was der Host von der Activity braucht. */
     interface Window {
@@ -86,8 +88,17 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     private float lastY;
     private boolean dragging;
 
+    private final Stage3DQuality quality = new Stage3DQuality();
+    private final AndroidGamepad pad = new AndroidGamepad();
+    private final TouchRouter router;
+    private final boolean resume;
+    private volatile boolean resumeSaved;
+    private long perfStart;
+    private long perfWork;
+    private int perfFrames;
+
     DesktopHost(File project, File saves, JavaBlockCompiler.CompiledBytecodePackage blocks, AndroidAudio audio,
-            Window window, int autoplay, boolean quickLoad, boolean quickSave) {
+            Window window, int autoplay, boolean quickLoad, boolean quickSave, boolean resume, float touchSlop) {
         this.project = project;
         this.saves = saves;
         this.blocks = blocks;
@@ -96,6 +107,8 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         this.autoplay = autoplay;
         this.quickLoad = quickLoad;
         this.quickSave = quickSave;
+        this.resume = resume;
+        this.router = new TouchRouter(touchSlop);
     }
 
     @Override
@@ -134,14 +147,12 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         pipeline = (RenderPipeline2D) app.getActivePipeline();
         pipeline.init(logicalWidth, logicalHeight);
         coordinator.init(app, true);
+        coordinator.setStageQuality(quality);
         coordinator.getFontManager().setDefaultFontPath(FONT);
         SystemGlyphSource.install(codepoint -> Optional.of(Path.of(CJK_FONT)).filter(Files::isReadable));
         mobile = new MobileLayout(coordinator.getMainMenuScreen(), coordinator.getScreenManager(), coordinator.getAdvScreen(),
-                coordinator.getSession().getStateStore(), logicalWidth, logicalHeight, () -> switch (coordinator.getSession()
-                        .getRuntime().getStatus()) {
-                    case WAITING_DIALOGUE, WAITING_MENU, PAUSING -> true;
-                    default -> false;
-                });
+                coordinator.getSession().getStateStore(), logicalWidth, logicalHeight, this::running);
+        mobile.addStageControls(coordinator);
         ScriptSession session = coordinator.getSession();
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
@@ -153,8 +164,31 @@ final class DesktopHost implements GLSurfaceView.Renderer {
                 audio.play("music", track, true, 0.25, 1.0);
             }
         });
-        test(session);
+        if (resume && coordinator.getSession().getSaveManager().slotExists(RESUME_SLOT)) {
+            // Nach Kontextverlust oder Prozessende weiter, wo das Spiel war.
+            coordinator.getScreenManager().hideScreenImmediate(MainMenuScreen.SCREEN_NAME);
+            session.loadFromSlot(RESUME_SLOT);
+            logStage("RESUMED", session);
+        } else {
+            test(session);
+        }
         Log.i(TAG, "STARTED " + logicalWidth + "x" + logicalHeight);
+    }
+
+    private boolean running() {
+        ScriptRuntime.Status status = coordinator.getSession().getRuntime().getStatus();
+        return status != ScriptRuntime.Status.READY && status != ScriptRuntime.Status.ENDED;
+    }
+
+    /** Lage von Figur und Kamera, zum Vergleich vor und nach dem Laden. */
+    private void logStage(String tag, ScriptSession session) {
+        if (session.getRuntime().getStage3d().active()) {
+            var stage = session.getRuntime().getStage3d();
+            var player = stage.instance("player");
+            Log.i(TAG, tag + " STAGE player=" + (player == null ? "-" : player.position())
+                    + " yaw=" + stage.cameraYaw() + " pitch=" + stage.cameraPitch() + " camera="
+                    + stage.cameraPosition() + " status=" + session.getRuntime().getStatus());
+        }
     }
 
     /** Pruefschalter des Debug-Builds. */
@@ -164,6 +198,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         }
         if (quickLoad) {
             session.quickLoad();
+            logStage("LOADED", session);
             ScriptDriver.state(session).forEach(entry -> Log.i(TAG, "LOADED " + entry));
         } else if (autoplay > 0) {
             session.start();
@@ -176,6 +211,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     private void save(ScriptSession session) throws IOException {
         if (quickSave) {
             session.quickSave();
+            logStage("SAVED", session);
             ScriptDriver.state(session).forEach(entry -> Log.i(TAG, "SAVED " + entry));
         }
     }
@@ -203,6 +239,9 @@ final class DesktopHost implements GLSurfaceView.Renderer {
     /** Legt zu jedem Platz den Ton ab und stellt ihn wieder her: der Spielstand der Engine kennt ihn nicht. */
     private void slot(String slotId, boolean saved) {
         Path sidecar = saves.toPath().resolve(slotId + ".audio");
+        if (!RESUME_SLOT.equals(slotId)) {
+            logStage(saved ? "SAVED" : "LOADED", coordinator.getSession());
+        }
         try {
             if (saved) {
                 Files.write(sidecar, audio.save());
@@ -232,6 +271,25 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         double dt = last == 0 ? 0 : Math.min(0.1, (now - last) / 1e9);
         last = now;
         frame(dt);
+        measure(now);
+    }
+
+    /** Alle fuenf Sekunden: Bildrate, Rechenzeit je Bild und Stufe der Buehne. */
+    private void measure(long start) {
+        perfWork += System.nanoTime() - start;
+        perfFrames++;
+        if (perfStart == 0) {
+            perfStart = start;
+        } else if (start - perfStart >= 5_000_000_000L) {
+            if (coordinator.getSession().getRuntime().getStage3d().active()) {
+                Log.i(TAG, String.format(java.util.Locale.ROOT, "PERF fps=%.1f cpu=%.1fms scale=%.2f shadow=%d",
+                        perfFrames * 1e9 / (start - perfStart), perfWork / 1e6 / perfFrames, quality.scale(),
+                        quality.shadowSize()));
+            }
+            perfStart = start;
+            perfWork = 0;
+            perfFrames = 0;
+        }
     }
 
     private void frame(double dt) {
@@ -242,11 +300,16 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         if (event != null) {
             event.run();
         }
+        pad.apply(input);
+        if (input.isGamepadConnected()) {
+            // Vor dem Spielschritt: sonst bekaeme ein Bildschirmknopf beim ersten L3 den Fokus.
+            mobile.hideStageControls();
+        }
         input.completeFrameInput();
         app.getApi().getClock().advanceFrame(dt);
         app.getSceneGraph().update((float) dt);
         coordinator.update(dt, input);
-        mobile.update();
+        mobile.update(input.isGamepadConnected());
         audio.update(dt);
         mix(coordinator.getSession().getPreferencesState());
 
@@ -305,6 +368,33 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         tapped = false;
     }
 
+    /** Alle Finger eines Ereignisses. */
+    void touch(TouchRouter.Sample sample) {
+        if (app != null) {
+            router.handle(sample, coordinator, pipeline.getLastLetterboxViewport(), app.getApi().getConfig().logicalWidth(),
+                    app.getApi().getConfig().logicalHeight(), this::touch);
+        }
+    }
+
+    void padKey(int button, boolean down, int deviceId, String name) {
+        pad.key(button, down, deviceId, name);
+    }
+
+    void padMotion(float[] axes, float hatX, float hatY, int deviceId, String name) {
+        pad.motion(axes, hatX, hatY, deviceId, name);
+    }
+
+    void padRemoved(int deviceId) {
+        if (app != null) {
+            pad.removed(deviceId, app.getApi().getInput());
+        }
+    }
+
+    /** Ob {@link #pause} einen Stand zum Fortsetzen geschrieben hat. */
+    boolean resumeSaved() {
+        return resumeSaved;
+    }
+
     /**
      * @param action 0 = aufsetzen, 1 = loslassen, 2 = bewegen, 3 = abgebrochen
      * @param x      Pixel
@@ -341,6 +431,8 @@ final class DesktopHost implements GLSurfaceView.Renderer {
                 input.onMouseButton(0, 0, 0);
                 tapped = !cancel;
             });
+            // Kein Zeiger bleibt liegen: sonst sieht der zuletzt getippte Knopf gedrueckt aus.
+            events.add(() -> input.onCursorPos(-1, -1));
         }
     }
 
@@ -373,8 +465,14 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         if (coordinator != null) {
             try {
                 coordinator.getSession().saveMetaState();
-            } catch (IOException e) {
-                Log.w(TAG, "Einstellungen nicht gesichert", e);
+                resumeSaved = running();
+                if (resumeSaved) {
+                    coordinator.getSession().saveToSlot(RESUME_SLOT, "Fortsetzen", 0, 0, null);
+                    logStage("PAUSED", coordinator.getSession());
+                }
+            } catch (IOException | RuntimeException e) {
+                resumeSaved = false;
+                Log.w(TAG, "Stand nicht gesichert", e);
             }
         }
     }

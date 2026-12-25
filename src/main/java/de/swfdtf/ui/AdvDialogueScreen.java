@@ -888,4 +888,10 @@ public class AdvDialogueScreen extends Screen {
     private TextToSpeechService resolveTts() {
         return explicitTtsService != null ? explicitTtsService : UiMediaSupport.findTtsService(session);
     }
+
+    // Ob der Punkt auf der sichtbaren Textbox liegt (dort tippt ein Finger weiter, statt die Buehne zu steuern).
+    boolean panelContains(float lx, float ly) {
+        return isVisible() && dialoguePanel.isVisible() && dialoguePanel.getBounds().contains(lx, ly);
+    }
+
 }

@@ -5,9 +5,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.hardware.input.InputManager;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -39,7 +44,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /** Fenster, Touch und Lebenszyklus; das Spiel laeuft im GL-Thread ({@link DesktopHost}). */
-public final class MainActivity extends Activity implements DesktopHost.Window {
+public final class MainActivity extends Activity implements DesktopHost.Window,
+        InputManager.InputDeviceListener {
+
+    private static final String RESUME = "resume";
 
     private GLSurfaceView surface;
     private DesktopHost host;
@@ -65,9 +73,12 @@ public final class MainActivity extends Activity implements DesktopHost.Window {
             // Die Activity ist exportiert: Pruefschalter gelten nur im Debug-Build.
             boolean debug = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
             Intent intent = debug ? getIntent() : new Intent();
+            // Nach recreate() oder Prozessende zaehlt nur der gemerkte Stand, nicht noch einmal der Pruefschalter.
+            boolean again = state != null;
             host = new DesktopHost(project, saves, readBlocks(), audio, this,
-                    intent.getIntExtra("autoplay", 0), intent.getBooleanExtra("load", false),
-                    intent.getBooleanExtra("save", false));
+                    again ? 0 : intent.getIntExtra("autoplay", 0), !again && intent.getBooleanExtra("load", false),
+                    !again && intent.getBooleanExtra("save", false), again && state.getBoolean(RESUME, false),
+                    ViewConfiguration.get(this).getScaledTouchSlop());
             if (intent.getBooleanExtra("probe", false)) {
                 List<String> classes = assetLines("classes.txt");
                 ScriptDriver driver = new ScriptDriver(project.toPath(), readBlocks(), null);
@@ -78,21 +89,76 @@ public final class MainActivity extends Activity implements DesktopHost.Window {
         }
         surface = new GLSurfaceView(this);
         surface.setEGLContextClientVersion(3);
-        surface.setPreserveEGLContextOnPause(true);
+        // Der Pruefschalter erzwingt beim Pausieren den Kontextverlust.
+        surface.setPreserveEGLContextOnPause(!((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                && getIntent().getBooleanExtra("losecontext", false)));
         surface.setRenderer(host);
         surface.setOnTouchListener((v, event) -> {
-            int action = event.getActionMasked();
-            float x = event.getX();
-            float y = event.getY();
-            surface.queueEvent(() -> host.touch(action, x, y));
+            TouchRouter.Sample sample = TouchRouter.Sample.of(event);
+            surface.queueEvent(() -> host.touch(sample));
             return true;
         });
+        getSystemService(InputManager.class).registerInputDeviceListener(this, null);
         setContentView(surface);
         hideSystemBars();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int button = AndroidGamepad.button(event.getKeyCode());
+        if (button < 0 || !AndroidGamepad.isPad(event.getDevice(), event.getSource())) {
+            return super.dispatchKeyEvent(event);
+        }
+        // Verbraucht, sonst macht Android aus B ein Zurueck.
+        if (event.getRepeatCount() == 0) {
+            boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+            int id = event.getDeviceId();
+            String name = name(event.getDevice());
+            surface.queueEvent(() -> host.padKey(button, down, id, name));
+        }
+        return true;
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if ((event.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK
+                || event.getActionMasked() != MotionEvent.ACTION_MOVE) {
+            return super.dispatchGenericMotionEvent(event);
+        }
+        float[] axes = AndroidGamepad.axes(event);
+        float hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X);
+        float hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+        int id = event.getDeviceId();
+        String name = name(event.getDevice());
+        surface.queueEvent(() -> host.padMotion(axes, hatX, hatY, id, name));
+        return true;
+    }
+
+    private static String name(InputDevice device) {
+        return device == null ? "Gamepad" : device.getName();
+    }
+
+    @Override
+    public void onInputDeviceAdded(int id) {
+    }
+
+    @Override
+    public void onInputDeviceChanged(int id) {
+    }
+
+    @Override
+    public void onInputDeviceRemoved(int id) {
+        surface.queueEvent(() -> host.padRemoved(id));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(RESUME, host.resumeSaved());
     }
 
     private void back() {
@@ -108,6 +174,7 @@ public final class MainActivity extends Activity implements DesktopHost.Window {
 
     @Override
     protected void onDestroy() {
+        getSystemService(InputManager.class).unregisterInputDeviceListener(this);
         audio.stopAll();
         super.onDestroy();
     }

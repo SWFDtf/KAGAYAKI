@@ -38,6 +38,8 @@ final class Stage3DControls {
     private boolean aWasDown;
     private boolean xWasDown;
     private boolean clickWasDown;
+    private final List<Stage3DInput.Pointer> fingers = new ArrayList<>();
+    private boolean interactRequested;
     private final Screen debugScreen = new Screen("stage3d_debug", SceneLayer.Z_TOAST - 5, false);
     private final TextWidget debugText = UiMediaSupport.createMutedText("", 18.0f);
 
@@ -100,6 +102,22 @@ final class Stage3DControls {
         pending = Stage3DInput.NONE;
     }
 
+    /** Ein Finger der Plattform (ids ab 1; 0 ist die Maus), in logischen Koordinaten. */
+    void touch(Stage3DInput.Pointer pointer) {
+        fingers.add(pointer);
+    }
+
+    /** Vergisst alle Finger, ohne dass das als Antippen zaehlt (Abbruch durch das System). */
+    void releaseTouches(ScriptRuntime runtime) {
+        fingers.clear();
+        runtime.getStage3dSimulation().releasePointers();
+    }
+
+    /** Interagieren ueber einen Bildschirmknopf, wirkt wie {@code E}. */
+    void requestInteract() {
+        interactRequested = true;
+    }
+
     /** Ob Stick und Steuerkreuz gerade der Buehne gehoeren (ab dem letzten {@code apply}). */
     boolean walking() {
         return walking;
@@ -140,6 +158,8 @@ final class Stage3DControls {
         boolean advance = clicked && inDialogue && !menuOpen && input != null && input.isCursorCaptured();
         if (menuOpen || menuMode || input == null || !capturesKeys(runtime)) {
             pointerDown = false;
+            fingers.clear();
+            interactRequested = false;
             pending = Stage3DInput.NONE;
             if (input != null) {
                 input.consumeLookDelta();
@@ -165,11 +185,13 @@ final class Stage3DControls {
         yaw -= (float) mouse[0] * LOOK_DEGREES_PER_PIXEL;
         pitch -= (float) mouse[1] * LOOK_DEGREES_PER_PIXEL;
         int interactKey = keys.getKeyCode("Interact").orElse(GLFW.GLFW_KEY_E);
-        boolean interact = keysArmed && input.wasKeyJustPressed(interactKey)
+        boolean requested = interactRequested;
+        interactRequested = false;
+        boolean interact = keysArmed && (requested || input.wasKeyJustPressed(interactKey))
                 || padArmed && (padPressed || captured && clicked);
         float x = (float) input.getLogicalMouseX();
         float y = (float) input.getLogicalMouseY();
-        List<Stage3DInput.Pointer> pointers = new ArrayList<>(2);
+        List<Stage3DInput.Pointer> pointers = new ArrayList<>(2 + fingers.size());
         int cameraKey = keys.getKeyCode("Camera").orElse(GLFW.GLFW_KEY_T);
         if (keysArmed && input.wasKeyJustPressed(cameraKey)) {
             runtime.getStage3dSimulation().toggleCamera();
@@ -192,6 +214,8 @@ final class Stage3DControls {
                 pointerDown = false;
             }
         }
+        pointers.addAll(fingers);
+        fingers.clear();
         pending = new Stage3DInput(clamp(forward), clamp(right),
                 axis(input.isKeyDown(GLFW.GLFW_KEY_E),
                 input.isKeyDown(GLFW.GLFW_KEY_Q)), yaw, pitch, interact, pointers, viewWidth,

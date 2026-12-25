@@ -20,7 +20,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ### Kern, Theme & Screen-Management
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
-| `Stage3DControls` | `final class` | Paketintern: Eingaben, Lauf-/Menuemodus (L3), Mausfang, Fadenkreuz, Stick und Debug-Anzeige der 3D-Buehne. |
+| `Stage3DControls` | `final class` | Paketintern: Eingaben, Lauf-/Menuemodus (L3), Mausfang, Fadenkreuz, Stick und Debug-Anzeige der 3D-Buehne. Nativ-Plattformen ohne Maus sprechen ueber `GameRuntimeCoordinator`: `stageWalking`, `stageTakesTouch`, `stageTouch`, `releaseStageTouches`, `stageInteract`, `setStageQuality`. |
 | `BreadcrumbBarWidget` | `final class` | Pfad-Leiste mit `...`-Menü; erstes und letztes Segment bleiben bis `minimumWidth()` ungekürzt (`#1897`). |
 | `ColorPickerPopover` | `final class` | OKLCH-Farbwähler mit SV-Feld, Farbton, Pipette, Hex/RGBA/OKLCH-Eingabe und WCAG-Plakette (`#1898`). |
 | `NineSliceEdgeEditorWidget` | `final class` | Ziehbare NineSlice-Ränder mit zwei Vorschauen; schreibt und liest `config: nineslice.<slot>` (`#1899`). |

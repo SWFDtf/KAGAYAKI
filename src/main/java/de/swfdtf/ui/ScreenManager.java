@@ -1339,6 +1339,11 @@ public final class ScreenManager {
         return lastPressHandled;
     }
 
+    // Ob ein Finger an dieser Stelle der Oberflaeche gehoert (Knopf, Regler oder modaler Screen).
+    boolean takesPointer(float lx, float ly) {
+        return isModalActive() || interactiveAt(lx, ly) != null;
+    }
+
     private UiNode interactiveAt(float lx, float ly) {
         for (Screen s : getInputEligibleScreensTopDown()) {
             UiNode hit = s.getRoot() == null ? null : interactiveAt(s.getRoot(), lx, ly);

@@ -18,7 +18,8 @@ Bedienung: Startmenue mit drei grossen Eintraegen je Seite und Pfeilen, grosse S
 Zurueck wie Esc. Spielstaende liegen in `files/project/saves`, je Platz mit einer Begleitdatei `.audio`.
 
 Intent-Extras (nur Debug-Build): `--ei autoplay N` (N Schritte, endet am Skriptende), `--ez save true` (danach
-Schnellspeichern), `--ez load true` (vorher Schnellladen), `--ez probe true` (Selbsttest: Klassen, Sandbox,
+Schnellspeichern), `--ez load true` (vorher Schnellladen), `--ez losecontext true` (Pausieren verliert den
+GL-Kontext), `--ez probe true` (Selbsttest: Klassen, Sandbox,
 Speicher-Codec). Logcat-Tag `Probe`; die Desktop-Referenz (`-PkgReference`) liegt in
 `build/android-native/inner/gen/reference.txt` im Repo-Stamm.
 
@@ -26,6 +27,8 @@ Speicher-Codec). Logcat-Tag `Probe`; die Desktop-Referenz (`-PkgReference`) lieg
 | --- | --- |
 | `MainActivity` | Fenster, Touch, Zurueck, Eingabedialog, Lebenszyklus, Assets entpacken |
 | `DesktopHost` | Hauptschleife des Desktop-Spiels im GL-Thread, Eingaben an den `InputManager` |
+| `TouchRouter` (+ `Sample`, `Mouse`) | Je Finger beim Aufsetzen: 3D-Buehne (mehrere) oder Maus der Oberflaeche |
+| `AndroidGamepad` | Controller als GLFW-Gamepad im Slot 0 |
 | `MobileLayout` | Startmenue und Schnellleiste fuer Finger anordnen |
 | `Compat` | Ziele der beim Bauen umgeschriebenen Aufrufe |
 | `AndroidAudio` | `ScriptRuntime.AudioBridge` mit `MediaPlayer`, ein Spieler je Kanal |
@@ -33,14 +36,26 @@ Speicher-Codec). Logcat-Tag `Probe`; die Desktop-Referenz (`-PkgReference`) lieg
 | `EngineProbe` | jede Engine-Klasse auf ART laden, Sandbox-Angriffe, Records, Speichern |
 | `SaveTypes` | Records und unveraenderliche Klasse fuer den Speicher-Codec |
 | `Precompile` | Desktop-Vorstufe: `@->{}<<`-Bloecke kompilieren, Assets und Referenz-Dialogfolge erzeugen |
-| `org.lwjgl.*` | Ersatz fuer `GL*`, `STB*`, `MemoryStack`, `MemoryUtil` |
+| `org.lwjgl.*` | Ersatz fuer `GL*`, `STB*`, `MemoryStack`, `MemoryUtil`, `GLFW.glfwGetGamepadName` |
 
 Regeln: Das Spiel gehoert dem GL-Thread (Eingaben per `queueEvent`, ein Maus-/Tastenwechsel je Bild). Geht der
-GL-Kontext verloren, startet die Activity neu. Neue LWJGL-Aufrufe der Engine brauchen hier ein Gegenstueck, sonst
+GL-Kontext verloren, startet die Activity neu und laedt den beim Pausieren gesicherten Platz `resume` (ebenso nach
+Prozessende). Neue LWJGL-Aufrufe der Engine brauchen hier ein Gegenstueck, sonst
 scheitert erst die Ausfuehrung.
 
-Fehlt noch: Vorschaubilder der Slots (der Desktop-Speicherweg erzeugt keine), Ton in Verlauf-Wiederholung, 3D, Video.
+3D: Die Buehne zeichnet die Engine selbst (`Stage3DBackdrop` ueber den GL-Ersatz, Shaderkopf in `GL20`). Beim Laufen
+legt `MobileLayout` Knoepfe fuer Aktion, Kamera, Speichern und Menue an; `Stage3DQuality` haelt 60 Bilder/s. JDK-
+Methoden in neu benutzten Engine-Klassen muessen gegen das APK geprueft werden (`dexdump -d`): D8 ersetzt vieles,
+`ByteBuffer.slice(int,int)` zum Beispiel nicht.
+
+Fehlt noch: Vorschaubilder der Slots (der Desktop-Speicherweg erzeugt keine), Ton in Verlauf-Wiederholung, Video.
 Die uebrigen Screens haben Desktop-Groesse (kleine Knoepfe auf dem Telefon).
+
+## Stand 3D (2026-12-25, Emulator API 29 und 36)
+
+`3d-dem` (beide Kameras, Touch, Gespraech, Speicherplatz, Kontextverlust, Prozessende) und ein Netz-Projekt (`.obj`,
+`.glb`, `world3d.collision = mesh`). Nicht auf einem echten Geraet gemessen; Controller nur mit eingespielten Tasten,
+Analogsticks und zwei Finger gleichzeitig nur in JVM-Tests der Engine.
 
 ## Stand (2026-12-24, Emulator API 29 und 36, ohne Desugaring-Bibliothek)
 

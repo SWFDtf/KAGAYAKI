@@ -2,12 +2,15 @@ package io.github.swfdtf.androidprobe;
 
 import de.swfdtf.core.PortraitLayout;
 import de.swfdtf.core.ScreenOrientation;
+import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.state.StateStore;
 import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.Fixed;
+import de.swfdtf.ui.GameRuntimeCoordinator;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.QuickMenuScreen;
+import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.UiNode;
@@ -45,6 +48,15 @@ final class MobileLayout {
     private boolean shown;
     private final TextButton resume;
     private final java.util.function.BooleanSupplier running;
+    private final float width;
+    private GameRuntimeCoordinator game;
+    private static final float STAGE_BUTTON = 220.0f;
+    private final Screen stageScreen = new Screen("mobile_stage3d", SceneLayer.Z_SCREENS + 60, false);
+    private final TextButton menuKey;
+    private final TextButton saveKey;
+    private final TextButton cameraKey = stageButton("Kamera",
+            () -> game.getSession().getRuntime().getStage3dSimulation().toggleCamera());
+    private final TextButton actionKey = stageButton("Aktion [E]", () -> game.stageInteract());
 
     MobileLayout(MainMenuScreen menu, ScreenManager screens, AdvDialogueScreen dialogue, StateStore state, float width,
             float height, java.util.function.BooleanSupplier running) {
@@ -54,6 +66,9 @@ final class MobileLayout {
         this.state = state;
         this.dialogue = dialogue;
         this.height = height;
+        this.width = width;
+        menuKey = stageButton("Men\u00fc", () -> screens.showScreen(menu));
+        saveKey = stageButton("Speichern", () -> quick.getSaveButton().click());
         textboxRow = find(dialogue.getRoot(), "Rollback");
         this.running = running;
         // Am Desktop fuehrt Esc ins Hauptmenue ohne Weg zurueck; mit Fingern braucht es Knopf und Rueckweg.
@@ -88,8 +103,49 @@ final class MobileLayout {
         enlarge(quick);
     }
 
+    /**
+     * Knoepfe fuer die begehbare 3D-Welt: dort steht keine Schnellleiste, und eine Tastatur gibt es nicht. Oben
+     * rechts Menue und Speichern ({@code $ quick_menu = false} blendet sie aus), unten rechts Kamera und, wenn
+     * etwas in Reichweite ist, Aktion.
+     */
+    void addStageControls(GameRuntimeCoordinator coordinator) {
+        this.game = coordinator;
+        ScreenManager screens = coordinator.getScreenManager();
+        Fixed root = new Fixed();
+        float right = width - STAGE_BUTTON - 30.0f;
+        root.addChildAt(menuKey, right, 30.0f, STAGE_BUTTON, 100.0f);
+        root.addChildAt(saveKey, right - STAGE_BUTTON - GAP, 30.0f, STAGE_BUTTON, 100.0f);
+        root.addChildAt(cameraKey, right, height - 370.0f, STAGE_BUTTON, 120.0f);
+        root.addChildAt(actionKey, right, height - 220.0f, STAGE_BUTTON, 180.0f);
+        stageScreen.setRoot(root);
+        stageScreen.setVisible(false);
+        screens.registerScreen(stageScreen);
+    }
+
+    /** Mit Controller verschwinden die Knoepfe der 3D-Welt. */
+    void hideStageControls() {
+        stageScreen.setVisible(false);
+    }
+
+    private void updateStageControls(boolean bar, boolean pad) {
+        // Mit Controller sind die Knoepfe nur im Weg.
+        boolean shown = game.stageWalking() && !pad;
+        stageScreen.setVisible(shown);
+        if (shown) {
+            menuKey.setVisible(bar);
+            saveKey.setVisible(bar);
+            actionKey.setVisible(!game.getSession().getRuntime().getStage3dSimulation().target().isEmpty());
+        }
+    }
+
+    private TextButton stageButton(String label, Runnable action) {
+        TextButton button = new TextButton(label, action);
+        button.setFontSize(34.0f);
+        return button;
+    }
+
     /** Nach jedem Oeffnen beginnt das Startmenue wieder auf der ersten Seite. */
-    void update() {
+    void update(boolean pad) {
         // Dieselben vJava-Schalter wie am Desktop: untere Leiste an, Zweitleiste im Dialogkasten aus.
         boolean bar = state.getBoolean("quick_menu", true);
         quick.getBarBox().setVisible(bar);
@@ -105,6 +161,7 @@ final class MobileLayout {
             show(0);
         }
         shown = menu.isVisible();
+        updateStageControls(bar, pad);
     }
 
     /** Ob das Menue ueber einem laufenden Spiel liegt. */

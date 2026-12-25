@@ -152,4 +152,19 @@ public final class Compat {
         view.put(source, offset, length);
         return buffer;
     }
+
+    public static ByteBuffer put(ByteBuffer buffer, int index, ByteBuffer source, int offset, int length) {
+        ByteBuffer view = buffer.duplicate();
+        view.position(index);
+        view.put(slice(source, offset, length));
+        return buffer;
+    }
+
+    /** Wie auf dem JDK: eigener Ausschnitt ab {@code index}, Reihenfolge der Bytes wieder big-endian. */
+    public static ByteBuffer slice(ByteBuffer buffer, int index, int length) {
+        ByteBuffer view = buffer.duplicate();
+        view.limit(index + length);
+        view.position(index);
+        return view.slice();
+    }
 }
