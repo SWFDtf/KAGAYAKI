@@ -27,13 +27,14 @@ import java.util.TreeSet;
  *
  * <p>Neue Namen hängen nur vom alten Namen ab (Hash), bleiben also über Builds gleich. Namen behalten:
  * Blocktypen ({@code VJavaUserTypes}, sie stehen in Spielständen), {@code @Keep}, {@code @VJava}-Methoden,
- * {@code @Save}-Felder (jeweils samt Klassenname), Enum- und Record-Zugriffe sowie alles, was eine Methode
+ * {@code @Save}-Felder, Namen von Klassen mit Annotationen aus {@code de.swfdtf.game} samt Unterklassen, Enum- und Record-Zugriffe sowie alles, was eine Methode
  * außerhalb der Menge überschreibt. Methoden- und Feldnamen werden global je Name behandelt.</p>
  */
 public final class ClassObfuscator {
 
     private static final String USER_TYPES = "de/swfdtf/vjava/gen/VJavaUserTypes";
     private static final String GENERATED_PACKAGE = "de/swfdtf/vjava/gen/";
+    private static final String GAME_ANNOTATIONS = "Lde/swfdtf/game/";
     private static final String KEEP = "Lde/swfdtf/game/Keep;";
     private static final String VJAVA = "Lde/swfdtf/game/VJava;";
     private static final String SAVE = "Lde/swfdtf/game/Save;";
@@ -132,8 +133,16 @@ public final class ClassObfuscator {
                     || file.annotations.contains(KEEP) || (file.access & 0x2000) != 0) {
                 keepAll.add(name);
             }
+            // Wer eine Annotation aus de.swfdtf.game trägt, wird beim Namen gesucht oder gespeichert.
+            if (marked(file.annotations) || file.fields.stream().anyMatch(f -> marked(f.annotations))
+                    || file.methods.stream().anyMatch(m -> marked(m.annotations))) {
+                keptClasses.add(name);
+            }
         }
+        // Unterklassen erben die markierten Mitglieder und stehen unter eigenem Namen im Spielstand.
+        inherit(keepAll);
         keptClasses.addAll(keepAll);
+        inherit(keptClasses);
         for (ClassFile file : input.values()) {
             boolean all = keepAll.contains(file.name());
             boolean isEnum = (file.access & 0x4000) != 0;
@@ -141,9 +150,6 @@ public final class ClassObfuscator {
                 if (all || file.recordComponents.contains(field.name) || field.annotations.contains(KEEP)
                         || field.annotations.contains(SAVE)) {
                     keptFields.add(field.name);
-                    if (field.annotations.contains(KEEP) || field.annotations.contains(SAVE)) {
-                        keptClasses.add(file.name());
-                    }
                 }
             }
             for (Member method : file.methods) {
@@ -154,9 +160,6 @@ public final class ClassObfuscator {
                 if (all || annotated || reflective) {
                     keptMethods.add(method.name + method.descriptor);
                 }
-                if (annotated) {
-                    keptClasses.add(file.name());
-                }
             }
         }
         Set<String> visited = new HashSet<>();
@@ -165,6 +168,24 @@ public final class ClassObfuscator {
             file.interfaces.forEach(type -> keepExternal(type, visited));
         }
         keepExternal("java/lang/Object", visited);
+    }
+
+    private static boolean marked(Set<String> annotations) {
+        return annotations.stream().anyMatch(a -> a.startsWith(GAME_ANNOTATIONS));
+    }
+
+    /** Ergänzt {@code names} um alle Klassen der Menge, die eine davon erweitern oder implementieren. */
+    private void inherit(Set<String> names) {
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (ClassFile file : input.values()) {
+                if (!names.contains(file.name()) && (names.contains(file.superName)
+                        || file.interfaces.stream().anyMatch(names::contains))) {
+                    changed = names.add(file.name());
+                }
+            }
+        }
     }
 
     private void keepExternal(String name, Set<String> visited) {
