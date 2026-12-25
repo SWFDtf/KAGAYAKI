@@ -180,6 +180,46 @@ class OwnJavaBrowserTest {
         }
     }
 
+    /** {@code demo/java-beispiel} samt Test-Ordner, einschliesslich {@code @Draw}-Minispiel. */
+    @Test
+    void sampleProjectRunsInTheBrowser() throws IOException {
+        Path root = WebPages.workDir("own-java-beispiel").toAbsolutePath();
+        Path sample = Path.of("demo", "java-beispiel");
+        try (var walk = Files.walk(sample)) {
+            for (Path from : walk.filter(Files::isRegularFile).toList()) {
+                write(root.resolve("source"), sample.relativize(from).toString(), Files.readString(from));
+            }
+        }
+        write(root.resolve("source"), "test/DateiTest.java", "class DateiTest { java.io.File f; }");
+        Path site = build(root.resolve("source"));
+        Path shots = Files.createDirectories(WebPages.workDir("../web-shots").toAbsolutePath().normalize());
+        try (WebTestServer server = new WebTestServer(site)) {
+            BrowserHarness.forEachEngine((engine, page) -> {
+                page.setViewportSize(1280, 720);
+                page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
+                expect(page, "Ein Wolf springt aus dem Gebuesch.");
+                next(page);
+                expect(page, "Du triffst den Wolf. Er hat noch 25 Lebenspunkte.");
+                next(page);
+                expect(page, "Im Rucksack liegen 1 Dinge.");
+                next(page);
+                expect(page, "Vor dir ist ein verschlossenes Tor. Ein Minispiel oeffnet es.");
+                next(page);
+                page.waitForFunction("() => document.body.dataset.status === 'PAUSING'");
+                page.waitForTimeout(500);
+                page.screenshot(new Page.ScreenshotOptions().setPath(shots.resolve("beispiel-" + engine + ".png")));
+                for (int i = 0; i < 3; i++) {
+                    page.mouse().click(640, 360);
+                    page.waitForTimeout(300);
+                }
+                expect(page, "Du hast 3 Treffer. Das Tor springt auf.");
+                next(page);
+                expect(page, "Ende der Demo. Deine Lebenspunkte: 95.");
+            });
+        }
+    }
+
     @Test
     void untranslatableJavaStopsTheBuildWithFileAndLine() throws IOException {
         String script = "@Java import {Kampf}\nlabel start:\n    \"[Kampf.geladen()]\"\n    return\n";

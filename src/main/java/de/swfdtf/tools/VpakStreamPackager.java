@@ -153,7 +153,7 @@ public final class VpakStreamPackager {
             return walk.filter(Files::isRegularFile)
                     .map(p -> root.relativize(p).toString().replace('\\', '/'))
                     .filter(p -> !p.startsWith("saves/") && !p.startsWith("build/") && !p.startsWith("dist/")
-                            && !p.startsWith(".") && !p.endsWith(".java")
+                            && !p.startsWith(".") && !PrecompiledGame.developmentOnly(p)
                             && !(p.startsWith("lib/") && p.endsWith(".jar")))
                     .sorted()
                     .toList();

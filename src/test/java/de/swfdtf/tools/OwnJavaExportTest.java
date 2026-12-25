@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
+import de.swfdtf.game.GameCanvas;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.parser.VJavaCompileException;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -225,6 +227,56 @@ class OwnJavaExportTest {
         }
     }
 
+    /** Das mitgelieferte Beispiel samt IDE-Dateien und Test-Ordner, in allen Desktop-Exporten durchgespielt. */
+    @Test
+    void beispielprojektLaeuftAlsVpakUndJar() throws Exception {
+        Path project = dir.resolve("beispiel");
+        try (Stream<Path> files = Files.walk(Path.of("demo", "java-beispiel"))) {
+            for (Path from : files.filter(Files::isRegularFile).toList()) {
+                Path to = project.resolve(Path.of("demo", "java-beispiel").relativize(from).toString());
+                Files.createDirectories(to.getParent());
+                Files.copy(from, to);
+            }
+        }
+        IdeSetup.run(project, new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
+        write(project, "test/KampfTest.java", "import org.junit.jupiter.api.Test;\nclass KampfTest { }\n");
+
+        List<StandaloneBuilder.JarOptions> formats = new ArrayList<>();
+        formats.add(null);
+        formats.add(new StandaloneBuilder.JarOptions(false, false));
+        formats.add(new StandaloneBuilder.JarOptions(true, true));
+        for (StandaloneBuilder.JarOptions format : formats) {
+            Path out = dir.resolve("export" + formats.indexOf(format));
+            StandaloneBuilder.build(project, out, null, StandaloneBuilder.ExportProfile.RELEASE, 0, format);
+            List<String> packed;
+            if (format == null) {
+                try (var vpak = VpakResourceProvider.open(out.resolve("game.vpak"), "")) {
+                    packed = vpak.listPaths();
+                }
+            } else {
+                try (JarFile jar = new JarFile(out.resolve("game.jar").toFile())) {
+                    packed = jar.stream().map(e -> e.getName()).toList();
+                }
+            }
+            assertNoSource(packed);
+            assertTrue(packed.stream().noneMatch(p -> p.contains("gradle") || p.startsWith("test/")),
+                    packed.toString());
+            assertEquals(List.of("Ein Wolf springt aus dem Gebuesch.",
+                    "Du triffst den Wolf. Er hat noch 25 Lebenspunkte.", "Im Rucksack liegen 1 Dinge.",
+                    "Vor dir ist ein verschlossenes Tor. Ein Minispiel oeffnet es.",
+                    "Du hast 3 Treffer. Das Tor springt auf.", "Ende der Demo. Deine Lebenspunkte: 95."),
+                    playWithoutCompiler(out), String.valueOf(format));
+        }
+        Path stream = dir.resolve("beispiel-stream");
+        VpakStreamPackager.build(project, stream, "https://example.invalid/x", List.of());
+        try (VpakV3Archive archive = VpakV3Archive.open(stream.resolve("bootstrap.vpak"))) {
+            List<String> packed = archive.entries().stream().map(VpakV3Writer.EntryInfo::path).toList();
+            assertNoSource(packed);
+            assertTrue(packed.stream().noneMatch(p -> p.contains("gradle") || p.startsWith("test/")),
+                    packed.toString());
+        }
+    }
+
     private static void assertNoSource(List<String> paths) {
         assertTrue(paths.stream().noneMatch(p -> p.endsWith(".java")), paths.toString());
     }
@@ -264,6 +316,11 @@ class OwnJavaExportTest {
                 EngineAPI api = app.getApi();
                 session.start();
                 lines.add(runtime.getActiveDialogue().interpolatedText());
+                if (lines.get(0).startsWith("Ein Wolf")) {
+                    playSample(session, lines);
+                    Files.write(Path.of(args[1]), lines);
+                    System.exit(0);
+                }
                 session.advance();
                 lines.add(runtime.getActiveDialogue().interpolatedText());
                 session.quickSave();
@@ -278,6 +335,37 @@ class OwnJavaExportTest {
             }
             Files.write(Path.of(args[1]), lines);
             System.exit(0);
+        }
+
+        /** Alle Zeilen; beim Warten auf das Minispiel wird ueber {@code @Draw} dreimal geklickt. */
+        private static void playSample(ScriptSession session, List<String> lines) {
+            ScriptRuntime runtime = session.getRuntime();
+            for (int step = 0; step < 50 && runtime.getStatus() != ScriptRuntime.Status.ENDED; step++) {
+                if (runtime.getStatus() == ScriptRuntime.Status.PAUSING) {
+                    runtime.gameDrawers().forEach(drawer -> drawer.draw().accept(click()));
+                    session.update(0.1);
+                } else {
+                    session.advance();
+                }
+                if (runtime.getActiveDialogue() != null) {
+                    String line = runtime.getActiveDialogue().interpolatedText();
+                    if (!lines.get(lines.size() - 1).equals(line)) {
+                        lines.add(line);
+                    }
+                }
+            }
+        }
+
+        private static GameCanvas click() {
+            return (GameCanvas) Proxy.newProxyInstance(GameCanvas.class.getClassLoader(),
+                    new Class<?>[] {GameCanvas.class}, (proxy, method, args) -> switch (method.getName()) {
+                        case "width" -> 1920.0;
+                        case "height" -> 1080.0;
+                        case "clicked" -> true;
+                        case "pressed" -> false;
+                        case "mouseX", "mouseY" -> 0.0;
+                        default -> null;
+                    });
         }
     }
 }

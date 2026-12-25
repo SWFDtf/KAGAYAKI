@@ -97,6 +97,18 @@ public record PrecompiledGame(GameBytecode code, List<String> libraries,
     }
 
     /**
+     * Ob eine Datei des Projektordners nur dem Entwickeln dient und in kein exportiertes Spiel gehoert: Quelltext
+     * und das, was {@code setupIde} und die IDE anlegen (Gradle-Dateien, {@code test/}).
+     *
+     * @param path Pfad relativ zum Projektordner, mit {@code /}
+     * @return ob ausschliessen
+     */
+    public static boolean developmentOnly(String path) {
+        return path.endsWith(".java") || path.matches("(build|settings)\\.gradle(\\.kts)?|gradle\\.properties|gradlew(\\.bat)?")
+                || path.matches("(test|tests|gradle|out)/.*");
+    }
+
+    /**
      * Legt die Bibliotheken neben das exportierte Spiel.
      *
      * @param project Projektordner

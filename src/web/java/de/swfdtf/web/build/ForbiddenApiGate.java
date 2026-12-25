@@ -36,6 +36,10 @@ public final class ForbiddenApiGate {
     public static void require(Path project) throws IOException {
         List<String> findings = new ArrayList<>();
         for (PortabilityLinter.Finding f : PortabilityLinter.scanTree(project, PortabilityLinter.Target.WEB)) {
+            // Tests (setupIde, test/) laufen nie im Browser und werden nicht mituebersetzt.
+            if (f.file().startsWith("test/") || f.file().startsWith("tests/")) {
+                continue;
+            }
             findings.add(f.file() + ":" + f.line() + " " + f.api() + " — " + f.reason());
         }
         Path plugins = project.resolve("plugins");

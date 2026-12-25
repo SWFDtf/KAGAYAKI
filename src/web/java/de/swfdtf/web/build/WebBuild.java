@@ -237,6 +237,10 @@ public final class WebBuild {
         }
         boolean fullAccess = ast.descriptor() != null && ast.descriptor().isJavaFullAccess();
         GameBytecode bytecode = GameCodeCompiler.compileToBytecode(project, fullAccess);
+        // Ohne .java-Dateien meldet die Startseite die Klassen selbst an (DemoVnMain#useGameCode).
+        if (bytecode.classes().isEmpty()) {
+            return new OwnJava(new WebGameClassGenerator.Generated(List.of(), List.of()), List.of(), Map.of());
+        }
         List<URL> libraries = new ArrayList<>();
         Path lib = project.resolve("lib");
         if (fullAccess && Files.isDirectory(lib)) {

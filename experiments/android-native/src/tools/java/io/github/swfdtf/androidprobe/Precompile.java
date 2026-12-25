@@ -50,7 +50,8 @@ public final class Precompile {
             for (Path file : walk.filter(Files::isRegularFile).toList()) {
                 String name = demo.relativize(file).toString().replace('\\', '/');
                 if (name.startsWith("build/") || name.startsWith("saves/") || name.startsWith("dist/")
-                        || name.startsWith(".") || name.contains("/.")) {
+                        || name.startsWith(".") || name.contains("/.")
+                        || !name.endsWith(".java") && PrecompiledGame.developmentOnly(name)) {
                     continue;
                 }
                 if (name.startsWith("_") || name.contains("/_")) {

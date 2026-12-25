@@ -282,8 +282,9 @@ eingeschaltet. Eigene `.java`-Dateien und `@->{ }<<`-Blöcke werden also nicht g
   bleiben erhalten. Im Engine-Test geprüft; dass das Studio beim Speichern einer `.java`-Datei so aufruft, habe ich
   **nicht geprüft**.
 - Schlägt die Übersetzung fehl, meldet die Engine einen Fehler und die alte Fassung bleibt aktiv.
-- In der IDE: Eine `build.gradle` für die IDE gibt es noch nicht, und die Plugin-Vervollständigung für `@VJava`-Methoden
-  ist nicht gebaut. Siehe Abschnitt "Was (noch) nicht geht".
+- In der IDE: `./gradlew setupIde -PkagayakiProject=<Ordner>` legt `build.gradle` und `settings.gradle` an (nie
+  beim Anlegen eines Projekts, nie über vorhandene Dateien). `./gradlew testGame -PkagayakiProject=<Ordner>` führt
+  die JUnit-Tests aus `test/` aus. Das vJava-Plugin vervollständigt `@VJava`-Methoden und springt zur Java-Datei.
 
 ### 1.13 Testen mit `FakeGame`
 
@@ -351,35 +352,50 @@ Paket `de.swfdtf.game` (stabil, nur additive Änderungen).
 | `@OnZone(String)` | Methoden-Annotation | Zone betreten |
 | `@OnSave` / `@OnLoad` | Methoden-Annotation | vor dem Speichern / nach dem Laden |
 | `@Draw(String)` | Methoden-Annotation | Zeichnen, Name optional |
-| `@Keep` | Annotation | Name bleibt beim Verschleiern (JAR-Export, noch nicht gebaut) |
+| `@Keep` | Annotation | Name bleibt beim Verschleiern (JAR-Export mit `-Pobfuscate`) |
 
 Im Skript: `@Java import {...}` am Dateianfang. Aufrufe `Klasse.methode(...)`, `Klasse(...)` und `new Klasse(...)`,
 `await Klasse.methode(...)`.
 
 ---
 
-## 3. Grenzen je Plattform
+## 3. Export und Plattformen
 
-| Plattform | Eigene `.java`-Dateien | Hinweis |
+In jedem Export liegen die Klassen **übersetzt**, nie als Quelltext, und das fertige Spiel braucht kein JDK. Beim
+Bauen wird auch die Sperre geprüft (1.10); Fehler brechen den Export mit Datei und Zeile ab. `test/`, `tests/`,
+`build.gradle`, `settings.gradle`, `gradle/`, `gradlew` und `out/` (von `setupIde` oder der IDE) kommen nicht mit.
+Ein Projekt ohne `@Java import` wird wie bisher exportiert.
+
+| Weg | Stand | Geprüft mit |
 | :-- | :-- | :-- |
-| Studio und Desktop (Entwicklung) | Ja, mit Hot-Reload | braucht ein JDK mit `jdk.compiler`. Ohne das meldet die Engine: `Fuer eigene .java-Dateien braucht die Engine ein JDK`. |
-| Desktop-Spiel (vpak) | Geplant: im Export immer kompiliert, nie als Quelltext | **Noch nicht gebaut, siehe unten.** |
-| Desktop-JAR-Export | Ja, geplant | **Noch nicht gebaut.** |
-| Android / iOS (nativ) | geplant | **Ungeprüft.** |
-| Web (Browser, TeaVM) | Nur vorab übersetzt | Im Browser gibt es kein `javac`. Die Klassen müssen vor dem Web-Build übersetzt werden. Ohne das bricht der Web-Build mit einer Meldung ab. Keine Reflexion, keine Threads wie gewohnt, keine Dateien, manche JDK-Klassen fehlen. **Ungeprüft im Browser.** |
-| `lib/*.jar` | nur mit `fullAccess` | Der Code lädt die JARs. Ein Test dafür fehlt, **ungeprüft**. |
+| Studio und Desktop (Entwicklung) | übersetzt beim Start, Hot-Reload; braucht ein JDK mit `jdk.compiler` | Engine-Tests |
+| `exportGame` (vpak, auch Studio-Export) | Klassen und `@->{ }<<`-Blöcke in `bytecode/kagayaki-java.bin` | Lauf ohne `jdk.compiler`, `demo/java-beispiel` |
+| Streaming-Paket (vpak v3) | wie vpak, `lib/*.jar` liegen im Bootstrap-Paket | ausgepackt und gestartet |
+| JAR (`-Pexport=jar`, mit `-Pobfuscate`, `-PencryptStrings`) | wie vpak | Lauf ohne `jdk.compiler`, `demo/java-beispiel` |
+| Android nativ (`buildAndroidNative`) | beim Bauen übersetzt und nach DEX gewandelt | Emulator API 36 (Beispiel samt `@Draw`) und API 29 (Speichern, Laden) |
+| iOS nativ (`buildIosNative`) | beim Bauen übersetzt, ins native Abbild gelinkt; **`@Draw` und 2D-`@OnClick` werden nicht angezeigt** | Simulator (Aufrufe, Speichern, Laden) |
+| Web (`webBuild`, TeaVM) | mitübersetzt, ohne Reflexion | Chromium, Firefox, WebKit (`OwnJavaBrowserTest`) |
 
----
+**Obfuskieren** (nur JAR): Klassen-, Feld- und Parameternamen deiner Klassen bleiben, weil Skripte und Spielstände sie
+benutzen; umbenannt werden Methoden ohne `@VJava`, ohne Ereignis-Annotation und ohne `@Keep`, und die Debug-Angaben
+fallen weg. Wer selbst per Reflexion nach Methodennamen sucht (`fullAccess`), markiert sie mit `@Keep`.
+
+**`lib/*.jar`** (nur mit `fullAccess`): vpak und JAR legen sie unverändert in `lib/` neben das Spiel, Android und iOS
+bauen sie mit ein. Auf Android, iOS und im Web laufen sie nur, soweit die Plattform kann, was die Bibliothek braucht;
+mit echten Bibliotheken ist das **ungeprüft**.
+
+**Grenzen im Web:** Im Browser gibt es keine Dateien, keine Threads wie gewohnt, keine Reflexion, und manche
+JDK-Klassen fehlen. Benutzt eine Klasse so etwas, bricht `webBuild` mit Projektdatei und Zeile ab (auch mit
+`fullAccess`). Ordner `test/` werden dabei nicht geprüft. Kein Hot-Reload.
+
+**Auf iOS wartet ein `await`, das nur über `@Draw` erfüllt wird (wie das Minispiel im Beispiel), für immer.**
 
 ## 4. Was (noch) nicht geht oder ungeprüft ist
 
-- **Zeichnen (`@Draw`) im Studio und im Spiel:** Die Engine ruft `@Draw` auf (`ScriptRuntime.gameDrawers()`, im Test
-  geprüft). Die Anzeige im Studio und die Einbettung in Screens über den Namen habe ich **nicht geprüft**.
-- **Export:** Die Engine übersetzt `.java`-Dateien nur im Entwicklungsbetrieb. Der Export (vpak, JAR, Android, iOS, Web)
-  nimmt sie noch nicht mit. Dafür gibt es noch keinen Test.
-- **IDE:** Kein `build.gradle`-Setup durch `createProject`, keine Vervollständigung von `@VJava`-Methoden im Plugin.
-- **Befehl `testGame`:** Gibt es nicht. Testen geht über `FakeGame` oder `ScriptSession` (Abschnitt 1.13).
-- **Verschleiern (`-Pobfuscate`), `@Keep`-Auswertung:** Nicht gebaut.
+- **`@Draw`:** Desktop (Engine-Tests), Web (Browser-Tests) und Android (Emulator) zeichnen. **iOS zeigt `@Draw` und
+  2D-`@OnClick` nicht an.**
+- **Nicht geprüft:** echte Android- und iOS-Geräte; `lib/*.jar` mit echten Bibliotheken auf Android, iOS und im Web;
+  die IDE-Unterstützung von Hand in IntelliJ.
 
 Ehrliche Einschränkungen der Engine, so wie sie heute sind:
 
