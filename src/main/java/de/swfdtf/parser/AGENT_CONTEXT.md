@@ -28,6 +28,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `GameCodeCompiler` | `final class` | Uebersetzt die `.java`-Dateien mit `javac` (nur Desktop; `web/sub` ersetzt die Klasse). |
 | `GameBytecode` | `record` | Uebersetzte Klassendateien mit Quellpfaden. |
 | `GameClass` | `interface` | Eine Projektklasse aus Sicht der Laufzeit; Plattformen ohne Reflexion implementieren sie selbst. |
+| `PrecompiledGame` | `record` | Beim Export uebersetzte Klassen und Bloecke in `game.vpak`/`game.jar` (`bytecode/kagayaki-java.bin`). |
 | `GameFault` | `final class` | Ausnahme aus einer eigenen Java-Klasse. |
 | `ReflectiveGameClass` | `final class` | `GameClass` ueber Reflexion (paketintern). |
 | `GameBytecodeCheck` | `final class` | Sperrliste auf dem Konstantenpool (paketintern). |
@@ -225,6 +226,20 @@ public static GameBytecode compileToBytecode(Path root, boolean fullAccess)
 ```java
 public record GameBytecode(Map<String, byte[]> classes, Map<String, String> sources)
 ```
+
+### `PrecompiledGame`
+
+```java
+public record PrecompiledGame(GameBytecode code, List<String> libraries, JavaBlockCompiler.CompiledBytecodePackage blocks)
+public static Optional<PrecompiledGame> compile(Path project)   // leer ohne @Java import
+public static void install(ScriptRuntime runtime, ResourceProvider archive)
+public GameCode load(VJavaAst.ProjectAst project, Path root)
+public byte[] write();  public static PrecompiledGame read(byte[] data)
+public void copyLibraries(Path project, Path output)
+```
+
+Exportierte Spiele enthalten nie `.java`; `lib/*.jar` liegen (nur mit `fullAccess`) neben dem Spiel, beim Streaming
+im Bootstrap-Paket.
 
 ### `GameClass`
 

@@ -1,6 +1,7 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.parser.PrecompiledGame;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -95,6 +97,7 @@ public final class VpakStreamPackager {
         }
 
         Files.createDirectories(outputDir);
+        Optional<PrecompiledGame> precompiled = PrecompiledGame.compile(root);
         String base = cdnBaseUrl.endsWith("/") ? cdnBaseUrl : cdnBaseUrl + "/";
         List<VpakStreamManifest.Group> groups = new ArrayList<>();
         for (int i = 0; i < members.size(); i++) {
@@ -107,6 +110,13 @@ public final class VpakStreamPackager {
                     byte[] data = Files.readAllBytes(root.resolve(file));
                     writer.addEntry(file, data);
                     assetBytes += file.startsWith("assets/") ? data.length : 0;
+                }
+                if (i == 0 && precompiled.isPresent()) {
+                    writer.addEntry(PrecompiledGame.ENTRY, precompiled.get().write());
+                    // Der Installer packt ins Spielverzeichnis aus, dort werden sie geladen.
+                    for (String library : precompiled.get().libraries()) {
+                        writer.addEntry("lib/" + library, Files.readAllBytes(root.resolve("lib").resolve(library)));
+                    }
                 }
             }
             List<String> labels = new ArrayList<>();
@@ -143,7 +153,8 @@ public final class VpakStreamPackager {
             return walk.filter(Files::isRegularFile)
                     .map(p -> root.relativize(p).toString().replace('\\', '/'))
                     .filter(p -> !p.startsWith("saves/") && !p.startsWith("build/") && !p.startsWith("dist/")
-                            && !p.startsWith("."))
+                            && !p.startsWith(".") && !p.endsWith(".java")
+                            && !(p.startsWith("lib/") && p.endsWith(".jar")))
                     .sorted()
                     .toList();
         }

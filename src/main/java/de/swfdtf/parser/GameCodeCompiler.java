@@ -110,7 +110,9 @@ public final class GameCodeCompiler {
             throw new VJavaCompileException("Fuer eigene .java-Dateien braucht die Engine ein JDK (jdk.compiler)");
         }
         List<String> options = new ArrayList<>(List.of("-encoding", "UTF-8", "-proc:none", "-parameters", "-g",
-                "-XDstringConcat=inline", "-implicit:none"));
+                "-XDstringConcat=inline", "-implicit:none",
+                // Exporte laufen auf Java 21, auch wenn mit einem neueren JDK gebaut wird.
+                "-source", "21", "-target", "21"));
         List<String> classpath = new ArrayList<>();
         classpath.add(engineLocation());
         libraries.forEach(jar -> classpath.add(jar.toString()));
@@ -252,7 +254,7 @@ public final class GameCodeCompiler {
         return sources;
     }
 
-    private static List<Path> libraries(Path root) {
+    static List<Path> libraries(Path root) {
         Path lib = root != null ? root.resolve("lib") : null;
         if (lib == null || !Files.isDirectory(lib)) {
             return List.of();

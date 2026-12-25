@@ -39,6 +39,7 @@ import de.swfdtf.graphics.VideoPlayer;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.CompiledGameJar;
+import de.swfdtf.parser.PrecompiledGame;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
@@ -228,6 +229,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (resourceProvider instanceof CompiledGameJar gameJar) {
             session.getRuntime().setPrecompiledBlocks(gameJar.blocks());
         }
+        PrecompiledGame.install(session.getRuntime(), resourceProvider);
         this.autoSaveScheduler = new AutoSaveScheduler(
                 session.getSaveManager(),
                 () -> this.session != null

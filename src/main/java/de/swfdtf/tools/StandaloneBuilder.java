@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.parser.PrecompiledGame;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -285,6 +287,11 @@ public final class StandaloneBuilder {
                     mappingFile(normalizedOutput));
         } else {
             packedEntries = VpakArchiver.pack(normalizedProject, vpakFile, encryptionKey).size();
+        }
+
+        Optional<PrecompiledGame> precompiled = PrecompiledGame.compile(normalizedProject);
+        if (precompiled.isPresent()) {
+            precompiled.get().copyLibraries(normalizedProject, normalizedOutput);
         }
 
         Path bundledJar = bundleOrWriteRuntimeReference(normalizedOutput, optionalStandaloneJar);

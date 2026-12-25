@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Benennt eine Menge von Klassendateien um und entfernt Debug-Angaben. Kein Ersatz für ProGuard: kein Entfernen
@@ -41,6 +43,8 @@ public final class ClassObfuscator {
     private static final String SAVE = "Lde/swfdtf/game/Save;";
     private static final Set<String> MEMBER_ATTRIBUTES = Set.of("Code", "Exceptions", "ConstantValue", "Signature",
             "RuntimeVisibleAnnotations", "RuntimeVisibleParameterAnnotations", "AnnotationDefault");
+    private static final Set<String> DATA_ATTRIBUTES =
+            Stream.concat(MEMBER_ATTRIBUTES.stream(), Stream.of("MethodParameters")).collect(Collectors.toSet());
     private static final Set<String> CLASS_ATTRIBUTES = Set.of("InnerClasses", "EnclosingMethod", "Signature",
             "BootstrapMethods", "NestHost", "NestMembers", "PermittedSubclasses", "Record",
             "RuntimeVisibleAnnotations");
@@ -60,6 +64,8 @@ public final class ClassObfuscator {
     private final Map<String, ClassFile> input = new TreeMap<>();
     private final ClassLoader external;
     private final Set<String> keptClasses = new HashSet<>();
+    /** Klassen, deren Klassen-, Feld- und Parameternamen bleiben. */
+    private final Set<String> data = new HashSet<>();
     private final Set<String> keptMethods = new HashSet<>();
     private final Set<String> keptFields = new HashSet<>();
     private final Map<String, String> classNames = new HashMap<>();
@@ -79,6 +85,21 @@ public final class ClassObfuscator {
      * @return umbenannte Klassen und Zuordnung
      */
     public static Result obfuscate(Map<String, byte[]> classes, Set<String> keep, ClassLoader external) {
+        return obfuscate(classes, keep, Set.of(), external);
+    }
+
+    /**
+     * Wie {@link #obfuscate(Map, Set, ClassLoader)}; fuer {@code data} bleiben ausserdem Klassen-, Feld- und
+     * Parameternamen (sie werden gespeichert), nur Methoden ohne Annotation werden umbenannt.
+     *
+     * @param classes  Binärname zu Klassendatei
+     * @param keep     Klassen, die samt Mitgliedern bleiben
+     * @param data     Klassen, deren Daten ueber Namen gefunden werden (eigene {@code .java}-Klassen)
+     * @param external Lader für Oberklassen und Schnittstellen außerhalb der Menge
+     * @return umbenannte Klassen und Zuordnung
+     */
+    public static Result obfuscate(Map<String, byte[]> classes, Set<String> keep, Set<String> data,
+                                   ClassLoader external) {
         ClassObfuscator obfuscator = new ClassObfuscator(external);
         for (byte[] bytes : classes.values()) {
             try {
@@ -89,6 +110,7 @@ public final class ClassObfuscator {
             }
         }
         keep.forEach(name -> obfuscator.keptClasses.add(name.replace('.', '/')));
+        data.forEach(name -> obfuscator.data.add(name.replace('.', '/')));
         return obfuscator.run();
     }
 
@@ -143,13 +165,14 @@ public final class ClassObfuscator {
         // Unterklassen erben die markierten Mitglieder und stehen unter eigenem Namen im Spielstand.
         inherit(keepAll);
         keptClasses.addAll(keepAll);
+        keptClasses.addAll(data);
         inherit(keptClasses);
         for (ClassFile file : input.values()) {
             boolean all = keepAll.contains(file.name());
             boolean isEnum = (file.access & 0x4000) != 0;
             for (Member field : file.fields) {
-                if (all || file.recordComponents.contains(field.name) || field.annotations.contains(KEEP)
-                        || field.annotations.contains(SAVE)) {
+                if (all || data.contains(file.name()) || file.recordComponents.contains(field.name)
+                        || field.annotations.contains(KEEP) || field.annotations.contains(SAVE)) {
                     keptFields.add(field.name);
                 }
             }
@@ -669,7 +692,8 @@ public final class ClassObfuscator {
                 out.writeShort(utf(field ? fieldName(owner, member.name)
                         : methodName(owner, member.name, member.descriptor)));
                 out.writeShort(utf(mapDescriptor(member.descriptor)));
-                writeAttributes(out, member.attributes, MEMBER_ATTRIBUTES);
+                // Ohne Parameternamen lassen sich Records und Konstruktoren mit Argumenten nicht laden.
+                writeAttributes(out, member.attributes, data.contains(owner) ? DATA_ATTRIBUTES : MEMBER_ATTRIBUTES);
             }
         }
 
@@ -708,6 +732,15 @@ public final class ClassObfuscator {
                     }
                 }
                 case "AnnotationDefault" -> value(in, out);
+                case "MethodParameters" -> {
+                    int parameters = in.readUnsignedByte();
+                    out.writeByte(parameters);
+                    for (int i = 0; i < parameters; i++) {
+                        int name = in.readUnsignedShort();
+                        out.writeShort(name == 0 ? 0 : utf(file.utf(name)));
+                        out.writeShort(in.readUnsignedShort());
+                    }
+                }
                 case "InnerClasses" -> {
                     return innerClasses(in);
                 }

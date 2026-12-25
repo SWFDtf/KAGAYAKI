@@ -2,12 +2,16 @@ package de.swfdtf.tools;
 
 import de.swfdtf.parser.AotSupport;
 import de.swfdtf.parser.CompiledGameJar;
+import de.swfdtf.parser.GameBytecode;
 import de.swfdtf.parser.JavaBlockCompiler;
+import de.swfdtf.parser.PrecompiledGame;
 import de.swfdtf.parser.ProjectScanner;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.CodeSource;
@@ -39,11 +43,20 @@ final class JarExporter {
         JavaBlockCompiler.CompiledBytecodePackage blocks =
                 new JavaBlockCompiler().compileToBytecode(ProjectScanner.scan(project));
         classes.putAll(blocks.classBytecode());
+        // Eigene .java-Klassen gehen durch denselben Obfuskator; ihre Bloecke liegen schon im Verzeichnis.
+        PrecompiledGame own = PrecompiledGame.compile(project).orElse(null);
+        Set<String> ownClasses = own != null ? own.code().classes().keySet() : Set.of();
+        if (own != null) {
+            classes.putAll(own.code().classes());
+        }
 
         Map<String, String> renamed = Map.of();
         if (options.obfuscate()) {
-            ClassObfuscator.Result result =
-                    ClassObfuscator.obfuscate(classes, Set.of(), JarExporter.class.getClassLoader());
+            ClassObfuscator.Result result;
+            try (URLClassLoader external = libraryLoader(project, own)) {
+                // Klassen- und Feldnamen eigener Klassen stehen in Skripten und Spielstaenden.
+                result = ClassObfuscator.obfuscate(classes, Set.of(), ownClasses, external);
+            }
             classes = result.classes();
             renamed = result.classMapping();
             Files.writeString(mappingFile, result.mapping());
@@ -62,7 +75,18 @@ final class JarExporter {
         entries.put(CompiledGameJar.INDEX_ENTRY, CompiledGameJar.index(
                 renamed.getOrDefault(VJavaToJava.ENTRY_CLASS, VJavaToJava.ENTRY_CLASS),
                 blocks.hasUserTypes(), blockClasses, snippets, blocks.emptyBlockIds()));
-        classes.forEach((name, bytes) -> entries.put(name.replace('.', '/') + ".class", bytes));
+        Map<String, byte[]> ownBytecode = new LinkedHashMap<>();
+        for (Map.Entry<String, byte[]> entry : classes.entrySet()) {
+            if (ownClasses.contains(entry.getKey())) {
+                ownBytecode.put(entry.getKey(), entry.getValue());
+            } else {
+                entries.put(entry.getKey().replace('.', '/') + ".class", entry.getValue());
+            }
+        }
+        if (own != null) {
+            entries.put(PrecompiledGame.ENTRY, new PrecompiledGame(
+                    new GameBytecode(ownBytecode, own.code().sources()), own.libraries(), null).write());
+        }
         for (Path file : VpakArchiver.collectPackableFiles(project, jarFile)) {
             String path = project.relativize(file).toString().replace('\\', '/');
             if (path.endsWith(".vjava") || path.endsWith(".java")) {
@@ -87,6 +111,16 @@ final class JarExporter {
             }
         }
         return entries.size();
+    }
+
+    private static URLClassLoader libraryLoader(Path project, PrecompiledGame own) throws IOException {
+        List<URL> urls = new ArrayList<>();
+        if (own != null) {
+            for (String name : own.libraries()) {
+                urls.add(project.resolve("lib").resolve(name).toUri().toURL());
+            }
+        }
+        return new URLClassLoader(urls.toArray(URL[]::new), JarExporter.class.getClassLoader());
     }
 
     /**
