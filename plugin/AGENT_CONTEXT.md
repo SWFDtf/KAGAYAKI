@@ -23,6 +23,7 @@ Dokumentation: [docs/INDEX.md](docs/INDEX.md) (`SCHNELLSTART_UND_RUN_IDE.md`, `A
 | Java-21-Injection | `VJavaJavaBlockElement`, `VJavaJavaBlockManipulator`, `VJavaJavaInjector` |
 | Editor-Komfort | `VJavaCommenter`, `VJavaPairedBraceMatcher`, `VJavaFoldingBuilder`, `VJavaColorProvider` |
 | Multi-IDE (`multi-ide/`) | `shared/vjava.tmLanguage.json`, `vscode/` (LSP/DAP-Bridge, WCAG-Themes, Snippets, `.vsix`), `tree-sitter/` (`grammar.js` + Queries), `neovim/`, `textmate/` (`.tmbundle`) |
+| Eigene Java-Klassen: `@VJava`-Vervollständigung und Sprung in die `.java`-Datei | `game/VJavaGameClasses` (Textsuche, ohne Java-PSI), `VJavaGameCompletionContributor`, `VJavaGameGotoDeclarationHandler` |
 | `#5281` Referenzen, Find Usages | `VJavaPluginSymbols` (`de.swfdtf.lsp`), `VJavaReferenceContributor`, `VJavaReference`, `VJavaFindUsagesProvider`, `VJavaImageReferencesSearch`, `VJavaFiles` |
 | `#5282` Go to Symbol | `VJavaGotoSymbolContributor`, `VJavaDeclarationIndex`, Deklarationstypen `def`/`record`/`enum`/`trait`/`type`/`object3d`/`room3d`/`macro`/`theme`/`music_graph`/`input_set` |
 | `#5283` Inspektionen | `VJavaUnusedVariableInspection`, `VJavaUnreachableLabelInspection`, `VJavaDeprecatedUsageInspection`, `VJavaRemoveDeclarationFix`, `VJavaUsages`, `VJavaProjectRoot` |
