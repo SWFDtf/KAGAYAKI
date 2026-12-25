@@ -4,7 +4,8 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage`, `site` und `stage2d
 
 | Typ | Art | Zweck |
 | :--- | :--- | :--- |
-| `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM. |
+| `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM; `useGameCode` meldet eigene Java-Klassen an. |
+| `GameDrawTestPage` / `GameDrawBrowserTest` | Test | `@Draw`, verbrauchte Eingaben und `@OnClick` im Browser (drei Engines). |
 | `HostBridge` | `final class` | Vertrag `window.KagayakiHost` zur Android-/iOS-Hülle (Speicherstand, Zwischenablage, Bildrate) und Rückrufe Lebenszyklus/Speicher. |
 | `PageVisibility` | `final class` | `#5580`: `AudioContext` und Zeitgeber ruhen in verborgenen Tabs. |
 | `WebSaveCodec` / `WebStageCodec` | `final class` | Zeilenformat der Spielstände (ohne Reflexion; nur einfache Variablentypen) samt Figuren und Bewegung. |

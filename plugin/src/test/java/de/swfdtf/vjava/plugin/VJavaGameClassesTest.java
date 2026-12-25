@@ -1,7 +1,11 @@
 package de.swfdtf.vjava.plugin;
 
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction;
+import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiErrorElement;
+import com.intellij.psi.codeStyle.CodeStyleManager;
+import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import de.swfdtf.vjava.plugin.highlighting.VJavaSyntaxHighlighter;
 import de.swfdtf.vjava.plugin.lang.VJavaLexer;
@@ -37,6 +41,20 @@ public class VJavaGameClassesTest extends BasePlatformTestCase {
         myFixture.completeBasic();
         List<String> names = myFixture.getLookupElementStrings();
         assertSameElements(names, "angriff", "gruss");
+    }
+
+    public void testResolvesObjectsCreatedWithNew() {
+        project("    $ wolf = new Kampf()\n    $ x = wolf.angr<caret>iff(1, \"a\")\n");
+        assertEquals("Kampf.java", target().getContainingFile().getName());
+    }
+
+    public void testImportLineParsesAndSurvivesReformat() {
+        project("    \"a\"\n");
+        assertNull(PsiTreeUtil.findChildOfType(myFixture.getFile(), PsiErrorElement.class));
+        WriteCommandAction.runWriteCommandAction(getProject(), () -> {
+            CodeStyleManager.getInstance(getProject()).reformat(myFixture.getFile());
+        });
+        assertTrue(myFixture.getFile().getText().startsWith("@Java import {kampf.Kampf}\n"));
     }
 
     public void testCompletesOnObjectsAndInTexts() {

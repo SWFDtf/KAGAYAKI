@@ -82,14 +82,14 @@ public final class VJavaGameClasses {
 
     /**
      * @return the imported class of a qualifier: the class name itself or a variable assigned with
-     *         {@code name = Class(…)}; {@code null} if unknown
+     *         {@code name = Class(…)} or {@code name = new Class(…)}; {@code null} if unknown
      */
     public static @Nullable String classOf(@NotNull PsiFile context, @NotNull String qualifier) {
         Map<String, String> imports = imports(context);
         if (imports.containsKey(qualifier)) {
             return imports.get(qualifier);
         }
-        Matcher assignment = Pattern.compile("(?<![\\w.])" + Pattern.quote(qualifier) + "\\s*=\\s*([\\w.]+)\\s*\\(")
+        Matcher assignment = Pattern.compile("(?<![\\w.])" + Pattern.quote(qualifier) + "\\s*=\\s*(?:new\\s+)?([\\w.]+)\\s*\\(")
                 .matcher(context.getViewProvider().getContents());
         while (assignment.find()) {
             String type = assignment.group(1);
