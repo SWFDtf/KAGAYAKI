@@ -10,6 +10,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 **Warum ein eigener Class-File-Writer (`#1026`)?** Die Class-File-API `java.lang.classfile` ist erst in Java 24 final (22/23 Preview) und unter Java 21 nicht verfügbar; ASM o. Ä. wären neue Abhängigkeiten, `javac` widerspricht der Anforderung „ohne externen `javac`-Aufruf“. `VJavaClassWriter` schreibt daher Konstantenpool, `Code` und `StackMapTable` selbst. Statt `ClassFile.of().verify(...)` prüft `VJavaBytecodeEmitter.verify` die Klasse durch Laden und Linken mit dem HotSpot-Typprüf-Verifier.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
+- `de.swfdtf.game` (API der eigenen Java-Klassen in `GameHost`, `ReflectiveGameClass`, `ScriptRuntime`, `GameCode`).
 - `de.swfdtf.graphics.stage3d`: 3D-Buehnenzustand (`Stage3D`, `Stage3DSnapshot`, `Stage3DBuiltins`).
 - `de.swfdtf.core` (`ProjectDescriptor` in `VJavaAst`, `ProjectScanner`, `ScriptSession`; `EngineAPI`, `EngineConfig` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`)
 - `de.swfdtf.graphics` (`SceneController`, `SceneGraph`, `SpriteNode`, `TextTagParser` in `VJavaExecutable`, `JavaBlockCompiler`, `ScriptRuntime`, `ScriptSession`; `TextureManager` in `ScriptSession`)
@@ -23,6 +24,15 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `GameCode` | `final class` | Projektklassen aus `.java`-Dateien; Ladepunkt fuer vorkompilierte Klassen (`ScriptRuntime.setGameCode`). |
+| `GameCodeCompiler` | `final class` | Uebersetzt die `.java`-Dateien mit `javac` (nur Desktop; `web/sub` ersetzt die Klasse). |
+| `GameBytecode` | `record` | Uebersetzte Klassendateien mit Quellpfaden. |
+| `GameClass` | `interface` | Eine Projektklasse aus Sicht der Laufzeit; Plattformen ohne Reflexion implementieren sie selbst. |
+| `GameFault` | `final class` | Ausnahme aus einer eigenen Java-Klasse. |
+| `ReflectiveGameClass` | `final class` | `GameClass` ueber Reflexion (paketintern). |
+| `GameBytecodeCheck` | `final class` | Sperrliste auf dem Konstantenpool (paketintern). |
+| `GameSaveCodec` | `final class` | Projektobjekte durch `SaveValueCodec` (paketintern; `web/sub` ersetzt die Klasse). |
+| `GameHost` | `final class` | Objekte, Ereignisse, `@Save`, Spruenge je Laufzeit (paketintern). |
 | `VJavaAst` | `final class` | Unveränderliches AST-Modell für `.vjava`-Skripte (`Statement`-Hierarchie, Deklarationen, `ScriptFileAst`, `ProjectAst`). |
 | `LanguageEdition` | `enum` | Welle K-14 (`#5335`): Sprachversions-Edition einer `.vjava`-Datei aus dem Kopf (`// vJava-Edition: 1.1`); Edition `V1_1` ist der heutige Sprachstand, unbekannte Editionen werden mit `VJavaParseException` abgelehnt. `parse(Path, String)` parst editionsbewusst. |
 | `VJavaAst.Statement` | `sealed interface` | Gemeinsamer Vertrag aller ausführbaren Statements innerhalb von Labels, `if`-Zweigen und `menu`-Optionen (27 Record-Varianten). |
@@ -188,6 +198,74 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `PatternDecisionTreeCompiler` & `Pat`, `Ctor`, `Wild`, `Adt`, `Row`, `Node`, `Leaf`, `Switch`, `Value` | `final class` mit verschachtelten Records | Maranget-Entscheidungsbaum mit DAG-Teilung; jede Teilposition wird je Pfad höchstens einmal inspiziert (`#1209`). Nicht an `VJavaCoreAst.Match` angebunden. |
 
 ## Öffentliche API-Signaturen
+
+### `GameCode`
+
+```java
+public static GameCode of(Collection<GameClass> classes, Map<String, String> sources, List<String> imports, boolean fullAccess)
+public static GameCode load(GameBytecode bytecode, List<String> imports, boolean fullAccess, ClassLoader parent)
+public static GameCode fromClasses(Collection<Class<?>> types, Map<String, String> sources, List<String> imports, boolean fullAccess)
+public String typeName(Class<?> type)
+public Map<String, Object> saveState(Object value)
+public Object restore(String typeName, Map<String, Object> state)
+public Object restoreEnum(String typeName, String constant)
+public Object copy(Object value)
+public boolean sameState(Object a, Object b)
+```
+
+### `GameCodeCompiler`
+
+```java
+public static GameCode compile(Path root, List<String> imports, boolean fullAccess, GameCode previous)
+public static GameBytecode compileToBytecode(Path root, boolean fullAccess)
+```
+
+### `GameBytecode`
+
+```java
+public record GameBytecode(Map<String, byte[]> classes, Map<String, String> sources)
+```
+
+### `GameClass`
+
+```java
+record Hook(Kind kind, String value, String method)
+enum Kind { FRAME, LABEL, CLICK, ZONE, SAVE, LOAD, DRAW }
+String name()
+String binaryName()
+Class<?> type()
+Object create(List<Object> args, Game game)
+boolean isStatic(String method)
+boolean hasEmptyConstructor()
+Object call(Object target, String method, List<Object> args, Game game)
+Object member(Object target, String member, Game game)
+List<Hook> hooks()
+void fire(Object target, Hook hook, Object argument, Game game)
+boolean hasSaveFields()
+Map<String, Object> state(Object target, boolean allFields)
+void apply(Object target, Map<String, Object> state)
+Object restore(Map<String, Object> state)
+```
+
+### `GameFault`
+
+```java
+public GameFault(String message, Throwable cause)
+```
+
+### Eigene Java-Klassen
+
+- Syntax: `@Java import {Kampf, inventar.Rucksack}` vor allen Deklarationen (`ScriptFileAst`/`ProjectAst.javaImports`,
+  projektweit vereinigt). Nur in solchen Dateien ist `Kampf.x()` eine eigene Zeile
+  (`HostCommandStatement` mit `VJavaAst.JAVA_CALL_NAMESPACE`); `await` steht vor `$ x = ...` oder der Aufrufzeile.
+- Pakete: Ohne `package`-Zeile liegt eine Klasse im Default-Paket (javac-Regel); `ordner.Name` im Import passt auch
+  auf den Ordner. Einfache Namen sind projektweit eindeutig. Ordner `lib`, `test`, `tests` werden nicht uebersetzt.
+- Aufruf nur ueber `ConditionEvaluator.ScriptObjects` (an den `StateStore` gebunden); die Reflexionssperren der
+  Ausdruecke gelten unveraendert. Nur `@VJava`-Methoden und oeffentliche Felder.
+- Speichern: `@Save`-Felder der einen Instanz je Klasse liegen als JSON in der Variable `__java.save`; Objekte in
+  Skriptvariablen speichern alle nicht-`transient`-Felder. Objekte werden fuer Rollback-Punkte kopiert.
+- `await`: `statementIndex` bleibt auf der Anweisung; Spielstand mit Status `AWAITING`, beim Laden neuer Aufruf.
+
 
 ### `VJavaAst`
 ```java
@@ -387,6 +465,10 @@ public final class JavaBlockCompiler {
 ```
 
 ### `ConditionEvaluator`
+
+`public interface ScriptObjects`: `Object resolve(String name)`, `boolean owns(Object target)`,
+`Object call(Object target, String method, List<Object> args)`, `Object member(Object target, String member)`,
+`Object construct(String name, List<Object> args)`.
 ```java
 public final class ConditionEvaluator {
     public ConditionEvaluator()
@@ -397,6 +479,11 @@ public final class ConditionEvaluator {
 ```
 
 ### `ScriptRuntime`
+
+Eigene Java-Klassen: `record Drawer(String name, Consumer<GameCanvas> draw)`, `void setGameCode(GameCode code)`,
+`void ensureGameCode()`, `GameCode compileGameCodeFor(VJavaAst.ProjectAst project)`, `ClassLoader saveClassLoader(ClassLoader parent)`, `void prepareSave()`,
+`void setGameErrorListener(Consumer<String> listener)`, `boolean hasGameCode()`, `List<Drawer> gameDrawers()`,
+`void clickObject(String id)`, `Object textValue(String key)`, `void runExpression(String expression)`.
 ```java
 public final class ScriptRuntime {
     public interface HostCommandHandler { void execute(String command, List<String> arguments, Function<String, Object> evaluator); }

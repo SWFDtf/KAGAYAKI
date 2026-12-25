@@ -52,6 +52,9 @@ public final class Stage3DSimulation {
     private final Stage3D stage;
     private final Stage3DColliders colliders = new Stage3DColliders();
     private final Stage3DPhysics physics = new Stage3DPhysics();
+    private final java.util.Set<String> extraClickable = new java.util.HashSet<>();
+    private final List<String> clicked = new java.util.ArrayList<>();
+    private final List<String> enteredZones = new java.util.ArrayList<>();
     private final Map<String, Stage3DSnapshot.Zone> zones = new LinkedHashMap<>();
     private final Set<String> inside = new LinkedHashSet<>();
     private final List<Float> path = new ArrayList<>();
@@ -304,7 +307,8 @@ public final class Stage3DSimulation {
     }
 
     private List<Stage3DColliders.Shape> shapes() {
-        List<Stage3DColliders.Shape> shapes = colliders.collect(stage, settings.mesh(), PLAYER, room);
+        List<Stage3DColliders.Shape> shapes =
+                colliders.collect(stage, settings.mesh(), PLAYER, room, extraClickable);
         if (!settings.physics()) {
             shapes.forEach(s -> s.dynamic = false);
         }
@@ -443,6 +447,7 @@ public final class Stage3DSimulation {
                 inside.remove(zone.id());
             } else if (label == null && inside.add(zone.id())) {
                 label = zone.label();
+                enteredZones.add(zone.id());
             }
         }
         return label;
@@ -593,7 +598,46 @@ public final class Stage3DSimulation {
     }
 
     private String clickLabel(String id) {
-        return stage.object(stage.instance(id).object()).onClickLabel();
+        clicked.add(id);
+        String label = stage.object(stage.instance(id).object()).onClickLabel();
+        return label.isEmpty() ? null : label;
+    }
+
+    /**
+     * Ids, die auch ohne {@code onclick}-Label anklickbar sind.
+     *
+     * @param ids Instanz-Ids
+     */
+    public void setExtraClickable(java.util.Set<String> ids) {
+        extraClickable.clear();
+        extraClickable.addAll(ids);
+    }
+
+    /**
+     * Seit dem letzten Aufruf angeklickte oder benutzte Instanzen.
+     *
+     * @return Ids
+     */
+    public List<String> takeClicked() {
+        return take(clicked);
+    }
+
+    /**
+     * Seit dem letzten Aufruf betretene Zonen.
+     *
+     * @return Zonen-Ids
+     */
+    public List<String> takeEnteredZones() {
+        return take(enteredZones);
+    }
+
+    private static List<String> take(List<String> events) {
+        if (events.isEmpty()) {
+            return List.of();
+        }
+        List<String> out = List.copyOf(events);
+        events.clear();
+        return out;
     }
 
     /**

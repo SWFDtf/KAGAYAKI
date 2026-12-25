@@ -220,7 +220,12 @@ public final class SaveManager {
         JsonObject root = new JsonObject();
         root.addProperty("formatVersion", FORMAT_VERSION);
         root.add("metadata", GSON.toJsonTree(normalizedMeta));
-        root.add("variables", SaveValueCodec.encodeMap(data.variables()));
+        try {
+            root.add("variables", SaveValueCodec.encodeMap(data.variables()));
+        } catch (IllegalStateException e) {
+            // Etwa gegenseitige Verweise zwischen Objekten: als fehlgeschlagenes Speichern melden.
+            throw new IOException("Failed to serialize save slot '" + slotId + "': " + e.getMessage(), e);
+        }
         root.add("scriptPosition", data.scriptPosition() != null
                 ? GSON.toJsonTree(data.scriptPosition())
                 : null);

@@ -4,6 +4,7 @@ import de.swfdtf.core.ScriptFlags;
 import de.swfdtf.state.PersistentAccess;
 import de.swfdtf.state.StateStore;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Recursive-descent tokenizer, parser, and evaluator for KAGAYAKI Visual Novel expressions
@@ -100,6 +102,81 @@ public final class ConditionEvaluator {
     );
 
     /**
+     * Eigene Java-Klassen aus Sicht der Ausdruecke. Fuer deren Objekte gilt nur dieser Weg, nie die Reflexion unten.
+     */
+    public interface ScriptObjects {
+
+        /**
+         * Importierte Klasse.
+         *
+         * @param name einfacher Name
+         * @return Klassenwert oder {@code null}
+         */
+        Object resolve(String name);
+
+        /**
+         * Ob {@code target} eine Projektklasse oder ein Objekt davon ist.
+         *
+         * @param target Wert
+         * @return ob dieser Weg zustaendig ist
+         */
+        boolean owns(Object target);
+
+        /**
+         * Ruft eine {@code @VJava}-Methode.
+         *
+         * @param target Klassenwert oder Objekt
+         * @param method Methodenname
+         * @param args   Argumente
+         * @return Ergebnis
+         */
+        Object call(Object target, String method, List<Object> args);
+
+        /**
+         * Liest ein oeffentliches Feld oder eine parameterlose {@code @VJava}-Methode.
+         *
+         * @param target Klassenwert oder Objekt
+         * @param member Name
+         * @return Wert
+         */
+        Object member(Object target, String member);
+
+        /**
+         * {@code Name(...)} oder {@code new Name(...)}.
+         *
+         * @param name einfacher Klassenname
+         * @param args Argumente
+         * @return neues Objekt
+         */
+        Object construct(String name, List<Object> args);
+    }
+
+    private static final Map<StateStore, WeakReference<ScriptObjects>> OBJECTS =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Verbindet die Variablen eines Laufs mit seinen Java-Klassen; gilt damit auch fuer Screens und Ebenen.
+     *
+     * @param state   Variablen
+     * @param objects Java-Klassen oder {@code null} zum Loesen
+     */
+    static void bind(StateStore state, ScriptObjects objects) {
+        if (objects == null) {
+            OBJECTS.remove(state);
+        } else {
+            OBJECTS.put(state, new WeakReference<>(objects));
+        }
+    }
+
+    private static ScriptObjects objectsFor(StateStore state) {
+        if (state == null || OBJECTS.isEmpty()) {
+            return null;
+        }
+        WeakReference<ScriptObjects> reference = OBJECTS.get(state);
+        return reference != null ? reference.get() : null;
+    }
+
+    /**
      * Public constructor allowing instance-based or static invocation.
      */
     public ConditionEvaluator() {
@@ -135,7 +212,7 @@ public final class ConditionEvaluator {
         List<Token> tokens = tokenize(expr);
         Parser parser = new Parser(expr, tokens);
         ExprNode ast = parser.parseExpression();
-        return ast.eval(new EvalContext(state, persistent, fallback));
+        return ast.eval(new EvalContext(state, persistent, fallback, objectsFor(state)));
     }
 
     /**
@@ -641,6 +718,14 @@ public final class ConditionEvaluator {
                         }
                         yield new FlagNode(args.get(0));
                     }
+                    if ("new".equals(tok.text()) && check(TokenKind.IDENT)) {
+                        Token type = advance();
+                        expect(TokenKind.LPAREN, "Expected '(' after 'new " + type.text() + "'");
+                        yield new ConstructNode(type.text(), parseArgumentList());
+                    }
+                    if (match(TokenKind.LPAREN)) {
+                        yield new ConstructNode(tok.text(), parseArgumentList());
+                    }
                     yield new IdentNode(tok.text());
                 }
                 case LPAREN -> {
@@ -728,7 +813,7 @@ public final class ConditionEvaluator {
     // ---- AST & Evaluation ----
 
     private record EvalContext(StateStore state, PersistentAccess persistent,
-                               java.util.function.Function<String, Object> fallback) {
+                               java.util.function.Function<String, Object> fallback, ScriptObjects objects) {
     }
 
     private sealed interface ExprNode permits
@@ -743,7 +828,7 @@ public final class ConditionEvaluator {
             MemberAccessNode,
             MethodCallNode,
             FlagNode,
-            IndexAccessNode, RangeNode, SliceNode, SafeGetNode {
+            IndexAccessNode, RangeNode, SliceNode, SafeGetNode, ConstructNode {
         Object eval(EvalContext ctx);
     }
 
@@ -820,7 +905,8 @@ public final class ConditionEvaluator {
                     return ctx.persistent().get(key);
                 }
             }
-            return ctx.fallback().apply(name);
+            Object type = ctx.objects() != null ? ctx.objects().resolve(name) : null;
+            return type != null ? type : ctx.fallback().apply(name);
         }
     }
 
@@ -891,6 +977,9 @@ public final class ConditionEvaluator {
         @Override
         public Object eval(EvalContext ctx) {
             Object instance = target.eval(ctx);
+            if (ctx.objects() != null && ctx.objects().owns(instance)) {
+                return assertReturnValueAllowed(ctx.objects().member(instance, member), member);
+            }
             return resolveMember(instance, member);
         }
     }
@@ -903,7 +992,24 @@ public final class ConditionEvaluator {
             for (ExprNode arg : args) {
                 evaluatedArgs.add(arg.eval(ctx));
             }
+            if (ctx.objects() != null && ctx.objects().owns(instance)) {
+                return assertReturnValueAllowed(ctx.objects().call(instance, methodName, evaluatedArgs), methodName);
+            }
             return invokeMethod(instance, methodName, evaluatedArgs);
+        }
+    }
+
+    private record ConstructNode(String name, List<ExprNode> args) implements ExprNode {
+        @Override
+        public Object eval(EvalContext ctx) {
+            if (ctx.objects() == null || ctx.objects().resolve(name) == null) {
+                throw new IllegalArgumentException("Unknown function or class '" + name + "'");
+            }
+            List<Object> evaluatedArgs = new ArrayList<>(args.size());
+            for (ExprNode arg : args) {
+                evaluatedArgs.add(arg.eval(ctx));
+            }
+            return ctx.objects().construct(name, evaluatedArgs);
         }
     }
 
@@ -1361,10 +1467,10 @@ public final class ConditionEvaluator {
         return List.copyOf(ordered);
     }
 
-    private record InvocationMatch(int score, Object[] adaptedArgs) {
+    record InvocationMatch(int score, Object[] adaptedArgs) {
     }
 
-    private static InvocationMatch matchMethodArguments(Method method, List<Object> args) {
+    static InvocationMatch matchMethodArguments(java.lang.reflect.Executable method, List<Object> args) {
         Class<?>[] paramTypes = method.getParameterTypes();
         if (!method.isVarArgs()) {
             if (paramTypes.length != args.size()) {

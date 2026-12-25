@@ -565,4 +565,33 @@ public final class ProjectDescriptor {
                 + ", dialogueMode='" + dialogueMode + '\''
                 + '}';
     }
+
+    /** Optional {@code "java"}-Block; fehlt er, schreibt Gson ihn auch nicht. */
+    private JavaSettings java;
+
+    /** Inhalt von {@code "java": {...}}. */
+    static final class JavaSettings {
+        boolean fullAccess;
+    }
+
+    /**
+     * Ob eigene {@code .java}-Dateien ohne Sperre laufen duerfen ({@code "java": {"fullAccess": true}}).
+     *
+     * @return ob die Sperre aufgehoben ist
+     */
+    public boolean isJavaFullAccess() {
+        return java != null && java.fullAccess;
+    }
+
+    /**
+     * Setzt die Freischaltung fuer eigene Java-Klassen.
+     *
+     * @param fullAccess ob die Sperre aufgehoben ist
+     */
+    public void setJavaFullAccess(boolean fullAccess) {
+        if (fullAccess || java != null) {
+            java = new JavaSettings();
+            java.fullAccess = fullAccess;
+        }
+    }
 }

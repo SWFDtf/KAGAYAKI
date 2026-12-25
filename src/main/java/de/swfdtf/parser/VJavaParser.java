@@ -253,6 +253,35 @@ public final class VJavaParser {
         return new VJavaParser(filePath, sf, tokens).parseScriptFile();
     }
 
+    private static final Pattern JAVA_IMPORT = Pattern.compile("@Java\\s+import\\s*\\{([^{}]*)\\}");
+    private static final Pattern JAVA_NAME = Pattern.compile(
+            "[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*"
+                    + "(\\.[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*)*");
+    private static final Pattern JAVA_CALL_LINE = Pattern.compile(
+            "(await\\s+)?(new\\s+)?[\\p{javaJavaIdentifierStart}][\\p{javaJavaIdentifierPart}]*"
+                    + "(\\[[^\\]]*\\]|\\.[\\p{javaJavaIdentifierPart}]+)*\\(.*\\)");
+
+    private final List<String> javaImports = new ArrayList<>();
+
+    /** {@code @Java import {A, pkg.B}} steht vor allen Deklarationen der Datei. */
+    private void parseJavaImports() {
+        while (!isAtEnd() && peek().type() == TokenType.LINE && peek().text().startsWith("@Java")) {
+            Token token = peek();
+            consume();
+            Matcher m = JAVA_IMPORT.matcher(token.text().trim());
+            if (!m.matches()) {
+                throw error(token, "Expected '@Java import {Name, paket.Name}': " + token.text());
+            }
+            for (String raw : m.group(1).split(",")) {
+                String name = raw.trim();
+                if (!JAVA_NAME.matcher(name).matches()) {
+                    throw error(token, "Invalid class name in '@Java import': '" + name + "'");
+                }
+                javaImports.add(name);
+            }
+        }
+    }
+
     private ScriptFileAst parseScriptFile() {
         List<CharacterDef> characters = new ArrayList<>();
         List<ImageDef> images = new ArrayList<>();
@@ -270,6 +299,7 @@ public final class VJavaParser {
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
         List<VJavaAst.Declaration3D> declarations3d = new ArrayList<>();
 
+        parseJavaImports();
         while (!isAtEnd()) {
             Token token = peek();
             switch (token.type()) {
@@ -315,6 +345,8 @@ public final class VJavaParser {
                                 } else if (VJavaCoreParser.TOP_LEVEL_KEYWORDS.contains(keyword)
                                         || VJavaCoreParser.isAnnotationKeyword(keyword)) {
                                     coreDeclarations.add(parseCoreDeclaration(token, keyword));
+                                } else if (keyword.startsWith("@Java")) {
+                                    throw error(token, "'@Java import' must be at the start of the file");
                                 } else {
                                     throw error(token, "Unexpected top-level declaration: '" + text + "'");
                                 }
@@ -346,8 +378,8 @@ public final class VJavaParser {
                 coreDeclarations,
                 audioDeclarations,
                 inputDeclarations,
-                declarations3d
-        );
+                declarations3d,
+                javaImports);
     }
 
     /**
@@ -1509,6 +1541,12 @@ public final class VJavaParser {
                             var match = extension.get();
                             statements.add(new VJavaAst.HostCommandStatement(match.namespace(), match.command(),
                                     match.arguments(), curr.sourceFile(), curr.lineNumber()));
+                            break;
+                        }
+                        // Eigene Java-Klassen: Aufruf als eigene Zeile, nur in Dateien mit '@Java import'.
+                        if (!javaImports.isEmpty() && JAVA_CALL_LINE.matcher(text).matches()) {
+                            statements.add(new VJavaAst.HostCommandStatement(VJavaAst.JAVA_CALL_NAMESPACE, text,
+                                    List.of(), curr.sourceFile(), curr.lineNumber()));
                             break;
                         }
                         // Speaker dialogue: <speakerId> "<text>" [with <transition>]

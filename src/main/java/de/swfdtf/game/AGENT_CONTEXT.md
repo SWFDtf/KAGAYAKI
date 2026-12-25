@@ -8,6 +8,7 @@ Schnittstellen.
 
 | Typ | Art |
 | :-- | :-- |
+| `FakeGame` | class |
 | `Await` | class |
 | `Draw` | @interface |
 | `EveryFrame` | @interface |
@@ -29,6 +30,26 @@ Schnittstellen.
 | `package-info` | Paketdoku |
 
 ## Öffentliche API-Signaturen
+
+### `FakeGame`
+
+```java
+public FakeGame()
+public <T> T inject(T target)
+public List<String> events()
+public List<String> jumps()
+public void advance(double seconds)
+public void returnFrom(String label, Object value)
+public GameVars vars()
+public GameScene scene()
+public GameAudio audio()
+public GameStage stage3d()
+public GameLog log()
+public void jump(String label)
+public void call(String label, Consumer<Object> onReturn)
+public void after(double seconds, Runnable task)
+```
+
 
 ### `Await`
 
@@ -158,6 +179,6 @@ Marker-Annotation.
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine.
 
-## Entscheidungen
+## Architekturentscheidungen (ADR)
 - [ADR-0006](../../../../../../docs/adr/0006-api-fuer-eigene-java-klassen.md)
 - Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)

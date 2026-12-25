@@ -16,6 +16,7 @@ import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Transform2D;
 
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -38,6 +39,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * Type-preserving JSON codec for KAGAYAKI persistence and save slots.
@@ -77,6 +79,170 @@ public final class SaveValueCodec {
     );
 
     private SaveValueCodec() {
+    }
+
+    /**
+     * Klassen eines Projekts ({@code .java}-Dateien). Sie werden nicht per Reflexion serialisiert und nur ueber den
+     * Klassenlader wiederhergestellt, der genau diese Klassen kennt; die Namensliste oben bleibt unveraendert.
+     */
+    public interface ProjectTypes {
+
+        /**
+         * Name, unter dem {@code type} gespeichert wird.
+         *
+         * @param type Klasse eines Werts
+         * @return Binaername oder {@code null}, wenn die Klasse nicht zum Projekt gehoert
+         */
+        String typeName(Class<?> type);
+
+        /**
+         * Zustand eines Projektobjekts.
+         *
+         * @param value Objekt
+         * @return Feldname und Wert
+         */
+        Map<String, Object> saveState(Object value);
+
+        /**
+         * Baut ein Objekt wieder auf.
+         *
+         * @param typeName gespeicherter Name
+         * @param state    Feldname und Wert
+         * @return neues Objekt
+         */
+        Object restore(String typeName, Map<String, Object> state);
+
+        /**
+         * Enum-Konstante des Projekts.
+         *
+         * @param typeName gespeicherter Name
+         * @param constant Konstantenname
+         * @return Konstante
+         */
+        Object restoreEnum(String typeName, String constant);
+
+        /**
+         * Kopie fuer einen Rollback-Punkt.
+         *
+         * @param value Projektobjekt
+         * @return Kopie
+         */
+        Object copy(Object value);
+
+        /**
+         * Ob zwei Projektobjekte denselben gespeicherten Zustand haben.
+         *
+         * @param a erstes
+         * @param b zweites
+         * @return ob gleich
+         */
+        boolean sameState(Object a, Object b);
+    }
+
+    private static final Map<Class<?>, WeakReference<ProjectTypes>> PROJECT_TYPES =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Fuer Werkzeuge im laufenden Spiel, die ohne Projekt-Klassenlader laden (Slot-Uebersichten, QA). */
+    private static volatile WeakReference<ProjectTypes> latestProjectTypes = new WeakReference<>(null);
+
+    /** Klassenlader, der beim Laden zusaetzlich die Projektklassen aufloesen darf. */
+    private static final class ProjectLoader extends ClassLoader {
+        private final ProjectTypes types;
+
+        private ProjectLoader(ClassLoader parent, ProjectTypes types) {
+            super(parent);
+            this.types = types;
+        }
+    }
+
+    /**
+     * Meldet eine Projektklasse an.
+     *
+     * @param type  Klasse
+     * @param types Zustaendiger
+     */
+    public static void registerProjectType(Class<?> type, ProjectTypes types) {
+        PROJECT_TYPES.put(type, new WeakReference<>(types));
+        latestProjectTypes = new WeakReference<>(types);
+    }
+
+    /**
+     * Klassenlader fuer {@link #decode}, der Projektobjekte wiederherstellen kann.
+     *
+     * @param parent Klassenlader fuer alles andere
+     * @param types  Projektklassen
+     * @return Klassenlader
+     */
+    public static ClassLoader projectLoader(ClassLoader parent, ProjectTypes types) {
+        return new ProjectLoader(parent, types);
+    }
+
+    private static ProjectTypes projectTypesOf(Object value) {
+        if (value == null || PROJECT_TYPES.isEmpty()) {
+            return null;
+        }
+        Class<?> type = value instanceof Enum<?> constant ? constant.getDeclaringClass() : value.getClass();
+        WeakReference<ProjectTypes> reference = PROJECT_TYPES.get(type);
+        return reference != null ? reference.get() : null;
+    }
+
+    /**
+     * Ob der Wert zu einer angemeldeten Projektklasse gehoert.
+     *
+     * @param value Wert
+     * @return ob Projektobjekt
+     */
+    public static boolean isProjectValue(Object value) {
+        return projectTypesOf(value) != null;
+    }
+
+    static Object copyProjectObject(Object value) {
+        ProjectTypes types = projectTypesOf(value);
+        if (types == null || value instanceof Enum<?>) {
+            return value;
+        }
+        // Ohne decode(): der Web-Build darf den reflexiven Deserialisierer nicht erreichen.
+        return types.copy(value);
+    }
+
+    static Boolean projectObjectsEqual(Object a, Object b) {
+        ProjectTypes types = projectTypesOf(a);
+        if (types == null || projectTypesOf(b) == null) {
+            return null;
+        }
+        return types.sameState(a, b);
+    }
+
+    private static JsonObject encodeProjectValue(Object value, ProjectTypes types,
+                                                 IdentityHashMap<Object, Boolean> active) {
+        JsonObject out = new JsonObject();
+        if (value instanceof Enum<?> constant) {
+            out.addProperty(KEY_KTYPE, "projectenum");
+            out.addProperty("class", types.typeName(constant.getDeclaringClass()));
+            out.addProperty("name", constant.name());
+            return out;
+        }
+        if (active.put(value, Boolean.TRUE) != null) {
+            throw new IllegalStateException("Cyclic reference while saving " + value.getClass().getName());
+        }
+        out.addProperty(KEY_KTYPE, "project");
+        out.addProperty("class", types.typeName(value.getClass()));
+        JsonObject fields = new JsonObject();
+        types.saveState(value).forEach((name, field) -> fields.add(name, encodeInternal(field, active)));
+        out.add(KEY_FIELDS, fields);
+        active.remove(value);
+        return out;
+    }
+
+    private static ProjectTypes requireProjectTypes(ClassLoader loader, String name) {
+        if (loader instanceof ProjectLoader project) {
+            return project.types;
+        }
+        ProjectTypes latest = latestProjectTypes.get();
+        if (latest != null) {
+            return latest;
+        }
+        throw new SecurityException("Project class outside of a project session: '" + name + "'");
     }
 
     /**
@@ -182,6 +348,10 @@ public final class SaveValueCodec {
     private static JsonElement encodeInternal(Object value, IdentityHashMap<Object, Boolean> active) {
         if (value == null) {
             return JsonNull.INSTANCE;
+        }
+        ProjectTypes project = projectTypesOf(value);
+        if (project != null) {
+            return encodeProjectValue(value, project, active);
         }
         if (value instanceof String s) {
             return new JsonPrimitive(s);
@@ -489,6 +659,16 @@ public final class SaveValueCodec {
             case "bigdec" -> new BigDecimal(obj.get("value").getAsString());
             case "instant" -> Instant.parse(obj.get("value").getAsString());
             case "uuid" -> UUID.fromString(obj.get("value").getAsString());
+            case "project" -> {
+                String name = obj.get("class").getAsString();
+                ProjectTypes types = requireProjectTypes(userLoader, name);
+                Map<String, Object> state = new LinkedHashMap<>();
+                obj.getAsJsonObject(KEY_FIELDS).entrySet()
+                        .forEach(e -> state.put(e.getKey(), decode(e.getValue(), userLoader)));
+                yield types.restore(name, state);
+            }
+            case "projectenum" -> requireProjectTypes(userLoader, obj.get("class").getAsString())
+                    .restoreEnum(obj.get("class").getAsString(), obj.get("name").getAsString());
             case "enum" -> decodeEnum(obj.get("class").getAsString(), obj.get("name").getAsString(), userLoader);
             case "transform2d" -> decodeTransform2D(obj.getAsJsonObject("value"));
             case "colormatrix4f" -> ColorMatrix4f.ofColumnMajor(decodeFloatArray(obj.getAsJsonArray("value")));

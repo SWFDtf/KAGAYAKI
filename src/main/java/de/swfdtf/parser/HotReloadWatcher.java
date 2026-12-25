@@ -19,7 +19,8 @@ import java.util.Objects;
 
 /**
  * Non-blocking polling watcher detecting additions, modifications, and deletions of
- * {@code **&#47;*.vjava} scripts and {@code project.vjava.json} under a KAGAYAKI project root.
+ * {@code **&#47;*.vjava} scripts, {@code **&#47;*.java} game classes and {@code project.vjava.json}
+ * under a KAGAYAKI project root.
  *
  * <p>Excludes the same build and runtime directories as {@link ProjectScanner}
  * ({@code .git}, {@code build}, {@code .gradle}, {@code saves}, {@code out}, {@code dist}).</p>
@@ -161,7 +162,8 @@ public final class HotReloadWatcher {
                     }
                     Path normalizedFile = file.toAbsolutePath().normalize();
                     Path fileName = normalizedFile.getFileName();
-                    boolean isVJava = fileName != null && fileName.toString().endsWith(SCRIPT_EXTENSION);
+                    boolean isVJava = fileName != null && (fileName.toString().endsWith(SCRIPT_EXTENSION)
+                            || fileName.toString().endsWith(".java"));
                     boolean isDescriptor = normalizedFile.equals(descriptorPath);
                     if (isVJava || isDescriptor) {
                         current.put(normalizedFile, new FileStamp(attrs.lastModifiedTime(), attrs.size()));

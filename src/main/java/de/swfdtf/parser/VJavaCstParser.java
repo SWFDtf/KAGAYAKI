@@ -593,6 +593,16 @@ public final class VJavaCstParser {
             return null;
         }
 
+        private boolean javaImport() {
+            int seen = 0;
+            for (int i = pos; i < limit; i++) {
+                if (!tokens.get(i).kind().isTrivia() && seen++ == 1) {
+                    return "Java".equals(tokens.get(i).text());
+                }
+            }
+            return false;
+        }
+
         private boolean at(VJavaSyntaxKind k) {
             return peek() == k;
         }
@@ -779,6 +789,13 @@ public final class VJavaCstParser {
             }
             if (f == null) {
                 return new Header(ERROR, false);
+            }
+            // '@Java import {...}' bindet eigene Java-Klassen ein.
+            if (f == VJavaSyntaxKind.AT && javaImport()) {
+                while (peek() != null) {
+                    bump();
+                }
+                return new Header(IMPORT_DECL, false);
             }
             switch (f) {
                 case MODULE_KW -> {

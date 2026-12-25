@@ -255,6 +255,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
+        this.session.getRuntime().setGameErrorListener(this::showGameError);
         this.screenManager.setUiAudio(new SpatialUiAudioCueEngine(uiAudioTheme, audioEngine::playUiCue,
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
 
@@ -282,6 +283,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         this.initialized = true;
+    }
+
+    private void showGameError(String message) {
+        if (api.getConfig().isStudioMode() && toastOverlay != null) {
+            toastOverlay.pushToast("Java", message);
+        }
     }
 
     private void handleSceneTransition(String transitionExpr) {
@@ -615,6 +622,12 @@ public final class GameRuntimeCoordinator implements GameHost {
                 Screen topModal = screenManager.getTopModalScreen();
                 if (topModal != null && !MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
                     screenManager.hideScreen(topModal.getName());
+                }
+            } else if (session.getRuntime().hasGameCode() && trimmed.endsWith(")")) {
+                try {
+                    session.getRuntime().runExpression(trimmed);
+                } catch (IllegalArgumentException | IllegalStateException ex) {
+                    api.logWarn("Screen action '" + trimmed + "' failed: " + ex.getMessage());
                 }
             }
         }
@@ -1366,6 +1379,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         try {
             // Innerhalb des try: ein Tippfehler meldet Datei:Zeile, die alte Sitzung laeuft weiter.
             VJavaAst.ProjectAst rescanned = ProjectScanner.scan(projectRoot);
+            // Vor der neuen Sitzung: sie meldet ihre Dienste schon im Konstruktor an.
+            de.swfdtf.parser.GameCode gameCode = session.getRuntime().compileGameCodeFor(rescanned);
             ScriptSession reloaded = new ScriptSession(
                     rescanned,
                     api,
@@ -1374,9 +1389,13 @@ public final class GameRuntimeCoordinator implements GameHost {
                     glEnabled,
                     projectRoot.resolve("saves")
             );
+            if (gameCode != null) {
+                reloaded.getRuntime().setGameCode(gameCode);
+            }
             reloaded.getRuntime().compile();
             reloaded.getStateStore().restoreMap(vars);
             reloaded.getRuntime().setAudioBridge(audioEngine.createScriptAudioBridge());
+            reloaded.getRuntime().setGameErrorListener(this::showGameError);
             reloaded.getSceneController().setTransitionListener((context, expr) -> handleSceneTransition(expr));
             reloaded.getRuntime().restoreExecution(snapshot);
             reloaded.getRuntime().reapplyRooms3d(session.getRuntime());
