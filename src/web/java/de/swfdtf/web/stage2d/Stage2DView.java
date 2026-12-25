@@ -133,7 +133,7 @@ public final class Stage2DView {
     }
 
     // Ohne "image"-Zeile rät die Engine "assets/images/<Name>.png", weil sie im Browser keine Dateien sieht.
-    private String resolve(String path) {
+    String resolve(String path) {
         if (path == null || sizes.containsKey(path)) {
             return path;
         }

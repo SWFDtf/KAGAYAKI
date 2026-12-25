@@ -266,6 +266,10 @@ public final class ScreenBoard {
         if (visible != null && !"true".equals(evaluate(visible))) {
             return;
         }
+        if ("draw".equals(keyword)) {
+            canvas(document, parent, item);
+            return;
+        }
         StringBuilder style = new StringBuilder();
         HTMLElement element;
         switch (keyword) {
@@ -323,6 +327,23 @@ public final class ScreenBoard {
         if (!item.children().isEmpty()) {
             children(document, element, item.children(), screen);
         }
+    }
+
+    // Flaeche fuer @Draw in logischen Pixeln; DrawLayer zeichnet hinein.
+    private static void canvas(HTMLDocument document, HTMLElement parent, VJavaAst.ScreenItem item) {
+        Map<String, String> props = item.properties();
+        int width = (int) number(props.getOrDefault("width", props.get("xsize")), 1920);
+        int height = (int) number(props.getOrDefault("height", props.get("ysize")), 1080);
+        HTMLElement canvas = element(document, parent, "canvas", "");
+        canvas.setAttribute("data-draw", item.primaryArg() == null ? "" : item.primaryArg());
+        canvas.setAttribute("width", String.valueOf(width));
+        canvas.setAttribute("height", String.valueOf(height));
+        String style = "flex:none;width:calc(" + width + "px * var(--s));height:calc(" + height + "px * var(--s));";
+        if (props.containsKey("xpos") || props.containsKey("ypos")) {
+            style += "position:fixed;left:calc(var(--ox) + " + number(props.get("xpos"), 0) + "px * var(--s));"
+                    + "top:calc(var(--oy) + " + number(props.get("ypos"), 0) + "px * var(--s));";
+        }
+        canvas.setAttribute("style", style);
     }
 
     // Lage auf der 1920x1080-Bühne; untere Elemente hängen am unteren, mittige an der Mitte.
