@@ -101,6 +101,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
     private Stage3DScriptWatch scriptWatch3d;
+    private GameDrawing gameDraw;
     private final Stage3DControls stageControls = new Stage3DControls();
 
     private AdvDialogueScreen advScreen;
@@ -268,6 +269,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         applyPreferencesToSubsystems(session.getPreferencesState());
         registerCoreServices();
         buildAndRegisterScreens();
+        this.gameDraw = new GameDrawing(screenManager, keybindingRemapper);
 
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
@@ -797,6 +799,14 @@ public final class GameRuntimeCoordinator implements GameHost {
         session.getSceneController().updateMotion(dt, motionInput);
         lipSyncAnalyzer.updateFromRms(audioEngine.getActiveVoiceRms(), dt);
 
+        // Vor den Kurzbefehlen: was ein @Draw-Zeichner nimmt, schaltet nicht auch den Dialog weiter.
+        boolean playing = !isMainMenuCurrentlyVisible()
+                && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
+        gameDraw.update(session.getRuntime(), input, playing, api.getConfig().logicalWidth(),
+                api.getConfig().logicalHeight());
+        screenManager.consume(gameDraw.consumedKeys(), gameDraw.consumedActions());
+        stageControls.setConfirmTaken(gameDraw.consumedActions().contains("confirm"));
+
         if (input != null) {
             handleGlobalShortcuts(input);
             handleGamepadShortcuts(input);
@@ -814,6 +824,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         stageControls.draw(session.getRuntime(), app.getSceneGraph(), api.getConfig().logicalWidth(),
                 api.getConfig().logicalHeight());
         screenManager.update(dt, input);
+        // 2D-@OnClick: nur ein Klick, den weder die Oberflaeche noch ein Zeichner genommen hat.
+        if (playing && gameDraw.clickStarted() && !screenManager.lastPressHandled()
+                && !screenManager.isModalActive() && !session.getRuntime().getStage3d().active()) {
+            session.getRuntime().clickSprite((float) input.getLogicalMouseX(), (float) input.getLogicalMouseY(),
+                    api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
+        }
         if (stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight())) {
@@ -1028,6 +1044,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean stage = session.getRuntime().getStage3d().active();
         boolean advance = input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A)
                 || stage && input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_X);
+        advance &= !gameDraw.consumedActions().contains("confirm");
         try {
             if (advance && (stageControls.walking() || !screenManager.hasActiveFocus())) {
                 advanceCurrentDialogueMode();
@@ -1311,7 +1328,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean down = input.isKeyDown(key);
         boolean result = down && !prevKeys[key];
         prevKeys[key] = down;
-        return result;
+        return result && !gameDraw.consumedKeys().contains(key);
     }
 
     @Override
@@ -1402,6 +1419,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             reloaded.getRuntime().restoreExecution(snapshot);
             reloaded.getRuntime().reapplyRooms3d(session.getRuntime());
             this.session = reloaded;
+            rebuildScreens();
             api.logInfo("Live Reload completed cleanly for project: " + projectRoot.getFileName());
             if (toastOverlay != null) {
                 toastOverlay.pushToast("Live Reload", "Reloaded .vjava scripts cleanly");
@@ -1412,6 +1430,17 @@ public final class GameRuntimeCoordinator implements GameHost {
                 toastOverlay.pushToast("Reload Error", ex.getMessage());
             }
         }
+    }
+
+    // Die Screens halten die Sitzung, mit der sie gebaut wurden: nach dem Neuladen neu bauen, offene wieder zeigen.
+    private void rebuildScreens() {
+        java.util.List<String> open = screenManager.getVisibleScreensSorted().stream().map(Screen::getName).toList();
+        screenManager.resetFocusForReload();
+        buildAndRegisterScreens();
+        if (api.getConfig().isStudioMode()) {
+            attachStudioToolsIfPresent();
+        }
+        open.forEach(screenManager::showScreen);
     }
 
     @Override

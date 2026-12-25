@@ -67,7 +67,7 @@ Widgets   = "modal" | "zorder" | "key" | "timer" | "vbox" | "hbox"
           | "grid" | "gridbox" | "fixed" | "frame" | "window" | "viewport" | "vpgrid"
           | "imagemap" | "draggroup" | "side" | "text" | "textbutton"
           | "button" | "imagebutton" | "bar" | "vbar" | "slider" | "input"
-          | "hotspot" | "hotbar" | "drag" | "mousearea" | "custom" | "add"
+          | "hotspot" | "hotbar" | "drag" | "mousearea" | "custom" | "add" | "draw"
           | "use" | "for"
           | "flexbox" | "cssgrid" | "selectbox" | "checkbox" | "toggleswitch" | "tabpanel"
 

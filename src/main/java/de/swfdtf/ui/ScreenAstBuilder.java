@@ -213,6 +213,7 @@ public final class ScreenAstBuilder {
             case "draggroup" -> new DragGroup();
             case "drag" -> buildDragItem(item.primaryArg(), props);
             case "custom" -> buildCustomWidget(item.primaryArg(), runtime);
+            case "draw" -> new GameDrawWidget(item.primaryArg());
             default -> new Fixed();
         };
 

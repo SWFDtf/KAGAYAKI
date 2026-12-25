@@ -5,7 +5,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Laeuft, wenn das 3D- oder 2D-Objekt mit dieser Id angeklickt oder benutzt wird. */
+/**
+ * Laeuft, wenn das Objekt mit dieser Id angeklickt oder benutzt wird: ein 3D-Objekt oder ein sichtbares 2D-Sprite mit
+ * diesem Tag (Treffer im umschliessenden Rechteck, das oberste anklickbare gewinnt).
+ */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface OnClick {

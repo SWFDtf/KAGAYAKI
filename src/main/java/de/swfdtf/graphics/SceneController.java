@@ -805,6 +805,16 @@ public final class SceneController {
         return imageDefinitions.containsKey(tag);
     }
 
+    /**
+     * Pfad zu einem Bildnamen aus {@code image}-Zeilen oder dem Bilderordner; Pfade bleiben.
+     *
+     * @param nameOrPath Bildname oder Datei
+     * @return Pfad relativ zum Projekt
+     */
+    public String imagePath(String nameOrPath) {
+        return resolveImageAssetPath(nameOrPath.trim(), List.of());
+    }
+
     private String resolveImageAssetPath(String tag, List<String> attributes) {
         List<String> keysToTry = new ArrayList<>();
         if (!attributes.isEmpty()) {

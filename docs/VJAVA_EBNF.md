@@ -427,7 +427,7 @@ Keyword =
         | "trigger_zone" | "true" | "use" | "vbar" | "vbox" | "viewport" | "voice" | "voice_bleep"
         | "voice_tag" | "volume" | "vpgrid" | "vx" | "vy" | "wait_move" | "walk" | "wall" | "warp"
         | "wasd3d_init" | "wasd_init" | "wasd_stop" | "weight" | "while" | "who_color" | "who_outline_color"
-        | "window" | "with" | "x" | "ysort" | "zorder" ;
+        | "window" | "with" | "x" | "ysort" | "zorder" | "draw" ;
 ```
 
 ## 7. Hinweise zur Präzision

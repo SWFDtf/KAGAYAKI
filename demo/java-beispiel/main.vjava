@@ -1,0 +1,22 @@
+// Beispielprojekt fuer eigene Java-Klassen in .vjava (siehe docs/JAVA_IN_VJAVA.md).
+// Die Klassen liegen als .java-Dateien im Projekt: Kampf.java, figuren/Gegner.java,
+// inventar/Rucksack.java und Minispiel.java.
+
+@Java import {Kampf, Gegner, inventar.Rucksack, Minispiel}
+
+label start:
+    "Ein Wolf springt aus dem Gebuesch."
+    $ wolf = Gegner("Wolf", 30)
+    $ schaden = Kampf.angriff(5)
+    wolf.treffer(schaden)
+    "Du triffst den [wolf.name]. Er hat noch [wolf.hp()] Lebenspunkte."
+    Rucksack.nimm("Schluessel")
+    if Rucksack.hat("Schluessel"):
+        "Im Rucksack liegen [Rucksack.anzahl()] Dinge."
+    "Vor dir ist ein verschlossenes Tor. Ein Minispiel oeffnet es."
+    $ treffer = await Minispiel.starten()
+    "Du hast [treffer] Treffer. Das Tor springt auf."
+    jump ende
+
+label ende:
+    "Ende der Demo. Deine Lebenspunkte: [Kampf.hp()]."

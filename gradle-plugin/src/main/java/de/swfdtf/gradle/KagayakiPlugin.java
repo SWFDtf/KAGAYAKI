@@ -21,7 +21,8 @@ import java.util.Properties;
 
 /**
  * Bindet die KAGAYAKI-Engine samt LWJGL-Natives ein und stellt die Tasks {@code createProject}, {@code run}
- * (standalone), {@code runStudio} (Studio zum Debuggen), {@code transformJava} und {@code exportGame} bereit.
+ * (standalone), {@code runStudio} (Studio zum Debuggen), {@code transformJava}, {@code setupIde} und
+ * {@code exportGame} bereit.
  *
  * <p>Schalter: {@code -Pdir=<ordner>} (vJava-Projekt, Standard {@code project}), {@code -Ptemplate=<name>} und
  * {@code -PwithMain=true} (beide nur für {@code createProject}).</p>
@@ -95,6 +96,14 @@ public final class KagayakiPlugin implements Plugin<Project> {
                 }
                 return args;
             });
+        });
+        project.getTasks().register("setupIde", JavaExec.class, task -> {
+            task.setGroup("kagayaki");
+            task.setDescription("Legt im vJava-Projekt (-Pdir=) build.gradle für die IDE an, überschreibt nichts.");
+            task.setClasspath(project.getConfigurations().getByName("runtimeClasspath"));
+            task.getMainClass().set("de.swfdtf.tools.IdeSetup");
+            task.getArgumentProviders().add(() -> List.of(
+                    root.toPath().resolve(dir.getOrElse("project")).toString()));
         });
         registerExportTasks(project, main, dir, root);
     }
