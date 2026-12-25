@@ -131,10 +131,32 @@ val packageTreeSitterNeovim = tasks.register<Zip>("packageTreeSitterNeovim") {
     }
 }
 
+val prepareVsCodeDev = tasks.register<Sync>("prepareVsCodeDev") {
+    group = "distribution"
+    description = "Assembles an unpacked VS Code extension directory for direct --extensionDevelopmentPath launch"
+    into(layout.buildDirectory.dir("vscode-dev"))
+    from("multi-ide/vscode") {
+        exclude("[Content_Types].xml", "extension.vsixmanifest")
+    }
+    from("multi-ide/shared/vjava.tmLanguage.json") {
+        into("syntaxes")
+    }
+    from("src/main/resources/icons/vjava_file.svg") {
+        into("icons")
+    }
+}
+
 tasks.register("packageMultiIde") {
     group = "distribution"
     description = "Builds all Multi-IDE packages (VS Code .vsix, TextMate bundle, Tree-sitter + Neovim)"
-    dependsOn(packageVsCodeVsix, packageTextMateBundle, packageTreeSitterNeovim)
+    dependsOn(packageVsCodeVsix, packageTextMateBundle, packageTreeSitterNeovim, prepareVsCodeDev)
+}
+
+tasks.named<org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask>("runIde") {
+    providers.gradleProperty("vjava.openProject").orNull?.let { projectArg ->
+        val resolved = file(projectArg).let { if (it.exists()) it else file("../$projectArg") }
+        args(resolved.absolutePath)
+    }
 }
 
 sourceSets {

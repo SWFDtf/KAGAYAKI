@@ -36,6 +36,42 @@ Verwendet die Engine-eigenen Parser (`DialogueMarkupParser`, `DialogueBeatTokeni
 
 ---
 
+## IDE direkt starten
+
+### IntelliJ IDEA (Sandbox mit geladenem Plugin)
+
+```bash
+# Aus dem KAGAYAKI-Root:
+./gradlew -p plugin runIde
+
+# Oder direkt mit einem Demo-Projekt (z. B. demo/project, 2d-dem oder 3d-dem) öffnen:
+./gradlew -p plugin runIde -Pvjava.openProject=demo/project
+```
+
+### VS Code / Cursor direkt mit der Extension starten
+
+```bash
+# Einmalig entpacken und Extension-Host direkt mit Demo-Projekt starten:
+./gradlew -p plugin prepareVsCodeDev
+code --extensionDevelopmentPath=/Users/swfd/IdeaProjects/KAGAYAKI/plugin/build/vscode-dev /Users/swfd/IdeaProjects/KAGAYAKI/demo/project
+```
+
+> Alle Details zur festen Installation (`.zip` / `.vsix`), Neovim-Einrichtung, Architektur, ToolWindows und Debugging stehen im Ordner **[docs/](docs/INDEX.md)**.
+
+---
+
+## Dokumentation (`docs/`)
+
+| Datei | Inhalt |
+| :--- | :--- |
+| [docs/INDEX.md](docs/INDEX.md) | Übersicht & Feature-Matrix über alle unterstützten IDEs |
+| [docs/SCHNELLSTART_UND_RUN_IDE.md](docs/SCHNELLSTART_UND_RUN_IDE.md) | Direkter Start (`runIde`, `-Pvjava.openProject`), `.zip`/`.vsix`-Installation & Demo-Checkliste |
+| [docs/ARCHITEKTUR_UND_HIGHLIGHTING.md](docs/ARCHITEKTUR_UND_HIGHLIGHTING.md) | JFlex-Fehlertoleranz, PSI/Stub-Index, Semantik-Scopes, String-AST & Java-21-Injection |
+| [docs/WERKZEUGE_UND_DEBUGGING.md](docs/WERKZEUGE_UND_DEBUGGING.md) | Dialogvorschau, Story-Graph, Asset-Gutter, `vjfmt`, Inspektionen, Run/Debug & XDebugger |
+| [docs/MULTI_IDE_HANDBUCH.md](docs/MULTI_IDE_HANDBUCH.md) | VS Code / Cursor, Neovim + Tree-sitter & TextMate-Bundle (`vjava.tmbundle`) |
+
+---
+
 ## Bauen & Testen (aus `plugin/`)
 
 ```bash
@@ -43,7 +79,7 @@ Verwendet die Engine-eigenen Parser (`DialogueMarkupParser`, `DialogueBeatTokeni
 ./gradlew generateLexer buildPlugin
 ./gradlew runIde
 
-# 2. Multi-IDE-Pakete bauen (VS Code .vsix, TextMate-Bundle, Tree-sitter + Neovim)
+# 2. Multi-IDE-Pakete bauen (VS Code .vsix, TextMate-Bundle, Tree-sitter + Neovim, vscode-dev)
 ./gradlew packageMultiIde
 
 # 3. Plugin-Tests ausführen

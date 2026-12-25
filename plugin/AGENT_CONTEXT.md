@@ -8,8 +8,13 @@ die String-/Doc-Parser (`DialogueMarkupParser`, `DialogueBeatTokenizer`, `CodexL
 Tests offline (vorher im Hauptprojekt `./gradlew compileJava processResources installDist`):
 `./gradlew --offline test -Pvjava.localTestFramework -Pvjava.localJunit4=<junit-4.13.2.jar>:<hamcrest-core-1.3.jar>:<opentest4j.jar>`
 
-Multi-IDE-Pakete bauen (`build/distributions/`):
+Multi-IDE-Pakete bauen (`build/distributions/` + `build/vscode-dev/`):
 `./gradlew buildPlugin packageMultiIde`
+
+Sandbox-IDE direkt starten (optional mit Projektpfad):
+`./gradlew runIde` · `./gradlew runIde -Pvjava.openProject=demo/project`
+
+Dokumentation: [docs/INDEX.md](docs/INDEX.md) (`SCHNELLSTART_UND_RUN_IDE.md`, `ARCHITEKTUR_UND_HIGHLIGHTING.md`, `WERKZEUGE_UND_DEBUGGING.md`, `MULTI_IDE_HANDBUCH.md`)
 
 | Ziel | Typen |
 | :--- | :--- |
