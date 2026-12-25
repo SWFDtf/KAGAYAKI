@@ -293,6 +293,11 @@ public final class MainActivity extends Activity implements DesktopHost.Window,
             for (int i = data.readInt(); i > 0; i--) {
                 empty.add(data.readUTF());
             }
+            List<String> own = new ArrayList<>();
+            for (int i = data.readInt(); i > 0; i--) {
+                own.add(data.readUTF() + "\t" + data.readUTF());
+            }
+            ScriptDriver.ownClasses(own);
             return new JavaBlockCompiler.CompiledBytecodePackage(userTypes, classes, snippets, empty);
         }
     }

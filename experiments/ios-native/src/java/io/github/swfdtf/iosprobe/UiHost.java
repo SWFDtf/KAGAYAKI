@@ -55,6 +55,7 @@ import de.swfdtf.ui.UiExport;
 import de.swfdtf.ui.UiStage;
 import de.swfdtf.ui.UiThemeTokenSheet;
 
+import io.github.swfdtf.androidprobe.ScriptDriver;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -122,6 +123,7 @@ final class UiHost {
         api.getInput().setLogicalSize(width, height);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
+        ScriptDriver.installOwnClasses(session.getRuntime());
         buildScreens();
     }
 

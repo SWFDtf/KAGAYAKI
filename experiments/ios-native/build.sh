@@ -26,6 +26,10 @@ echo "== Vorstufe: @->{}<<-Bloecke, Assets, Referenzfolge"
 "$H/bin/java" -cp "$B/tools:$engine:$libs" io.github.swfdtf.androidprobe.Precompile \
     "$project" "$B/gen" "$engine" > "$B/precompile.log"
 cp=$B/classes:$engine:$libs:$B/gen/blocks.jar
+# lib/*.jar des Projekts (nur mit fullAccess, siehe Precompile)
+for jar in "$B"/gen/libs/*.jar; do
+    if [ -f "$jar" ]; then cp=$cp:$jar; fi
+done
 "$H/bin/javac" -d "$B/classes" -cp "$cp" --add-modules org.graalvm.nativeimage \
     "$here"/src/java/io/github/swfdtf/iosprobe/*.java "$here"/src/java/de/swfdtf/ui/*.java "$shared"
 
@@ -50,6 +54,7 @@ saved = [r'de/swfdtf/state/(SaveSlotData|SaveRecord|HistoryLog|PersistentState|P
          r'de/swfdtf/math/Transform2D\.class']
 types = names(sys.argv[1], r'.*\.class') + names(sys.argv[2], '|'.join(saved))
 reflect = [{"type": n, "allDeclaredConstructors": True, "allDeclaredMethods": True, "allDeclaredFields": True,
+            "allPublicMethods": True, "allPublicFields": True,
             "unsafeAllocated": True} for n in types]
 with open(sys.argv[3], "w") as target:
     json.dump({"reflection": reflect}, target)

@@ -97,3 +97,9 @@ Die Buehne zeichnet die unveraenderte Engine (`Stage3DBackdrop`, `Stage3DRendere
 - Die Agentenlaeufe springen beim Laufen jedes Label einmal an und zeichnen die Buehne gegen ein leeres `Gl3`.
 - `Stage3DQuality` ignoriert Bildabstaende ueber 0,25 s: unter 4 Bilder/s regelt nichts.
 - Fehlt: Controller, Debug-Ansicht (nur Studio), Echtgeraet.
+
+## Eigene `.java`-Dateien
+
+`Precompile` uebersetzt sie beim App-Bau (Sperre wird dabei geprueft) und legt die Klassen in `blocks.jar`, die
+Namen ans Ende von `blocks.bin`; `ScriptDriver.installOwnClasses` setzt sie mit `GameCode.fromClasses`.
+Quelltext und `lib/` kommen nicht in die App; `lib/*.jar` (nur `fullAccess`) wird mit uebersetzt.

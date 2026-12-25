@@ -1,7 +1,10 @@
 package io.github.swfdtf.androidprobe;
 
+import de.swfdtf.parser.GameBytecode;
 import de.swfdtf.parser.JavaBlockCompiler;
+import de.swfdtf.parser.PrecompiledGame;
 import de.swfdtf.parser.ProjectScanner;
+import de.swfdtf.parser.VJavaAst;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -12,8 +15,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
@@ -51,8 +56,12 @@ public final class Precompile {
                 if (name.startsWith("_") || name.contains("/_")) {
                     throw new IOException("aapt verwirft Assets mit fuehrendem Unterstrich: " + name);
                 }
-                files.add(name);
-                for (Path root : List.of(copy, assets.resolve("project"))) {
+                if (!name.endsWith(".java") && !(name.startsWith("lib/") && name.endsWith(".jar"))) {
+                    files.add(name);
+                }
+                // Eigene .java-Dateien und lib/ werden uebersetzt mitgeliefert, nie als Quelltext.
+                boolean source = name.endsWith(".java") || name.startsWith("lib/") && name.endsWith(".jar");
+                for (Path root : source ? List.of(copy) : List.of(copy, assets.resolve("project"))) {
                     Path target = root.resolve(name);
                     Files.createDirectories(target.getParent());
                     Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
@@ -63,8 +72,19 @@ public final class Precompile {
 
         JavaBlockCompiler.CompiledBytecodePackage pkg =
                 new JavaBlockCompiler().compileToBytecode(ProjectScanner.scan(copy));
+        // Uebersetzt samt Sperrpruefung; ein Fehler bricht den App-Bau mit Datei und Zeile ab.
+        Optional<PrecompiledGame> own = PrecompiledGame.compile(copy);
+        Map<String, byte[]> classFiles = new LinkedHashMap<>(pkg.classBytecode());
+        deleteTree(out.resolve("libs"));
+        Files.createDirectories(out.resolve("libs"));
+        if (own.isPresent()) {
+            classFiles.putAll(own.get().code().classes());
+            for (String library : own.get().libraries()) {
+                Files.copy(copy.resolve("lib").resolve(library), out.resolve("libs").resolve(library));
+            }
+        }
         try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(out.resolve("blocks.jar")))) {
-            for (Map.Entry<String, byte[]> entry : pkg.classBytecode().entrySet()) {
+            for (Map.Entry<String, byte[]> entry : classFiles.entrySet()) {
                 jar.putNextEntry(new JarEntry(entry.getKey().replace('.', '/') + ".class"));
                 jar.write(entry.getValue());
             }
@@ -85,6 +105,13 @@ public final class Precompile {
             for (String id : pkg.emptyBlockIds()) {
                 data.writeUTF(id);
             }
+            // Eigene Klassen: Name und Quelldatei (leer bei inneren Klassen).
+            GameBytecode code = own.map(PrecompiledGame::code).orElse(new GameBytecode(Map.of(), Map.of()));
+            data.writeInt(code.classes().size());
+            for (String name : code.classes().keySet()) {
+                data.writeUTF(name);
+                data.writeUTF(code.sources().getOrDefault(name, ""));
+            }
         }
 
         try (JarFile engine = new JarFile(args[2])) {
@@ -98,7 +125,9 @@ public final class Precompile {
         if (args.length > 3 && "noreference".equals(args[3])) {
             return;
         }
-        ScriptDriver driver = new ScriptDriver(copy, pkg, null);
+        VJavaAst.ProjectAst ast = ProjectScanner.scan(copy);
+        ScriptDriver driver = new ScriptDriver(copy, pkg, null,
+                own.map(game -> game.load(ast, copy)).orElse(null));
         List<String> transcript = new ArrayList<>();
         transcript.add(driver.line().replace('\n', ' '));
         for (int i = 0; i < MAX_STEPS && !driver.ended(); i++) {

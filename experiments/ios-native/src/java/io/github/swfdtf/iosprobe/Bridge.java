@@ -19,6 +19,7 @@ import org.graalvm.nativeimage.c.type.CCharPointer;
 import org.graalvm.nativeimage.c.type.CTypeConversion;
 import org.graalvm.word.WordFactory;
 
+import io.github.swfdtf.androidprobe.ScriptDriver;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -405,6 +406,11 @@ public final class Bridge {
             for (int i = data.readInt(); i > 0; i--) {
                 empty.add(data.readUTF());
             }
+            List<String> own = new ArrayList<>();
+            for (int i = data.readInt(); i > 0; i--) {
+                own.add(data.readUTF() + "\t" + data.readUTF());
+            }
+            ScriptDriver.ownClasses(own);
             return new JavaBlockCompiler.CompiledBytecodePackage(userTypes, classes, snippets, empty);
         }
     }
