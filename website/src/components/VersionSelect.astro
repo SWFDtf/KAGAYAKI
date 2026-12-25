@@ -1,0 +1,14 @@
+---
+import Select from '@astrojs/starlight/components/Select.astro';
+import { versions } from '../lib/nav';
+
+const label = Astro.locals.starlightRoute.lang === 'en' ? 'Select version' : 'Version wählen';
+---
+
+<nav-select>
+	<Select {label} options={versions.map((v, i) => ({ label: v.label, value: v.href, selected: i === 0 }))} width="6.5em" />
+</nav-select>
+
+<script>
+	import '../lib/nav-select';
+</script>

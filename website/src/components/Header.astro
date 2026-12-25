@@ -1,0 +1,72 @@
+---
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import LanguageSelect from './LanguageSelect.astro';
+import VersionSelect from './VersionSelect.astro';
+import { base, sectionOf, sections } from '../lib/nav';
+
+const { id, lang } = Astro.locals.starlightRoute;
+const current = sectionOf(id);
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex"><SiteTitle /></div>
+	<nav class="top-nav" aria-label={lang === 'en' ? 'Documentation sections' : 'Bereiche der Dokumentation'}>
+		{sections.map((s) => (
+			<a href={base + s.href} aria-current={s === current ? 'true' : undefined}>{lang === 'en' ? s.en : s.label}</a>
+		))}
+	</nav>
+	<div class="search sl-flex print:hidden"><Search /></div>
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<VersionSelect />
+		<LanguageSelect />
+		<ThemeSelect />
+		<SocialIcons />
+	</div>
+</div>
+
+<style>
+	.header {
+		display: flex;
+		gap: 1.25rem;
+		justify-content: space-between;
+		align-items: center;
+		height: 100%;
+	}
+	.title-wrapper {
+		min-width: 0;
+	}
+	.search {
+		flex: 1;
+		justify-content: flex-end;
+	}
+	.top-nav {
+		display: none;
+		gap: 0.25rem;
+	}
+	.top-nav a {
+		padding: 0.3rem 0.7rem;
+		border-radius: 0.4rem;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		font-size: var(--sl-text-sm);
+	}
+	.top-nav a:hover {
+		color: var(--sl-color-white);
+	}
+	.top-nav a[aria-current] {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-5);
+	}
+	.right-group {
+		gap: 0.9rem;
+		align-items: center;
+	}
+	@media (min-width: 72rem) {
+		.top-nav {
+			display: flex;
+		}
+	}
+</style>

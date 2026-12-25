@@ -1,0 +1,82 @@
+/* Farben wie in der bisherigen Dokumentation (docs/css/style.css). */
+:root {
+	--sl-color-white: #f1f3f7;
+	--sl-color-gray-1: #e3e7ee;
+	--sl-color-gray-2: #c2c8d4;
+	--sl-color-gray-3: #98a0b0;
+	--sl-color-gray-4: #4b5366;
+	--sl-color-gray-5: #2b3040;
+	--sl-color-gray-6: #181b24;
+	--sl-color-black: #111319;
+	--sl-color-accent-low: #1d2945;
+	--sl-color-accent: #3d6fe0;
+	--sl-color-accent-high: #a3beff;
+	--sl-content-width: 50rem;
+	--sl-text-h2: var(--sl-text-2xl);
+	--sl-text-h3: var(--sl-text-xl);
+	--sl-text-h4: var(--sl-text-lg);
+}
+:root[data-theme='light'] {
+	--sl-color-white: #1a1d24;
+	--sl-color-gray-1: #2a2f3a;
+	--sl-color-gray-2: #4a5160;
+	--sl-color-gray-3: #646c7a;
+	--sl-color-gray-4: #96938a;
+	--sl-color-gray-5: #dcdad3;
+	--sl-color-gray-6: #f1f0ec;
+	--sl-color-gray-7: #f7f6f2;
+	--sl-color-black: #ffffff;
+	--sl-color-accent-low: #e0e9fd;
+	--sl-color-accent: #2558d9;
+	--sl-color-accent-high: #1b44ad;
+}
+.sl-markdown-content table {
+	font-size: var(--sl-text-sm);
+}
+.sl-markdown-content :is(h2, h3) {
+	overflow-wrap: anywhere;
+}
+/* Umschalter für Codebeispiele (<!-- tabs --> in docs/) */
+.code-tab::before {
+	content: attr(data-label);
+	font-weight: 600;
+}
+.code-tabs.ready .code-tab::before {
+	content: none;
+}
+.code-tabs [role='tablist'] {
+	display: flex;
+	gap: 0.25rem;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+}
+.code-tabs [role='tab'] {
+	margin: 0;
+	padding: 0.4rem 0.9rem;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: none;
+	color: var(--sl-color-gray-2);
+	cursor: pointer;
+}
+.code-tabs [aria-selected='true'] {
+	border-color: var(--sl-color-text-accent);
+	color: var(--sl-color-white);
+	font-weight: 600;
+}
+.code-tab {
+	margin: 0;
+	padding-top: 0.75rem;
+}
+pre.mermaid {
+	font-family: system-ui, sans-serif;
+	padding: 1rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	background: var(--sl-color-bg);
+	overflow-x: auto;
+	color: var(--sl-color-gray-3);
+}
+pre.mermaid.drawn {
+	text-align: center;
+	white-space: normal;
+}

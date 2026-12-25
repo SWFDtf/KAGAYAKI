@@ -1,0 +1,236 @@
+---
+import { Image } from 'astro:assets';
+import { Code } from '@astrojs/starlight/components';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import game2d from '../assets/shots/spiel-2d.webp';
+import game3d from '../assets/shots/spiel-3d.webp';
+import studio from '../assets/shots/studio.webp';
+import MobileMenuFooter from './MobileMenuFooter.astro';
+import { excerpt } from '../lib/excerpt';
+import { exportCode, hybridCode, quickstart, systems, templates, tools } from '../lib/landing';
+import { base, github } from '../lib/nav';
+
+interface Props {
+	lang: 'de' | 'en';
+}
+const { lang } = Astro.props;
+const t = (de: string, en: string) => (lang === 'en' ? en : de);
+const doc = (path: string) => `${base}/${path}`;
+
+const previews = import.meta.glob<{ default: ImageMetadata }>('../assets/templates/*.webp', { eager: true });
+const preview = (name: string) => previews[`../assets/templates/${name}.webp`].default;
+
+const zone = excerpt('2d-dem/welt/zonen.vjava', 'if not kristall_dorf:', 'npc_aeltester "Hi!');
+const stage3d = excerpt('3d-dem/main.vjava', 'label start:', 'explore3d first').replace(/\n.*haelt das Skript an.*/, '');
+
+const features = [
+	{
+		id: 'sprache',
+		tab: t('Skript und Java', 'Script and Java'),
+		title: t('Dialog liest sich wie ein Drehbuch, Logik schreibst du in Java 21', 'Dialogue reads like a screenplay, logic is plain Java 21'),
+		text: t(
+			'Figuren, Auswahlen und Szenen stehen als einfache Zeilen in der .vjava-Datei. Brauchst du mehr, öffnest du mit @->{ }<< einen Java-Block oder legst eine eigene .java-Datei daneben. Beide greifen auf dieselben Variablen zu.',
+			'Characters, choices and scenes are simple lines in a .vjava file. When you need more, open a Java block with @->{ }<< or put your own .java file next to it. Both share the same variables.',
+		),
+		links: [
+			[t('Erste hybride Szene', 'First hybrid scene'), 'tutorials/02-first-hybrid-scene/'],
+			[t('Java einbetten', 'Embed Java'), 'how-to/embed-java/'],
+		],
+		code: { code: hybridCode, lang: 'vjava', title: 'main.vjava' },
+	},
+	{
+		id: 'buehne',
+		tab: t('2D- und 3D-Bühne', '2D and 3D stage'),
+		title: t('Dieselbe Geschichte, flach oder begehbar', 'The same story, flat or walkable'),
+		text: t(
+			'In 2D bewegst du Bilder, baust Figuren aus Ebenen und lässt Spieler mit WASD laufen. In 3D betreten sie einen Raum aus der Ich-Perspektive. Dialog, Menüs und Anzeigen funktionieren in beiden gleich.',
+			'In 2D you move images, build characters from layers and let players walk with WASD. In 3D they enter a room in first person. Dialogue, menus and HUD work the same in both.',
+		),
+		links: [
+			[t('2D und 3D im Tutorial', '2D and 3D tutorial'), 'tutorials/03-2d-and-3d-basics/'],
+			[t('Befehle der 3D-Bühne', '3D stage commands'), 'reference/statements/buehne-3d/'],
+		],
+		image: { src: game3d, alt: t('Beispielspiel 3d-dem: Dorfplatz in 3D mit Sprechblase', 'Sample game 3d-dem: village square in 3D with a speech bubble') },
+		code: { code: stage3d, lang: 'vjava', title: '3d-dem/main.vjava' },
+	},
+	{
+		id: 'studio',
+		tab: 'Studio',
+		title: t('Ändern, neu laden, im Spiel nachsehen', 'Edit, reload, check it in the game'),
+		text: t(
+			'Das Studio öffnet sich als zweites Fenster neben dem Spiel. Es zeigt Dateien, Fehler, alle Labels der Geschichte und die Variablen im laufenden Spiel. Mit dem Debugger gehst du Zeile für Zeile durch das Skript.',
+			'The Studio opens as a second window next to the game. It shows files, errors, every label of the story and the variables of the running game. The debugger steps through your script line by line.',
+		),
+		links: [
+			[t('Mit dem Studio arbeiten', 'Work with the Studio'), 'how-to/work-with-studio/'],
+			[t('VS Code, IntelliJ und Neovim', 'VS Code, IntelliJ and Neovim'), 'how-to/setup-tooling-and-linting/'],
+		],
+		image: { src: studio, alt: t('Studio mit Dateien, Labels der Geschichte und Variablen', 'Studio with files, story labels and variables') },
+	},
+	{
+		id: 'verpacken',
+		tab: t('Verpacken und Mods', 'Packaging and mods'),
+		title: t('Ein Befehl macht aus dem Ordner ein Spiel zum Weitergeben', 'One command turns the folder into a game you can share'),
+		text: t(
+			'exportGame legt Skripte, Bilder und Töne in ein Archiv und prüft sie vorher. Wer dein Spiel verändern will, legt eigene .vjava-Dateien oder Plugins dazu. Aus dem Repository baust du auch Web, Android und iOS.',
+			'exportGame checks your scripts, images and sounds and puts them into one archive. Modders add their own .vjava files or plugins. From the repository you can also build for web, Android and iOS.',
+		),
+		links: [
+			[t('Bauen und verteilen', 'Build and distribute'), 'how-to/build-and-distribute/'],
+			[t('Verpacken und Mods', 'Packaging and mods'), 'how-to/packaging-and-modding/'],
+		],
+		code: { code: exportCode, lang: 'bash', title: 'Terminal' },
+	},
+];
+---
+
+<StarlightPage
+	{lang}
+	frontmatter={{
+		title: t('KAGAYAKI: Engine für Visual Novels und Spiele', 'KAGAYAKI: engine for visual novels and games'),
+		description: t(
+			'Schreibe Visual Novels, 2D- und 3D-Spiele in der Skriptsprache vJava und bette Java 21 ein.',
+			'Write visual novels, 2D and 3D games in the vJava script language and embed Java 21.',
+		),
+		template: 'splash',
+		tableOfContents: false,
+		editUrl: false,
+	}}
+>
+	<div class="landing not-content">
+		<section class="hero">
+			<div class="intro">
+				<h1>{t('Spiele schreiben wie ein Drehbuch', 'Write games like a screenplay')}</h1>
+				<p>
+					{t(
+						'KAGAYAKI ist eine Engine für Visual Novels und Spiele in 2D und 3D. Du schreibst in der Skriptsprache vJava und nimmst Java 21 dazu, wo du es brauchst.',
+						'KAGAYAKI is an engine for visual novels and games in 2D and 3D. You write in the vJava script language and add Java 21 where you need it.',
+					)}
+				</p>
+				<div class="actions">
+					<a class="primary" href={lang === 'en' ? doc('en/docs/') : doc('tutorials/01-getting-started/')}>{t('Erstes Spiel starten', 'Read the quick start')}</a>
+					<a href={doc(lang === 'en' ? 'en/docs/' : 'docs/')}>{t('Dokumentation', 'Documentation')}</a>
+				</div>
+			</div>
+			<div class="split">
+				<div class="script"><Code code={zone} lang="vjava" title="2d-dem/welt/zonen.vjava" wrap /></div>
+				<figure>
+					<Image src={game2d} alt={t('Das Beispielspiel: Ältester Bram begrüßt die Spielfigur auf dem Dorfplatz', 'The sample game: elder Bram greets the player on the village square')} loading="eager" />
+					<figcaption>{t('Ein Stück Skript und das laufende Spiel dazu. Beides liegt als 2d-dem im Repository.', 'A piece of script and the running game. Both are in the repository as 2d-dem.')}</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section aria-labelledby="features">
+			<h2 id="features">{t('Was du damit baust', 'What you build with it')}</h2>
+			<tab-set>
+				<div role="tablist" aria-labelledby="features" class="tabs">
+					{features.map((f, i) => (
+						<button type="button" role="tab" id={`tab-${f.id}`} aria-controls={`panel-${f.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-value={f.id}>{f.tab}</button>
+					))}
+				</div>
+				{features.map((f, i) => (
+					<div role="tabpanel" id={`panel-${f.id}`} aria-labelledby={`tab-${f.id}`} class:list={['feature', { wide: f.image }]} data-panel={f.id} hidden={i !== 0}>
+						<div class="copy">
+							<h3>{f.title}</h3>
+							<p>{f.text}</p>
+							<ul>{f.links.map(([label, href]) => <li><a href={doc(href)}>{label}</a></li>)}</ul>
+						</div>
+						<div class="show">
+							{f.image && <Image src={f.image.src} alt={f.image.alt} />}
+							{f.code && <Code code={f.code.code} lang={f.code.lang} title={f.code.title} />}
+						</div>
+					</div>
+				))}
+			</tab-set>
+		</section>
+
+		<section aria-labelledby="start">
+			<h2 id="start">{t('Eigenes Projekt anlegen', 'Create your own project')}</h2>
+			<p class="lead">{t('Du brauchst ein JDK ab Version 21. Das Repository musst du nicht klonen.', 'You need JDK 21 or newer. There is no need to clone the repository.')}</p>
+			<quick-start>
+				<div class="choices">
+					<div role="group" aria-label={t('Werkzeug', 'Tool')} class="tabs">
+						{tools.map((tool, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-tool={tool}>{tool === 'JAR' ? t('Ohne Build-Werkzeug', 'No build tool') : tool}</button>)}
+					</div>
+					<div role="group" aria-label={t('Betriebssystem', 'Operating system')} class="tabs">
+						{systems.map((os, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-os={os}>{os}</button>)}
+					</div>
+				</div>
+				{tools.map((tool) => (
+					<div class="files" data-files={tool} hidden={tool !== 'Gradle'}>
+						{quickstart(tool, 'Linux').files.map((f) => <Code {...f} />)}
+						{tool === 'JAR' && (
+							<p>
+								{t('Lade kagayaki-<Version>-all.jar aus den ', 'Download kagayaki-<Version>-all.jar from the ')}
+								<a href={`${github}/releases`}>{t('Releases auf GitHub', 'releases on GitHub')}</a>
+								{t(' und setze ihre Version in die Befehle ein.', ' and put its version into the commands.')}
+							</p>
+						)}
+					</div>
+				))}
+				{tools.flatMap((tool) => systems.map((os) => (
+					<div data-commands={`${tool}-${os}`} hidden={tool !== 'Gradle' || os !== 'macOS'}>
+						<Code code={quickstart(tool, os).commands} lang={os === 'Windows' ? 'bat' : 'bash'} title={t('Projekt anlegen, Spiel und Studio starten', 'Create the project, start game and Studio')} />
+					</div>
+				)))}
+			</quick-start>
+			<p class="next"><a href={doc('how-to/use-as-library/')}>{t('Alle Wege im Detail', 'All options in detail (German)')}</a></p>
+		</section>
+
+		<section aria-labelledby="templates">
+			<h2 id="templates">{t('Zehn Vorlagen zum Anfangen', 'Ten templates to start from')}</h2>
+			<p class="lead">
+				{t(
+					'Jede Vorlage ist ein spielbares Projekt. Die Bilder zeigen Hintergrund, Figuren und die erste Textzeile aus den Dateien der Vorlage.',
+					'Each template is a playable project. The pictures show background, characters and the first line of text from the template files.',
+				)}
+			</p>
+			<ul class="gallery">
+				{templates.map((v) => (
+					<li>
+						<div class:list={['preview', { nvl: v.nvl }]}>
+							<Image src={preview(v.name)} alt="" />
+							<p lang="de"><b>{v.who}</b>{v.line}</p>
+						</div>
+						<h3><a href={doc(`reference/templates/#${v.name.toLowerCase()}`)}>{v.title[lang]}</a></h3>
+						<p>{v.text[lang]}</p>
+						<div class="meta">
+							<span>{v.tags.map((tag) => tag[lang]).join(' · ')}</span>
+							<button type="button" data-copy={`-Ptemplate=${v.name}`} data-done={t('Kopiert', 'Copied')}><code>{v.name}</code><span class="sr-only">{t(' als Option kopieren', ' copy as option')}</span></button>
+						</div>
+					</li>
+				))}
+			</ul>
+			<p class="hint">{t('Ein Klick auf den Namen kopiert die Option für ', 'Click a name to copy the option for ')}<code>./gradlew createProject</code>.</p>
+		</section>
+
+		<section aria-labelledby="docs">
+			<h2 id="docs">{t('Weiter in der Dokumentation', 'Continue in the documentation')}</h2>
+			<ul class="doors">
+				<li><a href={doc('tutorials/01-getting-started/')}>Tutorials</a><p>{t('Schritt für Schritt vom leeren Ordner zur 3D-Szene.', 'Step by step from an empty folder to a 3D scene.')}</p></li>
+				<li><a href={doc('how-to/gameplay-recipes/')}>How-to</a><p>{t('Anleitungen für typische Aufgaben, vom Spielablauf bis zum Export.', 'Recipes for common tasks, from gameplay to export.')}</p></li>
+				<li><a href={doc('reference/')}>{t('Referenz', 'Reference')}</a><p>{t('Jede Anweisung, jedes Element und die ganze Java-API.', 'Every statement, every element and the full Java API.')}</p></li>
+				<li><a href={doc('explanation/architecture/')}>{t('Architektur', 'Architecture')}</a><p>{t('Wie die Engine arbeitet und wo ihre Grenzen liegen.', 'How the engine works and where its limits are.')}</p></li>
+			</ul>
+			{lang === 'en' && <p class="hint">The detailed pages are in German. Code, option names and commands are the same in every language.</p>}
+		</section>
+
+		<div class="small-nav"><MobileMenuFooter /></div>
+
+		<footer>
+			<a href={github}>GitHub</a>
+			<a href={doc('changelog_dev/')}>Changelog</a>
+			<a href={doc('rechtliches/lizenz/')}>{t('Lizenz', 'License')}</a>
+			<a href={doc('rechtliches/impressum/')}>{t('Impressum', 'Legal notice')}</a>
+			<a href={doc('rechtliches/datenschutz/')}>{t('Datenschutz', 'Privacy')}</a>
+		</footer>
+	</div>
+</StarlightPage>
+
+<script>
+	import '../lib/landing-page';
+</script>
+<style is:global>
+	@import '../styles/landing.css';
+</style>

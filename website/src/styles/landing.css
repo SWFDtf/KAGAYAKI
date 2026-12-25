@@ -1,0 +1,316 @@
+:root:has(.landing) {
+	--sl-content-width: 74rem;
+}
+:root:has(.landing) .content-panel:not(:has(.landing)) {
+	display: none;
+}
+.landing {
+	color: var(--sl-color-gray-2);
+}
+.landing p {
+	font-feature-settings: 'calt' 0;
+}
+.landing :is(p, li, .doors) > a {
+	color: var(--sl-color-text-accent);
+}
+.landing section {
+	margin-top: clamp(3.5rem, 8vw, 6.5rem);
+}
+.landing .hero {
+	margin-top: clamp(1rem, 4vw, 3rem);
+}
+.landing h1,
+.landing h2,
+.landing h3 {
+	color: var(--sl-color-white);
+	line-height: 1.15;
+	text-wrap: balance;
+}
+.landing h1 {
+	max-width: 14ch;
+	font-size: clamp(2.4rem, 6vw, 4.2rem);
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+.landing h2 {
+	font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+	letter-spacing: -0.02em;
+}
+.landing p {
+	max-width: 62ch;
+}
+.landing .intro {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 1rem 3rem;
+	align-items: end;
+}
+.landing .intro p {
+	font-size: var(--sl-text-lg);
+}
+.landing .actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+.landing .actions a {
+	padding: 0.65rem 1.2rem;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.5rem;
+	color: var(--sl-color-white);
+	text-decoration: none;
+	font-weight: 600;
+}
+.landing .actions a:hover {
+	border-color: var(--sl-color-white);
+}
+.landing .actions .primary {
+	border-color: transparent;
+	background: var(--sl-color-white);
+	color: var(--sl-color-black);
+}
+.landing .split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	margin-top: 2.5rem;
+}
+.landing .split > *,
+.landing .feature > * {
+	min-width: 0;
+}
+.landing figure {
+	margin: 0;
+}
+.landing figure img,
+.landing .show img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.6rem;
+}
+.landing figcaption,
+.landing .hint {
+	margin-top: 0.6rem;
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-3);
+}
+.landing .lead {
+	margin-top: 0.75rem;
+}
+.landing .tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+.landing .tabs button {
+	padding: 0.5rem 1rem;
+	border: 1px solid transparent;
+	border-radius: 0.5rem;
+	background: none;
+	color: var(--sl-color-gray-2);
+	font: inherit;
+	cursor: pointer;
+}
+.landing .tabs button:hover {
+	color: var(--sl-color-white);
+}
+.landing .tabs :is([aria-selected='true'], [aria-pressed='true']) {
+	border-color: var(--sl-color-gray-4);
+	background: var(--sl-color-gray-6);
+	color: var(--sl-color-white);
+	font-weight: 600;
+}
+.landing tab-set {
+	display: block;
+	margin-top: 1.25rem;
+}
+.landing .feature {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1.5rem 3rem;
+	padding-top: 1.75rem;
+}
+.landing [hidden] {
+	display: none !important;
+}
+.landing .feature h3 {
+	font-size: var(--sl-text-2xl);
+}
+.landing .feature p {
+	margin-top: 0.9rem;
+}
+.landing .feature ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1.5rem;
+	margin-top: 1.1rem;
+	padding: 0;
+	list-style: none;
+}
+.landing .show {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	align-content: start;
+}
+.landing quick-start {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	margin-top: 1.5rem;
+}
+.landing .choices {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+.landing .files {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+	align-items: start;
+}
+.landing .files > * {
+	min-width: 0;
+}
+.landing .next {
+	margin-top: 1rem;
+}
+.landing .gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	gap: 2rem 1.5rem;
+	margin-top: 1.75rem;
+	padding: 0;
+	list-style: none;
+}
+.landing .gallery li {
+	display: flex;
+	flex-direction: column;
+}
+.landing .preview {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 16 / 9;
+	border-radius: 0.6rem;
+}
+.landing .preview img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.landing .preview p {
+	position: absolute;
+	inset: auto 0.5rem 0.5rem;
+	margin: 0;
+	padding: 0.4rem 0.6rem;
+	border-radius: 0.35rem;
+	background: rgb(16 18 28 / 0.88);
+	color: #f1f3f7;
+	font-size: 0.75rem;
+	line-height: 1.4;
+}
+.landing .preview b {
+	display: block;
+	color: #ffc777;
+}
+.landing .preview.nvl p {
+	inset: 1rem;
+	background: none;
+	font-size: 0.85rem;
+}
+.landing .gallery h3 {
+	margin-top: 0.8rem;
+	font-size: var(--sl-text-lg);
+}
+.landing .gallery h3 a {
+	color: inherit;
+	text-decoration: none;
+}
+.landing .gallery h3 a:hover {
+	text-decoration: underline;
+}
+.landing .gallery li > p {
+	margin-top: 0.3rem;
+	font-size: var(--sl-text-sm);
+}
+.landing .meta {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.3rem 0.75rem;
+	margin-top: auto;
+	padding-top: 0.6rem;
+	font-size: var(--sl-text-xs);
+	color: var(--sl-color-gray-3);
+}
+.landing .meta button {
+	padding: 0.15rem 0.45rem;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.35rem;
+	background: none;
+	color: var(--sl-color-gray-2);
+	font-size: inherit;
+	cursor: pointer;
+}
+.landing .meta button:hover {
+	border-color: var(--sl-color-gray-3);
+	color: var(--sl-color-white);
+}
+.landing .doors {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 1.5rem 2rem;
+	margin-top: 1.5rem;
+	padding: 0;
+	list-style: none;
+}
+.landing .doors a {
+	font-size: var(--sl-text-xl);
+	font-weight: 600;
+}
+.landing footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.5rem;
+	margin-top: 6rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--sl-color-gray-5);
+	font-size: var(--sl-text-sm);
+}
+.landing footer a {
+	color: var(--sl-color-gray-2);
+}
+.landing .small-nav {
+	margin-top: 4rem;
+}
+/* Ohne Seitenleiste gibt es auf kleinen Bildschirmen kein Menü. Navigation und Auswahlfelder stehen dann unten. */
+@media (min-width: 72rem) {
+	.landing .small-nav {
+		display: none;
+	}
+}
+@media (min-width: 60rem) {
+	.landing .intro {
+		grid-template-columns: 1.1fr 1fr;
+	}
+	.landing .intro h1 {
+		grid-row: span 2;
+	}
+	.landing .split {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+	}
+	.landing .feature {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+	}
+	.landing .files {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.landing .files:has(> :only-child) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

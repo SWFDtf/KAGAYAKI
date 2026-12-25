@@ -1,0 +1,20 @@
+---
+import Select from '@astrojs/starlight/components/Select.astro';
+import { base } from '../lib/nav';
+
+const { lang } = Astro.locals.starlightRoute;
+const landing = Astro.locals.starlightRoute.entry.data.template === 'splash';
+const english = lang === 'en';
+const options = [
+	{ label: 'Deutsch', value: `${base}/${landing ? '' : 'docs/'}`, selected: !english },
+	{ label: 'English', value: `${base}/en/${landing ? '' : 'docs/'}`, selected: english },
+];
+---
+
+<nav-select>
+	<Select icon="translate" label={english ? 'Select language' : 'Sprache wählen'} {options} width="7.5em" />
+</nav-select>
+
+<script>
+	import '../lib/nav-select';
+</script>
