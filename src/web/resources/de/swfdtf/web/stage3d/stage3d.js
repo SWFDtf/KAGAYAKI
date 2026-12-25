@@ -74,7 +74,7 @@
   press('Kamera', 'camera');
   button('Menü')('click', () => { if (window.kagayakiMenu) { window.kagayakiMenu(); } });
 
-  const ui = (target) => target.closest && target.closest('button, input, textarea, select, nav, .kg-overlay');
+  const ui = (target) => target.closest && target.closest('button, input, label, textarea, select, nav, .kg-overlay, .kg-screen');
   const locked = () => document.pointerLockElement === canvas;
   const reset = () => { held.clear(); edges.clear(); pointers = []; fingers.clear(); look = [0, 0]; mouseDown = false; };
   const moveKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];

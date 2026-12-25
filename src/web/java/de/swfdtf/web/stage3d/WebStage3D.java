@@ -309,7 +309,9 @@ public final class WebStage3D {
     private static native void update(String mode, boolean lock, boolean crosshair, float x, float y, float kx,
                                       float ky);
 
-    @JSBody(script = "return document.body.dataset.paused === 'true';")
+    // Verlauf/Menü (input.js), Start-, Pausen- und Speichermenü und modale Screens halten die Bühne an.
+    @JSBody(script = """
+            return document.body.dataset.paused === 'true' || !!document.querySelector('.kg-modal');""")
     private static native boolean paused();
 
     @JSBody(script = "return document.body.dataset.input === 'pad';")

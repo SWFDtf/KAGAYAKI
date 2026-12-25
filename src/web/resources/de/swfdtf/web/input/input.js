@@ -36,21 +36,34 @@
   const status = () => body.dataset.status;
   const toolbar = (name) => Array.from(document.querySelectorAll('nav button')).find((b) => b.textContent === name);
   const click = (name) => { const b = toolbar(name); if (b) { b.click(); } };
-  // 3D-Bühne (stage3d.js, body[data-stage]): Stick und Steuerkreuz gehören ihr, außer im Menümodus, in Overlays
-  // und bei Auswahl oder Eingabe.
+  // 3D-Bühne (stage3d.js, body[data-stage]).
   const stage = () => body.dataset.stage;
-  const steers = () => !stage() || overlay || stage() === 'menu' || status() === 'WAITING_MENU'
-    || status() === 'WAITING_INPUT';
+
+  // Modale Screens und das Hauptmenü (Klasse kg-modal) liegen außerhalb dieses Skripts.
+  const modal = () => document.querySelector('.kg-modal');
+  // Laufen aktiv: Stick und Steuerkreuz bewegen die Figur und wählen nichts aus.
+  // Der Status zählt mit: data-walk hinkt beim Öffnen eines Dialogs ein Bild hinterher.
+  const prompts = ['WAITING_DIALOGUE', 'WAITING_MENU', 'WAITING_INPUT'];
+  const walking = () => !overlay && !modal() && (body.dataset.walk === 'true' || stage() === 'walk')
+    && !prompts.includes(status());
+  // Ob Stick und Steuerkreuz den Fokus bewegen dürfen. Steht eine 3D-Bühne, nur im Menümodus, in Overlays und
+  // Fenstern sowie bei Auswahl oder Eingabe.
+  const steers = () => !!(overlay || modal()) || (stage() ? stage() === 'menu' || status() === 'WAITING_MENU'
+    || status() === 'WAITING_INPUT' : !walking());
 
   function advance() {
-    if (!overlay && status() === 'WAITING_DIALOGUE') {
+    if (!overlay && !modal() && status() === 'WAITING_DIALOGUE') {
       const next = app.querySelector('button');
       if (next) { next.click(); }
     }
   }
 
   function close() {
-    if (!overlay) { return false; }
+    if (!overlay) {
+      const back = document.querySelector('.kg-modal [data-close]');
+      if (back) { back.click(); return true; }
+      return false;
+    }
     overlay.remove();
     overlay = null;
     delete body.dataset.paused;
@@ -97,6 +110,7 @@
     button(panel, 'Speichern', () => { close(); click('Speichern'); });
     button(panel, 'Laden', () => { close(); click('Laden'); });
     button(panel, 'Verlauf', history);
+    button(panel, 'Spielstände und Hauptmenü', () => { close(); click('Menü'); });
     button(panel, 'Auto an/aus', () => { close(); click('Auto'); });
     focusFirst();
   }
@@ -119,21 +133,23 @@
     body.classList.toggle('kg-scroll', tall);
   }
   window.addEventListener('resize', fit);
+  // Beim Loslaufen verliert die Leiste den Fokus, sonst bliebe dort ein Knopf markiert.
   new MutationObserver(() => {
-    if (stage() === 'menu') {
-      focusFirst();
-    } else if (stage() === 'walk' && document.activeElement) {
+    if ((stage() === 'walk' || (body.dataset.input === 'pad' && walking())) && document.activeElement) {
       document.activeElement.blur();
     }
-  }).observe(body, { attributeFilter: ['data-stage'] });
+  }).observe(body, { attributeFilter: ['data-walk', 'data-stage'] });
+  new MutationObserver(() => { if (stage() === 'menu') { focusFirst(); } })
+    .observe(body, { attributeFilter: ['data-stage'] });
   new MutationObserver(record).observe(app, { childList: true });
   new MutationObserver(() => { log.length = 0; record(); })
     .observe(body, { attributeFilter: ['data-loaded'] });
 
   // Fokus -----------------------------------------------------------------------------------------------------
   function focusables() {
-    const scope = overlay ? overlay.querySelectorAll('button')
-      : document.querySelectorAll('#app input, #app button, nav button');
+    const panel = overlay || modal();
+    const scope = panel ? panel.querySelectorAll('button')
+      : document.querySelectorAll('#app input, #app button, nav button, .kg-screen button');
     return Array.from(scope).filter((e) => !e.disabled);
   }
 
@@ -158,6 +174,7 @@
   };
 
   function confirm() {
+    if (walking()) { return; }
     const active = document.activeElement;
     if (steers() && focusables().includes(active) && active.tagName === 'BUTTON') {
       active.click();
@@ -172,7 +189,7 @@
   const actions = {
     0: confirm,
     1: () => { if (!close() && document.activeElement) { document.activeElement.blur(); } },
-    2: () => { if (stage()) { confirm(); } else if (!overlay) { click('Auto'); } },
+    2: () => { if (stage()) { confirm(); } else if (!overlay && !walking()) { click('Auto'); } },
     3: () => { if (overlay && overlay.dataset.overlay === 'history') { close(); } else { history(); } },
     4: () => { if (!overlay) { click('Laden'); } },
     5: () => { if (!overlay) { click('Speichern'); } },
@@ -244,8 +261,9 @@
     if (event.pointerType === 'mouse') { input('keyboard'); return; }
     input('touch');
     cancel();
-    // Beim Laufen gehören die Finger der Bühne (Stick, Wischen, Antippen); das Menü hat dort einen Knopf.
-    if (stage() === 'walk' || event.isPrimary === false || overlay || event.target.closest('button, input, nav, .kg-overlay')) { return; }
+    // Beim Laufen gehören die Finger der Bühne (Stick, Wischen, Antippen); 3D hat dort einen Menüknopf.
+    if (stage() === 'walk' || event.isPrimary === false || overlay || modal()
+        || event.target.closest('button, input, label, nav, .kg-overlay, .kg-screen, .kg-touch')) { return; }
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
     touch.timer = setTimeout(() => { touch.done = true; menu(); }, 500);
   });

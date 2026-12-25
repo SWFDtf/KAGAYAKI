@@ -11,6 +11,7 @@ import de.swfdtf.web.harness.WebPages;
 import de.swfdtf.web.keep.KeepReflectionPolicy;
 import de.swfdtf.web.stage3d.Stage3DWebFiles;
 
+import java.awt.image.BufferedImage;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,10 +25,12 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javax.imageio.ImageIO;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 
@@ -76,10 +79,12 @@ public final class WebBuild {
         }
         publishScripts(game, out);
         publishAudio(Path.of(args[1]), out);
+        publishAssets(Path.of(args[1]), out);
+        String title = escapeHtml(ProjectDescriptor.load(Path.of(args[1])).getTitle());
         if (javaScript) {
-            WebPages.writeScriptIndex(out, "demo-vn", "Schneewittchen");
+            WebPages.writeScriptIndex(out, "demo-vn", title);
         } else {
-            WebPages.writeIndex(out, "demo-vn", "Schneewittchen");
+            WebPages.writeIndex(out, "demo-vn", title);
         }
         publishInput(out);
         Stage3DWebFiles.publish(Path.of(args[1]), out);
@@ -214,14 +219,50 @@ public final class WebBuild {
         Files.write(out.resolve("game/files.txt"), names, StandardCharsets.UTF_8);
     }
 
-    /** Legt {@code input.js} (Gamepad, Touch, Zurück-Taste) ab und bindet es in {@code index.html} ein. */
+    /**
+     * Legt {@code input.js} (Gamepad, Touch, Zurück-Taste) und {@code stage2d.js} (Bühne, Laufen) ab und bindet
+     * beide in {@code index.html} ein.
+     */
     private static void publishInput(Path out) throws IOException {
-        try (InputStream script = WebBuild.class.getResourceAsStream("/de/swfdtf/web/input/input.js")) {
-            Files.copy(Objects.requireNonNull(script, "input.js"), out.resolve("input.js"));
+        for (String name : List.of("input/input.js", "stage2d/stage2d.js")) {
+            try (InputStream script = WebBuild.class.getResourceAsStream("/de/swfdtf/web/" + name)) {
+                Files.copy(Objects.requireNonNull(script, name), out.resolve(name.substring(name.indexOf('/') + 1)));
+            }
         }
         Path index = out.resolve("index.html");
+        // stage2d.js vor dem Spielstart (Skalierung, Eingaben), input.js nach ihm.
         Files.writeString(index, Files.readString(index, StandardCharsets.UTF_8)
+                .replace("</main>", "</main>\n<script src=\"stage2d.js\"></script>")
                 .replace("</body>", "<script src=\"input.js\"></script>\n</body>"), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Kopiert alle Assets außer Audio (siehe {@link #publishAudio}) und schreibt die Bildgrößen nach
+     * {@code game/images.txt} ({@code Pfad<TAB>Breite<TAB>Höhe}): Ohne Texturen kennt die Laufzeit sie sonst nicht.
+     */
+    private static void publishAssets(Path project, Path out) throws IOException {
+        List<String> sizes = new ArrayList<>();
+        Path assets = project.resolve("assets");
+        try (Stream<Path> walk = Files.isDirectory(assets) ? Files.walk(assets) : Stream.<Path>empty()) {
+            for (Path file : walk.filter(Files::isRegularFile).sorted().toList()) {
+                String relative = project.relativize(file).toString().replace('\\', '/');
+                if (relative.startsWith("assets/audio/")) {
+                    continue;
+                }
+                Path copy = out.resolve("game").resolve(relative);
+                Files.createDirectories(copy.getParent());
+                Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+                String lower = relative.toLowerCase(Locale.ROOT);
+                if (lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+                    BufferedImage image = ImageIO.read(file.toFile());
+                    if (image != null) {
+                        sizes.add(relative + "\t" + image.getWidth() + "\t" + image.getHeight());
+                    }
+                }
+            }
+        }
+        Files.createDirectories(out.resolve("game"));
+        Files.write(out.resolve("game/images.txt"), sizes, StandardCharsets.UTF_8);
     }
 
     /** Kopiert Mixer-Worklet und Audio-Assets und listet letztere in {@code game/audio.txt}. */

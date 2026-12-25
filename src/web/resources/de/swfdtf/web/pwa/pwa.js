@@ -11,7 +11,7 @@
   window.kagayakiReady = text('game/files.txt')
     .then((list) => {
       const names = list.split('\n').map((n) => n.trim()).filter((n) => n).map((n) => 'game/' + n);
-      return Promise.all(['game/files.txt', 'game/audio.txt'].concat(names).map((url) =>
+      return Promise.all(['game/files.txt', 'game/audio.txt', 'game/images.txt'].concat(names).map((url) =>
         text(url).then((body) => { files[url] = body; })));
     })
     .catch((error) => console.warn('Vorladen fehlgeschlagen: ' + error));

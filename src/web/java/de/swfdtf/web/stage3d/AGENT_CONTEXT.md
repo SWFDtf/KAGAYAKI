@@ -13,4 +13,5 @@ Geräteseite (Leinwand, Tasten, Pointer-Lock, Finger, Gamepad, HUD): `resources/
 `body[data-stage]` (`walk`/`menu`/`stage`) sagt `input.js`, was ihm gerade nicht gehört.
 
 Tests: `Stage3DBrowserTest` (mit `Stage3DTestProject`), Bilder unter `build/web-shots/3d-*.png`;
+`Stage3DIntegrationBrowserTest` fährt `3d-dem` mit Startmenü, HUD, Karte und Spielständen (`int-*.png`);
 `../WebStage3DSaveTest` prüft Spielstand und Rollback ohne Browser.

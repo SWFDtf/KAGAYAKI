@@ -155,6 +155,7 @@ class Stage3DBrowserTest {
 
     private static void startDemo(Page page, WebTestServer server) {
         page.navigate(server.url("index.html"));
+        BrowserHarness.newGame(page);
         page.waitForSelector("#app button");
         page.waitForFunction("window.kagayakiStage3d && window.kagayakiStage3d.frames > 10");
         page.click("#app button");
@@ -238,7 +239,7 @@ class Stage3DBrowserTest {
                     assertTrue(page.isVisible(".kg3-knob"), "Stick unsichtbar");
                     assertEquals(0, page.locator(".kg-overlay").count(), "langer Druck oeffnet kein Menue");
                     pointer(page, "pointerup", 3, 80, 600);
-                    page.click("text=Menü");
+                    page.click(".kg3-buttons button:text-is('Menü')");
                     assertEquals(1, page.locator("[data-overlay=menu]").count());
                 });
             }
@@ -317,6 +318,7 @@ class Stage3DBrowserTest {
 
     private static void open(Page page, WebTestServer server) {
         page.navigate(server.url("index.html"));
+        BrowserHarness.newGame(page);
         page.waitForSelector("body[data-status=EXPLORING]");
         page.waitForFunction("window.kagayakiStage3d && window.kagayakiStage3d.frames > 10");
     }

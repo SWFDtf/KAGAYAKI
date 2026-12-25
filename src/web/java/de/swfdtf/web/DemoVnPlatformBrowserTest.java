@@ -66,6 +66,7 @@ class DemoVnPlatformBrowserTest {
                 List<String> errors = new ArrayList<>();
                 page.onPageError(errors::add);
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 advanceUntilMusic(page, engine);
                 double playing = number(page, LEVEL);
                 page.click("button:text-is('Auto')");
@@ -118,6 +119,7 @@ class DemoVnPlatformBrowserTest {
         try (WebTestServer server = new WebTestServer(WebPages.workDir("demo-vn"))) {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 for (int i = 0; i < 4; i++) {
                     next(page);
                 }
@@ -125,6 +127,7 @@ class DemoVnPlatformBrowserTest {
                 page.click("button:text-is('Speichern')");
                 page.waitForSelector("body[data-saved='SAVED']");
                 page.reload();
+                BrowserHarness.newGame(page);
                 page.waitForSelector("body[data-status]");
                 assertNotEquals(saved, page.innerText("#app"), engine);
                 page.click("button:text-is('Laden')");
@@ -143,6 +146,7 @@ class DemoVnPlatformBrowserTest {
             BrowserHarness.forEachEngine((engine, page) -> {
                 List<String> fetched = new ArrayList<>();
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 advanceUntilMusic(page, engine);
                 page.evaluate("() => window.kagayakiTrim(15)");
                 String[] trim = page.getAttribute("body", "data-trim").split(" ");

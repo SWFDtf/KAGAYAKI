@@ -63,6 +63,7 @@ class DemoVnInputBrowserTest {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.addInitScript(FAKE_PAD);
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 page.waitForSelector("#app button");
                 String first = page.innerText("#app");
                 String firstLine = page.innerText("#app p");
@@ -110,6 +111,7 @@ class DemoVnInputBrowserTest {
         try (WebTestServer server = new WebTestServer(WebPages.workDir("demo-vn"))) {
             BrowserHarness.forEachEngine((engine, page) -> {
                 page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
                 page.waitForSelector("#app button");
                 assertFalse(back(page), engine + ": nichts offen");
 
@@ -150,6 +152,7 @@ class DemoVnInputBrowserTest {
                     Page page = context.newPage();
                     BrowserHarness.mute(page);
                     page.navigate(server.url("index.html"));
+                    BrowserHarness.newGame(page);
                     page.waitForSelector("#app button");
                     String first = page.innerText("#app");
                     tap(page, "#app button");
