@@ -53,6 +53,18 @@ class Stage3DWalkInputTest {
                 spawn3d t tuer at 0 0 1
                 explore3d
 
+            label vorwort:
+                scene3d default
+                spawn3d t tuer at 0 0 1
+                "eins"
+                "zwei"
+                "drei"
+                explore3d
+
+            label ende:
+                scene3d default
+                explore3d
+
             label auf:
                 "offen"
                 menu:
@@ -265,6 +277,57 @@ class Stage3DWalkInputTest {
     }
 
     @Test
+    void aLineBeforeTheFirstExploreLeavesTheHudAlone() throws IOException {
+        boot("");
+        game.getSession().start("vorwort");
+        frames(120);
+        assertFalse(input.isCursorCaptured());
+        for (int button : new int[] {GLFW.GLFW_GAMEPAD_BUTTON_A, GLFW.GLFW_GAMEPAD_BUTTON_X}) {
+            String before = runtime.getActiveDialogue().interpolatedText();
+            stick(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y, 1, 3);
+            assertNull(screens.getFocusedNode());
+            press(button);
+            frames(60);
+            assertFalse(screens.isModalActive());
+            assertFalse(before.equals(runtime.getActiveDialogue().interpolatedText()), "weitergeblaettert");
+        }
+        press(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB);
+        assertNotNull(screens.getFocusedNode(), "L3 auch vor dem Erkunden");
+    }
+
+    @Test
+    void aStoryAfterAClickKeepsTheMouseFree() throws IOException {
+        boot("");
+        walkToDoor();
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        assertEquals(ScriptRuntime.Status.WAITING_DIALOGUE, runtime.getStatus());
+        assertFalse(input.isCursorCaptured());
+        assertFalse(crosshair());
+        game.getSession().start("vorwort");
+        frames(5);
+        assertFalse(input.isCursorCaptured());
+    }
+
+    @Test
+    void aLoadedDialogueAlsoIgnoresTheStick() throws IOException {
+        boot("");
+        walkToDoor();
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        frames(60);
+        game.getSession().quickSave();
+        game.getSession().start("start");
+        frames(5);
+        game.getSession().quickLoad();
+        frames(60);
+        assertEquals(ScriptRuntime.Status.WAITING_DIALOGUE, runtime.getStatus());
+        stick(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X, 1, 3);
+        assertNull(screens.getFocusedNode());
+        press(GLFW.GLFW_GAMEPAD_BUTTON_A);
+        frames(60);
+        assertEquals(ScriptRuntime.Status.WAITING_MENU, runtime.getStatus(), "A blaettert weiter");
+    }
+
+    @Test
     void twoUpdatesInOneFrameToggleAndLookOnlyOnce() throws IOException {
         boot("");
         padConnected = true;
@@ -312,9 +375,10 @@ class Stage3DWalkInputTest {
         walkToDoor();
         click();
         assertEquals("auf", runtime.getCurrentLabel());
-        assertTrue(input.isCursorCaptured(), "Dialogzeilen halten die Maus");
+        assertFalse(input.isCursorCaptured(), "Dialogzeile: nicht am Laufen, Maus frei");
         for (int i = 0; i < 6 && runtime.getStatus() == ScriptRuntime.Status.WAITING_DIALOGUE; i++) {
             frames(60);
+            input.onCursorPos(960, 940);
             click();
         }
         assertEquals(ScriptRuntime.Status.WAITING_MENU, runtime.getStatus(), "Klick blaettert weiter");

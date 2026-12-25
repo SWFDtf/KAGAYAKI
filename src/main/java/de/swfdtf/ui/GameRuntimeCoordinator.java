@@ -1041,7 +1041,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         gamepadHintScreen.setVisible(pad);
         if (pad) {
             gamepadHintScreen.showHint(screenManager.isModalActive(), stageControls.walking(),
-                    stageControls.menuMode());
+                    stageControls.menuMode(), session.getRuntime().getStage3d().active());
         }
     }
 

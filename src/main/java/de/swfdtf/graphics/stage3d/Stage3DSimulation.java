@@ -60,7 +60,6 @@ public final class Stage3DSimulation {
     private boolean homeSet;
     private Stage3DSettings settings = Stage3DSettings.defaults();
     private boolean exploring;
-    private boolean interrupted;
     private String camera = "";
     private float yaw;
     private float pitch;
@@ -157,7 +156,6 @@ public final class Stage3DSimulation {
             touches.clear();
         }
         exploring = true;
-        interrupted = false;
         if (!debug) {
             // camera3d vor explore3d bestimmt die Blickrichtung.
             yaw = stage.cameraYaw();
@@ -179,26 +177,9 @@ public final class Stage3DSimulation {
     /** Beendet das Erkunden; Figur und Kamera bleiben stehen. */
     public void stop() {
         exploring = false;
-        interrupted = false;
         path.clear();
         touches.clear();
         animatePlayer("idle");
-    }
-
-    /** Haelt das Erkunden fuer die Zeilen nach Klick oder Zone an; anders als {@link #stop()} nur vorlaeufig. */
-    public void interrupt() {
-        boolean was = exploring || interrupted;
-        stop();
-        interrupted = was;
-    }
-
-    /**
-     * Ob ein Dialog das Erkunden gerade unterbricht.
-     *
-     * @return {@code true} zwischen {@link #interrupt()} und dem naechsten {@code explore3d}
-     */
-    public boolean interrupted() {
-        return interrupted;
     }
 
     /**
@@ -256,7 +237,6 @@ public final class Stage3DSimulation {
 
     /** Alles auf Anfang (neues Spiel). */
     public void reset() {
-        interrupted = false;
         roomChanged("");
         exploring = false;
         camera = "";
@@ -857,7 +837,6 @@ public final class Stage3DSimulation {
      * @param world Stand oder {@code null} (alter Spielstand)
      */
     public void restore(Stage3DSnapshot.World world) {
-        interrupted = false;
         reset();
         if (debug) {
             gameCamera = camera();

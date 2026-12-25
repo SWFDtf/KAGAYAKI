@@ -67,10 +67,9 @@ final class Stage3DControls {
         boolean active = runtime.getStage3d().active();
         ScriptRuntime.Status status = runtime.getStatus();
         boolean asking = status == ScriptRuntime.Status.WAITING_MENU || status == ScriptRuntime.Status.WAITING_INPUT;
-        // Auch die Zeilen nach Klick oder Zone gehoeren zur Welt: Stick und Maus bleiben bei ihr.
-        boolean world = active && (sim.exploring() || sim.interrupted());
-        boolean playable = world && !sim.debug() && !asking
-                && status != ScriptRuntime.Status.ENDED;
+        // Stick und Steuerkreuz gehoeren der stehenden Buehne, auch in Dialogzeilen vor und nach dem Erkunden.
+        boolean world = active && status != ScriptRuntime.Status.ENDED;
+        boolean playable = world && !sim.debug() && !asking;
         // Eigene Flanken: ein Bild kann null oder mehrere Updates haben.
         boolean l3 = input != null && input.isGamepadButtonDown(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB);
         boolean b = input != null && input.isGamepadButtonDown(GLFW.GLFW_GAMEPAD_BUTTON_B);
@@ -86,11 +85,12 @@ final class Stage3DControls {
         l3WasDown = l3;
         bWasDown = b;
         walking = playable && !menuOpen && !menuMode;
-        boolean mouseLock = sim.settings().mouseLock();
+        // Die Maus wird nur beim Laufen gefangen.
+        boolean lock = walking && sim.exploring() && sim.settings().mouseLock();
         if (input != null) {
-            input.setCursorCaptured(walking && mouseLock);
+            input.setCursorCaptured(lock);
         }
-        crosshair = walking && mouseLock && input != null
+        crosshair = lock && input != null
                 && (input.isCursorCaptured() || input.isGamepadConnected());
         screens.setStageNavigation(active, walking, menuMode);
         keysArmed = !menuOpen && !menuMode && capturesKeys(runtime);
@@ -100,7 +100,7 @@ final class Stage3DControls {
         pending = Stage3DInput.NONE;
     }
 
-    /** Ob die Figur gerade gesteuert wird (ab dem letzten {@code apply}). */
+    /** Ob Stick und Steuerkreuz gerade der Buehne gehoeren (ab dem letzten {@code apply}). */
     boolean walking() {
         return walking;
     }
@@ -136,7 +136,7 @@ final class Stage3DControls {
         aWasDown = a;
         xWasDown = west;
         clickWasDown = click;
-        // Im Dialog ist das Laufen exklusiv gesperrt, der Klick blaettert trotzdem weiter.
+        // Bei flow = together bleibt die Maus im Dialog gefangen, der Klick blaettert weiter.
         boolean advance = clicked && inDialogue && !menuOpen && input != null && input.isCursorCaptured();
         if (menuOpen || menuMode || input == null || !capturesKeys(runtime)) {
             pointerDown = false;

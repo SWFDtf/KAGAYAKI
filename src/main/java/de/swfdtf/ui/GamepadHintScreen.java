@@ -67,9 +67,11 @@ public final class GamepadHintScreen extends Screen {
      * @param modal    ein modaler Screen ist offen
      * @param walking  die Figur der 3D-Welt wird gesteuert
      * @param menuMode Menuemodus der 3D-Welt
+     * @param stage    eine 3D-Buehne steht (X schaltet dann nicht Auto)
      */
-    void showHint(boolean modal, boolean walking, boolean menuMode) {
-        String text = modal ? MENU_HINT : menuMode ? WALK_MENU_HINT : walking ? WALK_HINT : PLAY_HINT;
+    void showHint(boolean modal, boolean walking, boolean menuMode, boolean stage) {
+        String text = menuMode && !modal ? WALK_MENU_HINT : walking ? WALK_HINT
+                : modal || stage ? MENU_HINT : PLAY_HINT;
         if (!text.equals(shown)) {
             shown = text;
             label.setText(text);
