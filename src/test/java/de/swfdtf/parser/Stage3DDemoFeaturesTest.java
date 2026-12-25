@@ -34,6 +34,10 @@ class Stage3DDemoFeaturesTest {
                 scene3d empty
                 spawn3d b boden at 0 0 0
                 spawn3d s schild at 0 0 2
+                zone3d g at 10 0 0 size 6 2 40 jump gebiet
+                explore3d
+
+            label gebiet:
                 explore3d
 
             label gelesen:
@@ -98,6 +102,33 @@ class Stage3DDemoFeaturesTest {
         }
         assertEquals(1f, highest, 0.1f);
         assertEquals(0f, player.position().y, 0.001f);
+    }
+
+    /** Eine Zone, deren Label gleich wieder erkundet, darf weder Weg noch gehaltenen Zeiger verlieren. */
+    @Test
+    void crossingAnAreaKeepsWalkTargetAndHeldDrag() throws IOException {
+        ScriptSession s = start();
+        s.getRuntime().getStage3dSimulation().walkTo(12, 4);
+        frames(s, 360, Stage3DInput.NONE);
+        Stage3D.Instance player = s.getRuntime().getStage3d().instance(Stage3DSimulation.PLAYER);
+        assertEquals("gebiet", s.getRuntime().getCurrentLabel());
+        assertEquals(12, player.position().x, 0.2f);
+
+        s = start();
+        frames(s, 1, drag(Stage3DInput.Phase.DOWN, 900, 0, 0));
+        frames(s, 1, drag(Stage3DInput.Phase.MOVE, 940, 0, 0));
+        player = s.getRuntime().getStage3d().instance(Stage3DSimulation.PLAYER);
+        player.position().x = 10;
+        frames(s, 2, drag(Stage3DInput.Phase.MOVE, 940, 0, 0));
+        assertEquals("gebiet", s.getRuntime().getCurrentLabel());
+        float yaw = s.getRuntime().getStage3d().cameraYaw();
+        frames(s, 1, drag(Stage3DInput.Phase.MOVE, 1000, 0, 0));
+        assertTrue(Math.abs(s.getRuntime().getStage3d().cameraYaw() - yaw) > 1, "Ziehen dreht weiter");
+    }
+
+    private static Stage3DInput drag(Stage3DInput.Phase phase, float x, float forward, float right) {
+        return new Stage3DInput(forward, right, 0, 0, 0, false, List.of(new Stage3DInput.Pointer(0, phase, x, 100)),
+                1920, 1080);
     }
 
     @Test

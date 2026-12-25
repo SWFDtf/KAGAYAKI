@@ -79,7 +79,7 @@ class Demo3DScreenshotsGpuTest {
             shot("11_markt_ich");
             look(6, 16, -40);
             shot("12_dorf_wegweiser_kisten_ich");
-            look(-22, 2, 55);
+            look(-22, -6, 55);
             shot("13_waldpfad_ich");
             look(-27, 24, 40);
             shot("14_flussufer_ich");

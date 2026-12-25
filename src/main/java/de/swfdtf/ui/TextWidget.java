@@ -38,6 +38,7 @@ public class TextWidget extends UiNode {
     private StyledTextLayout cachedLayout;
     private StyledTextLayout.TypewriterController typewriter;
     private float cachedMaxWidth = Float.POSITIVE_INFINITY;
+    private boolean cachedUploaded;
     private boolean layoutDirty = true;
     private int layoutEpoch;
 
@@ -279,8 +280,10 @@ public class TextWidget extends UiNode {
 
     private StyledTextLayout ensureLayout(float maxWidth, FontManager fm, boolean uploadGl) {
         float normalizedMax = (maxWidth > 0.0f && Float.isFinite(maxWidth)) ? maxWidth : Float.POSITIVE_INFINITY;
+        // Ein beim Messen ohne Glyphen-Upload gebautes Layout darf nicht gezeichnet werden.
         if (cachedLayout == null || layoutDirty || Math.abs(normalizedMax - cachedMaxWidth) > 0.5f
-                || layoutEpoch != UiRenderSupport.typographyEpoch()) {
+                || layoutEpoch != UiRenderSupport.typographyEpoch() || uploadGl && !cachedUploaded) {
+            cachedUploaded = uploadGl;
             layoutEpoch = UiRenderSupport.typographyEpoch();
             FontManager resolvedFm = UiRenderSupport.resolveFontManager(fm != null ? fm : customFontManager);
             cachedLayout = StyledTextLayout.layout(

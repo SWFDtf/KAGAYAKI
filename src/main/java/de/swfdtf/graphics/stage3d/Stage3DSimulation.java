@@ -152,12 +152,15 @@ public final class Stage3DSimulation {
             camera = mode;
         }
         if (!exploring) {
-            exploring = true;
+            path.clear();
+            touches.clear();
+        }
+        exploring = true;
+        if (!debug) {
+            // camera3d vor explore3d bestimmt die Blickrichtung.
             yaw = stage.cameraYaw();
             pitch = clamp(stage.cameraPitch(), -MAX_PITCH, MAX_PITCH);
         }
-        path.clear();
-        touches.clear();
         stage.setActive(true);
         ensurePlayer();
         follow(shapes());

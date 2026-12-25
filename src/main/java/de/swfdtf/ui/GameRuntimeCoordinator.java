@@ -1087,7 +1087,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (overlay == null) {
             return;
         }
-        boolean playing = !mainMenuScreen.isVisible() && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
+        boolean playing = !isMainMenuCurrentlyVisible()
+                && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
         if (playing && !overlay.isVisible()) {
             screenManager.showScreen(overlay);
         } else if (!playing && overlay.isVisible()) {

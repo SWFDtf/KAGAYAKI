@@ -96,13 +96,13 @@ object3d torsturz:
 object3d tor_zu:
     box 4.2 6.2 0.7
     texture "tex/tor_zu.png"
-    repeat 0.238
+    repeat 0.48
     on_click jump aktion_steintor
 
 object3d tor_portal:
     box 4.2 6.2 0.1
     texture "tex/portal_gold.png"
-    repeat 0.238
+    repeat 0.48
     solid false
     on_click jump aktion_steintor
 

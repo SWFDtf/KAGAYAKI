@@ -2507,9 +2507,6 @@ public final class ScriptRuntime {
             // Rollback fuehrt an die Stelle zurueck, an der geklickt wurde.
             notifyCheckpoint();
         }
-        if (!together) {
-            interpreter3d.simulation().stop();
-        }
         activeDialogue = null;
         activeMenu = null;
         activeMenuAst = null;
@@ -2521,7 +2518,12 @@ public final class ScriptRuntime {
         status = Status.READY;
         unwindLocalBlockFrames();
         enterLabel(target);
+        // Erkundet das Ziel-Label gleich weiter (z. B. eine Gebietszone), bleiben Laufziel und Zeiger erhalten.
+        status = Status.READY;
         stepUntilPause();
+        if (!together && status != Status.EXPLORING) {
+            interpreter3d.simulation().stop();
+        }
         return true;
     }
 
