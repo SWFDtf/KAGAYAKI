@@ -29,6 +29,7 @@ final class Stage3DControls {
     private boolean pointerDown;
     private boolean keysArmed;
     private boolean padArmed;
+    private boolean confirmTaken;
     private boolean menuMode;
     private boolean inDialogue;
     private boolean walking;
@@ -113,6 +114,11 @@ final class Stage3DControls {
         runtime.getStage3dSimulation().releasePointers();
     }
 
+    /** Ein @Draw-Zeichner hat A bzw. Leertaste genommen: kein Interagieren und Springen damit. */
+    void setConfirmTaken(boolean taken) {
+        confirmTaken = taken;
+    }
+
     /** Interagieren ueber einen Bildschirmknopf, wirkt wie {@code E}. */
     void requestInteract() {
         interactRequested = true;
@@ -188,7 +194,7 @@ final class Stage3DControls {
         boolean requested = interactRequested;
         interactRequested = false;
         boolean interact = keysArmed && (requested || input.wasKeyJustPressed(interactKey))
-                || padArmed && (padPressed || captured && clicked);
+                || padArmed && (padPressed && !confirmTaken || captured && clicked);
         float x = (float) input.getLogicalMouseX();
         float y = (float) input.getLogicalMouseY();
         List<Stage3DInput.Pointer> pointers = new ArrayList<>(2 + fingers.size());
@@ -196,7 +202,7 @@ final class Stage3DControls {
         if (keysArmed && input.wasKeyJustPressed(cameraKey)) {
             runtime.getStage3dSimulation().toggleCamera();
         }
-        boolean jump = padArmed && input.wasKeyJustPressed(GLFW.GLFW_KEY_SPACE);
+        boolean jump = padArmed && !confirmTaken && input.wasKeyJustPressed(GLFW.GLFW_KEY_SPACE);
         boolean down = input.isMouseButtonDown(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         boolean pressed = input.wasMouseButtonJustPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         if (captured) {

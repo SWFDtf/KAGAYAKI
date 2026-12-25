@@ -97,6 +97,12 @@ public enum VJavaSyntaxKind {
     DOT(Category.PUNCT, "."),
     /** Interpunktion <code>,</code>. */
     COMMA(Category.PUNCT, ","),
+    /** Interpunktion <code>&#64;</code>. */
+    AT(Category.PUNCT, "@"),
+    /** Interpunktion <code>&#123;</code>. */
+    L_CURLY(Category.PUNCT, "{"),
+    /** Interpunktion <code>&#125;</code>. */
+    R_CURLY(Category.PUNCT, "}"),
     /** Interpunktion <code>=</code>. */
     EQ(Category.PUNCT, "="),
     /** Interpunktion <code>:</code>. */
@@ -145,12 +151,6 @@ public enum VJavaSyntaxKind {
     PERCENT(Category.PUNCT, "%"),
     /** Interpunktion <code>!</code>. */
     BANG(Category.PUNCT, "!"),
-    /** Interpunktion <code>&#123;</code>. */
-    L_CURLY(Category.PUNCT, "{"),
-    /** Interpunktion <code>&#125;</code>. */
-    R_CURLY(Category.PUNCT, "}"),
-    /** Interpunktion <code>&#64;</code>. */
-    AT(Category.PUNCT, "@"),
     /** Interpunktion <code>;</code>. */
     SEMICOLON(Category.PUNCT, ";"),
     /** Interpunktion <code>?</code>. */
@@ -181,6 +181,10 @@ public enum VJavaSyntaxKind {
     IMPORT_ITEM(Category.NODE, null),
     /** CST-Knoten {@code ExportDecl}: <code>'export' Name (',' Name)*</code>. */
     EXPORT_DECL(Category.NODE, null),
+    /**
+     * CST-Knoten {@code JavaImportDecl}: <code>'&#64;' 'ident' 'import' '&#123;' (Path (',' Path)*)? '&#125;'</code>.
+     */
+    JAVA_IMPORT_DECL(Category.NODE, null),
     /**
      * CST-Knoten {@code FnDecl}: <code>('pub' | 'export')? 'async'? 'def' Name TypeParamList? ParamList RetType? ('='
      * Expr)? (':' Block?)?</code>.

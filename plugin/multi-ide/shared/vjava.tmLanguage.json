@@ -9,6 +9,9 @@
     { "include": "#java_block" },
     { "include": "#doc_comment" },
     { "include": "#comment" },
+    {
+      "include": "#java_import"
+    },
     { "include": "#annotation" },
     { "include": "#quasi_string" },
     { "include": "#multiline_string" },
@@ -25,6 +28,17 @@
     { "include": "#operator" }
   ],
   "repository": {
+    "java_import": {
+      "match": "^\\s*(@Java)\\s+(import)\\b",
+      "captures": {
+        "1": {
+          "name": "storage.type.annotation.vjava"
+        },
+        "2": {
+          "name": "keyword.control.import.vjava"
+        }
+      }
+    },
     "java_block": {
       "name": "meta.embedded.block.java.vjava",
       "begin": "(?:(::[^\\r\\n]*?)\\s*)?(@->\\{)",
