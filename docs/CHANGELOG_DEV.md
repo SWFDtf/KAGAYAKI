@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [1.4.0] 3D
+
+- Begehbare 3D-Buehne per `.vjava` (`object3d`, `room3d`, `set3d`, `explore3d`): Desktop, Android, iOS (Simulator
+  und iPad) und Web.
+- 2D-Oberflaeche im Web mit Bildern, HUD und Speicherslots; `3d-dem` auf der Engine-Buehne.
+- Offen: Android-/iOS-WebView nicht gestartet; im Web keine Debug-Ansicht und kein Hot-Reload.
+  Alte rote Web-Tests: Playground, RemoteEditor, JsonTypes.
+
 ## [3D Stufe 2] Steuerung nach dem ersten Spielen
 
 - Maus beim Laufen gefangen mit Fadenkreuz (`world3d.mouselock`); `E`/A/X/Klick wirken auf das anvisierte Objekt.
