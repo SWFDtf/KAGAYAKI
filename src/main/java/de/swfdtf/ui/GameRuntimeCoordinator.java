@@ -251,6 +251,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
+        this.session.getRuntime().setGameErrorListener(this::showGameError);
         this.screenManager.setUiAudio(new SpatialUiAudioCueEngine(uiAudioTheme, audioEngine::playUiCue,
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
 
@@ -278,6 +279,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         this.initialized = true;
+    }
+
+    private void showGameError(String message) {
+        if (api.getConfig().isStudioMode() && toastOverlay != null) {
+            toastOverlay.pushToast("Java", message);
+        }
     }
 
     private void handleSceneTransition(String transitionExpr) {
@@ -608,6 +615,12 @@ public final class GameRuntimeCoordinator implements GameHost {
                 Screen topModal = screenManager.getTopModalScreen();
                 if (topModal != null && !MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
                     screenManager.hideScreen(topModal.getName());
+                }
+            } else if (session.getRuntime().hasGameCode() && trimmed.endsWith(")")) {
+                try {
+                    session.getRuntime().runExpression(trimmed);
+                } catch (IllegalArgumentException | IllegalStateException ex) {
+                    api.logWarn("Screen action '" + trimmed + "' failed: " + ex.getMessage());
                 }
             }
         }
@@ -1370,6 +1383,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             reloaded.getRuntime().compile();
             reloaded.getStateStore().restoreMap(vars);
             reloaded.getRuntime().setAudioBridge(audioEngine.createScriptAudioBridge());
+            reloaded.getRuntime().setGameErrorListener(this::showGameError);
             reloaded.getSceneController().setTransitionListener((context, expr) -> handleSceneTransition(expr));
             reloaded.getRuntime().restoreExecution(snapshot);
             reloaded.getRuntime().reapplyRooms3d(session.getRuntime());

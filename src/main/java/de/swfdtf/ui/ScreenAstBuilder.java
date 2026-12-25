@@ -954,6 +954,9 @@ public final class ScreenAstBuilder {
                     ? TextTagParser.interpolateVariables(raw, EngineVersion::textVariable) : raw;
         }
         StateStore state = runtime.getStateStore();
+        if (runtime.hasGameCode()) {
+            return TextTagParser.interpolateVariables(raw, runtime::textValue);
+        }
         return TextTagParser.interpolateVariables(raw,
                 key -> state.has(key) ? state.get(key) : EngineVersion.textVariable(key));
     }

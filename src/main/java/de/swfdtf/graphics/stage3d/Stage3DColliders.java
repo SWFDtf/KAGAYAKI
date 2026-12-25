@@ -159,12 +159,17 @@ final class Stage3DColliders {
      * @return Formen in Einfuegereihenfolge
      */
     List<Shape> collect(Stage3D stage, boolean exact, String skip, String room) {
+        return collect(stage, exact, skip, room, java.util.Set.of());
+    }
+
+    /** Wie oben; {@code extra} sind auch ohne {@code onclick} anklickbar. */
+    List<Shape> collect(Stage3D stage, boolean exact, String skip, String room, java.util.Set<String> extra) {
         List<Shape> shapes = new ArrayList<>();
         for (Stage3D.Instance instance : stage.instances()) {
             if (instance.id().equals(skip)) {
                 continue;
             }
-            Shape shape = shape(stage, instance, exact || instance.id().equals(room));
+            Shape shape = shape(stage, instance, exact || instance.id().equals(room), extra.contains(instance.id()));
             if (shape != null) {
                 shapes.add(shape);
             }
@@ -174,12 +179,16 @@ final class Stage3DColliders {
 
     /** Form eines Objekts oder {@code null}, wenn es weder blockiert noch anklickbar ist. */
     Shape shape(Stage3D stage, Stage3D.Instance instance, boolean exact) {
+        return shape(stage, instance, exact, false);
+    }
+
+    private Shape shape(Stage3D stage, Stage3D.Instance instance, boolean exact, boolean extra) {
         Object3D object = stage.object(instance.object());
         float scale = object == null ? 0 : Math.abs(object.scale() * instance.scale());
         if (scale == 0 || !instance.visible()) {
             return null;
         }
-        boolean clickable = !object.onClickLabel().isEmpty();
+        boolean clickable = extra || !object.onClickLabel().isEmpty();
         if (!object.solid() && !clickable) {
             return null;
         }
