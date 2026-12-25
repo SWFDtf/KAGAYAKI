@@ -453,7 +453,7 @@ public final class Mesh3D {
         String activeMat = "default";
         int activeStart = 0;
 
-        for (String rawLine : objSource.split("\\R")) {
+        for (String rawLine : objSource.split("\\r\\n|\\r|\\n")) {
             String line = rawLine.trim();
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;
@@ -542,7 +542,7 @@ public final class Mesh3D {
         Objects.requireNonNull(objPath, "objPath must not be null");
         String objSource = Files.readString(objPath, StandardCharsets.UTF_8);
         String mtlSource = null;
-        for (String line : objSource.split("\\R")) {
+        for (String line : objSource.split("\\r\\n|\\r|\\n")) {
             String t = line.trim();
             if (t.startsWith("mtllib ")) {
                 String rel = t.substring(7).trim();
@@ -932,7 +932,7 @@ public final class Mesh3D {
         String current = null;
         float[] kd = {1, 1, 1, 1};
         String tex = null;
-        for (String raw : mtlSource.split("\\R")) {
+        for (String raw : mtlSource.split("\\r\\n|\\r|\\n")) {
             String line = raw.trim();
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;

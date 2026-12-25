@@ -138,7 +138,7 @@ public final class GltfImporter {
     }
 
     private static ByteBuffer slice(ByteBuffer source, int offset, int length) {
-        return source.slice(offset, length).order(ByteOrder.LITTLE_ENDIAN);
+        return GltfAccessor.slice(source, offset, length);
     }
 
     private static JsonObject parseJson(ByteBuffer utf8) {

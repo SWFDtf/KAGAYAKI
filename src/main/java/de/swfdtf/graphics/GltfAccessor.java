@@ -2,6 +2,7 @@ package de.swfdtf.graphics;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Objects;
 
 /**
  * Typisierte Sicht auf einen glTF-Accessor ({@code #5633}, {@code #5634}). Die Daten bleiben in einem direkten
@@ -47,6 +48,14 @@ public final class GltfAccessor {
         this.normalized = normalized;
     }
 
+    // Wie ByteBuffer#slice(int, int), das im Web (TeaVM) fehlt.
+    static ByteBuffer slice(ByteBuffer source, int offset, int length) {
+        Objects.checkFromIndexSize(offset, length, source.limit());
+        ByteBuffer view = source.duplicate();
+        view.limit(offset + length).position(offset);
+        return view.slice().order(ByteOrder.LITTLE_ENDIAN);
+    }
+
     static int componentSize(int componentType) {
         return switch (componentType) {
             case BYTE, UNSIGNED_BYTE -> 1;
@@ -72,7 +81,7 @@ public final class GltfAccessor {
      */
     public ByteBuffer slice() {
         int length = count == 0 ? 0 : (count - 1) * stride + components * componentSize(componentType);
-        return data.slice(offset, length).order(ByteOrder.LITTLE_ENDIAN);
+        return slice(data, offset, length);
     }
 
     /**

@@ -122,7 +122,7 @@ final class StageResources {
         String source = new String(assets.bytes(path), StandardCharsets.UTF_8);
         String library = null;
         boolean authored = true;
-        for (String line : source.split("\\R")) {
+        for (String line : source.split("\\r\\n|\\r|\\n")) {
             String[] words = line.trim().split("\\s+");
             if ("mtllib".equals(words[0]) && words.length > 1) {
                 try {
