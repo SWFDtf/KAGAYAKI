@@ -7,10 +7,16 @@ import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.graphics.ObjectMotionController;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SpriteNode;
+import de.swfdtf.graphics.stage3d.Stage3D;
+import de.swfdtf.graphics.stage3d.Stage3DInput;
+import de.swfdtf.graphics.stage3d.Stage3DMeshes;
+import de.swfdtf.graphics.stage3d.render.Stage3DBackdrop;
+import de.swfdtf.graphics.stage3d.render.Stage3DQuality;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
+import de.swfdtf.parser.Stage3DMeshLoader;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.state.AutoSaveScheduler;
 import de.swfdtf.state.ChapterRegistry;
@@ -46,6 +52,7 @@ import de.swfdtf.ui.ScreenAstBuilder;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.UiExport;
+import de.swfdtf.ui.UiStage;
 import de.swfdtf.ui.UiThemeTokenSheet;
 
 import java.io.IOException;
@@ -61,6 +68,8 @@ import java.util.stream.Collectors;
  * {@code GameRuntimeCoordinator}, das selbst an OpenGL, OpenAL und GLFW haengt.
  */
 final class UiHost {
+
+    private static final String RESUME_SLOT = "resume";
 
     private final EngineAPI api;
     private final VJavaAst.ProjectAst ast;
@@ -88,6 +97,10 @@ final class UiHost {
     private float appliedScale;
     private int nvlScroll;
     final List<String> screenNames = new ArrayList<>();
+    private final KeybindingRemapper keys = new KeybindingRemapper();
+    private final Stage3DQuality quality = new Stage3DQuality();
+    private final Stage3DBackdrop backdrop;
+    private UiStage stage;
 
     UiHost(Path project, JavaBlockCompiler.CompiledBytecodePackage blocks, ScriptRuntime.AudioBridge audio)
             throws IOException {
@@ -101,7 +114,12 @@ final class UiHost {
         boolean landscape = descriptor != null && descriptor.getLogicalWidth() >= descriptor.getLogicalHeight();
         width = landscape ? descriptor.getLogicalWidth() : 1920;
         height = landscape ? descriptor.getLogicalHeight() : 1080;
+        api.registerService(Stage3DMeshes.class, new Stage3DMeshLoader(api));
         session = new ScriptSession(ast, api);
+        backdrop = new Stage3DBackdrop(() -> session.getRuntime().getStage3d(), IosGl3::new,
+                new IosStage3DAssets(project), api::logWarn);
+        backdrop.setQuality(quality);
+        api.getInput().setLogicalSize(width, height);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
         buildScreens();
@@ -140,7 +158,7 @@ final class UiHost {
         saveLoad = hidden(new SaveLoadScreen(session, screens));
         history = hidden(new HistoryLogScreen(session, screens));
         hidden(new PreferencesScreen(session, screens));
-        hidden(new ControlsScreen(screens, new KeybindingRemapper()));
+        hidden(new ControlsScreen(screens, keys));
         api.setProperty(EngineAPI.RENDER_BACKEND_PROPERTY, "UIKit (iOS)");
         hidden(new AboutScreen(session, screens));
         hidden(new GalleryScreen(session, screens));
@@ -154,6 +172,8 @@ final class UiHost {
         hidden(new QuoteBookScreen(quotes, screens));
         toast = new NotificationToastOverlay(session, screens);
         screens.showScreen(toast);
+        stage = new UiStage(session, screens, adv, api.getInput(), keys, width, height);
+        mobileMenu.addStageControls(screens, stage, quickMenu, session, this::showMainMenu);
 
         theme = new UiThemeTokenSheet();
         theme.load(ast.configValues());
@@ -272,6 +292,7 @@ final class UiHost {
     }
 
     void tick(double dt) {
+        stage.apply(menuOpen(), mainMenu.isVisible());
         // Hinter dem Hauptmenue steht das Spiel: sonst liefen Pausen und Auswahl-Fristen weiter.
         if (!mainMenu.isVisible()) {
             session.update(dt);
@@ -296,6 +317,11 @@ final class UiHost {
         lastStatus = status;
         syncScreens();
         screens.update(dt, null);
+        stage.read(dt, menuOpen());
+    }
+
+    private boolean menuOpen() {
+        return screens.isModalActive() || mainMenu.isVisible();
     }
 
     private String dialogueMode() {
@@ -358,6 +384,9 @@ final class UiHost {
         if (input.isVisible()) {
             input.syncFromRuntime(false);
         }
+        stage.syncOverlay(menu);
+        mobileMenu.updateStageControls(!menu, session.getStateStore().getBoolean("quick_menu", true));
+        stage.bindGlyphs();
     }
 
     /** Beruehrung in logischen Koordinaten; {@code phase} 0 = ab, 1 = bewegt, 2 = auf, 3 = abgebrochen. */
@@ -496,6 +525,74 @@ final class UiHost {
         return session.getStateStore().keys().stream().sorted()
                 .map(key -> key + "=" + SaveValueCodec.encode(session.getStateStore().get(key)))
                 .collect(Collectors.joining("\n"));
+    }
+
+    /** Zeichnet die Buehne in den aktuellen Ausschnitt; ohne aktive Buehne passiert nichts. */
+    boolean drawStage() {
+        if (!backdrop.active()) {
+            return false;
+        }
+        backdrop.draw();
+        return true;
+    }
+
+    boolean stageTakesTouch(float x, float y) {
+        return !mainMenu.isVisible() && stage.takesTouch(x, y);
+    }
+
+    void stageTouch(long id, int phase, float x, float y) {
+        stage.touch(id, Stage3DInput.Phase.values()[phase], x, y);
+    }
+
+    void releaseStageTouches() {
+        stage.release();
+    }
+
+    /** {@return ob die eigenen Knoepfe der 3D-Welt samt Menue-Knopf stehen} */
+    boolean stageMenuKey() {
+        return mobileMenu.stageMenuKey();
+    }
+
+    /** {@return Fuss und Knauf des Sticks ({@code x, y, x, y}), sonst leer} */
+    float[] stick() {
+        return stage.walking() ? session.getRuntime().getStage3dSimulation().stick() : new float[0];
+    }
+
+    /** {@return Messstufe, Figur und Kamera fuer das Protokoll; leer ohne Buehne} */
+    String stageInfo() {
+        Stage3D world = session.getRuntime().getStage3d();
+        if (!world.active()) {
+            return "";
+        }
+        Stage3D.Instance player = world.instance("player");
+        return String.format(Locale.ROOT, "scale=%.2f shadow=%d player=%s yaw=%.1f pitch=%.1f camera=%s status=%s",
+                quality.scale(), quality.shadowSize(), player == null ? "-" : player.position(), world.cameraYaw(),
+                world.cameraPitch(), world.cameraPosition(), session.getRuntime().getStatus());
+    }
+
+    /** Sichert beim Wechsel in den Hintergrund; liefert, ob es etwas fortzusetzen gibt. */
+    boolean background() {
+        saveMetaState();
+        ScriptRuntime.Status status = session.getRuntime().getStatus();
+        if (status == ScriptRuntime.Status.READY || status == ScriptRuntime.Status.ENDED) {
+            return false;
+        }
+        try {
+            session.saveToSlot(RESUME_SLOT, "Fortsetzen", 0, 0, null);
+            return true;
+        } catch (IOException e) {
+            api.logWarn("Stand nicht gesichert: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** Nach Prozessende durch das System weiter, wo das Spiel war. */
+    void resume() throws IOException {
+        if (session.getSaveManager().slotExists(RESUME_SLOT)) {
+            hideMainMenus();
+            session.loadFromSlot(RESUME_SLOT);
+            syncScreens();
+        }
     }
 
     void openForMetadata(String screen) {

@@ -2,8 +2,10 @@ package io.github.swfdtf.iosprobe;
 
 import de.swfdtf.core.PortraitLayout;
 import de.swfdtf.core.ScreenOrientation;
+import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.ChoiceMenuScreen;
 import de.swfdtf.ui.Fixed;
@@ -11,10 +13,13 @@ import de.swfdtf.ui.Frame;
 import de.swfdtf.ui.MainMenuScreen;
 import de.swfdtf.ui.NvlDialogueScreen;
 import de.swfdtf.ui.QuickMenuScreen;
+import de.swfdtf.ui.Screen;
+import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.TextWidget;
 import de.swfdtf.ui.ThemePalette;
 import de.swfdtf.ui.UiNode;
+import de.swfdtf.ui.UiStage;
 import de.swfdtf.ui.VBox;
 
 import java.util.ArrayList;
@@ -35,6 +40,7 @@ final class MobileLayout {
     // 1920 abzueglich der Raender des NVL-Screens (2 x 240 und 2 x 20).
     private static final float NVL_TEXT_WIDTH = 1400.0f;
     private static final float SPACING = 18.0f;
+    private static final float STAGE_BUTTON = 220.0f;
 
     private final List<TextButton> entries = new ArrayList<>();
     private final VBox column = new VBox();
@@ -42,8 +48,18 @@ final class MobileLayout {
     private final TextButton down = arrow("▼", 1);
     private final TextButton resume;
     private int page;
+    private final float width;
+    private final float height;
+    private final Screen stageScreen = new Screen("mobile_stage3d", SceneLayer.Z_SCREENS + 60, false);
+    private UiStage stage;
+    private ScriptSession session;
+    private TextButton menuKey;
+    private TextButton saveKey;
+    private TextButton actionKey;
 
     MobileLayout(MainMenuScreen menu, int width, int height, Runnable resumeGame) {
+        this.width = width;
+        this.height = height;
         resume = button("Weiterspielen", resumeGame);
         collect(menu.getRoot(), entries);
         for (TextButton entry : entries) {
@@ -70,6 +86,52 @@ final class MobileLayout {
         root.addChild(layout);
         show();
         menu.setRoot(root);
+    }
+
+    /**
+     * Knoepfe fuer die begehbare 3D-Welt wie in der Android-App: oben rechts Menue und Speichern
+     * ({@code $ quick_menu = false} blendet sie aus), unten rechts Kamera und, wenn etwas in Reichweite ist, Aktion.
+     */
+    void addStageControls(ScreenManager screens, UiStage walk, QuickMenuScreen quickMenu, ScriptSession game,
+            Runnable openMenu) {
+        stage = walk;
+        session = game;
+        menuKey = stageButton("Menü", openMenu);
+        saveKey = stageButton("Speichern", () -> quickMenu.getSaveButton().click());
+        actionKey = stageButton("Aktion [E]", walk::interact);
+        TextButton cameraKey = stageButton("Kamera",
+                () -> game.getRuntime().getStage3dSimulation().toggleCamera());
+        Fixed root = new Fixed();
+        float right = width - STAGE_BUTTON - 30.0f;
+        root.addChildAt(menuKey, right, 30.0f, STAGE_BUTTON, 100.0f);
+        root.addChildAt(saveKey, right - STAGE_BUTTON - 20.0f, 30.0f, STAGE_BUTTON, 100.0f);
+        root.addChildAt(cameraKey, right, height - 370.0f, STAGE_BUTTON, 120.0f);
+        root.addChildAt(actionKey, right, height - 220.0f, STAGE_BUTTON, 180.0f);
+        stageScreen.setRoot(root);
+        stageScreen.setVisible(false);
+        screens.registerScreen(stageScreen);
+    }
+
+    /** Je Bild: Knoepfe nur beim Laufen. */
+    void updateStageControls(boolean playing, boolean bar) {
+        boolean shown = playing && stage.walking();
+        stageScreen.setVisible(shown);
+        if (shown) {
+            menuKey.setVisible(bar);
+            saveKey.setVisible(bar);
+            actionKey.setVisible(!session.getRuntime().getStage3dSimulation().target().isEmpty());
+        }
+    }
+
+    /** {@return ob der Menue-Knopf der 3D-Welt steht (dann braucht es den des Hosts nicht)} */
+    boolean stageMenuKey() {
+        return stageScreen.isVisible() && menuKey.isVisible();
+    }
+
+    private static TextButton stageButton(String label, Runnable action) {
+        TextButton button = button(label, action);
+        button.setFontSize(34.0f);
+        return button;
     }
 
     /** Vergroessert die untere Schnellleiste auf Fingermass und haengt den Menue-Knopf an. */

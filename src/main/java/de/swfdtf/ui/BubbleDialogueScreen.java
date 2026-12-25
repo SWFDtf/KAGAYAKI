@@ -287,6 +287,11 @@ public class BubbleDialogueScreen extends Screen {
         return activeBubble;
     }
 
+    /** Sichtbare Zeichen der laufenden Schreibmaschine (Hosts, die ohne {@code RenderPipeline2D} zeichnen). */
+    int visibleCharCount() {
+        return activeTypewriter != null ? activeTypewriter.getVisibleCharCount() : Integer.MAX_VALUE;
+    }
+
     /**
      * Returns an unmodifiable list of retained prior speech bubbles (excluding current).
      *

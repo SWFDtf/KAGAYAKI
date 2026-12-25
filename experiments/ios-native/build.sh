@@ -27,7 +27,7 @@ echo "== Vorstufe: @->{}<<-Bloecke, Assets, Referenzfolge"
     "$project" "$B/gen" "$engine" > "$B/precompile.log"
 cp=$B/classes:$engine:$libs:$B/gen/blocks.jar
 "$H/bin/javac" -d "$B/classes" -cp "$cp" --add-modules org.graalvm.nativeimage \
-    "$here"/src/java/io/github/swfdtf/iosprobe/*.java "$here/src/java/de/swfdtf/ui/UiExport.java" "$shared"
+    "$here"/src/java/io/github/swfdtf/iosprobe/*.java "$here"/src/java/de/swfdtf/ui/*.java "$shared"
 
 echo "== Reflection-Metadaten: Agentenlaeufe ueber das Projekt, Block- und Spielstandklassen"
 cp -R "$B/gen/assets/project" "$B/run"
@@ -58,7 +58,8 @@ EOF
 echo "== native-image (macOS arm64; Objektdatei bleibt in image/tmp)"
 (cd "$B/image" && "$H/bin/native-image" --shared -o libkg -cp "$cp" -march=armv8-a \
     -H:+UnlockExperimentalVMOptions -H:ConfigurationFileDirectories="$B/agent,$B/blockcfg" \
-    -H:TempDirectory="$B/image/tmp" > build.log 2>&1) || { tail -40 "$B/image/build.log"; exit 1; }
+    -H:TempDirectory="$B/image/tmp" -H:NativeLinkerOption=-Wl,-undefined,dynamic_lookup \
+    > build.log 2>&1) || { tail -40 "$B/image/build.log"; exit 1; }
 object=$(find "$B/image/tmp" -name libkg.o)
 
 static=$H/lib/static/darwin-aarch64
@@ -77,8 +78,8 @@ for target in ios-simulator ios; do
     done
     xcrun --sdk $sdk libtool -static -o "$out/libkagayaki.a" "$object" "$out"/lib/*.a
     xcrun --sdk $sdk clang -target "$triple" -fobjc-arc -O1 -Wall -DGLES_SILENCE_DEPRECATION \
-        -I "$B/image" "$here/src/host/main.m" "$out/libkagayaki.a" -lz \
-        -framework AVFoundation -framework UIKit -framework Foundation -framework CoreGraphics -framework GLKit -framework OpenGLES \
+        -I "$B/image" "$here/src/host/main.m" "$here/src/host/gl3.m" "$out/libkagayaki.a" -lz \
+        -framework AVFoundation -framework UIKit -framework Foundation -framework CoreGraphics -framework GLKit -framework OpenGLES -framework QuartzCore \
         -Wl,-U,___darwin_check_fd_set_overflow -Wl,-map,"$out/link.map" \
         -o "$out/KagayakiGame.app/KagayakiGame" 2>&1 | tee "$out/link.log"
     cp "$plist" "$out/KagayakiGame.app/Info.plist"

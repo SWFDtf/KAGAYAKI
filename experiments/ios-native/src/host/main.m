@@ -5,6 +5,7 @@
 #import <GLKit/GLKit.h>
 #import <OpenGLES/ES3/gl.h>
 #import <UIKit/UIKit.h>
+#include <TargetConditionals.h>
 #include "libkg.h"
 
 static const char *VERTEX = "#version 300 es\n"
@@ -194,31 +195,49 @@ static const char *FRAGMENT = "#version 300 es\n"
 
 #pragma mark Oberflaeche
 
-// Nimmt alle Beruehrungen der Buehne an; die Ansichten darunter sind nur Darstellung und Bedienungshilfe.
+// Die Buehne mit der Zeichenliste; die Ansichten darin sind nur Darstellung und Bedienungshilfe. Die Finger nimmt
+// die Wurzelansicht an, auch auf den schwarzen Balken (dort liegen die Daumen).
 @interface Stage : UIView
-@property(nonatomic, copy) void (^touch)(int phase, CGPoint point);
 @end
 
 @implementation Stage
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
-    return [self pointInside:point withEvent:event] ? self : nil;
+    return nil;
 }
+@end
 
+@interface TouchView : GLKView
+@property(nonatomic, copy) void (^touches)(int phase, NSSet<UITouch *> *touches);
+@end
+
+@implementation TouchView
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    self.touch(0, [touches.anyObject locationInView:self]);
+    self.touches(0, touches);
 }
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    self.touch(1, [touches.anyObject locationInView:self]);
+    self.touches(1, touches);
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    self.touch(2, [touches.anyObject locationInView:self]);
+    self.touches(2, touches);
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    self.touch(3, [touches.anyObject locationInView:self]);
+    self.touches(3, touches);
 }
+@end
+
+// Ein Finger auf der 3D-Buehne (TouchRouter der Android-App).
+@interface Finger : NSObject {
+@public
+    int number;
+    CGPoint start;
+    BOOL moved;
+}
+@end
+
+@implementation Finger
 @end
 
 static UIColor *color(NSString *hex, float alpha) {
@@ -237,6 +256,8 @@ static UIColor *color(NSString *hex, float alpha) {
 #pragma mark Spiel
 
 @interface GameController : GLKViewController
+@property(nonatomic) BOOL restore;
+@property(nonatomic, readonly) BOOL resumable;
 - (void)setInBackground:(BOOL)background;
 @end
 
@@ -256,6 +277,14 @@ static UIColor *color(NSString *hex, float alpha) {
     CGPoint _down, _last;
     BOOL _dragging, _pressed;
     float _stageWidth, _stageHeight;
+    UITouch *_mouse;
+    NSMapTable<UITouch *, Finger *> *_fingers;
+    int _fingerCount;
+    float _stick[4];
+    BOOL _hasStick, _stageMenuKey, _stageDrawn;
+    GLuint _white;
+    CFTimeInterval _perfStart, _perfWork;
+    int _perfFrames;
     size_t _size;
     char *_view;
     char _buffer[65536];
@@ -263,7 +292,11 @@ static UIColor *color(NSString *hex, float alpha) {
 
 // GLKViewController braucht eine GLKView als Wurzelansicht.
 - (void)loadView {
-    self.view = [[GLKView alloc] initWithFrame:CGRectZero];
+    TouchView *view = [[TouchView alloc] initWithFrame:CGRectZero];
+    view.multipleTouchEnabled = YES;
+    __weak GameController *weak = self;
+    view.touches = ^(int phase, NSSet<UITouch *> *touches) { [weak touches:touches phase:phase]; };
+    self.view = view;
 }
 
 - (void)viewDidLoad {
@@ -281,7 +314,13 @@ static UIColor *color(NSString *hex, float alpha) {
     _view = calloc(1, _size);
     _fields = [NSMutableArray new];
     _textures = [NSMutableDictionary new];
+    _fingers = [NSMapTable strongToStrongObjectsMapTable];
     [self setUpGl];
+    const unsigned char white[] = {255, 255, 255, 255};
+    glGenTextures(1, &_white);
+    glBindTexture(GL_TEXTURE_2D, _white);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     [self setUpAudioSession];
     [self setUpUi];
     [self startEngine];
@@ -323,12 +362,14 @@ static UIColor *color(NSString *hex, float alpha) {
 - (void)setInBackground:(BOOL)background {
     _audio.background = background;
     if (background && _thread) {
-        // Stand fuer das Protokoll (Vergleich nach dem Laden) und Meta-Daten sichern.
+        [self releaseFingers];
+        [self logStage:@"PAUSED"];
+        // Stand fuer das Protokoll (Vergleich nach dem Laden), Meta-Daten und Platz "resume" sichern.
         kg_state(_thread, _buffer, sizeof _buffer);
         for (NSString *line in [@(_buffer) componentsSeparatedByString:@"\n"]) {
             NSLog(@"KG STATE %@", line);
         }
-        kg_background(_thread);
+        _resumable = kg_background(_thread) != 0;
     }
     NSLog(@"KG APP %@", background ? @"Hintergrund" : @"aktiv");
 }
@@ -337,7 +378,6 @@ static UIColor *color(NSString *hex, float alpha) {
     _stage = [Stage new];
     _stage.clipsToBounds = YES;
     __weak GameController *weak = self;
-    _stage.touch = ^(int phase, CGPoint point) { [weak touch:phase at:point]; };
     [self.view addSubview:_stage];
     _canvas = [UIView new];
     [_stage addSubview:_canvas];
@@ -405,6 +445,12 @@ static UIColor *color(NSString *hex, float alpha) {
     kg_start(_thread, (char *)_project.fileSystemRepresentation, (char *)blocks.fileSystemRepresentation,
              (char *)NSHomeDirectory().fileSystemRepresentation,
              (char *)NSTemporaryDirectory().fileSystemRepresentation);
+    // Ein Autoplay-Lauf (--steps) beginnt immer am Anfang, damit er mit der Referenz vergleichbar bleibt.
+    if (self.restore && ![NSProcessInfo.processInfo.arguments containsObject:@"--steps"]) {
+        // Das System hat die App im Hintergrund beendet: weiter, wo das Spiel war.
+        kg_resume(_thread);
+        [self logStage:@"RESUMED"];
+    }
     [self refresh:NO];
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
     NSUInteger at = [args indexOfObject:@"--steps"];
@@ -440,6 +486,7 @@ static UIColor *color(NSString *hex, float alpha) {
 - (void)updateUi:(BOOL)logAlways {
     NSMutableArray<NSArray<NSString *> *> *items = [NSMutableArray new];
     NSMutableString *key = [NSMutableString new];
+    _hasStick = _stageMenuKey = NO;
     for (NSString *line in [@(_view) componentsSeparatedByString:@"\n"]) {
         NSArray<NSString *> *f = [line componentsSeparatedByString:@"\t"];
         NSString *kind = f[0];
@@ -451,6 +498,12 @@ static UIColor *color(NSString *hex, float alpha) {
                 _logged = f[1];
                 NSLog(@"KG LINE %@", _logged);
             }
+        } else if ([kind isEqualToString:@"K"] && f.count == 5) {
+            // Nicht Teil der Ansichten: der Stick bewegt sich je Bild und wird mit GL gezeichnet.
+            for (int i = 0; i < 4; i++) {
+                _stick[i] = f[i + 1].floatValue;
+            }
+            _hasStick = YES;
         } else if ([kind isEqualToString:@"Q"]) {
             NSLog(@"KG ENDE");
             exit(0);
@@ -459,6 +512,14 @@ static UIColor *color(NSString *hex, float alpha) {
             [items addObject:f];
         }
     }
+    self.preferredFramesPerSecond = _stageDrawn ? 60 : 30;
+#if TARGET_OS_SIMULATOR
+    // Der Software-Renderer schafft die Buehne in voller Aufloesung nur mit etwa 2 Bildern/s; UIKit bleibt scharf.
+    CGFloat density = _stageDrawn ? 1 : self.view.window.screen.scale;
+    if (density > 0 && self.view.contentScaleFactor != density) {
+        self.view.contentScaleFactor = density;
+    }
+#endif
     if ([key isEqualToString:_shownUi]) {
         return;
     }
@@ -486,6 +547,10 @@ static UIColor *color(NSString *hex, float alpha) {
         }
         if ([kind isEqualToString:@"M"]) {
             mainMenu = YES;
+            continue;
+        }
+        if ([kind isEqualToString:@"W"]) {
+            _stageMenuKey = YES;
             continue;
         }
         if ([kind isEqualToString:@"X"]) {
@@ -564,8 +629,69 @@ static UIColor *color(NSString *hex, float alpha) {
             [parent addSubview:view];
         }
     }
-    // Im Hauptmenue hat "zurueck" kein Ziel.
-    _menuButton.hidden = mainMenu;
+    // Im Hauptmenue hat "zurueck" kein Ziel; in der 3D-Welt steht ein eigener Knopf.
+    _menuButton.hidden = mainMenu || _stageMenuKey;
+}
+
+// Punkt der Wurzelansicht in logische Koordinaten, in den schwarzen Balken auch ausserhalb.
+- (CGPoint)logical:(CGPoint)point {
+    CGRect stage = [self stageRect];
+    CGFloat scale = stage.size.width / _stageWidth;
+    return CGPointMake((point.x - stage.origin.x) / scale, (point.y - stage.origin.y) / scale);
+}
+
+// Je Finger beim Aufsetzen: Buehne (mehrere gleichzeitig) oder Maus der Oberflaeche, bis zum Abheben.
+- (void)touches:(NSSet<UITouch *> *)touches phase:(int)phase {
+    for (UITouch *touch in touches) {
+        CGPoint point = [touch locationInView:self.view];
+        CGPoint at = [self logical:point];
+        if (phase == 0) {
+            if (kg_stage_takes(_thread, at.x, at.y)) {
+                Finger *finger = [Finger new];
+                finger->number = ++_fingerCount;
+                finger->start = point;
+                [_fingers setObject:finger forKey:touch];
+                kg_stage_touch(_thread, finger->number, 0, at.x, at.y);
+            } else if (!_mouse) {
+                _mouse = touch;
+                [self touch:0 at:[touch locationInView:_stage]];
+            }
+            continue;
+        }
+        Finger *finger = [_fingers objectForKey:touch];
+        if (finger) {
+            // Wackeln unterhalb der Schwelle ist noch ein Antippen.
+            finger->moved |= hypot(point.x - finger->start.x, point.y - finger->start.y) > 10;
+            if (!finger->moved) {
+                at = [self logical:finger->start];
+            }
+            if (phase == 3) {
+                [self releaseFingers];
+            } else if (phase == 2) {
+                [_fingers removeObjectForKey:touch];
+                kg_stage_touch(_thread, finger->number, 2, at.x, at.y);
+            } else if (finger->moved) {
+                kg_stage_touch(_thread, finger->number, 1, at.x, at.y);
+            }
+        } else if (touch == _mouse) {
+            if (phase >= 2) {
+                _mouse = nil;
+            }
+            [self touch:phase at:[touch locationInView:_stage]];
+        }
+    }
+}
+
+- (void)releaseFingers {
+    [_fingers removeAllObjects];
+    kg_stage_release(_thread);
+}
+
+- (void)logStage:(NSString *)tag {
+    char info[1024];
+    if (kg_stage_info(_thread, info, sizeof info) > 0) {
+        NSLog(@"KG STAGE %@ %s", tag, info);
+    }
 }
 
 // Punkt der Buehnenansicht in logische Koordinaten. Gedrueckt wird erst beim Loslassen oder beim waagerechten
@@ -644,9 +770,11 @@ static UIColor *color(NSString *hex, float alpha) {
 - (void)update {
     // Zeit im Hintergrund zaehlt nicht.
     double dt = MIN(self.timeSinceLastUpdate, 0.1);
+    CFTimeInterval start = CACurrentMediaTime();
     [_audio update:dt];
     kg_tick(_thread, dt);
     [self refresh:NO];
+    _perfWork += CACurrentMediaTime() - start;
 }
 
 - (GLuint)upload:(CGImageRef)image {
@@ -699,9 +827,46 @@ static UIColor *color(NSString *hex, float alpha) {
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
+// Alle fuenf Sekunden auf der Buehne: Bildrate, Rechenzeit je Bild, Aufloesungsstufe, Figur und Kamera.
+- (void)measure:(CFTimeInterval)start {
+    CFTimeInterval now = CACurrentMediaTime();
+    _perfWork += now - start;
+    _perfFrames++;
+    if (_perfStart == 0 || now - _perfStart > 6) {
+        _perfStart = now;
+        _perfWork = 0;
+        _perfFrames = 0;
+    } else if (now - _perfStart >= 5) {
+        if (_stageDrawn) {
+            [self logStage:[NSString stringWithFormat:@"PERF fps=%.1f cpu=%.1fms", _perfFrames / (now - _perfStart),
+                            _perfWork * 1000 / _perfFrames]];
+        }
+        _perfStart = now;
+        _perfWork = 0;
+        _perfFrames = 0;
+    }
+}
+
+// Die 3D-Buehne zeichnet die Engine selbst, eingepasst wie die 2D-Ebenen, die danach darueber liegen.
+- (void)drawStage:(GLKView *)view {
+    CGRect stage = [self stageRect];
+    CGFloat pixels = view.contentScaleFactor;
+    glViewport(stage.origin.x * pixels, view.drawableHeight - (stage.origin.y + stage.size.height) * pixels,
+               stage.size.width * pixels, stage.size.height * pixels);
+    _stageDrawn = kg_draw_stage(_thread) != 0;
+    glViewport(0, 0, (GLsizei)view.drawableWidth, (GLsizei)view.drawableHeight);
+    glBindVertexArray(0);
+    glActiveTexture(GL_TEXTURE0);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+}
+
 - (void)glkView:(GLKView *)view drawInRect:(CGRect)rect {
+    CFTimeInterval start = CACurrentMediaTime();
+    glDisable(GL_SCISSOR_TEST);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
+    [self drawStage:view];
     glUseProgram(_program);
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -717,6 +882,11 @@ static UIColor *color(NSString *hex, float alpha) {
                      h:f[5].floatValue alpha:f[6].floatValue];
         }
     }
+    if (_hasStick) {
+        [self draw:_white x:_stick[0] - 48 y:_stick[1] - 48 w:96 h:96 alpha:0.25f];
+        [self draw:_white x:_stick[2] - 20 y:_stick[3] - 20 w:40 h:40 alpha:0.6f];
+    }
+    [self measure:start];
 }
 
 - (BOOL)prefersStatusBarHidden {
@@ -733,8 +903,16 @@ static UIColor *color(NSString *hex, float alpha) {
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session
       options:(UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
-    self.window.rootViewController = [GameController new];
+    GameController *game = [GameController new];
+    // iOS verwirft diesen Stand, wenn der Nutzer die App selbst wegwischt.
+    game.restore = session.stateRestorationActivity != nil;
+    self.window.rootViewController = game;
     [self.window makeKeyAndVisible];
+}
+
+- (NSUserActivity *)stateRestorationActivityForScene:(UIScene *)scene {
+    return ((GameController *)self.window.rootViewController).resumable
+        ? [[NSUserActivity alloc] initWithActivityType:@"kagayaki.resume"] : nil;
 }
 
 - (void)sceneWillResignActive:(UIScene *)scene {
