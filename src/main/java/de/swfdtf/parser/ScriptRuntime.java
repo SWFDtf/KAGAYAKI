@@ -2522,7 +2522,7 @@ public final class ScriptRuntime {
         status = Status.READY;
         stepUntilPause();
         if (!together && status != Status.EXPLORING) {
-            interpreter3d.simulation().stop();
+            interpreter3d.simulation().interrupt();
         }
         return true;
     }

@@ -19,8 +19,13 @@ public final class GamepadHintScreen extends Screen {
             + "{action:Save} Save   {action:Menu} Menu";
     private static final String MENU_HINT = "{action:Advance} Select   {action:Cancel} Back";
 
+    private static final String WALK_HINT = "{action:interact} Interact   {action:MenuMode} Menu mode   "
+            + "{action:History} History   {action:Menu} Menu";
+    private static final String WALK_MENU_HINT = "MENU MODE (movement locked)   Stick/D-Pad choose   "
+            + "{action:Advance} Select   {action:Cancel} or {action:MenuMode} Walk";
+
     private final TextWidget label;
-    private boolean menuHint;
+    private String shown = PLAY_HINT;
 
     /** Erzeugt die Leiste (verdeckt keine Eingaben). */
     public GamepadHintScreen() {
@@ -49,6 +54,7 @@ public final class GamepadHintScreen extends Screen {
                 .bind("QuickLoad", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER))
                 .bind("Save", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_BACK))
                 .bind("Menu", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_START))
+                .bind("MenuMode", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB))
                 .bind("interact", InputActionStack.gamepadButton(GLFW.GLFW_GAMEPAD_BUTTON_A),
                         InputActionStack.key(GLFW.GLFW_KEY_E))
                 .build());
@@ -56,14 +62,17 @@ public final class GamepadHintScreen extends Screen {
     }
 
     /**
-     * Schaltet zwischen Spiel- und Menühinweis um.
+     * Waehlt den Hinweis passend zur Lage.
      *
-     * @param menu {@code true}, wenn ein modaler Screen offen ist
+     * @param modal    ein modaler Screen ist offen
+     * @param walking  die Figur der 3D-Welt wird gesteuert
+     * @param menuMode Menuemodus der 3D-Welt
      */
-    void showMenuHint(boolean menu) {
-        if (menu != menuHint) {
-            menuHint = menu;
-            label.setText(menu ? MENU_HINT : PLAY_HINT);
+    void showHint(boolean modal, boolean walking, boolean menuMode) {
+        String text = modal ? MENU_HINT : menuMode ? WALK_MENU_HINT : walking ? WALK_HINT : PLAY_HINT;
+        if (!text.equals(shown)) {
+            shown = text;
+            label.setText(text);
         }
     }
 }

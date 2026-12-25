@@ -14,23 +14,24 @@ import java.util.Set;
  * @param touch    {@code stick}, {@code tap} oder {@code both}
  * @param speed    Laufgeschwindigkeit in m/s
  * @param distance Abstand der Third-Person-Kamera in m
+ * @param mouseLock Maus beim Laufen fangen und Fadenkreuz zeigen
  */
 public record Stage3DSettings(String camera, boolean mesh, boolean physics, boolean together, String touch,
-                              float speed, float distance) {
+                              float speed, float distance, boolean mouseLock) {
 
     /** Praefix der Schluessel. */
     public static final String PREFIX = "world3d.";
 
     private static final Set<String> KEYS =
-            Set.of("camera", "collision", "physics", "flow", "touch", "speed", "distance");
+            Set.of("camera", "collision", "physics", "flow", "touch", "speed", "distance", "mouselock");
 
     /**
      * Werte ohne Angaben im Projekt.
      *
-     * @return Ich-Perspektive, Kaesten, keine Physik, exklusiv, Stick und Antippen, 3 m/s, 3,5 m
+     * @return Ich-Perspektive, Kaesten, keine Physik, exklusiv, Stick und Antippen, 3 m/s, 3,5 m, Maus gefangen
      */
     public static Stage3DSettings defaults() {
-        return new Stage3DSettings("first", false, false, false, "both", 3f, 3.5f);
+        return new Stage3DSettings("first", false, false, false, "both", 3f, 3.5f, true);
     }
 
     /**
@@ -54,7 +55,8 @@ public record Stage3DSettings(String camera, boolean mesh, boolean physics, bool
                 "together".equals(choice(config, "flow", "exclusive", "exclusive", "together")),
                 choice(config, "touch", d.touch(), "stick", "tap", "both"),
                 positive(config, "speed", d.speed()),
-                positive(config, "distance", d.distance()));
+                positive(config, "distance", d.distance()),
+                truth(choice(config, "mouselock", "on", "on", "off", "true", "false")));
     }
 
     private static boolean truth(String value) {

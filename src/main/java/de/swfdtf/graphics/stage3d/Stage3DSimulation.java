@@ -60,6 +60,7 @@ public final class Stage3DSimulation {
     private boolean homeSet;
     private Stage3DSettings settings = Stage3DSettings.defaults();
     private boolean exploring;
+    private boolean interrupted;
     private String camera = "";
     private float yaw;
     private float pitch;
@@ -156,6 +157,7 @@ public final class Stage3DSimulation {
             touches.clear();
         }
         exploring = true;
+        interrupted = false;
         if (!debug) {
             // camera3d vor explore3d bestimmt die Blickrichtung.
             yaw = stage.cameraYaw();
@@ -177,9 +179,26 @@ public final class Stage3DSimulation {
     /** Beendet das Erkunden; Figur und Kamera bleiben stehen. */
     public void stop() {
         exploring = false;
+        interrupted = false;
         path.clear();
         touches.clear();
         animatePlayer("idle");
+    }
+
+    /** Haelt das Erkunden fuer die Zeilen nach Klick oder Zone an; anders als {@link #stop()} nur vorlaeufig. */
+    public void interrupt() {
+        boolean was = exploring || interrupted;
+        stop();
+        interrupted = was;
+    }
+
+    /**
+     * Ob ein Dialog das Erkunden gerade unterbricht.
+     *
+     * @return {@code true} zwischen {@link #interrupt()} und dem naechsten {@code explore3d}
+     */
+    public boolean interrupted() {
+        return interrupted;
     }
 
     /**
@@ -237,6 +256,7 @@ public final class Stage3DSimulation {
 
     /** Alles auf Anfang (neues Spiel). */
     public void reset() {
+        interrupted = false;
         roomChanged("");
         exploring = false;
         camera = "";
@@ -626,16 +646,19 @@ public final class Stage3DSimulation {
             return "";
         }
         Vector3f feet = player.position();
+        List<Stage3DColliders.Shape> shapes = shapes();
+        Stage3DColliders.Shape aimed = underCrosshair(shapes);
+        if (aimed != null && aimed.clickable && reachOf(aimed, feet) <= REACH) {
+            return aimed.id;
+        }
         Vector3f forward = direction(yaw, 0);
         float best = REACH;
         String found = "";
-        for (Stage3DColliders.Shape shape : shapes()) {
+        for (Stage3DColliders.Shape shape : shapes) {
             if (!shape.clickable) {
                 continue;
             }
-            float dx = Math.max(shape.minX, Math.min(shape.maxX, feet.x)) - feet.x;
-            float dz = Math.max(shape.minZ, Math.min(shape.maxZ, feet.z)) - feet.z;
-            float distance = (float) Math.sqrt(dx * dx + dz * dz);
+            float distance = reachOf(shape, feet);
             float cx = (shape.minX + shape.maxX) / 2 - feet.x;
             float cz = (shape.minZ + shape.maxZ) / 2 - feet.z;
             boolean ahead = cx * forward.x + cz * forward.z >= 0.3f * (float) Math.sqrt(cx * cx + cz * cz);
@@ -645,6 +668,28 @@ public final class Stage3DSimulation {
             }
         }
         return found;
+    }
+
+    // Erstes Objekt unter der Bildmitte.
+    private Stage3DColliders.Shape underCrosshair(List<Stage3DColliders.Shape> shapes) {
+        Vector3f eye = stage.cameraPosition();
+        Vector3f ray = direction(stage.cameraYaw(), stage.cameraPitch());
+        float best = Float.POSITIVE_INFINITY;
+        Stage3DColliders.Shape hit = null;
+        for (Stage3DColliders.Shape shape : shapes) {
+            float distance = Stage3DColliders.ray(shape, eye, ray);
+            if (distance < best) {
+                best = distance;
+                hit = shape;
+            }
+        }
+        return hit;
+    }
+
+    private static float reachOf(Stage3DColliders.Shape shape, Vector3f feet) {
+        float dx = Math.max(shape.minX, Math.min(shape.maxX, feet.x)) - feet.x;
+        float dz = Math.max(shape.minZ, Math.min(shape.maxZ, feet.z)) - feet.z;
+        return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
     /**
@@ -812,6 +857,7 @@ public final class Stage3DSimulation {
      * @param world Stand oder {@code null} (alter Spielstand)
      */
     public void restore(Stage3DSnapshot.World world) {
+        interrupted = false;
         reset();
         if (debug) {
             gameCamera = camera();

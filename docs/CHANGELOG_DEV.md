@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [3D Stufe 2] Steuerung nach dem ersten Spielen
+
+- Maus beim Laufen gefangen mit Fadenkreuz (`world3d.mouselock`); `E`/A/X/Klick wirken auf das anvisierte Objekt.
+- Stick, Steuerkreuz und Pfeile bewegen beim Laufen nicht mehr den HUD-Fokus; `L3` oeffnet den Menuemodus.
+- Behoben: Am Controller loeste A einen fokussierten HUD-Knopf aus statt mit der Figur zu sprechen.
+
 ## [3D Stufe 2] Begehbare Welt am Desktop
 
 - Ich- und Third-Person, Kollision (Kaesten, Stufen, Dreiecksnetz), eigene Physik, `explore3d`, `zone3d`, `on_click`.
