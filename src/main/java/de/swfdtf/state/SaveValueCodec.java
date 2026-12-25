@@ -120,6 +120,23 @@ public final class SaveValueCodec {
          * @return Konstante
          */
         Object restoreEnum(String typeName, String constant);
+
+        /**
+         * Kopie fuer einen Rollback-Punkt.
+         *
+         * @param value Projektobjekt
+         * @return Kopie
+         */
+        Object copy(Object value);
+
+        /**
+         * Ob zwei Projektobjekte denselben gespeicherten Zustand haben.
+         *
+         * @param a erstes
+         * @param b zweites
+         * @return ob gleich
+         */
+        boolean sameState(Object a, Object b);
     }
 
     private static final Map<Class<?>, WeakReference<ProjectTypes>> PROJECT_TYPES =
@@ -180,14 +197,16 @@ public final class SaveValueCodec {
         if (types == null || value instanceof Enum<?>) {
             return value;
         }
-        return decode(encode(value), new ProjectLoader(SaveValueCodec.class.getClassLoader(), types));
+        // Ohne decode(): der Web-Build darf den reflexiven Deserialisierer nicht erreichen.
+        return types.copy(value);
     }
 
     static Boolean projectObjectsEqual(Object a, Object b) {
-        if (projectTypesOf(a) == null || projectTypesOf(b) == null) {
+        ProjectTypes types = projectTypesOf(a);
+        if (types == null || projectTypesOf(b) == null) {
             return null;
         }
-        return encode(a).equals(encode(b));
+        return types.sameState(a, b);
     }
 
     private static JsonObject encodeProjectValue(Object value, ProjectTypes types,

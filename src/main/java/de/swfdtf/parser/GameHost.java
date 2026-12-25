@@ -1,6 +1,5 @@
 package de.swfdtf.parser;
 
-import com.google.gson.JsonParser;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.game.Await;
 import de.swfdtf.game.Game;
@@ -159,7 +158,7 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
         }
         if (!saved.isEmpty()) {
             try {
-                state.set(SAVE_KEY, SaveValueCodec.encode(saved).toString());
+                state.set(SAVE_KEY, GameSaveCodec.encode(saved));
             } catch (RuntimeException e) {
                 report(e);
             }
@@ -171,12 +170,11 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
         if (code == null) {
             return;
         }
-        ClassLoader loader = saveLoader(Game.class.getClassLoader());
         for (String key : List.copyOf(state.keys())) {
             Object value = state.get(key);
             if (outdated(value)) {
                 try {
-                    state.set(key, SaveValueCodec.decode(SaveValueCodec.encode(value), loader));
+                    state.set(key, GameSaveCodec.convert(code, value));
                 } catch (RuntimeException e) {
                     report(e);
                 }
@@ -186,7 +184,7 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
             return;
         }
         try {
-            if (SaveValueCodec.decode(JsonParser.parseString(json), loader) instanceof Map<?, ?> saved) {
+            if (GameSaveCodec.decode(code, json) instanceof Map<?, ?> saved) {
                 for (Map.Entry<?, ?> entry : saved.entrySet()) {
                     GameClass type = code.byName(String.valueOf(entry.getKey()));
                     if (type != null && entry.getValue() instanceof Map<?, ?> fields) {
@@ -216,7 +214,7 @@ final class GameHost implements Game, ConditionEvaluator.ScriptObjects {
     }
 
     ClassLoader saveLoader(ClassLoader parent) {
-        return code != null ? SaveValueCodec.projectLoader(parent, code) : parent;
+        return code != null ? GameSaveCodec.loader(code, parent) : parent;
     }
 
     // ---- Ereignisse ----

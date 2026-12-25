@@ -1,10 +1,12 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.game.Game;
+import de.swfdtf.state.RevertableMap;
 import de.swfdtf.state.SaveValueCodec;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,7 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
     private final Map<String, String> sources;
     private final boolean fullAccess;
     private final String fingerprint;
+    private final Map<Object, Boolean> copying = new IdentityHashMap<>();
 
     private GameCode(Collection<GameClass> classes, Map<String, String> sources, List<String> imports,
                      boolean fullAccess, String fingerprint) {
@@ -181,6 +184,28 @@ public final class GameCode implements SaveValueCodec.ProjectTypes {
     @Override
     public Object restoreEnum(String typeName, String constant) {
         return required(typeName).member(null, constant, (Game) null);
+    }
+
+    @Override
+    public Object copy(Object value) {
+        // Gegenseitige Verweise: beim zweiten Besuch bleibt das Original stehen.
+        if (copying.put(value, Boolean.TRUE) != null) {
+            return value;
+        }
+        try {
+            GameClass type = byType.get(value.getClass());
+            Map<String, Object> state = new LinkedHashMap<>(type.state(value, true));
+            state.replaceAll((name, field) -> RevertableMap.cloneValue(field));
+            return type.restore(state);
+        } finally {
+            copying.remove(value);
+        }
+    }
+
+    @Override
+    public boolean sameState(Object a, Object b) {
+        return a.getClass() == b.getClass() && (a instanceof Enum<?> ? a == b
+                : RevertableMap.deepEquals(saveState(a), saveState(b)));
     }
 
     private GameClass required(String typeName) {

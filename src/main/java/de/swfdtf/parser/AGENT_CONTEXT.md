@@ -31,6 +31,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `GameFault` | `final class` | Ausnahme aus einer eigenen Java-Klasse. |
 | `ReflectiveGameClass` | `final class` | `GameClass` ueber Reflexion (paketintern). |
 | `GameBytecodeCheck` | `final class` | Sperrliste auf dem Konstantenpool (paketintern). |
+| `GameSaveCodec` | `final class` | Projektobjekte durch `SaveValueCodec` (paketintern; `web/sub` ersetzt die Klasse). |
 | `GameHost` | `final class` | Objekte, Ereignisse, `@Save`, Spruenge je Laufzeit (paketintern). |
 | `VJavaAst` | `final class` | Unveränderliches AST-Modell für `.vjava`-Skripte (`Statement`-Hierarchie, Deklarationen, `ScriptFileAst`, `ProjectAst`). |
 | `LanguageEdition` | `enum` | Welle K-14 (`#5335`): Sprachversions-Edition einer `.vjava`-Datei aus dem Kopf (`// vJava-Edition: 1.1`); Edition `V1_1` ist der heutige Sprachstand, unbekannte Editionen werden mit `VJavaParseException` abgelehnt. `parse(Path, String)` parst editionsbewusst. |
@@ -204,6 +205,8 @@ public String typeName(Class<?> type)
 public Map<String, Object> saveState(Object value)
 public Object restore(String typeName, Map<String, Object> state)
 public Object restoreEnum(String typeName, String constant)
+public Object copy(Object value)
+public boolean sameState(Object a, Object b)
 ```
 
 ### `GameCodeCompiler`
