@@ -157,3 +157,7 @@ Marker-Annotation.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
 - Keine.
+
+## Entscheidungen
+- [ADR-0006](../../../../../../docs/adr/0006-api-fuer-eigene-java-klassen.md)
+- Paketgrenzen und Dokumentationspflicht: [ADR-0005](../../../../../../docs/adr/0005-paketgrenzen-kernpakete-v2-v3.md)
