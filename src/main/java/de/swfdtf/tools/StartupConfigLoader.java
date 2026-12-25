@@ -5,6 +5,7 @@ import de.swfdtf.core.EngineApplication;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.ResourceProvider;
 import de.swfdtf.core.StartupConfig;
+import de.swfdtf.parser.CompiledGameJar;
 import de.swfdtf.parser.VJavaParser;
 
 import java.io.IOException;
@@ -69,6 +70,13 @@ public final class StartupConfigLoader {
      */
     public static StartupConfig load(StartupConfig base, Path projectDir, ResourceProvider provider)
             throws IOException {
+        if (provider instanceof CompiledGameJar jar) {
+            return jar.scripts(projectDir).stream()
+                    .filter(s -> s.filePath().equals(projectDir.resolve(MAIN_SCRIPT)))
+                    .findFirst()
+                    .map(s -> StartupConfig.fromConfigValues(base, s.configValues()))
+                    .orElse(base);
+        }
         Optional<String> source = Optional.empty();
         Path script = projectDir != null ? projectDir.resolve(MAIN_SCRIPT) : Path.of(MAIN_SCRIPT);
         if (provider != null && provider.contains(MAIN_SCRIPT)) {

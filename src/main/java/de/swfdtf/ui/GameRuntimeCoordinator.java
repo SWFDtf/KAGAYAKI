@@ -38,6 +38,7 @@ import de.swfdtf.graphics.TransitionManager;
 import de.swfdtf.graphics.VideoPlayer;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.parser.CompiledGameJar;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
@@ -224,6 +225,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         } catch (IOException ex) {
             throw new IllegalStateException("Failed to initialize ScriptSession: " + ex.getMessage(), ex);
         }
+        if (resourceProvider instanceof CompiledGameJar gameJar) {
+            session.getRuntime().setPrecompiledBlocks(gameJar.blocks());
+        }
         this.autoSaveScheduler = new AutoSaveScheduler(
                 session.getSaveManager(),
                 () -> this.session != null
@@ -304,6 +308,9 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private VJavaAst.ProjectAst loadProjectAst(Path projectRoot) {
         ResourceProvider provider = api.getService(ResourceProvider.class);
+        if (provider instanceof CompiledGameJar gameJar) {
+            return gameJar.project(projectRoot);
+        }
         if (provider != null) {
             return ProjectScanner.scan(projectRoot, provider);
         }

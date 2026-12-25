@@ -540,7 +540,7 @@ public final class VpakArchiver {
         }
     }
 
-    private static List<Path> collectPackableFiles(Path projectRoot, Path outputVpak) throws IOException {
+    static List<Path> collectPackableFiles(Path projectRoot, Path outputVpak) throws IOException {
         List<Path> collected = new ArrayList<>();
         Files.walkFileTree(projectRoot, new SimpleFileVisitor<>() {
             @Override

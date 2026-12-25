@@ -22,6 +22,8 @@ class KagayakiPluginTest {
                 def run = tasks.named('run', JavaExec)
                 def studio = tasks.named('runStudio', JavaExec)
                 def create = tasks.named('createProject', JavaExec)
+                def transform = tasks.named('transformJava', JavaExec)
+                def export = tasks.named('exportGame', JavaExec)
                 def deps = configurations.implementation.dependencies + configurations.runtimeOnly.dependencies
                 def repos = repositories.names
                 doLast {
@@ -29,6 +31,8 @@ class KagayakiPluginTest {
                     println "run=${run.get().argumentProviders*.asArguments().flatten()}"
                     println "studio=${studio.get().argumentProviders*.asArguments().flatten()}"
                     println "create=${create.get().argumentProviders*.asArguments().flatten()}"
+                    println "transform=${transform.get().argumentProviders*.asArguments().flatten()}"
+                    println "export=${export.get().argumentProviders*.asArguments().flatten()}"
                     println "deps=${deps.collect { "${it.group}:${it.name}:${it.version}" }.unique()}"
                     println "natives=${deps.findAll { it.group == 'org.lwjgl' }.sum { it.artifacts.size() }}"
                     println "repos=${repos}"
@@ -58,6 +62,14 @@ class KagayakiPluginTest {
         assertTrue(out.contains("natives=30"), out);
         assertTrue(out.contains("MavenRepo"), out);
         assertTrue(out.contains("--dir, ") && !out.contains("--with-main"), out);
+        assertTrue(out.contains("--export, vpak]") && out.contains("generated/vjava]"), out);
+    }
+
+    @Test
+    void exportSwitchesReachTheExporter(@TempDir Path dir) throws IOException {
+        String out = probe(dir, "-PkagayakiProject=quelle", "-Pexport=jar", "-Pobfuscate", "-PencryptStrings");
+        assertTrue(out.contains("quelle, "), out);
+        assertTrue(out.contains("--export, jar, --obfuscate, --encrypt-strings]"), out);
     }
 
     @Test

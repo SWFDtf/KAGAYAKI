@@ -88,6 +88,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VpakResourceProvider` | `final class` | `ResourceProvider`-Implementierung auf Basis von `VpakArchiver.VpakArchive` zum direkten Booten aus `game.vpak` ohne Entpacken. |
 | `StandaloneBuilder` | `final class` | Exportiert lint-validierte Projekte in eigenständige Standalone-Distributionen (`game.vpak`, `run_game.sh`/`run_game.bat` für `de.swfdtf.StandaloneMain --standalone .`, optionales JAR, `standalone-packaging.json`). `#2650`: `RELEASE` mit `lqa.json` bricht unter der LQA-Schwelle ab. |
 | `StandaloneBuilder.BuildResult` | `record` | Zusammenfassung eines abgeschlossenen Standalone-Exports mit Ausgabepfaden und Anzahl gepackter `.vpak`-Einträge. |
+| `StandaloneBuilder.JarOptions` | `record` | Optionen des JAR-Exports (`obfuscate`, `encryptStrings`). |
+| `VJavaToJava` | `final class` | `transformJava`: je `.vjava` eine Java-Klasse, die das AST aufbaut. |
+| `JarExporter` | `final class` (intern) | Baut `game.jar` aus Skript- und Blockklassen und Projektdateien. |
+| `ClassObfuscator` (+ `Result`) | `final class` / `record` | Umbenennen und Debug-Angaben entfernen auf Klassendatei-Ebene. |
 | `LiveDirectorOverlay` | `class` | In-Engine-Live-Regie-Overlay (`extends Screen`, `Z = 1000`, `D`-Toggle) zur interaktiven Anpassung aktiver Bühnen-Sprites (`xpos`, `ypos`, `zoom`, `alpha`, Attribute) inklusive atomarem Zurückschreiben in `.vjava`. |
 | `DeveloperInspectors` | `class` | Einheitliche Entwickler-Inspektor-Suite (`extends Screen`, `Z = 1000`) für Live-Reload (`Shift+R`), Style-Inspektor (`Shift+I`), Koordinaten-Picker (`Shift+C`), Live-Java-Konsole (`Shift+O`) und Label-Warping. |
 | `DeveloperInspectors.StyleInspectionResult` | `record` | Schnappschuss-Bericht eines inspizierten `UiNode` inklusive `formatReport()`. |
@@ -459,6 +463,17 @@ public final class VpakArchiver {
         public void extractAll(Path targetDir) throws IOException
         @Override public void close() throws IOException
     }
+}
+```
+
+### `VJavaToJava`, `ClassObfuscator`
+```java
+public final class VJavaToJava {
+    public static Map<String, String> generate(Path projectDir, boolean encryptStrings, boolean stripJava);
+    public static int write(Map<String, String> sources, Path output) throws IOException;
+}
+public final class ClassObfuscator {
+    public static Result obfuscate(Map<String, byte[]> classes, Set<String> keep, ClassLoader external);
 }
 ```
 

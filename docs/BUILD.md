@@ -355,3 +355,30 @@ lauffähiges Programm.
 Im Studio über **Export** oder ohne Oberfläche mit `standalone-build <Projekt> <Ordner>`, siehe
 [WERKZEUGE.md](WERKZEUGE.md). Die Startskripte erwarten `kagayaki-standalone.jar` daneben: Baue sie mit
 `packageStandalone` und kopiere sie unter diesem Namen dorthin.
+
+## Spiel als JAR exportieren (optional, nur Desktop)
+
+Standard bleibt `game.vpak`. Beide Fassungen lesen und schreiben dieselben Spielstände (`saves/`).
+
+```bash
+./gradlew transformJava -PkagayakiProject=meinspiel          # nur ansehen: build/generated/vjava/
+./gradlew exportGame -PkagayakiProject=meinspiel             # game.vpak (Standard)
+./gradlew exportGame -PkagayakiProject=meinspiel -Pexport=jar -Pobfuscate -PencryptStrings
+```
+
+Ausgabe: `build/export/` (ändern mit `-PoutputDir=`). Mit dem Gradle-Plugin heißen die Aufgaben gleich;
+das Laufzeit-JAR wird dort mit `-PstandaloneJar=<datei>` beigelegt.
+
+- `-Pexport=jar`: `game.jar` enthält die Skripte und `@->{ }<<`-Blöcke als Klassen, `project.vjava.json`, `assets/`
+  und `tl/`, aber keine `.vjava`-Dateien. Beim Spieler reicht eine Java-21-Laufzeit, kein JDK.
+  `vpakEncryptionKey` gilt hier nicht.
+- `-Pobfuscate`: benennt Klassen, Methoden und Felder um und entfernt Zeilennummern und Variablennamen. Die
+  Zuordnung steht neben dem Ausgabeordner (`export-mapping.txt`) und wird nicht ausgeliefert. Schwächer als
+  ProGuard: kein Entfernen ungenutzten Codes, Ablauf und Texte bleiben erkennbar.
+  Namen behalten: Typen aus Java-Blöcken samt Mitgliedern (sie stehen in Spielständen), `@Keep`, `@VJava`-Methoden,
+  `@Save`-Felder, Record- und Enum-Zugriffe und alles, was Engine- oder JDK-Methoden überschreibt. Neue Namen
+  hängen nur vom alten Namen ab und bleiben über Builds gleich. Wer Objekte eigener Klassen in Spielständen
+  zwischen `.vpak` und JAR tauschen will, markiert die Klasse mit `@Keep`.
+- `-PencryptStrings`: Texte aus den Skripten und Dateien unter `tl/` liegen verschlüsselt im JAR. Der Schlüssel
+  steckt im Spiel: das verhindert Mitlesen mit einem Editor, mehr nicht. Texte **in** Java-Blöcken und in
+  `assets/` bleiben lesbar.
