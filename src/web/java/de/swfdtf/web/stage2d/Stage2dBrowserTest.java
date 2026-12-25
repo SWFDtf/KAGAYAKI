@@ -11,7 +11,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -55,11 +57,81 @@ class Stage2dBrowserTest {
               return [parseFloat(style.left), parseFloat(style.top)];
             }""";
 
+    private static final String FAKE_PAD = """
+            window.fakePad = { connected: true, id: 'Xbox (Vendor: 045e)', mapping: 'standard', axes: [0, 0, 0, 0],
+              buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+            navigator.getGamepads = () => [window.fakePad];""";
+
     @BeforeAll
     static void build() throws IOException {
         twoD = project("stage2d-2d", "2d-dem");
         threeD = project("stage2d-3d", "3d-dem");
         story = project("stage2d-vn", "demo/project");
+    }
+
+    @Test
+    void gamepadWalksOrSelectsButNeverBoth() throws IOException {
+        try (WebTestServer server = new WebTestServer(twoD)) {
+            BrowserHarness.forEachEngine((engine, page) -> {
+                page.addInitScript(FAKE_PAD);
+                page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
+                page.waitForSelector("#app button");
+                pad(page, 0);
+                page.waitForFunction("() => document.body.dataset.walk === 'true'");
+
+                // Start (920, 540), Bram steht bei (910, 310): nach oben in seine Reichweite.
+                walk(page, "KeyW", "top", 420);
+                pad(page, 0);
+                page.waitForSelector("#app .who:has-text('Bram')");
+                page.waitForTimeout(300);
+                assertTrue(page.innerText("#app").contains("wie geht es dir"), engine + ": genau ein Gespräch");
+                pad(page, 0);
+                page.waitForSelector("#app [data-choice]");
+                String at = style(page, "[data-tag=player]", "top");
+                pad(page, 13);
+                assertEquals("1", page.evaluate("() => document.activeElement.dataset.choice"), engine);
+                page.evaluate("async () => { window.fakePad.axes[1] = 1;"
+                        + " await new Promise(done => setTimeout(done, 400)); window.fakePad.axes[1] = 0; }");
+                assertEquals(at, style(page, "[data-tag=player]", "top"), engine + ": Stick in der Auswahl");
+
+                // Mit A bis zum Ende: erste Auswahlen, letzte Option beendet; danach beginnt nichts neu.
+                for (int i = 0; i < 30 && !"true".equals(page.getAttribute("body", "data-walk")); i++) {
+                    if (page.querySelector("#app [data-choice]") != null) {
+                        page.locator("#app [data-choice]").last().focus();
+                    }
+                    pad(page, 0);
+                    page.waitForTimeout(150);
+                }
+                page.waitForTimeout(500);
+                assertEquals("PAUSING", page.getAttribute("body", "data-status"), engine + ": kein Neustart");
+            });
+        }
+    }
+
+    // Ohne "image"-Zeilen: Die Bilder liegen nur unter bg/ und char/.
+    @Test
+    void imagesWithoutImageDefinitionAreFound() throws IOException {
+        Path root = WebPages.workDir("stage2d-bare").toAbsolutePath();
+        Path source = Files.createDirectories(root.resolve("source"));
+        Files.createDirectories(source.resolve("assets/images/bg"));
+        Files.createDirectories(source.resolve("assets/images/char"));
+        Path sprite = Path.of("2d-dem/assets/images/sprites/player.png");
+        Files.copy(sprite, source.resolve("assets/images/bg/wiese.png"), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(sprite, source.resolve("assets/images/char/held.png"), StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(source.resolve("main.vjava"),
+                "label start:\n    scene wiese\n    show held\n    \"Hallo\"\n    return\n");
+        Files.writeString(source.resolve("project.vjava.json"), "{\"title\":\"Kahl\",\"entryLabel\":\"start\"}");
+        WebBuild.main(new String[] {root.toString(), source.toString()});
+        try (WebTestServer server = new WebTestServer(root.resolve("demo-vn"))) {
+            BrowserHarness.forEachEngine((engine, page) -> {
+                page.navigate(server.url("index.html"));
+                BrowserHarness.newGame(page);
+                page.waitForFunction("() => [...document.querySelectorAll('#kg-world img')]"
+                        + ".filter(i => i.complete && i.naturalWidth === 80).length === 2");
+                assertEquals("80px", style(page, "[data-tag=held]", "width"), engine);
+            });
+        }
     }
 
     // Die Android- und iOS-Hüllen nutzen den JavaScript-Build.
@@ -276,6 +348,17 @@ class Stage2dBrowserTest {
                 shot(page, "3d-" + engine + "-karte");
             });
         }
+    }
+
+    private static void pad(Page page, int button) {
+        page.evaluate("""
+                async button => {
+                  const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                  window.fakePad.buttons[button].pressed = true;
+                  await frames();
+                  window.fakePad.buttons[button].pressed = false;
+                  await frames();
+                }""", button);
     }
 
     private static Object walk(Page page, String code, String axis, int limit) {

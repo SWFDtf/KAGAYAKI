@@ -40,8 +40,9 @@
   // Modale Screens und das Hauptmenü (Klasse kg-modal) liegen außerhalb dieses Skripts.
   const modal = () => document.querySelector('.kg-modal');
   // Laufen aktiv: Stick und Steuerkreuz bewegen die Figur und wählen nichts aus.
-  const walking = () => !overlay && !modal() && body.dataset.walk === 'true' && status() !== 'WAITING_MENU'
-    && status() !== 'WAITING_INPUT';
+  // Der Status zählt mit: data-walk hinkt beim Öffnen eines Dialogs ein Bild hinterher.
+  const prompts = ['WAITING_DIALOGUE', 'WAITING_MENU', 'WAITING_INPUT'];
+  const walking = () => !overlay && !modal() && body.dataset.walk === 'true' && !prompts.includes(status());
 
   function advance() {
     if (!overlay && !modal() && status() === 'WAITING_DIALOGUE') {
@@ -124,6 +125,10 @@
     body.classList.toggle('kg-scroll', tall);
   }
   window.addEventListener('resize', fit);
+  // Beim Loslaufen verliert die Leiste den Fokus, sonst bliebe dort ein Knopf markiert.
+  new MutationObserver(() => {
+    if (body.dataset.input === 'pad' && walking() && document.activeElement) { document.activeElement.blur(); }
+  }).observe(body, { attributeFilter: ['data-walk'] });
   new MutationObserver(record).observe(app, { childList: true });
   new MutationObserver(() => { log.length = 0; record(); })
     .observe(body, { attributeFilter: ['data-loaded'] });
@@ -156,7 +161,7 @@
   };
 
   function confirm() {
-    if (walking() && status() !== 'WAITING_DIALOGUE') { return; }
+    if (walking()) { return; }
     const active = document.activeElement;
     if (!walking() && focusables().includes(active) && active.tagName === 'BUTTON') {
       active.click();

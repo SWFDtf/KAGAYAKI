@@ -109,6 +109,7 @@ liegen unter `game/`; `buildAndroid` und `buildIos` nehmen sie mit (Projekt dort
 Die Web-Laufzeit zeigt Hintergründe und Figuren mit einfachen Übergängen, Sprechblasen (`dialogueMode` `BUBBLE`),
 Projekt-Screens (HUD, `overlay_screen`, Fenster) und ein Startmenü mit Schnellspeicher und sechs Slots. 2D-Spiele
 laufen mit WASD oder Pfeiltasten und E, am Handy mit Joystick und E-Knopf, am Gamepad mit linkem Stick und A oder X.
+Während Dialog, Auswahl und Eingabe steht die Figur. Bilder gehen als PNG oder JPEG (kein WebP).
 Einschränkung: Wie am Desktop fehlen nach dem Laden `on_interact`, `attract` und `collider` bis zum nächsten
 Zonenwechsel.
 

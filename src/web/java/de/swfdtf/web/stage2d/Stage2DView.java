@@ -41,6 +41,7 @@ public final class Stage2DView {
     private final Map<String, int[]> sizes = new HashMap<>();
     private final Map<String, Sprite> sprites = new HashMap<>();
     private final Map<String, Double> transitions = new HashMap<>();
+    private final Set<String> missing = new HashSet<>();
     private final HTMLElement root;
     private final HTMLElement world;
     private HTMLElement background;
@@ -92,14 +93,20 @@ public final class Stage2DView {
      */
     public void frame(double seconds, boolean blocked) {
         applySizes();
+        // Immer abfragen (auch gesperrt), damit kein Tastendruck aus einem Menü nachwirkt; vor data-walk, damit das A,
+        // das eben den Dialog geschlossen hat, nicht als neue Interaktion zählt.
+        double[] input = poll();
         boolean stage3d = runtime.getStage3d().active();
+        ScriptRuntime.Status status = runtime.getStatus();
+        // Bei Dialog, Auswahl und Eingabe gehören Stick und A der Oberfläche.
+        boolean prompt = status == ScriptRuntime.Status.WAITING_DIALOGUE
+                || status == ScriptRuntime.Status.WAITING_MENU || status == ScriptRuntime.Status.WAITING_INPUT;
         ObjectMotionController motion = scene.getMotionController();
-        boolean walk = !stage3d && !blocked && motion.hasActiveWasd();
+        boolean walk = !stage3d && !blocked && !prompt && motion.hasActiveWasd();
         Window.current().getDocument().getBody().setAttribute("data-walk", String.valueOf(walk));
         double step = Math.min(seconds, MAX_STEP);
         // Ein offenes Menü hält auch Figuren und Trigger an.
         if (!blocked && step > 0) {
-            double[] input = poll();
             scene.updateMotion(step, walk ? motionInput(input) : ObjectMotionController.MotionInput.NONE);
             applySizes();
         }
@@ -118,11 +125,28 @@ public final class Stage2DView {
      */
     public void applySizes() {
         for (SpriteNode sprite : scene.getActiveSprites().values()) {
-            int[] size = sprite.getCustomDisplayable() == null ? sizes.get(sprite.getAssetPath()) : null;
+            int[] size = sprite.getCustomDisplayable() == null ? sizes.get(resolve(sprite.getAssetPath())) : null;
             if (size != null && (sprite.getWidth() != size[0] || sprite.getHeight() != size[1])) {
                 sprite.setSize(size[0], size[1]);
             }
         }
+    }
+
+    // Ohne "image"-Zeile rät die Engine "assets/images/<Name>.png", weil sie im Browser keine Dateien sieht.
+    private String resolve(String path) {
+        if (path == null || sizes.containsKey(path)) {
+            return path;
+        }
+        String file = path.substring(path.lastIndexOf('/') + 1);
+        for (String folder : new String[] {"bg/", "char/", "sprites/"}) {
+            if (sizes.containsKey("assets/images/" + folder + file)) {
+                return "assets/images/" + folder + file;
+            }
+        }
+        if (missing.add(path)) {
+            warn("Bild fehlt im Web-Build: " + path);
+        }
+        return path;
     }
 
     private void sync(boolean stage3d) {
@@ -154,7 +178,7 @@ public final class Stage2DView {
     }
 
     private void syncBackground(SpriteNode node) {
-        String path = node == null ? null : node.getAssetPath();
+        String path = node == null ? null : resolve(node.getAssetPath());
         Double fade = transitions.remove("scene");
         String key = path == null ? "" : path;
         if (!key.equals(backgroundKey) || fade != null) {
@@ -190,9 +214,9 @@ public final class Stage2DView {
     private void syncSprite(String tag, SpriteNode node, int order, Vec2f shake) {
         List<String> assets = new ArrayList<>();
         if (node.getCustomDisplayable() instanceof LayeredImage layered) {
-            assets.addAll(layered.getResolvedLayerAssets());
+            layered.getResolvedLayerAssets().forEach(asset -> assets.add(resolve(asset)));
         } else if (node.getAssetPath() != null) {
-            assets.add(node.getAssetPath());
+            assets.add(resolve(node.getAssetPath()));
         }
         Sprite sprite = sprites.get(tag);
         if (sprite == null) {
@@ -283,6 +307,9 @@ public final class Stage2DView {
     // Die Verlaufsfläche (#stage) bleibt darunter; mit aktiver 3D-Bühne wird sie ausgeblendet.
     @JSBody(script = "const c = document.getElementById('stage'); if (c) { c.dataset.kg2d = ''; }")
     private static native void markCanvas();
+
+    @JSBody(params = "message", script = "console.warn(message);")
+    private static native void warn(String message);
 
     @JSBody(script = "return window.kagayaki2d.poll();")
     private static native double[] poll();
