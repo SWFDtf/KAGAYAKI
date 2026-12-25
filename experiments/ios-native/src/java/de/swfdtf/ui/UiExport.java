@@ -17,6 +17,9 @@ import java.util.List;
  */
 public final class UiExport {
 
+    /** Wie {@code BubbleDialogueScreen.TAIL_SEGMENTS} (dort privat). */
+    private static final int TAIL_SEGMENTS = 8;
+
     private final StringBuilder out = new StringBuilder();
     private final List<TextInput> inputs = new ArrayList<>();
     private final float textScale;
@@ -51,8 +54,52 @@ public final class UiExport {
             if (screen.getRoot() != null) {
                 export.node(screen.getRoot());
             }
+            if (screen instanceof BubbleDialogueScreen bubbles) {
+                export.bubbles(bubbles);
+            }
         }
         return new Frame(export.out.toString(), export.inputs);
+    }
+
+    // Wie BubbleCanvasNode#renderSelf: Zipfel, Kasten, Namensschild, Text.
+    private void bubbles(BubbleDialogueScreen screen) {
+        for (BubbleDialogueScreen.BubbleEntry retained : screen.getRetainedBubbles()) {
+            bubble(retained, 0.78f, Integer.MAX_VALUE);
+        }
+        if (screen.getActiveBubble() != null) {
+            bubble(screen.getActiveBubble(), 1.0f, screen.visibleCharCount());
+        }
+    }
+
+    private void bubble(BubbleDialogueScreen.BubbleEntry entry, float alpha, int visible) {
+        BubbleDialogueScreen.BubbleLayoutConfig cfg = entry.layout();
+        float dx = cfg.tailX() - (cfg.boxX() + cfg.boxW() * 0.5f);
+        float dy = cfg.tailY() - (cfg.boxY() + cfg.boxH() * 0.5f);
+        float startX = Math.clamp(cfg.boxX() + cfg.boxW() * 0.5f + dx * 0.35f, cfg.boxX() + 28.0f,
+                cfg.boxX() + cfg.boxW() - 28.0f);
+        float startY = Math.clamp(cfg.boxY() + cfg.boxH() * 0.5f + dy * 0.35f, cfg.boxY() + 20.0f,
+                cfg.boxY() + cfg.boxH() - 20.0f);
+        for (int i = 0; i <= TAIL_SEGMENTS; i++) {
+            float t = i / (float) TAIL_SEGMENTS;
+            float size = 26.0f * (1.0f - t) + 6.0f * t;
+            box(new Rect2f(startX + (cfg.tailX() - startX) * t - size * 0.5f,
+                    startY + (cfg.tailY() - startY) * t - size * 0.5f, size, size), size * 0.5f,
+                    ThemePalette.PANEL_GLASS, ThemePalette.BORDER, 1.0f, alpha);
+        }
+        box(new Rect2f(cfg.boxX(), cfg.boxY(), cfg.boxW(), cfg.boxH()), 16.0f, ThemePalette.PANEL_GLASS,
+                ThemePalette.BORDER, 1.5f, alpha);
+        if (entry.speakerName() != null && !entry.speakerName().isBlank()) {
+            box(new Rect2f(cfg.boxX() + 18.0f, cfg.boxY() - 22.0f, 220.0f, 36.0f), 8.0f, ThemePalette.ELEVATED,
+                    ThemePalette.BORDER, 1.0f, alpha);
+            String color = entry.speakerColorHex() != null && !entry.speakerColorHex().isBlank()
+                    ? entry.speakerColorHex() : ThemePalette.ACCENT_HOVER;
+            text(new Rect2f(cfg.boxX() + 28.0f, cfg.boxY() - 16.0f, 200.0f, 26.0f), 22.0f, color, false, alpha,
+                    entry.speakerName());
+        }
+        String body = plain(entry.text());
+        text(new Rect2f(cfg.boxX() + 20.0f, cfg.boxY() + 24.0f, Math.max(80.0f, cfg.boxW() - 40.0f),
+                cfg.boxH() - 30.0f), 24.0f, ThemePalette.TEXT_PRIMARY, false, alpha,
+                body.substring(0, Math.max(0, Math.min(visible, body.length()))));
     }
 
     private void node(UiNode node) {

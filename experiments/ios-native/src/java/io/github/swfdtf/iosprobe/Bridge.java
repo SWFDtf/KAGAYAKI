@@ -4,6 +4,10 @@ import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.SceneNode;
 import de.swfdtf.graphics.SpriteNode;
+import de.swfdtf.graphics.stage3d.Gl3;
+import de.swfdtf.graphics.stage3d.Stage3DAssets;
+import de.swfdtf.graphics.stage3d.render.ProjectStage3DAssets;
+import de.swfdtf.graphics.stage3d.render.Stage3DBackdrop;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Transform2D;
 import de.swfdtf.parser.JavaBlockCompiler;
@@ -18,13 +22,17 @@ import org.graalvm.word.WordFactory;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -65,6 +73,8 @@ public final class Bridge {
         player.showMainMenu();
         player.tick(0.1);
         player.ui();
+        Deque<String> labels = new ArrayDeque<>(player.session.getRuntime().getProjectAst().labels().keySet());
+        Stage3DBackdrop backdrop = dryStage(player, project);
         try {
             player.step();
             for (int i = 0; i < MAX_STEPS
@@ -76,8 +86,17 @@ public final class Bridge {
                     player.tick(0.1);
                     player.ui();
                     player.session.choose(open.get(Math.min(strategy, open.size() - 1)).index());
+                } else if (runtime.getStatus() == ScriptRuntime.Status.EXPLORING) {
+                    // Beim Laufen steht das Skript: die Label der Welt einzeln anspringen.
+                    if (labels.isEmpty()) {
+                        break;
+                    }
+                    runtime.jumpToLabel(labels.poll());
                 } else {
                     player.step();
+                }
+                if (backdrop.active()) {
+                    backdrop.draw();
                 }
                 player.tick(0.1);
                 player.ui();
@@ -93,6 +112,41 @@ public final class Bridge {
             e.printStackTrace();
         }
         AUDIO.clear();
+    }
+
+    // Der Renderer laeuft auf der JVM gegen eine leere Grafikschnittstelle, damit der Agent seine Zugriffe sieht.
+    private static Stage3DBackdrop dryStage(UiHost player, Path project) {
+        Gl3 nothing = (Gl3) Proxy.newProxyInstance(Gl3.class.getClassLoader(), new Class<?>[] {Gl3.class},
+                (proxy, method, args) -> {
+                    Class<?> type = method.getReturnType();
+                    if (type == int.class) {
+                        return 1;
+                    }
+                    if (type == boolean.class) {
+                        return false;
+                    }
+                    if (type == int[].class) {
+                        return new int[] {0, 0, 1920, 1080};
+                    }
+                    if (type == Runnable.class) {
+                        return (Runnable) () -> { };
+                    }
+                    return type == String.class ? "" : null;
+                });
+        ProjectStage3DAssets files = new ProjectStage3DAssets(project, null);
+        Stage3DAssets assets = new Stage3DAssets() {
+            @Override
+            public byte[] bytes(String path) throws IOException {
+                return files.bytes(path);
+            }
+
+            @Override
+            public Image decode(byte[] encoded, String name) {
+                return new Image(1, 1, new byte[4]);
+            }
+        };
+        return new Stage3DBackdrop(() -> player.session.getRuntime().getStage3d(), () -> nothing, assets,
+                System.err::println);
     }
 
     private static void screens(UiHost player) throws IOException {
@@ -154,9 +208,51 @@ public final class Bridge {
         guard(() -> host.text(index, value));
     }
 
+    /** 1, wenn ein laufendes Spiel zum Fortsetzen gesichert wurde. */
     @CEntryPoint(name = "kg_background")
-    static void background(IsolateThread thread) {
-        guard(() -> host.saveMetaState());
+    static int background(IsolateThread thread) {
+        boolean[] saved = new boolean[1];
+        guard(() -> saved[0] = host.background());
+        return saved[0] ? 1 : 0;
+    }
+
+    @CEntryPoint(name = "kg_resume")
+    static void resume(IsolateThread thread) {
+        guard(() -> host.resume());
+    }
+
+    /** Zeichnet die Buehne in den gesetzten Ausschnitt; 1, wenn eine aktiv ist. */
+    @CEntryPoint(name = "kg_draw_stage")
+    static int drawStage(IsolateThread thread) {
+        boolean[] drawn = new boolean[1];
+        guard(() -> drawn[0] = host.drawStage());
+        return drawn[0] ? 1 : 0;
+    }
+
+    /** 1, wenn ein dort aufgesetzter Finger der Buehne gehoert. */
+    @CEntryPoint(name = "kg_stage_takes")
+    static int stageTakes(IsolateThread thread, float x, float y) {
+        boolean[] takes = new boolean[1];
+        guard(() -> takes[0] = host.stageTakesTouch(x, y));
+        return takes[0] ? 1 : 0;
+    }
+
+    /** {@code phase}: 0 = ab, 1 = bewegt, 2 = auf. */
+    @CEntryPoint(name = "kg_stage_touch")
+    static void stageTouch(IsolateThread thread, int id, int phase, float x, float y) {
+        guard(() -> host.stageTouch(id, phase, x, y));
+    }
+
+    @CEntryPoint(name = "kg_stage_release")
+    static void stageRelease(IsolateThread thread) {
+        guard(() -> host.releaseStageTouches());
+    }
+
+    @CEntryPoint(name = "kg_stage_info")
+    static int stageInfo(IsolateThread thread, CCharPointer buffer, int size) {
+        String[] info = {""};
+        guard(() -> info[0] = host.stageInfo());
+        return write(info[0], buffer, size);
     }
 
     /** Zustandsvariablen, eine je Zeile (Vergleich vor Speichern und nach Laden). */
@@ -247,7 +343,7 @@ public final class Bridge {
 
     /**
      * Zeilen {@code Kennung TAB Werte}: V Buehnengroesse, B Hintergrund, S Sprite, L Protokoll, Q Beenden,
-     * X Fehler, M Hauptmenue offen; dazu die Oberflaeche ({@code de.swfdtf.ui.UiExport}).
+     * X Fehler, M Hauptmenue offen, K Stick, W Menue-Knopf der 3D-Welt steht; dazu die Oberflaeche ({@code de.swfdtf.ui.UiExport}).
      */
     private static String view() {
         if (error != null) {
@@ -272,6 +368,14 @@ public final class Bridge {
             }
         }
         out.append(host.ui());
+        float[] stick = host.stick();
+        if (stick.length == 4) {
+            out.append(String.format(Locale.ROOT, "K\t%.1f\t%.1f\t%.1f\t%.1f\n", stick[0], stick[1], stick[2],
+                    stick[3]));
+        }
+        if (host.stageMenuKey()) {
+            out.append("W\t1\n");
+        }
         if (host.atMainMenu()) {
             out.append("M\t1\n");
         }
