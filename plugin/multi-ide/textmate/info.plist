@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>name</key>
+    <string>vjava</string>
+    <key>uuid</key>
+    <string>9E3A6C8B-4B9E-4B11-8B84-3A2B1D5C6E7F</string>
+    <key>contactName</key>
+    <string>swfdtf (KAGAYAKI)</string>
+    <key>description</key>
+    <string>Universal TextMate Bundle for KAGAYAKI vJava (.vjava) scripts — compatible with Sublime Text, Eclipse TM4E, JetBrains Fleet/CLion/PyCharm, and bat.</string>
+</dict>
+</plist>

@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "de.swfdtf.vjava"
-version = "1.0.0"
+version = "1.1.0"
 
 repositories {
     mavenCentral()
@@ -47,7 +47,7 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         name = "vjava Language Support"
-        version = "1.0.0"
+        version = "1.1.0"
         ideaVersion {
             sinceBuild = "243"
             // untilBuild not set → no upper bound restriction
@@ -76,11 +76,65 @@ val engineSources = tasks.register<Sync>("engineSources") {
     from("../src/main/java") {
         include("de/swfdtf/lsp/FileTokenIndex.java")
         listOf("GreenElement", "GreenNode", "GreenNodeCache", "GreenToken", "SyntaxElement", "SyntaxNode",
-                "SyntaxToken", "VJavaCstNodes", "VJavaCstParser", "VJavaSyntaxKind", "VJavaSyntaxTree")
+                "SyntaxToken", "VJavaCstNodes", "VJavaCstParser", "VJavaSyntaxKind", "VJavaSyntaxTree",
+                "DialogueMarkupParser", "DialogueBeatTokenizer", "CodexLinkTokenizer", "DocCommentParser",
+                "ModalLexer")
                 .forEach { include("de/swfdtf/parser/$it.java") }
         include("de/swfdtf/tools/VJavaFormatter.java", "de/swfdtf/tools/FormatterConfig.java")
     }
     into(layout.buildDirectory.dir("engine-src"))
+}
+
+val packageVsCodeVsix = tasks.register<Zip>("packageVsCodeVsix") {
+    group = "distribution"
+    description = "Packages the VS Code / Cursor / VSCodium extension (.vsix)"
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    archiveFileName.set("vjava-vscode-${project.version}.vsix")
+    from("multi-ide/vscode") {
+        include("[Content_Types].xml", "extension.vsixmanifest")
+    }
+    from("multi-ide/vscode") {
+        exclude("[Content_Types].xml", "extension.vsixmanifest")
+        into("extension")
+    }
+    from("multi-ide/shared/vjava.tmLanguage.json") {
+        into("extension/syntaxes")
+    }
+    from("src/main/resources/icons/vjava_file.svg") {
+        into("extension/icons")
+    }
+}
+
+val packageTextMateBundle = tasks.register<Zip>("packageTextMateBundle") {
+    group = "distribution"
+    description = "Packages the universal TextMate bundle (Sublime, Eclipse TM4E, JetBrains Fleet/CLion/PyCharm)"
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    archiveFileName.set("vjava-textmate-bundle-${project.version}.zip")
+    from("multi-ide/textmate") {
+        into("vjava.tmbundle")
+    }
+    from("multi-ide/shared/vjava.tmLanguage.json") {
+        into("vjava.tmbundle/Syntaxes")
+    }
+}
+
+val packageTreeSitterNeovim = tasks.register<Zip>("packageTreeSitterNeovim") {
+    group = "distribution"
+    description = "Packages the Tree-sitter grammar & Neovim LSP/Query integration"
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    archiveFileName.set("vjava-neovim-treesitter-${project.version}.zip")
+    from("multi-ide/tree-sitter") {
+        into("tree-sitter-vjava")
+    }
+    from("multi-ide/neovim") {
+        into("neovim-vjava")
+    }
+}
+
+tasks.register("packageMultiIde") {
+    group = "distribution"
+    description = "Builds all Multi-IDE packages (VS Code .vsix, TextMate bundle, Tree-sitter + Neovim)"
+    dependsOn(packageVsCodeVsix, packageTextMateBundle, packageTreeSitterNeovim)
 }
 
 sourceSets {

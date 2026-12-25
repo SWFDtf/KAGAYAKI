@@ -3,16 +3,26 @@
     <name>vjava Language Support</name>
     <vendor email="dev@swfdtf.de" url="https://github.com/swfdtf/KAGAYAKI">swfdtf</vendor>
     <description><![CDATA[
-        <b>vjava Language Support</b> for the KAGAYAKI Visual Novel Engine.<br/>
-        Provides full Syntax Highlighting, Color Settings, and Language Injection
-        (Java 21) for <code>.vjava</code> script files.
+        <b>vjava Language Support</b> for the KAGAYAKI Visual Novel &amp; 3D Hybrid Engine.<br/>
+        Provides semantic, AST-driven syntax highlighting, Java 21 language injection, WCAG-compliant
+        light/dark color schemes, code folding, color swatches, inspections, refactoring, and XDebugger support
+        for <code>.vjava</code> scripts.
 
         <h3>Features</h3>
         <ul>
-          <li>Syntax highlighting for all keywords, strings, numbers, operators and special tokens</li>
-          <li>Sub-highlighting of <code>[variable]</code> interpolation and <code>{markup}</code> tags inside strings</li>
-          <li>Java 21 language injection inside <code>@->{ … }<<</code> blocks</li>
-          <li>Customisable colour scheme via <i>Settings &gt; Editor &gt; Color Scheme &gt; vjava</i></li>
+          <li><b>Semantic &amp; Context-Aware Highlighting:</b> Distinguishes labels, characters, sprite attributes,
+              screens, transforms, 3D objects/rooms, functions, parameters, constants vs. mutable variables,
+              properties, doc tags (<code>///</code>), and <code>@deprecated</code> symbols</li>
+          <li><b>AST-Based Rich-Text Highlighting:</b> Sub-highlighting of nested <code>[expr]</code> interpolations,
+              <code>{b}…{/b}</code> / <code>{color=#…}</code> tags (with localized diagnostics),
+              <code>[beat 400ms]</code> cues, <code>[[codex:id|Text]]</code> links, ICU plural/select blocks,
+              and raw/regex strings (<code>r"…"</code>, <code>regex"…"</code>, <code>path"…"</code>, <code>color"…"</code>)</li>
+          <li><b>Java 21 Language Injection:</b> Full Java 21 highlighting, completion &amp; KAGAYAKI bindings inside
+              <code>@->{ … }<<</code> blocks (including 2-line <code>:: …</code> headers and leading imports)</li>
+          <li><b>Productivity &amp; Tooling:</b> Code folding, brace matching, inline hex color picker, formatting
+              (<code>vjfmt</code>), Go to Symbol, Find Usages, Dialogue Preview, Story Graph &amp; DAP Debugging</li>
+          <li><b>WCAG 2.2 AA Color Schemes:</b> Restrained <i>Default</i> and <i>Darcula</i> palettes customizable
+              under <i>Settings &gt; Editor &gt; Color Scheme &gt; vjava</i></li>
         </ul>
     ]]></description>
 
@@ -40,17 +50,44 @@
             implementationClass="de.swfdtf.vjava.plugin.highlighting.VJavaSyntaxHighlighterFactory"/>
 
         <!-- ============================================================ -->
-        <!--  Color Settings Page                                          -->
+        <!--  Color Settings Page & Bundled WCAG 2.2 AA Themes             -->
         <!-- ============================================================ -->
         <colorSettingsPage
             implementation="de.swfdtf.vjava.plugin.highlighting.VJavaColorSettingsPage"/>
+        <additionalTextAttributes
+            scheme="Default"
+            file="colorSchemes/VJavaDefault.xml"/>
+        <additionalTextAttributes
+            scheme="Darcula"
+            file="colorSchemes/VJavaDarcula.xml"/>
 
         <!-- ============================================================ -->
-        <!--  Annotator (sub-highlights inside strings)                   -->
+        <!--  Annotators (semantic symbols & AST rich-text inside strings) -->
         <!-- ============================================================ -->
         <annotator
             language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.annotator.VJavaSemanticAnnotator"/>
+        <annotator
+            language="vjava"
             implementationClass="de.swfdtf.vjava.plugin.annotator.VJavaStringAnnotator"/>
+
+        <!-- ============================================================ -->
+        <!--  Editor Productivity (commenter, braces, folding, colors)    -->
+        <!-- ============================================================ -->
+        <lang.commenter
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.editor.VJavaCommenter"/>
+        <lang.braceMatcher
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.editor.VJavaPairedBraceMatcher"/>
+        <lang.foldingBuilder
+            language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.editor.VJavaFoldingBuilder"/>
+        <colorProvider
+            implementation="de.swfdtf.vjava.plugin.editor.VJavaColorProvider"/>
+        <lang.elementManipulator
+            forClass="de.swfdtf.vjava.plugin.psi.VJavaJavaBlockElement"
+            implementationClass="de.swfdtf.vjava.plugin.psi.VJavaJavaBlockManipulator"/>
 
         <!-- ============================================================ -->
         <!--  Parser Definition (needed for PSI tree & injection host)    -->

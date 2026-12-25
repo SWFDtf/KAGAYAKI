@@ -1,0 +1,116 @@
+{
+  "Label": {
+    "prefix": "label",
+    "body": [
+      "label ${1:szene_name}:",
+      "    ${0:return}"
+    ],
+    "description": "Neues vJava Story-Label"
+  },
+  "Character": {
+    "prefix": "char",
+    "body": [
+      "define ${1:id} = Character(\"${2:Anzeigename}\", color=\"${3:#58a6ff}\", outline_color=\"#161822\")"
+    ],
+    "description": "Sprecher-Charakter definieren"
+  },
+  "Menu": {
+    "prefix": "menu",
+    "body": [
+      "menu \"${1:Was möchtest du tun?}\":",
+      "    \"${2:Option A}\" -> jump ${3:ziel_a}",
+      "    \"${4:Option B}\" -> jump ${5:ziel_b}"
+    ],
+    "description": "Auswahlmenü mit zwei Optionen"
+  },
+  "Screen": {
+    "prefix": "screen",
+    "body": [
+      "screen ${1:hud_name}(${2:titel}):",
+      "    modal ${3:false}",
+      "    zorder ${4:200}",
+      "    vbox spacing 8:",
+      "        text \"[${2:titel}]\" size 24",
+      "        textbutton \"Schließen\" action \"Return()\""
+    ],
+    "description": "Deklarativer UI-Screen"
+  },
+  "Transform ATL": {
+    "prefix": "transform",
+    "body": [
+      "transform ${1:schweben}:",
+      "    xalign ${2:0.5} yalign ${3:1.0}",
+      "    easeinout ${4:1.0} ypos ${5:480}",
+      "    repeat"
+    ],
+    "description": "ATL-Animations-Transform"
+  },
+  "LayeredImage": {
+    "prefix": "layeredimage",
+    "body": [
+      "layeredimage ${1:char_tag}:",
+      "    always \"assets/images/char/${1:char_tag}_base.png\"",
+      "    group ${2:face}:",
+      "        attribute neutral default \"assets/images/char/${1:char_tag}_neutral.png\"",
+      "        attribute happy \"assets/images/char/${1:char_tag}_happy.png\""
+    ],
+    "description": "Mehrstufiges LayeredImage"
+  },
+  "Java 21 Block": {
+    "prefix": "javablock",
+    "body": [
+      ":: ${1:Beschreibung} @->{",
+      "    ${0:state.set(\"key\", 1);}",
+      "}<<"
+    ],
+    "description": "Eingebetteter Java-21-Block (@->{ }<<)"
+  },
+  "Room3D": {
+    "prefix": "room3d",
+    "body": [
+      "room3d ${1:welt}:",
+      "    sky3d \"#9cc8ee\"",
+      "    sun3d direction 0.45 -0.75 -0.5 color \"#ffe2b8\" strength 1.1 shadows on ambient \"#78809a\"",
+      "    fog3d \"#a8c8e8\" density 0.012",
+      "    floor ${2:32} ${3:32} color \"#7d8570\"",
+      "    spawn3d ${4:obj} ${5:cube} at ${6:0} ${7:0} ${8:-4}"
+    ],
+    "description": "3D-Bühnenraum (room3d)"
+  },
+  "Object3D": {
+    "prefix": "object3d",
+    "body": [
+      "object3d ${1:obj_name}:",
+      "    box ${2:1.0} ${3:1.0} ${4:1.0}",
+      "    texture \"${5:tex/stein.png}\"",
+      "    solid ${6:true}"
+    ],
+    "description": "3D-Objektvorlage (object3d)"
+  },
+  "Typed Core Function": {
+    "prefix": "def",
+    "body": [
+      "@pure",
+      "def ${1:name}(${2:x}: ${3:Int}) -> ${4:Int}:",
+      "    return ${0:x}"
+    ],
+    "description": "Typisierte vJava-Kernfunktion"
+  },
+  "Record Type": {
+    "prefix": "record",
+    "body": [
+      "@derive(Eq, Hash, Json, Debug)",
+      "record ${1:Point}(${2:x}: ${3:Int}, ${4:y}: ${5:Int})"
+    ],
+    "description": "Typisierter Record"
+  },
+  "Sealed Enum + Match": {
+    "prefix": "enum",
+    "body": [
+      "sealed enum ${1:State}:",
+      "    ${2:Idle}",
+      "    ${3:Active}(value: Int)"
+    ],
+    "description": "Sealed Enum für erschöpfendes Pattern Matching"
+  }
+}

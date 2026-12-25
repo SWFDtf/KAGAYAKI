@@ -16,24 +16,26 @@ import java.util.Set;
  *
  * <p>The language is line- and indentation-based: a line that ends with a colon opens a block of deeper indented
  * lines. The parser builds a faithful, lossless tree on top of the lexer tokens:
- * file, declarations ({@code label}, {@code screen}, ...), statements with nested {@code BLOCK} nodes, {@code if}
- * chains, {@code menu} with {@code MENU_CHOICE}s, dialogue lines, assignments, jumps, Java blocks, and
- * {@code EXPRESSION}/{@code STRING_LITERAL} children. It never fails: unknown lines become
- * {@code UNKNOWN_STATEMENT} nodes and unterminated constructs end at the next line.</p>
+ * file, declarations ({@code label}, {@code screen}, {@code def}, {@code record}, {@code object3d}, {@code room3d},
+ * ...), statements with nested {@code BLOCK} nodes, {@code if} chains, {@code menu} with {@code MENU_CHOICE}s,
+ * dialogue lines, assignments, jumps, Java blocks, and {@code EXPRESSION}/{@code STRING_LITERAL} children. It never
+ * fails: unknown lines become {@code UNKNOWN_STATEMENT} nodes and unterminated constructs end at the next line.</p>
  */
 public final class VJavaPsiParser implements PsiParser {
 
     private static final Set<String> WIDGETS = Set.of(
-            "modal", "zorder", "key", "timer", "vbox", "hbox", "grid", "fixed", "frame", "window", "viewport",
-            "vpgrid", "imagemap", "draggroup", "side", "text", "textbutton", "button", "imagebutton", "bar", "vbar",
-            "slider", "input", "hotspot", "hotbar", "drag", "mousearea", "custom", "add", "use", "for");
+            "modal", "zorder", "key", "timer", "vbox", "hbox", "grid", "gridbox", "fixed", "frame", "window",
+            "viewport", "vpgrid", "imagemap", "draggroup", "side", "text", "textbutton", "button", "imagebutton",
+            "bar", "vbar", "slider", "input", "hotspot", "hotbar", "drag", "mousearea", "custom", "add", "use",
+            "for", "flexbox", "cssgrid", "selectbox", "checkbox", "toggleswitch", "tabpanel", "tab", "transition");
 
     /** Identifier-led commands that are followed by a string but are no dialogue lines. */
-    private static final Set<String> COMMANDS = Set.of("include", "config", "import", "extend");
+    private static final Set<String> COMMANDS = Set.of(
+            "include", "config", "import", "extend", "preload", "spawn", "on_event", "spawn3d");
 
     private static final Set<String> EOF_KEYWORDS = Set.of("return", "pass");
 
-    private static final Set<String> MODIFIERS = Set.of("export", "pub", "sealed", "async");
+    private static final Set<String> MODIFIERS = Set.of("export", "pub", "sealed", "async", "gen");
 
     private enum Context { NORMAL, MENU, SCREEN }
 
@@ -159,7 +161,7 @@ public final class VJavaPsiParser implements PsiParser {
                 javaBlock();
             } else if (t == VJavaTokenTypes.DOLLAR) {
                 assignment();
-            } else if (t == VJavaTokenTypes.STRING) {
+            } else if (t == VJavaTokenTypes.STRING || t == VJavaTokenTypes.STRING_PREFIX) {
                 if (ctx == Context.MENU) {
                     menuChoice(ind);
                 } else {
@@ -168,15 +170,19 @@ public final class VJavaPsiParser implements PsiParser {
             } else if (t == VJavaTokenTypes.IDENTIFIER && "while".equals(word)) {
                 whileStatement(ind, ctx);
             } else if (t == VJavaTokenTypes.IDENTIFIER && EOF_KEYWORDS.contains(word)) {
-                // the lexer only recognises a keyword when a character follows it: 'return' at the very end of the
-                // file arrives as an identifier
                 keywordStatement(ind, word, ctx);
             } else if (t == VJavaTokenTypes.IDENTIFIER && !COMMANDS.contains(word) && speakerLine()) {
                 dialogue();
             } else if (t == VJavaTokenTypes.KEYWORD) {
                 keywordStatement(ind, word, ctx);
+            } else if (t == VJavaTokenTypes.ANNOTATION) {
+                if (ctx == Context.SCREEN) {
+                    generic(ind, VJavaElementTypes.WIDGET_STATEMENT, ctx);
+                } else {
+                    generic(ind, VJavaElementTypes.COMMAND_STATEMENT, ctx);
+                }
             } else if (t == VJavaTokenTypes.IDENTIFIER || t == VJavaTokenTypes.PREDEFINED
-                    || t == VJavaTokenTypes.NUMBER) {
+                    || t == VJavaTokenTypes.BUILTIN_TYPE || t == VJavaTokenTypes.NUMBER) {
                 generic(ind, VJavaElementTypes.COMMAND_STATEMENT, ctx);
             } else {
                 PsiBuilder.Marker m = b.mark();
@@ -187,7 +193,7 @@ public final class VJavaPsiParser implements PsiParser {
 
         /**
          * Keyword of a function or type declaration ({@code def}, {@code record}, ...) starting this line, optionally
-         * behind modifiers, or an indented (local) {@code label}; {@code null} for any other line.
+         * behind annotations and modifiers, or an indented (local) {@code label}; {@code null} for any other line.
          */
         private String codeDeclaration() {
             PsiBuilder.Marker m = b.mark();
@@ -195,14 +201,33 @@ public final class VJavaPsiParser implements PsiParser {
             String keyword = null;
             while (!b.eof() && (first || !firstOnLine())) {
                 first = false;
+                IElementType t = b.getTokenType();
                 String word = b.getTokenText();
+                if (t == VJavaTokenTypes.ANNOTATION) {
+                    b.advanceLexer();
+                    if (sameLine() && b.getTokenType() == VJavaTokenTypes.LPAREN) {
+                        int depth = 1;
+                        b.advanceLexer();
+                        while (sameLine() && depth > 0) {
+                            if (b.getTokenType() == VJavaTokenTypes.LPAREN) {
+                                depth++;
+                            } else if (b.getTokenType() == VJavaTokenTypes.RPAREN) {
+                                depth--;
+                            }
+                            b.advanceLexer();
+                        }
+                    }
+                    continue;
+                }
                 if (MODIFIERS.contains(word)) {
                     b.advanceLexer();
                     continue;
                 }
                 if ("label".equals(word) || VJavaStubTypes.forCodeKeyword(word) != null) {
                     b.advanceLexer();
-                    if (sameLine() && b.getTokenType() == VJavaTokenTypes.IDENTIFIER) {
+                    if (sameLine() && (b.getTokenType() == VJavaTokenTypes.IDENTIFIER
+                            || b.getTokenType() == VJavaTokenTypes.KEYWORD
+                            || b.getTokenType() == VJavaTokenTypes.BUILTIN_TYPE)) {
                         keyword = word;
                     }
                 }
@@ -271,6 +296,9 @@ public final class VJavaPsiParser implements PsiParser {
 
         private void stringLiteral() {
             PsiBuilder.Marker m = b.mark();
+            if (b.getTokenType() == VJavaTokenTypes.STRING_PREFIX) {
+                b.advanceLexer();
+            }
             int end = b.getCurrentOffset();
             while (b.getTokenType() == VJavaTokenTypes.STRING && b.getCurrentOffset() == end) {
                 end = b.getCurrentOffset() + b.getTokenText().length();
@@ -279,7 +307,7 @@ public final class VJavaPsiParser implements PsiParser {
             m.done(VJavaElementTypes.STRING_LITERAL);
         }
 
-        /** Consumes tokens through the current line up to {@code limit} (exclusive) as EXPRESSION or strings. */
+        /** Consumes tokens through the current line up to {@code limit} (exclusive). */
         private void tokens(int limit) {
             for (int i = 0; i < limit && !b.eof(); i++) {
                 b.advanceLexer();
@@ -293,9 +321,14 @@ public final class VJavaPsiParser implements PsiParser {
             PsiBuilder.Marker m = b.mark();
             int consumed = 0;
             while (consumed < count && !b.eof()) {
-                if (b.getTokenType() == VJavaTokenTypes.STRING) {
+                if (b.getTokenType() == VJavaTokenTypes.STRING
+                        || b.getTokenType() == VJavaTokenTypes.STRING_PREFIX) {
                     int before = consumed;
                     PsiBuilder.Marker s = b.mark();
+                    if (b.getTokenType() == VJavaTokenTypes.STRING_PREFIX) {
+                        b.advanceLexer();
+                        consumed++;
+                    }
                     int end = b.getCurrentOffset();
                     while (consumed < count && b.getTokenType() == VJavaTokenTypes.STRING
                             && b.getCurrentOffset() == end) {
@@ -338,7 +371,8 @@ public final class VJavaPsiParser implements PsiParser {
             PsiBuilder.Marker m = b.mark();
             if (b.getTokenType() == VJavaTokenTypes.DOC_PREFIX) {
                 b.advanceLexer();
-            } else {
+            }
+            if (!b.eof() && b.getTokenType() == VJavaTokenTypes.JAVA_BLOCK_START) {
                 b.advanceLexer();
             }
             while (!b.eof() && b.getTokenType() != VJavaTokenTypes.JAVA_BLOCK_END) {
@@ -391,7 +425,8 @@ public final class VJavaPsiParser implements PsiParser {
             PsiBuilder.Marker m = b.mark();
             b.advanceLexer();
             while (sameLine()) {
-                if (b.getTokenType() == VJavaTokenTypes.STRING) {
+                if (b.getTokenType() == VJavaTokenTypes.STRING
+                        || b.getTokenType() == VJavaTokenTypes.STRING_PREFIX) {
                     stringLiteral();
                 } else {
                     b.advanceLexer();
@@ -406,7 +441,7 @@ public final class VJavaPsiParser implements PsiParser {
             b.advanceLexer();
             while (sameLine()) {
                 IElementType t = b.getTokenType();
-                if (t == VJavaTokenTypes.STRING) {
+                if (t == VJavaTokenTypes.STRING || t == VJavaTokenTypes.STRING_PREFIX) {
                     stringLiteral();
                 } else if (t == VJavaTokenTypes.COLON && scanLine()[0] == 1) {
                     b.advanceLexer();
@@ -423,11 +458,17 @@ public final class VJavaPsiParser implements PsiParser {
 
         private void declaration(int ind, IElementType type, String keyword) {
             PsiBuilder.Marker m = b.mark();
-            b.advanceLexer();
+            // Advance past any leading annotations / modifiers to the declaring keyword itself
+            while (sameLineOrFirst() && !keyword.equals(b.getTokenText())) {
+                b.advanceLexer();
+            }
+            if (!b.eof()) {
+                b.advanceLexer();
+            }
             boolean block = false;
             while (sameLine()) {
                 IElementType t = b.getTokenType();
-                if (t == VJavaTokenTypes.STRING) {
+                if (t == VJavaTokenTypes.STRING || t == VJavaTokenTypes.STRING_PREFIX) {
                     stringLiteral();
                 } else if (t == VJavaTokenTypes.OPERATION_SIGN && "=".equals(b.getTokenText())) {
                     b.advanceLexer();
@@ -486,7 +527,8 @@ public final class VJavaPsiParser implements PsiParser {
         private void menu(int ind) {
             PsiBuilder.Marker m = b.mark();
             b.advanceLexer();
-            if (sameLine() && b.getTokenType() == VJavaTokenTypes.STRING) {
+            if (sameLine() && (b.getTokenType() == VJavaTokenTypes.STRING
+                    || b.getTokenType() == VJavaTokenTypes.STRING_PREFIX)) {
                 stringLiteral();
             }
             if (sameLine() && b.getTokenType() == VJavaTokenTypes.COLON) {

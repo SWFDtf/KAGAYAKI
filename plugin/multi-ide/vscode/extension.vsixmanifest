@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
+  <Metadata>
+    <Identity Language="en-US" Id="vjava-language" Version="1.1.0" Publisher="swfdtf" />
+    <DisplayName>KAGAYAKI vJava Language Support</DisplayName>
+    <Description xml:space="preserve">Semantic highlighting, TextMate grammar, embedded Java 21 / GLSL, KAGAYAKI LSP 3.17 &amp; DAP Debug integration, WCAG 2.2 AA themes, and snippets for .vjava scripts.</Description>
+    <Categories>Programming Languages,Themes,Snippets,Debuggers</Categories>
+    <Tags>vjava,kagayaki,visual-novel,java,lsp</Tags>
+    <Icon>extension/icons/vjava_file.svg</Icon>
+  </Metadata>
+  <Installation>
+    <InstallationTarget Id="Microsoft.VisualStudio.Code" />
+  </Installation>
+  <Dependencies />
+  <Assets>
+    <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/README.md" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Content.Changelog" Path="extension/CHANGELOG.md" Addressable="true" />
+    <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/icons/vjava_file.svg" Addressable="true" />
+  </Assets>
+</PackageManifest>

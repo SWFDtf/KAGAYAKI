@@ -7,8 +7,9 @@ import com.intellij.navigation.ItemPresentation;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiNameIdentifierOwner;
 import com.intellij.psi.PsiReference;
-import com.intellij.psi.impl.source.resolve.reference.ReferenceProvidersRegistry;
 import com.intellij.psi.StubBasedPsiElement;
+import com.intellij.psi.TokenType;
+import com.intellij.psi.impl.source.resolve.reference.ReferenceProvidersRegistry;
 import com.intellij.psi.stubs.IStubElementType;
 import com.intellij.psi.tree.IElementType;
 import com.intellij.util.IncorrectOperationException;
@@ -30,7 +31,7 @@ import java.util.Set;
 public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStub>
         implements PsiNameIdentifierOwner, StubBasedPsiElement<VJavaNamedStub> {
 
-    private static final Set<String> MODIFIERS = Set.of("export", "pub", "sealed", "async");
+    private static final Set<String> MODIFIERS = Set.of("export", "pub", "sealed", "async", "gen");
 
     public VJavaNamedDeclaration(@NotNull ASTNode node) {
         super(node);
@@ -67,8 +68,30 @@ public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStu
 
     private @Nullable PsiElement firstNameToken() {
         PsiElement keyword = getFirstChild();
-        while (keyword != null && MODIFIERS.contains(keyword.getText())) {
-            keyword = nextToken(keyword);
+        while (keyword != null) {
+            IElementType t = keyword.getNode() == null ? null : keyword.getNode().getElementType();
+            if (t == VJavaTokenTypes.ANNOTATION) {
+                keyword = nextToken(keyword);
+                if (keyword != null && keyword.getNode().getElementType() == VJavaTokenTypes.LPAREN) {
+                    int depth = 1;
+                    keyword = nextToken(keyword);
+                    while (keyword != null && depth > 0) {
+                        IElementType inner = keyword.getNode().getElementType();
+                        if (inner == VJavaTokenTypes.LPAREN) {
+                            depth++;
+                        } else if (inner == VJavaTokenTypes.RPAREN) {
+                            depth--;
+                        }
+                        keyword = nextToken(keyword);
+                    }
+                }
+                continue;
+            }
+            if (MODIFIERS.contains(keyword.getText())) {
+                keyword = nextToken(keyword);
+                continue;
+            }
+            break;
         }
         return keyword == null ? null : nextToken(keyword);
     }
@@ -92,7 +115,7 @@ public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStu
 
     private static @Nullable PsiElement nextToken(PsiElement e) {
         PsiElement n = e.getNextSibling();
-        while (n != null && n.getNode().getElementType() == com.intellij.psi.TokenType.WHITE_SPACE) {
+        while (n != null && n.getNode().getElementType() == TokenType.WHITE_SPACE) {
             n = n.getNextSibling();
         }
         return n;
@@ -100,7 +123,8 @@ public class VJavaNamedDeclaration extends StubBasedPsiElementBase<VJavaNamedStu
 
     private static boolean isNameToken(PsiElement e) {
         IElementType t = e.getNode().getElementType();
-        return t == VJavaTokenTypes.IDENTIFIER || t == VJavaTokenTypes.KEYWORD || t == VJavaTokenTypes.PREDEFINED
+        return t == VJavaTokenTypes.IDENTIFIER || t == VJavaTokenTypes.KEYWORD
+                || t == VJavaTokenTypes.PREDEFINED || t == VJavaTokenTypes.BUILTIN_TYPE
                 || t == VJavaTokenTypes.NUMBER;
     }
 

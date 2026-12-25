@@ -1,15 +1,25 @@
-# IntelliJ-Plugin `vjava` — AGENT_CONTEXT
+# IntelliJ-Plugin `vjava` & Multi-IDE Suite — AGENT_CONTEXT
 
-Eigenes Gradle-Projekt (nicht Teil des Projekt-Gates). Übersetzt `FileTokenIndex` (LSP), die CST-Klassen und
-`VJavaFormatter`/`FormatterConfig` der Engine unverändert mit (`engineSources` in `build.gradle.kts`).
+Eigenes Gradle-Projekt (nicht Teil des Projekt-Gates). Übersetzt `FileTokenIndex` (LSP), die CST-Klassen,
+die String-/Doc-Parser (`DialogueMarkupParser`, `DialogueBeatTokenizer`, `CodexLinkTokenizer`,
+`DocCommentParser`, `ModalLexer`) und `VJavaFormatter`/`FormatterConfig` der Engine unverändert mit
+(`engineSources` in `build.gradle.kts`).
 
 Tests offline (vorher im Hauptprojekt `./gradlew compileJava processResources installDist`):
 `./gradlew --offline test -Pvjava.localTestFramework -Pvjava.localJunit4=<junit-4.13.2.jar>:<hamcrest-core-1.3.jar>:<opentest4j.jar>`
 
+Multi-IDE-Pakete bauen (`build/distributions/`):
+`./gradlew buildPlugin packageMultiIde`
+
 | Ziel | Typen |
 | :--- | :--- |
+| Basis / Lexer / Highlighting | `VJavaLanguage`, `VJavaFileType`, `VJavaIcons`, `VJavaTokenType`, `VJavaTokenTypes`, `VJavaLexer`, `VJavaParserDefinition`, `VJavaPsiFile`, `VJavaSyntaxHighlighter`, `VJavaSyntaxHighlighterFactory`, `VJavaColorSettingsPage`, `colorSchemes/VJavaDefault.xml`, `colorSchemes/VJavaDarcula.xml` |
+| Semantik & Rich-Text | `VJavaSemanticAnnotator`, `VJavaStringAnnotator` (nutzt `DialogueMarkupParser`, `DialogueBeatTokenizer`, `CodexLinkTokenizer`, `ModalLexer`) |
+| Java-21-Injection | `VJavaJavaBlockElement`, `VJavaJavaBlockManipulator`, `VJavaJavaInjector` |
+| Editor-Komfort | `VJavaCommenter`, `VJavaPairedBraceMatcher`, `VJavaFoldingBuilder`, `VJavaColorProvider` |
+| Multi-IDE (`multi-ide/`) | `shared/vjava.tmLanguage.json`, `vscode/` (LSP/DAP-Bridge, WCAG-Themes, Snippets, `.vsix`), `tree-sitter/` (`grammar.js` + Queries), `neovim/`, `textmate/` (`.tmbundle`) |
 | `#5281` Referenzen, Find Usages | `VJavaPluginSymbols` (`de.swfdtf.lsp`), `VJavaReferenceContributor`, `VJavaReference`, `VJavaFindUsagesProvider`, `VJavaImageReferencesSearch`, `VJavaFiles` |
-| `#5282` Go to Symbol | `VJavaGotoSymbolContributor`, `VJavaDeclarationIndex`, Deklarationstypen `def`/`record`/`enum`/`trait`/`type` |
+| `#5282` Go to Symbol | `VJavaGotoSymbolContributor`, `VJavaDeclarationIndex`, Deklarationstypen `def`/`record`/`enum`/`trait`/`type`/`object3d`/`room3d`/`macro`/`theme`/`music_graph`/`input_set` |
 | `#5283` Inspektionen | `VJavaUnusedVariableInspection`, `VJavaUnreachableLabelInspection`, `VJavaDeprecatedUsageInspection`, `VJavaRemoveDeclarationFix`, `VJavaUsages`, `VJavaProjectRoot` |
 | `#5284` Reformat Code | `VJavaFormattingModelBuilder`, `VJavaFormatPostProcessor`, `VJavaCodeStyleSettings(Provider)` |
 | `#5285` Struktur | `VJavaStructureViewFactory`, `VJavaBreadcrumbsProvider` |

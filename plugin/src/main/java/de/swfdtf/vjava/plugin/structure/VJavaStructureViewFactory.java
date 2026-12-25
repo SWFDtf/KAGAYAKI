@@ -72,7 +72,9 @@ public final class VJavaStructureViewFactory implements PsiStructureViewFactory 
     /** @return the kind shown in the structure view, or {@code null} if the declaration is not listed */
     public static @Nullable String listedKind(@NotNull VJavaNamedDeclaration declaration) {
         return switch (declaration.getKind()) {
-            case "label", "screen" -> declaration.getKind();
+            case "label", "screen", "transform", "layeredimage", "object3d", "room3d",
+                    "macro", "theme", "record", "enum", "trait", "type",
+                    "music_graph", "input_set", "behavior" -> declaration.getKind();
             case "def" -> "function";
             case "define" -> declaration.getText().matches("(?s)define\\s+[\\w.]+\\s*=\\s*Character\\b.*")
                     ? "character" : null;

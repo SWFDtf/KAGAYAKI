@@ -1,0 +1,150 @@
+{
+  "name": "vjava-language",
+  "displayName": "KAGAYAKI vJava Language Support",
+  "description": "Vollständige Sprachunterstützung für vJava (.vjava) der KAGAYAKI Visual-Novel- & 3D-Hybrid-Engine: inkrementelles LSP-Syntax-Highlighting (Semantic Tokens), Java-21-/GLSL-Einbettung, Diagnose, Hover, Go-to-Definition, Formatierung (vjfmt) & XDebugger/DAP.",
+  "version": "1.1.0",
+  "publisher": "swfdtf",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/swfdtf/KAGAYAKI"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Themes",
+    "Snippets",
+    "Debuggers"
+  ],
+  "icon": "icons/vjava_file.svg",
+  "activationEvents": [
+    "onLanguage:vjava",
+    "onDebug:vjava"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "vjava",
+        "aliases": ["vJava", "vjava", "KAGAYAKI vJava"],
+        "extensions": [".vjava"],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/vjava_file.svg",
+          "dark": "./icons/vjava_file.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "vjava",
+        "scopeName": "source.vjava",
+        "path": "./syntaxes/vjava.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.java.vjava": "java",
+          "meta.embedded.glsl.vjava": "glsl"
+        },
+        "tokenTypes": {
+          "comment": "comment",
+          "string": "string",
+          "meta.embedded.block.java.vjava": "other"
+        }
+      }
+    ],
+    "themes": [
+      {
+        "label": "KAGAYAKI Dark Slate",
+        "uiTheme": "vs-dark",
+        "path": "./themes/kagayaki-dark.json"
+      },
+      {
+        "label": "KAGAYAKI Light",
+        "uiTheme": "vs",
+        "path": "./themes/kagayaki-light.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      { "id": "label", "description": "vJava story label", "superType": "function" },
+      { "id": "character", "description": "vJava character speaker", "superType": "variable" },
+      { "id": "asset", "description": "vJava image or 3D asset tag", "superType": "enumMember" }
+    ],
+    "semanticTokenModifiers": [
+      { "id": "mutable", "description": "Mutable variable declared with var or default" },
+      { "id": "deprecated", "description": "Symbol marked with @deprecated" }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "vjava",
+        "scopes": {
+          "label": ["entity.name.function.label.vjava"],
+          "character": ["variable.other.character.vjava"],
+          "asset": ["entity.name.tag.asset.vjava"],
+          "variable.mutable": ["variable.other.readwrite.vjava"],
+          "*.deprecated": ["storage.type.annotation.deprecated.vjava"]
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "vjava",
+        "path": "./snippets/vjava.code-snippets"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "vjava",
+        "label": "KAGAYAKI vJava Debug",
+        "languages": ["vjava"],
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Pfad zum Projektordner oder zur Einstiegs-.vjava-Datei",
+                "default": "${workspaceFolder}/main.vjava"
+              },
+              "startLabel": {
+                "type": "string",
+                "description": "Optionales Start-Label (z. B. start)",
+                "default": "start"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "vjava.restartLanguageServer",
+        "title": "vJava: Language Server neu starten"
+      },
+      {
+        "command": "vjava.serverStatus",
+        "title": "vJava: Server-Status anzeigen"
+      }
+    ],
+    "configuration": {
+      "title": "KAGAYAKI vJava",
+      "properties": {
+        "vjava.lsp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Aktiviert den KAGAYAKI Language Server (de.swfdtf.lsp.VJavaLanguageServer) für semantische Tokens, Diagnosen und Vervollständigung."
+        },
+        "vjava.javaPath": {
+          "type": "string",
+          "default": "java",
+          "description": "Pfad zur Java-21-Executable für LSP- und DAP-Server."
+        },
+        "vjava.engineClasspath": {
+          "type": "string",
+          "default": "",
+          "description": "Optionaler Klassenpfad zu den KAGAYAKI-Engine-Klassen/JARs (automatische Erkennung in Workspace-Worktrees)."
+        }
+      }
+    }
+  }
+}

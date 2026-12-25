@@ -13,6 +13,7 @@ import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.tree.IFileElementType;
 import com.intellij.psi.tree.TokenSet;
 import de.swfdtf.vjava.plugin.parser.VJavaPsiParser;
+import de.swfdtf.vjava.plugin.psi.VJavaJavaBlockElement;
 import de.swfdtf.vjava.plugin.psi.VJavaPsiElement;
 import de.swfdtf.vjava.plugin.stubs.VJavaNamedStubType;
 import org.jetbrains.annotations.NotNull;
@@ -26,7 +27,7 @@ public class VJavaParserDefinition implements ParserDefinition {
     public static final IFileElementType FILE = new VJavaFileElementType();
 
     public static final TokenSet WHITESPACE = TokenSet.create(TokenType.WHITE_SPACE);
-    public static final TokenSet COMMENTS   = TokenSet.create(VJavaTokenTypes.LINE_COMMENT);
+    public static final TokenSet COMMENTS   = TokenSet.create(VJavaTokenTypes.LINE_COMMENT, VJavaTokenTypes.DOC_COMMENT);
     public static final TokenSet STRINGS    = TokenSet.create(VJavaTokenTypes.STRING);
 
     @Override
@@ -64,6 +65,9 @@ public class VJavaParserDefinition implements ParserDefinition {
         IElementType type = node.getElementType();
         if (type instanceof VJavaNamedStubType stubType) {
             return stubType.createPsi(node);
+        }
+        if (type == VJavaElementTypes.JAVA_BLOCK) {
+            return new VJavaJavaBlockElement(node);
         }
         return new VJavaPsiElement(node);
     }

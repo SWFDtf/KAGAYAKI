@@ -1,0 +1,39 @@
+{
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    ["(", ")"],
+    ["[", "]"],
+    ["{", "}"],
+    ["@->{", "}<<"]
+  ],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")" },
+    { "open": "[", "close": "]" },
+    { "open": "{", "close": "}" },
+    { "open": "@->{", "close": "}<<" },
+    { "open": "\"", "close": "\"", "notIn": ["string"] },
+    { "open": "'", "close": "'", "notIn": ["string"] },
+    { "open": "\"\"\"", "close": "\"\"\"", "notIn": ["string"] }
+  ],
+  "surroundingPairs": [
+    ["(", ")"],
+    ["[", "]"],
+    ["{", "}"],
+    ["\"", "\""],
+    ["'", "'"]
+  ],
+  "folding": {
+    "offSide": true,
+    "markers": {
+      "start": "@->\\{",
+      "end": "\\}<<"
+    }
+  },
+  "wordPattern": "[\\p{L}_][\\p{L}\\p{N}_]*",
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(?:label|screen|transform|layeredimage|translate|menu|if|elif|else|while|match|case|default|repeat|random|parallel|config|startup|theme|macro|object3d|room3d|music_graph|dsp_bus|dsp_node|audio_zone|input_set|combo|trigger_profile|def|fn|gen|async|record|struct|enum|trait|impl|extend|defmacro|quote|task_scope|select|vbox|hbox|grid|fixed|frame|window|viewport|vpgrid|flexbox|cssgrid|tabpanel|tab|transition|@media|@container)\\b.*:\\s*((#|//).*)?$",
+    "decreaseIndentPattern": "^\\s*(?:elif\\b|else:|case\\b|default:|return\\b|pass\\b)"
+  }
+}

@@ -1,7 +1,7 @@
 package de.swfdtf.vjava.plugin.lang;
 
-import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.TokenType;
+import com.intellij.psi.tree.IElementType;
 
 /**
  * All token types produced by {@link VJavaLexer}.
@@ -18,15 +18,19 @@ public interface VJavaTokenTypes {
     IElementType BAD_CHARACTER = TokenType.BAD_CHARACTER;
 
     // ------------------------------------------------------------------ //
-    //  Comments                                                            //
+    //  Comments & Documentation                                            //
     // ------------------------------------------------------------------ //
     /** Lines starting with # or // */
     IElementType LINE_COMMENT  = new VJavaTokenType("LINE_COMMENT");
+    /** Doc-comment lines starting with /// */
+    IElementType DOC_COMMENT   = new VJavaTokenType("DOC_COMMENT");
 
     // ------------------------------------------------------------------ //
     //  String Literals                                                     //
     // ------------------------------------------------------------------ //
     IElementType STRING        = new VJavaTokenType("STRING");
+    /** Raw / quasi-quoted string prefixes: r, path, regex, color */
+    IElementType STRING_PREFIX = new VJavaTokenType("STRING_PREFIX");
 
     // ------------------------------------------------------------------ //
     //  Numeric Literals                                                    //
@@ -37,6 +41,16 @@ public interface VJavaTokenTypes {
     //  Keywords & built-in boolean/null literals                          //
     // ------------------------------------------------------------------ //
     IElementType KEYWORD       = new VJavaTokenType("KEYWORD");
+
+    // ------------------------------------------------------------------ //
+    //  Built-in types (Int, Float, Bool, List, Result, Option, ...)       //
+    // ------------------------------------------------------------------ //
+    IElementType BUILTIN_TYPE  = new VJavaTokenType("BUILTIN_TYPE");
+
+    // ------------------------------------------------------------------ //
+    //  Annotations (@pure, @derive, @Rigidbody, @media, @figure, ...)     //
+    // ------------------------------------------------------------------ //
+    IElementType ANNOTATION    = new VJavaTokenType("ANNOTATION");
 
     // ------------------------------------------------------------------ //
     //  Predefined symbols: transitions, warpers, positions,               //
@@ -57,8 +71,8 @@ public interface VJavaTokenTypes {
     // ------------------------------------------------------------------ //
     //  Java-block delimiters  @->{  and  }<<                              //
     // ------------------------------------------------------------------ //
-    IElementType JAVA_BLOCK_START  = new VJavaTokenType("JAVA_BLOCK_START");
-    IElementType JAVA_BLOCK_END    = new VJavaTokenType("JAVA_BLOCK_END");
+    IElementType JAVA_BLOCK_START   = new VJavaTokenType("JAVA_BLOCK_START");
+    IElementType JAVA_BLOCK_END     = new VJavaTokenType("JAVA_BLOCK_END");
     IElementType JAVA_BLOCK_CONTENT = new VJavaTokenType("JAVA_BLOCK_CONTENT");
 
     // ------------------------------------------------------------------ //
@@ -67,7 +81,7 @@ public interface VJavaTokenTypes {
     IElementType DOC_PREFIX    = new VJavaTokenType("DOC_PREFIX");
 
     // ------------------------------------------------------------------ //
-    //  Arrow  ->  (menu options)                                           //
+    //  Arrows ->, =>, |>                                                   //
     // ------------------------------------------------------------------ //
     IElementType ARROW         = new VJavaTokenType("ARROW");
 
@@ -82,20 +96,19 @@ public interface VJavaTokenTypes {
     IElementType IDENTIFIER    = new VJavaTokenType("IDENTIFIER");
 
     // ------------------------------------------------------------------ //
-    //  Parentheses, brackets                                              //
+    //  Parentheses, brackets, braces                                       //
     // ------------------------------------------------------------------ //
     IElementType LPAREN        = new VJavaTokenType("LPAREN");
     IElementType RPAREN        = new VJavaTokenType("RPAREN");
     IElementType LBRACKET      = new VJavaTokenType("LBRACKET");
     IElementType RBRACKET      = new VJavaTokenType("RBRACKET");
+    IElementType LBRACE        = new VJavaTokenType("LBRACE");
+    IElementType RBRACE        = new VJavaTokenType("RBRACE");
 
     // ------------------------------------------------------------------ //
-    //  Comma                                                               //
+    //  Comma, Dot, Semicolon                                               //
     // ------------------------------------------------------------------ //
     IElementType COMMA         = new VJavaTokenType("COMMA");
-
-    // ------------------------------------------------------------------ //
-    //  Dot                                                                 //
-    // ------------------------------------------------------------------ //
     IElementType DOT           = new VJavaTokenType("DOT");
+    IElementType SEMICOLON     = new VJavaTokenType("SEMICOLON");
 }
