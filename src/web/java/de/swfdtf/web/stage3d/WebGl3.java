@@ -5,7 +5,7 @@ import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.typedarrays.Float32Array;
 import org.teavm.jso.typedarrays.Int32Array;
-import org.teavm.jso.typedarrays.Uint8Array;
+import org.teavm.jso.typedarrays.Int8Array;
 
 /**
  * {@link Gl3} auf WebGL 2. Die Zahlen der Schnittstelle sind Plaetze in einer Objekttabelle im Kontext; den
@@ -133,13 +133,7 @@ final class WebGl3 implements Gl3 {
     @Override
     public int createTexture(int width, int height, TextureFormat format, byte[] pixels, boolean repeat,
                              boolean smooth) {
-        Uint8Array data = null;
-        if (pixels != null) {
-            data = new Uint8Array(pixels.length);
-            for (int i = 0; i < pixels.length; i++) {
-                data.set(i, (short) (pixels[i] & 0xFF));
-            }
-        }
+        Int8Array data = pixels == null ? null : Int8Array.copyFromJavaArray(pixels);
         return texture(context, width, height, format.ordinal(), data, repeat, smooth);
     }
 
@@ -352,7 +346,8 @@ final class WebGl3 implements Gl3 {
             const internal = [gl.RGBA8, gl.RGBA16F, gl.DEPTH_COMPONENT24][format];
             const layout = format === 2 ? gl.DEPTH_COMPONENT : gl.RGBA;
             const type = [gl.UNSIGNED_BYTE, gl.HALF_FLOAT, gl.UNSIGNED_INT][format];
-            gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, layout, type, pixels);
+            const bytes = pixels === null ? null : new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.length);
+            gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, layout, type, bytes);
             const mipmaps = smooth && pixels !== null;
             const filter = smooth ? gl.LINEAR : gl.NEAREST;
             const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
@@ -362,7 +357,7 @@ final class WebGl3 implements Gl3 {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
             if (mipmaps) { gl.generateMipmap(gl.TEXTURE_2D); }
             return c.add(texture);""")
-    private static native int texture(JSObject c, int width, int height, int format, Uint8Array pixels,
+    private static native int texture(JSObject c, int width, int height, int format, Int8Array pixels,
                                       boolean repeat, boolean smooth);
 
     @JSBody(params = {"c", "unit", "texture"}, script = """

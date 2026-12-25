@@ -1,5 +1,7 @@
 package de.swfdtf.web;
 
+import de.swfdtf.core.EngineAPI;
+import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.RenderBlendMode;
 import de.swfdtf.core.RenderCommandBuffer;
 import de.swfdtf.core.ResourceProvider;
@@ -12,6 +14,7 @@ import de.swfdtf.platform.LowMemoryResponder;
 import de.swfdtf.platform.SceneFrameRatePolicy;
 import de.swfdtf.web.audio.WebAudioMixer;
 import de.swfdtf.web.render.CanvasSurface;
+import de.swfdtf.web.stage3d.WebStage3D;
 import de.swfdtf.web.storage.BrowserGameMessages;
 import de.swfdtf.web.storage.BrowserIndexedDbBackend;
 import org.teavm.interop.Async;
@@ -48,6 +51,8 @@ public final class DemoVnMain {
     private static final String SLOT = "quick";
 
     private static ScriptRuntime runtime;
+    private static WebRollback history;
+    private static WebStage3D stage3d;
     private static String shown = "";
     private static CanvasSurface stage;
     private static String background;
@@ -74,23 +79,40 @@ public final class DemoVnMain {
      * @param args unbenutzt
      */
     public static void main(String[] args) {
-        runtime = new ScriptRuntime(ProjectScanner.scan(Path.of("/game"), loadScripts()));
+        EngineAPI engine = new EngineAPI(EngineConfig.defaults());
+        history = new WebRollback(ProjectScanner.scan(Path.of("/game"), loadScripts()), engine);
+        runtime = history.runtime();
         connectStage();
         connectAudio();
         buildToolbar();
         connectHost();
+        stage3d = WebStage3D.connect(runtime, engine, DemoVnMain::step);
         runtime.start();
         render();
         Window.setInterval(() -> {
-            if (suspended || PageVisibility.hidden() || paused()) {
-                return;
+            if (stage3d == null || !stage3d.driving()) {
+                step(TICK_MILLIS / 1000.0);
             }
-            transition = Math.max(0, transition - TICK_MILLIS / 1000.0);
-            requestFrameRate();
-            runtime.update(TICK_MILLIS / 1000.0);
-            autoForward(TICK_MILLIS / 1000.0);
-            render();
         }, TICK_MILLIS);
+    }
+
+    // Vom Zeitgeber, bei stehender 3D-Bühne von deren Bildschleife.
+    private static void step(double seconds) {
+        if (suspended || PageVisibility.hidden() || paused()) {
+            return;
+        }
+        transition = Math.max(0, transition - seconds);
+        requestFrameRate();
+        runtime.update(seconds);
+        autoForward(seconds);
+        render();
+    }
+
+    private static void rollback() {
+        if (history.back()) {
+            shown = "";
+            render();
+        }
     }
 
     // App-Hülle (#5441, #5474, #5477, #5478); im normalen Browser bleiben die Rückrufe ungenutzt.
@@ -133,7 +155,8 @@ public final class DemoVnMain {
     }
 
     private static void requestFrameRate() {
-        SceneFrameRatePolicy.Scene scene = transition > 0 ? SceneFrameRatePolicy.Scene.ANIMATION
+        boolean moving = transition > 0 || stage3d != null && stage3d.driving();
+        SceneFrameRatePolicy.Scene scene = moving ? SceneFrameRatePolicy.Scene.ANIMATION
                 : SceneFrameRatePolicy.Scene.DIALOGUE;
         if (supportedHz != null) {
             ANDROID_RATE.request(SceneFrameRatePolicy.androidRateHz(scene, supportedHz));
@@ -179,12 +202,17 @@ public final class DemoVnMain {
         HTMLDocument document = Window.current().getDocument();
         HTMLElement bar = document.createElement("nav");
         bar.setAttribute("aria-label", "Spielmenü");
-        bar.setAttribute("style", "position:fixed;display:flex;gap:8px;"
+        bar.setAttribute("style", "position:fixed;display:flex;gap:8px;flex-wrap:wrap;"
+                + "justify-content:flex-end;max-width:calc(100% - 24px);"
                 + "top:max(12px,env(safe-area-inset-top),var(--kg-top,0px));"
                 + "right:max(12px,env(safe-area-inset-right),var(--kg-right,0px))");
         document.getBody().appendChild(bar);
         text(document, bar, "button", "Speichern").addEventListener("click", event -> save());
         text(document, bar, "button", "Laden").addEventListener("click", event -> load());
+        HTMLElement undo = text(document, bar, "button", "↶");
+        undo.setAttribute("aria-label", "Schritt zurück");
+        undo.addEventListener("click", event -> rollback());
+        onPageUp(DemoVnMain::rollback);
         if (HostBridge.has("exportSaves")) {
             text(document, bar, "button", "Exportieren")
                     .addEventListener("click", event -> HostBridge.exportSaves());
@@ -241,6 +269,7 @@ public final class DemoVnMain {
                     return;
                 }
                 WebSaveCodec.decode(new String(data, StandardCharsets.UTF_8), runtime);
+                history.forget();
                 shown = "";
                 render();
                 Window.current().getDocument().getBody().setAttribute("data-loaded", "true");
@@ -339,7 +368,7 @@ public final class DemoVnMain {
         if (tagged == null) {
             return "";
         }
-        return tagged.replace("{{", "\u0001").replaceAll("\\{[^{}]*\\}", "").replace('\u0001', '{').replace("}}", "}");
+        return WebStage3D.hints(tagged).replace("{{", "\u0001").replaceAll("\\{[^{}]*\\}", "").replace('\u0001', '{').replace("}}", "}");
     }
 
     private static HTMLElement text(HTMLDocument document, HTMLElement parent, String tag, String content) {
@@ -403,6 +432,15 @@ public final class DemoVnMain {
     // Für die Abnahme von #5580: Zustand und Ausgang des Mixers.
     @JSBody(params = {"context", "node"}, script = "window.kagayakiAudio = { context: context, node: node };")
     private static native void expose(JSObject context, JSObject node);
+
+    @JSFunctor
+    private interface Press extends JSObject {
+        void pressed();
+    }
+
+    @JSBody(params = "press", script = """
+            document.addEventListener('keydown', e => { if (e.code === 'PageUp') { e.preventDefault(); press(); } });""")
+    private static native void onPageUp(Press press);
 
     // Verlauf oder Menü offen (input.js): Skriptzeit und Auto-Modus stehen.
     @JSBody(script = "return document.body.dataset.paused === 'true';")

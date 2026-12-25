@@ -13,6 +13,10 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage` und `site` haben eig
 | `DemoVnPlatformBrowserTest` | Test | `#5580` und Speicherstand in der demo-vn. |
 | `render.WebGlParityBrowserTest` / `CanvasSurfaceBrowserTest` / `CanvasTestPage` | Test | Abnahme `#5436` / `#5464`. |
 | `DemoVnInputBrowserTest` | Test | Gamepad, Touch und Zurück-Taste (`input.js`) in drei Engines. |
+| `WebRollback` | `final class` | Laufzeit mit Rollback (`↶`, Bild auf) ohne Serialisierung. |
+| `WebStage3DSave` | `final class` | 3D-Bühne im Spielstand (Zeilen `3d…`). |
+| `stage3d.*` | | 3D-Bühne im Browser, eigene `AGENT_CONTEXT.md`. |
+| `build.JomlWebPlugin` | `final class` | TeaVM-SPI: JOML ohne `sun.misc.Unsafe`, Reflexion und `DecimalFormat`. |
 | `WebBlockRegistry` | `final class` | Register der zur Build-Zeit übersetzten `@->{ … }<<`-Blöcke. |
 | `DemoVnBrowserTest` | Test | Abnahme: bis zum ersten Auswahlmenü in Chromium, Firefox und WebKit. |
 | `build.WebBuild` | `final class` | `webBuild`: Java-Blöcke übersetzen, Startklasse erzeugen, TeaVM-Build, Skripte ablegen. |
@@ -29,6 +33,6 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage` und `site` haben eig
 RB/LB Speichern/Laden, Start Menü) und Touch (Tippen weiter, Wisch hoch Verlauf, lang drücken Menü).
 `window.kagayakiBack()` für die Android-Zurück-Taste: `true` = Overlay geschlossen, `false` = App darf beenden.
 
-Grenzen: keine Bilder und Sprites auf der Bühne der demo-vn (nur Farbverlauf je Szene); Gson-`fromJson` der Engine-Klassen läuft im Browser
+Grenzen: keine Sprechblasen über 3D-Objekten; keine Bilder und Sprites auf der Bühne der demo-vn (nur Farbverlauf je Szene); Gson-`fromJson` der Engine-Klassen läuft im Browser
 nicht (dafür `keep.JsonBinder`). Ändert sich eine ersetzte Kernklasse, muss die Ersatzklasse folgen
 (`webBuild` meldet fehlende Methoden).

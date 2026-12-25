@@ -136,6 +136,8 @@ Die Android- und iOS-Hüllen bauen ohne Manifest und Service Worker (eigene Modi
 - **Gamepad** (Standardbelegung): A = Weiter/Bestätigen, B = Zurück bzw. Overlay schließen, X = Auto,
   Y = Verlauf, LB = Laden, RB = Speichern, Start oder Select = Menü, Steuerkreuz bzw. linker Stick = Auswahl.
 - **Touch:** Tippen = Weiter bzw. Auswahl, Wischen nach oben = Verlauf, langes Drücken = Menü.
+- **Schritt zurück:** Knopf `↶` oder `Bild auf` (Rollback, bis 200 Schritte; nicht hinter `block_rollback`).
+- **3D:** Steht eine Bühne, gehören Stick, Steuerkreuz und Finger ihr, siehe [3D im Browser](3D.md#im-browser).
 - **Bildschirm:** Knöpfe sind mindestens 44 px hoch; Hoch- und Querformat bleiben ohne abgeschnittenen Inhalt
   (Sicherheitsbereiche per `env(safe-area-inset-*)`).
 

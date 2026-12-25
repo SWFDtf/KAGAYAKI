@@ -2814,11 +2814,24 @@ public final class VJavaParser {
 
     private String parse3DHeader(Token token, String keyword) {
         String name = stripRequiredColon(stripKeyword(token.text(), keyword, token), token);
-        if (!name.matches("[\\p{L}_][\\p{L}\\p{N}_]*")) {
+        if (!isObjectName(name)) {
             throw error(token, "Expected '" + keyword + " <name>:'");
         }
         expectIndent(token);
         return name;
+    }
+
+    // Ohne regulaeren Ausdruck: \p{L} kennt die Web-Laufzeit (TeaVM) nicht.
+    private static boolean isObjectName(String name) {
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            boolean number = i > 0 && (Character.isDigit(c) || Character.getType(c) == Character.LETTER_NUMBER
+                    || Character.getType(c) == Character.OTHER_NUMBER);
+            if (c != '_' && !Character.isLetter(c) && !number) {
+                return false;
+            }
+        }
+        return !name.isEmpty();
     }
 
     private VJavaAst.Object3DDecl parseObject3DDecl(Token token) {

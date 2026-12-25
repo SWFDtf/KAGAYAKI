@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * Zeilenformat für Browser-Spielstände. Der Desktop-Weg ({@code SaveValueCodec}) braucht Reflexion, die TeaVM nicht
  * bietet; gesichert werden Skriptposition, Aufrufstapel, Hintergrund und Variablen der Typen {@code String},
- * {@code Boolean}, {@code Integer}, {@code Long} und {@code Double}.
+ * {@code Boolean}, {@code Integer}, {@code Long} und {@code Double} sowie die 3D-Buehne ({@link WebStage3DSave}).
  */
 final class WebSaveCodec {
 
@@ -37,6 +37,7 @@ final class WebSaveCodec {
                 line(out, "var", key, value.getClass().getSimpleName(), value.toString());
             }
         });
+        WebStage3DSave.encode(out, position.stage3d());
         return out.toString();
     }
 
@@ -48,6 +49,7 @@ final class WebSaveCodec {
         SceneController.StageSnapshot stage = null;
         List<SaveSlotData.SavedStackFrame> calls = new ArrayList<>();
         List<String> lines = new ArrayList<>();
+        WebStage3DSave stage3d = new WebStage3DSave();
         for (String row : data.split("\n")) {
             String[] field = row.split("\t", -1);
             for (int i = 1; i < field.length; i++) {
@@ -66,11 +68,15 @@ final class WebSaveCodec {
                         Boolean.parseBoolean(field[3])));
                 case "nvl" -> lines.add(field[1]);
                 case "var" -> runtime.getStateStore().set(field[1], value(field[2], field[3]));
-                default -> throw new IllegalArgumentException("Unbekannte Zeile: " + field[0]);
+                default -> {
+                    if (!stage3d.read(field)) {
+                        throw new IllegalArgumentException("Unbekannte Zeile: " + field[0]);
+                    }
+                }
             }
         }
         runtime.restoreSavedPosition(new SaveSlotData.SavedScriptPosition(label, index, calls, status, null, null,
-                null, nvl, lines, null, stage));
+                null, nvl, lines, null, stage, stage3d.snapshot()));
     }
 
     private static Object value(String type, String text) {
@@ -83,7 +89,7 @@ final class WebSaveCodec {
         };
     }
 
-    private static void line(StringBuilder out, String kind, String... fields) {
+    static void line(StringBuilder out, String kind, String... fields) {
         out.append(kind);
         for (String field : fields) {
             out.append('\t').append(field == null ? ""

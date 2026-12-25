@@ -9,6 +9,7 @@ import de.swfdtf.tools.WasmSizeProfiler;
 import de.swfdtf.tools.WebManifestGenerator;
 import de.swfdtf.web.harness.WebPages;
 import de.swfdtf.web.keep.KeepReflectionPolicy;
+import de.swfdtf.web.stage3d.Stage3DWebFiles;
 
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -81,6 +82,7 @@ public final class WebBuild {
             WebPages.writeIndex(out, "demo-vn", "Schneewittchen");
         }
         publishInput(out);
+        Stage3DWebFiles.publish(Path.of(args[1]), out);
         if (mode.equals("web")) {
             publishWebApp(Path.of(args[1]), out);
         }

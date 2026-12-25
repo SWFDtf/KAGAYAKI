@@ -36,6 +36,11 @@
   const status = () => body.dataset.status;
   const toolbar = (name) => Array.from(document.querySelectorAll('nav button')).find((b) => b.textContent === name);
   const click = (name) => { const b = toolbar(name); if (b) { b.click(); } };
+  // 3D-Bühne (stage3d.js, body[data-stage]): Stick und Steuerkreuz gehören ihr, außer im Menümodus, in Overlays
+  // und bei Auswahl oder Eingabe.
+  const stage = () => body.dataset.stage;
+  const steers = () => !stage() || overlay || stage() === 'menu' || status() === 'WAITING_MENU'
+    || status() === 'WAITING_INPUT';
 
   function advance() {
     if (!overlay && status() === 'WAITING_DIALOGUE') {
@@ -97,6 +102,7 @@
   }
 
   window.kagayakiBack = close;
+  window.kagayakiMenu = menu;
 
   function record() {
     if (status() === 'WAITING_DIALOGUE') {
@@ -113,6 +119,13 @@
     body.classList.toggle('kg-scroll', tall);
   }
   window.addEventListener('resize', fit);
+  new MutationObserver(() => {
+    if (stage() === 'menu') {
+      focusFirst();
+    } else if (stage() === 'walk' && document.activeElement) {
+      document.activeElement.blur();
+    }
+  }).observe(body, { attributeFilter: ['data-stage'] });
   new MutationObserver(record).observe(app, { childList: true });
   new MutationObserver(() => { log.length = 0; record(); })
     .observe(body, { attributeFilter: ['data-loaded'] });
@@ -125,12 +138,13 @@
   }
 
   function focusFirst() {
-    if (body.dataset.input !== 'pad') { return; }
+    if (body.dataset.input !== 'pad' || !steers()) { return; }
     const first = focusables()[0];
     if (first) { first.focus(); }
   }
 
   function move(step) {
+    if (!steers()) { return; }
     const list = focusables();
     if (!list.length) { return; }
     const at = list.indexOf(document.activeElement);
@@ -145,7 +159,7 @@
 
   function confirm() {
     const active = document.activeElement;
-    if (focusables().includes(active) && active.tagName === 'BUTTON') {
+    if (steers() && focusables().includes(active) && active.tagName === 'BUTTON') {
       active.click();
     } else if (!overlay && status() === 'WAITING_INPUT') {
       const next = app.querySelector('button');
@@ -158,11 +172,12 @@
   const actions = {
     0: confirm,
     1: () => { if (!close() && document.activeElement) { document.activeElement.blur(); } },
-    2: () => { if (!overlay) { click('Auto'); } },
+    2: () => { if (stage()) { confirm(); } else if (!overlay) { click('Auto'); } },
     3: () => { if (overlay && overlay.dataset.overlay === 'history') { close(); } else { history(); } },
     4: () => { if (!overlay) { click('Laden'); } },
     5: () => { if (!overlay) { click('Speichern'); } },
     9: () => { if (overlay) { close(); } else { menu(); } },
+    10: () => {}, // L3 wertet stage3d.js aus; hier nur, damit die Eingabeart auf Gamepad wechselt.
     12: () => vertical(-1),
     13: () => vertical(1),
     14: () => move(-1),
@@ -180,7 +195,8 @@
       names = ['B', 'A', 'Y', 'X', 'L', 'R', '+'];
     }
     const [a, b, x, y, l, r, start] = names;
-    return `[${a}] Weiter  [${b}] Zurück  [${y}] Verlauf  [${x}] Auto  [${r}] Speichern  [${l}] Laden  [${start}] Menü`;
+    const second = stage() ? `[${x}] Aktion  [L3] Menümodus` : `[${x}] Auto`;
+    return `[${a}] Weiter  [${b}] Zurück  [${y}] Verlauf  ${second}  [${r}] Speichern  [${l}] Laden  [${start}] Menü`;
   }
 
   function input(kind) {
@@ -228,7 +244,8 @@
     if (event.pointerType === 'mouse') { input('keyboard'); return; }
     input('touch');
     cancel();
-    if (event.isPrimary === false || overlay || event.target.closest('button, input, nav, .kg-overlay')) { return; }
+    // Beim Laufen gehören die Finger der Bühne (Stick, Wischen, Antippen); das Menü hat dort einen Knopf.
+    if (stage() === 'walk' || event.isPrimary === false || overlay || event.target.closest('button, input, nav, .kg-overlay')) { return; }
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
     touch.timer = setTimeout(() => { touch.done = true; menu(); }, 500);
   });

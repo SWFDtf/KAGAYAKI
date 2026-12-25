@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Liest Modelldreiecke fuer Kollision und Anklicken, ohne Grafikschnittstelle. Die Plattform registriert ihn als
@@ -26,7 +27,8 @@ import java.util.Locale;
  */
 public final class Stage3DMeshLoader implements Stage3DMeshes {
 
-    private final EngineAPI api;
+    private final GltfImporter.Resolver source;
+    private final Consumer<String> warnings;
 
     /**
      * Lader fuer das Projekt der Engine (Ordner oder Archiv).
@@ -34,10 +36,21 @@ public final class Stage3DMeshLoader implements Stage3DMeshes {
      * @param api Engine
      */
     public Stage3DMeshLoader(EngineAPI api) {
-        this.api = api;
+        this(path -> projectBytes(api, path), api::logWarn);
     }
 
-    private byte[] bytes(String path) throws IOException {
+    /**
+     * Lader mit eigener Dateiquelle (Web).
+     *
+     * @param source   Inhalt eines Asset-Pfads
+     * @param warnings Empfaenger fuer Meldungen
+     */
+    public Stage3DMeshLoader(GltfImporter.Resolver source, Consumer<String> warnings) {
+        this.source = source;
+        this.warnings = warnings;
+    }
+
+    private static byte[] projectBytes(EngineAPI api, String path) throws IOException {
         Path root = api.getConfig().projectDir().toAbsolutePath().normalize();
         ResourceProvider provider = api.getService(ResourceProvider.class);
         for (String folder : Stage3DBuiltins.ASSET_FOLDERS) {
@@ -60,13 +73,13 @@ public final class Stage3DMeshLoader implements Stage3DMeshes {
     public float[] triangles(String path) {
         try {
             if (path.toLowerCase(Locale.ROOT).endsWith(".obj")) {
-                Mesh3D mesh = Mesh3D.parseObj(new String(bytes(path), StandardCharsets.UTF_8), null, path);
+                Mesh3D mesh = Mesh3D.parseObj(new String(source.read(path), StandardCharsets.UTF_8), null, path);
                 return expand(mesh.getPositions(), mesh.getIndices(), new Matrix4f());
             }
             String folder = path.substring(0, path.lastIndexOf('/') + 1);
-            return gltf(GltfImporter.load(bytes(path), relative -> bytes(folder + relative)));
+            return gltf(GltfImporter.load(source.read(path), relative -> source.read(folder + relative)));
         } catch (IOException | RuntimeException e) {
-            api.logWarn("Kollisionsmodell '" + path + "': " + e.getMessage());
+            warnings.accept("Kollisionsmodell '" + path + "': " + e.getMessage());
             return new float[0];
         }
     }
