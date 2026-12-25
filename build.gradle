@@ -19,7 +19,7 @@ java {
 
 def lwjglVersion = '3.3.6'
 // Die eine Quelle der Engine-Version: Releases setzen -PkagayakiVersion (Tag), sonst gilt der naechste Stand.
-def libraryVersion = (findProperty('kagayakiVersion') ?: '1.4.0-SNAPSHOT').toString()
+def libraryVersion = (findProperty('kagayakiVersion') ?: '1.5.0-SNAPSHOT').toString()
 def osName = System.getProperty('os.name').toLowerCase()
 def osArch = System.getProperty('os.arch').toLowerCase()
 def isMac = osName.contains('mac') || osName.contains('darwin')

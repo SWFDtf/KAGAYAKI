@@ -25,7 +25,7 @@ rootProject.name = 'mein-spiel'
 
 ```groovy
 plugins {
-    id 'io.github.swfdtf' version '1.4.0-SNAPSHOT'
+    id 'io.github.swfdtf' version '1.5.0-SNAPSHOT'
 }
 
 repositories {
@@ -79,7 +79,7 @@ Maven bekommt die Bibliothek als Dependency; Projektanlage und Studio laufen üb
   <dependency>
     <groupId>io.github.swfdtf</groupId>
     <artifactId>kagayaki</artifactId>
-    <version>1.4.0-SNAPSHOT</version>
+    <version>1.5.0-SNAPSHOT</version>
   </dependency>
 </dependencies>
 ```
