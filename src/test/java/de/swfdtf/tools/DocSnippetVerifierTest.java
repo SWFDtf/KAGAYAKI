@@ -82,6 +82,17 @@ class DocSnippetVerifierTest {
         assertTrue(result.failures().isEmpty());
     }
 
+    @Test
+    void snippetsInSubfoldersAreChecked(@TempDir Path docs) throws IOException {
+        write(Files.createDirectories(docs.resolve("reference/statements")), "script.md", """
+                ```vjava
+                    kaputt ohne Kontext
+                ```
+                """);
+
+        assertEquals(1, DocSnippetVerifier.verifyAll(docs).failures().size());
+    }
+
     private static void write(Path dir, String name, String content) throws IOException {
         Files.writeString(dir.resolve(name), content, StandardCharsets.UTF_8);
     }

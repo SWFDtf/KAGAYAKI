@@ -186,7 +186,7 @@ Explore3DStatement       = "explore3d" [ "first" | "third" | "off" ] ;
 Zone3DStatement          = "zone3d" Ident ( "off" | "at" Value3D Value3D Value3D
                            "size" Value3D Value3D Value3D "jump" Ident ) ;
 Value3D                  = Number | String | Ident | "(" Expr ")" ;
-(* Top-Level-Bloecke: "object3d" Ident ":" und "room3d" Ident ":", Zeilen siehe docs/3D.md *)
+(* Top-Level-Bloecke: "object3d" Ident ":" und "room3d" Ident ":", Zeilen siehe docs/reference/statements/buehne-3d.md *)
 PreloadStatement         = "preload" ( "chapter" | "asset" ) String ;
 HostCommandStatement     = "vfx" "." Ident "(" [ Expr { "," Expr } ] ")" ;
 ```
@@ -435,7 +435,7 @@ Keyword =
 - Die Regeln aus Abschnitt 3 entsprechen den Referenzsyntax-Zeilen in `VJavaDslReferenceGenerator`. Die
   Regeln für Ausdrücke, Attribute und Screen-Widgets sind bewusst allgemein gehalten, weil der Parser sie gemeinsam
   verarbeitet. Bereiche, Slicing und `get?` in Story-Ausdrücken beschreibt die
-  [Sprachreferenz](md/sprachreferenz.md#5-ausdrücke--operatoren).
+  [Sprachreferenz](reference/functions/ausdruecke-und-methoden.md).
 - Die Deklarationen aus Abschnitt 2 sind aus `docs/VJAVA_SPEZIFIKATION.md` übernommen. Sie werden durch den Test nur
   über ihre Terminale geprüft, nicht über eigene Statement-Klassen.
 - `JavaCode` steht für den Inhalt eines `@->{ … }<<`-Blocks, der von `JavaBlockCompiler` übersetzt wird.

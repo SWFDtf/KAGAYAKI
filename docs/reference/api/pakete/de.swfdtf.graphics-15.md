@@ -1,0 +1,1528 @@
+# `de.swfdtf.graphics`: VirtualTileMap2D.GlPass bis XpbdParticleSolver2D
+
+<!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
+
+[Alle Pakete](index.md)
+
+## `VirtualTileMap2D.GlPass`
+
+```text
+static final class VirtualTileMap2D.GlPass implements AutoCloseable
+```
+
+GPU-Seite: Kachel-Array, Indirection-Textur und Feedback-Pass (verlangt einen aktuellen GL-Kontext).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlPass(int width, int height, int poolTiles, VirtualTileMap2D.TileSource source)` | Legt Pool, Indirection und Feedback-Ziel an und lädt die Wurzelkachel. | `width`: Bildbreite<br>`height`: Bildhöhe<br>`poolTiles`: Kacheln im Pool<br>`source`: Kachelquelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long vramBytes()` | Aktiver VRAM von Pool, Indirection und Feedback-Ziel in Bytes. | – | Bytes | – |
+| `VirtualTileMap2D cache()` | Residenzverwaltung. | – | Cache | – |
+| `int render(float centerX, float centerY, float texelsPerPixel, int maxUploads, int targetFbo)` | Feedback, Nachladen und Zeichnen eines Bildes. | `centerX`: Kameramitte x<br>`centerY`: Kameramitte y<br>`texelsPerPixel`: Zoom<br>`maxUploads`: Ladeaufträge je Bild<br>`targetFbo`: Ziel in Bildgröße | Zahl geladener Kacheln | – |
+| `void close()` | – | – | – | – |
+
+## `VirtualTileMap2D.TileId`
+
+```text
+static final record VirtualTileMap2D.TileId
+```
+
+Kachel-Adresse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `level` | `int` | Mip-Stufe |
+| `x` | `int` | Kachelspalte |
+| `y` | `int` | Kachelzeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TileId(int level, int x, int y)` | – | `level`<br>`x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int level()` | – | – | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+
+## `VirtualTileMap2D.TileSource`
+
+```text
+static interface VirtualTileMap2D.TileSource
+```
+
+Füllt Kachelpixel; `x/y` sind Texel der Stufe inklusive eines Rands von einem Texel.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int rgb(int level, int x, int y)` | Farbe eines Texels. | `level`: Mip-Stufe<br>`x`: Texelspalte der Stufe<br>`y`: Texelzeile der Stufe | `0xRRGGBB` | – |
+
+## `VirtualTileMap2D.Upload`
+
+```text
+static final record VirtualTileMap2D.Upload
+```
+
+Ladeauftrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tile` | `VirtualTileMap2D.TileId` | Kachel |
+| `layer` | `int` | Ziel-Layer im Pool |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Upload(VirtualTileMap2D.TileId tile, int layer)` | – | `tile`<br>`layer` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VirtualTileMap2D.TileId tile()` | – | – | – | – |
+| `int layer()` | – | – | – | – |
+
+## `VkDebugMessenger`
+
+```text
+final class VkDebugMessenger
+```
+
+Router für `VK_EXT_debug_utils`-Meldungen (`#4631`): leitet jede Meldung nach Schweregrad in das Engine-Log und ab Mindest-Schweregrad als `ProblemEntry` in das Studio-Problems-Panel (`ProblemsSink`) — mit Objektnamen (`vkSetDebugUtilsObjectNameEXT`, siehe `setObjectName`) und einem Hash des Java-Callstacks. Wiederholungen derselben Meldung zum selben Objekt vom selben Aufrufort erzeugen keinen zweiten Eintrag, sondern erhöhen `ProblemEntry#occurrences()`. `onMessage(Message)` entspricht dem `PFN_vkDebugUtilsMessengerCallbackEXT`; ein natives Backend ruft es aus dem Callback auf.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VkDebugMessenger(EngineLogger log, VkDebugMessenger.ProblemsSink sink, VkDebugMessenger.Severity minProblemSeverity)` | Erzeugt den Router. | `log`: Engine-Log<br>`sink`: Problems-Panel<br>`minProblemSeverity`: kleinster Schweregrad, der im Problems-Panel landet (üblich: `Severity#WARNING`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setObjectName(long handle, String name)` | Vergibt einen Debug-Namen (`vkSetDebugUtilsObjectNameEXT`). | `handle`: Objekt-Handle<br>`name`: Name | – | – |
+| `void clearObjectName(long handle)` | Entfernt den Namen eines zerstörten Objekts. | `handle`: Objekt-Handle | – | – |
+| `void onMessage(VkDebugMessenger.Message message)` | Verarbeitet eine Meldung; der Callstack-Hash wird aus dem aktuellen Java-Callstack gebildet. | `message`: Meldung | – | – |
+| `void onMessage(VkDebugMessenger.Message message, int callstackHash)` | Verarbeitet eine Meldung mit vorgegebenem Callstack-Hash (z. B. von einem Aufzeichnungs-Thread). | `message`: Meldung<br>`callstackHash`: Hash | – | – |
+| `List<VkDebugMessenger.ProblemEntry> problems()` | Momentaufnahme der Problems-Einträge samt Wiederholungszähler. | – | Einträge in Eintreffensreihenfolge | – |
+
+## `VkDebugMessenger.Message`
+
+```text
+static final record VkDebugMessenger.Message
+```
+
+Eingehende Meldung (`VkDebugUtilsMessengerCallbackDataEXT`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `VkDebugMessenger.Severity` | Schweregrad |
+| `type` | `VkDebugMessenger.MessageType` | Meldungsart |
+| `messageIdName` | `String` | `pMessageIdName`, z. B. eine VUID |
+| `text` | `String` | `pMessage` |
+| `objects` | `List<VkDebugMessenger.ObjectRef>` | betroffene Objekte |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Message(VkDebugMessenger.Severity severity, VkDebugMessenger.MessageType type, String messageIdName, String text, List<VkDebugMessenger.ObjectRef> objects)` | Validiert und kopiert die Werte. | `severity`: Schweregrad<br>`type`: Meldungsart<br>`messageIdName`: Meldungs-ID<br>`text`: Text<br>`objects`: Objekte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VkDebugMessenger.Severity severity()` | – | – | – | – |
+| `VkDebugMessenger.MessageType type()` | – | – | – | – |
+| `String messageIdName()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `List<VkDebugMessenger.ObjectRef> objects()` | – | – | – | – |
+
+## `VkDebugMessenger.MessageType`
+
+```text
+static final enum VkDebugMessenger.MessageType
+```
+
+`VkDebugUtilsMessageTypeFlagBitsEXT`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GENERAL` | Allgemein. |
+| `VALIDATION` | Validation. |
+| `PERFORMANCE` | Performance. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VkDebugMessenger.MessageType[] values()` | – | – | – | – |
+| `static VkDebugMessenger.MessageType valueOf(String name)` | – | `name` | – | – |
+
+## `VkDebugMessenger.ObjectRef`
+
+```text
+static final record VkDebugMessenger.ObjectRef
+```
+
+Ein betroffenes Vulkan-Objekt (`VkDebugUtilsObjectNameInfoEXT`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `type` | `VulkanObjectType` | Objekttyp |
+| `handle` | `long` | Handle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObjectRef(VulkanObjectType type, long handle)` | – | `type`<br>`handle` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VulkanObjectType type()` | – | – | – | – |
+| `long handle()` | – | – | – | – |
+
+## `VkDebugMessenger.ProblemEntry`
+
+```text
+static final record VkDebugMessenger.ProblemEntry
+```
+
+Eintrag im Problems-Panel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `VkDebugMessenger.Severity` | Schweregrad |
+| `messageId` | `String` | Meldungs-ID |
+| `text` | `String` | Meldungstext |
+| `objectNames` | `List<String>` | Namen der betroffenen Objekte (unbenannte als `TYP@0xHandle`) |
+| `callstackHash` | `int` | Hash des Java-Callstacks am Auslöser |
+| `occurrences` | `int` | Anzahl identischer Meldungen (mindestens 1) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProblemEntry(VkDebugMessenger.Severity severity, String messageId, String text, List<String> objectNames, int callstackHash, int occurrences)` | – | `severity`<br>`messageId`<br>`text`<br>`objectNames`<br>`callstackHash`<br>`occurrences` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VkDebugMessenger.Severity severity()` | – | – | – | – |
+| `String messageId()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `List<String> objectNames()` | – | – | – | – |
+| `int callstackHash()` | – | – | – | – |
+| `int occurrences()` | – | – | – | – |
+
+## `VkDebugMessenger.ProblemsSink`
+
+```text
+static interface VkDebugMessenger.ProblemsSink
+```
+
+Senke des Studio-Problems-Panels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void report(VkDebugMessenger.ProblemEntry entry)` | Nimmt einen neuen Problems-Eintrag entgegen (einmal je eindeutiger Meldung). | `entry`: Eintrag mit `occurrences == 1` | – | – |
+
+## `VkDebugMessenger.Severity`
+
+```text
+static final enum VkDebugMessenger.Severity
+```
+
+`VkDebugUtilsMessageSeverityFlagBitsEXT`, aufsteigend nach Schwere.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `VERBOSE` | Ausführliche Diagnose. |
+| `INFO` | Information. |
+| `WARNING` | Warnung (möglicher Fehler, Performance). |
+| `ERROR` | Fehler (Verstoß gegen die Spezifikation). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VkDebugMessenger.Severity[] values()` | – | – | – | – |
+| `static VkDebugMessenger.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `VkMemoryAllocator`
+
+```text
+final class VkMemoryAllocator
+```
+
+GPU-Speicher-Suballokator mit TLSF-Blöcken (`#4625`). Je Memory-Type werden 256-MiB-Pages per `vkAllocateMemory` angelegt und mit je einem `TlsfAllocator` unterteilt. Große Ressourcen (ab `dedicatedThreshold`, Standard halbe Page-Größe) oder solche mit `prefersDedicatedAllocation` erhalten eine eigene Dedicated-Allocation. Vor jeder neuen Geräteallokation wird das Heap-Budget über `DeviceMemory#budget(int)` (`VK_EXT_memory_budget`) geprüft; beim Überschreiten scheitert die Anfrage mit `VK_ERROR_OUT_OF_DEVICE_MEMORY`, statt den Treiber in Paging zu treiben. Der schnelle Pfad `allocateHandle`/`free(long)` arbeitet mit gepackten `long`-Handles (`type << 48 | page << 32 | block`) und ist im eingeschwungenen Zustand allokationsfrei. Die native Anbindung erfolgt über die SPI `DeviceMemory`; mitgeliefert wird `SimulatedDeviceMemory`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_PAGE_SIZE` | `long` | `268435456` | Standard-Page-Größe: 256 MiB. |
+| `DEFAULT_GRANULARITY` | `long` | `256` | Standard-Granularität der Suballokationen (`bufferImageGranularity`-konservativ). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VkMemoryAllocator(VkMemoryAllocator.DeviceMemory memory)` | Erzeugt einen Allokator mit 256-MiB-Pages und Dedicated-Schwelle 128 MiB. | `memory`: Gerätespeicher-SPI | – |
+| `VkMemoryAllocator(VkMemoryAllocator.DeviceMemory memory, long pageSize, long granularity, long dedicatedThreshold)` | Erzeugt einen Allokator. | `memory`: Gerätespeicher-SPI<br>`pageSize`: Page-Größe<br>`granularity`: Granularität (Zweierpotenz ≥ 16)<br>`dedicatedThreshold`: Größe, ab der eine Dedicated-Allocation gewählt wird | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean shouldUseDedicated(long size, boolean prefersDedicated)` | Dedicated-Allocation-Heuristik. | `size`: Ressourcengröße<br>`prefersDedicated`: `VkMemoryDedicatedRequirements::prefersDedicatedAllocation` | `true`, wenn eine eigene Geräteallokation gewählt wird | – |
+| `VkMemoryAllocator.Allocation allocate(int memoryType, long size, long alignment, boolean prefersDedicated)` | Allokiert Speicher für eine Ressource (Suballokation oder Dedicated). | `memoryType`: Memory-Type<br>`size`: Bytes<br>`alignment`: Ausrichtung (Zweierpotenz)<br>`prefersDedicated`: Treiber-Hinweis auf Dedicated-Allocation | Allokation | `IllegalStateException`: bei überschrittenem Budget (`VK_ERROR_OUT_OF_DEVICE_MEMORY`) |
+| `long allocateHandle(int memoryType, long size, long alignment)` | Schneller, allokationsfreier Suballokationspfad. | `memoryType`: Memory-Type<br>`size`: Bytes (≤ Page-Größe)<br>`alignment`: Ausrichtung (Zweierpotenz) | gepacktes Handle | `IllegalStateException`: bei überschrittenem Budget |
+| `long offsetOf(long handle)` | Offset einer Suballokation in ihrer Page. | `handle`: Handle aus `allocateHandle` | Offset | – |
+| `void free(long handle)` | Gibt eine Suballokation frei. | `handle`: Handle aus `allocateHandle` | – | – |
+| `void free(VkMemoryAllocator.Allocation allocation)` | Gibt eine Allokation frei. | `allocation`: Allokation | – | – |
+| `int trim()` | Gibt leere Pages an das Gerät zurück. | – | Anzahl freigegebener Pages | – |
+| `VkMemoryAllocator.MemoryBudget budget(int memoryType)` | Budget des Heaps eines Memory-Types. | `memoryType`: Memory-Type | Budget | – |
+| `int pageCount(int memoryType)` | Anzahl angelegter Pages eines Memory-Types. | `memoryType`: Memory-Type | Anzahl | – |
+| `int dedicatedCount()` | Anzahl lebender Dedicated-Allocations. | – | Anzahl | – |
+| `long usedBytes(int memoryType)` | In Pages belegte Bytes eines Memory-Types. | `memoryType`: Memory-Type | Bytes | – |
+| `double fragmentation(int memoryType)` | Externe Fragmentierung eines Memory-Types: `1 − Σ größter freier Block / Σ freie Bytes` über alle Pages. | `memoryType`: Memory-Type | Anteil `0..1` | – |
+| `double spanWaste(int memoryType)` | Verschnitt eines Memory-Types innerhalb der belegten Spannen: `1 − Σ belegte Bytes / Σ Spanne` über alle Pages (Fragmentierungsmaß nach Masmano et al.; siehe `TlsfAllocator#spanWaste()`). | `memoryType`: Memory-Type | Anteil `0..1` | – |
+| `double totalWaste(int memoryType)` | Gesamtverschnitt eines Memory-Types inkl. internem Verschnitt: `1 − Σ angefragte Bytes / Σ Spanne`. | `memoryType`: Memory-Type | Anteil `0..1` | – |
+| `long pageSize()` | Page-Größe. | – | Bytes | – |
+
+## `VkMemoryAllocator.Allocation`
+
+```text
+static final record VkMemoryAllocator.Allocation
+```
+
+Ergebnis einer Allokation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `handle` | `long` | gepacktes Handle (für `free(Allocation)`) |
+| `memoryType` | `int` | Memory-Type |
+| `deviceMemory` | `long` | `VkDeviceMemory`-Handle |
+| `offset` | `long` | Offset in der Geräteallokation |
+| `size` | `long` | reservierte Bytes |
+| `dedicated` | `boolean` | eigene Dedicated-Allocation |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Allocation(long handle, int memoryType, long deviceMemory, long offset, long size, boolean dedicated)` | – | `handle`<br>`memoryType`<br>`deviceMemory`<br>`offset`<br>`size`<br>`dedicated` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long handle()` | – | – | – | – |
+| `int memoryType()` | – | – | – | – |
+| `long deviceMemory()` | – | – | – | – |
+| `long offset()` | – | – | – | – |
+| `long size()` | – | – | – | – |
+| `boolean dedicated()` | – | – | – | – |
+
+## `VkMemoryAllocator.DeviceMemory`
+
+```text
+static interface VkMemoryAllocator.DeviceMemory
+```
+
+SPI zum Gerätespeicher (`vkAllocateMemory`, `vkFreeMemory`, Budget-Abfrage).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int memoryTypeCount()` | Anzahl Memory-Types. | – | Anzahl (≤ 32) | – |
+| `int heapIndex(int memoryType)` | Heap eines Memory-Types. | `memoryType`: Memory-Type | Heap-Index | – |
+| `long allocate(int memoryType, long size)` | Allokiert Gerätespeicher. | `memoryType`: Memory-Type<br>`size`: Bytes | Handle oder `-1` bei `VK_ERROR_OUT_OF_DEVICE_MEMORY` | – |
+| `void free(long memory)` | Gibt Gerätespeicher frei. | `memory`: Handle | – | – |
+| `VkMemoryAllocator.MemoryBudget budget(int heap)` | Aktuelles Budget eines Heaps. | `heap`: Heap-Index | Budget | – |
+
+## `VkMemoryAllocator.MemoryBudget`
+
+```text
+static final record VkMemoryAllocator.MemoryBudget
+```
+
+Budget eines Heaps laut `VkPhysicalDeviceMemoryBudgetPropertiesEXT`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `budget` | `long` | Bytes, die der Prozess nutzen sollte |
+| `usage` | `long` | aktuell genutzte Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MemoryBudget(long budget, long usage)` | – | `budget`<br>`usage` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long available()` | Noch verfügbare Bytes. | – | `max(0, budget − usage)` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long budget()` | – | – | – | – |
+| `long usage()` | – | – | – | – |
+
+## `VkMemoryAllocator.SimulatedDeviceMemory`
+
+```text
+static final class VkMemoryAllocator.SimulatedDeviceMemory implements VkMemoryAllocator.DeviceMemory
+```
+
+Headless Gerätespeicher mit festen Heap-Größen; Budget = Heap-Größe − Fremdnutzung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedDeviceMemory(long[] heapSizes, int[] typeToHeap)` | Erzeugt den Speicher. | `heapSizes`: Heap-Größen in Bytes<br>`typeToHeap`: Heap je Memory-Type | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int memoryTypeCount()` | – | – | – | – |
+| `int heapIndex(int memoryType)` | – | `memoryType` | – | – |
+| `long allocate(int memoryType, long size)` | – | `memoryType`<br>`size` | – | – |
+| `void free(long memory)` | – | `memory` | – | – |
+| `VkMemoryAllocator.MemoryBudget budget(int heap)` | – | `heap` | – | – |
+| `void setExternalUsage(int heap, long bytes)` | Simuliert Speicherverbrauch anderer Prozesse (senkt das Budget). | `heap`: Heap<br>`bytes`: Fremdnutzung | – | – |
+| `int allocateCalls()` | Anzahl erfolgreicher `vkAllocateMemory`-Aufrufe. | – | Anzahl | – |
+| `int liveAllocations()` | Anzahl lebender Geräteallokationen. | – | Anzahl | – |
+
+## `VkObjectNamer`
+
+```text
+final class VkObjectNamer
+```
+
+Ressourcen-Debugnamen und Command-Labels (`#4646`): Jedes über den Namer erzeugte Vulkan-Objekt (Images, Buffer, Pipelines, …) erhält automatisch einen `vkSetDebugUtilsObjectNameEXT`-Namen — ohne expliziten Namen einen generierten (`image_3`). Pro Render-Graph-Pass entsteht ein verschachteltes Label (`labeled(FrameGraph2D.PassExecutor)`, `scope(String)`). Nicht threadsicher: ein Namer gehört zu einem Aufzeichnungs-Thread.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VkObjectNamer(VulkanDevice device, DebugUtilsBackend backend)` | Erzeugt den Namer. | `device`: Gerät, über das Objekte erzeugt werden<br>`backend`: Debug-Utils-Backend | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long create(VulkanObjectType type, String name)` | Erzeugt ein Objekt und benennt es. | `type`: Objekttyp<br>`name`: Anzeigename oder `null` für einen generierten Namen | Handle | – |
+| `void name(VulkanObjectType type, long handle, String name)` | Benennt ein extern erzeugtes Objekt. | `type`: Objekttyp<br>`handle`: Handle<br>`name`: Anzeigename oder `null` für einen generierten Namen | – | – |
+| `void destroy(long handle)` | Zerstört ein Objekt und entfernt es aus der Buchführung. | `handle`: Handle | – | – |
+| `int namedCount(VulkanObjectType type)` | Liefert die Zahl benannter, lebender Objekte eines Typs. | `type`: Objekttyp | Anzahl | – |
+| `double coverage(ToIntFunction<VulkanObjectType> liveCount, VulkanObjectType... types)` | Berechnet den Anteil benannter Objekte der angegebenen Typen gegenüber den insgesamt lebenden. | `liveCount`: Quelle der Gesamtzahl lebender Objekte je Typ (z. B. `driver::liveCount`)<br>`types`: betrachtete Typen | Anteil in \[0, 1\]; 1, wenn keine Objekte leben | – |
+| `VkObjectNamer.Scope scope(String name)` | Öffnet ein verschachteltes Label (`vkCmdBeginDebugUtilsLabelEXT`). | `name`: Label-Name | Scope, der per `close()` das Label beendet | – |
+| `int openDepth()` | Liefert die aktuelle Verschachtelungstiefe offener Labels. | – | Tiefe | – |
+| `FrameGraph2D.PassExecutor labeled(FrameGraph2D.PassExecutor inner)` | Umhüllt einen Render-Graph-Pass-Executor: Pro Ausführung wird ein Label mit dem Pass-Namen geöffnet. | `inner`: eigentlicher Executor | Executor mit Label | – |
+
+## `VkObjectNamer.Scope`
+
+```text
+final class VkObjectNamer.Scope implements AutoCloseable
+```
+
+Label-Scope; schließt das Label bei `close()`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void close()` | Beendet das Label. | – | – | – |
+
+## `VkSwapchainManager`
+
+```text
+final class VkSwapchainManager implements AutoCloseable
+```
+
+Swapchain-Verwaltung mit Recreate-on-Resize (`#4632`). Behandelt `OUT_OF_DATE` (neu erzeugen und Acquire wiederholen) und `SUBOPTIMAL` (Frame noch zeigen, danach neu erzeugen), wählt Present-Modus (gewünschter Modus, sonst `FIFO`) und Surface-Format (HDR10, sonst scRGB, sonst SDR, wenn HDR gewünscht ist) und kommt mit Minimierung ohne Deadlock aus: Bei `0×0`-Surface wird kein Acquire abgesetzt (`Status#SKIPPED`), sonst nur mit endlicher Frist. Beim Neuerzeugen wird der Vorgänger übergeben, nach `vkDeviceWaitIdle` zerstört; es lebt nie mehr als eine Swapchain.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ACQUIRE_TIMEOUT_NANOS` | `long` | `50000000` | Frist eines Acquire-Aufrufs in Nanosekunden (verhindert Hängen bei plötzlicher Minimierung). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VkSwapchainManager(SwapchainDriver driver, SwapchainDriver.PresentMode preferred, boolean preferHdr)` | Erzeugt den Manager (die Swapchain entsteht beim ersten `acquire()`). | `driver`: Treiber<br>`preferred`: gewünschter Present-Modus (`FIFO` ist immer verfügbar und dient als Rückfall)<br>`preferHdr`: ob ein HDR-Format bevorzugt wird | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void requestResize()` | Meldet eine Größenänderung (aus dem Fenster-Callback, beliebiger Thread); die Swapchain wird beim nächsten `acquire()` neu erzeugt. | – | – | – |
+| `VkSwapchainManager.Frame acquire()` | Holt den nächsten Frame; erzeugt die Swapchain bei Bedarf neu. | – | Frame; bei `Status#SKIPPED` darf nicht gerendert werden | – |
+| `void present(VkSwapchainManager.Frame frame)` | Zeigt einen Frame an; `OUT_OF_DATE` und `SUBOPTIMAL` lösen das Neuerzeugen vor dem nächsten Acquire aus. | `frame`: Frame aus `acquire()` | – | `IllegalArgumentException`: wenn der Frame nicht gerendert werden sollte |
+| `int width()` | Aktuelle Breite der Swapchain. | – | Breite oder `0` vor dem ersten Acquire | – |
+| `int height()` | Aktuelle Höhe der Swapchain. | – | Höhe oder `0` vor dem ersten Acquire | – |
+| `SwapchainDriver.SurfaceFormat format()` | Gewähltes Surface-Format. | – | Format oder `null` vor dem ersten Acquire | – |
+| `SwapchainDriver.PresentMode presentMode()` | Gewählter Present-Modus. | – | Modus oder `null` vor dem ersten Acquire | – |
+| `int recreateCount()` | Anzahl bisheriger Neuerzeugungen (inklusive der ersten Erzeugung). | – | Anzahl | – |
+| `void close()` | Zerstört die Swapchain. | – | – | – |
+
+## `VkSwapchainManager.Frame`
+
+```text
+static final record VkSwapchainManager.Frame
+```
+
+Ein geholter Frame.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `status` | `VkSwapchainManager.Status` | Zustand |
+| `imageIndex` | `int` | Index des Images oder `-1` |
+| `width` | `int` | Breite der Swapchain |
+| `height` | `int` | Höhe der Swapchain |
+| `recreated` | `boolean` | ob für diesen Frame die Swapchain neu erzeugt wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Frame(VkSwapchainManager.Status status, int imageIndex, int width, int height, boolean recreated)` | – | `status`<br>`imageIndex`<br>`width`<br>`height`<br>`recreated` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VkSwapchainManager.Status status()` | – | – | – | – |
+| `int imageIndex()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `boolean recreated()` | – | – | – | – |
+
+## `VkSwapchainManager.Status`
+
+```text
+static final enum VkSwapchainManager.Status
+```
+
+Zustand eines Frames.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RENDER` | Ein Image wurde geholt; es kann gerendert werden. |
+| `SKIPPED` | Fenster minimiert, kein Image frei oder die Surface ändert sich noch: Frame überspringen, Events weiter pumpen, später erneut versuchen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VkSwapchainManager.Status[] values()` | – | – | – | – |
+| `static VkSwapchainManager.Status valueOf(String name)` | – | `name` | – | – |
+
+## `VolumetricCloudPass`
+
+```text
+final class VolumetricCloudPass implements AutoCloseable
+```
+
+Volumetrische Wolken per Raymarching mit Worley/Perlin-Dichte und Wetterkarte (`#1712`). Zwei Schichten, Vorwärtsstreuung (Silberrand) und Powder-Effekt. Je Frame wird nur eines der 4×4 Subpixel des Wolkenpuffers (halbe Bildauflösung) marschiert; die übrigen werden aus dem Verlauf reprojiziert. Eine Schattenkarte liefert die Transmission zur Sonne am Boden. Verlangt einen aktuellen GL-Kontext.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SHADOW_SIZE` | `int` | `256` | Kantenlänge der Bodenschattenkarte in Texeln. |
+| `SHADOW_EXTENT` | `float` | `8000.0` | Von der Schattenkarte abgedeckte Weltbreite. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VolumetricCloudPass(int width, int height, long seed)` | Erzeugt Rauschtexturen und Puffer. | `width`: Bildbreite<br>`height`: Bildhöhe<br>`seed`: Zufalls-Seed | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(VolumetricCloudPass.View view, Vector3f sun, float windX, float windZ, int targetFbo)` | Rechnet Wolken, Bodenschatten und das Himmelsbild eines Frames. | `view`: Kamera<br>`sun`: Richtung zur Sonne (`y > 0`)<br>`windX`: bisher zurückgelegte Windstrecke X<br>`windZ`: bisher zurückgelegte Windstrecke Z<br>`targetFbo`: Ziel in Bildauflösung | – | – |
+| `int cloudTexture()` | Wolkenpuffer des letzten Frames (`rgb` Streulicht, `a` Transmission). | – | Textur-ID | – |
+| `int shadowTexture()` | Wolkenschattenkarte am Boden (`r` = Sonnentransmission). | – | Textur-ID | – |
+| `void close()` | – | – | – | – |
+
+## `VolumetricCloudPass.View`
+
+```text
+static final record VolumetricCloudPass.View
+```
+
+Kamerabasis eines Frames.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `position` | `Vector3f` | Position |
+| `forward` | `Vector3f` | Blickrichtung (normiert) |
+| `right` | `Vector3f` | rechts (normiert) |
+| `up` | `Vector3f` | oben (normiert) |
+| `tanHalfFovY` | `float` | `tan(fov/2)` vertikal |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `View(Vector3f position, Vector3f forward, Vector3f right, Vector3f up, float tanHalfFovY)` | – | `position`<br>`forward`<br>`right`<br>`up`<br>`tanHalfFovY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Vector3f position()` | – | – | – | – |
+| `Vector3f forward()` | – | – | – | – |
+| `Vector3f right()` | – | – | – | – |
+| `Vector3f up()` | – | – | – | – |
+| `float tanHalfFovY()` | – | – | – | – |
+
+## `VoronoiShatterPass`
+
+```text
+final class VoronoiShatterPass
+```
+
+Prozeduraler Voronoi-Bruch (`#1469`): Zerlegt ein Sprite in `cells x cells` Scherben, verschiebt sie und bricht das Licht an den Kanten. Die Stützpunkte stammen aus einem Ganzzahl-Hash über Zelle und Saat (reproduzierbar auf CPU und GPU) und wiederholen sich mit der Gitterweite, die Grenzen schließen also an den Rändern nahtlos ab. Ohne Versatz und Brechung entsteht bitgenau das Originalbild.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FRAGMENT_GLSL` | `String` | `"#version 330 core in vec2 vUv; uniform sampler2D uSprite; uniform int uCells; uniform uint uSeed; uniform float uExplode; uniform float uRefract; uniform float uEdgeWidth; uniform int uDebug; out vec4 fragColor; uint hash(ivec2 c, uint salt) { uvec2 w = uvec2((c % uCells + uCells) % uCells); uint h = (w.x * 1597334673u) ^ (w.y * 3812015801u) ^ ((uSeed + salt) * 2654435761u); h *= 1274126177u; return h ^ (h >> 16u); } vec2 site(ivec2 c, uint salt) { uint h = hash(c, salt); return vec2(float(h & 0xFFFFu), float(h >> 16u)) / 65536.0; } ivec2 nearest(vec2 p, out vec2 delta) { ivec2 base = ivec2(floor(p)); float best = 1e9; ivec2 cell = base; for (int y = -2; y <= 2; y++) { for (int x = -2; x <= 2; x++) { ivec2 c = base + ivec2(x, y); vec2 r = vec2(c) + site(c, 0u) - p; float d = dot(r, r); if (d < best) { best = d; cell = c; delta = r; } } } return cell; } vec3 edge(vec2 p, ivec2 cell, vec2 delta) { float best = 1e9; vec2 normal = vec2(0.0); for (int y = -2; y <= 2; y++) { for (int x = -2; x <= 2; x++) { ivec2 c = cell + ivec2(x, y); if (c != cell) { vec2 r = vec2(c) + site(c, 0u) - p; vec2 n = normalize(r - delta); float d = dot(0.5 * (delta + r), n); if (d < best) { best = d; normal = n; } } } } return vec3(normal, best); } void main() { vec2 p = vUv * float(uCells); vec2 delta; ivec2 base = ivec2(floor(p)); bool found = uExplode <= 0.0; vec2 q = p; ivec2 cell = nearest(p, delta); for (int y = -2; y <= 2 && !found; y++) { for (int x = -2; x <= 2 && !found; x++) { ivec2 c = base + ivec2(x, y); vec2 candidate = p - (site(c, 7u) * 2.0 - 1.0) * uExplode; vec2 d; if (nearest(candidate, d) == c && all(greaterThanEqual(candidate, vec2(0.0))) && all(lessThanEqual(candidate, vec2(float(uCells))))) { found = true; q = candidate; cell = c; delta = d; } } } if (!found) { fragColor = vec4(0.0); return; } vec3 e = edge(q, cell, delta); if (uDebug == 1) { fragColor = vec4(vec2((cell % uCells + uCells) % uCells), e.z, 1.0); return; } vec2 bend = e.z < uEdgeWidth ? e.xy * uRefract * (1.0 - e.z / uEdgeWidth) : vec2(0.0); fragColor = texture(uSprite, q / float(uCells) + bend); } "` | Fragment-Shader. `uExplode` ist der größte Scherbenversatz in Zellbreiten (höchstens 1), `uRefract` die Verschiebung der Abtastung innerhalb `uEdgeWidth` (Zelleinheiten). `uDebug = 1` schreibt Zellindex `(x, y)` und Kantenabstand statt Farbe. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int cellAt(float u, float v, int cells, int seed)` | CPU-Referenz der Zellzuordnung. | `u`: U in `[0, 1]`<br>`v`: V in `[0, 1]`<br>`cells`: Zellen je Achse<br>`seed`: Zufallssaat | Index `y * cells + x` der (umgebrochenen) Zelle | – |
+
+## `VrsFocusPass`
+
+```text
+final class VrsFocusPass
+```
+
+Variable-Rate-Shading-Maske für den Vignette-Rand (`#1614`). Die Klasse berechnet, welche 2x2-Pixelblöcke außerhalb einer elliptischen Fokuszone liegen und grob schattiert werden dürfen. Eine Hardware-VRS-Anbindung und eine Messung der Fragment-Zeit enthält sie nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `COARSE_BLOCK` | `int` | `2` | Kantenlänge eines Grobblocks in Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VrsFocusPass(int width, int height, double innerRadius)` | Berechnet die Maske. Der Radius ist normiert, sodass die Bildmitte 0 und die Ecken 1 ergeben. | `width`: Bildbreite in Pixeln (&gt; 0)<br>`height`: Bildhöhe in Pixeln (&gt; 0)<br>`innerRadius`: Radius der Fokuszone in (0, 1\]; Blöcke außerhalb werden grob geschattiert | `IllegalArgumentException`: bei ungültiger Größe oder ungültigem Radius |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int blocksX()` | Anzahl Blöcke in x-Richtung. | – | Blockanzahl x | – |
+| `int blocksY()` | Anzahl Blöcke in y-Richtung. | – | Blockanzahl y | – |
+| `boolean isCoarse(int bx, int by)` | Ob ein Block grob schattiert wird. | `bx`: Blockspalte<br>`by`: Blockzeile | true, wenn der Block außerhalb der Fokuszone liegt | `IndexOutOfBoundsException`: bei Koordinaten außerhalb der Maske |
+| `double coarseFraction()` | Anteil grob schattierter Blöcke. | – | Anteil in \[0, 1\] | – |
+
+## `VulkanDevice`
+
+```text
+final class VulkanDevice implements AutoCloseable
+```
+
+Vulkan-1.3-Backend-Kern: Instance, Wahl des physischen Geräts, Queue-Familien (Graphics/Compute/Transfer) und logisches Gerät mit Feature-Chain (`#4622`). Die Auswahl- und Aufbaulogik ist reines Java und arbeitet gegen die SPI `VulkanDriver`; der Build liefert nur die headless Referenz `HeadlessVulkanDriver` mit. Ablauf von `create`: • `vkCreateInstance` mit API 1.3 (optional mit Validation-Layern), • Gerätewahl: Vulkan ≥ 1.3, alle geforderten Merkmale, mindestens eine Grafik-Queue; Präferenz diskret → integriert → virtuell → CPU, bei Gleichstand höhere API-Version, • Queue-Familien: Grafik; Compute bevorzugt asynchron (ohne Grafik-Bit); Transfer bevorzugt dediziert (weder Grafik noch Compute) — sonst Rückfall auf eine gemeinsame Familie, • Feature-Chain nach Struktur gruppiert (`VkPhysicalDeviceVulkan12Features` → `VkPhysicalDeviceVulkan13Features`) plus Extensions wie `VK_EXT_memory_budget`. `close()` zerstört alle über `createObject` angelegten Objekte, dann Gerät und Instance.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `API_VERSION_1_3` | `int` | – | `VK_API_VERSION_1_3`. |
+| `DEFAULT_FEATURES` | `Set<VulkanFeature>` | – | Standardmerkmale des KAGAYAKI-Vulkan-Pfads. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanDevice create(VulkanDriver driver, String applicationName, Set<VulkanFeature> required, boolean validation)` | Initialisiert Instance und logisches Gerät. | `driver`: Loader-SPI<br>`applicationName`: Anwendungsname<br>`required`: geforderte Merkmale<br>`validation`: Validation-Layer aktivieren | Gerät | `VulkanUnavailableException`: ohne Loader oder ohne geeignetes Gerät |
+| `static VulkanPhysicalDeviceInfo selectPhysicalDevice(List<VulkanPhysicalDeviceInfo> candidates, Set<VulkanFeature> required)` | Wählt das beste geeignete physische Gerät. | `candidates`: Geräte<br>`required`: geforderte Merkmale | Gerät oder `null`, wenn keines geeignet ist | – |
+| `static VulkanDevice.QueueFamilies selectQueueFamilies(VulkanPhysicalDeviceInfo device)` | Wählt Grafik-, Compute- und Transfer-Familie. | `device`: physisches Gerät | Familien | `IllegalArgumentException`: ohne Grafik-Familie |
+| `static List<VulkanDriver.FeatureStruct> buildFeatureChain(Set<VulkanFeature> features)` | Baut die `pNext`-Feature-Chain, gruppiert nach Struktur in aufsteigender Kern-Version. | `features`: Merkmale | Chain (ohne reine Extensions) | – |
+| `long createObject(VulkanObjectType type)` | Erzeugt ein Kind-Objekt, das beim `close()` automatisch zerstört wird. | `type`: Objekttyp | Handle | – |
+| `void destroyObject(long handle)` | Zerstört ein Kind-Objekt vorzeitig. | `handle`: Handle | – | – |
+| `VulkanDriver driver()` | Treiber-SPI. | – | Treiber | – |
+| `VulkanPhysicalDeviceInfo physicalDevice()` | Gewähltes physisches Gerät. | – | Gerät | – |
+| `VulkanDevice.QueueFamilies queueFamilies()` | Gewählte Queue-Familien. | – | Familien | – |
+| `Set<VulkanFeature> enabledFeatures()` | Aktivierte Merkmale. | – | Merkmale | – |
+| `boolean isEnabled(VulkanFeature feature)` | Prüft ein aktiviertes Merkmal. | `feature`: Merkmal | `true`, wenn aktiviert | – |
+| `List<VulkanDriver.FeatureStruct> featureChain()` | Verwendete Feature-Chain. | – | Chain | – |
+| `List<String> extensions()` | Aktivierte Geräte-Extensions. | – | Extensions | – |
+| `long handle()` | Logisches Geräte-Handle. | – | Handle | – |
+| `boolean isClosed()` | Gibt an, ob das Gerät bereits zerstört ist. | – | `true` nach `close()` | – |
+| `void close()` | Zerstört Kind-Objekte (in umgekehrter Erzeugungsreihenfolge), Gerät und Instance. | – | – | – |
+
+## `VulkanDevice.QueueFamilies`
+
+```text
+static final record VulkanDevice.QueueFamilies
+```
+
+Gewählte Queue-Familien.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `graphics` | `int` | Grafik-Familie |
+| `compute` | `int` | Compute-Familie |
+| `transfer` | `int` | Transfer-Familie |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QueueFamilies(int graphics, int compute, int transfer)` | – | `graphics`<br>`compute`<br>`transfer` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean asyncCompute()` | Gibt an, ob Compute auf einer eigenen Familie läuft. | – | `true` bei asynchronem Compute | – |
+| `boolean dedicatedTransfer()` | Gibt an, ob Transfers auf einer eigenen Familie laufen. | – | `true` bei dedizierter Transfer-Familie | – |
+| `List<Integer> distinct()` | Liefert die verschiedenen Familien in der Reihenfolge Grafik, Compute, Transfer. | – | eindeutige Familienindizes | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int graphics()` | – | – | – | – |
+| `int compute()` | – | – | – | – |
+| `int transfer()` | – | – | – | – |
+
+## `VulkanDevice.VulkanUnavailableException`
+
+```text
+static final class VulkanDevice.VulkanUnavailableException extends RuntimeException
+```
+
+Kein passendes Gerät bzw. kein Loader vorhanden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanUnavailableException(String message, Throwable cause)` | Erzeugt die Ausnahme. | `message`: Grund<br>`cause`: Ursache oder `null` | – |
+
+## `VulkanDriver`
+
+```text
+interface VulkanDriver
+```
+
+Service-Provider-Schnittstelle zum Vulkan-Loader (`#4622`). Ein natives Backend (LWJGL-`vulkan`-Bindings bzw. FFM gegen `libvulkan`/MoltenVK) bildet diese Aufrufe eins zu eins auf `vkCreateInstance`, `vkEnumeratePhysicalDevices`, `vkCreateDevice`, `vkCreate*`/`vkDestroy*` und den `VK_EXT_debug_utils`-Messenger ab. Der Build enthält bewusst keine `lwjgl-vulkan`-Abhängigkeit; mitgeliefert wird die headless Referenz `HeadlessVulkanDriver`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String loaderName()` | Name des Loaders bzw. der Implementierung. | – | Name | – |
+| `boolean loaderAvailable()` | Gibt an, ob die Loader-Bibliothek (`libvulkan`, `vulkan-1.dll`, MoltenVK) geladen werden konnte. | – | `true`, wenn verfügbar | – |
+| `long createInstance(String applicationName, int apiVersion, boolean validation)` | Erzeugt eine Instance. | `applicationName`: Anwendungsname<br>`apiVersion`: angeforderte API-Version<br>`validation`: ob die Validation-Layer (inkl. Synchronization-Validation) aktiviert werden | Instance-Handle | `VulkanException`: wenn kein Loader vorhanden ist (`VK_ERROR_INCOMPATIBLE_DRIVER`) |
+| `List<VulkanPhysicalDeviceInfo> enumeratePhysicalDevices(long instance)` | Zählt die physischen Geräte auf. | `instance`: Instance | Geräte | – |
+| `long createDevice(long instance, VulkanPhysicalDeviceInfo physical, List<VulkanDriver.QueueRequest> queues, List<VulkanDriver.FeatureStruct> featureChain, List<String> extensions)` | Erzeugt ein logisches Gerät. | `instance`: Instance<br>`physical`: physisches Gerät<br>`queues`: Queue-Anforderungen<br>`featureChain`: Feature-Chain<br>`extensions`: Geräte-Extensions | Device-Handle | `VulkanException`: bei `VK_ERROR_FEATURE_NOT_PRESENT` u. ä. |
+| `long createObject(long device, VulkanObjectType type)` | Erzeugt ein Kind-Objekt eines Geräts. | `device`: Gerät<br>`type`: Objekttyp | Handle | – |
+| `void destroyObject(long device, long handle)` | Zerstört ein Kind-Objekt. | `device`: Gerät<br>`handle`: Objekt-Handle | – | – |
+| `void destroyDevice(long device)` | Zerstört ein logisches Gerät (`vkDestroyDevice`). | `device`: Gerät | – | – |
+| `void destroyInstance(long instance)` | Zerstört eine Instance. | `instance`: Instance | – | – |
+| `List<String> validationMessages()` | Bisher gemeldete Validation-Meldungen (Fehler und Warnungen der Validation-Layer). | – | Meldungen in Meldungsreihenfolge | – |
+
+## `VulkanDriver.FeatureStruct`
+
+```text
+static final record VulkanDriver.FeatureStruct
+```
+
+Ein Glied der `pNext`-Feature-Chain von `VkDeviceCreateInfo`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `structure` | `String` | Strukturname (z. B. `VkPhysicalDeviceVulkan13Features`) |
+| `enabled` | `Set<VulkanFeature>` | in dieser Struktur eingeschaltete Merkmale |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FeatureStruct(String structure, Set<VulkanFeature> enabled)` | Validiert und kopiert die Werte. | `structure`: Strukturname<br>`enabled`: Merkmale | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String structure()` | – | – | – | – |
+| `Set<VulkanFeature> enabled()` | – | – | – | – |
+
+## `VulkanDriver.QueueRequest`
+
+```text
+static final record VulkanDriver.QueueRequest
+```
+
+Anforderung von Queues einer Familie (`VkDeviceQueueCreateInfo`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `familyIndex` | `int` | Familienindex |
+| `queueCount` | `int` | Anzahl Queues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QueueRequest(int familyIndex, int queueCount)` | – | `familyIndex`<br>`queueCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int familyIndex()` | – | – | – | – |
+| `int queueCount()` | – | – | – | – |
+
+## `VulkanDriver.VulkanException`
+
+```text
+static final class VulkanDriver.VulkanException extends RuntimeException
+```
+
+Fehler eines Vulkan-Aufrufs (`VkResult` ungleich `VK_SUCCESS`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung inkl. `VkResult` | – |
+
+## `VulkanFeature`
+
+```text
+final enum VulkanFeature
+```
+
+Für KAGAYAKI relevante Vulkan-Gerätemerkmale samt Feature-Struktur bzw. Extension, über die sie aktiviert werden (`#4622`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DYNAMIC_RENDERING` | `dynamicRendering` (Vulkan 1.3) — Rendering ohne `VkRenderPass`/`VkFramebuffer`. |
+| `SYNCHRONIZATION_2` | `synchronization2` (Vulkan 1.3) — `vkQueueSubmit2` und 64-Bit-Stage-Masks. |
+| `TIMELINE_SEMAPHORE` | `timelineSemaphore` (Vulkan 1.2). |
+| `DESCRIPTOR_INDEXING` | `descriptorIndexing` inkl. `UPDATE_AFTER_BIND` und `PARTIALLY_BOUND` (Vulkan 1.2). |
+| `BUFFER_DEVICE_ADDRESS` | `bufferDeviceAddress` (Vulkan 1.2). |
+| `MEMORY_BUDGET` | Speicherbudget-Abfrage über die Geräte-Extension `VK_EXT_memory_budget`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanFeature[] values()` | – | – | – | – |
+| `static VulkanFeature valueOf(String name)` | – | `name` | – | – |
+| `String featureStructure()` | Name der `pNext`-Feature-Struktur, in der das Merkmal eingeschaltet wird. | – | Strukturname oder `null` bei reinen Extensions | – |
+| `String extension()` | Name der zu aktivierenden Geräte-Extension. | – | Extension-Name oder `null` bei Kern-Merkmalen | – |
+| `int minMinorVersion()` | Kleinste Vulkan-1.x-Minor-Version, ab der das Merkmal zum Kern gehört. | – | Minor-Version (`0` für Extensions) | – |
+
+## `VulkanObjectType`
+
+```text
+final enum VulkanObjectType
+```
+
+Vulkan-Objekttypen, die ein `VulkanDriver` je Gerät buchführt (`#4622`, `#4627`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `IMAGE` | `VkImage`. |
+| `IMAGE_VIEW` | `VkImageView`. |
+| `BUFFER` | `VkBuffer`. |
+| `DEVICE_MEMORY` | `VkDeviceMemory`. |
+| `SAMPLER` | `VkSampler`. |
+| `PIPELINE` | `VkPipeline`. |
+| `PIPELINE_LAYOUT` | `VkPipelineLayout`. |
+| `DESCRIPTOR_SET_LAYOUT` | `VkDescriptorSetLayout`. |
+| `DESCRIPTOR_POOL` | `VkDescriptorPool`. |
+| `SEMAPHORE` | `VkSemaphore` (binär oder Timeline). |
+| `COMMAND_POOL` | `VkCommandPool`. |
+| `RENDER_PASS` | `VkRenderPass` — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. |
+| `FRAMEBUFFER` | `VkFramebuffer` — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanObjectType[] values()` | – | – | – | – |
+| `static VulkanObjectType valueOf(String name)` | – | `name` | – | – |
+
+## `VulkanPhysicalDeviceInfo`
+
+```text
+final record VulkanPhysicalDeviceInfo
+```
+
+Beschreibung eines physischen Vulkan-Geräts, wie sie `vkGetPhysicalDeviceProperties2`, `vkGetPhysicalDeviceQueueFamilyProperties` und `vkGetPhysicalDeviceFeatures2` liefern (`#4622`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Gerätename |
+| `type` | `VulkanPhysicalDeviceInfo.DeviceType` | Gerätetyp |
+| `apiVersion` | `int` | unterstützte API-Version (gepackt, siehe `apiVersion(int, int, int)`) |
+| `queueFamilies` | `List<VulkanPhysicalDeviceInfo.QueueFamily>` | Queue-Familien in Indexreihenfolge |
+| `features` | `Set<VulkanFeature>` | unterstützte Merkmale |
+| `maxImageDimension2D` | `int` | maximale 2D-Bildkantenlänge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanPhysicalDeviceInfo(String name, VulkanPhysicalDeviceInfo.DeviceType type, int apiVersion, List<VulkanPhysicalDeviceInfo.QueueFamily> queueFamilies, Set<VulkanFeature> features, int maxImageDimension2D)` | Validiert und kopiert die Werte. | `name`: Gerätename<br>`type`: Gerätetyp<br>`apiVersion`: API-Version<br>`queueFamilies`: Queue-Familien<br>`features`: Merkmale<br>`maxImageDimension2D`: maximale Bildkantenlänge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int apiVersion(int major, int minor, int patch)` | Packt eine Version wie `VK_MAKE_API_VERSION(0, major, minor, patch)`. | `major`: Major-Version<br>`minor`: Minor-Version<br>`patch`: Patch-Version | gepackte Version | – |
+| `static int major(int version)` | Major-Version einer gepackten Version. | `version`: gepackte Version | Major | – |
+| `static int minor(int version)` | Minor-Version einer gepackten Version. | `version`: gepackte Version | Minor | – |
+| `boolean supportsVulkan13()` | Prüft, ob das Gerät mindestens Vulkan 1.3 unterstützt. | – | `true` ab 1.3 | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `VulkanPhysicalDeviceInfo.DeviceType type()` | – | – | – | – |
+| `int apiVersion()` | – | – | – | – |
+| `List<VulkanPhysicalDeviceInfo.QueueFamily> queueFamilies()` | – | – | – | – |
+| `Set<VulkanFeature> features()` | – | – | – | – |
+| `int maxImageDimension2D()` | – | – | – | – |
+
+## `VulkanPhysicalDeviceInfo.DeviceType`
+
+```text
+static final enum VulkanPhysicalDeviceInfo.DeviceType
+```
+
+Gerätetyp (`VkPhysicalDeviceType`); die Reihenfolge entspricht absteigender Präferenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DISCRETE_GPU` | Diskrete GPU. |
+| `INTEGRATED_GPU` | Integrierte GPU. |
+| `VIRTUAL_GPU` | Virtuelle GPU. |
+| `CPU` | Software-Implementierung auf der CPU (z. B. Lavapipe). |
+| `OTHER` | Sonstiges Gerät. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanPhysicalDeviceInfo.DeviceType[] values()` | – | – | – | – |
+| `static VulkanPhysicalDeviceInfo.DeviceType valueOf(String name)` | – | `name` | – | – |
+
+## `VulkanPhysicalDeviceInfo.QueueFamily`
+
+```text
+static final record VulkanPhysicalDeviceInfo.QueueFamily
+```
+
+Queue-Familie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | Familienindex |
+| `queueCount` | `int` | Anzahl Queues |
+| `graphics` | `boolean` | `VK_QUEUE_GRAPHICS_BIT` |
+| `compute` | `boolean` | `VK_QUEUE_COMPUTE_BIT` |
+| `transfer` | `boolean` | `VK_QUEUE_TRANSFER_BIT` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QueueFamily(int index, int queueCount, boolean graphics, boolean compute, boolean transfer)` | Validiert die Werte. | `index`: Familienindex (≥ 0)<br>`queueCount`: Anzahl Queues (≥ 1)<br>`graphics`: Grafikfähigkeit<br>`compute`: Compute-Fähigkeit<br>`transfer`: Transferfähigkeit | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `int queueCount()` | – | – | – | – |
+| `boolean graphics()` | – | – | – | – |
+| `boolean compute()` | – | – | – | – |
+| `boolean transfer()` | – | – | – | – |
+
+## `VulkanRenderDevice`
+
+```text
+final class VulkanRenderDevice implements RenderDevice
+```
+
+Vulkan-1.3-Implementierung von `RenderDevice` auf Basis von `VulkanDevice` und `DynamicRenderingEncoder` (`#4626`, `#4627`). Jeder `submit` baut einen `FrameGraph3D` mit dem importierten Ziel als Color-Attachment eines `FrameGraph3D.PassKind#FORWARD_PLUS`-Passes, übersetzt den backend-neutralen Befehlspuffer in Dynamic-Rendering-Befehle (führender Clear → `LOAD_OP_CLEAR`, späterer Clear → `vkCmdClearAttachments`, GL-Viewport → Vulkan-Viewport mit negativer Höhe, Blend-Modus → Pipeline) und führt sie aus. Pipelines werden je Blend-Modus einmal über das Gerät erzeugt; `VkRenderPass`- oder `VkFramebuffer`-Objekte entstehen nie. Headless läuft die Ausführung über `DynamicRenderingEncoder#replay` auf dem `SoftwareRasterizer` mit voller Float-Genauigkeit.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanRenderDevice(VulkanDevice device)` | Erzeugt das Render-Gerät. | `device`: Vulkan-Gerät mit `VulkanFeature#DYNAMIC_RENDERING` | `IllegalArgumentException`: ohne Dynamic Rendering |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String backendName()` | – | – | – | – |
+| `ShaderDialect shaderDialect()` | – | – | – | – |
+| `int maxTextureSize()` | – | – | – | – |
+| `boolean supportsRenderTargetFormat(RenderTargetFormat format)` | – | `format` | – | – |
+| `void submit(RenderCommandBuffer commands, RenderTarget target)` | – | `commands`<br>`target` | – | – |
+| `List<DynamicRenderingEncoder.Command> lastCommands()` | Befehle des letzten `submit`. | – | Befehle | – |
+| `int pipelineCount()` | Anzahl erzeugter Pipelines. | – | Anzahl | – |
+| `VulkanDevice device()` | Zugrunde liegendes Vulkan-Gerät. | – | Gerät | – |
+
+## `WatercolorPostPass`
+
+```text
+final class WatercolorPostPass
+```
+
+Aquarell- und Tusche-Stilisierung (`#1539`): Kuwahara-Filter, Pigment-Randsaum und Papierfaser. Der Saum entsteht innen an der Kante dunkler Striche: Ein Pixel wird um den Betrag abgedunkelt, um den seine Umgebung heller ist; das Innere eines Strichs bleibt unberührt. Pixel unter der UI-Maske (Wert ab `0,5`) werden bitgleich durchgereicht, damit Text lesbar bleibt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `KUWAHARA_RADIUS` | `int` | `3` | Radius der Kuwahara-Quadranten. |
+| `RIM_RADIUS` | `int` | `3` | Reichweite des Randsaums in Pixeln. |
+| `KUWAHARA_GLSL` | `String` | `"#version 330 core uniform sampler2D uSource; out vec4 fragColor; void main() { ivec2 size = textureSize(uSource, 0); ivec2 p = ivec2(gl_FragCoord.xy); float best = 1.0e20; vec3 result = vec3(0.0); for (int q = 0; q < 4; ++q) { ivec2 origin = ivec2(q % 2 == 0 ? -3 : 0, q < 2 ? -3 : 0); vec3 sum = vec3(0.0); float sl = 0.0; float sl2 = 0.0; for (int j = 0; j <= 3; ++j) { for (int i = 0; i <= 3; ++i) { vec3 c = texelFetch(uSource, clamp(p + origin + ivec2(i, j), ivec2(0), size - 1), 0).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); sum += c; sl += l; sl2 += l * l; } } float variance = sl2 / 16.0 - (sl / 16.0) * (sl / 16.0); if (variance < best - 1.0e-6) { best = variance; result = sum / 16.0; } } fragColor = vec4(result, 1.0); } "` | Erster Pass: Kuwahara-Filter. |
+| `COMPOSE_GLSL` | `String` | `"#version 330 core uniform sampler2D uSource; uniform sampler2D uPainted; uniform sampler2D uUiMask; uniform float uRim; uniform float uPaper; out vec4 fragColor; float rnd(int a, int b) { uint h = uint(a) * 374761393u + uint(b) * 668265263u; h = (h ^ (h >> 13u)) * 1274126177u; h ^= h >> 16u; return float(h >> 8u) / 16777216.0; } void main() { ivec2 size = textureSize(uSource, 0); ivec2 p = ivec2(gl_FragCoord.xy); if (texelFetch(uUiMask, p, 0).r >= 0.5) { fragColor = texelFetch(uSource, p, 0); return; } vec3 c = texelFetch(uPainted, p, 0).rgb; vec3 w = vec3(0.2126, 0.7152, 0.0722); float own = dot(c, w); float brightest = own; for (int d = 1; d <= 3; ++d) { brightest = max(brightest, dot(texelFetch(uPainted, clamp(p + ivec2(d, 0), ivec2(0), size - 1), 0).rgb, w)); brightest = max(brightest, dot(texelFetch(uPainted, clamp(p - ivec2(d, 0), ivec2(0), size - 1), 0).rgb, w)); brightest = max(brightest, dot(texelFetch(uPainted, clamp(p + ivec2(0, d), ivec2(0), size - 1), 0).rgb, w)); brightest = max(brightest, dot(texelFetch(uPainted, clamp(p - ivec2(0, d), ivec2(0), size - 1), 0).rgb, w)); } float fibre = 0.6 * rnd(p.x / 7, p.y) + 0.4 * rnd(p.x, p.y / 5); fragColor = vec4(c * (1.0 - uRim * clamp(brightest - own, 0.0, 1.0)) * (1.0 - uPaper * fibre), 1.0); } "` | Zweiter Pass: Randsaum, Papierfaser und UI-Maske. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float[] apply(float[] rgb, float[] uiMask, int width, int height, float rim, float paper)` | CPU-Referenz beider Pässe. | `rgb`: Quelle, `3·w·h`<br>`uiMask`: UI-Maske, `w·h` (ab `0,5` geschützt)<br>`width`: Breite<br>`height`: Höhe<br>`rim`: Stärke des Randsaums<br>`paper`: Stärke der Papierfaser | Ausgabe | – |
+
+## `WatercolorPostPass.GlPass`
+
+```text
+static final class WatercolorPostPass.GlPass implements AutoCloseable
+```
+
+GPU-Ausführung mit internem Zwischenziel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlPass()` | Legt die Programme an (verlangt einen aktuellen GL-Kontext). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int sourceTexture, int uiMaskTexture, float rim, float paper, int targetFbo, int w, int h)` | Rendert beide Pässe. | `sourceTexture`: Quelle<br>`uiMaskTexture`: UI-Maske (Rotkanal)<br>`rim`: Randsaum<br>`paper`: Papierfaser<br>`targetFbo`: Ziel<br>`w`: Breite<br>`h`: Höhe | – | – |
+| `void close()` | – | – | – | – |
+
+## `WaypointEdgeClamp`
+
+```text
+final class WaypointEdgeClamp
+```
+
+Projektion von Quest-Zielen in das 2D-HUD (`#1777`, CPU): Ziele vor der Kamera werden an den Bildrand elliptisch geklemmt. Ziele hinter der Kamera (`w < 0`) werden nicht gespiegelt in die Mitte projiziert, sondern kleben am unteren Rand. Ein Höhen-Indikator zeigt `↑` oder `↓`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ARROW_UP` | `String` | `"↑"` | Pfeil für ein Ziel oberhalb des Beobachters. |
+| `ARROW_DOWN` | `String` | `"↓"` | Pfeil für ein Ziel unterhalb des Beobachters. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WaypointEdgeClamp.Placement place(double clipX, double clipY, double clipW, double screenWidth, double screenHeight, double margin, double heightDelta)` | Platziert ein Ziel anhand seiner Clip-Koordinaten im HUD. | `clipX`: Clip-X des Ziels<br>`clipY`: Clip-Y des Ziels<br>`clipW`: Clip-W des Ziels (negativ oder null bedeutet hinter der Kamera)<br>`screenWidth`: Breite des HUD in Pixeln (`> 0`)<br>`screenHeight`: Höhe des HUD in Pixeln (`> 0`)<br>`margin`: Randabstand in Pixeln (`>= 0`, kleiner als die halbe Ausdehnung)<br>`heightDelta`: Höhendifferenz Ziel minus Beobachter in Welteinheiten | Platzierung im HUD | `IllegalArgumentException`: wenn Größen oder Rand ungültig sind |
+
+## `WaypointEdgeClamp.Placement`
+
+```text
+static final record WaypointEdgeClamp.Placement
+```
+
+Ergebnis einer Platzierung im HUD.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | Bildschirm-X in Pixeln (Ursprung oben links) |
+| `y` | `double` | Bildschirm-Y in Pixeln |
+| `onScreen` | `boolean` | `true`, wenn das Ziel direkt im sichtbaren Bereich liegt |
+| `behindCamera` | `boolean` | `true`, wenn das Ziel hinter der Kamera liegt |
+| `heightArrow` | `String` | `ARROW_UP`, `ARROW_DOWN` oder leer bei gleicher Höhe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Placement(double x, double y, boolean onScreen, boolean behindCamera, String heightArrow)` | – | `x`<br>`y`<br>`onScreen`<br>`behindCamera`<br>`heightArrow` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+| `boolean onScreen()` | – | – | – | – |
+| `boolean behindCamera()` | – | – | – | – |
+| `String heightArrow()` | – | – | – | – |
+
+## `WboitPass`
+
+```text
+final class WboitPass
+```
+
+Weighted-Blended Order-Independent Transparency (`#1450`, McGuire/Bavoil): löst Überlappungsartefakte bei tausenden halbtransparenten Rauch- und Magiepartikeln ohne CPU-Sortierung. Jedes transparente Fragment mit Farbe `c`, Alpha `a` und Betrachtertiefe `z` schreibt in zwei Ziele: `accum += (c·a, a) · w(z, a)` (additiv) und `reveal *= (1 − a)` (multiplikativ). Beides ist kommutativ — die Zeichenreihenfolge ändert das Ergebnis nur um Gleitkomma-Rundung. Die Auflösung berechnet `Σ(c·a·w) / Σ(a·w)` als mittlere Farbe und mischt sie mit der Abdeckung `1 − reveal` über den Hintergrund. Die Klasse enthält die CPU-Referenz (`Accumulator`) und denselben Algorithmus als GLSL-Bausteine (`ACCUMULATE_GLSL`, `COMPOSITE_FRAGMENT_GLSL`); `GlPass` verwaltet Ziele, Blend-Zustand und Auflösung auf der GPU (GL 4.1, `glBlendFunci`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ACCUMULATE_GLSL` | `String` | `"layout(location = 0) out vec4 outAccum; layout(location = 1) out float outReveal; float wboitWeight(float viewDepth, float alpha) { float z = viewDepth; float s = z / 5.0; float t = z / 200.0; float w = 10.0 / (1.0e-5 + s * s + t * t * t * t * t * t); return alpha * clamp(w, 1.0e-2, 3.0e3); } void wboitWrite(vec4 color, float viewDepth) { float w = wboitWeight(viewDepth, color.a); outAccum = vec4(color.rgb * color.a, color.a) * w; outReveal = color.a; } "` | GLSL-Baustein für Fragment-Shader transparenter Objekte: deklariert `outAccum`/`outReveal` und liefert `wboitWrite(color, viewDepth)`. `viewDepth` ist die positive Betrachtertiefe. |
+| `COMPOSITE_VERTEX_GLSL` | `String` | `"#version 330 core void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); } "` | Vertex-Shader der Auflösung: Vollbilddreieck ohne Vertexdaten. |
+| `COMPOSITE_FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2D uAccum; uniform sampler2D uReveal; uniform sampler2D uBackground; out vec4 fragColor; void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 bg = texelFetch(uBackground, p, 0); float reveal = texelFetch(uReveal, p, 0).r; if (reveal >= 1.0) { fragColor = bg; return; } vec4 accum = texelFetch(uAccum, p, 0); vec3 average = accum.rgb / max(accum.a, 1.0e-5); fragColor = vec4(average * (1.0 - reveal) + bg.rgb * reveal, bg.a); } "` | Fragment-Shader der Auflösung: mittlere Farbe über den Hintergrund mit Abdeckung `1 − reveal`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float weight(float viewDepth, float alpha)` | Gewichtungsfunktion `w(z, a)` (McGuire/Bavoil, Gleichung 10): nahe Fragmente zählen stärker. | `viewDepth`: positive Betrachtertiefe<br>`alpha`: Alpha des Fragments | Gewicht | – |
+
+## `WboitPass.Accumulator`
+
+```text
+static final class WboitPass.Accumulator
+```
+
+CPU-Referenz: akkumuliert Fragmente in `float`-Genauigkeit in beliebiger Reihenfolge und löst sie über einen Hintergrund auf.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Accumulator(int width, int height)` | Erzeugt einen geleerten Akkumulator. | `width`: Breite<br>`height`: Höhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void clear()` | Leert beide Ziele (`accum = 0`, `reveal = 1`). | – | – | – |
+| `void add(int x, int y, float r, float g, float b, float a, float viewDepth)` | Akkumuliert ein Fragment. | `x`: Spalte<br>`y`: Zeile<br>`r`: Rot (nicht vormultipliziert)<br>`g`: Grün<br>`b`: Blau<br>`a`: Alpha `0..1`<br>`viewDepth`: positive Betrachtertiefe | – | – |
+| `float[] resolve(float[] backgroundRgba)` | Löst die Akkumulation über einen Hintergrund auf. | `backgroundRgba`: Hintergrund `RGBA` als Float (`width · height · 4`) | Ergebnis `RGBA` als Float | – |
+| `int width()` | Liefert die Breite. | – | Pixel | – |
+| `int height()` | Liefert die Höhe. | – | Pixel | – |
+
+## `WboitPass.GlPass`
+
+```text
+static final class WboitPass.GlPass implements AutoCloseable
+```
+
+GPU-Ausführung (aktueller GL-Kontext, GL 4.1): zwei Ziele (`accum`, `reveal`), Blend-Zustand für die Akkumulation und Auflösung in ein Ziel-FBO.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlPass(int width, int height, WboitPass.Precision precision)` | Legt die Akkumulationsziele an. | `width`: Breite<br>`height`: Höhe<br>`precision`: Genauigkeit der Ziele | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void begin(int opaqueDepthTexture)` | Beginnt die Akkumulation: bindet die Ziele (und die Opak-Tiefe zum Testen), leert sie und setzt den Blend-Zustand (`accum`: `ONE, ONE`; `reveal`: `ZERO, ONE_MINUS_SRC_COLOR`). Tiefenschreiben ist aus. | `opaqueDepthTexture`: Tiefentextur der opaken Geometrie (`DEPTH_COMPONENT`) oder `0` für keinen Tiefentest | – | – |
+| `void end()` | Beendet die Akkumulation und stellt Blend-/Tiefenzustand zurück. | – | – | – |
+| `void composite(int backgroundTexture, int targetFbo)` | Löst die Akkumulation über den Hintergrund auf. | `backgroundTexture`: Hintergrund (opak gerendert, `NEAREST`)<br>`targetFbo`: Ziel-Framebuffer | – | – |
+| `void close()` | – | – | – | – |
+
+## `WboitPass.Precision`
+
+```text
+static final enum WboitPass.Precision
+```
+
+Genauigkeit der Akkumulationsziele.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT32` | `RGBA32F`/`R32F`: Reihenfolgeabweichung weit unter 1 LSB, auch bei tausenden Schichten. |
+| `FLOAT16` | `RGBA16F`/`R16F`: halber Speicher; wegen der 11-Bit-Mantisse streut das Endbild bei umgekehrter Reihenfolge um bis zu 2 LSB (gemessen, Apple M3), Überlauf bei sehr vielen hellen Schichten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WboitPass.Precision[] values()` | – | – | – | – |
+| `static WboitPass.Precision valueOf(String name)` | – | `name` | – | – |
+
+## `WeatherOverlayController`
+
+```text
+final class WeatherOverlayController
+```
+
+Controller for atmospheric weather overlays, wind velocities, color-grading tint matrices, and optional headless-safe synchronization with a `ParticleSystem`. Supports smooth frame-rate-independent transitions between `WeatherPreset` states and intensity levels in `[0.0f, 1.0f]`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WeatherOverlayController()` | Creates a `WeatherOverlayController` initialized to `WeatherPreset#CLEAR` with `0.0f` intensity and zero wind. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setWeather(WeatherOverlayController.WeatherPreset preset, float targetIntensity, double transitionSeconds)` | Transitions the weather state to `preset` and `targetIntensity` over `transitionSeconds`. When `transitionSeconds == 0.0`, the target state and tint matrix are applied immediately. If a `ParticleSystem` is attached, its emitters are synchronized without requiring an OpenGL context. | `preset`: target weather preset (must not be `null`)<br>`targetIntensity`: target effect intensity in `[0.0f, 1.0f]`<br>`transitionSeconds`: transition duration in seconds (`>= 0.0`) | – | `NullPointerException`: if `preset` is `null`<br>`IllegalArgumentException`: if `targetIntensity` is outside `[0.0f, 1.0f]` or non-finite, or if `transitionSeconds < 0.0` or non-finite |
+| `void setWind(float windX, float windY)` | Sets the global atmospheric wind velocity in logical pixels per second. If a `ParticleSystem` is attached, all emitters are updated with `windX`. | `windX`: horizontal wind velocity in px/s (must be finite)<br>`windY`: vertical wind velocity in px/s (must be finite) | – | `IllegalArgumentException`: if `windX` or `windY` is non-finite |
+| `void attachParticleSystem(ParticleSystem particles)` | Attaches a `ParticleSystem` to keep its emitters synchronized with the active weather preset and wind velocity. | `particles`: particle system to attach (must not be `null`) | – | `NullPointerException`: if `particles` is `null` |
+| `void detachParticleSystem()` | Detaches any currently attached `ParticleSystem`. | – | – | – |
+| `void update(double deltaSeconds)` | Advances active weather transitions and updates any attached `ParticleSystem`. | `deltaSeconds`: elapsed frame time in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `deltaSeconds < 0.0` or non-finite |
+| `WeatherOverlayController.WeatherPreset getCurrentPreset()` | Returns the currently active `WeatherPreset`. | – | current weather preset | – |
+| `float getCurrentIntensity()` | Returns the current interpolated weather intensity in `[0.0f, 1.0f]`. | – | current intensity | – |
+| `float getTargetIntensity()` | Returns the target weather intensity in `[0.0f, 1.0f]`. | – | target intensity | – |
+| `float getWindX()` | Returns the configured horizontal wind velocity in logical pixels per second. | – | horizontal wind velocity | – |
+| `float getWindY()` | Returns the configured vertical wind velocity in logical pixels per second. | – | vertical wind velocity | – |
+| `boolean isTransitioning()` | Returns whether a weather transition is currently in progress. | – | `true` if transitioning toward a target intensity/tint | – |
+| `ColorMatrix4f computeTintMatrix()` | Computes the current 4x4 premultiplied-alpha color grading and fog tint matrix. | – | current `ColorMatrix4f` tint matrix | – |
+| `Optional<ParticleSystem> getAttachedParticleSystem()` | Returns the attached `ParticleSystem`, if present. | – | `Optional` containing the attached particle system, or empty if none is attached | – |
+
+## `WeatherOverlayController.WeatherPreset`
+
+```text
+static final enum WeatherOverlayController.WeatherPreset
+```
+
+Built-in atmospheric weather presets.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CLEAR` | Clear atmosphere with neutral tint and no active weather particles. |
+| `RAIN` | Cool overcast rain streaks with desaturated slate tint. |
+| `SNOW` | Gentle drifting snow with crisp cool-white tint. |
+| `SAKURA` | Falling cherry blossoms with soft spring-pink ambient tint. |
+| `FOG` | Dense hazy mist with lifted brightness, reduced contrast, and floating motes. |
+| `EMBERS` | Warm glowing rising embers with amber-orange color grading. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WeatherOverlayController.WeatherPreset[] values()` | – | – | – | – |
+| `static WeatherOverlayController.WeatherPreset valueOf(String name)` | – | `name` | – | – |
+
+## `WeatherSurfaceOverlay`
+
+```text
+final class WeatherSurfaceOverlay
+```
+
+Nässe- und Schnee-Overlay für PBR-Materialien, gesteuert über globale Wetterwerte (`#1684`). Überdachte Stellen erkennt eine Vertikal-Occlusion-Karte: je Zelle die Höhe des höchsten Hindernisses. Liegt ein Punkt darunter, sind Schnee- und Nässemaske exakt `0`. Dieselbe Karte liegt im Shader als `R32F`-Textur vor.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FUNCTION_GLSL` | `String` | `"uniform sampler2D uOcclusion; uniform vec2 uOrigin; uniform vec2 uSize; uniform float uWetness; uniform float uSnow; uniform float uTime; vec2 rainRipple(vec2 xz, float time) { vec2 cell = floor(xz * 4.0); vec2 d = fract(xz * 4.0) - 0.5; float phase = fract(time + fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453)); float r = length(d); float wave = sin((r - phase * 0.5) * 60.0) * (1.0 - phase) * step(abs(r - phase * 0.5), 0.05); return d / max(r, 1e-4) * wave * 0.3; } float applyWeather(vec3 world, inout vec3 albedo, inout float rough, inout vec3 n) { float roof = texture(uOcclusion, (world.xz - uOrigin) / uSize).r; float exposed = world.y >= roof - 0.01 ? 1.0 : 0.0; float wet = uWetness * exposed; albedo *= mix(1.0, 0.6, wet); rough = mix(rough, 0.05, wet); vec2 ripple = rainRipple(world.xz, uTime) * wet * step(0.9, n.y); n = normalize(n + vec3(ripple.x, 0.0, ripple.y)); float snow = uSnow * exposed * smoothstep(0.5, 0.9, n.y); albedo = mix(albedo, vec3(0.92, 0.94, 0.98), snow); rough = mix(rough, 0.8, snow); return snow; } "` | Fragment-Funktion `applyWeather`: verändert Albedo, Roughness und Normale und liefert die Schneemaske. `uOcclusion` bildet `(world.xz - uOrigin) / uSize` ab. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WeatherSurfaceOverlay(float originX, float originZ, float cellSize, int columns, int rows)` | Erzeugt eine leere Occlusion-Karte. | `originX`: Weltkoordinate X der ersten Zelle<br>`originZ`: Weltkoordinate Z der ersten Zelle<br>`cellSize`: Kantenlänge einer Zelle<br>`columns`: Zellen in X<br>`rows`: Zellen in Z | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addOccluder(float minX, float minZ, float maxX, float maxZ, float height)` | Trägt ein Hindernis (Dach) als Rechteck mit Oberkante ein. | `minX`: linke Kante<br>`minZ`: vordere Kante<br>`maxX`: rechte Kante<br>`maxZ`: hintere Kante<br>`height`: Höhe des Hindernisses | – | – |
+| `float snowMask(float x, float y, float z, float normalY, float amount)` | Schneemaske eines Punkts (CPU-Referenz). | `x`: Welt X<br>`y`: Welt Y<br>`z`: Welt Z<br>`normalY`: Y-Anteil der normierten Flächennormale<br>`amount`: globale Schneemenge in `[0, 1]` | Maske; `0` unter einem Dach | – |
+| `boolean isExposed(float x, float y, float z)` | Prüft, ob von oben nichts über dem Punkt liegt. | `x`: Welt X<br>`y`: Welt Y<br>`z`: Welt Z | `true`, wenn der Punkt dem Wetter ausgesetzt ist | – |
+| `float[] occlusionHeights()` | Karte für die `R32F`-Textur (Zeile = Z). | – | Kopie der Hindernishöhen | – |
+
+## `WebpVp8lDecoder`
+
+```text
+final class WebpVp8lDecoder
+```
+
+Pure-Java decoder for lossless `RIFF/WEBP/VP8L` WebP images producing straight RGBA8 pixels. Validates container framing, `VP8L` bitstream headers, prefix trees (both 1/2-symbol simple codes and canonical Huffman tables), LZ77 back-references, and optional color caches without any dependency on `java.awt` or `javax.imageio`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isWebp(byte[] data)` | Returns `true` if `data` begins with a `RIFF....WEBP` signature. | `data`: raw encoded image bytes | `true` when `data` has a RIFF/WEBP header | – |
+| `static WebpVp8lDecoder.DecodedRgba decode(byte[] data)` | Decodes a lossless `RIFF/WEBP/VP8L` byte stream into straight RGBA8 pixels. | `data`: encoded WebP container bytes | decoded width, height, and straight RGBA8 pixels | `IllegalStateException`: if the RIFF/WEBP container or VP8L bitstream is malformed or unsupported |
+
+## `WebpVp8lDecoder.DecodedRgba`
+
+```text
+static final record WebpVp8lDecoder.DecodedRgba
+```
+
+Decoded WebP image result containing pixel dimensions and tightly packed straight RGBA8 bytes.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | image width in pixels (`> 0`) |
+| `height` | `int` | image height in pixels (`> 0`) |
+| `straightRgba` | `byte[]` | tightly packed top-to-bottom straight RGBA8 byte array |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DecodedRgba(int width, int height, byte[] straightRgba)` | Validates dimensions and copies the RGBA byte buffer defensively. | `width`<br>`height`<br>`straightRgba` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] straightRgba()` | Returns a defensive copy of the straight RGBA8 byte array. | – | cloned RGBA8 byte array | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
+## `WindowManager`
+
+```text
+final class WindowManager
+```
+
+Manages the GLFW subsystem lifecycle and creates either dual Studio/Game windows (Window A + Window B sharing texture/buffer namespaces) or a single standalone game window.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WindowManager()` | Creates a `WindowManager` backed by an internal default `EngineLogger`. | – | – |
+| `WindowManager(EngineLogger logger)` | Creates a `WindowManager` that forwards GLFW error callbacks to `logger`. | `logger`: structured logger (must not be `null`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void initDualWindows(String studioTitle, String gameTitle, int gameWidth, int gameHeight, boolean vsync)` | Initializes GLFW (if not yet initialized) and creates both Window B (Live Game) and Window A (Studio) using default Studio dimensions (`1280x800`). Window A shares OpenGL object namespaces (textures, buffers, programs) with Window B while retaining its own OpenGL 3.3 Core context, capabilities, VAOs, and FBOs. | `studioTitle`: title for Window A (Studio)<br>`gameTitle`: title for Window B (Live Game)<br>`gameWidth`: initial Window B width in screen coordinates (`> 0`)<br>`gameHeight`: initial Window B height in screen coordinates (`> 0`)<br>`vsync`: whether VSync should be enabled on both windows | – | – |
+| `void initDualWindows(String studioTitle, int studioWidth, int studioHeight, String gameTitle, int gameWidth, int gameHeight, boolean vsync)` | Initializes GLFW and creates both Window B (Live Game) and Window A (Studio) with explicit sizes. | `studioTitle`: title for Window A (Studio)<br>`studioWidth`: initial Window A width (`> 0`)<br>`studioHeight`: initial Window A height (`> 0`)<br>`gameTitle`: title for Window B (Live Game)<br>`gameWidth`: initial Window B width (`> 0`)<br>`gameHeight`: initial Window B height (`> 0`)<br>`vsync`: whether VSync should be enabled on both windows | – | – |
+| `void initStandaloneWindow(String gameTitle, int width, int height, boolean vsync)` | Initializes GLFW and creates only Window B (Live Game) for standalone runtime execution. | `gameTitle`: title for Window B<br>`width`: initial window width (`> 0`)<br>`height`: initial window height (`> 0`)<br>`vsync`: whether VSync should be enabled | – | – |
+| `GlfwWindow getGameWindow()` | Returns the live game window (Window B). | – | live game window (Window B), or `null` if not initialized | – |
+| `GlfwWindow getStudioWindow()` | Returns the studio authoring window (Window A). | – | studio authoring window (Window A), or `null` in standalone mode | – |
+| `boolean hasStudioWindow()` | Returns whether a Studio window (Window A) is currently open. | – | `true` if a Studio window (Window A) is currently open | – |
+| `void pollEvents()` | Polls pending OS/GLFW window and input events. | – | – | – |
+| `boolean anyWindowShouldClose()` | Returns whether any managed window has its close flag set. | – | `true` if the game window or (when present) studio window should close | – |
+| `void cancelCloseRequests()` | Verwirft Schließanfragen aller Fenster, z. B. wenn ein Speichern-Dialog das Beenden aufhält (`#5455`). | – | – | – |
+| `boolean isGlfwInitialized()` | Returns whether GLFW has been initialized by this manager. | – | `true` if GLFW has been initialized by this manager | – |
+| `List<WindowManager.MonitorInfo> enumerateMonitors()` | Enumerates available monitors when GLFW is initialized (returning empty list in headless environments without GLFW active). | – | immutable list of `MonitorInfo` entries | – |
+| `static long resolveMonitorHandle(int monitorIndex)` | Resolves a GLFW monitor handle by clamped zero-based index, falling back to the primary monitor. | `monitorIndex`: zero-based monitor index | native monitor handle or `MemoryUtil#NULL` if unavailable | – |
+| `void dispose()` | Destroys all managed windows, frees the GLFW error callback, and terminates GLFW. Safe to invoke multiple times. | – | – | – |
+
+## `WindowManager.MonitorInfo`
+
+```text
+static final record WindowManager.MonitorInfo
+```
+
+Descriptor for an available OS display monitor connected to GLFW.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | zero-based monitor index |
+| `name` | `String` | human-readable monitor name |
+| `width` | `int` | native mode width in pixels |
+| `height` | `int` | native mode height in pixels |
+| `refreshRate` | `int` | native vertical refresh rate in Hz |
+| `primary` | `boolean` | whether this monitor is the primary desktop display |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MonitorInfo(int index, String name, int width, int height, int refreshRate, boolean primary)` | – | `index`<br>`name`<br>`width`<br>`height`<br>`refreshRate`<br>`primary` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int refreshRate()` | – | – | – | – |
+| `boolean primary()` | – | – | – | – |
+
+## `WrapLight2D`
+
+```text
+final class WrapLight2D
+```
+
+Subsurface-Scattering-Näherung für 2D-Haut und Laub (`#1458`): Wrapped-Diffuse plus Durchlicht über eine Dickenmaske (`0` = dünn, `1` = massiv). Der Lichtvektor zeigt zum Licht; `z < 0` heißt Licht hinter dem Sprite. Vorder- und Streulicht werden per Screen-Blend (`1 − (1 − a)(1 − b)`) gemischt, das Ergebnis bleibt damit in `[0, 1]`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FRAGMENT_GLSL` | `String` | `"#version 330 core uniform vec3 uAlbedo; uniform vec3 uNormal; uniform vec3 uLightDir; uniform vec3 uLightColor; uniform float uWrap; uniform sampler2D uThickness; out vec4 fragColor; void main() { float thickness = clamp(texelFetch(uThickness, ivec2(gl_FragCoord.xy), 0).r, 0.0, 1.0); vec3 l = normalize(uLightDir); float wrap = clamp((dot(normalize(uNormal), l) + uWrap) / (1.0 + uWrap), 0.0, 1.0); vec3 front = clamp(uAlbedo * uLightColor * wrap, 0.0, 1.0); vec3 scatter = clamp(uAlbedo * uLightColor * vec3(1.0, 0.35, 0.2) * (max(-l.z, 0.0) * (1.0 - thickness)), 0.0, 1.0); fragColor = vec4(1.0 - (1.0 - front) * (1.0 - scatter), 1.0); } "` | GLSL-Pendant zu `shade`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double[] shade(double[] albedo, double[] normal, double[] lightDir, double[] lightColor, double wrap, double thickness)` | Schattiert einen Texel. | `albedo`: Albedo RGB<br>`normal`: Normale<br>`lightDir`: Richtung zum Licht<br>`lightColor`: Lichtfarbe RGB<br>`wrap`: Wrap-Faktor (`0` = Lambert)<br>`thickness`: Dickenmaske | RGB in `[0, 1]` | – |
+
+## `XpbdParticleSolver2D`
+
+```text
+final class XpbdParticleSolver2D
+```
+
+Echtzeit-2D-XPBD-Solver für Partikelfluide mit Substepping (Ziel `#1213`). Jeder Partikel trägt eine unilaterale Dichte-Constraint `C = ρ/ρ₀ − 1 ≥ 0` mit dem Spiky-artigen Kern `W(r) = (1 − r²/h²)³`. Die Lösung folgt XPBD: `Δλ = (−C − α̃·λ) / (Σ|∇C|² + α̃)` mit `α̃ = α / Δt²` und sequenzieller Aktualisierung. Nachbarn kommen aus einem flachen Zellgitter ohne Allokation pro Schritt. Die Ruhedichte `ρ₀` wird aus der Startanordnung bestimmt, so dass eine ruhende Anordnung keine Dichtefehler hat. Das Feld ist ein Rechteck `[0, W] × [0, H]` mit Boden bei `y = 0`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XpbdParticleSolver2D(double[] positions, double width, double height, double h, double compliance, double gravity, int substeps, int iterations)` | Erzeugt den Solver aus Startpositionen; die Ruhedichte wird aus diesen Positionen bestimmt. | `positions`: Startpositionen als flaches Array `x0, y0, …`<br>`width`: Feldbreite, größer als 0<br>`height`: Feldhöhe, größer als 0<br>`h`: Glättungsradius des Kerns, größer als 0<br>`compliance`: XPBD-Nachgiebigkeit der Dichte-Constraint, nicht negativ<br>`gravity`: Erdbeschleunigung nach unten, positiv<br>`substeps`: Anzahl der Teilschritte je Frame, mindestens 1<br>`iterations`: Constraint-Iterationen je Teilschritt, mindestens 1 | `IllegalArgumentException`: bei ungültigen Argumenten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void step(double dt)` | Schreitet die Simulation um `dt` Sekunden voran. | `dt`: Frame-Zeit in Sekunden, größer als 0 | – | `IllegalArgumentException`: wenn `dt` nicht positiv ist |
+| `void position(int index, double[] out)` | Liefert die Position eines Partikels. | `index`: Partikelindex<br>`out`: Ziel mit mindestens zwei Elementen: x und y | – | – |
+| `double meanDensityError()` | Liefert den mittleren absoluten Dichtefehler `\|ρ/ρ₀ − 1\|` über alle Partikel. | – | mittlerer Dichtefehler | – |
+| `int particleCount()` | Liefert die Anzahl der Partikel. | – | Partikelanzahl | – |

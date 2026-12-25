@@ -135,7 +135,7 @@ sourceSets {
 
 // Native Integrationen (#5448 TeaVM-WASM, #6048 WebRTC + Playwright, #6049 FFmpeg-Hardware-Encoder): eigenes
 // Source-Set, nur lokal (CI=true überspringt). Diese Bibliotheken liegen NICHT im Runtime-Classpath, nicht im
-// Fat-JAR von packageStandalone und nicht in check. Lizenzen: docs/md/lizenz.md.
+// Fat-JAR von packageStandalone und nicht in check. Lizenzen: docs/rechtliches/lizenz.md.
 def webrtcClassifier = (isMac ? 'macos' : osName.contains('win') ? 'windows' : 'linux') + (isArm64 ? '-aarch64' : '-x86_64')
 def javacppClassifier = (isMac ? 'macosx' : osName.contains('win') ? 'windows' : 'linux') + (isArm64 ? '-arm64' : '-x86_64')
 sourceSets {
@@ -201,6 +201,9 @@ checkstyle {
 
 tasks.withType(Javadoc).configureEach {
     options.encoding = 'UTF-8'
+    if (name == 'generateApiReference') {
+        return // eigenes Doclet, kennt die Optionen des Standard-Doclets nicht
+    }
     options.charSet = 'UTF-8'
     options.docEncoding = 'UTF-8'
     options.addBooleanOption('Xdoclint:all', true)
@@ -325,10 +328,10 @@ tasks.register('verifySaveSchema', JavaExec) {
         args '--update'
     }
 }
-// Doku-Beispiele (```java, ```vjava in docs/*.md) gegen die aktuelle API (#3240); Fragmente sind per Marker markiert.
+// Doku-Beispiele (```java, ```vjava in docs/**/*.md) gegen die aktuelle API (#3240); Fragmente sind per Marker markiert.
 tasks.register('verifyDocSnippets', JavaExec) {
     group = 'verification'
-    description = 'Compiles java and lints vjava code blocks in docs/*.md against the current engine API (#3240).'
+    description = 'Compiles java and lints vjava code blocks in docs/**/*.md against the current engine API (#3240).'
     dependsOn tasks.named('classes')
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'de.swfdtf.tools.DocSnippetVerifier'
@@ -356,6 +359,24 @@ tasks.register('generateGrammarDiagrams', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'de.swfdtf.tools.GrammarRailroadDocs'
     args projectDir.absolutePath
+}
+// Java-API als Markdown nach docs/reference/api/pakete (Doclet in scripts/docs).
+def compileApiDoclet = tasks.register('compileApiDoclet', JavaCompile) {
+    source = fileTree('scripts/docs') { include '*.java' }
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/apiDoclet')
+}
+tasks.register('generateApiReference', Javadoc) {
+    group = 'documentation'
+    description = 'Erzeugt docs/reference/api/pakete aus den oeffentlichen Typen und ihrem Javadoc neu.'
+    source = sourceSets.main.allJava
+    classpath = sourceSets.main.compileClasspath
+    destinationDir = file('docs/reference/api/pakete')
+    title = null
+    options.noTimestamp = false
+    options.doclet = 'ApiMarkdownDoclet'
+    options.docletpath = [compileApiDoclet.get().destinationDirectory.get().asFile]
+    dependsOn compileApiDoclet
 }
 tasks.register('highlightDocs', JavaExec) {
     group = 'documentation'
@@ -885,6 +906,7 @@ tasks.withType(PublishToMavenRepository).configureEach {
 
 // Sauberes Doku-Paket fuer das Release: nur Nutzer-Doku, keine Plaene, Changelogs oder Agenten-Dateien.
 tasks.register('docsZip', Zip) {
+    mustRunAfter tasks.named('generateApiReference')
     group = 'documentation'
     description = 'Packt die Nutzer-Dokumentation nach build/distributions/kagayaki-docs-<version>.zip.'
     archiveBaseName = 'kagayaki-docs'
@@ -895,10 +917,9 @@ tasks.register('docsZip', Zip) {
     }
     from('docs') {
         into 'docs'
-        include '*.html', 'css/**'
-        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'WERKZEUGE.md', 'BUILD.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
-                'MIGRATION_V1_V2.md', 'PACKAGING_AND_MODDING.md', 'SAVE_SCHEMA.md', 'TUTORIAL_ERSTES_PROJEKT.md',
-                'VJAVA_EBNF.md', 'VJAVA_SPEZIFIKATION.md'
+        include '*.html', 'css/**', 'README.md', 'BENCHMARKS.md', 'MIGRATION_V1_V2.md', 'VJAVA_EBNF.md',
+                'WEBASSEMBLY_FEASIBILITY.md'
+        include 'tutorials/**', 'how-to/**', 'reference/**', 'explanation/**', 'en/**', 'rechtliches/**'
     }
 }
 

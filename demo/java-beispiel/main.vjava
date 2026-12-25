@@ -1,4 +1,4 @@
-// Beispielprojekt fuer eigene Java-Klassen in .vjava (siehe docs/JAVA_IN_VJAVA.md).
+// Beispielprojekt fuer eigene Java-Klassen in .vjava (siehe docs/how-to/embed-java.md).
 // Die Klassen liegen als .java-Dateien im Projekt: Kampf.java, figuren/Gegner.java,
 // inventar/Rucksack.java und Minispiel.java.
 

@@ -1,0 +1,2293 @@
+# `de.swfdtf.assets`
+
+<!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
+
+[Alle Pakete](index.md)
+
+## `ArtifactCache`
+
+```text
+final class ArtifactCache
+```
+
+Inhaltsadressierter Artefakt-Cache unter `.kagayaki/cache` (`#5630`). Der Cache-Schlüssel ist der BLAKE3-Hash über Importer-ID, Importer-Version, Quell-Hash und Einstellungs-Hash (`keyOf`). Unter dem Schlüssel liegt ein kleiner Eintrag (Artefaktnamen mit Hashes, Abhängigkeiten); die Artefakt-Bytes selbst liegen dedupliziert als Blobs unter ihrem eigenen Inhalts-Hash. Alle Dateien schreibt der `AtomicArtifactWriter` (Staging unter `tmp`, `force`, `ATOMIC_MOVE`, `#5647`); beim Lesen wird jeder Blob gegen seinen Hash geprüft, ein beschädigter Eintrag zählt als Fehltreffer und wird entfernt. Importer müssen deterministisch sein (siehe `AssetImporter`); die GUID des Assets ist bewusst nicht Teil des Schlüssels, damit Kopien derselben Datei den Cache teilen. Thread-sicher (nur atomare Dateioperationen und Zähler).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RELATIVE_PATH` | `String` | `".kagayaki/cache"` | Relativer Pfad des Cache-Verzeichnisses im Projektordner. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ArtifactCache(Path projectRoot)` | Öffnet (und erzeugt bei Bedarf) den Cache eines Projekts. | `projectRoot`: Projektordner | `IOException`: wenn das Verzeichnis nicht angelegt werden kann |
+| `ArtifactCache(Path projectRoot, AtomicArtifactWriter.Probe probe)` | Öffnet den Cache mit Fehlerinjektion für Abbruchtests (`#5647`); räumt dabei Reste abgebrochener Schreibvorgänge im Staging-Verzeichnis `tmp` auf, die älter als eine Minute sind. | `projectRoot`: Projektordner<br>`probe`: Beobachter je Schreibstufe | `IOException`: wenn das Verzeichnis nicht angelegt werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AtomicArtifactWriter writer()` | Liefert den Schreiber des Caches (Staging-Verzeichnis, Aufräumen liegengebliebener Dateien). | – | atomarer Schreiber | – |
+| `static ContentHash keyOf(String importerId, int importerVersion, ContentHash sourceHash, ContentHash settingsHash)` | Berechnet den Cache-Schlüssel eines Importlaufs. | `importerId`: Importer-ID<br>`importerVersion`: Importer-Version<br>`sourceHash`: Hash der Quellbytes<br>`settingsHash`: Hash der Einstellungen | Schlüssel | – |
+| `Optional<ImportResult> load(AssetGuid guid, String importerId, int importerVersion, ContentHash sourceHash, ContentHash settingsHash)` | Sucht ein Importergebnis zu den gegebenen Eingaben. | `guid`: GUID, für die das Ergebnis aufgebaut wird<br>`importerId`: Importer-ID<br>`importerVersion`: Importer-Version<br>`sourceHash`: Quell-Hash<br>`settingsHash`: Einstellungs-Hash | Ergebnis bei intaktem Treffer | – |
+| `void store(ImportResult result)` | Legt ein Importergebnis im Cache ab (idempotent). | `result`: Ergebnis | – | `IOException`: bei Schreibfehlern |
+| `long hits()` | Liefert die Anzahl der Treffer seit dem Erzeugen dieser Instanz. | – | Treffer | – |
+| `long misses()` | Liefert die Anzahl der Fehltreffer. | – | Fehltreffer | – |
+| `long stores()` | Liefert die Anzahl geschriebener Einträge. | – | Schreibvorgänge | – |
+| `Path directory()` | Liefert das Cache-Verzeichnis. | – | `<projekt>/.kagayaki/cache` | – |
+| `int entryCount()` | Zählt die gespeicherten Einträge. | – | Anzahl Einträge | `IOException`: bei Lesefehlern |
+| `String toString()` | – | – | – | – |
+
+## `AssetCache`
+
+```text
+final class AssetCache<T>
+```
+
+Referenzgezählter, asynchroner Asset-Cache, der `AssetHandle`s ausgibt (`#5626`). `acquire(AssetGuid)` liefert für dieselbe GUID dasselbe geladene Objekt und erhöht den Referenzzähler; der Ladevorgang läuft auf dem übergebenen `Executor`, der aufrufende (Render-)Thread blockiert nie. Gibt der letzte Handle frei, wird das Asset aus dem Cache entfernt und über den Entlader freigegeben — sofort, falls es geladen ist, sonst unmittelbar nach Abschluss des noch laufenden Ladevorgangs. `orphanedResources()` meldet geladene, nicht entladene Ressourcen ohne lebenden Handle (Leak-Prüfung). Thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetCache(Executor loadExecutor, Function<AssetGuid, T> loader, Consumer<? super T> unloader)` | Erstellt einen Cache. | `loadExecutor`: Executor für Ladevorgänge (z. B. I/O-Planer oder Job-System)<br>`loader`: lädt ein Asset (darf werfen; der Handle wird dann `AssetHandle.State#FAILED`)<br>`unloader`: gibt ein geladenes Asset frei (z. B. GPU-Ressource löschen) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AssetHandle<T> acquire(AssetGuid guid)` | Fordert ein Asset an, ohne zu blockieren. | `guid`: Asset-GUID | neuer Handle (Referenzzähler + 1) | – |
+| `int referenceCount(AssetGuid guid)` | Liefert den aktuellen Referenzzähler einer GUID. | `guid`: Asset-GUID | Anzahl lebender Handles (0, falls nicht im Cache) | – |
+| `int size()` | Liefert die Anzahl der Cache-Einträge (geladen oder ladend). | – | Anzahl | – |
+| `int residentCount()` | Liefert die Anzahl geladener, noch nicht entladener Ressourcen. | – | Anzahl | – |
+| `long loadCount()` | Liefert die Gesamtzahl erfolgreicher Ladevorgänge. | – | Ladevorgänge | – |
+| `long unloadCount()` | Liefert die Gesamtzahl der Entladevorgänge. | – | Entladevorgänge | – |
+| `List<AssetGuid> orphanedResources()` | Leak-Prüfung: geladene, nicht entladene Ressourcen ohne lebenden Handle. | – | GUIDs verwaister Ressourcen (leer, wenn alles korrekt freigegeben wurde) | – |
+
+## `AssetDependencyGraph`
+
+```text
+final class AssetDependencyGraph
+```
+
+Gerichteter, azyklischer Abhängigkeitsgraph zwischen Quellen, Importeinstellungen, Importschritten und Artefakten (`#5625`). Eine Kante `from → to` bedeutet „`to` hängt von `from` ab“. Typische Struktur: `SOURCE(a) → IMPORT(a)`, `SETTINGS(a) → IMPORT(a)`, `IMPORT(a) → ARTIFACT(a, name)` und für deklarierte Asset-Abhängigkeiten `IMPORT(tileset) → IMPORT(map)`. `invalidate(Collection)` liefert die transitive Hülle der Abhängigen in deterministischer topologischer Reihenfolge. Zyklen werden beim Einfügen abgelehnt. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetDependencyGraph()` | Erstellt einen leeren Graphen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addNode(AssetDependencyGraph.Node node)` | Fügt einen Knoten ohne Kanten hinzu. | `node`: Knoten | – | – |
+| `void addEdge(AssetDependencyGraph.Node from, AssetDependencyGraph.Node to)` | Fügt eine Kante hinzu (`to` hängt von `from` ab). | `from`: Eingabe<br>`to`: Abhängiger | – | `IllegalArgumentException`: wenn die Kante einen Zyklus erzeugen würde |
+| `void replaceInputs(AssetDependencyGraph.Node target, Collection<AssetDependencyGraph.Node> newInputs)` | Ersetzt alle eingehenden Kanten eines Knotens atomar (bei Zyklus bleibt der alte Zustand erhalten). | `target`: Knoten<br>`newInputs`: neue Eingaben | – | `IllegalArgumentException`: wenn eine Eingabe einen Zyklus erzeugen würde |
+| `void removeEdge(AssetDependencyGraph.Node from, AssetDependencyGraph.Node to)` | Entfernt eine Kante, falls vorhanden. | `from`: Eingabe<br>`to`: Abhängiger | – | – |
+| `void removeNode(AssetDependencyGraph.Node node)` | Entfernt einen Knoten samt aller Kanten. | `node`: Knoten | – | – |
+| `boolean contains(AssetDependencyGraph.Node node)` | Prüft, ob ein Knoten existiert. | `node`: Knoten | `true`, falls vorhanden | – |
+| `Set<AssetDependencyGraph.Node> dependentsOf(AssetDependencyGraph.Node node)` | Liefert die direkten Abhängigen eines Knotens. | `node`: Knoten | sortierte, unveränderliche Menge | – |
+| `Set<AssetDependencyGraph.Node> inputsOf(AssetDependencyGraph.Node node)` | Liefert die direkten Eingaben eines Knotens. | `node`: Knoten | sortierte, unveränderliche Menge | – |
+| `int nodeCount()` | Liefert die Anzahl der Knoten. | – | Knotenzahl | – |
+| `int edgeCount()` | Liefert die Anzahl der Kanten. | – | Kantenzahl | – |
+| `List<AssetDependencyGraph.Node> invalidate(Collection<AssetDependencyGraph.Node> changed)` | Berechnet die transitiv betroffenen Knoten (inklusive der geänderten selbst) in topologischer Reihenfolge; gleichrangige Knoten werden nach ihrer natürlichen Ordnung sortiert. | `changed`: geänderte Knoten (unbekannte werden ignoriert) | betroffene Knoten, Eingaben stets vor ihren Abhängigen | – |
+| `List<AssetGuid> importsAffectedBy(Collection<AssetDependencyGraph.Node> changed)` | Liefert die neu zu importierenden Assets (betroffene `Kind#IMPORT`-Knoten) in topologischer Reihenfolge. | `changed`: geänderte Knoten | GUIDs der betroffenen Importschritte | – |
+
+## `AssetDependencyGraph.Kind`
+
+```text
+static final enum AssetDependencyGraph.Kind
+```
+
+Knotenart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SOURCE` | Quelldatei eines Assets. |
+| `SETTINGS` | Importeinstellungen eines Assets. |
+| `IMPORT` | Importschritt eines Assets. |
+| `ARTIFACT` | Erzeugtes Artefakt eines Assets. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AssetDependencyGraph.Kind[] values()` | – | – | – | – |
+| `static AssetDependencyGraph.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `AssetDependencyGraph.Node`
+
+```text
+static final record AssetDependencyGraph.Node implements Comparable<AssetDependencyGraph.Node>
+```
+
+Knoten des Graphen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `AssetDependencyGraph.Kind` | Knotenart |
+| `guid` | `AssetGuid` | zugehöriges Asset |
+| `name` | `String` | Artefaktname (leer für andere Knotenarten) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(AssetDependencyGraph.Kind kind, AssetGuid guid, String name)` | Prüft die Komponenten. | `kind`: Knotenart<br>`guid`: zugehöriges Asset<br>`name`: Artefaktname (leer außer bei `Kind#ARTIFACT`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AssetDependencyGraph.Node source(AssetGuid guid)` | Quellknoten. | `guid`: Asset | Knoten | – |
+| `static AssetDependencyGraph.Node settings(AssetGuid guid)` | Einstellungsknoten. | `guid`: Asset | Knoten | – |
+| `static AssetDependencyGraph.Node importOf(AssetGuid guid)` | Importknoten. | `guid`: Asset | Knoten | – |
+| `static AssetDependencyGraph.Node artifact(AssetGuid guid, String name)` | Artefaktknoten. | `guid`: Asset<br>`name`: Artefaktname | Knoten | – |
+| `int compareTo(AssetDependencyGraph.Node other)` | – | `other` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AssetDependencyGraph.Kind kind()` | – | – | – | – |
+| `AssetGuid guid()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+
+## `AssetGuid`
+
+```text
+final record AssetGuid implements Comparable<AssetGuid>
+```
+
+Stabile, global eindeutige Asset-Kennung im UUIDv7-Format (RFC 9562) (`#5623`). Die oberen 48 Bit enthalten den Unix-Zeitstempel in Millisekunden, die nächsten 12 Bit einen monoton steigenden Zähler innerhalb derselben Millisekunde und die unteren 62 Bit Zufall. Dadurch sind innerhalb eines Prozesses erzeugte GUIDs strikt aufsteigend sortiert. Die natürliche Ordnung vergleicht vorzeichenlos.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `uuid` | `UUID` | zugrunde liegende UUID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetGuid(UUID uuid)` | Prüft die Komponente. | `uuid`: zugrunde liegende UUID | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AssetGuid newGuid()` | Erzeugt eine neue UUIDv7-GUID mit der aktuellen Systemzeit. | – | neue GUID | – |
+| `static AssetGuid parse(String text)` | Parst die kanonische 36-Zeichen-Textform. | `text`: UUID-Text, z. B. `0190f3a2-...` | GUID | `IllegalArgumentException`: wenn der Text keine gültige UUID ist |
+| `int version()` | Liefert die UUID-Version (7 für mit `newGuid()` erzeugte GUIDs). | – | Versionsnummer | – |
+| `long timestampMillis()` | Liefert den eingebetteten Unix-Zeitstempel (nur für Version 7 sinnvoll). | – | Millisekunden seit der Epoche | – |
+| `int compareTo(AssetGuid other)` | – | `other` | – | – |
+| `String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UUID uuid()` | – | – | – | – |
+
+## `AssetGuidIndex`
+
+```text
+final class AssetGuidIndex
+```
+
+Index der stabilen Asset-GUIDs eines Projektordners über `.vmeta`-Sidecars (`#5623`). `scan()` legt für jede Quelldatei ohne Sidecar eine neue `.vmeta` mit UUIDv7 an und baut die Zuordnung GUID ↔ relativer Pfad auf. Skripte referenzieren Assets über `guid:<uuid>` (`referenceOf(Path)`), sodass Umbenennen/Verschieben Referenzen nicht bricht: • Wird die Sidecar mitverschoben (`moveAsset(Path, Path)`, Studio, `git mv` beider Dateien), wandert die GUID einfach mit. • Wird nur die Quelldatei verschoben (Dateimanager), bleibt die Sidecar verwaist zurück. Der nächste `scan()` ordnet sie über den zuletzt bekannten BLAKE3-Inhalts-Hash der neuen Datei zu, schreibt die Sidecar dorthin und löscht die verwaiste. • Kopien inklusive Sidecar (doppelte GUID) erhalten eine neue GUID; der bisherige Pfad behält die alte. Ordner, deren Name mit `.` beginnt (z. B. `.kagayaki`), werden ignoriert. Die Inhalts-Hashes leben im Speicher dieser Instanz. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `REFERENCE_PREFIX` | `String` | `"guid:"` | Präfix von GUID-Referenzen in Skripten. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetGuidIndex(Path root, Function<Path, String> importerIdResolver)` | Erstellt einen Index. | `root`: Projektordner<br>`importerIdResolver`: bestimmt die Importer-ID für neue Sidecars aus dem relativen Pfad | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AssetGuidIndex.ScanReport scan()` | Gleicht den Index mit dem Dateisystem ab und legt fehlende Sidecars an. | – | Bericht über angelegte, neu zugeordnete, duplizierte und verwaiste Sidecars | `IOException`: bei Dateisystemfehlern |
+| `void moveAsset(Path fromRelative, Path toRelative)` | Verschiebt eine Quelldatei samt Sidecar (legt Zielordner an) und aktualisiert den Index. | `fromRelative`: bisheriger relativer Pfad<br>`toRelative`: neuer relativer Pfad | – | `IOException`: bei Dateisystemfehlern<br>`IllegalArgumentException`: wenn die Quelle nicht indiziert ist |
+| `Optional<AssetGuid> guidOf(Path relativePath)` | Liefert die GUID eines relativen Pfads. | `relativePath`: Pfad relativ zum Projektordner | GUID, falls indiziert | – |
+| `Optional<Path> pathOf(AssetGuid guid)` | Liefert den aktuellen relativen Pfad einer GUID. | `guid`: Asset-GUID | Pfad, falls indiziert | – |
+| `Optional<AssetMeta> metaOf(AssetGuid guid)` | Liefert die Metadaten einer GUID. | `guid`: Asset-GUID | Metadaten, falls indiziert | – |
+| `String referenceOf(Path relativePath)` | Liefert die umbenennungsstabile Skriptreferenz `guid:<uuid>` eines Assets. | `relativePath`: Pfad relativ zum Projektordner | Referenztext | `IllegalArgumentException`: wenn der Pfad nicht indiziert ist |
+| `Optional<Path> resolve(String reference)` | Löst eine Skriptreferenz `guid:<uuid>` auf den aktuellen relativen Pfad auf. | `reference`: Referenztext | aktueller Pfad, falls die Referenz gültig ist | – |
+| `Path root()` | Liefert den absoluten Projektordner. | – | Projektordner | – |
+| `int size()` | Liefert die Anzahl indizierter Assets. | – | Anzahl | – |
+
+## `AssetGuidIndex.ScanReport`
+
+```text
+static final record AssetGuidIndex.ScanReport
+```
+
+Ergebnis eines `scan()`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `created` | `List<Path>` | Quelldateien, für die eine neue Sidecar angelegt wurde |
+| `relinked` | `List<Path>` | Quelldateien, denen eine verwaiste Sidecar per Inhalts-Hash zugeordnet wurde |
+| `duplicated` | `List<Path>` | Quelldateien mit kopierter (doppelter) GUID, die eine neue GUID erhielten |
+| `orphaned` | `List<Path>` | verbliebene Sidecars ohne Quelldatei |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScanReport(List<Path> created, List<Path> relinked, List<Path> duplicated, List<Path> orphaned)` | Erstellt unveränderliche Kopien. | `created`: neu angelegte Sidecars<br>`relinked`: neu zugeordnete Sidecars<br>`duplicated`: Dateien mit neuer GUID wegen Kopie<br>`orphaned`: verwaiste Sidecars | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<Path> created()` | – | – | – | – |
+| `List<Path> relinked()` | – | – | – | – |
+| `List<Path> duplicated()` | – | – | – | – |
+| `List<Path> orphaned()` | – | – | – | – |
+
+## `AssetHandle`
+
+```text
+final class AssetHandle<T> implements AutoCloseable
+```
+
+Asynchroner, referenzgezählter Handle auf ein Asset aus einem `AssetCache` (`#5626`). Jede Instanz hält genau eine Referenz. `state()`, `isReady()` und `getNow()` blockieren nie und sind für den Render-Thread gedacht; `await()` blockiert (Lade-Threads, Tests); `onReady(Consumer)`/`onError(Consumer)` registrieren Callbacks. `retain()` erzeugt einen weiteren Handle, `release()` (bzw. `close()`) gibt diese Referenz idempotent frei. Gibt der letzte Handle frei, entlädt der Cache das Asset. Thread-sicher.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AssetGuid guid()` | Liefert die GUID des Assets. | – | GUID | – |
+| `AssetHandle.State state()` | Liefert den aktuellen Zustand, ohne zu blockieren. | – | Zustand | – |
+| `boolean isReady()` | Prüft, ob das Asset geladen ist. | – | `true` im Zustand `State#READY` | – |
+| `T getNow()` | Liefert das Asset, falls geladen, ohne zu blockieren. | – | Asset oder `null`, solange es lädt oder fehlgeschlagen ist | `IllegalStateException`: wenn dieser Handle freigegeben wurde |
+| `Optional<Throwable> error()` | Liefert den Ladefehler, falls vorhanden. | – | Fehler oder leer | – |
+| `T await()` | Wartet blockierend auf das Asset (nicht auf dem Render-Thread verwenden). | – | Asset | `InterruptedException`: bei Unterbrechung<br>`ExecutionException`: wenn das Laden fehlschlug |
+| `T await(Duration timeout)` | Wartet höchstens `timeout` auf das Asset. | `timeout`: maximale Wartezeit | Asset | `InterruptedException`: bei Unterbrechung<br>`ExecutionException`: wenn das Laden fehlschlug<br>`TimeoutException`: bei Zeitüberschreitung |
+| `AssetHandle<T> onReady(Consumer<? super T> callback)` | Registriert einen Callback für den Erfolgsfall (läuft sofort, falls bereits geladen, sonst auf dem Lade-Thread). Wurde der Handle bis dahin freigegeben, entfällt der Aufruf. | `callback`: Callback | dieser Handle | – |
+| `AssetHandle<T> onError(Consumer<? super Throwable> callback)` | Registriert einen Callback für den Fehlerfall. | `callback`: Callback mit der Ursache | dieser Handle | – |
+| `AssetHandle<T> retain()` | Erzeugt einen weiteren Handle auf dasselbe Asset (Referenzzähler + 1). | – | neuer Handle | `IllegalStateException`: wenn dieser Handle freigegeben wurde |
+| `void release()` | Gibt diese Referenz frei (idempotent). | – | – | – |
+| `boolean isReleased()` | Prüft, ob dieser Handle freigegeben wurde. | – | `true` nach `release()` | – |
+| `void close()` | Entspricht `release()`. | – | – | – |
+
+## `AssetHandle.State`
+
+```text
+static final enum AssetHandle.State
+```
+
+Ladezustand aus Sicht eines Handles.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOADING` | Ladevorgang läuft. |
+| `READY` | Asset ist geladen und nutzbar. |
+| `FAILED` | Laden ist fehlgeschlagen (`error()`). |
+| `RELEASED` | Dieser Handle wurde freigegeben. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AssetHandle.State[] values()` | – | – | – | – |
+| `static AssetHandle.State valueOf(String name)` | – | `name` | – | – |
+
+## `AssetImporter`
+
+```text
+interface AssetImporter
+```
+
+Deterministischer Importer-Vertrag (`#5624`). Ein Importer ist eine reine Funktion `(Quellbytes, Einstellungen, Importer-Version) → Artefakte`. Verbindlich für Implementierungen: • Ausgaben ausschließlich über `ImportContext#writeArtifact(String, byte[])`; keine Dateisystem-, Netzwerk- oder Umgebungszugriffe. • Keine Abhängigkeit von Uhrzeit, Zufall, Locale, Zeitzone, Thread-Anzahl, Hash-Iterationsreihenfolge oder Gleitkomma-Akkumulation mit plattformabhängiger Reihenfolge (bevorzugt Ganzzahl-Arithmetik). • Jede Änderung am Ausgabeformat erhöht `version()`. `execute(AssetImporter, AssetGuid, byte[], ImportSettings)` übergibt eine Kopie der Quellbytes, versiegelt den Kontext nach dem Lauf und liefert ein kanonisch sortiertes `ImportResult`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | Liefert die stabile Importer-ID (wie in `.vmeta` eingetragen). | – | Importer-ID | – |
+| `int version()` | Liefert die Importer-Version; Änderungen erzwingen Reimporte. | – | Version ≥ 1 | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | Importiert ein Asset. | `source`: Quellbytes (Kopie, darf nicht aufbewahrt werden)<br>`settings`: Importeinstellungen<br>`context`: einziger Ausgabekanal | – | `IllegalArgumentException`: bei ungültigen Quelldaten |
+| `static ImportResult execute(AssetImporter importer, AssetGuid guid, byte[] source, ImportSettings settings)` | Führt einen Importer vertragsgemäß aus. | `importer`: Importer<br>`guid`: GUID des Assets<br>`source`: Quellbytes<br>`settings`: Importeinstellungen | kanonisches Importergebnis | – |
+
+## `AssetImportPipeline`
+
+```text
+final class AssetImportPipeline
+```
+
+Inkrementelle Importpipeline aus `ImportDatabase`, `AssetDependencyGraph` und registrierten `AssetImporter`n (`#5622`, `#5624`, `#5625`). `reimportChanged(Collection)` vergleicht Quell-Hash, Einstellungs-Hash und Importer-Version der gemeldeten Assets mit der Datenbank, invalidiert im Graphen nur die tatsächlich geänderten Knoten und arbeitet die transitive Hülle topologisch ab. Ein abhängiger Import läuft nur, wenn sich eine seiner Eingaben wirklich geändert hat (Early Cutoff: liefert ein Reimport bitidentische Artefakte, bleiben Abhängige unberührt). Alle Datenbankänderungen eines Laufs landen in einem einzigen atomaren `ImportDatabase.Batch`; der Graph wird erst nach erfolgreichem Commit aktualisiert. Artefakt-Bytes des letzten Laufs liegen über `latestResult(AssetGuid)` im Speicher; ihre Persistierung ist Sache des Aufrufers. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetImportPipeline(ImportDatabase database, AssetDependencyGraph graph, Function<AssetGuid, SourceAsset> sources)` | Erstellt eine Pipeline. | `database`: Import-Datenbank<br>`graph`: Abhängigkeitsgraph<br>`sources`: liefert die aktuelle Quelle eines Assets (z. B. aus `AssetGuidIndex` + Dateisystem) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerImporter(AssetImporter importer)` | Registriert einen Importer unter seiner ID. | `importer`: Importer | – | – |
+| `void addImportListener(Consumer<List<String>> listener)` | Meldet nach jedem erfolgreich festgeschriebenen Lauf die Quellpfade der importierten Assets, z. B. an Auto-Tag-Regeln (`#1251`). | `listener`: Empfänger | – | – |
+| `void useArtifactCache(ArtifactCache cache)` | Aktiviert den inhaltsadressierten Artefakt-Cache (`#5630`): Vor jedem Importerlauf wird der Cache befragt, nach jedem echten Lauf wird das Ergebnis abgelegt. | `cache`: Cache oder `null` zum Deaktivieren | – | – |
+| `List<AssetGuid> importAll(Collection<AssetGuid> guids)` | Importiert alle übergebenen Assets, deren Datenbankeintrag fehlt oder veraltet ist, in einem Batch. | `guids`: Assets | tatsächlich importierte Assets in Ausführungsreihenfolge | `IOException`: bei Datenbankfehlern |
+| `List<AssetGuid> reimportChanged(Collection<AssetGuid> changed)` | Verarbeitet geänderte Quellen bzw. Einstellungen und importiert genau die betroffenen Assets neu. | `changed`: gemeldete (möglicherweise) geänderte Assets | neu importierte Assets in topologischer Reihenfolge | `IOException`: bei Datenbankfehlern (dann wurde nichts übernommen) |
+| `Optional<ImportResult> latestResult(AssetGuid guid)` | Liefert das Ergebnis des letzten Imports eines Assets in dieser Sitzung. | `guid`: Asset | Ergebnis, falls in dieser Sitzung importiert | – |
+| `List<AssetGuid> importHistory()` | Liefert alle Importausführungen dieser Sitzung in Reihenfolge. | – | unveränderliche Liste | – |
+| `AssetDependencyGraph graph()` | Liefert den Abhängigkeitsgraphen. | – | Graph | – |
+
+## `AssetIoScheduler`
+
+```text
+final class AssetIoScheduler implements AutoCloseable
+```
+
+Prioritäts-I/O-Planer für Asset-Lese- und Dekodieraufträge (`#5627`). Aufträge landen in einer FIFO-Warteschlange je `Priority`; freie Leseslots nehmen stets den ältesten Auftrag der höchsten nicht leeren Klasse. Die Anzahl gleichzeitiger Plattenzugriffe ist durch die Zahl der Lese-Worker begrenzt. Dekodierung läuft nach Freigabe des Leseslots auf einem separaten `Executor`, damit CPU-Arbeit keine Plattenslots blockiert. Ein neu eingereihter szenenkritischer Auftrag überholt damit alle wartenden Prefetch-/Hintergrundaufträge und wartet höchstens auf das Ende eines bereits laufenden Lesevorgangs. Thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetIoScheduler(int maxConcurrentReads, Executor decodeExecutor)` | Erstellt einen Planer. | `maxConcurrentReads`: maximale Anzahl gleichzeitiger Plattenzugriffe (≥ 1)<br>`decodeExecutor`: Executor für Dekodierschritte (z. B. Job-System) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CompletableFuture<byte[]> submitRead(AssetIoScheduler.Priority priority, AssetIoScheduler.IoRead read)` | Reiht einen reinen Leseauftrag ein. | `priority`: Prioritätsklasse<br>`read`: Lesevorgang | Future mit den gelesenen Bytes | – |
+| `<T> CompletableFuture<T> submit(AssetIoScheduler.Priority priority, AssetIoScheduler.IoRead read, Function<byte[], T> decoder)` | Reiht einen Lese- und Dekodierauftrag ein. | `priority`: Prioritätsklasse<br>`read`: Lesevorgang (auf einem Leseslot)<br>`decoder`: Dekodierung (auf dem Dekodier-Executor) | Future des dekodierten Ergebnisses; `cancel` entfernt noch wartende Aufträge | `IllegalStateException`: nach `close()` |
+| `int queuedCount(AssetIoScheduler.Priority priority)` | Liefert die Anzahl wartender Aufträge einer Klasse. | `priority`: Prioritätsklasse | Anzahl | – |
+| `int queuedCount()` | Liefert die Anzahl aller wartenden Aufträge. | – | Anzahl | – |
+| `int maxObservedConcurrentReads()` | Liefert die höchste bisher beobachtete Zahl gleichzeitiger Lesevorgänge. | – | Maximum | – |
+| `long completedReads()` | Liefert die Anzahl abgeschlossener Lesevorgänge. | – | Anzahl | – |
+| `void close()` | Beendet die Worker; noch wartende Aufträge werden mit `CancellationException` abgebrochen. | – | – | – |
+
+## `AssetIoScheduler.IoRead`
+
+```text
+static interface AssetIoScheduler.IoRead
+```
+
+Lesevorgang eines Auftrags (läuft auf einem Leseslot).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] read()` | Liest die Rohdaten. | – | gelesene Bytes | `IOException`: bei Lesefehlern |
+
+## `AssetIoScheduler.Priority`
+
+```text
+static final enum AssetIoScheduler.Priority
+```
+
+Prioritätsklassen in absteigender Dringlichkeit.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `IMMEDIATE` | Sofort benötigt (blockiert sonst den aktuellen Frame). |
+| `SCENE` | Für die aktuelle bzw. gerade startende Szene erforderlich. |
+| `PREFETCH` | Vorausladen für absehbar benötigte Inhalte. |
+| `BACKGROUND` | Niedrigste Klasse (Caches aufwärmen, Thumbnails …). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AssetIoScheduler.Priority[] values()` | – | – | – | – |
+| `static AssetIoScheduler.Priority valueOf(String name)` | – | `name` | – | – |
+
+## `AssetMemoryBudget`
+
+```text
+final class AssetMemoryBudget<T>
+```
+
+Kategoriebasiertes Speicherbudget über einem `AssetCache` (`#5643`): begrenzt die Summe der deklarierten Größen je `Category` und verdrängt bei Überschreitung nach LRU. Jedes resident gehaltene Asset trägt einen eigenen Budget-Handle ("Pin") im `AssetCache`; das Asset bleibt also auch ohne Nutzer-Handles warm im Speicher. Als Verdrängungskandidat gilt nur, wer ausschließlich diesen Pin hat (`referenceCount == 1`); Assets mit aktiven Nutzer-Handles sind geschützt. Die Größe wird vor dem Laden reserviert: passt ein neues Asset auch nach Verdrängung aller Kandidaten nicht ins Limit, scheitert `acquire` mit `BudgetExceededException`, ohne etwas zu verändern. Damit ist `usedBytes(Kategorie) <= limit(Kategorie)` zu jedem Zeitpunkt garantiert. Alle Methoden sind threadsicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetMemoryBudget(AssetCache<T> cache, Map<AssetMemoryBudget.Category, Long> limits)` | Erzeugt ein Budget. | `cache`: zugrunde liegender Cache<br>`limits`: Limit in Byte je Kategorie; fehlende Kategorien sind unbegrenzt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AssetHandle<T> acquire(AssetGuid guid, AssetMemoryBudget.Category category, long bytes)` | Besorgt ein Asset und verbucht seine Größe; bei Bedarf werden unbenutzte Assets der Kategorie least-recently-used verdrängt. | `guid`: Asset<br>`category`: Kategorie<br>`bytes`: deklarierte Größe in Byte | Nutzer-Handle (vom Aufrufer freizugeben) | `BudgetExceededException`: wenn das Asset nicht ins Limit passt, weil der Rest durch aktive Handles geschützt ist |
+| `long usedBytes(AssetMemoryBudget.Category category)` | Aktuell verbuchte Bytes einer Kategorie. | `category`: Kategorie | Byte | – |
+| `long peakBytes(AssetMemoryBudget.Category category)` | Höchster je verbuchter Stand einer Kategorie. | `category`: Kategorie | Byte | – |
+| `long limit(AssetMemoryBudget.Category category)` | Limit einer Kategorie. | `category`: Kategorie | Byte (`Long#MAX_VALUE` = unbegrenzt) | – |
+| `long evictionCount()` | Anzahl der Verdrängungen seit Erzeugung. | – | Verdrängungen | – |
+| `boolean isResident(AssetGuid guid)` | Prüft, ob ein Asset im Budget gehalten wird. | `guid`: Asset | `true`, wenn resident oder ladend | – |
+
+## `AssetMemoryBudget.BudgetExceededException`
+
+```text
+static final class AssetMemoryBudget.BudgetExceededException extends RuntimeException
+```
+
+Wird geworfen, wenn ein Asset trotz Verdrängung nicht ins Kategorie-Limit passt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BudgetExceededException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |
+
+## `AssetMemoryBudget.Category`
+
+```text
+static final enum AssetMemoryBudget.Category
+```
+
+Budgetkategorie.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TEXTURE` | Texturen. |
+| `AUDIO` | Audiodaten. |
+| `MESH` | Meshes. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AssetMemoryBudget.Category[] values()` | – | – | – | – |
+| `static AssetMemoryBudget.Category valueOf(String name)` | – | `name` | – | – |
+
+## `AssetMeta`
+
+```text
+final record AssetMeta
+```
+
+Inhalt einer `.vmeta`-Sidecar-Datei: GUID, Importer-ID und Importeinstellungen (`#5623`). Textformat (UTF-8, eine Zuweisung pro Zeile, `#` leitet Kommentare ein, unbekannte Schlüssel werden aus Vorwärtskompatibilität ignoriert): # KAGAYAKI asset meta v1 guid=0190f3a2-7c1d-7abc-8def-0123456789ab importer=kagayaki.texture.ppm setting.mipmaps=true
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `guid` | `AssetGuid` | stabile Asset-GUID |
+| `importerId` | `String` | ID des zuständigen `AssetImporter` |
+| `settings` | `ImportSettings` | Importeinstellungen |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SIDECAR_EXTENSION` | `String` | `".vmeta"` | Dateiendung der Sidecar-Dateien. |
+| `FORMAT_HEADER` | `String` | `"# KAGAYAKI asset meta v1"` | Kopfzeile des Formats. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetMeta(AssetGuid guid, String importerId, ImportSettings settings)` | Prüft die Komponenten. | `guid`: stabile Asset-GUID<br>`importerId`: ID des zuständigen Importers (nicht leer, ohne Zeilenumbruch)<br>`settings`: Importeinstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Path sidecarOf(Path source)` | Liefert den Pfad der Sidecar-Datei zu einer Quelldatei (`park.png → park.png.vmeta`). | `source`: Quelldatei | Sidecar-Pfad | – |
+| `static boolean isSidecar(Path path)` | Prüft, ob ein Pfad eine Sidecar-Datei bezeichnet. | `path`: Pfad | `true` bei Endung `.vmeta` | – |
+| `String toText()` | Serialisiert die Metadaten deterministisch. | – | Textform | – |
+| `static AssetMeta parse(String text)` | Parst die Textform. | `text`: Inhalt einer `.vmeta`-Datei | Metadaten | `IllegalArgumentException`: wenn `guid` oder `importer` fehlen oder ungültig sind |
+| `static AssetMeta read(Path sidecar)` | Liest eine Sidecar-Datei. | `sidecar`: Pfad der `.vmeta`-Datei | Metadaten | `IOException`: bei Lesefehlern |
+| `void write(Path sidecar)` | Schreibt die Sidecar-Datei atomar (temporäre Datei + `ATOMIC_MOVE`). | `sidecar`: Zielpfad der `.vmeta`-Datei | – | `IOException`: bei Schreibfehlern |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AssetGuid guid()` | – | – | – | – |
+| `String importerId()` | – | – | – | – |
+| `ImportSettings settings()` | – | – | – | – |
+
+## `AssetReachability`
+
+```text
+final class AssetReachability
+```
+
+Erreichbarkeitsanalyse für den Release-Build (`#5651`). Ausgehend von Einstiegsskripten werden alle erreichbaren `.vjava`-Skripte und daraus die referenzierten Assets bestimmt; alles unter `assets/`, was nicht erreichbar ist, wird im `Report` als ausgeschlossen geführt. Die Analyse ist bewusst konservativ (im Zweifel bleibt ein Asset im Archiv): • Skripte: Einstiegsskripte, per `include` oder Literal `"….vjava"` eingebundene Skripte, Skripte, deren Label im Quelltext eines erreichbaren Skripts als Bezeichner oder Literal vorkommt (`jump`, `call`, Menüziele, `Jump("…")`), sowie Skripte ohne Labels (reine Deklarationsdateien mit globalen `image`/`define`/`screen`). • Assets: jedes Zeichenkettenliteral eines erreichbaren Skripts (außerhalb von Kommentaren `#` und `//`) benennt ein Asset, wenn es dem Projektpfad (`assets/bg/a.png`), dem auf `assets/` bezogenen Pfad, einer dieser Formen ohne Endung, einer `guid:<uuid>`-Referenz (gelesen aus den `.vmeta`-Sidecars) entspricht oder ein Verzeichnispräfix mit `/` am Ende ist. • Transitiv: erreichbare Textassets (`json`, `tmj`, `tmx`, `tsx`, `tsj`, `gltf`, `scene`, `vscene`) und `project.vjava.json` werden nach Literalen durchsucht, die relativ zur Datei oder zum Projekt auf weitere Assets zeigen. • Sidecars: `.vmeta` folgt seiner Quelle; Sidecars ausgeschlossener oder fehlender Quellen sind ebenfalls ausgeschlossen. Dynamisch zusammengesetzte Pfade (Konkatenation zur Laufzeit) sind statisch nicht auflösbar; dafür dient das Verzeichnispräfix-Literal. Zustandslos und thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ASSETS_PREFIX` | `String` | `"assets/"` | Projektrelativer Asset-Ordner. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> scriptsDefiningLabel(Path projectRoot, String label)` | Liefert alle Skripte, die das Label (z. B. `ProjectDescriptor.getEntryLabel()`) definieren. | `projectRoot`: Projektordner<br>`label`: Label-Name | projektrelative Skriptpfade (sortiert) | – |
+| `static AssetReachability.Report analyze(Path projectRoot, Collection<String> entryScripts)` | Analysiert ein Projekt. | `projectRoot`: Projektordner<br>`entryScripts`: projektrelative Einstiegsskripte (Unix-Pfade) | Bericht | `IllegalArgumentException`: wenn ein Einstiegsskript nicht existiert |
+
+## `AssetReachability.Report`
+
+```text
+static final record AssetReachability.Report
+```
+
+Ergebnis der Analyse; alle Listen sind sortiert und unveränderlich.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entryScripts` | `List<String>` | verwendete Einstiegsskripte |
+| `reachableScripts` | `List<String>` | erreichbare Skripte |
+| `unreachableScripts` | `List<String>` | nicht erreichbare Skripte (bleiben im Archiv, ihre Assets zählen nicht) |
+| `reachableAssets` | `List<String>` | erreichbare Assets (ohne Sidecars) |
+| `excludedAssets` | `List<String>` | ausgeschlossene Assets (ohne Sidecars) |
+| `excludedPaths` | `List<String>` | alle auszuschließenden Dateien, also `excludedAssets` plus verwaiste/zugehörige Sidecars |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<String> entryScripts, List<String> reachableScripts, List<String> unreachableScripts, List<String> reachableAssets, List<String> excludedAssets, List<String> excludedPaths)` | Erstellt unveränderliche Kopien. | `entryScripts`: Einstiegsskripte<br>`reachableScripts`: erreichbare Skripte<br>`unreachableScripts`: nicht erreichbare Skripte<br>`reachableAssets`: erreichbare Assets<br>`excludedAssets`: ausgeschlossene Assets<br>`excludedPaths`: auszuschließende Dateien | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toText()` | Rendert den Bericht als Text (eine Zeile je Datei, Präfix `kept`/`excluded`). | – | Berichtstext | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> entryScripts()` | – | – | – | – |
+| `List<String> reachableScripts()` | – | – | – | – |
+| `List<String> unreachableScripts()` | – | – | – | – |
+| `List<String> reachableAssets()` | – | – | – | – |
+| `List<String> excludedAssets()` | – | – | – | – |
+| `List<String> excludedPaths()` | – | – | – | – |
+
+## `AssetRenamer`
+
+```text
+final class AssetRenamer
+```
+
+GUID-basiertes Umbenennen mit Neuschreiben der Pfadreferenzen (`#5648`). Das umzubenennende Asset wird über seine `AssetGuid` identifiziert. `rename(AssetGuid, Path)` ermittelt daraus den aktuellen Pfad, schreibt in allen Text-Projektdateien (Standard: `.vjava`, `.scene`, `.vscene`, `.json`, `.tmj`) jedes vollständig quotierte Zeichenkettenliteral um, das den alten Pfad benennt, und verschiebt danach Quelle samt `.vmeta`-Sidecar. Erkannt werden der projektrelative Pfad (`"assets/images/a.png"`) und die auf `assets/` bezogene Kurzform (`"images/a.png"`). Teilstrings anderer Literale (z. B. `a.png.bak`) und `guid:`-Referenzen bleiben unberührt. Jede Datei wird atomar ersetzt; scheitert eine spätere Phase, werden bereits umgeschriebene Dateien wiederhergestellt. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_TEXT_EXTENSIONS` | `Set<String>` | – | Standardmäßig durchsuchte Dateiendungen (ohne Punkt, kleingeschrieben). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetRenamer(AssetGuidIndex index)` | Erstellt einen Umbenenner mit den Standard-Endungen. | `index`: bereits mit `AssetGuidIndex#scan()` aufgebauter GUID-Index | – |
+| `AssetRenamer(AssetGuidIndex index, Set<String> textExtensions)` | Erstellt einen Umbenenner. | `index`: bereits mit `AssetGuidIndex#scan()` aufgebauter GUID-Index<br>`textExtensions`: zu durchsuchende Dateiendungen (ohne Punkt) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AssetRenamer.RenameReport rename(Path from, Path to)` | Benennt das Asset mit dem gegebenen alten Pfad um. | `from`: bisheriger relativer Pfad<br>`to`: neuer relativer Pfad | Bericht | `IOException`: bei Dateisystemfehlern (Zustand wird zurückgesetzt)<br>`IllegalArgumentException`: wenn der Pfad nicht indiziert ist |
+| `AssetRenamer.RenameReport rename(AssetGuid guid, Path newRelativePath)` | Benennt das Asset mit der gegebenen GUID um und schreibt alle Pfadreferenzen neu. | `guid`: GUID des Assets<br>`newRelativePath`: neuer Pfad relativ zum Projektordner | Bericht | `IOException`: bei Dateisystemfehlern (Zustand wird zurückgesetzt)<br>`IllegalArgumentException`: wenn die GUID unbekannt oder das Ziel bereits belegt ist |
+
+## `AssetRenamer.RenameReport`
+
+```text
+static final record AssetRenamer.RenameReport
+```
+
+Ergebnis eines Umbenennens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `guid` | `AssetGuid` | GUID des Assets (unverändert) |
+| `from` | `Path` | alter relativer Pfad |
+| `to` | `Path` | neuer relativer Pfad |
+| `referencesRewritten` | `int` | Anzahl umgeschriebener Literale |
+| `changedFiles` | `List<Path>` | Dateien, in denen mindestens eine Referenz umgeschrieben wurde (relativ, sortiert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RenameReport(AssetGuid guid, Path from, Path to, int referencesRewritten, List<Path> changedFiles)` | Erstellt eine unveränderliche Kopie. | `guid`: GUID<br>`from`: alter Pfad<br>`to`: neuer Pfad<br>`referencesRewritten`: Anzahl umgeschriebener Literale<br>`changedFiles`: geänderte Dateien | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AssetGuid guid()` | – | – | – | – |
+| `Path from()` | – | – | – | – |
+| `Path to()` | – | – | – | – |
+| `int referencesRewritten()` | – | – | – | – |
+| `List<Path> changedFiles()` | – | – | – | – |
+
+## `AtomicArtifactWriter`
+
+```text
+final class AtomicArtifactWriter
+```
+
+Schreibt Artefakte atomar (`#5647`): erst vollständig in eine temporäre Datei in einem eigenen Staging-Verzeichnis, dann `force` auf den Datenträger, zuletzt ein `ATOMIC_MOVE` an den Zielort. Am Zielort existiert damit zu jedem Zeitpunkt entweder die vorherige oder die vollständig neue Datei, nie ein Teilzustand. Bricht der Prozess hart ab, bleibt höchstens eine Datei im Staging-Verzeichnis zurück, das von keinem Leser betrachtet wird und per `sweepStale(Duration)` aufgeräumt wird. Bei `IOException` und `RuntimeException` wird die temporäre Datei sofort gelöscht; ein `Error` (z. B. simulierter Prozessabbruch im Test) lässt sie bewusst liegen. Thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TEMP_PREFIX` | `String` | `".tmp-"` | Präfix temporärer Dateien. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AtomicArtifactWriter(Path tempDirectory)` | Erstellt einen Schreiber ohne Fehlerinjektion. | `tempDirectory`: Staging-Verzeichnis auf demselben Dateisystem wie die Ziele | `IOException`: wenn das Verzeichnis nicht angelegt werden kann |
+| `AtomicArtifactWriter(Path tempDirectory, AtomicArtifactWriter.Probe probe)` | Erstellt einen Schreiber mit Fehlerinjektion. | `tempDirectory`: Staging-Verzeichnis auf demselben Dateisystem wie die Ziele<br>`probe`: Beobachter je Schreibstufe | `IOException`: wenn das Verzeichnis nicht angelegt werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void write(Path target, byte[] data)` | Schreibt `data` atomar nach `target` (legt Elternordner an, ersetzt eine vorhandene Datei). | `target`: Zielpfad<br>`data`: Inhalt | – | `IOException`: bei Schreibfehlern; das Ziel bleibt dann unverändert |
+| `int sweepStale(Duration minimumAge)` | Löscht liegengebliebene temporäre Dateien (Reste eines abgebrochenen Prozesses). | `minimumAge`: Mindestalter; jüngere Dateien könnten zu einem laufenden Schreibvorgang gehören | Anzahl gelöschter Dateien | `IOException`: bei Lesefehlern des Verzeichnisses |
+| `Path tempDirectory()` | Liefert das Staging-Verzeichnis. | – | Verzeichnis temporärer Dateien | – |
+
+## `AtomicArtifactWriter.Probe`
+
+```text
+static interface AtomicArtifactWriter.Probe
+```
+
+Beobachter für Fehlerinjektion in Tests; darf Exceptions oder Errors werfen, um einen Abbruch zu simulieren.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `NONE` | `AtomicArtifactWriter.Probe` | – | Probe ohne Wirkung. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reached(AtomicArtifactWriter.Stage stage, Path target, long bytesWritten)` | Wird an jeder `Stage` aufgerufen. | `stage`: Schreibstufe<br>`target`: endgültiger Zielpfad<br>`bytesWritten`: bis dahin in die temporäre Datei geschriebene Bytes | – | `IOException`: zur Simulation eines Schreibfehlers |
+
+## `AtomicArtifactWriter.Stage`
+
+```text
+static final enum AtomicArtifactWriter.Stage
+```
+
+Schreibstufen, an denen eine `Probe` den Ablauf unterbrechen kann.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHUNK_WRITTEN` | Nach jedem geschriebenen Block der temporären Datei. |
+| `BEFORE_MOVE` | Temporäre Datei vollständig geschrieben und synchronisiert, Umbenennen steht bevor. |
+| `AFTER_MOVE` | Zieldatei ist atomar ersetzt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AtomicArtifactWriter.Stage[] values()` | – | – | – | – |
+| `static AtomicArtifactWriter.Stage valueOf(String name)` | – | `name` | – | – |
+
+## `AudioImporter`
+
+```text
+final class AudioImporter implements AssetImporter
+```
+
+Audio-Importer mit EBU-R128-Normalisierung (`#5637`): liest WAV, FLAC (reines Java), MP3 und Ogg Vorbis, misst die gegatete integrierte Lautheit (`LoudnessMeter`, ITU-R BS.1770-4), verstärkt auf die Ziel-Lautheit der `Category` (BGM −16 LUFS) und begrenzt Spitzen über den `TruePeakLimiter` (−1 dBTP). Die Verstärkung wird iterativ nachgeregelt, bis die gemessene Lautheit des Ergebnisses höchstens `{@value #TOLERANCE_LU}` LU vom Ziel abweicht; bei den verlustbehafteten Codecs wird dazu das tatsächlich kodierte Artefakt zurückgelesen und gemessen. Ausgabe je Einstellung `{@value #KEY_CODEC}`: `vorbis` (Ogg Vorbis, Standard), `opus` (Ogg Opus) oder `pcm` (16-Bit-WAV). Vorbis/Opus-Kodierung sowie MP3-Dekodierung laufen über die `FfmpegBridge`, weil das JDK weder Encoder noch MP3-Decoder bietet; fehlt `ffmpeg`, wird mit `IllegalStateException` abgebrochen (WAV/FLAC mit `pcm` bleiben ohne externe Programme möglich). Artefakte: `{@value #ARTIFACT_AUDIO_OGG}` bzw. `{@value #ARTIFACT_AUDIO_WAV}` und `{@value #ARTIFACT_META}`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.audio.normalized"` | Importer-ID. |
+| `ARTIFACT_AUDIO_OGG` | `String` | `"audio.ogg"` | Artefaktname bei Vorbis/Opus. |
+| `ARTIFACT_AUDIO_WAV` | `String` | `"audio.wav"` | Artefaktname bei PCM. |
+| `ARTIFACT_META` | `String` | `"audio.meta"` | Artefaktname der Messwerte (Schlüssel=Wert je Zeile). |
+| `KEY_CATEGORY` | `String` | `"audio.category"` | Einstellung: Kategorie (`bgm`, `se`, `voice`). |
+| `KEY_CODEC` | `String` | `"audio.codec"` | Einstellung: Zielcodec (`vorbis`, `opus`, `pcm`). |
+| `KEY_KBPS` | `String` | `"audio.kbps"` | Einstellung: Bitrate in kbit/s für Vorbis/Opus. |
+| `TOLERANCE_LU` | `double` | `0.2` | Zulässige Abweichung der gemessenen Lautheit vom Ziel in LU. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioImporter(FfmpegBridge bridge)` | Erzeugt einen Importer. | `bridge`: Prozessbrücke für MP3-Dekodierung und Vorbis/Opus-Kodierung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+| `static double measure(float[] interleaved, int channels, int sampleRate)` | Misst die gegatete integrierte Lautheit interleavter Samples. | `interleaved`: interleavte Samples in `[-1, 1]`<br>`channels`: Kanalzahl<br>`sampleRate`: Abtastrate in Hz | integrierte Lautheit in LUFS (`-Infinity` bei Stille) | – |
+| `static AudioImporter.Normalized normalize(float[] interleaved, int channels, int sampleRate, double targetLufs)` | Verstärkt Samples auf eine Ziel-Lautheit und begrenzt den True-Peak auf −1 dBTP. Die Verstärkung wird nachgeregelt, bis die Lautheit des begrenzten Ergebnisses höchstens `{@value #TOLERANCE_LU}` LU / 2 abweicht (oder die Begrenzung das Ziel unerreichbar macht). | `interleaved`: interleavte Quellsamples<br>`channels`: Kanalzahl<br>`sampleRate`: Abtastrate in Hz<br>`targetLufs`: Ziel-Lautheit in LUFS | Ergebnis mit gemessenen Werten | – |
+
+## `AudioImporter.Category`
+
+```text
+static final enum AudioImporter.Category
+```
+
+Audiokategorie mit Ziel-Lautheit.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BGM` | Hintergrundmusik, −16 LUFS. |
+| `SE` | Soundeffekte, −20 LUFS. |
+| `VOICE` | Sprachausgabe, −19 LUFS. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AudioImporter.Category[] values()` | – | – | – | – |
+| `static AudioImporter.Category valueOf(String name)` | – | `name` | – | – |
+| `double targetLufs()` | Ziel-Lautheit. | – | integrierte Lautheit in LUFS | – |
+
+## `AudioImporter.Normalized`
+
+```text
+static final record AudioImporter.Normalized
+```
+
+Ergebnis der Normalisierung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `samples` | `float[]` | interleavte, verstärkte (und ggf. begrenzte) Float-Samples |
+| `sourceLufs` | `double` | gemessene Lautheit vor der Verstärkung |
+| `outputLufs` | `double` | gemessene Lautheit der Samples |
+| `gainDb` | `double` | angewandte Verstärkung in dB |
+| `truePeakDbtp` | `double` | True-Peak der Samples |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Normalized(float[] samples, double sourceLufs, double outputLufs, double gainDb, double truePeakDbtp)` | – | `samples`<br>`sourceLufs`<br>`outputLufs`<br>`gainDb`<br>`truePeakDbtp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float[] samples()` | – | – | – | – |
+| `double sourceLufs()` | – | – | – | – |
+| `double outputLufs()` | – | – | – | – |
+| `double gainDb()` | – | – | – | – |
+| `double truePeakDbtp()` | – | – | – | – |
+
+## `ContentHasher`
+
+```text
+final class ContentHasher implements AutoCloseable
+```
+
+BLAKE3-Inhalts-Hashing für Quellen und Artefakte über Memory-Mapping und parallele Baumverarbeitung (`#5628`). Die Eingabe wird in ausgerichtete Blätter aus `leafChunks` Chunks (Standard 1 MiB) zerlegt. Jedes Blatt ist ein vollständiger Teilbaum des BLAKE3-Merkle-Baums, dessen Chaining Value unabhängig berechnet wird; die Blätter werden auf einem `ForkJoinPool` parallel verarbeitet und anschließend linkslastig zur Wurzel verschmolzen. Das Ergebnis ist bitidentisch zum sequentiellen `de.swfdtf.state.Blake3`. Dateien werden in Regionen von 16 Blättern abschnittsweise per `FileChannel#map` eingeblendet (kein Limit durch die 2-GiB-Grenze eines einzelnen Puffers). Die Kompressionsfunktion arbeitet allokationsfrei auf lokalen Variablen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_LEAF_CHUNKS` | `int` | `1024` | Standardgröße eines parallelen Blatts in Chunks (1024 Chunks = 1 MiB). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ContentHasher()` | Erzeugt einen Hasher mit allen verfügbaren Prozessoren und 1-MiB-Blättern. | – | – |
+| `ContentHasher(int parallelism, int leafChunks)` | Erzeugt einen Hasher. | `parallelism`: Anzahl Worker-Threads (mindestens 1)<br>`leafChunks`: Chunks je paralleles Blatt (Zweierpotenz, mindestens 1) | `IllegalArgumentException`: bei ungültigen Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ContentHash hash(byte[] data)` | Hasht ein Byte-Array. | `data`: Daten | BLAKE3-Hash | – |
+| `ContentHash hash(ByteBuffer buffer)` | Hasht den restlichen Inhalt eines Puffers (Position und Limit bleiben unverändert). | `buffer`: Daten (heap, direkt oder gemappt) | BLAKE3-Hash | – |
+| `ContentHash hash(Path file)` | Hasht eine Datei per Memory-Mapping. | `file`: Datei | BLAKE3-Hash | `IOException`: bei Lesefehlern |
+| `void close()` | – | – | – | – |
+
+## `DebouncedReimporter`
+
+```text
+final class DebouncedReimporter implements AutoCloseable
+```
+
+Überwacht einen Asset-Ordner per `WatchService` und löst entprellte Reimporte aus (`#5629`). Jedes Dateiereignis (auch die vielen Schreib-, Umbenennungs- und Löschereignisse, die Bildeditoren beim Speichern erzeugen) verschiebt die Auslösung auf `window` (Standard 300 ms) nach dem letzten Ereignis. Beim Auslösen wird für jede betroffene Datei der BLAKE3-Inhalts-Hash (`ContentHasher`) mit dem zuletzt bekannten verglichen; nur tatsächlich geänderte Dateien gelangen in einen Aufruf des Reimport-Callbacks. Sidecars (`.vmeta`), versteckte und temporäre Dateien (`.tmp`, `.swp`, `.part`, Namen mit `~` oder `.` am Anfang) werden ignoriert; verschwundene Dateien lösen keinen Reimport aus. Hinweis: Unter macOS liefert das JDK nur einen Polling-`WatchService`; dort wird die höchste Abtastrate (2 s) angefordert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_WINDOW` | `Duration` | – | Standard-Bündelungsfenster. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DebouncedReimporter(Path root, Consumer<List<Path>> reimport)` | Erzeugt einen Reimporter mit Standardfenster. | `root`: zu überwachender Asset-Ordner<br>`reimport`: Callback, der mit den geänderten Dateien (relativ zu `root`, sortiert) aufgerufen wird | – |
+| `DebouncedReimporter(Path root, Duration window, Consumer<List<Path>> reimport)` | Erzeugt einen Reimporter. | `root`: zu überwachender Asset-Ordner<br>`window`: Ruhezeit nach dem letzten Ereignis<br>`reimport`: Callback für die geänderten Dateien (relativ zu `root`, sortiert) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void start()` | Erfasst die Inhalts-Hashes des Ist-Zustands als Basis und beginnt die Überwachung des Baums. | – | – | `IOException`: bei Dateisystemfehlern |
+| `void notifyChanged(Path file)` | Meldet eine mögliche Änderung (wird vom Watcher-Thread genutzt; auch für künstliche Ereignisse). | `file`: absoluter oder zu `root` relativer Pfad | – | – |
+| `int reimportCount()` | Liefert die Anzahl der ausgelösten Reimporte. | – | Aufrufe des Callbacks | – |
+| `Throwable lastError()` | Liefert den letzten Fehler des Callbacks oder der Hash-Berechnung. | – | Fehler oder `null` | – |
+| `void close()` | – | – | – | – |
+
+## `DurableKvStore`
+
+```text
+final class DurableKvStore implements AutoCloseable
+```
+
+Eingebetteter, absturzsicherer Key-Value-Store in reinem Java (`#5622`). Ersatz für H2-MVStore ohne neue Abhängigkeit, mit derselben für die Import-Datenbank relevanten Semantik: atomare, dauerhafte Transaktionen über mehrere Schlüssel, Wiederherstellung nach Absturz ohne Teilzustände und Kompaktierung. Format: • Header `KKV1` (4 Byte), danach Transaktionsdatensätze `[Magic KTX1][int Länge][Payload][int CRC32C(Payload)]`. • Payload: `int opCount` und je Operation `byte op (1 = put, 2 = delete)`, Schlüssel (UTF-8, längenpräfixiert) und bei `put` der Wert (längenpräfixiert). • Ein `Transaction#commit()` schreibt genau einen Datensatz und erzwingt ihn per `FileChannel#force(boolean)` auf das Medium — das ist der Commit-Punkt. • Beim Öffnen werden Datensätze bis zum ersten unvollständigen oder CRC-ungültigen Datensatz eingespielt; der abgerissene Rest wird abgeschnitten. Eine halb geschriebene Transaktion ist damit vollständig unsichtbar. • `compact()` schreibt einen Snapshot in eine temporäre Datei, erzwingt ihn und ersetzt die Logdatei per `ATOMIC_MOVE`; ein Absturz währenddessen hinterlässt die alte oder die neue Datei. Alle öffentlichen Methoden sind thread-sicher (synchronisiert).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DurableKvStore open(Path file)` | Öffnet (oder erzeugt) einen Store und spielt das Log ein. | `file`: Pfad der Store-Datei (Elternordner werden angelegt) | geöffneter Store | `IOException`: bei Ein-/Ausgabefehlern oder fremdem Dateiformat |
+| `Optional<byte[]> get(String key)` | Liest einen Wert. | `key`: Schlüssel | Kopie des Werts, falls vorhanden | – |
+| `List<String> keys()` | Liefert alle Schlüssel in sortierter Reihenfolge. | – | Schlüsselliste (Kopie) | – |
+| `int size()` | Liefert die Anzahl der Einträge. | – | Anzahl | – |
+| `DurableKvStore.Transaction begin()` | Startet eine neue Transaktion. Bis zum `Transaction#commit()` ist nichts sichtbar oder persistiert. | – | Transaktion | – |
+| `long logSizeBytes()` | Liefert die aktuelle Größe der Logdatei. | – | Bytes | `IOException`: bei Ein-/Ausgabefehlern |
+| `long discardedTailBytes()` | Liefert die Anzahl der beim Öffnen verworfenen Bytes eines abgerissenen Log-Endes. | – | verworfene Bytes (0 nach sauberem Schließen) | – |
+| `void compact()` | Schreibt den aktuellen Zustand als einzigen Datensatz neu (atomarer Snapshot-Austausch). | – | – | `IOException`: bei Ein-/Ausgabefehlern |
+| `void close()` | – | – | – | `IOException` |
+
+## `DurableKvStore.Transaction`
+
+```text
+final class DurableKvStore.Transaction
+```
+
+Gepufferte Schreibtransaktion. Nicht thread-sicher; nach `commit()` unbrauchbar.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DurableKvStore.Transaction put(String key, byte[] value)` | Setzt einen Wert. | `key`: Schlüssel<br>`value`: Wert (wird kopiert) | diese Transaktion | – |
+| `DurableKvStore.Transaction delete(String key)` | Löscht einen Wert. | `key`: Schlüssel | diese Transaktion | – |
+| `int size()` | Liefert die Anzahl gepufferter Operationen. | – | Anzahl | – |
+| `void commit()` | Schreibt alle Operationen atomar und dauerhaft. | – | – | `IOException`: bei Ein-/Ausgabefehlern (dann ist nichts sichtbar) |
+| `void rollback()` | Verwirft die Transaktion. | – | – | – |
+
+## `FfmpegBridge`
+
+```text
+final class FfmpegBridge
+```
+
+Gekapselte Prozessbrücke zu `ffmpeg` und `ffprobe` (`#5638`, `#5637`). Es werden nur Argumentlisten ohne Shell übergeben (keine Injektion über Dateinamen). Jeder Aufruf hat ein Zeitlimit; bei Überschreitung wird der Prozessbaum beendet. Die Ausgabe (stdout und stderr gemeinsam) wird parallel gelesen, damit volle Pipes den Prozess nicht blockieren, und auf `{@value #MAX_OUTPUT}` Byte begrenzt. Die Programme werden über `-Dkagayaki.ffmpeg=<pfad>`, die Umgebungsvariable `KAGAYAKI_FFMPEG`, den `PATH` oder übliche Installationsorte gefunden; ist keines vorhanden, meldet `isAvailable()` `false`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PROPERTY` | `String` | `"kagayaki.ffmpeg"` | Name der Systemeigenschaft mit dem Pfad zu `ffmpeg`. |
+| `ENVIRONMENT` | `String` | `"KAGAYAKI_FFMPEG"` | Name der Umgebungsvariable mit dem Pfad zu `ffmpeg`. |
+| `MAX_OUTPUT` | `int` | `8388608` | Obergrenze der gelesenen Prozessausgabe in Byte. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FfmpegBridge(String ffmpeg, String ffprobe, Duration timeout)` | Erzeugt eine Brücke mit expliziten Programmen. | `ffmpeg`: Pfad oder Name von `ffmpeg` (`null` = nicht vorhanden)<br>`ffprobe`: Pfad oder Name von `ffprobe` (`null` = nicht vorhanden)<br>`timeout`: Zeitlimit je Aufruf | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FfmpegBridge discover()` | Sucht `ffmpeg` und `ffprobe` in Systemeigenschaft, Umgebung, `PATH` und Standardverzeichnissen. | – | Brücke (ggf. ohne verfügbare Programme) | – |
+| `boolean isAvailable()` | Prüft einmalig, ob `ffmpeg` und `ffprobe` startbar sind. | – | `true`, wenn beide Programme `-version` erfolgreich melden | – |
+| `boolean hasEncoder(String encoder)` | Prüft, ob ein Encoder im `ffmpeg` verfügbar ist. | `encoder`: Encodername, z. B. `libvpx-vp9` | `true`, wenn der Encoder gelistet ist | – |
+| `FfmpegBridge.Result ffmpeg(List<String> args)` | Führt `ffmpeg` mit den Argumenten aus (ergänzt `-hide_banner -nostdin -y`). | `args`: Argumente ohne Programmnamen | Ergebnis | `IllegalStateException`: wenn `ffmpeg` nicht verfügbar ist |
+| `FfmpegBridge.Result ffprobe(List<String> args)` | Führt `ffprobe` mit den Argumenten aus. | `args`: Argumente ohne Programmnamen | Ergebnis | `IllegalStateException`: wenn `ffprobe` nicht verfügbar ist |
+| `double frameRate(Path video)` | Liest die mittlere Bildrate des ersten Videostroms. | `video`: Videodatei | Bildrate in Hz | `IllegalArgumentException`: wenn kein Videostrom gefunden wird |
+| `List<Double> keyframeTimes(Path video)` | Liefert die Zeitstempel aller Keyframes des ersten Videostroms (Pakete mit Flag `K`). | `video`: Videodatei | Keyframe-Zeiten in Sekunden, aufsteigend | `IllegalArgumentException`: wenn die Datei nicht lesbar ist |
+
+## `FfmpegBridge.Result`
+
+```text
+static final record FfmpegBridge.Result
+```
+
+Ergebnis eines Prozesslaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `exitCode` | `int` | Exitcode (`-1` bei Zeitüberschreitung) |
+| `output` | `String` | stdout und stderr gemeinsam (UTF-8, auf `MAX_OUTPUT` begrenzt) |
+| `timedOut` | `boolean` | `true`, wenn das Zeitlimit den Prozess beendet hat |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(int exitCode, String output, boolean timedOut)` | – | `exitCode`<br>`output`<br>`timedOut` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean success()` | Prüft den Erfolg. | – | `true` bei Exitcode 0 ohne Zeitüberschreitung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int exitCode()` | – | – | – | – |
+| `String output()` | – | – | – | – |
+| `boolean timedOut()` | – | – | – | – |
+
+## `FlacDecoder`
+
+```text
+final class FlacDecoder
+```
+
+Reiner Java-Decoder für FLAC (`#5637`): STREAMINFO, alle Subframe-Arten (Constant, Verbatim, Fixed, LPC), Rice-Residuen (beide Codierungen, Escape-Partitionen), Wasted-Bits sowie die Stereo-Zerlegungen Left/Side, Side/Right und Mid/Side bei 8 bis 32 Bit Tiefe. Die CRC-8/CRC-16-Prüfsummen der Frames und der MD5 aus STREAMINFO werden nicht ausgewertet; Beschädigungen fallen über Sync-, Längen- und Plausibilitätsprüfungen auf. Streams ohne Gesamtlänge in STREAMINFO werden abgewiesen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isFlac(byte[] bytes)` | Prüft die FLAC-Signatur. | `bytes`: Dateiinhalt | `true` bei Magic `fLaC` | – |
+| `static AudioDecoder.DecodedAudio decode(byte[] flac)` | Dekodiert eine FLAC-Datei vollständig. | `flac`: Dateiinhalt | dekodiertes Audio (Float und PCM16 interleaved) | `IOException`: bei ungültigen oder nicht unterstützten Daten |
+
+## `ImportContext`
+
+```text
+final class ImportContext
+```
+
+Einziger Ausgabekanal eines `AssetImporter` (`#5624`). Sammelt Artefakte (Name → Bytes) und deklarierte Abhängigkeiten auf andere Assets (`#5625`). Artefaktnamen sind auf `[a-z0-9._/-]` beschränkt, eindeutig und werden kanonisch sortiert. Nach dem Versiegeln durch `AssetImporter#execute(AssetImporter, AssetGuid, byte[], ImportSettings)` sind weitere Schreibversuche Fehler. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportContext(AssetGuid guid)` | Erstellt einen Kontext für ein Asset. | `guid`: GUID des importierten Assets | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AssetGuid guid()` | Liefert die GUID des importierten Assets. | – | GUID | – |
+| `void writeArtifact(String name, byte[] data)` | Schreibt ein Artefakt. | `name`: eindeutiger Artefaktname (`[a-z0-9._/-]`, max. 128 Zeichen)<br>`data`: Inhalt (wird kopiert) | – | `IllegalArgumentException`: bei ungültigem oder doppeltem Namen<br>`IllegalStateException`: wenn der Kontext versiegelt ist |
+| `void dependsOn(AssetGuid other)` | Deklariert eine Abhängigkeit auf ein anderes Asset (z. B. Karte → Tileset). | `other`: GUID des benötigten Assets | – | `IllegalArgumentException`: bei Selbstabhängigkeit<br>`IllegalStateException`: wenn der Kontext versiegelt ist |
+| `boolean isSealed()` | Prüft, ob der Kontext versiegelt ist. | – | `true` nach Abschluss des Imports | – |
+
+## `ImportDatabase`
+
+```text
+final class ImportDatabase implements AutoCloseable
+```
+
+Transaktionale Import-Datenbank unter `.kagayaki/import.db` (`#5622`). Verwaltet pro Quell-Asset GUID, Importer-ID/-Version, Einstellungs-Hash, Quell-Hash und erzeugte Artefakte (`ImportRecord`). Statt H2-MVStore (neue Abhängigkeit) liegt ein eigener `DurableKvStore` (Append-Log mit CRC32C-geschützten Transaktionsdatensätzen und atomaren Snapshots) darunter: Ein `Batch` wird als genau ein Datensatz geschrieben und ist nach einem Absturz entweder vollständig oder gar nicht vorhanden. Thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RELATIVE_PATH` | `String` | `".kagayaki/import.db"` | Pfad der Datenbank relativ zum Projektordner. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportDatabase open(Path projectRoot)` | Öffnet die Datenbank eines Projekts (`<projectRoot>/.kagayaki/import.db`). | `projectRoot`: Projektordner | geöffnete Datenbank | `IOException`: bei Ein-/Ausgabefehlern |
+| `static ImportDatabase openFile(Path dbFile)` | Öffnet eine Datenbank unter einem expliziten Dateipfad. | `dbFile`: Datenbankdatei | geöffnete Datenbank | `IOException`: bei Ein-/Ausgabefehlern |
+| `Optional<ImportRecord> get(AssetGuid guid)` | Liest den Eintrag eines Assets. | `guid`: Asset-GUID | Eintrag, falls vorhanden | – |
+| `List<ImportRecord> records()` | Liefert alle Einträge, nach GUID-Text sortiert. | – | Einträge | – |
+| `int size()` | Liefert die Anzahl der Einträge. | – | Anzahl | – |
+| `ImportDatabase.Batch begin()` | Startet einen transaktionalen Batch. | – | Batch | – |
+| `void compact()` | Kompaktiert die Datenbankdatei atomar. | – | – | `IOException`: bei Ein-/Ausgabefehlern |
+| `long discardedTailBytes()` | Liefert die Anzahl beim Öffnen verworfener Bytes eines abgerissenen Batches. | – | verworfene Bytes | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `ImportDatabase.Batch`
+
+```text
+static final class ImportDatabase.Batch
+```
+
+Atomarer Schreib-Batch über beliebig viele Einträge.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ImportDatabase.Batch put(ImportRecord record)` | Setzt oder ersetzt einen Eintrag. | `record`: Eintrag | dieser Batch | – |
+| `ImportDatabase.Batch remove(AssetGuid guid)` | Entfernt einen Eintrag. | `guid`: Asset-GUID | dieser Batch | – |
+| `int size()` | Liefert die Anzahl gepufferter Änderungen. | – | Anzahl | – |
+| `void commit()` | Schreibt den Batch atomar und dauerhaft. | – | – | `IOException`: bei Ein-/Ausgabefehlern |
+| `void rollback()` | Verwirft den Batch. | – | – | – |
+
+## `ImportPreset`
+
+```text
+final record ImportPreset
+```
+
+Benannte Gruppe von Importeinstellungen, die über Glob-Regeln (`ImportPresetRules`) zugeordnet wird (`#5632`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name des Presets (`[A-Za-z0-9_-]+`) |
+| `settings` | `ImportSettings` | die Einstellungen des Presets |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportPreset(String name, ImportSettings settings)` | Prüft den Namen. | `name`: Name des Presets<br>`settings`: Einstellungen | `IllegalArgumentException`: bei ungültigem Namen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ImportSettings settings()` | – | – | – | – |
+
+## `ImportPresetRules`
+
+```text
+final class ImportPresetRules
+```
+
+Glob-basierte Zuordnung von `ImportPreset`s zu Asset-Pfaden (`#5632`). Regeln wie `assets/bg/** -> preset:background` werden in Definitionsreihenfolge ausgewertet; passen mehrere Regeln, überschreiben spätere Presets schlüsselweise frühere. Zuletzt überschreiben die Werte der `.vmeta`-Sidecar (`AssetMeta#settings()`) gezielt einzelne Schlüssel. Ein neu angelegtes Asset mit leerer `.vmeta` erhält damit automatisch genau die Einstellungen seines Presets; Änderungen am Preset ändern den Einstellungs-Hash und lösen deshalb in der `AssetImportPipeline` einen Reimport aus. Glob-Syntax über Pfade mit `/`: `*` (innerhalb eines Segments), `**` (über Segmente hinweg; `a/**` passt auf alles unterhalb von `a`, `**``/x` auch auf `x` an der Wurzel) und `?`. Textformat (`parse(String)`): Zeilen `preset.<name>.<schlüssel> = <wert>`, `rule <glob> -> preset:<name>` (auch mit Pfeil `→`) und `#`-Kommentare.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportPresetRules()` | Erzeugt einen leeren Regelsatz. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportPresetRules parse(String text)` | Parst einen Regelsatz aus Text. | `text`: Textformat (siehe Klassenbeschreibung) | Regelsatz | `IllegalArgumentException`: bei Syntaxfehlern oder Regeln auf unbekannte Presets |
+| `void definePreset(ImportPreset preset)` | Definiert (oder ersetzt) ein Preset. | `preset`: Preset | – | – |
+| `void addRule(String glob, String presetName)` | Fügt eine Regel hinzu. | `glob`: Glob-Muster auf relativen Pfaden mit `/`<br>`presetName`: Name eines definierten Presets | – | `IllegalArgumentException`: wenn das Preset nicht definiert ist |
+| `List<String> matchingPresets(String relativePath)` | Liefert die Namen aller auf den Pfad passenden Presets in Regelreihenfolge. | `relativePath`: relativer Pfad (Trenner `/` oder `\`) | Presetnamen (ohne Duplikate) | – |
+| `ImportSettings effective(String relativePath, ImportSettings metaSettings)` | Berechnet die wirksamen Einstellungen: Presets der passenden Regeln, darüber die expliziten `.vmeta`-Werte. | `relativePath`: relativer Asset-Pfad<br>`metaSettings`: Einstellungen aus der `.vmeta` | wirksame Einstellungen | – |
+| `ImportSettings effective(String relativePath, AssetMeta meta)` | Berechnet die wirksamen Einstellungen für eine Sidecar. | `relativePath`: relativer Asset-Pfad<br>`meta`: Sidecar-Inhalt | wirksame Einstellungen | – |
+| `int ruleCount()` | Liefert die Anzahl der Regeln. | – | Regelanzahl | – |
+
+## `ImportRecord`
+
+```text
+final record ImportRecord
+```
+
+Eintrag der `ImportDatabase` für ein Quell-Asset (`#5622`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `guid` | `AssetGuid` | Asset-GUID |
+| `sourcePath` | `String` | relativer Quellpfad zum Importzeitpunkt (informativ) |
+| `importerId` | `String` | ID des verwendeten Importers |
+| `importerVersion` | `int` | Version des verwendeten Importers |
+| `settingsHash` | `ContentHash` | Hash der Importeinstellungen |
+| `sourceHash` | `ContentHash` | Hash der Quellbytes |
+| `artifacts` | `SortedMap<String, ContentHash>` | erzeugte Artefakte (Name → Inhalts-Hash), sortiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportRecord(AssetGuid guid, String sourcePath, String importerId, int importerVersion, ContentHash settingsHash, ContentHash sourceHash, SortedMap<String, ContentHash> artifacts)` | Prüft die Komponenten und kopiert die Artefaktliste unveränderlich. | `guid`: Asset-GUID<br>`sourcePath`: relativer Quellpfad<br>`importerId`: Importer-ID<br>`importerVersion`: Importer-Version<br>`settingsHash`: Einstellungs-Hash<br>`sourceHash`: Quell-Hash<br>`artifacts`: Artefakte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isUpToDate(int currentImporterVersion, ContentHash currentSettingsHash, ContentHash currentSourceHash)` | Prüft, ob der Eintrag noch aktuell ist. | `currentImporterVersion`: aktuelle Importer-Version<br>`currentSettingsHash`: aktueller Einstellungs-Hash<br>`currentSourceHash`: aktueller Quell-Hash | `true`, wenn kein Reimport nötig ist | – |
+| `byte[] encode()` | Serialisiert den Eintrag binär. | – | Bytes | – |
+| `static ImportRecord decode(byte[] data)` | Liest einen mit `encode()` erzeugten Eintrag. | `data`: Bytes | Eintrag | `IllegalArgumentException`: bei ungültigen Daten |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AssetGuid guid()` | – | – | – | – |
+| `String sourcePath()` | – | – | – | – |
+| `String importerId()` | – | – | – | – |
+| `int importerVersion()` | – | – | – | – |
+| `ContentHash settingsHash()` | – | – | – | – |
+| `ContentHash sourceHash()` | – | – | – | – |
+| `SortedMap<String, ContentHash> artifacts()` | – | – | – | – |
+
+## `ImportResult`
+
+```text
+final record ImportResult
+```
+
+Kanonisches Ergebnis eines Importlaufs (`#5624`). Artefakte und Abhängigkeiten sind sortiert; `fingerprint()` hasht Importer-ID/-Version, Quell- und Einstellungs-Hash sowie alle Artefakte in fester Reihenfolge und ist damit auf jedem Rechner identisch, wenn der Importer den Vertrag aus `AssetImporter` einhält. Byte-Arrays werden defensiv kopiert.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `guid` | `AssetGuid` | Asset-GUID |
+| `importerId` | `String` | Importer-ID |
+| `importerVersion` | `int` | Importer-Version |
+| `sourceHash` | `ContentHash` | Hash der Quellbytes |
+| `settingsHash` | `ContentHash` | Hash der Einstellungen |
+| `artifacts` | `SortedMap<String, byte[]>` | Artefakte (Name → Bytes), sortiert |
+| `dependencies` | `SortedSet<AssetGuid>` | deklarierte Abhängigkeiten, sortiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportResult(AssetGuid guid, String importerId, int importerVersion, ContentHash sourceHash, ContentHash settingsHash, SortedMap<String, byte[]> artifacts, SortedSet<AssetGuid> dependencies)` | Prüft die Komponenten und erstellt tiefe, unveränderliche Kopien. | `guid`: Asset-GUID<br>`importerId`: Importer-ID<br>`importerVersion`: Importer-Version<br>`sourceHash`: Quell-Hash<br>`settingsHash`: Einstellungs-Hash<br>`artifacts`: Artefakte<br>`dependencies`: Abhängigkeiten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SortedMap<String, byte[]> artifacts()` | Liefert eine tiefe Kopie der Artefakte. | – | Artefakte (Name → Bytes) | – |
+| `byte[] artifact(String name)` | Liefert ein einzelnes Artefakt. | `name`: Artefaktname | Kopie der Bytes oder `null` | – |
+| `SortedMap<String, ContentHash> artifactHashes()` | Liefert die Inhalts-Hashes aller Artefakte. | – | Name → Hash, sortiert | – |
+| `ContentHash fingerprint()` | Liefert einen deterministischen Fingerabdruck über das gesamte Ergebnis. | – | BLAKE3-Hash | – |
+| `ImportRecord toRecord(String sourcePath)` | Erzeugt den zugehörigen Datenbankeintrag. | `sourcePath`: relativer Quellpfad | Eintrag für die `ImportDatabase` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AssetGuid guid()` | – | – | – | – |
+| `String importerId()` | – | – | – | – |
+| `int importerVersion()` | – | – | – | – |
+| `ContentHash sourceHash()` | – | – | – | – |
+| `ContentHash settingsHash()` | – | – | – | – |
+| `SortedSet<AssetGuid> dependencies()` | – | – | – | – |
+
+## `ImportSettings`
+
+```text
+final class ImportSettings
+```
+
+Unveränderliche, kanonisch sortierte Importeinstellungen eines Assets (`#5623`, `#5624`). Die Byte-Form (`canonicalBytes()`) ist unabhängig von Einfügereihenfolge, Locale und Plattform und dient als Grundlage des Einstellungs-Hashes in der `ImportDatabase`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EMPTY` | `ImportSettings` | – | Leere Einstellungen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportSettings of(Map<String, String> values)` | Erzeugt Einstellungen aus einer beliebigen Map. | `values`: Schlüssel/Wert-Paare (Schlüssel ohne `=`, Zeilenumbrüche und Leerraum am Rand) | Einstellungen | `IllegalArgumentException`: bei ungültigen Schlüsseln oder Werten |
+| `ImportSettings with(String key, String value)` | Liefert eine Kopie mit gesetztem Wert. | `key`: Schlüssel<br>`value`: Wert | neue Einstellungen | – |
+| `String get(String key, String defaultValue)` | Liest einen Wert. | `key`: Schlüssel<br>`defaultValue`: Rückfallwert | Wert oder Rückfallwert | – |
+| `int getInt(String key, int defaultValue)` | Liest einen ganzzahligen Wert. | `key`: Schlüssel<br>`defaultValue`: Rückfallwert | Wert oder Rückfallwert | `NumberFormatException`: wenn der gespeicherte Wert keine Zahl ist |
+| `boolean getBoolean(String key, boolean defaultValue)` | Liest einen booleschen Wert (`true`/`false`, Groß-/Kleinschreibung egal). | `key`: Schlüssel<br>`defaultValue`: Rückfallwert | Wert oder Rückfallwert | – |
+| `SortedMap<String, String> asMap()` | Liefert alle Einträge sortiert und unveränderlich. | – | sortierte Map | – |
+| `byte[] canonicalBytes()` | Liefert die kanonische UTF-8-Form (`key=value\n` je Eintrag, nach Schlüssel sortiert). | – | kanonische Bytes | – |
+| `ContentHash hash()` | Liefert den BLAKE3-Hash der kanonischen Form. | – | Einstellungs-Hash | – |
+| `boolean equals(Object obj)` | – | `obj` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+
+## `ImportWarning`
+
+```text
+final record ImportWarning
+```
+
+Warnung beim Import eines Assets (`#5640`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Maschinenlesbarer Code, z. B. `{@value #MISSING_REF}` |
+| `path` | `String` | betroffener (fehlender) Pfad relativ zum Projektstamm |
+| `location` | `String` | Quellstelle innerhalb der importierten Datei, z. B. `material "Skin"` |
+| `source` | `String` | Pfad der importierten Quelldatei (`""`, wenn unbekannt) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MISSING_REF` | `String` | `"MISSING_REF"` | Code für eine extern referenzierte, aber nicht vorhandene Datei. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportWarning(String code, String path, String location, String source)` | Prüft die Pflichtfelder. | `code`<br>`path`<br>`location`<br>`source` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toLine()` | Einzeilige Textform `CODE path=<pfad> at=<quellstelle> in=<quelle>`. | – | Textzeile | – |
+| `String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `String path()` | – | – | – | – |
+| `String location()` | – | – | – | – |
+| `String source()` | – | – | – | – |
+
+## `MissingReferenceScanner`
+
+```text
+final class MissingReferenceScanner
+```
+
+Erkennt beim Import von glTF/GLB, Tiled (TMX/TMJ) und Live2D (`model3.json`) fehlende extern referenzierte Dateien und meldet jede als `ImportWarning` mit Code `{@value ImportWarning#MISSING_REF}`, Pfad und Quellstelle (`#5640`). Quellstellen: bei glTF der Materialname (`material "Name"`, sonst `materials[i]`) je Material, das die fehlende Textur verwendet, sowie `images[i]`/`buffers[i]` für nicht verwendete Bilder und Puffer; bei Tiled Tileset-, Ebenen- und Objektnamen; bei Live2D der JSON-Pfad (`FileReferences.Textures[1]`). Referenzen werden relativ zum Verzeichnis der Quelldatei aufgelöst; `data:`-URIs und URLs mit Schema sind eingebettet bzw. extern und werden nicht geprüft. Pfade, die den Projektstamm verlassen, gelten als fehlend.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ImportWarning> scanGltf(byte[] source, String sourcePath, MissingReferenceScanner.FileAccess files)` | Prüft eine glTF- oder GLB-Datei. | `source`: Dateiinhalt (JSON oder GLB)<br>`sourcePath`: Pfad der Quelldatei relativ zum Projektstamm<br>`files`: Dateizugriff | Warnungen in stabiler Reihenfolge | `IllegalArgumentException`: wenn die Datei kein gültiges glTF ist |
+| `static List<ImportWarning> scanTiled(byte[] source, String sourcePath, MissingReferenceScanner.FileAccess files)` | Prüft eine Tiled-Karte (TMX oder TMJ), einschließlich extern referenzierter Tilesets. | `source`: Dateiinhalt<br>`sourcePath`: Pfad der Quelldatei relativ zum Projektstamm<br>`files`: Dateizugriff | Warnungen in stabiler Reihenfolge | `IllegalArgumentException`: wenn die Datei nicht lesbar ist |
+| `static List<ImportWarning> scanLive2d(byte[] source, String sourcePath, MissingReferenceScanner.FileAccess files)` | Prüft eine Live2D-`model3.json`. | `source`: Dateiinhalt<br>`sourcePath`: Pfad der Quelldatei relativ zum Projektstamm<br>`files`: Dateizugriff | Warnungen in stabiler Reihenfolge | `IllegalArgumentException`: wenn die Datei kein gültiges JSON ist |
+
+## `MissingReferenceScanner.FileAccess`
+
+```text
+static interface MissingReferenceScanner.FileAccess
+```
+
+Dateizugriff relativ zum Projektstamm.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean exists(String path)` | Prüft, ob eine Datei existiert. | `path`: Pfad relativ zum Projektstamm (Schrägstriche) | `true`, wenn vorhanden | – |
+| `byte[] read(String path)` | Liest eine Datei. | `path`: Pfad relativ zum Projektstamm | Inhalt oder `null`, wenn nicht vorhanden | – |
+| `static MissingReferenceScanner.FileAccess of(Path root)` | Dateizugriff auf ein Verzeichnis im Dateisystem. | `root`: Projektstamm | Zugriff | – |
+
+## `Moc3Importer`
+
+```text
+final class Moc3Importer implements AssetImporter
+```
+
+Importer für Live2D-Cubism-Modelle (`#5636`): liest den `.moc3`-Header und die `model3.json`, prüft die Cubism-Version und extrahiert Parameter, Parts und Drawables. Quelle ist entweder eine `.moc3`-Datei (Magic `MOC3`) oder eine `model3.json`, deren `FileReferences.Moc` über den Resolver zu den moc3-Bytes aufgelöst wird. Artefakt `{@value #ARTIFACT}` ist `Moc3Model#toSettings()` in kanonischer Textform; `Moc3Model#applyTo(AssetMeta)` übernimmt dieselben Werte in die `.vmeta`. Layout nach der öffentlichen Beschreibung des Formats (OpenL2D/moc3ingbird `moc3.hexpat`): Header 64 Byte (Magic, Versionsbyte 1–5, Big-Endian-Flag), Section-Offset-Tabelle bei `0x40` aus `u32`-Offsets, Count-Info-Tabelle mit Zählern (Parts, Deformer, Warp, Rotation, Art-Meshes, Parameter …), IDs als feste 64-Byte-Felder. Da die Tabelle je nach Cubism-Version Platzhalter-Slots („runtime space“) vor den ID-Feldern führt, werden beide bekannten Slot-Belegungen gegen die Dateiinhalte validiert (Offsets im Bereich, gültige ID-Zeichen); passt keine, wird die Datei als beschädigt abgewiesen. Bekannte Einschränkung: es lag kein offiziell exportiertes Cubism-Modell zur Verifikation vor.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.model.moc3"` | Importer-ID. |
+| `ARTIFACT` | `String` | `"model.meta"` | Name des Metadaten-Artefakts. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Moc3Importer()` | Erzeugt einen Importer, der nur direkte `.moc3`-Quellen versteht. | – | – |
+| `Moc3Importer(Function<String, byte[]> resolver)` | Erzeugt einen Importer mit Auflösung der moc3-Datei einer `model3.json`. | `resolver`: liefert die Bytes zu einem `FileReferences.Moc`-Pfad oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+| `static Moc3Model extract(byte[] source, Function<String, byte[]> resolver)` | Extrahiert die Modellmetadaten aus einer moc3- oder model3.json-Quelle. | `source`: moc3- oder model3.json-Bytes<br>`resolver`: Auflösung der moc3-Datei bei model3.json (darf `null` sein) | Metadaten | `IllegalArgumentException`: bei unbekannter Version, beschädigten oder unlesbaren Daten |
+
+## `Moc3Model`
+
+```text
+final record Moc3Model
+```
+
+Aus einem Live2D-Cubism-Modell (`.moc3` und optional `model3.json`) extrahierte Metadaten (`#5636`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `formatVersion` | `int` | Versionsbyte der moc3-Datei (1 = Cubism 3.0 … 5 = Cubism 5.0) |
+| `cubismVersion` | `String` | lesbare Cubism-Version, z. B. `4.0` |
+| `parameters` | `List<Moc3Model.Parameter>` | vollständige Parameterliste in Dateireihenfolge |
+| `parts` | `List<String>` | Part-IDs |
+| `drawables` | `List<String>` | Drawable-(Art-Mesh-)IDs in Dateireihenfolge |
+| `mocFile` | `String` | Dateiname der moc3 laut `model3.json` (leer ohne model3) |
+| `textures` | `List<String>` | Texturdateien laut `model3.json` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Moc3Model(int formatVersion, String cubismVersion, List<Moc3Model.Parameter> parameters, List<String> parts, List<String> drawables, String mocFile, List<String> textures)` | Kopiert die Listen. | `formatVersion`: Versionsbyte<br>`cubismVersion`: Cubism-Version<br>`parameters`: Parameter<br>`parts`: Parts<br>`drawables`: Drawables<br>`mocFile`: moc3-Dateiname<br>`textures`: Texturen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ImportSettings toSettings()` | Erzeugt die flachen Einstellungswerte für die `.vmeta` (Schlüssel wie `parameter.0.id`). | – | sortierte Einstellungen | – |
+| `AssetMeta applyTo(AssetMeta meta)` | Schreibt die extrahierten Werte in eine Sidecar (bestehende Schlüssel gleichen Namens werden ersetzt, übrige Einstellungen bleiben). | `meta`: bisheriger Sidecar-Inhalt | neue Sidecar mit denselben GUID und Importer-ID | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int formatVersion()` | – | – | – | – |
+| `String cubismVersion()` | – | – | – | – |
+| `List<Moc3Model.Parameter> parameters()` | – | – | – | – |
+| `List<String> parts()` | – | – | – | – |
+| `List<String> drawables()` | – | – | – | – |
+| `String mocFile()` | – | – | – | – |
+| `List<String> textures()` | – | – | – | – |
+
+## `Moc3Model.Parameter`
+
+```text
+static final record Moc3Model.Parameter
+```
+
+Ein Cubism-Parameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Parameter-ID, z. B. `ParamAngleX` |
+| `min` | `float` | Minimalwert |
+| `max` | `float` | Maximalwert |
+| `defaultValue` | `float` | Standardwert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Parameter(String id, float min, float max, float defaultValue)` | – | `id`<br>`min`<br>`max`<br>`defaultValue` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `float min()` | – | – | – | – |
+| `float max()` | – | – | – | – |
+| `float defaultValue()` | – | – | – | – |
+
+## `PpmTextureImporter`
+
+```text
+final class PpmTextureImporter implements AssetImporter
+```
+
+Deterministischer Referenz-Importer für Netpbm-Bilder (PPM `P3`/`P6`, PGM `P2`/`P5`) (`#5624`). Erzeugt das Artefakt `texture.rgba`: Header `KTEX` (Little Endian: Breite, Höhe, Mip-Anzahl) gefolgt von allen Mip-Stufen als RGBA8. Mip-Stufen entstehen per 2×2-Box-Filter in reiner Ganzzahl-Arithmetik (`(a+b+c+d+2)/4`), ungerade Kanten werden geklemmt. Einstellungen: `mipmaps` (Standard `true`) und `flipY` (Standard `false`). Kein AWT, keine Gleitkommazahlen, keine Umgebungsabhängigkeit.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.texture.netpbm"` | Importer-ID. |
+| `ARTIFACT` | `String` | `"texture.rgba"` | Name des erzeugten Artefakts. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PpmTextureImporter()` | Erstellt den Importer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `ReferenceCheckedImporter`
+
+```text
+final class ReferenceCheckedImporter implements AssetImporter
+```
+
+Dekorator, der nach dem eigentlichen Import alle extern referenzierten Dateien prüft (`#5640`) und Warnungen als Artefakt `{@value #ARTIFACT}` (eine Zeile je Warnung) ablegt. Der Pfad der Quelldatei (für relative Referenzen und die Quellstelle) kommt aus der Einstellung `{@value #KEY_SOURCE}`. Der Import selbst wird nicht verändert; ohne Warnungen entsteht kein Artefakt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ARTIFACT` | `String` | `"import.warnings"` | Artefaktname der Warnungen. |
+| `KEY_SOURCE` | `String` | `"import.source"` | Einstellung: Pfad der Quelldatei relativ zum Projektstamm. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReferenceCheckedImporter(AssetImporter delegate, ReferenceCheckedImporter.Kind kind, MissingReferenceScanner.FileAccess files)` | Erzeugt den Dekorator. | `delegate`: eigentlicher Importer<br>`kind`: Quellformat<br>`files`: Dateizugriff für die Prüfung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `ReferenceCheckedImporter.Kind`
+
+```text
+static final enum ReferenceCheckedImporter.Kind
+```
+
+Quellformat, dessen Referenzen geprüft werden.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GLTF` | glTF 2.0 / GLB. |
+| `TILED` | Tiled TMX/TMJ. |
+| `LIVE2D` | Live2D `model3.json`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ReferenceCheckedImporter.Kind[] values()` | – | – | – | – |
+| `static ReferenceCheckedImporter.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `SceneAssetManifest`
+
+```text
+final class SceneAssetManifest
+```
+
+Statisches Szenen-Asset-Manifest (`#5642`): ermittelt je Szene (= `label`) aus den Skript-ASTs, welche Assets sie benötigt. Erfasst werden `scene`- und `show`-Bilder (über die `image`-Definitionen zu Dateipfaden aufgelöst; ein Pfad-Literal wird direkt übernommen) als `Kind#TEXTURE` sowie `play`, `queue` und `voice` als `Kind#AUDIO`. Verschachtelte Anweisungen (if, menu, match, repeat, parallel …) werden vollständig durchlaufen. Bilder, die sich keiner Definition zuordnen lassen, stehen in `unresolved()`. Nicht erfasst werden `layeredimage`-Ebenen und dynamische Ausdrücke (Pfade aus Variablen).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SceneAssetManifest build(List<VJavaAst.ScriptFileAst> scripts)` | Erzeugt das Manifest aus Skript-ASTs. | `scripts`: alle Skriptdateien des Projekts | Manifest | – |
+| `Set<String> scenes()` | Namen aller Szenen. | – | sortierte Szenennamen | – |
+| `boolean contains(String scene)` | Prüft, ob eine Szene bekannt ist. | `scene`: Szenenname | `true`, wenn ein Label dieses Namens existiert | – |
+| `Set<SceneAssetManifest.AssetRef> assetsOf(String scene)` | Assets einer Szene. | `scene`: Szenenname | unveränderliche, sortierte Menge | `IllegalArgumentException`: bei unbekannter Szene |
+| `List<String> unresolved()` | Bild-Referenzen (`Szene: Tag`), die keiner `image`-Definition zugeordnet werden konnten. | – | Liste | – |
+
+## `SceneAssetManifest.AssetRef`
+
+```text
+static final record SceneAssetManifest.AssetRef implements Comparable<SceneAssetManifest.AssetRef>
+```
+
+Ein benötigtes Asset.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | Dateipfad bzw. Schlüssel wie im Skript |
+| `kind` | `SceneAssetManifest.Kind` | Art |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AssetRef(String path, SceneAssetManifest.Kind kind)` | Prüft die Pflichtfelder. | `path`<br>`kind` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int compareTo(SceneAssetManifest.AssetRef other)` | – | `other` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `SceneAssetManifest.Kind kind()` | – | – | – | – |
+
+## `SceneAssetManifest.Kind`
+
+```text
+static final enum SceneAssetManifest.Kind
+```
+
+Art eines Assets.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TEXTURE` | Bild/Textur. |
+| `AUDIO` | Audiodatei. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SceneAssetManifest.Kind[] values()` | – | – | – | – |
+| `static SceneAssetManifest.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `SceneAssetSwitcher`
+
+```text
+final class SceneAssetSwitcher<T> implements ScriptRuntime.PreloadHandler
+```
+
+Lädt und entlädt Assets gesammelt beim Szenenwechsel anhand eines `SceneAssetManifest` (`#5642`) und bedient die `preload`-Anweisungen der DSL (`#5644`). Die Klasse hält je Asset genau einen `AssetHandle`. `switchTo(String)` besorgt zuerst alle Assets der neuen Szene (bereits vorgeladene oder gehaltene Assets werden ohne neuen Ladevorgang übernommen) und gibt erst danach die nicht mehr benötigten frei; so bleiben gemeinsam genutzte Assets durchgehend resident. `preloadChapter(String)` und `preloadAsset(String)` stoßen das Laden an und kehren sofort zurück; die Handles werden gehalten, bis eine Szene sie übernimmt oder `dropPreloaded()` sie freigibt. Unbekannte Kapitel werden bei `preload` still ignoriert (das Skript-Lint meldet sie), bei `switchTo(String)` aber mit `IllegalArgumentException` abgewiesen. Threadsicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneAssetSwitcher(SceneAssetManifest manifest, Function<SceneAssetManifest.AssetRef, AssetHandle<T>> acquirer)` | Erzeugt einen Wechsler. | `manifest`: Szenen-Manifest<br>`acquirer`: besorgt einen Handle zu einem Asset (z. B. über `AssetCache#acquire` oder `AssetMemoryBudget#acquire`); wird je Asset höchstens einmal gleichzeitig gehalten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SceneAssetSwitcher.Switch switchTo(String newScene)` | Wechselt zu einer Szene. | `newScene`: Szenenname (Label) | Bilanz des Wechsels | `IllegalArgumentException`: bei unbekannter Szene |
+| `void preloadChapter(String chapter)` | – | `chapter` | – | – |
+| `void preloadAsset(String assetPath)` | – | `assetPath` | – | – |
+| `void dropPreloaded()` | Gibt alle vorgeladenen, noch nicht von einer Szene übernommenen Assets frei. | – | – | – |
+| `String currentScene()` | Aktuelle Szene. | – | Szenenname oder `null` vor dem ersten Wechsel | – |
+| `int heldCount()` | Gehaltene Assets der aktuellen Szene. | – | Anzahl | – |
+| `int preloadedCount()` | Noch nicht übernommene vorgeladene Assets. | – | Anzahl | – |
+| `boolean allReady()` | Prüft, ob alle gehaltenen und vorgeladenen Handles fertig geladen sind. | – | `true`, wenn kein Ladevorgang mehr läuft | – |
+
+## `SceneAssetSwitcher.Switch`
+
+```text
+static final record SceneAssetSwitcher.Switch
+```
+
+Ergebnis eines Szenenwechsels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `loaded` | `int` | neu angeforderte Assets (Ladevorgang gestartet) |
+| `reused` | `int` | übernommene Assets (bereits gehalten oder vorgeladen) |
+| `released` | `int` | freigegebene, nicht mehr benötigte Assets |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Switch(int loaded, int reused, int released)` | – | `loaded`<br>`reused`<br>`released` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int loaded()` | – | – | – | – |
+| `int reused()` | – | – | – | – |
+| `int released()` | – | – | – | – |
+
+## `SourceAsset`
+
+```text
+final record SourceAsset
+```
+
+Momentaufnahme eines Quell-Assets als Eingabe der `AssetImportPipeline` (`#5625`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `guid` | `AssetGuid` | Asset-GUID (aus der `.vmeta`) |
+| `path` | `String` | relativer Quellpfad |
+| `importerId` | `String` | Importer-ID (aus der `.vmeta`) |
+| `settings` | `ImportSettings` | Importeinstellungen (aus der `.vmeta`) |
+| `bytes` | `byte[]` | Quellbytes (defensiv kopiert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SourceAsset(AssetGuid guid, String path, String importerId, ImportSettings settings, byte[] bytes)` | Prüft die Komponenten und kopiert die Bytes. | `guid`: Asset-GUID<br>`path`: relativer Quellpfad<br>`importerId`: Importer-ID<br>`settings`: Importeinstellungen<br>`bytes`: Quellbytes | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] bytes()` | Liefert eine Kopie der Quellbytes. | – | Quellbytes | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AssetGuid guid()` | – | – | – | – |
+| `String path()` | – | – | – | – |
+| `String importerId()` | – | – | – | – |
+| `ImportSettings settings()` | – | – | – | – |
+
+## `TiledMap`
+
+```text
+final record TiledMap
+```
+
+Unveränderliches Datenmodell einer importierten Tiled-Karte (`#5635`): orthogonale, endliche Karten mit Kachel-, Objekt-, Bild- und Gruppenebenen, eingebetteten Tilesets (Bildtilesets), Flip-Flags in den rohen Kachel-IDs und benutzerdefinierten Eigenschaften. `toCanonicalJson()` serialisiert das Modell deterministisch in ein TMJ-kompatibles JSON (Kacheldaten immer als unkomprimierte Zahlenfelder, externe Tilesets eingebettet); `TiledMapReader` liest es wieder ein. Das Importergebnis ist damit unabhängig davon, ob die Quelle TMX oder TMJ, CSV oder Base64 war.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite in Kacheln |
+| `height` | `int` | Höhe in Kacheln |
+| `tileWidth` | `int` | Kachelbreite in Pixeln |
+| `tileHeight` | `int` | Kachelhöhe in Pixeln |
+| `renderOrder` | `String` | Zeichenreihenfolge (`right-down`, `right-up`, `left-down`, `left-up`) |
+| `backgroundColor` | `String` | Hintergrundfarbe wie in Tiled (`#AARRGGBB`/`#RRGGBB`) oder `null` |
+| `properties` | `List<TiledMap.Property>` | benutzerdefinierte Eigenschaften der Karte |
+| `tilesets` | `List<TiledMap.Tileset>` | Tilesets nach `firstGid` aufsteigend |
+| `layers` | `List<TiledMap.Layer>` | Ebenen von unten nach oben |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FLIP_HORIZONTAL` | `long` | `2147483648` | Flip-Flag: horizontal spiegeln. |
+| `FLIP_VERTICAL` | `long` | `1073741824` | Flip-Flag: vertikal spiegeln. |
+| `FLIP_DIAGONAL` | `long` | `536870912` | Flip-Flag: diagonal (Anti-Diagonale) spiegeln. |
+| `ROTATE_HEX_120` | `long` | `268435456` | Flag: 120°-Rotation (nur hexagonale Karten, hier unbenutzt). |
+| `GID_MASK` | `int` | `268435455` | Maske der reinen Kachel-ID ohne Flags. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TiledMap(int width, int height, int tileWidth, int tileHeight, String renderOrder, String backgroundColor, List<TiledMap.Property> properties, List<TiledMap.Tileset> tilesets, List<TiledMap.Layer> layers)` | Kopiert die Listen. | `width`: Breite in Kacheln<br>`height`: Höhe in Kacheln<br>`tileWidth`: Kachelbreite<br>`tileHeight`: Kachelhöhe<br>`renderOrder`: Zeichenreihenfolge<br>`backgroundColor`: Hintergrundfarbe oder `null`<br>`properties`: Eigenschaften<br>`tilesets`: Tilesets<br>`layers`: Ebenen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] toCanonicalJson()` | Serialisiert die Karte deterministisch als kompaktes TMJ-kompatibles JSON. | – | UTF-8-Bytes | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int tileWidth()` | – | – | – | – |
+| `int tileHeight()` | – | – | – | – |
+| `String renderOrder()` | – | – | – | – |
+| `String backgroundColor()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+| `List<TiledMap.Tileset> tilesets()` | – | – | – | – |
+| `List<TiledMap.Layer> layers()` | – | – | – | – |
+
+## `TiledMap.GroupLayer`
+
+```text
+static final record TiledMap.GroupLayer implements TiledMap.Layer
+```
+
+Gruppenebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Ebenen-ID |
+| `name` | `String` | Name |
+| `visible` | `boolean` | sichtbar |
+| `opacity` | `double` | Deckkraft |
+| `offsetX` | `double` | Versatz X |
+| `offsetY` | `double` | Versatz Y |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften |
+| `layers` | `List<TiledMap.Layer>` | Kindebenen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GroupLayer(int id, String name, boolean visible, double opacity, double offsetX, double offsetY, List<TiledMap.Property> properties, List<TiledMap.Layer> layers)` | Kopiert die Listen. | `id`: Ebenen-ID<br>`name`: Name<br>`visible`: sichtbar<br>`opacity`: Deckkraft<br>`offsetX`: Versatz X<br>`offsetY`: Versatz Y<br>`properties`: Eigenschaften<br>`layers`: Kindebenen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
+| `double opacity()` | – | – | – | – |
+| `double offsetX()` | – | – | – | – |
+| `double offsetY()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+| `List<TiledMap.Layer> layers()` | – | – | – | – |
+
+## `TiledMap.ImageLayer`
+
+```text
+static final record TiledMap.ImageLayer implements TiledMap.Layer
+```
+
+Bildebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Ebenen-ID |
+| `name` | `String` | Name |
+| `visible` | `boolean` | sichtbar |
+| `opacity` | `double` | Deckkraft |
+| `offsetX` | `double` | Versatz X |
+| `offsetY` | `double` | Versatz Y |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften |
+| `image` | `String` | Bildpfad |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImageLayer(int id, String name, boolean visible, double opacity, double offsetX, double offsetY, List<TiledMap.Property> properties, String image)` | Kopiert die Liste. | `id`: Ebenen-ID<br>`name`: Name<br>`visible`: sichtbar<br>`opacity`: Deckkraft<br>`offsetX`: Versatz X<br>`offsetY`: Versatz Y<br>`properties`: Eigenschaften<br>`image`: Bildpfad | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
+| `double opacity()` | – | – | – | – |
+| `double offsetX()` | – | – | – | – |
+| `double offsetY()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+| `String image()` | – | – | – | – |
+
+## `TiledMap.Layer`
+
+```text
+static sealed interface TiledMap.Layer
+```
+
+Gemeinsame Eigenschaften aller Ebenenarten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int id()` | Liefert die Ebenen-ID. | – | ID | – |
+| `String name()` | Liefert den Namen. | – | Name | – |
+| `boolean visible()` | Liefert die Sichtbarkeit. | – | `true` wenn sichtbar | – |
+| `double opacity()` | Liefert die Deckkraft (0–1). | – | Deckkraft | – |
+| `double offsetX()` | Liefert den horizontalen Versatz in Pixeln. | – | Versatz | – |
+| `double offsetY()` | Liefert den vertikalen Versatz in Pixeln. | – | Versatz | – |
+| `List<TiledMap.Property> properties()` | Liefert die Eigenschaften. | – | unveränderliche Liste | – |
+
+## `TiledMap.MapObject`
+
+```text
+static final record TiledMap.MapObject
+```
+
+Objekt einer Objektebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Objekt-ID |
+| `name` | `String` | Name |
+| `type` | `String` | Typ/Klasse (leer, wenn nicht gesetzt) |
+| `x` | `double` | X in Pixeln |
+| `y` | `double` | Y in Pixeln |
+| `width` | `double` | Breite |
+| `height` | `double` | Höhe |
+| `rotation` | `double` | Rotation in Grad |
+| `gid` | `long` | rohe Kachel-ID (0 ohne Kachel) |
+| `visible` | `boolean` | sichtbar |
+| `shape` | `TiledMap.Shape` | Form |
+| `points` | `List<TiledMap.Point>` | Punkte für Polygon/Linienzug |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MapObject(int id, String name, String type, double x, double y, double width, double height, double rotation, long gid, boolean visible, TiledMap.Shape shape, List<TiledMap.Point> points, List<TiledMap.Property> properties)` | Kopiert die Listen. | `id`: ID<br>`name`: Name<br>`type`: Typ<br>`x`: X<br>`y`: Y<br>`width`: Breite<br>`height`: Höhe<br>`rotation`: Rotation<br>`gid`: rohe Kachel-ID<br>`visible`: sichtbar<br>`shape`: Form<br>`points`: Punkte<br>`properties`: Eigenschaften | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `String type()` | – | – | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+| `double width()` | – | – | – | – |
+| `double height()` | – | – | – | – |
+| `double rotation()` | – | – | – | – |
+| `long gid()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
+| `TiledMap.Shape shape()` | – | – | – | – |
+| `List<TiledMap.Point> points()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+
+## `TiledMap.ObjectLayer`
+
+```text
+static final record TiledMap.ObjectLayer implements TiledMap.Layer
+```
+
+Objektebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Ebenen-ID |
+| `name` | `String` | Name |
+| `visible` | `boolean` | sichtbar |
+| `opacity` | `double` | Deckkraft |
+| `offsetX` | `double` | Versatz X |
+| `offsetY` | `double` | Versatz Y |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften |
+| `objects` | `List<TiledMap.MapObject>` | Objekte |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObjectLayer(int id, String name, boolean visible, double opacity, double offsetX, double offsetY, List<TiledMap.Property> properties, List<TiledMap.MapObject> objects)` | Kopiert die Listen. | `id`: Ebenen-ID<br>`name`: Name<br>`visible`: sichtbar<br>`opacity`: Deckkraft<br>`offsetX`: Versatz X<br>`offsetY`: Versatz Y<br>`properties`: Eigenschaften<br>`objects`: Objekte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
+| `double opacity()` | – | – | – | – |
+| `double offsetX()` | – | – | – | – |
+| `double offsetY()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+| `List<TiledMap.MapObject> objects()` | – | – | – | – |
+
+## `TiledMap.Point`
+
+```text
+static final record TiledMap.Point
+```
+
+Punkt eines Polygons oder Linienzugs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | X relativ zum Objekt |
+| `y` | `double` | Y relativ zum Objekt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Point(double x, double y)` | – | `x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+
+## `TiledMap.Property`
+
+```text
+static final record TiledMap.Property
+```
+
+Benutzerdefinierte Eigenschaft.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `type` | `String` | Tiled-Typ (`string`, `int`, `float`, `bool`, `color`, `file`, `object`) |
+| `value` | `String` | Wert als Text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Property(String name, String type, String value)` | – | `name`<br>`type`<br>`value` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String type()` | – | – | – | – |
+| `String value()` | – | – | – | – |
+
+## `TiledMap.Shape`
+
+```text
+static final enum TiledMap.Shape
+```
+
+Form eines Objekts.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RECTANGLE` | Rechteck (oder Kachelobjekt, wenn `gid != 0`). |
+| `ELLIPSE` | Ellipse. |
+| `POINT` | Punkt. |
+| `POLYGON` | Geschlossenes Polygon. |
+| `POLYLINE` | Offener Linienzug. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TiledMap.Shape[] values()` | – | – | – | – |
+| `static TiledMap.Shape valueOf(String name)` | – | `name` | – | – |
+
+## `TiledMap.TileInfo`
+
+```text
+static final record TiledMap.TileInfo
+```
+
+Zusatzdaten einer einzelnen Tileset-Kachel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | lokale Kachel-ID |
+| `type` | `String` | benutzerdefinierter Typ (leer, wenn nicht gesetzt) |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften der Kachel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TileInfo(int id, String type, List<TiledMap.Property> properties)` | Kopiert die Liste. | `id`: lokale Kachel-ID<br>`type`: Typ<br>`properties`: Eigenschaften | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String type()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+
+## `TiledMap.TileLayer`
+
+```text
+static final record TiledMap.TileLayer implements TiledMap.Layer
+```
+
+Kachelebene; `gids` enthält zeilenweise die rohen 32-Bit-IDs inklusive Flip-Flags.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Ebenen-ID |
+| `name` | `String` | Name |
+| `visible` | `boolean` | sichtbar |
+| `opacity` | `double` | Deckkraft |
+| `offsetX` | `double` | Versatz X |
+| `offsetY` | `double` | Versatz Y |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften |
+| `width` | `int` | Breite in Kacheln |
+| `height` | `int` | Höhe in Kacheln |
+| `gids` | `int[]` | rohe Kachel-IDs (`width * height`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TileLayer(int id, String name, boolean visible, double opacity, double offsetX, double offsetY, List<TiledMap.Property> properties, int width, int height, int[] gids)` | Prüft die Größe und kopiert die Daten. | `id`: Ebenen-ID<br>`name`: Name<br>`visible`: sichtbar<br>`opacity`: Deckkraft<br>`offsetX`: Versatz X<br>`offsetY`: Versatz Y<br>`properties`: Eigenschaften<br>`width`: Breite<br>`height`: Höhe<br>`gids`: rohe IDs | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int[] gids()` | Liefert eine Kopie der rohen Kachel-IDs. | – | IDs inklusive Flip-Flags, zeilenweise | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
+| `double opacity()` | – | – | – | – |
+| `double offsetX()` | – | – | – | – |
+| `double offsetY()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
+## `TiledMap.Tileset`
+
+```text
+static final record TiledMap.Tileset
+```
+
+Bildbasiertes Tileset.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `firstGid` | `int` | erste globale Kachel-ID |
+| `name` | `String` | Name |
+| `tileWidth` | `int` | Kachelbreite |
+| `tileHeight` | `int` | Kachelhöhe |
+| `tileCount` | `int` | Kachelanzahl |
+| `columns` | `int` | Spaltenanzahl |
+| `spacing` | `int` | Abstand zwischen Kacheln |
+| `margin` | `int` | Rand um das Bild |
+| `image` | `String` | Bildpfad (wie in der Quelle, relativ zur Karte bzw. zum Tileset) |
+| `imageWidth` | `int` | Bildbreite |
+| `imageHeight` | `int` | Bildhöhe |
+| `properties` | `List<TiledMap.Property>` | Eigenschaften des Tilesets |
+| `tiles` | `List<TiledMap.TileInfo>` | Zusatzdaten einzelner Kacheln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Tileset(int firstGid, String name, int tileWidth, int tileHeight, int tileCount, int columns, int spacing, int margin, String image, int imageWidth, int imageHeight, List<TiledMap.Property> properties, List<TiledMap.TileInfo> tiles)` | Kopiert die Listen. | `firstGid`: erste globale ID<br>`name`: Name<br>`tileWidth`: Kachelbreite<br>`tileHeight`: Kachelhöhe<br>`tileCount`: Kachelanzahl<br>`columns`: Spalten<br>`spacing`: Abstand<br>`margin`: Rand<br>`image`: Bildpfad<br>`imageWidth`: Bildbreite<br>`imageHeight`: Bildhöhe<br>`properties`: Eigenschaften<br>`tiles`: Kachel-Zusatzdaten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int firstGid()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int tileWidth()` | – | – | – | – |
+| `int tileHeight()` | – | – | – | – |
+| `int tileCount()` | – | – | – | – |
+| `int columns()` | – | – | – | – |
+| `int spacing()` | – | – | – | – |
+| `int margin()` | – | – | – | – |
+| `String image()` | – | – | – | – |
+| `int imageWidth()` | – | – | – | – |
+| `int imageHeight()` | – | – | – | – |
+| `List<TiledMap.Property> properties()` | – | – | – | – |
+| `List<TiledMap.TileInfo> tiles()` | – | – | – | – |
+
+## `TiledMapImporter`
+
+```text
+final class TiledMapImporter implements AssetImporter
+```
+
+Importer für Tiled-Karten (TMX und TMJ) (`#5635`). Liest die Karte mit `TiledMapReader` und schreibt das Artefakt `{@value #ARTIFACT}`: die deterministische, TMJ-kompatible Normalform (`TiledMap#toCanonicalJson()`). Quellen in TMX/TMJ, CSV/Base64/zlib/gzip liefern für dieselbe Karte bitidentische Artefakte. Externe Tilesets (`.tsx`/`.tsj`) werden über den Resolver des Konstruktors eingelesen und eingebettet; die Bilddateien der Tilesets bleiben eigene Assets (Importer `PpmTextureImporter` o. ä.) und werden von `TiledMapRenderer` über den Bildpfad angefordert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.map.tiled"` | Importer-ID. |
+| `ARTIFACT` | `String` | `"map.tmj"` | Name des Karten-Artefakts. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TiledMapImporter()` | Erzeugt einen Importer ohne Unterstützung externer Tilesets. | – | – |
+| `TiledMapImporter(Function<String, byte[]> resolver)` | Erzeugt einen Importer mit Auflösung externer Tilesets. | `resolver`: liefert die Bytes einer Tileset-Datei zu ihrem `source`-Pfad (`null` wenn unbekannt); darf `null` sein | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `TiledMapReader`
+
+```text
+final class TiledMapReader
+```
+
+Liest Tiled-Karten im XML-Format (TMX) und im JSON-Format (TMJ) in ein `TiledMap` (`#5635`). Unterstützt: orthogonale, endliche Karten; Kachel-Daten als CSV, Base64 (unkomprimiert, gzip, zlib) bzw. als `<tile gid>`-Elemente und JSON-Zahlenfelder; Objekt-, Bild- und Gruppenebenen; eingebettete und externe (TSX/TSJ, über den Resolver) Bild-Tilesets; Eigenschaften. Nicht unterstützt und mit `IllegalArgumentException` abgewiesen: andere Orientierungen, unendliche Karten (Chunks), Zstandard, Bildsammlungs-Tilesets. XML wird ohne DTD und ohne externe Entitäten geparst.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TiledMap read(byte[] source, Function<String, byte[]> resolver)` | Liest eine Karte; das Format (TMX/TMJ) wird am ersten Zeichen erkannt. | `source`: Quellbytes<br>`resolver`: löst externe Tileset-Verweise (`source`) zu Bytes auf; darf `null` sein | Karte | `IllegalArgumentException`: bei ungültigen oder nicht unterstützten Quellen |
+
+## `TiledMapRenderer`
+
+```text
+final class TiledMapRenderer
+```
+
+Software-Renderer für `TiledMap`s mit pixelgenauer Kachelplatzierung nach den Regeln des Tiled-Editors (`#5635`). Regeln: Kachel (x, y) liegt bei `(x * tileWidth, y * tileHeight)` plus Ebenenversatz; größere Tileset- Kacheln sind an der unteren linken Zellenecke ausgerichtet; die Zeichenreihenfolge folgt `renderorder`; Flip-Flags werden in der Reihenfolge Diagonale, Horizontale, Vertikale angewandt (damit ergibt D+H eine Drehung um 90° im Uhrzeigersinn, H+V 180°, D+V 270°); Ebenen- und Gruppendeckkraft sowie -versatz werden akkumuliert; unsichtbare Ebenen entfallen. Kachelobjekte (Objekte mit `gid`) werden in Originalgröße mit der unteren linken Ecke bei `(x, y)` gezeichnet; Formobjekte (Rechteck, Ellipse, Polygon …) sind Editor-Overlays und werden nicht gerendert. Die Komposition ist „Source over“ auf nicht vormultiplizierten ARGB-Pixeln.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TileImage render(TiledMap map, Function<String, TileImage> images)` | Rendert die Karte. | `map`: Karte<br>`images`: liefert Bilder zu Tileset- und Bildebenen-Pfaden (kann `null` für fehlende Bilder liefern) | Bild der Größe `width * tileWidth` × `height * tileHeight` | `IllegalArgumentException`: wenn ein benötigtes Tileset-Bild fehlt |
+
+## `TileImage`
+
+```text
+final record TileImage
+```
+
+Unveränderliches CPU-Bild aus ARGB-Pixeln (nicht vormultipliziert), Eingabe und Ausgabe des `TiledMapRenderer`s.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+| `argb` | `int[]` | `width * height` Pixel im Format `0xAARRGGBB`, zeilenweise |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TileImage(int width, int height, int[] argb)` | Prüft die Größe und kopiert die Pixel. | `width`: Breite<br>`height`: Höhe<br>`argb`: Pixel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int[] argb()` | Liefert eine Kopie der Pixel. | – | `width * height` ARGB-Werte | – |
+| `int pixel(int x, int y)` | Liefert ein Pixel. | `x`: Spalte<br>`y`: Zeile | `0xAARRGGBB` | – |
+| `static TileImage fromKtex(byte[] ktex)` | Dekodiert die oberste Mip-Stufe eines `texture.rgba`-Artefakts des `PpmTextureImporter`. | `ktex`: Artefakt-Bytes (`KTEX`, Breite, Höhe, Mips, RGBA8) | Bild | `IllegalArgumentException`: bei ungültigem Format |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
+## `VideoImporter`
+
+```text
+final class VideoImporter implements AssetImporter
+```
+
+Video-Importer über die `FfmpegBridge` (`#5638`): transkodiert beliebige Quellvideos (z. B. MOV) nach VP9/WebM mit Opus-Ton und festem Keyframe-Abstand. Damit die Keyframes exakt im Raster liegen, wird die Bildrate auf eine ganze Zahl `f` konstant (CFR) gerundet und der Keyframe-Abstand auf `round(Sekunden * f)` Bilder festgelegt (`-g` = `-keyint_min`, zusätzlich `-force_key_frames`); bei 2 s ergibt das Keyframes bei 0 s, 2 s, 4 s … Einstellungen: `{@value #KEY_KEYFRAME_SECONDS}` (Standard 2), `{@value #KEY_CRF}` (Standard 32), `{@value #KEY_AUDIO_KBPS}` (Standard 96). Artefakte: `{@value #ARTIFACT_VIDEO}` und `{@value #ARTIFACT_META}`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.video.webm"` | Importer-ID. |
+| `ARTIFACT_VIDEO` | `String` | `"video.webm"` | Artefaktname des transkodierten Videos. |
+| `ARTIFACT_META` | `String` | `"video.meta"` | Artefaktname der Metadaten (Schlüssel=Wert je Zeile). |
+| `KEY_KEYFRAME_SECONDS` | `String` | `"video.keyframe.seconds"` | Einstellung: Keyframe-Abstand in Sekunden. |
+| `KEY_CRF` | `String` | `"video.crf"` | Einstellung: VP9-CRF (0–63). |
+| `KEY_AUDIO_KBPS` | `String` | `"video.audio.kbps"` | Einstellung: Opus-Bitrate in kbit/s. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VideoImporter(FfmpegBridge bridge)` | Erzeugt einen Importer. | `bridge`: Prozessbrücke | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |

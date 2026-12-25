@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Belegt #3239: Jedes eingebettete vJava-Snippet aus {@code docs/*.md} läuft ohne Fehler im
+ * Belegt #3239: Jedes eingebettete vJava-Snippet aus den Markdown-Dateien unter {@code docs} läuft ohne Fehler im
  * {@link DocSandboxRunner}, liefert in zwei frischen Sitzungen identische Ausgaben und ist über den lokalen
  * Loopback-Worker mit denselben Digests abrufbar.
  */

@@ -97,7 +97,7 @@ public final class DocSnippetVerifier {
     }
 
     /**
-     * Prüft alle {@code .md}-Dateien unterhalb von {@code docsDir} (nicht rekursiv in {@code md/}).
+     * Prüft alle {@code .md}-Dateien in {@code docsDir} und seinen Unterordnern.
      *
      * @param docsDir Dokumentationsordner
      * @return Ergebnis mit Fehlschlägen
@@ -108,7 +108,7 @@ public final class DocSnippetVerifier {
         int skipped = 0;
         List<Failure> failures = new ArrayList<>();
         List<Path> markdownFiles;
-        try (Stream<Path> files = Files.list(docsDir)) {
+        try (Stream<Path> files = Files.walk(docsDir)) {
             markdownFiles = files.filter(p -> p.toString().endsWith(".md")).sorted().toList();
         }
         Path scratch = Files.createTempDirectory("doc-snippets");
