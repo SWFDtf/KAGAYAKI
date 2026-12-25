@@ -389,7 +389,12 @@ public final class EngineApplication implements AutoCloseable {
             }
         }
 
-        input.endFrame();
+        // Ohne Schritt hat noch niemand die Flanken gesehen (z. B. 120-Hz-Bildschirm bei 60er Takt).
+        if (steps > 0) {
+            input.endFrame();
+        } else {
+            input.holdFrame();
+        }
     }
 
     private void renderWindows() {

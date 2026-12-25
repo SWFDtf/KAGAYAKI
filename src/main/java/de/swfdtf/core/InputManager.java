@@ -333,6 +333,14 @@ public final class InputManager {
     }
 
     /**
+     * Beendet ein Bild ohne Simulationsschritt: Druck- und Loslassflanken bleiben fuer das naechste Bild stehen.
+     * Ohne das gingen Tastendruecke auf Bildschirmen ueber der Taktrate verloren.
+     */
+    public void holdFrame() {
+        frameEnded = true;
+    }
+
+    /**
      * Polls GLFW gamepad states for all joystick slots ({@code 0..GLFW_JOYSTICK_LAST}).
      */
     public void pollGamepads() {
