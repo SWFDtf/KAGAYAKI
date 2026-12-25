@@ -19,8 +19,12 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
 | `Bridge` | `@CEntryPoint`s (Start, Takt, Beruehrung, Text, Ansicht, Ton); `main` fuer die Agentenlaeufe |
 | `UiHost` | Sitzung und Screens, verdrahtet wie `GameRuntimeCoordinator` (bei Aenderungen dort nachziehen) |
 | `MobileLayout` | Hauptmenue mit drei Eintraegen je Seite, fingergrosse Schnellleiste, angehobene Textbox |
-| `UiExport` (`de.swfdtf.ui`) | Zeichenliste; bildet `renderSelf` der Widgets nach (neue Widgets hier ergaenzen) |
-| `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Zeichenliste, `AVAudioPlayer` je Kanal, Lebenszyklus |
+| `UiExport` (`de.swfdtf.ui`) | Zeichenliste; bildet `renderSelf` der Widgets und Sprechblasen nach (neue Widgets hier ergaenzen) |
+| `UiStage` (`de.swfdtf.ui`) | 3D-Verdrahtung: `Stage3DControls`, Fingerverteilung, `overlay_screen`, `{action:...}` |
+| `IosGl3` | `graphics.stage3d.Gl3` ueber `@CFunction` nach `src/host/gl3.m` |
+| `IosStage3DAssets` | Dateien wie am Desktop, Bilder dekodiert UIKit (kein STB) |
+| `src/host/main.m` | UIKit-Szene, `GLKView` (Buehne), Finger, Zeichenliste, `AVAudioPlayer` je Kanal, Lebenszyklus |
+| `src/host/gl3.m` | OpenGL-ES-3.0-Aufrufe und Bilddekoder; Unterteilung grosser Dreiecke im Simulator |
 | `src/host/Info.plist` | Vorlage; Platzhalter fuellt `IosProjectGenerator --plist` aus dem Projekt |
 | `retag.py` | setzt `LC_BUILD_VERSION` in Kopien der statischen macOS-Bibliotheken auf iOS bzw. Simulator |
 | `build.sh` | Vorstufe, Agent, `native-image`, Umetikettieren, `libkagayaki.a`, App |
@@ -61,9 +65,9 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
 - Geraet (`ios`): nur gebaut und gelinkt, unsigniert, nie ausgefuehrt.
 - Screens: nachgewiesen Hauptmenue, Speichern/Laden, Bestaetigung, Einstellungen, Verlauf, Schnellleiste, ADV, NVL,
   Menue, Eingabe. Nur geoeffnet: Galerie, Musikraum, Enden, Erfolge, Steuerung, Ueber. Registriert, ungeprueft:
-  Codex, Kapitelwahl, Beziehungen, Zitatebuch, eigene `.vjava`-Screens, Sprechblasen.
+  Codex, Kapitelwahl, Beziehungen, Zitatebuch.
 - Fehlt: Stimmwiedergabe aus Verlauf und Musikraum, `template_save_screen`-Umhuellung, Credits-Ablauf,
-  Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, fingergrosse Knoepfe in den Unterfenstern.
+  Rich-Text, Drehung/Zuschnitt, `LayeredImage`, Uebergaenge, Gamepad, Editor der Sprechblasen, fingergrosse Knoepfe in den Unterfenstern.
 - "UI Text Scale" wirkt: `UiExport` skaliert jede Schrift, `MobileLayout.scale` laesst Menue-, Leisten- und
   Auswahlknoepfe sowie die Textbox mitwachsen (gedeckelt, damit alles auf 1920x1080 bleibt). Zu lange Zeilen in
   einzeiligen Feldern (Titel, Menue-Frage) werden verkleinert statt umbrochen; Knoepfe der Unterfenster wachsen nicht.
@@ -74,3 +78,19 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
 - Hinter dem Hauptmenue steht das Spiel (kein `session.update`); jeder Weg ins Menue laeuft ueber `showMainMenu`.
 - NVL-Absaetze bekommen eine aus der Zeichenzahl geschaetzte Hoehe (`MobileLayout.wrapNvl`), weil ohne
   Schriftmessung sonst jeder Absatz einzeilig ist.
+
+## Stand 3D (2026-12-25, nur Simulator iPhone 16e / iOS 18.3)
+
+Die Buehne zeichnet die unveraenderte Engine (`Stage3DBackdrop`, `Stage3DRenderer`) in den 16:9-Ausschnitt des
+`GLKView`, die 2D-Ebenen und die UIKit-Ansichten liegen darueber. Gemessen wird mit `KG STAGE PERF` (alle 5 s).
+
+- `3d-dem` per Simulator-Eingaben: beide Kameras, Stick und Wischen gleichzeitig, Antippen zum Hinlaufen und
+  Ansprechen, Knopf "Aktion" und "Kamera", Sprechblasen, Auswahl, Karte, Speichern und Laden (auch in neuem
+  Prozess), Beenden im Hintergrund mit Fortsetzen.
+- `Apple Software Renderer` (Simulator) laesst grosse Dreiecke ganz oder teilweise aus, sobald Schatten an sind oder
+  auch nur die Tiefen-Zieltextur benutzt wurde; Ursache nicht geklaert, Desktop und Android zeigen dasselbe Bild
+  richtig. Umgehung nur fuer den Simulator: `gl3.m` unterteilt unbewegte Netze mit langen Kanten beim Hochladen.
+  Ob Geraete das brauchen, ist ungeprueft. glTF-/OBJ-Netze mit mehr als 36 Indizes bleiben unveraendert.
+- Die Agentenlaeufe springen beim Laufen jedes Label einmal an und zeichnen die Buehne gegen ein leeres `Gl3`.
+- `Stage3DQuality` ignoriert Bildabstaende ueber 0,25 s: unter 4 Bilder/s regelt nichts.
+- Fehlt: Controller, Debug-Ansicht (nur Studio), Echtgeraet.

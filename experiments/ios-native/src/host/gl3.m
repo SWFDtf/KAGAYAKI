@@ -79,20 +79,34 @@ static int upload(const float *vertices, int vertexCount, const int *sizes, int 
 
 #if TARGET_OS_SIMULATOR
 // Der "Apple Software Renderer" des Simulators laesst grosse Dreiecke (Boden 96 x 64 m) ganz oder teilweise aus.
-// Dort werden Netze mit wenigen, grossen Dreiecken beim Hochladen unterteilt; auf dem Geraet unveraendert
+// Dort werden Netze mit wenigen, grossen Dreiecken beim Hochladen in etwa 2 m grosse Stuecke unterteilt; auf dem Geraet unveraendert
 // (dort nicht geprueft, ob noetig). Die Anzahl beim Zeichnen ersetzt dann die der Engine.
-enum { SPLIT = 16, MESHES = 4096 };
+enum { MAX_SPLIT = 48, MESHES = 4096 };
 static int splitCount[MESHES];
+
+// Teile je Kante nach der laengsten Kante des Netzes (alle Dreiecke gleich, sonst entstehen Fugen).
+static int splitFor(const float *vertices, const int *indices, int indexCount) {
+    float longest = 0;
+    for (int i = 0; i < indexCount; i++) {
+        const float *a = vertices + indices[i] * 8;
+        const float *b = vertices + indices[i % 3 == 2 ? i - 2 : i + 1] * 8;
+        float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+        longest = MAX(longest, sqrtf(x * x + y * y + z * z));
+    }
+    return MIN(MAX_SPLIT, (int)ceilf(longest / 2));
+}
 #endif
 
 int kg_gl_mesh(const float *vertices, int vertexCount, const int *sizes, int attributes, const int *indices,
                int indexCount) {
 #if TARGET_OS_SIMULATOR
     // Nur unbewegte Netze (Ort, Normale, UV = 8 Werte): Knochengewichte lassen sich nicht mitteln.
-    if (attributes == 3 && indexCount % 3 == 0 && indexCount <= 36) {
-        const int stride = 8, corners = (SPLIT + 1) * (SPLIT + 2) / 2, triangles = indexCount / 3;
+    int split = attributes == 3 && indexCount % 3 == 0 && indexCount <= 36
+        ? splitFor(vertices, indices, indexCount) : 1;
+    if (split > 1) {
+        const int stride = 8, corners = (split + 1) * (split + 2) / 2, triangles = indexCount / 3;
         NSMutableData *v = [NSMutableData dataWithLength:triangles * corners * stride * sizeof(float)];
-        NSMutableData *i = [NSMutableData dataWithLength:triangles * SPLIT * SPLIT * 3 * sizeof(int)];
+        NSMutableData *i = [NSMutableData dataWithLength:triangles * split * split * 3 * sizeof(int)];
         float *out = v.mutableBytes;
         int *index = i.mutableBytes;
         int vertex = 0, n = 0;
@@ -100,16 +114,16 @@ int kg_gl_mesh(const float *vertices, int vertexCount, const int *sizes, int att
             const float *a = vertices + indices[t * 3] * stride;
             const float *b = vertices + indices[t * 3 + 1] * stride;
             const float *c = vertices + indices[t * 3 + 2] * stride;
-            int rows[SPLIT + 1];
-            for (int r = 0; r <= SPLIT; r++) {
+            int rows[MAX_SPLIT + 1];
+            for (int r = 0; r <= split; r++) {
                 rows[r] = vertex;
                 for (int k = 0; k <= r; k++, vertex++) {
                     for (int e = 0; e < stride; e++) {
-                        *out++ = a[e] + (b[e] - a[e]) * (r - k) / SPLIT + (c[e] - a[e]) * k / SPLIT;
+                        *out++ = a[e] + (b[e] - a[e]) * (r - k) / split + (c[e] - a[e]) * k / split;
                     }
                 }
             }
-            for (int r = 0; r < SPLIT; r++) {
+            for (int r = 0; r < split; r++) {
                 for (int k = 0; k <= r; k++) {
                     index[n++] = rows[r] + k;
                     index[n++] = rows[r + 1] + k;

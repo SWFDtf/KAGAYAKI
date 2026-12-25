@@ -307,10 +307,6 @@ static UIColor *color(NSString *hex, float alpha) {
         NSLog(@"KG kein GLES-3-Kontext");
         exit(1);
     }
-#if TARGET_OS_SIMULATOR
-    // Der Software-Renderer schafft in voller Aufloesung nur etwa 2 Bilder/s; die Schrift (UIKit) bleibt scharf.
-    view.contentScaleFactor = 1;
-#endif
     self.preferredFramesPerSecond = 30;
     _stageWidth = 1920;
     _stageHeight = 1080;
@@ -516,6 +512,13 @@ static UIColor *color(NSString *hex, float alpha) {
         }
     }
     self.preferredFramesPerSecond = _stageDrawn ? 60 : 30;
+#if TARGET_OS_SIMULATOR
+    // Der Software-Renderer schafft die Buehne in voller Aufloesung nur mit etwa 2 Bildern/s; UIKit bleibt scharf.
+    CGFloat density = _stageDrawn ? 1 : self.view.window.screen.scale;
+    if (density > 0 && self.view.contentScaleFactor != density) {
+        self.view.contentScaleFactor = density;
+    }
+#endif
     if ([key isEqualToString:_shownUi]) {
         return;
     }
