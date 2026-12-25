@@ -253,11 +253,12 @@ xcrun simctl launch --console-pty booted <App-Kennung>
 **3D.** Die Bühne aus [3D.md](3D.md) läuft wie unter „Android nativ“ (OpenGL ES 3.0, dieselben Knöpfe, Stick,
 Wischen, Antippen, Sprechblasen, selbstregelnde Auflösung). Die Konsole zeigt alle fünf Sekunden
 `KG STAGE PERF fps= cpu= scale= shadow= player= yaw= camera=`. Beim Wechsel in den Hintergrund wird das laufende Spiel
-im Platz `resume` gesichert; beendet das System die App, geht es beim nächsten Start dort weiter (wer die App selbst
-wegwischt, beginnt im Startmenü). Ein Controller wird auf iOS nicht ausgewertet.
+im Platz `resume` gesichert; beendet das System die App, geht es beim nächsten Start dort weiter. Stürzt sie im
+Vordergrund ab, ist das der Stand vom letzten Wechsel in den Hintergrund. Wischt man die App selbst weg, verwirft iOS
+den Wiederherstellungszustand üblicherweise (nicht geprüft). Ein Controller wird auf iOS nicht ausgewertet.
 
 Nur im Simulator geprüft. Dessen Software-Renderer lässt große Dreiecke aus; der Simulator-Build unterteilt sie
-beim Laden und zeichnet mit einfacher Pixeldichte. Er schafft je nach Stufe nur etwa 2 bis 27 Bilder/s, was über die
+beim Laden (vereinzelt fehlt trotzdem ein Stück Boden) und zeichnet die Bühne mit einfacher Pixeldichte. Er schafft je nach Stufe nur etwa 2 bis 27 Bilder/s, was über die
 Leistung eines iPhones nichts sagt.
 
 ## Android (WebView-Hülle um den Web-Build)

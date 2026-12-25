@@ -445,7 +445,8 @@ static UIColor *color(NSString *hex, float alpha) {
     kg_start(_thread, (char *)_project.fileSystemRepresentation, (char *)blocks.fileSystemRepresentation,
              (char *)NSHomeDirectory().fileSystemRepresentation,
              (char *)NSTemporaryDirectory().fileSystemRepresentation);
-    if (self.restore) {
+    // Ein Autoplay-Lauf (--steps) beginnt immer am Anfang, damit er mit der Referenz vergleichbar bleibt.
+    if (self.restore && ![NSProcessInfo.processInfo.arguments containsObject:@"--steps"]) {
         // Das System hat die App im Hintergrund beendet: weiter, wo das Spiel war.
         kg_resume(_thread);
         [self logStage:@"RESUMED"];

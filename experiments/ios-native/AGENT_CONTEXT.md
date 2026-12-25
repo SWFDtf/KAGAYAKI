@@ -87,10 +87,14 @@ Die Buehne zeichnet die unveraenderte Engine (`Stage3DBackdrop`, `Stage3DRendere
 - `3d-dem` per Simulator-Eingaben: beide Kameras, Stick und Wischen gleichzeitig, Antippen zum Hinlaufen und
   Ansprechen, Knopf "Aktion" und "Kamera", Sprechblasen, Auswahl, Karte, Speichern und Laden (auch in neuem
   Prozess), Beenden im Hintergrund mit Fortsetzen.
-- `Apple Software Renderer` (Simulator) laesst grosse Dreiecke ganz oder teilweise aus, sobald Schatten an sind oder
-  auch nur die Tiefen-Zieltextur benutzt wurde; Ursache nicht geklaert, Desktop und Android zeigen dasselbe Bild
+- `Apple Software Renderer` (Simulator) laesst grosse Dreiecke ganz oder teilweise aus. Beobachtet mit Schatten an,
+  in den Vergleichslaeufen ohne Schatten nicht verlaesslich; Ursache nicht geklaert, der Desktop zeigt dasselbe Bild
   richtig. Umgehung nur fuer den Simulator: `gl3.m` unterteilt unbewegte Netze mit langen Kanten beim Hochladen.
-  Ob Geraete das brauchen, ist ungeprueft. glTF-/OBJ-Netze mit mehr als 36 Indizes bleiben unveraendert.
+  Sie ist nicht vollstaendig: nahe der Kamera fehlte einmal noch ein Keil Boden. Ob Geraete das brauchen, ist
+  ungeprueft. glTF-/OBJ-Netze mit mehr als 36 Indizes bleiben unveraendert.
+- `.obj` samt `world3d.collision = mesh` mit einer Wegwerfkopie von `3d-dem` geprueft (Wuerfel im Weg, Figur
+  gleitet daran vorbei).
+- `--steps` stellt keinen `resume`-Stand wieder her, damit der Referenzvergleich am Anfang beginnt.
 - Die Agentenlaeufe springen beim Laufen jedes Label einmal an und zeichnen die Buehne gegen ein leeres `Gl3`.
 - `Stage3DQuality` ignoriert Bildabstaende ueber 0,25 s: unter 4 Bilder/s regelt nichts.
 - Fehlt: Controller, Debug-Ansicht (nur Studio), Echtgeraet.
