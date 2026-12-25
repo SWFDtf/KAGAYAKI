@@ -33,6 +33,11 @@ class Demo3DScreenshotsGpuTest {
     @Test
     void screenshotsOfTheDemo(@TempDir Path project) throws Exception {
         copy(Path.of("3d-dem"), project);
+        // Ohne Maus-Fang: sonst dreht eine echte Mausbewegung waehrend des Laufs die Kamera mit.
+        Path main = project.resolve("main.vjava");
+        String source = Files.readString(main);
+        assertTrue(source.contains("config:\n"), "config-Block in 3d-dem/main.vjava");
+        Files.writeString(main, source.replace("config:\n", "config:\n    world3d.mouselock = off\n"));
         EngineConfig config = EngineConfig.builder()
                 .engineMode(EngineMode.STANDALONE_GAME)
                 .projectDir(project)
