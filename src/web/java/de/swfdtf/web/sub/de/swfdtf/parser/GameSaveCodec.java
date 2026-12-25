@@ -1,12 +1,13 @@
 package de.swfdtf.web.sub.de.swfdtf.parser;
 
 import de.swfdtf.parser.GameCode;
+import de.swfdtf.web.WebValueCodec;
 
 import java.util.Map;
 
 /**
- * Web-Ersatz: im Browser gibt es noch keine Projektklassen ({@code GameCodeCompiler}). Wer sie vorkompiliert
- * mitliefert, speichert ihre Werte hier ueber den Web-Spielstand.
+ * Web-Ersatz: Projektobjekte ohne Reflexion ueber {@link WebValueCodec}; der reflexive Deserialisierer des Desktops
+ * darf im Browser nicht erreichbar sein.
  */
 public final class GameSaveCodec {
 
@@ -14,35 +15,35 @@ public final class GameSaveCodec {
     }
 
     /**
-     * Noch nicht unterstuetzt.
+     * {@code @Save}-Werte als Text.
      *
-     * @param saved Werte
-     * @return nie
+     * @param saved Werte je Klasse
+     * @return Text
      */
     public static String encode(Map<String, Object> saved) {
-        throw unsupported();
+        return WebValueCodec.encode(de.swfdtf.web.WebGameClasses.code(), saved);
     }
 
     /**
-     * Noch nicht unterstuetzt.
+     * Gegenstueck zu {@link #encode}.
      *
      * @param code Klassen
-     * @param json Text
-     * @return nie
+     * @param text Text
+     * @return Werte
      */
-    public static Object decode(GameCode code, String json) {
-        throw unsupported();
+    public static Object decode(GameCode code, String text) {
+        return WebValueCodec.decode(code, text);
     }
 
     /**
-     * Noch nicht unterstuetzt.
+     * Im Web gibt es kein Hot-Reload, also auch keine aelteren Fassungen.
      *
      * @param code  Klassen
      * @param value Objekt
-     * @return nie
+     * @return {@code value}
      */
     public static Object convert(GameCode code, Object value) {
-        throw unsupported();
+        return value;
     }
 
     /**
@@ -54,9 +55,5 @@ public final class GameSaveCodec {
      */
     public static ClassLoader loader(GameCode code, ClassLoader parent) {
         return parent;
-    }
-
-    private static UnsupportedOperationException unsupported() {
-        return new UnsupportedOperationException("@Save ist im Web-Build noch nicht unterstuetzt");
     }
 }

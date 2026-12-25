@@ -356,6 +356,8 @@ public final class DemoVnMain {
 
     // IndexedDB blockiert den TeaVM-Thread und darf deshalb nicht direkt aus dem DOM-Ereignis kommen.
     private static void save(String slot) {
+        // @OnSave und @Save-Werte, wie ScriptSession am Desktop.
+        runtime.prepareSave();
         ScriptRuntime.DialoguePrompt say = runtime.getActiveDialogue();
         String line = say != null ? plain(say.interpolatedText()) : runtime.getCurrentLabel();
         String data = "meta\t" + now() + "\t" + line.replace('\t', ' ').replace('\n', ' ') + "\n"

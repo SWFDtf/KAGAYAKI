@@ -1471,8 +1471,12 @@ public final class ConditionEvaluator {
     }
 
     static InvocationMatch matchMethodArguments(java.lang.reflect.Executable method, List<Object> args) {
-        Class<?>[] paramTypes = method.getParameterTypes();
-        if (!method.isVarArgs()) {
+        return matchMethodArguments(method.getParameterTypes(), method.isVarArgs(), args);
+    }
+
+    /** Wie oben ohne Reflexion, fuer die im Web-Build erzeugten {@link StaticGameClass}. */
+    static InvocationMatch matchMethodArguments(Class<?>[] paramTypes, boolean varArgs, List<Object> args) {
+        if (!varArgs) {
             if (paramTypes.length != args.size()) {
                 return null;
             }

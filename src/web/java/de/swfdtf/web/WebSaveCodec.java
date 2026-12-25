@@ -3,6 +3,7 @@ package de.swfdtf.web;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.state.SaveValueCodec;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,8 @@ final class WebSaveCodec {
             if (value instanceof String || value instanceof Boolean || value instanceof Integer
                     || value instanceof Long || value instanceof Double) {
                 line(out, "var", key, value.getClass().getSimpleName(), value.toString());
+            } else if (ownValue(value)) {
+                line(out, "java", key, WebValueCodec.encode(WebGameClasses.code(), value));
             }
         });
         WebStage3DSave.encode(out, position.stage3d());
@@ -68,6 +71,11 @@ final class WebSaveCodec {
                 case "meta" -> {
                     // Zeile des Speichermenüs (Datum, Text).
                 }
+                case "java" -> {
+                    runtime.ensureGameCode();
+                    runtime.getStateStore().set(field[1],
+                            WebValueCodec.decode(WebGameClasses.code(), field[2]));
+                }
                 case "nvl" -> lines.add(field[1]);
                 case "var" -> runtime.getStateStore().set(field[1], value(field[2], field[3]));
                 default -> {
@@ -79,6 +87,20 @@ final class WebSaveCodec {
         }
         runtime.restoreSavedPosition(new SaveSlotData.SavedScriptPosition(label, index, calls, status, null, null,
                 null, nvl, lines, null, stage.snapshot(), stage3d.snapshot()));
+    }
+
+    /** Ob eine Variable Objekte eigener Klassen hält; ohne eigene Klassen nie. */
+    private static boolean ownValue(Object value) {
+        if (WebGameClasses.code() == null) {
+            return false;
+        }
+        if (value instanceof java.util.Collection<?> items) {
+            return items.stream().anyMatch(WebSaveCodec::ownValue);
+        }
+        if (value instanceof java.util.Map<?, ?> map) {
+            return map.values().stream().anyMatch(WebSaveCodec::ownValue);
+        }
+        return SaveValueCodec.isProjectValue(value);
     }
 
     private static String text(Integer value) {

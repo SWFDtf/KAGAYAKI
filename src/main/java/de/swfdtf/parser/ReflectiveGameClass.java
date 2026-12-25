@@ -80,12 +80,13 @@ final class ReflectiveGameClass implements GameClass {
             return;
         }
         if (save) {
-            require(savable(field.getType()), "@Save-Feld '" + field.getName() + "' hat den nicht speicherbaren Typ "
+            require(savable(field.getType(), ownType),
+                    "@Save-Feld '" + field.getName() + "' hat den nicht speicherbaren Typ "
                     + field.getType().getTypeName());
             field.setAccessible(true);
             saveFields.add(field);
         }
-        if (!Modifier.isTransient(field.getModifiers()) && (save || savable(field.getType()))) {
+        if (!Modifier.isTransient(field.getModifiers()) && (save || savable(field.getType(), ownType))) {
             field.setAccessible(true);
             fields.putIfAbsent(field.getName(), field);
         }
@@ -131,7 +132,7 @@ final class ReflectiveGameClass implements GameClass {
         }
     }
 
-    private boolean savable(Class<?> t) {
+    static boolean savable(Class<?> t, Predicate<Class<?>> ownType) {
         if (t.isArray()) {
             Class<?> c = t.getComponentType();
             return c.isPrimitive() || c == String.class || Number.class.isAssignableFrom(c) || c == Boolean.class
@@ -222,7 +223,8 @@ final class ReflectiveGameClass implements GameClass {
                 continue;
             }
             ConditionEvaluator.InvocationMatch match =
-                    ConditionEvaluator.matchMethodArguments(candidate, labels(candidate, args, game));
+                    ConditionEvaluator.matchMethodArguments(candidate, labels(candidate.getParameterTypes(), args,
+                            game));
             if (match != null && (bestMatch == null || match.score() < bestMatch.score())) {
                 best = candidate;
                 bestMatch = match;
@@ -237,8 +239,7 @@ final class ReflectiveGameClass implements GameClass {
     }
 
     /** Ein Labelname passt auch auf einen {@code Runnable}-Parameter: er springt dorthin. */
-    private static List<Object> labels(Method method, List<Object> args, Game game) {
-        Class<?>[] types = method.getParameterTypes();
+    static List<Object> labels(Class<?>[] types, List<Object> args, Game game) {
         List<Object> out = new ArrayList<>(args);
         for (int i = 0; i < Math.min(types.length, out.size()); i++) {
             if (types[i] == Runnable.class && out.get(i) instanceof String label) {
@@ -260,7 +261,7 @@ final class ReflectiveGameClass implements GameClass {
         }
     }
 
-    private static RuntimeException fault(Throwable cause) {
+    static RuntimeException fault(Throwable cause) {
         if (cause instanceof VirtualMachineError error && !(cause instanceof StackOverflowError)) {
             throw error;
         }
@@ -318,7 +319,7 @@ final class ReflectiveGameClass implements GameClass {
         for (Field field : allFields ? fields.values() : saveFields) {
             try {
                 Object value = field.get(target);
-                if (!(value instanceof Await<?>) && storable(value)) {
+                if (!(value instanceof Await<?>) && storable(value, ownType)) {
                     state.put(field.getName(), value);
                 } else if (saveFields.contains(field)) {
                     throw new IllegalStateException(type.getName() + ": @Save-Feld '" + field.getName()
@@ -331,24 +332,6 @@ final class ReflectiveGameClass implements GameClass {
         return state;
     }
 
-    private boolean storable(Object value) {
-        if (value instanceof Collection<?> collection) {
-            return collection.stream().allMatch(this::storable);
-        }
-        if (value instanceof Map<?, ?> map) {
-            return map.keySet().stream().allMatch(this::storable) && map.values().stream().allMatch(this::storable);
-        }
-        if (value instanceof Object[] array) {
-            for (Object element : array) {
-                if (!storable(element)) {
-                    return false;
-                }
-            }
-            return savable(value.getClass());
-        }
-        return value == null || savable(value.getClass()) && !(value.getClass() == Object.class);
-    }
-
     @Override
     public void apply(Object target, Map<String, Object> state) {
         IllegalStateException failure = null;
@@ -358,7 +341,7 @@ final class ReflectiveGameClass implements GameClass {
                 continue;
             }
             try {
-                assign(target, field, entry.getValue());
+                assign(field.get(target), field.getType(), entry.getValue(), v -> field.set(target, v));
             } catch (IllegalAccessException | IllegalArgumentException | UnsupportedOperationException
                      | ClassCastException e) {
                 // Ein geaenderter Feldtyp darf die uebrigen Werte nicht mitreissen.
@@ -371,9 +354,14 @@ final class ReflectiveGameClass implements GameClass {
         }
     }
 
+    /** Schreibt ein Feld; {@code IllegalAccessException} kommt nur beim Weg ueber Reflexion vor. */
+    @FunctionalInterface
+    interface Setter {
+        void set(Object value) throws IllegalAccessException;
+    }
+
     @SuppressWarnings("unchecked")
-    private static void assign(Object target, Field field, Object value) throws IllegalAccessException {
-        Object current = field.get(target);
+    static void assign(Object current, Class<?> type, Object value, Setter field) throws IllegalAccessException {
         // Behaelt den konkreten Typ (TreeMap, ArrayDeque ...), den der Konstruktor angelegt hat.
         if (current instanceof Collection<?> collection && value instanceof Collection<?> saved) {
             try {
@@ -383,7 +371,7 @@ final class ReflectiveGameClass implements GameClass {
                 return;
             } catch (UnsupportedOperationException ignored) {
                 // Unveraenderliche Liste: ersetzen.
-                field.set(target, value);
+                field.set(value);
                 return;
             }
         }
@@ -394,17 +382,17 @@ final class ReflectiveGameClass implements GameClass {
                 mutable.putAll(saved);
                 return;
             } catch (UnsupportedOperationException ignored) {
-                field.set(target, value);
+                field.set(value);
                 return;
             }
         }
-        Object converted = convert(value, field.getType());
-        if (converted != null || !field.getType().isPrimitive()) {
-            field.set(target, converted);
+        Object converted = convert(value, type);
+        if (converted != null || !type.isPrimitive()) {
+            field.set(converted);
         }
     }
 
-    private static Object convert(Object value, Class<?> target) {
+    static Object convert(Object value, Class<?> target) {
         if (value instanceof Number n) {
             if (target == int.class || target == Integer.class) {
                 return n.intValue();
@@ -433,6 +421,25 @@ final class ReflectiveGameClass implements GameClass {
             return array;
         }
         return value;
+    }
+
+    static boolean storable(Object value, Predicate<Class<?>> ownType) {
+        if (value instanceof Collection<?> collection) {
+            return collection.stream().allMatch(v -> storable(v, ownType));
+        }
+        if (value instanceof Map<?, ?> map) {
+            return map.keySet().stream().allMatch(v -> storable(v, ownType))
+                    && map.values().stream().allMatch(v -> storable(v, ownType));
+        }
+        if (value instanceof Object[] array) {
+            for (Object element : array) {
+                if (!storable(element, ownType)) {
+                    return false;
+                }
+            }
+            return savable(value.getClass(), ownType);
+        }
+        return value == null || savable(value.getClass(), ownType) && !(value.getClass() == Object.class);
     }
 
     /**

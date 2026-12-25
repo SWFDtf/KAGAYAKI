@@ -30,6 +30,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `GameClass` | `interface` | Eine Projektklasse aus Sicht der Laufzeit; Plattformen ohne Reflexion implementieren sie selbst. |
 | `PrecompiledGame` | `record` | Beim Export uebersetzte Klassen und Bloecke in `game.vpak`/`game.jar` (`bytecode/kagayaki-java.bin`). |
 | `GameFault` | `final class` | Ausnahme aus einer eigenen Java-Klasse. |
+| `StaticGameClass` | `abstract class` | `GameClass` ohne Reflexion; der Web-Build erzeugt Unterklassen. |
 | `ReflectiveGameClass` | `final class` | `GameClass` ueber Reflexion (paketintern). |
 | `GameBytecodeCheck` | `final class` | Sperrliste auf dem Konstantenpool (paketintern). |
 | `GameSaveCodec` | `final class` | Projektobjekte durch `SaveValueCodec` (paketintern; `web/sub` ersetzt die Klasse). |
@@ -260,6 +261,14 @@ boolean hasSaveFields()
 Map<String, Object> state(Object target, boolean allFields)
 void apply(Object target, Map<String, Object> state)
 Object restore(Map<String, Object> state)
+```
+
+### `StaticGameClass`
+
+```java
+public abstract class StaticGameClass implements GameClass
+protected StaticGameClass(Class<?> type, String name, String binaryName, boolean record, boolean abstractType)
+protected final void constructor(..); method(..); field(..); gameField(..); constant(..); hook(..)
 ```
 
 ### `GameFault`

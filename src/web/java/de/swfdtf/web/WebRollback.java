@@ -5,6 +5,7 @@ import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.state.SaveValueCodec;
 import de.swfdtf.state.SimplePersistentAccess;
 import de.swfdtf.state.SimpleStateStore;
 
@@ -20,7 +21,8 @@ import java.util.Set;
 /**
  * Laufzeit mit Rollback (Variablen, Skriptposition, 2D- und 3D-Buehne). Der Desktop-Weg
  * ({@code RevertableStateStore}) klont per Serialisierung und Reflexion, die TeaVM nicht bietet; hier werden Listen,
- * Mengen und Abbildungen kopiert, eigene Java-Objekte bleiben geteilt.
+ * Mengen und Abbildungen kopiert, Objekte aus {@code .java}-Dateien ebenso.
+ * Objekte aus Java-Blöcken bleiben geteilt.
  */
 final class WebRollback {
 
@@ -93,6 +95,11 @@ final class WebRollback {
             Map<Object, Object> out = new LinkedHashMap<>();
             map.forEach((key, item) -> out.put(key, value(item)));
             return out;
+        }
+        // Eigene Java-Objekte wie am Desktop kopieren, sonst aendert ein spaeterer Aufruf den alten Stand.
+        if (WebGameClasses.code() != null && SaveValueCodec.isProjectValue(value)) {
+            // Ueber den Web-Codec: GameCode#copy braucht Reflexion.
+            return WebValueCodec.decode(WebGameClasses.code(), WebValueCodec.encode(WebGameClasses.code(), value));
         }
         return value;
     }
