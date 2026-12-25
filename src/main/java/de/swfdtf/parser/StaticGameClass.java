@@ -23,6 +23,8 @@ public abstract class StaticGameClass implements GameClass {
     @FunctionalInterface
     protected interface Make {
         /**
+         * Ruft den Konstruktor.
+         *
          * @param args angepasste Argumente
          * @return Objekt
          * @throws Throwable aus dem Konstruktor
@@ -34,6 +36,8 @@ public abstract class StaticGameClass implements GameClass {
     @FunctionalInterface
     protected interface Invoke {
         /**
+         * Ruft die Methode.
+         *
          * @param target Objekt oder {@code null}
          * @param args   angepasste Argumente
          * @return Ergebnis
@@ -46,6 +50,8 @@ public abstract class StaticGameClass implements GameClass {
     @FunctionalInterface
     protected interface Get {
         /**
+         * Liest den Wert.
+         *
          * @param target Objekt oder {@code null}
          * @return Wert
          */
@@ -82,6 +88,8 @@ public abstract class StaticGameClass implements GameClass {
     private final Map<String, Event> events = new LinkedHashMap<>();
 
     /**
+     * Beschreibt die Klasse.
+     *
      * @param type         Klasse
      * @param name         einfacher Name
      * @param binaryName   Binaername
@@ -98,6 +106,8 @@ public abstract class StaticGameClass implements GameClass {
     }
 
     /**
+     * Meldet einen Konstruktor.
+     *
      * @param types   Parametertypen
      * @param names   Parameternamen
      * @param varArgs ob variabel
@@ -137,12 +147,18 @@ public abstract class StaticGameClass implements GameClass {
         fields.add(new Property(field, fieldType, save, isStatic, isPublic, isTransient, get, set));
     }
 
-    /** @param set setzt ein Feld vom Typ {@link Game} */
+    /**
+     * Meldet ein Feld fuer die Engine.
+     *
+     * @param set setzt ein Feld vom Typ {@link Game}
+     */
     protected final void gameField(BiConsumer<Object, Game> set) {
         gameFields.add(set);
     }
 
     /**
+     * Meldet eine Enum-Konstante.
+     *
      * @param constant Name der Enum-Konstante
      * @param value    Konstante
      */
