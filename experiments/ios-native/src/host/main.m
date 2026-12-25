@@ -436,7 +436,12 @@ static UIColor *color(NSString *hex, float alpha) {
     _project = [self installProject];
     _audio.project = _project;
     graal_isolate_t *isolate;
-    int code = graal_create_isolate(NULL, &isolate, &_thread);
+    // Ohne Vorgabe reserviert die Laufzeit mehr Adressraum, als iPadOS einer App gibt (Fehler 801).
+    graal_create_isolate_params_t params;
+    memset(&params, 0, sizeof params);
+    params.version = 1;
+    params.reserved_address_space_size = 1UL << 30;
+    int code = graal_create_isolate(&params, &isolate, &_thread);
     if (code != 0) {
         NSLog(@"KG graal_create_isolate fehlgeschlagen: %d", code);
         exit(1);

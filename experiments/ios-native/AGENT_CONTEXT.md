@@ -42,9 +42,8 @@ Startargument `--steps N` spielt N Autoplay-Schritte ohne Hauptmenue. Die Zeilen
    faellt erst zur Laufzeit auf.
 4. `-Wl,-U,___darwin_check_fd_set_overflow` (aus der Linkzeile von `native-image`) laesst dieses Symbol offen.
 5. `ld` verringert die Segmentausrichtung von 64 KiB auf 16 KiB (Warnung).
-6. Die Heap-Adressraum-Reservierung der SVM kann auf echten Geraeten scheitern (dann `graal_create_isolate`
-   ungleich 0; ggf. `-R:ReservedAddressSpaceSize` setzen oder Entitlement `extended-virtual-addressing`, das eine
-   kostenlose Apple-ID nicht bekommt). Nicht geprueft.
+6. Die Heap-Adressraum-Reservierung der SVM scheitert auf echten Geraeten mit der Vorgabe (`graal_create_isolate`
+   = 801). `main.m` begrenzt sie auf 1 GiB; auf einem iPad (10. Generation) damit gelaufen.
 7. LWJGL: nur die Java-Typen liegen auf dem Image-Klassenpfad (`InputManager` hat Callback-Felder), ohne sie
    scheitert dessen Initialisierung. Keine nativen LWJGL-Bibliotheken.
 8. Reflection-Metadaten: vier Agentenlaeufe (Menuewahl 1 bis 4, Speichern je Schritt, Laden in einer zweiten
