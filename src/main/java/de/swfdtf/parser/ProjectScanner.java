@@ -265,7 +265,7 @@ public final class ProjectScanner {
         mergeScript(
                 parseScript(scriptPath, relativeSource, content),
                 characters, images, layeredImages, transforms, labels, screens, translations, topLevelJavaBlocks,
-                defaultVariables, configValues, includes, inputDeclarations, declarations3d, warnings
+                defaultVariables, configValues, includes, inputDeclarations, declarations3d, javaImports, warnings
         );
     }
 
@@ -313,15 +313,16 @@ public final class ProjectScanner {
         List<String> includes = new ArrayList<>();
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
         Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
+        Set<String> javaImports = new LinkedHashSet<>();
         for (ScriptFileAst script : scripts) {
             mergeScript(script, characters, images, layeredImages, transforms, labels, screens, translations,
                     topLevelJavaBlocks, defaultVariables, configValues, includes, inputDeclarations,
-                    declarations3d, warnings);
+                    declarations3d, javaImports, warnings);
         }
         return new ProjectAst(projectRoot, descriptor, scripts.stream().map(ScriptFileAst::filePath).toList(),
                 characters, images, layeredImages, transforms, labels, screens, translations, topLevelJavaBlocks,
                 defaultVariables, assets, warnings, configValues, includes, inputDeclarations,
-                List.copyOf(declarations3d.values()));
+                List.copyOf(declarations3d.values()), List.copyOf(javaImports));
     }
 
     private static void mergeScript(
@@ -339,6 +340,7 @@ public final class ProjectScanner {
             List<String> includes,
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
             Map<String, VJavaAst.Declaration3D> declarations3d,
+            Set<String> javaImports,
             List<String> warnings
     ) {
         mergeEntries("character", fileAst.characters(), characters, warnings,
