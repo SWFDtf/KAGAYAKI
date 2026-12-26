@@ -39,6 +39,7 @@ class TemplateWindowGpuTest {
 
     private static final int[] CLEAR = {13, 14, 21};
     private static final int[] SOLID = {192, 32, 32};
+    private static final float[][] CORNERS = {{0.002f, 0.004f}, {0.998f, 0.004f}, {0.002f, 0.996f}, {0.998f, 0.996f}};
 
     /** Fensterbild (Zeile 0 oben) samt Bildbereich innerhalb der schwarzen Balken. */
     private record Shot(int width, ByteBuffer pixels, int height, Rect2f view) {
@@ -78,8 +79,7 @@ class TemplateWindowGpuTest {
             GameplayDriver.start(app).getPreferencesState().setMasterVolume(0.0f);
             for (int[] size : new int[][] {{1280, 720}, {900, 900}, {1600, 600}}) {
                 Shot shot = shoot(app, size[0], size[1]);
-                for (float[] corner : new float[][] {{0.002f, 0.004f}, {0.998f, 0.004f}, {0.002f, 0.996f},
-                        {0.998f, 0.996f}}) {
+                for (float[] corner : CORNERS) {
                     int[] actual = shot.at(corner[0], corner[1]);
                     assertTrue(near(SOLID, actual), type + " " + Arrays.toString(size) + " Ecke "
                             + Arrays.toString(corner) + ": " + Arrays.toString(actual));
@@ -106,7 +106,8 @@ class TemplateWindowGpuTest {
             session.choose(1);
             Shot flat = shoot(app, 1280, 720);
             assertFalse(session.getRuntime().getStage3d().active(), "2D-Ansicht blendet die Bühne aus");
-            PngImageCodec.Image image = PngImageCodec.decode(Files.readAllBytes(project.resolve("assets/images/bg/bg_hall_2d.png")));
+            byte[] png = Files.readAllBytes(project.resolve("assets/images/bg/bg_hall_2d.png"));
+            PngImageCodec.Image image = PngImageCodec.decode(png);
             int[] actual = flat.at(0.9f, 0.2f);
             assertTrue(near(source(image, 0.9f, 0.2f), actual), "2D-Hintergrund: " + Arrays.toString(actual));
         }
