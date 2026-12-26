@@ -19,7 +19,7 @@ java {
 
 def lwjglVersion = '3.3.6'
 // Die eine Quelle der Engine-Version: Releases setzen -PkagayakiVersion (Tag), sonst gilt der naechste Stand.
-def libraryVersion = (findProperty('kagayakiVersion') ?: '1.4.0-SNAPSHOT').toString()
+def libraryVersion = (findProperty('kagayakiVersion') ?: '1.5.0-SNAPSHOT').toString()
 def osName = System.getProperty('os.name').toLowerCase()
 def osArch = System.getProperty('os.arch').toLowerCase()
 def isMac = osName.contains('mac') || osName.contains('darwin')
@@ -135,7 +135,7 @@ sourceSets {
 
 // Native Integrationen (#5448 TeaVM-WASM, #6048 WebRTC + Playwright, #6049 FFmpeg-Hardware-Encoder): eigenes
 // Source-Set, nur lokal (CI=true überspringt). Diese Bibliotheken liegen NICHT im Runtime-Classpath, nicht im
-// Fat-JAR von packageStandalone und nicht in check. Lizenzen: docs/md/lizenz.md.
+// Fat-JAR von packageStandalone und nicht in check. Lizenzen: docs/rechtliches/lizenz.md.
 def webrtcClassifier = (isMac ? 'macos' : osName.contains('win') ? 'windows' : 'linux') + (isArm64 ? '-aarch64' : '-x86_64')
 def javacppClassifier = (isMac ? 'macosx' : osName.contains('win') ? 'windows' : 'linux') + (isArm64 ? '-arm64' : '-x86_64')
 sourceSets {
@@ -201,6 +201,9 @@ checkstyle {
 
 tasks.withType(Javadoc).configureEach {
     options.encoding = 'UTF-8'
+    if (name == 'generateApiReference') {
+        return // eigenes Doclet, kennt die Optionen des Standard-Doclets nicht
+    }
     options.charSet = 'UTF-8'
     options.docEncoding = 'UTF-8'
     options.addBooleanOption('Xdoclint:all', true)
@@ -325,10 +328,10 @@ tasks.register('verifySaveSchema', JavaExec) {
         args '--update'
     }
 }
-// Doku-Beispiele (```java, ```vjava in docs/*.md) gegen die aktuelle API (#3240); Fragmente sind per Marker markiert.
+// Doku-Beispiele (```java, ```vjava in docs/**/*.md) gegen die aktuelle API (#3240); Fragmente sind per Marker markiert.
 tasks.register('verifyDocSnippets', JavaExec) {
     group = 'verification'
-    description = 'Compiles java and lints vjava code blocks in docs/*.md against the current engine API (#3240).'
+    description = 'Compiles java and lints vjava code blocks in docs/**/*.md against the current engine API (#3240).'
     dependsOn tasks.named('classes')
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'de.swfdtf.tools.DocSnippetVerifier'
@@ -356,6 +359,24 @@ tasks.register('generateGrammarDiagrams', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'de.swfdtf.tools.GrammarRailroadDocs'
     args projectDir.absolutePath
+}
+// Java-API als Markdown nach docs/reference/api/pakete (Doclet in scripts/docs).
+def compileApiDoclet = tasks.register('compileApiDoclet', JavaCompile) {
+    source = fileTree('scripts/docs') { include '*.java' }
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/apiDoclet')
+}
+tasks.register('generateApiReference', Javadoc) {
+    group = 'documentation'
+    description = 'Erzeugt docs/reference/api/pakete aus den oeffentlichen Typen und ihrem Javadoc neu.'
+    source = sourceSets.main.allJava
+    classpath = sourceSets.main.compileClasspath
+    destinationDir = file('docs/reference/api/pakete')
+    title = null
+    options.noTimestamp = false
+    options.doclet = 'ApiMarkdownDoclet'
+    options.docletpath = [compileApiDoclet.get().destinationDirectory.get().asFile]
+    dependsOn compileApiDoclet
 }
 tasks.register('highlightDocs', JavaExec) {
     group = 'documentation'
@@ -885,6 +906,7 @@ tasks.withType(PublishToMavenRepository).configureEach {
 
 // Sauberes Doku-Paket fuer das Release: nur Nutzer-Doku, keine Plaene, Changelogs oder Agenten-Dateien.
 tasks.register('docsZip', Zip) {
+    mustRunAfter tasks.named('generateApiReference')
     group = 'documentation'
     description = 'Packt die Nutzer-Dokumentation nach build/distributions/kagayaki-docs-<version>.zip.'
     archiveBaseName = 'kagayaki-docs'
@@ -895,10 +917,9 @@ tasks.register('docsZip', Zip) {
     }
     from('docs') {
         into 'docs'
-        include '*.html', 'css/**'
-        include 'API_REFERENZ.md', 'ARCHITEKTUR.md', 'BIBLIOTHEK.md', 'WERKZEUGE.md', 'BUILD.md', 'GUIDE_EN.md', 'HANDBUCH_DE.md',
-                'MIGRATION_V1_V2.md', 'PACKAGING_AND_MODDING.md', 'SAVE_SCHEMA.md', 'TUTORIAL_ERSTES_PROJEKT.md',
-                'VJAVA_EBNF.md', 'VJAVA_SPEZIFIKATION.md'
+        include '*.html', 'css/**', 'README.md', 'BENCHMARKS.md', 'MIGRATION_V1_V2.md', 'VJAVA_EBNF.md',
+                'WEBASSEMBLY_FEASIBILITY.md'
+        include 'tutorials/**', 'how-to/**', 'reference/**', 'explanation/**', 'en/**', 'rechtliches/**'
     }
 }
 
@@ -957,3 +978,94 @@ apply from: 'gradle/android.gradle'
 apply from: 'gradle/ios.gradle'
 apply from: 'gradle/android-native.gradle'
 apply from: 'gradle/ios-native.gradle'
+
+// ./gradlew transformJava -PkagayakiProject=<Ordner>: je .vjava eine Java-Klasse nach build/generated/vjava/.
+tasks.register('transformJava', JavaExec) {
+    group = 'kagayaki'
+    description = 'Translates every .vjava file of -PkagayakiProject into Java sources (only changed files).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.VJavaToJava'
+    def projectPath = project.findProperty('kagayakiProject')?.toString()
+    def outputDir = layout.buildDirectory.dir('generated/vjava').get().asFile.absolutePath
+    doFirst {
+        if (!projectPath) {
+            throw new GradleException('transformJava requires -PkagayakiProject=<dir>')
+        }
+        args = [file(projectPath).absolutePath, outputDir]
+    }
+}
+
+// ./gradlew setupIde -PkagayakiProject=<Ordner>: build.gradle/settings.gradle fuer die IDE, ueberschreibt nichts.
+tasks.register('setupIde', JavaExec) {
+    group = 'kagayaki'
+    description = 'Writes build.gradle and settings.gradle into -PkagayakiProject for IDE support (never overwrites).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.IdeSetup'
+    def projectPath = project.findProperty('kagayakiProject')?.toString()
+    doFirst {
+        if (!projectPath) {
+            throw new GradleException('setupIde requires -PkagayakiProject=<dir>')
+        }
+        args = [file(projectPath).absolutePath]
+    }
+}
+
+// ./gradlew testGame -PkagayakiProject=<Ordner>: Tests aus <Ordner>/test/ mit de.swfdtf.game.FakeGame. Nur
+// Abhaengigkeiten, die die Engine-Tests ohnehin haben.
+def testedGame = project.findProperty('kagayakiProject')?.toString()
+sourceSets {
+    gameTest {
+        java {
+            srcDirs = testedGame ? [file(testedGame)] : []
+            exclude 'lib/**', 'build/**', 'out/**', 'dist/**', 'saves/**', '.*/**'
+        }
+        resources.srcDirs = []
+        compileClasspath = sourceSets.main.output + configurations.testRuntimeClasspath
+        if (testedGame) {
+            compileClasspath += fileTree(file("$testedGame/lib")) { include '*.jar' }
+        }
+        runtimeClasspath = output + compileClasspath
+    }
+}
+tasks.register('testGame', Test) {
+    group = 'kagayaki'
+    description = 'Runs the JUnit tests in <-PkagayakiProject>/test against its .java classes.'
+    testClassesDirs = sourceSets.gameTest.output.classesDirs
+    classpath = sourceSets.gameTest.runtimeClasspath
+    useJUnitPlatform()
+    jacoco { enabled = false }
+    doFirst {
+        if (!testedGame) {
+            throw new GradleException('testGame requires -PkagayakiProject=<dir>')
+        }
+    }
+}
+
+// ./gradlew exportGame -PkagayakiProject=<Ordner> [-Pexport=jar] [-Pobfuscate] [-PencryptStrings] [-PoutputDir=<Ordner>]
+tasks.register('exportGame', JavaExec) {
+    group = 'kagayaki'
+    description = 'Exports -PkagayakiProject with runtime JAR (default game.vpak; -Pexport=jar writes game.jar).'
+    dependsOn tasks.named('packageStandalone')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.StandaloneBuilder'
+    def projectPath = project.findProperty('kagayakiProject')?.toString()
+    def target = project.findProperty('outputDir')
+            ? file(project.property('outputDir').toString()) : layout.buildDirectory.dir('export').get().asFile
+    def runtimeJar = tasks.named('packageStandalone').flatMap { it.archiveFile }
+    def format = project.findProperty('export')?.toString() ?: 'vpak'
+    def obfuscate = project.hasProperty('obfuscate')
+    def encrypt = project.hasProperty('encryptStrings')
+    doFirst {
+        if (!projectPath) {
+            throw new GradleException('exportGame requires -PkagayakiProject=<dir>')
+        }
+        args = ['--project', file(projectPath).absolutePath, '--out', target.absolutePath,
+                '--runtime', runtimeJar.get().asFile.absolutePath, '--export', format]
+        if (obfuscate) {
+            args '--obfuscate'
+        }
+        if (encrypt) {
+            args '--encrypt-strings'
+        }
+    }
+}

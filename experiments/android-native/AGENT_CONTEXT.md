@@ -68,3 +68,9 @@ Analogsticks und zwei Finger gleichzeitig nur in JVM-Tests der Engine.
 - ART nutzt ICU-Regex: `\w`, `\d`, `\s` sind dort Unicode-weit, auf dem JDK nur ASCII.
 - Die Sandbox weist Thread, ClassLoader, File, private JDK-Felder, Android-Typen und Plattformklassen im
   Spielstand ab (Messung API 29).
+
+## Eigene `.java`-Dateien
+
+`Precompile` uebersetzt sie beim App-Bau (Sperre wird dabei geprueft) und legt die Klassen in `blocks.jar`, die
+Namen ans Ende von `blocks.bin`; `ScriptDriver.installOwnClasses` setzt sie mit `GameCode.fromClasses`.
+Quelltext und `lib/` kommen nicht in die App; `lib/*.jar` (nur `fullAccess`) wird mit uebersetzt.

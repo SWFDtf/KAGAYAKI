@@ -62,6 +62,32 @@ class DialogueModesTest {
     }
 
     @Test
+    void advDialogueShowsNoSidePortraitForLayeredImage(@TempDir Path projectDir) throws Exception {
+        Files.writeString(projectDir.resolve("main.vjava"), """
+                define lena = Character("Lena", image="lena")
+
+                layeredimage lena:
+                    always:
+                        "lena_base.png"
+
+                label start:
+                    lena "Hallo."
+                    return
+                """);
+        EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(projectDir).headless(true).build());
+        ScriptSession session = new ScriptSession(ProjectScanner.scan(projectDir), api);
+        ScreenManager sm = new ScreenManager();
+        AdvDialogueScreen adv = new AdvDialogueScreen(session, sm);
+        sm.showScreen(adv);
+
+        session.start("start");
+        sm.update(0.0, null);
+
+        // Ohne eigenes Bild "lena" gäbe es nur das Ersatzbild für fehlende Texturen.
+        assertFalse(adv.getSidePortraitNode().isVisible());
+    }
+
+    @Test
     void advDialogueTypewriterVoiceBleepAutoAdvanceAndSkip(@TempDir Path projectDir) throws Exception {
         ScriptSession session = createSession(projectDir);
         AudioEngine audio = new AudioEngine(projectDir, true);

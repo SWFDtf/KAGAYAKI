@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 /**
  * Meldet im Entwicklungsmodus gespeicherte {@code .vjava}-Dateien mit 3D-Definitionen ({@code object3d},
- * {@code room3d}). Andere Skripte bleiben beim Neuladen auf Knopfdruck.
+ * {@code room3d}) und {@code .java}-Dateien. Andere Skripte bleiben beim Neuladen auf Knopfdruck.
  */
 final class Stage3DScriptWatch {
 
@@ -56,13 +56,16 @@ final class Stage3DScriptWatch {
             changed |= update(file);
         }
         for (Path file : delta.deleted()) {
-            changed |= declaring.remove(file);
+            changed |= declaring.remove(file) || file.toString().endsWith(".java");
         }
         return changed;
     }
 
-    /** Ob die Datei Definitionen hat oder hatte. */
+    /** Ob die Datei Definitionen hat oder hatte; eigene Java-Klassen laden immer neu. */
     private boolean update(Path file) {
+        if (file.toString().endsWith(".java")) {
+            return true;
+        }
         if (declares(file)) {
             declaring.add(file);
             return true;

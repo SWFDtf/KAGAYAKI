@@ -614,6 +614,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
     @Override public void renderSceneGraph(SceneGraph graph)
     @Override public void endFrame()
     @Override public RenderMode getMode()
+    public void setMode(RenderMode value)
     @Override public void dispose()
 
     public void drawRect(float x, float y, float width, float height, float r, float g, float b, float a)
@@ -827,6 +828,7 @@ public final class SceneController {
     public SpriteNode getBackgroundNode()
     public String getLastTransitionExpr()
     public SceneGraph getSceneGraph()
+    public void setCanvasSize(float width, float height)
     public void setTransitionListener(BiConsumer<String, String> listener)
     public void setProjectRoot(Path projectRoot)
 }
@@ -934,6 +936,7 @@ public final class TextureManager {
     public static void writePng(Path destination, int width, int height, byte[] straightRgba)
     public static byte[] readImageFileRgba(Path path, int[] outSize)
 
+    public boolean isPackaged(String relativePath)
     public Texture loadTexture(String assetPath)
     public Texture loadTexture(Path path)
     public Texture getOrCreateFallbackTexture()
@@ -1145,6 +1148,7 @@ public final class FontManager implements AutoCloseable {
     public FontManager registerFont(String fontKey, byte[] fontBytes)
     public FontManager registerFont(String fontKey, Path filePath) throws IOException
     public FontManager setAssetRoot(Path assetRoot) / public Path getAssetRoot()
+    public FontManager setResourceProvider(ResourceProvider resourceProvider)
     public FontManager setDefaultFontPath(String defaultFontPath) / public String getDefaultFontPath()
     public FontManager setDyslexiaFontPath(String dyslexiaFontPath) / public String getDyslexiaFontPath()
     public FontManager setSystemFontFallbackEnabled(boolean enabled) / public boolean isSystemFontFallbackEnabled()
@@ -1375,6 +1379,7 @@ public final class TransitionManager {
     public void initGl(int logicalW, int logicalH)
     public void captureFromFbo(Framebuffer src)
     public void renderComposite(Framebuffer toFbo, TextureManager texMgr, int targetWidth, int targetHeight)
+    public void renderStage(Framebuffer stage, TextureManager texMgr)
     public void disposeGl()
     public boolean isGlInitialized()
     public Framebuffer getFromFramebuffer()

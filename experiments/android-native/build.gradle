@@ -278,6 +278,7 @@ dependencies {
     implementation files(engineJar)
     engineLibs.each { implementation it }
     implementation files("$gen/blocks.jar")
+    implementation fileTree(dir: "$gen/libs", include: '*.jar')
     desktop files(engineJar)
     engineLibs.each { desktop it }
     // Nur fuer die JVM-Vorstufe: deren Verifier braucht die LWJGL-Typen; in die App kommt LWJGL nicht.

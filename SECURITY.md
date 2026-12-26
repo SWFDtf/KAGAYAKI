@@ -7,7 +7,10 @@
 | Reiner `.vjava`-Dialog & DSL | Läuft über `ConditionEvaluator` mit strikter Reflection-Allowlist (`ClassLoader`, `Runtime`, `ProcessBuilder`, `java.nio.file.*` blockiert). |
 | Eingebettete `@->{ ... }<<` Java-Blöcke | Echter Java-21-Code im Engine-Prozess — **nur aus vertrauenswürdigen Projektquellen** kompilieren und ausführen. |
 | `.vpak`-Archive & DLCs | `VpakArchiver` prüft Magic-Header (`VPAK`), Entry-Bounds, CRC32 je Datei, Pfadnormalisierung gegen **Zip Slip** (`../`) und optionale AES-256-CTR-Verschlüsselung / Ed25519-Manifestsignaturen. |
-| Laufzeit-Plugins (`plugins/*.jar`) | Werden isoliert über `PluginLoader` / `PluginAndRuntimeLifecycleServices` mit deklariertem `plugin.json`-Berechtigungsmodell geladen. |
+| Eigene `.java`-Klassen (`@Java import`) | Eine Sperrliste weist gefährliche APIs beim Übersetzen ab. Sie ist **keine Sandbox**. |
+| Laufzeit-Plugins (`plugins/*.jar`) | `PluginLoader` lädt sie mit einem normalen Klassenlader und **vollen Rechten**, ohne Signaturprüfung. Nur Plugins aus vertrauenswürdiger Quelle einsetzen. |
+
+Einzelheiten: [Speichern und Sicherheit](docs/explanation/persistence-and-security.md).
 
 ## 2. Sicherheitslücken melden
 

@@ -64,3 +64,6 @@ public void Stage3DSimulation.toggleCamera()
 Object3D.Shape.BILLBOARD
 Stage3DInput(forward, right, up, lookYaw, lookPitch, interact, pointers, viewWidth, viewHeight, sprint, jump)
 ```
+
+`Stage3DSimulation`: `void setExtraClickable(Set<String> ids)`, `List<String> takeClicked()`,
+`List<String> takeEnteredZones()` (fuer `@OnClick`/`@OnZone`).

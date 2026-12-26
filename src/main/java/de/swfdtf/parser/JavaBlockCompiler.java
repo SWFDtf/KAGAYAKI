@@ -106,7 +106,7 @@ public final class JavaBlockCompiler {
     ) {
     }
 
-    private static final List<String> SANDBOX_FORBIDDEN_APIS = List.of(
+    static final List<String> SANDBOX_FORBIDDEN_APIS = List.of(
             "java.io.File",
             "java.io.FileInputStream",
             "java.io.FileOutputStream",
@@ -740,7 +740,7 @@ public final class JavaBlockCompiler {
         }
     }
 
-    private static String stripJavaCommentsAndStrings(String code) {
+    static String stripJavaCommentsAndStrings(String code) {
         StringBuilder sb = new StringBuilder(code.length());
         int len = code.length();
         for (int i = 0; i < len; i++) {

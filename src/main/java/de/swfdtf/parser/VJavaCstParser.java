@@ -65,6 +65,7 @@ import static de.swfdtf.parser.VJavaSyntaxKind.INT_NUMBER;
 import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_BLOCK;
 import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_BLOCK_STMT;
 import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_DESCRIPTION;
+import static de.swfdtf.parser.VJavaSyntaxKind.JAVA_IMPORT_DECL;
 import static de.swfdtf.parser.VJavaSyntaxKind.JUMP_KW;
 import static de.swfdtf.parser.VJavaSyntaxKind.JUMP_STMT;
 import static de.swfdtf.parser.VJavaSyntaxKind.KEYWORD;
@@ -593,6 +594,16 @@ public final class VJavaCstParser {
             return null;
         }
 
+        private boolean javaImport() {
+            int seen = 0;
+            for (int i = pos; i < limit; i++) {
+                if (!tokens.get(i).kind().isTrivia() && seen++ == 1) {
+                    return "Java".equals(tokens.get(i).text());
+                }
+            }
+            return false;
+        }
+
         private boolean at(VJavaSyntaxKind k) {
             return peek() == k;
         }
@@ -779,6 +790,13 @@ public final class VJavaCstParser {
             }
             if (f == null) {
                 return new Header(ERROR, false);
+            }
+            // '@Java import {...}' bindet eigene Java-Klassen ein.
+            if (f == VJavaSyntaxKind.AT && javaImport()) {
+                while (peek() != null) {
+                    bump();
+                }
+                return new Header(JAVA_IMPORT_DECL, false);
             }
             switch (f) {
                 case MODULE_KW -> {

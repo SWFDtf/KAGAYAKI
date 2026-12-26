@@ -28,6 +28,20 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [1.5.0] Eigenes Java und JAR-Export
+
+- Optionale eigene `.java`-Dateien im Spielprojekt: `@Java import {...}`, Aufrufe aus `.vjava`, `await`, Ereignisse,
+  `@Save`, `@Draw`, API `de.swfdtf.game` (`docs/JAVA_IN_VJAVA.md`, Beispiel `demo/java-beispiel`).
+- Exporte (vpak, JAR, Android, iOS, Web) enthalten eigene Klassen kompiliert; `setupIde`, `testGame`,
+  Vervollstaendigung im IDE-Plugin.
+- `transformJava` und optionaler JAR-Export (`-Pexport=jar`, `-Pobfuscate`, `-PencryptStrings`); vpak bleibt Standard.
+- Behoben: `run_game.sh` startete auf macOS/Linux nicht; Dialog hing nach Live-Reload.
+- Behoben: 3D-Vorlagen zeigten ein schwarzes Bild; 2D-Hintergruende fuellten nicht das Fenster; Uebergaenge wie
+  `dissolve` wurden am Desktop nicht gezeichnet; Schriften, Bilder und Ton aus `.vpak`/JAR wurden teils nicht gefunden;
+  magentafarbenes Portraet bei `layeredimage`.
+- Offen: `@->{ }<<`-Bloecke laufen ohne Sperre; iOS zeigt 2D-Sprites in festem Rahmen und loest `pressed()` nicht aus;
+  die Sperre fuer eigene Klassen ist keine Sandbox.
+
 ## [1.4.0] 3D
 
 - Begehbare 3D-Buehne per `.vjava` (`object3d`, `room3d`, `set3d`, `explore3d`): Desktop, Android, iOS (Simulator

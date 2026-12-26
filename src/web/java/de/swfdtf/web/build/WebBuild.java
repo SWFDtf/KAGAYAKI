@@ -1,6 +1,8 @@
 package de.swfdtf.web.build;
 
 import de.swfdtf.core.ProjectDescriptor;
+import de.swfdtf.parser.GameBytecode;
+import de.swfdtf.parser.GameCodeCompiler;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
@@ -13,6 +15,7 @@ import de.swfdtf.web.stage3d.Stage3DWebFiles;
 
 import java.awt.image.BufferedImage;
 import java.io.DataInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -24,10 +27,14 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -63,15 +70,20 @@ public final class WebBuild {
         ForbiddenApiGate.require(Path.of(args[1])); // #5509
         Path game = copyScripts(Path.of(args[1]), work.resolve("project"));
         Path classes = Files.createDirectories(work.resolve("classes"));
-        compileMain(classes, compileBlocks(game, classes));
-        try (URLClassLoader loader = new URLClassLoader(new URL[] {classes.toUri().toURL()},
-                WebBuild.class.getClassLoader())) {
+        List<String> registrations = compileBlocks(game, classes);
+        OwnJava own = compileOwnJava(game, Path.of(args[1]), classes);
+        String main = compileMain(classes, registrations, own);
+        List<URL> urls = new ArrayList<>(own.libraries());
+        urls.add(classes.toUri().toURL());
+        try (URLClassLoader loader = new URLClassLoader(urls.toArray(URL[]::new), WebBuild.class.getClassLoader())) {
             // Skriptanalyse (#5547): eigene Typen der Blöcke sind über Reflexion in [ … ] erreichbar.
             if (javaScript) {
-                TeaVmWebBuilder.buildJavaScript(MAIN, loader, out, "demo-vn", scriptTypes(classes));
+                TeaVmWebBuilder.buildJavaScript(main, loader, out, "demo-vn", scriptTypes(classes));
             } else {
-                TeaVmWebBuilder.build(MAIN, loader, out, "demo-vn", scriptTypes(classes), Set.of());
+                TeaVmWebBuilder.build(main, loader, out, "demo-vn", scriptTypes(classes), Set.of());
             }
+        } catch (IllegalStateException e) {
+            throw own.explain(e);
         }
         if (!javaScript) {
             WasmSizeProfiler.main(new String[] {out.resolve("demo-vn.wasm").toString(),
@@ -186,20 +198,90 @@ public final class WebBuild {
         return registrations;
     }
 
-    private static void compileMain(Path classes, List<String> registrations) throws IOException {
-        StringBuilder source = new StringBuilder("package de.swfdtf.web.gen;\n"
+    /**
+     * Eigene Klassen des Web-Builds.
+     *
+     * @param generated erzeugte Adapter
+     * @param libraries {@code lib/*.jar} (nur mit Freischaltung)
+     * @param files     Binärname der Klasse und Projektpfad ihrer Datei
+     */
+    private record OwnJava(WebGameClassGenerator.Generated generated, List<URL> libraries, Map<String, String> files) {
+
+        /** Ergänzt TeaVM-Meldungen um die Projektdateien, in denen die genannten Klassen stehen. */
+        IllegalStateException explain(IllegalStateException failure) {
+            StringBuilder where = new StringBuilder();
+            String message = String.valueOf(failure.getMessage());
+            files.forEach((type, path) -> {
+                Matcher matcher = Pattern.compile("(?<![\\w.])" + Pattern.quote(type)
+                        + "(?:\\$\\w+)*\\.[\\w$<>]+\\([^\\n]*?" + Pattern.quote(path.substring(
+                        path.lastIndexOf('/') + 1)) + ":(\\d+)").matcher(message);
+                Set<String> lines = new LinkedHashSet<>();
+                while (matcher.find()) {
+                    lines.add(path + ":" + matcher.group(1));
+                }
+                lines.forEach(line -> where.append('\n').append(line));
+            });
+            if (where.isEmpty()) {
+                return failure;
+            }
+            return new IllegalStateException("Diese eigenen Java-Dateien lassen sich nicht fuer das Web uebersetzen:"
+                    + where + "\n\n" + message, failure);
+        }
+    }
+
+    /** Übersetzt die {@code .java}-Dateien des Projekts, falls ein Skript sie importiert. */
+    private static OwnJava compileOwnJava(Path game, Path project, Path classes) throws IOException {
+        VJavaAst.ProjectAst ast = ProjectScanner.scan(game);
+        if (ast.javaImports().isEmpty()) {
+            return new OwnJava(new WebGameClassGenerator.Generated(List.of(), List.of()), List.of(), Map.of());
+        }
+        boolean fullAccess = ast.descriptor() != null && ast.descriptor().isJavaFullAccess();
+        GameBytecode bytecode = GameCodeCompiler.compileToBytecode(project, fullAccess);
+        // Ohne .java-Dateien meldet die Startseite die Klassen selbst an (DemoVnMain#useGameCode).
+        if (bytecode.classes().isEmpty()) {
+            return new OwnJava(new WebGameClassGenerator.Generated(List.of(), List.of()), List.of(), Map.of());
+        }
+        List<URL> libraries = new ArrayList<>();
+        Path lib = project.resolve("lib");
+        if (fullAccess && Files.isDirectory(lib)) {
+            try (Stream<Path> jars = Files.list(lib)) {
+                for (Path jar : jars.filter(p -> p.toString().endsWith(".jar")).sorted().toList()) {
+                    libraries.add(jar.toUri().toURL());
+                }
+            }
+        }
+        return new OwnJava(WebGameClassGenerator.generate(bytecode, ast.javaImports(), fullAccess, libraries, classes),
+                libraries, bytecode.sources());
+    }
+
+    /** Schreibt und übersetzt die Startklasse; ihr Name wird zurückgegeben. */
+    private static String compileMain(Path classes, List<String> registrations, OwnJava own)
+            throws IOException {
+        // Klassen ohne Paket lassen sich nur aus dem Standardpaket ansprechen.
+        boolean ownClasses = !own.generated().registrations().isEmpty();
+        StringBuilder source = new StringBuilder((ownClasses ? "" : "package de.swfdtf.web.gen;\n")
                 + "import static de.swfdtf.web.WebBlockRegistry.register;\n"
                 + "public final class WebGameMain {\n"
                 + "    public static void main(String[] args) {\n");
         registrations.forEach(line -> source.append("        ").append(line).append('\n'));
+        own.generated().registrations().forEach(line -> source.append("        ").append(line).append('\n'));
         source.append("        de.swfdtf.web.DemoVnMain.main(args);\n    }\n}\n");
         Path file = classes.resolve("WebGameMain.java");
         Files.writeString(file, source, StandardCharsets.UTF_8);
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
-        String classpath = classes + System.getProperty("path.separator") + System.getProperty("java.class.path");
-        if (javac.run(null, null, null, "-d", classes.toString(), "-cp", classpath, file.toString()) != 0) {
+        StringBuilder classpath = new StringBuilder(classes.toString());
+        for (URL library : own.libraries()) {
+            classpath.append(File.pathSeparator).append(new File(library.getPath()));
+        }
+        classpath.append(File.pathSeparator).append(System.getProperty("java.class.path"));
+        // -g: Zeilennummern der Adapter; die eigenen Klassen liegen schon mit ihren vor.
+        List<String> arguments = new ArrayList<>(List.of("-g", "-d", classes.toString(), "-cp", classpath.toString(),
+                file.toString()));
+        own.generated().sources().forEach(path -> arguments.add(path.toString()));
+        if (javac.run(null, null, null, arguments.toArray(String[]::new)) != 0) {
             throw new IllegalStateException("javac: " + file);
         }
+        return ownClasses ? "WebGameMain" : MAIN;
     }
 
     /** Legt die Skripte unter {@code game/} ab, dazu {@code game/files.txt} mit allen Pfaden. */
@@ -246,7 +328,7 @@ public final class WebBuild {
         try (Stream<Path> walk = Files.isDirectory(assets) ? Files.walk(assets) : Stream.<Path>empty()) {
             for (Path file : walk.filter(Files::isRegularFile).sorted().toList()) {
                 String relative = project.relativize(file).toString().replace('\\', '/');
-                if (relative.startsWith("assets/audio/")) {
+                if (relative.startsWith("assets/audio/") || relative.endsWith(".java")) {
                     continue;
                 }
                 Path copy = out.resolve("game").resolve(relative);
@@ -275,6 +357,9 @@ public final class WebBuild {
         try (Stream<Path> walk = Files.isDirectory(audio) ? Files.walk(audio) : Stream.<Path>empty()) {
             for (Path file : walk.filter(Files::isRegularFile).sorted().toList()) {
                 String relative = project.relativize(file).toString().replace('\\', '/');
+                if (relative.endsWith(".java")) {
+                    continue;
+                }
                 Path copy = out.resolve("game").resolve(relative);
                 Files.createDirectories(copy.getParent());
                 Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);

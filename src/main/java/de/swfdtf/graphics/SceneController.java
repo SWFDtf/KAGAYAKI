@@ -114,6 +114,8 @@ public final class SceneController {
     private StateStore stateStore;
     private PersistentAccess persistentAccess;
     private SpriteNode backgroundNode;
+    private float canvasWidth = RenderPipeline2D.DEFAULT_LOGICAL_WIDTH;
+    private float canvasHeight = RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT;
     private String backgroundTag;
     private String lastTransitionExpr;
     private BiConsumer<String, String> transitionListener;
@@ -150,6 +152,17 @@ public final class SceneController {
         this.glTextureUploadEnabled = glTextureUploadEnabled;
         this.motionController.setAnimStateListener(this::applyAnimStateAttribute);
         registerBuiltinPositions();
+    }
+
+    /**
+     * Setzt die Entwurfsgröße der Bühne, die Hintergründe ausfüllen ({@code --width}, {@code --height}).
+     *
+     * @param width  Breite in logischen Pixeln (positiv)
+     * @param height Höhe in logischen Pixeln (positiv)
+     */
+    public void setCanvasSize(float width, float height) {
+        this.canvasWidth = width;
+        this.canvasHeight = height;
     }
 
     private void applyAnimStateAttribute(String tag, String attrName) {
@@ -198,11 +211,12 @@ public final class SceneController {
         String resolvedAsset = resolveImageAssetPath(sceneName, List.of());
         SpriteNode bg = new SpriteNode("bg:" + sceneName, sceneName, List.of());
         bg.setAssetPath(resolvedAsset);
-        bg.setSize(RenderPipeline2D.DEFAULT_LOGICAL_WIDTH, RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT);
         if (glTextureUploadEnabled && textureManager != null) {
             Texture tex = textureManager.loadTexture(resolvedAsset);
             bg.setTexture(tex);
         }
+        // Nach setTexture, das die Bildgröße übernimmt: Hintergründe füllen wie im Web den ganzen Canvas.
+        bg.setSize(canvasWidth, canvasHeight);
 
         sceneGraph.addNode(SceneGraph.LAYER_BACKGROUND, bg);
         this.backgroundNode = bg;
@@ -622,6 +636,10 @@ public final class SceneController {
         sceneGraph.getLayer(SceneGraph.LAYER_BACKGROUND).clear();
         backgroundNode = null;
         backgroundTag = null;
+        // Laden und Rollback: ein noch laufender Übergang gehört zum verworfenen Bild.
+        if (transitionListener != null) {
+            transitionListener.accept("restore", "none");
+        }
 
         if (snapshot.backgroundTag() != null) {
             setScene(snapshot.backgroundTag(), null);
@@ -805,6 +823,16 @@ public final class SceneController {
         return imageDefinitions.containsKey(tag);
     }
 
+    /**
+     * Pfad zu einem Bildnamen aus {@code image}-Zeilen oder dem Bilderordner; Pfade bleiben.
+     *
+     * @param nameOrPath Bildname oder Datei
+     * @return Pfad relativ zum Projekt
+     */
+    public String imagePath(String nameOrPath) {
+        return resolveImageAssetPath(nameOrPath.trim(), List.of());
+    }
+
     private String resolveImageAssetPath(String tag, List<String> attributes) {
         List<String> keysToTry = new ArrayList<>();
         if (!attributes.isEmpty()) {
@@ -835,7 +863,8 @@ public final class SceneController {
 
         if (projectRoot != null) {
             for (String candidate : candidates) {
-                if (Files.isRegularFile(projectRoot.resolve(candidate))) {
+                if (Files.isRegularFile(projectRoot.resolve(candidate))
+                        || textureManager != null && textureManager.isPackaged(candidate)) {
                     return candidate;
                 }
             }

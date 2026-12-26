@@ -20,13 +20,13 @@ public final class VJavaCstNodes {
 
     private static final Set<VJavaSyntaxKind> KINDS_ITEM =
             Collections.unmodifiableSet(EnumSet.of(VJavaSyntaxKind.MODULE_DECL, VJavaSyntaxKind.IMPORT_DECL,
-                    VJavaSyntaxKind.FROM_IMPORT_DECL, VJavaSyntaxKind.EXPORT_DECL, VJavaSyntaxKind.FN_DECL,
-                    VJavaSyntaxKind.RECORD_DECL, VJavaSyntaxKind.ENUM_DECL, VJavaSyntaxKind.LET_STMT,
-                    VJavaSyntaxKind.ASSIGN_STMT, VJavaSyntaxKind.DEFINE_DECL, VJavaSyntaxKind.LABEL_DECL,
-                    VJavaSyntaxKind.MENU_STMT, VJavaSyntaxKind.IF_STMT, VJavaSyntaxKind.WHILE_STMT,
-                    VJavaSyntaxKind.JUMP_STMT, VJavaSyntaxKind.CALL_STMT, VJavaSyntaxKind.RETURN_STMT,
-                    VJavaSyntaxKind.SAY_STMT, VJavaSyntaxKind.JAVA_BLOCK_STMT, VJavaSyntaxKind.MATCH_ARM,
-                    VJavaSyntaxKind.ENUM_VARIANT, VJavaSyntaxKind.COMMAND_STMT));
+                    VJavaSyntaxKind.JAVA_IMPORT_DECL, VJavaSyntaxKind.FROM_IMPORT_DECL, VJavaSyntaxKind.EXPORT_DECL,
+                    VJavaSyntaxKind.FN_DECL, VJavaSyntaxKind.RECORD_DECL, VJavaSyntaxKind.ENUM_DECL,
+                    VJavaSyntaxKind.LET_STMT, VJavaSyntaxKind.ASSIGN_STMT, VJavaSyntaxKind.DEFINE_DECL,
+                    VJavaSyntaxKind.LABEL_DECL, VJavaSyntaxKind.MENU_STMT, VJavaSyntaxKind.IF_STMT,
+                    VJavaSyntaxKind.WHILE_STMT, VJavaSyntaxKind.JUMP_STMT, VJavaSyntaxKind.CALL_STMT,
+                    VJavaSyntaxKind.RETURN_STMT, VJavaSyntaxKind.SAY_STMT, VJavaSyntaxKind.JAVA_BLOCK_STMT,
+                    VJavaSyntaxKind.MATCH_ARM, VJavaSyntaxKind.ENUM_VARIANT, VJavaSyntaxKind.COMMAND_STMT));
     private static final Set<VJavaSyntaxKind> KINDS_KEYWORD =
             Collections.unmodifiableSet(EnumSet.of(VJavaSyntaxKind.KEYWORD));
     private static final Set<VJavaSyntaxKind> KINDS_NAME =
@@ -114,6 +114,7 @@ public final class VJavaCstNodes {
             case FROM_IMPORT_DECL -> FromImportDecl.cast(node);
             case IMPORT_ITEM -> ImportItem.cast(node);
             case EXPORT_DECL -> ExportDecl.cast(node);
+            case JAVA_IMPORT_DECL -> JavaImportDecl.cast(node);
             case FN_DECL -> FnDecl.cast(node);
             case RECORD_DECL -> RecordDecl.cast(node);
             case ENUM_DECL -> EnumDecl.cast(node);
@@ -166,13 +167,13 @@ public final class VJavaCstNodes {
     }
 
     /**
-     * Knotenkategorie {@code Item}: <code>ModuleDecl | ImportDecl | FromImportDecl | ExportDecl | FnDecl | RecordDecl |
-     * EnumDecl | LetStmt | AssignStmt | DefineDecl | LabelDecl | MenuStmt | IfStmt | WhileStmt | JumpStmt | CallStmt |
-     * ReturnStmt | SayStmt | JavaBlockStmt | MatchArm | EnumVariant | CommandStmt</code>.
+     * Knotenkategorie {@code Item}: <code>ModuleDecl | ImportDecl | JavaImportDecl | FromImportDecl | ExportDecl |
+     * FnDecl | RecordDecl | EnumDecl | LetStmt | AssignStmt | DefineDecl | LabelDecl | MenuStmt | IfStmt | WhileStmt |
+     * JumpStmt | CallStmt | ReturnStmt | SayStmt | JavaBlockStmt | MatchArm | EnumVariant | CommandStmt</code>.
      */
-    public sealed interface Item extends AstNode permits ModuleDecl, ImportDecl, FromImportDecl, ExportDecl, FnDecl,
-            RecordDecl, EnumDecl, LetStmt, AssignStmt, DefineDecl, LabelDecl, MenuStmt, IfStmt, WhileStmt, JumpStmt,
-            CallStmt, ReturnStmt, SayStmt, JavaBlockStmt, MatchArm, EnumVariant, CommandStmt {
+    public sealed interface Item extends AstNode permits ModuleDecl, ImportDecl, JavaImportDecl, FromImportDecl,
+            ExportDecl, FnDecl, RecordDecl, EnumDecl, LetStmt, AssignStmt, DefineDecl, LabelDecl, MenuStmt, IfStmt,
+            WhileStmt, JumpStmt, CallStmt, ReturnStmt, SayStmt, JavaBlockStmt, MatchArm, EnumVariant, CommandStmt {
         /**
          * Wandelt einen Knoten in ein Kategorie-Mitglied um.
          *
@@ -186,6 +187,7 @@ public final class VJavaCstNodes {
             return switch (node.kind()) {
                 case MODULE_DECL -> ModuleDecl.cast(node);
                 case IMPORT_DECL -> ImportDecl.cast(node);
+                case JAVA_IMPORT_DECL -> JavaImportDecl.cast(node);
                 case FROM_IMPORT_DECL -> FromImportDecl.cast(node);
                 case EXPORT_DECL -> ExportDecl.cast(node);
                 case FN_DECL -> FnDecl.cast(node);
@@ -732,6 +734,108 @@ public final class VJavaCstNodes {
          */
         public SyntaxToken comma() {
             return token(syntax, VJavaSyntaxKind.COMMA);
+        }
+    }
+
+    /**
+     * Fassade für {@code JavaImportDecl}: <code>'&#64;' 'ident' 'import' '&#123;' (Path (',' Path)*)? '&#125;'</code>.
+     */
+    public static final class JavaImportDecl implements Item {
+        private final SyntaxNode syntax;
+
+        private JavaImportDecl(SyntaxNode syntax) {
+            this.syntax = syntax;
+        }
+
+        /**
+         * Wandelt einen Knoten der Art {@link VJavaSyntaxKind#JAVA_IMPORT_DECL} in die Fassade um.
+         *
+         * @param node Knoten oder {@code null}
+         * @return Fassade oder {@code null}, wenn die Art nicht passt
+         */
+        public static JavaImportDecl cast(SyntaxNode node) {
+            return node != null && node.kind() == VJavaSyntaxKind.JAVA_IMPORT_DECL ? new JavaImportDecl(node) : null;
+        }
+
+        @Override
+        public SyntaxNode syntax() {
+            return syntax;
+        }
+
+        /**
+         * Liefert das 1. Kind der Art {@code Path}.
+         *
+         * @return Fassade oder {@code null}, wenn das Kind fehlt
+         */
+        public Path path() {
+            return Path.cast(nth(syntax, KINDS_PATH, 0));
+        }
+
+        /**
+         * Liefert alle direkten Kinder der Art {@code Path}.
+         *
+         * @return Fassaden in Quellreihenfolge
+         */
+        public List<Path> paths() {
+            List<Path> out = new ArrayList<>();
+            for (SyntaxNode n : all(syntax, KINDS_PATH)) {
+                out.add(Path.cast(n));
+            }
+            return out;
+        }
+
+        /**
+         * Liefert das erste direkte Token <code>'&#64;'</code>.
+         *
+         * @return Token oder {@code null}
+         */
+        public SyntaxToken at() {
+            return token(syntax, VJavaSyntaxKind.AT);
+        }
+
+        /**
+         * Liefert das erste direkte Token <code>'ident'</code>.
+         *
+         * @return Token oder {@code null}
+         */
+        public SyntaxToken ident() {
+            return token(syntax, VJavaSyntaxKind.IDENT);
+        }
+
+        /**
+         * Liefert das erste direkte Token <code>'import'</code>.
+         *
+         * @return Token oder {@code null}
+         */
+        public SyntaxToken importKw() {
+            return token(syntax, VJavaSyntaxKind.IMPORT_KW);
+        }
+
+        /**
+         * Liefert das erste direkte Token <code>'&#123;'</code>.
+         *
+         * @return Token oder {@code null}
+         */
+        public SyntaxToken lCurly() {
+            return token(syntax, VJavaSyntaxKind.L_CURLY);
+        }
+
+        /**
+         * Liefert das erste direkte Token <code>','</code>.
+         *
+         * @return Token oder {@code null}
+         */
+        public SyntaxToken comma() {
+            return token(syntax, VJavaSyntaxKind.COMMA);
+        }
+
+        /**
+         * Liefert das erste direkte Token <code>'&#125;'</code>.
+         *
+         * @return Token oder {@code null}
+         */
+        public SyntaxToken rCurly() {
+            return token(syntax, VJavaSyntaxKind.R_CURLY);
         }
     }
 

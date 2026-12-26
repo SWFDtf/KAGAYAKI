@@ -14,6 +14,9 @@
     #kg-world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
       transform: scale(var(--s)); }
     #kg-world > div { position: absolute; }
+    #kg-draw, canvas[data-draw] { pointer-events: none; }
+    #kg-draw { position: fixed; z-index: 4; left: var(--ox); top: var(--oy); width: calc(1920px * var(--s));
+      height: calc(1080px * var(--s)); }
     #kg-world img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     #app { position: relative; z-index: 2; pointer-events: none; }
     #app > * { pointer-events: auto; }
@@ -104,6 +107,44 @@
   });
   window.addEventListener('keyup', (event) => held.delete(event.code));
   window.addEventListener('blur', () => held.clear());
+
+  // @Draw und 2D-@OnClick: die Engine sieht Zeiger und Tasten zuerst (window.kagayakiDraw). Was sie verbraucht,
+  // erreicht weder Knöpfe noch Tipp-Gesten noch die Tastenlisten.
+  const drawKeys = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down', Space: 'confirm', Enter: 'confirm', NumpadEnter: 'confirm', Escape: 'cancel' };
+  const taken = new Set();
+  let swallowClick = false;
+  const stop = (event) => { event.preventDefault(); event.stopImmediatePropagation(); };
+  const tell = (kind, event, action) => !!window.kagayakiDraw && window.kagayakiDraw(kind, event.clientX || 0,
+    event.clientY || 0, action, !!(event.target.closest && event.target.closest(
+      'button, input, label, nav, #app > *, .kg-overlay, .kg-modal, .kg-frame, .kg-touch')));
+  window.addEventListener('pointermove', (event) => tell('move', event, ''), true);
+  window.addEventListener('pointerdown', (event) => {
+    swallowClick = false;
+    if (event.button !== 0 || event.target.closest('nav, .kg-overlay, .kg-touch, [data-close]')) { return; }
+    if (tell('click', event, '')) {
+      swallowClick = true;
+      stop(event);
+    }
+  }, true);
+  window.addEventListener('click', (event) => {
+    if (swallowClick && event.isTrusted) {
+      swallowClick = false;
+      stop(event);
+    }
+  }, true);
+  window.addEventListener('keydown', (event) => {
+    const action = drawKeys[event.code];
+    if (!action || typing(event.target) || event.ctrlKey || event.metaKey || event.altKey) { return; }
+    if (event.repeat ? taken.has(event.code) : tell('key', event, action)) {
+      taken.add(event.code);
+      stop(event);
+    }
+  }, true);
+  window.addEventListener('keyup', (event) => {
+    // Sonst löst das Loslassen der Leertaste noch den fokussierten Knopf aus.
+    if (taken.delete(event.code)) { stop(event); }
+  }, true);
 
   // Touch: Joystick und Aktionsknopf ----------------------------------------------------------------------------
   const touch = document.createElement('div');

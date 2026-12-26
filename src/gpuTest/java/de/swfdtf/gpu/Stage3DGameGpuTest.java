@@ -72,7 +72,7 @@ class Stage3DGameGpuTest {
         }
     }
 
-    /** Dieselbe Buehne, nur aus vJava beschrieben (docs/3D.md). */
+    /** Dieselbe Buehne, nur aus vJava beschrieben (docs/tutorials/03-2d-and-3d-basics.md). */
     @Test
     void drawsStageDescribedInVJava(@TempDir Path project) throws Exception {
         Files.createDirectories(project.resolve("assets/images"));

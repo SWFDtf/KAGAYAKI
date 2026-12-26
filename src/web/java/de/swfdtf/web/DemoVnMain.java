@@ -6,6 +6,7 @@ import de.swfdtf.core.RenderBlendMode;
 import de.swfdtf.core.RenderCommandBuffer;
 import de.swfdtf.core.ResourceProvider;
 import de.swfdtf.graphics.SceneController;
+import de.swfdtf.parser.GameCode;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.platform.FrameRateRequester;
@@ -16,6 +17,7 @@ import de.swfdtf.state.AchievementManager;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.web.audio.WebAudioMixer;
 import de.swfdtf.web.render.CanvasSurface;
+import de.swfdtf.web.stage2d.DrawLayer;
 import de.swfdtf.web.stage2d.GameMenu;
 import de.swfdtf.web.stage2d.ScreenBoard;
 import de.swfdtf.web.stage2d.Stage2DView;
@@ -79,11 +81,22 @@ public final class DemoVnMain {
     private static Stage2DView view;
     private static ScreenBoard screens;
     private static GameMenu menu;
+    private static DrawLayer drawing;
+    private static GameCode gameCode;
     private static boolean started;
     private static boolean bubbles;
     private static double lastFrame;
 
     private DemoVnMain() {
+    }
+
+    /**
+     * Vorab erzeugte eigene Java-Klassen; vor {@link #main} setzen.
+     *
+     * @param code Klassen
+     */
+    public static void useGameCode(GameCode code) {
+        gameCode = code;
     }
 
     /**
@@ -95,6 +108,9 @@ public final class DemoVnMain {
         EngineAPI engine = new EngineAPI(EngineConfig.defaults());
         history = new WebRollback(ProjectScanner.scan(Path.of("/game"), loadScripts()), engine);
         runtime = history.runtime();
+        if (gameCode != null) {
+            runtime.setGameCode(gameCode);
+        }
         connectStage();
         connectAudio();
         connectGame();
@@ -126,6 +142,7 @@ public final class DemoVnMain {
         if (started && !suspended && !PageVisibility.hidden()) {
             boolean halted = halted();
             view.frame(halted ? 0 : seconds, halted || screens.modal());
+            drawing.frame();
             keys();
             HTMLElement app = Window.current().getDocument().getElementById("app");
             ScriptRuntime.DialoguePrompt say = runtime.getActiveDialogue();
@@ -170,6 +187,11 @@ public final class DemoVnMain {
                 shown = "";
                 render();
             }
+        });
+        drawing = new DrawLayer(runtime, view, () -> !halted(), () -> screens.modal(), () -> {
+            shown = "";
+            render();
+            screens.update();
         });
         runtime.getEngineApi().registerService(AchievementManager.class, achievements);
         runtime.getEngineApi().registerService(ScreenManager.class, new ScreenManager());
@@ -356,6 +378,8 @@ public final class DemoVnMain {
 
     // IndexedDB blockiert den TeaVM-Thread und darf deshalb nicht direkt aus dem DOM-Ereignis kommen.
     private static void save(String slot) {
+        // @OnSave und @Save-Werte, wie ScriptSession am Desktop.
+        runtime.prepareSave();
         ScriptRuntime.DialoguePrompt say = runtime.getActiveDialogue();
         String line = say != null ? plain(say.interpolatedText()) : runtime.getCurrentLabel();
         String data = "meta\t" + now() + "\t" + line.replace('\t', ' ').replace('\n', ' ') + "\n"

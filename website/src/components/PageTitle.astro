@@ -1,0 +1,8 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+// Die Startseite bringt ihre eigene Hauptüberschrift mit.
+const { entry } = Astro.locals.starlightRoute;
+---
+
+{entry.data.template !== 'splash' && <Default />}

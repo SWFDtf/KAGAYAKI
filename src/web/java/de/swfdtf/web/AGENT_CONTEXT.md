@@ -4,13 +4,17 @@ Nutzung: `src/web/README.md`. Die Pakete `audio`, `storage`, `site` und `stage2d
 
 | Typ | Art | Zweck |
 | :--- | :--- | :--- |
-| `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM. |
+| `DemoVnMain` | `final class` | Browser-Start der demo-vn: Skripte laden, `ScriptRuntime` ausführen, Dialog/Eingabe/Menü als DOM; `useGameCode` meldet eigene Java-Klassen an. |
+| `GameDrawTestPage` / `GameDrawBrowserTest` | Test | `@Draw`, verbrauchte Eingaben und `@OnClick` im Browser (drei Engines). |
 | `HostBridge` | `final class` | Vertrag `window.KagayakiHost` zur Android-/iOS-Hülle (Speicherstand, Zwischenablage, Bildrate) und Rückrufe Lebenszyklus/Speicher. |
 | `PageVisibility` | `final class` | `#5580`: `AudioContext` und Zeitgeber ruhen in verborgenen Tabs. |
 | `WebSaveCodec` / `WebStageCodec` | `final class` | Zeilenformat der Spielstände (ohne Reflexion; nur einfache Variablentypen) samt Figuren und Bewegung. |
 | `sub.…ui.ScreenManager`, `sub.…state.AchievementProfileStore` | `final class` | Web-Ersatzklassen (DOM-Screens; keine Profildatei). |
 | `render.WebGl2Renderer` / `CanvasSurface` | `final class` | WebGL 2 (VAO, UBO, Instancing, Kontextverlust); bildfüllendes Canvas in Gerätepixeln (`#5436`, `#5464`). |
 | `sub.…core.WebGl2RenderDevice` | `final class` | GPU-Fassung von `core.WebGl2RenderDevice` für den Browser (`#5436`). |
+| `WebGameClasses` / `WebValueCodec` | `final class` | Register und Speicherformat der eigenen `.java`-Klassen. |
+| `build.WebGameClassGenerator` | `final class` | Erzeugt je eigener Klasse eine `parser.StaticGameClass`. |
+| `OwnJavaBrowserTest` | Test | Eigene `.java`-Klassen im Browser. |
 | `DemoVnPlatformBrowserTest` | Test | `#5580` und Speicherstand in der demo-vn. |
 | `render.WebGlParityBrowserTest` / `CanvasSurfaceBrowserTest` / `CanvasTestPage` | Test | Abnahme `#5436` / `#5464`. |
 | `DemoVnInputBrowserTest` | Test | Gamepad, Touch und Zurück-Taste (`input.js`) in drei Engines. |
@@ -39,3 +43,11 @@ keine Bilder-Widgets); Spielstände enthalten wie am Desktop weder `on_interact`
 der Motion-Snapshot der Engine sie nicht führt; Gson-`fromJson` der Engine-Klassen läuft im Browser nicht (dafür
 `keep.JsonBinder`). Ändert sich eine ersetzte Kernklasse, muss die Ersatzklasse folgen (`webBuild` meldet fehlende
 Methoden).
+
+## Eigene `.java`-Dateien
+
+`build/WebBuild` uebersetzt sie mit `GameCodeCompiler` (Sperre und javac-Fehler mit Datei:Zeile), erzeugt mit
+`build/WebGameClassGenerator` je Klasse eine `parser.StaticGameClass` (kein Reflexionsaufruf; die Web-Kopie der
+Klassendateien bekommt geoeffnete Zugriffsrechte) und traegt sie in `WebGameClasses` ein. Die Startklasse liegt dann
+im Standardpaket. TeaVM-Fehler nennen Projektdatei und Zeile. Spielstand und Rollback der Objekte laufen ueber
+`WebValueCodec`. Grenzen: kein Hot-Reload; `lib/*.jar` nur, soweit TeaVM sie uebersetzt. Test: `OwnJavaBrowserTest`.

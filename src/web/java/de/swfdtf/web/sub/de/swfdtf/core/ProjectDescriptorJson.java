@@ -32,6 +32,9 @@ public final class ProjectDescriptorJson {
         set(root, "dialogueMode", descriptor::setDialogueMode);
         set(root, "windowTitle", descriptor::setWindowTitle);
         set(root, "iconPath", descriptor::setIconPath);
+        if (root.has("java") && root.getAsJsonObject("java").has("fullAccess")) {
+            descriptor.setJavaFullAccess(root.getAsJsonObject("java").get("fullAccess").getAsBoolean());
+        }
         if (root.has("logicalWidth")) {
             descriptor.setLogicalWidth(root.get("logicalWidth").getAsInt());
         }

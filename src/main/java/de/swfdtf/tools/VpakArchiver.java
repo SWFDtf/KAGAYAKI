@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.parser.CompiledScriptBundle;
 import de.swfdtf.parser.JavaBlockCompiler;
+import de.swfdtf.parser.PrecompiledGame;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
 
@@ -193,13 +194,18 @@ public final class VpakArchiver {
             Files.createDirectories(outputParent);
         }
 
+        // Eigene .java-Klassen kommen uebersetzt mit, der Quelltext nie.
+        Map<String, byte[]> generated = new LinkedHashMap<>(syntheticEntries);
+        PrecompiledGame.compile(normalizedProject)
+                .ifPresent(game -> generated.put(PrecompiledGame.ENTRY, game.write()));
+
         boolean encrypted = encryptionKey != null && !encryptionKey.isBlank();
         byte[] aesKey = encrypted ? deriveAesKey(encryptionKey) : null;
         List<Path> filesToPack = collectPackableFiles(normalizedProject, normalizedOutput);
         if (!excludedPaths.isEmpty()) {
             filesToPack.removeIf(file -> excludedPaths.contains(toUnixRelativePath(normalizedProject, file)));
         }
-        int totalEntries = filesToPack.size() + syntheticEntries.size();
+        int totalEntries = filesToPack.size() + generated.size();
         byte[] salt = encrypted ? deriveSalt(encryptionKey, totalEntries) : null;
         int version = encrypted ? FORMAT_VERSION_ENCRYPTED : FORMAT_VERSION;
         long preambleSize = encrypted ? HEADER_SIZE + SALT_SIZE : HEADER_SIZE;
@@ -220,7 +226,7 @@ public final class VpakArchiver {
                 currentOffset = writeArchiveEntry(
                         channel, toc, currentOffset, relPath, Files.readAllBytes(file), encrypted, aesKey, salt);
             }
-            for (Map.Entry<String, byte[]> synthetic : syntheticEntries.entrySet()) {
+            for (Map.Entry<String, byte[]> synthetic : generated.entrySet()) {
                 String relPath = normalizeArchivePath(synthetic.getKey());
                 currentOffset = writeArchiveEntry(
                         channel, toc, currentOffset, relPath, synthetic.getValue(), encrypted, aesKey, salt);
@@ -540,7 +546,7 @@ public final class VpakArchiver {
         }
     }
 
-    private static List<Path> collectPackableFiles(Path projectRoot, Path outputVpak) throws IOException {
+    static List<Path> collectPackableFiles(Path projectRoot, Path outputVpak) throws IOException {
         List<Path> collected = new ArrayList<>();
         Files.walkFileTree(projectRoot, new SimpleFileVisitor<>() {
             @Override
@@ -575,6 +581,9 @@ public final class VpakArchiver {
     }
 
     private static boolean shouldPackRelativePath(String relPath) {
+        if (relPath.endsWith(".java")) {
+            return false;
+        }
         return ProjectDescriptor.FILE_NAME.equals(relPath)
                 || relPath.endsWith(".vjava")
                 || relPath.startsWith("assets/")

@@ -51,3 +51,10 @@ bin/
 ### Claude Context ###
 /.claude/
 
+
+### Website ###
+/website/node_modules/
+/website/.astro/
+/website/src/content/docs/
+/website/public/*.html
+/website/public/css/

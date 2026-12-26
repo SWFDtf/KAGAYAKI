@@ -556,6 +556,9 @@ public final class ScriptRuntime {
     /** Maximum supported nested {@code call} stack depth before aborting infinite recursion ({@code #0960}). */
     public static final int MAX_CALL_STACK_DEPTH = 128;
 
+    /** Statusname im Spielstand waehrend eines {@code await}; beim Laden wird die Methode erneut aufgerufen. */
+    private static final String AWAITING = "AWAITING";
+
     private VJavaAst.ProjectAst projectAst;
     private final EngineAPI engineApi;
     private final StateStore stateStore;
@@ -566,6 +569,7 @@ public final class ScriptRuntime {
     private final JavaBlockCompiler javaBlockCompiler = new JavaBlockCompiler();
 
     private JavaBlockCompiler.CompiledProjectBlocks compiledBlocks;
+    private final GameHost gameHost;
     private AudioBridge audioBridge;
     private final Map<String, HostCommandHandler> hostCommandHandlers = new HashMap<>();
     private PreloadHandler preloadHandler;
@@ -674,6 +678,7 @@ public final class ScriptRuntime {
         motion.setCollisionJumpListener(this::handleCollisionJump);
         motion.setSubroutineCallListener(this::handleSubroutineCallback);
         motion.setTweenCompleteListener(this::handleMotionTweenComplete);
+        this.gameHost = new GameHost(this, engineApi, stateStore);
         registerServices();
     }
 
@@ -722,6 +727,267 @@ public final class ScriptRuntime {
     }
 
     /**
+     * Zeichner aus {@code @Draw}.
+     *
+     * @param name Name fuer das Einbetten in Screens; leer = ueber dem Spiel
+     * @param draw zeichnet ein Bild; Fehler werden gemeldet, nicht geworfen
+     */
+    public record Drawer(String name, java.util.function.Consumer<de.swfdtf.game.GameCanvas> draw) {
+    }
+
+    /**
+     * Setzt vorkompilierte Projektklassen; dann wird kein {@code javac} gebraucht (Export, Android, Web).
+     *
+     * @param code Projektklassen
+     */
+    public void setGameCode(GameCode code) {
+        gameHost.setCode(Objects.requireNonNull(code, "code must not be null"));
+    }
+
+    /**
+     * Uebersetzt die {@code .java}-Dateien, falls ein Skript welche importiert und noch keine gesetzt sind.
+     *
+     * @throws VJavaCompileException bei Fehlern in den Dateien
+     */
+    public void ensureGameCode() {
+        if (gameHost.code() == null && !projectAst.javaImports().isEmpty()) {
+            gameHost.setCode(compileGameCode(projectAst, null));
+        }
+    }
+
+    /**
+     * Uebersetzt die Klassen eines neuen Projektstands, ohne etwas zu aendern; fuer das Neuladen, damit ein Fehler
+     * die laufende Sitzung nicht beruehrt.
+     *
+     * @param project neuer Stand
+     * @return Klassen fuer {@link #setGameCode} oder {@code null} ohne {@code @Java import}
+     * @throws VJavaCompileException bei Fehlern in den Dateien
+     */
+    public GameCode compileGameCodeFor(VJavaAst.ProjectAst project) {
+        return project.javaImports().isEmpty() ? null : compileGameCode(project, gameHost.code());
+    }
+
+    private GameCode compileGameCode(VJavaAst.ProjectAst project, GameCode previous) {
+        boolean fullAccess = project.descriptor() != null && project.descriptor().isJavaFullAccess();
+        if (!fullAccess && project.projectRoot() != null
+                && java.nio.file.Files.isDirectory(project.projectRoot().resolve("lib"))) {
+            engineApi.logWarn("lib/*.jar wird ohne \"java\": {\"fullAccess\": true} ignoriert");
+        }
+        return GameCodeCompiler.compile(project.projectRoot(), project.javaImports(), fullAccess, previous);
+    }
+
+    /**
+     * Klassenlader zum Laden von Spielstaenden, der auch Objekte der Projektklassen wiederherstellt.
+     *
+     * @param parent Klassenlader fuer alles andere
+     * @return Klassenlader
+     */
+    public ClassLoader saveClassLoader(ClassLoader parent) {
+        return gameHost.saveLoader(parent);
+    }
+
+    /** Vor dem Speichern: {@code @OnSave} ausfuehren und die {@code @Save}-Werte in die Variablen schreiben. */
+    public void prepareSave() {
+        gameHost.onSave();
+        gameHost.flush();
+    }
+
+    /**
+     * Meldet Fehler aus Java-Klassen zusaetzlich an die Oberflaeche.
+     *
+     * @param listener Empfaenger der Meldung mit Datei:Zeile
+     */
+    public void setGameErrorListener(java.util.function.Consumer<String> listener) {
+        gameHost.setErrorListener(listener);
+    }
+
+    /**
+     * Ob Projektklassen geladen sind.
+     *
+     * @return ob eigene Java-Klassen aktiv sind
+     */
+    public boolean hasGameCode() {
+        return gameHost.code() != null;
+    }
+
+    /**
+     * Zeichner aller {@code @Draw}-Methoden.
+     *
+     * @return Zeichner
+     */
+    public List<Drawer> gameDrawers() {
+        return gameHost.drawers();
+    }
+
+    /**
+     * Laesst alle Zeichner dieses Namens auf eine Flaeche zeichnen.
+     *
+     * @param name   Name aus {@code @Draw}; leer = ueber dem Spiel
+     * @param canvas Flaeche
+     */
+    public void drawGame(String name, de.swfdtf.game.GameCanvas canvas) {
+        for (Drawer drawer : gameDrawers()) {
+            if (drawer.name().equals(name)) {
+                drawer.draw().accept(canvas);
+            }
+        }
+    }
+
+    /**
+     * Klick auf die 2D-Buehne: das oberste sichtbare Sprite an der Stelle, dessen Tag ein {@code @OnClick} hat.
+     *
+     * @param x logische Koordinate
+     * @param y logische Koordinate
+     * @param width  logische Breite der Buehne
+     * @param height logische Hoehe der Buehne
+     * @return ob ein Objekt getroffen wurde
+     */
+    public boolean clickSprite(float x, float y, float width, float height) {
+        Set<String> ids = gameHost.clickIds();
+        if (ids.isEmpty()) {
+            return false;
+        }
+        var layers = sceneController.getSceneGraph().getLayersSorted();
+        for (int l = layers.size() - 1; l >= 0; l--) {
+            var nodes = layers.get(l).getSortedNodes();
+            for (int n = nodes.size() - 1; n >= 0; n--) {
+                if (nodes.get(n) instanceof de.swfdtf.graphics.SpriteNode sprite && sprite.isVisible()
+                        && ids.contains(sprite.getImageTag()) && hits(sprite, x, y, width, height)) {
+                    clickObject(sprite.getImageTag());
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hits(de.swfdtf.graphics.SpriteNode sprite, float x, float y, float width, float height) {
+        var transform = sprite.getTransform();
+        var bounds = transform.resolveBounds(sprite.getWidth(), sprite.getHeight(), width, height);
+        // Den Klick um den Anker zurueckdrehen statt das Rechteck zu drehen.
+        double pivotX = bounds.x() + bounds.width() * transform.getXanchor();
+        double pivotY = bounds.y() + bounds.height() * transform.getYanchor();
+        double angle = -Math.toRadians(transform.getRotate());
+        double localX = pivotX + (x - pivotX) * Math.cos(angle) - (y - pivotY) * Math.sin(angle);
+        double localY = pivotY + (x - pivotX) * Math.sin(angle) + (y - pivotY) * Math.cos(angle);
+        return transform.getAlpha() > 0 && bounds.contains((float) localX, (float) localY);
+    }
+
+    /**
+     * Ein Objekt wurde angeklickt oder benutzt ({@code @OnClick}).
+     *
+     * @param id Objekt-Id
+     */
+    public void clickObject(String id) {
+        gameHost.click(id);
+        runGameControl();
+    }
+
+    /**
+     * Wert eines {@code [schluessel]} im Text, auch {@code [Klasse.methode()]}.
+     *
+     * @param key Schluessel
+     * @return Wert oder {@code null}
+     */
+    public Object textValue(String key) {
+        return lookupInterpolationVariable(key);
+    }
+
+    /**
+     * Fuehrt einen Ausdruck als Anweisung aus, etwa eine Screen-Aktion {@code Kampf.angriff(1)}.
+     *
+     * @param expression Ausdruck
+     */
+    public void runExpression(String expression) {
+        try {
+            eval(expression);
+        } catch (GameFault e) {
+            return;
+        }
+        runGameControl();
+    }
+
+    /** Wendet {@code game.jump} und {@code game.call} an und laeuft dann weiter. */
+    private void runGameControl() {
+        if (applyGameControl()) {
+            stepUntilPause();
+        }
+    }
+
+    private boolean applyGameControl() {
+        String jump = gameHost.takeJump();
+        GameHost.Call call = jump == null ? gameHost.takeCall() : null;
+        if (jump == null && call == null) {
+            return false;
+        }
+        String target = resolveLabelName((jump != null ? jump : call.label()).trim());
+        if (!projectAst.labels().containsKey(target)) {
+            engineApi.logWarn("game." + (jump != null ? "jump" : "call") + ": Label nicht gefunden: " + target);
+            return false;
+        }
+        activeDialogue = null;
+        activeMenu = null;
+        activeMenuAst = null;
+        activeInput = null;
+        activeVoicePath = null;
+        pauseRemainingSeconds = 0.0;
+        pauseTimed = false;
+        waitingMoveTag = null;
+        status = Status.READY;
+        if (jump != null) {
+            callStack.clear();
+            activeLoopFrames.clear();
+            gameHost.forgetReturns();
+        } else {
+            StackFrame frame = new StackFrame(currentLabel, statementIndex, currentStatements, List.of(), true);
+            pushCallStackFrame(frame);
+            gameHost.entered(frame, call.onReturn(), gameHost.pending());
+            stateStore.remove("_return");
+        }
+        enterLabel(target);
+        return true;
+    }
+
+    private static String awaitedExpression(VJavaAst.Statement stmt) {
+        String expression = stmt instanceof VJavaAst.SetVarStatement set && !set.isDefaultOnly() ? set.expression()
+                : stmt instanceof VJavaAst.HostCommandStatement host
+                        && VJavaAst.JAVA_CALL_NAMESPACE.equals(host.namespace()) ? host.command() : null;
+        return expression != null && expression.startsWith("await ") ? expression.substring(6).trim() : null;
+    }
+
+    /** {@code $ x = await ...}: haelt das Skript an, bis das {@code Await} erfuellt ist. */
+    private boolean executeAwait(VJavaAst.Statement stmt, String expression) {
+        GameHost.Pending pending = gameHost.pending();
+        Object value = pending != null && pending.statement().equals(stmt) ? pending.await() : eval(expression);
+        if (value instanceof de.swfdtf.game.Await<?> await) {
+            if (!await.isDone()) {
+                gameHost.setPending(new GameHost.Pending(await, stmt));
+                activeDialogue = null;
+                pauseTimed = false;
+                pauseRemainingSeconds = -1.0;
+                status = Status.PAUSING;
+                return true;
+            }
+            value = await.value();
+        }
+        gameHost.setPending(null);
+        if (stmt instanceof VJavaAst.SetVarStatement set) {
+            assign(set, value);
+        }
+        statementIndex++;
+        return false;
+    }
+
+    /** Nach dem Wiederherstellen: ein offenes {@code await} ruft seine Methode erneut auf. */
+    private void resumeAwait() {
+        if (status == Status.PAUSING && statementIndex >= 0 && statementIndex < currentStatements.size()
+                && awaitedExpression(currentStatements.get(statementIndex)) != null) {
+            status = Status.READY;
+            stepUntilPause();
+        }
+    }
+
+    /**
      * Hot-swaps changed/added labels from {@code updatedProject} into this running interpreter
      * without clearing untouched variables in {@link StateStore} ({@code #0079}).
      *
@@ -759,11 +1025,15 @@ public final class ScriptRuntime {
         List<VJavaAst.JavaBlockNode> oldBlocks = JavaBlockCompiler.collectJavaBlocks(projectAst);
         List<VJavaAst.JavaBlockNode> newBlocks = JavaBlockCompiler.collectJavaBlocks(updatedProject);
         boolean recompileNeeded = compiledBlocks == null || !oldBlocks.equals(newBlocks);
+        GameCode nextJava = updatedProject.javaImports().isEmpty()
+                ? null : compileGameCode(updatedProject, gameHost.code());
         if (recompileNeeded) {
             this.compiledBlocks = javaBlockCompiler.compile(updatedProject);
         }
 
+        boolean javaChanged = nextJava != gameHost.code();
         this.projectAst = updatedProject;
+        gameHost.setCode(nextJava);
         interpreter3d.define(updatedProject);
         registerAssetsAndTransforms();
 
@@ -785,6 +1055,10 @@ public final class ScriptRuntime {
                 refreshActiveDialogueLive(say);
                 dialogueRefreshed = true;
             }
+        }
+
+        if (javaChanged) {
+            resumeAwait();
         }
 
         return new HotSwapResult(
@@ -829,6 +1103,7 @@ public final class ScriptRuntime {
      */
     public JavaBlockCompiler.CompiledProjectBlocks compile() throws VJavaCompileException {
         this.compiledBlocks = javaBlockCompiler.compile(projectAst);
+        ensureGameCode();
         return this.compiledBlocks;
     }
 
@@ -853,6 +1128,7 @@ public final class ScriptRuntime {
         if (compiledBlocks == null) {
             compile();
         }
+        ensureGameCode();
         resetTransientState();
         registerAssetsAndTransforms();
         initializeDefaultVariables();
@@ -873,7 +1149,7 @@ public final class ScriptRuntime {
                 // No-op: cannot advance without choice/input or after end
             }
             case PAUSING -> {
-                if (waitingMoveTag != null) {
+                if (waitingMoveTag != null || gameHost.pending() != null) {
                     return;
                 }
                 pauseRemainingSeconds = 0.0;
@@ -1076,12 +1352,23 @@ public final class ScriptRuntime {
         double scaledDt = dt * timeScale;
         sceneController.updateAtl(scaledDt);
         interpreter3d.update(scaledDt);
+        gameHost.frame(scaledDt);
+        if (applyGameControl()) {
+            stepUntilPause();
+            return;
+        }
         if (simulate3d(scaledDt)) {
             return;
         }
+        runGameControl();
         updateScheduledTimers(scaledDt);
         updateActiveCutscenes(scaledDt);
-        if (status == Status.PAUSING && waitingMoveTag != null) {
+        if (status == Status.PAUSING && gameHost.pending() != null) {
+            if (gameHost.pending().await().isDone()) {
+                status = Status.READY;
+                stepUntilPause();
+            }
+        } else if (status == Status.PAUSING && waitingMoveTag != null) {
             if (!sceneController.getMotionController().hasActiveTween(waitingMoveTag)) {
                 waitingMoveTag = null;
                 status = Status.READY;
@@ -1218,6 +1505,8 @@ public final class ScriptRuntime {
         if (compiledBlocks == null) {
             compile();
         }
+        ensureGameCode();
+        gameHost.forgetReturns();
         callStack.clear();
         activeLoopFrames.clear();
         activeDialogue = null;
@@ -1240,6 +1529,7 @@ public final class ScriptRuntime {
      * @return immutable execution snapshot
      */
     public ExecutionSnapshot snapshotExecution() {
+        gameHost.flush();
         return new ExecutionSnapshot(
                 currentLabel,
                 statementIndex,
@@ -1265,6 +1555,8 @@ public final class ScriptRuntime {
      */
     public void restoreExecution(ExecutionSnapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot must not be null");
+        gameHost.clearControl();
+        gameHost.restore();
         this.currentLabel = snapshot.currentLabel();
         this.statementIndex = snapshot.statementIndex();
         this.callStack.clear();
@@ -1309,6 +1601,8 @@ public final class ScriptRuntime {
         if (audioBridge != null && snapshot.audioSnapshot() != null) {
             audioBridge.restoreAudioSnapshot(snapshot.audioSnapshot());
         }
+        gameHost.onLoad();
+        resumeAwait();
     }
 
     /**
@@ -1348,6 +1642,7 @@ public final class ScriptRuntime {
      * @return serializable script position snapshot
      */
     public SaveSlotData.SavedScriptPosition toSavedPosition() {
+        gameHost.flush();
         List<SaveSlotData.SavedStackFrame> savedFrames = new ArrayList<>(callStack.size());
         for (int i = 0; i < callStack.size(); i++) {
             StackFrame frame = callStack.get(i);
@@ -1371,7 +1666,7 @@ public final class ScriptRuntime {
                 currentLabel,
                 statementIndex,
                 savedFrames,
-                status.name(),
+                gameHost.pending() != null ? AWAITING : status.name(),
                 activeDialogue != null ? activeDialogue.speakerId() : null,
                 activeDialogue != null ? activeDialogue.speakerName() : null,
                 activeDialogue != null ? activeDialogue.interpolatedText() : null,
@@ -1393,6 +1688,9 @@ public final class ScriptRuntime {
         if (compiledBlocks == null) {
             compile();
         }
+        ensureGameCode();
+        gameHost.forget();
+        gameHost.restore();
         registerAssetsAndTransforms();
 
         this.currentLabel = pos.currentLabel();
@@ -1481,6 +1779,11 @@ public final class ScriptRuntime {
             sceneController.getMotionController().clearAll();
         }
         interpreter3d.restore(pos.stage3d());
+        gameHost.onLoad();
+        if (AWAITING.equals(pos.statusName())) {
+            status = Status.READY;
+            stepUntilPause();
+        }
     }
 
     // ---- Blockkette eines Spielstands ----
@@ -1638,6 +1941,7 @@ public final class ScriptRuntime {
                 );
             }
 
+            applyGameControl();
             if (statementIndex >= currentStatements.size()) {
                 if (!popCompletedFrameOrEnd()) {
                     return;
@@ -1659,7 +1963,7 @@ public final class ScriptRuntime {
                 throw e;
             }
             observe(stmt);
-            if (yielded) {
+            if (yielded && !applyGameControl()) {
                 return;
             }
         }
@@ -1764,6 +2068,9 @@ public final class ScriptRuntime {
         if (poppingCallDepth > 0) {
             cleanupLocalsForDepth(poppingCallDepth);
         }
+        if (top.isCallBoundary()) {
+            gameHost.returned(top);
+        }
         this.currentLabel = top.labelName();
         this.statementIndex = top.statementIndex();
         if (!top.statements().isEmpty()) {
@@ -1780,6 +2087,20 @@ public final class ScriptRuntime {
         if (coverageTracker != null) {
             coverageTracker.recordStatement(stmt);
         }
+        try {
+            String awaited = awaitedExpression(stmt);
+            if (awaited != null) {
+                return executeAwait(stmt, awaited);
+            }
+            return execute(stmt);
+        } catch (GameFault e) {
+            // Bereits gemeldet: Anweisung ueberspringen, das Spiel laeuft weiter.
+            statementIndex++;
+            return false;
+        }
+    }
+
+    private boolean execute(VJavaAst.Statement stmt) {
         if (stmt instanceof VJavaAst.JavaBlockStatement jbs) {
             executeJavaBlock(jbs.block());
             statementIndex++;
@@ -2007,6 +2328,12 @@ public final class ScriptRuntime {
                 Object value = eval(setVar.expression());
                 assign(setVar, value);
             }
+            statementIndex++;
+            return false;
+        }
+        if (stmt instanceof VJavaAst.HostCommandStatement host
+                && VJavaAst.JAVA_CALL_NAMESPACE.equals(host.namespace())) {
+            eval(host.command());
             statementIndex++;
             return false;
         }
@@ -2495,7 +2822,13 @@ public final class ScriptRuntime {
         boolean together = interpreter3d.simulation().settings().together();
         boolean walking = together ? status != Status.WAITING_MENU && status != Status.WAITING_INPUT
                 : status == Status.EXPLORING;
+        de.swfdtf.graphics.stage3d.Stage3DSimulation simulation = interpreter3d.simulation();
+        if (gameHost.code() != null) {
+            simulation.setExtraClickable(gameHost.clickIds());
+        }
         String target = interpreter3d.simulate(seconds, walking);
+        simulation.takeClicked().forEach(gameHost::click);
+        simulation.takeEnteredZones().forEach(gameHost::zone);
         // Fuer Hinweise in Screens: welches Objekt E gerade ausloesen wuerde.
         String near = interpreter3d.simulation().target();
         if (!near.equals(stateStore.getString("world3d_target", ""))) {
@@ -2561,7 +2894,11 @@ public final class ScriptRuntime {
     }
 
     private boolean test(String expression) {
-        return ConditionEvaluator.isTruthy(eval(expression));
+        try {
+            return ConditionEvaluator.isTruthy(eval(expression));
+        } catch (GameFault e) {
+            return false;
+        }
     }
 
     private void assign(VJavaAst.SetVarStatement statement, Object value) {
@@ -2615,6 +2952,7 @@ public final class ScriptRuntime {
         MenuPrompt prevMenu = this.activeMenu;
         VJavaAst.MenuStatement prevMenuAst = this.activeMenuAst;
         InputPrompt prevInput = this.activeInput;
+        GameHost.Pending prevPending = gameHost.pending();
 
         int baseDepth = callStack.size();
         pushCallStackFrame(new StackFrame(currentLabel, statementIndex, currentStatements, List.of(), true));
@@ -2640,6 +2978,7 @@ public final class ScriptRuntime {
             this.activeMenu = prevMenu;
             this.activeMenuAst = prevMenuAst;
             this.activeInput = prevInput;
+            gameHost.setPending(prevPending);
         }
     }
 
@@ -2833,6 +3172,8 @@ public final class ScriptRuntime {
         this.currentLabel = label.name();
         this.currentStatements = label.statements();
         this.statementIndex = 0;
+        gameHost.setPending(null);
+        gameHost.onLabel(label.name());
         if (labelListener != null) {
             labelListener.accept(label.name());
         }
@@ -2898,6 +3239,7 @@ public final class ScriptRuntime {
     }
 
     private void resetTransientState() {
+        gameHost.reset();
         this.status = Status.READY;
         this.currentLabel = null;
         this.currentStatements = List.of();
@@ -3028,6 +3370,18 @@ public final class ScriptRuntime {
             return trimmed.substring(1, trimmed.length() - 1);
         }
         return trimmed;
+    }
+
+    void gameAudio(String action, String channel, String file, boolean loop) {
+        recordAudioEvent(new AudioEvent(action, channel, file, List.of(), loop, 0.0, 1.0));
+        if (audioBridge == null) {
+            return;
+        }
+        if ("stop".equals(action)) {
+            audioBridge.stop(channel, 0.0);
+        } else {
+            audioBridge.play(channel, file, loop, 0.0, 1.0, 0.0);
+        }
     }
 
     private void recordAudioEvent(AudioEvent event) {

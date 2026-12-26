@@ -279,6 +279,13 @@ public class RevertableMap<K, V> extends AbstractMap<K, V> implements Revertable
             }
         }
 
+        // Projektklassen aus .java-Dateien werden kopiert, damit Zurueckrollen ihre Felder wiederherstellt.
+        Object projectCopy = SaveValueCodec.copyProjectObject(value);
+        if (projectCopy != value) {
+            visited.put(value, projectCopy);
+            return projectCopy;
+        }
+
         // Custom non-Serializable POJO (e.g. @->{ ... }<< user class): keep reference safely.
         return value;
     }
@@ -415,6 +422,10 @@ public class RevertableMap<K, V> extends AbstractMap<K, V> implements Revertable
         }
         if (a == null || b == null) {
             return false;
+        }
+        Boolean project = SaveValueCodec.projectObjectsEqual(a, b);
+        if (project != null) {
+            return project;
         }
         if (a.getClass().isArray() && b.getClass().isArray()) {
             if (a.getClass() != b.getClass()) {

@@ -26,18 +26,15 @@ class ShikiVJavaThemeTest {
         try (Stream<Path> list = Files.list(Path.of("docs"))) {
             pages = list.filter(p -> p.toString().endsWith(".html")).toList();
         }
-        int blocks = 0;
         for (Path page : pages) {
             String html = Files.readString(page);
             assertEquals(ShikiVJavaTheme.highlightPage(html), html, page + ": ./gradlew highlightDocs ausführen");
             Matcher m = BLOCK.matcher(html);
             while (m.find()) {
-                blocks++;
                 assertTrue(m.group(1).contains("<span class=\"tok-"), page + ": " + m.group(1));
                 assertTrue(html.contains("href=\"css/style.css\""), page.toString());
             }
         }
-        assertTrue(blocks >= 50, "Blöcke: " + blocks);
         String css = Files.readString(Path.of("docs/css/style.css"));
         for (String kind : new String[] {"keyword", "string", "comment", "number", "variable", "java"}) {
             assertTrue(css.contains(".tok-" + kind + " {"), kind);

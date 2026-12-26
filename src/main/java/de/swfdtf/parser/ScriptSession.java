@@ -388,6 +388,7 @@ public final class ScriptSession {
             }
         }
 
+        runtime.prepareSave();
         return new SaveSlotData(
                 metadata,
                 stateStore.snapshotMap(),
@@ -463,7 +464,9 @@ public final class ScriptSession {
         ClassLoader userCl = runtime.getCompiledBlocks() != null
                 ? runtime.getCompiledBlocks().getClassLoader()
                 : getClass().getClassLoader();
-        SaveSlotData loaded = saveMigrationService.migrateToLatest(saveManager.loadSlot(slotId, userCl));
+        runtime.ensureGameCode();
+        SaveSlotData loaded = saveMigrationService.migrateToLatest(
+                saveManager.loadSlot(slotId, runtime.saveClassLoader(userCl)));
 
         stateStore.clear();
         stateStore.restoreMap(loaded.variables());

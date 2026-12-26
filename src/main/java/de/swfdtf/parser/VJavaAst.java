@@ -20,6 +20,9 @@ import java.util.Objects;
  */
 public final class VJavaAst {
 
+    /** Namespace of the {@link HostCommandStatement} that stands for a bare call into project Java code. */
+    public static final String JAVA_CALL_NAMESPACE = "@java";
+
     private VJavaAst() {
     }
 
@@ -2199,6 +2202,7 @@ public final class VJavaAst {
      *                           {@code dsp_node}, {@code audio_zone}; {@code #2025})
      * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
      * @param declarations3d 3D templates and rooms
+     * @param javaImports names listed by {@code @Java import {...}}
      */
     public record ScriptFileAst(
             Path filePath,
@@ -2216,8 +2220,66 @@ public final class VJavaAst {
             List<CoreDeclaration> coreDeclarations,
             List<VJavaAudioAst.AudioDeclaration> audioDeclarations,
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
-            List<Declaration3D> declarations3d
+            List<Declaration3D> declarations3d,
+            List<String> javaImports
     ) {
+        /**
+         * Constructor without {@code @Java import} names.
+         *
+         * @param filePath see record component
+         * @param characters see record component
+         * @param images see record component
+         * @param layeredImages see record component
+         * @param transforms see record component
+         * @param labels see record component
+         * @param screens see record component
+         * @param translations see record component
+         * @param topLevelJavaBlocks see record component
+         * @param defaultVariables see record component
+         * @param configValues see record component
+         * @param includes see record component
+         * @param coreDeclarations see record component
+         * @param audioDeclarations see record component
+         * @param inputDeclarations see record component
+         * @param declarations3d see record component
+         */
+        public ScriptFileAst(
+                Path filePath,
+                List<CharacterDef> characters,
+                List<ImageDef> images,
+                List<LayeredImageDef> layeredImages,
+                List<TransformDef> transforms,
+                List<LabelNode> labels,
+                List<ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<CoreDeclaration> coreDeclarations,
+                List<VJavaAudioAst.AudioDeclaration> audioDeclarations,
+                List<VJavaInputAst.InputDeclaration> inputDeclarations,
+                List<Declaration3D> declarations3d
+        ) {
+            this(filePath,
+                    characters,
+                    images,
+                    layeredImages,
+                    transforms,
+                    labels,
+                    screens,
+                    translations,
+                    topLevelJavaBlocks,
+                    defaultVariables,
+                    configValues,
+                    includes,
+                    coreDeclarations,
+                    audioDeclarations,
+                    inputDeclarations,
+                    declarations3d,
+                    List.of());
+        }
+
         /**
          * Backwards-compatible constructor without 3D declarations.
          *
@@ -2459,6 +2521,7 @@ public final class VJavaAst {
      * @param includes           ordered resolved include paths
      * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
      * @param declarations3d 3D templates and rooms
+     * @param javaImports names listed by {@code @Java import {...}}
      */
     public record ProjectAst(
             Path projectRoot,
@@ -2478,8 +2541,72 @@ public final class VJavaAst {
             Map<String, String> configValues,
             List<String> includes,
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
-            List<Declaration3D> declarations3d
+            List<Declaration3D> declarations3d,
+            List<String> javaImports
     ) {
+        /**
+         * Constructor without {@code @Java import} names.
+         *
+         * @param projectRoot see record component
+         * @param descriptor see record component
+         * @param scriptFiles see record component
+         * @param characters see record component
+         * @param images see record component
+         * @param layeredImages see record component
+         * @param transforms see record component
+         * @param labels see record component
+         * @param screens see record component
+         * @param translations see record component
+         * @param topLevelJavaBlocks see record component
+         * @param defaultVariables see record component
+         * @param discoveredAssets see record component
+         * @param warnings see record component
+         * @param configValues see record component
+         * @param includes see record component
+         * @param inputDeclarations see record component
+         * @param declarations3d see record component
+         */
+        public ProjectAst(
+                Path projectRoot,
+                ProjectDescriptor descriptor,
+                List<Path> scriptFiles,
+                Map<String, CharacterDef> characters,
+                Map<String, ImageDef> images,
+                Map<String, LayeredImageDef> layeredImages,
+                Map<String, TransformDef> transforms,
+                Map<String, LabelNode> labels,
+                Map<String, ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                List<String> discoveredAssets,
+                List<String> warnings,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<VJavaInputAst.InputDeclaration> inputDeclarations,
+                List<Declaration3D> declarations3d
+        ) {
+            this(projectRoot,
+                    descriptor,
+                    scriptFiles,
+                    characters,
+                    images,
+                    layeredImages,
+                    transforms,
+                    labels,
+                    screens,
+                    translations,
+                    topLevelJavaBlocks,
+                    defaultVariables,
+                    discoveredAssets,
+                    warnings,
+                    configValues,
+                    includes,
+                    inputDeclarations,
+                    declarations3d,
+                    List.of());
+        }
+
         /**
          * Whether the project uses the 3D stage: it declares 3D objects or rooms, or a label enters or fills a scene.
          *
@@ -2659,6 +2786,7 @@ public final class VJavaAst {
             includes = includes != null ? List.copyOf(includes) : List.of();
             inputDeclarations = inputDeclarations != null ? List.copyOf(inputDeclarations) : List.of();
             declarations3d = declarations3d != null ? List.copyOf(declarations3d) : List.of();
+            javaImports = javaImports != null ? List.copyOf(javaImports) : List.of();
         }
     }
 }

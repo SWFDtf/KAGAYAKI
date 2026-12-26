@@ -25,4 +25,16 @@ Vielen Dank für dein Interesse an **KAGAYAKI**!
    ```
 4. Aussagekräftige Commit-Titel verwenden (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`).
 
-Siehe auch [docs/HANDBUCH_DE.md](docs/HANDBUCH_DE.md) und [SECURITY.md](SECURITY.md).
+## Dokumentation
+
+Ändert sich Verhalten, gehört die Seite unter `docs/` dazu. Danach:
+
+```bash
+./gradlew generateApiReference verifyDocSnippets        # Java-API neu erzeugen, Beispiele prüfen
+python3 scripts/docs/check_docs.py --write-index        # Indexseiten neu erzeugen
+python3 scripts/docs/check_docs.py                      # Vollständigkeit und Links prüfen
+```
+
+Die Website baut sich aus `docs/`. Wie du sie lokal startest, steht in [website/README.md](website/README.md).
+
+Siehe auch [Dokumentation](docs/README.md), [Architektur](docs/explanation/architecture.md) und [SECURITY.md](SECURITY.md).

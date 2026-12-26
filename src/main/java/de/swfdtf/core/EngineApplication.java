@@ -35,6 +35,7 @@ public final class EngineApplication implements AutoCloseable {
     private static final String GAME_COORDINATOR_CLASS = "de.swfdtf.ui.GameRuntimeCoordinator";
     private static final String POINTER_BRIDGE_CLASS = "de.swfdtf.platform.GlfwPointerBridge";
     private static final String VPAK_PROVIDER_CLASS = "de.swfdtf.tools.VpakResourceProvider";
+    private static final String GAME_JAR_PROVIDER_CLASS = "de.swfdtf.parser.CompiledGameJar";
     private static final int SMOKE_TEST_FRAMES = 5;
 
     private final EngineConfig config;
@@ -262,7 +263,8 @@ public final class EngineApplication implements AutoCloseable {
             Path root = config.projectDir() != null
                     ? config.projectDir().toAbsolutePath().normalize()
                     : Path.of("").toAbsolutePath();
-            startupFonts = new FontManager(root.resolve("assets/fonts"), true);
+            startupFonts = new FontManager(root.resolve("assets/fonts"), true)
+                    .setResourceProvider(resourceProvider);
             startupTextures = new TextureManager(api.getLogger(), root);
             startupTextures.setResourceProvider(resourceProvider);
         }
@@ -534,15 +536,22 @@ public final class EngineApplication implements AutoCloseable {
                 gameWindow.makeCurrent();
             }
         }
+        if (activePipeline != null && activePipeline.getMode() == mode) {
+            return;
+        }
+        // Mit Fenster bleibt die Pipeline samt Bühne und Filtern bestehen, nur der Modus wechselt.
+        if (!config.headless() && activePipeline instanceof RenderPipeline2D pipeline2D) {
+            pipeline2D.setMode(mode);
+            api.setProperty("renderMode", mode.name());
+            return;
+        }
         if (activePipeline != null) {
-            if (activePipeline.getMode() == mode) {
-                return;
-            }
             activePipeline.dispose();
         }
 
-        if (mode == RenderMode.MODE_3D) {
-            activePipeline = new RenderPipeline3DStub(api.getLogger(), !config.headless());
+        // Der Stub zeichnet nichts und dient nur dem Lauf ohne Fenster.
+        if (mode == RenderMode.MODE_3D && config.headless()) {
+            activePipeline = new RenderPipeline3DStub(api.getLogger(), false);
             activePipeline.init(canvasWidth(), canvasHeight());
         } else {
             RenderPipeline2D pipeline2D = new RenderPipeline2D();
@@ -551,6 +560,7 @@ public final class EngineApplication implements AutoCloseable {
                 ShaderProgram.setBinaryCache(new ShaderBinaryCache(shaderCache, new ShaderBinaryCache.GlBackend()));
                 pipeline2D.init(canvasWidth(), canvasHeight());
             }
+            pipeline2D.setMode(mode);
             activePipeline = pipeline2D;
             applyStageViewport(pipeline2D);
         }
@@ -878,6 +888,10 @@ public final class EngineApplication implements AutoCloseable {
         } else if (projectDir.toString().endsWith(".vpak") && Files.isRegularFile(projectDir)) {
             vpakCandidate = projectDir;
         }
+        Path gameJar = projectDir.resolve("game.jar");
+        if (vpakCandidate == null && Files.isRegularFile(gameJar)) {
+            return openGameJar(gameJar);
+        }
         if (vpakCandidate == null) {
             return null;
         }
@@ -897,6 +911,16 @@ public final class EngineApplication implements AutoCloseable {
             closeProviderQuietly(provider);
             throw new IllegalStateException("Failed to open/verify VPAK archive '"
                     + vpakCandidate + "': " + ex.getMessage(), ex);
+        }
+    }
+
+    /** JAR-Export ({@code -Pexport=jar}): Skripte liegen als Klassen vor, siehe {@code parser.CompiledGameJar}. */
+    private static ResourceProvider openGameJar(Path jar) {
+        try {
+            Method open = Class.forName(GAME_JAR_PROVIDER_CLASS).getMethod("open", Path.class);
+            return (ResourceProvider) open.invoke(null, jar);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Failed to open game archive '" + jar + "'", ex);
         }
     }
 

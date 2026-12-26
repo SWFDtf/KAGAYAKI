@@ -40,6 +40,8 @@ import de.swfdtf.graphics.UiOverdrawHeatmapPass;
 import de.swfdtf.graphics.VideoPlayer;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.parser.CompiledGameJar;
+import de.swfdtf.parser.PrecompiledGame;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
@@ -101,6 +103,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
     private Stage3DScriptWatch scriptWatch3d;
+    private GameDrawing gameDraw;
     private final Stage3DControls stageControls = new Stage3DControls();
 
     private AdvDialogueScreen advScreen;
@@ -183,7 +186,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             textureManager.setMaxTextureDimension(lowMemory.maxTextureDimension());
             textureManager.setMaxMemoryBudgetBytes(lowMemory.textureCacheBytes());
         }
-        this.fontManager = new FontManager(projectRoot.resolve("assets/fonts"), true);
+        this.fontManager = new FontManager(projectRoot.resolve("assets/fonts"), true)
+                .setResourceProvider(resourceProvider);
         this.animationEngine = new AnimationEngine();
         this.transitionManager = new TransitionManager();
         this.lipSyncAnalyzer = new LipSyncAnalyzer();
@@ -210,6 +214,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         SceneController sceneController = new SceneController(
                 sceneGraph, textureManager, api.getLogger(), projectRoot, glEnabled
         );
+        sceneController.setCanvasSize(api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
         sceneController.setTransitionListener((context, expr) -> handleSceneTransition(expr));
 
         api.registerService(de.swfdtf.graphics.stage3d.Stage3DMeshes.class,
@@ -230,6 +235,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         } catch (IOException ex) {
             throw new IllegalStateException("Failed to initialize ScriptSession: " + ex.getMessage(), ex);
         }
+        if (resourceProvider instanceof CompiledGameJar gameJar) {
+            session.getRuntime().setPrecompiledBlocks(gameJar.blocks());
+        }
+        PrecompiledGame.install(session.getRuntime(), resourceProvider);
         this.autoSaveScheduler = new AutoSaveScheduler(
                 session.getSaveManager(),
                 () -> this.session != null
@@ -257,6 +266,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
+        this.session.getRuntime().setGameErrorListener(this::showGameError);
         this.screenManager.setUiAudio(new SpatialUiAudioCueEngine(uiAudioTheme, audioEngine::playUiCue,
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
 
@@ -267,6 +277,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         applyPreferencesToSubsystems(session.getPreferencesState());
         registerCoreServices();
         buildAndRegisterScreens();
+        this.gameDraw = new GameDrawing(screenManager, keybindingRemapper);
 
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
@@ -286,6 +297,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.initialized = true;
     }
 
+    private void showGameError(String message) {
+        if (api.getConfig().isStudioMode() && toastOverlay != null) {
+            toastOverlay.pushToast("Java", message);
+        }
+    }
+
     private void handleSceneTransition(String transitionExpr) {
         if (transitionExpr == null || transitionExpr.isBlank()) {
             return;
@@ -297,19 +314,14 @@ public final class GameRuntimeCoordinator implements GameHost {
             api.logWarn("Ignoring invalid transition expression '" + transitionExpr + "': " + ex.getMessage());
             return;
         }
-        if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D && pipeline2D.isInitialized()) {
-            if (!transitionManager.isGlInitialized()) {
-                transitionManager.initGl(pipeline2D.getLogicalWidth(), pipeline2D.getLogicalHeight());
-            }
-            if (pipeline2D.getOffscreenFramebuffer() != null && pipeline2D.getOffscreenFramebuffer().isInitialized()) {
-                transitionManager.captureFromFbo(pipeline2D.getOffscreenFramebuffer());
-            }
-        }
         transitionManager.startTransition(transition);
     }
 
     private VJavaAst.ProjectAst loadProjectAst(Path projectRoot) {
         ResourceProvider provider = api.getService(ResourceProvider.class);
+        if (provider instanceof CompiledGameJar gameJar) {
+            return gameJar.project(projectRoot);
+        }
         if (provider != null) {
             return ProjectScanner.scan(projectRoot, provider);
         }
@@ -615,6 +627,12 @@ public final class GameRuntimeCoordinator implements GameHost {
                 if (topModal != null && !MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
                     screenManager.hideScreen(topModal.getName());
                 }
+            } else if (session.getRuntime().hasGameCode() && trimmed.endsWith(")")) {
+                try {
+                    session.getRuntime().runExpression(trimmed);
+                } catch (IllegalArgumentException | IllegalStateException ex) {
+                    api.logWarn("Screen action '" + trimmed + "' failed: " + ex.getMessage());
+                }
             }
         }
     }
@@ -781,6 +799,14 @@ public final class GameRuntimeCoordinator implements GameHost {
         session.getSceneController().updateMotion(dt, motionInput);
         lipSyncAnalyzer.updateFromRms(audioEngine.getActiveVoiceRms(), dt);
 
+        // Vor den Kurzbefehlen: was ein @Draw-Zeichner nimmt, schaltet nicht auch den Dialog weiter.
+        boolean playing = !isMainMenuCurrentlyVisible()
+                && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
+        gameDraw.update(session.getRuntime(), input, playing, api.getConfig().logicalWidth(),
+                api.getConfig().logicalHeight());
+        screenManager.consume(gameDraw.consumedKeys(), gameDraw.consumedActions());
+        stageControls.setConfirmTaken(gameDraw.consumedActions().contains("confirm"));
+
         if (input != null) {
             handleGlobalShortcuts(input);
             handleGamepadShortcuts(input);
@@ -799,6 +825,12 @@ public final class GameRuntimeCoordinator implements GameHost {
                 api.getConfig().logicalHeight());
         screenManager.update(dt, input);
         updateSwitchScanner(dt, input);
+        // 2D-@OnClick: nur ein Klick, den weder die Oberflaeche noch ein Zeichner genommen hat.
+        if (playing && gameDraw.clickStarted() && !screenManager.lastPressHandled()
+                && !screenManager.isModalActive() && !session.getRuntime().getStage3d().active()) {
+            session.getRuntime().clickSprite((float) input.getLogicalMouseX(), (float) input.getLogicalMouseY(),
+                    api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
+        }
         if (stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight())) {
@@ -1038,6 +1070,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean stage = session.getRuntime().getStage3d().active();
         boolean advance = input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A)
                 || stage && input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_X);
+        advance &= !gameDraw.consumedActions().contains("confirm");
         try {
             if (advance && (stageControls.walking() || !screenManager.hasActiveFocus())) {
                 advanceCurrentDialogueMode();
@@ -1321,7 +1354,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean down = input.isKeyDown(key);
         boolean result = down && !prevKeys[key];
         prevKeys[key] = down;
-        return result;
+        return result && !gameDraw.consumedKeys().contains(key);
     }
 
     @Override
@@ -1329,10 +1362,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         screenManager.setLogicalSize(width, height);
         advScreen.applyOrientation(orientation,
                 PortraitLayout.of(api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
-        if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D
-                && pipeline2D.isInitialized()) {
-            transitionManager.initGl(width, height);
-        }
+        // Das alte Bild hat noch das alte Format.
+        transitionManager.cancel();
     }
 
     private boolean simulationPaused;
@@ -1378,6 +1409,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         IRenderPipeline active = app.getActivePipeline();
         if (active instanceof RenderPipeline2D pipeline2D) {
+            // Überspringen wechselt hart, sonst bliebe das Bild beim ersten Stand des Übergangs stehen.
+            if (transitionManager.isActive() && advScreen != null
+                    && (advScreen.isSkipActive() || advScreen.isSkipToChoiceActive())) {
+                transitionManager.cancel();
+            }
+            transitionManager.renderStage(pipeline2D.getOffscreenFramebuffer(), textureManager);
             if (uiOverdrawHeatmapEnabled) {
                 pipeline2D.beginUiOverdraw(uiOverdrawHeatmap);
             }
@@ -1409,6 +1446,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         try {
             // Innerhalb des try: ein Tippfehler meldet Datei:Zeile, die alte Sitzung laeuft weiter.
             VJavaAst.ProjectAst rescanned = ProjectScanner.scan(projectRoot);
+            // Vor der neuen Sitzung: sie meldet ihre Dienste schon im Konstruktor an.
+            de.swfdtf.parser.GameCode gameCode = session.getRuntime().compileGameCodeFor(rescanned);
             ScriptSession reloaded = new ScriptSession(
                     rescanned,
                     api,
@@ -1417,13 +1456,18 @@ public final class GameRuntimeCoordinator implements GameHost {
                     glEnabled,
                     projectRoot.resolve("saves")
             );
+            if (gameCode != null) {
+                reloaded.getRuntime().setGameCode(gameCode);
+            }
             reloaded.getRuntime().compile();
             reloaded.getStateStore().restoreMap(vars);
             reloaded.getRuntime().setAudioBridge(audioEngine.createScriptAudioBridge());
+            reloaded.getRuntime().setGameErrorListener(this::showGameError);
             reloaded.getSceneController().setTransitionListener((context, expr) -> handleSceneTransition(expr));
             reloaded.getRuntime().restoreExecution(snapshot);
             reloaded.getRuntime().reapplyRooms3d(session.getRuntime());
             this.session = reloaded;
+            rebuildScreens();
             api.logInfo("Live Reload completed cleanly for project: " + projectRoot.getFileName());
             if (toastOverlay != null) {
                 toastOverlay.pushToast("Live Reload", "Reloaded .vjava scripts cleanly");
@@ -1434,6 +1478,17 @@ public final class GameRuntimeCoordinator implements GameHost {
                 toastOverlay.pushToast("Reload Error", ex.getMessage());
             }
         }
+    }
+
+    // Die Screens halten die Sitzung, mit der sie gebaut wurden: nach dem Neuladen neu bauen, offene wieder zeigen.
+    private void rebuildScreens() {
+        java.util.List<String> open = screenManager.getVisibleScreensSorted().stream().map(Screen::getName).toList();
+        screenManager.resetFocusForReload();
+        buildAndRegisterScreens();
+        if (api.getConfig().isStudioMode()) {
+            attachStudioToolsIfPresent();
+        }
+        open.forEach(screenManager::showScreen);
     }
 
     @Override

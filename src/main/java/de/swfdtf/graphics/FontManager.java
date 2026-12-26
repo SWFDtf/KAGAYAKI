@@ -1,5 +1,6 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.core.ResourceProvider;
 import de.swfdtf.core.SystemGlyphSource;
 
 import java.io.IOException;
@@ -62,6 +63,7 @@ public final class FontManager implements AutoCloseable {
     private final List<String> fallbackFontChain = new ArrayList<>();
 
     private Path assetRoot;
+    private ResourceProvider resourceProvider;
     private String defaultFontPath;
     private String dyslexiaFontPath;
     private boolean systemFontFallbackEnabled;
@@ -90,6 +92,17 @@ public final class FontManager implements AutoCloseable {
     public FontManager(Path assetRoot, boolean systemFontFallbackEnabled) {
         this.assetRoot = assetRoot;
         this.systemFontFallbackEnabled = systemFontFallbackEnabled;
+    }
+
+    /**
+     * Bindet das Spielpaket an: Fehlt eine Schrift als lose Datei, wird sie von dort gelesen.
+     *
+     * @param resourceProvider Paketinhalt ({@code .vpak} oder JAR), {@code null} ohne Paket
+     * @return {@code this} for fluent chaining
+     */
+    public FontManager setResourceProvider(ResourceProvider resourceProvider) {
+        this.resourceProvider = resourceProvider;
+        return this;
     }
 
     /**
@@ -582,6 +595,21 @@ public final class FontManager implements AutoCloseable {
                 if (bytes != null) {
                     registeredFontBytes.put(fontKey, bytes);
                     return bytes;
+                }
+            }
+        }
+
+        if (resourceProvider != null) {
+            for (String candidate : List.of(fontKey, "assets/" + fontKey, "assets/fonts/" + fontKey,
+                    "fonts/" + fontKey)) {
+                if (resourceProvider.contains(candidate)) {
+                    try {
+                        byte[] bytes = resourceProvider.readBytes(candidate);
+                        registeredFontBytes.put(fontKey, bytes);
+                        return bytes;
+                    } catch (IOException ignored) {
+                        // Fall through to classpath and fallback.
+                    }
                 }
             }
         }

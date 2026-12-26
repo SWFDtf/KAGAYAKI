@@ -5,6 +5,7 @@ import de.swfdtf.core.KeybindingRemapper;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Die 3D-Verdrahtung aus {@code GameRuntimeCoordinator} fuer den iOS-Host: Begeh-Eingaben, Verteilung der Finger,
@@ -14,6 +15,7 @@ import de.swfdtf.parser.ScriptSession;
 public final class UiStage {
 
     private final Stage3DControls controls = new Stage3DControls();
+    private final GameDrawing drawing;
     private final ScriptSession session;
     private final ScreenManager screens;
     private final AdvDialogueScreen adv;
@@ -42,6 +44,49 @@ public final class UiStage {
         this.width = width;
         this.height = height;
         glyphs = new ActionGlyphResolver(GamepadHintScreen.padActions()).setKeybindings(keys);
+        drawing = new GameDrawing(screens, keys);
+        input.setViewport(0, 0, width, height);
+    }
+
+    /**
+     * Laesst die {@code @Draw}-Methoden ein Bild zeichnen, wie {@code GameRuntimeCoordinator} im Spiel-Takt.
+     *
+     * @param playing ob gespielt wird (nicht Hauptmenue, nicht zu Ende)
+     */
+    public void draw(boolean playing) {
+        if (!session.getRuntime().hasGameCode()) {
+            return;
+        }
+        drawing.update(session.getRuntime(), input, playing, width, height);
+        screens.consume(drawing.consumedKeys(), drawing.consumedActions());
+    }
+
+    /**
+     * Aufgesetzter Finger der Oberflaeche, in der Reihenfolge des Desktops: erst die Zeichner, dann die Screens,
+     * zuletzt {@code @OnClick} auf einem Sprite.
+     *
+     * @param x       logische Koordinate
+     * @param y       logische Koordinate
+     * @param playing ob gespielt wird
+     * @return ob jemand den Finger genommen hat
+     */
+    public boolean press(float x, float y, boolean playing) {
+        ScriptRuntime runtime = session.getRuntime();
+        // Ohne eigene Klassen bleibt alles wie bisher.
+        if (!runtime.hasGameCode()) {
+            return screens.dispatchMouseDown(x, y, 0);
+        }
+        input.onCursorPos(x, y);
+        input.onMouseButton(0, GLFW.GLFW_PRESS, 0);
+        draw(playing);
+        boolean handled = screens.dispatchMouseDown(x, y, 0);
+        input.onMouseButton(0, GLFW.GLFW_RELEASE, 0);
+        // Die Flanken verfallen hier: ohne Fenster beendet sonst niemand das Eingabebild.
+        input.endFrame();
+        if (!handled && playing && !screens.isModalActive() && !runtime.getStage3d().active()) {
+            handled = runtime.clickSprite(x, y, width, height);
+        }
+        return handled;
     }
 
     /**

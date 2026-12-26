@@ -29,7 +29,7 @@ SourceFile =
   Item*
 
 Item =
-  ModuleDecl | ImportDecl | FromImportDecl | ExportDecl | FnDecl | RecordDecl | EnumDecl
+  ModuleDecl | ImportDecl | JavaImportDecl | FromImportDecl | ExportDecl | FnDecl | RecordDecl | EnumDecl
 | LetStmt | AssignStmt | DefineDecl | LabelDecl | MenuStmt | IfStmt | WhileStmt
 | JumpStmt | CallStmt | ReturnStmt | SayStmt | JavaBlockStmt | MatchArm | EnumVariant
 | CommandStmt
@@ -62,6 +62,12 @@ ImportItem =
 
 ExportDecl =
   'export' Name (',' Name)*
+
+// ---- Eigene .java-Klassen (am Dateianfang) ----
+
+// '@Java import {Kampf, inventar.Rucksack}'; das 'ident' nach '@' ist immer 'Java'.
+JavaImportDecl =
+  '@' 'ident' 'import' '{' (Path (',' Path)*)? '}'
 
 // ---- Kernsprache: Deklarationen ----
 

@@ -113,6 +113,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `VirtualTreeView` / `TreeNode` | `final class` | Virtualisierter Baum mit Scroll-Anker (#1862). |
 | `SnapCarouselWidget` | `final class` | Einrastendes, virtualisiertes Karussell (#1863). |
 | `ReorderableVirtualList` | `final class` | Umsortieren per Maus/Gamepad, schreibt in den `StateStore` (#1864). |
+| `GameDrawWidget` | `final class` | Paketintern: Fläche für `@Draw` (`draw "name"` im Screen, unbenannte über dem Spiel); spielt die `GameDrawList` ab und nimmt die Klicks des Zeichners. |
+| `GameDrawing` | `final class` | Paketintern: lässt die Zeichner im Spiel-Takt vor Kurzbefehlen und Oberfläche laufen; genommene Tasten schalten den Dialog nicht weiter. |
 | `GamepadNavigationCapture` | `interface` | Fokussiertes Widget verbraucht Gamepad-Navigation (#1864). |
 | `ColorVisionSupport` | `final class` (paketintern) | Schaltet die Daltonisierungs-Korrektur zur Laufzeit (#1834). |
 | `TextWidget` | `class` | Rich-Text-UI-Widget (`extends UiNode`) auf Basis von `TextTagParser` und `StyledTextLayout` mit Wortumbruch, Drop-Shadow und optionalem `TypewriterController`. |

@@ -23,11 +23,11 @@ import java.util.stream.Stream;
 /**
  * Doku-Sandbox-Runner für eingebettete vJava-Beispiele ({@code #3239}).
  *
- * <p>Jeder {@code vjava}-Block aus {@code docs/*.md} wird mit {@link VJavaParser} übersetzt. Fragmente (mit
- * {@code <!-- verify: skip -->} markiert) werden wie im Referenzgenerator in ein {@code label}-Gerüst gelegt, falls
- * der Block ohne Gerüst nicht übersetzbar ist. Die Ausgabe ist der SHA-256 der kanonischen Darstellung von
- * {@link de.swfdtf.parser.VJavaAst.ScriptFileAst}; sie ist deterministisch, weil der Parser keine Zufallswerte und
- * keine Zeitstempel verwendet.</p>
+ * <p>Jeder {@code vjava}-Block aus den Markdown-Dateien unter {@code docs} wird mit {@link VJavaParser} übersetzt.
+ * Fragmente (mit {@code <!-- verify: skip -->} markiert) werden wie im Referenzgenerator in ein
+ * {@code label}-Gerüst gelegt, falls der Block ohne Gerüst nicht übersetzbar ist. Die Ausgabe ist der SHA-256 der
+ * kanonischen Darstellung von {@link de.swfdtf.parser.VJavaAst.ScriptFileAst}; sie ist deterministisch, weil der
+ * Parser keine Zufallswerte und keine Zeitstempel verwendet.</p>
  *
  * <p>Der lokale Worker {@link #startWorker()} hört nur auf die Loopback-Adresse und nimmt Snippets als
  * {@code POST /run} entgegen. Er ist keine Netzwerkdienst-Schnittstelle: Eingaben sind nicht vertrauenswürdig, es gibt
@@ -63,7 +63,7 @@ public final class DocSandboxRunner {
     }
 
     /**
-     * Führt alle {@code vjava}-Blöcke der Markdown-Dateien in {@code docsDir} aus (nicht rekursiv).
+     * Führt alle {@code vjava}-Blöcke der Markdown-Dateien in {@code docsDir} und ihren Unterordnern aus.
      *
      * @param docsDir Dokumentationsordner
      * @return Ergebnisse in Dateireihenfolge und Blockreihenfolge
@@ -78,7 +78,7 @@ public final class DocSandboxRunner {
     }
 
     /**
-     * Sammelt alle {@code vjava}-Blöcke der Markdown-Dateien in {@code docsDir} (nicht rekursiv). Die Einrückung des
+     * Sammelt alle {@code vjava}-Blöcke der Markdown-Dateien in {@code docsDir} mit Unterordnern. Die Einrückung des
      * Zauns wird je Zeile abgezogen, wie es CommonMark vorsieht; so stehen Blöcke in Listen korrekt am Zeilenanfang.
      *
      * @param docsDir Dokumentationsordner
@@ -88,7 +88,7 @@ public final class DocSandboxRunner {
     public static List<Block> vjavaBlocks(Path docsDir) throws IOException {
         List<Block> blocks = new ArrayList<>();
         List<Path> markdownFiles;
-        try (Stream<Path> files = Files.list(docsDir)) {
+        try (Stream<Path> files = Files.walk(docsDir)) {
             markdownFiles = files.filter(p -> p.toString().endsWith(".md")).sorted().toList();
         }
         for (Path markdown : markdownFiles) {

@@ -55,6 +55,7 @@ import de.swfdtf.ui.UiExport;
 import de.swfdtf.ui.UiStage;
 import de.swfdtf.ui.UiThemeTokenSheet;
 
+import io.github.swfdtf.androidprobe.ScriptDriver;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -122,6 +123,7 @@ final class UiHost {
         api.getInput().setLogicalSize(width, height);
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
+        ScriptDriver.installOwnClasses(session.getRuntime());
         buildScreens();
     }
 
@@ -316,8 +318,13 @@ final class UiHost {
         }
         lastStatus = status;
         syncScreens();
+        stage.draw(playing());
         screens.update(dt, null);
         stage.read(dt, menuOpen());
+    }
+
+    private boolean playing() {
+        return !mainMenu.isVisible() && session.getRuntime().getStatus() != ScriptRuntime.Status.ENDED;
     }
 
     private boolean menuOpen() {
@@ -392,7 +399,7 @@ final class UiHost {
     /** Beruehrung in logischen Koordinaten; {@code phase} 0 = ab, 1 = bewegt, 2 = auf, 3 = abgebrochen. */
     void pointer(int phase, float x, float y) {
         if (phase == 0) {
-            downHandled = screens.dispatchMouseDown(x, y, 0);
+            downHandled = stage.press(x, y, playing());
         } else if (phase == 2) {
             // Ein Tipp, den weder Druecken noch Loslassen nimmt, schaltet wie ein Klick auf die Buehne weiter.
             // Der Dialogkasten schaltet selbst schon beim Druecken.

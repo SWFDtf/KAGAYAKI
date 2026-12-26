@@ -105,6 +105,12 @@
         <stubIndex
             implementation="de.swfdtf.vjava.plugin.stubs.VJavaDeclarationIndex"/>
 
+        <!-- Eigene Java-Klassen: @VJava-Methoden vervollstaendigen und anspringen -->
+        <completion.contributor language="vjava"
+            implementationClass="de.swfdtf.vjava.plugin.game.VJavaGameCompletionContributor"/>
+        <gotoDeclarationHandler
+            implementation="de.swfdtf.vjava.plugin.game.VJavaGameGotoDeclarationHandler"/>
+
         <!-- #5281: references and Find Usages -->
         <psi.referenceContributor
             language="vjava"

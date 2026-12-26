@@ -1,0 +1,1424 @@
+# `de.swfdtf.ui`: UiPolishAndServices.UiSkinRegistry bis ZenMode.TypewriterView
+
+<!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
+
+[Alle Pakete](index.md)
+
+## `UiPolishAndServices.UiSkinRegistry`
+
+```text
+static final class UiPolishAndServices.UiSkinRegistry
+```
+
+Registers project-level `NineSliceDrawable` UI skins with seamless fallback to the default Dark-Slate vector style (`#0377`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSkinRegistry()` | Creates an empty UI skin registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerSkin(String slotKey, NineSliceDrawable drawable)` | Registers a custom nine-slice skin under a widget slot key (e.g. `"dialogue_box"`). | `slotKey`: UI slot key<br>`drawable`: custom nine-slice border skin | – | – |
+| `NineSliceDrawable resolveSkinOrFallback(String slotKey)` | Resolves a registered custom skin or returns `null` to trigger clean Dark-Slate fallback. | `slotKey`: UI slot key | registered `NineSliceDrawable`, or `null` for vector fallback | – |
+
+## `UiPolishAndServices.UiSoundCueRouter`
+
+```text
+static final class UiPolishAndServices.UiSoundCueRouter
+```
+
+Routes UI sound cues while strictly honoring SFX mute (`volume <= 0`) (`#0381`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSoundCueRouter()` | Creates a new UI sound cue router. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSfxVolume(float sfxVolume)` | Updates active SFX volume multiplier `[0, 1]`. | `sfxVolume`: normalized SFX gain | – | – |
+| `float getSfxVolume()` | Returns configured SFX volume. | – | SFX gain in `[0, 1]` | – |
+| `boolean trigger(UiPolishAndServices.UiCue cue)` | Emits a UI sound cue if SFX gain is above zero. | `cue`: UI sound cue | `true` if the cue was emitted (not muted) | – |
+| `List<UiPolishAndServices.UiCue> getEmittedCues()` | Returns unmodifiable list of recorded non-muted cues. | – | emitted UI cues | – |
+
+## `UiPolishAndServices.UiWidgetTreeDumper`
+
+```text
+static final class UiPolishAndServices.UiWidgetTreeDumper
+```
+
+Debug inspector utility (`Shift+U`, `#0414`) formatting a readable widget tree dump with computed `Rect2f` layout bounds across all visible screens.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String dump(ScreenManager manager)` | Dumps all visible screens and nested `UiNode` bounds registered in `manager`. | `manager`: screen manager to inspect | structured multi-line hierarchy report | – |
+
+## `UiPolishAndServices.WasdArenaHudGuide`
+
+```text
+static final class UiPolishAndServices.WasdArenaHudGuide
+```
+
+Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BANNER_TEXT` | `String` | `"[WASD] Bewegen · [Leertaste] Springen · [Esc] Menü"` | Canonical German/localized control banner text. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WasdArenaHudGuide()` | Creates a new hidden WASD arena HUD guide. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
+| `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
+
+## `UiRange`
+
+```text
+@interface UiRange
+```
+
+Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double min()` | Untergrenze. | – | Minimum | – |
+| `double max()` | Obergrenze. | – | Maximum | – |
+
+## `UiResponsive`
+
+```text
+final class UiResponsive
+```
+
+Responsive `@media`- und `@container`-Layout-Queries (`#1846`): schalten Flex-/Grid-Richtung, Schriftgrößen, Sichtbarkeit und Maße von Widgets anhand von Viewport-Aspect oder Breite des Elterncontainers um. In `.vjava` stehen die Regeln als Block innerhalb eines Widgets: flexbox direction=row: &#64;media (orientation: portrait): direction column &#64;container (max-width: 700): font\_size 18 Bedingungen sind `(feature: wert)`-Gruppen, mit `and` verknüpft. Features: `orientation` (`portrait`, `landscape`, `square`), `aspect`/`min-aspect`/`max-aspect` (Breite durch Höhe, geschrieben `9:16`, `9/16` oder als Dezimalzahl) sowie `min-width`, `max-width`, `min-height`, `max-height` in logischen Pixeln. `@media` wertet den Viewport aus, `@container` die Inhaltsfläche des Elternknotens. Überschreibbare Eigenschaften: `direction`, `wrap`, `gap` (Flexbox), `cols` (GridBox), `spacing` (VBox/HBox), `font_size` (Text, Button), `visible`, `alpha`, `width`, `height` (Pixel oder `%` des Elternknotens) sowie `xalign`/`yalign` (Kinder von `Fixed` mit Ausrichtung). Greift keine Regel mehr, kehrt der Knoten zu seinen ursprünglichen Werten zurück.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_PASSES` | `int` | `4` | Maximale Anzahl Layout-Durchläufe, bis die Regeln stabil sind. |
+| `PROPERTIES` | `Set<String>` | – | Eigenschaften, die Regeln überschreiben dürfen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String encodeKey(UiResponsive.Kind kind, String condition, String property)` | Kodiert eine Regel-Eigenschaft als Schlüssel der `ScreenItem`-Eigenschaften, z. B. `@media (orientation: portrait)\|direction`. | `kind`: Art<br>`condition`: Bedingung<br>`property`: Eigenschaft | Schlüssel | – |
+| `static boolean isRuleKey(String key)` | Liefert, ob der Schlüssel eine Regel kodiert. | `key`: Eigenschaftsschlüssel | `true` bei `@media`/`@container` | – |
+| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Regel-Schlüssel aus einer Eigenschaftszuordnung. | `properties`: Widget-Eigenschaften | Zuordnung ohne Regeln | – |
+| `static List<UiResponsive.Rule> rulesOf(Map<String, String> properties)` | Dekodiert die Regeln aus Widget-Eigenschaften. | `properties`: Widget-Eigenschaften | Regeln in Reihenfolge der Bedingungen | `IllegalArgumentException`: bei ungültiger Bedingung oder Eigenschaft |
+| `static List<String> check(Map<String, String> properties)` | Prüft die Regeln eines Widgets ohne Aufbau (für den Linter). | `properties`: Widget-Eigenschaften | Fehlermeldungen; leer, wenn alles gültig ist | – |
+| `static boolean apply(UiNode root, float viewportWidth, float viewportHeight)` | Wertet die Regeln aller Knoten unterhalb von `root` aus und schreibt geänderte Eigenschaften. | `root`: Wurzel<br>`viewportWidth`: Viewport-Breite<br>`viewportHeight`: Viewport-Höhe | `true`, wenn sich mindestens eine Eigenschaft geändert hat (neues Layout nötig) | – |
+
+## `UiResponsive.Kind`
+
+```text
+static final enum UiResponsive.Kind
+```
+
+Art der Abfrage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MEDIA` | Viewport-Abfrage. |
+| `CONTAINER` | Abfrage der Elterncontainer-Fläche. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Kind[] values()` | – | – | – | – |
+| `static UiResponsive.Kind valueOf(String name)` | – | `name` | – | – |
+| `String keyword()` | Liefert das `.vjava`-Schlüsselwort. | – | `@media` oder `@container` | – |
+
+## `UiResponsive.Rule`
+
+```text
+static final record UiResponsive.Rule
+```
+
+Eine Abfrage samt Überschreibungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `UiResponsive.Kind` | `Kind#MEDIA` oder `Kind#CONTAINER` |
+| `condition` | `String` | Bedingung, z. B. `(orientation: portrait)` |
+| `properties` | `Map<String, String>` | Eigenschaft zu Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rule(UiResponsive.Kind kind, String condition, Map<String, String> properties)` | Prüft Bedingung und Eigenschaften und kopiert die Zuordnung. | `kind`<br>`condition`<br>`properties` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Rule media(String condition, Map<String, String> properties)` | Erzeugt eine `@media`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `static UiResponsive.Rule container(String condition, Map<String, String> properties)` | Erzeugt eine `@container`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `boolean matches(UiResponsive.Size size)` | Prüft die Bedingung. | `size`: Viewport bzw. Containerfläche, je nach `kind()` | `true`, wenn alle Gruppen zutreffen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UiResponsive.Kind kind()` | – | – | – | – |
+| `String condition()` | – | – | – | – |
+| `Map<String, String> properties()` | – | – | – | – |
+
+## `UiResponsive.Size`
+
+```text
+static final record UiResponsive.Size
+```
+
+Messgrößen, gegen die eine Bedingung geprüft wird.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `float` | Breite in logischen Pixeln |
+| `height` | `float` | Höhe in logischen Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Size(float width, float height)` | – | `width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+
+## `UiSignalBindings`
+
+```text
+final class UiSignalBindings
+```
+
+Bindet `SignalNode`s aus `de.swfdtf.state` an `UiNode`-Eigenschaften (`#1824`). Die numerischen Bindungen (`alpha`, `visible`, `enabled`, Bar-Wert, bevorzugte Größe) sind im Steady-State allokationsfrei; Textbindungen erzeugen naturgemäß Strings, sofern der Signalwert kein String ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SignalBinding bindAlpha(UiNode node, SignalNode signal)` | Bindet `UiNode#setAlpha(float)`. | `node`: Knoten<br>`signal`: Signal (Wert 0..1) | Binding | – |
+| `static SignalBinding bindVisible(UiNode node, SignalNode signal)` | Bindet `UiNode#setVisible(boolean)` (sichtbar bei Wert ≠ 0). | `node`: Knoten<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindEnabled(UiNode node, SignalNode signal)` | Bindet `UiNode#setEnabled(boolean)` (aktiv bei Wert ≠ 0). | `node`: Knoten<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindPreferredWidth(UiNode node, SignalNode signal)` | Bindet `UiNode#setPreferredWidth(float)`. | `node`: Knoten<br>`signal`: Signal (Pixel) | Binding | – |
+| `static SignalBinding bindBarValue(Bar bar, SignalNode signal)` | Bindet `Bar#setValue(float)`. | `bar`: Balken<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindText(TextWidget text, SignalNode signal)` | Bindet `TextWidget#setText(String)` an den Objektwert (Rückfall: numerischer Wert). | `text`: Text-Widget<br>`signal`: Signal | Binding | – |
+
+## `UiStateStyles`
+
+```text
+final class UiStateStyles
+```
+
+Pseudo-Klassen-Styles eines Widgets (`#1861`). In `.vjava`: textbutton "Start": :hover: background "#202840" :focus-visible: border\_color "#58a6ff" border\_thickness 2 Treffen mehrere Zustände zu, gewinnt der später in `Pseudo` genannte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BACKGROUND` | `String` | `"background"` | Hintergrundfarbe. |
+| `BORDER_COLOR` | `String` | `"border_color"` | Rahmenfarbe. |
+| `BORDER_THICKNESS` | `String` | `"border_thickness"` | Rahmenstärke in Pixeln. |
+| `COLOR` | `String` | `"color"` | Textfarbe (Buttons). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiStateStyles of(Map<String, String> properties)` | Liest die Zustandsblöcke aus Widget-Eigenschaften (Schlüssel `:zustand\|eigenschaft`). | `properties`: Widget-Eigenschaften | Styles oder `null`, wenn keine vorhanden sind | `IllegalArgumentException`: bei unbekanntem Zustand oder unbekannter Eigenschaft |
+| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Zustands-Schlüssel. | `properties`: Widget-Eigenschaften | Zuordnung ohne Zustandsblöcke | – |
+| `String resolve(UiNode node, String property, String base)` | Liefert den wirksamen Wert. | `node`: Knoten<br>`property`: Eigenschaft<br>`base`: Grundwert | Wert des höchstpriorisierten aktiven Zustands oder `base` | – |
+
+## `UiStateStyles.Pseudo`
+
+```text
+static final enum UiStateStyles.Pseudo
+```
+
+Unterstützte Pseudo-Klassen in aufsteigender Priorität.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOVER` | Zeiger über dem Widget. |
+| `FOCUS` | Widget hat den Fokus. |
+| `FOCUS_VISIBLE` | Fokus per Tastatur oder Gamepad. |
+| `CHECKED` | Checkbox oder Schalter ist an. |
+| `INVALID` | Als ungültig markiert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiStateStyles.Pseudo[] values()` | – | – | – | – |
+| `static UiStateStyles.Pseudo valueOf(String name)` | – | `name` | – | – |
+| `boolean matches(UiNode node)` | Prüft, ob der Zustand auf den Knoten zutrifft. | `node`: Knoten | `true`, wenn aktiv | – |
+
+## `UiStyleHotPatchBridge`
+
+```text
+final class UiStyleHotPatchBridge implements AutoCloseable
+```
+
+Lokale Socket-Brücke, die Tokens, Abstände und Flex-Eigenschaften in das laufende Vorschau-Spiel patcht (`#1937`). Nur Loopback, mit Einmal-Schlüssel. Empfang im Hintergrund, Anwenden auf dem Render-Thread, ohne Neubau der Szene.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiStyleHotPatchBridge(Runnable wake)` | Startet die Spielseite auf einem freien Port. | `wake`: wird bei jedem Empfang aufgerufen, z. B. `GLFW::glfwPostEmptyEvent` | `IOException`: wenn kein Socket geöffnet werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int port()` | Port. | – | Loopback-Port | – |
+| `String key()` | Schlüssel, den das Studio vorlegen muss. | – | Hex-Text | – |
+| `int applyPending(UiNode root, UiThemeTokenSheet themes)` | Wendet alle empfangenen Patches an (Render-Thread) und layoutet neu. | `root`: laufender Widget-Baum<br>`themes`: Token-Sheet des Baums | Anzahl angewandter Patches | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `UiStyleHotPatchBridge.Client`
+
+```text
+static final class UiStyleHotPatchBridge.Client implements AutoCloseable
+```
+
+Studio-Seite: hält eine Verbindung offen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Client(int port, String key)` | Verbindet mit dem Spiel. | `port`: Port<br>`key`: Schlüssel | `IOException`: bei Verbindungsfehlern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void send(String nodeId, String property, String value)` | Sendet eine Änderung. | `nodeId`: Knoten-ID oder leer<br>`property`: Eigenschaft oder Token<br>`value`: Wert (ohne Zeilenumbruch und Tab) | – | `IOException`: bei Verbindungsfehlern |
+| `void close()` | – | – | – | `IOException` |
+
+## `UiStyleHotPatchBridge.Patch`
+
+```text
+static final record UiStyleHotPatchBridge.Patch
+```
+
+Ein Patch.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nodeId` | `String` | Knoten-ID, leer für Theme-Tokens |
+| `property` | `String` | Token (`--name`) oder Eigenschaft |
+| `value` | `String` | Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Patch(String nodeId, String property, String value)` | – | `nodeId`<br>`property`<br>`value` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String nodeId()` | – | – | – | – |
+| `String property()` | – | – | – | – |
+| `String value()` | – | – | – | – |
+
+## `UiThemeTokenSheet`
+
+```text
+final class UiThemeTokenSheet
+```
+
+Design-Token- und Theme-System mit kaskadierenden Variablen und Live-Wechsel (`#1842`). Themes entstehen in `.vjava` per `theme <name> [extends <parent>]:` oder per `defineTheme`. Widgets binden Eigenschaften mit `var(--token)` bzw. `var(--token, ersatz)`; eine Eigenschaft `--token` an einem Container überschreibt den Wert für dessen Teilbaum. Kaskade: lokale Überschreibung, aktives Theme, dessen Eltern-Themes, Ersatzwert. `activate` schreibt alle gebundenen Styles sofort in die bestehenden Widgets (kein AST-Neubau), sodass bereits der nächste Frame sie zeigt. Nicht auflösbare Token lassen die Eigenschaft unverändert. Nur aus dem UI-Thread verwenden. Live themebar: `background`, `border_color`, `color` (Text, Balken), `corner_radius`, `border_thickness`, `alpha`, `padding`, `xpadding`, `ypadding`, `spacing` (VBox, HBox, GridBox), `size` (Text, Button), `width`/`xsize`, `height`/`ysize`. `var()` an anderen Eigenschaften wird nicht gebunden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiThemeTokenSheet()` | Erzeugt ein leeres Token-Sheet. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void defineTheme(String name, String parent, Map<String, String> tokens)` | Definiert oder ersetzt ein Theme. Das erste definierte Theme wird aktiv. | `name`: Name<br>`parent`: Eltern-Theme oder `null`<br>`tokens`: Token (`--name`) zu Wert | – | – |
+| `void load(Map<String, String> config)` | Lädt die aus `theme`-Blöcken erzeugten Einträge `theme.<name>.<--token\|extends>`. Aktiv wird `config: theme = "..."`, sonst `default`, sonst der alphabetisch erste Name. | `config`: zusammengeführte Projekt-Konfiguration | – | – |
+| `void setToken(String token, String value)` | Ändert ein Token des aktiven Themes (Live-Patch, `#1937`) und aktualisiert die Widget-Bäume. | `token`: Token (`--name`)<br>`value`: Wert | – | – |
+| `boolean activate(String name)` | Wechselt das aktive Theme und aktualisiert alle angemeldeten Widget-Bäume. | `name`: Theme-Name | `false`, wenn das Theme unbekannt ist | – |
+| `String getActiveTheme()` | Liefert das aktive Theme. | – | Name oder `null` | – |
+| `void attach(UiNode root)` | Meldet einen Widget-Baum an (schwach referenziert) und wendet das aktive Theme an. Später hinzugefügte Kinder werden beim nächsten Wechsel bzw. `refresh()` erfasst. | `root`: Wurzel | – | – |
+| `void refresh()` | Wendet das aktive Theme erneut auf alle angemeldeten Bäume an. | – | – | – |
+| `String resolve(String expression)` | Löst einen Ausdruck mit `var(...)`-Verweisen gegen das aktive Theme auf. | `expression`: Ausdruck | Wert oder `null` bei unbekanntem Token oder Zyklus | – |
+
+## `UiTranslations`
+
+```text
+final class UiTranslations
+```
+
+Built-in five-language (`deutsch`, `english`, `french`, `spanish`, `japanese`) UI localization catalog for KAGAYAKI system screens, with project-level `LocalizationManager` overrides and safe fallback to English for unknown locales.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String resolve(LocalizationManager localizationManager, String key, String fallback)` | Resolves a localized UI string via project `LocalizationManager` overrides first, then the built-in 5-language catalog, and finally English / `fallback`. | `localizationManager`: active localization manager (nullable)<br>`key`: canonical UI translation key (e.g. `"ui.start"`)<br>`fallback`: non-blank default fallback string | non-blank localized label string | – |
+
+## `VBar`
+
+```text
+class VBar extends UiNode
+```
+
+Vertical bottom-to-top progress/gauge bar widget styled with the Dark-Slate `ThemePalette`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_WIDTH` | `float` | `24.0` | Default preferred width in logical pixels. |
+| `DEFAULT_HEIGHT` | `float` | `200.0` | Default preferred height in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VBar(float value, float max)` | Creates a vertical `VBar` with initial `value` and upper bound `max`. | `value`: initial value<br>`max`: maximum value (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VBar setValue(float value)` | Sets the current bar value, clamped to `[0, max]`. | `value`: new value | `this` | – |
+| `float getValue()` | Returns current bar value. | – | current bar value | – |
+| `VBar setRange(float max)` | Updates the upper bound `max` and re-clamps the current value. | `max`: maximum value (`> 0`) | `this` | – |
+| `float getMax()` | Returns maximum range value. | – | maximum range value | – |
+| `float getNormalizedValue()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
+| `VBar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
+| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
+| `VBar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
+| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `VBox`
+
+```text
+class VBox extends UiNode
+```
+
+Vertical stacking layout container measuring children and assigning sequential vertical bounds.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VBox()` | Creates an empty `VBox`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VBox setSpacing(float spacing)` | Sets vertical spacing in logical pixels between consecutive visible children. | `spacing`: spacing in pixels (`>= 0`) | `this` | – |
+| `float getSpacing()` | Returns vertical spacing between children. | – | vertical spacing between children | – |
+| `VBox setFillWidth(boolean fillWidth)` | Configures whether children are stretched horizontally to fill the container's content width. | `fillWidth`: `true` to stretch children to content width | `this` | – |
+| `boolean isFillWidth()` | Returns `true` if children stretch to content width. | – | `true` if children stretch to content width | – |
+| `VBox setAlignCenterX(boolean alignCenterX)` | Configures whether non-stretched children are horizontally centered within the content box. | `alignCenterX`: `true` to center children horizontally | `this` | – |
+| `boolean isAlignCenterX()` | Returns `true` if children are horizontally centered. | – | `true` if children are horizontally centered | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `VectorIcon`
+
+```text
+final enum VectorIcon
+```
+
+Strich-Icons als Vektorpfade auf einem 24er-Raster (`#1357`). Gerastert wird mit analytischer Kantenglättung aus dem Abstandsfeld direkt in der Zielauflösung, nie durch Hochskalieren einer Bitmap.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOME` | Startseite. |
+| `NEW` | Neu. |
+| `SAVE` | Speichern. |
+| `LINT` | Prüfen. |
+| `PLAY` | Abspielen. |
+| `PAUSE` | Pause. |
+| `RELOAD` | Neu laden. |
+| `ARROW` | Mauszeiger (Cursor-Theme). |
+| `HAND` | Zeigehand (Cursor-Theme). |
+| `IBEAM` | Texteinfügemarke (Cursor-Theme). |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `GRID` | `double` | `24.0` | Kantenlänge des Rasters. |
+| `STROKE` | `double` | `2.0` | Strichbreite in Rastereinheiten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VectorIcon[] values()` | – | – | – | – |
+| `static VectorIcon valueOf(String name)` | – | `name` | – | – |
+| `List<double[]> polylines()` | Liefert die geglätteten Teilpfade als Streckenzüge `x0,y0,x1,y1,...` im 24er-Raster. | – | Streckenzüge | – |
+| `static double distance(List<double[]> lines, double x, double y)` | Abstand eines Rasterpunkts zur Strichmitte. | `lines`: Ergebnis von `polylines()`<br>`x`: x<br>`y`: y | Abstand in Rastereinheiten | – |
+| `byte[] rasterize(int pixels, int rgb)` | Rastert das Icon. | `pixels`: Kantenlänge in Gerätepixeln<br>`rgb`: Farbe `0xRRGGBB` | RGBA mit geradem Alpha, zeilenweise von oben | – |
+
+## `Viewport`
+
+```text
+class Viewport extends UiNode
+```
+
+Scrollable clipping container supporting vertical mouse-wheel scrolling and interactive scrollbar dragging.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SCROLL_STEP` | `float` | `48.0` | Default scroll wheel step in logical pixels per wheel notch. |
+| `SCROLLBAR_WIDTH` | `float` | `8.0` | Scrollbar track width in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Viewport()` | Creates an empty `Viewport`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Viewport setScrollY(float scrollY)` | Sets the vertical scroll offset, clamped to `[0, getMaxScrollY()]`. | `scrollY`: desired scroll offset in logical pixels | `this` | – |
+| `Viewport setScrollX(float scrollX)` | Sets the horizontal scroll offset, clamped to `[0, getMaxScrollX()]`. | `scrollX`: desired horizontal scroll offset in logical pixels | `this` | – |
+| `float getScrollY()` | Returns current vertical scroll offset in logical pixels. | – | current vertical scroll offset in logical pixels | – |
+| `float getScrollX()` | Returns current horizontal scroll offset in logical pixels. | – | current horizontal scroll offset in logical pixels | – |
+| `float getMaxScrollY()` | Returns maximum scrollable vertical offset (`max(0, contentHeight - innerHeight)`). | – | maximum scrollable vertical offset (`max(0, contentHeight - innerHeight)`) | – |
+| `float getMaxScrollX()` | Returns maximum scrollable horizontal offset (`max(0, contentWidth - innerWidth)`). | – | maximum scrollable horizontal offset | – |
+| `float getContentHeight()` | Returns total measured vertical height of child content. | – | total measured vertical height of child content | – |
+| `float getContentWidth()` | Returns maximum measured horizontal width of child content. | – | measured horizontal content width | – |
+| `Viewport setScrollbarVisible(boolean scrollbarVisible)` | Sets whether the vertical scrollbar track and thumb are drawn when content overflows. | `scrollbarVisible`: `true` to show the scrollbar | `this` | – |
+| `boolean isScrollbarVisible()` | Returns `true` if the scrollbar is visible. | – | `true` if the scrollbar is visible | – |
+| `Viewport setScrollStep(float scrollStep)` | Configures the scroll step per mouse wheel notch. | `scrollStep`: scroll step in logical pixels (`> 0`) | `this` | – |
+| `float getScrollStep()` | Returns scroll step per mouse wheel notch. | – | scroll step per mouse wheel notch | – |
+| `boolean isDraggingScrollbar()` | Returns `true` while the user is dragging the scrollbar thumb. | – | `true` while the user is dragging the scrollbar thumb | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `VirtualScrollView`
+
+```text
+class VirtualScrollView extends UiNode
+```
+
+Virtualisierte Scroll-Liste bzw. Datentabelle für 100.000+ Zeilen unterschiedlicher Höhe (`#1825`). Zeilenhöhen liegen in einem `FenwickTree`; die erste sichtbare Zeile wird per Binary Lifting in `O(log n)` aus dem Scroll-Offset bestimmt, die Zeilen-Oberkante per Präfixsumme. Nur die Zeilen im sichtbaren Fenster werden gebunden, gelayoutet, gerendert und hit-getestet. Die Zeilen-Widgets stammen aus einem festen Pool, der nur wächst, bis er das größte sichtbare Fenster abdeckt; ein Fenstercache (Slot → Zeile) sorgt dafür, dass beim Scrollen nur neu sichtbar gewordene Zeilen über `RowAdapter#bindRow(UiNode, int)` neu gebunden werden. Höhenänderungen einzelner Zeilen kosten `O(log n)` (`setRowHeight(int, float)`). Für Tabellen liefert der Adapter z. B. eine `HBox` mit Zellen-Widgets je Zeile.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VirtualScrollView(VirtualScrollView.RowAdapter adapter)` | Erzeugt die Liste und liest alle Zeilenhöhen einmalig (`O(n)`). | `adapter`: Datenquelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void notifyDataChanged()` | Liest nach einer Datenänderung alle Zeilenhöhen neu ein und verwirft den Fenstercache. | – | – | – |
+| `void setRowHeight(int row, float height)` | Ändert die Höhe einer Zeile in `O(log n)`. | `row`: Zeile<br>`height`: neue Höhe | – | – |
+| `double getContentHeight()` | Liefert die Gesamthöhe aller Zeilen. | – | Inhaltshöhe | – |
+| `double rowTop(int row)` | Liefert die Oberkante einer Zeile im Inhalt. | `row`: Zeile | Offset | – |
+| `double getMaxScrollY()` | Liefert den maximalen Scroll-Offset. | – | maximaler Offset (≥ 0) | – |
+| `void setScrollY(double value)` | Setzt den Scroll-Offset (geklemmt). | `value`: Offset | – | – |
+| `void scrollBy(double delta)` | Verschiebt den Scroll-Offset. | `delta`: Verschiebung in Pixeln | – | – |
+| `void scrollToRow(int row)` | Scrollt, bis die Zeile oben sichtbar ist. | `row`: Zeile | – | – |
+| `double getScrollY()` | Liefert den Scroll-Offset. | – | Offset | – |
+| `void setScrollStep(float step)` | Setzt die Scroll-Schrittweite pro Mausrad-Raste. | `step`: Pixel pro Raste | – | – |
+| `int getFirstVisibleRow()` | Liefert die erste sichtbare Zeile des letzten Layouts. | – | Zeile oder `-1` | – |
+| `int getLastVisibleRow()` | Liefert die letzte sichtbare Zeile des letzten Layouts. | – | Zeile oder `-1` | – |
+| `int getPoolSize()` | Liefert die Größe des Widget-Pools. | – | Anzahl erzeugter Zeilen-Widgets | – |
+| `long getBindCount()` | Liefert die Anzahl der bisherigen `RowAdapter#bindRow`-Aufrufe. | – | Bind-Aufrufe | – |
+| `int getLastRowsVisited()` | Liefert, wie viele Zeilen das letzte Layout angefasst hat. | – | Zeilen im Fenster | – |
+| `UiNode widgetForRow(int row)` | Liefert das Widget, das gerade eine Zeile darstellt. | `row`: Zeile | Widget oder `null`, wenn die Zeile nicht im Fenster liegt | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `VirtualScrollView.RowAdapter`
+
+```text
+static interface VirtualScrollView.RowAdapter
+```
+
+Datenquelle und Widget-Fabrik.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int rowCount()` | Liefert die Zeilenanzahl. | – | Anzahl | – |
+| `float rowHeight(int row)` | Liefert die Höhe einer Zeile. | `row`: Zeile | Höhe in logischen Pixeln (≥ 0) | – |
+| `UiNode createRowWidget()` | Erzeugt ein neues, wiederverwendbares Zeilen-Widget. | – | Widget | – |
+| `void bindRow(UiNode widget, int row)` | Bindet ein (recyceltes) Widget an eine Zeile. | `widget`: Widget aus dem Pool<br>`row`: Zeile | – | – |
+
+## `VirtualTouchOverlay`
+
+```text
+class VirtualTouchOverlay extends UiNode
+```
+
+Virtuelles Analog-Stick- und Radial-Aktionsbutton-Overlay für Touchscreens (`#2437`). Stick: Im `StickMode#FLOATING`-Modus zentriert eine Berührung in der Stick-Zone (Standard: linke Hälfte des Overlays, also beide linken Quadranten) den Stick am Touch-Punkt; im `StickMode#FIXED`-Modus bleibt der Ursprung fest und nur Berührungen nahe dem Stick greifen ihn. Die Auslenkung wird auf den Stickradius normiert, innerhalb des Totzonen-Rings (`setDeadzone(float)`) liefert der Stick `(0, 0)`, außerhalb wird der Rest auf `[0, 1]` umskaliert. Die Achsen sind ein JOML-`Vector2f` in `[-1, 1]` mit Gamepad-Konvention (`+x` rechts, `+y` nach unten). Bei `setOriginTracking(boolean)` folgt der Ursprung dem Finger, sobald dieser den Radius verlässt. Aktionsbuttons: Auf einem Kreisbogen um `setButtonAnchor(float, float)` angeordnet, Berührung löst `setOnButton(BiConsumer)` aus. Mehrere Finger arbeiten unabhängig (Stick + Buttons). Eingaben kommen über `handle(TouchGestureRecognizer.TouchPoint)`; optional bildet `setMouseEmulation(boolean)` die linke Maustaste auf einen Pointer ab.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VirtualTouchOverlay()` | Erzeugt ein Overlay mit Floating-Stick (Radius 110, Totzone 15 %). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VirtualTouchOverlay setStickMode(VirtualTouchOverlay.StickMode mode)` | Wählt den Stick-Modus. | `mode`: Modus | `this` | – |
+| `VirtualTouchOverlay.StickMode getStickMode()` | Liefert den Stick-Modus. | – | Modus | – |
+| `VirtualTouchOverlay setStickRadius(float radius)` | Setzt den Stickradius. | `radius`: Radius in Layoutpixeln (`> 0`) | `this` | – |
+| `float getStickRadius()` | Liefert den Stickradius. | – | Radius | – |
+| `VirtualTouchOverlay setDeadzone(float fraction)` | Setzt die Totzone als Anteil des Radius. | `fraction`: Anteil in `[0, 1)` | `this` | – |
+| `float getDeadzone()` | Liefert die Totzone. | – | Anteil des Radius | – |
+| `VirtualTouchOverlay setOriginTracking(boolean enabled)` | Schaltet das Ursprungs-Tracking ein: Der Ursprung folgt dem Finger, sobald dieser den Radius verlässt. | `enabled`: `true` zum Mitführen des Ursprungs | `this` | – |
+| `VirtualTouchOverlay setStickZone(Rect2f zone)` | Legt die Zone fest, in der ein Floating-Stick entstehen darf. | `zone`: Rechteck in Overlay-Koordinaten, `null` für die linke Hälfte der Overlay-Fläche | `this` | – |
+| `Rect2f getStickZone()` | Liefert die wirksame Stick-Zone. | – | gesetzte Zone oder linke Hälfte der Overlay-Fläche | – |
+| `VirtualTouchOverlay setFixedOrigin(float x, float y)` | Setzt den festen Ursprung für `StickMode#FIXED`. | `x`: X in Overlay-Koordinaten<br>`y`: Y in Overlay-Koordinaten | `this` | – |
+| `VirtualTouchOverlay setButtonAnchor(float x, float y)` | Setzt den Mittelpunkt des Aktionsbutton-Bogens. | `x`: X<br>`y`: Y | `this` | – |
+| `VirtualTouchOverlay setButtonArc(float ringRadius, float size, float startDegrees, float endDegrees)` | Setzt Geometrie des Button-Bogens. | `ringRadius`: Abstand der Buttonmittelpunkte vom Anker<br>`size`: Buttondurchmesser (mindestens 44, die Touch-Zielgröße)<br>`startDegrees`: Startwinkel (0 = rechts, 90 = unten, Uhrzeigersinn)<br>`endDegrees`: Endwinkel | `this` | – |
+| `VirtualTouchOverlay addActionButton(String id, String label)` | Fügt einen Radial-Aktionsbutton hinzu; alle Buttons verteilen sich gleichmäßig auf dem Bogen. | `id`: Aktions-ID<br>`label`: Beschriftung | `this` | – |
+| `VirtualTouchOverlay setOnButton(BiConsumer<String, Boolean> listener)` | Registriert den Button-Beobachter. | `listener`: erhält Aktions-ID und `true` (gedrückt) bzw. `false` (losgelassen) | `this` | – |
+| `VirtualTouchOverlay setMouseEmulation(boolean enabled)` | Erlaubt die linke Maustaste als Touch-Ersatz (Desktop-Test). | `enabled`: `true` zum Aktivieren | `this` | – |
+| `Vector2f getAxes()` | Liefert die aktuellen Stickachsen als Kopie. | – | Achsen mit `x, y` in `[-1, 1]` | – |
+| `Vector2fc axes()` | Liefert die Stickachsen ohne Allokation (nur lesen). | – | unveränderliche Sicht auf die Achsen | – |
+| `boolean isStickActive()` | Liefert, ob der Stick gerade gehalten wird. | – | `true` bei aktivem Stick | – |
+| `Vector2fc stickOrigin()` | Liefert den aktuellen Stick-Ursprung. | – | Ursprung in Overlay-Koordinaten (bei Floating-Stick der Touch-Punkt) | – |
+| `Vector2fc stickThumb()` | Liefert die Position des Daumens (Stick-Knopf). | – | Position in Overlay-Koordinaten | – |
+| `Vector2f buttonCenter(String id)` | Liefert den Mittelpunkt eines Aktionsbuttons. | `id`: Aktions-ID | Mittelpunkt | `IllegalArgumentException`: bei unbekannter ID |
+| `boolean isButtonDown(String id)` | Liefert, ob ein Aktionsbutton gehalten wird. | `id`: Aktions-ID | `true` bei gedrücktem Button | – |
+| `float getButtonSize()` | Liefert den Buttondurchmesser. | – | Durchmesser in Layoutpixeln | – |
+| `boolean handle(TouchGestureRecognizer.TouchPoint point)` | Verarbeitet einen Touch-Kontaktpunkt. | `point`: Kontakt | `true`, wenn der Kontakt von Stick oder Button beansprucht wird | – |
+| `boolean touchDown(long pointerId, float x, float y)` | Beginnt einen Kontakt. | `pointerId`: Pointer-ID<br>`x`: X in Overlay-Koordinaten<br>`y`: Y in Overlay-Koordinaten | `true`, wenn beansprucht | – |
+| `boolean touchMove(long pointerId, float x, float y)` | Bewegt einen Kontakt. | `pointerId`: Pointer-ID<br>`x`: X<br>`y`: Y | `true`, wenn der Kontakt dem Stick gehört | – |
+| `boolean touchUp(long pointerId)` | Beendet einen Kontakt. | `pointerId`: Pointer-ID | `true`, wenn der Kontakt zu Stick oder Button gehörte | – |
+
+## `VirtualTouchOverlay.StickMode`
+
+```text
+static final enum VirtualTouchOverlay.StickMode
+```
+
+Verhalten des Sticks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOATING` | Ursprung entsteht am Touch-Punkt innerhalb der Stick-Zone. |
+| `FIXED` | Ursprung ist fest, der Stick ist nur nahe dem Ursprung greifbar. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VirtualTouchOverlay.StickMode[] values()` | – | – | – | – |
+| `static VirtualTouchOverlay.StickMode valueOf(String name)` | – | `name` | – | – |
+
+## `VirtualTreeView`
+
+```text
+final class VirtualTreeView extends VirtualScrollView
+```
+
+Virtualisierter Baum-Explorer (`#1862`): Die sichtbaren Knoten liegen als flache Liste vor, gezeichnet werden nur die Zeilen im Ausschnitt (`VirtualScrollView`). Auf- und Zuklappen oberhalb des Ausschnitts gleicht den Scroll-Offset aus, sodass die sichtbaren Zeilen stehen bleiben. Bedienung: Klick, Links/Rechts auf der Auswahl.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ROW_HEIGHT` | `float` | `28.0` | Zeilenhöhe in logischen Pixeln. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VirtualTreeView of(List<VirtualTreeView.TreeNode> roots)` | Erzeugt die Ansicht. | `roots`: Wurzelknoten | Ansicht | – |
+| `int visibleRowCount()` | Sichtbare (nicht zugeklappte) Zeilen. | – | Anzahl | – |
+| `VirtualTreeView.TreeNode nodeAt(int row)` | Knoten einer Zeile. | `row`: Zeile | Knoten | – |
+| `void refresh()` | Baut die flache Liste nach Änderungen am Baum neu auf. | – | – | – |
+| `void toggle(int row)` | Klappt den Knoten der Zeile auf oder zu. | `row`: Zeile | – | – |
+
+## `VirtualTreeView.TreeNode`
+
+```text
+static final class VirtualTreeView.TreeNode
+```
+
+Ein Baumknoten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TreeNode(String label)` | Erzeugt einen Knoten. | `label`: Beschriftung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VirtualTreeView.TreeNode add(VirtualTreeView.TreeNode child)` | Hängt ein Kind an; danach `VirtualTreeView#refresh()` rufen, falls der Baum schon angezeigt wird. | `child`: Kind | `this` | – |
+| `String label()` | Beschriftung. | – | Text | – |
+| `boolean isExpanded()` | Liefert, ob der Knoten aufgeklappt ist. | – | `true`, wenn aufgeklappt | – |
+
+## `VpGrid`
+
+```text
+class VpGrid extends UiNode
+```
+
+Virtualized scrollable grid container computing the visible row range `[firstVisibleRow..lastVisibleRow]` for large save-slot pages and CG galleries. Only children falling within the visible row range are laid out, rendered, and hit-tested, enabling smooth performance even with thousands of entries.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SCROLL_STEP` | `float` | `64.0` | Default scroll wheel step in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpGrid(int columns, float cellWidth, float cellHeight)` | Creates a virtualized scrollable grid. | `columns`: number of columns per row (`>= 1`)<br>`cellWidth`: fixed cell width in logical pixels (`> 0`)<br>`cellHeight`: fixed cell height in logical pixels (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VpGrid setSpacing(float h, float v)` | Configures horizontal and vertical spacing between grid cells. | `h`: horizontal spacing in pixels (`>= 0`)<br>`v`: vertical spacing in pixels (`>= 0`) | `this` | – |
+| `int getColumns()` | Returns column count. | – | column count | – |
+| `float getCellWidth()` | Returns fixed cell width. | – | fixed cell width | – |
+| `float getCellHeight()` | Returns fixed cell height. | – | fixed cell height | – |
+| `float getHorizontalSpacing()` | Returns horizontal spacing between cells. | – | horizontal spacing between cells | – |
+| `float getVerticalSpacing()` | Returns vertical spacing between rows. | – | vertical spacing between rows | – |
+| `VpGrid setScrollY(float scrollY)` | Sets the vertical scroll offset, clamped to `[0, getMaxScrollY()]`. | `scrollY`: scroll offset in logical pixels | `this` | – |
+| `float getScrollY()` | Returns current vertical scroll offset. | – | current vertical scroll offset | – |
+| `float getMaxScrollY()` | Returns maximum vertical scroll offset. | – | maximum vertical scroll offset | – |
+| `float getTotalContentHeight()` | Returns total logical height of all rows. | – | total logical height of all rows | – |
+| `int getTotalRows()` | Returns total number of rows across all visible children. | – | total number of rows across all visible children | – |
+| `int getFirstVisibleRow()` | Returns inclusive index of the first visible row. | – | inclusive index of the first visible row | – |
+| `int getLastVisibleRow()` | Returns inclusive index of the last visible row (`-1` when empty). | – | inclusive index of the last visible row (`-1` when empty) | – |
+| `VpGrid setScrollbarVisible(boolean scrollbarVisible)` | Sets whether the vertical scrollbar is rendered when content overflows. | `scrollbarVisible`: `true` to show scrollbar | `this` | – |
+| `boolean isScrollbarVisible()` | Returns `true` if scrollbar is enabled. | – | `true` if scrollbar is enabled | – |
+| `VpGrid setScrollStep(float scrollStep)` | Sets the scroll step per mouse wheel notch. | `scrollStep`: scroll step in logical pixels (`> 0`) | `this` | – |
+| `float getScrollStep()` | Returns scroll step per mouse wheel notch. | – | scroll step per mouse wheel notch | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `UiNode dispatchMouseMove(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
+| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+
+## `WasmRemoteUiCompanion`
+
+```text
+final class WasmRemoteUiCompanion implements AutoCloseable
+```
+
+Spiegelt Inventar, Weltkarte und Dialoglog in den Browser eines zweiten Geräts und nimmt dessen Touch-Aktionen als `UiEvent` entgegen (`#2015`). Der Browser-Client ist `de.swfdtf.web.online.CompanionClientMain` (WebAssembly). Protokoll (Text): Client `auth <token>`, danach `event <nr> <aktion> <ziel>`. Server `state` gefolgt von Zeilen `I⇥gegenstand`, `M⇥id⇥name⇥0|1`, `L⇥text` sowie `ack <nr>`, sobald das Spiel das Ereignis verarbeitet hat. Ohne gültiges Token wird getrennt. Ereignisse werden erst in `pump(Consumer)` auf dem Spiel-Thread ausgeliefert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WasmRemoteUiCompanion(InetAddress bind, int port, Function<String, LocalWebSocketServer.Resource> pages)` | Startet den Spiegel. | `bind`: Adresse; für ein Tablet im lokalen Netz dessen Netzwerkadresse, sonst Loopback<br>`port`: Port; `0` wählt einen freien Port<br>`pages`: Dateien des Browser-Clients je Pfad oder `null` | `IOException`: wenn der Port nicht gebunden werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int port()` | Gebundener Port. | – | Port | – |
+| `String token()` | Kopplungs-Token; gehört in den Fragmentteil der Adresse (`…/index.html#<token>`). | – | Token | – |
+| `int devices()` | Angemeldete Geräte. | – | Anzahl | – |
+| `void publish(WasmRemoteUiCompanion.Snapshot snapshot)` | Veröffentlicht einen neuen Stand an alle Geräte. | `snapshot`: Stand | – | – |
+| `void pump(Consumer<UiEvent> sink)` | Liefert wartende Ereignisse auf dem aufrufenden Thread aus und bestätigt sie. | `sink`: derselbe Empfänger wie für lokale Eingaben | – | – |
+| `void close()` | – | – | – | – |
+
+## `WasmRemoteUiCompanion.Location`
+
+```text
+static final record WasmRemoteUiCompanion.Location
+```
+
+Ort auf der Weltkarte.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung für `travel` |
+| `name` | `String` | Anzeigename |
+| `visited` | `boolean` | ob der Ort schon besucht wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Location(String id, String name, boolean visited)` | – | `id`<br>`name`<br>`visited` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `boolean visited()` | – | – | – | – |
+
+## `WasmRemoteUiCompanion.Snapshot`
+
+```text
+static final record WasmRemoteUiCompanion.Snapshot
+```
+
+Gespiegelter Stand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `inventory` | `List<String>` | Gegenstände |
+| `map` | `List<WasmRemoteUiCompanion.Location>` | Orte |
+| `log` | `List<String>` | Dialoglog, älteste Zeile zuerst |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snapshot(List<String> inventory, List<WasmRemoteUiCompanion.Location> map, List<String> log)` | – | `inventory`<br>`map`<br>`log` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> inventory()` | – | – | – | – |
+| `List<WasmRemoteUiCompanion.Location> map()` | – | – | – | – |
+| `List<String> log()` | – | – | – | – |
+
+## `WidgetInspector`
+
+```text
+final class WidgetInspector extends UiNode
+```
+
+Widget-Inspektor über einem `Screen` (`#1301`): Klick wählt ein Element, das Overlay zeigt Margin, Padding, Anker und Pixelgrenzen; Padding-Änderungen layouten den Screen sofort neu.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WidgetInspector()` | Erzeugt einen Inspektor ohne Screen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void attach(Screen target, float width, float height)` | Wählt den untersuchten Screen. | `target`: Screen<br>`width`: logische Breite<br>`height`: logische Höhe | – | – |
+| `UiNode selected()` | Liefert das gewählte Element. | – | Knoten oder `null` | – |
+| `WidgetInspector.Boxes boxes()` | Berechnet die Boxen des gewählten Elements. | – | Boxen oder `null` ohne Auswahl | – |
+| `void setSelectedPadding(float left, float top, float right, float bottom)` | Setzt das Padding des gewählten Elements und layoutet den Screen sofort neu. | `left`: links<br>`top`: oben<br>`right`: rechts<br>`bottom`: unten | – | – |
+| `TextInput paddingField()` | Baut das Eingabefeld für ein gleichmäßiges Padding. | – | Feld; Enter wendet den Wert an | – |
+
+## `WidgetInspector.Boxes`
+
+```text
+static final record WidgetInspector.Boxes
+```
+
+Berechnete Boxen eines Elements.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `bounds` | `Rect2f` | Pixelgrenzen |
+| `margin` | `float[]` | Abstände zum Inhaltsbereich des Elternknotens: links, oben, rechts, unten |
+| `content` | `Rect2f` | Inhaltsbereich innerhalb des Paddings |
+| `anchorX` | `float` | relative Lage im freien Platz des Elternknotens, `0..1` |
+| `anchorY` | `float` | wie `anchorX`, vertikal |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Boxes(Rect2f bounds, float[] margin, Rect2f content, float anchorX, float anchorY)` | – | `bounds`<br>`margin`<br>`content`<br>`anchorX`<br>`anchorY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Rect2f bounds()` | – | – | – | – |
+| `float[] margin()` | – | – | – | – |
+| `Rect2f content()` | – | – | – | – |
+| `float anchorX()` | – | – | – | – |
+| `float anchorY()` | – | – | – | – |
+
+## `WindowBox`
+
+```text
+class WindowBox extends UiNode
+```
+
+Elevated Dark-Slate window container featuring a styled title header bar above its content area.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_HEADER_HEIGHT` | `float` | `40.0` | Default title header bar height in logical pixels. |
+| `DEFAULT_TITLE_FONT_SIZE` | `float` | `20.0` | Default title font size in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WindowBox()` | Creates an untitled `WindowBox`. | – | – |
+| `WindowBox(String title)` | Creates a `WindowBox` with the specified window title. | `title`: window header title text | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `WindowBox setTitle(String title)` | Updates the window header title text. | `title`: header title (null treated as empty string) | `this` | – |
+| `String getTitle()` | Returns current window title text. | – | current window title text | – |
+| `WindowBox setHeaderHeight(float headerHeight)` | Configures the title header bar height in logical pixels. | `headerHeight`: header bar height (`>= 0`) | `this` | – |
+| `float getHeaderHeight()` | Returns title header bar height in logical pixels. | – | title header bar height in logical pixels | – |
+| `WindowBox setTitleFontSize(float titleFontSize)` | Configures the header title font size. | `titleFontSize`: font size in logical pixels (`> 0`) | `this` | – |
+| `float getTitleFontSize()` | Returns header title font size. | – | header title font size | – |
+| `Rect2f getWindowContentBounds()` | Returns the bounds reserved for the window's content area below the header bar. | – | content area `Rect2f` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `WindowSnapGrid`
+
+```text
+final class WindowSnapGrid
+```
+
+Magnetische Einrastkanten und Kacheln für frei positionierte Studio-Fenster (`#1339`). Alle Rechnungen sind ganzzahlig auf den sichtbaren Außenrahmen; eingerastete Kanten liegen exakt aufeinander.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TOLERANCE` | `int` | `8` | Standard-Toleranz in Pixeln. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WindowSnapGrid.Snap snap(DockLayoutEngine.PixelRect moving, List<DockLayoutEngine.PixelRect> others, DockLayoutEngine.PixelRect workArea)` | Rastet ein bewegtes Fenster an Nachbarn und Arbeitsbereich ein; die Größe bleibt gleich. | `moving`: bewegtes Fenster<br>`others`: übrige Fenster<br>`workArea`: Arbeitsbereich des Monitors | eingerastete Lage | – |
+| `static DockLayoutEngine.PixelRect tile(DockLayoutEngine.PixelRect workArea, WindowSnapGrid.Edge side)` | Liefert die linke oder rechte Hälfte des Arbeitsbereichs; bei ungerader Breite erhält die rechte Hälfte das zusätzliche Pixel, sodass keine Lücke entsteht. | `workArea`: Arbeitsbereich<br>`side`: `Edge#LEFT` oder `Edge#RIGHT` | Rechteck | – |
+| `static Set<WindowSnapGrid.Edge> sharedEdges(DockLayoutEngine.PixelRect rect, List<DockLayoutEngine.PixelRect> others)` | Liefert die Kanten, die bündig an einem Nachbarn anliegen. | `rect`: Fenster<br>`others`: übrige Fenster | Kanten | – |
+
+## `WindowSnapGrid.Edge`
+
+```text
+static final enum WindowSnapGrid.Edge
+```
+
+Fensterkante.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT` | Links. |
+| `TOP` | Oben. |
+| `RIGHT` | Rechts. |
+| `BOTTOM` | Unten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WindowSnapGrid.Edge[] values()` | – | – | – | – |
+| `static WindowSnapGrid.Edge valueOf(String name)` | – | `name` | – | – |
+
+## `WindowSnapGrid.Snap`
+
+```text
+static final record WindowSnapGrid.Snap
+```
+
+Ergebnis des Einrastens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rect` | `DockLayoutEngine.PixelRect` | neues Außenrechteck |
+| `hiddenBorders` | `Set<WindowSnapGrid.Edge>` | Kanten, an denen das bewegte Fenster keinen Rahmen zeichnet, weil der Nachbar ihn stellt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snap(DockLayoutEngine.PixelRect rect, Set<WindowSnapGrid.Edge> hiddenBorders)` | – | `rect`<br>`hiddenBorders` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `DockLayoutEngine.PixelRect rect()` | – | – | – | – |
+| `Set<WindowSnapGrid.Edge> hiddenBorders()` | – | – | – | – |
+
+## `WorkspaceSessionManager`
+
+```text
+final class WorkspaceSessionManager
+```
+
+Benannte Arbeitskontexte (`#1291`): Editor-Tabs je Split-Gruppe, Breakpoints, Watch-Ausdrücke und Timeline-Zoom.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WorkspaceSessionManager(ScriptDebugger debugger, Function<String, SplitEditorDocument> loader)` | Erzeugt den Verwalter. | `debugger`: Debugger mit den Breakpoints<br>`loader`: öffnet ein Dokument zum Pfad | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SplitEditorManager editors()` | Liefert die Editorfläche des aktuellen Kontexts; nach `switchTo(String)` ist es eine neue. | – | Editorfläche | – |
+| `List<String> watches()` | Liefert die veränderbare Watch-Liste. | – | Ausdrücke | – |
+| `double timelineZoom()` | Liefert den Timeline-Zoom. | – | Faktor | – |
+| `void setTimelineZoom(double zoom)` | Setzt den Timeline-Zoom. | `zoom`: Faktor | – | – |
+| `Set<String> names()` | Liefert die Namen der gespeicherten Kontexte. | – | Namen | – |
+| `WorkspaceSessionManager.Session save(String name)` | Speichert den aktuellen Kontext unter einem Namen. | `name`: Name | gespeicherter Stand | – |
+| `boolean switchTo(String name)` | Ersetzt den aktuellen Kontext durch einen gespeicherten. | `name`: Name | `false`, falls unbekannt | – |
+| `void write(Path file)` | Schreibt alle Kontexte als JSON. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
+| `void read(Path file)` | Liest Kontexte aus JSON hinzu. | `file`: Quelldatei | – | `IOException`: bei Lesefehlern |
+
+## `WorkspaceSessionManager.BreakpointState`
+
+```text
+static final record WorkspaceSessionManager.BreakpointState
+```
+
+Gespeicherter Breakpoint.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Label |
+| `index` | `int` | Statement-Index |
+| `predicate` | `String` | Bedingung oder `null` |
+| `operator` | `String` | Trefferfilter-Operator oder `null` |
+| `operand` | `int` | Trefferfilter-Operand |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BreakpointState(String label, int index, String predicate, String operator, int operand)` | – | `label`<br>`index`<br>`predicate`<br>`operator`<br>`operand` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `int index()` | – | – | – | – |
+| `String predicate()` | – | – | – | – |
+| `String operator()` | – | – | – | – |
+| `int operand()` | – | – | – | – |
+
+## `WorkspaceSessionManager.Session`
+
+```text
+static final record WorkspaceSessionManager.Session
+```
+
+Kompletter Kontext.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `groups` | `List<List<WorkspaceSessionManager.TabState>>` | Reiter je Split-Gruppe |
+| `activeGroup` | `int` | Index der aktiven Gruppe |
+| `breakpoints` | `List<WorkspaceSessionManager.BreakpointState>` | Breakpoints |
+| `watches` | `List<String>` | Watch-Ausdrücke |
+| `timelineZoom` | `double` | Zoomfaktor |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Session(List<List<WorkspaceSessionManager.TabState>> groups, int activeGroup, List<WorkspaceSessionManager.BreakpointState> breakpoints, List<String> watches, double timelineZoom)` | – | `groups`<br>`activeGroup`<br>`breakpoints`<br>`watches`<br>`timelineZoom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<List<WorkspaceSessionManager.TabState>> groups()` | – | – | – | – |
+| `int activeGroup()` | – | – | – | – |
+| `List<WorkspaceSessionManager.BreakpointState> breakpoints()` | – | – | – | – |
+| `List<String> watches()` | – | – | – | – |
+| `double timelineZoom()` | – | – | – | – |
+
+## `WorkspaceSessionManager.TabState`
+
+```text
+static final record WorkspaceSessionManager.TabState
+```
+
+Gespeicherter Reiter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | Datei |
+| `cursor` | `int` | Cursor-Offset |
+| `pinned` | `boolean` | angeheftet |
+| `active` | `boolean` | im Vordergrund seiner Gruppe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TabState(String path, int cursor, boolean pinned, boolean active)` | – | `path`<br>`cursor`<br>`pinned`<br>`active` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `int cursor()` | – | – | – | – |
+| `boolean pinned()` | – | – | – | – |
+| `boolean active()` | – | – | – | – |
+
+## `WorldMapCanvasWidget`
+
+```text
+final class WorldMapCanvasWidget extends UiNode
+```
+
+Weltkarte (`#1875`) mit Kachel- und Vektor-Layer, Schnellreisepunkten, eigenen Markierungen und Pfadlinien. Das Mausrad zoomt so, dass die Weltkoordinate unter dem Zeiger bleibt; deshalb wird die Ansicht nicht an den Kartenrand geklemmt. Linke Taste zieht oder wählt, rechte setzt eine Markierung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN_ZOOM` | `double` | `0.25` | Kleinster Zoom (Pixel je Welteinheit). |
+| `MAX_ZOOM` | `double` | `16.0` | Größter Zoom. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WorldMapCanvasWidget()` | Erzeugt das Widget ohne Inhalt. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setView(double x, double y, double next)` | Zentriert die Ansicht. | `x`: Welt-x<br>`y`: Welt-y<br>`next`: Zoom | – | – |
+| `double zoom()` | Zoom. | – | Pixel je Welteinheit | – |
+| `void setLayerVisible(WorldMapCanvasWidget.Layer layer, boolean visible)` | Schaltet einen Layer. | `layer`: Layer<br>`visible`: sichtbar | – | – |
+| `boolean isLayerVisible(WorldMapCanvasWidget.Layer layer)` | Ist der Layer sichtbar? | `layer`: Layer | Zustand | – |
+| `void addTile(Rect2f area, String colorHex)` | Fügt eine Kachel in Weltkoordinaten hinzu. | `area`: Fläche<br>`colorHex`: Farbe | – | – |
+| `void addLine(double x0, double y0, double x1, double y1, String colorHex)` | Fügt eine Vektorlinie hinzu. | `x0`: Start x<br>`y0`: Start y<br>`x1`: Ende x<br>`y1`: Ende y<br>`colorHex`: Farbe | – | – |
+| `void addFastTravel(WorldMapCanvasWidget.Pin pin)` | Fügt einen Schnellreisepunkt hinzu. | `pin`: Punkt | – | – |
+| `void setPath(List<WorldMapCanvasWidget.Pin> points)` | Setzt das Pfad-Overlay. | `points`: Stützpunkte | – | – |
+| `void setTravelListener(Consumer<WorldMapCanvasWidget.Pin> listener)` | Beobachter für Klicks auf Schnellreisepunkte. | `listener`: Beobachter | – | – |
+| `List<WorldMapCanvasWidget.Pin> markers()` | Eigene Markierungen. | – | Markierungen | – |
+| `double worldX(double sx)` | Welt-x unter einem Bildschirm-x. | `sx`: Bildschirm-x | Welt-x | – |
+| `double worldY(double sy)` | Welt-y unter einem Bildschirm-y. | `sy`: Bildschirm-y | Welt-y | – |
+| `double screenX(double wx)` | Bildschirm-x eines Welt-x. | `wx`: Welt-x | Bildschirm-x | – |
+| `double screenY(double wy)` | Bildschirm-y eines Welt-y. | `wy`: Welt-y | Bildschirm-y | – |
+
+## `WorldMapCanvasWidget.Layer`
+
+```text
+static final enum WorldMapCanvasWidget.Layer
+```
+
+Schaltbarer Layer.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TILES` | Kacheln. |
+| `VECTOR` | Vektorlinien. |
+| `PATH` | Pfad-Overlay. |
+| `PINS` | Schnellreise und Markierungen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldMapCanvasWidget.Layer[] values()` | – | – | – | – |
+| `static WorldMapCanvasWidget.Layer valueOf(String name)` | – | `name` | – | – |
+
+## `WorldMapCanvasWidget.Pin`
+
+```text
+static final record WorldMapCanvasWidget.Pin
+```
+
+Punkt auf der Karte.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung |
+| `x` | `double` | Welt-x |
+| `y` | `double` | Welt-y |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Pin(String id, double x, double y)` | – | `id`<br>`x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+
+## `WorldProjectedFloatingText`
+
+```text
+final class WorldProjectedFloatingText extends UiNode
+```
+
+Schwebetexte an 3D-/2D-Weltpositionen (`#1873`), per JOML-ViewProjection in die Widget-Fläche projiziert und an den Rand geklemmt. Punkte hinter der Kamera (`w <= 0`) werden je nach `Behind` verworfen oder an den unteren Rand gepinnt. 2D-Welten übergeben eine orthografische Matrix und `z = 0`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WorldProjectedFloatingText()` | Erzeugt das Widget ohne Inhalt. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setViewProjection(Matrix4f matrix)` | Übernimmt die aktuelle Kamera. | `matrix`: Projektion mal View | – | – |
+| `void add(float worldX, float worldY, float worldZ, String text, String colorHex, double seconds, float rise, WorldProjectedFloatingText.Behind behind)` | Fügt einen Text hinzu. | `worldX`: Welt-x<br>`worldY`: Welt-y<br>`worldZ`: Welt-z<br>`text`: Zahl, Pin oder Hinweis<br>`colorHex`: Farbe<br>`seconds`: Lebensdauer<br>`rise`: Aufstieg in Pixeln über die Lebensdauer<br>`behind`: Verhalten hinter der Kamera | – | – |
+| `int size()` | Anzahl lebender Texte. | – | Anzahl | – |
+| `Optional<WorldProjectedFloatingText.Projected> project(float worldX, float worldY, float worldZ, WorldProjectedFloatingText.Behind behind)` | Projiziert einen Weltpunkt in die Widget-Fläche. | `worldX`: Welt-x<br>`worldY`: Welt-y<br>`worldZ`: Welt-z<br>`behind`: Verhalten hinter der Kamera | Position oder leer, wenn verworfen | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `WorldProjectedFloatingText.Behind`
+
+```text
+static final enum WorldProjectedFloatingText.Behind
+```
+
+Verhalten für Punkte hinter der Kamera.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DISCARD` | Nicht zeigen. |
+| `PIN_BOTTOM` | An den unteren Rand pinnen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldProjectedFloatingText.Behind[] values()` | – | – | – | – |
+| `static WorldProjectedFloatingText.Behind valueOf(String name)` | – | `name` | – | – |
+
+## `WorldProjectedFloatingText.Projected`
+
+```text
+static final record WorldProjectedFloatingText.Projected
+```
+
+Ergebnis einer Projektion.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | Bildschirm-x |
+| `y` | `float` | Bildschirm-y |
+| `clamped` | `boolean` | an den Rand geklemmt |
+| `behind` | `boolean` | hinter der Kamera |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Projected(float x, float y, boolean clamped, boolean behind)` | – | `x`<br>`y`<br>`clamped`<br>`behind` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `boolean clamped()` | – | – | – | – |
+| `boolean behind()` | – | – | – | – |
+
+## `WrapBox`
+
+```text
+class WrapBox extends UiNode
+```
+
+Responsive flexbox-like wrapping container (`#0376`) that flows visible child nodes horizontally and automatically wraps onto new rows when `getContentBounds()` width is exceeded.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WrapBox()` | Creates a `WrapBox` with default `8 px` gaps. | – | – |
+| `WrapBox(float horizontalSpacing, float verticalSpacing)` | Creates a `WrapBox` with explicit horizontal and vertical item gaps. | `horizontalSpacing`: gap between sibling items on the same row<br>`verticalSpacing`: gap between wrapped rows | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `WrapBox setHorizontalSpacing(float horizontalSpacing)` | Sets horizontal spacing between items in a row. | `horizontalSpacing`: non-negative gap in pixels | `this` | – |
+| `float getHorizontalSpacing()` | Returns horizontal item spacing. | – | horizontal spacing in pixels | – |
+| `WrapBox setVerticalSpacing(float verticalSpacing)` | Sets vertical spacing between wrapped rows. | `verticalSpacing`: non-negative gap in pixels | `this` | – |
+| `float getVerticalSpacing()` | Returns vertical row spacing. | – | vertical spacing in pixels | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `ZenMode`
+
+```text
+final class ZenMode
+```
+
+Zen-Mode (`#1308`): `F11` blendet alle Docks außer der Schreibfläche aus und stellt das vorherige Docking danach exakt wieder her; die Ansicht hält die Schreibzeile mittig und dimmt andere Absätze.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ZenMode(DockWorkspace workspace, String editorPanel)` | Erzeugt den Umschalter. | `workspace`: Docking-Fläche<br>`editorPanel`: Panel-ID der Schreibfläche | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isActive()` | Prüft, ob der Zen-Mode aktiv ist. | – | Zustand | – |
+| `void toggle()` | Wechselt zwischen Zen-Mode und vorherigem Docking. | – | – | – |
+| `boolean handleKey(int key)` | Verarbeitet `F11`. | `key`: GLFW-Taste | `true`, falls verbraucht | – |
+
+## `ZenMode.TypewriterView`
+
+```text
+static final class ZenMode.TypewriterView extends UiNode
+```
+
+Schreibfläche mit Typewriter-Scroll.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TypewriterView(SplitEditorPane editor)` | Erzeugt die Ansicht. | `editor`: Editor, dessen Cursor verfolgt wird | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDimming(boolean on)` | Schaltet das Abdunkeln umliegender Absätze. | `on`: Zustand | – | – |
+| `float lineTop(int line)` | Liefert die Oberkante einer Zeile; die Cursorzeile liegt stets vertikal mittig. | `line`: Zeile | y-Koordinate | – |
+| `float lineAlpha(int line)` | Liefert die Deckkraft einer Zeile. | `line`: Zeile | 1 im Absatz des Cursors, sonst gedimmt | – |
+| `boolean dispatchCharTyped(char ch)` | – | `ch` | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |

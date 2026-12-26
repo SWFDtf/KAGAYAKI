@@ -156,6 +156,7 @@ final class DesktopHost implements GLSurfaceView.Renderer {
         ScriptSession session = coordinator.getSession();
         session.getRuntime().setPrecompiledBlocks(JavaBlockCompiler.loadFromBytecode(blocks));
         session.getRuntime().setAudioBridge(audio);
+        ScriptDriver.installOwnClasses(session.getRuntime());
         Compat.setSlotListener(this::slot);
         Compat.setMusicListener(track -> {
             if (track == null) {

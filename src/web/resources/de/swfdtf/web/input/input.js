@@ -202,7 +202,8 @@
   };
   actions[8] = actions[9];
   const repeating = [12, 13, 14, 15];
-  const held = {};
+  const held = { taken: {} };
+  const drawPad = { 0: 'confirm', 1: 'cancel', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 
   function glyphs(id) {
     let names = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'Menu'];
@@ -234,13 +235,20 @@
         const i = Number(key);
         if (!down[i]) {
           delete held[i];
+          delete held.taken[i];
         } else if (held[i] === undefined || (repeating.includes(i) && now >= held[i])) {
           held[i] = now + (held[i] === undefined ? 400 : 150);
           if (body.dataset.input !== 'pad') {
             input('pad');
           }
           hint.textContent = glyphs(pad.id);
-          actions[i]();
+          // Ein @Draw-Zeichner kann die Eingabe nehmen (stage2d.js).
+          const draw = drawPad[i];
+          if (held.taken[i] || (draw && window.kagayakiDraw && window.kagayakiDraw('pad', 0, 0, draw, false))) {
+            held.taken[i] = true;
+          } else {
+            actions[i]();
+          }
         }
       }
       const right = pad.axes[3] || 0;

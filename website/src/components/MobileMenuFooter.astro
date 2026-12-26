@@ -1,0 +1,35 @@
+---
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import LanguageSelect from './LanguageSelect.astro';
+import VersionSelect from './VersionSelect.astro';
+import { base, sections } from '../lib/nav';
+
+const english = Astro.locals.starlightRoute.lang === 'en';
+---
+
+<nav class="sections" aria-label={english ? 'Documentation sections' : 'Bereiche der Dokumentation'}>
+	<a href={`${base}/docs/`}>{english ? 'All topics' : 'Alle Themen'}</a>
+	{sections.map((s) => <a href={base + s.href}>{english ? s.en : s.label}</a>)}
+</nav>
+<div class="preferences">
+	<VersionSelect />
+	<LanguageSelect />
+	<ThemeSelect />
+	<SocialIcons />
+</div>
+
+<style>
+	.sections,
+	.preferences {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1.25rem;
+		align-items: center;
+		padding-block: 0.9rem;
+		border-top: 1px solid var(--sl-color-gray-5);
+	}
+	.sections a {
+		color: var(--sl-color-white);
+	}
+</style>
