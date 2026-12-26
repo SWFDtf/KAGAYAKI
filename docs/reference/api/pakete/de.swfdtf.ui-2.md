@@ -1,8 +1,44 @@
-# `de.swfdtf.ui`: CreditsScreen.CreditSection bis GroupedVirtualListView.Group
+# `de.swfdtf.ui`: CreditsScreen bis GridLayoutSolver.Template
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CreditsScreen`
+
+```text
+class CreditsScreen extends Screen
+```
+
+Smooth vertical scrolling credits screen (`#0374`) with fast-forward support and automatic completion callback invocation upon reaching the bottom of the credits roll.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"credits"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CreditsScreen()` | Creates a modal `CreditsScreen` (`Z = 400`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CreditsScreen setSections(List<CreditsScreen.CreditSection> newSections)` | Populates sections for the scrolling credits roll. | `newSections`: ordered credits sections | `this` | – |
+| `CreditsScreen setOnFinished(Runnable onFinished)` | Configures callback executed when scrolling finishes or user skips out. | `onFinished`: completion callback (nullable) | `this` | – |
+| `CreditsScreen setScrollSpeed(double speedPxPerSec)` | Configures base vertical scroll speed in logical pixels per second. | `speedPxPerSec`: base speed (`> 0`) | `this` | – |
+| `void setFastForward(boolean fastForward)` | Toggles 4x fast-forward scroll multiplier. | `fastForward`: `true` for 4x speed | – | – |
+| `boolean isFastForward()` | Returns whether fast-forward scroll is active. | – | `true` if fast-forwarding | – |
+| `void onShow()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void finishNow()` | Marks credits as completed, hides the screen, and fires `onFinished`. | – | – | – |
+| `float getCurrentOffsetY()` | Returns current vertical roll offset in logical pixels. | – | Y offset of credits column | – |
+| `boolean isFinished()` | Returns whether the credits roll has finished. | – | `true` when completed | – |
+| `List<CreditsScreen.CreditSection> getSections()` | Returns immutable list of configured credit sections. | – | credit sections | – |
 
 ## `CreditsScreen.CreditSection`
 
@@ -464,6 +500,114 @@ Ein Geräteprofil.
 | `float marginX()` | – | – | – | – |
 | `float marginY()` | – | – | – | – |
 | `float minReadablePx()` | – | – | – | – |
+
+## `DialogueToneWheelWidget`
+
+```text
+final class DialogueToneWheelWidget extends RadialMenuWidget
+```
+
+Tonfall-Rad für Antworten (`#1971`): jedes Segment liegt auf einer Zifferntaste (1 bis 8, oben beginnend im Uhrzeigersinn) und auf einem Stick-Winkel, mit einem Haltungs-Icon.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DialogueToneWheelWidget(List<DialogueToneWheelWidget.Tone> tones, Consumer<DialogueToneWheelWidget.Tone> onChoose)` | Erzeugt das Rad und öffnet es. | `tones`: angebotene Haltungen, 2 bis 8<br>`onChoose`: Empfänger der Wahl | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DialogueToneWheelWidget.Tone highlighted()` | Vom Stick oder Zeiger markierte Haltung. | – | Haltung oder `null` | – |
+
+## `DialogueToneWheelWidget.Tone`
+
+```text
+static final enum DialogueToneWheelWidget.Tone
+```
+
+Haltung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DIPLOMATIC` | Diplomatisch: Waage. |
+| `DIRECT` | Direkt: Pfeil. |
+| `HUMOROUS` | Humorvoll: Lachen. |
+| `SKEPTICAL` | Skeptisch: schiefer Mund. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DialogueToneWheelWidget.Tone[] values()` | – | – | – | – |
+| `static DialogueToneWheelWidget.Tone valueOf(String name)` | – | `name` | – | – |
+| `String label()` | Anzeigename. | – | Name | – |
+
+## `DiceRollCheckOverlay`
+
+```text
+final class DiceRollCheckOverlay extends Screen
+```
+
+Würfelprobe mit Modifikator-Chips, rollenden Würfeln und Schwellenbalken (`#1969`). Das Ergebnis steht beim Öffnen aus dem Startwert fest; die Animation zeigt es nur. Jede Taste oder ein Klick springt ans Ende, danach schließt die nächste Eingabe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"dice_check"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DiceRollCheckOverlay(ScreenManager screens, int dice, int sides, List<DiceRollCheckOverlay.Modifier> modifiers, int threshold, long seed)` | Erzeugt die Probe. | `screens`: Screen-Stapel<br>`dice`: Zahl der Würfel<br>`sides`: Augen je Würfel<br>`modifiers`: Aufschläge<br>`threshold`: nötige Summe<br>`seed`: Startwert, etwa aus dem Spielzustand | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int[] faces()` | Gewürfelte Augen. | – | Kopie | – |
+| `int total()` | Augen plus Modifikatoren. | – | Summe | – |
+| `boolean success()` | Ob die Probe gelingt. | – | `total() >= threshold` | – |
+| `boolean rolling()` | Ob die Würfel noch rollen. | – | läuft | – |
+| `int shownFace(int die)` | Gezeigte Augen eines Würfels. | `die`: Index | während des Rollens wechselnd, danach das Ergebnis | – |
+| `boolean triggerKeyBindings(int key, int mods)` | – | `key`<br>`mods` | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `DiceRollCheckOverlay.Modifier`
+
+```text
+static final record DiceRollCheckOverlay.Modifier
+```
+
+Ein Aufschlag oder Abzug.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Anlass |
+| `value` | `int` | Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Modifier(String label, int value)` | – | `label`<br>`value` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `int value()` | – | – | – | – |
 
 ## `DiegeticSurfaceUiProjector`
 
@@ -2794,135 +2938,3 @@ Veränderbarer Grid-Container-Stil.
 | `GridLayoutSolver.Template autoTracks(String autoCols, String autoRowsCss)` | Setzt `grid-auto-columns`/`grid-auto-rows`. | `autoCols`: CSS-Track für implizite Spalten<br>`autoRowsCss`: CSS-Track für implizite Zeilen | diese Vorlage | – |
 | `GridLayoutSolver.Template gap(float row, float column)` | Setzt `row-gap` und `column-gap`. | `row`: Zeilenabstand<br>`column`: Spaltenabstand | diese Vorlage | – |
 | `Map<String, GridLayoutSolver.Area> namedAreas()` | Liefert die benannten Bereiche. | – | Name → Bereich | – |
-
-## `GridLayoutSolver.Track`
-
-```text
-static final record GridLayoutSolver.Track
-```
-
-Track-Größenfunktion `minmax(min, max)`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `minKind` | `GridLayoutSolver.Kind` | Art der Untergrenze |
-| `minValue` | `float` | Wert der Untergrenze |
-| `maxKind` | `GridLayoutSolver.Kind` | Art der Obergrenze |
-| `maxValue` | `float` | Wert der Obergrenze |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Track(GridLayoutSolver.Kind minKind, float minValue, GridLayoutSolver.Kind maxKind, float maxValue)` | Validiert die Grenzen (`fr` ist als Untergrenze unzulässig und wird zu `auto`). | `minKind`<br>`minValue`<br>`maxKind`<br>`maxValue` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GridLayoutSolver.Track px(float px)` | Feste Pixelgröße. | `px`: Pixel | Track | – |
-| `static GridLayoutSolver.Track fr(float fr)` | Flexibler Track `n fr` (= `minmax(auto, n fr)`). | `fr`: Anteil | Track | – |
-| `static GridLayoutSolver.Track auto()` | Inhaltsbasierter Track `auto`. | – | Track | – |
-| `static GridLayoutSolver.Track minmax(GridLayoutSolver.Track min, GridLayoutSolver.Track max)` | `minmax(min, max)` aus zwei einfachen Tracks (es zählt jeweils deren Unter- bzw. Obergrenze). | `min`: Track für die Untergrenze<br>`max`: Track für die Obergrenze | Track | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `GridLayoutSolver.Kind minKind()` | – | – | – | – |
-| `float minValue()` | – | – | – | – |
-| `GridLayoutSolver.Kind maxKind()` | – | – | – | – |
-| `float maxValue()` | – | – | – | – |
-
-## `GridLayoutSolver.TrackList`
-
-```text
-static final record GridLayoutSolver.TrackList
-```
-
-Unveränderliche Track-Liste mit optionalem `repeat(auto-fill, …)`-Block.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `before` | `List<GridLayoutSolver.Track>` | Tracks vor dem Auto-Fill-Block |
-| `autoFill` | `List<GridLayoutSolver.Track>` | wiederholter Block (leer = keiner) |
-| `after` | `List<GridLayoutSolver.Track>` | Tracks nach dem Auto-Fill-Block |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TrackList(List<GridLayoutSolver.Track> before, List<GridLayoutSolver.Track> autoFill, List<GridLayoutSolver.Track> after)` | Kopiert die Listen defensiv. | `before`<br>`autoFill`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GridLayoutSolver.TrackList of(GridLayoutSolver.Track... tracks)` | Liste ohne Auto-Fill. | `tracks`: Tracks | Track-Liste | – |
-| `List<GridLayoutSolver.Track> expand(float available, float gap)` | Expandiert die Liste für eine Containergröße. | `available`: definite Größe oder `NaN`<br>`gap`: Abstand zwischen Tracks | explizite Tracks | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<GridLayoutSolver.Track> before()` | – | – | – | – |
-| `List<GridLayoutSolver.Track> autoFill()` | – | – | – | – |
-| `List<GridLayoutSolver.Track> after()` | – | – | – | – |
-
-## `GroupedVirtualListView`
-
-```text
-final class GroupedVirtualListView extends UiNode
-```
-
-Virtualisierte Liste mit einklappbaren Gruppen und mitlaufendem Gruppenkopf (`#1909`). Ein äußerer `FenwickTree` hält je Gruppe die Höhe aus Kopf und Körper, ein innerer je Gruppe die Zeilenhöhen. Ein- und Ausklappen ist damit ein einziges äußeres Update in `O(log n)`, unabhängig von der Gruppengröße.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GroupedVirtualListView(List<GroupedVirtualListView.Group> groups, float headerHeight, float rowHeight)` | Erzeugt die Liste. | `groups`: Gruppen<br>`headerHeight`: Kopfhöhe<br>`rowHeight`: Zeilenhöhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setCollapsed(int group, boolean value)` | Klappt eine Gruppe ein oder aus. | `group`: Gruppe<br>`value`: `true` für eingeklappt | – | – |
-| `boolean isCollapsed(int group)` | Zustand einer Gruppe. | `group`: Gruppe | `true`, wenn eingeklappt | – |
-| `double contentHeight()` | Gesamthöhe des Inhalts. | – | Höhe | – |
-| `long outerUpdates()` | Anzahl der Updates des äußeren Baums (Messgröße). | – | Updates | – |
-| `void setScrollY(double value)` | Setzt den Scroll-Offset (geklemmt). | `value`: Offset | – | – |
-| `double getScrollY()` | Scroll-Offset. | – | Offset | – |
-| `List<GroupedVirtualListView.Row> visibleRows()` | Sichtbare Zeilen in Zeichenreihenfolge ohne den mitlaufenden Kopf. | – | Zeilen | – |
-| `GroupedVirtualListView.Row stickyHeader()` | Mitlaufender Kopf der obersten Gruppe; der nächste Kopf schiebt ihn hinaus. | – | Kopf oder `null` bei leerer Liste | – |
-
-## `GroupedVirtualListView.Group`
-
-```text
-static final record GroupedVirtualListView.Group
-```
-
-Gruppe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `title` | `String` | Kopftext |
-| `items` | `List<String>` | Einträge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Group(String title, List<String> items)` | Kopiert die Einträge. | `title`<br>`items` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String title()` | – | – | – | – |
-| `List<String> items()` | – | – | – | – |

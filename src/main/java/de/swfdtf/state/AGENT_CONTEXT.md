@@ -1037,3 +1037,9 @@ public final class InterestGrid {
 ```
 - Die Bandbreitenmessung (`InterestGridTest`) zählt serialisierte Bytes (`encode`) gegen einen Voll-Broadcast aller Entitäten.
 - `DesyncDetector` erwartet, dass der Aufrufer die Tick-Hash-Historie lang genug hält (`historyTicks` ≥ Intervall + Latenz).
+
+### `AccessibilityProfileShare` (`#1974`)
+```java
+public final class AccessibilityProfileShare { public static String exportJson(PreferencesState preferences, Map<String, Integer> keys); public static String exportCode(PreferencesState preferences, Map<String, Integer> keys); public static void importProfile(String profile, PreferencesState preferences, Map<String, Integer> known, ObjIntConsumer<String> bind) }
+```
+`SaveSlotData.journal` (`#1972`) trägt den Notizblock je Spielstand; `PreferencesState` hat neu `streamerMode`, `uiRumble` und `hudLayout`.

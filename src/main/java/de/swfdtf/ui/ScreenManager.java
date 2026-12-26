@@ -56,6 +56,7 @@ public final class ScreenManager {
     private UiNode focusedNode;
     private Consumer<String> focusNarrator;
     private Consumer<UiPolishAndServices.UiCue> soundCueListener;
+    private HapticUiBoundaryFeedback haptics;
     private SpatialUiAudioCueEngine uiAudio;
     private float originX;
     private float originY;
@@ -965,6 +966,17 @@ public final class ScreenManager {
      */
     public boolean dispatchMouseDown(float lx, float ly, int button) {
         InputModality.pointerUsed();
+        if (haptics != null && button == 0) {
+            for (Screen s : getInputEligibleScreensTopDown()) {
+                if (disabledControlAt(s.getRoot(), s.localX(lx), s.localY(ly))) {
+                    haptics.denied();
+                    break;
+                }
+                if (s.isModal()) {
+                    break;
+                }
+            }
+        }
         if (uiAudio != null) {
             UiNode hit = interactiveAt(lx, ly);
             if (hit != null) {
@@ -1025,8 +1037,13 @@ public final class ScreenManager {
             uiAudio.cue(scrolled, SpatialUiAudioCueEngine.Kind.SCROLL);
         }
         for (Screen s : getInputEligibleScreensTopDown()) {
+            UiNode area = haptics == null ? null : scrollableAt(s.getRoot(), s.localX(lx), s.localY(ly));
+            double offset = area == null ? 0.0 : scrollOffset(area);
             if (s.getRoot() != null && s.getRoot().dispatchMouseScroll(s.localX(lx), s.localY(ly), scrollY)
                     || s.pan(0.0f, (float) -scrollY * 48.0f)) {
+                if (area != null && scrollOffset(area) == offset) {
+                    haptics.scrollEnd();
+                }
                 return true;
             }
             if (s.isModal()) {
@@ -1484,9 +1501,53 @@ public final class ScreenManager {
     }
 
     private void tickSlider(UiNode node, float before) {
-        if (uiAudio != null && node instanceof Slider slider && slider.getValue() != before) {
-            uiAudio.cue(slider, SpatialUiAudioCueEngine.Kind.TICK);
+        if (node instanceof Slider slider && slider.getValue() != before) {
+            if (uiAudio != null) {
+                uiAudio.cue(slider, SpatialUiAudioCueEngine.Kind.TICK);
+            }
+            if (haptics != null && (slider.getStep() > 0.0f || slider.getValue() == slider.getMin()
+                    || slider.getValue() == slider.getMax())) {
+                haptics.detent();
+            }
         }
+    }
+
+    /**
+     * Schaltet die Rumble-Rückmeldung an UI-Grenzen zu ({@code #1975}).
+     *
+     * @param feedback Tor oder {@code null}
+     */
+    public void setHaptics(HapticUiBoundaryFeedback feedback) {
+        this.haptics = feedback;
+    }
+
+    private static boolean disabledControlAt(UiNode node, float lx, float ly) {
+        if (node == null || !node.isVisible() || !node.getBounds().contains(lx, ly)) {
+            return false;
+        }
+        if (!node.isEnabled() && node.isFocusable()) {
+            return true;
+        }
+        return node.getChildren().stream().anyMatch(child -> disabledControlAt(child, lx, ly));
+    }
+
+    // Die Rollfläche unter dem Zeiger; null, wenn keine etwas zu rollen hat.
+    private static UiNode scrollableAt(UiNode node, float lx, float ly) {
+        if (node == null || !node.isVisible() || !node.getBounds().contains(lx, ly)) {
+            return null;
+        }
+        for (UiNode child : node.getChildren()) {
+            UiNode hit = scrollableAt(child, lx, ly);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return node instanceof Viewport v && v.getMaxScrollY() > 0.0f
+                || node instanceof VirtualScrollView s && s.getMaxScrollY() > 0.0 ? node : null;
+    }
+
+    private static double scrollOffset(UiNode node) {
+        return node instanceof Viewport v ? v.getScrollY() : ((VirtualScrollView) node).getScrollY();
     }
 
     /**

@@ -1,8 +1,39 @@
-# `de.swfdtf.tools`: TbxGlossary.Entry bis VJavaLinter.LintReport
+# `de.swfdtf.tools`: TbxGlossary bis VJavaLinter.LintIssue
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TbxGlossary`
+
+```text
+final record TbxGlossary
+```
+
+Terminologiedatenbank im TBX-Basic-Format (ISO 30042, `termEntry`/`langSet`/`tig`) für den `GlossaryVerifier` (`#2640`). Gelesen werden `term`, `descrip` und die `termNote`-Typen `administrativeStatus`/`normativeAuthorization`, `grammaticalGender`, `grammaticalNumber` und `partOfSpeech`. DTD und externe Entities werden nicht aufgelöst. Ein `tig` mit `grammaticalNumber=plural` nennt die Pluralform des unmittelbar vorangehenden Singular-`tig` desselben `langSet`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entries` | `List<TbxGlossary.Entry>` | Begriffseinträge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TbxGlossary(List<TbxGlossary.Entry> entries)` | – | `entries` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TbxGlossary load(Path file)` | Lädt eine TBX-Datei. | `file`: Datei | Glossar | `IOException`: bei Lesefehlern oder ungültigem XML |
+| `static TbxGlossary parse(InputStream in)` | Liest TBX aus einem Stream. | `in`: Quelle | Glossar | `IOException`: bei ungültigem XML oder ohne `termEntry`-fähige Wurzel |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TbxGlossary.Entry> entries()` | – | – | – | – |
 
 ## `TbxGlossary.Entry`
 
@@ -3202,38 +3233,3 @@ Single lint diagnostic associated with a source file and 1-based line number.
 | `String message()` | – | – | – | – |
 | `String sourceFile()` | – | – | – | – |
 | `int lineNumber()` | – | – | – | – |
-
-## `VJavaLinter.LintReport`
-
-```text
-static final record VJavaLinter.LintReport
-```
-
-Aggregated result of linting a KAGAYAKI project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
-| `errorCount` | `int` | number of `Severity#ERROR` issues |
-| `warningCount` | `int` | number of `Severity#WARNING` issues |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
-| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
-| `int errorCount()` | – | – | – | – |
-| `int warningCount()` | – | – | – | – |

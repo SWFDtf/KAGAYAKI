@@ -2,6 +2,7 @@ package de.swfdtf.tools;
 
 import de.swfdtf.ui.MathExpressionSpinBox;
 import de.swfdtf.ui.Slider;
+import de.swfdtf.ui.StudioThemePipetteTool;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.TextWidget;
@@ -89,6 +90,36 @@ public final class StudioUiStylePanel {
      */
     public Slider slider() {
         return slider;
+    }
+
+    /**
+     * Hängt die Pipette mit Kontrastprüfung an ({@code #1973}): Textfarbe eingeben, „Pipette“, dann in der Vorschau
+     * auf den Hintergrund klicken.
+     *
+     * @param tool Werkzeug des laufenden Spiels, sonst {@code null}
+     */
+    public void bindPipette(Supplier<StudioThemePipetteTool> tool) {
+        TextInput color = new TextInput(ThemePalette.TEXT_PRIMARY, null);
+        color.setPreferredSize(240.0f, 36.0f);
+        TextWidget result = new TextWidget("");
+        result.setFontSize(13.0f).setColorHex(ThemePalette.TEXT_MUTED);
+        TextButton pick = new TextButton("Pipette: Kontrast zur Textfarbe", () -> {
+            StudioThemePipetteTool running = tool.get();
+            if (running == null) {
+                result.setText("Kein laufendes Spiel.");
+                return;
+            }
+            try {
+                running.arm(color.getText().trim(), measured -> result.setText(measured.message()));
+                result.setText("Jetzt in der Vorschau klicken.");
+            } catch (IllegalArgumentException ex) {
+                result.setText("Farbe als #rrggbb angeben.");
+            }
+        });
+        pick.setPreferredSize(560.0f, 34.0f);
+        node.addChild(color);
+        node.addChild(pick);
+        node.addChild(result);
     }
 
     private void nextProperty() {

@@ -21,6 +21,19 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `Stage3DControls` | `final class` | Paketintern: Eingaben, Lauf-/Menuemodus (L3), Mausfang, Fadenkreuz, Stick und Debug-Anzeige der 3D-Buehne. Nativ-Plattformen ohne Maus sprechen ueber `GameRuntimeCoordinator`: `stageWalking`, `stageTakesTouch`, `stageTouch`, `releaseStageTouches`, `stageInteract`, `setStageQuality`. |
+| `IdleAttractDemoOverlay` | `final class` | Attract-Modus nach Ruhezeit; Maus, Taste oder Gamepad führen im selben Frame zurück (`#1962`). |
+| `PhotoModeHudScreen` | `final class` | Foto-Modus mit Gitter, Filter, Rahmen, Stickern; PNG entsteht vor dem Zeichnen der Oberfläche (`#1963`). |
+| `QuakeStyleDevConsole` | `final class` | Konsole mit Vervollständigung, Verlauf, Log-Filter, `ui.dump`, `state.get` (`#1964`). |
+| `TelemetryCornerHud` | `final class` | Eck-HUD ohne Speicheranforderung beim Zeichnen; 0,05-ms-Ziel unbelegt (`#1965`, offen). |
+| `StreamerPrivacyMaskMode` | `final class` | Maskiert Pfade und Benutzernamen, angewandt im `SaveLoadScreen` (`#1966`). |
+| `PlayerHudCustomizerScreen` | `final class` | HUD per Raster ziehen, skalieren, ausblenden; relative Anker in `PreferencesState.hudLayout` (`#1967`). |
+| `ChronoWeatherDialWidget` | `final class` | Medaillon zu `WorldClock` und Wetter, dreht ohne Sprung (`#1968`). |
+| `DiceRollCheckOverlay` | `final class` | Würfelprobe aus Startwert; Eingabe überspringt die Animation (`#1969`). |
+| `ReadableDocumentOverlay` | `final class` | Brief mit Pan/Zoom und Klartext in eingestellter Sprache und Schriftgröße (`#1970`). |
+| `DialogueToneWheelWidget` | `final class` | Tonfall-Rad auf `RadialMenuWidget`, Ziffern und Stick (`#1971`). |
+| `PlayerJournalScratchpad` | `final class` | Notizen und Skizze, gespeichert in `SaveSlotData.journal` (`#1972`). |
+| `StudioThemePipetteTool` | `final class` | Pixel wählen, WCAG-AA/AAA gegen Textfarbe (`#1973`). |
+| `HapticUiBoundaryFeedback` | `final class` | Einziges Tor für UI-Rumble; `ScreenManager.setHaptics` (`#1975`). |
 | `BreadcrumbBarWidget` | `final class` | Pfad-Leiste mit `...`-Menü; erstes und letztes Segment bleiben bis `minimumWidth()` ungekürzt (`#1897`). |
 | `ColorPickerPopover` | `final class` | OKLCH-Farbwähler mit SV-Feld, Farbton, Pipette, Hex/RGBA/OKLCH-Eingabe und WCAG-Plakette (`#1898`). |
 | `NineSliceEdgeEditorWidget` | `final class` | Ziehbare NineSlice-Ränder mit zwei Vorschauen; schreibt und liest `config: nineslice.<slot>` (`#1899`). |

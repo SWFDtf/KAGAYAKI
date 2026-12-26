@@ -56,6 +56,7 @@ import de.swfdtf.ui.NativeWindowBackend;
 import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.StudioCueService;
+import de.swfdtf.ui.StudioThemePipetteTool;
 import de.swfdtf.ui.TabWellNode;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.TextInput;
@@ -613,6 +614,7 @@ public final class StudioWindowController implements StudioBridge {
         varsCol.addChild(directorSnippetWidget);
         varsCol.addChild(variableEditorsBox);
         varsCol.addChild(variablesListWidget);
+        uiStylePanel.bindPipette(() -> api == null ? null : api.getService(StudioThemePipetteTool.class));
         varsCol.addChild(uiStylePanel.node());
         varsVp.addChild(varsCol);
         varsBox.addChild(varsVp);

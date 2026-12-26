@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: StoryGraphStructuralDiff bis TbxGlossary
+# `de.swfdtf.tools`: StoryGraphStructuralDiff bis TargetTriple.Os
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1618,6 +1618,7 @@ Inspector-Abschnitt „Live UI Style“ (`#1937`): Regler und Zahlenfeld ändern
 | `UiNode node()` | Widget des Abschnitts. | – | Wurzel | – |
 | `TextInput targetInput()` | Knoten-ID- bzw. Token-Feld. | – | Eingabe | – |
 | `Slider slider()` | Wertregler (Anteil am Höchstwert der Eigenschaft). | – | Regler | – |
+| `void bindPipette(Supplier<StudioThemePipetteTool> tool)` | Hängt die Pipette mit Kontrastprüfung an (`#1973`): Textfarbe eingeben, „Pipette“, dann in der Vorschau auf den Hintergrund klicken. | `tool`: Werkzeug des laufenden Spiels, sonst `null` | – | – |
 | `void close()` | Trennt die Verbindung. | – | – | – |
 
 ## `StudioUndockedWindowManager`
@@ -2586,34 +2587,3 @@ Zielbetriebssystem.
 | :--- | :--- | :--- | :--- | :--- |
 | `static TargetTriple.Os[] values()` | – | – | – | – |
 | `static TargetTriple.Os valueOf(String name)` | – | `name` | – | – |
-
-## `TbxGlossary`
-
-```text
-final record TbxGlossary
-```
-
-Terminologiedatenbank im TBX-Basic-Format (ISO 30042, `termEntry`/`langSet`/`tig`) für den `GlossaryVerifier` (`#2640`). Gelesen werden `term`, `descrip` und die `termNote`-Typen `administrativeStatus`/`normativeAuthorization`, `grammaticalGender`, `grammaticalNumber` und `partOfSpeech`. DTD und externe Entities werden nicht aufgelöst. Ein `tig` mit `grammaticalNumber=plural` nennt die Pluralform des unmittelbar vorangehenden Singular-`tig` desselben `langSet`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entries` | `List<TbxGlossary.Entry>` | Begriffseinträge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TbxGlossary(List<TbxGlossary.Entry> entries)` | – | `entries` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TbxGlossary load(Path file)` | Lädt eine TBX-Datei. | `file`: Datei | Glossar | `IOException`: bei Lesefehlern oder ungültigem XML |
-| `static TbxGlossary parse(InputStream in)` | Liest TBX aus einem Stream. | `in`: Quelle | Glossar | `IOException`: bei ungültigem XML oder ohne `termEntry`-fähige Wurzel |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<TbxGlossary.Entry> entries()` | – | – | – | – |

@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis CreditsScreen
+# `de.swfdtf.ui`: AboutScreen bis ControlsScreen.Category
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2176,6 +2176,37 @@ Angekündigte Wirkung.
 | `String stat()` | – | – | – | – |
 | `int delta()` | – | – | – | – |
 
+## `ChronoWeatherDialWidget`
+
+```text
+final class ChronoWeatherDialWidget extends UiNode
+```
+
+Medaillon mit Spielzeit, Mondphase, Jahreszeit und Wetter (`#1968`). Die Himmelsscheibe folgt der `WorldClock`: Die aktuelle Stunde steht oben. Springt die Uhr (Schlafen, Laden), dreht sich die Scheibe auf dem kurzen Weg mit höchstens `{@value #MAX_DEGREES_PER_SECOND}` Grad je Sekunde nach.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_DEGREES_PER_SECOND` | `float` | `90.0` | Höchste Drehgeschwindigkeit. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChronoWeatherDialWidget(WorldClock clock, Supplier<WeatherOverlayController.WeatherPreset> weather)` | Erzeugt das Medaillon. | `clock`: Spieluhr<br>`weather`: aktuelles Wetter | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float targetAngle()` | Drehung, die der Uhrzeit entspricht. | – | Grad, 0 um Mitternacht, 180 um Mittag | – |
+| `float angle()` | Gezeigte Drehung der Himmelsscheibe. | – | Grad in `[0, 360)` | – |
+| `double moonPhase()` | Mondphase. | – | 0 Neumond, 0.5 Vollmond | – |
+| `String season()` | Jahreszeit auf der Nordhalbkugel. | – | Name | – |
+| `String caption()` | Beschriftung unter dem Medaillon. | – | Uhrzeit, Jahreszeit und Wetter | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
 ## `ClosableTabBarWidget`
 
 ```text
@@ -3033,39 +3064,3 @@ Binding category filter.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ControlsScreen.Category[] values()` | – | – | – | – |
 | `static ControlsScreen.Category valueOf(String name)` | – | `name` | – | – |
-
-## `CreditsScreen`
-
-```text
-class CreditsScreen extends Screen
-```
-
-Smooth vertical scrolling credits screen (`#0374`) with fast-forward support and automatic completion callback invocation upon reaching the bottom of the credits roll.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"credits"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CreditsScreen()` | Creates a modal `CreditsScreen` (`Z = 400`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `CreditsScreen setSections(List<CreditsScreen.CreditSection> newSections)` | Populates sections for the scrolling credits roll. | `newSections`: ordered credits sections | `this` | – |
-| `CreditsScreen setOnFinished(Runnable onFinished)` | Configures callback executed when scrolling finishes or user skips out. | `onFinished`: completion callback (nullable) | `this` | – |
-| `CreditsScreen setScrollSpeed(double speedPxPerSec)` | Configures base vertical scroll speed in logical pixels per second. | `speedPxPerSec`: base speed (`> 0`) | `this` | – |
-| `void setFastForward(boolean fastForward)` | Toggles 4x fast-forward scroll multiplier. | `fastForward`: `true` for 4x speed | – | – |
-| `boolean isFastForward()` | Returns whether fast-forward scroll is active. | – | `true` if fast-forwarding | – |
-| `void onShow()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void finishNow()` | Marks credits as completed, hides the screen, and fires `onFinished`. | – | – | – |
-| `float getCurrentOffsetY()` | Returns current vertical roll offset in logical pixels. | – | Y offset of credits column | – |
-| `boolean isFinished()` | Returns whether the credits roll has finished. | – | `true` when completed | – |
-| `List<CreditsScreen.CreditSection> getSections()` | Returns immutable list of configured credit sections. | – | credit sections | – |

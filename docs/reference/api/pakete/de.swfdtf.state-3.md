@@ -1,8 +1,74 @@
-# `de.swfdtf.state`: QuestPrecondition bis SkeletonPoseSnapshot.IkTarget
+# `de.swfdtf.state`: QuestJournal.JournalEntry bis SimpleStateStore
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestJournal.JournalEntry`
+
+```text
+static final record QuestJournal.JournalEntry
+```
+
+Sichtbarer Journal-Eintrag eines Ziels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `objectiveId` | `String` | Ziel |
+| `title` | `String` | Titel |
+| `optional` | `boolean` | optional |
+| `progress` | `int` | Zählerstand |
+| `target` | `int` | Zielwert |
+| `done` | `boolean` | abgeschlossen |
+| `failed` | `boolean` | gescheitert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JournalEntry(String objectiveId, String title, boolean optional, int progress, int target, boolean done, boolean failed)` | – | `objectiveId`<br>`title`<br>`optional`<br>`progress`<br>`target`<br>`done`<br>`failed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String objectiveId()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `boolean optional()` | – | – | – | – |
+| `int progress()` | – | – | – | – |
+| `int target()` | – | – | – | – |
+| `boolean done()` | – | – | – | – |
+| `boolean failed()` | – | – | – | – |
+
+## `QuestJournal.Status`
+
+```text
+static final enum QuestJournal.Status
+```
+
+Quest-Status.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOCKED` | Gesperrt, bis eine Kante sie freischaltet. |
+| `INACTIVE` | Registriert, nicht begonnen. |
+| `ACTIVE` | Läuft. |
+| `COMPLETED` | Regulär abgeschlossen. |
+| `FAILED` | Gescheitert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QuestJournal.Status[] values()` | – | – | – | – |
+| `static QuestJournal.Status valueOf(String name)` | – | `name` | – | – |
 
 ## `QuestPrecondition`
 
@@ -907,14 +973,16 @@ Immutable save-slot model persisted as GZIP-compressed JSON (`.ksav`) by `SaveMa
 | `historyEntries` | `List<HistoryLog.HistoryEntry>` | saved dialogue backlog entries |
 | `voiceBookmark` | `SaveSlotData.SavedVoiceBookmark` | optional active voice bookmark state (nullable) |
 | `activeMods` | `List<SaveSlotData.SavedMod>` | Mods, die beim Speichern aktiv waren (nullable, `#5850`) |
+| `journal` | `String` | Notizblock des Spielers als JSON, leer wenn keiner (`#1972`) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark)` | Konstruktor ohne Mod-Liste (vor `#5850` gespeicherte Daten). | `metadata`: save-slot header metadata<br>`variables`: saved variable map<br>`scriptPosition`: saved script execution coordinates<br>`historyEntries`: saved dialogue history entries<br>`voiceBookmark`: optional active voice bookmark state (nullable) | – |
+| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods)` | Snapshot ohne Notizblock. | `metadata`: Kopfdaten<br>`variables`: Spielvariablen<br>`scriptPosition`: Skriptstand<br>`historyEntries`: Verlauf<br>`voiceBookmark`: Sprachaufnahme<br>`activeMods`: aktive Mods | – |
 | `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries)` | Backwards-compatible 4-argument constructor without a voice bookmark. | `metadata`: save-slot header metadata<br>`variables`: saved variable map<br>`scriptPosition`: saved script execution coordinates<br>`historyEntries`: saved dialogue history entries | – |
-| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods)` | Defensively normalizes variable, history and mod collections. | `metadata`<br>`variables`<br>`scriptPosition`<br>`historyEntries`<br>`voiceBookmark`<br>`activeMods` | – |
+| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods, String journal)` | Defensively normalizes variable, history and mod collections. | `metadata`<br>`variables`<br>`scriptPosition`<br>`historyEntries`<br>`voiceBookmark`<br>`activeMods`<br>`journal` | – |
 
 **Methoden**
 
@@ -930,6 +998,7 @@ Immutable save-slot model persisted as GZIP-compressed JSON (`.ksav`) by `SaveMa
 | `List<HistoryLog.HistoryEntry> historyEntries()` | – | – | – | – |
 | `SaveSlotData.SavedVoiceBookmark voiceBookmark()` | – | – | – | – |
 | `List<SaveSlotData.SavedMod> activeMods()` | – | – | – | – |
+| `String journal()` | – | – | – | – |
 
 ## `SaveSlotData.SavedMod`
 
@@ -2300,82 +2369,3 @@ Lightweight thread-safe in-memory `StateStore` implementation used during M3 scr
 | `boolean isRollbackBlocked()` | – | – | – | – |
 | `void resetRollbackBlock()` | Resets the rollback-blocked flag (used when starting a new session or test). | – | – | – |
 | `void clear()` | – | – | – | – |
-
-## `SkeletonPoseSnapshot`
-
-```text
-final record SkeletonPoseSnapshot
-```
-
-Momentaufnahme einer Skelett-Pose für das Savegame (`#1107`): lokale Knochenwinkel, aktive IK-Ziele mit Gewicht und die Geschwindigkeiten der Spring-Bones. Alle Gleitkommawerte werden als rohe IEEE-754-Bits kodiert, damit eine Wiederherstellung bitgenau ist.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tick` | `long` | Simulationstick der Aufnahme |
-| `localAngles` | `float[]` | lokale Knochenwinkel in Radiant |
-| `ikTargets` | `SkeletonPoseSnapshot.IkTarget[]` | aktive IK-Ziele |
-| `springVelocities` | `float[]` | Geschwindigkeiten der Spring-Bones |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAGIC` | `int` | `1263555377` | Format-Magic des Binärformats (`"KPS1"`). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonPoseSnapshot(long tick, float[] localAngles, SkeletonPoseSnapshot.IkTarget[] ikTargets, float[] springVelocities)` | Validiert die Momentaufnahme und kopiert die Arrays. | `tick`: Simulationstick<br>`localAngles`: lokale Knochenwinkel<br>`ikTargets`: aktive IK-Ziele<br>`springVelocities`: Spring-Bone-Geschwindigkeiten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean sameBits(SkeletonPoseSnapshot other)` | Prüft bitgenaue Gleichheit aller Komponenten (auch `NaN` und `-0.0` werden unterschieden). | `other`: Vergleichsobjekt | `true`, wenn alle Werte identische Bits besitzen | – |
-| `byte[] encode()` | Kodiert die Momentaufnahme in ein Big-Endian-Binärformat. | – | kodierte Bytes | – |
-| `static SkeletonPoseSnapshot decode(byte[] data)` | Dekodiert eine mit `encode()` erzeugte Momentaufnahme. | `data`: kodierte Bytes | wiederhergestellte Momentaufnahme | `IllegalArgumentException`: bei falschem Magic |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long tick()` | – | – | – | – |
-| `float[] localAngles()` | – | – | – | – |
-| `SkeletonPoseSnapshot.IkTarget[] ikTargets()` | – | – | – | – |
-| `float[] springVelocities()` | – | – | – | – |
-
-## `SkeletonPoseSnapshot.IkTarget`
-
-```text
-static final record SkeletonPoseSnapshot.IkTarget
-```
-
-Aktives IK-Ziel einer Gliederkette.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `chainId` | `int` | Kettenkennung |
-| `x` | `float` | Zielposition X |
-| `y` | `float` | Zielposition Y |
-| `weight` | `float` | Einflussgewicht in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IkTarget(int chainId, float x, float y, float weight)` | – | `chainId`<br>`x`<br>`y`<br>`weight` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int chainId()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float weight()` | – | – | – | – |

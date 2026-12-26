@@ -1,8 +1,140 @@
-# `de.swfdtf.ui`: GroupedVirtualListView.Row bis ProjectSymbolIndex.Kind
+# `de.swfdtf.ui`: GridLayoutSolver.Track bis PlatformAccessibilityBridge.Politeness
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GridLayoutSolver.Track`
+
+```text
+static final record GridLayoutSolver.Track
+```
+
+Track-Größenfunktion `minmax(min, max)`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `minKind` | `GridLayoutSolver.Kind` | Art der Untergrenze |
+| `minValue` | `float` | Wert der Untergrenze |
+| `maxKind` | `GridLayoutSolver.Kind` | Art der Obergrenze |
+| `maxValue` | `float` | Wert der Obergrenze |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Track(GridLayoutSolver.Kind minKind, float minValue, GridLayoutSolver.Kind maxKind, float maxValue)` | Validiert die Grenzen (`fr` ist als Untergrenze unzulässig und wird zu `auto`). | `minKind`<br>`minValue`<br>`maxKind`<br>`maxValue` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GridLayoutSolver.Track px(float px)` | Feste Pixelgröße. | `px`: Pixel | Track | – |
+| `static GridLayoutSolver.Track fr(float fr)` | Flexibler Track `n fr` (= `minmax(auto, n fr)`). | `fr`: Anteil | Track | – |
+| `static GridLayoutSolver.Track auto()` | Inhaltsbasierter Track `auto`. | – | Track | – |
+| `static GridLayoutSolver.Track minmax(GridLayoutSolver.Track min, GridLayoutSolver.Track max)` | `minmax(min, max)` aus zwei einfachen Tracks (es zählt jeweils deren Unter- bzw. Obergrenze). | `min`: Track für die Untergrenze<br>`max`: Track für die Obergrenze | Track | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GridLayoutSolver.Kind minKind()` | – | – | – | – |
+| `float minValue()` | – | – | – | – |
+| `GridLayoutSolver.Kind maxKind()` | – | – | – | – |
+| `float maxValue()` | – | – | – | – |
+
+## `GridLayoutSolver.TrackList`
+
+```text
+static final record GridLayoutSolver.TrackList
+```
+
+Unveränderliche Track-Liste mit optionalem `repeat(auto-fill, …)`-Block.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `before` | `List<GridLayoutSolver.Track>` | Tracks vor dem Auto-Fill-Block |
+| `autoFill` | `List<GridLayoutSolver.Track>` | wiederholter Block (leer = keiner) |
+| `after` | `List<GridLayoutSolver.Track>` | Tracks nach dem Auto-Fill-Block |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TrackList(List<GridLayoutSolver.Track> before, List<GridLayoutSolver.Track> autoFill, List<GridLayoutSolver.Track> after)` | Kopiert die Listen defensiv. | `before`<br>`autoFill`<br>`after` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GridLayoutSolver.TrackList of(GridLayoutSolver.Track... tracks)` | Liste ohne Auto-Fill. | `tracks`: Tracks | Track-Liste | – |
+| `List<GridLayoutSolver.Track> expand(float available, float gap)` | Expandiert die Liste für eine Containergröße. | `available`: definite Größe oder `NaN`<br>`gap`: Abstand zwischen Tracks | explizite Tracks | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<GridLayoutSolver.Track> before()` | – | – | – | – |
+| `List<GridLayoutSolver.Track> autoFill()` | – | – | – | – |
+| `List<GridLayoutSolver.Track> after()` | – | – | – | – |
+
+## `GroupedVirtualListView`
+
+```text
+final class GroupedVirtualListView extends UiNode
+```
+
+Virtualisierte Liste mit einklappbaren Gruppen und mitlaufendem Gruppenkopf (`#1909`). Ein äußerer `FenwickTree` hält je Gruppe die Höhe aus Kopf und Körper, ein innerer je Gruppe die Zeilenhöhen. Ein- und Ausklappen ist damit ein einziges äußeres Update in `O(log n)`, unabhängig von der Gruppengröße.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GroupedVirtualListView(List<GroupedVirtualListView.Group> groups, float headerHeight, float rowHeight)` | Erzeugt die Liste. | `groups`: Gruppen<br>`headerHeight`: Kopfhöhe<br>`rowHeight`: Zeilenhöhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setCollapsed(int group, boolean value)` | Klappt eine Gruppe ein oder aus. | `group`: Gruppe<br>`value`: `true` für eingeklappt | – | – |
+| `boolean isCollapsed(int group)` | Zustand einer Gruppe. | `group`: Gruppe | `true`, wenn eingeklappt | – |
+| `double contentHeight()` | Gesamthöhe des Inhalts. | – | Höhe | – |
+| `long outerUpdates()` | Anzahl der Updates des äußeren Baums (Messgröße). | – | Updates | – |
+| `void setScrollY(double value)` | Setzt den Scroll-Offset (geklemmt). | `value`: Offset | – | – |
+| `double getScrollY()` | Scroll-Offset. | – | Offset | – |
+| `List<GroupedVirtualListView.Row> visibleRows()` | Sichtbare Zeilen in Zeichenreihenfolge ohne den mitlaufenden Kopf. | – | Zeilen | – |
+| `GroupedVirtualListView.Row stickyHeader()` | Mitlaufender Kopf der obersten Gruppe; der nächste Kopf schiebt ihn hinaus. | – | Kopf oder `null` bei leerer Liste | – |
+
+## `GroupedVirtualListView.Group`
+
+```text
+static final record GroupedVirtualListView.Group
+```
+
+Gruppe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `title` | `String` | Kopftext |
+| `items` | `List<String>` | Einträge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Group(String title, List<String> items)` | Kopiert die Einträge. | `title`<br>`items` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String title()` | – | – | – | – |
+| `List<String> items()` | – | – | – | – |
 
 ## `GroupedVirtualListView.Row`
 
@@ -38,6 +170,29 @@ Sichtbare Zeile.
 | `int item()` | – | – | – | – |
 | `float y()` | – | – | – | – |
 | `float height()` | – | – | – | – |
+
+## `HapticUiBoundaryFeedback`
+
+```text
+final class HapticUiBoundaryFeedback
+```
+
+Leichte Rumble-Impulse an Grenzen der Oberfläche (`#1975`): Slider-Raste, gesperrtes Element, Ende einer Rollfläche. Alle Impulse gehen durch dieses Tor; ist die Einstellung aus, erreicht keiner den Empfänger. GLFW kennt kein Rumble, den Motor bedient erst ein Empfänger, den die Plattform mit `setSink` einsetzt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HapticUiBoundaryFeedback(BooleanSupplier enabled)` | Erzeugt das Tor. | `enabled`: Einstellung der Barrierefreiheit | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSink(Consumer<InputDeviceAndAccessibilityServices.RumbleEffect> value)` | Setzt den Empfänger. | `value`: Ausgabe an den Controller | – | – |
+| `void detent()` | Ein Slider ist auf eine neue Raste gesprungen. | – | – | – |
+| `void denied()` | Ein gesperrtes Element wurde gedrückt. | – | – | – |
+| `void scrollEnd()` | Eine Rollfläche ist am Ende. | – | – | – |
 
 ## `HBox`
 
@@ -500,6 +655,65 @@ Werkzeugleiste mit Vektor-Icons, gerastert in der Gerätedichte (`#1357`).
 | `void add(VectorIcon icon, Runnable action)` | Fügt ein Werkzeug an. | `icon`: Icon<br>`action`: Aktion | – | – |
 | `void setScale(float value)` | Setzt die Skalierung; muss der Pixeldichte der Pipeline entsprechen. | `value`: Skalierung 1 bis 3 | – | – |
 | `List<Rect2f> iconBounds()` | Liefert die auf ganze Gerätepixel gelegten Icon-Flächen. | – | Rechtecke in logischen Einheiten | – |
+
+## `IdleAttractDemoOverlay`
+
+```text
+final class IdleAttractDemoOverlay extends Screen
+```
+
+Attract-Modus über dem Hauptmenü (`#1962`): nach `idleSeconds` ohne Eingabe laufen Folien (Galeriebilder oder Demo-Sätze) durch, bis Maus, Taste oder Gamepad sich rühren. Der Screen ist modal, die weckende Eingabe trifft deshalb nichts darunter.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"idle_attract"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IdleAttractDemoOverlay(ScreenManager screens, double idleSeconds, Supplier<List<IdleAttractDemoOverlay.Slide>> source)` | Erzeugt den Attract-Modus. | `screens`: Screen-Stapel<br>`idleSeconds`: Ruhezeit bis zum Einblenden, größer als null<br>`source`: Folien, bei jedem Einblenden neu gefragt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String currentText()` | Zeile der sichtbaren Folie. | – | Text | – |
+| `boolean activity(InputManager input)` | Prüft die Eingaben eines Frames; vor `ScreenManager#update` aufrufen, solange sie noch vorliegen. | `input`: Eingaben | ob sich etwas gerührt hat | – |
+| `void advance(double dt, boolean active, boolean mainMenu)` | Führt die Ruhezeit; nach `ScreenManager#update` aufrufen. | `dt`: Sekunden<br>`active`: Ergebnis von `activity`<br>`mainMenu`: ob gerade das Hauptmenü ohne Untermenü offen ist | – | – |
+
+## `IdleAttractDemoOverlay.Slide`
+
+```text
+static final record IdleAttractDemoOverlay.Slide
+```
+
+Eine Folie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `image` | `String` | Bildpfad oder leer |
+| `text` | `String` | Zeile darunter oder leer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Slide(String image, String text)` | – | `image`<br>`text` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String image()` | – | – | – | – |
+| `String text()` | – | – | – | – |
 
 ## `ImageButton`
 
@@ -2702,6 +2916,86 @@ Umschaltzustand.
 | `static OnScreenVirtualKeyboard.Shift[] values()` | – | – | – | – |
 | `static OnScreenVirtualKeyboard.Shift valueOf(String name)` | – | `name` | – | – |
 
+## `PhotoModeHudScreen`
+
+```text
+final class PhotoModeHudScreen extends Screen
+```
+
+Foto-Modus (`#1963`): Drittelregel-Gitter, Schärfentiefe, Farbfilter, Rahmen und Sticker. Der Schnappschuss entsteht vor dem Zeichnen der Oberfläche und enthält deshalb nur die Szene, den gewählten Rahmen und die Sticker. Schärfentiefe (waagerechtes Schärfeband) und Filter wirken auf die gespeicherte Datei, nicht auf die Vorschau.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"photo_mode"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PhotoModeHudScreen(PhotoModeController controller, ScreenManager screens)` | Erzeugt den Foto-Modus. | `controller`: Zustand des Foto-Modus (Blende, Aktivität)<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void onHide()` | – | – | – | – |
+| `void setFilter(PhotoModeHudScreen.Filter value)` | Wählt den Farbfilter. | `value`: Filter | – | – |
+| `void setBorder(PhotoModeHudScreen.Border value)` | Wählt den Rahmen. | `value`: Rahmen | – | – |
+| `void setStickerText(String text)` | Beschriftung der Logo-Sticker. | `text`: Text | – | – |
+| `void addSticker(float x, float y)` | Stempelt einen Logo-Sticker. | `x`: Mitte, Canvas-X<br>`y`: Mitte, Canvas-Y | – | – |
+| `void requestCapture()` | Bestellt einen Schnappschuss; er entsteht im nächsten `captureIfRequested`. | – | – | – |
+| `Path captureIfRequested(RenderPipeline2D pipeline, FontManager fonts, TextureManager textures, Path directory)` | Im Render-Schritt nach der Szene und vor der Oberfläche aufzurufen. | `pipeline`: Pipeline mit der fertigen Szene<br>`fonts`: Schriften<br>`textures`: Texturen<br>`directory`: Zielordner | geschriebene Datei oder `null`, wenn nichts bestellt war | `IOException`: wenn die Datei nicht geschrieben werden kann |
+
+## `PhotoModeHudScreen.Border`
+
+```text
+static final enum PhotoModeHudScreen.Border
+```
+
+Bildrahmen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keiner. |
+| `PASSEPARTOUT` | Weißes Passepartout. |
+| `CINEMA` | Kinobalken oben und unten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PhotoModeHudScreen.Border[] values()` | – | – | – | – |
+| `static PhotoModeHudScreen.Border valueOf(String name)` | – | `name` | – | – |
+
+## `PhotoModeHudScreen.Filter`
+
+```text
+static final enum PhotoModeHudScreen.Filter
+```
+
+Farbfilter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Unverändert. |
+| `MONO` | Schwarzweiß. |
+| `SEPIA` | Sepia. |
+| `WARM` | Warm. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PhotoModeHudScreen.Filter[] values()` | – | – | – | – |
+| `static PhotoModeHudScreen.Filter valueOf(String name)` | – | `name` | – | – |
+
 ## `PhotosensitiveSafetyPass`
 
 ```text
@@ -2797,234 +3091,3 @@ Dringlichkeit einer Ansage bzw. Live-Region.
 | :--- | :--- | :--- | :--- | :--- |
 | `static PlatformAccessibilityBridge.Politeness[] values()` | – | – | – | – |
 | `static PlatformAccessibilityBridge.Politeness valueOf(String name)` | – | `name` | – | – |
-
-## `PoseLibraryPanel`
-
-```text
-final class PoseLibraryPanel extends DragGroup
-```
-
-Pose-Bibliothek mit Drag-and-Drop auf die Zeitleiste und auf Charakter-Slots (`#1315`). Ein Drop erzeugt eine `show`-Spur (Art `SceneTimeline.TrackKind#CHARACTER` ohne Eigenschaft, Ziel = vollständiger `show`-Ausdruck) und je eine Keyframe-Spur für `xpos`, `ypos`, `zoom`, `rotate` und `alpha`. Auf der Zeitleiste gilt die Drop-Position (auf 0,05 s gerastet), auf einem Slot der Abspielkopf. Der Tint steht im `show`-Ausdruck.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PoseLibraryPanel(SceneTimeline timeline, DopeSheetView sheet)` | Erzeugt die Bibliothek. | `timeline`: Zielzeitleiste<br>`sheet`: Dope-Sheet derselben Zeitleiste | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-| `void setPixelsPerSecond(float value)` | Setzt den Zeitmaßstab für Dope-Sheet und Drop. | `value`: Pixel je Sekunde | – | – |
-| `DragItem addPose(PoseLibraryPanel.Pose pose)` | Fügt eine Pose als ziehbaren Eintrag hinzu. | `pose`: Pose | Eintrag | – |
-| `DragItem addCharacterSlot(String character)` | Fügt einen Charakter-Slot hinzu. | `character`: Bild-Tag | Slot | – |
-| `void apply(PoseLibraryPanel.Pose pose, String character, double time)` | Legt eine Pose ab. | `pose`: Pose<br>`character`: Bild-Tag<br>`time`: Sekunden | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `PoseLibraryPanel.Pose`
-
-```text
-static final record PoseLibraryPanel.Pose
-```
-
-Wiederverwendbare Charakter-Kombination.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name |
-| `character` | `String` | Bild-Tag |
-| `expression` | `String` | Ausdruck |
-| `outfit` | `String` | Outfit |
-| `xpos` | `float` | X |
-| `ypos` | `float` | Y |
-| `zoom` | `float` | Zoom |
-| `rotate` | `float` | Drehung in Grad |
-| `alpha` | `float` | Deckkraft |
-| `tint` | `String` | Shader-Tint als Hex-Farbe oder leer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Pose(String name, String character, String expression, String outfit, float xpos, float ypos, float zoom, float rotate, float alpha, String tint)` | Prüft die Texte. | `name`<br>`character`<br>`expression`<br>`outfit`<br>`xpos`<br>`ypos`<br>`zoom`<br>`rotate`<br>`alpha`<br>`tint` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String showExpression(String tag)` | Liefert den `show`-Ausdruck für einen Charakter. | `tag`: Bild-Tag | Ausdruck | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String character()` | – | – | – | – |
-| `String expression()` | – | – | – | – |
-| `String outfit()` | – | – | – | – |
-| `float xpos()` | – | – | – | – |
-| `float ypos()` | – | – | – | – |
-| `float zoom()` | – | – | – | – |
-| `float rotate()` | – | – | – | – |
-| `float alpha()` | – | – | – | – |
-| `String tint()` | – | – | – | – |
-
-## `PreferencesScreen`
-
-```text
-class PreferencesScreen extends Screen
-```
-
-Built-in Dark-Slate Preferences screen (`Z = 400`, modal) exposing live audio sliders, text speed &amp; auto-advance sliders, display/skip toggles, Dialogue Mode &amp; Render Mode controls, live `LocalizationManager` language switching, accessibility controls, and disk persistence.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"preferences"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PreferencesScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `PreferencesScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void refreshFromPreferences()` | Synchronizes all sliders and toggle labels from `PreferencesState`. | – | – | – |
-| `void cycleDialogueMode()` | Cycles through `ADV`, `NVL`, and `BUBBLE` dialogue modes. | – | – | – |
-| `void cycleLanguage()` | Cycles through available languages in `LocalizationManager` and updates live. | – | – | – |
-| `void selectLanguage(String language)` | Sets a specific translation language live on both `LocalizationManager` and `PreferencesState`. | `language`: target language code | – | – |
-| `void toggleRenderMode()` | Toggles the configured render mode between `"2D"` and `"3D"`. | – | – | – |
-| `void savePreferences()` | Persists `PreferencesState` to disk in the session's saves directory. | – | – | – |
-| `void setFontManager(FontManager fontManager)` | Sets the fontManager value. | `fontManager`: the fontManager argument | – | – |
-| `Slider getMasterSlider()` | Returns the masterSlider value. | – | the resulting value | – |
-| `Slider getMusicSlider()` | Returns the musicSlider value. | – | the resulting value | – |
-| `Slider getSfxSlider()` | Returns the sfxSlider value. | – | the resulting value | – |
-| `Slider getVoiceSlider()` | Returns the voiceSlider value. | – | the resulting value | – |
-| `Slider getAmbientSlider()` | Returns the ambientSlider value. | – | the resulting value | – |
-| `Slider getTextSpeedSlider()` | Returns the textSpeedSlider value. | – | the resulting value | – |
-| `Slider getAutoDelaySlider()` | Returns the autoDelaySlider value. | – | the resulting value | – |
-| `Slider getUiScaleSlider()` | Returns the uiScaleSlider value. | – | the resulting value | – |
-| `Slider getGamepadDeadzoneSlider()` | Returns the gamepadDeadzoneSlider value. | – | the resulting value | – |
-| `TextButton getFullscreenToggle()` | Returns the fullscreenToggle value. | – | the resulting value | – |
-| `TextButton getSkipUnreadToggle()` | Returns the skipUnreadToggle value. | – | the resulting value | – |
-| `TextButton getSkipAfterChoicesToggle()` | Returns the skipAfterChoicesToggle value. | – | the resulting value | – |
-| `TextButton getDialogueModeButton()` | Returns the dialogueModeButton value. | – | the resulting value | – |
-| `TextButton getLanguageButton()` | Returns the languageButton value. | – | the resulting value | – |
-| `TextButton getRenderModeButton()` | Returns the renderModeButton value. | – | the resulting value | – |
-| `TextButton getSelfVoicingToggle()` | Returns the selfVoicingToggle value. | – | the resulting value | – |
-| `TextButton getDyslexiaFontToggle()` | Returns the dyslexiaFontToggle value. | – | the resulting value | – |
-
-## `ProgressSpinnerModal`
-
-```text
-class ProgressSpinnerModal extends Screen
-```
-
-Modal asynchronous progress spinner overlay (`#0404`) for background \`.vpak\` exports or integrity audits, updating smoothly without blocking the render loop.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"progress_spinner_modal"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProgressSpinnerModal()` | Creates a modal progress spinner overlay (`Z = 940`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void startJob(String title, boolean indeterminate)` | Starts an asynchronous progress modal. | `title`: task headline<br>`indeterminate`: `true` if percentage is unknown | – | – |
-| `void updateProgress(float value, String status)` | Updates normalized progress `[0, 1]` and status caption from worker feedback. | `value`: progress fraction<br>`status`: optional status line | – | – |
-| `void completeJob()` | Completes and closes this modal overlay cleanly. | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `boolean isJobActive()` | Returns whether an async job modal is active. | – | `true` if active | – |
-| `boolean isIndeterminate()` | Returns whether the job runs in indeterminate mode. | – | `true` if indeterminate | – |
-| `float getSpinnerAngleDegrees()` | Returns current spinner rotation angle in degrees `[0, 360)`. | – | spinner angle | – |
-| `float getProgress()` | Returns current job progress in `[0, 1]`. | – | progress fraction | – |
-
-## `ProjectScratchpad`
-
-```text
-final class ProjectScratchpad
-```
-
-Projektbezogenes Notizbuch unter `.kagayaki/scratch.md` mit anklickbaren Verweisen (`#1389`). `@name` verweist auf ein Label, `#name` auf ein Asset. Die Auflösung nutzt den `ProjectSymbolIndex`, der Klick selbst liefert nur Zeile und Spalte.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `RELATIVE_PATH` | `String` | `".kagayaki/scratch.md"` | Relativer Pfad der Notizdatei im Projektwurzelverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Path fileFor(Path projectRoot)` | Liefert die Notizdatei eines Projekts. | `projectRoot`: Projektwurzel | `projectRoot/.kagayaki/scratch.md` | – |
-| `static String load(Path projectRoot)` | Lädt den Notizinhalt, fehlt die Datei, ist er leer. | `projectRoot`: Projektwurzel | Inhalt | `IOException`: bei Lesefehlern |
-| `static void save(Path projectRoot, String text)` | Speichert den Notizinhalt und legt bei Bedarf `.kagayaki` an. | `projectRoot`: Projektwurzel<br>`text`: Inhalt | – | `IOException`: bei Schreibfehlern |
-| `static Optional<ProjectSymbolIndex.Occurrence> resolveAt(ProjectSymbolIndex index, String text, int line, int column)` | Ermittelt die Definition hinter dem Verweis an einer Klickposition. | `index`: Symbolindex des Projekts<br>`text`: Notizinhalt<br>`line`: 1-basierte Zeile<br>`column`: 0-basierte Spalte des Klicks | Definition des Verweises, leer wenn kein bekannter Verweis getroffen wurde | – |
-
-## `ProjectSymbolIndex`
-
-```text
-final class ProjectSymbolIndex
-```
-
-Projektweiter Index von Definitionen und Verweisen auf Labels, Charaktere, Screens, Transforms und Assets (`#1249`). Gescannt wird zeilenweise und ohne vollständiges Parsen, damit auch Dateien mit Syntaxfehlern auffindbar bleiben. Kommentare, Zeichenketteninhalte und Java-Blöcke zählen nicht als Code; Ausnahmen sind Screen-Aktionen (`action "Jump(…)"`, `"jump:…"`) und Asset-Pfade. Dynamische Ziele (`jump expression …`) und Aufrufe aus Java-Code sind nicht erfasst.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectSymbolIndex()` | Erzeugt einen leeren Index. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ProjectSymbolIndex scan(Path root)` | Indiziert alle `.vjava`-Dateien unterhalb eines Ordners. | `root`: Projektordner | Index | `IOException`: bei Lesefehlern |
-| `void putFile(Path file, String text)` | (Neu-)Indiziert eine Datei. | `file`: Datei<br>`text`: Inhalt | – | – |
-| `List<ProjectSymbolIndex.Occurrence> definitions()` | Alle Definitionen; Asset-Pfade ohne `image`-Deklaration erscheinen mit ihrer ersten Verwendung. | – | Definitionen nach Datei und Zeile | – |
-| `Optional<ProjectSymbolIndex.Occurrence> definition(ProjectSymbolIndex.Kind kind, String name)` | Definition eines Symbols. Für Asset-Pfade ist dies die Zeile, die den Pfad als `image` deklariert, sonst die erste Verwendung. | `kind`: Art<br>`name`: Name | Definition, falls bekannt | – |
-| `List<ProjectSymbolIndex.Occurrence> references(ProjectSymbolIndex.Kind kind, String name)` | Alle Verweise (ohne die Definition). | `kind`: Art<br>`name`: Name | Verweise nach Datei und Zeile | – |
-| `Map<Path, List<ProjectSymbolIndex.Occurrence>> referencesByFile(ProjectSymbolIndex.Kind kind, String name)` | Verweise gruppiert nach Datei. | `kind`: Art<br>`name`: Name | Datei → Verweise | – |
-| `Optional<ProjectSymbolIndex.Occurrence> occurrenceAt(Path file, int line, int column)` | Symbol an einer Textposition. | `file`: Datei<br>`line`: 1-basierte Zeile<br>`column`: 0-basierte Spalte | Fundstelle, deren Name die Spalte überdeckt | – |
-
-## `ProjectSymbolIndex.Kind`
-
-```text
-static final enum ProjectSymbolIndex.Kind
-```
-
-Symbolart.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LABEL` | `label`. |
-| `CHARACTER` | `define x = Character(…)`. |
-| `SCREEN` | `screen`. |
-| `TRANSFORM` | `transform`. |
-| `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ProjectSymbolIndex.Kind[] values()` | – | – | – | – |
-| `static ProjectSymbolIndex.Kind valueOf(String name)` | – | `name` | – | – |

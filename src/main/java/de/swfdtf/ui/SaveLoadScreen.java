@@ -204,6 +204,7 @@ public class SaveLoadScreen extends Screen {
     private Mode mode = Mode.LOAD;
     private FilterTab filterTab = FilterTab.MANUAL;
     private int currentPage = 0;
+    private boolean masked;
 
     /**
      * Creates a {@code SaveLoadScreen} bound to {@code session} and {@code screenManager}.
@@ -353,6 +354,19 @@ public class SaveLoadScreen extends Screen {
         }
     }
 
+    private String shown(String text) {
+        return masked ? StreamerPrivacyMaskMode.mask(text) : text;
+    }
+
+    @Override
+    public void update(double dt) {
+        // Streamer-Modus (#1966) wirkt auch, während der Screen offen ist.
+        if (masked != session.getPreferencesState().isStreamerMode()) {
+            refreshSlots();
+        }
+        super.update(dt);
+    }
+
     @Override
     public void onShow() {
         applyLocalizedLabels();
@@ -429,6 +443,10 @@ public class SaveLoadScreen extends Screen {
      * Reloads slot metadata from {@link SaveManager} and rebuilds the slot grid.
      */
     public void refreshSlots() {
+        masked = session.getPreferencesState().isStreamerMode();
+        if (masked) {
+            customNameInput.setText(StreamerPrivacyMaskMode.mask(customNameInput.getText()));
+        }
         manualTabButton.setSelected(filterTab == FilterTab.MANUAL);
         quickTabButton.setSelected(filterTab == FilterTab.QUICK);
         autoTabButton.setSelected(filterTab == FilterTab.AUTO);
@@ -492,7 +510,7 @@ public class SaveLoadScreen extends Screen {
         String title = occupied
                 ? (meta.customName() != null && !meta.customName().isBlank() ? meta.customName() : slotId)
                 : slotId + " (Empty)";
-        TextWidget titleLbl = UiMediaSupport.createTitleText(title, 22.0f);
+        TextWidget titleLbl = UiMediaSupport.createTitleText(shown(title), 22.0f);
 
         String metaStr = occupied
                 ? UiMediaSupport.formatTimestamp(meta.savedAt()) + " | "
@@ -501,7 +519,7 @@ public class SaveLoadScreen extends Screen {
         TextWidget metaLbl = UiMediaSupport.createMutedText(metaStr, 16.0f);
 
         String previewStr = occupied && meta.dialoguePreview() != null ? meta.dialoguePreview() : "";
-        TextWidget previewLbl = UiMediaSupport.createMutedText(previewStr, 17.0f);
+        TextWidget previewLbl = UiMediaSupport.createMutedText(shown(previewStr), 17.0f);
 
         HBox actionRow = new HBox();
         actionRow.setSpacing(10.0f);

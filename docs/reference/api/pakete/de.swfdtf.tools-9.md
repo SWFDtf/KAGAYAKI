@@ -1,8 +1,43 @@
-# `de.swfdtf.tools`: VJavaLinter.Severity bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaLinter.LintReport bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaLinter.LintReport`
+
+```text
+static final record VJavaLinter.LintReport
+```
+
+Aggregated result of linting a KAGAYAKI project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
+| `errorCount` | `int` | number of `Severity#ERROR` issues |
+| `warningCount` | `int` | number of `Severity#WARNING` issues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
+| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
+| `int errorCount()` | – | – | – | – |
+| `int warningCount()` | – | – | – | – |
 
 ## `VJavaLinter.Severity`
 

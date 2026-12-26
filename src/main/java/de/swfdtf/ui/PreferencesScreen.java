@@ -56,6 +56,8 @@ public class PreferencesScreen extends Screen {
     private final TextButton statHintsToggle;
     private final TextButton flashProtectionToggle;
     private final TextButton wireframeToggle;
+    private final TextButton uiRumbleToggle;
+    private final TextButton streamerToggle;
     private final TextButton dwellClickButton;
     private final TextButton deviceProfileButton;
     private final GlobalUiScaleSlider layoutScaleSlider;
@@ -143,6 +145,14 @@ public class PreferencesScreen extends Screen {
         });
         this.layoutScaleSlider = new GlobalUiScaleSlider(prefs.getUiScale(), prefs::setUiScale);
         addRow(leftCol, "UI Scale", layoutScaleSlider);
+        this.uiRumbleToggle = addToggleRow(leftCol, "UI Rumble", prefs.isUiRumble(), () -> {
+            prefs.setUiRumble(!prefs.isUiRumble());
+            refreshLabels();
+        });
+        this.streamerToggle = addToggleRow(leftCol, "Streamer Mode [F6]", prefs.isStreamerMode(), () -> {
+            prefs.setStreamerMode(!prefs.isStreamerMode());
+            refreshLabels();
+        });
 
         VBox rightCol = new VBox();
         rightCol.setSpacing(12.0f);
@@ -345,6 +355,10 @@ public class PreferencesScreen extends Screen {
         flashProtectionToggle.setSelected(prefs.isFlashProtection());
 
         wireframeToggle.setText(prefs.isWireframeSkin() ? "ON" : "OFF");
+        uiRumbleToggle.setText(prefs.isUiRumble() ? "ON" : "OFF");
+        uiRumbleToggle.setSelected(prefs.isUiRumble());
+        streamerToggle.setText(prefs.isStreamerMode() ? "ON" : "OFF");
+        streamerToggle.setSelected(prefs.isStreamerMode());
         wireframeToggle.setSelected(prefs.isWireframeSkin());
         double dwell = prefs.getDwellClickSeconds();
         dwellClickButton.setText(dwell > 0.0 ? dwell + " s" : "OFF");

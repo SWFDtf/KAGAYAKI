@@ -11,6 +11,7 @@ import de.swfdtf.audio.VoicePlaybackBookmark;
 import de.swfdtf.core.DeviceTextScale;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
+import de.swfdtf.core.GameClock;
 import de.swfdtf.core.GameHost;
 import de.swfdtf.core.GamepadNavigationRouter;
 import de.swfdtf.core.InputManager;
@@ -26,6 +27,7 @@ import de.swfdtf.graphics.Framebuffer;
 import de.swfdtf.graphics.IRenderPipeline;
 import de.swfdtf.graphics.MovieSprite;
 import de.swfdtf.graphics.ObjectMotionController;
+import de.swfdtf.graphics.PhotoModeController;
 import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneController;
@@ -49,6 +51,7 @@ import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.state.AutoSaveScheduler;
 import de.swfdtf.state.ChapterRegistry;
 import de.swfdtf.state.CodexGlossaryManager;
+import de.swfdtf.state.GalleryManager;
 import de.swfdtf.state.PreferencesState;
 import de.swfdtf.state.QuoteBook;
 import de.swfdtf.state.RelationshipAffinityTracker;
@@ -145,6 +148,14 @@ public final class GameRuntimeCoordinator implements GameHost {
     private Screen liveDirectorScreen;
     private Screen developerInspectorsScreen;
     private final UiThemeTokenSheet themeSheet = new UiThemeTokenSheet();
+
+    private IdleAttractDemoOverlay attractOverlay;
+    private PhotoModeHudScreen photoHud;
+    private QuakeStyleDevConsole devConsole;
+    private TelemetryCornerHud telemetryHud;
+    private PlayerJournalScratchpad journal;
+    private StudioThemePipetteTool pipette;
+    private HapticUiBoundaryFeedback haptics;
 
     private final boolean[] prevKeys = new boolean[512];
     private String lastSpokenLineId = "";
@@ -432,6 +443,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(quoteBookScreen);
         screenManager.showScreen(toastOverlay);
 
+        buildOverlays();
+
         // Register custom .vjava screen definitions
         themeSheet.load(session.getRuntime().getProjectAst().configValues());
         for (VJavaAst.ScreenDef def : session.getRuntime().getProjectAst().screens().values()) {
@@ -446,6 +459,75 @@ public final class GameRuntimeCoordinator implements GameHost {
                 screenManager.showScreen(custom);
             }
         }
+    }
+
+    // HUD und Overlays (Kapitel 5, A10).
+    private void buildOverlays() {
+        float width = api.getConfig().logicalWidth();
+        float height = api.getConfig().logicalHeight();
+        haptics = new HapticUiBoundaryFeedback(() -> session.getPreferencesState().isUiRumble());
+        screenManager.setHaptics(haptics);
+        api.registerService(HapticUiBoundaryFeedback.class, haptics);
+        // Eigene Uhr: die Engine-Uhr anzuhalten, hielte auch die Oberfläche an; das Spiel friert update() ein.
+        photoHud = new PhotoModeHudScreen(new PhotoModeController(new GameClock()), screenManager);
+        api.registerService(PhotoModeHudScreen.class, photoHud);
+        registerHidden(photoHud);
+        telemetryHud = new TelemetryCornerHud(textureManager::getCurrentMemoryBytes, width, height);
+        registerHidden(telemetryHud);
+        journal = new PlayerJournalScratchpad(session, screenManager);
+        registerHidden(journal);
+        java.util.Map<String, String> config = session.getRuntime().getProjectAst().configValues();
+        if (api.getConfig().isStudioMode() || "true".equalsIgnoreCase(configText(config, "dev_console"))) {
+            if (devConsole == null) {
+                devConsole = new QuakeStyleDevConsole(screenManager, () -> session.getStateStore(), api.getLogger());
+            }
+            registerHidden(devConsole);
+        }
+        if (api.getConfig().isStudioMode()) {
+            pipette = new StudioThemePipetteTool(screenManager);
+            api.registerService(StudioThemePipetteTool.class, pipette);
+            registerHidden(pipette);
+        }
+        String seconds = configText(config, "attract_seconds");
+        attractOverlay = null;
+        if (!seconds.isEmpty()) {
+            try {
+                attractOverlay = new IdleAttractDemoOverlay(screenManager, Double.parseDouble(seconds),
+                        this::attractSlides);
+                registerHidden(attractOverlay);
+            } catch (IllegalArgumentException ex) {
+                api.logWarn("config attract_seconds ungültig: " + seconds);
+            }
+        }
+    }
+
+    private static String configText(java.util.Map<String, String> config, String key) {
+        String value = config.get(key);
+        if (value == null) {
+            return "";
+        }
+        String text = value.trim();
+        return text.length() > 1 && text.startsWith("\"") && text.endsWith("\"")
+                ? text.substring(1, text.length() - 1) : text;
+    }
+
+    // Freigeschaltete Galeriebilder, dann die Demo-Sätze aus `config: attract_text` (mit | getrennt).
+    private List<IdleAttractDemoOverlay.Slide> attractSlides() {
+        List<IdleAttractDemoOverlay.Slide> slides = new ArrayList<>();
+        for (GalleryManager.GalleryEntry entry : session.getGalleryManager().getUnlockedEntries()) {
+            slides.add(new IdleAttractDemoOverlay.Slide(entry.variationPaths().isEmpty()
+                    ? entry.thumbnailPath() : entry.variationPaths().get(0), entry.title()));
+        }
+        for (String line : configText(session.getRuntime().getProjectAst().configValues(), "attract_text")
+                .split("\\|")) {
+            if (!line.isBlank()) {
+                slides.add(new IdleAttractDemoOverlay.Slide("", line.strip()));
+            }
+        }
+        if (slides.isEmpty()) {
+            slides.add(new IdleAttractDemoOverlay.Slide("", api.getProjectDescriptor().getTitle()));
+        }
+        return slides;
     }
 
     private Screen wrapTemplateSaveLoadScreen(VJavaAst.ScreenDef def, Screen base) {
@@ -772,13 +854,15 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
             api.requestLiveReload();
         }
-        if (simulationPaused) {
+        // Der Foto-Modus friert das Spiel ein; nur die Oberfläche läuft weiter.
+        if (simulationPaused || photoHud != null && photoHud.isVisible()) {
             if (input != null) {
                 input.setCursorCaptured(false);
             }
             screenManager.update(dt, input);
             return;
         }
+        boolean stirred = attractOverlay != null && input != null && attractOverlay.activity(input);
         stageControls.apply(session.getRuntime(), input, screenManager,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), mainMenuScreen.isVisible());
         session.update(dt);
@@ -830,6 +914,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         stageControls.draw(session.getRuntime(), app.getSceneGraph(), api.getConfig().logicalWidth(),
                 api.getConfig().logicalHeight());
         screenManager.update(dt, input);
+        if (attractOverlay != null) {
+            Screen top = screenManager.getTopModalScreen();
+            attractOverlay.advance(dt, stirred, isMainMenuCurrentlyVisible()
+                    && (top == null || top == mainMenuScreen
+                            || top.getName().equals(resolvePrimaryMainMenuScreenName())));
+        }
         updateSwitchScanner(dt, input);
         updateGazeDwell(dt, input);
         // 2D-@OnClick: nur ein Klick, den weder die Oberflaeche noch ein Zeichner genommen hat.
@@ -966,6 +1056,26 @@ public final class GameRuntimeCoordinator implements GameHost {
         boolean shift = input.isShiftDown();
         boolean ctrl = input.isCtrlDown();
 
+        if (devConsole != null && (justPressed(input, GLFW.GLFW_KEY_F1)
+                || justPressed(input, GLFW.GLFW_KEY_GRAVE_ACCENT))) {
+            screenManager.toggleScreen(QuakeStyleDevConsole.SCREEN_NAME);
+            input.drainTypedChars();
+        }
+        // Wer tippt, löst keine Kurzbefehle aus; Escape schließt.
+        if (journal.isVisible() || devConsole != null && devConsole.isVisible()) {
+            if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
+                screenManager.hideScreen(screenManager.getTopModalScreen().getName());
+            }
+            return;
+        }
+        if (justPressed(input, GLFW.GLFW_KEY_F6)) {
+            PreferencesState prefs = session.getPreferencesState();
+            prefs.setStreamerMode(!prefs.isStreamerMode());
+        }
+        if (justPressed(input, GLFW.GLFW_KEY_F10)) {
+            screenManager.toggleScreen(TelemetryCornerHud.SCREEN_NAME);
+        }
+
         int selfVoicingKey = keybindingRemapper.getKeyCode("SelfVoicing").orElse(GLFW.GLFW_KEY_V);
         if (justPressed(input, selfVoicingKey) && !ctrl && !shift && !screenManager.isModalActive()) {
             PreferencesState prefs = session.getPreferencesState();
@@ -1036,6 +1146,17 @@ public final class GameRuntimeCoordinator implements GameHost {
                     screenManager.hideScreen(topModal.getName());
                 }
             }
+            return;
+        }
+
+        if (justPressed(input, GLFW.GLFW_KEY_F8)) {
+            screenManager.showScreen(photoHud);
+            return;
+        }
+        if (justPressed(input, GLFW.GLFW_KEY_J) && !ctrl && !shift && !isMainMenuCurrentlyVisible()) {
+            // Das J selbst soll nicht im Block landen.
+            input.drainTypedChars();
+            screenManager.showScreen(journal);
             return;
         }
 
@@ -1500,9 +1621,28 @@ public final class GameRuntimeCoordinator implements GameHost {
             if (uiOverdrawHeatmapEnabled) {
                 pipeline2D.beginUiOverdraw(uiOverdrawHeatmap);
             }
+            capturePhoto(pipeline2D);
             screenManager.render(pipeline2D, fontManager, textureManager, elapsedSeconds);
             pipeline2D.endUiOverdraw();
+            if (pipette != null && pipette.pending()) {
+                Framebuffer frame = pipeline2D.getOffscreenFramebuffer();
+                pipette.sample(frame.readPixelsRgba(), frame.getWidth(), frame.getHeight(),
+                        api.getConfig().logicalWidth());
+            }
             limitFlashes(pipeline2D, elapsedSeconds);
+        }
+    }
+
+    // Schnappschuss des Foto-Modus (#1963): vor der Oberfläche, damit sie nicht im Bild ist.
+    private void capturePhoto(RenderPipeline2D pipeline) {
+        try {
+            Path file = photoHud.captureIfRequested(pipeline, fontManager, textureManager,
+                    session.getSaveManager().getSavesDir().resolve("photos"));
+            if (file != null) {
+                toastOverlay.pushToast("Foto-Modus", "Gespeichert: " + file.getFileName());
+            }
+        } catch (IOException ex) {
+            api.logError("Foto konnte nicht gespeichert werden: " + ex.getMessage());
         }
     }
 

@@ -14,7 +14,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -91,6 +93,9 @@ public final class PreferencesState {
     private double dwellClickSeconds = 0.0;
     private boolean wireframeSkin = false;
     private String deviceProfile = "auto";
+    private boolean streamerMode = false;
+    private boolean uiRumble = true;
+    private Map<String, String> hudLayout = new LinkedHashMap<>();
 
     /**
      * Creates a {@code PreferencesState} initialized with engine defaults.
@@ -196,6 +201,9 @@ public final class PreferencesState {
             deviceProfile = "auto";
         }
         safezoneMarginPx = Math.clamp(safezoneMarginPx, 0, 64);
+        if (hudLayout == null) {
+            hudLayout = new LinkedHashMap<>();
+        }
         if (accessibilityCursorStyle == null || accessibilityCursorStyle.isBlank()) {
             accessibilityCursorStyle = "DEFAULT";
         } else {
@@ -250,65 +258,72 @@ public final class PreferencesState {
      * Resets all user preferences back to clean engine factory defaults ({@code #0552}).
      */
     public synchronized void resetToDefaults() {
-        PreferencesState defaults = new PreferencesState();
-        masterVolume = defaults.masterVolume;
-        musicVolume = defaults.musicVolume;
-        soundVolume = defaults.soundVolume;
-        voiceVolume = defaults.voiceVolume;
-        ambientVolume = defaults.ambientVolume;
-        textSpeedCps = defaults.textSpeedCps;
-        autoForwardDelaySeconds = defaults.autoForwardDelaySeconds;
-        skipUnread = defaults.skipUnread;
-        skipAfterChoices = defaults.skipAfterChoices;
-        fullscreen = defaults.fullscreen;
-        renderMode = defaults.renderMode;
-        language = defaults.language;
-        dialogueMode = defaults.dialogueMode;
-        selfVoicing = defaults.selfVoicing;
-        highContrastDyslexiaFont = defaults.highContrastDyslexiaFont;
-        colorVision = defaults.colorVision;
-        uiTextScale = defaults.uiTextScale;
-        gamepadDeadzone = defaults.gamepadDeadzone;
-        textboxOpacity = defaults.textboxOpacity;
-        reduceMotion = defaults.reduceMotion;
-        safezoneMarginPx = defaults.safezoneMarginPx;
-        accessibilityCursorStyle = defaults.accessibilityCursorStyle;
-        textBackdropMode = defaults.textBackdropMode;
-        safeLetterboxUltrawide = defaults.safeLetterboxUltrawide;
-        choiceNumberHotkeysEnabled = defaults.choiceNumberHotkeysEnabled;
-        uiVolume = defaults.uiVolume;
-        muteOnFocusLoss = defaults.muteOnFocusLoss;
-        stopVoiceOnAdvance = defaults.stopVoiceOnAdvance;
-        monoAudio = defaults.monoAudio;
-        accessibilityAudioCues = defaults.accessibilityAudioCues;
-        autosaveOnQuit = defaults.autosaveOnQuit;
-        autoReadVoiceWaitSeconds = defaults.autoReadVoiceWaitSeconds;
-        saveSlotSortMode = defaults.saveSlotSortMode;
-        invertCameraY = defaults.invertCameraY;
-        cameraSensitivity = defaults.cameraSensitivity;
-        scrollWheelRollbackEnabled = defaults.scrollWheelRollbackEnabled;
-        rightClickBehavior = defaults.rightClickBehavior;
-        touchControlsEnabled = defaults.touchControlsEnabled;
-        simplifyHoldInputs = defaults.simplifyHoldInputs;
-        toggleSkipSprintMode = defaults.toggleSkipSprintMode;
-        hideCursorOnGamepad = defaults.hideCursorOnGamepad;
-        minClickIntervalMs = defaults.minClickIntervalMs;
-        disableBackspaceTrigger = defaults.disableBackspaceTrigger;
-        lineSpacing = defaults.lineSpacing;
-        letterSpacing = defaults.letterSpacing;
-        textCharFadeInEnabled = defaults.textCharFadeInEnabled;
-        sharedReadLinesAcrossLanguages = defaults.sharedReadLinesAcrossLanguages;
-        choiceStatHints = defaults.choiceStatHints;
-        motionStageShake = defaults.motionStageShake;
-        motionUiParallax = defaults.motionUiParallax;
-        motionAutoScroll = defaults.motionAutoScroll;
-        motionSpringOvershoot = defaults.motionSpringOvershoot;
-        switchScanSeconds = defaults.switchScanSeconds;
-        flashProtection = defaults.flashProtection;
-        uiScale = defaults.uiScale;
-        dwellClickSeconds = defaults.dwellClickSeconds;
-        wireframeSkin = defaults.wireframeSkin;
-        deviceProfile = defaults.deviceProfile;
+        copyFrom(new PreferencesState());
+    }
+
+    // Übernimmt alle Felder.
+    synchronized void copyFrom(PreferencesState source) {
+        masterVolume = source.masterVolume;
+        musicVolume = source.musicVolume;
+        soundVolume = source.soundVolume;
+        voiceVolume = source.voiceVolume;
+        ambientVolume = source.ambientVolume;
+        textSpeedCps = source.textSpeedCps;
+        autoForwardDelaySeconds = source.autoForwardDelaySeconds;
+        skipUnread = source.skipUnread;
+        skipAfterChoices = source.skipAfterChoices;
+        fullscreen = source.fullscreen;
+        renderMode = source.renderMode;
+        language = source.language;
+        dialogueMode = source.dialogueMode;
+        selfVoicing = source.selfVoicing;
+        highContrastDyslexiaFont = source.highContrastDyslexiaFont;
+        colorVision = source.colorVision;
+        uiTextScale = source.uiTextScale;
+        gamepadDeadzone = source.gamepadDeadzone;
+        textboxOpacity = source.textboxOpacity;
+        reduceMotion = source.reduceMotion;
+        safezoneMarginPx = source.safezoneMarginPx;
+        accessibilityCursorStyle = source.accessibilityCursorStyle;
+        textBackdropMode = source.textBackdropMode;
+        safeLetterboxUltrawide = source.safeLetterboxUltrawide;
+        choiceNumberHotkeysEnabled = source.choiceNumberHotkeysEnabled;
+        uiVolume = source.uiVolume;
+        muteOnFocusLoss = source.muteOnFocusLoss;
+        stopVoiceOnAdvance = source.stopVoiceOnAdvance;
+        monoAudio = source.monoAudio;
+        accessibilityAudioCues = source.accessibilityAudioCues;
+        autosaveOnQuit = source.autosaveOnQuit;
+        autoReadVoiceWaitSeconds = source.autoReadVoiceWaitSeconds;
+        saveSlotSortMode = source.saveSlotSortMode;
+        invertCameraY = source.invertCameraY;
+        cameraSensitivity = source.cameraSensitivity;
+        scrollWheelRollbackEnabled = source.scrollWheelRollbackEnabled;
+        rightClickBehavior = source.rightClickBehavior;
+        touchControlsEnabled = source.touchControlsEnabled;
+        simplifyHoldInputs = source.simplifyHoldInputs;
+        toggleSkipSprintMode = source.toggleSkipSprintMode;
+        hideCursorOnGamepad = source.hideCursorOnGamepad;
+        minClickIntervalMs = source.minClickIntervalMs;
+        disableBackspaceTrigger = source.disableBackspaceTrigger;
+        lineSpacing = source.lineSpacing;
+        letterSpacing = source.letterSpacing;
+        textCharFadeInEnabled = source.textCharFadeInEnabled;
+        sharedReadLinesAcrossLanguages = source.sharedReadLinesAcrossLanguages;
+        choiceStatHints = source.choiceStatHints;
+        motionStageShake = source.motionStageShake;
+        motionUiParallax = source.motionUiParallax;
+        motionAutoScroll = source.motionAutoScroll;
+        motionSpringOvershoot = source.motionSpringOvershoot;
+        switchScanSeconds = source.switchScanSeconds;
+        flashProtection = source.flashProtection;
+        uiScale = source.uiScale;
+        dwellClickSeconds = source.dwellClickSeconds;
+        wireframeSkin = source.wireframeSkin;
+        deviceProfile = source.deviceProfile;
+        streamerMode = source.streamerMode;
+        uiRumble = source.uiRumble;
+        hudLayout = source.hudLayout;
     }
 
     /**
@@ -1540,5 +1555,59 @@ public final class PreferencesState {
      */
     public synchronized void setMotionSpringOvershoot(boolean motionSpringOvershoot) {
         this.motionSpringOvershoot = motionSpringOvershoot;
+    }
+
+    /**
+     * Maskiert Pfade und Namen für Aufnahmen ({@code #1966}).
+     *
+     * @return ob der Streamer-Modus läuft
+     */
+    public synchronized boolean isStreamerMode() {
+        return streamerMode;
+    }
+
+    /**
+     * Schaltet den Streamer-Modus.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setStreamerMode(boolean value) {
+        this.streamerMode = value;
+    }
+
+    /**
+     * Barrierefreiheit: Rumble-Impulse der Oberfläche ({@code #1975}).
+     *
+     * @return ob sie erlaubt sind
+     */
+    public synchronized boolean isUiRumble() {
+        return uiRumble;
+    }
+
+    /**
+     * Erlaubt oder sperrt Rumble-Impulse der Oberfläche.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setUiRumble(boolean value) {
+        this.uiRumble = value;
+    }
+
+    /**
+     * Vom Spieler angeordnete HUD-Elemente ({@code #1967}): Kennung auf {@code "ankerX,ankerY,größe,sichtbar"}.
+     *
+     * @return Kopie
+     */
+    public synchronized Map<String, String> getHudLayout() {
+        return new LinkedHashMap<>(hudLayout);
+    }
+
+    /**
+     * Ersetzt die HUD-Anordnung.
+     *
+     * @param value Einträge
+     */
+    public synchronized void setHudLayout(Map<String, String> value) {
+        this.hudLayout = new LinkedHashMap<>(value);
     }
 }

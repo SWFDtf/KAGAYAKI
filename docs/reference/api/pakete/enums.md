@@ -7674,6 +7674,19 @@ Paket `de.swfdtf.ui`. Datentyp einer Spalte.
 | `NUMBER` | Numerisch sortiert. |
 | `TEXT` | Lexikografisch sortiert. |
 
+## `DialogueToneWheelWidget.Tone`
+
+Paket `de.swfdtf.ui`. Haltung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DIPLOMATIC` | Diplomatisch: Waage. |
+| `DIRECT` | Direkt: Pfeil. |
+| `HUMOROUS` | Humorvoll: Lachen. |
+| `SKEPTICAL` | Skeptisch: schiefer Mund. |
+
 ## `DirectionalAudioRadarHud.Category`
 
 Paket `de.swfdtf.ui`. Geräuschart.
@@ -7992,6 +8005,31 @@ Paket `de.swfdtf.ui`. Umschaltzustand.
 | `ONCE` | Nur nächstes Zeichen groß. |
 | `LOCK` | Feststellen. |
 
+## `PhotoModeHudScreen.Border`
+
+Paket `de.swfdtf.ui`. Bildrahmen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keiner. |
+| `PASSEPARTOUT` | Weißes Passepartout. |
+| `CINEMA` | Kinobalken oben und unten. |
+
+## `PhotoModeHudScreen.Filter`
+
+Paket `de.swfdtf.ui`. Farbfilter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Unverändert. |
+| `MONO` | Schwarzweiß. |
+| `SEPIA` | Sepia. |
+| `WARM` | Warm. |
+
 ## `PlatformAccessibilityBridge.PlatformAction`
 
 Paket `de.swfdtf.ui`. Aktion einer Hilfstechnologie.
@@ -8029,6 +8067,19 @@ Paket `de.swfdtf.ui`. Symbolart.
 | `SCREEN` | `screen`. |
 | `TRANSFORM` | `transform`. |
 | `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
+
+## `QuakeStyleDevConsole.Level`
+
+Paket `de.swfdtf.ui`. Art einer Zeile; bestimmt Farbe und Filter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OUTPUT` | Ausgabe eines Befehls, immer sichtbar. |
+| `INFO` | Log: Hinweis. |
+| `WARN` | Log: Warnung. |
+| `ERROR` | Log: Fehler. |
 
 ## `QuestJournalViewModel.Category`
 
@@ -8281,6 +8332,19 @@ Paket `de.swfdtf.ui`. Karaoke-Art einer Silbe.
 | `K` | `\k`: Silbe springt zu Beginn auf die Füllfarbe. |
 | `KF` | `\kf`/`\K`: Füllfarbe läuft während der Silbe von links nach rechts durch. |
 | `KO` | `\ko`: wie `\k`, aber die Kontur erscheint erst zu Beginn der Silbe. |
+
+## `TelemetryCornerHud.Corner`
+
+Paket `de.swfdtf.ui`. Ecke.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TOP_LEFT` | Oben links. |
+| `TOP_RIGHT` | Oben rechts. |
+| `BOTTOM_LEFT` | Unten links. |
+| `BOTTOM_RIGHT` | Unten rechts. |
 
 ## `ThemePalette.ThemeVariant`
 

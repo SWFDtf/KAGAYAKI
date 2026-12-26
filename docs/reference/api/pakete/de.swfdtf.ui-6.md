@@ -1,8 +1,469 @@
-# `de.swfdtf.ui`: UiNode bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiAudioThemeSheet bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiAudioThemeSheet`
+
+```text
+final class UiAudioThemeSheet
+```
+
+Zentrale Zuordnung von Widget-Rollen zu UI-Klängen, Tonhöhen-Jitter und Ducking (`#1946`). Widgets speichern nur ihre Rolle; der Token wird erst beim Abspielen aufgelöst, sodass ein Überschreiben sofort für alle Widgets der Rolle gilt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BUTTON_PRIMARY` | `String` | `"button.primary"` | Rolle für Schaltflächen. |
+| `TAB` | `String` | `"tab"` | Rolle für Reiter. |
+| `MODAL_OPEN` | `String` | `"modal.open"` | Rolle beim Öffnen eines modalen Screens. |
+| `SLIDER_TICK` | `String` | `"slider.tick"` | Rolle für Schieberegler-Schritte. |
+| `WIDGET` | `String` | `"widget"` | Rolle aller übrigen Widgets. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiAudioThemeSheet()` | Erzeugt das Standard-Theme mit leisen synthetischen Ticks. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiAudioThemeSheet override(String role, UiAudioThemeSheet.Token token)` | Überschreibt oder ergänzt den Token einer Rolle. | `role`: Rolle<br>`token`: neuer Token | dieses Theme | – |
+| `UiAudioThemeSheet.Token resolve(String role)` | Löst eine Rolle auf; unbekannte Rollen fallen auf `WIDGET` zurück. | `role`: Rolle | aktueller Token | – |
+| `static String roleOf(UiNode node)` | Liefert die Rolle eines Widgets: ausdrücklich gesetzt oder nach Typ. | `node`: Widget | Rolle | – |
+
+## `UiAudioThemeSheet.Token`
+
+```text
+static final record UiAudioThemeSheet.Token
+```
+
+Audio-Token einer Rolle.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `cue` | `String` | `tone:<Hz>`, Cue-ID oder Asset-Pfad |
+| `volume` | `float` | Lautstärke in `[0, 1]` |
+| `pitchJitter` | `float` | maximale zufällige Tonhöhenabweichung (`0.02` = 2 %) |
+| `duckGain` | `float` | Absenkung von Musik/Ambiente, `1` ohne Ducking |
+| `duckSeconds` | `double` | Dauer der Absenkung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Token(String cue, float volume, float pitchJitter, float duckGain, double duckSeconds)` | Prüft die Wertebereiche. | `cue`<br>`volume`<br>`pitchJitter`<br>`duckGain`<br>`duckSeconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String cue()` | – | – | – | – |
+| `float volume()` | – | – | – | – |
+| `float pitchJitter()` | – | – | – | – |
+| `float duckGain()` | – | – | – | – |
+| `double duckSeconds()` | – | – | – | – |
+
+## `UiBindingExpression`
+
+```text
+final class UiBindingExpression
+```
+
+Einmal übersetzter Bindungsausdruck der Direktiven `bind(…)`, `twoWay($pfad)` und `expr(…)` (`#1829`). Der Ausdruck wird zu einem Baum aus Lambdas kompiliert (keine Reflection, kein erneutes Parsen je Frame) und lässt sich gegen ein Pfad-Schema typprüfen. Grammatik: Zahlen, Zeichenketten, `true`/`false`, `$pfad.teil`, Klammern, `! - * / % + - < <= > >= == != && || ?:`. `+` verkettet, sobald eine Seite eine Zeichenkette ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiBindingExpression.Kind directiveOf(String raw)` | Erkennt eine Direktive in einem Eigenschaftswert. | `raw`: Wert wie `bind($a + 1)`, `twoWay($a)` oder `expr: $a > 0` | Art oder `null`, wenn es keine Direktive ist | – |
+| `static UiBindingExpression compile(String raw)` | Übersetzt den Inhalt einer Direktive. | `raw`: Wert, für den `directiveOf(String)` nicht `null` liefert | Ausdruck | `IllegalArgumentException`: bei Syntaxfehlern |
+| `Object evaluate(StateStore state)` | Wertet gegen den State aus. | `state`: Variablen | Zahl, Zeichenkette, Wahrheitswert oder `null` | – |
+| `UiBindingExpression.Type check(Function<String, UiBindingExpression.Type> schema, List<String> errors)` | Typprüfung gegen ein Schema. | `schema`: Typ je Pfad; `null` bedeutet unbekannter Pfad<br>`errors`: sammelt Fehlermeldungen | Ergebnistyp | – |
+| `Set<String> paths()` | Verwendete Pfade ohne `$`. | – | Pfade | – |
+| `boolean isSinglePath()` | Ob der Ausdruck genau ein Pfad ist (Voraussetzung für `twoWay`). | – | `true` bei `$pfad` | – |
+| `static String format(Object value)` | Darstellung eines Ergebnisses als Text; ganze Zahlen ohne `.0`. | `value`: Wert | Text, für `null` leer | – |
+| `String toString()` | – | – | – | – |
+
+## `UiBindingExpression.Kind`
+
+```text
+static final enum UiBindingExpression.Kind
+```
+
+Art der Direktive.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BIND` | Reaktiv: folgt dem State. |
+| `TWO_WAY` | Reaktiv in beide Richtungen. |
+| `EXPR` | Einmalig beim Aufbau berechnet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiBindingExpression.Kind[] values()` | – | – | – | – |
+| `static UiBindingExpression.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `UiBindingExpression.Type`
+
+```text
+static final enum UiBindingExpression.Type
+```
+
+Statischer Typ eines Ausdrucks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NUMBER` | Zahl. |
+| `STRING` | Zeichenkette. |
+| `BOOLEAN` | Wahrheitswert. |
+| `UNKNOWN` | Nicht statisch bestimmbar. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiBindingExpression.Type[] values()` | – | – | – | – |
+| `static UiBindingExpression.Type valueOf(String name)` | – | `name` | – | – |
+
+## `UiCanvasParticleSystem`
+
+```text
+class UiCanvasParticleSystem extends UiNode implements AutoCloseable
+```
+
+UI-Partikel als gewöhnlicher Knoten (`#1947`): was davor im Baum steht, liegt darunter, was danach kommt, darüber. Alle Partikel gehen in einem instanziierten Draw-Call (`SdfUiBoxShader`) ins Ziel. Bei reduzierter Bewegung stehen die Partikel still (kein Altern) und neue Ausbrüche entfallen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiCanvasParticleSystem(int capacity, BooleanSupplier reduceMotion, long seed)` | Erzeugt das System. | `capacity`: größte Zahl gleichzeitiger Partikel<br>`reduceMotion`: live gelesen, z. B. `preferences::isReduceMotion`<br>`seed`: Startwert der Zufallsfolge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int burst(UiCanvasParticleSystem.Effect effect, float x, float y, int count)` | Startet Partikel an einem Punkt relativ zum Knoten. | `effect`: Art<br>`x`: X in logischen Pixeln<br>`y`: Y in logischen Pixeln<br>`count`: Wunschzahl, begrenzt auf die freie Kapazität | tatsächlich erzeugte Zahl | – |
+| `int activeCount()` | Zahl der lebenden Partikel. | – | Anzahl | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void close()` | – | – | – | – |
+
+## `UiCanvasParticleSystem.Effect`
+
+```text
+static final enum UiCanvasParticleSystem.Effect
+```
+
+Art eines Ausbruchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEVEL_UP` | Aufsteigende goldene Funken (Level-Up). |
+| `CARD_GLITTER` | Kurzes Glitzern an Ort und Stelle (Karten). |
+| `CONFETTI` | Fallendes Konfetti. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiCanvasParticleSystem.Effect[] values()` | – | – | – | – |
+| `static UiCanvasParticleSystem.Effect valueOf(String name)` | – | `name` | – | – |
+
+## `UiCssSizes`
+
+```text
+final class UiCssSizes
+```
+
+Layout-Pass für Maßausdrücke (`#1855`) und `aspect-ratio` (`#1856`). `Screen#layout` ruft `apply` bis zur Stabilität und danach `finish`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float parseRatio(String value)` | Liest ein Seitenverhältnis (`16/9`, `16:9` oder Dezimalzahl). | `value`: Text | Breite durch Höhe | `IllegalArgumentException`: bei ungültigem Wert |
+| `static boolean apply(UiNode node, float viewWidth, float viewHeight)` | Schreibt ausgewertete Maße in die Vorzugsgrößen. | `node`: Wurzel<br>`viewWidth`: Viewport-Breite<br>`viewHeight`: Viewport-Höhe | `true`, wenn sich etwas geändert hat (neues Layout nötig) | – |
+| `static void finish(UiNode node)` | Erzwingt das Seitenverhältnis auf den aufgelösten Flächen, auch wenn ein Container eine Dimension gestreckt hat. | `node`: Wurzel | – | – |
+
+## `UiDirectiveBinder`
+
+```text
+final class UiDirectiveBinder
+```
+
+Regeln und Verdrahtung der Bindungs-Direktiven an Screen-Widgets (`#1829`): `check` liefert dem Linter Diagnosen, `rewriteTwoWay`/`attach` nutzt der `ScreenAstBuilder`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> check(VJavaAst.ScreenItem item, Function<String, UiBindingExpression.Type> schema)` | Prüft alle Direktiven eines Screen-Elements (ohne Kinder). | `item`: Element<br>`schema`: Typ je StateStore-Pfad; `null` bedeutet unbekannt | Fehlermeldungen, leer wenn alles passt | – |
+
+## `UiEvent`
+
+```text
+final record UiEvent
+```
+
+Bedienereignis der Oberfläche, unabhängig vom Eingabegerät (`#2015`): lokale Eingabe und Companion-Gerät erzeugen dasselbe Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `action` | `String` | Aktion, z. B. `use_item`, `travel` oder `advance` |
+| `target` | `String` | Ziel der Aktion (Gegenstands- oder Orts-ID) oder leer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiEvent(String action, String target)` | Prüft die Aktion und ersetzt ein fehlendes Ziel durch Leertext. | `action`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String action()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+
+## `UiEventReplayHarness`
+
+```text
+final class UiEventReplayHarness
+```
+
+Zeichnet Maus-, Tastatur-, Fokus- und Größen-Ereignisse mit Zeitstempel auf und spielt sie deterministisch ab (`#1957`). Alle Ereignisse laufen über dieselbe Zustellung, die Zeit kommt aus dem Log und nicht aus der Uhr.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiEventReplayHarness(ScreenManager screens)` | Erzeugt das Harness. | `screens`: Oberfläche | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(long millis, UiEventReplayHarness.Type type, float x, float y, int code, int mods)` | Stellt ein Ereignis zu und zeichnet es auf. | `millis`: Zeit seit Aufnahmebeginn, nicht fallend<br>`type`: Art<br>`x`: X<br>`y`: Y<br>`code`: Code<br>`mods`: Modifier | – | – |
+| `String toJson()` | Log als JSON. | – | JSON-Liste | – |
+| `int replay(String json)` | Spielt ein Log ab. | `json`: Ausgabe von `toJson()` | Anzahl der Ereignisse | – |
+| `String stateHash()` | Prüfsumme des sichtbaren Zustands: Screens, Widgetbaum, Lage, Zustände und Werte. | – | SHA-256 als Hex-Text | – |
+
+## `UiEventReplayHarness.Event`
+
+```text
+static final record UiEventReplayHarness.Event
+```
+
+Ein Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `millis` | `long` | Zeit seit Aufnahmebeginn |
+| `type` | `UiEventReplayHarness.Type` | Art |
+| `x` | `float` | X, Breite oder Radweg |
+| `y` | `float` | Y oder Höhe |
+| `code` | `int` | Taste, Maustaste oder Zeichen |
+| `mods` | `int` | Modifier |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Event(long millis, UiEventReplayHarness.Type type, float x, float y, int code, int mods)` | – | `millis`<br>`type`<br>`x`<br>`y`<br>`code`<br>`mods` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long millis()` | – | – | – | – |
+| `UiEventReplayHarness.Type type()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `int code()` | – | – | – | – |
+| `int mods()` | – | – | – | – |
+
+## `UiEventReplayHarness.Type`
+
+```text
+static final enum UiEventReplayHarness.Type
+```
+
+Ereignisart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MOVE` | Zeiger bewegt. |
+| `DOWN` | Maustaste gedrückt. |
+| `UP` | Maustaste losgelassen. |
+| `SCROLL` | Mausrad. |
+| `KEY` | Taste. |
+| `CHAR` | Zeichen. |
+| `FOCUS` | Fokus weiter (`code = 0`) oder zurück (`code = 1`). |
+| `RESIZE` | Fenstergröße geändert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiEventReplayHarness.Type[] values()` | – | – | – | – |
+| `static UiEventReplayHarness.Type valueOf(String name)` | – | `name` | – | – |
+
+## `UiGestureRecognizer`
+
+```text
+final class UiGestureRecognizer
+```
+
+Gesten-Arena vor Scroll-Containern (`#1929`). Pinch, Rotation und Long-Press kommen aus `TouchGestureRecognizer`; hier entscheidet ein Schwellenwinkel deterministisch zwischen Zoom/Drehen und Scrollen, dazu Rand-Wischgesten und Maus (Ziehen als ein Finger, Strg+Rad als Zoom). Die Entscheidung bleibt bis zum Loslassen aller Finger bestehen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiGestureRecognizer(Rect2f area, UiGestureRecognizer.Listener listener)` | Erzeugt die Arena. | `area`: Fläche (für Randgesten)<br>`listener`: Empfänger | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setArea(Rect2f bounds)` | Setzt die Fläche. | `bounds`: Fläche | – | – |
+| `void setThresholdDegrees(double degrees)` | Schwellenwinkel: Zwei Finger, deren Bewegungsrichtungen weniger voneinander abweichen, scrollen; darüber wird gezoomt oder gedreht. | `degrees`: Grad in `(0, 180)` | – | – |
+| `UiGestureRecognizer.Verdict verdict()` | Aktueller Sieger. | – | Verdict | – |
+| `void process(TouchGestureRecognizer.TouchPoint point)` | Verarbeitet einen Zeigerpunkt. | `point`: Zeiger | – | – |
+| `void poll(long timestampNanos)` | Prüft zeitbasierte Gesten (Long-Press). | `timestampNanos`: Zeit | – | – |
+| `void mouseWheel(float x, float y, double scrollY, boolean control)` | Mausrad: mit Strg Zoom, sonst Scrollen. | `x`: Zeiger X<br>`y`: Zeiger Y<br>`scrollY`: Rad<br>`control`: Strg gedrückt | – | – |
+
+## `UiGestureRecognizer.Edge`
+
+```text
+static final enum UiGestureRecognizer.Edge
+```
+
+Rand, an dem eine Wischgeste beginnt.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT` | Links. |
+| `RIGHT` | Rechts. |
+| `TOP` | Oben. |
+| `BOTTOM` | Unten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiGestureRecognizer.Edge[] values()` | – | – | – | – |
+| `static UiGestureRecognizer.Edge valueOf(String name)` | – | `name` | – | – |
+
+## `UiGestureRecognizer.Listener`
+
+```text
+static interface UiGestureRecognizer.Listener
+```
+
+Empfänger der Ergebnisse.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onScroll(float dx, float dy)` | Scrollbewegung. | `dx`: Pixel<br>`dy`: Pixel | – | – |
+| `void onGesture(TouchGestureRecognizer.GestureEvent event)` | Erkannte Multi-Touch-Geste (Pinch, Rotation, Long-Press). | `event`: Ereignis | – | – |
+| `void onEdgeSwipe(UiGestureRecognizer.Edge edge)` | Abgeschlossene Rand-Wischgeste. | `edge`: Ausgangsrand | – | – |
+| `void onWheelZoom(float factor, float x, float y)` | Zoom per Maus. | `factor`: Faktor<br>`x`: Zentrum X<br>`y`: Zentrum Y | – | – |
+
+## `UiGestureRecognizer.Verdict`
+
+```text
+static final enum UiGestureRecognizer.Verdict
+```
+
+Sieger der Arena.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNDECIDED` | Noch offen. |
+| `SCROLL` | Der Scroll-Container erhält die Bewegung. |
+| `ZOOM` | Zoom oder Drehung. |
+| `EDGE_SWIPE` | Wischen vom Rand. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiGestureRecognizer.Verdict[] values()` | – | – | – | – |
+| `static UiGestureRecognizer.Verdict valueOf(String name)` | – | `name` | – | – |
+
+## `UiLabel`
+
+```text
+@interface UiLabel
+```
+
+Beschriftung einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String value()` | Angezeigter Text. | – | Beschriftung | – |
+
+## `UiLayoutDirection`
+
+```text
+final enum UiLayoutDirection
+```
+
+Schreib- und Layoutrichtung der Oberfläche (`#2634`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LTR` | Links nach rechts. |
+| `RTL` | Rechts nach links (Arabisch, Hebräisch, Persisch, Urdu …). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiLayoutDirection[] values()` | – | – | – | – |
+| `static UiLayoutDirection valueOf(String name)` | – | `name` | – | – |
+| `static UiLayoutDirection forLanguage(String language)` | Leitet die Richtung aus einer Sprachkennung ab. Erkannt werden BCP-47-/POSIX-Kennungen (`ar_SA`, `ar-EG`, `he`) sowie ausgeschriebene Sprachnamen (`arabic`). | `language`: Sprachkennung, darf `null` sein | `RTL` für rechts-nach-links-Sprachen, sonst `LTR` | – |
 
 ## `UiNode`
 

@@ -1,8 +1,334 @@
-# `de.swfdtf.ui`: ProjectSymbolIndex.Occurrence bis SplitNode.Orientation
+# `de.swfdtf.ui`: PlayerHudCustomizerScreen bis SpatialUiAudioCueEngine.Kind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PlayerHudCustomizerScreen`
+
+```text
+final class PlayerHudCustomizerScreen extends Screen
+```
+
+Spieler ordnen ihr HUD selbst (`#1967`): Elemente mit der Maus auf einem Raster ziehen, mit `+`/`-` skalieren, mit `H` ausblenden, mit `R` zurücksetzen. Gespeichert werden in `PreferencesState` relative Anker: 0 heißt am linken bzw. oberen Rand, 1 am rechten bzw. unteren, unabhängig von der Auflösung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"hud_customizer"` | Screen-Name. |
+| `GRID` | `float` | `24.0` | Rasterweite in Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlayerHudCustomizerScreen(PreferencesState preferences, float canvasWidth, float canvasHeight)` | Erzeugt den Editor. | `preferences`: Ablage der Anordnung<br>`canvasWidth`: logische Breite<br>`canvasHeight`: logische Höhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(String id, UiNode node, float width, float height, PlayerHudCustomizerScreen.Placement fallback)` | Meldet ein HUD-Element an. | `id`: Kennung, z. B. `minimap`<br>`node`: Widget<br>`width`: Breite bei Größe 1<br>`height`: Höhe bei Größe 1<br>`fallback`: Lage, solange der Spieler nichts geändert hat | – | – |
+| `PlayerHudCustomizerScreen.Placement placement(String id)` | Gespeicherte Lage. | `id`: Kennung | Lage | – |
+| `void setPlacement(String id, PlayerHudCustomizerScreen.Placement value)` | Setzt und speichert die Lage. | `id`: Kennung<br>`value`: Lage | – | – |
+| `Rect2f boundsOf(String id, Rect2f area)` | Rechteck eines Elements auf einer Fläche. | `id`: Kennung<br>`area`: Fläche | Rechteck | – |
+| `UiNode createHudLayer()` | Ebene, die alle angemeldeten Elemente nach der gespeicherten Anordnung legt; dasselbe Widget kann nur in einer solchen Ebene stecken. | – | Wurzelknoten für den HUD-Screen | – |
+
+## `PlayerHudCustomizerScreen.Placement`
+
+```text
+static final record PlayerHudCustomizerScreen.Placement
+```
+
+Lage eines Elements.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `anchorX` | `float` | waagerechter Anker in `[0, 1]` |
+| `anchorY` | `float` | senkrechter Anker in `[0, 1]` |
+| `scale` | `float` | Größenfaktor in `[0.5, 2]` |
+| `visible` | `boolean` | ob es gezeigt wird |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Placement(float anchorX, float anchorY, float scale, boolean visible)` | Klemmt die Werte. | `anchorX`<br>`anchorY`<br>`scale`<br>`visible` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float anchorX()` | – | – | – | – |
+| `float anchorY()` | – | – | – | – |
+| `float scale()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
+
+## `PlayerJournalScratchpad`
+
+```text
+final class PlayerJournalScratchpad extends Screen
+```
+
+Notizblock und Skizzenblatt im Spiel (`#1972`): Text tippen, Karten mit gedrückter Maustaste zeichnen. Der Inhalt steht in `ScriptSession#getJournal()` und damit in jedem Spielstand; Zurückrollen ändert ihn nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"player_journal"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlayerJournalScratchpad(ScriptSession session, ScreenManager screens)` | Erzeugt den Notizblock. | `session`: Sitzung, deren Spielstände ihn tragen<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `TextInput notes()` | Textfeld. | – | Feld | – |
+| `List<List<Vec2f>> strokes()` | Gezeichnete Striche, Punkte als Anteile der Blattfläche. | – | Kopie | – |
+
+## `PoseLibraryPanel`
+
+```text
+final class PoseLibraryPanel extends DragGroup
+```
+
+Pose-Bibliothek mit Drag-and-Drop auf die Zeitleiste und auf Charakter-Slots (`#1315`). Ein Drop erzeugt eine `show`-Spur (Art `SceneTimeline.TrackKind#CHARACTER` ohne Eigenschaft, Ziel = vollständiger `show`-Ausdruck) und je eine Keyframe-Spur für `xpos`, `ypos`, `zoom`, `rotate` und `alpha`. Auf der Zeitleiste gilt die Drop-Position (auf 0,05 s gerastet), auf einem Slot der Abspielkopf. Der Tint steht im `show`-Ausdruck.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PoseLibraryPanel(SceneTimeline timeline, DopeSheetView sheet)` | Erzeugt die Bibliothek. | `timeline`: Zielzeitleiste<br>`sheet`: Dope-Sheet derselben Zeitleiste | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `void setPixelsPerSecond(float value)` | Setzt den Zeitmaßstab für Dope-Sheet und Drop. | `value`: Pixel je Sekunde | – | – |
+| `DragItem addPose(PoseLibraryPanel.Pose pose)` | Fügt eine Pose als ziehbaren Eintrag hinzu. | `pose`: Pose | Eintrag | – |
+| `DragItem addCharacterSlot(String character)` | Fügt einen Charakter-Slot hinzu. | `character`: Bild-Tag | Slot | – |
+| `void apply(PoseLibraryPanel.Pose pose, String character, double time)` | Legt eine Pose ab. | `pose`: Pose<br>`character`: Bild-Tag<br>`time`: Sekunden | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `PoseLibraryPanel.Pose`
+
+```text
+static final record PoseLibraryPanel.Pose
+```
+
+Wiederverwendbare Charakter-Kombination.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `character` | `String` | Bild-Tag |
+| `expression` | `String` | Ausdruck |
+| `outfit` | `String` | Outfit |
+| `xpos` | `float` | X |
+| `ypos` | `float` | Y |
+| `zoom` | `float` | Zoom |
+| `rotate` | `float` | Drehung in Grad |
+| `alpha` | `float` | Deckkraft |
+| `tint` | `String` | Shader-Tint als Hex-Farbe oder leer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Pose(String name, String character, String expression, String outfit, float xpos, float ypos, float zoom, float rotate, float alpha, String tint)` | Prüft die Texte. | `name`<br>`character`<br>`expression`<br>`outfit`<br>`xpos`<br>`ypos`<br>`zoom`<br>`rotate`<br>`alpha`<br>`tint` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String showExpression(String tag)` | Liefert den `show`-Ausdruck für einen Charakter. | `tag`: Bild-Tag | Ausdruck | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String character()` | – | – | – | – |
+| `String expression()` | – | – | – | – |
+| `String outfit()` | – | – | – | – |
+| `float xpos()` | – | – | – | – |
+| `float ypos()` | – | – | – | – |
+| `float zoom()` | – | – | – | – |
+| `float rotate()` | – | – | – | – |
+| `float alpha()` | – | – | – | – |
+| `String tint()` | – | – | – | – |
+
+## `PreferencesScreen`
+
+```text
+class PreferencesScreen extends Screen
+```
+
+Built-in Dark-Slate Preferences screen (`Z = 400`, modal) exposing live audio sliders, text speed &amp; auto-advance sliders, display/skip toggles, Dialogue Mode &amp; Render Mode controls, live `LocalizationManager` language switching, accessibility controls, and disk persistence.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"preferences"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PreferencesScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `PreferencesScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void refreshFromPreferences()` | Synchronizes all sliders and toggle labels from `PreferencesState`. | – | – | – |
+| `void cycleDialogueMode()` | Cycles through `ADV`, `NVL`, and `BUBBLE` dialogue modes. | – | – | – |
+| `void cycleLanguage()` | Cycles through available languages in `LocalizationManager` and updates live. | – | – | – |
+| `void selectLanguage(String language)` | Sets a specific translation language live on both `LocalizationManager` and `PreferencesState`. | `language`: target language code | – | – |
+| `void toggleRenderMode()` | Toggles the configured render mode between `"2D"` and `"3D"`. | – | – | – |
+| `void savePreferences()` | Persists `PreferencesState` to disk in the session's saves directory. | – | – | – |
+| `void setFontManager(FontManager fontManager)` | Sets the fontManager value. | `fontManager`: the fontManager argument | – | – |
+| `Slider getMasterSlider()` | Returns the masterSlider value. | – | the resulting value | – |
+| `Slider getMusicSlider()` | Returns the musicSlider value. | – | the resulting value | – |
+| `Slider getSfxSlider()` | Returns the sfxSlider value. | – | the resulting value | – |
+| `Slider getVoiceSlider()` | Returns the voiceSlider value. | – | the resulting value | – |
+| `Slider getAmbientSlider()` | Returns the ambientSlider value. | – | the resulting value | – |
+| `Slider getTextSpeedSlider()` | Returns the textSpeedSlider value. | – | the resulting value | – |
+| `Slider getAutoDelaySlider()` | Returns the autoDelaySlider value. | – | the resulting value | – |
+| `Slider getUiScaleSlider()` | Returns the uiScaleSlider value. | – | the resulting value | – |
+| `Slider getGamepadDeadzoneSlider()` | Returns the gamepadDeadzoneSlider value. | – | the resulting value | – |
+| `TextButton getFullscreenToggle()` | Returns the fullscreenToggle value. | – | the resulting value | – |
+| `TextButton getSkipUnreadToggle()` | Returns the skipUnreadToggle value. | – | the resulting value | – |
+| `TextButton getSkipAfterChoicesToggle()` | Returns the skipAfterChoicesToggle value. | – | the resulting value | – |
+| `TextButton getDialogueModeButton()` | Returns the dialogueModeButton value. | – | the resulting value | – |
+| `TextButton getLanguageButton()` | Returns the languageButton value. | – | the resulting value | – |
+| `TextButton getRenderModeButton()` | Returns the renderModeButton value. | – | the resulting value | – |
+| `TextButton getSelfVoicingToggle()` | Returns the selfVoicingToggle value. | – | the resulting value | – |
+| `TextButton getDyslexiaFontToggle()` | Returns the dyslexiaFontToggle value. | – | the resulting value | – |
+
+## `ProgressSpinnerModal`
+
+```text
+class ProgressSpinnerModal extends Screen
+```
+
+Modal asynchronous progress spinner overlay (`#0404`) for background \`.vpak\` exports or integrity audits, updating smoothly without blocking the render loop.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"progress_spinner_modal"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProgressSpinnerModal()` | Creates a modal progress spinner overlay (`Z = 940`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void startJob(String title, boolean indeterminate)` | Starts an asynchronous progress modal. | `title`: task headline<br>`indeterminate`: `true` if percentage is unknown | – | – |
+| `void updateProgress(float value, String status)` | Updates normalized progress `[0, 1]` and status caption from worker feedback. | `value`: progress fraction<br>`status`: optional status line | – | – |
+| `void completeJob()` | Completes and closes this modal overlay cleanly. | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `boolean isJobActive()` | Returns whether an async job modal is active. | – | `true` if active | – |
+| `boolean isIndeterminate()` | Returns whether the job runs in indeterminate mode. | – | `true` if indeterminate | – |
+| `float getSpinnerAngleDegrees()` | Returns current spinner rotation angle in degrees `[0, 360)`. | – | spinner angle | – |
+| `float getProgress()` | Returns current job progress in `[0, 1]`. | – | progress fraction | – |
+
+## `ProjectScratchpad`
+
+```text
+final class ProjectScratchpad
+```
+
+Projektbezogenes Notizbuch unter `.kagayaki/scratch.md` mit anklickbaren Verweisen (`#1389`). `@name` verweist auf ein Label, `#name` auf ein Asset. Die Auflösung nutzt den `ProjectSymbolIndex`, der Klick selbst liefert nur Zeile und Spalte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RELATIVE_PATH` | `String` | `".kagayaki/scratch.md"` | Relativer Pfad der Notizdatei im Projektwurzelverzeichnis. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Path fileFor(Path projectRoot)` | Liefert die Notizdatei eines Projekts. | `projectRoot`: Projektwurzel | `projectRoot/.kagayaki/scratch.md` | – |
+| `static String load(Path projectRoot)` | Lädt den Notizinhalt, fehlt die Datei, ist er leer. | `projectRoot`: Projektwurzel | Inhalt | `IOException`: bei Lesefehlern |
+| `static void save(Path projectRoot, String text)` | Speichert den Notizinhalt und legt bei Bedarf `.kagayaki` an. | `projectRoot`: Projektwurzel<br>`text`: Inhalt | – | `IOException`: bei Schreibfehlern |
+| `static Optional<ProjectSymbolIndex.Occurrence> resolveAt(ProjectSymbolIndex index, String text, int line, int column)` | Ermittelt die Definition hinter dem Verweis an einer Klickposition. | `index`: Symbolindex des Projekts<br>`text`: Notizinhalt<br>`line`: 1-basierte Zeile<br>`column`: 0-basierte Spalte des Klicks | Definition des Verweises, leer wenn kein bekannter Verweis getroffen wurde | – |
+
+## `ProjectSymbolIndex`
+
+```text
+final class ProjectSymbolIndex
+```
+
+Projektweiter Index von Definitionen und Verweisen auf Labels, Charaktere, Screens, Transforms und Assets (`#1249`). Gescannt wird zeilenweise und ohne vollständiges Parsen, damit auch Dateien mit Syntaxfehlern auffindbar bleiben. Kommentare, Zeichenketteninhalte und Java-Blöcke zählen nicht als Code; Ausnahmen sind Screen-Aktionen (`action "Jump(…)"`, `"jump:…"`) und Asset-Pfade. Dynamische Ziele (`jump expression …`) und Aufrufe aus Java-Code sind nicht erfasst.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectSymbolIndex()` | Erzeugt einen leeren Index. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProjectSymbolIndex scan(Path root)` | Indiziert alle `.vjava`-Dateien unterhalb eines Ordners. | `root`: Projektordner | Index | `IOException`: bei Lesefehlern |
+| `void putFile(Path file, String text)` | (Neu-)Indiziert eine Datei. | `file`: Datei<br>`text`: Inhalt | – | – |
+| `List<ProjectSymbolIndex.Occurrence> definitions()` | Alle Definitionen; Asset-Pfade ohne `image`-Deklaration erscheinen mit ihrer ersten Verwendung. | – | Definitionen nach Datei und Zeile | – |
+| `Optional<ProjectSymbolIndex.Occurrence> definition(ProjectSymbolIndex.Kind kind, String name)` | Definition eines Symbols. Für Asset-Pfade ist dies die Zeile, die den Pfad als `image` deklariert, sonst die erste Verwendung. | `kind`: Art<br>`name`: Name | Definition, falls bekannt | – |
+| `List<ProjectSymbolIndex.Occurrence> references(ProjectSymbolIndex.Kind kind, String name)` | Alle Verweise (ohne die Definition). | `kind`: Art<br>`name`: Name | Verweise nach Datei und Zeile | – |
+| `Map<Path, List<ProjectSymbolIndex.Occurrence>> referencesByFile(ProjectSymbolIndex.Kind kind, String name)` | Verweise gruppiert nach Datei. | `kind`: Art<br>`name`: Name | Datei → Verweise | – |
+| `Optional<ProjectSymbolIndex.Occurrence> occurrenceAt(Path file, int line, int column)` | Symbol an einer Textposition. | `file`: Datei<br>`line`: 1-basierte Zeile<br>`column`: 0-basierte Spalte | Fundstelle, deren Name die Spalte überdeckt | – |
+
+## `ProjectSymbolIndex.Kind`
+
+```text
+static final enum ProjectSymbolIndex.Kind
+```
+
+Symbolart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LABEL` | `label`. |
+| `CHARACTER` | `define x = Character(…)`. |
+| `SCREEN` | `screen`. |
+| `TRANSFORM` | `transform`. |
+| `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProjectSymbolIndex.Kind[] values()` | – | – | – | – |
+| `static ProjectSymbolIndex.Kind valueOf(String name)` | – | `name` | – | – |
 
 ## `ProjectSymbolIndex.Occurrence`
 
@@ -96,6 +422,93 @@ Abgeschnittene Textbox.
 | `String text()` | – | – | – | – |
 | `Vec2f needed()` | – | – | – | – |
 | `Rect2f bounds()` | – | – | – | – |
+
+## `QuakeStyleDevConsole`
+
+```text
+final class QuakeStyleDevConsole extends Screen
+```
+
+Entwickler-Konsole, die vom oberen Rand einklappt (`#1964`): Befehle mit Tab-Vervollständigung, Verlauf auf den Pfeiltasten, farbige Log-Zeilen mit Filter (F2) und Blick in den Spielzustand. Befehle antworten sofort.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"dev_console"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuakeStyleDevConsole(ScreenManager screens, Supplier<? extends StateStore> state, EngineLogger logger)` | Erzeugt die Konsole. | `screens`: Screen-Stapel<br>`state`: Spielzustand<br>`logger`: Engine-Log, dessen Zeilen mitlaufen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `TextInput input()` | Eingabefeld. | – | Feld | – |
+| `List<QuakeStyleDevConsole.Line> lines()` | Zeilen, die der Filter durchlässt. | – | Zeilen, älteste zuerst | – |
+| `void setFilter(QuakeStyleDevConsole.Level level)` | Zeigt Log-Zeilen erst ab dieser Stufe. | `level`: `Level#INFO`, `Level#WARN` oder `Level#ERROR` | – | – |
+| `void execute(String command)` | Führt einen Befehl aus. | `command`: Befehl mit Argument | – | – |
+
+## `QuakeStyleDevConsole.Level`
+
+```text
+static final enum QuakeStyleDevConsole.Level
+```
+
+Art einer Zeile; bestimmt Farbe und Filter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OUTPUT` | Ausgabe eines Befehls, immer sichtbar. |
+| `INFO` | Log: Hinweis. |
+| `WARN` | Log: Warnung. |
+| `ERROR` | Log: Fehler. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QuakeStyleDevConsole.Level[] values()` | – | – | – | – |
+| `static QuakeStyleDevConsole.Level valueOf(String name)` | – | `name` | – | – |
+| `String color()` | Farbe der Zeile. | – | Hex-Farbe | – |
+
+## `QuakeStyleDevConsole.Line`
+
+```text
+static final record QuakeStyleDevConsole.Line
+```
+
+Eine Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `level` | `QuakeStyleDevConsole.Level` | Art |
+| `text` | `String` | Inhalt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Line(QuakeStyleDevConsole.Level level, String text)` | – | `level`<br>`text` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `QuakeStyleDevConsole.Level level()` | – | – | – | – |
+| `String text()` | – | – | – | – |
 
 ## `QuestJournalPanel`
 
@@ -514,6 +927,40 @@ Speichert, welche Befehls-Aktionen auf Toolbar-Slots und auf die Sektoren kontex
 | `void defineRadialProfile(String context)` | Legt ein Radialmenü-Profil für einen Kontext an, alle Sektoren zunächst leer. | `context`: Kontextname, z. B. `"scene"` oder `"script"` | – | – |
 | `void pinRadial(String context, int sector, String action)` | Pinnt eine Aktion auf einen Sektor eines Kontext-Profils. | `context`: Kontextname, muss vorher definiert sein<br>`sector`: Sektor `0` bis `SECTOR_COUNT - 1`<br>`action`: bekannte Befehls-Id | – | – |
 | `List<String> radialActions(String context)` | Liefert die gepinnten Aktionen eines Kontexts in Sektorreihenfolge. | `context`: Kontextname | Liste mit acht Einträgen, leere Sektoren als `null` | – |
+
+## `ReadableDocumentOverlay`
+
+```text
+final class ReadableDocumentOverlay extends Screen
+```
+
+Brief oder Zeitung (`#1970`): als Blatt mit Verschieben (Ziehen, Pfeile) und Zoomen (Rad, `+`/`-`) oder mit `T` als Klartext. Der Klartext nimmt Sprache und Schriftgröße aus den Einstellungen wie der Dialog und geht an die Sprachausgabe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"document"` | Screen-Name. |
+| `TEXT_SIZE` | `float` | `28.0` | Grundgröße des Dialogtexts; die Textskalierung der Einstellungen wirkt darauf. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReadableDocumentOverlay(ScreenManager screens, PreferencesState preferences)` | Erzeugt den Inspektor. | `screens`: Screen-Stapel<br>`preferences`: Barrierefreiheits-Einstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void open(Map<String, String> textByLanguage, String image)` | Öffnet ein Dokument. | `textByLanguage`: Klartext je Sprache; der erste Eintrag gilt, wenn die eingestellte fehlt<br>`image`: Bild des Blatts oder leer: dann wird der Text als Blatt gesetzt | – | – |
+| `String text()` | Klartext in der eingestellten Sprache. | – | Text | – |
+| `void setPlainMode(boolean value)` | Schaltet zwischen Blatt und Klartext. | `value`: Klartext | – | – |
+| `TextWidget plainText()` | Klartext-Widget. | – | Widget | – |
+| `void zoomBy(float factor)` | Vergrößert das Blatt. | `factor`: Faktor | – | – |
+| `void movePage(float dx, float dy)` | Verschiebt das Blatt. | `dx`: Pixel nach rechts<br>`dy`: Pixel nach unten | – | – |
+| `float zoom()` | Aktueller Zoom. | – | Faktor | – |
+| `Rect2f sheetBounds()` | Sichtbarer Ausschnitt des Blatts. | – | verschobenes und vergrößertes Blattrechteck | – |
 
 ## `ReadingModeController`
 
@@ -1034,6 +1481,7 @@ Dual-mode Save/Load screen (`Z = 400`, modal) supporting paginated 6-slot grids 
 | `void toggleKeyboard()` | Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen (`#1921`). Solange sie offen ist, ersetzt sie die Slot-Liste und hat den Fokus. | – | – | – |
 | `OnScreenVirtualKeyboard getVirtualKeyboard()` | Die offene Bildschirmtastatur. | – | Tastatur oder `null` | – |
 | `void onHide()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
 | `void onShow()` | – | – | – | – |
 | `void setMode(SaveLoadScreen.Mode mode)` | Switches between `Mode#SAVE` and `Mode#LOAD` and refreshes slots. | `mode`: target mode | – | – |
 | `SaveLoadScreen.Mode getMode()` | Returns the mode value. | – | the resulting value | – |
@@ -1488,6 +1936,7 @@ Manages the active stack of UI `Screen`s sorted by Z-order, handling modal input
 | `float getLogicalWidth()` | Returns the logicalWidth value. | – | the resulting value | – |
 | `void setFocusNarrator(Consumer<String> focusNarrator)` | Configures optional accessibility focus narration listener (e.g., wired to TTS interrupt) (`#0388`). | `focusNarrator`: consumer receiving newly focused widget descriptions | – | – |
 | `void setUiAudio(SpatialUiAudioCueEngine engine)` | Schaltet die räumlichen UI-Klänge zu (`#1938`, `#1946`). | `engine`: Cue-Engine oder `null` | – | – |
+| `void setHaptics(HapticUiBoundaryFeedback feedback)` | Schaltet die Rumble-Rückmeldung an UI-Grenzen zu (`#1975`). | `feedback`: Tor oder `null` | – | – |
 | `void addKeyObserver(IntConsumer observer)` | Meldet jeden Tastendruck mit, ohne ihn zu verbrauchen (`#1939`). | `observer`: Empfänger des GLFW-Tastencodes | – | – |
 | `void setSoundCueListener(Consumer<UiPolishAndServices.UiCue> soundCueListener)` | Configures optional UI sound cue listener for hover/back cues (`#0381`). | `soundCueListener`: listener notified on focus/back transitions | – | – |
 | `float getLogicalHeight()` | Returns the logicalHeight value. | – | the resulting value | – |
@@ -2404,363 +2853,3 @@ Art der Bedienung.
 | :--- | :--- | :--- | :--- | :--- |
 | `static SpatialUiAudioCueEngine.Kind[] values()` | – | – | – | – |
 | `static SpatialUiAudioCueEngine.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `SpeakerCaptionStyler`
-
-```text
-final class SpeakerCaptionStyler
-```
-
-Sprecher-farbcodierte Barrierefreiheits-Captions (`#1849`): ordnet Sprechern eindeutige, WCAG-geprüfte Badge-Farben, optionale Namenspräfixe und Richtungspfeile (`<Links`, `Rechts>`) zu. Die Badge-Farbe ist die Schriftfarbe des Sprecherkürzels auf der gewählten `CaptionBox`. Sie wird für jede Box so erzeugt, dass `MIN_CONTRAST` (`7:1`, WCAG AAA) nach der Rundung auf `#RRGGBB` erreicht ist. Eine `CaptionBox` ist nur wählbar, wenn dieser Kontrast überhaupt erreichbar ist: bei Boxen mit Leuchtdichte zwischen `0.093` und `0.30` gibt es weder hell noch dunkel eine Farbe mit `7:1`; `register(CaptionBox)` lehnt sie ab. Boxen sind deckend (`#RRGGBB`), da ein transparenter Hintergrund keinen Kontrast garantieren kann.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_CONTRAST` | `double` | `7.0` | Geforderter Mindestkontrast (WCAG 2.1 AAA, normaler Text). |
-| `DEFAULT_BOXES` | `List<SpeakerCaptionStyler.CaptionBox>` | – | Vorgegebene wählbare Boxen (alle erfüllen `MIN_CONTRAST` mit Farbe, Text und Pfeil). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeakerCaptionStyler()` | Erzeugt einen Styler mit `DEFAULT_BOXES` und der Box `Dark Slate`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isSelectable(SpeakerCaptionStyler.CaptionBox box)` | Prüft, ob für die Box Farben mit `MIN_CONTRAST` existieren. | `box`: Box | `true`, wenn sie wählbar ist | – |
-| `void register(SpeakerCaptionStyler.CaptionBox box)` | Nimmt eine zusätzliche Box in die Auswahl auf. | `box`: Box | – | `IllegalArgumentException`: wenn `7:1` nicht erreichbar ist |
-| `List<SpeakerCaptionStyler.CaptionBox> selectableBoxes()` | Liefert alle wählbaren Boxen. | – | unveränderliche Liste | – |
-| `void selectBox(SpeakerCaptionStyler.CaptionBox box)` | Wählt die aktive Box. | `box`: Box (muss registriert sein) | – | – |
-| `SpeakerCaptionStyler.CaptionBox selectedBox()` | Liefert die aktive Box. | – | Box | – |
-| `void setNamePrefix(boolean enabled)` | Schaltet den Namenspräfix ein oder aus. | `enabled`: `true` für `Name:` | – | – |
-| `void setDirectionArrows(boolean enabled)` | Schaltet die Richtungspfeile ein oder aus. | `enabled`: `true` für `<` und `>` | – | – |
-| `String badgeColor(String speaker)` | Liefert die Badge-Farbe eines Sprechers auf der aktiven Box. Sprecher erhalten in Reihenfolge ihres ersten Auftretens verschiedene Farbtöne (Goldener Winkel). | `speaker`: Sprecher-ID | `#RRGGBB` mit Kontrast `>= 7:1` zur aktiven Box | – |
-| `String badgeColor(String speaker, SpeakerCaptionStyler.CaptionBox box)` | Liefert die Badge-Farbe eines Sprechers auf einer beliebigen wählbaren Box. | `speaker`: Sprecher-ID<br>`box`: Box (nach `isSelectable(CaptionBox)`) | `#RRGGBB` mit Kontrast `>= 7:1` zur Box | – |
-| `static String textColor(SpeakerCaptionStyler.CaptionBox box)` | Liefert die Textfarbe der Zeile auf der Box (Schwarz oder Weiß, je nach größerem Kontrast). | `box`: Box | `#000000` oder `#ffffff` | – |
-| `SpeakerCaptionStyler.StyledCaption style(String speaker, String text, SpeakerCaptionStyler.Direction direction)` | Stylt eine Caption-Zeile. | `speaker`: Sprecher-ID (leer: keine Sprecheranzeige)<br>`text`: gesprochener Text<br>`direction`: Richtung | gestylte Zeile | – |
-| `List<String> verifyAll(List<String> speakers)` | Automatische Farbprüfung: erzeugt für alle gegebenen Sprecher auf jeder wählbaren Box die Badge-Farbe und liefert alle Verletzungen von `MIN_CONTRAST` oder der Eindeutigkeit. | `speakers`: Sprecher-IDs | Fehlermeldungen; leer, wenn alles in Ordnung ist | – |
-
-## `SpeakerCaptionStyler.CaptionBox`
-
-```text
-static final record SpeakerCaptionStyler.CaptionBox
-```
-
-Wählbare, deckende Caption-Box.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Anzeigename |
-| `backgroundHex` | `String` | Hintergrund als `#RRGGBB` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CaptionBox(String name, String backgroundHex)` | Prüft Name und Farbformat. | `name`<br>`backgroundHex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String backgroundHex()` | – | – | – | – |
-
-## `SpeakerCaptionStyler.Direction`
-
-```text
-static final enum SpeakerCaptionStyler.Direction
-```
-
-Anzeige der Sprecherrichtung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT` | Sprecher links im Bild: `<Name`. |
-| `RIGHT` | Sprecher rechts im Bild: `Name>`. |
-| `NONE` | Mittig oder unbekannt: kein Pfeil. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpeakerCaptionStyler.Direction[] values()` | – | – | – | – |
-| `static SpeakerCaptionStyler.Direction valueOf(String name)` | – | `name` | – | – |
-| `static SpeakerCaptionStyler.Direction fromScreenX(float speakerX, float screenWidth)` | Leitet die Richtung aus der horizontalen Position des Sprechers ab. | `speakerX`: Mitte des Sprechers in Bildkoordinaten<br>`screenWidth`: Bildbreite | `LEFT` im linken, `RIGHT` im rechten Drittel, sonst `NONE` | – |
-
-## `SpeakerCaptionStyler.StyledCaption`
-
-```text
-static final record SpeakerCaptionStyler.StyledCaption
-```
-
-Fertig gestylte Caption-Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Präfix aus Namen und Pfeil (leer ohne Präfix) |
-| `body` | `String` | gesprochener Text |
-| `badgeHex` | `String` | Farbe des Sprecher-Badges |
-| `textHex` | `String` | Farbe des Zeilentextes |
-| `boxHex` | `String` | Farbe der Caption-Box |
-| `direction` | `SpeakerCaptionStyler.Direction` | Richtung |
-| `badgeContrast` | `double` | Kontrast Badge zu Box |
-| `textContrast` | `double` | Kontrast Text zu Box |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StyledCaption(String label, String body, String badgeHex, String textHex, String boxHex, SpeakerCaptionStyler.Direction direction, double badgeContrast, double textContrast)` | – | `label`<br>`body`<br>`badgeHex`<br>`textHex`<br>`boxHex`<br>`direction`<br>`badgeContrast`<br>`textContrast` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String text()` | Liefert den Anzeigetext inklusive Präfix und Pfeil. | – | Text ohne Auszeichnung | – |
-| `String richText()` | Liefert den Text mit eingefärbtem Sprecher-Badge (`{color=…}`-Tag des Rich-Text-Parsers). | – | Text mit Auszeichnung | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `String body()` | – | – | – | – |
-| `String badgeHex()` | – | – | – | – |
-| `String textHex()` | – | – | – | – |
-| `String boxHex()` | – | – | – | – |
-| `SpeakerCaptionStyler.Direction direction()` | – | – | – | – |
-| `double badgeContrast()` | – | – | – | – |
-| `double textContrast()` | – | – | – | – |
-
-## `SpeechPreviewPanel`
-
-```text
-class SpeechPreviewPanel extends UiNode
-```
-
-Split-Screen-Spalte, die die Vorlesetexte des `FocusSpeechNarrator` mitlaufen lässt (`#1366`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeechPreviewPanel(FocusSpeechNarrator narrator)` | Erzeugt die Spalte. | `narrator`: Quelle | – |
-
-## `SplashScreen`
-
-```text
-class SplashScreen extends Screen
-```
-
-Cold-start boot splash and loading overlay (`#0382`) displaying the KAGAYAKI brand, `EngineVersion` banner, load progress bar, and click/key skip in quick-test/demo mode.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"splash_screen"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplashScreen()` | Creates a splash screen (`Z = 550`) showing engine version metadata and progress. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setProgress(float value, String message)` | Updates normalized load progress `[0, 1]` and status caption. | `value`: progress fraction<br>`message`: optional status message (null keeps existing) | – | – |
-| `float getProgress()` | Returns current splash loading progress in `[0, 1]`. | – | progress fraction | – |
-| `SplashScreen setSkippable(boolean skippable)` | Enables or disables skipping via click/Space/Enter (e.g., demo/quick-test mode). | `skippable`: `true` to allow skipping before progress reaches `1.0` | `this` | – |
-| `boolean isSkippable()` | Returns whether skipping is permitted. | – | `true` if skippable | – |
-| `SplashScreen setOnComplete(Runnable onComplete)` | Sets callback invoked once when splash loading finishes or is skipped. | `onComplete`: completion callback (nullable) | `this` | – |
-| `boolean trySkip()` | Skips the splash screen if `isSkippable()` is `true`. | – | `true` if skipped now | – |
-| `boolean isDismissed()` | Returns whether this splash screen has completed and dismissed. | – | `true` when dismissed | – |
-| `String getVersionBannerText()` | Returns displayed version banner text. | – | formatted engine version string | – |
-
-## `SplitEditorDocument`
-
-```text
-final class SplitEditorDocument
-```
-
-Ein geöffnetes Dokument, das sich beliebig viele Editor-Ansichten teilen (`#1228`). Alle Ansichten lesen denselben `PieceTableEditor`; eine Änderung ist damit ohne Kopie oder Nachrichten sofort sichtbar. Beobachter werden synchron innerhalb des Änderungsaufrufs informiert, um Cursor und Scroll-Anker nachzuführen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplitEditorDocument(String path, String text)` | Öffnet ein Dokument. | `path`: Dateipfad (Identität und Reitertitel)<br>`text`: Anfangsinhalt | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String path()` | Liefert den Dateipfad. | – | Pfad | – |
-| `PieceTable table()` | Liefert den aktuellen Textstand. | – | Piece-Table | – |
-| `void replace(int offset, int length, String text)` | Ersetzt einen Bereich. | `offset`: Start<br>`length`: entfernte Zeichen<br>`text`: eingefügter Text | – | – |
-| `boolean undo()` | Macht den letzten Schritt rückgängig. | – | `true`, falls etwas geändert wurde | – |
-| `boolean redo()` | Stellt den zuletzt zurückgenommenen Schritt wieder her. | – | `true`, falls etwas geändert wurde | – |
-| `void markSaved()` | Merkt den aktuellen Stand als gespeichert. | – | – | – |
-| `boolean isDirty()` | Prüft, ob ungespeicherte Änderungen vorliegen. | – | `true`, falls geändert | – |
-
-## `SplitEditorManager`
-
-```text
-final class SplitEditorManager extends UiNode
-```
-
-Split-Editor mit verschachtelten Editor-Gruppen und Tab-Leisten (`#1228`, `#1229`). Die Gruppen sind die `TabWellNode`s eines `DockLayoutEngine`-Baums, ein Reiter ist ein Panel darin. Jeder Reiter besitzt seine `SplitEditorPane`; beim Verschieben zwischen Gruppen wandert dieses Objekt mit, Cursor und Scroll-Position bleiben daher unverändert. Maus: Linksklick aktiviert, Ziehen sortiert um oder verschiebt in eine andere Gruppe, Mittelklick schließt (außer bei angehefteten Reitern), die Schaltfläche am rechten Rand öffnet die Liste der Reiter, die nicht in die Leiste passen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TAB_HEIGHT` | `float` | `26.0` | Höhe der Tab-Leiste. |
-| `TAB_WIDTH` | `float` | `140.0` | Breite eines Reiters. |
-| `OVERFLOW_WIDTH` | `float` | `24.0` | Breite der Überlauf-Schaltfläche. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplitEditorManager()` | Erzeugt einen leeren Editor mit einer Gruppe. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> groups()` | Liefert die Gruppen-IDs in Baumreihenfolge. | – | IDs | – |
-| `String activeGroup()` | Liefert die aktive Gruppe. | – | Gruppen-ID | – |
-| `List<SplitEditorManager.Tab> tabs(String group)` | Liefert die Reiter einer Gruppe in Anzeigereihenfolge. | `group`: Gruppen-ID | Reiter | – |
-| `Optional<SplitEditorManager.Tab> activeTab(String group)` | Liefert den aktiven Reiter einer Gruppe. | `group`: Gruppen-ID | Reiter oder leer | – |
-| `SplitEditorManager.Tab open(SplitEditorDocument document, boolean preview)` | Öffnet ein Dokument in der aktiven Gruppe. Eine Vorschau ersetzt die bisherige Vorschau der Gruppe. | `document`: Dokument<br>`preview`: `true` für den Vorschaumodus | Reiter | – |
-| `SplitEditorManager.Tab split(String tabId, SplitNode.Orientation orientation)` | Teilt die Gruppe eines Reiters und zeigt dessen Dokument in der neuen Gruppe in einer unabhängigen Ansicht. | `tabId`: Ausgangsreiter<br>`orientation`: `HORIZONTAL` = nebeneinander, `VERTICAL` = übereinander | Reiter der neuen Gruppe | – |
-| `void activate(String tabId)` | Aktiviert einen Reiter und fokussiert seine Ansicht. | `tabId`: Reiter | – | – |
-| `void setPinned(String tabId, boolean pinned)` | Heftet einen Reiter an (er rückt zu den angehefteten nach vorn) oder löst ihn. | `tabId`: Reiter<br>`pinned`: neuer Zustand | – | – |
-| `boolean close(String tabId)` | Schließt einen Reiter; angeheftete Reiter sind geschützt. | `tabId`: Reiter | `true`, falls geschlossen | – |
-| `void move(String tabId, String group, int index)` | Verschiebt einen Reiter an eine Position einer Gruppe (Umsortieren oder Gruppenwechsel). | `tabId`: Reiter<br>`group`: Zielgruppe<br>`index`: Zielposition | – | – |
-| `Rect2f groupBounds(String group)` | Liefert den Bereich einer Gruppe (inklusive Tab-Leiste). | `group`: Gruppen-ID | Rechteck in logischen Koordinaten | – |
-| `Optional<Rect2f> tabBounds(String tabId)` | Liefert das Rechteck eines in der Leiste sichtbaren Reiters. | `tabId`: Reiter | Rechteck oder leer, falls der Reiter im Überlauf liegt | – |
-| `List<SplitEditorManager.Tab> visibleTabs(String group)` | Liefert die in der Leiste gezeigten Reiter; der aktive ist immer darunter. | `group`: Gruppen-ID | sichtbare Reiter | – |
-| `List<SplitEditorManager.Tab> overflowTabs(String group)` | Liefert die Reiter der Überlauf-Liste. | `group`: Gruppen-ID | verdeckte Reiter | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-| `UiNode dispatchMouseMove(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
-| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-| `boolean dispatchCharTyped(char ch)` | – | `ch` | – | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-| `String groupOf(String tabId)` | Liefert die Gruppe eines Reiters. | `tabId`: Reiter | Gruppen-ID | – |
-
-## `SplitEditorManager.Tab`
-
-```text
-static final class SplitEditorManager.Tab
-```
-
-Ein Reiter samt Ansicht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | Liefert die Reiter-ID. | – | ID | – |
-| `SplitEditorPane pane()` | Liefert die Ansicht. | – | Ansicht | – |
-| `boolean pinned()` | Prüft, ob der Reiter angeheftet ist. | – | `true`, falls angeheftet | – |
-| `boolean preview()` | Prüft, ob der Reiter im kursiven Vorschaumodus ist. | – | `true` für Vorschau | – |
-| `String title()` | Liefert den Titel (Dateiname). | – | Titel | – |
-
-## `SplitEditorPane`
-
-```text
-final class SplitEditorPane extends UiNode
-```
-
-Eine Ansicht auf ein `SplitEditorDocument` mit eigenem Cursor und eigener Scroll-Position (`#1228`, `#1229`). Die sichtbaren Zeilen werden bei jedem Zugriff aus dem gemeinsamen Dokument gelesen. Ändert eine andere Ansicht Zeilen oberhalb des eigenen Ausschnitts, wandert der Scroll-Anker mit, der Ausschnitt bleibt stehen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LINE_HEIGHT` | `float` | `18.0` | Zeilenhöhe in logischen Pixeln. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplitEditorPane(SplitEditorDocument document)` | Erzeugt eine Ansicht. | `document`: geteiltes Dokument | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SplitEditorDocument document()` | Liefert das Dokument. | – | Dokument | – |
-| `int cursor()` | Liefert die Cursor-Position als Zeichen-Offset. | – | Offset | – |
-| `void setCursor(int offset)` | Setzt den Cursor (auf das Dokument geklemmt). | `offset`: Zeichen-Offset | – | – |
-| `double scrollY()` | Liefert den vertikalen Scroll-Versatz. | – | Pixel | – |
-| `double scrollX()` | Liefert den horizontalen Scroll-Versatz. | – | Pixel | – |
-| `void scrollTo(double x, double y)` | Setzt beide Scroll-Versätze. | `x`: horizontal in Pixeln<br>`y`: vertikal in Pixeln | – | – |
-| `int firstVisibleLine()` | Liefert die erste sichtbare Zeile. | – | Zeilenindex | – |
-| `List<String> visibleLines()` | Liefert die aktuell sichtbaren Zeilen, direkt aus dem Dokument gelesen. | – | Zeilen ohne Zeilenumbruch | – |
-
-## `SplitNode`
-
-```text
-final class SplitNode extends DockNode
-```
-
-Binäre Teilung des Docking-Baums (`#1222`) mit stufenlosem Teilungsverhältnis.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplitNode(String id, SplitNode.Orientation orientation, double ratio, DockNode first, DockNode second)` | Erzeugt eine Teilung. | `id`: Knoten-ID<br>`orientation`: Richtung<br>`ratio`: Anteil des ersten Kindes am verfügbaren Platz (`0..1`)<br>`first`: erstes Kind (links bzw. oben)<br>`second`: zweites Kind (rechts bzw. unten) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SplitNode.Orientation orientation()` | Liefert die Richtung. | – | Richtung | – |
-| `double ratio()` | Liefert das Teilungsverhältnis. | – | Anteil des ersten Kindes | – |
-| `void setRatio(double ratio)` | Setzt das Teilungsverhältnis stufenlos. | `ratio`: Anteil `0..1` | – | – |
-| `DockNode first()` | Liefert das erste Kind. | – | erstes Kind | – |
-| `DockNode second()` | Liefert das zweite Kind. | – | zweites Kind | – |
-| `int minWidth(int splitterThickness)` | – | `splitterThickness` | – | – |
-| `int minHeight(int splitterThickness)` | – | `splitterThickness` | – | – |
-| `int depth()` | – | – | – | – |
-
-## `SplitNode.Orientation`
-
-```text
-static final enum SplitNode.Orientation
-```
-
-Teilungsrichtung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `HORIZONTAL` | Kinder nebeneinander (vertikaler Splitter-Griff). |
-| `VERTICAL` | Kinder übereinander (horizontaler Splitter-Griff). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SplitNode.Orientation[] values()` | – | – | – | – |
-| `static SplitNode.Orientation valueOf(String name)` | – | `name` | – | – |

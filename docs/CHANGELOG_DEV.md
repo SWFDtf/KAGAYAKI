@@ -4,6 +4,23 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A10] HUD und Overlays
+
+- Abgehakt: #1962-#1964 und #1966-#1975 (`Ch05A10HudOverlaysTest`, `Ch05A10HudGpuTest` mit Software-GL).
+- Im Spiel: Attract-Modus (`config: attract_seconds`, `attract_text`), Foto-Modus auf `F8`, Entwickler-Konsole auf
+  `F1`/Tilde (Studio oder `config: dev_console = true`), Telemetrie-HUD auf `F10`, Streamer-Modus auf `F6`, Notizblock
+  auf `J`, neue Einstellungen „UI Rumble“ und „Streamer Mode“, Rumble-Tor an Slidern, gesperrten Elementen und Listenenden.
+- Im Studio: Pipette mit WCAG-Prüfung im Inspektor; sie misst das Spielbild vor Fenster-Nachbearbeitung.
+- Nur als Bausteine, noch von keinem Spielablauf benutzt: HUD-Anordnungs-Editor, Zifferblatt, Würfelprobe,
+  Dokument-Inspektor, Tonfall-Rad. Das Barrierefreiheits-Profil hat noch keinen Knopf im Spiel.
+- #1965 bleibt offen: `TelemetryCornerHud` fordert beim Zeichnen nachweislich keinen Speicher an, braucht unter
+  Software-GL aber rund 1 ms CPU je Frame; die Grenze von 0,05 ms ist nicht belegt und ohne Grafikkarte nicht messbar.
+- Grenzen: GLFW kann kein Rumble, ohne eingesetzten Empfänger vibriert kein Controller. Der Streamer-Modus schaltet sich
+  nicht selbst bei einer Aufnahme ein und maskiert Texte, keine Vorschaubilder. Im Foto-Modus wirken Schärfentiefe und
+  Farbfilter erst auf die Datei, eine freie Kamera ist nicht angeschlossen.
+
+---
+
 ## [Kapitel 5, A9] Eingabe und Bedienung
 
 - Abgehakt: #1920, #1921, #1925, #1937, #1954-#1961 (`Ch05A9InputAndOperationTest`, `Ch05A9UiGpuTest` mit

@@ -1,8 +1,31 @@
-# `de.swfdtf.state`: AchievementBackend bis InputTape.Simulation
+# `de.swfdtf.state`: AccessibilityProfileShare bis InputTape
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `AccessibilityProfileShare`
+
+```text
+final class AccessibilityProfileShare
+```
+
+Tragbares Profil aus Komfort-, Farbsicht-, Schrift-, Tasten- und HUD-Einstellungen (`#1974`): als JSON oder als Code-Zeile `{@value #PREFIX}`…, die ein anderes KAGAYAKI-Spiel einliest. Spielspezifisches (Sprache, Lautstärken der Kanäle, Geräteprofil) bleibt draußen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PREFIX` | `String` | `"KGA1:"` | Vorsatz der Code-Zeile. |
+| `FIELDS` | `List<String>` | – | Übernommene Felder von `PreferencesState`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String exportJson(PreferencesState preferences, Map<String, Integer> keys)` | Schreibt das Profil als kompaktes JSON. | `preferences`: Einstellungen<br>`keys`: Aktion auf Tastencode (etwa `KeybindingRemapper::snapshotBindings`) oder `null` | JSON | – |
+| `static String exportCode(PreferencesState preferences, Map<String, Integer> keys)` | Schreibt das Profil als Code-Zeile. | `preferences`: Einstellungen<br>`keys`: Aktion auf Tastencode oder `null` | Code | – |
+| `static void importProfile(String profile, PreferencesState preferences, Map<String, Integer> known, ObjIntConsumer<String> bind)` | Übernimmt ein Profil. Unbekannte Felder und Aktionen werden übergangen, fehlende bleiben, wie sie sind. | `profile`: JSON oder Code-Zeile<br>`preferences`: Ziel-Einstellungen<br>`known`: Belegung des Ziels oder `null`: nur ihre Aktionen werden übernommen<br>`bind`: belegt eine Aktion neu, etwa `KeybindingRemapper::bind` | – | `IllegalArgumentException`: wenn der Text kein Profil ist; dann ändert sich nichts |
 
 ## `AchievementBackend`
 
@@ -2547,54 +2570,3 @@ Deterministisches Input-Tape für Bewegungstests (`#1051`): zeichnet Eingabebitm
 | `InputTape.ReplayResult replay(InputTape.Simulation simulation, long ticks)` | Spielt die ersten `ticks` Ticks headless ab und prüft alle Snapshots in diesem Bereich bitgenau. | `simulation`: frisch initialisierte Simulation<br>`ticks`: abzuspielende Ticks (`<= length()`) | Replay-Ergebnis | `IllegalArgumentException`: wenn `ticks > length()` |
 | `byte[] toBytes()` | Serialisiert das Tape ins Binärformat `KTP1`. | – | Bytes | – |
 | `static InputTape fromBytes(byte[] bytes)` | Liest ein Tape aus dem Binärformat `KTP1`. | `bytes`: Bytes | Tape | `IllegalArgumentException`: bei falschem Magic, Version, Länge oder Prüfsumme |
-
-## `InputTape.ReplayResult`
-
-```text
-static final record InputTape.ReplayResult
-```
-
-Ergebnis eines Replays.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ticks` | `long` | abgespielte Ticks |
-| `snapshots` | `int` | geprüfte Snapshots |
-| `firstMismatch` | `long` | Tick des ersten abweichenden Snapshots oder `-1` |
-| `finalState` | `float[]` | Bewegungszustand nach dem letzten Tick |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReplayResult(long ticks, int snapshots, long firstMismatch, float[] finalState)` | – | `ticks`<br>`snapshots`<br>`firstMismatch`<br>`finalState` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean bitExact()` | Prüft auf exakte Bit-Gleichheit aller Snapshots. | – | `true`, wenn keine Abweichung auftrat | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long ticks()` | – | – | – | – |
-| `int snapshots()` | – | – | – | – |
-| `long firstMismatch()` | – | – | – | – |
-| `float[] finalState()` | – | – | – | – |
-
-## `InputTape.Simulation`
-
-```text
-static interface InputTape.Simulation
-```
-
-Headless-Simulation, die vom Tape gespeist wird.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void step(long tick, long mask)` | Simuliert einen festen Tick. | `tick`: Tick-Index<br>`mask`: Eingabebitmaske dieses Ticks | – | – |
-| `void capture(float[] out)` | Schreibt den Bewegungszustand (z. B. `x, y, vx, vy`) in `out`. | `out`: Zielpuffer der Länge `InputTape#snapshotWidth()` | – | – |

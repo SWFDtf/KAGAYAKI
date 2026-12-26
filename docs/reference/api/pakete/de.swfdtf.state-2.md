@@ -1,8 +1,59 @@
-# `de.swfdtf.state`: InterestGrid bis QuestJournal.Status
+# `de.swfdtf.state`: InputTape.ReplayResult bis QuestJournal
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `InputTape.ReplayResult`
+
+```text
+static final record InputTape.ReplayResult
+```
+
+Ergebnis eines Replays.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ticks` | `long` | abgespielte Ticks |
+| `snapshots` | `int` | geprüfte Snapshots |
+| `firstMismatch` | `long` | Tick des ersten abweichenden Snapshots oder `-1` |
+| `finalState` | `float[]` | Bewegungszustand nach dem letzten Tick |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplayResult(long ticks, int snapshots, long firstMismatch, float[] finalState)` | – | `ticks`<br>`snapshots`<br>`firstMismatch`<br>`finalState` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean bitExact()` | Prüft auf exakte Bit-Gleichheit aller Snapshots. | – | `true`, wenn keine Abweichung auftrat | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long ticks()` | – | – | – | – |
+| `int snapshots()` | – | – | – | – |
+| `long firstMismatch()` | – | – | – | – |
+| `float[] finalState()` | – | – | – | – |
+
+## `InputTape.Simulation`
+
+```text
+static interface InputTape.Simulation
+```
+
+Headless-Simulation, die vom Tape gespeist wird.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void step(long tick, long mask)` | Simuliert einen festen Tick. | `tick`: Tick-Index<br>`mask`: Eingabebitmaske dieses Ticks | – | – |
+| `void capture(float[] out)` | Schreibt den Bewegungszustand (z. B. `x, y, vx, vy`) in `out`. | `out`: Zielpuffer der Länge `InputTape#snapshotWidth()` | – | – |
 
 ## `InterestGrid`
 
@@ -1807,6 +1858,12 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setMotionAutoScroll(boolean motionAutoScroll)` | Schaltet: Auto-Scrollen (#1911). | `motionAutoScroll`: aktiv | – | – |
 | `boolean isMotionSpringOvershoot()` | Feder-Überschwingen (#1911). | – | `true`, wenn aktiv | – |
 | `void setMotionSpringOvershoot(boolean motionSpringOvershoot)` | Schaltet: Feder-Überschwingen (#1911). | `motionSpringOvershoot`: aktiv | – | – |
+| `boolean isStreamerMode()` | Maskiert Pfade und Namen für Aufnahmen (`#1966`). | – | ob der Streamer-Modus läuft | – |
+| `void setStreamerMode(boolean value)` | Schaltet den Streamer-Modus. | `value`: an oder aus | – | – |
+| `boolean isUiRumble()` | Barrierefreiheit: Rumble-Impulse der Oberfläche (`#1975`). | – | ob sie erlaubt sind | – |
+| `void setUiRumble(boolean value)` | Erlaubt oder sperrt Rumble-Impulse der Oberfläche. | `value`: an oder aus | – | – |
+| `Map<String, String> getHudLayout()` | Vom Spieler angeordnete HUD-Elemente (`#1967`): Kennung auf `"ankerX,ankerY,größe,sichtbar"`. | – | Kopie | – |
+| `void setHudLayout(Map<String, String> value)` | Ersetzt die HUD-Anordnung. | `value`: Einträge | – | – |
 
 ## `QuestCondition`
 
@@ -2660,69 +2717,3 @@ Ereignisgetriebene Laufzeit für `QuestDefinition`s (`#4041`, `#4042`, `#4043`).
 | `String phase(String questId)` | Liefert die aktive bzw. letzte Phase. | `questId`: Quest | Phasen-ID oder `null`, wenn nie aktiv | – |
 | `int progress(String questId, String objectiveId)` | Liefert den Zählerstand eines Ziels. | `questId`: Quest<br>`objectiveId`: Ziel | Zählerstand | – |
 | `List<QuestJournal.JournalEntry> journal(String questId)` | Liefert die im Journal sichtbaren Ziele der aktiven bzw. letzten Phase; verborgene Ziele erst ab Fortschritt. | `questId`: Quest | Einträge in Deklarationsreihenfolge | – |
-
-## `QuestJournal.JournalEntry`
-
-```text
-static final record QuestJournal.JournalEntry
-```
-
-Sichtbarer Journal-Eintrag eines Ziels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `objectiveId` | `String` | Ziel |
-| `title` | `String` | Titel |
-| `optional` | `boolean` | optional |
-| `progress` | `int` | Zählerstand |
-| `target` | `int` | Zielwert |
-| `done` | `boolean` | abgeschlossen |
-| `failed` | `boolean` | gescheitert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JournalEntry(String objectiveId, String title, boolean optional, int progress, int target, boolean done, boolean failed)` | – | `objectiveId`<br>`title`<br>`optional`<br>`progress`<br>`target`<br>`done`<br>`failed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String objectiveId()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `boolean optional()` | – | – | – | – |
-| `int progress()` | – | – | – | – |
-| `int target()` | – | – | – | – |
-| `boolean done()` | – | – | – | – |
-| `boolean failed()` | – | – | – | – |
-
-## `QuestJournal.Status`
-
-```text
-static final enum QuestJournal.Status
-```
-
-Quest-Status.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LOCKED` | Gesperrt, bis eine Kante sie freischaltet. |
-| `INACTIVE` | Registriert, nicht begonnen. |
-| `ACTIVE` | Läuft. |
-| `COMPLETED` | Regulär abgeschlossen. |
-| `FAILED` | Gescheitert. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestJournal.Status[] values()` | – | – | – | – |
-| `static QuestJournal.Status valueOf(String name)` | – | `name` | – | – |

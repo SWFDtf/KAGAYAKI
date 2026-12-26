@@ -197,7 +197,9 @@ public final class SaveMigrationService {
                 updatedVars,
                 input.scriptPosition(),
                 input.historyEntries(),
-                input.voiceBookmark()
+                input.voiceBookmark(),
+                input.activeMods(),
+                input.journal()
         );
     }
 
@@ -269,7 +271,9 @@ public final class SaveMigrationService {
                 finalVariables,
                 working.scriptPosition(),
                 working.historyEntries(),
-                working.voiceBookmark()
+                working.voiceBookmark(),
+                working.activeMods(),
+                working.journal()
         );
     }
 
@@ -285,7 +289,9 @@ public final class SaveMigrationService {
                 new LinkedHashMap<>(source.variables()),
                 source.scriptPosition(),
                 source.historyEntries(),
-                source.voiceBookmark()
+                source.voiceBookmark(),
+                source.activeMods(),
+                source.journal()
         );
     }
 
