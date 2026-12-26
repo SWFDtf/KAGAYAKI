@@ -935,6 +935,7 @@ public final class ProjectTemplateGenerator {
 
                 label hall_2d_fallback:
                     $ area_name = "Astral-Halle (2D-Backdrop)"
+                    hide3d
                     scene bg_hall_2d with fade(0.4)
                     play sound "assets/audio/chime.wav"
                     hero "Der nahtlose Fallback auf den 2D-Backdrop funktioniert!"
@@ -1431,6 +1432,7 @@ public final class ProjectTemplateGenerator {
                             hero "Notiz gefunden: Die Tür war nie abgeschlossen!"
                             return
                         "In 2D-Archivansicht wechseln":
+                            hide3d
                             scene bg_hall_2d with fade(0.3)
                             hero "Die Befragung läuft nun in klassischer 2D-ADV-Ansicht."
                             return

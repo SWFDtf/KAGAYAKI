@@ -198,11 +198,12 @@ public final class SceneController {
         String resolvedAsset = resolveImageAssetPath(sceneName, List.of());
         SpriteNode bg = new SpriteNode("bg:" + sceneName, sceneName, List.of());
         bg.setAssetPath(resolvedAsset);
-        bg.setSize(RenderPipeline2D.DEFAULT_LOGICAL_WIDTH, RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT);
         if (glTextureUploadEnabled && textureManager != null) {
             Texture tex = textureManager.loadTexture(resolvedAsset);
             bg.setTexture(tex);
         }
+        // Nach setTexture, das die Bildgröße übernimmt: Hintergründe füllen wie im Web den ganzen Canvas.
+        bg.setSize(RenderPipeline2D.DEFAULT_LOGICAL_WIDTH, RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT);
 
         sceneGraph.addNode(SceneGraph.LAYER_BACKGROUND, bg);
         this.backgroundNode = bg;

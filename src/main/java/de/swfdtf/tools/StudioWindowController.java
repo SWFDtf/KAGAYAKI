@@ -85,7 +85,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * with Window B (Live Game Preview).
  *
  * <p>Provides Project Explorer, Starter Template Generator, Asset Scanner, Live Lint Checker,
- * Variable/State Inspector, Live Console, RenderMode (2D / 3D Stub) switcher, Live Reload,
+ * Variable/State Inspector, Live Console, RenderMode (2D / 3D) switcher, Live Reload,
  * and Standalone Distribution Exporter.</p>
  */
 public final class StudioWindowController implements StudioBridge {
@@ -1250,7 +1250,7 @@ public final class StudioWindowController implements StudioBridge {
 
     /**
      * Switches the owning {@link EngineApplication} between {@link RenderMode#MODE_2D}
-     * and {@link RenderMode#MODE_3D} (activating the controlled 3D stub warning).
+     * and {@link RenderMode#MODE_3D} (the 3D stage is drawn in both modes).
      *
      * @param targetMode desired render mode
      * @return active render mode after switching
@@ -1260,7 +1260,7 @@ public final class StudioWindowController implements StudioBridge {
         if (app != null) {
             app.switchRenderPipeline(targetMode);
             if (renderModeButton != null) {
-                renderModeButton.setText(targetMode == RenderMode.MODE_3D ? "Mode: 3D (Stub)" : "Mode: 2D");
+                renderModeButton.setText(targetMode == RenderMode.MODE_3D ? "Mode: 3D" : "Mode: 2D");
             }
             return app.getActivePipeline().getMode();
         }

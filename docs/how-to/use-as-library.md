@@ -231,4 +231,3 @@ Die öffentliche Schnittstelle beschreibt die [Engine-API](../reference/api/engi
 | Java-Blöcke scheitern beim Start | Es läuft nur eine Java-Laufzeit ohne Compiler | Starte mit einem JDK |
 | macOS: Absturz beim Öffnen des Fensters | Das Fenster muss im ersten Thread laufen | Starte über Gradle, oder setze `-XstartOnFirstThread` vor den Klassennamen |
 | Eine neue Snapshot-Version kommt nicht an | Gradle hält Snapshots 24 Stunden im Zwischenspeicher | Rufe die Aufgabe einmal mit `--refresh-dependencies` auf |
-| 3D-Vorlage zeigt ein schwarzes Bild | `HYBRID_3D_EXPLORATION` und `HYBRID_3D_MYSTERY` stehen auf `"renderMode": "3D"` | Setze in `project.vjava.json` `"renderMode": "2D"` |
