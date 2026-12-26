@@ -12,6 +12,9 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   Vervollstaendigung im IDE-Plugin.
 - `transformJava` und optionaler JAR-Export (`-Pexport=jar`, `-Pobfuscate`, `-PencryptStrings`); vpak bleibt Standard.
 - Behoben: `run_game.sh` startete auf macOS/Linux nicht; Dialog hing nach Live-Reload.
+- Behoben: 3D-Vorlagen zeigten ein schwarzes Bild; 2D-Hintergruende fuellten nicht das Fenster; Uebergaenge wie
+  `dissolve` wurden am Desktop nicht gezeichnet; Schriften, Bilder und Ton aus `.vpak`/JAR wurden teils nicht gefunden;
+  magentafarbenes Portraet bei `layeredimage`.
 - Offen: `@->{ }<<`-Bloecke laufen ohne Sperre; iOS zeigt 2D-Sprites in festem Rahmen und loest `pressed()` nicht aus;
   die Sperre fuer eigene Klassen ist keine Sandbox.
 
