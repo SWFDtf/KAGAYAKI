@@ -191,6 +191,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `UiRenderSupport` | `final class` *(package-private)* | Paketinterne Render-, Scissor-Stack-(`ScissorState` via `GL11.glScissor`), Scrollbar-Zeichen- und Headless-`FontManager`-Fallback-Hilfen. |
+| `UiShaderEffectNode` | `class` | `#1922`: Post-Effekt auf einen UI-Teilbaum; bei reduzierten Effekten direkt gezeichnet, gleiches Layout. |
+| `ShaderMaskUiNode` | `final class` | `#1949`: weiche Alpha-Maske aus einer Graustufentextur über einen UI-Teilbaum. |
 | `UiMediaSupport` | `final class` *(package-private)* | Paketinterne Dark-Slate-Karten-/Button-Helfer, Zeitstempel-/Spielzeit-Formatierung, `AudioEngine`/`TextToSpeechService`-Lookup und `PreviewImageNode` (STB-PNG-Dekodierung & lazy GL-Upload). |
 
 ### P0-Welle 9: Layout-Engines, Signals, Virtualisierung, Transitions & Accessibility (#1822–#1827)

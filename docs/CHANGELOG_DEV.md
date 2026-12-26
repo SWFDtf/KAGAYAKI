@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A8] Grafik
+
+- Abgehakt: #1913, #1914, #1922, #1934, #1949 (Nachweis mit Software-GL in `Ch05A8UiGraphicsGpuTest`).
+- Neu: `SdfUiBoxShader`, `VectorPathUiCanvas`, `LinearSrgbUiCompositor`, `UiShaderEffectNode` und `ShaderMaskUiNode`
+  (gemeinsame Zwischenebene `UiLayerPass`). Noch nicht in Studio oder Spiel eingebaut.
+- „Reduzierte Effekte“ (#1922) ist die vorhandene Einstellung `reduceMotion`.
+- #1912 bleibt offen: `FrostedGlassPass` ist gebaut und im Verhalten geprüft, die GPU-Zeit (< 0,4 ms) lässt sich
+  ohne Grafikkarte nicht messen.
+
+---
+
 ## [Kapitel 5, A7] Daten-Bindung, Barrierefreiheit, Grafik
 
 - Abgehakt: #1857-#1860, #1881-#1883, #1885, #1887.
