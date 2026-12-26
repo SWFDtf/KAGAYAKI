@@ -535,15 +535,22 @@ public final class EngineApplication implements AutoCloseable {
                 gameWindow.makeCurrent();
             }
         }
+        if (activePipeline != null && activePipeline.getMode() == mode) {
+            return;
+        }
+        // Mit Fenster bleibt die Pipeline samt Bühne und Filtern bestehen, nur der Modus wechselt.
+        if (!config.headless() && activePipeline instanceof RenderPipeline2D pipeline2D) {
+            pipeline2D.setMode(mode);
+            api.setProperty("renderMode", mode.name());
+            return;
+        }
         if (activePipeline != null) {
-            if (activePipeline.getMode() == mode) {
-                return;
-            }
             activePipeline.dispose();
         }
 
-        if (mode == RenderMode.MODE_3D) {
-            activePipeline = new RenderPipeline3DStub(api.getLogger(), !config.headless());
+        // Der Stub zeichnet nichts und dient nur dem Lauf ohne Fenster.
+        if (mode == RenderMode.MODE_3D && config.headless()) {
+            activePipeline = new RenderPipeline3DStub(api.getLogger(), false);
             activePipeline.init(canvasWidth(), canvasHeight());
         } else {
             RenderPipeline2D pipeline2D = new RenderPipeline2D();
@@ -552,6 +559,7 @@ public final class EngineApplication implements AutoCloseable {
                 ShaderProgram.setBinaryCache(new ShaderBinaryCache(shaderCache, new ShaderBinaryCache.GlBackend()));
                 pipeline2D.init(canvasWidth(), canvasHeight());
             }
+            pipeline2D.setMode(mode);
             activePipeline = pipeline2D;
             applyStageViewport(pipeline2D);
         }

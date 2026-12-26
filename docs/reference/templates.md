@@ -249,7 +249,7 @@ Eine begehbare 3D-Halle mit Dialog. Ein Menü wechselt in eine 2D-Ansicht.
 | :--- | :--- |
 | Labels | `start`, `hall_3d`, `hall_2d_fallback` |
 | Zusätzliche Dateien | `tl/english/translations.vjava`<br>`assets/audio/chime.wav`<br>`assets/images/bg/bg_hall_2d.png`<br>`assets/images/ui/dialog_frame.png`<br>`assets/models/hall.obj`, `assets/models/hall.mtl`, `assets/models/pillar.obj` |
-| Features | `scene3d`, `spawn3d`, `material3d`, `fog3d`, `camera3d`, `wasd3d_init`, Wechsel zu `scene`, englische Übersetzung |
+| Features | `scene3d`, `spawn3d`, `material3d`, `fog3d`, `camera3d`, `wasd3d_init`, Wechsel mit `hide3d` zu `scene`, englische Übersetzung |
 
 Der Generator setzt `renderMode` immer auf `3D`, auch wenn du beim Anlegen `2D` angibst.
 

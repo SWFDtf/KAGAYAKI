@@ -447,6 +447,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
     }
 
     private int logicalWidth = DEFAULT_LOGICAL_WIDTH;
+    private RenderMode mode = RenderMode.MODE_2D;
     private int logicalHeight = DEFAULT_LOGICAL_HEIGHT;
     private int currentWindowWidth = 0;
     private int currentWindowHeight = 0;
@@ -1761,7 +1762,17 @@ public final class RenderPipeline2D implements IRenderPipeline {
 
     @Override
     public RenderMode getMode() {
-        return RenderMode.MODE_2D;
+        return mode;
+    }
+
+    /**
+     * Setzt den gemeldeten Render-Modus. Auch {@link RenderMode#MODE_3D} zeichnet diese Pipeline: die 3D-Bühne
+     * liegt als {@link Backdrop} unter den 2D-Ebenen und der Oberfläche.
+     *
+     * @param value Modus (nicht {@code null})
+     */
+    public void setMode(RenderMode value) {
+        this.mode = Objects.requireNonNull(value, "value must not be null");
     }
 
     @Override

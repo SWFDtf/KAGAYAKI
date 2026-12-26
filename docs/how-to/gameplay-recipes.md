@@ -736,7 +736,6 @@ label truhe_angeklickt:
 | `Invalid number for move x` | `move` nimmt nur feste Zahlen | Bewege die Figur im Java-Block mit `scene.getMotionController().startMove(...)` |
 | `Expected '=' in variable assignment` | Vor dem Aufruf einer Java-Methode steht `$` | Schreibe `Funken.explosion(948, 648, 24)` ohne `$` |
 | Eine Bedingung mit `True` oder `False` ist nie erfüllt | vJava kennt nur `true` und `false` in Kleinbuchstaben. Der Linter meldet das nicht | Schreibe die Werte klein |
-| Die 3D-Bühne bleibt schwarz | In `project.vjava.json` steht `"renderMode": "3D"` | Setze `"renderMode": "2D"`. Die 3D-Bühne läuft im 2D-Modus, `3D` ist ein Platzhalter ohne Bild |
 | Zeilen nach `explore3d` laufen nicht | Bei `world3d.flow = exclusive` übernimmt der Spieler | Führe die Geschichte in den Labels von `on_click` und `zone3d` weiter |
 
 Alle Anweisungen mit Optionen: [Bewegung und Physik](../reference/statements/bewegung-und-physik.md), [2D-Bühne](../reference/statements/buehne-2d.md), [3D-Bühne](../reference/statements/buehne-3d.md), [Kontrollfluss](../reference/statements/kontrollfluss.md).
