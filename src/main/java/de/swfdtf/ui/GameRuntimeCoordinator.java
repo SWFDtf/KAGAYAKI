@@ -795,10 +795,30 @@ public final class GameRuntimeCoordinator implements GameHost {
         stageControls.draw(session.getRuntime(), app.getSceneGraph(), api.getConfig().logicalWidth(),
                 api.getConfig().logicalHeight());
         screenManager.update(dt, input);
+        updateSwitchScanner(dt, input);
         if (stageControls.read(session.getRuntime(), input, keybindingRemapper, dt,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight())) {
             advanceCurrentDialogueMode();
+        }
+    }
+
+    // Ein-Tasten-Bedienung (#1881): die Weiter-Taste wird zur einzigen Scan-Taste.
+    private void updateSwitchScanner(double dt, InputManager input) {
+        double seconds = session.getPreferencesState().getSwitchScanSeconds();
+        if (seconds != switchScanSeconds) {
+            if (switchScanner != null) {
+                switchScanner.close();
+                switchScanner = null;
+            }
+            switchScanSeconds = seconds;
+            if (seconds > 0.0) {
+                switchScanner = new SwitchScanningNavigator(screenManager,
+                        keybindingRemapper.getKeyCode("Advance").orElse(GLFW.GLFW_KEY_SPACE), seconds);
+            }
+        }
+        if (switchScanner != null && input != null) {
+            switchScanner.update(dt, input);
         }
     }
 
@@ -960,7 +980,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             toastOverlay.setAutoPillActive(advScreen.isAutoActive());
         } else if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
             screenManager.showScreen(mainMenuScreen);
-        } else if ((justPressed(input, advanceKey)
+        } else if (switchScanner == null && (justPressed(input, advanceKey)
                 || (advanceKey == GLFW.GLFW_KEY_SPACE && justPressed(input, GLFW.GLFW_KEY_ENTER)))
                 && !ctrl && !shift) {
             advanceCurrentDialogueMode();
@@ -1313,6 +1333,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     }
 
     private boolean simulationPaused;
+    private SwitchScanningNavigator switchScanner;
+    private double switchScanSeconds;
 
     /**
      * Hält die Spielsimulation an; die Oberfläche bleibt bedienbar ({@code #1354}).

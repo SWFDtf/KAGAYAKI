@@ -303,7 +303,7 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (der Studio-Editor is
 | `ReferenceListPanel` | `final class` | Verweise gruppiert nach Datei, klickbar. |
 | `CodeMinimap` (+ `Marker`, `MarkerKind`) | `final class` | Minimap als eine gebackene Textur; Klick/Ziehen scrollt; Fehler-, Breakpoint-, Git-Marker. |
 | `DisplayScaleContext` (+ `Activation`) | `final class` | `glfwGetWindowContentScale`, Pixel-Snapping; aktiv zeichnet `UiNode` eckige Rahmen hart. |
-| `CodeTextPainter` | `final class` (paketintern) | Quelltext wörtlich zeichnen (Text-Tags maskiert). |
+| `CodeTextPainter` | `final class` (paketintern) | Quelltext wörtlich zeichnen (Text-Tags maskiert); `drawOnBaseline` legt die Grundlinie auf `RichCodeTextArea.BASELINE` wie `imeRect()` (`#1844`). |
 
 ### P1-Welle 36 A: Bindungen, Anker, Fokus, Barrierefreiheit, Minimap (#1829, #1830, #1833–#1836)
 | Typ | Art | Beschreibung |
@@ -418,9 +418,8 @@ Eigenständig nutzbar, noch **nicht** in `GameRuntimeCoordinator` bzw. `tools.St
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `ScreenMagnifierOverlay` | `class` | Lupe 2x–4x (`Strg+M`), Framebuffer-Kopie ohne Selbstrekursion (`#1880`). |
-| `SwitchScanningNavigator` | `final class` | Ein-Tasten-Scanning über `core.SwitchScanEngine`; `ScreenManager.setReservedKey` (`#1881`). |
+| `SwitchScanningNavigator` | `final class` | Ein-Tasten-Scanning über `core.SwitchScanEngine`; `ScreenManager.setReservedKey`; Anzeige `switch_scan_hint`. Im Spiel über `PreferencesState.switchScanSeconds` (Einstellung „Switch Scanning“), Taste = Aktion `Advance` (`#1881`). |
 | `PhotosensitiveSafetyPass` | `final class` | GPU-Limiter gegen Blitze über 3 Hz, je Pixel (`#1882`). |
-| `BiDiRtlTextEngine` (+ `Line`) | `final class` / `record` | Arabische Formung, Umbruch, UAX-#9-Umordnung; noch nicht im Dialogkasten (`#1883`). |
 | `RubyAnnotationRenderer` | `class` | Furigana-Widget, Markup `{ruby:漢\|かん}` (`#1884`). |
 | `LiveLayoutBoxInspector` (+ `Measurement`) | `class` / `record` | Box-Model-, Gap-, Grid- und Flex-Overlay (`#1886`). |
 | `ClosableTabBarWidget` | `class` | Ziehbare, schließbare Reiter mit Überlauf-Menü (`#1888`). |

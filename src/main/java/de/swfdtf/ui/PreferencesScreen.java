@@ -52,6 +52,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
     private final TextButton colorVisionToggle;
+    private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
 
     /**
@@ -181,6 +182,12 @@ public class PreferencesScreen extends Screen {
             prefs.setChoiceStatHints(!prefs.isChoiceStatHints());
             refreshStatHintsToggle();
         });
+        this.switchScanToggle = addToggleRow(rightCol, "Switch Scanning", false, () -> {
+            List<Double> intervals = List.of(0.0, 1.0, 1.5, 2.0);
+            prefs.setSwitchScanSeconds(
+                    intervals.get((intervals.indexOf(prefs.getSwitchScanSeconds()) + 1) % intervals.size()));
+            refreshLabels();
+        });
         this.uiScaleSlider = addSliderRow(rightCol, "UI Text Scale", prefs.getUiTextScale(), 0.75f, 1.75f, val -> {
             prefs.setUiTextScale(val);
             if (fontManager != null) {
@@ -297,6 +304,10 @@ public class PreferencesScreen extends Screen {
 
         colorVisionToggle.setText(prefs.getColorVision().toUpperCase(java.util.Locale.ROOT));
         colorVisionToggle.setSelected(!"none".equals(prefs.getColorVision()));
+
+        double scan = prefs.getSwitchScanSeconds();
+        switchScanToggle.setText(scan > 0.0 ? scan + " s" : "OFF");
+        switchScanToggle.setSelected(scan > 0.0);
 
         skipUnreadToggle.setText(prefs.isSkipUnread() ? "ON" : "OFF");
         skipUnreadToggle.setSelected(prefs.isSkipUnread());

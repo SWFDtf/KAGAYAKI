@@ -85,6 +85,7 @@ public final class PreferencesState {
     private boolean motionUiParallax = true;
     private boolean motionAutoScroll = true;
     private boolean motionSpringOvershoot = true;
+    private double switchScanSeconds = 0.0;
 
     /**
      * Creates a {@code PreferencesState} initialized with engine defaults.
@@ -292,6 +293,7 @@ public final class PreferencesState {
         motionUiParallax = defaults.motionUiParallax;
         motionAutoScroll = defaults.motionAutoScroll;
         motionSpringOvershoot = defaults.motionSpringOvershoot;
+        switchScanSeconds = defaults.switchScanSeconds;
     }
 
     /**
@@ -1337,6 +1339,24 @@ public final class PreferencesState {
      */
     public synchronized void setChoiceStatHints(boolean choiceStatHints) {
         this.choiceStatHints = choiceStatHints;
+    }
+
+    /**
+     * Taktintervall der Ein-Tasten-Bedienung ({@code #1881}).
+     *
+     * @return Sekunden; {@code 0} = ausgeschaltet
+     */
+    public synchronized double getSwitchScanSeconds() {
+        return switchScanSeconds;
+    }
+
+    /**
+     * Schaltet die Ein-Tasten-Bedienung ({@code #1881}).
+     *
+     * @param seconds Taktintervall, höchstens {@code 10}; {@code 0} oder ungültig schaltet aus
+     */
+    public synchronized void setSwitchScanSeconds(double seconds) {
+        this.switchScanSeconds = seconds > 0.0 ? Math.min(seconds, 10.0) : 0.0;
     }
 
     /**
