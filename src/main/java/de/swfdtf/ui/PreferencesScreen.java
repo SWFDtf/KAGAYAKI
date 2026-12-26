@@ -34,6 +34,7 @@ public class PreferencesScreen extends Screen {
     private final TextWidget headerTitle;
     private final TextButton saveAndCloseButton;
     private final Slider masterSlider;
+    private VBox extraColumn;
     private final Slider musicSlider;
     private final Slider sfxSlider;
     private final Slider voiceSlider;
@@ -253,6 +254,7 @@ public class PreferencesScreen extends Screen {
 
         columns.addChild(leftCol);
         columns.addChild(rightCol);
+        this.extraColumn = rightCol;
         mainBox.addChild(header);
         mainBox.addChild(columns);
         panel.addChild(mainBox);
@@ -307,6 +309,23 @@ public class PreferencesScreen extends Screen {
         row.addChild(btn);
         container.addChild(row);
         return btn;
+    }
+
+    /**
+     * Weitere Zeile in der rechten Spalte; die Aufschrift folgt jedem Klick.
+     *
+     * @param labelText Beschriftung
+     * @param value     Aufschrift der Schaltfläche
+     * @param action    Klick
+     * @return Schaltfläche
+     */
+    TextButton addExtraRow(String labelText, java.util.function.Supplier<String> value, Runnable action) {
+        TextButton[] button = new TextButton[1];
+        button[0] = addSelectorRow(extraColumn, labelText, value.get(), () -> {
+            action.run();
+            button[0].setText(value.get());
+        });
+        return button[0];
     }
 
     private TextButton addSelectorRow(VBox container, String labelText, String initialValue, Runnable action) {

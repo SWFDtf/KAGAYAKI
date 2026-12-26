@@ -44,6 +44,11 @@ public final class ScreenManager {
     private boolean stageActive;
     private boolean padXWasDown;
     private final GamepadNavigationRouter gamepadRouter = new GamepadNavigationRouter();
+    private double frameSeconds;
+    private int repeatKey = -1;
+    private String repeatChars = "";
+    private double repeatHeld;
+    private double repeatNext;
     private final Deque<String> breadcrumbStack = new ArrayDeque<>();
     private final Deque<UiNode> focusRestoreStack = new ArrayDeque<>();
     private float logicalWidth = RenderPipeline2D.DEFAULT_LOGICAL_WIDTH;
@@ -522,6 +527,7 @@ public final class ScreenManager {
      * @param input the input argument
      */
     public void update(double dt, InputManager input) {
+        frameSeconds = dt;
         // Vor jedem fruehen Ausstieg: ohne Screen nimmt die Oberflaeche keinen Druck.
         lastPressHandled = false;
         List<Screen> sorted = getVisibleScreensSorted();
@@ -923,6 +929,37 @@ public final class ScreenManager {
         routeKeys(input);
     }
 
+    // Eigene Tastenwiederholung (#1996) für Zeichentasten, Pfeile, Rücktaste und Entfernen.
+    private void repeatKey(InputManager input, double dt, int mods) {
+        if (repeatKey < 0) {
+            return;
+        }
+        if (!de.swfdtf.core.InputTiming.ownsKeyRepeat() || !input.isKeyDown(repeatKey)) {
+            repeatKey = -1;
+            return;
+        }
+        repeatHeld += dt;
+        while (repeatHeld >= repeatNext - 1.0e-9) {
+            repeatNext += de.swfdtf.core.InputTiming.repeatIntervalSeconds();
+            if (repeatChars.isEmpty()) {
+                dispatchKeyPressed(repeatKey, mods);
+            } else {
+                repeatChars.chars().forEach(c -> dispatchCharTyped((char) c));
+            }
+        }
+    }
+
+    private void startRepeat(int key, String typed) {
+        boolean editing = key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE
+                || key >= GLFW.GLFW_KEY_RIGHT && key <= GLFW.GLFW_KEY_UP;
+        if (de.swfdtf.core.InputTiming.ownsKeyRepeat() && (editing || !typed.isEmpty())) {
+            repeatKey = key;
+            repeatChars = editing ? "" : typed;
+            repeatHeld = 0.0;
+            repeatNext = de.swfdtf.core.InputTiming.repeatDelaySeconds();
+        }
+    }
+
     private void routeKeys(InputManager input) {
         String typed = input.drainTypedChars();
         if (!typed.isEmpty()) {
@@ -932,12 +969,14 @@ public final class ScreenManager {
         }
 
         int mods = buildModsMask(input);
+        repeatKey(input, frameSeconds, mods);
         for (int key = 32; key < previousTrackedKeys.length; key++) {
             boolean down = input.isKeyDown(key);
             boolean justPressed = down && !previousTrackedKeys[key];
             previousTrackedKeys[key] = down;
             if (justPressed && key != reservedKey && !consumedKeys.contains(key)) {
                 dispatchKeyPressed(key, mods);
+                startRepeat(key, typed);
             }
         }
     }

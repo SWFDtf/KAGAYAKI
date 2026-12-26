@@ -1,8 +1,55 @@
-# `de.swfdtf.graphics`: FreeLookRig bis GraphicsRuntimeServices.ColorMatrixKeyframeTimeline
+# `de.swfdtf.graphics`: FramingTransposer.Settings bis GraphicsRuntimeServices.AnimatedImageDecoder
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FramingTransposer.Settings`
+
+```text
+static final record FramingTransposer.Settings
+```
+
+Parameter des Transposers.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `deadHalfWidth` | `double` | Dead-Zone-Halbbreite `0..1` |
+| `deadHalfHeight` | `double` | Dead-Zone-Halbhöhe `0..1` |
+| `softHalfWidth` | `double` | Soft-Zone-Halbbreite (`≥ deadHalfWidth`, `≤ 1`) |
+| `softHalfHeight` | `double` | Soft-Zone-Halbhöhe (`≥ deadHalfHeight`, `≤ 1`) |
+| `dampingX` | `double` | Dämpfungskonstante horizontal in Sekunden (`0` = sofort) |
+| `dampingY` | `double` | Dämpfungskonstante vertikal in Sekunden (`0` = sofort) |
+| `aspect` | `double` | Seitenverhältnis des Bildes |
+| `lookAheadTime` | `double` | Vorausschauzeit in Sekunden (`0` = aus) |
+| `lookAheadSmoothing` | `double` | Glättungszeit der Geschwindigkeit in Sekunden (`0` = ungeglättet) |
+| `maxLookAhead` | `double` | größte Look-Ahead-Strecke in Metern |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Settings(double deadHalfWidth, double deadHalfHeight, double softHalfWidth, double softHalfHeight, double dampingX, double dampingY, double aspect, double lookAheadTime, double lookAheadSmoothing, double maxLookAhead)` | Prüft die Parameter. | `deadHalfWidth`<br>`deadHalfHeight`<br>`softHalfWidth`<br>`softHalfHeight`<br>`dampingX`<br>`dampingY`<br>`aspect`<br>`lookAheadTime`<br>`lookAheadSmoothing`<br>`maxLookAhead` | `IllegalArgumentException`: bei Zonen außerhalb `[0, 1]`, Soft-Zone kleiner als Dead-Zone, negativen Zeiten oder nicht positivem Seitenverhältnis |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double deadHalfWidth()` | – | – | – | – |
+| `double deadHalfHeight()` | – | – | – | – |
+| `double softHalfWidth()` | – | – | – | – |
+| `double softHalfHeight()` | – | – | – | – |
+| `double dampingX()` | – | – | – | – |
+| `double dampingY()` | – | – | – | – |
+| `double aspect()` | – | – | – | – |
+| `double lookAheadTime()` | – | – | – | – |
+| `double lookAheadSmoothing()` | – | – | – | – |
+| `double maxLookAhead()` | – | – | – | – |
 
 ## `FreeLookRig`
 
@@ -2541,77 +2588,3 @@ Multi-frame animated sticker / GIF image sequence holding straight RGBA8 frames 
 | :--- | :--- | :--- | :--- | :--- |
 | `static List<GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame> decodeGif(byte[] gifBytes)` | Decodes an animated GIF byte buffer using `STBImage.stbi_load_gif_from_memory`. | `gifBytes`: raw animated GIF file bytes | list of `AnimatedFrame`s preserving per-frame millisecond delays | – |
 | `static int resolveFrameIndexAtMs(List<GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame> frames, long elapsedMs)` | Resolves which frame index should be displayed at elapsed playback time `elapsedMs`. | `frames`: non-empty frame sequence<br>`elapsedMs`: elapsed milliseconds (`>= 0`) | zero-based active frame index | – |
-
-## `GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame`
-
-```text
-static final record GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame
-```
-
-Immutable single decoded animation frame with exact millisecond delay.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | frame width in pixels |
-| `height` | `int` | frame height in pixels |
-| `delayMs` | `int` | frame display duration in milliseconds |
-| `straightRgba` | `byte[]` | tightly packed RGBA8 pixels |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AnimatedFrame(int width, int height, int delayMs, byte[] straightRgba)` | – | `width`<br>`height`<br>`delayMs`<br>`straightRgba` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int delayMs()` | – | – | – | – |
-| `byte[] straightRgba()` | – | – | – | – |
-
-## `GraphicsRuntimeServices.ColorLut`
-
-```text
-static final class GraphicsRuntimeServices.ColorLut
-```
-
-3D strip PNG Color Lookup Table (`NxN x N` flattened horizontal strip) for filmic grading, preserving identity mapping within `<= 1` 8-bit quantization step.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GraphicsRuntimeServices.ColorLut createIdentity(int size)` | Builds an exact neutral identity strip LUT of dimension `size^3` (e.g. `16`). | `size`: cube dimension (`>= 2 && <= 64`) | identity `ColorLut` | – |
-| `int[] mapRgb(int r, int g, int b)` | Looks up transformed straight RGB `[0..255]` for an input RGB triple via nearest LUT cell. | `r`: red `[0..255]`<br>`g`: green `[0..255]`<br>`b`: blue `[0..255]` | 3-element array `[rOut, gOut, bOut]` in `[0..255]` | – |
-| `int getSize()` | Returns cube dimension `N` (`width = N*N, height = N`). | – | LUT cube dimension | – |
-
-## `GraphicsRuntimeServices.ColorMatrixKeyframeTimeline`
-
-```text
-static final class GraphicsRuntimeServices.ColorMatrixKeyframeTimeline
-```
-
-Keyframed `ColorMatrix4f` timeline (`animate color`) returning cleanly to `ColorMatrix4f#identity()` once the timed flash/desaturation effect ends.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ColorMatrixKeyframeTimeline()` | Creates an idle timeline initialized to `ColorMatrix4f#identity()`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void startFlashToIdentity(ColorMatrix4f targetMatrix, double durationSeconds)` | Starts a flash/grade timeline surging immediately toward `targetMatrix` and returning cleanly to `ColorMatrix4f#identity()` after `durationSeconds`. | `targetMatrix`: target color matrix at effect onset/peak<br>`durationSeconds`: total effect duration in seconds | – | – |
-| `void update(double dt)` | Advances the timeline by `dt` seconds. | `dt`: delta time in seconds | – | – |
-| `ColorMatrix4f getCurrentMatrix()` | Returns current interpolated `ColorMatrix4f`. | – | current matrix | – |
-| `boolean isActive()` | Returns whether timeline playback is still running. | – | `true` if active | – |

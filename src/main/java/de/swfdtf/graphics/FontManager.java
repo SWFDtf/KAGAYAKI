@@ -294,6 +294,17 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Zurzeit gebackene Glyphen-Atlanten, benannt nach Schrift und Größe ({@code #1993}).
+     *
+     * @return Name zu Atlas
+     */
+    public Map<String, FontAtlas> cachedAtlases() {
+        Map<String, FontAtlas> result = new java.util.TreeMap<>();
+        atlasCache.forEach((key, atlas) -> result.put(key.toString(), atlas));
+        return result;
+    }
+
+    /**
      * Zähler, der steigt, sobald Atlanten verworfen werden. Wer ein Layout aufbewahrt, baut es dann neu.
      *
      * @return aktueller Stand

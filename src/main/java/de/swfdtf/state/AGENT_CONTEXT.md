@@ -1044,3 +1044,8 @@ public final class InterestGrid {
 public final class AccessibilityProfileShare { public static String exportJson(PreferencesState preferences, Map<String, Integer> keys); public static String exportCode(PreferencesState preferences, Map<String, Integer> keys); public static void importProfile(String profile, PreferencesState preferences, Map<String, Integer> known, ObjIntConsumer<String> bind) }
 ```
 `SaveSlotData.journal` (`#1972`) trägt den Notizblock je Spielstand; `PreferencesState` hat neu `streamerMode`, `uiRumble` und `hudLayout`, seit Teil A11 auch `captionPreset` und `clickRipples`.
+
+### Kapitel 5, A12 (Restliche P4)
+
+- `PreferencesState`: Eingabe-Timing, `staticStatusVignette`, `pauseOnFocusLoss`, `resumeOnClick`.
+- `QuestJournal.questIds()`.

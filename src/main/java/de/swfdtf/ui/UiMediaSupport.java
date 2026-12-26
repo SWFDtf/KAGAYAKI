@@ -45,6 +45,7 @@ final class UiMediaSupport {
     }
 
     static void styleModalCard(UiNode node) {
+        node.setElevation(4);
         node.setBackgroundColorHex(ThemePalette.PANEL_SURFACE)
                 .setBorderColorHex(ThemePalette.BORDER)
                 .setBorderThickness(1.5f)
@@ -53,6 +54,7 @@ final class UiMediaSupport {
     }
 
     static void styleElevatedCard(UiNode node) {
+        node.setElevation(2);
         node.setBackgroundColorHex(ThemePalette.ELEVATED)
                 .setBorderColorHex(ThemePalette.BORDER)
                 .setBorderThickness(1.0f)

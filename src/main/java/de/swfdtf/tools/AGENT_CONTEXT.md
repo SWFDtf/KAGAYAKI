@@ -1278,3 +1278,8 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - `BlockScriptBridge` (#5412): Blockmodell, `toScript`/`fromScript`/`run`; keine grafische Oberfläche.
 - `ContextualMtPipeline` (#5413): `translate(project, language)` über `AiProviderRegistry`, Glossar/Markup per Platzhalter, Unsicher-Markierungen.
 - `BootstrappedCompiler` (#5415): lexikalische Stufe in vJava (Ressource `bootstrap_scanner.vjava`), dreistufiger Bootstrap.
+
+### Kapitel 5, A12 (Restliche P4)
+
+- vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
+- Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.

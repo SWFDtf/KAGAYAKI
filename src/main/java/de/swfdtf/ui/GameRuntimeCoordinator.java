@@ -157,6 +157,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private StudioThemePipetteTool pipette;
     private HapticUiBoundaryFeedback haptics;
     private MenusModsAudio extras;
+    private ComfortOverlays comfort;
     private CrashRecoveryPromptScreen recovery;
     private Path crashSaves;
     private boolean crashed;
@@ -474,6 +475,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         buildOverlays();
         buildExtras();
+        buildComfort();
 
         // Register custom .vjava screen definitions
         skinStep(tolerant, () -> themeSheet.load(session.getRuntime().getProjectAst().configValues()));
@@ -518,6 +520,44 @@ public final class GameRuntimeCoordinator implements GameHost {
         toastOverlay.setLiveRegions(live);
         api.registerService(AriaLiveRegionManager.class, live);
         extras.powerBadge(toastOverlay);
+    }
+
+    // Komfort-Overlays (Kapitel 5, A12).
+    private void buildComfort() {
+        comfort = new ComfortOverlays(new ComfortOverlays.Host(session, api, screenManager, textureManager,
+                fontManager, codexGlossaryManager, chapterRegistry, quoteBook, toastOverlay, glEnabled,
+                this::hideAllMainMenus), chordBindings());
+        comfort.preferences(preferencesScreen);
+        codexScreen.setExportAction(comfort::exportCodex);
+        choiceMenuScreen.setChoiceListener(comfort::recordChoice);
+        mainMenuScreen.setStarter(comfort::startGame);
+    }
+
+    // Zweitbelegung bei gehaltenem LB bzw. LT (#1990).
+    private java.util.List<GamepadChordHintBar.Chord> chordBindings() {
+        GamepadChordHintBar.Modifier lb = GamepadChordHintBar.Modifier.LB;
+        GamepadChordHintBar.Modifier lt = GamepadChordHintBar.Modifier.LT;
+        return java.util.List.of(
+                new GamepadChordHintBar.Chord(lb, GLFW.GLFW_GAMEPAD_BUTTON_A, "Auto-Modus", () -> {
+                    advScreen.toggleAuto();
+                    toastOverlay.setAutoPillActive(advScreen.isAutoActive());
+                }),
+                new GamepadChordHintBar.Chord(lb, GLFW.GLFW_GAMEPAD_BUTTON_Y, "Notizblock",
+                        () -> screenManager.showScreen(journal)),
+                new GamepadChordHintBar.Chord(lb, GLFW.GLFW_GAMEPAD_BUTTON_X, "Schnell-Mixer",
+                        () -> screenManager.showScreen(AudioBusQuickMixerHud.SCREEN_NAME)),
+                new GamepadChordHintBar.Chord(lt, GLFW.GLFW_GAMEPAD_BUTTON_A, "Schnellspeichern", () -> {
+                    try {
+                        session.quickSave();
+                        toastOverlay.pushToast("Quick Save", "Saved to Quick Slot");
+                    } catch (IOException ex) {
+                        api.logError("QuickSave failed: " + ex.getMessage());
+                    }
+                }),
+                new GamepadChordHintBar.Chord(lt, GLFW.GLFW_GAMEPAD_BUTTON_Y, "Codex",
+                        () -> screenManager.showScreen(codexScreen)),
+                new GamepadChordHintBar.Chord(lt, GLFW.GLFW_GAMEPAD_BUTTON_X, "Foto-Modus",
+                        () -> screenManager.showScreen(photoHud)));
     }
 
     // HUD und Overlays (Kapitel 5, A10).
@@ -736,7 +776,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             screenManager.hideScreen(trimmed.substring("hide_screen:".length()).trim());
         } else if ("start".equalsIgnoreCase(trimmed) || "Start()".equalsIgnoreCase(trimmed)) {
             hideAllMainMenus();
-            session.start();
+            comfort.startGame();
         } else if ("quit".equalsIgnoreCase(trimmed) || "Quit()".equalsIgnoreCase(trimmed)) {
             api.requestQuit();
         } else if ("QuickSave()".equalsIgnoreCase(trimmed)) {
@@ -763,6 +803,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             } else if (trimmed.startsWith("ShowMenu(") && targetArg != null) {
                 String resolved = resolveBuiltinScreenAlias(targetArg);
                 screenManager.showScreen(resolved);
+            } else if (trimmed.startsWith("StickerPicker(") && targetArg != null) {
+                comfort.pickSticker(targetArg);
             } else if (trimmed.startsWith("SetTheme(") && targetArg != null) {
                 themeSheet.activate(targetArg);
             } else if (trimmed.startsWith("Hide(") && targetArg != null) {
@@ -930,6 +972,11 @@ public final class GameRuntimeCoordinator implements GameHost {
             api.requestLiveReload();
         }
         extras.update(dt, input);
+        // Ohne Fensterfokus (#2000) stehen auch die Uhren der Screens (dt = 0).
+        if (comfort.focusPaused(input)) {
+            screenManager.update(0.0, input);
+            return;
+        }
         // Foto-Modus und Minispiel frieren das Spiel ein; nur die Oberfläche läuft weiter.
         if (simulationPaused || extras.paused() || photoHud != null && photoHud.isVisible()) {
             if (input != null) {
@@ -989,6 +1036,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         syncGamepadHint(input);
         stageControls.draw(session.getRuntime(), app.getSceneGraph(), api.getConfig().logicalWidth(),
                 api.getConfig().logicalHeight());
+        comfort.update(!isMainMenuCurrentlyVisible());
         screenManager.update(dt, input);
         if (attractOverlay != null) {
             Screen top = screenManager.getTopModalScreen();
@@ -1211,6 +1259,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         handleStage3dDebug(input);
+        if (devConsole != null && comfort.developerShortcuts(shift, key -> justPressed(input, key))) {
+            return;
+        }
         if (extras.shortcuts(keybindingRemapper, key -> justPressed(input, key))) {
             return;
         }
@@ -1334,7 +1385,15 @@ public final class GameRuntimeCoordinator implements GameHost {
     // Spielbedienung nur mit dem Gamepad: A weiter, Y Verlauf, X Auto (auf der 3D-Buehne wie A),
     // RB/LB Schnellspeichern/-laden, View Speichern, Start Menü. In Menüs übernimmt ScreenManager (Steuerkreuz, A, B).
     private void handleGamepadShortcuts(InputManager input) {
+        boolean free = !screenManager.isModalActive()
+                && !(screenManager.getFocusedNode() instanceof OnScreenVirtualKeyboard)
+                && !stageControls.menuMode();
+        boolean chord = comfort.chords(input, free);
         if (screenManager.isModalActive() || screenManager.getFocusedNode() instanceof OnScreenVirtualKeyboard) {
+            return;
+        }
+        if (chord && free) {
+            screenManager.suppressGamepadConfirm();
             return;
         }
         // Menuemodus der 3D-Welt: A/X waehlen (ScreenManager), sonst wirkt nur Start.
@@ -1361,8 +1420,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)) {
                 session.quickSave();
                 toastOverlay.pushToast("Quick Save", "Saved to Quick Slot");
-            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)
-                    && session.getSaveManager().slotExists("quick")) {
+            } else if (comfort.leftBumperTapped() && session.getSaveManager().slotExists("quick")) {
                 session.quickLoad();
                 toastOverlay.pushToast("Quick Load", "Loaded Quick Slot");
             } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_BACK)) {
@@ -1613,6 +1671,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             DyslexiaTypographyProfile.deactivate(fontManager, screenManager);
         }
         ttsService.setEnabled(prefs.isSelfVoicing());
+        InputTimingAccessibilityPanel.apply(prefs);
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()

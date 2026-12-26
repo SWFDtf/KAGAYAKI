@@ -369,7 +369,7 @@ public class SplitPaneWidget extends UiNode {
         }
         long now = clock.getAsLong();
         boolean doubleClick = lastDividerClickNanos != Long.MIN_VALUE
-                && now - lastDividerClickNanos <= DOUBLE_CLICK_NANOS;
+                && now - lastDividerClickNanos <= de.swfdtf.core.InputTiming.doubleClickNanos(DOUBLE_CLICK_NANOS);
         lastDividerClickNanos = doubleClick ? Long.MIN_VALUE : now;
         if (doubleClick) {
             resetRatio();

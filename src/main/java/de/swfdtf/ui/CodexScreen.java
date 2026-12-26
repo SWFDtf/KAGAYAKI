@@ -26,6 +26,9 @@ public class CodexScreen extends Screen {
     private final TextWidget detailTitle;
     private final TextWidget detailSummary;
     private final TextWidget detailBody;
+    private final VBox detailExtra = new VBox();
+    private final Set<String> revealedSpoilers = new HashSet<>();
+    private final HBox header;
 
     private final Set<String> readIds = new HashSet<>();
     private String selectedEntryId;
@@ -61,6 +64,7 @@ public class CodexScreen extends Screen {
         header.setAlignCenterY(true);
         header.addChild(UiMediaSupport.createTitleText("Codex & Glossar", 34.0f));
         header.addChild(UiMediaSupport.createActionButton("Zurück", 140.0f, 40.0f, this::closeScreen));
+        this.header = header;
 
         HBox bodySplit = new HBox();
         bodySplit.setSpacing(24.0f);
@@ -92,6 +96,9 @@ public class CodexScreen extends Screen {
         detailBox.addChild(this.detailTitle);
         detailBox.addChild(this.detailSummary);
         detailBox.addChild(this.detailBody);
+        this.detailExtra.setSpacing(14.0f);
+        this.detailExtra.setFillWidth(true);
+        detailBox.addChild(this.detailExtra);
         detailCard.addChild(detailBox);
 
         bodySplit.addChild(listViewport);
@@ -243,8 +250,8 @@ public class CodexScreen extends Screen {
         if (selectedEntryId != null && codexManager.isUnlocked(selectedEntryId)) {
             codexManager.findById(selectedEntryId).ifPresentOrElse(entry -> {
                 detailTitle.setText(entry.title());
-                detailSummary.setText(entry.summary());
-                detailBody.setText(entry.fullText());
+                detailSummary.setText(SpoilerMaskSpanNode.masked(entry.summary()));
+                showBody(entry.id(), entry.fullText());
             }, this::clearDetail);
         } else {
             clearDetail();
@@ -269,10 +276,54 @@ public class CodexScreen extends Screen {
         return detailBody;
     }
 
+    // Text bis zur ersten Passage bleibt im Haupt-Widget, Spoiler und Rest folgen darunter (#1989).
+    private void showBody(String entryId, String fullText) {
+        detailBody.setText("");
+        detailExtra.clearChildren();
+        List<SpoilerMaskSpanNode.Segment> segments = SpoilerMaskSpanNode.parse(fullText);
+        for (int i = 0; i < segments.size(); i++) {
+            SpoilerMaskSpanNode.Segment segment = segments.get(i);
+            if (i == 0 && !segment.spoiler()) {
+                detailBody.setText(segment.text());
+            } else {
+                detailExtra.addChild(SpoilerMaskSpanNode.node(segment, 20.0f, ThemePalette.TEXT_PRIMARY,
+                        revealedSpoilers.contains(entryId + ':' + i), spoilerRevealed(entryId + ':' + i)));
+            }
+        }
+    }
+
+    private Runnable spoilerRevealed(String key) {
+        return () -> {
+            revealedSpoilers.add(key);
+            if (screenManager != null) {
+                layout(screenManager.getLogicalWidth(), screenManager.getLogicalHeight());
+            }
+        };
+    }
+
+    /**
+     * Ergänzt die Schaltfläche „Exportieren“ ({@code #2001}).
+     *
+     * @param action Export
+     */
+    void setExportAction(Runnable action) {
+        header.addChild(UiMediaSupport.createActionButton("Exportieren", 180.0f, 40.0f, action));
+    }
+
+    /**
+     * Passagen unter dem Haupttext, darunter die Spoiler.
+     *
+     * @return Behälter
+     */
+    VBox detailExtra() {
+        return detailExtra;
+    }
+
     private void clearDetail() {
         detailTitle.setText("");
         detailSummary.setText("");
         detailBody.setText("");
+        detailExtra.clearChildren();
     }
 
     private void closeScreen() {

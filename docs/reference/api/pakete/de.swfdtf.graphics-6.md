@@ -1,8 +1,82 @@
-# `de.swfdtf.graphics`: GraphicsRuntimeServices.FocusVignetteController bis LayeredPsdLoader.Document
+# `de.swfdtf.graphics`: GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame bis LayeredPbr
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame`
+
+```text
+static final record GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame
+```
+
+Immutable single decoded animation frame with exact millisecond delay.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | frame width in pixels |
+| `height` | `int` | frame height in pixels |
+| `delayMs` | `int` | frame display duration in milliseconds |
+| `straightRgba` | `byte[]` | tightly packed RGBA8 pixels |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AnimatedFrame(int width, int height, int delayMs, byte[] straightRgba)` | – | `width`<br>`height`<br>`delayMs`<br>`straightRgba` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int delayMs()` | – | – | – | – |
+| `byte[] straightRgba()` | – | – | – | – |
+
+## `GraphicsRuntimeServices.ColorLut`
+
+```text
+static final class GraphicsRuntimeServices.ColorLut
+```
+
+3D strip PNG Color Lookup Table (`NxN x N` flattened horizontal strip) for filmic grading, preserving identity mapping within `<= 1` 8-bit quantization step.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GraphicsRuntimeServices.ColorLut createIdentity(int size)` | Builds an exact neutral identity strip LUT of dimension `size^3` (e.g. `16`). | `size`: cube dimension (`>= 2 && <= 64`) | identity `ColorLut` | – |
+| `int[] mapRgb(int r, int g, int b)` | Looks up transformed straight RGB `[0..255]` for an input RGB triple via nearest LUT cell. | `r`: red `[0..255]`<br>`g`: green `[0..255]`<br>`b`: blue `[0..255]` | 3-element array `[rOut, gOut, bOut]` in `[0..255]` | – |
+| `int getSize()` | Returns cube dimension `N` (`width = N*N, height = N`). | – | LUT cube dimension | – |
+
+## `GraphicsRuntimeServices.ColorMatrixKeyframeTimeline`
+
+```text
+static final class GraphicsRuntimeServices.ColorMatrixKeyframeTimeline
+```
+
+Keyframed `ColorMatrix4f` timeline (`animate color`) returning cleanly to `ColorMatrix4f#identity()` once the timed flash/desaturation effect ends.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ColorMatrixKeyframeTimeline()` | Creates an idle timeline initialized to `ColorMatrix4f#identity()`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void startFlashToIdentity(ColorMatrix4f targetMatrix, double durationSeconds)` | Starts a flash/grade timeline surging immediately toward `targetMatrix` and returning cleanly to `ColorMatrix4f#identity()` after `durationSeconds`. | `targetMatrix`: target color matrix at effect onset/peak<br>`durationSeconds`: total effect duration in seconds | – | – |
+| `void update(double dt)` | Advances the timeline by `dt` seconds. | `dt`: delta time in seconds | – | – |
+| `ColorMatrix4f getCurrentMatrix()` | Returns current interpolated `ColorMatrix4f`. | – | current matrix | – |
+| `boolean isActive()` | Returns whether timeline playback is still running. | – | `true` if active | – |
 
 ## `GraphicsRuntimeServices.FocusVignetteController`
 
@@ -2449,96 +2523,3 @@ Geschichtetes Material (`#1654`): GGX-Basiskeule, darüber Charlie-Sheen und Lac
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static double[] shade(double[] n, double[] v, double[] l, double[] albedo, double roughness, double metallic, LayeredPbr.Layers layers)` | CPU-Referenz. | `n`: Normale (normalisiert)<br>`v`: Richtung zur Kamera<br>`l`: Richtung zum Licht<br>`albedo`: Basisfarbe<br>`roughness`: Rauheit<br>`metallic`: Metallizität<br>`layers`: Schichten | Radianz `(r, g, b)` | – |
-
-## `LayeredPbr.Layers`
-
-```text
-static final record LayeredPbr.Layers
-```
-
-Schichtparameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `coat` | `float` | Clearcoat-Faktor |
-| `coatRoughness` | `float` | Lackrauheit |
-| `sheenR` | `float` | Sheen rot |
-| `sheenG` | `float` | Sheen grün |
-| `sheenB` | `float` | Sheen blau |
-| `sheenRoughness` | `float` | Sheen-Rauheit |
-| `iridescence` | `float` | Iridescence-Faktor |
-| `iridescenceIor` | `float` | Film-Brechungsindex |
-| `thickness` | `float` | Filmdicke in Nanometern |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Layers(float coat, float coatRoughness, float sheenR, float sheenG, float sheenB, float sheenRoughness, float iridescence, float iridescenceIor, float thickness)` | – | `coat`<br>`coatRoughness`<br>`sheenR`<br>`sheenG`<br>`sheenB`<br>`sheenRoughness`<br>`iridescence`<br>`iridescenceIor`<br>`thickness` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LayeredPbr.Layers of(GltfMaterialExtensions e)` | Schichten aus den glTF-Faktoren (Filmdicke = Maximum, wie ohne Dickentextur). | `e`: Erweiterungsdaten | Schichtparameter | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float coat()` | – | – | – | – |
-| `float coatRoughness()` | – | – | – | – |
-| `float sheenR()` | – | – | – | – |
-| `float sheenG()` | – | – | – | – |
-| `float sheenB()` | – | – | – | – |
-| `float sheenRoughness()` | – | – | – | – |
-| `float iridescence()` | – | – | – | – |
-| `float iridescenceIor()` | – | – | – | – |
-| `float thickness()` | – | – | – | – |
-
-## `LayeredPsdLoader`
-
-```text
-final class LayeredPsdLoader
-```
-
-Lädt Ebenen aus Photoshop-PSD-Dateien (#1564) als `Document` mit Reihenfolge, Offsets, Deckkraft und Blend-Modus. Unterstützt 8-Bit-RGB(A) im PSD-Format (Version 1) mit unkomprimierten und PackBits-(RLE-)Kanälen. Ebenen liegen in Dateireihenfolge vor: Index 0 ist die unterste Ebene. Pixel werden als nicht-vormultiplizierte RGBA-Bytes (ARGB-`int`) gespeichert. Krita-`.kra`-Dateien und PSB (Version 2) sind nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LayeredPsdLoader.Document load(byte[] data)` | Lädt ein PSD-Dokument aus Bytes. | `data`: Dateiinhalt | geladenes Dokument | `IllegalArgumentException`: bei falscher Signatur, nicht unterstützter Version/Farbtiefe oder abgeschnittenen Daten |
-
-## `LayeredPsdLoader.Document`
-
-```text
-static final record LayeredPsdLoader.Document
-```
-
-Ein geladenes PSD-Dokument.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | Dokumentbreite |
-| `height` | `int` | Dokumenthöhe |
-| `layers` | `List<LayeredPsdLoader.Layer>` | Ebenen von unten nach oben |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Document(int width, int height, List<LayeredPsdLoader.Layer> layers)` | – | `width`<br>`height`<br>`layers` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `List<LayeredPsdLoader.Layer> layers()` | – | – | – | – |

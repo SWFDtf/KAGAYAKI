@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis ContextMenuOverlay.MenuEntry
+# `de.swfdtf.ui`: AboutScreen bis CompoundClip
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2347,6 +2347,93 @@ Angekündigte Wirkung.
 | `String stat()` | – | – | – | – |
 | `int delta()` | – | – | – | – |
 
+## `ChoiceStatsDonutWidget`
+
+```text
+final class ChoiceStatsDonutWidget extends UiNode
+```
+
+Donut-Diagramm einer Entscheidung (`#1991`). Die Prozentwerte entstehen nach dem Verfahren der größten Reste und ergeben zusammen immer 100; die Segmentwinkel folgen denselben gerundeten Werten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChoiceStatsDonutWidget(String title, List<String> labels, List<Integer> counts, int own)` | Erzeugt das Diagramm. | `title`: Überschrift<br>`labels`: Antworten<br>`counts`: Häufigkeit je Antwort, mindestens eine größer 0<br>`own`: Index der eigenen Wahl | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int[] percentages(List<Integer> counts)` | Ganzzahlige Anteile mit Summe 100. | `counts`: Häufigkeiten | Prozentwerte; alle 0, wenn es nichts zu zählen gibt | – |
+| `List<ChoiceStatsDonutWidget.Segment> segments()` | Segmente im Uhrzeigersinn. | – | Segmente | – |
+| `List<String> legend()` | Beschriftungen der Legende. | – | je Segment eine Zeile | – |
+
+## `ChoiceStatsDonutWidget.Segment`
+
+```text
+static final record ChoiceStatsDonutWidget.Segment
+```
+
+Segment.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Antworttext |
+| `percent` | `int` | gerundeter Anteil |
+| `startDegrees` | `float` | Anfang, 0 oben |
+| `sweepDegrees` | `float` | Winkel |
+| `own` | `boolean` | selbst gewählt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Segment(String label, int percent, float startDegrees, float sweepDegrees, boolean own)` | – | `label`<br>`percent`<br>`startDegrees`<br>`sweepDegrees`<br>`own` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `int percent()` | – | – | – | – |
+| `float startDegrees()` | – | – | – | – |
+| `float sweepDegrees()` | – | – | – | – |
+| `boolean own()` | – | – | – | – |
+
+## `ChoiceStatsScreen`
+
+```text
+final class ChoiceStatsScreen extends Screen
+```
+
+Entscheidungs-Statistik (`#1991`), im Skript am Kapitelende mit `show screen choice_stats`. Je Menü ein Donut: die Wahl dieses Spielstands gegenüber allen Wahlen im Profil.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"choice_stats"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChoiceStatsScreen(PersistentAccess profile, Supplier<Map<String, Object>> variables, ScreenManager screens)` | Erzeugt den Screen. | `profile`: Profilspeicher<br>`variables`: Skriptvariablen des Spielstands<br>`screens`: Screen-Stack | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void record(PersistentAccess profile, BiConsumer<String, Object> variable, String menu, List<String> options, String picked)` | Zählt eine Entscheidung. | `profile`: Profilspeicher<br>`variable`: Schreibzugriff auf die Skriptvariablen<br>`menu`: Kennung des Menüs (Label)<br>`options`: Antworten des Menüs<br>`picked`: gewählte Antwort | – | – |
+| `List<ChoiceStatsDonutWidget> donuts()` | Diagramme zu den Entscheidungen dieses Spielstands. | – | je Menü eines | – |
+| `void onShow()` | – | – | – | – |
+
 ## `ChronoWeatherDialWidget`
 
 ```text
@@ -2571,6 +2658,58 @@ Art einer Markierung; spätere Werte überdecken frühere in derselben Spur.
 | `static CodeMinimap.MarkerKind[] values()` | – | – | – | – |
 | `static CodeMinimap.MarkerKind valueOf(String name)` | – | `name` | – | – |
 | `String colorHex()` | Farbe der Markierung. | – | Hex-Farbe | – |
+
+## `CodexMarkdownExporter`
+
+```text
+final class CodexMarkdownExporter
+```
+
+CommonMark-Export der freigeschalteten Codex-Einträge, Notizen, Zitate, Quests und des Dialogprotokolls (`#2001`) für Lesegeräte und Ausdruck. Überschriften laufen ohne Lücke von Ebene 1 bis 3; Spoiler bleiben verdeckt, Spieltexte werden so maskiert, dass sie kein Markdown auslösen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String export(CodexMarkdownExporter.Content content)` | Baut das Dokument. | `content`: Inhalt | CommonMark mit Zeilenende `\n` | – |
+| `static Path write(CodexMarkdownExporter.Content content, Path file)` | Schreibt das Dokument. | `content`: Inhalt<br>`file`: Zieldatei | Zieldatei | `IOException`: bei Schreibfehlern |
+
+## `CodexMarkdownExporter.Content`
+
+```text
+static final record CodexMarkdownExporter.Content
+```
+
+Inhalt eines Exports.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `codex` | `List<CodexGlossaryManager.CodexEntry>` | freigeschaltete Einträge |
+| `notes` | `String` | Notizblock des Spielstands |
+| `quotes` | `List<QuoteBook.QuoteEntry>` | Zitate |
+| `quests` | `QuestJournal` | Quest-Journal oder `null` |
+| `history` | `List<HistoryLog.HistoryEntry>` | Dialogprotokoll |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Content(List<CodexGlossaryManager.CodexEntry> codex, String notes, List<QuoteBook.QuoteEntry> quotes, QuestJournal quests, List<HistoryLog.HistoryEntry> history)` | – | `codex`<br>`notes`<br>`quotes`<br>`quests`<br>`history` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<CodexGlossaryManager.CodexEntry> codex()` | – | – | – | – |
+| `String notes()` | – | – | – | – |
+| `List<QuoteBook.QuoteEntry> quotes()` | – | – | – | – |
+| `QuestJournal quests()` | – | – | – | – |
+| `List<HistoryLog.HistoryEntry> history()` | – | – | – | – |
 
 ## `CodexScreen`
 
@@ -2970,132 +3109,3 @@ Wiederverwendbarer `sequence`-Clip mit mehreren Spuren, verschachtelten Untercli
 | `void nest(CompoundClip clip, double offset)` | Verschachtelt einen Unterclip. | `clip`: Unterclip<br>`offset`: Start in Quellsekunden dieses Clips | – | – |
 | `void setCurve(List<CompoundClip.CurvePoint> points)` | Setzt die Zeit-Kurve. | `points`: Stützpunkte mit streng steigendem Quellfortschritt von 0 bis 1 | – | – |
 | `SceneTimeline flatten(double start)` | Entfaltet den Clip in eine neue Zeitleiste. | `start`: Startzeit auf der Zielzeitleiste | Zeitleiste mit allen wirksamen Keyframes | – |
-
-## `CompoundClip.CurvePoint`
-
-```text
-static final record CompoundClip.CurvePoint
-```
-
-Stützpunkt der Zeit-Kurve.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `double` | Quellfortschritt |
-| `playback` | `double` | Wiedergabefortschritt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CurvePoint(double source, double playback)` | – | `source`<br>`playback` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double source()` | – | – | – | – |
-| `double playback()` | – | – | – | – |
-
-## `ConfirmationDialogScreen`
-
-```text
-class ConfirmationDialogScreen extends Screen
-```
-
-Reusable modal confirmation dialog screen (`Z = 950`) with Confirm / Cancel buttons and `Escape` cancellation support.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"confirm_dialog"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ConfirmationDialogScreen(ScreenManager screenManager)` | Creates a `ConfirmationDialogScreen` managed by `screenManager`. | `screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ConfirmationDialogScreen configure(String title, String message, String confirmLabel, String cancelLabel, Runnable onConfirm, Runnable onCancel)` | Configures labels and callbacks before displaying this confirmation popup. | `title`: dialog heading text<br>`message`: body confirmation prompt<br>`confirmLabel`: confirm button label<br>`cancelLabel`: cancel button label<br>`onConfirm`: callback invoked on confirmation (nullable)<br>`onCancel`: callback invoked on cancellation (nullable) | `this` | – |
-| `void confirm()` | Dismisses the modal and runs the configured confirm action. | – | – | – |
-| `void cancel()` | Dismisses the modal and runs the configured cancel action. | – | – | – |
-| `TextButton getConfirmButton()` | Returns the confirm action button. | – | confirm button | – |
-| `TextButton getCancelButton()` | Returns the cancel action button. | – | cancel button | – |
-
-## `ContextMenuOverlay`
-
-```text
-class ContextMenuOverlay extends Screen
-```
-
-Right-click contextual popup menu (`#0421`) clamped within the logical `1920x1080` viewport, closing cleanly when clicking outside or pressing `Escape`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"context_menu_overlay"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ContextMenuOverlay()` | Creates a hidden modal context menu overlay (`Z = 960`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void openAt(float anchorX, float anchorY, List<ContextMenuOverlay.MenuEntry> items)` | Populates entries and opens the context menu near `(anchorX, anchorY)`. | `anchorX`: desired X position in logical pixels<br>`anchorY`: desired Y position in logical pixels<br>`items`: ordered context menu actions | – | – |
-| `Rect2f getSubmenuBounds()` | Liefert die Grenzen des offenen Untermenüs (`#1948`). | – | Rechteck oder `null` ohne Untermenü | – |
-| `int getSubmenuOwner()` | Liefert den Index des Eintrags, dem das offene Untermenü gehört. | – | Index oder `-1` | – |
-| `boolean handlePointerClick(float lx, float ly, int button)` | Handles a pointer click at `(lx, ly)`, closing immediately with zero leak-through if the click falls outside the popup frame. | `lx`: logical click X<br>`ly`: logical click Y<br>`button`: GLFW mouse button index | `true` if the overlay was open and consumed the click | – |
-| `void close()` | Hides this context menu overlay cleanly. | – | – | – |
-| `Rect2f getMenuBounds()` | Returns active menu bounds in logical pixels. | – | menu card `Rect2f` | – |
-| `List<TextButton> getEntryButtons()` | Returns immutable list of rendered entry buttons. | – | context menu buttons | – |
-
-## `ContextMenuOverlay.MenuEntry`
-
-```text
-static final record ContextMenuOverlay.MenuEntry
-```
-
-Single actionable entry shown in a `ContextMenuOverlay`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | entry text (e.g., `"Load"`, `"Overwrite"`, `"Delete"`) |
-| `enabled` | `boolean` | whether the action may be clicked |
-| `action` | `Runnable` | callback executed when clicked |
-| `children` | `List<ContextMenuOverlay.MenuEntry>` | submenu entries (empty for none) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MenuEntry(String label, boolean enabled, Runnable action, List<ContextMenuOverlay.MenuEntry> children)` | Kopiert die Untereinträge. | `label`<br>`enabled`<br>`action`<br>`children` | – |
-| `MenuEntry(String label, boolean enabled, Runnable action)` | Eintrag ohne Untermenü. | `label`: Text<br>`enabled`: anklickbar<br>`action`: Rückruf | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `boolean enabled()` | – | – | – | – |
-| `Runnable action()` | – | – | – | – |
-| `List<ContextMenuOverlay.MenuEntry> children()` | – | – | – | – |

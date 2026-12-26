@@ -45,6 +45,7 @@ public class ChoiceMenuScreen extends Screen {
     private boolean numericHotkeysEnabled = true;
     private PersistentAccess choiceHistoryStore;
     private String currentHistoryLabel = "";
+    private java.util.function.BiConsumer<java.util.List<String>, String> choiceListener = (options, picked) -> { };
 
     /**
      * Creates a {@code ChoiceMenuScreen} bound to {@code session}.
@@ -169,6 +170,8 @@ public class ChoiceMenuScreen extends Screen {
                         UiPolishAndServices.ChoiceHistoryTracker.recordChoice(
                                 choiceHistoryStore, currentHistoryLabel, opt.text());
                     }
+                    choiceListener.accept(prompt.options().stream().filter(ScriptRuntime.ChoiceOption::visible)
+                            .map(ScriptRuntime.ChoiceOption::text).toList(), opt.text());
                     session.choose(opt.index());
                     syncFromRuntime(true);
                 }
@@ -336,6 +339,15 @@ public class ChoiceMenuScreen extends Screen {
         } else {
             choiceBadges.put(optionIndex, badge.trim());
         }
+    }
+
+    /**
+     * Meldet jede getroffene Wahl vor dem Fortsetzen ({@code #1991}).
+     *
+     * @param listener Antworten des Menüs und die gewählte
+     */
+    void setChoiceListener(java.util.function.BiConsumer<java.util.List<String>, String> listener) {
+        this.choiceListener = listener;
     }
 
     /**

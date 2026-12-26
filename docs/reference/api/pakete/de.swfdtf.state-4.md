@@ -1,8 +1,43 @@
-# `de.swfdtf.state`: SkeletonPoseSnapshot bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SimpleStateStore bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SimpleStateStore`
+
+```text
+class SimpleStateStore implements StateStore
+```
+
+Lightweight thread-safe in-memory `StateStore` implementation used during M3 script execution and standalone unit tests prior to attaching full M4 `RevertableStateStore`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimpleStateStore()` | Creates a new empty in-memory `SimpleStateStore`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
+| `Object get(String key)` | – | `key` | – | – |
+| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `String getString(String key, String defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `int getInt(String key, int defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `double getDouble(String key, double defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean getBoolean(String key, boolean defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean has(String key)` | – | `key` | – | – |
+| `Object remove(String key)` | – | `key` | – | – |
+| `Set<String> keys()` | – | – | – | – |
+| `Map<String, Object> snapshotMap()` | – | – | – | – |
+| `void restoreMap(Map<String, Object> snapshot)` | – | `snapshot` | – | – |
+| `void blockRollback()` | – | – | – | – |
+| `boolean isRollbackBlocked()` | – | – | – | – |
+| `void resetRollbackBlock()` | Resets the rollback-blocked flag (used when starting a new session or test). | – | – | – |
+| `void clear()` | – | – | – | – |
 
 ## `SkeletonPoseSnapshot`
 

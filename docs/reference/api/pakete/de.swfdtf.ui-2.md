@@ -1,8 +1,137 @@
-# `de.swfdtf.ui`: ContextRadialMenu bis GlfwNativeWindowBackend
+# `de.swfdtf.ui`: CompoundClip.CurvePoint bis GamepadNavigationCapture
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CompoundClip.CurvePoint`
+
+```text
+static final record CompoundClip.CurvePoint
+```
+
+Stützpunkt der Zeit-Kurve.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `source` | `double` | Quellfortschritt |
+| `playback` | `double` | Wiedergabefortschritt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CurvePoint(double source, double playback)` | – | `source`<br>`playback` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double source()` | – | – | – | – |
+| `double playback()` | – | – | – | – |
+
+## `ConfirmationDialogScreen`
+
+```text
+class ConfirmationDialogScreen extends Screen
+```
+
+Reusable modal confirmation dialog screen (`Z = 950`) with Confirm / Cancel buttons and `Escape` cancellation support.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"confirm_dialog"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ConfirmationDialogScreen(ScreenManager screenManager)` | Creates a `ConfirmationDialogScreen` managed by `screenManager`. | `screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ConfirmationDialogScreen configure(String title, String message, String confirmLabel, String cancelLabel, Runnable onConfirm, Runnable onCancel)` | Configures labels and callbacks before displaying this confirmation popup. | `title`: dialog heading text<br>`message`: body confirmation prompt<br>`confirmLabel`: confirm button label<br>`cancelLabel`: cancel button label<br>`onConfirm`: callback invoked on confirmation (nullable)<br>`onCancel`: callback invoked on cancellation (nullable) | `this` | – |
+| `void confirm()` | Dismisses the modal and runs the configured confirm action. | – | – | – |
+| `void cancel()` | Dismisses the modal and runs the configured cancel action. | – | – | – |
+| `TextButton getConfirmButton()` | Returns the confirm action button. | – | confirm button | – |
+| `TextButton getCancelButton()` | Returns the cancel action button. | – | cancel button | – |
+
+## `ContextMenuOverlay`
+
+```text
+class ContextMenuOverlay extends Screen
+```
+
+Right-click contextual popup menu (`#0421`) clamped within the logical `1920x1080` viewport, closing cleanly when clicking outside or pressing `Escape`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"context_menu_overlay"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ContextMenuOverlay()` | Creates a hidden modal context menu overlay (`Z = 960`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void openAt(float anchorX, float anchorY, List<ContextMenuOverlay.MenuEntry> items)` | Populates entries and opens the context menu near `(anchorX, anchorY)`. | `anchorX`: desired X position in logical pixels<br>`anchorY`: desired Y position in logical pixels<br>`items`: ordered context menu actions | – | – |
+| `Rect2f getSubmenuBounds()` | Liefert die Grenzen des offenen Untermenüs (`#1948`). | – | Rechteck oder `null` ohne Untermenü | – |
+| `int getSubmenuOwner()` | Liefert den Index des Eintrags, dem das offene Untermenü gehört. | – | Index oder `-1` | – |
+| `boolean handlePointerClick(float lx, float ly, int button)` | Handles a pointer click at `(lx, ly)`, closing immediately with zero leak-through if the click falls outside the popup frame. | `lx`: logical click X<br>`ly`: logical click Y<br>`button`: GLFW mouse button index | `true` if the overlay was open and consumed the click | – |
+| `void close()` | Hides this context menu overlay cleanly. | – | – | – |
+| `Rect2f getMenuBounds()` | Returns active menu bounds in logical pixels. | – | menu card `Rect2f` | – |
+| `List<TextButton> getEntryButtons()` | Returns immutable list of rendered entry buttons. | – | context menu buttons | – |
+
+## `ContextMenuOverlay.MenuEntry`
+
+```text
+static final record ContextMenuOverlay.MenuEntry
+```
+
+Single actionable entry shown in a `ContextMenuOverlay`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | entry text (e.g., `"Load"`, `"Overwrite"`, `"Delete"`) |
+| `enabled` | `boolean` | whether the action may be clicked |
+| `action` | `Runnable` | callback executed when clicked |
+| `children` | `List<ContextMenuOverlay.MenuEntry>` | submenu entries (empty for none) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MenuEntry(String label, boolean enabled, Runnable action, List<ContextMenuOverlay.MenuEntry> children)` | Kopiert die Untereinträge. | `label`<br>`enabled`<br>`action`<br>`children` | – |
+| `MenuEntry(String label, boolean enabled, Runnable action)` | Eintrag ohne Untermenü. | `label`: Text<br>`enabled`: anklickbar<br>`action`: Rückruf | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `boolean enabled()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+| `List<ContextMenuOverlay.MenuEntry> children()` | – | – | – | – |
 
 ## `ContextRadialMenu`
 
@@ -765,6 +894,157 @@ Ein Geräteprofil.
 | `float marginX()` | – | – | – | – |
 | `float marginY()` | – | – | – | – |
 | `float minReadablePx()` | – | – | – | – |
+
+## `DialogueBranchGraphOverlay`
+
+```text
+final class DialogueBranchGraphOverlay extends Screen
+```
+
+Verzweigungs-Graph über dem Spiel (Studio bzw. Entwicklungsmodus, `Shift+G`, `#1998`): jedes Label ein Knoten, besuchte grün, das aktuelle hervorgehoben. Ein Klick springt im Spiel zum Label und öffnet im Studio dessen Zeile.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"branch_graph"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DialogueBranchGraphOverlay(DialogueBranchGraphOverlay.GraphSource source, Predicate<String> visited, Supplier<String> current, Consumer<DialogueBranchGraphOverlay.Node> jump, ScreenManager screens)` | Erzeugt das Overlay. | `source`: liefert den Graphen beim Öffnen<br>`visited`: ob ein Label schon betreten wurde<br>`current`: aktuelles Label<br>`jump`: Sprung zum Label<br>`screens`: Screen-Stack | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `TextButton nodeButton(String label)` | Knopf eines Labels. | `label`: Labelname | Knopf oder `null` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `DialogueBranchGraphOverlay.Graph`
+
+```text
+static final record DialogueBranchGraphOverlay.Graph
+```
+
+Labels und Übergänge.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nodes` | `List<DialogueBranchGraphOverlay.Node>` | Labels in Quellreihenfolge |
+| `links` | `List<DialogueBranchGraphOverlay.Link>` | Übergänge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Graph(List<DialogueBranchGraphOverlay.Node> nodes, List<DialogueBranchGraphOverlay.Link> links)` | – | `nodes`<br>`links` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<DialogueBranchGraphOverlay.Node> nodes()` | – | – | – | – |
+| `List<DialogueBranchGraphOverlay.Link> links()` | – | – | – | – |
+
+## `DialogueBranchGraphOverlay.GraphSource`
+
+```text
+static interface DialogueBranchGraphOverlay.GraphSource
+```
+
+Liefert den Graphen; das Studio meldet ihn als Dienst an.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DialogueBranchGraphOverlay.Graph graph()` | Liest den Graphen neu. | – | Graph | – |
+
+## `DialogueBranchGraphOverlay.Link`
+
+```text
+static final record DialogueBranchGraphOverlay.Link
+```
+
+Übergang zwischen zwei Labels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | Quelle |
+| `to` | `String` | Ziel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Link(String from, String to)` | – | `from`<br>`to` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+
+## `DialogueBranchGraphOverlay.Node`
+
+```text
+static final record DialogueBranchGraphOverlay.Node
+```
+
+Ein Label.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Name |
+| `file` | `String` | Skriptdatei oder `null` |
+| `line` | `int` | 1-basierte Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(String label, String file, int line)` | – | `label`<br>`file`<br>`line` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+
+## `DialogueBranchGraphOverlay.SourceOpener`
+
+```text
+static interface DialogueBranchGraphOverlay.SourceOpener
+```
+
+Öffnet im Studio die Zeile eines Labels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void open(String file, int line)` | Öffnet eine Zeile. | `file`: Skriptdatei<br>`line`: 1-basierte Zeile | – | – |
 
 ## `DialogueToneWheelWidget`
 
@@ -2395,6 +2675,33 @@ Schwebende Mini-Toolbar über einer Code- oder Canvas-Auswahl (`#1295`) mit den 
 | `void showForCode(SplitEditorDocument source, int first, int last, Rect2f anchor)` | Zeigt die Code-Aktionen über der Auswahl. | `source`: Dokument<br>`first`: erste markierte Zeile (0-basiert)<br>`last`: letzte markierte Zeile (inklusive)<br>`anchor`: Rechteck der Auswahl | – | – |
 | `void showForCanvas(SplitEditorDocument source, int line, Rect2f anchor)` | Zeigt die Canvas-Aktion über dem selektierten Element. | `source`: Skript<br>`line`: 1-basierte Zeile des AST-Knotens<br>`anchor`: Rechteck des Elements | – | – |
 
+## `FocusLossPauseOverlay`
+
+```text
+final class FocusLossPauseOverlay extends Screen
+```
+
+Pause bei Fokusverlust (`#2000`), Einstellung „Pause ohne Fokus“. Während sie steht, hält die Laufzeit Auto-Read, Timer und Minispiele an. Zurück im Fenster geht es je nach Einstellung erst nach Klick bzw. Enter oder sofort weiter.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"focus_pause"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FocusLossPauseOverlay(PreferencesState preferences)` | Erzeugt das Overlay. | `preferences`: Einstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean observe(boolean focused)` | Meldet den Fensterfokus, einmal je Frame. | `focused`: ob das Fenster den Fokus hat | ob das Spiel gerade angehalten ist | – |
+| `String bannerText()` | Aufschrift des Banners. | – | Text | – |
+
 ## `FocusSpeechNarrator`
 
 ```text
@@ -2697,6 +3004,91 @@ Card view model for a gallery entry.
 | `TextButton getSelectButton()` | Returns the selectButton value. | – | the resulting value | – |
 | `String getDisplayedAssetPath()` | Returns the displayedAssetPath value. | – | the resulting value | – |
 
+## `GamepadChordHintBar`
+
+```text
+final class GamepadChordHintBar extends Screen
+```
+
+Chord-Leiste für Gamepads (`#1990`): Solange `LB` oder `LT` gehalten wird, zeigt sie die Zweitbelegung und führt sie aus. Beim Loslassen verschwindet sie im selben Frame.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"chord_hints"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GamepadChordHintBar(List<GamepadChordHintBar.Chord> chords)` | Erzeugt die Leiste. | `chords`: Belegung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean observe(InputManager input, boolean act)` | Wertet das Gamepad aus: blendet ein und aus und löst Chords aus. | `input`: Eingaben dieses Frames<br>`act`: ob Chords auslösen dürfen (nicht über einem modalen Screen) | ob ein Modifikator gehalten wird (die Tasten gehören dann der Leiste) | – |
+| `boolean tapped()` | Ob `LB` in diesem Frame ohne Chord losgelassen wurde; dann gilt die Tipp-Belegung. | – | `true` beim Tippen | – |
+| `List<String> shownLabels()` | Aufschriften der gerade gezeigten Chords. | – | Texte, leer ohne Modifikator | – |
+
+## `GamepadChordHintBar.Chord`
+
+```text
+static final record GamepadChordHintBar.Chord
+```
+
+Zweitbelegung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `modifier` | `GamepadChordHintBar.Modifier` | gehaltene Taste |
+| `button` | `int` | GLFW-Gamepad-Taste |
+| `label` | `String` | Aufschrift |
+| `action` | `Runnable` | Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Chord(GamepadChordHintBar.Modifier modifier, int button, String label, Runnable action)` | – | `modifier`<br>`button`<br>`label`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GamepadChordHintBar.Modifier modifier()` | – | – | – | – |
+| `int button()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+
+## `GamepadChordHintBar.Modifier`
+
+```text
+static final enum GamepadChordHintBar.Modifier
+```
+
+Modifikatortaste.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LB` | Linke Schultertaste. |
+| `LT` | Linker Trigger. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GamepadChordHintBar.Modifier[] values()` | – | – | – | – |
+| `static GamepadChordHintBar.Modifier valueOf(String name)` | – | `name` | – | – |
+
 ## `GamepadHintScreen`
 
 ```text
@@ -2736,206 +3128,3 @@ Fokussierte Widgets, die Gamepad-Navigation selbst verbrauchen (z. B. der Greifm
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `boolean navigate(GamepadNavigationRouter.NavigationDirection direction)` | Behandelt ein Navigationsereignis. | `direction`: Richtung, Bestätigen oder Abbrechen | `true`, wenn verbraucht; sonst verschiebt der `ScreenManager` den Fokus | – |
-
-## `GamepadVirtualCursor`
-
-```text
-final class GamepadVirtualCursor
-```
-
-Magnetischer Gamepad-Virtual-Cursor (`#1850`): steuert einen optionalen Zeiger per Analogstick für Inventar-Rätsel und Weltkarten. Die Zeigergeschwindigkeit folgt der Stick-Auslenkung (`speed * deflection^curve`, Totzone abgezogen und neu skaliert). Über Interaktionszielen greift die Gravitationsdämpfung: Je näher der Zeiger einem Ziel-Rechteck kommt, desto stärker wird die Geschwindigkeit auf `getMinSpeedFactor()` reduziert (glatte Kurve, im Ziel konstant). Die Dämpfung ändert nur die Geschwindigkeit, nie die Richtung; der Zeiger lässt sich jederzeit aus dem Ziel herausbewegen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_SPEED` | `float` | `900.0` | Standardgeschwindigkeit bei voller Auslenkung in logischen Pixeln pro Sekunde. |
-| `DEFAULT_DEAD_ZONE` | `float` | `0.15` | Standard-Totzone des Sticks. |
-| `DEFAULT_MAGNET_RADIUS` | `float` | `60.0` | Standardradius der Dämpfungszone um ein Ziel. |
-| `DEFAULT_MIN_SPEED_FACTOR` | `float` | `0.3` | Standardfaktor im Ziel (Restgeschwindigkeit). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GamepadVirtualCursor()` | Erzeugt einen Cursor in der Mitte der Standardfläche `1920x1080`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float getX()` | Liefert die X-Position. | – | logische X-Koordinate | – |
-| `float getY()` | Liefert die Y-Position. | – | logische Y-Koordinate | – |
-| `void setPosition(float newX, float newY)` | Setzt die Position (wird an die Fläche geklemmt). | `newX`: X-Koordinate<br>`newY`: Y-Koordinate | – | – |
-| `void setArea(Rect2f newArea)` | Setzt die begehbare Fläche (typisch der logische Canvas). | `newArea`: Fläche | – | – |
-| `void setSpeed(float pixelsPerSecond)` | Setzt die Geschwindigkeit bei voller Auslenkung. | `pixelsPerSecond`: Pixel pro Sekunde (`> 0`) | – | – |
-| `void setDeadZone(float zone)` | Setzt die Totzone. | `zone`: Totzone in `[0, 1)` | – | – |
-| `void setCurve(float exponent)` | Setzt den Exponenten der Auslenkungskurve (`1` linear, größer: feinere Kontrolle nahe der Mitte). | `exponent`: Exponent (`>= 1`) | – | – |
-| `void setMagnetism(float radius, float minSpeedFactor)` | Konfiguriert die Gravitationsdämpfung. | `radius`: Radius der Dämpfungszone um ein Ziel (`>= 0`)<br>`minSpeedFactor`: Geschwindigkeitsfaktor im Ziel (`(0, 1]`) | – | – |
-| `float getMinSpeedFactor()` | Liefert den Geschwindigkeitsfaktor im Ziel. | – | Faktor in `(0, 1]` | – |
-| `float getMagnetRadius()` | Liefert den Radius der Dämpfungszone. | – | Radius in logischen Pixeln | – |
-| `void setMagnetismEnabled(boolean enabled)` | Schaltet die Dämpfung ein oder aus. | `enabled`: `true` für magnetisches Verhalten | – | – |
-| `boolean isMagnetismEnabled()` | Liefert, ob die Dämpfung aktiv ist. | – | `true`, wenn aktiv | – |
-| `void setTargets(List<Rect2f> newTargets)` | Setzt feste Interaktionsziele. | `newTargets`: Ziel-Rechtecke in logischen Koordinaten | – | – |
-| `void setTargetSource(Supplier<List<Rect2f>> source)` | Setzt eine Quelle, die vor jedem `update(double, float, float)` die Ziele liefert. | `source`: Lieferant der Ziel-Rechtecke | – | – |
-| `static List<Rect2f> collectTargets(UiNode root)` | Sammelt die Bounds aller sichtbaren, aktiven, fokussierbaren Knoten unterhalb von `root` als Ziele. | `root`: Wurzelknoten eines Screens | Ziel-Rechtecke | – |
-| `float distanceToNearestTarget()` | Liefert den Abstand des Zeigers zum nächsten Ziel (`0` innerhalb). | – | Abstand in logischen Pixeln oder `Float#POSITIVE_INFINITY` ohne Ziele | – |
-| `Rect2f targetUnderCursor()` | Liefert das Ziel unter dem Zeiger. | – | Ziel-Rechteck oder `null` | – |
-| `float currentSpeedFactor()` | Liefert den aktuellen Dämpfungsfaktor an der Zeigerposition. | – | Faktor in `[minSpeedFactor, 1]` | – |
-| `void update(double dt, float stickX, float stickY)` | Bewegt den Zeiger um einen Zeitschritt. | `dt`: Zeitschritt in Sekunden<br>`stickX`: Stick-X in `[-1, 1]`<br>`stickY`: Stick-Y in `[-1, 1]`, GLFW-Konvention (positiv nach unten) | – | – |
-| `boolean poll(double dt, InputManager input, UiNode root)` | Liest linken Stick und `A` des aktiven Gamepads, bewegt den Zeiger und klickt bei `A`. | `dt`: Zeitschritt in Sekunden<br>`input`: Eingabezustand<br>`root`: Wurzelknoten, an den der Klick gesendet wird (darf `null` sein) | `true`, wenn ein Klick ausgelöst und von einem Knoten verarbeitet wurde | – |
-| `boolean click(UiNode root)` | Sendet einen linken Mausklick an der Zeigerposition an `root`. | `root`: Wurzelknoten | `true`, wenn der Klick verarbeitet wurde | – |
-| `void setVisible(boolean show)` | Schaltet die Darstellung des Zeigers. | `show`: `true` für sichtbar | – | – |
-| `void render(RenderPipeline2D pipeline)` | Zeichnet den Zeiger als Ring mit Mittelpunkt; im Ziel in Akzentfarbe. | `pipeline`: aktive 2D-Pipeline (darf `null` sein) | – | – |
-
-## `GameRuntimeCoordinator`
-
-```text
-final class GameRuntimeCoordinator implements GameHost
-```
-
-Full gameplay runtime coordinator hosted by `EngineApplication`. Wires `ProjectScanner`, `ScriptSession`, `AudioEngine`, `LipSyncAnalyzer`, `TextToSpeechService`, `AnimationEngine`, `TransitionManager`, `FontManager`, `TextureManager`, `ScreenManager`, all three dialogue screens (ADV/NVL/Bubble), all built-in Dark-Slate screens, accessibility shortcuts, and (in Studio mode only) dynamic developer overlays.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GameRuntimeCoordinator()` | Creates a new `GameRuntimeCoordinator` instance. | – | – |
-| `GameRuntimeCoordinator(boolean autoStartMainMenu)` | Creates a new `GameRuntimeCoordinator` instance. | `autoStartMainMenu`: the autoStartMainMenu argument | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void init(EngineApplication app, boolean glEnabled)` | – | `app`<br>`glEnabled` | – | – |
-| `void dispatchScreenAction(String action)` | Dispatches a declarative screen action expression (`Start()`, `ShowMenu(...)`, `Jump(...)`, `QuickSave()`, `QuickLoad()`, `Return()`, `Quit()`). | `action`: action expression string (nullable) | – | – |
-| `String resolvePrimaryMainMenuScreenName()` | Resolves which main menu screen leads (`MainMenuScreen.SCREEN_NAME` or a custom `.vjava` screen such as `template_main_menu`) according to `de.swfdtf.core.ProjectDescriptor#isUseCustomMainMenuScreen()` (`#0341`). | – | leading main menu screen identifier | – |
-| `void showPrimaryMainMenu()` | Displays the leading main menu screen while ensuring any alternative built-in or custom main menu screen stays hidden so both never overlap (`#0341`). | – | – | – |
-| `void setUseCustomMainMenuScreen(boolean useCustom)` | Toggles live between the built-in Dark Slate main menu and custom `.vjava` `template_main_menu` without double overlap (`#0341`). | `useCustom`: `true` to let custom `.vjava` main menu lead | – | – |
-| `void setPlatformOverlayOpen(boolean open)` | – | `open` | – | – |
-| `void update(double dt, InputManager input)` | – | `dt`<br>`input` | – | – |
-| `void setFrameSize(int width, int height)` | Meldet die Framebuffer-Größe, nach der sich Geräteprofil und Mindestschrift richten (`#1958`). | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln | – | – |
-| `void onOrientationChanged(ScreenOrientation orientation, int width, int height)` | – | `orientation`<br>`width`<br>`height` | – | – |
-| `void setSimulationPaused(boolean paused)` | Hält die Spielsimulation an; die Oberfläche bleibt bedienbar (`#1354`). | `paused`: `true` zum Anhalten | – | – |
-| `boolean isSimulationPaused()` | Liefert, ob die Simulation angehalten ist. | – | `true` bei Pause | – |
-| `void setStudioMinimized(boolean minimized)` | – | `minimized` | – | – |
-| `void renderUi(double elapsedSeconds)` | – | `elapsedSeconds` | – | – |
-| `void onReload()` | – | – | – | – |
-| `void dispose()` | – | – | – | – |
-| `boolean stageWalking()` | Ob gerade mit Figur und Kamera in der 3D-Welt gespielt wird (Bildschirmknoepfe fuer Finger zeigen). | – | `true` beim Laufen ohne Menue | – |
-| `boolean stageTakesTouch(float x, float y)` | Ob ein neu aufgesetzter Finger an dieser Stelle die Buehne steuert statt die Oberflaeche zu bedienen. Die Plattform entscheidet das beim Aufsetzen und behaelt es bis zum Abheben. | `x`: logische Koordinate, in schwarzen Balken auch ausserhalb<br>`y`: logische Koordinate | `true`: weiter mit `stageTouch`, sonst als Maus melden | – |
-| `void stageTouch(long id, Stage3DInput.Phase phase, float x, float y)` | Ein Finger auf der Buehne, mehrere gleichzeitig (links Stick, rechts Wischen). Wirkt im naechsten Bild. | `id`: Finger, ab 1<br>`phase`: Art<br>`x`: logische Koordinate<br>`y`: logische Koordinate | – | – |
-| `void releaseStageTouches()` | Bricht alle Finger auf der Buehne ab, ohne dass das als Antippen zaehlt. | – | – | – |
-| `void stageInteract()` | Interagieren ueber einen Bildschirmknopf, wirkt wie `E`. | – | – | – |
-| `void setStageQuality(Stage3DQuality quality)` | Regelt Aufloesung und Schatten der Buehne nach der Bildzeit; ohne Buehnenanzeige ohne Wirkung. | `quality`: Regler oder `null` | – | – |
-| `ScriptSession getSession()` | Returns the session value. | – | the resulting value | – |
-| `UiAudioThemeSheet getUiAudioTheme()` | Liefert das UI-Audio-Theme; Überschreiben wirkt sofort (`#1946`). | – | Audio-Theme | – |
-| `UiThemeTokenSheet getThemeSheet()` | Liefert das Theme-Token-Sheet der `.vjava`-Screens (`#1842`). | – | Token-Sheet | – |
-| `ScreenManager getScreenManager()` | Returns the screenManager value. | – | the resulting value | – |
-| `AudioEngine getAudioEngine()` | Returns the audioEngine value. | – | the resulting value | – |
-| `FontManager getFontManager()` | Returns the fontManager value. | – | the resulting value | – |
-| `TextureManager getTextureManager()` | Returns the textureManager value. | – | the resulting value | – |
-| `AnimationEngine getAnimationEngine()` | Returns the animationEngine value. | – | the resulting value | – |
-| `TransitionManager getTransitionManager()` | Returns the transitionManager value. | – | the resulting value | – |
-| `LipSyncAnalyzer getLipSyncAnalyzer()` | Returns the lipSyncAnalyzer value. | – | the resulting value | – |
-| `TextToSpeechService getTtsService()` | Returns the ttsService value. | – | the resulting value | – |
-| `MainMenuScreen getMainMenuScreen()` | Returns the mainMenuScreen value. | – | the resulting value | – |
-| `AdvDialogueScreen getAdvScreen()` | Returns the advScreen value. | – | the resulting value | – |
-| `NvlDialogueScreen getNvlScreen()` | Returns the nvlScreen value. | – | the resulting value | – |
-| `BubbleDialogueScreen getBubbleScreen()` | Returns the bubbleScreen value. | – | the resulting value | – |
-| `ChoiceMenuScreen getChoiceMenuScreen()` | Returns the choiceMenuScreen value. | – | the resulting value | – |
-| `PreferencesScreen getPreferencesScreen()` | Returns the preferencesScreen value. | – | the resulting value | – |
-| `NotificationToastOverlay getToastOverlay()` | Returns the toastOverlay value. | – | the resulting value | – |
-| `AutoSaveScheduler getAutoSaveScheduler()` | Returns the wired auto-save scheduler instance. | – | active `AutoSaveScheduler`, or `null` before `init` | – |
-
-## `GazeDwellInputAdapter`
-
-```text
-final class GazeDwellInputAdapter
-```
-
-Blick- und Verweil-Klick (`#1954`): nimmt Koordinaten eines Eye-Trackers oder einer Kopf-Maus, glättet das Zittern, hält die Fixation in einem `{@value #JITTER_RADIUS}` px-Radius fest und klickt nach der Verweilzeit über den `ScreenManager`. Ein Ring am Blickpunkt zeigt den Fortschritt. Nach einem Klick muss der Blick den Radius verlassen, ehe erneut ausgelöst wird.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `JITTER_RADIUS` | `float` | `24.0` | Zitter-Radius in logischen Pixeln. |
-| `MIN_DWELL_SECONDS` | `double` | `0.3` | Kürzeste Verweilzeit. |
-| `MAX_DWELL_SECONDS` | `double` | `2.0` | Längste Verweilzeit. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GazeDwellInputAdapter(ScreenManager screens, double dwellSeconds)` | Erzeugt den Adapter. | `screens`: Ziel der Klicks<br>`dwellSeconds`: Verweilzeit von 0,3 bis 2,0 s | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setDwellSeconds(double seconds)` | Ändert die Verweilzeit. | `seconds`: Sekunden | – | – |
-| `double progress()` | Fortschritt der laufenden Fixation. | – | 0 bis 1 | – |
-| `Screen indicator()` | Fortschrittsanzeige; vom Aufrufer beim `ScreenManager` zu zeigen. | – | Overlay | – |
-| `boolean sample(float gazeX, float gazeY, double dt)` | Verarbeitet eine Messung. | `gazeX`: Canvas-X<br>`gazeY`: Canvas-Y<br>`dt`: Sekunden seit der letzten Messung | `true`, wenn jetzt geklickt wurde | – |
-| `void lost()` | Der Tracker hat den Blick verloren. | – | – | – |
-
-## `GlfwImeBridge`
-
-```text
-final class GlfwImeBridge implements RichCodeTextArea.ImeBridge, AutoCloseable
-```
-
-Bindet `RichCodeTextArea` an die GLFW-IME-Schnittstelle (`#1844`): Preedit-Callbacks füllen den Preedit-Text des Feldes, und das Cursor-Rechteck des Feldes wird mit `glfwSetPreeditCursorRectangle` an das Betriebssystem gemeldet, damit es das Kandidatenfenster dort platziert. Die Umrechnung von logischen Koordinaten (Canvas, z. B. `1920x1080`) in GLFW-Fensterkoordinaten berücksichtigt Letterbox-Viewport und Retina-Skalierung (`toWindowRect`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlfwImeBridge(long window, Supplier<Rect2f> letterbox, float logicalWidth, float logicalHeight)` | Erzeugt die Anbindung. | `window`: GLFW-Fenster<br>`letterbox`: Lieferant des Letterbox-Viewports in Framebuffer-Pixeln (z. B. `RenderPipeline2D#getLastLetterboxViewport`)<br>`logicalWidth`: Breite des logischen Canvas<br>`logicalHeight`: Höhe des logischen Canvas | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int[] toWindowRect(Rect2f logical, Rect2f letterbox, float logicalW, float logicalH, int[] framebuffer, int[] windowSize)` | Rechnet ein logisches Rechteck in GLFW-Fensterkoordinaten (Bildschirmkoordinaten der Inhaltsfläche) um. | `logical`: Rechteck im logischen Canvas<br>`letterbox`: Viewport des Canvas im Framebuffer (Pixel)<br>`logicalW`: Breite des Canvas<br>`logicalH`: Höhe des Canvas<br>`framebuffer`: Framebuffer-Größe `{Breite, Höhe}` in Pixeln<br>`windowSize`: Fenstergröße `{Breite, Höhe}` in Bildschirmkoordinaten | `{x, y, Breite, Höhe}`; Breite und Höhe mindestens `1`; die Unterkante entspricht der umgerechneten Unterkante des Eingaberechtecks | – |
-| `void install(RichCodeTextArea area)` | Schaltet die IME für das Fenster ein, registriert den Preedit-Callback und meldet das aktuelle Rechteck. | `area`: Eingabefeld, das Preedit-Text und Cursor-Rechteck liefert | – | – |
-| `void setPreeditCursorRectangle(Rect2f logicalRect)` | – | `logicalRect` | – | – |
-| `int[] lastReportedRect()` | Liefert das zuletzt an GLFW gemeldete Rechteck. | – | `{x, y, Breite, Höhe}` oder leeres Array vor der ersten Meldung | – |
-| `void close()` | – | – | – | – |
-
-## `GlfwNativeWindowBackend`
-
-```text
-final class GlfwNativeWindowBackend implements NativeWindowBackend
-```
-
-Native Implementierung von `NativeWindowBackend` über GLFW und OpenGL 3.3 Core (`#1223`). Jedes Fenster erhält einen eigenen Kontext, der per `glfwCreateWindow(..., share)` in die Share-Group des Studio-Hauptfensters aufgenommen wird; Texturen, Puffer und das Shader-Programm werden geteilt, VAOs je Kontext angelegt. GL-Funktionszeiger werden je Kontext über `GLCapabilities` verwaltet. GLFW muss initialisiert sein und alle Aufrufe müssen auf dem Hauptthread erfolgen (macOS: `-XstartOnFirstThread`). Headless nicht testbar; die Logik wird über `SimulatedGlWindowBackend` geprüft.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlfwNativeWindowBackend()` | Erzeugt das Backend (GLFW muss bereits initialisiert sein). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<NativeWindowBackend.MonitorDescriptor> monitors()` | – | – | – | – |
-| `long createWindow(String title, int x, int y, int width, int height, long shareWith)` | – | `title`<br>`x`<br>`y`<br>`width`<br>`height`<br>`shareWith` | – | – |
-| `boolean closeRequested(long window)` | – | `window` | – | – |
-| `NativeWindowBackend.Input input(long window)` | – | `window` | – | – |
-| `void destroyWindow(long window)` | – | `window` | – | – |
-| `void setWindowPosition(long window, int x, int y)` | – | `window`<br>`x`<br>`y` | – | – |
-| `void setWindowSize(long window, int width, int height)` | – | `window`<br>`width`<br>`height` | – | – |
-| `void setMonitorListener(Runnable listener)` | – | `listener` | – | – |
-| `int[] framebufferSize(long window)` | – | `window` | – | – |
-| `void makeContextCurrent(long window)` | – | `window` | – | – |
-| `void swapBuffers(long window)` | – | `window` | – | – |
-| `int createTexture(int width, int height)` | – | `width`<br>`height` | – | – |
-| `int createBuffer(float[] data)` | – | `data` | – | – |
-| `int createVertexArray(int buffer)` | – | `buffer` | – | – |
-| `void viewport(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – | – |
-| `void drawTextured(int vertexArray, int texture, int vertexCount)` | – | `vertexArray`<br>`texture`<br>`vertexCount` | – | – |
-| `int getError()` | – | – | – | – |

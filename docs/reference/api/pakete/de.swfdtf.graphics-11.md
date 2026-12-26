@@ -1,8 +1,31 @@
-# `de.swfdtf.graphics`: SceneController bis Skeletal2DAdapter.BonePose
+# `de.swfdtf.graphics`: Scene3DWorld.Skydome3D bis Skeletal2DAdapter
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Scene3DWorld.Skydome3D`
+
+```text
+static final class Scene3DWorld.Skydome3D
+```
+
+Animated 0..24h time-of-day skydome sun direction &amp; starfield intensity calculator.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Skydome3D()` | Creates a skydome initialized to noon (`12.0f`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setHourOfDay(float hour)` | Sets continuous time of day wrapped cleanly in `[0, 24)`. | `hour`: hour of day | – | – |
+| `float getHourOfDay()` | Returns current hour in `[0, 24)`. | – | hour of day | – |
+| `Vector3f computeSunDirection()` | Computes sun direction vector cleanly oscillating with `hourOfDay` (highest +Y at noon `12.0`, below horizon -Y at midnight `0.0`). | – | normalized sun direction vector | – |
+| `float computeStarIntensity()` | Returns star visibility intensity in `[0, 1]` peaking at midnight and 0 during daylight. | – | starfield intensity | – |
 
 ## `SceneController`
 
@@ -2031,44 +2054,3 @@ Modular plugin adapter contract for 2D skeletal and mesh-deformed portrait/chara
 | `List<Skeletal2DAdapter.MeshDeformVertex> getSlotMeshVertices(String slotName)` | Returns optional mesh-deformed vertices for `slotName`, or an empty list for rigid quads. | `slotName`: slot identifier | immutable deformed vertex list | – |
 | `float getPreferredWidth()` | Returns preferred logical width for layout when embedded inside a `SpriteNode`. | – | preferred width in logical pixels | – |
 | `float getPreferredHeight()` | Returns preferred logical height for layout when embedded inside a `SpriteNode`. | – | preferred height in logical pixels | – |
-
-## `Skeletal2DAdapter.BonePose`
-
-```text
-static final record Skeletal2DAdapter.BonePose
-```
-
-Resolved world-space 2D bone transform produced by the skeletal backend.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | bone identifier |
-| `parentName` | `String` | optional parent bone name (nullable for root) |
-| `x` | `float` | world/local canvas X offset relative to displayable origin |
-| `y` | `float` | world/local canvas Y offset relative to displayable origin |
-| `rotationDeg` | `float` | bone rotation in degrees |
-| `scaleX` | `float` | horizontal scale multiplier |
-| `scaleY` | `float` | vertical scale multiplier |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BonePose(String name, String parentName, float x, float y, float rotationDeg, float scaleX, float scaleY)` | – | `name`<br>`parentName`<br>`x`<br>`y`<br>`rotationDeg`<br>`scaleX`<br>`scaleY` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String parentName()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float rotationDeg()` | – | – | – | – |
-| `float scaleX()` | – | – | – | – |
-| `float scaleY()` | – | – | – | – |

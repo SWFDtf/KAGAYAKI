@@ -114,6 +114,15 @@ public final class QuestJournal {
     }
 
     /**
+     * Alle angemeldeten Quests in Anmeldereihenfolge ({@code #2001}).
+     *
+     * @return Quest-IDs
+     */
+    public List<String> questIds() {
+        return List.copyOf(runs.keySet());
+    }
+
+    /**
      * Liefert den Status.
      *
      * @param questId Quest

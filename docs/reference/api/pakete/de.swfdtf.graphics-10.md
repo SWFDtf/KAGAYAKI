@@ -1,8 +1,75 @@
-# `de.swfdtf.graphics`: RailGrindController2D bis Scene3DWorld.Skydome3D
+# `de.swfdtf.graphics`: Ragdoll2D bis Scene3DWorld.Scene3DSnapshot
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Ragdoll2D`
+
+```text
+final class Ragdoll2D
+```
+
+2D-Ragdoll aus starren Gliedmaßen mit Drehgelenken, Winkelgrenzen, Motoren und Reißschwelle (`#1137`). Sequenzielle Impulse, stets paarweise an einem gemeinsamen Punkt, erhalten linearen Impuls und Drehimpuls. Ein Gelenk reißt, wenn sein Gesamtimpuls eines Schritts geteilt durch `dt` `breakForce` übersteigt. `activate` übernimmt ein `Skeleton2D` samt Geschwindigkeiten, `applyTo` blendet zurück. Koordinaten: Y nach unten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ragdoll2D()` | Erzeugt eine leere Ragdoll ohne Schwerkraft. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setGravity(double g)` | Setzt die Fallbeschleunigung. | `g`: nach unten positiv | – | – |
+| `Ragdoll2D.Limb addLimb(double x, double y, double angle, double length, double mass)` | Fügt eine Gliedmaße hinzu. | `x`: Schwerpunkt X<br>`y`: Schwerpunkt Y<br>`angle`: Weltwinkel<br>`length`: Länge<br>`mass`: Masse (positiv) | Gliedmaße | – |
+| `Ragdoll2D.Joint connect(Ragdoll2D.Limb parent, Ragdoll2D.Limb child, double px, double py)` | Verbindet zwei Gliedmaßen am Weltpunkt. | `parent`: Eltern<br>`child`: Kind<br>`px`: Ankerpunkt X<br>`py`: Ankerpunkt Y | Gelenk | – |
+| `List<Ragdoll2D.Joint> joints()` | Gelenke in Erzeugungsreihenfolge. | – | unveränderliche Sicht | – |
+| `Ragdoll2D.Limb limbOf(BoneNode2D bone)` | Gliedmaße eines übernommenen Knochens. | `bone`: Knochen | Gliedmaße oder `null` | – |
+| `static Ragdoll2D activate(Skeleton2D previous, Skeleton2D current, double dt, double massPerLength)` | Übernimmt ein animiertes Skelett: Gliedmaßen je Knochen, Gelenke zum Elternknochen, Geschwindigkeiten aus der Änderung gegenüber der vorherigen Pose. | `previous`: Skelett der Vorpose (gleicher Aufbau, aktualisiert)<br>`current`: aktuelles Skelett (aktualisiert)<br>`dt`: Abstand der Posen in Sekunden<br>`massPerLength`: Masse je Längeneinheit | Ragdoll | – |
+| `void applyTo(Skeleton2D skeleton, double blendTime)` | Schreibt Winkel und Wurzelposition in das übernommene Skelett zurück, über `blendTime` weich eingeblendet. | `skeleton`: das bei `activate` übergebene aktuelle Skelett<br>`blendTime`: Überblenddauer in Sekunden | – | – |
+| `void step(double dt)` | Simuliert einen Schritt. | `dt`: Schrittweite | – | – |
+
+## `Ragdoll2D.Joint`
+
+```text
+static final class Ragdoll2D.Joint
+```
+
+Drehgelenk zwischen Eltern- und Kindgliedmaße.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Ragdoll2D.Joint limits(double lower, double upper)` | Grenzen des Relativwinkels (Kind minus Eltern). | `lower`: Untergrenze in rad<br>`upper`: Obergrenze in rad | `this` | – |
+| `Ragdoll2D.Joint motor(double speed, double maxTorque)` | Motor, der eine relative Drehrate anstrebt. | `speed`: Zielrate in rad/s<br>`maxTorque`: größtes Drehmoment | `this` | – |
+| `Ragdoll2D.Joint breakForce(double force)` | Reißschwelle. | `force`: Kraft | `this` | – |
+| `boolean isBroken()` | Gerissen? | – | `true` nach dem Reißen | – |
+| `double relativeAngle()` | Relativwinkel Kind minus Eltern. | – | rad | – |
+
+## `Ragdoll2D.Limb`
+
+```text
+static final class Ragdoll2D.Limb
+```
+
+Starre Gliedmaße (dünner Stab).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double x()` | Schwerpunkt X. | – | X | – |
+| `double y()` | Schwerpunkt Y. | – | Y | – |
+| `double angle()` | Weltwinkel. | – | rad | – |
+| `double vx()` | Geschwindigkeit X. | – | vx | – |
+| `double vy()` | Geschwindigkeit Y. | – | vy | – |
+| `double omega()` | Drehrate. | – | rad/s | – |
+| `double mass()` | Masse. | – | Masse | – |
+| `double inertia()` | Trägheitsmoment um den Schwerpunkt. | – | Trägheit | – |
+| `void applyImpulse(double ix, double iy, double px, double py)` | Trifft die Gliedmaße mit einem Impuls an einem Weltpunkt. | `ix`: Impuls X<br>`iy`: Impuls Y<br>`px`: Angriffspunkt X<br>`py`: Angriffspunkt Y | – | – |
 
 ## `RailGrindController2D`
 
@@ -2469,26 +2536,3 @@ Value-type save/load snapshot capturing active 3D camera pose and all spawned no
 | `float targetZ()` | – | – | – | – |
 | `float hourOfDay()` | – | – | – | – |
 | `Map<String, float[]> nodePoses()` | – | – | – | – |
-
-## `Scene3DWorld.Skydome3D`
-
-```text
-static final class Scene3DWorld.Skydome3D
-```
-
-Animated 0..24h time-of-day skydome sun direction &amp; starfield intensity calculator.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skydome3D()` | Creates a skydome initialized to noon (`12.0f`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setHourOfDay(float hour)` | Sets continuous time of day wrapped cleanly in `[0, 24)`. | `hour`: hour of day | – | – |
-| `float getHourOfDay()` | Returns current hour in `[0, 24)`. | – | hour of day | – |
-| `Vector3f computeSunDirection()` | Computes sun direction vector cleanly oscillating with `hourOfDay` (highest +Y at noon `12.0`, below horizon -Y at midnight `0.0`). | – | normalized sun direction vector | – |
-| `float computeStarIntensity()` | Returns star visibility intensity in `[0, 1]` peaking at midnight and 0 during daylight. | – | starfield intensity | – |

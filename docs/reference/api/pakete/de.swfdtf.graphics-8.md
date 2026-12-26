@@ -1,8 +1,43 @@
-# `de.swfdtf.graphics`: MultiDrawIndirectBatcher bis ParticleSystem.Particle
+# `de.swfdtf.graphics`: MsdfTextGlRenderer bis ParticleSystem.EmitterKind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MsdfTextGlRenderer`
+
+```text
+final class MsdfTextGlRenderer implements AutoCloseable
+```
+
+Echter OpenGL-Pfad (GL 3.3 Core) der MSDF/MTSDF-Textdarstellung (`#2625`). Lädt `MsdfGlyphGenerator.MsdfBitmap`s als `RGBA16F`-Texturen (`GL_LINEAR`) hoch und zeichnet beliebig viele Glyphen-Quads mit einem einzigen instanzierten Draw-Call; der Fragment-Shader ist `MsdfGlyphGenerator#FRAGMENT_SHADER_GLSL` (Median-Rekonstruktion, bildschirmabhängiger Distanzbereich, Outline und Drop-Shadow über den MTSDF-Alphakanal). Koordinaten in Pixeln, `y = 0` unten (Framebuffer- Zeile `y`). Alle Methoden verlangen einen aktuellen GL-Kontext.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `INSTANCE_FLOATS` | `int` | `8` | Floats je Glyphen-Instanz: Rechteck `(x, y, w, h)` und UV-Rechteck `(u0, v0, u1, v1)`. |
+| `VERTEX_SHADER_GLSL` | `String` | `"#version 330 core layout(location = 0) in vec4 aRect; layout(location = 1) in vec4 aUv; uniform vec2 uViewport; out vec2 v_uv; void main() { vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vec2 p = aRect.xy + corner * aRect.zw; v_uv = mix(aUv.xy, aUv.zw, corner); gl_Position = vec4(p / uViewport * 2.0 - 1.0, 0.0, 1.0); } "` | GLSL-3.30-Vertex-Shader für instanzierte Glyphen-Quads. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MsdfTextGlRenderer(int maxGlyphs)` | Erzeugt Shader, VAO und Instanzpuffer. | `maxGlyphs`: maximale Glyphen je Draw-Call | `IllegalArgumentException`: wenn `maxGlyphs < 1` |
+| `MsdfTextGlRenderer(int maxGlyphs, String fragmentShader)` | Erzeugt Shader, VAO und Instanzpuffer mit eigenem Fragment-Shader (z. B. mit Leuchteffekt); der Shader muss die Uniforms von `MsdfGlyphGenerator#FRAGMENT_SHADER_GLSL` und `v_uv` bereitstellen. | `maxGlyphs`: maximale Glyphen je Draw-Call<br>`fragmentShader`: GLSL-3.30-Fragment-Shader | `IllegalArgumentException`: wenn `maxGlyphs < 1` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int uploadRgba16f(MsdfGlyphGenerator.MsdfBitmap bitmap)` | Lädt ein MSDF als `RGBA16F`-Textur hoch (Zeile 0 unten = GL-Zeile 0). | `bitmap`: MSDF/MTSDF | GL-Texturname | – |
+| `void setStyle(float pxRange, float[] textColor, float[] outlineColor, float outlineWidth, float[] shadowColor, float shadowOffsetU, float shadowOffsetV, float shadowSoftness)` | Setzt Distanzbereich und Stil (Füllung, Outline, Drop-Shadow) für folgende Draws. | `pxRange`: Distanzbereich des MSDF in Texeln<br>`textColor`: Füllfarbe RGBA<br>`outlineColor`: Outline-Farbe RGBA<br>`outlineWidth`: Outline-Breite im normierten Distanzmaß (`0` = keine)<br>`shadowColor`: Schattenfarbe RGBA<br>`shadowOffsetU`: Schattenversatz in UV (x)<br>`shadowOffsetV`: Schattenversatz in UV (y)<br>`shadowSoftness`: Weichheit des Schattens im normierten Distanzmaß | – | – |
+| `void drawGlyphs(int texture, float[] instances, int count, int viewportW, int viewportH)` | Lädt Glyphen-Instanzen hoch und zeichnet sie mit genau einem instanzierten Draw-Call. | `texture`: MSDF-(Atlas-)Textur<br>`instances`: Instanzdaten (`INSTANCE_FLOATS` je Glyphe)<br>`count`: Anzahl der Glyphen<br>`viewportW`: Zielbreite in Pixeln<br>`viewportH`: Zielhöhe in Pixeln | – | `IllegalArgumentException`: wenn `count` die Kapazität übersteigt |
+| `void uploadGlyphs(float[] instances, int count)` | Lädt Glyphen-Instanzen in den Instanzpuffer (z. B. einmal je Textänderung). | `instances`: Instanzdaten (`INSTANCE_FLOATS` je Glyphe)<br>`count`: Anzahl der Glyphen | – | `IllegalArgumentException`: wenn `count` die Kapazität übersteigt |
+| `void drawUploaded(int texture, int count, int viewportW, int viewportH)` | Zeichnet die zuvor hochgeladenen Glyphen mit genau einem instanzierten Draw-Call. | `texture`: MSDF-(Atlas-)Textur<br>`count`: Anzahl der Glyphen (höchstens die zuletzt hochgeladenen)<br>`viewportW`: Zielbreite in Pixeln<br>`viewportH`: Zielhöhe in Pixeln | – | – |
+| `ShaderProgram shader()` | Liefert das Shader-Programm, um zusätzliche Uniforms eines eigenen Fragment-Shaders zu setzen. | – | Shader-Programm | – |
+| `int lastDrawCalls()` | Liefert die Draw-Calls des letzten `drawGlyphs`-Aufrufs. | – | Anzahl | – |
+| `void close()` | – | – | – | – |
 
 ## `MultiDrawIndirectBatcher`
 
@@ -2287,52 +2322,3 @@ Built-in atmospheric and FX particle presets.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ParticleSystem.EmitterKind[] values()` | – | – | – | – |
 | `static ParticleSystem.EmitterKind valueOf(String name)` | – | `name` | – | – |
-
-## `ParticleSystem.Particle`
-
-```text
-static final class ParticleSystem.Particle
-```
-
-Mutable simulation state for a single particle within a `ParticleEmitter`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `x` | `float` | – | Member value `x`. |
-| `y` | `float` | – | Member value `y`. |
-| `vx` | `float` | – | Member value `vx`. |
-| `vy` | `float` | – | Member value `vy`. |
-| `rotation` | `float` | – | Member value `rotation`. |
-| `angularVelocity` | `float` | – | Member value `angularVelocity`. |
-| `size` | `float` | – | Member value `size`. |
-| `alpha` | `float` | – | Member value `alpha`. |
-| `life` | `float` | – | Member value `life`. |
-| `maxLife` | `float` | – | Member value `maxLife`. |
-| `colorRgba` | `float[]` | – | Member value `colorRgba`. |
-| `swayPhase` | `float` | – | Member value `swayPhase`. |
-| `swayAmplitude` | `float` | – | Member value `swayAmplitude`. |
-| `swayFrequency` | `float` | – | Member value `swayFrequency`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Particle(float x, float y, float vx, float vy, float rotation, float angularVelocity, float size, float alpha, float life, float maxLife, float[] colorRgba)` | Creates a particle initialized with full kinematic and visual attributes. | `x`: X coordinate in logical pixels<br>`y`: Y coordinate in logical pixels<br>`vx`: base horizontal velocity in px/s<br>`vy`: base vertical velocity in px/s<br>`rotation`: rotation angle in degrees<br>`angularVelocity`: angular velocity in deg/s<br>`size`: base size in logical pixels<br>`alpha`: opacity multiplier in `[0, 1]`<br>`life`: remaining lifetime in seconds<br>`maxLife`: maximum lifetime in seconds (`<= 0` for immortal wrap-around)<br>`colorRgba`: 4-element straight RGBA array `[r, g, b, a]` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float getX()` | Returns the x value. | – | the resulting value | – |
-| `float getY()` | Returns the y value. | – | the resulting value | – |
-| `float getVx()` | Returns the vx value. | – | the resulting value | – |
-| `float getVy()` | Returns the vy value. | – | the resulting value | – |
-| `float getRotation()` | Returns the rotation value. | – | the resulting value | – |
-| `float getAngularVelocity()` | Returns the angularVelocity value. | – | the resulting value | – |
-| `float getSize()` | Returns the size value. | – | the resulting value | – |
-| `float getAlpha()` | Returns the alpha value. | – | the resulting value | – |
-| `float getLife()` | Returns the life value. | – | the resulting value | – |
-| `float getMaxLife()` | Returns the maxLife value. | – | the resulting value | – |
-| `float[] getColorRgba()` | Returns the colorRgba value. | – | the resulting value | – |

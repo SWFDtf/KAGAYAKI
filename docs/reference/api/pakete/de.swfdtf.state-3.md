@@ -1,8 +1,34 @@
-# `de.swfdtf.state`: QuestJournal.JournalEntry bis SimpleStateStore
+# `de.swfdtf.state`: QuestJournal bis SimplePersistentAccess
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestJournal`
+
+```text
+final class QuestJournal
+```
+
+Ereignisgetriebene Laufzeit für `QuestDefinition`s (`#4041`, `#4042`, `#4043`). Das Journal abonniert die Eingangsereignisse des `QuestEventBus` genau einmal je Typ; ein Ereignis erreicht nur die Ziele der aktiven Phasen, deren `ObjectiveTrigger` auf diesen Typ gebunden ist — es gibt kein Polling pro Frame. Fortschritt meldet `QuestEvent.ObjectiveProgressed` (je Inkrement), Abschluss sofort `QuestEvent.ObjectiveCompleted`. Danach werden die Übergänge der Phase geprüft (die erste erfüllte gewinnt). Scheitert ein Pflichtziel, wechselt die Quest nach `Status#FAILED` und die Folge-Quests der `QuestDefinition.FailTransition`s werden aktiviert. Beim Abschluss wird die Haupt-Belohnung und für jedes abgeschlossene optionale Ziel dessen Bonus-Belohnung (`QuestEvent.RewardGranted`) ausgeschüttet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestJournal(QuestEventBus bus)` | Erzeugt ein Journal am Bus. | `bus`: Ereignis-Bus | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(QuestDefinition def, boolean locked)` | Registriert eine Quest. | `def`: Definition<br>`locked`: `true` = `Status#LOCKED` (nur über Kanten aktivierbar), sonst `Status#INACTIVE` | – | – |
+| `void start(String questId)` | Startet eine nicht begonnene Quest. | `questId`: Quest | – | `IllegalStateException`: wenn die Quest nicht `Status#INACTIVE` ist |
+| `List<String> questIds()` | Alle angemeldeten Quests in Anmeldereihenfolge (`#2001`). | – | Quest-IDs | – |
+| `QuestJournal.Status status(String questId)` | Liefert den Status. | `questId`: Quest | Status | – |
+| `String phase(String questId)` | Liefert die aktive bzw. letzte Phase. | `questId`: Quest | Phasen-ID oder `null`, wenn nie aktiv | – |
+| `int progress(String questId, String objectiveId)` | Liefert den Zählerstand eines Ziels. | `questId`: Quest<br>`objectiveId`: Ziel | Zählerstand | – |
+| `List<QuestJournal.JournalEntry> journal(String questId)` | Liefert die im Journal sichtbaren Ziele der aktiven bzw. letzten Phase; verborgene Ziele erst ab Fortschritt. | `questId`: Quest | Einträge in Deklarationsreihenfolge | – |
 
 ## `QuestJournal.JournalEntry`
 
@@ -2334,38 +2360,3 @@ In-memory implementation of `PersistentAccess` used by M3 runtime and unit tests
 | `Set<String> getUnlockedAchievements()` | – | – | – | – |
 | `Set<String> getReadLines()` | Returns an immutable copy of all read dialogue line identifiers (`#2225`). | – | immutable copy of all read dialogue line identifiers | – |
 | `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs (`#2225`). | – | immutable copy of all custom persistent key-value pairs | – |
-
-## `SimpleStateStore`
-
-```text
-class SimpleStateStore implements StateStore
-```
-
-Lightweight thread-safe in-memory `StateStore` implementation used during M3 script execution and standalone unit tests prior to attaching full M4 `RevertableStateStore`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimpleStateStore()` | Creates a new empty in-memory `SimpleStateStore`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
-| `Object get(String key)` | – | `key` | – | – |
-| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `String getString(String key, String defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `int getInt(String key, int defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `double getDouble(String key, double defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean getBoolean(String key, boolean defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean has(String key)` | – | `key` | – | – |
-| `Object remove(String key)` | – | `key` | – | – |
-| `Set<String> keys()` | – | – | – | – |
-| `Map<String, Object> snapshotMap()` | – | – | – | – |
-| `void restoreMap(Map<String, Object> snapshot)` | – | `snapshot` | – | – |
-| `void blockRollback()` | – | – | – | – |
-| `boolean isRollbackBlocked()` | – | – | – | – |
-| `void resetRollbackBlock()` | Resets the rollback-blocked flag (used when starting a new session or test). | – | – | – |
-| `void clear()` | – | – | – | – |

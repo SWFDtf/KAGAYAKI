@@ -2255,6 +2255,9 @@ Pure LWJGL / STB texture loader, CPU image codec helper, procedural fallback gen
 | `void putCachedTexture(String cacheKey, Texture texture)` | Registers or updates a texture directly under `cacheKey` (useful for testing or shared runtime atlases) and enforces the LRU memory budget. | `cacheKey`: unique lookup key<br>`texture`: texture handle | – | – |
 | `int clearTransientSceneTextures()` | Evicts non-pinned scene textures while preserving persistent pinned textures on scene changes. | – | number of evicted textures | – |
 | `int evictToBudget()` | Evicts least-recently-used unpinned textures until total cache bytes fit within `maxMemoryBudgetBytes`. | – | number of evicted entries | – |
+| `Map<String, Texture> cachedTextures()` | Zurzeit auf der Grafikkarte liegende Texturen (`#1993`). | – | Schlüssel zu Textur | – |
+| `long getEvictionCount()` | Seit dem Start wegen des Budgets verdrängte Texturen (`#1993`). | – | Anzahl | – |
+| `long getEvictedBytes()` | Speicher der verdrängten Texturen (`#1993`). | – | Bytes | – |
 | `boolean isCacheHit(String assetPath)` | Returns whether an asset currently resolves as an active cache hit (or pinned lookup). | `assetPath`: asset path string | `true` if present and non-disposed in cache | – |
 | `void setDefaultSamplingMode(Texture.SamplingMode samplingMode)` | Sets the default `Texture.SamplingMode` applied to newly loaded textures. | `samplingMode`: sampling mode (must not be `null`) | – | – |
 | `Texture.SamplingMode getDefaultSamplingMode()` | Returns the default `Texture.SamplingMode`. | – | default `Texture.SamplingMode` | – |

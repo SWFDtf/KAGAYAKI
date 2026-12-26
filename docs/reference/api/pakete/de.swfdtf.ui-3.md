@@ -1,8 +1,211 @@
-# `de.swfdtf.ui`: GlfwWindowSnapper bis OklchColor
+# `de.swfdtf.ui`: GamepadVirtualCursor bis NativeAccessibilityBackends.MacOsBackend
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GamepadVirtualCursor`
+
+```text
+final class GamepadVirtualCursor
+```
+
+Magnetischer Gamepad-Virtual-Cursor (`#1850`): steuert einen optionalen Zeiger per Analogstick für Inventar-Rätsel und Weltkarten. Die Zeigergeschwindigkeit folgt der Stick-Auslenkung (`speed * deflection^curve`, Totzone abgezogen und neu skaliert). Über Interaktionszielen greift die Gravitationsdämpfung: Je näher der Zeiger einem Ziel-Rechteck kommt, desto stärker wird die Geschwindigkeit auf `getMinSpeedFactor()` reduziert (glatte Kurve, im Ziel konstant). Die Dämpfung ändert nur die Geschwindigkeit, nie die Richtung; der Zeiger lässt sich jederzeit aus dem Ziel herausbewegen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SPEED` | `float` | `900.0` | Standardgeschwindigkeit bei voller Auslenkung in logischen Pixeln pro Sekunde. |
+| `DEFAULT_DEAD_ZONE` | `float` | `0.15` | Standard-Totzone des Sticks. |
+| `DEFAULT_MAGNET_RADIUS` | `float` | `60.0` | Standardradius der Dämpfungszone um ein Ziel. |
+| `DEFAULT_MIN_SPEED_FACTOR` | `float` | `0.3` | Standardfaktor im Ziel (Restgeschwindigkeit). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GamepadVirtualCursor()` | Erzeugt einen Cursor in der Mitte der Standardfläche `1920x1080`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float getX()` | Liefert die X-Position. | – | logische X-Koordinate | – |
+| `float getY()` | Liefert die Y-Position. | – | logische Y-Koordinate | – |
+| `void setPosition(float newX, float newY)` | Setzt die Position (wird an die Fläche geklemmt). | `newX`: X-Koordinate<br>`newY`: Y-Koordinate | – | – |
+| `void setArea(Rect2f newArea)` | Setzt die begehbare Fläche (typisch der logische Canvas). | `newArea`: Fläche | – | – |
+| `void setSpeed(float pixelsPerSecond)` | Setzt die Geschwindigkeit bei voller Auslenkung. | `pixelsPerSecond`: Pixel pro Sekunde (`> 0`) | – | – |
+| `void setDeadZone(float zone)` | Setzt die Totzone. | `zone`: Totzone in `[0, 1)` | – | – |
+| `void setCurve(float exponent)` | Setzt den Exponenten der Auslenkungskurve (`1` linear, größer: feinere Kontrolle nahe der Mitte). | `exponent`: Exponent (`>= 1`) | – | – |
+| `void setMagnetism(float radius, float minSpeedFactor)` | Konfiguriert die Gravitationsdämpfung. | `radius`: Radius der Dämpfungszone um ein Ziel (`>= 0`)<br>`minSpeedFactor`: Geschwindigkeitsfaktor im Ziel (`(0, 1]`) | – | – |
+| `float getMinSpeedFactor()` | Liefert den Geschwindigkeitsfaktor im Ziel. | – | Faktor in `(0, 1]` | – |
+| `float getMagnetRadius()` | Liefert den Radius der Dämpfungszone. | – | Radius in logischen Pixeln | – |
+| `void setMagnetismEnabled(boolean enabled)` | Schaltet die Dämpfung ein oder aus. | `enabled`: `true` für magnetisches Verhalten | – | – |
+| `boolean isMagnetismEnabled()` | Liefert, ob die Dämpfung aktiv ist. | – | `true`, wenn aktiv | – |
+| `void setTargets(List<Rect2f> newTargets)` | Setzt feste Interaktionsziele. | `newTargets`: Ziel-Rechtecke in logischen Koordinaten | – | – |
+| `void setTargetSource(Supplier<List<Rect2f>> source)` | Setzt eine Quelle, die vor jedem `update(double, float, float)` die Ziele liefert. | `source`: Lieferant der Ziel-Rechtecke | – | – |
+| `static List<Rect2f> collectTargets(UiNode root)` | Sammelt die Bounds aller sichtbaren, aktiven, fokussierbaren Knoten unterhalb von `root` als Ziele. | `root`: Wurzelknoten eines Screens | Ziel-Rechtecke | – |
+| `float distanceToNearestTarget()` | Liefert den Abstand des Zeigers zum nächsten Ziel (`0` innerhalb). | – | Abstand in logischen Pixeln oder `Float#POSITIVE_INFINITY` ohne Ziele | – |
+| `Rect2f targetUnderCursor()` | Liefert das Ziel unter dem Zeiger. | – | Ziel-Rechteck oder `null` | – |
+| `float currentSpeedFactor()` | Liefert den aktuellen Dämpfungsfaktor an der Zeigerposition. | – | Faktor in `[minSpeedFactor, 1]` | – |
+| `void update(double dt, float stickX, float stickY)` | Bewegt den Zeiger um einen Zeitschritt. | `dt`: Zeitschritt in Sekunden<br>`stickX`: Stick-X in `[-1, 1]`<br>`stickY`: Stick-Y in `[-1, 1]`, GLFW-Konvention (positiv nach unten) | – | – |
+| `boolean poll(double dt, InputManager input, UiNode root)` | Liest linken Stick und `A` des aktiven Gamepads, bewegt den Zeiger und klickt bei `A`. | `dt`: Zeitschritt in Sekunden<br>`input`: Eingabezustand<br>`root`: Wurzelknoten, an den der Klick gesendet wird (darf `null` sein) | `true`, wenn ein Klick ausgelöst und von einem Knoten verarbeitet wurde | – |
+| `boolean click(UiNode root)` | Sendet einen linken Mausklick an der Zeigerposition an `root`. | `root`: Wurzelknoten | `true`, wenn der Klick verarbeitet wurde | – |
+| `void setVisible(boolean show)` | Schaltet die Darstellung des Zeigers. | `show`: `true` für sichtbar | – | – |
+| `void render(RenderPipeline2D pipeline)` | Zeichnet den Zeiger als Ring mit Mittelpunkt; im Ziel in Akzentfarbe. | `pipeline`: aktive 2D-Pipeline (darf `null` sein) | – | – |
+
+## `GameRuntimeCoordinator`
+
+```text
+final class GameRuntimeCoordinator implements GameHost
+```
+
+Full gameplay runtime coordinator hosted by `EngineApplication`. Wires `ProjectScanner`, `ScriptSession`, `AudioEngine`, `LipSyncAnalyzer`, `TextToSpeechService`, `AnimationEngine`, `TransitionManager`, `FontManager`, `TextureManager`, `ScreenManager`, all three dialogue screens (ADV/NVL/Bubble), all built-in Dark-Slate screens, accessibility shortcuts, and (in Studio mode only) dynamic developer overlays.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GameRuntimeCoordinator()` | Creates a new `GameRuntimeCoordinator` instance. | – | – |
+| `GameRuntimeCoordinator(boolean autoStartMainMenu)` | Creates a new `GameRuntimeCoordinator` instance. | `autoStartMainMenu`: the autoStartMainMenu argument | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void init(EngineApplication app, boolean glEnabled)` | – | `app`<br>`glEnabled` | – | – |
+| `void dispatchScreenAction(String action)` | Dispatches a declarative screen action expression (`Start()`, `ShowMenu(...)`, `Jump(...)`, `QuickSave()`, `QuickLoad()`, `Return()`, `Quit()`). | `action`: action expression string (nullable) | – | – |
+| `String resolvePrimaryMainMenuScreenName()` | Resolves which main menu screen leads (`MainMenuScreen.SCREEN_NAME` or a custom `.vjava` screen such as `template_main_menu`) according to `de.swfdtf.core.ProjectDescriptor#isUseCustomMainMenuScreen()` (`#0341`). | – | leading main menu screen identifier | – |
+| `void showPrimaryMainMenu()` | Displays the leading main menu screen while ensuring any alternative built-in or custom main menu screen stays hidden so both never overlap (`#0341`). | – | – | – |
+| `void setUseCustomMainMenuScreen(boolean useCustom)` | Toggles live between the built-in Dark Slate main menu and custom `.vjava` `template_main_menu` without double overlap (`#0341`). | `useCustom`: `true` to let custom `.vjava` main menu lead | – | – |
+| `void setPlatformOverlayOpen(boolean open)` | – | `open` | – | – |
+| `void update(double dt, InputManager input)` | – | `dt`<br>`input` | – | – |
+| `void setFrameSize(int width, int height)` | Meldet die Framebuffer-Größe, nach der sich Geräteprofil und Mindestschrift richten (`#1958`). | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln | – | – |
+| `void onOrientationChanged(ScreenOrientation orientation, int width, int height)` | – | `orientation`<br>`width`<br>`height` | – | – |
+| `void setSimulationPaused(boolean paused)` | Hält die Spielsimulation an; die Oberfläche bleibt bedienbar (`#1354`). | `paused`: `true` zum Anhalten | – | – |
+| `boolean isSimulationPaused()` | Liefert, ob die Simulation angehalten ist. | – | `true` bei Pause | – |
+| `void setStudioMinimized(boolean minimized)` | – | `minimized` | – | – |
+| `void renderUi(double elapsedSeconds)` | – | `elapsedSeconds` | – | – |
+| `void onReload()` | – | – | – | – |
+| `void dispose()` | – | – | – | – |
+| `boolean stageWalking()` | Ob gerade mit Figur und Kamera in der 3D-Welt gespielt wird (Bildschirmknoepfe fuer Finger zeigen). | – | `true` beim Laufen ohne Menue | – |
+| `boolean stageTakesTouch(float x, float y)` | Ob ein neu aufgesetzter Finger an dieser Stelle die Buehne steuert statt die Oberflaeche zu bedienen. Die Plattform entscheidet das beim Aufsetzen und behaelt es bis zum Abheben. | `x`: logische Koordinate, in schwarzen Balken auch ausserhalb<br>`y`: logische Koordinate | `true`: weiter mit `stageTouch`, sonst als Maus melden | – |
+| `void stageTouch(long id, Stage3DInput.Phase phase, float x, float y)` | Ein Finger auf der Buehne, mehrere gleichzeitig (links Stick, rechts Wischen). Wirkt im naechsten Bild. | `id`: Finger, ab 1<br>`phase`: Art<br>`x`: logische Koordinate<br>`y`: logische Koordinate | – | – |
+| `void releaseStageTouches()` | Bricht alle Finger auf der Buehne ab, ohne dass das als Antippen zaehlt. | – | – | – |
+| `void stageInteract()` | Interagieren ueber einen Bildschirmknopf, wirkt wie `E`. | – | – | – |
+| `void setStageQuality(Stage3DQuality quality)` | Regelt Aufloesung und Schatten der Buehne nach der Bildzeit; ohne Buehnenanzeige ohne Wirkung. | `quality`: Regler oder `null` | – | – |
+| `ScriptSession getSession()` | Returns the session value. | – | the resulting value | – |
+| `UiAudioThemeSheet getUiAudioTheme()` | Liefert das UI-Audio-Theme; Überschreiben wirkt sofort (`#1946`). | – | Audio-Theme | – |
+| `UiThemeTokenSheet getThemeSheet()` | Liefert das Theme-Token-Sheet der `.vjava`-Screens (`#1842`). | – | Token-Sheet | – |
+| `ScreenManager getScreenManager()` | Returns the screenManager value. | – | the resulting value | – |
+| `AudioEngine getAudioEngine()` | Returns the audioEngine value. | – | the resulting value | – |
+| `FontManager getFontManager()` | Returns the fontManager value. | – | the resulting value | – |
+| `TextureManager getTextureManager()` | Returns the textureManager value. | – | the resulting value | – |
+| `AnimationEngine getAnimationEngine()` | Returns the animationEngine value. | – | the resulting value | – |
+| `TransitionManager getTransitionManager()` | Returns the transitionManager value. | – | the resulting value | – |
+| `LipSyncAnalyzer getLipSyncAnalyzer()` | Returns the lipSyncAnalyzer value. | – | the resulting value | – |
+| `TextToSpeechService getTtsService()` | Returns the ttsService value. | – | the resulting value | – |
+| `MainMenuScreen getMainMenuScreen()` | Returns the mainMenuScreen value. | – | the resulting value | – |
+| `AdvDialogueScreen getAdvScreen()` | Returns the advScreen value. | – | the resulting value | – |
+| `NvlDialogueScreen getNvlScreen()` | Returns the nvlScreen value. | – | the resulting value | – |
+| `BubbleDialogueScreen getBubbleScreen()` | Returns the bubbleScreen value. | – | the resulting value | – |
+| `ChoiceMenuScreen getChoiceMenuScreen()` | Returns the choiceMenuScreen value. | – | the resulting value | – |
+| `PreferencesScreen getPreferencesScreen()` | Returns the preferencesScreen value. | – | the resulting value | – |
+| `NotificationToastOverlay getToastOverlay()` | Returns the toastOverlay value. | – | the resulting value | – |
+| `AutoSaveScheduler getAutoSaveScheduler()` | Returns the wired auto-save scheduler instance. | – | active `AutoSaveScheduler`, or `null` before `init` | – |
+
+## `GazeDwellInputAdapter`
+
+```text
+final class GazeDwellInputAdapter
+```
+
+Blick- und Verweil-Klick (`#1954`): nimmt Koordinaten eines Eye-Trackers oder einer Kopf-Maus, glättet das Zittern, hält die Fixation in einem `{@value #JITTER_RADIUS}` px-Radius fest und klickt nach der Verweilzeit über den `ScreenManager`. Ein Ring am Blickpunkt zeigt den Fortschritt. Nach einem Klick muss der Blick den Radius verlassen, ehe erneut ausgelöst wird.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `JITTER_RADIUS` | `float` | `24.0` | Zitter-Radius in logischen Pixeln. |
+| `MIN_DWELL_SECONDS` | `double` | `0.3` | Kürzeste Verweilzeit. |
+| `MAX_DWELL_SECONDS` | `double` | `2.0` | Längste Verweilzeit. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GazeDwellInputAdapter(ScreenManager screens, double dwellSeconds)` | Erzeugt den Adapter. | `screens`: Ziel der Klicks<br>`dwellSeconds`: Verweilzeit von 0,3 bis 2,0 s | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDwellSeconds(double seconds)` | Ändert die Verweilzeit. | `seconds`: Sekunden | – | – |
+| `double progress()` | Fortschritt der laufenden Fixation. | – | 0 bis 1 | – |
+| `Screen indicator()` | Fortschrittsanzeige; vom Aufrufer beim `ScreenManager` zu zeigen. | – | Overlay | – |
+| `boolean sample(float gazeX, float gazeY, double dt)` | Verarbeitet eine Messung. | `gazeX`: Canvas-X<br>`gazeY`: Canvas-Y<br>`dt`: Sekunden seit der letzten Messung | `true`, wenn jetzt geklickt wurde | – |
+| `void lost()` | Der Tracker hat den Blick verloren. | – | – | – |
+
+## `GlfwImeBridge`
+
+```text
+final class GlfwImeBridge implements RichCodeTextArea.ImeBridge, AutoCloseable
+```
+
+Bindet `RichCodeTextArea` an die GLFW-IME-Schnittstelle (`#1844`): Preedit-Callbacks füllen den Preedit-Text des Feldes, und das Cursor-Rechteck des Feldes wird mit `glfwSetPreeditCursorRectangle` an das Betriebssystem gemeldet, damit es das Kandidatenfenster dort platziert. Die Umrechnung von logischen Koordinaten (Canvas, z. B. `1920x1080`) in GLFW-Fensterkoordinaten berücksichtigt Letterbox-Viewport und Retina-Skalierung (`toWindowRect`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlfwImeBridge(long window, Supplier<Rect2f> letterbox, float logicalWidth, float logicalHeight)` | Erzeugt die Anbindung. | `window`: GLFW-Fenster<br>`letterbox`: Lieferant des Letterbox-Viewports in Framebuffer-Pixeln (z. B. `RenderPipeline2D#getLastLetterboxViewport`)<br>`logicalWidth`: Breite des logischen Canvas<br>`logicalHeight`: Höhe des logischen Canvas | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int[] toWindowRect(Rect2f logical, Rect2f letterbox, float logicalW, float logicalH, int[] framebuffer, int[] windowSize)` | Rechnet ein logisches Rechteck in GLFW-Fensterkoordinaten (Bildschirmkoordinaten der Inhaltsfläche) um. | `logical`: Rechteck im logischen Canvas<br>`letterbox`: Viewport des Canvas im Framebuffer (Pixel)<br>`logicalW`: Breite des Canvas<br>`logicalH`: Höhe des Canvas<br>`framebuffer`: Framebuffer-Größe `{Breite, Höhe}` in Pixeln<br>`windowSize`: Fenstergröße `{Breite, Höhe}` in Bildschirmkoordinaten | `{x, y, Breite, Höhe}`; Breite und Höhe mindestens `1`; die Unterkante entspricht der umgerechneten Unterkante des Eingaberechtecks | – |
+| `void install(RichCodeTextArea area)` | Schaltet die IME für das Fenster ein, registriert den Preedit-Callback und meldet das aktuelle Rechteck. | `area`: Eingabefeld, das Preedit-Text und Cursor-Rechteck liefert | – | – |
+| `void setPreeditCursorRectangle(Rect2f logicalRect)` | – | `logicalRect` | – | – |
+| `int[] lastReportedRect()` | Liefert das zuletzt an GLFW gemeldete Rechteck. | – | `{x, y, Breite, Höhe}` oder leeres Array vor der ersten Meldung | – |
+| `void close()` | – | – | – | – |
+
+## `GlfwNativeWindowBackend`
+
+```text
+final class GlfwNativeWindowBackend implements NativeWindowBackend
+```
+
+Native Implementierung von `NativeWindowBackend` über GLFW und OpenGL 3.3 Core (`#1223`). Jedes Fenster erhält einen eigenen Kontext, der per `glfwCreateWindow(..., share)` in die Share-Group des Studio-Hauptfensters aufgenommen wird; Texturen, Puffer und das Shader-Programm werden geteilt, VAOs je Kontext angelegt. GL-Funktionszeiger werden je Kontext über `GLCapabilities` verwaltet. GLFW muss initialisiert sein und alle Aufrufe müssen auf dem Hauptthread erfolgen (macOS: `-XstartOnFirstThread`). Headless nicht testbar; die Logik wird über `SimulatedGlWindowBackend` geprüft.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlfwNativeWindowBackend()` | Erzeugt das Backend (GLFW muss bereits initialisiert sein). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<NativeWindowBackend.MonitorDescriptor> monitors()` | – | – | – | – |
+| `long createWindow(String title, int x, int y, int width, int height, long shareWith)` | – | `title`<br>`x`<br>`y`<br>`width`<br>`height`<br>`shareWith` | – | – |
+| `boolean closeRequested(long window)` | – | `window` | – | – |
+| `NativeWindowBackend.Input input(long window)` | – | `window` | – | – |
+| `void destroyWindow(long window)` | – | `window` | – | – |
+| `void setWindowPosition(long window, int x, int y)` | – | `window`<br>`x`<br>`y` | – | – |
+| `void setWindowSize(long window, int width, int height)` | – | `window`<br>`width`<br>`height` | – | – |
+| `void setMonitorListener(Runnable listener)` | – | `listener` | – | – |
+| `int[] framebufferSize(long window)` | – | `window` | – | – |
+| `void makeContextCurrent(long window)` | – | `window` | – | – |
+| `void swapBuffers(long window)` | – | `window` | – | – |
+| `int createTexture(int width, int height)` | – | `width`<br>`height` | – | – |
+| `int createBuffer(float[] data)` | – | `data` | – | – |
+| `int createVertexArray(int buffer)` | – | `buffer` | – | – |
+| `void viewport(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – | – |
+| `void drawTextured(int vertexArray, int texture, int vertexCount)` | – | `vertexArray`<br>`texture`<br>`vertexCount` | – | – |
+| `int getError()` | – | – | – | – |
 
 ## `GlfwWindowSnapper`
 
@@ -1104,6 +1307,38 @@ Fehlerbericht im Spiel (`#1986`): Bildschirmfoto mit Schwärzungs-Pinsel, Kommen
 | `Path saveReport()` | Schreibt den Bericht. | – | ZIP-Datei | `UncheckedIOException`: wenn er nicht geschrieben werden kann |
 | `void onHide()` | – | – | – | – |
 
+## `InlineStickerPickerPopup`
+
+```text
+final class InlineStickerPickerPopup extends Screen
+```
+
+Sticker-Auswahl für Chat- und Handy-Screens (`#1999`): Kategorien und zuletzt Benutzte; Pfeiltasten wählen im Raster, Enter fügt ein, Tab wechselt die Kategorie. Eingefügt wird der animierte Text-Tag des Stickers. Im Skript öffnet ihn die Screen-Aktion `StickerPicker("variable")`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"sticker_picker"` | Name in der Screen-Registry. |
+| `RECENT` | `String` | `"Zuletzt"` | Kategorie der zuletzt Benutzten. |
+| `COLUMNS` | `int` | `4` | Spalten im Raster. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InlineStickerPickerPopup(ScreenManager screens, PersistentAccess store)` | Erzeugt die Auswahl mit den eingebauten Stickern. | `screens`: Screen-Stack<br>`store`: Profilspeicher für „Zuletzt“ | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void open(Consumer<String> onPick)` | Öffnet die Auswahl. | `onPick`: Empfänger des Sticker-Tags | – | – |
+| `List<String> recent()` | Zuletzt benutzte Sticker, neuester zuerst. | – | Tags | – |
+| `String category()` | Gezeigte Kategorie. | – | Name | – |
+| `List<String> stickers()` | Sticker der gezeigten Kategorie. | – | Tags | – |
+| `int selectedIndex()` | Gewählte Rasterposition. | – | Index | – |
+
 ## `InputModality`
 
 ```text
@@ -1152,6 +1387,26 @@ Modal text input overlay screen (`Z = 300`) rendering `ScriptRuntime.InputPrompt
 | `TextWidget getPromptLabel()` | Returns the promptLabel value. | – | the resulting value | – |
 | `TextInput getTextInput()` | Returns the textInput value. | – | the resulting value | – |
 | `TextButton getConfirmButton()` | Returns the confirmButton value. | – | the resulting value | – |
+
+## `InputTimingAccessibilityPanel`
+
+```text
+final class InputTimingAccessibilityPanel extends Screen
+```
+
+Regler für Doppelklick-Fenster, Tastenwiederholung und Long-Press (`#1996`). Jede Änderung gilt sofort.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"input_timing"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InputTimingAccessibilityPanel(PreferencesState preferences, ScreenManager screens)` | Erzeugt das Panel. | `preferences`: Einstellungen<br>`screens`: Screen-Stack | – |
 
 ## `InterruptibleGestureTracker`
 
@@ -1430,6 +1685,93 @@ Maße eines Widgets.
 | `Rect2f bounds()` | – | – | – | – |
 | `float[] margin()` | – | – | – | – |
 | `float[] padding()` | – | – | – | – |
+
+## `LoadingLoreCarouselWidget`
+
+```text
+final class LoadingLoreCarouselWidget extends UiNode
+```
+
+Welt-Tipps zum Durchblättern während des Ladens (`#1992`). Geladen wird auf einem eigenen Thread; Blättern und Fortschrittsbalken laufen im Spiel-Thread weiter. Es gibt keinen automatischen Textwechsel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LoadingLoreCarouselWidget(List<LoadingLoreCarouselWidget.Tip> tips)` | Erzeugt das Karussell. | `tips`: Tipps, mindestens einer | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void start(List<Runnable> jobs)` | Startet das Laden. | `jobs`: Arbeitsschritte, laufen nacheinander auf dem Lade-Thread | – | – |
+| `void page(int delta)` | Blättert um Seiten. | `delta`: `-1` zurück, `1` weiter | – | – |
+| `int currentPage()` | Aktuelle Seite. | – | Index | – |
+| `boolean paged()` | Ob der Spieler geblättert hat. | – | `true` nach dem ersten Blättern | – |
+| `float progress()` | Fortschritt. | – | `[0, 1]` | – |
+| `boolean finished()` | Ob alles geladen ist. | – | `true` am Ende | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void layout(Rect2f resolved)` | – | `resolved` | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+
+## `LoadingLoreCarouselWidget.Tip`
+
+```text
+static final record LoadingLoreCarouselWidget.Tip
+```
+
+Ein Welt-Tipp.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `image` | `String` | Bildpfad im Projekt oder leer |
+| `text` | `String` | Text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Tip(String image, String text)` | – | `image`<br>`text` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String image()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+
+## `LoadingLoreScreen`
+
+```text
+final class LoadingLoreScreen extends Screen
+```
+
+Ladebildschirm mit `LoadingLoreCarouselWidget` (`#1992`). Fertig geladen geht es von selbst weiter; wer gerade blättert, bestätigt mit „Weiter“.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"loading_lore"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LoadingLoreScreen(List<LoadingLoreCarouselWidget.Tip> tips, ScreenManager screens)` | Erzeugt den Screen. | `tips`: Tipps<br>`screens`: Screen-Stack | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void load(List<Runnable> jobs, Runnable done)` | Zeigt den Screen und lädt. | `jobs`: Arbeitsschritte für den Lade-Thread<br>`done`: läuft im Spiel-Thread nach dem Laden | – | – |
+| `LoadingLoreCarouselWidget carousel()` | Das Karussell. | – | Widget | – |
+| `void update(double dt)` | – | `dt` | – | – |
 
 ## `LocaleOpticalScaleTable`
 
@@ -1949,6 +2291,60 @@ Quest-Marker.
 | `float x()` | – | – | – | – |
 | `float y()` | – | – | – | – |
 | `String colorHex()` | – | – | – | – |
+
+## `ModalElevationShadowPass`
+
+```text
+final class ModalElevationShadowPass
+```
+
+Weiche Schlagschatten nach Höhenstufe 1 bis 5 (`#1994`): Breite, Versatz und Deckkraft wachsen mit der Stufe, der Verlauf wird zugleich flacher. Gezeichnet als gestapelte, größer werdende Rechtecke.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_ELEVATION` | `int` | `5` | Höchste Stufe. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModalElevationShadowPass.Shadow shadow(int elevation)` | Schatten einer Stufe. | `elevation`: Stufe `1..5` | Form | – |
+| `static void draw(RenderPipeline2D pipeline, Rect2f bounds, float radius, int elevation, float alpha)` | Zeichnet den Schatten unter eine Fläche. | `pipeline`: 2D-Pipeline<br>`bounds`: Fläche<br>`radius`: Eckenradius der Fläche<br>`elevation`: Stufe<br>`alpha`: Deckkraft des Knotens | – | – |
+
+## `ModalElevationShadowPass.Shadow`
+
+```text
+static final record ModalElevationShadowPass.Shadow
+```
+
+Form eines Schattens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `blur` | `float` | Breite des Verlaufs in Pixeln |
+| `offsetY` | `float` | Versatz nach unten |
+| `opacity` | `float` | Deckkraft im Kern |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Shadow(float blur, float offsetY, float opacity)` | – | `blur`<br>`offsetY`<br>`opacity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float blur()` | – | – | – | – |
+| `float offsetY()` | – | – | – | – |
+| `float opacity()` | – | – | – | – |
 
 ## `ModBrowserScreen`
 
@@ -2570,537 +2966,3 @@ macOS NSAccessibility (VoiceOver).
 | :--- | :--- | :--- | :--- | :--- |
 | `String politenessAttribute()` | – | – | – | – |
 | `String politenessValue(PlatformAccessibilityBridge.Politeness politeness)` | – | `politeness` | – | – |
-
-## `NativeAccessibilityBackends.MappedBackend`
-
-```text
-abstract static class NativeAccessibilityBackends.MappedBackend implements AccessibilityBackend
-```
-
-Gemeinsame Basis: Rollen-/Attribut-Abbildung und gespiegelter Plattform-Baum.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String platform()` | – | – | – | – |
-| `String platformRole(AccessibilityRole role)` | Liefert den Rollennamen der Plattform. | `role`: neutrale Rolle | Plattformrolle | – |
-| `String attribute(int nodeId, String attribute)` | Liefert ein Attribut des gespiegelten Plattform-Baums. | `nodeId`: Knoten<br>`attribute`: Attributname im Plattform-Vokabular | Wert oder `null` | – |
-| `int nodeCount()` | Liefert die Anzahl der Knoten im gespiegelten Plattform-Baum. | – | Knotenanzahl | – |
-| `String roleAttribute()` | Liefert den Attributnamen der Rolle. | – | z. B. `"AXRole"` | – |
-| `String valueAttribute()` | Liefert den Attributnamen des Werts. | – | z. B. `"AXValue"` | – |
-| `String nameAttribute()` | Liefert den Attributnamen des Namens. | – | z. B. `"AXTitle"` | – |
-| `String focusEvent()` | Liefert den Ereignisnamen für Fokuswechsel. | – | Ereignis | – |
-| `String valueChangedEvent()` | Liefert den Ereignisnamen für Wertänderungen. | – | Ereignis | – |
-| `String liveRegionEvent()` | Liefert den Ereignisnamen für Live-Region-Änderungen. | – | Ereignis | – |
-| `String announcementEvent()` | Liefert den Ereignisnamen für explizite Ansagen. | – | Ereignis | – |
-| `abstract String politenessValue(PlatformAccessibilityBridge.Politeness politeness)` | Liefert den Plattformwert der Live-Region-Priorität. | `politeness`: Höflichkeit | Plattformwert | – |
-| `abstract String politenessAttribute()` | Liefert den Attributnamen der Live-Region-Priorität. | – | Attributname | – |
-| `void nodeCreated(AccessibilityNode node)` | – | `node` | – | – |
-| `void nodeUpdated(AccessibilityNode before, AccessibilityNode after)` | – | `before`<br>`after` | – | – |
-| `void nodeRemoved(int id)` | – | `id` | – | – |
-| `void focusChanged(AccessibilityNode node)` | – | `node` | – | – |
-| `void announce(int sourceId, String text, PlatformAccessibilityBridge.Politeness politeness)` | – | `sourceId`<br>`text`<br>`politeness` | – | – |
-
-## `NativeAccessibilityBackends.NativeSink`
-
-```text
-static interface NativeAccessibilityBackends.NativeSink
-```
-
-Austauschpunkt für die native Anbindung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void post(NativeAccessibilityBackends.PlatformEvent event)` | Übergibt ein Ereignis an die native Plattform-API. | `event`: Ereignis | – | – |
-
-## `NativeAccessibilityBackends.PlatformEvent`
-
-```text
-static final record NativeAccessibilityBackends.PlatformEvent
-```
-
-Ein an die Plattform gemeldetes Ereignis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `platform` | `String` | Plattform |
-| `event` | `String` | plattformspezifischer Ereignisname bzw. -ID |
-| `nodeId` | `int` | Knoten-ID (`-1` für Ansagen ohne Quelle) |
-| `attributes` | `Map<String, String>` | Ereignis- bzw. Knotenattribute im Plattform-Vokabular |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PlatformEvent(String platform, String event, int nodeId, Map<String, String> attributes)` | Kopiert die Attribute defensiv. | `platform`<br>`event`<br>`nodeId`<br>`attributes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String platform()` | – | – | – | – |
-| `String event()` | – | – | – | – |
-| `int nodeId()` | – | – | – | – |
-| `Map<String, String> attributes()` | – | – | – | – |
-
-## `NativeAccessibilityBackends.RecordingSink`
-
-```text
-static final class NativeAccessibilityBackends.RecordingSink implements NativeAccessibilityBackends.NativeSink
-```
-
-Headless-Sink, der alle Ereignisse aufzeichnet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RecordingSink()` | Erzeugt einen leeren Recorder. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void post(NativeAccessibilityBackends.PlatformEvent event)` | – | `event` | – | – |
-| `List<NativeAccessibilityBackends.PlatformEvent> events()` | Liefert alle aufgezeichneten Ereignisse. | – | Kopie der Ereignisliste | – |
-| `List<NativeAccessibilityBackends.PlatformEvent> events(String event)` | Liefert die Ereignisse eines Typs. | `event`: Ereignisname | passende Ereignisse | – |
-| `void clear()` | Verwirft alle Ereignisse. | – | – | – |
-
-## `NativeAccessibilityBackends.WindowsUiaBackend`
-
-```text
-static final class NativeAccessibilityBackends.WindowsUiaBackend extends NativeAccessibilityBackends.MappedBackend
-```
-
-Windows UI Automation (NVDA, Narrator). Rollen sind UIA-`ControlType`-IDs.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WindowsUiaBackend(NativeAccessibilityBackends.NativeSink sink)` | Erzeugt das Backend. | `sink`: nativer Sink | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String politenessAttribute()` | – | – | – | – |
-| `String politenessValue(PlatformAccessibilityBridge.Politeness politeness)` | – | `politeness` | – | – |
-
-## `NativeWindowBackend`
-
-```text
-interface NativeWindowBackend
-```
-
-SPI für native Fenster mit gemeinsam genutzter OpenGL-Share-Group (`#1223`). Fenster, die mit `shareWith` erzeugt werden, teilen sich Textur-, Puffer- (VBO/IBO) und damit Font-Atlas-Objekte mit dem Hauptkontext; Container-Objekte wie Vertex-Array-Objekte (VAOs) sind dagegen je Kontext isoliert und müssen pro Fenster neu angelegt werden. Implementierungen: `GlfwNativeWindowBackend` (GLFW/OpenGL 3.3 Core) und `SimulatedGlWindowBackend` (headless Referenz mit GL-Fehlersemantik).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `GL_NO_ERROR` | `int` | `0` | OpenGL-Fehlercode „kein Fehler“. |
-| `GL_INVALID_VALUE` | `int` | `1281` | OpenGL-Fehlercode für ungültige Werte. |
-| `GL_INVALID_OPERATION` | `int` | `1282` | OpenGL-Fehlercode für ungültige Operationen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<NativeWindowBackend.MonitorDescriptor> monitors()` | Liefert die angeschlossenen Monitore. | – | Monitore (primärer zuerst) | – |
-| `long createWindow(String title, int x, int y, int width, int height, long shareWith)` | Erzeugt ein sichtbares Fenster mit eigenem GL-Kontext in der Share-Group von `shareWith`. | `title`: Fenstertitel<br>`x`: linke Kante in Bildschirmkoordinaten<br>`y`: obere Kante in Bildschirmkoordinaten<br>`width`: Breite in Bildschirmkoordinaten<br>`height`: Höhe in Bildschirmkoordinaten<br>`shareWith`: Fenster, dessen Kontext geteilt wird (`0` = keine Share-Group) | Fenster-Handle (`!= 0`) | – |
-| `void destroyWindow(long window)` | Zerstört ein Fenster samt Kontext (kontextlokale Objekte wie VAOs verfallen). | `window`: Handle | – | – |
-| `void setWindowPosition(long window, int x, int y)` | Verschiebt ein Fenster (ggf. auf einen anderen Monitor mit anderem DPI-Faktor). | `window`: Handle<br>`x`: linke Kante<br>`y`: obere Kante | – | – |
-| `int[] framebufferSize(long window)` | Liefert die Framebuffer-Größe in Pixeln (Bildschirmkoordinaten × DPI-Faktor). | `window`: Handle | `{breite, höhe}` | – |
-| `void makeContextCurrent(long window)` | Macht den Kontext eines Fensters aktuell. | `window`: Handle | – | – |
-| `void swapBuffers(long window)` | Präsentiert den Backbuffer. | `window`: Handle | – | – |
-| `int createTexture(int width, int height)` | Erzeugt eine Textur in der Share-Group des aktuellen Kontexts. | `width`: Breite<br>`height`: Höhe | Texturname | – |
-| `int createBuffer(float[] data)` | Erzeugt einen Vertex-Puffer in der Share-Group des aktuellen Kontexts. | `data`: Vertexdaten | Puffername | – |
-| `int createVertexArray(int buffer)` | Erzeugt ein kontextlokales VAO, das `buffer` als Attribut 0 (vec2) bindet. | `buffer`: geteilter Vertex-Puffer | VAO-Name im aktuellen Kontext | – |
-| `void viewport(int x, int y, int width, int height)` | Setzt den Viewport. | `x`: X<br>`y`: Y<br>`width`: Breite<br>`height`: Höhe | – | – |
-| `void drawTextured(int vertexArray, int texture, int vertexCount)` | Zeichnet Dreiecke aus einem VAO mit gebundener Textur. | `vertexArray`: VAO im aktuellen Kontext<br>`texture`: geteilte Textur<br>`vertexCount`: Vertexanzahl | – | – |
-| `int getError()` | Liest und löscht den ältesten GL-Fehler des aktuellen Kontexts. | – | Fehlercode oder `GL_NO_ERROR` | – |
-| `void setMonitorListener(Runnable listener)` | Meldet Änderungen der Monitorkonfiguration (Anschließen, Abstecken) (`#1252`). | `listener`: Rückruf auf dem Hauptthread | – | – |
-| `void setWindowSize(long window, int width, int height)` | Ändert die Fenstergröße. | `window`: Handle<br>`width`: Breite in Bildschirmkoordinaten<br>`height`: Höhe in Bildschirmkoordinaten | – | – |
-| `boolean closeRequested(long window)` | Hat der Nutzer das Schließen dieses Fensters verlangt? | `window`: Handle | `true`, wenn das Fenster geschlossen werden soll | – |
-| `NativeWindowBackend.Input input(long window)` | Liest die Eingaben eines Fensters. | `window`: Handle | Eingaben | – |
-
-## `NativeWindowBackend.Input`
-
-```text
-static final record NativeWindowBackend.Input
-```
-
-Eingaben eines Fensters seit der letzten Abfrage.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Zeiger X in Framebuffer-Pixeln |
-| `y` | `double` | Zeiger Y |
-| `down` | `boolean` | linke Maustaste gedrückt |
-| `scroll` | `double` | Radweg |
-| `keys` | `List<Integer>` | gedrückte Tasten (GLFW-Codes) |
-| `typed` | `String` | getippte Zeichen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Input(double x, double y, boolean down, double scroll, List<Integer> keys, String typed)` | – | `x`<br>`y`<br>`down`<br>`scroll`<br>`keys`<br>`typed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `boolean down()` | – | – | – | – |
-| `double scroll()` | – | – | – | – |
-| `List<Integer> keys()` | – | – | – | – |
-| `String typed()` | – | – | – | – |
-
-## `NativeWindowBackend.MonitorDescriptor`
-
-```text
-static final record NativeWindowBackend.MonitorDescriptor
-```
-
-Beschreibung eines angeschlossenen Monitors im virtuellen Desktop.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `int` | 0-basierter Index |
-| `name` | `String` | Anzeigename |
-| `x` | `int` | linke Kante im virtuellen Desktop (Bildschirmkoordinaten) |
-| `y` | `int` | obere Kante im virtuellen Desktop |
-| `width` | `int` | Arbeitsbereichsbreite in Bildschirmkoordinaten |
-| `height` | `int` | Arbeitsbereichshöhe in Bildschirmkoordinaten |
-| `contentScaleX` | `float` | DPI-Faktor X (z. B. 2,0 auf Retina) |
-| `contentScaleY` | `float` | DPI-Faktor Y |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MonitorDescriptor(int index, String name, int x, int y, int width, int height, float contentScaleX, float contentScaleY)` | – | `index`<br>`name`<br>`x`<br>`y`<br>`width`<br>`height`<br>`contentScaleX`<br>`contentScaleY` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int index()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `float contentScaleX()` | – | – | – | – |
-| `float contentScaleY()` | – | – | – | – |
-
-## `NestedInspectTooltip`
-
-```text
-class NestedInspectTooltip extends Screen
-```
-
-Verschachtelte Codex-Tooltips (`#1893`): Text mit `{a=Begriff}...{/a}`-Verweisen; ein Klick stapelt eine weitere Karte (höchstens vier). Karten bleiben offen, solange der Zeiger in der Kette ist oder `Alt` gehalten wird; `Escape` und das Verlassen der Kette schließen von oben nach unten.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"nested_tooltip"` | Screen-Name. |
-| `MAX_DEPTH` | `int` | `4` | Größte Stapeltiefe. |
-| `WIDTH` | `float` | `360.0` | Kartenbreite. |
-| `HEIGHT` | `float` | `120.0` | Kartenhöhe. |
-| `LEAVE_SECONDS` | `double` | `0.25` | Gnadenfrist je Karte nach dem Verlassen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `NestedInspectTooltip(Map<String, String> glossary)` | Erzeugt das Overlay. | `glossary`: Begriff zu Markup-Text | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void attach(InputManager input)` | Liest `Alt` aus der Eingabe. | `input`: Eingabe | – | – |
-| `void setAltSupplier(BooleanSupplier supplier)` | Quelle des Halte-Zustands. | `supplier`: `true`, solange `Alt` gedrückt ist | – | – |
-| `void open(String term, Rect2f source)` | Öffnet die erste Karte zu einem Begriff. | `term`: Begriff<br>`source`: Rechteck des Auslösers | – | – |
-| `void closeTop()` | Schließt die oberste Karte. | – | – | – |
-| `List<String> terms()` | Offene Begriffe von unten nach oben. | – | Begriffe | – |
-| `TextWidget textOf(int level)` | Textknoten einer Karte. | `level`: Ebene ab 0 | Text | – |
-| `Rect2f cardBounds(int level)` | Lage einer Karte. | `level`: Ebene ab 0 | Rechteck | – |
-| `void layout(float logicalWidth, float logicalHeight)` | – | `logicalWidth`<br>`logicalHeight` | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `NewsFeedPanel`
-
-```text
-final class NewsFeedPanel
-```
-
-Anzeige der Ankündigungen aus dem signierten Feed (`#5851`). Je Eintrag ein Textelement mit der ID `ITEM_ID`; ohne Einträge (etwa bei ungültiger Signatur) bleibt die Liste leer.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ITEM_ID` | `String` | `"news-item"` | ID der Textelemente für Ankündigungen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VBox panel(List<NewsItem> items)` | Baut die Liste der Ankündigungen. | `items`: bereinigte Einträge aus dem Feed | Container mit einem Textelement je Eintrag | – |
-
-## `NineSliceEdgeEditorWidget`
-
-```text
-final class NineSliceEdgeEditorWidget extends UiNode
-```
-
-NineSlice-Rand-Editor mit ziehbaren Schnittlinien und Vorschau in zwei Zielgrößen (`#1899`). Gezogene Ränder werden als `config`-Eintrag `nineslice.<slot> = "left top right bottom"` geschrieben; die Vorschau unterschreitet nie die Summe der Ränder, Ecken behalten so ihre Texturgröße.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `NineSliceEdgeEditorWidget(String slot, int textureId, int textureWidth, int textureHeight, Consumer<String> writer)` | Erzeugt den Editor. | `slot`: Skin-Name (`[A-Za-z0-9_]+`)<br>`textureId`: GL-Textur<br>`textureWidth`: Breite in Pixeln<br>`textureHeight`: Höhe in Pixeln<br>`writer`: erhält nach jedem Ziehen den `.vjava`-Text | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int inset(NineSliceEdgeEditorWidget.Edge edge)` | Rand in Texturpixeln. | `edge`: Linie | Rand | – |
-| `void setInset(NineSliceEdgeEditorWidget.Edge edge, int value)` | Setzt einen Rand, geklemmt auf die Texturgröße abzüglich des Gegenrands. | `edge`: Linie<br>`value`: Pixel | – | – |
-| `void setPreviewSizes(Vec2f first, Vec2f second)` | Setzt die beiden Vorschaugrößen. | `first`: erste Größe<br>`second`: zweite Größe | – | – |
-| `String toScript()` | Skin-Werte als `.vjava`-Text. | – | `config`-Block | – |
-| `static Optional<NineSliceDrawable> fromConfig(Map<String, String> config, String slot, int textureId, int textureWidth, int textureHeight)` | Liest Skin-Werte aus der Projekt-Konfiguration. | `config`: Konfiguration<br>`slot`: Skin-Name<br>`textureId`: GL-Textur<br>`textureWidth`: Breite<br>`textureHeight`: Höhe | Drawable oder leer ohne Eintrag | – |
-| `List<NineSliceDrawable.SliceQuad> preview(int index)` | Neun Teilflächen einer Vorschau. | `index`: `0` oder `1` | Teilflächen | – |
-| `Rect2f previewBounds(int index)` | Rechteck einer Vorschau. | `index`: `0` oder `1` | Rechteck | – |
-| `float linePosition(NineSliceEdgeEditorWidget.Edge edge)` | Bildschirmposition einer Linie (`x` für links/rechts, `y` für oben/unten). | `edge`: Linie | Koordinate | – |
-
-## `NineSliceEdgeEditorWidget.Edge`
-
-```text
-static final enum NineSliceEdgeEditorWidget.Edge
-```
-
-Schnittlinie.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT` | Links. |
-| `TOP` | Oben. |
-| `RIGHT` | Rechts. |
-| `BOTTOM` | Unten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NineSliceEdgeEditorWidget.Edge[] values()` | – | – | – | – |
-| `static NineSliceEdgeEditorWidget.Edge valueOf(String name)` | – | `name` | – | – |
-
-## `NotificationToastOverlay`
-
-```text
-class NotificationToastOverlay extends Screen
-```
-
-Non-modal notification toast overlay (`Z = 500`) polling `AchievementManager#pollToast()` for animated achievement banners and displaying a live Skip / Auto status pill.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"notification_toast"` | Canonical screen registry name. |
-| `DEFAULT_TOAST_DURATION` | `double` | `4.0` | Total display duration for a single toast banner in seconds. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `NotificationToastOverlay(ScriptSession session, ScreenManager screenManager)` | Creates a `NotificationToastOverlay` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void setLiveRegions(AriaLiveRegionManager manager)` | Sagt Toasts als `polite` über die Warteschlange an (`#1904`). | `manager`: Warteschlange oder `null` | – | – |
-| `void pushToast(String title, String subtitle)` | Pushes a custom toast notification banner onto the display queue. | `title`: banner headline<br>`subtitle`: banner detail text | – | – |
-| `void setSkipPillActive(boolean active)` | Sets the skipPillActive value. | `active`: the active argument | – | – |
-| `void setAutoPillActive(boolean active)` | Sets the autoPillActive value. | `active`: the active argument | – | – |
-| `boolean isToastVisible()` | Returns whether toastVisible is active. | – | the resulting value | – |
-| `NotificationToastOverlay.ToastPayload getActiveToast()` | Returns the activeToast value. | – | the resulting value | – |
-| `int getPendingToastCount()` | Returns the pendingToastCount value. | – | the resulting value | – |
-| `Frame getToastCard()` | Returns the toastCard value. | – | the resulting value | – |
-| `Frame getStatusPill()` | Returns the statusPill value. | – | the resulting value | – |
-| `TextWidget getStatusPillText()` | Returns the statusPillText value. | – | the resulting value | – |
-| `void pushStackedToast(String title, String subtitle, float progressRatio, String iconBadge)` | Pushes a toast onto the non-overlapping vertical toast stack (`#0373`). | `title`: toast headline<br>`subtitle`: toast subtitle<br>`progressRatio`: progress indicator ratio `[0..1]`<br>`iconBadge`: optional icon tag | – | – |
-| `List<NotificationToastOverlay.StackedToast> getVisibleStackedToasts()` | Returns immutable snapshot of active non-overlapping stacked toasts (`#0373`). | – | currently visible stacked toasts | – |
-
-## `NotificationToastOverlay.StackedToast`
-
-```text
-static final record NotificationToastOverlay.StackedToast
-```
-
-Stacked multi-toast entry with icon badge, progress bar ratio, and computed vertical Y slot (`#0373`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `title` | `String` | headline text |
-| `subtitle` | `String` | body description |
-| `progressRatio` | `float` | normalized progress in `[0, 1]` |
-| `iconBadge` | `String` | optional icon tag |
-| `slotY` | `float` | non-overlapping logical Y position |
-| `ageSeconds` | `double` | elapsed display seconds |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StackedToast(String title, String subtitle, float progressRatio, String iconBadge, float slotY, double ageSeconds)` | – | `title`<br>`subtitle`<br>`progressRatio`<br>`iconBadge`<br>`slotY`<br>`ageSeconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String title()` | – | – | – | – |
-| `String subtitle()` | – | – | – | – |
-| `float progressRatio()` | – | – | – | – |
-| `String iconBadge()` | – | – | – | – |
-| `float slotY()` | – | – | – | – |
-| `double ageSeconds()` | – | – | – | – |
-
-## `NotificationToastOverlay.ToastPayload`
-
-```text
-static final record NotificationToastOverlay.ToastPayload
-```
-
-Queued toast notification payload.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `title` | `String` | headline text |
-| `subtitle` | `String` | body description |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ToastPayload(String title, String subtitle)` | – | `title`<br>`subtitle` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String title()` | – | – | – | – |
-| `String subtitle()` | – | – | – | – |
-
-## `NvlDialogueScreen`
-
-```text
-class NvlDialogueScreen extends Screen
-```
-
-Full-screen NVL (Novel) cumulative dialogue presentation screen (`Z = 200`). Covers the stage with a translucent dark overlay (`ThemePalette#PANEL_GLASS`) and accumulates multi-paragraph speaker and narration entries from `ScriptRuntime#getNvlLines()` inside a scrollable `Viewport` until an `nvl clear` statement empties the buffer.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"nvl_dialogue"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `NvlDialogueScreen(ScriptSession session)` | Creates an `NvlDialogueScreen` bound to `session`. | `session`: active script session | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void handlePrimaryAdvance()` | Finishes the newest paragraph's typewriter reveal, or advances the script if complete. | – | – | – |
-| `void syncFromRuntime(boolean force)` | Synchronizes accumulated paragraphs with `ScriptRuntime#getNvlLines()`. | `force`: `true` to rebuild paragraph widgets unconditionally | – | – |
-| `List<String> getEntries()` | Returns immutable snapshot of currently displayed NVL paragraph strings. | – | immutable snapshot of currently displayed NVL paragraph strings | – |
-| `int getEntryCount()` | Returns number of accumulated NVL paragraphs currently shown. | – | number of accumulated NVL paragraphs currently shown | – |
-| `boolean isLatestTypewriterFinished()` | Returns `true` if the latest NVL paragraph has finished typing. | – | `true` if the latest NVL paragraph has finished typing | – |
-| `Viewport getViewport()` | Returns the viewport value. | – | the resulting value | – |
-| `VBox getParagraphContainer()` | Returns the paragraphContainer value. | – | the resulting value | – |
-| `List<TextWidget> getParagraphWidgets()` | Returns the paragraphWidgets value. | – | the resulting value | – |
-
-## `OklchColor`
-
-```text
-final record OklchColor
-```
-
-Farbe im OKLCH-Raum mit sRGB-Umrechnung (`#1330`). Werte außerhalb von sRGB werden durch Verringern der Buntheit eingepasst, Helligkeit und Farbton bleiben erhalten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `lightness` | `double` | Helligkeit `[0, 1]` |
-| `chroma` | `double` | Buntheit `>= 0` |
-| `hue` | `double` | Farbton in Grad |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `OklchColor(double lightness, double chroma, double hue)` | Normalisiert die Werte. | `lightness`<br>`chroma`<br>`hue` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static OklchColor fromHex(String hex)` | Liest `#rrggbb`. | `hex`: Hex-Farbe | OKLCH-Farbe | – |
-| `static OklchColor fromHsb(double hueDegrees, double saturation, double brightness)` | Wandelt HSB in OKLCH. | `hueDegrees`: Farbton<br>`saturation`: Sättigung `[0, 1]`<br>`brightness`: Helligkeit `[0, 1]` | Farbe | – |
-| `String toHex()` | Liefert die nächstliegende darstellbare sRGB-Farbe. | – | `#rrggbb` | – |
-| `double distance(OklchColor other)` | Wahrnehmungsabstand (OKLab). | `other`: andere Farbe | Abstand | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double lightness()` | – | – | – | – |
-| `double chroma()` | – | – | – | – |
-| `double hue()` | – | – | – | – |

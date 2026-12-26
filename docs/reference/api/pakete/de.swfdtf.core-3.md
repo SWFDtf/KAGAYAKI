@@ -1,4 +1,4 @@
-# `de.swfdtf.core`: InputDeviceAndAccessibilityServices.KeyRepeatController bis MotionInputMatcher.ToleranceProfile
+# `de.swfdtf.core`: InputDeviceAndAccessibilityServices.KeyRepeatController bis MotionInputMatcher.MotionSpec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -401,6 +401,7 @@ Centralized GLFW input tracker supporting keyboard states, modifiers, Unicode te
 | `void onMouseButtonWithTimestampNanos(int button, int action, int mods, long timestampNanos)` | Processes a GLFW mouse button event with an explicit monotonic timestamp for deterministic double-click (`<= 350 ms`, `<= 6 px`) and mechanical debounce filtering (`#0612`, `#0628`, `#0675`). | `button`: button index (`0..7`)<br>`action`: `GLFW#GLFW_PRESS` or `GLFW#GLFW_RELEASE`<br>`mods`: modifier bitmask<br>`timestampNanos`: monotonic event timestamp in nanoseconds | – | – |
 | `void onCursorPos(double windowX, double windowY)` | Processes a cursor position update in window coordinates and maps it into logical canvas space. | `windowX`: cursor X coordinate in window space<br>`windowY`: cursor Y coordinate in window space | – | – |
 | `void onScroll(double xOffset, double yOffset)` | Processes a scroll wheel offset event. | `xOffset`: horizontal scroll delta<br>`yOffset`: vertical scroll delta | – | – |
+| `boolean isWindowFocused()` | Ob das Fenster den Fokus hat (`#2000`). | – | `true` mit Fokus | – |
 | `void onWindowFocus(boolean focused)` | Handles window focus changes, releasing stuck held keys/buttons when focus is lost. | `focused`: `true` if the window gained focus | – | – |
 | `void setCursorCaptureSupported(boolean supported)` | Ob der Zeiger gefangen werden kann. Von sich aus nur mit angehaengtem GLFW-Fenster; Hosts ohne Maus (Touch) bleiben unberuehrt. Fuer Tests und eigene Hosts setzbar. | `supported`: `true`, wenn es eine Maus zum Fangen gibt | – | – |
 | `void setCursorCaptured(boolean captured)` | Faengt den Mauszeiger (`GLFW_CURSOR_DISABLED`) oder gibt ihn frei. Gefangen meldet die logische Zeigerposition die Flaechenmitte, die Bewegung sammelt `consumeLookDelta()`. Ohne Fensterfokus oder ohne Unterstuetzung bleibt der Zeiger frei. | `captured`: gewuenschter Zustand | – | – |
@@ -649,6 +650,25 @@ Deterministischer, bit-gepackter Input-Ringpuffer für Rollback-Snapshots (`#242
 | `int axisCount()` | Achsenzahl je Tick. | – | Achsenzahl | – |
 | `byte[] toBytes()` | Serialisiert alle verfügbaren Ticks (ältester zuerst). | – | Bytes | – |
 | `static InputSnapshotRingBuffer fromBytes(byte[] data)` | Stellt einen Puffer aus `toBytes()` wieder her; jeder Snapshot wird per CRC32 geprüft. | `data`: Bytes | Puffer | `IllegalArgumentException`: bei Formatfehlern oder CRC-Fehlern |
+
+## `InputTiming`
+
+```text
+final class InputTiming
+```
+
+Eingabe-Zeitschwellen des Spielers (`#1996`). `0` heißt: nicht eingestellt, es gilt der Standard des jeweiligen Widgets bzw. des Betriebssystems. Prozessweit, damit eine Änderung sofort in allen Gesten wirkt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void apply(int doubleClick, int delay, int rate, int longPress)` | Übernimmt die Einstellungen. | `doubleClick`: Doppelklick-Fenster in ms<br>`delay`: Verzögerung der Tastenwiederholung in ms<br>`rate`: Wiederholungen je Sekunde<br>`longPress`: Long-Press-Dauer in ms | – | – |
+| `static long doubleClickNanos(long standardNanos)` | Doppelklick-Fenster. | `standardNanos`: Standard des Aufrufers | Fenster in Nanosekunden | – |
+| `static double longPressSeconds(double standardSeconds)` | Haltedauer für Long-Press-Gesten. | `standardSeconds`: Standard des Aufrufers | Sekunden | – |
+| `static boolean ownsKeyRepeat()` | Ob die Engine die Tastenwiederholung selbst erzeugt und die des Betriebssystems verwirft. | – | `true`, sobald Verzögerung oder Rate eingestellt ist | – |
+| `static double repeatDelaySeconds()` | Verzögerung bis zur ersten Wiederholung. | – | Sekunden, Standard `0.5` | – |
+| `static double repeatIntervalSeconds()` | Abstand zwischen Wiederholungen. | – | Sekunden, Standard `1/30` | – |
 
 ## `InputWorkflowAndMacroServices`
 
@@ -2328,47 +2348,3 @@ Beschreibung einer erkennbaren Motion.
 | `String button()` | – | – | – | – |
 | `long windowNanos()` | – | – | – | – |
 | `int priority()` | – | – | – | – |
-
-## `MotionInputMatcher.ToleranceProfile`
-
-```text
-static final record MotionInputMatcher.ToleranceProfile
-```
-
-Toleranzprofil für die Sequenzauswertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `requireDiagonals` | `boolean` | ob Diagonalen (z. B. `3` in `236`) zwingend vorhanden sein müssen |
-| `maxIntermediateNoise` | `int` | maximal erlaubte fremde Zwischenrichtungsticks |
-| `defaultWindowNanos` | `long` | Standard-Zeitfenster in Nanosekunden |
-| `buttonBufferNanos` | `long` | zulässiger Abstand zwischen letzter Richtung und Auslösetaste |
-| `allowDiagonalCharge` | `boolean` | ob angrenzende Diagonalen (z. B. `1`/`7` bei `4`) mitladen |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `STRICT` | `MotionInputMatcher.ToleranceProfile` | – | Striktes Profil: exakte Diagonalen, kein Rauschen, 180-ms-Fenster. |
-| `LENIENT` | `MotionInputMatcher.ToleranceProfile` | – | Großzügiges Profil: fehlende Diagonalen erlaubt, bis zu 2 Störticks, 220-ms-Fenster. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ToleranceProfile(boolean requireDiagonals, int maxIntermediateNoise, long defaultWindowNanos, long buttonBufferNanos, boolean allowDiagonalCharge)` | Validiert die Profilparameter. | `requireDiagonals`: Diagonalpflicht<br>`maxIntermediateNoise`: max. Rauschticks (`>= 0`)<br>`defaultWindowNanos`: Standardfenster in ns (`> 0`)<br>`buttonBufferNanos`: Tastenpuffer in ns (`>= 0`)<br>`allowDiagonalCharge`: Diagonal-Charge erlaubt | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean requireDiagonals()` | – | – | – | – |
-| `int maxIntermediateNoise()` | – | – | – | – |
-| `long defaultWindowNanos()` | – | – | – | – |
-| `long buttonBufferNanos()` | – | – | – | – |
-| `boolean allowDiagonalCharge()` | – | – | – | – |

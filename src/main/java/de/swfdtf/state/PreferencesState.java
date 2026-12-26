@@ -61,6 +61,13 @@ public final class PreferencesState {
     private boolean choiceNumberHotkeysEnabled = true;
     private float uiVolume = 0.9f;
     private boolean muteOnFocusLoss = false;
+    private int doubleClickMs;
+    private int keyRepeatDelayMs;
+    private int keyRepeatRate;
+    private int longPressMs;
+    private boolean staticStatusVignette;
+    private boolean pauseOnFocusLoss;
+    private boolean resumeOnClick = true;
     private boolean stopVoiceOnAdvance = true;
     private boolean monoAudio = false;
     private boolean accessibilityAudioCues = false;
@@ -292,6 +299,13 @@ public final class PreferencesState {
         choiceNumberHotkeysEnabled = source.choiceNumberHotkeysEnabled;
         uiVolume = source.uiVolume;
         muteOnFocusLoss = source.muteOnFocusLoss;
+        doubleClickMs = source.doubleClickMs;
+        keyRepeatDelayMs = source.keyRepeatDelayMs;
+        keyRepeatRate = source.keyRepeatRate;
+        longPressMs = source.longPressMs;
+        staticStatusVignette = source.staticStatusVignette;
+        pauseOnFocusLoss = source.pauseOnFocusLoss;
+        resumeOnClick = source.resumeOnClick;
         stopVoiceOnAdvance = source.stopVoiceOnAdvance;
         monoAudio = source.monoAudio;
         accessibilityAudioCues = source.accessibilityAudioCues;
@@ -711,6 +725,132 @@ public final class PreferencesState {
      */
     public synchronized void setTextboxOpacity(float textboxOpacity) {
         this.textboxOpacity = clampVolume(textboxOpacity, 0.88f);
+    }
+
+    /**
+     * Liefert: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getDoubleClickMs() {
+        return doubleClickMs;
+    }
+
+    /**
+     * Setzt: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setDoubleClickMs(int value) {
+        this.doubleClickMs = value <= 0 ? 0 : Math.clamp(value, 150, 800);
+    }
+
+    /**
+     * Liefert: Verzögerung der Tastenwiederholung in ms (0 = System, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getKeyRepeatDelayMs() {
+        return keyRepeatDelayMs;
+    }
+
+    /**
+     * Setzt: Verzögerung der Tastenwiederholung in ms (0 = System, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setKeyRepeatDelayMs(int value) {
+        this.keyRepeatDelayMs = value <= 0 ? 0 : Math.clamp(value, 150, 1000);
+    }
+
+    /**
+     * Liefert: Tastenwiederholungen je Sekunde (0 = System, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getKeyRepeatRate() {
+        return keyRepeatRate;
+    }
+
+    /**
+     * Setzt: Tastenwiederholungen je Sekunde (0 = System, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setKeyRepeatRate(int value) {
+        this.keyRepeatRate = value <= 0 ? 0 : Math.clamp(value, 2, 50);
+    }
+
+    /**
+     * Liefert: Long-Press-Dauer in ms (0 = Standard, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getLongPressMs() {
+        return longPressMs;
+    }
+
+    /**
+     * Setzt: Long-Press-Dauer in ms (0 = Standard, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setLongPressMs(int value) {
+        this.longPressMs = value <= 0 ? 0 : Math.clamp(value, 200, 2000);
+    }
+
+    /**
+     * Liefert: Status-Randfärbung steht still statt zu pulsieren (#1995).
+     *
+     * @return Wert
+     */
+    public synchronized boolean isStaticStatusVignette() {
+        return staticStatusVignette;
+    }
+
+    /**
+     * Setzt: Status-Randfärbung steht still statt zu pulsieren (#1995).
+     *
+     * @param value Wert
+     */
+    public synchronized void setStaticStatusVignette(boolean value) {
+        this.staticStatusVignette = value;
+    }
+
+    /**
+     * Liefert: Spiel hält bei Fokusverlust an (#2000).
+     *
+     * @return Wert
+     */
+    public synchronized boolean isPauseOnFocusLoss() {
+        return pauseOnFocusLoss;
+    }
+
+    /**
+     * Setzt: Spiel hält bei Fokusverlust an (#2000).
+     *
+     * @param value Wert
+     */
+    public synchronized void setPauseOnFocusLoss(boolean value) {
+        this.pauseOnFocusLoss = value;
+    }
+
+    /**
+     * Liefert: nach Fokusverlust erst auf Klick fortsetzen (#2000).
+     *
+     * @return Wert
+     */
+    public synchronized boolean isResumeOnClick() {
+        return resumeOnClick;
+    }
+
+    /**
+     * Setzt: nach Fokusverlust erst auf Klick fortsetzen (#2000).
+     *
+     * @param value Wert
+     */
+    public synchronized void setResumeOnClick(boolean value) {
+        this.resumeOnClick = value;
     }
 
     /**
@@ -1314,6 +1454,13 @@ public final class PreferencesState {
                 && choiceNumberHotkeysEnabled == other.choiceNumberHotkeysEnabled
                 && Float.compare(uiVolume, other.uiVolume) == 0
                 && muteOnFocusLoss == other.muteOnFocusLoss
+                && doubleClickMs == other.doubleClickMs
+                && keyRepeatDelayMs == other.keyRepeatDelayMs
+                && keyRepeatRate == other.keyRepeatRate
+                && longPressMs == other.longPressMs
+                && staticStatusVignette == other.staticStatusVignette
+                && pauseOnFocusLoss == other.pauseOnFocusLoss
+                && resumeOnClick == other.resumeOnClick
                 && stopVoiceOnAdvance == other.stopVoiceOnAdvance
                 && monoAudio == other.monoAudio
                 && accessibilityAudioCues == other.accessibilityAudioCues
@@ -1353,7 +1500,9 @@ public final class PreferencesState {
                 safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
                 safeLetterboxUltrawide, choiceNumberHotkeysEnabled,
-                uiVolume, muteOnFocusLoss, stopVoiceOnAdvance, monoAudio, accessibilityAudioCues,
+                uiVolume, muteOnFocusLoss, doubleClickMs, keyRepeatDelayMs, keyRepeatRate, longPressMs,
+                staticStatusVignette, pauseOnFocusLoss, resumeOnClick,
+                stopVoiceOnAdvance, monoAudio, accessibilityAudioCues,
                 autosaveOnQuit, autoReadVoiceWaitSeconds, saveSlotSortMode,
                 invertCameraY, cameraSensitivity, scrollWheelRollbackEnabled, rightClickBehavior,
                 touchControlsEnabled, simplifyHoldInputs, toggleSkipSprintMode,

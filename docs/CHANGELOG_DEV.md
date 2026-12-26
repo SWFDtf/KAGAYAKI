@@ -4,6 +4,25 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A12] Restliche P4
+
+- Abgehakt: #1989-#1996 und #1998-#2001 (`Ch05A12ComfortTest`, `Ch05A12ToolsTest`, `Ch05A12ElevationGpuTest` mit
+  Software-GL).
+- Im Spiel: Spoiler-Kacheln in Codex und Erfolgen (`{spoiler}…{/spoiler}`, `{spoiler_image=…}`), Kürzelleiste beim
+  Halten von LB/LT, Entscheidungs-Statistik nach Kapitelende, Lade-Karussell (`config: loading_tips`), Rand-Vignette
+  (`status_health`, `status_poison`, `status_frost`), Eingabe-Timing-Regler, Pause bei Fokusverlust, Sticker-Picker
+  (Screen-Aktion `StickerPicker("variable")`), Codex-Export nach `saves/export/codex.md`, abgestufte Karten-Schatten.
+- Im Studio bzw. mit Entwickler-Konsole: Atlas-Profiler auf `Shift+F11`; Verzweigungs-Graph auf `Shift+G` (nur Studio).
+- Geändert: Schnellladen auf `LB` löst jetzt erst beim Loslassen aus, damit LB als Umschalttaste dienen kann.
+- #1997 bleibt offen: Der vpak-Export kürzt nur TrueType-Schriften (glyf) über 2 MiB; übliche CJK-OTF mit
+  CFF-Umrissen und `.ttc` bleiben unverändert, der JAR-Export ebenso. Belegt ist das nur mit einer erzeugten
+  Testschrift von 3 MB, nicht mit einer echten 18-MB-CJK-Schrift. Die gekürzte Schrift verliert GSUB/GPOS.
+- Grenzen: Die Verdrängungs-Zahlen des Profilers stammen aus dem Textur-Speicherbudget, Atlas-Seiten selbst werden
+  nicht verdrängt. Das Vorladen beim Karussell erfasst nur Dateien im Projektordner, nicht gepackte vpak-Inhalte. Einen
+  eigenen Messenger-Screen gibt es nicht; der Sticker-Picker ist für Projekt-Screens gedacht.
+
+---
+
 ## [Kapitel 5, A11] Menüs, Mods, Audio
 
 - Abgehakt: #1976-#1979 und #1981-#1988 (`Ch05A11MenusModsAudioTest`, `Ch05A11StudioSnippetTest`,

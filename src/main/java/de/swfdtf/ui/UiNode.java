@@ -51,6 +51,7 @@ public abstract class UiNode {
     private UiCssSizes.State cssSizes;
     private UiStateStyles stateStyles;
     private boolean invalid;
+    private int elevation;
 
     private UiNode parent;
     /** Ordered child UI nodes. */
@@ -159,6 +160,9 @@ public abstract class UiNode {
         if (WireframeAccessibilitySkin.active()) {
             WireframeAccessibilitySkin.drawBox(pipeline, this, alpha);
         } else {
+            if (elevation > 0) {
+                ModalElevationShadowPass.draw(pipeline, bounds, cornerRadius, elevation, alpha);
+            }
             drawBackgroundBox(pipeline, alpha);
         }
         renderSelf(pipeline, fontManager, textureManager, elapsedSeconds);
@@ -963,6 +967,26 @@ public abstract class UiNode {
      */
     public UiNode setAudioRole(String role) {
         this.audioRole = role;
+        return this;
+    }
+
+    /**
+     * Liefert die Höhenstufe für den Schattenwurf ({@code #1994}).
+     *
+     * @return {@code 0} (flach) bis {@code 5}
+     */
+    public int getElevation() {
+        return elevation;
+    }
+
+    /**
+     * Setzt die Höhenstufe; höhere Knoten werfen breitere und weichere Schatten.
+     *
+     * @param level {@code 0} bis {@code 5}
+     * @return dieser Knoten
+     */
+    public UiNode setElevation(int level) {
+        this.elevation = Math.clamp(level, 0, ModalElevationShadowPass.MAX_ELEVATION);
         return this;
     }
 

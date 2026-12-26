@@ -1,8 +1,57 @@
-# `de.swfdtf.graphics`: ParticleSystem.ParticleEmitter bis Ragdoll2D.Limb
+# `de.swfdtf.graphics`: ParticleSystem.Particle bis RadianceCascadesGlPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ParticleSystem.Particle`
+
+```text
+static final class ParticleSystem.Particle
+```
+
+Mutable simulation state for a single particle within a `ParticleEmitter`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `x` | `float` | – | Member value `x`. |
+| `y` | `float` | – | Member value `y`. |
+| `vx` | `float` | – | Member value `vx`. |
+| `vy` | `float` | – | Member value `vy`. |
+| `rotation` | `float` | – | Member value `rotation`. |
+| `angularVelocity` | `float` | – | Member value `angularVelocity`. |
+| `size` | `float` | – | Member value `size`. |
+| `alpha` | `float` | – | Member value `alpha`. |
+| `life` | `float` | – | Member value `life`. |
+| `maxLife` | `float` | – | Member value `maxLife`. |
+| `colorRgba` | `float[]` | – | Member value `colorRgba`. |
+| `swayPhase` | `float` | – | Member value `swayPhase`. |
+| `swayAmplitude` | `float` | – | Member value `swayAmplitude`. |
+| `swayFrequency` | `float` | – | Member value `swayFrequency`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Particle(float x, float y, float vx, float vy, float rotation, float angularVelocity, float size, float alpha, float life, float maxLife, float[] colorRgba)` | Creates a particle initialized with full kinematic and visual attributes. | `x`: X coordinate in logical pixels<br>`y`: Y coordinate in logical pixels<br>`vx`: base horizontal velocity in px/s<br>`vy`: base vertical velocity in px/s<br>`rotation`: rotation angle in degrees<br>`angularVelocity`: angular velocity in deg/s<br>`size`: base size in logical pixels<br>`alpha`: opacity multiplier in `[0, 1]`<br>`life`: remaining lifetime in seconds<br>`maxLife`: maximum lifetime in seconds (`<= 0` for immortal wrap-around)<br>`colorRgba`: 4-element straight RGBA array `[r, g, b, a]` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float getX()` | Returns the x value. | – | the resulting value | – |
+| `float getY()` | Returns the y value. | – | the resulting value | – |
+| `float getVx()` | Returns the vx value. | – | the resulting value | – |
+| `float getVy()` | Returns the vy value. | – | the resulting value | – |
+| `float getRotation()` | Returns the rotation value. | – | the resulting value | – |
+| `float getAngularVelocity()` | Returns the angularVelocity value. | – | the resulting value | – |
+| `float getSize()` | Returns the size value. | – | the resulting value | – |
+| `float getAlpha()` | Returns the alpha value. | – | the resulting value | – |
+| `float getLife()` | Returns the life value. | – | the resulting value | – |
+| `float getMaxLife()` | Returns the maxLife value. | – | the resulting value | – |
+| `float[] getColorRgba()` | Returns the colorRgba value. | – | the resulting value | – |
 
 ## `ParticleSystem.ParticleEmitter`
 
@@ -2258,70 +2307,3 @@ Echter OpenGL-Pfad (GL 4.1 Core, Fragment-Shader statt Compute) der 2D-Radiance-
 | `int lastPasses()` | Liefert die Anzahl der Fullscreen-Pässe des letzten Aufrufs von `solveCascades()` bzw. `buildDistanceField()`. | – | Pässe | – |
 | `float[] readFluence()` | Liest die Fluenz zurück (Zeile 0 = Pixelzeile 0). | – | RGB-Fluenz je Pixel (`width * height * 3`) | – |
 | `void close()` | – | – | – | – |
-
-## `Ragdoll2D`
-
-```text
-final class Ragdoll2D
-```
-
-2D-Ragdoll aus starren Gliedmaßen mit Drehgelenken, Winkelgrenzen, Motoren und Reißschwelle (`#1137`). Sequenzielle Impulse, stets paarweise an einem gemeinsamen Punkt, erhalten linearen Impuls und Drehimpuls. Ein Gelenk reißt, wenn sein Gesamtimpuls eines Schritts geteilt durch `dt` `breakForce` übersteigt. `activate` übernimmt ein `Skeleton2D` samt Geschwindigkeiten, `applyTo` blendet zurück. Koordinaten: Y nach unten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Ragdoll2D()` | Erzeugt eine leere Ragdoll ohne Schwerkraft. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setGravity(double g)` | Setzt die Fallbeschleunigung. | `g`: nach unten positiv | – | – |
-| `Ragdoll2D.Limb addLimb(double x, double y, double angle, double length, double mass)` | Fügt eine Gliedmaße hinzu. | `x`: Schwerpunkt X<br>`y`: Schwerpunkt Y<br>`angle`: Weltwinkel<br>`length`: Länge<br>`mass`: Masse (positiv) | Gliedmaße | – |
-| `Ragdoll2D.Joint connect(Ragdoll2D.Limb parent, Ragdoll2D.Limb child, double px, double py)` | Verbindet zwei Gliedmaßen am Weltpunkt. | `parent`: Eltern<br>`child`: Kind<br>`px`: Ankerpunkt X<br>`py`: Ankerpunkt Y | Gelenk | – |
-| `List<Ragdoll2D.Joint> joints()` | Gelenke in Erzeugungsreihenfolge. | – | unveränderliche Sicht | – |
-| `Ragdoll2D.Limb limbOf(BoneNode2D bone)` | Gliedmaße eines übernommenen Knochens. | `bone`: Knochen | Gliedmaße oder `null` | – |
-| `static Ragdoll2D activate(Skeleton2D previous, Skeleton2D current, double dt, double massPerLength)` | Übernimmt ein animiertes Skelett: Gliedmaßen je Knochen, Gelenke zum Elternknochen, Geschwindigkeiten aus der Änderung gegenüber der vorherigen Pose. | `previous`: Skelett der Vorpose (gleicher Aufbau, aktualisiert)<br>`current`: aktuelles Skelett (aktualisiert)<br>`dt`: Abstand der Posen in Sekunden<br>`massPerLength`: Masse je Längeneinheit | Ragdoll | – |
-| `void applyTo(Skeleton2D skeleton, double blendTime)` | Schreibt Winkel und Wurzelposition in das übernommene Skelett zurück, über `blendTime` weich eingeblendet. | `skeleton`: das bei `activate` übergebene aktuelle Skelett<br>`blendTime`: Überblenddauer in Sekunden | – | – |
-| `void step(double dt)` | Simuliert einen Schritt. | `dt`: Schrittweite | – | – |
-
-## `Ragdoll2D.Joint`
-
-```text
-static final class Ragdoll2D.Joint
-```
-
-Drehgelenk zwischen Eltern- und Kindgliedmaße.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Ragdoll2D.Joint limits(double lower, double upper)` | Grenzen des Relativwinkels (Kind minus Eltern). | `lower`: Untergrenze in rad<br>`upper`: Obergrenze in rad | `this` | – |
-| `Ragdoll2D.Joint motor(double speed, double maxTorque)` | Motor, der eine relative Drehrate anstrebt. | `speed`: Zielrate in rad/s<br>`maxTorque`: größtes Drehmoment | `this` | – |
-| `Ragdoll2D.Joint breakForce(double force)` | Reißschwelle. | `force`: Kraft | `this` | – |
-| `boolean isBroken()` | Gerissen? | – | `true` nach dem Reißen | – |
-| `double relativeAngle()` | Relativwinkel Kind minus Eltern. | – | rad | – |
-
-## `Ragdoll2D.Limb`
-
-```text
-static final class Ragdoll2D.Limb
-```
-
-Starre Gliedmaße (dünner Stab).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double x()` | Schwerpunkt X. | – | X | – |
-| `double y()` | Schwerpunkt Y. | – | Y | – |
-| `double angle()` | Weltwinkel. | – | rad | – |
-| `double vx()` | Geschwindigkeit X. | – | vx | – |
-| `double vy()` | Geschwindigkeit Y. | – | vy | – |
-| `double omega()` | Drehrate. | – | rad/s | – |
-| `double mass()` | Masse. | – | Masse | – |
-| `double inertia()` | Trägheitsmoment um den Schwerpunkt. | – | Trägheit | – |
-| `void applyImpulse(double ix, double iy, double px, double py)` | Trifft die Gliedmaße mit einem Impuls an einem Weltpunkt. | `ix`: Impuls X<br>`iy`: Impuls Y<br>`px`: Angriffspunkt X<br>`py`: Angriffspunkt Y | – | – |

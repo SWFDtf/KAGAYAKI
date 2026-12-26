@@ -26,6 +26,11 @@ import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.WindowManager;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.narrative.ChoiceEdge;
+import de.swfdtf.narrative.SceneNode;
+import de.swfdtf.narrative.StoryFlowchartExtractor;
+import de.swfdtf.narrative.StoryGraph;
+import de.swfdtf.narrative.StoryNode;
 import de.swfdtf.parser.ConditionEvaluator;
 import de.swfdtf.parser.HotReloadWatcher;
 import de.swfdtf.parser.ProjectScanner;
@@ -47,6 +52,7 @@ import de.swfdtf.ui.AccessibilityInspectorScreen;
 import de.swfdtf.ui.AccessibilitySimulatorToolbar;
 import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.DetachedWindowManager;
+import de.swfdtf.ui.DialogueBranchGraphOverlay;
 import de.swfdtf.ui.DockLayoutEngine;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
@@ -81,12 +87,14 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -354,6 +362,10 @@ public final class StudioWindowController implements StudioBridge {
         scriptDebugger.setLogSink(message -> api.getLogger().info("Logpoint", message));
         api.registerService(StudioCommandPalette.class, commandPalette);
         api.registerService(StudioWindowController.class, this);
+        // Verzweigungs-Graph im Spiel (#1998): ein Klick öffnet hier die Label-Zeile.
+        api.registerService(DialogueBranchGraphOverlay.SourceOpener.class,
+                this::openLabelLine);
+        api.registerService(DialogueBranchGraphOverlay.GraphSource.class, this::branchGraph);
 
         showMainMenu();
         refreshProjectAndLint();
@@ -787,6 +799,8 @@ public final class StudioWindowController implements StudioBridge {
                 "editor.save", "Save Active Script", "Editor", "Ctrl+S", this::saveActiveEditorFile));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "view.flow", "Toggle Flow Graph", "View", "", this::toggleFlowGraph));
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "view.branches", "Toggle Branch Graph (Game)", "View", "Shift+G", this::toggleBranchGraph));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "assets.cleanup", "Unused Assets Cleanup", "Assets", "", this::cleanupUnusedAssets));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
@@ -1753,6 +1767,48 @@ public final class StudioWindowController implements StudioBridge {
         }
     }
 
+    // Label-Graph für das Overlay im Spiel (#1998); Zusammenführungs-Knoten werden durchlaufen.
+    private DialogueBranchGraphOverlay.Graph branchGraph() {
+        StoryGraph graph = StoryFlowchartExtractor.fromDirectory(getActiveProjectRoot());
+        Map<Integer, SceneNode> labels = new LinkedHashMap<>();
+        for (StoryNode node : graph.nodes()) {
+            if (node instanceof SceneNode scene) {
+                labels.put(scene.id(), scene);
+            }
+        }
+        List<DialogueBranchGraphOverlay.Node> nodes = new ArrayList<>();
+        List<DialogueBranchGraphOverlay.Link> links = new ArrayList<>();
+        labels.values().forEach(from -> {
+            nodes.add(new DialogueBranchGraphOverlay.Node(from.label(), from.sourceFile(), from.lineNumber()));
+            Set<Integer> seen = new HashSet<>();
+            Deque<Integer> open = new ArrayDeque<>(List.of(from.id()));
+            while (!open.isEmpty()) {
+                for (ChoiceEdge edge : graph.outgoing(open.pop())) {
+                    SceneNode to = labels.get(edge.to());
+                    if (to != null) {
+                        links.add(new DialogueBranchGraphOverlay.Link(from.label(), to.label()));
+                    } else if (seen.add(edge.to())) {
+                        open.push(edge.to());
+                    }
+                }
+            }
+        });
+        return new DialogueBranchGraphOverlay.Graph(nodes, links);
+    }
+
+    // Sprung aus dem Verzweigungs-Graphen (#1998): Datei öffnen und den Cursor in die Zeile setzen.
+    private void openLabelLine(String file, int line) {
+        openFileInEditor(getActiveProjectRoot().resolve(file), Math.max(1, line));
+        if (codeEditorInput != null) {
+            String text = codeEditorInput.getText();
+            int offset = 0;
+            for (int n = 1; n < line && text.indexOf('\n', offset) >= 0; n++) {
+                offset = text.indexOf('\n', offset) + 1;
+            }
+            codeEditorInput.setCursorIndex(offset);
+        }
+    }
+
     private boolean saveActiveEditorFile() {
         if (activeEditorFile == null || codeEditorInput == null || !codeEditorInput.isVisible()) {
             return true;
@@ -2051,6 +2107,13 @@ public final class StudioWindowController implements StudioBridge {
             }
         } catch (IOException ex) {
             api.getLogger().error("Studio", "Auto-Fix failed: " + ex.getMessage(), ex);
+        }
+    }
+
+    private void toggleBranchGraph() {
+        ScreenManager game = api.getService(ScreenManager.class);
+        if (game != null) {
+            game.toggleScreen(DialogueBranchGraphOverlay.SCREEN_NAME);
         }
     }
 

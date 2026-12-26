@@ -277,7 +277,8 @@ public final class PlatformAccessibilityBridge {
         out.add(null);
         if (node instanceof DataTableWidget table && table.getNavigator() != null) {
             collectCells(table, id, children, out);
-        } else if (!(node instanceof TextButton) && !(node instanceof TextWidget)) {
+        } else if (!(node instanceof TextButton) && !(node instanceof TextWidget)
+                && !(node instanceof SpoilerMaskSpanNode)) {
             for (UiNode child : node.getChildren()) {
                 collect(screen, child, id, focusedNode, children, out);
             }
@@ -312,6 +313,8 @@ public final class PlatformAccessibilityBridge {
     static AccessibilityRole roleOf(UiNode node) {
         return switch (node) {
             case TextButton ignored -> AccessibilityRole.BUTTON;
+            // Verdeckt nur der Aufdeck-Knopf, aufgedeckt zählen die Kinder (#1989).
+            case SpoilerMaskSpanNode s -> s.isRevealed() ? null : AccessibilityRole.BUTTON;
             case ImageButton ignored -> AccessibilityRole.BUTTON;
             case Checkbox ignored -> AccessibilityRole.CHECKBOX;
             case ToggleSwitch ignored -> AccessibilityRole.CHECKBOX;
@@ -331,6 +334,7 @@ public final class PlatformAccessibilityBridge {
     static String nameOf(UiNode node) {
         String name = switch (node) {
             case TextButton b -> b.getText();
+            case SpoilerMaskSpanNode s -> s.label();
             case Checkbox c -> c.getLabel();
             case ToggleSwitch t -> t.getLabel();
             case TextWidget t -> t.getText();

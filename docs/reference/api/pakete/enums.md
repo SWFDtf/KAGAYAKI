@@ -7889,6 +7889,17 @@ Paket `de.swfdtf.ui`. `flex-wrap`.
 | `WRAP` | Mehrzeilig, Zeilen in Querrichtung vorwärts. |
 | `WRAP_REVERSE` | Mehrzeilig, Zeilen in Querrichtung rückwärts. |
 
+## `GamepadChordHintBar.Modifier`
+
+Paket `de.swfdtf.ui`. Modifikatortaste.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LB` | Linke Schultertaste. |
+| `LT` | Linker Trigger. |
+
 ## `GridLayoutSolver.Kind`
 
 Paket `de.swfdtf.ui`. Art einer Track-Grenze.
@@ -8283,6 +8294,18 @@ Paket `de.swfdtf.ui`. Badge-Art.
 | `PERFORMANCE` | Bildrate und Grafikspeicher. |
 | `HOT_SWAP` | Hot-Swap-Status. |
 | `INDEXING` | Indexierungs-Fortschritt. |
+
+## `StatusVignetteOverlay.Status`
+
+Paket `de.swfdtf.ui`. Zustand mit Farbe und Pulsfrequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRITICAL_HEALTH` | Kritische Gesundheit. |
+| `POISON` | Vergiftet. |
+| `FROST` | Frost. |
 
 ## `StealthAwarenessArcWidget.Level`
 

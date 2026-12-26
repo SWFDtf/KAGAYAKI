@@ -20,6 +20,21 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ### Kern, Theme & Screen-Management
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `ComfortOverlays` | `final class` (paketintern) | Verdrahtet die Komfort-Overlays in `GameRuntimeCoordinator` (`#1989`-`#2001`). |
+| `SpoilerMaskSpanNode` | `class` | `{spoiler}…{/spoiler}`, `{spoiler_image=…}`; Aufdecken in zwei Schritten; `masked(text)`. |
+| `GamepadChordHintBar` | `class` | LB/LT-Chords; LB-Schnellladen erst beim Loslassen (`tapped()`). |
+| `ChoiceStatsDonutWidget` | `class` | Donut mit Prozenten, die 100 ergeben. |
+| `ChoiceStatsScreen` | `class` | Entscheidungs-Statistik nach Kapitelende. |
+| `LoadingLoreScreen` | `class` | Lädt im Thread `kagayaki-loading`. |
+| `LoadingLoreCarouselWidget` | `class` | Tipps von Hand blättern, Fortschrittsbalken. |
+| `UiAtlasProfilerOverlay` | `class` | `Shift+F11`: Belegung, Fragmentierung, Verdrängungs-Zähler. |
+| `ModalElevationShadowPass` | `final class` | Schatten für `UiNode.setElevation(1..5)`. |
+| `StatusVignetteOverlay` | `class` | Variablen `status_health`, `status_poison`, `status_frost`. |
+| `InputTimingAccessibilityPanel` | `class` | Regler für `core.InputTiming`. |
+| `DialogueBranchGraphOverlay` | `class` | `Shift+G` (Studio): das Studio meldet `GraphSource` und `SourceOpener` an; `ui` hängt nicht von `narrative` ab. |
+| `InlineStickerPickerPopup` | `class` | Screen-Aktion `StickerPicker("variable")`. |
+| `FocusLossPauseOverlay` | `class` | Hält den Frame an, solange das Fenster keinen Fokus hat. |
+| `CodexMarkdownExporter` | `final class` | CommonMark aus Codex, Notizen, Zitaten, Quests, Verlauf. |
 | `Stage3DControls` | `final class` | Paketintern: Eingaben, Lauf-/Menuemodus (L3), Mausfang, Fadenkreuz, Stick und Debug-Anzeige der 3D-Buehne. Nativ-Plattformen ohne Maus sprechen ueber `GameRuntimeCoordinator`: `stageWalking`, `stageTakesTouch`, `stageTouch`, `releaseStageTouches`, `stageInteract`, `setStageQuality`. |
 | `IdleAttractDemoOverlay` | `final class` | Attract-Modus nach Ruhezeit; Maus, Taste oder Gamepad führen im selben Frame zurück (`#1962`). |
 | `PhotoModeHudScreen` | `final class` | Foto-Modus mit Gitter, Filter, Rahmen, Stickern; PNG entsteht vor dem Zeichnen der Oberfläche (`#1963`). |

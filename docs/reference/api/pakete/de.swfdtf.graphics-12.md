@@ -1,8 +1,49 @@
-# `de.swfdtf.graphics`: Skeletal2DAdapter.MeshDeformVertex bis StochasticAlphaPass.GlPass
+# `de.swfdtf.graphics`: Skeletal2DAdapter.BonePose bis StochasticAlphaPass.GlPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Skeletal2DAdapter.BonePose`
+
+```text
+static final record Skeletal2DAdapter.BonePose
+```
+
+Resolved world-space 2D bone transform produced by the skeletal backend.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | bone identifier |
+| `parentName` | `String` | optional parent bone name (nullable for root) |
+| `x` | `float` | world/local canvas X offset relative to displayable origin |
+| `y` | `float` | world/local canvas Y offset relative to displayable origin |
+| `rotationDeg` | `float` | bone rotation in degrees |
+| `scaleX` | `float` | horizontal scale multiplier |
+| `scaleY` | `float` | vertical scale multiplier |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BonePose(String name, String parentName, float x, float y, float rotationDeg, float scaleX, float scaleY)` | – | `name`<br>`parentName`<br>`x`<br>`y`<br>`rotationDeg`<br>`scaleX`<br>`scaleY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String parentName()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float rotationDeg()` | – | – | – | – |
+| `float scaleX()` | – | – | – | – |
+| `float scaleY()` | – | – | – | – |
 
 ## `Skeletal2DAdapter.MeshDeformVertex`
 

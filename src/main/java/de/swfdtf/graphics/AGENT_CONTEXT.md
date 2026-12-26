@@ -2744,3 +2744,8 @@ public final class SphericalHarmonicsL2 { public static final int COEFFICIENTS =
 public final class RelightOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_RELATIVE_ERROR = 0.05; public RelightOptimizer(double[][] basis, double[] target, double[] initialIntensities, double learningRate); public static double[][] basisFor(double[][] points, double[][] normals, double[][] lights); public static double safeLearningRate(double[][] basis); public double relativeError(); public Result optimize(); public record Result(double[] intensities, double relativeError, int iterations, boolean converged) {} }
 ```
 Hinweise: Beide Typen sind reine CPU-Logik ohne GPU-Anbindung. `RelightOptimizer` nutzt Lambert mit quadratischem Abstandsabfall und vorberechnete Basiswerte.
+
+### Kapitel 5, A12 (Restliche P4)
+
+- Für den Atlas-Profiler: `TextureManager.getEvictionCount/getEvictedBytes/cachedTextures`,
+  `FontManager.cachedAtlases`, `FontAtlas.glyphRects`, `DynamicTextureAtlas.regions`.
