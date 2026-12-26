@@ -192,6 +192,7 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `test` | JUnit-Tests aus `src/test/java`. Der Build ergänzt nur die Properties. | Standard | `-PtestLocale`, `-PskipMutationGate`, `-PfuzzTestSeconds`, `-PgrammarFuzzCount` |
 | `e2eTest` | Ende-zu-Ende-Tests aus `src/e2eTest/java`. | keine | keine |
 | `gpuTest` | OpenGL-Tests aus `src/gpuTest/java`, eine JVM je Testklasse. Entfällt bei `CI=true`. | `packageStandalone` | keine |
+| `uiGoldenTest` | UI-Screens gegen Referenz-PNGs (SSIM), läuft auch bei `CI=true`; braucht einen OpenGL-Kontext (`xvfb-run`). | keine | keine |
 | `installPlaywrightChromium` | Lädt nur den Testbrowser Chromium. Entfällt bei `CI=true`. | keine | keine |
 | `nativeIntegrationTest` | Tests für WebAssembly, WebRTC und FFmpeg. Nicht Teil von `check`, entfällt bei `CI=true`. | `installPlaywrightChromium` | keine |
 | `jacocoTestReport` | Bericht der Testabdeckung als XML und HTML. | `test` | keine |

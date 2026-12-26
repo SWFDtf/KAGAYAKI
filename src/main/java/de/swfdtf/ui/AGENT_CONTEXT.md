@@ -195,6 +195,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiRenderSupport` | `final class` *(package-private)* | Paketinterne Render-, Scissor-Stack-(`ScissorState` via `GL11.glScissor`), Scrollbar-Zeichen- und Headless-`FontManager`-Fallback-Hilfen. |
 | `UiShaderEffectNode` | `class` | `#1922`: Post-Effekt auf einen UI-Teilbaum; bei reduzierten Effekten direkt gezeichnet, gleiches Layout. |
 | `ShaderMaskUiNode` | `final class` | `#1949`: weiche Alpha-Maske aus einer Graustufentextur über einen UI-Teilbaum. |
+| `DiegeticSurfaceUiProjector` | `final class` | `#1918`: `UiNode`-Screen als Textur auf einer 3D-Fläche, Maus per Sehstrahl. |
+| `UiCanvasParticleSystem` | `class` | `#1947` (Framezeit offen): UI-Partikel zwischen den Knoten, ein Draw-Call, Pause bei `reduceMotion`. |
+| `LottieUiNode` | `class` | `#1936` (Framezeit offen): spielt eine Teilmenge von Lottie-JSON als Vektorpfade ab. |
 | `UiMediaSupport` | `final class` *(package-private)* | Paketinterne Dark-Slate-Karten-/Button-Helfer, Zeitstempel-/Spielzeit-Formatierung, `AudioEngine`/`TextToSpeechService`-Lookup und `PreviewImageNode` (STB-PNG-Dekodierung & lazy GL-Upload). |
 
 ### P0-Welle 9: Layout-Engines, Signals, Virtualisierung, Transitions & Accessibility (#1822–#1827)

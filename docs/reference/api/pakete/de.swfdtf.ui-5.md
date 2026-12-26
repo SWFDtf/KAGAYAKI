@@ -1,8 +1,104 @@
-# `de.swfdtf.ui`: SpringTransitionEngine bis UiPolishAndServices.ChoiceHistoryTracker
+# `de.swfdtf.ui`: SplitPaneWidget bis UiLayoutDirection
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SplitPaneWidget`
+
+```text
+class SplitPaneWidget extends UiNode
+```
+
+Stufenloser Split-Pane-Container (`#1843`): teilt Arbeits- oder HUD-Bereiche in zwei Kind-Panels mit verschiebbarem Divider, `minSize`-Klemmen und Doppelklick-Reset. Das Teilungsverhältnis (`getRatio()`) bezieht sich auf den Platz abzüglich Divider und bleibt beim Verkleinern des Elternfensters erhalten; sichtbar geklemmt wird nur im Layout. Ein Kind-Panel unterschreitet seine `minSize` nie: Reicht der Platz für beide Mindestgrößen nicht, behalten beide ihre Mindestgröße und das zweite Panel ragt über den Rand hinaus (`isOverflowing()`; beim Rendern wird auf die Bounds beschnitten). Verschachtelte `SplitPaneWidget`s melden ihre Mindestgröße über `minimumSize()` an das Elternpanel weiter.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_DIVIDER_THICKNESS` | `float` | `6.0` | Standarddicke des Dividers in logischen Pixeln. |
+| `DOUBLE_CLICK_NANOS` | `long` | `400000000` | Maximaler Abstand zweier Klicks für den Doppelklick-Reset in Nanosekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitPaneWidget(SplitPaneWidget.Orientation orientation)` | Erzeugt einen Split-Pane mit Teilungsverhältnis `0.5`. | `orientation`: Richtung der Teilung | – |
+| `SplitPaneWidget(SplitPaneWidget.Orientation orientation, double initialRatio)` | Erzeugt einen Split-Pane. | `orientation`: Richtung der Teilung<br>`initialRatio`: Anteil des ersten Panels am verfügbaren Platz (`0..1`); zugleich Reset-Wert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SplitPaneWidget setPanes(UiNode firstPane, UiNode secondPane)` | Setzt beide Kind-Panels (ersetzt vorhandene). | `firstPane`: linkes bzw. oberes Panel<br>`secondPane`: rechtes bzw. unteres Panel | `this` | – |
+| `UiNode getFirstPane()` | Liefert das erste Panel. | – | Panel oder `null` | – |
+| `UiNode getSecondPane()` | Liefert das zweite Panel. | – | Panel oder `null` | – |
+| `SplitPaneWidget.Orientation getOrientation()` | Liefert die Teilungsrichtung. | – | Richtung | – |
+| `SplitPaneWidget setMinSizes(float firstMin, float secondMin)` | Setzt die Mindestgrößen der Panels entlang der Teilungsachse (die Querachse bleibt unbeschränkt). | `firstMin`: Mindestgröße des ersten Panels (`>= 0`)<br>`secondMin`: Mindestgröße des zweiten Panels (`>= 0`) | `this` | – |
+| `SplitPaneWidget setMinSize(int pane, float width, float height)` | Setzt die Mindestgröße eines Panels in beiden Achsen. | `pane`: `0` für das erste, `1` für das zweite Panel<br>`width`: Mindestbreite (`>= 0`)<br>`height`: Mindesthöhe (`>= 0`) | `this` | – |
+| `double getRatio()` | Liefert das Teilungsverhältnis. | – | Anteil des ersten Panels am Platz ohne Divider (`0..1`) | – |
+| `SplitPaneWidget setRatio(double newRatio)` | Setzt das Teilungsverhältnis (wird beim Layout an die Mindestgrößen geklemmt). | `newRatio`: Anteil `0..1` | `this` | – |
+| `SplitPaneWidget setDefaultRatio(double value)` | Setzt den Wert, auf den ein Doppelklick auf den Divider zurücksetzt. | `value`: Anteil `0..1` | `this` | – |
+| `SplitPaneWidget resetRatio()` | Setzt das Teilungsverhältnis auf den Standardwert zurück. | – | `this` | – |
+| `SplitPaneWidget setDividerThickness(float thickness)` | Setzt die Dicke des Dividers. | `thickness`: Dicke in logischen Pixeln (`>= 1`) | `this` | – |
+| `float getDividerThickness()` | Liefert die Dicke des Dividers. | – | Dicke in logischen Pixeln | – |
+| `SplitPaneWidget setClock(LongSupplier nanoClock)` | Ersetzt die Zeitquelle für die Doppelklick-Erkennung (Tests). | `nanoClock`: Zeitquelle in Nanosekunden | `this` | – |
+| `boolean isOverflowing()` | Liefert, ob der Platz für beide Mindestgrößen fehlt und das zweite Panel überragt. | – | `true` bei Überlauf | – |
+| `boolean isDragging()` | Liefert, ob der Divider gerade gezogen wird. | – | `true` beim Ziehen | – |
+| `Vec2f minimumSize()` | Liefert die kleinste Größe, bei der beide Panels (samt verschachtelter Split-Panes) ihre Mindestgröße halten. | – | Mindestbreite und -höhe inklusive Padding | – |
+| `float firstPaneSize(float mainLength)` | Liefert die geklemmte Größe des ersten Panels entlang der Teilungsachse für die gegebene Gesamtlänge. | `mainLength`: Länge des Inhaltsbereichs entlang der Teilungsachse | Größe des ersten Panels (mindestens dessen `minSize`) | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `Rect2f dividerBounds()` | Liefert das Rechteck des Dividers im aktuellen Layout. | – | Divider-Bounds in logischen Koordinaten | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `UiNode dispatchMouseMove(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
+
+## `SplitPaneWidget.Orientation`
+
+```text
+static final enum SplitPaneWidget.Orientation
+```
+
+Teilungsrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HORIZONTAL` | Panels nebeneinander, vertikaler Divider. |
+| `VERTICAL` | Panels übereinander, horizontaler Divider. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SplitPaneWidget.Orientation[] values()` | – | – | – | – |
+| `static SplitPaneWidget.Orientation valueOf(String name)` | – | `name` | – | – |
+
+## `SplitScreenHudLayout`
+
+```text
+final class SplitScreenHudLayout
+```
+
+Lokaler Split-Screen für 2 bis 4 Spieler (`#1942`): je Viewport ein eigener `ScreenManager` mit eigenem Fokus und eigenen Modal-Screens; Layout und Zeichnen bleiben im Viewport.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitScreenHudLayout(int players, float width, float height)` | Teilt die Fläche auf. | `players`: 2 bis 4<br>`width`: logische Breite<br>`height`: logische Höhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<Rect2f> partition(int players, float width, float height)` | Viewports ohne Überlappung: 2 nebeneinander, 3 oben einer und unten zwei, 4 im Raster. | `players`: 2 bis 4<br>`width`: Breite<br>`height`: Höhe | Rechtecke je Spieler | – |
+| `int players()` | Liefert die Spielerzahl. | – | Anzahl | – |
+| `Rect2f viewport(int player)` | Liefert den Viewport eines Spielers. | `player`: ab 0 | Rechteck | – |
+| `ScreenManager manager(int player)` | Liefert den Screen-Stapel eines Spielers (eigener Fokus, eigene Modals). | `player`: ab 0 | Stapel | – |
+| `void update(int player, double dt, InputManager input)` | Aktualisiert einen Spieler mit dessen Eingabe. | `player`: ab 0<br>`dt`: Sekunden<br>`input`: Eingabe dieses Spielers oder `null` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Zeichnet alle Spieler, jeweils auf den eigenen Viewport beschnitten. | `pipeline`: Pipeline<br>`fontManager`: Schriften<br>`textureManager`: Texturen<br>`elapsedSeconds`: Zeit | – | – |
 
 ## `SpringTransitionEngine`
 
@@ -2615,6 +2711,52 @@ Statischer Typ eines Ausdrucks.
 | `static UiBindingExpression.Type[] values()` | – | – | – | – |
 | `static UiBindingExpression.Type valueOf(String name)` | – | `name` | – | – |
 
+## `UiCanvasParticleSystem`
+
+```text
+class UiCanvasParticleSystem extends UiNode implements AutoCloseable
+```
+
+UI-Partikel als gewöhnlicher Knoten (`#1947`): was davor im Baum steht, liegt darunter, was danach kommt, darüber. Alle Partikel gehen in einem instanziierten Draw-Call (`SdfUiBoxShader`) ins Ziel. Bei reduzierter Bewegung stehen die Partikel still (kein Altern) und neue Ausbrüche entfallen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiCanvasParticleSystem(int capacity, BooleanSupplier reduceMotion, long seed)` | Erzeugt das System. | `capacity`: größte Zahl gleichzeitiger Partikel<br>`reduceMotion`: live gelesen, z. B. `preferences::isReduceMotion`<br>`seed`: Startwert der Zufallsfolge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int burst(UiCanvasParticleSystem.Effect effect, float x, float y, int count)` | Startet Partikel an einem Punkt relativ zum Knoten. | `effect`: Art<br>`x`: X in logischen Pixeln<br>`y`: Y in logischen Pixeln<br>`count`: Wunschzahl, begrenzt auf die freie Kapazität | tatsächlich erzeugte Zahl | – |
+| `int activeCount()` | Zahl der lebenden Partikel. | – | Anzahl | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void close()` | – | – | – | – |
+
+## `UiCanvasParticleSystem.Effect`
+
+```text
+static final enum UiCanvasParticleSystem.Effect
+```
+
+Art eines Ausbruchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEVEL_UP` | Aufsteigende goldene Funken (Level-Up). |
+| `CARD_GLITTER` | Kurzes Glitzern an Ort und Stelle (Karten). |
+| `CONFETTI` | Fallendes Konfetti. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiCanvasParticleSystem.Effect[] values()` | – | – | – | – |
+| `static UiCanvasParticleSystem.Effect valueOf(String name)` | – | `name` | – | – |
+
 ## `UiCssSizes`
 
 ```text
@@ -2892,171 +3034,3 @@ Schreib- und Layoutrichtung der Oberfläche (`#2634`).
 | `static UiLayoutDirection[] values()` | – | – | – | – |
 | `static UiLayoutDirection valueOf(String name)` | – | `name` | – | – |
 | `static UiLayoutDirection forLanguage(String language)` | Leitet die Richtung aus einer Sprachkennung ab. Erkannt werden BCP-47-/POSIX-Kennungen (`ar_SA`, `ar-EG`, `he`) sowie ausgeschriebene Sprachnamen (`arabic`). | `language`: Sprachkennung, darf `null` sein | `RTL` für rechts-nach-links-Sprachen, sonst `LTR` | – |
-
-## `UiNode`
-
-```text
-abstract class UiNode
-```
-
-Base layout and interaction node for all KAGAYAKI declarative UI containers and widgets.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int activeModifiers()` | Liefert die beim laufenden Maus-Ereignis gehaltenen GLFW-Modifikatoren (gesetzt vom `ScreenManager`; Maus-Dispatch selbst trägt keine Maske). | – | GLFW-Modifikator-Bitmaske | – |
-| `Map<String, String> getThemeStyle()` | Liefert die Theme-Bindungen dieses Knotens (`#1842`): Eigenschaft zu `var(--token)`-Ausdruck bzw. lokale Token-Überschreibung (`--name` zu Wert). | – | unveränderliche Zuordnung | – |
-| `UiNode setThemeStyle(Map<String, String> style)` | Setzt die Theme-Bindungen; angewendet werden sie von `UiThemeTokenSheet`. | `style`: Zuordnung (darf `null` sein) | `this` | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | Computes preferred dimensions given available container space. | `availableWidth`: available width in logical pixels<br>`availableHeight`: available height in logical pixels | desired `Vec2f` dimensions | – |
-| `void layout(Rect2f resolvedBounds)` | Assigns resolved layout bounds and recursively lays out children. | `resolvedBounds`: resolved bounds in logical canvas coordinates | – | – |
-| `void update(double dt)` | Advances animations/timers for this node and visible children. | `dt`: frame delta in seconds | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Renders this node and its visible children via `RenderPipeline2D`. | `pipeline`: active 2D render pipeline<br>`fontManager`: font manager (nullable in headless tests)<br>`textureManager`: texture manager (nullable in headless tests)<br>`elapsedSeconds`: total elapsed clock seconds for animated text/effects | – | – |
-| `UiNode dispatchMouseMove(float lx, float ly)` | Dispatches a mouse move event in logical canvas coordinates and updates `hovered`. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate | deepest hovered interactive node, if any | – |
-| `boolean dispatchMouseDown(float lx, float ly, int button)` | Dispatches a mouse button press event in top-down z-order (last child first). | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`button`: GLFW mouse button code | `true` if consumed by this node or a descendant | – |
-| `boolean dispatchMouseUp(float lx, float ly, int button)` | Dispatches a mouse button release event. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`button`: GLFW mouse button code | `true` if handled | – |
-| `boolean dispatchMouseScroll(float lx, float ly, double scrollY)` | Dispatches mouse wheel scrolling inside bounds. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`scrollY`: scroll wheel delta | `true` if consumed | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | Dispatches a key press to this node or its children. | `key`: GLFW key code<br>`mods`: active GLFW modifier flags | `true` if consumed | – |
-| `boolean dispatchCharTyped(char ch)` | Dispatches a typed Unicode character to this node or its children. | `ch`: typed Unicode character | `true` if consumed | – |
-| `void setHoveredDeep(boolean hovered)` | Sets the hoveredDeep value. | `hovered`: the hovered argument | – | – |
-| `UiNode addChild(UiNode child)` | Executes `addChild`. | `child`: the child argument | the resulting value | – |
-| `boolean removeChild(UiNode child)` | Executes `removeChild`. | `child`: the child argument | the resulting value | – |
-| `void clearChildren()` | Executes `clearChildren`. | – | – | – |
-| `List<UiNode> getChildren()` | Returns the children value. | – | the resulting value | – |
-| `UiNode getParent()` | Returns the parent value. | – | the resulting value | – |
-| `Rect2f getContentBounds()` | Returns the contentBounds value. | – | the resulting value | – |
-| `UiNode setPadding(float all)` | Sets the padding value. | `all`: the all argument | the resulting value | – |
-| `UiNode setPadding(float horizontal, float vertical)` | Executes `setPadding`. | `horizontal`: the horizontal argument<br>`vertical`: the vertical argument | the resulting value | – |
-| `UiNode setPadding(float left, float top, float right, float bottom)` | Executes `setPadding`. | `left`: the left argument<br>`top`: the top argument<br>`right`: the right argument<br>`bottom`: the bottom argument | the resulting value | – |
-| `String getId()` | Returns the id value. | – | the resulting value | – |
-| `UiNode setId(String id)` | Sets the id value. | `id`: the id argument | the resulting value | – |
-| `Rect2f getBounds()` | Returns the bounds value. | – | the resulting value | – |
-| `UiNode setBounds(Rect2f bounds)` | Sets the bounds value. | `bounds`: the bounds argument | the resulting value | – |
-| `float getPreferredWidth()` | Returns the preferredWidth value. | – | the resulting value | – |
-| `UiNode setPreferredWidth(float w)` | Sets the preferredWidth value. | `w`: the w argument | the resulting value | – |
-| `float getPreferredHeight()` | Returns the preferredHeight value. | – | the resulting value | – |
-| `UiNode setPreferredHeight(float h)` | Sets the preferredHeight value. | `h`: the h argument | the resulting value | – |
-| `UiNode setPreferredSize(float w, float h)` | Executes `setPreferredSize`. | `w`: the w argument<br>`h`: the h argument | the resulting value | – |
-| `float getPaddingLeft()` | Returns the paddingLeft value. | – | the resulting value | – |
-| `float getPaddingTop()` | Returns the paddingTop value. | – | the resulting value | – |
-| `float getPaddingRight()` | Returns the paddingRight value. | – | the resulting value | – |
-| `float getPaddingBottom()` | Returns the paddingBottom value. | – | the resulting value | – |
-| `boolean isVisible()` | Returns whether visible is active. | – | the resulting value | – |
-| `UiNode setVisible(boolean visible)` | Sets the visible value. | `visible`: the visible argument | the resulting value | – |
-| `boolean isEnabled()` | Returns whether enabled is active. | – | the resulting value | – |
-| `UiNode setEnabled(boolean enabled)` | Sets the enabled value. | `enabled`: the enabled argument | the resulting value | – |
-| `int getTabIndex()` | Manueller Platz in der Tab-Reihenfolge (`#1903`): positive Werte zuerst und aufsteigend, `0` in Baumreihenfolge, negative werden von Tab übersprungen. | – | Tab-Index | – |
-| `UiNode setTabIndex(int index)` | Setzt den Tab-Index (`#1903`). | `index`: Tab-Index | dieser Knoten | – |
-| `boolean isFocusable()` | Returns whether focusable is active. | – | the resulting value | – |
-| `UiNode setFocusable(boolean focusable)` | Sets the focusable value. | `focusable`: the focusable argument | the resulting value | – |
-| `boolean isHovered()` | Returns whether hovered is active. | – | the resulting value | – |
-| `boolean isFocused()` | Returns whether focused is active. | – | the resulting value | – |
-| `UiNode setFocused(boolean focused)` | Sets the focused value. | `focused`: the focused argument | the resulting value | – |
-| `boolean isPressed()` | Returns whether pressed is active. | – | the resulting value | – |
-| `float getAlpha()` | Returns the alpha value. | – | the resulting value | – |
-| `UiNode setAlpha(float alpha)` | Sets the alpha value. | `alpha`: the alpha argument | the resulting value | – |
-| `String getBackgroundColorHex()` | Returns the backgroundColorHex value. | – | the resulting value | – |
-| `UiNode setBackgroundColorHex(String hex)` | Sets the backgroundColorHex value. | `hex`: the hex argument | the resulting value | – |
-| `String getBorderColorHex()` | Returns the borderColorHex value. | – | the resulting value | – |
-| `UiNode setBorderColorHex(String hex)` | Sets the borderColorHex value. | `hex`: the hex argument | the resulting value | – |
-| `float getBorderThickness()` | Returns the borderThickness value. | – | the resulting value | – |
-| `UiNode setBorderThickness(float t)` | Sets the borderThickness value. | `t`: the t argument | the resulting value | – |
-| `float getCornerRadius()` | Returns the cornerRadius value. | – | the resulting value | – |
-| `UiNode setCornerRadius(float r)` | Sets the cornerRadius value. | `r`: the r argument | the resulting value | – |
-| `String getAudioRole()` | Liefert die Audio-Rolle für das `UiAudioThemeSheet` (`#1946`). | – | Rolle oder `null` für die Rolle nach Widget-Typ | – |
-| `UiNode setAudioRole(String role)` | Setzt die Audio-Rolle, z. B. `button.primary`. | `role`: Rolle oder `null` | dieser Knoten | – |
-| `String getTooltipText()` | Returns the hover tooltip text associated with this UI node. | – | tooltip text (empty string if unset) | – |
-| `UiNode setTooltipText(String tooltipText)` | Sets hover tooltip text shown when the pointer rests over this UI node. | `tooltipText`: tooltip text (null treated as empty) | `this` | – |
-| `boolean isMirrored()` | Liefert, ob dieser Knoten gerade horizontal gespiegelt (RTL) angeordnet ist (`#2634`). Widgets mit interner Laufrichtung (Fortschrittsbalken, Scrollbar, Navigationspfeile) werten das Flag beim Zeichnen aus. | – | `true` bei aktivem RTL-Spiegeln | – |
-| `List<UiResponsive.Rule> getResponsiveRules()` | Liefert die responsiven `@media`-/`@container`-Regeln dieses Knotens (`#1846`). | – | unveränderliche Regelliste | – |
-| `UiNode setResponsiveRules(List<UiResponsive.Rule> rules)` | Setzt die responsiven Regeln; ausgewertet werden sie bei jedem `Screen#layout(float, float)`. | `rules`: Regeln (darf `null` sein) | `this` | – |
-| `int getZIndex()` | Liefert den `z-index` dieses Knotens (`#1852`). | – | Stapelwert, Standard `0` | – |
-| `UiNode setZIndex(int value)` | Setzt den `z-index` gegenüber den Geschwistern. Jeder Knoten bildet für seine Kinder einen eigenen Stapelkontext (`isolation: isolate` gilt damit immer): Kinder durchbrechen nie die Ebene ihres Elternteils. | `value`: Stapelwert; höher liegt weiter oben, bei Gleichstand zählt die Kind-Reihenfolge | `this` | – |
-| `UiStateStyles getStateStyles()` | Liefert die Pseudo-Klassen-Styles (`#1861`). | – | Styles oder `null` | – |
-| `UiNode setStateStyles(UiStateStyles styles)` | Setzt die Pseudo-Klassen-Styles; sie überlagern beim Zeichnen die Grundwerte. | `styles`: Styles oder `null` | `this` | – |
-| `boolean isInvalid()` | Liefert, ob der Knoten als ungültig markiert ist (`:invalid`). | – | `true` bei ungültiger Eingabe | – |
-| `UiNode setInvalid(boolean value)` | Markiert den Knoten als ungültig. | `value`: `true` bei ungültiger Eingabe | `this` | – |
-| `UiNode setAspectRatio(float ratio)` | Setzt das Seitenverhältnis Breite/Höhe (`#1856`); wirkt, wenn höchstens eine Dimension vorgegeben ist. | `ratio`: Verhältnis, `0` schaltet ab | `this` | – |
-| `float getAspectRatio()` | Liefert das Seitenverhältnis. | – | Breite durch Höhe oder `0` | – |
-| `UiNode setSizeExpressions(CssExpression width, CssExpression height)` | Setzt vorkompilierte Maßausdrücke (`#1855`); ausgewertet werden sie bei jedem Screen-Layout. | `width`: Breite oder `null`<br>`height`: Höhe oder `null` | `this` | – |
-
-## `UiPolishAndServices`
-
-```text
-final class UiPolishAndServices
-```
-
-Cohesive suite of runtime UI polish, accessibility, layout auditing, skinning, and interactive HUD helpers completing Wave P2-5 Chapter 5 goals (`#0358`–`#0425`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Rect2f applySafezoneMargin(Rect2f baseBounds, PreferencesState prefs, float logicalWidth, float logicalHeight)` | Computes horizontal safezone-inset bounds honoring `PreferencesState#getSafezoneMarginPx()` symmetrically (`#0398`). | `baseBounds`: unpadded edge HUD bounds<br>`prefs`: active preferences state<br>`logicalWidth`: logical canvas width<br>`logicalHeight`: logical canvas height | clamped bounds inside safezone margins | – |
-
-## `UiPolishAndServices.AdaptiveDialogueBoxCalculator`
-
-```text
-static final class UiPolishAndServices.AdaptiveDialogueBoxCalculator
-```
-
-Calculates adaptive dialogue container height for long translations and speaker plaque alignment based on active character X coordinate (`#0416`, `#0417`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float computeBoxHeight(float baseHeight, int lineCount, float lineHeightPx)` | Computes adaptive dialogue box height preventing overflow when wrapped lines exceed 4. | `baseHeight`: default box height (e.g. `250 px`)<br>`lineCount`: wrapped dialogue line count<br>`lineHeightPx`: height per wrapped line | adaptive height `>= baseHeight` | – |
-| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment computeNameBoxAlignment(float speakerStageX, float logicalWidth)` | Determines horizontal speaker plaque alignment from speaker sprite stage X (`[0..1920]`). | `speakerStageX`: speaker center X position in logical pixels<br>`logicalWidth`: logical stage width | `NameBoxAlignment` | – |
-
-## `UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment`
-
-```text
-static final enum UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment
-```
-
-Plaque alignment relative to character stage position.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT` | Align speaker plaque left above left-stage characters. |
-| `CENTER` | Align speaker plaque center above centered characters or narrator. |
-| `RIGHT` | Align speaker plaque right above right-stage characters. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment[] values()` | – | – | – | – |
-| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment valueOf(String name)` | – | `name` | – | – |
-
-## `UiPolishAndServices.BubbleCollisionResolver`
-
-```text
-static final class UiPolishAndServices.BubbleCollisionResolver
-```
-
-Resolves vertical collisions among simultaneous speech bubbles while keeping character eye exclusion rectangles unobstructed (`#0380`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<Rect2f> resolveOverlaps(List<Rect2f> bubbles, List<Rect2f> eyeZones, float paddingPx)` | Adjusts bubble rectangles in place so no two bubbles overlap and none cover eye zones. | `bubbles`: mutable list of bubble bounds<br>`eyeZones`: head/eye exclusion rectangles<br>`paddingPx`: minimum separation gap in pixels | resolved non-overlapping list of `Rect2f` bounds | – |
-
-## `UiPolishAndServices.ChoiceHistoryTracker`
-
-```text
-static final class UiPolishAndServices.ChoiceHistoryTracker
-```
-
-Tracks previously picked menu options globally inside `PersistentAccess` across playthroughs and saves (`#0422`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void recordChoice(PersistentAccess persistent, String labelName, String optionText)` | Records that `optionText` under `labelName` was chosen previously. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | – | – |
-| `static boolean wasPreviouslyChosen(PersistentAccess persistent, String labelName, String optionText)` | Returns whether `optionText` under `labelName` was already picked before. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | `true` if chosen in any prior run | – |

@@ -28,6 +28,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - „Reduzierte Effekte“ (#1922) ist die vorhandene Einstellung `reduceMotion`.
 - #1912 bleibt offen: `FrostedGlassPass` ist gebaut und im Verhalten geprüft, die GPU-Zeit (< 0,4 ms) lässt sich
   ohne Grafikkarte nicht messen.
+- Außerdem abgehakt: #1918 (`DiegeticSurfaceUiProjector`), #1919, #1924 (`UiGoldenImageDiffRunner`), #1935
+  (`UnicodeFallbackFontChain`); Nachweis in `Ch05A8*Test`, `Ch05A8*GpuTest` und `UiGoldenImageDiffGpuTest`
+  mit Software-GL.
+- #1919 ohne HarfBuzz: der eigene Java-Shaper konnte Ligaturen, Kerning, `tnum` und Devanagari schon; neu wirkt
+  `{ot=tnum}` auch im Spieltext (gleiche Zelle je Ziffer). Grenzen: keine kontextuellen Lookups (GSUB 5/6/8,
+  GPOS 7/8), keine Mehrfach-/Alternativ-Ersetzung, kein Thai/Khmer/Myanmar.
+- #1924: neue Aufgabe `uiGoldenTest` und CI-Schritt unter Xvfb; lokal gelaufen, auf GitHub noch nicht.
+- #1935 ist mit selbst gebauten Prüfschriften belegt. Die Engine liefert keine CJK-, arabischen oder
+  Emoji-Schriften mit; die Kette ist noch nicht in den Spieltext eingebaut.
+- #1936 bleibt offen: `LottieUiNode` spielt Formen und Keyframes ab (Teilmenge, siehe Klassenkommentar).
+  #1947 bleibt offen: `UiCanvasParticleSystem` zeichnet in einem Draw-Call und pausiert bei „Bewegung reduzieren“.
+  Die Framezeiten (< 0,5 ms bzw. < 0,2 ms) lassen sich ohne Grafikkarte nicht messen.
 
 ---
 

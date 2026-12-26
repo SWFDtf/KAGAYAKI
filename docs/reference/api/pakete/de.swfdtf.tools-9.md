@@ -1,8 +1,31 @@
-# `de.swfdtf.tools`: VJavaLinterAutoFixer bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaLinter.Severity bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaLinter.Severity`
+
+```text
+static final enum VJavaLinter.Severity
+```
+
+Diagnostic severity level emitted by `VJavaLinter`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
+| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
+| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaLinter.Severity[] values()` | – | – | – | – |
+| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |
 
 ## `VJavaLinterAutoFixer`
 

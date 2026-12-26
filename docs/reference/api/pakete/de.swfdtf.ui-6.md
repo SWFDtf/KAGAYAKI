@@ -1,8 +1,176 @@
-# `de.swfdtf.ui`: UiPolishAndServices.ControlLegendFormatter bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiNode bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiNode`
+
+```text
+abstract class UiNode
+```
+
+Base layout and interaction node for all KAGAYAKI declarative UI containers and widgets.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int activeModifiers()` | Liefert die beim laufenden Maus-Ereignis gehaltenen GLFW-Modifikatoren (gesetzt vom `ScreenManager`; Maus-Dispatch selbst trägt keine Maske). | – | GLFW-Modifikator-Bitmaske | – |
+| `Map<String, String> getThemeStyle()` | Liefert die Theme-Bindungen dieses Knotens (`#1842`): Eigenschaft zu `var(--token)`-Ausdruck bzw. lokale Token-Überschreibung (`--name` zu Wert). | – | unveränderliche Zuordnung | – |
+| `UiNode setThemeStyle(Map<String, String> style)` | Setzt die Theme-Bindungen; angewendet werden sie von `UiThemeTokenSheet`. | `style`: Zuordnung (darf `null` sein) | `this` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | Computes preferred dimensions given available container space. | `availableWidth`: available width in logical pixels<br>`availableHeight`: available height in logical pixels | desired `Vec2f` dimensions | – |
+| `void layout(Rect2f resolvedBounds)` | Assigns resolved layout bounds and recursively lays out children. | `resolvedBounds`: resolved bounds in logical canvas coordinates | – | – |
+| `void update(double dt)` | Advances animations/timers for this node and visible children. | `dt`: frame delta in seconds | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Renders this node and its visible children via `RenderPipeline2D`. | `pipeline`: active 2D render pipeline<br>`fontManager`: font manager (nullable in headless tests)<br>`textureManager`: texture manager (nullable in headless tests)<br>`elapsedSeconds`: total elapsed clock seconds for animated text/effects | – | – |
+| `UiNode dispatchMouseMove(float lx, float ly)` | Dispatches a mouse move event in logical canvas coordinates and updates `hovered`. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate | deepest hovered interactive node, if any | – |
+| `boolean dispatchMouseDown(float lx, float ly, int button)` | Dispatches a mouse button press event in top-down z-order (last child first). | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`button`: GLFW mouse button code | `true` if consumed by this node or a descendant | – |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | Dispatches a mouse button release event. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`button`: GLFW mouse button code | `true` if handled | – |
+| `boolean dispatchMouseScroll(float lx, float ly, double scrollY)` | Dispatches mouse wheel scrolling inside bounds. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`scrollY`: scroll wheel delta | `true` if consumed | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | Dispatches a key press to this node or its children. | `key`: GLFW key code<br>`mods`: active GLFW modifier flags | `true` if consumed | – |
+| `boolean dispatchCharTyped(char ch)` | Dispatches a typed Unicode character to this node or its children. | `ch`: typed Unicode character | `true` if consumed | – |
+| `void setHoveredDeep(boolean hovered)` | Sets the hoveredDeep value. | `hovered`: the hovered argument | – | – |
+| `UiNode addChild(UiNode child)` | Executes `addChild`. | `child`: the child argument | the resulting value | – |
+| `boolean removeChild(UiNode child)` | Executes `removeChild`. | `child`: the child argument | the resulting value | – |
+| `void clearChildren()` | Executes `clearChildren`. | – | – | – |
+| `List<UiNode> getChildren()` | Returns the children value. | – | the resulting value | – |
+| `UiNode getParent()` | Returns the parent value. | – | the resulting value | – |
+| `Rect2f getContentBounds()` | Returns the contentBounds value. | – | the resulting value | – |
+| `UiNode setPadding(float all)` | Sets the padding value. | `all`: the all argument | the resulting value | – |
+| `UiNode setPadding(float horizontal, float vertical)` | Executes `setPadding`. | `horizontal`: the horizontal argument<br>`vertical`: the vertical argument | the resulting value | – |
+| `UiNode setPadding(float left, float top, float right, float bottom)` | Executes `setPadding`. | `left`: the left argument<br>`top`: the top argument<br>`right`: the right argument<br>`bottom`: the bottom argument | the resulting value | – |
+| `String getId()` | Returns the id value. | – | the resulting value | – |
+| `UiNode setId(String id)` | Sets the id value. | `id`: the id argument | the resulting value | – |
+| `Rect2f getBounds()` | Returns the bounds value. | – | the resulting value | – |
+| `UiNode setBounds(Rect2f bounds)` | Sets the bounds value. | `bounds`: the bounds argument | the resulting value | – |
+| `float getPreferredWidth()` | Returns the preferredWidth value. | – | the resulting value | – |
+| `UiNode setPreferredWidth(float w)` | Sets the preferredWidth value. | `w`: the w argument | the resulting value | – |
+| `float getPreferredHeight()` | Returns the preferredHeight value. | – | the resulting value | – |
+| `UiNode setPreferredHeight(float h)` | Sets the preferredHeight value. | `h`: the h argument | the resulting value | – |
+| `UiNode setPreferredSize(float w, float h)` | Executes `setPreferredSize`. | `w`: the w argument<br>`h`: the h argument | the resulting value | – |
+| `float getPaddingLeft()` | Returns the paddingLeft value. | – | the resulting value | – |
+| `float getPaddingTop()` | Returns the paddingTop value. | – | the resulting value | – |
+| `float getPaddingRight()` | Returns the paddingRight value. | – | the resulting value | – |
+| `float getPaddingBottom()` | Returns the paddingBottom value. | – | the resulting value | – |
+| `boolean isVisible()` | Returns whether visible is active. | – | the resulting value | – |
+| `UiNode setVisible(boolean visible)` | Sets the visible value. | `visible`: the visible argument | the resulting value | – |
+| `boolean isEnabled()` | Returns whether enabled is active. | – | the resulting value | – |
+| `UiNode setEnabled(boolean enabled)` | Sets the enabled value. | `enabled`: the enabled argument | the resulting value | – |
+| `int getTabIndex()` | Manueller Platz in der Tab-Reihenfolge (`#1903`): positive Werte zuerst und aufsteigend, `0` in Baumreihenfolge, negative werden von Tab übersprungen. | – | Tab-Index | – |
+| `UiNode setTabIndex(int index)` | Setzt den Tab-Index (`#1903`). | `index`: Tab-Index | dieser Knoten | – |
+| `boolean isFocusable()` | Returns whether focusable is active. | – | the resulting value | – |
+| `UiNode setFocusable(boolean focusable)` | Sets the focusable value. | `focusable`: the focusable argument | the resulting value | – |
+| `boolean isHovered()` | Returns whether hovered is active. | – | the resulting value | – |
+| `boolean isFocused()` | Returns whether focused is active. | – | the resulting value | – |
+| `UiNode setFocused(boolean focused)` | Sets the focused value. | `focused`: the focused argument | the resulting value | – |
+| `boolean isPressed()` | Returns whether pressed is active. | – | the resulting value | – |
+| `float getAlpha()` | Returns the alpha value. | – | the resulting value | – |
+| `UiNode setAlpha(float alpha)` | Sets the alpha value. | `alpha`: the alpha argument | the resulting value | – |
+| `String getBackgroundColorHex()` | Returns the backgroundColorHex value. | – | the resulting value | – |
+| `UiNode setBackgroundColorHex(String hex)` | Sets the backgroundColorHex value. | `hex`: the hex argument | the resulting value | – |
+| `String getBorderColorHex()` | Returns the borderColorHex value. | – | the resulting value | – |
+| `UiNode setBorderColorHex(String hex)` | Sets the borderColorHex value. | `hex`: the hex argument | the resulting value | – |
+| `float getBorderThickness()` | Returns the borderThickness value. | – | the resulting value | – |
+| `UiNode setBorderThickness(float t)` | Sets the borderThickness value. | `t`: the t argument | the resulting value | – |
+| `float getCornerRadius()` | Returns the cornerRadius value. | – | the resulting value | – |
+| `UiNode setCornerRadius(float r)` | Sets the cornerRadius value. | `r`: the r argument | the resulting value | – |
+| `String getAudioRole()` | Liefert die Audio-Rolle für das `UiAudioThemeSheet` (`#1946`). | – | Rolle oder `null` für die Rolle nach Widget-Typ | – |
+| `UiNode setAudioRole(String role)` | Setzt die Audio-Rolle, z. B. `button.primary`. | `role`: Rolle oder `null` | dieser Knoten | – |
+| `String getTooltipText()` | Returns the hover tooltip text associated with this UI node. | – | tooltip text (empty string if unset) | – |
+| `UiNode setTooltipText(String tooltipText)` | Sets hover tooltip text shown when the pointer rests over this UI node. | `tooltipText`: tooltip text (null treated as empty) | `this` | – |
+| `boolean isMirrored()` | Liefert, ob dieser Knoten gerade horizontal gespiegelt (RTL) angeordnet ist (`#2634`). Widgets mit interner Laufrichtung (Fortschrittsbalken, Scrollbar, Navigationspfeile) werten das Flag beim Zeichnen aus. | – | `true` bei aktivem RTL-Spiegeln | – |
+| `List<UiResponsive.Rule> getResponsiveRules()` | Liefert die responsiven `@media`-/`@container`-Regeln dieses Knotens (`#1846`). | – | unveränderliche Regelliste | – |
+| `UiNode setResponsiveRules(List<UiResponsive.Rule> rules)` | Setzt die responsiven Regeln; ausgewertet werden sie bei jedem `Screen#layout(float, float)`. | `rules`: Regeln (darf `null` sein) | `this` | – |
+| `int getZIndex()` | Liefert den `z-index` dieses Knotens (`#1852`). | – | Stapelwert, Standard `0` | – |
+| `UiNode setZIndex(int value)` | Setzt den `z-index` gegenüber den Geschwistern. Jeder Knoten bildet für seine Kinder einen eigenen Stapelkontext (`isolation: isolate` gilt damit immer): Kinder durchbrechen nie die Ebene ihres Elternteils. | `value`: Stapelwert; höher liegt weiter oben, bei Gleichstand zählt die Kind-Reihenfolge | `this` | – |
+| `UiStateStyles getStateStyles()` | Liefert die Pseudo-Klassen-Styles (`#1861`). | – | Styles oder `null` | – |
+| `UiNode setStateStyles(UiStateStyles styles)` | Setzt die Pseudo-Klassen-Styles; sie überlagern beim Zeichnen die Grundwerte. | `styles`: Styles oder `null` | `this` | – |
+| `boolean isInvalid()` | Liefert, ob der Knoten als ungültig markiert ist (`:invalid`). | – | `true` bei ungültiger Eingabe | – |
+| `UiNode setInvalid(boolean value)` | Markiert den Knoten als ungültig. | `value`: `true` bei ungültiger Eingabe | `this` | – |
+| `UiNode setAspectRatio(float ratio)` | Setzt das Seitenverhältnis Breite/Höhe (`#1856`); wirkt, wenn höchstens eine Dimension vorgegeben ist. | `ratio`: Verhältnis, `0` schaltet ab | `this` | – |
+| `float getAspectRatio()` | Liefert das Seitenverhältnis. | – | Breite durch Höhe oder `0` | – |
+| `UiNode setSizeExpressions(CssExpression width, CssExpression height)` | Setzt vorkompilierte Maßausdrücke (`#1855`); ausgewertet werden sie bei jedem Screen-Layout. | `width`: Breite oder `null`<br>`height`: Höhe oder `null` | `this` | – |
+
+## `UiPolishAndServices`
+
+```text
+final class UiPolishAndServices
+```
+
+Cohesive suite of runtime UI polish, accessibility, layout auditing, skinning, and interactive HUD helpers completing Wave P2-5 Chapter 5 goals (`#0358`–`#0425`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Rect2f applySafezoneMargin(Rect2f baseBounds, PreferencesState prefs, float logicalWidth, float logicalHeight)` | Computes horizontal safezone-inset bounds honoring `PreferencesState#getSafezoneMarginPx()` symmetrically (`#0398`). | `baseBounds`: unpadded edge HUD bounds<br>`prefs`: active preferences state<br>`logicalWidth`: logical canvas width<br>`logicalHeight`: logical canvas height | clamped bounds inside safezone margins | – |
+
+## `UiPolishAndServices.AdaptiveDialogueBoxCalculator`
+
+```text
+static final class UiPolishAndServices.AdaptiveDialogueBoxCalculator
+```
+
+Calculates adaptive dialogue container height for long translations and speaker plaque alignment based on active character X coordinate (`#0416`, `#0417`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float computeBoxHeight(float baseHeight, int lineCount, float lineHeightPx)` | Computes adaptive dialogue box height preventing overflow when wrapped lines exceed 4. | `baseHeight`: default box height (e.g. `250 px`)<br>`lineCount`: wrapped dialogue line count<br>`lineHeightPx`: height per wrapped line | adaptive height `>= baseHeight` | – |
+| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment computeNameBoxAlignment(float speakerStageX, float logicalWidth)` | Determines horizontal speaker plaque alignment from speaker sprite stage X (`[0..1920]`). | `speakerStageX`: speaker center X position in logical pixels<br>`logicalWidth`: logical stage width | `NameBoxAlignment` | – |
+
+## `UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment`
+
+```text
+static final enum UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment
+```
+
+Plaque alignment relative to character stage position.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT` | Align speaker plaque left above left-stage characters. |
+| `CENTER` | Align speaker plaque center above centered characters or narrator. |
+| `RIGHT` | Align speaker plaque right above right-stage characters. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment[] values()` | – | – | – | – |
+| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment valueOf(String name)` | – | `name` | – | – |
+
+## `UiPolishAndServices.BubbleCollisionResolver`
+
+```text
+static final class UiPolishAndServices.BubbleCollisionResolver
+```
+
+Resolves vertical collisions among simultaneous speech bubbles while keeping character eye exclusion rectangles unobstructed (`#0380`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<Rect2f> resolveOverlaps(List<Rect2f> bubbles, List<Rect2f> eyeZones, float paddingPx)` | Adjusts bubble rectangles in place so no two bubbles overlap and none cover eye zones. | `bubbles`: mutable list of bubble bounds<br>`eyeZones`: head/eye exclusion rectangles<br>`paddingPx`: minimum separation gap in pixels | resolved non-overlapping list of `Rect2f` bounds | – |
+
+## `UiPolishAndServices.ChoiceHistoryTracker`
+
+```text
+static final class UiPolishAndServices.ChoiceHistoryTracker
+```
+
+Tracks previously picked menu options globally inside `PersistentAccess` across playthroughs and saves (`#0422`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void recordChoice(PersistentAccess persistent, String labelName, String optionText)` | Records that `optionText` under `labelName` was chosen previously. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | – | – |
+| `static boolean wasPreviouslyChosen(PersistentAccess persistent, String labelName, String optionText)` | Returns whether `optionText` under `labelName` was already picked before. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | `true` if chosen in any prior run | – |
 
 ## `UiPolishAndServices.ControlLegendFormatter`
 

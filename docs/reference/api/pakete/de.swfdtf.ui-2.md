@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: CreditsScreen.CreditSection bis HBox
+# `de.swfdtf.ui`: CreditsScreen.CreditSection bis GroupedVirtualListView.Group
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -464,6 +464,33 @@ Ein Geräteprofil.
 | `float marginX()` | – | – | – | – |
 | `float marginY()` | – | – | – | – |
 | `float minReadablePx()` | – | – | – | – |
+
+## `DiegeticSurfaceUiProjector`
+
+```text
+final class DiegeticSurfaceUiProjector implements AutoCloseable
+```
+
+Ein `UiNode`-Screen auf einer ebenen Fläche in der 3D-Welt, etwa Monitor oder Buchseite (`#1918`). Der Screen wird in ein eigenes Offscreen-Ziel gezeichnet und als Textur auf ein Rechteck gelegt; Mausereignisse laufen als Sehstrahl gegen dieselbe Fläche und kommen als Screen-Koordinaten an. Die Fläche liegt lokal in der XY-Ebene um den Ursprung, Vorderseite `+Z`; die Modellmatrix stellt sie in die Welt. Die Rückseite ist weder sichtbar noch anklickbar. Ob andere Geometrie davor liegt, prüft die Klasse nicht.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DiegeticSurfaceUiProjector(UiNode screen, int pixelWidth, int pixelHeight, float worldWidth, float worldHeight)` | Legt die Fläche an und setzt das Layout des Screens. | `screen`: Wurzel des Screens<br>`pixelWidth`: Auflösung des Screens<br>`pixelHeight`: Auflösung des Screens<br>`worldWidth`: Breite der Fläche in Welteinheiten<br>`worldHeight`: Höhe der Fläche in Welteinheiten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DiegeticSurfaceUiProjector setTransform(Matrix4f transform)` | Stellt die Fläche in die Welt. | `transform`: Modellmatrix (wird kopiert) | `this` | – |
+| `Optional<Vec2f> hit(Camera3D.Ray3D ray)` | Trifft der Sehstrahl die Vorderseite? | `ray`: Weltstrahl | Treffpunkt in Screen-Pixeln von oben links | – |
+| `boolean mouseMove(Camera3D.Ray3D ray)` | Mausbewegung; neben der Fläche verliert der Screen den Hover. | `ray`: Weltstrahl unter dem Cursor | `true`, wenn die Fläche getroffen ist | – |
+| `boolean mouseDown(Camera3D.Ray3D ray, int button)` | Maustaste gedrückt. | `ray`: Weltstrahl unter dem Cursor<br>`button`: GLFW-Taste | `true`, wenn der Screen das Ereignis verbraucht hat | – |
+| `boolean mouseUp(Camera3D.Ray3D ray, int button)` | Maustaste losgelassen; neben der Fläche wird außerhalb des Screens losgelassen, ein Klick entsteht so nicht. | `ray`: Weltstrahl unter dem Cursor<br>`button`: GLFW-Taste | `true`, wenn der Screen das Ereignis verbraucht hat | – |
+| `void renderScreen(FontManager fonts, TextureManager textures, double seconds)` | Zeichnet den Screen in sein Offscreen-Ziel; verlangt einen aktuellen GL-Kontext. | `fonts`: Schriften (darf `null` sein)<br>`textures`: Texturen (darf `null` sein)<br>`seconds`: Uhr | – | – |
+| `void draw(Camera3D camera, int target, int width, int height)` | Legt das zuletzt gezeichnete Bild als Fläche in das Ziel; Tiefentest bleibt wie eingestellt. | `camera`: Kamera<br>`target`: Ziel-Framebuffer<br>`width`: Breite des Ziels<br>`height`: Höhe des Ziels | – | – |
+| `void close()` | – | – | – | – |
 
 ## `DirectionalAudioRadarHud`
 
@@ -2899,65 +2926,3 @@ Gruppe.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String title()` | – | – | – | – |
 | `List<String> items()` | – | – | – | – |
-
-## `GroupedVirtualListView.Row`
-
-```text
-static final record GroupedVirtualListView.Row
-```
-
-Sichtbare Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `group` | `int` | Gruppe |
-| `item` | `int` | Eintrag oder `-1` für den Kopf |
-| `y` | `float` | Oberkante in Canvas-Koordinaten |
-| `height` | `float` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Row(int group, int item, float y, float height)` | – | `group`<br>`item`<br>`y`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int group()` | – | – | – | – |
-| `int item()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-
-## `HBox`
-
-```text
-class HBox extends UiNode
-```
-
-Horizontal stacking layout container measuring children and assigning sequential horizontal bounds.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HBox()` | Creates an empty `HBox`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `HBox setSpacing(float spacing)` | Sets horizontal spacing in logical pixels between consecutive visible children. | `spacing`: spacing in pixels (`>= 0`) | `this` | – |
-| `float getSpacing()` | Returns horizontal spacing between children. | – | horizontal spacing between children | – |
-| `HBox setAlignCenterY(boolean alignCenterY)` | Configures whether children are vertically centered within the content box. | `alignCenterY`: `true` to center children vertically | `this` | – |
-| `boolean isAlignCenterY()` | Returns `true` if children are vertically centered. | – | `true` if children are vertically centered | – |
-| `HBox setFillHeight(boolean fillHeight)` | Configures whether children stretch vertically to match the content box height. | `fillHeight`: `true` to stretch children vertically | `this` | – |
-| `boolean isFillHeight()` | Returns `true` if children stretch vertically. | – | `true` if children stretch vertically | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |

@@ -1,8 +1,70 @@
-# `de.swfdtf.ui`: HeroTransitionCoordinator bis QuestJournalPanel
+# `de.swfdtf.ui`: GroupedVirtualListView.Row bis ProjectSymbolIndex.Kind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GroupedVirtualListView.Row`
+
+```text
+static final record GroupedVirtualListView.Row
+```
+
+Sichtbare Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `group` | `int` | Gruppe |
+| `item` | `int` | Eintrag oder `-1` für den Kopf |
+| `y` | `float` | Oberkante in Canvas-Koordinaten |
+| `height` | `float` | Höhe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(int group, int item, float y, float height)` | – | `group`<br>`item`<br>`y`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int group()` | – | – | – | – |
+| `int item()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+
+## `HBox`
+
+```text
+class HBox extends UiNode
+```
+
+Horizontal stacking layout container measuring children and assigning sequential horizontal bounds.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HBox()` | Creates an empty `HBox`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HBox setSpacing(float spacing)` | Sets horizontal spacing in logical pixels between consecutive visible children. | `spacing`: spacing in pixels (`>= 0`) | `this` | – |
+| `float getSpacing()` | Returns horizontal spacing between children. | – | horizontal spacing between children | – |
+| `HBox setAlignCenterY(boolean alignCenterY)` | Configures whether children are vertically centered within the content box. | `alignCenterY`: `true` to center children vertically | `this` | – |
+| `boolean isAlignCenterY()` | Returns `true` if children are vertically centered. | – | `true` if children are vertically centered | – |
+| `HBox setFillHeight(boolean fillHeight)` | Configures whether children stretch vertically to match the content box height. | `fillHeight`: `true` to stretch children vertically | `this` | – |
+| `boolean isFillHeight()` | Returns `true` if children stretch vertically. | – | `true` if children stretch vertically | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
 
 ## `HeroTransitionCoordinator`
 
@@ -905,6 +967,29 @@ Kopplungsart.
 | :--- | :--- | :--- | :--- | :--- |
 | `static LockScrollLink.Mode[] values()` | – | – | – | – |
 | `static LockScrollLink.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `LottieUiNode`
+
+```text
+class LottieUiNode extends UiNode implements AutoCloseable
+```
+
+Spielt eine Lottie-/Bodymovin-JSON-Animation als Vektorpfade ab (`#1936`), eingepasst in die Knotengrenzen und in Schleife. Teilmenge: Shape-Ebenen mit Elternebene, Gruppen, Rechteck, Ellipse, Pfad, einfarbige Füllung und Kontur, Transformationen und Keyframes mit Bézier-Tempo oder Halten. Nicht unterstützt und nur in `ignored` vermerkt: andere Ebenenarten (Bild, Text, Vorkomposition), Verläufe, Trim-Paths, Masken, Mattes, Effekte, Expressions und getrennte X/Y-Positionen. Gruppendeckkraft gilt je Form, nicht für die Gruppe als Bild.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LottieUiNode(String json)` | Liest eine Animation. | `json`: Lottie-JSON | `IllegalArgumentException`: wenn Größe, Bildrate, Dauer oder Ebenen fehlen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float frame()` | Aktuelles Bild der Animation. | – | Frame-Nummer | – |
+| `Set<String> ignored()` | Beim Zeichnen übergangene Bestandteile. | – | Kennungen wie `layer:5` oder `shape:gf` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void close()` | – | – | – | – |
 
 ## `MainMenuScreen`
 
@@ -2943,116 +3028,3 @@ Symbolart.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ProjectSymbolIndex.Kind[] values()` | – | – | – | – |
 | `static ProjectSymbolIndex.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `ProjectSymbolIndex.Occurrence`
-
-```text
-static final record ProjectSymbolIndex.Occurrence
-```
-
-Eine Fundstelle.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `ProjectSymbolIndex.Kind` | Symbolart |
-| `name` | `String` | Symbolname |
-| `file` | `Path` | Datei |
-| `line` | `int` | 1-basierte Zeile |
-| `column` | `int` | 0-basierte Spalte des Namens |
-| `definition` | `boolean` | `true` für Definitionen |
-| `via` | `String` | Konstrukt (`jump`, `call`, `menu`, `action`, …) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Occurrence(ProjectSymbolIndex.Kind kind, String name, Path file, int line, int column, boolean definition, String via)` | – | `kind`<br>`name`<br>`file`<br>`line`<br>`column`<br>`definition`<br>`via` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `ProjectSymbolIndex.Kind kind()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `int column()` | – | – | – | – |
-| `boolean definition()` | – | – | – | – |
-| `String via()` | – | – | – | – |
-
-## `PseudoLocaleStressMode`
-
-```text
-final class PseudoLocaleStressMode
-```
-
-Pseudo-Lokalisierung im Testlauf (`#1951`): UI-Texte werden akzentuiert, um 40 % verlängert und geklammert; danach meldet der Lauf Textboxen, die den Text abschneiden.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String pseudo(String text)` | Verwandelt einen String; Platzhalter und Tags bleiben unverändert. | `text`: Original | `[Ťéxť ééé]` | – |
-| `static List<PseudoLocaleStressMode.Clip> run(ScreenManager manager)` | Ersetzt alle Texte der sichtbaren Screens, legt neu aus und meldet Überläufe. Verändert die Widgets; nur für Testläufe. | `manager`: Screen-Stapel | abgeschnittene Textboxen | – |
-
-## `PseudoLocaleStressMode.Clip`
-
-```text
-static final record PseudoLocaleStressMode.Clip
-```
-
-Abgeschnittene Textbox.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `screen` | `String` | Screen |
-| `nodeId` | `String` | Widget-ID |
-| `text` | `String` | Pseudo-Text |
-| `needed` | `Vec2f` | benötigte Größe |
-| `bounds` | `Rect2f` | verfügbare Box |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Clip(String screen, String nodeId, String text, Vec2f needed, Rect2f bounds)` | – | `screen`<br>`nodeId`<br>`text`<br>`needed`<br>`bounds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String screen()` | – | – | – | – |
-| `String nodeId()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `Vec2f needed()` | – | – | – | – |
-| `Rect2f bounds()` | – | – | – | – |
-
-## `QuestJournalPanel`
-
-```text
-final class QuestJournalPanel extends VBox
-```
-
-Widget zum `QuestJournalViewModel` (`#4044`): zeigt die Quests einer Kategorie mit Pin-Schalter, darunter je Phase (neueste zuerst) die Log-Einträge und die Ziel-Häkchen. Baut sich bei jeder Änderung neu auf.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestJournalPanel(QuestJournalViewModel model)` | Erzeugt das Panel für die Kategorie `ACTIVE`. | `model`: ViewModel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void showCategory(QuestJournalViewModel.Category category)` | Wechselt die angezeigte Kategorie. | `category`: Kategorie | – | – |

@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: TbxGlossary.Entry bis VJavaLinter.Severity
+# `de.swfdtf.tools`: TbxGlossary.Entry bis VJavaLinter.LintReport
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2134,6 +2134,57 @@ Importergebnis.
 | `Map<String, String> labels()` | – | – | – | – |
 | `List<String> warnings()` | – | – | – | – |
 
+## `UiGoldenImageDiffRunner`
+
+```text
+final class UiGoldenImageDiffRunner
+```
+
+Bildregression für UI-Screens (`#1924`): zeichnet jeden Screen in jeder Auflösung in ein Offscreen-Ziel und vergleicht per SSIM mit `<name>-<breite>x<höhe>.png` (`ImageRegressionHarness`, Schwelle 0,995). Bei Abweichung entstehen Ist-Bild und Diff-Heatmap. Gezeichnet wird mit der Uhr bei 0 und der eingebauten Ersatzschrift, damit das Bild nicht vom Rechner abhängt. Verlangt einen aktuellen GL-Kontext (ohne Grafikkarte genügt Mesa unter Xvfb).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiGoldenImageDiffRunner(Path goldenDir, Path outputDir, boolean updateGoldens)` | Erzeugt den Runner. | `goldenDir`: Verzeichnis der Referenz-PNGs<br>`outputDir`: Verzeichnis für Ist-Bilder und Heatmaps<br>`updateGoldens`: `true`: Referenzen neu schreiben | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<ImageRegressionHarness.Comparison> run(List<Screen> screens, List<UiGoldenImageDiffRunner.Resolution> resolutions)` | Zeichnet und vergleicht alle Kombinationen. | `screens`: Screens; ihr Name ist der Dateiname<br>`resolutions`: Auflösungen | ein Ergebnis je Screen und Auflösung | `IOException`: wenn eine Referenz fehlt oder Dateien nicht lesbar oder schreibbar sind |
+
+## `UiGoldenImageDiffRunner.Resolution`
+
+```text
+static final record UiGoldenImageDiffRunner.Resolution
+```
+
+Auflösung eines Durchlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Resolution(int width, int height)` | – | `width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
 ## `UniversalMacBundler`
 
 ```text
@@ -3186,26 +3237,3 @@ Aggregated result of linting a KAGAYAKI project.
 | `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
 | `int errorCount()` | – | – | – | – |
 | `int warningCount()` | – | – | – | – |
-
-## `VJavaLinter.Severity`
-
-```text
-static final enum VJavaLinter.Severity
-```
-
-Diagnostic severity level emitted by `VJavaLinter`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
-| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
-| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLinter.Severity[] values()` | – | – | – | – |
-| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |

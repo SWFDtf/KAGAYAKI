@@ -1931,6 +1931,28 @@ Ergebnis der Auflösung eines Absatzes.
 | `String toString()` | – | – | – | – |
 | `int paragraphLevel()` | – | – | – | – |
 
+## `UnicodeFallbackFontChain`
+
+```text
+final class UnicodeFallbackFontChain
+```
+
+Fallback-Kette aus beliebigen Schriften (`#1935`): die erste ist die Hauptschrift, die Rolle jeder weiteren folgt aus ihrem Inhalt (Farbglyphen, Han, Arabisch). Auswahl je Grapheme-Cluster, Formung und Bidi übernimmt `FontCascadeResolver`. Die Engine liefert keine Schriften mit: Zeichen, die keine Schrift der Kette kennt, meldet `missing`. Farbglyphen dekodiert `ColorGlyphDecoder` (COLR, CBDT, sbix; COLRv1 nur teilweise).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UnicodeFallbackFontChain(List<OpenTypeFontFile> fonts)` | Baut die Kette. | `fonts`: Schriften in Reihenfolge des Vorrangs, mindestens eine | `IllegalArgumentException`: bei leerer Liste |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FontCascadeResolver resolver()` | Liefert den Resolver der Kette, etwa zum Zeichnen mit `ColorTextBatch`. | – | Resolver | – |
+| `FontCascadeResolver.Layout layout(String text, float pixelSize)` | Setzt eine Zeile, jedes Zeichen in der ersten passenden Schrift. | `text`: Text<br>`pixelSize`: Schriftgröße in Pixeln | Layout | – |
+| `int[] missing(String text)` | Zeichen, für die keine Schrift der Kette eine Glyphe hat (sonst erschiene `□`). | `text`: Text | fehlende Codepoints ohne Wiederholungen | – |
+
 ## `UnicodeLineBreaker`
 
 ```text

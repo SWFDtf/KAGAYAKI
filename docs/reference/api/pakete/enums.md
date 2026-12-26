@@ -8355,6 +8355,18 @@ Paket `de.swfdtf.ui`. Statischer Typ eines Ausdrucks.
 | `BOOLEAN` | Wahrheitswert. |
 | `UNKNOWN` | Nicht statisch bestimmbar. |
 
+## `UiCanvasParticleSystem.Effect`
+
+Paket `de.swfdtf.ui`. Art eines Ausbruchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEVEL_UP` | Aufsteigende goldene Funken (Level-Up). |
+| `CARD_GLITTER` | Kurzes Glitzern an Ort und Stelle (Karten). |
+| `CONFETTI` | Fallendes Konfetti. |
+
 ## `UiEventReplayHarness.Type`
 
 Paket `de.swfdtf.ui`. Ereignisart.

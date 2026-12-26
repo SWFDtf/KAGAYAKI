@@ -1497,7 +1497,7 @@ public final class StyledTextLayout {
             FontAtlas prevAtlas = null;
             for (StyledChar sc : chars) {
                 ResolvedGlyph rg = resolveGlyph(sc);
-                if (prevCp != -1 && prevAtlas == rg.atlas()) {
+                if (prevCp != -1 && prevAtlas == rg.atlas() && !tabularPair(sc.style(), prevCp, rg.renderCp())) {
                     w += rg.atlas().getKerning(prevCp, rg.renderCp(), rg.effectiveSizePx());
                 }
                 if (prevCp != -1) {
@@ -1519,6 +1519,23 @@ public final class StyledTextLayout {
                 float advance,
                 boolean smallCapsApplied
         ) {
+        }
+
+        /** Tabellenziffern ({@code {ot=tnum}}): gleiche Zelle je Ziffer und kein Kerning neben Ziffern (#1919). */
+        private boolean tabularPair(TextTagParser.TextStyle style, int prevCp, int cp) {
+            return (isDigit(prevCp) || isDigit(cp)) && style.featureSet().isEnabled("tnum");
+        }
+
+        private static boolean isDigit(int cp) {
+            return cp >= '0' && cp <= '9';
+        }
+
+        private float widestDigit(FontAtlas atlas) {
+            float widest = 0.0f;
+            for (int cp = '0'; cp <= '9'; cp++) {
+                widest = Math.max(widest, atlas.getGlyph(cp).advanceWidth());
+            }
+            return widest;
         }
 
         /** Projektschrift, außer ihr fehlt ein Glyph aus {@code text}: dann der Fallback für diesen (#5503). */
@@ -1553,7 +1570,9 @@ public final class StyledTextLayout {
             }
             float scale = effSize / atlas.getBaseSize();
             float boldExtra = style.bold() ? Math.max(0.75f, effSize * BOLD_OFFSET_FACTOR) : 0.0f;
-            float adv = absorbed ? 0.0f : metrics.advanceWidth() * scale + boldExtra;
+            float cell = isDigit(renderCp) && style.featureSet().isEnabled("tnum") ? widestDigit(atlas)
+                    : metrics.advanceWidth();
+            float adv = absorbed ? 0.0f : cell * scale + boldExtra;
             return new ResolvedGlyph(atlas, metrics, renderCp, effSize, scale, adv, isLowerSc);
         }
 
@@ -2046,7 +2065,7 @@ public final class StyledTextLayout {
             if (prevCp == -1) {
                 return 0.0f;
             }
-            float kern = (prevAtlas == current.atlas())
+            float kern = (prevAtlas == current.atlas() && !tabularPair(style, prevCp, current.renderCp()))
                     ? current.atlas().getKerning(prevCp, current.renderCp(), current.effectiveSizePx())
                     : 0.0f;
             return kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
