@@ -33,7 +33,7 @@ flowchart LR
 | **Demo laden** | Öffnet `demo/project`, wenn du im Engine-Repository startest |
 | **Zuletzt geöffnete Projekte** | Bis zu zehn Einträge, ein Klick öffnet das Projekt |
 
-Wähle beim Anlegen immer den Modus 2D, auch für Spiele mit 3D-Bühne. Der Modus 3D ist ein Platzhalter ohne Bild.
+Die 3D-Bühne läuft in beiden Modi. Der Modus 3D sagt nur, dass das Projekt 3D nutzt.
 
 > [!IMPORTANT]
 > **Wichtig beim Projektwechsel:** Öffnest du ein anderes Projekt, wechseln Editor, Linter und Dateiliste. Die Vorschau lädt weiter das Projekt, mit dem du das Studio gestartet hast. Starte das Studio deshalb mit dem neuen Ordner neu.
