@@ -724,8 +724,11 @@ public class AdvDialogueScreen extends Screen {
                 ? runtime.getProjectAst().characters().get(prompt.speakerId())
                 : null;
         String imageTag = charDef != null ? charDef.imageTag() : null;
-        if (imageTag != null && !imageTag.isBlank()) {
-            VJavaAst.ImageDef imgDef = runtime.getProjectAst().images().get(imageTag);
+        VJavaAst.ImageDef imgDef = imageTag != null ? runtime.getProjectAst().images().get(imageTag) : null;
+        // Ein layeredimage ohne gleichnamiges Bild hat keine Datei, die als Porträt taugt.
+        boolean layeredOnly = imgDef == null && imageTag != null
+                && runtime.getProjectAst().layeredImages().containsKey(imageTag);
+        if (imageTag != null && !imageTag.isBlank() && !layeredOnly) {
             sidePortraitAssetPath = imgDef != null ? imgDef.assetPath() : imageTag;
             sidePortraitNode.setVisible(true);
         } else {
