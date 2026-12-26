@@ -772,6 +772,27 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
     }
 
+    private UiOverdrawHeatmapPass uiOverdraw;
+
+    /**
+     * Diagnose {@code #1887}: Bis {@link #endUiOverdraw()} werden Quads nicht gezeichnet, sondern je Pixel gezählt.
+     *
+     * @param pass Heatmap-Pass
+     */
+    public void beginUiOverdraw(UiOverdrawHeatmapPass pass) {
+        requireInitialized();
+        pass.begin(targetWidth, targetHeight);
+        this.uiOverdraw = pass;
+    }
+
+    /** Beendet das Zählen und legt die Heatmap über die Szene. */
+    public void endUiOverdraw() {
+        if (uiOverdraw != null) {
+            uiOverdraw.resolve(offscreenFbo.getFboId());
+            uiOverdraw = null;
+        }
+    }
+
     /**
      * Setzt die Kulisse hinter allen Szenenebenen. Solange sie aktiv ist, entfallen die Hintergrundebenen
      * (Z bis {@link SceneLayer#Z_BACKGROUND}).
@@ -1647,6 +1668,11 @@ public final class RenderPipeline2D implements IRenderPipeline {
                     .scale(width, height, 1.0f);
         }
 
+        if (uiOverdraw != null) {
+            uiOverdraw.count(logicalProjection, modelMatrix, quadVao);
+            return;
+        }
+
         quadShader.bind();
         quadShader.setUniformMat4("uProjection", logicalProjection);
         quadShader.setUniformMat4("uModel", modelMatrix);
@@ -2244,6 +2270,35 @@ public final class RenderPipeline2D implements IRenderPipeline {
         return initialized;
     }
 
+    private final Matrix4f untransformedProjection = new Matrix4f();
+    private float uiScale = 1.0f;
+    private float uiShiftX;
+    private float uiShiftY;
+
+    /**
+     * Zeichnet bis {@link #popUiTransform()} mit {@code canvas = shift + local * scale} ({@code #1960}); Beschnitte
+     * werden mit umgerechnet. Nicht schachtelbar.
+     *
+     * @param scale  Faktor größer 0
+     * @param shiftX Versatz in Canvas-Pixeln
+     * @param shiftY Versatz in Canvas-Pixeln
+     */
+    public void pushUiTransform(float scale, float shiftX, float shiftY) {
+        untransformedProjection.set(logicalProjection);
+        logicalProjection.translate(shiftX, shiftY, 0.0f).scale(scale, scale, 1.0f);
+        uiScale = scale;
+        uiShiftX = shiftX;
+        uiShiftY = shiftY;
+    }
+
+    /** Hebt {@link #pushUiTransform(float, float, float)} auf. */
+    public void popUiTransform() {
+        logicalProjection.set(untransformedProjection);
+        uiScale = 1.0f;
+        uiShiftX = 0.0f;
+        uiShiftY = 0.0f;
+    }
+
     /**
      * Pushes a clip rectangle onto the hierarchical scissor stack, intersecting it with any active
      * parent scissor bounds and logical canvas bounds.
@@ -2258,10 +2313,10 @@ public final class RenderPipeline2D implements IRenderPipeline {
         Objects.requireNonNull(clipRect, "clipRect must not be null");
         Rect2f canvasBounds = new Rect2f(0.0f, 0.0f, logicalWidth, logicalHeight);
         Rect2f sanitized = new Rect2f(
-                clipRect.x(),
-                clipRect.y(),
-                Math.max(0.0f, clipRect.width()),
-                Math.max(0.0f, clipRect.height())
+                uiShiftX + clipRect.x() * uiScale,
+                uiShiftY + clipRect.y() * uiScale,
+                Math.max(0.0f, clipRect.width() * uiScale),
+                Math.max(0.0f, clipRect.height() * uiScale)
         );
         Rect2f effective = intersectScissorRects(canvasBounds, sanitized);
         if (!scissorStack.isEmpty()) {
@@ -2294,6 +2349,24 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
         }
         return popped;
+    }
+
+    /**
+     * Framebuffer-Breite des letzten Frames.
+     *
+     * @return Pixel
+     */
+    public int getWindowWidth() {
+        return currentWindowWidth;
+    }
+
+    /**
+     * Framebuffer-Höhe des letzten Frames.
+     *
+     * @return Pixel
+     */
+    public int getWindowHeight() {
+        return currentWindowHeight;
     }
 
     /**

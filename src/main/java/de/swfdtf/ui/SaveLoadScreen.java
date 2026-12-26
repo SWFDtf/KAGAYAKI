@@ -189,6 +189,9 @@ public class SaveLoadScreen extends Screen {
     private final TextWidget headerTitle;
     private final TextWidget saveNameLabel;
     private final TextInput customNameInput;
+    private final TextButton keyboardButton;
+    private final VBox keyboardHolder = new VBox();
+    private OnScreenVirtualKeyboard keyboard;
     private final TextButton manualTabButton;
     private final TextButton quickTabButton;
     private final TextButton autoTabButton;
@@ -201,6 +204,7 @@ public class SaveLoadScreen extends Screen {
     private Mode mode = Mode.LOAD;
     private FilterTab filterTab = FilterTab.MANUAL;
     private int currentPage = 0;
+    private boolean masked;
 
     /**
      * Creates a {@code SaveLoadScreen} bound to {@code session} and {@code screenManager}.
@@ -252,6 +256,8 @@ public class SaveLoadScreen extends Screen {
         this.customNameInput.setPreferredSize(480.0f, 40.0f);
         this.customNameInput.setPlaceholder("Optional custom save title...");
         saveNameRow.addChild(this.customNameInput);
+        this.keyboardButton = UiMediaSupport.createActionButton("Tastatur", 150.0f, 40.0f, this::toggleKeyboard);
+        saveNameRow.addChild(this.keyboardButton);
 
         this.slotGrid = new Grid(3, 2);
         this.slotGrid.setSpacing(18.0f, 18.0f);
@@ -269,6 +275,8 @@ public class SaveLoadScreen extends Screen {
 
         mainLayout.addChild(topBar);
         mainLayout.addChild(saveNameRow);
+        mainLayout.addChild(keyboardHolder);
+        keyboardHolder.setVisible(false);
         mainLayout.addChild(slotGrid);
         mainLayout.addChild(pageBar);
         panel.addChild(mainLayout);
@@ -304,6 +312,61 @@ public class SaveLoadScreen extends Screen {
         }
     }
 
+    /**
+     * Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen ({@code #1921}). Solange sie offen ist,
+     * ersetzt sie die Slot-Liste und hat den Fokus.
+     */
+    public void toggleKeyboard() {
+        boolean open = !keyboardHolder.isVisible();
+        if (open) {
+            if (keyboard == null) {
+                LocalizationManager loc = session.getLocalizationManager();
+                String language = loc.getCurrentLanguage();
+                keyboard = new OnScreenVirtualKeyboard(customNameInput, OnScreenVirtualKeyboard.layoutFor(
+                        "deutsch".equalsIgnoreCase(language) ? "de" : language));
+                keyboard.setLocalization(loc);
+                keyboard.setOnDone(this::toggleKeyboard);
+                keyboardHolder.addChild(keyboard);
+            }
+            keyboard.rearm();
+        }
+        keyboardHolder.setVisible(open);
+        slotGrid.setVisible(!open);
+        pageBar.setVisible(!open && filterTab == FilterTab.MANUAL);
+        if (screenManager != null) {
+            screenManager.requestFocus(open ? keyboard : keyboardButton);
+        }
+    }
+
+    /**
+     * Die offene Bildschirmtastatur.
+     *
+     * @return Tastatur oder {@code null}
+     */
+    public OnScreenVirtualKeyboard getVirtualKeyboard() {
+        return keyboardHolder.isVisible() ? keyboard : null;
+    }
+
+    @Override
+    public void onHide() {
+        if (keyboardHolder.isVisible()) {
+            toggleKeyboard();
+        }
+    }
+
+    private String shown(String text) {
+        return masked ? StreamerPrivacyMaskMode.mask(text) : text;
+    }
+
+    @Override
+    public void update(double dt) {
+        // Streamer-Modus (#1966) wirkt auch, während der Screen offen ist.
+        if (masked != session.getPreferencesState().isStreamerMode()) {
+            refreshSlots();
+        }
+        super.update(dt);
+    }
+
     @Override
     public void onShow() {
         applyLocalizedLabels();
@@ -322,6 +385,10 @@ public class SaveLoadScreen extends Screen {
                 ? UiTranslations.resolve(loc, "ui.save_game", "Save Game")
                 : UiTranslations.resolve(loc, "ui.load_game", "Load Game"));
         customNameInput.setVisible(mode == Mode.SAVE);
+        keyboardButton.setVisible(mode == Mode.SAVE);
+        if (mode != Mode.SAVE && keyboardHolder.isVisible()) {
+            toggleKeyboard();
+        }
         refreshSlots();
     }
 
@@ -376,6 +443,10 @@ public class SaveLoadScreen extends Screen {
      * Reloads slot metadata from {@link SaveManager} and rebuilds the slot grid.
      */
     public void refreshSlots() {
+        masked = session.getPreferencesState().isStreamerMode();
+        if (masked) {
+            customNameInput.setText(StreamerPrivacyMaskMode.mask(customNameInput.getText()));
+        }
         manualTabButton.setSelected(filterTab == FilterTab.MANUAL);
         quickTabButton.setSelected(filterTab == FilterTab.QUICK);
         autoTabButton.setSelected(filterTab == FilterTab.AUTO);
@@ -439,7 +510,7 @@ public class SaveLoadScreen extends Screen {
         String title = occupied
                 ? (meta.customName() != null && !meta.customName().isBlank() ? meta.customName() : slotId)
                 : slotId + " (Empty)";
-        TextWidget titleLbl = UiMediaSupport.createTitleText(title, 22.0f);
+        TextWidget titleLbl = UiMediaSupport.createTitleText(shown(title), 22.0f);
 
         String metaStr = occupied
                 ? UiMediaSupport.formatTimestamp(meta.savedAt()) + " | "
@@ -448,7 +519,7 @@ public class SaveLoadScreen extends Screen {
         TextWidget metaLbl = UiMediaSupport.createMutedText(metaStr, 16.0f);
 
         String previewStr = occupied && meta.dialoguePreview() != null ? meta.dialoguePreview() : "";
-        TextWidget previewLbl = UiMediaSupport.createMutedText(previewStr, 17.0f);
+        TextWidget previewLbl = UiMediaSupport.createMutedText(shown(previewStr), 17.0f);
 
         HBox actionRow = new HBox();
         actionRow.setSpacing(10.0f);

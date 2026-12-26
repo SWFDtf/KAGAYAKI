@@ -1,4 +1,4 @@
-package de.swfdtf.ui;
+package de.swfdtf.graphics;
 
 import java.text.Bidi;
 import java.util.ArrayList;
@@ -7,8 +7,9 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * RTL-Textlayout ({@code #1883}): arabische Kontextformung (Darstellungsformen B samt Lam-Alef), Umbruch in
- * logischer Reihenfolge und danach visuelle Umordnung je Zeile nach UAX #9. Das Spiegeln von Flex-Reihenfolge,
- * Abständen und Pfeilen übernimmt {@link RtlLayoutMirror}.
+ * logischer Reihenfolge und danach visuelle Umordnung je Zeile nach UAX #9. {@link StyledTextLayout} nutzt das für
+ * jeden Spieltext mit RTL-Zeichen; das Spiegeln von Flex-Reihenfolge, Abständen und Pfeilen übernimmt
+ * {@code de.swfdtf.ui.RtlLayoutMirror}.
  */
 public final class BiDiRtlTextEngine {
 
@@ -77,24 +78,55 @@ public final class BiDiRtlTextEngine {
      */
     public static String shape(String text) {
         StringBuilder out = new StringBuilder(text.length());
+        for (char c : shapeAligned(text)) {
+            if (c != 0) {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    /**
+     * Zeichen je logischem Index für den Glyphensatz: geformt und in RTL-Läufen gespiegelt; {@code 0} markiert
+     * ein in eine Lam-Alef-Ligatur aufgegangenes Alef. Absätze trennt {@code \n}.
+     */
+    static char[] glyphs(String text) {
+        char[] out = shapeAligned(text);
+        int start = 0;
+        for (String paragraph : text.split("\n", -1)) {
+            if (!paragraph.isEmpty()) {
+                Bidi bidi = new Bidi(paragraph, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT);
+                for (int i = 0; i < paragraph.length(); i++) {
+                    if ((bidi.getLevelAt(i) & 1) == 1 && out[start + i] != 0) {
+                        out[start + i] = mirror(String.valueOf(out[start + i])).charAt(0);
+                    }
+                }
+            }
+            start += paragraph.length() + 1;
+        }
+        return out;
+    }
+
+    private static char[] shapeAligned(String text) {
+        char[] out = new char[text.length()];
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             int count = forms(c);
             if (count == 0 || c == 0x0640) {
-                out.append(c);
+                out[i] = c;
                 continue;
             }
             boolean joinsBefore = count > 1 && forms(neighbour(text, i, -1)) == 4;
             if (c == 0x0644 && i + 1 < text.length() && lamAlef(text.charAt(i + 1)) != 0) {
-                out.append((char) (lamAlef(text.charAt(i + 1)) + (joinsBefore ? 1 : 0)));
+                out[i] = (char) (lamAlef(text.charAt(i + 1)) + (joinsBefore ? 1 : 0));
                 i++;
                 continue;
             }
             boolean joinsAfter = count == 4 && forms(neighbour(text, i, 1)) > 1;
             int offset = joinsBefore ? joinsAfter ? 3 : 1 : joinsAfter ? 2 : 0;
-            out.append((char) (ISOLATED[c - FIRST] + offset));
+            out[i] = (char) (ISOLATED[c - FIRST] + offset);
         }
-        return out.toString();
+        return out;
     }
 
     /**

@@ -168,6 +168,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `LabelBookmarkManager` | `final class` | Verwaltet kategorisierte Label-Lesezeichen mit atomarer Gson-JSON-Persistenz (`LabelBookmark`). |
 | `VJavaLinterAutoFixer` | `final class` | Idempotente, sichere Auto-Fixes für `UNDEFINED_SPEAKER` und fehlende `jump`/`call`-Ziel-Labels (`AutoFixResult`). |
 | `AutomatedPlaythroughRunner` | `final class` | Headless-Playthrough-Bot für `ScriptRuntime` mit `ChoiceStrategy` (`FIRST_CHOICE`, `LAST_CHOICE`, `ROUND_ROBIN`) und Label-Coverage (`PlaythroughReport`). |
+| `StudioUiStylePanel` | `final class` | Inspector-Abschnitt „Live UI Style“: Regler und Zahlenfeld patchen Knoten oder Theme-Token im laufenden Spiel (`#1937`). |
 | `StudioCommandPalette` | `final class` | Durchsuchbare Studio-Befehlspalette (`PaletteCommand`) mit Shortcut-Metadaten und begrenzter Historie. |
 | `ExportPreFlightChecker` | `final class` | Release-Vorabprüfung (`PreFlightReport`) über `ProjectDescriptor`, `VJavaLinter`, `assets/`, `tl/` und KI-Platzhalter (`PlaceholderAudit`, `#6046`/`#6047`: Stimmen FAIL, Bilder WARN) als Markdown-Checkliste. |
 | `VpakManifestInspector` | `final class` | Prüft alle Einträge eines `.vpak`-Archivs inklusive CRC32-Verifikation, Kompressionsrate und Extension-Statistik (`VpakInspectionReport`). |
@@ -273,6 +274,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ReproducibleBuildVerifier` (+ `Report`) | `final class` / `record` | P0-Welle 22 (`#3224`): reproduzierbare JARs (fester DOS-Zeitstempel, sortierte Einträge) und SHA-256-Vergleich zweier Builds mit Ursachenanalyse. |
 | `PngImageCodec` (+ `Image`) | `final class` / `record` | P0-Welle 22 (`#3226`): deterministischer PNG-Kodierer (RGBA8) und Dekodierer (Grau/GA/RGB/RGBA, alle Filter) ohne `javax.imageio`. |
 | `ImageRegressionHarness` (+ `ReferenceScene`, `Comparison`) | `final class` / `record`s | P0-Welle 22 (`#3226`): Offscreen-Capture über `RenderDevice`, SSIM (Gauß 11×11, σ 1,5, Mittel über RGBA) gegen Golden-PNGs (`src/test/resources/golden/ssim`), Diff-Heatmap; `SSIM < 0.995` → Fehlschlag. Echte GPU-Capture über `core.NativeGlRenderDevice` mit GPU-Goldens `src/gpuTest/resources/golden/ssim-gpu` (`GpuImageRegressionTest`, Update per `KAGAYAKI_UPDATE_GOLDENS=true`). |
+| `UiGoldenImageDiffRunner` (+ `Resolution`) | `final class` / `record` | `#1924`: Screens in mehreren Auflösungen gegen Golden-PNGs (`src/gpuTest/resources/golden/ui`), Gradle-Aufgabe `uiGoldenTest`. |
 | `MutationTestingGate` (+ `Operator`, `Mutant`, `Status`, `Target`, `TargetResult`, `GateResult`) | `final class` / `enum`s / `record`s | P0-Welle 22 (`#3227`): Mutation-Testing-Light (ohne PITest): Quelltext-Mutanten (Grenzen, Negation, Arithmetik, logisch, boolesche Rückgaben), JDK-Compiler, Test-Ausführung im Minion-JVM (`src/test/.../MutationMinion`) mit Timeout/Neustart, Cache je SHA-256 (inkrementell), Budgets je Paket, `exitCode()`; `./gradlew mutationGate`. |
 | `AssetCatalogIndex` (+ `AssetRecord`, `ScanReport`) | `final class` / `record`s | P0-Welle 23 (`#1227`): persistenter Asset-Katalog unter `.kagayaki/asset-catalog.db` (`assets.DurableKvStore`): Größe, mtime, SHA-256, Tags, PNG-Abmessungen, WAV-Dauer (`AssetMetadataInspector`) und Skript-Referenzen (`VJavaLexer`-Tokens); inkrementeller, paralleler Delta-Scan (nur geänderte Dateien gehasht, nur geänderte Skripte tokenisiert, eine Transaktion), `scanInBackground`. Beleg: `AssetCatalogIndexTest`. |
 | `AssetSearchIndex` (+ `Query`, `Result`) | `final class` / `record`s | `#1243`: hierarchische Tag-Facetten, Medientyp-, Auflösungs-/Dauerfilter und tippfehlertolerante Pfadsuche über `AssetCatalogIndex.all()` (Tags per `setTags(Map)` gebündelt). Beleg: `AssetSearchIndexTest`. |
@@ -1276,3 +1278,8 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - `BlockScriptBridge` (#5412): Blockmodell, `toScript`/`fromScript`/`run`; keine grafische Oberfläche.
 - `ContextualMtPipeline` (#5413): `translate(project, language)` über `AiProviderRegistry`, Glossar/Markup per Platzhalter, Unsicher-Markierungen.
 - `BootstrappedCompiler` (#5415): lexikalische Stufe in vJava (Ressource `bootstrap_scanner.vjava`), dreistufiger Bootstrap.
+
+### Kapitel 5, A12 (Restliche P4)
+
+- vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
+- Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.

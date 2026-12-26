@@ -1,8 +1,52 @@
-# `de.swfdtf.core`: MpscRingBuffer bis PrecisionQualifierInjector
+# `de.swfdtf.core`: MotionInputMatcher.ToleranceProfile bis PowerState.Snapshot
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MotionInputMatcher.ToleranceProfile`
+
+```text
+static final record MotionInputMatcher.ToleranceProfile
+```
+
+Toleranzprofil für die Sequenzauswertung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `requireDiagonals` | `boolean` | ob Diagonalen (z. B. `3` in `236`) zwingend vorhanden sein müssen |
+| `maxIntermediateNoise` | `int` | maximal erlaubte fremde Zwischenrichtungsticks |
+| `defaultWindowNanos` | `long` | Standard-Zeitfenster in Nanosekunden |
+| `buttonBufferNanos` | `long` | zulässiger Abstand zwischen letzter Richtung und Auslösetaste |
+| `allowDiagonalCharge` | `boolean` | ob angrenzende Diagonalen (z. B. `1`/`7` bei `4`) mitladen |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `STRICT` | `MotionInputMatcher.ToleranceProfile` | – | Striktes Profil: exakte Diagonalen, kein Rauschen, 180-ms-Fenster. |
+| `LENIENT` | `MotionInputMatcher.ToleranceProfile` | – | Großzügiges Profil: fehlende Diagonalen erlaubt, bis zu 2 Störticks, 220-ms-Fenster. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ToleranceProfile(boolean requireDiagonals, int maxIntermediateNoise, long defaultWindowNanos, long buttonBufferNanos, boolean allowDiagonalCharge)` | Validiert die Profilparameter. | `requireDiagonals`: Diagonalpflicht<br>`maxIntermediateNoise`: max. Rauschticks (`>= 0`)<br>`defaultWindowNanos`: Standardfenster in ns (`> 0`)<br>`buttonBufferNanos`: Tastenpuffer in ns (`>= 0`)<br>`allowDiagonalCharge`: Diagonal-Charge erlaubt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean requireDiagonals()` | – | – | – | – |
+| `int maxIntermediateNoise()` | – | – | – | – |
+| `long defaultWindowNanos()` | – | – | – | – |
+| `long buttonBufferNanos()` | – | – | – | – |
+| `boolean allowDiagonalCharge()` | – | – | – | – |
 
 ## `MpscRingBuffer`
 
@@ -2536,17 +2580,3 @@ Gemessener Energiezustand.
 | `boolean powerSaving()` | – | – | – | – |
 | `int chargePercent()` | – | – | – | – |
 | `boolean charging()` | – | – | – | – |
-
-## `PrecisionQualifierInjector`
-
-```text
-final class PrecisionQualifierInjector
-```
-
-Präzisionsqualifizierer-Injektion für mobile GPUs (`#5482`). Arbeitet auf GLSL-ES-300-Quelltext (z. B. Ausgabe des `ShaderDialectTranslator`): • Ergänzt fehlende `precision`-Angaben: Fragment-Stufe `precision <default> float;` (Pflicht in ES) und `precision highp <sampler>;` für jeden benutzten Sampler-Typ (Standard wäre `lowp`, was Texturwerte auf 8 Bit begrenzt). • Markiert Varyings per Heuristik: Gleitkomma-Varyings mit Präzisionsbedarf (Koordinaten, Positionen, Distanzen, Verläufe; oder als Argument von `texture*`/`mix`/`smoothstep`/`step`) erhalten `highp`, reine Farb-/Alpha-Varyings `mediump`. Bereits qualifizierte Varyings bleiben unverändert. • Standard-Fließkommagenauigkeit der Fragment-Stufe: `mediump` (schnell auf Mali/Adreno), aber `highp`, sobald `gl_FragCoord` gelesen wird; Uniforms mit Namen wie `time`, `pos`, `offset`, `resolution` werden ebenfalls `highp` markiert.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PrecisionQualifierInjector.Result inject(String es300Source)` | Injiziert Präzisionsangaben. | `es300Source`: GLSL-ES-300-Quelltext mit `#version 300 es` | Ergebnis mit neuem Quelltext und den getroffenen Entscheidungen | `IllegalArgumentException`: wenn der Quelltext keine `#version 300 es`-Zeile enthält |

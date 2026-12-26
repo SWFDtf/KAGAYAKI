@@ -13,6 +13,7 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `InputTiming` | `final class` | Vom Spieler gesetzte Doppelklick-, Wiederhol- und Long-Press-Zeiten (0 = Standard); bei eigener Wiederholung verwirft `InputManager` die des Systems, `ScreenManager` erzeugt sie. |
 | `EngineMode` | `enum` | Definiert den Laufzeitmodus (`STUDIO_DUAL_WINDOW` für Dual-Window-Entwicklung oder `STANDALONE_GAME` für exportierte Spiele). |
 | `EngineConfig` | `record` | Unveränderliche Laufzeitkonfiguration inklusive Validierung, Builder-API und CLI-Argument-Parser (`fromArgs`); `--start-label <name>` startet das Spiel an einem Label statt im Hauptmenü (`#5286`). |
 | `EngineConfig.Builder` | `final class` | Fluent-Builder zur Erstellung unveränderlicher `EngineConfig`-Instanzen. |

@@ -237,6 +237,10 @@ public final class SaveManager {
             root.add("activeMods", GSON.toJsonTree(data.activeMods(), SAVED_MOD_LIST_TYPE));
         }
 
+        if (!data.journal().isEmpty()) {
+            root.addProperty("journal", data.journal());
+        }
+
         Path tempFile = Files.createTempFile(savesDir, "save-", ".tmp");
         boolean moved = false;
         try {
@@ -345,7 +349,8 @@ public final class SaveManager {
                     root.has("activeMods") && root.get("activeMods").isJsonArray()
                             ? GSON.fromJson(root.get("activeMods"), SAVED_MOD_LIST_TYPE)
                             : List.of();
-            return new SaveSlotData(metadata, variables, scriptPos, history, voiceBookmark, activeMods);
+            return new SaveSlotData(metadata, variables, scriptPos, history, voiceBookmark, activeMods,
+                    root.has("journal") ? root.get("journal").getAsString() : "");
         } catch (SecurityException securityEx) {
             throw securityEx;
         } catch (RuntimeException e) {

@@ -1,6 +1,7 @@
 package de.swfdtf.ui;
 
 import org.lwjgl.PointerBuffer;
+import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWMonitorCallback;
 import org.lwjgl.opengl.GL;
@@ -50,6 +51,13 @@ public final class GlfwNativeWindowBackend implements NativeWindowBackend {
 
     private final Map<Long, GLCapabilities> capabilities = new HashMap<>();
     private int sharedProgram;
+    private final Map<Long, Pending> pending = new HashMap<>();
+
+    private static final class Pending {
+        private double scroll;
+        private final List<Integer> keys = new ArrayList<>();
+        private final StringBuilder typed = new StringBuilder();
+    }
 
     /** Erzeugt das Backend (GLFW muss bereits initialisiert sein). */
     public GlfwNativeWindowBackend() {
@@ -96,6 +104,17 @@ public final class GlfwNativeWindowBackend implements NativeWindowBackend {
         GLFW.glfwShowWindow(window);
         GLFW.glfwMakeContextCurrent(window);
         capabilities.put(window, GL.createCapabilities());
+        // Ohne eigenes Warten: das Hauptfenster taktet die Bildrate.
+        GLFW.glfwSwapInterval(0);
+        Pending events = new Pending();
+        pending.put(window, events);
+        GLFW.glfwSetScrollCallback(window, (handle, dx, dy) -> events.scroll += dy);
+        GLFW.glfwSetCharCallback(window, (handle, code) -> events.typed.appendCodePoint(code));
+        GLFW.glfwSetKeyCallback(window, (handle, key, scan, action, mods) -> {
+            if (action != GLFW.GLFW_RELEASE) {
+                events.keys.add(key);
+            }
+        });
         return window;
     }
 
@@ -105,8 +124,33 @@ public final class GlfwNativeWindowBackend implements NativeWindowBackend {
     }
 
     @Override
+    public Input input(long window) {
+        double[] x = new double[1];
+        double[] y = new double[1];
+        GLFW.glfwGetCursorPos(window, x, y);
+        int[] size = new int[2];
+        int[] frame = framebufferSize(window);
+        GLFW.glfwGetWindowSize(window, size, null);
+        double scale = size[0] > 0 ? frame[0] / (double) size[0] : 1.0;
+        boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        Pending events = pending.get(window);
+        if (events == null) {
+            return new Input(x[0] * scale, y[0] * scale, down, 0.0, List.of(), "");
+        }
+        Input input = new Input(x[0] * scale, y[0] * scale, down, events.scroll, List.copyOf(events.keys),
+                events.typed.toString());
+        events.scroll = 0.0;
+        events.keys.clear();
+        events.typed.setLength(0);
+        return input;
+    }
+
+    @Override
     public void destroyWindow(long window) {
         capabilities.remove(window);
+        if (pending.remove(window) != null) {
+            Callbacks.glfwFreeCallbacks(window);
+        }
         GLFW.glfwDestroyWindow(window);
     }
 

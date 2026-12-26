@@ -20,7 +20,35 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 ### Kern, Theme & Screen-Management
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `ComfortOverlays` | `final class` (paketintern) | Verdrahtet die Komfort-Overlays in `GameRuntimeCoordinator` (`#1989`-`#2001`). |
+| `SpoilerMaskSpanNode` | `class` | `{spoiler}…{/spoiler}`, `{spoiler_image=…}`; Aufdecken in zwei Schritten; `masked(text)`. |
+| `GamepadChordHintBar` | `class` | LB/LT-Chords; LB-Schnellladen erst beim Loslassen (`tapped()`). |
+| `ChoiceStatsDonutWidget` | `class` | Donut mit Prozenten, die 100 ergeben. |
+| `ChoiceStatsScreen` | `class` | Entscheidungs-Statistik nach Kapitelende. |
+| `LoadingLoreScreen` | `class` | Lädt im Thread `kagayaki-loading`. |
+| `LoadingLoreCarouselWidget` | `class` | Tipps von Hand blättern, Fortschrittsbalken. |
+| `UiAtlasProfilerOverlay` | `class` | `Shift+F11`: Belegung, Fragmentierung, Verdrängungs-Zähler. |
+| `ModalElevationShadowPass` | `final class` | Schatten für `UiNode.setElevation(1..5)`. |
+| `StatusVignetteOverlay` | `class` | Variablen `status_health`, `status_poison`, `status_frost`. |
+| `InputTimingAccessibilityPanel` | `class` | Regler für `core.InputTiming`. |
+| `DialogueBranchGraphOverlay` | `class` | `Shift+G` (Studio): das Studio meldet `GraphSource` und `SourceOpener` an; `ui` hängt nicht von `narrative` ab. |
+| `InlineStickerPickerPopup` | `class` | Screen-Aktion `StickerPicker("variable")`. |
+| `FocusLossPauseOverlay` | `class` | Hält den Frame an, solange das Fenster keinen Fokus hat. |
+| `CodexMarkdownExporter` | `final class` | CommonMark aus Codex, Notizen, Zitaten, Quests, Verlauf. |
 | `Stage3DControls` | `final class` | Paketintern: Eingaben, Lauf-/Menuemodus (L3), Mausfang, Fadenkreuz, Stick und Debug-Anzeige der 3D-Buehne. Nativ-Plattformen ohne Maus sprechen ueber `GameRuntimeCoordinator`: `stageWalking`, `stageTakesTouch`, `stageTouch`, `releaseStageTouches`, `stageInteract`, `setStageQuality`. |
+| `IdleAttractDemoOverlay` | `final class` | Attract-Modus nach Ruhezeit; Maus, Taste oder Gamepad führen im selben Frame zurück (`#1962`). |
+| `PhotoModeHudScreen` | `final class` | Foto-Modus mit Gitter, Filter, Rahmen, Stickern; PNG entsteht vor dem Zeichnen der Oberfläche (`#1963`). |
+| `QuakeStyleDevConsole` | `final class` | Konsole mit Vervollständigung, Verlauf, Log-Filter, `ui.dump`, `state.get` (`#1964`). |
+| `TelemetryCornerHud` | `final class` | Eck-HUD ohne Speicheranforderung beim Zeichnen; 0,05-ms-Ziel unbelegt (`#1965`, offen). |
+| `StreamerPrivacyMaskMode` | `final class` | Maskiert Pfade und Benutzernamen, angewandt im `SaveLoadScreen` (`#1966`). |
+| `PlayerHudCustomizerScreen` | `final class` | HUD per Raster ziehen, skalieren, ausblenden; relative Anker in `PreferencesState.hudLayout` (`#1967`). |
+| `ChronoWeatherDialWidget` | `final class` | Medaillon zu `WorldClock` und Wetter, dreht ohne Sprung (`#1968`). |
+| `DiceRollCheckOverlay` | `final class` | Würfelprobe aus Startwert; Eingabe überspringt die Animation (`#1969`). |
+| `ReadableDocumentOverlay` | `final class` | Brief mit Pan/Zoom und Klartext in eingestellter Sprache und Schriftgröße (`#1970`). |
+| `DialogueToneWheelWidget` | `final class` | Tonfall-Rad auf `RadialMenuWidget`, Ziffern und Stick (`#1971`). |
+| `PlayerJournalScratchpad` | `final class` | Notizen und Skizze, gespeichert in `SaveSlotData.journal` (`#1972`). |
+| `StudioThemePipetteTool` | `final class` | Pixel wählen, WCAG-AA/AAA gegen Textfarbe (`#1973`). |
+| `HapticUiBoundaryFeedback` | `final class` | Einziges Tor für UI-Rumble; `ScreenManager.setHaptics` (`#1975`). |
 | `BreadcrumbBarWidget` | `final class` | Pfad-Leiste mit `...`-Menü; erstes und letztes Segment bleiben bis `minimumWidth()` ungekürzt (`#1897`). |
 | `ColorPickerPopover` | `final class` | OKLCH-Farbwähler mit SV-Feld, Farbton, Pipette, Hex/RGBA/OKLCH-Eingabe und WCAG-Plakette (`#1898`). |
 | `NineSliceEdgeEditorWidget` | `final class` | Ziehbare NineSlice-Ränder mit zwei Vorschauen; schreibt und liest `config: nineslice.<slot>` (`#1899`). |
@@ -65,6 +93,24 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `SafeMenuHoverTriangle` | `record` | Schutzkorridor für Untermenüs in `ContextMenuOverlay` (`MenuEntry.children`, `#1948`). |
 | `PseudoLocaleStressMode` / `Clip` | `final class` / `record` | Pseudo-Lokalisierung und Clip-Meldung im Testlauf (`#1951`). |
 | `RadialLoadoutCustomizer` | `final class` | 4–12 Sektoren, Drag-and-Drop, je Profil persistent (`#1952`). |
+
+### Menüs, Mods, Audio (Kapitel 5, `#1976`–`#1988`)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `VoiceCommandUiRouter` | `final class` | Freigegebene Schlüsselwörter drücken Knöpfe; still während der Texteingabe (`#1976`). |
+| `ControlsCheatSheetOverlay` | `final class` | Tastatur- und Controller-Diagramm der aktuellen Belegung, `F2` (`#1977`). |
+| `HandheldPowerBadgeWidget` | `final class` | Akkustand und Lade-Symbol; einmaliger Speicher-Hinweis unter 15 % (`#1978`). |
+| `CursorClickRippleEffect` | `final class` | Klick-Ringe und Zeigerspur ohne Hit-Test (`#1979`). |
+| `LocaleOpticalScaleTable` | `final class` | Schriftfaktor je Sprache (`#1980`, offen: ohne mitgelieferte CJK-Schrift nicht belegbar). |
+| `AccessibilitySimulatorToolbar` / `Mode` | `final class` / `enum` | Studio-Vorschaufilter ohne Zugriff auf Einstellungen (`#1981`). |
+| `UiSnippetHistoryDrawer` | `final class` | 25 kopierte Widget-Blöcke und Flexbox-/Grid-Muster, Einfügen am Cursor (`#1982`). |
+| `MinigameOverlayContainer` / `Minigame` | `final class` / `interface` | Modale Sandbox, pausiert den Dialog, räumt Empfänger ab (`#1983`). |
+| `ModLoadOrderScreen` | `final class` | Mod-Umschalter, Ziehreihenfolge, Abhängigkeits- und Konfliktanzeige (`#1984`). |
+| `CrashRecoveryPromptScreen` | `final class` | Laufmarke und Wiederherstellung mit eingebauter Schrift (`#1985`). |
+| `InGameBugReportModal` | `final class` | Bildschirmfoto schwärzen und mit Zustand als ZIP speichern, `F12` (`#1986`). |
+| `CaptionStylePresetsBar` / `Preset` / `Check` | `final class` / `enum` / `record` | Untertitel-Vorgaben mit gemessener Vorschau (`#1987`). |
+| `AudioBusQuickMixerHud` | `final class` | Fader mit Solo/Stumm je Bus, `F5` (`#1988`). |
+| `MenusModsAudio` | `final class` | Paketintern: Verdrahtung dieses Abschnitts in die Spiel-Laufzeit. |
 
 ### HUD- und Bewegungs-Bausteine (Kapitel 5, `#1865`–`#1879`)
 | Typ | Art | Beschreibung |
@@ -193,6 +239,11 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `UiRenderSupport` | `final class` *(package-private)* | Paketinterne Render-, Scissor-Stack-(`ScissorState` via `GL11.glScissor`), Scrollbar-Zeichen- und Headless-`FontManager`-Fallback-Hilfen. |
+| `UiShaderEffectNode` | `class` | `#1922`: Post-Effekt auf einen UI-Teilbaum; bei reduzierten Effekten direkt gezeichnet, gleiches Layout. |
+| `ShaderMaskUiNode` | `final class` | `#1949`: weiche Alpha-Maske aus einer Graustufentextur über einen UI-Teilbaum. |
+| `DiegeticSurfaceUiProjector` | `final class` | `#1918`: `UiNode`-Screen als Textur auf einer 3D-Fläche, Maus per Sehstrahl. |
+| `UiCanvasParticleSystem` | `class` | `#1947` (Framezeit offen): UI-Partikel zwischen den Knoten, ein Draw-Call, Pause bei `reduceMotion`. |
+| `LottieUiNode` | `class` | `#1936` (Framezeit offen): spielt eine Teilmenge von Lottie-JSON als Vektorpfade ab. |
 | `UiMediaSupport` | `final class` *(package-private)* | Paketinterne Dark-Slate-Karten-/Button-Helfer, Zeitstempel-/Spielzeit-Formatierung, `AudioEngine`/`TextToSpeechService`-Lookup und `PreviewImageNode` (STB-PNG-Dekodierung & lazy GL-Upload). |
 
 ### P0-Welle 9: Layout-Engines, Signals, Virtualisierung, Transitions & Accessibility (#1822–#1827)
@@ -238,8 +289,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `SkillTreeCanvasWidget` | `final class` | Pan/Zoom-Skill-Tree mit Bezierkanten, Voraussetzungspfad, Suchsprung, Minikarte, Culling (`#1915`). |
 | `TimelineScrubberWidget` | `final class` | Spuren, Keyframe-Rauten, Loop, Abspielkopf mit Einrasten über `SceneTimeline` (`#1916`). |
 | `EasingCurveEditorWidget` | `final class` | Bezier-/Feder-Editor mit Vorschaukugel und `cubic-bezier`-Export (`#1917`). |
-| `DetachedWindowManager` | `final class` | Panels herausziehen; Schließen dockt zurück (`closeRequested`) (`#1920`). |
-| `OnScreenVirtualKeyboard` | `class` | QWERTZ/QWERTY/Kana, Raster und Daisywheel für `TextInput` (`#1921`). |
+| `DetachedWindowManager` | `final class` | Panels herausziehen (auch per Titelleiste) in eigene Fenster, zeichnen und bedienen; Schließen dockt an dieselbe Stelle zurück. Im Studio für Inspektor und Konsole (`#1920`). |
+| `OnScreenVirtualKeyboard` | `class` | QWERTZ/QWERTY/Kana, Raster und Daisywheel für `TextInput`; `gamepad()` wird vom `ScreenManager` bei Fokus aufgerufen, geöffnet über „Tastatur“ im `SaveLoadScreen` (`#1921`). |
 | `HudMarkerOcclusionSolver` | `final class` | Entzerrt Weltmarker mit Sperrzonen und Federdämpfung (`#1923`). |
 | `StructuredQuery` | `final class` | Parser und Filter für Abfrage-Tokens (`#1926`). |
 | `StructuredQueryFilterBar` | `final class` | Suchleiste mit Einfärbung und Autocomplete (`#1926`). |
@@ -253,8 +304,20 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiRange` | `@interface` | Zahlenbereich einer Record-Komponente (`#1932`). |
 | `UiLabel` | `@interface` | Beschriftung einer Record-Komponente (`#1932`). |
 | `SignLanguagePipWidget` | `final class` | Gebärdensprach-Overlay mit Zeitmarken je Zeile und Sprache (`#1933`). |
-| `UiStyleHotPatchBridge` | `final class` | Loopback-Brücke für Live-Style-Patches ohne Neubau (`#1937`). |
+| `UiStyleHotPatchBridge` | `final class` | Loopback-Brücke für Live-Style-Patches ohne Neubau; im Studio-Modus vom `GameRuntimeCoordinator` gestartet, Gegenseite `tools.StudioUiStylePanel` (`#1937`). |
 | `UiMeshBatch` | `final class (paketintern)` | Farbige Dreiecke in einem Draw-Call für Diagramme und Canvas. |
+
+### Kapitel 5, A9: Eingabe und Bedienung
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `GazeDwellInputAdapter` | `final class` | Glättet Blick- bzw. Mauskoordinaten und klickt nach 0,3–2,0 s im 24-px-Radius (auf `core.DwellClickController`); Einstellung „Dwell Click“ (`#1954`). |
+| `TutorialSpotlightOverlay` | `final class` | Abdunklung mit Ausschnitt und Erklärung, Klicks nur ins Ziel; noch von keinem Spielablauf benutzt (`#1955`). |
+| `WireframeAccessibilitySkin` | `final class` | Kontur-Skin für Hintergründe und `NineSliceDrawable`; Einstellung „Wireframe Skin“ (`#1956`). |
+| `UiEventReplayHarness` | `final class` | Zeichnet über `record` zugestellte Ereignisse als JSON auf, spielt sie ab, SHA-256 des Widgetbaums (`#1957`). |
+| `DeviceSafeAreaProfiles` | `final class` | Geräteprofile (Skalierung, Ränder, Mindestschrift); Einstellung „Device Profile“, `auto` nach Auflösung (`#1958`). |
+| `MathExpressionSpinBox` | `final class` | Zahlenfeld, das Rechenausdrücke per `CssExpression` auswertet (`#1959`). |
+| `GlobalUiScaleSlider` | `final class` | Regler 75–175 %; wirkt über `ScreenManager.setUiScale` (`#1960`). Screens mit `Screen.keepUnscaled()` (`.vjava`, Sprechblasen, `@Draw`, 3D-Debug) bleiben unskaliert. |
+| `TooltipLockManager` | `final class` | Verzögerung 0–1,5 s, Sofortöffnung in derselben Gruppe, Anzeige bei Tastaturfokus (`#1961`). |
 
 ### Kapitel 2: Editor-Komfort, Timeline-Werkzeuge, Monitor-Abstecken (#1252–#1261, #1268, #1269)
 Eigenständige Widgets, noch **nicht** in `tools.StudioWindowController` eingebaut.
@@ -305,13 +368,14 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (der Studio-Editor is
 | `ReferenceListPanel` | `final class` | Verweise gruppiert nach Datei, klickbar. |
 | `CodeMinimap` (+ `Marker`, `MarkerKind`) | `final class` | Minimap als eine gebackene Textur; Klick/Ziehen scrollt; Fehler-, Breakpoint-, Git-Marker. |
 | `DisplayScaleContext` (+ `Activation`) | `final class` | `glfwGetWindowContentScale`, Pixel-Snapping; aktiv zeichnet `UiNode` eckige Rahmen hart. |
-| `CodeTextPainter` | `final class` (paketintern) | Quelltext wörtlich zeichnen (Text-Tags maskiert). |
+| `CodeTextPainter` | `final class` (paketintern) | Quelltext wörtlich zeichnen (Text-Tags maskiert); `drawOnBaseline` legt die Grundlinie auf `RichCodeTextArea.BASELINE` wie `imeRect()` (`#1844`). |
 
 ### P1-Welle 36 A: Bindungen, Anker, Fokus, Barrierefreiheit, Minimap (#1829, #1830, #1833–#1836)
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `UiBindingExpression` | `final class` | Kompilierter, typprüfbarer Ausdruck der Direktiven `bind(…)`, `twoWay($p)`, `expr(…)` (`#1829`) ohne Reflection; Nested: `Type`, `Kind`. |
 | `UiDirectiveBinder` | `final class` | Direktiven-Regeln für `VJavaLinter` (`check`, Code `VJ-UI-101`) und Verdrahtung im `ScreenAstBuilder`; `bind`/`twoWay` folgen dem State je `Screen.update`, `expr` einmalig. |
+| `ScreenAstBuilder`: Formulare und Drosselung | `.vjava` | `input`: `required true`, `pattern`, `min`, `max`, `validate true`, `required_message`/`pattern_message`/`range_message`, `error <statePfad>` setzen `:invalid` (`#1858`); Java-Regeln über `Screen.getValidator(id)`. `textbutton submit true` und Enter in validierten Feldern laufen über `Screen.trySubmit()`. `input`/`slider`: `debounce 250ms`, `throttle 16ms` verzögern das Zurückschreiben (`#1859`). |
 | `AnchorConstraints` | `final class` | Kanten-/Mitten-/Geschwister-Anker mit Prozent+DP-Offsets (`#1830`); Nested: `Edge`, `Offset`, `Anchor`. |
 | `AnchorLayout` | `final class` | Container, der Kinder nach `AnchorConstraints` in einer Safe-Zone platziert (`#1830`); noch kein `.vjava`-Schlüsselwort. |
 | `SpatialFocusNavigator` | `final class` | Fokusgraph aus Strahlkegel + Überlappung mit Umlauf und Lesereihenfolge-Fallback (`#1833`); `ScreenManager` nutzt ihn für Pfeiltasten und D-Pad; Nested: `Direction`. |
@@ -419,9 +483,8 @@ Eigenständig nutzbar, noch **nicht** in `GameRuntimeCoordinator` bzw. `tools.St
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `ScreenMagnifierOverlay` | `class` | Lupe 2x–4x (`Strg+M`), Framebuffer-Kopie ohne Selbstrekursion (`#1880`). |
-| `SwitchScanningNavigator` | `final class` | Ein-Tasten-Scanning über `core.SwitchScanEngine`; `ScreenManager.setReservedKey` (`#1881`). |
-| `PhotosensitiveSafetyPass` | `final class` | GPU-Limiter gegen Blitze über 3 Hz, je Pixel (`#1882`). |
-| `BiDiRtlTextEngine` (+ `Line`) | `final class` / `record` | Arabische Formung, Umbruch, UAX-#9-Umordnung; noch nicht im Dialogkasten (`#1883`). |
+| `SwitchScanningNavigator` | `final class` | Ein-Tasten-Scanning über `core.SwitchScanEngine`; `ScreenManager.setReservedKey`; Anzeige `switch_scan_hint`. Im Spiel über `PreferencesState.switchScanSeconds` (Einstellung „Switch Scanning“), Taste = Aktion `Advance` (`#1881`). |
+| `PhotosensitiveSafetyPass` | `final class` | GPU-Limiter gegen Blitze über 3 Hz, je Pixel (`#1882`). Im Spiel als letzter Schritt von `GameRuntimeCoordinator.renderUi` (Bühne und Oberfläche), solange `PreferencesState.flashProtection` an ist (Einstellung „Flash Protection“, Voreinstellung an). Die ersten rund 0,2 s bleiben ungedämpft. |
 | `RubyAnnotationRenderer` | `class` | Furigana-Widget, Markup `{ruby:漢\|かん}` (`#1884`). |
 | `LiveLayoutBoxInspector` (+ `Measurement`) | `class` / `record` | Box-Model-, Gap-, Grid- und Flex-Overlay (`#1886`). |
 | `ClosableTabBarWidget` | `class` | Ziehbare, schließbare Reiter mit Überlauf-Menü (`#1888`). |

@@ -174,7 +174,7 @@ public class NotificationToastOverlay extends Screen {
         Optional<AchievementManager.AchievementToast> polled;
         while ((polled = am.pollToast()).isPresent()) {
             AchievementManager.AchievementDef def = polled.get().achievement();
-            pushToast(def.title(), def.description());
+            pushToast(def.title(), SpoilerMaskSpanNode.masked(def.description()));
         }
     }
 

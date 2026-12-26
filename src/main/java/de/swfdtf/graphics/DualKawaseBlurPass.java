@@ -12,7 +12,7 @@ import org.lwjgl.opengl.GL30;
  */
 public final class DualKawaseBlurPass implements AutoCloseable {
 
-    private static final String DOWN = """
+    static final String DOWN = """
             #version 330 core
             uniform sampler2D uSource;
             uniform vec2 uSize;
@@ -25,7 +25,7 @@ public final class DualKawaseBlurPass implements AutoCloseable {
             }
             """;
 
-    private static final String UP = """
+    static final String UP = """
             #version 330 core
             uniform sampler2D uSource;
             uniform vec2 uSize;

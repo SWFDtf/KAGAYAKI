@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: DioramaTurntable bis FramingTransposer.Settings
+# `de.swfdtf.graphics`: DioramaTurntable bis FramingTransposer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -908,6 +908,7 @@ Dynamic shelf-packed RGBA8 premultiplied texture atlas for batching small sprite
 | `boolean contains(String key)` | Returns whether `key` is packed inside this atlas. | `key`: region identifier | `true` if `key` is present | – |
 | `DynamicTextureAtlas.BatchStats computeBatchStats(List<String> drawKeys)` | Computes texture-bind batching statistics for an ordered draw sequence of region keys. | `drawKeys`: ordered list of region keys queued for drawing | `BatchStats` quantifying bind reduction from atlas batching | – |
 | `void uploadToOpenGl()` | Uploads or refreshes the CPU-side premultiplied RGBA8 atlas onto the active OpenGL context. | – | – | – |
+| `List<DynamicTextureAtlas.AtlasRegion> regions()` | Alle gepackten Regionen (`#1993`). | – | Regionen | – |
 | `int getRegionCount()` | Returns the number of regions currently packed in this atlas. | – | packed region count | – |
 | `int getAtlasWidth()` | Returns current atlas width in pixels. | – | atlas width in pixels | – |
 | `int getAtlasHeight()` | Returns current atlas height in pixels. | – | atlas height in pixels | – |
@@ -1421,6 +1422,7 @@ Dynamic RGBA8 premultiplied glyph texture atlas backed by LWJGL `STBTruetype` fo
 | `float getLineGap()` | Returns the recommended inter-line gap at base size. | – | recommended inter-line gap in pixels at `getBaseSize()` | – |
 | `float getLineHeight()` | Returns the full line height at base size. | – | full line height `ascent - descent + lineGap` at `getBaseSize()` | – |
 | `float getLineHeight(float fontSize)` | Returns the full line height scaled to `fontSize`. | `fontSize`: target pixel size | full line height scaled to `fontSize` | – |
+| `List<Rect2f> glyphRects()` | Belegte Flächen der Glyphen in Atlas-Pixeln, für den Belegungs-Profiler (`#1993`). | – | Rechtecke | – |
 | `int getAtlasWidth()` | Returns the atlas texture width in pixels. | – | atlas texture width in pixels | – |
 | `int getAtlasHeight()` | Returns the atlas texture height in pixels. | – | atlas texture height in pixels | – |
 | `static byte[] computeSdfFromCoverage(byte[] alphaCoverage, int width, int height, float spreadPx)` | Converts a 1-byte-per-pixel coverage bitmap into an 8-bit signed distance field centered at `0.5`. Inside pixels (`coverage >= 128`) store `> 128` approaching `255`; outside pixels store `< 128` approaching `0`. | `alphaCoverage`: 1-byte-per-pixel coverage buffer of size `width * height`<br>`width`: bitmap width in pixels (`> 0`)<br>`height`: bitmap height in pixels (`> 0`)<br>`spreadPx`: distance normalization radius in pixels (`> 0`) | 8-bit unsigned SDF buffer of size `width * height` | – |
@@ -1756,11 +1758,11 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `FontManager setResourceProvider(ResourceProvider resourceProvider)` | Bindet das Spielpaket an: Fehlt eine Schrift als lose Datei, wird sie von dort gelesen. | `resourceProvider`: Paketinhalt (`.vpak` oder JAR), `null` ohne Paket | `this` for fluent chaining | – |
 | `static Optional<Path> discoverSystemFontPath(boolean dyslexiaFriendly)` | Probes common OS font locations and returns the first readable TrueType/OpenType font file. | `dyslexiaFriendly`: when `true`, prioritizes OpenDyslexic / Verdana / high-legibility faces | first discovered font `Path`, or empty if none exist | – |
 | `FontManager registerFont(String fontKey, byte[] fontBytes)` | Registers an in-memory `.ttf`/`.otf` byte array under `fontKey`. | `fontKey`: logical font path or identifier<br>`fontBytes`: raw TrueType/OpenType bytes | `this` for fluent chaining | – |
 | `FontManager registerFont(String fontKey, Path filePath)` | Loads and registers a `.ttf`/`.otf` file from disk under `fontKey`. | `fontKey`: logical font path or identifier<br>`filePath`: disk path to font file | `this` for fluent chaining | `IOException`: if the file cannot be read |
 | `FontManager setAssetRoot(Path assetRoot)` | Sets the base directory used to resolve relative font paths. | `assetRoot`: project or assets directory (may be `null`) | `this` for fluent chaining | – |
-| `FontManager setResourceProvider(ResourceProvider resourceProvider)` | Bindet das Spielpaket an: Fehlt eine Schrift als lose Datei, wird sie von dort gelesen. | `resourceProvider`: Paketinhalt (`.vpak` oder JAR), `null` ohne Paket | `this` for fluent chaining | – |
 | `Path getAssetRoot()` | Returns the configured asset root directory. | – | configured asset root directory, or `null` | – |
 | `FontManager setDefaultFontPath(String defaultFontPath)` | Sets the default font path used when no `{font=...}` tag is active. | `defaultFontPath`: font path or registered key (may be `null` for built-in fallback) | `this` for fluent chaining | – |
 | `String getDefaultFontPath()` | Returns the configured default font path. | – | configured default font path, or `null` | – |
@@ -1771,9 +1773,12 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 | `FontManager setDyslexiaFriendlyMode(boolean dyslexiaFriendlyMode)` | Enables or disables accessibility dyslexia-friendly typography mode (prefers high-legibility fonts when available and adds extra inter-character tracking / line spacing in layouts). | `dyslexiaFriendlyMode`: `true` to enable dyslexia-friendly mode | `this` for fluent chaining | – |
 | `boolean isDyslexiaFriendlyMode()` | Returns whether dyslexia-friendly typography mode is active. | – | `true` if dyslexia-friendly typography mode is active | – |
 | `FontManager setGlobalTextScale(float globalTextScale)` | Sets the global accessibility text scale multiplier (clamped to `[0.5, 3.0]`). | `globalTextScale`: scale multiplier (`> 0`, finite) | `this` for fluent chaining | `IllegalArgumentException`: if `globalTextScale` is not finite or `<= 0` |
+| `Map<String, FontAtlas> cachedAtlases()` | Zurzeit gebackene Glyphen-Atlanten, benannt nach Schrift und Größe (`#1993`). | – | Name zu Atlas | – |
 | `static int atlasGeneration()` | Zähler, der steigt, sobald Atlanten verworfen werden. Wer ein Layout aufbewahrt, baut es dann neu. | – | aktueller Stand | – |
 | `float getGlobalTextScale()` | Returns the active global text scale multiplier. | – | active global text scale multiplier (default `1.0f`) | – |
+| `void setLocaleTextScale(float factor)` | Setzt den Schriftfaktor der Sprache (`#1980`). | `factor`: Faktor (`> 0`) | – | – |
 | `void setDeviceTextScale(float deviceTextScale)` | Setzt den gerätebedingten Schriftfaktor (`#5553`); er wirkt zusätzlich zur Spielereinstellung. | `deviceTextScale`: Faktor größer 0 | – | – |
+| `FontManager setMinimumFontSize(float sizePx)` | Legt die kleinste Schriftgröße in logischen Pixeln fest, etwa für Handhelds (`#1958`). | `sizePx`: Mindestgröße; unter 6 gilt 6 | `this` | – |
 | `float scaleFontSize(float requestedSizePx)` | Computes an accessibility-scaled pixel font size using `getGlobalTextScale()`. | `requestedSizePx`: requested pixel font size | scaled pixel size clamped to at least `6.0f` | – |
 | `float getAccessibilityExtraKerning()` | Returns extra per-character kerning added by accessibility settings. | – | `1.5f` when `isDyslexiaFriendlyMode()` is active, otherwise `0.0f` | – |
 | `FontManager setReadingTypography(float newLetterSpacing, float newWordSpacing, float newLineHeight)` | Legt Zeichenabstand, zusätzlichen Wortabstand und Mindestzeilenhöhe des Lesbarkeitsmodus fest (`#1835`). Wirkt nur bei `isDyslexiaFriendlyMode()`. | `newLetterSpacing`: Pixel zwischen Zeichen<br>`newWordSpacing`: zusätzliche Pixel je Leerzeichen<br>`newLineHeight`: Mindest-Zeilenfaktor (`0` = keiner) | `this` | – |
@@ -2777,50 +2782,3 @@ Cinemachine-artiger Framing-Transposer mit Dead-Zone und Soft-Zone (`#1639`). De
 | `VirtualCamera.State state()` | Liefert den aktuellen Kamerazustand. | – | Zustand | – |
 | `double[] screenPosition(Vec3 point)` | Liefert die normierte Bildschirmposition eines Weltpunkts für den aktuellen Zustand. | `point`: Weltpunkt | `{x, y}` in `−1..1` oder `null`, wenn der Punkt hinter der Kamera liegt | – |
 | `VirtualCamera.State update(Vec3 target, double dt)` | Führt die Kamera um einen Zeitschritt nach. | `target`: Zielposition (Welt)<br>`dt`: Zeitschritt in Sekunden | neuer Kamerazustand; dasselbe Objekt wie zuvor, wenn die Kamera nicht bewegt wurde | – |
-
-## `FramingTransposer.Settings`
-
-```text
-static final record FramingTransposer.Settings
-```
-
-Parameter des Transposers.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `deadHalfWidth` | `double` | Dead-Zone-Halbbreite `0..1` |
-| `deadHalfHeight` | `double` | Dead-Zone-Halbhöhe `0..1` |
-| `softHalfWidth` | `double` | Soft-Zone-Halbbreite (`≥ deadHalfWidth`, `≤ 1`) |
-| `softHalfHeight` | `double` | Soft-Zone-Halbhöhe (`≥ deadHalfHeight`, `≤ 1`) |
-| `dampingX` | `double` | Dämpfungskonstante horizontal in Sekunden (`0` = sofort) |
-| `dampingY` | `double` | Dämpfungskonstante vertikal in Sekunden (`0` = sofort) |
-| `aspect` | `double` | Seitenverhältnis des Bildes |
-| `lookAheadTime` | `double` | Vorausschauzeit in Sekunden (`0` = aus) |
-| `lookAheadSmoothing` | `double` | Glättungszeit der Geschwindigkeit in Sekunden (`0` = ungeglättet) |
-| `maxLookAhead` | `double` | größte Look-Ahead-Strecke in Metern |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Settings(double deadHalfWidth, double deadHalfHeight, double softHalfWidth, double softHalfHeight, double dampingX, double dampingY, double aspect, double lookAheadTime, double lookAheadSmoothing, double maxLookAhead)` | Prüft die Parameter. | `deadHalfWidth`<br>`deadHalfHeight`<br>`softHalfWidth`<br>`softHalfHeight`<br>`dampingX`<br>`dampingY`<br>`aspect`<br>`lookAheadTime`<br>`lookAheadSmoothing`<br>`maxLookAhead` | `IllegalArgumentException`: bei Zonen außerhalb `[0, 1]`, Soft-Zone kleiner als Dead-Zone, negativen Zeiten oder nicht positivem Seitenverhältnis |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double deadHalfWidth()` | – | – | – | – |
-| `double deadHalfHeight()` | – | – | – | – |
-| `double softHalfWidth()` | – | – | – | – |
-| `double softHalfHeight()` | – | – | – | – |
-| `double dampingX()` | – | – | – | – |
-| `double dampingY()` | – | – | – | – |
-| `double aspect()` | – | – | – | – |
-| `double lookAheadTime()` | – | – | – | – |
-| `double lookAheadSmoothing()` | – | – | – | – |
-| `double maxLookAhead()` | – | – | – | – |

@@ -11,6 +11,7 @@ import de.swfdtf.audio.VoicePlaybackBookmark;
 import de.swfdtf.core.DeviceTextScale;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineApplication;
+import de.swfdtf.core.GameClock;
 import de.swfdtf.core.GameHost;
 import de.swfdtf.core.GamepadNavigationRouter;
 import de.swfdtf.core.InputManager;
@@ -22,9 +23,11 @@ import de.swfdtf.core.ScreenOrientation;
 import de.swfdtf.graphics.AnimationEngine;
 import de.swfdtf.graphics.ColorBlindnessFilter;
 import de.swfdtf.graphics.FontManager;
+import de.swfdtf.graphics.Framebuffer;
 import de.swfdtf.graphics.IRenderPipeline;
 import de.swfdtf.graphics.MovieSprite;
 import de.swfdtf.graphics.ObjectMotionController;
+import de.swfdtf.graphics.PhotoModeController;
 import de.swfdtf.graphics.RenderMode;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneController;
@@ -35,6 +38,7 @@ import de.swfdtf.graphics.SpriteNode;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.Transition;
 import de.swfdtf.graphics.TransitionManager;
+import de.swfdtf.graphics.UiOverdrawHeatmapPass;
 import de.swfdtf.graphics.VideoPlayer;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.math.Rect2f;
@@ -47,6 +51,7 @@ import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.state.AutoSaveScheduler;
 import de.swfdtf.state.ChapterRegistry;
 import de.swfdtf.state.CodexGlossaryManager;
+import de.swfdtf.state.GalleryManager;
 import de.swfdtf.state.PreferencesState;
 import de.swfdtf.state.QuoteBook;
 import de.swfdtf.state.RelationshipAffinityTracker;
@@ -144,10 +149,27 @@ public final class GameRuntimeCoordinator implements GameHost {
     private Screen developerInspectorsScreen;
     private final UiThemeTokenSheet themeSheet = new UiThemeTokenSheet();
 
+    private IdleAttractDemoOverlay attractOverlay;
+    private PhotoModeHudScreen photoHud;
+    private QuakeStyleDevConsole devConsole;
+    private TelemetryCornerHud telemetryHud;
+    private PlayerJournalScratchpad journal;
+    private StudioThemePipetteTool pipette;
+    private HapticUiBoundaryFeedback haptics;
+    private MenusModsAudio extras;
+    private ComfortOverlays comfort;
+    private CrashRecoveryPromptScreen recovery;
+    private Path crashSaves;
+    private boolean crashed;
+
     private final boolean[] prevKeys = new boolean[512];
     private String lastSpokenLineId = "";
     private boolean autoStartMainMenu = true;
     private boolean collisionDebugOverlayEnabled = false;
+    private boolean uiOverdrawHeatmapEnabled = false;
+    private final UiOverdrawHeatmapPass uiOverdrawHeatmap = new UiOverdrawHeatmapPass();
+    private final PhotosensitiveSafetyPass flashLimiter = new PhotosensitiveSafetyPass();
+    private double lastRenderSeconds;
     private boolean initialized = false;
 
     /**
@@ -224,6 +246,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         Path savesDir = projectRoot.resolve("saves");
+        // Vor allem, was am Projekt scheitern kann: die Laufmarke (#1985).
+        String previousCrash = markRunning(savesDir);
         try {
             this.session = new ScriptSession(projectAst, api, sceneController, savesDir);
         } catch (IOException ex) {
@@ -270,11 +294,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         applyPreferencesToSubsystems(session.getPreferencesState());
         registerCoreServices();
-        buildAndRegisterScreens();
+        buildAndRegisterScreens(previousCrash != null);
         this.gameDraw = new GameDrawing(screenManager, keybindingRemapper);
 
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
+            startHotPatch();
             if (Files.isDirectory(projectRoot)) {
                 scriptWatch3d = new Stage3DScriptWatch(projectRoot);
             }
@@ -288,7 +313,30 @@ public final class GameRuntimeCoordinator implements GameHost {
             showPrimaryMainMenu();
         }
 
+        if (previousCrash != null) {
+            recovery = new CrashRecoveryPromptScreen(savesDir, session.getPreferencesState(),
+                    new de.swfdtf.liveops.ModLibrary(projectRoot.resolve("mods")), screenManager, previousCrash);
+            screenManager.registerScreen(recovery);
+            screenManager.showScreen(recovery);
+        }
+
         this.initialized = true;
+    }
+
+    // Nur im echten Spiel; Tests schalten die Erkennung mit -Dkagayaki.crashRecovery=true ein.
+    private String markRunning(Path savesDir) {
+        if (api.getConfig().isStudioMode()
+                || api.getConfig().headless() && !Boolean.getBoolean("kagayaki.crashRecovery")) {
+            return null;
+        }
+        try {
+            String previous = CrashRecoveryPromptScreen.markRunning(savesDir);
+            crashSaves = savesDir;
+            return previous;
+        } catch (IOException ex) {
+            api.logWarn("Laufmarke nicht schreibbar: " + ex.getMessage());
+            return null;
+        }
     }
 
     private void showGameError(String message) {
@@ -365,7 +413,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         api.registerService(QuoteBook.class, quoteBook);
     }
 
-    private void buildAndRegisterScreens() {
+    private void buildAndRegisterScreens(boolean tolerant) {
         this.advScreen = new AdvDialogueScreen(session, screenManager, audioEngine, ttsService);
         this.nvlScreen = new NvlDialogueScreen(session);
         this.bubbleScreen = new BubbleDialogueScreen(session);
@@ -389,6 +437,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.actionPromptOverlay = new ActionPromptOverlayScreen();
         this.confirmationDialogScreen = new ConfirmationDialogScreen(screenManager);
         this.codexScreen = new CodexScreen(codexGlossaryManager, screenManager);
+        this.codexScreen.bindViewState(
+                new de.swfdtf.state.UiViewStateSerializer(session.getSaveManager().getSavesDir(), null));
         this.chapterSelectScreen = new ChapterSelectScreen(chapterRegistry, session, screenManager);
         this.relationshipOverviewScreen = new RelationshipOverviewScreen(relationshipTracker, screenManager);
         this.quoteBookScreen = new QuoteBookScreen(quoteBook, screenManager);
@@ -397,10 +447,10 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         this.gamepadHintScreen = new GamepadHintScreen();
         registerHidden(gamepadHintScreen);
-        registerHidden(stageControls.debugScreen());
+        registerHidden(stageControls.debugScreen().keepUnscaled());
         registerHidden(advScreen);
         registerHidden(nvlScreen);
-        registerHidden(bubbleScreen);
+        registerHidden(bubbleScreen.keepUnscaled());
         registerHidden(quickMenuScreen);
         registerHidden(choiceMenuScreen);
         registerHidden(inputOverlayScreen);
@@ -415,7 +465,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(endingsTreeScreen);
         registerHidden(achievementsScreen);
         registerHidden(closedCaptionOverlay);
-        registerHidden(actionPromptOverlay);
+        registerHidden(actionPromptOverlay.keepUnscaled());
         registerHidden(confirmationDialogScreen);
         registerHidden(codexScreen);
         registerHidden(chapterSelectScreen);
@@ -423,19 +473,160 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(quoteBookScreen);
         screenManager.showScreen(toastOverlay);
 
+        buildOverlays();
+        buildExtras();
+        buildComfort();
+
         // Register custom .vjava screen definitions
-        themeSheet.load(session.getRuntime().getProjectAst().configValues());
+        skinStep(tolerant, () -> themeSheet.load(session.getRuntime().getProjectAst().configValues()));
         for (VJavaAst.ScreenDef def : session.getRuntime().getProjectAst().screens().values()) {
-            Screen custom = ScreenAstBuilder.build(
-                    def, session.getRuntime(), action -> handleAstScreenAction(action), themeSheet);
-            if ("template_save_screen".equals(def.name()) || "template_load_screen".equals(def.name())) {
-                custom = wrapTemplateSaveLoadScreen(def, custom);
+            skinStep(tolerant, () -> buildProjectScreen(def));
+        }
+    }
+
+    // Nach einem Absturz darf ein defekter Projekt-Skin den Start nicht verhindern (#1985).
+    private void skinStep(boolean tolerant, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException ex) {
+            if (!tolerant) {
+                throw ex;
             }
-            registerHidden(custom);
-            if (PERSISTENT_HUD_SCREEN.equals(def.name())) {
-                screenManager.showScreen(custom);
+            api.logWarn("Projekt-Skin übersprungen: " + ex.getMessage());
+        }
+    }
+
+    private void buildProjectScreen(VJavaAst.ScreenDef def) {
+        Screen custom = ScreenAstBuilder.build(
+                def, session.getRuntime(), action -> handleAstScreenAction(action), themeSheet);
+        if ("template_save_screen".equals(def.name()) || "template_load_screen".equals(def.name())) {
+            custom = wrapTemplateSaveLoadScreen(def, custom);
+        }
+        // .vjava-Screens sind mit festen Canvas-Koordinaten entworfen.
+        registerHidden(custom.keepUnscaled());
+        if (PERSISTENT_HUD_SCREEN.equals(def.name())) {
+            screenManager.showScreen(custom);
+        }
+    }
+
+    // Menüs, Mods, Audio (Kapitel 5, A11).
+    private void buildExtras() {
+        extras = new MenusModsAudio(session, api, screenManager, glEnabled, audioEngine, fontManager,
+                keybindingRemapper, glyphResolver, advScreen);
+        extras.voiceCommands(this::advanceCurrentDialogueMode, () -> screenManager.showScreen(mainMenuScreen));
+        extras.captions(closedCaptionOverlay);
+        extras.mods(api.getConfig().projectDir().toAbsolutePath().normalize(), mainMenuScreen);
+        AriaLiveRegionManager live = new AriaLiveRegionManager((text, politeness) -> ttsService.speak(text));
+        toastOverlay.setLiveRegions(live);
+        api.registerService(AriaLiveRegionManager.class, live);
+        extras.powerBadge(toastOverlay);
+    }
+
+    // Komfort-Overlays (Kapitel 5, A12).
+    private void buildComfort() {
+        comfort = new ComfortOverlays(new ComfortOverlays.Host(session, api, screenManager, textureManager,
+                fontManager, codexGlossaryManager, chapterRegistry, quoteBook, toastOverlay, glEnabled,
+                this::hideAllMainMenus), chordBindings());
+        comfort.preferences(preferencesScreen);
+        codexScreen.setExportAction(comfort::exportCodex);
+        choiceMenuScreen.setChoiceListener(comfort::recordChoice);
+        mainMenuScreen.setStarter(comfort::startGame);
+    }
+
+    // Zweitbelegung bei gehaltenem LB bzw. LT (#1990).
+    private java.util.List<GamepadChordHintBar.Chord> chordBindings() {
+        GamepadChordHintBar.Modifier lb = GamepadChordHintBar.Modifier.LB;
+        GamepadChordHintBar.Modifier lt = GamepadChordHintBar.Modifier.LT;
+        return java.util.List.of(
+                new GamepadChordHintBar.Chord(lb, GLFW.GLFW_GAMEPAD_BUTTON_A, "Auto-Modus", () -> {
+                    advScreen.toggleAuto();
+                    toastOverlay.setAutoPillActive(advScreen.isAutoActive());
+                }),
+                new GamepadChordHintBar.Chord(lb, GLFW.GLFW_GAMEPAD_BUTTON_Y, "Notizblock",
+                        () -> screenManager.showScreen(journal)),
+                new GamepadChordHintBar.Chord(lb, GLFW.GLFW_GAMEPAD_BUTTON_X, "Schnell-Mixer",
+                        () -> screenManager.showScreen(AudioBusQuickMixerHud.SCREEN_NAME)),
+                new GamepadChordHintBar.Chord(lt, GLFW.GLFW_GAMEPAD_BUTTON_A, "Schnellspeichern", () -> {
+                    try {
+                        session.quickSave();
+                        toastOverlay.pushToast("Quick Save", "Saved to Quick Slot");
+                    } catch (IOException ex) {
+                        api.logError("QuickSave failed: " + ex.getMessage());
+                    }
+                }),
+                new GamepadChordHintBar.Chord(lt, GLFW.GLFW_GAMEPAD_BUTTON_Y, "Codex",
+                        () -> screenManager.showScreen(codexScreen)),
+                new GamepadChordHintBar.Chord(lt, GLFW.GLFW_GAMEPAD_BUTTON_X, "Foto-Modus",
+                        () -> screenManager.showScreen(photoHud)));
+    }
+
+    // HUD und Overlays (Kapitel 5, A10).
+    private void buildOverlays() {
+        float width = api.getConfig().logicalWidth();
+        float height = api.getConfig().logicalHeight();
+        haptics = new HapticUiBoundaryFeedback(() -> session.getPreferencesState().isUiRumble());
+        screenManager.setHaptics(haptics);
+        api.registerService(HapticUiBoundaryFeedback.class, haptics);
+        // Eigene Uhr: die Engine-Uhr anzuhalten, hielte auch die Oberfläche an; das Spiel friert update() ein.
+        photoHud = new PhotoModeHudScreen(new PhotoModeController(new GameClock()), screenManager);
+        api.registerService(PhotoModeHudScreen.class, photoHud);
+        registerHidden(photoHud);
+        telemetryHud = new TelemetryCornerHud(textureManager::getCurrentMemoryBytes, width, height);
+        registerHidden(telemetryHud);
+        journal = new PlayerJournalScratchpad(session, screenManager);
+        registerHidden(journal);
+        java.util.Map<String, String> config = session.getRuntime().getProjectAst().configValues();
+        if (api.getConfig().isStudioMode() || "true".equalsIgnoreCase(configText(config, "dev_console"))) {
+            if (devConsole == null) {
+                devConsole = new QuakeStyleDevConsole(screenManager, () -> session.getStateStore(), api.getLogger());
+            }
+            registerHidden(devConsole);
+        }
+        if (api.getConfig().isStudioMode()) {
+            pipette = new StudioThemePipetteTool(screenManager);
+            api.registerService(StudioThemePipetteTool.class, pipette);
+            registerHidden(pipette);
+        }
+        String seconds = configText(config, "attract_seconds");
+        attractOverlay = null;
+        if (!seconds.isEmpty()) {
+            try {
+                attractOverlay = new IdleAttractDemoOverlay(screenManager, Double.parseDouble(seconds),
+                        this::attractSlides);
+                registerHidden(attractOverlay);
+            } catch (IllegalArgumentException ex) {
+                api.logWarn("config attract_seconds ungültig: " + seconds);
             }
         }
+    }
+
+    private static String configText(java.util.Map<String, String> config, String key) {
+        String value = config.get(key);
+        if (value == null) {
+            return "";
+        }
+        String text = value.trim();
+        return text.length() > 1 && text.startsWith("\"") && text.endsWith("\"")
+                ? text.substring(1, text.length() - 1) : text;
+    }
+
+    // Freigeschaltete Galeriebilder, dann die Demo-Sätze aus `config: attract_text` (mit | getrennt).
+    private List<IdleAttractDemoOverlay.Slide> attractSlides() {
+        List<IdleAttractDemoOverlay.Slide> slides = new ArrayList<>();
+        for (GalleryManager.GalleryEntry entry : session.getGalleryManager().getUnlockedEntries()) {
+            slides.add(new IdleAttractDemoOverlay.Slide(entry.variationPaths().isEmpty()
+                    ? entry.thumbnailPath() : entry.variationPaths().get(0), entry.title()));
+        }
+        for (String line : configText(session.getRuntime().getProjectAst().configValues(), "attract_text")
+                .split("\\|")) {
+            if (!line.isBlank()) {
+                slides.add(new IdleAttractDemoOverlay.Slide("", line.strip()));
+            }
+        }
+        if (slides.isEmpty()) {
+            slides.add(new IdleAttractDemoOverlay.Slide("", api.getProjectDescriptor().getTitle()));
+        }
+        return slides;
     }
 
     private Screen wrapTemplateSaveLoadScreen(VJavaAst.ScreenDef def, Screen base) {
@@ -585,7 +776,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             screenManager.hideScreen(trimmed.substring("hide_screen:".length()).trim());
         } else if ("start".equalsIgnoreCase(trimmed) || "Start()".equalsIgnoreCase(trimmed)) {
             hideAllMainMenus();
-            session.start();
+            comfort.startGame();
         } else if ("quit".equalsIgnoreCase(trimmed) || "Quit()".equalsIgnoreCase(trimmed)) {
             api.requestQuit();
         } else if ("QuickSave()".equalsIgnoreCase(trimmed)) {
@@ -612,6 +803,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             } else if (trimmed.startsWith("ShowMenu(") && targetArg != null) {
                 String resolved = resolveBuiltinScreenAlias(targetArg);
                 screenManager.showScreen(resolved);
+            } else if (trimmed.startsWith("StickerPicker(") && targetArg != null) {
+                comfort.pickSticker(targetArg);
             } else if (trimmed.startsWith("SetTheme(") && targetArg != null) {
                 themeSheet.activate(targetArg);
             } else if (trimmed.startsWith("Hide(") && targetArg != null) {
@@ -757,16 +950,42 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!initialized) {
             return;
         }
+        try {
+            updateFrame(dt, input);
+        } catch (RuntimeException | Error ex) {
+            noteCrash(ex);
+            throw ex;
+        }
+    }
+
+    private void noteCrash(Throwable error) {
+        if (crashSaves != null) {
+            crashed = true;
+            CrashRecoveryPromptScreen.markCrashed(crashSaves, error);
+        }
+    }
+
+    private void updateFrame(double dt, InputManager input) {
+        applyStylePatches();
+        applyDisplaySettings(input);
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
             api.requestLiveReload();
         }
-        if (simulationPaused) {
+        extras.update(dt, input);
+        // Ohne Fensterfokus (#2000) stehen auch die Uhren der Screens (dt = 0).
+        if (comfort.focusPaused(input)) {
+            screenManager.update(0.0, input);
+            return;
+        }
+        // Foto-Modus und Minispiel frieren das Spiel ein; nur die Oberfläche läuft weiter.
+        if (simulationPaused || extras.paused() || photoHud != null && photoHud.isVisible()) {
             if (input != null) {
                 input.setCursorCaptured(false);
             }
             screenManager.update(dt, input);
             return;
         }
+        boolean stirred = attractOverlay != null && input != null && attractOverlay.activity(input);
         stageControls.apply(session.getRuntime(), input, screenManager,
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), mainMenuScreen.isVisible());
         session.update(dt);
@@ -817,7 +1036,16 @@ public final class GameRuntimeCoordinator implements GameHost {
         syncGamepadHint(input);
         stageControls.draw(session.getRuntime(), app.getSceneGraph(), api.getConfig().logicalWidth(),
                 api.getConfig().logicalHeight());
+        comfort.update(!isMainMenuCurrentlyVisible());
         screenManager.update(dt, input);
+        if (attractOverlay != null) {
+            Screen top = screenManager.getTopModalScreen();
+            attractOverlay.advance(dt, stirred, isMainMenuCurrentlyVisible()
+                    && (top == null || top == mainMenuScreen
+                            || top.getName().equals(resolvePrimaryMainMenuScreenName())));
+        }
+        updateSwitchScanner(dt, input);
+        updateGazeDwell(dt, input);
         // 2D-@OnClick: nur ein Klick, den weder die Oberflaeche noch ein Zeichner genommen hat.
         if (playing && gameDraw.clickStarted() && !screenManager.lastPressHandled()
                 && !screenManager.isModalActive() && !session.getRuntime().getStage3d().active()) {
@@ -828,6 +1056,95 @@ public final class GameRuntimeCoordinator implements GameHost {
                 screenManager.isModalActive() || mainMenuScreen.isVisible(), screenManager.lastPressHandled(),
                 api.getConfig().logicalWidth(), api.getConfig().logicalHeight())) {
             advanceCurrentDialogueMode();
+        }
+    }
+
+    // Ein-Tasten-Bedienung (#1881): die Weiter-Taste wird zur einzigen Scan-Taste.
+    private void updateSwitchScanner(double dt, InputManager input) {
+        double seconds = session.getPreferencesState().getSwitchScanSeconds();
+        if (seconds != switchScanSeconds) {
+            if (switchScanner != null) {
+                switchScanner.close();
+                switchScanner = null;
+            }
+            switchScanSeconds = seconds;
+            if (seconds > 0.0) {
+                switchScanner = new SwitchScanningNavigator(screenManager,
+                        keybindingRemapper.getKeyCode("Advance").orElse(GLFW.GLFW_KEY_SPACE), seconds);
+            }
+        }
+        if (switchScanner != null && input != null) {
+            switchScanner.update(dt, input);
+        }
+    }
+
+    private GazeDwellInputAdapter gazeDwell;
+    private int frameWidth;
+    private int frameHeight;
+    private UiStyleHotPatchBridge hotPatch;
+
+    // Verweil-Klick (#1954): die Maus dient als Kopf-Maus, ein Eye-Tracker speist den Adapter direkt.
+    private void updateGazeDwell(double dt, InputManager input) {
+        double seconds = session.getPreferencesState().getDwellClickSeconds();
+        if (seconds <= 0.0) {
+            if (gazeDwell != null) {
+                screenManager.hideScreenImmediate(gazeDwell.indicator().getName());
+                gazeDwell = null;
+            }
+            return;
+        }
+        if (gazeDwell == null) {
+            gazeDwell = new GazeDwellInputAdapter(screenManager, seconds);
+            screenManager.showScreen(gazeDwell.indicator());
+            api.registerService(GazeDwellInputAdapter.class, gazeDwell);
+        }
+        gazeDwell.setDwellSeconds(seconds);
+        if (input != null && !input.isCursorCaptured()) {
+            gazeDwell.sample((float) input.getLogicalMouseX(), (float) input.getLogicalMouseY(), dt);
+        }
+    }
+
+    /**
+     * Meldet die Framebuffer-Größe, nach der sich Geräteprofil und Mindestschrift richten ({@code #1958}).
+     *
+     * @param width  Breite in Pixeln
+     * @param height Höhe in Pixeln
+     */
+    public void setFrameSize(int width, int height) {
+        this.frameWidth = width;
+        this.frameHeight = height;
+    }
+
+    // Skalierung (#1960), Geräteprofil (#1958) und Kontur-Skin (#1956) aus den Einstellungen.
+    private void applyDisplaySettings(InputManager input) {
+        PreferencesState prefs = session.getPreferencesState();
+        WireframeAccessibilitySkin.setActive(prefs.isWireframeSkin());
+        // Erst nach dem Loslassen, sonst liefe der Regler beim Ziehen unter dem Zeiger weg.
+        if (input != null && input.isMouseButtonDown(0)) {
+            return;
+        }
+        float width = api.getConfig().logicalWidth();
+        float height = api.getConfig().logicalHeight();
+        int fbWidth = frameWidth > 0 ? frameWidth : (int) width;
+        int fbHeight = frameHeight > 0 ? frameHeight : (int) height;
+        DeviceSafeAreaProfiles.apply(DeviceSafeAreaProfiles.resolve(prefs.getDeviceProfile(), fbWidth, fbHeight),
+                prefs.getUiScale(), screenManager, fontManager, width, height, fbWidth, fbHeight);
+    }
+
+    private void startHotPatch() {
+        try {
+            hotPatch = new UiStyleHotPatchBridge(glEnabled ? GLFW::glfwPostEmptyEvent : () -> { });
+            api.registerService(UiStyleHotPatchBridge.class, hotPatch);
+        } catch (IOException ex) {
+            api.logWarn("Live-Style-Brücke nicht verfügbar: " + ex.getMessage());
+        }
+    }
+
+    // Vom Studio geschickte Stil-Änderungen ohne Neuaufbau übernehmen (#1937).
+    private void applyStylePatches() {
+        if (hotPatch != null) {
+            hotPatch.applyPending(screenManager.getVisibleScreensSorted().stream().map(Screen::getRoot)
+                    .filter(java.util.Objects::nonNull).toList(), themeSheet);
         }
     }
 
@@ -862,6 +1179,26 @@ public final class GameRuntimeCoordinator implements GameHost {
     private void handleGlobalShortcuts(InputManager input) {
         boolean shift = input.isShiftDown();
         boolean ctrl = input.isCtrlDown();
+
+        if (devConsole != null && (justPressed(input, GLFW.GLFW_KEY_F1)
+                || justPressed(input, GLFW.GLFW_KEY_GRAVE_ACCENT))) {
+            screenManager.toggleScreen(QuakeStyleDevConsole.SCREEN_NAME);
+            input.drainTypedChars();
+        }
+        // Wer tippt, löst keine Kurzbefehle aus; Escape schließt.
+        if (journal.isVisible() || devConsole != null && devConsole.isVisible()) {
+            if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
+                screenManager.hideScreen(screenManager.getTopModalScreen().getName());
+            }
+            return;
+        }
+        if (justPressed(input, GLFW.GLFW_KEY_F6)) {
+            PreferencesState prefs = session.getPreferencesState();
+            prefs.setStreamerMode(!prefs.isStreamerMode());
+        }
+        if (justPressed(input, GLFW.GLFW_KEY_F10)) {
+            screenManager.toggleScreen(TelemetryCornerHud.SCREEN_NAME);
+        }
 
         int selfVoicingKey = keybindingRemapper.getKeyCode("SelfVoicing").orElse(GLFW.GLFW_KEY_V);
         if (justPressed(input, selfVoicingKey) && !ctrl && !shift && !screenManager.isModalActive()) {
@@ -915,7 +1252,19 @@ public final class GameRuntimeCoordinator implements GameHost {
             syncCollisionDebugOverlay();
         }
 
+        // F3 (nur Entwicklungsmodus): UI-Overdraw-Heatmap (#1887).
+        if (api.getConfig().isStudioMode() && justPressed(input, GLFW.GLFW_KEY_F3)) {
+            uiOverdrawHeatmapEnabled = !uiOverdrawHeatmapEnabled;
+            api.setProperty("uiOverdrawHeatmap", uiOverdrawHeatmapEnabled);
+        }
+
         handleStage3dDebug(input);
+        if (devConsole != null && comfort.developerShortcuts(shift, key -> justPressed(input, key))) {
+            return;
+        }
+        if (extras.shortcuts(keybindingRemapper, key -> justPressed(input, key))) {
+            return;
+        }
 
         if (screenManager.isModalActive()) {
             if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
@@ -925,8 +1274,27 @@ public final class GameRuntimeCoordinator implements GameHost {
                 }
                 if (topModal != null && !MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
                     screenManager.hideScreen(topModal.getName());
+                    // Die Statistik legt sich am Skriptende von selbst vor das Spiel: Escape bzw. „Menü“ führt durch.
+                    if (topModal instanceof ChoiceStatsScreen
+                            && session.getRuntime().getStatus() == ScriptRuntime.Status.ENDED) {
+                        screenManager.showScreen(mainMenuScreen);
+                    }
                 }
             }
+            return;
+        }
+
+        if (justPressed(input, GLFW.GLFW_KEY_F8)) {
+            screenManager.showScreen(photoHud);
+            return;
+        }
+        // Belegt der Spieler J mit einer anderen Aktion, gilt seine Belegung (#0596).
+        // Erst die Belegung prüfen: justPressed verbraucht den Tastendruck.
+        if (keybindingRemapper.findActionForKey(GLFW.GLFW_KEY_J).isEmpty() && justPressed(input, GLFW.GLFW_KEY_J)
+                && !ctrl && !shift && !isMainMenuCurrentlyVisible()) {
+            // Das J selbst soll nicht im Block landen.
+            input.drainTypedChars();
+            screenManager.showScreen(journal);
             return;
         }
 
@@ -983,7 +1351,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             toastOverlay.setAutoPillActive(advScreen.isAutoActive());
         } else if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
             screenManager.showScreen(mainMenuScreen);
-        } else if ((justPressed(input, advanceKey)
+        } else if (switchScanner == null && (justPressed(input, advanceKey)
                 || (advanceKey == GLFW.GLFW_KEY_SPACE && justPressed(input, GLFW.GLFW_KEY_ENTER)))
                 && !ctrl && !shift) {
             advanceCurrentDialogueMode();
@@ -1025,7 +1393,15 @@ public final class GameRuntimeCoordinator implements GameHost {
     // Spielbedienung nur mit dem Gamepad: A weiter, Y Verlauf, X Auto (auf der 3D-Buehne wie A),
     // RB/LB Schnellspeichern/-laden, View Speichern, Start Menü. In Menüs übernimmt ScreenManager (Steuerkreuz, A, B).
     private void handleGamepadShortcuts(InputManager input) {
-        if (screenManager.isModalActive()) {
+        boolean free = !screenManager.isModalActive()
+                && !(screenManager.getFocusedNode() instanceof OnScreenVirtualKeyboard)
+                && !stageControls.menuMode();
+        boolean chord = comfort.chords(input, free);
+        if (screenManager.isModalActive() || screenManager.getFocusedNode() instanceof OnScreenVirtualKeyboard) {
+            return;
+        }
+        if (chord && free) {
+            screenManager.suppressGamepadConfirm();
             return;
         }
         // Menuemodus der 3D-Welt: A/X waehlen (ScreenManager), sonst wirkt nur Start.
@@ -1052,8 +1428,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER)) {
                 session.quickSave();
                 toastOverlay.pushToast("Quick Save", "Saved to Quick Slot");
-            } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER)
-                    && session.getSaveManager().slotExists("quick")) {
+            } else if (comfort.leftBumperTapped() && session.getSaveManager().slotExists("quick")) {
                 session.quickLoad();
                 toastOverlay.pushToast("Quick Load", "Loaded Quick Slot");
             } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_BACK)) {
@@ -1290,6 +1665,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         remapper.registerDefault("Jump", GLFW.GLFW_KEY_UP);
         remapper.registerDefault("Interact", GLFW.GLFW_KEY_E);
         remapper.registerDefault("Camera", GLFW.GLFW_KEY_T);
+        remapper.registerDefault("CheatSheet", GLFW.GLFW_KEY_F2);
+        remapper.registerDefault("QuickMixer", GLFW.GLFW_KEY_F5);
+        remapper.registerDefault("BugReport", GLFW.GLFW_KEY_F12);
         return remapper;
     }
 
@@ -1301,6 +1679,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             DyslexiaTypographyProfile.deactivate(fontManager, screenManager);
         }
         ttsService.setEnabled(prefs.isSelfVoicing());
+        InputTimingAccessibilityPanel.apply(prefs);
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()
@@ -1335,6 +1714,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     }
 
     private boolean simulationPaused;
+    private SwitchScanningNavigator switchScanner;
+    private double switchScanSeconds;
 
     /**
      * Hält die Spielsimulation an; die Oberfläche bleibt bedienbar ({@code #1354}).
@@ -1373,16 +1754,69 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!initialized || !glEnabled) {
             return;
         }
+        try {
+            renderFrame(elapsedSeconds);
+        } catch (RuntimeException | Error ex) {
+            noteCrash(ex);
+            throw ex;
+        }
+    }
+
+    private void renderFrame(double elapsedSeconds) {
         IRenderPipeline active = app.getActivePipeline();
         if (active instanceof RenderPipeline2D pipeline2D) {
+            applyStylePatches();
+            Rect2f letterbox = pipeline2D.getLastLetterboxViewport();
+            if (letterbox.width() > 0.0f) {
+                setFrameSize(pipeline2D.getWindowWidth(), pipeline2D.getWindowHeight());
+            }
             // Überspringen wechselt hart, sonst bliebe das Bild beim ersten Stand des Übergangs stehen.
             if (transitionManager.isActive() && advScreen != null
                     && (advScreen.isSkipActive() || advScreen.isSkipToChoiceActive())) {
                 transitionManager.cancel();
             }
             transitionManager.renderStage(pipeline2D.getOffscreenFramebuffer(), textureManager);
+            if (uiOverdrawHeatmapEnabled) {
+                pipeline2D.beginUiOverdraw(uiOverdrawHeatmap);
+            }
+            capturePhoto(pipeline2D);
             screenManager.render(pipeline2D, fontManager, textureManager, elapsedSeconds);
+            pipeline2D.endUiOverdraw();
+            if (pipette != null && pipette.pending()) {
+                Framebuffer frame = pipeline2D.getOffscreenFramebuffer();
+                pipette.sample(frame.readPixelsRgba(), frame.getWidth(), frame.getHeight(),
+                        api.getConfig().logicalWidth());
+            }
+            limitFlashes(pipeline2D, elapsedSeconds);
+            extras.afterUi(pipeline2D);
+            if (api.getConfig().isStudioMode()) {
+                extras.studioPreview(pipeline2D, colorVision.filter());
+            }
         }
+    }
+
+    // Schnappschuss des Foto-Modus (#1963): vor der Oberfläche, damit sie nicht im Bild ist.
+    private void capturePhoto(RenderPipeline2D pipeline) {
+        try {
+            Path file = photoHud.captureIfRequested(pipeline, fontManager, textureManager,
+                    session.getSaveManager().getSavesDir().resolve("photos"));
+            if (file != null) {
+                toastOverlay.pushToast("Foto-Modus", "Gespeichert: " + file.getFileName());
+            }
+        } catch (IOException ex) {
+            api.logError("Foto konnte nicht gespeichert werden: " + ex.getMessage());
+        }
+    }
+
+    // Blitzschutz (#1882): letzter Schritt über Bühne und Oberfläche.
+    private void limitFlashes(RenderPipeline2D pipeline, double elapsedSeconds) {
+        if (session.getPreferencesState().isFlashProtection()) {
+            Framebuffer frame = pipeline.getOffscreenFramebuffer();
+            flashLimiter.apply(frame.getWidth(), frame.getHeight(), Math.max(0.0, elapsedSeconds - lastRenderSeconds));
+        } else {
+            flashLimiter.dispose();
+        }
+        lastRenderSeconds = elapsedSeconds;
     }
 
     @Override
@@ -1434,7 +1868,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private void rebuildScreens() {
         java.util.List<String> open = screenManager.getVisibleScreensSorted().stream().map(Screen::getName).toList();
         screenManager.resetFocusForReload();
-        buildAndRegisterScreens();
+        buildAndRegisterScreens(false);
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
         }
@@ -1443,6 +1877,17 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     @Override
     public void dispose() {
+        if (hotPatch != null) {
+            try {
+                hotPatch.close();
+            } catch (IOException ex) {
+                api.logWarn("Live-Style-Brücke: " + ex.getMessage());
+            }
+            hotPatch = null;
+        }
+        if (codexScreen != null && codexScreen.isVisible()) {
+            codexScreen.saveViewState();
+        }
         try {
             if (session != null) {
                 session.saveMetaState();
@@ -1464,6 +1909,21 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
             stageBackdrop.dispose();
         }
+        if (extras != null) {
+            extras.dispose();
+        }
+        if (recovery != null) {
+            recovery.close();
+        }
+        if (crashSaves != null && !crashed) {
+            try {
+                CrashRecoveryPromptScreen.markStopped(crashSaves);
+            } catch (IOException ex) {
+                api.logWarn("Laufmarke bleibt liegen: " + ex.getMessage());
+            }
+        }
+        uiOverdrawHeatmap.close();
+        flashLimiter.dispose();
         if (transitionManager != null) {
             transitionManager.disposeGl();
         }
@@ -1495,7 +1955,8 @@ public final class GameRuntimeCoordinator implements GameHost {
      * @return {@code true}: weiter mit {@link #stageTouch}, sonst als Maus melden
      */
     public boolean stageTakesTouch(float x, float y) {
-        return stageWalking() && !screenManager.takesPointer(x, y) && !advScreen.panelContains(x, y);
+        return stageWalking() && !screenManager.takesPointer(x, y)
+                && !advScreen.panelContains(advScreen.localX(x), advScreen.localY(y));
     }
 
     /**

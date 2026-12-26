@@ -99,7 +99,8 @@ public final class UiGestureRecognizer {
         }
     }
 
-    private final TouchGestureRecognizer core = new TouchGestureRecognizer();
+    private TouchGestureRecognizer core = new TouchGestureRecognizer();
+    private long longPressNanos = 400_000_000L;
     private final Map<Long, Finger> fingers = new LinkedHashMap<>();
     private final Listener listener;
     private Rect2f area;
@@ -153,6 +154,9 @@ public final class UiGestureRecognizer {
      * @param point Zeiger
      */
     public void process(TouchPoint point) {
+        if (fingers.isEmpty()) {
+            applyLongPress();
+        }
         List<GestureEvent> events = core.process(new TouchFrame(frame++, List.of(point), List.of()));
         switch (point.phase()) {
             case DOWN -> down(point);
@@ -160,6 +164,16 @@ public final class UiGestureRecognizer {
             case UP, CANCEL -> up(point);
         }
         forward(events);
+    }
+
+    // Neue Long-Press-Dauer (#1996) gilt ab der nächsten Berührung.
+    private void applyLongPress() {
+        long wanted = Math.round(de.swfdtf.core.InputTiming.longPressSeconds(0.4) * 1.0e9);
+        if (wanted != longPressNanos) {
+            longPressNanos = wanted;
+            core = new TouchGestureRecognizer(TouchGestureRecognizer.Config.builder()
+                    .longPressDurationNanos(wanted).build());
+        }
     }
 
     /**

@@ -1,8 +1,22 @@
-# `de.swfdtf.core`: PrecisionQualifierInjector.Result bis StreamControlBackchannel.ClientSender
+# `de.swfdtf.core`: PrecisionQualifierInjector bis StreamControlBackchannel
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PrecisionQualifierInjector`
+
+```text
+final class PrecisionQualifierInjector
+```
+
+Präzisionsqualifizierer-Injektion für mobile GPUs (`#5482`). Arbeitet auf GLSL-ES-300-Quelltext (z. B. Ausgabe des `ShaderDialectTranslator`): • Ergänzt fehlende `precision`-Angaben: Fragment-Stufe `precision <default> float;` (Pflicht in ES) und `precision highp <sampler>;` für jeden benutzten Sampler-Typ (Standard wäre `lowp`, was Texturwerte auf 8 Bit begrenzt). • Markiert Varyings per Heuristik: Gleitkomma-Varyings mit Präzisionsbedarf (Koordinaten, Positionen, Distanzen, Verläufe; oder als Argument von `texture*`/`mix`/`smoothstep`/`step`) erhalten `highp`, reine Farb-/Alpha-Varyings `mediump`. Bereits qualifizierte Varyings bleiben unverändert. • Standard-Fließkommagenauigkeit der Fragment-Stufe: `mediump` (schnell auf Mali/Adreno), aber `highp`, sobald `gl_FragCoord` gelesen wird; Uniforms mit Namen wie `time`, `pos`, `offset`, `resolution` werden ebenfalls `highp` markiert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PrecisionQualifierInjector.Result inject(String es300Source)` | Injiziert Präzisionsangaben. | `es300Source`: GLSL-ES-300-Quelltext mit `#version 300 es` | Ergebnis mit neuem Quelltext und den getroffenen Entscheidungen | `IllegalArgumentException`: wenn der Quelltext keine `#version 300 es`-Zeile enthält |
 
 ## `PrecisionQualifierInjector.Result`
 
@@ -2665,27 +2679,3 @@ Zuverlässiger, geordneter Rückkanal für Cloud-Streaming (`#6050`). Überträg
 | :--- | :--- | :--- | :--- |
 | `SCHEMA_TAG` | `String` | `"kag.ctl"` | Schemakennung der Datagramme. |
 | `SCHEMA_VERSION` | `int` | `1` | Schemaversion der Datagramme. |
-
-## `StreamControlBackchannel.ClientSender`
-
-```text
-static final class StreamControlBackchannel.ClientSender
-```
-
-Client-Seite: nummeriert Ereignisse, sendet im Fenster und wiederholt unbestätigte Datagramme.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ClientSender(StreamControlBackchannel.DatagramSink out, int window, long retransmitNanos)` | Erzeugt den Sender. | `out`: Transport zum Host<br>`window`: maximale Anzahl unbestätigter Ereignisse (`1..64`)<br>`retransmitNanos`: Wartezeit bis zur Wiederholung (`> 0`) | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void offer(StreamControlBackchannel.ControlEvent event)` | Stellt ein Ereignis zum Senden ein; gesendet wird beim nächsten `poll(long)`. | `event`: Ereignis | – | – |
-| `void poll(long nowNanos)` | Sendet neue Ereignisse im Fenster und wiederholt zeitüberschrittene. | `nowNanos`: aktuelle monotone Zeit | – | – |
-| `void onDatagram(byte[] datagram)` | Verarbeitet eine Bestätigung des Hosts; beschädigte oder fremde Datagramme werden verworfen. | `datagram`: empfangene Bytes | – | – |
-| `int outstanding()` | Liefert die Anzahl noch nicht bestätigter oder noch nicht gesendeter Ereignisse. | – | offene Ereignisse | – |
-| `long retransmissions()` | Liefert die Anzahl wiederholter Datagramme. | – | Wiederholungen | – |

@@ -4,6 +4,112 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A12] Restliche P4
+
+- Abgehakt: #1989-#1996 und #1998-#2001 (`Ch05A12ComfortTest`, `Ch05A12ToolsTest`, `Ch05A12ElevationGpuTest` mit
+  Software-GL).
+- Im Spiel: Spoiler-Kacheln in Codex und Erfolgen (`{spoiler}…{/spoiler}`, `{spoiler_image=…}`), Kürzelleiste beim
+  Halten von LB/LT, Entscheidungs-Statistik nach Kapitelende, Lade-Karussell (`config: loading_tips`), Rand-Vignette
+  (`status_health`, `status_poison`, `status_frost`), Eingabe-Timing-Regler, Pause bei Fokusverlust, Sticker-Picker
+  (Screen-Aktion `StickerPicker("variable")`), Codex-Export nach `saves/export/codex.md`, abgestufte Karten-Schatten.
+- Im Studio bzw. mit Entwickler-Konsole: Atlas-Profiler auf `Shift+F11`; Verzweigungs-Graph auf `Shift+G` (nur Studio).
+- Geändert: Schnellladen auf `LB` löst jetzt erst beim Loslassen aus, damit LB als Umschalttaste dienen kann.
+- #1997 bleibt offen: Der vpak-Export kürzt nur TrueType-Schriften (glyf) über 2 MiB; übliche CJK-OTF mit
+  CFF-Umrissen und `.ttc` bleiben unverändert, der JAR-Export ebenso. Belegt ist das nur mit einer erzeugten
+  Testschrift von 3 MB, nicht mit einer echten 18-MB-CJK-Schrift. Die gekürzte Schrift verliert GSUB/GPOS.
+- Grenzen: Die Verdrängungs-Zahlen des Profilers stammen aus dem Textur-Speicherbudget, Atlas-Seiten selbst werden
+  nicht verdrängt. Das Vorladen beim Karussell erfasst nur Dateien im Projektordner, nicht gepackte vpak-Inhalte. Einen
+  eigenen Messenger-Screen gibt es nicht; der Sticker-Picker ist für Projekt-Screens gedacht.
+
+---
+
+## [Kapitel 5, A11] Menüs, Mods, Audio
+
+- Abgehakt: #1976-#1979 und #1981-#1988 (`Ch05A11MenusModsAudioTest`, `Ch05A11StudioSnippetTest`,
+  `Ch05A11MenusGpuTest` mit Software-GL).
+- Im Spiel: Steuerungs-Spickzettel auf `F2`, Schnell-Mixer auf `F5`, Fehlerbericht auf `F12` (alle drei umbelegbar),
+  Mod-Menüpunkt, sobald das Projekt einen Ordner `mods/` hat, Akku-Anzeige unten links, neue Einstellungen
+  „Click Ripples“ und „Captions“, Wiederherstellungs-Dialog nach einem Absturz (nicht im Studio), Minispiel-Fläche und
+  Sprachbefehl-Router als Dienste.
+- Im Studio: Sehschwächen-Vorschau und Snippet-Schublade in der rechten Spalte; kopierte Widget-Blöcke werden aus der
+  Zwischenablage gemerkt.
+- Der UI-Audio-Kanal folgt jetzt der Einstellung `uiVolume` (bisher der SFX-Lautstärke).
+- #1980 bleibt offen: `LocaleOpticalScaleTable` skaliert beim Sprachwechsel, die Faktoren sind aber Schätzungen. Die
+  Engine liefert keine CJK- oder arabischen Schriften mit; die „identische subjektive Lesehöhe“ ist so nicht belegbar.
+- Grenzen: Eine Spracherkennung ist nicht enthalten, der Router nimmt nur Wörter entgegen. Die Mod-Reihenfolge wird
+  gespeichert, die Überlagerung der Spieldateien mit Mods ist im Spiel noch nicht angeschlossen. Temperatur zeigt die
+  Akku-Anzeige nicht. Die Akku-Abfrage lief nicht auf einem echten Akku-Gerät.
+
+---
+
+## [Kapitel 5, A10] HUD und Overlays
+
+- Abgehakt: #1962-#1964 und #1966-#1975 (`Ch05A10HudOverlaysTest`, `Ch05A10HudGpuTest` mit Software-GL).
+- Im Spiel: Attract-Modus (`config: attract_seconds`, `attract_text`), Foto-Modus auf `F8`, Entwickler-Konsole auf
+  `F1`/Tilde (Studio oder `config: dev_console = true`), Telemetrie-HUD auf `F10`, Streamer-Modus auf `F6`, Notizblock
+  auf `J`, neue Einstellungen „UI Rumble“ und „Streamer Mode“, Rumble-Tor an Slidern, gesperrten Elementen und Listenenden.
+- Im Studio: Pipette mit WCAG-Prüfung im Inspektor; sie misst das Spielbild vor Fenster-Nachbearbeitung.
+- Nur als Bausteine, noch von keinem Spielablauf benutzt: HUD-Anordnungs-Editor, Zifferblatt, Würfelprobe,
+  Dokument-Inspektor, Tonfall-Rad. Das Barrierefreiheits-Profil hat noch keinen Knopf im Spiel.
+- #1965 bleibt offen: `TelemetryCornerHud` fordert beim Zeichnen nachweislich keinen Speicher an, braucht unter
+  Software-GL aber rund 1 ms CPU je Frame; die Grenze von 0,05 ms ist nicht belegt und ohne Grafikkarte nicht messbar.
+- Grenzen: GLFW kann kein Rumble, ohne eingesetzten Empfänger vibriert kein Controller. Der Streamer-Modus schaltet sich
+  nicht selbst bei einer Aufnahme ein und maskiert Texte, keine Vorschaubilder. Im Foto-Modus wirken Schärfentiefe und
+  Farbfilter erst auf die Datei, eine freie Kamera ist nicht angeschlossen.
+
+---
+
+## [Kapitel 5, A9] Eingabe und Bedienung
+
+- Abgehakt: #1920, #1921, #1925, #1937, #1954-#1961 (`Ch05A9InputAndOperationTest`, `Ch05A9UiGpuTest` mit
+  Software-GL).
+- Studio: Inspektor und Konsole lassen sich an der Titelleiste in eigene Fenster ziehen; neuer Abschnitt „Live UI
+  Style“. Ein echter zweiter Monitor wurde nicht geprüft.
+- Spiel: Bildschirmtastatur im Speichern-Dialog; neue Einstellungen „UI Scale“, „Device Profile“, „Dwell Click“ und
+  „Wireframe Skin“; Codex mit Kategorie-Filter, der samt Rollposition erhalten bleibt; Tooltips mit Gruppen-Sofortöffnung.
+- UI-Skalierung gilt für die eingebauten Screens. `.vjava`-Screens, Sprechblasen und `@Draw` behalten ihre
+  Canvas-Koordinaten. Passt ein Screen nicht mehr ins Bild, rollt er mit Mausrad oder Fokus.
+- #1937 ist vom Studio-Regler bis zum Widgetbaum des Spiels gemessen (unter 1 ms), nicht bis zum Bild auf dem Monitor.
+- Grenzen: Eye-Tracker nicht geprüft (Kopf-Maus); `TutorialSpotlightOverlay` wird noch von keinem Spielablauf benutzt;
+  Baumknoten, Sortierspalten und Splitter kann `UiViewStateSerializer` speichern, angeschlossen ist nur der Codex.
+
+---
+
+## [Kapitel 5, A8] Grafik
+
+- Abgehakt: #1913, #1914, #1922, #1934, #1949 (Nachweis mit Software-GL in `Ch05A8UiGraphicsGpuTest`).
+- Neu: `SdfUiBoxShader`, `VectorPathUiCanvas`, `LinearSrgbUiCompositor`, `UiShaderEffectNode` und `ShaderMaskUiNode`
+  (gemeinsame Zwischenebene `UiLayerPass`). Noch nicht in Studio oder Spiel eingebaut.
+- „Reduzierte Effekte“ (#1922) ist die vorhandene Einstellung `reduceMotion`.
+- #1912 bleibt offen: `FrostedGlassPass` ist gebaut und im Verhalten geprüft, die GPU-Zeit (< 0,4 ms) lässt sich
+  ohne Grafikkarte nicht messen.
+- Außerdem abgehakt: #1918 (`DiegeticSurfaceUiProjector`), #1919, #1924 (`UiGoldenImageDiffRunner`); Nachweis in `Ch05A8*Test`, `Ch05A8*GpuTest` und `UiGoldenImageDiffGpuTest`
+  mit Software-GL.
+- #1919 ohne HarfBuzz: der eigene Java-Shaper konnte Ligaturen, Kerning, `tnum` und Devanagari schon; neu wirkt
+  `{ot=tnum}` auch im Spieltext (gleiche Zelle je Ziffer). Grenzen: keine kontextuellen Lookups (GSUB 5/6/8,
+  GPOS 7/8), keine Mehrfach-/Alternativ-Ersetzung, kein Thai/Khmer/Myanmar.
+- #1924: neue Aufgabe `uiGoldenTest` und CI-Schritt unter Xvfb; lokal gelaufen, auf GitHub noch nicht.
+- #1935 bleibt offen: `UnicodeFallbackFontChain` ist nur mit selbst gebauten Prüfschriften belegt. Die Engine liefert keine CJK-, arabischen oder
+  Emoji-Schriften mit; die Kette ist noch nicht in den Spieltext eingebaut.
+- #1936 bleibt offen: `LottieUiNode` spielt Formen und Keyframes ab (Teilmenge, siehe Klassenkommentar).
+  #1947 bleibt offen: `UiCanvasParticleSystem` zeichnet in einem Draw-Call und pausiert bei „Bewegung reduzieren“.
+  Die Framezeiten (< 0,5 ms bzw. < 0,2 ms) lassen sich ohne Grafikkarte nicht messen.
+
+---
+
+## [Kapitel 5, A7] Daten-Bindung, Barrierefreiheit, Grafik
+
+- Abgehakt: #1857-#1860, #1881-#1883, #1885, #1887.
+- Blitzschutz (#1882) läuft im Spiel über Bühne und Oberfläche; Einstellung „Flash Protection“, von Haus aus an.
+  Die ersten rund 0,2 s eines Strobes (bis zur Erkennung) bleiben ungedämpft.
+- Neu: `KeyedListReconciler`, Formular-Validierung und `debounce`/`throttle` in `.vjava`, gefilterte Listensicht,
+  Ein-Tasten-Bedienung (Einstellung „Switch Scanning“), Arabisch/RTL im Spieltext, SVG-Icons, Overdraw-Heatmap (F3 im
+  Studio).
+- Offen: #1827 (keine Anbindung ans Betriebssystem), #1831 (Spiel zeichnet noch ein Quad je Aufruf), #1844 (IME-Fenster
+  hier nicht prüfbar).
+
+---
+
 ## [1.5.0] Eigenes Java und JAR-Export
 
 - Optionale eigene `.java`-Dateien im Spielprojekt: `@Java import {...}`, Aufrufe aus `.vjava`, `await`, Ereignisse,

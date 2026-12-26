@@ -75,7 +75,7 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `LiveEventSchedule` / `LiveEventSchedule.Event` | `final class` / `record` | Ereigniskalender mit Start, Ende, Zeitzone (`#5841`). |
 | `ModCapability` / `ModCapabilityException` | `enum` / `final class` | Deklarierte Mod-Fähigkeiten und Laufzeitfehler ohne sie (`#5843`). |
 | `ModScriptRunner` / `ModScriptRunner.NetAccess` / `ModScriptRunner.FileAccess` | `final class` | vJava-Mods ohne Java-Blöcke mit fähigkeitsgeprüftem `net`/`fs` (`#5843`). |
-| `InstalledMod` / `ModLibrary` | `record` / `final class` | Installierte Mods, Aktivierungszustand, Ladereihenfolge, Abgleich mit Anbietern. |
+| `InstalledMod` / `ModLibrary` | `record` / `final class` | Installierte Mods, Aktivierungszustand, Ladereihenfolge (`order`/`setOrder` als Wunsch, Abhängigkeiten gehen vor), Abgleich mit Anbietern. |
 | `ModOverlay` | `final class` | Mods als VFS-Ebenen, Pfad-Umleitung für `TextureManager` (`#5844`). |
 | `ModConflicts` / `ModConflicts.Conflict` / `ModConflicts.Kind` | `final class` / `record` / `enum` | Gleiche Datei oder gleicher Hook, gewinnende Ebene (`#5845`). |
 | `ModProvider` / `ModListing` / `ModInstaller` | `interface` / `record` / `final class` | Gemeinsame Anbieter-Schnittstelle und gehärtete Paketinstallation (`#5847`, `#5848`). |

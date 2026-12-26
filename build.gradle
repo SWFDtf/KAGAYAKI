@@ -281,6 +281,21 @@ tasks.register('gpuTest', Test) {
     }
 }
 
+// Bildregression der UI (#1924): läuft auch auf CI, dort unter Xvfb mit Mesa.
+tasks.register('uiGoldenTest', Test) {
+    group = 'verification'
+    description = 'Compares UI screens with the golden PNGs (needs an OpenGL context, e.g. xvfb-run).'
+    testClassesDirs = sourceSets.gpuTest.output.classesDirs
+    classpath = sourceSets.gpuTest.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching '*UiGoldenImageDiffGpuTest' }
+    jacoco { enabled = false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
 // Playwright: nur Chromium installieren (Ablage im Nutzer-Cache, z. B. ~/Library/Caches/ms-playwright).
 tasks.register('installPlaywrightChromium', JavaExec) {
     group = 'verification'

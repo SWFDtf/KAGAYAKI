@@ -3,6 +3,7 @@ package de.swfdtf.graphics;
 import de.swfdtf.math.ColorMatrix4f;
 import de.swfdtf.math.Rect2f;
 
+import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -1296,6 +1297,9 @@ public final class StyledTextLayout {
         float totalWidth = 0.0f;
         float totalHeight = 0.0f;
 
+        /** Geformte Zeichen je Index ({@code #1883}); {@code null} ohne RTL-Zeichen. */
+        private final char[] bidiGlyphs;
+
         LayoutBuilder(
                 TextTagParser.ParsedRichText richText,
                 FontManager fontManager,
@@ -1312,6 +1316,9 @@ public final class StyledTextLayout {
             this.lineSpacing = lineSpacing;
             this.baseColorRgba = baseColorRgba;
             this.uploadGl = uploadGl;
+            String plain = richText.plainText();
+            this.bidiGlyphs = Bidi.requiresBidi(plain.toCharArray(), 0, plain.length())
+                    ? BiDiRtlTextEngine.glyphs(plain) : null;
         }
 
         void build() {
@@ -1490,7 +1497,7 @@ public final class StyledTextLayout {
             FontAtlas prevAtlas = null;
             for (StyledChar sc : chars) {
                 ResolvedGlyph rg = resolveGlyph(sc);
-                if (prevCp != -1 && prevAtlas == rg.atlas()) {
+                if (prevCp != -1 && prevAtlas == rg.atlas() && !tabularPair(sc.style(), prevCp, rg.renderCp())) {
                     w += rg.atlas().getKerning(prevCp, rg.renderCp(), rg.effectiveSizePx());
                 }
                 if (prevCp != -1) {
@@ -1514,6 +1521,23 @@ public final class StyledTextLayout {
         ) {
         }
 
+        /** Tabellenziffern ({@code {ot=tnum}}): gleiche Zelle je Ziffer und kein Kerning neben Ziffern (#1919). */
+        private boolean tabularPair(TextTagParser.TextStyle style, int prevCp, int cp) {
+            return (isDigit(prevCp) || isDigit(cp)) && style.featureSet().isEnabled("tnum");
+        }
+
+        private static boolean isDigit(int cp) {
+            return cp >= '0' && cp <= '9';
+        }
+
+        private float widestDigit(FontAtlas atlas) {
+            float widest = 0.0f;
+            for (int cp = '0'; cp <= '9'; cp++) {
+                widest = Math.max(widest, atlas.getGlyph(cp).advanceWidth());
+            }
+            return widest;
+        }
+
         /** Projektschrift, außer ihr fehlt ein Glyph aus {@code text}: dann der Fallback für diesen (#5503). */
         private FontAtlas atlasFor(String fontPath, float size, String text) {
             FontAtlas atlas = fontManager.getAtlas(fontPath, size, uploadGl);
@@ -1532,6 +1556,12 @@ public final class StyledTextLayout {
             float fullSize = fontManager.scaleFontSize(style.resolveFontSize(baseFontSize));
             boolean isLowerSc = style.smallCaps() && Character.isLowerCase(sc.codepoint());
             int renderCp = isLowerSc ? Character.toUpperCase(sc.codepoint()) : sc.codepoint();
+            boolean absorbed = false;
+            if (bidiGlyphs != null && !Character.isSupplementaryCodePoint(sc.codepoint())
+                    && bidiGlyphs[sc.charIndex()] != richText.plainText().charAt(sc.charIndex())) {
+                absorbed = bidiGlyphs[sc.charIndex()] == 0;
+                renderCp = absorbed ? renderCp : bidiGlyphs[sc.charIndex()];
+            }
             float effSize = isLowerSc ? Math.max(6.0f, fullSize * SMALL_CAPS_SCALE) : fullSize;
             FontAtlas atlas = atlasFor(style.fontPath(), effSize, Character.toString(renderCp));
             FontAtlas.GlyphMetrics metrics = atlas.getGlyph(renderCp);
@@ -1540,7 +1570,9 @@ public final class StyledTextLayout {
             }
             float scale = effSize / atlas.getBaseSize();
             float boldExtra = style.bold() ? Math.max(0.75f, effSize * BOLD_OFFSET_FACTOR) : 0.0f;
-            float adv = metrics.advanceWidth() * scale + boldExtra;
+            float cell = isDigit(renderCp) && style.featureSet().isEnabled("tnum") ? widestDigit(atlas)
+                    : metrics.advanceWidth();
+            float adv = absorbed ? 0.0f : cell * scale + boldExtra;
             return new ResolvedGlyph(atlas, metrics, renderCp, effSize, scale, adv, isLowerSc);
         }
 
@@ -1694,6 +1726,11 @@ public final class StyledTextLayout {
                 DecorationTracker strikeTracker = new DecorationTracker(DecorationKind.STRIKETHROUGH, lineIdx);
                 HyperlinkTracker linkTracker = new HyperlinkTracker(lineIdx);
 
+                List<BidiItem> items = new ArrayList<>();
+                boolean reorder = bidiGlyphs != null && lineAtoms.stream().noneMatch(a -> a instanceof RubyAtom);
+                int firstDecoration = decorations.size();
+                int firstLink = hyperlinkHitboxes.size();
+
                 for (LayoutAtom atom : lineAtoms) {
                     if (atom instanceof NewlineAtom nl) {
                         lineStartChar = Math.min(lineStartChar, nl.charIndex());
@@ -1714,6 +1751,8 @@ public final class StyledTextLayout {
                                 startX, endX, lineBaselineY, rg.effectiveSizePx(),
                                 cursorY + lm.rubyHeadroom, bodyHeight, sc.charIndex()
                         );
+                        items.add(new BidiItem(sc, sc.charIndex(), cursorX, endX, rg.effectiveSizePx(),
+                                cursorY + lm.rubyHeadroom, bodyHeight, -1, -1));
                         cursorX = endX;
                         prevCp = rg.renderCp();
                         prevAtlas = rg.atlas();
@@ -1726,6 +1765,9 @@ public final class StyledTextLayout {
                             ResolvedGlyph rg = resolveGlyph(sc);
                             float kern = computeInterGlyphAdvance(prevCp, prevAtlas, rg, sc.style());
                             float penX = cursorX + kern;
+                            if (bidiGlyphs != null && bidiGlyphs[sc.charIndex()] == 0) {
+                                continue;
+                            }
                             GlyphQuad quad = emitGlyphQuad(sc, rg, lineIdx, penX, lineBaselineY);
                             float endX = penX + rg.advance();
                             updateTrackers(
@@ -1734,6 +1776,8 @@ public final class StyledTextLayout {
                                     penX, endX, lineBaselineY, rg.effectiveSizePx(),
                                     quad.y(), Math.max(rg.effectiveSizePx(), quad.height()), sc.charIndex()
                             );
+                            items.add(new BidiItem(sc, sc.charIndex(), cursorX, endX, rg.effectiveSizePx(), quad.y(),
+                                    Math.max(rg.effectiveSizePx(), quad.height()), glyphQuads.size() - 1, -1));
                             cursorX = endX;
                             prevCp = rg.renderCp();
                             prevAtlas = rg.atlas();
@@ -1822,6 +1866,8 @@ public final class StyledTextLayout {
                         ));
                         lineStartChar = Math.min(lineStartChar, img.charIndex());
                         lineEndChar = Math.max(lineEndChar, img.charIndex() + 1);
+                        items.add(new BidiItem(null, img.charIndex(), cursorX, imgX + img.width(), 0.0f, 0.0f, 0.0f,
+                                -1, inlineImages.size() - 1));
                         cursorX = imgX + img.width();
                         prevCp = -1;
                         prevAtlas = null;
@@ -1831,6 +1877,12 @@ public final class StyledTextLayout {
                 underlineTracker.flush(decorations);
                 strikeTracker.flush(decorations);
                 linkTracker.flush(hyperlinkHitboxes);
+
+                if (reorder && !items.isEmpty()) {
+                    decorations.subList(firstDecoration, decorations.size()).clear();
+                    hyperlinkHitboxes.subList(firstLink, hyperlinkHitboxes.size()).clear();
+                    reorderLine(items, lineIdx, lineBaselineY, cursorX);
+                }
 
                 if (lineStartChar == Integer.MAX_VALUE) {
                     lineStartChar = 0;
@@ -1842,6 +1894,73 @@ public final class StyledTextLayout {
                 cursorY += lineTotalHeight;
             }
             totalHeight = cursorY;
+        }
+
+        private record BidiItem(StyledChar ch, int charIndex, float start, float end, float size, float boxTop,
+                float boxHeight, int quad, int image) {
+        }
+
+        /** Stellt eine logisch gesetzte Zeile nach UAX #9 in Anzeigereihenfolge um ({@code #1883}). */
+        private void reorderLine(List<BidiItem> items, int lineIdx, float baselineY, float lineWidth) {
+            String plain = richText.plainText();
+            int first = items.get(0).charIndex();
+            int from = plain.lastIndexOf('\n', first - 1) + 1;
+            int to = plain.indexOf('\n', first);
+            to = to < 0 ? plain.length() : to;
+            Bidi paragraph = new Bidi(plain.substring(from, to), Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT);
+            Bidi line = paragraph.createLineBidi(first - from, items.get(items.size() - 1).charIndex() + 1 - from);
+            // Kombinierende Zeichen wandern mit ihrem Grundbuchstaben.
+            List<List<BidiItem>> clusters = new ArrayList<>();
+            for (BidiItem item : items) {
+                if (!clusters.isEmpty() && item.ch() != null
+                        && Character.getType(item.ch().codepoint()) == Character.NON_SPACING_MARK) {
+                    clusters.get(clusters.size() - 1).add(item);
+                } else {
+                    clusters.add(new ArrayList<>(List.of(item)));
+                }
+            }
+            byte[] levels = new byte[clusters.size()];
+            for (int i = 0; i < levels.length; i++) {
+                levels[i] = (byte) line.getLevelAt(clusters.get(i).get(0).charIndex() - first);
+            }
+            Object[] ordered = clusters.toArray();
+            Bidi.reorderVisually(levels, 0, ordered, 0, ordered.length);
+            // RTL-Absätze stehen rechtsbündig.
+            float x = !paragraph.baseIsLeftToRight() && Float.isFinite(maxWidth)
+                    ? Math.max(0.0f, maxWidth - lineWidth) : 0.0f;
+            DecorationTracker underline = new DecorationTracker(DecorationKind.UNDERLINE, lineIdx);
+            DecorationTracker strike = new DecorationTracker(DecorationKind.STRIKETHROUGH, lineIdx);
+            HyperlinkTracker link = new HyperlinkTracker(lineIdx);
+            for (Object entry : ordered) {
+                @SuppressWarnings("unchecked")
+                List<BidiItem> cluster = (List<BidiItem>) entry;
+                float start = cluster.get(0).start();
+                float shift = x - start;
+                for (BidiItem item : cluster) {
+                    if (item.quad() >= 0) {
+                        glyphQuads.set(item.quad(), shifted(glyphQuads.get(item.quad()), shift));
+                    }
+                    if (item.image() >= 0) {
+                        InlineImageLayout img = inlineImages.get(item.image());
+                        inlineImages.set(item.image(), new InlineImageLayout(img.imagePath(), img.charIndex(),
+                                img.lineIndex(), img.x() + shift, img.y(), img.width(), img.height(), img.alpha()));
+                    } else {
+                        updateTrackers(underline, strike, link, item.ch().style(), item.ch().resolvedColorRgba(),
+                                item.start() + shift, item.end() + shift, baselineY, item.size(), item.boxTop(),
+                                item.boxHeight(), item.charIndex());
+                    }
+                }
+                x += cluster.get(cluster.size() - 1).end() - start;
+            }
+            underline.flush(decorations);
+            strike.flush(decorations);
+            link.flush(hyperlinkHitboxes);
+        }
+
+        private static GlyphQuad shifted(GlyphQuad q, float dx) {
+            return new GlyphQuad(q.atlas(), q.codepoint(), q.charIndex(), q.lineIndex(), q.x() + dx, q.y(), q.width(),
+                    q.height(), q.advance(), q.baselineY(), q.effectiveSizePx(), q.uvRect(), q.colorRgba(), q.bold(),
+                    q.italic(), q.smallCaps(), q.wave(), q.jitter(), q.hasGradient());
         }
 
         private GlyphQuad emitGlyphQuad(
@@ -1946,7 +2065,7 @@ public final class StyledTextLayout {
             if (prevCp == -1) {
                 return 0.0f;
             }
-            float kern = (prevAtlas == current.atlas())
+            float kern = (prevAtlas == current.atlas() && !tabularPair(style, prevCp, current.renderCp()))
                     ? current.atlas().getKerning(prevCp, current.renderCp(), current.effectiveSizePx())
                     : 0.0f;
             return kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
@@ -2137,7 +2256,8 @@ public final class StyledTextLayout {
             } else {
                 endX = x1;
                 thickness = Math.max(thickness, thick);
-                endChar = charIdx + 1;
+                startChar = Math.min(startChar, charIdx);
+                endChar = Math.max(endChar, charIdx + 1);
             }
         }
 

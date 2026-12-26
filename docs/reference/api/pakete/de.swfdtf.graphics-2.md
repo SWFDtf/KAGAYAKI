@@ -386,6 +386,56 @@ Fahrzeugparameter.
 | `double engineForce()` | – | – | – | – |
 | `double dragCoefficient()` | – | – | – | – |
 
+## `BiDiRtlTextEngine`
+
+```text
+final class BiDiRtlTextEngine
+```
+
+RTL-Textlayout (`#1883`): arabische Kontextformung (Darstellungsformen B samt Lam-Alef), Umbruch in logischer Reihenfolge und danach visuelle Umordnung je Zeile nach UAX #9. `StyledTextLayout` nutzt das für jeden Spieltext mit RTL-Zeichen; das Spiegeln von Flex-Reihenfolge, Abständen und Pfeilen übernimmt `de.swfdtf.ui.RtlLayoutMirror`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String shape(String text)` | Formt arabische Buchstaben kontextabhängig; anderer Text bleibt unverändert. | `text`: logischer Text | geformter logischer Text | – |
+| `static List<BiDiRtlTextEngine.Line> layout(String text, double maxWidth, ToDoubleFunction<String> measure)` | Setzt Text in Zeilen. | `text`: logischer Text, `\n` trennt Absätze<br>`maxWidth`: größte Zeilenbreite<br>`measure`: Breitenmaß | Zeilen von oben nach unten | – |
+
+## `BiDiRtlTextEngine.Line`
+
+```text
+static final record BiDiRtlTextEngine.Line
+```
+
+Eine Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `logical` | `String` | geformter Text in logischer Reihenfolge |
+| `visual` | `String` | Text in Anzeigereihenfolge von links nach rechts |
+| `rightToLeft` | `boolean` | Absatzrichtung |
+| `width` | `double` | gemessene Breite |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Line(String logical, String visual, boolean rightToLeft, double width)` | – | `logical`<br>`visual`<br>`rightToLeft`<br>`width` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String logical()` | – | – | – | – |
+| `String visual()` | – | – | – | – |
+| `boolean rightToLeft()` | – | – | – | – |
+| `double width()` | – | – | – | – |
+
 ## `BillboardOrientation`
 
 ```text

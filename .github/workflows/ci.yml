@@ -66,6 +66,9 @@ jobs:
           set -o pipefail
           ./gradlew check javadoc test e2eTest --continue --no-daemon --console=plain 2>&1 | tee build-output.log
 
+      - name: UI-Bildregression (uiGoldenTest, #1924)
+        run: xvfb-run -a ./gradlew uiGoldenTest --no-daemon --console=plain
+
       - name: Gradle-Plugin pruefen
         run: ./gradlew -p gradle-plugin test checkstyleMain javadoc --no-daemon --console=plain
 
@@ -96,6 +99,7 @@ jobs:
           path: |
             build/reports/tests/
             build/test-results/
+            build/reports/ui-golden/
           if-no-files-found: ignore
 
   windows-shader-validator:

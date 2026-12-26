@@ -796,6 +796,8 @@ Central LWJGL 3 OpenAL audio engine and virtual mixer for KAGAYAKI. Manages the 
 | `CHANNEL_AMBIENT` | `String` | `"ambient"` | Standard ambient/environment audio channel name. |
 | `DEFAULT_VOICE_BLEEP_DURATION` | `double` | `0.055` | Default voice bleep duration in seconds. |
 | `DEFAULT_SYNTH_SAMPLE_RATE` | `int` | `44100` | Default synthesis sample rate in Hz. |
+| `CHANNEL_UI` | `String` | `"ui"` | Name des Kanals für Oberflächenklänge. |
+| `BUS_MASTER` | `String` | `"master"` | Name des Gesamt-Busses für Stumm und Solo. |
 
 **Konstruktoren**
 
@@ -857,6 +859,10 @@ Central LWJGL 3 OpenAL audio engine and virtual mixer for KAGAYAKI. Manages the 
 | `EngineLogger getLogger()` | Returns the structured logger used by this audio engine. | – | structured logger used by this audio engine | – |
 | `void dispose()` | Stops all channels, clears caches, and cleanly releases any native OpenAL context and device. | – | – | – |
 | `void close()` | Disposes all audio resources; alias for `dispose()`. | – | – | – |
+| `void setBusMuted(String bus, boolean muted)` | Schaltet einen Bus stumm (`#1988`), ohne die gespeicherten Pegel zu ändern. | `bus`: Kanalname oder `{@value #BUS_MASTER}`<br>`muted`: stumm | – | – |
+| `boolean isBusMuted(String bus)` | Ob ein Bus stummgeschaltet ist. | `bus`: Kanalname oder `{@value #BUS_MASTER}` | Stummschaltung | – |
+| `void setSoloBus(String bus)` | Lässt nur einen Bus hörbar (`#1988`); `null` beendet das Solo. | `bus`: Kanalname, `{@value #BUS_MASTER}` oder `null` | – | – |
+| `String getSoloBus()` | Bus im Solo. | – | Name oder `null` | – |
 | `void setResourceProvider(ResourceProvider resourceProvider)` | Attaches an optional `ResourceProvider` fallback for loading audio streams/effects directly from packed `.vpak` archives when loose files are absent on disk. | `resourceProvider`: resource provider instance (may be `null`) | – | – |
 | `void setListenerTransform(float posX, float posY, float posZ, float fwdX, float fwdY, float fwdZ, float upX, float upY, float upZ)` | Synchronizes the 3D OpenAL audio listener pose (world position plus forward and up vectors) with an active 3D camera (`#0283`). | `posX`: listener X position<br>`posY`: listener Y position<br>`posZ`: listener Z position<br>`fwdX`: camera forward X component<br>`fwdY`: camera forward Y component<br>`fwdZ`: camera forward Z component<br>`upX`: camera up X component<br>`upY`: camera up Y component<br>`upZ`: camera up Z component | – | – |
 | `float[] getListenerPosition()` | Returns a copy of the active 3D listener world position `[x, y, z]`. | – | listener position copy | – |
