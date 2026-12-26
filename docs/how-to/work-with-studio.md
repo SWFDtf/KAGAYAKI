@@ -33,7 +33,7 @@ flowchart LR
 | **Demo laden** | Öffnet `demo/project`, wenn du im Engine-Repository startest |
 | **Zuletzt geöffnete Projekte** | Bis zu zehn Einträge, ein Klick öffnet das Projekt |
 
-Wähle beim Anlegen immer den Modus 2D, auch für Spiele mit 3D-Bühne. Der Modus 3D ist ein Platzhalter ohne Bild.
+Die 3D-Bühne läuft in beiden Modi. Der Modus 3D sagt nur, dass das Projekt 3D nutzt.
 
 > [!IMPORTANT]
 > **Wichtig beim Projektwechsel:** Öffnest du ein anderes Projekt, wechseln Editor, Linter und Dateiliste. Die Vorschau lädt weiter das Projekt, mit dem du das Studio gestartet hast. Starte das Studio deshalb mit dem neuen Ordner neu.
@@ -298,7 +298,6 @@ Hilft nichts anderes, lösche die Datei. Das Studio startet dann mit Standardwer
 | Änderung aus dem eigenen Editor wirkt nicht | Normale `.vjava`-Dateien werden nicht überwacht | Drücke `Shift+R` in der Vorschau |
 | „Reload Error“ | Ein Skript oder Java-Block ist fehlerhaft | Lies die Konsole und führe **Run Lint** aus. Der alte Stand läuft so lange weiter |
 | Neuer `default`-Wert erscheint nicht | Das laufende Spiel behält seine Variablen | Beginne ein neues Spiel, oder ändere den Wert in Spalte 3 |
-| Vorschau ist schwarz | Der Modus steht auf 3D | Klicke auf **Mode**, oder setze `"renderMode": "2D"` |
 | `Shift+R` oder `D` reagiert nicht | Das falsche Fenster hat den Fokus, oder WASD steuert eine Figur | Klicke in die Vorschau. Nutze sonst **Reload** in der Werkzeugleiste |
 | „Demo laden“ findet nichts | `demo/project` gibt es nur im Engine-Repository | Lege mit **Neues Projekt** ein eigenes an |
 | Export startet nicht | Der Studio-Export enthält keine Laufzeit-JAR | Ergänze sie wie unter [Bauen und verteilen](build-and-distribute.md#die-laufzeit-jar) |

@@ -144,14 +144,13 @@ Die Reihenfolge erklärt, warum ein Klick auf einen Knopf keinen Dialog überspr
 
 ```mermaid
 flowchart LR
-    SG["SceneGraph"] --> P2["RenderPipeline2D (MODE_2D)"]
+    SG["SceneGraph"] --> P2["RenderPipeline2D (MODE_2D und MODE_3D)"]
     S3["Stage3DRenderer"] -- "Stage3DBackdrop" --> P2
     UI["ScreenManager über renderUi"] --> P2
     P2 --> FBO["Zwischenbild in logischer Auflösung"]
     FBO --> PP["Nachbearbeitung"]
     PP --> LB["Einpassen mit Rändern"]
     LB --> W["Fenster"]
-    X["MODE_3D"] --> Stub["RenderPipeline3DStub: leeres Bild und Warnung"]
 ```
 
 ### 2D
@@ -175,13 +174,13 @@ Bildschirmwackeln wirkt nur unter Z-Wert 200. Text und Menüs bleiben also ruhig
 
 ### 3D-Bühne
 
-Die 3D-Bühne (`scene3d`) läuft **innerhalb** von `MODE_2D`. `Stage3DBackdrop` zeichnet sie vor allen Ebenen. Solange sie sichtbar ist, werden 2D-Ebenen bis Z-Wert -100 ausgelassen, sonst läge das Hintergrundbild davor. Die Durchgänge sind: Schatten, Himmel, Szene, Leuchten (Bloom), Zusammensetzen.
+Die 3D-Bühne (`scene3d`) läuft **innerhalb** von `RenderPipeline2D`. `Stage3DBackdrop` zeichnet sie vor allen Ebenen. Solange sie sichtbar ist, werden 2D-Ebenen bis Z-Wert -100 ausgelassen, sonst läge das Hintergrundbild davor. Die Durchgänge sind: Schatten, Himmel, Szene, Leuchten (Bloom), Zusammensetzen.
 
 Scheitert der 3D-Aufbau an der Grafikkarte, meldet die Engine „3D abgeschaltet“ und spielt in 2D weiter.
 
-### `MODE_3D` ist ein Platzhalter
+### `MODE_3D`
 
-Mit `renderMode: "3D"` oder dem Umschalter im Studio wird `RenderPipeline3DStub` aktiv. Er löscht das Bild, warnt und zeichnet nichts, auch keine Dialoge. Lass den Render-Modus für 3D-Spiele auf `2D`. Die Klasse `RenderPipeline3D` existiert im Code, wird aber nirgends benutzt.
+`renderMode: "3D"` und der Umschalter im Studio zeichnen dasselbe wie `MODE_2D`: Bühne, Figuren und Oberfläche. Der Wert sagt nur, dass das Projekt 3D nutzt. Ein Wechsel im laufenden Spiel behält Bühne und Filter. Ohne Fenster (`headless`) bleibt für `MODE_3D` der leere `RenderPipeline3DStub`. Die Klasse `RenderPipeline3D` existiert im Code, wird aber nirgends benutzt.
 
 ## Vom Skript zur Bühne
 

@@ -605,6 +605,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
     @Override public void renderSceneGraph(SceneGraph graph)
     @Override public void endFrame()
     @Override public RenderMode getMode()
+    public void setMode(RenderMode value)
     @Override public void dispose()
 
     public void drawRect(float x, float y, float width, float height, float r, float g, float b, float a)
