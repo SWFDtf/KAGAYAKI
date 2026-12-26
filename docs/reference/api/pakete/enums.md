@@ -7472,6 +7472,22 @@ Paket `de.swfdtf.ui`. Plattformneutrale Barrierefreiheits-Rolle eines `UiNode` (
 | `TAB_LIST` | Reiter-Container. |
 | `IMAGE` | Bild bzw. Bildschaltfläche ohne Text. |
 
+## `AccessibilitySimulatorToolbar.Mode`
+
+Paket `de.swfdtf.ui`. Simulationsmodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Ohne Filter. |
+| `PROTANOPIA` | Rotblindheit. |
+| `DEUTERANOPIA` | Grünblindheit. |
+| `TRITANOPIA` | Blaublindheit. |
+| `BLUR` | Unschärfe. |
+| `MONOCHROME` | Graustufen. |
+| `HIGH_CONTRAST` | Hoher Kontrast. |
+
 ## `ActionGlyphResolver.DeviceFamily`
 
 Paket `de.swfdtf.ui`. Gerätefamilie des zuletzt benutzten Eingabegeräts.
@@ -7587,6 +7603,19 @@ Paket `de.swfdtf.ui`. Kurventyp.
 | :--- | :--- |
 | `CATMULL_ROM` | Glatt durch alle Stützpunkte. |
 | `BEZIER` | Kubisch mit freien Anfassern je Stützpunkt. |
+
+## `CaptionStylePresetsBar.Preset`
+
+Paket `de.swfdtf.ui`. Vorgabe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CINEMA_SHADOW` | Weiße Schrift mit Schatten ohne Kasten. |
+| `BAND` | Durchscheinendes Band. |
+| `BOX` | Deckender Kasten. |
+| `HIGH_CONTRAST` | Gelb auf Schwarz. |
 
 ## `CodeMinimap.MarkerKind`
 

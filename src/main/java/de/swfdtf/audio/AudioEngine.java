@@ -72,7 +72,14 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
-    private static final String CHANNEL_UI = "ui";
+    /** Name des Kanals für Oberflächenklänge. */
+    public static final String CHANNEL_UI = "ui";
+
+    /** Name des Gesamt-Busses für Stumm und Solo. */
+    public static final String BUS_MASTER = "master";
+
+    private final java.util.Set<String> mutedBuses = new java.util.HashSet<>();
+    private String soloBus;
     private float uiDuckGain = 1.0f;
     private double uiDuckSeconds;
     private final AmbientCrossfadeMixer ambientCrossfadeMixer = new AmbientCrossfadeMixer();
@@ -1024,16 +1031,68 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
     // ---- Internal Helpers ----
 
+    private boolean isBusAudible(String bus) {
+        return !mutedBuses.contains(bus) && !mutedBuses.contains(BUS_MASTER)
+                && (soloBus == null || BUS_MASTER.equals(soloBus) || soloBus.equals(bus));
+    }
+
+    /**
+     * Schaltet einen Bus stumm ({@code #1988}), ohne die gespeicherten Pegel zu ändern.
+     *
+     * @param bus   Kanalname oder {@value #BUS_MASTER}
+     * @param muted stumm
+     */
+    public synchronized void setBusMuted(String bus, boolean muted) {
+        if (muted) {
+            mutedBuses.add(bus);
+        } else {
+            mutedBuses.remove(bus);
+        }
+        syncVolumesFromPreferences();
+    }
+
+    /**
+     * Ob ein Bus stummgeschaltet ist.
+     *
+     * @param bus Kanalname oder {@value #BUS_MASTER}
+     * @return Stummschaltung
+     */
+    public synchronized boolean isBusMuted(String bus) {
+        return mutedBuses.contains(bus);
+    }
+
+    /**
+     * Lässt nur einen Bus hörbar ({@code #1988}); {@code null} beendet das Solo.
+     *
+     * @param bus Kanalname, {@value #BUS_MASTER} oder {@code null}
+     */
+    public synchronized void setSoloBus(String bus) {
+        this.soloBus = bus;
+        syncVolumesFromPreferences();
+    }
+
+    /**
+     * Bus im Solo.
+     *
+     * @return Name oder {@code null}
+     */
+    public synchronized String getSoloBus() {
+        return soloBus;
+    }
+
     private float computeChannelMixGain(String normalizedChannelName) {
         if (preferencesState == null) {
             return 1.0f;
+        }
+        if (!isBusAudible(normalizedChannelName)) {
+            return 0.0f;
         }
         float master = preferencesState.getMasterVolume();
         float chanVol = switch (normalizedChannelName) {
             case CHANNEL_MUSIC -> preferencesState.getMusicVolume();
             case CHANNEL_VOICE -> preferencesState.getVoiceVolume();
             case CHANNEL_AMBIENT -> preferencesState.getAmbientVolume();
-            case CHANNEL_SOUND -> preferencesState.getSoundVolume();
+            case CHANNEL_UI -> preferencesState.getUiVolume();
             default -> preferencesState.getSoundVolume();
         };
         return Math.clamp(master * chanVol, 0.0f, 1.0f);

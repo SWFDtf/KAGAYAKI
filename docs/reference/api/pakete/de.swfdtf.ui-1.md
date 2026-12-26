@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis ControlsScreen.Category
+# `de.swfdtf.ui`: AboutScreen bis ContextMenuOverlay.MenuEntry
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -227,6 +227,54 @@ Plattformneutrale Barrierefreiheits-Rolle eines `UiNode` (`#1827`); die Backends
 | :--- | :--- | :--- | :--- | :--- |
 | `static AccessibilityRole[] values()` | – | – | – | – |
 | `static AccessibilityRole valueOf(String name)` | – | `name` | – | – |
+
+## `AccessibilitySimulatorToolbar`
+
+```text
+final class AccessibilitySimulatorToolbar extends VBox
+```
+
+Studio-Leiste für die Sehschwächen-Vorschau (`#1981`): ein Klick je Filter. Sie meldet nur den Modus weiter und fasst keine Spieleinstellung an.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AccessibilitySimulatorToolbar(Consumer<AccessibilitySimulatorToolbar.Mode> sink)` | Erzeugt die Leiste. | `sink`: Empfänger des gewählten Modus | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void select(AccessibilitySimulatorToolbar.Mode value)` | Wählt einen Modus. | `value`: Modus | – | – |
+| `AccessibilitySimulatorToolbar.Mode mode()` | Gewählter Modus. | – | Modus | – |
+
+## `AccessibilitySimulatorToolbar.Mode`
+
+```text
+static final enum AccessibilitySimulatorToolbar.Mode
+```
+
+Simulationsmodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Ohne Filter. |
+| `PROTANOPIA` | Rotblindheit. |
+| `DEUTERANOPIA` | Grünblindheit. |
+| `TRITANOPIA` | Blaublindheit. |
+| `BLUR` | Unschärfe. |
+| `MONOCHROME` | Graustufen. |
+| `HIGH_CONTRAST` | Hoher Kontrast. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AccessibilitySimulatorToolbar.Mode[] values()` | – | – | – | – |
+| `static AccessibilitySimulatorToolbar.Mode valueOf(String name)` | – | `name` | – | – |
 
 ## `AccessibleTableNavigator`
 
@@ -1314,6 +1362,33 @@ Asynchrones Textur-Streaming-Bildwidget (`#1848`) für Galerie-Karten, Thumbnail
 | `AsyncImageStreamer.Entry touch()` | Fordert das Bild an und liefert den Eintrag; wird beim Zeichnen aufgerufen und ist für Layout-Tests offen. | – | Eintrag oder `null` ohne Quelle | – |
 | `void update(double dt)` | – | `dt` | – | – |
 
+## `AudioBusQuickMixerHud`
+
+```text
+final class AudioBusQuickMixerHud extends Screen
+```
+
+Schnell-Mixer (`#1988`): je Bus ein Regler mit Solo und Stumm. Die Regler schreiben in die Einstellungen; Solo und Stumm wirken nur auf die Mischung, die gespeicherten Pegel bleiben unverändert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"audio_quick_mixer"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioBusQuickMixerHud(AudioEngine audio, PreferencesState prefs)` | Erzeugt den Mixer. | `audio`: Audio<br>`prefs`: Einstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void solo(String channel)` | Schaltet das Solo eines Busses um. | `channel`: Kanalname | – | – |
+
 ## `AudioSpectrumHudWidget`
 
 ```text
@@ -1996,6 +2071,102 @@ Editor über der Bühnenvorschau (`#1324`): Stützpunkte und Bezier-Anfasser dir
 | `void setSpeed(double value)` | Setzt die Zielgeschwindigkeit. | `value`: Einheiten je Sekunde, größer 0 | – | – |
 | `double[] speedGraph(int steps)` | Gemessene Geschwindigkeit der Vorschaufahrt in gleichen Zeitschritten (Daten des Graphen). | `steps`: Anzahl Schritte | Einheiten je Sekunde je Schritt | – |
 
+## `CaptionStylePresetsBar`
+
+```text
+final class CaptionStylePresetsBar extends VBox
+```
+
+Untertitel-Vorgaben mit Musterzeile (`#1987`). Die Vorschau misst nach dem Layout Zeilenhöhe und Randabstand der gewählten Vorgabe und zeigt das Ergebnis an.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN_LINE_HEIGHT` | `float` | `1.2` | Kleinste lesbare Zeilenhöhe als Vielfaches der Schrift (WCAG 1.4.12 nennt 1,5 für Fließtext). |
+| `MIN_PADDING` | `float` | `8.0` | Kleinster Abstand des Textes zum Kastenrand in Canvas-Pixeln. |
+| `MIN_MARGIN` | `float` | `0.05` | Kleinster Abstand des Kastens zum Bildrand als Anteil der Höhe. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaptionStylePresetsBar(PreferencesState prefs, Consumer<CaptionStylePresetsBar.Preset> apply)` | Erzeugt die Leiste. | `prefs`: Einstellungen<br>`apply`: wird mit der gewählten Vorgabe aufgerufen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void select(CaptionStylePresetsBar.Preset preset)` | Wählt eine Vorgabe und merkt sie in den Einstellungen. | `preset`: Vorgabe | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `CaptionStylePresetsBar.Check check()` | Misst die Vorschau. | – | Ergebnis | – |
+
+## `CaptionStylePresetsBar.Check`
+
+```text
+static final record CaptionStylePresetsBar.Check
+```
+
+Messergebnis der Vorschau.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineHeight` | `float` | Zeilenhöhe als Vielfaches der Schrift |
+| `padding` | `float` | kleinster Abstand Text zu Kastenrand |
+| `margin` | `float` | kleinster Abstand Kasten zu Bildrand als Anteil der Bildhöhe |
+| `lineHeightOk` | `boolean` | Zeilenhöhe reicht |
+| `marginOk` | `boolean` | Abstände reichen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Check(float lineHeight, float padding, float margin, boolean lineHeightOk, boolean marginOk)` | – | `lineHeight`<br>`padding`<br>`margin`<br>`lineHeightOk`<br>`marginOk` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float lineHeight()` | – | – | – | – |
+| `float padding()` | – | – | – | – |
+| `float margin()` | – | – | – | – |
+| `boolean lineHeightOk()` | – | – | – | – |
+| `boolean marginOk()` | – | – | – | – |
+
+## `CaptionStylePresetsBar.Preset`
+
+```text
+static final enum CaptionStylePresetsBar.Preset
+```
+
+Vorgabe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CINEMA_SHADOW` | Weiße Schrift mit Schatten ohne Kasten. |
+| `BAND` | Durchscheinendes Band. |
+| `BOX` | Deckender Kasten. |
+| `HIGH_CONTRAST` | Gelb auf Schwarz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CaptionStylePresetsBar.Preset[] values()` | – | – | – | – |
+| `static CaptionStylePresetsBar.Preset valueOf(String name)` | – | `name` | – | – |
+| `String label()` | Name. | – | Name | – |
+| `String textColor()` | Schriftfarbe. | – | Hex | – |
+| `String boxColor()` | Kastenfarbe mit Alpha. | – | `#rrggbbaa` | – |
+| `float lineHeight()` | Zeilenhöhe. | – | Vielfaches der Schriftgröße | – |
+| `static CaptionStylePresetsBar.Preset byName(String name)` | Vorgabe zu einem gespeicherten Namen. | `name`: Enum-Name | Vorgabe oder `null` | – |
+
 ## `ChapterBannerOverlay`
 
 ```text
@@ -2275,6 +2446,7 @@ Non-modal bottom-anchored overlay (`Z = Z_TOAST - 10`) displaying up to `{@value
 | `void update(double dt)` | – | `dt` | – | – |
 | `void syncFromQueue()` | Synchronizes displayed caption widgets with `ClosedCaptionQueue#getVisibleCaptions()`, retaining at most `{@value #MAX_VISIBLE_CAPTIONS}` newest captions and hiding when empty. | – | – | – |
 | `List<TextWidget> getCaptionWidgets()` | Returns the immutable list of reusable caption row widgets. | – | caption row widgets | – |
+| `void applyPreset(CaptionStylePresetsBar.Preset preset)` | Übernimmt eine Untertitel-Vorgabe (`#1987`); ein Sprecher-Styler hat bei den Farben Vorrang. | `preset`: Vorgabe | – | – |
 | `void setStyler(SpeakerCaptionStyler captionStyler)` | Aktiviert sprecherfarbcodierte Captions (`#1849`); `null` stellt die bisherige Darstellung wieder her. | `captionStyler`: Styler oder `null` | – | – |
 
 ## `CodeFoldRange`
@@ -2927,140 +3099,3 @@ Single actionable entry shown in a `ContextMenuOverlay`.
 | `boolean enabled()` | – | – | – | – |
 | `Runnable action()` | – | – | – | – |
 | `List<ContextMenuOverlay.MenuEntry> children()` | – | – | – | – |
-
-## `ContextRadialMenu`
-
-```text
-final class ContextRadialMenu extends RadialMenuWidget
-```
-
-Kontextuelles 8-Sektoren-Radialmenü, das per Rechtsklick-Geste am Zeiger geöffnet wird (`#1370`). Ein Rechtsklick öffnet das Menü zentriert auf dem Zeiger. Bewegung des Zeigers wählt den Sektor, das Loslassen der rechten Taste führt die Aktion des gewählten Blatteintrags aus und schließt das Menü. Einträge mit Untermenü werden beim Loslassen nicht geöffnet, sondern nur geschlossen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SECTOR_COUNT` | `int` | `8` | Anzahl der Sektoren des Kontextmenüs. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ContextRadialMenu(List<RadialMenuWidget.Item> items, Rect2f canvas)` | Erzeugt das Menü über einer Arbeitsfläche, auf der Rechtsklicks ankommen sollen. | `items`: genau acht Einträge<br>`canvas`: Fläche, in der Rechtsklicks das Menü öffnen | `IllegalArgumentException`: wenn die Eintragszahl nicht `SECTOR_COUNT` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-
-## `ControllerGlyphAtlas`
-
-```text
-final class ControllerGlyphAtlas
-```
-
-Vektorielle MSDF-Tastensymbole für Tastatur/Maus, Xbox, DualSense, Switch Pro und Steam Deck (`#1941`). Die Umrisse entstehen aus dem `ActionGlyphResolver.Glyph` (Rahmenform je Gerät, Beschriftung in einer eigenen 3×5-Blockschrift, PlayStation-Zeichen und Steuerkreuz-Pfeile als Formen) und werden je `atlasId` einmal mit `MsdfGlyphGenerator` gerastert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ControllerGlyphAtlas()` | Erzeugt einen leeren Atlas. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `MsdfGlyphGenerator.MsdfBitmap bitmap(ActionGlyphResolver.Glyph glyph)` | Liefert das MSDF-Bild eines Symbols. | `glyph`: aufgelöstes Symbol | MSDF-Bitmap, je `atlasId` nur einmal erzeugt | – |
-| `static OpenTypeFontFile.GlyphOutline outline(ActionGlyphResolver.Glyph glyph)` | Baut den Vektorumriss eines Symbols. | `glyph`: aufgelöstes Symbol | Umriss im Raster 1000×1000 (Y nach oben) | – |
-
-## `ControlsScreen`
-
-```text
-class ControlsScreen extends Screen
-```
-
-Built-in Dark-Slate Controls reference screen (`Z = 400`, modal) presenting a tabular overview of all Keyboard, Mouse, and Gamepad bindings.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"controls"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ControlsScreen(ScreenManager screenManager)` | Creates a `ControlsScreen` optionally wired to `screenManager`. | `screenManager`: UI screen manager (nullable) | – |
-| `ControlsScreen(ScreenManager screenManager, KeybindingRemapper keybindingRemapper)` | Creates a `ControlsScreen` optionally wired to interactive keybinding remapping. | `screenManager`: UI screen manager (nullable)<br>`keybindingRemapper`: optional live keybinding remapper (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `boolean triggerKeyBindings(int key, int mods)` | – | `key`<br>`mods` | – | – |
-| `boolean isCapturingKey()` | Returns whether this screen is currently waiting for a key press to rebind an action. | – | `true` while capturing a keybinding | – |
-| `static String formatKeyName(int keyCode)` | Formats a GLFW key code into a concise human-readable key badge label. | `keyCode`: GLFW key code | concise uppercase key label (e.g., `"E"`, `"F"`, `"SPACE"`) | – |
-| `void setCategory(ControlsScreen.Category category)` | Filters the bindings table to `category`. | `category`: target device category filter | – | – |
-| `ControlsScreen.Category getActiveCategory()` | Returns the active category filter. | – | active category | – |
-| `List<ControlsScreen.BindingEntry> getVisibleBindings()` | Returns the immutable list of currently visible bindings. | – | visible binding entries | – |
-
-## `ControlsScreen.BindingEntry`
-
-```text
-static final record ControlsScreen.BindingEntry
-```
-
-Immutable control binding descriptor.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `category` | `ControlsScreen.Category` | binding device category |
-| `input` | `String` | key, mouse action, or gamepad button |
-| `action` | `String` | in-game behavior description |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BindingEntry(ControlsScreen.Category category, String input, String action)` | – | `category`<br>`input`<br>`action` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `ControlsScreen.Category category()` | – | – | – | – |
-| `String input()` | – | – | – | – |
-| `String action()` | – | – | – | – |
-
-## `ControlsScreen.Category`
-
-```text
-static final enum ControlsScreen.Category
-```
-
-Binding category filter.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ALL` | Show all binding categories. |
-| `KEYBOARD` | Keyboard bindings only. |
-| `MOUSE` | Mouse bindings only. |
-| `GAMEPAD` | Gamepad bindings only. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ControlsScreen.Category[] values()` | – | – | – | – |
-| `static ControlsScreen.Category valueOf(String name)` | – | `name` | – | – |

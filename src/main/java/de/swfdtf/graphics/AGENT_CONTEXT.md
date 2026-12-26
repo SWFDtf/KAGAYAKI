@@ -1150,6 +1150,7 @@ public final class FontManager implements AutoCloseable {
     public FontManager registerFont(String fontKey, Path filePath) throws IOException
     public FontManager setAssetRoot(Path assetRoot) / public Path getAssetRoot()
     public FontManager setResourceProvider(ResourceProvider resourceProvider)
+    public void setLocaleTextScale(float factor)
     public FontManager setDefaultFontPath(String defaultFontPath) / public String getDefaultFontPath()
     public FontManager setDyslexiaFontPath(String dyslexiaFontPath) / public String getDyslexiaFontPath()
     public FontManager setSystemFontFallbackEnabled(boolean enabled) / public boolean isSystemFontFallbackEnabled()

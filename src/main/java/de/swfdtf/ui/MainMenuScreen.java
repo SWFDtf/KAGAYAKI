@@ -135,6 +135,19 @@ public class MainMenuScreen extends Screen {
         quitButton.setText(UiTranslations.resolve(loc, "ui.quit", "Quit"));
     }
 
+    /**
+     * Hängt einen Menüpunkt vor „Quit“ an.
+     *
+     * @param label  Beschriftung
+     * @param action Aktion
+     */
+    public void addMenuEntry(String label, Runnable action) {
+        UiNode column = quitButton.getParent();
+        column.removeChild(quitButton);
+        column.addChild(createMenuButton(label, action));
+        column.addChild(quitButton);
+    }
+
     @Override
     public void onShow() {
         ProjectDescriptor desc = session.getEngineApi().getProjectDescriptor();

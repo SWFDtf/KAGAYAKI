@@ -44,6 +44,7 @@ import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
 import de.swfdtf.ui.AccessibilityInspectorScreen;
+import de.swfdtf.ui.AccessibilitySimulatorToolbar;
 import de.swfdtf.ui.AdvDialogueScreen;
 import de.swfdtf.ui.DetachedWindowManager;
 import de.swfdtf.ui.DockLayoutEngine;
@@ -63,6 +64,7 @@ import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.TextWidget;
 import de.swfdtf.ui.ThemePalette;
 import de.swfdtf.ui.UiNode;
+import de.swfdtf.ui.UiSnippetHistoryDrawer;
 import de.swfdtf.ui.UiStyleHotPatchBridge;
 import de.swfdtf.ui.VBox;
 import de.swfdtf.ui.Viewport;
@@ -220,6 +222,7 @@ public final class StudioWindowController implements StudioBridge {
     private int toolbarFocusIndex = -1;
     private WindowBox explorerWindowBox;
     private WindowBox lintWindowBox;
+    private UiSnippetHistoryDrawer snippetDrawer;
     private final StudioUiStylePanel uiStylePanel =
             new StudioUiStylePanel(() -> api == null ? null : api.getService(UiStyleHotPatchBridge.class));
     private WindowBox varsWindowBox;
@@ -616,6 +619,14 @@ public final class StudioWindowController implements StudioBridge {
         varsCol.addChild(variablesListWidget);
         uiStylePanel.bindPipette(() -> api == null ? null : api.getService(StudioThemePipetteTool.class));
         varsCol.addChild(uiStylePanel.node());
+        varsCol.addChild(new AccessibilitySimulatorToolbar(mode -> {
+            if (api != null) {
+                api.setProperty("studio.previewFilter", mode.name());
+            }
+        }));
+        snippetDrawer = new UiSnippetHistoryDrawer(
+                () -> codeEditorInput != null && codeEditorInput.isVisible() ? codeEditorInput : null);
+        varsCol.addChild(snippetDrawer);
         varsVp.addChild(varsCol);
         varsBox.addChild(varsVp);
 
@@ -1006,6 +1017,10 @@ public final class StudioWindowController implements StudioBridge {
             refreshLiveTelemetry();
             pollAutoHotReload();
             refreshInspectors();
+            // Kopierte Widget-Blöcke merken (#1982).
+            if (glReady && snippetDrawer != null) {
+                snippetDrawer.observeClipboard(GLFW.glfwGetClipboardString(studioWindowHandle));
+            }
         }
         if (studioInput != null) {
             studioInput.beginFrame();

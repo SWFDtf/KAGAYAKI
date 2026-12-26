@@ -601,6 +601,7 @@ Eine Systemeigenschaft setzt du beim Start der JVM mit `-Dname=wert`, vor dem Kl
 | `kagayaki.affinity` | an | `false` schaltet die Bindung von Threads an Prozessorkerne ab. |
 | `kagayaki.debug` | `false` | `true` schaltet die Debug-Ansichten des Renderers und strenge Speicherprüfungen ein. |
 | `kagayaki.relaunched` | intern | Die Engine setzt sie beim Neustart unter macOS selbst. |
+| `kagayaki.crashRecovery` | `false` | `true` schaltet die Absturz-Erkennung auch im Headless-Lauf ein. Mit Fenster ist sie immer an, im Studio nie. |
 
 ### Für Build und Tests
 

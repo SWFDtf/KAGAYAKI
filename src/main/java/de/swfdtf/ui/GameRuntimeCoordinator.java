@@ -156,6 +156,10 @@ public final class GameRuntimeCoordinator implements GameHost {
     private PlayerJournalScratchpad journal;
     private StudioThemePipetteTool pipette;
     private HapticUiBoundaryFeedback haptics;
+    private MenusModsAudio extras;
+    private CrashRecoveryPromptScreen recovery;
+    private Path crashSaves;
+    private boolean crashed;
 
     private final boolean[] prevKeys = new boolean[512];
     private String lastSpokenLineId = "";
@@ -241,6 +245,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         Path savesDir = projectRoot.resolve("saves");
+        // Vor allem, was am Projekt scheitern kann: die Laufmarke (#1985).
+        String previousCrash = markRunning(savesDir);
         try {
             this.session = new ScriptSession(projectAst, api, sceneController, savesDir);
         } catch (IOException ex) {
@@ -287,7 +293,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         applyPreferencesToSubsystems(session.getPreferencesState());
         registerCoreServices();
-        buildAndRegisterScreens();
+        buildAndRegisterScreens(previousCrash != null);
         this.gameDraw = new GameDrawing(screenManager, keybindingRemapper);
 
         if (api.getConfig().isStudioMode()) {
@@ -306,7 +312,30 @@ public final class GameRuntimeCoordinator implements GameHost {
             showPrimaryMainMenu();
         }
 
+        if (previousCrash != null) {
+            recovery = new CrashRecoveryPromptScreen(savesDir, session.getPreferencesState(),
+                    new de.swfdtf.liveops.ModLibrary(projectRoot.resolve("mods")), screenManager, previousCrash);
+            screenManager.registerScreen(recovery);
+            screenManager.showScreen(recovery);
+        }
+
         this.initialized = true;
+    }
+
+    // Nur im echten Spiel; Tests schalten die Erkennung mit -Dkagayaki.crashRecovery=true ein.
+    private String markRunning(Path savesDir) {
+        if (api.getConfig().isStudioMode()
+                || api.getConfig().headless() && !Boolean.getBoolean("kagayaki.crashRecovery")) {
+            return null;
+        }
+        try {
+            String previous = CrashRecoveryPromptScreen.markRunning(savesDir);
+            crashSaves = savesDir;
+            return previous;
+        } catch (IOException ex) {
+            api.logWarn("Laufmarke nicht schreibbar: " + ex.getMessage());
+            return null;
+        }
     }
 
     private void showGameError(String message) {
@@ -383,7 +412,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         api.registerService(QuoteBook.class, quoteBook);
     }
 
-    private void buildAndRegisterScreens() {
+    private void buildAndRegisterScreens(boolean tolerant) {
         this.advScreen = new AdvDialogueScreen(session, screenManager, audioEngine, ttsService);
         this.nvlScreen = new NvlDialogueScreen(session);
         this.bubbleScreen = new BubbleDialogueScreen(session);
@@ -444,21 +473,51 @@ public final class GameRuntimeCoordinator implements GameHost {
         screenManager.showScreen(toastOverlay);
 
         buildOverlays();
+        buildExtras();
 
         // Register custom .vjava screen definitions
-        themeSheet.load(session.getRuntime().getProjectAst().configValues());
+        skinStep(tolerant, () -> themeSheet.load(session.getRuntime().getProjectAst().configValues()));
         for (VJavaAst.ScreenDef def : session.getRuntime().getProjectAst().screens().values()) {
-            Screen custom = ScreenAstBuilder.build(
-                    def, session.getRuntime(), action -> handleAstScreenAction(action), themeSheet);
-            if ("template_save_screen".equals(def.name()) || "template_load_screen".equals(def.name())) {
-                custom = wrapTemplateSaveLoadScreen(def, custom);
-            }
-            // .vjava-Screens sind mit festen Canvas-Koordinaten entworfen.
-            registerHidden(custom.keepUnscaled());
-            if (PERSISTENT_HUD_SCREEN.equals(def.name())) {
-                screenManager.showScreen(custom);
-            }
+            skinStep(tolerant, () -> buildProjectScreen(def));
         }
+    }
+
+    // Nach einem Absturz darf ein defekter Projekt-Skin den Start nicht verhindern (#1985).
+    private void skinStep(boolean tolerant, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException ex) {
+            if (!tolerant) {
+                throw ex;
+            }
+            api.logWarn("Projekt-Skin übersprungen: " + ex.getMessage());
+        }
+    }
+
+    private void buildProjectScreen(VJavaAst.ScreenDef def) {
+        Screen custom = ScreenAstBuilder.build(
+                def, session.getRuntime(), action -> handleAstScreenAction(action), themeSheet);
+        if ("template_save_screen".equals(def.name()) || "template_load_screen".equals(def.name())) {
+            custom = wrapTemplateSaveLoadScreen(def, custom);
+        }
+        // .vjava-Screens sind mit festen Canvas-Koordinaten entworfen.
+        registerHidden(custom.keepUnscaled());
+        if (PERSISTENT_HUD_SCREEN.equals(def.name())) {
+            screenManager.showScreen(custom);
+        }
+    }
+
+    // Menüs, Mods, Audio (Kapitel 5, A11).
+    private void buildExtras() {
+        extras = new MenusModsAudio(session, api, screenManager, glEnabled, audioEngine, fontManager,
+                keybindingRemapper, glyphResolver, advScreen);
+        extras.voiceCommands(this::advanceCurrentDialogueMode, () -> screenManager.showScreen(mainMenuScreen));
+        extras.captions(closedCaptionOverlay);
+        extras.mods(api.getConfig().projectDir().toAbsolutePath().normalize(), mainMenuScreen);
+        AriaLiveRegionManager live = new AriaLiveRegionManager((text, politeness) -> ttsService.speak(text));
+        toastOverlay.setLiveRegions(live);
+        api.registerService(AriaLiveRegionManager.class, live);
+        extras.powerBadge(toastOverlay);
     }
 
     // HUD und Overlays (Kapitel 5, A10).
@@ -849,13 +908,30 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!initialized) {
             return;
         }
+        try {
+            updateFrame(dt, input);
+        } catch (RuntimeException | Error ex) {
+            noteCrash(ex);
+            throw ex;
+        }
+    }
+
+    private void noteCrash(Throwable error) {
+        if (crashSaves != null) {
+            crashed = true;
+            CrashRecoveryPromptScreen.markCrashed(crashSaves, error);
+        }
+    }
+
+    private void updateFrame(double dt, InputManager input) {
         applyStylePatches();
         applyDisplaySettings(input);
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
             api.requestLiveReload();
         }
-        // Der Foto-Modus friert das Spiel ein; nur die Oberfläche läuft weiter.
-        if (simulationPaused || photoHud != null && photoHud.isVisible()) {
+        extras.update(dt, input);
+        // Foto-Modus und Minispiel frieren das Spiel ein; nur die Oberfläche läuft weiter.
+        if (simulationPaused || extras.paused() || photoHud != null && photoHud.isVisible()) {
             if (input != null) {
                 input.setCursorCaptured(false);
             }
@@ -1135,6 +1211,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         handleStage3dDebug(input);
+        if (extras.shortcuts(keybindingRemapper, key -> justPressed(input, key))) {
+            return;
+        }
 
         if (screenManager.isModalActive()) {
             if (justPressed(input, GLFW.GLFW_KEY_ESCAPE)) {
@@ -1520,6 +1599,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         remapper.registerDefault("Jump", GLFW.GLFW_KEY_UP);
         remapper.registerDefault("Interact", GLFW.GLFW_KEY_E);
         remapper.registerDefault("Camera", GLFW.GLFW_KEY_T);
+        remapper.registerDefault("CheatSheet", GLFW.GLFW_KEY_F2);
+        remapper.registerDefault("QuickMixer", GLFW.GLFW_KEY_F5);
+        remapper.registerDefault("BugReport", GLFW.GLFW_KEY_F12);
         return remapper;
     }
 
@@ -1605,6 +1687,15 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!initialized || !glEnabled) {
             return;
         }
+        try {
+            renderFrame(elapsedSeconds);
+        } catch (RuntimeException | Error ex) {
+            noteCrash(ex);
+            throw ex;
+        }
+    }
+
+    private void renderFrame(double elapsedSeconds) {
         IRenderPipeline active = app.getActivePipeline();
         if (active instanceof RenderPipeline2D pipeline2D) {
             applyStylePatches();
@@ -1630,6 +1721,10 @@ public final class GameRuntimeCoordinator implements GameHost {
                         api.getConfig().logicalWidth());
             }
             limitFlashes(pipeline2D, elapsedSeconds);
+            extras.afterUi(pipeline2D);
+            if (api.getConfig().isStudioMode()) {
+                extras.studioPreview(pipeline2D, colorVision.filter());
+            }
         }
     }
 
@@ -1706,7 +1801,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private void rebuildScreens() {
         java.util.List<String> open = screenManager.getVisibleScreensSorted().stream().map(Screen::getName).toList();
         screenManager.resetFocusForReload();
-        buildAndRegisterScreens();
+        buildAndRegisterScreens(false);
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
         }
@@ -1746,6 +1841,19 @@ public final class GameRuntimeCoordinator implements GameHost {
                 pipeline2D.setBackdrop(null);
             }
             stageBackdrop.dispose();
+        }
+        if (extras != null) {
+            extras.dispose();
+        }
+        if (recovery != null) {
+            recovery.close();
+        }
+        if (crashSaves != null && !crashed) {
+            try {
+                CrashRecoveryPromptScreen.markStopped(crashSaves);
+            } catch (IOException ex) {
+                api.logWarn("Laufmarke bleibt liegen: " + ex.getMessage());
+            }
         }
         uiOverdrawHeatmap.close();
         flashLimiter.dispose();

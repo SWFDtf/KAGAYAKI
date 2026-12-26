@@ -79,6 +79,24 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `PseudoLocaleStressMode` / `Clip` | `final class` / `record` | Pseudo-Lokalisierung und Clip-Meldung im Testlauf (`#1951`). |
 | `RadialLoadoutCustomizer` | `final class` | 4–12 Sektoren, Drag-and-Drop, je Profil persistent (`#1952`). |
 
+### Menüs, Mods, Audio (Kapitel 5, `#1976`–`#1988`)
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `VoiceCommandUiRouter` | `final class` | Freigegebene Schlüsselwörter drücken Knöpfe; still während der Texteingabe (`#1976`). |
+| `ControlsCheatSheetOverlay` | `final class` | Tastatur- und Controller-Diagramm der aktuellen Belegung, `F2` (`#1977`). |
+| `HandheldPowerBadgeWidget` | `final class` | Akkustand und Lade-Symbol; einmaliger Speicher-Hinweis unter 15 % (`#1978`). |
+| `CursorClickRippleEffect` | `final class` | Klick-Ringe und Zeigerspur ohne Hit-Test (`#1979`). |
+| `LocaleOpticalScaleTable` | `final class` | Schriftfaktor je Sprache (`#1980`, offen: ohne mitgelieferte CJK-Schrift nicht belegbar). |
+| `AccessibilitySimulatorToolbar` / `Mode` | `final class` / `enum` | Studio-Vorschaufilter ohne Zugriff auf Einstellungen (`#1981`). |
+| `UiSnippetHistoryDrawer` | `final class` | 25 kopierte Widget-Blöcke und Flexbox-/Grid-Muster, Einfügen am Cursor (`#1982`). |
+| `MinigameOverlayContainer` / `Minigame` | `final class` / `interface` | Modale Sandbox, pausiert den Dialog, räumt Empfänger ab (`#1983`). |
+| `ModLoadOrderScreen` | `final class` | Mod-Umschalter, Ziehreihenfolge, Abhängigkeits- und Konfliktanzeige (`#1984`). |
+| `CrashRecoveryPromptScreen` | `final class` | Laufmarke und Wiederherstellung mit eingebauter Schrift (`#1985`). |
+| `InGameBugReportModal` | `final class` | Bildschirmfoto schwärzen und mit Zustand als ZIP speichern, `F12` (`#1986`). |
+| `CaptionStylePresetsBar` / `Preset` / `Check` | `final class` / `enum` / `record` | Untertitel-Vorgaben mit gemessener Vorschau (`#1987`). |
+| `AudioBusQuickMixerHud` | `final class` | Fader mit Solo/Stumm je Bus, `F5` (`#1988`). |
+| `MenusModsAudio` | `final class` | Paketintern: Verdrahtung dieses Abschnitts in die Spiel-Laufzeit. |
+
 ### HUD- und Bewegungs-Bausteine (Kapitel 5, `#1865`–`#1879`)
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |

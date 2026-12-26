@@ -83,6 +83,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `DesyncDetector` | `final class` | P1-Welle 11 (`#5043`): Peers tauschen alle `interval` Ticks eine `Checksum(tick, hash)` aus (Hash über rohe Float-Bits, `hashFloats`), `receive` vergleicht auch vorab eingetroffene Prüfsummen; `Desync` meldet Prüfpunkt und letzten gemeinsamen Prüfpunkt, `localHistory`/`resolve` ermitteln daraus den exakten ersten abweichenden Tick. |
 | `NetEntityRegistry` | `final class` | P1-Welle 11 (`#5048`): netzwerkweit eindeutige 64-Bit-IDs (`peerId << 32 \| Sequenz`), `NetEntity(id, prefab, initialState)`, binäre Spawn-/Despawn-Nachrichten (`encodeSpawn`/`encodeDespawn`), `apply` (idempotent, Prefab-Katalog-Prüfung), `snapshotMessages` für späte Beitritte. |
 | `InterestGrid` | `final class` | P1-Welle 11 (`#5051`): gleichmäßiges Raster, Betrachter mit Radius und Sichtbarkeitsgruppen-Maske (`relevant`), Prioritätsakkumulation je (Client, Entität) unter Byte-Budget (`select`), serialisierte Aktualisierung (`encode`). |
+| `AccessibilityProfileShare` | `final class` | Komfort- und Tastenprofil als JSON oder Code-String exportieren und importieren (`#1974`). |
 
 | `SignalGraph` | `final class` | Gerichteter azyklischer Signal-Graph (`#1824`): topologische Min-Heap-Propagation, Early Cutoff, `batch`, im Steady-State allokationsfrei. |
 | `SignalNode` | `abstract class` | Basis von `UiSignal`/`ComputedSignal` mit Wert, Abhängigen und Bindings (`bind`). |
@@ -1038,8 +1039,8 @@ public final class InterestGrid {
 - Die Bandbreitenmessung (`InterestGridTest`) zählt serialisierte Bytes (`encode`) gegen einen Voll-Broadcast aller Entitäten.
 - `DesyncDetector` erwartet, dass der Aufrufer die Tick-Hash-Historie lang genug hält (`historyTicks` ≥ Intervall + Latenz).
 
-### `AccessibilityProfileShare` (`#1974`)
+### `AccessibilityProfileShare` (#1974)
 ```java
 public final class AccessibilityProfileShare { public static String exportJson(PreferencesState preferences, Map<String, Integer> keys); public static String exportCode(PreferencesState preferences, Map<String, Integer> keys); public static void importProfile(String profile, PreferencesState preferences, Map<String, Integer> known, ObjIntConsumer<String> bind) }
 ```
-`SaveSlotData.journal` (`#1972`) trägt den Notizblock je Spielstand; `PreferencesState` hat neu `streamerMode`, `uiRumble` und `hudLayout`.
+`SaveSlotData.journal` (`#1972`) trägt den Notizblock je Spielstand; `PreferencesState` hat neu `streamerMode`, `uiRumble` und `hudLayout`, seit Teil A11 auch `captionPreset` und `clickRipples`.

@@ -70,6 +70,7 @@ public final class FontManager implements AutoCloseable {
     private boolean dyslexiaFriendlyMode = false;
     private float globalTextScale = 1.0f;
     private float deviceTextScale = 1.0f;
+    private float localeTextScale = 1.0f;
     private float minimumFontSize = 6.0f;
     private boolean disposed = false;
     private float letterSpacing = 1.5f;
@@ -311,6 +312,23 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Setzt den Schriftfaktor der Sprache ({@code #1980}).
+     *
+     * @param factor Faktor ({@code > 0})
+     */
+    public void setLocaleTextScale(float factor) {
+        if (!Float.isFinite(factor) || factor <= 0.0f) {
+            throw new IllegalArgumentException("factor must be finite and > 0, got " + factor);
+        }
+        if (factor != localeTextScale) {
+            localeTextScale = factor;
+            atlasCache.values().forEach(FontAtlas::dispose);
+            atlasCache.clear();
+            ATLAS_GENERATION.incrementAndGet();
+        }
+    }
+
+    /**
      * Setzt den gerätebedingten Schriftfaktor ({@code #5553}); er wirkt zusätzlich zur Spielereinstellung.
      *
      * @param deviceTextScale Faktor größer 0
@@ -344,7 +362,7 @@ public final class FontManager implements AutoCloseable {
      * @return scaled pixel size clamped to at least {@code 6.0f}
      */
     public float scaleFontSize(float requestedSizePx) {
-        return Math.max(minimumFontSize, requestedSizePx * globalTextScale * deviceTextScale);
+        return Math.max(minimumFontSize, requestedSizePx * globalTextScale * deviceTextScale * localeTextScale);
     }
 
     /**

@@ -1,8 +1,208 @@
-# `de.swfdtf.ui`: CreditsScreen bis GridLayoutSolver.Template
+# `de.swfdtf.ui`: ContextRadialMenu bis GlfwNativeWindowBackend
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ContextRadialMenu`
+
+```text
+final class ContextRadialMenu extends RadialMenuWidget
+```
+
+Kontextuelles 8-Sektoren-Radialmenü, das per Rechtsklick-Geste am Zeiger geöffnet wird (`#1370`). Ein Rechtsklick öffnet das Menü zentriert auf dem Zeiger. Bewegung des Zeigers wählt den Sektor, das Loslassen der rechten Taste führt die Aktion des gewählten Blatteintrags aus und schließt das Menü. Einträge mit Untermenü werden beim Loslassen nicht geöffnet, sondern nur geschlossen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SECTOR_COUNT` | `int` | `8` | Anzahl der Sektoren des Kontextmenüs. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ContextRadialMenu(List<RadialMenuWidget.Item> items, Rect2f canvas)` | Erzeugt das Menü über einer Arbeitsfläche, auf der Rechtsklicks ankommen sollen. | `items`: genau acht Einträge<br>`canvas`: Fläche, in der Rechtsklicks das Menü öffnen | `IllegalArgumentException`: wenn die Eintragszahl nicht `SECTOR_COUNT` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+
+## `ControllerGlyphAtlas`
+
+```text
+final class ControllerGlyphAtlas
+```
+
+Vektorielle MSDF-Tastensymbole für Tastatur/Maus, Xbox, DualSense, Switch Pro und Steam Deck (`#1941`). Die Umrisse entstehen aus dem `ActionGlyphResolver.Glyph` (Rahmenform je Gerät, Beschriftung in einer eigenen 3×5-Blockschrift, PlayStation-Zeichen und Steuerkreuz-Pfeile als Formen) und werden je `atlasId` einmal mit `MsdfGlyphGenerator` gerastert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ControllerGlyphAtlas()` | Erzeugt einen leeren Atlas. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `MsdfGlyphGenerator.MsdfBitmap bitmap(ActionGlyphResolver.Glyph glyph)` | Liefert das MSDF-Bild eines Symbols. | `glyph`: aufgelöstes Symbol | MSDF-Bitmap, je `atlasId` nur einmal erzeugt | – |
+| `static OpenTypeFontFile.GlyphOutline outline(ActionGlyphResolver.Glyph glyph)` | Baut den Vektorumriss eines Symbols. | `glyph`: aufgelöstes Symbol | Umriss im Raster 1000×1000 (Y nach oben) | – |
+
+## `ControlsCheatSheetOverlay`
+
+```text
+final class ControlsCheatSheetOverlay extends Screen
+```
+
+Steuerungs-Spickzettel (`#1977`): ein Tastatur- und ein Controller-Diagramm mit den aktuellen Belegungen. Ändert sich eine Belegung, wird das Diagramm im nächsten Update neu aufgebaut. Kappen heißen `kb-<GLFW-Code>` bzw. `pad-<Knopf>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"controls_cheat_sheet"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ControlsCheatSheetOverlay(KeybindingRemapper keys, InputActionStack pad, ActionGlyphResolver glyphs, ScreenManager screens)` | Erzeugt das Overlay. | `keys`: Tastaturbelegung<br>`pad`: Controller-Belegung<br>`glyphs`: liefert die Gerätefamilie für die Beschriftung<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void refresh()` | Baut die Diagramme neu auf, wenn sich Belegungen oder Gerät geändert haben. | – | – | – |
+
+## `ControlsScreen`
+
+```text
+class ControlsScreen extends Screen
+```
+
+Built-in Dark-Slate Controls reference screen (`Z = 400`, modal) presenting a tabular overview of all Keyboard, Mouse, and Gamepad bindings.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"controls"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ControlsScreen(ScreenManager screenManager)` | Creates a `ControlsScreen` optionally wired to `screenManager`. | `screenManager`: UI screen manager (nullable) | – |
+| `ControlsScreen(ScreenManager screenManager, KeybindingRemapper keybindingRemapper)` | Creates a `ControlsScreen` optionally wired to interactive keybinding remapping. | `screenManager`: UI screen manager (nullable)<br>`keybindingRemapper`: optional live keybinding remapper (nullable) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `boolean triggerKeyBindings(int key, int mods)` | – | `key`<br>`mods` | – | – |
+| `boolean isCapturingKey()` | Returns whether this screen is currently waiting for a key press to rebind an action. | – | `true` while capturing a keybinding | – |
+| `static String formatKeyName(int keyCode)` | Formats a GLFW key code into a concise human-readable key badge label. | `keyCode`: GLFW key code | concise uppercase key label (e.g., `"E"`, `"F"`, `"SPACE"`) | – |
+| `void setCategory(ControlsScreen.Category category)` | Filters the bindings table to `category`. | `category`: target device category filter | – | – |
+| `ControlsScreen.Category getActiveCategory()` | Returns the active category filter. | – | active category | – |
+| `List<ControlsScreen.BindingEntry> getVisibleBindings()` | Returns the immutable list of currently visible bindings. | – | visible binding entries | – |
+
+## `ControlsScreen.BindingEntry`
+
+```text
+static final record ControlsScreen.BindingEntry
+```
+
+Immutable control binding descriptor.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `category` | `ControlsScreen.Category` | binding device category |
+| `input` | `String` | key, mouse action, or gamepad button |
+| `action` | `String` | in-game behavior description |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BindingEntry(ControlsScreen.Category category, String input, String action)` | – | `category`<br>`input`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ControlsScreen.Category category()` | – | – | – | – |
+| `String input()` | – | – | – | – |
+| `String action()` | – | – | – | – |
+
+## `ControlsScreen.Category`
+
+```text
+static final enum ControlsScreen.Category
+```
+
+Binding category filter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ALL` | Show all binding categories. |
+| `KEYBOARD` | Keyboard bindings only. |
+| `MOUSE` | Mouse bindings only. |
+| `GAMEPAD` | Gamepad bindings only. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ControlsScreen.Category[] values()` | – | – | – | – |
+| `static ControlsScreen.Category valueOf(String name)` | – | `name` | – | – |
+
+## `CrashRecoveryPromptScreen`
+
+```text
+final class CrashRecoveryPromptScreen extends Screen implements AutoCloseable
+```
+
+Wiederherstellung nach einem Absturz (`#1985`): Grafik zurücksetzen, Mods abschalten, Diagnose exportieren. Der Screen zeichnet sich selbst mit der eingebauten Bitmap-Schrift und festen Farben; Schriften, Theme und Bilder des Projekts braucht er nicht. Die Laufmarke `{@value #MARKER}` im Speicherordner erkennt den Absturz.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"crash_recovery"` | Screen-Name. |
+| `MARKER` | `String` | `"session.running"` | Datei, die während eines Laufs existiert. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CrashRecoveryPromptScreen(Path savesDir, PreferencesState prefs, ModLibrary mods, ScreenManager screens, String previous)` | Erzeugt den Screen. | `savesDir`: Speicherordner<br>`prefs`: Einstellungen<br>`mods`: installierte Mods<br>`screens`: Screen-Stapel<br>`previous`: Inhalt der alten Laufmarke | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String markRunning(Path savesDir)` | Legt die Laufmarke an. | `savesDir`: Speicherordner | Inhalt der Marke des letzten Laufs oder `null`, wenn er sauber endete | `IOException`: bei Schreibfehlern |
+| `static void markCrashed(Path savesDir, Throwable error)` | Hält den Fehler eines abstürzenden Laufs in der Marke fest. | `savesDir`: Speicherordner<br>`error`: Fehler | – | – |
+| `static void markStopped(Path savesDir)` | Entfernt die Marke nach sauberem Ende. | `savesDir`: Speicherordner | – | `IOException`: bei Löschfehlern |
+| `void resetGraphics()` | Setzt die Grafik-Einstellungen auf die Vorgaben und speichert sie. | – | – | – |
+| `void disableMods()` | Schaltet alle Mods ab. | – | – | – |
+| `Path exportDiagnostics()` | Schreibt das Diagnose-Bundle. | – | ZIP-Datei | – |
+| `String status()` | Meldung der letzten Aktion. | – | Meldung | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `void close()` | – | – | – | – |
 
 ## `CreditsScreen`
 
@@ -221,6 +421,71 @@ Spaltentyp.
 | :--- | :--- | :--- | :--- | :--- |
 | `static CsvTableModel.CellType[] values()` | – | – | – | – |
 | `static CsvTableModel.CellType valueOf(String name)` | – | `name` | – | – |
+
+## `CursorClickRippleEffect`
+
+```text
+final class CursorClickRippleEffect extends Screen
+```
+
+Ringe um Klicks und eine Spur bei schnellen Zeigerbewegungen (`#1979`). Die Ebene nimmt keine Eingaben: sie verhält sich wie `pointerEvents: none`. Linksklick gelb, Rechtsklick blau, je mit dunklem Gegenring.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"cursor_ripples"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CursorClickRippleEffect()` | Erzeugt die Ebene. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void observe(InputManager input, double dt)` | Nimmt Klicks und Bewegung dieses Frames auf, ohne sie zu verbrauchen. | `input`: Eingabe<br>`dt`: Zeitschritt | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `List<CursorClickRippleEffect.Ripple> ripples()` | Sichtbare Ringe. | – | Kopie | – |
+
+## `CursorClickRippleEffect.Ripple`
+
+```text
+static final record CursorClickRippleEffect.Ripple
+```
+
+Ein Ring.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | Mitte |
+| `y` | `float` | Mitte |
+| `color` | `String` | Farbe |
+| `life` | `double` | Lebensdauer in Sekunden |
+| `age` | `double` | Alter in Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ripple(float x, float y, String color, double life, double age)` | – | `x`<br>`y`<br>`color`<br>`life`<br>`age` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `String color()` | – | – | – | – |
+| `double life()` | – | – | – | – |
+| `double age()` | – | – | – | – |
 
 ## `CustomDisplayableWidget`
 
@@ -2674,267 +2939,3 @@ Native Implementierung von `NativeWindowBackend` über GLFW und OpenGL 3.3 Core 
 | `void viewport(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – | – |
 | `void drawTextured(int vertexArray, int texture, int vertexCount)` | – | `vertexArray`<br>`texture`<br>`vertexCount` | – | – |
 | `int getError()` | – | – | – | – |
-
-## `GlfwWindowSnapper`
-
-```text
-final class GlfwWindowSnapper
-```
-
-Wendet `WindowSnapGrid` auf echte GLFW-Fenster an (`#1339`); gerechnet wird mit dem Außenrahmen samt Titelleiste, damit dekorierte Fenster ohne Lücke schließen. Nur auf dem Hauptthread aufrufen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlfwWindowSnapper()` | Erzeugt einen Snapper ohne Fenster. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(long window)` | Nimmt ein Fenster in das magnetische Raster auf. | `window`: GLFW-Handle | – | – |
-| `static DockLayoutEngine.PixelRect outerBounds(long window)` | Liefert das Außenrechteck eines Fensters. | `window`: GLFW-Handle | Position und Größe inklusive Rahmen | – |
-| `Set<WindowSnapGrid.Edge> snap(long window, DockLayoutEngine.PixelRect workArea)` | Rastet ein Fenster nach dem Verschieben ein. | `window`: GLFW-Handle<br>`workArea`: Arbeitsbereich des Monitors | Kanten, an denen das Fenster keinen eigenen Rahmen zeichnet | – |
-| `void tile(long window, DockLayoutEngine.PixelRect workArea, WindowSnapGrid.Edge side)` | Ein-Klick-Verteilung auf eine Bildschirmhälfte. | `window`: GLFW-Handle<br>`workArea`: Arbeitsbereich<br>`side`: `WindowSnapGrid.Edge#LEFT` oder `WindowSnapGrid.Edge#RIGHT` | – | – |
-
-## `GlobalUiScaleSlider`
-
-```text
-final class GlobalUiScaleSlider extends Slider
-```
-
-Regler für die stufenlose UI-Skalierung von 75 bis 175 Prozent (`#1960`), unabhängig von der Auflösung. Der Wert wirkt über `ScreenManager#setUiScale(float)`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN` | `float` | `0.75` | Kleinster Faktor. |
-| `MAX` | `float` | `1.75` | Größter Faktor. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlobalUiScaleSlider(float scale, Consumer<Float> onChanged)` | Erzeugt den Regler. | `scale`: Startwert<br>`onChanged`: Empfänger | – |
-
-## `Grid`
-
-```text
-class Grid extends UiNode
-```
-
-Uniform cell grid layout container arranging visible children in row-major order.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Grid(int columns, int rows)` | Creates a `Grid` with the specified column and row counts. | `columns`: number of grid columns (`>= 1`)<br>`rows`: number of grid rows (`<= 0` computes row count dynamically from children) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Grid setSpacing(float h, float v)` | Configures horizontal and vertical gaps between grid cells. | `h`: horizontal spacing in pixels (`>= 0`)<br>`v`: vertical spacing in pixels (`>= 0`) | `this` | – |
-| `int getColumns()` | Returns configured column count. | – | configured column count | – |
-| `int getRows()` | Returns configured row count (`0` for automatic). | – | configured row count (`0` for automatic) | – |
-| `float getHorizontalSpacing()` | Returns horizontal cell spacing in pixels. | – | horizontal cell spacing in pixels | – |
-| `float getVerticalSpacing()` | Returns vertical cell spacing in pixels. | – | vertical cell spacing in pixels | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `GridBox`
-
-```text
-class GridBox extends UiNode
-```
-
-Matrix grid layout container arranging visible children automatically across `cols` columns.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GridBox()` | Creates a 3-column `GridBox` with default `8px` spacing. | – | – |
-| `GridBox(int cols)` | Creates a `GridBox` with the specified column count. | `cols`: number of columns (`>= 1`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GridBox setCols(int cols)` | Sets column count (clamped to `>= 1`). | `cols`: column count | `this` | – |
-| `int getCols()` | Returns configured column count. | – | column count | – |
-| `GridBox setSpacing(float spacing)` | Sets uniform horizontal and vertical cell spacing. | `spacing`: spacing in logical pixels (`>= 0`) | `this` | – |
-| `GridBox setSpacing(float xspacing, float yspacing)` | Sets horizontal and vertical cell spacing. | `xspacing`: horizontal gap in logical pixels (`>= 0`)<br>`yspacing`: vertical gap in logical pixels (`>= 0`) | `this` | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `GridLayoutSolver`
-
-```text
-final class GridLayoutSolver
-```
-
-Zweidimensionale CSS-Grid-Layout-Engine (`#1823`) nach CSS Grid Layout Level 1 (vereinfachter Track-Sizing-Algorithmus, Kapitel 11/12). Unterstützt explizite Tracks (`px`, `%`, `fr`, `auto`, `minmax()`, `repeat(n, …)`, `repeat(auto-fill, …)`), implizite Tracks (`grid-auto-rows`/ `grid-auto-columns`), `grid-template-areas`, Linien-Platzierung mit `span` (`grid-column`/`grid-row`) und dünn besetzte zeilenweise Auto-Platzierung. Spalten werden vor den Zeilen dimensioniert, damit Elemente mit breitenabhängiger Höhe (`Item#heightForWidth`) im zweiten Schritt korrekt gemessen werden. Elemente werden in ihren Grid-Bereich gestreckt (`stretch`). Vereinfachungen gegenüber der Spezifikation: `min-content`/`max-content` werden wie `auto` behandelt, keine benannten Linien, kein `dense`-Packing, keine Ausrichtung außer `stretch`/ `start`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GridLayoutSolver()` | Erzeugt einen zustandslosen Solver. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GridLayoutSolver.Result solve(GridLayoutSolver.Template template, float width, float height, List<GridLayoutSolver.Item> items)` | Berechnet das Layout. | `template`: Vorlage<br>`width`: Containerbreite (definit)<br>`height`: Containerhöhe oder `NaN` für `auto`<br>`items`: Elemente | Track-Größen und Element-Bereiche | – |
-| `static GridLayoutSolver.TrackList parseTrackList(String css)` | Parst eine CSS-Track-Liste, z. B. `"200px 1fr minmax(100px, 2fr) repeat(auto-fill, 80px)"`. | `css`: Track-Liste (leer = keine expliziten Tracks) | Track-Liste | `IllegalArgumentException`: bei Syntaxfehlern |
-| `static GridLayoutSolver.Track parseSingleTrack(String css)` | Parst eine einzelne Track-Größe (`100px`, `25%`, `2fr`, `auto`, `minmax(a, b)`). | `css`: Track | Track | `IllegalArgumentException`: bei Syntaxfehlern |
-| `static int[] parsePlacement(String css)` | Parst `grid-column`/`grid-row`. | `css`: z. B. `"2"`, `"1 / 3"`, `"1 / span 2"`, `"span 3"` | `[startLinie (1-basiert, 0 = auto), span]` | `IllegalArgumentException`: bei Syntaxfehlern |
-
-## `GridLayoutSolver.Area`
-
-```text
-static final record GridLayoutSolver.Area
-```
-
-Benannter Grid-Bereich (0-basierte, exklusive Enden).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rowStart` | `int` | Startzeile |
-| `colStart` | `int` | Startspalte |
-| `rowEnd` | `int` | Endzeile (exklusiv) |
-| `colEnd` | `int` | Endspalte (exklusiv) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Area(int rowStart, int colStart, int rowEnd, int colEnd)` | – | `rowStart`<br>`colStart`<br>`rowEnd`<br>`colEnd` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int rowStart()` | – | – | – | – |
-| `int colStart()` | – | – | – | – |
-| `int rowEnd()` | – | – | – | – |
-| `int colEnd()` | – | – | – | – |
-
-## `GridLayoutSolver.Item`
-
-```text
-static final class GridLayoutSolver.Item
-```
-
-Veränderbares Grid-Element.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Item()` | Erzeugt ein auto-platziertes Element ohne Inhaltsgröße. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GridLayoutSolver.Item area(String name)` | Platziert das Element in einem benannten Bereich (`grid-area`). | `name`: Bereichsname | dieses Element | – |
-| `GridLayoutSolver.Item column(String css)` | Setzt `grid-column` in CSS-Syntax (`"2"`, `"1 / 3"`, `"1 / span 2"`, `"span 2"`). | `css`: Platzierung | dieses Element | – |
-| `GridLayoutSolver.Item row(String css)` | Setzt `grid-row` in CSS-Syntax. | `css`: Platzierung | dieses Element | – |
-| `GridLayoutSolver.Item content(float w, float h)` | Setzt die Inhaltsgröße (Beitrag zu `auto`-Tracks). | `w`: Breite<br>`h`: Höhe | dieses Element | – |
-| `GridLayoutSolver.Item heightForWidth(DoubleUnaryOperator function)` | Setzt eine breitenabhängige Inhaltshöhe (z. B. umbrechender Text). | `function`: Breite des Grid-Bereichs → Höhe | dieses Element | – |
-
-## `GridLayoutSolver.Kind`
-
-```text
-static final enum GridLayoutSolver.Kind
-```
-
-Art einer Track-Grenze.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FIXED` | Feste Länge in Pixeln. |
-| `PERCENT` | Prozent der Containergröße (nur bei definiter Größe, sonst `auto`). |
-| `AUTO` | Inhaltsbasiert. |
-| `FLEX` | Flexibler Anteil (`fr`, nur als Maximum). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GridLayoutSolver.Kind[] values()` | – | – | – | – |
-| `static GridLayoutSolver.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `GridLayoutSolver.Result`
-
-```text
-static final record GridLayoutSolver.Result
-```
-
-Ergebnis eines Layout-Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `float` | Containerbreite |
-| `height` | `float` | Containerhöhe |
-| `columnSizes` | `float[]` | Spaltenbreiten |
-| `rowSizes` | `float[]` | Zeilenhöhen |
-| `items` | `List<Rect2f>` | Bereich je Element (Eingabereihenfolge), relativ zum Container |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(float width, float height, float[] columnSizes, float[] rowSizes, List<Rect2f> items)` | Kopiert die Daten defensiv. | `width`<br>`height`<br>`columnSizes`<br>`rowSizes`<br>`items` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean equals(Object o)` | – | `o` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `String toString()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `float[] columnSizes()` | – | – | – | – |
-| `float[] rowSizes()` | – | – | – | – |
-| `List<Rect2f> items()` | – | – | – | – |
-
-## `GridLayoutSolver.Template`
-
-```text
-static final class GridLayoutSolver.Template
-```
-
-Veränderbarer Grid-Container-Stil.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Template()` | Erzeugt eine leere Vorlage. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GridLayoutSolver.Template columns(String css)` | Setzt `grid-template-columns`. | `css`: Track-Liste in CSS-Syntax | diese Vorlage | – |
-| `GridLayoutSolver.Template rows(String css)` | Setzt `grid-template-rows`. | `css`: Track-Liste in CSS-Syntax | diese Vorlage | – |
-| `GridLayoutSolver.Template areas(String... rowStrings)` | Setzt `grid-template-areas`. | `rowStrings`: je Zeile ein String mit durch Leerzeichen getrennten Namen (`.` = leer) | diese Vorlage | `IllegalArgumentException`: bei ungleichen Zeilenlängen oder nicht rechteckigen Bereichen |
-| `GridLayoutSolver.Template autoTracks(String autoCols, String autoRowsCss)` | Setzt `grid-auto-columns`/`grid-auto-rows`. | `autoCols`: CSS-Track für implizite Spalten<br>`autoRowsCss`: CSS-Track für implizite Zeilen | diese Vorlage | – |
-| `GridLayoutSolver.Template gap(float row, float column)` | Setzt `row-gap` und `column-gap`. | `row`: Zeilenabstand<br>`column`: Spaltenabstand | diese Vorlage | – |
-| `Map<String, GridLayoutSolver.Area> namedAreas()` | Liefert die benannten Bereiche. | – | Name → Bereich | – |

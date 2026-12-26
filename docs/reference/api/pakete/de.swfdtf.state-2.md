@@ -1858,6 +1858,10 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setMotionAutoScroll(boolean motionAutoScroll)` | Schaltet: Auto-Scrollen (#1911). | `motionAutoScroll`: aktiv | – | – |
 | `boolean isMotionSpringOvershoot()` | Feder-Überschwingen (#1911). | – | `true`, wenn aktiv | – |
 | `void setMotionSpringOvershoot(boolean motionSpringOvershoot)` | Schaltet: Feder-Überschwingen (#1911). | `motionSpringOvershoot`: aktiv | – | – |
+| `String getCaptionPreset()` | Untertitel-Vorgabe (`#1987`). | – | Name aus `CaptionStylePresetsBar.Preset`; leer ohne Wahl | – |
+| `void setCaptionPreset(String value)` | Setzt die Untertitel-Vorgabe. | `value`: Name oder leer | – | – |
+| `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
+| `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
 | `boolean isStreamerMode()` | Maskiert Pfade und Namen für Aufnahmen (`#1966`). | – | ob der Streamer-Modus läuft | – |
 | `void setStreamerMode(boolean value)` | Schaltet den Streamer-Modus. | `value`: an oder aus | – | – |
 | `boolean isUiRumble()` | Barrierefreiheit: Rumble-Impulse der Oberfläche (`#1975`). | – | ob sie erlaubt sind | – |

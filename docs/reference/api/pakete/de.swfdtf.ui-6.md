@@ -1,8 +1,409 @@
-# `de.swfdtf.ui`: UiAudioThemeSheet bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: TimelineCues.Cue bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TimelineCues.Cue`
+
+```text
+static final record TimelineCues.Cue implements EngineEvent
+```
+
+Marker und zugleich das beim Durchlaufen ausgelöste Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Markername |
+| `time` | `double` | Sekunden (`>= 0`) |
+| `action` | `TimelineCues.Action` | Art |
+| `argument` | `String` | Asset-Pfad, Screen-Name oder Signalnutzlast |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cue(String name, double time, TimelineCues.Action action, String argument)` | Prüft Name und Zeit. | `name`<br>`time`<br>`action`<br>`argument` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `double time()` | – | – | – | – |
+| `TimelineCues.Action action()` | – | – | – | – |
+| `String argument()` | – | – | – | – |
+
+## `TimelineScrubberWidget`
+
+```text
+final class TimelineScrubberWidget extends UiNode
+```
+
+Keyframe-Timeline mit Scrubber (`#1916`) über `SceneTimeline`: Spuren, Keyframe-Rauten, Loop-Marker, Abspielkopf mit Einrasten. Die Vorschau wird noch innerhalb des Maus-Ereignisses, also vor dem nächsten Frame, aktualisiert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TimelineScrubberWidget(SceneTimeline timeline, double duration)` | Erzeugt das Widget. | `timeline`: Timeline<br>`duration`: Dauer in Sekunden (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setPreview(BiConsumer<Double, Map<String, Transform2D>> listener)` | Meldet jede Positionsänderung mit den ausgewerteten Transformationen je Ziel. | `listener`: Vorschau | – | – |
+| `void setLoop(double start, double end)` | Setzt die Loop-Marker. | `start`: Anfang<br>`end`: Ende | – | – |
+| `void setSnapEnabled(boolean enabled)` | Schaltet das Einrasten. | `enabled`: an oder aus | – | – |
+| `void setPlaying(boolean value)` | Startet oder stoppt die Wiedergabe. | `value`: abspielen | – | – |
+| `double playhead()` | Abspielposition. | – | Sekunden | – |
+| `void seek(double time)` | Setzt die Position und aktualisiert die Vorschau. | `time`: Sekunden | – | – |
+| `float toX(double time)` | Bildschirm-X eines Zeitpunkts. | `time`: Sekunden | X | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void dispose()` | Gibt GL-Ressourcen frei. | – | – | – |
+
+## `TimelineWaveform`
+
+```text
+final class TimelineWaveform
+```
+
+Min/Max-Hüllkurve je Kanal einer Musikspur für den Dope-Sheet-Hintergrund (`#1267`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BUCKETS_PER_SECOND` | `int` | `100` | Hüllkurven-Abschnitte je Sekunde. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TimelineWaveform of(AudioDecoder.DecodedAudio audio)` | Berechnet die Hüllkurve; Mono-Spuren liefern einen, alle anderen zwei Kanäle (links, rechts). | `audio`: dekodierte Spur | Wellenform | – |
+| `int channels()` | Kanalzahl. | – | `1` oder `2` | – |
+| `int buckets()` | Anzahl der Abschnitte. | – | Abschnitte | – |
+| `float min(int channel, int bucket)` | Minimum eines Abschnitts. | `channel`: Kanal<br>`bucket`: Abschnitt | Wert `<= 0` | – |
+| `float max(int channel, int bucket)` | Maximum eines Abschnitts. | `channel`: Kanal<br>`bucket`: Abschnitt | Wert `>= 0` | – |
+
+## `ToggleSwitch`
+
+```text
+class ToggleSwitch extends UiNode
+```
+
+Pill-style boolean toggle switch widget supporting mouse clicks and keyboard `Space`/`Enter`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ToggleSwitch()` | Creates an untoggled `ToggleSwitch` with an empty label. | – | – |
+| `ToggleSwitch(String label)` | Creates an untoggled `ToggleSwitch` with the specified label. | `label`: display text | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getLabel()` | Returns the display label. | – | display label | – |
+| `ToggleSwitch setLabel(String label)` | Sets the display label. | `label`: label text (null treated as empty string) | `this` | – |
+| `boolean isToggled()` | Returns whether the switch is currently on. | – | `true` if on | – |
+| `ToggleSwitch setToggled(boolean toggled)` | Sets switch state without invoking `onChanged`. | `toggled`: target state | `this` | – |
+| `ToggleSwitch setToggled(boolean toggled, boolean notify)` | Sets switch state and optionally notifies `onChanged`. | `toggled`: target state<br>`notify`: whether to fire change listener | `this` | – |
+| `boolean toggle()` | Flips switch state if enabled and notifies `onChanged`. | – | updated toggle state | – |
+| `ToggleSwitch setOnChanged(Consumer<Boolean> onChanged)` | Registers a callback invoked when toggle state changes via interaction. | `onChanged`: change listener (nullable) | `this` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `TooltipLockManager`
+
+```text
+final class TooltipLockManager
+```
+
+Regelt, wann ein Tooltip erscheint (`#1961`): Beim ersten Ziel nach der eingestellten Verzögerung; ist schon einer offen (oder gerade geschlossen), öffnet der eines Nachbarn derselben Gruppe sofort. Gruppe ist der gemeinsame Elternknoten, z. B. eine Werkzeugleiste.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_DELAY_SECONDS` | `double` | `1.5` | Größte einstellbare Verzögerung. |
+| `GRACE_SECONDS` | `double` | `0.3` | So lange bleibt die Sofortöffnung nach dem Verlassen erhalten, etwa im Spalt zwischen zwei Icons. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TooltipLockManager()` | Erzeugt den Verwalter mit der bisherigen Standard-Verzögerung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDelaySeconds(double seconds)` | Setzt die globale Einblendverzögerung. | `seconds`: Sekunden, auf 0 bis `{@value #MAX_DELAY_SECONDS}` geklemmt | – | – |
+| `double getDelaySeconds()` | Globale Einblendverzögerung. | – | Sekunden | – |
+| `void reset()` | Vergisst Ziel und Gruppe. | – | – | – |
+| `UiNode update(UiNode hit, double dt)` | Schreibt die Zeit fort. | `hit`: Knoten mit Tooltip unter Zeiger oder Tastaturfokus, sonst `null`<br>`dt`: Sekunden | Knoten, dessen Tooltip jetzt sichtbar ist, oder `null` | – |
+
+## `TransformGizmo`
+
+```text
+final class TransformGizmo extends UiNode
+```
+
+Transformations-Gizmo auf dem Live-Canvas (`#1294`): Verschieben, Drehen, Skalieren und Pivot per Maus; beim Loslassen werden die exakten Werte in den ATL-Block des aktiven AST-Knotens geschrieben.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ROTATE_ARM` | `float` | `80.0` | Abstand des Drehgriffs über dem Pivot. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TransformGizmo()` | Erzeugt ein Gizmo. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void attach(Transform2D current, float nodeWidth, float nodeHeight, SplitEditorDocument source, int line)` | Wählt das Ziel. | `current`: aktuelle Pose (`xpos`/`ypos` = Pivot-Position)<br>`nodeWidth`: Breite des Sprites<br>`nodeHeight`: Höhe des Sprites<br>`source`: Skript<br>`line`: 1-basierte Zeile des aktiven AST-Knotens (`transform` oder `show`) | – | – |
+| `Transform2D pose()` | Liefert die aktuelle Pose. | – | Kopie | – |
+| `Rect2f handleAt(TransformGizmo.Handle handle)` | Liefert die Lage eines Griffs relativ zum Gizmo-Ursprung. | `handle`: Griff | Punkt als Rechteck der Größe null | – |
+
+## `TransformGizmo.Handle`
+
+```text
+static final enum TransformGizmo.Handle
+```
+
+Griffarten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MOVE` | Verschieben (Fläche). |
+| `ROTATE` | Drehen (Griff über dem Pivot). |
+| `SCALE` | Skalieren (Eckgriff). |
+| `PIVOT` | Pivot-Punkt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TransformGizmo.Handle[] values()` | – | – | – | – |
+| `static TransformGizmo.Handle valueOf(String name)` | – | `name` | – | – |
+
+## `TtmlSubtitleParser`
+
+```text
+final class TtmlSubtitleParser
+```
+
+Parser für TTML-/DFXP-Untertitel (`#2046`) in das `SubtitleTrack`-Modell. Ausgewertet werden `tt`-Wurzelausdehnung, `styling/style` (mit `style`-Verweisen und Vererbung `p -> span`), `layout/region` (`tts:origin`, `tts:extent`, `tts:displayAlign`, `tts:textAlign`), `body/div/p` mit `begin`/`end`/`dur` sowie `span` und `br`. Gestaltung: `tts:color`, `tts:fontSize` (`px`, `%`, `c`), `tts:fontWeight`, `tts:fontStyle`, `tts:textDecoration`, `tts:textOutline`, `tts:textShadow`. Jeder Absatz wird zu einem Ereignis mit fester Position am Regionsanker und Umbruchbreite = Regionsbreite. DOCTYPE-Deklarationen werden abgewiesen (XXE-Schutz).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SubtitleTrack parse(String xml)` | Liest ein TTML-Dokument. | `xml`: TTML-Text | Spur mit einem Ereignis je `p`-Element mit gültiger Zeitangabe | `IllegalArgumentException`: bei ungültigem oder DOCTYPE-haltigem XML |
+
+## `TutorialSpotlightOverlay`
+
+```text
+final class TutorialSpotlightOverlay extends UiNode
+```
+
+Tutorial-Maske (`#1955`): dunkelt alles außer einem pulsierend umrandeten Ausschnitt um das Ziel-Widget ab, zeigt daneben eine Erklärung und lässt Klicks nur ins Ziel durch. Die Lage wird bei jedem Zeichnen und Klicken vom Ziel gelesen und folgt ihm deshalb im selben Frame.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TutorialSpotlightOverlay(UiNode target, String text)` | Erzeugt die Maske. | `target`: Ziel-Widget<br>`text`: Erklärung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Screen asScreen()` | Verpackt die Maske in ein Overlay über allen Screens. | – | Screen | – |
+| `Rect2f cutout()` | Ausschnitt um das Ziel. | – | Rechteck | – |
+| `Rect2f callout()` | Lage der Erklärung: unter dem Ausschnitt, sonst darüber. | – | Rechteck | – |
+
+## `UiAccessibilityAuditRunner`
+
+```text
+final class UiAccessibilityAuditRunner
+```
+
+Automatisierter WCAG- und Touch-Target-Auditor für Screens (`#1851`). Nach einem kopflosen Layoutlauf prüft `audit(Screen, Options)` jeden sichtbaren Knoten auf drei Regeln: `RULE_TOUCH_TARGET` (interaktive Widgets mindestens `44 x 44 dp`), `RULE_CONTRAST` (WCAG-2.1-AA-Kontrast von Text gegen den zusammengesetzten Hintergrund: `4,5:1`, großer Text ab `24 px` `3:1`; deaktivierte Widgets sind ausgenommen) und `RULE_NAME` (Screenreader-Name laut `PlatformAccessibilityBridge`; kein Name = kritisch, nur die Widget-ID als Name = Warnung). Jeder Befund trägt den Widget-Pfad `screen/Klasse[Index]#id/...`. Textfarben aus Text-Tags (`{color=…}`) werden nicht ausgewertet. CLI: `UiAccessibilityAuditRunner --project <Ordner> [--out <audit.json>] [--screens a,b] [--no-builtin] [--dp-scale 1.0] [--width 1920] [--height 1080]`. Geprüft werden die `screen`-Definitionen des Projekts und die eingebauten Screens. Exit-Code `0` ohne kritische Verstöße, `1` bei mindestens einem kritischen Verstoß, `2` bei Aufruf- oder Ladefehlern. Das JSON wird in jedem Fall geschrieben.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RULE_TOUCH_TARGET` | `String` | `"MIN_TOUCH_TARGET"` | Regel-ID: Mindestgröße interaktiver Widgets. |
+| `RULE_CONTRAST` | `String` | `"TEXT_CONTRAST"` | Regel-ID: Textkontrast. |
+| `RULE_NAME` | `String` | `"SCREEN_READER_NAME"` | Regel-ID: Screenreader-Beschreibung. |
+| `MIN_TOUCH_DP` | `float` | `44.0` | Mindestgröße einer Berührungsfläche in dp. |
+| `LARGE_TEXT_PX` | `float` | `24.0` | Ab dieser Schriftgröße (px) gilt der Schwellwert für großen Text. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiAccessibilityAuditRunner.Report audit(Screen screen, UiAccessibilityAuditRunner.Options options)` | Prüft einen Screen nach einem kopflosen Layoutlauf bei `options.width() x options.height()`. | `screen`: Screen (wird gelayoutet)<br>`options`: Einstellungen | Bericht mit genau diesem Screen | – |
+| `static UiAccessibilityAuditRunner.Report audit(List<Screen> screens, Map<String, String> skipped, UiAccessibilityAuditRunner.Options options)` | Prüft mehrere Screens. | `screens`: Screens (werden gelayoutet)<br>`skipped`: bereits bekannte, nicht aufgebaute Screens mit Grund<br>`options`: Einstellungen | Bericht | – |
+| `static void main(String[] args)` | CLI-Einstiegspunkt; beendet die JVM mit dem Exit-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente, siehe Klassenbeschreibung | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt einen CLI-Lauf aus, ohne die JVM zu beenden. | `args`: Argumente, siehe Klassenbeschreibung<br>`out`: Ausgabe für Zusammenfassung und (ohne `--out`) das JSON<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne kritische Verstöße, `1` bei kritischen Verstößen, `2` bei Fehlern | – |
+
+## `UiAccessibilityAuditRunner.Finding`
+
+```text
+static final record UiAccessibilityAuditRunner.Finding
+```
+
+Ein Verstoß.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rule` | `String` | Regel-ID |
+| `severity` | `UiAccessibilityAuditRunner.Severity` | Schwere |
+| `screen` | `String` | Screen-Name |
+| `path` | `String` | Widget-Pfad `screen/Klasse[Index]#id/...` |
+| `message` | `String` | Beschreibung |
+| `measured` | `double` | gemessener Wert (dp bzw. Kontrastverhältnis, `0` bei Namensregel) |
+| `required` | `double` | geforderter Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String rule, UiAccessibilityAuditRunner.Severity severity, String screen, String path, String message, double measured, double required)` | – | `rule`<br>`severity`<br>`screen`<br>`path`<br>`message`<br>`measured`<br>`required` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String rule()` | – | – | – | – |
+| `UiAccessibilityAuditRunner.Severity severity()` | – | – | – | – |
+| `String screen()` | – | – | – | – |
+| `String path()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `double measured()` | – | – | – | – |
+| `double required()` | – | – | – | – |
+
+## `UiAccessibilityAuditRunner.Options`
+
+```text
+static final record UiAccessibilityAuditRunner.Options
+```
+
+Prüfeinstellungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `float` | logische Breite des Layoutlaufs |
+| `height` | `float` | logische Höhe des Layoutlaufs |
+| `dpScale` | `float` | Layoutpixel je dp (`> 0`) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `UiAccessibilityAuditRunner.Options` | – | Standard: `1920 x 1080`, ein Pixel je dp. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(float width, float height, float dpScale)` | Validiert die Werte. | `width`: Breite<br>`height`: Höhe<br>`dpScale`: Pixel je dp | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float dpScale()` | – | – | – | – |
+
+## `UiAccessibilityAuditRunner.Report`
+
+```text
+static final record UiAccessibilityAuditRunner.Report
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `options` | `UiAccessibilityAuditRunner.Options` | verwendete Einstellungen |
+| `screens` | `List<String>` | geprüfte Screens |
+| `skipped` | `Map<String, String>` | nicht aufgebaute Screens mit Grund |
+| `widgets` | `int` | Anzahl geprüfter sichtbarer Knoten |
+| `findings` | `List<UiAccessibilityAuditRunner.Finding>` | Befunde in Baumreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(UiAccessibilityAuditRunner.Options options, List<String> screens, Map<String, String> skipped, int widgets, List<UiAccessibilityAuditRunner.Finding> findings)` | – | `options`<br>`screens`<br>`skipped`<br>`widgets`<br>`findings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long criticalCount()` | Zählt kritische Befunde. | – | Anzahl | – |
+| `String toJson()` | Serialisiert den Bericht. | – | formatiertes JSON | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UiAccessibilityAuditRunner.Options options()` | – | – | – | – |
+| `List<String> screens()` | – | – | – | – |
+| `Map<String, String> skipped()` | – | – | – | – |
+| `int widgets()` | – | – | – | – |
+| `List<UiAccessibilityAuditRunner.Finding> findings()` | – | – | – | – |
+
+## `UiAccessibilityAuditRunner.Severity`
+
+```text
+static final enum UiAccessibilityAuditRunner.Severity
+```
+
+Schwere eines Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRITICAL` | Verstoß, der den CLI-Lauf scheitern lässt. |
+| `WARNING` | Hinweis ohne Einfluss auf den Exit-Code. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiAccessibilityAuditRunner.Severity[] values()` | – | – | – | – |
+| `static UiAccessibilityAuditRunner.Severity valueOf(String name)` | – | `name` | – | – |
 
 ## `UiAudioThemeSheet`
 
@@ -1231,6 +1632,35 @@ Bindet `SignalNode`s aus `de.swfdtf.state` an `UiNode`-Eigenschaften (`#1824`). 
 | `static SignalBinding bindBarValue(Bar bar, SignalNode signal)` | Bindet `Bar#setValue(float)`. | `bar`: Balken<br>`signal`: Signal | Binding | – |
 | `static SignalBinding bindText(TextWidget text, SignalNode signal)` | Bindet `TextWidget#setText(String)` an den Objektwert (Rückfall: numerischer Wert). | `text`: Text-Widget<br>`signal`: Signal | Binding | – |
 
+## `UiSnippetHistoryDrawer`
+
+```text
+final class UiSnippetHistoryDrawer extends VBox
+```
+
+Schublade mit fertigen Flexbox-/Grid-Mustern und den zuletzt kopierten Widget-Blöcken (`#1982`). Ein Klick fügt den Block als eigene Zeilen an der Cursorposition ein, eingerückt wie die Umgebung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY_LIMIT` | `int` | `25` | Höchstzahl gemerkter Blöcke. |
+| `PATTERNS` | `List<List<String>>` | – | Fertige Muster: Titel und Block. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSnippetHistoryDrawer(Supplier<TextInput> editor)` | Erzeugt die Schublade. | `editor`: Ziel-Editor oder `null`, wenn keiner offen ist | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void observeClipboard(String copied)` | Übernimmt einen Inhalt der Zwischenablage, wenn er neu ist und wie ein Widget-Block aussieht. | `copied`: Zwischenablage | – | – |
+| `List<String> history()` | Gemerkte Blöcke, neueste zuerst. | – | Kopie | – |
+| `boolean insert(String block)` | Fügt einen Block an der Cursorposition ein. | `block`: Block ohne Einrückung | ob ein Editor offen war | – |
+
 ## `UiStateStyles`
 
 ```text
@@ -1715,6 +2145,28 @@ Ein Baumknoten.
 | `VirtualTreeView.TreeNode add(VirtualTreeView.TreeNode child)` | Hängt ein Kind an; danach `VirtualTreeView#refresh()` rufen, falls der Baum schon angezeigt wird. | `child`: Kind | `this` | – |
 | `String label()` | Beschriftung. | – | Text | – |
 | `boolean isExpanded()` | Liefert, ob der Knoten aufgeklappt ist. | – | `true`, wenn aufgeklappt | – |
+
+## `VoiceCommandUiRouter`
+
+```text
+final class VoiceCommandUiRouter
+```
+
+Ordnet Schlüsselwörter einer lokalen Spracherkennung (`#1976`) ausdrücklich freigegebenen Aktionen zu. Unbekannte Wörter tun nichts; während ein Textfeld den Fokus hat, wird nichts ausgelöst. Eine Erkennung selbst bringt die Engine nicht mit: sie liefert die Wörter an `route(String)`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceCommandUiRouter(ScreenManager screens)` | Erzeugt den Router. | `screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VoiceCommandUiRouter bind(String keyword, String screenName, String widgetId)` | Gibt ein Schlüsselwort für genau einen Knopf frei. Er wird nur gedrückt, wenn sein Screen Eingaben annimmt und der Knopf sichtbar und freigeschaltet ist. | `keyword`: Schlüsselwort<br>`screenName`: Screen des Knopfs<br>`widgetId`: ID des Knopfs | dieser Router | – |
+| `VoiceCommandUiRouter bind(String keyword, BooleanSupplier action)` | Gibt ein Schlüsselwort für eine Aktion frei. | `keyword`: Schlüsselwort<br>`action`: Aktion; `false`, wenn sie gerade nicht zulässig ist | dieser Router | – |
+| `boolean route(String token)` | Verarbeitet ein erkanntes Wort. | `token`: erkanntes Wort | ob eine Aktion ausgelöst wurde | – |
 
 ## `VpGrid`
 

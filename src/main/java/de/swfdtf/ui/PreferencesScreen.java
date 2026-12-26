@@ -61,6 +61,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton dwellClickButton;
     private final TextButton deviceProfileButton;
     private final GlobalUiScaleSlider layoutScaleSlider;
+    private final TextButton ripplesToggle;
 
     /**
      * Creates a {@code PreferencesScreen} bound to {@code session} and {@code screenManager}.
@@ -152,6 +153,16 @@ public class PreferencesScreen extends Screen {
         this.streamerToggle = addToggleRow(leftCol, "Streamer Mode [F6]", prefs.isStreamerMode(), () -> {
             prefs.setStreamerMode(!prefs.isStreamerMode());
             refreshLabels();
+        });
+
+        this.ripplesToggle = addToggleRow(leftCol, "Click Ripples", prefs.isClickRipples(), () -> {
+            prefs.setClickRipples(!prefs.isClickRipples());
+            refreshLabels();
+        });
+        addSelectorRow(leftCol, "Captions", "Style …", () -> {
+            if (screenManager != null) {
+                screenManager.showScreen(MenusModsAudio.CAPTION_SCREEN);
+            }
         });
 
         VBox rightCol = new VBox();
@@ -357,6 +368,9 @@ public class PreferencesScreen extends Screen {
         wireframeToggle.setText(prefs.isWireframeSkin() ? "ON" : "OFF");
         uiRumbleToggle.setText(prefs.isUiRumble() ? "ON" : "OFF");
         uiRumbleToggle.setSelected(prefs.isUiRumble());
+        boolean rippling = session.getPreferencesState().isClickRipples();
+        ripplesToggle.setText(rippling ? "ON" : "OFF");
+        ripplesToggle.setSelected(rippling);
         streamerToggle.setText(prefs.isStreamerMode() ? "ON" : "OFF");
         streamerToggle.setSelected(prefs.isStreamerMode());
         wireframeToggle.setSelected(prefs.isWireframeSkin());

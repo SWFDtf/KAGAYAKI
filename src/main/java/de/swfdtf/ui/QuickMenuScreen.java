@@ -75,6 +75,8 @@ public class QuickMenuScreen extends Screen {
         this.quickLoadButton = createHudButton("Q.Load", this::quickLoad);
         this.prefsButton = createHudButton("Prefs", () -> openScreen(PreferencesScreen.SCREEN_NAME));
 
+        this.saveButton.setId("quickmenu-save");
+        this.prefsButton.setId("quickmenu-prefs");
         this.barBox.addChild(backButton);
         this.barBox.addChild(historyButton);
         this.barBox.addChild(skipButton);

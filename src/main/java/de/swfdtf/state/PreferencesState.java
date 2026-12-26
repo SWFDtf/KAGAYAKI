@@ -94,6 +94,8 @@ public final class PreferencesState {
     private boolean wireframeSkin = false;
     private String deviceProfile = "auto";
     private boolean streamerMode = false;
+    private String captionPreset = "";
+    private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
 
@@ -322,6 +324,8 @@ public final class PreferencesState {
         wireframeSkin = source.wireframeSkin;
         deviceProfile = source.deviceProfile;
         streamerMode = source.streamerMode;
+        captionPreset = source.captionPreset;
+        clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
     }
@@ -1555,6 +1559,42 @@ public final class PreferencesState {
      */
     public synchronized void setMotionSpringOvershoot(boolean motionSpringOvershoot) {
         this.motionSpringOvershoot = motionSpringOvershoot;
+    }
+
+    /**
+     * Untertitel-Vorgabe ({@code #1987}).
+     *
+     * @return Name aus {@code CaptionStylePresetsBar.Preset}; leer ohne Wahl
+     */
+    public synchronized String getCaptionPreset() {
+        return captionPreset == null ? "" : captionPreset;
+    }
+
+    /**
+     * Setzt die Untertitel-Vorgabe.
+     *
+     * @param value Name oder leer
+     */
+    public synchronized void setCaptionPreset(String value) {
+        this.captionPreset = value == null ? "" : value;
+    }
+
+    /**
+     * Ringe um Mausklicks ({@code #1979}).
+     *
+     * @return an oder aus
+     */
+    public synchronized boolean isClickRipples() {
+        return clickRipples;
+    }
+
+    /**
+     * Schaltet die Klick-Ringe.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setClickRipples(boolean value) {
+        this.clickRipples = value;
     }
 
     /**

@@ -1773,6 +1773,7 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 | `FontManager setGlobalTextScale(float globalTextScale)` | Sets the global accessibility text scale multiplier (clamped to `[0.5, 3.0]`). | `globalTextScale`: scale multiplier (`> 0`, finite) | `this` for fluent chaining | `IllegalArgumentException`: if `globalTextScale` is not finite or `<= 0` |
 | `static int atlasGeneration()` | Zähler, der steigt, sobald Atlanten verworfen werden. Wer ein Layout aufbewahrt, baut es dann neu. | – | aktueller Stand | – |
 | `float getGlobalTextScale()` | Returns the active global text scale multiplier. | – | active global text scale multiplier (default `1.0f`) | – |
+| `void setLocaleTextScale(float factor)` | Setzt den Schriftfaktor der Sprache (`#1980`). | `factor`: Faktor (`> 0`) | – | – |
 | `void setDeviceTextScale(float deviceTextScale)` | Setzt den gerätebedingten Schriftfaktor (`#5553`); er wirkt zusätzlich zur Spielereinstellung. | `deviceTextScale`: Faktor größer 0 | – | – |
 | `FontManager setMinimumFontSize(float sizePx)` | Legt die kleinste Schriftgröße in logischen Pixeln fest, etwa für Handhelds (`#1958`). | `sizePx`: Mindestgröße; unter 6 gilt 6 | `this` | – |
 | `float scaleFontSize(float requestedSizePx)` | Computes an accessibility-scaled pixel font size using `getGlobalTextScale()`. | `requestedSizePx`: requested pixel font size | scaled pixel size clamped to at least `6.0f` | – |

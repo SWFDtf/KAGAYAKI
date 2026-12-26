@@ -4,6 +4,25 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A11] Menüs, Mods, Audio
+
+- Abgehakt: #1976-#1979 und #1981-#1988 (`Ch05A11MenusModsAudioTest`, `Ch05A11StudioSnippetTest`,
+  `Ch05A11MenusGpuTest` mit Software-GL).
+- Im Spiel: Steuerungs-Spickzettel auf `F2`, Schnell-Mixer auf `F5`, Fehlerbericht auf `F12` (alle drei umbelegbar),
+  Mod-Menüpunkt, sobald das Projekt einen Ordner `mods/` hat, Akku-Anzeige unten links, neue Einstellungen
+  „Click Ripples“ und „Captions“, Wiederherstellungs-Dialog nach einem Absturz (nicht im Studio), Minispiel-Fläche und
+  Sprachbefehl-Router als Dienste.
+- Im Studio: Sehschwächen-Vorschau und Snippet-Schublade in der rechten Spalte; kopierte Widget-Blöcke werden aus der
+  Zwischenablage gemerkt.
+- Der UI-Audio-Kanal folgt jetzt der Einstellung `uiVolume` (bisher der SFX-Lautstärke).
+- #1980 bleibt offen: `LocaleOpticalScaleTable` skaliert beim Sprachwechsel, die Faktoren sind aber Schätzungen. Die
+  Engine liefert keine CJK- oder arabischen Schriften mit; die „identische subjektive Lesehöhe“ ist so nicht belegbar.
+- Grenzen: Eine Spracherkennung ist nicht enthalten, der Router nimmt nur Wörter entgegen. Die Mod-Reihenfolge wird
+  gespeichert, die Überlagerung der Spieldateien mit Mods ist im Spiel noch nicht angeschlossen. Temperatur zeigt die
+  Akku-Anzeige nicht. Die Akku-Abfrage lief nicht auf einem echten Akku-Gerät.
+
+---
+
 ## [Kapitel 5, A10] HUD und Overlays
 
 - Abgehakt: #1962-#1964 und #1966-#1975 (`Ch05A10HudOverlaysTest`, `Ch05A10HudGpuTest` mit Software-GL).
