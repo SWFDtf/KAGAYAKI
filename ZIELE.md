@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.908** offene Ziele (`[ ]`) (**1.296** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.909** offene Ziele (`[ ]`) (**1.295** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 644 | 108 | 752 |
 | `[P2]` | 1.162 | 1.251 | 2.413 |
-| `[P3]` | 237 | 1.087 | 1.324 |
+| `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 84 | 956 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.317** | **3.908** | **6.225** |
+| **Summe** | **2.316** | **3.909** | **6.225** |
 
 ## Legende
 
@@ -1434,7 +1434,7 @@
 - [x] **#1932** `[P3]` `de.swfdtf.ui` — **Schema-getriebener Formular-Generator (`RecordSchemaFormBuilder`):** Erzeugt vollständige, validierte Debug- und Options-Panels automatisch aus Java-`record`-Strukturen und `@UiRange`/`@UiLabel`-Annotationen. *Akzeptanz:* Änderungen im Formular schreiben typsicher in eine neue immutable `record`-Kopie zurück.
 - [x] **#1933** `[P3]` `de.swfdtf.ui` — **Synchronisiertes Gebärdensprach-PiP-Overlay (`SignLanguagePipWidget`):** Spielt zeitcodierte Gebärdensprach-Clips in einem verschieb-, skalier- und spiegelbaren Overlay synchron zu Dialogzeilen ab. *Akzeptanz:* Text-Skip oder Sprachwechsel springt nahtlos zum nächsten Video-Timestamp ohne Desynchronisation.
 - [x] **#1934** `[P3]` `de.swfdtf.graphics` — **Linear-Space UI-Farbmischung & Gamut-Mapping (`LinearSrgbUiCompositor`):** Berechnet Farbverläufe, Transparenzen und Anti-Aliasing im linearen Farbraum vor sRGB/HDR-Ausgabe zur Vermeidung dunkler Grausäume. *Akzeptanz:* Rot-auf-Grün-Verlauf im Shader-Test zeigt keinen abgedunkelten Mittelbereich.
-- [x] **#1935** `[P3]` `de.swfdtf.graphics` — **Dynamische Unicode-Fallback-Font-Kette (`UnicodeFallbackFontChain`):** Mischt Hauptschrift, CJK, Kyrillisch, Arabisch und COLRv1/Bitmap-Emojis automatisch auf Glyph-Ebene ohne fehlende Tofu-Kästchen (`□`). *Akzeptanz:* Teststring über `6` Schriftsysteme und Emojis weist `0` fehlende Glyphen auf.
+- [ ] **#1935** `[P3]` `de.swfdtf.graphics` — **Dynamische Unicode-Fallback-Font-Kette (`UnicodeFallbackFontChain`):** Mischt Hauptschrift, CJK, Kyrillisch, Arabisch und COLRv1/Bitmap-Emojis automatisch auf Glyph-Ebene ohne fehlende Tofu-Kästchen (`□`). *Akzeptanz:* Teststring über `6` Schriftsysteme und Emojis weist `0` fehlende Glyphen auf.
 - [ ] **#1936** `[P3]` `de.swfdtf.graphics` — **Nativer Lottie-/Bodymovin-Vektoranimations-Player (`LottieUiNode`):** Dekodiert JSON-Vektoranimationen für Trophäen, Lade-Spinner und UI-Siegel direkt in GPU-Vektor-Batches ohne Video-Dateien. *Akzeptanz:* Wiedergabe von `10` simultanen Lottie-Icons verbraucht `< 0.5 ms` CPU+GPU pro Frame.
 - [x] **#1937** `[P3]` `de.swfdtf.ui` — **Live-Style-Hot-Patch-IPC-Brücke (`UiStyleHotPatchBridge`):** Sendet im Studio geänderte Tokens, Margins oder Flex-Eigenschaften über lokalen Socket sofort in das laufende Vorschau-Spiel. *Akzeptanz:* Slider-Änderung im Studio-Inspector erscheint innerhalb `< 16 ms` im Spielfenster ohne Scene-Reload.
 - [x] **#1938** `[P3]` `de.swfdtf.ui` — **Räumliches UI-Fokus-Audio-Panning (`SpatialUiAudioCueEngine`):** Steuert subtiles Stereo-Panning und Tonhöhen-Abstufung für Hover-, Slider- und Scroll-Klicks passend zur Bildschirm-X/Y-Position. *Akzeptanz:* Links außen stehende Buttons klingen im OpenAL-Output mit `-0.65` Panning, rechts mit `+0.65`.
