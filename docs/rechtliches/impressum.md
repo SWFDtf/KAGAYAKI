@@ -2,19 +2,12 @@
 
 KAGAYAKI ist ein nicht-kommerzielles Open-Source-Projekt. Nachfolgend findest du die Angaben zur verantwortlichen Person sowie Hinweise zu Haftung und Urheberrecht.
 
-> [!IMPORTANT]
-> **Hinweis zu Platzhaltern:** Bitte ersetze vor der Veröffentlichung alle Angaben in eckigen Klammern (`[...]`) durch deine tatsächlichen Kontaktdaten.
 
 ## 1. Verantwortlich für den Inhalt
 
-**[Vor- und Nachname]**
-[Straße und Hausnummer]
-[Postleitzahl und Ort]
-[Land]
 
 **Kontakt:**
-- E-Mail: `[kontakt@beispiel.de]`
-- Projekt-Repository: `[URL zum Git-Repository]`
+- Projekt-Repository: `https://github.com/SWFDtf/KAGAYAKI/`
 
 ## 2. Haftung für Inhalte und Links
 
