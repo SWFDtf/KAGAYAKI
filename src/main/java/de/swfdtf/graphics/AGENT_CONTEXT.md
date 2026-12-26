@@ -819,6 +819,7 @@ public final class SceneController {
     public SpriteNode getBackgroundNode()
     public String getLastTransitionExpr()
     public SceneGraph getSceneGraph()
+    public void setCanvasSize(float width, float height)
     public void setTransitionListener(BiConsumer<String, String> listener)
     public void setProjectRoot(Path projectRoot)
 }

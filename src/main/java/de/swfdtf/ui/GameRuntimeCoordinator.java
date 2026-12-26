@@ -208,6 +208,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         SceneController sceneController = new SceneController(
                 sceneGraph, textureManager, api.getLogger(), projectRoot, glEnabled
         );
+        sceneController.setCanvasSize(api.getConfig().logicalWidth(), api.getConfig().logicalHeight());
         sceneController.setTransitionListener((context, expr) -> handleSceneTransition(expr));
 
         api.registerService(de.swfdtf.graphics.stage3d.Stage3DMeshes.class,

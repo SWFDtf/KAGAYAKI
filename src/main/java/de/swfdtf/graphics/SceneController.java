@@ -114,6 +114,8 @@ public final class SceneController {
     private StateStore stateStore;
     private PersistentAccess persistentAccess;
     private SpriteNode backgroundNode;
+    private float canvasWidth = RenderPipeline2D.DEFAULT_LOGICAL_WIDTH;
+    private float canvasHeight = RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT;
     private String backgroundTag;
     private String lastTransitionExpr;
     private BiConsumer<String, String> transitionListener;
@@ -150,6 +152,17 @@ public final class SceneController {
         this.glTextureUploadEnabled = glTextureUploadEnabled;
         this.motionController.setAnimStateListener(this::applyAnimStateAttribute);
         registerBuiltinPositions();
+    }
+
+    /**
+     * Setzt die Entwurfsgröße der Bühne, die Hintergründe ausfüllen ({@code --width}, {@code --height}).
+     *
+     * @param width  Breite in logischen Pixeln (positiv)
+     * @param height Höhe in logischen Pixeln (positiv)
+     */
+    public void setCanvasSize(float width, float height) {
+        this.canvasWidth = width;
+        this.canvasHeight = height;
     }
 
     private void applyAnimStateAttribute(String tag, String attrName) {
@@ -203,7 +216,7 @@ public final class SceneController {
             bg.setTexture(tex);
         }
         // Nach setTexture, das die Bildgröße übernimmt: Hintergründe füllen wie im Web den ganzen Canvas.
-        bg.setSize(RenderPipeline2D.DEFAULT_LOGICAL_WIDTH, RenderPipeline2D.DEFAULT_LOGICAL_HEIGHT);
+        bg.setSize(canvasWidth, canvasHeight);
 
         sceneGraph.addNode(SceneGraph.LAYER_BACKGROUND, bg);
         this.backgroundNode = bg;
