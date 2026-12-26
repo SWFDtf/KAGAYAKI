@@ -671,8 +671,8 @@ Eine Transition beschreibt, wie das alte Bild ins neue übergeht. Sie steht hint
 **Wo man sie sieht:**
 
 - Am Desktop zeichnet die Engine jeden Übergang der Tabelle. Er wirkt auf die Bühne; Dialogfeld, Menüs und HUD bleiben davon unberührt.
-- Im Browser ist jeder Übergang eine weiche Überblendung. Ihre Dauer ist die erste Zahl in der Klammer, ohne Zahl `0.4` Sekunden.
-- Beim Überspringen wechselt das Bild hart.
+- Im Browser ist jeder Übergang außer `none` eine weiche Überblendung. Ihre Dauer ist die Zahl direkt hinter der öffnenden Klammer (auch als `time=` oder `duration=`), sonst `0.4` Sekunden.
+- Am Desktop wechselt das Bild beim Überspringen hart. Laden und Rollback beenden einen laufenden Übergang.
 
 **Regeln:**
 

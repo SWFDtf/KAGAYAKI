@@ -1337,6 +1337,11 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
                 if (provider.contains(localized)) {
                     return localized;
                 }
+                // Wie im Projektordner darf die Übersetzung das "assets/" weglassen.
+                if (name.startsWith("assets/") && provider.contains("tl/" + lang.trim().toLowerCase(Locale.ROOT)
+                        + name.substring("assets".length()))) {
+                    return "tl/" + lang.trim().toLowerCase(Locale.ROOT) + name.substring("assets".length());
+                }
             }
             if (provider.contains(name)) {
                 return name;

@@ -6,6 +6,7 @@ import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.state.LocalizationManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,6 +26,29 @@ class PackagedAssetsTest {
 
     @TempDir
     Path dir;
+
+    private static List<String> audioProblems(EngineLogger logger) {
+        return logger.getRecentEntries(20).stream().map(EngineLogger.LogEntry::message)
+                .filter(m -> m.startsWith("Missing audio") || m.startsWith("Failed to decode")).toList();
+    }
+
+    @Test
+    void uebersetzterTonUndOggKommenAusDemPaket() throws IOException {
+        Path project = dir.resolve("projekt");
+        Files.createDirectories(project.resolve("assets/audio/music"));
+        Files.copy(Path.of("src/e2eTest/resources/e2e/f04/shared_ogg/theme_440hz.ogg"),
+                project.resolve("assets/audio/music/lied.ogg"));
+        try (VpakResourceProvider provider = pack("tl/en/audio/gruss.wav")) {
+            EngineLogger logger = new EngineLogger();
+            try (AudioEngine audio = new AudioEngine(dir.resolve("export"), null,
+                    new LocalizationManager("en"), logger, true)) {
+                audio.setResourceProvider(provider);
+                audio.play(AudioEngine.CHANNEL_MUSIC, "lied", false, 0.0, 1.0);
+                audio.play(AudioEngine.CHANNEL_SOUND, "assets/audio/gruss.wav", false, 0.0, 1.0);
+            }
+            assertEquals(List.of(), audioProblems(logger));
+        }
+    }
 
     private VpakResourceProvider pack(String... files) throws IOException {
         Path project = dir.resolve("projekt");
@@ -87,8 +111,7 @@ class PackagedAssetsTest {
                     audio.play(AudioEngine.CHANNEL_SOUND, name, false, 0.0, 1.0);
                 }
             }
-            assertEquals(List.of(), logger.getRecentEntries(20).stream()
-                    .filter(e -> e.message().startsWith("Missing audio")).map(EngineLogger.LogEntry::message).toList());
+            assertEquals(List.of(), audioProblems(logger));
         }
     }
 }

@@ -114,6 +114,42 @@ class TransitionGpuTest {
         }
     }
 
+    @Test
+    void rollbackAndLoadEndTheRunningTransition(@TempDir Path temp) throws IOException {
+        String script = """
+                image alt = "assets/images/alt.png"
+                image neu = "assets/images/neu.png"
+
+                label start:
+                    scene alt
+                    "Eins."
+                    scene neu with dissolve(60.0)
+                    "Zwei."
+                """;
+        try (EngineApplication app = start(temp.resolve("spiel"), script)) {
+            GameRuntimeCoordinator host = (GameRuntimeCoordinator) app.getGameHost();
+            TransitionManager transitions = host.getTransitionManager();
+            ScriptSession session = host.getSession();
+            step(app, () -> session.getRuntime().getStatus() == ScriptRuntime.Status.WAITING_DIALOGUE, 600);
+            app.stepOnce(1.0 / 60.0);
+            session.saveToSlot("vorher", "Vorher", 0, 0, null);
+            for (String way : List.of("rollback", "load")) {
+                session.getRuntime().advance();
+                step(app, transitions::isActive, 60);
+                app.stepOnce(1.0 / 60.0);
+                if (way.equals("load")) {
+                    session.loadFromSlot("vorher");
+                } else {
+                    assertTrue(session.rollback());
+                }
+                app.stepOnce(1.0 / 60.0);
+                app.stepOnce(1.0 / 60.0);
+                assertFalse(transitions.isActive(), way);
+                assertEquals("255,0,0", color(pixels(app), 100, 100), way);
+            }
+        }
+    }
+
     private static EngineApplication start(Path project, String script) throws IOException {
         Files.createDirectories(project.resolve("assets/images"));
         Files.writeString(project.resolve("script.vjava"), script);

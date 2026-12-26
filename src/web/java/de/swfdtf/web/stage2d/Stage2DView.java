@@ -34,7 +34,8 @@ public final class Stage2DView {
     private static final float WIDTH = 1920.0f;
     private static final float HEIGHT = 1080.0f;
     private static final double MAX_STEP = 0.05;
-    private static final Pattern SECONDS = Pattern.compile("\\(\\s*([0-9]*\\.?[0-9]+)");
+    private static final Pattern SECONDS = 
+            Pattern.compile("\\(\\s*(?:(?:time|duration)\\s*=\\s*)?([0-9]*\\.?[0-9]+)");
 
     private final ScriptRuntime runtime;
     private final SceneController scene;
@@ -80,6 +81,9 @@ public final class Stage2DView {
         markCanvas();
         // "scene", "show:tag", "hide:tag" mit Ausdrücken wie fade(0.2) oder dissolve(0.5).
         scene.setTransitionListener((context, expression) -> {
+            if ("none".equalsIgnoreCase(expression)) {
+                return;
+            }
             Matcher match = SECONDS.matcher(expression);
             transitions.put(context, match.find() ? Double.parseDouble(match.group(1)) : 0.4);
         });
