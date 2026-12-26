@@ -54,6 +54,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton colorVisionToggle;
     private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
+    private final TextButton flashProtectionToggle;
 
     /**
      * Creates a {@code PreferencesScreen} bound to {@code session} and {@code screenManager}.
@@ -188,6 +189,10 @@ public class PreferencesScreen extends Screen {
                     intervals.get((intervals.indexOf(prefs.getSwitchScanSeconds()) + 1) % intervals.size()));
             refreshLabels();
         });
+        this.flashProtectionToggle = addToggleRow(rightCol, "Flash Protection", prefs.isFlashProtection(), () -> {
+            prefs.setFlashProtection(!prefs.isFlashProtection());
+            refreshLabels();
+        });
         this.uiScaleSlider = addSliderRow(rightCol, "UI Text Scale", prefs.getUiTextScale(), 0.75f, 1.75f, val -> {
             prefs.setUiTextScale(val);
             if (fontManager != null) {
@@ -308,6 +313,9 @@ public class PreferencesScreen extends Screen {
         double scan = prefs.getSwitchScanSeconds();
         switchScanToggle.setText(scan > 0.0 ? scan + " s" : "OFF");
         switchScanToggle.setSelected(scan > 0.0);
+
+        flashProtectionToggle.setText(prefs.isFlashProtection() ? "ON" : "OFF");
+        flashProtectionToggle.setSelected(prefs.isFlashProtection());
 
         skipUnreadToggle.setText(prefs.isSkipUnread() ? "ON" : "OFF");
         skipUnreadToggle.setSelected(prefs.isSkipUnread());

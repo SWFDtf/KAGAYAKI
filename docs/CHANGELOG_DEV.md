@@ -6,12 +6,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ## [Kapitel 5, A7] Daten-Bindung, Barrierefreiheit, Grafik
 
-- Abgehakt: #1857-#1860, #1881, #1883, #1885, #1887.
+- Abgehakt: #1857-#1860, #1881-#1883, #1885, #1887.
+- Blitzschutz (#1882) läuft im Spiel über Bühne und Oberfläche; Einstellung „Flash Protection“, von Haus aus an.
+  Die ersten rund 0,2 s eines Strobes (bis zur Erkennung) bleiben ungedämpft.
 - Neu: `KeyedListReconciler`, Formular-Validierung und `debounce`/`throttle` in `.vjava`, gefilterte Listensicht,
   Ein-Tasten-Bedienung (Einstellung „Switch Scanning“), Arabisch/RTL im Spieltext, SVG-Icons, Overdraw-Heatmap (F3 im
   Studio).
 - Offen: #1827 (keine Anbindung ans Betriebssystem), #1831 (Spiel zeichnet noch ein Quad je Aufruf), #1844 (IME-Fenster
-  hier nicht prüfbar), #1882 (die ersten Blitze bleiben ungedämpft).
+  hier nicht prüfbar).
 
 ---
 

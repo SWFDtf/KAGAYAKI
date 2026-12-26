@@ -493,6 +493,7 @@ public class LocalizationManager {
 ### Erweiterte Wave P2-5..P2-9 State- & Save-APIs
 - `PreferencesState`: Wave P2-5/6/7/8 Optionen sowie Wave P2-9 Typografie- & Lokalisierungs-Felder (`lineSpacing` `[1.0, 2.2]`, `letterSpacing` `[0.0, 8.0]`, `textCharFadeInEnabled`, `sharedReadLinesAcrossLanguages`).
 - `PreferencesState.switchScanSeconds` `[0, 10]`: Taktintervall der Ein-Tasten-Bedienung, `0` = aus (`#1881`).
+- `PreferencesState.flashProtection` (Voreinstellung `true`): Blitzschutz im Spiel (`#1882`).
 - `StateStore`: atomare `transaction(Consumer<StateStore>)`-Methode; `RelationshipAffinityTracker.setBounds(min, max)` und `addTierThresholdListener`.
 - `AchievementBackend` (`OfflineAchievementBackend`) sowie `SaveRepository` (`InMemorySaveRepository`, `FileSaveRepository` mit `cleanupOrphanedTempFiles` & `validateSlotId`).
 - `StateCoreEnhancements` & `SaveWorkflowServices`: Typsichere Nested Views, `BigDecimal`-Währungsarithmetik, `ObservableStateBus`, `DeltaRollbackBuffer`, HMAC-SHA256-Integrität, `.vsave`-Pakete, Cloud-Sync-Union-Merge, Profil-Trennung, Quick-Save-Ring `quick-1..quick-3`, Trash-Undo, Batch-Migration-QA sowie JSON-Schema in `docs/SAVE_SCHEMA.md`.

@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.930** offene Ziele (`[ ]`) (**1.274** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.929** offene Ziele (`[ ]`) (**1.275** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 644 | 108 | 752 |
-| `[P2]` | 1.161 | 1.252 | 2.413 |
+| `[P2]` | 1.162 | 1.251 | 2.413 |
 | `[P3]` | 216 | 1.108 | 1.324 |
 | `[P4]` | 84 | 956 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.295** | **3.930** | **6.225** |
+| **Summe** | **2.296** | **3.929** | **6.225** |
 
 ## Legende
 
@@ -1381,7 +1381,7 @@
 - [x] **#1879** `[P2]` `de.swfdtf.ui` — **Peripherer Richtungs-Audio-Radar-HUD (`DirectionalAudioRadarHud`):** Visualisiert relevante Geräuschquellen (Schritte, Alarm, Tür, Sprache) für gehörlose Spieler als farb- und iconcodierte Bögen am Rand. *Akzeptanz:* OpenAL-Quellenposition bestimmt Radar-Sektor exakt auf `±5°` Winkelgenauigkeit.
 - [x] **#1880** `[P2]` `de.swfdtf.ui` — **Umschaltbare Bildschirmlupen-Linse (`ScreenMagnifierOverlay`):** Vergrößert per Tastenkürzel einen frei beweglichen Bereich (`2x`–`4x`) inklusive UI und Spielfeld mittels Render-Target-Kopie. *Akzeptanz:* Vergrößerte Ansicht vermeidet Endlos-Rekursion der Lupen-UI selbst.
 - [x] **#1881** `[P2]` `de.swfdtf.ui` — **Single-Button Switch-Scanning-Navigation (`SwitchScanningNavigator`):** Durchläuft Gruppen und Steuerelemente automatisch per konfigurierbarem Taktintervall zur Bedienung über eine einzelne Taste. *Akzeptanz:* Kompletter Dialog- und Menüzyklus ist mit nur `1` Eingabe-Keycode vollständig bedienbar.
-- [ ] **#1882** `[P2]` `de.swfdtf.ui` — **Photosensitiver GPU-Luminanz-Limiter (`PhotosensitiveSafetyPass`):** Überwacht Frame-zu-Frame-Helligkeitssprünge auf UI und Bühne im Post-Process und glättet Blitze über `> 3 Hz` automatisch ab. *Akzeptanz:* Synthetischer 10-Hz-Strobe-Test wird auf `< 10 %` maximale Helligkeitsmodulation gedämpft.
+- [x] **#1882** `[P2]` `de.swfdtf.ui` — **Photosensitiver GPU-Luminanz-Limiter (`PhotosensitiveSafetyPass`):** Überwacht Frame-zu-Frame-Helligkeitssprünge auf UI und Bühne im Post-Process und glättet Blitze über `> 3 Hz` automatisch ab. *Akzeptanz:* Synthetischer 10-Hz-Strobe-Test wird auf `< 10 %` maximale Helligkeitsmodulation gedämpft.
 - [x] **#1883** `[P2]` `de.swfdtf.ui` — **Bidirektionales & RTL-Textlayout-System (`BiDiRtlTextEngine`):** Implementiert Unicode-BiDi-Algorithmen (UAX #9), Arabisch-Kontextformung und automatisches Spiegeln von Flexbox-Reihenfolge und Icons (`padding-inline-start`). *Akzeptanz:* Gemischter Arabisch-Englisch-Dialogtext mit Zahlen bricht logisch und visuell korrekt um.
 - [x] **#1884** `[P2]` `de.swfdtf.ui` — **Ruby-/Furigana-Textanmerkungs-Layout (`RubyAnnotationRenderer`):** Platziert kleine Lesehilfen (Furigana/Pinyin) zentriert oberhalb zugehöriger Basis-Glyphs mit automatischer Zeilenabstands-Anpassung. *Akzeptanz:* Markup `{ruby:漢|かん}{ruby:字|じ}` rendert ohne Überlappung zur darüberliegenden Dialogzeile.
 - [x] **#1885** `[P2]` `de.swfdtf.graphics` — **Auflösungsunabhängiger SVG-UI-Icon-Renderer (`SvgIconCache`):** Rasterisiert oder tesselliert SVG-Pfade aus dem Projektverzeichnis bedarfsgerecht auf aktuelle HiDPI-Zielgröße in den UI-Atlas. *Akzeptanz:* Icon-Schärfe bei `250 %` UI-Zoom weist null Block-Artefakte auf.

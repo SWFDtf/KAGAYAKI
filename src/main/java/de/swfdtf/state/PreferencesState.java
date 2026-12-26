@@ -86,6 +86,7 @@ public final class PreferencesState {
     private boolean motionAutoScroll = true;
     private boolean motionSpringOvershoot = true;
     private double switchScanSeconds = 0.0;
+    private boolean flashProtection = true;
 
     /**
      * Creates a {@code PreferencesState} initialized with engine defaults.
@@ -294,6 +295,7 @@ public final class PreferencesState {
         motionAutoScroll = defaults.motionAutoScroll;
         motionSpringOvershoot = defaults.motionSpringOvershoot;
         switchScanSeconds = defaults.switchScanSeconds;
+        flashProtection = defaults.flashProtection;
     }
 
     /**
@@ -1270,6 +1272,7 @@ public final class PreferencesState {
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
+                && flashProtection == other.flashProtection
                 && safezoneMarginPx == other.safezoneMarginPx
                 && safeLetterboxUltrawide == other.safeLetterboxUltrawide
                 && choiceNumberHotkeysEnabled == other.choiceNumberHotkeysEnabled
@@ -1310,7 +1313,7 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
-                textboxOpacity, reduceMotion, safezoneMarginPx,
+                textboxOpacity, reduceMotion, flashProtection, safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
                 safeLetterboxUltrawide, choiceNumberHotkeysEnabled,
                 uiVolume, muteOnFocusLoss, stopVoiceOnAdvance, monoAudio, accessibilityAudioCues,
@@ -1357,6 +1360,24 @@ public final class PreferencesState {
      */
     public synchronized void setSwitchScanSeconds(double seconds) {
         this.switchScanSeconds = seconds > 0.0 ? Math.min(seconds, 10.0) : 0.0;
+    }
+
+    /**
+     * Blitzschutz ({@code #1882}): dämpft schnelle Helligkeitswechsel in Bühne und Oberfläche.
+     *
+     * @return {@code true}, wenn aktiv (Voreinstellung)
+     */
+    public synchronized boolean isFlashProtection() {
+        return flashProtection;
+    }
+
+    /**
+     * Schaltet den Blitzschutz ({@code #1882}).
+     *
+     * @param flashProtection aktiv
+     */
+    public synchronized void setFlashProtection(boolean flashProtection) {
+        this.flashProtection = flashProtection;
     }
 
     /**

@@ -419,7 +419,7 @@ Eigenständig nutzbar, noch **nicht** in `GameRuntimeCoordinator` bzw. `tools.St
 | :--- | :--- | :--- |
 | `ScreenMagnifierOverlay` | `class` | Lupe 2x–4x (`Strg+M`), Framebuffer-Kopie ohne Selbstrekursion (`#1880`). |
 | `SwitchScanningNavigator` | `final class` | Ein-Tasten-Scanning über `core.SwitchScanEngine`; `ScreenManager.setReservedKey`; Anzeige `switch_scan_hint`. Im Spiel über `PreferencesState.switchScanSeconds` (Einstellung „Switch Scanning“), Taste = Aktion `Advance` (`#1881`). |
-| `PhotosensitiveSafetyPass` | `final class` | GPU-Limiter gegen Blitze über 3 Hz, je Pixel (`#1882`). |
+| `PhotosensitiveSafetyPass` | `final class` | GPU-Limiter gegen Blitze über 3 Hz, je Pixel (`#1882`). Im Spiel als letzter Schritt von `GameRuntimeCoordinator.renderUi` (Bühne und Oberfläche), solange `PreferencesState.flashProtection` an ist (Einstellung „Flash Protection“, Voreinstellung an). Die ersten rund 0,2 s bleiben ungedämpft. |
 | `RubyAnnotationRenderer` | `class` | Furigana-Widget, Markup `{ruby:漢\|かん}` (`#1884`). |
 | `LiveLayoutBoxInspector` (+ `Measurement`) | `class` / `record` | Box-Model-, Gap-, Grid- und Flex-Overlay (`#1886`). |
 | `ClosableTabBarWidget` | `class` | Ziehbare, schließbare Reiter mit Überlauf-Menü (`#1888`). |

@@ -22,6 +22,7 @@ import de.swfdtf.core.ScreenOrientation;
 import de.swfdtf.graphics.AnimationEngine;
 import de.swfdtf.graphics.ColorBlindnessFilter;
 import de.swfdtf.graphics.FontManager;
+import de.swfdtf.graphics.Framebuffer;
 import de.swfdtf.graphics.IRenderPipeline;
 import de.swfdtf.graphics.MovieSprite;
 import de.swfdtf.graphics.ObjectMotionController;
@@ -148,6 +149,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     private boolean collisionDebugOverlayEnabled = false;
     private boolean uiOverdrawHeatmapEnabled = false;
     private final UiOverdrawHeatmapPass uiOverdrawHeatmap = new UiOverdrawHeatmapPass();
+    private final PhotosensitiveSafetyPass flashLimiter = new PhotosensitiveSafetyPass();
+    private double lastRenderSeconds;
     private boolean initialized = false;
 
     /**
@@ -1380,7 +1383,19 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
             screenManager.render(pipeline2D, fontManager, textureManager, elapsedSeconds);
             pipeline2D.endUiOverdraw();
+            limitFlashes(pipeline2D, elapsedSeconds);
         }
+    }
+
+    // Blitzschutz (#1882): letzter Schritt über Bühne und Oberfläche.
+    private void limitFlashes(RenderPipeline2D pipeline, double elapsedSeconds) {
+        if (session.getPreferencesState().isFlashProtection()) {
+            Framebuffer frame = pipeline.getOffscreenFramebuffer();
+            flashLimiter.apply(frame.getWidth(), frame.getHeight(), Math.max(0.0, elapsedSeconds - lastRenderSeconds));
+        } else {
+            flashLimiter.dispose();
+        }
+        lastRenderSeconds = elapsedSeconds;
     }
 
     @Override
@@ -1445,6 +1460,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             stageBackdrop.dispose();
         }
         uiOverdrawHeatmap.close();
+        flashLimiter.dispose();
         if (transitionManager != null) {
             transitionManager.disposeGl();
         }

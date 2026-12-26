@@ -1,12 +1,25 @@
 package de.swfdtf.gpu;
 
+import de.swfdtf.core.EngineApplication;
+import de.swfdtf.core.EngineConfig;
+import de.swfdtf.graphics.FontManager;
+import de.swfdtf.graphics.RenderPipeline2D;
+import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.parser.ScriptSession;
+import de.swfdtf.state.PreferencesState;
+import de.swfdtf.ui.GameRuntimeCoordinator;
 import de.swfdtf.ui.PhotosensitiveSafetyPass;
+import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenMagnifierOverlay;
+import de.swfdtf.ui.UiNode;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -100,6 +113,58 @@ class Ch05A3OverlayGpuTest {
             gl.assertNoGlError();
             pass.dispose();
         }
+    }
+
+    /** 10-Hz-Strobe im laufenden Spiel: mit Blitzschutz (Voreinstellung) gedämpft, ohne unverändert. */
+    @Test
+    void runningGameDampsStrobeUnlessSwitchedOff(@TempDir Path project) throws Exception {
+        Files.writeString(project.resolve("main.vjava"), "label start:\n    return\n");
+        EngineConfig config = EngineConfig.builder().projectDir(project).headless(false).smokeTest(false).build();
+        try (EngineApplication app = new EngineApplication(config, null, new GameRuntimeCoordinator(false))) {
+            app.initialize();
+            int[] frame = {0};
+            UiNode strobe = new UiNode() {
+                @Override
+                protected void renderSelf(RenderPipeline2D pipeline, FontManager fonts, TextureManager textures,
+                                          double time) {
+                    float grey = frame[0] / 3 % 2;
+                    pipeline.drawRect(0, 0, 1920, 1080, grey, grey, grey, 1);
+                }
+            };
+            ((GameRuntimeCoordinator) app.getGameHost()).getScreenManager()
+                    .showScreen(new Screen("strobe_test", 500, false).setRoot(strobe));
+            PreferencesState prefs = app.getApi().requireService(ScriptSession.class).getPreferencesState();
+            assertTrue(prefs.isFlashProtection(), "Voreinstellung");
+
+            int worst = worstCycleModulation(app, frame);
+            assertTrue(worst < 26, "Modulation " + worst + "/255");
+            prefs.setFlashProtection(false);
+            assertEquals(255, worstCycleModulation(app, frame));
+            assertEquals(GL11.GL_NO_ERROR, GL11.glGetError());
+        }
+    }
+
+    /** 3 s bei 60 fps; größte Modulation eines Blitzes (6 Frames) nach 0,3 s Erkennungsvorlauf. */
+    private static int worstCycleModulation(EngineApplication app, int[] frame) {
+        RenderPipeline2D pipeline = (RenderPipeline2D) app.getActivePipeline();
+        int worst = 0;
+        int min = 255;
+        int max = 0;
+        for (frame[0] = 0; frame[0] < 180; frame[0]++) {
+            app.stepOnce(1.0 / 60.0);
+            byte[] rgba = pipeline.getOffscreenFramebuffer().readPixelsRgba();
+            int grey = rgba[rgba.length / 2 + pipeline.getOffscreenFramebuffer().getWidth() * 2] & 255;
+            min = Math.min(min, grey);
+            max = Math.max(max, grey);
+            if (frame[0] % 6 == 5) {
+                if (frame[0] >= 18) {
+                    worst = Math.max(worst, max - min);
+                }
+                min = 255;
+                max = 0;
+            }
+        }
+        return worst;
     }
 
     @Test
