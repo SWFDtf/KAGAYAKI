@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.938** offene Ziele (`[ ]`) (**1.266** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.934** offene Ziele (`[ ]`) (**1.270** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 644 | 108 | 752 |
-| `[P2]` | 1.153 | 1.260 | 2.413 |
+| `[P2]` | 1.157 | 1.256 | 2.413 |
 | `[P3]` | 216 | 1.108 | 1.324 |
 | `[P4]` | 84 | 956 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.287** | **3.938** | **6.225** |
+| **Summe** | **2.291** | **3.934** | **6.225** |
 
 ## Legende
 
@@ -1356,10 +1356,10 @@
 - [x] **#1854** `[P2]` `de.swfdtf.ui` — **Masonry-Pinterest-Layout-Container (`MasonryLayoutContainer`):** Ordnet unterschiedlich hohe Galerie-Karten oder Quest-Kacheln spaltenweise jeweils in die aktuell kürzeste Spalte ein. *Akzeptanz:* Verteilung von `100` Karten mit Zufallshöhen balanciert Spaltendifferenz auf unter `1.2x` mittlere Kartenhöhe.
 - [x] **#1855** `[P2]` `de.swfdtf.ui` — **Dynamische CSS-Wertausdrücke (`calc()`, `clamp()`, `min()`, `max()`):** Wertet gemischte Einheiten (`%`, `dp`, `vw`, `vh`, `rem`) zur Layout-Zeit ohne String-Reparsing als vorkompilierter AST aus. *Akzeptanz:* `width: clamp(280dp, 35vw, 560dp)` reagiert kontinuierlich über `800..3840 px` Fensterbreite.
 - [x] **#1856** `[P2]` `de.swfdtf.ui` — **Seitenverhältnis-Box-Constraint (`aspect-ratio` Eigenschaft):** Hält Video-Vorschauen, Porträt-Karten und Minimap-Container bei flexibler Breite oder Höhe exakt auf Zielproportion wie `16/9` oder `1/1`. *Akzeptanz:* Bei einseitig freier Dimension berechnet der Layout-Pass die Gegendimension auf `<= 0.1 px` genau.
-- [ ] **#1857** `[P2]` `de.swfdtf.state` — **Schlüsselbasierter Listen-Reconciler (`KeyedListReconciler`):** Wendet Longest-Increasing-Subsequence-Diffing auf Listen-Bindings an, sodass unveränderte `UiNode`-Instanzen und deren Fokus/Animation erhalten bleiben. *Akzeptanz:* Einfügen eines Elements an Index `0` einer 500er-Liste erzeugt genau `1` Node-Allokation statt `500`.
-- [ ] **#1858** `[P2]` `de.swfdtf.state` — **Zwei-Wege-Formular-Validierungs-Pipeline (`FieldValidatorChain`):** Bindet synchrone und asynchrone Regeln (Pflichtfeld, Regex, Bereich, Eindeutigkeit) direkt an `twoWay:`-Inputs inkl. Fehlermeldungs-Slot. *Akzeptanz:* Ungültige Eingabe setzt `invalid`-Pseudozustand und blockiert Formular-Submit konsistent.
-- [ ] **#1859** `[P2]` `de.swfdtf.state` — **Debounced & Throttled Binding-Operatoren (`debounce(250ms)` / `throttle(16ms)`):** Drosselt hochfrequente Suchfeld- und Slider-Änderungen deklarativ vor kostspieligen Filter- oder Render-Updates. *Akzeptanz:* `20` Tastenanschläge innerhalb `200 ms` lösen genau eine Suchabfrage nach Ablauf der Ruhezeit aus.
-- [ ] **#1860** `[P2]` `de.swfdtf.state` — **Reaktive gefilterte & sortierte Collection-Views (`ObservableFilteredList`):** Hält Prädikate und Komparatoren auf `StateStore`-Listen inkrementell aktuell, ohne bei Einzeländerungen komplett neu zu sortieren. *Akzeptanz:* Ein Update eines Items aktualisiert dessen Position via binärer Suche in `O(log n)`.
+- [x] **#1857** `[P2]` `de.swfdtf.state` — **Schlüsselbasierter Listen-Reconciler (`KeyedListReconciler`):** Wendet Longest-Increasing-Subsequence-Diffing auf Listen-Bindings an, sodass unveränderte `UiNode`-Instanzen und deren Fokus/Animation erhalten bleiben. *Akzeptanz:* Einfügen eines Elements an Index `0` einer 500er-Liste erzeugt genau `1` Node-Allokation statt `500`.
+- [x] **#1858** `[P2]` `de.swfdtf.state` — **Zwei-Wege-Formular-Validierungs-Pipeline (`FieldValidatorChain`):** Bindet synchrone und asynchrone Regeln (Pflichtfeld, Regex, Bereich, Eindeutigkeit) direkt an `twoWay:`-Inputs inkl. Fehlermeldungs-Slot. *Akzeptanz:* Ungültige Eingabe setzt `invalid`-Pseudozustand und blockiert Formular-Submit konsistent.
+- [x] **#1859** `[P2]` `de.swfdtf.state` — **Debounced & Throttled Binding-Operatoren (`debounce(250ms)` / `throttle(16ms)`):** Drosselt hochfrequente Suchfeld- und Slider-Änderungen deklarativ vor kostspieligen Filter- oder Render-Updates. *Akzeptanz:* `20` Tastenanschläge innerhalb `200 ms` lösen genau eine Suchabfrage nach Ablauf der Ruhezeit aus.
+- [x] **#1860** `[P2]` `de.swfdtf.state` — **Reaktive gefilterte & sortierte Collection-Views (`ObservableFilteredList`):** Hält Prädikate und Komparatoren auf `StateStore`-Listen inkrementell aktuell, ohne bei Einzeländerungen komplett neu zu sortieren. *Akzeptanz:* Ein Update eines Items aktualisiert dessen Position via binärer Suche in `O(log n)`.
 - [x] **#1861** `[P2]` `de.swfdtf.ui` — **Status-Selektoren & Pseudo-Klassen in `.vjava`-Styles (`:hover`, `:focus-visible`, `:checked`, `:invalid`):** Erlaubt kompaktes Styling interaktiver Zustände direkt am Widget-Block inkl. Unterscheidung zwischen Maus- und Tastaturfokus. *Akzeptanz:* `:focus-visible` erscheint ausschließlich bei Tastatur-/Gamepad-Navigation, nicht bei reinem Mausklick.
 - [x] **#1862** `[P2]` `de.swfdtf.ui` — **Virtualisierter Baum-Explorer (`VirtualTreeView`):** Flacht tief verschachtelte Hierarchien (Quest-Baum, Codex-Kategorien, Studio-Szenengraph) mit Einrückung und Expand/Collapse-Markern auf `O(visible)`-Rendering ab. *Akzeptanz:* Aufklappen eines Knotens mit `10.000` Kindern dauert `< 2 ms` ohne Scroll-Position-Sprung.
 - [x] **#1863** `[P2]` `de.swfdtf.ui` — **Virtualisiertes Karussell & Snap-Pager (`SnapCarouselWidget`):** Paginiert Charakter-Karten oder Kapitel-Poster horizontal mit Trägheits-Einrasten, Endlos-Loop-Option und Seiten-Indikatoren. *Akzeptanz:* Schneller Swipe rastet exakt zentriert auf der nächsten Karte mit Feder-Überschwinger ein.

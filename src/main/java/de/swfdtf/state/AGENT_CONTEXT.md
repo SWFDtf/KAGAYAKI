@@ -91,6 +91,10 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SignalBinding` | `final class` | Bindung eines Signals an eine Senke (z. B. `UiNode`-Eigenschaft) mit Aufrufzähler und `dispose`. |
 | `SignalBinding.Sink` | `interface` | Empfänger von Wertänderungen. |
 | `SignalStateStore` | `final class` | `StateStore`-Dekorator, der State-Pfade als `UiSignal`s veröffentlicht (`signal(path)`) und Schreibzugriffe gezielt propagiert. |
+| `KeyedListReconciler<T, K, N>` (+ `Host`) | `final class` | `#1857`: Schlüssel-Abgleich Liste → Knoten mit LIS; bekannte Knoten bleiben dieselbe Instanz, `reconcile` meldet nur Einfügen/Verschieben/Entfernen. Noch ohne `.vjava`-Listensyntax. |
+| `FieldValidatorChain` | `final class` | `#1858`: Pflicht-, Regex-, Bereichs-, Eindeutigkeits- und asynchrone Regeln; veraltete Ergebnisse verfallen, `canSubmit` erst ohne Fehler und offene Prüfung. |
+| `BindingRateLimiter<T>` | `final class` | `#1859`: `debounce`/`throttle`, Zeit nur über `update(dt)`, `flush`. |
+| `ObservableFilteredList<K, E>` | `final class` | `#1860`: gefilterte, sortierte Sicht; `upsert`/`removeKey` per binärer Suche, `sync` auch aus `StateStore`-Listen. |
 | `QuestGraph` | `final class` | Validierter Quest-/Missions-DAG (`#4026`): Start-, Ziel- und End-Knoten, Kanten mit `QuestPrecondition`-Gates; `parse` (Textformat), `builder`, Zyklenerkennung beim Laden (`IllegalStateException` mit Zykluspfad). |
 | `QuestGraph.NodeKind` | `enum` | `START`, `OBJECTIVE`, `ENDING`. |
 | `QuestGraph.Node` | `record` | Knoten (`id`, `kind`, `title`). |

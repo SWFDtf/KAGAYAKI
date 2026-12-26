@@ -5,6 +5,7 @@ import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.state.FieldValidatorChain;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -102,6 +103,10 @@ public class Screen {
     private float transitionStartAlpha = 1.0f;
     private SpringTransitionEngine springTransitions;
     private final List<DoubleConsumer> animators = new ArrayList<>();
+    private final List<Runnable> flushes = new ArrayList<>();
+    private final List<Runnable> fieldSyncs = new ArrayList<>();
+    private final List<FieldValidatorChain> fields = new ArrayList<>();
+    private final Map<String, FieldValidatorChain> validators = new HashMap<>();
     private final Map<String, AnimationTrack.Player> keyframePlayers = new HashMap<>();
     private boolean springOvershootAllowed = true;
     private UiLayoutDirection layoutDirection = UiLayoutDirection.LTR;
@@ -229,6 +234,41 @@ public class Screen {
      */
     void addBinding(Runnable refresh) {
         bindings.add(refresh);
+    }
+
+    /** Registriert eine verzögerte Bindung, die vor einem Submit geliefert werden muss. */
+    void addFlush(Runnable flush) {
+        flushes.add(flush);
+    }
+
+    /** Registriert ein validiertes Formularfeld; {@code sync} gleicht Kette und Widget ab. */
+    void addFormField(String id, FieldValidatorChain chain, Runnable sync) {
+        fields.add(chain);
+        fieldSyncs.add(sync);
+        if (id != null) {
+            validators.put(id, chain);
+        }
+    }
+
+    /**
+     * Regelkette eines validierten Eingabefelds ({@code #1858}), etwa für Eindeutigkeits- oder asynchrone Regeln.
+     *
+     * @param inputId {@code id} des Eingabefelds
+     * @return Kette oder {@code null}
+     */
+    public FieldValidatorChain getValidator(String inputId) {
+        return validators.get(inputId);
+    }
+
+    /**
+     * Liefert ausstehende Bindungen aus, prüft alle Formularfelder und sagt, ob abgeschickt werden darf.
+     *
+     * @return {@code true}, wenn jedes Feld gültig und keine Prüfung offen ist
+     */
+    public boolean trySubmit() {
+        flushes.forEach(Runnable::run);
+        fieldSyncs.forEach(Runnable::run);
+        return fields.stream().allMatch(FieldValidatorChain::canSubmit);
     }
 
     /**

@@ -310,6 +310,7 @@ Noch **nicht** in `tools.StudioWindowController` eingebaut (der Studio-Editor is
 | :--- | :--- | :--- |
 | `UiBindingExpression` | `final class` | Kompilierter, typprüfbarer Ausdruck der Direktiven `bind(…)`, `twoWay($p)`, `expr(…)` (`#1829`) ohne Reflection; Nested: `Type`, `Kind`. |
 | `UiDirectiveBinder` | `final class` | Direktiven-Regeln für `VJavaLinter` (`check`, Code `VJ-UI-101`) und Verdrahtung im `ScreenAstBuilder`; `bind`/`twoWay` folgen dem State je `Screen.update`, `expr` einmalig. |
+| `ScreenAstBuilder`: Formulare und Drosselung | `.vjava` | `input`: `required true`, `pattern`, `min`, `max`, `validate true`, `required_message`/`pattern_message`/`range_message`, `error <statePfad>` setzen `:invalid` (`#1858`); Java-Regeln über `Screen.getValidator(id)`. `textbutton submit true` und Enter in validierten Feldern laufen über `Screen.trySubmit()`. `input`/`slider`: `debounce 250ms`, `throttle 16ms` verzögern das Zurückschreiben (`#1859`). |
 | `AnchorConstraints` | `final class` | Kanten-/Mitten-/Geschwister-Anker mit Prozent+DP-Offsets (`#1830`); Nested: `Edge`, `Offset`, `Anchor`. |
 | `AnchorLayout` | `final class` | Container, der Kinder nach `AnchorConstraints` in einer Safe-Zone platziert (`#1830`); noch kein `.vjava`-Schlüsselwort. |
 | `SpatialFocusNavigator` | `final class` | Fokusgraph aus Strahlkegel + Überlappung mit Umlauf und Lesereihenfolge-Fallback (`#1833`); `ScreenManager` nutzt ihn für Pfeiltasten und D-Pad; Nested: `Direction`. |
