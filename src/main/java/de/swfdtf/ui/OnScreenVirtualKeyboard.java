@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.core.InputManager;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.TextureManager;
@@ -66,6 +67,9 @@ public final class OnScreenVirtualKeyboard extends UiNode {
     private double held;
     private int repeats;
     private String pressedKey;
+    private Runnable onDone;
+    private final boolean[] heldButtons = new boolean[GLFW.GLFW_GAMEPAD_BUTTON_LAST + 1];
+    private boolean armed;
 
     /**
      * Erzeugt die Tastatur.
@@ -76,7 +80,69 @@ public final class OnScreenVirtualKeyboard extends UiNode {
     public OnScreenVirtualKeyboard(TextInput target, Layout layout) {
         this.target = target;
         this.layout = layout;
+        setFocusable(true);
         setPreferredSize(KEY * 12, KEY * 5);
+    }
+
+    /**
+     * Wird mit der Start-Taste aufgerufen, um die Tastatur zu schließen.
+     *
+     * @param action Aktion
+     */
+    public void setOnDone(Runnable action) {
+        this.onDone = action;
+    }
+
+    /**
+     * Bedient die Tastatur per Gamepad ({@code #1921}). Rechter Stick wählt das Blütenblatt, A/B/X/Y das Zeichen, LB
+     * Umschalt, RB nächste Seite, Steuerkreuz links Löschen (gehalten wiederholt), rechts Leertaste, Start fertig.
+     * Beim Öffnen gehaltene Tasten zählen erst nach dem Loslassen.
+     *
+     * @param input Eingaben
+     */
+    public void gamepad(InputManager input) {
+        mode = InputMode.DAISYWHEEL;
+        float x = input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X);
+        float y = input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y);
+        boolean out = Math.hypot(x, y) >= DEADZONE;
+        if (out) {
+            stick(x, y);
+        }
+        for (int button = 0; button < heldButtons.length; button++) {
+            boolean down = input.isGamepadButtonDown(button);
+            boolean pressed = armed && down && !heldButtons[button];
+            boolean released = !down && heldButtons[button];
+            heldButtons[button] = down;
+            if (released && button == GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT) {
+                releaseDelete();
+            }
+            if (!pressed) {
+                continue;
+            }
+            switch (button) {
+                case GLFW.GLFW_GAMEPAD_BUTTON_A -> face(0);
+                case GLFW.GLFW_GAMEPAD_BUTTON_B -> face(1);
+                case GLFW.GLFW_GAMEPAD_BUTTON_X -> face(2);
+                case GLFW.GLFW_GAMEPAD_BUTTON_Y -> face(3);
+                case GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER -> pressShift();
+                case GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER -> nextPage();
+                case GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT -> pressDelete();
+                case GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT -> type(' ');
+                case GLFW.GLFW_GAMEPAD_BUTTON_START -> {
+                    if (onDone != null) {
+                        onDone.run();
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        armed = true;
+    }
+
+    /** Vergisst gehaltene Tasten, wenn die Tastatur neu geöffnet wird. */
+    public void rearm() {
+        armed = false;
     }
 
     /**

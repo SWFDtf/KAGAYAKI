@@ -240,8 +240,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `SkillTreeCanvasWidget` | `final class` | Pan/Zoom-Skill-Tree mit Bezierkanten, Voraussetzungspfad, Suchsprung, Minikarte, Culling (`#1915`). |
 | `TimelineScrubberWidget` | `final class` | Spuren, Keyframe-Rauten, Loop, Abspielkopf mit Einrasten über `SceneTimeline` (`#1916`). |
 | `EasingCurveEditorWidget` | `final class` | Bezier-/Feder-Editor mit Vorschaukugel und `cubic-bezier`-Export (`#1917`). |
-| `DetachedWindowManager` | `final class` | Panels herausziehen; Schließen dockt zurück (`closeRequested`) (`#1920`). |
-| `OnScreenVirtualKeyboard` | `class` | QWERTZ/QWERTY/Kana, Raster und Daisywheel für `TextInput` (`#1921`). |
+| `DetachedWindowManager` | `final class` | Panels herausziehen (auch per Titelleiste) in eigene Fenster, zeichnen und bedienen; Schließen dockt an dieselbe Stelle zurück. Im Studio für Inspektor und Konsole (`#1920`). |
+| `OnScreenVirtualKeyboard` | `class` | QWERTZ/QWERTY/Kana, Raster und Daisywheel für `TextInput`; `gamepad()` wird vom `ScreenManager` bei Fokus aufgerufen, geöffnet über „Tastatur“ im `SaveLoadScreen` (`#1921`). |
 | `HudMarkerOcclusionSolver` | `final class` | Entzerrt Weltmarker mit Sperrzonen und Federdämpfung (`#1923`). |
 | `StructuredQuery` | `final class` | Parser und Filter für Abfrage-Tokens (`#1926`). |
 | `StructuredQueryFilterBar` | `final class` | Suchleiste mit Einfärbung und Autocomplete (`#1926`). |
@@ -255,8 +255,20 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiRange` | `@interface` | Zahlenbereich einer Record-Komponente (`#1932`). |
 | `UiLabel` | `@interface` | Beschriftung einer Record-Komponente (`#1932`). |
 | `SignLanguagePipWidget` | `final class` | Gebärdensprach-Overlay mit Zeitmarken je Zeile und Sprache (`#1933`). |
-| `UiStyleHotPatchBridge` | `final class` | Loopback-Brücke für Live-Style-Patches ohne Neubau (`#1937`). |
+| `UiStyleHotPatchBridge` | `final class` | Loopback-Brücke für Live-Style-Patches ohne Neubau; im Studio-Modus vom `GameRuntimeCoordinator` gestartet, Gegenseite `tools.StudioUiStylePanel` (`#1937`). |
 | `UiMeshBatch` | `final class (paketintern)` | Farbige Dreiecke in einem Draw-Call für Diagramme und Canvas. |
+
+### Kapitel 5, A9: Eingabe und Bedienung
+| Typ | Art | Beschreibung |
+| :--- | :--- | :--- |
+| `GazeDwellInputAdapter` | `final class` | Glättet Blick- bzw. Mauskoordinaten und klickt nach 0,3–2,0 s im 24-px-Radius (auf `core.DwellClickController`); Einstellung „Dwell Click“ (`#1954`). |
+| `TutorialSpotlightOverlay` | `final class` | Abdunklung mit Ausschnitt und Erklärung, Klicks nur ins Ziel; noch von keinem Spielablauf benutzt (`#1955`). |
+| `WireframeAccessibilitySkin` | `final class` | Kontur-Skin für Hintergründe und `NineSliceDrawable`; Einstellung „Wireframe Skin“ (`#1956`). |
+| `UiEventReplayHarness` | `final class` | Zeichnet über `record` zugestellte Ereignisse als JSON auf, spielt sie ab, SHA-256 des Widgetbaums (`#1957`). |
+| `DeviceSafeAreaProfiles` | `final class` | Geräteprofile (Skalierung, Ränder, Mindestschrift); Einstellung „Device Profile“, `auto` nach Auflösung (`#1958`). |
+| `MathExpressionSpinBox` | `final class` | Zahlenfeld, das Rechenausdrücke per `CssExpression` auswertet (`#1959`). |
+| `GlobalUiScaleSlider` | `final class` | Regler 75–175 %; wirkt über `ScreenManager.setUiScale` (`#1960`). Screens mit `Screen.keepUnscaled()` (`.vjava`, Sprechblasen, `@Draw`, 3D-Debug) bleiben unskaliert. |
+| `TooltipLockManager` | `final class` | Verzögerung 0–1,5 s, Sofortöffnung in derselben Gruppe, Anzeige bei Tastaturfokus (`#1961`). |
 
 ### Kapitel 2: Editor-Komfort, Timeline-Werkzeuge, Monitor-Abstecken (#1252–#1261, #1268, #1269)
 Eigenständige Widgets, noch **nicht** in `tools.StudioWindowController` eingebaut.

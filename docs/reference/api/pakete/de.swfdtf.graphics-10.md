@@ -505,8 +505,12 @@ Production LWJGL 3 / OpenGL 3.3 Core 2D rendering pipeline for KAGAYAKI. Renders
 | `int getLogicalWidth()` | Returns the configured logical canvas width in pixels. | – | configured logical canvas width in pixels | – |
 | `int getLogicalHeight()` | Returns the configured logical canvas height in pixels. | – | configured logical canvas height in pixels | – |
 | `boolean isInitialized()` | Returns whether GPU resources have been initialized. | – | `true` if GPU resources have been initialized | – |
+| `void pushUiTransform(float scale, float shiftX, float shiftY)` | Zeichnet bis `popUiTransform()` mit `canvas = shift + local * scale` (`#1960`); Beschnitte werden mit umgerechnet. Nicht schachtelbar. | `scale`: Faktor größer 0<br>`shiftX`: Versatz in Canvas-Pixeln<br>`shiftY`: Versatz in Canvas-Pixeln | – | – |
+| `void popUiTransform()` | Hebt `pushUiTransform(float, float, float)` auf. | – | – | – |
 | `Rect2f pushScissor(Rect2f clipRect)` | Pushes a clip rectangle onto the hierarchical scissor stack, intersecting it with any active parent scissor bounds and logical canvas bounds. Safe to call headlessly to compute and verify clipped regions; when OpenGL resources are initialized, updates `GL_SCISSOR_TEST` and `glScissor` immediately. | `clipRect`: clip rectangle in top-down logical canvas coordinates (must not be `null`) | effective intersected clip rectangle pushed onto the stack | – |
 | `Rect2f popScissor()` | Pops the active scissor rectangle and restores the enclosing parent clip rectangle (or disables `GL_SCISSOR_TEST` when the stack becomes empty). | – | the popped `Rect2f` clip rectangle | `IllegalStateException`: if the scissor stack is currently empty |
+| `int getWindowWidth()` | Framebuffer-Breite des letzten Frames. | – | Pixel | – |
+| `int getWindowHeight()` | Framebuffer-Höhe des letzten Frames. | – | Pixel | – |
 | `Optional<Rect2f> getActiveScissor()` | Returns the currently active top scissor rectangle, if any. | – | top intersected scissor rectangle, or empty when scissor clipping is inactive | – |
 | `int getScissorDepth()` | Returns the current nesting depth of the scissor stack. | – | scissor stack depth (`>= 0`) | – |
 | `static Rect2f intersectScissorRects(Rect2f a, Rect2f b)` | Computes the axis-aligned intersection of two scissor rectangles, collapsing disjoint regions cleanly to a zero-area rectangle. | `a`: first rectangle (non-null)<br>`b`: second rectangle (non-null) | intersected rectangle with non-negative dimensions | – |

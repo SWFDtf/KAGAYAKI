@@ -31,7 +31,7 @@ public final class ScreenManager {
 
     /** Internal non-modal overlay screen name used for delayed hover tooltips. */
     public static final String TOOLTIP_OVERLAY_NAME = "_tooltip_overlay";
-    private static final double TOOLTIP_HOVER_DELAY_SECONDS = 0.4;
+    static final double TOOLTIP_HOVER_DELAY_SECONDS = 0.4;
 
     private final Map<String, Screen> screens = new LinkedHashMap<>();
     private static final double STICK_SCROLL_PIXELS_PER_SECOND = 1200.0;
@@ -68,15 +68,15 @@ public final class ScreenManager {
     private final Fixed tooltipOverlayRoot;
     private final Frame tooltipBox;
     private final TextWidget tooltipLabel;
-    private UiNode hoveredTooltipNode;
+    private final TooltipLockManager tooltips;
     private boolean lastPressHandled;
-    private double hoverTooltipElapsed = 0.0;
 
     /**
      * Creates an empty {@code ScreenManager}.
      */
     public ScreenManager() {
-        this.tooltipOverlayScreen = new Screen(TOOLTIP_OVERLAY_NAME, 9999, false);
+        this.tooltips = new TooltipLockManager();
+        this.tooltipOverlayScreen = new Screen(TOOLTIP_OVERLAY_NAME, 9999, false).keepUnscaled();
         this.tooltipOverlayScreen.setVisible(false);
         this.tooltipOverlayRoot = new Fixed();
         this.tooltipBox = new Frame();
@@ -161,6 +161,46 @@ public final class ScreenManager {
         return layoutDirection;
     }
 
+    private float uiScale = 1.0f;
+    private float[] safeInsets = {0.0f, 0.0f, 0.0f, 0.0f};
+
+    /**
+     * Skaliert das Layout-Koordinatensystem aller Screens außer den mit {@link Screen#keepUnscaled()} ausgenommenen
+     * ({@code #1960}).
+     *
+     * @param scale Faktor, geklemmt auf {@link GlobalUiScaleSlider#MIN} bis {@link GlobalUiScaleSlider#MAX}
+     */
+    public void setUiScale(float scale) {
+        this.uiScale = Math.clamp(scale, GlobalUiScaleSlider.MIN, GlobalUiScaleSlider.MAX);
+        screens.values().forEach(this::applyUiFrame);
+    }
+
+    /**
+     * Wirksamer UI-Skalierungsfaktor.
+     *
+     * @return Faktor
+     */
+    public float getUiScale() {
+        return uiScale;
+    }
+
+    /**
+     * Hält die Oberfläche von den Rändern fern ({@code #1958}).
+     *
+     * @param left   links in Canvas-Pixeln
+     * @param top    oben
+     * @param right  rechts
+     * @param bottom unten
+     */
+    public void setSafeInsets(float left, float top, float right, float bottom) {
+        this.safeInsets = new float[] {left, top, right, bottom};
+        screens.values().forEach(this::applyUiFrame);
+    }
+
+    private void applyUiFrame(Screen screen) {
+        screen.setUiFrame(uiScale, safeInsets[0], safeInsets[1], safeInsets[2], safeInsets[3]);
+    }
+
     /**
      * Executes {@code registerScreen}.
      *
@@ -169,6 +209,7 @@ public final class ScreenManager {
     public void registerScreen(Screen screen) {
         Objects.requireNonNull(screen, "screen must not be null");
         screens.put(screen.getName(), screen);
+        applyUiFrame(screen);
     }
 
     /**
@@ -192,6 +233,7 @@ public final class ScreenManager {
         screen.onShow();
         screen.setLayoutDirection(layoutDirection);
         screen.setOrigin(originX, originY);
+        applyUiFrame(screen);
         screen.layout(logicalWidth, logicalHeight);
         if (opensModal && uiAudio != null && screen.getRoot() != null) {
             uiAudio.cue(screen.getRoot(), SpatialUiAudioCueEngine.Kind.OPEN);
@@ -264,7 +306,7 @@ public final class ScreenManager {
             focusedNode.setFocused(false);
             focusedNode = null;
         }
-        hoveredTooltipNode = null;
+        tooltips.reset();
         focusRestoreStack.clear();
     }
 
@@ -496,6 +538,7 @@ public final class ScreenManager {
             s.setSpringOvershootAllowed(motionMatrix == null
                     || motionMatrix.isAllowed(MotionSensitivityMatrix.Effect.SPRING_OVERSHOOT));
             s.setOrigin(originX, originY);
+            applyUiFrame(s);
             s.layout(logicalWidth, logicalHeight);
             s.update(dt);
             if (s.advanceTransition(dt)) {
@@ -507,7 +550,7 @@ public final class ScreenManager {
         enforceFocusTrap();
         if (input != null) {
             if (input.isCursorCaptured()) {
-                hoveredTooltipNode = null;
+                tooltips.reset();
                 tooltipOverlayScreen.setVisible(false);
             } else {
                 updateHoverTooltip(dt, input);
@@ -522,33 +565,38 @@ public final class ScreenManager {
         float lx = (float) input.getLogicalMouseX();
         float ly = (float) input.getLogicalMouseY();
         UiNode hit = null;
+        Screen owner = null;
         for (Screen s : getInputEligibleScreensTopDown()) {
             if (TOOLTIP_OVERLAY_NAME.equals(s.getName()) || s.getRoot() == null) {
                 continue;
             }
-            hit = findTooltipNodeAt(s.getRoot(), lx, ly);
+            hit = findTooltipNodeAt(s.getRoot(), s.localX(lx), s.localY(ly));
             if (hit != null) {
+                owner = s;
                 break;
             }
         }
-        if (hit == null && focusedNode instanceof SmartFocusMarqueeLabel marquee
-                && !marquee.getTooltipText().isBlank()) {
-            hit = marquee;
-            lx = marquee.getBounds().x();
-            ly = marquee.getBounds().bottom();
+        // Tastaturfokus zeigt den Tooltip am Element (#1961); Laufschrift-Beschriftungen auch ohne Tastatur.
+        if (hit == null && focusedNode != null && !focusedNode.getTooltipText().isBlank()
+                && (InputModality.keyboardNavigation() || focusedNode instanceof SmartFocusMarqueeLabel)) {
+            hit = focusedNode;
+            owner = null;
         }
-        if (hit == null || hit != hoveredTooltipNode) {
-            hoveredTooltipNode = hit;
-            hoverTooltipElapsed = 0.0;
+        UiNode shown = tooltips.update(hit, dt);
+        if (shown == null) {
             tooltipOverlayScreen.setVisible(false);
             return;
         }
-        hoverTooltipElapsed += Math.max(0.0, dt);
-        if (hoverTooltipElapsed < TOOLTIP_HOVER_DELAY_SECONDS) {
-            tooltipOverlayScreen.setVisible(false);
-            return;
+        if (owner == null) {
+            // Am Element ausrichten: aus den Layoutkoordinaten seines Screens zurück auf den Canvas.
+            Screen focusScreen = screenOf(shown);
+            float scale = focusScreen == null ? 1.0f : focusScreen.uiScale();
+            float shiftX = focusScreen == null ? 0.0f : -focusScreen.localX(0.0f) * scale;
+            float shiftY = focusScreen == null ? 0.0f : -focusScreen.localY(0.0f) * scale;
+            lx = shiftX + shown.getBounds().x() * scale;
+            ly = shiftY + shown.getBounds().bottom() * scale;
         }
-        String text = hit.getTooltipText();
+        String text = shown.getTooltipText();
         if (text == null || text.isBlank()) {
             tooltipOverlayScreen.setVisible(false);
             return;
@@ -563,6 +611,28 @@ public final class ScreenManager {
         tooltipOverlayScreen.setVisible(true);
         tooltipOverlayScreen.setOrigin(originX, originY);
         tooltipOverlayScreen.layout(logicalWidth, logicalHeight);
+    }
+
+    private Screen screenOf(UiNode node) {
+        UiNode root = node;
+        while (root.getParent() != null) {
+            root = root.getParent();
+        }
+        for (Screen s : screens.values()) {
+            if (s.getRoot() == root) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Verzögerungs- und Gruppenregeln der Tooltips ({@code #1961}).
+     *
+     * @return Verwalter
+     */
+    public TooltipLockManager tooltips() {
+        return tooltips;
     }
 
     private static UiNode findTooltipNodeAt(UiNode node, float lx, float ly) {
@@ -584,6 +654,18 @@ public final class ScreenManager {
         return null;
     }
 
+    /**
+     * Gibt einem Widget den Fokus.
+     *
+     * @param node Widget
+     */
+    public void requestFocus(UiNode node) {
+        if (focusedNode != null) {
+            focusedNode.setFocused(false);
+        }
+        focus(node);
+    }
+
     private void routeGamepadNavigation(double dt, InputManager input) {
         boolean confirmSuppressed = gamepadConfirmSuppressed;
         gamepadConfirmSuppressed = false;
@@ -595,6 +677,11 @@ public final class ScreenManager {
         }
         // Auch beim Laufen abfragen: gehaltene Tasten loesen spaeter keine neue Flanke aus.
         List<GamepadNavigationRouter.NavigationDirection> navEvents = gamepadRouter.poll(input, Math.max(0.0, dt));
+        if (focusedNode instanceof OnScreenVirtualKeyboard keys && keys.isVisible()) {
+            // Die Bildschirmtastatur belegt Tasten und Steuerkreuz selbst (#1921).
+            keys.gamepad(input);
+            return;
+        }
         if (stageOwnsNavigation) {
             return;
         }
@@ -799,11 +886,7 @@ public final class ScreenManager {
         }
 
         float sliderBefore = sliderValue(audioHovered);
-        for (Screen s : eligible) {
-            if (s.getRoot() != null) {
-                s.getRoot().dispatchMouseMove(lx, ly);
-            }
-        }
+        dispatchMouseMove(lx, ly);
         tickSlider(audioHovered, sliderBefore);
         if (uiAudio != null) {
             UiNode under = interactiveAt(lx, ly);
@@ -859,6 +942,20 @@ public final class ScreenManager {
     }
 
     /**
+     * Meldet die Zeigerposition an alle bedienbaren Screens.
+     *
+     * @param lx Canvas-X
+     * @param ly Canvas-Y
+     */
+    public void dispatchMouseMove(float lx, float ly) {
+        for (Screen s : getInputEligibleScreensTopDown()) {
+            if (s.getRoot() != null) {
+                s.getRoot().dispatchMouseMove(s.localX(lx), s.localY(ly));
+            }
+        }
+    }
+
+    /**
      * Executes {@code dispatchMouseDown}.
      *
      * @param lx the lx argument
@@ -884,7 +981,7 @@ public final class ScreenManager {
 
     private boolean dispatchMouseDownToScreens(float lx, float ly, int button) {
         for (Screen s : getInputEligibleScreensTopDown()) {
-            if (s.getRoot() != null && s.getRoot().dispatchMouseDown(lx, ly, button)) {
+            if (s.getRoot() != null && s.getRoot().dispatchMouseDown(s.localX(lx), s.localY(ly), button)) {
                 return true;
             }
             if (s.isModal()) {
@@ -904,7 +1001,7 @@ public final class ScreenManager {
      */
     public boolean dispatchMouseUp(float lx, float ly, int button) {
         for (Screen s : getInputEligibleScreensTopDown()) {
-            if (s.getRoot() != null && s.getRoot().dispatchMouseUp(lx, ly, button)) {
+            if (s.getRoot() != null && s.getRoot().dispatchMouseUp(s.localX(lx), s.localY(ly), button)) {
                 return true;
             }
             if (s.isModal()) {
@@ -928,7 +1025,8 @@ public final class ScreenManager {
             uiAudio.cue(scrolled, SpatialUiAudioCueEngine.Kind.SCROLL);
         }
         for (Screen s : getInputEligibleScreensTopDown()) {
-            if (s.getRoot() != null && s.getRoot().dispatchMouseScroll(lx, ly, scrollY)) {
+            if (s.getRoot() != null && s.getRoot().dispatchMouseScroll(s.localX(lx), s.localY(ly), scrollY)
+                    || s.pan(0.0f, (float) -scrollY * 48.0f)) {
                 return true;
             }
             if (s.isModal()) {
@@ -1359,7 +1457,7 @@ public final class ScreenManager {
 
     private UiNode interactiveAt(float lx, float ly) {
         for (Screen s : getInputEligibleScreensTopDown()) {
-            UiNode hit = s.getRoot() == null ? null : interactiveAt(s.getRoot(), lx, ly);
+            UiNode hit = s.getRoot() == null ? null : interactiveAt(s.getRoot(), s.localX(lx), s.localY(ly));
             if (hit != null || s.isModal()) {
                 return hit;
             }

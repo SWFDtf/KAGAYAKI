@@ -70,6 +70,7 @@ public final class FontManager implements AutoCloseable {
     private boolean dyslexiaFriendlyMode = false;
     private float globalTextScale = 1.0f;
     private float deviceTextScale = 1.0f;
+    private float minimumFontSize = 6.0f;
     private boolean disposed = false;
     private float letterSpacing = 1.5f;
     private float wordSpacing = 0.0f;
@@ -322,13 +323,28 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Legt die kleinste Schriftgröße in logischen Pixeln fest, etwa für Handhelds ({@code #1958}).
+     *
+     * @param sizePx Mindestgröße; unter 6 gilt 6
+     * @return {@code this}
+     */
+    public FontManager setMinimumFontSize(float sizePx) {
+        float value = Float.isFinite(sizePx) ? Math.max(6.0f, sizePx) : 6.0f;
+        if (value != minimumFontSize) {
+            minimumFontSize = value;
+            ATLAS_GENERATION.incrementAndGet();
+        }
+        return this;
+    }
+
+    /**
      * Computes an accessibility-scaled pixel font size using {@link #getGlobalTextScale()}.
      *
      * @param requestedSizePx requested pixel font size
      * @return scaled pixel size clamped to at least {@code 6.0f}
      */
     public float scaleFontSize(float requestedSizePx) {
-        return Math.max(6.0f, requestedSizePx * globalTextScale * deviceTextScale);
+        return Math.max(minimumFontSize, requestedSizePx * globalTextScale * deviceTextScale);
     }
 
     /**

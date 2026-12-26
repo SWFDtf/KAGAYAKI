@@ -1,8 +1,299 @@
-# `de.swfdtf.ui`: StatusPalette.Status bis UiRange
+# `de.swfdtf.ui`: SpringTransitionEngine bis UiPolishAndServices.ChoiceHistoryTracker
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SpringTransitionEngine`
+
+```text
+final class SpringTransitionEngine
+```
+
+Deklarative UI-State-Machine mit Federphysik-Transitions (`#1826`). Jeder gebundene `UiNode` befindet sich in genau einem `VisualState` (`normal`, `hover`, `pressed`, `focused`, `disabled`), abgeleitet aus seinen Flags. Für jede animierte Eigenschaft (`alpha`, `scale`, `offset_x`, `offset_y` oder frei benannt) zieht eine gedämpfte harmonische Feder (`m·x'' = −k·(x − Ziel) − c·x'`) den Wert zum Zielwert des aktuellen Zustands. `alpha` wird direkt auf `UiNode#setAlpha(float)` angewandt, alle anderen Werte sind über `value(UiNode, String)` für Renderer abrufbar. Bildratenunabhängigkeit: Die Integration erfolgt per klassischem Runge-Kutta 4. Ordnung in festen Teilschritten von `SUBSTEP_SECONDS` (1/720 s, gemeinsamer Teiler von 30, 60, 72, 90, 120, 144, 180, 240 Hz). Der nicht durch Teilschritte gedeckte Rest eines Frames wird als unverbindlicher RK4-Teilschritt vom letzten festen Zustand aus angezeigt, ohne den Zustand fortzuschreiben. Damit liegen alle Bildraten auf derselben Zielkurve.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SUBSTEP_SECONDS` | `double` | `0.001388888888888889` | Fester Integrations-Teilschritt in Sekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpringTransitionEngine()` | Erzeugt eine leere Engine. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void bind(UiNode node, SpringTransitionEngine.TransitionSpec spec)` | Bindet eine Transition an einen Knoten (ersetzt eine bestehende Bindung). | `node`: Knoten<br>`spec`: Transition | – | – |
+| `void setOvershootAllowed(boolean allowed)` | Erlaubt oder sperrt das Überschwingen aller laufenden und künftigen Federn (`#1911`). | `allowed`: `false` klemmt auf kritische Dämpfung | – | – |
+| `SpringTransitionEngine.TransitionSpec specOf(UiNode node)` | Liefert die Transition eines Knotens. | `node`: Knoten | Transition oder `null` | – |
+| `SpringTransitionEngine.VisualState stateOf(UiNode node)` | Liefert den aktuellen visuellen Zustand eines gebundenen Knotens. | `node`: Knoten | Zustand oder `null` | – |
+| `double value(UiNode node, String property)` | Liefert den animierten Wert einer Eigenschaft. | `node`: Knoten<br>`property`: Eigenschaft | Wert oder `NaN`, falls nicht animiert | – |
+| `long substeps()` | Liefert die Anzahl ausgeführter fester Teilschritte. | – | Teilschritte | – |
+| `void update(double dt)` | Rückt alle Federn um `dt` Sekunden vor: Zustände auflösen, Ziele setzen, feste RK4-Teilschritte integrieren und den Rest als Vorschau anzeigen. | `dt`: Framezeit in Sekunden | – | – |
+
+## `SpringTransitionEngine.Spring`
+
+```text
+static final class SpringTransitionEngine.Spring
+```
+
+Einzelne gedämpfte Feder mit RK4-Integration.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Spring(SpringTransitionEngine.SpringParams params, double start)` | Erzeugt eine ruhende Feder. | `params`: Parameter<br>`start`: Startwert (= Ziel) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setOvershootAllowed(boolean allowed)` | Erlaubt oder sperrt das Überschwingen (`#1911`); gesperrt gilt mindestens kritische Dämpfung. | `allowed`: `true` für die eigenen Parameter | – | – |
+| `double dampingRatio()` | Wirksamer Dämpfungsgrad `zeta`. | – | `zeta` | – |
+| `void setTarget(double value)` | Setzt den Zielwert. | `value`: Ziel | – | – |
+| `double target()` | Liefert den Zielwert. | – | Ziel | – |
+| `double value()` | Liefert die zuletzt angezeigte Position (inkl. Rest-Teilschritt). | – | Position | – |
+| `double velocity()` | Liefert die Geschwindigkeit des letzten festen Zustands. | – | Geschwindigkeit | – |
+| `void reset(double newPosition, double newVelocity)` | Übernimmt Position und Geschwindigkeit, z. B. nach einer Geste (`#1869`). Das Ziel bleibt. | `newPosition`: Position<br>`newVelocity`: Geschwindigkeit in Einheiten je Sekunde | – | – |
+| `void step(double h)` | Integriert einen festen RK4-Schritt und übernimmt den Zustand. | `h`: Schrittweite in Sekunden | – | – |
+| `void preview(double remainder)` | Berechnet den Anzeigewert `remainder` Sekunden nach dem letzten festen Zustand, ohne ihn zu übernehmen. | `remainder`: Rest in Sekunden (≥ 0) | – | – |
+| `boolean isAtRest()` | Liefert, ob die Feder (nahezu) ruht. | – | `true`, wenn Abstand und Geschwindigkeit unter `1e-6` liegen | – |
+
+## `SpringTransitionEngine.SpringParams`
+
+```text
+static final record SpringTransitionEngine.SpringParams
+```
+
+Federparameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stiffness` | `double` | Federkonstante `k` (&gt; 0) |
+| `damping` | `double` | Dämpfung `c` (≥ 0) |
+| `mass` | `double` | Masse `m` (&gt; 0) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `SpringTransitionEngine.SpringParams` | – | Standard wie bei gängigen UI-Federn: `k = 170, c = 26, m = 1`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpringParams(double stiffness, double damping, double mass)` | Validiert die Parameter. | `stiffness`<br>`damping`<br>`mass` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double stiffness()` | – | – | – | – |
+| `double damping()` | – | – | – | – |
+| `double mass()` | – | – | – | – |
+
+## `SpringTransitionEngine.TransitionSpec`
+
+```text
+static final class SpringTransitionEngine.TransitionSpec
+```
+
+Deklarative Transition (`.vjava`-Block `transition:`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TransitionSpec(SpringTransitionEngine.SpringParams params)` | Erzeugt eine Transition. | `params`: Federparameter | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SpringTransitionEngine.TransitionSpec set(SpringTransitionEngine.VisualState state, String property, double value)` | Setzt den Zielwert einer Eigenschaft in einem Zustand. | `state`: Zustand<br>`property`: Eigenschaft<br>`value`: Zielwert | diese Transition | – |
+| `SpringTransitionEngine.SpringParams params()` | Liefert die Federparameter. | – | Parameter | – |
+| `List<String> properties()` | Liefert alle animierten Eigenschaften. | – | Eigenschaftsnamen | – |
+| `double targetFor(SpringTransitionEngine.VisualState state, String property)` | Liefert den Zielwert einer Eigenschaft im Zustand (Rückfall: `normal`, dann Eigenschafts-Default `1` für `alpha`/`scale`, sonst `0`). | `state`: Zustand<br>`property`: Eigenschaft | Zielwert | – |
+
+## `SpringTransitionEngine.VisualState`
+
+```text
+static final enum SpringTransitionEngine.VisualState
+```
+
+Visueller Interaktionszustand.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORMAL` | Ruhezustand. |
+| `HOVER` | Maus über dem Element. |
+| `PRESSED` | Gedrückt. |
+| `FOCUSED` | Fokussiert (Tastatur/Gamepad). |
+| `DISABLED` | Deaktiviert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpringTransitionEngine.VisualState[] values()` | – | – | – | – |
+| `static SpringTransitionEngine.VisualState valueOf(String name)` | – | `name` | – | – |
+| `static SpringTransitionEngine.VisualState of(UiNode node)` | Leitet den Zustand aus den Flags eines Knotens ab (Priorität: disabled, pressed, hover, focused, normal). | `node`: Knoten | Zustand | – |
+| `static SpringTransitionEngine.VisualState parse(String name)` | Parst einen `.vjava`-Zustandsnamen. | `name`: z. B. `"hover"` | Zustand | `IllegalArgumentException`: bei unbekanntem Namen |
+
+## `StaggeredChoreography`
+
+```text
+final class StaggeredChoreography
+```
+
+Gestaffelte Ein- und Ausblendung der Kinder eines Containers (`#1867`). Die Verzögerung je Kind ist höchstens `stagger`; reicht der Gesamtdeckel nicht, wird sie gestaucht, sodass die letzte Verzögerung plus Dauer nie über `cap` liegt. Eingaben werden nie gesperrt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StaggeredChoreography(UiNode container, StaggeredChoreography.Timing timing)` | Bindet die Choreografie an einen Container; sie startet beim ersten `update(double)` mit dem Einblenden. | `container`: Container<br>`timing`: Zeitwerte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setReduceMotion(boolean reduce)` | Bei reduzierter Bewegung blenden alle Kinder gleichzeitig (ohne Versatz). | `reduce`: `true` ohne Versatz | – | – |
+| `void enter()` | Startet das Einblenden vom angezeigten Wert aus. | – | – | – |
+| `void exit()` | Startet das Ausblenden vom angezeigten Wert aus. | – | – | – |
+| `double delayMillis(int index, int count)` | Startverzögerung eines Kindes. | `index`: Position<br>`count`: Anzahl der Kinder | Verzögerung in Millisekunden | – |
+| `double totalMillis(int count)` | Zeit, bis die letzte Animation fertig ist; nie größer als der Deckel. | `count`: Anzahl der Kinder | Millisekunden | – |
+| `boolean isFinished()` | Ist die laufende Choreografie abgeschlossen? | – | `true` nach der Gesamtzeit | – |
+| `void update(double dt)` | Schreibt die Deckkraft fort. | `dt`: Sekunden | – | – |
+
+## `StaggeredChoreography.Timing`
+
+```text
+static final record StaggeredChoreography.Timing
+```
+
+Zeitwerte in Millisekunden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `staggerMillis` | `double` | Wunschversatz je Kind |
+| `durationMillis` | `double` | Blenddauer je Kind |
+| `capMillis` | `double` | Gesamtdeckel |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `StaggeredChoreography.Timing` | – | Standard: `stagger 35ms`, Dauer 150 ms, Deckel 280 ms. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Timing(double staggerMillis, double durationMillis, double capMillis)` | Prüft die Werte. | `staggerMillis`<br>`durationMillis`<br>`capMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StaggeredChoreography.Timing parse(Map<String, String> props)` | Liest deklarative Eigenschaften `stagger`, `duration`, `cap` (z. B. `35ms`). | `props`: Eigenschaften | Zeitwerte | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double staggerMillis()` | – | – | – | – |
+| `double durationMillis()` | – | – | – | – |
+| `double capMillis()` | – | – | – | – |
+
+## `StatusBadge`
+
+```text
+final class StatusBadge extends UiNode
+```
+
+Statusanzeige, die Farbe (aus `StatusPalette`) und Form gemeinsam trägt (`#1834`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SIZE` | `float` | `28.0` | Bevorzugte Kantenlänge in logischen Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StatusBadge(StatusPalette.Status status)` | Erzeugt die Anzeige. | `status`: dargestellter Status | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StatusBadge setAccessibilityMode(ColorBlindnessFilter.AccessibilityMode newMode)` | Schaltet die Palette um. | `newMode`: Barrierefreiheitsmodus | `this` | – |
+| `String colorHex()` | Aktuell gezeichnete Farbe. | – | Hex-Farbe | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `StatusEffectBarWidget`
+
+```text
+final class StatusEffectBarWidget extends UiNode
+```
+
+Buff-/Debuff-Leiste (`#1874`) mit Stapelzahl, Restsekunden und radialem Cooldown-Sweep. Der abgelaufene Anteil wird als Uhrzeigersektor gezeichnet und per GPU-Scissor auf das Icon beschnitten. Läuft ein Effekt aus, gleiten die Nachbarn per Feder nach, statt zu springen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ICON` | `float` | `48.0` | Kantenlänge eines Icons. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StatusEffectBarWidget()` | Erzeugt das Widget ohne Inhalt. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void apply(String id, String iconPath, String colorHex, double seconds, int stacks)` | Fügt einen Effekt hinzu oder erneuert ihn. | `id`: Kennung<br>`iconPath`: Texturpfad (darf `null` sein)<br>`colorHex`: Hintergrundfarbe<br>`seconds`: Dauer<br>`stacks`: Stapelzahl | – | – |
+| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: Nachbarn springen. | `reduce`: `true` für keine Bewegung | – | – |
+| `List<String> activeIds()` | Aktive Effekte in Anzeigereihenfolge. | – | Kennungen | – |
+| `double iconX(String id)` | Angezeigte x-Position eines Icons relativ zur Leiste. | `id`: Kennung | x | – |
+| `float sweepDegrees(String id)` | Abgelaufener Winkel des Sweeps. | `id`: Kennung | Grad in `[0, 360]` | – |
+| `String label(String id)` | Beschriftung: Restsekunden (aufgerundet) und Stapel. | `id`: Kennung | z. B. `"3s x2"` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `StatusPalette`
+
+```text
+final class StatusPalette
+```
+
+Statusfarben je Farbfehlsichtigkeit (`#1834`). Für Protanopie, Deuteranopie und Tritanopie ersetzen hochkontrastige Paletten die Standardfarben; sie halten unter LMS-Simulation paarweise einen CIEDE2000-Abstand von mindestens 25 und gegen `ThemePalette#CANVAS_BG` einen Kontrast von mindestens 3:1. Zusätzlich trägt jeder Status eine eigene Form (`Status#symbolRows()`), damit die Farbe nie der einzige Träger ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StatusPalette forMode(ColorBlindnessFilter.AccessibilityMode mode)` | Palette zum Barrierefreiheitsmodus. | `mode`: Modus; alle außer den drei Dichromasien liefern die Standardfarben | Palette | – |
+| `String color(StatusPalette.Status status)` | Farbe eines Status. | `status`: Status | Hex-Farbe | – |
 
 ## `StatusPalette.Status`
 
@@ -1901,6 +2192,36 @@ Pill-style boolean toggle switch widget supporting mouse clicks and keyboard `Sp
 | `ToggleSwitch setOnChanged(Consumer<Boolean> onChanged)` | Registers a callback invoked when toggle state changes via interaction. | `onChanged`: change listener (nullable) | `this` | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 
+## `TooltipLockManager`
+
+```text
+final class TooltipLockManager
+```
+
+Regelt, wann ein Tooltip erscheint (`#1961`): Beim ersten Ziel nach der eingestellten Verzögerung; ist schon einer offen (oder gerade geschlossen), öffnet der eines Nachbarn derselben Gruppe sofort. Gruppe ist der gemeinsame Elternknoten, z. B. eine Werkzeugleiste.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_DELAY_SECONDS` | `double` | `1.5` | Größte einstellbare Verzögerung. |
+| `GRACE_SECONDS` | `double` | `0.3` | So lange bleibt die Sofortöffnung nach dem Verlassen erhalten, etwa im Spalt zwischen zwei Icons. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TooltipLockManager()` | Erzeugt den Verwalter mit der bisherigen Standard-Verzögerung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDelaySeconds(double seconds)` | Setzt die globale Einblendverzögerung. | `seconds`: Sekunden, auf 0 bis `{@value #MAX_DELAY_SECONDS}` geklemmt | – | – |
+| `double getDelaySeconds()` | Globale Einblendverzögerung. | – | Sekunden | – |
+| `void reset()` | Vergisst Ziel und Gruppe. | – | – | – |
+| `UiNode update(UiNode hit, double dt)` | Schreibt die Zeit fort. | `hit`: Knoten mit Tooltip unter Zeiger oder Tastaturfokus, sonst `null`<br>`dt`: Sekunden | Knoten, dessen Tooltip jetzt sichtbar ist, oder `null` | – |
+
 ## `TransformGizmo`
 
 ```text
@@ -1966,6 +2287,28 @@ Parser für TTML-/DFXP-Untertitel (`#2046`) in das `SubtitleTrack`-Modell. Ausge
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static SubtitleTrack parse(String xml)` | Liest ein TTML-Dokument. | `xml`: TTML-Text | Spur mit einem Ereignis je `p`-Element mit gültiger Zeitangabe | `IllegalArgumentException`: bei ungültigem oder DOCTYPE-haltigem XML |
+
+## `TutorialSpotlightOverlay`
+
+```text
+final class TutorialSpotlightOverlay extends UiNode
+```
+
+Tutorial-Maske (`#1955`): dunkelt alles außer einem pulsierend umrandeten Ausschnitt um das Ziel-Widget ab, zeigt daneben eine Erklärung und lässt Klicks nur ins Ziel durch. Die Lage wird bei jedem Zeichnen und Klicken vom Ziel gelesen und folgt ihm deshalb im selben Frame.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TutorialSpotlightOverlay(UiNode target, String text)` | Erzeugt die Maske. | `target`: Ziel-Widget<br>`text`: Erklärung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Screen asScreen()` | Verpackt die Maske in ein Overlay über allen Screens. | – | Screen | – |
+| `Rect2f cutout()` | Ausschnitt um das Ziel. | – | Rechteck | – |
+| `Rect2f callout()` | Lage der Erklärung: unter dem Ausschnitt, sonst darüber. | – | Rechteck | – |
 
 ## `UiAccessibilityAuditRunner`
 
@@ -2333,6 +2676,96 @@ Bedienereignis der Oberfläche, unabhängig vom Eingabegerät (`#2015`): lokale 
 | `String action()` | – | – | – | – |
 | `String target()` | – | – | – | – |
 
+## `UiEventReplayHarness`
+
+```text
+final class UiEventReplayHarness
+```
+
+Zeichnet Maus-, Tastatur-, Fokus- und Größen-Ereignisse mit Zeitstempel auf und spielt sie deterministisch ab (`#1957`). Alle Ereignisse laufen über dieselbe Zustellung, die Zeit kommt aus dem Log und nicht aus der Uhr.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiEventReplayHarness(ScreenManager screens)` | Erzeugt das Harness. | `screens`: Oberfläche | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(long millis, UiEventReplayHarness.Type type, float x, float y, int code, int mods)` | Stellt ein Ereignis zu und zeichnet es auf. | `millis`: Zeit seit Aufnahmebeginn, nicht fallend<br>`type`: Art<br>`x`: X<br>`y`: Y<br>`code`: Code<br>`mods`: Modifier | – | – |
+| `String toJson()` | Log als JSON. | – | JSON-Liste | – |
+| `int replay(String json)` | Spielt ein Log ab. | `json`: Ausgabe von `toJson()` | Anzahl der Ereignisse | – |
+| `String stateHash()` | Prüfsumme des sichtbaren Zustands: Screens, Widgetbaum, Lage, Zustände und Werte. | – | SHA-256 als Hex-Text | – |
+
+## `UiEventReplayHarness.Event`
+
+```text
+static final record UiEventReplayHarness.Event
+```
+
+Ein Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `millis` | `long` | Zeit seit Aufnahmebeginn |
+| `type` | `UiEventReplayHarness.Type` | Art |
+| `x` | `float` | X, Breite oder Radweg |
+| `y` | `float` | Y oder Höhe |
+| `code` | `int` | Taste, Maustaste oder Zeichen |
+| `mods` | `int` | Modifier |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Event(long millis, UiEventReplayHarness.Type type, float x, float y, int code, int mods)` | – | `millis`<br>`type`<br>`x`<br>`y`<br>`code`<br>`mods` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long millis()` | – | – | – | – |
+| `UiEventReplayHarness.Type type()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `int code()` | – | – | – | – |
+| `int mods()` | – | – | – | – |
+
+## `UiEventReplayHarness.Type`
+
+```text
+static final enum UiEventReplayHarness.Type
+```
+
+Ereignisart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MOVE` | Zeiger bewegt. |
+| `DOWN` | Maustaste gedrückt. |
+| `UP` | Maustaste losgelassen. |
+| `SCROLL` | Mausrad. |
+| `KEY` | Taste. |
+| `CHAR` | Zeichen. |
+| `FOCUS` | Fokus weiter (`code = 0`) oder zurück (`code = 1`). |
+| `RESIZE` | Fenstergröße geändert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiEventReplayHarness.Type[] values()` | – | – | – | – |
+| `static UiEventReplayHarness.Type valueOf(String name)` | – | `name` | – | – |
+
 ## `UiGestureRecognizer`
 
 ```text
@@ -2627,444 +3060,3 @@ Tracks previously picked menu options globally inside `PersistentAccess` across 
 | :--- | :--- | :--- | :--- | :--- |
 | `static void recordChoice(PersistentAccess persistent, String labelName, String optionText)` | Records that `optionText` under `labelName` was chosen previously. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | – | – |
 | `static boolean wasPreviouslyChosen(PersistentAccess persistent, String labelName, String optionText)` | Returns whether `optionText` under `labelName` was already picked before. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | `true` if chosen in any prior run | – |
-
-## `UiPolishAndServices.ControlLegendFormatter`
-
-```text
-static final class UiPolishAndServices.ControlLegendFormatter
-```
-
-Generates live keyboard &amp; controller binding legend strings for About/Help overlays reflecting custom remappings (`#1004`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ControlLegendFormatter()` | Creates a `ControlLegendFormatter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> formatBindings(KeybindingRemapper remapper, String language)` | Formats ordered legend rows from `remapper` (`#1004`). | `remapper`: keybinding remapper (must not be `null`)<br>`language`: locale language code (`"de"` or `"en"`) | immutable list of `"action: keyName"` legend lines | – |
-
-## `UiPolishAndServices.DialoguePunctuationPacer`
-
-```text
-static final class UiPolishAndServices.DialoguePunctuationPacer
-```
-
-Evaluates punctuation pauses (`180 ms`) and explicit `{p}` cues during typewriter text reveal, disabling all pauses when instant text mode is active (`#0384`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_PUNCTUATION_PAUSE_SEC` | `double` | `0.18` | Standard punctuation pause duration in seconds. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double computePauseSeconds(char ch, boolean explicitCue, double textSpeedCps, double maxCps)` | Computes pause duration in seconds after character `ch` (or `{p}` tag), returning `0.0` when instant reveal (`textSpeedCps >= maxCps`) is active. | `ch`: revealed character<br>`explicitCue`: `true` when an explicit `{p}` pause tag was reached<br>`textSpeedCps`: active characters-per-second speed<br>`maxCps`: threshold treated as instant reveal | pause delay in seconds | – |
-
-## `UiPolishAndServices.GalleryViewerController`
-
-```text
-static final class UiPolishAndServices.GalleryViewerController
-```
-
-Fullscreen CG zoom, pan, double-click Fit-to-Screen reset, and variation switcher backing `GalleryScreen` (`#0370`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GalleryViewerController()` | Creates a new CG gallery viewer controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setZoom(float zoom)` | Adjusts zoom clamped within `[1.0, 4.0]`. | `zoom`: target zoom scale | – | – |
-| `void pan(float dx, float dy)` | Pans current CG view offset. | `dx`: delta X<br>`dy`: delta Y | – | – |
-| `void onDoubleClickReset()` | Handles double-click resetting zoom cleanly to `1.0x` Fit-to-Screen and centering pan. | – | – | – |
-| `int switchVariation(int delta, int totalVariations)` | Advances variation index wrapping around `totalVariations`. | `delta`: step (`+1` / `-1`)<br>`totalVariations`: total variation count | updated 0-based variation index | – |
-| `float getZoom()` | Returns current zoom scale (`1.0`..`4.0`). | – | zoom factor | – |
-| `float getPanX()` | Returns current X pan offset. | – | pan X | – |
-| `float getPanY()` | Returns current Y pan offset. | – | pan Y | – |
-| `int getVariationIndex()` | Returns active variation index. | – | variation index | – |
-
-## `UiPolishAndServices.GameplayStatsPresenter`
-
-```text
-static final class UiPolishAndServices.GameplayStatsPresenter
-```
-
-Tracks live gameplay session statistics (pausing cleanly while menus are open) and formats main-menu completion badges alongside `EngineVersion` (`#0386`, `#0400`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GameplayStatsPresenter()` | Creates a new gameplay statistics presenter. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void tickPlayTime(double dt, boolean pauseMenuOpen)` | Advances active play timer unless the pause/main menu is currently open. | `dt`: delta seconds<br>`pauseMenuOpen`: `true` when pause overlay suppresses play time counting | – | – |
-| `void updateStats(int readLines, int unlockedEndings, int totalEndings)` | Updates progression counters shown in About/Status and MainMenu screens. | `readLines`: number of dialogue lines read<br>`unlockedEndings`: number of discovered endings<br>`totalEndings`: total defined endings | – | – |
-| `double getActivePlaySeconds()` | Returns accumulated active gameplay duration in seconds. | – | active play time in seconds | – |
-| `int getCompletionPercent()` | Computes completion percentage `[0..100]` across discovered endings. | – | completion percent | – |
-| `String formatMainMenuBadge()` | Formats the MainMenu status badge string showing completion percent and engine version. | – | main-menu badge text | – |
-
-## `UiPolishAndServices.HotbarInventoryBinder`
-
-```text
-static final class UiPolishAndServices.HotbarInventoryBinder
-```
-
-Binds clickable UI inventory hotbar items to `$selected_item` in `StateStore` and optional label/use callbacks (`#0363`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HotbarInventoryBinder()` | Creates a new hotbar inventory binder. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerItem(String itemId, Runnable onSelect)` | Registers a usable item slot with an action callback. | `itemId`: item identifier<br>`onSelect`: optional callback triggered when item is selected | – | – |
-| `void selectItem(String itemId, StateStore stateStore)` | Selects `itemId`, sets `selected_item` in `stateStore`, and runs its callback. | `itemId`: selected item identifier<br>`stateStore`: active state store | – | – |
-
-## `UiPolishAndServices.HoverGlossaryPreview`
-
-```text
-static final class UiPolishAndServices.HoverGlossaryPreview
-```
-
-Lightweight hover preview popup state for inline codex/glossary links that automatically dismisses on dialogue advance (`#0393`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HoverGlossaryPreview()` | Creates a new hover glossary preview controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void showTerm(String termId, String summary)` | Activates the glossary hover preview for a term ID and summary. | `termId`: codex term identifier<br>`summary`: short explanation text | – | – |
-| `void onDialogueAdvance()` | Clears active popup preview when advancing to the next dialogue line. | – | – | – |
-| `boolean isVisible()` | Returns whether a glossary preview popup is active. | – | `true` if visible | – |
-| `String getActiveSummary()` | Returns summary text shown in the hover popup. | – | summary text or null | – |
-
-## `UiPolishAndServices.HudVisibilityController`
-
-```text
-static final class UiPolishAndServices.HudVisibilityController
-```
-
-Manages screenshot-friendly HUD hiding via `H` key or middle mouse click (`#0358`), refusing `H` whenever a `TextInput` currently holds keyboard focus.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HudVisibilityController()` | Creates a new HUD visibility controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean toggleWithHKey(boolean textInputFocused)` | Handles pressing the `H` key. | `textInputFocused`: `true` if the user is typing in a text field | current HUD hidden state after handling | – |
-| `boolean toggleWithMiddleClick()` | Toggles HUD visibility on middle mouse button click. | – | updated HUD hidden state | – |
-| `boolean restoreOnPrimaryClick()` | Restores hidden HUD cleanly on the next standard mouse click. | – | `true` if this click restored a hidden HUD and should be consumed | – |
-| `boolean isHudHidden()` | Returns whether dialogue box, quick menu, and HUD are currently hidden. | – | `true` when HUD is hidden | – |
-
-## `UiPolishAndServices.InputDevicePromptFamily`
-
-```text
-static final enum UiPolishAndServices.InputDevicePromptFamily
-```
-
-Active input device family controlling prompt glyphs (`#0411`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KEYBOARD` | Standard PC keyboard and mouse glyphs. |
-| `XBOX` | Xbox / XInput controller glyphs. |
-| `PLAYSTATION` | PlayStation controller glyphs. |
-| `NINTENDO` | Nintendo Switch controller glyphs. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiPolishAndServices.InputDevicePromptFamily[] values()` | – | – | – | – |
-| `static UiPolishAndServices.InputDevicePromptFamily valueOf(String name)` | – | `name` | – | – |
-
-## `UiPolishAndServices.MusicRoomSeekController`
-
-```text
-static final class UiPolishAndServices.MusicRoomSeekController
-```
-
-Seek bar and Repeat-One controller for `MusicRoomScreen` (`#0371`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MusicRoomSeekController()` | Creates a new music room seek controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setTrackDurationSeconds(double trackDurationSeconds)` | Sets active track duration in seconds. | `trackDurationSeconds`: total duration in seconds | – | – |
-| `double seekByProgressClick(float normalizedRatio)` | Seeks to normalized progress bar click position `[0..1]`, returning target second. | `normalizedRatio`: clicked X ratio along seek bar | target playback position in seconds | – |
-| `boolean toggleRepeatOne()` | Toggles Repeat-One track looping mode. | – | new Repeat-One state | – |
-| `double getPositionSeconds()` | Returns current playback position in seconds. | – | playback position | – |
-| `boolean isRepeatOne()` | Returns whether Repeat-One is enabled. | – | `true` if Repeat-One is active | – |
-
-## `UiPolishAndServices.PromptGlyphMapper`
-
-```text
-static final class UiPolishAndServices.PromptGlyphMapper
-```
-
-Automatically swaps UI action glyphs (`[Space]` vs `[A]` vs `[✕]`) according to the most recently observed input device (`#0411`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PromptGlyphMapper()` | Creates a new prompt glyph mapper defaulting to keyboard glyphs. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setActiveFamily(UiPolishAndServices.InputDevicePromptFamily family)` | Updates the active prompt glyph family from latest input event. | `family`: active device family | – | – |
-| `UiPolishAndServices.InputDevicePromptFamily getActiveFamily()` | Returns the active prompt glyph family. | – | device family | – |
-| `String getPromptGlyph(String action)` | Resolves the localized prompt glyph token for an abstract UI action (`confirm`, `cancel`, `menu`). | `action`: abstract action identifier | display glyph badge (e.g., `"[Space]"`, `"[A]"`, `"[✕]"`) | – |
-
-## `UiPolishAndServices.SaveSlotMetaManager`
-
-```text
-static final class UiPolishAndServices.SaveSlotMetaManager
-```
-
-Manages custom save-slot labels, favorite write-protection pinning, and `1..9` keyboard page jumping (`#0392`, `#0401`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveSlotMetaManager()` | Creates a new save-slot metadata manager. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void renameSlot(String slotId, String label)` | Renames a save slot with a player-chosen label. | `slotId`: save slot identifier<br>`label`: custom label | – | – |
-| `String getSlotLabel(String slotId)` | Returns custom slot label if present. | `slotId`: save slot identifier | custom label or empty string | – |
-| `void setPinned(String slotId, boolean pinned)` | Pins or unpins a save slot to protect against accidental overwrite/deletion. | `slotId`: save slot identifier<br>`pinned`: `true` to enable write protection | – | – |
-| `boolean isPinned(String slotId)` | Returns whether `slotId` is favorite-pinned. | `slotId`: save slot identifier | `true` when write-protected | – |
-| `boolean canModifySlot(String slotId, boolean explicitUnlock)` | Checks whether overwriting/deleting `slotId` is allowed unless explicitly unlocked. | `slotId`: save slot identifier<br>`explicitUnlock`: `true` when player explicitly confirmed unlocking | `true` if modification is permitted | – |
-| `int jumpToPage(int pageNumber, int totalPages)` | Jumps directly to save-slot page `[1..9]` via number hotkeys. | `pageNumber`: requested 1-based page number<br>`totalPages`: maximum available pages | resulting active page number | – |
-| `int getCurrentPage()` | Returns current 1-based page index. | – | active page | – |
-
-## `UiPolishAndServices.SpeakerDimmingDirector`
-
-```text
-static final class UiPolishAndServices.SpeakerDimmingDirector
-```
-
-Smoothly dims non-speaking sprites to `0.72` alpha/brightness while brightening the active speaker to `1.0` over `0.15 s` (`#0361`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DIM_ALPHA` | `float` | `0.72` | Canonical non-speaking brightness/alpha target. |
-| `BLEND_DURATION_SECONDS` | `double` | `0.15` | Transition duration in seconds. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeakerDimmingDirector()` | Creates a new speaker dimming director. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setActiveSpeakerTag(String speakerTag)` | Sets the currently speaking character sprite tag. | `speakerTag`: speaking tag (null/blank means narrator, dimming none) | – | – |
-| `void update(SceneController controller, double dt)` | Advances alpha interpolation across all active stage sprites on `controller`. | `controller`: active scene stage controller<br>`dt`: frame delta seconds | – | – |
-| `float getSpriteBrightness(String spriteTag)` | Returns tracked alpha multiplier for `spriteTag`. | `spriteTag`: sprite tag | alpha in `[0.72, 1.0]` | – |
-
-## `UiPolishAndServices.TabOrderAuditor`
-
-```text
-static final class UiPolishAndServices.TabOrderAuditor
-```
-
-Walks a `Screen` UI tree to verify keyboard focus/Tab reachability across visible focusable widgets (`#0981`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TabOrderAuditor()` | Creates a `TabOrderAuditor`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> collectFocusableIds(Screen screen)` | Collects IDs of all visible, enabled, focusable widgets in pre-order traversal (`#0981`). | `screen`: UI screen to audit (must not be `null`) | immutable list of focusable node identifiers | – |
-
-## `UiPolishAndServices.UiCue`
-
-```text
-static final enum UiPolishAndServices.UiCue
-```
-
-UI audio cues routed by `UiSoundCueRouter` (`#0381`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `HOVER` | Pointer or keyboard focus entered a widget. |
-| `CLICK` | Button or menu option activated. |
-| `BACK` | Screen closed or navigated back. |
-| `SAVE` | Game progress saved to a slot. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiPolishAndServices.UiCue[] values()` | – | – | – | – |
-| `static UiPolishAndServices.UiCue valueOf(String name)` | – | `name` | – | – |
-
-## `UiPolishAndServices.UiLayoutOverlapAuditor`
-
-```text
-static final class UiPolishAndServices.UiLayoutOverlapAuditor
-```
-
-Audits built-in `Screen`s across standard and compact resolutions (`1920x1080`, `1280x720`, `800x600`) to detect unintended sibling button overlaps (`#0419`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> findSiblingButtonOverlaps(List<Screen> screens, float width, float height)` | Audits sibling interactive widgets within `screens` at `(width, height)`. | `screens`: screens to lay out and inspect<br>`width`: logical test width<br>`height`: logical test height | list of overlap descriptions (empty means 0 overlaps) | – |
-
-## `UiPolishAndServices.UiSkinRegistry`
-
-```text
-static final class UiPolishAndServices.UiSkinRegistry
-```
-
-Registers project-level `NineSliceDrawable` UI skins with seamless fallback to the default Dark-Slate vector style (`#0377`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiSkinRegistry()` | Creates an empty UI skin registry. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerSkin(String slotKey, NineSliceDrawable drawable)` | Registers a custom nine-slice skin under a widget slot key (e.g. `"dialogue_box"`). | `slotKey`: UI slot key<br>`drawable`: custom nine-slice border skin | – | – |
-| `NineSliceDrawable resolveSkinOrFallback(String slotKey)` | Resolves a registered custom skin or returns `null` to trigger clean Dark-Slate fallback. | `slotKey`: UI slot key | registered `NineSliceDrawable`, or `null` for vector fallback | – |
-
-## `UiPolishAndServices.UiSoundCueRouter`
-
-```text
-static final class UiPolishAndServices.UiSoundCueRouter
-```
-
-Routes UI sound cues while strictly honoring SFX mute (`volume <= 0`) (`#0381`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiSoundCueRouter()` | Creates a new UI sound cue router. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setSfxVolume(float sfxVolume)` | Updates active SFX volume multiplier `[0, 1]`. | `sfxVolume`: normalized SFX gain | – | – |
-| `float getSfxVolume()` | Returns configured SFX volume. | – | SFX gain in `[0, 1]` | – |
-| `boolean trigger(UiPolishAndServices.UiCue cue)` | Emits a UI sound cue if SFX gain is above zero. | `cue`: UI sound cue | `true` if the cue was emitted (not muted) | – |
-| `List<UiPolishAndServices.UiCue> getEmittedCues()` | Returns unmodifiable list of recorded non-muted cues. | – | emitted UI cues | – |
-
-## `UiPolishAndServices.UiWidgetTreeDumper`
-
-```text
-static final class UiPolishAndServices.UiWidgetTreeDumper
-```
-
-Debug inspector utility (`Shift+U`, `#0414`) formatting a readable widget tree dump with computed `Rect2f` layout bounds across all visible screens.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String dump(ScreenManager manager)` | Dumps all visible screens and nested `UiNode` bounds registered in `manager`. | `manager`: screen manager to inspect | structured multi-line hierarchy report | – |
-
-## `UiPolishAndServices.WasdArenaHudGuide`
-
-```text
-static final class UiPolishAndServices.WasdArenaHudGuide
-```
-
-Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BANNER_TEXT` | `String` | `"[WASD] Bewegen · [Leertaste] Springen · [Esc] Menü"` | Canonical German/localized control banner text. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WasdArenaHudGuide()` | Creates a new hidden WASD arena HUD guide. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
-| `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
-
-## `UiRange`
-
-```text
-@interface UiRange
-```
-
-Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double min()` | Untergrenze. | – | Minimum | – |
-| `double max()` | Obergrenze. | – | Maximum | – |

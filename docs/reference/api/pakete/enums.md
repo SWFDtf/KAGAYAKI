@@ -8355,6 +8355,23 @@ Paket `de.swfdtf.ui`. Statischer Typ eines Ausdrucks.
 | `BOOLEAN` | Wahrheitswert. |
 | `UNKNOWN` | Nicht statisch bestimmbar. |
 
+## `UiEventReplayHarness.Type`
+
+Paket `de.swfdtf.ui`. Ereignisart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MOVE` | Zeiger bewegt. |
+| `DOWN` | Maustaste gedrückt. |
+| `UP` | Maustaste losgelassen. |
+| `SCROLL` | Mausrad. |
+| `KEY` | Taste. |
+| `CHAR` | Zeichen. |
+| `FOCUS` | Fokus weiter (`code = 0`) oder zurück (`code = 1`). |
+| `RESIZE` | Fenstergröße geändert. |
+
 ## `UiGestureRecognizer.Edge`
 
 Paket `de.swfdtf.ui`. Rand, an dem eine Wischgeste beginnt.

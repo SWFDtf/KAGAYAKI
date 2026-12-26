@@ -2270,6 +2270,35 @@ public final class RenderPipeline2D implements IRenderPipeline {
         return initialized;
     }
 
+    private final Matrix4f untransformedProjection = new Matrix4f();
+    private float uiScale = 1.0f;
+    private float uiShiftX;
+    private float uiShiftY;
+
+    /**
+     * Zeichnet bis {@link #popUiTransform()} mit {@code canvas = shift + local * scale} ({@code #1960}); Beschnitte
+     * werden mit umgerechnet. Nicht schachtelbar.
+     *
+     * @param scale  Faktor größer 0
+     * @param shiftX Versatz in Canvas-Pixeln
+     * @param shiftY Versatz in Canvas-Pixeln
+     */
+    public void pushUiTransform(float scale, float shiftX, float shiftY) {
+        untransformedProjection.set(logicalProjection);
+        logicalProjection.translate(shiftX, shiftY, 0.0f).scale(scale, scale, 1.0f);
+        uiScale = scale;
+        uiShiftX = shiftX;
+        uiShiftY = shiftY;
+    }
+
+    /** Hebt {@link #pushUiTransform(float, float, float)} auf. */
+    public void popUiTransform() {
+        logicalProjection.set(untransformedProjection);
+        uiScale = 1.0f;
+        uiShiftX = 0.0f;
+        uiShiftY = 0.0f;
+    }
+
     /**
      * Pushes a clip rectangle onto the hierarchical scissor stack, intersecting it with any active
      * parent scissor bounds and logical canvas bounds.
@@ -2284,10 +2313,10 @@ public final class RenderPipeline2D implements IRenderPipeline {
         Objects.requireNonNull(clipRect, "clipRect must not be null");
         Rect2f canvasBounds = new Rect2f(0.0f, 0.0f, logicalWidth, logicalHeight);
         Rect2f sanitized = new Rect2f(
-                clipRect.x(),
-                clipRect.y(),
-                Math.max(0.0f, clipRect.width()),
-                Math.max(0.0f, clipRect.height())
+                uiShiftX + clipRect.x() * uiScale,
+                uiShiftY + clipRect.y() * uiScale,
+                Math.max(0.0f, clipRect.width() * uiScale),
+                Math.max(0.0f, clipRect.height() * uiScale)
         );
         Rect2f effective = intersectScissorRects(canvasBounds, sanitized);
         if (!scissorStack.isEmpty()) {
@@ -2320,6 +2349,24 @@ public final class RenderPipeline2D implements IRenderPipeline {
             }
         }
         return popped;
+    }
+
+    /**
+     * Framebuffer-Breite des letzten Frames.
+     *
+     * @return Pixel
+     */
+    public int getWindowWidth() {
+        return currentWindowWidth;
+    }
+
+    /**
+     * Framebuffer-Höhe des letzten Frames.
+     *
+     * @return Pixel
+     */
+    public int getWindowHeight() {
+        return currentWindowHeight;
     }
 
     /**

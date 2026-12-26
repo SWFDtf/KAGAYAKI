@@ -171,4 +171,27 @@ public interface NativeWindowBackend {
     default boolean closeRequested(long window) {
         return false;
     }
+
+    /**
+     * Eingaben eines Fensters seit der letzten Abfrage.
+     *
+     * @param x      Zeiger X in Framebuffer-Pixeln
+     * @param y      Zeiger Y
+     * @param down   linke Maustaste gedrückt
+     * @param scroll Radweg
+     * @param keys   gedrückte Tasten (GLFW-Codes)
+     * @param typed  getippte Zeichen
+     */
+    record Input(double x, double y, boolean down, double scroll, List<Integer> keys, String typed) {
+    }
+
+    /**
+     * Liest die Eingaben eines Fensters.
+     *
+     * @param window Handle
+     * @return Eingaben
+     */
+    default Input input(long window) {
+        return new Input(-1.0, -1.0, false, 0.0, List.of(), "");
+    }
 }

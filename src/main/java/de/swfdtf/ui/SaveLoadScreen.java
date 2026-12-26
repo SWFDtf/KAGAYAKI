@@ -189,6 +189,9 @@ public class SaveLoadScreen extends Screen {
     private final TextWidget headerTitle;
     private final TextWidget saveNameLabel;
     private final TextInput customNameInput;
+    private final TextButton keyboardButton;
+    private final VBox keyboardHolder = new VBox();
+    private OnScreenVirtualKeyboard keyboard;
     private final TextButton manualTabButton;
     private final TextButton quickTabButton;
     private final TextButton autoTabButton;
@@ -252,6 +255,8 @@ public class SaveLoadScreen extends Screen {
         this.customNameInput.setPreferredSize(480.0f, 40.0f);
         this.customNameInput.setPlaceholder("Optional custom save title...");
         saveNameRow.addChild(this.customNameInput);
+        this.keyboardButton = UiMediaSupport.createActionButton("Tastatur", 150.0f, 40.0f, this::toggleKeyboard);
+        saveNameRow.addChild(this.keyboardButton);
 
         this.slotGrid = new Grid(3, 2);
         this.slotGrid.setSpacing(18.0f, 18.0f);
@@ -269,6 +274,8 @@ public class SaveLoadScreen extends Screen {
 
         mainLayout.addChild(topBar);
         mainLayout.addChild(saveNameRow);
+        mainLayout.addChild(keyboardHolder);
+        keyboardHolder.setVisible(false);
         mainLayout.addChild(slotGrid);
         mainLayout.addChild(pageBar);
         panel.addChild(mainLayout);
@@ -304,6 +311,48 @@ public class SaveLoadScreen extends Screen {
         }
     }
 
+    /**
+     * Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen ({@code #1921}). Solange sie offen ist,
+     * ersetzt sie die Slot-Liste und hat den Fokus.
+     */
+    public void toggleKeyboard() {
+        boolean open = !keyboardHolder.isVisible();
+        if (open) {
+            if (keyboard == null) {
+                LocalizationManager loc = session.getLocalizationManager();
+                String language = loc.getCurrentLanguage();
+                keyboard = new OnScreenVirtualKeyboard(customNameInput, OnScreenVirtualKeyboard.layoutFor(
+                        "deutsch".equalsIgnoreCase(language) ? "de" : language));
+                keyboard.setLocalization(loc);
+                keyboard.setOnDone(this::toggleKeyboard);
+                keyboardHolder.addChild(keyboard);
+            }
+            keyboard.rearm();
+        }
+        keyboardHolder.setVisible(open);
+        slotGrid.setVisible(!open);
+        pageBar.setVisible(!open && filterTab == FilterTab.MANUAL);
+        if (screenManager != null) {
+            screenManager.requestFocus(open ? keyboard : keyboardButton);
+        }
+    }
+
+    /**
+     * Die offene Bildschirmtastatur.
+     *
+     * @return Tastatur oder {@code null}
+     */
+    public OnScreenVirtualKeyboard getVirtualKeyboard() {
+        return keyboardHolder.isVisible() ? keyboard : null;
+    }
+
+    @Override
+    public void onHide() {
+        if (keyboardHolder.isVisible()) {
+            toggleKeyboard();
+        }
+    }
+
     @Override
     public void onShow() {
         applyLocalizedLabels();
@@ -322,6 +371,10 @@ public class SaveLoadScreen extends Screen {
                 ? UiTranslations.resolve(loc, "ui.save_game", "Save Game")
                 : UiTranslations.resolve(loc, "ui.load_game", "Load Game"));
         customNameInput.setVisible(mode == Mode.SAVE);
+        keyboardButton.setVisible(mode == Mode.SAVE);
+        if (mode != Mode.SAVE && keyboardHolder.isVisible()) {
+            toggleKeyboard();
+        }
         refreshSlots();
     }
 

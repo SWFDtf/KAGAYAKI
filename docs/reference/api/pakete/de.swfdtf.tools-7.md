@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: StoryGraphStructuralDiff bis TbxGlossary.Entry
+# `de.swfdtf.tools`: StoryGraphStructuralDiff bis TbxGlossary
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1597,6 +1597,29 @@ Ereignisarten, die das Studio meldet.
 | `static StudioTutorialOverlay.StudioEventType[] values()` | – | – | – | – |
 | `static StudioTutorialOverlay.StudioEventType valueOf(String name)` | – | `name` | – | – |
 
+## `StudioUiStylePanel`
+
+```text
+final class StudioUiStylePanel
+```
+
+Inspector-Abschnitt „Live UI Style“ (`#1937`): Regler und Zahlenfeld ändern Abstände, Größen und Flex-Eigenschaften eines Knotens (ID) oder ein Theme-Token (`--name`) im laufenden Spiel über die `UiStyleHotPatchBridge`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioUiStylePanel(Supplier<UiStyleHotPatchBridge> bridge)` | Erzeugt den Abschnitt. | `bridge`: Brücke des laufenden Spiels, `null` solange keines läuft | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiNode node()` | Widget des Abschnitts. | – | Wurzel | – |
+| `TextInput targetInput()` | Knoten-ID- bzw. Token-Feld. | – | Eingabe | – |
+| `Slider slider()` | Wertregler (Anteil am Höchstwert der Eigenschaft). | – | Regler | – |
+| `void close()` | Trennt die Verbindung. | – | – | – |
+
 ## `StudioUndockedWindowManager`
 
 ```text
@@ -1763,6 +1786,9 @@ Dual-Window Studio controller rendering Window A ("KAGAYAKI Studio") side-by-sid
 | `CompilerPluginHost getCompilerPlugins()` | Liefert den Host der Compiler-Plugins (`#5344`); ihre Passes erscheinen im KIR-Explorer. | – | Plugin-Host | – |
 | `Optional<IrExplorerView> openIrExplorer()` | Öffnet den KIR-Explorer für das Skript im Editor (`#5305`); die Pipeline stammt aus `[ir] passes` der `kagayaki.toml` des Projekts, sonst aus den Standard-Passes. | – | die angezeigte Ansicht oder leer, wenn keine Datei offen ist oder sie nicht gesenkt werden kann | – |
 | `void setSystemThemeProbe(SystemThemeProbe probe)` | Setzt die Quelle für Wechsel des Betriebssystem-Themas; die bisherige wird geschlossen. | `probe`: Probe oder `null` | – | – |
+| `StudioUiStylePanel uiStylePanel()` | Abschnitt „Live UI Style“ im Inspektor (`#1937`). | – | Abschnitt | – |
+| `DetachedWindowManager detachedPanels()` | Ausdocken von Inspektor (`"inspector"`) und Konsole (`"log"`) in eigene Fenster (`#1920`), auch durch Ziehen der Titelleiste aus dem Studio-Fenster. | – | Verwalter oder `null` ohne Fenster-Backend | – |
+| `void setWindowBackend(NativeWindowBackend backend, long primaryWindow)` | Legt das Fenster-Backend fest (Tests verwenden das simulierte). | `backend`: Backend<br>`primaryWindow`: Handle des Studio-Fensters | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void attachStartupOverlay(StartupOverlay overlay)` | – | `overlay` | – | – |
 | `void render(int windowWidth, int windowHeight)` | – | `windowWidth`<br>`windowHeight` | – | – |
@@ -2591,36 +2617,3 @@ Terminologiedatenbank im TBX-Basic-Format (ISO 30042, `termEntry`/`langSet`/`tig
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `List<TbxGlossary.Entry> entries()` | – | – | – | – |
-
-## `TbxGlossary.Entry`
-
-```text
-static final record TbxGlossary.Entry
-```
-
-Ein `termEntry`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Kennung oder leerer Text |
-| `description` | `String` | erster `descrip`-Text oder leerer Text |
-| `languages` | `List<TbxGlossary.LangSet>` | Sprachblöcke |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(String id, String description, List<TbxGlossary.LangSet> languages)` | – | `id`<br>`description`<br>`languages` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String description()` | – | – | – | – |
-| `List<TbxGlossary.LangSet> languages()` | – | – | – | – |

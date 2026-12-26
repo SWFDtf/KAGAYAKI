@@ -1,8 +1,158 @@
-# `de.swfdtf.ui`: Hotspot bis QuoteBookScreen
+# `de.swfdtf.ui`: HeroTransitionCoordinator bis QuestJournalPanel
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `HeroTransitionCoordinator`
+
+```text
+final class HeroTransitionCoordinator extends UiNode
+```
+
+Shared-Element-Übergang zwischen Screens (`#1865`). Widgets werden mit einer `heroId` registriert. `begin(UiNode, UiNode)` paart gleiche IDs zweier bereits gelayouteter Bäume. Während des Flugs sind Quelle und Ziel unsichtbar und dieser Knoten zeichnet genau eine deckende Kopie, die Position, Größe und Eckenradius interpoliert. Am Ende wird im selben Update das Ziel wieder sichtbar und der Flug entfernt, sodass weder eine Lücke noch eine Doppelung entsteht. Der Knoten gehört in ein Overlay über beiden Screens.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HeroTransitionCoordinator()` | Erzeugt das Widget ohne Inhalt. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(UiNode node, String heroId, float cornerRadius, HeroTransitionCoordinator.HeroPainter painter)` | Registriert ein Widget als Hero-Element. | `node`: Widget<br>`heroId`: gemeinsame Kennung<br>`cornerRadius`: Eckenradius in diesem Screen<br>`painter`: Zeichner | – | – |
+| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: kein Flug, das Ziel erscheint sofort. | `reduce`: `true` für keine Bewegung | – | – |
+| `int begin(UiNode fromRoot, UiNode toRoot)` | Startet die Übergänge für alle gemeinsamen IDs. Läuft eine ID bereits, startet sie vom angezeigten Wert. | `fromRoot`: Quellbaum<br>`toRoot`: Zielbaum | Anzahl gestarteter Flüge | – |
+| `Rect2f flightBounds(String heroId)` | Aktuelles Rechteck eines Flugs. | `heroId`: Kennung | Rechteck oder `null`, wenn kein Flug läuft | – |
+| `boolean isRunning()` | Läuft mindestens ein Flug? | – | `true` während des Übergangs | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `HeroTransitionCoordinator.HeroPainter`
+
+```text
+static interface HeroTransitionCoordinator.HeroPainter
+```
+
+Zeichnet das Hero-Element in ein beliebiges Rechteck.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void paint(RenderPipeline2D pipeline, TextureManager textureManager, Rect2f area, float cornerRadius)` | Zeichnet das Element. | `pipeline`: 2D-Pipeline<br>`textureManager`: Texturen (darf `null` sein)<br>`area`: aktuelles Rechteck<br>`cornerRadius`: aktueller Eckenradius | – | – |
+
+## `HistoryLogScreen`
+
+```text
+class HistoryLogScreen extends Screen
+```
+
+Scrollable Dialogue History Backlog screen (`Z = 400`, modal) listing `HistoryLog` entries with speaker color, dialogue text, per-line `Replay Voice` via `AudioEngine`, and `Jump Back` via `ScriptSession#jumpToHistoryEntry(HistoryLog.HistoryEntry)`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"history_log"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HistoryLogScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `HistoryLogScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+| `HistoryLogScreen(ScriptSession session, ScreenManager screenManager, AudioEngine audioEngine)` | Creates a `HistoryLogScreen` with an optional explicit `AudioEngine`. | `session`: active script session<br>`screenManager`: UI screen manager<br>`audioEngine`: explicit audio engine (nullable) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void refreshEntries()` | Rebuilds row cards from `ScriptSession#getHistoryLog()`. | – | – | – |
+| `void replayVoice(String voicePath)` | Replays a voice clip via `AudioEngine#voice(String)`. | `voicePath`: path to the voice audio file | – | – |
+| `boolean jumpBackTo(HistoryLog.HistoryEntry entry)` | Jumps back to `entry`'s checkpoint and closes the history log on success. | `entry`: target history entry | `true` if rollback succeeded | – |
+| `static String formatCopyableEntry(HistoryLog.HistoryEntry entry)` | Formats a history entry into clean copyable plain text (`"Speaker: Text"`) (`#0399`). | `entry`: history entry to format | formatted clipboard string | – |
+| `void setAudioEngine(AudioEngine audioEngine)` | Sets the audioEngine value. | `audioEngine`: the audioEngine argument | – | – |
+| `List<HistoryLogScreen.HistoryRowView> getRowViews()` | Returns the rowViews value. | – | the resulting value | – |
+| `Viewport getViewport()` | Returns the viewport value. | – | the resulting value | – |
+
+## `HistoryLogScreen.HistoryRowView`
+
+```text
+static final class HistoryLogScreen.HistoryRowView
+```
+
+Row view model for a rendered history entry.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HistoryLog.HistoryEntry getEntry()` | Returns the entry value. | – | the resulting value | – |
+| `TextWidget getSpeakerLabel()` | Returns the speakerLabel value. | – | the resulting value | – |
+| `TextWidget getTextLabel()` | Returns the textLabel value. | – | the resulting value | – |
+| `TextButton getReplayVoiceButton()` | Returns the replayVoiceButton value. | – | the resulting value | – |
+| `TextButton getJumpBackButton()` | Returns the jumpBackButton value. | – | the resulting value | – |
+
+## `HoldConfirmButton`
+
+```text
+final class HoldConfirmButton extends UiNode
+```
+
+Halten-zum-Bestätigen-Button für kritische Aktionen (`#1878`). Die Aktion löst erst nach `{@value #HOLD_SECONDS}` s ununterbrochenem Halten genau einmal aus. Loslassen oder Verlassen bricht ab, der Ring läuft weich zurück. Maus über die Ereignisse des Knotens; andere Geräte rufen `press()` und `release()` selbst, weil das UI kein Loslassen von Tasten zustellt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HOLD_SECONDS` | `double` | `0.8` | Haltedauer in Sekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoldConfirmButton(String label, Runnable action)` | Erzeugt den Button. | `label`: Beschriftung<br>`action`: kritische Aktion | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void press()` | Beginnt das Halten. | – | – | – |
+| `void release()` | Bricht das Halten ab. | – | – | – |
+| `double progress()` | Sichtbarer Ringfortschritt. | – | `[0, 1]` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `Hotbar`
+
+```text
+class Hotbar extends UiNode
+```
+
+Region-based progress bar inside an `Imagemap` or `Fixed` container driven by a live value `Supplier`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hotbar(Rect2f area, Supplier<Float> valueSupplier, float maxValue)` | Creates a `Hotbar` widget. | `area`: bar region relative to parent `Imagemap`<br>`valueSupplier`: dynamic value supplier (nullable; defaults to `0`)<br>`maxValue`: maximum range value (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Rect2f getArea()` | Returns configured hotbar area. | – | configured hotbar area | – |
+| `Hotbar setArea(Rect2f area)` | Updates the hotbar area rectangle. | `area`: new area | `this` | – |
+| `float getMaxValue()` | Returns maximum range value. | – | maximum range value | – |
+| `Hotbar setMaxValue(float maxValue)` | Sets the maximum range value. | `maxValue`: maximum value (`> 0`) | `this` | – |
+| `float getCurrentValue()` | Returns current supplied value clamped to `[0, maxValue]`. | – | current supplied value clamped to `[0, maxValue]` | – |
+| `float getNormalizedRatio()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
+| `Hotbar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
+| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
+| `Hotbar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
+| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 
 ## `Hotspot`
 
@@ -976,6 +1126,29 @@ Masonry-Layout (`#1854`): Jede sichtbare Karte kommt in die aktuell kürzeste Sp
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
 
+## `MathExpressionSpinBox`
+
+```text
+final class MathExpressionSpinBox extends TextInput
+```
+
+Numerisches Eingabefeld, das beim Bestätigen Rechenausdrücke wie `1920/2` oder `(100+50)/2` auswertet (`#1959`). Pfeil hoch und runter ändern den Wert um eine Schrittweite. Ungültige Eingaben stellen den bisherigen Wert wieder her.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MathExpressionSpinBox(float value, float min, float max, Consumer<Float> onCommit)` | Erzeugt das Feld. | `value`: Startwert<br>`min`: Untergrenze<br>`max`: Obergrenze<br>`onCommit`: Empfänger des bestätigten Werts (darf `null` sein) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float getValue()` | Gebundener Wert. | – | Wert | – |
+| `void setValue(float newValue)` | Setzt Wert und Anzeige ohne Rückruf. | `newValue`: Wert, wird auf die Grenzen geklemmt | – | – |
+| `void setStep(float newStep)` | Schrittweite der Pfeiltasten. | `newStep`: Schritt | – | – |
+| `boolean commit()` | Wertet den Text aus und übernimmt das Ergebnis. | – | `false`, wenn der Ausdruck ungültig war | – |
+
 ## `MiniInspectorScreen`
 
 ```text
@@ -1344,11 +1517,13 @@ Multi-Monitor-Fenstermanager für abgedockte Studio-Panels (`#1223`). Das Studio
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `MultiMonitorWindowManager(NativeWindowBackend backend, String title, int width, int height)` | Erzeugt den Manager und das Studio-Hauptfenster (Primärkontext) auf Monitor 0. | `backend`: Fenster-Backend<br>`title`: Titel des Hauptfensters<br>`width`: Breite<br>`height`: Höhe | – |
+| `MultiMonitorWindowManager(NativeWindowBackend backend, long primaryWindow)` | Verwaltet Panel-Fenster zu einem schon vorhandenen Hauptfenster; es wird von `dispose()` nicht geschlossen (`#1920`). | `backend`: Fenster-Backend<br>`primaryWindow`: Handle des Hauptfensters | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void shareTexture(String key, int name)` | Macht eine im Hauptkontext angelegte Textur für die Panel-Fenster unter `key` zeichenbar. | `key`: Schlüssel<br>`name`: GL-Name | – | – |
 | `List<String> reattachOrphanedWindows()` | Holt abgedockte Fenster zurück, die nicht mehr vollständig in einem Arbeitsbereich liegen (`#1252`): sie werden auf den primären Monitor geschoben und bei Bedarf verkleinert, mit Platz für die Titelleiste. Wird bei Monitoränderungen automatisch aufgerufen. | – | verschobene Panels | – |
 | `long primaryWindow()` | Liefert das Handle des Hauptfensters. | – | Handle | – |
 | `int registerSharedTexture(String key, MultiMonitorWindowManager.SharedKind kind, int width, int height)` | Legt eine Textur bzw. einen Font-Atlas im Primärkontext (Share-Group) an. | `key`: Schlüssel<br>`kind`: `SharedKind#TEXTURE` oder `SharedKind#FONT_ATLAS`<br>`width`: Breite<br>`height`: Höhe | GL-Name | – |
@@ -1827,6 +2002,46 @@ SPI für native Fenster mit gemeinsam genutzter OpenGL-Share-Group (`#1223`). Fe
 | `void setMonitorListener(Runnable listener)` | Meldet Änderungen der Monitorkonfiguration (Anschließen, Abstecken) (`#1252`). | `listener`: Rückruf auf dem Hauptthread | – | – |
 | `void setWindowSize(long window, int width, int height)` | Ändert die Fenstergröße. | `window`: Handle<br>`width`: Breite in Bildschirmkoordinaten<br>`height`: Höhe in Bildschirmkoordinaten | – | – |
 | `boolean closeRequested(long window)` | Hat der Nutzer das Schließen dieses Fensters verlangt? | `window`: Handle | `true`, wenn das Fenster geschlossen werden soll | – |
+| `NativeWindowBackend.Input input(long window)` | Liest die Eingaben eines Fensters. | `window`: Handle | Eingaben | – |
+
+## `NativeWindowBackend.Input`
+
+```text
+static final record NativeWindowBackend.Input
+```
+
+Eingaben eines Fensters seit der letzten Abfrage.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | Zeiger X in Framebuffer-Pixeln |
+| `y` | `double` | Zeiger Y |
+| `down` | `boolean` | linke Maustaste gedrückt |
+| `scroll` | `double` | Radweg |
+| `keys` | `List<Integer>` | gedrückte Tasten (GLFW-Codes) |
+| `typed` | `String` | getippte Zeichen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Input(double x, double y, boolean down, double scroll, List<Integer> keys, String typed)` | – | `x`<br>`y`<br>`down`<br>`scroll`<br>`keys`<br>`typed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+| `boolean down()` | – | – | – | – |
+| `double scroll()` | – | – | – | – |
+| `List<Integer> keys()` | – | – | – | – |
+| `String typed()` | – | – | – | – |
 
 ## `NativeWindowBackend.MonitorDescriptor`
 
@@ -2310,6 +2525,9 @@ Bildschirmtastatur für Gamepad und Touch (`#1921`) in QWERTZ, QWERTY oder Kana.
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void setOnDone(Runnable action)` | Wird mit der Start-Taste aufgerufen, um die Tastatur zu schließen. | `action`: Aktion | – | – |
+| `void gamepad(InputManager input)` | Bedient die Tastatur per Gamepad (`#1921`). Rechter Stick wählt das Blütenblatt, A/B/X/Y das Zeichen, LB Umschalt, RB nächste Seite, Steuerkreuz links Löschen (gehalten wiederholt), rechts Leertaste, Start fertig. Beim Öffnen gehaltene Tasten zählen erst nach dem Loslassen. | `input`: Eingaben | – | – |
+| `void rearm()` | Vergisst gehaltene Tasten, wenn die Tastatur neu geöffnet wird. | – | – | – |
 | `static OnScreenVirtualKeyboard.Layout layoutFor(String language)` | Übliche Belegung einer Sprache. | `language`: Sprachcode, z. B. `de` | Belegung | – |
 | `void setLocalization(LocalizationManager manager)` | Übersetzt die Beschriftungen der Sondertasten. | `manager`: Lokalisierung | – | – |
 | `void setInputMode(OnScreenVirtualKeyboard.InputMode value)` | Wählt die Eingabeart. | `value`: Art | – | – |
@@ -2838,285 +3056,3 @@ Widget zum `QuestJournalViewModel` (`#4044`): zeigt die Quests einer Kategorie m
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void showCategory(QuestJournalViewModel.Category category)` | Wechselt die angezeigte Kategorie. | `category`: Kategorie | – | – |
-
-## `QuestJournalViewModel`
-
-```text
-final class QuestJournalViewModel
-```
-
-Reaktives ViewModel des Quest-Journals (`#4044`). Es hört auf die Ausgangsereignisse des `QuestJournal` und führt je Quest eine Kategorie, den Log-Verlauf pro Phase (neueste Phase und neuester Eintrag zuerst), die Ziel-Häkchen und den Tracking-Pin. Es muss vor dem Start der Quests erzeugt werden, da frühere Ereignisse nicht nachgeholt werden.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestJournalViewModel(QuestJournal journal, QuestEventBus bus)` | Erzeugt das ViewModel und abonniert die Journal-Ereignisse. | `journal`: Quest-Laufzeit<br>`bus`: Ereignisbus des Journals | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addChangeListener(Runnable listener)` | Registriert einen Beobachter, der nach jeder Änderung aufgerufen wird. | `listener`: Beobachter | – | – |
-| `List<QuestJournalViewModel.QuestView> quests(QuestJournalViewModel.Category category)` | Liefert die Quests einer Kategorie, angeheftete zuerst. | `category`: Kategorie | Momentaufnahmen | – |
-| `boolean togglePin(String questId)` | Schaltet den Tracking-Pin um. | `questId`: im Journal sichtbare Quest | neuer Pin-Zustand | `IllegalArgumentException`: bei unbekannter Quest |
-
-## `QuestJournalViewModel.Category`
-
-```text
-static final enum QuestJournalViewModel.Category
-```
-
-Journal-Kategorie.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ACTIVE` | Laufende Quests. |
-| `COMPLETED` | Abgeschlossene Quests. |
-| `FAILED` | Gescheiterte Quests. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestJournalViewModel.Category[] values()` | – | – | – | – |
-| `static QuestJournalViewModel.Category valueOf(String name)` | – | `name` | – | – |
-
-## `QuestJournalViewModel.ObjectiveView`
-
-```text
-static final record QuestJournalViewModel.ObjectiveView
-```
-
-Ein Ziel mit Häkchen-Zustand.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `objectiveId` | `String` | Ziel-ID |
-| `title` | `String` | Titel |
-| `optional` | `boolean` | optionales Ziel |
-| `progress` | `int` | Zählerstand |
-| `target` | `int` | Zielwert |
-| `checked` | `boolean` | abgeschlossen |
-| `failed` | `boolean` | gescheitert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ObjectiveView(String objectiveId, String title, boolean optional, int progress, int target, boolean checked, boolean failed)` | – | `objectiveId`<br>`title`<br>`optional`<br>`progress`<br>`target`<br>`checked`<br>`failed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String objectiveId()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `boolean optional()` | – | – | – | – |
-| `int progress()` | – | – | – | – |
-| `int target()` | – | – | – | – |
-| `boolean checked()` | – | – | – | – |
-| `boolean failed()` | – | – | – | – |
-
-## `QuestJournalViewModel.PhaseView`
-
-```text
-static final record QuestJournalViewModel.PhaseView
-```
-
-Verlauf einer Phase.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `phaseId` | `String` | Phasen-ID |
-| `log` | `List<String>` | Log-Einträge, neuester zuerst |
-| `objectives` | `List<QuestJournalViewModel.ObjectiveView>` | sichtbare Ziele der Phase |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PhaseView(String phaseId, List<String> log, List<QuestJournalViewModel.ObjectiveView> objectives)` | – | `phaseId`<br>`log`<br>`objectives` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String phaseId()` | – | – | – | – |
-| `List<String> log()` | – | – | – | – |
-| `List<QuestJournalViewModel.ObjectiveView> objectives()` | – | – | – | – |
-
-## `QuestJournalViewModel.QuestView`
-
-```text
-static final record QuestJournalViewModel.QuestView
-```
-
-Momentaufnahme einer Quest.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest-ID |
-| `category` | `QuestJournalViewModel.Category` | Kategorie |
-| `pinned` | `boolean` | für das Tracking angeheftet |
-| `phases` | `List<QuestJournalViewModel.PhaseView>` | Phasen, neueste zuerst |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestView(String questId, QuestJournalViewModel.Category category, boolean pinned, List<QuestJournalViewModel.PhaseView> phases)` | – | `questId`<br>`category`<br>`pinned`<br>`phases` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `QuestJournalViewModel.Category category()` | – | – | – | – |
-| `boolean pinned()` | – | – | – | – |
-| `List<QuestJournalViewModel.PhaseView> phases()` | – | – | – | – |
-
-## `QuestTrackerHud`
-
-```text
-final class QuestTrackerHud extends UiNode
-```
-
-Zusammenklappbarer Quest-Tracker (`#1870`). Zeigt je Quest (erste = Haupt-, weitere = Nebenquests) die Teilziele der aktuellen Phase mit Häkchen und Distanz. Ein Abschluss spielt zuerst die Häkchen-Transition, dann gleitet das Ziel ans Ende seiner Quest. Während Dialogen blendet sich das HUD aus. Klick auf die Kopfzeile klappt es zu.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHECK_SECONDS` | `double` | `0.35` | Dauer der Häkchen-Transition in Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestTrackerHud()` | Erzeugt das Widget ohne Inhalt. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void bind(QuestJournalViewModel model)` | Verbindet das HUD mit dem Journal und übernimmt jede Änderung. | `model`: Journal-ViewModel | – | – |
-| `void show(List<QuestJournalViewModel.QuestView> quests)` | Übernimmt eine Momentaufnahme. | `quests`: aktive Quests, die Hauptquest zuerst | – | – |
-| `void setDistanceProvider(Function<String, OptionalDouble> provider)` | Setzt die Distanzquelle je Teilziel-ID. | `provider`: Meter, leer = keine Anzeige | – | – |
-| `void setDialogueActive(boolean active)` | Meldet, ob ein Dialog läuft; das HUD blendet sich dann aus. | `active`: `true` während des Dialogs | – | – |
-| `void setCollapsed(boolean value)` | Klappt das HUD auf oder zu. | `value`: `true` = nur Kopfzeile | – | – |
-| `boolean isCollapsed()` | Ist das HUD zugeklappt? | – | Zustand | – |
-| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: Ziele springen statt zu gleiten. | `reduce`: `true` für keine Bewegung | – | – |
-| `double visibility()` | Sichtbarkeit (Dialog-Ausblendung). | – | `[0, 1]` | – |
-| `double rowY(String questId, String objectiveId)` | Angezeigte y-Position eines Teilziels relativ zur Oberkante. | `questId`: Quest<br>`objectiveId`: Teilziel | y | – |
-| `double checkProgress(String questId, String objectiveId)` | Fortschritt der Häkchen-Transition. | `questId`: Quest<br>`objectiveId`: Teilziel | `[0, 1]` | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `QuickMenuScreen`
-
-```text
-class QuickMenuScreen extends Screen
-```
-
-Floating Dark-Slate QuickMenu HUD bar (`Z = 210`) providing one-click access to Rollback, History, Skip, Auto, Save, Quick-Save, Quick-Load, and Preferences.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"quick_menu"` | Canonical screen registry name. |
-| `VISIBLE_VARIABLE` | `String` | `"quick_menu"` | vJava-Variable der unteren Leiste; `$ quick_menu = false` blendet sie aus. |
-| `Z_ORDER` | `int` | `210` | Z-order immediately above dialogue screens (`210`). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuickMenuScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `QuickMenuScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void update(double dt)` | – | `dt` | – | – |
-| `TextButton getSkipChoiceButton()` | Returns the Skip-to-Choice action button. | – | skip-to-choice button | – |
-| `FlexBox getBarBox()` | Returns the button bar container (Flexbox: row in landscape, single column in portrait, `#1846`). | – | the button bar | – |
-| `TextButton getBackButton()` | Returns the backButton value. | – | the resulting value | – |
-| `TextButton getHistoryButton()` | Returns the historyButton value. | – | the resulting value | – |
-| `TextButton getSkipButton()` | Returns the skipButton value. | – | the resulting value | – |
-| `TextButton getAutoButton()` | Returns the autoButton value. | – | the resulting value | – |
-| `TextButton getSaveButton()` | Returns the saveButton value. | – | the resulting value | – |
-| `TextButton getQuickSaveButton()` | Returns the quickSaveButton value. | – | the resulting value | – |
-| `TextButton getQuickLoadButton()` | Returns the quickLoadButton value. | – | the resulting value | – |
-| `TextButton getPrefsButton()` | Returns the prefsButton value. | – | the resulting value | – |
-
-## `QuickSwitchOverlay`
-
-```text
-final class QuickSwitchOverlay extends UiNode
-```
-
-`Ctrl+Tab`-Overlay über zuletzt fokussierte Dokumente und Werkzeugfenster (`#1299`). Loslassen von `Ctrl` aktiviert das markierte Ziel und übergibt den Fokus.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuickSwitchOverlay()` | Erzeugt das geschlossene Overlay. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(String id, String title, UiNode node, Runnable activate)` | Registriert ein Ziel. | `id`: Kennung<br>`title`: Anzeigetitel<br>`node`: Knoten, der den Tastaturfokus erhält<br>`activate`: holt das Ziel nach vorn | – | – |
-| `void touched(String id)` | Meldet, dass ein Ziel fokussiert wurde. | `id`: Kennung | – | – |
-| `List<String> order()` | Liefert die Kennungen, zuletzt fokussierte zuerst. | – | MRU-Liste | – |
-| `String selection()` | Liefert die markierte Kennung. | – | Kennung oder `null`, falls geschlossen | – |
-| `void setKeyState(IntPredicate isKeyDown)` | Setzt die Tastenabfrage (z. B. `input::isKeyDown`), über die `update(double)` das Loslassen von `Ctrl` erkennt. | `isKeyDown`: Abfrage je GLFW-Taste | – | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
-| `void keyReleased(int key)` | Verarbeitet das Loslassen einer Taste. | `key`: GLFW-Taste | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `QuoteBookScreen`
-
-```text
-class QuoteBookScreen extends Screen
-```
-
-Quote-Book modal screen (`Z = 460`) displaying player-bookmarked dialogue lines.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"quote_book"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuoteBookScreen(QuoteBook quoteBook, ScreenManager screenManager)` | Creates a `QuoteBookScreen`. | `quoteBook`: persistent quote-book store<br>`screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void refreshQuotes()` | Rebuilds visible quote cards from `QuoteBook`. | – | – | – |

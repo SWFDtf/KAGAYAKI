@@ -1445,6 +1445,32 @@ Beschreibbares Quell-Signal (`#1824`). Setzen eines gleichen Wertes ist ein No-O
 | `void setDouble(double newValue)` | Setzt einen numerischen Wert. | `newValue`: Wert | – | – |
 | `void setValue(Object newValue)` | Setzt einen Objektwert; `Number` und `Boolean` liefern zusätzlich einen numerischen Wert (`true = 1`), alle anderen Objekte `NaN`. | `newValue`: Wert oder `null` | – | – |
 
+## `UiViewStateSerializer`
+
+```text
+final class UiViewStateSerializer
+```
+
+Ansichtszustand der Oberfläche je Spielerprofil (`#1925`): Rollpositionen, offene Baumknoten, Sortierspalten, Splitter und Filter. Er liegt in `ui-viewstate.json` neben, aber getrennt von den Spielständen und wird nach jeder Änderung beim `flush()` geschrieben.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiViewStateSerializer(Path savesDir, String profile)` | Lädt den Zustand eines Profils; eine fehlende oder beschädigte Datei ergibt einen leeren Zustand. | `savesDir`: Speicherordner<br>`profile`: Profilname, leer oder `null` für das Standardprofil | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void put(String key, String value)` | Merkt einen Wert, etwa den gewählten Filter. | `key`: Schlüssel, z. B. `codex.filter`<br>`value`: Wert, `null` entfernt | – | – |
+| `String get(String key, String fallback)` | Liest einen Wert. | `key`: Schlüssel<br>`fallback`: Ersatz | Wert oder Ersatz | – |
+| `void putNumber(String key, float value)` | Merkt eine Zahl (Rollposition, Splitter-Anteil). | `key`: Schlüssel<br>`value`: Wert | – | – |
+| `float getNumber(String key, float fallback)` | Liest eine Zahl. | `key`: Schlüssel<br>`fallback`: Ersatz | Wert oder Ersatz | – |
+| `void putSet(String key, Collection<String> entries)` | Merkt eine Menge, etwa die offenen Baumknoten. | `key`: Schlüssel<br>`entries`: Einträge ohne Zeilenumbruch | – | – |
+| `List<String> getSet(String key)` | Liest eine Menge. | `key`: Schlüssel | Einträge in gespeicherter Reihenfolge | – |
+| `void flush()` | Schreibt Änderungen atomar auf die Platte. | – | – | `IOException`: bei Schreibfehlern |
+
 ## `VectorClock`
 
 ```text

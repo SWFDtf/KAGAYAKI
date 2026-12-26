@@ -1,8 +1,34 @@
-# `de.swfdtf.state`: QuestTracker bis SkeletonPoseSnapshot.IkTarget
+# `de.swfdtf.state`: QuestPrecondition bis SkeletonPoseSnapshot.IkTarget
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestPrecondition`
+
+```text
+interface QuestPrecondition
+```
+
+Bedingungs-Gate einer `QuestGraph`-Kante (`#4026`), ausgewertet gegen den `StateStore`. Textform (`parse(String)`): durch `&&` verknüpfte Terme `key`, `!key`, `key >= n`, `key > n`, `key <= n`, `key < n`, `key == wert`, `key != wert`; leer oder `true` = immer.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean test(StateStore state)` | Wertet die Bedingung aus. | `state`: Spielzustand | `true`, wenn erfüllt | – |
+| `String describe()` | Liefert die kanonische Textform. | – | Text | – |
+| `static QuestPrecondition always()` | Immer erfüllte Bedingung. | – | Bedingung | – |
+| `static QuestPrecondition flag(String key)` | Erfüllt, wenn `key` wahr ist. | `key`: Variablenname | Bedingung | – |
+| `static QuestPrecondition notFlag(String key)` | Erfüllt, wenn `key` nicht wahr ist. | `key`: Variablenname | Bedingung | – |
+| `static QuestPrecondition compare(String key, String operator, double value)` | Numerischer Vergleich. | `key`: Variablenname<br>`operator`: `>=`, `>`, `<=` oder `<`<br>`value`: Vergleichswert | Bedingung | – |
+| `static QuestPrecondition equalsValue(String key, String value, boolean negate)` | Gleichheit über die Textform des Werts. | `key`: Variablenname<br>`value`: erwarteter Wert<br>`negate`: `true` für Ungleichheit | Bedingung | – |
+| `static QuestPrecondition all(List<QuestPrecondition> terms)` | Konjunktion. | `terms`: Teilbedingungen | Bedingung | – |
+| `static QuestPrecondition parse(String text)` | Parst die Textform. | `text`: Bedingungstext | Bedingung | `IllegalArgumentException`: bei Syntaxfehlern |
+| `static QuestPrecondition parseTerm(String term)` | – | `term` | – | – |
+| `static String requireKey(String key, String term)` | – | `key`<br>`term` | – | – |
+| `static String formatNumber(double value)` | – | `value` | – | – |
+| `static QuestPrecondition of(String text, Predicate<StateStore> predicate)` | – | `text`<br>`predicate` | – | – |
 
 ## `QuestTracker`
 

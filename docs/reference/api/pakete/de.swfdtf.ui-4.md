@@ -1,8 +1,290 @@
-# `de.swfdtf.ui`: RadialLoadoutCustomizer bis StatusPalette
+# `de.swfdtf.ui`: QuestJournalViewModel bis SplitScreenHudLayout
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestJournalViewModel`
+
+```text
+final class QuestJournalViewModel
+```
+
+Reaktives ViewModel des Quest-Journals (`#4044`). Es hört auf die Ausgangsereignisse des `QuestJournal` und führt je Quest eine Kategorie, den Log-Verlauf pro Phase (neueste Phase und neuester Eintrag zuerst), die Ziel-Häkchen und den Tracking-Pin. Es muss vor dem Start der Quests erzeugt werden, da frühere Ereignisse nicht nachgeholt werden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestJournalViewModel(QuestJournal journal, QuestEventBus bus)` | Erzeugt das ViewModel und abonniert die Journal-Ereignisse. | `journal`: Quest-Laufzeit<br>`bus`: Ereignisbus des Journals | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addChangeListener(Runnable listener)` | Registriert einen Beobachter, der nach jeder Änderung aufgerufen wird. | `listener`: Beobachter | – | – |
+| `List<QuestJournalViewModel.QuestView> quests(QuestJournalViewModel.Category category)` | Liefert die Quests einer Kategorie, angeheftete zuerst. | `category`: Kategorie | Momentaufnahmen | – |
+| `boolean togglePin(String questId)` | Schaltet den Tracking-Pin um. | `questId`: im Journal sichtbare Quest | neuer Pin-Zustand | `IllegalArgumentException`: bei unbekannter Quest |
+
+## `QuestJournalViewModel.Category`
+
+```text
+static final enum QuestJournalViewModel.Category
+```
+
+Journal-Kategorie.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACTIVE` | Laufende Quests. |
+| `COMPLETED` | Abgeschlossene Quests. |
+| `FAILED` | Gescheiterte Quests. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QuestJournalViewModel.Category[] values()` | – | – | – | – |
+| `static QuestJournalViewModel.Category valueOf(String name)` | – | `name` | – | – |
+
+## `QuestJournalViewModel.ObjectiveView`
+
+```text
+static final record QuestJournalViewModel.ObjectiveView
+```
+
+Ein Ziel mit Häkchen-Zustand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `objectiveId` | `String` | Ziel-ID |
+| `title` | `String` | Titel |
+| `optional` | `boolean` | optionales Ziel |
+| `progress` | `int` | Zählerstand |
+| `target` | `int` | Zielwert |
+| `checked` | `boolean` | abgeschlossen |
+| `failed` | `boolean` | gescheitert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObjectiveView(String objectiveId, String title, boolean optional, int progress, int target, boolean checked, boolean failed)` | – | `objectiveId`<br>`title`<br>`optional`<br>`progress`<br>`target`<br>`checked`<br>`failed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String objectiveId()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `boolean optional()` | – | – | – | – |
+| `int progress()` | – | – | – | – |
+| `int target()` | – | – | – | – |
+| `boolean checked()` | – | – | – | – |
+| `boolean failed()` | – | – | – | – |
+
+## `QuestJournalViewModel.PhaseView`
+
+```text
+static final record QuestJournalViewModel.PhaseView
+```
+
+Verlauf einer Phase.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `phaseId` | `String` | Phasen-ID |
+| `log` | `List<String>` | Log-Einträge, neuester zuerst |
+| `objectives` | `List<QuestJournalViewModel.ObjectiveView>` | sichtbare Ziele der Phase |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PhaseView(String phaseId, List<String> log, List<QuestJournalViewModel.ObjectiveView> objectives)` | – | `phaseId`<br>`log`<br>`objectives` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String phaseId()` | – | – | – | – |
+| `List<String> log()` | – | – | – | – |
+| `List<QuestJournalViewModel.ObjectiveView> objectives()` | – | – | – | – |
+
+## `QuestJournalViewModel.QuestView`
+
+```text
+static final record QuestJournalViewModel.QuestView
+```
+
+Momentaufnahme einer Quest.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `questId` | `String` | Quest-ID |
+| `category` | `QuestJournalViewModel.Category` | Kategorie |
+| `pinned` | `boolean` | für das Tracking angeheftet |
+| `phases` | `List<QuestJournalViewModel.PhaseView>` | Phasen, neueste zuerst |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestView(String questId, QuestJournalViewModel.Category category, boolean pinned, List<QuestJournalViewModel.PhaseView> phases)` | – | `questId`<br>`category`<br>`pinned`<br>`phases` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String questId()` | – | – | – | – |
+| `QuestJournalViewModel.Category category()` | – | – | – | – |
+| `boolean pinned()` | – | – | – | – |
+| `List<QuestJournalViewModel.PhaseView> phases()` | – | – | – | – |
+
+## `QuestTrackerHud`
+
+```text
+final class QuestTrackerHud extends UiNode
+```
+
+Zusammenklappbarer Quest-Tracker (`#1870`). Zeigt je Quest (erste = Haupt-, weitere = Nebenquests) die Teilziele der aktuellen Phase mit Häkchen und Distanz. Ein Abschluss spielt zuerst die Häkchen-Transition, dann gleitet das Ziel ans Ende seiner Quest. Während Dialogen blendet sich das HUD aus. Klick auf die Kopfzeile klappt es zu.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHECK_SECONDS` | `double` | `0.35` | Dauer der Häkchen-Transition in Sekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestTrackerHud()` | Erzeugt das Widget ohne Inhalt. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void bind(QuestJournalViewModel model)` | Verbindet das HUD mit dem Journal und übernimmt jede Änderung. | `model`: Journal-ViewModel | – | – |
+| `void show(List<QuestJournalViewModel.QuestView> quests)` | Übernimmt eine Momentaufnahme. | `quests`: aktive Quests, die Hauptquest zuerst | – | – |
+| `void setDistanceProvider(Function<String, OptionalDouble> provider)` | Setzt die Distanzquelle je Teilziel-ID. | `provider`: Meter, leer = keine Anzeige | – | – |
+| `void setDialogueActive(boolean active)` | Meldet, ob ein Dialog läuft; das HUD blendet sich dann aus. | `active`: `true` während des Dialogs | – | – |
+| `void setCollapsed(boolean value)` | Klappt das HUD auf oder zu. | `value`: `true` = nur Kopfzeile | – | – |
+| `boolean isCollapsed()` | Ist das HUD zugeklappt? | – | Zustand | – |
+| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: Ziele springen statt zu gleiten. | `reduce`: `true` für keine Bewegung | – | – |
+| `double visibility()` | Sichtbarkeit (Dialog-Ausblendung). | – | `[0, 1]` | – |
+| `double rowY(String questId, String objectiveId)` | Angezeigte y-Position eines Teilziels relativ zur Oberkante. | `questId`: Quest<br>`objectiveId`: Teilziel | y | – |
+| `double checkProgress(String questId, String objectiveId)` | Fortschritt der Häkchen-Transition. | `questId`: Quest<br>`objectiveId`: Teilziel | `[0, 1]` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `QuickMenuScreen`
+
+```text
+class QuickMenuScreen extends Screen
+```
+
+Floating Dark-Slate QuickMenu HUD bar (`Z = 210`) providing one-click access to Rollback, History, Skip, Auto, Save, Quick-Save, Quick-Load, and Preferences.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"quick_menu"` | Canonical screen registry name. |
+| `VISIBLE_VARIABLE` | `String` | `"quick_menu"` | vJava-Variable der unteren Leiste; `$ quick_menu = false` blendet sie aus. |
+| `Z_ORDER` | `int` | `210` | Z-order immediately above dialogue screens (`210`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuickMenuScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `QuickMenuScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(double dt)` | – | `dt` | – | – |
+| `TextButton getSkipChoiceButton()` | Returns the Skip-to-Choice action button. | – | skip-to-choice button | – |
+| `FlexBox getBarBox()` | Returns the button bar container (Flexbox: row in landscape, single column in portrait, `#1846`). | – | the button bar | – |
+| `TextButton getBackButton()` | Returns the backButton value. | – | the resulting value | – |
+| `TextButton getHistoryButton()` | Returns the historyButton value. | – | the resulting value | – |
+| `TextButton getSkipButton()` | Returns the skipButton value. | – | the resulting value | – |
+| `TextButton getAutoButton()` | Returns the autoButton value. | – | the resulting value | – |
+| `TextButton getSaveButton()` | Returns the saveButton value. | – | the resulting value | – |
+| `TextButton getQuickSaveButton()` | Returns the quickSaveButton value. | – | the resulting value | – |
+| `TextButton getQuickLoadButton()` | Returns the quickLoadButton value. | – | the resulting value | – |
+| `TextButton getPrefsButton()` | Returns the prefsButton value. | – | the resulting value | – |
+
+## `QuickSwitchOverlay`
+
+```text
+final class QuickSwitchOverlay extends UiNode
+```
+
+`Ctrl+Tab`-Overlay über zuletzt fokussierte Dokumente und Werkzeugfenster (`#1299`). Loslassen von `Ctrl` aktiviert das markierte Ziel und übergibt den Fokus.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuickSwitchOverlay()` | Erzeugt das geschlossene Overlay. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(String id, String title, UiNode node, Runnable activate)` | Registriert ein Ziel. | `id`: Kennung<br>`title`: Anzeigetitel<br>`node`: Knoten, der den Tastaturfokus erhält<br>`activate`: holt das Ziel nach vorn | – | – |
+| `void touched(String id)` | Meldet, dass ein Ziel fokussiert wurde. | `id`: Kennung | – | – |
+| `List<String> order()` | Liefert die Kennungen, zuletzt fokussierte zuerst. | – | MRU-Liste | – |
+| `String selection()` | Liefert die markierte Kennung. | – | Kennung oder `null`, falls geschlossen | – |
+| `void setKeyState(IntPredicate isKeyDown)` | Setzt die Tastenabfrage (z. B. `input::isKeyDown`), über die `update(double)` das Loslassen von `Ctrl` erkennt. | `isKeyDown`: Abfrage je GLFW-Taste | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+| `void keyReleased(int key)` | Verarbeitet das Loslassen einer Taste. | `key`: GLFW-Taste | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `QuoteBookScreen`
+
+```text
+class QuoteBookScreen extends Screen
+```
+
+Quote-Book modal screen (`Z = 460`) displaying player-bookmarked dialogue lines.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"quote_book"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuoteBookScreen(QuoteBook quoteBook, ScreenManager screenManager)` | Creates a `QuoteBookScreen`. | `quoteBook`: persistent quote-book store<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void refreshQuotes()` | Rebuilds visible quote cards from `QuoteBook`. | – | – | – |
 
 ## `RadialLoadoutCustomizer`
 
@@ -636,6 +918,9 @@ Dual-mode Save/Load screen (`Z = 400`, modal) supporting paginated 6-slot grids 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void applyLocalizedLabels()` | Updates header, filter tabs, and action labels from `LocalizationManager`. | – | – | – |
+| `void toggleKeyboard()` | Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen (`#1921`). Solange sie offen ist, ersetzt sie die Slot-Liste und hat den Fokus. | – | – | – |
+| `OnScreenVirtualKeyboard getVirtualKeyboard()` | Die offene Bildschirmtastatur. | – | Tastatur oder `null` | – |
+| `void onHide()` | – | – | – | – |
 | `void onShow()` | – | – | – | – |
 | `void setMode(SaveLoadScreen.Mode mode)` | Switches between `Mode#SAVE` and `Mode#LOAD` and refreshes slots. | `mode`: target mode | – | – |
 | `SaveLoadScreen.Mode getMode()` | Returns the mode value. | – | the resulting value | – |
@@ -883,6 +1168,10 @@ Declarative UI screen container holding a root `UiNode` tree, Z-order, modal fla
 | :--- | :--- | :--- | :--- | :--- |
 | `void onShow()` | Refreshes screen contents from backing state before layout/display. | – | – | – |
 | `void onHide()` | Invoked when the screen is hidden or dismissed. | – | – | – |
+| `Screen keepUnscaled()` | Nimmt den Screen von UI-Skalierung und Rändern aus, etwa weil er in Bühnenkoordinaten zeichnet. | – | `this` | – |
+| `float uiScale()` | Wirksamer UI-Skalierungsfaktor dieses Screens (`#1960`). | – | Faktor | – |
+| `float localX(float x)` | Rechnet eine Canvas-Koordinate in die Layoutkoordinaten dieses Screens um. | `x`: Canvas-X | Layout-X | – |
+| `float localY(float y)` | Wie `localX(float)` für die Senkrechte. | `y`: Canvas-Y | Layout-Y | – |
 | `void layout(float logicalWidth, float logicalHeight)` | Resolves layout of the root `UiNode` tree within the logical viewport. | `logicalWidth`: logical viewport width<br>`logicalHeight`: logical viewport height | – | – |
 | `UiLayoutDirection getLayoutDirection()` | Liefert die Layoutrichtung dieses Screens (`#2634`). | – | `UiLayoutDirection#LTR` (Standard) oder `UiLayoutDirection#RTL` | – |
 | `Screen setLayoutDirection(UiLayoutDirection layoutDirection)` | Setzt die Layoutrichtung; wirksam ab dem nächsten `layout(float, float)` (`#2634`). | `layoutDirection`: neue Richtung (`null` wird als `UiLayoutDirection#LTR` behandelt) | `this` | – |
@@ -1046,6 +1335,9 @@ Manages the active stack of UI `Screen`s sorted by Z-order, handling modal input
 | `void setActionGlyphResolver(ActionGlyphResolver resolver)` | Setzt den Resolver für `{action:name}`-Tags in Textwidgets (`#2442`); er wertet in jedem `update(double, InputManager)` die Eingabe aus und wird an alle `TextWidget`s sichtbarer Screens gebunden, sodass ein Gerätewechsel im selben Frame sichtbar wird. | `resolver`: Resolver oder `null` | – | – |
 | `ActionGlyphResolver getActionGlyphResolver()` | Liefert den Prompt-Symbol-Resolver. | – | Resolver oder `null` | – |
 | `UiLayoutDirection getLayoutDirection()` | Liefert die aktuelle Layoutrichtung. | – | Richtung | – |
+| `void setUiScale(float scale)` | Skaliert das Layout-Koordinatensystem aller Screens außer den mit `Screen#keepUnscaled()` ausgenommenen (`#1960`). | `scale`: Faktor, geklemmt auf `GlobalUiScaleSlider#MIN` bis `GlobalUiScaleSlider#MAX` | – | – |
+| `float getUiScale()` | Wirksamer UI-Skalierungsfaktor. | – | Faktor | – |
+| `void setSafeInsets(float left, float top, float right, float bottom)` | Hält die Oberfläche von den Rändern fern (`#1958`). | `left`: links in Canvas-Pixeln<br>`top`: oben<br>`right`: rechts<br>`bottom`: unten | – | – |
 | `void registerScreen(Screen screen)` | Executes `registerScreen`. | `screen`: the screen argument | – | – |
 | `void showScreen(Screen screen)` | Executes `showScreen`. | `screen`: the screen argument | – | – |
 | `void pushSubScreen(Screen subScreen)` | Pushes a sub-menu screen onto the LIFO navigation breadcrumb stack and shows it (`#0378`). | `subScreen`: sub-menu screen to show | – | – |
@@ -1064,8 +1356,11 @@ Manages the active stack of UI `Screen`s sorted by Z-order, handling modal input
 | `List<Screen> getInputEligibleScreensTopDown()` | Returns visible screens eligible for input in top-to-bottom order (stopping at the topmost modal screen). | – | immutable-order list of visible input-eligible screens | – |
 | `void setMotionMatrix(MotionSensitivityMatrix matrix)` | Setzt die Bewegungs-Präferenzen (`#1911`); sie wirken ab dem nächsten Frame. | `matrix`: Matrix oder `null` | – | – |
 | `void update(double dt, InputManager input)` | Executes `update`. | `dt`: the dt argument<br>`input`: the input argument | – | – |
+| `TooltipLockManager tooltips()` | Verzögerungs- und Gruppenregeln der Tooltips (`#1961`). | – | Verwalter | – |
+| `void requestFocus(UiNode node)` | Gibt einem Widget den Fokus. | `node`: Widget | – | – |
 | `void setReservedKey(int key)` | Reserviert eine Taste für eine Eingabehilfe (Switch-Scanning, `#1881`): sie erreicht weder Screen-Belegungen noch Widgets. | `key`: GLFW-Tastencode oder `-1` | – | – |
 | `void routeInput(InputManager input)` | Executes `routeInput`. | `input`: the input argument | – | – |
+| `void dispatchMouseMove(float lx, float ly)` | Meldet die Zeigerposition an alle bedienbaren Screens. | `lx`: Canvas-X<br>`ly`: Canvas-Y | – | – |
 | `boolean dispatchMouseDown(float lx, float ly, int button)` | Executes `dispatchMouseDown`. | `lx`: the lx argument<br>`ly`: the ly argument<br>`button`: the button argument | the resulting value | – |
 | `boolean dispatchMouseUp(float lx, float ly, int button)` | Executes `dispatchMouseUp`. | `lx`: the lx argument<br>`ly`: the ly argument<br>`button`: the button argument | the resulting value | – |
 | `boolean dispatchMouseScroll(float lx, float ly, double scrollY)` | Executes `dispatchMouseScroll`. | `lx`: the lx argument<br>`ly`: the ly argument<br>`scrollY`: the scrollY argument | the resulting value | – |
@@ -2452,294 +2747,3 @@ Lokaler Split-Screen für 2 bis 4 Spieler (`#1942`): je Viewport ein eigener `Sc
 | `ScreenManager manager(int player)` | Liefert den Screen-Stapel eines Spielers (eigener Fokus, eigene Modals). | `player`: ab 0 | Stapel | – |
 | `void update(int player, double dt, InputManager input)` | Aktualisiert einen Spieler mit dessen Eingabe. | `player`: ab 0<br>`dt`: Sekunden<br>`input`: Eingabe dieses Spielers oder `null` | – | – |
 | `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Zeichnet alle Spieler, jeweils auf den eigenen Viewport beschnitten. | `pipeline`: Pipeline<br>`fontManager`: Schriften<br>`textureManager`: Texturen<br>`elapsedSeconds`: Zeit | – | – |
-
-## `SpringTransitionEngine`
-
-```text
-final class SpringTransitionEngine
-```
-
-Deklarative UI-State-Machine mit Federphysik-Transitions (`#1826`). Jeder gebundene `UiNode` befindet sich in genau einem `VisualState` (`normal`, `hover`, `pressed`, `focused`, `disabled`), abgeleitet aus seinen Flags. Für jede animierte Eigenschaft (`alpha`, `scale`, `offset_x`, `offset_y` oder frei benannt) zieht eine gedämpfte harmonische Feder (`m·x'' = −k·(x − Ziel) − c·x'`) den Wert zum Zielwert des aktuellen Zustands. `alpha` wird direkt auf `UiNode#setAlpha(float)` angewandt, alle anderen Werte sind über `value(UiNode, String)` für Renderer abrufbar. Bildratenunabhängigkeit: Die Integration erfolgt per klassischem Runge-Kutta 4. Ordnung in festen Teilschritten von `SUBSTEP_SECONDS` (1/720 s, gemeinsamer Teiler von 30, 60, 72, 90, 120, 144, 180, 240 Hz). Der nicht durch Teilschritte gedeckte Rest eines Frames wird als unverbindlicher RK4-Teilschritt vom letzten festen Zustand aus angezeigt, ohne den Zustand fortzuschreiben. Damit liegen alle Bildraten auf derselben Zielkurve.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SUBSTEP_SECONDS` | `double` | `0.001388888888888889` | Fester Integrations-Teilschritt in Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpringTransitionEngine()` | Erzeugt eine leere Engine. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void bind(UiNode node, SpringTransitionEngine.TransitionSpec spec)` | Bindet eine Transition an einen Knoten (ersetzt eine bestehende Bindung). | `node`: Knoten<br>`spec`: Transition | – | – |
-| `void setOvershootAllowed(boolean allowed)` | Erlaubt oder sperrt das Überschwingen aller laufenden und künftigen Federn (`#1911`). | `allowed`: `false` klemmt auf kritische Dämpfung | – | – |
-| `SpringTransitionEngine.TransitionSpec specOf(UiNode node)` | Liefert die Transition eines Knotens. | `node`: Knoten | Transition oder `null` | – |
-| `SpringTransitionEngine.VisualState stateOf(UiNode node)` | Liefert den aktuellen visuellen Zustand eines gebundenen Knotens. | `node`: Knoten | Zustand oder `null` | – |
-| `double value(UiNode node, String property)` | Liefert den animierten Wert einer Eigenschaft. | `node`: Knoten<br>`property`: Eigenschaft | Wert oder `NaN`, falls nicht animiert | – |
-| `long substeps()` | Liefert die Anzahl ausgeführter fester Teilschritte. | – | Teilschritte | – |
-| `void update(double dt)` | Rückt alle Federn um `dt` Sekunden vor: Zustände auflösen, Ziele setzen, feste RK4-Teilschritte integrieren und den Rest als Vorschau anzeigen. | `dt`: Framezeit in Sekunden | – | – |
-
-## `SpringTransitionEngine.Spring`
-
-```text
-static final class SpringTransitionEngine.Spring
-```
-
-Einzelne gedämpfte Feder mit RK4-Integration.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Spring(SpringTransitionEngine.SpringParams params, double start)` | Erzeugt eine ruhende Feder. | `params`: Parameter<br>`start`: Startwert (= Ziel) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setOvershootAllowed(boolean allowed)` | Erlaubt oder sperrt das Überschwingen (`#1911`); gesperrt gilt mindestens kritische Dämpfung. | `allowed`: `true` für die eigenen Parameter | – | – |
-| `double dampingRatio()` | Wirksamer Dämpfungsgrad `zeta`. | – | `zeta` | – |
-| `void setTarget(double value)` | Setzt den Zielwert. | `value`: Ziel | – | – |
-| `double target()` | Liefert den Zielwert. | – | Ziel | – |
-| `double value()` | Liefert die zuletzt angezeigte Position (inkl. Rest-Teilschritt). | – | Position | – |
-| `double velocity()` | Liefert die Geschwindigkeit des letzten festen Zustands. | – | Geschwindigkeit | – |
-| `void reset(double newPosition, double newVelocity)` | Übernimmt Position und Geschwindigkeit, z. B. nach einer Geste (`#1869`). Das Ziel bleibt. | `newPosition`: Position<br>`newVelocity`: Geschwindigkeit in Einheiten je Sekunde | – | – |
-| `void step(double h)` | Integriert einen festen RK4-Schritt und übernimmt den Zustand. | `h`: Schrittweite in Sekunden | – | – |
-| `void preview(double remainder)` | Berechnet den Anzeigewert `remainder` Sekunden nach dem letzten festen Zustand, ohne ihn zu übernehmen. | `remainder`: Rest in Sekunden (≥ 0) | – | – |
-| `boolean isAtRest()` | Liefert, ob die Feder (nahezu) ruht. | – | `true`, wenn Abstand und Geschwindigkeit unter `1e-6` liegen | – |
-
-## `SpringTransitionEngine.SpringParams`
-
-```text
-static final record SpringTransitionEngine.SpringParams
-```
-
-Federparameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `stiffness` | `double` | Federkonstante `k` (&gt; 0) |
-| `damping` | `double` | Dämpfung `c` (≥ 0) |
-| `mass` | `double` | Masse `m` (&gt; 0) |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT` | `SpringTransitionEngine.SpringParams` | – | Standard wie bei gängigen UI-Federn: `k = 170, c = 26, m = 1`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpringParams(double stiffness, double damping, double mass)` | Validiert die Parameter. | `stiffness`<br>`damping`<br>`mass` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double stiffness()` | – | – | – | – |
-| `double damping()` | – | – | – | – |
-| `double mass()` | – | – | – | – |
-
-## `SpringTransitionEngine.TransitionSpec`
-
-```text
-static final class SpringTransitionEngine.TransitionSpec
-```
-
-Deklarative Transition (`.vjava`-Block `transition:`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TransitionSpec(SpringTransitionEngine.SpringParams params)` | Erzeugt eine Transition. | `params`: Federparameter | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SpringTransitionEngine.TransitionSpec set(SpringTransitionEngine.VisualState state, String property, double value)` | Setzt den Zielwert einer Eigenschaft in einem Zustand. | `state`: Zustand<br>`property`: Eigenschaft<br>`value`: Zielwert | diese Transition | – |
-| `SpringTransitionEngine.SpringParams params()` | Liefert die Federparameter. | – | Parameter | – |
-| `List<String> properties()` | Liefert alle animierten Eigenschaften. | – | Eigenschaftsnamen | – |
-| `double targetFor(SpringTransitionEngine.VisualState state, String property)` | Liefert den Zielwert einer Eigenschaft im Zustand (Rückfall: `normal`, dann Eigenschafts-Default `1` für `alpha`/`scale`, sonst `0`). | `state`: Zustand<br>`property`: Eigenschaft | Zielwert | – |
-
-## `SpringTransitionEngine.VisualState`
-
-```text
-static final enum SpringTransitionEngine.VisualState
-```
-
-Visueller Interaktionszustand.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NORMAL` | Ruhezustand. |
-| `HOVER` | Maus über dem Element. |
-| `PRESSED` | Gedrückt. |
-| `FOCUSED` | Fokussiert (Tastatur/Gamepad). |
-| `DISABLED` | Deaktiviert. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpringTransitionEngine.VisualState[] values()` | – | – | – | – |
-| `static SpringTransitionEngine.VisualState valueOf(String name)` | – | `name` | – | – |
-| `static SpringTransitionEngine.VisualState of(UiNode node)` | Leitet den Zustand aus den Flags eines Knotens ab (Priorität: disabled, pressed, hover, focused, normal). | `node`: Knoten | Zustand | – |
-| `static SpringTransitionEngine.VisualState parse(String name)` | Parst einen `.vjava`-Zustandsnamen. | `name`: z. B. `"hover"` | Zustand | `IllegalArgumentException`: bei unbekanntem Namen |
-
-## `StaggeredChoreography`
-
-```text
-final class StaggeredChoreography
-```
-
-Gestaffelte Ein- und Ausblendung der Kinder eines Containers (`#1867`). Die Verzögerung je Kind ist höchstens `stagger`; reicht der Gesamtdeckel nicht, wird sie gestaucht, sodass die letzte Verzögerung plus Dauer nie über `cap` liegt. Eingaben werden nie gesperrt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StaggeredChoreography(UiNode container, StaggeredChoreography.Timing timing)` | Bindet die Choreografie an einen Container; sie startet beim ersten `update(double)` mit dem Einblenden. | `container`: Container<br>`timing`: Zeitwerte | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setReduceMotion(boolean reduce)` | Bei reduzierter Bewegung blenden alle Kinder gleichzeitig (ohne Versatz). | `reduce`: `true` ohne Versatz | – | – |
-| `void enter()` | Startet das Einblenden vom angezeigten Wert aus. | – | – | – |
-| `void exit()` | Startet das Ausblenden vom angezeigten Wert aus. | – | – | – |
-| `double delayMillis(int index, int count)` | Startverzögerung eines Kindes. | `index`: Position<br>`count`: Anzahl der Kinder | Verzögerung in Millisekunden | – |
-| `double totalMillis(int count)` | Zeit, bis die letzte Animation fertig ist; nie größer als der Deckel. | `count`: Anzahl der Kinder | Millisekunden | – |
-| `boolean isFinished()` | Ist die laufende Choreografie abgeschlossen? | – | `true` nach der Gesamtzeit | – |
-| `void update(double dt)` | Schreibt die Deckkraft fort. | `dt`: Sekunden | – | – |
-
-## `StaggeredChoreography.Timing`
-
-```text
-static final record StaggeredChoreography.Timing
-```
-
-Zeitwerte in Millisekunden.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `staggerMillis` | `double` | Wunschversatz je Kind |
-| `durationMillis` | `double` | Blenddauer je Kind |
-| `capMillis` | `double` | Gesamtdeckel |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT` | `StaggeredChoreography.Timing` | – | Standard: `stagger 35ms`, Dauer 150 ms, Deckel 280 ms. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Timing(double staggerMillis, double durationMillis, double capMillis)` | Prüft die Werte. | `staggerMillis`<br>`durationMillis`<br>`capMillis` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StaggeredChoreography.Timing parse(Map<String, String> props)` | Liest deklarative Eigenschaften `stagger`, `duration`, `cap` (z. B. `35ms`). | `props`: Eigenschaften | Zeitwerte | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double staggerMillis()` | – | – | – | – |
-| `double durationMillis()` | – | – | – | – |
-| `double capMillis()` | – | – | – | – |
-
-## `StatusBadge`
-
-```text
-final class StatusBadge extends UiNode
-```
-
-Statusanzeige, die Farbe (aus `StatusPalette`) und Form gemeinsam trägt (`#1834`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_SIZE` | `float` | `28.0` | Bevorzugte Kantenlänge in logischen Pixeln. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatusBadge(StatusPalette.Status status)` | Erzeugt die Anzeige. | `status`: dargestellter Status | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StatusBadge setAccessibilityMode(ColorBlindnessFilter.AccessibilityMode newMode)` | Schaltet die Palette um. | `newMode`: Barrierefreiheitsmodus | `this` | – |
-| `String colorHex()` | Aktuell gezeichnete Farbe. | – | Hex-Farbe | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `StatusEffectBarWidget`
-
-```text
-final class StatusEffectBarWidget extends UiNode
-```
-
-Buff-/Debuff-Leiste (`#1874`) mit Stapelzahl, Restsekunden und radialem Cooldown-Sweep. Der abgelaufene Anteil wird als Uhrzeigersektor gezeichnet und per GPU-Scissor auf das Icon beschnitten. Läuft ein Effekt aus, gleiten die Nachbarn per Feder nach, statt zu springen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ICON` | `float` | `48.0` | Kantenlänge eines Icons. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatusEffectBarWidget()` | Erzeugt das Widget ohne Inhalt. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(String id, String iconPath, String colorHex, double seconds, int stacks)` | Fügt einen Effekt hinzu oder erneuert ihn. | `id`: Kennung<br>`iconPath`: Texturpfad (darf `null` sein)<br>`colorHex`: Hintergrundfarbe<br>`seconds`: Dauer<br>`stacks`: Stapelzahl | – | – |
-| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: Nachbarn springen. | `reduce`: `true` für keine Bewegung | – | – |
-| `List<String> activeIds()` | Aktive Effekte in Anzeigereihenfolge. | – | Kennungen | – |
-| `double iconX(String id)` | Angezeigte x-Position eines Icons relativ zur Leiste. | `id`: Kennung | x | – |
-| `float sweepDegrees(String id)` | Abgelaufener Winkel des Sweeps. | `id`: Kennung | Grad in `[0, 360]` | – |
-| `String label(String id)` | Beschriftung: Restsekunden (aufgerundet) und Stapel. | `id`: Kennung | z. B. `"3s x2"` | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `StatusPalette`
-
-```text
-final class StatusPalette
-```
-
-Statusfarben je Farbfehlsichtigkeit (`#1834`). Für Protanopie, Deuteranopie und Tritanopie ersetzen hochkontrastige Paletten die Standardfarben; sie halten unter LMS-Simulation paarweise einen CIEDE2000-Abstand von mindestens 25 und gegen `ThemePalette#CANVAS_BG` einen Kontrast von mindestens 3:1. Zusätzlich trägt jeder Status eine eigene Form (`Status#symbolRows()`), damit die Farbe nie der einzige Träger ist.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StatusPalette forMode(ColorBlindnessFilter.AccessibilityMode mode)` | Palette zum Barrierefreiheitsmodus. | `mode`: Modus; alle außer den drei Dichromasien liefern die Standardfarben | Palette | – |
-| `String color(StatusPalette.Status status)` | Farbe eines Status. | `status`: Status | Hex-Farbe | – |

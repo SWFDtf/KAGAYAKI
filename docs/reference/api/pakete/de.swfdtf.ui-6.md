@@ -1,8 +1,449 @@
-# `de.swfdtf.ui`: UiResponsive bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiPolishAndServices.ControlLegendFormatter bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiPolishAndServices.ControlLegendFormatter`
+
+```text
+static final class UiPolishAndServices.ControlLegendFormatter
+```
+
+Generates live keyboard &amp; controller binding legend strings for About/Help overlays reflecting custom remappings (`#1004`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ControlLegendFormatter()` | Creates a `ControlLegendFormatter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> formatBindings(KeybindingRemapper remapper, String language)` | Formats ordered legend rows from `remapper` (`#1004`). | `remapper`: keybinding remapper (must not be `null`)<br>`language`: locale language code (`"de"` or `"en"`) | immutable list of `"action: keyName"` legend lines | – |
+
+## `UiPolishAndServices.DialoguePunctuationPacer`
+
+```text
+static final class UiPolishAndServices.DialoguePunctuationPacer
+```
+
+Evaluates punctuation pauses (`180 ms`) and explicit `{p}` cues during typewriter text reveal, disabling all pauses when instant text mode is active (`#0384`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_PUNCTUATION_PAUSE_SEC` | `double` | `0.18` | Standard punctuation pause duration in seconds. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double computePauseSeconds(char ch, boolean explicitCue, double textSpeedCps, double maxCps)` | Computes pause duration in seconds after character `ch` (or `{p}` tag), returning `0.0` when instant reveal (`textSpeedCps >= maxCps`) is active. | `ch`: revealed character<br>`explicitCue`: `true` when an explicit `{p}` pause tag was reached<br>`textSpeedCps`: active characters-per-second speed<br>`maxCps`: threshold treated as instant reveal | pause delay in seconds | – |
+
+## `UiPolishAndServices.GalleryViewerController`
+
+```text
+static final class UiPolishAndServices.GalleryViewerController
+```
+
+Fullscreen CG zoom, pan, double-click Fit-to-Screen reset, and variation switcher backing `GalleryScreen` (`#0370`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GalleryViewerController()` | Creates a new CG gallery viewer controller. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setZoom(float zoom)` | Adjusts zoom clamped within `[1.0, 4.0]`. | `zoom`: target zoom scale | – | – |
+| `void pan(float dx, float dy)` | Pans current CG view offset. | `dx`: delta X<br>`dy`: delta Y | – | – |
+| `void onDoubleClickReset()` | Handles double-click resetting zoom cleanly to `1.0x` Fit-to-Screen and centering pan. | – | – | – |
+| `int switchVariation(int delta, int totalVariations)` | Advances variation index wrapping around `totalVariations`. | `delta`: step (`+1` / `-1`)<br>`totalVariations`: total variation count | updated 0-based variation index | – |
+| `float getZoom()` | Returns current zoom scale (`1.0`..`4.0`). | – | zoom factor | – |
+| `float getPanX()` | Returns current X pan offset. | – | pan X | – |
+| `float getPanY()` | Returns current Y pan offset. | – | pan Y | – |
+| `int getVariationIndex()` | Returns active variation index. | – | variation index | – |
+
+## `UiPolishAndServices.GameplayStatsPresenter`
+
+```text
+static final class UiPolishAndServices.GameplayStatsPresenter
+```
+
+Tracks live gameplay session statistics (pausing cleanly while menus are open) and formats main-menu completion badges alongside `EngineVersion` (`#0386`, `#0400`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GameplayStatsPresenter()` | Creates a new gameplay statistics presenter. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void tickPlayTime(double dt, boolean pauseMenuOpen)` | Advances active play timer unless the pause/main menu is currently open. | `dt`: delta seconds<br>`pauseMenuOpen`: `true` when pause overlay suppresses play time counting | – | – |
+| `void updateStats(int readLines, int unlockedEndings, int totalEndings)` | Updates progression counters shown in About/Status and MainMenu screens. | `readLines`: number of dialogue lines read<br>`unlockedEndings`: number of discovered endings<br>`totalEndings`: total defined endings | – | – |
+| `double getActivePlaySeconds()` | Returns accumulated active gameplay duration in seconds. | – | active play time in seconds | – |
+| `int getCompletionPercent()` | Computes completion percentage `[0..100]` across discovered endings. | – | completion percent | – |
+| `String formatMainMenuBadge()` | Formats the MainMenu status badge string showing completion percent and engine version. | – | main-menu badge text | – |
+
+## `UiPolishAndServices.HotbarInventoryBinder`
+
+```text
+static final class UiPolishAndServices.HotbarInventoryBinder
+```
+
+Binds clickable UI inventory hotbar items to `$selected_item` in `StateStore` and optional label/use callbacks (`#0363`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotbarInventoryBinder()` | Creates a new hotbar inventory binder. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerItem(String itemId, Runnable onSelect)` | Registers a usable item slot with an action callback. | `itemId`: item identifier<br>`onSelect`: optional callback triggered when item is selected | – | – |
+| `void selectItem(String itemId, StateStore stateStore)` | Selects `itemId`, sets `selected_item` in `stateStore`, and runs its callback. | `itemId`: selected item identifier<br>`stateStore`: active state store | – | – |
+
+## `UiPolishAndServices.HoverGlossaryPreview`
+
+```text
+static final class UiPolishAndServices.HoverGlossaryPreview
+```
+
+Lightweight hover preview popup state for inline codex/glossary links that automatically dismisses on dialogue advance (`#0393`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoverGlossaryPreview()` | Creates a new hover glossary preview controller. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void showTerm(String termId, String summary)` | Activates the glossary hover preview for a term ID and summary. | `termId`: codex term identifier<br>`summary`: short explanation text | – | – |
+| `void onDialogueAdvance()` | Clears active popup preview when advancing to the next dialogue line. | – | – | – |
+| `boolean isVisible()` | Returns whether a glossary preview popup is active. | – | `true` if visible | – |
+| `String getActiveSummary()` | Returns summary text shown in the hover popup. | – | summary text or null | – |
+
+## `UiPolishAndServices.HudVisibilityController`
+
+```text
+static final class UiPolishAndServices.HudVisibilityController
+```
+
+Manages screenshot-friendly HUD hiding via `H` key or middle mouse click (`#0358`), refusing `H` whenever a `TextInput` currently holds keyboard focus.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HudVisibilityController()` | Creates a new HUD visibility controller. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean toggleWithHKey(boolean textInputFocused)` | Handles pressing the `H` key. | `textInputFocused`: `true` if the user is typing in a text field | current HUD hidden state after handling | – |
+| `boolean toggleWithMiddleClick()` | Toggles HUD visibility on middle mouse button click. | – | updated HUD hidden state | – |
+| `boolean restoreOnPrimaryClick()` | Restores hidden HUD cleanly on the next standard mouse click. | – | `true` if this click restored a hidden HUD and should be consumed | – |
+| `boolean isHudHidden()` | Returns whether dialogue box, quick menu, and HUD are currently hidden. | – | `true` when HUD is hidden | – |
+
+## `UiPolishAndServices.InputDevicePromptFamily`
+
+```text
+static final enum UiPolishAndServices.InputDevicePromptFamily
+```
+
+Active input device family controlling prompt glyphs (`#0411`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `KEYBOARD` | Standard PC keyboard and mouse glyphs. |
+| `XBOX` | Xbox / XInput controller glyphs. |
+| `PLAYSTATION` | PlayStation controller glyphs. |
+| `NINTENDO` | Nintendo Switch controller glyphs. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiPolishAndServices.InputDevicePromptFamily[] values()` | – | – | – | – |
+| `static UiPolishAndServices.InputDevicePromptFamily valueOf(String name)` | – | `name` | – | – |
+
+## `UiPolishAndServices.MusicRoomSeekController`
+
+```text
+static final class UiPolishAndServices.MusicRoomSeekController
+```
+
+Seek bar and Repeat-One controller for `MusicRoomScreen` (`#0371`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MusicRoomSeekController()` | Creates a new music room seek controller. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setTrackDurationSeconds(double trackDurationSeconds)` | Sets active track duration in seconds. | `trackDurationSeconds`: total duration in seconds | – | – |
+| `double seekByProgressClick(float normalizedRatio)` | Seeks to normalized progress bar click position `[0..1]`, returning target second. | `normalizedRatio`: clicked X ratio along seek bar | target playback position in seconds | – |
+| `boolean toggleRepeatOne()` | Toggles Repeat-One track looping mode. | – | new Repeat-One state | – |
+| `double getPositionSeconds()` | Returns current playback position in seconds. | – | playback position | – |
+| `boolean isRepeatOne()` | Returns whether Repeat-One is enabled. | – | `true` if Repeat-One is active | – |
+
+## `UiPolishAndServices.PromptGlyphMapper`
+
+```text
+static final class UiPolishAndServices.PromptGlyphMapper
+```
+
+Automatically swaps UI action glyphs (`[Space]` vs `[A]` vs `[✕]`) according to the most recently observed input device (`#0411`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PromptGlyphMapper()` | Creates a new prompt glyph mapper defaulting to keyboard glyphs. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setActiveFamily(UiPolishAndServices.InputDevicePromptFamily family)` | Updates the active prompt glyph family from latest input event. | `family`: active device family | – | – |
+| `UiPolishAndServices.InputDevicePromptFamily getActiveFamily()` | Returns the active prompt glyph family. | – | device family | – |
+| `String getPromptGlyph(String action)` | Resolves the localized prompt glyph token for an abstract UI action (`confirm`, `cancel`, `menu`). | `action`: abstract action identifier | display glyph badge (e.g., `"[Space]"`, `"[A]"`, `"[✕]"`) | – |
+
+## `UiPolishAndServices.SaveSlotMetaManager`
+
+```text
+static final class UiPolishAndServices.SaveSlotMetaManager
+```
+
+Manages custom save-slot labels, favorite write-protection pinning, and `1..9` keyboard page jumping (`#0392`, `#0401`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveSlotMetaManager()` | Creates a new save-slot metadata manager. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void renameSlot(String slotId, String label)` | Renames a save slot with a player-chosen label. | `slotId`: save slot identifier<br>`label`: custom label | – | – |
+| `String getSlotLabel(String slotId)` | Returns custom slot label if present. | `slotId`: save slot identifier | custom label or empty string | – |
+| `void setPinned(String slotId, boolean pinned)` | Pins or unpins a save slot to protect against accidental overwrite/deletion. | `slotId`: save slot identifier<br>`pinned`: `true` to enable write protection | – | – |
+| `boolean isPinned(String slotId)` | Returns whether `slotId` is favorite-pinned. | `slotId`: save slot identifier | `true` when write-protected | – |
+| `boolean canModifySlot(String slotId, boolean explicitUnlock)` | Checks whether overwriting/deleting `slotId` is allowed unless explicitly unlocked. | `slotId`: save slot identifier<br>`explicitUnlock`: `true` when player explicitly confirmed unlocking | `true` if modification is permitted | – |
+| `int jumpToPage(int pageNumber, int totalPages)` | Jumps directly to save-slot page `[1..9]` via number hotkeys. | `pageNumber`: requested 1-based page number<br>`totalPages`: maximum available pages | resulting active page number | – |
+| `int getCurrentPage()` | Returns current 1-based page index. | – | active page | – |
+
+## `UiPolishAndServices.SpeakerDimmingDirector`
+
+```text
+static final class UiPolishAndServices.SpeakerDimmingDirector
+```
+
+Smoothly dims non-speaking sprites to `0.72` alpha/brightness while brightening the active speaker to `1.0` over `0.15 s` (`#0361`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DIM_ALPHA` | `float` | `0.72` | Canonical non-speaking brightness/alpha target. |
+| `BLEND_DURATION_SECONDS` | `double` | `0.15` | Transition duration in seconds. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpeakerDimmingDirector()` | Creates a new speaker dimming director. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setActiveSpeakerTag(String speakerTag)` | Sets the currently speaking character sprite tag. | `speakerTag`: speaking tag (null/blank means narrator, dimming none) | – | – |
+| `void update(SceneController controller, double dt)` | Advances alpha interpolation across all active stage sprites on `controller`. | `controller`: active scene stage controller<br>`dt`: frame delta seconds | – | – |
+| `float getSpriteBrightness(String spriteTag)` | Returns tracked alpha multiplier for `spriteTag`. | `spriteTag`: sprite tag | alpha in `[0.72, 1.0]` | – |
+
+## `UiPolishAndServices.TabOrderAuditor`
+
+```text
+static final class UiPolishAndServices.TabOrderAuditor
+```
+
+Walks a `Screen` UI tree to verify keyboard focus/Tab reachability across visible focusable widgets (`#0981`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TabOrderAuditor()` | Creates a `TabOrderAuditor`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> collectFocusableIds(Screen screen)` | Collects IDs of all visible, enabled, focusable widgets in pre-order traversal (`#0981`). | `screen`: UI screen to audit (must not be `null`) | immutable list of focusable node identifiers | – |
+
+## `UiPolishAndServices.UiCue`
+
+```text
+static final enum UiPolishAndServices.UiCue
+```
+
+UI audio cues routed by `UiSoundCueRouter` (`#0381`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOVER` | Pointer or keyboard focus entered a widget. |
+| `CLICK` | Button or menu option activated. |
+| `BACK` | Screen closed or navigated back. |
+| `SAVE` | Game progress saved to a slot. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiPolishAndServices.UiCue[] values()` | – | – | – | – |
+| `static UiPolishAndServices.UiCue valueOf(String name)` | – | `name` | – | – |
+
+## `UiPolishAndServices.UiLayoutOverlapAuditor`
+
+```text
+static final class UiPolishAndServices.UiLayoutOverlapAuditor
+```
+
+Audits built-in `Screen`s across standard and compact resolutions (`1920x1080`, `1280x720`, `800x600`) to detect unintended sibling button overlaps (`#0419`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> findSiblingButtonOverlaps(List<Screen> screens, float width, float height)` | Audits sibling interactive widgets within `screens` at `(width, height)`. | `screens`: screens to lay out and inspect<br>`width`: logical test width<br>`height`: logical test height | list of overlap descriptions (empty means 0 overlaps) | – |
+
+## `UiPolishAndServices.UiSkinRegistry`
+
+```text
+static final class UiPolishAndServices.UiSkinRegistry
+```
+
+Registers project-level `NineSliceDrawable` UI skins with seamless fallback to the default Dark-Slate vector style (`#0377`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSkinRegistry()` | Creates an empty UI skin registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerSkin(String slotKey, NineSliceDrawable drawable)` | Registers a custom nine-slice skin under a widget slot key (e.g. `"dialogue_box"`). | `slotKey`: UI slot key<br>`drawable`: custom nine-slice border skin | – | – |
+| `NineSliceDrawable resolveSkinOrFallback(String slotKey)` | Resolves a registered custom skin or returns `null` to trigger clean Dark-Slate fallback. | `slotKey`: UI slot key | registered `NineSliceDrawable`, or `null` for vector fallback | – |
+
+## `UiPolishAndServices.UiSoundCueRouter`
+
+```text
+static final class UiPolishAndServices.UiSoundCueRouter
+```
+
+Routes UI sound cues while strictly honoring SFX mute (`volume <= 0`) (`#0381`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSoundCueRouter()` | Creates a new UI sound cue router. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSfxVolume(float sfxVolume)` | Updates active SFX volume multiplier `[0, 1]`. | `sfxVolume`: normalized SFX gain | – | – |
+| `float getSfxVolume()` | Returns configured SFX volume. | – | SFX gain in `[0, 1]` | – |
+| `boolean trigger(UiPolishAndServices.UiCue cue)` | Emits a UI sound cue if SFX gain is above zero. | `cue`: UI sound cue | `true` if the cue was emitted (not muted) | – |
+| `List<UiPolishAndServices.UiCue> getEmittedCues()` | Returns unmodifiable list of recorded non-muted cues. | – | emitted UI cues | – |
+
+## `UiPolishAndServices.UiWidgetTreeDumper`
+
+```text
+static final class UiPolishAndServices.UiWidgetTreeDumper
+```
+
+Debug inspector utility (`Shift+U`, `#0414`) formatting a readable widget tree dump with computed `Rect2f` layout bounds across all visible screens.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String dump(ScreenManager manager)` | Dumps all visible screens and nested `UiNode` bounds registered in `manager`. | `manager`: screen manager to inspect | structured multi-line hierarchy report | – |
+
+## `UiPolishAndServices.WasdArenaHudGuide`
+
+```text
+static final class UiPolishAndServices.WasdArenaHudGuide
+```
+
+Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BANNER_TEXT` | `String` | `"[WASD] Bewegen · [Leertaste] Springen · [Esc] Menü"` | Canonical German/localized control banner text. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WasdArenaHudGuide()` | Creates a new hidden WASD arena HUD guide. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
+| `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
+
+## `UiRange`
+
+```text
+@interface UiRange
+```
+
+Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double min()` | Untergrenze. | – | Minimum | – |
+| `double max()` | Obergrenze. | – | Maximum | – |
 
 ## `UiResponsive`
 
@@ -233,6 +674,7 @@ Lokale Socket-Brücke, die Tokens, Abstände und Flex-Eigenschaften in das laufe
 | `int port()` | Port. | – | Loopback-Port | – |
 | `String key()` | Schlüssel, den das Studio vorlegen muss. | – | Hex-Text | – |
 | `int applyPending(UiNode root, UiThemeTokenSheet themes)` | Wendet alle empfangenen Patches an (Render-Thread) und layoutet neu. | `root`: laufender Widget-Baum<br>`themes`: Token-Sheet des Baums | Anzahl angewandter Patches | – |
+| `int applyPending(List<UiNode> roots, UiThemeTokenSheet themes)` | Wie `applyPending(UiNode, UiThemeTokenSheet)` für mehrere Bäume, etwa alle sichtbaren Screens. | `roots`: Widget-Bäume<br>`themes`: Token-Sheet | Anzahl angewandter Patches | – |
 | `void close()` | – | – | – | `IOException` |
 
 ## `UiStyleHotPatchBridge.Client`
@@ -957,6 +1399,21 @@ Ergebnis des Einrastens.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `DockLayoutEngine.PixelRect rect()` | – | – | – | – |
 | `Set<WindowSnapGrid.Edge> hiddenBorders()` | – | – | – | – |
+
+## `WireframeAccessibilitySkin`
+
+```text
+final class WireframeAccessibilitySkin
+```
+
+Hochkontrast-Skin aus reinen Konturen (`#1956`): Jede Hintergrundfläche und jede `NineSliceDrawable`-Textur wird zu einer schwarzen Fläche mit `2 px` Konturlinie (SDF). Fokus, Hover und Auswahl zeichnen die Kontur gelb.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void setActive(boolean value)` | Schaltet den Skin für die gesamte Oberfläche. | `value`: aktiv | – | – |
+| `static boolean active()` | Liefert, ob der Skin aktiv ist. | – | aktiv | – |
 
 ## `WorkspaceSessionManager`
 

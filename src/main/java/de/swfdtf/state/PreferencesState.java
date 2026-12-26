@@ -87,6 +87,10 @@ public final class PreferencesState {
     private boolean motionSpringOvershoot = true;
     private double switchScanSeconds = 0.0;
     private boolean flashProtection = true;
+    private float uiScale = 1.0f;
+    private double dwellClickSeconds = 0.0;
+    private boolean wireframeSkin = false;
+    private String deviceProfile = "auto";
 
     /**
      * Creates a {@code PreferencesState} initialized with engine defaults.
@@ -186,6 +190,11 @@ public final class PreferencesState {
             gamepadDeadzone = 0.95f;
         }
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
+        uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
+        dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
+        if (deviceProfile == null || deviceProfile.isBlank()) {
+            deviceProfile = "auto";
+        }
         safezoneMarginPx = Math.clamp(safezoneMarginPx, 0, 64);
         if (accessibilityCursorStyle == null || accessibilityCursorStyle.isBlank()) {
             accessibilityCursorStyle = "DEFAULT";
@@ -296,6 +305,10 @@ public final class PreferencesState {
         motionSpringOvershoot = defaults.motionSpringOvershoot;
         switchScanSeconds = defaults.switchScanSeconds;
         flashProtection = defaults.flashProtection;
+        uiScale = defaults.uiScale;
+        dwellClickSeconds = defaults.dwellClickSeconds;
+        wireframeSkin = defaults.wireframeSkin;
+        deviceProfile = defaults.deviceProfile;
     }
 
     /**
@@ -1273,6 +1286,10 @@ public final class PreferencesState {
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
                 && flashProtection == other.flashProtection
+                && Float.compare(uiScale, other.uiScale) == 0
+                && Double.compare(dwellClickSeconds, other.dwellClickSeconds) == 0
+                && wireframeSkin == other.wireframeSkin
+                && Objects.equals(deviceProfile, other.deviceProfile)
                 && safezoneMarginPx == other.safezoneMarginPx
                 && safeLetterboxUltrawide == other.safeLetterboxUltrawide
                 && choiceNumberHotkeysEnabled == other.choiceNumberHotkeysEnabled
@@ -1313,7 +1330,8 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
-                textboxOpacity, reduceMotion, flashProtection, safezoneMarginPx,
+                textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
+                safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
                 safeLetterboxUltrawide, choiceNumberHotkeysEnabled,
                 uiVolume, muteOnFocusLoss, stopVoiceOnAdvance, monoAudio, accessibilityAudioCues,
@@ -1378,6 +1396,78 @@ public final class PreferencesState {
      */
     public synchronized void setFlashProtection(boolean flashProtection) {
         this.flashProtection = flashProtection;
+    }
+
+    /**
+     * UI-Skalierung des Layouts ({@code #1960}).
+     *
+     * @return Faktor von 0,75 bis 1,75
+     */
+    public synchronized float getUiScale() {
+        return uiScale;
+    }
+
+    /**
+     * Setzt die UI-Skalierung ({@code #1960}).
+     *
+     * @param uiScale Faktor, wird auf 0,75 bis 1,75 geklemmt
+     */
+    public synchronized void setUiScale(float uiScale) {
+        this.uiScale = Float.isFinite(uiScale) ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
+    }
+
+    /**
+     * Verweildauer des Verweil-Klicks ({@code #1954}).
+     *
+     * @return Sekunden, {@code 0} bedeutet aus
+     */
+    public synchronized double getDwellClickSeconds() {
+        return dwellClickSeconds;
+    }
+
+    /**
+     * Setzt die Verweildauer ({@code #1954}).
+     *
+     * @param seconds Sekunden von 0,3 bis 2,0; {@code 0} schaltet ab
+     */
+    public synchronized void setDwellClickSeconds(double seconds) {
+        this.dwellClickSeconds = seconds > 0.0 ? Math.clamp(seconds, 0.3, 2.0) : 0.0;
+    }
+
+    /**
+     * Kontur-Skin ohne Texturen ({@code #1956}).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isWireframeSkin() {
+        return wireframeSkin;
+    }
+
+    /**
+     * Schaltet den Kontur-Skin ({@code #1956}).
+     *
+     * @param wireframeSkin aktiv
+     */
+    public synchronized void setWireframeSkin(boolean wireframeSkin) {
+        this.wireframeSkin = wireframeSkin;
+    }
+
+    /**
+     * Gerätevoreinstellung für Ränder und Skalierung ({@code #1958}).
+     *
+     * @return Profilname, {@code auto} erkennt nach Auflösung
+     */
+    public synchronized String getDeviceProfile() {
+        return deviceProfile;
+    }
+
+    /**
+     * Wählt die Gerätevoreinstellung ({@code #1958}).
+     *
+     * @param deviceProfile Profilname
+     */
+    public synchronized void setDeviceProfile(String deviceProfile) {
+        this.deviceProfile = deviceProfile == null || deviceProfile.isBlank() ? "auto" : deviceProfile;
     }
 
     /**

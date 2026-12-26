@@ -117,6 +117,7 @@ public final class MultiMonitorWindowManager {
 
     private final NativeWindowBackend backend;
     private final long primaryWindow;
+    private final boolean ownsPrimary;
     private final Map<String, Shared> shared = new LinkedHashMap<>();
     private final Map<String, WindowState> panels = new LinkedHashMap<>();
 
@@ -130,9 +131,33 @@ public final class MultiMonitorWindowManager {
      */
     public MultiMonitorWindowManager(NativeWindowBackend backend, String title, int width, int height) {
         this.backend = Objects.requireNonNull(backend, "backend");
+        this.ownsPrimary = true;
         NativeWindowBackend.MonitorDescriptor m = monitor(0);
         this.primaryWindow = backend.createWindow(title, m.x() + 32, m.y() + 32, width, height, 0L);
         backend.setMonitorListener(this::reattachOrphanedWindows);
+    }
+
+    /**
+     * Verwaltet Panel-Fenster zu einem schon vorhandenen Hauptfenster; es wird von {@link #dispose()} nicht
+     * geschlossen ({@code #1920}).
+     *
+     * @param backend       Fenster-Backend
+     * @param primaryWindow Handle des Hauptfensters
+     */
+    public MultiMonitorWindowManager(NativeWindowBackend backend, long primaryWindow) {
+        this.backend = Objects.requireNonNull(backend, "backend");
+        this.primaryWindow = primaryWindow;
+        this.ownsPrimary = false;
+    }
+
+    /**
+     * Macht eine im Hauptkontext angelegte Textur für die Panel-Fenster unter {@code key} zeichenbar.
+     *
+     * @param key  Schlüssel
+     * @param name GL-Name
+     */
+    public void shareTexture(String key, int name) {
+        shared.put(key, new Shared(SharedKind.TEXTURE, name));
     }
 
     /**
@@ -354,7 +379,9 @@ public final class MultiMonitorWindowManager {
             backend.destroyWindow(st.info.window());
         }
         panels.clear();
-        backend.destroyWindow(primaryWindow);
+        if (ownsPrimary) {
+            backend.destroyWindow(primaryWindow);
+        }
     }
 
     private static String firstWell(DockNode node) {

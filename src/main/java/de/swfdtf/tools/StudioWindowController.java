@@ -45,17 +45,24 @@ import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
 import de.swfdtf.ui.AccessibilityInspectorScreen;
 import de.swfdtf.ui.AdvDialogueScreen;
+import de.swfdtf.ui.DetachedWindowManager;
+import de.swfdtf.ui.DockLayoutEngine;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
+import de.swfdtf.ui.GlfwNativeWindowBackend;
 import de.swfdtf.ui.HBox;
+import de.swfdtf.ui.MultiMonitorWindowManager;
+import de.swfdtf.ui.NativeWindowBackend;
 import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.StudioCueService;
+import de.swfdtf.ui.TabWellNode;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.TextWidget;
 import de.swfdtf.ui.ThemePalette;
 import de.swfdtf.ui.UiNode;
+import de.swfdtf.ui.UiStyleHotPatchBridge;
 import de.swfdtf.ui.VBox;
 import de.swfdtf.ui.Viewport;
 import de.swfdtf.ui.WindowBox;
@@ -212,6 +219,8 @@ public final class StudioWindowController implements StudioBridge {
     private int toolbarFocusIndex = -1;
     private WindowBox explorerWindowBox;
     private WindowBox lintWindowBox;
+    private final StudioUiStylePanel uiStylePanel =
+            new StudioUiStylePanel(() -> api == null ? null : api.getService(UiStyleHotPatchBridge.class));
     private WindowBox varsWindowBox;
     private WindowBox consoleWindowBox;
 
@@ -604,6 +613,7 @@ public final class StudioWindowController implements StudioBridge {
         varsCol.addChild(directorSnippetWidget);
         varsCol.addChild(variableEditorsBox);
         varsCol.addChild(variablesListWidget);
+        varsCol.addChild(uiStylePanel.node());
         varsVp.addChild(varsCol);
         varsBox.addChild(varsVp);
 
@@ -914,9 +924,72 @@ public final class StudioWindowController implements StudioBridge {
                         ? ThemePalette.ThemeVariant.DARK_SLATE : ThemePalette.ThemeVariant.DAYLIGHT));
     }
 
+    private DetachedWindowManager detachedPanels;
+
+    /**
+     * Abschnitt „Live UI Style“ im Inspektor ({@code #1937}).
+     *
+     * @return Abschnitt
+     */
+    public StudioUiStylePanel uiStylePanel() {
+        return uiStylePanel;
+    }
+
+    /**
+     * Ausdocken von Inspektor ({@code "inspector"}) und Konsole ({@code "log"}) in eigene Fenster ({@code #1920}),
+     * auch durch Ziehen der Titelleiste aus dem Studio-Fenster.
+     *
+     * @return Verwalter oder {@code null} ohne Fenster-Backend
+     */
+    public DetachedWindowManager detachedPanels() {
+        if (detachedPanels == null && glReady) {
+            setWindowBackend(new GlfwNativeWindowBackend(), studioWindowHandle);
+        }
+        return detachedPanels;
+    }
+
+    /**
+     * Legt das Fenster-Backend fest (Tests verwenden das simulierte).
+     *
+     * @param backend       Backend
+     * @param primaryWindow Handle des Studio-Fensters
+     */
+    public void setWindowBackend(NativeWindowBackend backend, long primaryWindow) {
+        DockLayoutEngine dock = new DockLayoutEngine(
+                new TabWellNode("studio", List.of("workspace", "inspector", "log"), 0));
+        detachedPanels = new DetachedWindowManager(backend,
+                new MultiMonitorWindowManager(backend, primaryWindow), dock);
+        detachedPanels.register("inspector", varsWindowBox);
+        detachedPanels.register("log", consoleWindowBox);
+    }
+
+    private void updateDetachedPanels(double dt) {
+        DetachedWindowManager manager = detachedPanels();
+        if (manager == null) {
+            return;
+        }
+        if (glReady && studioInput != null && activeView == StudioView.WORKSPACE) {
+            int[] x = new int[1];
+            int[] y = new int[1];
+            int[] w = new int[1];
+            int[] h = new int[1];
+            double[] cx = new double[1];
+            double[] cy = new double[1];
+            GLFW.glfwGetWindowPos(studioWindowHandle, x, y);
+            GLFW.glfwGetWindowSize(studioWindowHandle, w, h);
+            GLFW.glfwGetCursorPos(studioWindowHandle, cx, cy);
+            manager.trackDrag((float) studioInput.getLogicalMouseX(), (float) studioInput.getLogicalMouseY(),
+                    studioInput.isMouseButtonDown(0), x[0] + (int) cx[0], y[0] + (int) cy[0],
+                    new int[] {x[0], y[0], w[0], h[0]});
+        }
+        manager.poll();
+        manager.update(dt);
+    }
+
     @Override
     public void update(double dt) {
         elapsedSeconds += dt;
+        updateDetachedPanels(dt);
         followSystemTheme();
         Path imported = pendingImport;
         if (imported != null) {
@@ -950,6 +1023,9 @@ public final class StudioWindowController implements StudioBridge {
     public void render(int windowWidth, int windowHeight) {
         if (!glReady || studioPipeline == null || windowWidth <= 0 || windowHeight <= 0) {
             return;
+        }
+        if (detachedPanels != null) {
+            detachedPanels.render(fontManager, textureManager, elapsedSeconds);
         }
         studioPipeline.beginFrame(windowWidth, windowHeight);
         studioScreenManager.render(studioPipeline, fontManager, textureManager, elapsedSeconds);
@@ -2196,6 +2272,10 @@ public final class StudioWindowController implements StudioBridge {
             return;
         }
         disposed = true;
+        uiStylePanel.close();
+        if (detachedPanels != null) {
+            detachedPanels.redockAll();
+        }
         saveWorkspaceState();
         setSystemThemeProbe(null);
         if (eventBusSnifferSub != null) {

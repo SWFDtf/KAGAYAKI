@@ -4,6 +4,22 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A9] Eingabe und Bedienung
+
+- Abgehakt: #1920, #1921, #1925, #1937, #1954-#1961 (`Ch05A9InputAndOperationTest`, `Ch05A9UiGpuTest` mit
+  Software-GL).
+- Studio: Inspektor und Konsole lassen sich an der Titelleiste in eigene Fenster ziehen; neuer Abschnitt „Live UI
+  Style“. Ein echter zweiter Monitor wurde nicht geprüft.
+- Spiel: Bildschirmtastatur im Speichern-Dialog; neue Einstellungen „UI Scale“, „Device Profile“, „Dwell Click“ und
+  „Wireframe Skin“; Codex mit Kategorie-Filter, der samt Rollposition erhalten bleibt; Tooltips mit Gruppen-Sofortöffnung.
+- UI-Skalierung gilt für die eingebauten Screens. `.vjava`-Screens, Sprechblasen und `@Draw` behalten ihre
+  Canvas-Koordinaten. Passt ein Screen nicht mehr ins Bild, rollt er mit Mausrad oder Fokus.
+- #1937 ist vom Studio-Regler bis zum Widgetbaum des Spiels gemessen (unter 1 ms), nicht bis zum Bild auf dem Monitor.
+- Grenzen: Eye-Tracker nicht geprüft (Kopf-Maus); `TutorialSpotlightOverlay` wird noch von keinem Spielablauf benutzt;
+  Baumknoten, Sortierspalten und Splitter kann `UiViewStateSerializer` speichern, angeschlossen ist nur der Codex.
+
+---
+
 ## [Kapitel 5, A8] Grafik
 
 - Abgehakt: #1913, #1914, #1922, #1934, #1949 (Nachweis mit Software-GL in `Ch05A8UiGraphicsGpuTest`).

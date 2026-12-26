@@ -1,8 +1,39 @@
-# `de.swfdtf.ui`: CssExpression bis Hotbar
+# `de.swfdtf.ui`: CreditsScreen.CreditSection bis HBox
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CreditsScreen.CreditSection`
+
+```text
+static final record CreditsScreen.CreditSection
+```
+
+Single headed section inside the credits roll.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `heading` | `String` | section title (e.g. `"Engine & Architecture"`) |
+| `entries` | `List<String>` | credited names/roles under that heading |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CreditSection(String heading, List<String> entries)` | – | `heading`<br>`entries` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String heading()` | – | – | – | – |
+| `List<String> entries()` | – | – | – | – |
 
 ## `CssExpression`
 
@@ -347,7 +378,7 @@ Statusbalken (HP, Ausdauer, Mana) mit verzögerter Schadens-Spur und Heilungsvor
 final class DetachedWindowManager
 ```
 
-Ausdocken von Studio-Panels in eigene GLFW-Fenster auf einem zweiten Monitor (`#1920`), aufbauend auf `MultiMonitorWindowManager` (geteilter GPU-Kontext). Schließt der Nutzer ein solches Fenster, wandert das Panel beim nächsten `poll()` an seinen Ursprungsplatz zurück.
+Ausdocken von Studio-Panels in eigene GLFW-Fenster auf einem zweiten Monitor (`#1920`), aufbauend auf `MultiMonitorWindowManager` (geteilter GPU-Kontext). Ein mit `register` angemeldetes Widget verlässt beim Herausziehen seinen Container; schließt der Nutzer das Fenster, wandert es beim nächsten `poll()` an denselben Platz zurück.
 
 **Konstruktoren**
 
@@ -359,8 +390,80 @@ Ausdocken von Studio-Panels in eigene GLFW-Fenster auf einem zweiten Monitor (`#
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void register(String panelId, UiNode node)` | Meldet das Widget eines Panels an; ohne Anmeldung wird nur der Docking-Baum geändert. | `panelId`: Panel-ID im Docking-Baum<br>`node`: Widget mit Elternknoten | – | – |
 | `boolean dragOut(String panelId, int x, int y, int mainX, int mainY, int mainW, int mainH)` | Zieht ein Panel heraus: Liegt der Loslasspunkt außerhalb des Hauptfensters, entsteht dort ein eigenes Fenster. | `panelId`: Panel<br>`x`: Bildschirm-X beim Loslassen<br>`y`: Bildschirm-Y<br>`mainX`: Hauptfenster X<br>`mainY`: Hauptfenster Y<br>`mainW`: Hauptfenster Breite<br>`mainH`: Hauptfenster Höhe | `true`, wenn abgedockt wurde | – |
+| `String trackDrag(float lx, float ly, boolean down, int screenX, int screenY, int[] main)` | Verfolgt Ziehen an der Titelleiste eines angemeldeten `WindowBox`-Panels im Hauptfenster. | `lx`: Canvas-X im Hauptfenster<br>`ly`: Canvas-Y<br>`down`: linke Maustaste gedrückt<br>`screenX`: Bildschirm-X des Zeigers<br>`screenY`: Bildschirm-Y<br>`main`: Hauptfenster als `{x, y, breite, höhe}` | abgedocktes Panel oder `null` | – |
 | `List<String> poll()` | Dockt alle Panels zurück, deren Fenster geschlossen werden sollen. | – | zurückgedockte Panel-IDs | – |
+| `void redockAll()` | Dockt alles zurück und schließt die Fenster. | – | – | – |
+| `void update(double dt)` | Stellt Maus, Rad und Tasten der Panel-Fenster an die Widgets zu und schreibt sie fort. | `dt`: Sekunden | – | – |
+| `void render(FontManager fonts, TextureManager images, double seconds)` | Zeichnet jedes Panel in sein Fenster. Danach ist wieder der Kontext des Hauptfensters aktuell. | `fonts`: Schriften des Hauptkontexts<br>`images`: Texturen des Hauptkontexts<br>`seconds`: Laufzeit | – | – |
+
+## `DeviceSafeAreaProfiles`
+
+```text
+final class DeviceSafeAreaProfiles
+```
+
+Voreinstellungen für Ränder und Skalierung je Gerät (`#1958`). Die Skalierung vergrößert das Layout, die Mindestschriftgröße sorgt dafür, dass auf dem Bildschirm mindestens `minReadablePx` Pixel ankommen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DESKTOP` | `DeviceSafeAreaProfiles.Profile` | – | Normaler Monitor. |
+| `STEAM_DECK` | `DeviceSafeAreaProfiles.Profile` | – | Steam Deck, 16:10. |
+| `ROG_ALLY` | `DeviceSafeAreaProfiles.Profile` | – | ROG Ally, 7 Zoll. |
+| `ULTRAWIDE` | `DeviceSafeAreaProfiles.Profile` | – | Ultrawide 32:9: die Oberfläche bleibt in der Mitte. |
+| `TV` | `DeviceSafeAreaProfiles.Profile` | – | Fernseher mit 5 % Overscan. |
+| `ALL` | `List<DeviceSafeAreaProfiles.Profile>` | – | Alle Profile. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DeviceSafeAreaProfiles.Profile resolve(String name, int frameWidth, int frameHeight)` | Liefert das gewählte Profil; `auto` erkennt Steam Deck (1280x800) und 32:9 an der Auflösung. | `name`: Kennung oder `auto`<br>`frameWidth`: Framebuffer-Breite<br>`frameHeight`: Framebuffer-Höhe | Profil, unbekannte Namen ergeben `DESKTOP` | – |
+| `static void apply(DeviceSafeAreaProfiles.Profile profile, float userScale, ScreenManager screens, FontManager fonts, float canvasWidth, float canvasHeight, int frameWidth, int frameHeight)` | Wendet Profil und UI-Skalierung des Spielers an. | `profile`: Profil<br>`userScale`: Skalierung aus den Einstellungen<br>`screens`: Oberfläche<br>`fonts`: Schriften (darf `null` sein)<br>`canvasWidth`: logische Canvas-Breite<br>`canvasHeight`: logische Canvas-Höhe<br>`frameWidth`: Framebuffer-Breite<br>`frameHeight`: Framebuffer-Höhe | – | – |
+
+## `DeviceSafeAreaProfiles.Profile`
+
+```text
+static final record DeviceSafeAreaProfiles.Profile
+```
+
+Ein Geräteprofil.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Kennung in den Einstellungen |
+| `width` | `int` | Bildschirmbreite in Pixeln |
+| `height` | `int` | Bildschirmhöhe in Pixeln |
+| `uiScale` | `float` | Skalierung des Layouts |
+| `marginX` | `float` | Rand links und rechts als Anteil der Canvas-Breite |
+| `marginY` | `float` | Rand oben und unten als Anteil der Canvas-Höhe |
+| `minReadablePx` | `float` | kleinste Schrift in Bildschirmpixeln, `0` ohne Vorgabe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Profile(String name, int width, int height, float uiScale, float marginX, float marginY, float minReadablePx)` | – | `name`<br>`width`<br>`height`<br>`uiScale`<br>`marginX`<br>`marginY`<br>`minReadablePx` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `float uiScale()` | – | – | – | – |
+| `float marginX()` | – | – | – | – |
+| `float marginY()` | – | – | – | – |
+| `float minReadablePx()` | – | – | – | – |
 
 ## `DirectionalAudioRadarHud`
 
@@ -2275,6 +2378,7 @@ Full gameplay runtime coordinator hosted by `EngineApplication`. Wires `ProjectS
 | `void setUseCustomMainMenuScreen(boolean useCustom)` | Toggles live between the built-in Dark Slate main menu and custom `.vjava` `template_main_menu` without double overlap (`#0341`). | `useCustom`: `true` to let custom `.vjava` main menu lead | – | – |
 | `void setPlatformOverlayOpen(boolean open)` | – | `open` | – | – |
 | `void update(double dt, InputManager input)` | – | `dt`<br>`input` | – | – |
+| `void setFrameSize(int width, int height)` | Meldet die Framebuffer-Größe, nach der sich Geräteprofil und Mindestschrift richten (`#1958`). | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln | – | – |
 | `void onOrientationChanged(ScreenOrientation orientation, int width, int height)` | – | `orientation`<br>`width`<br>`height` | – | – |
 | `void setSimulationPaused(boolean paused)` | Hält die Spielsimulation an; die Oberfläche bleibt bedienbar (`#1354`). | `paused`: `true` zum Anhalten | – | – |
 | `boolean isSimulationPaused()` | Liefert, ob die Simulation angehalten ist. | – | `true` bei Pause | – |
@@ -2307,6 +2411,38 @@ Full gameplay runtime coordinator hosted by `EngineApplication`. Wires `ProjectS
 | `PreferencesScreen getPreferencesScreen()` | Returns the preferencesScreen value. | – | the resulting value | – |
 | `NotificationToastOverlay getToastOverlay()` | Returns the toastOverlay value. | – | the resulting value | – |
 | `AutoSaveScheduler getAutoSaveScheduler()` | Returns the wired auto-save scheduler instance. | – | active `AutoSaveScheduler`, or `null` before `init` | – |
+
+## `GazeDwellInputAdapter`
+
+```text
+final class GazeDwellInputAdapter
+```
+
+Blick- und Verweil-Klick (`#1954`): nimmt Koordinaten eines Eye-Trackers oder einer Kopf-Maus, glättet das Zittern, hält die Fixation in einem `{@value #JITTER_RADIUS}` px-Radius fest und klickt nach der Verweilzeit über den `ScreenManager`. Ein Ring am Blickpunkt zeigt den Fortschritt. Nach einem Klick muss der Blick den Radius verlassen, ehe erneut ausgelöst wird.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `JITTER_RADIUS` | `float` | `24.0` | Zitter-Radius in logischen Pixeln. |
+| `MIN_DWELL_SECONDS` | `double` | `0.3` | Kürzeste Verweilzeit. |
+| `MAX_DWELL_SECONDS` | `double` | `2.0` | Längste Verweilzeit. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GazeDwellInputAdapter(ScreenManager screens, double dwellSeconds)` | Erzeugt den Adapter. | `screens`: Ziel der Klicks<br>`dwellSeconds`: Verweilzeit von 0,3 bis 2,0 s | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDwellSeconds(double seconds)` | Ändert die Verweilzeit. | `seconds`: Sekunden | – | – |
+| `double progress()` | Fortschritt der laufenden Fixation. | – | 0 bis 1 | – |
+| `Screen indicator()` | Fortschrittsanzeige; vom Aufrufer beim `ScreenManager` zu zeigen. | – | Overlay | – |
+| `boolean sample(float gazeX, float gazeY, double dt)` | Verarbeitet eine Messung. | `gazeX`: Canvas-X<br>`gazeY`: Canvas-Y<br>`dt`: Sekunden seit der letzten Messung | `true`, wenn jetzt geklickt wurde | – |
+| `void lost()` | Der Tracker hat den Blick verloren. | – | – | – |
 
 ## `GlfwImeBridge`
 
@@ -2353,6 +2489,7 @@ Native Implementierung von `NativeWindowBackend` über GLFW und OpenGL 3.3 Core 
 | `List<NativeWindowBackend.MonitorDescriptor> monitors()` | – | – | – | – |
 | `long createWindow(String title, int x, int y, int width, int height, long shareWith)` | – | `title`<br>`x`<br>`y`<br>`width`<br>`height`<br>`shareWith` | – | – |
 | `boolean closeRequested(long window)` | – | `window` | – | – |
+| `NativeWindowBackend.Input input(long window)` | – | `window` | – | – |
 | `void destroyWindow(long window)` | – | `window` | – | – |
 | `void setWindowPosition(long window, int x, int y)` | – | `window`<br>`x`<br>`y` | – | – |
 | `void setWindowSize(long window, int width, int height)` | – | `window`<br>`width`<br>`height` | – | – |
@@ -2389,6 +2526,27 @@ Wendet `WindowSnapGrid` auf echte GLFW-Fenster an (`#1339`); gerechnet wird mit 
 | `static DockLayoutEngine.PixelRect outerBounds(long window)` | Liefert das Außenrechteck eines Fensters. | `window`: GLFW-Handle | Position und Größe inklusive Rahmen | – |
 | `Set<WindowSnapGrid.Edge> snap(long window, DockLayoutEngine.PixelRect workArea)` | Rastet ein Fenster nach dem Verschieben ein. | `window`: GLFW-Handle<br>`workArea`: Arbeitsbereich des Monitors | Kanten, an denen das Fenster keinen eigenen Rahmen zeichnet | – |
 | `void tile(long window, DockLayoutEngine.PixelRect workArea, WindowSnapGrid.Edge side)` | Ein-Klick-Verteilung auf eine Bildschirmhälfte. | `window`: GLFW-Handle<br>`workArea`: Arbeitsbereich<br>`side`: `WindowSnapGrid.Edge#LEFT` oder `WindowSnapGrid.Edge#RIGHT` | – | – |
+
+## `GlobalUiScaleSlider`
+
+```text
+final class GlobalUiScaleSlider extends Slider
+```
+
+Regler für die stufenlose UI-Skalierung von 75 bis 175 Prozent (`#1960`), unabhängig von der Auflösung. Der Wert wirkt über `ScreenManager#setUiScale(float)`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN` | `float` | `0.75` | Kleinster Faktor. |
+| `MAX` | `float` | `1.75` | Größter Faktor. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlobalUiScaleSlider(float scale, Consumer<Float> onChanged)` | Erzeugt den Regler. | `scale`: Startwert<br>`onChanged`: Empfänger | – |
 
 ## `Grid`
 
@@ -2803,153 +2961,3 @@ Horizontal stacking layout container measuring children and assigning sequential
 | `boolean isFillHeight()` | Returns `true` if children stretch vertically. | – | `true` if children stretch vertically | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `HeroTransitionCoordinator`
-
-```text
-final class HeroTransitionCoordinator extends UiNode
-```
-
-Shared-Element-Übergang zwischen Screens (`#1865`). Widgets werden mit einer `heroId` registriert. `begin(UiNode, UiNode)` paart gleiche IDs zweier bereits gelayouteter Bäume. Während des Flugs sind Quelle und Ziel unsichtbar und dieser Knoten zeichnet genau eine deckende Kopie, die Position, Größe und Eckenradius interpoliert. Am Ende wird im selben Update das Ziel wieder sichtbar und der Flug entfernt, sodass weder eine Lücke noch eine Doppelung entsteht. Der Knoten gehört in ein Overlay über beiden Screens.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HeroTransitionCoordinator()` | Erzeugt das Widget ohne Inhalt. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(UiNode node, String heroId, float cornerRadius, HeroTransitionCoordinator.HeroPainter painter)` | Registriert ein Widget als Hero-Element. | `node`: Widget<br>`heroId`: gemeinsame Kennung<br>`cornerRadius`: Eckenradius in diesem Screen<br>`painter`: Zeichner | – | – |
-| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: kein Flug, das Ziel erscheint sofort. | `reduce`: `true` für keine Bewegung | – | – |
-| `int begin(UiNode fromRoot, UiNode toRoot)` | Startet die Übergänge für alle gemeinsamen IDs. Läuft eine ID bereits, startet sie vom angezeigten Wert. | `fromRoot`: Quellbaum<br>`toRoot`: Zielbaum | Anzahl gestarteter Flüge | – |
-| `Rect2f flightBounds(String heroId)` | Aktuelles Rechteck eines Flugs. | `heroId`: Kennung | Rechteck oder `null`, wenn kein Flug läuft | – |
-| `boolean isRunning()` | Läuft mindestens ein Flug? | – | `true` während des Übergangs | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `HeroTransitionCoordinator.HeroPainter`
-
-```text
-static interface HeroTransitionCoordinator.HeroPainter
-```
-
-Zeichnet das Hero-Element in ein beliebiges Rechteck.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void paint(RenderPipeline2D pipeline, TextureManager textureManager, Rect2f area, float cornerRadius)` | Zeichnet das Element. | `pipeline`: 2D-Pipeline<br>`textureManager`: Texturen (darf `null` sein)<br>`area`: aktuelles Rechteck<br>`cornerRadius`: aktueller Eckenradius | – | – |
-
-## `HistoryLogScreen`
-
-```text
-class HistoryLogScreen extends Screen
-```
-
-Scrollable Dialogue History Backlog screen (`Z = 400`, modal) listing `HistoryLog` entries with speaker color, dialogue text, per-line `Replay Voice` via `AudioEngine`, and `Jump Back` via `ScriptSession#jumpToHistoryEntry(HistoryLog.HistoryEntry)`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"history_log"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HistoryLogScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `HistoryLogScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-| `HistoryLogScreen(ScriptSession session, ScreenManager screenManager, AudioEngine audioEngine)` | Creates a `HistoryLogScreen` with an optional explicit `AudioEngine`. | `session`: active script session<br>`screenManager`: UI screen manager<br>`audioEngine`: explicit audio engine (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void refreshEntries()` | Rebuilds row cards from `ScriptSession#getHistoryLog()`. | – | – | – |
-| `void replayVoice(String voicePath)` | Replays a voice clip via `AudioEngine#voice(String)`. | `voicePath`: path to the voice audio file | – | – |
-| `boolean jumpBackTo(HistoryLog.HistoryEntry entry)` | Jumps back to `entry`'s checkpoint and closes the history log on success. | `entry`: target history entry | `true` if rollback succeeded | – |
-| `static String formatCopyableEntry(HistoryLog.HistoryEntry entry)` | Formats a history entry into clean copyable plain text (`"Speaker: Text"`) (`#0399`). | `entry`: history entry to format | formatted clipboard string | – |
-| `void setAudioEngine(AudioEngine audioEngine)` | Sets the audioEngine value. | `audioEngine`: the audioEngine argument | – | – |
-| `List<HistoryLogScreen.HistoryRowView> getRowViews()` | Returns the rowViews value. | – | the resulting value | – |
-| `Viewport getViewport()` | Returns the viewport value. | – | the resulting value | – |
-
-## `HistoryLogScreen.HistoryRowView`
-
-```text
-static final class HistoryLogScreen.HistoryRowView
-```
-
-Row view model for a rendered history entry.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `HistoryLog.HistoryEntry getEntry()` | Returns the entry value. | – | the resulting value | – |
-| `TextWidget getSpeakerLabel()` | Returns the speakerLabel value. | – | the resulting value | – |
-| `TextWidget getTextLabel()` | Returns the textLabel value. | – | the resulting value | – |
-| `TextButton getReplayVoiceButton()` | Returns the replayVoiceButton value. | – | the resulting value | – |
-| `TextButton getJumpBackButton()` | Returns the jumpBackButton value. | – | the resulting value | – |
-
-## `HoldConfirmButton`
-
-```text
-final class HoldConfirmButton extends UiNode
-```
-
-Halten-zum-Bestätigen-Button für kritische Aktionen (`#1878`). Die Aktion löst erst nach `{@value #HOLD_SECONDS}` s ununterbrochenem Halten genau einmal aus. Loslassen oder Verlassen bricht ab, der Ring läuft weich zurück. Maus über die Ereignisse des Knotens; andere Geräte rufen `press()` und `release()` selbst, weil das UI kein Loslassen von Tasten zustellt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HOLD_SECONDS` | `double` | `0.8` | Haltedauer in Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HoldConfirmButton(String label, Runnable action)` | Erzeugt den Button. | `label`: Beschriftung<br>`action`: kritische Aktion | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void press()` | Beginnt das Halten. | – | – | – |
-| `void release()` | Bricht das Halten ab. | – | – | – |
-| `double progress()` | Sichtbarer Ringfortschritt. | – | `[0, 1]` | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `Hotbar`
-
-```text
-class Hotbar extends UiNode
-```
-
-Region-based progress bar inside an `Imagemap` or `Fixed` container driven by a live value `Supplier`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Hotbar(Rect2f area, Supplier<Float> valueSupplier, float maxValue)` | Creates a `Hotbar` widget. | `area`: bar region relative to parent `Imagemap`<br>`valueSupplier`: dynamic value supplier (nullable; defaults to `0`)<br>`maxValue`: maximum range value (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Rect2f getArea()` | Returns configured hotbar area. | – | configured hotbar area | – |
-| `Hotbar setArea(Rect2f area)` | Updates the hotbar area rectangle. | `area`: new area | `this` | – |
-| `float getMaxValue()` | Returns maximum range value. | – | maximum range value | – |
-| `Hotbar setMaxValue(float maxValue)` | Sets the maximum range value. | `maxValue`: maximum value (`> 0`) | `this` | – |
-| `float getCurrentValue()` | Returns current supplied value clamped to `[0, maxValue]`. | – | current supplied value clamped to `[0, maxValue]` | – |
-| `float getNormalizedRatio()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
-| `Hotbar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
-| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
-| `Hotbar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
-| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |

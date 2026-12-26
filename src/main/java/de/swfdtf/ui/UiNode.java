@@ -156,7 +156,11 @@ public abstract class UiNode {
         if (!visible || alpha <= 0.0f) {
             return;
         }
-        drawBackgroundBox(pipeline, alpha);
+        if (WireframeAccessibilitySkin.active()) {
+            WireframeAccessibilitySkin.drawBox(pipeline, this, alpha);
+        } else {
+            drawBackgroundBox(pipeline, alpha);
+        }
         renderSelf(pipeline, fontManager, textureManager, elapsedSeconds);
         for (UiNode child : paintOrder()) {
             if (child.isVisible()) {
@@ -481,6 +485,13 @@ public abstract class UiNode {
             children.add(child);
         }
         return this;
+    }
+
+    // Rückbau an die alte Stelle (ausgedockte Panels, #1920).
+    void insertChild(int index, UiNode child) {
+        addChild(child);
+        children.remove(child);
+        children.add(Math.clamp(index, 0, children.size()), child);
     }
 
     /**

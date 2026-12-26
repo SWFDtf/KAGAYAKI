@@ -2,8 +2,10 @@ package de.swfdtf.ui;
 
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.state.CodexGlossaryManager;
+import de.swfdtf.state.UiViewStateSerializer;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -27,6 +29,10 @@ public class CodexScreen extends Screen {
 
     private final Set<String> readIds = new HashSet<>();
     private String selectedEntryId;
+    private final HBox filterRow = new HBox();
+    private final Viewport listViewport = new Viewport();
+    private String categoryFilter = "";
+    private UiViewStateSerializer viewState;
 
     /**
      * Creates a {@code CodexScreen} bound to {@code codexManager} and {@code screenManager}.
@@ -59,7 +65,9 @@ public class CodexScreen extends Screen {
         HBox bodySplit = new HBox();
         bodySplit.setSpacing(24.0f);
 
-        Viewport listViewport = new Viewport();
+        filterRow.setSpacing(10.0f);
+        filterRow.setPreferredSize(0.0f, 40.0f);
+
         listViewport.setPreferredSize(560.0f, 680.0f);
         this.entriesList = new VBox();
         this.entriesList.setSpacing(10.0f);
@@ -90,6 +98,7 @@ public class CodexScreen extends Screen {
         bodySplit.addChild(detailCard);
 
         layout.addChild(header);
+        layout.addChild(filterRow);
         layout.addChild(bodySplit);
         panel.addChild(layout);
         backdrop.addChild(panel);
@@ -101,6 +110,70 @@ public class CodexScreen extends Screen {
     @Override
     public void onShow() {
         refreshEntries();
+        if (viewState != null) {
+            listViewport.setScrollY(viewState.getNumber("codex.scroll", 0.0f));
+        }
+    }
+
+    @Override
+    public void onHide() {
+        saveViewState();
+    }
+
+    /**
+     * Stellt Filter und Rollposition aus dem Profil wieder her und merkt sie künftig ({@code #1925}).
+     *
+     * @param state Ansichtszustand
+     */
+    public void bindViewState(UiViewStateSerializer state) {
+        this.viewState = state;
+        this.categoryFilter = state.get("codex.filter", "");
+    }
+
+    /**
+     * Schreibt Filter und Rollposition ({@code #1925}); ohne gezeigte Liste bleibt die Position erhalten.
+     */
+    public void saveViewState() {
+        if (viewState == null || entriesList.getChildren().isEmpty()) {
+            return;
+        }
+        viewState.put("codex.filter", categoryFilter);
+        viewState.putNumber("codex.scroll", listViewport.getScrollY());
+        try {
+            viewState.flush();
+        } catch (IOException ex) {
+            // Ansichtszustand ist entbehrlich: beim nächsten Schließen erneut versuchen.
+            System.getLogger(SCREEN_NAME).log(System.Logger.Level.WARNING, "ui-viewstate: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Zeigt nur eine Kategorie und rollt an den Anfang.
+     *
+     * @param category Kategorie, leer für alle
+     */
+    public void setCategoryFilter(String category) {
+        this.categoryFilter = category == null ? "" : category;
+        refreshEntries();
+        listViewport.setScrollY(0.0f);
+    }
+
+    /**
+     * Gewählte Kategorie.
+     *
+     * @return Kategorie, leer für alle
+     */
+    public String getCategoryFilter() {
+        return categoryFilter;
+    }
+
+    /**
+     * Liste der Einträge.
+     *
+     * @return rollbarer Bereich
+     */
+    public Viewport getListViewport() {
+        return listViewport;
     }
 
     /**
@@ -123,7 +196,20 @@ public class CodexScreen extends Screen {
         entriesList.clearChildren();
         List<CodexGlossaryManager.CodexEntry> all = codexManager.listAll();
 
+        filterRow.clearChildren();
+        List<String> categories = codexManager.listCategories();
+        if (categories.size() > 1) {
+            addFilterButton("Alle", "");
+            categories.forEach(category -> addFilterButton(category, category));
+        }
+        if (!categoryFilter.isEmpty() && !categories.contains(categoryFilter)) {
+            categoryFilter = "";
+        }
+
         for (CodexGlossaryManager.CodexEntry entry : all) {
+            if (!categoryFilter.isEmpty() && !entry.category().equalsIgnoreCase(categoryFilter)) {
+                continue;
+            }
             boolean unlocked = codexManager.isUnlocked(entry.id());
             HBox row = new HBox();
             row.setSpacing(10.0f);
@@ -166,6 +252,12 @@ public class CodexScreen extends Screen {
         if (screenManager != null) {
             layout(screenManager.getLogicalWidth(), screenManager.getLogicalHeight());
         }
+    }
+
+    private void addFilterButton(String label, String category) {
+        TextButton button = UiMediaSupport.createActionButton(label, 160.0f, 36.0f, () -> setCategoryFilter(category));
+        button.setSelected(categoryFilter.equals(category));
+        filterRow.addChild(button);
     }
 
     /**

@@ -30,6 +30,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SessionState` | `final class` | Tier-1-Sitzungszustand für Startzeit, aktive Spielzeit (`updatePlaytime`), aktiven Save-Slot, Auto-Save-Zeitstempel und transiente Boolean-Flags. |
 | `PersistentState` | `final class` | Tier-3-Dateipersistenz (`implements PersistentAccess`), atomar als GZIP-komprimiertes JSON unter `saves/persistent.dat` gespeichert. |
 | `PreferencesState` | `final class` | Tier-4-Benutzereinstellungen (Audio-Pegel, Textgeschwindigkeit, Skip-Verhalten, Render-Modus, Sprache, Dialogmodus, Barrierefreiheit) in `saves/preferences.json`. |
+| `UiViewStateSerializer` | `final class` | Ansichtszustand je Profil (`saves/ui-viewstate.json`): Rollposition, Mengen, Filter; genutzt von `CodexScreen` (`#1925`). |
 | `HistoryLog` | `final class` | Kapazitätsbegrenzter (`DEFAULT_MAX_ENTRIES = 500`) chronologischer Dialogverlauf mit Checkpoint-Korrelation und `truncateAfterCheckpoint`. |
 | `HistoryLog.HistoryEntry` | `record` | Unveränderlicher Backlog-Eintrag (`entryId`, `checkpointId`, `lineId`, `speakerName`, `speakerColorHex`, `text`, `voicePath`, `timestamp`). |
 | `SaveValueCodec` | `final class` | Typerhaltender Gson-Codec für Primitive, `Long`/`Float`/`Short`/`Byte`/`Character`/`BigInteger`/`BigDecimal`, `Instant`, `UUID`, `Enum`, `Transform2D`, `ColorMatrix4f`, `Rect2f`, Collections, Arrays und beliebige `@->{ ... }<<`-Klassen (`__vjavaClass`). |

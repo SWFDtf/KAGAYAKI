@@ -281,6 +281,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         if (api.getConfig().isStudioMode()) {
             attachStudioToolsIfPresent();
+            startHotPatch();
             if (Files.isDirectory(projectRoot)) {
                 scriptWatch3d = new Stage3DScriptWatch(projectRoot);
             }
@@ -395,6 +396,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.actionPromptOverlay = new ActionPromptOverlayScreen();
         this.confirmationDialogScreen = new ConfirmationDialogScreen(screenManager);
         this.codexScreen = new CodexScreen(codexGlossaryManager, screenManager);
+        this.codexScreen.bindViewState(
+                new de.swfdtf.state.UiViewStateSerializer(session.getSaveManager().getSavesDir(), null));
         this.chapterSelectScreen = new ChapterSelectScreen(chapterRegistry, session, screenManager);
         this.relationshipOverviewScreen = new RelationshipOverviewScreen(relationshipTracker, screenManager);
         this.quoteBookScreen = new QuoteBookScreen(quoteBook, screenManager);
@@ -403,10 +406,10 @@ public final class GameRuntimeCoordinator implements GameHost {
 
         this.gamepadHintScreen = new GamepadHintScreen();
         registerHidden(gamepadHintScreen);
-        registerHidden(stageControls.debugScreen());
+        registerHidden(stageControls.debugScreen().keepUnscaled());
         registerHidden(advScreen);
         registerHidden(nvlScreen);
-        registerHidden(bubbleScreen);
+        registerHidden(bubbleScreen.keepUnscaled());
         registerHidden(quickMenuScreen);
         registerHidden(choiceMenuScreen);
         registerHidden(inputOverlayScreen);
@@ -421,7 +424,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(endingsTreeScreen);
         registerHidden(achievementsScreen);
         registerHidden(closedCaptionOverlay);
-        registerHidden(actionPromptOverlay);
+        registerHidden(actionPromptOverlay.keepUnscaled());
         registerHidden(confirmationDialogScreen);
         registerHidden(codexScreen);
         registerHidden(chapterSelectScreen);
@@ -437,7 +440,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             if ("template_save_screen".equals(def.name()) || "template_load_screen".equals(def.name())) {
                 custom = wrapTemplateSaveLoadScreen(def, custom);
             }
-            registerHidden(custom);
+            // .vjava-Screens sind mit festen Canvas-Koordinaten entworfen.
+            registerHidden(custom.keepUnscaled());
             if (PERSISTENT_HUD_SCREEN.equals(def.name())) {
                 screenManager.showScreen(custom);
             }
@@ -763,6 +767,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (!initialized) {
             return;
         }
+        applyStylePatches();
+        applyDisplaySettings(input);
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
             api.requestLiveReload();
         }
@@ -825,6 +831,7 @@ public final class GameRuntimeCoordinator implements GameHost {
                 api.getConfig().logicalHeight());
         screenManager.update(dt, input);
         updateSwitchScanner(dt, input);
+        updateGazeDwell(dt, input);
         // 2D-@OnClick: nur ein Klick, den weder die Oberflaeche noch ein Zeichner genommen hat.
         if (playing && gameDraw.clickStarted() && !screenManager.lastPressHandled()
                 && !screenManager.isModalActive() && !session.getRuntime().getStage3d().active()) {
@@ -854,6 +861,76 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         if (switchScanner != null && input != null) {
             switchScanner.update(dt, input);
+        }
+    }
+
+    private GazeDwellInputAdapter gazeDwell;
+    private int frameWidth;
+    private int frameHeight;
+    private UiStyleHotPatchBridge hotPatch;
+
+    // Verweil-Klick (#1954): die Maus dient als Kopf-Maus, ein Eye-Tracker speist den Adapter direkt.
+    private void updateGazeDwell(double dt, InputManager input) {
+        double seconds = session.getPreferencesState().getDwellClickSeconds();
+        if (seconds <= 0.0) {
+            if (gazeDwell != null) {
+                screenManager.hideScreenImmediate(gazeDwell.indicator().getName());
+                gazeDwell = null;
+            }
+            return;
+        }
+        if (gazeDwell == null) {
+            gazeDwell = new GazeDwellInputAdapter(screenManager, seconds);
+            screenManager.showScreen(gazeDwell.indicator());
+            api.registerService(GazeDwellInputAdapter.class, gazeDwell);
+        }
+        gazeDwell.setDwellSeconds(seconds);
+        if (input != null && !input.isCursorCaptured()) {
+            gazeDwell.sample((float) input.getLogicalMouseX(), (float) input.getLogicalMouseY(), dt);
+        }
+    }
+
+    /**
+     * Meldet die Framebuffer-Größe, nach der sich Geräteprofil und Mindestschrift richten ({@code #1958}).
+     *
+     * @param width  Breite in Pixeln
+     * @param height Höhe in Pixeln
+     */
+    public void setFrameSize(int width, int height) {
+        this.frameWidth = width;
+        this.frameHeight = height;
+    }
+
+    // Skalierung (#1960), Geräteprofil (#1958) und Kontur-Skin (#1956) aus den Einstellungen.
+    private void applyDisplaySettings(InputManager input) {
+        PreferencesState prefs = session.getPreferencesState();
+        WireframeAccessibilitySkin.setActive(prefs.isWireframeSkin());
+        // Erst nach dem Loslassen, sonst liefe der Regler beim Ziehen unter dem Zeiger weg.
+        if (input != null && input.isMouseButtonDown(0)) {
+            return;
+        }
+        float width = api.getConfig().logicalWidth();
+        float height = api.getConfig().logicalHeight();
+        int fbWidth = frameWidth > 0 ? frameWidth : (int) width;
+        int fbHeight = frameHeight > 0 ? frameHeight : (int) height;
+        DeviceSafeAreaProfiles.apply(DeviceSafeAreaProfiles.resolve(prefs.getDeviceProfile(), fbWidth, fbHeight),
+                prefs.getUiScale(), screenManager, fontManager, width, height, fbWidth, fbHeight);
+    }
+
+    private void startHotPatch() {
+        try {
+            hotPatch = new UiStyleHotPatchBridge(glEnabled ? GLFW::glfwPostEmptyEvent : () -> { });
+            api.registerService(UiStyleHotPatchBridge.class, hotPatch);
+        } catch (IOException ex) {
+            api.logWarn("Live-Style-Brücke nicht verfügbar: " + ex.getMessage());
+        }
+    }
+
+    // Vom Studio geschickte Stil-Änderungen ohne Neuaufbau übernehmen (#1937).
+    private void applyStylePatches() {
+        if (hotPatch != null) {
+            hotPatch.applyPending(screenManager.getVisibleScreensSorted().stream().map(Screen::getRoot)
+                    .filter(java.util.Objects::nonNull).toList(), themeSheet);
         }
     }
 
@@ -1057,7 +1134,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     // Spielbedienung nur mit dem Gamepad: A weiter, Y Verlauf, X Auto (auf der 3D-Buehne wie A),
     // RB/LB Schnellspeichern/-laden, View Speichern, Start Menü. In Menüs übernimmt ScreenManager (Steuerkreuz, A, B).
     private void handleGamepadShortcuts(InputManager input) {
-        if (screenManager.isModalActive()) {
+        if (screenManager.isModalActive() || screenManager.getFocusedNode() instanceof OnScreenVirtualKeyboard) {
             return;
         }
         // Menuemodus der 3D-Welt: A/X waehlen (ScreenManager), sonst wirkt nur Start.
@@ -1409,6 +1486,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         IRenderPipeline active = app.getActivePipeline();
         if (active instanceof RenderPipeline2D pipeline2D) {
+            applyStylePatches();
+            Rect2f letterbox = pipeline2D.getLastLetterboxViewport();
+            if (letterbox.width() > 0.0f) {
+                setFrameSize(pipeline2D.getWindowWidth(), pipeline2D.getWindowHeight());
+            }
             // Überspringen wechselt hart, sonst bliebe das Bild beim ersten Stand des Übergangs stehen.
             if (transitionManager.isActive() && advScreen != null
                     && (advScreen.isSkipActive() || advScreen.isSkipToChoiceActive())) {
@@ -1493,6 +1575,17 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     @Override
     public void dispose() {
+        if (hotPatch != null) {
+            try {
+                hotPatch.close();
+            } catch (IOException ex) {
+                api.logWarn("Live-Style-Brücke: " + ex.getMessage());
+            }
+            hotPatch = null;
+        }
+        if (codexScreen != null && codexScreen.isVisible()) {
+            codexScreen.saveViewState();
+        }
         try {
             if (session != null) {
                 session.saveMetaState();
@@ -1547,7 +1640,8 @@ public final class GameRuntimeCoordinator implements GameHost {
      * @return {@code true}: weiter mit {@link #stageTouch}, sonst als Maus melden
      */
     public boolean stageTakesTouch(float x, float y) {
-        return stageWalking() && !screenManager.takesPointer(x, y) && !advScreen.panelContains(x, y);
+        return stageWalking() && !screenManager.takesPointer(x, y)
+                && !advScreen.panelContains(advScreen.localX(x), advScreen.localY(y));
     }
 
     /**

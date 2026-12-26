@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis CreditsScreen.CreditSection
+# `de.swfdtf.ui`: AboutScreen bis CreditsScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2394,6 +2394,12 @@ In-game Codex / Glossary modal screen (`Z = 460`) displaying unlocked lore entri
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void onShow()` | – | – | – | – |
+| `void onHide()` | – | – | – | – |
+| `void bindViewState(UiViewStateSerializer state)` | Stellt Filter und Rollposition aus dem Profil wieder her und merkt sie künftig (`#1925`). | `state`: Ansichtszustand | – | – |
+| `void saveViewState()` | Schreibt Filter und Rollposition (`#1925`); ohne gezeigte Liste bleibt die Position erhalten. | – | – | – |
+| `void setCategoryFilter(String category)` | Zeigt nur eine Kategorie und rollt an den Anfang. | `category`: Kategorie, leer für alle | – | – |
+| `String getCategoryFilter()` | Gewählte Kategorie. | – | Kategorie, leer für alle | – |
+| `Viewport getListViewport()` | Liste der Einträge. | – | rollbarer Bereich | – |
 | `void openEntry(String entryId)` | Selects an entry by ID if unlocked, marks it read, and refreshes displayed details. | `entryId`: target codex entry identifier | – | – |
 | `void refreshEntries()` | Rebuilds the entry list and selected detail card from `CodexGlossaryManager`. | – | – | – |
 | `TextWidget getDetailBodyWidget()` | Liefert den Volltext der Detailkarte (Ziel des Leselineals, `#1906`). | – | Text-Widget | – |
@@ -3063,34 +3069,3 @@ Smooth vertical scrolling credits screen (`#0374`) with fast-forward support and
 | `float getCurrentOffsetY()` | Returns current vertical roll offset in logical pixels. | – | Y offset of credits column | – |
 | `boolean isFinished()` | Returns whether the credits roll has finished. | – | `true` when completed | – |
 | `List<CreditsScreen.CreditSection> getSections()` | Returns immutable list of configured credit sections. | – | credit sections | – |
-
-## `CreditsScreen.CreditSection`
-
-```text
-static final record CreditsScreen.CreditSection
-```
-
-Single headed section inside the credits roll.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `heading` | `String` | section title (e.g. `"Engine & Architecture"`) |
-| `entries` | `List<String>` | credited names/roles under that heading |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CreditSection(String heading, List<String> entries)` | – | `heading`<br>`entries` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String heading()` | – | – | – | – |
-| `List<String> entries()` | – | – | – | – |

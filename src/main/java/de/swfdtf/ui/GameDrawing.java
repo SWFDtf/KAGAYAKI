@@ -24,7 +24,8 @@ final class GameDrawing {
 
     private final ScreenManager screens;
     private final KeybindingRemapper keys;
-    private final Screen overlay = new Screen(SCREEN_NAME, de.swfdtf.graphics.SceneLayer.Z_SCREENS + 50, false);
+    private final Screen overlay = new Screen(SCREEN_NAME, de.swfdtf.graphics.SceneLayer.Z_SCREENS + 50, false)
+            .keepUnscaled();
     private final GameDrawWidget surface = new GameDrawWidget("");
     private final Set<String> taken = new HashSet<>();
     private final Set<String> downBefore = new HashSet<>();

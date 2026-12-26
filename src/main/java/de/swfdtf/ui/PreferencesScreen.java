@@ -55,6 +55,10 @@ public class PreferencesScreen extends Screen {
     private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
     private final TextButton flashProtectionToggle;
+    private final TextButton wireframeToggle;
+    private final TextButton dwellClickButton;
+    private final TextButton deviceProfileButton;
+    private final GlobalUiScaleSlider layoutScaleSlider;
 
     /**
      * Creates a {@code PreferencesScreen} bound to {@code session} and {@code screenManager}.
@@ -121,6 +125,24 @@ public class PreferencesScreen extends Screen {
                 prefs::setTextSpeedCps);
         this.autoDelaySlider = addSliderRow(leftCol, "Auto-Advance Delay (s)",
                 prefs.getAutoForwardDelaySeconds(), 0.5f, 10.0f, prefs::setAutoForwardDelaySeconds);
+        this.wireframeToggle = addToggleRow(leftCol, "Wireframe Skin", prefs.isWireframeSkin(), () -> {
+            prefs.setWireframeSkin(!prefs.isWireframeSkin());
+            refreshLabels();
+        });
+        this.dwellClickButton = addSelectorRow(leftCol, "Dwell Click", "OFF", () -> {
+            List<Double> seconds = List.of(0.0, 0.3, 0.6, 1.0, 1.5, 2.0);
+            prefs.setDwellClickSeconds(
+                    seconds.get((seconds.indexOf(prefs.getDwellClickSeconds()) + 1) % seconds.size()));
+            refreshLabels();
+        });
+        this.deviceProfileButton = addSelectorRow(leftCol, "Device Profile", prefs.getDeviceProfile(), () -> {
+            List<String> names = new java.util.ArrayList<>(List.of("auto"));
+            DeviceSafeAreaProfiles.ALL.forEach(profile -> names.add(profile.name()));
+            prefs.setDeviceProfile(names.get((names.indexOf(prefs.getDeviceProfile()) + 1) % names.size()));
+            refreshLabels();
+        });
+        this.layoutScaleSlider = new GlobalUiScaleSlider(prefs.getUiScale(), prefs::setUiScale);
+        addRow(leftCol, "UI Scale", layoutScaleSlider);
 
         VBox rightCol = new VBox();
         rightCol.setSpacing(12.0f);
@@ -235,17 +257,21 @@ public class PreferencesScreen extends Screen {
             float max,
             java.util.function.Consumer<Float> onChange
     ) {
+        Slider slider = new Slider(initial, min, max, onChange);
+        addRow(container, labelText, slider);
+        return slider;
+    }
+
+    private void addRow(VBox container, String labelText, Slider slider) {
         HBox row = new HBox();
         row.setSpacing(14.0f);
         row.setAlignCenterY(true);
         TextWidget label = UiMediaSupport.createTitleText(labelText, 19.0f);
         label.setPreferredSize(240.0f, 34.0f);
-        Slider slider = new Slider(initial, min, max, onChange);
         slider.setPreferredSize(420.0f, 34.0f);
         row.addChild(label);
         row.addChild(slider);
         container.addChild(row);
-        return slider;
     }
 
     private TextButton addToggleRow(VBox container, String labelText, boolean initial, Runnable action) {
@@ -294,6 +320,7 @@ public class PreferencesScreen extends Screen {
         textSpeedSlider.setValue(prefs.getTextSpeedCps());
         autoDelaySlider.setValue(prefs.getAutoForwardDelaySeconds());
         uiScaleSlider.setValue(prefs.getUiTextScale());
+        layoutScaleSlider.setValue(prefs.getUiScale());
         gamepadDeadzoneSlider.setValue(prefs.getGamepadDeadzone());
         refreshLabels();
     }
@@ -316,6 +343,12 @@ public class PreferencesScreen extends Screen {
 
         flashProtectionToggle.setText(prefs.isFlashProtection() ? "ON" : "OFF");
         flashProtectionToggle.setSelected(prefs.isFlashProtection());
+
+        wireframeToggle.setText(prefs.isWireframeSkin() ? "ON" : "OFF");
+        wireframeToggle.setSelected(prefs.isWireframeSkin());
+        double dwell = prefs.getDwellClickSeconds();
+        dwellClickButton.setText(dwell > 0.0 ? dwell + " s" : "OFF");
+        deviceProfileButton.setText(prefs.getDeviceProfile());
 
         skipUnreadToggle.setText(prefs.isSkipUnread() ? "ON" : "OFF");
         skipUnreadToggle.setSelected(prefs.isSkipUnread());

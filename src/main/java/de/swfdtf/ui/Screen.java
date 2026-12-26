@@ -159,6 +159,93 @@ public class Screen {
         originY = y;
     }
 
+    private float uiScale = 1.0f;
+    private boolean fixedScale;
+    private float insetLeft;
+    private float insetTop;
+    private float insetRight;
+    private float insetBottom;
+    private float panX;
+    private float panY;
+    private float overflowX;
+    private float overflowY;
+    private UiNode panFocus;
+
+    /**
+     * Nimmt den Screen von UI-Skalierung und Rändern aus, etwa weil er in Bühnenkoordinaten zeichnet.
+     *
+     * @return {@code this}
+     */
+    public Screen keepUnscaled() {
+        this.fixedScale = true;
+        return this;
+    }
+
+    void setUiFrame(float scale, float left, float top, float right, float bottom) {
+        uiScale = scale;
+        insetLeft = left;
+        insetTop = top;
+        insetRight = right;
+        insetBottom = bottom;
+    }
+
+    /**
+     * Wirksamer UI-Skalierungsfaktor dieses Screens ({@code #1960}).
+     *
+     * @return Faktor
+     */
+    public float uiScale() {
+        return fixedScale ? 1.0f : uiScale;
+    }
+
+    private boolean framed() {
+        return !fixedScale && (uiScale != 1.0f || insetLeft + insetTop + insetRight + insetBottom > 0.0f);
+    }
+
+    private float shiftX() {
+        return framed() ? originX + insetLeft - originX * uiScale() : 0.0f;
+    }
+
+    private float shiftY() {
+        return framed() ? originY + insetTop - originY * uiScale() : 0.0f;
+    }
+
+    /**
+     * Rechnet eine Canvas-Koordinate in die Layoutkoordinaten dieses Screens um.
+     *
+     * @param x Canvas-X
+     * @return Layout-X
+     */
+    public float localX(float x) {
+        return (x - shiftX()) / uiScale();
+    }
+
+    /**
+     * Wie {@link #localX(float)} für die Senkrechte.
+     *
+     * @param y Canvas-Y
+     * @return Layout-Y
+     */
+    public float localY(float y) {
+        return (y - shiftY()) / uiScale();
+    }
+
+    /**
+     * Verschiebt den Inhalt, wenn er skaliert nicht auf den Canvas passt.
+     *
+     * @param dx Pixel nach rechts im Inhalt
+     * @param dy Pixel nach unten im Inhalt
+     * @return {@code true}, wenn sich etwas bewegt hat
+     */
+    boolean pan(float dx, float dy) {
+        float x = Math.clamp(panX + dx, 0.0f, overflowX);
+        float y = Math.clamp(panY + dy, 0.0f, overflowY);
+        boolean moved = x != panX || y != panY;
+        panX = x;
+        panY = y;
+        return moved;
+    }
+
     /**
      * Resolves layout of the root {@link UiNode} tree within the logical viewport.
      *
@@ -166,17 +253,95 @@ public class Screen {
      * @param logicalHeight logical viewport height
      */
     public void layout(float logicalWidth, float logicalHeight) {
-        if (root != null) {
-            Rect2f full = new Rect2f(originX, originY, logicalWidth, logicalHeight);
-            root.layout(full);
-            for (int pass = 0; pass < UiResponsive.MAX_PASSES
-                    && (UiResponsive.apply(root, logicalWidth, logicalHeight)
-                    | UiCssSizes.apply(root, logicalWidth, logicalHeight)); pass++) {
-                root.layout(full);
-            }
-            UiCssSizes.finish(root);
-            RtlLayoutMirror.apply(root, layoutDirection);
+        if (root == null) {
+            return;
         }
+        if (!framed()) {
+            layoutRoot(new Rect2f(originX, originY, logicalWidth, logicalHeight), logicalWidth, logicalHeight);
+            return;
+        }
+        float w = (logicalWidth - insetLeft - insetRight) / uiScale;
+        float h = (logicalHeight - insetTop - insetBottom) / uiScale;
+        // Fest platzierte Kinder sind für den Basis-Canvas entworfen und werden an die Ränder gebunden.
+        Fixed.designCanvas(logicalWidth, logicalHeight, w, h);
+        try {
+            layoutRoot(new Rect2f(originX, originY, w, h), w, h);
+            measureOverflow(w, h);
+            // Mit Überhang auf der größeren Fläche layouten; Spalten können dabei wandern, deshalb neu messen.
+            float areaWidth = w + overflowX;
+            float areaHeight = h + overflowY;
+            if (areaWidth > w || areaHeight > h) {
+                layoutRoot(new Rect2f(originX, originY, areaWidth, areaHeight), w, h);
+                measureOverflow(w, h);
+            }
+            followFocus(w, h);
+            pan(0.0f, 0.0f);
+            if (panX > 0.0f || panY > 0.0f) {
+                layoutRoot(new Rect2f(originX - panX, originY - panY, areaWidth, areaHeight), w, h);
+            }
+        } finally {
+            Fixed.designCanvas(0.0f, 0.0f, 0.0f, 0.0f);
+        }
+    }
+
+    private void layoutRoot(Rect2f area, float viewWidth, float viewHeight) {
+        root.layout(area);
+        for (int pass = 0; pass < UiResponsive.MAX_PASSES
+                && (UiResponsive.apply(root, viewWidth, viewHeight)
+                | UiCssSizes.apply(root, viewWidth, viewHeight)); pass++) {
+            root.layout(area);
+        }
+        UiCssSizes.finish(root);
+        RtlLayoutMirror.apply(root, layoutDirection);
+    }
+
+    private void measureOverflow(float w, float h) {
+        float[] extent = {originX + w, originY + h};
+        extent(root, extent);
+        overflowX = extent[0] - originX - w > 1.0f ? extent[0] - originX - w + 16.0f : 0.0f;
+        overflowY = extent[1] - originY - h > 1.0f ? extent[1] - originY - h + 16.0f : 0.0f;
+    }
+
+    // Rechte untere Ecke aller bedienbaren Elemente; Viewports rollen selbst.
+    private static void extent(UiNode node, float[] max) {
+        if (!node.isVisible()) {
+            return;
+        }
+        if (node.isFocusable() || node instanceof Viewport) {
+            max[0] = Math.max(max[0], node.getBounds().right());
+            max[1] = Math.max(max[1], node.getBounds().bottom());
+        }
+        if (!(node instanceof Viewport)) {
+            node.getChildren().forEach(child -> extent(child, max));
+        }
+    }
+
+    // Neu fokussierte Elemente außerhalb des Bildes werden hereingerollt.
+    private void followFocus(float w, float h) {
+        UiNode focus = focused(root);
+        if (focus == panFocus) {
+            return;
+        }
+        panFocus = focus;
+        if (focus == null) {
+            return;
+        }
+        Rect2f b = focus.getBounds();
+        panX = Math.max(Math.min(panX, b.x() - originX), b.right() - originX - w);
+        panY = Math.max(Math.min(panY, b.y() - originY), b.bottom() - originY - h);
+    }
+
+    private static UiNode focused(UiNode node) {
+        if (node.isFocused()) {
+            return node;
+        }
+        for (UiNode child : node.getChildren()) {
+            UiNode hit = focused(child);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return null;
     }
 
     /**
@@ -338,7 +503,17 @@ public class Screen {
             double elapsedSeconds
     ) {
         if (visible && root != null) {
-            root.render(pipeline, fontManager, textureManager, elapsedSeconds);
+            boolean transform = framed() && pipeline != null;
+            if (transform) {
+                pipeline.pushUiTransform(uiScale(), shiftX(), shiftY());
+            }
+            try {
+                root.render(pipeline, fontManager, textureManager, elapsedSeconds);
+            } finally {
+                if (transform) {
+                    pipeline.popUiTransform();
+                }
+            }
         }
     }
 

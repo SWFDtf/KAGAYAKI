@@ -168,6 +168,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `LabelBookmarkManager` | `final class` | Verwaltet kategorisierte Label-Lesezeichen mit atomarer Gson-JSON-Persistenz (`LabelBookmark`). |
 | `VJavaLinterAutoFixer` | `final class` | Idempotente, sichere Auto-Fixes für `UNDEFINED_SPEAKER` und fehlende `jump`/`call`-Ziel-Labels (`AutoFixResult`). |
 | `AutomatedPlaythroughRunner` | `final class` | Headless-Playthrough-Bot für `ScriptRuntime` mit `ChoiceStrategy` (`FIRST_CHOICE`, `LAST_CHOICE`, `ROUND_ROBIN`) und Label-Coverage (`PlaythroughReport`). |
+| `StudioUiStylePanel` | `final class` | Inspector-Abschnitt „Live UI Style“: Regler und Zahlenfeld patchen Knoten oder Theme-Token im laufenden Spiel (`#1937`). |
 | `StudioCommandPalette` | `final class` | Durchsuchbare Studio-Befehlspalette (`PaletteCommand`) mit Shortcut-Metadaten und begrenzter Historie. |
 | `ExportPreFlightChecker` | `final class` | Release-Vorabprüfung (`PreFlightReport`) über `ProjectDescriptor`, `VJavaLinter`, `assets/`, `tl/` und KI-Platzhalter (`PlaceholderAudit`, `#6046`/`#6047`: Stimmen FAIL, Bilder WARN) als Markdown-Checkliste. |
 | `VpakManifestInspector` | `final class` | Prüft alle Einträge eines `.vpak`-Archivs inklusive CRC32-Verifikation, Kompressionsrate und Extension-Statistik (`VpakInspectionReport`). |
