@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis ControlsScreen.Category
+# `de.swfdtf.ui`: AboutScreen bis CreditsScreen.CreditSection
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1457,56 +1457,6 @@ Kurven-Editor mit kubischen Bezier- und Hermite-Tangentengriffen auf einer gemei
 | `void onChange(Runnable action)` | Registriert eine Reaktion auf Griffbewegungen. | `action`: Aktion | – | – |
 | `Vec2f toScreen(double time, float value)` | Liefert die Pixelposition eines Punktes der gemeinsamen Achse. | `time`: Sekunden<br>`value`: Wert | Position | – |
 | `Vec2f handlePosition(int segment, int handle)` | Liefert die Position eines Tangentengriffs der gewählten Spur. | `segment`: Segmentindex<br>`handle`: 1 oder 2 | Position | – |
-
-## `BiDiRtlTextEngine`
-
-```text
-final class BiDiRtlTextEngine
-```
-
-RTL-Textlayout (`#1883`): arabische Kontextformung (Darstellungsformen B samt Lam-Alef), Umbruch in logischer Reihenfolge und danach visuelle Umordnung je Zeile nach UAX #9. Das Spiegeln von Flex-Reihenfolge, Abständen und Pfeilen übernimmt `RtlLayoutMirror`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String shape(String text)` | Formt arabische Buchstaben kontextabhängig; anderer Text bleibt unverändert. | `text`: logischer Text | geformter logischer Text | – |
-| `static List<BiDiRtlTextEngine.Line> layout(String text, double maxWidth, ToDoubleFunction<String> measure)` | Setzt Text in Zeilen. | `text`: logischer Text, `\n` trennt Absätze<br>`maxWidth`: größte Zeilenbreite<br>`measure`: Breitenmaß | Zeilen von oben nach unten | – |
-
-## `BiDiRtlTextEngine.Line`
-
-```text
-static final record BiDiRtlTextEngine.Line
-```
-
-Eine Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `logical` | `String` | geformter Text in logischer Reihenfolge |
-| `visual` | `String` | Text in Anzeigereihenfolge von links nach rechts |
-| `rightToLeft` | `boolean` | Absatzrichtung |
-| `width` | `double` | gemessene Breite |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Line(String logical, String visual, boolean rightToLeft, double width)` | – | `logical`<br>`visual`<br>`rightToLeft`<br>`width` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String logical()` | – | – | – | – |
-| `String visual()` | – | – | – | – |
-| `boolean rightToLeft()` | – | – | – | – |
-| `double width()` | – | – | – | – |
 
 ## `BidiTextModel`
 
@@ -3077,3 +3027,70 @@ Binding category filter.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ControlsScreen.Category[] values()` | – | – | – | – |
 | `static ControlsScreen.Category valueOf(String name)` | – | `name` | – | – |
+
+## `CreditsScreen`
+
+```text
+class CreditsScreen extends Screen
+```
+
+Smooth vertical scrolling credits screen (`#0374`) with fast-forward support and automatic completion callback invocation upon reaching the bottom of the credits roll.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"credits"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CreditsScreen()` | Creates a modal `CreditsScreen` (`Z = 400`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CreditsScreen setSections(List<CreditsScreen.CreditSection> newSections)` | Populates sections for the scrolling credits roll. | `newSections`: ordered credits sections | `this` | – |
+| `CreditsScreen setOnFinished(Runnable onFinished)` | Configures callback executed when scrolling finishes or user skips out. | `onFinished`: completion callback (nullable) | `this` | – |
+| `CreditsScreen setScrollSpeed(double speedPxPerSec)` | Configures base vertical scroll speed in logical pixels per second. | `speedPxPerSec`: base speed (`> 0`) | `this` | – |
+| `void setFastForward(boolean fastForward)` | Toggles 4x fast-forward scroll multiplier. | `fastForward`: `true` for 4x speed | – | – |
+| `boolean isFastForward()` | Returns whether fast-forward scroll is active. | – | `true` if fast-forwarding | – |
+| `void onShow()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void finishNow()` | Marks credits as completed, hides the screen, and fires `onFinished`. | – | – | – |
+| `float getCurrentOffsetY()` | Returns current vertical roll offset in logical pixels. | – | Y offset of credits column | – |
+| `boolean isFinished()` | Returns whether the credits roll has finished. | – | `true` when completed | – |
+| `List<CreditsScreen.CreditSection> getSections()` | Returns immutable list of configured credit sections. | – | credit sections | – |
+
+## `CreditsScreen.CreditSection`
+
+```text
+static final record CreditsScreen.CreditSection
+```
+
+Single headed section inside the credits roll.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `heading` | `String` | section title (e.g. `"Engine & Architecture"`) |
+| `entries` | `List<String>` | credited names/roles under that heading |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CreditSection(String heading, List<String> entries)` | – | `heading`<br>`entries` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String heading()` | – | – | – | – |
+| `List<String> entries()` | – | – | – | – |

@@ -1756,11 +1756,11 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `FontManager setResourceProvider(ResourceProvider resourceProvider)` | Bindet das Spielpaket an: Fehlt eine Schrift als lose Datei, wird sie von dort gelesen. | `resourceProvider`: Paketinhalt (`.vpak` oder JAR), `null` ohne Paket | `this` for fluent chaining | – |
 | `static Optional<Path> discoverSystemFontPath(boolean dyslexiaFriendly)` | Probes common OS font locations and returns the first readable TrueType/OpenType font file. | `dyslexiaFriendly`: when `true`, prioritizes OpenDyslexic / Verdana / high-legibility faces | first discovered font `Path`, or empty if none exist | – |
 | `FontManager registerFont(String fontKey, byte[] fontBytes)` | Registers an in-memory `.ttf`/`.otf` byte array under `fontKey`. | `fontKey`: logical font path or identifier<br>`fontBytes`: raw TrueType/OpenType bytes | `this` for fluent chaining | – |
 | `FontManager registerFont(String fontKey, Path filePath)` | Loads and registers a `.ttf`/`.otf` file from disk under `fontKey`. | `fontKey`: logical font path or identifier<br>`filePath`: disk path to font file | `this` for fluent chaining | `IOException`: if the file cannot be read |
 | `FontManager setAssetRoot(Path assetRoot)` | Sets the base directory used to resolve relative font paths. | `assetRoot`: project or assets directory (may be `null`) | `this` for fluent chaining | – |
-| `FontManager setResourceProvider(ResourceProvider resourceProvider)` | Bindet das Spielpaket an: Fehlt eine Schrift als lose Datei, wird sie von dort gelesen. | `resourceProvider`: Paketinhalt (`.vpak` oder JAR), `null` ohne Paket | `this` for fluent chaining | – |
 | `Path getAssetRoot()` | Returns the configured asset root directory. | – | configured asset root directory, or `null` | – |
 | `FontManager setDefaultFontPath(String defaultFontPath)` | Sets the default font path used when no `{font=...}` tag is active. | `defaultFontPath`: font path or registered key (may be `null` for built-in fallback) | `this` for fluent chaining | – |
 | `String getDefaultFontPath()` | Returns the configured default font path. | – | configured default font path, or `null` | – |

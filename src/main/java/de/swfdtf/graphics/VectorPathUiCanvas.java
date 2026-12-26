@@ -1,10 +1,9 @@
 package de.swfdtf.graphics;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL31;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,9 +24,12 @@ public final class VectorPathUiCanvas implements AutoCloseable {
         NON_ZERO
     }
 
+    /** Kanten je Zeile der Kantentextur; entspricht {@code 1024} im Shader. */
+    private static final int EDGES_PER_ROW = 1024;
+
     private static final String FRAGMENT = """
             #version 330 core
-            uniform samplerBuffer uEdges;
+            uniform sampler2D uEdges;
             uniform int uCount;
             uniform int uEvenOdd;
             uniform float uHeight;
@@ -40,7 +42,7 @@ public final class VectorPathUiCanvas implements AutoCloseable {
                 vec2 pixel = vec2(floor(gl_FragCoord.x), floor(uHeight - gl_FragCoord.y));
                 float winding = 0.0;
                 for (int i = 0; i < uCount; i++) {
-                    vec4 e = texelFetch(uEdges, i) - pixel.xyxy;
+                    vec4 e = texelFetch(uEdges, ivec2(i % 1024, i / 1024), 0) - pixel.xyxy;
                     float y0 = clamp(e.y, 0.0, 1.0);
                     float y1 = clamp(e.w, 0.0, 1.0);
                     if (y0 == y1) {
@@ -59,12 +61,16 @@ public final class VectorPathUiCanvas implements AutoCloseable {
             """;
 
     private final FullscreenProgram pass = new FullscreenProgram(FRAGMENT);
-    private final int buffer = GL15.glGenBuffers();
     private final int texture = GL11.glGenTextures();
     private final List<List<double[]>> paths = new ArrayList<>();
 
-    /** Legt Shader und Kantenpuffer an; verlangt einen aktuellen GL-Kontext. */
+    /** Legt Shader und Kantentextur an; verlangt einen aktuellen GL-Kontext. */
     public VectorPathUiCanvas() {
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
     }
 
     /**
@@ -207,7 +213,8 @@ public final class VectorPathUiCanvas implements AutoCloseable {
         if (edges.isEmpty()) {
             return;
         }
-        float[] data = new float[edges.size() * 4];
+        int rows = (edges.size() + EDGES_PER_ROW - 1) / EDGES_PER_ROW;
+        float[] data = new float[rows * EDGES_PER_ROW * 4];
         double minX = Double.MAX_VALUE;
         double minY = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE;
@@ -222,12 +229,11 @@ public final class VectorPathUiCanvas implements AutoCloseable {
             maxX = Math.max(maxX, e[0]);
             maxY = Math.max(maxY, e[1]);
         }
-        GL15.glBindBuffer(GL31.GL_TEXTURE_BUFFER, buffer);
-        GL15.glBufferData(GL31.GL_TEXTURE_BUFFER, data, GL15.GL_STREAM_DRAW);
         ShaderProgram program = pass.begin(targetFbo, width, height);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL31.GL_TEXTURE_BUFFER, texture);
-        GL31.glTexBuffer(GL31.GL_TEXTURE_BUFFER, GL30.GL_RGBA32F, buffer);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, EDGES_PER_ROW, rows, 0, GL11.GL_RGBA,
+                GL11.GL_FLOAT, data);
         program.setUniformInt("uEdges", 0);
         program.setUniformInt("uCount", edges.size());
         program.setUniformInt("uEvenOdd", rule == FillRule.EVEN_ODD ? 1 : 0);
@@ -253,6 +259,5 @@ public final class VectorPathUiCanvas implements AutoCloseable {
     public void close() {
         pass.close();
         GL11.glDeleteTextures(texture);
-        GL15.glDeleteBuffers(buffer);
     }
 }

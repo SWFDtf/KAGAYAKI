@@ -1,8 +1,50 @@
-# `de.swfdtf.graphics`: MultiDrawIndirectBatcher.IndirectDrawBackend bis PathSegment2D
+# `de.swfdtf.graphics`: MultiDrawIndirectBatcher bis ParticleSystem.Particle
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MultiDrawIndirectBatcher`
+
+```text
+final class MultiDrawIndirectBatcher
+```
+
+AZDO-Sprite-Batcher (`#1425`): bündelt beliebig viele dynamische Sprites zu genau einem `glMultiDrawArraysIndirect`-Aufruf pro Material-Bucket. Pro Frame werden Sprites in Structure-of-Arrays-Stagingpuffer gesammelt, per Counting-Sort nach Bucket in den persistent gemappten Instanz-SSBO geschrieben (Triple-Buffer: Frame `n` schreibt Ringsegment `n % 3` erst, nachdem die Fence von Frame `n − 3` signalisiert hat) und je Bucket ein `DrawArraysIndirectCommand {count = 4, instanceCount, first = 0, baseInstance}` erzeugt. Texturen liegen in `GL_TEXTURE_2D_ARRAY`s; die `TextureArrayIndirection` vergibt je Größe ein Array und darin Ebenen, die Ebene steht in den Instanzdaten. Ein Material-Bucket ist (Pipeline, Textur-Array). Nach der Konstruktion arbeitet der Batcher allokationsfrei. Die GL-Aufrufe liegen hinter `IndirectDrawBackend`; `RecordingBackend` ist die headless Referenz mit direkt allokierten Puffern anstelle von `glBufferStorage(..., GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT)`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `INSTANCE_FLOATS` | `int` | `8` | Floats pro Sprite-Instanz: `rect (x, y, w, h)`, `params (rotation, layer, rgba, depth)`. |
+| `INSTANCE_BYTES` | `int` | `32` | Bytes pro Sprite-Instanz (`std430`). |
+| `COMMAND_INTS` | `int` | `4` | Ints pro `DrawArraysIndirectCommand`. |
+| `COMMAND_BYTES` | `int` | `16` | Bytes pro `DrawArraysIndirectCommand`. |
+| `FRAMES_IN_FLIGHT` | `int` | `3` | Anzahl der Ringsegmente (Triple-Buffering). |
+| `VERTICES_PER_SPRITE` | `int` | `4` | Vertices pro Sprite (Triangle-Strip). |
+| `VERTEX_SHADER_GLSL` | `String` | `"#version 460 core struct SpriteInstance { vec4 rect; vec4 params; }; layout(std430, binding = 0) readonly buffer SpriteInstances { SpriteInstance instances[]; }; uniform mat4 uProjection; out vec2 vUv; flat out float vLayer; out vec4 vColor; void main() { SpriteInstance s = instances[gl_BaseInstance + gl_InstanceID]; vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vec2 local = (corner - 0.5) * s.rect.zw; float c = cos(s.params.x); float sn = sin(s.params.x); vec2 rotated = vec2(c * local.x - sn * local.y, sn * local.x + c * local.y); vec2 world = s.rect.xy + s.rect.zw * 0.5 + rotated; vUv = corner; vLayer = s.params.y; vColor = unpackUnorm4x8(floatBitsToUint(s.params.z)); gl_Position = uProjection * vec4(world, s.params.w, 1.0); } "` | GLSL-4.60-Vertex-Shader: liest die Instanz per `gl_BaseInstance + gl_InstanceID` aus dem SSBO. |
+| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 460 core uniform sampler2DArray uTextures; in vec2 vUv; flat in float vLayer; in vec4 vColor; out vec4 fragColor; void main() { fragColor = texture(uTextures, vec3(vUv, vLayer)) * vColor; } "` | GLSL-4.60-Fragment-Shader mit `sampler2DArray`-Indirektion. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MultiDrawIndirectBatcher(int maxSprites, int maxMaterials, MultiDrawIndirectBatcher.IndirectDrawBackend backend)` | Erzeugt einen Batcher und mappt die persistenten Ringpuffer. | `maxSprites`: maximale Sprites pro Frame<br>`maxMaterials`: maximale Material-Buckets<br>`backend`: GL-Backend | `IllegalArgumentException`: bei nicht positiven Kapazitäten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int registerMaterial(String pipeline, int arrayIndex)` | Registriert einen Material-Bucket (Pipeline + Textur-Array), idempotent. | `pipeline`: Pipeline-/Shader-Name inkl. Blendmodus<br>`arrayIndex`: Textur-Array | dichte Bucket-ID | `IllegalStateException`: wenn `maxMaterials` überschritten wird |
+| `void beginFrame()` | Beginnt einen Frame: wählt das Ringsegment und wartet auf dessen Fence. | – | – | `IllegalStateException`: wenn bereits ein Frame läuft |
+| `void submit(int material, float x, float y, float width, float height, float rotation, int layer, int rgba, float depth)` | Reiht ein Sprite ein. | `material`: Material-Bucket<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`rotation`: Rotation in Bogenmaß um die Mitte<br>`layer`: Ebene im Textur-Array des Materials<br>`rgba`: gepackte Farbe `0xAABBGGRR` (`unpackUnorm4x8`)<br>`depth`: Tiefe | – | `IllegalStateException`: außerhalb eines Frames oder bei voller Kapazität<br>`IllegalArgumentException`: bei unbekanntem Material |
+| `int endFrame()` | Beendet den Frame: sortiert nach Bucket in den SSBO, schreibt die Indirect-Commands, gibt genau einen Multi-Draw pro nicht leerem Bucket aus und setzt die Fence. | – | Anzahl der Draw-Calls | `IllegalStateException`: ohne laufenden Frame |
+| `int spriteCount()` | Liefert die Anzahl der im laufenden/letzten Frame eingereihten Sprites. | – | Sprites | – |
+| `int lastDrawCalls()` | Liefert die Draw-Calls des letzten Frames. | – | Anzahl | – |
+| `int lastBucketCount()` | Liefert die nicht leeren Buckets des letzten Frames. | – | Anzahl | – |
+| `int currentSlot()` | Liefert das Ringsegment des laufenden/letzten Frames. | – | `0..2` | – |
+| `long frameCount()` | Liefert die Anzahl der abgeschlossenen Frames. | – | Frames | – |
+| `int maxSprites()` | Liefert die Kapazität an Sprites pro Frame (= Instanzen pro Ringsegment). | – | Kapazität | – |
 
 ## `MultiDrawIndirectBatcher.IndirectDrawBackend`
 
@@ -2293,58 +2335,3 @@ Mutable simulation state for a single particle within a `ParticleEmitter`.
 | `float getLife()` | Returns the life value. | – | the resulting value | – |
 | `float getMaxLife()` | Returns the maxLife value. | – | the resulting value | – |
 | `float[] getColorRgba()` | Returns the colorRgba value. | – | the resulting value | – |
-
-## `ParticleSystem.ParticleEmitter`
-
-```text
-static final class ParticleSystem.ParticleEmitter
-```
-
-Configurable emitter simulating and rendering a fixed pool of `Particle` instances with wind, sinusoidal sway, lifetime respawn, and wrap-around within logical canvas bounds.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ParticleEmitter(ParticleSystem.EmitterKind kind, List<ParticleSystem.Particle> particles, float boundsWidth, float boundsHeight, float speed, float windX, Random random)` | Creates an emitter with explicit particle list and bounds. | `kind`: emitter preset classification<br>`particles`: initial particle pool<br>`boundsWidth`: logical wrap width in pixels (`> 0`)<br>`boundsHeight`: logical wrap height in pixels (`> 0`)<br>`speed`: nominal particle speed in px/s<br>`windX`: global horizontal wind velocity in px/s<br>`random`: random generator used on particle respawn | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setCollisionFloorY(Float floorY, boolean bounce, float restitution)` | Configures an optional horizontal surface Y coordinate (such as the top edge of the ADV dialogue box) where snow, rain, or blossom particles either bounce slightly or melt/respawn on impact. | `floorY`: surface Y coordinate in logical pixels, or `null` to disable<br>`bounce`: `true` to bounce briefly, `false` to melt/respawn immediately<br>`restitution`: vertical bounce damping factor in `[0, 1]` | – | – |
-| `Float getCollisionFloorY()` | Returns the configured collision floor Y coordinate, or `null` if disabled. | – | collision floor Y coordinate or `null` | – |
-| `void update(double dt)` | Advances all particles in this emitter by `dt` seconds, applying velocity, wind, sinusoidal sway, angular rotation, optional floor-surface collision, lifetime respawn, and wrap-around. | `dt`: elapsed frame delta in seconds | – | – |
-| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | Renders all particles belonging to this emitter using `RenderPipeline2D`. | `pipeline`: active 2D render pipeline<br>`bounds`: destination bounds offset/scale (defaults to `(0,0,boundsWidth,boundsHeight)`)<br>`alpha`: inherited opacity multiplier in `[0, 1]`<br>`colorMatrix`: inherited 4x4 premultiplied color transformation matrix | – | – |
-| `ParticleSystem.EmitterKind getKind()` | Returns the kind value. | – | the resulting value | – |
-| `List<ParticleSystem.Particle> getParticles()` | Returns the particles value. | – | the resulting value | – |
-| `int getParticleCount()` | Returns the particleCount value. | – | the resulting value | – |
-| `float getBoundsWidth()` | Returns the boundsWidth value. | – | the resulting value | – |
-| `float getBoundsHeight()` | Returns the boundsHeight value. | – | the resulting value | – |
-| `ParticleSystem.ParticleEmitter setBounds(float width, float height)` | Executes `setBounds`. | `width`: the width argument<br>`height`: the height argument | the resulting value | – |
-| `float getWindX()` | Returns the windX value. | – | the resulting value | – |
-| `ParticleSystem.ParticleEmitter setWindX(float windX)` | Sets the windX value. | `windX`: the windX argument | the resulting value | – |
-| `float getSpeed()` | Returns the speed value. | – | the resulting value | – |
-| `ParticleSystem.ParticleEmitter setSpeed(float speed)` | Sets the speed value. | `speed`: the speed argument | the resulting value | – |
-| `Texture getTexture()` | Returns the texture value. | – | the resulting value | – |
-| `ParticleSystem.ParticleEmitter setTexture(Texture texture)` | Sets the texture value. | `texture`: the texture argument | the resulting value | – |
-| `boolean isActive()` | Returns whether active is active. | – | the resulting value | – |
-| `ParticleSystem.ParticleEmitter setActive(boolean active)` | Sets the active value. | `active`: the active argument | the resulting value | – |
-
-## `PathSegment2D`
-
-```text
-interface PathSegment2D
-```
-
-Ein Segment einer 2D-Bahn über dem Parameter `u in [0, 1]` (`#1077`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double[] point(double u)` | Punkt der Bahn. | `u`: Parameter in `[0, 1]` | `{x, y}` | – |
-| `double[] derivative(double u)` | Erste Ableitung nach `u`. | `u`: Parameter in `[0, 1]` | `{dx, dy}` | – |
-| `double[] secondDerivative(double u)` | Zweite Ableitung nach `u`. | `u`: Parameter in `[0, 1]` | `{ddx, ddy}` | – |
-| `static PathSegment2D bezier(double... p)` | Kubisches Bezier-Segment. | `p`: Kontrollpunkte als `x0, y0, ..., x3, y3` | Segment | `IllegalArgumentException`: wenn nicht genau acht Werte übergeben werden |
-| `static PathSegment2D hermite(double x0, double y0, double mx0, double my0, double x1, double y1, double mx1, double my1)` | Kubisches Hermite-Segment. | `x0`: Start X<br>`y0`: Start Y<br>`mx0`: Starttangente X<br>`my0`: Starttangente Y<br>`x1`: Ende X<br>`y1`: Ende Y<br>`mx1`: Endtangente X<br>`my1`: Endtangente Y | Segment | – |

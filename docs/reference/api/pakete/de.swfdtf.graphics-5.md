@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: FreeLookRig bis GraphicsRuntimeServices.FocusVignetteController
+# `de.swfdtf.graphics`: FreeLookRig bis GraphicsRuntimeServices.ColorMatrixKeyframeTimeline
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -71,6 +71,27 @@ Sortierung für den Depth-Prepass (`#1507`): opake Meshes von vorn nach hinten (
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static <T> List<T> sort(List<T> items, ToDoubleFunction<? super T> depth, Predicate<? super T> opaque)` | Sortiert stabil in Zeichenreihenfolge. | `items`: Meshes<br>`depth`: Tiefe je Mesh<br>`opaque`: ob das Mesh vollständig deckt | neue Liste | – |
+
+## `FrostedGlassPass`
+
+```text
+final class FrostedGlassPass implements AutoCloseable
+```
+
+Milchglas hinter Modals und HUD-Karten (`#1912`): vier Dual-Kawase-Pässe (zweimal hinab, zweimal hinauf), der letzte zeichnet nur das abgerundete, getönte Rechteck in das Ziel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrostedGlassPass(int width, int height)` | Legt die halbe und viertel Stufe an. | `width`: Breite von Bühnentextur und Ziel<br>`height`: Höhe von Bühnentextur und Ziel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int stageTexture, int targetFbo, float x, float y, float w, float h, float radius, float[] tint)` | Zeichnet eine Glasfläche über die Bühne. Blending ist danach aus. | `stageTexture`: Bühne mit `LINEAR`-Filter<br>`targetFbo`: Ziel in voller Größe (nicht die Bühnentextur selbst)<br>`x`: linke Kante in Pixeln<br>`y`: obere Kante in Pixeln (von oben gezählt)<br>`w`: Breite der Fläche<br>`h`: Höhe der Fläche<br>`radius`: Eckenradius<br>`tint`: Tönung `r,g,b,a`; `a` ist ihr Anteil | – | – |
+| `void close()` | – | – | – | – |
 
 ## `FroxelVolumetricFog`
 
@@ -1662,6 +1683,30 @@ Skin.
 | `int[] joints()` | – | – | – | – |
 | `GltfAccessor inverseBindMatrices()` | – | – | – | – |
 
+## `GlUiDrawBackend`
+
+```text
+final class GlUiDrawBackend implements UiDrawListCompiler.DrawBackend, AutoCloseable
+```
+
+GL-3.3-Seite des `UiDrawListCompiler` (`#1831`): je Gruppe genau ein `glMultiDrawElementsBaseVertex` (`glMultiDrawElementsIndirect` gibt es erst ab GL 4.3). Vertexpositionen sind Framebuffer-Pixel mit Ursprung unten links.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlUiDrawBackend(IntUnaryOperator textureOfAtlas)` | Legt Shader und Puffer an (GL-Kontext erforderlich). | `textureOfAtlas`: liefert zur Atlas-ID das GL-Texturhandle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void upload(UiDrawListCompiler.DrawList list, int viewportWidth, int viewportHeight)` | Lädt die Geometrie hoch und bindet Shader und Puffer; danach `UiDrawListCompiler#submit` aufrufen. | `list`: DrawList<br>`viewportWidth`: Zielbreite in Pixeln<br>`viewportHeight`: Zielhöhe in Pixeln | – | – |
+| `void setScissor(UiDrawListCompiler.Scissor scissor)` | – | `scissor` | – | – |
+| `void bindAtlas(int atlasId)` | – | `atlasId` | – | – |
+| `void multiDrawElementsIndirect(int firstCommand, int commandCount)` | – | `firstCommand`<br>`commandCount` | – | – |
+| `void close()` | – | – | – | – |
+
 ## `GlVertexPullingRenderer`
 
 ```text
@@ -2570,26 +2615,3 @@ Keyframed `ColorMatrix4f` timeline (`animate color`) returning cleanly to `Color
 | `void update(double dt)` | Advances the timeline by `dt` seconds. | `dt`: delta time in seconds | – | – |
 | `ColorMatrix4f getCurrentMatrix()` | Returns current interpolated `ColorMatrix4f`. | – | current matrix | – |
 | `boolean isActive()` | Returns whether timeline playback is still running. | – | `true` if active | – |
-
-## `GraphicsRuntimeServices.FocusVignetteController`
-
-```text
-static final class GraphicsRuntimeServices.FocusVignetteController
-```
-
-Tracks dynamic attention-focus vignette target coupled to a speaking `SceneNode`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FocusVignetteController()` | Creates a centered idle `FocusVignetteController`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void focusOnNode(SceneNode speakerNode, float logicalW, float logicalH, float intensity)` | Updates normalized vignette focus center directly from a `SceneNode`'s stage position. | `speakerNode`: target sprite node<br>`logicalW`: logical stage width<br>`logicalH`: logical stage height<br>`intensity`: vignette strength in `[0, 1]` | – | – |
-| `float getCenterX()` | Returns normalized focus X in `[0, 1]`. | – | focus X | – |
-| `float getCenterY()` | Returns normalized focus Y in `[0, 1]`. | – | focus Y | – |
-| `float getIntensity()` | Returns active vignette intensity in `[0, 1]`. | – | intensity | – |

@@ -1,8 +1,226 @@
-# `de.swfdtf.graphics`: SkeletonRetargeter.Limb bis StyledTextLayout.TextLine
+# `de.swfdtf.graphics`: Skeletal2DAdapter.MeshDeformVertex bis StochasticAlphaPass.GlPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Skeletal2DAdapter.MeshDeformVertex`
+
+```text
+static final record Skeletal2DAdapter.MeshDeformVertex
+```
+
+Deformed 2D mesh vertex for free-form mesh (FFM) bone-weighted portrait attachments.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | deformed local X coordinate |
+| `y` | `float` | deformed local Y coordinate |
+| `u` | `float` | normalized texture U coordinate |
+| `v` | `float` | normalized texture V coordinate |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MeshDeformVertex(float x, float y, float u, float v)` | – | `x`<br>`y`<br>`u`<br>`v` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float u()` | – | – | – | – |
+| `float v()` | – | – | – | – |
+
+## `Skeletal2DAdapter.SimpleRigAdapter`
+
+```text
+static final class Skeletal2DAdapter.SimpleRigAdapter implements Skeletal2DAdapter
+```
+
+Built-in lightweight Spine/DragonBones-compatible keyframe rig adapter ready for tests and procedural plugin prototypes.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimpleRigAdapter(String formatName, float preferredWidth, float preferredHeight)` | Creates a built-in skeletal 2D rig adapter. | `formatName`: format tag (e.g. `"Spine-JSON"` or `"DragonBones"`)<br>`preferredWidth`: natural portrait width in logical pixels<br>`preferredHeight`: natural portrait height in logical pixels | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Skeletal2DAdapter.SimpleRigAdapter putBone(Skeletal2DAdapter.BonePose bone)` | Registers or updates a bone definition. | `bone`: bone pose | `this` for fluent chaining | – |
+| `Skeletal2DAdapter.SimpleRigAdapter putSlot(Skeletal2DAdapter.SlotAttachment slot)` | Registers or updates a slot attachment. | `slot`: slot attachment | `this` for fluent chaining | – |
+| `Skeletal2DAdapter.SimpleRigAdapter registerClip(String animationName, double durationSec)` | Registers an animation clip duration in seconds. | `animationName`: clip identifier<br>`durationSec`: duration in seconds (`> 0`) | `this` for fluent chaining | – |
+| `String getFormatName()` | – | – | – | – |
+| `void setAnimation(String animationName, boolean loop, double mixDurationSeconds)` | – | `animationName`<br>`loop`<br>`mixDurationSeconds` | – | – |
+| `String getCurrentAnimation()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `double getNormalizedTime()` | Returns current normalized clip progress in `[0, 1]`. | – | normalized clip progress | – |
+| `double getMixRemaining()` | Returns remaining mix transition time in seconds. | – | remaining mix duration | – |
+| `List<Skeletal2DAdapter.BonePose> getWorldBonePoses()` | – | – | – | – |
+| `List<Skeletal2DAdapter.SlotAttachment> getResolvedSlots()` | – | – | – | – |
+| `float getPreferredWidth()` | – | – | – | – |
+| `float getPreferredHeight()` | – | – | – | – |
+
+## `Skeletal2DAdapter.SlotAttachment`
+
+```text
+static final record Skeletal2DAdapter.SlotAttachment
+```
+
+Drawable slot attachment bound to a bone.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `slotName` | `String` | slot identifier |
+| `boneName` | `String` | controlling bone identifier |
+| `attachmentName` | `String` | active attachment or skin region name |
+| `textureId` | `int` | OpenGL texture handle (`0` in headless mode) |
+| `alpha` | `float` | slot opacity in `[0, 1]` |
+| `width` | `float` | attachment width in logical pixels |
+| `height` | `float` | attachment height in logical pixels |
+| `drawOrder` | `int` | ascending draw order index |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SlotAttachment(String slotName, String boneName, String attachmentName, int textureId, float alpha, float width, float height, int drawOrder)` | – | `slotName`<br>`boneName`<br>`attachmentName`<br>`textureId`<br>`alpha`<br>`width`<br>`height`<br>`drawOrder` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String slotName()` | – | – | – | – |
+| `String boneName()` | – | – | – | – |
+| `String attachmentName()` | – | – | – | – |
+| `int textureId()` | – | – | – | – |
+| `float alpha()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `int drawOrder()` | – | – | – | – |
+
+## `Skeletal2DDisplayable`
+
+```text
+final class Skeletal2DDisplayable implements CustomDisplayable
+```
+
+`CustomDisplayable` bridge embedding any `Skeletal2DAdapter` seamlessly into a `SpriteNode` inside the Z-ordered `SceneGraph` (`#0213`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Skeletal2DDisplayable(Skeletal2DAdapter adapter)` | Wraps a `Skeletal2DAdapter` as a `CustomDisplayable`. | `adapter`: skeletal 2D plugin adapter (must not be `null`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Skeletal2DAdapter getAdapter()` | Returns the backing skeletal 2D adapter. | – | skeletal 2D adapter | – |
+| `int getLastRenderedSlotCount()` | Returns the number of visible slots processed in the most recent `render` call. | – | slot count rendered last frame | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | – | `pipeline`<br>`bounds`<br>`alpha`<br>`colorMatrix` | – | – |
+| `float getPreferredWidth()` | – | – | – | – |
+| `float getPreferredHeight()` | – | – | – | – |
+
+## `Skeleton2D`
+
+```text
+final class Skeleton2D
+```
+
+Vorwärtskinematik-Skelett (`#1042`): verwaltet beliebig tiefe Knochenbäume und propagiert lokale Translation, Rotation und Skalierung in topologischer Reihenfolge (Eltern vor Kindern) zu Weltmatrizen. Die Auswertung ist iterativ (keine Rekursion), daher sind auch sehr tiefe Ketten stapelsicher. Mehrere Wurzeln (Wald) sind erlaubt. Die Reihenfolge wird nur nach Strukturänderungen neu berechnet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Skeleton2D()` | Erzeugt ein leeres Skelett. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `BoneNode2D addBone(String name, BoneNode2D parent, double length)` | Fügt einen Knochen hinzu. | `name`: eindeutiger Name<br>`parent`: Elternknochen dieses Skeletts oder `null` für eine Wurzel<br>`length`: Knochenlänge entlang der lokalen X-Achse | der neue Knochen (Lokaltransformation anschließend per `BoneNode2D#setLocal` setzen) | `IllegalArgumentException`: wenn der Name vergeben ist oder der Elternknochen nicht zu diesem Skelett gehört |
+| `void reparent(BoneNode2D bone, BoneNode2D newParent)` | Hängt einen Knochen um. | `bone`: umzuhängender Knochen dieses Skeletts<br>`newParent`: neuer Elternknochen oder `null` für eine Wurzel | – | `IllegalArgumentException`: wenn dadurch ein Zyklus entstünde oder ein Knochen fremd ist |
+| `BoneNode2D bone(String name)` | Sucht einen Knochen. | `name`: Name | Knochen oder `null` | – |
+| `List<BoneNode2D> bones()` | Alle Knochen in Einfügereihenfolge. | – | unveränderliche Sicht | – |
+| `List<BoneNode2D> topologicalOrder()` | Topologische Reihenfolge (jeder Knochen steht nach seinem Elternknochen). | – | unveränderliche Sicht | – |
+| `void update()` | Berechnet alle Weltmatrizen: `Welt = Welt(Eltern) · Lokal` in topologischer Reihenfolge. | – | – | – |
+
+## `SkeletonAsset`
+
+```text
+final class SkeletonAsset
+```
+
+Unveränderliches 3D-Skelett mit fester Bone-Reihenfolge (`#4822`, `#4827`). Bones sind topologisch sortiert: der Elternindex jedes Bones ist kleiner als sein eigener Index (`-1` = Wurzel). Diese Reihenfolge ist zugleich die Spaltenreihenfolge jedes `PoseBuffer`s und jedes `ClipAsset`s des Skeletts. Gespeichert werden die lokale Bind-Pose (Translation, Quaternion `x y z w`, Skalierung) und die inversen Bind-Matrizen (spaltenweise, Modellraum → Bone-Raum) für das Skinning. Serialisierung über `toBytes()`/`fromBytes(byte[])` (Magic `KSKL`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkeletonAsset(String name, String[] boneNames, int[] parents, float[] bindLocal, float[] inverseBind)` | Erstellt ein Skelett. | `name`: Name des Skeletts<br>`boneNames`: Bone-Namen in fester Reihenfolge (eindeutig)<br>`parents`: Elternindex je Bone (`-1` oder kleiner als der eigene Index)<br>`bindLocal`: lokale Bind-Pose, `10` Floats je Bone (`tx ty tz qx qy qz qw sx sy sz`)<br>`inverseBind`: inverse Bind-Matrizen (`16` Floats je Bone, spaltenweise) oder `null`, um sie aus der Bind-Pose zu berechnen | `IllegalArgumentException`: bei inkonsistenten Längen, Duplikaten oder ungültiger Topologie |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Liefert den Namen. | – | Name | – |
+| `int boneCount()` | Liefert die Bone-Anzahl. | – | Anzahl Bones | – |
+| `String boneName(int bone)` | Liefert den Namen eines Bones. | `bone`: Bone-Index | Name | – |
+| `int parent(int bone)` | Liefert den Elternindex. | `bone`: Bone-Index | Elternindex oder `-1` | – |
+| `int indexOf(String boneName)` | Sucht einen Bone per Namen. | `boneName`: Name | Index oder `-1` | – |
+| `boolean isLeaf(int bone)` | Prüft, ob ein Bone keine Kinder hat (Endeffektor). | `bone`: Bone-Index | `true` für Blatt-Bones | – |
+| `float bindValue(int bone, int channel)` | Liefert einen Wert der lokalen Bind-Pose. | `bone`: Bone-Index<br>`channel`: Kanal `0..9` (siehe `PoseBuffer`) | Wert | – |
+| `float[] bindLocalPose()` | Liefert eine Kopie der lokalen Bind-Pose (10 Floats je Bone). | – | Bind-Pose | – |
+| `float[] inverseBindMatrices()` | Liefert eine Kopie der inversen Bind-Matrizen. | – | 16 Floats je Bone, spaltenweise | – |
+| `void computeModelMatrices(float[] local, int offset, float[] out)` | Berechnet die Modellraum-Matrizen aus einer AoS-Pose (10 Floats je Bone). | `local`: lokale Pose<br>`offset`: Startindex in `local`<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
+| `void computeModelMatrices(PoseBuffer pose, int poseIndex, float[] out)` | Berechnet die Modellraum-Matrizen einer Pose aus einem `PoseBuffer`. | `pose`: Pose-Puffer dieses Skeletts<br>`poseIndex`: Pose-Index<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
+| `void computeSkinningMatrices(PoseBuffer pose, int poseIndex, float[] out)` | Berechnet die Skinning-Matrizen `model · inverseBind` einer Pose. | `pose`: Pose-Puffer dieses Skeletts<br>`poseIndex`: Pose-Index<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
+| `byte[] toBytes()` | Serialisiert das Skelett (Big Endian, Magic `KSKL`). | – | Bytes | – |
+| `static SkeletonAsset fromBytes(byte[] data)` | Liest ein mit `toBytes()` serialisiertes Skelett. | `data`: Bytes | Skelett | `IllegalArgumentException`: bei ungültigen Daten |
+| `boolean equals(Object o)` | – | `o` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+
+## `SkeletonRetargeter`
+
+```text
+final class SkeletonRetargeter
+```
+
+Überträgt Clips zwischen Skeletten (`#4837`) anhand von Bone-Mapping und Referenz-Posen (Bind-Posen). Je Frame: Rotationen werden als Abweichung von der Referenz-Pose im Modellraum übertragen, die Hüftbewegung wird mit dem Beinlängenverhältnis skaliert. Anschließend folgt die Proportionskorrektur: die Füße werden per Zwei-Gelenk-IK auf die skalierte Quellbahn gesetzt (ein in der Quelle stehender Fuß steht damit auch im Ziel), die Hände auf die mit dem Armlängenverhältnis skalierte Bahn. Reichen die Zielbeine nicht, wird die Hüfte abgesenkt. Boden ist die XZ-Ebene, oben ist +Y.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkeletonRetargeter(SkeletonAsset sourceSkeleton, SkeletonAsset targetSkeleton, Map<String, String> boneMapping, String hips, List<SkeletonRetargeter.Limb> legs, List<SkeletonRetargeter.Limb> arms)` | Erstellt den Retargeter. | `sourceSkeleton`: Quellskelett (Bind-Pose = Referenz-Pose)<br>`targetSkeleton`: Zielskelett (Bind-Pose = Referenz-Pose in derselben Körperhaltung)<br>`boneMapping`: Quell-Bone → Ziel-Bone<br>`hips`: Hüft-Bone der Quelle<br>`legs`: Beine (mindestens eines)<br>`arms`: Arme | `IllegalArgumentException`: bei unbekannten oder nicht gemappten Bones |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float legRatio()` | Liefert das Beinlängenverhältnis Ziel/Quelle (zugleich Skalierung der Fortbewegung). | – | Verhältnis | – |
+| `void setLimbCorrection(boolean enabled)` | Schaltet die Proportionskorrektur der Gliedmaßen ab (nur Rotationsübertragung). | `enabled`: Standard `true` | – | – |
+| `ClipAsset retarget(ClipAsset clip)` | Überträgt einen Clip. | `clip`: Clip des Quellskeletts | Clip des Zielskeletts mit gleicher Frame-Zahl und -Rate | `IllegalArgumentException`: wenn die Bone-Anzahl nicht zum Quellskelett passt |
 
 ## `SkeletonRetargeter.Limb`
 
@@ -2521,347 +2739,3 @@ GPU-Ausführung.
 | :--- | :--- | :--- | :--- | :--- |
 | `void render(int alphaTexture, int frame, int targetFbo, int width, int height)` | Zeichnet die geditherte Deckung weiß auf den vorhandenen Zielinhalt. | `alphaTexture`: Deckung<br>`frame`: Bildnummer<br>`targetFbo`: Ziel<br>`width`: Breite<br>`height`: Höhe | – | – |
 | `void close()` | – | – | – | – |
-
-## `StyledTextLayout`
-
-```text
-final class StyledTextLayout
-```
-
-Rich text word-wrapping, layout, animation-aware OpenGL renderer, and progressive `TypewriterController` for KAGAYAKI Visual Novel text. Consumes a `TextTagParser.ParsedRichText` and lays out positioned `GlyphQuad`s, `LineDecoration`s (underlines, strikethroughs, drop-shadow/outline metadata), centered Furigana `RubyLayout`s, `InlineImageLayout`s, and clickable `HyperlinkHitbox` bounds without requiring `java.awt`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StyledTextLayout(TextTagParser.ParsedRichText richText, FontManager fontManager, float maxWidth, float baseFontSize, float lineSpacing, String baseColorHex, boolean uploadGl)` | Lays out and word-wraps `richText` using `fontManager`. | `richText`: parsed rich text model<br>`fontManager`: font atlas provider and accessibility settings<br>`maxWidth`: maximum line width in pixels (`<= 0` or `Infinite` disables wrapping)<br>`baseFontSize`: base pixel font size (`> 0`)<br>`lineSpacing`: line height multiplier (`> 0`, e.g. `1.2f`)<br>`baseColorHex`: default hex color (e.g. `"#f0f6fc"`), or `null` for white<br>`uploadGl`: whether requested font atlases should be uploaded to OpenGL | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StyledTextLayout layout(TextTagParser.ParsedRichText richText, FontManager fontManager, float maxWidth, float baseFontSize, float lineSpacing, String baseColorHex, boolean uploadGl)` | Convenience factory delegating to `StyledTextLayout`. | `richText`: parsed rich text model<br>`fontManager`: font atlas provider<br>`maxWidth`: maximum line width in pixels<br>`baseFontSize`: base pixel font size<br>`lineSpacing`: line height multiplier<br>`baseColorHex`: default hex color<br>`uploadGl`: whether to upload atlases to OpenGL | computed `StyledTextLayout` | – |
-| `StyledTextLayout setDropShadow(float offsetX, float offsetY, String shadowColorHex)` | Configures drop-shadow rendering offset and color (set offsets to `0` to disable). | `offsetX`: horizontal shadow offset in pixels<br>`offsetY`: vertical shadow offset in pixels<br>`shadowColorHex`: hex shadow color (e.g. `"#000000b3"`) | `this` for fluent chaining | – |
-| `StyledTextLayout setOutline(float thickness, String outlineColorHex)` | Configures character outline rendering thickness and color (set `thickness <= 0` to disable). | `thickness`: outline offset radius in pixels (`>= 0`)<br>`outlineColorHex`: hex outline color (e.g. `"#0d0e15"`) | `this` for fluent chaining | – |
-| `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds)` | Renders the complete layout (all characters visible at full opacity). | `pipeline`: active 2D render pipeline<br>`textureManager`: texture manager for inline images (may be `null`)<br>`originX`: top-left canvas X coordinate<br>`originY`: top-left canvas Y coordinate<br>`elapsedTimeSeconds`: total elapsed animation clock in seconds | – | – |
-| `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds, int visibleCharLimit, float globalAlpha)` | Renders visible glyphs, drop shadows/outlines, decorations, Furigana, and inline images through `RenderPipeline2D`, applying real-time `{wave}`, `{jitter}`, and `{gradient}` effects. | `pipeline`: initialized 2D render pipeline<br>`textureManager`: texture manager for `{image=...}` inline icons (may be `null`)<br>`originX`: top-left X origin on the logical canvas<br>`originY`: top-left Y origin on the logical canvas<br>`elapsedTimeSeconds`: elapsed animation time in seconds for `{wave}` / `{jitter}`<br>`visibleCharLimit`: maximum visible character index (`< 0` reveals all characters)<br>`globalAlpha`: global opacity multiplier in `[0, 1]` | – | – |
-| `Optional<String> hitTestHyperlink(float localX, float localY)` | Tests whether a point in layout-local coordinates hits any hyperlink hitbox. | `localX`: X coordinate relative to layout origin<br>`localY`: Y coordinate relative to layout origin | matching hyperlink target string, or empty if no link was hit | – |
-| `Optional<String> hitTestHyperlink(float canvasX, float canvasY, float originX, float originY)` | Tests whether a canvas point hits any hyperlink hitbox given layout origin `(originX, originY)`. | `canvasX`: X coordinate in logical canvas space<br>`canvasY`: Y coordinate in logical canvas space<br>`originX`: layout top-left X in logical canvas space<br>`originY`: layout top-left Y in logical canvas space | matching hyperlink target string, or empty if no link was hit | – |
-| `TextTagParser.ParsedRichText getRichText()` | Returns source `TextTagParser.ParsedRichText`. | – | source `TextTagParser.ParsedRichText` | – |
-| `float getMaxWidth()` | Returns configured maximum wrapping width (`Float#POSITIVE_INFINITY` if unwrapped). | – | configured maximum wrapping width (`Float#POSITIVE_INFINITY` if unwrapped) | – |
-| `float getBaseFontSize()` | Returns configured unscaled base font size. | – | configured unscaled base font size | – |
-| `float getLineSpacing()` | Returns configured line spacing multiplier. | – | configured line spacing multiplier | – |
-| `List<StyledTextLayout.GlyphQuad> getGlyphQuads()` | Returns immutable list of all positioned glyph quads. | – | immutable list of all positioned glyph quads | – |
-| `List<StyledTextLayout.LineDecoration> getDecorations()` | Returns immutable list of all underline/strikethrough line decorations. | – | immutable list of all underline/strikethrough line decorations | – |
-| `List<StyledTextLayout.RubyLayout> getRubyLayouts()` | Returns immutable list of all Furigana `RubyLayout`s. | – | immutable list of all Furigana `RubyLayout`s | – |
-| `List<StyledTextLayout.InlineImageLayout> getInlineImages()` | Returns immutable list of all positioned `InlineImageLayout`s. | – | immutable list of all positioned `InlineImageLayout`s | – |
-| `List<StyledTextLayout.HyperlinkHitbox> getHyperlinkHitboxes()` | Returns immutable list of clickable `HyperlinkHitbox` bounds. | – | immutable list of clickable `HyperlinkHitbox` bounds | – |
-| `List<StyledTextLayout.TextLine> getLines()` | Returns immutable list of wrapped `TextLine` metrics. | – | immutable list of wrapped `TextLine` metrics | – |
-| `int getLineCount()` | Returns number of wrapped lines. | – | number of wrapped lines | – |
-| `float getTotalWidth()` | Returns widest wrapped line width in pixels. | – | widest wrapped line width in pixels | – |
-| `float getTotalHeight()` | Returns total vertical layout height in pixels. | – | total vertical layout height in pixels | – |
-| `float getShadowOffsetX()` | Returns configured drop shadow horizontal offset. | – | configured drop shadow horizontal offset | – |
-| `float getShadowOffsetY()` | Returns configured drop shadow vertical offset. | – | configured drop shadow vertical offset | – |
-| `float getOutlineThickness()` | Returns configured outline radius in pixels. | – | configured outline radius in pixels | – |
-
-## `StyledTextLayout.DecorationKind`
-
-```text
-static final enum StyledTextLayout.DecorationKind
-```
-
-Decoration categories generated or applied by `StyledTextLayout`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `UNDERLINE` | Underline option. |
-| `STRIKETHROUGH` | Strikethrough option. |
-| `DROP_SHADOW` | Drop Shadow option. |
-| `OUTLINE` | Outline option. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StyledTextLayout.DecorationKind[] values()` | – | – | – | – |
-| `static StyledTextLayout.DecorationKind valueOf(String name)` | – | `name` | – | – |
-
-## `StyledTextLayout.GlyphQuad`
-
-```text
-static final record StyledTextLayout.GlyphQuad
-```
-
-Immutable positioned glyph quad ready for rendering or hit-testing.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `atlas` | `FontAtlas` | backing `FontAtlas` |
-| `codepoint` | `int` | rendered Unicode codepoint (already uppercased when `smallCapsApplied` is true) |
-| `charIndex` | `int` | 0-based character index in `TextTagParser.ParsedRichText#plainText()` |
-| `lineIndex` | `int` | 0-based wrapped line index |
-| `x` | `float` | quad left X in layout-local coordinates |
-| `y` | `float` | quad top Y in layout-local coordinates |
-| `width` | `float` | quad width in pixels |
-| `height` | `float` | quad height in pixels |
-| `advance` | `float` | horizontal pen advance consumed by this glyph |
-| `baselineY` | `float` | baseline Y of the owning line in layout-local coordinates |
-| `effectiveSizePx` | `float` | effective font size in pixels |
-| `uvRect` | `Rect2f` | normalized atlas UV sub-rectangle |
-| `colorRgba` | `float[]` | straight RGBA color `[r, g, b, a]` |
-| `bold` | `boolean` | whether bold embolden pass is active |
-| `italic` | `boolean` | whether italic slant is active |
-| `smallCaps` | `boolean` | whether small-caps transformation was applied to a lowercase letter |
-| `wave` | `boolean` | whether `{wave}` animation is active |
-| `jitter` | `boolean` | whether `{jitter}`/`{shake}` animation is active |
-| `hasGradient` | `boolean` | whether `{gradient=...}` was applied to this glyph |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlyphQuad(FontAtlas atlas, int codepoint, int charIndex, int lineIndex, float x, float y, float width, float height, float advance, float baselineY, float effectiveSizePx, Rect2f uvRect, float[] colorRgba, boolean bold, boolean italic, boolean smallCaps, boolean wave, boolean jitter, boolean hasGradient)` | Validates and clones the glyph tint array. | `atlas`<br>`codepoint`<br>`charIndex`<br>`lineIndex`<br>`x`<br>`y`<br>`width`<br>`height`<br>`advance`<br>`baselineY`<br>`effectiveSizePx`<br>`uvRect`<br>`colorRgba`<br>`bold`<br>`italic`<br>`smallCaps`<br>`wave`<br>`jitter`<br>`hasGradient` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float[] colorRgba()` | Returns a defensive copy of the straight RGBA color array. | – | cloned RGBA array | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `FontAtlas atlas()` | – | – | – | – |
-| `int codepoint()` | – | – | – | – |
-| `int charIndex()` | – | – | – | – |
-| `int lineIndex()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `float advance()` | – | – | – | – |
-| `float baselineY()` | – | – | – | – |
-| `float effectiveSizePx()` | – | – | – | – |
-| `Rect2f uvRect()` | – | – | – | – |
-| `boolean bold()` | – | – | – | – |
-| `boolean italic()` | – | – | – | – |
-| `boolean smallCaps()` | – | – | – | – |
-| `boolean wave()` | – | – | – | – |
-| `boolean jitter()` | – | – | – | – |
-| `boolean hasGradient()` | – | – | – | – |
-
-## `StyledTextLayout.HyperlinkHitbox`
-
-```text
-static final record StyledTextLayout.HyperlinkHitbox
-```
-
-Immutable clickable hyperlink hitbox produced from `{a=target}...{/a}`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `bounds` | `Rect2f` | axis-aligned bounding rectangle in layout-local coordinates |
-| `actionTarget` | `String` | action/target payload from `{a=...}` |
-| `lineIndex` | `int` | 0-based wrapped line index |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HyperlinkHitbox(Rect2f bounds, String actionTarget, int lineIndex)` | Validates non-null hyperlink hitbox bounds and action target. | `bounds`<br>`actionTarget`<br>`lineIndex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Rect2f bounds()` | – | – | – | – |
-| `String actionTarget()` | – | – | – | – |
-| `int lineIndex()` | – | – | – | – |
-
-## `StyledTextLayout.InlineImageLayout`
-
-```text
-static final record StyledTextLayout.InlineImageLayout
-```
-
-Immutable positioned inline image slot generated from `{image=...}`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `imagePath` | `String` | asset path of the inline image |
-| `charIndex` | `int` | character index of the `￼` placeholder in `plainText` |
-| `lineIndex` | `int` | 0-based wrapped line index |
-| `x` | `float` | left X in layout-local coordinates |
-| `y` | `float` | top Y in layout-local coordinates |
-| `width` | `float` | allocated width in pixels |
-| `height` | `float` | allocated height in pixels |
-| `alpha` | `float` | effective straight opacity in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InlineImageLayout(String imagePath, int charIndex, int lineIndex, float x, float y, float width, float height, float alpha)` | – | `imagePath`<br>`charIndex`<br>`lineIndex`<br>`x`<br>`y`<br>`width`<br>`height`<br>`alpha` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String imagePath()` | – | – | – | – |
-| `int charIndex()` | – | – | – | – |
-| `int lineIndex()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `float alpha()` | – | – | – | – |
-
-## `StyledTextLayout.LineDecoration`
-
-```text
-static final record StyledTextLayout.LineDecoration
-```
-
-Immutable line decoration descriptor (underline, strikethrough, drop-shadow, or outline rule).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `StyledTextLayout.DecorationKind` | decoration type |
-| `lineIndex` | `int` | 0-based wrapped line index |
-| `x` | `float` | left X coordinate in layout-local space |
-| `y` | `float` | top Y coordinate in layout-local space |
-| `width` | `float` | span width in pixels |
-| `thickness` | `float` | stroke thickness in pixels |
-| `colorRgba` | `float[]` | straight RGBA color `[r, g, b, a]` |
-| `startCharIndex` | `int` | inclusive start character index in `plainText` |
-| `endCharIndex` | `int` | exclusive end character index in `plainText` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LineDecoration(StyledTextLayout.DecorationKind kind, int lineIndex, float x, float y, float width, float thickness, float[] colorRgba, int startCharIndex, int endCharIndex)` | Validates decoration kind and clones the color array. | `kind`<br>`lineIndex`<br>`x`<br>`y`<br>`width`<br>`thickness`<br>`colorRgba`<br>`startCharIndex`<br>`endCharIndex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float[] colorRgba()` | Returns a defensive copy of the decoration RGBA color array. | – | cloned RGBA array | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `StyledTextLayout.DecorationKind kind()` | – | – | – | – |
-| `int lineIndex()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float thickness()` | – | – | – | – |
-| `int startCharIndex()` | – | – | – | – |
-| `int endCharIndex()` | – | – | – | – |
-
-## `StyledTextLayout.RubyLayout`
-
-```text
-static final record StyledTextLayout.RubyLayout
-```
-
-Immutable Furigana/Ruby annotation positioned directly centered above its base text.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rubyText` | `String` | phonetic reading text |
-| `atlas` | `FontAtlas` | backing `FontAtlas` |
-| `lineIndex` | `int` | 0-based wrapped line index |
-| `x` | `float` | left X of the centered ruby run in layout-local coordinates |
-| `baselineY` | `float` | baseline Y of the ruby run above the base text |
-| `width` | `float` | measured width of the ruby run in pixels |
-| `height` | `float` | line height of the ruby run in pixels |
-| `baseCenterX` | `float` | exact horizontal center X of the base text span |
-| `fontSize` | `float` | ruby font size in pixels |
-| `startCharIndex` | `int` | inclusive start character index of the base text in `plainText` |
-| `endCharIndex` | `int` | exclusive end character index of the base text in `plainText` |
-| `rubyQuads` | `List<StyledTextLayout.GlyphQuad>` | immutable list of positioned `GlyphQuad`s for the ruby characters |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RubyLayout(String rubyText, FontAtlas atlas, int lineIndex, float x, float baselineY, float width, float height, float baseCenterX, float fontSize, int startCharIndex, int endCharIndex, List<StyledTextLayout.GlyphQuad> rubyQuads)` | Stores an immutable copy of the ruby glyph quads. | `rubyText`<br>`atlas`<br>`lineIndex`<br>`x`<br>`baselineY`<br>`width`<br>`height`<br>`baseCenterX`<br>`fontSize`<br>`startCharIndex`<br>`endCharIndex`<br>`rubyQuads` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String rubyText()` | – | – | – | – |
-| `FontAtlas atlas()` | – | – | – | – |
-| `int lineIndex()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float baselineY()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `float baseCenterX()` | – | – | – | – |
-| `float fontSize()` | – | – | – | – |
-| `int startCharIndex()` | – | – | – | – |
-| `int endCharIndex()` | – | – | – | – |
-| `List<StyledTextLayout.GlyphQuad> rubyQuads()` | – | – | – | – |
-
-## `StyledTextLayout.TextLine`
-
-```text
-static final record StyledTextLayout.TextLine
-```
-
-Immutable metrics for a single wrapped line in the layout.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `lineIndex` | `int` | 0-based line index |
-| `y` | `float` | top Y of the line in layout-local coordinates |
-| `baselineY` | `float` | baseline Y in layout-local coordinates |
-| `width` | `float` | rendered horizontal width of the line in pixels |
-| `height` | `float` | total vertical line height in pixels (including ruby headroom if present) |
-| `startCharIndex` | `int` | inclusive start character index in `plainText` |
-| `endCharIndex` | `int` | exclusive end character index in `plainText` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextLine(int lineIndex, float y, float baselineY, float width, float height, int startCharIndex, int endCharIndex)` | – | `lineIndex`<br>`y`<br>`baselineY`<br>`width`<br>`height`<br>`startCharIndex`<br>`endCharIndex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int lineIndex()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float baselineY()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `int startCharIndex()` | – | – | – | – |
-| `int endCharIndex()` | – | – | – | – |

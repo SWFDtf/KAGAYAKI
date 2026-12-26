@@ -3795,6 +3795,20 @@ Paket `de.swfdtf.graphics`. Art eines UI-Elements.
 | `GLYPH` | Textglyphe. |
 | `VECTOR` | Vektor-Primitive (Linie, Polygon, Kreis …). |
 
+## `UiLayerPass.Effect`
+
+Paket `de.swfdtf.graphics`. Effekt beim Zurückmischen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRT` | Lochmaske und Zeilen einer Röhre. |
+| `HOLOGRAM` | Wandernde Scanlines mit Blaustich. |
+| `CHROMATIC_ABERRATION` | Farbsäume durch waagrecht versetzte Kanäle. |
+| `WATER` | Wellenförmige Verzerrung. |
+| `MASK` | Alpha-Maske: der Rotkanal der Maskentextur, auf die Fläche gestreckt. |
+
 ## `UnicodeBidiAlgorithm.BidiClass`
 
 Paket `de.swfdtf.graphics`. Bidi-Klassen (`Bidi_Class`).
@@ -3890,6 +3904,17 @@ Paket `de.swfdtf.graphics`. Line\_Break-Klassen (nach `LB1`; `AI`, `SG`, `XX`, `
 | `AS` | Aksara Start. |
 | `VF` | Virama Final. |
 | `VI` | Virama. |
+
+## `VectorPathUiCanvas.FillRule`
+
+Paket `de.swfdtf.graphics`. Füllregel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EVEN_ODD` | Ungerade Windungszahl ist innen. |
+| `NON_ZERO` | Windungszahl ungleich null ist innen. |
 
 ## `VerticalOrientation`
 

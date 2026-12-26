@@ -186,6 +186,16 @@ class Ch05A8UiGraphicsGpuTest {
             for (int i = 20; i <= 100; i++) {
                 assertEquals(1f, line.get(i, i, 3), 0.01f, "Linie " + i);
             }
+            // Mehr Kanten als eine Zeile der Kantentextur fasst.
+            clear(fbo);
+            canvas.moveTo(20, 180).lineTo(20, 20);
+            for (int i = 1; i <= 1500; i++) {
+                canvas.lineTo(20 + i * 0.1, 20);
+            }
+            canvas.lineTo(170, 180).fill(FillRule.NON_ZERO, WHITE, fbo, 200, 200);
+            Image many = read(fbo, 200, 200);
+            assertEquals(1f, many.get(100, 100, 3), 0.01f, "Fläche mit vielen Kanten");
+            assertEquals(0f, many.get(185, 100, 3), 0.01f);
             gl.assertNoGlError();
         }
     }

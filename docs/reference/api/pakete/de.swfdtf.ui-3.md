@@ -1,67 +1,8 @@
-# `de.swfdtf.ui`: HoldConfirmButton bis QuestTrackerHud
+# `de.swfdtf.ui`: Hotspot bis QuoteBookScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
-
-## `HoldConfirmButton`
-
-```text
-final class HoldConfirmButton extends UiNode
-```
-
-Halten-zum-Bestätigen-Button für kritische Aktionen (`#1878`). Die Aktion löst erst nach `{@value #HOLD_SECONDS}` s ununterbrochenem Halten genau einmal aus. Loslassen oder Verlassen bricht ab, der Ring läuft weich zurück. Maus über die Ereignisse des Knotens; andere Geräte rufen `press()` und `release()` selbst, weil das UI kein Loslassen von Tasten zustellt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HOLD_SECONDS` | `double` | `0.8` | Haltedauer in Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HoldConfirmButton(String label, Runnable action)` | Erzeugt den Button. | `label`: Beschriftung<br>`action`: kritische Aktion | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void press()` | Beginnt das Halten. | – | – | – |
-| `void release()` | Bricht das Halten ab. | – | – | – |
-| `double progress()` | Sichtbarer Ringfortschritt. | – | `[0, 1]` | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `Hotbar`
-
-```text
-class Hotbar extends UiNode
-```
-
-Region-based progress bar inside an `Imagemap` or `Fixed` container driven by a live value `Supplier`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Hotbar(Rect2f area, Supplier<Float> valueSupplier, float maxValue)` | Creates a `Hotbar` widget. | `area`: bar region relative to parent `Imagemap`<br>`valueSupplier`: dynamic value supplier (nullable; defaults to `0`)<br>`maxValue`: maximum range value (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Rect2f getArea()` | Returns configured hotbar area. | – | configured hotbar area | – |
-| `Hotbar setArea(Rect2f area)` | Updates the hotbar area rectangle. | `area`: new area | `this` | – |
-| `float getMaxValue()` | Returns maximum range value. | – | maximum range value | – |
-| `Hotbar setMaxValue(float maxValue)` | Sets the maximum range value. | `maxValue`: maximum value (`> 0`) | `this` | – |
-| `float getCurrentValue()` | Returns current supplied value clamped to `[0, maxValue]`. | – | current supplied value clamped to `[0, maxValue]` | – |
-| `float getNormalizedRatio()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
-| `Hotbar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
-| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
-| `Hotbar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
-| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 
 ## `Hotspot`
 
@@ -3087,3 +3028,95 @@ Zusammenklappbarer Quest-Tracker (`#1870`). Zeigt je Quest (erste = Haupt-, weit
 | `double rowY(String questId, String objectiveId)` | Angezeigte y-Position eines Teilziels relativ zur Oberkante. | `questId`: Quest<br>`objectiveId`: Teilziel | y | – |
 | `double checkProgress(String questId, String objectiveId)` | Fortschritt der Häkchen-Transition. | `questId`: Quest<br>`objectiveId`: Teilziel | `[0, 1]` | – |
 | `void update(double dt)` | – | `dt` | – | – |
+
+## `QuickMenuScreen`
+
+```text
+class QuickMenuScreen extends Screen
+```
+
+Floating Dark-Slate QuickMenu HUD bar (`Z = 210`) providing one-click access to Rollback, History, Skip, Auto, Save, Quick-Save, Quick-Load, and Preferences.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"quick_menu"` | Canonical screen registry name. |
+| `VISIBLE_VARIABLE` | `String` | `"quick_menu"` | vJava-Variable der unteren Leiste; `$ quick_menu = false` blendet sie aus. |
+| `Z_ORDER` | `int` | `210` | Z-order immediately above dialogue screens (`210`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuickMenuScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `QuickMenuScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(double dt)` | – | `dt` | – | – |
+| `TextButton getSkipChoiceButton()` | Returns the Skip-to-Choice action button. | – | skip-to-choice button | – |
+| `FlexBox getBarBox()` | Returns the button bar container (Flexbox: row in landscape, single column in portrait, `#1846`). | – | the button bar | – |
+| `TextButton getBackButton()` | Returns the backButton value. | – | the resulting value | – |
+| `TextButton getHistoryButton()` | Returns the historyButton value. | – | the resulting value | – |
+| `TextButton getSkipButton()` | Returns the skipButton value. | – | the resulting value | – |
+| `TextButton getAutoButton()` | Returns the autoButton value. | – | the resulting value | – |
+| `TextButton getSaveButton()` | Returns the saveButton value. | – | the resulting value | – |
+| `TextButton getQuickSaveButton()` | Returns the quickSaveButton value. | – | the resulting value | – |
+| `TextButton getQuickLoadButton()` | Returns the quickLoadButton value. | – | the resulting value | – |
+| `TextButton getPrefsButton()` | Returns the prefsButton value. | – | the resulting value | – |
+
+## `QuickSwitchOverlay`
+
+```text
+final class QuickSwitchOverlay extends UiNode
+```
+
+`Ctrl+Tab`-Overlay über zuletzt fokussierte Dokumente und Werkzeugfenster (`#1299`). Loslassen von `Ctrl` aktiviert das markierte Ziel und übergibt den Fokus.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuickSwitchOverlay()` | Erzeugt das geschlossene Overlay. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(String id, String title, UiNode node, Runnable activate)` | Registriert ein Ziel. | `id`: Kennung<br>`title`: Anzeigetitel<br>`node`: Knoten, der den Tastaturfokus erhält<br>`activate`: holt das Ziel nach vorn | – | – |
+| `void touched(String id)` | Meldet, dass ein Ziel fokussiert wurde. | `id`: Kennung | – | – |
+| `List<String> order()` | Liefert die Kennungen, zuletzt fokussierte zuerst. | – | MRU-Liste | – |
+| `String selection()` | Liefert die markierte Kennung. | – | Kennung oder `null`, falls geschlossen | – |
+| `void setKeyState(IntPredicate isKeyDown)` | Setzt die Tastenabfrage (z. B. `input::isKeyDown`), über die `update(double)` das Loslassen von `Ctrl` erkennt. | `isKeyDown`: Abfrage je GLFW-Taste | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+| `void keyReleased(int key)` | Verarbeitet das Loslassen einer Taste. | `key`: GLFW-Taste | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `QuoteBookScreen`
+
+```text
+class QuoteBookScreen extends Screen
+```
+
+Quote-Book modal screen (`Z = 460`) displaying player-bookmarked dialogue lines.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"quote_book"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuoteBookScreen(QuoteBook quoteBook, ScreenManager screenManager)` | Creates a `QuoteBookScreen`. | `quoteBook`: persistent quote-book store<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void refreshQuotes()` | Rebuilds visible quote cards from `QuoteBook`. | – | – | – |

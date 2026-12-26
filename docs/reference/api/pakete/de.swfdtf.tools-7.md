@@ -1734,7 +1734,7 @@ State descriptor for an active undocked Studio panel window.
 final class StudioWindowController implements StudioBridge
 ```
 
-Dual-Window Studio controller rendering Window A ("KAGAYAKI Studio") side-by-side with Window B (Live Game Preview). Provides Project Explorer, Starter Template Generator, Asset Scanner, Live Lint Checker, Variable/State Inspector, Live Console, RenderMode (2D / 3D Stub) switcher, Live Reload, and Standalone Distribution Exporter.
+Dual-Window Studio controller rendering Window A ("KAGAYAKI Studio") side-by-side with Window B (Live Game Preview). Provides Project Explorer, Starter Template Generator, Asset Scanner, Live Lint Checker, Variable/State Inspector, Live Console, RenderMode (2D / 3D) switcher, Live Reload, and Standalone Distribution Exporter.
 
 **Felder und Konstanten**
 
@@ -1776,7 +1776,7 @@ Dual-Window Studio controller rendering Window A ("KAGAYAKI Studio") side-by-sid
 | `void showMainMenu()` | Switches Studio Window A to the `StudioView#MAIN_MENU` Project Hub screen. | – | – | – |
 | `void showWorkspace()` | Switches Studio Window A to the `StudioView#WORKSPACE` IDE view. | – | – | – |
 | `VJavaLinter.LintReport runLint()` | Scans the active project directory and executes `VJavaLinter`. | – | latest lint report | – |
-| `RenderMode switchRenderMode(RenderMode targetMode)` | Switches the owning `EngineApplication` between `RenderMode#MODE_2D` and `RenderMode#MODE_3D` (activating the controlled 3D stub warning). | `targetMode`: desired render mode | active render mode after switching | – |
+| `RenderMode switchRenderMode(RenderMode targetMode)` | Switches the owning `EngineApplication` between `RenderMode#MODE_2D` and `RenderMode#MODE_3D` (the 3D stage is drawn in both modes). | `targetMode`: desired render mode | active render mode after switching | – |
 | `StandaloneBuilder.BuildResult exportStandalone(Path outputDir, Path optionalStandaloneJar)` | Exports the active project into a standalone Game-only bundle in `outputDir`. | `outputDir`: target standalone distribution directory<br>`optionalStandaloneJar`: optional prebuilt standalone JAR to bundle (nullable) | standalone build result metadata | – |
 | `void selectTargetProfile(String id)` | Schaltet den Plattform-Simulator (`#5485`, `#5486`): Safe-Area und Fenstergröße des Spielfensters sowie die Warnungen im Studio ändern sich sofort. | `id`: Profil-ID der `DeviceProfileLibrary` oder `null` für keine Simulation | – | `IllegalArgumentException`: bei unbekannter ID |
 | `List<String> getPlatformWarnings()` | Warnungen des aktiven Zielprofils. | – | Warnungen; leer ohne Simulation | – |

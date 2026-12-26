@@ -1,8 +1,176 @@
-# `de.swfdtf.state`: StateCoreEnhancements bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SkipModeController bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SkipModeController`
+
+```text
+class SkipModeController
+```
+
+Controls fast dialogue skipping behavior in Visual Novel gameplay. Supports three modes (`SkipMode#OFF`, `SkipMode#READ_ONLY`, `SkipMode#ALL`) and an optional choice-boundary safety stop (`stopOnChoice`) that disables skipping when a player choice menu is encountered. Thread-safe across input handling, script stepping, and preferences synchronization.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkipModeController()` | Creates a `SkipModeController` initialized to `SkipMode#OFF` with `stopOnChoice` enabled. | – | – |
+| `SkipModeController(SkipModeController.SkipMode initialMode, boolean stopOnChoice)` | Creates a `SkipModeController` with explicit initial mode and choice-stop setting. | `initialMode`: initial skip mode (must not be `null`)<br>`stopOnChoice`: whether encountering a choice disables active skipping | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setMode(SkipModeController.SkipMode mode)` | Sets the active dialogue skip mode. | `mode`: target skip mode (must not be `null`) | – | – |
+| `SkipModeController.SkipMode getMode()` | Returns the current dialogue skip mode. | – | current `SkipMode` | – |
+| `SkipModeController.SkipMode cycleMode()` | Cycles through skip modes in order: `SkipMode#OFF` `->` `SkipMode#READ_ONLY` `->` `SkipMode#ALL` `->` `SkipMode#OFF`. | – | the newly active `SkipMode` | – |
+| `void setStopOnChoice(boolean stopOnChoice)` | Configures whether encountering a narrative choice disables active skipping. | `stopOnChoice`: `true` to stop skipping at choices, `false` to continue skipping after choices | – | – |
+| `boolean isStopOnChoice()` | Returns whether encountering a narrative choice disables active skipping. | – | `true` if skipping stops on choices | – |
+| `boolean shouldSkipLine(boolean alreadyRead)` | Determines whether a dialogue line should be skipped under the current skip mode. | `alreadyRead`: `true` if the line was previously marked as read | `true` if the line should be skipped immediately | – |
+| `void onChoiceEncountered()` | Notifies the controller that execution reached a player choice menu. When `stopOnChoice` is enabled, skipping is disabled (`SkipMode#OFF`). | – | – | – |
+| `boolean isSkippingActive()` | Returns whether dialogue skipping is currently active (i.e., mode is not `SkipMode#OFF`). | – | `true` if skipping is active | – |
+
+## `SkipModeController.SkipMode`
+
+```text
+static final enum SkipModeController.SkipMode
+```
+
+Dialogue skip strategy modes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Skipping is inactive. |
+| `READ_ONLY` | Only previously read dialogue lines are skipped. |
+| `ALL` | Both read and unread dialogue lines are skipped. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SkipModeController.SkipMode[] values()` | – | – | – | – |
+| `static SkipModeController.SkipMode valueOf(String name)` | – | `name` | – | – |
+
+## `SnapshotReplicator`
+
+```text
+final class SnapshotReplicator
+```
+
+Zustands-Replikation mit Delta-Kompression (`#5034`): Der `Server` sendet Snapshots als Delta gegen den zuletzt vom jeweiligen Client bestätigten Snapshot, je Entität mit einer Feld-Dirty-Maske; der `Client` rekonstruiert daraus den Zustand. Fehlt eine Bestätigung (oder liegt sie nicht mehr im Verlauf), fällt der Server auf einen Vollsnapshot zurück. Felder mit `Replicated#ownerOnly()` (`#5035`) werden ausschließlich an den besitzenden Client übertragen. Wire-Format (Little Endian): `int tick, int baselineTick (-1 = voll), varint Entitätsanzahl,` je Entität `varint id, varint Maske, Werte der gesetzten Bits in Feldbreite`, dann `varint Anzahl entfernter Entitäten, varint ids`. Nicht thread-sicher; die Klassen gehören dem jeweiligen Netzwerk-/Simulations-Thread.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY` | `int` | `64` | Anzahl der vorgehaltenen Snapshots je Seite. |
+
+## `SnapshotReplicator.Client`
+
+```text
+static final class SnapshotReplicator.Client<T>
+```
+
+Client-Seite: wendet Pakete an und hält den bestätigten Zustandsverlauf.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Client(ReplicaAdapter<T> adapter)` | Erzeugt den Client für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int apply(byte[] packet)` | Wendet ein Paket an. Veraltete Pakete (Tick &le; letzter angewandter) und Deltas gegen eine unbekannte Baseline werden verworfen. | `packet`: Paket des Servers | angewandter Tick (zum Bestätigen) oder `-1`, wenn das Paket verworfen wurde | `IllegalArgumentException`: bei abgeschnittenem oder ungültigem Paket |
+| `int latestTick()` | Zuletzt angewandter Tick. | – | Tick oder `-1` | – |
+| `Set<Integer> entityIds()` | Ids aller Entitäten des neuesten Zustands. | – | aufsteigend sortierte IDs | – |
+| `boolean read(int entityId, T target)` | Schreibt den neuesten Zustand einer Entität in ein Objekt. | `entityId`: Entität<br>`target`: Zielobjekt | `true` wenn die Entität existiert | – |
+
+## `SnapshotReplicator.Server`
+
+```text
+static final class SnapshotReplicator.Server<T>
+```
+
+Server-Seite: hält einen Snapshot-Verlauf und kodiert Deltas je Client.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Server(ReplicaAdapter<T> adapter)` | Erzeugt den Server für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int record(Map<Integer, T> entities, Map<Integer, Integer> owners)` | Hält den aktuellen Weltzustand als neuen Snapshot fest. | `entities`: Entitäten nach ID<br>`owners`: besitzender Client je Entität (fehlende Einträge = kein Besitzer) | Tick-Nummer des Snapshots (streng aufsteigend ab 1) | – |
+| `void ack(int clientId, int tick)` | Vermerkt die Bestätigung eines Snapshots durch einen Client (nur Fortschritt zählt). | `clientId`: Client<br>`tick`: bestätigte Tick-Nummer | – | – |
+| `byte[] encode(int clientId)` | Kodiert den neuesten Snapshot als Delta gegen den letzten bestätigten (sonst voll). | `clientId`: Empfänger | Paket | – |
+| `byte[] encodeFull(int clientId)` | Kodiert den neuesten Snapshot vollständig (ohne Baseline). | `clientId`: Empfänger | Paket | – |
+
+## `SplitMix64`
+
+```text
+final class SplitMix64
+```
+
+SplitMix64-Generator (`#1161`); dient als Seed-Expansion für `Xoroshiro128PlusPlus`. Nicht kryptografisch.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitMix64(long seed)` | Erstellt den Generator mit einem Startwert. | `seed`: Startwert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long nextLong()` | Liefert die nächste 64-Bit-Zahl. | – | pseudozufällige Zahl | – |
+
+## `StateCodec`
+
+```text
+interface StateCodec<T>
+```
+
+Binärer Codec für einen typisierten State-Wert (`#1106`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] encode(T value)` | Kodiert einen Wert in Bytes. | `value`: Wert (nicht `null`) | kodierte Bytes | – |
+| `T decode(byte[] data)` | Dekodiert Bytes zurück in einen Wert. | `data`: kodierte Bytes | dekodierter Wert | – |
+
+## `StateCodecRegistry`
+
+```text
+final class StateCodecRegistry
+```
+
+Registry der `StateCodec`s je Werttyp (`#1106`): eingebaute Codecs für Grundtypen, Enums über ihren Namen sowie frei registrierbare Codecs für Structs.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateCodecRegistry()` | Erstellt eine Registry mit den eingebauten Codecs für Grundtypen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `<T> void register(Class<T> type, StateCodec<T> stateCodec)` | Registriert oder ersetzt den Codec eines Werttyps. | `type`: Werttyp<br>`stateCodec`: Codec für diesen Typ | – | – |
+| `<E extends Enum<E>> void registerEnum(Class<E> type)` | Registriert einen Enum-Typ, der über seinen Namen kodiert wird. | `type`: Enum-Typ | – | – |
+| `<T> StateCodec<T> codecFor(Class<T> type)` | Liefert den Codec eines Werttyps. | `type`: Werttyp | registrierter Codec | `IllegalStateException`: wenn für den Typ kein Codec registriert ist |
 
 ## `StateCoreEnhancements`
 

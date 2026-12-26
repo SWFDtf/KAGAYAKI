@@ -858,6 +858,7 @@ textbutton "<Text>" action "<Action>" [<Attribute>]
 |---|---|---|---|---|---|
 | `text` | Positional oder Attr | Text; `[variable]` einmalig, `bind(<Ausdruck>)` laufend | nein | leer | Beschriftung. |
 | `action` | Attr | [Action](#actions) | nein | keine | Wird beim Auslösen ausgeführt. |
+| `submit` | Attr | `true` \| `false` | nein | `false` | `true` führt `action` nur aus, wenn alle [validierten Textfelder](#formulare-prüfen) des Screens gültig sind. Ausstehende `debounce`- und `throttle`-Werte werden vorher geschrieben. |
 | `selected` | Attr | `true` \| `false` | nein | `false` | Zeigt den Knopf als ausgewählt. Der Wert ist fest. |
 | `size` | Attr | Zahl oder `var(--t)` | nein | `22` | Schriftgröße. |
 
@@ -907,6 +908,7 @@ button "<Text>" action "<Action>" [<Attribute>]
 |---|---|---|---|---|---|
 | `text` | Positional oder Attr | Text; `[variable]` einmalig, `bind(<Ausdruck>)` laufend | nein | leer | Beschriftung. |
 | `action` | Attr | [Action](#actions) | nein | keine | Wird beim Auslösen ausgeführt. |
+| `submit` | Attr | `true` \| `false` | nein | `false` | `true` führt `action` nur aus, wenn alle [validierten Textfelder](#formulare-prüfen) des Screens gültig sind. Ausstehende `debounce`- und `throttle`-Werte werden vorher geschrieben. |
 | `selected` | Attr | `true` \| `false` | nein | `false` | Zeigt den Knopf als ausgewählt. Der Wert ist fest. |
 | `size` | Attr | Zahl oder `var(--t)` | nein | `22` | Schriftgröße. |
 
@@ -1107,6 +1109,8 @@ slider value <Bindung> range <Maximum> [min <Minimum>] [step <Schritt>]
 | `range` | Attr | Zahl | nein | `1` | Größter Wert. |
 | `min` | Attr | Zahl | nein | `0` | Kleinster Wert. |
 | `step` | Attr | Zahl ab 0 | nein | `0` | Raster. `0` heißt stufenlos; die Pfeiltasten gehen dann um 5 Prozent der Spanne weiter. |
+| `debounce` | Attr | Ganze Millisekunden ab 1, etwa `250ms` oder `250` | nein | aus | Schreibt den Wert erst in die Variable, wenn so lange keine Änderung mehr kam. |
+| `throttle` | Attr | wie `debounce` | nein | aus | Schreibt höchstens einmal je Zeitfenster: die erste Änderung sofort, die letzte am Ende des Fensters. Steht auch `debounce` da, gilt nur `debounce`. |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
 
@@ -1158,11 +1162,28 @@ input value VariableInputValue("<Variable>") [<Attribute>]
 | `length` | Attr | Ganzzahl ab 0 | nein | `0` | Größte Länge. `0` heißt unbegrenzt. |
 | `allow` | Attr | Zeichenliste | nein | alle | Nur diese Zeichen sind erlaubt. |
 | `placeholder` | Attr | Text | nein | leer | Hinweis im leeren Feld. |
-| `action` | Attr | [Action](#actions) | nein | keine | Läuft bei Enter. |
+| `action` | Attr | [Action](#actions) | nein | keine | Läuft bei Enter. In einem validierten Feld nur, wenn alle validierten Felder des Screens gültig sind. |
+| `required` | Attr | `true` \| `false` | nein | `false` | `true` lehnt eine leere Eingabe oder eine nur aus Leerzeichen ab. |
+| `required_message` | Attr | Text | nein | `Pflichtfeld` | Meldung zu `required`. |
+| `pattern` | Attr | Regulärer Ausdruck (Java) | nein | keiner | Die ganze Eingabe muss passen. Eine leere Eingabe wird nicht geprüft. |
+| `pattern_message` | Attr | Text | nein | `Ungültiges Format` | Meldung zu `pattern`. |
+| `min` | Attr | Zahl | nein | keine Untergrenze | Die Eingabe muss eine Zahl ab diesem Wert sein. Eine leere Eingabe wird nicht geprüft. |
+| `max` | Attr | Zahl | nein | keine Obergrenze | Die Eingabe muss eine Zahl bis zu diesem Wert sein. Eine leere Eingabe wird nicht geprüft. |
+| `range_message` | Attr | Text | nein | `Außerhalb des Bereichs` | Meldung zu `min` und `max`, auch wenn die Eingabe keine Zahl ist. |
+| `validate` | Attr | `true` \| `false` | nein | `false` | Macht das Feld zu einem validierten Feld, auch ohne eine der Regeln oben, etwa für Regeln aus Java. |
+| `error` | Attr | Name einer Variablen | nein | keiner | In diese Variable schreibt ein validiertes Feld die aktuelle Meldung, sonst einen leeren Text. |
+| `debounce` | Attr | Ganze Millisekunden ab 1, etwa `250ms` oder `250` | nein | aus | Schreibt den Text erst in die Variable, wenn so lange keine Änderung mehr kam. |
+| `throttle` | Attr | wie `debounce` | nein | aus | Schreibt höchstens einmal je Zeitfenster: die erste Änderung sofort, die letzte am Ende des Fensters. Steht auch `debounce` da, gilt nur `debounce`. |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
 
-Größe 340 mal 44, Schriftgröße 20. Jeder Tastendruck schreibt in die Variable. Diese steht im Spielstand.
+Größe 340 mal 44, Schriftgröße 20. Ohne `debounce` und `throttle` schreibt jeder Tastendruck in die Variable, auch wenn die Eingabe ungültig ist. Enter schreibt immer sofort. Diese Variable steht im Spielstand.
+
+#### Formulare prüfen
+
+Ein Textfeld ist validiert, wenn es `required true`, `validate true`, `pattern`, `min` oder `max` hat. Die Regeln laufen in der Reihenfolge `required`, `pattern`, Zahlenbereich; die erste Meldung gewinnt. Ein ungültiges Feld bekommt den Zustand [`:invalid:`](styling-and-css-support.md). Enter in einem validierten Feld und ein Knopf mit `submit true` lösen ihre Action nur aus, wenn jedes validierte Feld des Screens gültig ist.
+
+Weitere Regeln, auch Eindeutigkeit und asynchrone Prüfungen, hängst du in Java an: `Screen.getValidator("<id>")` liefert die Regelkette des Felds mit dieser `id`. Siehe [`FieldValidatorChain`](../api/pakete/index.md). Solange eine asynchrone Prüfung läuft, wird nicht abgeschickt.
 
 ### Minimalbeispiel
 
@@ -1182,8 +1203,28 @@ label start:
 ### Typische Fehler und Hinweise
 
 - Setze ein Textfeld in einen Screen mit `modal true`. Sonst lösen Buchstaben auch Spieltasten wie S zum Schnellspeichern aus.
+- Ein ungültiger Ausdruck in `pattern` oder ein Wert wie `1s` bei `debounce` bricht den Aufbau des Screens mit einer Ausnahme ab.
 - Kopieren, Einfügen und Markieren gibt es nicht.
 - Hintergrund und Rahmen kommen immer aus der eingebauten Palette.
+
+Mit Prüfung und Absenden:
+
+```vjava
+default spielername = ""
+default fehler = ""
+
+screen anmeldung():
+    modal true
+    zorder 400
+    vbox xpos 100 ypos 100 spacing 8:
+        input value VariableInputValue("spielername") required true required_message "Bitte einen Namen eingeben" error fehler debounce 250ms
+        text bind($fehler)
+        textbutton "Weiter" action "Hide(\"anmeldung\")" submit true
+
+label start:
+    "Der Screen ist geladen."
+    return
+```
 
 ### Siehe auch
 

@@ -1,83 +1,8 @@
-# `de.swfdtf.ui`: StatusBadge bis UiPolishAndServices.UiLayoutOverlapAuditor
+# `de.swfdtf.ui`: StatusPalette.Status bis UiRange
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
-
-## `StatusBadge`
-
-```text
-final class StatusBadge extends UiNode
-```
-
-Statusanzeige, die Farbe (aus `StatusPalette`) und Form gemeinsam trägt (`#1834`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_SIZE` | `float` | `28.0` | Bevorzugte Kantenlänge in logischen Pixeln. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatusBadge(StatusPalette.Status status)` | Erzeugt die Anzeige. | `status`: dargestellter Status | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StatusBadge setAccessibilityMode(ColorBlindnessFilter.AccessibilityMode newMode)` | Schaltet die Palette um. | `newMode`: Barrierefreiheitsmodus | `this` | – |
-| `String colorHex()` | Aktuell gezeichnete Farbe. | – | Hex-Farbe | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `StatusEffectBarWidget`
-
-```text
-final class StatusEffectBarWidget extends UiNode
-```
-
-Buff-/Debuff-Leiste (`#1874`) mit Stapelzahl, Restsekunden und radialem Cooldown-Sweep. Der abgelaufene Anteil wird als Uhrzeigersektor gezeichnet und per GPU-Scissor auf das Icon beschnitten. Läuft ein Effekt aus, gleiten die Nachbarn per Feder nach, statt zu springen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ICON` | `float` | `48.0` | Kantenlänge eines Icons. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatusEffectBarWidget()` | Erzeugt das Widget ohne Inhalt. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(String id, String iconPath, String colorHex, double seconds, int stacks)` | Fügt einen Effekt hinzu oder erneuert ihn. | `id`: Kennung<br>`iconPath`: Texturpfad (darf `null` sein)<br>`colorHex`: Hintergrundfarbe<br>`seconds`: Dauer<br>`stacks`: Stapelzahl | – | – |
-| `void setReduceMotion(boolean reduce)` | Schaltet „Bewegung reduzieren“: Nachbarn springen. | `reduce`: `true` für keine Bewegung | – | – |
-| `List<String> activeIds()` | Aktive Effekte in Anzeigereihenfolge. | – | Kennungen | – |
-| `double iconX(String id)` | Angezeigte x-Position eines Icons relativ zur Leiste. | `id`: Kennung | x | – |
-| `float sweepDegrees(String id)` | Abgelaufener Winkel des Sweeps. | `id`: Kennung | Grad in `[0, 360]` | – |
-| `String label(String id)` | Beschriftung: Restsekunden (aufgerundet) und Stapel. | `id`: Kennung | z. B. `"3s x2"` | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `StatusPalette`
-
-```text
-final class StatusPalette
-```
-
-Statusfarben je Farbfehlsichtigkeit (`#1834`). Für Protanopie, Deuteranopie und Tritanopie ersetzen hochkontrastige Paletten die Standardfarben; sie halten unter LMS-Simulation paarweise einen CIEDE2000-Abstand von mindestens 25 und gegen `ThemePalette#CANVAS_BG` einen Kontrast von mindestens 3:1. Zusätzlich trägt jeder Status eine eigene Form (`Status#symbolRows()`), damit die Farbe nie der einzige Träger ist.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StatusPalette forMode(ColorBlindnessFilter.AccessibilityMode mode)` | Palette zum Barrierefreiheitsmodus. | `mode`: Modus; alle außer den drei Dichromasien liefern die Standardfarben | Palette | – |
-| `String color(StatusPalette.Status status)` | Farbe eines Status. | `status`: Status | Hex-Farbe | – |
 
 ## `StatusPalette.Status`
 
@@ -1401,7 +1326,7 @@ Animierte Änderung (`\t`); `null`-Felder bleiben unberührt.
 final class SwitchScanningNavigator
 ```
 
-Ein-Tasten-Bedienung (`#1881`): Gruppen (gemeinsamer Container) und darin Steuerelemente werden im Takt durchlaufen; ein Druck wählt. Dialoge erhalten ein Ziel „Weiter“, modale Screens ein Ziel „Zurück“, Regler „weniger/mehr“, offene Auswahlfelder „hoch/runter“. Freie Texteingabe ist nicht abgedeckt.
+Ein-Tasten-Bedienung (`#1881`): Gruppen (gemeinsamer Container) und darin Steuerelemente werden im Takt durchlaufen; ein Druck wählt. Dialoge erhalten ein Ziel „Weiter“, modale Screens ein Ziel „Zurück“, Regler „weniger/mehr“, offene Auswahlfelder „hoch/runter“. Die Auswahl wird zusätzlich oben links angeschrieben, weil Gruppen, „Weiter“ und „Zurück“ keinen eigenen Fokusrahmen haben. Freie Texteingabe ist nicht abgedeckt.
 
 **Konstruktoren**
 
@@ -1413,6 +1338,7 @@ Ein-Tasten-Bedienung (`#1881`): Gruppen (gemeinsamer Container) und darin Steuer
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void close()` | Gibt die Taste wieder frei und entfernt Hervorhebung und Anzeige. | – | – | – |
 | `void update(double dt, InputManager input)` | Treibt Takt und Taste; je Frame nach `ScreenManager#update` aufrufen. | `dt`: Sekunden<br>`input`: Eingabe | – | – |
 | `String highlightedId()` | Beschriftung des hervorgehobenen Einzelziels. | – | ID oder leer während der Gruppenwahl | – |
 | `List<String> highlightedGroup()` | Beschriftungen der hervorgehobenen Gruppe. | – | Beschriftungen | – |
@@ -3042,3 +2968,103 @@ Audits built-in `Screen`s across standard and compact resolutions (`1920x1080`, 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static List<String> findSiblingButtonOverlaps(List<Screen> screens, float width, float height)` | Audits sibling interactive widgets within `screens` at `(width, height)`. | `screens`: screens to lay out and inspect<br>`width`: logical test width<br>`height`: logical test height | list of overlap descriptions (empty means 0 overlaps) | – |
+
+## `UiPolishAndServices.UiSkinRegistry`
+
+```text
+static final class UiPolishAndServices.UiSkinRegistry
+```
+
+Registers project-level `NineSliceDrawable` UI skins with seamless fallback to the default Dark-Slate vector style (`#0377`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSkinRegistry()` | Creates an empty UI skin registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerSkin(String slotKey, NineSliceDrawable drawable)` | Registers a custom nine-slice skin under a widget slot key (e.g. `"dialogue_box"`). | `slotKey`: UI slot key<br>`drawable`: custom nine-slice border skin | – | – |
+| `NineSliceDrawable resolveSkinOrFallback(String slotKey)` | Resolves a registered custom skin or returns `null` to trigger clean Dark-Slate fallback. | `slotKey`: UI slot key | registered `NineSliceDrawable`, or `null` for vector fallback | – |
+
+## `UiPolishAndServices.UiSoundCueRouter`
+
+```text
+static final class UiPolishAndServices.UiSoundCueRouter
+```
+
+Routes UI sound cues while strictly honoring SFX mute (`volume <= 0`) (`#0381`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSoundCueRouter()` | Creates a new UI sound cue router. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSfxVolume(float sfxVolume)` | Updates active SFX volume multiplier `[0, 1]`. | `sfxVolume`: normalized SFX gain | – | – |
+| `float getSfxVolume()` | Returns configured SFX volume. | – | SFX gain in `[0, 1]` | – |
+| `boolean trigger(UiPolishAndServices.UiCue cue)` | Emits a UI sound cue if SFX gain is above zero. | `cue`: UI sound cue | `true` if the cue was emitted (not muted) | – |
+| `List<UiPolishAndServices.UiCue> getEmittedCues()` | Returns unmodifiable list of recorded non-muted cues. | – | emitted UI cues | – |
+
+## `UiPolishAndServices.UiWidgetTreeDumper`
+
+```text
+static final class UiPolishAndServices.UiWidgetTreeDumper
+```
+
+Debug inspector utility (`Shift+U`, `#0414`) formatting a readable widget tree dump with computed `Rect2f` layout bounds across all visible screens.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String dump(ScreenManager manager)` | Dumps all visible screens and nested `UiNode` bounds registered in `manager`. | `manager`: screen manager to inspect | structured multi-line hierarchy report | – |
+
+## `UiPolishAndServices.WasdArenaHudGuide`
+
+```text
+static final class UiPolishAndServices.WasdArenaHudGuide
+```
+
+Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BANNER_TEXT` | `String` | `"[WASD] Bewegen · [Leertaste] Springen · [Esc] Menü"` | Canonical German/localized control banner text. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WasdArenaHudGuide()` | Creates a new hidden WASD arena HUD guide. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
+| `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
+
+## `UiRange`
+
+```text
+@interface UiRange
+```
+
+Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double min()` | Untergrenze. | – | Minimum | – |
+| `double max()` | Obergrenze. | – | Maximum | – |

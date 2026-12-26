@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: AchievementBackend bis InterestGrid.Entry
+# `de.swfdtf.state`: AchievementBackend bis InputTape.Simulation
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -418,6 +418,24 @@ Binäre Deltas zwischen aufeinanderfolgenden `KStateV2Codec`-Keyframes (`#2228`)
 | `byte[] apply(byte[] base, byte[] delta)` | Rekonstruiert den Ziel-Keyframe aus Basis und Segment-Delta. | `base`: vorheriger Keyframe<br>`delta`: Delta aus `encode(byte[], byte[])` | rekonstruierter Keyframe | `IllegalArgumentException`: bei beschädigtem Delta oder falscher Basis |
 | `byte[] encodeNodes(Map<String, ?> base, Map<String, ?> target)` | Berechnet das Knoten-Delta (geänderte/neue Einträge und entfernte Schlüssel) zwischen zwei Zuständen. | `base`: vorheriger Zustand<br>`target`: nachfolgender Zustand | Zstd-komprimiertes Knoten-Delta | – |
 | `Map<String, Object> applyNodes(Map<String, ?> base, byte[] delta)` | Wendet ein Knoten-Delta auf einen Zustand an. | `base`: vorheriger Zustand<br>`delta`: Delta aus `encodeNodes(Map, Map)` | neuer Zustand (sortiert) | `IllegalArgumentException`: bei beschädigtem Delta |
+
+## `BindingRateLimiter`
+
+```text
+final class BindingRateLimiter<T>
+```
+
+Bindungs-Operatoren `debounce` und `throttle` (`#1859`). Die Zeit kommt ausschließlich über `update(double)`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static <T> BindingRateLimiter<T> debounce(long millis, Consumer<? super T> sink)` | Liefert den letzten Wert erst nach `millis` Ruhe. | `millis`: Ruhezeit<br>`sink`: Empfänger | Operator | – |
+| `static <T> BindingRateLimiter<T> throttle(long millis, Consumer<? super T> sink)` | Liefert höchstens einen Wert je `millis`: den ersten sofort, den letzten am Ende des Fensters. | `millis`: Fenster<br>`sink`: Empfänger | Operator | – |
+| `void push(T value)` | Nimmt eine Änderung an. | `value`: neuer Wert | – | – |
+| `void update(double dt)` | Schreibt die Zeit fort. | `dt`: vergangene Sekunden | – | – |
+| `void flush()` | Liefert einen ausstehenden Wert sofort. | – | – | – |
 
 ## `Blake2b`
 
@@ -2094,6 +2112,35 @@ Eine Seite des Merges.
 | `VectorClock clock()` | – | – | – | – |
 | `long timestampMillis()` | – | – | – | – |
 
+## `FieldValidatorChain`
+
+```text
+final class FieldValidatorChain
+```
+
+Validierungsregeln eines Formularfelds (`#1858`). Synchrone Regeln laufen in Reihenfolge, die erste Meldung gewinnt; asynchrone Regeln starten erst, wenn alle synchronen bestanden sind. Solange eine aussteht, ist kein Submit möglich. Ergebnisse veralteter Eingaben werden verworfen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FieldValidatorChain()` | Erzeugt eine Kette ohne Regeln. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FieldValidatorChain rule(Function<String, String> rule)` | Fügt eine synchrone Regel an. | `rule`: liefert die Fehlermeldung oder `null` | `this` | – |
+| `FieldValidatorChain asyncRule(Function<String, CompletionStage<String>> rule)` | Fügt eine asynchrone Regel an (z. B. eine Server- oder Dateiprüfung). | `rule`: liefert die spätere Fehlermeldung oder `null` | `this` | – |
+| `FieldValidatorChain required(String message)` | Pflichtfeld. | `message`: Meldung | `this` | – |
+| `FieldValidatorChain matches(String regex, String message)` | Regex über die gesamte Eingabe; leere Eingaben prüft nur `required`. | `regex`: Ausdruck<br>`message`: Meldung | `this` | – |
+| `FieldValidatorChain range(double min, double max, String message)` | Zahlenbereich einschließlich der Grenzen; leere Eingaben prüft nur `required`. | `min`: Untergrenze<br>`max`: Obergrenze<br>`message`: Meldung | `this` | – |
+| `FieldValidatorChain unique(Predicate<String> taken, String message)` | Eindeutigkeit. | `taken`: liefert `true`, wenn der Wert bereits vergeben ist<br>`message`: Meldung | `this` | – |
+| `void validate(String input)` | Prüft eine neue Eingabe. | `input`: Eingabe | – | – |
+| `String value()` | Zuletzt geprüfte Eingabe. | – | Eingabe oder `null` vor der ersten Prüfung bzw. nach neuen Regeln | – |
+| `String errorMessage()` | Fehlermeldung der zuletzt geprüften Eingabe. | – | Meldung oder `null` | – |
+| `boolean canSubmit()` | Ob die geprüfte Eingabe abgeschickt werden darf. | – | `true` ohne Fehler und ohne ausstehende Prüfung | – |
+
 ## `FixedStateFrame`
 
 ```text
@@ -2551,70 +2598,3 @@ Headless-Simulation, die vom Tape gespeist wird.
 | :--- | :--- | :--- | :--- | :--- |
 | `void step(long tick, long mask)` | Simuliert einen festen Tick. | `tick`: Tick-Index<br>`mask`: Eingabebitmaske dieses Ticks | – | – |
 | `void capture(float[] out)` | Schreibt den Bewegungszustand (z. B. `x, y, vx, vy`) in `out`. | `out`: Zielpuffer der Länge `InputTape#snapshotWidth()` | – | – |
-
-## `InterestGrid`
-
-```text
-final class InterestGrid
-```
-
-Relevanz- und Interest-Management (`#5051`): Ein gleichmäßiges räumliches Gitter bestimmt pro Client (Betrachter mit Position, Radius und Sichtbarkeitsgruppen-Maske) die sichtbaren Entitäten. Unter einem Bandbreitenbudget wählt eine Prioritätsakkumulation je (Client, Entität) die zu sendenden Entitäten: Der Akkumulator wächst jeden Tick um `Priorität / (1 + Distanz / Zellgröße)`, gesendete Entitäten werden zurückgesetzt, daher verhungert keine relevante Entität.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InterestGrid(float cellSize)` | Erzeugt ein Gitter. | `cellSize`: Kantenlänge einer Zelle in Weltraumeinheiten | `IllegalArgumentException`: bei nicht positiver Zellgröße |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void put(int id, float x, float y, int groupMask, float priority, byte[] payload)` | Fügt eine Entität ein oder verschiebt/aktualisiert sie. | `id`: Entitäts-ID<br>`x`: Position X<br>`y`: Position Y<br>`groupMask`: Sichtbarkeitsgruppen<br>`priority`: Basispriorität (größer = häufiger)<br>`payload`: Nutzdaten | – | – |
-| `void remove(int id)` | Entfernt eine Entität. | `id`: Entitäts-ID | – | – |
-| `void setViewer(int clientId, float x, float y, float radius, int groupMask)` | Setzt oder aktualisiert den Betrachter eines Clients. | `clientId`: Client<br>`x`: Position X<br>`y`: Position Y<br>`radius`: Sichtradius<br>`groupMask`: sichtbare Gruppen (Bitmaske) | – | – |
-| `void removeViewer(int clientId)` | Entfernt einen Client samt Akkumulatoren. | `clientId`: Client | – | – |
-| `int[] relevant(int clientId)` | Relevante Entitäten eines Clients: innerhalb des Radius (Kreis) und mit gemeinsamer Sichtbarkeitsgruppe. | `clientId`: Client | aufsteigend sortierte Entitäts-IDs | `IllegalArgumentException`: bei unbekanntem Client |
-| `InterestGrid.Selection select(int clientId, int budgetBytes)` | Wählt für einen Tick die zu sendenden Entitäten unter einem Byte-Budget (Prioritätsakkumulation). | `clientId`: Client<br>`budgetBytes`: Budget der serialisierten Aktualisierung in Bytes | Auswahl; gewählte Entitäten werden zurückgesetzt, übrige akkumulieren weiter | – |
-| `byte[] encode(int[] entityIds)` | Serialisiert eine Aktualisierung (Anzahl, je Entität ID, Position und Nutzdaten). | `entityIds`: Entitäten | Bytes | – |
-| `Map<Integer, InterestGrid.Entry> entries()` | Alle Entitäten in ID-Reihenfolge (zum Vergleich mit einem Brute-Force-Orakel). | – | Kopie der Einträge | – |
-| `int size()` | Anzahl der Entitäten. | – | Anzahl | – |
-
-## `InterestGrid.Entry`
-
-```text
-static final record InterestGrid.Entry
-```
-
-Zustand einer Entität im Gitter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `int` | Entitäts-ID |
-| `x` | `float` | Position X |
-| `y` | `float` | Position Y |
-| `groupMask` | `int` | Sichtbarkeitsgruppen (Bitmaske) |
-| `priority` | `float` | Basispriorität |
-| `payload` | `byte[]` | Nutzdaten der Replikation |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(int id, float x, float y, int groupMask, float priority, byte[] payload)` | – | `id`<br>`x`<br>`y`<br>`groupMask`<br>`priority`<br>`payload` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int id()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `int groupMask()` | – | – | – | – |
-| `float priority()` | – | – | – | – |
-| `byte[] payload()` | – | – | – | – |

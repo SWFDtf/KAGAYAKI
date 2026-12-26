@@ -1,75 +1,8 @@
-# `de.swfdtf.ui`: CreditsScreen bis HistoryLogScreen.HistoryRowView
+# `de.swfdtf.ui`: CssExpression bis Hotbar
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
-
-## `CreditsScreen`
-
-```text
-class CreditsScreen extends Screen
-```
-
-Smooth vertical scrolling credits screen (`#0374`) with fast-forward support and automatic completion callback invocation upon reaching the bottom of the credits roll.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"credits"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CreditsScreen()` | Creates a modal `CreditsScreen` (`Z = 400`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `CreditsScreen setSections(List<CreditsScreen.CreditSection> newSections)` | Populates sections for the scrolling credits roll. | `newSections`: ordered credits sections | `this` | – |
-| `CreditsScreen setOnFinished(Runnable onFinished)` | Configures callback executed when scrolling finishes or user skips out. | `onFinished`: completion callback (nullable) | `this` | – |
-| `CreditsScreen setScrollSpeed(double speedPxPerSec)` | Configures base vertical scroll speed in logical pixels per second. | `speedPxPerSec`: base speed (`> 0`) | `this` | – |
-| `void setFastForward(boolean fastForward)` | Toggles 4x fast-forward scroll multiplier. | `fastForward`: `true` for 4x speed | – | – |
-| `boolean isFastForward()` | Returns whether fast-forward scroll is active. | – | `true` if fast-forwarding | – |
-| `void onShow()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void finishNow()` | Marks credits as completed, hides the screen, and fires `onFinished`. | – | – | – |
-| `float getCurrentOffsetY()` | Returns current vertical roll offset in logical pixels. | – | Y offset of credits column | – |
-| `boolean isFinished()` | Returns whether the credits roll has finished. | – | `true` when completed | – |
-| `List<CreditsScreen.CreditSection> getSections()` | Returns immutable list of configured credit sections. | – | credit sections | – |
-
-## `CreditsScreen.CreditSection`
-
-```text
-static final record CreditsScreen.CreditSection
-```
-
-Single headed section inside the credits roll.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `heading` | `String` | section title (e.g. `"Engine & Architecture"`) |
-| `entries` | `List<String>` | credited names/roles under that heading |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CreditSection(String heading, List<String> entries)` | – | `heading`<br>`entries` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String heading()` | – | – | – | – |
-| `List<String> entries()` | – | – | – | – |
 
 ## `CssExpression`
 
@@ -2961,3 +2894,62 @@ Row view model for a rendered history entry.
 | `TextWidget getTextLabel()` | Returns the textLabel value. | – | the resulting value | – |
 | `TextButton getReplayVoiceButton()` | Returns the replayVoiceButton value. | – | the resulting value | – |
 | `TextButton getJumpBackButton()` | Returns the jumpBackButton value. | – | the resulting value | – |
+
+## `HoldConfirmButton`
+
+```text
+final class HoldConfirmButton extends UiNode
+```
+
+Halten-zum-Bestätigen-Button für kritische Aktionen (`#1878`). Die Aktion löst erst nach `{@value #HOLD_SECONDS}` s ununterbrochenem Halten genau einmal aus. Loslassen oder Verlassen bricht ab, der Ring läuft weich zurück. Maus über die Ereignisse des Knotens; andere Geräte rufen `press()` und `release()` selbst, weil das UI kein Loslassen von Tasten zustellt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HOLD_SECONDS` | `double` | `0.8` | Haltedauer in Sekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoldConfirmButton(String label, Runnable action)` | Erzeugt den Button. | `label`: Beschriftung<br>`action`: kritische Aktion | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void press()` | Beginnt das Halten. | – | – | – |
+| `void release()` | Bricht das Halten ab. | – | – | – |
+| `double progress()` | Sichtbarer Ringfortschritt. | – | `[0, 1]` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `Hotbar`
+
+```text
+class Hotbar extends UiNode
+```
+
+Region-based progress bar inside an `Imagemap` or `Fixed` container driven by a live value `Supplier`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hotbar(Rect2f area, Supplier<Float> valueSupplier, float maxValue)` | Creates a `Hotbar` widget. | `area`: bar region relative to parent `Imagemap`<br>`valueSupplier`: dynamic value supplier (nullable; defaults to `0`)<br>`maxValue`: maximum range value (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Rect2f getArea()` | Returns configured hotbar area. | – | configured hotbar area | – |
+| `Hotbar setArea(Rect2f area)` | Updates the hotbar area rectangle. | `area`: new area | `this` | – |
+| `float getMaxValue()` | Returns maximum range value. | – | maximum range value | – |
+| `Hotbar setMaxValue(float maxValue)` | Sets the maximum range value. | `maxValue`: maximum value (`> 0`) | `this` | – |
+| `float getCurrentValue()` | Returns current supplied value clamped to `[0, maxValue]`. | – | current supplied value clamped to `[0, maxValue]` | – |
+| `float getNormalizedRatio()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
+| `Hotbar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
+| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
+| `Hotbar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
+| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |

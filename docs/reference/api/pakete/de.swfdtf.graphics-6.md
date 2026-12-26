@@ -1,8 +1,31 @@
-# `de.swfdtf.graphics`: GraphicsRuntimeServices.FramePacer bis LayeredPsdLoader.Layer
+# `de.swfdtf.graphics`: GraphicsRuntimeServices.FocusVignetteController bis LayeredPsdLoader.Document
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GraphicsRuntimeServices.FocusVignetteController`
+
+```text
+static final class GraphicsRuntimeServices.FocusVignetteController
+```
+
+Tracks dynamic attention-focus vignette target coupled to a speaking `SceneNode`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FocusVignetteController()` | Creates a centered idle `FocusVignetteController`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void focusOnNode(SceneNode speakerNode, float logicalW, float logicalH, float intensity)` | Updates normalized vignette focus center directly from a `SceneNode`'s stage position. | `speakerNode`: target sprite node<br>`logicalW`: logical stage width<br>`logicalH`: logical stage height<br>`intensity`: vignette strength in `[0, 1]` | – | – |
+| `float getCenterX()` | Returns normalized focus X in `[0, 1]`. | – | focus X | – |
+| `float getCenterY()` | Returns normalized focus Y in `[0, 1]`. | – | focus Y | – |
+| `float getIntensity()` | Returns active vignette intensity in `[0, 1]`. | – | intensity | – |
 
 ## `GraphicsRuntimeServices.FramePacer`
 
@@ -2519,48 +2542,3 @@ Ein geladenes PSD-Dokument.
 | `int width()` | – | – | – | – |
 | `int height()` | – | – | – | – |
 | `List<LayeredPsdLoader.Layer> layers()` | – | – | – | – |
-
-## `LayeredPsdLoader.Layer`
-
-```text
-static final record LayeredPsdLoader.Layer
-```
-
-Eine Ebene des Dokuments.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Ebenenname |
-| `left` | `int` | x-Offset der Ebene im Dokument |
-| `top` | `int` | y-Offset der Ebene im Dokument |
-| `width` | `int` | Breite in Pixeln |
-| `height` | `int` | Höhe in Pixeln |
-| `opacity` | `int` | Deckkraft 0 bis 255 |
-| `blendKey` | `String` | vierstelliger Blend-Modus-Schlüssel, z. B. `norm` oder `mul` |
-| `visible` | `boolean` | `true`, wenn die Ebene sichtbar ist |
-| `argb` | `int[]` | Pixel als ARGB, zeilenweise, Länge `width * height` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Layer(String name, int left, int top, int width, int height, int opacity, String blendKey, boolean visible, int[] argb)` | Erzeugt eine Ebene mit defensiver Kopie der Pixel. | `name`<br>`left`<br>`top`<br>`width`<br>`height`<br>`opacity`<br>`blendKey`<br>`visible`<br>`argb` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int[] argb()` | Liefert eine Kopie der Pixel. | – | ARGB-Pixel der Ebene | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int left()` | – | – | – | – |
-| `int top()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int opacity()` | – | – | – | – |
-| `String blendKey()` | – | – | – | – |
-| `boolean visible()` | – | – | – | – |
