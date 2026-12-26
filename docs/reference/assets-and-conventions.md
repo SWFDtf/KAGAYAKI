@@ -86,8 +86,8 @@ play music "assets/audio/bgm/thema.ogg"
 | TrueType | `.ttf` | `FontManager`, `FontAtlas` mit `STBTruetype` | Desktop |
 | OpenType | `.otf` | `FontManager`, `FontAtlas` mit `STBTruetype` | Desktop |
 
-- Lege Schriften in `assets/fonts/` ab und nenne nur den Dateinamen: `{font=Titel.ttf}`. Der Pfad `assets/fonts/Titel.ttf` wird nur gefunden, wenn das Spiel aus dem Projektordner gestartet wurde.
-- **Einschränkung:** `FontManager` liest nur von der Festplatte und aus dem Klassenpfad. Eine Schrift, die nur im `.vpak` liegt, findet er nicht. Lege `assets/fonts/` zusätzlich neben das Spielpaket.
+- Lege Schriften in `assets/fonts/` ab und nenne nur den Dateinamen: `{font=Titel.ttf}`. Der Pfad `assets/fonts/Titel.ttf` wird nur in einem Spielpaket oder beim Start aus dem Projektordner gefunden.
+- Schriften aus `.vpak` und JAR werden wie lose Dateien geladen.
 - Ohne Angabe nimmt die Engine eine Schrift des Betriebssystems. Fehlt auch die, gibt es eine eingebaute Pixelschrift.
 - Im Browser bestimmt die Webseite die Schrift. `{font=...}` wird dort entfernt.
 

@@ -28,7 +28,7 @@ Fehlt die Datei, zeigt die Engine ein Ersatzbild und schreibt eine Warnung ins P
 **Kategorie:** Bühne 2D | **Kontext:** Label-Block | **Visual-Graph-Support:** Eingeschränkt (nur das erste `scene` eines Labels, ohne Transition) | **AST-Knoten:** `SceneStatement`
 
 ### Kurzbeschreibung
-Leert die Bühne und setzt einen neuen Hintergrund. Eine Transition darf dabeistehen, siehe aber den [Stand der Transitions](#transitions).
+Leert die Bühne und setzt einen neuen Hintergrund. Eine [Transition](#transitions) darf dabeistehen.
 
 ### Syntax
 ```text
@@ -230,7 +230,7 @@ label start:
 ### Typische Fehler und Hinweise
 - `Expected arguments after 'with'`: Die Angabe fehlt.
 - Schreibe `vpunch` und `hpunch` ohne Klammern.
-- Eine Transition gehört an `scene`, `show` oder `hide`. Lies dazu den [Stand der Transitions](#transitions).
+- Eine Transition gehört an `scene`, `show` oder `hide`. Siehe [Transitions](#transitions).
 
 ### Siehe auch
 [Transitions](#transitions), [`shake`](#shake)
@@ -668,7 +668,11 @@ Sobald eine Anweisung aus [Bewegung und Physik](bewegung-und-physik.md) den Spri
 
 Eine Transition beschreibt, wie das alte Bild ins neue übergeht. Sie steht hinter `with` an `scene`, `show` und `hide`.
 
-**Stand in Version 1.5.0:** Die Engine liest den Ausdruck, merkt sich das alte Bild und zählt die Zeit. Den Übergang **zeichnet sie auf dem Bildschirm noch nicht**: Der fertige Überblend-Schritt (`TransitionManager.renderComposite`) wird im Desktop-Spiel nirgends aufgerufen. Sichtbar ist deshalb ein harter Wechsel. Nur `vpunch` und `hpunch` sieht man. Die Spalte „Wirkung“ unten beschreibt, was der Überblend-Shader für jede Transition berechnet.
+**Wo man sie sieht:**
+
+- Am Desktop zeichnet die Engine jeden Übergang der Tabelle. Er wirkt auf die Bühne; Dialogfeld, Menüs und HUD bleiben davon unberührt.
+- Im Browser ist jeder Übergang außer `none` eine weiche Überblendung. Ihre Dauer ist die Zahl direkt hinter der öffnenden Klammer (auch als `time=` oder `duration=`), sonst `0.4` Sekunden.
+- Am Desktop wechselt das Bild beim Überspringen hart. Laden und Rollback beenden einen laufenden Übergang.
 
 **Regeln:**
 

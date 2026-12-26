@@ -263,7 +263,8 @@ public final class EngineApplication implements AutoCloseable {
             Path root = config.projectDir() != null
                     ? config.projectDir().toAbsolutePath().normalize()
                     : Path.of("").toAbsolutePath();
-            startupFonts = new FontManager(root.resolve("assets/fonts"), true);
+            startupFonts = new FontManager(root.resolve("assets/fonts"), true)
+                    .setResourceProvider(resourceProvider);
             startupTextures = new TextureManager(api.getLogger(), root);
             startupTextures.setResourceProvider(resourceProvider);
         }

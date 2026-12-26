@@ -14,6 +14,16 @@ public final class TextureManager {
     }
 
     /**
+     * Spielpakete gibt es im Browser nicht; die Bilder liegen neben der Seite.
+     *
+     * @param relativePath Pfad relativ zum Projekt
+     * @return immer {@code false}
+     */
+    public boolean isPackaged(String relativePath) {
+        return false;
+    }
+
+    /**
      * Lädt nichts.
      *
      * @param assetPath Asset-Pfad

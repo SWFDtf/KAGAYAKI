@@ -623,6 +623,10 @@ public final class SceneController {
         sceneGraph.getLayer(SceneGraph.LAYER_BACKGROUND).clear();
         backgroundNode = null;
         backgroundTag = null;
+        // Laden und Rollback: ein noch laufender Übergang gehört zum verworfenen Bild.
+        if (transitionListener != null) {
+            transitionListener.accept("restore", "none");
+        }
 
         if (snapshot.backgroundTag() != null) {
             setScene(snapshot.backgroundTag(), null);
@@ -846,7 +850,8 @@ public final class SceneController {
 
         if (projectRoot != null) {
             for (String candidate : candidates) {
-                if (Files.isRegularFile(projectRoot.resolve(candidate))) {
+                if (Files.isRegularFile(projectRoot.resolve(candidate))
+                        || textureManager != null && textureManager.isPackaged(candidate)) {
                     return candidate;
                 }
             }
