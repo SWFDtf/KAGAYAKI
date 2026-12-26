@@ -1366,6 +1366,7 @@ public final class TransitionManager {
     public void initGl(int logicalW, int logicalH)
     public void captureFromFbo(Framebuffer src)
     public void renderComposite(Framebuffer toFbo, TextureManager texMgr, int targetWidth, int targetHeight)
+    public void renderStage(Framebuffer stage, TextureManager texMgr)
     public void disposeGl()
     public boolean isGlInitialized()
     public Framebuffer getFromFramebuffer()

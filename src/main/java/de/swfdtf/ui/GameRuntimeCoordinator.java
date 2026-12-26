@@ -306,14 +306,6 @@ public final class GameRuntimeCoordinator implements GameHost {
             api.logWarn("Ignoring invalid transition expression '" + transitionExpr + "': " + ex.getMessage());
             return;
         }
-        if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D && pipeline2D.isInitialized()) {
-            if (!transitionManager.isGlInitialized()) {
-                transitionManager.initGl(pipeline2D.getLogicalWidth(), pipeline2D.getLogicalHeight());
-            }
-            if (pipeline2D.getOffscreenFramebuffer() != null && pipeline2D.getOffscreenFramebuffer().isInitialized()) {
-                transitionManager.captureFromFbo(pipeline2D.getOffscreenFramebuffer());
-            }
-        }
         transitionManager.startTransition(transition);
     }
 
@@ -1336,10 +1328,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         screenManager.setLogicalSize(width, height);
         advScreen.applyOrientation(orientation,
                 PortraitLayout.of(api.getConfig().logicalWidth(), api.getConfig().logicalHeight()));
-        if (glEnabled && app.getActivePipeline() instanceof RenderPipeline2D pipeline2D
-                && pipeline2D.isInitialized()) {
-            transitionManager.initGl(width, height);
-        }
+        // Das alte Bild hat noch das alte Format.
+        transitionManager.cancel();
     }
 
     private boolean simulationPaused;
@@ -1383,6 +1373,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         IRenderPipeline active = app.getActivePipeline();
         if (active instanceof RenderPipeline2D pipeline2D) {
+            // Überspringen wechselt hart, sonst bliebe das Bild beim ersten Stand des Übergangs stehen.
+            if (transitionManager.isActive() && advScreen != null
+                    && (advScreen.isSkipActive() || advScreen.isSkipToChoiceActive())) {
+                transitionManager.cancel();
+            }
+            transitionManager.renderStage(pipeline2D.getOffscreenFramebuffer(), textureManager);
             screenManager.render(pipeline2D, fontManager, textureManager, elapsedSeconds);
         }
     }

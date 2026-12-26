@@ -322,6 +322,11 @@ public final class TransitionManager {
     private boolean glInitialized = false;
     private Framebuffer fromFbo;
     private ShaderProgram compositeShader;
+    // Stand der Bühne im letzten Bild (Quelle des nächsten Übergangs) und Zwischenziel beim Mischen.
+    private Framebuffer lastStageFbo;
+    private Framebuffer scratchFbo;
+    private boolean lastStageValid;
+    private boolean captureRequested;
     private int quadVao = 0;
     private int quadVbo = 0;
     private final Matrix4f windowProjection = new Matrix4f();
@@ -359,6 +364,7 @@ public final class TransitionManager {
 
         this.activeTransition = transition;
         this.active = true;
+        this.captureRequested = true;
         this.elapsedSeconds = 0.0;
         recomputeProgressState();
     }
@@ -438,6 +444,7 @@ public final class TransitionManager {
     public void cancel() {
         this.activeTransition = null;
         this.active = false;
+        this.captureRequested = false;
         this.elapsedSeconds = 0.0;
         this.progress = 0.0f;
         this.activeStepIndex = 0;
@@ -643,6 +650,11 @@ public final class TransitionManager {
                 fromFbo.getWidth(),
                 fromFbo.getHeight()
         );
+        drawComposite(toFbo, texMgr, targetWidth, targetHeight, viewport);
+    }
+
+    private void drawComposite(Framebuffer toFbo, TextureManager texMgr, int targetWidth, int targetHeight,
+                               Rect2f viewport) {
         windowProjection.setOrtho(0.0f, targetWidth, targetHeight, 0.0f, -1.0f, 1.0f);
         modelMatrix.identity()
                 .translate(viewport.x(), viewport.y(), 0.0f)
@@ -723,6 +735,54 @@ public final class TransitionManager {
     }
 
     /**
+     * Zeichnet den laufenden Übergang in die Bühne: Aufzurufen in jedem Bild nach dem Szenengraphen und vor der
+     * Oberfläche, damit Dialogfeld und HUD nicht mitblenden. Legt die GL-Objekte beim ersten Aufruf an und bindet
+     * danach wieder {@code stage}.
+     *
+     * @param stage  Framebuffer, der gerade die fertige Bühne enthält
+     * @param texMgr Lader für Masken von {@code imagedissolve} (nullable)
+     */
+    public void renderStage(Framebuffer stage, TextureManager texMgr) {
+        Objects.requireNonNull(stage, "stage must not be null");
+        int width = stage.getWidth();
+        int height = stage.getHeight();
+        if (!glInitialized) {
+            initGl(width, height);
+        }
+        if (lastStageFbo == null) {
+            lastStageFbo = new Framebuffer(width, height);
+            lastStageFbo.init();
+            scratchFbo = new Framebuffer(width, height);
+            scratchFbo.init();
+            lastStageValid = false;
+        } else if (lastStageFbo.getWidth() != width || lastStageFbo.getHeight() != height) {
+            lastStageFbo.resize(width, height);
+            scratchFbo.resize(width, height);
+            lastStageValid = false;
+        }
+        if (captureRequested) {
+            captureFromFbo(lastStageValid ? lastStageFbo : stage);
+            captureRequested = false;
+        }
+        if (active) {
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, scratchFbo.getFboId());
+            drawComposite(stage, texMgr, width, height, new Rect2f(0.0f, 0.0f, width, height));
+            copy(scratchFbo, stage);
+        }
+        copy(stage, lastStageFbo);
+        lastStageValid = true;
+        GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, stage.getFboId());
+        GL11.glViewport(0, 0, width, height);
+    }
+
+    private static void copy(Framebuffer source, Framebuffer target) {
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, source.getFboId());
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.getFboId());
+        GL30.glBlitFramebuffer(0, 0, source.getWidth(), source.getHeight(), 0, 0, target.getWidth(),
+                target.getHeight(), GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+    }
+
+    /**
      * Disposes all OpenGL resources owned by this {@code TransitionManager}. Safe to call headlessly or repeatedly.
      */
     public void disposeGl() {
@@ -742,6 +802,15 @@ public final class TransitionManager {
             fromFbo.dispose();
             fromFbo = null;
         }
+        if (lastStageFbo != null) {
+            lastStageFbo.dispose();
+            lastStageFbo = null;
+        }
+        if (scratchFbo != null) {
+            scratchFbo.dispose();
+            scratchFbo = null;
+        }
+        lastStageValid = false;
         glInitialized = false;
     }
 
