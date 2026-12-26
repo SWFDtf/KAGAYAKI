@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5, A7] Daten-Bindung, Barrierefreiheit, Grafik
+
+- Abgehakt: #1857-#1860, #1881, #1883, #1885, #1887.
+- Neu: `KeyedListReconciler`, Formular-Validierung und `debounce`/`throttle` in `.vjava`, gefilterte Listensicht,
+  Ein-Tasten-Bedienung (Einstellung „Switch Scanning“), Arabisch/RTL im Spieltext, SVG-Icons, Overdraw-Heatmap (F3 im
+  Studio).
+- Offen: #1827 (keine Anbindung ans Betriebssystem), #1831 (Spiel zeichnet noch ein Quad je Aufruf), #1844 (IME-Fenster
+  hier nicht prüfbar), #1882 (die ersten Blitze bleiben ungedämpft).
+
+---
+
 ## [1.4.0] 3D
 
 - Begehbare 3D-Buehne per `.vjava` (`object3d`, `room3d`, `set3d`, `explore3d`): Desktop, Android, iOS (Simulator
