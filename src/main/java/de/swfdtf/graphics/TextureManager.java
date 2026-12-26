@@ -379,6 +379,17 @@ public final class TextureManager {
     }
 
     /**
+     * Liefert, ob das Spielpaket ({@code .vpak} oder JAR) die Datei enthält.
+     *
+     * @param relativePath Pfad relativ zum Projekt
+     * @return {@code true}, wenn ein Paket angebunden ist und die Datei kennt
+     */
+    public boolean isPackaged(String relativePath) {
+        ResourceProvider provider = resourceProvider;
+        return provider != null && provider.contains(relativePath);
+    }
+
+    /**
      * Loads (or retrieves from cache) a premultiplied OpenGL {@link Texture} from an asset path string.
      *
      * <p>Relative paths are resolved against {@link #getAssetRoot()} when set. Missing, unreadable,

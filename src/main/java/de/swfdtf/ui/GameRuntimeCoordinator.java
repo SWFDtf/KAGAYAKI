@@ -180,7 +180,8 @@ public final class GameRuntimeCoordinator implements GameHost {
             textureManager.setMaxTextureDimension(lowMemory.maxTextureDimension());
             textureManager.setMaxMemoryBudgetBytes(lowMemory.textureCacheBytes());
         }
-        this.fontManager = new FontManager(projectRoot.resolve("assets/fonts"), true);
+        this.fontManager = new FontManager(projectRoot.resolve("assets/fonts"), true)
+                .setResourceProvider(resourceProvider);
         this.animationEngine = new AnimationEngine();
         this.transitionManager = new TransitionManager();
         this.lipSyncAnalyzer = new LipSyncAnalyzer();

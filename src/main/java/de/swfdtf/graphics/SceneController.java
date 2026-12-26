@@ -845,7 +845,8 @@ public final class SceneController {
 
         if (projectRoot != null) {
             for (String candidate : candidates) {
-                if (Files.isRegularFile(projectRoot.resolve(candidate))) {
+                if (Files.isRegularFile(projectRoot.resolve(candidate))
+                        || textureManager != null && textureManager.isPackaged(candidate)) {
                     return candidate;
                 }
             }

@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +58,9 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     /** Default synthesis sample rate in Hz. */
     public static final int DEFAULT_SYNTH_SAMPLE_RATE = 44100;
 
+    private static final List<String> BARE_AUDIO_FOLDERS =
+            List.of("bgm", "music", "sfx", "sound", "ambient", "voice");
+    private static final List<String> BARE_AUDIO_EXTENSIONS = List.of(".ogg", ".wav");
     private static final String LOG_CATEGORY = "AudioEngine";
     private static final String BLEEP_PREFIX = "__bleep__:";
 
@@ -327,8 +331,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         if (name.indexOf('/') >= 0 || name.indexOf('.') >= 0) {
             return null;
         }
-        for (String folder : new String[] {"bgm", "music", "sfx", "sound", "ambient", "voice"}) {
-            for (String extension : new String[] {".ogg", ".wav"}) {
+        for (String folder : BARE_AUDIO_FOLDERS) {
+            for (String extension : BARE_AUDIO_EXTENSIONS) {
                 Path found = tryRegularFile(projectRoot, "assets/audio/" + folder + "/" + name + extension);
                 if (found != null) {
                     return found;
@@ -1263,20 +1267,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         if (provider == null) {
             return null;
         }
-        String normalized = normalizeRelativeAssetPath(assetPath);
-        String candidate = null;
-        if (localizationManager != null) {
-            String lang = localizationManager.getCurrentLanguage();
-            if (lang != null && !lang.isBlank()) {
-                String localized = "tl/" + lang.trim().toLowerCase(Locale.ROOT) + "/" + normalized;
-                if (provider.contains(localized)) {
-                    candidate = localized;
-                }
-            }
-        }
-        if (candidate == null && provider.contains(normalized)) {
-            candidate = normalized;
-        }
+        String candidate = packedAudioPath(provider, normalizeRelativeAssetPath(assetPath));
         if (candidate == null) {
             return null;
         }
@@ -1323,6 +1314,35 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         } catch (InvalidPathException ignored) {
             return null;
         }
+    }
+
+    /** Dieselben Orte wie {@link #resolveAudioPath}: sprachabhängig, unter {@code assets/} oder als Kurzname. */
+    private String packedAudioPath(ResourceProvider provider, String normalized) {
+        List<String> names = new ArrayList<>();
+        names.add(normalized);
+        if (!normalized.startsWith("assets/")) {
+            names.add("assets/" + normalized);
+        }
+        if (normalized.indexOf('/') < 0 && normalized.indexOf('.') < 0) {
+            for (String folder : BARE_AUDIO_FOLDERS) {
+                for (String extension : BARE_AUDIO_EXTENSIONS) {
+                    names.add("assets/audio/" + folder + "/" + normalized + extension);
+                }
+            }
+        }
+        String lang = localizationManager != null ? localizationManager.getCurrentLanguage() : null;
+        for (String name : names) {
+            if (lang != null && !lang.isBlank()) {
+                String localized = "tl/" + lang.trim().toLowerCase(Locale.ROOT) + "/" + name;
+                if (provider.contains(localized)) {
+                    return localized;
+                }
+            }
+            if (provider.contains(name)) {
+                return name;
+            }
+        }
+        return null;
     }
 
     private static String buildBleepKey(double freqHz, double durationSeconds) {
