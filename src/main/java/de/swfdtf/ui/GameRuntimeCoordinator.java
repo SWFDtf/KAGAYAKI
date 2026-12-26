@@ -1274,6 +1274,11 @@ public final class GameRuntimeCoordinator implements GameHost {
                 }
                 if (topModal != null && !MainMenuScreen.SCREEN_NAME.equals(topModal.getName())) {
                     screenManager.hideScreen(topModal.getName());
+                    // Die Statistik legt sich am Skriptende von selbst vor das Spiel: Escape bzw. „Menü“ führt durch.
+                    if (topModal instanceof ChoiceStatsScreen
+                            && session.getRuntime().getStatus() == ScriptRuntime.Status.ENDED) {
+                        screenManager.showScreen(mainMenuScreen);
+                    }
                 }
             }
             return;
@@ -1283,7 +1288,10 @@ public final class GameRuntimeCoordinator implements GameHost {
             screenManager.showScreen(photoHud);
             return;
         }
-        if (justPressed(input, GLFW.GLFW_KEY_J) && !ctrl && !shift && !isMainMenuCurrentlyVisible()) {
+        // Belegt der Spieler J mit einer anderen Aktion, gilt seine Belegung (#0596).
+        // Erst die Belegung prüfen: justPressed verbraucht den Tastendruck.
+        if (keybindingRemapper.findActionForKey(GLFW.GLFW_KEY_J).isEmpty() && justPressed(input, GLFW.GLFW_KEY_J)
+                && !ctrl && !shift && !isMainMenuCurrentlyVisible()) {
             // Das J selbst soll nicht im Block landen.
             input.drainTypedChars();
             screenManager.showScreen(journal);
