@@ -771,6 +771,27 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
     }
 
+    private UiOverdrawHeatmapPass uiOverdraw;
+
+    /**
+     * Diagnose {@code #1887}: Bis {@link #endUiOverdraw()} werden Quads nicht gezeichnet, sondern je Pixel gezählt.
+     *
+     * @param pass Heatmap-Pass
+     */
+    public void beginUiOverdraw(UiOverdrawHeatmapPass pass) {
+        requireInitialized();
+        pass.begin(targetWidth, targetHeight);
+        this.uiOverdraw = pass;
+    }
+
+    /** Beendet das Zählen und legt die Heatmap über die Szene. */
+    public void endUiOverdraw() {
+        if (uiOverdraw != null) {
+            uiOverdraw.resolve(offscreenFbo.getFboId());
+            uiOverdraw = null;
+        }
+    }
+
     /**
      * Setzt die Kulisse hinter allen Szenenebenen. Solange sie aktiv ist, entfallen die Hintergrundebenen
      * (Z bis {@link SceneLayer#Z_BACKGROUND}).
@@ -1644,6 +1665,11 @@ public final class RenderPipeline2D implements IRenderPipeline {
             modelMatrix.identity()
                     .translate(x, y, 0.0f)
                     .scale(width, height, 1.0f);
+        }
+
+        if (uiOverdraw != null) {
+            uiOverdraw.count(logicalProjection, modelMatrix, quadVao);
+            return;
         }
 
         quadShader.bind();

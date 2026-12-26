@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.934** offene Ziele (`[ ]`) (**1.270** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.932** offene Ziele (`[ ]`) (**1.272** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 644 | 108 | 752 |
-| `[P2]` | 1.157 | 1.256 | 2.413 |
+| `[P2]` | 1.159 | 1.254 | 2.413 |
 | `[P3]` | 216 | 1.108 | 1.324 |
 | `[P4]` | 84 | 956 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.291** | **3.934** | **6.225** |
+| **Summe** | **2.293** | **3.932** | **6.225** |
 
 ## Legende
 
@@ -1384,9 +1384,9 @@
 - [ ] **#1882** `[P2]` `de.swfdtf.ui` — **Photosensitiver GPU-Luminanz-Limiter (`PhotosensitiveSafetyPass`):** Überwacht Frame-zu-Frame-Helligkeitssprünge auf UI und Bühne im Post-Process und glättet Blitze über `> 3 Hz` automatisch ab. *Akzeptanz:* Synthetischer 10-Hz-Strobe-Test wird auf `< 10 %` maximale Helligkeitsmodulation gedämpft.
 - [ ] **#1883** `[P2]` `de.swfdtf.ui` — **Bidirektionales & RTL-Textlayout-System (`BiDiRtlTextEngine`):** Implementiert Unicode-BiDi-Algorithmen (UAX #9), Arabisch-Kontextformung und automatisches Spiegeln von Flexbox-Reihenfolge und Icons (`padding-inline-start`). *Akzeptanz:* Gemischter Arabisch-Englisch-Dialogtext mit Zahlen bricht logisch und visuell korrekt um.
 - [x] **#1884** `[P2]` `de.swfdtf.ui` — **Ruby-/Furigana-Textanmerkungs-Layout (`RubyAnnotationRenderer`):** Platziert kleine Lesehilfen (Furigana/Pinyin) zentriert oberhalb zugehöriger Basis-Glyphs mit automatischer Zeilenabstands-Anpassung. *Akzeptanz:* Markup `{ruby:漢|かん}{ruby:字|じ}` rendert ohne Überlappung zur darüberliegenden Dialogzeile.
-- [ ] **#1885** `[P2]` `de.swfdtf.graphics` — **Auflösungsunabhängiger SVG-UI-Icon-Renderer (`SvgIconCache`):** Rasterisiert oder tesselliert SVG-Pfade aus dem Projektverzeichnis bedarfsgerecht auf aktuelle HiDPI-Zielgröße in den UI-Atlas. *Akzeptanz:* Icon-Schärfe bei `250 %` UI-Zoom weist null Block-Artefakte auf.
+- [x] **#1885** `[P2]` `de.swfdtf.graphics` — **Auflösungsunabhängiger SVG-UI-Icon-Renderer (`SvgIconCache`):** Rasterisiert oder tesselliert SVG-Pfade aus dem Projektverzeichnis bedarfsgerecht auf aktuelle HiDPI-Zielgröße in den UI-Atlas. *Akzeptanz:* Icon-Schärfe bei `250 %` UI-Zoom weist null Block-Artefakte auf.
 - [x] **#1886** `[P2]` `de.swfdtf.ui` — **Live-Box-Model- & Flex/Grid-Inspector-Overlay (`LiveLayoutBoxInspector`):** Zeichnet im Studio-Debug-Modus `margin`, `padding`, `gap`, Grid-Linien und Flex-Achsen halbtransparent direkt über das laufende Spiel. *Akzeptanz:* Hover über ein Widget zeigt exakt berechnete Maße (`w x h`, Margin, Padding) in Echtzeit an.
-- [ ] **#1887** `[P2]` `de.swfdtf.graphics` — **UI-Overdraw- & Draw-Call-Heatmap-Overlay (`UiOverdrawHeatmapPass`):** Färbt UI-Pixel im Diagnose-Modus anhand der Überzeichnungsanzahl von blau (`1x`) bis rot (`>= 6x`) ein. *Akzeptanz:* Aktivierung per Debug-Schalter zeigt ungenutzte verdeckte Panels sofort visuell auf.
+- [x] **#1887** `[P2]` `de.swfdtf.graphics` — **UI-Overdraw- & Draw-Call-Heatmap-Overlay (`UiOverdrawHeatmapPass`):** Färbt UI-Pixel im Diagnose-Modus anhand der Überzeichnungsanzahl von blau (`1x`) bis rot (`>= 6x`) ein. *Akzeptanz:* Aktivierung per Debug-Schalter zeigt ungenutzte verdeckte Panels sofort visuell auf.
 - [x] **#1888** `[P2]` `de.swfdtf.ui` — **Ziehbarer & schließbarer TabBar-Manager (`ClosableTabBarWidget`):** Unterstützt Drag-Reordering, Schließen mit Mittelklick, Schmutzig-Sternchen (`*`), horizontales Scrollen und Overflow-Dropdown. *Akzeptanz:* Umordnen von Tab `3` vor Tab `0` aktualisiert Fokus-Reihenfolge und Tab-Inhaltszuordnung konsistent.
 - [x] **#1889** `[P2]` `de.swfdtf.ui` — **Dockbares Multi-Panel-Layout-System (`DockLayoutManager`):** Erlaubt im Studio und Editor freies Andocken von Werkzeugfenstern an Nord/Süd/Ost/West-Zonen oder als Tab-Gruppen inkl. JSON-Serialisierung. *Akzeptanz:* Gespeicherte Dock-Geometrie rekonstruiert identische Split-Verhältnisse nach Neustart.
 - [x] **#1890** `[P2]` `de.swfdtf.ui` — **Suchbare Multi-Select-Tag-Box (`MultiSelectChipField`):** Kombiniert Textfilterung, Tastaturauswahl und löschbare Tag-Chips mit dynamischem Wrap-Verhalten innerhalb des Eingaberahmens. *Akzeptanz:* `Backspace` bei leerem Eingabetext markiert und entfernt exakt den letzten Chip.

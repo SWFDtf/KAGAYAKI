@@ -35,6 +35,7 @@ import de.swfdtf.graphics.SpriteNode;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.Transition;
 import de.swfdtf.graphics.TransitionManager;
+import de.swfdtf.graphics.UiOverdrawHeatmapPass;
 import de.swfdtf.graphics.VideoPlayer;
 import de.swfdtf.graphics.stage3d.Stage3DInput;
 import de.swfdtf.math.Rect2f;
@@ -145,6 +146,8 @@ public final class GameRuntimeCoordinator implements GameHost {
     private String lastSpokenLineId = "";
     private boolean autoStartMainMenu = true;
     private boolean collisionDebugOverlayEnabled = false;
+    private boolean uiOverdrawHeatmapEnabled = false;
+    private final UiOverdrawHeatmapPass uiOverdrawHeatmap = new UiOverdrawHeatmapPass();
     private boolean initialized = false;
 
     /**
@@ -883,6 +886,12 @@ public final class GameRuntimeCoordinator implements GameHost {
             syncCollisionDebugOverlay();
         }
 
+        // F3 (nur Entwicklungsmodus): UI-Overdraw-Heatmap (#1887).
+        if (api.getConfig().isStudioMode() && justPressed(input, GLFW.GLFW_KEY_F3)) {
+            uiOverdrawHeatmapEnabled = !uiOverdrawHeatmapEnabled;
+            api.setProperty("uiOverdrawHeatmap", uiOverdrawHeatmapEnabled);
+        }
+
         handleStage3dDebug(input);
 
         if (screenManager.isModalActive()) {
@@ -1344,7 +1353,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
         IRenderPipeline active = app.getActivePipeline();
         if (active instanceof RenderPipeline2D pipeline2D) {
+            if (uiOverdrawHeatmapEnabled) {
+                pipeline2D.beginUiOverdraw(uiOverdrawHeatmap);
+            }
             screenManager.render(pipeline2D, fontManager, textureManager, elapsedSeconds);
+            pipeline2D.endUiOverdraw();
         }
     }
 
@@ -1409,6 +1422,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
             stageBackdrop.dispose();
         }
+        uiOverdrawHeatmap.close();
         if (transitionManager != null) {
             transitionManager.disposeGl();
         }
