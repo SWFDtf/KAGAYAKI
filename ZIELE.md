@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.872** offene Ziele (`[ ]`) (**1.332** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.871** offene Ziele (`[ ]`) (**1.333** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
-| `[P1]` | 644 | 108 | 752 |
+| `[P1]` | 645 | 107 | 752 |
 | `[P2]` | 1.162 | 1.251 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 121 | 919 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.353** | **3.872** | **6.225** |
+| **Summe** | **2.354** | **3.871** | **6.225** |
 
 ## Legende
 
@@ -1330,7 +1330,7 @@
 - [x] **#1828** `[P1]` `de.swfdtf.ui` — **HiDPI-Skalierung & Subpixel-Pixel-Snapping (`DisplayScaleContext`):** Liest `glfwGetWindowContentScale` aus und rundet Layout-Kanten sowie Strichstärken auf physische Pixelgrenzen. *Akzeptanz:* 1-px-Rahmen rendern bei `125 %`, `150 %` und `200 %` Skalierung ohne bilineares Ausfransen.
 - [x] **#1829** `[P1]` `de.swfdtf.ui` — **Typsichere `.vjava`-Binding-Direktiven (`bind:`, `twoWay:`, `expr:`):** Kompiliert deklarative Datenbindungen wie `text: bind($player.hp + " / " + $player.maxHp)` im `ScreenAstBuilder` ohne Laufzeit-Reflection. *Akzeptanz:* `VJavaLinter` meldet unbekannte `StateStore`-Pfade und Typfehler mit Diagnosecode `VJ-UI-101`.
 - [x] **#1830** `[P1]` `de.swfdtf.ui` — **Constraint-basiertes Anchor-Layout-System (`AnchorConstraints`):** Erlaubt relative Kanten-, Mitten- und Geschwister-Verankerung mit gemischten Prozent- und DP-Offsets innerhalb von Safe-Zones. *Akzeptanz:* Seitenverhältnis-Sprung von `1280x720` auf `3440x1440` bewahrt alle HUD-Ankerabstände fehlerfrei.
-- [ ] **#1831** `[P1]` `de.swfdtf.graphics` — **Retained-Mode UI-DrawList-Compiler (`UiDrawListCompiler`):** Gruppiert UI-Quads, Text-Glyphs und Vektor-Primitives nach Z-Layer, Scissor-Rect und Atlas-ID für `glMultiDrawElementsIndirect`/`vkCmdDrawIndexed`. *Akzeptanz:* Ein Screen mit `500` gemischten Widgets benötigt höchstens `8` GPU-Draw-Calls pro Frame.
+- [x] **#1831** `[P1]` `de.swfdtf.graphics` — **Retained-Mode UI-DrawList-Compiler (`UiDrawListCompiler`):** Gruppiert UI-Quads, Text-Glyphs und Vektor-Primitives nach Z-Layer, Scissor-Rect und Atlas-ID für `glMultiDrawElementsIndirect`/`vkCmdDrawIndexed`. *Akzeptanz:* Ein Screen mit `500` gemischten Widgets benötigt höchstens `8` GPU-Draw-Calls pro Frame.
 - [x] **#1832** `[P1]` `de.swfdtf.graphics` — **Verschachtelter Scissor- & Rounded-Clip-Stack (`RoundedScissorStack`):** Unterstützt beliebig tief verschachtelte `overflow: hidden`-Container inkl. `border-radius`-Maskierung im Fragment-Shader. *Akzeptanz:* Sechsfach verschachtelte Scroll-Viewports mit Rundungen clippen Kind-Widgets pixelgenau ohne Ausbluten.
 - [x] **#1833** `[P1]` `de.swfdtf.ui` — **Zweidimensionaler räumlicher Fokus-Router (`SpatialFocusNavigator`):** Berechnet via Strahlkegel und Überlappungs-Score das nächste fokussierbare Widget für D-Pad und Pfeiltasten auch in freien Layouts. *Akzeptanz:* Automatischer Graphtest erreicht `100 %` aller aktiven Widgets in gemischten Grid- und Radial-Layouts.
 - [x] **#1834** `[P1]` `de.swfdtf.ui` — **Daltonisierungs-Shader & Paletten-Umschaltung (`ColorBlindnessFilter`):** Bietet Korrektur-Matrizen und hochkontrastige Ersatzpaletten plus Symbol-Redundanz für Protanopie, Deuteranopie und Tritanopie. *Akzeptanz:* LMS-Simulations-Test bestätigt für alle Statusfarben einen Farbabstand von `DeltaE >= 25`.

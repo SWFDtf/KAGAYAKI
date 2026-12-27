@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.ShaderProgram;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -85,6 +86,7 @@ public final class PhotosensitiveSafetyPass {
      * @param dt Frame-Dauer in Sekunden
      */
     public void apply(int w, int h, double dt) {
+        RenderPipeline2D.flushPendingQuads();
         int target = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);

@@ -1423,8 +1423,15 @@ public final class ScreenManager {
             TextureManager textureManager,
             double elapsedSeconds
     ) {
-        for (Screen s : getVisibleScreensSorted()) {
-            s.render(pipeline, fontManager, textureManager, elapsedSeconds);
+        Runnable draw = () -> {
+            for (Screen s : getVisibleScreensSorted()) {
+                s.render(pipeline, fontManager, textureManager, elapsedSeconds);
+            }
+        };
+        if (pipeline == null) {
+            draw.run();
+        } else {
+            pipeline.batch(draw);
         }
     }
 

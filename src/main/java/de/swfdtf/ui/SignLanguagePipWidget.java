@@ -270,6 +270,7 @@ public final class SignLanguagePipWidget extends UiNode {
 
     /** Gibt die Textur frei. */
     public void dispose() {
+        RenderPipeline2D.flushPendingQuads();
         if (texture != 0) {
             GL11.glDeleteTextures(texture);
             texture = 0;
@@ -277,6 +278,7 @@ public final class SignLanguagePipWidget extends UiNode {
     }
 
     private void upload(byte[] frame) {
+        RenderPipeline2D.flushPendingQuads();
         Clip clip = clip();
         ByteBuffer data = MemoryUtil.memAlloc(frame.length);
         try {

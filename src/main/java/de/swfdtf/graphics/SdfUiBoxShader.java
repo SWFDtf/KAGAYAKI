@@ -143,6 +143,7 @@ public final class SdfUiBoxShader implements AutoCloseable {
      * @param viewportHeight Höhe des Ziels in Pixeln
      */
     public void render(List<Box> boxes, int viewportWidth, int viewportHeight) {
+        RenderPipeline2D.flushPendingQuads();
         if (boxes.isEmpty()) {
             return;
         }

@@ -4,6 +4,19 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5] UI-Batching
+
+- Abgehakt: #1831. `RenderPipeline2D` sammelt die Quads eines Frames und zeichnet sie instanziert. Ein Screen mit 500
+  gemischten Widgets (Text, Buttons, Balken, Checkboxen, Regler, Schalter, Bilder, Nine-Slice, Eingabefelder mit
+  Beschnitt) braucht im laufenden Spiel 3 GL-Draw-Calls je Frame statt rund 5.600, gezählt an den GL-Funktionszeigern
+  (`UiBatchingGpuTest`, Software-GL). Das Bild weicht vom Einzelzeichnen höchstens um eine Farbstufe ab.
+- Mehr Aufrufe entstehen bei Wechsel von Blend-Modus, Farbmatrix oder UI-Transformation, bei mehr als 8 Texturen und
+  durch Widgets mit eigenem GL (Kurven, Diagramme, Shader-Ebenen); auch ein eigener `customRenderer` wird nicht
+  gebündelt. Eigener GL-Code innerhalb eines Screens ruft vorher `RenderPipeline2D.flushPendingQuads()` auf.
+- Behoben: Nach einem `TextInput` oder `VpGrid` war der Rest des Screens weggeschnitten.
+
+---
+
 ## [Kapitel 5, A12] Restliche P4
 
 - Abgehakt: #1989-#1996 und #1998-#2001 (`Ch05A12ComfortTest`, `Ch05A12ToolsTest`, `Ch05A12ElevationGpuTest` mit

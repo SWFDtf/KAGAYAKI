@@ -241,6 +241,7 @@ public final class DynamicTextureAtlas implements AutoCloseable {
      * Uploads or refreshes the CPU-side premultiplied RGBA8 atlas onto the active OpenGL context.
      */
     public void uploadToOpenGl() {
+        RenderPipeline2D.flushPendingQuads();
         checkNotDisposed();
         if (glTextureId == 0) {
             glTextureId = GL11.glGenTextures();
@@ -427,6 +428,7 @@ public final class DynamicTextureAtlas implements AutoCloseable {
      * Releases OpenGL texture resources and clears packed regions. Safe to call repeatedly.
      */
     public void dispose() {
+        RenderPipeline2D.flushPendingQuads();
         if (disposed) {
             return;
         }

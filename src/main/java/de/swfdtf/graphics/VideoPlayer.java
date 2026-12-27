@@ -724,6 +724,7 @@ public final class VideoPlayer implements AutoCloseable {
     }
 
     private void uploadFrameToGl(byte[] straightRgba, int width, int height) {
+        RenderPipeline2D.flushPendingQuads();
         int expectedBytes = Math.multiplyExact(Math.multiplyExact(width, height), 4);
         if (straightRgba.length != expectedBytes) {
             return;

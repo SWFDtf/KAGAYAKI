@@ -210,6 +210,7 @@ public final class VectorPathUiCanvas implements AutoCloseable {
     }
 
     private void draw(List<double[]> edges, FillRule rule, float[] rgba, int targetFbo, int width, int height) {
+        RenderPipeline2D.flushPendingQuads();
         if (edges.isEmpty()) {
             return;
         }

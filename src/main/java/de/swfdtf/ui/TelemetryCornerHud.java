@@ -98,6 +98,7 @@ public final class TelemetryCornerHud extends Screen {
      * @param pipeline Pipeline
      */
     public void draw(RenderPipeline2D pipeline) {
+        RenderPipeline2D.flushPendingQuads();
         if (!UiRenderSupport.isPipelineReady(pipeline)) {
             return;
         }

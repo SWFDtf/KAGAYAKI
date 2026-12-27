@@ -40,6 +40,7 @@ public final class GlyphAtlasGlStorage implements GlyphAtlas.PageStorage {
 
     @Override
     public void upload(int page, int x, int y, int width, int height, byte[] pixels) {
+        RenderPipeline2D.flushPendingQuads();
         GlyphAtlas.Format format = formats.get(page);
         ByteBuffer data = MemoryUtil.memAlloc(pixels.length);
         try {
@@ -56,6 +57,7 @@ public final class GlyphAtlasGlStorage implements GlyphAtlas.PageStorage {
 
     @Override
     public void freePage(int page) {
+        RenderPipeline2D.flushPendingQuads();
         formats.remove(page);
         GL11.glDeleteTextures(page);
     }

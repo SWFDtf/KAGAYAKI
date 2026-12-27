@@ -12,7 +12,10 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL33;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 import java.nio.FloatBuffer;
 import java.util.ArrayDeque;
@@ -112,18 +115,43 @@ public final class RenderPipeline2D implements IRenderPipeline {
             #version 330 core
             layout(location = 0) in vec2 aPos;
             layout(location = 1) in vec2 aUv;
+            layout(location = 2) in vec4 iBasis;
+            layout(location = 3) in vec4 iOriginSize;
+            layout(location = 4) in vec4 iUvRect;
+            layout(location = 5) in vec4 iColor;
+            layout(location = 6) in vec4 iColorB;
+            layout(location = 7) in vec4 iColorC;
+            layout(location = 8) in vec4 iColorD;
+            layout(location = 9) in vec4 iShape;
+            layout(location = 10) in vec4 iMode;
+            layout(location = 11) in vec4 iClip;
 
             uniform mat4 uProjection;
-            uniform mat4 uModel;
-            uniform vec4 uUvRect;
 
             out vec2 vTexCoord;
             out vec2 vLocalPos;
+            flat out vec4 vColor;
+            flat out vec4 vColorB;
+            flat out vec4 vColorC;
+            flat out vec4 vColorD;
+            flat out vec2 vSize;
+            flat out vec4 vShape;
+            flat out vec4 vMode;
+            flat out vec4 vClip;
 
             void main() {
-                gl_Position = uProjection * uModel * vec4(aPos, 0.0, 1.0);
-                vTexCoord = uUvRect.xy + aUv * uUvRect.zw;
+                vec2 canvas = mat2(iBasis.xy, iBasis.zw) * aPos + iOriginSize.xy;
+                gl_Position = uProjection * vec4(canvas, 0.0, 1.0);
+                vTexCoord = iUvRect.xy + aUv * iUvRect.zw;
                 vLocalPos = aPos;
+                vColor = iColor;
+                vColorB = iColorB;
+                vColorC = iColorC;
+                vColorD = iColorD;
+                vSize = iOriginSize.zw;
+                vShape = iShape;
+                vMode = iMode;
+                vClip = iClip;
             }
             """;
 
@@ -131,26 +159,24 @@ public final class RenderPipeline2D implements IRenderPipeline {
             #version 330 core
             in vec2 vTexCoord;
             in vec2 vLocalPos;
+            flat in vec4 vColor;
+            flat in vec4 vColorB;
+            flat in vec4 vColorC;
+            flat in vec4 vColorD;
+            flat in vec2 vSize;
+            flat in vec4 vShape;
+            flat in vec4 vMode;
+            flat in vec4 vClip;
 
             uniform mat4 uColorMatrix;
-            uniform vec4 uColor;
-            uniform vec4 uBorderColor;
-            uniform int uUseTexture;
-            uniform sampler2D uTexture;
-            uniform vec2 uRectSize;
-            uniform float uCornerRadius;
-            uniform float uBorderThickness;
-            uniform int uSdfTextMode;
-            uniform float uSdfPxRange;
-            uniform int uShadowMode;
-            uniform float uShadowRadius;
-            uniform int uSilhouetteMode;
-            uniform vec4 uSilhouetteColor;
-            uniform int uGradientMode;
-            uniform vec4 uGradientTopLeft;
-            uniform vec4 uGradientTopRight;
-            uniform vec4 uGradientBottomLeft;
-            uniform vec4 uGradientBottomRight;
+            uniform sampler2D uTexture0;
+            uniform sampler2D uTexture1;
+            uniform sampler2D uTexture2;
+            uniform sampler2D uTexture3;
+            uniform sampler2D uTexture4;
+            uniform sampler2D uTexture5;
+            uniform sampler2D uTexture6;
+            uniform sampler2D uTexture7;
 
             out vec4 fragColor;
 
@@ -163,7 +189,35 @@ public final class RenderPipeline2D implements IRenderPipeline {
                 return max(min(v.r, v.g), min(max(v.r, v.g), v.b));
             }
 
+            vec4 sampleSlot(int slot) {
+                if (slot == 0) return texture(uTexture0, vTexCoord);
+                if (slot == 1) return texture(uTexture1, vTexCoord);
+                if (slot == 2) return texture(uTexture2, vTexCoord);
+                if (slot == 3) return texture(uTexture3, vTexCoord);
+                if (slot == 4) return texture(uTexture4, vTexCoord);
+                if (slot == 5) return texture(uTexture5, vTexCoord);
+                if (slot == 6) return texture(uTexture6, vTexCoord);
+                return texture(uTexture7, vTexCoord);
+            }
+
             void main() {
+                if (gl_FragCoord.x < vClip.x || gl_FragCoord.y < vClip.y
+                        || gl_FragCoord.x >= vClip.z || gl_FragCoord.y >= vClip.w) {
+                    discard;
+                }
+                vec4 uColor = vColor;
+                vec4 uBorderColor = vColorB;
+                vec2 uRectSize = vSize;
+                float uCornerRadius = vShape.x;
+                float uBorderThickness = vShape.y;
+                float uSdfPxRange = vShape.z;
+                float uShadowRadius = vShape.w;
+                int slot = int(vMode.x);
+                int uUseTexture = slot >= 0 ? 1 : 0;
+                int uSdfTextMode = int(vMode.y);
+                int uShadowMode = int(vMode.z);
+                int uSilhouetteMode = vMode.w == 1.0 ? 1 : 0;
+                int uGradientMode = vMode.w == 2.0 ? 1 : 0;
                 if (uShadowMode != 0) {
                     vec2 size = max(uRectSize, vec2(1.0));
                     vec2 halfSize = size * 0.5;
@@ -179,7 +233,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
                 }
 
                 if (uSdfTextMode != 0 && uUseTexture != 0) {
-                    vec4 texel = texture(uTexture, vTexCoord);
+                    vec4 texel = sampleSlot(slot);
                     float sd = (uSdfTextMode == 2) ? median3(texel.rgb) : texel.a;
                     float smoothing = max(fwidth(sd), 1.0 / max(uSdfPxRange * 2.0, 2.0));
                     float glyphAlpha = smoothstep(0.5 - smoothing, 0.5 + smoothing, sd);
@@ -187,18 +241,19 @@ public final class RenderPipeline2D implements IRenderPipeline {
                     return;
                 }
 
+                vec4 texel = uUseTexture != 0 ? sampleSlot(slot) : vec4(0.0);
                 vec4 baseSample = uUseTexture != 0
-                    ? texture(uTexture, vTexCoord) * uColor
+                    ? texel * uColor
                     : (uGradientMode != 0
                         ? mix(
-                            mix(uGradientTopLeft, uGradientTopRight, clamp(vLocalPos.x, 0.0, 1.0)),
-                            mix(uGradientBottomLeft, uGradientBottomRight, clamp(vLocalPos.x, 0.0, 1.0)),
+                            mix(uColor, vColorB, clamp(vLocalPos.x, 0.0, 1.0)),
+                            mix(vColorC, vColorD, clamp(vLocalPos.x, 0.0, 1.0)),
                             clamp(vLocalPos.y, 0.0, 1.0))
                         : uColor);
 
                 if (uSilhouetteMode != 0 && uUseTexture != 0) {
-                    float a = texture(uTexture, vTexCoord).a * uColor.a;
-                    baseSample = vec4(uSilhouetteColor.rgb * a, a * uSilhouetteColor.a);
+                    float a = texel.a * uColor.a;
+                    baseSample = vec4(vColorC.rgb * a, a * vColorC.a);
                 }
 
                 vec4 finalColor = baseSample;
@@ -463,6 +518,23 @@ public final class RenderPipeline2D implements IRenderPipeline {
     private int quadVao = 0;
     private int quadVbo = 0;
 
+    // Batching (#1831): je Quad ein Instanz-Datensatz; gezeichnet wird erst, wenn sich ein Zustand ändert.
+    private static final int INSTANCE_VEC4S = 10;
+    private static final int INSTANCE_FLOATS = INSTANCE_VEC4S * 4;
+    private static final int MAX_BATCH_QUADS = 16_384;
+    private static final int TEXTURE_SLOTS = 8;
+    private static final ThreadLocal<RenderPipeline2D> COLLECTING = new ThreadLocal<>();
+    private int batchVao = 0;
+    private int batchVbo = 0;
+    private FloatBuffer instances;
+    private int batchQuads;
+    private boolean collecting;
+    private final int[] batchTextures = new int[TEXTURE_SLOTS];
+    private int batchTextureCount;
+    private final Matrix4f batchProjection = new Matrix4f();
+    private ColorMatrix4f batchColorMatrix;
+    private SceneNode.BlendMode blendMode = SceneNode.BlendMode.NORMAL;
+
     private final Matrix4f logicalProjection = new Matrix4f();
     private Rect2f stageViewport;
     private float stageDesignWidth;
@@ -577,6 +649,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             this.bloomCompositeShader = new ShaderProgram(POSTFX_VERTEX_SHADER, BLOOM_COMPOSITE_FRAGMENT_SHADER);
 
             initQuadGeometry();
+            initBatchGeometry();
             if (resourceAuditor != null) {
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.FBO);
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.FBO);
@@ -586,6 +659,8 @@ public final class RenderPipeline2D implements IRenderPipeline {
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.SHADER);
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.SHADER);
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.SHADER);
+                resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.VAO);
+                resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.VBO);
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.VAO);
                 resourceAuditor.recordCreate(GlResourceAuditor.ResourceKind.VBO);
             }
@@ -623,7 +698,15 @@ public final class RenderPipeline2D implements IRenderPipeline {
         bloomCompositeShader = null;
         quadVao = 0;
         quadVbo = 0;
+        if (batchVbo != 0) {
+            VramTracker.global().release(VramTracker.Kind.BUFFER, batchVbo);
+        }
+        batchVao = 0;
+        batchVbo = 0;
+        freeInstances();
         if (resourceAuditor != null) {
+            resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VAO);
+            resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VBO);
             for (int i = 0; i < 3; i++) {
                 resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.FBO);
             }
@@ -671,6 +754,123 @@ public final class RenderPipeline2D implements IRenderPipeline {
         GL30.glBindVertexArray(0);
     }
 
+    private void initBatchGeometry() {
+        batchVao = GL30.glGenVertexArrays();
+        batchVbo = GL15.glGenBuffers();
+        instances = MemoryUtil.memAllocFloat(MAX_BATCH_QUADS * INSTANCE_FLOATS);
+        GL30.glBindVertexArray(batchVao);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, quadVbo);
+        int stride = 4 * Float.BYTES;
+        GL20.glEnableVertexAttribArray(0);
+        GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, stride, 0L);
+        GL20.glEnableVertexAttribArray(1);
+        GL20.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, stride, 2L * Float.BYTES);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, batchVbo);
+        for (int i = 0; i < INSTANCE_VEC4S; i++) {
+            GL20.glEnableVertexAttribArray(2 + i);
+            GL20.glVertexAttribPointer(2 + i, 4, GL11.GL_FLOAT, false, INSTANCE_FLOATS * Float.BYTES,
+                    i * 4L * Float.BYTES);
+            GL33.glVertexAttribDivisor(2 + i, 1);
+        }
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        GL30.glBindVertexArray(0);
+        VramTracker.global().allocate(VramTracker.Kind.BUFFER, batchVbo,
+                (long) MAX_BATCH_QUADS * INSTANCE_FLOATS * Float.BYTES);
+        batchQuads = 0;
+        batchTextureCount = 0;
+    }
+
+    private void freeInstances() {
+        if (instances != null) {
+            MemoryUtil.memFree(instances);
+            instances = null;
+        }
+        batchQuads = 0;
+        batchTextureCount = 0;
+    }
+
+    /**
+     * Sammelt die Quads, die {@code draw} über diese Pipeline zeichnet, und gibt sie gebündelt aus ({@code #1831}).
+     * Zeichenreihenfolge und Bild bleiben gleich. Wer innerhalb von {@code draw} selbst GL aufruft, ruft vorher
+     * {@link #flushPendingQuads()} auf.
+     *
+     * @param draw Zeichencode
+     */
+    public void batch(Runnable draw) {
+        flushPendingQuads();
+        RenderPipeline2D previous = COLLECTING.get();
+        boolean wasCollecting = collecting;
+        COLLECTING.set(this);
+        collecting = true;
+        try {
+            draw.run();
+        } finally {
+            flush();
+            collecting = wasCollecting;
+            COLLECTING.set(previous);
+        }
+    }
+
+    /**
+     * Gibt die noch gesammelten Quads des laufenden {@link #batch(Runnable)} aus; sonst ohne Wirkung. Vor jedem
+     * fremden GL-Zugriff nötig, der zeichnet, das Ziel wechselt oder eine Textur ändert bzw. löscht.
+     */
+    public static void flushPendingQuads() {
+        RenderPipeline2D active = COLLECTING.get();
+        if (active != null) {
+            active.flush();
+        }
+    }
+
+    private void flush() {
+        int count = batchQuads;
+        if (count == 0) {
+            return;
+        }
+        batchQuads = 0; // vor bind(): ShaderProgram.bind() ruft flushPendingQuads()
+        int textureCount = batchTextureCount;
+        batchTextureCount = 0;
+
+        quadShader.bind();
+        quadShader.setUniformMat4("uProjection", batchProjection);
+        quadShader.setUniformMat4("uColorMatrix", batchColorMatrix.toFloatArray());
+        for (int slot = 0; slot < TEXTURE_SLOTS; slot++) {
+            quadShader.setUniformInt("uTexture" + slot, slot);
+        }
+        for (int slot = textureCount - 1; slot >= 0; slot--) {
+            GL13.glActiveTexture(GL13.GL_TEXTURE0 + slot);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, batchTextures[slot]);
+        }
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        GL30.glBindVertexArray(batchVao);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, batchVbo);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, instances.limit(count * INSTANCE_FLOATS).position(0),
+                GL15.GL_STREAM_DRAW);
+        instances.clear();
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        // Der Beschnitt steckt je Quad in den Instanzdaten; der GL-Scissor zeigt schon den neuesten Stand.
+        boolean clipped = !scissorStack.isEmpty();
+        if (clipped) {
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        }
+        if (blendMode != SceneNode.BlendMode.NORMAL) {
+            applyBlendFunc(blendMode);
+        }
+        GL31.glDrawArraysInstanced(GL11.GL_TRIANGLES, 0, 6, count);
+        if (blendMode != SceneNode.BlendMode.NORMAL) {
+            applyBlendFunc(SceneNode.BlendMode.NORMAL);
+        }
+        if (clipped) {
+            GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        }
+        // Höhere Einheiten wieder leeren, damit kein fremder Pass dort eine UI-Textur vorfindet.
+        for (int slot = textureCount - 1; slot > 0; slot--) {
+            GL13.glActiveTexture(GL13.GL_TEXTURE0 + slot);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        }
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+    }
+
     @Override
     public void beginFrame(int windowWidth, int windowHeight) {
         requireInitialized();
@@ -678,6 +878,12 @@ public final class RenderPipeline2D implements IRenderPipeline {
         this.currentWindowHeight = Math.max(0, windowHeight);
         this.scissorStack.clear();
         this.frameNodeBlurRadius = 0.0f;
+        this.batchQuads = 0;
+        this.batchTextureCount = 0;
+        this.blendMode = SceneNode.BlendMode.NORMAL;
+        if (instances != null) {
+            instances.clear();
+        }
 
         offscreenFbo.bind();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -697,7 +903,10 @@ public final class RenderPipeline2D implements IRenderPipeline {
         if (graph == null) {
             return;
         }
+        batch(() -> renderLayers(graph));
+    }
 
+    private void renderLayers(SceneGraph graph) {
         ScreenShake shake = graph.getScreenShake();
         Vec2f shakeOffset = (shake != null && !shake.isFinished()) ? shake.getOffset() : Vec2f.ZERO;
         float mouseX = graph.getNormalizedMouseX();
@@ -705,6 +914,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
 
         boolean backdropShown = backdrop != null && backdrop.active();
         if (backdropShown) {
+            flush();
             drawBackdrop();
         }
 
@@ -781,6 +991,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
      */
     public void beginUiOverdraw(UiOverdrawHeatmapPass pass) {
         requireInitialized();
+        flush();
         pass.begin(targetWidth, targetHeight);
         this.uiOverdraw = pass;
     }
@@ -875,7 +1086,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
 
         if (node.shouldDrawStandardQuad() && drawW > 0.0f && drawH > 0.0f && effectiveAlpha > 0.0f) {
-            applyNodeBlendMode(node.getBlendMode());
+            setBlendMode(node.getBlendMode());
             try {
                 if (node.hasShadow()) {
                     float radius = node.getShadowRadius();
@@ -964,9 +1175,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
                     drawRectOutlineWireframe(drawX, drawY, drawW, drawH);
                 }
             } finally {
-                if (node.getBlendMode() != SceneNode.BlendMode.NORMAL) {
-                    GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                }
+                setBlendMode(SceneNode.BlendMode.NORMAL);
             }
         }
 
@@ -983,9 +1192,16 @@ public final class RenderPipeline2D implements IRenderPipeline {
         currentRotationDegrees = transform.getRotate();
         currentAnchorX = transform.getXanchor();
         currentAnchorY = transform.getYanchor();
+        // Ein eigener customRenderer darf GL direkt benutzen: für ihn wird nicht gesammelt.
+        boolean wasCollecting = collecting;
+        if (node.getCustomRenderer() != null) {
+            flush();
+            collecting = false;
+        }
         try {
             node.onCustomRender(this);
         } finally {
+            collecting = wasCollecting;
             currentRenderBounds = prevBounds;
             currentEffectiveAlpha = prevAlpha;
             currentEffectiveColorMatrix = prevColorMatrix;
@@ -1021,6 +1237,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
     @Override
     public void endFrame() {
         requireInitialized();
+        flush();
         scissorStack.clear();
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
         offscreenFbo.unbind();
@@ -1673,56 +1890,72 @@ public final class RenderPipeline2D implements IRenderPipeline {
             return;
         }
 
-        quadShader.bind();
-        quadShader.setUniformMat4("uProjection", logicalProjection);
-        quadShader.setUniformMat4("uModel", modelMatrix);
-        quadShader.setUniformMat4("uColorMatrix", colorMatrix.toFloatArray());
-        quadShader.setUniformVec4("uColor", fillPremul[0], fillPremul[1], fillPremul[2], fillPremul[3]);
-        quadShader.setUniformVec4("uBorderColor", borderPremul[0], borderPremul[1], borderPremul[2], borderPremul[3]);
-        quadShader.setUniformVec4("uUvRect", uvRect.x(), uvRect.y(), uvRect.width(), uvRect.height());
-        quadShader.setUniformVec2("uRectSize", width, height);
-        quadShader.setUniformFloat("uCornerRadius", cornerRadius);
-        quadShader.setUniformFloat("uBorderThickness", borderThickness);
-        quadShader.setUniformInt("uSdfTextMode", sdfTextMode);
-        quadShader.setUniformFloat("uSdfPxRange", sdfPxRange);
-        quadShader.setUniformInt("uShadowMode", shadowMode);
-        quadShader.setUniformFloat("uShadowRadius", shadowRadius);
-        quadShader.setUniformInt("uSilhouetteMode", silhouetteMode);
-        float[] sil = silhouetteRgba != null ? silhouetteRgba : NO_BORDER_COLOR;
-        quadShader.setUniformVec4("uSilhouetteColor", sil[0], sil[1], sil[2], sil[3]);
-        quadShader.setUniformInt("uGradientMode", gradientMode);
-        if (gradientMode != 0 && cornerGradientColors != null && cornerGradientColors.length == 4) {
-            float[] c0 = cornerGradientColors[0];
-            float[] c1 = cornerGradientColors[1];
-            float[] c2 = cornerGradientColors[2];
-            float[] c3 = cornerGradientColors[3];
-            quadShader.setUniformVec4("uGradientTopLeft", c0[0], c0[1], c0[2], c0[3]);
-            quadShader.setUniformVec4("uGradientTopRight", c1[0], c1[1], c1[2], c1[3]);
-            quadShader.setUniformVec4("uGradientBottomLeft", c2[0], c2[1], c2[2], c2[3]);
-            quadShader.setUniformVec4("uGradientBottomRight", c3[0], c3[1], c3[2], c3[3]);
-        } else {
-            quadShader.setUniformVec4("uGradientTopLeft", 0.0f, 0.0f, 0.0f, 0.0f);
-            quadShader.setUniformVec4("uGradientTopRight", 0.0f, 0.0f, 0.0f, 0.0f);
-            quadShader.setUniformVec4("uGradientBottomLeft", 0.0f, 0.0f, 0.0f, 0.0f);
-            quadShader.setUniformVec4("uGradientBottomRight", 0.0f, 0.0f, 0.0f, 0.0f);
-        }
-
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        int slot = -1;
         if (textureId != 0) {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
-            quadShader.setUniformInt("uUseTexture", 1);
-            quadShader.setUniformInt("uTexture", 0);
-        } else {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-            quadShader.setUniformInt("uUseTexture", 0);
-            quadShader.setUniformInt("uTexture", 0);
+            for (int i = 0; i < batchTextureCount; i++) {
+                if (batchTextures[i] == textureId) {
+                    slot = i;
+                }
+            }
+        }
+        if (batchQuads > 0 && (batchQuads == MAX_BATCH_QUADS
+                || textureId != 0 && slot < 0 && batchTextureCount == TEXTURE_SLOTS
+                || !batchProjection.equals(logicalProjection) || !batchColorMatrix.equals(colorMatrix))) {
+            flush();
+            slot = -1;
+        }
+        if (batchQuads == 0) {
+            batchProjection.set(logicalProjection);
+            batchColorMatrix = colorMatrix;
+        }
+        if (textureId != 0 && slot < 0) {
+            slot = batchTextureCount++;
+            batchTextures[slot] = textureId;
         }
 
-        GL30.glBindVertexArray(quadVao);
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+        float[] second = borderPremul;
+        float[] third = silhouetteRgba != null ? silhouetteRgba : NO_BORDER_COLOR;
+        float[] fourth = NO_BORDER_COLOR;
+        float[] first = fillPremul;
+        int colorMode = silhouetteMode;
+        if (gradientMode != 0 && cornerGradientColors != null && cornerGradientColors.length == 4) {
+            first = cornerGradientColors[0];
+            second = cornerGradientColors[1];
+            third = cornerGradientColors[2];
+            fourth = cornerGradientColors[3];
+            colorMode = 2;
+        }
+        instances.put(modelMatrix.m00()).put(modelMatrix.m01()).put(modelMatrix.m10()).put(modelMatrix.m11());
+        instances.put(modelMatrix.m30()).put(modelMatrix.m31()).put(width).put(height);
+        instances.put(uvRect.x()).put(uvRect.y()).put(uvRect.width()).put(uvRect.height());
+        instances.put(first, 0, 4).put(second, 0, 4).put(third, 0, 4).put(fourth, 0, 4);
+        instances.put(cornerRadius).put(borderThickness).put(sdfPxRange).put(shadowRadius);
+        instances.put(slot).put(sdfTextMode).put(shadowMode).put(colorMode);
+        putClip();
+        batchQuads++;
+        if (!collecting) {
+            flush();
+        }
     }
 
-    private static void applyNodeBlendMode(SceneNode.BlendMode mode) {
+    /** Aktueller Beschnitt in Framebuffer-Pixeln ({@code gl_FragCoord}) als links, unten, rechts, oben. */
+    private void putClip() {
+        if (scissorStack.isEmpty()) {
+            instances.put(-1.0e9f).put(-1.0e9f).put(1.0e9f).put(1.0e9f);
+            return;
+        }
+        int[] box = scissorBox(scissorStack.peek());
+        instances.put(box[0]).put(box[1]).put(box[0] + box[2]).put(box[1] + box[3]);
+    }
+
+    private void setBlendMode(SceneNode.BlendMode mode) {
+        if (mode != blendMode) {
+            flush();
+            blendMode = mode;
+        }
+    }
+
+    private static void applyBlendFunc(SceneNode.BlendMode mode) {
         switch (mode) {
             case NORMAL -> GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             case ADDITIVE -> GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
@@ -1833,6 +2066,16 @@ public final class RenderPipeline2D implements IRenderPipeline {
             VramTracker.global().release(VramTracker.Kind.BUFFER, quadVbo);
             quadVbo = 0;
         }
+        if (batchVao != 0) {
+            GL30.glDeleteVertexArrays(batchVao);
+            batchVao = 0;
+        }
+        if (batchVbo != 0) {
+            GL15.glDeleteBuffers(batchVbo);
+            VramTracker.global().release(VramTracker.Kind.BUFFER, batchVbo);
+            batchVbo = 0;
+        }
+        freeInstances();
         if (postProcessPingFbo != null) {
             postProcessPingFbo.dispose();
             postProcessPingFbo = null;
@@ -1852,6 +2095,8 @@ public final class RenderPipeline2D implements IRenderPipeline {
             for (int i = 0; i < 5; i++) {
                 resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.SHADER);
             }
+            resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VAO);
+            resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VBO);
             resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VAO);
             resourceAuditor.recordDispose(GlResourceAuditor.ResourceKind.VBO);
         }
@@ -2553,10 +2798,14 @@ public final class RenderPipeline2D implements IRenderPipeline {
         return frameNodeBlurRadius;
     }
 
-    private void applyGlScissor(Rect2f clipRect) {
+    private int[] scissorBox(Rect2f clipRect) {
         Rect2f physical = pixelDensity == 1.0f ? clipRect : new Rect2f(clipRect.x() * pixelDensity,
                 clipRect.y() * pixelDensity, clipRect.width() * pixelDensity, clipRect.height() * pixelDensity);
-        int[] box = toGlScissorBox(physical, targetHeight);
+        return toGlScissorBox(physical, targetHeight);
+    }
+
+    private void applyGlScissor(Rect2f clipRect) {
+        int[] box = scissorBox(clipRect);
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(box[0], box[1], box[2], box[3]);
     }

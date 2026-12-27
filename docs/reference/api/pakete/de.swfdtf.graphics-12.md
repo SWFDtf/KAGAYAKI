@@ -1,8 +1,30 @@
-# `de.swfdtf.graphics`: Skeletal2DAdapter.BonePose bis StochasticAlphaPass.GlPass
+# `de.swfdtf.graphics`: Skeletal2DAdapter bis StochasticAlphaPass.GlPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Skeletal2DAdapter`
+
+```text
+interface Skeletal2DAdapter
+```
+
+Modular plugin adapter contract for 2D skeletal and mesh-deformed portrait/character runtimes compatible with Spine, DragonBones, and custom procedural rig backends (`#0213`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getFormatName()` | Returns the runtime backend format identifier (e.g. `"Spine"`, `"DragonBones"`). | – | skeletal backend format name | – |
+| `void setAnimation(String animationName, boolean loop, double mixDurationSeconds)` | Switches or crossfades to `animationName`. | `animationName`: target animation clip name<br>`loop`: whether playback loops<br>`mixDurationSeconds`: crossfade mix time in seconds | – | – |
+| `String getCurrentAnimation()` | Returns the currently active animation clip name. | – | active animation name, or empty string if none | – |
+| `void update(double dt)` | Advances skeletal timeline playback by `dt` seconds. | `dt`: elapsed frame delta in seconds | – | – |
+| `List<Skeletal2DAdapter.BonePose> getWorldBonePoses()` | Returns an immutable list of resolved `BonePose` transforms for the current frame. | – | immutable bone pose list | – |
+| `List<Skeletal2DAdapter.SlotAttachment> getResolvedSlots()` | Returns an immutable list of resolved `SlotAttachment`s sorted in ascending draw order. | – | immutable slot list | – |
+| `List<Skeletal2DAdapter.MeshDeformVertex> getSlotMeshVertices(String slotName)` | Returns optional mesh-deformed vertices for `slotName`, or an empty list for rigid quads. | `slotName`: slot identifier | immutable deformed vertex list | – |
+| `float getPreferredWidth()` | Returns preferred logical width for layout when embedded inside a `SpriteNode`. | – | preferred width in logical pixels | – |
+| `float getPreferredHeight()` | Returns preferred logical height for layout when embedded inside a `SpriteNode`. | – | preferred height in logical pixels | – |
 
 ## `Skeletal2DAdapter.BonePose`
 

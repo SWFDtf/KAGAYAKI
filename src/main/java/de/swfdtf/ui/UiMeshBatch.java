@@ -89,6 +89,7 @@ final class UiMeshBatch {
     }
 
     void flush(RenderPipeline2D pipeline) {
+        RenderPipeline2D.flushPendingQuads();
         lastVertexCount = vertexCount();
         if (size == 0 || !UiRenderSupport.isPipelineReady(pipeline)) {
             size = 0;

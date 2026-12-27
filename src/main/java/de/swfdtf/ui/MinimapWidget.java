@@ -235,6 +235,7 @@ public final class MinimapWidget extends UiNode {
      * aufgerufen und braucht einen aktuellen GL-Kontext.
      */
     public void uploadFog() {
+        RenderPipeline2D.flushPendingQuads();
         boolean create = fogTexture == 0;
         int[] region = fog.consumeDirtyRegion();
         if (create) {
@@ -400,6 +401,7 @@ public final class MinimapWidget extends UiNode {
 
     /** Gibt Texturen und nativen Puffer frei. */
     public void dispose() {
+        RenderPipeline2D.flushPendingQuads();
         if (mapTexture != null) {
             mapTexture.dispose();
             mapTexture = null;
