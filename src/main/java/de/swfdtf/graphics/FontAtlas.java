@@ -340,6 +340,7 @@ public final class FontAtlas implements AutoCloseable {
      * Must only be called when a current OpenGL context exists on the calling thread.
      */
     public void uploadToOpenGl() {
+        RenderPipeline2D.flushPendingQuads();
         checkNotDisposed();
         if (glTextureId == 0) {
             glTextureId = GL11.glGenTextures();
@@ -740,6 +741,7 @@ public final class FontAtlas implements AutoCloseable {
      * Releases native STB font memory and deletes the OpenGL texture if allocated.
      */
     public void dispose() {
+        RenderPipeline2D.flushPendingQuads();
         if (disposed) {
             return;
         }

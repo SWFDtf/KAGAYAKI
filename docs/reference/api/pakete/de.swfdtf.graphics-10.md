@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: Ragdoll2D bis Scene3DWorld.Scene3DSnapshot
+# `de.swfdtf.graphics`: Ragdoll2D bis Scene3DWorld.Scene3DPreloader
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -519,6 +519,8 @@ Production LWJGL 3 / OpenGL 3.3 Core 2D rendering pipeline for KAGAYAKI. Renders
 | `void setPixelDensity(float density)` | Setzt die physischen Pixel je logischer Einheit (`#1828`): Die Offscreen-Puffer entstehen in `logisch * density` Pixeln, Zeichenkoordinaten bleiben logisch. Wirkt ab dem nächsten `init`. | `density`: Pixeldichte, Standard 1,0 | – | `IllegalArgumentException`: bei nicht positiver Dichte |
 | `void init(int logicalWidth, int logicalHeight)` | – | `logicalWidth`<br>`logicalHeight` | – | – |
 | `void forgetContextResources()` | Verwirft nach einem Kontextverlust alle GL-Handles ohne GL-Aufrufe (`#5560`); danach legt `init(int, int)` Render-Targets, Shader und Geometrie neu an. Einstellungen bleiben erhalten. | – | – | – |
+| `void batch(Runnable draw)` | Sammelt die Quads, die `draw` über diese Pipeline zeichnet, und gibt sie gebündelt aus (`#1831`). Zeichenreihenfolge und Bild bleiben gleich. Wer innerhalb von `draw` selbst GL aufruft, ruft vorher `flushPendingQuads()` auf. | `draw`: Zeichencode | – | – |
+| `static void flushPendingQuads()` | Gibt die noch gesammelten Quads des laufenden `batch(Runnable)` aus; sonst ohne Wirkung. Vor jedem fremden GL-Zugriff nötig, der zeichnet, das Ziel wechselt oder eine Textur ändert bzw. löscht. | – | – | – |
 | `void beginFrame(int windowWidth, int windowHeight)` | – | `windowWidth`<br>`windowHeight` | – | – |
 | `void renderSceneGraph(SceneGraph graph)` | – | `graph` | – | – |
 | `void beginUiOverdraw(UiOverdrawHeatmapPass pass)` | Diagnose `#1887`: Bis `endUiOverdraw()` werden Quads nicht gezeichnet, sondern je Pixel gezählt. | `pass`: Heatmap-Pass | – | – |
@@ -2493,46 +2495,3 @@ Monotonic 3D scene preloading progress tracker (`0.0f -> 1.0f`) driving loading 
 | :--- | :--- | :--- | :--- | :--- |
 | `void markAssetLoaded()` | Advances completed item count by 1. | – | – | – |
 | `float getProgress()` | Returns monotonic progress in `[0.0f, 1.0f]`. | – | normalized progress | – |
-
-## `Scene3DWorld.Scene3DSnapshot`
-
-```text
-static final record Scene3DWorld.Scene3DSnapshot
-```
-
-Value-type save/load snapshot capturing active 3D camera pose and all spawned node coordinates.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `camX` | `float` | camera position X |
-| `camY` | `float` | camera position Y |
-| `camZ` | `float` | camera position Z |
-| `targetX` | `float` | look-at target X |
-| `targetY` | `float` | look-at target Y |
-| `targetZ` | `float` | look-at target Z |
-| `hourOfDay` | `float` | skydome hour |
-| `nodePoses` | `Map<String, float[]>` | serialized node coordinate triples keyed by node ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Scene3DSnapshot(float camX, float camY, float camZ, float targetX, float targetY, float targetZ, float hourOfDay, Map<String, float[]> nodePoses)` | – | `camX`<br>`camY`<br>`camZ`<br>`targetX`<br>`targetY`<br>`targetZ`<br>`hourOfDay`<br>`nodePoses` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float camX()` | – | – | – | – |
-| `float camY()` | – | – | – | – |
-| `float camZ()` | – | – | – | – |
-| `float targetX()` | – | – | – | – |
-| `float targetY()` | – | – | – | – |
-| `float targetZ()` | – | – | – | – |
-| `float hourOfDay()` | – | – | – | – |
-| `Map<String, float[]> nodePoses()` | – | – | – | – |

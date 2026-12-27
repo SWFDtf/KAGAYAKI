@@ -46,6 +46,7 @@ public final class Framebuffer {
      * @throws IllegalStateException if the FBO fails OpenGL completeness checks
      */
     public void init() {
+        RenderPipeline2D.flushPendingQuads();
         if (fboId != 0 || textureId != 0) {
             dispose();
         }
@@ -153,6 +154,7 @@ public final class Framebuffer {
      * @throws IllegalStateException if the framebuffer has not been initialized
      */
     public void bind() {
+        RenderPipeline2D.flushPendingQuads();
         requireInitialized();
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fboId);
         GL11.glViewport(0, 0, width, height);
@@ -162,6 +164,7 @@ public final class Framebuffer {
      * Binds the default window framebuffer ({@code 0}).
      */
     public void unbind() {
+        RenderPipeline2D.flushPendingQuads();
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
     }
 
@@ -173,6 +176,7 @@ public final class Framebuffer {
      * @throws IllegalStateException if the framebuffer has not been initialized
      */
     public byte[] readPixelsRgba() {
+        RenderPipeline2D.flushPendingQuads();
         requireInitialized();
         int rowBytes = Math.multiplyExact(width, 4);
         int totalBytes = Math.multiplyExact(rowBytes, height);
@@ -249,6 +253,7 @@ public final class Framebuffer {
      * Safe to invoke multiple times.
      */
     public void dispose() {
+        RenderPipeline2D.flushPendingQuads();
         if (fboId != 0) {
             GL30.glDeleteFramebuffers(fboId);
             fboId = 0;

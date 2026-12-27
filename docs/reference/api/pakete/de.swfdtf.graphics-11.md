@@ -1,8 +1,51 @@
-# `de.swfdtf.graphics`: Scene3DWorld.Skydome3D bis Skeletal2DAdapter
+# `de.swfdtf.graphics`: Scene3DWorld.Scene3DSnapshot bis SimulatedValidationLayer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Scene3DWorld.Scene3DSnapshot`
+
+```text
+static final record Scene3DWorld.Scene3DSnapshot
+```
+
+Value-type save/load snapshot capturing active 3D camera pose and all spawned node coordinates.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `camX` | `float` | camera position X |
+| `camY` | `float` | camera position Y |
+| `camZ` | `float` | camera position Z |
+| `targetX` | `float` | look-at target X |
+| `targetY` | `float` | look-at target Y |
+| `targetZ` | `float` | look-at target Z |
+| `hourOfDay` | `float` | skydome hour |
+| `nodePoses` | `Map<String, float[]>` | serialized node coordinate triples keyed by node ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Scene3DSnapshot(float camX, float camY, float camZ, float targetX, float targetY, float targetZ, float hourOfDay, Map<String, float[]> nodePoses)` | – | `camX`<br>`camY`<br>`camZ`<br>`targetX`<br>`targetY`<br>`targetZ`<br>`hourOfDay`<br>`nodePoses` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float camX()` | – | – | – | – |
+| `float camY()` | – | – | – | – |
+| `float camZ()` | – | – | – | – |
+| `float targetX()` | – | – | – | – |
+| `float targetY()` | – | – | – | – |
+| `float targetZ()` | – | – | – | – |
+| `float hourOfDay()` | – | – | – | – |
+| `Map<String, float[]> nodePoses()` | – | – | – | – |
 
 ## `Scene3DWorld.Skydome3D`
 
@@ -2032,25 +2075,3 @@ Headless Nachbildung der Image-Layout-Prüfung der Khronos-Validation-Layer (`#4
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void cmdImageBarrier(long image, DynamicRenderingEncoder.ImageLayout oldLayout, DynamicRenderingEncoder.ImageLayout newLayout)` | Zeichnet eine Image-Barrier auf (`vkCmdPipelineBarrier2`) und prüft `oldLayout`. | `image`: Image-Handle<br>`oldLayout`: in der Barrier angegebenes altes Layout<br>`newLayout`: neues Layout | – | – |
-
-## `Skeletal2DAdapter`
-
-```text
-interface Skeletal2DAdapter
-```
-
-Modular plugin adapter contract for 2D skeletal and mesh-deformed portrait/character runtimes compatible with Spine, DragonBones, and custom procedural rig backends (`#0213`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getFormatName()` | Returns the runtime backend format identifier (e.g. `"Spine"`, `"DragonBones"`). | – | skeletal backend format name | – |
-| `void setAnimation(String animationName, boolean loop, double mixDurationSeconds)` | Switches or crossfades to `animationName`. | `animationName`: target animation clip name<br>`loop`: whether playback loops<br>`mixDurationSeconds`: crossfade mix time in seconds | – | – |
-| `String getCurrentAnimation()` | Returns the currently active animation clip name. | – | active animation name, or empty string if none | – |
-| `void update(double dt)` | Advances skeletal timeline playback by `dt` seconds. | `dt`: elapsed frame delta in seconds | – | – |
-| `List<Skeletal2DAdapter.BonePose> getWorldBonePoses()` | Returns an immutable list of resolved `BonePose` transforms for the current frame. | – | immutable bone pose list | – |
-| `List<Skeletal2DAdapter.SlotAttachment> getResolvedSlots()` | Returns an immutable list of resolved `SlotAttachment`s sorted in ascending draw order. | – | immutable slot list | – |
-| `List<Skeletal2DAdapter.MeshDeformVertex> getSlotMeshVertices(String slotName)` | Returns optional mesh-deformed vertices for `slotName`, or an empty list for rigid quads. | `slotName`: slot identifier | immutable deformed vertex list | – |
-| `float getPreferredWidth()` | Returns preferred logical width for layout when embedded inside a `SpriteNode`. | – | preferred width in logical pixels | – |
-| `float getPreferredHeight()` | Returns preferred logical height for layout when embedded inside a `SpriteNode`. | – | preferred height in logical pixels | – |

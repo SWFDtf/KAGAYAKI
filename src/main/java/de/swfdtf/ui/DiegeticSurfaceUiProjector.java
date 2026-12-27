@@ -153,6 +153,7 @@ public final class DiegeticSurfaceUiProjector implements AutoCloseable {
      * @param seconds  Uhr
      */
     public void renderScreen(FontManager fonts, TextureManager textures, double seconds) {
+        RenderPipeline2D.flushPendingQuads();
         if (pipeline == null) {
             pipeline = new RenderPipeline2D();
             pipeline.init(pixelWidth, pixelHeight);
@@ -177,6 +178,7 @@ public final class DiegeticSurfaceUiProjector implements AutoCloseable {
      * @param height Höhe des Ziels
      */
     public void draw(Camera3D camera, int target, int width, int height) {
+        RenderPipeline2D.flushPendingQuads();
         if (pipeline == null) {
             return;
         }

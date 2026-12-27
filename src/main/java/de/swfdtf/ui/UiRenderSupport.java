@@ -158,10 +158,6 @@ final class UiRenderSupport {
         }
     }
 
-    static void popScissor(ScissorState state) {
-        popScissor(null, state);
-    }
-
     static void drawScrollbar(
             RenderPipeline2D pipeline,
             Rect2f trackBounds,

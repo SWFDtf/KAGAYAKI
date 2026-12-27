@@ -59,7 +59,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TonalArtHatchPass` | `final class` | `#1738`: Schraffur mit 6 Tonal-Art-Maps. |
 | `RenderMode` | `enum` | Definiert den aktiven Render-Backend-Modus (`MODE_2D`, `MODE_3D`) inklusive String-Parser `fromString`. |
 | `IRenderPipeline` | `interface` | Einheitlicher Render-Pipeline-Vertrag (`init`, `beginFrame`, `renderSceneGraph`, `endFrame`, `getMode`, `dispose`) zur Abstraktion von 2D- und 3D-Backends. |
-| `RenderPipeline2D` | `final class` | Produktive OpenGL-3.3-Core-2D-Pipeline mit `1920×1080`-Offscreen-FBO, Premultiplied-Alpha-Blending, `ColorMatrix4f`, SDF-Rounded-Rectangles, Pivot-Rotation, Custom-Render-Kontext und Letterbox-/Pillarbox-Blit. 3D-Kulisse: `RenderPipeline2D.Backdrop` über `setBackdrop`; solange aktiv, entfallen die Hintergrundebenen. |
+| `RenderPipeline2D` | `final class` | Produktive OpenGL-3.3-Core-2D-Pipeline mit `1920×1080`-Offscreen-FBO, Premultiplied-Alpha-Blending, `ColorMatrix4f`, SDF-Rounded-Rectangles, Pivot-Rotation, Custom-Render-Kontext und Letterbox-/Pillarbox-Blit. 3D-Kulisse: `RenderPipeline2D.Backdrop` über `setBackdrop`; solange aktiv, entfallen die Hintergrundebenen. Batching (`#1831`): innerhalb von `batch(...)` (Szenengraph, `ScreenManager.render`) instanziert gezeichnet, 8 Texturplätze, Beschnitt je Quad; ausgegeben wird bei Wechsel von Projektion, Blend-Modus, Farbmatrix oder vollen Plätzen. Wer dort selbst GL aufruft (Zeichnen, Zielwechsel, Textur ändern/löschen), ruft vorher `RenderPipeline2D.flushPendingQuads()`. |
 | `RenderPipeline3DStub` | `final class` | Architektonischer 3D-Bühnen-Stub mit Perspektiv-Projektion (`FOV = 75°`, `Z_NEAR = 100`, `Z_FAR = 100000`), LookAt-Kamera und kontrolliertem Warning-Logging. |
 | `SceneGraph` | `final class` | Wurzel-Szenengraph mit 8 vorregistrierten Z-Order-Ebenen (`-100` bis `1000`), aktivem `ScreenShake` und normalisierten Mauskoordinaten für 2.5D-Parallax. |
 | `SceneLayer` | `final class` | Benannte, Z-sortierte Ebene im `SceneGraph` mit Sichtbarkeit, Parallax-Faktor, Tag-/ID-Suche und stabiler Z-Sortierung der Knoten. |
@@ -282,7 +282,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `PortalSectorCuller` (+ `Aabb`, `Result`) | `final class` | P1-Welle 28 (`#1648`): Sektoren, Meshes und rechteckige Portale (`setPortalOpen` für Türen); rekursive Frustum-Beschneidung durch Portale (`cull`), Zyklenschutz, Tiefenlimit. |
 | `ContactShadowPass` | `final class` | P1-Welle 28 (`#1651`): 8-Schritt-Micro-Raymarch im linearen Tiefenpuffer Richtung Hauptlicht (`visibility`, `render`), GLSL `FRAGMENT_GLSL` (GPU-Test: `ContactShadowPassGpuTest`). |
 | `UiDrawListCompiler` (+ `Item`, `Scissor`, `Batch`, `DrawList`, `DrawBackend`) | `final class` | P1-Welle 28 (`#1831`): sortiert UI-Quads/Glyphs/Vektoren nach Z-Layer, Scissor, Atlas-ID und erzeugt Vertex-/Indexpuffer plus `DrawElementsIndirectCommand`s; ein Multi-Draw je Zustandsgruppe (`compile`, `submit`). |
-| `GlUiDrawBackend` | `final class` | `#1831` (offen): GL-3.3-Backend zum Compiler, je Gruppe ein `glMultiDrawElementsBaseVertex`. Die Screens/Widgets des Spiels zeichnen noch direkt über `RenderPipeline2D`, nicht über die DrawList. |
+| `GlUiDrawBackend` | `final class` | GL-3.3-Backend zum Compiler, je Gruppe ein `glMultiDrawElementsBaseVertex`. Die Screens/Widgets des Spiels nutzen nicht die DrawList, sondern das Batching in `RenderPipeline2D` (`#1831`, siehe unten). |
 | `SvgIconCache` | `final class` | `#1885`: rastert `<path>`-Icons (`M L Q C A Z`, nur Füllung, `nonzero`) aus dem Projekt in der physischen Zielgröße in einen `DynamicTextureAtlas` (`region`, `textureId`). |
 | `UiOverdrawHeatmapPass` | `final class` | `#1887`: UI-Overdraw als Heatmap Blau (1x) bis Rot (ab 6x); `RenderPipeline2D.beginUiOverdraw`/`endUiOverdraw`, im Spiel F3 (nur Studio-Modus). |
 | `FrostedGlassPass` | `final class` | `#1912` (offen, GPU-Zeit unbelegt): Milchglas-Rechteck aus vier Dual-Kawase-Pässen (Shader von `DualKawaseBlurPass`). |
@@ -600,6 +600,8 @@ public interface IRenderPipeline {
 ### `RenderPipeline2D`
 ```java
 public final class RenderPipeline2D implements IRenderPipeline {
+    public void batch(Runnable draw)
+    public static void flushPendingQuads()
     public static final int DEFAULT_LOGICAL_WIDTH = 1920;
     public static final int DEFAULT_LOGICAL_HEIGHT = 1080;
     public static final float CLEAR_R = 0x0D / 255.0f;

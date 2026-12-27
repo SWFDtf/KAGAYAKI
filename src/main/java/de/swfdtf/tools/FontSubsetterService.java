@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
@@ -23,6 +24,8 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -34,10 +37,13 @@ import java.util.stream.Stream;
  * TrueType-Schriften ({@code glyf}-Umrisse): Glyph-IDs werden kompakt neu nummeriert (Komponenten zusammengesetzter
  * Glyphen werden mitgenommen und umgeschrieben), {@code cmap}, {@code hmtx}, {@code loca}, {@code glyf},
  * {@code maxp}, {@code hhea}, {@code head} und {@code post} (Version 3) werden neu geschrieben, {@code OS/2},
- * {@code name} und Hinting-Tabellen bleiben erhalten. Glyph-ID-abhängige Layout- und Zusatztabellen
+ * {@code name} und Hinting-Tabellen bleiben erhalten. Bei TrueType glyph-ID-abhängige Layout- und Zusatztabellen
  * ({@code GSUB}, {@code GPOS}, {@code GDEF}, {@code kern}, {@code vmtx} …) werden verworfen — das Subsetting ist
  * daher für Dialog-/UI-Schriften (z. B. CJK) gedacht, nicht für Schriften, die komplexes Shaping benötigen.
- * CFF-basierte {@code .otf}-Dateien werden unverändert übernommen. Gleiche Eingaben ergeben bitidentische Ausgaben.</p>
+ * Bei CFF-basierten {@code .otf}-Dateien (auch CID-keyed) bleiben die Glyph-IDs und damit Metriken und Kerning
+ * erhalten; nur unbenutzte Umrisse und Unterprogramme werden geleert ({@code #1997}). Aus {@code .ttc}-Sammlungen
+ * wird die erste Schrift übernommen, denn nur diese lädt die Engine. CFF2 bleibt unverändert. Gleiche Eingaben
+ * ergeben bitidentische Ausgaben.</p>
  */
 public final class FontSubsetterService {
 
@@ -51,6 +57,8 @@ public final class FontSubsetterService {
             "post");
     private static final Set<String> SKIPPED_DIRECTORIES = Set.of("saves", "build", "dist", ".git", ".gradle",
             ".idea", "out");
+
+    private static final Pattern UNICODE_ESCAPE = Pattern.compile("\\\\u+([0-9a-fA-F]{4})");
 
     static {
         StringBuilder sb = new StringBuilder();
@@ -72,7 +80,7 @@ public final class FontSubsetterService {
      * @param subsetGlyphs   Glyphen der Ausgabe
      * @param covered        abgedeckte angeforderte Codepoints
      * @param missing        angeforderte, in der Quelle nicht vorhandene Codepoints (ohne Steuerzeichen)
-     * @param subsetApplied  {@code false}, wenn die Schrift unverändert übernommen wurde (z. B. CFF)
+     * @param subsetApplied  {@code false}, wenn die Schrift unverändert übernommen wurde (z. B. CFF2)
      */
     public record SubsetResult(Path source, Path target, long originalBytes, long subsetBytes, int originalGlyphs,
                                int subsetGlyphs, SortedSet<Integer> covered, SortedSet<Integer> missing,
@@ -140,7 +148,8 @@ public final class FontSubsetterService {
     }
 
     /**
-     * Sammelt alle Codepoints aus {@code .vjava}- und {@code .json}-Dateien eines Projekts (inklusive {@code tl/}),
+     * Sammelt alle Codepoints aus {@code .vjava}-, {@code .json}- und {@code .java}-Dateien eines Projekts (inklusive
+     * {@code tl/}),
      * ohne {@code saves/}, {@code build/} und {@code dist/}.
      *
      * @param projectRoot Projektwurzel
@@ -161,10 +170,17 @@ public final class FontSubsetterService {
                     }
                 }
                 String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-                if (skipped || !(name.endsWith(".vjava") || name.endsWith(".json"))) {
+                boolean escapes = name.endsWith(".json") || name.endsWith(".java");
+                if (skipped || !(escapes || name.endsWith(".vjava"))) {
                     continue;
                 }
-                Files.readString(file, StandardCharsets.UTF_8).codePoints()
+                String text = Files.readString(file, StandardCharsets.UTF_8);
+                if (escapes) {
+                    // JSON und Java dürfen Zeichen als Unicode-Escape schreiben; beide Schreibweisen zählen.
+                    text += UNICODE_ESCAPE.matcher(text).replaceAll(match ->
+                            Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(match.group(1), 16))));
+                }
+                text.codePoints()
                         .filter(cp -> !Character.isISOControl(cp))
                         .forEach(codepoints::add);
             }
@@ -225,7 +241,17 @@ public final class FontSubsetterService {
     public SubsetFont subset(byte[] fontBytes, Set<Integer> codepoints) {
         Objects.requireNonNull(fontBytes, "fontBytes");
         Objects.requireNonNull(codepoints, "codepoints");
-        OpenTypeFontFile font = OpenTypeFontFile.parse(fontBytes);
+        byte[] sfnt = firstFace(fontBytes);
+        boolean openType = sfnt.length > 4 && new String(sfnt, 0, 4, StandardCharsets.ISO_8859_1).equals("OTTO");
+        if (openType) {
+            // Der Parser kennt nur die TrueType-Kennung, der Tabellenaufbau ist derselbe.
+            sfnt = sfnt.clone();
+            sfnt[0] = 0;
+            sfnt[1] = 1;
+            sfnt[2] = 0;
+            sfnt[3] = 0;
+        }
+        OpenTypeFontFile font = OpenTypeFontFile.parse(sfnt);
         SortedSet<Integer> covered = new TreeSet<>();
         SortedSet<Integer> missing = new TreeSet<>();
         for (int cp : codepoints) {
@@ -237,6 +263,9 @@ public final class FontSubsetterService {
             } else {
                 missing.add(cp);
             }
+        }
+        if (font.hasTable("CFF ")) {
+            return subsetCff(font, fontBytes.length, covered, missing);
         }
         if (!font.hasGlyfOutlines()) {
             return new SubsetFont(fontBytes, new SubsetResult(null, null, fontBytes.length, fontBytes.length,
@@ -321,6 +350,49 @@ public final class FontSubsetterService {
         byte[] out = OpenTypeFontBuilder.assemble(tables);
         return new SubsetFont(out, new SubsetResult(null, null, fontBytes.length, out.length, font.numGlyphs(),
                 keep.size(), covered, missing, true));
+    }
+
+    // Liefert die erste Schrift einer Sammlung (ttcf) als eigenständige Datei, sonst die Eingabe.
+    private static byte[] firstFace(byte[] data) {
+        if (data.length < 16 || !new String(data, 0, 4, StandardCharsets.ISO_8859_1).equals("ttcf")) {
+            return data;
+        }
+        ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
+        try {
+            int face = buf.getInt(12);
+            Map<String, byte[]> tables = new TreeMap<>();
+            for (int i = 0; i < (buf.getShort(face + 4) & 0xFFFF); i++) {
+                int record = face + 12 + i * 16;
+                int offset = buf.getInt(record + 8);
+                tables.put(new String(data, record, 4, StandardCharsets.ISO_8859_1),
+                        Arrays.copyOfRange(data, offset, offset + buf.getInt(record + 12)));
+            }
+            return OpenTypeFontBuilder.assemble(tables);
+        } catch (IndexOutOfBoundsException | IllegalArgumentException e) {
+            throw new IllegalArgumentException("Beschädigte Schriftsammlung", e);
+        }
+    }
+
+    private static SubsetFont subsetCff(OpenTypeFontFile font, int originalBytes, SortedSet<Integer> covered,
+                                        SortedSet<Integer> missing) {
+        Set<Integer> keep = new TreeSet<>();
+        keep.add(0);
+        SortedMap<Integer, Integer> cmap = new TreeMap<>();
+        for (int cp : covered) {
+            cmap.put(cp, font.glyphForCodepoint(cp));
+            keep.add(font.glyphForCodepoint(cp));
+        }
+        Map<String, byte[]> tables = new TreeMap<>();
+        for (String tag : font.tableTags()) {
+            if (!DROPPED_TABLES.contains(tag) || tag.equals("GPOS") || tag.equals("GDEF") || tag.equals("kern")) {
+                tables.put(tag, font.tableBytes(tag));
+            }
+        }
+        tables.put("CFF ", CffSubsetter.subset(font.tableBytes("CFF "), keep));
+        tables.put("cmap", OpenTypeFontBuilder.cmapTable(cmap));
+        byte[] out = OpenTypeFontBuilder.assemble(tables);
+        return new SubsetFont(out, new SubsetResult(null, null, originalBytes, out.length, font.numGlyphs(),
+                font.numGlyphs(), covered, missing, true));
     }
 
     private static byte[] postVersion3(OpenTypeFontFile font) {

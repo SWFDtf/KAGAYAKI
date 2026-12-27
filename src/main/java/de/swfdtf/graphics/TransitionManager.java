@@ -587,6 +587,7 @@ public final class TransitionManager {
      * @param src initialized source {@link Framebuffer} containing the outgoing scene
      */
     public void captureFromFbo(Framebuffer src) {
+        RenderPipeline2D.flushPendingQuads();
         requireGlInitialized();
         Objects.requireNonNull(src, "src must not be null");
         if (!src.isInitialized()) {
@@ -623,6 +624,7 @@ public final class TransitionManager {
      * @param targetHeight window framebuffer height in pixels
      */
     public void renderComposite(Framebuffer toFbo, TextureManager texMgr, int targetWidth, int targetHeight) {
+        RenderPipeline2D.flushPendingQuads();
         requireGlInitialized();
         Objects.requireNonNull(toFbo, "toFbo must not be null");
         if (!toFbo.isInitialized()) {
@@ -743,6 +745,7 @@ public final class TransitionManager {
      * @param texMgr Lader für Masken von {@code imagedissolve} (nullable)
      */
     public void renderStage(Framebuffer stage, TextureManager texMgr) {
+        RenderPipeline2D.flushPendingQuads();
         Objects.requireNonNull(stage, "stage must not be null");
         int width = stage.getWidth();
         int height = stage.getHeight();

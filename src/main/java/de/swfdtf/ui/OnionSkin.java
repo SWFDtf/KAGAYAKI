@@ -167,6 +167,7 @@ public final class OnionSkin {
      * @param silhouette Zeichner
      */
     public void renderLayer(RenderPipeline2D pipeline, Framebuffer layer, List<Ghost> ghosts, Silhouette silhouette) {
+        RenderPipeline2D.flushPendingQuads();
         if (Objects.requireNonNull(layer, "layer") == pipeline.getOffscreenFramebuffer()) {
             throw new IllegalArgumentException("Geister gehören nicht in den Spiel-Framebuffer");
         }
@@ -187,6 +188,7 @@ public final class OnionSkin {
      * @param layer    gefüllte Geister-Ebene
      */
     public void composite(RenderPipeline2D pipeline, Framebuffer layer) {
+        RenderPipeline2D.flushPendingQuads();
         Rect2f view = pipeline.getLastLetterboxViewport();
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
         GL11.glViewport((int) view.x(), (int) view.y(), (int) view.width(), (int) view.height());

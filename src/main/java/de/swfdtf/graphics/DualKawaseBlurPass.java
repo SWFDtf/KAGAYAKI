@@ -109,6 +109,7 @@ public final class DualKawaseBlurPass implements AutoCloseable {
      * @param targetFbo     Ziel in voller Größe
      */
     public void render(int sourceTexture, int targetFbo) {
+        RenderPipeline2D.flushPendingQuads();
         render(sourceTexture, targetFbo, 0, 0f, 1f);
     }
 
@@ -122,6 +123,7 @@ public final class DualKawaseBlurPass implements AutoCloseable {
      * @param focusRange    Tiefenabstand bis zur vollen Unschärfe
      */
     public void render(int sourceTexture, int targetFbo, int depthTexture, float focusDepth, float focusRange) {
+        RenderPipeline2D.flushPendingQuads();
         GL11.glDisable(GL11.GL_BLEND);
         GL30.glBindVertexArray(vao);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);

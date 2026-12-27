@@ -101,6 +101,7 @@ public final class UiLayerPass implements AutoCloseable {
      * @return bisher gebundenes Ziel für {@link #end}
      */
     public int begin() {
+        RenderPipeline2D.flushPendingQuads();
         int previous = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
         GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[4]);
@@ -120,6 +121,7 @@ public final class UiLayerPass implements AutoCloseable {
      * @param seconds     Uhr für bewegte Effekte
      */
     public void end(int target, float x, float y, float w, float h, Effect effect, int maskTexture, double seconds) {
+        RenderPipeline2D.flushPendingQuads();
         ShaderProgram program = pass.begin(target, width, height);
         pass.texture(1, "uMask", maskTexture);
         pass.texture(0, "uSource", texture);

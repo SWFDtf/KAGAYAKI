@@ -12,6 +12,7 @@ import de.swfdtf.platform.PrecacheManifest;
 import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.PreferencesState;
 import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.tools.StandaloneBuilder;
 import de.swfdtf.tools.WasmSizeProfiler;
 import de.swfdtf.tools.WebManifestGenerator;
 import de.swfdtf.web.harness.WebPages;
@@ -486,6 +487,9 @@ public final class WebBuild {
                     }
                 }
             }
+        }
+        for (Map.Entry<String, byte[]> font : StandaloneBuilder.subsetLargeFonts(project).entrySet()) {
+            Files.write(out.resolve("game").resolve(font.getKey()), font.getValue());
         }
         Files.createDirectories(out.resolve("game"));
         Files.write(out.resolve("game/images.txt"), sizes, StandardCharsets.UTF_8);

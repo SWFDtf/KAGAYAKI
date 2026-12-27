@@ -407,7 +407,7 @@ public class TextInput extends UiNode {
                 UiRenderSupport.drawRect(pipeline, caretX, caretY, 2.0f, caretH, ThemePalette.ACCENT_HOVER, getAlpha());
             }
         } finally {
-            UiRenderSupport.popScissor(scissor);
+            UiRenderSupport.popScissor(pipeline, scissor);
         }
     }
 }

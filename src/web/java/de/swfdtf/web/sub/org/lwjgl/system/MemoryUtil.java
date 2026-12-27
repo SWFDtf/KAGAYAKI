@@ -2,6 +2,7 @@ package de.swfdtf.web.sub.org.lwjgl.system;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 
 /** Ersatz: Puffer verwaltet der Garbage Collector. */
 public final class MemoryUtil {
@@ -16,6 +17,15 @@ public final class MemoryUtil {
 
     /** Ohne Wirkung. */
     public static void memFree(ByteBuffer buffer) {
+    }
+
+    /** Siehe LWJGL. */
+    public static FloatBuffer memAllocFloat(int size) {
+        return FloatBuffer.allocate(size);
+    }
+
+    /** Ohne Wirkung. */
+    public static void memFree(FloatBuffer buffer) {
     }
 
     /** Siehe LWJGL. */

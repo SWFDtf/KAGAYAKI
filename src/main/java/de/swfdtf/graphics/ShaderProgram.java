@@ -141,6 +141,7 @@ public final class ShaderProgram {
      * @throws IllegalStateException if the shader program has not been compiled or was disposed
      */
     public void bind() {
+        RenderPipeline2D.flushPendingQuads();
         requireCompiled();
         GL20.glUseProgram(programId);
     }

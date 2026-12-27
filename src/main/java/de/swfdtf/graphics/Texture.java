@@ -313,6 +313,7 @@ public final class Texture {
      * Releases the underlying OpenGL texture object. Safe to invoke multiple times or headlessly.
      */
     public void dispose() {
+        RenderPipeline2D.flushPendingQuads();
         if (textureId != 0) {
             NativeResourceLeakDetector.global().releaseGlTexture(textureId);
             VramTracker.global().release(VramTracker.Kind.TEXTURE, textureId);
@@ -419,6 +420,7 @@ public final class Texture {
      * @param applyGlParameters whether to issue {@code glTexParameteri} immediately on the current GL context
      */
     public void setSamplingMode(SamplingMode samplingMode, boolean applyGlParameters) {
+        RenderPipeline2D.flushPendingQuads();
         this.samplingMode = Objects.requireNonNull(samplingMode, "samplingMode must not be null");
         if (applyGlParameters && textureId != 0 && !disposed && hasActiveGlContext()) {
             int magFilter = samplingMode == SamplingMode.NEAREST ? GL11.GL_NEAREST : GL11.GL_LINEAR;
@@ -455,6 +457,7 @@ public final class Texture {
      * @param applyGlParameters whether to generate mipmaps and apply filters immediately in OpenGL
      */
     public void configureMipmaps(boolean enabled, float anisotropyLevel, boolean applyGlParameters) {
+        RenderPipeline2D.flushPendingQuads();
         this.mipmapsEnabled = enabled;
         this.anisotropyLevel = Float.isFinite(anisotropyLevel) ? Math.max(1.0f, anisotropyLevel) : 1.0f;
         if (applyGlParameters && textureId != 0 && !disposed && hasActiveGlContext()) {

@@ -4,6 +4,33 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 5] Font-Subsetting im Export
+
+- Abgehakt: #1997. vpak-, JAR- und Web-Export kürzen Schriften über 2 MiB (`.ttf`, `.otf` mit CFF auch CID-keyed,
+  `.ttc` auf die erste Schrift) auf die Zeichen aus `.vjava`, `.json`, `.java`, den eingebauten Oberflächentexten,
+  Kana und CJK-Satzzeichen. Bisher brach der Export an einer großen CFF-OTF ab, und `.ttc` blieb ganz.
+- Gemessen mit 3.755 häufigen Hanzi (`FontSubsetExportTest`): `wqy-zenhei.ttc` 16,8 MB → 1,23 MB,
+  `unifont.otf` (CID-CFF) 5,1 MB → 0,86 MB, `Inter-Regular.otf` (CFF mit Unterprogrammen) 605 → 154 KB. Metriken,
+  Kerning und Rasterbild je Zeichen sind mit STB TrueType identisch.
+- Grenzen: Eine 18-MB-CFF-Schrift wie Noto Sans CJK lag nicht vor, ihre Zielgröße ist nicht gemessen. Der Test braucht
+  die installierten Schriften und wird sonst übersprungen. Bei TrueType entfallen wie bisher `GSUB`/`GPOS`/`kern`.
+  Zeichen, die erst zur Laufzeit entstehen (Namenseingabe mit Kanji), fehlen. CFF2 bleibt ungekürzt.
+
+---
+
+## [Kapitel 5] UI-Batching
+
+- Abgehakt: #1831. `RenderPipeline2D` sammelt die Quads eines Frames und zeichnet sie instanziert. Ein Screen mit 500
+  gemischten Widgets (Text, Buttons, Balken, Checkboxen, Regler, Schalter, Bilder, Nine-Slice, Eingabefelder mit
+  Beschnitt) braucht im laufenden Spiel 3 GL-Draw-Calls je Frame statt rund 5.600, gezählt an den GL-Funktionszeigern
+  (`UiBatchingGpuTest`, Software-GL). Das Bild weicht vom Einzelzeichnen höchstens um eine Farbstufe ab.
+- Mehr Aufrufe entstehen bei Wechsel von Blend-Modus, Farbmatrix oder UI-Transformation, bei mehr als 8 Texturen und
+  durch Widgets mit eigenem GL (Kurven, Diagramme, Shader-Ebenen); auch ein eigener `customRenderer` wird nicht
+  gebündelt. Eigener GL-Code innerhalb eines Screens ruft vorher `RenderPipeline2D.flushPendingQuads()` auf.
+- Behoben: Nach einem `TextInput` oder `VpGrid` war der Rest des Screens weggeschnitten.
+
+---
+
 ## Web: Desktop-Oberfläche im Browser
 
 - `webBuild` zeigt jetzt dieselbe Oberfläche wie der Desktop (JavaScript, WebGL 2); neu ist `webRun` (bauen und unter
@@ -26,12 +53,6 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   (Screen-Aktion `StickerPicker("variable")`), Codex-Export nach `saves/export/codex.md`, abgestufte Karten-Schatten.
 - Im Studio bzw. mit Entwickler-Konsole: Atlas-Profiler auf `Shift+F11`; Verzweigungs-Graph auf `Shift+G` (nur Studio).
 - Geändert: Schnellladen auf `LB` löst jetzt erst beim Loslassen aus, damit LB als Umschalttaste dienen kann.
-- #1997 bleibt offen: Der vpak-Export kürzt nur TrueType-Schriften (glyf) über 2 MiB; übliche CJK-OTF mit
-  CFF-Umrissen und `.ttc` bleiben unverändert, der JAR-Export ebenso. Belegt ist das nur mit einer erzeugten
-  Testschrift von 3 MB, nicht mit einer echten 18-MB-CJK-Schrift. Die gekürzte Schrift verliert GSUB/GPOS.
-- Grenzen: Die Verdrängungs-Zahlen des Profilers stammen aus dem Textur-Speicherbudget, Atlas-Seiten selbst werden
-  nicht verdrängt. Das Vorladen beim Karussell erfasst nur Dateien im Projektordner, nicht gepackte vpak-Inhalte. Einen
-  eigenen Messenger-Screen gibt es nicht; der Sticker-Picker ist für Projekt-Screens gedacht.
 
 ---
 

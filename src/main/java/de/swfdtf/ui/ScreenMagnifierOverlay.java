@@ -112,6 +112,7 @@ public class ScreenMagnifierOverlay extends Screen {
      * @param logicalH logische Höhe des Ziels
      */
     public void magnify(int logicalW, int logicalH) {
+        RenderPipeline2D.flushPendingQuads();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer vp = stack.mallocInt(4);
             GL11.glGetIntegerv(GL11.GL_VIEWPORT, vp);
