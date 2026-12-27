@@ -72,7 +72,7 @@ public final class VJavaPhysicsDslParser {
      */
     public static List<VJavaPhysicsAst.BodyDecl> parse(String sourceFile, String source) {
         List<VJavaPhysicsAst.BodyDecl> result = new ArrayList<>();
-        String[] lines = source.split("\\R", -1);
+        String[] lines = source.split("\\r\\n|\\r|\\n", -1);
         StringBuilder pending = null;
         int pendingStart = 0;
         for (int i = 0; i < lines.length; i++) {
@@ -107,7 +107,7 @@ public final class VJavaPhysicsDslParser {
      * @throws VJavaParseException bei Syntax- oder Semantikfehlern
      */
     public static VJavaPhysicsAst.BodyDecl parseDeclaration(String sourceFile, String source, int firstLine) {
-        String[] lines = source.split("\\R");
+        String[] lines = source.split("\\r\\n|\\r|\\n");
         List<VJavaPhysicsAst.Annotation> annotations = new ArrayList<>();
         String name = null;
         for (int i = 0; i < lines.length; i++) {

@@ -177,6 +177,8 @@ public final class TeaVmWebBuilder {
             String file = name + (wasm ? ".wasm" : ".js");
             tool.setTargetFileName(file);
             tool.setClassLoader(loader);
+            // Nicht verschleiern: TeaVM benennt dann @JSBody-Parameter in Namen um, die mit Variablen im Skript
+            // zusammenstoßen.
             tool.setObfuscated(false);
             tool.setOptimizationLevel(TeaVMOptimizationLevel.ADVANCED);
             tool.setIncremental(false);

@@ -1,5 +1,7 @@
 package de.swfdtf.web.build;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.parser.GameBytecode;
 import de.swfdtf.parser.GameCodeCompiler;
@@ -7,9 +9,13 @@ import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.platform.PrecacheManifest;
+import de.swfdtf.state.HistoryLog;
+import de.swfdtf.state.PreferencesState;
+import de.swfdtf.state.SaveSlotData;
 import de.swfdtf.tools.WasmSizeProfiler;
 import de.swfdtf.tools.WebManifestGenerator;
 import de.swfdtf.web.harness.WebPages;
+import de.swfdtf.web.keep.JsonSchema;
 import de.swfdtf.web.keep.KeepReflectionPolicy;
 import de.swfdtf.web.stage3d.Stage3DWebFiles;
 
@@ -19,6 +25,13 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -56,13 +70,18 @@ public final class WebBuild {
      * Baut die Browser-Anwendung.
      *
      * @param args {@code [0]} Ausgabeordner, {@code [1]} Projektordner der demo-vn, optional {@code [2]} Modus:
-     *             ohne Angabe WASM-GC als installierbare Web-App (Manifest, Icons, Service Worker);
+     *             {@code desktop} die Desktop-Oberfläche als JavaScript (Standard der Task {@code webBuild});
+     *             ohne Angabe die HTML-Oberfläche als WASM-GC, beides als installierbare Web-App (Manifest, Icons,
+     *             Service Worker);
      *             {@code wasm} WASM-GC als reine Hülle (Android); {@code js} JavaScript (iOS, Android)
      * @throws IOException bei Dateifehlern
      */
     public static void main(String[] args) throws IOException {
         String mode = args.length > 2 ? args[2] : "web";
-        boolean javaScript = mode.equals("js");
+        boolean desktop = mode.equals("desktop");
+        // Die Desktop-Oberfläche läuft mit dem JavaScript-Backend: das WASM-Modul stürzt damit ab.
+        boolean javaScript = desktop || mode.equals("js");
+        System.setProperty(WebSubstitutionPolicy.DESKTOP, String.valueOf(desktop));
         Path out = Path.of(args[0], "demo-vn");
         Path work = Path.of(args[0], "demo-vn-work");
         delete(out);
@@ -72,13 +91,21 @@ public final class WebBuild {
         Path classes = Files.createDirectories(work.resolve("classes"));
         List<String> registrations = compileBlocks(game, classes);
         OwnJava own = compileOwnJava(game, Path.of(args[1]), classes);
-        String main = compileMain(classes, registrations, own);
+        Set<String> saveTypes = desktop ? saveTypes() : Set.of();
+        String main = compileMain(classes, registrations, own,
+                desktop ? "de.swfdtf.web.desk.DesktopWebMain" : "de.swfdtf.web.DemoVnMain");
         List<URL> urls = new ArrayList<>(own.libraries());
         urls.add(classes.toUri().toURL());
         try (URLClassLoader loader = new URLClassLoader(urls.toArray(URL[]::new), WebBuild.class.getClassLoader())) {
             // Skriptanalyse (#5547): eigene Typen der Blöcke sind über Reflexion in [ … ] erreichbar.
             if (javaScript) {
-                TeaVmWebBuilder.buildJavaScript(main, loader, out, "demo-vn", scriptTypes(classes));
+                Set<String> reflect = new LinkedHashSet<>(scriptTypes(classes));
+                reflect.addAll(saveTypes);
+                if (desktop) {
+                    Files.writeString(work.resolve("save-types.json"),
+                            userTypes(loader, scriptTypes(classes)).toString());
+                }
+                TeaVmWebBuilder.buildJavaScript(main, loader, out, "demo-vn", reflect);
             } else {
                 TeaVmWebBuilder.build(main, loader, out, "demo-vn", scriptTypes(classes), Set.of());
             }
@@ -90,6 +117,17 @@ public final class WebBuild {
                 work.resolve("size-report.html").toString()}); // #5546
         }
         publishScripts(game, out);
+        if (desktop) {
+            try {
+                Files.writeString(out.resolve("game/save-schema.json"), JsonSchema.of(saveTypes).toString());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+            Files.copy(work.resolve("save-types.json"), out.resolve("game/save-types.json"));
+            publishDesktop(Path.of(args[1]), out);
+            publishWebApp(Path.of(args[1]), out);
+            return;
+        }
         publishAudio(Path.of(args[1]), out);
         publishAssets(Path.of(args[1]), out);
         String title = escapeHtml(ProjectDescriptor.load(Path.of(args[1])).getTitle());
@@ -127,6 +165,8 @@ public final class WebBuild {
         Path index = out.resolve("index.html");
         Files.writeString(index, Files.readString(index, StandardCharsets.UTF_8)
                 .replace("</head>", head + "</head>")
+                .replace("<script src=\"demo-vn.js\"></script>",
+                        "<script src=\"pwa.js\"></script>\n<script src=\"demo-vn.js\"></script>")
                 .replace("<script src=\"demo-vn.wasm-runtime.js\"></script>",
                         "<script src=\"pwa.js\"></script>\n<script src=\"demo-vn.wasm-runtime.js\"></script>")
                 .replace("teavm.exports.main([]);",
@@ -255,7 +295,7 @@ public final class WebBuild {
     }
 
     /** Schreibt und übersetzt die Startklasse; ihr Name wird zurückgegeben. */
-    private static String compileMain(Path classes, List<String> registrations, OwnJava own)
+    private static String compileMain(Path classes, List<String> registrations, OwnJava own, String start)
             throws IOException {
         // Klassen ohne Paket lassen sich nur aus dem Standardpaket ansprechen.
         boolean ownClasses = !own.generated().registrations().isEmpty();
@@ -265,7 +305,7 @@ public final class WebBuild {
                 + "    public static void main(String[] args) {\n");
         registrations.forEach(line -> source.append("        ").append(line).append('\n'));
         own.generated().registrations().forEach(line -> source.append("        ").append(line).append('\n'));
-        source.append("        de.swfdtf.web.DemoVnMain.main(args);\n    }\n}\n");
+        source.append("        ").append(start).append(".main(args);\n    }\n}\n");
         Path file = classes.resolve("WebGameMain.java");
         Files.writeString(file, source, StandardCharsets.UTF_8);
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
@@ -282,6 +322,110 @@ public final class WebBuild {
             throw new IllegalStateException("javac: " + file);
         }
         return ownClasses ? "WebGameMain" : MAIN;
+    }
+
+    /**
+     * Konstruktorparameter und Felder (samt geerbten) der eigenen Typen: daraus stellt der Browser Objekte aus
+     * Spielständen wieder her; er kennt keine Parameternamen.
+     */
+    private static JsonObject userTypes(ClassLoader loader, Set<String> names) {
+        JsonObject types = new JsonObject();
+        for (String name : names) {
+            try {
+                Class<?> type = Class.forName(name, false, loader);
+                JsonObject fields = new JsonObject();
+                for (Class<?> c = type; c != null && c != Object.class && !c.isEnum(); c = c.getSuperclass()) {
+                    for (Field field : c.getDeclaredFields()) {
+                        if ((field.getModifiers() & (Modifier.STATIC | Modifier.TRANSIENT)) == 0) {
+                            fields.addProperty(field.getName(), c.getName());
+                        }
+                    }
+                }
+                // Der Konstruktor mit den meisten Parametern, die alle wie Felder heißen.
+                JsonArray parameters = new JsonArray();
+                for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                    Parameter[] candidate = constructor.getParameters();
+                    if (candidate.length > parameters.size()
+                            && Arrays.stream(candidate).allMatch(p -> fields.has(p.getName()))) {
+                        parameters = new JsonArray();
+                        for (Parameter parameter : candidate) {
+                            parameters.add(parameter.getName());
+                        }
+                    }
+                }
+                JsonObject entry = new JsonObject();
+                entry.add("params", parameters);
+                entry.add("fields", fields);
+                types.add(name, entry);
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return types;
+    }
+
+    /** Die Klassen, die Spielstände und Einstellungen als JSON ablegen, samt ihren Feldtypen. */
+    private static Set<String> saveTypes() {
+        Set<String> types = new LinkedHashSet<>();
+        for (Class<?> root : List.of(SaveSlotData.SaveMetadata.class, SaveSlotData.SavedScriptPosition.class,
+                SaveSlotData.SavedVoiceBookmark.class, SaveSlotData.SavedMod.class, HistoryLog.HistoryEntry.class,
+                PreferencesState.class)) {
+            collectTypes(root, types);
+        }
+        return types;
+    }
+
+    private static void collectTypes(Type type, Set<String> types) {
+        if (type instanceof ParameterizedType generic) {
+            for (Type argument : generic.getActualTypeArguments()) {
+                collectTypes(argument, types);
+            }
+        } else if (type instanceof WildcardType wildcard) {
+            collectTypes(wildcard.getUpperBounds()[0], types);
+        } else if (type instanceof Class<?> c && c.isArray()) {
+            collectTypes(c.getComponentType(), types);
+        } else if (type instanceof Class<?> c && c.getName().startsWith("de.swfdtf.") && types.add(c.getName())
+                && !c.isEnum()) {
+            for (Field field : c.getDeclaredFields()) {
+                if ((field.getModifiers() & (Modifier.STATIC | Modifier.TRANSIENT)) == 0) {
+                    collectTypes(field.getGenericType(), types);
+                }
+            }
+        }
+    }
+
+    /**
+     * Seite der Desktop-Oberfläche: alle Projektdateien samt Liste ({@code game/all.txt}), die der Start ins
+     * Dateisystem des Browsers legt, und eine Leinwand.
+     */
+    private static void publishDesktop(Path project, Path out) throws IOException {
+        publishAudio(project, out);
+        publishAssets(project, out);
+        List<String> names;
+        try (Stream<Path> walk = Files.walk(out.resolve("game"))) {
+            names = walk.filter(Files::isRegularFile)
+                    .map(file -> out.resolve("game").relativize(file).toString().replace('\\', '/'))
+                    .sorted().toList();
+        }
+        Files.write(out.resolve("game/all.txt"), names, StandardCharsets.UTF_8);
+        String title = escapeHtml(ProjectDescriptor.load(project).getTitle());
+        Files.writeString(out.resolve("index.html"), """
+                <!DOCTYPE html>
+                <html lang="de">
+                <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>%s</title>
+                <style>html,body{margin:0;height:100%%;background:#000}body{display:flex;align-items:center}
+                canvas{display:block}</style>
+                </head>
+                <body>
+                <canvas id="game" tabindex="0"></canvas>
+                <script src="demo-vn.js"></script>
+                <script>main([]);</script>
+                </body>
+                </html>
+                """.formatted(title), StandardCharsets.UTF_8);
     }
 
     /** Legt die Skripte unter {@code game/} ab, dazu {@code game/files.txt} mit allen Pfaden. */

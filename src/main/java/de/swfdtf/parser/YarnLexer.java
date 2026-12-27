@@ -68,7 +68,7 @@ public final class YarnLexer {
     public static List<Token> tokenize(String source) {
         Objects.requireNonNull(source, "source");
         List<Token> out = new ArrayList<>();
-        String[] lines = source.split("\\R", -1);
+        String[] lines = source.split("\\r\\n|\\r|\\n", -1);
         boolean body = false;
         for (int i = 0; i < lines.length; i++) {
             String raw = lines[i];

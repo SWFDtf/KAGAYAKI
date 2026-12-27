@@ -167,7 +167,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             return;
         }
 
-        if (headless) {
+        // Der Web-Build läuft ohne Fenster, hat aber ein Audiogerät.
+        if (headless && !Boolean.getBoolean("kagayaki.audio.device")) {
             this.openAlActive = false;
             logger.info(LOG_CATEGORY, "Initialized in headless virtual-mixer mode.");
         } else {
