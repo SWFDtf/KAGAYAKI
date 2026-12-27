@@ -150,38 +150,34 @@ Das Ergebnis liegt in `build/generated/vjava/` und dient nur zum Ansehen.
 
 ## Web
 
-Der Web-Build übersetzt das Spiel mit TeaVM nach WebAssembly. Er ist experimentell.
+Der Web-Build übersetzt das Spiel mit TeaVM nach JavaScript und zeigt dieselbe Oberfläche wie am Desktop, gezeichnet mit WebGL 2. Er ist experimentell.
+
+```bash
+./gradlew webRun -PwebProject=meinspiel
+```
+
+`webRun` baut das Spiel und liefert es unter `http://127.0.0.1:8000` aus (anderer Port mit `-PwebPort`), bis du mit `Strg+C` abbrichst. Nur bauen:
 
 ```bash
 ./gradlew webBuild -PwebProject=meinspiel
 ```
 
-Ohne `-PwebProject` wird `demo/project` gebaut. Der Ausgabeordner heißt immer `build/web/demo-vn/`, den Seitentitel liefert `project.vjava.json`.
-
-Öffne die Seite über HTTP. Als Datei geöffnet läuft sie nicht:
-
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1 --directory build/web/demo-vn
-```
-
-Rufe danach `http://127.0.0.1:8000` auf. Der Browser muss WebAssembly GC unterstützen. Zum Veröffentlichen lädst du den ganzen Ordner auf einen Webserver.
+Ohne `-PwebProject` wird `demo/project` gebaut. Der Ausgabeordner heißt immer `build/web/demo-vn/`, den Seitentitel liefert `project.vjava.json`. Als Datei geöffnet läuft die Seite nicht. Zum Veröffentlichen lädst du den ganzen Ordner auf einen Webserver.
 
 ### Was im Web läuft
 
-- Hintergründe und Figuren mit einfachen Übergängen, Bilder als PNG oder JPEG, kein WebP
-- Sprechblasen, eigene Screens und `overlay_screen`
-- Startmenü mit Schnellspeicher und sechs Speicherplätzen
-- 2D-Steuerung und die 3D-Bühne
+- Menüs, Dialoge, NVL, Sprechblasen, eigene Screens, 2D und die 3D-Bühne wie am Desktop
+- Ton, Spielstände und Einstellungen; sie liegen im Speicher des Browsers (IndexedDB)
+- Maus, Tastatur, Gamepad und Antippen mit derselben Belegung wie am Desktop
 - eigene Java-Klassen ohne Dateizugriff, Threads und Reflexion. Nutzt eine Klasse so etwas, bricht der Bau mit Datei und Zeile ab
 
-### Steuerung im Browser
+Es fehlen noch die Bildschirmtastatur (Texteingaben brauchen eine echte Tastatur) und Rechts-nach-links-Schrift.
 
-| Eingabe | Belegung |
-| :-- | :-- |
-| Tastatur | Leertaste oder Enter weiter, `Esc` Menü, `Bild auf` zurückblättern, dazu die Tasten deiner Screens |
-| Gamepad | A weiter, B zurück, X Auto, Y Verlauf, LB laden, RB speichern, Start oder Select Menü |
-| Touch | Tippen weiter oder auswählen, nach oben wischen Verlauf, lange drücken Menü |
-| Laufen in 2D | WASD oder Pfeile und `E`, am Handy Joystick und E-Knopf, am Gamepad linker Stick und A oder X |
+### Frühere HTML-Oberfläche
+
+Mit `-PwebHtml` entsteht die bisherige, kleinere HTML-Oberfläche als WebAssembly. Sie hat eine Bildschirmtastatur, Wischen und langes Drücken, braucht aber einen Browser mit WebAssembly GC. Die WebView-Apps für Android und iOS benutzen sie weiterhin.
+
+Spielstände der beiden Oberflächen werden nicht untereinander übernommen.
 
 ### Als App installieren
 
@@ -230,7 +226,7 @@ Ohne `application_id` heißt die App `io.github.swfdtf.` plus Name des Projektor
 | :-- | :-- | :-- |
 | Technik | Web-Build in einer App-Hülle | Engine direkt auf Android mit OpenGL ES 3.0 |
 | Ausrichtung | nach `kagayaki.toml` | immer Querformat |
-| Oberfläche | die des Web-Builds | die des Desktop-Spiels mit größeren Knöpfen |
+| Oberfläche | die HTML-Oberfläche des Web-Builds | die des Desktop-Spiels mit größeren Knöpfen |
 | Es fehlt | was auch im Web fehlt | Vorschaubilder der Spielstände, Ton bei der Sprachwiederholung im Verlauf, Video |
 
 ```bash
@@ -376,7 +372,7 @@ Im Engine-Repository prüfen `./gradlew check javadoc` den Code, `platformSmoke`
 | Spiel startet auf dem anderen System nicht, Meldung zu LWJGL | Die Laufzeit-JAR enthält nur die Natives deines Systems | Baue sie auf dem Zielsystem, oder nimm die All-JAR |
 | `--obfuscate` oder `--encrypt-strings` wird abgelehnt | Die Schalter gelten nur für JAR | Ergänze `-Pexport=jar` |
 | `Encrypted VPAK archive requires a decryption key (--vpak-key).` | Das Archiv ist verschlüsselt | Starte mit `--vpak-key <Schlüssel>`, siehe [Verpacken und Modding](packaging-and-modding.md#verschlüsseln) |
-| Webseite bleibt leer | Als Datei geöffnet, oder der Browser kennt WebAssembly GC nicht | Nutze einen Webserver und einen aktuellen Browser |
+| Webseite bleibt leer | Als Datei geöffnet, oder der Browser kennt WebGL 2 nicht (mit `-PwebHtml`: WebAssembly GC) | Nutze einen Webserver und einen aktuellen Browser |
 | Installieren wird im Browser nicht angeboten | Die Seite kommt über eine IP-Adresse ohne HTTPS | Nutze HTTPS oder `localhost` |
 | `buildAndroid` findet das SDK nicht | `ANDROID_HOME` fehlt | Setze die Variable auf den SDK-Ordner |
 | Farbe im Übergang wirkt mobil nicht | Ein `#` ohne Anführungszeichen beginnt einen Kommentar | Schreibe `fade(1.0, "#ff0000")` |

@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Start der Desktop-Oberfläche im Browser ({@code webBuild -PwebDesktop}). */
+/** Start der Desktop-Oberfläche im Browser ({@code webBuild}). */
 public final class DesktopWebMain {
 
     private static GameRuntimeCoordinator coordinator;

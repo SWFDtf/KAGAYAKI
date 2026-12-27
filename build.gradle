@@ -793,32 +793,49 @@ dependencies {
     webImplementation 'com.microsoft.playwright:playwright:1.65.1'
 }
 
-// Übersetzt die Web-Anwendungen nach build/web/<name>/ (demo-vn: WASM-GC, JS-Glue, index.html, Skripte).
+// Übersetzt das Spiel nach build/web/demo-vn/ (JavaScript, Desktop-Oberfläche auf WebGL 2).
+def webProjectDir = file(project.findProperty('webProject') ?: 'demo/project').absolutePath
 tasks.register('webBuild', JavaExec) {
     group = 'kagayaki'
-    description = 'Builds the browser export (TeaVM, WebAssembly GC) of demo-vn into build/web/ (#5435).'
+    description = 'Builds the browser export (TeaVM) with the desktop UI into build/web/demo-vn (#5435).'
     classpath = sourceSets.web.runtimeClasspath
     mainClass = 'de.swfdtf.web.build.WebBuild'
     // -PwebProject=<Ordner> baut ein anderes Projekt; das API-Gate (#5509) prüft es samt plugins/*.jar.
-    args layout.buildDirectory.dir('web').get().asFile.absolutePath,
-            file(project.findProperty('webProject') ?: 'demo/project').absolutePath
-    // -PwebDesktop: die Desktop-Oberfläche auf WebGL 2 statt der HTML-Oberfläche.
-    if (project.hasProperty('webDesktop')) {
+    args layout.buildDirectory.dir('web').get().asFile.absolutePath, webProjectDir
+    // -PwebHtml: die frühere HTML-Oberfläche (WebAssembly GC).
+    if (!project.hasProperty('webHtml')) {
         args 'desktop'
     }
+}
+
+// Baut und liefert das Spiel unter http://127.0.0.1:8000 aus (-PwebPort), bis zum Abbruch mit Strg+C.
+tasks.register('webRun', Exec) {
+    group = 'kagayaki'
+    description = 'Builds the browser export and serves it on http://127.0.0.1:8000.'
+    dependsOn tasks.named('webBuild')
+    commandLine "${System.getProperty('java.home')}/bin/jwebserver",
+            '-p', project.findProperty('webPort') ?: '8000',
+            '-d', layout.buildDirectory.dir('web/demo-vn').get().asFile.absolutePath
+}
+
+// Die Browser-Tests prüfen die HTML-Oberfläche, die auch die WebView-Apps benutzen: eigener Bau.
+tasks.register('webTestSite', JavaExec) {
+    classpath = sourceSets.web.runtimeClasspath
+    mainClass = 'de.swfdtf.web.build.WebBuild'
+    args layout.buildDirectory.dir('web-html').get().asFile.absolutePath, webProjectDir
 }
 
 // Playwright in Chromium, Firefox und WebKit (vorinstalliert, kein Download); auf CI übersprungen.
 tasks.register('webTest', Test) {
     group = 'verification'
     description = 'Runs the browser tests from src/web/java in Chromium, Firefox and WebKit (skipped when CI=true).'
-    dependsOn tasks.named('webBuild')
+    dependsOn tasks.named('webTestSite')
     testClassesDirs = sourceSets.web.output.classesDirs
     classpath = sourceSets.web.runtimeClasspath
     useJUnitPlatform()
     maxParallelForks = 1
     environment 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD', '1'
-    systemProperty 'kagayaki.webDir', layout.buildDirectory.dir('web').get().asFile.absolutePath
+    systemProperty 'kagayaki.webDir', layout.buildDirectory.dir('web-html').get().asFile.absolutePath
     onlyIf { System.getenv('CI') != 'true' }
     jacoco { enabled = false }
     testLogging {

@@ -1,6 +1,7 @@
 # `de.swfdtf.web.desk` – Desktop-Oberfläche im Browser (Source-Set `web`)
 
-Gebaut mit `./gradlew webBuild -PwebDesktop` (JavaScript-Backend). Zeichnet `GameRuntimeCoordinator` und
+Standard von `./gradlew webBuild` und `webRun` (JavaScript-Backend); die WebView-Apps und `-PwebHtml` nutzen die
+HTML-Oberfläche. Zeichnet `GameRuntimeCoordinator` und
 `RenderPipeline2D` wie am Desktop; `org.lwjgl` ist unter `web/sub/org/lwjgl` durch WebGL 2 und Canvas ersetzt.
 
 | Typ | Art | Zweck |

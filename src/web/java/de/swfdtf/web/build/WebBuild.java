@@ -70,7 +70,9 @@ public final class WebBuild {
      * Baut die Browser-Anwendung.
      *
      * @param args {@code [0]} Ausgabeordner, {@code [1]} Projektordner der demo-vn, optional {@code [2]} Modus:
-     *             ohne Angabe WASM-GC als installierbare Web-App (Manifest, Icons, Service Worker);
+     *             {@code desktop} die Desktop-Oberfläche als JavaScript (Standard der Task {@code webBuild});
+     *             ohne Angabe die HTML-Oberfläche als WASM-GC, beides als installierbare Web-App (Manifest, Icons,
+     *             Service Worker);
      *             {@code wasm} WASM-GC als reine Hülle (Android); {@code js} JavaScript (iOS, Android)
      * @throws IOException bei Dateifehlern
      */
@@ -123,6 +125,7 @@ public final class WebBuild {
             }
             Files.copy(work.resolve("save-types.json"), out.resolve("game/save-types.json"));
             publishDesktop(Path.of(args[1]), out);
+            publishWebApp(Path.of(args[1]), out);
             return;
         }
         publishAudio(Path.of(args[1]), out);
@@ -162,6 +165,8 @@ public final class WebBuild {
         Path index = out.resolve("index.html");
         Files.writeString(index, Files.readString(index, StandardCharsets.UTF_8)
                 .replace("</head>", head + "</head>")
+                .replace("<script src=\"demo-vn.js\"></script>",
+                        "<script src=\"pwa.js\"></script>\n<script src=\"demo-vn.js\"></script>")
                 .replace("<script src=\"demo-vn.wasm-runtime.js\"></script>",
                         "<script src=\"pwa.js\"></script>\n<script src=\"demo-vn.wasm-runtime.js\"></script>")
                 .replace("teavm.exports.main([]);",
