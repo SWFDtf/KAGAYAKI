@@ -1,6 +1,20 @@
 package de.swfdtf.web.build;
 
 import de.swfdtf.core.ProjectDescriptor;
+import java.util.Arrays;
+import java.lang.reflect.Parameter;
+import java.lang.reflect.Constructor;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
+import java.lang.reflect.WildcardType;
+import java.lang.reflect.Type;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Field;
+import de.swfdtf.web.keep.JsonSchema;
+import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.state.PreferencesState;
+import de.swfdtf.state.HistoryLog;
 import de.swfdtf.parser.GameBytecode;
 import de.swfdtf.parser.GameCodeCompiler;
 import de.swfdtf.parser.JavaBlockCompiler;
@@ -75,6 +89,7 @@ public final class WebBuild {
         Path classes = Files.createDirectories(work.resolve("classes"));
         List<String> registrations = compileBlocks(game, classes);
         OwnJava own = compileOwnJava(game, Path.of(args[1]), classes);
+        Set<String> saveTypes = desktop ? saveTypes() : Set.of();
         String main = compileMain(classes, registrations, own,
                 desktop ? "de.swfdtf.web.desk.DesktopWebMain" : "de.swfdtf.web.DemoVnMain");
         List<URL> urls = new ArrayList<>(own.libraries());
@@ -82,7 +97,13 @@ public final class WebBuild {
         try (URLClassLoader loader = new URLClassLoader(urls.toArray(URL[]::new), WebBuild.class.getClassLoader())) {
             // Skriptanalyse (#5547): eigene Typen der Blöcke sind über Reflexion in [ … ] erreichbar.
             if (javaScript) {
-                TeaVmWebBuilder.buildJavaScript(main, loader, out, "demo-vn", scriptTypes(classes));
+                Set<String> reflect = new LinkedHashSet<>(scriptTypes(classes));
+                reflect.addAll(saveTypes);
+                if (desktop) {
+                    Files.writeString(work.resolve("save-types.json"),
+                            userTypes(loader, scriptTypes(classes)).toString());
+                }
+                TeaVmWebBuilder.buildJavaScript(main, loader, out, "demo-vn", reflect);
             } else {
                 TeaVmWebBuilder.build(main, loader, out, "demo-vn", scriptTypes(classes), Set.of());
             }
@@ -95,6 +116,12 @@ public final class WebBuild {
         }
         publishScripts(game, out);
         if (desktop) {
+            try {
+                Files.writeString(out.resolve("game/save-schema.json"), JsonSchema.of(saveTypes).toString());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+            Files.copy(work.resolve("save-types.json"), out.resolve("game/save-types.json"));
             publishDesktop(Path.of(args[1]), out);
             return;
         }
@@ -290,6 +317,76 @@ public final class WebBuild {
             throw new IllegalStateException("javac: " + file);
         }
         return ownClasses ? "WebGameMain" : MAIN;
+    }
+
+    /**
+     * Konstruktorparameter und Felder (samt geerbten) der eigenen Typen: daraus stellt der Browser Objekte aus
+     * Spielständen wieder her; er kennt keine Parameternamen.
+     */
+    private static JsonObject userTypes(ClassLoader loader, Set<String> names) {
+        JsonObject types = new JsonObject();
+        for (String name : names) {
+            try {
+                Class<?> type = Class.forName(name, false, loader);
+                JsonObject fields = new JsonObject();
+                for (Class<?> c = type; c != null && c != Object.class && !c.isEnum(); c = c.getSuperclass()) {
+                    for (Field field : c.getDeclaredFields()) {
+                        if ((field.getModifiers() & (Modifier.STATIC | Modifier.TRANSIENT)) == 0) {
+                            fields.addProperty(field.getName(), c.getName());
+                        }
+                    }
+                }
+                // Der Konstruktor mit den meisten Parametern, die alle wie Felder heißen.
+                JsonArray parameters = new JsonArray();
+                for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                    Parameter[] candidate = constructor.getParameters();
+                    if (candidate.length > parameters.size()
+                            && Arrays.stream(candidate).allMatch(p -> fields.has(p.getName()))) {
+                        parameters = new JsonArray();
+                        for (Parameter parameter : candidate) {
+                            parameters.add(parameter.getName());
+                        }
+                    }
+                }
+                JsonObject entry = new JsonObject();
+                entry.add("params", parameters);
+                entry.add("fields", fields);
+                types.add(name, entry);
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return types;
+    }
+
+    /** Die Klassen, die Spielstände und Einstellungen als JSON ablegen, samt ihren Feldtypen. */
+    private static Set<String> saveTypes() {
+        Set<String> types = new LinkedHashSet<>();
+        for (Class<?> root : List.of(SaveSlotData.SaveMetadata.class, SaveSlotData.SavedScriptPosition.class,
+                SaveSlotData.SavedVoiceBookmark.class, SaveSlotData.SavedMod.class, HistoryLog.HistoryEntry.class,
+                PreferencesState.class)) {
+            collectTypes(root, types);
+        }
+        return types;
+    }
+
+    private static void collectTypes(Type type, Set<String> types) {
+        if (type instanceof ParameterizedType generic) {
+            for (Type argument : generic.getActualTypeArguments()) {
+                collectTypes(argument, types);
+            }
+        } else if (type instanceof WildcardType wildcard) {
+            collectTypes(wildcard.getUpperBounds()[0], types);
+        } else if (type instanceof Class<?> c && c.isArray()) {
+            collectTypes(c.getComponentType(), types);
+        } else if (type instanceof Class<?> c && c.getName().startsWith("de.swfdtf.") && types.add(c.getName())
+                && !c.isEnum()) {
+            for (Field field : c.getDeclaredFields()) {
+                if ((field.getModifiers() & (Modifier.STATIC | Modifier.TRANSIENT)) == 0) {
+                    collectTypes(field.getGenericType(), types);
+                }
+            }
+        }
     }
 
     /**

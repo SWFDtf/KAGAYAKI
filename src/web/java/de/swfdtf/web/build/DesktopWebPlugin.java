@@ -30,6 +30,10 @@ public final class DesktopWebPlugin implements TeaVMPlugin, ClassHolderTransform
 
     private static final String ALL = "*";
 
+    // Klassen, deren Gson-Aufrufe über das zur Build-Zeit erzeugte Schema laufen.
+    private static final Set<String> BOUND = Set.of("de.swfdtf.state.SaveManager",
+            "de.swfdtf.state.PreferencesState");
+
     // Klasse -> Methoden, die nichts tun und null/0 liefern.
     private static final Map<String, Set<String>> STUBS = Map.ofEntries(
             Map.entry("de.swfdtf.audio.OggVorbisStream", Set.of(ALL)),
@@ -48,16 +52,16 @@ public final class DesktopWebPlugin implements TeaVMPlugin, ClassHolderTransform
             Map.entry("de.swfdtf.parser.GameCode", Set.of("load")),
             Map.entry("de.swfdtf.state.ReflectionAccess", Set.of("tryOpen")),
             Map.entry("de.swfdtf.state.RevertableMap", Set.of("tryCloneSerializable")),
-            Map.entry("de.swfdtf.state.PersistentState", Set.of("fsyncFile", "save")),
-            Map.entry("de.swfdtf.state.SaveManager", Set.of("encodeRgbaToPng", "fsyncFile", "saveSlot")),
+            Map.entry("de.swfdtf.state.PersistentState", Set.of("fsyncFile")),
+            Map.entry("de.swfdtf.state.SaveManager", Set.of("fsyncFile")),
             Map.entry("de.swfdtf.state.SaveManager$1", Set.of("<init>")),
             Map.entry("de.swfdtf.state.SaveManager$2", Set.of("<init>")),
             Map.entry("de.swfdtf.ui.BubbleDialogueScreen", Set.of("savePresetsToDisk")),
             Map.entry("de.swfdtf.ui.BubbleDialogueScreen$1", Set.of("<init>")),
             Map.entry("de.swfdtf.state.FieldValidatorChain", Set.of("validate")),
             Map.entry("de.swfdtf.graphics.TextureManager", Set.of("preloadAsync")),
-            Map.entry("de.swfdtf.state.PreferencesState", Set.of("fsyncFile", "save")),
-            Map.entry("de.swfdtf.state.SaveValueCodec", Set.of("buildConstructorCandidate",
+            Map.entry("de.swfdtf.state.PreferencesState", Set.of("fsyncFile")),
+            Map.entry("de.swfdtf.state.SaveValueCodec", Set.of("decodeCustomObject", "buildConstructorCandidate",
                     "instantiateByParameterNames", "instantiateRecord")),
             Map.entry("de.swfdtf.state.UiViewStateSerializer$1", Set.of("<init>")),
             Map.entry("de.swfdtf.state.UiViewStateSerializer", Set.of("flush")),
@@ -160,19 +164,27 @@ public final class DesktopWebPlugin implements TeaVMPlugin, ClassHolderTransform
                     ? compat("readString", java.nio.file.Path.class, java.nio.charset.Charset.class, String.class)
                     : compat("readString", java.nio.file.Path.class, String.class);
             case "com.google.gson.Gson.fromJson" -> call.parameterCount() == 2
-                    ? fromJson(owner, call) : null;
+                    ? gson(owner, call, BOUND.contains(owner) ? "bound"
+                            : "de.swfdtf.core.ProjectDescriptor".equals(owner)
+                                    && call.parameterType(0).isObject("java.io.Reader") ? "descriptor" : "unreadable")
+                    : null;
+            case "com.google.gson.Gson.toJsonTree" -> BOUND.contains(owner) ? gson(owner, call, "toJsonTree") : null;
+            case "com.google.gson.Gson.toJson" -> "de.swfdtf.state.PreferencesState".equals(owner)
+                    ? gson(owner, call, "toJson") : null;
+            case "de.swfdtf.state.SaveManager.encodeRgbaToPng" -> call.parameterCount() == 4
+                    ? compat("encodePng", int.class, int.class, byte[].class, boolean.class, byte[].class) : null;
+            case "de.swfdtf.state.SaveValueCodec.decodeCustomObject" -> compat("decodeCustomObject",
+                    com.google.gson.JsonObject.class, ClassLoader.class, Object.class);
             default -> null;
         };
     }
 
-    // Gson-Databinding übersetzt TeaVM nicht: die Projektbeschreibung hat einen eigenen Leser.
-    private static MethodReference fromJson(String owner, MethodReference call) {
-        ValueType[] signature = call.getSignature().clone();
+    // Gson-Databinding übersetzt TeaVM nicht: Projektbeschreibung und Spielstände haben eigene Leser.
+    private static MethodReference gson(String owner, MethodReference call, String name) {
+        ValueType[] signature = call.getSignature();
         ValueType[] target = new ValueType[signature.length + 1];
         target[0] = ValueType.object("com.google.gson.Gson");
         System.arraycopy(signature, 0, target, 1, signature.length);
-        String name = "de.swfdtf.core.ProjectDescriptor".equals(owner)
-                && call.parameterType(0).isObject("java.io.Reader") ? "descriptor" : "unreadable";
         return new MethodReference(Compat.class.getName(), name, target);
     }
 

@@ -40,6 +40,9 @@ public final class DesktopWebMain {
                 run();
             } catch (IOException ex) {
                 throw new UncheckedIOException(ex);
+            } catch (RuntimeException ex) {
+                ex.printStackTrace();
+                throw ex;
             }
         }).start();
     }
@@ -65,6 +68,7 @@ public final class DesktopWebMain {
         resize("game", width, height);
         dom = new DomInput("game");
         System.setProperty("kagayaki.audio.device", "true");
+        SaveSync saves = SaveSync.restore(root.resolve("saves"), "kagayaki-saves:" + descriptor.getTitle());
         coordinator = new GameRuntimeCoordinator();
         app = new EngineApplication(EngineConfig.builder().projectDir(root).headless(true)
                 .logicalWidth(width).logicalHeight(height).build(), null, coordinator);
@@ -73,9 +77,12 @@ public final class DesktopWebMain {
         pipeline.init(width, height);
         coordinator.init(app, true);
         coordinator.getFontManager().setDefaultFontPath(font.toString());
-        while (true) {
+        for (int count = 0; ; count++) {
             Browser.nextFrame();
             frame();
+            if (count % 30 == 0) {
+                saves.sync();
+            }
         }
     }
 

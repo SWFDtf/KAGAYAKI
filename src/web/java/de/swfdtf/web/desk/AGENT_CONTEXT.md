@@ -10,6 +10,7 @@ Gebaut mit `./gradlew webBuild -PwebDesktop` (JavaScript-Backend). Zeichnet `Gam
 | `Browser` | `final class` | Warten auf Bild, Datei, Bild- und Schriftdekodierung. |
 | `DomInput` | `final class` | Zeiger und Tastatur als Ereignisse des `InputManager`. |
 | `WebAl` | `final class` | Die benutzte OpenAL-Teilmenge und der Tondekoder über Web Audio. |
+| `SaveSync` | `final class` | Ordner `saves/` in IndexedDB halten. |
 | `Compat` | `final class` | Ersatz für JDK-Aufrufe, die TeaVM fehlen (Umleitung: `build/DesktopWebPlugin`). |
 
-Noch ohne Wirkung im Browser: Speichern, Einstellungen, Gamepad, Rechts-nach-links-Schrift.
+Noch ohne Wirkung im Browser: Gamepad, Rechts-nach-links-Schrift.

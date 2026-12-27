@@ -1,5 +1,24 @@
 package de.swfdtf.web.desk;
 
+import java.util.HashSet;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Field;
+import java.lang.reflect.Constructor;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
+import de.swfdtf.state.SaveValueCodec;
+import java.util.zip.Deflater;
+import java.util.zip.CRC32;
+import java.nio.ByteBuffer;
+import java.io.UncheckedIOException;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import de.swfdtf.web.keep.JsonBinder;
+import de.swfdtf.state.SaveSlotData;
+import de.swfdtf.state.HistoryLog;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.reflect.TypeToken;
@@ -190,5 +209,187 @@ public final class Compat {
             text.write(chunk, 0, read);
         }
         return ProjectDescriptorJson.read(gson, text.toString());
+    }
+
+    private static JsonBinder binder;
+
+    private static JsonBinder binder() {
+        if (binder == null) {
+            try {
+                binder = new JsonBinder(JsonParser.parseString(
+                        readString(Path.of("/game/save-schema.json"), StandardCharsets.UTF_8)).getAsJsonObject());
+            } catch (IOException ex) {
+                throw new JsonParseException(ex);
+            }
+        }
+        return binder;
+    }
+
+    private static Object read(JsonElement json, Class<?> type) {
+        try {
+            return binder().read(json, new JsonPrimitive(type.getName()));
+        } catch (ReflectiveOperationException ex) {
+            throw new JsonParseException(ex);
+        }
+    }
+
+    public static Object bound(Gson gson, JsonElement json, Class<?> type) {
+        return read(json, type);
+    }
+
+    public static Object bound(Gson gson, Reader reader, Class<?> type) {
+        return read(JsonParser.parseReader(reader), type);
+    }
+
+    // Die einzigen generischen Typen der Spielstände sind zwei Listen; ihr TypeToken gibt es im Browser nicht.
+    public static Object bound(Gson gson, JsonElement json, Type type) {
+        List<Object> list = new ArrayList<>();
+        for (JsonElement item : json.getAsJsonArray()) {
+            list.add(read(item, item.getAsJsonObject().has("entryId")
+                    ? HistoryLog.HistoryEntry.class : SaveSlotData.SavedMod.class));
+        }
+        return list;
+    }
+
+    public static JsonElement toJsonTree(Gson gson, Object value) {
+        try {
+            return binder().write(value);
+        } catch (ReflectiveOperationException ex) {
+            throw new JsonParseException(ex);
+        }
+    }
+
+    public static JsonElement toJsonTree(Gson gson, Object value, Type type) {
+        return toJsonTree(gson, value);
+    }
+
+    public static void toJson(Gson gson, Object value, Appendable out) throws IOException {
+        out.append(toJsonTree(gson, value).toString());
+    }
+
+    // Vorschaubild der Spielstände; STBImageWrite gibt es im Browser nicht.
+    public static byte[] encodePng(int width, int height, byte[] rgba, boolean flip) {
+        try {
+            // Je Zeile ein Filterbyte 0 vor den Pixeln.
+            byte[] lines = new byte[height * (width * 4 + 1)];
+            for (int row = 0; row < height; row++) {
+                System.arraycopy(rgba, (flip ? height - 1 - row : row) * width * 4, lines,
+                        row * (width * 4 + 1) + 1, width * 4);
+            }
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            png.write(new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'});
+            byte[] header = ByteBuffer.allocate(13).putInt(width).putInt(height)
+                    .put(new byte[] {8, 6, 0, 0, 0}).array();
+            chunk(png, "IHDR", header);
+            chunk(png, "IDAT", deflate(lines, false));
+            chunk(png, "IEND", new byte[0]);
+            return png.toByteArray();
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
+    public static byte[] deflate(byte[] data, boolean raw) {
+        Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION, raw);
+        deflater.setInput(data);
+        deflater.finish();
+        ByteArrayOutputStream packed = new ByteArrayOutputStream();
+        byte[] buffer = new byte[65536];
+        while (!deflater.finished()) {
+            packed.write(buffer, 0, deflater.deflate(buffer));
+        }
+        deflater.end();
+        return packed.toByteArray();
+    }
+
+    private static void chunk(ByteArrayOutputStream png, String type, byte[] data) throws IOException {
+        byte[] name = type.getBytes(StandardCharsets.US_ASCII);
+        CRC32 crc = new CRC32();
+        crc.update(name);
+        crc.update(data);
+        png.write(ByteBuffer.allocate(4).putInt(data.length).array());
+        png.write(name);
+        png.write(data);
+        png.write(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
+    }
+
+    private static JsonObject userTypes;
+
+    // Eigene Typen aus Spielständen; Schlüssel wie in SaveValueCodec.
+    public static Object decodeCustomObject(JsonObject object, ClassLoader loader) {
+        String name = object.get("__vjavaClass").getAsString();
+        try {
+            if (userTypes == null) {
+                userTypes = JsonParser.parseString(readString(Path.of("/game/save-types.json"),
+                        StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+            JsonObject layout = userTypes.getAsJsonObject(name);
+            if (layout == null) {
+                throw new IllegalStateException("Unbekannter Typ im Spielstand: " + name);
+            }
+            Class<?> type = Class.forName(name);
+            JsonObject fields = layout.getAsJsonObject("fields");
+            JsonObject values = object.has("fields") ? object.getAsJsonObject("fields") : new JsonObject();
+            // Aufzählungen speichern nur ihren Namen; ihre Konstanten sind statische Felder.
+            if (type.isEnum()) {
+                return Class.forName(name).getDeclaredField(values.get("name").getAsString()).get(null);
+            }
+            JsonArray parameters = layout.getAsJsonArray("params");
+            Class<?>[] parameterTypes = new Class<?>[parameters.size()];
+            Object[] arguments = new Object[parameters.size()];
+            Set<String> passed = new HashSet<>();
+            for (int i = 0; i < arguments.length; i++) {
+                String field = parameters.get(i).getAsString();
+                passed.add(field);
+                parameterTypes[i] = field(fields, field).getType();
+                arguments[i] = coerce(SaveValueCodec.decode(values.get(field), loader), parameterTypes[i]);
+            }
+            Constructor<?> constructor = type.getDeclaredConstructor(parameterTypes);
+            constructor.setAccessible(true);
+            Object instance = constructor.newInstance(arguments);
+            for (String key : fields.keySet()) {
+                if (!passed.contains(key) && values.has(key)) {
+                    Field field = field(fields, key);
+                    if ((field.getModifiers() & Modifier.FINAL) == 0) {
+                        field.setAccessible(true);
+                        field.set(instance, coerce(SaveValueCodec.decode(values.get(key), loader), field.getType()));
+                    }
+                }
+            }
+            return instance;
+        } catch (IOException | ReflectiveOperationException ex) {
+            throw new IllegalStateException("Objekt nicht herstellbar: " + name, ex);
+        }
+    }
+
+    private static Field field(JsonObject fields, String name) throws ReflectiveOperationException {
+        return Class.forName(fields.get(name).getAsString()).getDeclaredField(name);
+    }
+
+    private static Object coerce(Object value, Class<?> type) {
+        if (value instanceof Number number) {
+            if (type == int.class || type == Integer.class) {
+                return number.intValue();
+            }
+            if (type == long.class || type == Long.class) {
+                return number.longValue();
+            }
+            if (type == float.class || type == Float.class) {
+                return number.floatValue();
+            }
+            if (type == double.class || type == Double.class) {
+                return number.doubleValue();
+            }
+            if (type == short.class || type == Short.class) {
+                return number.shortValue();
+            }
+            if (type == byte.class || type == Byte.class) {
+                return number.byteValue();
+            }
+        }
+        if (value == null && type.isPrimitive()) {
+            return type == boolean.class ? Boolean.FALSE : type == char.class ? (Object) '\0' : coerce(0, type);
+        }
+        return value;
     }
 }
