@@ -67,7 +67,7 @@ public enum LanguageEdition {
      */
     public static Optional<String> declaredVersion(String source) {
         Objects.requireNonNull(source, "source must not be null");
-        for (String line : source.split("\\R", -1)) {
+        for (String line : source.split("\\r\\n|\\r|\\n", -1)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) {
                 continue;
