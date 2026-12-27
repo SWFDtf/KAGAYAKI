@@ -21,7 +21,8 @@ public final class WebSubstitutionPolicy extends SimpleSubstitutionPolicy {
         if (Boolean.getBoolean(DESKTOP)) {
             // Die Desktop-Oberflaeche bleibt echt: nur diese Ersatzklassen, dazu der LWJGL-Ersatz.
             sink.selectClasses(named("de.swfdtf.parser.JavaBlockCompiler").or(named("de.swfdtf.parser.MemberAccess"))
-                    .or(named("de.swfdtf.parser.GameCodeCompiler")).or(named("de.swfdtf.parser.JavaBlockCompiler$CompiledProjectBlocks")).or(named("de.swfdtf.parser.GameSaveCodec"))
+                    .or(named("de.swfdtf.parser.GameCodeCompiler")).or(named("de.swfdtf.parser.GameSaveCodec"))
+                    .or(named("de.swfdtf.parser.JavaBlockCompiler$CompiledProjectBlocks"))
                     .or(named("de.swfdtf.core.ProjectDescriptorJson")).or(named("de.swfdtf.core.WideMath"))
                     .or(named("java.util.zip.GZIPOutputStream")).or(named("de.swfdtf.state.AchievementProfileStore")))
                     .packagePrefix("de.swfdtf.web.sub.");

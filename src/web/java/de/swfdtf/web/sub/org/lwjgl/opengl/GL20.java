@@ -105,7 +105,8 @@ public final class GL20 {
     }
 
     /** Siehe LWJGL. */
-    public static void glVertexAttribPointer(int index, int size, int type, boolean normalized, int stride, long offset) {
+    public static void glVertexAttribPointer(int index, int size, int type, boolean normalized, int stride,
+            long offset) {
         WebGlBridge.attribPointer(index, size, type, normalized, stride, (int) offset);
     }
 

@@ -2,12 +2,9 @@ package de.swfdtf.web.sub.org.lwjgl.opengl;
 
 import de.swfdtf.web.desk.WebGlBridge;
 import org.teavm.jso.JSBody;
-import org.teavm.jso.typedarrays.Float32Array;
-import org.teavm.jso.typedarrays.Int32Array;
 import org.teavm.jso.typedarrays.Int8Array;
 
 import java.nio.ByteBuffer;
-import java.nio.FloatBuffer;
 
 /** Ersatz auf WebGL 2; nur was die Engine aufruft. */
 public final class GL11 {

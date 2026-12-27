@@ -66,7 +66,7 @@ final class DomInput {
         input.updateGamepadState(0, connected, connected ? buttons : null, connected ? axes : null);
     }
 
-    // Liefert die gedrückten Tasten als Bits oder -1. Die Trigger sind im Browser Tasten (0..1), in GLFW Achsen (-1..1).
+    // Liefert die gedrückten Tasten als Bits oder -1. Trigger sind im Browser Tasten (0..1), in GLFW Achsen (-1..1).
     @JSBody(params = "axes", script = """
             var pads = navigator.getGamepads ? navigator.getGamepads() : [];
             var pad = Array.prototype.find.call(pads, function (p) { return p && p.mapping === 'standard'; });
