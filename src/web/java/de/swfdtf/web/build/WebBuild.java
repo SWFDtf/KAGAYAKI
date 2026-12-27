@@ -62,7 +62,10 @@ public final class WebBuild {
      */
     public static void main(String[] args) throws IOException {
         String mode = args.length > 2 ? args[2] : "web";
-        boolean javaScript = mode.equals("js");
+        boolean desktop = mode.equals("desktop");
+        // Die Desktop-Oberfläche läuft mit dem JavaScript-Backend: das WASM-Modul stürzt damit ab.
+        boolean javaScript = desktop || mode.equals("js");
+        System.setProperty(WebSubstitutionPolicy.DESKTOP, String.valueOf(desktop));
         Path out = Path.of(args[0], "demo-vn");
         Path work = Path.of(args[0], "demo-vn-work");
         delete(out);
@@ -72,7 +75,8 @@ public final class WebBuild {
         Path classes = Files.createDirectories(work.resolve("classes"));
         List<String> registrations = compileBlocks(game, classes);
         OwnJava own = compileOwnJava(game, Path.of(args[1]), classes);
-        String main = compileMain(classes, registrations, own);
+        String main = compileMain(classes, registrations, own,
+                desktop ? "de.swfdtf.web.desk.DesktopWebMain" : "de.swfdtf.web.DemoVnMain");
         List<URL> urls = new ArrayList<>(own.libraries());
         urls.add(classes.toUri().toURL());
         try (URLClassLoader loader = new URLClassLoader(urls.toArray(URL[]::new), WebBuild.class.getClassLoader())) {
@@ -90,6 +94,10 @@ public final class WebBuild {
                 work.resolve("size-report.html").toString()}); // #5546
         }
         publishScripts(game, out);
+        if (desktop) {
+            publishDesktop(Path.of(args[1]), out);
+            return;
+        }
         publishAudio(Path.of(args[1]), out);
         publishAssets(Path.of(args[1]), out);
         String title = escapeHtml(ProjectDescriptor.load(Path.of(args[1])).getTitle());
@@ -255,7 +263,7 @@ public final class WebBuild {
     }
 
     /** Schreibt und übersetzt die Startklasse; ihr Name wird zurückgegeben. */
-    private static String compileMain(Path classes, List<String> registrations, OwnJava own)
+    private static String compileMain(Path classes, List<String> registrations, OwnJava own, String start)
             throws IOException {
         // Klassen ohne Paket lassen sich nur aus dem Standardpaket ansprechen.
         boolean ownClasses = !own.generated().registrations().isEmpty();
@@ -265,7 +273,7 @@ public final class WebBuild {
                 + "    public static void main(String[] args) {\n");
         registrations.forEach(line -> source.append("        ").append(line).append('\n'));
         own.generated().registrations().forEach(line -> source.append("        ").append(line).append('\n'));
-        source.append("        de.swfdtf.web.DemoVnMain.main(args);\n    }\n}\n");
+        source.append("        ").append(start).append(".main(args);\n    }\n}\n");
         Path file = classes.resolve("WebGameMain.java");
         Files.writeString(file, source, StandardCharsets.UTF_8);
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
@@ -282,6 +290,40 @@ public final class WebBuild {
             throw new IllegalStateException("javac: " + file);
         }
         return ownClasses ? "WebGameMain" : MAIN;
+    }
+
+    /**
+     * Seite der Desktop-Oberfläche: alle Projektdateien samt Liste ({@code game/all.txt}), die der Start ins
+     * Dateisystem des Browsers legt, und eine Leinwand.
+     */
+    private static void publishDesktop(Path project, Path out) throws IOException {
+        publishAudio(project, out);
+        publishAssets(project, out);
+        List<String> names;
+        try (Stream<Path> walk = Files.walk(out.resolve("game"))) {
+            names = walk.filter(Files::isRegularFile)
+                    .map(file -> out.resolve("game").relativize(file).toString().replace('\\', '/'))
+                    .sorted().toList();
+        }
+        Files.write(out.resolve("game/all.txt"), names, StandardCharsets.UTF_8);
+        String title = escapeHtml(ProjectDescriptor.load(project).getTitle());
+        Files.writeString(out.resolve("index.html"), """
+                <!DOCTYPE html>
+                <html lang="de">
+                <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>%s</title>
+                <style>html,body{margin:0;height:100%%;background:#000}body{display:flex;align-items:center}
+                canvas{display:block}</style>
+                </head>
+                <body>
+                <canvas id="game" tabindex="0"></canvas>
+                <script src="demo-vn.js"></script>
+                <script>main([]);</script>
+                </body>
+                </html>
+                """.formatted(title), StandardCharsets.UTF_8);
     }
 
     /** Legt die Skripte unter {@code game/} ab, dazu {@code game/files.txt} mit allen Pfaden. */

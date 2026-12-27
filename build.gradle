@@ -802,6 +802,10 @@ tasks.register('webBuild', JavaExec) {
     // -PwebProject=<Ordner> baut ein anderes Projekt; das API-Gate (#5509) prüft es samt plugins/*.jar.
     args layout.buildDirectory.dir('web').get().asFile.absolutePath,
             file(project.findProperty('webProject') ?: 'demo/project').absolutePath
+    // -PwebDesktop: die Desktop-Oberfläche auf WebGL 2 statt der HTML-Oberfläche.
+    if (project.hasProperty('webDesktop')) {
+        args 'desktop'
+    }
 }
 
 // Playwright in Chromium, Firefox und WebKit (vorinstalliert, kein Download); auf CI übersprungen.
