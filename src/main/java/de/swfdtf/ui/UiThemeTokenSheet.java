@@ -154,7 +154,8 @@ public final class UiThemeTokenSheet {
             return null;
         }
         Matcher m = VAR_PATTERN.matcher(expression);
-        StringBuilder out = new StringBuilder();
+        // StringBuffer: TeaVM kennt appendReplacement/appendTail nicht mit StringBuilder.
+        StringBuffer out = new StringBuffer();
         while (m.find()) {
             String value = lookup(m.group(1), local);
             value = value != null ? resolve(value, local, depth + 1) : null;

@@ -33,7 +33,7 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-Pobfuscate` | aus (Schalter) | `exportGame` mit `-Pexport=jar` |
 | `-PencryptStrings` | aus (Schalter) | `exportGame` mit `-Pexport=jar` |
 | `-PkagayakiBundleType` | `app-image` | `jpackageBundle` |
-| `-PwebProject` | `demo/project` | `webBuild`; Ersatz für `-PmobileProject` bei den WebView-Hüllen |
+| `-PwebProject` | `demo/project` | `webBuild`, `webRun`, `webTest`; Ersatz für `-PmobileProject` bei den WebView-Hüllen |
 | `-PmobileProject` | `demo/project` | alle Android- und iOS-Tasks |
 | `-PandroidWasm` | aus (Schalter) | `webBuildAndroid` |
 | `-PkgReference` | aus (Schalter) | `assembleAndroidNative` |
@@ -117,8 +117,9 @@ Die Tasks kommen aus dem Gradle-Plugin `maven-publish`. Der Build legt die Publi
 
 | Task | Zweck und Ergebnis | Abhängigkeiten | Properties |
 | :--- | :--- | :--- | :--- |
-| `webBuild` | Baut das Projekt als installierbare Web-App (WebAssembly) nach `build/web/demo-vn`. Der Größenbericht liegt in `build/web/demo-vn-work/size-report.html`. | keine | `-PwebProject` |
-| `webTest` | Testet den Web-Build in Chromium, Firefox und WebKit. Entfällt bei `CI=true`. | `webBuild` | wie `webBuild` |
+| `webBuild` | Baut das Projekt als installierbare Web-App mit der Desktop-Oberfläche (JavaScript, WebGL 2) nach `build/web/demo-vn`. Mit `-PwebHtml` die frühere HTML-Oberfläche (WebAssembly, Größenbericht in `build/web/demo-vn-work/size-report.html`). | keine | `-PwebProject`, `-PwebHtml` |
+| `webRun` | Baut wie `webBuild` und liefert die Seite unter `http://127.0.0.1:8000` aus. | `webBuild` | `-PwebPort`, wie `webBuild` |
+| `webTest` | Testet die HTML-Oberfläche in Chromium, Firefox und WebKit (eigener Bau nach `build/web-html`). Entfällt bei `CI=true`. | `webTestSite` | `-PwebProject` |
 
 ```bash
 ./gradlew webBuild -PwebProject=2d-dem
@@ -529,7 +530,7 @@ Diese Klassen stecken hinter den Tasks von oben.
 
 | Klasse | Aufruf | Zweck |
 | :--- | :--- | :--- |
-| `de.swfdtf.web.build.WebBuild` | `<Ausgabe> <Projekt> [web\|wasm\|js]` | Web-Build. `web` (Default) ist die installierbare App, `wasm` lässt App-Manifest und Service Worker weg, `js` erzeugt JavaScript. |
+| `de.swfdtf.web.build.WebBuild` | `<Ausgabe> <Projekt> [web\|desktop\|wasm\|js]` | Web-Build. `desktop` ist die Desktop-Oberfläche (Standard von `webBuild`), `web` (ohne Angabe) die installierbare App mit HTML-Oberfläche, `wasm` lässt App-Manifest und Service Worker weg, `js` erzeugt JavaScript. |
 | `de.swfdtf.tools.AndroidWrapperGenerator` | `<Projekt> <Web-Build> <Ausgabe>` | Android-Projekt mit WebView |
 | `de.swfdtf.tools.AndroidNativeGenerator` | `<Projekt> <Ausgabe>` | Werte für die native Android-App |
 | `de.swfdtf.tools.IosProjectGenerator` | `<Web-Build> <Projekt> <Ausgabe>` oder `--plist <Vorlage> <Projekt> <Info.plist>` | Xcode-Projekt oder nur die `Info.plist` |
@@ -612,7 +613,8 @@ Eine Systemeigenschaft setzt du beim Start der JVM mit `-Dname=wert`, vor dem Kl
 | `kagayaki.grammarFuzzCount` | `-PgrammarFuzzCount` | Zahl der Grammatikproben |
 | `kagayaki.standaloneJar` | `gpuTest` | Pfad des Laufzeit-JAR |
 | `kagayaki.nativeWorkDir` | `nativeIntegrationTest` | Arbeitsordner |
-| `kagayaki.webDir` | `webTest` | Ordner des Web-Builds, Default `build/web` |
+| `kagayaki.audio.device` | Web-Start | `true` öffnet auch bei `headless` das Tonausgabegerät (Desktop-Oberfläche im Browser) |
+| `kagayaki.webDir` | `webTest` | Ordner des Web-Builds, Default `build/web` (`webTest` setzt `build/web-html`) |
 | `kagayaki.web.keep` | Web-Build | Klassen, die TeaVM für Reflexion behält |
 | `kagayaki.updateGoldens` | von Hand | `true` schreibt Referenzbilder und -töne neu |
 | `kagayaki.updateSnapshots` | von Hand | `true` schreibt Textreferenzen neu |

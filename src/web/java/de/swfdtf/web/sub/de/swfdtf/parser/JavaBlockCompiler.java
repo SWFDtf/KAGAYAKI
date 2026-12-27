@@ -20,6 +20,25 @@ public final class JavaBlockCompiler {
         }
 
         /**
+         * Lader der eigenen Typen.
+         *
+         * @return Lader dieser Klasse
+         */
+        public ClassLoader getClassLoader() {
+            return CompiledProjectBlocks.class.getClassLoader();
+        }
+
+        /**
+         * Typ aus einem Block; im Browser nicht auffindbar.
+         *
+         * @param name Typname
+         * @return leer
+         */
+        public java.util.Optional<Class<?>> findUserType(String name) {
+            return java.util.Optional.empty();
+        }
+
+        /**
          * Übersetzter Block oder {@code null}.
          *
          * @param blockId Block-ID

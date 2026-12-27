@@ -31,6 +31,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## Web: Desktop-Oberfläche im Browser
+
+- `webBuild` zeigt jetzt dieselbe Oberfläche wie der Desktop (JavaScript, WebGL 2); neu ist `webRun` (bauen und unter
+  `http://127.0.0.1:8000` ausliefern).
+- Die frühere HTML-Oberfläche gibt es mit `-PwebHtml`; die WebView-Apps für Android und iOS und `webTest` nutzen sie
+  weiter.
+- Behoben: `top_down_rpg` stürzte im Web beim Laden ab.
+- Grenzen: keine Bildschirmtastatur, keine Rechts-nach-links-Schrift, Spielstände der HTML-Oberfläche werden nicht
+  übernommen. Geprüft nur in Chromium.
+
+---
+
 ## [Kapitel 5, A12] Restliche P4
 
 - Abgehakt: #1989-#1996 und #1998-#2001 (`Ch05A12ComfortTest`, `Ch05A12ToolsTest`, `Ch05A12ElevationGpuTest` mit

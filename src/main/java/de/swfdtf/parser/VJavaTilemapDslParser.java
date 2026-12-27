@@ -80,7 +80,7 @@ public final class VJavaTilemapDslParser {
      */
     public static List<VJavaTilemapAst.TilemapDecl> parse(String sourceFile, String source) {
         List<VJavaTilemapAst.TilemapDecl> result = new ArrayList<>();
-        String[] lines = source.split("\\R", -1);
+        String[] lines = source.split("\\r\\n|\\r|\\n", -1);
         List<String> pending = new ArrayList<>();
         int pendingStart = 0;
         for (int i = 0; i < lines.length; i++) {
@@ -121,7 +121,7 @@ public final class VJavaTilemapDslParser {
      * @throws VJavaParseException bei Syntaxfehlern
      */
     public static VJavaTilemapAst.TilemapDecl parseDeclaration(String sourceFile, String source, int firstLine) {
-        String[] lines = source.split("\\R");
+        String[] lines = source.split("\\r\\n|\\r|\\n");
         String name = null;
         Map<String, Object> mapArgs = null;
         List<VJavaTilemapAst.Layer> layers = new ArrayList<>();
