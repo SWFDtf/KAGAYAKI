@@ -305,7 +305,7 @@ public class VpGrid extends UiNode {
                     visible.get(i).render(pipeline, fontManager, textureManager, elapsedSeconds);
                 }
             } finally {
-                UiRenderSupport.popScissor(scissor);
+                UiRenderSupport.popScissor(pipeline, scissor);
             }
         }
 
