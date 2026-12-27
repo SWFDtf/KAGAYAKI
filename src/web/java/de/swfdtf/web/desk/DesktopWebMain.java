@@ -27,6 +27,7 @@ public final class DesktopWebMain {
     private static int width;
     private static int height;
     private static DomInput dom;
+    private static double last;
 
     private DesktopWebMain() {
     }
@@ -98,9 +99,13 @@ public final class DesktopWebMain {
         dom.apply(input);
         dom.pollGamepad(input);
         input.completeFrameInput();
-        app.getApi().getClock().advanceFrame(1.0 / 60);
-        app.getSceneGraph().update(1f / 60);
-        coordinator.update(1.0 / 60, input);
+        // Echte Bildzeit wie am Desktop; nach einer Pause (verborgener Tab) höchstens eine Zehntelsekunde.
+        double time = System.nanoTime() / 1e9;
+        double delta = last == 0 ? 1.0 / 60 : Math.min(0.1, time - last);
+        last = time;
+        app.getApi().getClock().advanceFrame(delta);
+        app.getSceneGraph().update((float) delta);
+        coordinator.update(delta, input);
         pipeline.beginFrame(width, height);
         pipeline.renderSceneGraph(app.getSceneGraph());
         coordinator.renderUi(app.getApi().getClock().getTotalTimeSeconds());
