@@ -1,8 +1,126 @@
-# `de.swfdtf.state`: InterestGrid.Selection bis ReflectionAccess
+# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.NodeKind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `InputTape.ReplayResult`
+
+```text
+static final record InputTape.ReplayResult
+```
+
+Ergebnis eines Replays.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ticks` | `long` | abgespielte Ticks |
+| `snapshots` | `int` | geprüfte Snapshots |
+| `firstMismatch` | `long` | Tick des ersten abweichenden Snapshots oder `-1` |
+| `finalState` | `float[]` | Bewegungszustand nach dem letzten Tick |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplayResult(long ticks, int snapshots, long firstMismatch, float[] finalState)` | – | `ticks`<br>`snapshots`<br>`firstMismatch`<br>`finalState` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean bitExact()` | Prüft auf exakte Bit-Gleichheit aller Snapshots. | – | `true`, wenn keine Abweichung auftrat | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long ticks()` | – | – | – | – |
+| `int snapshots()` | – | – | – | – |
+| `long firstMismatch()` | – | – | – | – |
+| `float[] finalState()` | – | – | – | – |
+
+## `InputTape.Simulation`
+
+```text
+static interface InputTape.Simulation
+```
+
+Headless-Simulation, die vom Tape gespeist wird.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void step(long tick, long mask)` | Simuliert einen festen Tick. | `tick`: Tick-Index<br>`mask`: Eingabebitmaske dieses Ticks | – | – |
+| `void capture(float[] out)` | Schreibt den Bewegungszustand (z. B. `x, y, vx, vy`) in `out`. | `out`: Zielpuffer der Länge `InputTape#snapshotWidth()` | – | – |
+
+## `InterestGrid`
+
+```text
+final class InterestGrid
+```
+
+Relevanz- und Interest-Management (`#5051`): Ein gleichmäßiges räumliches Gitter bestimmt pro Client (Betrachter mit Position, Radius und Sichtbarkeitsgruppen-Maske) die sichtbaren Entitäten. Unter einem Bandbreitenbudget wählt eine Prioritätsakkumulation je (Client, Entität) die zu sendenden Entitäten: Der Akkumulator wächst jeden Tick um `Priorität / (1 + Distanz / Zellgröße)`, gesendete Entitäten werden zurückgesetzt, daher verhungert keine relevante Entität.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InterestGrid(float cellSize)` | Erzeugt ein Gitter. | `cellSize`: Kantenlänge einer Zelle in Weltraumeinheiten | `IllegalArgumentException`: bei nicht positiver Zellgröße |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void put(int id, float x, float y, int groupMask, float priority, byte[] payload)` | Fügt eine Entität ein oder verschiebt/aktualisiert sie. | `id`: Entitäts-ID<br>`x`: Position X<br>`y`: Position Y<br>`groupMask`: Sichtbarkeitsgruppen<br>`priority`: Basispriorität (größer = häufiger)<br>`payload`: Nutzdaten | – | – |
+| `void remove(int id)` | Entfernt eine Entität. | `id`: Entitäts-ID | – | – |
+| `void setViewer(int clientId, float x, float y, float radius, int groupMask)` | Setzt oder aktualisiert den Betrachter eines Clients. | `clientId`: Client<br>`x`: Position X<br>`y`: Position Y<br>`radius`: Sichtradius<br>`groupMask`: sichtbare Gruppen (Bitmaske) | – | – |
+| `void removeViewer(int clientId)` | Entfernt einen Client samt Akkumulatoren. | `clientId`: Client | – | – |
+| `int[] relevant(int clientId)` | Relevante Entitäten eines Clients: innerhalb des Radius (Kreis) und mit gemeinsamer Sichtbarkeitsgruppe. | `clientId`: Client | aufsteigend sortierte Entitäts-IDs | `IllegalArgumentException`: bei unbekanntem Client |
+| `InterestGrid.Selection select(int clientId, int budgetBytes)` | Wählt für einen Tick die zu sendenden Entitäten unter einem Byte-Budget (Prioritätsakkumulation). | `clientId`: Client<br>`budgetBytes`: Budget der serialisierten Aktualisierung in Bytes | Auswahl; gewählte Entitäten werden zurückgesetzt, übrige akkumulieren weiter | – |
+| `byte[] encode(int[] entityIds)` | Serialisiert eine Aktualisierung (Anzahl, je Entität ID, Position und Nutzdaten). | `entityIds`: Entitäten | Bytes | – |
+| `Map<Integer, InterestGrid.Entry> entries()` | Alle Entitäten in ID-Reihenfolge (zum Vergleich mit einem Brute-Force-Orakel). | – | Kopie der Einträge | – |
+| `int size()` | Anzahl der Entitäten. | – | Anzahl | – |
+
+## `InterestGrid.Entry`
+
+```text
+static final record InterestGrid.Entry
+```
+
+Zustand einer Entität im Gitter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Entitäts-ID |
+| `x` | `float` | Position X |
+| `y` | `float` | Position Y |
+| `groupMask` | `int` | Sichtbarkeitsgruppen (Bitmaske) |
+| `priority` | `float` | Basispriorität |
+| `payload` | `byte[]` | Nutzdaten der Replikation |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(int id, float x, float y, int groupMask, float priority, byte[] payload)` | – | `id`<br>`x`<br>`y`<br>`groupMask`<br>`priority`<br>`payload` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `int groupMask()` | – | – | – | – |
+| `float priority()` | – | – | – | – |
+| `byte[] payload()` | – | – | – | – |
 
 ## `InterestGrid.Selection`
 
@@ -190,6 +308,41 @@ Flüchtiger In-Memory-Schlüsselbund für Headless-CI und Tests.
 | `boolean isTestKeyring()` | – | – | – | – |
 | `Optional<byte[]> load(String service, String account)` | – | `service`<br>`account` | – | – |
 | `void store(String service, String account, byte[] secret)` | – | `service`<br>`account`<br>`secret` | – | – |
+
+## `KeyedListReconciler`
+
+```text
+final class KeyedListReconciler<T, K, N>
+```
+
+Schlüsselbasierter Listen-Reconciler (`#1857`): gleicht eine Liste mit ihren Knoten ab. Knoten mit bekanntem Schlüssel bleiben dieselbe Instanz (Fokus und Animation bleiben erhalten); die längste aufsteigende Teilfolge der alten Positionen bleibt stehen, nur der Rest wird verschoben.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KeyedListReconciler(Function<? super T, ? extends K> key, Function<? super T, ? extends N> factory, BiConsumer<? super N, ? super T> updater)` | Erzeugt den Reconciler. | `key`: Schlüssel eines Elements<br>`factory`: erzeugt den Knoten eines neuen Elements<br>`updater`: aktualisiert den Knoten eines vorhandenen Elements | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<N> reconcile(List<? extends T> items, KeyedListReconciler.Host<N> host)` | Gleicht den Host mit `items` ab. | `items`: neue Liste<br>`host`: Container mit dem Stand des letzten Aufrufs | Knoten in neuer Reihenfolge | `IllegalArgumentException`: bei doppeltem Schlüssel |
+
+## `KeyedListReconciler.Host`
+
+```text
+static interface KeyedListReconciler.Host<N>
+```
+
+Container, der die Änderungen ausführt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void insertBefore(N node, N before)` | Fügt einen neuen Knoten ein oder verschiebt einen vorhandenen. | `node`: Knoten<br>`before`: Nachfolger oder `null` für das Ende | – | – |
+| `void remove(N node)` | Entfernt einen Knoten. | `node`: Knoten | – | – |
 
 ## `KeyedSaveContainer`
 
@@ -1369,6 +1522,46 @@ Erfüllt beim Betreten eines Ortes.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String locationId()` | – | – | – | – |
 
+## `ObservableFilteredList`
+
+```text
+final class ObservableFilteredList<K, E> extends AbstractList<E>
+```
+
+Gefilterte und sortierte Sicht auf eine Liste (`#1860`). Eine Einzeländerung findet alte und neue Position per binärer Suche (`O(log n)` Vergleiche) statt neu zu sortieren. Elemente sind unveränderlich zu behandeln: Änderungen kommen als neue Instanz mit gleichem Schlüssel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObservableFilteredList(Function<? super E, ? extends K> key, Predicate<? super E> filter, Comparator<? super E> comparator)` | Erzeugt eine leere Sicht. | `key`: stabiler Schlüssel eines Elements<br>`filter`: Prädikat<br>`comparator`: Sortierung; Gleichstände behalten die Einfügereihenfolge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addListener(ObservableFilteredList.Listener listener)` | Registriert einen Beobachter. | `listener`: Beobachter | – | – |
+| `void upsert(E item)` | Fügt ein Element ein oder ersetzt das mit gleichem Schlüssel. | `item`: Element | – | – |
+| `void removeKey(K itemKey)` | Entfernt ein Element. | `itemKey`: Schlüssel | – | – |
+| `void sync(Collection<? extends E> source)` | Gleicht mit dem Stand der Quellliste ab; nur geänderte Elemente werden umsortiert. | `source`: Quellliste | – | – |
+| `void sync(StateStore store, String path, Class<E> type)` | Gleicht mit einer Liste im `StateStore` ab; fehlt sie, wird die Sicht leer. | `store`: Variablen<br>`path`: Name der Listen-Variable<br>`type`: Elementtyp | – | – |
+| `E get(int index)` | – | `index` | – | – |
+| `int size()` | – | – | – | – |
+
+## `ObservableFilteredList.Listener`
+
+```text
+static interface ObservableFilteredList.Listener
+```
+
+Beobachter einzelner Änderungen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void changed(int oldIndex, int newIndex)` | Ein Element hat die Sicht verlassen, betreten oder die Position gewechselt. | `oldIndex`: alte Position oder `-1`<br>`newIndex`: neue Position oder `-1` | – | – |
+
 ## `PersistentAccess`
 
 ```text
@@ -1582,6 +1775,20 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setGamepadDeadzone(float gamepadDeadzone)` | Sets the analog gamepad deadzone threshold. | `gamepadDeadzone`: deadzone threshold in `[0.0, 0.95]` | – | – |
 | `float getTextboxOpacity()` | Returns dialogue textbox background opacity in `[0.0, 1.0]`. | – | textbox opacity | – |
 | `void setTextboxOpacity(float textboxOpacity)` | Sets dialogue textbox background opacity in `[0.0, 1.0]`. | `textboxOpacity`: opacity in `[0.0, 1.0]` | – | – |
+| `int getDoubleClickMs()` | Liefert: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996). | – | Wert | – |
+| `void setDoubleClickMs(int value)` | Setzt: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996). | `value`: Wert | – | – |
+| `int getKeyRepeatDelayMs()` | Liefert: Verzögerung der Tastenwiederholung in ms (0 = System, #1996). | – | Wert | – |
+| `void setKeyRepeatDelayMs(int value)` | Setzt: Verzögerung der Tastenwiederholung in ms (0 = System, #1996). | `value`: Wert | – | – |
+| `int getKeyRepeatRate()` | Liefert: Tastenwiederholungen je Sekunde (0 = System, #1996). | – | Wert | – |
+| `void setKeyRepeatRate(int value)` | Setzt: Tastenwiederholungen je Sekunde (0 = System, #1996). | `value`: Wert | – | – |
+| `int getLongPressMs()` | Liefert: Long-Press-Dauer in ms (0 = Standard, #1996). | – | Wert | – |
+| `void setLongPressMs(int value)` | Setzt: Long-Press-Dauer in ms (0 = Standard, #1996). | `value`: Wert | – | – |
+| `boolean isStaticStatusVignette()` | Liefert: Status-Randfärbung steht still statt zu pulsieren (#1995). | – | Wert | – |
+| `void setStaticStatusVignette(boolean value)` | Setzt: Status-Randfärbung steht still statt zu pulsieren (#1995). | `value`: Wert | – | – |
+| `boolean isPauseOnFocusLoss()` | Liefert: Spiel hält bei Fokusverlust an (#2000). | – | Wert | – |
+| `void setPauseOnFocusLoss(boolean value)` | Setzt: Spiel hält bei Fokusverlust an (#2000). | `value`: Wert | – | – |
+| `boolean isResumeOnClick()` | Liefert: nach Fokusverlust erst auf Klick fortsetzen (#2000). | – | Wert | – |
+| `void setResumeOnClick(boolean value)` | Setzt: nach Fokusverlust erst auf Klick fortsetzen (#2000). | `value`: Wert | – | – |
 | `boolean isReduceMotion()` | Returns whether reduced-motion accessibility mode is enabled. | – | `true` when reduced motion is active | – |
 | `void setReduceMotion(boolean reduceMotion)` | Sets reduced-motion accessibility mode. | `reduceMotion`: `true` to suppress flashes/shakes and snap UI hovers | – | – |
 | `int getSafezoneMarginPx()` | Returns edge HUD safezone margin in pixels `[0..64]`. | – | safezone margin in pixels | – |
@@ -1645,6 +1852,18 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `int hashCode()` | – | – | – | – |
 | `boolean isChoiceStatHints()` | Stat-Hinweise an Entscheidungen (#1900). | – | `true`, wenn aktiv | – |
 | `void setChoiceStatHints(boolean choiceStatHints)` | Schaltet: Stat-Hinweise an Entscheidungen (#1900). | `choiceStatHints`: aktiv | – | – |
+| `double getSwitchScanSeconds()` | Taktintervall der Ein-Tasten-Bedienung (`#1881`). | – | Sekunden; `0` = ausgeschaltet | – |
+| `void setSwitchScanSeconds(double seconds)` | Schaltet die Ein-Tasten-Bedienung (`#1881`). | `seconds`: Taktintervall, höchstens `10`; `0` oder ungültig schaltet aus | – | – |
+| `boolean isFlashProtection()` | Blitzschutz (`#1882`): dämpft schnelle Helligkeitswechsel in Bühne und Oberfläche. | – | `true`, wenn aktiv (Voreinstellung) | – |
+| `void setFlashProtection(boolean flashProtection)` | Schaltet den Blitzschutz (`#1882`). | `flashProtection`: aktiv | – | – |
+| `float getUiScale()` | UI-Skalierung des Layouts (`#1960`). | – | Faktor von 0,75 bis 1,75 | – |
+| `void setUiScale(float uiScale)` | Setzt die UI-Skalierung (`#1960`). | `uiScale`: Faktor, wird auf 0,75 bis 1,75 geklemmt | – | – |
+| `double getDwellClickSeconds()` | Verweildauer des Verweil-Klicks (`#1954`). | – | Sekunden, `0` bedeutet aus | – |
+| `void setDwellClickSeconds(double seconds)` | Setzt die Verweildauer (`#1954`). | `seconds`: Sekunden von 0,3 bis 2,0; `0` schaltet ab | – | – |
+| `boolean isWireframeSkin()` | Kontur-Skin ohne Texturen (`#1956`). | – | `true`, wenn aktiv | – |
+| `void setWireframeSkin(boolean wireframeSkin)` | Schaltet den Kontur-Skin (`#1956`). | `wireframeSkin`: aktiv | – | – |
+| `String getDeviceProfile()` | Gerätevoreinstellung für Ränder und Skalierung (`#1958`). | – | Profilname, `auto` erkennt nach Auflösung | – |
+| `void setDeviceProfile(String deviceProfile)` | Wählt die Gerätevoreinstellung (`#1958`). | `deviceProfile`: Profilname | – | – |
 | `boolean isMotionStageShake()` | Bühnen-Erschütterung (#1911). | – | `true`, wenn aktiv | – |
 | `void setMotionStageShake(boolean motionStageShake)` | Schaltet: Bühnen-Erschütterung (#1911). | `motionStageShake`: aktiv | – | – |
 | `boolean isMotionUiParallax()` | UI-Parallaxe (#1911). | – | `true`, wenn aktiv | – |
@@ -1653,6 +1872,16 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setMotionAutoScroll(boolean motionAutoScroll)` | Schaltet: Auto-Scrollen (#1911). | `motionAutoScroll`: aktiv | – | – |
 | `boolean isMotionSpringOvershoot()` | Feder-Überschwingen (#1911). | – | `true`, wenn aktiv | – |
 | `void setMotionSpringOvershoot(boolean motionSpringOvershoot)` | Schaltet: Feder-Überschwingen (#1911). | `motionSpringOvershoot`: aktiv | – | – |
+| `String getCaptionPreset()` | Untertitel-Vorgabe (`#1987`). | – | Name aus `CaptionStylePresetsBar.Preset`; leer ohne Wahl | – |
+| `void setCaptionPreset(String value)` | Setzt die Untertitel-Vorgabe. | `value`: Name oder leer | – | – |
+| `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
+| `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
+| `boolean isStreamerMode()` | Maskiert Pfade und Namen für Aufnahmen (`#1966`). | – | ob der Streamer-Modus läuft | – |
+| `void setStreamerMode(boolean value)` | Schaltet den Streamer-Modus. | `value`: an oder aus | – | – |
+| `boolean isUiRumble()` | Barrierefreiheit: Rumble-Impulse der Oberfläche (`#1975`). | – | ob sie erlaubt sind | – |
+| `void setUiRumble(boolean value)` | Erlaubt oder sperrt Rumble-Impulse der Oberfläche. | `value`: an oder aus | – | – |
+| `Map<String, String> getHudLayout()` | Vom Spieler angeordnete HUD-Elemente (`#1967`): Kennung auf `"ankerX,ankerY,größe,sichtbar"`. | – | Kopie | – |
+| `void setHudLayout(Map<String, String> value)` | Ersetzt die HUD-Anordnung. | `value`: Einträge | – | – |
 
 ## `QuestCondition`
 
@@ -2481,268 +2710,3 @@ Knotenart.
 | :--- | :--- | :--- | :--- | :--- |
 | `static QuestGraph.NodeKind[] values()` | – | – | – | – |
 | `static QuestGraph.NodeKind valueOf(String name)` | – | `name` | – | – |
-
-## `QuestJournal`
-
-```text
-final class QuestJournal
-```
-
-Ereignisgetriebene Laufzeit für `QuestDefinition`s (`#4041`, `#4042`, `#4043`). Das Journal abonniert die Eingangsereignisse des `QuestEventBus` genau einmal je Typ; ein Ereignis erreicht nur die Ziele der aktiven Phasen, deren `ObjectiveTrigger` auf diesen Typ gebunden ist — es gibt kein Polling pro Frame. Fortschritt meldet `QuestEvent.ObjectiveProgressed` (je Inkrement), Abschluss sofort `QuestEvent.ObjectiveCompleted`. Danach werden die Übergänge der Phase geprüft (die erste erfüllte gewinnt). Scheitert ein Pflichtziel, wechselt die Quest nach `Status#FAILED` und die Folge-Quests der `QuestDefinition.FailTransition`s werden aktiviert. Beim Abschluss wird die Haupt-Belohnung und für jedes abgeschlossene optionale Ziel dessen Bonus-Belohnung (`QuestEvent.RewardGranted`) ausgeschüttet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestJournal(QuestEventBus bus)` | Erzeugt ein Journal am Bus. | `bus`: Ereignis-Bus | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(QuestDefinition def, boolean locked)` | Registriert eine Quest. | `def`: Definition<br>`locked`: `true` = `Status#LOCKED` (nur über Kanten aktivierbar), sonst `Status#INACTIVE` | – | – |
-| `void start(String questId)` | Startet eine nicht begonnene Quest. | `questId`: Quest | – | `IllegalStateException`: wenn die Quest nicht `Status#INACTIVE` ist |
-| `QuestJournal.Status status(String questId)` | Liefert den Status. | `questId`: Quest | Status | – |
-| `String phase(String questId)` | Liefert die aktive bzw. letzte Phase. | `questId`: Quest | Phasen-ID oder `null`, wenn nie aktiv | – |
-| `int progress(String questId, String objectiveId)` | Liefert den Zählerstand eines Ziels. | `questId`: Quest<br>`objectiveId`: Ziel | Zählerstand | – |
-| `List<QuestJournal.JournalEntry> journal(String questId)` | Liefert die im Journal sichtbaren Ziele der aktiven bzw. letzten Phase; verborgene Ziele erst ab Fortschritt. | `questId`: Quest | Einträge in Deklarationsreihenfolge | – |
-
-## `QuestJournal.JournalEntry`
-
-```text
-static final record QuestJournal.JournalEntry
-```
-
-Sichtbarer Journal-Eintrag eines Ziels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `objectiveId` | `String` | Ziel |
-| `title` | `String` | Titel |
-| `optional` | `boolean` | optional |
-| `progress` | `int` | Zählerstand |
-| `target` | `int` | Zielwert |
-| `done` | `boolean` | abgeschlossen |
-| `failed` | `boolean` | gescheitert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JournalEntry(String objectiveId, String title, boolean optional, int progress, int target, boolean done, boolean failed)` | – | `objectiveId`<br>`title`<br>`optional`<br>`progress`<br>`target`<br>`done`<br>`failed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String objectiveId()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `boolean optional()` | – | – | – | – |
-| `int progress()` | – | – | – | – |
-| `int target()` | – | – | – | – |
-| `boolean done()` | – | – | – | – |
-| `boolean failed()` | – | – | – | – |
-
-## `QuestJournal.Status`
-
-```text
-static final enum QuestJournal.Status
-```
-
-Quest-Status.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LOCKED` | Gesperrt, bis eine Kante sie freischaltet. |
-| `INACTIVE` | Registriert, nicht begonnen. |
-| `ACTIVE` | Läuft. |
-| `COMPLETED` | Regulär abgeschlossen. |
-| `FAILED` | Gescheitert. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestJournal.Status[] values()` | – | – | – | – |
-| `static QuestJournal.Status valueOf(String name)` | – | `name` | – | – |
-
-## `QuestPrecondition`
-
-```text
-interface QuestPrecondition
-```
-
-Bedingungs-Gate einer `QuestGraph`-Kante (`#4026`), ausgewertet gegen den `StateStore`. Textform (`parse(String)`): durch `&&` verknüpfte Terme `key`, `!key`, `key >= n`, `key > n`, `key <= n`, `key < n`, `key == wert`, `key != wert`; leer oder `true` = immer.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(StateStore state)` | Wertet die Bedingung aus. | `state`: Spielzustand | `true`, wenn erfüllt | – |
-| `String describe()` | Liefert die kanonische Textform. | – | Text | – |
-| `static QuestPrecondition always()` | Immer erfüllte Bedingung. | – | Bedingung | – |
-| `static QuestPrecondition flag(String key)` | Erfüllt, wenn `key` wahr ist. | `key`: Variablenname | Bedingung | – |
-| `static QuestPrecondition notFlag(String key)` | Erfüllt, wenn `key` nicht wahr ist. | `key`: Variablenname | Bedingung | – |
-| `static QuestPrecondition compare(String key, String operator, double value)` | Numerischer Vergleich. | `key`: Variablenname<br>`operator`: `>=`, `>`, `<=` oder `<`<br>`value`: Vergleichswert | Bedingung | – |
-| `static QuestPrecondition equalsValue(String key, String value, boolean negate)` | Gleichheit über die Textform des Werts. | `key`: Variablenname<br>`value`: erwarteter Wert<br>`negate`: `true` für Ungleichheit | Bedingung | – |
-| `static QuestPrecondition all(List<QuestPrecondition> terms)` | Konjunktion. | `terms`: Teilbedingungen | Bedingung | – |
-| `static QuestPrecondition parse(String text)` | Parst die Textform. | `text`: Bedingungstext | Bedingung | `IllegalArgumentException`: bei Syntaxfehlern |
-| `static QuestPrecondition parseTerm(String term)` | – | `term` | – | – |
-| `static String requireKey(String key, String term)` | – | `key`<br>`term` | – | – |
-| `static String formatNumber(double value)` | – | `value` | – | – |
-| `static QuestPrecondition of(String text, Predicate<StateStore> predicate)` | – | `text`<br>`predicate` | – | – |
-
-## `QuestTracker`
-
-```text
-final class QuestTracker
-```
-
-Laufzeit eines `QuestGraph` (`#4026`). Der Tracker hält selbst keinen Zustand: aktive Phase, Status, Ende, Pfad und abgeschlossene Ziele stehen ausschließlich unter `quest.<id>.*` im `StateStore` und werden bei jeder Änderung sofort dorthin geschrieben. Dadurch wirken Save/Load (`.ksav`, `KST2`) und Rollback (`RevertableStateStore`) ohne Zusatzcode auch auf Quests; bestehende Spielstände ohne `quest.*`-Schlüssel gelten als „nicht begonnen“. Schlüssel: `quest.<id>.status` (`active`/`completed`), `.phase` (aktiver Knoten), `.ending`, `.path` (kommagetrennte besuchte Knoten), `.done.<ziel>` (`true`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestTracker(QuestGraph graph, StateStore state)` | Bindet einen Graphen an einen Spielzustand. | `graph`: Quest-Graph<br>`state`: Spielzustand | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `QuestGraph graph()` | Liefert den Graphen. | – | Graph | – |
-| `QuestTracker.Status status()` | Liefert den Status (aus dem Spielzustand). | – | Status | – |
-| `String activePhase()` | Liefert die aktive Phase. | – | Knoten-ID oder `null`, wenn nicht begonnen | `IllegalStateException`: wenn der Spielstand einen unbekannten Knoten enthält |
-| `String ending()` | Liefert das erreichte Ende. | – | Knoten-ID oder `null` | – |
-| `List<String> path()` | Liefert den bisher besuchten Pfad. | – | Knoten-IDs in Besuchsreihenfolge | – |
-| `boolean isDone(String objectiveId)` | Liefert, ob ein Ziel abgeschlossen ist. | `objectiveId`: Ziel | `true`, wenn abgeschlossen | – |
-| `String start()` | Startet die Quest (idempotent) und rückt so weit wie möglich vor. | – | aktive Phase | – |
-| `String completeObjective(String objectiveId)` | Schließt das aktive Ziel ab und rückt vor. | `objectiveId`: Ziel (muss die aktive Phase sein) | aktive Phase danach | `IllegalStateException`: wenn das Ziel nicht aktiv ist |
-| `boolean advance()` | Rückt vor, solange eine Kante der aktiven Phase passierbar ist: der Start immer, ein Ziel erst nach seinem Abschluss; die erste erfüllte Kante in Deklarationsreihenfolge gewinnt. Wird ein Ende erreicht, ist die Quest abgeschlossen. Terminiert, da der Graph zyklenfrei ist. | – | `true`, wenn mindestens ein Schritt erfolgte | – |
-
-## `QuestTracker.Status`
-
-```text
-static final enum QuestTracker.Status
-```
-
-Status einer Quest.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `INACTIVE` | Nicht begonnen. |
-| `ACTIVE` | Läuft. |
-| `COMPLETED` | Ein Ende wurde erreicht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestTracker.Status[] values()` | – | – | – | – |
-| `static QuestTracker.Status valueOf(String name)` | – | `name` | – | – |
-
-## `QuoteBook`
-
-```text
-class QuoteBook
-```
-
-Persistent player quote-book store recording favorite dialogue lines across saves.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuoteBook(PersistentAccess persistentAccess)` | Creates a `QuoteBook` backed by `persistentAccess` and loads any stored entries. | `persistentAccess`: cross-save persistent storage (must not be `null`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<QuoteBook.QuoteEntry> addQuote(String speaker, String text, String label)` | Bookmarks a dialogue line and persists it immediately. | `speaker`: speaker display name (nullable)<br>`text`: dialogue text (must not be `null` or blank)<br>`label`: script label (nullable) | newly created `QuoteEntry`, or `Optional#empty()` if `text` is blank | – |
-| `List<QuoteBook.QuoteEntry> listQuotes()` | Returns an unmodifiable snapshot of bookmarked quotes in insertion order. | – | immutable list of quotes | – |
-| `boolean removeQuote(String quoteId)` | Removes a quote entry matching `quoteId`. | `quoteId`: unique entry identifier | `true` if an entry was removed | – |
-| `void clear()` | Clears all bookmarked quotes and updates persistent storage. | – | – | – |
-| `int size()` | Returns the number of stored quotes. | – | quote count | – |
-
-## `QuoteBook.QuoteEntry`
-
-```text
-static final record QuoteBook.QuoteEntry
-```
-
-Immutable quote-book entry record.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | unique entry identifier |
-| `speaker` | `String` | speaker display name (may be empty for narrator) |
-| `text` | `String` | bookmarked dialogue text |
-| `label` | `String` | script label active when bookmarked |
-| `timestampEpochMs` | `long` | creation timestamp in epoch milliseconds |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuoteEntry(String id, String speaker, String text, String label, long timestampEpochMs)` | Normalizes nullable string fields on construction. | `id`<br>`speaker`<br>`text`<br>`label`<br>`timestampEpochMs` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String speaker()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `long timestampEpochMs()` | – | – | – | – |
-
-## `RandomStreams`
-
-```text
-final class RandomStreams
-```
-
-Deterministische, voneinander isolierte Zufallsströme pro System (`#1161`). Jeder benannte Strom (Coroutine, Steering-Agent, Partikeleffekt …) wird aus dem Hauptseed und dem FNV-1a-Hash seines Namens abgeleitet. Zusätzliche Ziehungen in einem Strom verändern damit keine anderen Ströme.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RandomStreams(long masterSeed)` | Erstellt die Stromverwaltung. | `masterSeed`: Hauptseed des Spielstands | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Xoroshiro128PlusPlus stream(String name)` | Liefert den Strom eines Systems; wiederholte Aufrufe mit demselben Namen liefern denselben Generator. | `name`: eindeutiger Systemname | Zufallsgenerator des Systems | – |
-
-## `ReflectionAccess`
-
-```text
-final class ReflectionAccess
-```
-
-Reflexionszugriff auf JDK und Android (ART). ART kennt weder Module noch `trySetAccessible`; dort ersetzt eine eigene Regel die Modulkapselung: nicht öffentliche Mitglieder von Plattformklassen bleiben gesperrt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isAndroidRuntime()` | `{@return {@code true} auf der Android-Laufzeit}` | – | – | – |
-| `static <T extends AccessibleObject & Member> boolean tryOpen(T member)` | Versucht, ein Mitglied für Reflexion zu öffnen. Auf dem JDK ist das `trySetAccessible()`. | `member`: zu öffnendes Mitglied | `true`, wenn der Zugriff erlaubt ist | – |
-| `static boolean isRecord(Class<?> type)` | Record-Prüfung. D8 ersetzt `java.lang.Record` durch eine eigene Basisklasse, und `Class.isRecord()` fehlt vor Android 14. | `type`: Klasse | `true` für Records | – |

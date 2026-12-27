@@ -2,8 +2,10 @@ package de.swfdtf.ui;
 
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.state.CodexGlossaryManager;
+import de.swfdtf.state.UiViewStateSerializer;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -24,9 +26,16 @@ public class CodexScreen extends Screen {
     private final TextWidget detailTitle;
     private final TextWidget detailSummary;
     private final TextWidget detailBody;
+    private final VBox detailExtra = new VBox();
+    private final Set<String> revealedSpoilers = new HashSet<>();
+    private final HBox header;
 
     private final Set<String> readIds = new HashSet<>();
     private String selectedEntryId;
+    private final HBox filterRow = new HBox();
+    private final Viewport listViewport = new Viewport();
+    private String categoryFilter = "";
+    private UiViewStateSerializer viewState;
 
     /**
      * Creates a {@code CodexScreen} bound to {@code codexManager} and {@code screenManager}.
@@ -55,11 +64,14 @@ public class CodexScreen extends Screen {
         header.setAlignCenterY(true);
         header.addChild(UiMediaSupport.createTitleText("Codex & Glossar", 34.0f));
         header.addChild(UiMediaSupport.createActionButton("Zurück", 140.0f, 40.0f, this::closeScreen));
+        this.header = header;
 
         HBox bodySplit = new HBox();
         bodySplit.setSpacing(24.0f);
 
-        Viewport listViewport = new Viewport();
+        filterRow.setSpacing(10.0f);
+        filterRow.setPreferredSize(0.0f, 40.0f);
+
         listViewport.setPreferredSize(560.0f, 680.0f);
         this.entriesList = new VBox();
         this.entriesList.setSpacing(10.0f);
@@ -84,12 +96,16 @@ public class CodexScreen extends Screen {
         detailBox.addChild(this.detailTitle);
         detailBox.addChild(this.detailSummary);
         detailBox.addChild(this.detailBody);
+        this.detailExtra.setSpacing(14.0f);
+        this.detailExtra.setFillWidth(true);
+        detailBox.addChild(this.detailExtra);
         detailCard.addChild(detailBox);
 
         bodySplit.addChild(listViewport);
         bodySplit.addChild(detailCard);
 
         layout.addChild(header);
+        layout.addChild(filterRow);
         layout.addChild(bodySplit);
         panel.addChild(layout);
         backdrop.addChild(panel);
@@ -101,6 +117,70 @@ public class CodexScreen extends Screen {
     @Override
     public void onShow() {
         refreshEntries();
+        if (viewState != null) {
+            listViewport.setScrollY(viewState.getNumber("codex.scroll", 0.0f));
+        }
+    }
+
+    @Override
+    public void onHide() {
+        saveViewState();
+    }
+
+    /**
+     * Stellt Filter und Rollposition aus dem Profil wieder her und merkt sie künftig ({@code #1925}).
+     *
+     * @param state Ansichtszustand
+     */
+    public void bindViewState(UiViewStateSerializer state) {
+        this.viewState = state;
+        this.categoryFilter = state.get("codex.filter", "");
+    }
+
+    /**
+     * Schreibt Filter und Rollposition ({@code #1925}); ohne gezeigte Liste bleibt die Position erhalten.
+     */
+    public void saveViewState() {
+        if (viewState == null || entriesList.getChildren().isEmpty()) {
+            return;
+        }
+        viewState.put("codex.filter", categoryFilter);
+        viewState.putNumber("codex.scroll", listViewport.getScrollY());
+        try {
+            viewState.flush();
+        } catch (IOException ex) {
+            // Ansichtszustand ist entbehrlich: beim nächsten Schließen erneut versuchen.
+            System.getLogger(SCREEN_NAME).log(System.Logger.Level.WARNING, "ui-viewstate: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Zeigt nur eine Kategorie und rollt an den Anfang.
+     *
+     * @param category Kategorie, leer für alle
+     */
+    public void setCategoryFilter(String category) {
+        this.categoryFilter = category == null ? "" : category;
+        refreshEntries();
+        listViewport.setScrollY(0.0f);
+    }
+
+    /**
+     * Gewählte Kategorie.
+     *
+     * @return Kategorie, leer für alle
+     */
+    public String getCategoryFilter() {
+        return categoryFilter;
+    }
+
+    /**
+     * Liste der Einträge.
+     *
+     * @return rollbarer Bereich
+     */
+    public Viewport getListViewport() {
+        return listViewport;
     }
 
     /**
@@ -123,7 +203,20 @@ public class CodexScreen extends Screen {
         entriesList.clearChildren();
         List<CodexGlossaryManager.CodexEntry> all = codexManager.listAll();
 
+        filterRow.clearChildren();
+        List<String> categories = codexManager.listCategories();
+        if (categories.size() > 1) {
+            addFilterButton("Alle", "");
+            categories.forEach(category -> addFilterButton(category, category));
+        }
+        if (!categoryFilter.isEmpty() && !categories.contains(categoryFilter)) {
+            categoryFilter = "";
+        }
+
         for (CodexGlossaryManager.CodexEntry entry : all) {
+            if (!categoryFilter.isEmpty() && !entry.category().equalsIgnoreCase(categoryFilter)) {
+                continue;
+            }
             boolean unlocked = codexManager.isUnlocked(entry.id());
             HBox row = new HBox();
             row.setSpacing(10.0f);
@@ -157,8 +250,8 @@ public class CodexScreen extends Screen {
         if (selectedEntryId != null && codexManager.isUnlocked(selectedEntryId)) {
             codexManager.findById(selectedEntryId).ifPresentOrElse(entry -> {
                 detailTitle.setText(entry.title());
-                detailSummary.setText(entry.summary());
-                detailBody.setText(entry.fullText());
+                detailSummary.setText(SpoilerMaskSpanNode.masked(entry.summary()));
+                showBody(entry.id(), entry.fullText());
             }, this::clearDetail);
         } else {
             clearDetail();
@@ -166,6 +259,12 @@ public class CodexScreen extends Screen {
         if (screenManager != null) {
             layout(screenManager.getLogicalWidth(), screenManager.getLogicalHeight());
         }
+    }
+
+    private void addFilterButton(String label, String category) {
+        TextButton button = UiMediaSupport.createActionButton(label, 160.0f, 36.0f, () -> setCategoryFilter(category));
+        button.setSelected(categoryFilter.equals(category));
+        filterRow.addChild(button);
     }
 
     /**
@@ -177,10 +276,54 @@ public class CodexScreen extends Screen {
         return detailBody;
     }
 
+    // Text bis zur ersten Passage bleibt im Haupt-Widget, Spoiler und Rest folgen darunter (#1989).
+    private void showBody(String entryId, String fullText) {
+        detailBody.setText("");
+        detailExtra.clearChildren();
+        List<SpoilerMaskSpanNode.Segment> segments = SpoilerMaskSpanNode.parse(fullText);
+        for (int i = 0; i < segments.size(); i++) {
+            SpoilerMaskSpanNode.Segment segment = segments.get(i);
+            if (i == 0 && !segment.spoiler()) {
+                detailBody.setText(segment.text());
+            } else {
+                detailExtra.addChild(SpoilerMaskSpanNode.node(segment, 20.0f, ThemePalette.TEXT_PRIMARY,
+                        revealedSpoilers.contains(entryId + ':' + i), spoilerRevealed(entryId + ':' + i)));
+            }
+        }
+    }
+
+    private Runnable spoilerRevealed(String key) {
+        return () -> {
+            revealedSpoilers.add(key);
+            if (screenManager != null) {
+                layout(screenManager.getLogicalWidth(), screenManager.getLogicalHeight());
+            }
+        };
+    }
+
+    /**
+     * Ergänzt die Schaltfläche „Exportieren“ ({@code #2001}).
+     *
+     * @param action Export
+     */
+    void setExportAction(Runnable action) {
+        header.addChild(UiMediaSupport.createActionButton("Exportieren", 180.0f, 40.0f, action));
+    }
+
+    /**
+     * Passagen unter dem Haupttext, darunter die Spoiler.
+     *
+     * @return Behälter
+     */
+    VBox detailExtra() {
+        return detailExtra;
+    }
+
     private void clearDetail() {
         detailTitle.setText("");
         detailSummary.setText("");
         detailBody.setText("");
+        detailExtra.clearChildren();
     }
 
     private void closeScreen() {

@@ -23,6 +23,7 @@ import java.util.Objects;
  * @param historyEntries saved dialogue backlog entries
  * @param voiceBookmark  optional active voice bookmark state (nullable)
  * @param activeMods     Mods, die beim Speichern aktiv waren (nullable, {@code #5850})
+ * @param journal Notizblock des Spielers als JSON, leer wenn keiner ({@code #1972})
  */
 public record SaveSlotData(
         SaveMetadata metadata,
@@ -30,7 +31,8 @@ public record SaveSlotData(
         SavedScriptPosition scriptPosition,
         List<HistoryLog.HistoryEntry> historyEntries,
         SavedVoiceBookmark voiceBookmark,
-        List<SavedMod> activeMods
+        List<SavedMod> activeMods,
+        String journal
 ) {
 
     /**
@@ -79,6 +81,27 @@ public record SaveSlotData(
     }
 
     /**
+     * Snapshot ohne Notizblock.
+     *
+     * @param metadata        Kopfdaten
+     * @param variables       Spielvariablen
+     * @param scriptPosition  Skriptstand
+     * @param historyEntries  Verlauf
+     * @param voiceBookmark   Sprachaufnahme
+     * @param activeMods      aktive Mods
+     */
+    public SaveSlotData(
+            SaveMetadata metadata,
+            Map<String, Object> variables,
+            SavedScriptPosition scriptPosition,
+            List<HistoryLog.HistoryEntry> historyEntries,
+            SavedVoiceBookmark voiceBookmark,
+            List<SavedMod> activeMods
+    ) {
+        this(metadata, variables, scriptPosition, historyEntries, voiceBookmark, activeMods, "");
+    }
+
+    /**
      * Backwards-compatible 4-argument constructor without a voice bookmark.
      *
      * @param metadata       save-slot header metadata
@@ -102,6 +125,7 @@ public record SaveSlotData(
                 : Map.of();
         historyEntries = historyEntries != null ? List.copyOf(historyEntries) : List.of();
         activeMods = activeMods != null ? List.copyOf(activeMods) : List.of();
+        journal = journal != null ? journal : "";
     }
 
     /**
@@ -111,7 +135,8 @@ public record SaveSlotData(
      * @return updated {@link SaveSlotData}
      */
     public SaveSlotData withMetadata(SaveMetadata updatedMetadata) {
-        return new SaveSlotData(updatedMetadata, variables, scriptPosition, historyEntries, voiceBookmark, activeMods);
+        return new SaveSlotData(updatedMetadata, variables, scriptPosition, historyEntries, voiceBookmark, activeMods,
+                journal);
     }
 
     /**

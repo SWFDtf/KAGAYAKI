@@ -1,8 +1,112 @@
-# `de.swfdtf.graphics`: PathTracedLightmapBaker bis ReflectionProbeBaker.FaceRenderer
+# `de.swfdtf.graphics`: ParticleSystem.Particle bis RadianceCascadesGlPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ParticleSystem.Particle`
+
+```text
+static final class ParticleSystem.Particle
+```
+
+Mutable simulation state for a single particle within a `ParticleEmitter`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `x` | `float` | – | Member value `x`. |
+| `y` | `float` | – | Member value `y`. |
+| `vx` | `float` | – | Member value `vx`. |
+| `vy` | `float` | – | Member value `vy`. |
+| `rotation` | `float` | – | Member value `rotation`. |
+| `angularVelocity` | `float` | – | Member value `angularVelocity`. |
+| `size` | `float` | – | Member value `size`. |
+| `alpha` | `float` | – | Member value `alpha`. |
+| `life` | `float` | – | Member value `life`. |
+| `maxLife` | `float` | – | Member value `maxLife`. |
+| `colorRgba` | `float[]` | – | Member value `colorRgba`. |
+| `swayPhase` | `float` | – | Member value `swayPhase`. |
+| `swayAmplitude` | `float` | – | Member value `swayAmplitude`. |
+| `swayFrequency` | `float` | – | Member value `swayFrequency`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Particle(float x, float y, float vx, float vy, float rotation, float angularVelocity, float size, float alpha, float life, float maxLife, float[] colorRgba)` | Creates a particle initialized with full kinematic and visual attributes. | `x`: X coordinate in logical pixels<br>`y`: Y coordinate in logical pixels<br>`vx`: base horizontal velocity in px/s<br>`vy`: base vertical velocity in px/s<br>`rotation`: rotation angle in degrees<br>`angularVelocity`: angular velocity in deg/s<br>`size`: base size in logical pixels<br>`alpha`: opacity multiplier in `[0, 1]`<br>`life`: remaining lifetime in seconds<br>`maxLife`: maximum lifetime in seconds (`<= 0` for immortal wrap-around)<br>`colorRgba`: 4-element straight RGBA array `[r, g, b, a]` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float getX()` | Returns the x value. | – | the resulting value | – |
+| `float getY()` | Returns the y value. | – | the resulting value | – |
+| `float getVx()` | Returns the vx value. | – | the resulting value | – |
+| `float getVy()` | Returns the vy value. | – | the resulting value | – |
+| `float getRotation()` | Returns the rotation value. | – | the resulting value | – |
+| `float getAngularVelocity()` | Returns the angularVelocity value. | – | the resulting value | – |
+| `float getSize()` | Returns the size value. | – | the resulting value | – |
+| `float getAlpha()` | Returns the alpha value. | – | the resulting value | – |
+| `float getLife()` | Returns the life value. | – | the resulting value | – |
+| `float getMaxLife()` | Returns the maxLife value. | – | the resulting value | – |
+| `float[] getColorRgba()` | Returns the colorRgba value. | – | the resulting value | – |
+
+## `ParticleSystem.ParticleEmitter`
+
+```text
+static final class ParticleSystem.ParticleEmitter
+```
+
+Configurable emitter simulating and rendering a fixed pool of `Particle` instances with wind, sinusoidal sway, lifetime respawn, and wrap-around within logical canvas bounds.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParticleEmitter(ParticleSystem.EmitterKind kind, List<ParticleSystem.Particle> particles, float boundsWidth, float boundsHeight, float speed, float windX, Random random)` | Creates an emitter with explicit particle list and bounds. | `kind`: emitter preset classification<br>`particles`: initial particle pool<br>`boundsWidth`: logical wrap width in pixels (`> 0`)<br>`boundsHeight`: logical wrap height in pixels (`> 0`)<br>`speed`: nominal particle speed in px/s<br>`windX`: global horizontal wind velocity in px/s<br>`random`: random generator used on particle respawn | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setCollisionFloorY(Float floorY, boolean bounce, float restitution)` | Configures an optional horizontal surface Y coordinate (such as the top edge of the ADV dialogue box) where snow, rain, or blossom particles either bounce slightly or melt/respawn on impact. | `floorY`: surface Y coordinate in logical pixels, or `null` to disable<br>`bounce`: `true` to bounce briefly, `false` to melt/respawn immediately<br>`restitution`: vertical bounce damping factor in `[0, 1]` | – | – |
+| `Float getCollisionFloorY()` | Returns the configured collision floor Y coordinate, or `null` if disabled. | – | collision floor Y coordinate or `null` | – |
+| `void update(double dt)` | Advances all particles in this emitter by `dt` seconds, applying velocity, wind, sinusoidal sway, angular rotation, optional floor-surface collision, lifetime respawn, and wrap-around. | `dt`: elapsed frame delta in seconds | – | – |
+| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | Renders all particles belonging to this emitter using `RenderPipeline2D`. | `pipeline`: active 2D render pipeline<br>`bounds`: destination bounds offset/scale (defaults to `(0,0,boundsWidth,boundsHeight)`)<br>`alpha`: inherited opacity multiplier in `[0, 1]`<br>`colorMatrix`: inherited 4x4 premultiplied color transformation matrix | – | – |
+| `ParticleSystem.EmitterKind getKind()` | Returns the kind value. | – | the resulting value | – |
+| `List<ParticleSystem.Particle> getParticles()` | Returns the particles value. | – | the resulting value | – |
+| `int getParticleCount()` | Returns the particleCount value. | – | the resulting value | – |
+| `float getBoundsWidth()` | Returns the boundsWidth value. | – | the resulting value | – |
+| `float getBoundsHeight()` | Returns the boundsHeight value. | – | the resulting value | – |
+| `ParticleSystem.ParticleEmitter setBounds(float width, float height)` | Executes `setBounds`. | `width`: the width argument<br>`height`: the height argument | the resulting value | – |
+| `float getWindX()` | Returns the windX value. | – | the resulting value | – |
+| `ParticleSystem.ParticleEmitter setWindX(float windX)` | Sets the windX value. | `windX`: the windX argument | the resulting value | – |
+| `float getSpeed()` | Returns the speed value. | – | the resulting value | – |
+| `ParticleSystem.ParticleEmitter setSpeed(float speed)` | Sets the speed value. | `speed`: the speed argument | the resulting value | – |
+| `Texture getTexture()` | Returns the texture value. | – | the resulting value | – |
+| `ParticleSystem.ParticleEmitter setTexture(Texture texture)` | Sets the texture value. | `texture`: the texture argument | the resulting value | – |
+| `boolean isActive()` | Returns whether active is active. | – | the resulting value | – |
+| `ParticleSystem.ParticleEmitter setActive(boolean active)` | Sets the active value. | `active`: the active argument | the resulting value | – |
+
+## `PathSegment2D`
+
+```text
+interface PathSegment2D
+```
+
+Ein Segment einer 2D-Bahn über dem Parameter `u in [0, 1]` (`#1077`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double[] point(double u)` | Punkt der Bahn. | `u`: Parameter in `[0, 1]` | `{x, y}` | – |
+| `double[] derivative(double u)` | Erste Ableitung nach `u`. | `u`: Parameter in `[0, 1]` | `{dx, dy}` | – |
+| `double[] secondDerivative(double u)` | Zweite Ableitung nach `u`. | `u`: Parameter in `[0, 1]` | `{ddx, ddy}` | – |
+| `static PathSegment2D bezier(double... p)` | Kubisches Bezier-Segment. | `p`: Kontrollpunkte als `x0, y0, ..., x3, y3` | Segment | `IllegalArgumentException`: wenn nicht genau acht Werte übergeben werden |
+| `static PathSegment2D hermite(double x0, double y0, double mx0, double my0, double x1, double y1, double mx1, double my1)` | Kubisches Hermite-Segment. | `x0`: Start X<br>`y0`: Start Y<br>`mx0`: Starttangente X<br>`my0`: Starttangente Y<br>`x1`: Ende X<br>`y1`: Ende Y<br>`mx1`: Endtangente X<br>`my1`: Endtangente Y | Segment | – |
 
 ## `PathTracedLightmapBaker`
 
@@ -2203,202 +2307,3 @@ Echter OpenGL-Pfad (GL 4.1 Core, Fragment-Shader statt Compute) der 2D-Radiance-
 | `int lastPasses()` | Liefert die Anzahl der Fullscreen-Pässe des letzten Aufrufs von `solveCascades()` bzw. `buildDistanceField()`. | – | Pässe | – |
 | `float[] readFluence()` | Liest die Fluenz zurück (Zeile 0 = Pixelzeile 0). | – | RGB-Fluenz je Pixel (`width * height * 3`) | – |
 | `void close()` | – | – | – | – |
-
-## `Ragdoll2D`
-
-```text
-final class Ragdoll2D
-```
-
-2D-Ragdoll aus starren Gliedmaßen mit Drehgelenken, Winkelgrenzen, Motoren und Reißschwelle (`#1137`). Sequenzielle Impulse, stets paarweise an einem gemeinsamen Punkt, erhalten linearen Impuls und Drehimpuls. Ein Gelenk reißt, wenn sein Gesamtimpuls eines Schritts geteilt durch `dt` `breakForce` übersteigt. `activate` übernimmt ein `Skeleton2D` samt Geschwindigkeiten, `applyTo` blendet zurück. Koordinaten: Y nach unten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Ragdoll2D()` | Erzeugt eine leere Ragdoll ohne Schwerkraft. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setGravity(double g)` | Setzt die Fallbeschleunigung. | `g`: nach unten positiv | – | – |
-| `Ragdoll2D.Limb addLimb(double x, double y, double angle, double length, double mass)` | Fügt eine Gliedmaße hinzu. | `x`: Schwerpunkt X<br>`y`: Schwerpunkt Y<br>`angle`: Weltwinkel<br>`length`: Länge<br>`mass`: Masse (positiv) | Gliedmaße | – |
-| `Ragdoll2D.Joint connect(Ragdoll2D.Limb parent, Ragdoll2D.Limb child, double px, double py)` | Verbindet zwei Gliedmaßen am Weltpunkt. | `parent`: Eltern<br>`child`: Kind<br>`px`: Ankerpunkt X<br>`py`: Ankerpunkt Y | Gelenk | – |
-| `List<Ragdoll2D.Joint> joints()` | Gelenke in Erzeugungsreihenfolge. | – | unveränderliche Sicht | – |
-| `Ragdoll2D.Limb limbOf(BoneNode2D bone)` | Gliedmaße eines übernommenen Knochens. | `bone`: Knochen | Gliedmaße oder `null` | – |
-| `static Ragdoll2D activate(Skeleton2D previous, Skeleton2D current, double dt, double massPerLength)` | Übernimmt ein animiertes Skelett: Gliedmaßen je Knochen, Gelenke zum Elternknochen, Geschwindigkeiten aus der Änderung gegenüber der vorherigen Pose. | `previous`: Skelett der Vorpose (gleicher Aufbau, aktualisiert)<br>`current`: aktuelles Skelett (aktualisiert)<br>`dt`: Abstand der Posen in Sekunden<br>`massPerLength`: Masse je Längeneinheit | Ragdoll | – |
-| `void applyTo(Skeleton2D skeleton, double blendTime)` | Schreibt Winkel und Wurzelposition in das übernommene Skelett zurück, über `blendTime` weich eingeblendet. | `skeleton`: das bei `activate` übergebene aktuelle Skelett<br>`blendTime`: Überblenddauer in Sekunden | – | – |
-| `void step(double dt)` | Simuliert einen Schritt. | `dt`: Schrittweite | – | – |
-
-## `Ragdoll2D.Joint`
-
-```text
-static final class Ragdoll2D.Joint
-```
-
-Drehgelenk zwischen Eltern- und Kindgliedmaße.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Ragdoll2D.Joint limits(double lower, double upper)` | Grenzen des Relativwinkels (Kind minus Eltern). | `lower`: Untergrenze in rad<br>`upper`: Obergrenze in rad | `this` | – |
-| `Ragdoll2D.Joint motor(double speed, double maxTorque)` | Motor, der eine relative Drehrate anstrebt. | `speed`: Zielrate in rad/s<br>`maxTorque`: größtes Drehmoment | `this` | – |
-| `Ragdoll2D.Joint breakForce(double force)` | Reißschwelle. | `force`: Kraft | `this` | – |
-| `boolean isBroken()` | Gerissen? | – | `true` nach dem Reißen | – |
-| `double relativeAngle()` | Relativwinkel Kind minus Eltern. | – | rad | – |
-
-## `Ragdoll2D.Limb`
-
-```text
-static final class Ragdoll2D.Limb
-```
-
-Starre Gliedmaße (dünner Stab).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double x()` | Schwerpunkt X. | – | X | – |
-| `double y()` | Schwerpunkt Y. | – | Y | – |
-| `double angle()` | Weltwinkel. | – | rad | – |
-| `double vx()` | Geschwindigkeit X. | – | vx | – |
-| `double vy()` | Geschwindigkeit Y. | – | vy | – |
-| `double omega()` | Drehrate. | – | rad/s | – |
-| `double mass()` | Masse. | – | Masse | – |
-| `double inertia()` | Trägheitsmoment um den Schwerpunkt. | – | Trägheit | – |
-| `void applyImpulse(double ix, double iy, double px, double py)` | Trifft die Gliedmaße mit einem Impuls an einem Weltpunkt. | `ix`: Impuls X<br>`iy`: Impuls Y<br>`px`: Angriffspunkt X<br>`py`: Angriffspunkt Y | – | – |
-
-## `RailGrindController2D`
-
-```text
-final class RailGrindController2D
-```
-
-Rail-Grinding entlang gekrümmter 2D-Splines (`#1091`). Bildschirmkoordinaten (Y nach unten). Ein fallender Körper rastet ein, wenn seine Bahn eine Schiene von oben kreuzt. Die Projektion der Geschwindigkeit auf die Tangente bestimmt die Fahrtrichtung; der Betrag bleibt vollständig erhalten, der Fallimpuls geht also verlustfrei in Schienengeschwindigkeit über. Auf der Schiene gilt Energieerhaltung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RailGrindController2D(double x, double y, double vx, double vy, double gravity)` | Erzeugt einen Controller für einen fliegenden Körper. | `x`: Position X<br>`y`: Position Y<br>`vx`: Geschwindigkeit X<br>`vy`: Geschwindigkeit Y<br>`gravity`: Schwerkraft (positiv) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void step(List<RailGrindController2D.Rail> rails, double dt)` | Simuliert einen Schritt: im Flug mit Einrasten, sonst Grinden. | `rails`: verfügbare Schienen<br>`dt`: Schrittweite in s | – | – |
-| `boolean switchRail(RailGrindController2D.Rail target, double maxDistance)` | Wechselt auf eine andere Schiene, wenn deren nächster Punkt nah genug ist. | `target`: Zielschiene<br>`maxDistance`: größter zulässiger Abstand | `true` bei Wechsel | – |
-| `boolean isGrinding()` | Grindet der Körper? | – | `true` auf einer Schiene | – |
-| `double x()` | Position X. | – | X | – |
-| `double y()` | Position Y. | – | Y | – |
-| `double vx()` | Geschwindigkeit X. | – | X-Anteil | – |
-| `double vy()` | Geschwindigkeit Y. | – | Y-Anteil | – |
-
-## `RailGrindController2D.Rail`
-
-```text
-static final class RailGrindController2D.Rail
-```
-
-Schiene als Bogenlängen-parametrisierter Streckenzug.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Rail(double... points)` | Erzeugt eine Schiene aus Punkten. | `points`: Koordinaten `x0, y0, x1, y1, …` (mindestens zwei Punkte) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RailGrindController2D.Rail of(CentripetalSpline2D spline, int samplesPerSegment)` | Tastet einen Spline ab. | `spline`: Spline<br>`samplesPerSegment`: Stützstellen je Segment | Schiene | – |
-| `double length()` | Gesamtlänge. | – | Bogenlänge | – |
-
-## `RasterImageFile`
-
-```text
-final class RasterImageFile
-```
-
-Lesen und Schreiben von PNG-Dateien als `ARGB`-Pixelfeld über STB, ohne `java.awt`. Wird von den Bild-Werkzeugen `AutoPivotAnalyzer` und `ChannelPackerCli` verwendet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RasterImageFile.Raster read(Path file)` | Liest eine Bilddatei und wandelt sie in `ARGB` um. | `file`: Pfad zur Bilddatei | Bild mit vier Kanälen | `IOException`: wenn die Datei nicht gelesen werden kann |
-| `static void writePng(Path file, int width, int height, int[] argb)` | Schreibt ein `ARGB`-Pixelfeld als PNG mit vier Kanälen. | `file`: Zieldatei<br>`width`: Breite in Pixeln, positiv<br>`height`: Höhe in Pixeln, positiv<br>`argb`: Pixel als `ARGB`, Länge `width * height` | – | `IOException`: wenn die Datei nicht geschrieben werden kann |
-
-## `RasterImageFile.Raster`
-
-```text
-static final record RasterImageFile.Raster
-```
-
-Gelesenes Bild.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | Breite in Pixeln |
-| `height` | `int` | Höhe in Pixeln |
-| `argb` | `int[]` | Pixel als `ARGB`, zeilenweise |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Raster(int width, int height, int[] argb)` | – | `width`<br>`height`<br>`argb` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int[] argb()` | – | – | – | – |
-
-## `ReflectionProbeBaker`
-
-```text
-final class ReflectionProbeBaker implements AutoCloseable
-```
-
-Aktualisiert eine Reflection-Probe-Cubemap inkrementell, eine Seite pro Frame (`#1678`). Gebacken wird in eine zweite Cubemap; jede Seite erhält sofort ihre Mip-Stufen, getauscht wird erst nach der sechsten Seite.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReflectionProbeBaker(int size)` | Legt beide Cubemaps samt Mip-Kette an. | `size`: Kantenlänge (Zweierpotenz) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void requestRebake()` | Fordert eine Neuberechnung an (Tag/Nacht-Sprung, geänderte Architektur). | – | – | – |
-| `int tick(ReflectionProbeBaker.FaceRenderer renderer)` | Arbeitet höchstens eine Seite ab; einmal pro Frame aufrufen. | `renderer`: Szenen-Renderer | gerenderte Seite oder `-1` im Leerlauf | – |
-| `int cubemap()` | Zuletzt vollständig gebackene Cubemap. | – | Textur-ID | – |
-| `void close()` | – | – | – | – |
-
-## `ReflectionProbeBaker.FaceRenderer`
-
-```text
-static interface ReflectionProbeBaker.FaceRenderer
-```
-
-Zeichnet eine Würfelfläche in das gebundene Ziel.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int face, int size)` | Rendert eine Seite. | `face`: Index `0..5` in der Reihenfolge `+X, -X, +Y, -Y, +Z, -Z`<br>`size`: Kantenlänge | – | – |

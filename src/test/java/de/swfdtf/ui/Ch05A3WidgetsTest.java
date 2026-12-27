@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.graphics.BiDiRtlTextEngine;
 import de.swfdtf.graphics.StyledTextLayout;
 import de.swfdtf.math.Rect2f;
 import org.junit.jupiter.api.Test;

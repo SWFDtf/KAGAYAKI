@@ -30,6 +30,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SessionState` | `final class` | Tier-1-Sitzungszustand für Startzeit, aktive Spielzeit (`updatePlaytime`), aktiven Save-Slot, Auto-Save-Zeitstempel und transiente Boolean-Flags. |
 | `PersistentState` | `final class` | Tier-3-Dateipersistenz (`implements PersistentAccess`), atomar als GZIP-komprimiertes JSON unter `saves/persistent.dat` gespeichert. |
 | `PreferencesState` | `final class` | Tier-4-Benutzereinstellungen (Audio-Pegel, Textgeschwindigkeit, Skip-Verhalten, Render-Modus, Sprache, Dialogmodus, Barrierefreiheit) in `saves/preferences.json`. |
+| `UiViewStateSerializer` | `final class` | Ansichtszustand je Profil (`saves/ui-viewstate.json`): Rollposition, Mengen, Filter; genutzt von `CodexScreen` (`#1925`). |
 | `HistoryLog` | `final class` | Kapazitätsbegrenzter (`DEFAULT_MAX_ENTRIES = 500`) chronologischer Dialogverlauf mit Checkpoint-Korrelation und `truncateAfterCheckpoint`. |
 | `HistoryLog.HistoryEntry` | `record` | Unveränderlicher Backlog-Eintrag (`entryId`, `checkpointId`, `lineId`, `speakerName`, `speakerColorHex`, `text`, `voicePath`, `timestamp`). |
 | `SaveValueCodec` | `final class` | Typerhaltender Gson-Codec für Primitive, `Long`/`Float`/`Short`/`Byte`/`Character`/`BigInteger`/`BigDecimal`, `Instant`, `UUID`, `Enum`, `Transform2D`, `ColorMatrix4f`, `Rect2f`, Collections, Arrays und beliebige `@->{ ... }<<`-Klassen (`__vjavaClass`). |
@@ -82,6 +83,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `DesyncDetector` | `final class` | P1-Welle 11 (`#5043`): Peers tauschen alle `interval` Ticks eine `Checksum(tick, hash)` aus (Hash über rohe Float-Bits, `hashFloats`), `receive` vergleicht auch vorab eingetroffene Prüfsummen; `Desync` meldet Prüfpunkt und letzten gemeinsamen Prüfpunkt, `localHistory`/`resolve` ermitteln daraus den exakten ersten abweichenden Tick. |
 | `NetEntityRegistry` | `final class` | P1-Welle 11 (`#5048`): netzwerkweit eindeutige 64-Bit-IDs (`peerId << 32 \| Sequenz`), `NetEntity(id, prefab, initialState)`, binäre Spawn-/Despawn-Nachrichten (`encodeSpawn`/`encodeDespawn`), `apply` (idempotent, Prefab-Katalog-Prüfung), `snapshotMessages` für späte Beitritte. |
 | `InterestGrid` | `final class` | P1-Welle 11 (`#5051`): gleichmäßiges Raster, Betrachter mit Radius und Sichtbarkeitsgruppen-Maske (`relevant`), Prioritätsakkumulation je (Client, Entität) unter Byte-Budget (`select`), serialisierte Aktualisierung (`encode`). |
+| `AccessibilityProfileShare` | `final class` | Komfort- und Tastenprofil als JSON oder Code-String exportieren und importieren (`#1974`). |
 
 | `SignalGraph` | `final class` | Gerichteter azyklischer Signal-Graph (`#1824`): topologische Min-Heap-Propagation, Early Cutoff, `batch`, im Steady-State allokationsfrei. |
 | `SignalNode` | `abstract class` | Basis von `UiSignal`/`ComputedSignal` mit Wert, Abhängigen und Bindings (`bind`). |
@@ -91,6 +93,10 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SignalBinding` | `final class` | Bindung eines Signals an eine Senke (z. B. `UiNode`-Eigenschaft) mit Aufrufzähler und `dispose`. |
 | `SignalBinding.Sink` | `interface` | Empfänger von Wertänderungen. |
 | `SignalStateStore` | `final class` | `StateStore`-Dekorator, der State-Pfade als `UiSignal`s veröffentlicht (`signal(path)`) und Schreibzugriffe gezielt propagiert. |
+| `KeyedListReconciler<T, K, N>` (+ `Host`) | `final class` | `#1857`: Schlüssel-Abgleich Liste → Knoten mit LIS; bekannte Knoten bleiben dieselbe Instanz, `reconcile` meldet nur Einfügen/Verschieben/Entfernen. Noch ohne `.vjava`-Listensyntax. |
+| `FieldValidatorChain` | `final class` | `#1858`: Pflicht-, Regex-, Bereichs-, Eindeutigkeits- und asynchrone Regeln; veraltete Ergebnisse verfallen, `canSubmit` erst ohne Fehler und offene Prüfung. |
+| `BindingRateLimiter<T>` | `final class` | `#1859`: `debounce`/`throttle`, Zeit nur über `update(dt)`, `flush`. |
+| `ObservableFilteredList<K, E>` | `final class` | `#1860`: gefilterte, sortierte Sicht; `upsert`/`removeKey` per binärer Suche, `sync` auch aus `StateStore`-Listen. |
 | `QuestGraph` | `final class` | Validierter Quest-/Missions-DAG (`#4026`): Start-, Ziel- und End-Knoten, Kanten mit `QuestPrecondition`-Gates; `parse` (Textformat), `builder`, Zyklenerkennung beim Laden (`IllegalStateException` mit Zykluspfad). |
 | `QuestGraph.NodeKind` | `enum` | `START`, `OBJECTIVE`, `ENDING`. |
 | `QuestGraph.Node` | `record` | Knoten (`id`, `kind`, `title`). |
@@ -494,6 +500,8 @@ public class LocalizationManager {
 
 ### Erweiterte Wave P2-5..P2-9 State- & Save-APIs
 - `PreferencesState`: Wave P2-5/6/7/8 Optionen sowie Wave P2-9 Typografie- & Lokalisierungs-Felder (`lineSpacing` `[1.0, 2.2]`, `letterSpacing` `[0.0, 8.0]`, `textCharFadeInEnabled`, `sharedReadLinesAcrossLanguages`).
+- `PreferencesState.switchScanSeconds` `[0, 10]`: Taktintervall der Ein-Tasten-Bedienung, `0` = aus (`#1881`).
+- `PreferencesState.flashProtection` (Voreinstellung `true`): Blitzschutz im Spiel (`#1882`).
 - `StateStore`: atomare `transaction(Consumer<StateStore>)`-Methode; `RelationshipAffinityTracker.setBounds(min, max)` und `addTierThresholdListener`.
 - `AchievementBackend` (`OfflineAchievementBackend`) sowie `SaveRepository` (`InMemorySaveRepository`, `FileSaveRepository` mit `cleanupOrphanedTempFiles` & `validateSlotId`).
 - `StateCoreEnhancements` & `SaveWorkflowServices`: Typsichere Nested Views, `BigDecimal`-Währungsarithmetik, `ObservableStateBus`, `DeltaRollbackBuffer`, HMAC-SHA256-Integrität, `.vsave`-Pakete, Cloud-Sync-Union-Merge, Profil-Trennung, Quick-Save-Ring `quick-1..quick-3`, Trash-Undo, Batch-Migration-QA sowie JSON-Schema in `docs/SAVE_SCHEMA.md`.
@@ -1030,3 +1038,14 @@ public final class InterestGrid {
 ```
 - Die Bandbreitenmessung (`InterestGridTest`) zählt serialisierte Bytes (`encode`) gegen einen Voll-Broadcast aller Entitäten.
 - `DesyncDetector` erwartet, dass der Aufrufer die Tick-Hash-Historie lang genug hält (`historyTicks` ≥ Intervall + Latenz).
+
+### `AccessibilityProfileShare` (#1974)
+```java
+public final class AccessibilityProfileShare { public static String exportJson(PreferencesState preferences, Map<String, Integer> keys); public static String exportCode(PreferencesState preferences, Map<String, Integer> keys); public static void importProfile(String profile, PreferencesState preferences, Map<String, Integer> known, ObjIntConsumer<String> bind) }
+```
+`SaveSlotData.journal` (`#1972`) trägt den Notizblock je Spielstand; `PreferencesState` hat neu `streamerMode`, `uiRumble` und `hudLayout`, seit Teil A11 auch `captionPreset` und `clickRipples`.
+
+### Kapitel 5, A12 (Restliche P4)
+
+- `PreferencesState`: Eingabe-Timing, `staticStatusVignette`, `pauseOnFocusLoss`, `resumeOnClick`.
+- `QuestJournal.questIds()`.

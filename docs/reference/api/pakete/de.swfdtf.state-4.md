@@ -1,8 +1,290 @@
-# `de.swfdtf.state`: StateCoreEnhancements bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SimpleStateStore bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SimpleStateStore`
+
+```text
+class SimpleStateStore implements StateStore
+```
+
+Lightweight thread-safe in-memory `StateStore` implementation used during M3 script execution and standalone unit tests prior to attaching full M4 `RevertableStateStore`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimpleStateStore()` | Creates a new empty in-memory `SimpleStateStore`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
+| `Object get(String key)` | – | `key` | – | – |
+| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `String getString(String key, String defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `int getInt(String key, int defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `double getDouble(String key, double defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean getBoolean(String key, boolean defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean has(String key)` | – | `key` | – | – |
+| `Object remove(String key)` | – | `key` | – | – |
+| `Set<String> keys()` | – | – | – | – |
+| `Map<String, Object> snapshotMap()` | – | – | – | – |
+| `void restoreMap(Map<String, Object> snapshot)` | – | `snapshot` | – | – |
+| `void blockRollback()` | – | – | – | – |
+| `boolean isRollbackBlocked()` | – | – | – | – |
+| `void resetRollbackBlock()` | Resets the rollback-blocked flag (used when starting a new session or test). | – | – | – |
+| `void clear()` | – | – | – | – |
+
+## `SkeletonPoseSnapshot`
+
+```text
+final record SkeletonPoseSnapshot
+```
+
+Momentaufnahme einer Skelett-Pose für das Savegame (`#1107`): lokale Knochenwinkel, aktive IK-Ziele mit Gewicht und die Geschwindigkeiten der Spring-Bones. Alle Gleitkommawerte werden als rohe IEEE-754-Bits kodiert, damit eine Wiederherstellung bitgenau ist.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tick` | `long` | Simulationstick der Aufnahme |
+| `localAngles` | `float[]` | lokale Knochenwinkel in Radiant |
+| `ikTargets` | `SkeletonPoseSnapshot.IkTarget[]` | aktive IK-Ziele |
+| `springVelocities` | `float[]` | Geschwindigkeiten der Spring-Bones |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `int` | `1263555377` | Format-Magic des Binärformats (`"KPS1"`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkeletonPoseSnapshot(long tick, float[] localAngles, SkeletonPoseSnapshot.IkTarget[] ikTargets, float[] springVelocities)` | Validiert die Momentaufnahme und kopiert die Arrays. | `tick`: Simulationstick<br>`localAngles`: lokale Knochenwinkel<br>`ikTargets`: aktive IK-Ziele<br>`springVelocities`: Spring-Bone-Geschwindigkeiten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean sameBits(SkeletonPoseSnapshot other)` | Prüft bitgenaue Gleichheit aller Komponenten (auch `NaN` und `-0.0` werden unterschieden). | `other`: Vergleichsobjekt | `true`, wenn alle Werte identische Bits besitzen | – |
+| `byte[] encode()` | Kodiert die Momentaufnahme in ein Big-Endian-Binärformat. | – | kodierte Bytes | – |
+| `static SkeletonPoseSnapshot decode(byte[] data)` | Dekodiert eine mit `encode()` erzeugte Momentaufnahme. | `data`: kodierte Bytes | wiederhergestellte Momentaufnahme | `IllegalArgumentException`: bei falschem Magic |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long tick()` | – | – | – | – |
+| `float[] localAngles()` | – | – | – | – |
+| `SkeletonPoseSnapshot.IkTarget[] ikTargets()` | – | – | – | – |
+| `float[] springVelocities()` | – | – | – | – |
+
+## `SkeletonPoseSnapshot.IkTarget`
+
+```text
+static final record SkeletonPoseSnapshot.IkTarget
+```
+
+Aktives IK-Ziel einer Gliederkette.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `chainId` | `int` | Kettenkennung |
+| `x` | `float` | Zielposition X |
+| `y` | `float` | Zielposition Y |
+| `weight` | `float` | Einflussgewicht in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IkTarget(int chainId, float x, float y, float weight)` | – | `chainId`<br>`x`<br>`y`<br>`weight` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int chainId()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float weight()` | – | – | – | – |
+
+## `SkipModeController`
+
+```text
+class SkipModeController
+```
+
+Controls fast dialogue skipping behavior in Visual Novel gameplay. Supports three modes (`SkipMode#OFF`, `SkipMode#READ_ONLY`, `SkipMode#ALL`) and an optional choice-boundary safety stop (`stopOnChoice`) that disables skipping when a player choice menu is encountered. Thread-safe across input handling, script stepping, and preferences synchronization.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkipModeController()` | Creates a `SkipModeController` initialized to `SkipMode#OFF` with `stopOnChoice` enabled. | – | – |
+| `SkipModeController(SkipModeController.SkipMode initialMode, boolean stopOnChoice)` | Creates a `SkipModeController` with explicit initial mode and choice-stop setting. | `initialMode`: initial skip mode (must not be `null`)<br>`stopOnChoice`: whether encountering a choice disables active skipping | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setMode(SkipModeController.SkipMode mode)` | Sets the active dialogue skip mode. | `mode`: target skip mode (must not be `null`) | – | – |
+| `SkipModeController.SkipMode getMode()` | Returns the current dialogue skip mode. | – | current `SkipMode` | – |
+| `SkipModeController.SkipMode cycleMode()` | Cycles through skip modes in order: `SkipMode#OFF` `->` `SkipMode#READ_ONLY` `->` `SkipMode#ALL` `->` `SkipMode#OFF`. | – | the newly active `SkipMode` | – |
+| `void setStopOnChoice(boolean stopOnChoice)` | Configures whether encountering a narrative choice disables active skipping. | `stopOnChoice`: `true` to stop skipping at choices, `false` to continue skipping after choices | – | – |
+| `boolean isStopOnChoice()` | Returns whether encountering a narrative choice disables active skipping. | – | `true` if skipping stops on choices | – |
+| `boolean shouldSkipLine(boolean alreadyRead)` | Determines whether a dialogue line should be skipped under the current skip mode. | `alreadyRead`: `true` if the line was previously marked as read | `true` if the line should be skipped immediately | – |
+| `void onChoiceEncountered()` | Notifies the controller that execution reached a player choice menu. When `stopOnChoice` is enabled, skipping is disabled (`SkipMode#OFF`). | – | – | – |
+| `boolean isSkippingActive()` | Returns whether dialogue skipping is currently active (i.e., mode is not `SkipMode#OFF`). | – | `true` if skipping is active | – |
+
+## `SkipModeController.SkipMode`
+
+```text
+static final enum SkipModeController.SkipMode
+```
+
+Dialogue skip strategy modes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Skipping is inactive. |
+| `READ_ONLY` | Only previously read dialogue lines are skipped. |
+| `ALL` | Both read and unread dialogue lines are skipped. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SkipModeController.SkipMode[] values()` | – | – | – | – |
+| `static SkipModeController.SkipMode valueOf(String name)` | – | `name` | – | – |
+
+## `SnapshotReplicator`
+
+```text
+final class SnapshotReplicator
+```
+
+Zustands-Replikation mit Delta-Kompression (`#5034`): Der `Server` sendet Snapshots als Delta gegen den zuletzt vom jeweiligen Client bestätigten Snapshot, je Entität mit einer Feld-Dirty-Maske; der `Client` rekonstruiert daraus den Zustand. Fehlt eine Bestätigung (oder liegt sie nicht mehr im Verlauf), fällt der Server auf einen Vollsnapshot zurück. Felder mit `Replicated#ownerOnly()` (`#5035`) werden ausschließlich an den besitzenden Client übertragen. Wire-Format (Little Endian): `int tick, int baselineTick (-1 = voll), varint Entitätsanzahl,` je Entität `varint id, varint Maske, Werte der gesetzten Bits in Feldbreite`, dann `varint Anzahl entfernter Entitäten, varint ids`. Nicht thread-sicher; die Klassen gehören dem jeweiligen Netzwerk-/Simulations-Thread.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY` | `int` | `64` | Anzahl der vorgehaltenen Snapshots je Seite. |
+
+## `SnapshotReplicator.Client`
+
+```text
+static final class SnapshotReplicator.Client<T>
+```
+
+Client-Seite: wendet Pakete an und hält den bestätigten Zustandsverlauf.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Client(ReplicaAdapter<T> adapter)` | Erzeugt den Client für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int apply(byte[] packet)` | Wendet ein Paket an. Veraltete Pakete (Tick &le; letzter angewandter) und Deltas gegen eine unbekannte Baseline werden verworfen. | `packet`: Paket des Servers | angewandter Tick (zum Bestätigen) oder `-1`, wenn das Paket verworfen wurde | `IllegalArgumentException`: bei abgeschnittenem oder ungültigem Paket |
+| `int latestTick()` | Zuletzt angewandter Tick. | – | Tick oder `-1` | – |
+| `Set<Integer> entityIds()` | Ids aller Entitäten des neuesten Zustands. | – | aufsteigend sortierte IDs | – |
+| `boolean read(int entityId, T target)` | Schreibt den neuesten Zustand einer Entität in ein Objekt. | `entityId`: Entität<br>`target`: Zielobjekt | `true` wenn die Entität existiert | – |
+
+## `SnapshotReplicator.Server`
+
+```text
+static final class SnapshotReplicator.Server<T>
+```
+
+Server-Seite: hält einen Snapshot-Verlauf und kodiert Deltas je Client.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Server(ReplicaAdapter<T> adapter)` | Erzeugt den Server für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int record(Map<Integer, T> entities, Map<Integer, Integer> owners)` | Hält den aktuellen Weltzustand als neuen Snapshot fest. | `entities`: Entitäten nach ID<br>`owners`: besitzender Client je Entität (fehlende Einträge = kein Besitzer) | Tick-Nummer des Snapshots (streng aufsteigend ab 1) | – |
+| `void ack(int clientId, int tick)` | Vermerkt die Bestätigung eines Snapshots durch einen Client (nur Fortschritt zählt). | `clientId`: Client<br>`tick`: bestätigte Tick-Nummer | – | – |
+| `byte[] encode(int clientId)` | Kodiert den neuesten Snapshot als Delta gegen den letzten bestätigten (sonst voll). | `clientId`: Empfänger | Paket | – |
+| `byte[] encodeFull(int clientId)` | Kodiert den neuesten Snapshot vollständig (ohne Baseline). | `clientId`: Empfänger | Paket | – |
+
+## `SplitMix64`
+
+```text
+final class SplitMix64
+```
+
+SplitMix64-Generator (`#1161`); dient als Seed-Expansion für `Xoroshiro128PlusPlus`. Nicht kryptografisch.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitMix64(long seed)` | Erstellt den Generator mit einem Startwert. | `seed`: Startwert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long nextLong()` | Liefert die nächste 64-Bit-Zahl. | – | pseudozufällige Zahl | – |
+
+## `StateCodec`
+
+```text
+interface StateCodec<T>
+```
+
+Binärer Codec für einen typisierten State-Wert (`#1106`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] encode(T value)` | Kodiert einen Wert in Bytes. | `value`: Wert (nicht `null`) | kodierte Bytes | – |
+| `T decode(byte[] data)` | Dekodiert Bytes zurück in einen Wert. | `data`: kodierte Bytes | dekodierter Wert | – |
+
+## `StateCodecRegistry`
+
+```text
+final class StateCodecRegistry
+```
+
+Registry der `StateCodec`s je Werttyp (`#1106`): eingebaute Codecs für Grundtypen, Enums über ihren Namen sowie frei registrierbare Codecs für Structs.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateCodecRegistry()` | Erstellt eine Registry mit den eingebauten Codecs für Grundtypen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `<T> void register(Class<T> type, StateCodec<T> stateCodec)` | Registriert oder ersetzt den Codec eines Werttyps. | `type`: Werttyp<br>`stateCodec`: Codec für diesen Typ | – | – |
+| `<E extends Enum<E>> void registerEnum(Class<E> type)` | Registriert einen Enum-Typ, der über seinen Namen kodiert wird. | `type`: Enum-Typ | – | – |
+| `<T> StateCodec<T> codecFor(Class<T> type)` | Liefert den Codec eines Werttyps. | `type`: Werttyp | registrierter Codec | `IllegalStateException`: wenn für den Typ kein Codec registriert ist |
 
 ## `StateCoreEnhancements`
 
@@ -1276,6 +1558,32 @@ Beschreibbares Quell-Signal (`#1824`). Setzen eines gleichen Wertes ist ein No-O
 | :--- | :--- | :--- | :--- | :--- |
 | `void setDouble(double newValue)` | Setzt einen numerischen Wert. | `newValue`: Wert | – | – |
 | `void setValue(Object newValue)` | Setzt einen Objektwert; `Number` und `Boolean` liefern zusätzlich einen numerischen Wert (`true = 1`), alle anderen Objekte `NaN`. | `newValue`: Wert oder `null` | – | – |
+
+## `UiViewStateSerializer`
+
+```text
+final class UiViewStateSerializer
+```
+
+Ansichtszustand der Oberfläche je Spielerprofil (`#1925`): Rollpositionen, offene Baumknoten, Sortierspalten, Splitter und Filter. Er liegt in `ui-viewstate.json` neben, aber getrennt von den Spielständen und wird nach jeder Änderung beim `flush()` geschrieben.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiViewStateSerializer(Path savesDir, String profile)` | Lädt den Zustand eines Profils; eine fehlende oder beschädigte Datei ergibt einen leeren Zustand. | `savesDir`: Speicherordner<br>`profile`: Profilname, leer oder `null` für das Standardprofil | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void put(String key, String value)` | Merkt einen Wert, etwa den gewählten Filter. | `key`: Schlüssel, z. B. `codex.filter`<br>`value`: Wert, `null` entfernt | – | – |
+| `String get(String key, String fallback)` | Liest einen Wert. | `key`: Schlüssel<br>`fallback`: Ersatz | Wert oder Ersatz | – |
+| `void putNumber(String key, float value)` | Merkt eine Zahl (Rollposition, Splitter-Anteil). | `key`: Schlüssel<br>`value`: Wert | – | – |
+| `float getNumber(String key, float fallback)` | Liest eine Zahl. | `key`: Schlüssel<br>`fallback`: Ersatz | Wert oder Ersatz | – |
+| `void putSet(String key, Collection<String> entries)` | Merkt eine Menge, etwa die offenen Baumknoten. | `key`: Schlüssel<br>`entries`: Einträge ohne Zeilenumbruch | – | – |
+| `List<String> getSet(String key)` | Liest eine Menge. | `key`: Schlüssel | Einträge in gespeicherter Reihenfolge | – |
+| `void flush()` | Schreibt Änderungen atomar auf die Platte. | – | – | `IOException`: bei Schreibfehlern |
 
 ## `VectorClock`
 

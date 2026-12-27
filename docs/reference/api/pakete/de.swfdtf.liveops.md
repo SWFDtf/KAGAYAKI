@@ -889,6 +889,8 @@ Installierte Mods eines Verzeichnisses samt Aktivierungszustand. Alles wird von 
 | `Path root()` | Mod-Wurzelverzeichnis, in das Pakete installiert werden. | – | Wurzelverzeichnis | – |
 | `List<InstalledMod> installed()` | Installierte Mods, nach Verzeichnisname sortiert. Verzeichnisse ohne gültiges Manifest und Links fehlen. | – | Mods | `IOException`: bei Lesefehlern |
 | `List<InstalledMod> loadOrder()` | Aktive Mods in Ladereihenfolge; leer, wenn die Auflösung scheitert (siehe `problems()`). | – | Ladereihenfolge | `IOException`: bei Lesefehlern |
+| `List<String> order()` | Gespeicherte Wunschreihenfolge. | – | Mod-IDs, niedrigste Ebene zuerst; leer ohne Vorgabe | `IOException`: bei Lesefehlern |
+| `void setOrder(List<String> modIds)` | Speichert die Wunschreihenfolge. | `modIds`: Mod-IDs, niedrigste Ebene zuerst | – | `IOException`: bei Schreibfehlern |
 | `List<String> problems()` | Auflösungsprobleme der aktiven Mods. | – | Meldungen (leer = alles ladbar) | `IOException`: bei Lesefehlern |
 | `void setEnabled(String modId, boolean enabled)` | Aktiviert oder deaktiviert einen Mod dauerhaft. | `modId`: Mod-ID<br>`enabled`: neuer Zustand | – | `IOException`: bei Schreibfehlern |
 | `List<String> synchronize(ModProvider provider)` | Installiert fehlende und aktualisiert veraltete Abonnements eines Anbieters. | `provider`: Anbieter | IDs der installierten oder aktualisierten Mods | `IOException`: bei Zugriffsfehlern oder abgelehntem Paket |

@@ -129,7 +129,7 @@ Ein Zustandsblock ändert das Aussehen, solange ein Zustand gilt.
 | `:focus:` | das Element den Fokus hat |
 | `:focus-visible:` | der Fokus über Tastatur oder Gamepad kam |
 | `:checked:` | `checkbox` oder `toggleswitch` an ist |
-| `:invalid:` | Java das Element als ungültig markiert hat. Aus `.vjava` nicht auslösbar. |
+| `:invalid:` | das Element als ungültig markiert ist: bei einem [validierten Textfeld](elements.md#formulare-prüfen) durch seine Regeln, sonst aus Java. |
 
 Erlaubt sind darin `background`, `border_color`, `border_thickness` und `color`. `color` wirkt auf die Schrift von Knöpfen. Gelten mehrere Blöcke, gewinnt der später geschriebene. Ein unbekannter Zustand oder ein anderes Attribut bricht den Aufbau ab.
 
@@ -404,7 +404,7 @@ label start:
 | Vererbung von Schrift und Farbe | nein | Nur Tokens gelten auch für Kinder. |
 | `var()` und eigene Eigenschaften | teilweise | Nur in den genannten Attributen. Ersatzwert ohne Klammern. |
 | `:hover`, `:focus`, `:focus-visible`, `:checked` | teilweise | Nur vier Attribute. Der spätere Block gewinnt. |
-| `:invalid` | teilweise | Nur aus Java auslösbar. |
+| `:invalid` | teilweise | Ausgelöst durch die Prüfung eines Textfelds oder aus Java. |
 | `:active`, `:disabled`, `:nth-child`, `::before`, `::after` | nein | Für gedrückt und gesperrt gibt es Zustände in `transition`. |
 | `calc()`, `min()`, `max()`, `clamp()` | teilweise | Nur für Breite und Höhe. |
 | `px`, `%`, `vw`, `vh`, `rem` | teilweise | Nur für Breite und Höhe. `cssgrid` kennt `px` und `%`. `rem` ist immer 16. |

@@ -1028,8 +1028,9 @@ public class RichCodeTextArea extends UiNode {
             for (int row = topRow; row <= last; row++) {
                 float y = b.y() + (row - topRow) * LINE_HEIGHT;
                 if (lineNumbers && (row == 0 || rowLine[row - 1] != rowLine[row])) {
-                    CodeTextPainter.draw(pipeline, fontManager, textureManager, Integer.toString(rowLine[row] + 1),
-                            b.x() + 2.0f, y, FONT_SIZE, ThemePalette.TEXT_MUTED, alpha);
+                    CodeTextPainter.drawOnBaseline(pipeline, fontManager, textureManager,
+                            Integer.toString(rowLine[row] + 1), b.x() + 2.0f, y, BASELINE, FONT_SIZE,
+                            ThemePalette.TEXT_MUTED, alpha);
                 }
                 if (selEnd > selStart && selStart < rowEnd[row] + 1 && selEnd > rowStart[row]) {
                     int from = Math.max(selStart, rowStart[row]);
@@ -1085,8 +1086,8 @@ public class RichCodeTextArea extends UiNode {
             } else {
                 // Breite Zeichen und Tabs stehen einzeln auf ihrer Rasterzelle, damit das Raster exakt bleibt.
                 if (cp != '\t') {
-                    CodeTextPainter.draw(pipeline, fonts, textures, new String(Character.toChars(cp)),
-                            left + cell * CELL_WIDTH, y, FONT_SIZE, color, alpha);
+                    CodeTextPainter.drawOnBaseline(pipeline, fonts, textures, new String(Character.toChars(cp)),
+                            left + cell * CELL_WIDTH, y, BASELINE, FONT_SIZE, color, alpha);
                 }
                 runCell = cell + w;
             }
@@ -1117,7 +1118,7 @@ public class RichCodeTextArea extends UiNode {
     private void flushRun(RenderPipeline2D pipeline, FontManager fonts, TextureManager textures, StringBuilder run,
             float x, float y, String color, float alpha) {
         if (run.length() > 0) {
-            CodeTextPainter.draw(pipeline, fonts, textures, run.toString(), x, y, FONT_SIZE,
+            CodeTextPainter.drawOnBaseline(pipeline, fonts, textures, run.toString(), x, y, BASELINE, FONT_SIZE,
                     color != null ? color : ThemePalette.TEXT_PRIMARY, alpha);
             run.setLength(0);
         }
@@ -1126,7 +1127,8 @@ public class RichCodeTextArea extends UiNode {
     private void drawPreedit(RenderPipeline2D pipeline, FontManager fonts, TextureManager textures, float x, float y,
             int widthCells, float alpha) {
         UiRenderSupport.drawRect(pipeline, x, y, widthCells * CELL_WIDTH, LINE_HEIGHT, ThemePalette.ELEVATED, alpha);
-        CodeTextPainter.draw(pipeline, fonts, textures, preedit, x, y, FONT_SIZE, ThemePalette.TEXT_PRIMARY, alpha);
+        CodeTextPainter.drawOnBaseline(pipeline, fonts, textures, preedit, x, y, BASELINE, FONT_SIZE,
+                ThemePalette.TEXT_PRIMARY, alpha);
         UiRenderSupport.drawRect(pipeline, x, y + BASELINE + 1.0f, widthCells * CELL_WIDTH, 1.0f,
                 ThemePalette.ACCENT_HOVER, alpha);
     }

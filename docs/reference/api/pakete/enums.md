@@ -3795,6 +3795,20 @@ Paket `de.swfdtf.graphics`. Art eines UI-Elements.
 | `GLYPH` | Textglyphe. |
 | `VECTOR` | Vektor-Primitive (Linie, Polygon, Kreis …). |
 
+## `UiLayerPass.Effect`
+
+Paket `de.swfdtf.graphics`. Effekt beim Zurückmischen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRT` | Lochmaske und Zeilen einer Röhre. |
+| `HOLOGRAM` | Wandernde Scanlines mit Blaustich. |
+| `CHROMATIC_ABERRATION` | Farbsäume durch waagrecht versetzte Kanäle. |
+| `WATER` | Wellenförmige Verzerrung. |
+| `MASK` | Alpha-Maske: der Rotkanal der Maskentextur, auf die Fläche gestreckt. |
+
 ## `UnicodeBidiAlgorithm.BidiClass`
 
 Paket `de.swfdtf.graphics`. Bidi-Klassen (`Bidi_Class`).
@@ -3890,6 +3904,17 @@ Paket `de.swfdtf.graphics`. Line\_Break-Klassen (nach `LB1`; `AI`, `SG`, `XX`, `
 | `AS` | Aksara Start. |
 | `VF` | Virama Final. |
 | `VI` | Virama. |
+
+## `VectorPathUiCanvas.FillRule`
+
+Paket `de.swfdtf.graphics`. Füllregel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EVEN_ODD` | Ungerade Windungszahl ist innen. |
+| `NON_ZERO` | Windungszahl ungleich null ist innen. |
 
 ## `VerticalOrientation`
 
@@ -7447,6 +7472,22 @@ Paket `de.swfdtf.ui`. Plattformneutrale Barrierefreiheits-Rolle eines `UiNode` (
 | `TAB_LIST` | Reiter-Container. |
 | `IMAGE` | Bild bzw. Bildschaltfläche ohne Text. |
 
+## `AccessibilitySimulatorToolbar.Mode`
+
+Paket `de.swfdtf.ui`. Simulationsmodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Ohne Filter. |
+| `PROTANOPIA` | Rotblindheit. |
+| `DEUTERANOPIA` | Grünblindheit. |
+| `TRITANOPIA` | Blaublindheit. |
+| `BLUR` | Unschärfe. |
+| `MONOCHROME` | Graustufen. |
+| `HIGH_CONTRAST` | Hoher Kontrast. |
+
 ## `ActionGlyphResolver.DeviceFamily`
 
 Paket `de.swfdtf.ui`. Gerätefamilie des zuletzt benutzten Eingabegeräts.
@@ -7563,6 +7604,19 @@ Paket `de.swfdtf.ui`. Kurventyp.
 | `CATMULL_ROM` | Glatt durch alle Stützpunkte. |
 | `BEZIER` | Kubisch mit freien Anfassern je Stützpunkt. |
 
+## `CaptionStylePresetsBar.Preset`
+
+Paket `de.swfdtf.ui`. Vorgabe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CINEMA_SHADOW` | Weiße Schrift mit Schatten ohne Kasten. |
+| `BAND` | Durchscheinendes Band. |
+| `BOX` | Deckender Kasten. |
+| `HIGH_CONTRAST` | Gelb auf Schwarz. |
+
 ## `CodeMinimap.MarkerKind`
 
 Paket `de.swfdtf.ui`. Art einer Markierung; spätere Werte überdecken frühere in derselben Spur.
@@ -7648,6 +7702,19 @@ Paket `de.swfdtf.ui`. Datentyp einer Spalte.
 | :--- | :--- |
 | `NUMBER` | Numerisch sortiert. |
 | `TEXT` | Lexikografisch sortiert. |
+
+## `DialogueToneWheelWidget.Tone`
+
+Paket `de.swfdtf.ui`. Haltung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DIPLOMATIC` | Diplomatisch: Waage. |
+| `DIRECT` | Direkt: Pfeil. |
+| `HUMOROUS` | Humorvoll: Lachen. |
+| `SKEPTICAL` | Skeptisch: schiefer Mund. |
 
 ## `DirectionalAudioRadarHud.Category`
 
@@ -7822,6 +7889,17 @@ Paket `de.swfdtf.ui`. `flex-wrap`.
 | `WRAP` | Mehrzeilig, Zeilen in Querrichtung vorwärts. |
 | `WRAP_REVERSE` | Mehrzeilig, Zeilen in Querrichtung rückwärts. |
 
+## `GamepadChordHintBar.Modifier`
+
+Paket `de.swfdtf.ui`. Modifikatortaste.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LB` | Linke Schultertaste. |
+| `LT` | Linker Trigger. |
+
 ## `GridLayoutSolver.Kind`
 
 Paket `de.swfdtf.ui`. Art einer Track-Grenze.
@@ -7967,6 +8045,31 @@ Paket `de.swfdtf.ui`. Umschaltzustand.
 | `ONCE` | Nur nächstes Zeichen groß. |
 | `LOCK` | Feststellen. |
 
+## `PhotoModeHudScreen.Border`
+
+Paket `de.swfdtf.ui`. Bildrahmen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keiner. |
+| `PASSEPARTOUT` | Weißes Passepartout. |
+| `CINEMA` | Kinobalken oben und unten. |
+
+## `PhotoModeHudScreen.Filter`
+
+Paket `de.swfdtf.ui`. Farbfilter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Unverändert. |
+| `MONO` | Schwarzweiß. |
+| `SEPIA` | Sepia. |
+| `WARM` | Warm. |
+
 ## `PlatformAccessibilityBridge.PlatformAction`
 
 Paket `de.swfdtf.ui`. Aktion einer Hilfstechnologie.
@@ -8004,6 +8107,19 @@ Paket `de.swfdtf.ui`. Symbolart.
 | `SCREEN` | `screen`. |
 | `TRANSFORM` | `transform`. |
 | `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
+
+## `QuakeStyleDevConsole.Level`
+
+Paket `de.swfdtf.ui`. Art einer Zeile; bestimmt Farbe und Filter.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OUTPUT` | Ausgabe eines Befehls, immer sichtbar. |
+| `INFO` | Log: Hinweis. |
+| `WARN` | Log: Warnung. |
+| `ERROR` | Log: Fehler. |
 
 ## `QuestJournalViewModel.Category`
 
@@ -8179,6 +8295,18 @@ Paket `de.swfdtf.ui`. Badge-Art.
 | `HOT_SWAP` | Hot-Swap-Status. |
 | `INDEXING` | Indexierungs-Fortschritt. |
 
+## `StatusVignetteOverlay.Status`
+
+Paket `de.swfdtf.ui`. Zustand mit Farbe und Pulsfrequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRITICAL_HEALTH` | Kritische Gesundheit. |
+| `POISON` | Vergiftet. |
+| `FROST` | Frost. |
+
 ## `StealthAwarenessArcWidget.Level`
 
 Paket `de.swfdtf.ui`. Wahrnehmungsstufe.
@@ -8257,6 +8385,19 @@ Paket `de.swfdtf.ui`. Karaoke-Art einer Silbe.
 | `KF` | `\kf`/`\K`: Füllfarbe läuft während der Silbe von links nach rechts durch. |
 | `KO` | `\ko`: wie `\k`, aber die Kontur erscheint erst zu Beginn der Silbe. |
 
+## `TelemetryCornerHud.Corner`
+
+Paket `de.swfdtf.ui`. Ecke.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TOP_LEFT` | Oben links. |
+| `TOP_RIGHT` | Oben rechts. |
+| `BOTTOM_LEFT` | Unten links. |
+| `BOTTOM_RIGHT` | Unten rechts. |
+
 ## `ThemePalette.ThemeVariant`
 
 Paket `de.swfdtf.ui`. Curated Studio &amp; UI color theme variants (`#0129`).
@@ -8329,6 +8470,35 @@ Paket `de.swfdtf.ui`. Statischer Typ eines Ausdrucks.
 | `STRING` | Zeichenkette. |
 | `BOOLEAN` | Wahrheitswert. |
 | `UNKNOWN` | Nicht statisch bestimmbar. |
+
+## `UiCanvasParticleSystem.Effect`
+
+Paket `de.swfdtf.ui`. Art eines Ausbruchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEVEL_UP` | Aufsteigende goldene Funken (Level-Up). |
+| `CARD_GLITTER` | Kurzes Glitzern an Ort und Stelle (Karten). |
+| `CONFETTI` | Fallendes Konfetti. |
+
+## `UiEventReplayHarness.Type`
+
+Paket `de.swfdtf.ui`. Ereignisart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MOVE` | Zeiger bewegt. |
+| `DOWN` | Maustaste gedrückt. |
+| `UP` | Maustaste losgelassen. |
+| `SCROLL` | Mausrad. |
+| `KEY` | Taste. |
+| `CHAR` | Zeichen. |
+| `FOCUS` | Fokus weiter (`code = 0`) oder zurück (`code = 1`). |
+| `RESIZE` | Fenstergröße geändert. |
 
 ## `UiGestureRecognizer.Edge`
 

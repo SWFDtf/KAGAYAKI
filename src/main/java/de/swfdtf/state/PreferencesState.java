@@ -14,7 +14,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -59,6 +61,13 @@ public final class PreferencesState {
     private boolean choiceNumberHotkeysEnabled = true;
     private float uiVolume = 0.9f;
     private boolean muteOnFocusLoss = false;
+    private int doubleClickMs;
+    private int keyRepeatDelayMs;
+    private int keyRepeatRate;
+    private int longPressMs;
+    private boolean staticStatusVignette;
+    private boolean pauseOnFocusLoss;
+    private boolean resumeOnClick = true;
     private boolean stopVoiceOnAdvance = true;
     private boolean monoAudio = false;
     private boolean accessibilityAudioCues = false;
@@ -85,6 +94,17 @@ public final class PreferencesState {
     private boolean motionUiParallax = true;
     private boolean motionAutoScroll = true;
     private boolean motionSpringOvershoot = true;
+    private double switchScanSeconds = 0.0;
+    private boolean flashProtection = true;
+    private float uiScale = 1.0f;
+    private double dwellClickSeconds = 0.0;
+    private boolean wireframeSkin = false;
+    private String deviceProfile = "auto";
+    private boolean streamerMode = false;
+    private String captionPreset = "";
+    private boolean clickRipples = false;
+    private boolean uiRumble = true;
+    private Map<String, String> hudLayout = new LinkedHashMap<>();
 
     /**
      * Creates a {@code PreferencesState} initialized with engine defaults.
@@ -184,7 +204,15 @@ public final class PreferencesState {
             gamepadDeadzone = 0.95f;
         }
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
+        uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
+        dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
+        if (deviceProfile == null || deviceProfile.isBlank()) {
+            deviceProfile = "auto";
+        }
         safezoneMarginPx = Math.clamp(safezoneMarginPx, 0, 64);
+        if (hudLayout == null) {
+            hudLayout = new LinkedHashMap<>();
+        }
         if (accessibilityCursorStyle == null || accessibilityCursorStyle.isBlank()) {
             accessibilityCursorStyle = "DEFAULT";
         } else {
@@ -239,59 +267,81 @@ public final class PreferencesState {
      * Resets all user preferences back to clean engine factory defaults ({@code #0552}).
      */
     public synchronized void resetToDefaults() {
-        PreferencesState defaults = new PreferencesState();
-        masterVolume = defaults.masterVolume;
-        musicVolume = defaults.musicVolume;
-        soundVolume = defaults.soundVolume;
-        voiceVolume = defaults.voiceVolume;
-        ambientVolume = defaults.ambientVolume;
-        textSpeedCps = defaults.textSpeedCps;
-        autoForwardDelaySeconds = defaults.autoForwardDelaySeconds;
-        skipUnread = defaults.skipUnread;
-        skipAfterChoices = defaults.skipAfterChoices;
-        fullscreen = defaults.fullscreen;
-        renderMode = defaults.renderMode;
-        language = defaults.language;
-        dialogueMode = defaults.dialogueMode;
-        selfVoicing = defaults.selfVoicing;
-        highContrastDyslexiaFont = defaults.highContrastDyslexiaFont;
-        colorVision = defaults.colorVision;
-        uiTextScale = defaults.uiTextScale;
-        gamepadDeadzone = defaults.gamepadDeadzone;
-        textboxOpacity = defaults.textboxOpacity;
-        reduceMotion = defaults.reduceMotion;
-        safezoneMarginPx = defaults.safezoneMarginPx;
-        accessibilityCursorStyle = defaults.accessibilityCursorStyle;
-        textBackdropMode = defaults.textBackdropMode;
-        safeLetterboxUltrawide = defaults.safeLetterboxUltrawide;
-        choiceNumberHotkeysEnabled = defaults.choiceNumberHotkeysEnabled;
-        uiVolume = defaults.uiVolume;
-        muteOnFocusLoss = defaults.muteOnFocusLoss;
-        stopVoiceOnAdvance = defaults.stopVoiceOnAdvance;
-        monoAudio = defaults.monoAudio;
-        accessibilityAudioCues = defaults.accessibilityAudioCues;
-        autosaveOnQuit = defaults.autosaveOnQuit;
-        autoReadVoiceWaitSeconds = defaults.autoReadVoiceWaitSeconds;
-        saveSlotSortMode = defaults.saveSlotSortMode;
-        invertCameraY = defaults.invertCameraY;
-        cameraSensitivity = defaults.cameraSensitivity;
-        scrollWheelRollbackEnabled = defaults.scrollWheelRollbackEnabled;
-        rightClickBehavior = defaults.rightClickBehavior;
-        touchControlsEnabled = defaults.touchControlsEnabled;
-        simplifyHoldInputs = defaults.simplifyHoldInputs;
-        toggleSkipSprintMode = defaults.toggleSkipSprintMode;
-        hideCursorOnGamepad = defaults.hideCursorOnGamepad;
-        minClickIntervalMs = defaults.minClickIntervalMs;
-        disableBackspaceTrigger = defaults.disableBackspaceTrigger;
-        lineSpacing = defaults.lineSpacing;
-        letterSpacing = defaults.letterSpacing;
-        textCharFadeInEnabled = defaults.textCharFadeInEnabled;
-        sharedReadLinesAcrossLanguages = defaults.sharedReadLinesAcrossLanguages;
-        choiceStatHints = defaults.choiceStatHints;
-        motionStageShake = defaults.motionStageShake;
-        motionUiParallax = defaults.motionUiParallax;
-        motionAutoScroll = defaults.motionAutoScroll;
-        motionSpringOvershoot = defaults.motionSpringOvershoot;
+        copyFrom(new PreferencesState());
+    }
+
+    // Übernimmt alle Felder.
+    synchronized void copyFrom(PreferencesState source) {
+        masterVolume = source.masterVolume;
+        musicVolume = source.musicVolume;
+        soundVolume = source.soundVolume;
+        voiceVolume = source.voiceVolume;
+        ambientVolume = source.ambientVolume;
+        textSpeedCps = source.textSpeedCps;
+        autoForwardDelaySeconds = source.autoForwardDelaySeconds;
+        skipUnread = source.skipUnread;
+        skipAfterChoices = source.skipAfterChoices;
+        fullscreen = source.fullscreen;
+        renderMode = source.renderMode;
+        language = source.language;
+        dialogueMode = source.dialogueMode;
+        selfVoicing = source.selfVoicing;
+        highContrastDyslexiaFont = source.highContrastDyslexiaFont;
+        colorVision = source.colorVision;
+        uiTextScale = source.uiTextScale;
+        gamepadDeadzone = source.gamepadDeadzone;
+        textboxOpacity = source.textboxOpacity;
+        reduceMotion = source.reduceMotion;
+        safezoneMarginPx = source.safezoneMarginPx;
+        accessibilityCursorStyle = source.accessibilityCursorStyle;
+        textBackdropMode = source.textBackdropMode;
+        safeLetterboxUltrawide = source.safeLetterboxUltrawide;
+        choiceNumberHotkeysEnabled = source.choiceNumberHotkeysEnabled;
+        uiVolume = source.uiVolume;
+        muteOnFocusLoss = source.muteOnFocusLoss;
+        doubleClickMs = source.doubleClickMs;
+        keyRepeatDelayMs = source.keyRepeatDelayMs;
+        keyRepeatRate = source.keyRepeatRate;
+        longPressMs = source.longPressMs;
+        staticStatusVignette = source.staticStatusVignette;
+        pauseOnFocusLoss = source.pauseOnFocusLoss;
+        resumeOnClick = source.resumeOnClick;
+        stopVoiceOnAdvance = source.stopVoiceOnAdvance;
+        monoAudio = source.monoAudio;
+        accessibilityAudioCues = source.accessibilityAudioCues;
+        autosaveOnQuit = source.autosaveOnQuit;
+        autoReadVoiceWaitSeconds = source.autoReadVoiceWaitSeconds;
+        saveSlotSortMode = source.saveSlotSortMode;
+        invertCameraY = source.invertCameraY;
+        cameraSensitivity = source.cameraSensitivity;
+        scrollWheelRollbackEnabled = source.scrollWheelRollbackEnabled;
+        rightClickBehavior = source.rightClickBehavior;
+        touchControlsEnabled = source.touchControlsEnabled;
+        simplifyHoldInputs = source.simplifyHoldInputs;
+        toggleSkipSprintMode = source.toggleSkipSprintMode;
+        hideCursorOnGamepad = source.hideCursorOnGamepad;
+        minClickIntervalMs = source.minClickIntervalMs;
+        disableBackspaceTrigger = source.disableBackspaceTrigger;
+        lineSpacing = source.lineSpacing;
+        letterSpacing = source.letterSpacing;
+        textCharFadeInEnabled = source.textCharFadeInEnabled;
+        sharedReadLinesAcrossLanguages = source.sharedReadLinesAcrossLanguages;
+        choiceStatHints = source.choiceStatHints;
+        motionStageShake = source.motionStageShake;
+        motionUiParallax = source.motionUiParallax;
+        motionAutoScroll = source.motionAutoScroll;
+        motionSpringOvershoot = source.motionSpringOvershoot;
+        switchScanSeconds = source.switchScanSeconds;
+        flashProtection = source.flashProtection;
+        uiScale = source.uiScale;
+        dwellClickSeconds = source.dwellClickSeconds;
+        wireframeSkin = source.wireframeSkin;
+        deviceProfile = source.deviceProfile;
+        streamerMode = source.streamerMode;
+        captionPreset = source.captionPreset;
+        clickRipples = source.clickRipples;
+        uiRumble = source.uiRumble;
+        hudLayout = source.hudLayout;
     }
 
     /**
@@ -675,6 +725,132 @@ public final class PreferencesState {
      */
     public synchronized void setTextboxOpacity(float textboxOpacity) {
         this.textboxOpacity = clampVolume(textboxOpacity, 0.88f);
+    }
+
+    /**
+     * Liefert: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getDoubleClickMs() {
+        return doubleClickMs;
+    }
+
+    /**
+     * Setzt: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setDoubleClickMs(int value) {
+        this.doubleClickMs = value <= 0 ? 0 : Math.clamp(value, 150, 800);
+    }
+
+    /**
+     * Liefert: Verzögerung der Tastenwiederholung in ms (0 = System, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getKeyRepeatDelayMs() {
+        return keyRepeatDelayMs;
+    }
+
+    /**
+     * Setzt: Verzögerung der Tastenwiederholung in ms (0 = System, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setKeyRepeatDelayMs(int value) {
+        this.keyRepeatDelayMs = value <= 0 ? 0 : Math.clamp(value, 150, 1000);
+    }
+
+    /**
+     * Liefert: Tastenwiederholungen je Sekunde (0 = System, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getKeyRepeatRate() {
+        return keyRepeatRate;
+    }
+
+    /**
+     * Setzt: Tastenwiederholungen je Sekunde (0 = System, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setKeyRepeatRate(int value) {
+        this.keyRepeatRate = value <= 0 ? 0 : Math.clamp(value, 2, 50);
+    }
+
+    /**
+     * Liefert: Long-Press-Dauer in ms (0 = Standard, #1996).
+     *
+     * @return Wert
+     */
+    public synchronized int getLongPressMs() {
+        return longPressMs;
+    }
+
+    /**
+     * Setzt: Long-Press-Dauer in ms (0 = Standard, #1996).
+     *
+     * @param value Wert
+     */
+    public synchronized void setLongPressMs(int value) {
+        this.longPressMs = value <= 0 ? 0 : Math.clamp(value, 200, 2000);
+    }
+
+    /**
+     * Liefert: Status-Randfärbung steht still statt zu pulsieren (#1995).
+     *
+     * @return Wert
+     */
+    public synchronized boolean isStaticStatusVignette() {
+        return staticStatusVignette;
+    }
+
+    /**
+     * Setzt: Status-Randfärbung steht still statt zu pulsieren (#1995).
+     *
+     * @param value Wert
+     */
+    public synchronized void setStaticStatusVignette(boolean value) {
+        this.staticStatusVignette = value;
+    }
+
+    /**
+     * Liefert: Spiel hält bei Fokusverlust an (#2000).
+     *
+     * @return Wert
+     */
+    public synchronized boolean isPauseOnFocusLoss() {
+        return pauseOnFocusLoss;
+    }
+
+    /**
+     * Setzt: Spiel hält bei Fokusverlust an (#2000).
+     *
+     * @param value Wert
+     */
+    public synchronized void setPauseOnFocusLoss(boolean value) {
+        this.pauseOnFocusLoss = value;
+    }
+
+    /**
+     * Liefert: nach Fokusverlust erst auf Klick fortsetzen (#2000).
+     *
+     * @return Wert
+     */
+    public synchronized boolean isResumeOnClick() {
+        return resumeOnClick;
+    }
+
+    /**
+     * Setzt: nach Fokusverlust erst auf Klick fortsetzen (#2000).
+     *
+     * @param value Wert
+     */
+    public synchronized void setResumeOnClick(boolean value) {
+        this.resumeOnClick = value;
     }
 
     /**
@@ -1268,11 +1444,23 @@ public final class PreferencesState {
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
+                && flashProtection == other.flashProtection
+                && Float.compare(uiScale, other.uiScale) == 0
+                && Double.compare(dwellClickSeconds, other.dwellClickSeconds) == 0
+                && wireframeSkin == other.wireframeSkin
+                && Objects.equals(deviceProfile, other.deviceProfile)
                 && safezoneMarginPx == other.safezoneMarginPx
                 && safeLetterboxUltrawide == other.safeLetterboxUltrawide
                 && choiceNumberHotkeysEnabled == other.choiceNumberHotkeysEnabled
                 && Float.compare(uiVolume, other.uiVolume) == 0
                 && muteOnFocusLoss == other.muteOnFocusLoss
+                && doubleClickMs == other.doubleClickMs
+                && keyRepeatDelayMs == other.keyRepeatDelayMs
+                && keyRepeatRate == other.keyRepeatRate
+                && longPressMs == other.longPressMs
+                && staticStatusVignette == other.staticStatusVignette
+                && pauseOnFocusLoss == other.pauseOnFocusLoss
+                && resumeOnClick == other.resumeOnClick
                 && stopVoiceOnAdvance == other.stopVoiceOnAdvance
                 && monoAudio == other.monoAudio
                 && accessibilityAudioCues == other.accessibilityAudioCues
@@ -1308,10 +1496,13 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
-                textboxOpacity, reduceMotion, safezoneMarginPx,
+                textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
+                safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
                 safeLetterboxUltrawide, choiceNumberHotkeysEnabled,
-                uiVolume, muteOnFocusLoss, stopVoiceOnAdvance, monoAudio, accessibilityAudioCues,
+                uiVolume, muteOnFocusLoss, doubleClickMs, keyRepeatDelayMs, keyRepeatRate, longPressMs,
+                staticStatusVignette, pauseOnFocusLoss, resumeOnClick,
+                stopVoiceOnAdvance, monoAudio, accessibilityAudioCues,
                 autosaveOnQuit, autoReadVoiceWaitSeconds, saveSlotSortMode,
                 invertCameraY, cameraSensitivity, scrollWheelRollbackEnabled, rightClickBehavior,
                 touchControlsEnabled, simplifyHoldInputs, toggleSkipSprintMode,
@@ -1337,6 +1528,114 @@ public final class PreferencesState {
      */
     public synchronized void setChoiceStatHints(boolean choiceStatHints) {
         this.choiceStatHints = choiceStatHints;
+    }
+
+    /**
+     * Taktintervall der Ein-Tasten-Bedienung ({@code #1881}).
+     *
+     * @return Sekunden; {@code 0} = ausgeschaltet
+     */
+    public synchronized double getSwitchScanSeconds() {
+        return switchScanSeconds;
+    }
+
+    /**
+     * Schaltet die Ein-Tasten-Bedienung ({@code #1881}).
+     *
+     * @param seconds Taktintervall, höchstens {@code 10}; {@code 0} oder ungültig schaltet aus
+     */
+    public synchronized void setSwitchScanSeconds(double seconds) {
+        this.switchScanSeconds = seconds > 0.0 ? Math.min(seconds, 10.0) : 0.0;
+    }
+
+    /**
+     * Blitzschutz ({@code #1882}): dämpft schnelle Helligkeitswechsel in Bühne und Oberfläche.
+     *
+     * @return {@code true}, wenn aktiv (Voreinstellung)
+     */
+    public synchronized boolean isFlashProtection() {
+        return flashProtection;
+    }
+
+    /**
+     * Schaltet den Blitzschutz ({@code #1882}).
+     *
+     * @param flashProtection aktiv
+     */
+    public synchronized void setFlashProtection(boolean flashProtection) {
+        this.flashProtection = flashProtection;
+    }
+
+    /**
+     * UI-Skalierung des Layouts ({@code #1960}).
+     *
+     * @return Faktor von 0,75 bis 1,75
+     */
+    public synchronized float getUiScale() {
+        return uiScale;
+    }
+
+    /**
+     * Setzt die UI-Skalierung ({@code #1960}).
+     *
+     * @param uiScale Faktor, wird auf 0,75 bis 1,75 geklemmt
+     */
+    public synchronized void setUiScale(float uiScale) {
+        this.uiScale = Float.isFinite(uiScale) ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
+    }
+
+    /**
+     * Verweildauer des Verweil-Klicks ({@code #1954}).
+     *
+     * @return Sekunden, {@code 0} bedeutet aus
+     */
+    public synchronized double getDwellClickSeconds() {
+        return dwellClickSeconds;
+    }
+
+    /**
+     * Setzt die Verweildauer ({@code #1954}).
+     *
+     * @param seconds Sekunden von 0,3 bis 2,0; {@code 0} schaltet ab
+     */
+    public synchronized void setDwellClickSeconds(double seconds) {
+        this.dwellClickSeconds = seconds > 0.0 ? Math.clamp(seconds, 0.3, 2.0) : 0.0;
+    }
+
+    /**
+     * Kontur-Skin ohne Texturen ({@code #1956}).
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public synchronized boolean isWireframeSkin() {
+        return wireframeSkin;
+    }
+
+    /**
+     * Schaltet den Kontur-Skin ({@code #1956}).
+     *
+     * @param wireframeSkin aktiv
+     */
+    public synchronized void setWireframeSkin(boolean wireframeSkin) {
+        this.wireframeSkin = wireframeSkin;
+    }
+
+    /**
+     * Gerätevoreinstellung für Ränder und Skalierung ({@code #1958}).
+     *
+     * @return Profilname, {@code auto} erkennt nach Auflösung
+     */
+    public synchronized String getDeviceProfile() {
+        return deviceProfile;
+    }
+
+    /**
+     * Wählt die Gerätevoreinstellung ({@code #1958}).
+     *
+     * @param deviceProfile Profilname
+     */
+    public synchronized void setDeviceProfile(String deviceProfile) {
+        this.deviceProfile = deviceProfile == null || deviceProfile.isBlank() ? "auto" : deviceProfile;
     }
 
     /**
@@ -1409,5 +1708,95 @@ public final class PreferencesState {
      */
     public synchronized void setMotionSpringOvershoot(boolean motionSpringOvershoot) {
         this.motionSpringOvershoot = motionSpringOvershoot;
+    }
+
+    /**
+     * Untertitel-Vorgabe ({@code #1987}).
+     *
+     * @return Name aus {@code CaptionStylePresetsBar.Preset}; leer ohne Wahl
+     */
+    public synchronized String getCaptionPreset() {
+        return captionPreset == null ? "" : captionPreset;
+    }
+
+    /**
+     * Setzt die Untertitel-Vorgabe.
+     *
+     * @param value Name oder leer
+     */
+    public synchronized void setCaptionPreset(String value) {
+        this.captionPreset = value == null ? "" : value;
+    }
+
+    /**
+     * Ringe um Mausklicks ({@code #1979}).
+     *
+     * @return an oder aus
+     */
+    public synchronized boolean isClickRipples() {
+        return clickRipples;
+    }
+
+    /**
+     * Schaltet die Klick-Ringe.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setClickRipples(boolean value) {
+        this.clickRipples = value;
+    }
+
+    /**
+     * Maskiert Pfade und Namen für Aufnahmen ({@code #1966}).
+     *
+     * @return ob der Streamer-Modus läuft
+     */
+    public synchronized boolean isStreamerMode() {
+        return streamerMode;
+    }
+
+    /**
+     * Schaltet den Streamer-Modus.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setStreamerMode(boolean value) {
+        this.streamerMode = value;
+    }
+
+    /**
+     * Barrierefreiheit: Rumble-Impulse der Oberfläche ({@code #1975}).
+     *
+     * @return ob sie erlaubt sind
+     */
+    public synchronized boolean isUiRumble() {
+        return uiRumble;
+    }
+
+    /**
+     * Erlaubt oder sperrt Rumble-Impulse der Oberfläche.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setUiRumble(boolean value) {
+        this.uiRumble = value;
+    }
+
+    /**
+     * Vom Spieler angeordnete HUD-Elemente ({@code #1967}): Kennung auf {@code "ankerX,ankerY,größe,sichtbar"}.
+     *
+     * @return Kopie
+     */
+    public synchronized Map<String, String> getHudLayout() {
+        return new LinkedHashMap<>(hudLayout);
+    }
+
+    /**
+     * Ersetzt die HUD-Anordnung.
+     *
+     * @param value Einträge
+     */
+    public synchronized void setHudLayout(Map<String, String> value) {
+        this.hudLayout = new LinkedHashMap<>(value);
     }
 }

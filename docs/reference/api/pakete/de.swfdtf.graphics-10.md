@@ -1,8 +1,207 @@
-# `de.swfdtf.graphics`: RelightOptimizer bis SceneController
+# `de.swfdtf.graphics`: Ragdoll2D bis Scene3DWorld.Scene3DSnapshot
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Ragdoll2D`
+
+```text
+final class Ragdoll2D
+```
+
+2D-Ragdoll aus starren Gliedmaßen mit Drehgelenken, Winkelgrenzen, Motoren und Reißschwelle (`#1137`). Sequenzielle Impulse, stets paarweise an einem gemeinsamen Punkt, erhalten linearen Impuls und Drehimpuls. Ein Gelenk reißt, wenn sein Gesamtimpuls eines Schritts geteilt durch `dt` `breakForce` übersteigt. `activate` übernimmt ein `Skeleton2D` samt Geschwindigkeiten, `applyTo` blendet zurück. Koordinaten: Y nach unten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ragdoll2D()` | Erzeugt eine leere Ragdoll ohne Schwerkraft. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setGravity(double g)` | Setzt die Fallbeschleunigung. | `g`: nach unten positiv | – | – |
+| `Ragdoll2D.Limb addLimb(double x, double y, double angle, double length, double mass)` | Fügt eine Gliedmaße hinzu. | `x`: Schwerpunkt X<br>`y`: Schwerpunkt Y<br>`angle`: Weltwinkel<br>`length`: Länge<br>`mass`: Masse (positiv) | Gliedmaße | – |
+| `Ragdoll2D.Joint connect(Ragdoll2D.Limb parent, Ragdoll2D.Limb child, double px, double py)` | Verbindet zwei Gliedmaßen am Weltpunkt. | `parent`: Eltern<br>`child`: Kind<br>`px`: Ankerpunkt X<br>`py`: Ankerpunkt Y | Gelenk | – |
+| `List<Ragdoll2D.Joint> joints()` | Gelenke in Erzeugungsreihenfolge. | – | unveränderliche Sicht | – |
+| `Ragdoll2D.Limb limbOf(BoneNode2D bone)` | Gliedmaße eines übernommenen Knochens. | `bone`: Knochen | Gliedmaße oder `null` | – |
+| `static Ragdoll2D activate(Skeleton2D previous, Skeleton2D current, double dt, double massPerLength)` | Übernimmt ein animiertes Skelett: Gliedmaßen je Knochen, Gelenke zum Elternknochen, Geschwindigkeiten aus der Änderung gegenüber der vorherigen Pose. | `previous`: Skelett der Vorpose (gleicher Aufbau, aktualisiert)<br>`current`: aktuelles Skelett (aktualisiert)<br>`dt`: Abstand der Posen in Sekunden<br>`massPerLength`: Masse je Längeneinheit | Ragdoll | – |
+| `void applyTo(Skeleton2D skeleton, double blendTime)` | Schreibt Winkel und Wurzelposition in das übernommene Skelett zurück, über `blendTime` weich eingeblendet. | `skeleton`: das bei `activate` übergebene aktuelle Skelett<br>`blendTime`: Überblenddauer in Sekunden | – | – |
+| `void step(double dt)` | Simuliert einen Schritt. | `dt`: Schrittweite | – | – |
+
+## `Ragdoll2D.Joint`
+
+```text
+static final class Ragdoll2D.Joint
+```
+
+Drehgelenk zwischen Eltern- und Kindgliedmaße.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Ragdoll2D.Joint limits(double lower, double upper)` | Grenzen des Relativwinkels (Kind minus Eltern). | `lower`: Untergrenze in rad<br>`upper`: Obergrenze in rad | `this` | – |
+| `Ragdoll2D.Joint motor(double speed, double maxTorque)` | Motor, der eine relative Drehrate anstrebt. | `speed`: Zielrate in rad/s<br>`maxTorque`: größtes Drehmoment | `this` | – |
+| `Ragdoll2D.Joint breakForce(double force)` | Reißschwelle. | `force`: Kraft | `this` | – |
+| `boolean isBroken()` | Gerissen? | – | `true` nach dem Reißen | – |
+| `double relativeAngle()` | Relativwinkel Kind minus Eltern. | – | rad | – |
+
+## `Ragdoll2D.Limb`
+
+```text
+static final class Ragdoll2D.Limb
+```
+
+Starre Gliedmaße (dünner Stab).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double x()` | Schwerpunkt X. | – | X | – |
+| `double y()` | Schwerpunkt Y. | – | Y | – |
+| `double angle()` | Weltwinkel. | – | rad | – |
+| `double vx()` | Geschwindigkeit X. | – | vx | – |
+| `double vy()` | Geschwindigkeit Y. | – | vy | – |
+| `double omega()` | Drehrate. | – | rad/s | – |
+| `double mass()` | Masse. | – | Masse | – |
+| `double inertia()` | Trägheitsmoment um den Schwerpunkt. | – | Trägheit | – |
+| `void applyImpulse(double ix, double iy, double px, double py)` | Trifft die Gliedmaße mit einem Impuls an einem Weltpunkt. | `ix`: Impuls X<br>`iy`: Impuls Y<br>`px`: Angriffspunkt X<br>`py`: Angriffspunkt Y | – | – |
+
+## `RailGrindController2D`
+
+```text
+final class RailGrindController2D
+```
+
+Rail-Grinding entlang gekrümmter 2D-Splines (`#1091`). Bildschirmkoordinaten (Y nach unten). Ein fallender Körper rastet ein, wenn seine Bahn eine Schiene von oben kreuzt. Die Projektion der Geschwindigkeit auf die Tangente bestimmt die Fahrtrichtung; der Betrag bleibt vollständig erhalten, der Fallimpuls geht also verlustfrei in Schienengeschwindigkeit über. Auf der Schiene gilt Energieerhaltung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RailGrindController2D(double x, double y, double vx, double vy, double gravity)` | Erzeugt einen Controller für einen fliegenden Körper. | `x`: Position X<br>`y`: Position Y<br>`vx`: Geschwindigkeit X<br>`vy`: Geschwindigkeit Y<br>`gravity`: Schwerkraft (positiv) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void step(List<RailGrindController2D.Rail> rails, double dt)` | Simuliert einen Schritt: im Flug mit Einrasten, sonst Grinden. | `rails`: verfügbare Schienen<br>`dt`: Schrittweite in s | – | – |
+| `boolean switchRail(RailGrindController2D.Rail target, double maxDistance)` | Wechselt auf eine andere Schiene, wenn deren nächster Punkt nah genug ist. | `target`: Zielschiene<br>`maxDistance`: größter zulässiger Abstand | `true` bei Wechsel | – |
+| `boolean isGrinding()` | Grindet der Körper? | – | `true` auf einer Schiene | – |
+| `double x()` | Position X. | – | X | – |
+| `double y()` | Position Y. | – | Y | – |
+| `double vx()` | Geschwindigkeit X. | – | X-Anteil | – |
+| `double vy()` | Geschwindigkeit Y. | – | Y-Anteil | – |
+
+## `RailGrindController2D.Rail`
+
+```text
+static final class RailGrindController2D.Rail
+```
+
+Schiene als Bogenlängen-parametrisierter Streckenzug.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rail(double... points)` | Erzeugt eine Schiene aus Punkten. | `points`: Koordinaten `x0, y0, x1, y1, …` (mindestens zwei Punkte) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RailGrindController2D.Rail of(CentripetalSpline2D spline, int samplesPerSegment)` | Tastet einen Spline ab. | `spline`: Spline<br>`samplesPerSegment`: Stützstellen je Segment | Schiene | – |
+| `double length()` | Gesamtlänge. | – | Bogenlänge | – |
+
+## `RasterImageFile`
+
+```text
+final class RasterImageFile
+```
+
+Lesen und Schreiben von PNG-Dateien als `ARGB`-Pixelfeld über STB, ohne `java.awt`. Wird von den Bild-Werkzeugen `AutoPivotAnalyzer` und `ChannelPackerCli` verwendet.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RasterImageFile.Raster read(Path file)` | Liest eine Bilddatei und wandelt sie in `ARGB` um. | `file`: Pfad zur Bilddatei | Bild mit vier Kanälen | `IOException`: wenn die Datei nicht gelesen werden kann |
+| `static void writePng(Path file, int width, int height, int[] argb)` | Schreibt ein `ARGB`-Pixelfeld als PNG mit vier Kanälen. | `file`: Zieldatei<br>`width`: Breite in Pixeln, positiv<br>`height`: Höhe in Pixeln, positiv<br>`argb`: Pixel als `ARGB`, Länge `width * height` | – | `IOException`: wenn die Datei nicht geschrieben werden kann |
+
+## `RasterImageFile.Raster`
+
+```text
+static final record RasterImageFile.Raster
+```
+
+Gelesenes Bild.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+| `argb` | `int[]` | Pixel als `ARGB`, zeilenweise |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Raster(int width, int height, int[] argb)` | – | `width`<br>`height`<br>`argb` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int[] argb()` | – | – | – | – |
+
+## `ReflectionProbeBaker`
+
+```text
+final class ReflectionProbeBaker implements AutoCloseable
+```
+
+Aktualisiert eine Reflection-Probe-Cubemap inkrementell, eine Seite pro Frame (`#1678`). Gebacken wird in eine zweite Cubemap; jede Seite erhält sofort ihre Mip-Stufen, getauscht wird erst nach der sechsten Seite.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReflectionProbeBaker(int size)` | Legt beide Cubemaps samt Mip-Kette an. | `size`: Kantenlänge (Zweierpotenz) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void requestRebake()` | Fordert eine Neuberechnung an (Tag/Nacht-Sprung, geänderte Architektur). | – | – | – |
+| `int tick(ReflectionProbeBaker.FaceRenderer renderer)` | Arbeitet höchstens eine Seite ab; einmal pro Frame aufrufen. | `renderer`: Szenen-Renderer | gerenderte Seite oder `-1` im Leerlauf | – |
+| `int cubemap()` | Zuletzt vollständig gebackene Cubemap. | – | Textur-ID | – |
+| `void close()` | – | – | – | – |
+
+## `ReflectionProbeBaker.FaceRenderer`
+
+```text
+static interface ReflectionProbeBaker.FaceRenderer
+```
+
+Zeichnet eine Würfelfläche in das gebundene Ziel.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int face, int size)` | Rendert eine Seite. | `face`: Index `0..5` in der Reihenfolge `+X, -X, +Y, -Y, +Z, -Z`<br>`size`: Kantenlänge | – | – |
 
 ## `RelightOptimizer`
 
@@ -318,11 +517,12 @@ Production LWJGL 3 / OpenGL 3.3 Core 2D rendering pipeline for KAGAYAKI. Renders
 | :--- | :--- | :--- | :--- | :--- |
 | `static Rect2f computeLetterboxViewport(int windowW, int windowH, int logicalW, int logicalH)` | Computes the aspect-preserving letterbox/pillarbox destination rectangle inside a window framebuffer of size `windowW x windowH` for a logical canvas of `logicalW x logicalH`. Uses uniform scale `S = min(windowW / (float) logicalW, windowH / (float) logicalH)` and centers the scaled canvas within the window. | `windowW`: window framebuffer width in pixels<br>`windowH`: window framebuffer height in pixels<br>`logicalW`: logical canvas width in pixels (`> 0`)<br>`logicalH`: logical canvas height in pixels (`> 0`) | centered destination `Rect2f` in top-down window coordinates | `IllegalArgumentException`: if `logicalW <= 0` or `logicalH <= 0` |
 | `void setPixelDensity(float density)` | Setzt die physischen Pixel je logischer Einheit (`#1828`): Die Offscreen-Puffer entstehen in `logisch * density` Pixeln, Zeichenkoordinaten bleiben logisch. Wirkt ab dem nächsten `init`. | `density`: Pixeldichte, Standard 1,0 | – | `IllegalArgumentException`: bei nicht positiver Dichte |
-| `void setMode(RenderMode value)` | Setzt den gemeldeten Render-Modus. Auch `RenderMode#MODE_3D` zeichnet diese Pipeline: die 3D-Bühne liegt als `RenderPipeline2D.Backdrop` unter den 2D-Ebenen und der Oberfläche. | `value`: Modus (nicht `null`) | – | – |
 | `void init(int logicalWidth, int logicalHeight)` | – | `logicalWidth`<br>`logicalHeight` | – | – |
 | `void forgetContextResources()` | Verwirft nach einem Kontextverlust alle GL-Handles ohne GL-Aufrufe (`#5560`); danach legt `init(int, int)` Render-Targets, Shader und Geometrie neu an. Einstellungen bleiben erhalten. | – | – | – |
 | `void beginFrame(int windowWidth, int windowHeight)` | – | `windowWidth`<br>`windowHeight` | – | – |
 | `void renderSceneGraph(SceneGraph graph)` | – | `graph` | – | – |
+| `void beginUiOverdraw(UiOverdrawHeatmapPass pass)` | Diagnose `#1887`: Bis `endUiOverdraw()` werden Quads nicht gezeichnet, sondern je Pixel gezählt. | `pass`: Heatmap-Pass | – | – |
+| `void endUiOverdraw()` | Beendet das Zählen und legt die Heatmap über die Szene. | – | – | – |
 | `void setBackdrop(RenderPipeline2D.Backdrop value)` | Setzt die Kulisse hinter allen Szenenebenen. Solange sie aktiv ist, entfallen die Hintergrundebenen (Z bis `SceneLayer#Z_BACKGROUND`). | `value`: Kulisse oder `null` | – | – |
 | `void setStageViewport(Rect2f viewport, float designWidth, float designHeight)` | Zeichnet Szenenebenen unterhalb der Screens verkleinert in einen Teilbereich des Canvas (`#5592`). | `viewport`: Zielbereich in Canvas-Koordinaten oder `null` für den ganzen Canvas<br>`designWidth`: Breite, für die die Szene entworfen ist<br>`designHeight`: Höhe, für die die Szene entworfen ist | – | – |
 | `void endFrame()` | – | – | – | – |
@@ -337,6 +537,7 @@ Production LWJGL 3 / OpenGL 3.3 Core 2D rendering pipeline for KAGAYAKI. Renders
 | `void drawTexturedQuadPivot(int textureId, float x, float y, float width, float height, Rect2f uvRect, float[] tintRgba, ColorMatrix4f colorMatrix, float rotateDegrees, float pivotX, float pivotY)` | Draws a textured quad rotated around an explicit pivot point `(pivotX, pivotY)` in logical canvas coordinates. | `textureId`: OpenGL texture ID<br>`x`: left X coordinate in logical pixels<br>`y`: top Y coordinate in logical pixels<br>`width`: quad width in logical pixels<br>`height`: quad height in logical pixels<br>`uvRect`: UV sub-rectangle (defaults to `(0,0,1,1)` if `null`)<br>`tintRgba`: 4-element straight RGBA tint color (defaults to opaque white if `null`)<br>`colorMatrix`: 4x4 color matrix (defaults to identity if `null`)<br>`rotateDegrees`: clockwise rotation angle in degrees<br>`pivotX`: pivot X coordinate in logical pixels<br>`pivotY`: pivot Y coordinate in logical pixels | – | – |
 | `void drawMsdfTextQuad(int textureId, float x, float y, float width, float height, Rect2f uvRect, float[] tintRgba, float pxRange, boolean multiChannel)` | Draws an SDF or multi-channel MSDF text glyph quad using `RenderPipeline2D`'s smooth signed-distance-field anti-aliasing fragment path. | `textureId`: OpenGL atlas texture ID<br>`x`: left X coordinate in logical pixels<br>`y`: top Y coordinate in logical pixels<br>`width`: quad width in logical pixels<br>`height`: quad height in logical pixels<br>`uvRect`: UV sub-rectangle in the glyph atlas<br>`tintRgba`: 4-element straight RGBA text tint color<br>`pxRange`: distance field screen-pixel range (`> 0`)<br>`multiChannel`: `true` for 3-channel MSDF median decoding, `false` for single-channel SDF | – | – |
 | `RenderMode getMode()` | – | – | – | – |
+| `void setMode(RenderMode value)` | Setzt den gemeldeten Render-Modus. Auch `RenderMode#MODE_3D` zeichnet diese Pipeline: die 3D-Bühne liegt als `Backdrop` unter den 2D-Ebenen und der Oberfläche. | `value`: Modus (nicht `null`) | – | – |
 | `void dispose()` | – | – | – | – |
 | `void drawGradientQuad(float x, float y, float width, float height, float[] topLeft, float[] topRight, float[] bottomLeft, float[] bottomRight)` | Draws a dynamic 4-corner gradient quad directly without uploading an external gradient texture. | `x`: left X<br>`y`: top Y<br>`width`: width in logical pixels<br>`height`: height in logical pixels<br>`topLeft`: top-left straight RGBA color<br>`topRight`: top-right straight RGBA color<br>`bottomLeft`: bottom-left straight RGBA color<br>`bottomRight`: bottom-right straight RGBA color | – | – |
 | `void setLetterboxController(CinematicLetterboxController controller)` | Connects a `CinematicLetterboxController` rendered cleanly above foreground effects and below modals. | `controller`: letterbox controller (nullable) | – | – |
@@ -371,8 +572,12 @@ Production LWJGL 3 / OpenGL 3.3 Core 2D rendering pipeline for KAGAYAKI. Renders
 | `int getLogicalWidth()` | Returns the configured logical canvas width in pixels. | – | configured logical canvas width in pixels | – |
 | `int getLogicalHeight()` | Returns the configured logical canvas height in pixels. | – | configured logical canvas height in pixels | – |
 | `boolean isInitialized()` | Returns whether GPU resources have been initialized. | – | `true` if GPU resources have been initialized | – |
+| `void pushUiTransform(float scale, float shiftX, float shiftY)` | Zeichnet bis `popUiTransform()` mit `canvas = shift + local * scale` (`#1960`); Beschnitte werden mit umgerechnet. Nicht schachtelbar. | `scale`: Faktor größer 0<br>`shiftX`: Versatz in Canvas-Pixeln<br>`shiftY`: Versatz in Canvas-Pixeln | – | – |
+| `void popUiTransform()` | Hebt `pushUiTransform(float, float, float)` auf. | – | – | – |
 | `Rect2f pushScissor(Rect2f clipRect)` | Pushes a clip rectangle onto the hierarchical scissor stack, intersecting it with any active parent scissor bounds and logical canvas bounds. Safe to call headlessly to compute and verify clipped regions; when OpenGL resources are initialized, updates `GL_SCISSOR_TEST` and `glScissor` immediately. | `clipRect`: clip rectangle in top-down logical canvas coordinates (must not be `null`) | effective intersected clip rectangle pushed onto the stack | – |
 | `Rect2f popScissor()` | Pops the active scissor rectangle and restores the enclosing parent clip rectangle (or disables `GL_SCISSOR_TEST` when the stack becomes empty). | – | the popped `Rect2f` clip rectangle | `IllegalStateException`: if the scissor stack is currently empty |
+| `int getWindowWidth()` | Framebuffer-Breite des letzten Frames. | – | Pixel | – |
+| `int getWindowHeight()` | Framebuffer-Höhe des letzten Frames. | – | Pixel | – |
 | `Optional<Rect2f> getActiveScissor()` | Returns the currently active top scissor rectangle, if any. | – | top intersected scissor rectangle, or empty when scissor clipping is inactive | – |
 | `int getScissorDepth()` | Returns the current nesting depth of the scissor stack. | – | scissor stack depth (`>= 0`) | – |
 | `static Rect2f intersectScissorRects(Rect2f a, Rect2f b)` | Computes the axis-aligned intersection of two scissor rectangles, collapsing disjoint regions cleanly to a zero-area rectangle. | `a`: first rectangle (non-null)<br>`b`: second rectangle (non-null) | intersected rectangle with non-negative dimensions | – |
@@ -2331,78 +2536,3 @@ Value-type save/load snapshot capturing active 3D camera pose and all spawned no
 | `float targetZ()` | – | – | – | – |
 | `float hourOfDay()` | – | – | – | – |
 | `Map<String, float[]> nodePoses()` | – | – | – | – |
-
-## `Scene3DWorld.Skydome3D`
-
-```text
-static final class Scene3DWorld.Skydome3D
-```
-
-Animated 0..24h time-of-day skydome sun direction &amp; starfield intensity calculator.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skydome3D()` | Creates a skydome initialized to noon (`12.0f`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setHourOfDay(float hour)` | Sets continuous time of day wrapped cleanly in `[0, 24)`. | `hour`: hour of day | – | – |
-| `float getHourOfDay()` | Returns current hour in `[0, 24)`. | – | hour of day | – |
-| `Vector3f computeSunDirection()` | Computes sun direction vector cleanly oscillating with `hourOfDay` (highest +Y at noon `12.0`, below horizon -Y at midnight `0.0`). | – | normalized sun direction vector | – |
-| `float computeStarIntensity()` | Returns star visibility intensity in `[0, 1]` peaking at midnight and 0 during daylight. | – | starfield intensity | – |
-
-## `SceneController`
-
-```text
-final class SceneController
-```
-
-High-level visual stage controller exposed as `scene` inside `@->{ ... }<<` Java blocks and driven by `ScriptRuntime`. Manages semantic tag-based backgrounds and character sprites on `SceneGraph` layers, automatically replacing matching sprite tags while preserving position and transform when no new `at <position>` is specified.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SceneController(SceneGraph sceneGraph)` | Creates a headless-safe `SceneController` without OpenGL texture uploads. | `sceneGraph`: target scene graph | – |
-| `SceneController(SceneGraph sceneGraph, TextureManager textureManager, EngineLogger logger, Path projectRoot, boolean glTextureUploadEnabled)` | Creates a `SceneController` bound to a `SceneGraph` and optional `TextureManager`. | `sceneGraph`: target scene graph<br>`textureManager`: optional texture manager (nullable in headless runs)<br>`logger`: structured engine logger<br>`projectRoot`: optional project root directory for asset path resolution<br>`glTextureUploadEnabled`: whether to decode/upload GPU textures immediately | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setScene(String sceneName, String transitionExpr)` | Switches the background scene, clears active master-layer sprites, and optionally triggers a transition. | `sceneName`: background tag or relative asset path<br>`transitionExpr`: transition expression (nullable) | – | – |
-| `SpriteNode showSprite(String tag, List<String> attributes, String positionOrTransform, String transitionExpr)` | Shows or updates a tagged sprite on the master stage layer. If a sprite with the same semantic `tag` is already visible on stage and `positionOrTransform` is `null` or blank, its existing position/transform is preserved automatically while its attributes/texture update. | `tag`: semantic sprite tag (e.g., `"lena"`)<br>`attributes`: attribute qualifiers (e.g., `["happy", "winter"]`)<br>`positionOrTransform`: optional `at <pos>` name (nullable)<br>`transitionExpr`: optional `with <transition>` expression (nullable) | the active `SpriteNode` on the master layer | – |
-| `boolean hideSprite(String tag, String transitionExpr)` | Hides (removes) a tagged sprite from the master stage layer. | `tag`: semantic sprite tag<br>`transitionExpr`: optional transition expression (nullable) | `true` if a matching sprite was present and removed | – |
-| `void registerImageDefinition(String key, String assetPath)` | Registers a named image alias (e.g., from `image bg_room = "assets/images/bg/room.png"`). | `key`: image tag or combined key<br>`assetPath`: asset path relative to project root | – | – |
-| `void registerTransform(String name, Transform2D transform)` | Registers a named `Transform2D` preset (e.g., from `transform` declarations). | `name`: transform name<br>`transform`: transform prototype | – | – |
-| `void registerTransformSteps(String name, List<VJavaAst.AtlStep> steps)` | Registers executable ATL keyframes for a named `transform` declaration so subsequent `show <tag> at <name>` animations play and loop automatically over frames. | `name`: transform name<br>`steps`: ATL timeline steps | – | – |
-| `void attachAtlTransform(String tag, List<VJavaAst.AtlStep> steps)` | Attaches and starts an executable `ATLTransform` on an active sprite tag. Clears `xalign`/`yalign` automatically when `xpos`/`ypos` are explicitly set. | `tag`: target sprite tag<br>`steps`: ATL steps to execute | – | – |
-| `void moveSprite(String tag, float x, float y)` | Moves an active sprite immediately to `(x, y)` in logical stage coordinates (for Java blocks). Safe no-op if `tag` is not currently visible on stage. | `tag`: sprite tag<br>`x`: target X coordinate<br>`y`: target Y coordinate | – | – |
-| `void moveSprite(String tag, float x, float y, double durationSeconds, String easing)` | Moves an active sprite to `(x, y)` immediately or animated over `durationSeconds`. Safe no-op if `tag` is not currently visible on stage. | `tag`: sprite tag<br>`x`: target X coordinate<br>`y`: target Y coordinate<br>`durationSeconds`: tween duration in seconds (`<= 0` places immediately)<br>`easing`: easing curve name | – | – |
-| `void registerLayeredImage(VJavaAst.LayeredImageDef def)` | Registers a composite `VJavaAst.LayeredImageDef` definition by its tag name so subsequent `showSprite(String, List, String, String)` calls create/update a `LayeredImage`-backed `SpriteNode`. | `def`: layered image AST definition | – | – |
-| `VJavaAst.LayeredImageDef getLayeredImageDefinition(String name)` | Returns a registered `VJavaAst.LayeredImageDef` for `name`, or `null`. | `name`: layered image tag name | registered definition or `null` | – |
-| `void setStateContext(StateStore stateStore, PersistentAccess persistentAccess)` | Binds optional `StateStore` and `PersistentAccess` context used when evaluating conditional layers inside `LayeredImage` sprites. | `stateStore`: mutable variable store (nullable)<br>`persistentAccess`: persistent storage (nullable) | – | – |
-| `void update(double dt)` | Advances time-dependent displayables and active ATL keyframe timelines on stage sprites. | `dt`: elapsed frame delta in seconds | – | – |
-| `void updateAtl(double dt)` | Advances active ATL keyframe timelines attached to stage sprites by `dt` seconds. | `dt`: elapsed frame delta in seconds | – | – |
-| `SpriteNode spawnSprite(String tag, String imageOrPath, Float x, Float y)` | Dynamically spawns a temporary or pooled sprite instance on the master stage without requiring a prior `define`/`image` entry when an asset path is supplied. | `tag`: unique dynamic sprite tag<br>`imageOrPath`: registered image tag or relative asset path<br>`x`: optional initial X coordinate (nullable defaults to centered)<br>`y`: optional initial Y coordinate (nullable defaults to centered) | spawned `SpriteNode` | – |
-| `boolean despawnSprite(String tag)` | Despawns `tag` completely from the scene graph, sprite map, ATL registry, and motion controller. | `tag`: sprite tag to despawn | `true` if a sprite was active and removed | – |
-| `void setYSortEnabled(boolean enabled)` | Enables or disables Y-position depth sorting on the master sprite layer. | `enabled`: `true` to render sprites with higher Y in front of sprites with lower Y | – | – |
-| `void setTimeScale(float timeScale)` | Sets the global motion/ATL time dilation factor (`1.0f` = normal speed). | `timeScale`: time dilation factor (`>= 0`) | – | – |
-| `void updateMotion(double dt, ObjectMotionController.MotionInput motionInput)` | Advances active displayables plus sprite movement tweens, WASD controls, 2D physics, camera follow offsets, layer shakes, and collision triggers using `motionInput`. | `dt`: elapsed frame delta in seconds<br>`motionInput`: frame movement and jump input (nullable) | – | – |
-| `ObjectMotionController getMotionController()` | Returns the interactive motion, WASD, physics, and collision controller for stage sprites. | – | stage `ObjectMotionController` | – |
-| `SceneController.StageSnapshot snapshotState()` | Captures a deterministic snapshot of the current background and active master sprites. | – | stage snapshot | – |
-| `void restoreState(SceneController.StageSnapshot snapshot)` | Restores stage background, sprites, and motion/physics state cleanly from `StageSnapshot`. | `snapshot`: stage snapshot to restore | – | – |
-| `void clearMasterSprites()` | Clears all sprites on the master layer without modifying the background. | – | – | – |
-| `SpriteNode getActiveSprite(String tag)` | Returns the active sprite node for the given tag. | `tag`: sprite tag to look up | active sprite node for `tag`, or `null` | – |
-| `Map<String, SpriteNode> getActiveSprites()` | Returns an immutable view of currently active sprites keyed by tag. | – | immutable view of currently active sprites by tag | – |
-| `String getBackgroundTag()` | Returns the active background tag, if any. | – | active background tag or `null` | – |
-| `SpriteNode getBackgroundNode()` | Returns the active background node, if any. | – | active background node or `null` | – |
-| `String getLastTransitionExpr()` | Returns the most recent transition expression requested. | – | most recent transition expression requested, or `null` | – |
-| `SceneGraph getSceneGraph()` | Returns the underlying `SceneGraph`. | – | underlying `SceneGraph` | – |
-| `void setTransitionListener(BiConsumer<String, String> listener)` | Sets a listener invoked whenever `setScene`, `showSprite`, or `hideSprite` requests a visual transition. | `listener`: consumer receiving `(contextKey, transitionExpr)` | – | – |
-| `void setProjectRoot(Path projectRoot)` | Updates the project root used to resolve relative `assets/` files. | `projectRoot`: project directory path | – | – |
-| `String imagePath(String nameOrPath)` | Pfad zu einem Bildnamen aus `image`-Zeilen oder dem Bilderordner; Pfade bleiben. | `nameOrPath`: Bildname oder Datei | Pfad relativ zum Projekt | – |

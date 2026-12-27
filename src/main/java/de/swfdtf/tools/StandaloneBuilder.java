@@ -16,13 +16,16 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.stream.Stream;
 
 /**
@@ -108,6 +111,9 @@ public final class StandaloneBuilder {
      */
     public record AssetBudgetWarning(String assetPath, long sizeBytes, long budgetBytes) {
     }
+
+    /** Ab dieser Größe wird eine Schrift beim Export auf die benutzten Glyphen gekürzt ({@code #1997}). */
+    private static final long FONT_SUBSET_THRESHOLD_BYTES = 2L * 1024 * 1024;
 
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
@@ -286,7 +292,8 @@ public final class StandaloneBuilder {
             packedEntries = JarExporter.export(normalizedProject, vpakFile, jarOptions,
                     mappingFile(normalizedOutput));
         } else {
-            packedEntries = VpakArchiver.pack(normalizedProject, vpakFile, encryptionKey).size();
+            packedEntries = VpakArchiver.packReplacing(normalizedProject, vpakFile, encryptionKey,
+                    subsetLargeFonts(normalizedProject)).size();
         }
 
         Optional<PrecompiledGame> precompiled = PrecompiledGame.compile(normalizedProject);
@@ -317,6 +324,37 @@ public final class StandaloneBuilder {
                 packagingDescriptor,
                 packedEntries
         );
+    }
+
+    // #1997: große TrueType-Schriften (CJK) kommen nur mit den benutzten Glyphen ins Archiv; CFF-OTF bleibt ganz.
+    private static Map<String, byte[]> subsetLargeFonts(Path project) throws IOException {
+        Path assets = project.resolve("assets");
+        Map<String, byte[]> replaced = new HashMap<>();
+        if (!Files.isDirectory(assets)) {
+            return replaced;
+        }
+        List<Path> fonts;
+        try (Stream<Path> walk = Files.walk(assets)) {
+            fonts = walk.filter(Files::isRegularFile).filter(file -> {
+                String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+                return name.endsWith(".ttf") || name.endsWith(".otf");
+            }).filter(file -> file.toFile().length() > FONT_SUBSET_THRESHOLD_BYTES).sorted().toList();
+        }
+        if (fonts.isEmpty()) {
+            return replaced;
+        }
+        FontSubsetterService subsetter = new FontSubsetterService();
+        SortedSet<Integer> codepoints = subsetter.collectProjectCodepoints(project);
+        FontSubsetterService.DEFAULT_UI_CHARSET.codePoints().forEach(codepoints::add);
+        for (Path font : fonts) {
+            FontSubsetterService.SubsetFont subset = subsetter.subset(Files.readAllBytes(font), codepoints);
+            if (subset.result().subsetApplied()) {
+                replaced.put(project.relativize(font).toString().replace('\\', '/'), subset.fontBytes());
+                System.out.println("Schrift gekürzt: " + font.getFileName() + " "
+                        + subset.result().originalBytes() + " -> " + subset.result().subsetBytes() + " Byte");
+            }
+        }
+        return replaced;
     }
 
     /**

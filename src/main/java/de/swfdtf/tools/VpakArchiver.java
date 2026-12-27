@@ -173,12 +173,43 @@ public final class VpakArchiver {
         return pack(projectDir, outputVpak, encryptionKey, Map.of(PRECOMPILED_SCRIPTS_ENTRY, bundleBytes), Set.of());
     }
 
+    /**
+     * Wie {@link #pack(Path, Path, String)}, aber mit ersetzten Inhalten einzelner Projektdateien, z. B. gekürzten
+     * Schriften ({@code #1997}).
+     *
+     * @param projectDir    Projektwurzel
+     * @param outputVpak    Zielarchiv
+     * @param encryptionKey Schlüssel oder {@code null}
+     * @param replacements  relativer Pfad (mit {@code /}) zu neuem Inhalt
+     * @return Einträge
+     * @throws IOException bei Lese- oder Schreibfehlern
+     */
+    public static List<VpakEntryInfo> packReplacing(
+            Path projectDir,
+            Path outputVpak,
+            String encryptionKey,
+            Map<String, byte[]> replacements
+    ) throws IOException {
+        return pack(projectDir, outputVpak, encryptionKey, Map.of(), Set.of(), replacements);
+    }
+
     private static List<VpakEntryInfo> pack(
             Path projectDir,
             Path outputVpak,
             String encryptionKey,
             Map<String, byte[]> syntheticEntries,
             Set<String> excludedPaths
+    ) throws IOException {
+        return pack(projectDir, outputVpak, encryptionKey, syntheticEntries, excludedPaths, Map.of());
+    }
+
+    private static List<VpakEntryInfo> pack(
+            Path projectDir,
+            Path outputVpak,
+            String encryptionKey,
+            Map<String, byte[]> syntheticEntries,
+            Set<String> excludedPaths,
+            Map<String, byte[]> replacements
     ) throws IOException {
         Objects.requireNonNull(projectDir, "projectDir must not be null");
         Objects.requireNonNull(outputVpak, "outputVpak must not be null");
@@ -223,8 +254,10 @@ public final class VpakArchiver {
 
             for (Path file : filesToPack) {
                 String relPath = toUnixRelativePath(normalizedProject, file);
+                byte[] content = replacements.containsKey(relPath)
+                        ? replacements.get(relPath) : Files.readAllBytes(file);
                 currentOffset = writeArchiveEntry(
-                        channel, toc, currentOffset, relPath, Files.readAllBytes(file), encrypted, aesKey, salt);
+                        channel, toc, currentOffset, relPath, content, encrypted, aesKey, salt);
             }
             for (Map.Entry<String, byte[]> synthetic : generated.entrySet()) {
                 String relPath = normalizeArchivePath(synthetic.getKey());

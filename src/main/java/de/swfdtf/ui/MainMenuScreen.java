@@ -24,6 +24,7 @@ public class MainMenuScreen extends Screen {
     public static final String SCREEN_NAME = "main_menu";
 
     private final ScriptSession session;
+    private Runnable starter;
     private final ScreenManager screenManager;
     private final TextWidget titleBanner;
     private final TextWidget subtitleBanner;
@@ -50,6 +51,7 @@ public class MainMenuScreen extends Screen {
     public MainMenuScreen(ScriptSession session, ScreenManager screenManager) {
         super(SCREEN_NAME, SceneLayer.Z_MODAL, true);
         this.session = Objects.requireNonNull(session, "session must not be null");
+        this.starter = session::start;
         this.screenManager = screenManager;
 
         Frame root = new Frame();
@@ -135,6 +137,19 @@ public class MainMenuScreen extends Screen {
         quitButton.setText(UiTranslations.resolve(loc, "ui.quit", "Quit"));
     }
 
+    /**
+     * Hängt einen Menüpunkt vor „Quit“ an.
+     *
+     * @param label  Beschriftung
+     * @param action Aktion
+     */
+    public void addMenuEntry(String label, Runnable action) {
+        UiNode column = quitButton.getParent();
+        column.removeChild(quitButton);
+        column.addChild(createMenuButton(label, action));
+        column.addChild(quitButton);
+    }
+
     @Override
     public void onShow() {
         ProjectDescriptor desc = session.getEngineApi().getProjectDescriptor();
@@ -200,8 +215,12 @@ public class MainMenuScreen extends Screen {
         return currentBest == null || candidate.isAfter(currentBest);
     }
 
+    void setStarter(Runnable value) {
+        this.starter = value;
+    }
+
     private void onStart() {
-        session.start();
+        starter.run();
         if (screenManager != null) {
             screenManager.hideScreen(SCREEN_NAME);
         }

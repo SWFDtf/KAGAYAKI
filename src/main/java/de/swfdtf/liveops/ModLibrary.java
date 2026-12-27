@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
@@ -22,6 +23,7 @@ import java.util.TreeSet;
 public final class ModLibrary {
 
     private static final String STATE_FILE = "mods-state.properties";
+    private static final String ORDER_FILE = "mods-order.txt";
 
     private final Path root;
 
@@ -88,9 +90,46 @@ public final class ModLibrary {
      */
     public List<InstalledMod> loadOrder() throws IOException {
         List<InstalledMod> active = installed().stream().filter(InstalledMod::enabled).toList();
-        return ModResolver.resolve(active.stream().map(InstalledMod::manifest).toList()).loadOrder().stream()
-                .map(m -> active.stream().filter(a -> a.manifest() == m).findFirst().orElseThrow())
-                .toList();
+        List<ModManifest> resolved = new ArrayList<>(
+                ModResolver.resolve(active.stream().map(InstalledMod::manifest).toList()).loadOrder());
+        // Die Wunschreihenfolge gilt, soweit Abhängigkeiten sie zulassen.
+        List<String> wanted = order();
+        resolved.sort(Comparator.comparingInt(m -> {
+            int at = wanted.indexOf(m.id());
+            return at < 0 ? wanted.size() : at;
+        }));
+        List<InstalledMod> result = new ArrayList<>();
+        Set<String> placed = new TreeSet<>();
+        while (!resolved.isEmpty()) {
+            ModManifest next = resolved.stream().filter(m -> placed.containsAll(m.dependencies().keySet()))
+                    .findFirst().orElseThrow();
+            resolved.remove(next);
+            placed.add(next.id());
+            result.add(active.stream().filter(a -> a.manifest() == next).findFirst().orElseThrow());
+        }
+        return result;
+    }
+
+    /**
+     * Gespeicherte Wunschreihenfolge.
+     *
+     * @return Mod-IDs, niedrigste Ebene zuerst; leer ohne Vorgabe
+     * @throws IOException bei Lesefehlern
+     */
+    public List<String> order() throws IOException {
+        Path file = root.resolve(ORDER_FILE);
+        return Files.isRegularFile(file) ? Files.readAllLines(file, StandardCharsets.UTF_8) : List.of();
+    }
+
+    /**
+     * Speichert die Wunschreihenfolge.
+     *
+     * @param modIds Mod-IDs, niedrigste Ebene zuerst
+     * @throws IOException bei Schreibfehlern
+     */
+    public void setOrder(List<String> modIds) throws IOException {
+        Files.createDirectories(root);
+        Files.write(root.resolve(ORDER_FILE), modIds, StandardCharsets.UTF_8);
     }
 
     /**

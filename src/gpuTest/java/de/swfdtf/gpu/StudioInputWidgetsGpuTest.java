@@ -62,6 +62,26 @@ class StudioInputWidgetsGpuTest {
                 Rect2f c = area.imeRect();
                 assertTrue(pixel(c.x() - 20, c.y() + 2) != 0, "Auswahlfläche gezeichnet");
                 pipeline.endFrame();
+
+                // Die gezeichnete Grundlinie ist die Unterkante des an die IME gemeldeten Rechtecks.
+                area.setPreedit("", 0);
+                area.setText("HHHH");
+                area.setFocused(false);
+                area.setLineNumbers(false);
+                pipeline.beginFrame(480, 400);
+                area.render(pipeline, fonts, null, 0.0);
+                Rect2f ime = area.imeRect();
+                int lowest = -1;
+                for (int y = (int) ime.y(); y < ime.y() + RichCodeTextArea.LINE_HEIGHT; y++) {
+                    for (int x = (int) ime.x(); x < ime.x() + 30; x++) {
+                        int p = pixel(x, y);
+                        if ((p & 0xFF) > 0x80) {
+                            lowest = y;
+                        }
+                    }
+                }
+                assertEquals(ime.bottom(), lowest + 1, 1.0f, "Buchstaben stehen auf der gemeldeten Grundlinie");
+                pipeline.endFrame();
                 gl.assertNoGlError();
             } finally {
                 pipeline.dispose();

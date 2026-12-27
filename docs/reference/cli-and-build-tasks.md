@@ -192,6 +192,7 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `test` | JUnit-Tests aus `src/test/java`. Der Build ergänzt nur die Properties. | Standard | `-PtestLocale`, `-PskipMutationGate`, `-PfuzzTestSeconds`, `-PgrammarFuzzCount` |
 | `e2eTest` | Ende-zu-Ende-Tests aus `src/e2eTest/java`. | keine | keine |
 | `gpuTest` | OpenGL-Tests aus `src/gpuTest/java`, eine JVM je Testklasse. Entfällt bei `CI=true`. | `packageStandalone` | keine |
+| `uiGoldenTest` | UI-Screens gegen Referenz-PNGs (SSIM), läuft auch bei `CI=true`; braucht einen OpenGL-Kontext (`xvfb-run`). | keine | keine |
 | `installPlaywrightChromium` | Lädt nur den Testbrowser Chromium. Entfällt bei `CI=true`. | keine | keine |
 | `nativeIntegrationTest` | Tests für WebAssembly, WebRTC und FFmpeg. Nicht Teil von `check`, entfällt bei `CI=true`. | `installPlaywrightChromium` | keine |
 | `jacocoTestReport` | Bericht der Testabdeckung als XML und HTML. | `test` | keine |
@@ -600,6 +601,7 @@ Eine Systemeigenschaft setzt du beim Start der JVM mit `-Dname=wert`, vor dem Kl
 | `kagayaki.affinity` | an | `false` schaltet die Bindung von Threads an Prozessorkerne ab. |
 | `kagayaki.debug` | `false` | `true` schaltet die Debug-Ansichten des Renderers und strenge Speicherprüfungen ein. |
 | `kagayaki.relaunched` | intern | Die Engine setzt sie beim Neustart unter macOS selbst. |
+| `kagayaki.crashRecovery` | `false` | `true` schaltet die Absturz-Erkennung auch im Headless-Lauf ein. Mit Fenster ist sie immer an, im Studio nie. |
 
 ### Für Build und Tests
 

@@ -1,8 +1,72 @@
-# `de.swfdtf.tools`: TbxGlossary.LangSet bis VJavaLinterAutoFixer
+# `de.swfdtf.tools`: TbxGlossary bis VJavaLinter.LintIssue
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TbxGlossary`
+
+```text
+final record TbxGlossary
+```
+
+Terminologiedatenbank im TBX-Basic-Format (ISO 30042, `termEntry`/`langSet`/`tig`) für den `GlossaryVerifier` (`#2640`). Gelesen werden `term`, `descrip` und die `termNote`-Typen `administrativeStatus`/`normativeAuthorization`, `grammaticalGender`, `grammaticalNumber` und `partOfSpeech`. DTD und externe Entities werden nicht aufgelöst. Ein `tig` mit `grammaticalNumber=plural` nennt die Pluralform des unmittelbar vorangehenden Singular-`tig` desselben `langSet`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entries` | `List<TbxGlossary.Entry>` | Begriffseinträge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TbxGlossary(List<TbxGlossary.Entry> entries)` | – | `entries` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TbxGlossary load(Path file)` | Lädt eine TBX-Datei. | `file`: Datei | Glossar | `IOException`: bei Lesefehlern oder ungültigem XML |
+| `static TbxGlossary parse(InputStream in)` | Liest TBX aus einem Stream. | `in`: Quelle | Glossar | `IOException`: bei ungültigem XML oder ohne `termEntry`-fähige Wurzel |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TbxGlossary.Entry> entries()` | – | – | – | – |
+
+## `TbxGlossary.Entry`
+
+```text
+static final record TbxGlossary.Entry
+```
+
+Ein `termEntry`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung oder leerer Text |
+| `description` | `String` | erster `descrip`-Text oder leerer Text |
+| `languages` | `List<TbxGlossary.LangSet>` | Sprachblöcke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String id, String description, List<TbxGlossary.LangSet> languages)` | – | `id`<br>`description`<br>`languages` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String description()` | – | – | – | – |
+| `List<TbxGlossary.LangSet> languages()` | – | – | – | – |
 
 ## `TbxGlossary.LangSet`
 
@@ -2101,6 +2165,57 @@ Importergebnis.
 | `Map<String, String> labels()` | – | – | – | – |
 | `List<String> warnings()` | – | – | – | – |
 
+## `UiGoldenImageDiffRunner`
+
+```text
+final class UiGoldenImageDiffRunner
+```
+
+Bildregression für UI-Screens (`#1924`): zeichnet jeden Screen in jeder Auflösung in ein Offscreen-Ziel und vergleicht per SSIM mit `<name>-<breite>x<höhe>.png` (`ImageRegressionHarness`, Schwelle 0,995). Bei Abweichung entstehen Ist-Bild und Diff-Heatmap. Gezeichnet wird mit der Uhr bei 0 und der eingebauten Ersatzschrift, damit das Bild nicht vom Rechner abhängt. Verlangt einen aktuellen GL-Kontext (ohne Grafikkarte genügt Mesa unter Xvfb).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiGoldenImageDiffRunner(Path goldenDir, Path outputDir, boolean updateGoldens)` | Erzeugt den Runner. | `goldenDir`: Verzeichnis der Referenz-PNGs<br>`outputDir`: Verzeichnis für Ist-Bilder und Heatmaps<br>`updateGoldens`: `true`: Referenzen neu schreiben | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<ImageRegressionHarness.Comparison> run(List<Screen> screens, List<UiGoldenImageDiffRunner.Resolution> resolutions)` | Zeichnet und vergleicht alle Kombinationen. | `screens`: Screens; ihr Name ist der Dateiname<br>`resolutions`: Auflösungen | ein Ergebnis je Screen und Auflösung | `IOException`: wenn eine Referenz fehlt oder Dateien nicht lesbar oder schreibbar sind |
+
+## `UiGoldenImageDiffRunner.Resolution`
+
+```text
+static final record UiGoldenImageDiffRunner.Resolution
+```
+
+Auflösung eines Durchlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Resolution(int width, int height)` | – | `width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
 ## `UniversalMacBundler`
 
 ```text
@@ -3118,82 +3233,3 @@ Single lint diagnostic associated with a source file and 1-based line number.
 | `String message()` | – | – | – | – |
 | `String sourceFile()` | – | – | – | – |
 | `int lineNumber()` | – | – | – | – |
-
-## `VJavaLinter.LintReport`
-
-```text
-static final record VJavaLinter.LintReport
-```
-
-Aggregated result of linting a KAGAYAKI project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
-| `errorCount` | `int` | number of `Severity#ERROR` issues |
-| `warningCount` | `int` | number of `Severity#WARNING` issues |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
-| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
-| `int errorCount()` | – | – | – | – |
-| `int warningCount()` | – | – | – | – |
-
-## `VJavaLinter.Severity`
-
-```text
-static final enum VJavaLinter.Severity
-```
-
-Diagnostic severity level emitted by `VJavaLinter`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
-| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
-| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLinter.Severity[] values()` | – | – | – | – |
-| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `VJavaLinterAutoFixer`
-
-```text
-final class VJavaLinterAutoFixer
-```
-
-Automated safe fixer for selected `VJavaLinter` diagnostics. Resolves `UNDEFINED_SPEAKER` warnings by appending `Character(...)` definitions and `MISSING_JUMP_TARGET`/`MISSING_CALL_TARGET` errors by appending deterministic stub labels to the project's entry/main `.vjava` script (or first discovered script file). All fixes are deduplicated and idempotent across repeated invocations.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaLinterAutoFixer()` | Creates a new `VJavaLinterAutoFixer`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VJavaLinterAutoFixer.AutoFixResult applySafeFixes(Path projectRoot)` | Runs `VJavaLinter#lint(Path)` on `projectRoot` and appends deduplicated, deterministic safe fixes for `UNDEFINED_SPEAKER`, `MISSING_JUMP_TARGET`, and `MISSING_CALL_TARGET` issues. | `projectRoot`: root directory of the KAGAYAKI project (must not be `null`) | `AutoFixResult` detailing the number and descriptions of applied fixes | `IOException`: if `projectRoot` is not a directory or reading/writing script files fails |
-| `Path createPlaceholderPngForMissingAsset(Path projectRoot, String assetRelativePath)` | Generates a readable 64x64 checkerboard RGBA placeholder PNG inside `projectRoot` for a missing `assets/...` image reference (`#0125`), eliminating `MISSING_ASSET`. | `projectRoot`: project root directory<br>`assetRelativePath`: relative target asset path (must resolve inside `projectRoot`) | normalized path of the written placeholder PNG file | `IOException`: if writing fails<br>`IllegalArgumentException`: if `assetRelativePath` escapes `projectRoot` or is blank |

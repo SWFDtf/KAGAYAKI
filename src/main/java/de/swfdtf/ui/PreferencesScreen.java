@@ -34,6 +34,7 @@ public class PreferencesScreen extends Screen {
     private final TextWidget headerTitle;
     private final TextButton saveAndCloseButton;
     private final Slider masterSlider;
+    private VBox extraColumn;
     private final Slider musicSlider;
     private final Slider sfxSlider;
     private final Slider voiceSlider;
@@ -52,7 +53,16 @@ public class PreferencesScreen extends Screen {
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
     private final TextButton colorVisionToggle;
+    private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
+    private final TextButton flashProtectionToggle;
+    private final TextButton wireframeToggle;
+    private final TextButton uiRumbleToggle;
+    private final TextButton streamerToggle;
+    private final TextButton dwellClickButton;
+    private final TextButton deviceProfileButton;
+    private final GlobalUiScaleSlider layoutScaleSlider;
+    private final TextButton ripplesToggle;
 
     /**
      * Creates a {@code PreferencesScreen} bound to {@code session} and {@code screenManager}.
@@ -119,6 +129,42 @@ public class PreferencesScreen extends Screen {
                 prefs::setTextSpeedCps);
         this.autoDelaySlider = addSliderRow(leftCol, "Auto-Advance Delay (s)",
                 prefs.getAutoForwardDelaySeconds(), 0.5f, 10.0f, prefs::setAutoForwardDelaySeconds);
+        this.wireframeToggle = addToggleRow(leftCol, "Wireframe Skin", prefs.isWireframeSkin(), () -> {
+            prefs.setWireframeSkin(!prefs.isWireframeSkin());
+            refreshLabels();
+        });
+        this.dwellClickButton = addSelectorRow(leftCol, "Dwell Click", "OFF", () -> {
+            List<Double> seconds = List.of(0.0, 0.3, 0.6, 1.0, 1.5, 2.0);
+            prefs.setDwellClickSeconds(
+                    seconds.get((seconds.indexOf(prefs.getDwellClickSeconds()) + 1) % seconds.size()));
+            refreshLabels();
+        });
+        this.deviceProfileButton = addSelectorRow(leftCol, "Device Profile", prefs.getDeviceProfile(), () -> {
+            List<String> names = new java.util.ArrayList<>(List.of("auto"));
+            DeviceSafeAreaProfiles.ALL.forEach(profile -> names.add(profile.name()));
+            prefs.setDeviceProfile(names.get((names.indexOf(prefs.getDeviceProfile()) + 1) % names.size()));
+            refreshLabels();
+        });
+        this.layoutScaleSlider = new GlobalUiScaleSlider(prefs.getUiScale(), prefs::setUiScale);
+        addRow(leftCol, "UI Scale", layoutScaleSlider);
+        this.uiRumbleToggle = addToggleRow(leftCol, "UI Rumble", prefs.isUiRumble(), () -> {
+            prefs.setUiRumble(!prefs.isUiRumble());
+            refreshLabels();
+        });
+        this.streamerToggle = addToggleRow(leftCol, "Streamer Mode [F6]", prefs.isStreamerMode(), () -> {
+            prefs.setStreamerMode(!prefs.isStreamerMode());
+            refreshLabels();
+        });
+
+        this.ripplesToggle = addToggleRow(leftCol, "Click Ripples", prefs.isClickRipples(), () -> {
+            prefs.setClickRipples(!prefs.isClickRipples());
+            refreshLabels();
+        });
+        addSelectorRow(leftCol, "Captions", "Style …", () -> {
+            if (screenManager != null) {
+                screenManager.showScreen(MenusModsAudio.CAPTION_SCREEN);
+            }
+        });
 
         VBox rightCol = new VBox();
         rightCol.setSpacing(12.0f);
@@ -181,6 +227,16 @@ public class PreferencesScreen extends Screen {
             prefs.setChoiceStatHints(!prefs.isChoiceStatHints());
             refreshStatHintsToggle();
         });
+        this.switchScanToggle = addToggleRow(rightCol, "Switch Scanning", false, () -> {
+            List<Double> intervals = List.of(0.0, 1.0, 1.5, 2.0);
+            prefs.setSwitchScanSeconds(
+                    intervals.get((intervals.indexOf(prefs.getSwitchScanSeconds()) + 1) % intervals.size()));
+            refreshLabels();
+        });
+        this.flashProtectionToggle = addToggleRow(rightCol, "Flash Protection", prefs.isFlashProtection(), () -> {
+            prefs.setFlashProtection(!prefs.isFlashProtection());
+            refreshLabels();
+        });
         this.uiScaleSlider = addSliderRow(rightCol, "UI Text Scale", prefs.getUiTextScale(), 0.75f, 1.75f, val -> {
             prefs.setUiTextScale(val);
             if (fontManager != null) {
@@ -198,6 +254,7 @@ public class PreferencesScreen extends Screen {
 
         columns.addChild(leftCol);
         columns.addChild(rightCol);
+        this.extraColumn = rightCol;
         mainBox.addChild(header);
         mainBox.addChild(columns);
         panel.addChild(mainBox);
@@ -223,17 +280,21 @@ public class PreferencesScreen extends Screen {
             float max,
             java.util.function.Consumer<Float> onChange
     ) {
+        Slider slider = new Slider(initial, min, max, onChange);
+        addRow(container, labelText, slider);
+        return slider;
+    }
+
+    private void addRow(VBox container, String labelText, Slider slider) {
         HBox row = new HBox();
         row.setSpacing(14.0f);
         row.setAlignCenterY(true);
         TextWidget label = UiMediaSupport.createTitleText(labelText, 19.0f);
         label.setPreferredSize(240.0f, 34.0f);
-        Slider slider = new Slider(initial, min, max, onChange);
         slider.setPreferredSize(420.0f, 34.0f);
         row.addChild(label);
         row.addChild(slider);
         container.addChild(row);
-        return slider;
     }
 
     private TextButton addToggleRow(VBox container, String labelText, boolean initial, Runnable action) {
@@ -248,6 +309,23 @@ public class PreferencesScreen extends Screen {
         row.addChild(btn);
         container.addChild(row);
         return btn;
+    }
+
+    /**
+     * Weitere Zeile in der rechten Spalte; die Aufschrift folgt jedem Klick.
+     *
+     * @param labelText Beschriftung
+     * @param value     Aufschrift der Schaltfläche
+     * @param action    Klick
+     * @return Schaltfläche
+     */
+    TextButton addExtraRow(String labelText, java.util.function.Supplier<String> value, Runnable action) {
+        TextButton[] button = new TextButton[1];
+        button[0] = addSelectorRow(extraColumn, labelText, value.get(), () -> {
+            action.run();
+            button[0].setText(value.get());
+        });
+        return button[0];
     }
 
     private TextButton addSelectorRow(VBox container, String labelText, String initialValue, Runnable action) {
@@ -282,6 +360,7 @@ public class PreferencesScreen extends Screen {
         textSpeedSlider.setValue(prefs.getTextSpeedCps());
         autoDelaySlider.setValue(prefs.getAutoForwardDelaySeconds());
         uiScaleSlider.setValue(prefs.getUiTextScale());
+        layoutScaleSlider.setValue(prefs.getUiScale());
         gamepadDeadzoneSlider.setValue(prefs.getGamepadDeadzone());
         refreshLabels();
     }
@@ -297,6 +376,26 @@ public class PreferencesScreen extends Screen {
 
         colorVisionToggle.setText(prefs.getColorVision().toUpperCase(java.util.Locale.ROOT));
         colorVisionToggle.setSelected(!"none".equals(prefs.getColorVision()));
+
+        double scan = prefs.getSwitchScanSeconds();
+        switchScanToggle.setText(scan > 0.0 ? scan + " s" : "OFF");
+        switchScanToggle.setSelected(scan > 0.0);
+
+        flashProtectionToggle.setText(prefs.isFlashProtection() ? "ON" : "OFF");
+        flashProtectionToggle.setSelected(prefs.isFlashProtection());
+
+        wireframeToggle.setText(prefs.isWireframeSkin() ? "ON" : "OFF");
+        uiRumbleToggle.setText(prefs.isUiRumble() ? "ON" : "OFF");
+        uiRumbleToggle.setSelected(prefs.isUiRumble());
+        boolean rippling = session.getPreferencesState().isClickRipples();
+        ripplesToggle.setText(rippling ? "ON" : "OFF");
+        ripplesToggle.setSelected(rippling);
+        streamerToggle.setText(prefs.isStreamerMode() ? "ON" : "OFF");
+        streamerToggle.setSelected(prefs.isStreamerMode());
+        wireframeToggle.setSelected(prefs.isWireframeSkin());
+        double dwell = prefs.getDwellClickSeconds();
+        dwellClickButton.setText(dwell > 0.0 ? dwell + " s" : "OFF");
+        deviceProfileButton.setText(prefs.getDeviceProfile());
 
         skipUnreadToggle.setText(prefs.isSkipUnread() ? "ON" : "OFF");
         skipUnreadToggle.setSelected(prefs.isSkipUnread());

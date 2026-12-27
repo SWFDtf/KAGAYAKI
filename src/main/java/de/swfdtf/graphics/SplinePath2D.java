@@ -127,6 +127,32 @@ public final class SplinePath2D {
     }
 
     /**
+     * Liefert je zusammenhängendem Teilpfad einen Streckenzug {@code x0, y0, ...} mit {@code perSegment} Abtastwerten
+     * je Segment samt Endpunkt ({@code #1885}).
+     *
+     * @param perSegment Abtastwerte pro Segment, mindestens eins
+     * @return Streckenzüge in Pfadreihenfolge
+     */
+    List<double[]> subpaths(int perSegment) {
+        List<double[]> result = new ArrayList<>();
+        SplinePath2D current = null;
+        for (double[] s : segments) {
+            if (current == null || s[0] != current.currentX || s[1] != current.currentY) {
+                if (current != null) {
+                    result.add(current.sample(perSegment));
+                }
+                current = new SplinePath2D();
+                current.moveTo(s[0], s[1]);
+            }
+            current.addCubic(s[2], s[3], s[4], s[5], s[6], s[7]);
+        }
+        if (current != null) {
+            result.add(current.sample(perSegment));
+        }
+        return result;
+    }
+
+    /**
      * Fügt ein kubisches Segment hinzu und setzt den aktuellen Punkt auf dessen Endpunkt.
      *
      * @param c1x erster Kontrollpunkt X

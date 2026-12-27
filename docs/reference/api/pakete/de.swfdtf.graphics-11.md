@@ -1,8 +1,84 @@
-# `de.swfdtf.graphics`: SceneController.StageEntry bis SkeletonRetargeter
+# `de.swfdtf.graphics`: Scene3DWorld.Skydome3D bis Skeletal2DAdapter
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Scene3DWorld.Skydome3D`
+
+```text
+static final class Scene3DWorld.Skydome3D
+```
+
+Animated 0..24h time-of-day skydome sun direction &amp; starfield intensity calculator.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Skydome3D()` | Creates a skydome initialized to noon (`12.0f`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setHourOfDay(float hour)` | Sets continuous time of day wrapped cleanly in `[0, 24)`. | `hour`: hour of day | – | – |
+| `float getHourOfDay()` | Returns current hour in `[0, 24)`. | – | hour of day | – |
+| `Vector3f computeSunDirection()` | Computes sun direction vector cleanly oscillating with `hourOfDay` (highest +Y at noon `12.0`, below horizon -Y at midnight `0.0`). | – | normalized sun direction vector | – |
+| `float computeStarIntensity()` | Returns star visibility intensity in `[0, 1]` peaking at midnight and 0 during daylight. | – | starfield intensity | – |
+
+## `SceneController`
+
+```text
+final class SceneController
+```
+
+High-level visual stage controller exposed as `scene` inside `@->{ ... }<<` Java blocks and driven by `ScriptRuntime`. Manages semantic tag-based backgrounds and character sprites on `SceneGraph` layers, automatically replacing matching sprite tags while preserving position and transform when no new `at <position>` is specified.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneController(SceneGraph sceneGraph)` | Creates a headless-safe `SceneController` without OpenGL texture uploads. | `sceneGraph`: target scene graph | – |
+| `SceneController(SceneGraph sceneGraph, TextureManager textureManager, EngineLogger logger, Path projectRoot, boolean glTextureUploadEnabled)` | Creates a `SceneController` bound to a `SceneGraph` and optional `TextureManager`. | `sceneGraph`: target scene graph<br>`textureManager`: optional texture manager (nullable in headless runs)<br>`logger`: structured engine logger<br>`projectRoot`: optional project root directory for asset path resolution<br>`glTextureUploadEnabled`: whether to decode/upload GPU textures immediately | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setCanvasSize(float width, float height)` | Setzt die Entwurfsgröße der Bühne, die Hintergründe ausfüllen (`--width`, `--height`). | `width`: Breite in logischen Pixeln (positiv)<br>`height`: Höhe in logischen Pixeln (positiv) | – | – |
+| `void setScene(String sceneName, String transitionExpr)` | Switches the background scene, clears active master-layer sprites, and optionally triggers a transition. | `sceneName`: background tag or relative asset path<br>`transitionExpr`: transition expression (nullable) | – | – |
+| `SpriteNode showSprite(String tag, List<String> attributes, String positionOrTransform, String transitionExpr)` | Shows or updates a tagged sprite on the master stage layer. If a sprite with the same semantic `tag` is already visible on stage and `positionOrTransform` is `null` or blank, its existing position/transform is preserved automatically while its attributes/texture update. | `tag`: semantic sprite tag (e.g., `"lena"`)<br>`attributes`: attribute qualifiers (e.g., `["happy", "winter"]`)<br>`positionOrTransform`: optional `at <pos>` name (nullable)<br>`transitionExpr`: optional `with <transition>` expression (nullable) | the active `SpriteNode` on the master layer | – |
+| `boolean hideSprite(String tag, String transitionExpr)` | Hides (removes) a tagged sprite from the master stage layer. | `tag`: semantic sprite tag<br>`transitionExpr`: optional transition expression (nullable) | `true` if a matching sprite was present and removed | – |
+| `void registerImageDefinition(String key, String assetPath)` | Registers a named image alias (e.g., from `image bg_room = "assets/images/bg/room.png"`). | `key`: image tag or combined key<br>`assetPath`: asset path relative to project root | – | – |
+| `void registerTransform(String name, Transform2D transform)` | Registers a named `Transform2D` preset (e.g., from `transform` declarations). | `name`: transform name<br>`transform`: transform prototype | – | – |
+| `void registerTransformSteps(String name, List<VJavaAst.AtlStep> steps)` | Registers executable ATL keyframes for a named `transform` declaration so subsequent `show <tag> at <name>` animations play and loop automatically over frames. | `name`: transform name<br>`steps`: ATL timeline steps | – | – |
+| `void attachAtlTransform(String tag, List<VJavaAst.AtlStep> steps)` | Attaches and starts an executable `ATLTransform` on an active sprite tag. Clears `xalign`/`yalign` automatically when `xpos`/`ypos` are explicitly set. | `tag`: target sprite tag<br>`steps`: ATL steps to execute | – | – |
+| `void moveSprite(String tag, float x, float y)` | Moves an active sprite immediately to `(x, y)` in logical stage coordinates (for Java blocks). Safe no-op if `tag` is not currently visible on stage. | `tag`: sprite tag<br>`x`: target X coordinate<br>`y`: target Y coordinate | – | – |
+| `void moveSprite(String tag, float x, float y, double durationSeconds, String easing)` | Moves an active sprite to `(x, y)` immediately or animated over `durationSeconds`. Safe no-op if `tag` is not currently visible on stage. | `tag`: sprite tag<br>`x`: target X coordinate<br>`y`: target Y coordinate<br>`durationSeconds`: tween duration in seconds (`<= 0` places immediately)<br>`easing`: easing curve name | – | – |
+| `void registerLayeredImage(VJavaAst.LayeredImageDef def)` | Registers a composite `VJavaAst.LayeredImageDef` definition by its tag name so subsequent `showSprite(String, List, String, String)` calls create/update a `LayeredImage`-backed `SpriteNode`. | `def`: layered image AST definition | – | – |
+| `VJavaAst.LayeredImageDef getLayeredImageDefinition(String name)` | Returns a registered `VJavaAst.LayeredImageDef` for `name`, or `null`. | `name`: layered image tag name | registered definition or `null` | – |
+| `void setStateContext(StateStore stateStore, PersistentAccess persistentAccess)` | Binds optional `StateStore` and `PersistentAccess` context used when evaluating conditional layers inside `LayeredImage` sprites. | `stateStore`: mutable variable store (nullable)<br>`persistentAccess`: persistent storage (nullable) | – | – |
+| `void update(double dt)` | Advances time-dependent displayables and active ATL keyframe timelines on stage sprites. | `dt`: elapsed frame delta in seconds | – | – |
+| `void updateAtl(double dt)` | Advances active ATL keyframe timelines attached to stage sprites by `dt` seconds. | `dt`: elapsed frame delta in seconds | – | – |
+| `SpriteNode spawnSprite(String tag, String imageOrPath, Float x, Float y)` | Dynamically spawns a temporary or pooled sprite instance on the master stage without requiring a prior `define`/`image` entry when an asset path is supplied. | `tag`: unique dynamic sprite tag<br>`imageOrPath`: registered image tag or relative asset path<br>`x`: optional initial X coordinate (nullable defaults to centered)<br>`y`: optional initial Y coordinate (nullable defaults to centered) | spawned `SpriteNode` | – |
+| `boolean despawnSprite(String tag)` | Despawns `tag` completely from the scene graph, sprite map, ATL registry, and motion controller. | `tag`: sprite tag to despawn | `true` if a sprite was active and removed | – |
+| `void setYSortEnabled(boolean enabled)` | Enables or disables Y-position depth sorting on the master sprite layer. | `enabled`: `true` to render sprites with higher Y in front of sprites with lower Y | – | – |
+| `void setTimeScale(float timeScale)` | Sets the global motion/ATL time dilation factor (`1.0f` = normal speed). | `timeScale`: time dilation factor (`>= 0`) | – | – |
+| `void updateMotion(double dt, ObjectMotionController.MotionInput motionInput)` | Advances active displayables plus sprite movement tweens, WASD controls, 2D physics, camera follow offsets, layer shakes, and collision triggers using `motionInput`. | `dt`: elapsed frame delta in seconds<br>`motionInput`: frame movement and jump input (nullable) | – | – |
+| `ObjectMotionController getMotionController()` | Returns the interactive motion, WASD, physics, and collision controller for stage sprites. | – | stage `ObjectMotionController` | – |
+| `SceneController.StageSnapshot snapshotState()` | Captures a deterministic snapshot of the current background and active master sprites. | – | stage snapshot | – |
+| `void restoreState(SceneController.StageSnapshot snapshot)` | Restores stage background, sprites, and motion/physics state cleanly from `StageSnapshot`. | `snapshot`: stage snapshot to restore | – | – |
+| `void clearMasterSprites()` | Clears all sprites on the master layer without modifying the background. | – | – | – |
+| `SpriteNode getActiveSprite(String tag)` | Returns the active sprite node for the given tag. | `tag`: sprite tag to look up | active sprite node for `tag`, or `null` | – |
+| `Map<String, SpriteNode> getActiveSprites()` | Returns an immutable view of currently active sprites keyed by tag. | – | immutable view of currently active sprites by tag | – |
+| `String getBackgroundTag()` | Returns the active background tag, if any. | – | active background tag or `null` | – |
+| `SpriteNode getBackgroundNode()` | Returns the active background node, if any. | – | active background node or `null` | – |
+| `String getLastTransitionExpr()` | Returns the most recent transition expression requested. | – | most recent transition expression requested, or `null` | – |
+| `SceneGraph getSceneGraph()` | Returns the underlying `SceneGraph`. | – | underlying `SceneGraph` | – |
+| `void setTransitionListener(BiConsumer<String, String> listener)` | Sets a listener invoked whenever `setScene`, `showSprite`, or `hideSprite` requests a visual transition. | `listener`: consumer receiving `(contextKey, transitionExpr)` | – | – |
+| `void setProjectRoot(Path projectRoot)` | Updates the project root used to resolve relative `assets/` files. | `projectRoot`: project directory path | – | – |
+| `String imagePath(String nameOrPath)` | Pfad zu einem Bildnamen aus `image`-Zeilen oder dem Bilderordner; Pfade bleiben. | `nameOrPath`: Bildname oder Datei | Pfad relativ zum Projekt | – |
 
 ## `SceneController.StageEntry`
 
@@ -554,6 +630,89 @@ Konturen, Neon-Glow und Bevel aus Distanzfeldern (`#1465`). Alle Breiten sind Bi
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static double bandCoverage(double distancePx, double startPx, double widthPx)` | CPU-Referenz der Band-Deckung. | `distancePx`: Bildschirmabstand zur Kontur (außen positiv)<br>`startPx`: Bandbeginn<br>`widthPx`: Bandbreite | Deckung in `[0, 1]` | – |
+
+## `SdfUiBoxShader`
+
+```text
+final class SdfUiBoxShader implements AutoCloseable
+```
+
+Analytischer SDF-Shader für UI-Kästen (`#1913`): abgerundete Rechtecke und Squircles mit Verlauf, gestricheltem Rahmen, Innen- und Schlagschatten. Alle Kästen eines Aufrufs sind Instanzen eines einzigen Draw-Calls.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SdfUiBoxShader()` | Übersetzt den Shader; verlangt einen aktuellen GL-Kontext. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(List<SdfUiBoxShader.Box> boxes, int viewportWidth, int viewportHeight)` | Zeichnet alle Kästen in Listenreihenfolge in das gebundene Ziel (Premultiplied Alpha). | `boxes`: Kästen<br>`viewportWidth`: Breite des Ziels in Pixeln<br>`viewportHeight`: Höhe des Ziels in Pixeln | – | – |
+| `int drawCalls()` | Zahl der bisher abgesetzten Draw-Calls. | – | Zähler | – |
+| `void close()` | – | – | – | – |
+
+## `SdfUiBoxShader.Box`
+
+```text
+static final record SdfUiBoxShader.Box
+```
+
+Ein Kasten. Farben sind `r,g,b,a` ohne Premultiplikation, Maße Pixel von oben links.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | linke Kante |
+| `y` | `float` | obere Kante |
+| `width` | `float` | Breite |
+| `height` | `float` | Höhe |
+| `fillTop` | `float[]` | Füllung oben |
+| `fillBottom` | `float[]` | Füllung unten (senkrechter Verlauf) |
+| `radius` | `float` | Eckenradius |
+| `exponent` | `float` | Superellipsen-Exponent der Ecken: `2` Kreisbogen, ab `4` Squircle |
+| `border` | `float[]` | Rahmenfarbe |
+| `borderWidth` | `float` | Rahmenbreite (`0` = keiner) |
+| `dash` | `float` | Strich- und Lückenlänge (`0` = durchgezogen) |
+| `shadow` | `float[]` | Farbe des Schlagschattens |
+| `shadowX` | `float` | Versatz des Schlagschattens |
+| `shadowY` | `float` | Versatz des Schlagschattens |
+| `shadowBlur` | `float` | Weichheit des Schlagschattens |
+| `inner` | `float[]` | Farbe des Innenschattens |
+| `innerBlur` | `float` | Weichheit des Innenschattens (`0` = keiner) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Box(float x, float y, float width, float height, float[] fillTop, float[] fillBottom, float radius, float exponent, float[] border, float borderWidth, float dash, float[] shadow, float shadowX, float shadowY, float shadowBlur, float[] inner, float innerBlur)` | – | `x`<br>`y`<br>`width`<br>`height`<br>`fillTop`<br>`fillBottom`<br>`radius`<br>`exponent`<br>`border`<br>`borderWidth`<br>`dash`<br>`shadow`<br>`shadowX`<br>`shadowY`<br>`shadowBlur`<br>`inner`<br>`innerBlur` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float[] fillTop()` | – | – | – | – |
+| `float[] fillBottom()` | – | – | – | – |
+| `float radius()` | – | – | – | – |
+| `float exponent()` | – | – | – | – |
+| `float[] border()` | – | – | – | – |
+| `float borderWidth()` | – | – | – | – |
+| `float dash()` | – | – | – | – |
+| `float[] shadow()` | – | – | – | – |
+| `float shadowX()` | – | – | – | – |
+| `float shadowY()` | – | – | – | – |
+| `float shadowBlur()` | – | – | – | – |
+| `float[] inner()` | – | – | – | – |
+| `float innerBlur()` | – | – | – | – |
 
 ## `SdfUiCompiler`
 
@@ -1895,262 +2054,3 @@ Modular plugin adapter contract for 2D skeletal and mesh-deformed portrait/chara
 | `List<Skeletal2DAdapter.MeshDeformVertex> getSlotMeshVertices(String slotName)` | Returns optional mesh-deformed vertices for `slotName`, or an empty list for rigid quads. | `slotName`: slot identifier | immutable deformed vertex list | – |
 | `float getPreferredWidth()` | Returns preferred logical width for layout when embedded inside a `SpriteNode`. | – | preferred width in logical pixels | – |
 | `float getPreferredHeight()` | Returns preferred logical height for layout when embedded inside a `SpriteNode`. | – | preferred height in logical pixels | – |
-
-## `Skeletal2DAdapter.BonePose`
-
-```text
-static final record Skeletal2DAdapter.BonePose
-```
-
-Resolved world-space 2D bone transform produced by the skeletal backend.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | bone identifier |
-| `parentName` | `String` | optional parent bone name (nullable for root) |
-| `x` | `float` | world/local canvas X offset relative to displayable origin |
-| `y` | `float` | world/local canvas Y offset relative to displayable origin |
-| `rotationDeg` | `float` | bone rotation in degrees |
-| `scaleX` | `float` | horizontal scale multiplier |
-| `scaleY` | `float` | vertical scale multiplier |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BonePose(String name, String parentName, float x, float y, float rotationDeg, float scaleX, float scaleY)` | – | `name`<br>`parentName`<br>`x`<br>`y`<br>`rotationDeg`<br>`scaleX`<br>`scaleY` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String parentName()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float rotationDeg()` | – | – | – | – |
-| `float scaleX()` | – | – | – | – |
-| `float scaleY()` | – | – | – | – |
-
-## `Skeletal2DAdapter.MeshDeformVertex`
-
-```text
-static final record Skeletal2DAdapter.MeshDeformVertex
-```
-
-Deformed 2D mesh vertex for free-form mesh (FFM) bone-weighted portrait attachments.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `float` | deformed local X coordinate |
-| `y` | `float` | deformed local Y coordinate |
-| `u` | `float` | normalized texture U coordinate |
-| `v` | `float` | normalized texture V coordinate |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MeshDeformVertex(float x, float y, float u, float v)` | – | `x`<br>`y`<br>`u`<br>`v` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float u()` | – | – | – | – |
-| `float v()` | – | – | – | – |
-
-## `Skeletal2DAdapter.SimpleRigAdapter`
-
-```text
-static final class Skeletal2DAdapter.SimpleRigAdapter implements Skeletal2DAdapter
-```
-
-Built-in lightweight Spine/DragonBones-compatible keyframe rig adapter ready for tests and procedural plugin prototypes.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimpleRigAdapter(String formatName, float preferredWidth, float preferredHeight)` | Creates a built-in skeletal 2D rig adapter. | `formatName`: format tag (e.g. `"Spine-JSON"` or `"DragonBones"`)<br>`preferredWidth`: natural portrait width in logical pixels<br>`preferredHeight`: natural portrait height in logical pixels | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Skeletal2DAdapter.SimpleRigAdapter putBone(Skeletal2DAdapter.BonePose bone)` | Registers or updates a bone definition. | `bone`: bone pose | `this` for fluent chaining | – |
-| `Skeletal2DAdapter.SimpleRigAdapter putSlot(Skeletal2DAdapter.SlotAttachment slot)` | Registers or updates a slot attachment. | `slot`: slot attachment | `this` for fluent chaining | – |
-| `Skeletal2DAdapter.SimpleRigAdapter registerClip(String animationName, double durationSec)` | Registers an animation clip duration in seconds. | `animationName`: clip identifier<br>`durationSec`: duration in seconds (`> 0`) | `this` for fluent chaining | – |
-| `String getFormatName()` | – | – | – | – |
-| `void setAnimation(String animationName, boolean loop, double mixDurationSeconds)` | – | `animationName`<br>`loop`<br>`mixDurationSeconds` | – | – |
-| `String getCurrentAnimation()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `double getNormalizedTime()` | Returns current normalized clip progress in `[0, 1]`. | – | normalized clip progress | – |
-| `double getMixRemaining()` | Returns remaining mix transition time in seconds. | – | remaining mix duration | – |
-| `List<Skeletal2DAdapter.BonePose> getWorldBonePoses()` | – | – | – | – |
-| `List<Skeletal2DAdapter.SlotAttachment> getResolvedSlots()` | – | – | – | – |
-| `float getPreferredWidth()` | – | – | – | – |
-| `float getPreferredHeight()` | – | – | – | – |
-
-## `Skeletal2DAdapter.SlotAttachment`
-
-```text
-static final record Skeletal2DAdapter.SlotAttachment
-```
-
-Drawable slot attachment bound to a bone.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `slotName` | `String` | slot identifier |
-| `boneName` | `String` | controlling bone identifier |
-| `attachmentName` | `String` | active attachment or skin region name |
-| `textureId` | `int` | OpenGL texture handle (`0` in headless mode) |
-| `alpha` | `float` | slot opacity in `[0, 1]` |
-| `width` | `float` | attachment width in logical pixels |
-| `height` | `float` | attachment height in logical pixels |
-| `drawOrder` | `int` | ascending draw order index |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SlotAttachment(String slotName, String boneName, String attachmentName, int textureId, float alpha, float width, float height, int drawOrder)` | – | `slotName`<br>`boneName`<br>`attachmentName`<br>`textureId`<br>`alpha`<br>`width`<br>`height`<br>`drawOrder` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String slotName()` | – | – | – | – |
-| `String boneName()` | – | – | – | – |
-| `String attachmentName()` | – | – | – | – |
-| `int textureId()` | – | – | – | – |
-| `float alpha()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `int drawOrder()` | – | – | – | – |
-
-## `Skeletal2DDisplayable`
-
-```text
-final class Skeletal2DDisplayable implements CustomDisplayable
-```
-
-`CustomDisplayable` bridge embedding any `Skeletal2DAdapter` seamlessly into a `SpriteNode` inside the Z-ordered `SceneGraph` (`#0213`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skeletal2DDisplayable(Skeletal2DAdapter adapter)` | Wraps a `Skeletal2DAdapter` as a `CustomDisplayable`. | `adapter`: skeletal 2D plugin adapter (must not be `null`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Skeletal2DAdapter getAdapter()` | Returns the backing skeletal 2D adapter. | – | skeletal 2D adapter | – |
-| `int getLastRenderedSlotCount()` | Returns the number of visible slots processed in the most recent `render` call. | – | slot count rendered last frame | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | – | `pipeline`<br>`bounds`<br>`alpha`<br>`colorMatrix` | – | – |
-| `float getPreferredWidth()` | – | – | – | – |
-| `float getPreferredHeight()` | – | – | – | – |
-
-## `Skeleton2D`
-
-```text
-final class Skeleton2D
-```
-
-Vorwärtskinematik-Skelett (`#1042`): verwaltet beliebig tiefe Knochenbäume und propagiert lokale Translation, Rotation und Skalierung in topologischer Reihenfolge (Eltern vor Kindern) zu Weltmatrizen. Die Auswertung ist iterativ (keine Rekursion), daher sind auch sehr tiefe Ketten stapelsicher. Mehrere Wurzeln (Wald) sind erlaubt. Die Reihenfolge wird nur nach Strukturänderungen neu berechnet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skeleton2D()` | Erzeugt ein leeres Skelett. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `BoneNode2D addBone(String name, BoneNode2D parent, double length)` | Fügt einen Knochen hinzu. | `name`: eindeutiger Name<br>`parent`: Elternknochen dieses Skeletts oder `null` für eine Wurzel<br>`length`: Knochenlänge entlang der lokalen X-Achse | der neue Knochen (Lokaltransformation anschließend per `BoneNode2D#setLocal` setzen) | `IllegalArgumentException`: wenn der Name vergeben ist oder der Elternknochen nicht zu diesem Skelett gehört |
-| `void reparent(BoneNode2D bone, BoneNode2D newParent)` | Hängt einen Knochen um. | `bone`: umzuhängender Knochen dieses Skeletts<br>`newParent`: neuer Elternknochen oder `null` für eine Wurzel | – | `IllegalArgumentException`: wenn dadurch ein Zyklus entstünde oder ein Knochen fremd ist |
-| `BoneNode2D bone(String name)` | Sucht einen Knochen. | `name`: Name | Knochen oder `null` | – |
-| `List<BoneNode2D> bones()` | Alle Knochen in Einfügereihenfolge. | – | unveränderliche Sicht | – |
-| `List<BoneNode2D> topologicalOrder()` | Topologische Reihenfolge (jeder Knochen steht nach seinem Elternknochen). | – | unveränderliche Sicht | – |
-| `void update()` | Berechnet alle Weltmatrizen: `Welt = Welt(Eltern) · Lokal` in topologischer Reihenfolge. | – | – | – |
-
-## `SkeletonAsset`
-
-```text
-final class SkeletonAsset
-```
-
-Unveränderliches 3D-Skelett mit fester Bone-Reihenfolge (`#4822`, `#4827`). Bones sind topologisch sortiert: der Elternindex jedes Bones ist kleiner als sein eigener Index (`-1` = Wurzel). Diese Reihenfolge ist zugleich die Spaltenreihenfolge jedes `PoseBuffer`s und jedes `ClipAsset`s des Skeletts. Gespeichert werden die lokale Bind-Pose (Translation, Quaternion `x y z w`, Skalierung) und die inversen Bind-Matrizen (spaltenweise, Modellraum → Bone-Raum) für das Skinning. Serialisierung über `toBytes()`/`fromBytes(byte[])` (Magic `KSKL`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonAsset(String name, String[] boneNames, int[] parents, float[] bindLocal, float[] inverseBind)` | Erstellt ein Skelett. | `name`: Name des Skeletts<br>`boneNames`: Bone-Namen in fester Reihenfolge (eindeutig)<br>`parents`: Elternindex je Bone (`-1` oder kleiner als der eigene Index)<br>`bindLocal`: lokale Bind-Pose, `10` Floats je Bone (`tx ty tz qx qy qz qw sx sy sz`)<br>`inverseBind`: inverse Bind-Matrizen (`16` Floats je Bone, spaltenweise) oder `null`, um sie aus der Bind-Pose zu berechnen | `IllegalArgumentException`: bei inkonsistenten Längen, Duplikaten oder ungültiger Topologie |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Namen. | – | Name | – |
-| `int boneCount()` | Liefert die Bone-Anzahl. | – | Anzahl Bones | – |
-| `String boneName(int bone)` | Liefert den Namen eines Bones. | `bone`: Bone-Index | Name | – |
-| `int parent(int bone)` | Liefert den Elternindex. | `bone`: Bone-Index | Elternindex oder `-1` | – |
-| `int indexOf(String boneName)` | Sucht einen Bone per Namen. | `boneName`: Name | Index oder `-1` | – |
-| `boolean isLeaf(int bone)` | Prüft, ob ein Bone keine Kinder hat (Endeffektor). | `bone`: Bone-Index | `true` für Blatt-Bones | – |
-| `float bindValue(int bone, int channel)` | Liefert einen Wert der lokalen Bind-Pose. | `bone`: Bone-Index<br>`channel`: Kanal `0..9` (siehe `PoseBuffer`) | Wert | – |
-| `float[] bindLocalPose()` | Liefert eine Kopie der lokalen Bind-Pose (10 Floats je Bone). | – | Bind-Pose | – |
-| `float[] inverseBindMatrices()` | Liefert eine Kopie der inversen Bind-Matrizen. | – | 16 Floats je Bone, spaltenweise | – |
-| `void computeModelMatrices(float[] local, int offset, float[] out)` | Berechnet die Modellraum-Matrizen aus einer AoS-Pose (10 Floats je Bone). | `local`: lokale Pose<br>`offset`: Startindex in `local`<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
-| `void computeModelMatrices(PoseBuffer pose, int poseIndex, float[] out)` | Berechnet die Modellraum-Matrizen einer Pose aus einem `PoseBuffer`. | `pose`: Pose-Puffer dieses Skeletts<br>`poseIndex`: Pose-Index<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
-| `void computeSkinningMatrices(PoseBuffer pose, int poseIndex, float[] out)` | Berechnet die Skinning-Matrizen `model · inverseBind` einer Pose. | `pose`: Pose-Puffer dieses Skeletts<br>`poseIndex`: Pose-Index<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
-| `byte[] toBytes()` | Serialisiert das Skelett (Big Endian, Magic `KSKL`). | – | Bytes | – |
-| `static SkeletonAsset fromBytes(byte[] data)` | Liest ein mit `toBytes()` serialisiertes Skelett. | `data`: Bytes | Skelett | `IllegalArgumentException`: bei ungültigen Daten |
-| `boolean equals(Object o)` | – | `o` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `String toString()` | – | – | – | – |
-
-## `SkeletonRetargeter`
-
-```text
-final class SkeletonRetargeter
-```
-
-Überträgt Clips zwischen Skeletten (`#4837`) anhand von Bone-Mapping und Referenz-Posen (Bind-Posen). Je Frame: Rotationen werden als Abweichung von der Referenz-Pose im Modellraum übertragen, die Hüftbewegung wird mit dem Beinlängenverhältnis skaliert. Anschließend folgt die Proportionskorrektur: die Füße werden per Zwei-Gelenk-IK auf die skalierte Quellbahn gesetzt (ein in der Quelle stehender Fuß steht damit auch im Ziel), die Hände auf die mit dem Armlängenverhältnis skalierte Bahn. Reichen die Zielbeine nicht, wird die Hüfte abgesenkt. Boden ist die XZ-Ebene, oben ist +Y.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonRetargeter(SkeletonAsset sourceSkeleton, SkeletonAsset targetSkeleton, Map<String, String> boneMapping, String hips, List<SkeletonRetargeter.Limb> legs, List<SkeletonRetargeter.Limb> arms)` | Erstellt den Retargeter. | `sourceSkeleton`: Quellskelett (Bind-Pose = Referenz-Pose)<br>`targetSkeleton`: Zielskelett (Bind-Pose = Referenz-Pose in derselben Körperhaltung)<br>`boneMapping`: Quell-Bone → Ziel-Bone<br>`hips`: Hüft-Bone der Quelle<br>`legs`: Beine (mindestens eines)<br>`arms`: Arme | `IllegalArgumentException`: bei unbekannten oder nicht gemappten Bones |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float legRatio()` | Liefert das Beinlängenverhältnis Ziel/Quelle (zugleich Skalierung der Fortbewegung). | – | Verhältnis | – |
-| `void setLimbCorrection(boolean enabled)` | Schaltet die Proportionskorrektur der Gliedmaßen ab (nur Rotationsübertragung). | `enabled`: Standard `true` | – | – |
-| `ClipAsset retarget(ClipAsset clip)` | Überträgt einen Clip. | `clip`: Clip des Quellskeletts | Clip des Zielskeletts mit gleicher Frame-Zahl und -Rate | `IllegalArgumentException`: wenn die Bone-Anzahl nicht zum Quellskelett passt |

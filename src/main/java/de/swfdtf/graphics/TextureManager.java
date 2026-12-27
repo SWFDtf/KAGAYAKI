@@ -99,6 +99,8 @@ public final class TextureManager {
     private final Map<String, DecodedImage> preloadedImages = new ConcurrentHashMap<>();
     private final Map<String, CompletableFuture<Boolean>> inFlightPreloads = new ConcurrentHashMap<>();
     private final ExecutorService preloadExecutor;
+    private long evictionCount;
+    private long evictedBytes;
     private long maxMemoryBudgetBytes = DEFAULT_MEMORY_BUDGET_BYTES;
     private int maxTextureDimension = Integer.MAX_VALUE;
     private long cacheHitCount = 0L;
@@ -973,14 +975,43 @@ public final class TextureManager {
             Texture tex = oldest.getValue();
             if (tex != null) {
                 current -= tex.getEstimatedMemoryBytes();
+                evictedBytes += tex.getEstimatedMemoryBytes();
                 if (!tex.isDisposed()) {
                     tex.dispose();
                 }
             }
             it.remove();
             evicted++;
+            evictionCount++;
         }
         return evicted;
+    }
+
+    /**
+     * Zurzeit auf der Grafikkarte liegende Texturen ({@code #1993}).
+     *
+     * @return Schlüssel zu Textur
+     */
+    public Map<String, Texture> cachedTextures() {
+        return new java.util.LinkedHashMap<>(cache);
+    }
+
+    /**
+     * Seit dem Start wegen des Budgets verdrängte Texturen ({@code #1993}).
+     *
+     * @return Anzahl
+     */
+    public long getEvictionCount() {
+        return evictionCount;
+    }
+
+    /**
+     * Speicher der verdrängten Texturen ({@code #1993}).
+     *
+     * @return Bytes
+     */
+    public long getEvictedBytes() {
+        return evictedBytes;
     }
 
     /**

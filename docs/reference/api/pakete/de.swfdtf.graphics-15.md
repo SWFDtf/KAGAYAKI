@@ -1,8 +1,604 @@
-# `de.swfdtf.graphics`: VirtualTileMap2D.GlPass bis XpbdParticleSolver2D
+# `de.swfdtf.graphics`: VerticalTextLayout.Cell bis XpbdParticleSolver2D
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VerticalTextLayout.Cell`
+
+```text
+static final record VerticalTextLayout.Cell
+```
+
+Eine Layoutzelle.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `start` | `int` | Beginn im Klartext (UTF-16, ohne Tags) |
+| `end` | `int` | Ende im Klartext (exklusiv) |
+| `codePoint` | `int` | erster Code Point |
+| `orientation` | `VerticalOrientation` | `Vertical_Orientation` des ersten Code Points |
+| `kind` | `VerticalTextLayout.CellKind` | Darstellungsart |
+| `y` | `double` | Oberkante der Zelle entlang der Spalte |
+| `advance` | `double` | Länge der Zelle entlang der Spalte |
+| `originX` | `double` | x des Glyphenursprungs relativ zur Spaltenmitte |
+| `originY` | `double` | y des Glyphenursprungs (Grundlinie) in Spaltenrichtung |
+| `rotationDegrees` | `int` | 0 oder 90 (im Uhrzeigersinn) |
+| `inkAlongTop` | `double` | Beginn der Tinte entlang der Spalte |
+| `inkAlongBottom` | `double` | Ende der Tinte entlang der Spalte |
+| `inkCrossLeft` | `double` | linke Tintenkante quer zur Spalte |
+| `inkCrossRight` | `double` | rechte Tintenkante quer zur Spalte |
+| `contentWidth` | `double` | Breite des Inhalts quer zur Spalte (bei Tatechuyoko der gestauchte Lauf) |
+| `tcyGlyphs` | `List<VerticalTextLayout.TcyGlyph>` | Zeichen einer Tatechuyoko-Zelle, sonst leer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cell(int start, int end, int codePoint, VerticalOrientation orientation, VerticalTextLayout.CellKind kind, double y, double advance, double originX, double originY, int rotationDegrees, double inkAlongTop, double inkAlongBottom, double inkCrossLeft, double inkCrossRight, double contentWidth, List<VerticalTextLayout.TcyGlyph> tcyGlyphs)` | – | `start`<br>`end`<br>`codePoint`<br>`orientation`<br>`kind`<br>`y`<br>`advance`<br>`originX`<br>`originY`<br>`rotationDegrees`<br>`inkAlongTop`<br>`inkAlongBottom`<br>`inkCrossLeft`<br>`inkCrossRight`<br>`contentWidth`<br>`tcyGlyphs` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VerticalTextLayout.Cell shifted(double dy)` | Verschiebt die Zelle entlang der Spalte. | `dy`: Verschiebung in Em | verschobene Kopie | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int start()` | – | – | – | – |
+| `int end()` | – | – | – | – |
+| `int codePoint()` | – | – | – | – |
+| `VerticalOrientation orientation()` | – | – | – | – |
+| `VerticalTextLayout.CellKind kind()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+| `double advance()` | – | – | – | – |
+| `double originX()` | – | – | – | – |
+| `double originY()` | – | – | – | – |
+| `int rotationDegrees()` | – | – | – | – |
+| `double inkAlongTop()` | – | – | – | – |
+| `double inkAlongBottom()` | – | – | – | – |
+| `double inkCrossLeft()` | – | – | – | – |
+| `double inkCrossRight()` | – | – | – | – |
+| `double contentWidth()` | – | – | – | – |
+| `List<VerticalTextLayout.TcyGlyph> tcyGlyphs()` | – | – | – | – |
+
+## `VerticalTextLayout.CellKind`
+
+```text
+static final enum VerticalTextLayout.CellKind
+```
+
+Darstellungsart einer Zelle.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UPRIGHT` | Aufrecht. |
+| `ROTATED` | Um 90 Grad im Uhrzeigersinn gedreht. |
+| `VERTICAL_FORM` | Aufrecht mit der `vert`-Glyphe. |
+| `TATECHUYOKO` | Tatechuyoko: mehrere Zeichen nebeneinander in einer Zelle. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VerticalTextLayout.CellKind[] values()` | – | – | – | – |
+| `static VerticalTextLayout.CellKind valueOf(String name)` | – | `name` | – | – |
+
+## `VerticalTextLayout.Column`
+
+```text
+static final record VerticalTextLayout.Column
+```
+
+Eine umgebrochene Spalte (Zellen relativ zur Spaltenoberkante).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `cells` | `List<VerticalTextLayout.Cell>` | Zellen |
+| `length` | `double` | Länge der Spalte in Em |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Column(List<VerticalTextLayout.Cell> cells, double length)` | – | `cells`<br>`length` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VerticalTextLayout.Cell> cells()` | – | – | – | – |
+| `double length()` | – | – | – | – |
+
+## `VerticalTextLayout.Layout`
+
+```text
+static final record VerticalTextLayout.Layout
+```
+
+Ergebnis eines Einspalten-Layouts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `plainText` | `String` | Klartext ohne `{tcy}`-Tags |
+| `cells` | `List<VerticalTextLayout.Cell>` | Zellen in Lesereihenfolge (von oben nach unten) |
+| `length` | `double` | Gesamtlänge der Spalte in Em |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layout(String plainText, List<VerticalTextLayout.Cell> cells, double length)` | – | `plainText`<br>`cells`<br>`length` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String plainText()` | – | – | – | – |
+| `List<VerticalTextLayout.Cell> cells()` | – | – | – | – |
+| `double length()` | – | – | – | – |
+
+## `VerticalTextLayout.Metrics`
+
+```text
+static interface VerticalTextLayout.Metrics
+```
+
+Schriftmetriken in Em (1,0 = Schriftgröße), je Code Point.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double horizontalAdvance(int codePoint, boolean verticalForm)` | Horizontaler Vorschub. | `codePoint`: Code Point<br>`verticalForm`: `true` für die `vert`-Glyphe | Vorschub in Em | – |
+| `double verticalAdvance(int codePoint, boolean verticalForm)` | Vertikaler Vorschub (`vmtx`). | `codePoint`: Code Point<br>`verticalForm`: `true` für die `vert`-Glyphe | Vorschub in Em | – |
+| `double verticalOriginY(int codePoint, boolean verticalForm)` | Vertikaler Ursprung (`VORG`): Abstand Oberkante der Zelle zur Grundlinie. | `codePoint`: Code Point<br>`verticalForm`: `true` für die `vert`-Glyphe | y des Ursprungs in Em (nach oben positiv) | – |
+| `double[] ink(int codePoint, boolean verticalForm)` | Tinten-Box der Glyphe relativ zu ihrem Ursprung. | `codePoint`: Code Point<br>`verticalForm`: `true` für die `vert`-Glyphe | `{xMin, yMin, xMax, yMax}` in Em (y nach oben) oder `null` ohne Kontur | – |
+| `boolean hasVerticalForm(int codePoint)` | Gibt an, ob für den Code Point eine `vert`-Glyphe existiert. | `codePoint`: Code Point | `true`, wenn eine vertikale Form vorhanden ist | – |
+| `double ascender()` | Liefert den Ascender. | – | Ascender in Em | – |
+| `double descender()` | Liefert den Descender. | – | Descender in Em (negativ) | – |
+
+## `VerticalTextLayout.Options`
+
+```text
+static final record VerticalTextLayout.Options
+```
+
+Layout-Optionen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `autoTwoDigitTatechuyoko` | `boolean` | `true`: genau zweistellige Ziffernfolgen werden automatisch Tatechuyoko |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `VerticalTextLayout.Options` | – | Standard: automatische Zwei-Ziffern-Querstellung an. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(boolean autoTwoDigitTatechuyoko)` | – | `autoTwoDigitTatechuyoko` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean autoTwoDigitTatechuyoko()` | – | – | – | – |
+
+## `VerticalTextLayout.TcyGlyph`
+
+```text
+static final record VerticalTextLayout.TcyGlyph
+```
+
+Ein Zeichen innerhalb einer Tatechuyoko-Zelle.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `codePoint` | `int` | Code Point |
+| `originX` | `double` | x des Glyphenursprungs relativ zur Spaltenmitte (Em) |
+| `scaleX` | `double` | horizontale Stauchung (1,0 = unverändert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TcyGlyph(int codePoint, double originX, double scaleX)` | – | `codePoint`<br>`originX`<br>`scaleX` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int codePoint()` | – | – | – | – |
+| `double originX()` | – | – | – | – |
+| `double scaleX()` | – | – | – | – |
+
+## `VhsGlitchPass`
+
+```text
+final class VhsGlitchPass
+```
+
+VHS-Tracking- und Datamosh-Preset als ein Composer-Pass (`#1538`): Chroma-Unterabtastung, Zeilen-Jitter, Block-Fehler, Tracking-Band und Bandrauschen, zeitgesteuert und reproduzierbar (ganzzahliger Hash, 24 Bilder/s). Bei Intensität `0` wird der Pass im `PostFxComposer` abgeschaltet; seine Leser lesen dann direkt seinen Eingang, es entsteht weder ein Ziel-Puffer noch eine Kopie.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform sampler2D uSource; uniform float uIntensity; uniform int uFrame; out vec4 fragColor; float rnd(int a, int b, int c) { uint h = uint(a) * 374761393u + uint(b) * 668265263u + uint(c) * 2246822519u; h = (h ^ (h >> 13u)) * 1274126177u; h ^= h >> 16u; return float(h >> 8u) / 16777216.0; } void main() { ivec2 size = textureSize(uSource, 0); ivec2 p = ivec2(gl_FragCoord.xy); int shift = int(floor((rnd(p.y / 2, uFrame, 1) - 0.5) * 8.0 * uIntensity + 0.5)); if (rnd(p.x / 32, p.y / 8, 1000 + uFrame / 2) < 0.06 * uIntensity) { shift += int(rnd(p.x / 32, p.y / 8, 2000 + uFrame / 2) * 48.0) - 24; } int band = (uFrame * 3) % (size.y + 16) - 16; bool tracking = p.y >= band && p.y < band + 16; if (tracking) { shift += int(floor(12.0 * uIntensity + 0.5)); } int x = clamp(p.x + shift, 0, size.x - 1); vec3 c = texelFetch(uSource, ivec2(x, p.y), 0).rgb; vec3 sum = vec3(0.0); int base = x - x % 4; for (int i = 0; i < 4; ++i) { sum += texelFetch(uSource, ivec2(min(base + i, size.x - 1), p.y), 0).rgb; } vec3 low = sum * 0.25; vec3 weights = vec3(0.299, 0.587, 0.114); vec3 chroma = mix(c - dot(c, weights), low - dot(low, weights), uIntensity); float noise = (rnd(p.x, p.y, 3000 + uFrame) - 0.5) * (tracking ? 0.5 : 0.12) * uIntensity; fragColor = vec4(clamp(dot(c, weights) + chroma + noise, 0.0, 1.0), 1.0); } "` | Fragment-Shader. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VhsGlitchPass(PostFxComposer composer, String passName)` | Hängt den Pass an das Ende der Kette, zunächst mit Intensität `0` (umgangen). | `composer`: Ziel-Composer<br>`passName`: Name des Passes und seines Ausgangs | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setIntensity(float value)` | Setzt die Stärke; der Graph wird nur beim Wechsel zwischen aus und an neu gebaut. | `value`: Stärke `0..1` | – | `IllegalArgumentException`: außerhalb des Bereichs |
+| `float intensity()` | Liefert die Stärke. | – | `0..1` | – |
+| `static int frameAt(double seconds)` | Bildnummer zur Zeit (24 Bilder je Sekunde). | `seconds`: Zeit | Bildnummer | – |
+| `static float[] apply(float[] rgb, int width, int height, float intensity, int frame)` | CPU-Referenz des Shaders. | `rgb`: Quelle, `3·w·h`<br>`width`: Breite<br>`height`: Höhe<br>`intensity`: Stärke<br>`frame`: Bildnummer | Ausgabe | – |
+
+## `VhsGlitchPass.GlPass`
+
+```text
+static final class VhsGlitchPass.GlPass implements AutoCloseable
+```
+
+GPU-Ausführung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlPass()` | Legt das Programm an (verlangt einen aktuellen GL-Kontext). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int sourceTexture, float intensity, int frame, int targetFbo, int width, int height)` | Rendert den Effekt. | `sourceTexture`: Quelle<br>`intensity`: Stärke<br>`frame`: Bildnummer<br>`targetFbo`: Ziel<br>`width`: Breite<br>`height`: Höhe | – | – |
+| `void close()` | – | – | – | – |
+
+## `VideoPlayer`
+
+```text
+final class VideoPlayer implements AutoCloseable
+```
+
+Video playback controller supporting pluggable `FrameSource` streams, deterministic procedural test frames (`ProceduralTestFrameSource`), live FFmpeg raw RGBA process streaming on Java 21 Virtual Threads (`FfmpegProcessFrameSource`), and optional OpenGL 2D texture uploads.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VideoPlayer()` | Creates a headless-safe `VideoPlayer` with OpenGL texture uploads disabled. | – | – |
+| `VideoPlayer(boolean glEnabled)` | Creates a `VideoPlayer` with explicit OpenGL upload control. | `glEnabled`: `true` to upload decoded frames to an OpenGL `Texture` | – |
+| `VideoPlayer(EngineLogger logger, boolean glEnabled)` | Creates a `VideoPlayer` with explicit logger and OpenGL upload control. | `logger`: structured engine logger (non-null)<br>`glEnabled`: `true` to upload decoded frames to an OpenGL `Texture` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void play(Path videoPath)` | Begins playback from a filesystem video path using `FfmpegProcessFrameSource`. Fails gracefully without crashing if `ffmpeg` or the file is absent. | `videoPath`: path to the video file (non-null) | – | – |
+| `void play(VideoPlayer.FrameSource source)` | Begins playback using a caller-supplied `FrameSource`. | `source`: frame producer (non-null) | – | – |
+| `void pause()` | Pauses playback if currently playing. | – | – | – |
+| `void resume()` | Resumes playback if currently paused. | – | – | – |
+| `void stop()` | Stops playback and resets the active `FrameSource` back to frame 0. | – | – | – |
+| `void setLoop(boolean loop)` | Enables or disables automatic looping at end-of-stream. | `loop`: `true` to restart from frame 0 at EOF | – | – |
+| `boolean isLoop()` | Returns `true` if looping is enabled. | – | `true` if looping is enabled | – |
+| `void update(double dt)` | Advances video frame timing by `dt` seconds, pulling new frames at the source's FPS and uploading to OpenGL if enabled. | `dt`: elapsed frame delta in seconds | – | – |
+| `void close()` | – | – | – | – |
+| `Texture getCurrentTexture()` | Returns latest uploaded OpenGL `Texture`, or `null` when GL is disabled or no frame uploaded. | – | latest uploaded OpenGL `Texture`, or `null` when GL is disabled or no frame uploaded | – |
+| `byte[] getLatestFrameRgba()` | Returns defensive copy of the most recently decoded straight RGBA8 frame, or `null`. | – | defensive copy of the most recently decoded straight RGBA8 frame, or `null` | – |
+| `VideoPlayer.FrameSource getFrameSource()` | Returns active `FrameSource`, or `null`. | – | active `FrameSource`, or `null` | – |
+| `void skip()` | Immediately skips/cancels active video playback, transitions to `State#ENDED`, releases any buffered pixel array and GPU texture handle, and resets the stream. | – | – | – |
+| `VideoPlayer.State getState()` | Returns current playback `State`. | – | current playback `State` | – |
+| `boolean isPlaying()` | Returns whether playing is active. | – | the resulting value | – |
+| `boolean isPaused()` | Returns whether paused is active. | – | the resulting value | – |
+| `boolean isStopped()` | Returns whether stopped is active. | – | the resulting value | – |
+| `boolean isEnded()` | Returns whether ended is active. | – | the resulting value | – |
+| `long getCurrentFrameIndex()` | Returns zero-based index of the currently displayed frame, or `-1` if none. | – | zero-based index of the currently displayed frame, or `-1` if none | – |
+| `int getWidth()` | Returns current video width in pixels, or `0` if no source is attached. | – | current video width in pixels, or `0` if no source is attached | – |
+| `int getHeight()` | Returns current video height in pixels, or `0` if no source is attached. | – | current video height in pixels, or `0` if no source is attached | – |
+| `double getFps()` | Returns nominal video frame rate, or `0.0` if no source is attached. | – | nominal video frame rate, or `0.0` if no source is attached | – |
+| `boolean isGlEnabled()` | Returns `true` if OpenGL texture uploading is enabled. | – | `true` if OpenGL texture uploading is enabled | – |
+| `void setGlEnabled(boolean glEnabled)` | Enables or disables OpenGL texture upload on frame updates. | `glEnabled`: `true` to upload decoded frames to OpenGL | – | – |
+
+## `VideoPlayer.FfmpegProcessFrameSource`
+
+```text
+static final class VideoPlayer.FfmpegProcessFrameSource implements VideoPlayer.FrameSource
+```
+
+Streaming `FrameSource` backed by an external `ffmpeg` process outputting raw `rgba` frames on stdout and decoded asynchronously on a Java 21 Virtual Thread into a bounded frame queue. If `ffmpeg` is unavailable on `PATH` or the video file cannot be opened, errors are logged via `EngineLogger` and `nextRgbaFrame()` gracefully returns `null` without throwing or crashing the engine.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FfmpegProcessFrameSource(Path videoPath)` | Opens a video stream probing dimensions and frame rate via `ffprobe` when available. | `videoPath`: path to the video asset | – |
+| `FfmpegProcessFrameSource(Path videoPath, int width, int height, double fps)` | Opens a video stream with explicit target dimensions and FPS. | `videoPath`: path to the video asset<br>`width`: target output width in pixels<br>`height`: target output height in pixels<br>`fps`: nominal playback FPS | – |
+| `FfmpegProcessFrameSource(Path videoPath, int width, int height, double fps, EngineLogger logger)` | Opens a video stream with explicit dimensions, FPS, and logger. | `videoPath`: path to the video asset<br>`width`: target width (`<= 0` to auto-probe via `ffprobe`)<br>`height`: target height (`<= 0` to auto-probe via `ffprobe`)<br>`fps`: nominal FPS (`<= 0` to auto-probe via `ffprobe`)<br>`logger`: structured logger (nullable) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isFfmpegAvailable()` | Checks whether `ffmpeg` is executable on the system `PATH`. | – | `true` if `ffmpeg -version` exits cleanly | – |
+| `int getWidth()` | – | – | – | – |
+| `int getHeight()` | – | – | – | – |
+| `double getFps()` | – | – | – | – |
+| `byte[] nextRgbaFrame()` | – | – | – | – |
+| `void reset()` | – | – | – | – |
+| `void close()` | – | – | – | – |
+| `boolean isAvailable()` | Returns `true` if the FFmpeg process launched successfully. | – | `true` if the FFmpeg process launched successfully | – |
+| `String getErrorMessage()` | Returns diagnostic error message if launch failed, or `null`. | – | diagnostic error message if launch failed, or `null` | – |
+
+## `VideoPlayer.FrameSource`
+
+```text
+static interface VideoPlayer.FrameSource extends AutoCloseable
+```
+
+Pluggable decoded RGBA frame producer for video playback.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int getWidth()` | Returns frame width in pixels (`> 0`). | – | frame width in pixels (`> 0`) | – |
+| `int getHeight()` | Returns frame height in pixels (`> 0`). | – | frame height in pixels (`> 0`) | – |
+| `double getFps()` | Returns nominal playback frame rate in frames per second (`> 0`). | – | nominal playback frame rate in frames per second (`> 0`) | – |
+| `byte[] nextRgbaFrame()` | Returns the next tightly packed top-to-bottom RGBA8 frame (`4 * width * height` bytes), or `null` when end-of-stream is reached. | – | RGBA8 frame bytes, or `null` on EOF | – |
+| `void reset()` | Resets the stream back to frame 0 so playback can loop or restart. | – | – | – |
+| `void close()` | – | – | – | – |
+
+## `VideoPlayer.ProceduralTestFrameSource`
+
+```text
+static final class VideoPlayer.ProceduralTestFrameSource implements VideoPlayer.FrameSource
+```
+
+Deterministic, headless-safe procedural RGBA frame generator suitable for unit tests and animated fallback backgrounds.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProceduralTestFrameSource(int width, int height, double fps)` | Creates an infinite procedural frame source. | `width`: frame width in pixels (`> 0`)<br>`height`: frame height in pixels (`> 0`)<br>`fps`: frames per second (`> 0`) | – |
+| `ProceduralTestFrameSource(int width, int height, double fps, int totalFrames)` | Creates a procedural frame source with an optional finite frame limit. | `width`: frame width in pixels (`> 0`)<br>`height`: frame height in pixels (`> 0`)<br>`fps`: frames per second (`> 0`)<br>`totalFrames`: maximum frames before EOF (`<= 0` means infinite) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int getWidth()` | – | – | – | – |
+| `int getHeight()` | – | – | – | – |
+| `double getFps()` | – | – | – | – |
+| `byte[] nextRgbaFrame()` | – | – | – | – |
+| `void reset()` | – | – | – | – |
+| `void close()` | – | – | – | – |
+| `int getFrameIndex()` | Returns zero-based index of the next frame to be emitted. | – | zero-based index of the next frame to be emitted | – |
+| `int getTotalFrames()` | Returns total finite frames, or `<= 0` if infinite. | – | total finite frames, or `<= 0` if infinite | – |
+
+## `VideoPlayer.State`
+
+```text
+static final enum VideoPlayer.State
+```
+
+Playback lifecycle state of a `VideoPlayer`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STOPPED` | Stopped option. |
+| `PLAYING` | Playing option. |
+| `PAUSED` | Paused option. |
+| `ENDED` | Ended option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VideoPlayer.State[] values()` | – | – | – | – |
+| `static VideoPlayer.State valueOf(String name)` | – | `name` | – | – |
+
+## `VirtualCamera`
+
+```text
+final class VirtualCamera
+```
+
+Virtuelle Kamera für den `CameraBrain` (`#1627`): ein benannter Kamerazustand mit Priorität. Die Kamera rendert nicht selbst; der `CameraBrain` wählt unter allen aktivierten Kameras die mit der höchsten Priorität und überblendet bei einem Wechsel. Zustand und Priorität dürfen sich jederzeit ändern (z. B. eine Verfolgerkamera, die ihre Position jeden Tick nachführt).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VirtualCamera(String name, int priority, VirtualCamera.State state)` | Erzeugt eine virtuelle Kamera. | `name`: eindeutiger Name<br>`priority`: Priorität (höher gewinnt)<br>`state`: Anfangszustand | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Liefert den Namen. | – | Name | – |
+| `int priority()` | Liefert die Priorität. | – | Priorität | – |
+| `void setPriority(int newPriority)` | Setzt die Priorität; bei Gleichstand gewinnt die zuletzt angehobene bzw. aktivierte Kamera. | `newPriority`: neue Priorität | – | – |
+| `boolean isEnabled()` | Gibt an, ob die Kamera am Auswahlverfahren teilnimmt. | – | `true`, wenn aktiviert | – |
+| `void setEnabled(boolean value)` | Aktiviert oder deaktiviert die Kamera. | `value`: neuer Zustand | – | – |
+| `VirtualCamera.State state()` | Liefert den aktuellen Zustand. | – | Zustand | – |
+| `void setState(VirtualCamera.State newState)` | Setzt den Zustand. | `newState`: neuer Zustand | – | – |
+
+## `VirtualCamera.State`
+
+```text
+static final record VirtualCamera.State
+```
+
+Kamerazustand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `position` | `Vec3` | Weltposition |
+| `rotation` | `Quat` | Orientierung (Kamera blickt entlang lokal `-z`, oben = lokal `+y`) |
+| `fovDegrees` | `double` | vertikales Sichtfeld in Grad |
+| `focusDistance` | `double` | Fokusdistanz der Tiefenunschärfe |
+| `aperture` | `double` | Blendenzahl (f-Stop) der Tiefenunschärfe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `State(Vec3 position, Quat rotation, double fovDegrees, double focusDistance, double aperture)` | Validiert den Zustand. | `position`: Weltposition<br>`rotation`: Orientierung<br>`fovDegrees`: Sichtfeld<br>`focusDistance`: Fokusdistanz<br>`aperture`: Blendenzahl | `IllegalArgumentException`: bei Sichtfeld außerhalb `(0, 180)` oder nicht positiver DoF |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VirtualCamera.State blend(VirtualCamera.State target, double t)` | Interpoliert deterministisch zu einem Zielzustand: Position, Sichtfeld und DoF linear, Rotation per normalisierter Quaternion-Interpolation entlang des kürzeren Bogens. | `target`: Zielzustand<br>`t`: Gewicht `0..1` | Zwischenzustand | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Vec3 position()` | – | – | – | – |
+| `Quat rotation()` | – | – | – | – |
+| `double fovDegrees()` | – | – | – | – |
+| `double focusDistance()` | – | – | – | – |
+| `double aperture()` | – | – | – | – |
+
+## `VirtualShadowMap`
+
+```text
+final class VirtualShadowMap
+```
+
+Virtual-Shadow-Map-Clipmap (`#1716`): je Stufe eine virtuelle 16k×16k-Karte aus Seiten; nur Seiten, die sichtbare Bildschirmpixel brauchen, belegen einen Platz im physischen Pool. Die Stufe wird abgerundet gewählt, der Schatten-Texel ist dadurch nie größer als der Pixel-Fußabdruck (Stufe 0 begrenzt nach unten: dort gilt `Texel = baseTexel`). Koordinaten sind Positionen in der Lichtebene relativ zum Clipmap-Zentrum (Kamera). Ein voller Pool wird gemeldet und nie durch heimliches Vergröbern kaschiert. Das Rendern der Seiten selbst ist Sache des Schatten-Passes.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `VIRTUAL_SIZE` | `int` | `16384` | Virtuelle Auflösung je Stufe in Texeln. |
+| `PAGE_SIZE` | `int` | `128` | Kantenlänge einer Seite in Texeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VirtualShadowMap(double baseTexel, int levels, int poolPages)` | Erzeugt die Clipmap. | `baseTexel`: Welt-Texelgröße der feinsten Stufe<br>`levels`: Anzahl Stufen<br>`poolPages`: physische Seiten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double pixelFootprint(double distance, double verticalFovRad, int screenHeight)` | Weltgröße eines Bildschirmpixels in gegebener Entfernung. | `distance`: Entfernung<br>`verticalFovRad`: vertikaler Öffnungswinkel<br>`screenHeight`: Bildschirmhöhe in Pixeln | Fußabdruck | – |
+| `double texelSize(int level)` | Welt-Texelgröße einer Stufe. | `level`: Stufe | Texelgröße | – |
+| `int levelFor(double footprint, double x, double y)` | Stufe für einen Fußabdruck und eine Lage; nie gröber als der Fußabdruck, außer die Lage liegt außerhalb. | `footprint`: Pixel-Fußabdruck<br>`x`: Lage X relativ zum Zentrum<br>`y`: Lage Y relativ zum Zentrum | Stufe | `IllegalStateException`: wenn keine ausreichend feine Stufe die Lage abdeckt |
+| `VirtualShadowMap.Page mark(double x, double y, double footprint)` | Merkt die Seite vor, die ein sichtbarer Pixel braucht. | `x`: Lage X in der Lichtebene<br>`y`: Lage Y in der Lichtebene<br>`footprint`: Pixel-Fußabdruck | benötigte Seite | – |
+| `Set<VirtualShadowMap.Page> allocate()` | Belegt die vorgemerkten Seiten im Pool und gibt nicht mehr benötigte frei. | – | Seiten, die neu belegt wurden und gerendert werden müssen | `IllegalStateException`: wenn der Pool nicht ausreicht |
+| `int physicalSlot(VirtualShadowMap.Page page)` | Physischer Platz einer Seite. | `page`: Seite | Platz oder `-1` | – |
+| `int residentPages()` | Anzahl belegter Seiten. | – | Anzahl | – |
+
+## `VirtualShadowMap.Page`
+
+```text
+static final record VirtualShadowMap.Page
+```
+
+Adresse einer virtuellen Seite.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `level` | `int` | Clipmap-Stufe |
+| `x` | `int` | Seiten-Index X |
+| `y` | `int` | Seiten-Index Y |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Page(int level, int x, int y)` | – | `level`<br>`x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int level()` | – | – | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+
+## `VirtualTileMap2D`
+
+```text
+final class VirtualTileMap2D
+```
+
+Virtuelle 32K×32K-Kachelkarte (`#1512`): 256×256-Kacheln mit Mip-Stufen werden nach Bedarf in einen festen Pool geladen (LRU). Eine Indirection-Textur verweist je Kachel auf die feinste residente Stufe; die gröbste Kachel ist immer resident (Fallback während des Ladens). Den Bedarf liefert ein Feedback-Pass.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WORLD_SIZE` | `int` | `32768` | Kartenkante in Texeln. |
+| `TILE_SIZE` | `int` | `256` | Kachelkante in Texeln. |
+| `MAX_VRAM_BYTES` | `long` | `134217728` | Obergrenze des Kachel-VRAM. |
+| `LEVELS` | `int` | `8` | Mip-Stufen (0 = volle Auflösung, `LEVELS − 1` = eine Kachel). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VirtualTileMap2D(int poolTiles)` | Erzeugt die Residenzverwaltung; die Wurzelkachel belegt Layer 0 und ist vom Aufrufer zu laden. | `poolTiles`: Kacheln im Pool | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VirtualTileMap2D.TileId root()` | Die immer residente Kachel. | – | Wurzel | – |
+| `static int level(float texelsPerPixel)` | Mip-Stufe zu einer Vergrößerung. | `texelsPerPixel`: Texel je Bildschirmpixel | Stufe | – |
+| `static Set<VirtualTileMap2D.TileId> visibleTiles(float centerX, float centerY, float texelsPerPixel, int width, int height)` | Sichtbare Kacheln einer Kamera (CPU-Gegenstück des Feedback-Passes). | `centerX`: Kameramitte x in Texeln<br>`centerY`: Kameramitte y<br>`texelsPerPixel`: Zoom<br>`width`: Bildbreite<br>`height`: Bildhöhe | Kacheln | – |
+| `List<VirtualTileMap2D.Upload> update(Collection<VirtualTileMap2D.TileId> requested, int maxUploads)` | Verarbeitet den Bedarf eines Bildes. | `requested`: benötigte Kacheln<br>`maxUploads`: höchstens so viele Ladeaufträge (gröbste zuerst) | auszuführende Ladeaufträge | – |
+| `VirtualTileMap2D.TileId resolve(VirtualTileMap2D.TileId tile)` | Feinste residente Kachel, die eine Adresse abdeckt. | `tile`: gewünschte Kachel | residente Kachel (Vorfahre oder sie selbst) | – |
+| `int residentCount()` | Anzahl residenter Kacheln. | – | Kacheln | – |
 
 ## `VirtualTileMap2D.GlPass`
 

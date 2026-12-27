@@ -1,8 +1,1729 @@
-# `de.swfdtf.ui`: StatusBadge bis UiPolishAndServices.UiLayoutOverlapAuditor
+# `de.swfdtf.ui`: ScreenManager bis SubtitleTrack.KaraokeKind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ScreenManager`
+
+```text
+final class ScreenManager
+```
+
+Manages the active stack of UI `Screen`s sorted by Z-order, handling modal input blocking, mouse/keyboard/gamepad focus traversal, and rendering.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TOOLTIP_OVERLAY_NAME` | `String` | `"_tooltip_overlay"` | Internal non-modal overlay screen name used for delayed hover tooltips. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenManager()` | Creates an empty `ScreenManager`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setLogicalSize(float width, float height)` | Executes `setLogicalSize`. | `width`: the width argument<br>`height`: the height argument | – | – |
+| `void setLayoutDirection(UiLayoutDirection direction)` | Setzt die Layoutrichtung aller Screens (`#2634`); wirksam ab dem nächsten Layout-Lauf. | `direction`: neue Richtung (`null` wird als `UiLayoutDirection#LTR` behandelt) | – | – |
+| `void setLayoutLanguage(String language)` | Setzt die Layoutrichtung anhand einer Sprachkennung, z. B. `ar_SA` (`#2634`). | `language`: Sprach-/Locale-Kennung | – | – |
+| `void setActionGlyphResolver(ActionGlyphResolver resolver)` | Setzt den Resolver für `{action:name}`-Tags in Textwidgets (`#2442`); er wertet in jedem `update(double, InputManager)` die Eingabe aus und wird an alle `TextWidget`s sichtbarer Screens gebunden, sodass ein Gerätewechsel im selben Frame sichtbar wird. | `resolver`: Resolver oder `null` | – | – |
+| `ActionGlyphResolver getActionGlyphResolver()` | Liefert den Prompt-Symbol-Resolver. | – | Resolver oder `null` | – |
+| `UiLayoutDirection getLayoutDirection()` | Liefert die aktuelle Layoutrichtung. | – | Richtung | – |
+| `void setUiScale(float scale)` | Skaliert das Layout-Koordinatensystem aller Screens außer den mit `Screen#keepUnscaled()` ausgenommenen (`#1960`). | `scale`: Faktor, geklemmt auf `GlobalUiScaleSlider#MIN` bis `GlobalUiScaleSlider#MAX` | – | – |
+| `float getUiScale()` | Wirksamer UI-Skalierungsfaktor. | – | Faktor | – |
+| `void setSafeInsets(float left, float top, float right, float bottom)` | Hält die Oberfläche von den Rändern fern (`#1958`). | `left`: links in Canvas-Pixeln<br>`top`: oben<br>`right`: rechts<br>`bottom`: unten | – | – |
+| `void registerScreen(Screen screen)` | Executes `registerScreen`. | `screen`: the screen argument | – | – |
+| `void showScreen(Screen screen)` | Executes `showScreen`. | `screen`: the screen argument | – | – |
+| `void pushSubScreen(Screen subScreen)` | Pushes a sub-menu screen onto the LIFO navigation breadcrumb stack and shows it (`#0378`). | `subScreen`: sub-menu screen to show | – | – |
+| `boolean popSubScreen()` | Pops and hides the top sub-menu screen from the LIFO breadcrumb stack (`#0378`). | – | `true` if a sub-screen was popped and hidden | – |
+| `int getBreadcrumbDepth()` | Returns current sub-screen breadcrumb stack depth. | – | number of open sub-screens on stack | – |
+| `void replaceScreen(Screen updatedScreen)` | Replaces an existing live-reloaded screen cleanly without duplicate entries (`#0395`). | `updatedScreen`: replacement screen instance | – | – |
+| `void resetFocusForReload()` | Clears any stale widget focus/hover pointers cleanly across live script reloads (`#0420`). | – | – | – |
+| `boolean showScreen(String name)` | Executes `showScreen`. | `name`: the name argument | the resulting value | – |
+| `boolean hideScreen(String name)` | Executes `hideScreen`. | `name`: the name argument | the resulting value | – |
+| `boolean hideScreenImmediate(String name)` | Hides a screen immediately without playing any fade-out transition. | `name`: canonical screen name | `true` if the screen is registered | – |
+| `boolean toggleScreen(String name)` | Executes `toggleScreen`. | `name`: the name argument | the resulting value | – |
+| `Screen getScreen(String name)` | Executes `getScreen`. | `name`: the name argument | the resulting value | – |
+| `List<Screen> getVisibleScreensSorted()` | Returns the visibleScreensSorted value. | – | the resulting value | – |
+| `Screen getTopModalScreen()` | Returns the topModalScreen value. | – | the resulting value | – |
+| `boolean isModalActive()` | Returns whether modalActive is active. | – | the resulting value | – |
+| `List<Screen> getInputEligibleScreensTopDown()` | Returns visible screens eligible for input in top-to-bottom order (stopping at the topmost modal screen). | – | immutable-order list of visible input-eligible screens | – |
+| `void setMotionMatrix(MotionSensitivityMatrix matrix)` | Setzt die Bewegungs-Präferenzen (`#1911`); sie wirken ab dem nächsten Frame. | `matrix`: Matrix oder `null` | – | – |
+| `void update(double dt, InputManager input)` | Executes `update`. | `dt`: the dt argument<br>`input`: the input argument | – | – |
+| `TooltipLockManager tooltips()` | Verzögerungs- und Gruppenregeln der Tooltips (`#1961`). | – | Verwalter | – |
+| `void requestFocus(UiNode node)` | Gibt einem Widget den Fokus. | `node`: Widget | – | – |
+| `void setReservedKey(int key)` | Reserviert eine Taste für eine Eingabehilfe (Switch-Scanning, `#1881`): sie erreicht weder Screen-Belegungen noch Widgets. | `key`: GLFW-Tastencode oder `-1` | – | – |
+| `void routeInput(InputManager input)` | Executes `routeInput`. | `input`: the input argument | – | – |
+| `void dispatchMouseMove(float lx, float ly)` | Meldet die Zeigerposition an alle bedienbaren Screens. | `lx`: Canvas-X<br>`ly`: Canvas-Y | – | – |
+| `boolean dispatchMouseDown(float lx, float ly, int button)` | Executes `dispatchMouseDown`. | `lx`: the lx argument<br>`ly`: the ly argument<br>`button`: the button argument | the resulting value | – |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | Executes `dispatchMouseUp`. | `lx`: the lx argument<br>`ly`: the ly argument<br>`button`: the button argument | the resulting value | – |
+| `boolean dispatchMouseScroll(float lx, float ly, double scrollY)` | Executes `dispatchMouseScroll`. | `lx`: the lx argument<br>`ly`: the ly argument<br>`scrollY`: the scrollY argument | the resulting value | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | Executes `dispatchKeyPressed`. | `key`: the key argument<br>`mods`: the mods argument | the resulting value | – |
+| `void setOneHandedMode(OneHandedAccessibilityMode mode)` | Setzt den Einhand-Modus mit einrastenden Modifiern (`#1907`). | `mode`: Modus oder `null` | – | – |
+| `boolean dispatchCharTyped(char ch)` | Executes `dispatchCharTyped`. | `ch`: the ch argument | the resulting value | – |
+| `void cycleFocus(Screen screen, boolean reverse)` | Executes `cycleFocus`. | `screen`: the screen argument<br>`reverse`: the reverse argument | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Executes `render`. | `pipeline`: the pipeline argument<br>`fontManager`: the fontManager argument<br>`textureManager`: the textureManager argument<br>`elapsedSeconds`: the elapsedSeconds argument | – | – |
+| `void suppressWidgetKeyPress(int key)` | Verhindert, dass `routeInput(InputManager)` die Flanke dieser Taste im laufenden Frame an den Widget-Baum (fokussierte Buttons usw.) weiterreicht; Screen-Tastenbelegungen und Fokus-Navigation bleiben unberührt. Die Markierung gilt bis zum Ende des nächsten `update(double, InputManager)` (P0-Welle 9b, #2427: die Weiter-Taste wirkt mit fokussiertem Widget genauso wie ohne). | `key`: GLFW-Tastencode; Werte außerhalb des verfolgten Bereichs werden ignoriert | – | – |
+| `UiNode getFocusedNode()` | Returns the focusedNode value. | – | the resulting value | – |
+| `GamepadNavigationRouter getGamepadRouter()` | Returns the integrated `GamepadNavigationRouter` used for UI focus navigation. | – | gamepad navigation router | – |
+| `float getLogicalWidth()` | Returns the logicalWidth value. | – | the resulting value | – |
+| `void setFocusNarrator(Consumer<String> focusNarrator)` | Configures optional accessibility focus narration listener (e.g., wired to TTS interrupt) (`#0388`). | `focusNarrator`: consumer receiving newly focused widget descriptions | – | – |
+| `void setUiAudio(SpatialUiAudioCueEngine engine)` | Schaltet die räumlichen UI-Klänge zu (`#1938`, `#1946`). | `engine`: Cue-Engine oder `null` | – | – |
+| `void setHaptics(HapticUiBoundaryFeedback feedback)` | Schaltet die Rumble-Rückmeldung an UI-Grenzen zu (`#1975`). | `feedback`: Tor oder `null` | – | – |
+| `void addKeyObserver(IntConsumer observer)` | Meldet jeden Tastendruck mit, ohne ihn zu verbrauchen (`#1939`). | `observer`: Empfänger des GLFW-Tastencodes | – | – |
+| `void setSoundCueListener(Consumer<UiPolishAndServices.UiCue> soundCueListener)` | Configures optional UI sound cue listener for hover/back cues (`#0381`). | `soundCueListener`: listener notified on focus/back transitions | – | – |
+| `float getLogicalHeight()` | Returns the logicalHeight value. | – | the resulting value | – |
+
+## `ScriptOutline`
+
+```text
+final class ScriptOutline
+```
+
+Einrückungsbasierte Blockstruktur eines vJava-Skripts (`#1255`, `#1256`). Die Analyse arbeitet auch auf unvollständigem Text, wie er beim Tippen entsteht. Ein Block beginnt mit einer Zeile, die auf `:` endet, und reicht bis vor die nächste nicht leere Zeile mit gleicher oder kleinerer Einrückung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScriptOutline of(String source)` | Analysiert ein Skript. | `source`: Quelltext | Blockstruktur | – |
+| `List<ScriptOutline.Block> blocks()` | Liefert alle Blöcke in Zeilenreihenfolge. | – | Blöcke | – |
+| `List<ScriptOutline.Block> blocksOfKind(String kind)` | Liefert alle Blöcke einer Art, etwa alle Labels. | `kind`: Schlüsselwort | Blöcke in Zeilenreihenfolge | – |
+| `List<ScriptOutline.Block> path(int line)` | Liefert die Blöcke, die eine Zeile umschließen (einschließlich der Kopfzeile selbst), von außen nach innen. | `line`: Zeile ab `0` | Pfad | – |
+| `String statement(int line)` | Liefert eine Zeile ohne Einrückung. | `line`: Zeile ab `0` | Anweisung oder leerer Text | – |
+
+## `ScriptOutline.Block`
+
+```text
+static final record ScriptOutline.Block
+```
+
+Ein Block.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `String` | Schlüsselwort (`label`, `if`, `menu`, `choice` …) |
+| `name` | `String` | Kopfzeile ohne Einrückung und Doppelpunkt |
+| `line` | `int` | Zeile der Kopfzeile, ab `0` |
+| `end` | `int` | letzte Zeile des Blocks |
+| `indent` | `int` | Einrückung der Kopfzeile in Zeichen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Block(String kind, String name, int line, int end, int indent)` | – | `kind`<br>`name`<br>`line`<br>`end`<br>`indent` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String kind()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `int end()` | – | – | – | – |
+| `int indent()` | – | – | – | – |
+
+## `ScriptOutlinePanel`
+
+```text
+final class ScriptOutlinePanel extends UiNode
+```
+
+Outline eines `.vjava`-Skripts (`#1298`): `define`, `label`, `menu`, `screen`, `transform` und `@->{}<<`-Blöcke, filterbar und dem Cursor folgend.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptOutlinePanel(SplitEditorPane editor)` | Erzeugt das Panel. | `editor`: beobachtete Editor-Ansicht | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ScriptOutlinePanel.Symbol> parse(String source)` | Zerlegt ein Skript in Symbole. | `source`: Skripttext | Symbole in Dokumentreihenfolge | – |
+| `void refresh()` | Liest Text und Cursor neu; `update(double)` ruft dies in jedem Frame auf. | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `ScriptOutlinePanel.Symbol current()` | Liefert das den Cursor umschließende Symbol. | – | Symbol oder `null` | – |
+| `void setFilter(String text)` | Setzt den Filter (Teilzeichenkette von Art oder Name). | `text`: Filter, leer = alles | – | – |
+| `List<ScriptOutlinePanel.Symbol> visibleSymbols()` | Liefert die sichtbaren Symbole samt ihrer Eltern. | – | gefilterte Symbole | – |
+
+## `ScriptOutlinePanel.Symbol`
+
+```text
+static final record ScriptOutlinePanel.Symbol
+```
+
+Symbol.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `String` | Art (`define`, `label`, `menu`, `screen`, `transform`, `java`) |
+| `name` | `String` | Anzeigename |
+| `start` | `int` | erste Zeile (0-basiert) |
+| `end` | `int` | letzte Zeile (inklusive) |
+| `depth` | `int` | Verschachtelungstiefe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Symbol(String kind, String name, int start, int end, int depth)` | – | `kind`<br>`name`<br>`start`<br>`end`<br>`depth` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String kind()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int start()` | – | – | – | – |
+| `int end()` | – | – | – | – |
+| `int depth()` | – | – | – | – |
+
+## `SegmentedControl`
+
+```text
+class SegmentedControl extends UiNode
+```
+
+Compact segmented switch / split-button bar (`#0407`) for multi-choice toggles such as `Windowed / Fullscreen / Borderless` or `2D / 3D`, with smooth animated selection highlight (or instant snap when `reduceMotion` is active).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SegmentedControl(List<String> options, BiConsumer<Integer, String> onSelect)` | Creates a `SegmentedControl` with the provided option labels. | `options`: segment labels<br>`onSelect`: callback receiving `(selectedIndex, selectedLabel)` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SegmentedControl setOptions(List<String> options)` | Replaces available segment labels and clamps the active index. | `options`: segment labels | `this` | – |
+| `List<String> getOptions()` | Returns immutable view of option labels. | – | option labels | – |
+| `SegmentedControl setSelectedIndex(int index)` | Selects a segment index and notifies the change callback if changed. | `index`: segment index | `this` | – |
+| `int getSelectedIndex()` | Returns active selected segment index. | – | selected index | – |
+| `String getSelectedOption()` | Returns currently selected option label, or empty string if empty. | – | selected option label | – |
+| `float getAnimatedIndex()` | Returns animated floating-point highlight index in `[0, options.size() - 1]`. | – | animated segment position | – |
+| `SegmentedControl setReduceMotion(boolean reduceMotion)` | Enables or disables smooth highlight sliding. | `reduceMotion`: `true` to snap instantly without interpolation | `this` | – |
+| `boolean isReduceMotion()` | Returns whether reduced motion is enabled. | – | `true` if instant snap is active | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `SelectBox`
+
+```text
+class SelectBox extends UiNode
+```
+
+Interactive dropdown selector widget supporting keyboard and mouse option picking.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SelectBox()` | Creates an empty `SelectBox`. | – | – |
+| `SelectBox(List<String> options)` | Creates a `SelectBox` initialized with the given options. | `options`: initial option strings | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SelectBox setOptions(List<String> newOptions)` | Replaces all selectable options and resets selection to index `0` when non-empty. | `newOptions`: ordered list of option strings | `this` | – |
+| `List<String> getOptions()` | Returns an unmodifiable view of available options. | – | option strings | – |
+| `SelectBox setSelectedOption(String value)` | Selects an option matching `value` if present without firing `onChanged`. | `value`: option text to select | `this` | – |
+| `String getSelectedOption()` | Returns the currently selected option text, or `""` if none is selected. | – | selected option text | – |
+| `boolean isExpanded()` | Returns whether the dropdown option list is currently expanded. | – | `true` if expanded | – |
+| `SelectBox setExpanded(boolean expanded)` | Expands or collapses the dropdown option list. | `expanded`: target expanded state | `this` | – |
+| `SelectBox setOnChanged(Consumer<String> onChanged)` | Registers a callback invoked when the selected option changes via interaction. | `onChanged`: change listener (nullable) | `this` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `UiNode dispatchMouseMove(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+
+## `ShaderMaskUiNode`
+
+```text
+final class ShaderMaskUiNode extends UiShaderEffectNode
+```
+
+Weiche Schnittmaske für Widgets (`#1949`), z. B. ausgefranste Pergamentkanten: der Rotkanal einer Graustufen- oder Radial-Wipe-Textur, auf die Fläche gestreckt, gibt die Deckkraft des Teilbaums an.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShaderMaskUiNode(int maskTexture)` | Erzeugt die Maske. | `maskTexture`: GL-Textur mit linearem Filter; Zeile 0 ist oben | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setMaskTexture(int texture)` | Wechselt die Maske, etwa je Bild eines Wipes. | `texture`: GL-Textur | – | – |
+
+## `ShortcutCollisionAuditor`
+
+```text
+final class ShortcutCollisionAuditor
+```
+
+Meldet Tastenkürzel, die auf gleichzeitig aktiven Screen-Ebenen mehrdeutig belegt sind (`#1950`). Geprüft wird mit derselben Regel wie `Screen#triggerKeyBindings`: zusätzliche Modifikatoren werden toleriert, `Ctrl+S` passt also auch auf `Ctrl+Shift+S`. Screens unterhalb eines modalen Screens sind nicht aktiv.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ShortcutCollisionAuditor.Conflict> audit(ScreenManager manager, List<ShortcutCollisionAuditor.Layer> extra)` | Prüft die eingabefähigen Screens und optional weitere gleichzeitig aktive Ebenen (Studio-Panels). | `manager`: Screen-Stapel<br>`extra`: zusätzliche Ebenen, z. B. eine Studio-Tastenbelegung | Kollisionen, oberste Ebene zuerst | – |
+| `static List<ShortcutCollisionAuditor.Conflict> audit(List<ShortcutCollisionAuditor.Layer> layers)` | Prüft gleichzeitig aktive Ebenen paarweise. | `layers`: Ebenen, oberste zuerst | Kollisionen | – |
+
+## `ShortcutCollisionAuditor.Binding`
+
+```text
+static final record ShortcutCollisionAuditor.Binding
+```
+
+Belegung einer Ebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `key` | `int` | GLFW-Taste |
+| `mods` | `int` | geforderte Modifikatoren |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Binding(int key, int mods)` | – | `key`<br>`mods` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int key()` | – | – | – | – |
+| `int mods()` | – | – | – | – |
+
+## `ShortcutCollisionAuditor.Conflict`
+
+```text
+static final record ShortcutCollisionAuditor.Conflict
+```
+
+Kollision.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `chord` | `String` | Anschlag, der beide Belegungen auslösen würde, z. B. `Ctrl+S` |
+| `firstLayer` | `String` | obere Ebene (gewinnt) |
+| `secondLayer` | `String` | verdeckte Ebene |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Conflict(String chord, String firstLayer, String secondLayer)` | – | `chord`<br>`firstLayer`<br>`secondLayer` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String chord()` | – | – | – | – |
+| `String firstLayer()` | – | – | – | – |
+| `String secondLayer()` | – | – | – | – |
+
+## `ShortcutCollisionAuditor.Layer`
+
+```text
+static final record ShortcutCollisionAuditor.Layer
+```
+
+Aktive Ebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `bindings` | `List<ShortcutCollisionAuditor.Binding>` | Belegungen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layer(String name, List<ShortcutCollisionAuditor.Binding> bindings)` | – | `name`<br>`bindings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `List<ShortcutCollisionAuditor.Binding> bindings()` | – | – | – | – |
+
+## `SignLanguagePipWidget`
+
+```text
+final class SignLanguagePipWidget extends UiNode
+```
+
+Gebärdensprach-Bild-in-Bild (`#1933`): verschieb-, skalier- und spiegelbar, folgt den Dialogzeilen über Zeitmarken je Zeilenkennung. Skip und Sprachwechsel berechnen das Bild direkt aus Zeile und Zeit, ohne Drift.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SignLanguagePipWidget(Rect2f screen)` | Erzeugt das Overlay unten rechts. | `screen`: Bildschirmfläche | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addClip(String code, SignLanguagePipWidget.Clip clip)` | Legt den Clip einer Sprache ab; die erste Sprache wird aktiv. | `code`: Sprache<br>`clip`: Clip | – | – |
+| `void showLine(String lineId)` | Neue Dialogzeile (auch beim Text-Skip): springt an deren Startmarke. | `lineId`: Zeilenkennung | – | – |
+| `void setLanguage(String code)` | Sprachwechsel: dieselbe Zeile im anderen Clip, an gleicher relativer Stelle. | `code`: Sprache | – | – |
+| `int frameIndex()` | Anzuzeigendes Bild. | – | Index oder -1 ohne Zeile; nach Zeilenende bleibt das letzte Bild der Zeile | – |
+| `void setFlipped(boolean value)` | Spiegelt horizontal. | `value`: gespiegelt | – | – |
+| `void setReducedMotion(boolean reduced)` | Reduzierte Bewegung: kein Nachfedern am Rand. | `reduced`: an oder aus | – | – |
+| `void setPipWidth(float value)` | Setzt die Breite (Seitenverhältnis folgt dem Clip). | `value`: Pixel | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void dispose()` | Gibt die Textur frei. | – | – | – |
+
+## `SignLanguagePipWidget.Clip`
+
+```text
+static final record SignLanguagePipWidget.Clip
+```
+
+Frei anspringbarer Clip einer Sprache.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `fps` | `double` | Bildrate |
+| `frames` | `List<byte[]>` | RGBA-Bilder |
+| `cues` | `Map<String, SignLanguagePipWidget.Cue>` | Zeilenkennung zu Zeitmarke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Clip(int width, int height, double fps, List<byte[]> frames, Map<String, SignLanguagePipWidget.Cue> cues)` | – | `width`<br>`height`<br>`fps`<br>`frames`<br>`cues` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SignLanguagePipWidget.Clip decode(VideoPlayer.FrameSource source, int maxFrames, Map<String, SignLanguagePipWidget.Cue> cues)` | Dekodiert eine kurze Bildquelle vollständig (wahlfreier Zugriff). | `source`: Quelle, z. B. `VideoPlayer.FfmpegProcessFrameSource`<br>`maxFrames`: Obergrenze<br>`cues`: Zeitmarken | Clip | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `double fps()` | – | – | – | – |
+| `List<byte[]> frames()` | – | – | – | – |
+| `Map<String, SignLanguagePipWidget.Cue> cues()` | – | – | – | – |
+
+## `SignLanguagePipWidget.Cue`
+
+```text
+static final record SignLanguagePipWidget.Cue
+```
+
+Zeitmarke einer Dialogzeile im Clip.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `start` | `double` | Sekunden |
+| `end` | `double` | Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cue(double start, double end)` | – | `start`<br>`end` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double start()` | – | – | – | – |
+| `double end()` | – | – | – | – |
+
+## `SimulatedGlWindowBackend`
+
+```text
+final class SimulatedGlWindowBackend implements NativeWindowBackend
+```
+
+Headless Referenz-Implementierung von `NativeWindowBackend` (`#1223`). Bildet die für Multi-Monitor-Abdocken relevante OpenGL-3.3-Core-Semantik nach: Texturen und Puffer leben in der Share-Group (für alle geteilten Kontexte sichtbar), VAOs nur im erzeugenden Kontext; ein in einem fremden Kontext erzeugtes VAO, nicht erzeugte Namen oder Aufrufe ohne aktuellen Kontext liefern `GL_INVALID_OPERATION`, ungültige Größen `GL_INVALID_VALUE`. Die Framebuffer-Größe ergibt sich aus dem DPI-Faktor des Monitors, auf dem der Fenstermittelpunkt liegt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedGlWindowBackend(List<NativeWindowBackend.MonitorDescriptor> monitors)` | Erzeugt einen simulierten Desktop. | `monitors`: Monitore (mindestens einer) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<NativeWindowBackend.MonitorDescriptor> monitors()` | – | – | – | – |
+| `long createWindow(String title, int x, int y, int width, int height, long shareWith)` | – | `title`<br>`x`<br>`y`<br>`width`<br>`height`<br>`shareWith` | – | – |
+| `void destroyWindow(long window)` | – | `window` | – | – |
+| `void setWindowPosition(long window, int x, int y)` | – | `window`<br>`x`<br>`y` | – | – |
+| `int[] framebufferSize(long window)` | – | `window` | – | – |
+| `void makeContextCurrent(long window)` | – | `window` | – | – |
+| `void swapBuffers(long window)` | – | `window` | – | – |
+| `int createTexture(int width, int height)` | – | `width`<br>`height` | – | – |
+| `int createBuffer(float[] data)` | – | `data` | – | – |
+| `int createVertexArray(int buffer)` | – | `buffer` | – | – |
+| `void viewport(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – | – |
+| `void drawTextured(int vertexArray, int texture, int vertexCount)` | – | `vertexArray`<br>`texture`<br>`vertexCount` | – | – |
+| `int getError()` | – | – | – | – |
+| `int drawCalls(long window)` | Liefert die Zahl erfolgreicher Zeichenaufrufe im Kontext eines Fensters (Testhilfe). | `window`: Handle | Zeichenaufrufe | – |
+| `int swapCount(long window)` | Liefert die Zahl präsentierter Frames eines Fensters (Testhilfe). | `window`: Handle | Swaps | – |
+| `int[] viewportOf(long window)` | Liefert den zuletzt gesetzten Viewport eines Fensters (Testhilfe). | `window`: Handle | `{x, y, breite, höhe}` | – |
+| `List<Long> openWindows()` | Liefert die Handles aller offenen Fenster. | – | Handles | – |
+| `boolean closeRequested(long window)` | – | `window` | – | – |
+| `void requestClose(long window)` | Simuliert den Schließen-Knopf des Betriebssystems. | `window`: Handle | – | – |
+| `void setMonitorListener(Runnable listener)` | – | `listener` | – | – |
+| `void setWindowSize(long window, int width, int height)` | – | `window`<br>`width`<br>`height` | – | – |
+| `void disconnectMonitor(int index)` | Simuliert das Abstecken eines Monitors. | `index`: `MonitorDescriptor#index()` des Monitors | – | – |
+
+## `SkeletonShimmerNode`
+
+```text
+class SkeletonShimmerNode extends UiNode
+```
+
+Lade-Platzhalter mit Lichtverlauf (`#1895`). Die reservierte Höhe `Zeilen * Zeilenhöhe` bleibt nach dem Laden exakt gleich, so dass nachfolgende Elemente nicht springen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkeletonShimmerNode(int rows, float rowHeight)` | Erzeugt den Platzhalter. | `rows`: reservierte Zeilen<br>`rowHeight`: Zeilenhöhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void load(List<? extends UiNode> content)` | Ersetzt die Platzhalter durch Inhalt. | `content`: höchstens so viele Zeilen wie reserviert | – | – |
+| `boolean isLoaded()` | Ob Inhalt geladen ist. | – | Zustand | – |
+| `void setReduceMotion(boolean reduce)` | Bewegung reduzieren: statischer Platzhalter. | `reduce`: Schalter | – | – |
+| `float shimmerPhase()` | Lage des Lichtstreifens. | – | 0..1, bei reduzierter Bewegung 0 | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `SkillTreeCanvasWidget`
+
+```text
+final class SkillTreeCanvasWidget extends UiNode
+```
+
+Knoten- und Skill-Tree-Canvas (`#1915`): unendliches Pan/Zoom, Bezierkanten, leuchtender Voraussetzungspfad zum gewählten Knoten, Suchsprung und Mini-Übersichtskarte. Nur sichtbare Elemente werden gezeichnet, alle Flächen in einem Draw-Call.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkillTreeCanvasWidget()` | Erzeugt ein leeres Canvas. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addNode(SkillTreeCanvasWidget.Node node)` | Fügt einen Knoten ein oder ersetzt ihn. | `node`: Knoten | – | – |
+| `void addEdge(String from, String to)` | Fügt eine Kante ein. | `from`: Voraussetzung<br>`to`: Folgeknoten | – | – |
+| `void select(String id)` | Wählt einen Knoten und bestimmt alle Kanten seiner Voraussetzungskette. | `id`: Knoten oder `null` | – | – |
+| `Set<SkillTreeCanvasWidget.Edge> prerequisitePath()` | Kanten des leuchtenden Pfads. | – | Kanten | – |
+| `Optional<SkillTreeCanvasWidget.Node> search(String query)` | Suchsprung auf den ersten Knoten, dessen Kennung oder Beschriftung den Text enthält. | `query`: Suchtext | gefundener Knoten | – |
+| `void setReducedMotion(boolean reduced)` | Reduzierte Bewegung: Sprünge ohne Feder, kein Pulsieren. | `reduced`: an oder aus | – | – |
+| `void setView(float centerX, float centerY, float scale)` | Setzt den Ausschnitt. | `centerX`: Welt-X in der Mitte<br>`centerY`: Welt-Y in der Mitte<br>`scale`: Zoom | – | – |
+| `float zoom()` | Zoom. | – | Pixel je Welteinheit | – |
+| `float centerX()` | Welt-X in der Bildmitte. | – | X | – |
+| `float centerY()` | Welt-Y in der Bildmitte. | – | Y | – |
+| `int drawnNodes()` | Zuletzt gezeichnete Knoten. | – | Anzahl | – |
+| `int drawnEdges()` | Zuletzt gezeichnete Kanten. | – | Anzahl | – |
+| `Rect2f minimapBounds()` | Fläche der Übersichtskarte. | – | unten rechts | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void dispose()` | Gibt GL-Ressourcen frei. | – | – | – |
+
+## `SkillTreeCanvasWidget.Edge`
+
+```text
+static final record SkillTreeCanvasWidget.Edge
+```
+
+Kante von der Voraussetzung zum Folgeknoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | Voraussetzung |
+| `to` | `String` | Folgeknoten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Edge(String from, String to)` | – | `from`<br>`to` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+
+## `SkillTreeCanvasWidget.Node`
+
+```text
+static final record SkillTreeCanvasWidget.Node
+```
+
+Knoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung |
+| `label` | `String` | Beschriftung |
+| `x` | `float` | Welt-X (Mitte) |
+| `y` | `float` | Welt-Y (Mitte) |
+| `unlocked` | `boolean` | freigeschaltet |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(String id, String label, float x, float y, boolean unlocked)` | – | `id`<br>`label`<br>`x`<br>`y`<br>`unlocked` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `boolean unlocked()` | – | – | – | – |
+
+## `SkipNavigationLink`
+
+```text
+final class SkipNavigationLink extends UiNode
+```
+
+Verstecktes Sprungziel wie „Direkt zum Dialog“ (`#1903`): steht in der Tab-Reihenfolge vor allen anderen Elementen, wird nur mit Tastaturfokus gezeichnet und setzt den Fokus bei Enter/Leertaste auf sein Ziel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkipNavigationLink(String label, UiNode target, ScreenManager screens)` | Erzeugt den Link. | `label`: Beschriftung<br>`target`: Sprungziel; ist es nicht fokussierbar, gilt sein erstes fokussierbares Kind<br>`screens`: Fokusverwaltung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String label()` | Beschriftung. | – | Text | – |
+| `void activate()` | Springt zum Ziel. | – | – | – |
+
+## `Slider`
+
+```text
+class Slider extends UiNode
+```
+
+Interactive horizontal slider supporting click-jump, continuous mouse dragging, step snapping, and keyboard Left/Right arrow adjustments.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_WIDTH` | `float` | `300.0` | Default preferred width in logical pixels. |
+| `DEFAULT_HEIGHT` | `float` | `28.0` | Default preferred height in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Slider(float value, float min, float max, Consumer<Float> onChanged)` | Creates a horizontal `Slider`. | `value`: initial value<br>`min`: minimum range bound<br>`max`: maximum range bound (`>= min`)<br>`onChanged`: callback invoked whenever user interaction changes the value (nullable) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Slider setValue(float value)` | Sets the slider value programmatically (clamped and snapped to `getStep()` if positive) without invoking `onChanged`. | `value`: new value | `this` | – |
+| `float getValue()` | Returns current slider value. | – | current slider value | – |
+| `float getMin()` | Returns minimum bound. | – | minimum bound | – |
+| `float getMax()` | Returns maximum bound. | – | maximum bound | – |
+| `Slider setStep(float step)` | Configures discrete step snapping (`<= 0` disables snapping for continuous control). | `step`: step size in value units | `this` | – |
+| `float getStep()` | Returns configured step size (`0` when continuous). | – | configured step size (`0` when continuous) | – |
+| `boolean isDragging()` | Returns `true` while actively dragged by the pointer. | – | `true` while actively dragged by the pointer | – |
+| `Slider setOnChanged(Consumer<Float> onChanged)` | Updates the change callback. | `onChanged`: change listener (nullable) | `this` | – |
+| `float getNormalizedValue()` | Returns normalized slider position in `[0, 1]`. | – | normalized slider position in `[0, 1]` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `SmartCodeTextArea`
+
+```text
+class SmartCodeTextArea extends RichCodeTextArea
+```
+
+Code-Editor auf Basis von `RichCodeTextArea` mit Multi-Cursor (`#1254`), Sticky-Scroll (`#1255`), Inlay-Hints (`#1257`), Hover-Vorschau (`#1258`), Regenbogen-Klammern (`#1259`), Code-Lens (`#1260`) und Snippets (`#1261`). Wortumbruch ist aus, damit Spalten und Zusatzzeilen eindeutig bleiben. Tasten zusätzlich zur Basisklasse: `Ctrl+D` nächstes Vorkommen, `Ctrl+C/X/V`, `Esc` ein Caret, `Tab` Snippet; Maus: `Alt`-Klick weiteres Caret, `Alt`-Ziehen Blockauswahl.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SmartCodeTextArea()` | Erzeugt den Editor. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setClipboard(Supplier<String> reader, Consumer<String> writer)` | Verbindet die System-Zwischenablage. | `reader`: liest den Text<br>`writer`: schreibt den Text | – | – |
+| `StickyScrollHeader stickyHeader()` | Liefert den Sticky-Scroll-Kopf. | – | Kopf | – |
+| `MultiCursorModel cursorModel()` | Liefert die Carets. | – | Multi-Cursor-Modell | – |
+| `SnippetSession snippetSession()` | Liefert die laufende Snippet-Sitzung. | – | Sitzung oder `null` | – |
+| `int caretLine()` | Liefert die logische Zeile des Cursors. | – | Zeile ab `0` | – |
+| `void revealLine(int line)` | Setzt den Cursor an den Beginn einer Zeile und zentriert sie. | `line`: logische Zeile ab `0` | – | – |
+| `void setInlayHints(Function<String, List<EditorInlayHints.Hint>> source)` | Setzt die Quelle der Inlay-Hints. | `source`: Text zu Hinweisen | – | – |
+| `void setInlayHintsEnabled(boolean enabled)` | Schaltet die Inlay-Hints. | `enabled`: `true` zum Anzeigen | – | – |
+| `void setCodeLenses(Function<String, List<EditorCodeLens.Lens>> source, Consumer<String> startAtLabel)` | Setzt Code-Lenses und deren Testaktion. | `source`: Text zu Metazeilen<br>`startAtLabel`: erhält beim Klick auf „Ab hier testen“ den Labelnamen | – | – |
+| `List<EditorInlayHints.Hint> inlayHints()` | Liefert die angezeigten Inlay-Hints. | – | Hinweise | – |
+| `List<EditorCodeLens.Lens> codeLenses()` | Liefert die angezeigten Metazeilen. | – | Metazeilen | – |
+| `Rect2f caretRect(int offset)` | – | `offset` | – | – |
+| `int offsetAtPoint(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
+| `Rect2f testActionBounds(String label)` | Liefert das Rechteck der Aktion „Ab hier testen“ über einem Label. | `label`: Labelname | Rechteck oder `null`, wenn nicht vorhanden | – |
+| `void setHoverPreview(HoverPreviewPopover popover)` | Verbindet die Hover-Vorschau. | `popover`: Popover | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `SmartFocusMarqueeLabel`
+
+```text
+class SmartFocusMarqueeLabel extends UiNode
+```
+
+Überlange Titel mit Ellipsis; nur bei Fokus oder Hover langsames Hin-und-Her-Scrollen (`#1945`). Bei reduzierter Bewegung entfällt das Scrollen, stattdessen zeigt der `ScreenManager` den vollen Titel als Tooltip (bei Hover und Tastaturfokus).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SmartFocusMarqueeLabel(String text, float fontSize, BooleanSupplier reduceMotion)` | Erzeugt das Label. | `text`: Titel<br>`fontSize`: Schriftgröße<br>`reduceMotion`: live gelesen, z. B. `preferences::isReduceMotion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isTruncated()` | Liefert, ob der Titel nicht passt. | – | `true` bei Überlänge | – |
+| `String displayText()` | Liefert den aktuell gezeichneten Text. | – | voller Text beim Scrollen, sonst ggf. mit `…` gekürzt | – |
+| `float scrollOffset()` | Liefert den Scroll-Versatz. | – | Pixel nach links | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `SnapCarouselWidget`
+
+```text
+final class SnapCarouselWidget extends UiNode
+```
+
+Virtualisiertes Karussell mit Einrasten (`#1863`). Beim Ziehen folgt die Spur dem Zeiger 1:1; beim Loslassen rastet sie mit einer Feder (Dämpfung 0,8, Reaktionszeit 0,4 s) und übergebener Geschwindigkeit zentriert ein. Ein schneller Wisch führt genau zur nächsten Karte. Nur Karten nahe der Mitte existieren als Kinder. Mit `setReducedMotion(boolean)` springt es ohne Überschwingen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SWIPE_VELOCITY` | `float` | `400.0` | Ab dieser Geschwindigkeit (Pixel/s) gilt das Loslassen als Wisch. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SnapCarouselWidget(int count, float cardWidth, float spacing, IntFunction<UiNode> factory)` | Erzeugt das Karussell. | `count`: Kartenzahl<br>`cardWidth`: Kartenbreite in Pixeln<br>`spacing`: Abstand<br>`factory`: erzeugt die Karte zu einem Index | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SnapCarouselWidget setLoop(boolean value)` | Schaltet die Endlosschleife. | `value`: `true` für Schleife | `this` | – |
+| `SnapCarouselWidget setReducedMotion(boolean value)` | Schaltet reduzierte Bewegung. | `value`: `true` für Sprung statt Feder | `this` | – |
+| `double position()` | Spurposition in Pixeln; `i * (cardWidth + spacing)` zentriert Karte `i`. | – | Position | – |
+| `int currentPage()` | Zielkarte (bzw. aktuelle Karte), modulo Kartenzahl. | – | Index | – |
+| `boolean isSettled()` | Liefert, ob die Spur ruht. | – | `true` ohne Bewegung | – |
+| `int liveCards()` | Anzahl der existierenden Karten-Widgets. | – | Anzahl | – |
+| `UiNode card(int index)` | Karte zum Index, falls sie gerade existiert. | `index`: Index | Widget oder `null` | – |
+| `void showPage(int index)` | Rastet auf eine Karte ein. | `index`: Kartenindex (bei Schleife auch außerhalb von `0..count-1`) | – | – |
+| `void beginDrag(float x, double timeSeconds)` | Beginnt das Ziehen; eine laufende Bewegung wird an der sichtbaren Stelle gegriffen. | `x`: Zeiger-X<br>`timeSeconds`: Zeitpunkt | – | – |
+| `void dragTo(float x, double timeSeconds)` | Zieht die Spur. | `x`: Zeiger-X<br>`timeSeconds`: Zeitpunkt | – | – |
+| `void endDrag(double timeSeconds)` | Lässt los und rastet ein. | `timeSeconds`: Zeitpunkt | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `SnippetSession`
+
+```text
+final class SnippetSession
+```
+
+Snippet mit Tab-Stopps und gespiegelten Platzhaltern (`#1261`). Vorlagen verwenden `$1`, `${1:Vorgabe}` und `$0` (Endposition). Alle Vorkommen derselben Nummer sind verknüpft: eine Änderung an einem wirkt synchron auf alle.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TEMPLATES` | `Map<String, String>` | – | Eingebaute Kürzel. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SnippetSession expand(String document, int from, int to, String template)` | Fügt ein Snippet ein; die Einrückung der Einfügezeile wird übernommen. | `document`: Text<br>`from`: Beginn des zu ersetzenden Kürzels<br>`to`: Ende des Kürzels<br>`template`: Vorlage | Sitzung; `text()` enthält das neue Dokument | – |
+| `String text()` | Liefert das Dokument mit dem eingefügten Snippet. | – | Text | – |
+| `int activeStop()` | Liefert die Nummer des aktiven Tab-Stopps. | – | Nummer (`0` = Endposition), `-1` ohne Stopps | – |
+| `Optional<int[]> selection()` | Liefert den Bereich des aktiven Stopps (erstes Vorkommen). | – | `{start, ende}` oder leer | – |
+| `List<int[]> ranges(int number)` | Liefert alle Bereiche einer Nummer. | `number`: Tab-Stopp | je `{start, ende}` | – |
+| `boolean next()` | Springt zum nächsten Stopp. | – | `false`, wenn die Sitzung damit beendet ist (Endposition erreicht oder keine weiteren) | – |
+| `Optional<Integer> edit(int from, int to, String value)` | Ersetzt einen Bereich innerhalb eines aktiven Platzhalters und spiegelt den neuen Wert. | `from`: Beginn<br>`to`: Ende<br>`value`: Einfügung | neue Cursorposition oder leer, wenn der Bereich außerhalb des aktiven Stopps liegt | – |
+
+## `SparklineAndRadarChartWidget`
+
+```text
+final class SparklineAndRadarChartWidget extends UiNode
+```
+
+Linien-/Flächenverlauf mit LTTB-Downsampling und N-Achsen-Spinnennetz-Diagramm (`#1927`), gezeichnet in einem Draw-Call.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SparklineAndRadarChartWidget()` | Erzeugt ein leeres Diagramm. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSeries(float[] values)` | Zeigt einen Verlauf. | `values`: Messwerte in zeitlicher Folge | – | – |
+| `void setRadar(List<String> labels, float[] values)` | Zeigt ein Spinnennetz. | `labels`: Achsennamen (mindestens drei)<br>`values`: Werte je Achse in `[0, 1]` | – | – |
+| `void setMaxPoints(int points)` | Begrenzt die gezeichneten Punkte. | `points`: mindestens 3 | – | – |
+| `static int[] lttb(float[] values, int threshold)` | Largest-Triangle-Three-Buckets: wählt `threshold` Indizes und behält Anfang, Ende und Spitzen. | `values`: Messwerte (x ist der Index)<br>`threshold`: Zielanzahl (`>= 3`) | aufsteigende Indizes | – |
+| `int lastVertexCount()` | Zuletzt gezeichnete Vertexzahl. | – | Anzahl | – |
+| `void dispose()` | Gibt GL-Ressourcen frei. | – | – | – |
+
+## `SparklineAndRadarChartWidget.Mode`
+
+```text
+static final enum SparklineAndRadarChartWidget.Mode
+```
+
+Darstellung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SPARKLINE` | Linie mit Fläche. |
+| `RADAR` | Spinnennetz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SparklineAndRadarChartWidget.Mode[] values()` | – | – | – | – |
+| `static SparklineAndRadarChartWidget.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `SpatialFocusNavigator`
+
+```text
+final class SpatialFocusNavigator
+```
+
+Zweidimensionaler Fokus-Router für D-Pad und Pfeiltasten (`#1833`). Je Richtung gewinnt der Kandidat mit der kleinsten Kosten aus Abstand entlang der Richtung, Querversatz und Überlappungs-Bonus; Kandidaten im 45°-Strahlkegel oder mit Querüberlappung haben Vorrang, sonst zählt die Halbebene. Ohne Kandidat springt der Fokus auf die Gegenseite. Wäre dadurch ein Widget nicht erreichbar, folgen Links/Rechts stattdessen der Lesereihenfolge, sodass immer alle aktiven Widgets erreichbar sind.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpatialFocusNavigator of(List<UiNode> focusables)` | Baut den Fokusgraphen über die gegebenen, bereits gelayouteten Widgets. | `focusables`: aktive Widgets | Router | – |
+| `static List<UiNode> activeWidgets(UiNode root)` | Sammelt alle sichtbaren, aktivierten und fokussierbaren Knoten eines Teilbaums. | `root`: Wurzel | Widgets in Baumreihenfolge | – |
+| `UiNode next(UiNode current, SpatialFocusNavigator.Direction direction)` | Nächstes Widget. | `current`: fokussiertes Widget oder `null`<br>`direction`: Richtung | Ziel; ohne bekannten Ausgangspunkt das erste Widget, bei leerer Liste `null` | – |
+| `boolean usesReadingOrderFallback()` | Ob Links/Rechts auf die Lesereihenfolge zurückgefallen sind. | – | `true`, wenn die rein räumlichen Kanten nicht alles erreicht hätten | – |
+| `boolean singleDirectionReachesAll(UiNode start, SpatialFocusNavigator.Direction direction)` | Ob wiederholtes Drücken einer einzigen Richtung jedes Widget erreicht (Sprach-/Ein-Tasten-Bedienung). | `start`: Ausgangswidget<br>`direction`: Richtung | `true`, wenn alle Widgets erreicht werden | – |
+
+## `SpatialFocusNavigator.Direction`
+
+```text
+static final enum SpatialFocusNavigator.Direction
+```
+
+Navigationsrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UP` | Nach oben. |
+| `DOWN` | Nach unten. |
+| `LEFT` | Nach links. |
+| `RIGHT` | Nach rechts. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpatialFocusNavigator.Direction[] values()` | – | – | – | – |
+| `static SpatialFocusNavigator.Direction valueOf(String name)` | – | `name` | – | – |
+
+## `SpatialUiAudioCueEngine`
+
+```text
+final class SpatialUiAudioCueEngine
+```
+
+Räumliche UI-Klänge (`#1938`): Panning aus der X-Position, Tonhöhe aus der Y-Position eines Widgets.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_PAN` | `float` | `0.65` | Größtes Panning; Widgets im äußeren Zehntel des Bildschirms erreichen es. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpatialUiAudioCueEngine(UiAudioThemeSheet theme, SpatialUiAudioCueEngine.CueSink sink, float width, float height)` | Erzeugt die Engine. | `theme`: Rollen-Zuordnung<br>`sink`: Audioausgabe<br>`width`: logische Bildschirmbreite<br>`height`: logische Bildschirmhöhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float panFor(float x)` | Panning für eine horizontale Position. | `x`: logische X-Koordinate | Panning in `[-0.65, 0.65]` | – |
+| `float pitchFor(float y)` | Tonhöhen-Abstufung für eine vertikale Position (oben höher). | `y`: logische Y-Koordinate | Faktor in `[0.9, 1.1]` | – |
+| `void cue(UiNode node, SpatialUiAudioCueEngine.Kind kind)` | Spielt den Klang eines Widgets. | `node`: Widget<br>`kind`: Bedienart | – | – |
+
+## `SpatialUiAudioCueEngine.CueSink`
+
+```text
+static interface SpatialUiAudioCueEngine.CueSink
+```
+
+Ausgabe, in der Laufzeit `AudioEngine::playUiCue`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void play(String cue, float volume, float pan, float pitch, float duckGain, double duckSeconds)` | Spielt einen Klang. | `cue`: Klangschlüssel<br>`volume`: Lautstärke<br>`pan`: Panning<br>`pitch`: Tonhöhenfaktor<br>`duckGain`: Absenkfaktor<br>`duckSeconds`: Absenkdauer | – | – |
+
+## `SpatialUiAudioCueEngine.Kind`
+
+```text
+static final enum SpatialUiAudioCueEngine.Kind
+```
+
+Art der Bedienung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOVER` | Zeiger oder Fokus erreicht ein Widget. |
+| `CLICK` | Aktivierung. |
+| `SCROLL` | Scrollrad. |
+| `TICK` | Reglerschritt. |
+| `OPEN` | Modaler Screen öffnet sich. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpatialUiAudioCueEngine.Kind[] values()` | – | – | – | – |
+| `static SpatialUiAudioCueEngine.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `SpeakerCaptionStyler`
+
+```text
+final class SpeakerCaptionStyler
+```
+
+Sprecher-farbcodierte Barrierefreiheits-Captions (`#1849`): ordnet Sprechern eindeutige, WCAG-geprüfte Badge-Farben, optionale Namenspräfixe und Richtungspfeile (`<Links`, `Rechts>`) zu. Die Badge-Farbe ist die Schriftfarbe des Sprecherkürzels auf der gewählten `CaptionBox`. Sie wird für jede Box so erzeugt, dass `MIN_CONTRAST` (`7:1`, WCAG AAA) nach der Rundung auf `#RRGGBB` erreicht ist. Eine `CaptionBox` ist nur wählbar, wenn dieser Kontrast überhaupt erreichbar ist: bei Boxen mit Leuchtdichte zwischen `0.093` und `0.30` gibt es weder hell noch dunkel eine Farbe mit `7:1`; `register(CaptionBox)` lehnt sie ab. Boxen sind deckend (`#RRGGBB`), da ein transparenter Hintergrund keinen Kontrast garantieren kann.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN_CONTRAST` | `double` | `7.0` | Geforderter Mindestkontrast (WCAG 2.1 AAA, normaler Text). |
+| `DEFAULT_BOXES` | `List<SpeakerCaptionStyler.CaptionBox>` | – | Vorgegebene wählbare Boxen (alle erfüllen `MIN_CONTRAST` mit Farbe, Text und Pfeil). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpeakerCaptionStyler()` | Erzeugt einen Styler mit `DEFAULT_BOXES` und der Box `Dark Slate`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isSelectable(SpeakerCaptionStyler.CaptionBox box)` | Prüft, ob für die Box Farben mit `MIN_CONTRAST` existieren. | `box`: Box | `true`, wenn sie wählbar ist | – |
+| `void register(SpeakerCaptionStyler.CaptionBox box)` | Nimmt eine zusätzliche Box in die Auswahl auf. | `box`: Box | – | `IllegalArgumentException`: wenn `7:1` nicht erreichbar ist |
+| `List<SpeakerCaptionStyler.CaptionBox> selectableBoxes()` | Liefert alle wählbaren Boxen. | – | unveränderliche Liste | – |
+| `void selectBox(SpeakerCaptionStyler.CaptionBox box)` | Wählt die aktive Box. | `box`: Box (muss registriert sein) | – | – |
+| `SpeakerCaptionStyler.CaptionBox selectedBox()` | Liefert die aktive Box. | – | Box | – |
+| `void setNamePrefix(boolean enabled)` | Schaltet den Namenspräfix ein oder aus. | `enabled`: `true` für `Name:` | – | – |
+| `void setDirectionArrows(boolean enabled)` | Schaltet die Richtungspfeile ein oder aus. | `enabled`: `true` für `<` und `>` | – | – |
+| `String badgeColor(String speaker)` | Liefert die Badge-Farbe eines Sprechers auf der aktiven Box. Sprecher erhalten in Reihenfolge ihres ersten Auftretens verschiedene Farbtöne (Goldener Winkel). | `speaker`: Sprecher-ID | `#RRGGBB` mit Kontrast `>= 7:1` zur aktiven Box | – |
+| `String badgeColor(String speaker, SpeakerCaptionStyler.CaptionBox box)` | Liefert die Badge-Farbe eines Sprechers auf einer beliebigen wählbaren Box. | `speaker`: Sprecher-ID<br>`box`: Box (nach `isSelectable(CaptionBox)`) | `#RRGGBB` mit Kontrast `>= 7:1` zur Box | – |
+| `static String textColor(SpeakerCaptionStyler.CaptionBox box)` | Liefert die Textfarbe der Zeile auf der Box (Schwarz oder Weiß, je nach größerem Kontrast). | `box`: Box | `#000000` oder `#ffffff` | – |
+| `SpeakerCaptionStyler.StyledCaption style(String speaker, String text, SpeakerCaptionStyler.Direction direction)` | Stylt eine Caption-Zeile. | `speaker`: Sprecher-ID (leer: keine Sprecheranzeige)<br>`text`: gesprochener Text<br>`direction`: Richtung | gestylte Zeile | – |
+| `List<String> verifyAll(List<String> speakers)` | Automatische Farbprüfung: erzeugt für alle gegebenen Sprecher auf jeder wählbaren Box die Badge-Farbe und liefert alle Verletzungen von `MIN_CONTRAST` oder der Eindeutigkeit. | `speakers`: Sprecher-IDs | Fehlermeldungen; leer, wenn alles in Ordnung ist | – |
+
+## `SpeakerCaptionStyler.CaptionBox`
+
+```text
+static final record SpeakerCaptionStyler.CaptionBox
+```
+
+Wählbare, deckende Caption-Box.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `backgroundHex` | `String` | Hintergrund als `#RRGGBB` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaptionBox(String name, String backgroundHex)` | Prüft Name und Farbformat. | `name`<br>`backgroundHex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String backgroundHex()` | – | – | – | – |
+
+## `SpeakerCaptionStyler.Direction`
+
+```text
+static final enum SpeakerCaptionStyler.Direction
+```
+
+Anzeige der Sprecherrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT` | Sprecher links im Bild: `<Name`. |
+| `RIGHT` | Sprecher rechts im Bild: `Name>`. |
+| `NONE` | Mittig oder unbekannt: kein Pfeil. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpeakerCaptionStyler.Direction[] values()` | – | – | – | – |
+| `static SpeakerCaptionStyler.Direction valueOf(String name)` | – | `name` | – | – |
+| `static SpeakerCaptionStyler.Direction fromScreenX(float speakerX, float screenWidth)` | Leitet die Richtung aus der horizontalen Position des Sprechers ab. | `speakerX`: Mitte des Sprechers in Bildkoordinaten<br>`screenWidth`: Bildbreite | `LEFT` im linken, `RIGHT` im rechten Drittel, sonst `NONE` | – |
+
+## `SpeakerCaptionStyler.StyledCaption`
+
+```text
+static final record SpeakerCaptionStyler.StyledCaption
+```
+
+Fertig gestylte Caption-Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Präfix aus Namen und Pfeil (leer ohne Präfix) |
+| `body` | `String` | gesprochener Text |
+| `badgeHex` | `String` | Farbe des Sprecher-Badges |
+| `textHex` | `String` | Farbe des Zeilentextes |
+| `boxHex` | `String` | Farbe der Caption-Box |
+| `direction` | `SpeakerCaptionStyler.Direction` | Richtung |
+| `badgeContrast` | `double` | Kontrast Badge zu Box |
+| `textContrast` | `double` | Kontrast Text zu Box |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StyledCaption(String label, String body, String badgeHex, String textHex, String boxHex, SpeakerCaptionStyler.Direction direction, double badgeContrast, double textContrast)` | – | `label`<br>`body`<br>`badgeHex`<br>`textHex`<br>`boxHex`<br>`direction`<br>`badgeContrast`<br>`textContrast` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String text()` | Liefert den Anzeigetext inklusive Präfix und Pfeil. | – | Text ohne Auszeichnung | – |
+| `String richText()` | Liefert den Text mit eingefärbtem Sprecher-Badge (`{color=…}`-Tag des Rich-Text-Parsers). | – | Text mit Auszeichnung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `String body()` | – | – | – | – |
+| `String badgeHex()` | – | – | – | – |
+| `String textHex()` | – | – | – | – |
+| `String boxHex()` | – | – | – | – |
+| `SpeakerCaptionStyler.Direction direction()` | – | – | – | – |
+| `double badgeContrast()` | – | – | – | – |
+| `double textContrast()` | – | – | – | – |
+
+## `SpeechPreviewPanel`
+
+```text
+class SpeechPreviewPanel extends UiNode
+```
+
+Split-Screen-Spalte, die die Vorlesetexte des `FocusSpeechNarrator` mitlaufen lässt (`#1366`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpeechPreviewPanel(FocusSpeechNarrator narrator)` | Erzeugt die Spalte. | `narrator`: Quelle | – |
+
+## `SplashScreen`
+
+```text
+class SplashScreen extends Screen
+```
+
+Cold-start boot splash and loading overlay (`#0382`) displaying the KAGAYAKI brand, `EngineVersion` banner, load progress bar, and click/key skip in quick-test/demo mode.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"splash_screen"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplashScreen()` | Creates a splash screen (`Z = 550`) showing engine version metadata and progress. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setProgress(float value, String message)` | Updates normalized load progress `[0, 1]` and status caption. | `value`: progress fraction<br>`message`: optional status message (null keeps existing) | – | – |
+| `float getProgress()` | Returns current splash loading progress in `[0, 1]`. | – | progress fraction | – |
+| `SplashScreen setSkippable(boolean skippable)` | Enables or disables skipping via click/Space/Enter (e.g., demo/quick-test mode). | `skippable`: `true` to allow skipping before progress reaches `1.0` | `this` | – |
+| `boolean isSkippable()` | Returns whether skipping is permitted. | – | `true` if skippable | – |
+| `SplashScreen setOnComplete(Runnable onComplete)` | Sets callback invoked once when splash loading finishes or is skipped. | `onComplete`: completion callback (nullable) | `this` | – |
+| `boolean trySkip()` | Skips the splash screen if `isSkippable()` is `true`. | – | `true` if skipped now | – |
+| `boolean isDismissed()` | Returns whether this splash screen has completed and dismissed. | – | `true` when dismissed | – |
+| `String getVersionBannerText()` | Returns displayed version banner text. | – | formatted engine version string | – |
+
+## `SplitEditorDocument`
+
+```text
+final class SplitEditorDocument
+```
+
+Ein geöffnetes Dokument, das sich beliebig viele Editor-Ansichten teilen (`#1228`). Alle Ansichten lesen denselben `PieceTableEditor`; eine Änderung ist damit ohne Kopie oder Nachrichten sofort sichtbar. Beobachter werden synchron innerhalb des Änderungsaufrufs informiert, um Cursor und Scroll-Anker nachzuführen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitEditorDocument(String path, String text)` | Öffnet ein Dokument. | `path`: Dateipfad (Identität und Reitertitel)<br>`text`: Anfangsinhalt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String path()` | Liefert den Dateipfad. | – | Pfad | – |
+| `PieceTable table()` | Liefert den aktuellen Textstand. | – | Piece-Table | – |
+| `void replace(int offset, int length, String text)` | Ersetzt einen Bereich. | `offset`: Start<br>`length`: entfernte Zeichen<br>`text`: eingefügter Text | – | – |
+| `boolean undo()` | Macht den letzten Schritt rückgängig. | – | `true`, falls etwas geändert wurde | – |
+| `boolean redo()` | Stellt den zuletzt zurückgenommenen Schritt wieder her. | – | `true`, falls etwas geändert wurde | – |
+| `void markSaved()` | Merkt den aktuellen Stand als gespeichert. | – | – | – |
+| `boolean isDirty()` | Prüft, ob ungespeicherte Änderungen vorliegen. | – | `true`, falls geändert | – |
+
+## `SplitEditorManager`
+
+```text
+final class SplitEditorManager extends UiNode
+```
+
+Split-Editor mit verschachtelten Editor-Gruppen und Tab-Leisten (`#1228`, `#1229`). Die Gruppen sind die `TabWellNode`s eines `DockLayoutEngine`-Baums, ein Reiter ist ein Panel darin. Jeder Reiter besitzt seine `SplitEditorPane`; beim Verschieben zwischen Gruppen wandert dieses Objekt mit, Cursor und Scroll-Position bleiben daher unverändert. Maus: Linksklick aktiviert, Ziehen sortiert um oder verschiebt in eine andere Gruppe, Mittelklick schließt (außer bei angehefteten Reitern), die Schaltfläche am rechten Rand öffnet die Liste der Reiter, die nicht in die Leiste passen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TAB_HEIGHT` | `float` | `26.0` | Höhe der Tab-Leiste. |
+| `TAB_WIDTH` | `float` | `140.0` | Breite eines Reiters. |
+| `OVERFLOW_WIDTH` | `float` | `24.0` | Breite der Überlauf-Schaltfläche. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitEditorManager()` | Erzeugt einen leeren Editor mit einer Gruppe. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> groups()` | Liefert die Gruppen-IDs in Baumreihenfolge. | – | IDs | – |
+| `String activeGroup()` | Liefert die aktive Gruppe. | – | Gruppen-ID | – |
+| `List<SplitEditorManager.Tab> tabs(String group)` | Liefert die Reiter einer Gruppe in Anzeigereihenfolge. | `group`: Gruppen-ID | Reiter | – |
+| `Optional<SplitEditorManager.Tab> activeTab(String group)` | Liefert den aktiven Reiter einer Gruppe. | `group`: Gruppen-ID | Reiter oder leer | – |
+| `SplitEditorManager.Tab open(SplitEditorDocument document, boolean preview)` | Öffnet ein Dokument in der aktiven Gruppe. Eine Vorschau ersetzt die bisherige Vorschau der Gruppe. | `document`: Dokument<br>`preview`: `true` für den Vorschaumodus | Reiter | – |
+| `SplitEditorManager.Tab split(String tabId, SplitNode.Orientation orientation)` | Teilt die Gruppe eines Reiters und zeigt dessen Dokument in der neuen Gruppe in einer unabhängigen Ansicht. | `tabId`: Ausgangsreiter<br>`orientation`: `HORIZONTAL` = nebeneinander, `VERTICAL` = übereinander | Reiter der neuen Gruppe | – |
+| `void activate(String tabId)` | Aktiviert einen Reiter und fokussiert seine Ansicht. | `tabId`: Reiter | – | – |
+| `void setPinned(String tabId, boolean pinned)` | Heftet einen Reiter an (er rückt zu den angehefteten nach vorn) oder löst ihn. | `tabId`: Reiter<br>`pinned`: neuer Zustand | – | – |
+| `boolean close(String tabId)` | Schließt einen Reiter; angeheftete Reiter sind geschützt. | `tabId`: Reiter | `true`, falls geschlossen | – |
+| `void move(String tabId, String group, int index)` | Verschiebt einen Reiter an eine Position einer Gruppe (Umsortieren oder Gruppenwechsel). | `tabId`: Reiter<br>`group`: Zielgruppe<br>`index`: Zielposition | – | – |
+| `Rect2f groupBounds(String group)` | Liefert den Bereich einer Gruppe (inklusive Tab-Leiste). | `group`: Gruppen-ID | Rechteck in logischen Koordinaten | – |
+| `Optional<Rect2f> tabBounds(String tabId)` | Liefert das Rechteck eines in der Leiste sichtbaren Reiters. | `tabId`: Reiter | Rechteck oder leer, falls der Reiter im Überlauf liegt | – |
+| `List<SplitEditorManager.Tab> visibleTabs(String group)` | Liefert die in der Leiste gezeigten Reiter; der aktive ist immer darunter. | `group`: Gruppen-ID | sichtbare Reiter | – |
+| `List<SplitEditorManager.Tab> overflowTabs(String group)` | Liefert die Reiter der Überlauf-Liste. | `group`: Gruppen-ID | verdeckte Reiter | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `UiNode dispatchMouseMove(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
+| `boolean dispatchMouseUp(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+| `boolean dispatchCharTyped(char ch)` | – | `ch` | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `String groupOf(String tabId)` | Liefert die Gruppe eines Reiters. | `tabId`: Reiter | Gruppen-ID | – |
+
+## `SplitEditorManager.Tab`
+
+```text
+static final class SplitEditorManager.Tab
+```
+
+Ein Reiter samt Ansicht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | Liefert die Reiter-ID. | – | ID | – |
+| `SplitEditorPane pane()` | Liefert die Ansicht. | – | Ansicht | – |
+| `boolean pinned()` | Prüft, ob der Reiter angeheftet ist. | – | `true`, falls angeheftet | – |
+| `boolean preview()` | Prüft, ob der Reiter im kursiven Vorschaumodus ist. | – | `true` für Vorschau | – |
+| `String title()` | Liefert den Titel (Dateiname). | – | Titel | – |
+
+## `SplitEditorPane`
+
+```text
+final class SplitEditorPane extends UiNode
+```
+
+Eine Ansicht auf ein `SplitEditorDocument` mit eigenem Cursor und eigener Scroll-Position (`#1228`, `#1229`). Die sichtbaren Zeilen werden bei jedem Zugriff aus dem gemeinsamen Dokument gelesen. Ändert eine andere Ansicht Zeilen oberhalb des eigenen Ausschnitts, wandert der Scroll-Anker mit, der Ausschnitt bleibt stehen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LINE_HEIGHT` | `float` | `18.0` | Zeilenhöhe in logischen Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitEditorPane(SplitEditorDocument document)` | Erzeugt eine Ansicht. | `document`: geteiltes Dokument | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SplitEditorDocument document()` | Liefert das Dokument. | – | Dokument | – |
+| `int cursor()` | Liefert die Cursor-Position als Zeichen-Offset. | – | Offset | – |
+| `void setCursor(int offset)` | Setzt den Cursor (auf das Dokument geklemmt). | `offset`: Zeichen-Offset | – | – |
+| `double scrollY()` | Liefert den vertikalen Scroll-Versatz. | – | Pixel | – |
+| `double scrollX()` | Liefert den horizontalen Scroll-Versatz. | – | Pixel | – |
+| `void scrollTo(double x, double y)` | Setzt beide Scroll-Versätze. | `x`: horizontal in Pixeln<br>`y`: vertikal in Pixeln | – | – |
+| `int firstVisibleLine()` | Liefert die erste sichtbare Zeile. | – | Zeilenindex | – |
+| `List<String> visibleLines()` | Liefert die aktuell sichtbaren Zeilen, direkt aus dem Dokument gelesen. | – | Zeilen ohne Zeilenumbruch | – |
+
+## `SplitNode`
+
+```text
+final class SplitNode extends DockNode
+```
+
+Binäre Teilung des Docking-Baums (`#1222`) mit stufenlosem Teilungsverhältnis.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitNode(String id, SplitNode.Orientation orientation, double ratio, DockNode first, DockNode second)` | Erzeugt eine Teilung. | `id`: Knoten-ID<br>`orientation`: Richtung<br>`ratio`: Anteil des ersten Kindes am verfügbaren Platz (`0..1`)<br>`first`: erstes Kind (links bzw. oben)<br>`second`: zweites Kind (rechts bzw. unten) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SplitNode.Orientation orientation()` | Liefert die Richtung. | – | Richtung | – |
+| `double ratio()` | Liefert das Teilungsverhältnis. | – | Anteil des ersten Kindes | – |
+| `void setRatio(double ratio)` | Setzt das Teilungsverhältnis stufenlos. | `ratio`: Anteil `0..1` | – | – |
+| `DockNode first()` | Liefert das erste Kind. | – | erstes Kind | – |
+| `DockNode second()` | Liefert das zweite Kind. | – | zweites Kind | – |
+| `int minWidth(int splitterThickness)` | – | `splitterThickness` | – | – |
+| `int minHeight(int splitterThickness)` | – | `splitterThickness` | – | – |
+| `int depth()` | – | – | – | – |
+
+## `SplitNode.Orientation`
+
+```text
+static final enum SplitNode.Orientation
+```
+
+Teilungsrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HORIZONTAL` | Kinder nebeneinander (vertikaler Splitter-Griff). |
+| `VERTICAL` | Kinder übereinander (horizontaler Splitter-Griff). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SplitNode.Orientation[] values()` | – | – | – | – |
+| `static SplitNode.Orientation valueOf(String name)` | – | `name` | – | – |
+
+## `SplitPaneWidget`
+
+```text
+class SplitPaneWidget extends UiNode
+```
+
+Stufenloser Split-Pane-Container (`#1843`): teilt Arbeits- oder HUD-Bereiche in zwei Kind-Panels mit verschiebbarem Divider, `minSize`-Klemmen und Doppelklick-Reset. Das Teilungsverhältnis (`getRatio()`) bezieht sich auf den Platz abzüglich Divider und bleibt beim Verkleinern des Elternfensters erhalten; sichtbar geklemmt wird nur im Layout. Ein Kind-Panel unterschreitet seine `minSize` nie: Reicht der Platz für beide Mindestgrößen nicht, behalten beide ihre Mindestgröße und das zweite Panel ragt über den Rand hinaus (`isOverflowing()`; beim Rendern wird auf die Bounds beschnitten). Verschachtelte `SplitPaneWidget`s melden ihre Mindestgröße über `minimumSize()` an das Elternpanel weiter.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_DIVIDER_THICKNESS` | `float` | `6.0` | Standarddicke des Dividers in logischen Pixeln. |
+| `DOUBLE_CLICK_NANOS` | `long` | `400000000` | Maximaler Abstand zweier Klicks für den Doppelklick-Reset in Nanosekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitPaneWidget(SplitPaneWidget.Orientation orientation)` | Erzeugt einen Split-Pane mit Teilungsverhältnis `0.5`. | `orientation`: Richtung der Teilung | – |
+| `SplitPaneWidget(SplitPaneWidget.Orientation orientation, double initialRatio)` | Erzeugt einen Split-Pane. | `orientation`: Richtung der Teilung<br>`initialRatio`: Anteil des ersten Panels am verfügbaren Platz (`0..1`); zugleich Reset-Wert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SplitPaneWidget setPanes(UiNode firstPane, UiNode secondPane)` | Setzt beide Kind-Panels (ersetzt vorhandene). | `firstPane`: linkes bzw. oberes Panel<br>`secondPane`: rechtes bzw. unteres Panel | `this` | – |
+| `UiNode getFirstPane()` | Liefert das erste Panel. | – | Panel oder `null` | – |
+| `UiNode getSecondPane()` | Liefert das zweite Panel. | – | Panel oder `null` | – |
+| `SplitPaneWidget.Orientation getOrientation()` | Liefert die Teilungsrichtung. | – | Richtung | – |
+| `SplitPaneWidget setMinSizes(float firstMin, float secondMin)` | Setzt die Mindestgrößen der Panels entlang der Teilungsachse (die Querachse bleibt unbeschränkt). | `firstMin`: Mindestgröße des ersten Panels (`>= 0`)<br>`secondMin`: Mindestgröße des zweiten Panels (`>= 0`) | `this` | – |
+| `SplitPaneWidget setMinSize(int pane, float width, float height)` | Setzt die Mindestgröße eines Panels in beiden Achsen. | `pane`: `0` für das erste, `1` für das zweite Panel<br>`width`: Mindestbreite (`>= 0`)<br>`height`: Mindesthöhe (`>= 0`) | `this` | – |
+| `double getRatio()` | Liefert das Teilungsverhältnis. | – | Anteil des ersten Panels am Platz ohne Divider (`0..1`) | – |
+| `SplitPaneWidget setRatio(double newRatio)` | Setzt das Teilungsverhältnis (wird beim Layout an die Mindestgrößen geklemmt). | `newRatio`: Anteil `0..1` | `this` | – |
+| `SplitPaneWidget setDefaultRatio(double value)` | Setzt den Wert, auf den ein Doppelklick auf den Divider zurücksetzt. | `value`: Anteil `0..1` | `this` | – |
+| `SplitPaneWidget resetRatio()` | Setzt das Teilungsverhältnis auf den Standardwert zurück. | – | `this` | – |
+| `SplitPaneWidget setDividerThickness(float thickness)` | Setzt die Dicke des Dividers. | `thickness`: Dicke in logischen Pixeln (`>= 1`) | `this` | – |
+| `float getDividerThickness()` | Liefert die Dicke des Dividers. | – | Dicke in logischen Pixeln | – |
+| `SplitPaneWidget setClock(LongSupplier nanoClock)` | Ersetzt die Zeitquelle für die Doppelklick-Erkennung (Tests). | `nanoClock`: Zeitquelle in Nanosekunden | `this` | – |
+| `boolean isOverflowing()` | Liefert, ob der Platz für beide Mindestgrößen fehlt und das zweite Panel überragt. | – | `true` bei Überlauf | – |
+| `boolean isDragging()` | Liefert, ob der Divider gerade gezogen wird. | – | `true` beim Ziehen | – |
+| `Vec2f minimumSize()` | Liefert die kleinste Größe, bei der beide Panels (samt verschachtelter Split-Panes) ihre Mindestgröße halten. | – | Mindestbreite und -höhe inklusive Padding | – |
+| `float firstPaneSize(float mainLength)` | Liefert die geklemmte Größe des ersten Panels entlang der Teilungsachse für die gegebene Gesamtlänge. | `mainLength`: Länge des Inhaltsbereichs entlang der Teilungsachse | Größe des ersten Panels (mindestens dessen `minSize`) | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `Rect2f dividerBounds()` | Liefert das Rechteck des Dividers im aktuellen Layout. | – | Divider-Bounds in logischen Koordinaten | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `UiNode dispatchMouseMove(float lx, float ly)` | – | `lx`<br>`ly` | – | – |
+
+## `SplitPaneWidget.Orientation`
+
+```text
+static final enum SplitPaneWidget.Orientation
+```
+
+Teilungsrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HORIZONTAL` | Panels nebeneinander, vertikaler Divider. |
+| `VERTICAL` | Panels übereinander, horizontaler Divider. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SplitPaneWidget.Orientation[] values()` | – | – | – | – |
+| `static SplitPaneWidget.Orientation valueOf(String name)` | – | `name` | – | – |
+
+## `SplitScreenHudLayout`
+
+```text
+final class SplitScreenHudLayout
+```
+
+Lokaler Split-Screen für 2 bis 4 Spieler (`#1942`): je Viewport ein eigener `ScreenManager` mit eigenem Fokus und eigenen Modal-Screens; Layout und Zeichnen bleiben im Viewport.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitScreenHudLayout(int players, float width, float height)` | Teilt die Fläche auf. | `players`: 2 bis 4<br>`width`: logische Breite<br>`height`: logische Höhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<Rect2f> partition(int players, float width, float height)` | Viewports ohne Überlappung: 2 nebeneinander, 3 oben einer und unten zwei, 4 im Raster. | `players`: 2 bis 4<br>`width`: Breite<br>`height`: Höhe | Rechtecke je Spieler | – |
+| `int players()` | Liefert die Spielerzahl. | – | Anzahl | – |
+| `Rect2f viewport(int player)` | Liefert den Viewport eines Spielers. | `player`: ab 0 | Rechteck | – |
+| `ScreenManager manager(int player)` | Liefert den Screen-Stapel eines Spielers (eigener Fokus, eigene Modals). | `player`: ab 0 | Stapel | – |
+| `void update(int player, double dt, InputManager input)` | Aktualisiert einen Spieler mit dessen Eingabe. | `player`: ab 0<br>`dt`: Sekunden<br>`input`: Eingabe dieses Spielers oder `null` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Zeichnet alle Spieler, jeweils auf den eigenen Viewport beschnitten. | `pipeline`: Pipeline<br>`fontManager`: Schriften<br>`textureManager`: Texturen<br>`elapsedSeconds`: Zeit | – | – |
+
+## `SpoilerMaskSpanNode`
+
+```text
+final class SpoilerMaskSpanNode extends UiNode
+```
+
+Verdeckte Text- oder Bildpassage (`#1989`). Bis zum Aufdecken wird der Inhalt weder gezeichnet noch an Screenreader gemeldet; aufgedeckt wird erst nach einer zweiten, bestätigenden Betätigung (Klick oder Enter).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpoilerMaskSpanNode(UiNode content, Runnable onReveal)` | Verdeckt einen Inhalt. | `content`: Text- oder Bildknoten<br>`onReveal`: Aufruf nach dem Aufdecken, z. B. zum Neu-Anordnen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<SpoilerMaskSpanNode.Segment> parse(String text)` | Zerlegt `{spoiler}…{/spoiler}` und `{spoiler_image=pfad}`. | `text`: Text mit Markierungen | Abschnitte in Reihenfolge, ohne leere | – |
+| `static String masked(String text)` | Text, in dem jede Spoiler-Passage durch `[Spoiler]` ersetzt ist. | `text`: Text mit Markierungen | Text ohne verdeckten Inhalt | – |
+| `boolean isRevealed()` | Ob der Inhalt sichtbar ist. | – | `true` nach dem Aufdecken | – |
+| `String label()` | Ansage und Aufschrift der verdeckten Kachel. | – | Text ohne Inhalt der Passage | – |
+| `void activate()` | Erste Betätigung fragt nach, die zweite deckt auf. | – | – | – |
+| `void reveal()` | Deckt ohne Rückfrage auf, etwa für bereits bestätigte Passagen. | – | – | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void setHoveredDeep(boolean hovered)` | – | `hovered` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `SpoilerMaskSpanNode.Segment`
+
+```text
+static final record SpoilerMaskSpanNode.Segment
+```
+
+Abschnitt eines Textes.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Text bzw. Bildpfad |
+| `spoiler` | `boolean` | verdeckt |
+| `image` | `boolean` | `text` ist ein Bildpfad |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Segment(String text, boolean spoiler, boolean image)` | – | `text`<br>`spoiler`<br>`image` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `boolean spoiler()` | – | – | – | – |
+| `boolean image()` | – | – | – | – |
+
+## `SpringTransitionEngine`
+
+```text
+final class SpringTransitionEngine
+```
+
+Deklarative UI-State-Machine mit Federphysik-Transitions (`#1826`). Jeder gebundene `UiNode` befindet sich in genau einem `VisualState` (`normal`, `hover`, `pressed`, `focused`, `disabled`), abgeleitet aus seinen Flags. Für jede animierte Eigenschaft (`alpha`, `scale`, `offset_x`, `offset_y` oder frei benannt) zieht eine gedämpfte harmonische Feder (`m·x'' = −k·(x − Ziel) − c·x'`) den Wert zum Zielwert des aktuellen Zustands. `alpha` wird direkt auf `UiNode#setAlpha(float)` angewandt, alle anderen Werte sind über `value(UiNode, String)` für Renderer abrufbar. Bildratenunabhängigkeit: Die Integration erfolgt per klassischem Runge-Kutta 4. Ordnung in festen Teilschritten von `SUBSTEP_SECONDS` (1/720 s, gemeinsamer Teiler von 30, 60, 72, 90, 120, 144, 180, 240 Hz). Der nicht durch Teilschritte gedeckte Rest eines Frames wird als unverbindlicher RK4-Teilschritt vom letzten festen Zustand aus angezeigt, ohne den Zustand fortzuschreiben. Damit liegen alle Bildraten auf derselben Zielkurve.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SUBSTEP_SECONDS` | `double` | `0.001388888888888889` | Fester Integrations-Teilschritt in Sekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpringTransitionEngine()` | Erzeugt eine leere Engine. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void bind(UiNode node, SpringTransitionEngine.TransitionSpec spec)` | Bindet eine Transition an einen Knoten (ersetzt eine bestehende Bindung). | `node`: Knoten<br>`spec`: Transition | – | – |
+| `void setOvershootAllowed(boolean allowed)` | Erlaubt oder sperrt das Überschwingen aller laufenden und künftigen Federn (`#1911`). | `allowed`: `false` klemmt auf kritische Dämpfung | – | – |
+| `SpringTransitionEngine.TransitionSpec specOf(UiNode node)` | Liefert die Transition eines Knotens. | `node`: Knoten | Transition oder `null` | – |
+| `SpringTransitionEngine.VisualState stateOf(UiNode node)` | Liefert den aktuellen visuellen Zustand eines gebundenen Knotens. | `node`: Knoten | Zustand oder `null` | – |
+| `double value(UiNode node, String property)` | Liefert den animierten Wert einer Eigenschaft. | `node`: Knoten<br>`property`: Eigenschaft | Wert oder `NaN`, falls nicht animiert | – |
+| `long substeps()` | Liefert die Anzahl ausgeführter fester Teilschritte. | – | Teilschritte | – |
+| `void update(double dt)` | Rückt alle Federn um `dt` Sekunden vor: Zustände auflösen, Ziele setzen, feste RK4-Teilschritte integrieren und den Rest als Vorschau anzeigen. | `dt`: Framezeit in Sekunden | – | – |
+
+## `SpringTransitionEngine.Spring`
+
+```text
+static final class SpringTransitionEngine.Spring
+```
+
+Einzelne gedämpfte Feder mit RK4-Integration.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Spring(SpringTransitionEngine.SpringParams params, double start)` | Erzeugt eine ruhende Feder. | `params`: Parameter<br>`start`: Startwert (= Ziel) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setOvershootAllowed(boolean allowed)` | Erlaubt oder sperrt das Überschwingen (`#1911`); gesperrt gilt mindestens kritische Dämpfung. | `allowed`: `true` für die eigenen Parameter | – | – |
+| `double dampingRatio()` | Wirksamer Dämpfungsgrad `zeta`. | – | `zeta` | – |
+| `void setTarget(double value)` | Setzt den Zielwert. | `value`: Ziel | – | – |
+| `double target()` | Liefert den Zielwert. | – | Ziel | – |
+| `double value()` | Liefert die zuletzt angezeigte Position (inkl. Rest-Teilschritt). | – | Position | – |
+| `double velocity()` | Liefert die Geschwindigkeit des letzten festen Zustands. | – | Geschwindigkeit | – |
+| `void reset(double newPosition, double newVelocity)` | Übernimmt Position und Geschwindigkeit, z. B. nach einer Geste (`#1869`). Das Ziel bleibt. | `newPosition`: Position<br>`newVelocity`: Geschwindigkeit in Einheiten je Sekunde | – | – |
+| `void step(double h)` | Integriert einen festen RK4-Schritt und übernimmt den Zustand. | `h`: Schrittweite in Sekunden | – | – |
+| `void preview(double remainder)` | Berechnet den Anzeigewert `remainder` Sekunden nach dem letzten festen Zustand, ohne ihn zu übernehmen. | `remainder`: Rest in Sekunden (≥ 0) | – | – |
+| `boolean isAtRest()` | Liefert, ob die Feder (nahezu) ruht. | – | `true`, wenn Abstand und Geschwindigkeit unter `1e-6` liegen | – |
+
+## `SpringTransitionEngine.SpringParams`
+
+```text
+static final record SpringTransitionEngine.SpringParams
+```
+
+Federparameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stiffness` | `double` | Federkonstante `k` (&gt; 0) |
+| `damping` | `double` | Dämpfung `c` (≥ 0) |
+| `mass` | `double` | Masse `m` (&gt; 0) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `SpringTransitionEngine.SpringParams` | – | Standard wie bei gängigen UI-Federn: `k = 170, c = 26, m = 1`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpringParams(double stiffness, double damping, double mass)` | Validiert die Parameter. | `stiffness`<br>`damping`<br>`mass` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double stiffness()` | – | – | – | – |
+| `double damping()` | – | – | – | – |
+| `double mass()` | – | – | – | – |
+
+## `SpringTransitionEngine.TransitionSpec`
+
+```text
+static final class SpringTransitionEngine.TransitionSpec
+```
+
+Deklarative Transition (`.vjava`-Block `transition:`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TransitionSpec(SpringTransitionEngine.SpringParams params)` | Erzeugt eine Transition. | `params`: Federparameter | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SpringTransitionEngine.TransitionSpec set(SpringTransitionEngine.VisualState state, String property, double value)` | Setzt den Zielwert einer Eigenschaft in einem Zustand. | `state`: Zustand<br>`property`: Eigenschaft<br>`value`: Zielwert | diese Transition | – |
+| `SpringTransitionEngine.SpringParams params()` | Liefert die Federparameter. | – | Parameter | – |
+| `List<String> properties()` | Liefert alle animierten Eigenschaften. | – | Eigenschaftsnamen | – |
+| `double targetFor(SpringTransitionEngine.VisualState state, String property)` | Liefert den Zielwert einer Eigenschaft im Zustand (Rückfall: `normal`, dann Eigenschafts-Default `1` für `alpha`/`scale`, sonst `0`). | `state`: Zustand<br>`property`: Eigenschaft | Zielwert | – |
+
+## `SpringTransitionEngine.VisualState`
+
+```text
+static final enum SpringTransitionEngine.VisualState
+```
+
+Visueller Interaktionszustand.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORMAL` | Ruhezustand. |
+| `HOVER` | Maus über dem Element. |
+| `PRESSED` | Gedrückt. |
+| `FOCUSED` | Fokussiert (Tastatur/Gamepad). |
+| `DISABLED` | Deaktiviert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpringTransitionEngine.VisualState[] values()` | – | – | – | – |
+| `static SpringTransitionEngine.VisualState valueOf(String name)` | – | `name` | – | – |
+| `static SpringTransitionEngine.VisualState of(UiNode node)` | Leitet den Zustand aus den Flags eines Knotens ab (Priorität: disabled, pressed, hover, focused, normal). | `node`: Knoten | Zustand | – |
+| `static SpringTransitionEngine.VisualState parse(String name)` | Parst einen `.vjava`-Zustandsnamen. | `name`: z. B. `"hover"` | Zustand | `IllegalArgumentException`: bei unbekanntem Namen |
+
+## `StaggeredChoreography`
+
+```text
+final class StaggeredChoreography
+```
+
+Gestaffelte Ein- und Ausblendung der Kinder eines Containers (`#1867`). Die Verzögerung je Kind ist höchstens `stagger`; reicht der Gesamtdeckel nicht, wird sie gestaucht, sodass die letzte Verzögerung plus Dauer nie über `cap` liegt. Eingaben werden nie gesperrt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StaggeredChoreography(UiNode container, StaggeredChoreography.Timing timing)` | Bindet die Choreografie an einen Container; sie startet beim ersten `update(double)` mit dem Einblenden. | `container`: Container<br>`timing`: Zeitwerte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setReduceMotion(boolean reduce)` | Bei reduzierter Bewegung blenden alle Kinder gleichzeitig (ohne Versatz). | `reduce`: `true` ohne Versatz | – | – |
+| `void enter()` | Startet das Einblenden vom angezeigten Wert aus. | – | – | – |
+| `void exit()` | Startet das Ausblenden vom angezeigten Wert aus. | – | – | – |
+| `double delayMillis(int index, int count)` | Startverzögerung eines Kindes. | `index`: Position<br>`count`: Anzahl der Kinder | Verzögerung in Millisekunden | – |
+| `double totalMillis(int count)` | Zeit, bis die letzte Animation fertig ist; nie größer als der Deckel. | `count`: Anzahl der Kinder | Millisekunden | – |
+| `boolean isFinished()` | Ist die laufende Choreografie abgeschlossen? | – | `true` nach der Gesamtzeit | – |
+| `void update(double dt)` | Schreibt die Deckkraft fort. | `dt`: Sekunden | – | – |
+
+## `StaggeredChoreography.Timing`
+
+```text
+static final record StaggeredChoreography.Timing
+```
+
+Zeitwerte in Millisekunden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `staggerMillis` | `double` | Wunschversatz je Kind |
+| `durationMillis` | `double` | Blenddauer je Kind |
+| `capMillis` | `double` | Gesamtdeckel |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `StaggeredChoreography.Timing` | – | Standard: `stagger 35ms`, Dauer 150 ms, Deckel 280 ms. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Timing(double staggerMillis, double durationMillis, double capMillis)` | Prüft die Werte. | `staggerMillis`<br>`durationMillis`<br>`capMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StaggeredChoreography.Timing parse(Map<String, String> props)` | Liest deklarative Eigenschaften `stagger`, `duration`, `cap` (z. B. `35ms`). | `props`: Eigenschaften | Zeitwerte | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double staggerMillis()` | – | – | – | – |
+| `double durationMillis()` | – | – | – | – |
+| `double capMillis()` | – | – | – | – |
 
 ## `StatusBadge`
 
@@ -211,6 +1932,58 @@ Problem-Panel: Fehler zuerst, je nach Datei und Zeile.
 | `void focusTop()` | Öffnet bzw. fokussiert das Panel und wählt den obersten Fehler. | – | – | – |
 | `StatusTelemetryBar.Problem selected()` | Liefert die gewählte Meldung. | – | Meldung oder `null` | – |
 
+## `StatusVignetteOverlay`
+
+```text
+final class StatusVignetteOverlay extends Screen
+```
+
+Randfärbung für kritische Gesundheit, Frost und Gift (`#1995`). Die Werte kommen aus den Skriptvariablen `status_health` (0 bis 100, kritisch ab 25), `status_frost` und `status_poison` (größer 0 oder `true`). Bei reduzierter Bewegung oder „Ruhige Status-Anzeige“ steht die Färbung still.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"_status_vignette"` | Name in der Screen-Registry (Unterstrich: kein Eintrag im Barrierefreiheits-Baum). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StatusVignetteOverlay(PreferencesState preferences, Supplier<Map<String, Object>> variables)` | Erzeugt die Anzeige. | `preferences`: Einstellungen<br>`variables`: aktuelle Skriptvariablen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StatusVignetteOverlay.Status status()` | Gezeigter Zustand. | – | Zustand oder `null` ohne Färbung | – |
+| `double pulseHertz()` | Pulsfrequenz. | – | Hertz, `0` bei statischer Anzeige | – |
+| `float edgeAlpha()` | Deckkraft am äußersten Rand. | – | `[0, 1]` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `StatusVignetteOverlay.Status`
+
+```text
+static final enum StatusVignetteOverlay.Status
+```
+
+Zustand mit Farbe und Pulsfrequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRITICAL_HEALTH` | Kritische Gesundheit. |
+| `POISON` | Vergiftet. |
+| `FROST` | Frost. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StatusVignetteOverlay.Status[] values()` | – | – | – | – |
+| `static StatusVignetteOverlay.Status valueOf(String name)` | – | `name` | – | – |
+
 ## `StealthAwarenessArcWidget`
 
 ```text
@@ -334,6 +2107,27 @@ Fixiert die umschließenden Block-Kopfzeilen am oberen Editorrand (`#1255`). Ein
 | `List<ScriptOutline.Block> headers()` | Liefert die fixierten Kopfzeilen von außen nach innen. | – | Blöcke | – |
 | `Rect2f headerBounds(int index)` | Liefert das Rechteck einer fixierten Zeile. | `index`: Position in `headers()` | Rechteck | – |
 | `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
+
+## `StreamerPrivacyMaskMode`
+
+```text
+final class StreamerPrivacyMaskMode
+```
+
+Streamer- und Datenschutz-Modus (`#1966`): ersetzt Dateipfade und den Benutzernamen durch neutrale Angaben. Ab dem Beginn eines absoluten Pfads fällt der Rest der Zeile weg, damit auch Pfade mit Leerzeichen verschwinden.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PATH` | `String` | `"‹Pfad›"` | Ersatz für einen Pfad. |
+| `USER` | `String` | `"‹Profil›"` | Ersatz für den Benutzernamen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String mask(String text)` | Maskiert einen Anzeigetext. | `text`: Text oder `null` | Text ohne Pfade und Benutzernamen | – |
 
 ## `StructuredQuery`
 
@@ -849,6 +2643,70 @@ Sichtbare Caret-Geometrie.
 | `float primaryX()` | – | – | – | – |
 | `float secondaryX()` | – | – | – | – |
 
+## `StudioThemePipetteTool`
+
+```text
+final class StudioThemePipetteTool extends Screen
+```
+
+Pipette mit Kontrastprüfung für das Studio (`#1973`): scharfgestellt liegt sie unsichtbar über der Vorschau, der nächste Klick wählt das Pixel, und der Render-Schritt meldet dessen Kontrast zur gewählten Textfarbe nach WCAG für normalen Text (AA ab 4,5 : 1, AAA ab 7 : 1).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"theme_pipette"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioThemePipetteTool(ScreenManager screens)` | Erzeugt das Werkzeug. | `screens`: Screen-Stapel des Spiels | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void arm(String hex, Consumer<StudioThemePipetteTool.Result> onResult)` | Stellt die Pipette scharf. | `hex`: Textfarbe `#rrggbb`<br>`onResult`: Empfänger der Messung | – | `IllegalArgumentException`: wenn die Farbe ungültig ist |
+| `boolean pending()` | Ob ein Klick auf seine Messung wartet. | – | wartet | – |
+| `void sample(byte[] rgba, int width, int height, int logicalWidth)` | Wertet den Klick auf dem fertigen Bild aus. | `rgba`: RGBA8, obere Zeile zuerst<br>`width`: Bildbreite<br>`height`: Bildhöhe<br>`logicalWidth`: Canvas-Breite | – | – |
+
+## `StudioThemePipetteTool.Result`
+
+```text
+static final record StudioThemePipetteTool.Result
+```
+
+Messung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `background` | `String` | Farbe des Pixels als `#rrggbb` |
+| `text` | `String` | Textfarbe |
+| `ratio` | `double` | Kontrastverhältnis |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(String background, String text, double ratio)` | – | `background`<br>`text`<br>`ratio` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean aa()` | WCAG AA. | – | bestanden | – |
+| `boolean aaa()` | WCAG AAA. | – | bestanden | – |
+| `String message()` | Zeile für die Anzeige. | – | Text | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String background()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `double ratio()` | – | – | – | – |
+
 ## `StyledSubtitleRenderer`
 
 ```text
@@ -1177,1868 +3035,3 @@ Karaoke-Art einer Silbe.
 | :--- | :--- | :--- | :--- | :--- |
 | `static SubtitleTrack.KaraokeKind[] values()` | – | – | – | – |
 | `static SubtitleTrack.KaraokeKind valueOf(String name)` | – | `name` | – | – |
-
-## `SubtitleTrack.Move`
-
-```text
-static final record SubtitleTrack.Move
-```
-
-Bewegung (`\move`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x1` | `float` | Startpunkt X |
-| `y1` | `float` | Startpunkt Y |
-| `x2` | `float` | Endpunkt X |
-| `y2` | `float` | Endpunkt Y |
-| `startMs` | `long` | Bewegungsbeginn relativ zum Ereignisbeginn |
-| `endMs` | `long` | Bewegungsende relativ zum Ereignisbeginn (`<= startMs`: ganze Dauer) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Move(float x1, float y1, float x2, float y2, long startMs, long endMs)` | – | `x1`<br>`y1`<br>`x2`<br>`y2`<br>`startMs`<br>`endMs` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float x1()` | – | – | – | – |
-| `float y1()` | – | – | – | – |
-| `float x2()` | – | – | – | – |
-| `float y2()` | – | – | – | – |
-| `long startMs()` | – | – | – | – |
-| `long endMs()` | – | – | – | – |
-
-## `SubtitleTrack.Span`
-
-```text
-static final record SubtitleTrack.Span
-```
-
-Zusammenhängender Text mit einheitlicher Gestaltung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | Text ohne Steuerzeichen (`\h` als `U+00A0`) |
-| `fontSize` | `float` | Schriftgröße in Skript-Pixeln |
-| `bold` | `boolean` | fett |
-| `italic` | `boolean` | kursiv |
-| `underline` | `boolean` | unterstrichen |
-| `strikeOut` | `boolean` | durchgestrichen |
-| `scaleX` | `float` | horizontale Skalierung in Prozent |
-| `scaleY` | `float` | vertikale Skalierung in Prozent |
-| `spacing` | `float` | Zeichenabstand in Skript-Pixeln |
-| `primary` | `int` | Füllfarbe |
-| `secondary` | `int` | Karaoke-Farbe vor der Hervorhebung |
-| `outlineColor` | `int` | Konturfarbe |
-| `backColor` | `int` | Schattenfarbe |
-| `outline` | `float` | Konturbreite in Skript-Pixeln |
-| `shadow` | `float` | Schattenversatz in Skript-Pixeln |
-| `gradient` | `int[]` | Vier-Ecken-Verlauf `{oben links, oben rechts, unten links, unten rechts}` (`\1vc`) oder `null` |
-| `karaoke` | `SubtitleTrack.KaraokeKind` | Karaoke-Art |
-| `karaokeStart` | `long` | Silbenbeginn relativ zum Ereignisbeginn |
-| `karaokeLength` | `long` | Silbendauer |
-| `transforms` | `List<SubtitleTrack.Transform>` | Animationen in Reihenfolge ihres Auftretens |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Span(String text, float fontSize, boolean bold, boolean italic, boolean underline, boolean strikeOut, float scaleX, float scaleY, float spacing, int primary, int secondary, int outlineColor, int backColor, float outline, float shadow, int[] gradient, SubtitleTrack.KaraokeKind karaoke, long karaokeStart, long karaokeLength, List<SubtitleTrack.Transform> transforms)` | Kopiert die Transformationsliste und den Verlauf defensiv. | `text`: Text<br>`fontSize`: Schriftgröße<br>`bold`: fett<br>`italic`: kursiv<br>`underline`: unterstrichen<br>`strikeOut`: durchgestrichen<br>`scaleX`: horizontale Skalierung<br>`scaleY`: vertikale Skalierung<br>`spacing`: Zeichenabstand<br>`primary`: Füllfarbe<br>`secondary`: Karaoke-Farbe<br>`outlineColor`: Konturfarbe<br>`backColor`: Schattenfarbe<br>`outline`: Konturbreite<br>`shadow`: Schattenversatz<br>`gradient`: Verlauf oder `null`<br>`karaoke`: Karaoke-Art<br>`karaokeStart`: Silbenbeginn<br>`karaokeLength`: Silbendauer<br>`transforms`: Animationen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SubtitleTrack.Span withText(String newText)` | Liefert eine Kopie mit anderem Text (für Zeilenumbruch). | `newText`: neuer Text | Kopie | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `float fontSize()` | – | – | – | – |
-| `boolean bold()` | – | – | – | – |
-| `boolean italic()` | – | – | – | – |
-| `boolean underline()` | – | – | – | – |
-| `boolean strikeOut()` | – | – | – | – |
-| `float scaleX()` | – | – | – | – |
-| `float scaleY()` | – | – | – | – |
-| `float spacing()` | – | – | – | – |
-| `int primary()` | – | – | – | – |
-| `int secondary()` | – | – | – | – |
-| `int outlineColor()` | – | – | – | – |
-| `int backColor()` | – | – | – | – |
-| `float outline()` | – | – | – | – |
-| `float shadow()` | – | – | – | – |
-| `int[] gradient()` | – | – | – | – |
-| `SubtitleTrack.KaraokeKind karaoke()` | – | – | – | – |
-| `long karaokeStart()` | – | – | – | – |
-| `long karaokeLength()` | – | – | – | – |
-| `List<SubtitleTrack.Transform> transforms()` | – | – | – | – |
-
-## `SubtitleTrack.Style`
-
-```text
-static final record SubtitleTrack.Style
-```
-
-Stil eines Ereignisses.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Stilname |
-| `fontName` | `String` | Schriftname |
-| `fontSize` | `float` | Schriftgröße in Skript-Pixeln |
-| `primary` | `int` | Füllfarbe |
-| `secondary` | `int` | Karaoke-Farbe vor der Hervorhebung |
-| `outlineColor` | `int` | Konturfarbe |
-| `backColor` | `int` | Schattenfarbe |
-| `bold` | `boolean` | fett |
-| `italic` | `boolean` | kursiv |
-| `underline` | `boolean` | unterstrichen |
-| `strikeOut` | `boolean` | durchgestrichen |
-| `scaleX` | `float` | horizontale Skalierung in Prozent |
-| `scaleY` | `float` | vertikale Skalierung in Prozent |
-| `spacing` | `float` | zusätzlicher Zeichenabstand in Skript-Pixeln |
-| `outline` | `float` | Konturbreite in Skript-Pixeln |
-| `shadow` | `float` | Schattenversatz in Skript-Pixeln |
-| `alignment` | `int` | Ziffernblock-Ausrichtung `1..9` |
-| `marginL` | `int` | linker Rand |
-| `marginR` | `int` | rechter Rand |
-| `marginV` | `int` | vertikaler Rand |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Style(String name, String fontName, float fontSize, int primary, int secondary, int outlineColor, int backColor, boolean bold, boolean italic, boolean underline, boolean strikeOut, float scaleX, float scaleY, float spacing, float outline, float shadow, int alignment, int marginL, int marginR, int marginV)` | – | `name`<br>`fontName`<br>`fontSize`<br>`primary`<br>`secondary`<br>`outlineColor`<br>`backColor`<br>`bold`<br>`italic`<br>`underline`<br>`strikeOut`<br>`scaleX`<br>`scaleY`<br>`spacing`<br>`outline`<br>`shadow`<br>`alignment`<br>`marginL`<br>`marginR`<br>`marginV` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String fontName()` | – | – | – | – |
-| `float fontSize()` | – | – | – | – |
-| `int primary()` | – | – | – | – |
-| `int secondary()` | – | – | – | – |
-| `int outlineColor()` | – | – | – | – |
-| `int backColor()` | – | – | – | – |
-| `boolean bold()` | – | – | – | – |
-| `boolean italic()` | – | – | – | – |
-| `boolean underline()` | – | – | – | – |
-| `boolean strikeOut()` | – | – | – | – |
-| `float scaleX()` | – | – | – | – |
-| `float scaleY()` | – | – | – | – |
-| `float spacing()` | – | – | – | – |
-| `float outline()` | – | – | – | – |
-| `float shadow()` | – | – | – | – |
-| `int alignment()` | – | – | – | – |
-| `int marginL()` | – | – | – | – |
-| `int marginR()` | – | – | – | – |
-| `int marginV()` | – | – | – | – |
-
-## `SubtitleTrack.Transform`
-
-```text
-static final record SubtitleTrack.Transform
-```
-
-Animierte Änderung (`\t`); `null`-Felder bleiben unberührt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startMs` | `long` | Beginn relativ zum Ereignisbeginn |
-| `endMs` | `long` | Ende relativ zum Ereignisbeginn |
-| `accel` | `float` | Beschleunigungsexponent (`1` = linear) |
-| `primary` | `Integer` | Ziel-Füllfarbe |
-| `outlineColor` | `Integer` | Ziel-Konturfarbe |
-| `fontSize` | `Float` | Ziel-Schriftgröße |
-| `outline` | `Float` | Ziel-Konturbreite |
-| `shadow` | `Float` | Ziel-Schattenversatz |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Transform(long startMs, long endMs, float accel, Integer primary, Integer outlineColor, Float fontSize, Float outline, Float shadow)` | – | `startMs`<br>`endMs`<br>`accel`<br>`primary`<br>`outlineColor`<br>`fontSize`<br>`outline`<br>`shadow` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long startMs()` | – | – | – | – |
-| `long endMs()` | – | – | – | – |
-| `float accel()` | – | – | – | – |
-| `Integer primary()` | – | – | – | – |
-| `Integer outlineColor()` | – | – | – | – |
-| `Float fontSize()` | – | – | – | – |
-| `Float outline()` | – | – | – | – |
-| `Float shadow()` | – | – | – | – |
-
-## `SwitchScanningNavigator`
-
-```text
-final class SwitchScanningNavigator
-```
-
-Ein-Tasten-Bedienung (`#1881`): Gruppen (gemeinsamer Container) und darin Steuerelemente werden im Takt durchlaufen; ein Druck wählt. Dialoge erhalten ein Ziel „Weiter“, modale Screens ein Ziel „Zurück“, Regler „weniger/mehr“, offene Auswahlfelder „hoch/runter“. Freie Texteingabe ist nicht abgedeckt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SwitchScanningNavigator(ScreenManager screens, int glfwKey, double intervalSeconds)` | Erzeugt den Navigator und reserviert die Taste. | `screens`: Screen-Stack<br>`glfwKey`: die einzige Eingabetaste<br>`intervalSeconds`: Taktintervall | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void update(double dt, InputManager input)` | Treibt Takt und Taste; je Frame nach `ScreenManager#update` aufrufen. | `dt`: Sekunden<br>`input`: Eingabe | – | – |
-| `String highlightedId()` | Beschriftung des hervorgehobenen Einzelziels. | – | ID oder leer während der Gruppenwahl | – |
-| `List<String> highlightedGroup()` | Beschriftungen der hervorgehobenen Gruppe. | – | Beschriftungen | – |
-| `String highlightedLabel()` | Beschriftung des hervorgehobenen Einzelziels. | – | Text oder leer | – |
-
-## `TabPanel`
-
-```text
-class TabPanel extends UiNode
-```
-
-Multi-tabbed UI container with clickable tab strip headers and `Ctrl+Tab` wrapping.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TabPanel()` | Creates an empty `TabPanel`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TabPanel addTab(String title, UiNode content)` | Appends a new named tab containing `content` as its panel body. | `title`: tab header title<br>`content`: tab body container/node | `this` | – |
-| `TabPanel selectTab(int index)` | Selects the tab at `index`, clamping out-of-range values modulo tab count if non-empty. | `index`: target tab index | `this` | – |
-| `TabPanel cycleTab(boolean reverse)` | Cycles to the next or previous tab, wrapping cleanly around ends. | `reverse`: `true` to move backward, `false` to move forward | `this` | – |
-| `int getActiveTabIndex()` | Returns the zero-based active tab index. | – | active tab index | – |
-| `int getTabCount()` | Returns the number of registered tabs. | – | tab count | – |
-| `String getActiveTabTitle()` | Returns the title of the currently active tab, or `""` if empty. | – | active tab title | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
-
-## `TabWellNode`
-
-```text
-final class TabWellNode extends DockNode
-```
-
-Blatt des Docking-Baums (`#1222`): ein Tab-Container mit geordneten Panel-IDs und aktivem Reiter.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_WIDTH` | `int` | `64` | Mindestbreite eines Tab-Containers in Pixeln. |
-| `MIN_HEIGHT` | `int` | `48` | Mindesthöhe eines Tab-Containers in Pixeln (Reiterleiste + Inhalt). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TabWellNode(String id, List<String> tabs, int activeIndex)` | Erzeugt einen Tab-Container. | `id`: Knoten-ID<br>`tabs`: Panel-IDs in Reiterreihenfolge<br>`activeIndex`: aktiver Reiter (wird geklemmt) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> tabs()` | Liefert die Panel-IDs (unveränderliche Kopie). | – | Reiter | – |
-| `int activeIndex()` | Liefert den aktiven Reiterindex. | – | Index | – |
-| `String activeTab()` | Liefert die aktive Panel-ID. | – | Panel-ID oder `null` bei leerem Container | – |
-| `void activate(int index)` | Aktiviert einen Reiter. | `index`: Reiterindex | – | – |
-| `void addTab(String panelId)` | Fügt ein Panel als aktiven Reiter hinzu. | `panelId`: Panel-ID | – | – |
-| `boolean removeTab(String panelId)` | Entfernt ein Panel. | `panelId`: Panel-ID | `true`, falls vorhanden | – |
-| `void moveTab(String panelId, int index)` | Verschiebt einen Reiter an eine neue Position; der aktive Reiter bleibt aktiv. | `panelId`: Panel-ID<br>`index`: Zielposition (wird geklemmt) | – | – |
-| `int minWidth(int splitterThickness)` | – | `splitterThickness` | – | – |
-| `int minHeight(int splitterThickness)` | – | `splitterThickness` | – | – |
-| `int depth()` | – | – | – | – |
-
-## `TextButton`
-
-```text
-class TextButton extends UiNode
-```
-
-Interactive Dark-Slate button widget displaying rich text and reacting to mouse clicks as well as keyboard `Enter`/`Space` activation when focused.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_FONT_SIZE` | `float` | `22.0` | Default label font size in logical pixels. |
-| `DEFAULT_CORNER_RADIUS` | `float` | `6.0` | Default corner radius in logical pixels. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextButton(String label, Runnable onClick)` | Creates a `TextButton` with the given label and click handler. | `label`: button label text<br>`onClick`: click callback (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TextButton setText(String text)` | Updates the button label text. | `text`: new label text (null treated as empty string) | `this` | – |
-| `String getText()` | Returns button label text. | – | button label text | – |
-| `TextButton setOnClick(Runnable onClick)` | Updates the click callback invoked on mouse click or focused Enter/Space key press. | `onClick`: callback (nullable) | `this` | – |
-| `Runnable getOnClick()` | Returns configured click callback. | – | configured click callback | – |
-| `TextButton setSelected(boolean selected)` | Sets the active/selected toggle state (styled with `ThemePalette#ACTIVE_SELECTED`). | `selected`: `true` when selected | `this` | – |
-| `boolean isSelected()` | Returns `true` if selected. | – | `true` if selected | – |
-| `TextButton setFontSize(float fontSize)` | Sets the label font size in logical pixels. | `fontSize`: font size (`> 0`) | `this` | – |
-| `float getFontSize()` | Returns label font size. | – | label font size | – |
-| `TextButton setReduceMotion(boolean reduceMotion)` | Enables or disables reduced motion for button hover scaling (`#0396`). | `reduceMotion`: `true` to keep hover scale pinned at `1.0` | `this` | – |
-| `boolean isReduceMotion()` | Returns whether reduced-motion hover snap is enabled. | – | `true` if reduced motion is active | – |
-| `float getHoverScale()` | Returns current animated hover scale factor in `[1.0, 1.04]` (`#0396`). | – | hover scale multiplier | – |
-| `void updateHoverAnimation(double dt)` | Advances hover scale interpolation over `dt` seconds. | `dt`: delta seconds | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `String getCurrentSurfaceColorHex()` | Returns the resolved Dark-Slate `ThemePalette` surface hex color for the current state: `ThemePalette#DISABLED`, `ThemePalette#ACTIVE_SELECTED`, `ThemePalette#ACCENT_HOVER`, or `ThemePalette#ELEVATED`. | – | active surface hex color | – |
-| `String getCurrentBorderColorHex()` | Returns the resolved `ThemePalette` border hex color for the current interaction state. | – | active border hex color | – |
-| `String getCurrentTextColorHex()` | Returns the resolved `ThemePalette` label text hex color for the current state. | – | active text hex color | – |
-| `void click()` | Triggers the configured `onClick` action if the button is enabled. | – | – | – |
-| `Rect2f getContentBounds()` | Im Lesbarkeitsprofil darf das größere Label den senkrechten Innenrand mitnutzen (`#1835`). | – | – | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `TextInput`
-
-```text
-class TextInput extends UiNode
-```
-
-Interactive single-line text input box supporting character whitelisting, maximum length clamping, Backspace deletion, placeholder text, and Enter submission.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_WIDTH` | `float` | `340.0` | Default preferred width in logical pixels. |
-| `DEFAULT_HEIGHT` | `float` | `44.0` | Default preferred height in logical pixels. |
-| `DEFAULT_FONT_SIZE` | `float` | `20.0` | Default input font size in logical pixels. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextInput(String initialText, Consumer<String> onSubmit)` | Creates a `TextInput` field. | `initialText`: initial text value (nullable)<br>`onSubmit`: callback invoked on Enter key press (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TextInput setText(String text)` | Sets the current input text, applying any active character filter and length cap. | `text`: new text value (null treated as empty) | `this` | – |
-| `int getCursorIndex()` | Returns current zero-based caret offset inside `getText()`. | – | cursor character index | – |
-| `TextInput setCursorIndex(int cursorIndex)` | Moves the caret to `cursorIndex`, clamped to `[0, getText().length()]`. | `cursorIndex`: desired cursor position | `this` | – |
-| `String getText()` | Returns current input text. | – | current input text | – |
-| `TextInput setPlaceholder(String placeholder)` | Sets placeholder text shown in muted color when the input is empty. | `placeholder`: placeholder string (null treated as empty) | `this` | – |
-| `String getPlaceholder()` | Returns placeholder text. | – | placeholder text | – |
-| `TextInput setAllowChars(String allowChars)` | Restricts typed characters to those contained in `allowChars` (null/empty allows all). | `allowChars`: whitelist string (nullable) | `this` | – |
-| `String getAllowChars()` | Returns allowed-character whitelist, or `null`. | – | allowed-character whitelist, or `null` | – |
-| `TextInput setMaxLength(int maxLength)` | Sets the maximum number of characters (`<= 0` means unlimited). | `maxLength`: max character count | `this` | – |
-| `int getMaxLength()` | Returns maximum allowed length (`0` when unlimited). | – | maximum allowed length (`0` when unlimited) | – |
-| `TextInput setOnSubmit(Consumer<String> onSubmit)` | Sets the Enter-submit callback. | `onSubmit`: submit callback (nullable) | `this` | – |
-| `TextInput setOnChanged(Consumer<String> onChanged)` | Sets an optional live-change callback invoked whenever characters are inserted or deleted. | `onChanged`: change listener (nullable) | `this` | – |
-| `TextInput setFontSize(float fontSize)` | Sets the text font size in logical pixels. | `fontSize`: font size (`> 0`) | `this` | – |
-| `float getFontSize()` | Returns font size in logical pixels. | – | font size in logical pixels | – |
-| `TextInput setMultiline(boolean multiline)` | Enables or disables preservation of newline and tab characters for multiline editors. | `multiline`: `true` to allow newlines and tabs | `this` | – |
-| `boolean isMultiline()` | Returns whether multiline characters (`\n`, `\r`, `\t`) are preserved. | – | `true` if multiline mode is enabled | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `TextWidget`
-
-```text
-class TextWidget extends UiNode
-```
-
-Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supporting word wrapping, drop shadows, progressive `StyledTextLayout.TypewriterController` reveal, and automatic headless `FontManager` fallback.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_FONT_SIZE` | `float` | `24.0` | Default text size in logical pixels. |
-| `DEFAULT_LINE_SPACING` | `float` | `1.15` | Default line height multiplier. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextWidget(String text)` | Creates a `TextWidget` displaying the given raw or rich-tagged text. | `text`: text content (may contain `{b}`, `{color=...}`, etc.) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TextWidget setText(String text)` | Replaces the text content and rebuilds the rich-text parse tree and typewriter state. | `text`: new text (null treated as empty string) | `this` | – |
-| `String getText()` | Returns the displayed text with `{action:name}` tags already resolved to their current prompt glyphs (identical to `getSourceText()` without a resolver). | – | displayed text | – |
-| `String getSourceText()` | Returns the text as set, including unresolved `{action:name}` tags. | – | source text | – |
-| `TextWidget setActionGlyphResolver(ActionGlyphResolver resolver)` | Binds the resolver that expands `{action:name}` tags (`#2442`); the text is rebuilt in the next `update(double)` whenever `ActionGlyphResolver#revision()` changes. | `resolver`: resolver or `null` to leave tags unresolved | `this` | – |
-| `ActionGlyphResolver getActionGlyphResolver()` | Returns the bound prompt glyph resolver. | – | resolver or `null` | – |
-| `TextWidget setFontSize(float fontSize)` | Sets base font size in logical pixels. | `fontSize`: font size (`> 0`) | `this` | – |
-| `float getFontSize()` | Returns base font size in logical pixels. | – | base font size in logical pixels | – |
-| `TextWidget setLineSpacing(float lineSpacing)` | Sets line spacing multiplier. | `lineSpacing`: line spacing multiplier (`> 0`) | `this` | – |
-| `float getLineSpacing()` | Returns line spacing multiplier. | – | line spacing multiplier | – |
-| `TextWidget setColorHex(String colorHex)` | Sets default foreground text color hex string. | `colorHex`: hex color (defaults to `ThemePalette#TEXT_PRIMARY` if null/blank) | `this` | – |
-| `String getColorHex()` | Returns foreground hex color. | – | foreground hex color | – |
-| `TextWidget setDropShadow(boolean dropShadow)` | Enables or disables a subtle drop shadow behind rendered glyphs. | `dropShadow`: `true` to enable drop shadow | `this` | – |
-| `boolean isDropShadow()` | Returns `true` if drop shadow is enabled. | – | `true` if drop shadow is enabled | – |
-| `TextWidget setTypewriterCps(float cps)` | Configures progressive typewriter reveal speed in characters per second (`<= 0` disables). | `cps`: reveal speed in characters per second | `this` | – |
-| `float getTypewriterCps()` | Returns configured typewriter CPS (`0` when disabled). | – | configured typewriter CPS (`0` when disabled) | – |
-| `TextWidget setFontManager(FontManager fontManager)` | Sets an explicit `FontManager` for layout and rendering (optional). | `fontManager`: font manager (nullable) | `this` | – |
-| `StyledTextLayout.TypewriterController getTypewriter()` | Returns active `StyledTextLayout.TypewriterController`, or `null` if disabled. | – | active `StyledTextLayout.TypewriterController`, or `null` if disabled | – |
-| `StyledTextLayout getLayout()` | Returns the computed `StyledTextLayout`, building it lazily with headless fallback if needed. | – | computed `StyledTextLayout` | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `ThemeContrastChecker`
-
-```text
-final class ThemeContrastChecker
-```
-
-WCAG-2.2-Kontrastprüfung der `theme`-Blöcke (`#1905`). Token mit `text`, `foreground`, `fg` oder `title` im Namen gelten als Vordergrund, solche mit `bg`, `background`, `surface` oder `panel` als Hintergrund; geprüft wird je Theme jedes Paar mit deckenden `#rrggbb`-Werten, Vererbung und `var()` aufgelöst.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MINIMUM_RATIO` | `double` | `4.5` | Mindestkontrast für Fließtext. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ThemeContrastChecker.Violation> check(Map<String, String> config)` | Prüft alle Themes der Konfiguration. | `config`: zusammengeführte Projekt-Konfiguration | Verstöße | – |
-| `static double ratio(String first, String second)` | WCAG-Kontrastverhältnis zweier Farben. | `first`: `#rrggbb`<br>`second`: `#rrggbb` | Verhältnis `[1, 21]` | – |
-
-## `ThemeContrastChecker.Violation`
-
-```text
-static final record ThemeContrastChecker.Violation
-```
-
-Unterschrittenes Paar.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `theme` | `String` | Theme |
-| `foreground` | `String` | Vordergrund-Token |
-| `background` | `String` | Hintergrund-Token |
-| `ratio` | `double` | Kontrastverhältnis |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Violation(String theme, String foreground, String background, double ratio)` | – | `theme`<br>`foreground`<br>`background`<br>`ratio` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String message()` | Meldungstext mit ungerundet abgeschnittenem Wert. | – | Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String theme()` | – | – | – | – |
-| `String foreground()` | – | – | – | – |
-| `String background()` | – | – | – | – |
-| `double ratio()` | – | – | – | – |
-
-## `ThemePalette`
-
-```text
-final class ThemePalette
-```
-
-Canonical KAGAYAKI Dark Immersive UI color palette (Blueprint Section 6.2).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CANVAS_BG` | `String` | `"#0d0e15"` | Canvas / deepest background (`#0d0e15`). |
-| `PANEL_SURFACE` | `String` | `"#161822"` | Panel / card surface (`#161822`). |
-| `PANEL_GLASS` | `String` | `"#161822d9"` | Semi-transparent frosted glass modal backdrop (`#161822d9`). |
-| `ELEVATED` | `String` | `"#1f2232"` | Elevated interactive surface such as buttons &amp; dialogue box (`#1f2232`). |
-| `BORDER` | `String` | `"#2e334a"` | 1px structural border lines (`#2e334a`). |
-| `ACCENT_IDLE` | `String` | `"#388bfd"` | Primary accent in idle state (`#388bfd`). |
-| `ACCENT_HOVER` | `String` | `"#58a6ff"` | Hover and keyboard focus accent (`#58a6ff`). |
-| `ACTIVE_SELECTED` | `String` | `"#f0883e"` | Active / selected highlight (`#f0883e`). |
-| `DISABLED` | `String` | `"#8b949e7f"` | Disabled text / control tint (`#8b949e7f`). |
-| `TEXT_PRIMARY` | `String` | `"#f0f6fc"` | Primary readable body text (`#f0f6fc`). |
-| `TEXT_MUTED` | `String` | `"#8b949e"` | Secondary muted label text (`#8b949e`). |
-| `SUCCESS` | `String` | `"#3fb950"` | Success status accent (`#3fb950`). |
-| `WARNING` | `String` | `"#d29922"` | Warning / caution accent (`#d29922`). |
-| `ERROR` | `String` | `"#f85149"` | Error / destructive action accent (`#f85149`). |
-| `WCAG_AA_NORMAL_CONTRAST` | `double` | `4.5` | WCAG 2.1 Level AA minimum contrast ratio for normal body text (`4.5:1`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float[] straightRgba(String hex)` | Parses a hex string into straight RGBA floats `[r, g, b, a]`. | `hex`: `#RRGGBB` or `#RRGGBBAA` | 4-float straight RGBA array | – |
-| `static float[] premultipliedRgba(String hex, float alphaMultiplier)` | Parses a hex string and converts to premultiplied RGBA scaled by `alphaMultiplier`. | `hex`: `#RRGGBB` or `#RRGGBBAA`<br>`alphaMultiplier`: additional opacity multiplier | 4-float premultiplied RGBA array | – |
-| `static double relativeLuminance(String hex)` | Computes WCAG 2.1 relative luminance in `[0.0, 1.0]` for an sRGB hex color. | `hex`: color hex string (`#RRGGBB` or `#RRGGBBAA`) | relative luminance | – |
-| `static double contrastRatio(String foregroundHex, String backgroundHex)` | Computes WCAG 2.1 contrast ratio between foreground and background colors (`1.0`..`21.0`). | `foregroundHex`: foreground color hex<br>`backgroundHex`: background color hex | contrast ratio (`>= 1.0`) | – |
-| `static boolean meetsWcagAA(String foregroundHex, String backgroundHex)` | Returns whether the contrast ratio between `foregroundHex` and `backgroundHex` meets WCAG 2.1 Level AA (`>= 4.5:1`). | `foregroundHex`: foreground color hex<br>`backgroundHex`: background color hex | `true` if compliant with WCAG AA normal text contrast | – |
-| `static String resolveProjectAccentHex(ProjectDescriptor descriptor)` | Resolves project accent hex from `descriptor`, falling back to `ACCENT_HOVER` (`#58a6ff`) when unset or invalid (`#0409`). | `descriptor`: project descriptor (nullable) | resolved `#RRGGBB` or `#RRGGBBAA` accent hex string | – |
-
-## `ThemePalette.ThemeVariant`
-
-```text
-static final enum ThemePalette.ThemeVariant
-```
-
-Curated Studio &amp; UI color theme variants (`#0129`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DARK_SLATE` | Default KAGAYAKI Dark Slate palette. |
-| `MIDNIGHT_HIGH_CONTRAST` | High-contrast dark palette for accessibility and bright studio rooms. |
-| `DAYLIGHT` | Soft daylight palette for brightly lit workspaces. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ThemePalette.ThemeVariant[] values()` | – | – | – | – |
-| `static ThemePalette.ThemeVariant valueOf(String name)` | – | `name` | – | – |
-| `String displayName()` | Returns the human-readable theme display name. | – | human-readable theme display name | – |
-| `String canvasBg()` | Returns the canvas background hex color. | – | canvas background hex | – |
-| `String panelSurface()` | Returns the panel surface hex color. | – | panel surface hex | – |
-| `String panelGlass()` | Returns the semi-transparent glass modal hex color. | – | semi-transparent glass modal hex | – |
-| `String elevated()` | Returns the elevated surface hex color. | – | elevated control/button background hex | – |
-| `String border()` | Returns the structural border hex color. | – | border color hex | – |
-| `String accentIdle()` | Returns the idle accent hex color. | – | idle accent color hex | – |
-| `String accentHover()` | Returns the hover/focus accent hex color. | – | hover/focus accent color hex | – |
-| `String activeSelected()` | Returns the selected highlight hex color. | – | selected highlight color hex | – |
-| `String textPrimary()` | Returns the primary text hex color. | – | primary text color hex | – |
-| `String textMuted()` | Returns the secondary muted text hex color. | – | muted text color hex | – |
-| `String success()` | Returns the success indicator hex color. | – | success color hex | – |
-| `String warning()` | Returns the warning indicator hex color. | – | warning color hex | – |
-| `String error()` | Returns the error indicator hex color. | – | error color hex | – |
-| `static ThemePalette.ThemeVariant fromNameOrDefault(String raw)` | Resolves a variant by enum name or display name, defaulting to `DARK_SLATE`. | `raw`: candidate variant string (nullable) | matching `ThemeVariant` | – |
-
-## `ThemeTokenEditor`
-
-```text
-final class ThemeTokenEditor
-```
-
-Token-Editor für Studio-Themes (`#1289`): Farben, Abstände, Rundungen und Schriftgewichte mit sofortigem Refresh über `UiThemeTokenSheet`, Speichern als JSON mit automatischer Kontrastprüfung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ThemeTokenEditor(String name, UiThemeTokenSheet sheet)` | Erzeugt einen Editor mit den Dark-Slate-Vorgaben. | `name`: Theme-Name (Buchstaben, Ziffern, `-`, `_`)<br>`sheet`: Token-Blatt der Oberfläche | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, String> defaults()` | Liefert alle editierbaren Tokens mit Vorgabewerten. | – | Token zu Wert | – |
-| `Map<String, String> tokens()` | Liefert den aktuellen Token-Stand. | – | unveränderliche Kopie | – |
-| `boolean set(String token, String value)` | Ändert ein Token und aktualisiert die Oberfläche sofort. | `token`: bekanntes Token<br>`value`: Farbe `#rrggbb[aa]` bzw. Zahl | `false`, falls Token unbekannt oder Wert ungültig | – |
-| `List<ThemeTokenEditor.Contrast> contrasts()` | Prüft die Kontrastpaare des Themes. | – | Ergebnis je Paar (WCAG AA, 4,5:1) | – |
-| `static Path defaultDirectory()` | Liefert das Standardverzeichnis `~/.kagayaki/themes`. | – | Verzeichnis | – |
-| `List<ThemeTokenEditor.Contrast> save(Path directory)` | Speichert das Theme und prüft dabei die Kontraste. | `directory`: Zielverzeichnis, üblicherweise `defaultDirectory()` | nicht erfüllte Kontrastpaare | `IOException`: bei Schreibfehlern |
-| `void load(Path directory)` | Lädt gespeicherte Token-Werte; unbekannte oder ungültige Einträge werden übergangen. | `directory`: Quellverzeichnis | – | `IOException`: bei Lesefehlern |
-| `UiNode createPanel()` | Baut das Bedienfeld: je Token ein Eingabefeld, Änderungen wirken sofort. | – | Wurzelknoten | – |
-
-## `ThemeTokenEditor.Contrast`
-
-```text
-static final record ThemeTokenEditor.Contrast
-```
-
-Kontrastprüfung eines Farbpaars.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `foreground` | `String` | Token des Vordergrunds |
-| `background` | `String` | Token des Hintergrunds |
-| `ratio` | `double` | WCAG-Verhältnis |
-| `required` | `double` | Mindestverhältnis |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Contrast(String foreground, String background, double ratio, double required)` | – | `foreground`<br>`background`<br>`ratio`<br>`required` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passes()` | Prüft die Mindestanforderung. | – | `true`, falls erfüllt | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String foreground()` | – | – | – | – |
-| `String background()` | – | – | – | – |
-| `double ratio()` | – | – | – | – |
-| `double required()` | – | – | – | – |
-
-## `TimelineCues`
-
-```text
-final class TimelineCues
-```
-
-Benannte Marker auf der Zeitachse, die beim Abspielen Ereignisse auslösen (`#1271`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimelineCues()` | Zeitachse ohne Marker. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(TimelineCues.Cue cue)` | Fügt einen Marker hinzu. | `cue`: Marker | – | – |
-| `List<TimelineCues.Cue> cues()` | Alle Marker nach Zeit. | – | unveränderliche Sicht | – |
-| `void fire(double from, double to, Consumer<? super TimelineCues.Cue> sink)` | Löst alle Marker im Intervall `(from, to]` aus; lückenlos aneinandergereihte Intervalle feuern jeden Marker genau einmal. | `from`: Start (exklusiv; `-1` zu Beginn der Wiedergabe)<br>`to`: Ende (inklusiv)<br>`sink`: Empfänger, z. B. `bus::publish` | – | – |
-
-## `TimelineCues.Action`
-
-```text
-static final enum TimelineCues.Action
-```
-
-Was ein Marker auslöst.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `PLAY_SFX` | `play sfx`. |
-| `SCREEN` | `screen`. |
-| `EVENT` | Benutzerdefiniertes Signal. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TimelineCues.Action[] values()` | – | – | – | – |
-| `static TimelineCues.Action valueOf(String name)` | – | `name` | – | – |
-
-## `TimelineCues.Cue`
-
-```text
-static final record TimelineCues.Cue implements EngineEvent
-```
-
-Marker und zugleich das beim Durchlaufen ausgelöste Ereignis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Markername |
-| `time` | `double` | Sekunden (`>= 0`) |
-| `action` | `TimelineCues.Action` | Art |
-| `argument` | `String` | Asset-Pfad, Screen-Name oder Signalnutzlast |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Cue(String name, double time, TimelineCues.Action action, String argument)` | Prüft Name und Zeit. | `name`<br>`time`<br>`action`<br>`argument` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `double time()` | – | – | – | – |
-| `TimelineCues.Action action()` | – | – | – | – |
-| `String argument()` | – | – | – | – |
-
-## `TimelineScrubberWidget`
-
-```text
-final class TimelineScrubberWidget extends UiNode
-```
-
-Keyframe-Timeline mit Scrubber (`#1916`) über `SceneTimeline`: Spuren, Keyframe-Rauten, Loop-Marker, Abspielkopf mit Einrasten. Die Vorschau wird noch innerhalb des Maus-Ereignisses, also vor dem nächsten Frame, aktualisiert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimelineScrubberWidget(SceneTimeline timeline, double duration)` | Erzeugt das Widget. | `timeline`: Timeline<br>`duration`: Dauer in Sekunden (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setPreview(BiConsumer<Double, Map<String, Transform2D>> listener)` | Meldet jede Positionsänderung mit den ausgewerteten Transformationen je Ziel. | `listener`: Vorschau | – | – |
-| `void setLoop(double start, double end)` | Setzt die Loop-Marker. | `start`: Anfang<br>`end`: Ende | – | – |
-| `void setSnapEnabled(boolean enabled)` | Schaltet das Einrasten. | `enabled`: an oder aus | – | – |
-| `void setPlaying(boolean value)` | Startet oder stoppt die Wiedergabe. | `value`: abspielen | – | – |
-| `double playhead()` | Abspielposition. | – | Sekunden | – |
-| `void seek(double time)` | Setzt die Position und aktualisiert die Vorschau. | `time`: Sekunden | – | – |
-| `float toX(double time)` | Bildschirm-X eines Zeitpunkts. | `time`: Sekunden | X | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void dispose()` | Gibt GL-Ressourcen frei. | – | – | – |
-
-## `TimelineWaveform`
-
-```text
-final class TimelineWaveform
-```
-
-Min/Max-Hüllkurve je Kanal einer Musikspur für den Dope-Sheet-Hintergrund (`#1267`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BUCKETS_PER_SECOND` | `int` | `100` | Hüllkurven-Abschnitte je Sekunde. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TimelineWaveform of(AudioDecoder.DecodedAudio audio)` | Berechnet die Hüllkurve; Mono-Spuren liefern einen, alle anderen zwei Kanäle (links, rechts). | `audio`: dekodierte Spur | Wellenform | – |
-| `int channels()` | Kanalzahl. | – | `1` oder `2` | – |
-| `int buckets()` | Anzahl der Abschnitte. | – | Abschnitte | – |
-| `float min(int channel, int bucket)` | Minimum eines Abschnitts. | `channel`: Kanal<br>`bucket`: Abschnitt | Wert `<= 0` | – |
-| `float max(int channel, int bucket)` | Maximum eines Abschnitts. | `channel`: Kanal<br>`bucket`: Abschnitt | Wert `>= 0` | – |
-
-## `ToggleSwitch`
-
-```text
-class ToggleSwitch extends UiNode
-```
-
-Pill-style boolean toggle switch widget supporting mouse clicks and keyboard `Space`/`Enter`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ToggleSwitch()` | Creates an untoggled `ToggleSwitch` with an empty label. | – | – |
-| `ToggleSwitch(String label)` | Creates an untoggled `ToggleSwitch` with the specified label. | `label`: display text | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getLabel()` | Returns the display label. | – | display label | – |
-| `ToggleSwitch setLabel(String label)` | Sets the display label. | `label`: label text (null treated as empty string) | `this` | – |
-| `boolean isToggled()` | Returns whether the switch is currently on. | – | `true` if on | – |
-| `ToggleSwitch setToggled(boolean toggled)` | Sets switch state without invoking `onChanged`. | `toggled`: target state | `this` | – |
-| `ToggleSwitch setToggled(boolean toggled, boolean notify)` | Sets switch state and optionally notifies `onChanged`. | `toggled`: target state<br>`notify`: whether to fire change listener | `this` | – |
-| `boolean toggle()` | Flips switch state if enabled and notifies `onChanged`. | – | updated toggle state | – |
-| `ToggleSwitch setOnChanged(Consumer<Boolean> onChanged)` | Registers a callback invoked when toggle state changes via interaction. | `onChanged`: change listener (nullable) | `this` | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `TransformGizmo`
-
-```text
-final class TransformGizmo extends UiNode
-```
-
-Transformations-Gizmo auf dem Live-Canvas (`#1294`): Verschieben, Drehen, Skalieren und Pivot per Maus; beim Loslassen werden die exakten Werte in den ATL-Block des aktiven AST-Knotens geschrieben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ROTATE_ARM` | `float` | `80.0` | Abstand des Drehgriffs über dem Pivot. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TransformGizmo()` | Erzeugt ein Gizmo. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void attach(Transform2D current, float nodeWidth, float nodeHeight, SplitEditorDocument source, int line)` | Wählt das Ziel. | `current`: aktuelle Pose (`xpos`/`ypos` = Pivot-Position)<br>`nodeWidth`: Breite des Sprites<br>`nodeHeight`: Höhe des Sprites<br>`source`: Skript<br>`line`: 1-basierte Zeile des aktiven AST-Knotens (`transform` oder `show`) | – | – |
-| `Transform2D pose()` | Liefert die aktuelle Pose. | – | Kopie | – |
-| `Rect2f handleAt(TransformGizmo.Handle handle)` | Liefert die Lage eines Griffs relativ zum Gizmo-Ursprung. | `handle`: Griff | Punkt als Rechteck der Größe null | – |
-
-## `TransformGizmo.Handle`
-
-```text
-static final enum TransformGizmo.Handle
-```
-
-Griffarten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MOVE` | Verschieben (Fläche). |
-| `ROTATE` | Drehen (Griff über dem Pivot). |
-| `SCALE` | Skalieren (Eckgriff). |
-| `PIVOT` | Pivot-Punkt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TransformGizmo.Handle[] values()` | – | – | – | – |
-| `static TransformGizmo.Handle valueOf(String name)` | – | `name` | – | – |
-
-## `TtmlSubtitleParser`
-
-```text
-final class TtmlSubtitleParser
-```
-
-Parser für TTML-/DFXP-Untertitel (`#2046`) in das `SubtitleTrack`-Modell. Ausgewertet werden `tt`-Wurzelausdehnung, `styling/style` (mit `style`-Verweisen und Vererbung `p -> span`), `layout/region` (`tts:origin`, `tts:extent`, `tts:displayAlign`, `tts:textAlign`), `body/div/p` mit `begin`/`end`/`dur` sowie `span` und `br`. Gestaltung: `tts:color`, `tts:fontSize` (`px`, `%`, `c`), `tts:fontWeight`, `tts:fontStyle`, `tts:textDecoration`, `tts:textOutline`, `tts:textShadow`. Jeder Absatz wird zu einem Ereignis mit fester Position am Regionsanker und Umbruchbreite = Regionsbreite. DOCTYPE-Deklarationen werden abgewiesen (XXE-Schutz).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SubtitleTrack parse(String xml)` | Liest ein TTML-Dokument. | `xml`: TTML-Text | Spur mit einem Ereignis je `p`-Element mit gültiger Zeitangabe | `IllegalArgumentException`: bei ungültigem oder DOCTYPE-haltigem XML |
-
-## `UiAccessibilityAuditRunner`
-
-```text
-final class UiAccessibilityAuditRunner
-```
-
-Automatisierter WCAG- und Touch-Target-Auditor für Screens (`#1851`). Nach einem kopflosen Layoutlauf prüft `audit(Screen, Options)` jeden sichtbaren Knoten auf drei Regeln: `RULE_TOUCH_TARGET` (interaktive Widgets mindestens `44 x 44 dp`), `RULE_CONTRAST` (WCAG-2.1-AA-Kontrast von Text gegen den zusammengesetzten Hintergrund: `4,5:1`, großer Text ab `24 px` `3:1`; deaktivierte Widgets sind ausgenommen) und `RULE_NAME` (Screenreader-Name laut `PlatformAccessibilityBridge`; kein Name = kritisch, nur die Widget-ID als Name = Warnung). Jeder Befund trägt den Widget-Pfad `screen/Klasse[Index]#id/...`. Textfarben aus Text-Tags (`{color=…}`) werden nicht ausgewertet. CLI: `UiAccessibilityAuditRunner --project <Ordner> [--out <audit.json>] [--screens a,b] [--no-builtin] [--dp-scale 1.0] [--width 1920] [--height 1080]`. Geprüft werden die `screen`-Definitionen des Projekts und die eingebauten Screens. Exit-Code `0` ohne kritische Verstöße, `1` bei mindestens einem kritischen Verstoß, `2` bei Aufruf- oder Ladefehlern. Das JSON wird in jedem Fall geschrieben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `RULE_TOUCH_TARGET` | `String` | `"MIN_TOUCH_TARGET"` | Regel-ID: Mindestgröße interaktiver Widgets. |
-| `RULE_CONTRAST` | `String` | `"TEXT_CONTRAST"` | Regel-ID: Textkontrast. |
-| `RULE_NAME` | `String` | `"SCREEN_READER_NAME"` | Regel-ID: Screenreader-Beschreibung. |
-| `MIN_TOUCH_DP` | `float` | `44.0` | Mindestgröße einer Berührungsfläche in dp. |
-| `LARGE_TEXT_PX` | `float` | `24.0` | Ab dieser Schriftgröße (px) gilt der Schwellwert für großen Text. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiAccessibilityAuditRunner.Report audit(Screen screen, UiAccessibilityAuditRunner.Options options)` | Prüft einen Screen nach einem kopflosen Layoutlauf bei `options.width() x options.height()`. | `screen`: Screen (wird gelayoutet)<br>`options`: Einstellungen | Bericht mit genau diesem Screen | – |
-| `static UiAccessibilityAuditRunner.Report audit(List<Screen> screens, Map<String, String> skipped, UiAccessibilityAuditRunner.Options options)` | Prüft mehrere Screens. | `screens`: Screens (werden gelayoutet)<br>`skipped`: bereits bekannte, nicht aufgebaute Screens mit Grund<br>`options`: Einstellungen | Bericht | – |
-| `static void main(String[] args)` | CLI-Einstiegspunkt; beendet die JVM mit dem Exit-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente, siehe Klassenbeschreibung | – | – |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt einen CLI-Lauf aus, ohne die JVM zu beenden. | `args`: Argumente, siehe Klassenbeschreibung<br>`out`: Ausgabe für Zusammenfassung und (ohne `--out`) das JSON<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne kritische Verstöße, `1` bei kritischen Verstößen, `2` bei Fehlern | – |
-
-## `UiAccessibilityAuditRunner.Finding`
-
-```text
-static final record UiAccessibilityAuditRunner.Finding
-```
-
-Ein Verstoß.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rule` | `String` | Regel-ID |
-| `severity` | `UiAccessibilityAuditRunner.Severity` | Schwere |
-| `screen` | `String` | Screen-Name |
-| `path` | `String` | Widget-Pfad `screen/Klasse[Index]#id/...` |
-| `message` | `String` | Beschreibung |
-| `measured` | `double` | gemessener Wert (dp bzw. Kontrastverhältnis, `0` bei Namensregel) |
-| `required` | `double` | geforderter Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String rule, UiAccessibilityAuditRunner.Severity severity, String screen, String path, String message, double measured, double required)` | – | `rule`<br>`severity`<br>`screen`<br>`path`<br>`message`<br>`measured`<br>`required` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String rule()` | – | – | – | – |
-| `UiAccessibilityAuditRunner.Severity severity()` | – | – | – | – |
-| `String screen()` | – | – | – | – |
-| `String path()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `double measured()` | – | – | – | – |
-| `double required()` | – | – | – | – |
-
-## `UiAccessibilityAuditRunner.Options`
-
-```text
-static final record UiAccessibilityAuditRunner.Options
-```
-
-Prüfeinstellungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `float` | logische Breite des Layoutlaufs |
-| `height` | `float` | logische Höhe des Layoutlaufs |
-| `dpScale` | `float` | Layoutpixel je dp (`> 0`) |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT` | `UiAccessibilityAuditRunner.Options` | – | Standard: `1920 x 1080`, ein Pixel je dp. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Options(float width, float height, float dpScale)` | Validiert die Werte. | `width`: Breite<br>`height`: Höhe<br>`dpScale`: Pixel je dp | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `float dpScale()` | – | – | – | – |
-
-## `UiAccessibilityAuditRunner.Report`
-
-```text
-static final record UiAccessibilityAuditRunner.Report
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `options` | `UiAccessibilityAuditRunner.Options` | verwendete Einstellungen |
-| `screens` | `List<String>` | geprüfte Screens |
-| `skipped` | `Map<String, String>` | nicht aufgebaute Screens mit Grund |
-| `widgets` | `int` | Anzahl geprüfter sichtbarer Knoten |
-| `findings` | `List<UiAccessibilityAuditRunner.Finding>` | Befunde in Baumreihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(UiAccessibilityAuditRunner.Options options, List<String> screens, Map<String, String> skipped, int widgets, List<UiAccessibilityAuditRunner.Finding> findings)` | – | `options`<br>`screens`<br>`skipped`<br>`widgets`<br>`findings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long criticalCount()` | Zählt kritische Befunde. | – | Anzahl | – |
-| `String toJson()` | Serialisiert den Bericht. | – | formatiertes JSON | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `UiAccessibilityAuditRunner.Options options()` | – | – | – | – |
-| `List<String> screens()` | – | – | – | – |
-| `Map<String, String> skipped()` | – | – | – | – |
-| `int widgets()` | – | – | – | – |
-| `List<UiAccessibilityAuditRunner.Finding> findings()` | – | – | – | – |
-
-## `UiAccessibilityAuditRunner.Severity`
-
-```text
-static final enum UiAccessibilityAuditRunner.Severity
-```
-
-Schwere eines Befunds.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CRITICAL` | Verstoß, der den CLI-Lauf scheitern lässt. |
-| `WARNING` | Hinweis ohne Einfluss auf den Exit-Code. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiAccessibilityAuditRunner.Severity[] values()` | – | – | – | – |
-| `static UiAccessibilityAuditRunner.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `UiAudioThemeSheet`
-
-```text
-final class UiAudioThemeSheet
-```
-
-Zentrale Zuordnung von Widget-Rollen zu UI-Klängen, Tonhöhen-Jitter und Ducking (`#1946`). Widgets speichern nur ihre Rolle; der Token wird erst beim Abspielen aufgelöst, sodass ein Überschreiben sofort für alle Widgets der Rolle gilt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BUTTON_PRIMARY` | `String` | `"button.primary"` | Rolle für Schaltflächen. |
-| `TAB` | `String` | `"tab"` | Rolle für Reiter. |
-| `MODAL_OPEN` | `String` | `"modal.open"` | Rolle beim Öffnen eines modalen Screens. |
-| `SLIDER_TICK` | `String` | `"slider.tick"` | Rolle für Schieberegler-Schritte. |
-| `WIDGET` | `String` | `"widget"` | Rolle aller übrigen Widgets. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiAudioThemeSheet()` | Erzeugt das Standard-Theme mit leisen synthetischen Ticks. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `UiAudioThemeSheet override(String role, UiAudioThemeSheet.Token token)` | Überschreibt oder ergänzt den Token einer Rolle. | `role`: Rolle<br>`token`: neuer Token | dieses Theme | – |
-| `UiAudioThemeSheet.Token resolve(String role)` | Löst eine Rolle auf; unbekannte Rollen fallen auf `WIDGET` zurück. | `role`: Rolle | aktueller Token | – |
-| `static String roleOf(UiNode node)` | Liefert die Rolle eines Widgets: ausdrücklich gesetzt oder nach Typ. | `node`: Widget | Rolle | – |
-
-## `UiAudioThemeSheet.Token`
-
-```text
-static final record UiAudioThemeSheet.Token
-```
-
-Audio-Token einer Rolle.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `cue` | `String` | `tone:<Hz>`, Cue-ID oder Asset-Pfad |
-| `volume` | `float` | Lautstärke in `[0, 1]` |
-| `pitchJitter` | `float` | maximale zufällige Tonhöhenabweichung (`0.02` = 2 %) |
-| `duckGain` | `float` | Absenkung von Musik/Ambiente, `1` ohne Ducking |
-| `duckSeconds` | `double` | Dauer der Absenkung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Token(String cue, float volume, float pitchJitter, float duckGain, double duckSeconds)` | Prüft die Wertebereiche. | `cue`<br>`volume`<br>`pitchJitter`<br>`duckGain`<br>`duckSeconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String cue()` | – | – | – | – |
-| `float volume()` | – | – | – | – |
-| `float pitchJitter()` | – | – | – | – |
-| `float duckGain()` | – | – | – | – |
-| `double duckSeconds()` | – | – | – | – |
-
-## `UiBindingExpression`
-
-```text
-final class UiBindingExpression
-```
-
-Einmal übersetzter Bindungsausdruck der Direktiven `bind(…)`, `twoWay($pfad)` und `expr(…)` (`#1829`). Der Ausdruck wird zu einem Baum aus Lambdas kompiliert (keine Reflection, kein erneutes Parsen je Frame) und lässt sich gegen ein Pfad-Schema typprüfen. Grammatik: Zahlen, Zeichenketten, `true`/`false`, `$pfad.teil`, Klammern, `! - * / % + - < <= > >= == != && || ?:`. `+` verkettet, sobald eine Seite eine Zeichenkette ist.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiBindingExpression.Kind directiveOf(String raw)` | Erkennt eine Direktive in einem Eigenschaftswert. | `raw`: Wert wie `bind($a + 1)`, `twoWay($a)` oder `expr: $a > 0` | Art oder `null`, wenn es keine Direktive ist | – |
-| `static UiBindingExpression compile(String raw)` | Übersetzt den Inhalt einer Direktive. | `raw`: Wert, für den `directiveOf(String)` nicht `null` liefert | Ausdruck | `IllegalArgumentException`: bei Syntaxfehlern |
-| `Object evaluate(StateStore state)` | Wertet gegen den State aus. | `state`: Variablen | Zahl, Zeichenkette, Wahrheitswert oder `null` | – |
-| `UiBindingExpression.Type check(Function<String, UiBindingExpression.Type> schema, List<String> errors)` | Typprüfung gegen ein Schema. | `schema`: Typ je Pfad; `null` bedeutet unbekannter Pfad<br>`errors`: sammelt Fehlermeldungen | Ergebnistyp | – |
-| `Set<String> paths()` | Verwendete Pfade ohne `$`. | – | Pfade | – |
-| `boolean isSinglePath()` | Ob der Ausdruck genau ein Pfad ist (Voraussetzung für `twoWay`). | – | `true` bei `$pfad` | – |
-| `static String format(Object value)` | Darstellung eines Ergebnisses als Text; ganze Zahlen ohne `.0`. | `value`: Wert | Text, für `null` leer | – |
-| `String toString()` | – | – | – | – |
-
-## `UiBindingExpression.Kind`
-
-```text
-static final enum UiBindingExpression.Kind
-```
-
-Art der Direktive.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `BIND` | Reaktiv: folgt dem State. |
-| `TWO_WAY` | Reaktiv in beide Richtungen. |
-| `EXPR` | Einmalig beim Aufbau berechnet. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiBindingExpression.Kind[] values()` | – | – | – | – |
-| `static UiBindingExpression.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `UiBindingExpression.Type`
-
-```text
-static final enum UiBindingExpression.Type
-```
-
-Statischer Typ eines Ausdrucks.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NUMBER` | Zahl. |
-| `STRING` | Zeichenkette. |
-| `BOOLEAN` | Wahrheitswert. |
-| `UNKNOWN` | Nicht statisch bestimmbar. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiBindingExpression.Type[] values()` | – | – | – | – |
-| `static UiBindingExpression.Type valueOf(String name)` | – | `name` | – | – |
-
-## `UiCssSizes`
-
-```text
-final class UiCssSizes
-```
-
-Layout-Pass für Maßausdrücke (`#1855`) und `aspect-ratio` (`#1856`). `Screen#layout` ruft `apply` bis zur Stabilität und danach `finish`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float parseRatio(String value)` | Liest ein Seitenverhältnis (`16/9`, `16:9` oder Dezimalzahl). | `value`: Text | Breite durch Höhe | `IllegalArgumentException`: bei ungültigem Wert |
-| `static boolean apply(UiNode node, float viewWidth, float viewHeight)` | Schreibt ausgewertete Maße in die Vorzugsgrößen. | `node`: Wurzel<br>`viewWidth`: Viewport-Breite<br>`viewHeight`: Viewport-Höhe | `true`, wenn sich etwas geändert hat (neues Layout nötig) | – |
-| `static void finish(UiNode node)` | Erzwingt das Seitenverhältnis auf den aufgelösten Flächen, auch wenn ein Container eine Dimension gestreckt hat. | `node`: Wurzel | – | – |
-
-## `UiDirectiveBinder`
-
-```text
-final class UiDirectiveBinder
-```
-
-Regeln und Verdrahtung der Bindungs-Direktiven an Screen-Widgets (`#1829`): `check` liefert dem Linter Diagnosen, `rewriteTwoWay`/`attach` nutzt der `ScreenAstBuilder`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> check(VJavaAst.ScreenItem item, Function<String, UiBindingExpression.Type> schema)` | Prüft alle Direktiven eines Screen-Elements (ohne Kinder). | `item`: Element<br>`schema`: Typ je StateStore-Pfad; `null` bedeutet unbekannt | Fehlermeldungen, leer wenn alles passt | – |
-
-## `UiEvent`
-
-```text
-final record UiEvent
-```
-
-Bedienereignis der Oberfläche, unabhängig vom Eingabegerät (`#2015`): lokale Eingabe und Companion-Gerät erzeugen dasselbe Ereignis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `action` | `String` | Aktion, z. B. `use_item`, `travel` oder `advance` |
-| `target` | `String` | Ziel der Aktion (Gegenstands- oder Orts-ID) oder leer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiEvent(String action, String target)` | Prüft die Aktion und ersetzt ein fehlendes Ziel durch Leertext. | `action`<br>`target` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String action()` | – | – | – | – |
-| `String target()` | – | – | – | – |
-
-## `UiGestureRecognizer`
-
-```text
-final class UiGestureRecognizer
-```
-
-Gesten-Arena vor Scroll-Containern (`#1929`). Pinch, Rotation und Long-Press kommen aus `TouchGestureRecognizer`; hier entscheidet ein Schwellenwinkel deterministisch zwischen Zoom/Drehen und Scrollen, dazu Rand-Wischgesten und Maus (Ziehen als ein Finger, Strg+Rad als Zoom). Die Entscheidung bleibt bis zum Loslassen aller Finger bestehen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiGestureRecognizer(Rect2f area, UiGestureRecognizer.Listener listener)` | Erzeugt die Arena. | `area`: Fläche (für Randgesten)<br>`listener`: Empfänger | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setArea(Rect2f bounds)` | Setzt die Fläche. | `bounds`: Fläche | – | – |
-| `void setThresholdDegrees(double degrees)` | Schwellenwinkel: Zwei Finger, deren Bewegungsrichtungen weniger voneinander abweichen, scrollen; darüber wird gezoomt oder gedreht. | `degrees`: Grad in `(0, 180)` | – | – |
-| `UiGestureRecognizer.Verdict verdict()` | Aktueller Sieger. | – | Verdict | – |
-| `void process(TouchGestureRecognizer.TouchPoint point)` | Verarbeitet einen Zeigerpunkt. | `point`: Zeiger | – | – |
-| `void poll(long timestampNanos)` | Prüft zeitbasierte Gesten (Long-Press). | `timestampNanos`: Zeit | – | – |
-| `void mouseWheel(float x, float y, double scrollY, boolean control)` | Mausrad: mit Strg Zoom, sonst Scrollen. | `x`: Zeiger X<br>`y`: Zeiger Y<br>`scrollY`: Rad<br>`control`: Strg gedrückt | – | – |
-
-## `UiGestureRecognizer.Edge`
-
-```text
-static final enum UiGestureRecognizer.Edge
-```
-
-Rand, an dem eine Wischgeste beginnt.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT` | Links. |
-| `RIGHT` | Rechts. |
-| `TOP` | Oben. |
-| `BOTTOM` | Unten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiGestureRecognizer.Edge[] values()` | – | – | – | – |
-| `static UiGestureRecognizer.Edge valueOf(String name)` | – | `name` | – | – |
-
-## `UiGestureRecognizer.Listener`
-
-```text
-static interface UiGestureRecognizer.Listener
-```
-
-Empfänger der Ergebnisse.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onScroll(float dx, float dy)` | Scrollbewegung. | `dx`: Pixel<br>`dy`: Pixel | – | – |
-| `void onGesture(TouchGestureRecognizer.GestureEvent event)` | Erkannte Multi-Touch-Geste (Pinch, Rotation, Long-Press). | `event`: Ereignis | – | – |
-| `void onEdgeSwipe(UiGestureRecognizer.Edge edge)` | Abgeschlossene Rand-Wischgeste. | `edge`: Ausgangsrand | – | – |
-| `void onWheelZoom(float factor, float x, float y)` | Zoom per Maus. | `factor`: Faktor<br>`x`: Zentrum X<br>`y`: Zentrum Y | – | – |
-
-## `UiGestureRecognizer.Verdict`
-
-```text
-static final enum UiGestureRecognizer.Verdict
-```
-
-Sieger der Arena.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `UNDECIDED` | Noch offen. |
-| `SCROLL` | Der Scroll-Container erhält die Bewegung. |
-| `ZOOM` | Zoom oder Drehung. |
-| `EDGE_SWIPE` | Wischen vom Rand. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiGestureRecognizer.Verdict[] values()` | – | – | – | – |
-| `static UiGestureRecognizer.Verdict valueOf(String name)` | – | `name` | – | – |
-
-## `UiLabel`
-
-```text
-@interface UiLabel
-```
-
-Beschriftung einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String value()` | Angezeigter Text. | – | Beschriftung | – |
-
-## `UiLayoutDirection`
-
-```text
-final enum UiLayoutDirection
-```
-
-Schreib- und Layoutrichtung der Oberfläche (`#2634`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LTR` | Links nach rechts. |
-| `RTL` | Rechts nach links (Arabisch, Hebräisch, Persisch, Urdu …). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiLayoutDirection[] values()` | – | – | – | – |
-| `static UiLayoutDirection valueOf(String name)` | – | `name` | – | – |
-| `static UiLayoutDirection forLanguage(String language)` | Leitet die Richtung aus einer Sprachkennung ab. Erkannt werden BCP-47-/POSIX-Kennungen (`ar_SA`, `ar-EG`, `he`) sowie ausgeschriebene Sprachnamen (`arabic`). | `language`: Sprachkennung, darf `null` sein | `RTL` für rechts-nach-links-Sprachen, sonst `LTR` | – |
-
-## `UiNode`
-
-```text
-abstract class UiNode
-```
-
-Base layout and interaction node for all KAGAYAKI declarative UI containers and widgets.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int activeModifiers()` | Liefert die beim laufenden Maus-Ereignis gehaltenen GLFW-Modifikatoren (gesetzt vom `ScreenManager`; Maus-Dispatch selbst trägt keine Maske). | – | GLFW-Modifikator-Bitmaske | – |
-| `Map<String, String> getThemeStyle()` | Liefert die Theme-Bindungen dieses Knotens (`#1842`): Eigenschaft zu `var(--token)`-Ausdruck bzw. lokale Token-Überschreibung (`--name` zu Wert). | – | unveränderliche Zuordnung | – |
-| `UiNode setThemeStyle(Map<String, String> style)` | Setzt die Theme-Bindungen; angewendet werden sie von `UiThemeTokenSheet`. | `style`: Zuordnung (darf `null` sein) | `this` | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | Computes preferred dimensions given available container space. | `availableWidth`: available width in logical pixels<br>`availableHeight`: available height in logical pixels | desired `Vec2f` dimensions | – |
-| `void layout(Rect2f resolvedBounds)` | Assigns resolved layout bounds and recursively lays out children. | `resolvedBounds`: resolved bounds in logical canvas coordinates | – | – |
-| `void update(double dt)` | Advances animations/timers for this node and visible children. | `dt`: frame delta in seconds | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Renders this node and its visible children via `RenderPipeline2D`. | `pipeline`: active 2D render pipeline<br>`fontManager`: font manager (nullable in headless tests)<br>`textureManager`: texture manager (nullable in headless tests)<br>`elapsedSeconds`: total elapsed clock seconds for animated text/effects | – | – |
-| `UiNode dispatchMouseMove(float lx, float ly)` | Dispatches a mouse move event in logical canvas coordinates and updates `hovered`. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate | deepest hovered interactive node, if any | – |
-| `boolean dispatchMouseDown(float lx, float ly, int button)` | Dispatches a mouse button press event in top-down z-order (last child first). | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`button`: GLFW mouse button code | `true` if consumed by this node or a descendant | – |
-| `boolean dispatchMouseUp(float lx, float ly, int button)` | Dispatches a mouse button release event. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`button`: GLFW mouse button code | `true` if handled | – |
-| `boolean dispatchMouseScroll(float lx, float ly, double scrollY)` | Dispatches mouse wheel scrolling inside bounds. | `lx`: logical X coordinate<br>`ly`: logical Y coordinate<br>`scrollY`: scroll wheel delta | `true` if consumed | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | Dispatches a key press to this node or its children. | `key`: GLFW key code<br>`mods`: active GLFW modifier flags | `true` if consumed | – |
-| `boolean dispatchCharTyped(char ch)` | Dispatches a typed Unicode character to this node or its children. | `ch`: typed Unicode character | `true` if consumed | – |
-| `void setHoveredDeep(boolean hovered)` | Sets the hoveredDeep value. | `hovered`: the hovered argument | – | – |
-| `UiNode addChild(UiNode child)` | Executes `addChild`. | `child`: the child argument | the resulting value | – |
-| `boolean removeChild(UiNode child)` | Executes `removeChild`. | `child`: the child argument | the resulting value | – |
-| `void clearChildren()` | Executes `clearChildren`. | – | – | – |
-| `List<UiNode> getChildren()` | Returns the children value. | – | the resulting value | – |
-| `UiNode getParent()` | Returns the parent value. | – | the resulting value | – |
-| `Rect2f getContentBounds()` | Returns the contentBounds value. | – | the resulting value | – |
-| `UiNode setPadding(float all)` | Sets the padding value. | `all`: the all argument | the resulting value | – |
-| `UiNode setPadding(float horizontal, float vertical)` | Executes `setPadding`. | `horizontal`: the horizontal argument<br>`vertical`: the vertical argument | the resulting value | – |
-| `UiNode setPadding(float left, float top, float right, float bottom)` | Executes `setPadding`. | `left`: the left argument<br>`top`: the top argument<br>`right`: the right argument<br>`bottom`: the bottom argument | the resulting value | – |
-| `String getId()` | Returns the id value. | – | the resulting value | – |
-| `UiNode setId(String id)` | Sets the id value. | `id`: the id argument | the resulting value | – |
-| `Rect2f getBounds()` | Returns the bounds value. | – | the resulting value | – |
-| `UiNode setBounds(Rect2f bounds)` | Sets the bounds value. | `bounds`: the bounds argument | the resulting value | – |
-| `float getPreferredWidth()` | Returns the preferredWidth value. | – | the resulting value | – |
-| `UiNode setPreferredWidth(float w)` | Sets the preferredWidth value. | `w`: the w argument | the resulting value | – |
-| `float getPreferredHeight()` | Returns the preferredHeight value. | – | the resulting value | – |
-| `UiNode setPreferredHeight(float h)` | Sets the preferredHeight value. | `h`: the h argument | the resulting value | – |
-| `UiNode setPreferredSize(float w, float h)` | Executes `setPreferredSize`. | `w`: the w argument<br>`h`: the h argument | the resulting value | – |
-| `float getPaddingLeft()` | Returns the paddingLeft value. | – | the resulting value | – |
-| `float getPaddingTop()` | Returns the paddingTop value. | – | the resulting value | – |
-| `float getPaddingRight()` | Returns the paddingRight value. | – | the resulting value | – |
-| `float getPaddingBottom()` | Returns the paddingBottom value. | – | the resulting value | – |
-| `boolean isVisible()` | Returns whether visible is active. | – | the resulting value | – |
-| `UiNode setVisible(boolean visible)` | Sets the visible value. | `visible`: the visible argument | the resulting value | – |
-| `boolean isEnabled()` | Returns whether enabled is active. | – | the resulting value | – |
-| `UiNode setEnabled(boolean enabled)` | Sets the enabled value. | `enabled`: the enabled argument | the resulting value | – |
-| `int getTabIndex()` | Manueller Platz in der Tab-Reihenfolge (`#1903`): positive Werte zuerst und aufsteigend, `0` in Baumreihenfolge, negative werden von Tab übersprungen. | – | Tab-Index | – |
-| `UiNode setTabIndex(int index)` | Setzt den Tab-Index (`#1903`). | `index`: Tab-Index | dieser Knoten | – |
-| `boolean isFocusable()` | Returns whether focusable is active. | – | the resulting value | – |
-| `UiNode setFocusable(boolean focusable)` | Sets the focusable value. | `focusable`: the focusable argument | the resulting value | – |
-| `boolean isHovered()` | Returns whether hovered is active. | – | the resulting value | – |
-| `boolean isFocused()` | Returns whether focused is active. | – | the resulting value | – |
-| `UiNode setFocused(boolean focused)` | Sets the focused value. | `focused`: the focused argument | the resulting value | – |
-| `boolean isPressed()` | Returns whether pressed is active. | – | the resulting value | – |
-| `float getAlpha()` | Returns the alpha value. | – | the resulting value | – |
-| `UiNode setAlpha(float alpha)` | Sets the alpha value. | `alpha`: the alpha argument | the resulting value | – |
-| `String getBackgroundColorHex()` | Returns the backgroundColorHex value. | – | the resulting value | – |
-| `UiNode setBackgroundColorHex(String hex)` | Sets the backgroundColorHex value. | `hex`: the hex argument | the resulting value | – |
-| `String getBorderColorHex()` | Returns the borderColorHex value. | – | the resulting value | – |
-| `UiNode setBorderColorHex(String hex)` | Sets the borderColorHex value. | `hex`: the hex argument | the resulting value | – |
-| `float getBorderThickness()` | Returns the borderThickness value. | – | the resulting value | – |
-| `UiNode setBorderThickness(float t)` | Sets the borderThickness value. | `t`: the t argument | the resulting value | – |
-| `float getCornerRadius()` | Returns the cornerRadius value. | – | the resulting value | – |
-| `UiNode setCornerRadius(float r)` | Sets the cornerRadius value. | `r`: the r argument | the resulting value | – |
-| `String getAudioRole()` | Liefert die Audio-Rolle für das `UiAudioThemeSheet` (`#1946`). | – | Rolle oder `null` für die Rolle nach Widget-Typ | – |
-| `UiNode setAudioRole(String role)` | Setzt die Audio-Rolle, z. B. `button.primary`. | `role`: Rolle oder `null` | dieser Knoten | – |
-| `String getTooltipText()` | Returns the hover tooltip text associated with this UI node. | – | tooltip text (empty string if unset) | – |
-| `UiNode setTooltipText(String tooltipText)` | Sets hover tooltip text shown when the pointer rests over this UI node. | `tooltipText`: tooltip text (null treated as empty) | `this` | – |
-| `boolean isMirrored()` | Liefert, ob dieser Knoten gerade horizontal gespiegelt (RTL) angeordnet ist (`#2634`). Widgets mit interner Laufrichtung (Fortschrittsbalken, Scrollbar, Navigationspfeile) werten das Flag beim Zeichnen aus. | – | `true` bei aktivem RTL-Spiegeln | – |
-| `List<UiResponsive.Rule> getResponsiveRules()` | Liefert die responsiven `@media`-/`@container`-Regeln dieses Knotens (`#1846`). | – | unveränderliche Regelliste | – |
-| `UiNode setResponsiveRules(List<UiResponsive.Rule> rules)` | Setzt die responsiven Regeln; ausgewertet werden sie bei jedem `Screen#layout(float, float)`. | `rules`: Regeln (darf `null` sein) | `this` | – |
-| `int getZIndex()` | Liefert den `z-index` dieses Knotens (`#1852`). | – | Stapelwert, Standard `0` | – |
-| `UiNode setZIndex(int value)` | Setzt den `z-index` gegenüber den Geschwistern. Jeder Knoten bildet für seine Kinder einen eigenen Stapelkontext (`isolation: isolate` gilt damit immer): Kinder durchbrechen nie die Ebene ihres Elternteils. | `value`: Stapelwert; höher liegt weiter oben, bei Gleichstand zählt die Kind-Reihenfolge | `this` | – |
-| `UiStateStyles getStateStyles()` | Liefert die Pseudo-Klassen-Styles (`#1861`). | – | Styles oder `null` | – |
-| `UiNode setStateStyles(UiStateStyles styles)` | Setzt die Pseudo-Klassen-Styles; sie überlagern beim Zeichnen die Grundwerte. | `styles`: Styles oder `null` | `this` | – |
-| `boolean isInvalid()` | Liefert, ob der Knoten als ungültig markiert ist (`:invalid`). | – | `true` bei ungültiger Eingabe | – |
-| `UiNode setInvalid(boolean value)` | Markiert den Knoten als ungültig. | `value`: `true` bei ungültiger Eingabe | `this` | – |
-| `UiNode setAspectRatio(float ratio)` | Setzt das Seitenverhältnis Breite/Höhe (`#1856`); wirkt, wenn höchstens eine Dimension vorgegeben ist. | `ratio`: Verhältnis, `0` schaltet ab | `this` | – |
-| `float getAspectRatio()` | Liefert das Seitenverhältnis. | – | Breite durch Höhe oder `0` | – |
-| `UiNode setSizeExpressions(CssExpression width, CssExpression height)` | Setzt vorkompilierte Maßausdrücke (`#1855`); ausgewertet werden sie bei jedem Screen-Layout. | `width`: Breite oder `null`<br>`height`: Höhe oder `null` | `this` | – |
-
-## `UiPolishAndServices`
-
-```text
-final class UiPolishAndServices
-```
-
-Cohesive suite of runtime UI polish, accessibility, layout auditing, skinning, and interactive HUD helpers completing Wave P2-5 Chapter 5 goals (`#0358`–`#0425`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Rect2f applySafezoneMargin(Rect2f baseBounds, PreferencesState prefs, float logicalWidth, float logicalHeight)` | Computes horizontal safezone-inset bounds honoring `PreferencesState#getSafezoneMarginPx()` symmetrically (`#0398`). | `baseBounds`: unpadded edge HUD bounds<br>`prefs`: active preferences state<br>`logicalWidth`: logical canvas width<br>`logicalHeight`: logical canvas height | clamped bounds inside safezone margins | – |
-
-## `UiPolishAndServices.AdaptiveDialogueBoxCalculator`
-
-```text
-static final class UiPolishAndServices.AdaptiveDialogueBoxCalculator
-```
-
-Calculates adaptive dialogue container height for long translations and speaker plaque alignment based on active character X coordinate (`#0416`, `#0417`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float computeBoxHeight(float baseHeight, int lineCount, float lineHeightPx)` | Computes adaptive dialogue box height preventing overflow when wrapped lines exceed 4. | `baseHeight`: default box height (e.g. `250 px`)<br>`lineCount`: wrapped dialogue line count<br>`lineHeightPx`: height per wrapped line | adaptive height `>= baseHeight` | – |
-| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment computeNameBoxAlignment(float speakerStageX, float logicalWidth)` | Determines horizontal speaker plaque alignment from speaker sprite stage X (`[0..1920]`). | `speakerStageX`: speaker center X position in logical pixels<br>`logicalWidth`: logical stage width | `NameBoxAlignment` | – |
-
-## `UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment`
-
-```text
-static final enum UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment
-```
-
-Plaque alignment relative to character stage position.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT` | Align speaker plaque left above left-stage characters. |
-| `CENTER` | Align speaker plaque center above centered characters or narrator. |
-| `RIGHT` | Align speaker plaque right above right-stage characters. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment[] values()` | – | – | – | – |
-| `static UiPolishAndServices.AdaptiveDialogueBoxCalculator.NameBoxAlignment valueOf(String name)` | – | `name` | – | – |
-
-## `UiPolishAndServices.BubbleCollisionResolver`
-
-```text
-static final class UiPolishAndServices.BubbleCollisionResolver
-```
-
-Resolves vertical collisions among simultaneous speech bubbles while keeping character eye exclusion rectangles unobstructed (`#0380`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<Rect2f> resolveOverlaps(List<Rect2f> bubbles, List<Rect2f> eyeZones, float paddingPx)` | Adjusts bubble rectangles in place so no two bubbles overlap and none cover eye zones. | `bubbles`: mutable list of bubble bounds<br>`eyeZones`: head/eye exclusion rectangles<br>`paddingPx`: minimum separation gap in pixels | resolved non-overlapping list of `Rect2f` bounds | – |
-
-## `UiPolishAndServices.ChoiceHistoryTracker`
-
-```text
-static final class UiPolishAndServices.ChoiceHistoryTracker
-```
-
-Tracks previously picked menu options globally inside `PersistentAccess` across playthroughs and saves (`#0422`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void recordChoice(PersistentAccess persistent, String labelName, String optionText)` | Records that `optionText` under `labelName` was chosen previously. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | – | – |
-| `static boolean wasPreviouslyChosen(PersistentAccess persistent, String labelName, String optionText)` | Returns whether `optionText` under `labelName` was already picked before. | `persistent`: persistent cross-save store<br>`labelName`: menu label identifier<br>`optionText`: visible option text | `true` if chosen in any prior run | – |
-
-## `UiPolishAndServices.ControlLegendFormatter`
-
-```text
-static final class UiPolishAndServices.ControlLegendFormatter
-```
-
-Generates live keyboard &amp; controller binding legend strings for About/Help overlays reflecting custom remappings (`#1004`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ControlLegendFormatter()` | Creates a `ControlLegendFormatter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> formatBindings(KeybindingRemapper remapper, String language)` | Formats ordered legend rows from `remapper` (`#1004`). | `remapper`: keybinding remapper (must not be `null`)<br>`language`: locale language code (`"de"` or `"en"`) | immutable list of `"action: keyName"` legend lines | – |
-
-## `UiPolishAndServices.DialoguePunctuationPacer`
-
-```text
-static final class UiPolishAndServices.DialoguePunctuationPacer
-```
-
-Evaluates punctuation pauses (`180 ms`) and explicit `{p}` cues during typewriter text reveal, disabling all pauses when instant text mode is active (`#0384`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_PUNCTUATION_PAUSE_SEC` | `double` | `0.18` | Standard punctuation pause duration in seconds. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double computePauseSeconds(char ch, boolean explicitCue, double textSpeedCps, double maxCps)` | Computes pause duration in seconds after character `ch` (or `{p}` tag), returning `0.0` when instant reveal (`textSpeedCps >= maxCps`) is active. | `ch`: revealed character<br>`explicitCue`: `true` when an explicit `{p}` pause tag was reached<br>`textSpeedCps`: active characters-per-second speed<br>`maxCps`: threshold treated as instant reveal | pause delay in seconds | – |
-
-## `UiPolishAndServices.GalleryViewerController`
-
-```text
-static final class UiPolishAndServices.GalleryViewerController
-```
-
-Fullscreen CG zoom, pan, double-click Fit-to-Screen reset, and variation switcher backing `GalleryScreen` (`#0370`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GalleryViewerController()` | Creates a new CG gallery viewer controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setZoom(float zoom)` | Adjusts zoom clamped within `[1.0, 4.0]`. | `zoom`: target zoom scale | – | – |
-| `void pan(float dx, float dy)` | Pans current CG view offset. | `dx`: delta X<br>`dy`: delta Y | – | – |
-| `void onDoubleClickReset()` | Handles double-click resetting zoom cleanly to `1.0x` Fit-to-Screen and centering pan. | – | – | – |
-| `int switchVariation(int delta, int totalVariations)` | Advances variation index wrapping around `totalVariations`. | `delta`: step (`+1` / `-1`)<br>`totalVariations`: total variation count | updated 0-based variation index | – |
-| `float getZoom()` | Returns current zoom scale (`1.0`..`4.0`). | – | zoom factor | – |
-| `float getPanX()` | Returns current X pan offset. | – | pan X | – |
-| `float getPanY()` | Returns current Y pan offset. | – | pan Y | – |
-| `int getVariationIndex()` | Returns active variation index. | – | variation index | – |
-
-## `UiPolishAndServices.GameplayStatsPresenter`
-
-```text
-static final class UiPolishAndServices.GameplayStatsPresenter
-```
-
-Tracks live gameplay session statistics (pausing cleanly while menus are open) and formats main-menu completion badges alongside `EngineVersion` (`#0386`, `#0400`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GameplayStatsPresenter()` | Creates a new gameplay statistics presenter. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void tickPlayTime(double dt, boolean pauseMenuOpen)` | Advances active play timer unless the pause/main menu is currently open. | `dt`: delta seconds<br>`pauseMenuOpen`: `true` when pause overlay suppresses play time counting | – | – |
-| `void updateStats(int readLines, int unlockedEndings, int totalEndings)` | Updates progression counters shown in About/Status and MainMenu screens. | `readLines`: number of dialogue lines read<br>`unlockedEndings`: number of discovered endings<br>`totalEndings`: total defined endings | – | – |
-| `double getActivePlaySeconds()` | Returns accumulated active gameplay duration in seconds. | – | active play time in seconds | – |
-| `int getCompletionPercent()` | Computes completion percentage `[0..100]` across discovered endings. | – | completion percent | – |
-| `String formatMainMenuBadge()` | Formats the MainMenu status badge string showing completion percent and engine version. | – | main-menu badge text | – |
-
-## `UiPolishAndServices.HotbarInventoryBinder`
-
-```text
-static final class UiPolishAndServices.HotbarInventoryBinder
-```
-
-Binds clickable UI inventory hotbar items to `$selected_item` in `StateStore` and optional label/use callbacks (`#0363`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HotbarInventoryBinder()` | Creates a new hotbar inventory binder. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerItem(String itemId, Runnable onSelect)` | Registers a usable item slot with an action callback. | `itemId`: item identifier<br>`onSelect`: optional callback triggered when item is selected | – | – |
-| `void selectItem(String itemId, StateStore stateStore)` | Selects `itemId`, sets `selected_item` in `stateStore`, and runs its callback. | `itemId`: selected item identifier<br>`stateStore`: active state store | – | – |
-
-## `UiPolishAndServices.HoverGlossaryPreview`
-
-```text
-static final class UiPolishAndServices.HoverGlossaryPreview
-```
-
-Lightweight hover preview popup state for inline codex/glossary links that automatically dismisses on dialogue advance (`#0393`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HoverGlossaryPreview()` | Creates a new hover glossary preview controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void showTerm(String termId, String summary)` | Activates the glossary hover preview for a term ID and summary. | `termId`: codex term identifier<br>`summary`: short explanation text | – | – |
-| `void onDialogueAdvance()` | Clears active popup preview when advancing to the next dialogue line. | – | – | – |
-| `boolean isVisible()` | Returns whether a glossary preview popup is active. | – | `true` if visible | – |
-| `String getActiveSummary()` | Returns summary text shown in the hover popup. | – | summary text or null | – |
-
-## `UiPolishAndServices.HudVisibilityController`
-
-```text
-static final class UiPolishAndServices.HudVisibilityController
-```
-
-Manages screenshot-friendly HUD hiding via `H` key or middle mouse click (`#0358`), refusing `H` whenever a `TextInput` currently holds keyboard focus.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HudVisibilityController()` | Creates a new HUD visibility controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean toggleWithHKey(boolean textInputFocused)` | Handles pressing the `H` key. | `textInputFocused`: `true` if the user is typing in a text field | current HUD hidden state after handling | – |
-| `boolean toggleWithMiddleClick()` | Toggles HUD visibility on middle mouse button click. | – | updated HUD hidden state | – |
-| `boolean restoreOnPrimaryClick()` | Restores hidden HUD cleanly on the next standard mouse click. | – | `true` if this click restored a hidden HUD and should be consumed | – |
-| `boolean isHudHidden()` | Returns whether dialogue box, quick menu, and HUD are currently hidden. | – | `true` when HUD is hidden | – |
-
-## `UiPolishAndServices.InputDevicePromptFamily`
-
-```text
-static final enum UiPolishAndServices.InputDevicePromptFamily
-```
-
-Active input device family controlling prompt glyphs (`#0411`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KEYBOARD` | Standard PC keyboard and mouse glyphs. |
-| `XBOX` | Xbox / XInput controller glyphs. |
-| `PLAYSTATION` | PlayStation controller glyphs. |
-| `NINTENDO` | Nintendo Switch controller glyphs. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiPolishAndServices.InputDevicePromptFamily[] values()` | – | – | – | – |
-| `static UiPolishAndServices.InputDevicePromptFamily valueOf(String name)` | – | `name` | – | – |
-
-## `UiPolishAndServices.MusicRoomSeekController`
-
-```text
-static final class UiPolishAndServices.MusicRoomSeekController
-```
-
-Seek bar and Repeat-One controller for `MusicRoomScreen` (`#0371`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MusicRoomSeekController()` | Creates a new music room seek controller. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setTrackDurationSeconds(double trackDurationSeconds)` | Sets active track duration in seconds. | `trackDurationSeconds`: total duration in seconds | – | – |
-| `double seekByProgressClick(float normalizedRatio)` | Seeks to normalized progress bar click position `[0..1]`, returning target second. | `normalizedRatio`: clicked X ratio along seek bar | target playback position in seconds | – |
-| `boolean toggleRepeatOne()` | Toggles Repeat-One track looping mode. | – | new Repeat-One state | – |
-| `double getPositionSeconds()` | Returns current playback position in seconds. | – | playback position | – |
-| `boolean isRepeatOne()` | Returns whether Repeat-One is enabled. | – | `true` if Repeat-One is active | – |
-
-## `UiPolishAndServices.PromptGlyphMapper`
-
-```text
-static final class UiPolishAndServices.PromptGlyphMapper
-```
-
-Automatically swaps UI action glyphs (`[Space]` vs `[A]` vs `[✕]`) according to the most recently observed input device (`#0411`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PromptGlyphMapper()` | Creates a new prompt glyph mapper defaulting to keyboard glyphs. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setActiveFamily(UiPolishAndServices.InputDevicePromptFamily family)` | Updates the active prompt glyph family from latest input event. | `family`: active device family | – | – |
-| `UiPolishAndServices.InputDevicePromptFamily getActiveFamily()` | Returns the active prompt glyph family. | – | device family | – |
-| `String getPromptGlyph(String action)` | Resolves the localized prompt glyph token for an abstract UI action (`confirm`, `cancel`, `menu`). | `action`: abstract action identifier | display glyph badge (e.g., `"[Space]"`, `"[A]"`, `"[✕]"`) | – |
-
-## `UiPolishAndServices.SaveSlotMetaManager`
-
-```text
-static final class UiPolishAndServices.SaveSlotMetaManager
-```
-
-Manages custom save-slot labels, favorite write-protection pinning, and `1..9` keyboard page jumping (`#0392`, `#0401`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveSlotMetaManager()` | Creates a new save-slot metadata manager. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void renameSlot(String slotId, String label)` | Renames a save slot with a player-chosen label. | `slotId`: save slot identifier<br>`label`: custom label | – | – |
-| `String getSlotLabel(String slotId)` | Returns custom slot label if present. | `slotId`: save slot identifier | custom label or empty string | – |
-| `void setPinned(String slotId, boolean pinned)` | Pins or unpins a save slot to protect against accidental overwrite/deletion. | `slotId`: save slot identifier<br>`pinned`: `true` to enable write protection | – | – |
-| `boolean isPinned(String slotId)` | Returns whether `slotId` is favorite-pinned. | `slotId`: save slot identifier | `true` when write-protected | – |
-| `boolean canModifySlot(String slotId, boolean explicitUnlock)` | Checks whether overwriting/deleting `slotId` is allowed unless explicitly unlocked. | `slotId`: save slot identifier<br>`explicitUnlock`: `true` when player explicitly confirmed unlocking | `true` if modification is permitted | – |
-| `int jumpToPage(int pageNumber, int totalPages)` | Jumps directly to save-slot page `[1..9]` via number hotkeys. | `pageNumber`: requested 1-based page number<br>`totalPages`: maximum available pages | resulting active page number | – |
-| `int getCurrentPage()` | Returns current 1-based page index. | – | active page | – |
-
-## `UiPolishAndServices.SpeakerDimmingDirector`
-
-```text
-static final class UiPolishAndServices.SpeakerDimmingDirector
-```
-
-Smoothly dims non-speaking sprites to `0.72` alpha/brightness while brightening the active speaker to `1.0` over `0.15 s` (`#0361`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DIM_ALPHA` | `float` | `0.72` | Canonical non-speaking brightness/alpha target. |
-| `BLEND_DURATION_SECONDS` | `double` | `0.15` | Transition duration in seconds. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeakerDimmingDirector()` | Creates a new speaker dimming director. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setActiveSpeakerTag(String speakerTag)` | Sets the currently speaking character sprite tag. | `speakerTag`: speaking tag (null/blank means narrator, dimming none) | – | – |
-| `void update(SceneController controller, double dt)` | Advances alpha interpolation across all active stage sprites on `controller`. | `controller`: active scene stage controller<br>`dt`: frame delta seconds | – | – |
-| `float getSpriteBrightness(String spriteTag)` | Returns tracked alpha multiplier for `spriteTag`. | `spriteTag`: sprite tag | alpha in `[0.72, 1.0]` | – |
-
-## `UiPolishAndServices.TabOrderAuditor`
-
-```text
-static final class UiPolishAndServices.TabOrderAuditor
-```
-
-Walks a `Screen` UI tree to verify keyboard focus/Tab reachability across visible focusable widgets (`#0981`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TabOrderAuditor()` | Creates a `TabOrderAuditor`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> collectFocusableIds(Screen screen)` | Collects IDs of all visible, enabled, focusable widgets in pre-order traversal (`#0981`). | `screen`: UI screen to audit (must not be `null`) | immutable list of focusable node identifiers | – |
-
-## `UiPolishAndServices.UiCue`
-
-```text
-static final enum UiPolishAndServices.UiCue
-```
-
-UI audio cues routed by `UiSoundCueRouter` (`#0381`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `HOVER` | Pointer or keyboard focus entered a widget. |
-| `CLICK` | Button or menu option activated. |
-| `BACK` | Screen closed or navigated back. |
-| `SAVE` | Game progress saved to a slot. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiPolishAndServices.UiCue[] values()` | – | – | – | – |
-| `static UiPolishAndServices.UiCue valueOf(String name)` | – | `name` | – | – |
-
-## `UiPolishAndServices.UiLayoutOverlapAuditor`
-
-```text
-static final class UiPolishAndServices.UiLayoutOverlapAuditor
-```
-
-Audits built-in `Screen`s across standard and compact resolutions (`1920x1080`, `1280x720`, `800x600`) to detect unintended sibling button overlaps (`#0419`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> findSiblingButtonOverlaps(List<Screen> screens, float width, float height)` | Audits sibling interactive widgets within `screens` at `(width, height)`. | `screens`: screens to lay out and inspect<br>`width`: logical test width<br>`height`: logical test height | list of overlap descriptions (empty means 0 overlaps) | – |

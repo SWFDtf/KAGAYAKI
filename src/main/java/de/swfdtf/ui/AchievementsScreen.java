@@ -44,6 +44,7 @@ public class AchievementsScreen extends Screen {
     private final Viewport viewport;
     private final VBox listBox;
     private final List<AchievementRowView> rows = new ArrayList<>();
+    private final java.util.Set<String> revealedSpoilers = new java.util.HashSet<>();
 
     /**
      * Creates an {@code AchievementsScreen} bound to {@code session} and {@code screenManager}.
@@ -146,12 +147,24 @@ public class AchievementsScreen extends Screen {
             TextWidget titleLbl = UiMediaSupport.createTitleText(title, 22.0f);
             TextWidget statusLbl = UiMediaSupport.createTitleText(status, 18.0f);
             statusLbl.setColorHex(unlocked ? ThemePalette.SUCCESS : ThemePalette.TEXT_MUTED);
-            TextWidget descLbl = UiMediaSupport.createMutedText(desc, 18.0f);
+            List<SpoilerMaskSpanNode.Segment> segments = SpoilerMaskSpanNode.parse(desc);
+            boolean plainStart = !segments.isEmpty() && !segments.get(0).spoiler();
+            TextWidget descLbl = UiMediaSupport.createMutedText(plainStart ? segments.get(0).text() : "", 18.0f);
 
             row.addChild(titleLbl);
             row.addChild(statusLbl);
             body.addChild(row);
             body.addChild(descLbl);
+            for (int i = plainStart ? 1 : 0; i < segments.size(); i++) {
+                String key = def.id() + ':' + i;
+                body.addChild(SpoilerMaskSpanNode.node(segments.get(i), 18.0f, ThemePalette.TEXT_MUTED,
+                        revealedSpoilers.contains(key), () -> {
+                            revealedSpoilers.add(key);
+                            if (screenManager != null) {
+                                layout(screenManager.getLogicalWidth(), screenManager.getLogicalHeight());
+                            }
+                        }));
+            }
             card.addChild(body);
             listBox.addChild(card);
 

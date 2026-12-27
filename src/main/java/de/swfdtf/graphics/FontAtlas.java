@@ -1,5 +1,6 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.math.Rect2f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.stb.STBTTFontinfo;
@@ -12,7 +13,9 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -561,6 +564,23 @@ public final class FontAtlas implements AutoCloseable {
      */
     public float getLineHeight(float fontSize) {
         return getLineHeight() * (fontSize / baseSize);
+    }
+
+    /**
+     * Belegte Flächen der Glyphen in Atlas-Pixeln, für den Belegungs-Profiler ({@code #1993}).
+     *
+     * @return Rechtecke
+     */
+    public List<Rect2f> glyphRects() {
+        List<Rect2f> rects = new ArrayList<>();
+        for (GlyphMetrics g : glyphs.values()) {
+            float w = (g.u1() - g.u0()) * atlasWidth;
+            float h = (g.v1() - g.v0()) * atlasHeight;
+            if (w > 0.0f && h > 0.0f) {
+                rects.add(new Rect2f(g.u0() * atlasWidth, g.v0() * atlasHeight, w, h));
+            }
+        }
+        return rects;
     }
 
     /**

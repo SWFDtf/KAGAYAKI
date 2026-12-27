@@ -1,8 +1,352 @@
-# `de.swfdtf.graphics`: StyledTextLayout.TypewriterController bis TlsfAllocator
+# `de.swfdtf.graphics`: StyledTextLayout bis TilemapChunkMeshBaker.Atlas
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StyledTextLayout`
+
+```text
+final class StyledTextLayout
+```
+
+Rich text word-wrapping, layout, animation-aware OpenGL renderer, and progressive `TypewriterController` for KAGAYAKI Visual Novel text. Consumes a `TextTagParser.ParsedRichText` and lays out positioned `GlyphQuad`s, `LineDecoration`s (underlines, strikethroughs, drop-shadow/outline metadata), centered Furigana `RubyLayout`s, `InlineImageLayout`s, and clickable `HyperlinkHitbox` bounds without requiring `java.awt`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StyledTextLayout(TextTagParser.ParsedRichText richText, FontManager fontManager, float maxWidth, float baseFontSize, float lineSpacing, String baseColorHex, boolean uploadGl)` | Lays out and word-wraps `richText` using `fontManager`. | `richText`: parsed rich text model<br>`fontManager`: font atlas provider and accessibility settings<br>`maxWidth`: maximum line width in pixels (`<= 0` or `Infinite` disables wrapping)<br>`baseFontSize`: base pixel font size (`> 0`)<br>`lineSpacing`: line height multiplier (`> 0`, e.g. `1.2f`)<br>`baseColorHex`: default hex color (e.g. `"#f0f6fc"`), or `null` for white<br>`uploadGl`: whether requested font atlases should be uploaded to OpenGL | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StyledTextLayout layout(TextTagParser.ParsedRichText richText, FontManager fontManager, float maxWidth, float baseFontSize, float lineSpacing, String baseColorHex, boolean uploadGl)` | Convenience factory delegating to `StyledTextLayout`. | `richText`: parsed rich text model<br>`fontManager`: font atlas provider<br>`maxWidth`: maximum line width in pixels<br>`baseFontSize`: base pixel font size<br>`lineSpacing`: line height multiplier<br>`baseColorHex`: default hex color<br>`uploadGl`: whether to upload atlases to OpenGL | computed `StyledTextLayout` | – |
+| `StyledTextLayout setDropShadow(float offsetX, float offsetY, String shadowColorHex)` | Configures drop-shadow rendering offset and color (set offsets to `0` to disable). | `offsetX`: horizontal shadow offset in pixels<br>`offsetY`: vertical shadow offset in pixels<br>`shadowColorHex`: hex shadow color (e.g. `"#000000b3"`) | `this` for fluent chaining | – |
+| `StyledTextLayout setOutline(float thickness, String outlineColorHex)` | Configures character outline rendering thickness and color (set `thickness <= 0` to disable). | `thickness`: outline offset radius in pixels (`>= 0`)<br>`outlineColorHex`: hex outline color (e.g. `"#0d0e15"`) | `this` for fluent chaining | – |
+| `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds)` | Renders the complete layout (all characters visible at full opacity). | `pipeline`: active 2D render pipeline<br>`textureManager`: texture manager for inline images (may be `null`)<br>`originX`: top-left canvas X coordinate<br>`originY`: top-left canvas Y coordinate<br>`elapsedTimeSeconds`: total elapsed animation clock in seconds | – | – |
+| `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds, int visibleCharLimit, float globalAlpha)` | Renders visible glyphs, drop shadows/outlines, decorations, Furigana, and inline images through `RenderPipeline2D`, applying real-time `{wave}`, `{jitter}`, and `{gradient}` effects. | `pipeline`: initialized 2D render pipeline<br>`textureManager`: texture manager for `{image=...}` inline icons (may be `null`)<br>`originX`: top-left X origin on the logical canvas<br>`originY`: top-left Y origin on the logical canvas<br>`elapsedTimeSeconds`: elapsed animation time in seconds for `{wave}` / `{jitter}`<br>`visibleCharLimit`: maximum visible character index (`< 0` reveals all characters)<br>`globalAlpha`: global opacity multiplier in `[0, 1]` | – | – |
+| `Optional<String> hitTestHyperlink(float localX, float localY)` | Tests whether a point in layout-local coordinates hits any hyperlink hitbox. | `localX`: X coordinate relative to layout origin<br>`localY`: Y coordinate relative to layout origin | matching hyperlink target string, or empty if no link was hit | – |
+| `Optional<String> hitTestHyperlink(float canvasX, float canvasY, float originX, float originY)` | Tests whether a canvas point hits any hyperlink hitbox given layout origin `(originX, originY)`. | `canvasX`: X coordinate in logical canvas space<br>`canvasY`: Y coordinate in logical canvas space<br>`originX`: layout top-left X in logical canvas space<br>`originY`: layout top-left Y in logical canvas space | matching hyperlink target string, or empty if no link was hit | – |
+| `TextTagParser.ParsedRichText getRichText()` | Returns source `TextTagParser.ParsedRichText`. | – | source `TextTagParser.ParsedRichText` | – |
+| `float getMaxWidth()` | Returns configured maximum wrapping width (`Float#POSITIVE_INFINITY` if unwrapped). | – | configured maximum wrapping width (`Float#POSITIVE_INFINITY` if unwrapped) | – |
+| `float getBaseFontSize()` | Returns configured unscaled base font size. | – | configured unscaled base font size | – |
+| `float getLineSpacing()` | Returns configured line spacing multiplier. | – | configured line spacing multiplier | – |
+| `List<StyledTextLayout.GlyphQuad> getGlyphQuads()` | Returns immutable list of all positioned glyph quads. | – | immutable list of all positioned glyph quads | – |
+| `List<StyledTextLayout.LineDecoration> getDecorations()` | Returns immutable list of all underline/strikethrough line decorations. | – | immutable list of all underline/strikethrough line decorations | – |
+| `List<StyledTextLayout.RubyLayout> getRubyLayouts()` | Returns immutable list of all Furigana `RubyLayout`s. | – | immutable list of all Furigana `RubyLayout`s | – |
+| `List<StyledTextLayout.InlineImageLayout> getInlineImages()` | Returns immutable list of all positioned `InlineImageLayout`s. | – | immutable list of all positioned `InlineImageLayout`s | – |
+| `List<StyledTextLayout.HyperlinkHitbox> getHyperlinkHitboxes()` | Returns immutable list of clickable `HyperlinkHitbox` bounds. | – | immutable list of clickable `HyperlinkHitbox` bounds | – |
+| `List<StyledTextLayout.TextLine> getLines()` | Returns immutable list of wrapped `TextLine` metrics. | – | immutable list of wrapped `TextLine` metrics | – |
+| `int getLineCount()` | Returns number of wrapped lines. | – | number of wrapped lines | – |
+| `float getTotalWidth()` | Returns widest wrapped line width in pixels. | – | widest wrapped line width in pixels | – |
+| `float getTotalHeight()` | Returns total vertical layout height in pixels. | – | total vertical layout height in pixels | – |
+| `float getShadowOffsetX()` | Returns configured drop shadow horizontal offset. | – | configured drop shadow horizontal offset | – |
+| `float getShadowOffsetY()` | Returns configured drop shadow vertical offset. | – | configured drop shadow vertical offset | – |
+| `float getOutlineThickness()` | Returns configured outline radius in pixels. | – | configured outline radius in pixels | – |
+
+## `StyledTextLayout.DecorationKind`
+
+```text
+static final enum StyledTextLayout.DecorationKind
+```
+
+Decoration categories generated or applied by `StyledTextLayout`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNDERLINE` | Underline option. |
+| `STRIKETHROUGH` | Strikethrough option. |
+| `DROP_SHADOW` | Drop Shadow option. |
+| `OUTLINE` | Outline option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StyledTextLayout.DecorationKind[] values()` | – | – | – | – |
+| `static StyledTextLayout.DecorationKind valueOf(String name)` | – | `name` | – | – |
+
+## `StyledTextLayout.GlyphQuad`
+
+```text
+static final record StyledTextLayout.GlyphQuad
+```
+
+Immutable positioned glyph quad ready for rendering or hit-testing.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `atlas` | `FontAtlas` | backing `FontAtlas` |
+| `codepoint` | `int` | rendered Unicode codepoint (already uppercased when `smallCapsApplied` is true) |
+| `charIndex` | `int` | 0-based character index in `TextTagParser.ParsedRichText#plainText()` |
+| `lineIndex` | `int` | 0-based wrapped line index |
+| `x` | `float` | quad left X in layout-local coordinates |
+| `y` | `float` | quad top Y in layout-local coordinates |
+| `width` | `float` | quad width in pixels |
+| `height` | `float` | quad height in pixels |
+| `advance` | `float` | horizontal pen advance consumed by this glyph |
+| `baselineY` | `float` | baseline Y of the owning line in layout-local coordinates |
+| `effectiveSizePx` | `float` | effective font size in pixels |
+| `uvRect` | `Rect2f` | normalized atlas UV sub-rectangle |
+| `colorRgba` | `float[]` | straight RGBA color `[r, g, b, a]` |
+| `bold` | `boolean` | whether bold embolden pass is active |
+| `italic` | `boolean` | whether italic slant is active |
+| `smallCaps` | `boolean` | whether small-caps transformation was applied to a lowercase letter |
+| `wave` | `boolean` | whether `{wave}` animation is active |
+| `jitter` | `boolean` | whether `{jitter}`/`{shake}` animation is active |
+| `hasGradient` | `boolean` | whether `{gradient=...}` was applied to this glyph |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlyphQuad(FontAtlas atlas, int codepoint, int charIndex, int lineIndex, float x, float y, float width, float height, float advance, float baselineY, float effectiveSizePx, Rect2f uvRect, float[] colorRgba, boolean bold, boolean italic, boolean smallCaps, boolean wave, boolean jitter, boolean hasGradient)` | Validates and clones the glyph tint array. | `atlas`<br>`codepoint`<br>`charIndex`<br>`lineIndex`<br>`x`<br>`y`<br>`width`<br>`height`<br>`advance`<br>`baselineY`<br>`effectiveSizePx`<br>`uvRect`<br>`colorRgba`<br>`bold`<br>`italic`<br>`smallCaps`<br>`wave`<br>`jitter`<br>`hasGradient` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float[] colorRgba()` | Returns a defensive copy of the straight RGBA color array. | – | cloned RGBA array | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `FontAtlas atlas()` | – | – | – | – |
+| `int codepoint()` | – | – | – | – |
+| `int charIndex()` | – | – | – | – |
+| `int lineIndex()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float advance()` | – | – | – | – |
+| `float baselineY()` | – | – | – | – |
+| `float effectiveSizePx()` | – | – | – | – |
+| `Rect2f uvRect()` | – | – | – | – |
+| `boolean bold()` | – | – | – | – |
+| `boolean italic()` | – | – | – | – |
+| `boolean smallCaps()` | – | – | – | – |
+| `boolean wave()` | – | – | – | – |
+| `boolean jitter()` | – | – | – | – |
+| `boolean hasGradient()` | – | – | – | – |
+
+## `StyledTextLayout.HyperlinkHitbox`
+
+```text
+static final record StyledTextLayout.HyperlinkHitbox
+```
+
+Immutable clickable hyperlink hitbox produced from `{a=target}...{/a}`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `bounds` | `Rect2f` | axis-aligned bounding rectangle in layout-local coordinates |
+| `actionTarget` | `String` | action/target payload from `{a=...}` |
+| `lineIndex` | `int` | 0-based wrapped line index |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HyperlinkHitbox(Rect2f bounds, String actionTarget, int lineIndex)` | Validates non-null hyperlink hitbox bounds and action target. | `bounds`<br>`actionTarget`<br>`lineIndex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Rect2f bounds()` | – | – | – | – |
+| `String actionTarget()` | – | – | – | – |
+| `int lineIndex()` | – | – | – | – |
+
+## `StyledTextLayout.InlineImageLayout`
+
+```text
+static final record StyledTextLayout.InlineImageLayout
+```
+
+Immutable positioned inline image slot generated from `{image=...}`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `imagePath` | `String` | asset path of the inline image |
+| `charIndex` | `int` | character index of the `￼` placeholder in `plainText` |
+| `lineIndex` | `int` | 0-based wrapped line index |
+| `x` | `float` | left X in layout-local coordinates |
+| `y` | `float` | top Y in layout-local coordinates |
+| `width` | `float` | allocated width in pixels |
+| `height` | `float` | allocated height in pixels |
+| `alpha` | `float` | effective straight opacity in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InlineImageLayout(String imagePath, int charIndex, int lineIndex, float x, float y, float width, float height, float alpha)` | – | `imagePath`<br>`charIndex`<br>`lineIndex`<br>`x`<br>`y`<br>`width`<br>`height`<br>`alpha` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String imagePath()` | – | – | – | – |
+| `int charIndex()` | – | – | – | – |
+| `int lineIndex()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float alpha()` | – | – | – | – |
+
+## `StyledTextLayout.LineDecoration`
+
+```text
+static final record StyledTextLayout.LineDecoration
+```
+
+Immutable line decoration descriptor (underline, strikethrough, drop-shadow, or outline rule).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `StyledTextLayout.DecorationKind` | decoration type |
+| `lineIndex` | `int` | 0-based wrapped line index |
+| `x` | `float` | left X coordinate in layout-local space |
+| `y` | `float` | top Y coordinate in layout-local space |
+| `width` | `float` | span width in pixels |
+| `thickness` | `float` | stroke thickness in pixels |
+| `colorRgba` | `float[]` | straight RGBA color `[r, g, b, a]` |
+| `startCharIndex` | `int` | inclusive start character index in `plainText` |
+| `endCharIndex` | `int` | exclusive end character index in `plainText` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LineDecoration(StyledTextLayout.DecorationKind kind, int lineIndex, float x, float y, float width, float thickness, float[] colorRgba, int startCharIndex, int endCharIndex)` | Validates decoration kind and clones the color array. | `kind`<br>`lineIndex`<br>`x`<br>`y`<br>`width`<br>`thickness`<br>`colorRgba`<br>`startCharIndex`<br>`endCharIndex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float[] colorRgba()` | Returns a defensive copy of the decoration RGBA color array. | – | cloned RGBA array | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StyledTextLayout.DecorationKind kind()` | – | – | – | – |
+| `int lineIndex()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float thickness()` | – | – | – | – |
+| `int startCharIndex()` | – | – | – | – |
+| `int endCharIndex()` | – | – | – | – |
+
+## `StyledTextLayout.RubyLayout`
+
+```text
+static final record StyledTextLayout.RubyLayout
+```
+
+Immutable Furigana/Ruby annotation positioned directly centered above its base text.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rubyText` | `String` | phonetic reading text |
+| `atlas` | `FontAtlas` | backing `FontAtlas` |
+| `lineIndex` | `int` | 0-based wrapped line index |
+| `x` | `float` | left X of the centered ruby run in layout-local coordinates |
+| `baselineY` | `float` | baseline Y of the ruby run above the base text |
+| `width` | `float` | measured width of the ruby run in pixels |
+| `height` | `float` | line height of the ruby run in pixels |
+| `baseCenterX` | `float` | exact horizontal center X of the base text span |
+| `fontSize` | `float` | ruby font size in pixels |
+| `startCharIndex` | `int` | inclusive start character index of the base text in `plainText` |
+| `endCharIndex` | `int` | exclusive end character index of the base text in `plainText` |
+| `rubyQuads` | `List<StyledTextLayout.GlyphQuad>` | immutable list of positioned `GlyphQuad`s for the ruby characters |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RubyLayout(String rubyText, FontAtlas atlas, int lineIndex, float x, float baselineY, float width, float height, float baseCenterX, float fontSize, int startCharIndex, int endCharIndex, List<StyledTextLayout.GlyphQuad> rubyQuads)` | Stores an immutable copy of the ruby glyph quads. | `rubyText`<br>`atlas`<br>`lineIndex`<br>`x`<br>`baselineY`<br>`width`<br>`height`<br>`baseCenterX`<br>`fontSize`<br>`startCharIndex`<br>`endCharIndex`<br>`rubyQuads` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String rubyText()` | – | – | – | – |
+| `FontAtlas atlas()` | – | – | – | – |
+| `int lineIndex()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float baselineY()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float baseCenterX()` | – | – | – | – |
+| `float fontSize()` | – | – | – | – |
+| `int startCharIndex()` | – | – | – | – |
+| `int endCharIndex()` | – | – | – | – |
+| `List<StyledTextLayout.GlyphQuad> rubyQuads()` | – | – | – | – |
+
+## `StyledTextLayout.TextLine`
+
+```text
+static final record StyledTextLayout.TextLine
+```
+
+Immutable metrics for a single wrapped line in the layout.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineIndex` | `int` | 0-based line index |
+| `y` | `float` | top Y of the line in layout-local coordinates |
+| `baselineY` | `float` | baseline Y in layout-local coordinates |
+| `width` | `float` | rendered horizontal width of the line in pixels |
+| `height` | `float` | total vertical line height in pixels (including ruby headroom if present) |
+| `startCharIndex` | `int` | inclusive start character index in `plainText` |
+| `endCharIndex` | `int` | exclusive end character index in `plainText` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextLine(int lineIndex, float y, float baselineY, float width, float height, int startCharIndex, int endCharIndex)` | – | `lineIndex`<br>`y`<br>`baselineY`<br>`width`<br>`height`<br>`startCharIndex`<br>`endCharIndex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int lineIndex()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float baselineY()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `int startCharIndex()` | – | – | – | – |
+| `int endCharIndex()` | – | – | – | – |
 
 ## `StyledTextLayout.TypewriterController`
 
@@ -182,6 +526,29 @@ Wandlauf auf der Außenkante eines konvexen Polygons mit rotierender Gravitation
 | `double[] gravity(double[] out)` | Liefert den lokalen Gravitationsvektor als Einheitsvektor, der in die Oberfläche zeigt. | `out`: Ziel für `x, y`; wird neu angelegt, wenn null | Feld mit `x, y` des Einheitsvektors | – |
 | `double perimeter()` | Liefert den Umfang des Polygons. | – | Umfang | – |
 | `double arc()` | Liefert die aktuelle Bogenlänge. | – | Bogenlänge in `[0, perimeter)` | – |
+
+## `SvgIconCache`
+
+```text
+final class SvgIconCache implements AutoCloseable
+```
+
+SVG-Icons aus dem Projektverzeichnis (`#1885`): wird bei Bedarf in genau der physischen Zielgröße (`logische Größe * UI-Skalierung`) gerastert und in einen `DynamicTextureAtlas` gepackt, nie aus einer Bitmap hochskaliert. Unterstützte Teilmenge: `viewBox`, `<path d="...">` mit den Befehlen aus `SvgPathImporter` (`M L Q C A Z`), Füllregel `nonzero` in einer Farbe. Striche, Transformationen, Grundformen und Stile werden nicht ausgewertet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SvgIconCache(Path projectDir)` | Erzeugt den Cache. | `projectDir`: Projektverzeichnis, aus dem die Icons stammen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DynamicTextureAtlas.AtlasRegion region(String file, float logicalSize, float scale, int rgb)` | Liefert die Atlas-Region des Icons in Zielauflösung. UVs gelten bis zum nächsten neuen Icon (der Atlas kann wachsen), also je Bild neu abfragen. | `file`: SVG-Datei relativ zum Projektverzeichnis<br>`logicalSize`: Kantenlänge in logischen Einheiten<br>`scale`: physische Pixel je logischer Einheit (UI-Zoom bzw. HiDPI-Dichte)<br>`rgb`: Farbe `0xRRGGBB` | Region mit `round(logicalSize * scale)` Pixeln Kantenlänge | `IllegalArgumentException`: bei Pfaden außerhalb des Projekts oder nicht unterstütztem SVG<br>`UncheckedIOException`: wenn die Datei nicht lesbar ist |
+| `int textureId()` | Lädt neue Regionen hoch und liefert die Atlas-Textur (GL-Kontext erforderlich). | – | GL-Texturhandle | – |
+| `void close()` | – | – | – | – |
+| `static byte[] rasterize(String svg, int pixels, int rgb)` | Rastert ein SVG-Dokument quadratisch; die `viewBox` wird seitentreu zentriert. Kantenglättung: je Zeile `{@value #SUB_ROWS}` Abtastlinien mit exakter waagerechter Überdeckung. | `svg`: SVG-Dokument<br>`pixels`: Kantenlänge<br>`rgb`: Farbe `0xRRGGBB` | RGBA mit geradem Alpha, zeilenweise von oben | `IllegalArgumentException`: ohne `viewBox` oder Pfad bzw. bei unbekannten Pfadbefehlen |
 
 ## `SvgPathImporter`
 
@@ -1888,6 +2255,9 @@ Pure LWJGL / STB texture loader, CPU image codec helper, procedural fallback gen
 | `void putCachedTexture(String cacheKey, Texture texture)` | Registers or updates a texture directly under `cacheKey` (useful for testing or shared runtime atlases) and enforces the LRU memory budget. | `cacheKey`: unique lookup key<br>`texture`: texture handle | – | – |
 | `int clearTransientSceneTextures()` | Evicts non-pinned scene textures while preserving persistent pinned textures on scene changes. | – | number of evicted textures | – |
 | `int evictToBudget()` | Evicts least-recently-used unpinned textures until total cache bytes fit within `maxMemoryBudgetBytes`. | – | number of evicted entries | – |
+| `Map<String, Texture> cachedTextures()` | Zurzeit auf der Grafikkarte liegende Texturen (`#1993`). | – | Schlüssel zu Textur | – |
+| `long getEvictionCount()` | Seit dem Start wegen des Budgets verdrängte Texturen (`#1993`). | – | Anzahl | – |
+| `long getEvictedBytes()` | Speicher der verdrängten Texturen (`#1993`). | – | Bytes | – |
 | `boolean isCacheHit(String assetPath)` | Returns whether an asset currently resolves as an active cache hit (or pinned lookup). | `assetPath`: asset path string | `true` if present and non-disposed in cache | – |
 | `void setDefaultSamplingMode(Texture.SamplingMode samplingMode)` | Sets the default `Texture.SamplingMode` applied to newly loaded textures. | `samplingMode`: sampling mode (must not be `null`) | – | – |
 | `Texture.SamplingMode getDefaultSamplingMode()` | Returns the default `Texture.SamplingMode`. | – | default `Texture.SamplingMode` | – |
@@ -2058,462 +2428,3 @@ Atlas-Aufteilung: gleich große Tiles zeilenweise ohne Rand.
 | `int height()` | – | – | – | – |
 | `int tileWidth()` | – | – | – | – |
 | `int tileHeight()` | – | – | – | – |
-
-## `TilemapChunkMeshBaker.Mesh`
-
-```text
-static final record TilemapChunkMeshBaker.Mesh
-```
-
-Gebackenes Chunk-Mesh.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vertices` | `float[]` | Vertexdaten (`FLOATS_PER_VERTEX` Floats je Vertex, 4 Vertices je Quad) |
-| `indices` | `int[]` | Dreiecksindizes (6 je Quad) |
-| `quadCount` | `int` | Anzahl der Quads |
-| `sourceTileCount` | `int` | Anzahl der nicht leeren Tiles der Quelle (= Quads ohne Merging) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Mesh(float[] vertices, int[] indices, int quadCount, int sourceTileCount)` | – | `vertices`<br>`indices`<br>`quadCount`<br>`sourceTileCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double quadReduction()` | Anteil eingesparter Quads gegenüber einem Quad je Tile. | – | Wert in `[0, 1]`; `0` bei leerem Chunk | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `int quadCount()` | – | – | – | – |
-| `int sourceTileCount()` | – | – | – | – |
-
-## `TilemapChunkMeshBaker.Quad`
-
-```text
-static final record TilemapChunkMeshBaker.Quad
-```
-
-Ein verschmolzenes Rechteck gleicher Tiles.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | linke Spalte |
-| `y` | `int` | obere Zeile |
-| `width` | `int` | Breite in Tiles |
-| `height` | `int` | Höhe in Tiles |
-| `tile` | `int` | Tile-ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Quad(int x, int y, int width, int height, int tile)` | – | `x`<br>`y`<br>`width`<br>`height`<br>`tile` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int tile()` | – | – | – | – |
-
-## `TileMotionBlurPass`
-
-```text
-final class TileMotionBlurPass implements AutoCloseable
-```
-
-Bewegungsunschärfe für Kamera und Objekte mit Velocity-Tile-Nachbarschaft (`#1691`). Geschwindigkeit ist wie beim TAA-Velocity-Buffer `aktuell − vorher` in Pixeln (RG, Float). Die Gewichtung folgt McGuire: Ein Vordergrundpixel trägt nur so weit bei, wie seine eigene Bewegung reicht, daher blutet scharfer Vordergrund nicht in einen bewegten Hintergrund.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TILE` | `int` | `16` | Kachelgröße und größte Unschärfelänge in Pixeln. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TileMotionBlurPass(int width, int height)` | Legt die Kacheltextur an. | `width`: Bildbreite<br>`height`: Bildhöhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float[] cameraVelocity(Matrix4f previous, Matrix4f current, float x, float y, float z, int width, int height)` | Kamerabedingte Geschwindigkeit eines ruhenden Weltpunkts in Pixeln (`aktuell − vorher`). | `previous`: Kameramatrix des Vorframes<br>`current`: aktuelle Kameramatrix<br>`x`: Welt X<br>`y`: Welt Y<br>`z`: Welt Z<br>`width`: Bildbreite<br>`height`: Bildhöhe | Geschwindigkeit | – |
-| `void render(int colorTexture, int velocityTexture, int linearDepthTexture, int targetFbo)` | Rendert die Bewegungsunschärfe. | `colorTexture`: Szene<br>`velocityTexture`: Geschwindigkeit in Pixeln (RG, Float)<br>`linearDepthTexture`: Distanz (R, Float)<br>`targetFbo`: Ziel | – | – |
-| `void close()` | – | – | – | – |
-
-## `TiltShiftDofPass`
-
-```text
-final class TiltShiftDofPass
-```
-
-Tilt-Shift-Miniatureffekt (#1570), CPU-Referenz. Eine schräge Schärfeebene wird als Band um eine Gerade durch den Fokuspunkt definiert. Der Unschärferadius wächst linear mit dem Abstand zum Band und ist innerhalb des Bandes null. Zusätzlich wird die Sättigung angehoben, damit die Diorama-Optik entsteht. Fokuspunkt, Winkel und Bandbreite lassen sich zur Laufzeit verschieben.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TiltShiftDofPass(int width, int height, int maxRadius)` | Erzeugt den Pass mit einem Fokusband in der Bildmitte und horizontaler Ausrichtung. | `width`: Bildbreite<br>`height`: Bildhöhe<br>`maxRadius`: maximaler Unschärferadius in Pixeln (0 bis 16) | `IllegalArgumentException`: bei ungültigen Maßen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setFocus(double centerX, double centerY, double angleRadians, double bandHalfWidth)` | Legt das scharfe Band fest. | `centerX`: x-Koordinate des Fokuspunkts in Pixeln<br>`centerY`: y-Koordinate des Fokuspunkts in Pixeln<br>`angleRadians`: Neigung der Fokuslinie in Radiant, 0 ist horizontal<br>`bandHalfWidth`: halbe Breite des scharfen Bandes in Pixeln (mindestens 0) | – | `IllegalArgumentException`: bei nicht-endlichen Werten oder negativer Bandbreite |
-| `void setSaturation(double factor)` | Legt die Sättigungsverstärkung fest. 1 lässt die Farben unverändert. | `factor`: Faktor im Bereich 0 bis 2 | – | `IllegalArgumentException`: bei Werten außerhalb des Bereichs |
-| `double blurRadiusAt(int x, int y)` | Unschärferadius an einer Pixelposition. | `x`: Pixel-x<br>`y`: Pixel-y | Radius in Pixeln von 0 bis `maxRadius` | – |
-| `int[] apply(int[] argb)` | Wendet Unschärfe und Sättigung auf ein Bild an. | `argb`: Eingabepixel als ARGB, Länge `width * height` | verarbeitetes Bild gleicher Größe | `IllegalArgumentException`: bei falscher Pixelanzahl |
-
-## `TiltShiftProfile`
-
-```text
-final record TiltShiftProfile
-```
-
-Stufenlos einstellbares Tilt-Shift-Profil (`#1764`): Fokusband-Winkel, Bandbreite und Sättigungs-Boost. Alle Werte sind kontinuierlich; `lerp(TiltShiftProfile, double)` interpoliert zwischen zwei Profilen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `angleRadians` | `double` | Winkel der Fokuslinie im Bildschirmraum (Bogenmaß, beliebig, wird nicht geklemmt) |
-| `bandHalfWidth` | `double` | halbe Breite des scharfen Bandes in Pixeln, geklemmt auf `[MIN_BAND, MAX_BAND]` |
-| `saturation` | `double` | Sättigungsfaktor, geklemmt auf `[MIN_SATURATION, MAX_SATURATION]` |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_BAND` | `double` | `0.5` | Kleinste zulässige halbe Bandbreite in Pixeln. |
-| `MAX_BAND` | `double` | `512.0` | Größte zulässige halbe Bandbreite in Pixeln. |
-| `MIN_SATURATION` | `double` | `0.0` | Kleinster zulässiger Sättigungsfaktor (0 = Graustufen). |
-| `MAX_SATURATION` | `double` | `3.0` | Größter zulässiger Sättigungsfaktor. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TiltShiftProfile(double angleRadians, double bandHalfWidth, double saturation)` | Erzeugt ein Profil und klemmt Bandbreite und Sättigung auf ihre Grenzen. | `angleRadians`<br>`bandHalfWidth`<br>`saturation` | `IllegalArgumentException`: wenn ein Wert nicht endlich ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TiltShiftProfile lerp(TiltShiftProfile other, double t)` | Interpoliert linear zwischen zwei Profilen; `t` wird auf `[0, 1]` geklemmt. | `other`: Zielprofil für `t = 1`<br>`t`: Interpolationsfaktor | interpoliertes Profil | `IllegalArgumentException`: wenn `t` nicht endlich ist |
-| `void applyTo(TiltShiftDofPass pass, double centerX, double centerY)` | Schreibt dieses Profil in einen Tilt-Shift-Pass. | `pass`: Ziel-Pass<br>`centerX`: Fokuszentrum X in Pixeln<br>`centerY`: Fokuszentrum Y in Pixeln | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double angleRadians()` | – | – | – | – |
-| `double bandHalfWidth()` | – | – | – | – |
-| `double saturation()` | – | – | – | – |
-
-## `TimelineFrameScheduler`
-
-```text
-final class TimelineFrameScheduler implements AutoCloseable
-```
-
-Frame-Scheduler auf Timeline-Semaphoren (`#4624`). Ersetzt Fences pro Frame durch je eine monoton steigende `TimelineSemaphore` pro Queue: Frame `n` signalisiert auf der Grafik-Queue den Wert `n`; bevor die CPU den Frame-Slot `n mod F` wieder beschreibt, wartet sie auf `n − F` (F = Frames-in-Flight). Asynchrone Uploads laufen auf der Transfer-Queue und signalisieren deren Timeline; ein Frame, der Uploads verbraucht, wartet in seinem `SubmitInfo2` (Sync2-Stage-Mask `PipelineStage#VERTEX_INPUT` | `PipelineStage#FRAGMENT_SHADER`) auf den höchsten Upload-Wert — ohne CPU-Blockade. Die Queues sind über die SPI `GpuQueue` angebunden (`vkQueueSubmit2`); mitgeliefert wird die headless `SimulatedQueue`, die Submits in Reihenfolge auf einem eigenen Thread ausführt. Alle Zugriffe auf Frame-Slots und Uploads werden dem `SynchronizationValidator` gemeldet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimelineFrameScheduler(int framesInFlight, TimelineFrameScheduler.GpuQueue graphics, TimelineFrameScheduler.GpuQueue transfer, SynchronizationValidator validator)` | Erzeugt den Scheduler. | `framesInFlight`: Frames-in-Flight (1..8)<br>`graphics`: Grafik-Queue<br>`transfer`: Transfer-Queue (darf gleich `graphics` sein)<br>`validator`: Synchronization-Validator | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TimelineFrameScheduler.Frame beginFrame()` | Beginnt Frame `n`: wartet (nur falls nötig) auf Timeline-Wert `n − F` und beschreibt danach den Frame-Slot von der CPU aus. | – | Frame | `IllegalStateException`: wenn der vorige Frame nicht abgeschickt wurde |
-| `long uploadAsync(Runnable copyCommands)` | Startet einen asynchronen Upload auf der Transfer-Queue; der nächste `submitFrame` wartet GPU-seitig darauf. | `copyCommands`: Kopierbefehle | Timeline-Wert des Uploads | – |
-| `void submitFrame(TimelineFrameScheduler.Frame frame, Runnable commands)` | Schickt den offenen Frame ab: wartet GPU-seitig auf seine Uploads und signalisiert Timeline-Wert `n`. | `frame`: begonnener Frame<br>`commands`: Frame-Befehle | – | `IllegalArgumentException`: wenn `frame` nicht der offene Frame ist |
-| `void waitIdle()` | Wartet, bis alle abgeschickten Frames und Uploads abgeschlossen sind. | – | – | – |
-| `TimelineSemaphore graphicsTimeline()` | Timeline der Grafik-Queue (Wert = zuletzt abgeschlossener Frame). | – | Semaphore | – |
-| `TimelineSemaphore transferTimeline()` | Timeline der Transfer-Queue (Wert = zuletzt abgeschlossener Upload). | – | Semaphore | – |
-| `int framesInFlight()` | Konfigurierte Frames-in-Flight. | – | Anzahl | – |
-| `long cpuWaits()` | Anzahl der `beginFrame()`-Aufrufe, bei denen die CPU tatsächlich warten musste. | – | Anzahl | – |
-| `long maxFramesInFlight()` | Höchste beobachtete Zahl gleichzeitig unfertiger Frames direkt nach einem Submit. | – | Maximum | – |
-| `void close()` | Wartet auf Leerlauf; die Queues gehören dem Aufrufer. | – | – | – |
-
-## `TimelineFrameScheduler.Frame`
-
-```text
-static final record TimelineFrameScheduler.Frame
-```
-
-Ein begonnener Frame.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `number` | `long` | Frame-Nummer (ab 1) |
-| `slot` | `int` | Frame-Slot `number mod framesInFlight` |
-| `slotResource` | `String` | Name der Slot-Ressourcen im Validator |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frame(long number, int slot, String slotResource)` | – | `number`<br>`slot`<br>`slotResource` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long number()` | – | – | – | – |
-| `int slot()` | – | – | – | – |
-| `String slotResource()` | – | – | – | – |
-
-## `TimelineFrameScheduler.GpuQueue`
-
-```text
-static interface TimelineFrameScheduler.GpuQueue extends AutoCloseable
-```
-
-Queue-SPI (`vkQueueSubmit2`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Name der Queue. | – | Name | – |
-| `void submit2(TimelineFrameScheduler.SubmitInfo2 submit)` | Reiht einen Submit ein; kehrt sofort zurück. | `submit`: Submit | – | – |
-| `void close()` | Arbeitet alle Submits ab und gibt die Queue frei. | – | – | – |
-
-## `TimelineFrameScheduler.PipelineStage`
-
-```text
-static final enum TimelineFrameScheduler.PipelineStage
-```
-
-Sync2-Pipeline-Stages (`VkPipelineStageFlagBits2`) als 64-Bit-Masken.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `TOP_OF_PIPE` | `TOP_OF_PIPE`. |
-| `DRAW_INDIRECT` | `DRAW_INDIRECT`. |
-| `VERTEX_INPUT` | `VERTEX_INPUT`. |
-| `VERTEX_SHADER` | `VERTEX_SHADER`. |
-| `FRAGMENT_SHADER` | `FRAGMENT_SHADER`. |
-| `COLOR_ATTACHMENT_OUTPUT` | `COLOR_ATTACHMENT_OUTPUT`. |
-| `COMPUTE_SHADER` | `COMPUTE_SHADER`. |
-| `ALL_COMMANDS` | `ALL_COMMANDS`. |
-| `COPY` | `COPY` (Sync2-spezifisch). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TimelineFrameScheduler.PipelineStage[] values()` | – | – | – | – |
-| `static TimelineFrameScheduler.PipelineStage valueOf(String name)` | – | `name` | – | – |
-| `long mask()` | Bitmaske der Stage. | – | Maske | – |
-
-## `TimelineFrameScheduler.SemaphoreSubmitInfo`
-
-```text
-static final record TimelineFrameScheduler.SemaphoreSubmitInfo
-```
-
-Semaphore-Operation eines Submits (`VkSemaphoreSubmitInfo`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `semaphore` | `TimelineSemaphore` | Timeline-Semaphore |
-| `value` | `long` | Wert |
-| `stageMask` | `long` | Sync2-Stage-Mask |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SemaphoreSubmitInfo(TimelineSemaphore semaphore, long value, long stageMask)` | – | `semaphore`<br>`value`<br>`stageMask` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TimelineSemaphore semaphore()` | – | – | – | – |
-| `long value()` | – | – | – | – |
-| `long stageMask()` | – | – | – | – |
-
-## `TimelineFrameScheduler.SimulatedQueue`
-
-```text
-static final class TimelineFrameScheduler.SimulatedQueue implements TimelineFrameScheduler.GpuQueue
-```
-
-Headless Queue: führt Submits in Reihenfolge auf einem eigenen Daemon-Thread aus.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedQueue(String name)` | Startet die Queue. | `name`: Name | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | – | – | – | – |
-| `void submit2(TimelineFrameScheduler.SubmitInfo2 submit)` | – | `submit` | – | – |
-| `Throwable failure()` | Erster in einem Submit aufgetretener Fehler. | – | Fehler oder `null` | – |
-| `void close()` | – | – | – | – |
-
-## `TimelineFrameScheduler.SubmitInfo2`
-
-```text
-static final record TimelineFrameScheduler.SubmitInfo2
-```
-
-Submit (`VkSubmitInfo2`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `waits` | `List<TimelineFrameScheduler.SemaphoreSubmitInfo>` | Wartebedingungen |
-| `commands` | `Runnable` | aufgezeichnete Befehle (headless als Callback) |
-| `signals` | `List<TimelineFrameScheduler.SemaphoreSubmitInfo>` | Signale nach Abschluss |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SubmitInfo2(List<TimelineFrameScheduler.SemaphoreSubmitInfo> waits, Runnable commands, List<TimelineFrameScheduler.SemaphoreSubmitInfo> signals)` | Kopiert die Listen. | `waits`: Wartebedingungen<br>`commands`: Befehle<br>`signals`: Signale | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<TimelineFrameScheduler.SemaphoreSubmitInfo> waits()` | – | – | – | – |
-| `Runnable commands()` | – | – | – | – |
-| `List<TimelineFrameScheduler.SemaphoreSubmitInfo> signals()` | – | – | – | – |
-
-## `TimelineSemaphore`
-
-```text
-final class TimelineSemaphore
-```
-
-Timeline-Semaphore mit monoton steigendem 64-Bit-Zähler (`VK_SEMAPHORE_TYPE_TIMELINE`, `#4624`). Headless Referenz für die Semantik von `vkSignalSemaphore`/`vkWaitSemaphores`: ein Signal muss den Wert echt erhöhen, Warten blockiert, bis der Zähler mindestens den Zielwert erreicht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimelineSemaphore(String name, long initialValue)` | Erzeugt eine Semaphore. | `name`: Name (Diagnose)<br>`initialValue`: Startwert | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Name der Semaphore. | – | Name | – |
-| `long value()` | Aktueller Zählerstand (`vkGetSemaphoreCounterValue`). | – | Wert | – |
-| `void signal(long newValue)` | Setzt den Zähler (`vkSignalSemaphore` bzw. Signal-Operation einer Queue). | `newValue`: neuer Wert (muss größer als der aktuelle sein) | – | `IllegalStateException`: wenn der Wert nicht steigt (`VUID-VkSemaphoreSignalInfo-value-03258`) |
-| `boolean await(long target)` | Wartet, bis der Zähler mindestens `target` erreicht (`vkWaitSemaphores` ohne Timeout). | `target`: Zielwert | `true`, wenn tatsächlich gewartet werden musste | – |
-| `String toString()` | – | – | – | – |
-
-## `TimeScrubCursor`
-
-```text
-final class TimeScrubCursor
-```
-
-Zeit-Cursor für Spline-Scrubbing (Ziel `#1189`). Die Zeit wird als ganzzahliger Tick-Zähler gehalten. Objektkoordinaten sind eine reine Funktion der Zeit (`Trajectory`) und werden nie integriert; Vorwärts- und Rückwärtsspulen verändern daher nur den Zähler. Gleiche Ticks liefern bitgleiche Koordinaten, unabhängig vom Spulweg.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimeScrubCursor(int ticksPerSecond)` | Erzeugt einen Cursor bei Zeit 0. | `ticksPerSecond`: Auflösung der Zeit in Ticks pro Sekunde, muss größer als 0 sein | `IllegalArgumentException`: wenn `ticksPerSecond` nicht positiv ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long tick()` | Liefert den aktuellen Tick-Zähler. | – | Tick-Zähler, nie negativ | – |
-| `double time()` | Liefert die aktuelle Zeit in Sekunden. | – | Zeit als `tick / ticksPerSecond` | – |
-| `void seek(double t)` | Springt auf die Zeit `t`, auf den nächsten Tick gerundet; negative Zeiten werden auf 0 geklemmt. | `t`: Zeit in Sekunden | – | – |
-| `void step(long deltaTicks)` | Verschiebt den Cursor um ganze Ticks; negative Werte spulen zurück, das Ergebnis wird auf 0 geklemmt. | `deltaTicks`: Tick-Anzahl, Vorzeichen bestimmt die Richtung | – | – |
-| `void evaluate(TimeScrubCursor.Trajectory trajectory, double[] out)` | Wertet die Zeitfunktion an der aktuellen Cursor-Zeit aus. | `trajectory`: Zeitfunktion des Objekts<br>`out`: Ziel mit mindestens zwei Elementen | – | – |
-
-## `TimeScrubCursor.Trajectory`
-
-```text
-static interface TimeScrubCursor.Trajectory
-```
-
-Zeitfunktion eines Objekts (Plattform, Projektil, Aufzug).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void at(double t, double[] out)` | Schreibt die Weltkoordinaten zur Zeit `t` in `out`. | `t`: Zeit in Sekunden<br>`out`: Ziel mit mindestens zwei Elementen: `out[0]` = x, `out[1]` = y | – | – |
-
-## `TlsfAllocator`
-
-```text
-final class TlsfAllocator
-```
-
-Two-Level-Segregated-Fit-Suballokator über einen linearen Adressbereich (`#4625`). Freie Blöcke liegen in `64 × 16` Freilisten (erste Ebene: Zweierpotenz, zweite Ebene: 16 lineare Unterteilungen); zwei Bitmaps finden die passende nicht leere Liste mit `numberOfTrailingZeros` in O(1). Gesucht wird „good fit“ (Anfrage auf die nächste Listengrenze aufgerundet), freigegebene Blöcke verschmelzen sofort mit freien physischen Nachbarn. Blockdaten stehen in parallelen Arrays, Block-IDs werden recycelt — im eingeschwungenen Zustand ist der Allokator allokationsfrei.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TlsfAllocator(long capacity, long granularity)` | Erzeugt einen Allokator über `[0, capacity)`. | `capacity`: Größe in Bytes (Vielfaches von `granularity`)<br>`granularity`: Mindestgröße/-ausrichtung jedes Blocks (Zweierpotenz ≥ 16) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int allocate(long size, long alignment)` | Belegt einen Block. | `size`: Größe in Bytes (&gt; 0, wird auf die Granularität aufgerundet)<br>`alignment`: Ausrichtung (Zweierpotenz) | Block-ID oder `-1`, wenn kein passender freier Block existiert | `IllegalArgumentException`: bei `size <= 0` oder ungültiger Ausrichtung |
-| `void free(int block)` | Gibt einen Block frei und verschmilzt ihn mit freien Nachbarn. | `block`: Block-ID aus `allocate` | – | `IllegalArgumentException`: bei unbekanntem oder bereits freiem Block |
-| `long offset(int block)` | Offset eines belegten Blocks. | `block`: Block-ID | Offset in Bytes | – |
-| `long size(int block)` | Größe eines Blocks (aufgerundet). | `block`: Block-ID | Größe in Bytes | – |
-| `long capacity()` | Gesamtgröße. | – | Bytes | – |
-| `long freeBytes()` | Freie Bytes. | – | Bytes | – |
-| `long usedBytes()` | Belegte Bytes. | – | Bytes | – |
-| `long requestedBytes()` | Summe der ursprünglich angefragten Bytes aller lebenden Allokationen (ohne Rundung/Ausrichtung). | – | Bytes | – |
-| `int liveAllocations()` | Anzahl lebender Allokationen. | – | Anzahl | – |
-| `long largestFreeBlock()` | Größter freier Block. | – | Bytes (`0`, wenn voll) | – |
-| `long spanBytes()` | Belegte Spanne: Ende des höchsten belegten Blocks (alles darüber ist ein zusammenhängender freier Rest). | – | Bytes | – |
-| `double spanWaste()` | Verschnitt innerhalb der belegten Spanne `1 − belegte Bytes / Spanne` (Fragmentierungsmaß nach Masmano et al., TLSF). | – | Anteil `0..1` (`0` ohne Belegung) | – |
-| `double fragmentation()` | Externe Fragmentierung `1 − größter freier Block / freie Bytes`. | – | Anteil `0..1` (`0` ohne freien Speicher) | – |

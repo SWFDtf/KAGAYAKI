@@ -70,6 +70,8 @@ public final class FontManager implements AutoCloseable {
     private boolean dyslexiaFriendlyMode = false;
     private float globalTextScale = 1.0f;
     private float deviceTextScale = 1.0f;
+    private float localeTextScale = 1.0f;
+    private float minimumFontSize = 6.0f;
     private boolean disposed = false;
     private float letterSpacing = 1.5f;
     private float wordSpacing = 0.0f;
@@ -292,6 +294,17 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Zurzeit gebackene Glyphen-Atlanten, benannt nach Schrift und Größe ({@code #1993}).
+     *
+     * @return Name zu Atlas
+     */
+    public Map<String, FontAtlas> cachedAtlases() {
+        Map<String, FontAtlas> result = new java.util.TreeMap<>();
+        atlasCache.forEach((key, atlas) -> result.put(key.toString(), atlas));
+        return result;
+    }
+
+    /**
      * Zähler, der steigt, sobald Atlanten verworfen werden. Wer ein Layout aufbewahrt, baut es dann neu.
      *
      * @return aktueller Stand
@@ -310,6 +323,23 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Setzt den Schriftfaktor der Sprache ({@code #1980}).
+     *
+     * @param factor Faktor ({@code > 0})
+     */
+    public void setLocaleTextScale(float factor) {
+        if (!Float.isFinite(factor) || factor <= 0.0f) {
+            throw new IllegalArgumentException("factor must be finite and > 0, got " + factor);
+        }
+        if (factor != localeTextScale) {
+            localeTextScale = factor;
+            atlasCache.values().forEach(FontAtlas::dispose);
+            atlasCache.clear();
+            ATLAS_GENERATION.incrementAndGet();
+        }
+    }
+
+    /**
      * Setzt den gerätebedingten Schriftfaktor ({@code #5553}); er wirkt zusätzlich zur Spielereinstellung.
      *
      * @param deviceTextScale Faktor größer 0
@@ -322,13 +352,28 @@ public final class FontManager implements AutoCloseable {
     }
 
     /**
+     * Legt die kleinste Schriftgröße in logischen Pixeln fest, etwa für Handhelds ({@code #1958}).
+     *
+     * @param sizePx Mindestgröße; unter 6 gilt 6
+     * @return {@code this}
+     */
+    public FontManager setMinimumFontSize(float sizePx) {
+        float value = Float.isFinite(sizePx) ? Math.max(6.0f, sizePx) : 6.0f;
+        if (value != minimumFontSize) {
+            minimumFontSize = value;
+            ATLAS_GENERATION.incrementAndGet();
+        }
+        return this;
+    }
+
+    /**
      * Computes an accessibility-scaled pixel font size using {@link #getGlobalTextScale()}.
      *
      * @param requestedSizePx requested pixel font size
      * @return scaled pixel size clamped to at least {@code 6.0f}
      */
     public float scaleFontSize(float requestedSizePx) {
-        return Math.max(6.0f, requestedSizePx * globalTextScale * deviceTextScale);
+        return Math.max(minimumFontSize, requestedSizePx * globalTextScale * deviceTextScale * localeTextScale);
     }
 
     /**

@@ -12,6 +12,31 @@ import java.util.Map;
  */
 public class Fixed extends UiNode {
 
+    private static float designWidth;
+    private static float designHeight;
+    private static float canvasWidth;
+    private static float canvasHeight;
+
+    // Nur während Screen.layout bei skalierter Oberfläche gesetzt (UI-Thread).
+    static void designCanvas(float baseWidth, float baseHeight, float width, float height) {
+        designWidth = baseWidth;
+        designHeight = baseHeight;
+        canvasWidth = width;
+        canvasHeight = height;
+    }
+
+    // Breite Elemente behalten beide Ränder, mittige bleiben mittig, sonst zählt der nähere Rand.
+    private static float[] anchor(float pos, float size, float design, float canvas) {
+        if (size > design / 2.0f) {
+            return new float[] {pos, Math.max(1.0f, canvas - pos - (design - pos - size))};
+        }
+        float center = pos + size / 2.0f;
+        if (Math.abs(center - design / 2.0f) < 1.0f) {
+            return new float[] {(canvas - size) / 2.0f, size};
+        }
+        return new float[] {center > design / 2.0f ? canvas - (design - pos) : pos, size};
+    }
+
     /**
      * Optional alignment placement for children without an explicit pixel rectangle.
      *
@@ -150,7 +175,18 @@ public class Fixed extends UiNode {
                         : measured.x();
                 float h = fixed.height() > 0.0f ? (reading ? Math.max(fixed.height(), measured.y()) : fixed.height())
                         : measured.y();
-                child.layout(new Rect2f(inner.x() + fixed.x(), inner.y() + fixed.y(), w, h));
+                float x = fixed.x();
+                float y = fixed.y();
+                if (designWidth > 0.0f && Math.abs(inner.width() - canvasWidth) < 0.5f
+                        && Math.abs(inner.height() - canvasHeight) < 0.5f) {
+                    float[] horizontal = anchor(x, w, designWidth, canvasWidth);
+                    float[] vertical = anchor(y, h, designHeight, canvasHeight);
+                    x = horizontal[0];
+                    w = horizontal[1];
+                    y = vertical[0];
+                    h = vertical[1];
+                }
+                child.layout(new Rect2f(inner.x() + x, inner.y() + y, w, h));
                 continue;
             }
 

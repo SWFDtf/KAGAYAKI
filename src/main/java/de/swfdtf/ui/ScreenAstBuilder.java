@@ -10,6 +10,8 @@ import de.swfdtf.parser.ConditionEvaluator;
 import de.swfdtf.parser.JavaBlockCompiler;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.state.BindingRateLimiter;
+import de.swfdtf.state.FieldValidatorChain;
 import de.swfdtf.state.PersistentAccess;
 import de.swfdtf.state.StateStore;
 import org.lwjgl.glfw.GLFW;
@@ -197,12 +199,13 @@ public final class ScreenAstBuilder {
             case "flexbox" -> buildFlexBox(props);
             case "cssgrid" -> buildCssGridBox(props);
             case "text", "label" -> buildTextWidget(item.primaryArg(), props, runtime);
-            case "textbutton", "button" -> buildTextButton(item.primaryArg(), props, runtime, actionDispatcher);
+            case "textbutton", "button" -> buildTextButton(item.primaryArg(), props, runtime,
+                    submitDispatcher(props, screen, actionDispatcher));
             case "imagebutton" -> buildImageButton(props, actionDispatcher);
             case "bar" -> buildBar(props, state);
             case "vbar" -> buildVBar(props, state);
-            case "slider" -> buildSlider(props, state);
-            case "input" -> buildTextInput(props, state, actionDispatcher);
+            case "slider" -> buildSlider(props, screen, state);
+            case "input" -> buildTextInput(props, screen, state, actionDispatcher);
             case "selectbox" -> buildSelectBox(props, state);
             case "checkbox" -> buildCheckbox(item.primaryArg(), props, state);
             case "toggleswitch" -> buildToggleSwitch(item.primaryArg(), props, state);
@@ -221,6 +224,9 @@ public final class ScreenAstBuilder {
         node.setResponsiveRules(UiResponsive.rulesOf(item.properties()));
         node.setStateStyles(UiStateStyles.of(item.properties()));
         UiDirectiveBinder.attach(node, item, screen, state);
+        if (node instanceof TextInput input) {
+            attachValidation(input, props, screen, state);
+        }
         node.setThemeStyle(UiThemeTokenSheet.themedProperties(item.properties()));
 
         if (!item.children().isEmpty() && !(node instanceof TextWidget) && !(node instanceof TabPanel)) {
@@ -583,12 +589,16 @@ public final class ScreenAstBuilder {
         return vbar;
     }
 
-    private static Slider buildSlider(Map<String, String> props, StateStore state) {
+    private static Slider buildSlider(Map<String, String> props, Screen screen, StateStore state) {
         ValueBinding binding = parseValueBinding(props.get("value"), props.get("range"), state);
         float min = parseFloat(props.get("min"), 0.0f);
         Consumer<Float> onChanged = (state != null && binding.varName() != null)
                 ? val -> state.set(binding.varName(), val)
                 : null;
+        BindingRateLimiter<Float> limiter = onChanged != null ? rateLimiter(props, screen, onChanged) : null;
+        if (limiter != null) {
+            onChanged = limiter::push;
+        }
         Slider slider = new Slider(binding.initialValue(), min, binding.max(), onChanged);
         if (props.containsKey("step")) {
             slider.setStep(parseFloat(props.get("step"), 0.0f));
@@ -598,6 +608,7 @@ public final class ScreenAstBuilder {
 
     private static TextInput buildTextInput(
             Map<String, String> props,
+            Screen screen,
             StateStore state,
             Consumer<String> actionDispatcher
     ) {
@@ -615,16 +626,26 @@ public final class ScreenAstBuilder {
         }
         final String targetVar = varName;
         String actionExpr = props.get("action");
+        boolean validated = isValidated(props);
         TextInput input = new TextInput(initial, submitted -> {
             if (state != null && targetVar != null) {
                 state.set(targetVar, submitted);
+            }
+            if (validated && !screen.trySubmit()) {
+                return;
             }
             if (actionDispatcher != null && actionExpr != null && !actionExpr.isBlank()) {
                 actionDispatcher.accept(actionExpr);
             }
         });
         if (state != null && targetVar != null) {
-            input.setOnChanged(text -> state.set(targetVar, text));
+            // Ein inzwischen vom State überschriebener Text wird nicht nachträglich zurückgeschrieben.
+            BindingRateLimiter<String> limiter = rateLimiter(props, screen, text -> {
+                if (text.equals(input.getText())) {
+                    state.set(targetVar, text);
+                }
+            });
+            input.setOnChanged(limiter != null ? limiter::push : text -> state.set(targetVar, text));
         }
         if (props.containsKey("length")) {
             input.setMaxLength(parseInt(props.get("length"), 0));
@@ -636,6 +657,76 @@ public final class ScreenAstBuilder {
             input.setPlaceholder(props.get("placeholder"));
         }
         return input;
+    }
+
+    /** Baut den Operator aus {@code debounce 250ms} bzw. {@code throttle 16ms} ({@code #1859}), sonst {@code null}. */
+    private static <T> BindingRateLimiter<T> rateLimiter(Map<String, String> props, Screen screen, Consumer<T> sink) {
+        String debounce = props.get("debounce");
+        String millis = debounce != null ? debounce : props.get("throttle");
+        if (millis == null) {
+            return null;
+        }
+        long value = Long.parseLong(millis.trim().replaceFirst("ms$", ""));
+        BindingRateLimiter<T> limiter = debounce != null
+                ? BindingRateLimiter.debounce(value, sink)
+                : BindingRateLimiter.throttle(value, sink);
+        screen.addAnimator(limiter::update);
+        screen.addFlush(limiter::flush);
+        return limiter;
+    }
+
+    private static boolean isValidated(Map<String, String> props) {
+        return parseBoolean(props.get("validate"), false) || parseBoolean(props.get("required"), false)
+                || props.containsKey("pattern") || props.containsKey("min") || props.containsKey("max");
+    }
+
+    /** Verbindet ein Eingabefeld mit seiner Regelkette, {@code :invalid} und dem Meldungs-Slot ({@code #1858}). */
+    private static void attachValidation(TextInput input, Map<String, String> props, Screen screen, StateStore state) {
+        if (!isValidated(props)) {
+            return;
+        }
+        FieldValidatorChain chain = new FieldValidatorChain();
+        if (parseBoolean(props.get("required"), false)) {
+            chain.required(props.getOrDefault("required_message", "Pflichtfeld"));
+        }
+        if (props.containsKey("pattern")) {
+            chain.matches(props.get("pattern"), props.getOrDefault("pattern_message", "Ungültiges Format"));
+        }
+        if (props.containsKey("min") || props.containsKey("max")) {
+            chain.range(parseDouble(props.get("min"), -Double.MAX_VALUE),
+                    parseDouble(props.get("max"), Double.MAX_VALUE),
+                    props.getOrDefault("range_message", "Außerhalb des Bereichs"));
+        }
+        String slot = props.get("error");
+        Runnable sync = () -> {
+            if (!input.getText().equals(chain.value())) {
+                chain.validate(input.getText());
+            }
+            String message = chain.errorMessage();
+            input.setInvalid(message != null);
+            if (state != null && slot != null) {
+                String shown = message != null ? message : "";
+                if (!shown.equals(state.getString(slot, null))) {
+                    state.set(slot, shown);
+                }
+            }
+        };
+        sync.run();
+        screen.addBinding(sync);
+        screen.addFormField(input.getId(), chain, sync);
+    }
+
+    /** Ein Button mit {@code submit true} löst seine Aktion nur bei gültigem Formular aus. */
+    private static Consumer<String> submitDispatcher(
+            Map<String, String> props, Screen screen, Consumer<String> actionDispatcher) {
+        if (actionDispatcher == null || !parseBoolean(props.get("submit"), false)) {
+            return actionDispatcher;
+        }
+        return action -> {
+            if (screen.trySubmit()) {
+                actionDispatcher.accept(action);
+            }
+        };
     }
 
     private static Hotspot buildHotspot(

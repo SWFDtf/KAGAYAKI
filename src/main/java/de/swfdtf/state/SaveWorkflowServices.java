@@ -1566,7 +1566,9 @@ public final class SaveWorkflowServices {
                     slot.variables(),
                     slot.scriptPosition(),
                     slot.historyEntries(),
-                    effective
+                    effective,
+                    slot.activeMods(),
+                    slot.journal()
             );
         }
 
@@ -1613,7 +1615,8 @@ public final class SaveWorkflowServices {
             Map<String, Object> vars = new LinkedHashMap<>(data.variables());
             vars.put("developerTainted", true);
             SaveSlotData tainted = new SaveSlotData(
-                    data.metadata(), vars, data.scriptPosition(), data.historyEntries(), data.voiceBookmark());
+                    data.metadata(), vars, data.scriptPosition(), data.historyEntries(), data.voiceBookmark(),
+                    data.activeMods(), data.journal());
             return withSlotId(tainted, slotId);
         }
 

@@ -143,15 +143,27 @@ public final class UiStyleHotPatchBridge implements AutoCloseable {
      * @return Anzahl angewandter Patches
      */
     public int applyPending(UiNode root, UiThemeTokenSheet themes) {
+        return applyPending(java.util.List.of(root), themes);
+    }
+
+    /**
+     * Wie {@link #applyPending(UiNode, UiThemeTokenSheet)} für mehrere Bäume, etwa alle sichtbaren Screens.
+     *
+     * @param roots  Widget-Bäume
+     * @param themes Token-Sheet
+     * @return Anzahl angewandter Patches
+     */
+    public int applyPending(java.util.List<UiNode> roots, UiThemeTokenSheet themes) {
         int applied = 0;
         Patch patch;
         while ((patch = pending.poll()) != null) {
-            if (apply(patch, root, themes)) {
-                applied++;
+            for (UiNode root : roots) {
+                if (apply(patch, root, themes)) {
+                    applied++;
+                    root.layout(root.getBounds());
+                    break;
+                }
             }
-        }
-        if (applied > 0) {
-            root.layout(root.getBounds());
         }
         return applied;
     }

@@ -117,6 +117,7 @@ public final class InputManager {
     private boolean cursorCaptureSupported;
     private boolean cursorCaptured;
     private boolean windowFocused = true;
+    private boolean osRepeat;
     private boolean captureSample;
     private double captureX;
     private double captureY;
@@ -439,6 +440,7 @@ public final class InputManager {
             }
             return;
         }
+        osRepeat = action == GLFW.GLFW_REPEAT;
         if (action == GLFW.GLFW_PRESS) {
             if (!keysDown[key]) {
                 keysJustPressed[key] = true;
@@ -459,6 +461,10 @@ public final class InputManager {
      * @param codepoint Unicode code point
      */
     public void onChar(int codepoint) {
+        // Eigene Wiederholrate (#1996): die Zeichen der System-Wiederholung zählen dann nicht.
+        if (osRepeat && InputTiming.ownsKeyRepeat()) {
+            return;
+        }
         if (!Character.isValidCodePoint(codepoint) || Character.isISOControl(codepoint)) {
             return;
         }
@@ -504,7 +510,7 @@ public final class InputManager {
                 double dx = logicalMouseX - lastClickX[button];
                 double dy = logicalMouseY - lastClickY[button];
                 if (prevNanos != 0L
-                        && (timestampNanos - prevNanos) <= DOUBLE_CLICK_WINDOW_NANOS
+                        && (timestampNanos - prevNanos) <= InputTiming.doubleClickNanos(DOUBLE_CLICK_WINDOW_NANOS)
                         && ((dx * dx) + (dy * dy)) <= (DOUBLE_CLICK_RADIUS_PX * DOUBLE_CLICK_RADIUS_PX)) {
                     mouseDoubleClicked[button] = true;
                 }
@@ -577,6 +583,15 @@ public final class InputManager {
     public void onScroll(double xOffset, double yOffset) {
         this.scrollX += xOffset;
         this.scrollY += yOffset;
+    }
+
+    /**
+     * Ob das Fenster den Fokus hat ({@code #2000}).
+     *
+     * @return {@code true} mit Fokus
+     */
+    public boolean isWindowFocused() {
+        return windowFocused;
     }
 
     /**

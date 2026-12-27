@@ -1,8 +1,146 @@
-# `de.swfdtf.graphics`: LedgeMantleMachine2D bis MultiDrawIndirectBatcher
+# `de.swfdtf.graphics`: LayeredPbr.Layers bis MsdfGlyphGenerator.MsdfBitmap
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `LayeredPbr.Layers`
+
+```text
+static final record LayeredPbr.Layers
+```
+
+Schichtparameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `coat` | `float` | Clearcoat-Faktor |
+| `coatRoughness` | `float` | Lackrauheit |
+| `sheenR` | `float` | Sheen rot |
+| `sheenG` | `float` | Sheen grün |
+| `sheenB` | `float` | Sheen blau |
+| `sheenRoughness` | `float` | Sheen-Rauheit |
+| `iridescence` | `float` | Iridescence-Faktor |
+| `iridescenceIor` | `float` | Film-Brechungsindex |
+| `thickness` | `float` | Filmdicke in Nanometern |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layers(float coat, float coatRoughness, float sheenR, float sheenG, float sheenB, float sheenRoughness, float iridescence, float iridescenceIor, float thickness)` | – | `coat`<br>`coatRoughness`<br>`sheenR`<br>`sheenG`<br>`sheenB`<br>`sheenRoughness`<br>`iridescence`<br>`iridescenceIor`<br>`thickness` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LayeredPbr.Layers of(GltfMaterialExtensions e)` | Schichten aus den glTF-Faktoren (Filmdicke = Maximum, wie ohne Dickentextur). | `e`: Erweiterungsdaten | Schichtparameter | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float coat()` | – | – | – | – |
+| `float coatRoughness()` | – | – | – | – |
+| `float sheenR()` | – | – | – | – |
+| `float sheenG()` | – | – | – | – |
+| `float sheenB()` | – | – | – | – |
+| `float sheenRoughness()` | – | – | – | – |
+| `float iridescence()` | – | – | – | – |
+| `float iridescenceIor()` | – | – | – | – |
+| `float thickness()` | – | – | – | – |
+
+## `LayeredPsdLoader`
+
+```text
+final class LayeredPsdLoader
+```
+
+Lädt Ebenen aus Photoshop-PSD-Dateien (#1564) als `Document` mit Reihenfolge, Offsets, Deckkraft und Blend-Modus. Unterstützt 8-Bit-RGB(A) im PSD-Format (Version 1) mit unkomprimierten und PackBits-(RLE-)Kanälen. Ebenen liegen in Dateireihenfolge vor: Index 0 ist die unterste Ebene. Pixel werden als nicht-vormultiplizierte RGBA-Bytes (ARGB-`int`) gespeichert. Krita-`.kra`-Dateien und PSB (Version 2) sind nicht unterstützt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LayeredPsdLoader.Document load(byte[] data)` | Lädt ein PSD-Dokument aus Bytes. | `data`: Dateiinhalt | geladenes Dokument | `IllegalArgumentException`: bei falscher Signatur, nicht unterstützter Version/Farbtiefe oder abgeschnittenen Daten |
+
+## `LayeredPsdLoader.Document`
+
+```text
+static final record LayeredPsdLoader.Document
+```
+
+Ein geladenes PSD-Dokument.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Dokumentbreite |
+| `height` | `int` | Dokumenthöhe |
+| `layers` | `List<LayeredPsdLoader.Layer>` | Ebenen von unten nach oben |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Document(int width, int height, List<LayeredPsdLoader.Layer> layers)` | – | `width`<br>`height`<br>`layers` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `List<LayeredPsdLoader.Layer> layers()` | – | – | – | – |
+
+## `LayeredPsdLoader.Layer`
+
+```text
+static final record LayeredPsdLoader.Layer
+```
+
+Eine Ebene des Dokuments.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Ebenenname |
+| `left` | `int` | x-Offset der Ebene im Dokument |
+| `top` | `int` | y-Offset der Ebene im Dokument |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+| `opacity` | `int` | Deckkraft 0 bis 255 |
+| `blendKey` | `String` | vierstelliger Blend-Modus-Schlüssel, z. B. `norm` oder `mul` |
+| `visible` | `boolean` | `true`, wenn die Ebene sichtbar ist |
+| `argb` | `int[]` | Pixel als ARGB, zeilenweise, Länge `width * height` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layer(String name, int left, int top, int width, int height, int opacity, String blendKey, boolean visible, int[] argb)` | Erzeugt eine Ebene mit defensiver Kopie der Pixel. | `name`<br>`left`<br>`top`<br>`width`<br>`height`<br>`opacity`<br>`blendKey`<br>`visible`<br>`argb` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int[] argb()` | Liefert eine Kopie der Pixel. | – | ARGB-Pixel der Ebene | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int left()` | – | – | – | – |
+| `int top()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int opacity()` | – | – | – | – |
+| `String blendKey()` | – | – | – | – |
+| `boolean visible()` | – | – | – | – |
 
 ## `LedgeMantleMachine2D`
 
@@ -805,6 +943,29 @@ Strahlbündel als halb-offenes Spaltenintervall `[startX, endX)`.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `int startX()` | – | – | – | – |
 | `int endX()` | – | – | – | – |
+
+## `LinearSrgbUiCompositor`
+
+```text
+final class LinearSrgbUiCompositor implements AutoCloseable
+```
+
+UI-Farbmischung im linearen Farbraum (`#1934`): Verläufe, Transparenz und Kantenglättung entstehen in einer linearen `RGBA16F`-Ebene; erst `resolve(int)` wandelt nach sRGB. Werte außerhalb des Gamuts werden zur eigenen Helligkeit hin entsättigt statt kanalweise abgeschnitten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LinearSrgbUiCompositor(int width, int height)` | Legt die lineare Ebene an. | `width`: Breite des Ziels<br>`height`: Höhe des Ziels | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void begin(float r, float g, float b)` | Füllt die Ebene deckend mit dem Hintergrund. | `r`: Rot (sRGB)<br>`g`: Grün (sRGB)<br>`b`: Blau (sRGB) | – | – |
+| `void fill(float x, float y, float w, float h, float radius, float[] from, float[] to)` | Mischt ein abgerundetes Rechteck mit waagrechtem Verlauf in die Ebene. | `x`: linke Kante in Pixeln<br>`y`: obere Kante in Pixeln (von oben gezählt)<br>`w`: Breite<br>`h`: Höhe<br>`radius`: Eckenradius<br>`from`: linke Farbe, sRGB `r,g,b,a`<br>`to`: rechte Farbe, sRGB `r,g,b,a` | – | – |
+| `void resolve(int targetFbo)` | Schreibt die Ebene sRGB-kodiert in das Ziel. | `targetFbo`: Ziel in der Größe der Ebene | – | – |
+| `void close()` | – | – | – | – |
 
 ## `LitSpriteMaterial`
 
@@ -2371,80 +2532,3 @@ MSDF/MTSDF-Ergebnis (Fließkomma, je Texel `r, g, b, a`).
 | `double translateX()` | – | – | – | – |
 | `double translateY()` | – | – | – | – |
 | `double pxRange()` | – | – | – | – |
-
-## `MsdfTextGlRenderer`
-
-```text
-final class MsdfTextGlRenderer implements AutoCloseable
-```
-
-Echter OpenGL-Pfad (GL 3.3 Core) der MSDF/MTSDF-Textdarstellung (`#2625`). Lädt `MsdfGlyphGenerator.MsdfBitmap`s als `RGBA16F`-Texturen (`GL_LINEAR`) hoch und zeichnet beliebig viele Glyphen-Quads mit einem einzigen instanzierten Draw-Call; der Fragment-Shader ist `MsdfGlyphGenerator#FRAGMENT_SHADER_GLSL` (Median-Rekonstruktion, bildschirmabhängiger Distanzbereich, Outline und Drop-Shadow über den MTSDF-Alphakanal). Koordinaten in Pixeln, `y = 0` unten (Framebuffer- Zeile `y`). Alle Methoden verlangen einen aktuellen GL-Kontext.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INSTANCE_FLOATS` | `int` | `8` | Floats je Glyphen-Instanz: Rechteck `(x, y, w, h)` und UV-Rechteck `(u0, v0, u1, v1)`. |
-| `VERTEX_SHADER_GLSL` | `String` | `"#version 330 core layout(location = 0) in vec4 aRect; layout(location = 1) in vec4 aUv; uniform vec2 uViewport; out vec2 v_uv; void main() { vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vec2 p = aRect.xy + corner * aRect.zw; v_uv = mix(aUv.xy, aUv.zw, corner); gl_Position = vec4(p / uViewport * 2.0 - 1.0, 0.0, 1.0); } "` | GLSL-3.30-Vertex-Shader für instanzierte Glyphen-Quads. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MsdfTextGlRenderer(int maxGlyphs)` | Erzeugt Shader, VAO und Instanzpuffer. | `maxGlyphs`: maximale Glyphen je Draw-Call | `IllegalArgumentException`: wenn `maxGlyphs < 1` |
-| `MsdfTextGlRenderer(int maxGlyphs, String fragmentShader)` | Erzeugt Shader, VAO und Instanzpuffer mit eigenem Fragment-Shader (z. B. mit Leuchteffekt); der Shader muss die Uniforms von `MsdfGlyphGenerator#FRAGMENT_SHADER_GLSL` und `v_uv` bereitstellen. | `maxGlyphs`: maximale Glyphen je Draw-Call<br>`fragmentShader`: GLSL-3.30-Fragment-Shader | `IllegalArgumentException`: wenn `maxGlyphs < 1` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int uploadRgba16f(MsdfGlyphGenerator.MsdfBitmap bitmap)` | Lädt ein MSDF als `RGBA16F`-Textur hoch (Zeile 0 unten = GL-Zeile 0). | `bitmap`: MSDF/MTSDF | GL-Texturname | – |
-| `void setStyle(float pxRange, float[] textColor, float[] outlineColor, float outlineWidth, float[] shadowColor, float shadowOffsetU, float shadowOffsetV, float shadowSoftness)` | Setzt Distanzbereich und Stil (Füllung, Outline, Drop-Shadow) für folgende Draws. | `pxRange`: Distanzbereich des MSDF in Texeln<br>`textColor`: Füllfarbe RGBA<br>`outlineColor`: Outline-Farbe RGBA<br>`outlineWidth`: Outline-Breite im normierten Distanzmaß (`0` = keine)<br>`shadowColor`: Schattenfarbe RGBA<br>`shadowOffsetU`: Schattenversatz in UV (x)<br>`shadowOffsetV`: Schattenversatz in UV (y)<br>`shadowSoftness`: Weichheit des Schattens im normierten Distanzmaß | – | – |
-| `void drawGlyphs(int texture, float[] instances, int count, int viewportW, int viewportH)` | Lädt Glyphen-Instanzen hoch und zeichnet sie mit genau einem instanzierten Draw-Call. | `texture`: MSDF-(Atlas-)Textur<br>`instances`: Instanzdaten (`INSTANCE_FLOATS` je Glyphe)<br>`count`: Anzahl der Glyphen<br>`viewportW`: Zielbreite in Pixeln<br>`viewportH`: Zielhöhe in Pixeln | – | `IllegalArgumentException`: wenn `count` die Kapazität übersteigt |
-| `void uploadGlyphs(float[] instances, int count)` | Lädt Glyphen-Instanzen in den Instanzpuffer (z. B. einmal je Textänderung). | `instances`: Instanzdaten (`INSTANCE_FLOATS` je Glyphe)<br>`count`: Anzahl der Glyphen | – | `IllegalArgumentException`: wenn `count` die Kapazität übersteigt |
-| `void drawUploaded(int texture, int count, int viewportW, int viewportH)` | Zeichnet die zuvor hochgeladenen Glyphen mit genau einem instanzierten Draw-Call. | `texture`: MSDF-(Atlas-)Textur<br>`count`: Anzahl der Glyphen (höchstens die zuletzt hochgeladenen)<br>`viewportW`: Zielbreite in Pixeln<br>`viewportH`: Zielhöhe in Pixeln | – | – |
-| `ShaderProgram shader()` | Liefert das Shader-Programm, um zusätzliche Uniforms eines eigenen Fragment-Shaders zu setzen. | – | Shader-Programm | – |
-| `int lastDrawCalls()` | Liefert die Draw-Calls des letzten `drawGlyphs`-Aufrufs. | – | Anzahl | – |
-| `void close()` | – | – | – | – |
-
-## `MultiDrawIndirectBatcher`
-
-```text
-final class MultiDrawIndirectBatcher
-```
-
-AZDO-Sprite-Batcher (`#1425`): bündelt beliebig viele dynamische Sprites zu genau einem `glMultiDrawArraysIndirect`-Aufruf pro Material-Bucket. Pro Frame werden Sprites in Structure-of-Arrays-Stagingpuffer gesammelt, per Counting-Sort nach Bucket in den persistent gemappten Instanz-SSBO geschrieben (Triple-Buffer: Frame `n` schreibt Ringsegment `n % 3` erst, nachdem die Fence von Frame `n − 3` signalisiert hat) und je Bucket ein `DrawArraysIndirectCommand {count = 4, instanceCount, first = 0, baseInstance}` erzeugt. Texturen liegen in `GL_TEXTURE_2D_ARRAY`s; die `TextureArrayIndirection` vergibt je Größe ein Array und darin Ebenen, die Ebene steht in den Instanzdaten. Ein Material-Bucket ist (Pipeline, Textur-Array). Nach der Konstruktion arbeitet der Batcher allokationsfrei. Die GL-Aufrufe liegen hinter `IndirectDrawBackend`; `RecordingBackend` ist die headless Referenz mit direkt allokierten Puffern anstelle von `glBufferStorage(..., GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT)`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INSTANCE_FLOATS` | `int` | `8` | Floats pro Sprite-Instanz: `rect (x, y, w, h)`, `params (rotation, layer, rgba, depth)`. |
-| `INSTANCE_BYTES` | `int` | `32` | Bytes pro Sprite-Instanz (`std430`). |
-| `COMMAND_INTS` | `int` | `4` | Ints pro `DrawArraysIndirectCommand`. |
-| `COMMAND_BYTES` | `int` | `16` | Bytes pro `DrawArraysIndirectCommand`. |
-| `FRAMES_IN_FLIGHT` | `int` | `3` | Anzahl der Ringsegmente (Triple-Buffering). |
-| `VERTICES_PER_SPRITE` | `int` | `4` | Vertices pro Sprite (Triangle-Strip). |
-| `VERTEX_SHADER_GLSL` | `String` | `"#version 460 core struct SpriteInstance { vec4 rect; vec4 params; }; layout(std430, binding = 0) readonly buffer SpriteInstances { SpriteInstance instances[]; }; uniform mat4 uProjection; out vec2 vUv; flat out float vLayer; out vec4 vColor; void main() { SpriteInstance s = instances[gl_BaseInstance + gl_InstanceID]; vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vec2 local = (corner - 0.5) * s.rect.zw; float c = cos(s.params.x); float sn = sin(s.params.x); vec2 rotated = vec2(c * local.x - sn * local.y, sn * local.x + c * local.y); vec2 world = s.rect.xy + s.rect.zw * 0.5 + rotated; vUv = corner; vLayer = s.params.y; vColor = unpackUnorm4x8(floatBitsToUint(s.params.z)); gl_Position = uProjection * vec4(world, s.params.w, 1.0); } "` | GLSL-4.60-Vertex-Shader: liest die Instanz per `gl_BaseInstance + gl_InstanceID` aus dem SSBO. |
-| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 460 core uniform sampler2DArray uTextures; in vec2 vUv; flat in float vLayer; in vec4 vColor; out vec4 fragColor; void main() { fragColor = texture(uTextures, vec3(vUv, vLayer)) * vColor; } "` | GLSL-4.60-Fragment-Shader mit `sampler2DArray`-Indirektion. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiDrawIndirectBatcher(int maxSprites, int maxMaterials, MultiDrawIndirectBatcher.IndirectDrawBackend backend)` | Erzeugt einen Batcher und mappt die persistenten Ringpuffer. | `maxSprites`: maximale Sprites pro Frame<br>`maxMaterials`: maximale Material-Buckets<br>`backend`: GL-Backend | `IllegalArgumentException`: bei nicht positiven Kapazitäten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int registerMaterial(String pipeline, int arrayIndex)` | Registriert einen Material-Bucket (Pipeline + Textur-Array), idempotent. | `pipeline`: Pipeline-/Shader-Name inkl. Blendmodus<br>`arrayIndex`: Textur-Array | dichte Bucket-ID | `IllegalStateException`: wenn `maxMaterials` überschritten wird |
-| `void beginFrame()` | Beginnt einen Frame: wählt das Ringsegment und wartet auf dessen Fence. | – | – | `IllegalStateException`: wenn bereits ein Frame läuft |
-| `void submit(int material, float x, float y, float width, float height, float rotation, int layer, int rgba, float depth)` | Reiht ein Sprite ein. | `material`: Material-Bucket<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`rotation`: Rotation in Bogenmaß um die Mitte<br>`layer`: Ebene im Textur-Array des Materials<br>`rgba`: gepackte Farbe `0xAABBGGRR` (`unpackUnorm4x8`)<br>`depth`: Tiefe | – | `IllegalStateException`: außerhalb eines Frames oder bei voller Kapazität<br>`IllegalArgumentException`: bei unbekanntem Material |
-| `int endFrame()` | Beendet den Frame: sortiert nach Bucket in den SSBO, schreibt die Indirect-Commands, gibt genau einen Multi-Draw pro nicht leerem Bucket aus und setzt die Fence. | – | Anzahl der Draw-Calls | `IllegalStateException`: ohne laufenden Frame |
-| `int spriteCount()` | Liefert die Anzahl der im laufenden/letzten Frame eingereihten Sprites. | – | Sprites | – |
-| `int lastDrawCalls()` | Liefert die Draw-Calls des letzten Frames. | – | Anzahl | – |
-| `int lastBucketCount()` | Liefert die nicht leeren Buckets des letzten Frames. | – | Anzahl | – |
-| `int currentSlot()` | Liefert das Ringsegment des laufenden/letzten Frames. | – | `0..2` | – |
-| `long frameCount()` | Liefert die Anzahl der abgeschlossenen Frames. | – | Frames | – |
-| `int maxSprites()` | Liefert die Kapazität an Sprites pro Frame (= Instanzen pro Ringsegment). | – | Kapazität | – |

@@ -1,8 +1,274 @@
-# `de.swfdtf.state`: RelationshipAffinityTracker bis StateCodecRegistry
+# `de.swfdtf.state`: QuestJournal bis SimplePersistentAccess
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestJournal`
+
+```text
+final class QuestJournal
+```
+
+Ereignisgetriebene Laufzeit für `QuestDefinition`s (`#4041`, `#4042`, `#4043`). Das Journal abonniert die Eingangsereignisse des `QuestEventBus` genau einmal je Typ; ein Ereignis erreicht nur die Ziele der aktiven Phasen, deren `ObjectiveTrigger` auf diesen Typ gebunden ist — es gibt kein Polling pro Frame. Fortschritt meldet `QuestEvent.ObjectiveProgressed` (je Inkrement), Abschluss sofort `QuestEvent.ObjectiveCompleted`. Danach werden die Übergänge der Phase geprüft (die erste erfüllte gewinnt). Scheitert ein Pflichtziel, wechselt die Quest nach `Status#FAILED` und die Folge-Quests der `QuestDefinition.FailTransition`s werden aktiviert. Beim Abschluss wird die Haupt-Belohnung und für jedes abgeschlossene optionale Ziel dessen Bonus-Belohnung (`QuestEvent.RewardGranted`) ausgeschüttet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestJournal(QuestEventBus bus)` | Erzeugt ein Journal am Bus. | `bus`: Ereignis-Bus | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(QuestDefinition def, boolean locked)` | Registriert eine Quest. | `def`: Definition<br>`locked`: `true` = `Status#LOCKED` (nur über Kanten aktivierbar), sonst `Status#INACTIVE` | – | – |
+| `void start(String questId)` | Startet eine nicht begonnene Quest. | `questId`: Quest | – | `IllegalStateException`: wenn die Quest nicht `Status#INACTIVE` ist |
+| `List<String> questIds()` | Alle angemeldeten Quests in Anmeldereihenfolge (`#2001`). | – | Quest-IDs | – |
+| `QuestJournal.Status status(String questId)` | Liefert den Status. | `questId`: Quest | Status | – |
+| `String phase(String questId)` | Liefert die aktive bzw. letzte Phase. | `questId`: Quest | Phasen-ID oder `null`, wenn nie aktiv | – |
+| `int progress(String questId, String objectiveId)` | Liefert den Zählerstand eines Ziels. | `questId`: Quest<br>`objectiveId`: Ziel | Zählerstand | – |
+| `List<QuestJournal.JournalEntry> journal(String questId)` | Liefert die im Journal sichtbaren Ziele der aktiven bzw. letzten Phase; verborgene Ziele erst ab Fortschritt. | `questId`: Quest | Einträge in Deklarationsreihenfolge | – |
+
+## `QuestJournal.JournalEntry`
+
+```text
+static final record QuestJournal.JournalEntry
+```
+
+Sichtbarer Journal-Eintrag eines Ziels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `objectiveId` | `String` | Ziel |
+| `title` | `String` | Titel |
+| `optional` | `boolean` | optional |
+| `progress` | `int` | Zählerstand |
+| `target` | `int` | Zielwert |
+| `done` | `boolean` | abgeschlossen |
+| `failed` | `boolean` | gescheitert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JournalEntry(String objectiveId, String title, boolean optional, int progress, int target, boolean done, boolean failed)` | – | `objectiveId`<br>`title`<br>`optional`<br>`progress`<br>`target`<br>`done`<br>`failed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String objectiveId()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `boolean optional()` | – | – | – | – |
+| `int progress()` | – | – | – | – |
+| `int target()` | – | – | – | – |
+| `boolean done()` | – | – | – | – |
+| `boolean failed()` | – | – | – | – |
+
+## `QuestJournal.Status`
+
+```text
+static final enum QuestJournal.Status
+```
+
+Quest-Status.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOCKED` | Gesperrt, bis eine Kante sie freischaltet. |
+| `INACTIVE` | Registriert, nicht begonnen. |
+| `ACTIVE` | Läuft. |
+| `COMPLETED` | Regulär abgeschlossen. |
+| `FAILED` | Gescheitert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QuestJournal.Status[] values()` | – | – | – | – |
+| `static QuestJournal.Status valueOf(String name)` | – | `name` | – | – |
+
+## `QuestPrecondition`
+
+```text
+interface QuestPrecondition
+```
+
+Bedingungs-Gate einer `QuestGraph`-Kante (`#4026`), ausgewertet gegen den `StateStore`. Textform (`parse(String)`): durch `&&` verknüpfte Terme `key`, `!key`, `key >= n`, `key > n`, `key <= n`, `key < n`, `key == wert`, `key != wert`; leer oder `true` = immer.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean test(StateStore state)` | Wertet die Bedingung aus. | `state`: Spielzustand | `true`, wenn erfüllt | – |
+| `String describe()` | Liefert die kanonische Textform. | – | Text | – |
+| `static QuestPrecondition always()` | Immer erfüllte Bedingung. | – | Bedingung | – |
+| `static QuestPrecondition flag(String key)` | Erfüllt, wenn `key` wahr ist. | `key`: Variablenname | Bedingung | – |
+| `static QuestPrecondition notFlag(String key)` | Erfüllt, wenn `key` nicht wahr ist. | `key`: Variablenname | Bedingung | – |
+| `static QuestPrecondition compare(String key, String operator, double value)` | Numerischer Vergleich. | `key`: Variablenname<br>`operator`: `>=`, `>`, `<=` oder `<`<br>`value`: Vergleichswert | Bedingung | – |
+| `static QuestPrecondition equalsValue(String key, String value, boolean negate)` | Gleichheit über die Textform des Werts. | `key`: Variablenname<br>`value`: erwarteter Wert<br>`negate`: `true` für Ungleichheit | Bedingung | – |
+| `static QuestPrecondition all(List<QuestPrecondition> terms)` | Konjunktion. | `terms`: Teilbedingungen | Bedingung | – |
+| `static QuestPrecondition parse(String text)` | Parst die Textform. | `text`: Bedingungstext | Bedingung | `IllegalArgumentException`: bei Syntaxfehlern |
+| `static QuestPrecondition parseTerm(String term)` | – | `term` | – | – |
+| `static String requireKey(String key, String term)` | – | `key`<br>`term` | – | – |
+| `static String formatNumber(double value)` | – | `value` | – | – |
+| `static QuestPrecondition of(String text, Predicate<StateStore> predicate)` | – | `text`<br>`predicate` | – | – |
+
+## `QuestTracker`
+
+```text
+final class QuestTracker
+```
+
+Laufzeit eines `QuestGraph` (`#4026`). Der Tracker hält selbst keinen Zustand: aktive Phase, Status, Ende, Pfad und abgeschlossene Ziele stehen ausschließlich unter `quest.<id>.*` im `StateStore` und werden bei jeder Änderung sofort dorthin geschrieben. Dadurch wirken Save/Load (`.ksav`, `KST2`) und Rollback (`RevertableStateStore`) ohne Zusatzcode auch auf Quests; bestehende Spielstände ohne `quest.*`-Schlüssel gelten als „nicht begonnen“. Schlüssel: `quest.<id>.status` (`active`/`completed`), `.phase` (aktiver Knoten), `.ending`, `.path` (kommagetrennte besuchte Knoten), `.done.<ziel>` (`true`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestTracker(QuestGraph graph, StateStore state)` | Bindet einen Graphen an einen Spielzustand. | `graph`: Quest-Graph<br>`state`: Spielzustand | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `QuestGraph graph()` | Liefert den Graphen. | – | Graph | – |
+| `QuestTracker.Status status()` | Liefert den Status (aus dem Spielzustand). | – | Status | – |
+| `String activePhase()` | Liefert die aktive Phase. | – | Knoten-ID oder `null`, wenn nicht begonnen | `IllegalStateException`: wenn der Spielstand einen unbekannten Knoten enthält |
+| `String ending()` | Liefert das erreichte Ende. | – | Knoten-ID oder `null` | – |
+| `List<String> path()` | Liefert den bisher besuchten Pfad. | – | Knoten-IDs in Besuchsreihenfolge | – |
+| `boolean isDone(String objectiveId)` | Liefert, ob ein Ziel abgeschlossen ist. | `objectiveId`: Ziel | `true`, wenn abgeschlossen | – |
+| `String start()` | Startet die Quest (idempotent) und rückt so weit wie möglich vor. | – | aktive Phase | – |
+| `String completeObjective(String objectiveId)` | Schließt das aktive Ziel ab und rückt vor. | `objectiveId`: Ziel (muss die aktive Phase sein) | aktive Phase danach | `IllegalStateException`: wenn das Ziel nicht aktiv ist |
+| `boolean advance()` | Rückt vor, solange eine Kante der aktiven Phase passierbar ist: der Start immer, ein Ziel erst nach seinem Abschluss; die erste erfüllte Kante in Deklarationsreihenfolge gewinnt. Wird ein Ende erreicht, ist die Quest abgeschlossen. Terminiert, da der Graph zyklenfrei ist. | – | `true`, wenn mindestens ein Schritt erfolgte | – |
+
+## `QuestTracker.Status`
+
+```text
+static final enum QuestTracker.Status
+```
+
+Status einer Quest.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `INACTIVE` | Nicht begonnen. |
+| `ACTIVE` | Läuft. |
+| `COMPLETED` | Ein Ende wurde erreicht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QuestTracker.Status[] values()` | – | – | – | – |
+| `static QuestTracker.Status valueOf(String name)` | – | `name` | – | – |
+
+## `QuoteBook`
+
+```text
+class QuoteBook
+```
+
+Persistent player quote-book store recording favorite dialogue lines across saves.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuoteBook(PersistentAccess persistentAccess)` | Creates a `QuoteBook` backed by `persistentAccess` and loads any stored entries. | `persistentAccess`: cross-save persistent storage (must not be `null`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<QuoteBook.QuoteEntry> addQuote(String speaker, String text, String label)` | Bookmarks a dialogue line and persists it immediately. | `speaker`: speaker display name (nullable)<br>`text`: dialogue text (must not be `null` or blank)<br>`label`: script label (nullable) | newly created `QuoteEntry`, or `Optional#empty()` if `text` is blank | – |
+| `List<QuoteBook.QuoteEntry> listQuotes()` | Returns an unmodifiable snapshot of bookmarked quotes in insertion order. | – | immutable list of quotes | – |
+| `boolean removeQuote(String quoteId)` | Removes a quote entry matching `quoteId`. | `quoteId`: unique entry identifier | `true` if an entry was removed | – |
+| `void clear()` | Clears all bookmarked quotes and updates persistent storage. | – | – | – |
+| `int size()` | Returns the number of stored quotes. | – | quote count | – |
+
+## `QuoteBook.QuoteEntry`
+
+```text
+static final record QuoteBook.QuoteEntry
+```
+
+Immutable quote-book entry record.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique entry identifier |
+| `speaker` | `String` | speaker display name (may be empty for narrator) |
+| `text` | `String` | bookmarked dialogue text |
+| `label` | `String` | script label active when bookmarked |
+| `timestampEpochMs` | `long` | creation timestamp in epoch milliseconds |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuoteEntry(String id, String speaker, String text, String label, long timestampEpochMs)` | Normalizes nullable string fields on construction. | `id`<br>`speaker`<br>`text`<br>`label`<br>`timestampEpochMs` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `long timestampEpochMs()` | – | – | – | – |
+
+## `RandomStreams`
+
+```text
+final class RandomStreams
+```
+
+Deterministische, voneinander isolierte Zufallsströme pro System (`#1161`). Jeder benannte Strom (Coroutine, Steering-Agent, Partikeleffekt …) wird aus dem Hauptseed und dem FNV-1a-Hash seines Namens abgeleitet. Zusätzliche Ziehungen in einem Strom verändern damit keine anderen Ströme.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RandomStreams(long masterSeed)` | Erstellt die Stromverwaltung. | `masterSeed`: Hauptseed des Spielstands | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Xoroshiro128PlusPlus stream(String name)` | Liefert den Strom eines Systems; wiederholte Aufrufe mit demselben Namen liefern denselben Generator. | `name`: eindeutiger Systemname | Zufallsgenerator des Systems | – |
+
+## `ReflectionAccess`
+
+```text
+final class ReflectionAccess
+```
+
+Reflexionszugriff auf JDK und Android (ART). ART kennt weder Module noch `trySetAccessible`; dort ersetzt eine eigene Regel die Modulkapselung: nicht öffentliche Mitglieder von Plattformklassen bleiben gesperrt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isAndroidRuntime()` | `{@return {@code true} auf der Android-Laufzeit}` | – | – | – |
+| `static <T extends AccessibleObject & Member> boolean tryOpen(T member)` | Versucht, ein Mitglied für Reflexion zu öffnen. Auf dem JDK ist das `trySetAccessible()`. | `member`: zu öffnendes Mitglied | `true`, wenn der Zugriff erlaubt ist | – |
+| `static boolean isRecord(Class<?> type)` | Record-Prüfung. D8 ersetzt `java.lang.Record` durch eine eigene Basisklasse, und `Class.isRecord()` fehlt vor Android 14. | `type`: Klasse | `true` für Records | – |
 
 ## `RelationshipAffinityTracker`
 
@@ -733,14 +999,16 @@ Immutable save-slot model persisted as GZIP-compressed JSON (`.ksav`) by `SaveMa
 | `historyEntries` | `List<HistoryLog.HistoryEntry>` | saved dialogue backlog entries |
 | `voiceBookmark` | `SaveSlotData.SavedVoiceBookmark` | optional active voice bookmark state (nullable) |
 | `activeMods` | `List<SaveSlotData.SavedMod>` | Mods, die beim Speichern aktiv waren (nullable, `#5850`) |
+| `journal` | `String` | Notizblock des Spielers als JSON, leer wenn keiner (`#1972`) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark)` | Konstruktor ohne Mod-Liste (vor `#5850` gespeicherte Daten). | `metadata`: save-slot header metadata<br>`variables`: saved variable map<br>`scriptPosition`: saved script execution coordinates<br>`historyEntries`: saved dialogue history entries<br>`voiceBookmark`: optional active voice bookmark state (nullable) | – |
+| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods)` | Snapshot ohne Notizblock. | `metadata`: Kopfdaten<br>`variables`: Spielvariablen<br>`scriptPosition`: Skriptstand<br>`historyEntries`: Verlauf<br>`voiceBookmark`: Sprachaufnahme<br>`activeMods`: aktive Mods | – |
 | `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries)` | Backwards-compatible 4-argument constructor without a voice bookmark. | `metadata`: save-slot header metadata<br>`variables`: saved variable map<br>`scriptPosition`: saved script execution coordinates<br>`historyEntries`: saved dialogue history entries | – |
-| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods)` | Defensively normalizes variable, history and mod collections. | `metadata`<br>`variables`<br>`scriptPosition`<br>`historyEntries`<br>`voiceBookmark`<br>`activeMods` | – |
+| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods, String journal)` | Defensively normalizes variable, history and mod collections. | `metadata`<br>`variables`<br>`scriptPosition`<br>`historyEntries`<br>`voiceBookmark`<br>`activeMods`<br>`journal` | – |
 
 **Methoden**
 
@@ -756,6 +1024,7 @@ Immutable save-slot model persisted as GZIP-compressed JSON (`.ksav`) by `SaveMa
 | `List<HistoryLog.HistoryEntry> historyEntries()` | – | – | – | – |
 | `SaveSlotData.SavedVoiceBookmark voiceBookmark()` | – | – | – | – |
 | `List<SaveSlotData.SavedMod> activeMods()` | – | – | – | – |
+| `String journal()` | – | – | – | – |
 
 ## `SaveSlotData.SavedMod`
 
@@ -2091,285 +2360,3 @@ In-memory implementation of `PersistentAccess` used by M3 runtime and unit tests
 | `Set<String> getUnlockedAchievements()` | – | – | – | – |
 | `Set<String> getReadLines()` | Returns an immutable copy of all read dialogue line identifiers (`#2225`). | – | immutable copy of all read dialogue line identifiers | – |
 | `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs (`#2225`). | – | immutable copy of all custom persistent key-value pairs | – |
-
-## `SimpleStateStore`
-
-```text
-class SimpleStateStore implements StateStore
-```
-
-Lightweight thread-safe in-memory `StateStore` implementation used during M3 script execution and standalone unit tests prior to attaching full M4 `RevertableStateStore`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimpleStateStore()` | Creates a new empty in-memory `SimpleStateStore`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
-| `Object get(String key)` | – | `key` | – | – |
-| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `String getString(String key, String defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `int getInt(String key, int defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `double getDouble(String key, double defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean getBoolean(String key, boolean defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean has(String key)` | – | `key` | – | – |
-| `Object remove(String key)` | – | `key` | – | – |
-| `Set<String> keys()` | – | – | – | – |
-| `Map<String, Object> snapshotMap()` | – | – | – | – |
-| `void restoreMap(Map<String, Object> snapshot)` | – | `snapshot` | – | – |
-| `void blockRollback()` | – | – | – | – |
-| `boolean isRollbackBlocked()` | – | – | – | – |
-| `void resetRollbackBlock()` | Resets the rollback-blocked flag (used when starting a new session or test). | – | – | – |
-| `void clear()` | – | – | – | – |
-
-## `SkeletonPoseSnapshot`
-
-```text
-final record SkeletonPoseSnapshot
-```
-
-Momentaufnahme einer Skelett-Pose für das Savegame (`#1107`): lokale Knochenwinkel, aktive IK-Ziele mit Gewicht und die Geschwindigkeiten der Spring-Bones. Alle Gleitkommawerte werden als rohe IEEE-754-Bits kodiert, damit eine Wiederherstellung bitgenau ist.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tick` | `long` | Simulationstick der Aufnahme |
-| `localAngles` | `float[]` | lokale Knochenwinkel in Radiant |
-| `ikTargets` | `SkeletonPoseSnapshot.IkTarget[]` | aktive IK-Ziele |
-| `springVelocities` | `float[]` | Geschwindigkeiten der Spring-Bones |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAGIC` | `int` | `1263555377` | Format-Magic des Binärformats (`"KPS1"`). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonPoseSnapshot(long tick, float[] localAngles, SkeletonPoseSnapshot.IkTarget[] ikTargets, float[] springVelocities)` | Validiert die Momentaufnahme und kopiert die Arrays. | `tick`: Simulationstick<br>`localAngles`: lokale Knochenwinkel<br>`ikTargets`: aktive IK-Ziele<br>`springVelocities`: Spring-Bone-Geschwindigkeiten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean sameBits(SkeletonPoseSnapshot other)` | Prüft bitgenaue Gleichheit aller Komponenten (auch `NaN` und `-0.0` werden unterschieden). | `other`: Vergleichsobjekt | `true`, wenn alle Werte identische Bits besitzen | – |
-| `byte[] encode()` | Kodiert die Momentaufnahme in ein Big-Endian-Binärformat. | – | kodierte Bytes | – |
-| `static SkeletonPoseSnapshot decode(byte[] data)` | Dekodiert eine mit `encode()` erzeugte Momentaufnahme. | `data`: kodierte Bytes | wiederhergestellte Momentaufnahme | `IllegalArgumentException`: bei falschem Magic |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long tick()` | – | – | – | – |
-| `float[] localAngles()` | – | – | – | – |
-| `SkeletonPoseSnapshot.IkTarget[] ikTargets()` | – | – | – | – |
-| `float[] springVelocities()` | – | – | – | – |
-
-## `SkeletonPoseSnapshot.IkTarget`
-
-```text
-static final record SkeletonPoseSnapshot.IkTarget
-```
-
-Aktives IK-Ziel einer Gliederkette.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `chainId` | `int` | Kettenkennung |
-| `x` | `float` | Zielposition X |
-| `y` | `float` | Zielposition Y |
-| `weight` | `float` | Einflussgewicht in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IkTarget(int chainId, float x, float y, float weight)` | – | `chainId`<br>`x`<br>`y`<br>`weight` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int chainId()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float weight()` | – | – | – | – |
-
-## `SkipModeController`
-
-```text
-class SkipModeController
-```
-
-Controls fast dialogue skipping behavior in Visual Novel gameplay. Supports three modes (`SkipMode#OFF`, `SkipMode#READ_ONLY`, `SkipMode#ALL`) and an optional choice-boundary safety stop (`stopOnChoice`) that disables skipping when a player choice menu is encountered. Thread-safe across input handling, script stepping, and preferences synchronization.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkipModeController()` | Creates a `SkipModeController` initialized to `SkipMode#OFF` with `stopOnChoice` enabled. | – | – |
-| `SkipModeController(SkipModeController.SkipMode initialMode, boolean stopOnChoice)` | Creates a `SkipModeController` with explicit initial mode and choice-stop setting. | `initialMode`: initial skip mode (must not be `null`)<br>`stopOnChoice`: whether encountering a choice disables active skipping | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setMode(SkipModeController.SkipMode mode)` | Sets the active dialogue skip mode. | `mode`: target skip mode (must not be `null`) | – | – |
-| `SkipModeController.SkipMode getMode()` | Returns the current dialogue skip mode. | – | current `SkipMode` | – |
-| `SkipModeController.SkipMode cycleMode()` | Cycles through skip modes in order: `SkipMode#OFF` `->` `SkipMode#READ_ONLY` `->` `SkipMode#ALL` `->` `SkipMode#OFF`. | – | the newly active `SkipMode` | – |
-| `void setStopOnChoice(boolean stopOnChoice)` | Configures whether encountering a narrative choice disables active skipping. | `stopOnChoice`: `true` to stop skipping at choices, `false` to continue skipping after choices | – | – |
-| `boolean isStopOnChoice()` | Returns whether encountering a narrative choice disables active skipping. | – | `true` if skipping stops on choices | – |
-| `boolean shouldSkipLine(boolean alreadyRead)` | Determines whether a dialogue line should be skipped under the current skip mode. | `alreadyRead`: `true` if the line was previously marked as read | `true` if the line should be skipped immediately | – |
-| `void onChoiceEncountered()` | Notifies the controller that execution reached a player choice menu. When `stopOnChoice` is enabled, skipping is disabled (`SkipMode#OFF`). | – | – | – |
-| `boolean isSkippingActive()` | Returns whether dialogue skipping is currently active (i.e., mode is not `SkipMode#OFF`). | – | `true` if skipping is active | – |
-
-## `SkipModeController.SkipMode`
-
-```text
-static final enum SkipModeController.SkipMode
-```
-
-Dialogue skip strategy modes.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `OFF` | Skipping is inactive. |
-| `READ_ONLY` | Only previously read dialogue lines are skipped. |
-| `ALL` | Both read and unread dialogue lines are skipped. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SkipModeController.SkipMode[] values()` | – | – | – | – |
-| `static SkipModeController.SkipMode valueOf(String name)` | – | `name` | – | – |
-
-## `SnapshotReplicator`
-
-```text
-final class SnapshotReplicator
-```
-
-Zustands-Replikation mit Delta-Kompression (`#5034`): Der `Server` sendet Snapshots als Delta gegen den zuletzt vom jeweiligen Client bestätigten Snapshot, je Entität mit einer Feld-Dirty-Maske; der `Client` rekonstruiert daraus den Zustand. Fehlt eine Bestätigung (oder liegt sie nicht mehr im Verlauf), fällt der Server auf einen Vollsnapshot zurück. Felder mit `Replicated#ownerOnly()` (`#5035`) werden ausschließlich an den besitzenden Client übertragen. Wire-Format (Little Endian): `int tick, int baselineTick (-1 = voll), varint Entitätsanzahl,` je Entität `varint id, varint Maske, Werte der gesetzten Bits in Feldbreite`, dann `varint Anzahl entfernter Entitäten, varint ids`. Nicht thread-sicher; die Klassen gehören dem jeweiligen Netzwerk-/Simulations-Thread.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HISTORY` | `int` | `64` | Anzahl der vorgehaltenen Snapshots je Seite. |
-
-## `SnapshotReplicator.Client`
-
-```text
-static final class SnapshotReplicator.Client<T>
-```
-
-Client-Seite: wendet Pakete an und hält den bestätigten Zustandsverlauf.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Client(ReplicaAdapter<T> adapter)` | Erzeugt den Client für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int apply(byte[] packet)` | Wendet ein Paket an. Veraltete Pakete (Tick &le; letzter angewandter) und Deltas gegen eine unbekannte Baseline werden verworfen. | `packet`: Paket des Servers | angewandter Tick (zum Bestätigen) oder `-1`, wenn das Paket verworfen wurde | `IllegalArgumentException`: bei abgeschnittenem oder ungültigem Paket |
-| `int latestTick()` | Zuletzt angewandter Tick. | – | Tick oder `-1` | – |
-| `Set<Integer> entityIds()` | Ids aller Entitäten des neuesten Zustands. | – | aufsteigend sortierte IDs | – |
-| `boolean read(int entityId, T target)` | Schreibt den neuesten Zustand einer Entität in ein Objekt. | `entityId`: Entität<br>`target`: Zielobjekt | `true` wenn die Entität existiert | – |
-
-## `SnapshotReplicator.Server`
-
-```text
-static final class SnapshotReplicator.Server<T>
-```
-
-Server-Seite: hält einen Snapshot-Verlauf und kodiert Deltas je Client.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Server(ReplicaAdapter<T> adapter)` | Erzeugt den Server für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int record(Map<Integer, T> entities, Map<Integer, Integer> owners)` | Hält den aktuellen Weltzustand als neuen Snapshot fest. | `entities`: Entitäten nach ID<br>`owners`: besitzender Client je Entität (fehlende Einträge = kein Besitzer) | Tick-Nummer des Snapshots (streng aufsteigend ab 1) | – |
-| `void ack(int clientId, int tick)` | Vermerkt die Bestätigung eines Snapshots durch einen Client (nur Fortschritt zählt). | `clientId`: Client<br>`tick`: bestätigte Tick-Nummer | – | – |
-| `byte[] encode(int clientId)` | Kodiert den neuesten Snapshot als Delta gegen den letzten bestätigten (sonst voll). | `clientId`: Empfänger | Paket | – |
-| `byte[] encodeFull(int clientId)` | Kodiert den neuesten Snapshot vollständig (ohne Baseline). | `clientId`: Empfänger | Paket | – |
-
-## `SplitMix64`
-
-```text
-final class SplitMix64
-```
-
-SplitMix64-Generator (`#1161`); dient als Seed-Expansion für `Xoroshiro128PlusPlus`. Nicht kryptografisch.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplitMix64(long seed)` | Erstellt den Generator mit einem Startwert. | `seed`: Startwert | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long nextLong()` | Liefert die nächste 64-Bit-Zahl. | – | pseudozufällige Zahl | – |
-
-## `StateCodec`
-
-```text
-interface StateCodec<T>
-```
-
-Binärer Codec für einen typisierten State-Wert (`#1106`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] encode(T value)` | Kodiert einen Wert in Bytes. | `value`: Wert (nicht `null`) | kodierte Bytes | – |
-| `T decode(byte[] data)` | Dekodiert Bytes zurück in einen Wert. | `data`: kodierte Bytes | dekodierter Wert | – |
-
-## `StateCodecRegistry`
-
-```text
-final class StateCodecRegistry
-```
-
-Registry der `StateCodec`s je Werttyp (`#1106`): eingebaute Codecs für Grundtypen, Enums über ihren Namen sowie frei registrierbare Codecs für Structs.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateCodecRegistry()` | Erstellt eine Registry mit den eingebauten Codecs für Grundtypen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `<T> void register(Class<T> type, StateCodec<T> stateCodec)` | Registriert oder ersetzt den Codec eines Werttyps. | `type`: Werttyp<br>`stateCodec`: Codec für diesen Typ | – | – |
-| `<E extends Enum<E>> void registerEnum(Class<E> type)` | Registriert einen Enum-Typ, der über seinen Namen kodiert wird. | `type`: Enum-Typ | – | – |
-| `<T> StateCodec<T> codecFor(Class<T> type)` | Liefert den Codec eines Werttyps. | `type`: Werttyp | registrierter Codec | `IllegalStateException`: wenn für den Typ kein Codec registriert ist |

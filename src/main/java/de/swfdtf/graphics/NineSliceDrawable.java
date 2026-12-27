@@ -281,6 +281,29 @@ public final class NineSliceDrawable {
         return Collections.unmodifiableList(slices);
     }
 
+    private static boolean wireframe;
+
+    /**
+     * Ersetzt alle 9-Slice-Texturen durch eine schwarze Fläche mit 2-px-Kontur ({@code #1956}). Eine Drehung des
+     * Panels entfällt dabei.
+     *
+     * @param value aktiv
+     */
+    public static void setWireframe(boolean value) {
+        wireframe = value;
+    }
+
+    private static boolean drawWireframe(RenderPipeline2D pipeline, float x, float y, float width, float height,
+                                         float[] tintRgba) {
+        if (!wireframe) {
+            return false;
+        }
+        float a = tintRgba != null && tintRgba.length == 4 ? tintRgba[3] : 1.0f;
+        pipeline.drawRoundedRect(x, y, width, height, 0.0f, new float[] {0.0f, 0.0f, 0.0f, a}, 2.0f,
+                new float[] {1.0f, 1.0f, 1.0f, a});
+        return true;
+    }
+
     /**
      * Renders this 9-slice panel without tint or color transformation.
      *
@@ -327,6 +350,9 @@ public final class NineSliceDrawable {
             if (tintRgba[3] <= 0.0f) {
                 return;
             }
+        }
+        if (drawWireframe(pipeline, x, y, width, height, tintRgba)) {
+            return;
         }
         float[] effectiveTint = tintRgba != null ? tintRgba : new float[]{1.0f, 1.0f, 1.0f, 1.0f};
         ColorMatrix4f effectiveMatrix = colorMatrix != null ? colorMatrix : ColorMatrix4f.identity();
@@ -390,6 +416,9 @@ public final class NineSliceDrawable {
             if (tintRgba[3] <= 0.0f) {
                 return;
             }
+        }
+        if (drawWireframe(pipeline, x, y, width, height, tintRgba)) {
+            return;
         }
         float[] effectiveTint = tintRgba != null ? tintRgba : new float[]{1.0f, 1.0f, 1.0f, 1.0f};
         ColorMatrix4f effectiveMatrix = colorMatrix != null ? colorMatrix : ColorMatrix4f.identity();

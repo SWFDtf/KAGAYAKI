@@ -68,8 +68,9 @@ public final class HoldConfirmButton extends UiNode {
         if (holding && isEnabled()) {
             // Ein einzelner Ruckler darf die Aktion nicht auslösen.
             held += Math.min(dt, MAX_FRAME);
-            ring = Math.max(ring - dt * RETRACT_PER_SECOND, Math.min(1.0, held / HOLD_SECONDS));
-            if (held >= HOLD_SECONDS - 1.0e-9) {
+            double hold = de.swfdtf.core.InputTiming.longPressSeconds(HOLD_SECONDS);
+            ring = Math.max(ring - dt * RETRACT_PER_SECOND, Math.min(1.0, held / hold));
+            if (held >= hold - 1.0e-9) {
                 holding = false;
                 ring = 1.0;
                 action.run();

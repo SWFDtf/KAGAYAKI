@@ -223,6 +223,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     public synchronized Path resolveAudioPath(String assetPath)
     public synchronized void registerInMemoryAudio(String assetPath, AudioDecoder.DecodedAudio audio)
     public synchronized void syncVolumesFromPreferences()
+    public synchronized void setBusMuted(String bus, boolean muted) / public synchronized boolean isBusMuted(String bus)
+    public synchronized void setSoloBus(String bus) / public synchronized String getSoloBus()
     public ScriptRuntime.AudioBridge createScriptAudioBridge()
 
     @Override public synchronized void play(String ch, String path, boolean loop, double fadeIn, double vol)

@@ -68,6 +68,11 @@ public final class CssExpression {
         return new CssExpression(node, text);
     }
 
+    // Ohne die Klemmung auf Längen, für Zahlenfelder ({@code #1959}).
+    double evaluateRaw(Context context) {
+        return root.eval(context);
+    }
+
     /**
      * Wertet den Baum aus.
      *

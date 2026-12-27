@@ -26,6 +26,11 @@ import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.WindowManager;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.narrative.ChoiceEdge;
+import de.swfdtf.narrative.SceneNode;
+import de.swfdtf.narrative.StoryFlowchartExtractor;
+import de.swfdtf.narrative.StoryGraph;
+import de.swfdtf.narrative.StoryNode;
 import de.swfdtf.parser.ConditionEvaluator;
 import de.swfdtf.parser.HotReloadWatcher;
 import de.swfdtf.parser.ProjectScanner;
@@ -44,18 +49,29 @@ import de.swfdtf.state.HistoryLog;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveSlotData;
 import de.swfdtf.ui.AccessibilityInspectorScreen;
+import de.swfdtf.ui.AccessibilitySimulatorToolbar;
 import de.swfdtf.ui.AdvDialogueScreen;
+import de.swfdtf.ui.DetachedWindowManager;
+import de.swfdtf.ui.DialogueBranchGraphOverlay;
+import de.swfdtf.ui.DockLayoutEngine;
 import de.swfdtf.ui.Fixed;
 import de.swfdtf.ui.Frame;
+import de.swfdtf.ui.GlfwNativeWindowBackend;
 import de.swfdtf.ui.HBox;
+import de.swfdtf.ui.MultiMonitorWindowManager;
+import de.swfdtf.ui.NativeWindowBackend;
 import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.StudioCueService;
+import de.swfdtf.ui.StudioThemePipetteTool;
+import de.swfdtf.ui.TabWellNode;
 import de.swfdtf.ui.TextButton;
 import de.swfdtf.ui.TextInput;
 import de.swfdtf.ui.TextWidget;
 import de.swfdtf.ui.ThemePalette;
 import de.swfdtf.ui.UiNode;
+import de.swfdtf.ui.UiSnippetHistoryDrawer;
+import de.swfdtf.ui.UiStyleHotPatchBridge;
 import de.swfdtf.ui.VBox;
 import de.swfdtf.ui.Viewport;
 import de.swfdtf.ui.WindowBox;
@@ -71,12 +87,14 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -212,6 +230,9 @@ public final class StudioWindowController implements StudioBridge {
     private int toolbarFocusIndex = -1;
     private WindowBox explorerWindowBox;
     private WindowBox lintWindowBox;
+    private UiSnippetHistoryDrawer snippetDrawer;
+    private final StudioUiStylePanel uiStylePanel =
+            new StudioUiStylePanel(() -> api == null ? null : api.getService(UiStyleHotPatchBridge.class));
     private WindowBox varsWindowBox;
     private WindowBox consoleWindowBox;
 
@@ -341,6 +362,10 @@ public final class StudioWindowController implements StudioBridge {
         scriptDebugger.setLogSink(message -> api.getLogger().info("Logpoint", message));
         api.registerService(StudioCommandPalette.class, commandPalette);
         api.registerService(StudioWindowController.class, this);
+        // Verzweigungs-Graph im Spiel (#1998): ein Klick öffnet hier die Label-Zeile.
+        api.registerService(DialogueBranchGraphOverlay.SourceOpener.class,
+                this::openLabelLine);
+        api.registerService(DialogueBranchGraphOverlay.GraphSource.class, this::branchGraph);
 
         showMainMenu();
         refreshProjectAndLint();
@@ -604,6 +629,16 @@ public final class StudioWindowController implements StudioBridge {
         varsCol.addChild(directorSnippetWidget);
         varsCol.addChild(variableEditorsBox);
         varsCol.addChild(variablesListWidget);
+        uiStylePanel.bindPipette(() -> api == null ? null : api.getService(StudioThemePipetteTool.class));
+        varsCol.addChild(uiStylePanel.node());
+        varsCol.addChild(new AccessibilitySimulatorToolbar(mode -> {
+            if (api != null) {
+                api.setProperty("studio.previewFilter", mode.name());
+            }
+        }));
+        snippetDrawer = new UiSnippetHistoryDrawer(
+                () -> codeEditorInput != null && codeEditorInput.isVisible() ? codeEditorInput : null);
+        varsCol.addChild(snippetDrawer);
         varsVp.addChild(varsCol);
         varsBox.addChild(varsVp);
 
@@ -765,6 +800,8 @@ public final class StudioWindowController implements StudioBridge {
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "view.flow", "Toggle Flow Graph", "View", "", this::toggleFlowGraph));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "view.branches", "Toggle Branch Graph (Game)", "View", "Shift+G", this::toggleBranchGraph));
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "assets.cleanup", "Unused Assets Cleanup", "Assets", "", this::cleanupUnusedAssets));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "render.toggle", "Toggle Render Mode (2D/3D)", "View", "", this::toggleRenderMode));
@@ -914,9 +951,72 @@ public final class StudioWindowController implements StudioBridge {
                         ? ThemePalette.ThemeVariant.DARK_SLATE : ThemePalette.ThemeVariant.DAYLIGHT));
     }
 
+    private DetachedWindowManager detachedPanels;
+
+    /**
+     * Abschnitt „Live UI Style“ im Inspektor ({@code #1937}).
+     *
+     * @return Abschnitt
+     */
+    public StudioUiStylePanel uiStylePanel() {
+        return uiStylePanel;
+    }
+
+    /**
+     * Ausdocken von Inspektor ({@code "inspector"}) und Konsole ({@code "log"}) in eigene Fenster ({@code #1920}),
+     * auch durch Ziehen der Titelleiste aus dem Studio-Fenster.
+     *
+     * @return Verwalter oder {@code null} ohne Fenster-Backend
+     */
+    public DetachedWindowManager detachedPanels() {
+        if (detachedPanels == null && glReady) {
+            setWindowBackend(new GlfwNativeWindowBackend(), studioWindowHandle);
+        }
+        return detachedPanels;
+    }
+
+    /**
+     * Legt das Fenster-Backend fest (Tests verwenden das simulierte).
+     *
+     * @param backend       Backend
+     * @param primaryWindow Handle des Studio-Fensters
+     */
+    public void setWindowBackend(NativeWindowBackend backend, long primaryWindow) {
+        DockLayoutEngine dock = new DockLayoutEngine(
+                new TabWellNode("studio", List.of("workspace", "inspector", "log"), 0));
+        detachedPanels = new DetachedWindowManager(backend,
+                new MultiMonitorWindowManager(backend, primaryWindow), dock);
+        detachedPanels.register("inspector", varsWindowBox);
+        detachedPanels.register("log", consoleWindowBox);
+    }
+
+    private void updateDetachedPanels(double dt) {
+        DetachedWindowManager manager = detachedPanels();
+        if (manager == null) {
+            return;
+        }
+        if (glReady && studioInput != null && activeView == StudioView.WORKSPACE) {
+            int[] x = new int[1];
+            int[] y = new int[1];
+            int[] w = new int[1];
+            int[] h = new int[1];
+            double[] cx = new double[1];
+            double[] cy = new double[1];
+            GLFW.glfwGetWindowPos(studioWindowHandle, x, y);
+            GLFW.glfwGetWindowSize(studioWindowHandle, w, h);
+            GLFW.glfwGetCursorPos(studioWindowHandle, cx, cy);
+            manager.trackDrag((float) studioInput.getLogicalMouseX(), (float) studioInput.getLogicalMouseY(),
+                    studioInput.isMouseButtonDown(0), x[0] + (int) cx[0], y[0] + (int) cy[0],
+                    new int[] {x[0], y[0], w[0], h[0]});
+        }
+        manager.poll();
+        manager.update(dt);
+    }
+
     @Override
     public void update(double dt) {
         elapsedSeconds += dt;
+        updateDetachedPanels(dt);
         followSystemTheme();
         Path imported = pendingImport;
         if (imported != null) {
@@ -931,6 +1031,10 @@ public final class StudioWindowController implements StudioBridge {
             refreshLiveTelemetry();
             pollAutoHotReload();
             refreshInspectors();
+            // Kopierte Widget-Blöcke merken (#1982).
+            if (glReady && snippetDrawer != null) {
+                snippetDrawer.observeClipboard(GLFW.glfwGetClipboardString(studioWindowHandle));
+            }
         }
         if (studioInput != null) {
             studioInput.beginFrame();
@@ -950,6 +1054,9 @@ public final class StudioWindowController implements StudioBridge {
     public void render(int windowWidth, int windowHeight) {
         if (!glReady || studioPipeline == null || windowWidth <= 0 || windowHeight <= 0) {
             return;
+        }
+        if (detachedPanels != null) {
+            detachedPanels.render(fontManager, textureManager, elapsedSeconds);
         }
         studioPipeline.beginFrame(windowWidth, windowHeight);
         studioScreenManager.render(studioPipeline, fontManager, textureManager, elapsedSeconds);
@@ -1660,6 +1767,48 @@ public final class StudioWindowController implements StudioBridge {
         }
     }
 
+    // Label-Graph für das Overlay im Spiel (#1998); Zusammenführungs-Knoten werden durchlaufen.
+    private DialogueBranchGraphOverlay.Graph branchGraph() {
+        StoryGraph graph = StoryFlowchartExtractor.fromDirectory(getActiveProjectRoot());
+        Map<Integer, SceneNode> labels = new LinkedHashMap<>();
+        for (StoryNode node : graph.nodes()) {
+            if (node instanceof SceneNode scene) {
+                labels.put(scene.id(), scene);
+            }
+        }
+        List<DialogueBranchGraphOverlay.Node> nodes = new ArrayList<>();
+        List<DialogueBranchGraphOverlay.Link> links = new ArrayList<>();
+        labels.values().forEach(from -> {
+            nodes.add(new DialogueBranchGraphOverlay.Node(from.label(), from.sourceFile(), from.lineNumber()));
+            Set<Integer> seen = new HashSet<>();
+            Deque<Integer> open = new ArrayDeque<>(List.of(from.id()));
+            while (!open.isEmpty()) {
+                for (ChoiceEdge edge : graph.outgoing(open.pop())) {
+                    SceneNode to = labels.get(edge.to());
+                    if (to != null) {
+                        links.add(new DialogueBranchGraphOverlay.Link(from.label(), to.label()));
+                    } else if (seen.add(edge.to())) {
+                        open.push(edge.to());
+                    }
+                }
+            }
+        });
+        return new DialogueBranchGraphOverlay.Graph(nodes, links);
+    }
+
+    // Sprung aus dem Verzweigungs-Graphen (#1998): Datei öffnen und den Cursor in die Zeile setzen.
+    private void openLabelLine(String file, int line) {
+        openFileInEditor(getActiveProjectRoot().resolve(file), Math.max(1, line));
+        if (codeEditorInput != null) {
+            String text = codeEditorInput.getText();
+            int offset = 0;
+            for (int n = 1; n < line && text.indexOf('\n', offset) >= 0; n++) {
+                offset = text.indexOf('\n', offset) + 1;
+            }
+            codeEditorInput.setCursorIndex(offset);
+        }
+    }
+
     private boolean saveActiveEditorFile() {
         if (activeEditorFile == null || codeEditorInput == null || !codeEditorInput.isVisible()) {
             return true;
@@ -1961,6 +2110,13 @@ public final class StudioWindowController implements StudioBridge {
         }
     }
 
+    private void toggleBranchGraph() {
+        ScreenManager game = api.getService(ScreenManager.class);
+        if (game != null) {
+            game.toggleScreen(DialogueBranchGraphOverlay.SCREEN_NAME);
+        }
+    }
+
     private void toggleFlowGraph() {
         flowGraphVisible = !flowGraphVisible;
         if (flowGraphBox != null) {
@@ -2196,6 +2352,10 @@ public final class StudioWindowController implements StudioBridge {
             return;
         }
         disposed = true;
+        uiStylePanel.close();
+        if (detachedPanels != null) {
+            detachedPanels.redockAll();
+        }
         saveWorkspaceState();
         setSystemThemeProbe(null);
         if (eventBusSnifferSub != null) {

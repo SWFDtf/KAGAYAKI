@@ -274,6 +274,15 @@ public final class DynamicTextureAtlas implements AutoCloseable {
     }
 
     /**
+     * Alle gepackten Regionen ({@code #1993}).
+     *
+     * @return Regionen
+     */
+    public List<AtlasRegion> regions() {
+        return List.copyOf(regions.values());
+    }
+
+    /**
      * Returns the number of regions currently packed in this atlas.
      *
      * @return packed region count

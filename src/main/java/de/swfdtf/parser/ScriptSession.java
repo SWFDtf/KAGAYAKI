@@ -234,6 +234,7 @@ public final class ScriptSession {
      * Compiles and starts script execution at the project's configured entry label.
      */
     public void start() {
+        journal = "";
         stateStore.clear();
         historyLog.clear();
         sessionState.reset();
@@ -260,6 +261,7 @@ public final class ScriptSession {
      * @param entryLabel starting label name
      */
     public void start(String entryLabel) {
+        journal = "";
         stateStore.clear();
         historyLog.clear();
         sessionState.reset();
@@ -394,8 +396,30 @@ public final class ScriptSession {
                 stateStore.snapshotMap(),
                 runtime.toSavedPosition(),
                 historyLog.snapshot(),
-                voiceBookmark
+                voiceBookmark,
+                java.util.List.of(),
+                journal
         );
+    }
+
+    private String journal = "";
+
+    /**
+     * Notizblock des Spielers ({@code #1972}); er wandert mit jedem Spielstand mit und liegt nicht im Rollback.
+     *
+     * @return JSON, leer wenn keiner
+     */
+    public String getJournal() {
+        return journal;
+    }
+
+    /**
+     * Ersetzt den Notizblock.
+     *
+     * @param value JSON oder {@code null}
+     */
+    public void setJournal(String value) {
+        journal = value != null ? value : "";
     }
 
     /**
@@ -470,6 +494,7 @@ public final class ScriptSession {
 
         stateStore.clear();
         stateStore.restoreMap(loaded.variables());
+        journal = loaded.journal();
         historyLog.restore(loaded.historyEntries());
         runtime.restoreSavedPosition(loaded.scriptPosition());
         if (loaded.voiceBookmark() != null

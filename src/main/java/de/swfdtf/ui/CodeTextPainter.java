@@ -20,9 +20,26 @@ final class CodeTextPainter {
         if (!UiRenderSupport.isPipelineReady(pipeline) || text.isEmpty()) {
             return;
         }
+        layout(fontManager, text, size, colorHex).render(pipeline, textureManager, x, y, 0.0, -1, alpha);
+    }
+
+    /**
+     * Wie {@code draw}, legt die Grundlinie aber unabhängig von der Schrift auf {@code rowTop + baseline}, damit sie
+     * mit dem an die IME gemeldeten Cursor-Rechteck übereinstimmt ({@code #1844}).
+     */
+    static void drawOnBaseline(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager,
+            String text, float x, float rowTop, float baseline, float size, String colorHex, float alpha) {
+        if (!UiRenderSupport.isPipelineReady(pipeline) || text.isEmpty()) {
+            return;
+        }
+        StyledTextLayout layout = layout(fontManager, text, size, colorHex);
+        float y = rowTop + baseline - layout.getLines().get(0).baselineY();
+        layout.render(pipeline, textureManager, x, y, 0.0, -1, alpha);
+    }
+
+    private static StyledTextLayout layout(FontManager fontManager, String text, float size, String colorHex) {
         String literal = text.replace("{", "{{").replace("[", "[[");
-        StyledTextLayout.layout(TextTagParser.parse(literal), UiRenderSupport.resolveFontManager(fontManager),
-                        Float.POSITIVE_INFINITY, size, 1.0f, colorHex, true)
-                .render(pipeline, textureManager, x, y, 0.0, -1, alpha);
+        return StyledTextLayout.layout(TextTagParser.parse(literal), UiRenderSupport.resolveFontManager(fontManager),
+                Float.POSITIVE_INFINITY, size, 1.0f, colorHex, true);
     }
 }

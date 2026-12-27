@@ -2,6 +2,7 @@ package de.swfdtf.ui;
 
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.SwitchScanEngine;
+import de.swfdtf.graphics.SceneLayer;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -13,7 +14,8 @@ import java.util.Objects;
 /**
  * Ein-Tasten-Bedienung ({@code #1881}): Gruppen (gemeinsamer Container) und darin Steuerelemente werden im Takt
  * durchlaufen; ein Druck wählt. Dialoge erhalten ein Ziel „Weiter“, modale Screens ein Ziel „Zurück“, Regler
- * „weniger/mehr“, offene Auswahlfelder „hoch/runter“. Freie Texteingabe ist nicht abgedeckt.
+ * „weniger/mehr“, offene Auswahlfelder „hoch/runter“. Die Auswahl wird zusätzlich oben links angeschrieben, weil
+ * Gruppen, „Weiter“ und „Zurück“ keinen eigenen Fokusrahmen haben. Freie Texteingabe ist nicht abgedeckt.
  */
 public final class SwitchScanningNavigator {
 
@@ -23,6 +25,8 @@ public final class SwitchScanningNavigator {
     private final Map<String, UiNode> nodes = new LinkedHashMap<>();
     private String signature = "";
     private UiNode highlighted;
+    private final TextWidget hintText = new TextWidget("").setDropShadow(true);
+    private final Screen hint = new Screen("switch_scan_hint", SceneLayer.Z_TOAST + 1, false);
 
     /**
      * Erzeugt den Navigator und reserviert die Taste.
@@ -37,6 +41,18 @@ public final class SwitchScanningNavigator {
         this.engine = new SwitchScanEngine(SwitchScanEngine.Config.builder()
                 .scanIntervalSeconds(intervalSeconds).loopLimit(2).pauseSlotEnabled(false).build());
         screens.setReservedKey(glfwKey);
+        hintText.setPadding(16.0f, 8.0f, 16.0f, 8.0f);
+        hint.setRoot(hintText);
+    }
+
+    /** Gibt die Taste wieder frei und entfernt Hervorhebung und Anzeige. */
+    public void close() {
+        if (highlighted != null) {
+            highlighted.setFocused(false);
+            highlighted = null;
+        }
+        screens.setReservedKey(-1);
+        screens.hideScreenImmediate(hint.getName());
     }
 
     /**
@@ -83,6 +99,14 @@ public final class SwitchScanningNavigator {
     }
 
     private void highlight() {
+        String shown = highlightedLabel().isEmpty() ? String.join(" · ", highlightedGroup()) : highlightedLabel();
+        String literal = shown.replace("{", "{{").replace("[", "[[");
+        if (!literal.equals(hintText.getSourceText())) {
+            hintText.setText(literal);
+        }
+        if (screens.getScreen(hint.getName()) != hint || !hint.isVisible()) {
+            screens.showScreen(hint);
+        }
         SwitchScanEngine.ScanTarget t = engine.highlightedTarget();
         UiNode next = t == null ? null : nodes.get(t.id());
         if (highlighted != null && highlighted != next) {

@@ -582,7 +582,8 @@ public class SmartCodeTextArea extends RichCodeTextArea {
                             y - LINE_HEIGHT, FONT_SIZE - 2.0f, ThemePalette.TEXT_MUTED, alpha);
                 }
             }
-            CodeTextPainter.draw(pipeline, fonts, textures, Integer.toString(line + 1), b.x() + 2.0f, y, FONT_SIZE,
+            CodeTextPainter.drawOnBaseline(pipeline, fonts, textures, Integer.toString(line + 1), b.x() + 2.0f, y,
+                    BASELINE, FONT_SIZE,
                     ThemePalette.TEXT_MUTED, alpha);
             List<Integer> cuts = new ArrayList<>(List.of(start, end));
             for (Span s : spans()) {
@@ -600,14 +601,14 @@ public class SmartCodeTextArea extends RichCodeTextArea {
                 String color = spans().stream().filter(s -> s.start() <= from && from < s.end()).map(Span::colorHex)
                         .findFirst().orElse(ThemePalette.TEXT_PRIMARY);
                 float x = caretRect(from).x() + (hintShift(line, from - start + 1) - hintShift(line, from - start));
-                CodeTextPainter.draw(pipeline, fonts, textures, text.substring(from, sorted.get(i + 1)), x, y,
-                        FONT_SIZE, color, alpha);
+                CodeTextPainter.drawOnBaseline(pipeline, fonts, textures, text.substring(from, sorted.get(i + 1)),
+                        x, y, BASELINE, FONT_SIZE, color, alpha);
             }
             for (EditorInlayHints.Hint h : hints) {
                 if (h.line() == line) {
                     float x = caretRect(Math.min(end, start + h.column())).x() + CELL_WIDTH * 0.5f;
-                    CodeTextPainter.draw(pipeline, fonts, textures, h.label(), x, y, FONT_SIZE - 2.0f,
-                            ThemePalette.TEXT_MUTED, alpha);
+                    CodeTextPainter.drawOnBaseline(pipeline, fonts, textures, h.label(), x, y, BASELINE,
+                            FONT_SIZE - 2.0f, ThemePalette.TEXT_MUTED, alpha);
                 }
             }
         }

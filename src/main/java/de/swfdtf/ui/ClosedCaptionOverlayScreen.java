@@ -120,6 +120,22 @@ public class ClosedCaptionOverlayScreen extends Screen {
     }
 
     /**
+     * Übernimmt eine Untertitel-Vorgabe ({@code #1987}); ein Sprecher-Styler hat bei den Farben Vorrang.
+     *
+     * @param preset Vorgabe
+     */
+    public void applyPreset(CaptionStylePresetsBar.Preset preset) {
+        captionPanel.setBackgroundColorHex(preset.boxColor());
+        captionPanel.setBorderThickness(0.0f);
+        for (TextWidget line : captionWidgets) {
+            line.setColorHex(preset.textColor());
+            line.setLineSpacing(preset.lineHeight());
+            line.setDropShadow(true);
+            line.setPreferredSize(1140.0f, 22.0f * preset.lineHeight());
+        }
+    }
+
+    /**
      * Aktiviert sprecherfarbcodierte Captions ({@code #1849}); {@code null} stellt die bisherige Darstellung wieder
      * her.
      *

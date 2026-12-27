@@ -80,7 +80,8 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TextTagParser` | `final class` | Parser für VN-Rich-Text mit `[var]`-Interpolation, `[[`/`{{`-Escaping, Formatierungs-/Metrik-Tags, Flow-Cues (`CueKind`), Furigana (`RubyPair`), Inline-Bildern (`InlineImageSpan`), Hyperlinks und Echtzeit-Effekten (`wave`, `jitter`/`shake`, `gradient`). |
 | `FontAtlas` | `final class` | Dynamischer Premultiplied-`RGBA8`-Glyphenatlas auf Basis von `STBTruetype` mit integriertem prozeduralen CPU-Bitmap-Fallback (inkl. Umlauten) für Headless/fehlende Fonts. |
 | `FontManager` | `final class` | Zentrale Font-Registry und `FontAtlas`-Cache mit In-Memory-/Datei-/Ressourcen-/System-Font-Auflösung sowie globalen Barrierefreiheits-Einstellungen (`dyslexiaFriendlyMode`, `globalTextScale`, `setReadingTypography` für Zeichen-/Wortabstand und Mindestzeilenhöhe, `#1835`). |
-| `StyledTextLayout` | `final class` | Wortumbruch-, Metrik-, Furigana-, Hyperlink-Hitbox- und Animations-Renderer (`GlyphQuad`, `LineDecoration`, `RubyLayout`, `InlineImageLayout`, `HyperlinkHitbox`, `TextLine`) inklusive `TypewriterController`. |
+| `StyledTextLayout` | `final class` | Wortumbruch-, Metrik-, Furigana-, Hyperlink-Hitbox- und Animations-Renderer (`GlyphQuad`, `LineDecoration`, `RubyLayout`, `InlineImageLayout`, `HyperlinkHitbox`, `TextLine`) inklusive `TypewriterController`. Text mit RTL-Zeichen wird geformt und je Zeile nach UAX #9 umgeordnet (`#1883`; Zeilen mit Furigana bleiben in logischer Reihenfolge). |
+| `BiDiRtlTextEngine` (+ `Line`) | `final class` / `record` | Arabische Formung, Umbruch, UAX-#9-Umordnung; von `StyledTextLayout` benutzt (`#1883`). |
 | `ATLTransform` | `final class` | Deklarative ATL-Transformations-Timeline (`fromAst`, `Builder`) mit `set`, `linear`/`ease*`/`cubicBezier`-Interpolation, `pause`, `repeat`, `parallel`, `block`, `choice`, `crop` und `matrixcolor`-Ausdrücken gegen `Transform2D`. |
 | `AnimationEngine` | `final class` | Zentraler Timeline-Manager für aktive, per String-ID an `SceneNode`s gebundene `ATLTransform`-Animationen inklusive Abschluss-Callbacks. |
 | `Transition` | `final class` | Unveränderlicher Deskriptor für 20 Szenenübergangsarten (`Kind`: `DISSOLVE`, `FADE`, `PIXELLATE`, `MOVE`, `EASE`, `WIPE_*`, `SLIDE_*`, `PUSH_*`, `IRIS_*`, `BLINDS`, `SQUARES`, `IMAGE_DISSOLVE`, `MULTIPLE`) inklusive `Transition.parse(String)`. |
@@ -147,6 +148,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TextShaper` | `interface` | Shaping-SPI im HarfBuzz-Modell: `ShapedGlyph` (Glyph-ID, Cluster = UTF-16-Index, Vorschub, Offsets in Font-Einheiten), `ShapedRun` (visuelle Reihenfolge), `Direction`. |
 | `OpenTypeShaper` | `final class` | Reine-Java-Referenz von `TextShaper`: Cluster-Bildung, Latein (`liga`/`kern`/`mark`), Arabisch (Joining-Analyse → `isol`/`init`/`medi`/`fina`, `rlig`, RTL), Devanagari (`dev2`: Silben, Reph, Halbformen, Prä-Basis-Matra, `abvm`/`blwm`); ohne kontextuelle Lookups. |
 | `HarfBuzzTextShaper` | `final class` | Primäre Shaping-Fassade (`#2622`): prüft `org.lwjgl.util.harfbuzz` per Klassenpfad (`isNativeBindingAvailable`, keine Abhängigkeit) und delegiert an einen austauschbaren `TextShaper` (Standard: `OpenTypeShaper`). |
+| `UnicodeFallbackFontChain` | `final class` | `#1935`: Kette aus beliebigen Schriften über `FontCascadeResolver`, Rollen aus dem Inhalt; `missing` meldet Lücken. |
 | `UnicodeBidiAlgorithm` | `final class` | UAX-#9-BiDi-Engine (`#2624`): P2/P3, X1–X10 inkl. `LRI`/`RLI`/`FSI`/`PDI` und Überlaufzählern, W1–W7, BD16/N0-Klammerpaare, N1/N2, I1/I2, L1, L2 (`reorderLine`, `toVisual`); `Result`, `BidiClass`, `ConformanceReport`; Läufer für `BidiTest.txt`/`BidiCharacterTest.txt` im Originalformat. |
 | `MsdfGlyphGenerator` | `final class` | MSDF/MTSDF-Erzeugung aus `glyf`-Umrissen (`#2625`): Kantenfärbung, Pseudo-Distanzen, Clash-Fehlerkorrektur, `MsdfBitmap` (bilineares Sampling, `RGBA16F`-Quantisierung, `RGBA8`-Upload), `EdgeErrorReport`/`measureEdgeError` gegen exakte Vektor-Referenz, GLSL-Shader `FRAGMENT_SHADER_GLSL` mit Outline und Drop-Shadow. |
 | `TerrainHeightmap` | `final class` | P0-Welle 15 (`#3825`/`#3827`): regelmäßige `float`-Höhenkarte mit bilinearem `sample` (exakt auf Gitterpunkten), `minMax`, `readRect`/`writeRect` für Editor-Deltas, `contentHash`, `toArray`. |
@@ -280,6 +282,14 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `PortalSectorCuller` (+ `Aabb`, `Result`) | `final class` | P1-Welle 28 (`#1648`): Sektoren, Meshes und rechteckige Portale (`setPortalOpen` für Türen); rekursive Frustum-Beschneidung durch Portale (`cull`), Zyklenschutz, Tiefenlimit. |
 | `ContactShadowPass` | `final class` | P1-Welle 28 (`#1651`): 8-Schritt-Micro-Raymarch im linearen Tiefenpuffer Richtung Hauptlicht (`visibility`, `render`), GLSL `FRAGMENT_GLSL` (GPU-Test: `ContactShadowPassGpuTest`). |
 | `UiDrawListCompiler` (+ `Item`, `Scissor`, `Batch`, `DrawList`, `DrawBackend`) | `final class` | P1-Welle 28 (`#1831`): sortiert UI-Quads/Glyphs/Vektoren nach Z-Layer, Scissor, Atlas-ID und erzeugt Vertex-/Indexpuffer plus `DrawElementsIndirectCommand`s; ein Multi-Draw je Zustandsgruppe (`compile`, `submit`). |
+| `GlUiDrawBackend` | `final class` | `#1831` (offen): GL-3.3-Backend zum Compiler, je Gruppe ein `glMultiDrawElementsBaseVertex`. Die Screens/Widgets des Spiels zeichnen noch direkt über `RenderPipeline2D`, nicht über die DrawList. |
+| `SvgIconCache` | `final class` | `#1885`: rastert `<path>`-Icons (`M L Q C A Z`, nur Füllung, `nonzero`) aus dem Projekt in der physischen Zielgröße in einen `DynamicTextureAtlas` (`region`, `textureId`). |
+| `UiOverdrawHeatmapPass` | `final class` | `#1887`: UI-Overdraw als Heatmap Blau (1x) bis Rot (ab 6x); `RenderPipeline2D.beginUiOverdraw`/`endUiOverdraw`, im Spiel F3 (nur Studio-Modus). |
+| `FrostedGlassPass` | `final class` | `#1912` (offen, GPU-Zeit unbelegt): Milchglas-Rechteck aus vier Dual-Kawase-Pässen (Shader von `DualKawaseBlurPass`). |
+| `SdfUiBoxShader` (+ `Box`) | `final class` | `#1913`: Rechtecke/Squircles mit Verlauf, gestricheltem Rahmen, Innen- und Schlagschatten, ein instanziierter Draw-Call. |
+| `VectorPathUiCanvas` (+ `FillRule`) | `final class` | `#1914`: Bézier, Bögen, Polygone und Linien mit analytischer Deckung je Pixel (ohne Triangulierung). |
+| `LinearSrgbUiCompositor` | `final class` | `#1934`: Verläufe und Transparenz in linearer `RGBA16F`-Ebene, sRGB-Ausgabe mit Gamut-Mapping. |
+| `UiLayerPass` (+ `Effect`) | `final class` | `#1922`/`#1949`: Zwischenebene für UI-Teilbäume mit Post-Effekt oder Alpha-Maske. |
 | `RoundedScissorStack` (+ `Clip`) | `final class` | P1-Welle 28 (`#1832`): unbegrenzt tiefer Stack aus Scissor-Rechtecken mit Eckenradius; Hardware-Scissor (`scissor`) plus Fragment-Shader-Maske `FRAGMENT_GLSL` über Datentextur (`shaderData`), CPU-Referenz `containsPixel` (GPU-Test: `RoundedScissorStackGpuTest`). |
 | `ScreenSpaceReflections` (+ `Camera`, `Ray`, `Hit`, `GlPass`) | `final class` | P1-Welle 28 (`#1638`): SSR mit Hi-Z-Raymarching — Bildschirmraum-Strahl (`setup`, linear in Pixel und `1/z`) wird adaptiv durch die Nächste-Tiefe-Pyramide (`HiZPyramid` mit `REVERSED_Z` über linearer Tiefe) marschiert (`trace`, exakter Schnitt, keine Treppenstufen), `confidence` blendet an Bildrand/Verdeckung weich aus, `blend` mischt auf `BoxProjectedProbes`, `temporal` = TAA-Resolve; GLSL `TRACE_GLSL`, GPU-Pass `GlPass`. |
 | `FramingTransposer` (+ `Settings`) | `final class` | P1-Welle 28 (`#1639`): Cinemachine-artiger Framing-Transposer — Dead-Zone (Kamera bitgenau unverändert), gedämpfte Soft-Zone (`1−e^(−dt/damping)`), harte Klemmung außerhalb der Soft-Zone, geschwindigkeitsbasierte Look-Ahead-Prädiktion; arbeitet auf `VirtualCamera.State`. |
@@ -1140,6 +1150,7 @@ public final class FontManager implements AutoCloseable {
     public FontManager registerFont(String fontKey, Path filePath) throws IOException
     public FontManager setAssetRoot(Path assetRoot) / public Path getAssetRoot()
     public FontManager setResourceProvider(ResourceProvider resourceProvider)
+    public void setLocaleTextScale(float factor)
     public FontManager setDefaultFontPath(String defaultFontPath) / public String getDefaultFontPath()
     public FontManager setDyslexiaFontPath(String dyslexiaFontPath) / public String getDyslexiaFontPath()
     public FontManager setSystemFontFallbackEnabled(boolean enabled) / public boolean isSystemFontFallbackEnabled()
@@ -2733,3 +2744,8 @@ public final class SphericalHarmonicsL2 { public static final int COEFFICIENTS =
 public final class RelightOptimizer { public static final int MAX_ITERATIONS = 200; public static final double TARGET_RELATIVE_ERROR = 0.05; public RelightOptimizer(double[][] basis, double[] target, double[] initialIntensities, double learningRate); public static double[][] basisFor(double[][] points, double[][] normals, double[][] lights); public static double safeLearningRate(double[][] basis); public double relativeError(); public Result optimize(); public record Result(double[] intensities, double relativeError, int iterations, boolean converged) {} }
 ```
 Hinweise: Beide Typen sind reine CPU-Logik ohne GPU-Anbindung. `RelightOptimizer` nutzt Lambert mit quadratischem Abstandsabfall und vorberechnete Basiswerte.
+
+### Kapitel 5, A12 (Restliche P4)
+
+- Für den Atlas-Profiler: `TextureManager.getEvictionCount/getEvictedBytes/cachedTextures`,
+  `FontManager.cachedAtlases`, `FontAtlas.glyphRects`, `DynamicTextureAtlas.regions`.
