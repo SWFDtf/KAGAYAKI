@@ -87,12 +87,13 @@ final class JarExporter {
             entries.put(PrecompiledGame.ENTRY, new PrecompiledGame(
                     new GameBytecode(ownBytecode, own.code().sources()), own.libraries(), null).write());
         }
+        Map<String, byte[]> fonts = StandaloneBuilder.subsetLargeFonts(project);
         for (Path file : VpakArchiver.collectPackableFiles(project, jarFile)) {
             String path = project.relativize(file).toString().replace('\\', '/');
             if (path.endsWith(".vjava") || path.endsWith(".java")) {
                 continue;
             }
-            byte[] bytes = Files.readAllBytes(file);
+            byte[] bytes = fonts.containsKey(path) ? fonts.get(path) : Files.readAllBytes(file);
             if (options.encryptStrings() && path.startsWith("tl/")) {
                 entries.put(path + CompiledGameJar.ENCRYPTED_SUFFIX,
                         AotSupport.xor(bytes, CompiledGameJar.FILE_SEED));

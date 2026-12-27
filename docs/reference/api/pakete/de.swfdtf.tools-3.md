@@ -587,7 +587,7 @@ Abdeckungstabelle je Sprache; fehlende Glyphen erscheinen als rote Lücken (`#12
 final class FontSubsetterService
 ```
 
-Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`#2626`) in reinem Java (Ersatz für `hb_subset`). Ermittelt alle in `.vjava`-Skripten, `tl/`-Übersetzungen und Projekt-JSON verwendeten Codepoints zuzüglich eines dynamischen UI-Zeichensatzes (`DEFAULT_UI_CHARSET`) und entfernt alle übrigen Glyphen aus TrueType-Schriften (`glyf`-Umrisse): Glyph-IDs werden kompakt neu nummeriert (Komponenten zusammengesetzter Glyphen werden mitgenommen und umgeschrieben), `cmap`, `hmtx`, `loca`, `glyf`, `maxp`, `hhea`, `head` und `post` (Version 3) werden neu geschrieben, `OS/2`, `name` und Hinting-Tabellen bleiben erhalten. Glyph-ID-abhängige Layout- und Zusatztabellen (`GSUB`, `GPOS`, `GDEF`, `kern`, `vmtx` …) werden verworfen — das Subsetting ist daher für Dialog-/UI-Schriften (z. B. CJK) gedacht, nicht für Schriften, die komplexes Shaping benötigen. CFF-basierte `.otf`-Dateien werden unverändert übernommen. Gleiche Eingaben ergeben bitidentische Ausgaben.
+Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`#2626`) in reinem Java (Ersatz für `hb_subset`). Ermittelt alle in `.vjava`-Skripten, `tl/`-Übersetzungen und Projekt-JSON verwendeten Codepoints zuzüglich eines dynamischen UI-Zeichensatzes (`DEFAULT_UI_CHARSET`) und entfernt alle übrigen Glyphen aus TrueType-Schriften (`glyf`-Umrisse): Glyph-IDs werden kompakt neu nummeriert (Komponenten zusammengesetzter Glyphen werden mitgenommen und umgeschrieben), `cmap`, `hmtx`, `loca`, `glyf`, `maxp`, `hhea`, `head` und `post` (Version 3) werden neu geschrieben, `OS/2`, `name` und Hinting-Tabellen bleiben erhalten. Bei TrueType glyph-ID-abhängige Layout- und Zusatztabellen (`GSUB`, `GPOS`, `GDEF`, `kern`, `vmtx` …) werden verworfen — das Subsetting ist daher für Dialog-/UI-Schriften (z. B. CJK) gedacht, nicht für Schriften, die komplexes Shaping benötigen. Bei CFF-basierten `.otf`-Dateien (auch CID-keyed) bleiben die Glyph-IDs und damit Metriken und Kerning erhalten; nur unbenutzte Umrisse und Unterprogramme werden geleert (`#1997`). Aus `.ttc`-Sammlungen wird die erste Schrift übernommen, denn nur diese lädt die Engine. CFF2 bleibt unverändert. Gleiche Eingaben ergeben bitidentische Ausgaben.
 
 **Felder und Konstanten**
 
@@ -605,7 +605,7 @@ Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`#2626`) in reine
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `SortedSet<Integer> collectProjectCodepoints(Path projectRoot)` | Sammelt alle Codepoints aus `.vjava`- und `.json`-Dateien eines Projekts (inklusive `tl/`), ohne `saves/`, `build/` und `dist/`. | `projectRoot`: Projektwurzel | sortierte Codepoints (ohne Steuerzeichen) | `IOException`: bei Lesefehlern |
+| `SortedSet<Integer> collectProjectCodepoints(Path projectRoot)` | Sammelt alle Codepoints aus `.vjava`-, `.json`- und `.java`-Dateien eines Projekts (inklusive `tl/`), ohne `saves/`, `build/` und `dist/`. | `projectRoot`: Projektwurzel | sortierte Codepoints (ohne Steuerzeichen) | `IOException`: bei Lesefehlern |
 | `List<FontSubsetterService.SubsetResult> subsetProjectFonts(Path projectRoot, Path outputRoot, String extraCharacters)` | Subsettet alle TrueType-Schriften (`.ttf`/`.otf`) unter `projectRoot/assets` auf die Projekt-Codepoints plus `DEFAULT_UI_CHARSET` und `extraCharacters`; die Ausgaben landen unter gleichem relativen Pfad in `outputRoot`. | `projectRoot`: Projektwurzel<br>`outputRoot`: Zielverzeichnis (z. B. Staging-Verzeichnis des `.vpak`-Builds)<br>`extraCharacters`: zusätzliche dynamische Zeichen (z. B. Namenseingabe), darf leer sein | Ergebnisse je Schrift in sortierter Pfadreihenfolge | `IOException`: bei Lese-/Schreibfehlern |
 | `FontSubsetterService.SubsetFont subset(byte[] fontBytes, Set<Integer> codepoints)` | Subsettet eine Schrift auf die angegebenen Codepoints. | `fontBytes`: Quellschrift<br>`codepoints`: benötigte Codepoints | Ausgabeschrift und Kennzahlen | `IllegalArgumentException`: bei ungültigen Schriftdaten |
 
@@ -660,7 +660,7 @@ Ergebnis des Subsettings einer Schrift.
 | `subsetGlyphs` | `int` | Glyphen der Ausgabe |
 | `covered` | `SortedSet<Integer>` | abgedeckte angeforderte Codepoints |
 | `missing` | `SortedSet<Integer>` | angeforderte, in der Quelle nicht vorhandene Codepoints (ohne Steuerzeichen) |
-| `subsetApplied` | `boolean` | `false`, wenn die Schrift unverändert übernommen wurde (z. B. CFF) |
+| `subsetApplied` | `boolean` | `false`, wenn die Schrift unverändert übernommen wurde (z. B. CFF2) |
 
 **Konstruktoren**
 

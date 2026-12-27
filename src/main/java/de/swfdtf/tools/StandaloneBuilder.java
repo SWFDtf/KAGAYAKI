@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.parser.PrecompiledGame;
+import de.swfdtf.ui.UiTranslations;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +27,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -114,6 +116,9 @@ public final class StandaloneBuilder {
 
     /** Ab dieser Größe wird eine Schrift beim Export auf die benutzten Glyphen gekürzt ({@code #1997}). */
     private static final long FONT_SUBSET_THRESHOLD_BYTES = 2L * 1024 * 1024;
+
+    /** Zeichen, die die Engine-Oberfläche selbst zeichnet: Symbole, Kana und CJK-Satzzeichen. */
+    private static final String ENGINE_SYMBOLS = "←↑→↓─└▲▶▼◀○●★♥♪⚠✓✕✗\uFFFD";
 
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
@@ -326,8 +331,16 @@ public final class StandaloneBuilder {
         );
     }
 
-    // #1997: große TrueType-Schriften (CJK) kommen nur mit den benutzten Glyphen ins Archiv; CFF-OTF bleibt ganz.
-    private static Map<String, byte[]> subsetLargeFonts(Path project) throws IOException {
+    /**
+     * Kürzt große Schriften ({@code .ttf}, {@code .otf}, {@code .ttc}) unter {@code assets/} für einen Export auf
+     * die im Projekt und in der Engine-Oberfläche benutzten Glyphen ({@code #1997}). Nicht unterstützte Schriften
+     * fehlen im Ergebnis und bleiben damit ganz.
+     *
+     * @param project Projektwurzel
+     * @return relativer Pfad (mit {@code /}) zu neuem Inhalt
+     * @throws IOException bei Lesefehlern
+     */
+    public static Map<String, byte[]> subsetLargeFonts(Path project) throws IOException {
         Path assets = project.resolve("assets");
         Map<String, byte[]> replaced = new HashMap<>();
         if (!Files.isDirectory(assets)) {
@@ -337,7 +350,7 @@ public final class StandaloneBuilder {
         try (Stream<Path> walk = Files.walk(assets)) {
             fonts = walk.filter(Files::isRegularFile).filter(file -> {
                 String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-                return name.endsWith(".ttf") || name.endsWith(".otf");
+                return name.endsWith(".ttf") || name.endsWith(".otf") || name.endsWith(".ttc");
             }).filter(file -> file.toFile().length() > FONT_SUBSET_THRESHOLD_BYTES).sorted().toList();
         }
         if (fonts.isEmpty()) {
@@ -345,9 +358,17 @@ public final class StandaloneBuilder {
         }
         FontSubsetterService subsetter = new FontSubsetterService();
         SortedSet<Integer> codepoints = subsetter.collectProjectCodepoints(project);
-        FontSubsetterService.DEFAULT_UI_CHARSET.codePoints().forEach(codepoints::add);
+        (FontSubsetterService.DEFAULT_UI_CHARSET + ENGINE_SYMBOLS + UiTranslations.allTexts())
+                .codePoints().forEach(codepoints::add);
+        IntStream.rangeClosed(0x3000, 0x30FF).forEach(codepoints::add);
         for (Path font : fonts) {
-            FontSubsetterService.SubsetFont subset = subsetter.subset(Files.readAllBytes(font), codepoints);
+            FontSubsetterService.SubsetFont subset;
+            try {
+                subset = subsetter.subset(Files.readAllBytes(font), codepoints);
+            } catch (IllegalArgumentException ex) {
+                System.out.println("Schrift nicht gekürzt: " + font.getFileName() + " (" + ex.getMessage() + ")");
+                continue;
+            }
             if (subset.result().subsetApplied()) {
                 replaced.put(project.relativize(font).toString().replace('\\', '/'), subset.fontBytes());
                 System.out.println("Schrift gekürzt: " + font.getFileName() + " "

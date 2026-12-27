@@ -2638,6 +2638,7 @@ Built-in five-language (`deutsch`, `english`, `french`, `spanish`, `japanese`) U
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `static String allTexts()` | Liefert alle eingebauten Oberflächentexte aller Sprachen, z. B. für das Font-Subsetting (`#1997`). | – | aneinandergehängte Texte | – |
 | `static String resolve(LocalizationManager localizationManager, String key, String fallback)` | Resolves a localized UI string via project `LocalizationManager` overrides first, then the built-in 5-language catalog, and finally English / `fallback`. | `localizationManager`: active localization manager (nullable)<br>`key`: canonical UI translation key (e.g. `"ui.start"`)<br>`fallback`: non-blank default fallback string | non-blank localized label string | – |
 
 ## `VBar`

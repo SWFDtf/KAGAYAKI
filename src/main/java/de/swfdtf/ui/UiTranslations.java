@@ -134,6 +134,17 @@ public final class UiTranslations {
     }
 
     /**
+     * Liefert alle eingebauten Oberflächentexte aller Sprachen, z. B. für das Font-Subsetting ({@code #1997}).
+     *
+     * @return aneinandergehängte Texte
+     */
+    public static String allTexts() {
+        StringBuilder texts = new StringBuilder();
+        BUNDLES.values().forEach(bundle -> bundle.values().forEach(texts::append));
+        return texts.toString();
+    }
+
+    /**
      * Resolves a localized UI string via project {@link LocalizationManager} overrides first,
      * then the built-in 5-language catalog, and finally English / {@code fallback}.
      *

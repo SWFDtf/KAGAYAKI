@@ -3,7 +3,7 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.871** offene Ziele (`[ ]`) (**1.333** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.870** offene Ziele (`[ ]`) (**1.334** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
@@ -11,9 +11,9 @@
 | `[P1]` | 645 | 107 | 752 |
 | `[P2]` | 1.162 | 1.251 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
-| `[P4]` | 121 | 919 | 1.040 |
+| `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.354** | **3.871** | **6.225** |
+| **Summe** | **2.355** | **3.870** | **6.225** |
 
 ## Legende
 
@@ -1496,7 +1496,7 @@
 - [x] **#1994** `[P4]` `de.swfdtf.graphics` — **Material-Elevation & Umgebungs-Schatten-System (`ModalElevationShadowPass`):** Berechnet abgestufte weiche Schatten (`elevation: 1..5`) passend zur Z-Höhe von Karten, Popovers und Modals. *Akzeptanz:* Höhere Z-Ebenen werfen realistisch breitere und weichere Schatten als darunterliegende Karten.
 - [x] **#1995** `[P4]` `de.swfdtf.ui` — **Screen-Edge-Status-Vignette mit Ruhe-Option (`StatusVignetteOverlay`):** Zeigt kritische Gesundheit, Frost oder Gift als dezente Randfärbung mit Option auf statische statt pulsierende Anzeige. *Akzeptanz:* Bei aktivem `reduceMotion` wird Pulsfrequenz strikt auf `0 Hz` festgesetzt.
 - [x] **#1996** `[P4]` `de.swfdtf.ui` — **Feinjustierbare Input-Timing-Regler (`InputTimingAccessibilityPanel`):** Lässt Spieler Doppelklick-Fenster (`150`–`800 ms`), Tastatur-Wiederholrate und Long-Press-Dauer individuell einstellen. *Akzeptanz:* Eingestellte Schwellenwerte überschreiben die OS-Standardwerte in allen `UiNode`-Gesten sofort.
-- [ ] **#1997** `[P4]` `de.swfdtf.graphics` — **Automatisches Font-Subsetting beim Build (`FontSubsetPacker`):** Extrahiert genutzte Glyphen aus allen Dialog-, UI- und Lokalisierungsdateien zur Verkleinerung eingebetteter TTF/OTF-Schriften. *Akzeptanz:* Build-Export schrumpft typische CJK-Schriften von `18 MB` auf `< 2 MB` bei `100 %` Zeichenabdeckung.
+- [x] **#1997** `[P4]` `de.swfdtf.graphics` — **Automatisches Font-Subsetting beim Build (`FontSubsetPacker`):** Extrahiert genutzte Glyphen aus allen Dialog-, UI- und Lokalisierungsdateien zur Verkleinerung eingebetteter TTF/OTF-Schriften. *Akzeptanz:* Build-Export schrumpft typische CJK-Schriften von `18 MB` auf `< 2 MB` bei `100 %` Zeichenabdeckung.
 - [x] **#1998** `[P4]` `de.swfdtf.ui` — **Interaktiver Verzweigungs-Graph im Studio (`DialogueBranchGraphOverlay`):** Zeigt im Story-Inspector alle besuchten und unbesuchten Zweige live als klickbare Flow-Knoten über dem Spiel. *Akzeptanz:* Klick auf einen Knoten springt im Debug-Modus direkt zur entsprechenden Label-Zeile.
 - [x] **#1999** `[P4]` `de.swfdtf.ui` — **Kontext-Picker für Inline-Sticker & Emotes (`InlineStickerPickerPopup`):** Erlaubt in In-Game-Chat- oder Handy-Messengern das Einfügen animierter Text-Sticker über Kategorien und zuletzt genutzte Auswahl. *Akzeptanz:* Tastaturnavigation wählt Sticker direkt per Grid-Pfeiltasten und Enter aus.
 - [x] **#2000** `[P4]` `de.swfdtf.ui` — **Auto-Pause-Overlay bei Fenster-Fokusverlust (`FocusLossPauseOverlay`):** Hält Auto-Read, Kampf-Timer und Minispiele optional mit ruhigem Status-Banner an, sobald das Spielfenster den Fokus verliert. *Akzeptanz:* Rückkehr ins Fenster erfordert optional einen Klick oder setzt nahtlos fort.

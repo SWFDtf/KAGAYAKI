@@ -781,7 +781,8 @@ public final class OpenTypeFontBuilder {
         int numTables = sorted.size();
         int pow = Integer.highestOneBit(Math.max(1, numTables));
         Bin out = new Bin();
-        out.u32(0x00010000).u16(numTables).u16(pow * 16).u16(Integer.numberOfTrailingZeros(pow))
+        int version = sorted.containsKey("CFF ") ? 0x4F54544F : 0x00010000; // "OTTO" bei CFF-Umrissen
+        out.u32(version).u16(numTables).u16(pow * 16).u16(Integer.numberOfTrailingZeros(pow))
                 .u16(numTables * 16 - pow * 16);
         int offset = 12 + numTables * 16;
         Map<String, Integer> offsets = new HashMap<>();
