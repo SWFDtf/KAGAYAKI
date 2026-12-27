@@ -2,6 +2,7 @@ package de.swfdtf.web.desk;
 
 import de.swfdtf.core.InputManager;
 import org.teavm.jso.JSBody;
+import org.teavm.jso.JSByRef;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
 
@@ -24,6 +25,8 @@ final class DomInput {
     private static final int KEY_UP = 5;
     private static final int CHAR = 6;
 
+    private final boolean[] buttons = new boolean[15];
+    private final float[] axes = new float[6];
     private final Queue<double[]> events = new ArrayDeque<>();
 
     DomInput(String canvasId) {
@@ -52,6 +55,33 @@ final class DomInput {
             }
         }
     }
+
+    /** Meldet das erste Gamepad mit Standardbelegung in der Tasten- und Achsenfolge von GLFW. */
+    void pollGamepad(InputManager input) {
+        int pressed = gamepad(axes);
+        boolean connected = pressed >= 0;
+        for (int i = 0; i < buttons.length; i++) {
+            buttons[i] = connected && (pressed & (1 << i)) != 0;
+        }
+        input.updateGamepadState(0, connected, connected ? buttons : null, connected ? axes : null);
+    }
+
+    // Liefert die gedrückten Tasten als Bits oder -1. Die Trigger sind im Browser Tasten (0..1), in GLFW Achsen (-1..1).
+    @JSBody(params = "axes", script = """
+            var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+            var pad = Array.prototype.find.call(pads, function (p) { return p && p.mapping === 'standard'; });
+            if (!pad) { return -1; }
+            var order = [0, 1, 2, 3, 4, 5, 8, 9, 16, 10, 11, 12, 15, 13, 14];
+            var pressed = 0;
+            for (var i = 0; i < order.length; i++) {
+                if (pad.buttons[order[i]] && pad.buttons[order[i]].pressed) { pressed |= 1 << i; }
+            }
+            for (var a = 0; a < 4; a++) { axes[a] = pad.axes[a] || 0; }
+            axes[4] = pad.buttons[6] ? pad.buttons[6].value * 2 - 1 : -1;
+            axes[5] = pad.buttons[7] ? pad.buttons[7].value * 2 - 1 : -1;
+            return pressed;
+            """)
+    private static native int gamepad(@JSByRef float[] axes);
 
     // Tasten als GLFW-Codes; die Seite ist die Leinwand, Zeiger in Leinwandpixeln.
     @JSBody(params = {"id", "listener"}, script = """

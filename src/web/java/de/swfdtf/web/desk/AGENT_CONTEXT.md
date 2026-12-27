@@ -8,9 +8,9 @@ Gebaut mit `./gradlew webBuild -PwebDesktop` (JavaScript-Backend). Zeichnet `Gam
 | `DesktopWebMain` | `final class` | Start: lädt das Projekt ins Dateisystem des Browsers, Bildschleife. |
 | `WebGlBridge` | `final class` | WebGL 2 auf der Leinwand. |
 | `Browser` | `final class` | Warten auf Bild, Datei, Bild- und Schriftdekodierung. |
-| `DomInput` | `final class` | Zeiger und Tastatur als Ereignisse des `InputManager`. |
+| `DomInput` | `final class` | Zeiger, Tastatur und Gamepad als Ereignisse des `InputManager`. |
 | `WebAl` | `final class` | Die benutzte OpenAL-Teilmenge und der Tondekoder über Web Audio. |
 | `SaveSync` | `final class` | Ordner `saves/` in IndexedDB halten. |
 | `Compat` | `final class` | Ersatz für JDK-Aufrufe, die TeaVM fehlen (Umleitung: `build/DesktopWebPlugin`). |
 
-Noch ohne Wirkung im Browser: Gamepad, Rechts-nach-links-Schrift.
+Noch ohne Wirkung im Browser: Bildschirmtastatur, Rechts-nach-links-Schrift.
