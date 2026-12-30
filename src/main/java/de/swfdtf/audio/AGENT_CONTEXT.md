@@ -105,6 +105,18 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `SubBassRouter` | `final class` | `#2098`: LR8-Weiche, 5.1-LFE oder Bass-Mono |
 | `BusCompressor` | `final class` | `#2100`: Kompressor mit Auto-Makeup und `TruePeakLimiter` |
 | `DcBlocker` | `final class` | `#2103`: 20-Hz-Hochpass als `DspNode` |
+| `AmbisonicDecoder` | `final class` | `#2052`: B-Format erster Ordnung mit Kopfdrehung auf Stereo |
+| `NearFieldCompensator` | `final class` | `#2053`: Nahfeld-Pegeldifferenz und Bass-Shelf |
+| `DopplerProcessor` | `final class` | `#2054`: Tonhöhenfaktor mit Glättung und Mach-Grenze |
+| `PortalFilter` | `final class` | `#2055`: stufenlose Türöffnung als `DspNode` |
+| `EarlyReflections` | `final class` | `#2056`: Spiegelquellen 1./2. Ordnung als Delay-Abgriffe |
+| `SplitscreenAudioRouter` | `final class` | `#2058`: 2–4 Hörer, gemeinsam oder getrennt |
+| `MediumAcoustics` | `final class` | `#2059`: Wasser-, Nebel-, Vakuum-Profile |
+| `StemEnergyMapper` | `final class` | `#2060`: Spline-Kurven je Stem |
+| `VirtualVoiceSystem` / `OpenAlVoiceBackend` | `final class` | `#2096`: logische Stimmen auf 64 Quellen |
+| `ImpactSoundMapper` | `final class` | `#2099`: Aufprallvarianten aus dem Stoßimpuls |
+| `VoicePriorityDucker` | `final class` | `#2102`: Ducking nach Rollenpriorität |
+| `CueContainer` | `final class` | `#2104`: Shuffle, Gewichtung, Sequenz, Schalter |
 | `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen

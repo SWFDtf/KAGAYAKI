@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Raumklang, Stimmen und Cues
+
+- Abgehakt: #2052–#2056, #2058–#2060, #2096, #2099, #2102, #2104. Neu in `de.swfdtf.audio`: `AmbisonicDecoder`,
+  `NearFieldCompensator`, `DopplerProcessor`, `PortalFilter`, `EarlyReflections`, `SplitscreenAudioRouter`,
+  `MediumAcoustics`, `StemEnergyMapper`, `VirtualVoiceSystem` mit `OpenAlVoiceBackend`, `ImpactSoundMapper`,
+  `VoicePriorityDucker`, `CueContainer`. Beleg: `SpatialAndCueTest` (OpenAL über Loopback-Gerät).
+- Grenzen: Java-API, noch nicht in `AudioEngine` oder `.vjava` verdrahtet. Ambisonics dekodiert auf Stereo, nicht
+  binaural. Die Nahfeld-Pegel sind eine Näherung ohne gemessene HRTF. `PortalFilter` bildet die Kantenbeugung nur
+  über Tiefpass und Pegel ab. Nichts davon wurde nach Gehör geprüft.
+
+---
+
 ## [Kapitel 6] Klangeffekte
 
 - Abgehakt: #2062–#2069, #2097, #2098, #2100, #2103. Neue Bausteine in `de.swfdtf.audio`: `TapeDelay`,
