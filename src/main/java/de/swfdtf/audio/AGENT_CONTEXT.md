@@ -93,6 +93,18 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `Hdf5SofaReader` | `final class` (package-private) | `#2050`: HDF5-/NetCDF-4-Leser (jHDF 0.16.0): Variablen als Wurzel-Datensätze, Attribute an Wurzel bzw. Datensatz, numerische Typen werden zu `double[]` |
 | `BinauralRenderer` | `final class` | `#2050`: HRIR-Faltung bewegter Mono-Quellen mit Block-Überblendung; `sphericalFromListenerSpace` |
 | `BeatGridImporter` | `final class` | `#2051`: Beat-Grid/Cues aus MIDI (Tempo/Taktart/Marker), WAV (`cue `/`labl`/`ltxt`) und Reaper-RPP; `BeatGrid` (`toJson`, `withCues`, `toMusicSegment`), `Beat`, `TempoPoint`, `SignaturePoint`, `Marker`, `Region` |
+| `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
+| `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
+| `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
+| `Waveshaper` | `final class` | `#2065`: `tanh`/Triode/Wavefolder mit 2x/4x-FIR-Oversampling |
+| `Bitcrusher` | `final class` | `#2066`: Bit- und Raten-Reduktion, deterministisches TPDF-Dithering |
+| `Lfo` / `EnvelopeFollower` / `ModulationLink` | `final class` | `#2067`: Steuersignale und Kopplung an Parameter beliebiger Knoten |
+| `StereoWidthProcessor` | `final class` | `#2068`: Mid/Side mit Bass-Mono unter 120 Hz |
+| `TransientShaper` | `final class` | `#2069`: Attack/Sustain getrennt anheben oder dämpfen |
+| `LoopSynthesizer` | `final class` | `#2097`: nahtlose Schleife aus Aufnahmen ohne Loop-Marker |
+| `SubBassRouter` | `final class` | `#2098`: LR8-Weiche, 5.1-LFE oder Bass-Mono |
+| `BusCompressor` | `final class` | `#2100`: Kompressor mit Auto-Makeup und `TruePeakLimiter` |
+| `DcBlocker` | `final class` | `#2103`: 20-Hz-Hochpass als `DspNode` |
 | `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen

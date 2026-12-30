@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Klangeffekte
+
+- Abgehakt: #2062–#2069, #2097, #2098, #2100, #2103. Neue Bausteine in `de.swfdtf.audio`: `TapeDelay`,
+  `ModulationEffect`, `PitchShifter`, `Waveshaper`, `Bitcrusher`, `Lfo`, `EnvelopeFollower`, `ModulationLink`,
+  `StereoWidthProcessor`, `TransientShaper`, `LoopSynthesizer`, `SubBassRouter`, `BusCompressor`, `DcBlocker`.
+  Beleg: `DspEffectNodesTest`.
+- Grenzen: Die Bausteine sind Java-API und noch nicht über `.vjava` oder `AudioEngine` wählbar. Gemessen wurde an
+  synthetischen Signalen, nicht nach Gehör. `PitchShifter` erhält die Länge, nicht die Formanten.
+
+---
+
 ## [Kapitel 5] Font-Subsetting im Export
 
 - Abgehakt: #1997. vpak-, JAR- und Web-Export kürzen Schriften über 2 MiB (`.ttf`, `.otf` mit CFF auch CID-keyed,
