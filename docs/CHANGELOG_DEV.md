@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Mix-Snapshots in `.vjava`
+
+- Abgehakt: #2105. Neu: `audio_snapshot NAME:` mit Zeilen `bus_parameter BUS gain DB` und `apply_snapshot "NAME"
+  [over 1.2s]`; unbekannte Namen meldet der Linter (`UNKNOWN_AUDIO_SNAPSHOT`, VJ0052). Beleg:
+  `AudioSnapshotScriptTest`.
+- Grenzen: Nur Lautstärke bis 0 dB (keine Filter). Busse sind die Kanäle (`music`, `sound`, `voice` …) und `master`.
+  Der Mix-Zustand wird beim Zurückrollen wiederhergestellt, aber nicht im Spielstand gespeichert.
+
+---
+
 ## [Kapitel 6] Untertitel-Barrierefreiheit
 
 - Abgehakt: #2082 (Randpfeile in `DirectionalAudioRadarHud`), #2083 (`[漢字|かんじ]` in Captions), #2108

@@ -1187,6 +1187,12 @@ public final class VJavaLinter {
                         project, knownAssets, voice.assetPath(), voice.sourceFile(), voice.lineNumber(), issues);
                 verifyAudioFormatAndDuration(project, voice.assetPath(), 0.0,
                         voice.sourceFile(), voice.lineNumber(), issues);
+            } else if (stmt instanceof VJavaAst.ApplySnapshotStatement apply) {
+                if (project.audioSnapshots().stream().noneMatch(s -> s.name().equals(apply.name()))) {
+                    issues.add(new LintIssue(Severity.ERROR, "UNKNOWN_AUDIO_SNAPSHOT",
+                            "Audio snapshot '" + apply.name() + "' is not declared.",
+                            apply.sourceFile(), apply.lineNumber()));
+                }
             } else if (stmt instanceof VJavaAst.OnCollideStatement collide) {
                 checkResolvedTarget(project, currentLabel, collide.targetLabel(), "MISSING_COLLIDE_TARGET",
                         "Collision target label", collide.sourceFile(), collide.lineNumber(),

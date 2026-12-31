@@ -96,6 +96,7 @@ Die Regel-ID ist der Lint-Code in Kleinbuchstaben mit Bindestrichen. `UNUSED_CHA
 | [`VJ0049`](#vj0049-stem-datei-fehlt) | `MISSING_STEM_FILE` | Fehler | Stem-Datei fehlt |
 | [`VJ0050`](#vj0050-musikzustand-nicht-erreichbar) | `UNREACHABLE_MUSIC_STATE` | Warnung | Musikzustand nicht erreichbar |
 | [`VJ0051`](#vj0051-untertitel-zu-schnell) | `SUBTITLE_CPS_EXCEEDED` | Warnung | Untertitel zu schnell |
+| [`VJ0052`](#vj0052-audio-snapshot-nicht-deklariert) | `UNKNOWN_AUDIO_SNAPSHOT` | Fehler | Audio-Snapshot nicht deklariert |
 
 ## VJ-Codes im Detail
 
@@ -1575,6 +1576,24 @@ label start:
 Eine Zeile nach `voice` braucht mehr als 17 Zeichen je Sekunde Sprachaufnahme, oder eine ihrer fest umbrochenen Zeilen ist länger als 42 Zeichen. Zeilen ohne Sprachaufnahme werden nicht geprüft, Aufnahmen unter 0,5 Sekunden gelten als Platzhalter.
 
 Meldung: `Voiced line needs <n> characters per second, at most 17.`
+
+### `VJ0052` Audio-Snapshot nicht deklariert
+
+| Lint-Code | Regel-ID | Schweregrad | Auto-Fix |
+| :--- | :--- | :--- | :--- |
+| `UNKNOWN_AUDIO_SNAPSHOT` | `unknown-audio-snapshot` | Fehler (`ERROR`) | Nein. |
+
+`apply_snapshot` nennt einen Namen, zu dem keine Skriptdatei eine `audio_snapshot`-Deklaration enthält.
+
+Meldung: `Audio snapshot '<name>' is not declared.`
+
+```vjava
+audio_snapshot tunnel:
+    bus_parameter music gain -6
+
+label start:
+    apply_snapshot "tunnel" over 1.2s
+```
 
 ## Weitere Lint-Codes ohne VJ-Nummer
 

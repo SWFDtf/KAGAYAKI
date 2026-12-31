@@ -1,6 +1,8 @@
 package de.swfdtf.parser;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -70,7 +72,8 @@ public final class VJavaAudioAst {
     /**
      * Gemeinsame Schnittstelle aller Top-Level-Audio-Deklarationen.
      */
-    public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl {
+    public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl,
+            SnapshotDecl {
         /**
          * Name der Deklaration.
          *
@@ -151,6 +154,33 @@ public final class VJavaAudioAst {
         /** Kopiert die Liste defensiv. */
         public StingerDecl {
             properties = List.copyOf(properties);
+        }
+    }
+
+    /**
+     * Mix-Zustand {@code audio_snapshot name} mit Zeilen {@code bus_parameter BUS gain DB} ({@code #2105}).
+     *
+     * @param name       Snapshot-Name
+     * @param parameters Zeilen mit Schlüssel {@code bus_parameter} und Werten Bus, Parameter, Zahl
+     * @param span       Quelltextbereich
+     */
+    public record SnapshotDecl(String name, List<Property> parameters, SourceSpan span) implements AudioDeclaration {
+        /** Kopiert die Liste. */
+        public SnapshotDecl {
+            parameters = List.copyOf(parameters);
+        }
+
+        /**
+         * Lautstärken je Bus.
+         *
+         * @return Bus → Pegel in dB, höchstens 0
+         */
+        public Map<String, Double> gainsDb() {
+            Map<String, Double> gains = new LinkedHashMap<>();
+            for (Property p : parameters) {
+                gains.put(p.values().get(0), Double.parseDouble(p.values().get(2)));
+            }
+            return gains;
         }
     }
 
@@ -279,6 +309,10 @@ public final class VJavaAudioAst {
             case AudioZoneDecl z -> {
                 header(sb, depth, "audio_zone " + z.name(), !z.properties().isEmpty());
                 printProperties(z.properties(), sb, depth + 1);
+            }
+            case SnapshotDecl s -> {
+                header(sb, depth, "audio_snapshot " + s.name(), !s.parameters().isEmpty());
+                printProperties(s.parameters(), sb, depth + 1);
             }
         }
     }

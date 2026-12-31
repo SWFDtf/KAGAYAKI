@@ -325,6 +325,16 @@ public final class ScriptRuntime {
          */
         default void restoreAudioSnapshot(Object snapshot) {
         }
+
+        /**
+         * Blendet die Bus-Lautstärken eines {@code audio_snapshot} ein ({@code #2105}). Busse, die nicht
+         * genannt sind, kehren auf 0 dB zurück.
+         *
+         * @param gainsDb Bus (Kanalname oder {@code master}) → Pegel in dB
+         * @param seconds Überblendzeit
+         */
+        default void applySnapshot(Map<String, Double> gainsDb, double seconds) {
+        }
     }
 
     /**
@@ -2249,6 +2259,11 @@ public final class ScriptRuntime {
             statementIndex++;
             return false;
         }
+        if (stmt instanceof VJavaAst.ApplySnapshotStatement snapshot) {
+            applySnapshot(snapshot);
+            statementIndex++;
+            return false;
+        }
         if (stmt instanceof VJavaAst.NvlStatement nvl) {
             String action = nvl.action() != null ? nvl.action().trim().toLowerCase(Locale.ROOT) : "";
             switch (action) {
@@ -3698,5 +3713,17 @@ public final class ScriptRuntime {
      */
     public String getWindowAction() {
         return windowAction;
+    }
+
+    private void applySnapshot(VJavaAst.ApplySnapshotStatement statement) {
+        for (VJavaAudioAst.SnapshotDecl snapshot : projectAst.audioSnapshots()) {
+            if (snapshot.name().equals(statement.name())) {
+                if (audioBridge != null) {
+                    audioBridge.applySnapshot(snapshot.gainsDb(), statement.overSeconds());
+                }
+                return;
+            }
+        }
+        engineApi.logWarn("Unknown audio snapshot: " + statement.name());
     }
 }

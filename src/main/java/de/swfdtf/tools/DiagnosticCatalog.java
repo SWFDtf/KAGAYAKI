@@ -267,7 +267,11 @@ public final class DiagnosticCatalog {
                     "Eine vertonte Zeile ist zu lang für ihre Sprachaufnahme (mehr als 17 Zeichen je Sekunde) "
                             + "oder hat eine Zeile mit mehr als 42 Zeichen.",
                     "voice \"kurz.ogg\"  danach ein langer Satz",
-                    "Den Text kürzen, auf zwei Zeilen verteilen oder langsamer einsprechen."));
+                    "Den Text kürzen, auf zwei Zeilen verteilen oder langsamer einsprechen."),
+            entry("VJ0052", "UNKNOWN_AUDIO_SNAPSHOT", "Audio-Snapshot nicht deklariert",
+                    "apply_snapshot nennt einen Namen, zu dem es keine audio_snapshot-Deklaration gibt.",
+                    "apply_snapshot \"tunel\" over 1.2s",
+                    "Den Namen korrigieren oder den Snapshot mit audio_snapshot deklarieren."));
 
     private DiagnosticCatalog() {
     }

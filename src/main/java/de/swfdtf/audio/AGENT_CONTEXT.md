@@ -118,6 +118,7 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `VoicePriorityDucker` | `final class` | `#2102`: Ducking nach Rollenpriorität |
 | `CueContainer` | `final class` | `#2104`: Shuffle, Gewichtung, Sequenz, Schalter |
 | `FmSynth` | `final class` | `#2070`: 4-Operator-FM-Synthesizer |
+| `SnapshotFade` | `final class` | dB-Überblendung zwischen `audio_snapshot`-Pegeln, von `AudioEngine.applySnapshot` genutzt (`#2105`). |
 | `SfzInstrument` | `final class` | `#2072`: SFZ-Parser mit Round-Robin |
 | `MouthSpriteSequencer` | `final class` | `#2078`: Visem zu Mund-Sprite mit Mindesthaltezeit |
 | `VoiceActivityDetector` | `final class` | `#2085`: Spracherkennung mit Nachlauf und Komfortrauschen |

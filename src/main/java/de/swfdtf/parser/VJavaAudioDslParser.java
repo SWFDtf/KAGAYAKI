@@ -7,6 +7,7 @@ import de.swfdtf.parser.VJavaAudioAst.DspNodeDecl;
 import de.swfdtf.parser.VJavaAudioAst.MusicGraphDecl;
 import de.swfdtf.parser.VJavaAudioAst.MusicStateDecl;
 import de.swfdtf.parser.VJavaAudioAst.Property;
+import de.swfdtf.parser.VJavaAudioAst.SnapshotDecl;
 import de.swfdtf.parser.VJavaAudioAst.SourceSpan;
 import de.swfdtf.parser.VJavaAudioAst.StingerDecl;
 import de.swfdtf.parser.VJavaAudioAst.TransitionDecl;
@@ -128,6 +129,7 @@ public final class VJavaAudioDslParser {
             case "dsp_bus" -> dspBus(root);
             case "dsp_node" -> dspNode(root);
             case "audio_zone" -> audioZone(root);
+            case "audio_snapshot" -> snapshot(root);
             default -> throw error(root, "Unknown audio DSL declaration '" + kw + "'");
         };
     }
@@ -269,6 +271,29 @@ public final class VJavaAudioDslParser {
         List<String> h = header(line, "audio_zone");
         expectCount(line, h, 1, "audio_zone NAME");
         return new AudioZoneDecl(h.get(0), properties(line), span(line));
+    }
+
+    private static SnapshotDecl snapshot(Line line) {
+        List<String> h = header(line, "audio_snapshot");
+        expectCount(line, h, 1, "audio_snapshot NAME");
+        List<Property> parameters = properties(line);
+        for (int i = 0; i < parameters.size(); i++) {
+            Property p = parameters.get(i);
+            Line child = line.children.get(i);
+            if (!"bus_parameter".equals(p.key()) || p.values().size() != 3 || !"gain".equals(p.values().get(1))) {
+                throw error(child, "Expected 'bus_parameter BUS gain DB'");
+            }
+            double db;
+            try {
+                db = Double.parseDouble(p.values().get(2));
+            } catch (NumberFormatException e) {
+                throw error(child, "Not a number: " + p.values().get(2));
+            }
+            if (!(db <= 0.0)) {
+                throw error(child, "bus_parameter gain must be 0 dB or lower");
+            }
+        }
+        return new SnapshotDecl(h.get(0), parameters, span(line));
     }
 
     // ----------------------------------------------------------------- Hilfsfunktionen

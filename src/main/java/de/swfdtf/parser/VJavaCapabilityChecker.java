@@ -48,7 +48,8 @@ public final class VJavaCapabilityChecker {
     private static final Map<String, Capability> STATEMENTS = Map.of("SceneStatement", Capability.SceneAccess,
             "ShowStatement", Capability.SceneAccess, "HideStatement", Capability.SceneAccess,
             "PlayStatement", Capability.AudioAccess, "QueueStatement", Capability.AudioAccess,
-            "StopStatement", Capability.AudioAccess, "VoiceStatement", Capability.AudioAccess);
+            "StopStatement", Capability.AudioAccess, "VoiceStatement", Capability.AudioAccess,
+            "ApplySnapshotStatement", Capability.AudioAccess);
     private static final Set<String> SAFE_TYPES = Set.of("Math", "String", "Integer", "Long", "Double", "Float",
             "Boolean", "Character", "List", "Map", "Set", "ArrayList", "HashMap", "HashSet", "StringBuilder",
             "Exception", "RuntimeException", "IllegalStateException", "IllegalArgumentException");

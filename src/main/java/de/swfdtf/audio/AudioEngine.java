@@ -70,6 +70,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final Map<String, AudioDecoder.DecodedAudio> decodedFileCache = new LinkedHashMap<>(16, 0.75f, true);
     private long decodedCacheBudgetBytes = Long.MAX_VALUE;
     private double loudnessTargetLufs = Double.NaN;
+    private final SnapshotFade snapshotFade = new SnapshotFade();
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
@@ -567,14 +568,14 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
     @Override
     public synchronized Object captureAudioSnapshot() {
-        return snapshotAllChannels();
+        return new CapturedAudio(snapshotAllChannels(), snapshotFade.target());
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public synchronized void restoreAudioSnapshot(Object snapshot) {
-        if (snapshot instanceof Map<?, ?> map) {
-            restoreAllChannels((Map<String, AudioChannel.ChannelSnapshot>) map);
+        if (snapshot instanceof CapturedAudio captured) {
+            snapshotFade.fadeTo(captured.mixGainsDb(), 0.0);
+            restoreAllChannels(captured.channels());
         }
     }
 
@@ -737,6 +738,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         if (disposed) {
             return;
         }
+        snapshotFade.update(dt);
         syncVolumesFromPreferences();
         for (AudioChannel channel : channels.values()) {
             channel.update(dt);
@@ -1083,6 +1085,16 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     private float computeChannelMixGain(String normalizedChannelName) {
+        return preferenceMixGain(normalizedChannelName) * snapshotFade.gain(normalizedChannelName);
+    }
+
+    @Override
+    public synchronized void applySnapshot(Map<String, Double> gainsDb, double seconds) {
+        snapshotFade.fadeTo(gainsDb, seconds);
+        syncVolumesFromPreferences();
+    }
+
+    private float preferenceMixGain(String normalizedChannelName) {
         if (preferencesState == null) {
             return 1.0f;
         }
@@ -1431,5 +1443,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         long freqTenths = Math.round(freqHz * 10.0);
         long durMillis = Math.round(durationSeconds * 1000.0);
         return BLEEP_PREFIX + freqTenths + ":" + durMillis;
+    }
+
+    private record CapturedAudio(Map<String, AudioChannel.ChannelSnapshot> channels, Map<String, Double> mixGainsDb) {
     }
 }

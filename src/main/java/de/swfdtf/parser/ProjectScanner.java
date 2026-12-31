@@ -98,6 +98,7 @@ public final class ProjectScanner {
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
         Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
         Set<String> javaImports = new LinkedHashSet<>();
+        List<VJavaAudioAst.SnapshotDecl> audioSnapshots = new ArrayList<>();
 
         for (Path scriptPath : scriptFiles) {
             String relativeSource = toUnixRelativePath(normalizedRoot, scriptPath);
@@ -120,7 +121,8 @@ public final class ProjectScanner {
                     inputDeclarations,
                     declarations3d,
                     javaImports,
-                    warnings
+                    warnings,
+                    audioSnapshots
             );
         }
 
@@ -143,7 +145,8 @@ public final class ProjectScanner {
                 includes,
                 inputDeclarations,
                 List.copyOf(declarations3d.values()),
-                List.copyOf(javaImports)
+                List.copyOf(javaImports),
+                audioSnapshots
         );
     }
 
@@ -187,6 +190,7 @@ public final class ProjectScanner {
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
         Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
         Set<String> javaImports = new LinkedHashSet<>();
+        List<VJavaAudioAst.SnapshotDecl> audioSnapshots = new ArrayList<>();
 
         for (String relPath : scriptRelPaths) {
             Path virtualFile = normalizedRoot.resolve(relPath);
@@ -215,7 +219,8 @@ public final class ProjectScanner {
                     inputDeclarations,
                     declarations3d,
                     javaImports,
-                    warnings
+                    warnings,
+                    audioSnapshots
             );
         }
 
@@ -238,7 +243,8 @@ public final class ProjectScanner {
                 includes,
                 inputDeclarations,
                 List.copyOf(declarations3d.values()),
-                List.copyOf(javaImports)
+                List.copyOf(javaImports),
+                audioSnapshots
         );
     }
 
@@ -260,12 +266,14 @@ public final class ProjectScanner {
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
             Map<String, VJavaAst.Declaration3D> declarations3d,
             Set<String> javaImports,
-            List<String> warnings
+            List<String> warnings,
+            List<VJavaAudioAst.SnapshotDecl> audioSnapshots
     ) {
         mergeScript(
                 parseScript(scriptPath, relativeSource, content),
                 characters, images, layeredImages, transforms, labels, screens, translations, topLevelJavaBlocks,
-                defaultVariables, configValues, includes, inputDeclarations, declarations3d, javaImports, warnings
+                defaultVariables, configValues, includes, inputDeclarations, declarations3d, javaImports, warnings,
+                audioSnapshots
         );
     }
 
@@ -314,15 +322,16 @@ public final class ProjectScanner {
         List<VJavaInputAst.InputDeclaration> inputDeclarations = new ArrayList<>();
         Map<String, VJavaAst.Declaration3D> declarations3d = new LinkedHashMap<>();
         Set<String> javaImports = new LinkedHashSet<>();
+        List<VJavaAudioAst.SnapshotDecl> audioSnapshots = new ArrayList<>();
         for (ScriptFileAst script : scripts) {
             mergeScript(script, characters, images, layeredImages, transforms, labels, screens, translations,
                     topLevelJavaBlocks, defaultVariables, configValues, includes, inputDeclarations,
-                    declarations3d, javaImports, warnings);
+                    declarations3d, javaImports, warnings, audioSnapshots);
         }
         return new ProjectAst(projectRoot, descriptor, scripts.stream().map(ScriptFileAst::filePath).toList(),
                 characters, images, layeredImages, transforms, labels, screens, translations, topLevelJavaBlocks,
                 defaultVariables, assets, warnings, configValues, includes, inputDeclarations,
-                List.copyOf(declarations3d.values()), List.copyOf(javaImports));
+                List.copyOf(declarations3d.values()), List.copyOf(javaImports), audioSnapshots);
     }
 
     private static void mergeScript(
@@ -341,7 +350,8 @@ public final class ProjectScanner {
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
             Map<String, VJavaAst.Declaration3D> declarations3d,
             Set<String> javaImports,
-            List<String> warnings
+            List<String> warnings,
+            List<VJavaAudioAst.SnapshotDecl> audioSnapshots
     ) {
         mergeEntries("character", fileAst.characters(), characters, warnings,
                 CharacterDef::id, CharacterDef::sourceFile, CharacterDef::lineNumber);
@@ -367,6 +377,8 @@ public final class ProjectScanner {
         configValues.putAll(fileAst.configValues());
         includes.addAll(fileAst.includes());
         javaImports.addAll(fileAst.javaImports());
+        fileAst.audioDeclarations().stream().filter(VJavaAudioAst.SnapshotDecl.class::isInstance)
+                .forEach(d -> audioSnapshots.add((VJavaAudioAst.SnapshotDecl) d));
         inputDeclarations.addAll(fileAst.inputDeclarations());
     }
 
