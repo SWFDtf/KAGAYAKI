@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Untertitel-Barrierefreiheit
+
+- Abgehakt: #2082 (Randpfeile in `DirectionalAudioRadarHud`), #2083 (`[漢字|かんじ]` in Captions), #2108
+  (`CaptionContrastCheck`). Beleg: `CaptionAccessibilityTest`.
+- Grenzen: Die Randpfeile sind noch an kein Spiel angeschlossen. Vertikaler Text und eine Vorschau im Studio fehlen.
+
+---
+
 ## [Kapitel 6] Untertitel-Lint, Tempo und Stimmfarbe
 
 - Abgehakt: #2061 (`TempoWarp`), #2081 (Lint `SUBTITLE_CPS_EXCEEDED`, VJ0051), #2110 (`FormantShifter`).

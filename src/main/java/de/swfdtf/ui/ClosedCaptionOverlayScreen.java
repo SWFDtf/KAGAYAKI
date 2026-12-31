@@ -23,6 +23,7 @@ public class ClosedCaptionOverlayScreen extends Screen {
     private final Frame captionPanel;
     private final List<TextWidget> captionWidgets = new ArrayList<>(MAX_VISIBLE_CAPTIONS);
     private SpeakerCaptionStyler styler;
+    private float lineHeight = 32.0f;
 
     /**
      * Creates a {@code ClosedCaptionOverlayScreen} backed by {@code queue}.
@@ -91,7 +92,7 @@ public class ClosedCaptionOverlayScreen extends Screen {
                 if (styler != null) {
                     SpeakerCaptionStyler.StyledCaption styled =
                             styler.style(entry.source(), entry.text(), SpeakerCaptionStyler.Direction.NONE);
-                    tw.setText(styled.richText());
+                    setCaption(tw, styled.richText());
                     tw.setColorHex(styled.textHex());
                     captionPanel.setBackgroundColorHex(styled.boxHex());
                     tw.setVisible(true);
@@ -100,7 +101,7 @@ public class ClosedCaptionOverlayScreen extends Screen {
                 String formatted = (entry.source() != null && !entry.source().isBlank())
                         ? entry.source() + ": " + entry.text()
                         : entry.text();
-                tw.setText(formatted);
+                setCaption(tw, formatted);
                 tw.setVisible(true);
             } else {
                 tw.setText("");
@@ -108,6 +109,14 @@ public class ClosedCaptionOverlayScreen extends Screen {
             }
         }
         setVisible(true);
+    }
+
+    private void setCaption(TextWidget line, String text) {
+        line.setText(RubyAnnotationRenderer.fromBrackets(text));
+        // Zeilen mit Lesehilfe brauchen Kopfhöhe, sonst überlappt die Anmerkung die Zeile darüber (#2083).
+        float needed = line.getLayout().getRubyLayouts().isEmpty() ? lineHeight
+                : Math.max(lineHeight, line.getLayout().getTotalHeight());
+        line.setPreferredSize(1140.0f, needed);
     }
 
     /**
@@ -127,11 +136,12 @@ public class ClosedCaptionOverlayScreen extends Screen {
     public void applyPreset(CaptionStylePresetsBar.Preset preset) {
         captionPanel.setBackgroundColorHex(preset.boxColor());
         captionPanel.setBorderThickness(0.0f);
+        lineHeight = 22.0f * preset.lineHeight();
         for (TextWidget line : captionWidgets) {
             line.setColorHex(preset.textColor());
             line.setLineSpacing(preset.lineHeight());
             line.setDropShadow(true);
-            line.setPreferredSize(1140.0f, 22.0f * preset.lineHeight());
+            line.setPreferredSize(1140.0f, lineHeight);
         }
     }
 
