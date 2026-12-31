@@ -83,7 +83,7 @@ Jede Regel entspricht einem Record aus `VJavaAst.Statement`. Der Name der Regel 
 ```ebnf
 Statement = JavaBlockStatement | SceneStatement | ShowStatement | HideStatement | SayStatement
           | JumpStatement | CallStatement | ReturnStatement | PlayStatement | QueueStatement
-          | StopStatement | VoiceStatement | NvlStatement | BlockRollbackStatement | InputStatement
+          | StopStatement | VoiceStatement | ApplySnapshotStatement | NvlStatement | BlockRollbackStatement | InputStatement
           | MenuStatement | IfStatement | SetVarStatement | PauseStatement | WithStatement
           | WindowStatement | MoveStatement | MovePathStatement | RotateStatement | ScaleStatement
           | CollisionMaskStatement | HitboxStatement | OnOverlapStatement | SolidPlatformStatement
@@ -114,6 +114,7 @@ PlayStatement            = "play" Channel String [ "loop" ] ;
 QueueStatement           = "queue" Channel String { String } ;
 StopStatement            = "stop" Channel [ "fadeout" Seconds ] ;
 VoiceStatement           = "voice" String ;
+ApplySnapshotStatement   = "apply_snapshot" String [ "over" Number "s" ] ;
 NvlStatement             = "nvl" ( "show" | "hide" | "clear" ) ;
 BlockRollbackStatement   = "block_rollback" ;
 InputStatement           = "input" Ident String ;
@@ -200,7 +201,7 @@ HostCommandStatement     = "vfx" "." Ident "(" [ Expr { "," Expr } ] ")" ;
 ```ebnf
 (* Adaptive Musik und DSP-Graph. Kommentarzeilen und Leerzeilen sind erlaubt. *)
 AudioDeclaration          = MusicGraphDeclaration | DspBusDeclaration | DspNodeDeclaration
-                          | AudioZoneDeclaration ;
+                          | AudioZoneDeclaration | AudioSnapshotDeclaration ;
 MusicGraphDeclaration     = "music_graph" Ident ":" INDENT MusicEntryDeclaration { MusicEntryDeclaration } DEDENT ;
 MusicEntryDeclaration     = AudioPropertyDeclaration | MusicStateDeclaration | MusicTransitionDeclaration
                           | MusicStingerDeclaration ;
@@ -213,6 +214,8 @@ DspBusDeclaration         = "dsp_bus" Ident [ "->" Ident ] [ ":" INDENT DspBusEn
 DspBusEntryDeclaration    = DspNodeDeclaration | AudioPropertyDeclaration ;
 DspNodeDeclaration        = "dsp_node" Ident Ident [ ":" AudioPropertyBlock ] ;
 AudioZoneDeclaration      = "audio_zone" Ident [ ":" AudioPropertyBlock ] ;
+AudioSnapshotDeclaration  = "audio_snapshot" Ident [ ":" INDENT BusParameter { BusParameter } DEDENT ] ;
+BusParameter              = "bus_parameter" Ident "gain" Number ;
 AudioPropertyBlock        = INDENT AudioPropertyDeclaration { AudioPropertyDeclaration } DEDENT ;
 AudioPropertyDeclaration  = Ident { Ident | Number | String } ;
 
@@ -386,7 +389,10 @@ Attributnamen wie `duration`, `ease` oder `tint` stehen hier, weil sie in den Re
 
 ```ebnf
 Keyword =
-        "sun3d"
+        "apply_snapshot"
+        | "audio_snapshot"
+        | "bus_parameter"
+        | "sun3d"
         | "sky3d"
         | "set3d"
         | "room3d"
