@@ -106,6 +106,7 @@ public final class PreferencesState {
     private float secondSubtitleSize = 22.0f;
     private String secondSubtitleColor = "#a9c7ff";
     private boolean secondSubtitleAbove;
+    private int avOffsetMillis;
     private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
@@ -347,6 +348,7 @@ public final class PreferencesState {
         secondSubtitleSize = source.secondSubtitleSize;
         secondSubtitleColor = source.secondSubtitleColor;
         secondSubtitleAbove = source.secondSubtitleAbove;
+        avOffsetMillis = source.avOffsetMillis;
         clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
@@ -1880,4 +1882,21 @@ public final class PreferencesState {
         this.secondSubtitleAbove = value;
     }
 
+    /**
+     * Audio/video offset from the calibration assistant ({@code #2109}).
+     *
+     * @return milliseconds in {@code [-300, 300]}; positive means the audio is heard late
+     */
+    public synchronized int getAvOffsetMillis() {
+        return Math.clamp(avOffsetMillis, -300, 300);
+    }
+
+    /**
+     * Stores the audio/video offset.
+     *
+     * @param millis milliseconds, clamped to {@code [-300, 300]}
+     */
+    public synchronized void setAvOffsetMillis(int millis) {
+        this.avOffsetMillis = Math.clamp(millis, -300, 300);
+    }
 }

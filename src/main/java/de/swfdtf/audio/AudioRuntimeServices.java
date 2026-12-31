@@ -383,6 +383,7 @@ public final class AudioRuntimeServices {
         private final double bpm;
         private final double offsetSeconds;
         private int emittedBeats = 0;
+        private double latencySeconds;
 
         /**
          * Creates a beat clock.
@@ -405,6 +406,7 @@ public final class AudioRuntimeServices {
          * @return list of 1-based beat numbers triggered since last update
          */
         public List<Integer> advanceTo(double songPositionSeconds) {
+            songPositionSeconds -= latencySeconds;
             if (songPositionSeconds < offsetSeconds) {
                 return List.of();
             }
@@ -416,6 +418,15 @@ public final class AudioRuntimeServices {
                 fired.add(emittedBeats);
             }
             return fired;
+        }
+
+        /**
+         * Shifts the triggers by the calibrated audio/video offset ({@code #2109}).
+         *
+         * @param seconds positive delays {@code on_beat}, negative fires it early
+         */
+        public void setLatencySeconds(double seconds) {
+            this.latencySeconds = Double.isFinite(seconds) ? seconds : 0.0;
         }
 
         /**

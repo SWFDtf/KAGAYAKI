@@ -515,6 +515,7 @@ public final class GameRuntimeCoordinator implements GameHost {
                 keybindingRemapper, glyphResolver, advScreen);
         extras.voiceCommands(this::advanceCurrentDialogueMode, () -> screenManager.showScreen(mainMenuScreen));
         extras.captions(closedCaptionOverlay);
+        extras.latency(audioEngine);
         extras.mods(api.getConfig().projectDir().toAbsolutePath().normalize(), mainMenuScreen);
         AriaLiveRegionManager live = new AriaLiveRegionManager((text, politeness) -> ttsService.speak(text));
         toastOverlay.setLiveRegions(live);
@@ -1010,7 +1011,8 @@ public final class GameRuntimeCoordinator implements GameHost {
                 ? extractMotionInput(input)
                 : ObjectMotionController.MotionInput.NONE;
         session.getSceneController().updateMotion(dt, motionInput);
-        lipSyncAnalyzer.updateFromRms(audioEngine.getActiveVoiceRms(), dt);
+        lipSyncAnalyzer.setAvOffsetSeconds(session.getPreferencesState().getAvOffsetMillis() / 1000.0);
+        lipSyncAnalyzer.update(audioEngine, dt);
 
         // Vor den Kurzbefehlen: was ein @Draw-Zeichner nimmt, schaltet nicht auch den Dialog weiter.
         boolean playing = !isMainMenuCurrentlyVisible()

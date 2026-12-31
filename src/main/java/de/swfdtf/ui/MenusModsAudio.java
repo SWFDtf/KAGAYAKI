@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.audio.AudioEngine;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.KeybindingRemapper;
@@ -26,6 +27,9 @@ final class MenusModsAudio {
 
     /** Screen mit den Untertitel-Vorgaben. */
     static final String CAPTION_SCREEN = "caption_styles";
+
+    /** Screen mit dem Latenz-Test. */
+    static final String LATENCY_SCREEN = "av_latency";
 
     private final ScreenManager screens;
     private final ScriptSession session;
@@ -114,6 +118,22 @@ final class MenusModsAudio {
         if (stored != null) {
             overlay.applyPreset(stored);
         }
+    }
+
+    void latency(AudioEngine audio) {
+        Frame backdrop = new Frame();
+        UiMediaSupport.styleBackdrop(backdrop);
+        backdrop.setPadding(160.0f, 120.0f);
+        LatencyCalibrationPanel panel = new LatencyCalibrationPanel(session.getPreferencesState(),
+                () -> audio.playUiCue("tone:880", 1.0f, 0.0f, 1.0f, 1.0f, 0.0));
+        UiMediaSupport.styleModalCard(panel);
+        panel.addChild(UiMediaSupport.createActionButton("Zurück", 200.0f, 44.0f,
+                () -> screens.hideScreen(LATENCY_SCREEN)));
+        backdrop.addChild(panel);
+        Screen screen = new Screen(LATENCY_SCREEN, SceneLayer.Z_MODAL + 1, true);
+        screen.setRoot(backdrop);
+        screen.addKeyBinding(GLFW.GLFW_KEY_ESCAPE, () -> screens.hideScreen(LATENCY_SCREEN));
+        register(screen);
     }
 
     void mods(Path projectRoot, MainMenuScreen mainMenu) {

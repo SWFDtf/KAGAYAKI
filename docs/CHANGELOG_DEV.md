@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Zweite Untertitelzeile und A/V-Abgleich
+
+- Abgehakt: #2080. Beleg: `DialogueModesTest`. In den Einstellungen schaltbar, mit eigener Größe, Farbe und Lage.
+- Gebaut, nicht abgehakt: #2109. Test-Bildschirm („A/V Sync“), gespeicherter Versatz von -300 bis 300 ms,
+  verschiebt Texteinblendung und Lip-Sync (`LatencyCalibrationTest`). Für `on_beat` hat nur `BeatSyncClock` den
+  Versatz; im Spiel löst noch nichts `on_beat` aus. Bei sofort eingeblendetem Text verschiebt sich nichts.
+
 ## [Kapitel 6] Weitere P4-Bausteine
 
 - Abgehakt: #2166, #2173, #2177, #2180, #2192, #2193, #2194, #2200, #2201. Beleg: `P4MoreExtrasTest`,

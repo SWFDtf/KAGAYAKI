@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -55,6 +56,10 @@ public final class LipSyncAnalyzer {
     private float openThreshold;
 
     private float openness = 0.0f;
+    private final ArrayDeque<double[]> delayed = new ArrayDeque<>();
+    private double avOffsetSeconds;
+    private double clock;
+    private float delayedRms;
     private MouthShape mouthShape = MouthShape.CLOSED;
 
     /**
@@ -135,8 +140,30 @@ public final class LipSyncAnalyzer {
      * @return updated {@link MouthShape}
      */
     public MouthShape update(AudioEngine audioEngine, double dt) {
-        float rms = audioEngine != null ? audioEngine.getActiveVoiceRms() : 0.0f;
-        return updateFromRms(rms, dt);
+        float rms = audioEngine != null ? audioEngine.getActiveVoiceRms(Math.max(0.0, -avOffsetSeconds)) : 0.0f;
+        if (avOffsetSeconds <= 0.0) {
+            return updateFromRms(rms, dt);
+        }
+        clock += Math.max(0.0, dt);
+        delayed.add(new double[] {clock, rms});
+        while (!delayed.isEmpty() && delayed.peek()[0] <= clock - avOffsetSeconds + 1e-9) {
+            delayedRms = (float) delayed.poll()[1];
+        }
+        return updateFromRms(delayedRms, dt);
+    }
+
+    /**
+     * Shifts {@link #update} against the voice audio by the calibrated offset ({@code #2109}).
+     *
+     * @param seconds positive delays the mouth, negative lets it lead
+     */
+    public void setAvOffsetSeconds(double seconds) {
+        double next = Double.isFinite(seconds) ? seconds : 0.0;
+        if (next != avOffsetSeconds) {
+            avOffsetSeconds = next;
+            delayed.clear();
+            delayedRms = 0.0f;
+        }
     }
 
     /**

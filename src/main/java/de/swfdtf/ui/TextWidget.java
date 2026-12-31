@@ -27,6 +27,7 @@ public class TextWidget extends UiNode {
     private int glyphRevision;
     private boolean glyphTagged;
     private double typewriterElapsed;
+    private double revealHold;
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
     private String colorHex = ThemePalette.TEXT_PRIMARY;
@@ -60,6 +61,7 @@ public class TextWidget extends UiNode {
     public TextWidget setText(String text) {
         this.sourceText = text != null ? text : "";
         this.typewriterElapsed = 0.0;
+        this.revealHold = 0.0;
         applyText();
         return this;
     }
@@ -346,14 +348,29 @@ public class TextWidget extends UiNode {
         ensureLayout(wrapW, customFontManager, false);
     }
 
+    /**
+     * Shifts the typewriter reveal of the current text against its audio ({@code #2109}).
+     *
+     * @param seconds positive holds the reveal back, negative starts it that much ahead
+     */
+    public void shiftReveal(double seconds) {
+        revealHold = Math.max(0.0, seconds);
+        if (seconds < 0.0 && typewriter != null) {
+            typewriter.advance(-seconds);
+            typewriterElapsed -= seconds;
+        }
+    }
+
     @Override
     public void update(double dt) {
         if (glyphTagged && glyphResolver != null && glyphResolver.revision() != glyphRevision) {
             applyText();
         }
         if (typewriter != null) {
-            typewriter.advance(dt);
-            typewriterElapsed += dt;
+            double held = Math.min(revealHold, dt);
+            revealHold -= held;
+            typewriter.advance(dt - held);
+            typewriterElapsed += dt - held;
         }
         super.update(dt);
     }

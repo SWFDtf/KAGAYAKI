@@ -678,6 +678,16 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     /**
+     * Voice RMS ahead of the playback cursor ({@code #2109}).
+     *
+     * @param leadSeconds look-ahead in seconds
+     * @return voice RMS amplitude in {@code [0, 1]}
+     */
+    public synchronized float getActiveVoiceRms(double leadSeconds) {
+        return getChannel(CHANNEL_VOICE).getRmsAhead(leadSeconds);
+    }
+
+    /**
      * Captures deterministic playback snapshots for every managed channel (used for M4 rollback and saves).
      *
      * @return immutable map of channel name to {@link AudioChannel.ChannelSnapshot}

@@ -529,6 +529,16 @@ public final class AudioChannel {
      * @return current RMS amplitude in {@code [0, 1]}
      */
     public synchronized float getCurrentRms() {
+        return getRmsAhead(0.0);
+    }
+
+    /**
+     * RMS amplitude a little ahead of the playback cursor, for visuals that have to lead the audio.
+     *
+     * @param leadSeconds look-ahead in seconds; streams ignore it
+     * @return current RMS amplitude in {@code [0, 1]}
+     */
+    public synchronized float getRmsAhead(double leadSeconds) {
         if (primary == null || !primary.playing) {
             return 0.0f;
         }
@@ -545,7 +555,7 @@ public final class AudioChannel {
             return 0.0f;
         }
         int windowSize = Math.min(ANALYSIS_WINDOW_SAMPLES, mono.length);
-        int start = computeAnalysisStartIndex(primary, mono.length, windowSize);
+        int start = computeAnalysisStartIndex(primary, mono.length, windowSize, leadSeconds);
         float rawRms = AudioDsp.computeRms(mono, start, windowSize);
         float gain = computeEffectiveGain(primary);
         return Math.clamp(rawRms * gain, 0.0f, 1.0f);
@@ -586,7 +596,7 @@ public final class AudioChannel {
             return new float[bands];
         }
         int windowSize = Math.min(ANALYSIS_WINDOW_SAMPLES, mono.length);
-        int start = computeAnalysisStartIndex(primary, mono.length, windowSize);
+        int start = computeAnalysisStartIndex(primary, mono.length, windowSize, 0.0);
         float[] spectrum = AudioDsp.computeSpectrumBands(
                 mono,
                 start,
@@ -969,8 +979,8 @@ public final class AudioChannel {
         return AudioDecoder.floatToPcm16(filtered);
     }
 
-    private static int computeAnalysisStartIndex(TrackSlot slot, int monoLength, int windowSize) {
-        int frameCursor = (int) Math.floor(slot.playbackSeconds * slot.audio.sampleRate());
+    private static int computeAnalysisStartIndex(TrackSlot slot, int monoLength, int windowSize, double lead) {
+        int frameCursor = (int) Math.floor((slot.playbackSeconds + lead) * slot.audio.sampleRate());
         if (monoLength <= windowSize) {
             return 0;
         }

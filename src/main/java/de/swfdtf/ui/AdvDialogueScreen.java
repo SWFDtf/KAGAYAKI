@@ -788,6 +788,7 @@ public class AdvDialogueScreen extends Screen {
         float cps = prefs.getTextSpeedCps();
         dialogueText.setText(lineText);
         dialogueText.setTypewriterCps(cps);
+        dialogueText.shiftReveal(prefs.getAvOffsetMillis() / 1000.0);
         showSecondSubtitle(runtime, prompt, lineText);
 
         fallbackTypewriter = new StyledTextLayout.TypewriterController(TextTagParser.parse(lineText), cps);

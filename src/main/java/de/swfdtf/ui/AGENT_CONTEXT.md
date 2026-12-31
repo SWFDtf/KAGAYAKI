@@ -232,6 +232,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `LipSyncTimelineEditor` | `final class` | Wellenform, Phoneme und von Hand setzbare Mundformen, speichert `.lipsync.json` (`#2093`). |
 | `AudioMemoryPanel` | `final class` | Audio-Puffer, Streams und Stimmen mit Sprung zur Skriptzeile (`#2095`). |
 | `KaraokeCaption` | `final class` | `#2129`: Untertitel mit Wort-Wischer |
+| `LatencyCalibrationPanel` | `final class` | `#2109`: A/V-Versatz per Takt-Tippen messen |
 | `MixerConsolePanel` | `final class` | `#2146`: Mischpult mit Solo/Mute/Peak (ohne VCA) |
 | `SubtitleNudger` | `final class` | `#2194`: Untertitel-Zeiten verschieben |
 | `HeadRotationKnob` | `final class` | `#2177`: Azimut-Regler am Ambisonics-Decoder |

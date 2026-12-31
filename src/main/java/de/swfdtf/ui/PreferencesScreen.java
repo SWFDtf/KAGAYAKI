@@ -168,6 +168,12 @@ public class PreferencesScreen extends Screen {
             }
         });
 
+        addSelectorRow(leftCol, "A/V Sync", "Test …", () -> {
+            if (screenManager != null) {
+                screenManager.showScreen(MenusModsAudio.LATENCY_SCREEN);
+            }
+        });
+
         VBox rightCol = new VBox();
         rightCol.setSpacing(12.0f);
         rightCol.setFillWidth(true);
