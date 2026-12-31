@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Klang-Bausteine
+
+- Abgehakt: #2113, #2114, #2116, #2123, #2124, #2125, #2127, #2136, #2139, #2145, #2150, #2152, #2156, #2157,
+  #2161. Beleg: `P3SoundBlocksTest`.
+- Grenzen: Java-Bausteine, weder an die Wiedergabe noch an `.vjava` angeschlossen (außer der S-Kurve in
+  `AudioDuckingController.setSCurve`). Klang an synthetischen Signalen gemessen, nicht angehört.
+
+---
+
 ## [Kapitel 6] Audio-Werkzeuge
 
 - Abgehakt: #2092 (`LoudnessHistoryPanel`), #2093 (`LipSyncTimelineEditor`), #2095 (`AudioMemoryPanel`). Beleg:

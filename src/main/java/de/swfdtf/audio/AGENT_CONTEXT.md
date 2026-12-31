@@ -118,6 +118,20 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `VoicePriorityDucker` | `final class` | `#2102`: Ducking nach Rollenpriorität |
 | `CueContainer` | `final class` | `#2104`: Shuffle, Gewichtung, Sequenz, Schalter |
 | `FmSynth` | `final class` | `#2070`: 4-Operator-FM-Synthesizer |
+| `ZeroLatencyConvolver` | `final class` | Faltungshall ohne Latenz mit wachsenden FFT-Blöcken (`#2113`). |
+| `TrueStereoConvolver` | `final class` | Vierfach-Faltung LL/LR/RL/RR (`#2156`). |
+| `GrainCloud` | `final class` | Granularsynthese mit Einfrieren (`#2114`). |
+| `KarplusStrong` | `final class` | Physikalisches Modell für Klingen, Saiten, Holz (`#2116`). |
+| `PitchDetector` | `final class` | YIN-Grundtonschätzung (`#2150`). |
+| `SpectralRegression` | `final class` | Bandweiser Vergleich gerenderter Audiostände (`#2123`). |
+| `SwingQuantizer` | `final class` | Swing und Humanisierung (`#2124`). |
+| `SoundDelayLine` | `final class` | Schalllaufzeit mit 343 m/s (`#2125`). |
+| `VirtualBass` | `final class` | 2. und 3. Harmonische für Tiefton (`#2136`). |
+| `Crossfeed` | `final class` | Kopfhörer-Übersprechen (`#2152`). |
+| `PlaybackProfile` | `enum` | Profile Kopfhörer, TV, Handheld (`#2127`). |
+| `DeEsser` | `final class` | Senkt Zischlaute (`#2139`). |
+| `BreathGate` | `final class` | Senkt Atemgeräusche mit 5 ms Vorschau (`#2157`). |
+| `AudioFingerprint` | `final class` | Findet doppelte Audiodateien (`#2145`). |
 | `SnapshotFade` | `final class` | dB-Überblendung zwischen `audio_snapshot`-Pegeln, von `AudioEngine.applySnapshot` genutzt (`#2105`). |
 | `SfzInstrument` | `final class` | `#2072`: SFZ-Parser mit Round-Robin |
 | `MouthSpriteSequencer` | `final class` | `#2078`: Visem zu Mund-Sprite mit Mindesthaltezeit |
