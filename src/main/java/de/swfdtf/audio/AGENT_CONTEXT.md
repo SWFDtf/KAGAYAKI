@@ -96,6 +96,18 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
 | `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
 | `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
+| `TapeDeck` | `final class` | `#2164`: Wow, Hiss, Kassetten-Stopp |
+| `VinylNoise` | `final class` | `#2165`: Knistern, Rumpeln, Nadel |
+| `MorseEncoder` | `final class` | `#2167`: Morse-Ton und Blink-Zeiten |
+| `ScalaTuning` | `final class` | `#2170`: `.scl`/`.kbm`-Stimmung |
+| `CrowdMurmur` | `final class` | `#2172`: Stimmengemurmel |
+| `TurntableScrubber` | `final class` | `#2181`: Scratchen mit Hermite-Interpolation |
+| `CensorBuffer` | `final class` | `#2182`: Zensur-Piep mit 200 ms Vorlauf |
+| `ChordProgressionGenerator` | `final class` | `#2186`: Akkordfolgen |
+| `RadioTuner` | `final class` | `#2187`: Sendersuchen |
+| `PlosiveGuard` | `final class` | `#2195`: Pop-Schutz |
+| `FdnReverb` | `final class` | `#2196`: einfrierbarer FDN-Hall |
+| `SplinePathEmitter` | `final class` | `#2198`: Quelle auf Bahn mit Doppler |
 | `HoaDecoder` | `final class` | `#2112`: Ambisonics 3. Ordnung auf 32 virtuelle Lautsprecher |
 | `SpectralFreeze` | `final class` | `#2115`: Phase-Vocoder-Freeze |
 | `ResonatorBank` | `final class` | `#2115`: 32 Resonator-Kämme |

@@ -5,7 +5,9 @@ import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Beliebig viele logische Schleifen auf begrenzt vielen Hardware-Quellen ({@code #2096}). Unhörbare
@@ -65,6 +67,23 @@ public final class VirtualVoiceSystem {
         }
     }
 
+    /** Welche Stimme eine volle Gruppe verliert. */
+    public enum Stealing {
+        /** Die am längsten läuft. */
+        OLDEST,
+        /** Die am leisesten beim Hörer ankommt. */
+        QUIETEST,
+        /** Die am weitesten entfernt ist. */
+        FURTHEST
+    }
+
+    private record Group(int maxVoices, Stealing stealing) {
+    }
+
+    private final Map<String, Group> groups = new HashMap<>();
+    private final Map<Integer, String> members = new HashMap<>();
+    private final Vector3f lastListener = new Vector3f();
+    private int nextId;
     private final Backend backend;
     private final int maxReal;
     private final List<Voice> voices = new ArrayList<>();
@@ -94,9 +113,80 @@ public final class VirtualVoiceSystem {
         if (length <= 0) {
             throw new IllegalArgumentException("length must be > 0");
         }
-        int id = voices.size();
+        int id = nextId++;
         voices.add(new Voice(id, sound, length, nowFrame, volume, position));
         return id;
+    }
+
+    /**
+     * Legt eine Polyphonie-Gruppe an ({@code #2155}).
+     *
+     * @param name      Gruppenname
+     * @param maxVoices höchstens gleichzeitige Stimmen
+     * @param stealing  Verdrängungsregel
+     */
+    public void defineGroup(String name, int maxVoices, Stealing stealing) {
+        groups.put(name, new Group(Math.max(1, maxVoices), stealing));
+    }
+
+    /**
+     * Wie {@link #play(int, long, long, float, Vector3fc)}, begrenzt durch eine Gruppe.
+     *
+     * @param group    Gruppenname
+     * @param sound    Kennung des Klangs
+     * @param length   Schleifenlänge in Frames
+     * @param nowFrame aktuelle Zeit
+     * @param volume   Lautstärke
+     * @param position Position
+     * @return Nummer der Stimme
+     * @throws IllegalArgumentException bei unbekannter Gruppe
+     */
+    public int play(String group, int sound, long length, long nowFrame, float volume, Vector3fc position) {
+        Group limit = groups.get(group);
+        if (limit == null) {
+            throw new IllegalArgumentException("unknown polyphony group: " + group);
+        }
+        List<Voice> running = voices.stream().filter(v -> group.equals(members.get(v.id))).toList();
+        if (running.size() >= limit.maxVoices()) {
+            Comparator<Voice> victim = switch (limit.stealing()) {
+                case OLDEST -> Comparator.<Voice>comparingLong(v -> v.startFrame).thenComparingInt(v -> v.id);
+                case QUIETEST -> Comparator.comparingDouble(v -> v.volume * REFERENCE
+                        / Math.max(REFERENCE, v.position.distance(lastListener)));
+                case FURTHEST -> Comparator.<Voice>comparingDouble(v -> v.position.distance(lastListener)).reversed();
+            };
+            stop(running.stream().min(victim).orElseThrow().id);
+        }
+        int id = play(sound, length, nowFrame, volume, position);
+        members.put(id, group);
+        return id;
+    }
+
+    /**
+     * Beendet eine Stimme.
+     *
+     * @param id Nummer
+     */
+    public void stop(int id) {
+        voices.removeIf(v -> {
+            if (v.id != id) {
+                return false;
+            }
+            if (v.real) {
+                backend.stop(id);
+            }
+            return true;
+        });
+        members.remove(id);
+    }
+
+    /**
+     * Ob eine Stimme noch läuft.
+     *
+     * @param id Nummer
+     * @return {@code true}, solange sie geführt wird
+     */
+    public boolean isPlaying(int id) {
+        return voices.stream().anyMatch(v -> v.id == id);
     }
 
     /**
@@ -106,6 +196,7 @@ public final class VirtualVoiceSystem {
      * @param nowFrame aktuelle Zeit in Frames
      */
     public void update(Vector3fc listener, long nowFrame) {
+        lastListener.set(listener);
         for (Voice v : voices) {
             v.audibility = (float) (v.volume * REFERENCE / Math.max(REFERENCE, v.position.distance(listener)));
         }

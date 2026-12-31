@@ -233,6 +233,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `AudioMemoryPanel` | `final class` | Audio-Puffer, Streams und Stimmen mit Sprung zur Skriptzeile (`#2095`). |
 | `KaraokeCaption` | `final class` | `#2129`: Untertitel mit Wort-Wischer |
 | `MixerConsolePanel` | `final class` | `#2146`: Mischpult mit Solo/Mute/Peak (ohne VCA) |
+| `MusicStateCanvas` | `final class` | `#2091`: Musik-Zustände mit Countdown |
 | `LoudnessAuditPanel` | `final class` | `#2130`: Lautheit und True Peak aller Audiodateien |
 | `BodePlotPanel` | `final class` | `#2131`: Amplituden-/Phasengang, EQ-Knoten ziehbar |
 | `OcclusionHeatmapOverlay` | `final class` | `#2133`: Okklusionskarte um eine Quelle |

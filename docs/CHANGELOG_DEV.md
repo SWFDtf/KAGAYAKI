@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Effekte, Stimmgruppen und Musik-Ansicht
+
+- Abgehakt: #2091, #2155, #2164, #2165, #2167, #2170, #2172, #2181, #2182, #2186, #2187, #2195, #2196, #2198.
+  Beleg: `P4ExtrasTest`, `MusicStateCanvasTest`.
+- Neu in `.vjava`: `polyphony_group NAME:` mit `max_voices` und `stealing_policy`; `VirtualVoiceSystem` setzt die
+  Grenze durch. Skripte können Klänge noch keiner Gruppe zuweisen.
+- Grenzen: Java-Bausteine ohne Anschluss an die Wiedergabe. #2170 ist in keinen Synthesizer eingebaut. #2196 ist
+  ein neuer Hall, nicht der vorhandene Faltungshall. #2091 ist nicht im Studio angedockt. Nichts angehört.
+
+---
+
 ## [Kapitel 6] Offline-Mix, Spektrales und Studio-Werkzeuge
 
 - Abgehakt: #2112, #2115, #2121, #2122, #2130, #2131, #2133, #2140, #2158. Beleg: `P3OfflineAndSpectralTest`,

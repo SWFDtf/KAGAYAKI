@@ -201,7 +201,8 @@ HostCommandStatement     = "vfx" "." Ident "(" [ Expr { "," Expr } ] ")" ;
 ```ebnf
 (* Adaptive Musik und DSP-Graph. Kommentarzeilen und Leerzeilen sind erlaubt. *)
 AudioDeclaration          = MusicGraphDeclaration | DspBusDeclaration | DspNodeDeclaration
-                          | AudioZoneDeclaration | AudioSnapshotDeclaration ;
+                          | AudioZoneDeclaration | AudioSnapshotDeclaration
+                          | PolyphonyGroupDeclaration ;
 MusicGraphDeclaration     = "music_graph" Ident ":" INDENT MusicEntryDeclaration { MusicEntryDeclaration } DEDENT ;
 MusicEntryDeclaration     = AudioPropertyDeclaration | MusicStateDeclaration | MusicTransitionDeclaration
                           | MusicStingerDeclaration ;
@@ -214,6 +215,7 @@ DspBusDeclaration         = "dsp_bus" Ident [ "->" Ident ] [ ":" INDENT DspBusEn
 DspBusEntryDeclaration    = DspNodeDeclaration | AudioPropertyDeclaration ;
 DspNodeDeclaration        = "dsp_node" Ident Ident [ ":" AudioPropertyBlock ] ;
 AudioZoneDeclaration      = "audio_zone" Ident [ ":" AudioPropertyBlock ] ;
+PolyphonyGroupDeclaration = "polyphony_group" Ident [ ":" AudioPropertyBlock ] ;
 AudioSnapshotDeclaration  = "audio_snapshot" Ident [ ":" INDENT BusParameter { BusParameter } DEDENT ] ;
 BusParameter              = "bus_parameter" Ident "gain" Number ;
 AudioPropertyBlock        = INDENT AudioPropertyDeclaration { AudioPropertyDeclaration } DEDENT ;
@@ -391,6 +393,7 @@ Attributnamen wie `duration`, `ease` oder `tint` stehen hier, weil sie in den Re
 Keyword =
         "apply_snapshot"
         | "audio_snapshot"
+        | "polyphony_group"
         | "bus_parameter"
         | "sun3d"
         | "sky3d"

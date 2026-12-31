@@ -73,6 +73,7 @@ public final class VJavaAudioAst {
      * Gemeinsame Schnittstelle aller Top-Level-Audio-Deklarationen.
      */
     public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl,
+            PolyphonyGroupDecl,
             SnapshotDecl {
         /**
          * Name der Deklaration.
@@ -219,6 +220,18 @@ public final class VJavaAudioAst {
     }
 
     /**
+     * Stimmgrenze {@code polyphony_group name} ({@code #2155}).
+     *
+     * @param name           Gruppenname
+     * @param maxVoices      höchstens gleichzeitige Stimmen
+     * @param stealingPolicy {@code oldest}, {@code quietest} oder {@code furthest}
+     * @param span           Quelltextbereich
+     */
+    public record PolyphonyGroupDecl(String name, int maxVoices, String stealingPolicy, SourceSpan span)
+            implements AudioDeclaration {
+    }
+
+    /**
      * Räumliche Audiozone {@code audio_zone name}.
      *
      * @param name       Zonenname
@@ -305,6 +318,12 @@ public final class VJavaAudioAst {
             case DspNodeDecl n -> {
                 header(sb, depth, "dsp_node " + n.kind() + " " + n.name(), !n.properties().isEmpty());
                 printProperties(n.properties(), sb, depth + 1);
+            }
+            case PolyphonyGroupDecl g -> {
+                header(sb, depth, "polyphony_group " + g.name(), true);
+                sb.append("    ".repeat(depth + 1)).append("max_voices ").append(g.maxVoices()).append('\n');
+                sb.append("    ".repeat(depth + 1)).append("stealing_policy ").append(g.stealingPolicy())
+                        .append('\n');
             }
             case AudioZoneDecl z -> {
                 header(sb, depth, "audio_zone " + z.name(), !z.properties().isEmpty());
