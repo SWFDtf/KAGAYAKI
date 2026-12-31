@@ -962,8 +962,8 @@ public final class VJavaLinter {
                 return;
             }
             double seconds = de.swfdtf.audio.AudioDecoder.probeDuration(file);
-            // Kürzere Clips sind Platzhalter (wie in den Vorlagen), keine eingesprochenen Zeilen.
-            double cps = seconds >= 0.5 ? text.length() / seconds : 0;
+            // Clips bis 0,5 s sind Platzhalter (wie in Vorlagen und Testprojekten), keine eingesprochenen Zeilen.
+            double cps = seconds > 0.5 ? text.length() / seconds : 0;
             if (cps > MAX_SUBTITLE_CPS) {
                 issues.add(new LintIssue(Severity.WARNING, "SUBTITLE_CPS_EXCEEDED",
                         String.format(Locale.ROOT, "Voiced line needs %.0f characters per second, at most %.0f.",
