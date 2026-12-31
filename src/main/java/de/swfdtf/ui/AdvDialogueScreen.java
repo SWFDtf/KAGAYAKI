@@ -70,6 +70,8 @@ public class AdvDialogueScreen extends Screen {
     private final Frame speakerBox;
     private final TextWidget speakerText;
     private final TextWidget dialogueText;
+    private final TextWidget secondText;
+    private float secondHeight;
     private final TextWidget statusBadge;
     private final HBox quickMenuRow;
     private final TextButton skipButton;
@@ -184,6 +186,9 @@ public class AdvDialogueScreen extends Screen {
         this.dialogueText.setColorHex(ThemePalette.TEXT_PRIMARY);
         this.dialogueText.setDropShadow(true);
 
+        this.secondText = new TextWidget("");
+        this.secondText.setDropShadow(true);
+
         this.statusBadge = new TextWidget("");
         this.statusBadge.setFontSize(18.0f);
         this.statusBadge.setColorHex(ThemePalette.ACTIVE_SELECTED);
@@ -217,14 +222,55 @@ public class AdvDialogueScreen extends Screen {
         registerDefaultBindings();
     }
 
+    private PreferencesState prefs() {
+        return session.getPreferencesState();
+    }
+
+    // Zweitzeile (#2080): nur zeigen, wenn eingeschaltet und wirklich eine andere Fassung vorliegt.
+    private void showSecondSubtitle(ScriptRuntime runtime, ScriptRuntime.DialoguePrompt prompt, String primary) {
+        PreferencesState prefs = prefs();
+        String language = prefs.getSecondSubtitleLanguage();
+        String text = prompt == null || language.isEmpty() ? "" : runtime.dialogueTextIn(language, prompt);
+        if (text.equals(primary)) {
+            text = "";
+        }
+        secondText.setText(text);
+        secondText.setFontSize(prefs.getSecondSubtitleSize());
+        secondText.setColorHex(prefs.getSecondSubtitleColor());
+        float height = text.isEmpty() ? 0 : prefs.getSecondSubtitleSize() * 2.8f;
+        if (height != secondHeight || !text.isEmpty()) {
+            secondHeight = height;
+            placePanel(panelBounds.x(), panelBounds.y(), panelBounds.width(), panelBounds.height());
+        }
+    }
+
+    /**
+     * The second subtitle line.
+     *
+     * @return widget, empty text while off
+     */
+    public TextWidget getSecondSubtitleText() {
+        return secondText;
+    }
+
     private void placePanel(float x, float y, float w, float h) {
         this.panelBounds = new Rect2f(x, y, w, h);
         this.rootContainer.clearChildren();
+        // Die Zweitzeile vergrößert den Kasten nach oben, die Hauptzeile behält ihren Platz.
+        y -= secondHeight;
+        h += secondHeight;
         this.rootContainer.addChildAt(this.dialoguePanel, x, y, w, h);
         this.rootContainer.addChildAt(this.sidePortraitNode, x + 18.0f, y + 26.0f, 110.0f, 140.0f);
         this.rootContainer.addChildAt(this.speakerBox, x + 24.0f, y - SPEAKER_RISE, 340.0f, 50.0f);
         float textHeight = Math.max(152.0f, h - 98.0f);
-        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 26.0f, w - 180.0f, textHeight);
+        boolean above = prefs().isSecondSubtitleAbove();
+        textHeight -= secondHeight;
+        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 26.0f + (above ? secondHeight : 0),
+                w - 180.0f, textHeight);
+        if (secondHeight > 0) {
+            this.rootContainer.addChildAt(this.secondText, x + 144.0f, y + 26.0f + (above ? 0 : textHeight),
+                    w - 180.0f, secondHeight);
+        }
         this.rootContainer.addChildAt(this.statusBadge, x + w - 240.0f, y + 12.0f, 210.0f, 28.0f);
         this.rootContainer.addChildAt(this.quickMenuRow, x + w - 770.0f, y + h - 50.0f, 740.0f, 36.0f);
     }
@@ -629,7 +675,8 @@ public class AdvDialogueScreen extends Screen {
      * @return logical bounds of the bottom ADV panel
      */
     public Rect2f getDialogueBoxBounds() {
-        return panelBounds;
+        return secondHeight == 0 ? panelBounds : new Rect2f(panelBounds.x(), panelBounds.y() - secondHeight,
+                panelBounds.width(), panelBounds.height() + secondHeight);
     }
 
     /**
@@ -705,6 +752,7 @@ public class AdvDialogueScreen extends Screen {
             sidePortraitAssetPath = null;
             speakerText.setText("");
             dialogueText.setText("");
+            showSecondSubtitle(runtime, null, "");
             fallbackTypewriter = null;
             lastObservedVisibleChars = 0;
             return;
@@ -740,6 +788,7 @@ public class AdvDialogueScreen extends Screen {
         float cps = prefs.getTextSpeedCps();
         dialogueText.setText(lineText);
         dialogueText.setTypewriterCps(cps);
+        showSecondSubtitle(runtime, prompt, lineText);
 
         fallbackTypewriter = new StyledTextLayout.TypewriterController(TextTagParser.parse(lineText), cps);
         StyledTextLayout.TypewriterController tw = resolveActiveTypewriter();

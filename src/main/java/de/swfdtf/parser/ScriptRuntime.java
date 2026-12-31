@@ -3584,6 +3584,22 @@ public final class ScriptRuntime {
         return lm.translateDialogue(buildLineId(say), fallback);
     }
 
+    /**
+     * The line of a dialogue prompt in another language, for dual subtitles ({@code #2080}).
+     *
+     * @param prompt   active prompt
+     * @param language language name, or {@code original} for the script text
+     * @return interpolated text; the script text if no translation exists
+     */
+    public String dialogueTextIn(String language, DialoguePrompt prompt) {
+        String raw = prompt.rawText() != null ? prompt.rawText() : "";
+        LocalizationManager lm = getLocalizationManager();
+        if (lm == null || "original".equals(language)) {
+            return interpolateText(raw);
+        }
+        return interpolateText(lm.translateDialogueTo(language, prompt.lineId(), raw));
+    }
+
     private String resolveLocalizedUiText(String fallback) {
         LocalizationManager lm = getLocalizationManager();
         return lm != null ? lm.translateUi(fallback, fallback) : fallback;

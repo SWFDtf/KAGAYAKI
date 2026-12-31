@@ -102,6 +102,10 @@ public final class PreferencesState {
     private String deviceProfile = "auto";
     private boolean streamerMode = false;
     private String captionPreset = "";
+    private String secondSubtitleLanguage = "";
+    private float secondSubtitleSize = 22.0f;
+    private String secondSubtitleColor = "#a9c7ff";
+    private boolean secondSubtitleAbove;
     private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
@@ -339,6 +343,10 @@ public final class PreferencesState {
         deviceProfile = source.deviceProfile;
         streamerMode = source.streamerMode;
         captionPreset = source.captionPreset;
+        secondSubtitleLanguage = source.secondSubtitleLanguage;
+        secondSubtitleSize = source.secondSubtitleSize;
+        secondSubtitleColor = source.secondSubtitleColor;
+        secondSubtitleAbove = source.secondSubtitleAbove;
         clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
@@ -1799,4 +1807,77 @@ public final class PreferencesState {
     public synchronized void setHudLayout(Map<String, String> value) {
         this.hudLayout = new LinkedHashMap<>(value);
     }
+
+    /**
+     * Language of the second subtitle line ({@code #2080}).
+     *
+     * @return language name, {@code original} for the script text, or empty when off
+     */
+    public synchronized String getSecondSubtitleLanguage() {
+        return secondSubtitleLanguage == null ? "" : secondSubtitleLanguage;
+    }
+
+    /**
+     * Sets the language of the second subtitle line.
+     *
+     * @param value language name, {@code original}, or empty to switch it off
+     */
+    public synchronized void setSecondSubtitleLanguage(String value) {
+        this.secondSubtitleLanguage = value == null ? "" : value;
+    }
+
+    /**
+     * Font size of the second line.
+     *
+     * @return size in logical pixels, {@code 14..48}
+     */
+    public synchronized float getSecondSubtitleSize() {
+        return Math.clamp(secondSubtitleSize, 14.0f, 48.0f);
+    }
+
+    /**
+     * Sets the font size of the second line.
+     *
+     * @param value size in logical pixels
+     */
+    public synchronized void setSecondSubtitleSize(float value) {
+        this.secondSubtitleSize = value;
+    }
+
+    /**
+     * Color of the second line.
+     *
+     * @return {@code #rrggbb}
+     */
+    public synchronized String getSecondSubtitleColor() {
+        return secondSubtitleColor == null ? "#a9c7ff" : secondSubtitleColor;
+    }
+
+    /**
+     * Sets the color of the second line.
+     *
+     * @param value {@code #rrggbb}
+     */
+    public synchronized void setSecondSubtitleColor(String value) {
+        this.secondSubtitleColor = value;
+    }
+
+    /**
+     * Position of the second line.
+     *
+     * @return {@code true} above the primary line, otherwise below
+     */
+    public synchronized boolean isSecondSubtitleAbove() {
+        return secondSubtitleAbove;
+    }
+
+    /**
+     * Sets the position of the second line.
+     *
+     * @param value {@code true} above the primary line
+     */
+    public synchronized void setSecondSubtitleAbove(boolean value) {
+        this.secondSubtitleAbove = value;
+    }
+
 }

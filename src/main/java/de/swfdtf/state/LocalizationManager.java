@@ -369,7 +369,19 @@ public class LocalizationManager {
      * @return translated text for the active language, or {@code originalText} if unavailable
      */
     public synchronized String translateDialogue(String lineId, String originalText) {
-        String langKey = normalizeLanguageKey(currentLanguage);
+        return translateDialogueTo(currentLanguage, lineId, originalText);
+    }
+
+    /**
+     * Translates a dialogue line for any language, independent of the active one ({@code #2080}).
+     *
+     * @param language     target language
+     * @param lineId       canonical dialogue line identifier (nullable)
+     * @param originalText original script dialogue text
+     * @return translated text, or {@code originalText} if unavailable
+     */
+    public synchronized String translateDialogueTo(String language, String lineId, String originalText) {
+        String langKey = normalizeLanguageKey(language);
         if (isDefaultFastPath(langKey)) {
             return originalText;
         }
