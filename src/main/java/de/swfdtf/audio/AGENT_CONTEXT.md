@@ -96,6 +96,14 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
 | `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
 | `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
+| `HoaDecoder` | `final class` | `#2112`: Ambisonics 3. Ordnung auf 32 virtuelle Lautsprecher |
+| `SpectralFreeze` | `final class` | `#2115`: Phase-Vocoder-Freeze |
+| `ResonatorBank` | `final class` | `#2115`: 32 Resonator-Kämme |
+| `BrirSynthesizer` | `final class` | `#2121`: Stereo-Raumantwort aus Quader und HRTF |
+| `StemBouncer` | `final class` | `#2122`: Stems offline, Float-WAV |
+| `LookaheadDucker` | `final class` | `#2140`: Ducking mit 40 ms Vorausschau |
+| `CutsceneAudioTimeline` | `final class` | `#2147`: Audio-Zustand je Zeitpunkt (nicht an die Engine angeschlossen) |
+| `PeakingEq` | `final class` | `#2131`: parametrischer Glockenfilter |
 | `EdgeDiffraction` | `final class` | `#2120`: Kantenbeugung nach Maekawa (nicht UTD), Winkel in den Schatten |
 | `SurroundPanner` | `final class` | `#2126`: VBAP auf 7.1.4 |
 | `ExpressionCoupler` | `final class` | `#2128`: Augenbrauen-Impulse aus Energie und F0 |

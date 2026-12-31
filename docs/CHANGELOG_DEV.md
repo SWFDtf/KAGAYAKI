@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Offline-Mix, Spektrales und Studio-Werkzeuge
+
+- Abgehakt: #2112, #2115, #2121, #2122, #2130, #2131, #2133, #2140, #2158. Beleg: `P3OfflineAndSpectralTest`,
+  `AudioToolPanelsTest`.
+- Gebaut, nicht abgehakt: #2147 (`CutsceneAudioTimeline` berechnet den Zustand, setzt ihn aber nicht in der Engine).
+- Grenzen: #2112 und #2121 nur mit künstlichen Kopfantworten bzw. ohne HRTF geprüft, nicht angehört. #2130
+  korrigiert nur WAV. #2133 ist eine 2D-Draufsicht. #2158 zeigt drei Mundstufen, keine Visem-Kurven. Die Panels
+  sind nicht im Studio angedockt.
+
+---
+
 ## [Kapitel 6] Raumklang, Stimme, Wetter und Mischpult
 
 - Abgehakt: #2120, #2126, #2128, #2129, #2135, #2137, #2142, #2143, #2144, #2146, #2149, #2159, #2160. Beleg:

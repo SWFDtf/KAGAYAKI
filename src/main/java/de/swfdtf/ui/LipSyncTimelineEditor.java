@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.DoubleConsumer;
 
 /**
  * Lip-Sync-Zeitleiste ({@code #2093}): Wellenform, Phoneme und Mundform-Spur auf einer gemeinsamen Zeitachse. Durch
@@ -29,6 +30,8 @@ public final class LipSyncTimelineEditor extends UiNode {
     private final List<LipSyncAnalyzer.MouthShape> frames;
     private final List<ForcedAligner.PhonemeSpan> phonemes;
     private boolean dragging;
+    private boolean scrubbing;
+    private DoubleConsumer onScrub = seconds -> { };
 
     /**
      * Erzeugt die Zeitleiste.
@@ -66,6 +69,15 @@ public final class LipSyncTimelineEditor extends UiNode {
         Files.writeString(file, LipSyncAnalyzer.toJson(timeline()), StandardCharsets.UTF_8);
     }
 
+    /**
+     * Meldet die Position, wenn über Wellenform oder Phoneme gezogen wird.
+     *
+     * @param listener Empfänger in Sekunden
+     */
+    public void setOnScrub(DoubleConsumer listener) {
+        onScrub = listener;
+    }
+
     private double duration() {
         return (double) wave.length / sampleRate;
     }
@@ -89,8 +101,13 @@ public final class LipSyncTimelineEditor extends UiNode {
     @Override
     protected boolean onMouseDown(float lx, float ly, int button) {
         Rect2f b = getBounds();
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || ly < b.y() + b.height() * 2 / 3) {
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
+        }
+        if (ly < b.y() + b.height() * 2 / 3) {
+            scrubbing = true;
+            scrub(lx);
+            return true;
         }
         dragging = true;
         paint(lx, ly);
@@ -102,13 +119,22 @@ public final class LipSyncTimelineEditor extends UiNode {
         if (dragging) {
             paint(lx, ly);
         }
+        if (scrubbing) {
+            scrub(lx);
+        }
     }
 
     @Override
     protected boolean onMouseUp(float lx, float ly, int button) {
-        boolean was = dragging;
+        boolean was = dragging || scrubbing;
         dragging = false;
+        scrubbing = false;
         return was;
+    }
+
+    private void scrub(float lx) {
+        Rect2f b = getBounds();
+        onScrub.accept(Math.clamp((lx - b.x()) / b.width() * duration(), 0, duration()));
     }
 
     private void paint(float lx, float ly) {
