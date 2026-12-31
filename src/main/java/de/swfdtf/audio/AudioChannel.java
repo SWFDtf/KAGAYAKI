@@ -700,6 +700,15 @@ public final class AudioChannel {
     }
 
     /**
+     * Ob die laufende Spur stückweise von der Platte gelesen wird ({@code #2095}).
+     *
+     * @return {@code true} bei gestreamter Wiedergabe
+     */
+    public synchronized boolean isStreaming() {
+        return primary != null && primary.playing && primary.stream != null;
+    }
+
+    /**
      * Returns whether the primary slot is currently playing.
      *
      * @return {@code true} if the primary slot is currently playing (including fade-out)

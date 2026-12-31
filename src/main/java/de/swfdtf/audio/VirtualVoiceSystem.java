@@ -141,4 +141,13 @@ public final class VirtualVoiceSystem {
     public int realVoices() {
         return (int) voices.stream().filter(v -> v.real).count();
     }
+
+    /**
+     * Zahl aller laufenden Stimmen, auch der nur virtuell geführten.
+     *
+     * @return Anzahl
+     */
+    public int totalVoices() {
+        return voices.size();
+    }
 }

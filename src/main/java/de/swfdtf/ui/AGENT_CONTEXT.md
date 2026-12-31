@@ -228,6 +228,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiTranslations` | `final class` | Fünfsprachiges UI-Übersetzungsbündel (`deutsch`, `english`, `french`, `spanish`, `japanese`) mit Projekt-Override und sicherem Fallback. |
 | `ClosedCaptionOverlayScreen` | `class` | Bodenverankertes Closed-Caption-Overlay (`Z = Z_TOAST - 10`) für bis zu 3 gleichzeitige Untertitel aus `ClosedCaptionQueue`. |
 | `CaptionContrastCheck` | `final class` | WCAG-Kontrastwarnung für Untertitelboxen über hellen, dunklen und blinkenden Hintergründen (`#2108`). |
+| `LoudnessHistoryPanel` | `final class` | EBU-R128-Verlauf mit anklickbaren True-Peak-Übersteuerungen (`#2092`). |
+| `LipSyncTimelineEditor` | `final class` | Wellenform, Phoneme und von Hand setzbare Mundformen, speichert `.lipsync.json` (`#2093`). |
+| `AudioMemoryPanel` | `final class` | Audio-Puffer, Streams und Stimmen mit Sprung zur Skriptzeile (`#2095`). |
 | `ActionPromptOverlayScreen` | `class` | Kontextsensitives Interaktions-Badge (`[Key] Aktion`) neben interaktiven WASD-Objekten mit `KeybindingRemapper`-Synchronisation. |
 | `ConfirmationDialogScreen` | `class` | Wiederverwendbarer modaler Bestätigungsdialog (`Z = 950`) mit `Bestätigen`/`Abbrechen` und `Escape`-Schließung. |
 | `CodexScreen` | `class` | In-Game-Codex/Glossar-Screen (`Z = 460`, modal) mit `"Neu"`-Badges, Lesefortschritt und Sperrschutz. |

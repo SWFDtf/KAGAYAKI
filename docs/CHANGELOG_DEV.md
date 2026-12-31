@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Audio-Werkzeuge
+
+- Abgehakt: #2092 (`LoudnessHistoryPanel`), #2093 (`LipSyncTimelineEditor`), #2095 (`AudioMemoryPanel`). Beleg:
+  `AudioStudioPanelsTest`.
+- Grenzen: Die drei Widgets sind noch nicht in die Studio-Oberfläche eingehängt. Der Speicher-Profiler gliedert nicht
+  je Szene, und für Streams nennt er keine Puffergröße.
+
+---
+
 ## [Kapitel 6] Mix-Snapshots in `.vjava`
 
 - Abgehakt: #2105. Neu: `audio_snapshot NAME:` mit Zeilen `bus_parameter BUS gain DB` und `apply_snapshot "NAME"

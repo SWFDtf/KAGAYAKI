@@ -929,6 +929,18 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         return sum;
     }
 
+    /**
+     * Belegung des Dekodier-Caches je Audiodatei ({@code #2095}).
+     *
+     * @return Pfad → Bytes (Float- und PCM-Puffer)
+     */
+    public synchronized Map<String, Long> getDecodedBufferSizes() {
+        Map<String, Long> sizes = new LinkedHashMap<>();
+        decodedFileCache.forEach((path, audio) ->
+                sizes.put(path, audio.monoOrInterleavedFloat().length * 4L + audio.pcm16().length * 2L));
+        return sizes;
+    }
+
     private void cacheDecoded(String key, AudioDecoder.DecodedAudio audio) {
         decodedFileCache.put(key, audio);
         trimDecodedCache();
