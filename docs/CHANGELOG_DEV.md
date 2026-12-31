@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Weitere P4-Bausteine
+
+- Abgehakt: #2166, #2173, #2177, #2180, #2192, #2193, #2194, #2200, #2201. Beleg: `P4MoreExtrasTest`,
+  `SubtitleAndHeadKnobTest`.
+- Gebaut, nicht abgehakt: #2176 (nicht an die adaptive Musik angeschlossen), #2183 (nicht ans Alignment
+  angeschlossen), #2184 (nicht an eine Musik-Uhr angeschlossen).
+- Grenzen: Java-Bausteine ohne Anschluss an die Wiedergabe, Regler und Werkzeuge nicht im Studio angedockt. Nichts
+  angehört.
+
+---
+
 ## [Kapitel 6] Effekte, Stimmgruppen und Musik-Ansicht
 
 - Abgehakt: #2091, #2155, #2164, #2165, #2167, #2170, #2172, #2181, #2182, #2186, #2187, #2195, #2196, #2198.

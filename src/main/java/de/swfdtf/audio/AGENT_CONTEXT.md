@@ -96,6 +96,16 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
 | `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
 | `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
+| `CabinetSimulator` | `final class` | `#2166`: Boxen-Faltung mit Sättigung |
+| `WhisperProximity` | `final class` | `#2173`: Flüstern dicht am Kopf |
+| `StemPracticePlayer` | `final class` | `#2176`: Stems stumm, A/B-Schleife (nicht an adaptive Musik angeschlossen) |
+| `CaptionTranslator` | `final class` | `#2180`: asynchroner Übersetzungs-Hook |
+| `LipSyncLanguagePack` | `enum` | `#2183`: Silben/Moren je Sprache (nicht ans Alignment angeschlossen) |
+| `StepManiaChart` | `final class` | `#2184`: `.sm`-Zeiten |
+| `ThereminSynth` | `final class` | `#2192`: stufenloser Synth |
+| `SoundscapeCycle` | `final class` | `#2193`: Tierstimmen nach Zeit |
+| `FoleyRustle` | `final class` | `#2200`: Kleidungsgeräusch |
+| `AudioBenchmark` | `final class` | `#2201`: CLI-Benchmark mit JSON |
 | `TapeDeck` | `final class` | `#2164`: Wow, Hiss, Kassetten-Stopp |
 | `VinylNoise` | `final class` | `#2165`: Knistern, Rumpeln, Nadel |
 | `MorseEncoder` | `final class` | `#2167`: Morse-Ton und Blink-Zeiten |
