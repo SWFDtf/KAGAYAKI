@@ -931,6 +931,49 @@ public final class VJavaLinter {
         return "plural".equals(kind) || "select".equals(kind);
     }
 
+    /** Höchste Lesegeschwindigkeit in Zeichen je Sekunde ({@code #2081}). */
+    private static final double MAX_SUBTITLE_CPS = 17.0;
+    /** Höchste Zeilenlänge eines Untertitels in Zeichen. */
+    private static final int MAX_SUBTITLE_CPL = 42;
+
+    /**
+     * Prüft eine vertonte Zeile: Die Sprachaufnahme muss lang genug zum Mitlesen sein, und fest
+     * umbrochene Zeilen dürfen nicht zu lang sein.
+     */
+    private static void checkSubtitleSpeed(VJavaAst.ProjectAst project, VJavaAst.VoiceStatement voice,
+                                           VJavaAst.SayStatement say, List<LintIssue> issues) {
+        String text = de.swfdtf.graphics.TextTagParser.parse(say.text()).plainText();
+        String[] lines = text.split("\n", -1);
+        for (String line : lines) {
+            if (lines.length > 1 && line.length() > MAX_SUBTITLE_CPL) {
+                issues.add(new LintIssue(Severity.WARNING, "SUBTITLE_CPS_EXCEEDED",
+                        "Subtitle line has " + line.length() + " characters, at most " + MAX_SUBTITLE_CPL + ".",
+                        say.sourceFile(), say.lineNumber()));
+                return;
+            }
+        }
+        if (project.projectRoot() == null || voice.assetPath() == null) {
+            return;
+        }
+        try {
+            Path file = project.projectRoot()
+                    .resolve(normalizeAssetPath(stripQuotes(voice.assetPath()))).normalize();
+            if (!Files.isRegularFile(file)) {
+                return;
+            }
+            double seconds = de.swfdtf.audio.AudioDecoder.probeDuration(file);
+            // Kürzere Clips sind Platzhalter (wie in den Vorlagen), keine eingesprochenen Zeilen.
+            double cps = seconds >= 0.5 ? text.length() / seconds : 0;
+            if (cps > MAX_SUBTITLE_CPS) {
+                issues.add(new LintIssue(Severity.WARNING, "SUBTITLE_CPS_EXCEEDED",
+                        String.format(Locale.ROOT, "Voiced line needs %.0f characters per second, at most %.0f.",
+                                cps, MAX_SUBTITLE_CPS), say.sourceFile(), say.lineNumber()));
+            }
+        } catch (IOException | IllegalArgumentException ignored) {
+            // Unlesbare Dateien meldet die Formatprüfung.
+        }
+    }
+
     private static void checkStatements(
             VJavaAst.ProjectAst project,
             String currentLabel,
@@ -939,7 +982,14 @@ public final class VJavaLinter {
             Set<String> knownAssets,
             List<LintIssue> issues
     ) {
+        VJavaAst.VoiceStatement pendingVoice = null;
         for (VJavaAst.Statement stmt : statements) {
+            if (stmt instanceof VJavaAst.VoiceStatement voiceLine) {
+                pendingVoice = voiceLine;
+            } else if (stmt instanceof VJavaAst.SayStatement voiced && pendingVoice != null) {
+                checkSubtitleSpeed(project, pendingVoice, voiced, issues);
+                pendingVoice = null;
+            }
             if (stmt instanceof VJavaAst.JumpStatement jump) {
                 if (!jump.isExpression()) {
                     String rawTarget = jump.targetLabel() != null ? jump.targetLabel().trim() : "";

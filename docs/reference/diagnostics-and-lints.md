@@ -95,6 +95,7 @@ Die Regel-ID ist der Lint-Code in Kleinbuchstaben mit Bindestrichen. `UNUSED_CHA
 | [`VJ0048`](#vj0048-stems-mit-unterschiedlicher-abtastrate) | `STEM_SAMPLE_RATE_MISMATCH` | Fehler | Stems mit unterschiedlicher Abtastrate |
 | [`VJ0049`](#vj0049-stem-datei-fehlt) | `MISSING_STEM_FILE` | Fehler | Stem-Datei fehlt |
 | [`VJ0050`](#vj0050-musikzustand-nicht-erreichbar) | `UNREACHABLE_MUSIC_STATE` | Warnung | Musikzustand nicht erreichbar |
+| [`VJ0051`](#vj0051-untertitel-zu-schnell) | `SUBTITLE_CPS_EXCEEDED` | Warnung | Untertitel zu schnell |
 
 ## VJ-Codes im Detail
 
@@ -1564,6 +1565,16 @@ music_graph welt:
 label start:
     return
 ```
+
+### `VJ0051` Untertitel zu schnell
+
+| Lint-Code | Regel-ID | Schweregrad | Auto-Fix |
+| :--- | :--- | :--- | :--- |
+| `SUBTITLE_CPS_EXCEEDED` | `subtitle-cps-exceeded` | Warnung (`WARNING`) | Nein. |
+
+Eine Zeile nach `voice` braucht mehr als 17 Zeichen je Sekunde Sprachaufnahme, oder eine ihrer fest umbrochenen Zeilen ist länger als 42 Zeichen. Zeilen ohne Sprachaufnahme werden nicht geprüft, Aufnahmen unter 0,5 Sekunden gelten als Platzhalter.
+
+Meldung: `Voiced line needs <n> characters per second, at most 17.`
 
 ## Weitere Lint-Codes ohne VJ-Nummer
 

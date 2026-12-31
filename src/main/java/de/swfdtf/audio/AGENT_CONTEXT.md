@@ -131,6 +131,8 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `SoundBank` | `final class` | `#2087`: `.vsbank` gemappt, LRU, Vorladen |
 | `LoudnessNormalizer` | `final class` | `#2089`: Ziel-LUFS und ReplayGain |
 | `BeatPhaseClock` | `final class` | `#2106`: Takt abzüglich Ausgabelatenz |
+| `TempoWarp` | `final class` | `#2061`: Tempo ±15 % bei gleicher Tonhöhe |
+| `FormantShifter` | `final class` | `#2110`: Formanten verschieben, Grundton bleibt |
 | `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen

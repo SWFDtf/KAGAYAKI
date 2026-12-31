@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Untertitel-Lint, Tempo und Stimmfarbe
+
+- Abgehakt: #2061 (`TempoWarp`), #2081 (Lint `SUBTITLE_CPS_EXCEEDED`, VJ0051), #2110 (`FormantShifter`).
+- Grenzen: Der Linter prüft nur Zeilen nach `voice` mit Aufnahmen ab 0,5 Sekunden. Tempo und Stimmfarbe sind an
+  synthetischen Signalen gemessen, nicht angehört.
+
+---
+
 ## [Kapitel 6] Mix, Chiptune und Voice-Chat
 
 - Abgehakt: #2057, #2074, #2076, #2077, #2086, #2087, #2089, #2107. Neu: `AcousticProbeGrid`, `ChiptuneSynth`,
