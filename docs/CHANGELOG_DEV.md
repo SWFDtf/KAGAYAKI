@@ -4,6 +4,19 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Mix, Chiptune und Voice-Chat
+
+- Abgehakt: #2057, #2074, #2076, #2077, #2086, #2087, #2089, #2107. Neu: `AcousticProbeGrid`, `ChiptuneSynth`,
+  `MidiOrchestrator`, `VisemeRigAdapter`, `ProximityVoiceRouter`, `SoundBank`, `LoudnessNormalizer` (in
+  `AudioEngine.setLoudnessTargetLufs`). #2107 deckt die vorhandene `SidechainRoutingMatrix` ab, jetzt mit Test.
+  Beleg: `MixAndVoiceServicesTest`.
+- Gebaut, nicht abgehakt: #2084 `SpectralDenoiser` (≥15 dB gemessen, Artefakte nicht angehört), #2106
+  `BeatPhaseClock` (Hardware-Loopback nicht möglich).
+- Grenzen: Lautheit gilt nicht für gestreamte Musik und liest ReplayGain-Tags nicht selbst. Live2D/Spine sind nur
+  als Parameterwerte abgebildet, die Engine hat keine solche Laufzeit.
+
+---
+
 ## [Kapitel 6] Synthesizer und Sprache
 
 - Abgehakt: #2072, #2075, #2078, #2085. Neu: `SfzInstrument`, `parser.MmlParser`, `MouthSpriteSequencer`,

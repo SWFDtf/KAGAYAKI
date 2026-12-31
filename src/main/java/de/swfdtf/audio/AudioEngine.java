@@ -69,6 +69,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final Map<String, AudioChannel> channels = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> decodedFileCache = new LinkedHashMap<>(16, 0.75f, true);
     private long decodedCacheBudgetBytes = Long.MAX_VALUE;
+    private double loudnessTargetLufs = Double.NaN;
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
@@ -1186,13 +1187,28 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             return cached;
         }
         try {
-            AudioDecoder.DecodedAudio decoded = AudioDecoder.decode(resolved);
+            AudioDecoder.DecodedAudio decoded = normalizeLoudness(AudioDecoder.decode(resolved));
             cacheDecoded(cacheKey, decoded);
             return decoded;
         } catch (IOException e) {
             logger.warn(LOG_CATEGORY, "Failed to decode audio asset '" + resolved + "': " + e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Sets a common target loudness for files decoded from now on ({@code #2089}); the decoded cache is
+     * cleared. Streamed audio is not affected.
+     *
+     * @param lufs target in LUFS, or {@link Double#NaN} to switch normalization off
+     */
+    public synchronized void setLoudnessTargetLufs(double lufs) {
+        this.loudnessTargetLufs = lufs;
+        decodedFileCache.clear();
+    }
+
+    private AudioDecoder.DecodedAudio normalizeLoudness(AudioDecoder.DecodedAudio audio) {
+        return Double.isNaN(loudnessTargetLufs) ? audio : LoudnessNormalizer.apply(audio, loudnessTargetLufs);
     }
 
     /**
@@ -1345,6 +1361,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             AudioDecoder.DecodedAudio decoded = isOgg
                     ? AudioDecoder.decodeOgg(bytes)
                     : AudioDecoder.decodeWav(bytes);
+            decoded = normalizeLoudness(decoded);
             cacheDecoded(cacheKey, decoded);
             return decoded;
         } catch (IOException ex) {

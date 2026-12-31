@@ -122,6 +122,15 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `MouthSpriteSequencer` | `final class` | `#2078`: Visem zu Mund-Sprite mit Mindesthaltezeit |
 | `VoiceActivityDetector` | `final class` | `#2085`: Spracherkennung mit Nachlauf und Komfortrauschen |
 | `TimeStretcher` | `final class` | `#2101`: WSOLA-Zeitdehnung |
+| `AcousticProbeGrid` | `final class` | `#2057`: adaptives Octree vorberechneter Raumakustik |
+| `ChiptuneSynth` | `final class` | `#2074`: NES-/GameBoy-Kanäle nach Registern |
+| `MidiOrchestrator` | `final class` | `#2076`: Instrumentwechsel zum Takt |
+| `VisemeRigAdapter` | `final class` | `#2077`: Visem-Gewichte zu Live2D-/Morph-Parametern |
+| `SpectralDenoiser` | `final class` | `#2084`: Wiener-Filter gegen stationäres Rauschen |
+| `ProximityVoiceRouter` | `final class` | `#2086`: Nähe oder Funk mit Squelch |
+| `SoundBank` | `final class` | `#2087`: `.vsbank` gemappt, LRU, Vorladen |
+| `LoudnessNormalizer` | `final class` | `#2089`: Ziel-LUFS und ReplayGain |
+| `BeatPhaseClock` | `final class` | `#2106`: Takt abzüglich Ausgabelatenz |
 | `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen
@@ -252,6 +261,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     public synchronized Path resolveAudioPath(String assetPath)
     public synchronized void registerInMemoryAudio(String assetPath, AudioDecoder.DecodedAudio audio)
     public synchronized void syncVolumesFromPreferences()
+    public synchronized void setLoudnessTargetLufs(double lufs)
     public synchronized void setBusMuted(String bus, boolean muted) / public synchronized boolean isBusMuted(String bus)
     public synchronized void setSoloBus(String bus) / public synchronized String getSoloBus()
     public ScriptRuntime.AudioBridge createScriptAudioBridge()
