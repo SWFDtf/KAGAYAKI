@@ -117,6 +117,11 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `ImpactSoundMapper` | `final class` | `#2099`: Aufprallvarianten aus dem Stoßimpuls |
 | `VoicePriorityDucker` | `final class` | `#2102`: Ducking nach Rollenpriorität |
 | `CueContainer` | `final class` | `#2104`: Shuffle, Gewichtung, Sequenz, Schalter |
+| `FmSynth` | `final class` | `#2070`: 4-Operator-FM-Synthesizer |
+| `SfzInstrument` | `final class` | `#2072`: SFZ-Parser mit Round-Robin |
+| `MouthSpriteSequencer` | `final class` | `#2078`: Visem zu Mund-Sprite mit Mindesthaltezeit |
+| `VoiceActivityDetector` | `final class` | `#2085`: Spracherkennung mit Nachlauf und Komfortrauschen |
+| `TimeStretcher` | `final class` | `#2101`: WSOLA-Zeitdehnung |
 | `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen

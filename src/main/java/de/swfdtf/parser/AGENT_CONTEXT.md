@@ -1094,3 +1094,7 @@ Backpressure entsteht durch die Kanalkapazität, z. B. `channel(1)` (`#1119`).
   `Bloom3DStatement`, `Hide3DStatement`.
 - `ConditionEvaluator.evaluate(expr, state, persistent, fallback)` loest unbekannte Namen auf (`s1.y`).
 - `ExecutionSnapshot.stage3d` und `SaveSlotData.SavedScriptPosition.stage3d` tragen den Buehnenstand.
+
+## Music Macro Language (#2075)
+
+`MmlParser.parse(String)` liefert `Note`-Ereignisse; Fehler als `MmlException` mit Spalte.

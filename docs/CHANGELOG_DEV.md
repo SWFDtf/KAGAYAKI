@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Synthesizer und Sprache
+
+- Abgehakt: #2072, #2075, #2078, #2085. Neu: `SfzInstrument`, `parser.MmlParser`, `MouthSpriteSequencer`,
+  `VoiceActivityDetector`. Beleg: `SequencingAndVoiceTest`.
+- Gebaut, nicht abgehakt: #2070 `FmSynth` braucht für 64 Stimmen 3,4 bis 4 % eines Kerns (Ziel: unter 3 %, gemessen
+  in der Cloud-Test-JVM). #2101 `TimeStretcher` erhält die Tonhöhe, die Verständlichkeit hat niemand angehört.
+- Grenzen: `MmlParser` ist noch nicht in `.vjava` eingebunden. `SfzInstrument` wählt Regionen, streamt aber keine
+  Samples von der Platte.
+
+---
+
 ## [Kapitel 6] Raumklang, Stimmen und Cues
 
 - Abgehakt: #2052–#2056, #2058–#2060, #2096, #2099, #2102, #2104. Neu in `de.swfdtf.audio`: `AmbisonicDecoder`,
