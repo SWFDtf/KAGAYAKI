@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Raumklang, Stimme, Wetter und Mischpult
+
+- Abgehakt: #2120, #2126, #2128, #2129, #2135, #2137, #2142, #2143, #2144, #2146, #2149, #2159, #2160. Beleg:
+  `P3SpatialAndVoiceTest`, `CaptionAndMixerTest`, `DspSafetyBreakerTest`.
+- Grenzen: #2120 rechnet nach Maekawa, nicht UTD/BTM. #2135 erhält die Formanten nicht. #2137 liefert Pegel und
+  Tiefpass, ohne Donner und ohne eigene Tonspur. #2146 ohne VCA-Gruppen. #2149 begrenzt die Ausgänge der Knoten,
+  nicht ihren inneren Zustand, und meldet an den `EngineLogger` unter „AudioLogger“.
+- Außer #2146 (Solo/Mute in `AudioBusMatrix`) und #2149 (`CompiledAudioGraph`) an nichts angeschlossen; das Pult ist
+  nicht im Studio angedockt. Klang an synthetischen Signalen gemessen, nicht angehört.
+
+---
+
 ## [Kapitel 6] Klang-Bausteine
 
 - Abgehakt: #2113, #2114, #2116, #2123, #2124, #2125, #2127, #2136, #2139, #2145, #2150, #2152, #2156, #2157,

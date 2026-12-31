@@ -231,6 +231,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `LoudnessHistoryPanel` | `final class` | EBU-R128-Verlauf mit anklickbaren True-Peak-Übersteuerungen (`#2092`). |
 | `LipSyncTimelineEditor` | `final class` | Wellenform, Phoneme und von Hand setzbare Mundformen, speichert `.lipsync.json` (`#2093`). |
 | `AudioMemoryPanel` | `final class` | Audio-Puffer, Streams und Stimmen mit Sprung zur Skriptzeile (`#2095`). |
+| `KaraokeCaption` | `final class` | `#2129`: Untertitel mit Wort-Wischer |
+| `MixerConsolePanel` | `final class` | `#2146`: Mischpult mit Solo/Mute/Peak (ohne VCA) |
 | `ActionPromptOverlayScreen` | `class` | Kontextsensitives Interaktions-Badge (`[Key] Aktion`) neben interaktiven WASD-Objekten mit `KeybindingRemapper`-Synchronisation. |
 | `ConfirmationDialogScreen` | `class` | Wiederverwendbarer modaler Bestätigungsdialog (`Z = 950`) mit `Bestätigen`/`Abbrechen` und `Escape`-Schließung. |
 | `CodexScreen` | `class` | In-Game-Codex/Glossar-Screen (`Z = 460`, modal) mit `"Neu"`-Badges, Lesefortschritt und Sperrschutz. |

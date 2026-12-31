@@ -96,6 +96,16 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
 | `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
 | `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
+| `EdgeDiffraction` | `final class` | `#2120`: Kantenbeugung nach Maekawa (nicht UTD), Winkel in den Schatten |
+| `SurroundPanner` | `final class` | `#2126`: VBAP auf 7.1.4 |
+| `ExpressionCoupler` | `final class` | `#2128`: Augenbrauen-Impulse aus Energie und F0 |
+| `VoiceChangerPreset` | `enum` | `#2135`: Funk, Helm, Dämon, Holo |
+| `WeatherAmbienceMixer` | `final class` | `#2137`: Regen/Wind-Pegel mit Dach |
+| `StereoPhaseGuard` | `final class` | `#2142`: 3-Band-Verbreiterung mit Korrelationsschutz |
+| `VoiceLayerSelector` | `final class` | `#2143`: Nah/Mittel/Ruf nach Abstand |
+| `WindSynth` | `final class` | `#2144`: Windrauschen nach Tempo |
+| `BeatSnap` | `final class` | `#2159`: SFX aufs Raster im 80-ms-Fenster |
+| `VoiceChatMixer` | `final class` | `#2160`: Lautstärke/Bus je Spieler, 0 % dekodiert nicht |
 | `Waveshaper` | `final class` | `#2065`: `tanh`/Triode/Wavefolder mit 2x/4x-FIR-Oversampling |
 | `Bitcrusher` | `final class` | `#2066`: Bit- und Raten-Reduktion, deterministisches TPDF-Dithering |
 | `Lfo` / `EnvelopeFollower` / `ModulationLink` | `final class` | `#2067`: Steuersignale und Kopplung an Parameter beliebiger Knoten |
