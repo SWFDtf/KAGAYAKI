@@ -55,7 +55,7 @@ public final class CaptionContrastCheck {
         for (int i = 1; i < 7; i += 2) {
             int a = Integer.parseInt(top.substring(i, i + 2), 16);
             int b = Integer.parseInt(bottom.substring(i, i + 2), 16);
-            mixed.append(String.format("%02x", Math.round(a * opacity + b * (1 - opacity))));
+            mixed.append(String.format(Locale.ROOT, "%02x", Math.round(a * opacity + b * (1 - opacity))));
         }
         return mixed.toString();
     }
