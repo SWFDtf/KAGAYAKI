@@ -28,22 +28,6 @@
 - **Reihenfolge im Ausbau:** Innerhalb jedes 200er-Ausbaublocks sind die Ziele von `[P0]` nach `[P5]` sortiert (6 / 24 / 60 / 50 / 40 / 20).
 - **Paket-Tags:** bestehende Pakete `de.swfdtf.core`, `.parser`, `.graphics`, `.ui`, `.audio`, `.state`, `.math`, `.tools`, `.git` sowie `de.swfdtf.demo` und `docs`; geplante v2/v3-Zielpakete (noch nicht im Code): `de.swfdtf.ecs`, `de.swfdtf.physics`, `de.swfdtf.world`, `de.swfdtf.gameplay`, `de.swfdtf.narrative`, `de.swfdtf.ai`, `de.swfdtf.vfx`, `de.swfdtf.net`, `de.swfdtf.lsp`, `de.swfdtf.platform`, `de.swfdtf.assets`, `de.swfdtf.liveops`, `de.swfdtf.xr`.
 
-## Zeitplan bis Kapitel 10
-
-Schätzung vom 31.12.2026. Gezählt sind die offenen Ziele `[P0]`–`[P4]`; `[P5]` bleibt offen.
-
-| Kapitel | Offene Ziele | Voraussichtlich fertig |
-| :--- | ---: | :--- |
-| 6 (Audio) | ca. 72 | 01.01.2027 |
-| 7 (Speichern, Laden, Rollback) | 151 | 03.01.2027 |
-| 8 (Eingabe) | 153 | 05.01.2027 |
-| 9 (Lokalisierung, Text) | 156 | 08.01.2027 |
-| 10 (Build, Packaging, Modding) | 159 | **10.01.2027** |
-
-- **Grundlage:** In Kapitel 5 und 6 wurden etwa 4 bis 6 Ziele pro Stunde abgehakt, der Gesamtlauf der Tests eingerechnet. Angesetzt sind 70 bis 80 Ziele pro Tag.
-- **Voraussetzung:** Die Arbeit läuft ohne längere Pausen. Jede Pause verschiebt die Termine entsprechend.
-- **Nicht enthalten:** die Restziele aus Kapitel 1–5 (ca. 246 in `[P0]`–`[P4]`) sowie Ziele, die echte Hardware oder echtes Material brauchen und deshalb offen bleiben.
-
 ## Inhaltsverzeichnis
 
 1. [Kapitel 1 (`#0001`–`#0085`): vJava-DSL, Objektbewegung, WASD, Physik & Kollision](#kapitel-1-00010085-vjava-dsl-objektbewegung-wasd-physik--kollision)
