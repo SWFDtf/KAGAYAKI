@@ -5,6 +5,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
@@ -77,6 +78,8 @@ public final class DwellClickController {
     private double cooldownSeconds;
     private DwellMode mode = DwellMode.LEFT_CLICK;
     private Rect2f restZone;
+    private BiPredicate<Float, Float> target;
+    private boolean sceneAdvanceDwell;
     private boolean requireExitToRearm = true;
     private LongSupplier nanoClock = System::nanoTime;
     private Consumer<PointerClick> clickListener;
@@ -137,6 +140,9 @@ public final class DwellClickController {
     public Optional<PointerClick> update(float gazeX, float gazeY, double dtSeconds, long timestampNanos) {
         if (restZone != null && restZone.contains(gazeX, gazeY)) {
             gazeLost();
+            return Optional.empty();
+        }
+        if (target != null && !sceneAdvanceDwell && !target.test(gazeX, gazeY)) {
             return Optional.empty();
         }
         if (!Float.isFinite(gazeX) || !Float.isFinite(gazeY)
@@ -250,6 +256,24 @@ public final class DwellClickController {
      */
     public void setRestZone(Rect2f zone) {
         restZone = zone;
+    }
+
+    /**
+     * Beschränkt das Verweilen auf bedienbare Flächen ({@code #2474}): Über leerem Hintergrund steht der Ring still.
+     *
+     * @param hit ob an einer Position etwas anklickbar ist, oder {@code null} für überall
+     */
+    public void setTargetTest(BiPredicate<Float, Float> hit) {
+        target = hit;
+    }
+
+    /**
+     * Erlaubt das Weiterschalten der Szene durch Verweilen auf dem Hintergrund.
+     *
+     * @param enabled eingeschaltet
+     */
+    public void setSceneAdvanceDwell(boolean enabled) {
+        sceneAdvanceDwell = enabled;
     }
 
     /** Meldet Verlust des Blicksignals (bricht laufende Fixation ab, erhält aber aktiven Cooldown). */

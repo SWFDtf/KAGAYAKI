@@ -24,6 +24,8 @@ public class RadialMenuWidget extends UiNode {
 
     private static final float RING_THICKNESS = 70.0f;
     private static final float INNER_RADIUS = 50.0f;
+    private static final float DRAG_SELECT_PX = 70.0f;
+    private static final double SUBMENU_DWELL_SECONDS = 0.25;
 
     /**
      * Eintrag eines Rings.
@@ -46,6 +48,9 @@ public class RadialMenuWidget extends UiNode {
     private int selected = -1;
     private boolean open;
     private float deadZone = 0.35f;
+    private int holdButton = -1;
+    private int dwellSector = -1;
+    private double submenuDwell;
     private float hysteresisDegrees = 4.0f;
     private float slowMotionScale = 0.2f;
     private float timeScale = 1.0f;
@@ -163,6 +168,42 @@ public class RadialMenuWidget extends UiNode {
     }
 
     /**
+     * Halten-und-Loslassen-Bedienung ({@code #2469}): Solange die Taste gehalten wird, öffnet ein markierter Sektor
+     * mit Untereinträgen nach kurzer Zeit sein Unterrad; Loslassen bestätigt.
+     *
+     * @param button GLFW-Gamepad-Taste oder {@code -1} zum Abschalten
+     */
+    public void setHoldButton(int button) {
+        holdButton = button;
+    }
+
+    /**
+     * Verarbeitet das Loslassen der Haltetaste: Ein markierter Blatt-Eintrag wird ausgeführt, sonst schließt das Rad.
+     */
+    public void releaseHold() {
+        if (open && selected >= 0 && current.get(selected).children().isEmpty()) {
+            confirm();
+        } else {
+            close();
+        }
+    }
+
+    /**
+     * Finger- oder Mausgeste vom Mittelpunkt aus ({@code #2511}): ab 70 px wählt die Richtung beim Loslassen.
+     *
+     * @param dx Abstand vom Mittelpunkt in X
+     * @param dy Abstand vom Mittelpunkt in Y
+     */
+    public void dragRelease(float dx, float dy) {
+        if (!open || Math.hypot(dx, dy) < DRAG_SELECT_PX) {
+            return;
+        }
+        selected = -1;
+        point(dx, dy);
+        confirm();
+    }
+
+    /**
      * Liest linken Stick sowie A (bestätigen) und B (zurück) des aktiven Gamepads.
      *
      * @param input Eingabezustand
@@ -174,7 +215,9 @@ public class RadialMenuWidget extends UiNode {
         int pad = input.getActiveGamepadId();
         applyStick(input.getRawGamepadAxis(pad, GLFW.GLFW_GAMEPAD_AXIS_LEFT_X),
                 input.getRawGamepadAxis(pad, GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y));
-        if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A)) {
+        if (holdButton >= 0 && input.wasGamepadButtonJustReleased(holdButton)) {
+            releaseHold();
+        } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_A)) {
             confirm();
         } else if (input.wasGamepadButtonJustPressed(GLFW.GLFW_GAMEPAD_BUTTON_B)) {
             back();
@@ -228,6 +271,18 @@ public class RadialMenuWidget extends UiNode {
     public void update(double dt) {
         float target = open ? slowMotionScale : 1.0f;
         timeScale += (target - timeScale) * (float) (1.0 - Math.exp(-10.0 * Math.max(0.0, dt)));
+        if (open && holdButton >= 0 && selected >= 0 && !current.get(selected).children().isEmpty()) {
+            submenuDwell = selected == dwellSector ? submenuDwell + Math.max(0.0, dt) : 0.0;
+            dwellSector = selected;
+            if (submenuDwell >= SUBMENU_DWELL_SECONDS) {
+                submenuDwell = 0.0;
+                dwellSector = -1;
+                confirm();
+            }
+        } else {
+            submenuDwell = 0.0;
+            dwellSector = -1;
+        }
         super.update(dt);
     }
 

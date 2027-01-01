@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Radmenü, Blicksteuerung und Controller-Extras
+
+- Abgehakt: #2454, #2469, #2474, #2475, #2495, #2511, #2516, #2521, #2539, #2573, #2581, #2584, #2585, #2587.
+  Beleg: `Ch08MenusAndDevicesTest`.
+- Neu: Halten-und-Loslassen und Fingerzug im `RadialMenuWidget`, Zielprüfung im `DwellClickController`,
+  `GazeEdgeScroller`, `InputHistoryOverlay`, Stumm-LED im `DualSenseReportCodec`, Blender-Belegung, Schwertschlag,
+  Trackpad-Kacheln, CBOR-Frames, Steckmeldung, Akku-Sparen, Headset-Ereignis, Profilplätze.
+- Grenzen: Noch nicht ins Spiel oder Studio eingebunden und an keinem echten Gerät erprobt. Das Stumm-LED-Byte folgt
+  dem Aufbau des Linux-Treibers.
+
 ## [Kapitel 8] Gesten, Schalterbedienung und Fremdgeräte
 
 - Abgehakt: #2522, #2523, #2527, #2534, #2538, #2542, #2544, #2550, #2551, #2552, #2553, #2559, #2569, #2570,
