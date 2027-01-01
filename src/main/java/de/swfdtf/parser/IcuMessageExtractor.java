@@ -211,7 +211,13 @@ public final class IcuMessageExtractor {
         return prefix.isEmpty() ? part : prefix + "/" + part;
     }
 
-    private static String renderPlain(List<Node> nodes) {
+    /**
+     * Setzt Knoten ohne verschachtelte Auswahl wieder zu Mustertext zusammen.
+     *
+     * @param nodes Knoten
+     * @return Mustertext
+     */
+    public static String renderPlain(List<Node> nodes) {
         StringBuilder sb = new StringBuilder();
         for (Node n : nodes) {
             switch (n) {

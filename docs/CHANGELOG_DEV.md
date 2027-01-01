@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] PO-Export aus dem Projekt
+
+- Abgehakt: #2645. Beleg: `PoProjectExchangeTest` (`msgfmt --check` für de, en, pl, ru, ar).
+- `PoProjectExchange` schreibt Dialoge und Auswahlen mit `msgctxt` und `msgid_plural` und liest sie zurück.
+- Grenzen: noch kein Knopf im Studio und kein Befehl auf der Kommandozeile.
+
 ## [Kapitel 9] ICU-Nachrichten gegen ICU4J geprüft
 
 - Abgehakt: #2623. Beleg: `IcuReferenceTest` (12 Sprachen, Mehrzahl, Auswahl, Zahlen, Datum). ICU4J ist nur
