@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Betonungspunkte
+
+- Abgehakt: #2657. Beleg: `Chapter9EmphasisDotsTest`. `{em=dot}`, `{em=circle}`, `{em=sesame}` … `{/em}`
+  setzen je Zeichen ein Zeichen mittig darüber. Vertikaltext (`VerticalTextLayout`) zeigt sie noch nicht.
+
 ## [Kapitel 9] Fehler aus dem Gegenlesen
 
 - Weblate: Folgeseiten nur auf demselben Server und Schema (Token nie über `http`), Singular beim Hochladen.

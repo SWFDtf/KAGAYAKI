@@ -1453,7 +1453,11 @@ public final class StyledTextLayout {
                     List<StyledChar> rubyBaseChars = new ArrayList<>();
                     TextTagParser.TextStyle firstStyle = span.style();
 
+                    // Betonungspunkte (#2657) bleiben je Zeichen getrennt, Lesungen werden zusammengefasst.
+                    boolean emphasis = TextTagParser.EMPHASIS_MARKS.containsValue(rubyReading);
+                    int first = spanIdx;
                     while (spanIdx < spans.size()
+                            && (spanIdx == first || !emphasis)
                             && spans.get(spanIdx).inlineImagePath() == null
                             && rubyReading.equals(spans.get(spanIdx).rubyReading())) {
                         TextTagParser.TextSpan rSpan = spans.get(spanIdx);

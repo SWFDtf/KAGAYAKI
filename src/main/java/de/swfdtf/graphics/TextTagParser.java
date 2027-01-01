@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -49,6 +50,9 @@ public final class TextTagParser {
         /** {@code {fast}} — reveal all characters prior to this tag instantaneously. */
         FAST
     }
+
+    /** Betonungszeichen für {@code {em=...}} ({@code #2657}). */
+    static final Map<String, String> EMPHASIS_MARKS = Map.of("dot", "\u2022", "circle", "\u25CB", "sesame", "\uFE45");
 
     /**
      * Immutable active style state attached to a {@link TextSpan}.
@@ -600,6 +604,7 @@ public final class TextTagParser {
         private int rubyBaseSpanStart = -1;
         private int rubyBaseSpanEnd = -1;
         private String shorthandRubyReading = null;
+        private String emphasisMark;
 
         private boolean inRubyReading = false;
         private final StringBuilder rubyReadingBuffer = new StringBuilder();
@@ -617,8 +622,34 @@ public final class TextTagParser {
             if (currentRun.length() == 0) {
                 return;
             }
-            spans.add(new TextSpan(currentRun.toString(), currentStyle(), shorthandRubyReading, null));
+            if (emphasisMark == null || shorthandRubyReading != null) {
+                spans.add(new TextSpan(currentRun.toString(), currentStyle(), shorthandRubyReading, null));
+            } else {
+                // #2657: je Zeichencluster ein Punkt, mittig darüber.
+                for (String cluster : GraphemeClusterCursor.clusters(currentRun.toString())) {
+                    spans.add(new TextSpan(cluster, currentStyle(), cluster.isBlank() ? null : emphasisMark, null));
+                }
+            }
             currentRun.setLength(0);
+        }
+
+        private boolean handleEmphasisStart(String arg) {
+            String mark = arg == null ? null : EMPHASIS_MARKS.get(arg);
+            if (mark == null) {
+                return false;
+            }
+            flushSpan();
+            emphasisMark = mark;
+            return true;
+        }
+
+        private boolean handleEmphasisEnd(String arg) {
+            if (arg != null || emphasisMark == null) {
+                return false;
+            }
+            flushSpan();
+            emphasisMark = null;
+            return true;
         }
 
         TextStyle currentStyle() {
@@ -692,6 +723,8 @@ public final class TextTagParser {
                 case "/rb" -> handleRubyBaseEnd(arg);
                 case "rt" -> handleRubyReadingStart(arg);
                 case "/rt" -> handleRubyReadingEnd(arg);
+                case "em" -> handleEmphasisStart(arg);
+                case "/em" -> handleEmphasisEnd(arg);
                 case "ruby" -> handleRubyShorthandStart(arg);
                 case "/ruby" -> handleRubyShorthandEnd(arg);
                 case "image" -> handleInlineImage(arg);
