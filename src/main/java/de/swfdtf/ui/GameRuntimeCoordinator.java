@@ -583,6 +583,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         fontManager.setLineBreakRules("keep-all".equalsIgnoreCase(configText(config, "ko.wordBreak")),
                 "loose".equalsIgnoreCase(configText(config, "kinsoku")));
         fontManager.setOpticalMarginAlignment("true".equalsIgnoreCase(configText(config, "opticalMarginAlignment")));
+        fontManager.setScriptTypographyProfile(de.swfdtf.graphics.ScriptTypographyProfile.parse(
+                configText(config, "scriptLineHeight"), configText(config, "scriptTracking")));
         de.swfdtf.graphics.StyledTextLayout.TypewriterController.setPauseSource(() -> {
             String own = configText(config,
                     "typewriterPunctuationPauses." + session.getPreferencesState().getLanguage());

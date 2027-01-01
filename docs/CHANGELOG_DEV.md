@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Zeilenhöhe je Schriftsystem
+
+- Abgehakt: #2759. Beleg: `Chapter9ScriptProfileTest`.
+- `config: scriptLineHeight = "Han:1.45, Arab:1.65, Latn:1.25"` und `scriptTracking = "Han:0.05"`.
+
 ## [Kapitel 9] Übergabe an Übersetzer und Tonstudio
 
 - Abgehakt: #2731, #2744, #2768, #2793. Beleg: `Chapter9HandoffTest`.

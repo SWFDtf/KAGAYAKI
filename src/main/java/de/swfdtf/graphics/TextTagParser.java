@@ -124,6 +124,13 @@ public final class TextTagParser {
                 null
         );
 
+        /** Derselbe Stil mit anderem Zeichenabstand. */
+        TextStyle withKerning(float value) {
+            return new TextStyle(bold, italic, underline, strikethrough, smallCaps, colorHex, alpha, fontSize,
+                    sizeDelta, fontPath, value, cps, wave, jitter, gradientStartHex, gradientEndHex,
+                    hyperlinkTarget, otFeatures, axisSettings);
+        }
+
         /**
          * Liefert die aktiven OpenType-Features dieses Stils ({@code #2649}).
          *

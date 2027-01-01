@@ -407,6 +407,20 @@ public final class FontManager implements AutoCloseable {
         return koreanKeepAll;
     }
 
+    private ScriptTypographyProfile scriptProfile = ScriptTypographyProfile.NONE;
+
+    /** Setzt Zeilenhöhe und Laufweite je Schriftsystem.
+     * @param profile Profil ({@code #2759}) */
+    public void setScriptTypographyProfile(ScriptTypographyProfile profile) {
+        this.scriptProfile = java.util.Objects.requireNonNull(profile, "profile");
+    }
+
+    /** Zeilenhöhe und Laufweite je Schriftsystem.
+     * @return Profil */
+    public ScriptTypographyProfile getScriptTypographyProfile() {
+        return scriptProfile;
+    }
+
     private boolean opticalMarginAlignment;
 
     /** Schaltet hängende Interpunktion.

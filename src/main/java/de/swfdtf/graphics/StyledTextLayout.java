@@ -1599,7 +1599,24 @@ public final class StyledTextLayout {
                         baseColorRgba[3] * style.alpha()
                 };
             }
-            return new StyledChar(codepoint, charIndex, style, rgba, hasGrad);
+            float tracking = fontManager.getScriptTypographyProfile().trackingOf(codepoint);
+            TextTagParser.TextStyle spaced = tracking == 0 ? style : style.withKerning(style.kerning()
+                    + tracking * fontManager.scaleFontSize(style.resolveFontSize(baseFontSize)));
+            return new StyledChar(codepoint, charIndex, spaced, rgba, hasGrad);
+        }
+
+        /** Größte Zeilenhöhe der Schriftsysteme einer Zeile in Pixeln, {@code 0} ohne Angabe ({@code #2759}). */
+        private float scriptLineHeight(List<LayoutAtom> line) {
+            float height = 0;
+            for (LayoutAtom atom : line) {
+                List<StyledChar> chars = atom instanceof WordAtom word ? word.chars()
+                        : atom instanceof RubyAtom ruby ? ruby.baseChars() : List.of();
+                for (StyledChar sc : chars) {
+                    height = Math.max(height, fontManager.getScriptTypographyProfile().lineHeight(sc.codepoint())
+                            * fontManager.scaleFontSize(sc.style().resolveFontSize(baseFontSize)));
+                }
+            }
+            return height;
         }
 
         private void flushWord(List<LayoutAtom> atoms, List<StyledChar> currentWord) {
@@ -1858,7 +1875,9 @@ public final class StyledTextLayout {
                 LineMetrics lm = computeLineMetrics(lineAtoms, defaultAtlas, defaultSize);
 
                 float lineBaselineY = cursorY + lm.rubyHeadroom + lm.ascent;
-                float bodyHeight = (lm.ascent + lm.descentAbs + lm.lineGap) * spacingMult;
+                float scripted = scriptLineHeight(lineAtoms);
+                float bodyHeight = scripted > 0 ? scripted * fontManager.getAccessibilityLineSpacingMultiplier()
+                        : (lm.ascent + lm.descentAbs + lm.lineGap) * spacingMult;
                 float lineTotalHeight = lm.rubyHeadroom + bodyHeight;
 
                 float cursorX = 0.0f;
