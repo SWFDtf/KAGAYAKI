@@ -73,6 +73,9 @@ public final class AudioBusMatrix {
         double a3;
         double ic1eq;
         double ic2eq;
+        boolean muted;
+        boolean soloed;
+        double peak;
 
         Bus(String name, int parent) {
             this.name = name;
@@ -310,13 +313,15 @@ public final class AudioBusMatrix {
             inputs[index.get(e.getKey())] = e.getValue();
         }
         double[] acc = accumulators;
+        boolean[] ownInput = audibleInputs();
         for (int i = 0; i < frames; i++) {
             stepFade();
             Arrays.fill(acc, 0.0);
             for (int bi = n - 1; bi >= 0; bi--) {
                 Bus b = buses.get(bi);
-                double x = acc[bi] + (inputs[bi] != null ? inputs[bi][i] : 0.0);
-                double y = filter(b, x) * dbToLinear(b.gainDb);
+                double x = acc[bi] + (ownInput[bi] && inputs[bi] != null ? inputs[bi][i] : 0.0);
+                double y = b.muted ? 0.0 : filter(b, x) * dbToLinear(b.gainDb);
+                b.peak = Math.max(b.peak, Math.abs(y));
                 if (b.parent >= 0) {
                     acc[b.parent] += y;
                 } else {
@@ -327,6 +332,72 @@ public final class AudioBusMatrix {
         if (masterLimiter != null) {
             masterLimiter.processMono(masterOut, 0, frames);
         }
+    }
+
+    // Bei Solo zählt der eigene Eingang nur, wenn der Bus oder ein Elternbus solo ist. Eltern stehen vorn.
+    private boolean[] audibleInputs() {
+        boolean anySolo = buses.stream().anyMatch(b -> b.soloed);
+        boolean[] audible = new boolean[buses.size()];
+        for (int i = 0; i < audible.length; i++) {
+            Bus b = buses.get(i);
+            audible[i] = !anySolo || b.soloed || b.parent >= 0 && audible[b.parent];
+        }
+        return audible;
+    }
+
+    /**
+     * Schaltet einen Bus stumm ({@code #2146}).
+     *
+     * @param bus   Busname
+     * @param muted stumm
+     */
+    public void setMuted(String bus, boolean muted) {
+        bus(bus).muted = muted;
+    }
+
+    /**
+     * Hebt einen Bus samt Unterbussen allein hervor; die Stumm-Schalter bleiben unverändert.
+     *
+     * @param bus    Busname
+     * @param soloed solo
+     */
+    public void setSoloed(String bus, boolean soloed) {
+        bus(bus).soloed = soloed;
+    }
+
+    /**
+     * Ob ein Bus stumm geschaltet ist.
+     *
+     * @param bus Busname
+     * @return Stumm-Schalter
+     */
+    public boolean isMuted(String bus) {
+        return bus(bus).muted;
+    }
+
+    /**
+     * Ob ein Bus solo geschaltet ist.
+     *
+     * @param bus Busname
+     * @return Solo-Schalter
+     */
+    public boolean isSoloed(String bus) {
+        return bus(bus).soloed;
+    }
+
+    /**
+     * Höchster Ausgangspegel seit dem letzten {@link #resetPeaks()}.
+     *
+     * @param bus Busname
+     * @return linearer Spitzenwert
+     */
+    public double peakHold(String bus) {
+        return bus(bus).peak;
+    }
+
+    /** Setzt alle Spitzenwerte zurück. */
+    public void resetPeaks() {
+        buses.forEach(b -> b.peak = 0.0);
     }
 
     private double filter(Bus b, double x) {

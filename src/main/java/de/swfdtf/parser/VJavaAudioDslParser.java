@@ -1,12 +1,16 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.parser.VJavaAudioAst.AudioDeclaration;
+import de.swfdtf.parser.VJavaAudioAst.AudioMaterialDecl;
+import de.swfdtf.parser.VJavaAudioAst.AudioPortalDecl;
 import de.swfdtf.parser.VJavaAudioAst.AudioZoneDecl;
 import de.swfdtf.parser.VJavaAudioAst.DspBusDecl;
 import de.swfdtf.parser.VJavaAudioAst.DspNodeDecl;
 import de.swfdtf.parser.VJavaAudioAst.MusicGraphDecl;
 import de.swfdtf.parser.VJavaAudioAst.MusicStateDecl;
+import de.swfdtf.parser.VJavaAudioAst.PolyphonyGroupDecl;
 import de.swfdtf.parser.VJavaAudioAst.Property;
+import de.swfdtf.parser.VJavaAudioAst.SnapshotDecl;
 import de.swfdtf.parser.VJavaAudioAst.SourceSpan;
 import de.swfdtf.parser.VJavaAudioAst.StingerDecl;
 import de.swfdtf.parser.VJavaAudioAst.TransitionDecl;
@@ -33,6 +37,7 @@ import java.util.Set;
  * dsp_bus NAME [-&gt; PARENT][:]  { property | dsp_node KIND NAME[:] {property} }
  * dsp_node KIND NAME[:]    { property }
  * audio_zone NAME[:]       { property }
+ * polyphony_group NAME[:]  { max_voices N | stealing_policy oldest|quietest|furthest }
  * property := KEY {VALUE}
  * </pre>
  * <p>Semantische Prüfungen: eindeutige Zustands-/Stinger-Namen je Graph, Übergänge referenzieren
@@ -128,6 +133,10 @@ public final class VJavaAudioDslParser {
             case "dsp_bus" -> dspBus(root);
             case "dsp_node" -> dspNode(root);
             case "audio_zone" -> audioZone(root);
+            case "polyphony_group" -> polyphonyGroup(root);
+            case "audio_snapshot" -> snapshot(root);
+            case "@audio_material" -> material(root);
+            case "@audio_portal" -> portal(root);
             default -> throw error(root, "Unknown audio DSL declaration '" + kw + "'");
         };
     }
@@ -269,6 +278,71 @@ public final class VJavaAudioDslParser {
         List<String> h = header(line, "audio_zone");
         expectCount(line, h, 1, "audio_zone NAME");
         return new AudioZoneDecl(h.get(0), properties(line), span(line));
+    }
+
+    private static AudioMaterialDecl material(Line line) {
+        List<String> h = header(line, "@audio_material");
+        expectCount(line, h, 2, "@audio_material SURFACE MATERIAL");
+        return new AudioMaterialDecl(h.get(0), h.get(1), span(line));
+    }
+
+    private static AudioPortalDecl portal(Line line) {
+        List<String> h = header(line, "@audio_portal");
+        double width = 1.0;
+        if (h.size() == 3) {
+            width = h.get(2).matches("[0-9]+(\\.[0-9]+)?") ? Double.parseDouble(h.get(2)) : 0.0;
+        }
+        if (h.size() < 2 || h.size() > 3 || width <= 0.0) {
+            throw error(line, "Expected '@audio_portal FROM TO [WIDTH]' with a positive width");
+        }
+        return new AudioPortalDecl(h.get(0), h.get(1), width, span(line));
+    }
+
+    private static PolyphonyGroupDecl polyphonyGroup(Line line) {
+        List<String> h = header(line, "polyphony_group");
+        expectCount(line, h, 1, "polyphony_group NAME");
+        List<Property> entries = properties(line);
+        int maxVoices = 0;
+        String policy = "oldest";
+        for (int i = 0; i < entries.size(); i++) {
+            Property p = entries.get(i);
+            Line child = line.children.get(i);
+            String value = p.values().size() == 1 ? p.values().get(0) : "";
+            if ("max_voices".equals(p.key()) && value.matches("[1-9][0-9]{0,3}")) {
+                maxVoices = Integer.parseInt(value);
+            } else if ("stealing_policy".equals(p.key()) && value.matches("oldest|quietest|furthest")) {
+                policy = value;
+            } else {
+                throw error(child, "Expected 'max_voices N' or 'stealing_policy oldest|quietest|furthest'");
+            }
+        }
+        if (maxVoices == 0) {
+            throw error(line, "polyphony_group needs max_voices");
+        }
+        return new PolyphonyGroupDecl(h.get(0), maxVoices, policy, span(line));
+    }
+
+    private static SnapshotDecl snapshot(Line line) {
+        List<String> h = header(line, "audio_snapshot");
+        expectCount(line, h, 1, "audio_snapshot NAME");
+        List<Property> parameters = properties(line);
+        for (int i = 0; i < parameters.size(); i++) {
+            Property p = parameters.get(i);
+            Line child = line.children.get(i);
+            if (!"bus_parameter".equals(p.key()) || p.values().size() != 3 || !"gain".equals(p.values().get(1))) {
+                throw error(child, "Expected 'bus_parameter BUS gain DB'");
+            }
+            double db;
+            try {
+                db = Double.parseDouble(p.values().get(2));
+            } catch (NumberFormatException e) {
+                throw error(child, "Not a number: " + p.values().get(2));
+            }
+            if (!(db <= 0.0)) {
+                throw error(child, "bus_parameter gain must be 0 dB or lower");
+            }
+        }
+        return new SnapshotDecl(h.get(0), parameters, span(line));
     }
 
     // ----------------------------------------------------------------- Hilfsfunktionen

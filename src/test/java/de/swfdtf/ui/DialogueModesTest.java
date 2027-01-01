@@ -9,6 +9,7 @@ import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.state.LocalizationManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.glfw.GLFW;
@@ -59,6 +60,39 @@ class DialogueModesTest {
         VJavaAst.ProjectAst project = ProjectScanner.scan(projectDir);
         EngineAPI api = new EngineAPI(EngineConfig.builder().projectDir(projectDir).headless(true).build());
         return new ScriptSession(project, api);
+    }
+
+    @Test
+    void dualSubtitlesRenderBothLinesWithoutCollision(@TempDir Path projectDir) throws Exception {
+        ScriptSession session = createSession(projectDir);
+        LocalizationManager localization = new LocalizationManager();
+        localization.registerTranslation("japanese", "Hello world from KAGAYAKI.", "KAGAYAKI kara konnichiwa.");
+        session.getRuntime().setLocalizationManager(localization);
+        ScreenManager sm = new ScreenManager();
+        PreferencesScreen preferences = new PreferencesScreen(session, sm);
+        session.getPreferencesState().setSecondSubtitleLanguage("japanese");
+        preferences.cycleSecondSubtitleStyle();
+        AdvDialogueScreen adv = new AdvDialogueScreen(session, sm);
+        sm.showScreen(adv);
+        session.start("start");
+        sm.update(0.0, null);
+
+        TextWidget second = adv.getSecondSubtitleText();
+        assertEquals("KAGAYAKI kara konnichiwa.", second.getText());
+        assertEquals(28.0f, second.getFontSize(), 0.01f);
+        sm.update(0.0, null);
+        Rect2f primary = adv.getDialogueTextWidget().getBounds();
+        Rect2f other = second.getBounds();
+        Rect2f panel = adv.getDialogueBoxBounds();
+        assertTrue(other.y() >= primary.y() + primary.height() - 0.5f, primary + " " + other);
+        assertTrue(other.y() + other.height() <= panel.y() + panel.height(), panel + " " + other);
+        assertTrue(primary.height() >= 150.0f && panel.y() >= 0.0f);
+
+        session.getPreferencesState().setSecondSubtitleLanguage("");
+        adv.handlePrimaryAdvance();
+        adv.handlePrimaryAdvance();
+        sm.update(0.0, null);
+        assertEquals("", adv.getSecondSubtitleText().getText());
     }
 
     @Test

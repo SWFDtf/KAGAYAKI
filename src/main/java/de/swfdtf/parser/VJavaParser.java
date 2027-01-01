@@ -135,9 +135,13 @@ public final class VJavaParser {
             Pattern.compile("^([a-z_]+)\\s*:\\s*((?:bind|twoWay|expr)\\s*[(:].*)$");
     private static final Pattern PSEUDO_CLASS_HEADER = Pattern.compile("^:[a-z-]+\\s*:$");
     private static final List<String> STATEMENT_KEYWORDS = List.of("scene", "show", "hide", "with", "play", "queue",
-            "stop", "voice", "nvl", "window", "pause", "preload", "jump", "call", "return", "input", "if", "menu",
+            "stop", "voice", "apply_snapshot",
+            "nvl", "window", "pause", "preload", "jump", "call", "return", "input", "if", "menu",
             "pass", "scene3d", "spawn3d", "despawn3d", "set3d", "camera3d", "fog3d", "material3d", "light3d",
             "sun3d", "sky3d", "bloom3d", "hide3d", "explore3d", "zone3d");
+
+    private static final Pattern APPLY_SNAPSHOT =
+            Pattern.compile("^\"([^\"]+)\"(?:\\s+over\\s+([0-9]+(?:\\.[0-9]+)?)\\s*s)?$");
 
     private static final Set<String> SCREEN_TEXT_WIDGETS = Set.of("text", "label", "textbutton", "button");
 
@@ -1464,6 +1468,7 @@ public final class VJavaParser {
                     case "queue" -> statements.add(parseQueueStatement(curr));
                     case "stop" -> statements.add(parseStopStatement(curr));
                     case "voice" -> statements.add(parseVoiceStatement(curr));
+                    case "apply_snapshot" -> statements.add(parseApplySnapshot(curr));
                     case "nvl" -> statements.add(parseNvlStatement(curr));
                     case "window" -> statements.add(parseWindowStatement(curr));
                     case "block_rollback" -> {
@@ -1680,6 +1685,9 @@ public final class VJavaParser {
         double fadeInSeconds = 0.0;
         double volume = 1.0;
         double loopStartSeconds = 0.0;
+        double pitchMin = 1.0;
+        double pitchMax = 1.0;
+        double lowPassHz = 0.0;
 
         int i = 2;
         while (i < parts.size()) {
@@ -1720,7 +1728,21 @@ public final class VJavaParser {
                     }
                     i += 2;
                 }
-                default -> throw error(token, "Unknown option in 'play' statement: " + opt);
+                default -> {
+                    if (opt.startsWith("pitch=")) {
+                        String[] range = opt.substring(6).split("\\.\\.", -1);
+                        pitchMin = parseDoubleStrict(range[0], token, "pitch");
+                        pitchMax = range.length > 1 ? parseDoubleStrict(range[1], token, "pitch") : pitchMin;
+                        if (range.length > 2 || !(pitchMin > 0.0 && pitchMax >= pitchMin && pitchMax < 100.0)) {
+                            throw error(token, "Invalid pitch range, expected 'pitch=MIN..MAX': " + opt);
+                        }
+                    } else if (opt.startsWith("lpf=")) {
+                        lowPassHz = parseDoubleStrict(opt.substring(4), token, "lpf");
+                    } else {
+                        throw error(token, "Unknown option in 'play' statement: " + opt);
+                    }
+                    i++;
+                }
             }
         }
 
@@ -1732,7 +1754,10 @@ public final class VJavaParser {
                 volume,
                 loopStartSeconds,
                 token.sourceFile(),
-                token.lineNumber()
+                token.lineNumber(),
+                pitchMin,
+                pitchMax,
+                lowPassHz
         );
     }
 
@@ -1811,6 +1836,15 @@ public final class VJavaParser {
         }
         String assetPath = unquoteIfSingleStringLiteral(rest, token);
         return new VoiceStatement(assetPath, token.sourceFile(), token.lineNumber());
+    }
+
+    private VJavaAst.ApplySnapshotStatement parseApplySnapshot(Token token) {
+        Matcher m = APPLY_SNAPSHOT.matcher(stripKeyword(token.text(), "apply_snapshot", token));
+        if (!m.matches()) {
+            throw error(token, "Expected 'apply_snapshot \"name\" [over <seconds>s]', got: " + token.text());
+        }
+        double seconds = m.group(2) == null ? 0.0 : Double.parseDouble(m.group(2));
+        return new VJavaAst.ApplySnapshotStatement(m.group(1), seconds, token.sourceFile(), token.lineNumber());
     }
 
     private NvlStatement parseNvlStatement(Token token) {

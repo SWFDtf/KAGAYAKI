@@ -22,6 +22,19 @@ public final class ShaderProgram {
 
     private int programId = 0;
     private final Map<String, Integer> uniformLocations = new HashMap<>();
+    private static volatile float[] audioUniforms;
+
+    /**
+     * Sets the values every program receives on {@link #bind()} as {@code u_audio_bass}, {@code u_audio_rms} and
+     * {@code u_audio_beat} ({@code #2189}).
+     *
+     * @param bass bass energy
+     * @param rms  level
+     * @param beat beat envelope
+     */
+    public static void setAudioUniforms(float bass, float rms, float beat) {
+        audioUniforms = new float[] {bass, rms, beat};
+    }
 
     /**
      * Installiert den Binär-Cache für alle folgenden {@link #compile(String, String)}-Aufrufe ({@code #5561}).
@@ -144,6 +157,11 @@ public final class ShaderProgram {
         RenderPipeline2D.flushPendingQuads();
         requireCompiled();
         GL20.glUseProgram(programId);
+        if (audioUniforms != null) {
+            setUniformFloat("u_audio_bass", audioUniforms[0]);
+            setUniformFloat("u_audio_rms", audioUniforms[1]);
+            setUniformFloat("u_audio_beat", audioUniforms[2]);
+        }
     }
 
     /**

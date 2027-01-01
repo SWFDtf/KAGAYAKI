@@ -22,6 +22,7 @@ public final class AudioDuckingController {
     private final double releaseSeconds;
 
     private boolean voiceActive;
+    private boolean sCurve;
     private float duckMultiplier = 1.0f;
 
     /**
@@ -50,6 +51,15 @@ public final class AudioDuckingController {
         this.duckedGain = duckedGain;
         this.attackSeconds = attackSeconds;
         this.releaseSeconds = releaseSeconds;
+    }
+
+    /**
+     * Blendet in Kosinusform statt linear ({@code #2161}), für Hörbuch- und Monolog-Passagen.
+     *
+     * @param enabled S-Kurve
+     */
+    public synchronized void setSCurve(boolean enabled) {
+        this.sCurve = enabled;
     }
 
     /**
@@ -115,6 +125,10 @@ public final class AudioDuckingController {
      * @return current ducking gain multiplier
      */
     public synchronized float getDuckMultiplier() {
+        if (sCurve && duckedGain < 1.0f) {
+            double progress = (1.0 - duckMultiplier) / (1.0 - duckedGain);
+            return (float) (1.0 - (1.0 - duckedGain) * (1.0 - Math.cos(Math.PI * progress)) / 2.0);
+        }
         return duckMultiplier;
     }
 
@@ -129,7 +143,7 @@ public final class AudioDuckingController {
         if (!Float.isFinite(baseGain) || baseGain < 0.0f) {
             throw new IllegalArgumentException("baseGain must be finite and >= 0, got: " + baseGain);
         }
-        return baseGain * duckMultiplier;
+        return baseGain * getDuckMultiplier();
     }
 
     /**

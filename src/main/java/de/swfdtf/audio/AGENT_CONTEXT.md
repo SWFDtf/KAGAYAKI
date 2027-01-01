@@ -93,6 +93,104 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `Hdf5SofaReader` | `final class` (package-private) | `#2050`: HDF5-/NetCDF-4-Leser (jHDF 0.16.0): Variablen als Wurzel-Datensätze, Attribute an Wurzel bzw. Datensatz, numerische Typen werden zu `double[]` |
 | `BinauralRenderer` | `final class` | `#2050`: HRIR-Faltung bewegter Mono-Quellen mit Block-Überblendung; `sphericalFromListenerSpace` |
 | `BeatGridImporter` | `final class` | `#2051`: Beat-Grid/Cues aus MIDI (Tempo/Taktart/Marker), WAV (`cue `/`labl`/`ltxt`) und Reaper-RPP; `BeatGrid` (`toJson`, `withCues`, `toMusicSegment`), `Beat`, `TempoPoint`, `SignaturePoint`, `Marker`, `Region` |
+| `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
+| `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
+| `AudioReactiveEnvelope` | `final class` | `#2189`: Bass, Pegel und Beat-Hüllkurve für `u_audio_*` |
+| `AdaptiveVoicePlayout` | `final class` | `#2134`: Jitter-Polster folgt dem Netz, Perioden dehnen/stauchen |
+| `SynthPatchSysEx` | `final class` | `#2179`: PolyBLEP-Patches als SysEx und `.syx`-Bank |
+| `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
+| `CabinetSimulator` | `final class` | `#2166`: Boxen-Faltung mit Sättigung |
+| `WhisperProximity` | `final class` | `#2173`: Flüstern dicht am Kopf |
+| `StemPracticePlayer` | `final class` | `#2176`: Stems stumm, A/B-Schleife (nicht an adaptive Musik angeschlossen) |
+| `CaptionTranslator` | `final class` | `#2180`: asynchroner Übersetzungs-Hook |
+| `LipSyncLanguagePack` | `enum` | `#2183`: Silben/Moren je Sprache (nicht ans Alignment angeschlossen) |
+| `StepManiaChart` | `final class` | `#2184`: `.sm`-Zeiten |
+| `ThereminSynth` | `final class` | `#2192`: stufenloser Synth |
+| `SoundscapeCycle` | `final class` | `#2193`: Tierstimmen nach Zeit |
+| `FoleyRustle` | `final class` | `#2200`: Kleidungsgeräusch |
+| `AudioBenchmark` | `final class` | `#2201`: CLI-Benchmark mit JSON |
+| `TapeDeck` | `final class` | `#2164`: Wow, Hiss, Kassetten-Stopp |
+| `VinylNoise` | `final class` | `#2165`: Knistern, Rumpeln, Nadel |
+| `MorseEncoder` | `final class` | `#2167`: Morse-Ton und Blink-Zeiten |
+| `ScalaTuning` | `final class` | `#2170`: `.scl`/`.kbm`-Stimmung |
+| `CrowdMurmur` | `final class` | `#2172`: Stimmengemurmel |
+| `TurntableScrubber` | `final class` | `#2181`: Scratchen mit Hermite-Interpolation |
+| `CensorBuffer` | `final class` | `#2182`: Zensur-Piep mit 200 ms Vorlauf |
+| `ChordProgressionGenerator` | `final class` | `#2186`: Akkordfolgen |
+| `RadioTuner` | `final class` | `#2187`: Sendersuchen |
+| `PlosiveGuard` | `final class` | `#2195`: Pop-Schutz |
+| `FdnReverb` | `final class` | `#2196`: einfrierbarer FDN-Hall |
+| `SplinePathEmitter` | `final class` | `#2198`: Quelle auf Bahn mit Doppler |
+| `HoaDecoder` | `final class` | `#2112`: Ambisonics 3. Ordnung auf 32 virtuelle Lautsprecher |
+| `SpectralFreeze` | `final class` | `#2115`: Phase-Vocoder-Freeze |
+| `ResonatorBank` | `final class` | `#2115`: 32 Resonator-Kämme |
+| `BrirSynthesizer` | `final class` | `#2121`: Stereo-Raumantwort aus Quader und HRTF |
+| `StemBouncer` | `final class` | `#2122`: Stems offline, Float-WAV |
+| `LookaheadDucker` | `final class` | `#2140`: Ducking mit 40 ms Vorausschau |
+| `CutsceneAudioTimeline` | `final class` | `#2147`: Audio-Zustand je Zeitpunkt (nicht an die Engine angeschlossen) |
+| `PeakingEq` | `final class` | `#2131`: parametrischer Glockenfilter |
+| `EdgeDiffraction` | `final class` | `#2120`: Kantenbeugung nach Maekawa (nicht UTD), Winkel in den Schatten |
+| `SurroundPanner` | `final class` | `#2126`: VBAP auf 7.1.4 |
+| `ExpressionCoupler` | `final class` | `#2128`: Augenbrauen-Impulse aus Energie und F0 |
+| `VoiceChangerPreset` | `enum` | `#2135`: Funk, Helm, Dämon, Holo |
+| `WeatherAmbienceMixer` | `final class` | `#2137`: Regen/Wind-Pegel mit Dach |
+| `StereoPhaseGuard` | `final class` | `#2142`: 3-Band-Verbreiterung mit Korrelationsschutz |
+| `VoiceLayerSelector` | `final class` | `#2143`: Nah/Mittel/Ruf nach Abstand |
+| `WindSynth` | `final class` | `#2144`: Windrauschen nach Tempo |
+| `BeatSnap` | `final class` | `#2159`: SFX aufs Raster im 80-ms-Fenster |
+| `VoiceChatMixer` | `final class` | `#2160`: Lautstärke/Bus je Spieler, 0 % dekodiert nicht |
+| `Waveshaper` | `final class` | `#2065`: `tanh`/Triode/Wavefolder mit 2x/4x-FIR-Oversampling |
+| `Bitcrusher` | `final class` | `#2066`: Bit- und Raten-Reduktion, deterministisches TPDF-Dithering |
+| `Lfo` / `EnvelopeFollower` / `ModulationLink` | `final class` | `#2067`: Steuersignale und Kopplung an Parameter beliebiger Knoten |
+| `StereoWidthProcessor` | `final class` | `#2068`: Mid/Side mit Bass-Mono unter 120 Hz |
+| `TransientShaper` | `final class` | `#2069`: Attack/Sustain getrennt anheben oder dämpfen |
+| `LoopSynthesizer` | `final class` | `#2097`: nahtlose Schleife aus Aufnahmen ohne Loop-Marker |
+| `SubBassRouter` | `final class` | `#2098`: LR8-Weiche, 5.1-LFE oder Bass-Mono |
+| `BusCompressor` | `final class` | `#2100`: Kompressor mit Auto-Makeup und `TruePeakLimiter` |
+| `DcBlocker` | `final class` | `#2103`: 20-Hz-Hochpass als `DspNode` |
+| `AmbisonicDecoder` | `final class` | `#2052`: B-Format erster Ordnung mit Kopfdrehung auf Stereo |
+| `NearFieldCompensator` | `final class` | `#2053`: Nahfeld-Pegeldifferenz und Bass-Shelf |
+| `DopplerProcessor` | `final class` | `#2054`: Tonhöhenfaktor mit Glättung und Mach-Grenze |
+| `PortalFilter` | `final class` | `#2055`: stufenlose Türöffnung als `DspNode` |
+| `EarlyReflections` | `final class` | `#2056`: Spiegelquellen 1./2. Ordnung als Delay-Abgriffe |
+| `SplitscreenAudioRouter` | `final class` | `#2058`: 2–4 Hörer, gemeinsam oder getrennt |
+| `MediumAcoustics` | `final class` | `#2059`: Wasser-, Nebel-, Vakuum-Profile |
+| `StemEnergyMapper` | `final class` | `#2060`: Spline-Kurven je Stem |
+| `VirtualVoiceSystem` / `OpenAlVoiceBackend` | `final class` | `#2096`: logische Stimmen auf 64 Quellen |
+| `ImpactSoundMapper` | `final class` | `#2099`: Aufprallvarianten aus dem Stoßimpuls |
+| `VoicePriorityDucker` | `final class` | `#2102`: Ducking nach Rollenpriorität |
+| `CueContainer` | `final class` | `#2104`: Shuffle, Gewichtung, Sequenz, Schalter |
+| `FmSynth` | `final class` | `#2070`: 4-Operator-FM-Synthesizer |
+| `ZeroLatencyConvolver` | `final class` | Faltungshall ohne Latenz mit wachsenden FFT-Blöcken (`#2113`). |
+| `TrueStereoConvolver` | `final class` | Vierfach-Faltung LL/LR/RL/RR (`#2156`). |
+| `GrainCloud` | `final class` | Granularsynthese mit Einfrieren (`#2114`). |
+| `KarplusStrong` | `final class` | Physikalisches Modell für Klingen, Saiten, Holz (`#2116`). |
+| `PitchDetector` | `final class` | YIN-Grundtonschätzung (`#2150`). |
+| `SpectralRegression` | `final class` | Bandweiser Vergleich gerenderter Audiostände (`#2123`). |
+| `SwingQuantizer` | `final class` | Swing und Humanisierung (`#2124`). |
+| `SoundDelayLine` | `final class` | Schalllaufzeit mit 343 m/s (`#2125`). |
+| `VirtualBass` | `final class` | 2. und 3. Harmonische für Tiefton (`#2136`). |
+| `Crossfeed` | `final class` | Kopfhörer-Übersprechen (`#2152`). |
+| `PlaybackProfile` | `enum` | Profile Kopfhörer, TV, Handheld (`#2127`). |
+| `DeEsser` | `final class` | Senkt Zischlaute (`#2139`). |
+| `BreathGate` | `final class` | Senkt Atemgeräusche mit 5 ms Vorschau (`#2157`). |
+| `AudioFingerprint` | `final class` | Findet doppelte Audiodateien (`#2145`). |
+| `SnapshotFade` | `final class` | dB-Überblendung zwischen `audio_snapshot`-Pegeln, von `AudioEngine.applySnapshot` genutzt (`#2105`). |
+| `SfzInstrument` | `final class` | `#2072`: SFZ-Parser mit Round-Robin |
+| `MouthSpriteSequencer` | `final class` | `#2078`: Visem zu Mund-Sprite mit Mindesthaltezeit |
+| `VoiceActivityDetector` | `final class` | `#2085`: Spracherkennung mit Nachlauf und Komfortrauschen |
+| `TimeStretcher` | `final class` | `#2101`: WSOLA-Zeitdehnung |
+| `AcousticProbeGrid` | `final class` | `#2057`: adaptives Octree vorberechneter Raumakustik |
+| `ChiptuneSynth` | `final class` | `#2074`: NES-/GameBoy-Kanäle nach Registern |
+| `MidiOrchestrator` | `final class` | `#2076`: Instrumentwechsel zum Takt |
+| `VisemeRigAdapter` | `final class` | `#2077`: Visem-Gewichte zu Live2D-/Morph-Parametern |
+| `SpectralDenoiser` | `final class` | `#2084`: Wiener-Filter gegen stationäres Rauschen |
+| `ProximityVoiceRouter` | `final class` | `#2086`: Nähe oder Funk mit Squelch |
+| `SoundBank` | `final class` | `#2087`: `.vsbank` gemappt, LRU, Vorladen |
+| `LoudnessNormalizer` | `final class` | `#2089`: Ziel-LUFS und ReplayGain |
+| `BeatPhaseClock` | `final class` | `#2106`: Takt abzüglich Ausgabelatenz |
+| `TempoWarp` | `final class` | `#2061`: Tempo ±15 % bei gleicher Tonhöhe |
+| `FormantShifter` | `final class` | `#2110`: Formanten verschieben, Grundton bleibt |
 | `AudioHandoff` | `final class` | Kanalzustand inklusive Wiedergabeposition für `core.SessionHandoff` (`#5603`). |
 
 ## Öffentliche API-Signaturen
@@ -223,6 +321,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     public synchronized Path resolveAudioPath(String assetPath)
     public synchronized void registerInMemoryAudio(String assetPath, AudioDecoder.DecodedAudio audio)
     public synchronized void syncVolumesFromPreferences()
+    public synchronized void setLoudnessTargetLufs(double lufs)
     public synchronized void setBusMuted(String bus, boolean muted) / public synchronized boolean isBusMuted(String bus)
     public synchronized void setSoloBus(String bus) / public synchronized String getSoloBus()
     public ScriptRuntime.AudioBridge createScriptAudioBridge()

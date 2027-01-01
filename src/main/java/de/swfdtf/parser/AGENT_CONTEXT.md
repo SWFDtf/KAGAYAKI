@@ -199,6 +199,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `BehaviorTree` (`Node`, `Leaf`, `Selector`, `Sequence`, `Parallel`, `Status`) | `final class` mit verschachtelten Typen | Verhaltensbaum mit `RUNNING`/`SUCCESS`/`FAILURE`; reaktiver `Selector` bricht niedriger priorisierte laufende Blätter im selben Tick ab (`#1177`). Keine `bt`-Syntax, keine Anbindung an `CoroutineScheduler`. |
 | `SmtBoundsObligation` & `Verdict` | `final class` / `enum` | SMT-LIB-Skript (`QF_LIA`) für die Indexgrenzen-Obligation `lo <= i < hi ⇒ 0 <= i < len` und Auswertung der Solver-Ausgabe (`#1202`). Kein Einsatz im Compiler, kein eingebundener Solver. |
 | `PatternDecisionTreeCompiler` & `Pat`, `Ctor`, `Wild`, `Adt`, `Row`, `Node`, `Leaf`, `Switch`, `Value` | `final class` mit verschachtelten Records | Maranget-Entscheidungsbaum mit DAG-Teilung; jede Teilposition wird je Pfad höchstens einmal inspiziert (`#1209`). Nicht an `VJavaCoreAst.Match` angebunden. |
+| `MmlParser` (`Note`, `MmlException`) | `final class` mit Record | `#2075`: Music Macro Language zu Noten-Ereignissen; Fehler mit Spaltenangabe |
 
 ## Öffentliche API-Signaturen
 
@@ -1094,3 +1095,7 @@ Backpressure entsteht durch die Kanalkapazität, z. B. `channel(1)` (`#1119`).
   `Bloom3DStatement`, `Hide3DStatement`.
 - `ConditionEvaluator.evaluate(expr, state, persistent, fallback)` loest unbekannte Namen auf (`s1.y`).
 - `ExecutionSnapshot.stage3d` und `SaveSlotData.SavedScriptPosition.stage3d` tragen den Buehnenstand.
+
+## Music Macro Language (#2075)
+
+`MmlParser.parse(String)` liefert `Note`-Ereignisse; Fehler als `MmlException` mit Spalte.

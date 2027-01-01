@@ -69,11 +69,22 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     private final Map<String, AudioChannel> channels = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> decodedFileCache = new LinkedHashMap<>(16, 0.75f, true);
     private long decodedCacheBudgetBytes = Long.MAX_VALUE;
+    private double loudnessTargetLufs = Double.NaN;
+    private final SnapshotFade snapshotFade = new SnapshotFade();
     private final Map<String, AudioDecoder.DecodedAudio> registeredMemoryAudio = new LinkedHashMap<>();
     private final Map<String, AudioDecoder.DecodedAudio> bleepCache = new LinkedHashMap<>();
     private final AudioDuckingController duckingController = new AudioDuckingController();
     /** Name des Kanals für Oberflächenklänge. */
     public static final String CHANNEL_UI = "ui";
+
+    /** Narrator track describing the picture ({@code #2199}); silent unless switched on in the preferences. */
+    public static final String CHANNEL_DESCRIPTION = "description";
+
+    private static final float DESCRIPTION_DUCK = 0.3f;
+    private Runnable heldDescription;
+    private float shapePitch = 1.0f;
+    private float shapeLowPassHz;
+    private Runnable heldVoice;
 
     /** Name des Gesamt-Busses für Stumm und Solo. */
     public static final String BUS_MASTER = "master";
@@ -401,6 +412,19 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     @Override
+    public synchronized void playShaped(String ch, String path, boolean loop, double fadeIn, double vol,
+            double loopStartSeconds, double pitch, double lowPassHz) {
+        shapePitch = (float) pitch;
+        shapeLowPassHz = (float) lowPassHz;
+        try {
+            play(ch, path, loop, fadeIn, vol, loopStartSeconds);
+        } finally {
+            shapePitch = 1.0f;
+            shapeLowPassHz = 0.0f;
+        }
+    }
+
+    @Override
     public synchronized void play(
             String ch,
             String path,
@@ -434,12 +458,45 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             }
         }
 
-        AudioChannel channel = getChannel(targetChannel);
-        channel.clearQueue();
-        startAssetOnChannel(channel, effectivePath, effectiveLoop, fadeIn, (float) effectiveVol, loopStartSeconds);
-        if (channel.isPlaying()) {
-            pushAudioCaption(targetChannel, path);
+        String startChannel = targetChannel;
+        String startPath = effectivePath;
+        boolean startLoop = effectiveLoop;
+        float startVol = (float) effectiveVol;
+        float pitch = shapePitch;
+        float lowPassHz = shapeLowPassHz;
+        Runnable start = () -> {
+            AudioChannel channel = getChannel(startChannel);
+            channel.clearQueue();
+            if (pitch == 1.0f && lowPassHz <= 0.0f) {
+                startAssetOnChannel(channel, startPath, startLoop, fadeIn, startVol, loopStartSeconds);
+            } else {
+                // Geformte Klänge werden ganz dekodiert; Streams kennen weder Tonhöhe noch Filter.
+                AudioDecoder.DecodedAudio decoded = loadOrResolveAudio(startPath);
+                if (decoded != null) {
+                    channel.playShaped(startPath, lowPass(decoded, lowPassHz), startLoop, Math.max(0.0, fadeIn),
+                            startVol, loopStartSeconds, pitch);
+                }
+            }
+            if (channel.isPlaying()) {
+                pushAudioCaption(startChannel, path);
+            }
+        };
+        // Beschreibung und Dialog reden nie gleichzeitig: wer später kommt, wartet auf die Lücke.
+        if (CHANNEL_DESCRIPTION.equals(startChannel)) {
+            if (preferencesState == null || !preferencesState.isAudioDescription()) {
+                return;
+            }
+            if (getChannel(CHANNEL_VOICE).isPlaying()) {
+                heldDescription = start;
+                return;
+            }
+        } else if (CHANNEL_VOICE.equals(startChannel)) {
+            if (getChannel(CHANNEL_DESCRIPTION).isPlaying()) {
+                heldVoice = start;
+                return;
+            }
         }
+        start.run();
     }
 
     /**
@@ -465,6 +522,12 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
      */
     @Override
     public synchronized void stop(String ch, double fadeOut) {
+        if ("all".equalsIgnoreCase(ch) || CHANNEL_VOICE.equals(ch)) {
+            heldVoice = null;
+        }
+        if ("all".equalsIgnoreCase(ch) || CHANNEL_DESCRIPTION.equals(ch)) {
+            heldDescription = null;
+        }
         if (disposed) {
             return;
         }
@@ -566,14 +629,14 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
     @Override
     public synchronized Object captureAudioSnapshot() {
-        return snapshotAllChannels();
+        return new CapturedAudio(snapshotAllChannels(), snapshotFade.target());
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public synchronized void restoreAudioSnapshot(Object snapshot) {
-        if (snapshot instanceof Map<?, ?> map) {
-            restoreAllChannels((Map<String, AudioChannel.ChannelSnapshot>) map);
+        if (snapshot instanceof CapturedAudio captured) {
+            snapshotFade.fadeTo(captured.mixGainsDb(), 0.0);
+            restoreAllChannels(captured.channels());
         }
     }
 
@@ -667,12 +730,34 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     /**
+     * Feeds the music channel into an audio-reactive envelope ({@code #2189}).
+     *
+     * @param envelope target
+     * @param dt       frame time in seconds
+     */
+    public synchronized void feed(AudioReactiveEnvelope envelope, double dt) {
+        AudioChannel music = getChannel(CHANNEL_MUSIC);
+        float[] bands = music.getCurrentSpectrumBands(8);
+        envelope.update(Math.max(bands[0], bands[1]), music.getCurrentRms(), dt);
+    }
+
+    /**
      * Returns the real-time RMS amplitude of the {@code voice} channel for lip-sync animation.
      *
      * @return voice RMS amplitude in {@code [0, 1]}
      */
     public synchronized float getActiveVoiceRms() {
         return getChannel(CHANNEL_VOICE).getCurrentRms();
+    }
+
+    /**
+     * Voice RMS ahead of the playback cursor ({@code #2109}).
+     *
+     * @param leadSeconds look-ahead in seconds
+     * @return voice RMS amplitude in {@code [0, 1]}
+     */
+    public synchronized float getActiveVoiceRms(double leadSeconds) {
+        return getChannel(CHANNEL_VOICE).getRmsAhead(leadSeconds);
     }
 
     /**
@@ -736,6 +821,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         if (disposed) {
             return;
         }
+        snapshotFade.update(dt);
         syncVolumesFromPreferences();
         for (AudioChannel channel : channels.values()) {
             channel.update(dt);
@@ -749,6 +835,15 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
         ambientCrossfadeMixer.update(dt);
         closedCaptionQueue.update(dt);
+        if (heldVoice != null && !getChannel(CHANNEL_DESCRIPTION).isPlaying()) {
+            Runnable next = heldVoice;
+            heldVoice = null;
+            next.run();
+        } else if (heldDescription != null && !getChannel(CHANNEL_VOICE).isPlaying()) {
+            Runnable next = heldDescription;
+            heldDescription = null;
+            next.run();
+        }
 
         AudioChannel voiceChannel = channels.get(CHANNEL_VOICE);
         boolean voiceActive = voiceChannel != null && voiceChannel.isPlaying();
@@ -756,6 +851,9 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         duckingController.update(dt);
         uiDuckSeconds = Math.max(0.0, uiDuckSeconds - dt);
         float duckMult = Math.min(duckingController.getDuckMultiplier(), uiDuckSeconds > 0.0 ? uiDuckGain : 1.0f);
+        if (getChannel(CHANNEL_DESCRIPTION).isPlaying()) {
+            duckMult = Math.min(duckMult, DESCRIPTION_DUCK);
+        }
 
         AudioChannel music = channels.get(CHANNEL_MUSIC);
         if (music != null) {
@@ -926,6 +1024,18 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         return sum;
     }
 
+    /**
+     * Belegung des Dekodier-Caches je Audiodatei ({@code #2095}).
+     *
+     * @return Pfad → Bytes (Float- und PCM-Puffer)
+     */
+    public synchronized Map<String, Long> getDecodedBufferSizes() {
+        Map<String, Long> sizes = new LinkedHashMap<>();
+        decodedFileCache.forEach((path, audio) ->
+                sizes.put(path, audio.monoOrInterleavedFloat().length * 4L + audio.pcm16().length * 2L));
+        return sizes;
+    }
+
     private void cacheDecoded(String key, AudioDecoder.DecodedAudio audio) {
         decodedFileCache.put(key, audio);
         trimDecodedCache();
@@ -1082,6 +1192,16 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     private float computeChannelMixGain(String normalizedChannelName) {
+        return preferenceMixGain(normalizedChannelName) * snapshotFade.gain(normalizedChannelName);
+    }
+
+    @Override
+    public synchronized void applySnapshot(Map<String, Double> gainsDb, double seconds) {
+        snapshotFade.fadeTo(gainsDb, seconds);
+        syncVolumesFromPreferences();
+    }
+
+    private float preferenceMixGain(String normalizedChannelName) {
         if (preferencesState == null) {
             return 1.0f;
         }
@@ -1097,6 +1217,23 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             default -> preferencesState.getSoundVolume();
         };
         return Math.clamp(master * chanVol, 0.0f, 1.0f);
+    }
+
+    private static AudioDecoder.DecodedAudio lowPass(AudioDecoder.DecodedAudio audio, float cutoffHz) {
+        if (cutoffHz <= 0.0f || cutoffHz >= audio.sampleRate() / 2.0f) {
+            return audio;
+        }
+        float[] out = audio.monoOrInterleavedFloat().clone();
+        int channels = audio.channels();
+        for (int c = 0; c < channels; c++) {
+            AudioDsp.BiquadFilter filter =
+                    AudioDsp.BiquadFilter.createLowpass(audio.sampleRate(), cutoffHz, 0.707f);
+            for (int i = c; i < out.length; i += channels) {
+                out[i] = filter.processSample(out[i]);
+            }
+        }
+        return new AudioDecoder.DecodedAudio(out, AudioDecoder.floatToPcm16(out), channels, audio.sampleRate(),
+                audio.durationSeconds());
     }
 
     private void startAssetOnChannel(
@@ -1186,13 +1323,28 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             return cached;
         }
         try {
-            AudioDecoder.DecodedAudio decoded = AudioDecoder.decode(resolved);
+            AudioDecoder.DecodedAudio decoded = normalizeLoudness(AudioDecoder.decode(resolved));
             cacheDecoded(cacheKey, decoded);
             return decoded;
         } catch (IOException e) {
             logger.warn(LOG_CATEGORY, "Failed to decode audio asset '" + resolved + "': " + e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Sets a common target loudness for files decoded from now on ({@code #2089}); the decoded cache is
+     * cleared. Streamed audio is not affected.
+     *
+     * @param lufs target in LUFS, or {@link Double#NaN} to switch normalization off
+     */
+    public synchronized void setLoudnessTargetLufs(double lufs) {
+        this.loudnessTargetLufs = lufs;
+        decodedFileCache.clear();
+    }
+
+    private AudioDecoder.DecodedAudio normalizeLoudness(AudioDecoder.DecodedAudio audio) {
+        return Double.isNaN(loudnessTargetLufs) ? audio : LoudnessNormalizer.apply(audio, loudnessTargetLufs);
     }
 
     /**
@@ -1345,6 +1497,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             AudioDecoder.DecodedAudio decoded = isOgg
                     ? AudioDecoder.decodeOgg(bytes)
                     : AudioDecoder.decodeWav(bytes);
+            decoded = normalizeLoudness(decoded);
             cacheDecoded(cacheKey, decoded);
             return decoded;
         } catch (IOException ex) {
@@ -1414,5 +1567,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         long freqTenths = Math.round(freqHz * 10.0);
         long durMillis = Math.round(durationSeconds * 1000.0);
         return BLEEP_PREFIX + freqTenths + ":" + durMillis;
+    }
+
+    private record CapturedAudio(Map<String, AudioChannel.ChannelSnapshot> channels, Map<String, Double> mixGainsDb) {
     }
 }

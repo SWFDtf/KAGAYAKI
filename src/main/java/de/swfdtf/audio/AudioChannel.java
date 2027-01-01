@@ -529,6 +529,16 @@ public final class AudioChannel {
      * @return current RMS amplitude in {@code [0, 1]}
      */
     public synchronized float getCurrentRms() {
+        return getRmsAhead(0.0);
+    }
+
+    /**
+     * RMS amplitude a little ahead of the playback cursor, for visuals that have to lead the audio.
+     *
+     * @param leadSeconds look-ahead in seconds; streams ignore it
+     * @return current RMS amplitude in {@code [0, 1]}
+     */
+    public synchronized float getRmsAhead(double leadSeconds) {
         if (primary == null || !primary.playing) {
             return 0.0f;
         }
@@ -545,7 +555,7 @@ public final class AudioChannel {
             return 0.0f;
         }
         int windowSize = Math.min(ANALYSIS_WINDOW_SAMPLES, mono.length);
-        int start = computeAnalysisStartIndex(primary, mono.length, windowSize);
+        int start = computeAnalysisStartIndex(primary, mono.length, windowSize, leadSeconds);
         float rawRms = AudioDsp.computeRms(mono, start, windowSize);
         float gain = computeEffectiveGain(primary);
         return Math.clamp(rawRms * gain, 0.0f, 1.0f);
@@ -586,7 +596,7 @@ public final class AudioChannel {
             return new float[bands];
         }
         int windowSize = Math.min(ANALYSIS_WINDOW_SAMPLES, mono.length);
-        int start = computeAnalysisStartIndex(primary, mono.length, windowSize);
+        int start = computeAnalysisStartIndex(primary, mono.length, windowSize, 0.0);
         float[] spectrum = AudioDsp.computeSpectrumBands(
                 mono,
                 start,
@@ -697,6 +707,15 @@ public final class AudioChannel {
      */
     public String getName() {
         return name;
+    }
+
+    /**
+     * Ob die laufende Spur stückweise von der Platte gelesen wird ({@code #2095}).
+     *
+     * @return {@code true} bei gestreamter Wiedergabe
+     */
+    public synchronized boolean isStreaming() {
+        return primary != null && primary.playing && primary.stream != null;
     }
 
     /**
@@ -889,6 +908,28 @@ public final class AudioChannel {
     }
 
     /**
+     * Starts a track with a pitch factor ({@code #2197}).
+     *
+     * @param assetPath        asset path
+     * @param audio            decoded samples
+     * @param loop             whether it loops
+     * @param fadeInSeconds    fade-in duration
+     * @param targetVolume     volume
+     * @param loopStartSeconds loop restart position
+     * @param pitch            pitch factor ({@code > 0})
+     */
+    public synchronized void playShaped(String assetPath, AudioDecoder.DecodedAudio audio, boolean loop,
+            double fadeInSeconds, float targetVolume, double loopStartSeconds, float pitch) {
+        nextPitch = Float.isFinite(pitch) && pitch > 0.0f ? pitch : 1.0f;
+        lastPitch = nextPitch;
+        try {
+            startSlot(assetPath, audio, null, loop, fadeInSeconds, targetVolume, loopStartSeconds, 0.0);
+        } finally {
+            nextPitch = 1.0f;
+        }
+    }
+
+    /**
      * Liefert das Panning des zuletzt mit {@link #playPanned} gestarteten Klangs.
      *
      * @return Panning in {@code [-1, 1]}
@@ -960,8 +1001,8 @@ public final class AudioChannel {
         return AudioDecoder.floatToPcm16(filtered);
     }
 
-    private static int computeAnalysisStartIndex(TrackSlot slot, int monoLength, int windowSize) {
-        int frameCursor = (int) Math.floor(slot.playbackSeconds * slot.audio.sampleRate());
+    private static int computeAnalysisStartIndex(TrackSlot slot, int monoLength, int windowSize, double lead) {
+        int frameCursor = (int) Math.floor((slot.playbackSeconds + lead) * slot.audio.sampleRate());
         if (monoLength <= windowSize) {
             return 0;
         }

@@ -1,6 +1,8 @@
 package de.swfdtf.parser;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -70,7 +72,11 @@ public final class VJavaAudioAst {
     /**
      * Gemeinsame Schnittstelle aller Top-Level-Audio-Deklarationen.
      */
-    public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl {
+    public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl,
+            PolyphonyGroupDecl,
+            AudioMaterialDecl,
+            AudioPortalDecl,
+            SnapshotDecl {
         /**
          * Name der Deklaration.
          *
@@ -155,6 +161,33 @@ public final class VJavaAudioAst {
     }
 
     /**
+     * Mix-Zustand {@code audio_snapshot name} mit Zeilen {@code bus_parameter BUS gain DB} ({@code #2105}).
+     *
+     * @param name       Snapshot-Name
+     * @param parameters Zeilen mit Schlüssel {@code bus_parameter} und Werten Bus, Parameter, Zahl
+     * @param span       Quelltextbereich
+     */
+    public record SnapshotDecl(String name, List<Property> parameters, SourceSpan span) implements AudioDeclaration {
+        /** Kopiert die Liste. */
+        public SnapshotDecl {
+            parameters = List.copyOf(parameters);
+        }
+
+        /**
+         * Lautstärken je Bus.
+         *
+         * @return Bus → Pegel in dB, höchstens 0
+         */
+        public Map<String, Double> gainsDb() {
+            Map<String, Double> gains = new LinkedHashMap<>();
+            for (Property p : parameters) {
+                gains.put(p.values().get(0), Double.parseDouble(p.values().get(2)));
+            }
+            return gains;
+        }
+    }
+
+    /**
      * Mix-Bus {@code dsp_bus name [-> parent]} mit Eigenschaften und DSP-Kette.
      *
      * @param name       Busname
@@ -186,6 +219,43 @@ public final class VJavaAudioAst {
         public DspNodeDecl {
             properties = List.copyOf(properties);
         }
+    }
+
+    /**
+     * Akustik-Material einer Fläche, {@code @audio_material FLAECHE MATERIAL} ({@code #2141}).
+     *
+     * @param name     Flächen- oder Raumname
+     * @param material Materialname
+     * @param span     Fundstelle
+     */
+    public record AudioMaterialDecl(String name, String material, SourceSpan span) implements AudioDeclaration {
+    }
+
+    /**
+     * Akustisches Portal zwischen zwei Räumen, {@code @audio_portal VON NACH [BREITE]} ({@code #2141}).
+     *
+     * @param from  erster Raum
+     * @param to    zweiter Raum
+     * @param width Öffnungsbreite in Metern
+     * @param span  Fundstelle
+     */
+    public record AudioPortalDecl(String from, String to, double width, SourceSpan span) implements AudioDeclaration {
+        @Override
+        public String name() {
+            return from + "_" + to;
+        }
+    }
+
+    /**
+     * Stimmgrenze {@code polyphony_group name} ({@code #2155}).
+     *
+     * @param name           Gruppenname
+     * @param maxVoices      höchstens gleichzeitige Stimmen
+     * @param stealingPolicy {@code oldest}, {@code quietest} oder {@code furthest}
+     * @param span           Quelltextbereich
+     */
+    public record PolyphonyGroupDecl(String name, int maxVoices, String stealingPolicy, SourceSpan span)
+            implements AudioDeclaration {
     }
 
     /**
@@ -276,9 +346,22 @@ public final class VJavaAudioAst {
                 header(sb, depth, "dsp_node " + n.kind() + " " + n.name(), !n.properties().isEmpty());
                 printProperties(n.properties(), sb, depth + 1);
             }
+            case AudioMaterialDecl m -> header(sb, depth, "@audio_material " + m.name() + " " + m.material(), false);
+            case AudioPortalDecl a -> header(sb, depth,
+                    "@audio_portal " + a.from() + " " + a.to() + " " + a.width(), false);
+            case PolyphonyGroupDecl g -> {
+                header(sb, depth, "polyphony_group " + g.name(), true);
+                sb.append("    ".repeat(depth + 1)).append("max_voices ").append(g.maxVoices()).append('\n');
+                sb.append("    ".repeat(depth + 1)).append("stealing_policy ").append(g.stealingPolicy())
+                        .append('\n');
+            }
             case AudioZoneDecl z -> {
                 header(sb, depth, "audio_zone " + z.name(), !z.properties().isEmpty());
                 printProperties(z.properties(), sb, depth + 1);
+            }
+            case SnapshotDecl s -> {
+                header(sb, depth, "audio_snapshot " + s.name(), !s.parameters().isEmpty());
+                printProperties(s.parameters(), sb, depth + 1);
             }
         }
     }

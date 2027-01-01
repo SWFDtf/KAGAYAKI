@@ -227,6 +227,20 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `UiPolishAndServices` | `final class` | Gebündelte Wave-P2-5-UI-/Barrierefreiheits-Services (`UiSoundCueRouter`, `HudVisibilityController`, `SpeakerDimmingDirector`, `HotbarInventoryBinder`, `PromptGlyphMapper`, `UiSkinRegistry`, `DialoguePunctuationPacer`, `ChoiceHistoryTracker`, `WasdArenaHudGuide`, `UiWidgetTreeDumper`, `UiLayoutOverlapAuditor`, `SaveSlotMetaManager`, `GameplayStatsPresenter`, `AdaptiveDialogueBoxCalculator`, `BubbleCollisionResolver`, `HoverGlossaryPreview`, `GalleryViewerController`, `MusicRoomSeekController`). |
 | `UiTranslations` | `final class` | Fünfsprachiges UI-Übersetzungsbündel (`deutsch`, `english`, `french`, `spanish`, `japanese`) mit Projekt-Override und sicherem Fallback. |
 | `ClosedCaptionOverlayScreen` | `class` | Bodenverankertes Closed-Caption-Overlay (`Z = Z_TOAST - 10`) für bis zu 3 gleichzeitige Untertitel aus `ClosedCaptionQueue`. |
+| `CaptionContrastCheck` | `final class` | WCAG-Kontrastwarnung für Untertitelboxen über hellen, dunklen und blinkenden Hintergründen (`#2108`). |
+| `LoudnessHistoryPanel` | `final class` | EBU-R128-Verlauf mit anklickbaren True-Peak-Übersteuerungen (`#2092`). |
+| `LipSyncTimelineEditor` | `final class` | Wellenform, Phoneme und von Hand setzbare Mundformen, speichert `.lipsync.json` (`#2093`). |
+| `AudioMemoryPanel` | `final class` | Audio-Puffer, Streams und Stimmen mit Sprung zur Skriptzeile (`#2095`). |
+| `KaraokeCaption` | `final class` | `#2129`: Untertitel mit Wort-Wischer |
+| `LatencyCalibrationPanel` | `final class` | `#2109`: A/V-Versatz per Takt-Tippen messen |
+| `MixerConsolePanel` | `final class` | `#2146`: Mischpult mit Solo/Mute/Peak (ohne VCA) |
+| `SubtitleNudger` | `final class` | `#2194`: Untertitel-Zeiten verschieben |
+| `HeadRotationKnob` | `final class` | `#2177`: Azimut-Regler am Ambisonics-Decoder |
+| `MusicStateCanvas` | `final class` | `#2091`: Musik-Zustände mit Countdown |
+| `LoudnessAuditPanel` | `final class` | `#2130`: Lautheit und True Peak aller Audiodateien |
+| `BodePlotPanel` | `final class` | `#2131`: Amplituden-/Phasengang, EQ-Knoten ziehbar |
+| `OcclusionHeatmapOverlay` | `final class` | `#2133`: Okklusionskarte um eine Quelle |
+| `LipSyncPreviewPuppet` | `final class` | `#2158`: Mund-Vorschau zur Zeitleiste |
 | `ActionPromptOverlayScreen` | `class` | Kontextsensitives Interaktions-Badge (`[Key] Aktion`) neben interaktiven WASD-Objekten mit `KeybindingRemapper`-Synchronisation. |
 | `ConfirmationDialogScreen` | `class` | Wiederverwendbarer modaler Bestätigungsdialog (`Z = 950`) mit `Bestätigen`/`Abbrechen` und `Escape`-Schließung. |
 | `CodexScreen` | `class` | In-Game-Codex/Glossar-Screen (`Z = 460`, modal) mit `"Neu"`-Badges, Lesefortschritt und Sperrschutz. |

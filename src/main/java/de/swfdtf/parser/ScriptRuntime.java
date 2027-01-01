@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -283,6 +284,23 @@ public final class ScriptRuntime {
         }
 
         /**
+         * Starts playback with a pitch factor and a low-pass filter ({@code #2197}).
+         *
+         * @param ch               channel name
+         * @param path             audio asset path
+         * @param loop             whether playback loops
+         * @param fadeIn           fade-in duration in seconds
+         * @param vol              target volume multiplier
+         * @param loopStartSeconds loop restart offset in seconds
+         * @param pitch            pitch factor
+         * @param lowPassHz        cutoff in Hz, {@code 0} for none
+         */
+        default void playShaped(String ch, String path, boolean loop, double fadeIn, double vol,
+                double loopStartSeconds, double pitch, double lowPassHz) {
+            play(ch, path, loop, fadeIn, vol, loopStartSeconds);
+        }
+
+        /**
          * Returns the active voice track asset path if voice playback is currently active.
          *
          * @return active voice asset path, or {@code null}
@@ -324,6 +342,16 @@ public final class ScriptRuntime {
          * @param snapshot opaque channel snapshot produced by {@link #captureAudioSnapshot()}
          */
         default void restoreAudioSnapshot(Object snapshot) {
+        }
+
+        /**
+         * Blendet die Bus-Lautstärken eines {@code audio_snapshot} ein ({@code #2105}). Busse, die nicht
+         * genannt sind, kehren auf 0 dB zurück.
+         *
+         * @param gainsDb Bus (Kanalname oder {@code master}) → Pegel in dB
+         * @param seconds Überblendzeit
+         */
+        default void applySnapshot(Map<String, Double> gainsDb, double seconds) {
         }
     }
 
@@ -2188,14 +2216,21 @@ public final class ScriptRuntime {
                 persistentAccess.unlockTrack(play.assetPath());
             }
             if (audioBridge != null) {
-                audioBridge.play(
-                        play.channel(),
-                        play.assetPath(),
-                        play.loop(),
-                        play.fadeInSeconds(),
-                        play.volume(),
-                        play.loopStartSeconds()
-                );
+                double pitch = play.pitchMin()
+                        + ThreadLocalRandom.current().nextDouble() * (play.pitchMax() - play.pitchMin());
+                if (pitch == 1.0 && play.lowPassHz() <= 0.0) {
+                    audioBridge.play(
+                            play.channel(),
+                            play.assetPath(),
+                            play.loop(),
+                            play.fadeInSeconds(),
+                            play.volume(),
+                            play.loopStartSeconds()
+                    );
+                } else {
+                    audioBridge.playShaped(play.channel(), play.assetPath(), play.loop(), play.fadeInSeconds(),
+                            play.volume(), play.loopStartSeconds(), pitch, play.lowPassHz());
+                }
             }
             statementIndex++;
             return false;
@@ -2246,6 +2281,11 @@ public final class ScriptRuntime {
             if (audioBridge != null) {
                 audioBridge.voice(voice.assetPath());
             }
+            statementIndex++;
+            return false;
+        }
+        if (stmt instanceof VJavaAst.ApplySnapshotStatement snapshot) {
+            applySnapshot(snapshot);
             statementIndex++;
             return false;
         }
@@ -3569,6 +3609,22 @@ public final class ScriptRuntime {
         return lm.translateDialogue(buildLineId(say), fallback);
     }
 
+    /**
+     * The line of a dialogue prompt in another language, for dual subtitles ({@code #2080}).
+     *
+     * @param prompt   active prompt
+     * @param language language name, or {@code original} for the script text
+     * @return interpolated text; the script text if no translation exists
+     */
+    public String dialogueTextIn(String language, DialoguePrompt prompt) {
+        String raw = prompt.rawText() != null ? prompt.rawText() : "";
+        LocalizationManager lm = getLocalizationManager();
+        if (lm == null || "original".equals(language)) {
+            return interpolateText(raw);
+        }
+        return interpolateText(lm.translateDialogueTo(language, prompt.lineId(), raw));
+    }
+
     private String resolveLocalizedUiText(String fallback) {
         LocalizationManager lm = getLocalizationManager();
         return lm != null ? lm.translateUi(fallback, fallback) : fallback;
@@ -3698,5 +3754,17 @@ public final class ScriptRuntime {
      */
     public String getWindowAction() {
         return windowAction;
+    }
+
+    private void applySnapshot(VJavaAst.ApplySnapshotStatement statement) {
+        for (VJavaAudioAst.SnapshotDecl snapshot : projectAst.audioSnapshots()) {
+            if (snapshot.name().equals(statement.name())) {
+                if (audioBridge != null) {
+                    audioBridge.applySnapshot(snapshot.gainsDb(), statement.overSeconds());
+                }
+                return;
+            }
+        }
+        engineApi.logWarn("Unknown audio snapshot: " + statement.name());
     }
 }

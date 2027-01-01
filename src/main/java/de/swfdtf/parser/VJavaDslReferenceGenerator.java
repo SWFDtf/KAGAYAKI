@@ -121,6 +121,8 @@ public final class VJavaDslReferenceGenerator {
                 "stop music fadeout 0.5");
         reg(m, VJavaAst.VoiceStatement.class, "voice \"<path>\"", "Attaches voice audio to next line.",
                 "voice \"assets/audio/voice/line1.wav\"");
+        reg(m, VJavaAst.ApplySnapshotStatement.class, "apply_snapshot \"<name>\" [over <s>s]",
+                "Fades to an audio_snapshot.", "apply_snapshot \"tunnel\" over 1.2s");
         reg(m, VJavaAst.NvlStatement.class, "nvl show|hide|clear", "Controls NVL narrative mode.",
                 "nvl show");
         reg(m, VJavaAst.BlockRollbackStatement.class, "block_rollback", "Prevents rollback past point.",

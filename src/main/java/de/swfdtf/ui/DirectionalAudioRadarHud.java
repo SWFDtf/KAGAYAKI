@@ -4,6 +4,7 @@ import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.Rect2f;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.lwjgl.openal.AL10;
 
@@ -28,7 +29,9 @@ public final class DirectionalAudioRadarHud extends UiNode {
         /** Tür (Icon: Rahmen). */
         DOOR("#d29922"),
         /** Sprache (Icon: drei Balken). */
-        SPEECH("#3fb950");
+        SPEECH("#3fb950"),
+        /** Explosion (Icon: Stern). */
+        EXPLOSION("#ff7b00");
 
         private final String colorHex;
 
@@ -57,9 +60,12 @@ public final class DirectionalAudioRadarHud extends UiNode {
     }
 
     private static final float SWEEP = 30.0f;
+    private static final int EDGE_MARGIN = 32;
+    private static final int VIEW_HALF_ANGLE = 50;
 
     private final Map<Integer, Category> tracked = new LinkedHashMap<>();
     private List<Blip> blips = List.of();
+    private boolean edgeMode;
 
     /** Erzeugt das Widget ohne Inhalt. */
     public DirectionalAudioRadarHud() {
@@ -82,6 +88,43 @@ public final class DirectionalAudioRadarHud extends UiNode {
      */
     public void untrack(int source) {
         tracked.remove(source);
+    }
+
+    /**
+     * Schaltet von der Radarscheibe auf Richtungspfeile am Bildschirmrand um ({@code #2082}); in diesem Modus
+     * entsprechen die Widget-Grenzen dem Bildschirm, und Quellen im Blickfeld werden nicht angezeigt.
+     *
+     * @param enabled Randmodus
+     */
+    public void setEdgeMode(boolean enabled) {
+        edgeMode = enabled;
+    }
+
+    /**
+     * Punkt am Rand eines Rechtecks in Richtung einer Quelle.
+     *
+     * @param screen         Bildschirmrechteck (y nach unten)
+     * @param bearingDegrees Richtung im Uhrzeigersinn, {@code 0} = vorn = oben
+     * @return Mittelpunkt des Indikators, um {@value #EDGE_MARGIN} Pixel eingerückt
+     */
+    public static Vector2f edgePosition(Rect2f screen, float bearingDegrees) {
+        double a = Math.toRadians(bearingDegrees);
+        double dx = Math.sin(a);
+        double dy = -Math.cos(a);
+        double halfW = screen.width() / 2 - EDGE_MARGIN;
+        double halfH = screen.height() / 2 - EDGE_MARGIN;
+        double t = Math.min(halfW / Math.max(1e-9, Math.abs(dx)), halfH / Math.max(1e-9, Math.abs(dy)));
+        return new Vector2f((float) (screen.x() + screen.width() / 2 + dx * t),
+                (float) (screen.y() + screen.height() / 2 + dy * t));
+    }
+
+    /**
+     * Im Randmodus gezeigte Indikatoren.
+     *
+     * @return Quellen außerhalb des Blickfelds (mehr als {@value #VIEW_HALF_ANGLE}° von vorn)
+     */
+    public List<Blip> offscreenBlips() {
+        return blips.stream().filter(b -> Math.abs(b.bearingDegrees()) > VIEW_HALF_ANGLE).toList();
     }
 
     /**
@@ -158,6 +201,15 @@ public final class DirectionalAudioRadarHud extends UiNode {
         float cy = b.y() + b.height() / 2;
         float r = Math.min(b.width(), b.height()) / 2 - 2;
         float alpha = getAlpha();
+        if (edgeMode) {
+            for (Blip blip : offscreenBlips()) {
+                Vector2f p = edgePosition(b, blip.bearingDegrees());
+                String hex = blip.category().colorHex();
+                UiRenderSupport.drawRoundedRect(pipeline, p.x - 16, p.y - 16, 32, 32, 16, "#0d1117", 2, hex, alpha);
+                icon(pipeline, blip.category(), p.x, p.y, hex, alpha);
+            }
+            return;
+        }
         for (Blip blip : blips) {
             String hex = blip.category().colorHex();
             HudPaint.sector(pipeline, cx, cy, r - 10, r, blip.bearingDegrees() - SWEEP / 2, SWEEP, hex, alpha, null);
@@ -178,6 +230,11 @@ public final class DirectionalAudioRadarHud extends UiNode {
                 UiRenderSupport.drawRect(pipeline, x - 2, y + 4, 4, 4, hex, a);
             }
             case DOOR -> UiRenderSupport.drawRoundedRect(pipeline, x - 6, y - 8, 12, 16, 1, null, 2, hex, a);
+            case EXPLOSION -> {
+                UiRenderSupport.drawRect(pipeline, x - 2, y - 9, 4, 18, hex, a);
+                UiRenderSupport.drawRect(pipeline, x - 9, y - 2, 18, 4, hex, a);
+                UiRenderSupport.drawRect(pipeline, x - 5, y - 5, 10, 10, hex, a);
+            }
             case SPEECH -> {
                 UiRenderSupport.drawRect(pipeline, x - 8, y - 3, 3, 6, hex, a);
                 UiRenderSupport.drawRect(pipeline, x - 2, y - 8, 3, 16, hex, a);

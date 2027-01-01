@@ -4,6 +4,167 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
+
+- Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
+- Neu in `.vjava`: `@audio_material FLÄCHE MATERIAL`, `@audio_portal VON NACH [BREITE]` und
+  `play sound "x.ogg" pitch=0.9..1.1 lpf=4000`. Neue Lints VJ0053 und VJ0054.
+- Grenzen: Die Annotationen werden geprüft, die Akustik im Spiel liest sie noch nicht. Mit `pitch` oder `lpf` wird
+  die Datei ganz dekodiert statt gestreamt.
+
+## [Kapitel 6] Audio-Werte für Shader, Audiodeskription, Sprach-Jitter, Patch-Export
+
+- Abgehakt: #2134, #2179, #2189, #2199. Beleg: `P3VoiceAndPatchTest`.
+- Shader bekommen `u_audio_bass`, `u_audio_rms`, `u_audio_beat` bei jedem `bind()`; der Beat kommt aus Bass-Einsätzen
+  der Musik.
+- `play description "datei.ogg"` spielt die Beschreibungsspur, wenn sie im Untertitel-Dialog eingeschaltet ist. Sie
+  wartet auf eine Dialoglücke, Dialog wartet auf sie, Musik wird leiser. Eine eigene Spur im Studio gibt es nicht.
+- Grenzen: `AdaptiveVoicePlayout` ist nicht an den Voice-Chat angeschlossen; Verständlichkeit ist nur als „keine
+  Lücken, keine Knackser“ an einem Testton geprüft.
+
+## [Kapitel 6] Zweite Untertitelzeile und A/V-Abgleich
+
+- Abgehakt: #2080. Beleg: `DialogueModesTest`. In den Einstellungen schaltbar, mit eigener Größe, Farbe und Lage.
+- Gebaut, nicht abgehakt: #2109. Test-Bildschirm („A/V Sync“), gespeicherter Versatz von -300 bis 300 ms,
+  verschiebt Texteinblendung und Lip-Sync (`LatencyCalibrationTest`). Für `on_beat` hat nur `BeatSyncClock` den
+  Versatz; im Spiel löst noch nichts `on_beat` aus. Bei sofort eingeblendetem Text verschiebt sich nichts.
+
+## [Kapitel 6] Weitere P4-Bausteine
+
+- Abgehakt: #2166, #2173, #2177, #2180, #2192, #2193, #2194, #2200, #2201. Beleg: `P4MoreExtrasTest`,
+  `SubtitleAndHeadKnobTest`.
+- Gebaut, nicht abgehakt: #2176 (nicht an die adaptive Musik angeschlossen), #2183 (nicht ans Alignment
+  angeschlossen), #2184 (nicht an eine Musik-Uhr angeschlossen).
+- Grenzen: Java-Bausteine ohne Anschluss an die Wiedergabe, Regler und Werkzeuge nicht im Studio angedockt. Nichts
+  angehört.
+
+---
+
+## [Kapitel 6] Effekte, Stimmgruppen und Musik-Ansicht
+
+- Abgehakt: #2091, #2155, #2164, #2165, #2167, #2170, #2172, #2181, #2182, #2186, #2187, #2195, #2196, #2198.
+  Beleg: `P4ExtrasTest`, `MusicStateCanvasTest`.
+- Neu in `.vjava`: `polyphony_group NAME:` mit `max_voices` und `stealing_policy`; `VirtualVoiceSystem` setzt die
+  Grenze durch. Skripte können Klänge noch keiner Gruppe zuweisen.
+- Grenzen: Java-Bausteine ohne Anschluss an die Wiedergabe. #2170 ist in keinen Synthesizer eingebaut. #2196 ist
+  ein neuer Hall, nicht der vorhandene Faltungshall. #2091 ist nicht im Studio angedockt. Nichts angehört.
+
+---
+
+## [Kapitel 6] Offline-Mix, Spektrales und Studio-Werkzeuge
+
+- Abgehakt: #2112, #2115, #2121, #2122, #2130, #2131, #2133, #2140, #2158. Beleg: `P3OfflineAndSpectralTest`,
+  `AudioToolPanelsTest`.
+- Gebaut, nicht abgehakt: #2147 (`CutsceneAudioTimeline` berechnet den Zustand, setzt ihn aber nicht in der Engine).
+- Grenzen: #2112 und #2121 nur mit künstlichen Kopfantworten bzw. ohne HRTF geprüft, nicht angehört. #2130
+  korrigiert nur WAV. #2133 ist eine 2D-Draufsicht. #2158 zeigt drei Mundstufen, keine Visem-Kurven. Die Panels
+  sind nicht im Studio angedockt.
+
+---
+
+## [Kapitel 6] Raumklang, Stimme, Wetter und Mischpult
+
+- Abgehakt: #2120, #2126, #2128, #2129, #2135, #2137, #2142, #2143, #2144, #2146, #2149, #2159, #2160. Beleg:
+  `P3SpatialAndVoiceTest`, `CaptionAndMixerTest`, `DspSafetyBreakerTest`.
+- Grenzen: #2120 rechnet nach Maekawa, nicht UTD/BTM. #2135 erhält die Formanten nicht. #2137 liefert Pegel und
+  Tiefpass, ohne Donner und ohne eigene Tonspur. #2146 ohne VCA-Gruppen. #2149 begrenzt die Ausgänge der Knoten,
+  nicht ihren inneren Zustand, und meldet an den `EngineLogger` unter „AudioLogger“.
+- Außer #2146 (Solo/Mute in `AudioBusMatrix`) und #2149 (`CompiledAudioGraph`) an nichts angeschlossen; das Pult ist
+  nicht im Studio angedockt. Klang an synthetischen Signalen gemessen, nicht angehört.
+
+---
+
+## [Kapitel 6] Klang-Bausteine
+
+- Abgehakt: #2113, #2114, #2116, #2123, #2124, #2125, #2127, #2136, #2139, #2145, #2150, #2152, #2156, #2157,
+  #2161. Beleg: `P3SoundBlocksTest`.
+- Grenzen: Java-Bausteine, weder an die Wiedergabe noch an `.vjava` angeschlossen (außer der S-Kurve in
+  `AudioDuckingController.setSCurve`). Klang an synthetischen Signalen gemessen, nicht angehört.
+
+---
+
+## [Kapitel 6] Audio-Werkzeuge
+
+- Abgehakt: #2092 (`LoudnessHistoryPanel`), #2093 (`LipSyncTimelineEditor`), #2095 (`AudioMemoryPanel`). Beleg:
+  `AudioStudioPanelsTest`.
+- Grenzen: Die drei Widgets sind noch nicht in die Studio-Oberfläche eingehängt. Der Speicher-Profiler gliedert nicht
+  je Szene, und für Streams nennt er keine Puffergröße.
+
+---
+
+## [Kapitel 6] Mix-Snapshots in `.vjava`
+
+- Abgehakt: #2105. Neu: `audio_snapshot NAME:` mit Zeilen `bus_parameter BUS gain DB` und `apply_snapshot "NAME"
+  [over 1.2s]`; unbekannte Namen meldet der Linter (`UNKNOWN_AUDIO_SNAPSHOT`, VJ0052). Beleg:
+  `AudioSnapshotScriptTest`.
+- Grenzen: Nur Lautstärke bis 0 dB (keine Filter). Busse sind die Kanäle (`music`, `sound`, `voice` …) und `master`.
+  Der Mix-Zustand wird beim Zurückrollen wiederhergestellt, aber nicht im Spielstand gespeichert.
+
+---
+
+## [Kapitel 6] Untertitel-Barrierefreiheit
+
+- Abgehakt: #2082 (Randpfeile in `DirectionalAudioRadarHud`), #2083 (`[漢字|かんじ]` in Captions), #2108
+  (`CaptionContrastCheck`). Beleg: `CaptionAccessibilityTest`.
+- Grenzen: Die Randpfeile sind noch an kein Spiel angeschlossen. Vertikaler Text und eine Vorschau im Studio fehlen.
+
+---
+
+## [Kapitel 6] Untertitel-Lint, Tempo und Stimmfarbe
+
+- Abgehakt: #2061 (`TempoWarp`), #2081 (Lint `SUBTITLE_CPS_EXCEEDED`, VJ0051), #2110 (`FormantShifter`).
+- Grenzen: Der Linter prüft nur Zeilen nach `voice` mit Aufnahmen ab 0,5 Sekunden. Tempo und Stimmfarbe sind an
+  synthetischen Signalen gemessen, nicht angehört.
+
+---
+
+## [Kapitel 6] Mix, Chiptune und Voice-Chat
+
+- Abgehakt: #2057, #2074, #2076, #2077, #2086, #2087, #2089, #2107. Neu: `AcousticProbeGrid`, `ChiptuneSynth`,
+  `MidiOrchestrator`, `VisemeRigAdapter`, `ProximityVoiceRouter`, `SoundBank`, `LoudnessNormalizer` (in
+  `AudioEngine.setLoudnessTargetLufs`). #2107 deckt die vorhandene `SidechainRoutingMatrix` ab, jetzt mit Test.
+  Beleg: `MixAndVoiceServicesTest`.
+- Gebaut, nicht abgehakt: #2084 `SpectralDenoiser` (≥15 dB gemessen, Artefakte nicht angehört), #2106
+  `BeatPhaseClock` (Hardware-Loopback nicht möglich).
+- Grenzen: Lautheit gilt nicht für gestreamte Musik und liest ReplayGain-Tags nicht selbst. Live2D/Spine sind nur
+  als Parameterwerte abgebildet, die Engine hat keine solche Laufzeit.
+
+---
+
+## [Kapitel 6] Synthesizer und Sprache
+
+- Abgehakt: #2072, #2075, #2078, #2085. Neu: `SfzInstrument`, `parser.MmlParser`, `MouthSpriteSequencer`,
+  `VoiceActivityDetector`. Beleg: `SequencingAndVoiceTest`.
+- Gebaut, nicht abgehakt: #2070 `FmSynth` braucht für 64 Stimmen 3,4 bis 4 % eines Kerns (Ziel: unter 3 %, gemessen
+  in der Cloud-Test-JVM). #2101 `TimeStretcher` erhält die Tonhöhe, die Verständlichkeit hat niemand angehört.
+- Grenzen: `MmlParser` ist noch nicht in `.vjava` eingebunden. `SfzInstrument` wählt Regionen, streamt aber keine
+  Samples von der Platte.
+
+---
+
+## [Kapitel 6] Raumklang, Stimmen und Cues
+
+- Abgehakt: #2052–#2056, #2058–#2060, #2096, #2099, #2102, #2104. Neu in `de.swfdtf.audio`: `AmbisonicDecoder`,
+  `NearFieldCompensator`, `DopplerProcessor`, `PortalFilter`, `EarlyReflections`, `SplitscreenAudioRouter`,
+  `MediumAcoustics`, `StemEnergyMapper`, `VirtualVoiceSystem` mit `OpenAlVoiceBackend`, `ImpactSoundMapper`,
+  `VoicePriorityDucker`, `CueContainer`. Beleg: `SpatialAndCueTest` (OpenAL über Loopback-Gerät).
+- Grenzen: Java-API, noch nicht in `AudioEngine` oder `.vjava` verdrahtet. Ambisonics dekodiert auf Stereo, nicht
+  binaural. Die Nahfeld-Pegel sind eine Näherung ohne gemessene HRTF. `PortalFilter` bildet die Kantenbeugung nur
+  über Tiefpass und Pegel ab. Nichts davon wurde nach Gehör geprüft.
+
+---
+
+## [Kapitel 6] Klangeffekte
+
+- Abgehakt: #2062–#2069, #2097, #2098, #2100, #2103. Neue Bausteine in `de.swfdtf.audio`: `TapeDelay`,
+  `ModulationEffect`, `PitchShifter`, `Waveshaper`, `Bitcrusher`, `Lfo`, `EnvelopeFollower`, `ModulationLink`,
+  `StereoWidthProcessor`, `TransientShaper`, `LoopSynthesizer`, `SubBassRouter`, `BusCompressor`, `DcBlocker`.
+  Beleg: `DspEffectNodesTest`.
+- Grenzen: Die Bausteine sind Java-API und noch nicht über `.vjava` oder `AudioEngine` wählbar. Gemessen wurde an
+  synthetischen Signalen, nicht nach Gehör. `PitchShifter` erhält die Länge, nicht die Formanten.
+
+---
+
 ## [Kapitel 5] Font-Subsetting im Export
 
 - Abgehakt: #1997. vpak-, JAR- und Web-Export kürzen Schriften über 2 MiB (`.ttf`, `.otf` mit CFF auch CID-keyed,

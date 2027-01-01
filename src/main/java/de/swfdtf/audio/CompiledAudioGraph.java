@@ -1,5 +1,7 @@
 package de.swfdtf.audio;
 
+import de.swfdtf.core.EngineLogger;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -19,6 +21,11 @@ public final class CompiledAudioGraph {
     private final int blockFrames;
     private final float[][] outputs;
     private final float[] scratch;
+    private final boolean[] tripped;
+    private EngineLogger logger = new EngineLogger();
+
+    /** Ab diesem Betrag (+6 dBFS) wird hart abgeschnitten. */
+    public static final float SAFETY_CEILING = 1.9952623f;
 
     CompiledAudioGraph(DspNode[] nodes, String[] names, int[] order, int[][] inputs, int outputNode,
             int blockFrames) {
@@ -30,6 +37,7 @@ public final class CompiledAudioGraph {
         this.blockFrames = blockFrames;
         this.outputs = new float[nodes.length][blockFrames];
         this.scratch = new float[blockFrames];
+        this.tripped = new boolean[nodes.length];
     }
 
     /**
@@ -55,8 +63,35 @@ public final class CompiledAudioGraph {
                 }
             }
             nodes[node].process(in, outputs[node], frames);
+            breakRunaway(node, frames);
         }
         System.arraycopy(outputs[outputNode], 0, destination, 0, frames);
+    }
+
+    // Sicherung gegen selbsterregende Schleifen (#2149); meldet jeden Knoten nur einmal.
+    private void breakRunaway(int node, int frames) {
+        float[] out = outputs[node];
+        boolean runaway = false;
+        for (int i = 0; i < frames; i++) {
+            float x = out[i];
+            if (!(x >= -SAFETY_CEILING && x <= SAFETY_CEILING)) {
+                out[i] = Float.isNaN(x) ? 0f : Math.copySign(SAFETY_CEILING, x);
+                runaway = true;
+            }
+        }
+        if (runaway && !tripped[node]) {
+            tripped[node] = true;
+            logger.warn("AudioLogger", "DSP-Knoten '" + names[node] + "' über +6 dBFS, hart begrenzt");
+        }
+    }
+
+    /**
+     * Setzt das Ziel der Warnungen.
+     *
+     * @param target Logger
+     */
+    public void setLogger(EngineLogger target) {
+        this.logger = java.util.Objects.requireNonNull(target, "target must not be null");
     }
 
     /**

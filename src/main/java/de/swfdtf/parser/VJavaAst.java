@@ -42,6 +42,7 @@ public final class VJavaAst {
             QueueStatement,
             StopStatement,
             VoiceStatement,
+            ApplySnapshotStatement,
             NvlStatement,
             BlockRollbackStatement,
             InputStatement,
@@ -599,6 +600,9 @@ public final class VJavaAst {
      * @param loopStartSeconds loop restart position in seconds when wrapping ({@code >= 0})
      * @param sourceFile       source script path
      * @param lineNumber       1-based line number
+     * @param pitchMin         lowest random pitch factor ({@code #2197}), {@code 1} without modifier
+     * @param pitchMax         highest random pitch factor
+     * @param lowPassHz        low-pass cutoff, {@code 0} for none
      */
     public record PlayStatement(
             String channel,
@@ -608,8 +612,29 @@ public final class VJavaAst {
             double volume,
             double loopStartSeconds,
             String sourceFile,
-            int lineNumber
+            int lineNumber,
+            double pitchMin,
+            double pitchMax,
+            double lowPassHz
     ) implements Statement {
+        /**
+         * Statement without sound modifiers.
+         *
+         * @param channel          audio channel name
+         * @param assetPath        audio asset path
+         * @param loop             whether playback loops
+         * @param fadeInSeconds    fade-in duration in seconds
+         * @param volume           target volume multiplier
+         * @param loopStartSeconds loop restart position in seconds
+         * @param sourceFile       source script path
+         * @param lineNumber       1-based line number
+         */
+        public PlayStatement(String channel, String assetPath, boolean loop, double fadeInSeconds, double volume,
+                             double loopStartSeconds, String sourceFile, int lineNumber) {
+            this(channel, assetPath, loop, fadeInSeconds, volume, loopStartSeconds, sourceFile, lineNumber,
+                    1.0, 1.0, 0.0);
+        }
+
         /**
          * Backwards-compatible constructor defaulting {@code loopStartSeconds} to {@code 0.0}.
          *
@@ -670,6 +695,18 @@ public final class VJavaAst {
      * @param lineNumber 1-based line number
      */
     public record VoiceStatement(String assetPath, String sourceFile, int lineNumber) implements Statement {
+    }
+
+    /**
+     * Blendet auf einen {@code audio_snapshot} über ({@code #2105}).
+     *
+     * @param name        Snapshot-Name
+     * @param overSeconds Überblendzeit in Sekunden
+     * @param sourceFile  source script path
+     * @param lineNumber  1-based line number
+     */
+    public record ApplySnapshotStatement(String name, double overSeconds, String sourceFile, int lineNumber)
+            implements Statement {
     }
 
     /**
@@ -2521,6 +2558,7 @@ public final class VJavaAst {
      * @param includes           ordered resolved include paths
      * @param inputDeclarations  declarative input-action, combo, and trigger-profile blocks ({@code #2445})
      * @param declarations3d 3D templates and rooms
+     * @param audioSnapshots {@code audio_snapshot} declarations of all scripts
      * @param javaImports names listed by {@code @Java import {...}}
      */
     public record ProjectAst(
@@ -2542,8 +2580,58 @@ public final class VJavaAst {
             List<String> includes,
             List<VJavaInputAst.InputDeclaration> inputDeclarations,
             List<Declaration3D> declarations3d,
-            List<String> javaImports
+            List<String> javaImports,
+            List<VJavaAudioAst.SnapshotDecl> audioSnapshots
     ) {
+        /**
+         * Constructor without {@code audio_snapshot} declarations.
+         *
+         * @param projectRoot see record component
+         * @param descriptor see record component
+         * @param scriptFiles see record component
+         * @param characters see record component
+         * @param images see record component
+         * @param layeredImages see record component
+         * @param transforms see record component
+         * @param labels see record component
+         * @param screens see record component
+         * @param translations see record component
+         * @param topLevelJavaBlocks see record component
+         * @param defaultVariables see record component
+         * @param discoveredAssets see record component
+         * @param warnings see record component
+         * @param configValues see record component
+         * @param includes see record component
+         * @param inputDeclarations see record component
+         * @param declarations3d see record component
+         * @param javaImports see record component
+         */
+        public ProjectAst(
+                Path projectRoot,
+                ProjectDescriptor descriptor,
+                List<Path> scriptFiles,
+                Map<String, CharacterDef> characters,
+                Map<String, ImageDef> images,
+                Map<String, LayeredImageDef> layeredImages,
+                Map<String, TransformDef> transforms,
+                Map<String, LabelNode> labels,
+                Map<String, ScreenDef> screens,
+                List<TranslateBlock> translations,
+                List<JavaBlockNode> topLevelJavaBlocks,
+                List<SetVarStatement> defaultVariables,
+                List<String> discoveredAssets,
+                List<String> warnings,
+                Map<String, String> configValues,
+                List<String> includes,
+                List<VJavaInputAst.InputDeclaration> inputDeclarations,
+                List<Declaration3D> declarations3d,
+                List<String> javaImports
+        ) {
+            this(projectRoot, descriptor, scriptFiles, characters, images, layeredImages, transforms, labels, screens,
+                    translations, topLevelJavaBlocks, defaultVariables, discoveredAssets, warnings, configValues,
+                    includes, inputDeclarations, declarations3d, javaImports, List.of());
+        }
+
         /**
          * Constructor without {@code @Java import} names.
          *
@@ -2786,6 +2874,7 @@ public final class VJavaAst {
             includes = includes != null ? List.copyOf(includes) : List.of();
             inputDeclarations = inputDeclarations != null ? List.copyOf(inputDeclarations) : List.of();
             declarations3d = declarations3d != null ? List.copyOf(declarations3d) : List.of();
+            audioSnapshots = audioSnapshots != null ? List.copyOf(audioSnapshots) : List.of();
             javaImports = javaImports != null ? List.copyOf(javaImports) : List.of();
         }
     }

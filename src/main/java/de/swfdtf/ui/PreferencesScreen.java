@@ -49,6 +49,8 @@ public class PreferencesScreen extends Screen {
     private final TextButton skipAfterChoicesToggle;
     private final TextButton dialogueModeButton;
     private final TextButton languageButton;
+    private final TextButton secondSubtitleButton;
+    private final TextButton secondStyleButton;
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
@@ -166,6 +168,12 @@ public class PreferencesScreen extends Screen {
             }
         });
 
+        addSelectorRow(leftCol, "A/V Sync", "Test …", () -> {
+            if (screenManager != null) {
+                screenManager.showScreen(MenusModsAudio.LATENCY_SCREEN);
+            }
+        });
+
         VBox rightCol = new VBox();
         rightCol.setSpacing(12.0f);
         rightCol.setFillWidth(true);
@@ -185,6 +193,9 @@ public class PreferencesScreen extends Screen {
         this.dialogueModeButton = addSelectorRow(
                 rightCol, "Dialogue Mode", prefs.getDialogueMode(), this::cycleDialogueMode);
         this.languageButton = addSelectorRow(rightCol, "Language", prefs.getLanguage(), this::cycleLanguage);
+        this.secondSubtitleButton = addSelectorRow(rightCol, "2nd Subtitles", "OFF", this::cycleSecondSubtitle);
+        this.secondStyleButton = UiMediaSupport.createActionButton("", 160.0f, 38.0f, this::cycleSecondSubtitleStyle);
+        secondSubtitleButton.getParent().addChild(secondStyleButton);
         this.renderModeButton = addSelectorRow(rightCol, "Render Mode", prefs.getRenderMode(), this::toggleRenderMode);
         this.selfVoicingToggle = addToggleRow(rightCol, "Self-Voicing [V]", prefs.isSelfVoicing(), () -> {
             boolean next = !prefs.isSelfVoicing();
@@ -405,6 +416,10 @@ public class PreferencesScreen extends Screen {
 
         dialogueModeButton.setText(prefs.getDialogueMode());
         languageButton.setText(prefs.getLanguage());
+        String second = prefs.getSecondSubtitleLanguage();
+        secondSubtitleButton.setText(second.isEmpty() ? "OFF" : second);
+        secondStyleButton.setText((int) prefs.getSecondSubtitleSize() + (prefs.isSecondSubtitleAbove() ? " above"
+                : " below"));
         renderModeButton.setText(prefs.getRenderMode());
 
         selfVoicingToggle.setText(prefs.isSelfVoicing() ? "ON" : "OFF");
@@ -422,6 +437,35 @@ public class PreferencesScreen extends Screen {
         int idx = DIALOGUE_MODES.indexOf(prefs.getDialogueMode());
         String next = DIALOGUE_MODES.get((idx + 1) % DIALOGUE_MODES.size());
         prefs.setDialogueMode(next);
+        refreshLabels();
+    }
+
+    /** Cycles the second subtitle line: off, script original, then every available language ({@code #2080}). */
+    public void cycleSecondSubtitle() {
+        PreferencesState prefs = session.getPreferencesState();
+        List<String> choices = new ArrayList<>(List.of("", "original"));
+        LocalizationManager loc = session.getLocalizationManager();
+        if (loc != null) {
+            choices.addAll(loc.getAvailableLanguages());
+        }
+        int next = (choices.indexOf(prefs.getSecondSubtitleLanguage()) + 1) % choices.size();
+        prefs.setSecondSubtitleLanguage(choices.get(next));
+        refreshLabels();
+    }
+
+    /** Cycles size, position and color of the second subtitle line. */
+    public void cycleSecondSubtitleStyle() {
+        PreferencesState prefs = session.getPreferencesState();
+        float[] sizes = {18.0f, 22.0f, 28.0f};
+        String[] colors = {"#a9c7ff", "#ffe08a", "#b8f2b0"};
+        float size = prefs.getSecondSubtitleSize();
+        int step = size < 20 ? 0 : size < 25 ? 1 : 2;
+        boolean above = prefs.isSecondSubtitleAbove();
+        if (step == 2) {
+            prefs.setSecondSubtitleAbove(!above);
+        }
+        prefs.setSecondSubtitleSize(sizes[(step + 1) % 3]);
+        prefs.setSecondSubtitleColor(colors[(step + 1) % 3]);
         refreshLabels();
     }
 
