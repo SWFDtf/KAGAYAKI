@@ -66,7 +66,7 @@ public final class MtDraftAdapter {
     }
 
     /** Glossarbegriffe, deren Quellbegriff im Text vorkommt. */
-    Map<String, String> terms(String text, String from, String to) {
+    static Map<String, String> terms(TbxGlossary glossary, String text, String from, String to) {
         Map<String, String> result = new LinkedHashMap<>();
         if (glossary == null) {
             return result;
@@ -96,7 +96,7 @@ public final class MtDraftAdapter {
      * @throws IOException bei Netzfehlern oder unbrauchbarer Antwort
      */
     public Draft draft(String text, String from, String to) throws IOException {
-        Map<String, String> terms = terms(text, from, to);
+        Map<String, String> terms = terms(glossary, text, from, to);
         StringBuilder system = new StringBuilder("Translate from " + from + " to " + to
                 + ". Keep every tag in {} and [] unchanged. Answer with the translation only.");
         terms.forEach((source, target) -> system.append("\nUse \"").append(target).append("\" for \"")

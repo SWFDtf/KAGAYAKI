@@ -735,6 +735,16 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private void attachStudioToolsIfPresent() {
         try {
+            Object review = Class.forName("de.swfdtf.tools.LocReviewWorkspace")
+                    .getConstructor(ScriptSession.class, ScreenManager.class).newInstance(session, screenManager);
+            if (review instanceof Screen s) {
+                registerHidden(s);
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Standalone build excludes tools if desired
+        }
+
+        try {
             Class<?> directorClass = Class.forName(LIVE_DIRECTOR_CLASS);
             Object directorObj = directorClass.getConstructor(ScriptSession.class, ScreenManager.class)
                     .newInstance(session, screenManager);
@@ -1242,6 +1252,13 @@ public final class GameRuntimeCoordinator implements GameHost {
             if (liveDirectorScreen.isVisible()) {
                 liveDirectorScreen.onShow();
             }
+        }
+
+        // #2747: Übersetzungs-Ansicht, nur im Studio.
+        if (shift && justPressed(input, GLFW.GLFW_KEY_F4) && api.getConfig().isStudioMode()
+                && screenManager.getScreen("loc_review") != null && !screenManager.isModalActive()) {
+            screenManager.showScreen("loc_review");
+            return;
         }
 
         if (shift && justPressed(input, GLFW.GLFW_KEY_B) && bubbleScreen != null) {

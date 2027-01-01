@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Übersetzungs-Ansicht im Studio
+
+- Abgehakt: #2699, #2718, #2747, #2749, #2751, #2755, #2776, #2798. Beleg: `Chapter9LocReviewTest`.
+- Im Studio-Modus öffnet Shift+F4 die Ansicht: Zeilenliste, Quelle und Ziel, Vorschau, Vorschläge, Glossar,
+  Steuerzeichen, Proben für `count` und `gender`, Lesezeit und Satzbild. Alt+↑/↓ springt zur offenen Zeile.
+
 ## [Kapitel 9] Entwürfe, Store-Texte und Mundstellungen
 
 - Abgehakt: #2733, #2740, #2790. Beleg: `Chapter9DraftAndStoreTest`.

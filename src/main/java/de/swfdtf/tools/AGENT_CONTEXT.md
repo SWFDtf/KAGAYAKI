@@ -436,6 +436,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `MtDraftAdapter` | `final class` | `#2733`: Vorübersetzung als ungeprüfter Entwurf, mit Glossar. |
 | `StoreTextExporter` | `final class` | `#2740`: Store- und Achievement-Texte je Sprache als JSON. |
 | `VisemeMapper` | `final class` | `#2790`: Mundstellungen aus Text und Wort-Zeitstempeln. |
+| `LocReviewWorkspace` | `final class` | `#2747`: Übersetzungs-Ansicht im Studio (Shift+F4). |
+| `LocalizationWorkspace` | `final class` | Zeilen, Vorschläge, Hinweise und Speichern der Übersetzungs-Ansicht. |
+| `TokenDiff` | `final class` | `#2755`: Unterschied auf Wort- und Zeichenebene. |
 | `RenameLocKey` | `final class` | `#2793`: UI-String-Schlüssel projektweit umbenennen. |
 | `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
 | `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |
