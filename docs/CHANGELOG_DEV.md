@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Delta-Schriften
+
+- `FontSubsetterService.subsetDelta` baut nur die neuen Zeichen.
+- Fehler behoben: Subsets variabler Schriften behielten `gvar`/`fvar` mit falschen Glyphennummern; sie sind jetzt statisch.
+
 ## [Kapitel 9] Schriften im Studio neu laden
 
 - Überschriebene `.ttf`/`.otf` unter `fonts/` oder `assets/fonts/` wirken ohne Neustart (Änderungszeit statt `WatchService`, der unter macOS zu spät meldet).
