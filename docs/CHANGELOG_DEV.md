@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Zweig-Export, Profile, Archive und Sync-Stresstests
+
+- Abgehakt: #2266, #2337, #2339, #2343, #2357, #2360, #2361, #2386, #2387, #2397. Beleg:
+  `ArchiveAndToolsBlocksTest`.
+- Grenzen: Eigenständige Klassen und Werkzeuge, noch nicht ins Spiel oder Studio eingebaut. #2357 ordnet Felder
+  nach Namen zu. #2387 spart nur bei komprimierbaren Daten.
+
 ## [Kapitel 7] Aufräumen, Integrität und Verlauf
 
 - Abgehakt: #2315, #2325, #2335, #2352, #2356, #2367, #2377 (vorhandene `AccessibilityProfileShare`), #2382,

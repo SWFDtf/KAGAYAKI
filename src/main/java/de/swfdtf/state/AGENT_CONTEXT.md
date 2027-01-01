@@ -128,6 +128,16 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `MultiCurrencyPrecisionLedger` | `final class` | `#2382`: Append-Only-Buchungen mit BigDecimal. |
 | `ConfigurableRetentionPolicy` | `record` | `#2389`: wählt aufzuräumende Saves. |
 | `AuditTrailExportCsv` | `final class` | `#2400`: Profil-Ereignisse als CSV. |
+| `TimelineSubtreeExporter` | `final class` | `#2266`: Zweig mit Vorgeschichte als `.vtree`. |
+| `CloudSyncChaosProxy` | `final class` | `#2337`: Endpoint mit eingestreuten Netzwerkfehlern. |
+| `StateCodecProvider<T>` | `interface` | `#2339`: ServiceLoader-SPI für eigene Codecs. |
+| `MultiTenantProfileKeyring` | `final class` | `#2343`: Salt und Schlüssel je Profil. |
+| `SchemaBackwardCompatGenerator` | `final class` | `#2357`: Gerüst für `SaveMigrationStep`, CLI. |
+| `CrossSaveDowngradeExport` | `final class` | `#2397`: Abwärts-Export mit Warnungen. |
+| `EncryptedTempSpillBuffer` | `final class` | `#2360`: verschlüsselte Temp-Datei für große Puffer. |
+| `CloudSyncConflictSimulatorCli` | `final class` | `#2361`: Konvergenz-Stresstest der CRDTs, CLI. |
+| `ReplayChecksumDiffReportHtml` | `final class` | `#2386`: eigenständige HTML-Diagnose bei Desync. |
+| `SaveRunArchiver` | `final class` | `#2387`: alte Durchläufe als `.varchive`. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
