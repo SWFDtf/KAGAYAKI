@@ -57,7 +57,9 @@ public final class StyledTextLayout {
         /** Drop Shadow option. */
         DROP_SHADOW,
         /** Outline option. */
-        OUTLINE
+        OUTLINE,
+        /** Wellenförmige Unterstreichung ({@code #2722}). */
+        WAVY_UNDERLINE
     }
 
     /**
@@ -968,6 +970,13 @@ public final class StyledTextLayout {
                         shadowColorRgba[3] * effAlpha
                 );
             }
+            if (dec.kind() == DecorationKind.WAVY_UNDERLINE) {
+                for (Rect2f part : waveSegments(visibleWidth, dec.thickness())) {
+                    pipeline.drawRect(originX + dec.x() + part.x(), originY + dec.y() + part.y(), part.width(),
+                            part.height(), color[0], color[1], color[2], effAlpha);
+                }
+                continue;
+            }
             pipeline.drawRect(
                     originX + dec.x(),
                     originY + dec.y(),
@@ -1080,6 +1089,26 @@ public final class StyledTextLayout {
         int type = Character.getType(c);
         return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
                 || type == Character.ENCLOSING_MARK || c == '\u200D';
+    }
+
+    /**
+     * Sinuswelle als 1 px breite Säulen; die Höhe wächst mit der Steigung, damit der Strich quer zur Kurve gleich
+     * dick bleibt ({@code #2722}). Periode und Ausschlag hängen nur an der Strichstärke.
+     */
+    static List<Rect2f> waveSegments(float width, float thickness) {
+        double period = thickness * 6.0;
+        double amplitude = thickness;
+        double k = 2.0 * Math.PI / period;
+        List<Rect2f> parts = new ArrayList<>();
+        for (float x = 0.0f; x < width; x += 1.0f) {
+            float step = Math.min(1.0f, width - x);
+            double at = x + step / 2.0;
+            double slope = amplitude * k * Math.cos(k * at);
+            float height = (float) (thickness * Math.sqrt(1.0 + slope * slope));
+            parts.add(new Rect2f(x, (float) (amplitude * Math.sin(k * at)) - height / 2.0f + thickness / 2.0f,
+                    step, height));
+        }
+        return parts;
     }
 
     private void renderGlyphQuad(
@@ -1619,6 +1648,8 @@ public final class StyledTextLayout {
                 }
 
                 String text = span.text();
+                boolean fraction = hasFeature(span.style(), TextTagParser.FRACTION_FEATURE);
+                int slash = fraction ? text.indexOf('/') : -1;
                 for (int i = 0; i < text.length(); ) {
                     int cp = text.codePointAt(i);
                     int count = Character.charCount(cp);
@@ -1639,6 +1670,12 @@ public final class StyledTextLayout {
                         flushWord(atoms, currentWord);
                         StyledChar sc = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                         atoms.add(new WordAtom(List.of(sc), measureStyledCharsWidth(List.of(sc))));
+                    } else if (fraction && slash > 0) {
+                        // Zähler hoch, schräger Bruchstrich (U+2044), Nenner auf der Grundlinie.
+                        TextTagParser.TextStyle part = i == slash ? span.style()
+                                : fractionPart(span.style(), i < slash);
+                        currentWord.add(makeStyledChar(i == slash ? '\u2044' : cp, globalCharIdx, part,
+                                gradientColors));
                     } else if (dropLines > 0 && dropChar == null && globalCharIdx == 0) {
                         dropChar = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                     } else {
@@ -1652,6 +1689,18 @@ public final class StyledTextLayout {
 
             flushWord(atoms, currentWord);
             return atoms;
+        }
+
+        private static boolean hasFeature(TextTagParser.TextStyle style, String feature) {
+            return style.otFeatures() != null && style.otFeatures().contains(feature);
+        }
+
+        private TextTagParser.TextStyle fractionPart(TextTagParser.TextStyle s, boolean numerator) {
+            String features = numerator ? s.otFeatures() + "," + TextTagParser.NUMERATOR_FEATURE : s.otFeatures();
+            return new TextTagParser.TextStyle(s.bold(), s.italic(), s.underline(), s.strikethrough(), s.smallCaps(),
+                    s.colorHex(), s.alpha(), s.resolveFontSize(baseFontSize) * 0.62f, 0.0f, s.fontPath(), s.kerning(),
+                    s.cps(), s.wave(), s.jitter(), s.gradientStartHex(), s.gradientEndHex(), s.hyperlinkTarget(),
+                    features, s.axisSettings());
         }
 
         private TextTagParser.TextStyle halved(TextTagParser.TextStyle s) {
@@ -2526,6 +2575,10 @@ public final class StyledTextLayout {
         ) {
             FontAtlas.GlyphMetrics gm = rg.metrics();
             float scale = rg.scale();
+            if (hasFeature(sc.style(), TextTagParser.NUMERATOR_FEATURE)) {
+                // Zähler auf Höhe der Oberlänge: um 0,38 der vollen Größe angehoben.
+                baselineY -= rg.effectiveSizePx() / 0.62f * 0.34f;
+            }
             float qx = penX + gm.x0() * scale;
             float qy = baselineY + gm.y0() * scale;
             float qw = gm.width() * scale;
@@ -2669,14 +2722,17 @@ public final class StyledTextLayout {
             float thickness = Math.max(1.0f, effSizePx * 0.07f);
             if (style.underline()) {
                 float uY = baselineY + Math.max(1.5f, effSizePx * 0.10f);
-                underline.extend(decorations, startX, endX, uY, thickness, rgba, charIndex);
+                boolean wavy = style.otFeatures() != null && style.otFeatures().contains(TextTagParser.WAVY_FEATURE);
+                underline.extend(decorations, wavy ? DecorationKind.WAVY_UNDERLINE : DecorationKind.UNDERLINE,
+                        startX, endX, uY, thickness, rgba, charIndex);
             } else {
                 underline.flush(decorations);
             }
 
             if (style.strikethrough()) {
                 float sY = baselineY - effSizePx * 0.30f;
-                strike.extend(decorations, startX, endX, sY, thickness, rgba, charIndex);
+                strike.extend(decorations, DecorationKind.STRIKETHROUGH, startX, endX, sY, thickness, rgba,
+                        charIndex);
             } else {
                 strike.flush(decorations);
             }
@@ -2815,7 +2871,7 @@ public final class StyledTextLayout {
     }
 
     private static final class DecorationTracker {
-        private final DecorationKind kind;
+        private DecorationKind kind;
         private final int lineIndex;
         private boolean active = false;
         private float startX;
@@ -2831,11 +2887,13 @@ public final class StyledTextLayout {
             this.lineIndex = lineIndex;
         }
 
-        void extend(List<LineDecoration> out, float x0, float x1, float lineY, float thick, float[] rgba, int charIdx) {
-            if (active && (!sameColor(colorRgba, rgba) || Math.abs(y - lineY) > 1.0f)) {
+        void extend(List<LineDecoration> out, DecorationKind next, float x0, float x1, float lineY, float thick,
+                float[] rgba, int charIdx) {
+            if (active && (kind != next || !sameColor(colorRgba, rgba) || Math.abs(y - lineY) > 1.0f)) {
                 flush(out);
             }
             if (!active) {
+                kind = next;
                 active = true;
                 startX = x0;
                 endX = x1;

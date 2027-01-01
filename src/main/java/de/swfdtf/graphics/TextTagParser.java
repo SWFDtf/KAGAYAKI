@@ -57,6 +57,15 @@ public final class TextTagParser {
     /** OpenType-Merkmalsmarke für {@code {raw-layout}}: feste Zellen, kein Kerning, kein Umbruch ({@code #2782}). */
     static final String RAW_FEATURE = "rawl";
 
+    /** Merkmalsmarke für {@code {underline=wave}} ({@code #2722}). */
+    static final String WAVY_FEATURE = "wavy";
+
+    /** Merkmalsmarke für {@code {frac}}: Zähler hoch, Bruchstrich, Nenner klein ({@code #2666}). */
+    static final String FRACTION_FEATURE = "frac";
+
+    /** Zähler eines {@code {frac}}, vom Layout aus {@link #FRACTION_FEATURE} abgeleitet. */
+    static final String NUMERATOR_FEATURE = "numr";
+
     /** Lesungs-Marke für {@code {warichu}}: zwei halbhohe Zeilen statt Ruby ({@code #2658}). */
     static final String WARICHU_MARK = "\uFFF9warichu";
 
@@ -783,6 +792,10 @@ public final class TextTagParser {
 
                 case "raw-layout" -> arg == null && handleNonBlankPush(otStack, RAW_FEATURE);
                 case "/raw-layout" -> popStack(otStack, arg);
+                case "underline" -> "wave".equals(arg) && handleWavyStart();
+                case "/underline" -> arg == null && handleWavyEnd();
+                case "frac" -> arg == null && handleNonBlankPush(otStack, FRACTION_FEATURE);
+                case "/frac" -> popStack(otStack, arg);
                 case "warichu" -> arg == null && handleRubyShorthandStart(WARICHU_MARK);
                 case "/warichu" -> handleRubyShorthandEnd(arg);
                 case "dropcap" -> handleDropCap(arg);
@@ -1032,6 +1045,18 @@ public final class TextTagParser {
             }
             flushSpan();
             shorthandRubyReading = null;
+            return true;
+        }
+
+        private boolean handleWavyStart() {
+            handleNonBlankPush(otStack, WAVY_FEATURE);
+            underlineDepth++;
+            return true;
+        }
+
+        private boolean handleWavyEnd() {
+            popStack(otStack, null);
+            underlineDepth = Math.max(0, underlineDepth - 1);
             return true;
         }
 

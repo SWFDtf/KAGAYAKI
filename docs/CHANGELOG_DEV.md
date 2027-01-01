@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Wellenlinie und Brüche
+
+- `{underline=wave}…{/underline}` unterstreicht mit einer Sinuswelle gleicher Strichstärke.
+- `{frac}3/16{/frac}` setzt Zähler hoch, Nenner klein und den schrägen Bruchstrich.
+
 ## [Kapitel 9] Arabischer Blocksatz mit Kashida
 
 - Bei `textAlign = justify` strecken arabische Zeilen die Wortfugen mit Tatweel; Wortabstände wachsen kaum.
