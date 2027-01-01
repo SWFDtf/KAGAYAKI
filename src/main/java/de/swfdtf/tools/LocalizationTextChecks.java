@@ -65,8 +65,46 @@ public final class LocalizationTextChecks {
                 }
                 checkRedundantIcu(target, where, block, issues);
                 checkEdges(source, target, where, block, issues);
+                checkTags(source, target, where, block, issues);
             }
         }
+    }
+
+    private static final Pattern TAG = Pattern.compile("\\{\\{|\\{(/?)([A-Za-z_]+)[^{}]*}");
+    private static final Set<String> PAIRED = Set.of("b", "i", "u", "s", "color", "size", "font", "a", "ruby",
+            "shake", "wave", "table", "tr", "td");
+
+    /** Unvollständige Auszeichnung in der Übersetzung, mit Position ({@code #2789}). */
+    private static void checkTags(String source, String target, String where, VJavaAst.TranslateBlock block,
+                                  List<VJavaLinter.LintIssue> issues) {
+        String defect = tagDefect(target);
+        if (defect != null && tagDefect(source) == null) {
+            issues.add(new VJavaLinter.LintIssue(VJavaLinter.Severity.ERROR, "TAG_UNBALANCED",
+                    where + ": " + defect, block.sourceFile(), block.lineNumber()));
+        }
+    }
+
+    private static String tagDefect(String text) {
+        List<Matcher> open = new ArrayList<>();
+        Matcher m = TAG.matcher(text);
+        while (m.find()) {
+            String name = m.group(2);
+            if (name == null) {
+                continue;
+            }
+            if (!m.group(1).isEmpty()) {
+                if (open.isEmpty() || !open.get(open.size() - 1).group(2).equals(name)) {
+                    return "{/" + name + "} an Position " + (m.start() + 1) + " passt zu keinem offenen Tag";
+                }
+                open.remove(open.size() - 1);
+            } else if (PAIRED.contains(name)) {
+                Matcher copy = TAG.matcher(text);
+                copy.find(m.start());
+                open.add(copy);
+            }
+        }
+        return open.isEmpty() ? null : open.get(0).group() + " an Position " + (open.get(0).start() + 1)
+                + " wird nicht geschlossen";
     }
 
     private static final Pattern DOLLAR_OR_US_DATE = Pattern.compile(

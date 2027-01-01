@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Auszeichnungen in Übersetzungen
+
+- Abgehakt: #2789. Beleg: `Chapter9TagBalanceTest`. Der Linter meldet `TAG_UNBALANCED` als Fehler mit
+  Position, wenn die Übersetzung Tags offen lässt und die Quelle nicht.
+
 ## [Kapitel 9] Anrede-Prüfung
 
 - Abgehakt: #2729. Beleg: `Chapter9RegisterTest`.
