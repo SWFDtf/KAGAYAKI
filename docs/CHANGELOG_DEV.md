@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Fallformen nach Geschlecht
+
+- Abgehakt: #2674. Beleg: `Chapter9CaseFormTest`.
+- `[hero.dat]` liest `old "hero.dat.female"` aus `translate <sprache> strings:`; das Geschlecht steht in
+  `$hero_gender`, sonst `$gender`.
+
 ## [Kapitel 9] Koreanischer Umbruch, Kinsoku, Absatzumbruch
 
 - Abgehakt: #2662, #2707. Beleg: `Chapter9TypographyTest`.
