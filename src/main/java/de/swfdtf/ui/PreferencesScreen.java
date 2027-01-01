@@ -194,7 +194,8 @@ public class PreferencesScreen extends Screen {
                 rightCol, "Dialogue Mode", prefs.getDialogueMode(), this::cycleDialogueMode);
         this.languageButton = addSelectorRow(rightCol, "Language", prefs.getLanguage(), this::cycleLanguage);
         this.secondSubtitleButton = addSelectorRow(rightCol, "2nd Subtitles", "OFF", this::cycleSecondSubtitle);
-        this.secondStyleButton = addSelectorRow(rightCol, "2nd Subtitle Style", "", this::cycleSecondSubtitleStyle);
+        this.secondStyleButton = UiMediaSupport.createActionButton("", 160.0f, 38.0f, this::cycleSecondSubtitleStyle);
+        secondSubtitleButton.getParent().addChild(secondStyleButton);
         this.renderModeButton = addSelectorRow(rightCol, "Render Mode", prefs.getRenderMode(), this::toggleRenderMode);
         this.selfVoicingToggle = addToggleRow(rightCol, "Self-Voicing [V]", prefs.isSelfVoicing(), () -> {
             boolean next = !prefs.isSelfVoicing();
