@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Controller-Funktionen, Profile, Bewegungen und Korrekturen
+
+- Abgehakt: #2455, #2456, #2457, #2470, #2479, #2498, #2517, #2518, #2519, #2530, #2532, #2533, #2535, #2537, #2540,
+  #2546, #2549, #2554, #2560, #2561. Belege: `Ch08ControllersTest`, `Ch08TouchInputTest`.
+- Korrigiert nach Gegenlese: Neubelegen ersetzt nur Belegungen derselben Geräteart; `closeSet` sperrt nur gehaltene
+  Steuerelemente (jetzt mit `ControlReader`); `InertialScroller.release` braucht den Zeitpunkt; Nullgrößen,
+  ungültige Zahlen, Mode-Shift-Schwelle, Linkshänder-Umschalten und Doppeltipp aus der Gegenrichtung.
+- Grenzen: Bausteine, vom Spiel noch nicht genutzt. Touchpad, Lichter und Trackpad sind nicht an ein echtes Gerät
+  angeschlossen. #2554 erfüllte das vorhandene Overlay schon; der Anker folgt ab 1,0 statt 1,3 Radien.
+
 ## [Kapitel 8] Geräteachsen, Assistenz, Scrollen und Makros
 
 - Abgehakt: #2476, #2477, #2478, #2480, #2481, #2482, #2483, #2485, #2487, #2488, #2490, #2491, #2492, #2497, #2500,

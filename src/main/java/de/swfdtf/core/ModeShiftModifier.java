@@ -31,7 +31,7 @@ public final class ModeShiftModifier {
      * @return {@code true}, solange der Mode-Shift aktiv ist
      */
     public boolean update(InputActionStack stack, InputActionStack.ControlReader reader) {
-        boolean held = Math.abs(reader.value(modifierControl)) >= InputActionStack.DEFAULT_ACTIVATION_THRESHOLD;
+        boolean held = Math.abs(reader.value(modifierControl)) >= stack.activationThreshold();
         if (!held) {
             stack.disableLayer(layer.name());
         } else if (!stack.isLayerEnabled(layer.name())) {

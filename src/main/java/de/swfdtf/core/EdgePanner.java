@@ -37,6 +37,9 @@ public record EdgePanner(float width, float height, float margin, float maxSpeed
 
     private float axis(float position, float size) {
         float band = size * margin;
+        if (!(band > 0.0f)) {
+            return 0.0f;
+        }
         float low = (band - position) / band;
         float high = (position - (size - band)) / band;
         if (low > 0.0f) {

@@ -27,7 +27,8 @@ public final class WheelPedalNormalizer {
          * @return Weg in {@code [0, 1]}
          */
         public float normalize(float raw) {
-            return Math.clamp((raw - released) / (pressed - released), 0.0f, 1.0f);
+            float travel = (raw - released) / (pressed - released);
+            return Float.isNaN(travel) ? 0.0f : Math.clamp(travel, 0.0f, 1.0f);
         }
     }
 

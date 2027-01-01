@@ -494,6 +494,9 @@ public class VirtualTouchOverlay extends UiNode {
     public VirtualTouchOverlay setLeftHandedMode(boolean enabled) {
         this.leftHandedMode = enabled;
         releaseStick();
+        List<String> held = new ArrayList<>(buttonPointers.values());
+        buttonPointers.clear();
+        held.forEach(id -> fire(id, false));
         return this;
     }
 

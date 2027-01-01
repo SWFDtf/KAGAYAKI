@@ -16,6 +16,7 @@ public final class InertialScroller {
     private static final double OVERDRAG = 0.5;
     private static final double REST_SPEED = 5.0;
     private static final double STEP = 1.0 / 240.0;
+    private static final double HOLD_STILL_SECONDS = 0.1;
 
     private record Sample(double pointer, double timeSeconds) {
     }
@@ -75,8 +76,13 @@ public final class InertialScroller {
         }
     }
 
-    /** Lässt los; die Geschwindigkeit folgt aus den letzten fünf Messpunkten. */
-    public void release() {
+    /**
+     * Lässt los; die Geschwindigkeit folgt aus den letzten fünf Messpunkten. Wer vor dem Loslassen stillhält,
+     * löst keinen Schwung aus.
+     *
+     * @param timeSeconds Zeitpunkt des Loslassens
+     */
+    public void release(double timeSeconds) {
         if (!dragging) {
             return;
         }
@@ -84,7 +90,8 @@ public final class InertialScroller {
         Sample first = samples.getFirst();
         Sample last = samples.getLast();
         double span = last.timeSeconds() - first.timeSeconds();
-        velocity = span > 0.0 ? (first.pointer() - last.pointer()) / span : 0.0;
+        velocity = span > 0.0 && timeSeconds - last.timeSeconds() <= HOLD_STILL_SECONDS
+                ? (first.pointer() - last.pointer()) / span : 0.0;
     }
 
     /**

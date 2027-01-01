@@ -57,6 +57,26 @@ class Ch08InputFeelTest {
         assertTrue(noNeutral.update(6, 80).isEmpty());
     }
 
+    /** Links, direkt rechts, neutral, rechts ist ein Dash nach rechts. */
+    @Test
+    void firstTapFromOppositeDirectionCounts() {
+        DirectionalDoubleTapDetector detector = new DirectionalDoubleTapDetector();
+        detector.update(4, 0);
+        detector.update(6, 20);
+        detector.update(5, 60);
+        assertEquals(OptionalInt.of(6), detector.update(6, 100));
+    }
+
+    /** Der Mode-Shift nutzt die Schwelle des Stacks. */
+    @Test
+    void modeShiftUsesTheStackThreshold() {
+        InputActionStack stack = new InputActionStack(0.8f);
+        ModeShiftModifier shift = new ModeShiftModifier("axis:4",
+                InputActionLayer.builder("items", "ui").bind("UsePotion", "pad:11").build());
+        assertFalse(shift.update(stack, InputActionStack.ControlReader.of(Map.of("axis:4", 0.5f))));
+        assertTrue(shift.update(stack, InputActionStack.ControlReader.of(Map.of("axis:4", 0.9f))));
+    }
+
     /** {@code #2462}: dieselbe Stellung liegt axial in der Totzone und radial außerhalb. */
     @Test
     void axialAndRadialDeadzonesDiffer() {

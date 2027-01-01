@@ -78,10 +78,14 @@ public record BindingConflictDialogModel(String action, String setName, String c
         if (choice == Choice.CANCEL) {
             return List.copyOf(sets);
         }
-        List<String> previous = sets.stream()
+        List<String> current = sets.stream()
                 .filter(set -> set.name().equals(setName))
                 .map(set -> set.bindings().getOrDefault(action, List.of()))
                 .findFirst().orElse(List.of());
+        // Nur Belegungen derselben Geräteart werden ersetzt; die übrigen bleiben erhalten.
+        List<String> replaced = current.stream()
+                .filter(old -> !old.equals(control) && isPad(old) == isPad(control))
+                .toList();
         List<InputActionSet> result = new ArrayList<>();
         for (InputActionSet set : sets) {
             Map<String, List<String>> bindings = new LinkedHashMap<>(set.bindings());
@@ -92,7 +96,7 @@ public record BindingConflictDialogModel(String action, String setName, String c
                     }
                     List<String> swapped = new ArrayList<>(bindings.get(conflict.action()));
                     swapped.remove(control);
-                    swapped.addAll(previous);
+                    swapped.addAll(replaced);
                     if (swapped.isEmpty()) {
                         bindings.remove(conflict.action());
                     } else {
@@ -101,10 +105,18 @@ public record BindingConflictDialogModel(String action, String setName, String c
                 }
             }
             if (set.name().equals(setName)) {
-                bindings.put(action, List.of(control));
+                List<String> updated = new ArrayList<>(bindings.getOrDefault(action, List.of()));
+                updated.removeAll(replaced);
+                updated.remove(control);
+                updated.add(control);
+                bindings.put(action, updated);
             }
             result.add(new InputActionSet(set.name(), set.priority(), bindings, set.consumesInput(), set.blocking()));
         }
         return result;
+    }
+
+    private static boolean isPad(String controlId) {
+        return controlId.startsWith("pad:") || controlId.startsWith("axis") || controlId.startsWith("hold:pad:");
     }
 }

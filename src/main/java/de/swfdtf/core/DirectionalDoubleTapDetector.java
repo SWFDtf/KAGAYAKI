@@ -52,7 +52,8 @@ public final class DirectionalDoubleTapDetector {
             tapped = NEUTRAL;
             return OptionalInt.of(direction);
         }
-        tapped = previous == NEUTRAL ? direction : NEUTRAL;
+        // Auch ein direkter Wechsel aus der Gegenrichtung ist ein erstes Antippen.
+        tapped = previous == NEUTRAL || previous == 10 - direction ? direction : NEUTRAL;
         tappedAtMs = timeMs;
         return OptionalInt.empty();
     }

@@ -423,16 +423,19 @@ public final class InputActionStack {
      * Schließt ein Set (etwa ein Menü): seine Steuerelemente zählen erst wieder, nachdem sie losgelassen wurden,
      * damit der Druck nicht ins Spiel durchschlägt ({@code #2480}).
      *
-     * @param name Name des Sets
+     * @param name   Name des Sets
+     * @param reader Eingabewerte beim Schließen; nur jetzt Gehaltenes wird gesperrt
      * @return {@code true}, wenn das Set im Stack war
      */
-    public boolean closeSet(String name) {
+    public boolean closeSet(String name, ControlReader reader) {
         InputActionSet closed = findSet(name);
         if (closed == null) {
             return false;
         }
         sets.remove(closed);
-        closed.bindings().values().forEach(awaitingRelease::addAll);
+        closed.bindings().values().forEach(controls -> controls.stream()
+                .filter(control -> Math.abs(reader.value(control)) >= activationThreshold)
+                .forEach(awaitingRelease::add));
         return true;
     }
 
@@ -443,6 +446,10 @@ public final class InputActionStack {
      */
     public int setCount() {
         return sets.size();
+    }
+
+    float activationThreshold() {
+        return activationThreshold;
     }
 
     private InputActionSet findSet(String name) {

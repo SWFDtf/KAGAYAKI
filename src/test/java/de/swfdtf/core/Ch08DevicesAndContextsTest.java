@@ -30,7 +30,7 @@ class Ch08DevicesAndContextsTest {
         stack.pushSet(InputActionSet.builder("gameplay").bind("Dodge", b).build());
         stack.pushSet(InputActionSet.builder("PauseScreen").bind("Close", b).blocking(true).build());
         assertTrue(stack.resolve(held(b)).justPressed("Close"));
-        assertTrue(stack.closeSet("PauseScreen"));
+        assertTrue(stack.closeSet("PauseScreen", held(b)));
         assertFalse(stack.resolve(held(b)).isActive("Dodge"));
         assertFalse(stack.resolve(held(b)).isActive("Dodge"));
         assertFalse(stack.resolve(held()).isActive("Dodge"));
@@ -147,12 +147,33 @@ class Ch08DevicesAndContextsTest {
         assertEquals(100.0, end.offset(), 1e-9);
     }
 
+    /** Stillhalten vor dem Loslassen gibt keinen Schwung, und ein minimiertes Fenster fährt nicht. */
+    @Test
+    void holdingStillAndZeroSizeDoNotMove() {
+        InertialScroller scroller = new InertialScroller(1000);
+        scroller.press(500, 0.0);
+        scroller.drag(400, 0.05);
+        scroller.release(0.6);
+        assertEquals(0.0, scroller.velocity());
+        assertEquals(0.0f, EdgePanner.of(0, 0, 1000).velocity(0, 0).length());
+    }
+
+    /** Nur beim Schließen Gehaltenes wird gesperrt. */
+    @Test
+    void buttonPressedAfterClosingCounts() {
+        InputActionStack stack = new InputActionStack();
+        stack.pushSet(InputActionSet.builder("gameplay").bind("Dodge", "pad:1").build());
+        stack.pushSet(InputActionSet.builder("menu").bind("Close", "pad:1").blocking(true).build());
+        stack.closeSet("menu", held());
+        assertTrue(stack.resolve(held("pad:1")).justPressed("Dodge"));
+    }
+
     private static void flick(InertialScroller scroller) {
         scroller.press(500, 0.0);
         for (int i = 1; i <= 6; i++) {
             scroller.drag(500 - 12 * i, i * 0.01);
         }
-        scroller.release();
+        scroller.release(0.07);
     }
 
     /** {@code #2504}: zwei Takte warten, dann A und B, takteweise über den Bus. */

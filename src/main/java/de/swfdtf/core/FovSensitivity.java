@@ -21,12 +21,19 @@ public record FovSensitivity(float baseFovDegrees, float hipFire, float aimDownS
         FREE_CAMERA
     }
 
+    /** Prüft das Basis-Sichtfeld. */
+    public FovSensitivity {
+        if (!(baseFovDegrees > 0.0f && baseFovDegrees < 180.0f)) {
+            throw new IllegalArgumentException("baseFovDegrees muss in (0, 180) liegen: " + baseFovDegrees);
+        }
+    }
+
     /**
      * Skaliert ein Maus- oder Stick-Delta.
      *
      * @param delta      Rohdelta
      * @param mode       Kameramodus
-     * @param fovDegrees aktuelles Sichtfeld in {@code (0, 180)}
+     * @param fovDegrees aktuelles Sichtfeld, wird auf {@code [1, 179]} begrenzt
      * @return skaliertes Delta
      */
     public float scale(float delta, Mode mode, float fovDegrees) {
@@ -35,7 +42,8 @@ public record FovSensitivity(float baseFovDegrees, float hipFire, float aimDownS
             case AIM_DOWN_SIGHTS -> aimDownSights;
             case FREE_CAMERA -> freeCamera;
         };
-        double ratio = Math.tan(Math.toRadians(fovDegrees) / 2.0) / Math.tan(Math.toRadians(baseFovDegrees) / 2.0);
+        float fov = Float.isFinite(fovDegrees) ? Math.clamp(fovDegrees, 1.0f, 179.0f) : baseFovDegrees;
+        double ratio = Math.tan(Math.toRadians(fov) / 2.0) / Math.tan(Math.toRadians(baseFovDegrees) / 2.0);
         return (float) (delta * factor * ratio);
     }
 }

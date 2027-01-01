@@ -335,6 +335,7 @@ public final class MotionInputMatcher {
     private final int capacity;
     private final TickEntry[] ring;
     private final List<RegisteredSpec> specs = new ArrayList<>();
+    private final Set<String> lockedOut = new LinkedHashSet<>();
     private final Set<String> previousHeldButtons = new LinkedHashSet<>();
     private final Map<String, Integer> heldTicks = new HashMap<>();
     private final long[] activeChargeNanos = new long[10];
@@ -400,6 +401,20 @@ public final class MotionInputMatcher {
             return Integer.compare(a.order(), b.order());
         });
         return this;
+    }
+
+    /**
+     * Sperrt eine Bewegung vorübergehend (z. B. „DP-Lockout“), damit die nächstrangige greift ({@code #2519}).
+     *
+     * @param motionName Name
+     * @param locked     gesperrt
+     */
+    public void setLockout(String motionName, boolean locked) {
+        if (locked) {
+            lockedOut.add(motionName);
+        } else {
+            lockedOut.remove(motionName);
+        }
     }
 
     /**
@@ -658,6 +673,9 @@ public final class MotionInputMatcher {
     private Optional<Match> evaluateLatest(TickEntry latest) {
         for (RegisteredSpec registered : specs) {
             MotionSpec spec = registered.spec();
+            if (lockedOut.contains(spec.name())) {
+                continue;
+            }
             if (spec.button() != null && !latest.justPressedButtons.contains(spec.button())
                     && !releasedLongEnough(spec, latest)) {
                 continue;

@@ -82,6 +82,35 @@ class Ch08AssistTest {
         assertEquals(sets, model.apply(sets, BindingConflictDialogModel.Choice.CANCEL));
     }
 
+    /** Neubelegen einer Geräteart lässt die andere stehen; eine schon vorhandene Taste geht nicht zurück. */
+    @Test
+    void rebindingKeepsOtherDevices() {
+        InputActionSet set = InputActionSet.builder("g").bind("Jump", "key:32", "pad:0").bind("Dash", "pad:1").build();
+        List<InputActionSet> sets = List.of(set);
+        var swapped = BindingConflictDialogModel.check(sets, "g", "Jump", "pad:1").orElseThrow()
+                .apply(sets, BindingConflictDialogModel.Choice.SWAP).get(0);
+        assertEquals(List.of("key:32", "pad:1"), swapped.bindings().get("Jump"));
+        assertEquals(List.of("pad:0"), swapped.bindings().get("Dash"));
+
+        List<InputActionSet> shared = List.of(
+                InputActionSet.builder("g").bind("Jump", "key:1").bind("Dash", "key:1").build());
+        var resolved = BindingConflictDialogModel.check(shared, "g", "Jump", "key:1").orElseThrow()
+                .apply(shared, BindingConflictDialogModel.Choice.SWAP).get(0);
+        assertEquals(List.of("key:1"), resolved.bindings().get("Jump"));
+        assertFalse(resolved.bindings().containsKey("Dash"));
+    }
+
+    /** Ungültige Sensor- und Kamerawerte verderben nichts. */
+    @Test
+    void invalidNumbersAreIgnored() {
+        GyroPointer pointer = new GyroPointer(100, 100, 10);
+        pointer.move(Float.NaN, 0);
+        assertEquals(50.0f, pointer.position().x());
+        assertThrows(IllegalArgumentException.class, () -> new FovSensitivity(0, 1, 1, 1));
+        assertTrue(Float.isFinite(new FovSensitivity(90, 1, 1, 1).scale(1, FovSensitivity.Mode.HIP_FIRE, 180)));
+        assertEquals(0.0f, new WheelPedalNormalizer.Pedal(0, 1).normalize(Float.NaN));
+    }
+
     /** {@code #2501}: von 0 auf 100 % in kleinen Schritten genau zehn Impulse. */
     @Test
     void oneMicroTickPerSliderNotch() {

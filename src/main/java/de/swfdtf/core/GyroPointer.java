@@ -34,6 +34,9 @@ public final class GyroPointer {
      * @return neue Position, auf den Bildschirm begrenzt
      */
     public Vector2f move(float yawDelta, float pitchDelta) {
+        if (!Float.isFinite(yawDelta) || !Float.isFinite(pitchDelta)) {
+            return position();
+        }
         position.x = Math.clamp(position.x + yawDelta * pixelsPerRadian, 0.0f, width);
         position.y = Math.clamp(position.y - pitchDelta * pixelsPerRadian, 0.0f, height);
         return position();

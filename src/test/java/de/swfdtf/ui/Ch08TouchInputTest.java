@@ -84,4 +84,29 @@ class Ch08TouchInputTest {
         assertTrue(overlay.touchDown(3, 1600, 300));
         assertTrue(overlay.isStickActive());
     }
+
+    /** Beim Umschalten werden gehaltene Knöpfe losgelassen. */
+    @Test
+    void switchingHandsReleasesHeldButtons() {
+        java.util.List<Boolean> events = new java.util.ArrayList<>();
+        VirtualTouchOverlay overlay = new VirtualTouchOverlay().addActionButton("jump", "A")
+                .setOnButton((id, down) -> events.add(down));
+        overlay.setBounds(new de.swfdtf.math.Rect2f(0, 0, 1920, 1080));
+        var center = overlay.buttonCenter("jump");
+        overlay.touchDown(1, center.x, center.y);
+        overlay.setLeftHandedMode(true);
+        assertFalse(overlay.isButtonDown("jump"));
+        assertEquals(java.util.List.of(true, false), events);
+    }
+
+    /** {@code #2554}: der Anker folgt dem Finger, der Ausschlag bleibt voll. */
+    @Test
+    void stickOriginChasesTheFinger() {
+        VirtualTouchOverlay overlay = new VirtualTouchOverlay().setStickRadius(80);
+        overlay.setBounds(new de.swfdtf.math.Rect2f(0, 0, 1920, 1080));
+        overlay.touchDown(1, 100, 500);
+        overlay.touchMove(1, 300, 500);
+        assertEquals(220.0f, overlay.stickOrigin().x(), 1e-3f);
+        assertEquals(1.0f, overlay.getAxes().x(), 1e-5f);
+    }
 }
