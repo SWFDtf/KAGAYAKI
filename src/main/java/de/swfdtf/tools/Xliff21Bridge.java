@@ -177,6 +177,10 @@ public final class Xliff21Bridge {
             List<Note> notes = new ArrayList<>();
             if (r[4] != null && !((String) r[4]).isBlank()) {
                 notes.add(new Note("speaker", ((String) r[4]).trim()));
+                VJavaAst.CharacterDef who = project.characters().get(((String) r[4]).trim());
+                if (who != null && who.properties().containsKey("reading")) {
+                    notes.add(new Note("reading", who.displayName() + " = " + who.properties().get("reading")));
+                }
             }
             notes.add(new Note("label", label));
             notes.add(new Note("location", file + ":" + r[3]));

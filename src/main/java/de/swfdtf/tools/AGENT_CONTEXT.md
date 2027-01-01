@@ -437,6 +437,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoreTextExporter` | `final class` | `#2740`: Store- und Achievement-Texte je Sprache als JSON. |
 | `VisemeMapper` | `final class` | `#2790`: Mundstellungen aus Text und Wort-Zeitstempeln. |
 | `LocReviewWorkspace` | `final class` | `#2747`: Übersetzungs-Ansicht im Studio (Shift+F4). |
+| `IcuMigrationCli` | `final class` | `#2730`: alte Mehrzahl-Behelfe zu ICU-`plural` umschreiben. |
+| `ParallelLocAudit` | `final class` | `#2739`: paralleler Übersetzungs-Check mit Hash-Cache. |
+| `SpeakerGlossary` | `final class` | `#2788`: Sprecherliste mit Lesehinweis als CSV. |
+| `LocaleCollation` | `final class` | `#2796`: Sortierung nach den Regeln der Sprache. |
 | `VJavaEditorScreen` | `final class` | `#2786`/`#2775`: Skript-Editor im Studio (Shift+F6) mit ICU-Vorschlägen. |
 | `ModLocLayering` | `final class` | `#2762`: Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Mods. |
 | `PortableLqaPack` | `final class` | `#2763`: Lektoratspaket als einzelne HTML-Datei. |

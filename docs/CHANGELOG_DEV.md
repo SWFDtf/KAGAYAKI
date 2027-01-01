@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Mehrzahl-Codemod, paralleler Übersetzungs-Check, Lesehinweise
+
+- `IcuMigrationCli` schreibt `[n] Münze(n)` und `[n] Kind/Kinder` zu ICU-`plural` um.
+- `ParallelLocAudit` prüft alle Sprachen parallel und nur geänderte Dateien erneut.
+- `{reading=...}` im Charakternamen landet in Sprecherliste und XLIFF, nicht auf dem Bildschirm.
+
 ## [Kapitel 9] Skript-Editor, Tippfehler-Meldung, Lektorenpaket
 
 - Studio: Skript-Editor (Shift+F6) mit Vorschlägen für Text-Tags und ICU-Gerüste und Palette für Sonderzeichen.
