@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Rückübersetzung im LQA-Bericht
+
+- `backTranslations` in `lqa.json`: verlorene Verneinungen, Zahlen und Einheiten erscheinen als kritisch.
+
 ## [Kapitel 9] Gleichmäßiger Umbruch und Blocksatz
 
 - `textWrap = optimal` in `config:` bricht Absätze mit gleichmäßigen Zeilen um.
