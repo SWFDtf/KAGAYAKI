@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Filter, Adapter und Prüfwerkzeuge
+
+- Abgehakt: #2507, #2528, #2531, #2536, #2545, #2548, #2555, #2557, #2563, #2564, #2565, #2567, #2589, #2595, #2600.
+  Belege: `Ch08FiltersAndAdaptersTest`, `Ch08TouchInputTest`.
+- Neu: `ScrollStepAccumulator`, `ConnectSpikeGate`, `DancePadProfile`, `StickSwap`, `GyroRollYawMix`, `TremorFilter`,
+  `RemoteStickPredictor`, `LockstepValidator`, `ProceduralHapticSynth`, `InputJitterSimulator`, `RetroAdapterPreset`,
+  `StrumFretMapper`, `GazeScrollMenu`, `InputFuzzer`; 14 px Toleranz um die Touch-Buttons in `VirtualTouchOverlay`.
+- Grenzen: Bis auf die Touch-Toleranz Bausteine, die das Spiel noch nicht nutzt. Der Fuzzer prüft den `ScreenManager`;
+  ein eigenes Arena-System gibt es nicht. Adapter, Tanzmatte und Gitarre sind an keinem echten Gerät erprobt.
+
 ## [Kapitel 8] Controller-Funktionen, Profile, Bewegungen und Korrekturen
 
 - Abgehakt: #2455, #2456, #2457, #2470, #2479, #2498, #2517, #2518, #2519, #2530, #2532, #2533, #2535, #2537, #2540,

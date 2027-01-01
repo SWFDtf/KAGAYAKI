@@ -1474,4 +1474,12 @@ public final class WatchHistory {               // #1359: Verlauf numerischer Wa
     public Optional<Double> min(); public Optional<Double> max(); public List<Point> points()
     public double[] sparkline(int columns); public Optional<Long> stepAtColumn(int column, int columns)
 }
+// Kapitel 8: Filter, Adapter, Prüfwerkzeuge
+ScrollStepAccumulator.add(delta) -> Schritte;  ConnectSpikeGate.arm()/filter(x,y)   // 3 Frames verworfen
+DancePadProfile(4|8).update(Set<Panel>);  StickSwap(mask).route(buttons,left,right) -> Routed(move,look)
+GyroRollYawMix(mix).horizontal(yaw,roll);  TremorFilter.filter(degPerSec,dt)
+RemoteStickPredictor.receive(tick,x,y)/predict(tick);  LockstepValidator.compare(a,b) -> Optional<Mismatch>
+ProceduralHapticSynth(seed).sample(texture,t,gain,out[2]);  InputJitterSimulator.nextFrameSeconds()
+RetroAdapterPreset.trigger(raw,click);  StrumFretMapper.strum(up,down,ms)/frets(..)/whammy/starPower
+GazeScrollMenu.select(mode)/scrollDelta(gazeY,top,height,dt);  InputFuzzer(input,seed).run(ticks,system) -> Report
 ```

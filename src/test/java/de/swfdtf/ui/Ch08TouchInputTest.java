@@ -109,4 +109,18 @@ class Ch08TouchInputTest {
         assertEquals(220.0f, overlay.stickOrigin().x(), 1e-3f);
         assertEquals(1.0f, overlay.getAxes().x(), 1e-5f);
     }
+
+    @Test
+    void nearMissInsideTheToleranceStillPressesTheButton() {
+        VirtualTouchOverlay overlay = new VirtualTouchOverlay().addActionButton("jump", "A");
+        overlay.setBounds(new de.swfdtf.math.Rect2f(0, 0, 1920, 1080));
+        var center = overlay.buttonCenter("jump");
+        float radius = overlay.getButtonSize() * 0.5f;
+        assertTrue(overlay.touchDown(1, center.x + radius + 6, center.y));
+        assertTrue(overlay.isButtonDown("jump"));
+        overlay.touchUp(1);
+        assertTrue(overlay.hitboxBias("jump").x > 0);
+        overlay.touchDown(2, center.x - radius - VirtualTouchOverlay.HIT_TOLERANCE_PX - 1, center.y);
+        assertFalse(overlay.isButtonDown("jump"));
+    }
 }

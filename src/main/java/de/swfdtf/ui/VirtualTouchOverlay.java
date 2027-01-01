@@ -53,6 +53,11 @@ public class VirtualTouchOverlay extends UiNode {
     private double lastRenderSeconds = Double.NaN;
     private boolean leftHandedMode;
 
+    /** Unsichtbarer Rand um jeden Aktionsbutton in Pixeln ({@code #2536}). */
+    public static final float HIT_TOLERANCE_PX = 14.0f;
+
+    private final Map<String, Vector2f> tapBias = new LinkedHashMap<>();
+
     private record Button(String id, String label, float angleDegrees) {
     }
 
@@ -365,14 +370,12 @@ public class VirtualTouchOverlay extends UiNode {
     public boolean touchDown(long pointerId, float x, float y) {
         touchHudTargetAlpha = 1.0f;
         touchHudAlpha = 1.0f;
-        for (Button button : buttons.values()) {
-            Vector2f c = buttonCenter(button.id());
-            if (!buttonPointers.containsValue(button.id())
-                    && c.distance(x, y) <= buttonSize * 0.5f) {
-                buttonPointers.put(pointerId, button.id());
-                fire(button.id(), true);
-                return true;
-            }
+        Button hit = buttonAt(x, y);
+        if (hit != null) {
+            learnTap(hit.id(), x, y);
+            buttonPointers.put(pointerId, hit.id());
+            fire(hit.id(), true);
+            return true;
         }
         if (stickPointer != Long.MIN_VALUE) {
             return false;
@@ -392,6 +395,50 @@ public class VirtualTouchOverlay extends UiNode {
         stickPointer = pointerId;
         updateStick(x, y);
         return true;
+    }
+
+    private Button buttonAt(float x, float y) {
+        Button best = null;
+        float bestDistance = buttonSize * 0.5f + HIT_TOLERANCE_PX;
+        for (Button button : buttons.values()) {
+            if (buttonPointers.containsValue(button.id())) {
+                continue;
+            }
+            Vector2f c = buttonCenter(button.id());
+            float distance = c.distance(x, y);
+            Vector2f bias = tapBias.get(button.id());
+            if (bias != null) {
+                distance = Math.min(distance, c.add(bias).distance(x, y));
+            }
+            if (distance <= bestDistance) {
+                best = button;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private void learnTap(String id, float x, float y) {
+        Vector2f offset = new Vector2f(x, y).sub(buttonCenter(id));
+        if (offset.length() <= buttonSize * 0.5f) {
+            return;
+        }
+        Vector2f bias = tapBias.computeIfAbsent(id, key -> new Vector2f());
+        bias.lerp(offset, 0.2f);
+        if (bias.length() > HIT_TOLERANCE_PX) {
+            bias.normalize(HIT_TOLERANCE_PX);
+        }
+    }
+
+    /**
+     * Verschiebung der Trefferzone, die aus knappen Fehltipps gelernt wurde.
+     *
+     * @param id Button
+     * @return Verschiebung in Pixeln
+     */
+    public Vector2f hitboxBias(String id) {
+        Vector2f bias = tapBias.get(id);
+        return bias == null ? new Vector2f() : new Vector2f(bias);
     }
 
     /**
