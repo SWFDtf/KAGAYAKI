@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import de.swfdtf.audio.AcousticMaterialRegistry;
 import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.core.PathCanon;
 import de.swfdtf.core.ProjectDescriptor;
@@ -367,7 +368,8 @@ public final class VJavaLinter {
         for (Path script : project.scriptFiles()) {
             try {
                 String source = readUtf8(script);
-                if (!source.contains("music_graph") && !source.contains("dsp_bus")) {
+                if (!source.contains("music_graph") && !source.contains("dsp_bus")
+                        && !source.contains("@audio_material")) {
                     continue;
                 }
                 Path relative = root.relativize(script.toAbsolutePath().normalize());
@@ -379,6 +381,15 @@ public final class VJavaLinter {
         }
         if (declarations.isEmpty()) {
             return;
+        }
+        AcousticMaterialRegistry materials = new AcousticMaterialRegistry();
+        for (VJavaAudioAst.AudioDeclaration declaration : declarations) {
+            if (declaration instanceof VJavaAudioAst.AudioMaterialDecl m
+                    && materials.profile(m.material()).isEmpty()) {
+                issues.add(new LintIssue(Severity.ERROR, "UNKNOWN_ACOUSTIC_MATERIAL",
+                        "Acoustic material '" + m.material() + "' is not known.",
+                        m.span().sourceFile(), m.span().startLine()));
+            }
         }
         Map<String, Optional<VJavaAudioGraphAnalyzer.StemInfo>> cache = new HashMap<>();
         for (VJavaAudioGraphAnalyzer.Finding f : VJavaAudioGraphAnalyzer.analyze(declarations,
@@ -1176,6 +1187,12 @@ public final class VJavaLinter {
                 verifyAssetExists(project, knownAssets, play.assetPath(), play.sourceFile(), play.lineNumber(), issues);
                 verifyAudioFormatAndDuration(project, play.assetPath(), play.fadeInSeconds(),
                         play.sourceFile(), play.lineNumber(), issues);
+                if (play.lowPassHz() != 0.0 && (play.lowPassHz() < 20.0 || play.lowPassHz() > 20000.0)
+                        || play.pitchMin() < 0.25 || play.pitchMax() > 4.0) {
+                    issues.add(new LintIssue(Severity.ERROR, "INVALID_SOUND_MODIFIER",
+                            "lpf must be 20..20000 Hz and pitch 0.25..4.",
+                            play.sourceFile(), play.lineNumber()));
+                }
             } else if (stmt instanceof VJavaAst.QueueStatement queue) {
                 for (String path : queue.assetPaths()) {
                     verifyAssetExists(project, knownAssets, path, queue.sourceFile(), queue.lineNumber(), issues);

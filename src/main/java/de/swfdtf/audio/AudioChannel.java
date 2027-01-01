@@ -908,6 +908,28 @@ public final class AudioChannel {
     }
 
     /**
+     * Starts a track with a pitch factor ({@code #2197}).
+     *
+     * @param assetPath        asset path
+     * @param audio            decoded samples
+     * @param loop             whether it loops
+     * @param fadeInSeconds    fade-in duration
+     * @param targetVolume     volume
+     * @param loopStartSeconds loop restart position
+     * @param pitch            pitch factor ({@code > 0})
+     */
+    public synchronized void playShaped(String assetPath, AudioDecoder.DecodedAudio audio, boolean loop,
+            double fadeInSeconds, float targetVolume, double loopStartSeconds, float pitch) {
+        nextPitch = Float.isFinite(pitch) && pitch > 0.0f ? pitch : 1.0f;
+        lastPitch = nextPitch;
+        try {
+            startSlot(assetPath, audio, null, loop, fadeInSeconds, targetVolume, loopStartSeconds, 0.0);
+        } finally {
+            nextPitch = 1.0f;
+        }
+    }
+
+    /**
      * Liefert das Panning des zuletzt mit {@link #playPanned} gestarteten Klangs.
      *
      * @return Panning in {@code [-1, 1]}

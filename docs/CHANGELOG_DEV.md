@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
+
+- Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
+- Neu in `.vjava`: `@audio_material FLÄCHE MATERIAL`, `@audio_portal VON NACH [BREITE]` und
+  `play sound "x.ogg" pitch=0.9..1.1 lpf=4000`. Neue Lints VJ0053 und VJ0054.
+- Grenzen: Die Annotationen werden geprüft, die Akustik im Spiel liest sie noch nicht. Mit `pitch` oder `lpf` wird
+  die Datei ganz dekodiert statt gestreamt.
+
 ## [Kapitel 6] Audio-Werte für Shader, Audiodeskription, Sprach-Jitter, Patch-Export
 
 - Abgehakt: #2134, #2179, #2189, #2199. Beleg: `P3VoiceAndPatchTest`.

@@ -271,7 +271,15 @@ public final class DiagnosticCatalog {
             entry("VJ0052", "UNKNOWN_AUDIO_SNAPSHOT", "Audio-Snapshot nicht deklariert",
                     "apply_snapshot nennt einen Namen, zu dem es keine audio_snapshot-Deklaration gibt.",
                     "apply_snapshot \"tunel\" over 1.2s",
-                    "Den Namen korrigieren oder den Snapshot mit audio_snapshot deklarieren."));
+                    "Den Namen korrigieren oder den Snapshot mit audio_snapshot deklarieren."),
+            entry("VJ0053", "UNKNOWN_ACOUSTIC_MATERIAL", "Akustik-Material unbekannt",
+                    "@audio_material nennt ein Material, das die Akustik nicht kennt.",
+                    "@audio_material boden gummi",
+                    "Eines der bekannten Materialien verwenden, zum Beispiel concrete, wood oder carpet."),
+            entry("VJ0054", "INVALID_SOUND_MODIFIER", "Sound-Modifikator außerhalb des Bereichs",
+                    "Bei play liegt lpf außerhalb von 20 bis 20000 Hz oder pitch außerhalb von 0,25 bis 4.",
+                    "play sound \"hit.ogg\" lpf=5",
+                    "Den Wert in den erlaubten Bereich bringen."));
 
     private DiagnosticCatalog() {
     }

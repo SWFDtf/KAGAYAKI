@@ -97,6 +97,8 @@ Die Regel-ID ist der Lint-Code in Kleinbuchstaben mit Bindestrichen. `UNUSED_CHA
 | [`VJ0050`](#vj0050-musikzustand-nicht-erreichbar) | `UNREACHABLE_MUSIC_STATE` | Warnung | Musikzustand nicht erreichbar |
 | [`VJ0051`](#vj0051-untertitel-zu-schnell) | `SUBTITLE_CPS_EXCEEDED` | Warnung | Untertitel zu schnell |
 | [`VJ0052`](#vj0052-audio-snapshot-nicht-deklariert) | `UNKNOWN_AUDIO_SNAPSHOT` | Fehler | Audio-Snapshot nicht deklariert |
+| [`VJ0053`](#vj0053-akustik-material-unbekannt) | `UNKNOWN_ACOUSTIC_MATERIAL` | Fehler | Akustik-Material unbekannt |
+| [`VJ0054`](#vj0054-sound-modifikator-außerhalb-des-bereichs) | `INVALID_SOUND_MODIFIER` | Fehler | Sound-Modifikator außerhalb des Bereichs |
 
 ## VJ-Codes im Detail
 
@@ -1593,6 +1595,37 @@ audio_snapshot tunnel:
 
 label start:
     apply_snapshot "tunnel" over 1.2s
+```
+
+### `VJ0053` Akustik-Material unbekannt
+
+| Lint-Code | Regel-ID | Schweregrad | Auto-Fix |
+| :--- | :--- | :--- | :--- |
+| `UNKNOWN_ACOUSTIC_MATERIAL` | `unknown-acoustic-material` | Fehler (`ERROR`) | Nein. |
+
+`@audio_material` nennt ein Material, das die Akustik nicht kennt. Bekannt sind `concrete`, `wood`, `glass`,
+`fabric`, `water`, `carpet` und `marble`.
+
+Meldung: `Acoustic material '<name>' is not known.`
+
+```vjava
+@audio_material boden wood
+@audio_portal flur kueche 1.2
+```
+
+### `VJ0054` Sound-Modifikator außerhalb des Bereichs
+
+| Lint-Code | Regel-ID | Schweregrad | Auto-Fix |
+| :--- | :--- | :--- | :--- |
+| `INVALID_SOUND_MODIFIER` | `invalid-sound-modifier` | Fehler (`ERROR`) | Nein. |
+
+Bei `play` liegt `lpf` außerhalb von 20 bis 20000 Hz oder `pitch` außerhalb von 0,25 bis 4.
+
+Meldung: `lpf must be 20..20000 Hz and pitch 0.25..4.`
+
+```vjava
+label start:
+    play sound "hit.ogg" pitch=0.9..1.1 lpf=4000
 ```
 
 ## Weitere Lint-Codes ohne VJ-Nummer

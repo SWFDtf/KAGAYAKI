@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -280,6 +281,23 @@ public final class ScriptRuntime {
                 double loopStartSeconds
         ) {
             play(ch, path, loop, fadeIn, vol);
+        }
+
+        /**
+         * Starts playback with a pitch factor and a low-pass filter ({@code #2197}).
+         *
+         * @param ch               channel name
+         * @param path             audio asset path
+         * @param loop             whether playback loops
+         * @param fadeIn           fade-in duration in seconds
+         * @param vol              target volume multiplier
+         * @param loopStartSeconds loop restart offset in seconds
+         * @param pitch            pitch factor
+         * @param lowPassHz        cutoff in Hz, {@code 0} for none
+         */
+        default void playShaped(String ch, String path, boolean loop, double fadeIn, double vol,
+                double loopStartSeconds, double pitch, double lowPassHz) {
+            play(ch, path, loop, fadeIn, vol, loopStartSeconds);
         }
 
         /**
@@ -2198,14 +2216,21 @@ public final class ScriptRuntime {
                 persistentAccess.unlockTrack(play.assetPath());
             }
             if (audioBridge != null) {
-                audioBridge.play(
-                        play.channel(),
-                        play.assetPath(),
-                        play.loop(),
-                        play.fadeInSeconds(),
-                        play.volume(),
-                        play.loopStartSeconds()
-                );
+                double pitch = play.pitchMin()
+                        + ThreadLocalRandom.current().nextDouble() * (play.pitchMax() - play.pitchMin());
+                if (pitch == 1.0 && play.lowPassHz() <= 0.0) {
+                    audioBridge.play(
+                            play.channel(),
+                            play.assetPath(),
+                            play.loop(),
+                            play.fadeInSeconds(),
+                            play.volume(),
+                            play.loopStartSeconds()
+                    );
+                } else {
+                    audioBridge.playShaped(play.channel(), play.assetPath(), play.loop(), play.fadeInSeconds(),
+                            play.volume(), play.loopStartSeconds(), pitch, play.lowPassHz());
+                }
             }
             statementIndex++;
             return false;

@@ -82,6 +82,8 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
     private static final float DESCRIPTION_DUCK = 0.3f;
     private Runnable heldDescription;
+    private float shapePitch = 1.0f;
+    private float shapeLowPassHz;
     private Runnable heldVoice;
 
     /** Name des Gesamt-Busses für Stumm und Solo. */
@@ -410,6 +412,19 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     @Override
+    public synchronized void playShaped(String ch, String path, boolean loop, double fadeIn, double vol,
+            double loopStartSeconds, double pitch, double lowPassHz) {
+        shapePitch = (float) pitch;
+        shapeLowPassHz = (float) lowPassHz;
+        try {
+            play(ch, path, loop, fadeIn, vol, loopStartSeconds);
+        } finally {
+            shapePitch = 1.0f;
+            shapeLowPassHz = 0.0f;
+        }
+    }
+
+    @Override
     public synchronized void play(
             String ch,
             String path,
@@ -447,10 +462,21 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         String startPath = effectivePath;
         boolean startLoop = effectiveLoop;
         float startVol = (float) effectiveVol;
+        float pitch = shapePitch;
+        float lowPassHz = shapeLowPassHz;
         Runnable start = () -> {
             AudioChannel channel = getChannel(startChannel);
             channel.clearQueue();
-            startAssetOnChannel(channel, startPath, startLoop, fadeIn, startVol, loopStartSeconds);
+            if (pitch == 1.0f && lowPassHz <= 0.0f) {
+                startAssetOnChannel(channel, startPath, startLoop, fadeIn, startVol, loopStartSeconds);
+            } else {
+                // Geformte Klänge werden ganz dekodiert; Streams kennen weder Tonhöhe noch Filter.
+                AudioDecoder.DecodedAudio decoded = loadOrResolveAudio(startPath);
+                if (decoded != null) {
+                    channel.playShaped(startPath, lowPass(decoded, lowPassHz), startLoop, Math.max(0.0, fadeIn),
+                            startVol, loopStartSeconds, pitch);
+                }
+            }
             if (channel.isPlaying()) {
                 pushAudioCaption(startChannel, path);
             }
@@ -1191,6 +1217,23 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             default -> preferencesState.getSoundVolume();
         };
         return Math.clamp(master * chanVol, 0.0f, 1.0f);
+    }
+
+    private static AudioDecoder.DecodedAudio lowPass(AudioDecoder.DecodedAudio audio, float cutoffHz) {
+        if (cutoffHz <= 0.0f || cutoffHz >= audio.sampleRate() / 2.0f) {
+            return audio;
+        }
+        float[] out = audio.monoOrInterleavedFloat().clone();
+        int channels = audio.channels();
+        for (int c = 0; c < channels; c++) {
+            AudioDsp.BiquadFilter filter =
+                    AudioDsp.BiquadFilter.createLowpass(audio.sampleRate(), cutoffHz, 0.707f);
+            for (int i = c; i < out.length; i += channels) {
+                out[i] = filter.processSample(out[i]);
+            }
+        }
+        return new AudioDecoder.DecodedAudio(out, AudioDecoder.floatToPcm16(out), channels, audio.sampleRate(),
+                audio.durationSeconds());
     }
 
     private void startAssetOnChannel(

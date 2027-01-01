@@ -110,7 +110,8 @@ SayStatement             = [ Ident ] String [ "if" Expr ] [ "->" Statement ] [ "
 JumpStatement            = "jump" Label ;
 CallStatement            = "call" Label ;
 ReturnStatement          = "return" [ Expr ] ;
-PlayStatement            = "play" Channel String [ "loop" ] ;
+PlayStatement            = "play" Channel String { "loop" | "noloop" | ( "fadein" | "crossfade" ) Seconds | "volume" Number
+                           | "loop_start_sec" Seconds | "pitch" "=" Number [ ".." Number ] | "lpf" "=" Number } ;
 QueueStatement           = "queue" Channel String { String } ;
 StopStatement            = "stop" Channel [ "fadeout" Seconds ] ;
 VoiceStatement           = "voice" String ;
@@ -216,6 +217,8 @@ DspBusEntryDeclaration    = DspNodeDeclaration | AudioPropertyDeclaration ;
 DspNodeDeclaration        = "dsp_node" Ident Ident [ ":" AudioPropertyBlock ] ;
 AudioZoneDeclaration      = "audio_zone" Ident [ ":" AudioPropertyBlock ] ;
 PolyphonyGroupDeclaration = "polyphony_group" Ident [ ":" AudioPropertyBlock ] ;
+AudioMaterialAnnotation   = "@audio_material" Ident Ident ;
+AudioPortalAnnotation     = "@audio_portal" Ident Ident [ Number ] ;
 AudioSnapshotDeclaration  = "audio_snapshot" Ident [ ":" INDENT BusParameter { BusParameter } DEDENT ] ;
 BusParameter              = "bus_parameter" Ident "gain" Number ;
 AudioPropertyBlock        = INDENT AudioPropertyDeclaration { AudioPropertyDeclaration } DEDENT ;
@@ -393,6 +396,10 @@ Attributnamen wie `duration`, `ease` oder `tint` stehen hier, weil sie in den Re
 Keyword =
         "apply_snapshot"
         | "audio_snapshot"
+        | "@audio_material"
+        | "@audio_portal"
+        | "lpf"
+        | "pitch"
         | "polyphony_group"
         | "bus_parameter"
         | "sun3d"

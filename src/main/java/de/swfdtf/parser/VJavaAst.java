@@ -600,6 +600,9 @@ public final class VJavaAst {
      * @param loopStartSeconds loop restart position in seconds when wrapping ({@code >= 0})
      * @param sourceFile       source script path
      * @param lineNumber       1-based line number
+     * @param pitchMin         lowest random pitch factor ({@code #2197}), {@code 1} without modifier
+     * @param pitchMax         highest random pitch factor
+     * @param lowPassHz        low-pass cutoff, {@code 0} for none
      */
     public record PlayStatement(
             String channel,
@@ -609,8 +612,29 @@ public final class VJavaAst {
             double volume,
             double loopStartSeconds,
             String sourceFile,
-            int lineNumber
+            int lineNumber,
+            double pitchMin,
+            double pitchMax,
+            double lowPassHz
     ) implements Statement {
+        /**
+         * Statement without sound modifiers.
+         *
+         * @param channel          audio channel name
+         * @param assetPath        audio asset path
+         * @param loop             whether playback loops
+         * @param fadeInSeconds    fade-in duration in seconds
+         * @param volume           target volume multiplier
+         * @param loopStartSeconds loop restart position in seconds
+         * @param sourceFile       source script path
+         * @param lineNumber       1-based line number
+         */
+        public PlayStatement(String channel, String assetPath, boolean loop, double fadeInSeconds, double volume,
+                             double loopStartSeconds, String sourceFile, int lineNumber) {
+            this(channel, assetPath, loop, fadeInSeconds, volume, loopStartSeconds, sourceFile, lineNumber,
+                    1.0, 1.0, 0.0);
+        }
+
         /**
          * Backwards-compatible constructor defaulting {@code loopStartSeconds} to {@code 0.0}.
          *

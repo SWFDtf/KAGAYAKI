@@ -1685,6 +1685,9 @@ public final class VJavaParser {
         double fadeInSeconds = 0.0;
         double volume = 1.0;
         double loopStartSeconds = 0.0;
+        double pitchMin = 1.0;
+        double pitchMax = 1.0;
+        double lowPassHz = 0.0;
 
         int i = 2;
         while (i < parts.size()) {
@@ -1725,7 +1728,21 @@ public final class VJavaParser {
                     }
                     i += 2;
                 }
-                default -> throw error(token, "Unknown option in 'play' statement: " + opt);
+                default -> {
+                    if (opt.startsWith("pitch=")) {
+                        String[] range = opt.substring(6).split("\\.\\.", -1);
+                        pitchMin = parseDoubleStrict(range[0], token, "pitch");
+                        pitchMax = range.length > 1 ? parseDoubleStrict(range[1], token, "pitch") : pitchMin;
+                        if (range.length > 2 || !(pitchMin > 0.0 && pitchMax >= pitchMin && pitchMax < 100.0)) {
+                            throw error(token, "Invalid pitch range, expected 'pitch=MIN..MAX': " + opt);
+                        }
+                    } else if (opt.startsWith("lpf=")) {
+                        lowPassHz = parseDoubleStrict(opt.substring(4), token, "lpf");
+                    } else {
+                        throw error(token, "Unknown option in 'play' statement: " + opt);
+                    }
+                    i++;
+                }
             }
         }
 
@@ -1737,7 +1754,10 @@ public final class VJavaParser {
                 volume,
                 loopStartSeconds,
                 token.sourceFile(),
-                token.lineNumber()
+                token.lineNumber(),
+                pitchMin,
+                pitchMax,
+                lowPassHz
         );
     }
 

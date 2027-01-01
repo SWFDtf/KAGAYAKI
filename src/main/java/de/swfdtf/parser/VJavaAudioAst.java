@@ -74,6 +74,8 @@ public final class VJavaAudioAst {
      */
     public sealed interface AudioDeclaration permits MusicGraphDecl, DspBusDecl, DspNodeDecl, AudioZoneDecl,
             PolyphonyGroupDecl,
+            AudioMaterialDecl,
+            AudioPortalDecl,
             SnapshotDecl {
         /**
          * Name der Deklaration.
@@ -220,6 +222,31 @@ public final class VJavaAudioAst {
     }
 
     /**
+     * Akustik-Material einer Fläche, {@code @audio_material FLAECHE MATERIAL} ({@code #2141}).
+     *
+     * @param name     Flächen- oder Raumname
+     * @param material Materialname
+     * @param span     Fundstelle
+     */
+    public record AudioMaterialDecl(String name, String material, SourceSpan span) implements AudioDeclaration {
+    }
+
+    /**
+     * Akustisches Portal zwischen zwei Räumen, {@code @audio_portal VON NACH [BREITE]} ({@code #2141}).
+     *
+     * @param from  erster Raum
+     * @param to    zweiter Raum
+     * @param width Öffnungsbreite in Metern
+     * @param span  Fundstelle
+     */
+    public record AudioPortalDecl(String from, String to, double width, SourceSpan span) implements AudioDeclaration {
+        @Override
+        public String name() {
+            return from + "_" + to;
+        }
+    }
+
+    /**
      * Stimmgrenze {@code polyphony_group name} ({@code #2155}).
      *
      * @param name           Gruppenname
@@ -319,6 +346,9 @@ public final class VJavaAudioAst {
                 header(sb, depth, "dsp_node " + n.kind() + " " + n.name(), !n.properties().isEmpty());
                 printProperties(n.properties(), sb, depth + 1);
             }
+            case AudioMaterialDecl m -> header(sb, depth, "@audio_material " + m.name() + " " + m.material(), false);
+            case AudioPortalDecl a -> header(sb, depth,
+                    "@audio_portal " + a.from() + " " + a.to() + " " + a.width(), false);
             case PolyphonyGroupDecl g -> {
                 header(sb, depth, "polyphony_group " + g.name(), true);
                 sb.append("    ".repeat(depth + 1)).append("max_voices ").append(g.maxVoices()).append('\n');

@@ -205,7 +205,8 @@ public final class VJavaLexer {
      * Top-Level-Schlüsselwörter der Adaptive-Music-/DSP-Graph-DSL ({@code #2025}).
      */
     public static final Set<String> AUDIO_DSL_TOP_LEVEL_KEYWORDS =
-            Set.of("music_graph", "dsp_bus", "dsp_node", "audio_zone", "audio_snapshot", "polyphony_group");
+            Set.of("music_graph", "dsp_bus", "dsp_node", "audio_zone", "audio_snapshot", "polyphony_group",
+                    "@audio_material", "@audio_portal");
 
     /**
      * Alle Schlüsselwörter der Audio-DSL inklusive der verschachtelten Deklarationen
@@ -213,7 +214,7 @@ public final class VJavaLexer {
      */
     public static final Set<String> AUDIO_DSL_KEYWORDS = Set.of(
             "music_graph", "state", "transition", "stinger", "dsp_bus", "dsp_node", "audio_zone", "audio_snapshot",
-            "polyphony_group");
+            "polyphony_group", "@audio_material", "@audio_portal");
 
     /**
      * Wort-Token einer Audio-DSL-Zeile mit exakter Position innerhalb des Zeilentexts ({@code #2025}).

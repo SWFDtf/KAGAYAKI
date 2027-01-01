@@ -1,6 +1,8 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.parser.VJavaAudioAst.AudioDeclaration;
+import de.swfdtf.parser.VJavaAudioAst.AudioMaterialDecl;
+import de.swfdtf.parser.VJavaAudioAst.AudioPortalDecl;
 import de.swfdtf.parser.VJavaAudioAst.AudioZoneDecl;
 import de.swfdtf.parser.VJavaAudioAst.DspBusDecl;
 import de.swfdtf.parser.VJavaAudioAst.DspNodeDecl;
@@ -133,6 +135,8 @@ public final class VJavaAudioDslParser {
             case "audio_zone" -> audioZone(root);
             case "polyphony_group" -> polyphonyGroup(root);
             case "audio_snapshot" -> snapshot(root);
+            case "@audio_material" -> material(root);
+            case "@audio_portal" -> portal(root);
             default -> throw error(root, "Unknown audio DSL declaration '" + kw + "'");
         };
     }
@@ -274,6 +278,24 @@ public final class VJavaAudioDslParser {
         List<String> h = header(line, "audio_zone");
         expectCount(line, h, 1, "audio_zone NAME");
         return new AudioZoneDecl(h.get(0), properties(line), span(line));
+    }
+
+    private static AudioMaterialDecl material(Line line) {
+        List<String> h = header(line, "@audio_material");
+        expectCount(line, h, 2, "@audio_material SURFACE MATERIAL");
+        return new AudioMaterialDecl(h.get(0), h.get(1), span(line));
+    }
+
+    private static AudioPortalDecl portal(Line line) {
+        List<String> h = header(line, "@audio_portal");
+        double width = 1.0;
+        if (h.size() == 3) {
+            width = h.get(2).matches("[0-9]+(\\.[0-9]+)?") ? Double.parseDouble(h.get(2)) : 0.0;
+        }
+        if (h.size() < 2 || h.size() > 3 || width <= 0.0) {
+            throw error(line, "Expected '@audio_portal FROM TO [WIDTH]' with a positive width");
+        }
+        return new AudioPortalDecl(h.get(0), h.get(1), width, span(line));
     }
 
     private static PolyphonyGroupDecl polyphonyGroup(Line line) {
