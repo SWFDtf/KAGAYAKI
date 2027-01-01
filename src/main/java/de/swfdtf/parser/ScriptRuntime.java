@@ -3315,6 +3315,7 @@ public final class ScriptRuntime {
         icuFormatted = IcuValueBlocks.expand(icuFormatted, activeLang, this::lookupInterpolationVariable);
         icuFormatted = GrammarMacros.elide(icuFormatted, this::lookupInterpolationVariable);
         icuFormatted = GrammarMacros.quotes(icuFormatted, activeLang);
+        icuFormatted = NumeralStyle.expand(icuFormatted, activeLang, this::lookupInterpolationVariable);
         return TextTagParser.interpolateVariables(icuFormatted, this::lookupInterpolationVariable);
     }
 

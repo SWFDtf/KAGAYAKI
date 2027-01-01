@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Ziffern je Sprache und Setting
+
+- Abgehakt: #2777. Beleg: `Chapter9NumeralStyleTest`. `[chapter:num]` wird unter `ar`/`ar_EG` arabisch-indisch
+  und mit `kanjiNumerals = True` in Kanji geschrieben.
+
 ## [Kapitel 9] Zeilenhöhe je Schriftsystem
 
 - Abgehakt: #2759. Beleg: `Chapter9ScriptProfileTest`.
