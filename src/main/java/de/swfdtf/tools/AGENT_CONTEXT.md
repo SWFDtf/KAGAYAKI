@@ -421,6 +421,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
+| `VJavaLocMergeDriver` | `final class` | `#2682`: Git-Merge-Treiber für `tl/`. |
+| `LocSnapshotSuite` | `final class` | `#2710`: Text-Schnappschüsse. |
+| `VisualLocDiff` | `final class` | `#2697`: Screenshot-Vergleich. |
+| `GlyphCoverageHeatmap` | `final class` | `#2694`: Codepoint-Matrix. |
 | `QaFinding` | `record` | Befund der Übersetzungsprüfungen. |
 | `NumericUnitQaCheck` | `final class` | `#2685`: Zahlen, Einheiten, Verneinungen. |
 | `PunctuationQaCheck` | `final class` | `#2686`: Satzzeichenregeln je Sprache. |

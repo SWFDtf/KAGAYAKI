@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Merge-Treiber, Schnappschüsse, Bildvergleich, Glyphen-Matrix
+
+- Abgehakt: #2682, #2694, #2697, #2710. Beleg: `Chapter9MergeAndDiffTest`.
+- `VJavaLocMergeDriver` führt `tl/`-Dateien je Eintrag zusammen (Einrichtung im Javadoc der Klasse).
+- `LocSnapshotSuite` vergleicht Umbruch und ICU-Ausgaben mit einem gespeicherten Stand (`loc-snapshot-demo.txt`).
+- `VisualLocDiff` markiert abweichende Bereiche zweier Screenshots, `GlyphCoverageHeatmap` zählt Codepoints je
+  Sprache als CSV.
+
 ## [Kapitel 9] Prüfwerkzeuge für Übersetzungen und Untertitel
 
 - Abgehakt: #2683, #2685, #2686, #2687, #2688, #2690, #2696. Beleg: `Chapter9QaToolsTest`.
