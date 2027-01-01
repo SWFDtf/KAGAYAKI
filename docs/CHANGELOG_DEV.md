@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Bausteine für Speicherstände und Cloud-Abgleich
+
+- Abgehakt: #2253, #2254, #2255, #2256, #2260, #2272, #2273, #2274, #2288, #2293, #2295, #2306. Beleg:
+  `SaveBuildingBlocksTest`. #2260 deckt der vorhandene `StateDiffInspector` ab.
+- Grenzen: Eigenständige Klassen in `de.swfdtf.state`; das Save-Format und der Cloud-Sync verwenden sie noch nicht.
+- Offen: #2249 (P1) ist gebaut, der Nachweis braucht einen GraalVM-Native-Image-Lauf.
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.

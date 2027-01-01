@@ -73,6 +73,18 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `TimelineNode` | `record` | Inhaltsadressierter Story-Checkpoint (`id`, `payloadHash`, `parents`, `edge`); ID = BLAKE3 über Payload-Hash, Eltern und Kante. |
 | `TimelineNode.ChoiceEdge` | `record` | Choice-Kanten-Metadaten (`choiceId`, `optionIndex`, `label`), `none(label)` für Wurzel/Merge. |
 | `MerkleTimelineDag` | `final class` | Content-addressable Merkle-DAG mit Payload-Deduplizierung, `importFrom`-Vereinigung, Generationen, `ancestors`, deterministischem `lowestCommonAncestor` und `verify` (`#2224`). |
+| `StringInternPoolSegment` | `final class` | `#2253`: String-Tabelle für Binär-Saves |
+| `BitPackedFlagVector` | `final class` | `#2254`: Story-Flags in 64-Bit-Wörtern |
+| `PrimitiveTypedArrayCodec` | `final class` | `#2255`: primitive Arrays ohne Boxing |
+| `CopyOnWriteListView` | `final class` | `#2256`: Liste mit unveränderlichen Snapshots |
+| `CopyOnWriteMapView` | `final class` | `#2256`: Map mit unveränderlichen Snapshots |
+| `HybridLogicalClock` | `final class` | `#2272`: kausale Zeitstempel über Geräte |
+| `ObservedRemoveSet` | `final class` | `#2273`: OR-Set-CRDT für Sammlungen |
+| `PnCounterStateValue` | `final class` | `#2274`: Zähler über Geräte |
+| `PerSlotNonceGenerator` | `final class` | `#2288`: 192-Bit-Nonces je Slot |
+| `PrngStreamIsolator` | `final class` | `#2293`: getrennte Zufallsströme je Teilsystem |
+| `FloatingPointStateSanitizer` | `final class` | `#2295`: findet NaN/Infinity mit Variablenpfad |
+| `DefaultValueOmissionEncoder` | `final class` | `#2306`: speichert nur Abweichungen von `default` |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
