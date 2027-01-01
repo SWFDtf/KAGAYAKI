@@ -3,8 +3,10 @@ package de.swfdtf.core;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -79,9 +81,12 @@ public final class MotionInputMatcher {
      * @param button          erforderliche Auslösetaste (frisch gedrückt) oder {@code null} für reine Bewegung
      * @param windowNanos     eigenes Zeitfenster in ns ({@code <= 0} nutzt Profilstandard)
      * @param priority        Priorität (höher gewinnt bei gleichzeitigem Treffer)
+     * @param releaseTrigger  löst auch beim Loslassen der Taste aus ({@code #2459})
+     * @param minHeldTicks    Mindesthaltedauer in Ticks für das Loslassen
      */
     public record MotionSpec(String name, int[] directions, int chargeDirection, int releaseDirection,
-                             long minChargeNanos, String button, long windowNanos, int priority) {
+                             long minChargeNanos, String button, long windowNanos, int priority,
+                             boolean releaseTrigger, int minHeldTicks) {
 
         /**
          * Validiert und kopiert das Richtungsfeld.
@@ -95,6 +100,35 @@ public final class MotionInputMatcher {
          * @param windowNanos      Zeitfenster
          * @param priority         Priorität
          */
+        /**
+         * Spezifikation, die nur beim Drücken auslöst.
+         *
+         * @param name             Name der Bewegung
+         * @param directions       Richtungsfolge
+         * @param chargeDirection  Ladrichtung oder 0
+         * @param releaseDirection Auslöserichtung der Ladebewegung
+         * @param minChargeNanos   Mindestladezeit
+         * @param button           Taste oder {@code null}
+         * @param windowNanos      Zeitfenster
+         * @param priority         Rang bei Überschneidung
+         */
+        public MotionSpec(String name, int[] directions, int chargeDirection, int releaseDirection,
+                          long minChargeNanos, String button, long windowNanos, int priority) {
+            this(name, directions, chargeDirection, releaseDirection, minChargeNanos, button, windowNanos,
+                    priority, false, 0);
+        }
+
+        /**
+         * Liefert eine Kopie, die zusätzlich beim Loslassen der Taste auslöst (Negative Edge, {@code #2459}).
+         *
+         * @param minTicks so viele {@code record}-Aufrufe muss die Taste mindestens gehalten worden sein
+         * @return Spezifikation mit Release-Trigger
+         */
+        public MotionSpec withReleaseTrigger(int minTicks) {
+            return new MotionSpec(name, directions, chargeDirection, releaseDirection, minChargeNanos, button,
+                    windowNanos, priority, true, Math.max(0, minTicks));
+        }
+
         public MotionSpec {
             Objects.requireNonNull(name, "name");
             directions = directions == null ? new int[0] : directions.clone();
@@ -294,6 +328,7 @@ public final class MotionInputMatcher {
         long timestampNanos;
         final Set<String> heldButtons = new LinkedHashSet<>();
         final Set<String> justPressedButtons = new LinkedHashSet<>();
+        final Map<String, Integer> releasedAfterTicks = new HashMap<>();
         final long[] chargeNanos = new long[10];
     }
 
@@ -301,6 +336,7 @@ public final class MotionInputMatcher {
     private final TickEntry[] ring;
     private final List<RegisteredSpec> specs = new ArrayList<>();
     private final Set<String> previousHeldButtons = new LinkedHashSet<>();
+    private final Map<String, Integer> heldTicks = new HashMap<>();
     private final long[] activeChargeNanos = new long[10];
     private ToleranceProfile profile;
     private boolean facingRight = true;
@@ -428,6 +464,7 @@ public final class MotionInputMatcher {
         count = 0;
         lastTimestampNanos = Long.MIN_VALUE;
         previousHeldButtons.clear();
+        heldTicks.clear();
         Arrays.fill(activeChargeNanos, 0L);
     }
 
@@ -554,6 +591,15 @@ public final class MotionInputMatcher {
                 }
             }
         }
+        slot.releasedAfterTicks.clear();
+        for (String b : previousHeldButtons) {
+            if (!slot.heldButtons.contains(b)) {
+                slot.releasedAfterTicks.put(b, heldTicks.remove(b));
+            }
+        }
+        for (String b : slot.heldButtons) {
+            heldTicks.merge(b, 1, Integer::sum);
+        }
         System.arraycopy(activeChargeNanos, 0, slot.chargeNanos, 0, activeChargeNanos.length);
 
         previousHeldButtons.clear();
@@ -612,7 +658,8 @@ public final class MotionInputMatcher {
     private Optional<Match> evaluateLatest(TickEntry latest) {
         for (RegisteredSpec registered : specs) {
             MotionSpec spec = registered.spec();
-            if (spec.button() != null && !latest.justPressedButtons.contains(spec.button())) {
+            if (spec.button() != null && !latest.justPressedButtons.contains(spec.button())
+                    && !releasedLongEnough(spec, latest)) {
                 continue;
             }
             Optional<Match> match = spec.isCharge()
@@ -623,6 +670,11 @@ public final class MotionInputMatcher {
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean releasedLongEnough(MotionSpec spec, TickEntry latest) {
+        Integer ticks = latest.releasedAfterTicks.get(spec.button());
+        return spec.releaseTrigger() && ticks != null && ticks >= spec.minHeldTicks();
     }
 
     private Optional<Match> matchSequence(MotionSpec spec, long triggerTime) {

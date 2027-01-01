@@ -1,5 +1,6 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.core.InputManager;
 import de.swfdtf.core.TouchGestureRecognizer;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
@@ -7,6 +8,7 @@ import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.Rect2f;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,6 +44,13 @@ public class VirtualTouchOverlay extends UiNode {
     }
 
     private static final long MOUSE_POINTER = -1L;
+
+    /** Dauer des Ausblendens nach physischer Eingabe ({@code #2467}). */
+    public static final double FADE_OUT_SECONDS = 0.4;
+
+    private float touchHudTargetAlpha = 1.0f;
+    private float touchHudAlpha = 1.0f;
+    private double lastRenderSeconds = Double.NaN;
 
     private record Button(String id, String label, float angleDegrees) {
     }
@@ -354,6 +363,8 @@ public class VirtualTouchOverlay extends UiNode {
      * @return {@code true}, wenn beansprucht
      */
     public boolean touchDown(long pointerId, float x, float y) {
+        touchHudTargetAlpha = 1.0f;
+        touchHudAlpha = 1.0f;
         for (Button button : buttons.values()) {
             Vector2f c = buttonCenter(button.id());
             if (!buttonPointers.containsValue(button.id())
@@ -473,6 +484,62 @@ public class VirtualTouchOverlay extends UiNode {
         }
     }
 
+    /** Meldet eine Eingabe von Gamepad oder Tastatur: die Bedienelemente blenden aus ({@code #2467}). */
+    public void notePhysicalInput() {
+        touchHudTargetAlpha = 0.0f;
+    }
+
+    /**
+     * Ruft {@link #notePhysicalInput()} auf, wenn in diesem Frame eine Taste oder ein Gamepad-Knopf gedrückt
+     * wurde. Mausklicks zählen nicht, weil sie auch Berührungen abbilden.
+     *
+     * @param input Eingabemanager
+     */
+    public void observePhysicalInput(InputManager input) {
+        Objects.requireNonNull(input, "input");
+        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
+            if (input.wasKeyJustPressed(key)) {
+                notePhysicalInput();
+                return;
+            }
+        }
+        for (int button = 0; button <= GLFW.GLFW_GAMEPAD_BUTTON_LAST; button++) {
+            if (input.wasGamepadButtonJustPressed(button)) {
+                notePhysicalInput();
+                return;
+            }
+        }
+    }
+
+    /**
+     * Führt das weiche Ausblenden fort; wird beim Rendern selbst aufgerufen.
+     *
+     * @param dtSeconds vergangene Zeit
+     */
+    public void advanceFade(double dtSeconds) {
+        if (dtSeconds > 0.0 && touchHudAlpha > touchHudTargetAlpha) {
+            touchHudAlpha = Math.max(touchHudTargetAlpha, touchHudAlpha - (float) (dtSeconds / FADE_OUT_SECONDS));
+        }
+    }
+
+    /**
+     * Liefert die Zieldeckkraft der Bedienelemente.
+     *
+     * @return 1 = sichtbar, 0 = ausgeblendet
+     */
+    public float getTouchHudTargetAlpha() {
+        return touchHudTargetAlpha;
+    }
+
+    /**
+     * Liefert die aktuelle Deckkraft der Bedienelemente.
+     *
+     * @return Wert in {@code [0, 1]}
+     */
+    public float getTouchHudAlpha() {
+        return touchHudAlpha;
+    }
+
     @Override
     protected boolean isInteractive() {
         return false;
@@ -505,10 +572,18 @@ public class VirtualTouchOverlay extends UiNode {
         if (!UiRenderSupport.isPipelineReady(pipeline)) {
             return;
         }
+        if (!Double.isNaN(lastRenderSeconds)) {
+            advanceFade(elapsedSeconds - lastRenderSeconds);
+        }
+        lastRenderSeconds = elapsedSeconds;
+        float hud = getAlpha() * touchHudAlpha;
+        if (hud <= 0.0f) {
+            return;
+        }
         boolean active = isStickActive();
         if (active || stickMode == StickMode.FIXED) {
             Vector2fc center = active ? origin : fixedOrigin;
-            float a = getAlpha() * (active ? 0.9f : 0.45f);
+            float a = hud * (active ? 0.9f : 0.45f);
             circle(pipeline, center.x(), center.y(), stickRadius, null, ThemePalette.BORDER, a);
             circle(pipeline, center.x(), center.y(), stickRadius * deadzone, null, ThemePalette.TEXT_MUTED, a);
             Vector2fc knob = active ? thumb : fixedOrigin;
@@ -519,7 +594,7 @@ public class VirtualTouchOverlay extends UiNode {
             boolean down = buttonPointers.containsValue(button.id());
             circle(pipeline, c.x, c.y, buttonSize * 0.5f,
                     down ? ThemePalette.ACTIVE_SELECTED : ThemePalette.ELEVATED, ThemePalette.BORDER,
-                    getAlpha() * 0.85f);
+                    hud * 0.85f);
             StudioWidgetPaint.text(pipeline, fontManager, textureManager, button.label(),
                     c.x - button.label().length() * 5.0f, c.y - 10.0f, 20.0f, ThemePalette.TEXT_PRIMARY, false);
         }

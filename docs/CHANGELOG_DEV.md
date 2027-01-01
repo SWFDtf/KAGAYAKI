@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Stick, Trigger, D-Pad und Touch
+
+- Abgehakt: #2459, #2460, #2462, #2463, #2464, #2465, #2466, #2467, #2496, #2503. Belege: `Ch08InputFeelTest`,
+  `Ch08TouchInputTest`.
+- Neu: `StickDeadzone`, `StickCurveProfile`, `OuterRingAction`, `TriggerThreshold`, `DirectionalDoubleTapDetector`,
+  `DpadDiagonalFilter`, `ModeShiftModifier`, Release-Trigger in `MotionInputMatcher`, Handballen-Abweisung in
+  `PointerFrameStream`, automatisches Ausblenden in `VirtualTouchOverlay`.
+- Grenzen: Es sind Bausteine der Engine. Das Spiel und das Einstellungsmenü nutzen sie noch nicht. GLFW meldet
+  keine Kontaktfläche, Handballen erkennt nur ein Backend, das `majorAxis` liefert.
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
