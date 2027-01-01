@@ -84,7 +84,8 @@ class Chapter9TypographyTest {
         StyledTextLayout layout = StyledTextLayout.layout(TextTagParser.parse(text), fonts, width, 20f, 1.2f,
                 "#ffffff", false);
         return layout.getLines().stream()
-                .map(line -> text.substring(line.startCharIndex(), Math.min(text.length(), line.endCharIndex())).strip())
+                .map(line -> text.substring(line.startCharIndex(),
+                        Math.min(text.length(), line.endCharIndex())).strip())
                 .toList();
     }
 
@@ -115,7 +116,8 @@ class Chapter9TypographyTest {
 
     @Test
     void configKeysAreParsed() {
-        var script = VJavaParser.parse(java.nio.file.Path.of("main.vjava"), "config:\n    ko.wordBreak = \"keep-all\"\n    kinsoku = \"loose\"\n");
+        var script = VJavaParser.parse(java.nio.file.Path.of("main.vjava"),
+                "config:\n    ko.wordBreak = \"keep-all\"\n    kinsoku = \"loose\"\n");
         assertTrue(script.toString().contains("keep-all") && script.toString().contains("loose"), script.toString());
     }
 }
