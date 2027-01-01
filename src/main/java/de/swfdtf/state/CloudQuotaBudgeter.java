@@ -1,14 +1,14 @@
 package de.swfdtf.state;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
-import javax.imageio.ImageIO;
 
 /** Shrinks the oldest thumbnails before a cloud quota overflows ({@code #2275}). */
 public final class CloudQuotaBudgeter {
@@ -53,21 +53,35 @@ public final class CloudQuotaBudgeter {
     }
 
     private static byte[] halve(byte[] png) throws IOException {
-        BufferedImage source = ImageIO.read(new ByteArrayInputStream(png));
-        if (source == null) {
-            throw new IOException("unreadable thumbnail");
+        ByteBuffer input = MemoryUtil.memAlloc(png.length);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            input.put(png).flip();
+            IntBuffer w = stack.mallocInt(1);
+            IntBuffer h = stack.mallocInt(1);
+            IntBuffer c = stack.mallocInt(1);
+            ByteBuffer pixels = STBImage.stbi_load_from_memory(input, w, h, c, 4);
+            if (pixels == null) {
+                throw new IOException("unreadable thumbnail");
+            }
+            try {
+                int width = w.get(0) / 2;
+                int height = h.get(0) / 2;
+                if (Math.min(width, height) < MIN_EDGE) {
+                    return png;
+                }
+                byte[] small = new byte[width * height * 4];
+                int row = w.get(0) * 4;
+                for (int i = 0; i < small.length; i++) {
+                    int at = (i / 4 / width) * 2 * row + (i / 4 % width) * 8 + i % 4;
+                    small[i] = (byte) (((pixels.get(at) & 0xFF) + (pixels.get(at + 4) & 0xFF)
+                            + (pixels.get(at + row) & 0xFF) + (pixels.get(at + row + 4) & 0xFF)) / 4);
+                }
+                return SaveManager.encodeRgbaToPng(width, height, small);
+            } finally {
+                STBImage.stbi_image_free(pixels);
+            }
+        } finally {
+            MemoryUtil.memFree(input);
         }
-        if (Math.min(source.getWidth(), source.getHeight()) / 2 < MIN_EDGE) {
-            return png;
-        }
-        BufferedImage target = new BufferedImage(source.getWidth() / 2, source.getHeight() / 2,
-                BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = target.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(source, 0, 0, target.getWidth(), target.getHeight(), null);
-        g.dispose();
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ImageIO.write(target, "png", out);
-        return out.toByteArray();
     }
 }
