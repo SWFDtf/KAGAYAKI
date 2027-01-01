@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Anrede-Prüfung
+
+- Abgehakt: #2729. Beleg: `Chapter9RegisterTest`.
+- `config:` mit `register_<sprecher> = "formal"` oder `"informal"`. Die Stufe gilt je Sprecher, nicht je
+  Sprecherpaar, weil das Skript den Angesprochenen nicht nennt. Nur Deutsch.
+
 ## [Kapitel 9] Wort-Zeitstempel der Sprachausgabe
 
 - Abgehakt: #2689. Beleg: `Chapter9ForcedAlignmentTest` (20 Zeilen, Wortbeginn auf ±25 ms genau).

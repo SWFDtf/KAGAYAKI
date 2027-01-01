@@ -428,6 +428,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `QaFinding` | `record` | Befund der Übersetzungsprüfungen. |
 | `NumericUnitQaCheck` | `final class` | `#2685`: Zahlen, Einheiten, Verneinungen. |
 | `PunctuationQaCheck` | `final class` | `#2686`: Satzzeichenregeln je Sprache. |
+| `RegisterQaCheck` | `final class` | `#2729`: meldet Du/Sie, das nicht zu `register_<sprecher>` passt (`LQA_REGISTER_MISMATCH`). |
 | `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
 | `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |
 | `SubtitleReadabilityCheck` | `final class` | `#2690`: Zeilen- und Tempogrenzen. |
