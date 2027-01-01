@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.870** offene Ziele (`[ ]`) (**1.334** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.862** offene Ziele (`[ ]`) (**1.342** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.162 | 1.251 | 2.413 |
+| `[P2]` | 1.170 | 1.243 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.355** | **3.870** | **6.225** |
+| **Summe** | **2.363** | **3.862** | **6.225** |
 
 ## Legende
 
@@ -5043,15 +5043,15 @@
 - [x] **#4849** `[P1]` `de.swfdtf.vfx` — **Deterministische Partikel-Zufallsströme (`VfxRandomStream`):** Seedbare PCG-Ströme pro Emitter-Instanz für reproduzierbare Effekte in Replays und Rollback. *Akzeptanz:* Zwei Läufe mit gleichem Seed erzeugen bitidentische Partikelpositionen nach 1000 Frames.
 - [x] **#4850** `[P1]` `de.swfdtf.graphics` — **Bone-Sockets und Attachments (`BoneSocket`):** Benannte Sockets mit Offset-Transform an Bones für Waffen, Hüte und VFX, inklusive Hierarchie-Update nach Animation. *Akzeptanz:* An Socket befestigtes Objekt folgt der Hand ohne einen Frame Verzögerung.
 - [x] **#4851** `[P1]` `de.swfdtf.graphics` — **Animations-LOD mit Update-Raten (`AnimUpdateLod`):** Reduziert Auswertungsfrequenz und Bone-Anzahl ferner Charaktere und interpoliert Zwischenframes. *Akzeptanz:* 1000 Charaktere in Menschenmenge kosten unter 5 ms ohne sichtbares Ruckeln im Nahbereich.
-- [ ] **#4852** `[P2]` `de.swfdtf.graphics` — **Motion-Matching-Laufzeit (`MotionMatcher`):** Sucht in einer Feature-Datenbank aus Mocap-Frames die beste Fortsetzung anhand von Trajektorie, Fußpositionen und Geschwindigkeiten mit KD-Baum. *Akzeptanz:* Suche über 200 000 Frames dauert pro Charakter unter 50 µs.
-- [ ] **#4853** `[P2]` `de.swfdtf.tools` — **Motion-Matching-Datenbank-Builder (`MotionDatabaseBuilder`):** Erzeugt normalisierte Feature-Vektoren, Tags und Ausschlussbereiche aus Mocap-Takes und speichert sie als `.kagmotion`. *Akzeptanz:* Build von 1 Stunde Mocap dauert unter 2 Minuten.
+- [x] **#4852** `[P2]` `de.swfdtf.graphics` — **Motion-Matching-Laufzeit (`MotionMatcher`):** Sucht in einer Feature-Datenbank aus Mocap-Frames die beste Fortsetzung anhand von Trajektorie, Fußpositionen und Geschwindigkeiten mit KD-Baum. *Akzeptanz:* Suche über 200 000 Frames dauert pro Charakter unter 50 µs.
+- [x] **#4853** `[P2]` `de.swfdtf.tools` — **Motion-Matching-Datenbank-Builder (`MotionDatabaseBuilder`):** Erzeugt normalisierte Feature-Vektoren, Tags und Ausschlussbereiche aus Mocap-Takes und speichert sie als `.kagmotion`. *Akzeptanz:* Build von 1 Stunde Mocap dauert unter 2 Minuten.
 - [ ] **#4854** `[P2]` `de.swfdtf.graphics` — **Trajektorien-Vorhersage für Charaktersteuerung (`TrajectoryPredictor`):** Sagt aus Eingabe und Federmodell die zukünftige Position und Ausrichtung des Charakters für Motion-Matching voraus. *Akzeptanz:* Vorhersage weicht nach 1 s um weniger als 10 cm von der tatsächlichen Bahn ab.
-- [ ] **#4855** `[P2]` `de.swfdtf.graphics` — **Orientierungs- und Stride-Warping (`StrideWarper`):** Passt Schrittlänge und Laufrichtung prozedural an die tatsächliche Geschwindigkeit an, um Fußrutschen zu vermeiden. *Akzeptanz:* Bei 30 % höherer Geschwindigkeit als im Clip bleibt das Fußrutschen unter 2 cm.
-- [ ] **#4856** `[P2]` `de.swfdtf.graphics` — **Distance-Matching für Start und Stopp (`DistanceMatcher`):** Wählt die Clip-Zeit anhand der Restdistanz zum Haltepunkt statt nach Zeit. *Akzeptanz:* Charakter stoppt exakt am Zielpunkt mit unter 3 cm Abweichung.
-- [ ] **#4857** `[P2]` `de.swfdtf.graphics` — **Animation-Warping auf Ziele (`MotionWarpWindow`):** Verzerrt Root-Motion innerhalb markierter Fenster, sodass Sprünge, Vaults und Angriffe exakt am Ziel landen. *Akzeptanz:* Vault-Animation endet bei variabler Hindernisdistanz von ±50 cm stets auf der Kante.
-- [ ] **#4858** `[P2]` `de.swfdtf.graphics` — **Ragdoll-Animations-Blending (`PoweredRagdoll`):** Mischt Physik-Ragdoll mit Animationspose über PD-Motoren pro Gelenk und erlaubt Treffer-Reaktionen mit Rückkehr zur Animation. *Akzeptanz:* Nach einem Treffer kehrt der Charakter innerhalb von 1 s ohne Pose-Sprung zur Animation zurück.
-- [ ] **#4859** `[P2]` `de.swfdtf.graphics` — **Get-Up-Auswahl nach Ragdoll (`GetUpPoseMatcher`):** Ermittelt Bauch- oder Rückenlage aus der Ragdoll-Pose und wählt die passende Aufsteh-Animation mit Pose-Blend. *Akzeptanz:* In 100 Zufallsstürzen wird stets die korrekte Aufsteh-Variante gewählt.
-- [ ] **#4860** `[P2]` `de.swfdtf.graphics` — **Prozedurale Treffer-Reaktion (`HitReactionLayer`):** Additive Impulsantwort auf getroffene Bones mit Federn und Abklingzeit, abhängig von Trefferrichtung und Stärke. *Akzeptanz:* Treffer an linker Schulter dreht Oberkörper nach rechts proportional zur Impulsstärke.
+- [x] **#4855** `[P2]` `de.swfdtf.graphics` — **Orientierungs- und Stride-Warping (`StrideWarper`):** Passt Schrittlänge und Laufrichtung prozedural an die tatsächliche Geschwindigkeit an, um Fußrutschen zu vermeiden. *Akzeptanz:* Bei 30 % höherer Geschwindigkeit als im Clip bleibt das Fußrutschen unter 2 cm.
+- [x] **#4856** `[P2]` `de.swfdtf.graphics` — **Distance-Matching für Start und Stopp (`DistanceMatcher`):** Wählt die Clip-Zeit anhand der Restdistanz zum Haltepunkt statt nach Zeit. *Akzeptanz:* Charakter stoppt exakt am Zielpunkt mit unter 3 cm Abweichung.
+- [x] **#4857** `[P2]` `de.swfdtf.graphics` — **Animation-Warping auf Ziele (`MotionWarpWindow`):** Verzerrt Root-Motion innerhalb markierter Fenster, sodass Sprünge, Vaults und Angriffe exakt am Ziel landen. *Akzeptanz:* Vault-Animation endet bei variabler Hindernisdistanz von ±50 cm stets auf der Kante.
+- [x] **#4858** `[P2]` `de.swfdtf.graphics` — **Ragdoll-Animations-Blending (`PoweredRagdoll`):** Mischt Physik-Ragdoll mit Animationspose über PD-Motoren pro Gelenk und erlaubt Treffer-Reaktionen mit Rückkehr zur Animation. *Akzeptanz:* Nach einem Treffer kehrt der Charakter innerhalb von 1 s ohne Pose-Sprung zur Animation zurück.
+- [x] **#4859** `[P2]` `de.swfdtf.graphics` — **Get-Up-Auswahl nach Ragdoll (`GetUpPoseMatcher`):** Ermittelt Bauch- oder Rückenlage aus der Ragdoll-Pose und wählt die passende Aufsteh-Animation mit Pose-Blend. *Akzeptanz:* In 100 Zufallsstürzen wird stets die korrekte Aufsteh-Variante gewählt.
+- [x] **#4860** `[P2]` `de.swfdtf.graphics` — **Prozedurale Treffer-Reaktion (`HitReactionLayer`):** Additive Impulsantwort auf getroffene Bones mit Federn und Abklingzeit, abhängig von Trefferrichtung und Stärke. *Akzeptanz:* Treffer an linker Schulter dreht Oberkörper nach rechts proportional zur Impulsstärke.
 - [ ] **#4861** `[P2]` `de.swfdtf.graphics` — **Prozedurale Laufbewegung für Mehrbeiner (`ProceduralGaitController`):** Schrittplanung für Spinnen-, Hunde- und Insekten-Rigs mit Gangmustern, Schritt-Raycasts und Körperneigung. *Akzeptanz:* Achtbeiniges Rig läuft über unebenes Terrain ohne Bein-Penetration.
 - [ ] **#4862** `[P2]` `de.swfdtf.graphics` — **Körperneigung und Hüftausgleich auf Hängen (`PelvisAdjustSolver`):** Senkt das Becken auf den tieferen Fuß, neigt Oberkörper bergauf und passt Knie per IK an. *Akzeptanz:* Auf 30°-Hang berühren beide Füße den Boden bei durchgestreckten Beinen unter 175°.
 - [ ] **#4863** `[P2]` `de.swfdtf.graphics` — **Twist-Bone-Verteilung (`TwistBoneDistributor`):** Verteilt Unterarm- und Oberschenkel-Drehung auf Hilfsknochen gegen Candy-Wrapper-Artefakte beim Skinning. *Akzeptanz:* 180°-Unterarmdrehung behält mindestens 80 % des Volumens im Handgelenkbereich.

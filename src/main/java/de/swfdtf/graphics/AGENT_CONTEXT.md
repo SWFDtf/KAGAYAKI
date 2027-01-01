@@ -572,6 +572,15 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `WaypointEdgeClamp` | `final class` | HUD-Platzierung von Zielen: elliptische Randklemmung, hinter der Kamera unten am Rand, Höhenpfeil (`#1777`). |
 | `SphericalHarmonicsL2` (+ `SkyFunction`) | `final class` | CPU-Projektion der Himmelsstrahlung auf 9 SH-Koeffizienten je RGB-Kanal, Irradianz über Lambert-Faltung (`#1809`, teilweise: keine GPU-Zeitmessung, keine Architektur-Beleuchtung). |
 | `RelightOptimizer` (+ `Result`) | `final class` / `record` | Gradientenabstieg für Lichtintensitäten gegen ein Zielbild, relativer Farbfehler < 5 % in höchstens 200 Schritten (`#1815`, teilweise: Lichtpositionen und Probe-Gewichte nicht optimiert). |
+| `MotionMatcher` (+ `Match`, `SearchScratch`) | `final class` | `#4852`: Balancierter KD-Baum in Blattreihenfolge für allokationsfreie Feature-Suche mit Tags und Selbst-Ausschluss. |
+| `StrideWarper` | `final class` | `#4855`: Orientierungs- und Stride-Warping für Zweibeiner mit Beckenabsenkung und `RigPose`-Zwei-Gelenk-IK. |
+| `DistanceMatcher` | `final class` | `#4856`: Clip-Zeit-Auswahl per binärer Suche auf der kumulativen horizontalen Root-Distanz für Start/Stopp. |
+| `MotionWarpWindow` (+ `WarpedPose`, `Target`) | `final class` | `#4857`: Additives Root-Motion-Warping (linear/Smoothstep) in markierten Zeitfenstern für exakte Ziel-Landungen. |
+| `PoweredRagdoll` | `final class` | `#4858`: PD-Motoren je Gelenk mit Substepping und Smoothstep-Rückkehr nach Trefferimpulsen. |
+| `GetUpPoseMatcher` (+ `LyingOrientation`, `MatchResult`) | `final class` | `#4859`: Erkennt Bauch-/Rückenlage aus dem Referenz-Bone, wählt passenden Aufsteh-Clip samt `alignYaw` und Pose-Blend. |
+| `HitReactionLayer` | `final class` | `#4860`: Additive gedämpfte Drehfederschwingung je Bone aus `r × impulse` mit Ketten-Falloff. |
+
+Hinweis: `#4854` (`TrajectoryPredictor`) bleibt offen, da der Klassenname in `de.swfdtf.graphics` bereits durch `#1151` belegt ist.
 
 ## Öffentliche API-Signaturen
 

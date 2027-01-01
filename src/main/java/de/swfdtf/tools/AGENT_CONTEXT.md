@@ -421,6 +421,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
+| `MotionDatabaseBuilder` (+ `TagRange`, `ExclusionRange`, `MotionDatabase`) | `final class` | `#4853`: Extrahiert 24D-Features (Zukunftstrajektorie, Fußposition/-geschwindigkeit) aus `ClipAsset`-Takes, normalisiert über Mittelwert/Standardabweichung, kodiert Tag-Bitmasken und Ausschlussbereiche und serialisiert `.kagmotion` (Magic `KAGM`). |
 
 ## Öffentliche API-Signaturen
 

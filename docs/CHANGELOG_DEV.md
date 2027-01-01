@@ -4,6 +4,23 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 20] Motion-Matching, Warping, Ragdoll & Treffer-Reaktion
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal durch Build/Testlauf verifiziert, da in dieser Umgebung
+  keine Befehle ausgeführt wurden): `#4852` (`MotionMatcher` / `MotionMatcherTest`), `#4853`
+  (`MotionDatabaseBuilder` / `MotionDatabaseBuilderTest`), `#4855` (`StrideWarper` / `StrideWarperTest`), `#4856`
+  (`DistanceMatcher` / `DistanceMatcherTest`), `#4857` (`MotionWarpWindow` / `MotionWarpWindowTest`), `#4858`
+  (`PoweredRagdoll` / `PoweredRagdollTest`), `#4859` (`GetUpPoseMatcher` / `GetUpPoseMatcherTest`), `#4860`
+  (`HitReactionLayer` / `HitReactionLayerTest`).
+- Grenzen: Die Klassen sind reine Java-Bausteine (`de.swfdtf.graphics`, `de.swfdtf.tools`) und noch nicht in
+  `AnimGraph` oder den Studio-Editor verdrahtet. `#4852` und `#4853` testen mit prozeduralen Lokomotionsdaten.
+- Offen: `#4827` (echte Khronos-glTF-Dateien `RiggedFigure`/`CesiumMan` fehlen, kein Download), `#4833`
+  (Compute-Shader/GPU-Zeit < 1 ms), `#4837` (echter Mixamo-Clip fehlt), `#4842` (Compute-Shader/GPU-Zeit
+  < 0,5 ms), `#4843` (Vector-API ist in Java 21 Inkubator-Modul, `build.gradle` unverändert), `#4854`
+  (Klassenname `de.swfdtf.graphics.TrajectoryPredictor` ist bereits durch `#1151` belegt).
+
+---
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
