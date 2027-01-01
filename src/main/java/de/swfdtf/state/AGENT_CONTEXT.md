@@ -112,6 +112,13 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `TimelineUndoRedoStack` | `final class` | `#2270`: vor und zurück zwischen Sprüngen im Save-Baum. |
 | `ReplayCoverageHeatmap` | `final class` | `#2300`: Label- und Choice-Abdeckung als coverage.json. |
 | `ReplayBundle` | `record` | `#2298`: `.vreplay`-Container mit Prüfsumme und Versionswarnungen. |
+| `PersistentRedBlackTree<K,V>` | `final class` | `#2313`: persistente sortierte Map mit allokationsfreier Bereichsabfrage. |
+| `MultiValueRegister<V>` | `final class` | `#2320`: behält konkurrierende Werte bis zur Auflösung. |
+| `ShamirSecretSharing` | `final class` | `#2321`: k-aus-n-Fragmente eines Schlüssels über GF(256). |
+| `DeterministicGuidGenerator` | `final class` | `#2330`: UUIDv5 aus Run-Seed, Scope und Zähler. |
+| `VectorClockCompactor` | `final class` | `#2319`: entfernt vom Cloud-Checkpoint gedeckte Geräte-Einträge. |
+| `AutoCipherSelector` | `final class` | `#2291`: AES-GCM oder XChaCha, Cipher-ID im Header. |
+| `DeterministicCallbackPriorityQueue` | `final class` | `#2359`: Callbacks eines Ticks in Registrierungsreihenfolge. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |

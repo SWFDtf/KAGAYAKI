@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Sortierte Maps, Sync-Register, Schlüsselteilung
+
+- Abgehakt: #2291, #2312 und #2348 (vorhandene `MerkleSyncClient` und `RgaSequence`), #2313, #2319, #2320,
+  #2321, #2330, #2359. Beleg: `SortedAndSyncBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel eingebaut. Eine verdichtete Vektoruhr muss vor dem
+  Vergleich mit dem Checkpoint zusammengeführt werden.
+
 ## [Kapitel 7] Korrekturen aus dem Gegenlesen
 
 - Datensicherheit: WAL-Checkpoint sichert das Verzeichnis, Rollback-Zähler weist unplausible Werte ab,
