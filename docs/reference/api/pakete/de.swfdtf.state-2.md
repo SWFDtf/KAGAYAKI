@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.NodeKind
+# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.Edge
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -764,6 +764,7 @@ Manages live runtime language switching, AST-free `TranslationBlock` / `Translat
 | `void registerTranslation(String language, String keyOrOriginal, String translatedText)` | Registers or overrides a single translation entry for the specified language. | `language`: target language identifier<br>`keyOrOriginal`: dialogue line ID, UI key, or original source text<br>`translatedText`: translated text (passing `null` or empty string removes the override) | – | `NullPointerException`: if `language` or `keyOrOriginal` is `null`<br>`IllegalArgumentException`: if `language` is blank |
 | `void registerTranslation(String language, TranslationEntry entry)` | Registers or removes a manual translation override from an AST-free `TranslationEntry`. Registers under `TranslationEntry#id()` (when non-blank and not `"strings"`) and `TranslationEntry#sourceText()` (when non-null). Passing a `null` or empty `TranslationEntry#translatedText()` removes matching overrides without polluting `getAvailableLanguages()`. | `language`: target language identifier (must not be null or blank)<br>`entry`: translation entry describing key/source and target text (must not be null) | – | `NullPointerException`: if `language` or `entry` is `null`<br>`IllegalArgumentException`: if `language` is blank |
 | `String translateDialogue(String lineId, String originalText)` | Translates a dialogue line for the active language. Performs a fast O(1) fallback to `originalText` when the default language is active and no override translations have been registered for it. Otherwise checks registered and project-indexed translations by trimmed `lineId` first, then by `originalText`. | `lineId`: canonical dialogue line identifier (nullable)<br>`originalText`: original script dialogue text | translated text for the active language, or `originalText` if unavailable | – |
+| `String translateDialogueTo(String language, String lineId, String originalText)` | Translates a dialogue line for any language, independent of the active one (`#2080`). | `language`: target language<br>`lineId`: canonical dialogue line identifier (nullable)<br>`originalText`: original script dialogue text | translated text, or `originalText` if unavailable | – |
 | `String translateUi(String key, String fallbackText)` | Translates a UI string or menu label for the active language. Checks registered and project-indexed translations by `key` first, then by `fallbackText`, before falling back to `fallbackText`. | `key`: UI translation key or source string (nullable)<br>`fallbackText`: default text returned when no translation is registered | translated UI text, or `fallbackText` | – |
 | `String resolveLocalizedAsset(Path projectRoot, String assetPath)` | Resolves a localized asset path under `tl/<lang>/` if a matching file exists on disk, otherwise returning the original `assetPath`. For example, given `"assets/images/title.png"` and active language `"en"`, checks `tl/en/assets/images/title.png` and `tl/en/images/title.png` in order before falling back to `"assets/images/title.png"`. | `projectRoot`: project root directory containing `assets/` and optional `tl/`<br>`assetPath`: relative original asset path | resolved localized relative path if present, otherwise original `assetPath` | – |
 | `Set<String> getAvailableLanguages()` | Returns an immutable ordered set of all available languages (default language plus any languages discovered in indexed `TranslationBlock`s or manual registrations). | – | immutable set of language identifiers | – |
@@ -1882,6 +1883,18 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setUiRumble(boolean value)` | Erlaubt oder sperrt Rumble-Impulse der Oberfläche. | `value`: an oder aus | – | – |
 | `Map<String, String> getHudLayout()` | Vom Spieler angeordnete HUD-Elemente (`#1967`): Kennung auf `"ankerX,ankerY,größe,sichtbar"`. | – | Kopie | – |
 | `void setHudLayout(Map<String, String> value)` | Ersetzt die HUD-Anordnung. | `value`: Einträge | – | – |
+| `String getSecondSubtitleLanguage()` | Language of the second subtitle line (`#2080`). | – | language name, `original` for the script text, or empty when off | – |
+| `void setSecondSubtitleLanguage(String value)` | Sets the language of the second subtitle line. | `value`: language name, `original`, or empty to switch it off | – | – |
+| `float getSecondSubtitleSize()` | Font size of the second line. | – | size in logical pixels, `14..48` | – |
+| `void setSecondSubtitleSize(float value)` | Sets the font size of the second line. | `value`: size in logical pixels | – | – |
+| `String getSecondSubtitleColor()` | Color of the second line. | – | `#rrggbb` | – |
+| `void setSecondSubtitleColor(String value)` | Sets the color of the second line. | `value`: `#rrggbb` | – | – |
+| `boolean isSecondSubtitleAbove()` | Position of the second line. | – | `true` above the primary line, otherwise below | – |
+| `void setSecondSubtitleAbove(boolean value)` | Sets the position of the second line. | `value`: `true` above the primary line | – | – |
+| `int getAvOffsetMillis()` | Audio/video offset from the calibration assistant (`#2109`). | – | milliseconds in `[-300, 300]`; positive means the audio is heard late | – |
+| `void setAvOffsetMillis(int millis)` | Stores the audio/video offset. | `millis`: milliseconds, clamped to `[-300, 300]` | – | – |
+| `boolean isAudioDescription()` | Whether the audio description track plays (`#2199`). | – | `true` when switched on | – |
+| `void setAudioDescription(boolean value)` | Switches the audio description track. | `value`: `true` to play it | – | – |
 
 ## `QuestCondition`
 
@@ -2654,59 +2667,3 @@ Gerichtete Kante.
 | `String from()` | – | – | – | – |
 | `String to()` | – | – | – | – |
 | `QuestPrecondition gate()` | – | – | – | – |
-
-## `QuestGraph.Node`
-
-```text
-static final record QuestGraph.Node
-```
-
-Knoten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | ID |
-| `kind` | `QuestGraph.NodeKind` | Art |
-| `title` | `String` | Anzeigetitel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Node(String id, QuestGraph.NodeKind kind, String title)` | Prüft die Komponenten. | `id`<br>`kind`<br>`title` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `QuestGraph.NodeKind kind()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-
-## `QuestGraph.NodeKind`
-
-```text
-static final enum QuestGraph.NodeKind
-```
-
-Knotenart.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `START` | Einstiegsphase (genau einer). |
-| `OBJECTIVE` | Ziel, das abgeschlossen werden muss, bevor Kanten weiterführen. |
-| `ENDING` | Quest-Ende (keine ausgehenden Kanten). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestGraph.NodeKind[] values()` | – | – | – | – |
-| `static QuestGraph.NodeKind valueOf(String name)` | – | `name` | – | – |

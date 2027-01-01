@@ -1188,6 +1188,7 @@ OpenGL 3.3 Core GLSL shader program compiler, linker, and uniform binder with lo
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `static void setAudioUniforms(float bass, float rms, float beat)` | Sets the values every program receives on `bind()` as `u_audio_bass`, `u_audio_rms` and `u_audio_beat` (`#2189`). | `bass`: bass energy<br>`rms`: level<br>`beat`: beat envelope | – | – |
 | `static void setBinaryCache(ShaderBinaryCache cache)` | Installiert den Binär-Cache für alle folgenden `compile(String, String)`-Aufrufe (`#5561`). | `cache`: Cache oder `null` zum Abschalten | – | – |
 | `void compile(String vertexSrc, String fragmentSrc)` | Compiles and links the vertex and fragment shader stages into an OpenGL program. Any previously compiled program held by this instance is disposed first. | `vertexSrc`: GLSL vertex shader source (non-null, non-blank)<br>`fragmentSrc`: GLSL fragment shader source (non-null, non-blank) | – | `IllegalStateException`: if shader compilation or program linking fails |
 | `void bind()` | Binds this shader program as the active OpenGL program. | – | – | `IllegalStateException`: if the shader program has not been compiled or was disposed |

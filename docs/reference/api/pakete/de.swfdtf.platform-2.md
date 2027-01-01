@@ -2930,6 +2930,8 @@ Vereinheitlichte Multi-Pointer- und Touch-Pipeline v2 (`#2425`). Fasst Maus, Mul
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
 | `MAX_TOUCH_CONTACTS` | `int` | `10` | Maximal gleichzeitig verfolgte Touch-Kontakte. |
+| `PALM_MAJOR_AXIS` | `float` | `45.0` | Touch-Kontakte mit größerer Ausdehnung (logische Pixel) gelten als Handballen (`#2466`). |
+| `EDGE_MARGIN` | `float` | `24.0` | Randstreifen (logische Pixel), in dem während der Stiftnutzung kein Finger zählt (`#2466`). |
 
 **Konstruktoren**
 

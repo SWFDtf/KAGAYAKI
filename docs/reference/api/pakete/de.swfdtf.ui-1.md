@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis CompoundClip
+# `de.swfdtf.ui`: AboutScreen bis ColorPickerPopover
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -56,6 +56,37 @@ SPI für eine native Barrierefreiheits-Schnittstelle (`#1827`): NSAccessibility 
 | `void nodeRemoved(int id)` | Ein Knoten wurde entfernt (Kinder vor Eltern). | `id`: ID | – | – |
 | `void focusChanged(AccessibilityNode node)` | Der Tastaturfokus wechselte. | `node`: neu fokussierter Knoten | – | – |
 | `void announce(int sourceId, String text, PlatformAccessibilityBridge.Politeness politeness)` | Sprachansage (Live-Region oder explizite Ansage). | `sourceId`: ID des auslösenden Knotens oder `-1`<br>`text`: anzusagender Text<br>`politeness`: Dringlichkeit | – | – |
+
+## `AccessibilityFocusEvent`
+
+```text
+final record AccessibilityFocusEvent implements EngineEvent
+```
+
+Fokuswechsel für Screenreader und Braille-Zeile (`#2526`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung des Elements, etwa `choice_3` |
+| `role` | `AccessibilityRole` | Rolle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AccessibilityFocusEvent(String id, AccessibilityRole role)` | – | `id`<br>`role` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `AccessibilityRole role()` | – | – | – | – |
 
 ## `AccessibilityInspectorScreen`
 
@@ -690,6 +721,7 @@ Classic ADV bottom-panel dialogue presentation screen (`Z = 200`). Features the 
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `TextWidget getSecondSubtitleText()` | The second subtitle line. | – | widget, empty text while off | – |
 | `void applySafeArea(SafeAreaProvider provider)` | Richtet Textbox, Sprecher-Badge und QuickMenu am sicheren Bereich des Geräts aus (`#5444`): Der Block aus Badge und Panel wird minimal in `SafeAreaProvider#safeRectLogical()` verschoben (bzw. verkleinert). Wird automatisch in `onShow()` angewendet, wenn ein `SafeAreaProvider` als Service registriert ist. | `provider`: Safe-Area-Anbieter (`null` stellt das kanonische Layout wieder her) | – | – |
 | `void applyOrientation(ScreenOrientation target, PortraitLayout portrait)` | Setzt die Textbox für die Ausrichtung (`#5592`); Text, Schreibmaschinenstand und Skip/Auto bleiben. | `target`: Ausrichtung<br>`portrait`: Hochformat-Geometrie (nur bei `ScreenOrientation#PORTRAIT` benutzt) | – | – |
 | `Rect2f getSpeakerBadgeBounds()` | Liefert das logische Rechteck des Sprecher-Badges oberhalb der Textbox. | – | Badge-Rechteck in logischen Koordinaten | – |
@@ -1389,6 +1421,92 @@ Schnell-Mixer (`#1988`): je Bus ein Regler mit Solo und Stumm. Die Regler schrei
 | `void onShow()` | – | – | – | – |
 | `void solo(String channel)` | Schaltet das Solo eines Busses um. | `channel`: Kanalname | – | – |
 
+## `AudioMemoryPanel`
+
+```text
+final class AudioMemoryPanel extends VBox
+```
+
+Speicheransicht für Audio (`#2095`): dekodierte Puffer nach Größe, gestreamte Kanäle und Stimmen. Ein Klick auf einen Puffer springt zur Skriptzeile, die die Datei nennt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioMemoryPanel(Consumer<AudioMemoryPanel.Source> jump)` | Erzeugt die Ansicht. | `jump`: öffnet eine Fundstelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh(AudioEngine engine, VirtualVoiceSystem voices, List<Path> scripts)` | Liest den aktuellen Stand. | `engine`: Audio-Engine<br>`voices`: virtuelle Stimmen oder `null`<br>`scripts`: Skriptdateien, in denen Deklarationen gesucht werden | – | – |
+| `List<AudioMemoryPanel.Row> rows()` | Aktuelle Zeilen. | – | Zeilen, größte Puffer zuerst | – |
+| `void open(AudioMemoryPanel.Row row)` | Springt zur Deklaration einer Zeile. | `row`: Zeile | – | – |
+
+## `AudioMemoryPanel.Row`
+
+```text
+static final record AudioMemoryPanel.Row
+```
+
+Eine Zeile der Liste.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | angezeigter Text |
+| `bytes` | `long` | Pufferbytes, `0` für Streams und Summen |
+| `source` | `AudioMemoryPanel.Source` | Deklaration oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(String label, long bytes, AudioMemoryPanel.Source source)` | – | `label`<br>`bytes`<br>`source` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `long bytes()` | – | – | – | – |
+| `AudioMemoryPanel.Source source()` | – | – | – | – |
+
+## `AudioMemoryPanel.Source`
+
+```text
+static final record AudioMemoryPanel.Source
+```
+
+Fundstelle im Skript.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Skriptdatei |
+| `line` | `int` | 1-basierte Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Source(Path file, int line)` | – | `file`<br>`line` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+
 ## `AudioSpectrumHudWidget`
 
 ```text
@@ -1597,6 +1715,30 @@ BlurHash-Kodierung und -Dekodierung (`#1848`): winzige Platzhalter-Texte für Bi
 | `static byte[] decode(String hash, int width, int height)` | Dekodiert einen BlurHash zu straightem RGBA8 (Alpha `255`). | `hash`: BlurHash<br>`width`: Zielbreite in Pixeln (`> 0`)<br>`height`: Zielhöhe in Pixeln (`> 0`) | RGBA-Bytes, Zeile für Zeile von oben | `IllegalArgumentException`: bei ungültigem Hash oder Maßen |
 | `static String encode(byte[] rgba, int width, int height, int componentsX, int componentsY)` | Kodiert ein RGBA8-Bild zu einem BlurHash. | `rgba`: RGBA-Bytes (Alpha wird ignoriert), `width * height * 4` lang<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`componentsX`: horizontale Komponenten (`1..9`)<br>`componentsY`: vertikale Komponenten (`1..9`) | BlurHash der Länge `4 + 2 * componentsX * componentsY` | `IllegalArgumentException`: bei ungültigen Maßen |
 | `static String averageColorHex(String hash)` | Liefert die mittlere Farbe eines BlurHashs (DC-Komponente) als `#RRGGBB`. | `hash`: gültiger BlurHash | Durchschnittsfarbe | – |
+
+## `BodePlotPanel`
+
+```text
+final class BodePlotPanel extends UiNode
+```
+
+Amplituden- und Phasengang einer DSP-Kette von 20 Hz bis 20 kHz (`#2131`), gemessen aus ihrer Impulsantwort. `PeakingEq`-Knoten lassen sich mit der Maus ziehen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BodePlotPanel(float sampleRate, Supplier<List<DspNode>> chain)` | Erzeugt das Panel. | `sampleRate`: Abtastrate in Hz<br>`chain`: liefert die Kette; jeder Aufruf frische Knoten, wenn sie Zustand haben | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void analyze()` | Misst die Kette neu. | – | – | – |
+| `double magnitudeDb(double hz)` | Verstärkung bei einer Frequenz. | `hz`: Frequenz | dB | – |
+| `double phase(double hz)` | Phase bei einer Frequenz. | `hz`: Frequenz | Radiant | – |
+| `float xOf(double hz)` | Horizontale Position einer Frequenz (logarithmisch). | `hz`: Frequenz | x | – |
+| `float yOf(double db)` | Vertikale Position einer Verstärkung. | `db`: Verstärkung | y | – |
 
 ## `BossVitalBarWidget`
 
@@ -2070,6 +2212,27 @@ Editor über der Bühnenvorschau (`#1324`): Stützpunkte und Bezier-Anfasser dir
 | :--- | :--- | :--- | :--- | :--- |
 | `void setSpeed(double value)` | Setzt die Zielgeschwindigkeit. | `value`: Einheiten je Sekunde, größer 0 | – | – |
 | `double[] speedGraph(int steps)` | Gemessene Geschwindigkeit der Vorschaufahrt in gleichen Zeitschritten (Daten des Graphen). | `steps`: Anzahl Schritte | Einheiten je Sekunde je Schritt | – |
+
+## `CaptionContrastCheck`
+
+```text
+final class CaptionContrastCheck
+```
+
+Kontrastprüfung für Untertitel über beliebigen Spielhintergründen (`#2108`, WCAG 2.1): Die halbdurchsichtige Box wird über helle, mittlere und dunkle Testfarben gelegt, maßgeblich ist der schlechteste Fall.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BACKGROUNDS` | `List<String>` | – | Testhintergründe: Weiß, Mittelgrau, Schwarz sowie die Farben eines blinkenden Hintergrunds. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double worstRatio(String textHex, String boxHex, double boxOpacity)` | Schlechtestes Kontrastverhältnis über alle Testhintergründe. | `textHex`: Textfarbe `#rrggbb`<br>`boxHex`: Boxfarbe `#rrggbb`<br>`boxOpacity`: Deckkraft der Box, `0..1` | Verhältnis, 1 bis 21 | – |
+| `static Optional<String> warning(String textHex, String boxHex, double boxOpacity)` | Prüft eine Untertitelgestaltung. | `textHex`: Textfarbe `#rrggbb`<br>`boxHex`: Boxfarbe `#rrggbb`<br>`boxOpacity`: Deckkraft der Box, `0..1` | Warnung, falls der schlechteste Fall unter 4,5:1 liegt | – |
 
 ## `CaptionStylePresetsBar`
 
@@ -2975,137 +3138,3 @@ Farbwähler mit Sättigungs-/Helligkeitsfeld, Farbton-Regler, Pipette, Hex-, RGB
 | `Rect2f fieldBounds()` | Sättigungs-/Helligkeitsfeld. | – | Rechteck | – |
 | `Rect2f hueBounds()` | Farbton-Regler. | – | Rechteck | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `CompassBarWidget`
-
-```text
-class CompassBarWidget extends UiNode
-```
-
-Horizontales 360°-Kompassband (`#1837`). Azimute zählen im Uhrzeigersinn ab Norden (`-Z`), Osten ist `+X`. Das Band zeigt den Ausschnitt `Blickrichtung ± Sichtfeld/2`; alle Winkeldifferenzen laufen über den kürzesten Weg in `[-180°, 180°)`, daher gibt es beim Übergang `359.9° → 0.1°` keinen Sprung. Die angezeigte Blickrichtung folgt dem Ziel in `update(double)` exponentiell geglättet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CompassBarWidget()` | Erzeugt ein leeres Kompassband mit 180° Sichtfeld. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float normalize(float degrees)` | Normalisiert einen Winkel auf `[0°, 360°)`. | `degrees`: Winkel | normalisierter Winkel | – |
-| `static float shortestDelta(float from, float to)` | Kürzeste vorzeichenbehaftete Differenz von `from` nach `to`. | `from`: Startwinkel<br>`to`: Zielwinkel | Differenz in `[-180°, 180°)` | – |
-| `static float azimuthOf(float dx, float dz)` | Berechnet den Azimut einer Weltrichtung in der XZ-Ebene. | `dx`: Ost-Anteil<br>`dz`: Süd-Anteil | Azimut in `[0°, 360°)` | – |
-| `void setHeading(float degrees)` | Setzt die Ziel-Blickrichtung; die Anzeige gleitet in `update(double)` dorthin. | `degrees`: Azimut | – | – |
-| `void setForward(Vector3fc forward)` | Setzt die Ziel-Blickrichtung aus einem Kamera-Vorwärtsvektor. | `forward`: Vorwärtsrichtung in Weltkoordinaten | – | – |
-| `void snapHeading(float degrees)` | Setzt die Blickrichtung ohne Glättung. | `degrees`: Azimut | – | – |
-| `float getHeading()` | Liefert die angezeigte Blickrichtung. | – | Azimut in `[0°, 360°)` | – |
-| `void setSmoothingRate(float rate)` | Setzt die Glättungsrate (größer = schneller). | `rate`: Rate pro Sekunde | – | – |
-| `void setFieldOfView(float degrees)` | Setzt den sichtbaren Winkelausschnitt. | `degrees`: Sichtfeld in `[10°, 360°]` | – | – |
-| `void setObserverPosition(Vector3fc position)` | Setzt die Position des Beobachters. | `position`: Weltposition | – | – |
-| `void putMarker(String id, CompassBarWidget.MarkerKind kind, Vector3fc position)` | Legt einen Marker an oder verschiebt ihn. | `id`: eindeutige ID<br>`kind`: Art<br>`position`: Weltposition | – | – |
-| `void removeMarker(String id)` | Entfernt einen Marker. | `id`: Marker-ID | – | – |
-| `List<CompassBarWidget.Projection> visibleMarkers()` | Liefert die sichtbaren Marker mit Position im aktuellen Layout. | – | Projektionen in Einfügereihenfolge | – |
-| `List<CompassBarWidget.Projection> visibleCardinals()` | Liefert die sichtbaren Himmelsrichtungen. | – | Projektionen | – |
-| `float projectX(float azimuth)` | Projiziert einen Azimut auf das Band. | `azimuth`: Azimut | Bildschirm-X oder `NaN` außerhalb des Sichtfelds | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `CompassBarWidget.MarkerKind`
-
-```text
-static final enum CompassBarWidget.MarkerKind
-```
-
-Art eines Markers (bestimmt die Farbe).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WAYPOINT` | Wegpunkt. |
-| `NPC` | Nicht-Spieler-Figur. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompassBarWidget.MarkerKind[] values()` | – | – | – | – |
-| `static CompassBarWidget.MarkerKind valueOf(String name)` | – | `name` | – | – |
-
-## `CompassBarWidget.Projection`
-
-```text
-static final record CompassBarWidget.Projection
-```
-
-Sichtbarer Marker oder Himmelsrichtung im Band.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Marker-ID bzw. Himmelsrichtungskürzel |
-| `x` | `float` | Bildschirm-X der Mitte |
-| `badge` | `String` | Entfernungstext, leer bei Himmelsrichtungen |
-| `distance` | `float` | Entfernung in Welteinheiten, `0` bei Himmelsrichtungen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Projection(String id, float x, String badge, float distance)` | – | `id`<br>`x`<br>`badge`<br>`distance` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `String badge()` | – | – | – | – |
-| `float distance()` | – | – | – | – |
-
-## `ComponentSlotCompiler`
-
-```text
-final class ComponentSlotCompiler
-```
-
-Wiederverwendbare `.vjava`-Komponenten mit Slot-Projektion (`#1931`). `@component Card(title):` definiert eine Vorlage; `component "Card" title="x":` setzt sie ein. `slot "name":` markiert die Einfügestelle (Kinder = Ersatzinhalt), `fill "name":` liefert Inhalt, übrige Kinder gehen in `slot "default":`. Parameter sind nur in der eigenen Vorlage sichtbar (`{title}` bzw. in `bind(...)`; `name=$player.name` bindet an den Zustand); Slot-Inhalt wird im Scope des Aufrufers aufgelöst. `style "textbutton":` gilt nur für die eigenen Knoten. `on "aktion" do="neu":` behandelt aufsteigende Aktionen (innen zuerst) und stoppt sie; mit `propagate=true` steigt die ursprüngliche Aktion weiter.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ComponentSlotCompiler parse(Path file, String source)` | Liest Komponenten und Screens aus einer Quelle. | `file`: Dateiname für Meldungen<br>`source`: `.vjava`-Text | Compiler | – |
-| `VJavaAst.ScreenDef expand(String screenName)` | Löst alle Komponenten eines Screens auf. | `screenName`: Screen | Screen-Definition ohne Komponenten | – |
-| `Screen build(String screenName, ScriptRuntime runtime, Consumer<String> dispatcher)` | Baut den Screen; Aktionen durchlaufen die Handler der umgebenden Komponenten. | `screenName`: Screen<br>`runtime`: Laufzeit oder `null`<br>`dispatcher`: Empfänger der Aktionen | Screen | – |
-
-## `CompoundClip`
-
-```text
-final class CompoundClip
-```
-
-Wiederverwendbarer `sequence`-Clip mit mehreren Spuren, verschachtelten Unterclips und Zeit-Kurve (`#1336`). Gespeichert werden die Quellzeiten; die wirksamen Zeiten werden bei `flatten` daraus berechnet, also driftfrei. Kürzen auf 50 % halbiert damit alle inneren Zeitpunkte, auch die der Unterclips. Die Zeit-Kurve bildet den Quellfortschritt `[0,1]` stückweise linear auf den Wiedergabefortschritt `[0,1]` ab; eine flache Steigung beschleunigt, eine steile verlangsamt, eine fallende Kurve spielt rückwärts.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CompoundClip(String name, double sourceDuration)` | Erzeugt einen leeren Clip. | `name`: Name<br>`sourceDuration`: Quelldauer in Sekunden (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompoundClip of(String name, SceneTimeline timeline, double duration)` | Kapselt eine bestehende Zeitleiste. | `name`: Name<br>`timeline`: Spuren<br>`duration`: Dauer in Sekunden | Clip | – |
-| `String name()` | Liefert den Namen. | – | Name | – |
-| `double duration()` | Liefert die aktuelle Dauer. | – | Sekunden | – |
-| `void setDuration(double seconds)` | Setzt die Dauer (Kürzen oder Strecken). | `seconds`: Sekunden (`> 0`) | – | – |
-| `void nest(CompoundClip clip, double offset)` | Verschachtelt einen Unterclip. | `clip`: Unterclip<br>`offset`: Start in Quellsekunden dieses Clips | – | – |
-| `void setCurve(List<CompoundClip.CurvePoint> points)` | Setzt die Zeit-Kurve. | `points`: Stützpunkte mit streng steigendem Quellfortschritt von 0 bis 1 | – | – |
-| `SceneTimeline flatten(double start)` | Entfaltet den Clip in eine neue Zeitleiste. | `start`: Startzeit auf der Zielzeitleiste | Zeitleiste mit allen wirksamen Keyframes | – |
