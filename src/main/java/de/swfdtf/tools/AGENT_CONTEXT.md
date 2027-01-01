@@ -441,6 +441,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ParallelLocAudit` | `final class` | `#2739`: paralleler Übersetzungs-Check mit Hash-Cache. |
 | `SpeakerGlossary` | `final class` | `#2788`: Sprecherliste mit Lesehinweis als CSV. |
 | `LocaleCollation` | `final class` | `#2796`: Sortierung nach den Regeln der Sprache. |
+| `LocaleSmokeRunner` | `final class` | `#2693`: alle Screens in allen Sprachen auf fehlende Glyphen prüfen. |
 | `VJavaEditorScreen` | `final class` | `#2786`/`#2775`: Skript-Editor im Studio (Shift+F6) mit ICU-Vorschlägen. |
 | `ModLocLayering` | `final class` | `#2762`: Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Mods. |
 | `PortableLqaPack` | `final class` | `#2763`: Lektoratspaket als einzelne HTML-Datei. |

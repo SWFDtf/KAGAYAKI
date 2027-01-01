@@ -90,7 +90,7 @@ public final class PseudoLocScreenCheck {
         return fresh == 0 ? 0 : 1;
     }
 
-    private static List<Screen> screens(ScriptSession session) {
+    static List<Screen> screens(ScriptSession session) {
         ScreenManager manager = new ScreenManager();
         return new ArrayList<>(List.of(new MainMenuScreen(session, manager), new PreferencesScreen(session, manager),
                 new SaveLoadScreen(session, manager), new HistoryLogScreen(session, manager),

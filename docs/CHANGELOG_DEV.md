@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Gespiegelte Textbox, Sprach-Smoke-Test, Spielstand-Matrix
+
+- Nine-Slice-Rahmen werden unter Rechts-nach-links-Sprachen seitenverkehrt gezeichnet.
+- `LocaleSmokeRunner` meldet je Sprache fehlende Glyphen und nicht aufgelöste Schlüssel.
+- Test: Spielstände aus fünf Sprachen laden in jeder der fünf.
+
 ## [Kapitel 9] Pseudo-Lokalisierung, wortweises Einblenden, Knopfbreite je Sprache
 
 - Studio: Shift+F9 schaltet die Vorschau reihum auf Original, +40 % und rechts-nach-links.
