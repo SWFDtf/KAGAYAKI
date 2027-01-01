@@ -626,11 +626,32 @@ public final class TextTagParser {
                 spans.add(new TextSpan(currentRun.toString(), currentStyle(), shorthandRubyReading, null));
             } else {
                 // #2657: je Zeichencluster ein Punkt, mittig darüber.
-                for (String cluster : GraphemeClusterCursor.clusters(currentRun.toString())) {
+                for (String cluster : marked(currentRun)) {
                     spans.add(new TextSpan(cluster, currentStyle(), cluster.isBlank() ? null : emphasisMark, null));
                 }
             }
             currentRun.setLength(0);
+        }
+
+        // Zeichen samt angehängten Marken. Ohne BreakIterator, den der Web-Build nicht kennt.
+        private static List<String> marked(CharSequence text) {
+            List<String> clusters = new ArrayList<>();
+            StringBuilder cluster = new StringBuilder();
+            text.codePoints().forEach(cp -> {
+                int type = Character.getType(cp);
+                boolean joins = type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                        || type == Character.ENCLOSING_MARK || cp == 0x200D
+                        || cluster.length() > 0 && cluster.charAt(cluster.length() - 1) == '\u200D';
+                if (!joins && cluster.length() > 0) {
+                    clusters.add(cluster.toString());
+                    cluster.setLength(0);
+                }
+                cluster.appendCodePoint(cp);
+            });
+            if (cluster.length() > 0) {
+                clusters.add(cluster.toString());
+            }
+            return clusters;
         }
 
         private boolean handleEmphasisStart(String arg) {
