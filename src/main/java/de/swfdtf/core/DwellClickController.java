@@ -1,5 +1,6 @@
 package de.swfdtf.core;
 
+import de.swfdtf.math.Rect2f;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Objects;
@@ -75,6 +76,7 @@ public final class DwellClickController {
     private float stabilityRadiusPx;
     private double cooldownSeconds;
     private DwellMode mode = DwellMode.LEFT_CLICK;
+    private Rect2f restZone;
     private boolean requireExitToRearm = true;
     private LongSupplier nanoClock = System::nanoTime;
     private Consumer<PointerClick> clickListener;
@@ -133,6 +135,10 @@ public final class DwellClickController {
      * @return ausgelöster Klick oder leer
      */
     public Optional<PointerClick> update(float gazeX, float gazeY, double dtSeconds, long timestampNanos) {
+        if (restZone != null && restZone.contains(gazeX, gazeY)) {
+            gazeLost();
+            return Optional.empty();
+        }
         if (!Float.isFinite(gazeX) || !Float.isFinite(gazeY)
                 || !Double.isFinite(dtSeconds) || dtSeconds < 0.0) {
             throw new IllegalArgumentException("Ungültige Blick- oder Zeitparameter");
@@ -235,6 +241,15 @@ public final class DwellClickController {
             case DRAG_END -> input.onMouseButtonWithTimestampNanos(
                     click.button(), GLFW.GLFW_RELEASE, 0, click.timestampNanos());
         }
+    }
+
+    /**
+     * Legt eine Ruhezone fest, in der der Blick nie klickt ({@code #2591}).
+     *
+     * @param zone Fläche oder {@code null}
+     */
+    public void setRestZone(Rect2f zone) {
+        restZone = zone;
     }
 
     /** Meldet Verlust des Blicksignals (bricht laufende Fixation ab, erhält aber aktiven Cooldown). */

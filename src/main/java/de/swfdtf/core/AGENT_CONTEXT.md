@@ -1482,4 +1482,8 @@ RemoteStickPredictor.receive(tick,x,y)/predict(tick);  LockstepValidator.compare
 ProceduralHapticSynth(seed).sample(texture,t,gain,out[2]);  InputJitterSimulator.nextFrameSeconds()
 RetroAdapterPreset.trigger(raw,click);  StrumFretMapper.strum(up,down,ms)/frets(..)/whammy/starPower
 GazeScrollMenu.select(mode)/scrollDelta(gazeY,top,height,dt);  InputFuzzer(input,seed).run(ticks,system) -> Report
+TwoFingerTapBack, SprintLatch, ZoomAnchor, DriftDetector, CalligraphyNib, CoinCredit, GazeAwayPause, PasteSanitizer,
+RumbleBandGain, ShiftTapHint, QuickTurn, StickAcceleration, ChoiceArcLayout, TapCadenceCheck, BinaryScanner,
+TwoStageTrigger, WheelMenuNavigator, OctagonGuide, GazeDensityGrid, MidiNoteMapper, OscAxisInput, StaminaTriggerLink
+DwellClickController.setRestZone(rect)
 ```

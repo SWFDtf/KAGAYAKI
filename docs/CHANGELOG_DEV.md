@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Gesten, Schalterbedienung und Fremdgeräte
+
+- Abgehakt: #2522, #2523, #2527, #2534, #2538, #2542, #2544, #2550, #2551, #2552, #2553, #2559, #2569, #2570,
+  #2571, #2574, #2578, #2580, #2583, #2591, #2594, #2597, #2598. Beleg: `Ch08GesturesAndToolsTest`.
+- Neu unter `core`: Zwei-Finger-Zurück, Sprint-Nachlauf, Zoom-Anker, Drift-Erkennung, Kalligrafie-Feder, Münzkredit,
+  Blickpause, Einfüge-Filter, Rumble-Bänder, Shift-Hinweis, Schnelldrehung, Stick-Beschleunigung, Auswahlbogen,
+  Tipp-Takt-Prüfung, Halbierungs-Auswahl, Zwei-Stufen-Trigger, Lenkrad-Menü, Achteck-Tick, Blickdichte, MIDI- und
+  OSC-Auswertung, Ausdauer-Trigger; `DwellClickController.setRestZone`.
+- Grenzen: Bausteine, vom Spiel noch nicht genutzt. MIDI und OSC werten übergebene Nachrichten aus, ein Empfang
+  vom Gerät oder Netz fehlt.
+
 ## [Kapitel 8] Filter, Adapter und Prüfwerkzeuge
 
 - Abgehakt: #2507, #2528, #2531, #2536, #2545, #2548, #2555, #2557, #2563, #2564, #2565, #2567, #2589, #2595, #2600.
