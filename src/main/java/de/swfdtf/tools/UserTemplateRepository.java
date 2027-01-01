@@ -95,6 +95,9 @@ public final class UserTemplateRepository {
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TURN_TACTICS));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.DETECTIVE_BOARD));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.ACTION_PLATFORMER_2D));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.STARTER));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.MINIMAL));
 
@@ -195,6 +198,30 @@ public final class UserTemplateRepository {
                     "Dorf mit NPCs, Quest-Log, Inventar und Portal ins Dungeon.",
                     List.of("RPG", "Tilemap", "Quest-Log", "Inventar"),
                     "#f0883e",
+                    false
+            );
+            case TURN_TACTICS -> new TemplatePreviewCard(
+                    "TURN_TACTICS",
+                    "Rundenbasierte Taktik",
+                    "12x12-Schlachtfeld mit 3 Heldenklassen, Höhenstufen, AP und Gegner-KI.",
+                    List.of("Taktik", "12x12 Grid", "Höhenstufen", "KI"),
+                    "#58a6ff",
+                    false
+            );
+            case DETECTIVE_BOARD -> new TemplatePreviewCard(
+                    "DETECTIVE_BOARD",
+                    "Detektiv-Pinnwand",
+                    "Kriminalfall mit Tatort-Hotspots, 10 Indizien, Verhören und Pinnwand.",
+                    List.of("Detektiv", "Hotspots", "10 Indizien", "Pinnwand"),
+                    "#d29922",
+                    false
+            );
+            case ACTION_PLATFORMER_2D -> new TemplatePreviewCard(
+                    "ACTION_PLATFORMER_2D",
+                    "2D-Action-Platformer",
+                    "Side-Scrolling mit 3 Gegnertypen, Checkpoints, Plattformen und Endgegner.",
+                    List.of("Platformer", "Bewegliche Plattformen", "Checkpoints", "Boss"),
+                    "#3fb950",
                     false
             );
             case MINIMAL -> new TemplatePreviewCard(

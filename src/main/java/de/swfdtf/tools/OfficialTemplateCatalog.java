@@ -59,6 +59,10 @@ public final class OfficialTemplateCatalog {
             case TUTORIAL_5_MIN -> manifest(id, "Fünf-Minuten-Tutorial", "tutorial", true, "dialogue", "physics");
             case SANDBOX_2D_LAB -> manifest(id, "2D-Sandbox-Labor", "sandbox", true, "dialogue", "physics", "grid");
             case TOP_DOWN_RPG -> manifest(id, "Top-Down-RPG", "rpg", true, "dialogue", "party");
+            case TURN_TACTICS -> manifest(id, "Rundenbasierte Taktik", "tactics", true, "dialogue", "grid");
+            case DETECTIVE_BOARD -> manifest(id, "Detektiv-Pinnwand", "detective", false, "dialogue", "evidence");
+            case ACTION_PLATFORMER_2D -> manifest(id, "2D-Action-Platformer", "platformer", true,
+                    "dialogue", "physics");
         };
     }
 

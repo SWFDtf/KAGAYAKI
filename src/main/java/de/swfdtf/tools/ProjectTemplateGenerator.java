@@ -56,7 +56,13 @@ public final class ProjectTemplateGenerator {
         /** Open 2D WASD + physics playground laboratory for rapid DSL prototyping (#0900). */
         SANDBOX_2D_LAB,
         /** Walkable top-down RPG: layered tilemap, village NPCs, quest log, inventory, dungeon portal (#3028). */
-        TOP_DOWN_RPG
+        TOP_DOWN_RPG,
+        /** Turn-based 12x12 tactics battle with 3 hero classes, terrain heights, AP, and enemy AI (#3030). */
+        TURN_TACTICS,
+        /** Detective mystery with crime-scene hotspots, 10 clues, interrogations, and pinboard (#3032). */
+        DETECTIVE_BOARD,
+        /** Side-scrolling 2D platformer with 3 enemy types, checkpoints, moving platforms, and boss (#3034). */
+        ACTION_PLATFORMER_2D
     }
 
     private ProjectTemplateGenerator() {
@@ -252,6 +258,18 @@ public final class ProjectTemplateGenerator {
             }
             case TOP_DOWN_RPG -> {
                 TopDownRpgStarter.write(root, effectiveTitle);
+                OfficialTemplateCatalog.manifestFor(effectiveType).writeTo(root);
+            }
+            case TURN_TACTICS -> {
+                TurnTacticsStarter.write(root, effectiveTitle);
+                OfficialTemplateCatalog.manifestFor(effectiveType).writeTo(root);
+            }
+            case DETECTIVE_BOARD -> {
+                DetectiveBoardStarter.write(root, effectiveTitle);
+                OfficialTemplateCatalog.manifestFor(effectiveType).writeTo(root);
+            }
+            case ACTION_PLATFORMER_2D -> {
+                ActionPlatformerStarter.write(root, effectiveTitle);
                 OfficialTemplateCatalog.manifestFor(effectiveType).writeTo(root);
             }
         }
