@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Abgleich mit Weblate
+
+- Abgehakt: #2680. Beleg: `Chapter9RemoteSyncTest` gegen einen nachgestellten Server, nicht gegen ein echtes
+  Weblate.
+- `RemoteLocSyncCli push|pull … [--dry-run]`, Token in `WEBLATE_TOKEN`; nur `approved` wird übernommen.
+
 ## [Kapitel 9] Tabellenblatt-Abgleich
 
 - Abgehakt: #2681. Beleg: `Chapter9SheetSyncTest`.
