@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Zweitsprache beim Weiterklicken
+
+- Abgehakt: #2705. Beleg: `DialogueModesTest` (die Zweitzeile war schon seit #2080 da).
+
 ## [Kapitel 9] Japanische Klammern, hängende Satzzeichen
 
 - Abgehakt: #2652, #2653. Beleg: `Chapter9TypographyTest`.
