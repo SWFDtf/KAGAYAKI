@@ -1488,7 +1488,16 @@ public final class StyledTextLayout {
             }
             List<StyledChar> copy = List.copyOf(currentWord);
             currentWord.clear();
-            atoms.add(new WordAtom(copy, measureStyledCharsWidth(copy)));
+            // UAX #14 (#2629): auch innerhalb eines Wortes trennen, z. B. nach Bindestrich oder Schrägstrich.
+            boolean[] breaks = WordBreaks.inside(copy.stream().mapToInt(StyledChar::codepoint).toArray());
+            int start = 0;
+            for (int i = 1; i <= copy.size(); i++) {
+                if (i == copy.size() || breaks[i]) {
+                    List<StyledChar> part = copy.subList(start, i);
+                    atoms.add(new WordAtom(part, measureStyledCharsWidth(part)));
+                    start = i;
+                }
+            }
         }
 
         private float measureStyledCharsWidth(List<StyledChar> chars) {

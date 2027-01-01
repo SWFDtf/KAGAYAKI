@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Zeilenumbruch nach Unicode
+
+- Abgehakt: #2629. Beleg: `UnicodeLineBreakerTest` gegen die offizielle `LineBreakTest.txt` (Unicode 16, 0 Fehler
+  in 16672 Zeilen). Regel LB25 (Zahlen) war zu streng und ist berichtigt.
+- Dialoge dürfen jetzt auch im Wort umbrechen, z. B. nach Bindestrich oder Schrägstrich. Im Web-Build bleibt es
+  beim alten Umbruch.
+
 ## [Kapitel 9] Formate im Text und Übersetzungsprüfungen
 
 - Abgehakt: #2672, #2673, #2675, #2676, #2677, #2678, #2711. Beleg: `Chapter9TextChecksTest`.
