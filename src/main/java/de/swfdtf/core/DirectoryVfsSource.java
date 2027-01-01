@@ -117,7 +117,7 @@ public final class DirectoryVfsSource implements VfsSource {
      * Verhindert, dass ein Symlink innerhalb der Wurzel auf Dateien außerhalb zeigt (#3236).
      *
      * <p>Der nächste existierende Vorfahr des Pfads (ggf. der Pfad selbst, auch als defekter Link) wird über
-     * {@link Path#toRealPath()} aufgelöst und muss unterhalb der realen Wurzel liegen.</p>
+     * {@link Path#toRealPath} aufgelöst und muss unterhalb der realen Wurzel liegen.</p>
      *
      * @param root     autorisiertes Wurzelverzeichnis
      * @param resolved lexikalisch bereits geprüfter Zielpfad
