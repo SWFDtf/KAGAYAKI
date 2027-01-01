@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Tastennamen nach Layout
+
+- Abgehakt: #2704. Beleg: `Chapter9ShortcutLabelTest`.
+- `StudioKeymap.displayChord` fragt `glfwGetKeyName` und schreibt auf Deutsch `Strg`/`Umschalt`.
+
 ## [Kapitel 9] Klartextstrom für Screenreader
 
 - Abgehakt: #2703. Beleg: `Chapter9AccessibilitySinkTest`.
