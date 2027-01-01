@@ -3,6 +3,8 @@ package de.swfdtf.tools;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import de.swfdtf.parser.IcuMessageCompiler;
+import de.swfdtf.parser.IcuMessageExtractor;
 import de.swfdtf.parser.VJavaAst;
 
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,6 +42,7 @@ public final class LocalizationTextChecks {
 
     static void lint(VJavaAst.ProjectAst project, boolean strictI18n, List<VJavaLinter.LintIssue> issues) {
         List<Pattern> guards = loadGuards(project.projectRoot(), issues);
+        boolean convertCurrency = flag(project.projectRoot(), "convertCurrencySymbol");
         for (VJavaAst.LabelNode label : project.labels().values()) {
             lintStatements(label.statements(), strictI18n, issues);
         }
@@ -56,7 +60,65 @@ public final class LocalizationTextChecks {
                     continue;
                 }
                 checkProtected(source, target, guards, where, block, issues);
+                if (convertCurrency && !block.language().toLowerCase(Locale.ROOT).startsWith("en")) {
+                    checkLocale(source, target, where, block, issues);
+                }
+                checkRedundantIcu(target, where, block, issues);
                 checkEdges(source, target, where, block, issues);
+            }
+        }
+    }
+
+    private static final Pattern DOLLAR_OR_US_DATE = Pattern.compile(
+            "\\$\\s?\\d+(?:[.,]\\d+)?|\\b(?:0?[1-9]|1[0-2])/(?:1[3-9]|2\\d|3[01])/\\d{4}\\b");
+
+    private static boolean flag(Path root, String name) {
+        Path config = root == null ? null : root.resolve(VJavaLinter.LINT_CONFIG_FILE);
+        if (config == null || !Files.isRegularFile(config)) {
+            return false;
+        }
+        try {
+            JsonElement parsed = JsonParser.parseString(Files.readString(config));
+            return parsed.isJsonObject() && parsed.getAsJsonObject().has(name)
+                    && parsed.getAsJsonObject().get(name).getAsBoolean();
+        } catch (IOException | RuntimeException invalid) {
+            return false;
+        }
+    }
+
+    /** US-Datum oder Dollarbetrag unverändert in der Übersetzung ({@code #2746}). */
+    private static void checkLocale(String source, String target, String where, VJavaAst.TranslateBlock block,
+                                    List<VJavaLinter.LintIssue> issues) {
+        Matcher m = DOLLAR_OR_US_DATE.matcher(target);
+        while (m.find()) {
+            if (source.contains(m.group())) {
+                issues.add(new VJavaLinter.LintIssue(VJavaLinter.Severity.WARNING, "LOC_UNCONVERTED_FORMAT",
+                        where + ": '" + m.group() + "' steht unverändert in der Übersetzung",
+                        block.sourceFile(), block.lineNumber()));
+            }
+        }
+    }
+
+    /** ICU-Ausdruck, dessen Zweige alle gleich lauten ({@code #2787}). */
+    private static void checkRedundantIcu(String target, String where, VJavaAst.TranslateBlock block,
+                                          List<VJavaLinter.LintIssue> issues) {
+        for (IcuMessageExtractor.Expression expression : IcuMessageExtractor.findExpressions(target)) {
+            try {
+                Object node = IcuMessageCompiler.compile(expression.text(), Locale.ENGLISH).nodes().get(0);
+                Map<?, List<IcuMessageCompiler.Node>> cases = null;
+                if (node instanceof IcuMessageCompiler.PluralArg plural && plural.exact().isEmpty()) {
+                    cases = plural.cases();
+                } else if (node instanceof IcuMessageCompiler.SelectArg select) {
+                    cases = select.cases();
+                }
+                if (cases != null && cases.size() > 1
+                        && cases.values().stream().map(IcuMessageExtractor::renderPlain).distinct().count() == 1) {
+                    issues.add(new VJavaLinter.LintIssue(VJavaLinter.Severity.INFO, "REDUNDANT_ICU_BRANCHES",
+                            where + ": alle Zweige von " + expression.text() + " sind gleich",
+                            block.sourceFile(), block.lineNumber()));
+                }
+            } catch (IllegalArgumentException invalid) {
+                // Syntaxfehler meldet die ICU-Prüfung selbst.
             }
         }
     }

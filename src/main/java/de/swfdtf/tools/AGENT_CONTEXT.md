@@ -436,6 +436,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `TranslationStatusStore` | `final class` | `#2687`: Status je Zeile, `status.tsv`. |
 | `SheetSyncBridge` | CSV-Blatt (Sheets/Airtable) in beide Richtungen mit `tl/<lang>/sheet.vjava` (`#2681`) |
 | `RemoteLocSyncCli` | Quelltexte nach Weblate, geprüfte Übersetzungen zurück (`#2680`) |
+| `HiddenCharSanitizer`, `ArbBridge`, `WidgetBudgetPolicy` | unsichtbare Zeichen/NFC, ARB-Brücke, Textbudget je Widget |
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |

@@ -201,6 +201,7 @@ Seit P0-Welle 6 (`#1022`–`#1026`) zusätzlich die **getypte vJava-Kernsprache*
 | `PatternDecisionTreeCompiler` & `Pat`, `Ctor`, `Wild`, `Adt`, `Row`, `Node`, `Leaf`, `Switch`, `Value` | `final class` mit verschachtelten Records | Maranget-Entscheidungsbaum mit DAG-Teilung; jede Teilposition wird je Pfad höchstens einmal inspiziert (`#1209`). Nicht an `VJavaCoreAst.Match` angebunden. |
 | `MmlParser` (`Note`, `MmlException`) | `final class` mit Record | `#2075`: Music Macro Language zu Noten-Ereignissen; Fehler mit Spaltenangabe |
 | `IcuValueBlocks` | `final class` | `#2672`, `#2673`: Zahl-, Datums- und Listenblöcke in Dialogtexten. |
+| `GrammarMacros` | Elision (`{elision,…}`) und Zitatzeichen (`{q}`) |
 | `IcuPlatform` | `final class` | Plattformteile der ICU-Formatierung, im Web-Build ersetzt. |
 | `IcuListFormat` | `final class` | `#2673`: Aufzählungen `and`/`or`/`unit` je Sprache, für `{x, list, …}`. |
 

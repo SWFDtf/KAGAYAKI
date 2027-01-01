@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Sprachregeln und Prüfwerkzeuge
+
+- Abgehakt: #2724, #2726, #2736, #2737, #2738, #2746, #2760, #2764, #2787. Beleg:
+  `Chapter9MacrosAndImportTest`.
+- `{q}…{/q}` und `{elision, fr|it, "de", [item]}` wirken im Dialog; Geschlecht aus `$item_gender`.
+- `HiddenCharSanitizer <ordner> [--fix]`, `ArbBridge`, `WidgetBudgetPolicy` (noch in keinem Werkzeugfenster).
+- `.vjavalint.json`: `"convertCurrencySymbol": true`. `tl/de_CH` erbt fehlende Einträge von `de`.
+
 ## [Kapitel 9] Zweitsprache beim Weiterklicken
 
 - Abgehakt: #2705. Beleg: `DialogueModesTest` (die Zweitzeile war schon seit #2080 da).
