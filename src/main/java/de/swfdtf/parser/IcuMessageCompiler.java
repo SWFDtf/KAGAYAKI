@@ -1,7 +1,5 @@
 package de.swfdtf.parser;
 
-import de.swfdtf.state.ReflectionAccess;
-
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -396,17 +394,15 @@ public final class IcuMessageCompiler {
 
         private String formatDate(Object value, boolean time, String style) {
             TemporalAccessor temporal = value instanceof Date date
-                    ? date.toInstant().atZone(ZoneOffset.UTC) : (TemporalAccessor) value;
+                    ? IcuPlatform.temporal(date) : (TemporalAccessor) value;
             if (temporal instanceof Instant instant) {
                 temporal = instant.atZone(ZoneOffset.UTC);
             }
             DateTimeFormatter formatter;
-            // Android hat kein ofLocalizedPattern; Skeletons fallen dort auf das Format MEDIUM zurück.
-            boolean skeleton = style != null && style.startsWith("::");
-            if (skeleton && !ReflectionAccess.isAndroidRuntime()) {
-                formatter = DateTimeFormatter.ofLocalizedPattern(style.substring(2).trim());
+            if (style != null && style.startsWith("::")) {
+                formatter = IcuPlatform.skeleton(style.substring(2).trim());
             } else {
-                FormatStyle fs = style == null || skeleton ? FormatStyle.MEDIUM : FormatStyle.valueOf(style.toUpperCase(
+                FormatStyle fs = style == null ? FormatStyle.MEDIUM : FormatStyle.valueOf(style.toUpperCase(
                         Locale.ROOT));
                 if (time) {
                     formatter = DateTimeFormatter.ofLocalizedTime(fs == FormatStyle.FULL || fs == FormatStyle.LONG

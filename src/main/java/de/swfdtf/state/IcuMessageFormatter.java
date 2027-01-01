@@ -1,6 +1,7 @@
 package de.swfdtf.state;
 
 import de.swfdtf.parser.IcuMessageCompiler;
+import de.swfdtf.parser.IcuPlatform;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -146,7 +147,7 @@ public final class IcuMessageFormatter {
             return null;
         }
         try {
-            Locale locale = LocalizationAdvancedServices.RegionalLocaleResolver.toJavaLocale(language);
+            Locale locale = IcuPlatform.locale(language);
             return IcuMessageCompiler.compile("{" + inner + "}", locale).format(Map.of(name, value));
         } catch (IllegalArgumentException invalid) {
             return null;
