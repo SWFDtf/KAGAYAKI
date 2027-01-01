@@ -287,7 +287,7 @@ public final class TranslationExportService {
         }
     }
 
-    private static List<List<String>> parseStrictCsv(String raw) throws IOException {
+    static List<List<String>> parseStrictCsv(String raw) throws IOException {
         List<List<String>> records = new ArrayList<>();
         List<String> currentRow = new ArrayList<>();
         StringBuilder field = new StringBuilder();
@@ -376,7 +376,7 @@ public final class TranslationExportService {
         return base;
     }
 
-    private static String escapeCsvField(String value) {
+    static String escapeCsvField(String value) {
         String safe = value != null ? value : "";
         boolean needsQuotes = safe.indexOf(',') >= 0
                 || safe.indexOf('"') >= 0
@@ -388,7 +388,7 @@ public final class TranslationExportService {
         return '"' + safe.replace("\"", "\"\"") + '"';
     }
 
-    private static String escapeQuoted(String value) {
+    static String escapeQuoted(String value) {
         if (value == null) {
             return "";
         }

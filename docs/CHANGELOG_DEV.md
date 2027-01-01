@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Tabellenblatt-Abgleich
+
+- Abgehakt: #2681. Beleg: `Chapter9SheetSyncTest`.
+- `SheetSyncBridge import|export <projekt> <blatt.csv> en=english …`; gesperrte Zeilen bleiben stehen.
+
 ## [Kapitel 9] Übersetzungen überstehen Verschieben
 
 - Abgehakt: #2679. Beleg: `Chapter9MovedLinesTest` (der Abgleich über den Ausgangstext war schon da;

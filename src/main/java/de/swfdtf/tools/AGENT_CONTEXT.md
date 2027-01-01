@@ -434,6 +434,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `TmConcordanceIndex` | `final class` | `#2683`: Teilstringsuche im TM. |
 | `TranslationWordCounter` | `final class` | `#2696`: Wortzählung je Trefferklasse. |
 | `TranslationStatusStore` | `final class` | `#2687`: Status je Zeile, `status.tsv`. |
+| `SheetSyncBridge` | CSV-Blatt (Sheets/Airtable) in beide Richtungen mit `tl/<lang>/sheet.vjava` (`#2681`) |
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |
