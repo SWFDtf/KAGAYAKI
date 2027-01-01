@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Verschlüsselte Speicherstände und Replays
+
+- Abgehakt: #2257 (vorhandener `RollbackStateRing`), #2270, #2282, #2284, #2287, #2298, #2300. Beleg:
+  `SealedAndReplayBlocksTest`.
+- Gebaut, nicht abgehakt: #2283 (das Spiel hat noch keinen verschlüsselten Speicherstand im Save-Browser).
+- Grenzen: Eigenständige Klassen. `ReplayBundle` und `ReplayCoverageHeatmap` werden noch nicht vom Spiel befüllt.
+
 ## [Kapitel 7] Wartung von Speicherständen und Sync-Bausteine
 
 - Abgehakt: #2258, #2268, #2271, #2275, #2276, #2279, #2302, #2303. Beleg: `SyncAndMaintenanceBlocksTest`.

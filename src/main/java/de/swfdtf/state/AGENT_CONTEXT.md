@@ -106,6 +106,12 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `ModPayloadNamespaces` | `final class` | `#2290`: getrennte Save-Namensräume je Mod, optional signiert. |
 | `WalCheckpointCompactor` | `final class` | `#2302`: faltet das WAL in eine Basisdatei. |
 | `SchemaMigrationChain` | `final class` | `#2303`: kürzester Migrationspfad im Speicher. |
+| `RecoveryKeyCode` | `final class` | `#2282`: Base32-Transfercode für einen Save-Schlüssel. |
+| `SealedSaveEnvelope` | `final class` | `#2283/#2284`: verschlüsselter Save mit lesbarem, authentifiziertem Vorspann und Fehlercodes. |
+| `SaveInspectorDecryptionCli` | `final class` | `#2287`: entschlüsselt einen Umschlag für die Fehlersuche. |
+| `TimelineUndoRedoStack` | `final class` | `#2270`: vor und zurück zwischen Sprüngen im Save-Baum. |
+| `ReplayCoverageHeatmap` | `final class` | `#2300`: Label- und Choice-Abdeckung als coverage.json. |
+| `ReplayBundle` | `record` | `#2298`: `.vreplay`-Container mit Prüfsumme und Versionswarnungen. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
