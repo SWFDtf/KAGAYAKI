@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Inline-Icons
+
+- Abgehakt: #2670. Beleg: `Chapter9InlineIconTest`. `{icon=name}` setzt `assets/images/icons/name.png` wie
+  ein Zeichen in die Zeile, auch in arabischen Sätzen. Texturatlanten und SVG gibt es dafür noch nicht.
+
 ## [Kapitel 9] Überlange Zeilen ausblenden
 
 - Abgehakt: #2708. Beleg: `Chapter9OverflowFadeTest`. Im Screen `text "…": fade_overflow True`; der Verlauf

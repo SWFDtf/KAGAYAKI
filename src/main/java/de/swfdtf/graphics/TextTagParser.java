@@ -749,6 +749,8 @@ public final class TextTagParser {
                 case "ruby" -> handleRubyShorthandStart(arg);
                 case "/ruby" -> handleRubyShorthandEnd(arg);
                 case "image" -> handleInlineImage(arg);
+                case "icon" -> arg != null && arg.matches("[A-Za-z0-9_-]+")
+                        && handleInlineImage("assets/images/icons/" + arg + ".png");
                 case "a" -> handleNonBlankPush(hyperlinkStack, arg);
                 case "/a" -> popStack(hyperlinkStack, arg);
                 case "ot" -> handleNonBlankPush(otStack, arg);
