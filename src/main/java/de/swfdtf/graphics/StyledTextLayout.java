@@ -4,8 +4,10 @@ import de.swfdtf.math.ColorMatrix4f;
 import de.swfdtf.math.Rect2f;
 
 import java.text.Bidi;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -1577,17 +1579,24 @@ public final class StyledTextLayout {
             }
             List<StyledChar> copy = List.copyOf(currentWord);
             currentWord.clear();
-            // UAX #14 (#2629): auch innerhalb eines Wortes trennen, z. B. nach Bindestrich oder Schrägstrich.
-            boolean[] breaks = WordBreaks.inside(copy.stream().mapToInt(StyledChar::codepoint).toArray());
+            atoms.add(new WordAtom(copy, measureStyledCharsWidth(copy)));
+        }
+
+        /** UAX #14 ({@code #2629}): Teile eines Wortes, z. B. nach Bindestrich oder Schrägstrich. */
+        private List<WordAtom> breakParts(WordAtom word) {
+            List<StyledChar> chars = word.chars();
+            boolean[] breaks = WordBreaks.inside(chars.stream().mapToInt(StyledChar::codepoint).toArray());
+            List<WordAtom> parts = new ArrayList<>();
             int start = 0;
-            for (int i = 1; i <= copy.size(); i++) {
-                if (i == copy.size() || breaks[i] && !(fontManager.isKoreanKeepAll()
-                        && isHangul(copy.get(i - 1).codepoint()) && isHangul(copy.get(i).codepoint()))) {
-                    List<StyledChar> part = copy.subList(start, i);
-                    atoms.add(new WordAtom(part, measureStyledCharsWidth(part)));
+            for (int i = 1; i <= chars.size(); i++) {
+                if (i == chars.size() || breaks[i] && !(fontManager.isKoreanKeepAll()
+                        && isHangul(chars.get(i - 1).codepoint()) && isHangul(chars.get(i).codepoint()))) {
+                    List<StyledChar> part = chars.subList(start, i);
+                    parts.add(new WordAtom(part, measureStyledCharsWidth(part)));
                     start = i;
                 }
             }
+            return parts;
         }
 
         private float measureStyledCharsWidth(List<StyledChar> chars) {
@@ -1680,7 +1689,9 @@ public final class StyledTextLayout {
             List<LayoutAtom> currentLine = new ArrayList<>();
             float currentLineWidth = 0.0f;
 
-            for (LayoutAtom atom : atoms) {
+            Deque<LayoutAtom> pending = new ArrayDeque<>(atoms);
+            while (!pending.isEmpty()) {
+                LayoutAtom atom = pending.poll();
                 if (atom instanceof NewlineAtom) {
                     currentLine.add(atom);
                     wrapped.add(currentLine);
@@ -1707,6 +1718,14 @@ public final class StyledTextLayout {
 
                 float atomW = atom.width();
                 if (Float.isFinite(maxWidth) && currentLineWidth + gap + atomW - hangingWidth(atom) > maxWidth) {
+                    // Ein Wort erst dann an seinen Umbruchstellen teilen, wenn es nicht mehr passt.
+                    List<WordAtom> pieces = atom instanceof WordAtom whole ? breakParts(whole) : List.of();
+                    if (pieces.size() > 1) {
+                        for (int p = pieces.size() - 1; p >= 0; p--) {
+                            pending.addFirst(pieces.get(p));
+                        }
+                        continue;
+                    }
                     if (!currentLine.isEmpty()) {
                         trimTrailingSpaces(currentLine);
                         if (!currentLine.isEmpty()) {
