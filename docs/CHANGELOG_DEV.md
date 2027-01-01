@@ -4,6 +4,31 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 19] Vulkan-1.3-Fundament (LWJGL-Anbindung)
+
+* `MicroRuntimeBundler` lässt die shaderc-Natives weg, wenn keine shaderc-Klasse erreichbar ist (Bundle bleibt unter 10 MB).
+
+- Abgehakt: #4622, #4624, #4627, #4623, #4631, #4634.
+- Neu in `de.swfdtf.graphics`: `LwjglVulkanDriver` (Vulkan-1.3-Loader/Instance/Device/Feature-Chain,
+  `VK_LAYER_KHRONOS_validation`, Synchronization-Validation, `VK_EXT_debug_utils` → `VkDebugMessenger`),
+  `VulkanShaderCompiler` (`lwjgl-shaderc` → SPIR-V), `VulkanTimelineScheduler` (`VK_SEMAPHORE_TYPE_TIMELINE` +
+  `vkQueueSubmit2` ohne Fences), `VulkanDynamicRenderer` (`vkCmdBeginRendering`, `VkPipelineRenderingCreateInfo`,
+  in `VulkanRenderDevice` verdrahtet), `VulkanBindlessDescriptorHeap` (`UPDATE_AFTER_BIND | PARTIALLY_BOUND` auf
+  `BindlessDescriptorHeap`), `VulkanBarrierExecutor` (`vkCmdPipelineBarrier2`/`vkCmdSetEvent2`/`vkCmdWaitEvents2`
+  auf `BarrierPlanner.Plan`); `VulkanObjectType` um `COMMAND_BUFFER`, `QUEUE`, `EVENT`, `SHADER_MODULE` und
+  `DESCRIPTOR_SET` erweitert.
+- Belege in `src/gpuTest/java/de/swfdtf/gpu/` (überspringen sich ohne Vulkan-1.3-Gerät): `VulkanTestSupport`,
+  `VulkanDeviceInitGpuTest` (#4622), `TimelineFrameSchedulerGpuTest` (#4624, 10 000 Frames / 3 in Flight),
+  `DynamicRenderingEncoderGpuTest` (#4627, 0 `VkRenderPass`, PSNR > 45 dB gegen GL-Referenz),
+  `BindlessDescriptorHeapGpuTest` (#4623, 100 000 Texturen, 1 Set-Bind, Slot-Recycling nach Retire),
+  `VkDebugMessengerGpuTest` (#4631, fehlerhafte Barrier → 1 Problems-Eintrag mit `gbuffer_albedo`),
+  `BarrierPlannerGpuTest` (#4634, 30-Pass-Graph mit realen Grafik-/Compute-/Transfer-Pässen und Sync-Validation).
+- Offen: keines aus diesem 6er-Block. Grenzen: Build/Testlauf erfolgt lokal beim Nutzer (kein Shell-Zugriff im
+  Agentenlauf); `VkDebugMessenger` routet an `ProblemsSink` und `EngineLogger`, ist aber noch nicht im Studio-UI
+  verdrahtet; `BindlessDescriptorHeapGpuTest` teilt 256 echte 2×2-`VkImage`s auf 100 000 Descriptor-Slots auf.
+
+---
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
