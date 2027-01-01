@@ -437,6 +437,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `StoreTextExporter` | `final class` | `#2740`: Store- und Achievement-Texte je Sprache als JSON. |
 | `VisemeMapper` | `final class` | `#2790`: Mundstellungen aus Text und Wort-Zeitstempeln. |
 | `LocReviewWorkspace` | `final class` | `#2747`: Übersetzungs-Ansicht im Studio (Shift+F4). |
+| `VJavaEditorScreen` | `final class` | `#2786`/`#2775`: Skript-Editor im Studio (Shift+F6) mit ICU-Vorschlägen. |
+| `ModLocLayering` | `final class` | `#2762`: Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Mods. |
+| `PortableLqaPack` | `final class` | `#2763`: Lektoratspaket als einzelne HTML-Datei. |
 | `LocalizationWorkspace` | `final class` | Zeilen, Vorschläge, Hinweise und Speichern der Übersetzungs-Ansicht. |
 | `TokenDiff` | `final class` | `#2755`: Unterschied auf Wort- und Zeichenebene. |
 | `RenameLocKey` | `final class` | `#2793`: UI-String-Schlüssel projektweit umbenennen. |

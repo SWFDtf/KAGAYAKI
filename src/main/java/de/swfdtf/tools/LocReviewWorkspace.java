@@ -9,6 +9,7 @@ import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.state.IcuMessageFormatter;
 import de.swfdtf.ui.Fixed;
+import de.swfdtf.ui.GlyphPickerPopup;
 import de.swfdtf.ui.Screen;
 import de.swfdtf.ui.ScreenManager;
 import de.swfdtf.ui.TextButton;
@@ -65,6 +66,7 @@ public final class LocReviewWorkspace extends Screen {
     private final TextButton badgeButton;
     private final TextButton languageButton;
     private final FontManager fonts = new FontManager();
+    private final GlyphPickerPopup picker = new GlyphPickerPopup(520, this::insert);
     private LocalizationWorkspace workspace;
     private List<TranslationFuzzyIndex.Suggestion> suggestions = List.of();
     private String language = "";
@@ -129,6 +131,9 @@ public final class LocReviewWorkspace extends Screen {
         button("Nächste offene (Alt+↓)", 690, 1000, 320, () -> jump(1));
         button("Hinweise neu laden", 1020, 1000, 260, this::reload);
         button("Schließen", 1290, 1000, 200, () -> screens.hideScreen(SCREEN_NAME));
+        button("Lektorenpaket", 1500, 1000, 200, this::exportPack);
+        button("Sonderzeichen", 1710, 1000, 190, () -> picker.show(!picker.isVisible()));
+        add(picker, 1380, 812, 520, GlyphPickerPopup.HEIGHT);
         setRoot(panel);
         addKeyBinding(GLFW.GLFW_KEY_DOWN, GLFW.GLFW_MOD_ALT, () -> jump(1));
         addKeyBinding(GLFW.GLFW_KEY_UP, GLFW.GLFW_MOD_ALT, () -> jump(-1));
@@ -326,6 +331,20 @@ public final class LocReviewWorkspace extends Screen {
             out.append("\n{color=#ff9800}Einzelnes Wort in der ersten Zeile{/color}");
         }
         return out.toString();
+    }
+
+    private void exportPack() {
+        try {
+            save();
+            PortableLqaPack.export(workspace, root, root.resolve("lqa-" + language + ".html"));
+        } catch (IOException ex) {
+            metrics.setText("{color=#f44336}" + TokenDiff.escape(ex.getMessage()) + "{/color}");
+        }
+    }
+
+    /** Zeichenpalette, für Tests. */
+    GlyphPickerPopup picker() {
+        return picker;
     }
 
     private void save() {

@@ -43,6 +43,8 @@ final class MenusModsAudio {
     private final ColorBlindnessFilter previewFilter = new ColorBlindnessFilter();
     private DualKawaseBlurPass blur;
     private boolean bugRequested;
+    private final QuickTypoReport typoReport;
+    private boolean typoRequested;
 
     MenusModsAudio(ScriptSession session, EngineAPI api, ScreenManager screens, boolean glEnabled,
                    de.swfdtf.audio.AudioEngine audio, FontManager fonts, KeybindingRemapper keys,
@@ -56,6 +58,7 @@ final class MenusModsAudio {
         mixer = new AudioBusQuickMixerHud(audio, prefs);
         cheatSheet = new ControlsCheatSheetOverlay(keys, glyphs.actionStack(), glyphs, screens);
         bugReport = new InGameBugReportModal(screens, session.getSaveManager().getSavesDir().resolve("reports"));
+        typoReport = new QuickTypoReport(screens, session.getSaveManager().getSavesDir().resolve("reports"));
         minigame = new MinigameOverlayContainer(screens, () -> {
             adv.setSkipActive(false);
             adv.setAutoSuspended(true);
@@ -63,6 +66,7 @@ final class MenusModsAudio {
         register(mixer);
         register(cheatSheet);
         register(bugReport);
+        register(typoReport);
         register(minigame);
         ripples.setVisible(false);
         screens.registerScreen(ripples);
@@ -218,6 +222,12 @@ final class MenusModsAudio {
             screens.toggleScreen(AudioBusQuickMixerHud.SCREEN_NAME);
             return true;
         }
+        // Umschalt+F10 (#2772); F10 allein gehört der Telemetrie-Anzeige.
+        if ((api.getInput().isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT)
+                || api.getInput().isKeyDown(GLFW.GLFW_KEY_RIGHT_SHIFT)) && pressed.test(GLFW.GLFW_KEY_F10)) {
+            typoRequested = true;
+            return true;
+        }
         if (pressed.test(keys.getKeyCode("BugReport").orElse(GLFW.GLFW_KEY_F12))) {
             bugRequested = true;
             return true;
@@ -227,6 +237,10 @@ final class MenusModsAudio {
 
     /** Nach dem Zeichnen der Oberfläche: Bildschirmfoto für den Fehlerbericht, bevor sein Modal erscheint. */
     void afterUi(RenderPipeline2D pipeline) {
+        if (typoRequested) {
+            typoRequested = false;
+            openTypoReport(pipeline.getOffscreenFramebuffer());
+        }
         if (!bugRequested) {
             return;
         }
@@ -237,6 +251,21 @@ final class MenusModsAudio {
         bugReport.open(frame.getWidth(), frame.getHeight(), frame.readPixelsRgba(),
                 line == null ? "" : line.speakerName() + ": " + line.interpolatedText(),
                 session.getStateStore().snapshotMap());
+    }
+
+    private void openTypoReport(Framebuffer frame) {
+        ScriptRuntime.DialoguePrompt line = session.getRuntime().getActiveDialogue();
+        if (line == null) {
+            return;
+        }
+        byte[] png;
+        try {
+            png = QuickTypoReport.png(frame.getWidth(), frame.getHeight(), frame.readPixelsRgba());
+        } catch (java.io.IOException ex) {
+            png = new byte[0];
+        }
+        typoReport.open(line.lineId(), session.getLocalizationManager().getCurrentLanguage(),
+                line.interpolatedText(), png);
     }
 
     /** Studio-Vorschaufilter ({@code #1981}): wirkt nur auf das Bild, nie auf Einstellungen. */

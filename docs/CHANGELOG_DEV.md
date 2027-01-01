@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Skript-Editor, Tippfehler-Meldung, Lektorenpaket
+
+- Studio: Skript-Editor (Shift+F6) mit Vorschlägen für Text-Tags und ICU-Gerüste und Palette für Sonderzeichen.
+- Shift+F10 nimmt die aktuelle Zeile mit Bildschirmfoto und Vorschlag in `reports/typos.jsonl` auf.
+- Lektoratspaket als einzelne HTML-Datei; Ladereihenfolge für Übersetzungen aus Spiel, DLCs und Mods.
+
 ## [Kapitel 9] Übersetzungs-Ansicht im Studio
 
 - Abgehakt: #2699, #2718, #2747, #2749, #2751, #2755, #2776, #2798. Beleg: `Chapter9LocReviewTest`.

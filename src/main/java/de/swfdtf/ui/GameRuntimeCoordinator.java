@@ -734,14 +734,16 @@ public final class GameRuntimeCoordinator implements GameHost {
     }
 
     private void attachStudioToolsIfPresent() {
-        try {
-            Object review = Class.forName("de.swfdtf.tools.LocReviewWorkspace")
-                    .getConstructor(ScriptSession.class, ScreenManager.class).newInstance(session, screenManager);
-            if (review instanceof Screen s) {
-                registerHidden(s);
+        for (String tool : List.of("de.swfdtf.tools.LocReviewWorkspace", "de.swfdtf.tools.VJavaEditorScreen")) {
+            try {
+                Object screen = Class.forName(tool)
+                        .getConstructor(ScriptSession.class, ScreenManager.class).newInstance(session, screenManager);
+                if (screen instanceof Screen s) {
+                    registerHidden(s);
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Standalone build excludes tools if desired
             }
-        } catch (ReflectiveOperationException ignored) {
-            // Standalone build excludes tools if desired
         }
 
         try {
@@ -1222,11 +1224,11 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
             return;
         }
-        if (justPressed(input, GLFW.GLFW_KEY_F6)) {
+        if (justPressed(input, GLFW.GLFW_KEY_F6) && !shift) {
             PreferencesState prefs = session.getPreferencesState();
             prefs.setStreamerMode(!prefs.isStreamerMode());
         }
-        if (justPressed(input, GLFW.GLFW_KEY_F10)) {
+        if (justPressed(input, GLFW.GLFW_KEY_F10) && !shift) {
             screenManager.toggleScreen(TelemetryCornerHud.SCREEN_NAME);
         }
 
@@ -1258,6 +1260,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (shift && justPressed(input, GLFW.GLFW_KEY_F4) && api.getConfig().isStudioMode()
                 && screenManager.getScreen("loc_review") != null && !screenManager.isModalActive()) {
             screenManager.showScreen("loc_review");
+            return;
+        }
+        // #2786, #2775: Skript-Editor, nur im Studio.
+        if (shift && justPressed(input, GLFW.GLFW_KEY_F6) && api.getConfig().isStudioMode()
+                && screenManager.getScreen("vjava_editor") != null && !screenManager.isModalActive()) {
+            screenManager.showScreen("vjava_editor");
             return;
         }
 
