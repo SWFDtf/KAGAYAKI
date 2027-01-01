@@ -385,6 +385,32 @@ public final class FontManager implements AutoCloseable {
         return dyslexiaFriendlyMode ? letterSpacing : 0.0f;
     }
 
+    private boolean koreanKeepAll;
+    private boolean looseKinsoku;
+
+    /**
+     * Umbruchregeln aus dem Projekt ({@code #2662}, {@code #2707}).
+     *
+     * @param keepAll Koreanisch nur an Leerzeichen trennen ({@code ko.wordBreak=keep-all})
+     * @param loose kleine Kana und {@code ー} dürfen eine Zeile beginnen ({@code kinsoku=loose})
+     * @return diese Instanz
+     */
+    public FontManager setLineBreakRules(boolean keepAll, boolean loose) {
+        this.koreanKeepAll = keepAll;
+        this.looseKinsoku = loose;
+        return this;
+    }
+
+    /** @return {@code true}, wenn Koreanisch nur an Leerzeichen getrennt wird */
+    public boolean isKoreanKeepAll() {
+        return koreanKeepAll;
+    }
+
+    /** @return {@code true} im lockeren Kinsoku-Modus */
+    public boolean isLooseKinsoku() {
+        return looseKinsoku;
+    }
+
     /**
      * Legt Zeichenabstand, zusätzlichen Wortabstand und Mindestzeilenhöhe des Lesbarkeitsmodus fest
      * ({@code #1835}). Wirkt nur bei {@link #isDyslexiaFriendlyMode()}.

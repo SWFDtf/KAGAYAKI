@@ -36,6 +36,8 @@ public final class StyledTextLayout {
             (int) '〕', (int) '〉', (int) '》', (int) '］', (int) '｝',
             (int) '…', (int) '‥', (int) '：', (int) '；'
     );
+    /** Kleine Kana und Längezeichen ({@code #2707}): streng nie am Zeilenanfang, locker erlaubt. */
+    private static final String KINSOKU_SMALL_KANA = "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー";
     private static final Set<Integer> KINSOKU_NO_END = Set.of(
             (int) '「', (int) '『', (int) '（', (int) '【',
             (int) '〔', (int) '〈', (int) '《', (int) '［', (int) '｛'
@@ -1403,7 +1405,7 @@ public final class StyledTextLayout {
                         StyledChar sc = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                         float w = measureStyledCharsWidth(List.of(sc)) + fontManager.getAccessibilityWordSpacing();
                         atoms.add(new SpaceAtom(sc, w));
-                    } else if (isCjkBreakable(cp)) {
+                    } else if (isCjkBreakable(cp) && !(fontManager.isKoreanKeepAll() && isHangul(cp))) {
                         flushWord(atoms, currentWord);
                         StyledChar sc = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                         atoms.add(new WordAtom(List.of(sc), measureStyledCharsWidth(List.of(sc))));
@@ -1492,7 +1494,8 @@ public final class StyledTextLayout {
             boolean[] breaks = WordBreaks.inside(copy.stream().mapToInt(StyledChar::codepoint).toArray());
             int start = 0;
             for (int i = 1; i <= copy.size(); i++) {
-                if (i == copy.size() || breaks[i]) {
+                if (i == copy.size() || breaks[i] && !(fontManager.isKoreanKeepAll()
+                        && isHangul(copy.get(i - 1).codepoint()) && isHangul(copy.get(i).codepoint()))) {
                     List<StyledChar> part = copy.subList(start, i);
                     atoms.add(new WordAtom(part, measureStyledCharsWidth(part)));
                     start = i;
@@ -2176,6 +2179,10 @@ public final class StyledTextLayout {
             return new LineMetrics(maxAscent, maxDescentAbs, maxLineGap, maxRuby);
         }
 
+        private static boolean isHangul(int cp) {
+            return cp >= 0xAC00 && cp <= 0xD7AF;
+        }
+
         private static boolean isCjkBreakable(int cp) {
             return (cp >= 0x3000 && cp <= 0x30FF)
                     || (cp >= 0x4E00 && cp <= 0x9FFF)
@@ -2219,9 +2226,15 @@ public final class StyledTextLayout {
             return total;
         }
 
-        private static boolean isKinsokuNoStartAtom(LayoutAtom atom) {
+        private boolean isKinsokuNoStartAtom(LayoutAtom atom) {
             StyledChar sc = firstStyledChar(atom);
-            return sc != null && KINSOKU_NO_START.contains(sc.codepoint());
+            if (sc == null) {
+                return false;
+            }
+            if (KINSOKU_SMALL_KANA.indexOf(sc.codepoint()) >= 0) {
+                return !fontManager.isLooseKinsoku();
+            }
+            return KINSOKU_NO_START.contains(sc.codepoint());
         }
 
         private static boolean isKinsokuNoEndAtom(LayoutAtom atom) {

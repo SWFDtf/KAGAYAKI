@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Koreanischer Umbruch, Kinsoku, Absatzumbruch
+
+- Abgehakt: #2662, #2707. Beleg: `Chapter9TypographyTest`.
+- `config:` kennt `ko.wordBreak = "keep-all"` und `kinsoku = "loose"`.
+- Geändert: kleine Kana (`っ`, `ゃ` …) stehen jetzt ohne Einstellung nicht mehr am Zeilenanfang.
+- #2654 und #2665 sind gebaut, aber offen: `OptimalParagraphBreaker` wird im Spiel noch nicht benutzt.
+
 ## [Kapitel 9] Merge-Treiber, Schnappschüsse, Bildvergleich, Glyphen-Matrix
 
 - Abgehakt: #2682, #2694, #2697, #2710. Beleg: `Chapter9MergeAndDiffTest`.
