@@ -54,6 +54,15 @@ public final class TextTagParser {
     /** Betonungszeichen für {@code {em=...}} ({@code #2657}). */
     static final Map<String, String> EMPHASIS_MARKS = Map.of("dot", "\u2022", "circle", "\u25CB", "sesame", "\uFE45");
 
+    /** OpenType-Merkmalsmarke für {@code {raw-layout}}: feste Zellen, kein Kerning, kein Umbruch ({@code #2782}). */
+    static final String RAW_FEATURE = "rawl";
+
+    /** Lesungs-Marke für {@code {warichu}}: zwei halbhohe Zeilen statt Ruby ({@code #2658}). */
+    static final String WARICHU_MARK = "\uFFF9warichu";
+
+    /** Lesungs-Marke eines leeren Spans für {@code {dropcap=N}}, gefolgt von der Zeilenzahl ({@code #2668}). */
+    static final String DROPCAP_MARK = "\uFFF9dropcap";
+
     /**
      * Immutable active style state attached to a {@link TextSpan}.
      *
@@ -772,6 +781,12 @@ public final class TextTagParser {
                 case "axis" -> handleAxis(arg);
                 case "/axis" -> popStack(axisStack, arg);
 
+                case "raw-layout" -> arg == null && handleNonBlankPush(otStack, RAW_FEATURE);
+                case "/raw-layout" -> popStack(otStack, arg);
+                case "warichu" -> arg == null && handleRubyShorthandStart(WARICHU_MARK);
+                case "/warichu" -> handleRubyShorthandEnd(arg);
+                case "dropcap" -> handleDropCap(arg);
+
                 case "wave" -> pushFlag(() -> waveDepth++);
                 case "/wave" -> arg == null && popFlag(() -> waveDepth = Math.max(0, waveDepth - 1));
                 case "jitter", "shake" -> pushFlag(() -> jitterDepth++);
@@ -1017,6 +1032,16 @@ public final class TextTagParser {
             }
             flushSpan();
             shorthandRubyReading = null;
+            return true;
+        }
+
+        // Leerer Marker-Span: das nächste Zeichen wird zur Initiale (#2668).
+        private boolean handleDropCap(String arg) {
+            if (arg == null || !arg.matches("[2-6]")) {
+                return false;
+            }
+            flushSpan();
+            spans.add(new TextSpan("", currentStyle(), DROPCAP_MARK + arg, null));
             return true;
         }
 

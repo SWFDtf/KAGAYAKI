@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Warichu, Initialen, Rohsatz
+
+- `{warichu}…{/warichu}` setzt Anmerkungen in zwei halbhohe Zeilen ohne den Zeilenabstand zu ändern.
+- `{dropcap=3}` am Absatzanfang: Initiale über drei Zeilen, der Text fließt herum.
+- `{raw-layout}…{/raw-layout}`: feste Zellen ohne Kerning und Umbruch für ASCII-Bilder und Braille.
+
 ## [Kapitel 9] Animierte Akzente, Text auf dem Pfad
 
 - `{wave}` und `{jitter}` bewegen Akzente und Vokalzeichen jetzt zusammen mit ihrem Grundzeichen.
