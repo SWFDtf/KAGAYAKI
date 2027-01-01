@@ -222,6 +222,8 @@ public final class IcuMessageExtractor {
                         .append(a.style() == null ? "" : ", " + a.style()).append('}');
                 case DateArg a -> sb.append('{').append(a.name()).append(a.time() ? ", time" : ", date")
                         .append(a.style() == null ? "" : ", " + a.style()).append('}');
+                case IcuMessageCompiler.ListArg a -> sb.append('{').append(a.name()).append(", list, ")
+                        .append(a.type()).append('}');
                 default -> {
                     // verschachtelte Auswahl: eigener Slot
                 }

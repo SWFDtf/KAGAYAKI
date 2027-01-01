@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Formate im Text und Übersetzungsprüfungen
+
+- Abgehakt: #2672, #2673, #2675, #2676, #2677, #2678, #2711. Beleg: `Chapter9TextChecksTest`.
+- Dialoge verstehen jetzt `{preis, number, ::currency/EUR}`, `{tag, date, ::yMMMd}`, `{zeit, time}` und
+  `{dinge, list, and|or|unit}`.
+- Neue Lints: `PROTECTED_TOKEN_CHANGED` (eigene Muster über `doNotTranslate` in `.vjavalint.json`),
+  `TRAILING_NEWLINE_MISMATCH`, `EDGE_WHITESPACE_MISMATCH`, `BIDI_ISOLATE_UNBALANCED`, `BIDI_UNISOLATED_NUMBER`,
+  `MIXED_SCRIPT_HOMOGRAPH` und im strengen i18n-Lauf `LOC_CONCAT_ANTIPATTERN`.
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
