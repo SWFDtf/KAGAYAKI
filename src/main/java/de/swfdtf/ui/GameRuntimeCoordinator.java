@@ -582,6 +582,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         java.util.Map<String, String> config = session.getRuntime().getProjectAst().configValues();
         fontManager.setLineBreakRules("keep-all".equalsIgnoreCase(configText(config, "ko.wordBreak")),
                 "loose".equalsIgnoreCase(configText(config, "kinsoku")));
+        fontManager.setParagraphLayout("optimal".equalsIgnoreCase(configText(config, "textWrap")),
+                "justify".equalsIgnoreCase(configText(config, "textAlign")));
         fontManager.setOpticalMarginAlignment("true".equalsIgnoreCase(configText(config, "opticalMarginAlignment")));
         fontManager.setScriptTypographyProfile(de.swfdtf.graphics.ScriptTypographyProfile.parse(
                 configText(config, "scriptLineHeight"), configText(config, "scriptTracking")));

@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Gleichmäßiger Umbruch und Blocksatz
+
+- `textWrap = optimal` in `config:` bricht Absätze mit gleichmäßigen Zeilen um.
+- `textAlign = justify` setzt Blocksatz; Wortabstände bleiben zwischen 0,75 und 1,8 Leerzeichen.
+
 ## [Kapitel 9] Warichu, Initialen, Rohsatz
 
 - `{warichu}…{/warichu}` setzt Anmerkungen in zwei halbhohe Zeilen ohne den Zeilenabstand zu ändern.

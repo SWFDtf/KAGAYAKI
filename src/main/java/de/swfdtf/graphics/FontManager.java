@@ -421,6 +421,28 @@ public final class FontManager implements AutoCloseable {
         return scriptProfile;
     }
 
+    private boolean optimalWrap;
+    private boolean justifyText;
+
+    /**
+     * Absatzsatz für danach gesetzte Layouts ({@code #2654}, {@code #2665}).
+     *
+     * @param optimal Umbruch mit gleichmäßigen Zeilen statt Wort für Wort
+     * @param justify Blocksatz mit Wortabständen zwischen 0,75 und 1,8 Leerzeichen, schließt {@code optimal} ein
+     */
+    public void setParagraphLayout(boolean optimal, boolean justify) {
+        this.optimalWrap = optimal || justify;
+        this.justifyText = justify;
+    }
+
+    boolean isOptimalWrap() {
+        return optimalWrap;
+    }
+
+    boolean isJustifyText() {
+        return justifyText;
+    }
+
     private boolean bionicReading;
 
     /** Schaltet fette Wortanfänge als Lesehilfe ({@code #2773}).

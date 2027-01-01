@@ -1915,7 +1915,98 @@ public final class StyledTextLayout {
             return new ResolvedGlyph(atlas, metrics, renderCp, effSize, scale, adv, isLowerSc);
         }
 
+        /**
+         * Gleichmäßiger Umbruch über {@link OptimalParagraphBreaker}; {@code null}, wenn ein Wort nicht in die
+         * Zeile passt und deshalb Wort für Wort gebrochen werden muss.
+         */
+        private List<List<LayoutAtom>> wrapOptimally(List<LayoutAtom> atoms) {
+            List<List<LayoutAtom>> wrapped = new ArrayList<>();
+            List<List<LayoutAtom>> words = new ArrayList<>();
+            List<LayoutAtom> word = new ArrayList<>();
+            List<SpaceAtom> spaces = new ArrayList<>();
+            for (int i = 0; i <= atoms.size(); i++) {
+                LayoutAtom atom = i < atoms.size() ? atoms.get(i) : null;
+                if (atom != null && !(atom instanceof SpaceAtom) && !(atom instanceof NewlineAtom)) {
+                    word.add(atom);
+                    continue;
+                }
+                if (!word.isEmpty()) {
+                    words.add(word);
+                    word = new ArrayList<>();
+                }
+                if (atom instanceof SpaceAtom space) {
+                    // Mehrfache Leerzeichen zählen wie eines.
+                    if (spaces.size() < words.size()) {
+                        spaces.add(space);
+                    }
+                    continue;
+                }
+                if (words.stream().anyMatch(w -> recomputeAtomsWidth(w) > maxWidth)) {
+                    return null;
+                }
+                if (!words.isEmpty()) {
+                    List<List<LayoutAtom>> segment = words;
+                    float space = spaces.isEmpty() ? 0.0f : spaces.get(0).width();
+                    StringBuilder keys = new StringBuilder();
+                    for (int w = 0; w < segment.size(); w++) {
+                        keys.append(w).append(' ');
+                    }
+                    java.util.function.ToDoubleFunction<String> measure = key -> " ".equals(key) ? space
+                            : recomputeAtomsWidth(segment.get(Integer.parseInt(key)));
+                    List<List<String>> lines = fontManager.isJustifyText()
+                            ? OptimalParagraphBreaker.justify(keys.toString(), maxWidth, measure,
+                            OptimalParagraphBreaker.Justification.DEFAULT).stream()
+                            .map(OptimalParagraphBreaker.Line::words).toList()
+                            : OptimalParagraphBreaker.wrap(keys.toString(), maxWidth, measure);
+                    for (List<String> line : lines) {
+                        List<LayoutAtom> out = new ArrayList<>();
+                        for (String key : line) {
+                            int w = Integer.parseInt(key);
+                            if (!out.isEmpty() && w - 1 < spaces.size()) {
+                                out.add(spaces.get(w - 1));
+                            }
+                            out.addAll(segment.get(w));
+                        }
+                        wrapped.add(out);
+                    }
+                }
+                if (atom != null) {
+                    if (words.isEmpty()) {
+                        wrapped.add(new ArrayList<>());
+                    }
+                    wrapped.get(wrapped.size() - 1).add(atom);
+                }
+                words = new ArrayList<>();
+                spaces = new ArrayList<>();
+            }
+            return wrapped.isEmpty() ? null : wrapped;
+        }
+
+        /** Zusatzbreite je Wortabstand im Blocksatz; Abschluss- und einzeilige Absätze bleiben linksbündig. */
+        private float justifyExtra(List<LayoutAtom> line, boolean last) {
+            if (!fontManager.isJustifyText() || last || !Float.isFinite(maxWidth)
+                    || !line.isEmpty() && line.get(line.size() - 1) instanceof NewlineAtom) {
+                return 0.0f;
+            }
+            List<LayoutAtom> trimmed = new ArrayList<>(line);
+            trimTrailingSpaces(trimmed);
+            long gaps = trimmed.stream().filter(a -> a instanceof SpaceAtom).count();
+            if (gaps == 0) {
+                return 0.0f;
+            }
+            float space = (float) trimmed.stream().filter(a -> a instanceof SpaceAtom)
+                    .mapToDouble(LayoutAtom::width).average().orElse(0.0);
+            float extra = (maxWidth - recomputeAtomsWidth(trimmed)) / gaps;
+            return Math.clamp(extra, -0.25f * space, 0.8f * space);
+        }
+
         private List<List<LayoutAtom>> wrapAtoms(List<LayoutAtom> atoms) {
+            if (fontManager.isOptimalWrap() && Float.isFinite(maxWidth) && dropLines == 0) {
+                List<List<LayoutAtom>> optimal = wrapOptimally(atoms);
+                if (optimal != null) {
+                    return optimal;
+                }
+            }
             List<List<LayoutAtom>> wrapped = new ArrayList<>();
             List<LayoutAtom> currentLine = new ArrayList<>();
             float currentLineWidth = 0.0f;
@@ -2068,6 +2159,7 @@ public final class StyledTextLayout {
                 float lineTotalHeight = lm.rubyHeadroom + bodyHeight;
 
                 float cursorX = lineIdx < dropLines ? dropWidth : 0.0f;
+                float extraSpace = justifyExtra(lineAtoms, lineIdx == wrappedLines.size() - 1);
                 int prevCp = -1;
                 FontAtlas prevAtlas = null;
 
@@ -2098,7 +2190,7 @@ public final class StyledTextLayout {
                         ResolvedGlyph rg = resolveGlyph(sc);
                         float kern = computeInterGlyphAdvance(prevCp, prevAtlas, rg, sc.style());
                         float startX = cursorX + kern;
-                        float endX = startX + rg.advance() + fontManager.getAccessibilityWordSpacing();
+                        float endX = startX + rg.advance() + fontManager.getAccessibilityWordSpacing() + extraSpace;
                         updateTrackers(
                                 underlineTracker, strikeTracker, linkTracker,
                                 sc.style(), sc.resolvedColorRgba(),
