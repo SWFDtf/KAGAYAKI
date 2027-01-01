@@ -3312,6 +3312,7 @@ public final class ScriptRuntime {
         }
         String activeLang = localizationManager != null ? localizationManager.getCurrentLanguage() : "deutsch";
         String icuFormatted = IcuMessageFormatter.format(raw, activeLang, this::lookupInterpolationVariable);
+        icuFormatted = IcuValueBlocks.expand(icuFormatted, activeLang, this::lookupInterpolationVariable);
         return TextTagParser.interpolateVariables(icuFormatted, this::lookupInterpolationVariable);
     }
 

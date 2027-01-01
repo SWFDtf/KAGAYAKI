@@ -2,7 +2,7 @@ package de.swfdtf.tools;
 
 import de.swfdtf.parser.IcuListFormat;
 import de.swfdtf.parser.IcuMessageCompiler;
-import de.swfdtf.state.IcuMessageFormatter;
+import de.swfdtf.parser.IcuValueBlocks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -106,7 +106,7 @@ class Chapter9TextChecksTest {
         assertEquals("Jan 1, 2027", IcuMessageCompiler.compile("{d, date, ::yMMMd}", Locale.US)
                 .format(Map.of("d", java.time.LocalDate.of(2027, 1, 1))));
         assertEquals("Preis: 1.250\u00A0¥",
-                IcuMessageFormatter.format("Preis: " + pattern, "deutsch", key -> 1250));
+                IcuValueBlocks.expand("Preis: " + pattern, "deutsch", key -> 1250));
     }
 
     @Test
@@ -132,7 +132,7 @@ class Chapter9TextChecksTest {
                 assertEquals(texts.get(i), IcuListFormat.format(five.subList(0, sizes[i]), locale, "and"));
             }
         });
-        assertEquals("A, B und C", IcuMessageFormatter.format("{items, list, and}", "deutsch",
+        assertEquals("A, B und C", IcuValueBlocks.expand("{items, list, and}", "deutsch",
                 key -> List.of("A", "B", "C")));
     }
 }

@@ -1,8 +1,5 @@
 package de.swfdtf.state;
 
-import de.swfdtf.parser.IcuMessageCompiler;
-import de.swfdtf.parser.IcuPlatform;
-
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -96,10 +93,6 @@ public final class IcuMessageFormatter {
         if (firstComma <= 0) {
             return null;
         }
-        String formatted = tryFormatValue(inner, firstComma, language, variableLookup);
-        if (formatted != null) {
-            return formatted;
-        }
         int secondComma = findTopLevelComma(inner, firstComma + 1);
         if (secondComma <= firstComma + 1) {
             return null;
@@ -127,31 +120,6 @@ public final class IcuMessageFormatter {
         String numText = formatNumber(numeric);
         String withHash = replaceHashOutsideBraces(chosen, numText);
         return format(withHash, language, variableLookup);
-    }
-
-    /** Zahl, Datum, Uhrzeit und Aufzählung ({@code #2672}, {@code #2673}) über den Muster-Compiler. */
-    private static String tryFormatValue(
-            String inner,
-            int firstComma,
-            String language,
-            Function<String, Object> variableLookup
-    ) {
-        int secondComma = findTopLevelComma(inner, firstComma + 1);
-        String kind = inner.substring(firstComma + 1, secondComma < 0 ? inner.length() : secondComma).trim();
-        if (!"number".equals(kind) && !"date".equals(kind) && !"time".equals(kind) && !"list".equals(kind)) {
-            return null;
-        }
-        String name = inner.substring(0, firstComma).trim();
-        Object value = variableLookup != null ? variableLookup.apply(name) : null;
-        if (value == null) {
-            return null;
-        }
-        try {
-            Locale locale = IcuPlatform.locale(language);
-            return IcuMessageCompiler.compile("{" + inner + "}", locale).format(Map.of(name, value));
-        } catch (IllegalArgumentException invalid) {
-            return null;
-        }
     }
 
     private static int findTopLevelComma(String s, int fromIndex) {
