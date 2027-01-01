@@ -611,7 +611,8 @@ public final class FarmLifeSimStarter {
                         session.syncToStage(state, scene);
                     }<<
                     play sound "assets/audio/water_splash.wav"
-                    farmer "Tag [farm_day] ([day_part]): 20 Felder gegossen, Reif=[ripe_count], Mira am [mira_location]."
+                    farmer "Tag [farm_day] ([day_part]): 20 Felder gegossen, \
+                Reif=[ripe_count], Mira am [mira_location]."
                     jump farm_day_loop
 
                 label work_visit_and_sleep:
