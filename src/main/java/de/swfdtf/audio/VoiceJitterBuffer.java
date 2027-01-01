@@ -16,7 +16,7 @@ public final class VoiceJitterBuffer {
     private static final int SLOTS = 64;
 
     private final VoicePacketDecoder decoder;
-    private final int targetDepth;
+    private int targetDepth;
     private final int maxConcealRun;
     private final byte[][] data = new byte[SLOTS][];
     private final int[] lengths = new int[SLOTS];
@@ -214,5 +214,23 @@ public final class VoiceJitterBuffer {
      */
     public long silentFrames() {
         return silentFrames;
+    }
+
+    /**
+     * Changes the cushion aimed for.
+     *
+     * @param depth frames, clamped to {@code [1, 31]}
+     */
+    public void setTargetDepth(int depth) {
+        this.targetDepth = Math.clamp(depth, 1, SLOTS / 2 - 1);
+    }
+
+    /**
+     * Packets waiting to be played.
+     *
+     * @return count
+     */
+    public int bufferedFrames() {
+        return buffered;
     }
 }

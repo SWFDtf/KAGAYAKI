@@ -106,6 +106,13 @@ final class MenusModsAudio {
         box.setSpacing(16.0f);
         UiMediaSupport.styleModalCard(box);
         box.addChild(new CaptionStylePresetsBar(session.getPreferencesState(), overlay::applyPreset));
+        TextButton[] description = new TextButton[1];
+        description[0] = UiMediaSupport.createActionButton(descriptionLabel(), 420.0f, 44.0f, () -> {
+            PreferencesState prefs = session.getPreferencesState();
+            prefs.setAudioDescription(!prefs.isAudioDescription());
+            description[0].setText(descriptionLabel());
+        });
+        box.addChild(description[0]);
         box.addChild(UiMediaSupport.createActionButton("Zurück", 200.0f, 44.0f,
                 () -> screens.hideScreen(CAPTION_SCREEN)));
         backdrop.addChild(box);
@@ -118,6 +125,10 @@ final class MenusModsAudio {
         if (stored != null) {
             overlay.applyPreset(stored);
         }
+    }
+
+    private String descriptionLabel() {
+        return "Audiodeskription: " + (session.getPreferencesState().isAudioDescription() ? "AN" : "AUS");
     }
 
     void latency(AudioEngine audio) {

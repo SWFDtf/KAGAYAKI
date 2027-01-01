@@ -77,6 +77,13 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     /** Name des Kanals für Oberflächenklänge. */
     public static final String CHANNEL_UI = "ui";
 
+    /** Narrator track describing the picture ({@code #2199}); silent unless switched on in the preferences. */
+    public static final String CHANNEL_DESCRIPTION = "description";
+
+    private static final float DESCRIPTION_DUCK = 0.3f;
+    private Runnable heldDescription;
+    private Runnable heldVoice;
+
     /** Name des Gesamt-Busses für Stumm und Solo. */
     public static final String BUS_MASTER = "master";
 
@@ -436,12 +443,34 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
             }
         }
 
-        AudioChannel channel = getChannel(targetChannel);
-        channel.clearQueue();
-        startAssetOnChannel(channel, effectivePath, effectiveLoop, fadeIn, (float) effectiveVol, loopStartSeconds);
-        if (channel.isPlaying()) {
-            pushAudioCaption(targetChannel, path);
+        String startChannel = targetChannel;
+        String startPath = effectivePath;
+        boolean startLoop = effectiveLoop;
+        float startVol = (float) effectiveVol;
+        Runnable start = () -> {
+            AudioChannel channel = getChannel(startChannel);
+            channel.clearQueue();
+            startAssetOnChannel(channel, startPath, startLoop, fadeIn, startVol, loopStartSeconds);
+            if (channel.isPlaying()) {
+                pushAudioCaption(startChannel, path);
+            }
+        };
+        // Beschreibung und Dialog reden nie gleichzeitig: wer später kommt, wartet auf die Lücke.
+        if (CHANNEL_DESCRIPTION.equals(startChannel)) {
+            if (preferencesState == null || !preferencesState.isAudioDescription()) {
+                return;
+            }
+            if (getChannel(CHANNEL_VOICE).isPlaying()) {
+                heldDescription = start;
+                return;
+            }
+        } else if (CHANNEL_VOICE.equals(startChannel)) {
+            if (getChannel(CHANNEL_DESCRIPTION).isPlaying()) {
+                heldVoice = start;
+                return;
+            }
         }
+        start.run();
     }
 
     /**
@@ -467,6 +496,12 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
      */
     @Override
     public synchronized void stop(String ch, double fadeOut) {
+        if ("all".equalsIgnoreCase(ch) || CHANNEL_VOICE.equals(ch)) {
+            heldVoice = null;
+        }
+        if ("all".equalsIgnoreCase(ch) || CHANNEL_DESCRIPTION.equals(ch)) {
+            heldDescription = null;
+        }
         if (disposed) {
             return;
         }
@@ -669,6 +704,18 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     /**
+     * Feeds the music channel into an audio-reactive envelope ({@code #2189}).
+     *
+     * @param envelope target
+     * @param dt       frame time in seconds
+     */
+    public synchronized void feed(AudioReactiveEnvelope envelope, double dt) {
+        AudioChannel music = getChannel(CHANNEL_MUSIC);
+        float[] bands = music.getCurrentSpectrumBands(8);
+        envelope.update(Math.max(bands[0], bands[1]), music.getCurrentRms(), dt);
+    }
+
+    /**
      * Returns the real-time RMS amplitude of the {@code voice} channel for lip-sync animation.
      *
      * @return voice RMS amplitude in {@code [0, 1]}
@@ -762,6 +809,15 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
         ambientCrossfadeMixer.update(dt);
         closedCaptionQueue.update(dt);
+        if (heldVoice != null && !getChannel(CHANNEL_DESCRIPTION).isPlaying()) {
+            Runnable next = heldVoice;
+            heldVoice = null;
+            next.run();
+        } else if (heldDescription != null && !getChannel(CHANNEL_VOICE).isPlaying()) {
+            Runnable next = heldDescription;
+            heldDescription = null;
+            next.run();
+        }
 
         AudioChannel voiceChannel = channels.get(CHANNEL_VOICE);
         boolean voiceActive = voiceChannel != null && voiceChannel.isPlaying();
@@ -769,6 +825,9 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         duckingController.update(dt);
         uiDuckSeconds = Math.max(0.0, uiDuckSeconds - dt);
         float duckMult = Math.min(duckingController.getDuckMultiplier(), uiDuckSeconds > 0.0 ? uiDuckGain : 1.0f);
+        if (getChannel(CHANNEL_DESCRIPTION).isPlaying()) {
+            duckMult = Math.min(duckMult, DESCRIPTION_DUCK);
+        }
 
         AudioChannel music = channels.get(CHANNEL_MUSIC);
         if (music != null) {

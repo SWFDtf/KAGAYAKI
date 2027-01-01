@@ -107,6 +107,7 @@ public final class PreferencesState {
     private String secondSubtitleColor = "#a9c7ff";
     private boolean secondSubtitleAbove;
     private int avOffsetMillis;
+    private boolean audioDescription;
     private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
@@ -349,6 +350,7 @@ public final class PreferencesState {
         secondSubtitleColor = source.secondSubtitleColor;
         secondSubtitleAbove = source.secondSubtitleAbove;
         avOffsetMillis = source.avOffsetMillis;
+        audioDescription = source.audioDescription;
         clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
@@ -1898,5 +1900,23 @@ public final class PreferencesState {
      */
     public synchronized void setAvOffsetMillis(int millis) {
         this.avOffsetMillis = Math.clamp(millis, -300, 300);
+    }
+
+    /**
+     * Whether the audio description track plays ({@code #2199}).
+     *
+     * @return {@code true} when switched on
+     */
+    public synchronized boolean isAudioDescription() {
+        return audioDescription;
+    }
+
+    /**
+     * Switches the audio description track.
+     *
+     * @param value {@code true} to play it
+     */
+    public synchronized void setAudioDescription(boolean value) {
+        this.audioDescription = value;
     }
 }

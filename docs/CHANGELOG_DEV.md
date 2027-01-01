@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 6] Audio-Werte für Shader, Audiodeskription, Sprach-Jitter, Patch-Export
+
+- Abgehakt: #2134, #2179, #2189, #2199. Beleg: `P3VoiceAndPatchTest`.
+- Shader bekommen `u_audio_bass`, `u_audio_rms`, `u_audio_beat` bei jedem `bind()`; der Beat kommt aus Bass-Einsätzen
+  der Musik.
+- `play description "datei.ogg"` spielt die Beschreibungsspur, wenn sie im Untertitel-Dialog eingeschaltet ist. Sie
+  wartet auf eine Dialoglücke, Dialog wartet auf sie, Musik wird leiser. Eine eigene Spur im Studio gibt es nicht.
+- Grenzen: `AdaptiveVoicePlayout` ist nicht an den Voice-Chat angeschlossen; Verständlichkeit ist nur als „keine
+  Lücken, keine Knackser“ an einem Testton geprüft.
+
 ## [Kapitel 6] Zweite Untertitelzeile und A/V-Abgleich
 
 - Abgehakt: #2080. Beleg: `DialogueModesTest`. In den Einstellungen schaltbar, mit eigener Größe, Farbe und Lage.

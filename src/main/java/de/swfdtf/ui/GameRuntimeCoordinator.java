@@ -4,6 +4,7 @@ import de.swfdtf.audio.AmbientCrossfadeMixer;
 import de.swfdtf.audio.AudioCueRegistry;
 import de.swfdtf.audio.AudioDuckingController;
 import de.swfdtf.audio.AudioEngine;
+import de.swfdtf.audio.AudioReactiveEnvelope;
 import de.swfdtf.audio.ClosedCaptionQueue;
 import de.swfdtf.audio.LipSyncAnalyzer;
 import de.swfdtf.audio.TextToSpeechService;
@@ -34,6 +35,7 @@ import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.graphics.SceneNode;
+import de.swfdtf.graphics.ShaderProgram;
 import de.swfdtf.graphics.SpriteNode;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.Transition;
@@ -93,6 +95,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private FontManager fontManager;
     private final UiAudioThemeSheet uiAudioTheme = new UiAudioThemeSheet();
     private AudioEngine audioEngine;
+    private final AudioReactiveEnvelope audioReactive = new AudioReactiveEnvelope();
     private LipSyncAnalyzer lipSyncAnalyzer;
     private TextToSpeechService ttsService;
     private AnimationEngine animationEngine;
@@ -1013,6 +1016,10 @@ public final class GameRuntimeCoordinator implements GameHost {
         session.getSceneController().updateMotion(dt, motionInput);
         lipSyncAnalyzer.setAvOffsetSeconds(session.getPreferencesState().getAvOffsetMillis() / 1000.0);
         lipSyncAnalyzer.update(audioEngine, dt);
+        if (glEnabled) {
+            audioEngine.feed(audioReactive, dt);
+            ShaderProgram.setAudioUniforms(audioReactive.bass(), audioReactive.rms(), audioReactive.beat());
+        }
 
         // Vor den Kurzbefehlen: was ein @Draw-Zeichner nimmt, schaltet nicht auch den Dialog weiter.
         boolean playing = !isMainMenuCurrentlyVisible()

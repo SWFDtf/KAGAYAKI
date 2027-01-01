@@ -95,6 +95,9 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `BeatGridImporter` | `final class` | `#2051`: Beat-Grid/Cues aus MIDI (Tempo/Taktart/Marker), WAV (`cue `/`labl`/`ltxt`) und Reaper-RPP; `BeatGrid` (`toJson`, `withCues`, `toMusicSegment`), `Beat`, `TempoPoint`, `SignaturePoint`, `Marker`, `Region` |
 | `TapeDelay` | `final class` | `#2062`: tempo-synchrones Stereo-Ping-Pong-Delay mit Abgriffen (`processStereo`) |
 | `ModulationEffect` | `final class` | `#2063`: Chorus, Flanger, 6-Stufen-Phaser als `DspNode` |
+| `AudioReactiveEnvelope` | `final class` | `#2189`: Bass, Pegel und Beat-Hüllkurve für `u_audio_*` |
+| `AdaptiveVoicePlayout` | `final class` | `#2134`: Jitter-Polster folgt dem Netz, Perioden dehnen/stauchen |
+| `SynthPatchSysEx` | `final class` | `#2179`: PolyBLEP-Patches als SysEx und `.syx`-Bank |
 | `PitchShifter` | `final class` | `#2064`: längenerhaltender WSOLA-Tonhöhenschieber, ±12 Halbtöne |
 | `CabinetSimulator` | `final class` | `#2166`: Boxen-Faltung mit Sättigung |
 | `WhisperProximity` | `final class` | `#2173`: Flüstern dicht am Kopf |
