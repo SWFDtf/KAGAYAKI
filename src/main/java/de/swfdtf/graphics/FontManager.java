@@ -421,6 +421,20 @@ public final class FontManager implements AutoCloseable {
         return scriptProfile;
     }
 
+    private boolean bionicReading;
+
+    /** Schaltet fette Wortanfänge als Lesehilfe ({@code #2773}).
+     * @param enabled {@code true} zum Einschalten */
+    public void setBionicReading(boolean enabled) {
+        this.bionicReading = enabled;
+    }
+
+    /** Fette Wortanfänge.
+     * @return {@code true}, wenn eingeschaltet */
+    public boolean isBionicReading() {
+        return bionicReading;
+    }
+
     private boolean opticalMarginAlignment;
 
     /** Schaltet hängende Interpunktion.

@@ -101,6 +101,7 @@ public final class PreferencesState {
     private boolean wireframeSkin = false;
     private String deviceProfile = "auto";
     private boolean streamerMode = false;
+    private boolean bionicReading = false;
     private String captionPreset = "";
     private String secondSubtitleLanguage = "";
     private float secondSubtitleSize = 22.0f;
@@ -345,6 +346,7 @@ public final class PreferencesState {
         wireframeSkin = source.wireframeSkin;
         deviceProfile = source.deviceProfile;
         streamerMode = source.streamerMode;
+        bionicReading = source.bionicReading;
         captionPreset = source.captionPreset;
         secondSubtitleLanguage = source.secondSubtitleLanguage;
         secondSubtitleSize = source.secondSubtitleSize;
@@ -1758,6 +1760,24 @@ public final class PreferencesState {
      */
     public synchronized void setClickRipples(boolean value) {
         this.clickRipples = value;
+    }
+
+    /**
+     * Lesehilfe: Wortanfänge fett ({@code #2773}).
+     *
+     * @return {@code true}, wenn eingeschaltet
+     */
+    public synchronized boolean isBionicReading() {
+        return bionicReading;
+    }
+
+    /**
+     * Schaltet die Lesehilfe.
+     *
+     * @param value {@code true} für fette Wortanfänge
+     */
+    public synchronized void setBionicReading(boolean value) {
+        this.bionicReading = value;
     }
 
     /**

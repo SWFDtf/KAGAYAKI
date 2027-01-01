@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Lesehilfe mit fetten Wortanfängen
+
+- Abgehakt: #2773. Beleg: `Chapter9BionicTest`. Neuer Schalter „Bionic“ in den Einstellungen.
+
 ## [Kapitel 9] Ziffern je Sprache und Setting
 
 - Abgehakt: #2777. Beleg: `Chapter9NumeralStyleTest`. `[chapter:num]` wird unter `ar`/`ar_EG` arabisch-indisch

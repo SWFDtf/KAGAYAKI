@@ -1623,9 +1623,28 @@ public final class StyledTextLayout {
             if (currentWord.isEmpty()) {
                 return;
             }
-            List<StyledChar> copy = List.copyOf(currentWord);
+            List<StyledChar> copy = fontManager.isBionicReading() ? bionic(currentWord) : List.copyOf(currentWord);
             currentWord.clear();
             atoms.add(new WordAtom(copy, measureStyledCharsWidth(copy)));
+        }
+
+        /** Die erste Hälfte der Buchstaben eines Wortes fett, aufgerundet ({@code #2773}). */
+        private static List<StyledChar> bionic(List<StyledChar> word) {
+            int left = (int) (word.stream().filter(c -> Character.isLetter(c.codepoint())).count() + 1) / 2;
+            // Verbundene Schriften bleiben unangetastet: ein Stilwechsel würde sie trennen.
+            if (word.stream().anyMatch(c -> c.codepoint() >= 0x0530 && Character.isLetter(c.codepoint()))) {
+                return List.copyOf(word);
+            }
+            List<StyledChar> result = new ArrayList<>(word.size());
+            for (StyledChar c : word) {
+                boolean bold = left > 0 && Character.isLetter(c.codepoint());
+                if (bold) {
+                    left--;
+                }
+                result.add(bold ? new StyledChar(c.codepoint(), c.charIndex(), c.style().asBold(),
+                        c.resolvedColorRgba(), c.hasGradient()) : c);
+            }
+            return result;
         }
 
         /** UAX #14 ({@code #2629}): Teile eines Wortes, z. B. nach Bindestrich oder Schrägstrich. */

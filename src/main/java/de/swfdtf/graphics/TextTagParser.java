@@ -124,6 +124,13 @@ public final class TextTagParser {
                 null
         );
 
+        /** Derselbe Stil in fett. */
+        TextStyle asBold() {
+            return new TextStyle(true, italic, underline, strikethrough, smallCaps, colorHex, alpha, fontSize,
+                    sizeDelta, fontPath, kerning, cps, wave, jitter, gradientStartHex, gradientEndHex,
+                    hyperlinkTarget, otFeatures, axisSettings);
+        }
+
         /** Derselbe Stil mit anderem Zeichenabstand. */
         TextStyle withKerning(float value) {
             return new TextStyle(bold, italic, underline, strikethrough, smallCaps, colorHex, alpha, fontSize,

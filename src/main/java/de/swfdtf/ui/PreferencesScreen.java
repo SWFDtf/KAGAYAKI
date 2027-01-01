@@ -54,6 +54,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
+    private final TextButton bionicToggle;
     private final TextButton colorVisionToggle;
     private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
@@ -225,6 +226,16 @@ public class PreferencesScreen extends Screen {
                     }
                     refreshLabels();
                 });
+        // Neben dem Schalter statt als eigene Zeile, damit die Spalte in 1080p passt (#2773).
+        this.bionicToggle = UiMediaSupport.createActionButton("", 160.0f, 38.0f, () -> {
+            prefs.setBionicReading(!prefs.isBionicReading());
+            if (fontManager != null) {
+                fontManager.setBionicReading(prefs.isBionicReading());
+            }
+            refreshLabels();
+        });
+        bionicToggle.setId("prefs-bionic");
+        dyslexiaFontToggle.getParent().addChild(bionicToggle);
         this.colorVisionToggle = addToggleRow(rightCol, "Color Vision", false, () -> {
             List<String> modes = List.of("none", "protanopia", "deuteranopia", "tritanopia");
             prefs.setColorVision(modes.get((modes.indexOf(prefs.getColorVision()) + 1) % modes.size()));
@@ -427,6 +438,8 @@ public class PreferencesScreen extends Screen {
 
         dyslexiaFontToggle.setText(prefs.isHighContrastDyslexiaFont() ? "ON" : "OFF");
         dyslexiaFontToggle.setSelected(prefs.isHighContrastDyslexiaFont());
+        bionicToggle.setText("Bionic " + (prefs.isBionicReading() ? "ON" : "OFF"));
+        bionicToggle.setSelected(prefs.isBionicReading());
     }
 
     /**

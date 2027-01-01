@@ -1693,6 +1693,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private void applyPreferencesToSubsystems(PreferencesState prefs) {
         fontManager.setGlobalTextScale(prefs.getUiTextScale());
+        fontManager.setBionicReading(prefs.isBionicReading());
         if (prefs.isHighContrastDyslexiaFont()) {
             DyslexiaTypographyProfile.DEFAULT.activate(fontManager, screenManager);
         } else {
