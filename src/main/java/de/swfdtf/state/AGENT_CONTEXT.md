@@ -85,6 +85,15 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `PrngStreamIsolator` | `final class` | `#2293`: getrennte Zufallsströme je Teilsystem |
 | `FloatingPointStateSanitizer` | `final class` | `#2295`: findet NaN/Infinity mit Variablenpfad |
 | `DefaultValueOmissionEncoder` | `final class` | `#2306`: speichert nur Abweichungen von `default` |
+| `KeyframeIntervalPolicy` | `final class` | `#2252`: neuer Keyframe bei langer oder großer Delta-Kette |
+| `DeviceSessionRegistry` | `final class` | `#2280`: Geräte mit dauerhafter UUID |
+| `AntiRollbackMonotonicCounter` | `final class` | `#2285`: erkennt veraltete Spielstände |
+| `DesyncStacktraceCapturer` | `final class` | `#2296`: Ringpuffer der letzten 64 Ereignisse |
+| `ReplaySpeedController` | `final class` | `#2297`: 0,25x bis 16x mit festen Ticks |
+| `DeterministicTimerScheduler` | `final class` | `#2301`: Timer in Logik-Ticks |
+| `UnknownFieldPreservationBag` | `final class` | `#2304`: bewahrt unbekannte Felder |
+| `SegmentDirectoryContainer` | `final class` | `#2305`, `#2308`: Segmente mit Inhaltsverzeichnis und eigener Prüfsumme |
+| `TransactionalBatchCommitObserver` | `final class` | `#2309`: Listener erst nach sicherem Schreiben |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |

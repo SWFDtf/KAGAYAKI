@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Keyframes, Replay und Speicherdatei mit Segmenten
+
+- Abgehakt: #2252, #2280, #2285, #2296, #2297, #2301, #2304, #2305, #2308, #2309. Beleg:
+  `TimelineAndReplayBlocksTest`.
+- `KeyframeIntervalPolicy` bezieht jedes Delta auf den Keyframe, nicht auf den Vorgänger.
+- Grenzen: Eigenständige Klassen; Save-Format, Replay, Skripte und Cloud-Manifest verwenden sie noch nicht.
+  `UnknownFieldPreservationBag` bewahrt nur Felder der obersten Ebene.
+
 ## [Kapitel 7] Bausteine für Speicherstände und Cloud-Abgleich
 
 - Abgehakt: #2253, #2254, #2255, #2256, #2260, #2272, #2273, #2274, #2288, #2293, #2295, #2306. Beleg:
