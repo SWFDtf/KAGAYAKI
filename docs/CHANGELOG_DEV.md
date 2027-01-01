@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Aufräumen, Integrität und Verlauf
+
+- Abgehakt: #2315, #2325, #2335, #2352, #2356, #2367, #2377 (vorhandene `AccessibilityProfileShare`), #2382,
+  #2389, #2400. Beleg: `RetentionAndIntegrityBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel eingebaut. Die Größe in #2335 hängt vom Kurvenverlauf ab
+  (Test: Änderung in etwa jedem zehnten Schritt). #2400 bekommt Endings und Migrationen vom Aufrufer.
+
 ## [Kapitel 7] Zweite Runde Korrekturen aus dem Gegenlesen
 
 - Beschädigte Journal-Basis und Geräte-ID werden abgefangen; die Schlüssel-ID ist an den Schlüssel gebunden;

@@ -119,6 +119,15 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `VectorClockCompactor` | `final class` | `#2319`: entfernt vom Cloud-Checkpoint gedeckte Geräte-Einträge. |
 | `AutoCipherSelector` | `final class` | `#2291`: AES-GCM oder XChaCha, Cipher-ID im Header. |
 | `DeterministicCallbackPriorityQueue` | `final class` | `#2359`: Callbacks eines Ticks in Registrierungsreihenfolge. |
+| `TimelineMergeAnchor` | `final class` | `#2315`: Knoten mit zwei Routen als Eltern, Flag-Prüfung über Vorfahren. |
+| `AdaptiveRollbackWindowManager` | `final class` | `#2325`: ausdünnender Rollback-Verlauf mit Byte-Grenze. |
+| `ColumnarTimeSeriesSegment` | `final class` | `#2335`: Spalte als Delta-of-Delta, komprimiert. |
+| `SaveBundleIntegrityScrubber` | `final class` | `#2352`: prüft Chunk-Dateien per BLAKE3 und stellt sie wieder her. |
+| `AtomicMultiFileCommitBundle` | `final class` | `#2356`: mehrere Dateien gemeinsam ändern oder zurückrollen. |
+| `SeasonalEventTimeLockFlag` | `final class` | `#2367`: Zeitfenster nur mit signiertem Server-Zeitstempel. |
+| `MultiCurrencyPrecisionLedger` | `final class` | `#2382`: Append-Only-Buchungen mit BigDecimal. |
+| `ConfigurableRetentionPolicy` | `record` | `#2389`: wählt aufzuräumende Saves. |
+| `AuditTrailExportCsv` | `final class` | `#2400`: Profil-Ereignisse als CSV. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
