@@ -1220,7 +1220,13 @@ public final class StudioWindowController implements StudioBridge {
             case NVL_LITERARY -> ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN;
             case TUTORIAL_5_MIN -> ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB;
             case SANDBOX_2D_LAB -> ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG;
-            case TOP_DOWN_RPG -> ProjectTemplateGenerator.TemplateType.FULL_DEMO;
+            case TOP_DOWN_RPG -> ProjectTemplateGenerator.TemplateType.TURN_TACTICS;
+            case TURN_TACTICS -> ProjectTemplateGenerator.TemplateType.DETECTIVE_BOARD;
+            case DETECTIVE_BOARD -> ProjectTemplateGenerator.TemplateType.ACTION_PLATFORMER_2D;
+            case ACTION_PLATFORMER_2D -> ProjectTemplateGenerator.TemplateType.COOP_LOCAL_ONLINE;
+            case COOP_LOCAL_ONLINE -> ProjectTemplateGenerator.TemplateType.CARD_DECKBUILDER;
+            case CARD_DECKBUILDER -> ProjectTemplateGenerator.TemplateType.FARMING_LIFE_SIM;
+            case FARMING_LIFE_SIM -> ProjectTemplateGenerator.TemplateType.FULL_DEMO;
         };
         if (templateToggleButton != null) {
             templateToggleButton.setText(formatTemplateButtonText());
@@ -1239,6 +1245,12 @@ public final class StudioWindowController implements StudioBridge {
             case TUTORIAL_5_MIN -> "Vorlage: Tutorial — vJava in 5 Minuten";
             case SANDBOX_2D_LAB -> "Vorlage: 2D-Sandbox-Labor (WASD & Physik)";
             case TOP_DOWN_RPG -> "Vorlage: Top-Down-RPG (Tilemap, Quest, Inventar)";
+            case TURN_TACTICS -> "Vorlage: Rundenbasierte Taktik (12x12, 3 Klassen, AP)";
+            case DETECTIVE_BOARD -> "Vorlage: Detektiv-Pinnwand (Tatort, 10 Indizien, Verhöre)";
+            case ACTION_PLATFORMER_2D -> "Vorlage: Action-Platformer 2D (Plattformen, Gegner, Boss)";
+            case COOP_LOCAL_ONLINE -> "Vorlage: Zwei-Spieler-Koop (Splitscreen, Loopback, Tor-Rätsel)";
+            case CARD_DECKBUILDER -> "Vorlage: Karten-Deckbuilder (18 Karten, Map, Shop, Boss)";
+            case FARMING_LIFE_SIM -> "Vorlage: Farming-Life-Sim (24 Felder, 3 Saaten, Tagesrhythmus)";
         };
     }
 

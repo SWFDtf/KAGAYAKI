@@ -6629,6 +6629,18 @@ Paket `de.swfdtf.state`. Art eines Uhr-Ereignisses; die Ordinalzahl bestimmt die
 | `WINDOW_ENTERED` | Ein Zeitfenster beginnt. |
 | `WINDOW_EXITED` | Ein Zeitfenster endet. |
 
+## `ActionPlatformerStarter.EnemyType`
+
+Paket `de.swfdtf.tools`. Die drei Gegnertypen des Side-Scrolling-Levels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PATROL_SLIME` | Bodenpatrouille. |
+| `FLYING_BAT` | Fliegender Luftgegner. |
+| `GUARD_KNIGHT` | Gepanzerter Wächter vor dem Endgegner-Tor. |
+
 ## `AnimGraphDocument.Kind`
 
 Paket `de.swfdtf.tools`. Knotenart.
@@ -6828,6 +6840,17 @@ Paket `de.swfdtf.tools`. Tageszeiten in Kreisreihenfolge.
 | `AFTERNOON` | Nachmittag. |
 | `EVENING` | Abend. |
 | `NIGHT` | Nacht. |
+
+## `CoopGateStarter.Mode`
+
+Paket `de.swfdtf.tools`. Spielmodus des Zwei-Spieler-Koop-Levels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOCAL_SPLITSCREEN` | Lokaler Splitscreen mit getrennten Kameras und Eingabeprofilen. |
+| `LOOPBACK_ONLINE` | Loopback-Netzwerk-Session mit Lobby und zwei virtuellen Clients. |
 
 ## `DependencyAuditor.Kind`
 
@@ -7357,6 +7380,12 @@ Paket `de.swfdtf.tools`. Available project scaffolding templates offered in Stud
 | `TUTORIAL_5_MIN` | Five-minute interactive walkthrough covering say, menu, show, move, WASD, collide &amp; Java (#0869). |
 | `SANDBOX_2D_LAB` | Open 2D WASD + physics playground laboratory for rapid DSL prototyping (#0900). |
 | `TOP_DOWN_RPG` | Walkable top-down RPG: layered tilemap, village NPCs, quest log, inventory, dungeon portal (#3028). |
+| `TURN_TACTICS` | Turn-based 12x12 tactics battle with 3 hero classes, terrain heights, AP, and enemy AI (#3030). |
+| `DETECTIVE_BOARD` | Detective mystery with crime-scene hotspots, 10 clues, interrogations, and pinboard (#3032). |
+| `ACTION_PLATFORMER_2D` | Side-scrolling 2D platformer with 3 enemy types, checkpoints, moving platforms, and boss (#3034). |
+| `COOP_LOCAL_ONLINE` | Two-player co-op switch puzzle playable in local splitscreen or loopback online session (#3036). |
+| `CARD_DECKBUILDER` | Card deckbuilder with 18 starter cards, 3 encounters, path map, card shop, and boss (#3038). |
+| `FARMING_LIFE_SIM` | Farming life sim with 24 plots, 3 seed types, watering can, shipping box, and 2 NPC schedules (#3040). |
 
 ## `PseudoLocEngine.Profile`
 

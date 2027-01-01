@@ -1,8 +1,226 @@
-# `de.swfdtf.tools`: PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils bis RenderParityReport
+# `de.swfdtf.tools`: NativeImageMetadataGenerator bis QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `NativeImageMetadataGenerator`
+
+```text
+final class NativeImageMetadataGenerator
+```
+
+Erzeugt GraalVM-`native-image`-Metadaten aus einem Smoke-Lauf (`#2846`), ohne GraalVM zu benötigen. Der Lauf (`NativeImageSmoke`) wird in einem eigenen Classloader ausgeführt, der jede geladene `de.swfdtf`-Klasse und jeden über ihn angeforderten Classpath-Ressourcenpfad aufzeichnet. Ergänzt werden statisch alle Klassen des vJava-Laufzeitpakets `de.swfdtf.parser`, die aus Java-Blöcken übersetzten Klassen und alle Ressourcen unter `de/swfdtf`. Die Block-Klassen muss ein Native-Image-Build zusätzlich als vorübersetzten Bytecode auf dem Classpath erhalten. Nicht erfasst: Zugriffe über JNI-Aufrufe aus nativem Code und Ressourcen über andere Classloader.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LOCATION` | `String` | `"META-INF/native-image/de.swfdtf/kagayaki"` | Ablage relativ zum Ausgabeverzeichnis. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NativeImageMetadataGenerator.Metadata generate(Path projectDir, Path outputDir)` | Führt den Smoke-Lauf aus und schreibt `reflect-config.json`, `jni-config.json`, `resource-config.json` und `reachability-metadata.json`. | `projectDir`: Projekt mit `.vjava`-Skripten<br>`outputDir`: Ausgabeverzeichnis | erfasste Metadaten | `IOException`: wenn der Smoke-Lauf fehlschlägt oder nicht geschrieben werden kann |
+| `static SortedSet<String> runtimeClasses()` | Alle Klassen des vJava-Laufzeitpakets, statisch vom Classpath gelesen. | – | vollqualifizierte Namen | `IOException`: bei Lesefehlern |
+
+## `NativeImageMetadataGenerator.Metadata`
+
+```text
+static final record NativeImageMetadataGenerator.Metadata
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `classes` | `SortedSet<String>` | reflektiv registrierte Klassen |
+| `jniClasses` | `SortedSet<String>` | Klassen mit `native`-Methoden |
+| `resources` | `SortedSet<String>` | Ressourcenpfade |
+| `directory` | `Path` | Verzeichnis der geschriebenen Dateien |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Metadata(SortedSet<String> classes, SortedSet<String> jniClasses, SortedSet<String> resources, Path directory)` | – | `classes`<br>`jniClasses`<br>`resources`<br>`directory` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `SortedSet<String> classes()` | – | – | – | – |
+| `SortedSet<String> jniClasses()` | – | – | – | – |
+| `SortedSet<String> resources()` | – | – | – | – |
+| `Path directory()` | – | – | – | – |
+
+## `NativeImageSmoke`
+
+```text
+final class NativeImageSmoke
+```
+
+Begrenzter Headless-Smoke-Lauf eines Projekts für `NativeImageMetadataGenerator` (`#2846`): parsen, starten, Dialoge weiterschalten und jeweils die erste Menüoption wählen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void run(Path projectDir)` | Führt den Smoke-Lauf aus. | `projectDir`: Projektwurzel | – | – |
+| `static void main(String[] args)` | CLI-Einstieg für einen Lauf in eigener JVM. | `args`: `<projektverzeichnis>` | – | – |
+
+## `NoveltyPlaytestBot`
+
+```text
+final class NoveltyPlaytestBot
+```
+
+Playtest-Bot mit Neugier-Exploration per Novelty-Search (`#1412`). Der Bot wählt in jedem Schritt die Aktion, deren Folgezustand am seltensten besucht wurde; Gleichstände entscheidet der Zufall. Nach jedem Ende startet er neu am Anfangszustand. Zum Vergleich dient `randomWalk(Game, long, int, int)`, das gleichverteilt zufällige Aktionen wählt. Die Klasse prüft nur Zustandsmodelle; eine Anbindung an vJava-Projekte und Java-Minispiele folgt separat.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NoveltyPlaytestBot.Result noveltySearch(NoveltyPlaytestBot.Game game, long seed, int totalEndings, int maxSteps)` | Sucht Enden per Novelty-Search. | `game`: Spielmodell<br>`seed`: Startwert des Zufalls für Gleichstände<br>`totalEndings`: Anzahl der Enden, bei deren Fund der Lauf endet<br>`maxSteps`: Obergrenze der Schritte | Ergebnis des Laufs | – |
+| `static NoveltyPlaytestBot.Result randomWalk(NoveltyPlaytestBot.Game game, long seed, int totalEndings, int maxSteps)` | Sucht Enden mit gleichverteilten Zufallsaktionen, zum Vergleich mit `noveltySearch`. | `game`: Spielmodell<br>`seed`: Startwert des Zufalls<br>`totalEndings`: Anzahl der Enden, bei deren Fund der Lauf endet<br>`maxSteps`: Obergrenze der Schritte | Ergebnis des Laufs | – |
+
+## `NoveltyPlaytestBot.Game`
+
+```text
+static interface NoveltyPlaytestBot.Game
+```
+
+Zustandsmodell eines Spiels; Zustände sind als `long` kodiert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long initialState()` | Anfangszustand jedes Durchlaufs. | – | kodierter Anfangszustand | – |
+| `int actionCount()` | Anzahl der Aktionen in jedem Zustand. | – | Anzahl Aktionen, größer als 0 | – |
+| `long apply(long state, int action)` | Folgezustand nach einer Aktion. | `state`: aktueller Zustand<br>`action`: Aktion im Bereich `[0, actionCount())` | Folgezustand | – |
+| `boolean isEnding(long state)` | Prüft, ob ein Zustand ein Ende darstellt. | `state`: Zustand | `true` bei einem Ende | – |
+
+## `NoveltyPlaytestBot.Result`
+
+```text
+static final record NoveltyPlaytestBot.Result
+```
+
+Ergebnis eines Testlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `steps` | `int` | Anzahl ausgeführter Schritte bis zum Abbruch |
+| `endingsFound` | `int` | Anzahl verschiedener gefundener Enden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(int steps, int endingsFound)` | – | `steps`<br>`endingsFound` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int steps()` | – | – | – | – |
+| `int endingsFound()` | – | – | – | – |
+
+## `OfficialTemplateCatalog`
+
+```text
+final class OfficialTemplateCatalog
+```
+
+Katalog der offiziellen Vorlagen mit ihren Template-Manifest-v2-Deklarationen (`#3022`). Jede `ProjectTemplateGenerator.TemplateType` erhält Genre, DSL-Module, Input-Maps und Asset-Budgets; `materialize(ProjectTemplateGenerator.TemplateType, Path)` erzeugt die Vorlage samt `template.vjava.json`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TOTAL_BUDGET` | `long` | `4194304` | Gesamtbudget je offizieller Vorlage (4 MiB; generierte Vorlagen liegen deutlich unter 2 MB). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<TemplateManifest> all()` | Liefert die Manifeste aller offiziellen Vorlagen in Enum-Reihenfolge. | – | Manifeste | – |
+| `static TemplateManifest manifestFor(ProjectTemplateGenerator.TemplateType type)` | Liefert das Manifest einer offiziellen Vorlage. | `type`: Vorlagentyp | Manifest v2 | – |
+| `static Path materialize(ProjectTemplateGenerator.TemplateType type, Path targetDir)` | Erzeugt eine offizielle Vorlage in `targetDir` und schreibt ihr Manifest. | `type`: Vorlagentyp<br>`targetDir`: Zielverzeichnis | Projekt-Wurzel | `IOException`: bei Schreibfehlern |
+
+## `OpenAlLoopbackMixdown`
+
+```text
+final class OpenAlLoopbackMixdown
+```
+
+Rendert Stimmen über das echte OpenAL-Backend ohne Audiogerät in einen Float-Puffer (`#3246`). Dafür dient die Erweiterung `ALC_SOFT_loopback`: der Mixer läuft deterministisch und schneller als Echtzeit, HRTF und Ausgangs-Limiter sind abgeschaltet, damit der Puffer den reinen Mixdown zeigt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHANNELS` | `int` | `2` | Kanalzahl des Mixdowns (Stereo). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isSupported(int sampleRate)` | Prüft, ob die OpenAL-Bibliothek Loopback-Rendering mit Stereo-Float anbietet. | `sampleRate`: Abtastrate in Hz | `true` wenn `render` lauffähig ist | – |
+| `static float[] render(List<OpenAlLoopbackMixdown.Voice> voices, int sampleRate, int frames)` | Rendert alle Stimmen gleichzeitig ab Zeitpunkt 0 und liefert den Stereo-Mixdown. | `voices`: Stimmen (mindestens eine)<br>`sampleRate`: Abtastrate in Hz<br>`frames`: Anzahl zu rendernder Frames (`> 0`) | interleaved Stereo-Samples (`frames * 2`) | `IllegalStateException`: wenn OpenAL kein Loopback-Rendering anbietet oder ein OpenAL-Fehler auftritt |
+
+## `OpenAlLoopbackMixdown.Voice`
+
+```text
+static final record OpenAlLoopbackMixdown.Voice
+```
+
+Eine Mono-Stimme des Mixdowns.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `audio` | `AudioDecoder.DecodedAudio` | Quelle (mono, 16-Bit-PCM wird hochgeladen) |
+| `gain` | `float` | Quellenlautstärke (&ge; 0) |
+| `pan` | `float` | Stereoposition von `-1` (links) bis `1` (rechts) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Voice(AudioDecoder.DecodedAudio audio, float gain, float pan)` | Prüft Kanalzahl, Lautstärke und Panning. | `audio`<br>`gain`<br>`pan` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AudioDecoder.DecodedAudio audio()` | – | – | – | – |
+| `float gain()` | – | – | – | – |
+| `float pan()` | – | – | – | – |
+
+## `PackagingAndDistributionServices`
+
+```text
+final class PackagingAndDistributionServices
+```
+
+Chapter 10 packaging, compression optimization, deterministic parallel \`.vpak\` building, Ed25519 signature verification, delta patching, content deduplication, ZIP-bomb / Zip-Slip safe extraction, target platform launcher generation, compliance/troubleshooting bundles, case/Windows filename portability validation, update manifest parsing, and build synchronization checks (`#0774`–`#0780`, `#0782`–`#0821`, `#0825`–`#0849`).
 
 ## `PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils`
 
@@ -2424,6 +2642,12 @@ Available project scaffolding templates offered in Studio and CLI generators.
 | `TUTORIAL_5_MIN` | Five-minute interactive walkthrough covering say, menu, show, move, WASD, collide &amp; Java (#0869). |
 | `SANDBOX_2D_LAB` | Open 2D WASD + physics playground laboratory for rapid DSL prototyping (#0900). |
 | `TOP_DOWN_RPG` | Walkable top-down RPG: layered tilemap, village NPCs, quest log, inventory, dungeon portal (#3028). |
+| `TURN_TACTICS` | Turn-based 12x12 tactics battle with 3 hero classes, terrain heights, AP, and enemy AI (#3030). |
+| `DETECTIVE_BOARD` | Detective mystery with crime-scene hotspots, 10 clues, interrogations, and pinboard (#3032). |
+| `ACTION_PLATFORMER_2D` | Side-scrolling 2D platformer with 3 enemy types, checkpoints, moving platforms, and boss (#3034). |
+| `COOP_LOCAL_ONLINE` | Two-player co-op switch puzzle playable in local splitscreen or loopback online session (#3036). |
+| `CARD_DECKBUILDER` | Card deckbuilder with 18 starter cards, 3 encounters, path map, card shop, and boss (#3038). |
+| `FARMING_LIFE_SIM` | Farming life sim with 24 plots, 3 seed types, watering can, shipping box, and 2 NPC schedules (#3040). |
 
 **Methoden**
 
@@ -2777,243 +3001,3 @@ Formats non-intrusive Studio Hub compatibility notices comparing a project's aut
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |
-
-## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
-
-```text
-static final class QualityAssuranceAndReleaseServices.RepositoryLinkChecker
-```
-
-Validates local relative hyperlinks inside Markdown and HTML documentation files (`#0986`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RepositoryLinkChecker()` | Creates a `RepositoryLinkChecker`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink> checkRelativeLinks(Path repoRoot, List<Path> docFiles)` | Verifies all local relative links across `docFiles` exist on disk (`#0986`). | `repoRoot`: repository root path (must not be `null`)<br>`docFiles`: list of Markdown/HTML files to audit | immutable list of unresolved local relative links (empty when healthy) | `IOException`: if reading a doc file fails |
-
-## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink`
-
-```text
-static final record QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink
-```
-
-Broken link entry reported by `RepositoryLinkChecker` (`#0986`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sourceFile` | `String` | document containing the link |
-| `target` | `String` | unresolved relative link target |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BrokenLink(String sourceFile, String target)` | – | `sourceFile`<br>`target` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `String target()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter`
-
-```text
-static final class QualityAssuranceAndReleaseServices.RoadmapProgressReporter
-```
-
-Parses `ZIELE.md` checklist counts by priority and formats Markdown progress tables for `CHANGELOG_DEV.md` (`#0982`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RoadmapProgressReporter()` | Creates a `RoadmapProgressReporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary summarizeZieleMarkdown(Path zielePath)` | Summarizes completed vs. open checklist goals in `zielePath` (`#0982`). | `zielePath`: path to `ZIELE.md` | immutable `RoadmapSummary` | `IOException`: if file reading fails |
-
-## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary`
-
-```text
-static final record QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary
-```
-
-Aggregated priority progress statistics (`#0982`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `completedByPriority` | `Map<String, Integer>` | completed count keyed by priority (`P0..P5`) |
-| `openByPriority` | `Map<String, Integer>` | open count keyed by priority (`P0..P5`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RoadmapSummary(Map<String, Integer> completedByPriority, Map<String, Integer> openByPriority)` | Defensively copies summary maps into immutable maps. | `completedByPriority`<br>`openByPriority` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String formatMarkdownTable()` | Formats summary counts as a Markdown table (`#0982`). | – | Markdown progress table | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Integer> completedByPriority()` | – | – | – | – |
-| `Map<String, Integer> openByPriority()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.ScreenshotFormatExporter`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ScreenshotFormatExporter
-```
-
-Exports Window B framebuffers cleanly as either lossless PNG or compact JPEG web preview without `java.awt` (`#1011`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScreenshotFormatExporter()` | Creates a `ScreenshotFormatExporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] exportLosslessPng(int width, int height, byte[] rgba)` | Encodes RGBA8 pixels losslessly as PNG via STB (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array | PNG bytes | – |
-| `static byte[] exportCompactJpegPreview(int width, int height, byte[] rgba, int quality)` | Encodes RGBA8 pixels compactly as JPEG via LWJGL `STBImageWrite` (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array<br>`quality`: JPEG quality in `1..100` | compact JPEG bytes | – |
-
-## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState`
-
-```text
-static final class QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState
-```
-
-Captures ready Studio layout state automatically saved right after creating a new project (`#1010`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioNewProjectAutoLayoutState()` | Creates a `StudioNewProjectAutoLayoutState`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout prepareNewProjectLayout(Path projectDir)` | Scans and validates `projectDir` immediately after project creation so Studio stays immediately playable in Window B without manual restart (`#1010`). | `projectDir`: newly generated project root | `ReadyLayout` status | – |
-
-## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout`
-
-```text
-static final record QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout
-```
-
-Post-creation Studio readiness summary (`#1010`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `projectDir` | `Path` | created project root |
-| `lintClean` | `boolean` | `true` when initial scan/lint has 0 errors |
-| `explorerExpanded` | `boolean` | whether left explorer panel opened on project files |
-| `activeTab` | `String` | selected Studio tab identifier |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReadyLayout(Path projectDir, boolean lintClean, boolean explorerExpanded, String activeTab)` | – | `projectDir`<br>`lintClean`<br>`explorerExpanded`<br>`activeTab` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path projectDir()` | – | – | – | – |
-| `boolean lintClean()` | – | – | – | – |
-| `boolean explorerExpanded()` | – | – | – | – |
-| `String activeTab()` | – | – | – | – |
-
-## `ReachableReleasePacker`
-
-```text
-final class ReachableReleasePacker
-```
-
-Release-Packer mit erreichbarkeitsbasiertem Asset-Ausschluss (`#5651`). Ermittelt mit `AssetReachability` ausgehend von den Skripten, die das Einstiegslabel des Projekts (`entryLabel` in `project.vjava.json`, Standard `start`) definieren, alle erreichbaren Assets und packt per `VpakArchiver#packExcluding` alle übrigen Assets nicht in das `.vpak`. Der Bericht listet jede ausgeschlossene Datei.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey)` | Packt ein Projekt ohne unreferenzierte Assets; Einstiegsskripte folgen dem Einstiegslabel. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt) | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern oder wenn kein Skript das Einstiegslabel definiert |
-| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey, Collection<String> entryScripts)` | Packt ein Projekt ohne unreferenzierte Assets, ausgehend von expliziten Einstiegsskripten. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt)<br>`entryScripts`: projektrelative Einstiegsskripte | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern |
-
-## `ReachableReleasePacker.Result`
-
-```text
-static final record ReachableReleasePacker.Result
-```
-
-Ergebnis eines Release-Packlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entries` | `List<VpakArchiver.VpakEntryInfo>` | gepackte Einträge des Archivs |
-| `report` | `AssetReachability.Report` | Erreichbarkeitsbericht mit den ausgeschlossenen Assets |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(List<VpakArchiver.VpakEntryInfo> entries, AssetReachability.Report report)` | – | `entries`<br>`report` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VpakArchiver.VpakEntryInfo> entries()` | – | – | – | – |
-| `AssetReachability.Report report()` | – | – | – | – |
-
-## `RenderParityReport`
-
-```text
-final class RenderParityReport
-```
-
-Render-Paritätsbericht (`#5510`): vergleicht Pixelpuffer eines Backends mit einem Referenzbild und erzeugt einen HTML-Bericht, in dem abweichende Backends rot markiert sind. Pixel werden als ARGB-`int`-Arrays verglichen, also ohne `javax.imageio`. Eine Abweichung liegt vor, wenn ein Pixel in einem Kanal um mehr als die Toleranz vom Referenzwert abweicht. Die Klasse liefert nur den Vergleich und den Bericht. Die Screenshots aller Backends in CI und ein echter GLES-Lauf sind hier nicht enthalten; das Akzeptanzkriterium braucht diese Eingaben.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RenderParityReport.Result compare(String backend, int[] reference, int[] actual, int tolerance)` | Vergleicht den Pixelpuffer eines Backends mit der Referenz. | `backend`: Name des Backends<br>`reference`: Referenz-Pixel im ARGB-Format<br>`actual`: Pixel des Backends, gleiche Länge wie die Referenz<br>`tolerance`: größte erlaubte Kanalabweichung je Pixel (0 bis 255) | Vergleichsergebnis | `IllegalArgumentException`: wenn die Längen nicht übereinstimmen oder die Toleranz außerhalb liegt |
-| `static String toHtml(List<RenderParityReport.Result> results)` | Erzeugt den HTML-Bericht. | `results`: Vergleichsergebnisse aller Backends | vollständiges HTML-Dokument; abweichende Zeilen tragen die Klasse `fail` (rot) | – |

@@ -1,8 +1,233 @@
-# `de.swfdtf.tools`: KagayakiIr.Anchor bis PackagingAndDistributionServices
+# `de.swfdtf.tools`: IrVerifier bis NarrativeScriptImporter.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IrVerifier`
+
+```text
+final class IrVerifier
+```
+
+KIR-Verifier (`#5250`): prüft Typkonsistenz, Dominanzbeziehungen, Terminatoren und Positionsanker in KIR-Funktionen und meldet jeden Verstoß als `Diagnostic` mit Funktion, Block-ID und (falls zutreffend) Wertnummer. Geprüfte Regeln: • `Code#STRUCTURE`: Eintrittsblock ohne Vorgänger, eindeutige Block-IDs, Vorgängerlisten passen zu den Kanten, keine unerreichbaren Blöcke, Phis stehen am Blockanfang und haben genau einen Eingang je Vorgänger; • `Code#DEFINITION`: jeder Wert wird genau einmal definiert, jeder Operand ist definiert; • `Code#TYPE`: Operanden-, Ergebnis-, Aufruf-, Phi-, Bedingungs- und Rückgabetypen stimmen; • `Code#DOMINANCE`: jede Definition dominiert alle ihre Verwendungen (bei Phis: das Ende des jeweiligen Vorgängerblocks; im selben Block muss die Definition vor der Verwendung stehen); • `Code#TERMINATOR`: jeder Block endet in genau einem Terminator mit gültigen Zielen; • `Code#ANCHOR`: jede Instruktion (außer Phi), jeder Terminator und jede Funktion trägt einen Anker mit Zeile und Spalte `>= 1` (abschaltbar über `Options#requireAnchors()`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<IrVerifier.Diagnostic> verify(KagayakiIr.Module module)` | Prüft ein Modul mit den Standardoptionen. | `module`: KIR-Modul | gefundene Verstöße (leer = gültig) | – |
+| `static List<IrVerifier.Diagnostic> verify(KagayakiIr.Module module, IrVerifier.Options options)` | Prüft ein Modul. | `module`: KIR-Modul<br>`options`: Optionen | gefundene Verstöße (leer = gültig) | – |
+| `static void verifyOrThrow(KagayakiIr.Module module)` | Prüft ein Modul und wirft bei Verstößen. | `module`: KIR-Modul | – | `IrVerificationException`: bei mindestens einem Verstoß |
+
+## `IrVerifier.Code`
+
+```text
+static final enum IrVerifier.Code
+```
+
+Regelgruppe eines Verstoßes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STRUCTURE` | Graphstruktur (Blöcke, Kanten, Vorgänger, Erreichbarkeit, Phi-Platzierung). |
+| `DEFINITION` | Fehlende oder mehrfache Definition. |
+| `TYPE` | Typverstoß. |
+| `DOMINANCE` | Verstoß gegen die Dominanzbeziehung. |
+| `TERMINATOR` | Fehlender oder ungültiger Terminator. |
+| `ANCHOR` | Fehlender oder ungültiger Positionsanker. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static IrVerifier.Code[] values()` | – | – | – | – |
+| `static IrVerifier.Code valueOf(String name)` | – | `name` | – | – |
+
+## `IrVerifier.Diagnostic`
+
+```text
+static final record IrVerifier.Diagnostic
+```
+
+Ein Verstoß.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `IrVerifier.Code` | Regelgruppe |
+| `function` | `String` | Funktionsname |
+| `block` | `int` | Block-ID oder `-1` bei Verstößen auf Funktionsebene |
+| `value` | `int` | Wertnummer oder `-1` |
+| `message` | `String` | Beschreibung (enthält bei Blockbezug die Block-ID als `bN`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(IrVerifier.Code code, String function, int block, int value, String message)` | – | `code`<br>`function`<br>`block`<br>`value`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | Formatiert den Verstoß als `[CODE] fn bN %v: Text`. | – | Meldungstext | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `IrVerifier.Code code()` | – | – | – | – |
+| `String function()` | – | – | – | – |
+| `int block()` | – | – | – | – |
+| `int value()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `IrVerifier.IrVerificationException`
+
+```text
+static final class IrVerifier.IrVerificationException extends RuntimeException
+```
+
+Wird von `verifyOrThrow(KagayakiIr.Module)` bei Verstößen geworfen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IrVerificationException(List<IrVerifier.Diagnostic> diagnostics)` | Erzeugt die Ausnahme. | `diagnostics`: Verstöße (nicht leer) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<IrVerifier.Diagnostic> diagnostics()` | Liefert alle Verstöße. | – | Verstöße | – |
+
+## `IrVerifier.Options`
+
+```text
+static final record IrVerifier.Options
+```
+
+Prüfoptionen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `requireAnchors` | `boolean` | verlangt Positionsanker an Funktionen, Instruktionen (außer Phi) und Terminatoren |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `IrVerifier.Options` | – | Standard: Anker sind Pflicht. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(boolean requireAnchors)` | – | `requireAnchors` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean requireAnchors()` | – | – | – | – |
+
+## `JavaBlockImportAssistant`
+
+```text
+final class JavaBlockImportAssistant
+```
+
+Vervollständigung für Engine-APIs und JOML-Typen innerhalb von `@->{ ... }<<` samt automatischem Header-Import (`#1302`). Der Import steht in einem Java-Block am Skriptkopf; der Java-Block-Compiler hebt Importe in alle Blöcke.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JavaBlockImportAssistant()` | Erzeugt den Assistenten. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isInJavaBlock(String source, int caret)` | Prüft, ob die Position in einem Java-Block liegt. | `source`: Quelltext<br>`caret`: Zeichenposition | `true` innerhalb von `@->{ ... }<<` | – |
+| `List<JavaBlockImportAssistant.Completion> suggest(String source, int caret)` | Vorschläge zum Bezeichner links vom Cursor. | `source`: Quelltext<br>`caret`: Cursorposition | passende Typen, außerhalb von Java-Blöcken leer | – |
+| `String apply(String source, int caret, JavaBlockImportAssistant.Completion completion)` | Übernimmt einen Vorschlag und ergänzt bei Bedarf den Import im Skriptkopf. | `source`: Quelltext<br>`caret`: Cursorposition<br>`completion`: gewählter Eintrag | neuer Quelltext | – |
+
+## `JavaBlockImportAssistant.Completion`
+
+```text
+static final record JavaBlockImportAssistant.Completion
+```
+
+Ein Popup-Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `simpleName` | `String` | einfacher Typname |
+| `qualifiedName` | `String` | vollqualifizierter Typname |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Completion(String simpleName, String qualifiedName)` | – | `simpleName`<br>`qualifiedName` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String simpleName()` | – | – | – | – |
+| `String qualifiedName()` | – | – | – | – |
+
+## `JsonSchemaValidator`
+
+```text
+final class JsonSchemaValidator
+```
+
+Prüft JSON gegen eine Teilmenge von JSON Schema (`#5486`): `type`, `required`, `properties`, `additionalProperties: false`, `items`, `minItems`, `minLength`, `enum`, `pattern`, `minimum` und `maximum`. Andere Schlüsselwörter werden abgelehnt, damit keine Regel unbemerkt wirkungslos bleibt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> validate(JsonElement value, JsonObject schema)` | Prüft ein Dokument. | `value`: Dokument<br>`schema`: Schema | Fehlermeldungen mit JSON-Pfad; leer, wenn das Dokument gültig ist | `IllegalArgumentException`: bei nicht unterstützten Schlüsselwörtern |
+
+## `KagayakiIr`
+
+```text
+final class KagayakiIr
+```
+
+KIR — die Kompilier-Zwischendarstellung von KAGAYAKI zwischen getyptem AST und JVM-Bytecode (`#5227`). KIR ist die stabile, dokumentierte Werkzeug-Schnittstelle über der internen `VJavaSsaIr`: SSA-Form mit getypten Werten, Basisblöcken, expliziten Kontrollflusskanten (Vorgängerlisten plus Sprungziele im Terminator) und Quellpositionsankern an jeder Instruktion und jedem Terminator. `lower(VJavaTypeChecker.Result, String)` erzeugt KIR aus einem typgeprüften Modul (dieselbe SSA-Konstruktion wie der Bytecode-Compiler), `print(Module)` und `parse(String)` bilden das textuelle Format verlustfrei aufeinander ab: `parse(print(m)).equals(m)` und `print(parse(t)).equals(t)` für jeden gedruckten Text `t`. Textformat (Version `{@value #FORMAT_VERSION}`) module = "kir " VERSION NL "module " MODNAME " " STRING NL \{ NL function \} function = "fn " IDENT "(" \[ param \{ ", " param \} \] ") -&gt; " type \[ anchor \] " \{" NL \{ block \} "\}" NL param = VALUE ": " type block = LABEL ":" \[ " preds(" LABEL \{ ", " LABEL \} ")" \] NL \{ " " instr NL \} " " term NL instr = VALUE ": " type " = " op \[ anchor \] op = binop " " operand ", " operand binop = add|sub|mul|div|rem|cmp.eq|cmp.ne|cmp.lt|cmp.le | unop " " operand |cmp.gt|cmp.ge; unop = neg|not | "call " IDENT "(" \[ operands \] ")" | "builtin " IDENT "(" \[ operands \] ")" | "phi " "\[" LABEL ": " operand "\]" \{ ", \[" LABEL ": " operand "\]" \} term = ( "jump " LABEL | "br " operand ", " LABEL ", " LABEL | "ret" \[ " " operand \] ) \[ anchor \] operand = VALUE | "int " LONG | "float " DOUBLE | "bool " ( "true" | "false" ) anchor = " @" \[ STRING ":" \] LINE ":" COLUMN (ohne Datei = Quelldatei des Moduls) type = "int" | "float" | "bool" | "void" VALUE = "%" ZAHL; LABEL = "b" ZAHL; STRING = Java-artig mit \" und \\ maskiert; DOUBLE = Double.toString Semantik: `int` = 64-Bit-Ganzzahl, `float` = IEEE-754-double, `bool` = Wahrheitswert, `void` nur als Rückgabetyp. Jeder Wert wird genau einmal definiert (Parameter oder Instruktion); Phi-Eingänge stehen in der Reihenfolge der Vorgängerliste. Die Blöcke stehen in Reverse-Postorder, der erste ist der Eintritt. Konstanten sind Inline-Operanden. `verify(Module)` prüft diese Invarianten.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT_VERSION` | `String` | `"1"` | Version des Textformats. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static KagayakiIr.Module lower(VJavaTypeChecker.Result checked, String module)` | Übersetzt alle bytecodefähigen (skalaren) Funktionen eines typgeprüften Moduls nach KIR. | `checked`: typgeprüftes Programm ohne Fehler<br>`module`: Modulname | KIR-Modul | `IllegalArgumentException`: bei Typfehlern oder unbekanntem Modul |
+| `static KagayakiIr.Function lower(VJavaSsaIr.Function fn, String sourceFile, VJavaCoreAst.Pos declPos)` | Übersetzt eine SSA-Funktion nach KIR. | `fn`: SSA-Funktion<br>`sourceFile`: Standarddatei für Anker ohne Dateiangabe<br>`declPos`: Position der Deklaration oder `null` | KIR-Funktion | – |
+| `static String print(KagayakiIr.Module module)` | Druckt ein Modul im Textformat. | `module`: Modul | KIR-Text | – |
+| `static KagayakiIr.Module parse(String text)` | Parst KIR-Text. | `text`: KIR-Text | Modul | `KirParseException`: bei Syntaxfehlern |
+| `static List<String> verify(KagayakiIr.Module module)` | Prüft die strukturellen KIR-Invarianten (eindeutige Definitionen, definierte Operanden, Kanten konsistent zu Vorgängerlisten, Phi-Eingänge = Vorgänger, Typen der Konstanten und Bedingungen). | `module`: Modul | gefundene Verstöße (leer = gültig) | – |
 
 ## `KagayakiIr.Anchor`
 
@@ -3086,221 +3311,3 @@ Importergebnis.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String vjava()` | – | – | – | – |
 | `List<String> warnings()` | – | – | – | – |
-
-## `NativeImageMetadataGenerator`
-
-```text
-final class NativeImageMetadataGenerator
-```
-
-Erzeugt GraalVM-`native-image`-Metadaten aus einem Smoke-Lauf (`#2846`), ohne GraalVM zu benötigen. Der Lauf (`NativeImageSmoke`) wird in einem eigenen Classloader ausgeführt, der jede geladene `de.swfdtf`-Klasse und jeden über ihn angeforderten Classpath-Ressourcenpfad aufzeichnet. Ergänzt werden statisch alle Klassen des vJava-Laufzeitpakets `de.swfdtf.parser`, die aus Java-Blöcken übersetzten Klassen und alle Ressourcen unter `de/swfdtf`. Die Block-Klassen muss ein Native-Image-Build zusätzlich als vorübersetzten Bytecode auf dem Classpath erhalten. Nicht erfasst: Zugriffe über JNI-Aufrufe aus nativem Code und Ressourcen über andere Classloader.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LOCATION` | `String` | `"META-INF/native-image/de.swfdtf/kagayaki"` | Ablage relativ zum Ausgabeverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NativeImageMetadataGenerator.Metadata generate(Path projectDir, Path outputDir)` | Führt den Smoke-Lauf aus und schreibt `reflect-config.json`, `jni-config.json`, `resource-config.json` und `reachability-metadata.json`. | `projectDir`: Projekt mit `.vjava`-Skripten<br>`outputDir`: Ausgabeverzeichnis | erfasste Metadaten | `IOException`: wenn der Smoke-Lauf fehlschlägt oder nicht geschrieben werden kann |
-| `static SortedSet<String> runtimeClasses()` | Alle Klassen des vJava-Laufzeitpakets, statisch vom Classpath gelesen. | – | vollqualifizierte Namen | `IOException`: bei Lesefehlern |
-
-## `NativeImageMetadataGenerator.Metadata`
-
-```text
-static final record NativeImageMetadataGenerator.Metadata
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `classes` | `SortedSet<String>` | reflektiv registrierte Klassen |
-| `jniClasses` | `SortedSet<String>` | Klassen mit `native`-Methoden |
-| `resources` | `SortedSet<String>` | Ressourcenpfade |
-| `directory` | `Path` | Verzeichnis der geschriebenen Dateien |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Metadata(SortedSet<String> classes, SortedSet<String> jniClasses, SortedSet<String> resources, Path directory)` | – | `classes`<br>`jniClasses`<br>`resources`<br>`directory` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SortedSet<String> classes()` | – | – | – | – |
-| `SortedSet<String> jniClasses()` | – | – | – | – |
-| `SortedSet<String> resources()` | – | – | – | – |
-| `Path directory()` | – | – | – | – |
-
-## `NativeImageSmoke`
-
-```text
-final class NativeImageSmoke
-```
-
-Begrenzter Headless-Smoke-Lauf eines Projekts für `NativeImageMetadataGenerator` (`#2846`): parsen, starten, Dialoge weiterschalten und jeweils die erste Menüoption wählen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void run(Path projectDir)` | Führt den Smoke-Lauf aus. | `projectDir`: Projektwurzel | – | – |
-| `static void main(String[] args)` | CLI-Einstieg für einen Lauf in eigener JVM. | `args`: `<projektverzeichnis>` | – | – |
-
-## `NoveltyPlaytestBot`
-
-```text
-final class NoveltyPlaytestBot
-```
-
-Playtest-Bot mit Neugier-Exploration per Novelty-Search (`#1412`). Der Bot wählt in jedem Schritt die Aktion, deren Folgezustand am seltensten besucht wurde; Gleichstände entscheidet der Zufall. Nach jedem Ende startet er neu am Anfangszustand. Zum Vergleich dient `randomWalk(Game, long, int, int)`, das gleichverteilt zufällige Aktionen wählt. Die Klasse prüft nur Zustandsmodelle; eine Anbindung an vJava-Projekte und Java-Minispiele folgt separat.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NoveltyPlaytestBot.Result noveltySearch(NoveltyPlaytestBot.Game game, long seed, int totalEndings, int maxSteps)` | Sucht Enden per Novelty-Search. | `game`: Spielmodell<br>`seed`: Startwert des Zufalls für Gleichstände<br>`totalEndings`: Anzahl der Enden, bei deren Fund der Lauf endet<br>`maxSteps`: Obergrenze der Schritte | Ergebnis des Laufs | – |
-| `static NoveltyPlaytestBot.Result randomWalk(NoveltyPlaytestBot.Game game, long seed, int totalEndings, int maxSteps)` | Sucht Enden mit gleichverteilten Zufallsaktionen, zum Vergleich mit `noveltySearch`. | `game`: Spielmodell<br>`seed`: Startwert des Zufalls<br>`totalEndings`: Anzahl der Enden, bei deren Fund der Lauf endet<br>`maxSteps`: Obergrenze der Schritte | Ergebnis des Laufs | – |
-
-## `NoveltyPlaytestBot.Game`
-
-```text
-static interface NoveltyPlaytestBot.Game
-```
-
-Zustandsmodell eines Spiels; Zustände sind als `long` kodiert.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long initialState()` | Anfangszustand jedes Durchlaufs. | – | kodierter Anfangszustand | – |
-| `int actionCount()` | Anzahl der Aktionen in jedem Zustand. | – | Anzahl Aktionen, größer als 0 | – |
-| `long apply(long state, int action)` | Folgezustand nach einer Aktion. | `state`: aktueller Zustand<br>`action`: Aktion im Bereich `[0, actionCount())` | Folgezustand | – |
-| `boolean isEnding(long state)` | Prüft, ob ein Zustand ein Ende darstellt. | `state`: Zustand | `true` bei einem Ende | – |
-
-## `NoveltyPlaytestBot.Result`
-
-```text
-static final record NoveltyPlaytestBot.Result
-```
-
-Ergebnis eines Testlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `steps` | `int` | Anzahl ausgeführter Schritte bis zum Abbruch |
-| `endingsFound` | `int` | Anzahl verschiedener gefundener Enden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(int steps, int endingsFound)` | – | `steps`<br>`endingsFound` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int steps()` | – | – | – | – |
-| `int endingsFound()` | – | – | – | – |
-
-## `OfficialTemplateCatalog`
-
-```text
-final class OfficialTemplateCatalog
-```
-
-Katalog der offiziellen Vorlagen mit ihren Template-Manifest-v2-Deklarationen (`#3022`). Jede `ProjectTemplateGenerator.TemplateType` erhält Genre, DSL-Module, Input-Maps und Asset-Budgets; `materialize(ProjectTemplateGenerator.TemplateType, Path)` erzeugt die Vorlage samt `template.vjava.json`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TOTAL_BUDGET` | `long` | `4194304` | Gesamtbudget je offizieller Vorlage (4 MiB; generierte Vorlagen liegen deutlich unter 2 MB). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TemplateManifest> all()` | Liefert die Manifeste aller offiziellen Vorlagen in Enum-Reihenfolge. | – | Manifeste | – |
-| `static TemplateManifest manifestFor(ProjectTemplateGenerator.TemplateType type)` | Liefert das Manifest einer offiziellen Vorlage. | `type`: Vorlagentyp | Manifest v2 | – |
-| `static Path materialize(ProjectTemplateGenerator.TemplateType type, Path targetDir)` | Erzeugt eine offizielle Vorlage in `targetDir` und schreibt ihr Manifest. | `type`: Vorlagentyp<br>`targetDir`: Zielverzeichnis | Projekt-Wurzel | `IOException`: bei Schreibfehlern |
-
-## `OpenAlLoopbackMixdown`
-
-```text
-final class OpenAlLoopbackMixdown
-```
-
-Rendert Stimmen über das echte OpenAL-Backend ohne Audiogerät in einen Float-Puffer (`#3246`). Dafür dient die Erweiterung `ALC_SOFT_loopback`: der Mixer läuft deterministisch und schneller als Echtzeit, HRTF und Ausgangs-Limiter sind abgeschaltet, damit der Puffer den reinen Mixdown zeigt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHANNELS` | `int` | `2` | Kanalzahl des Mixdowns (Stereo). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isSupported(int sampleRate)` | Prüft, ob die OpenAL-Bibliothek Loopback-Rendering mit Stereo-Float anbietet. | `sampleRate`: Abtastrate in Hz | `true` wenn `render` lauffähig ist | – |
-| `static float[] render(List<OpenAlLoopbackMixdown.Voice> voices, int sampleRate, int frames)` | Rendert alle Stimmen gleichzeitig ab Zeitpunkt 0 und liefert den Stereo-Mixdown. | `voices`: Stimmen (mindestens eine)<br>`sampleRate`: Abtastrate in Hz<br>`frames`: Anzahl zu rendernder Frames (`> 0`) | interleaved Stereo-Samples (`frames * 2`) | `IllegalStateException`: wenn OpenAL kein Loopback-Rendering anbietet oder ein OpenAL-Fehler auftritt |
-
-## `OpenAlLoopbackMixdown.Voice`
-
-```text
-static final record OpenAlLoopbackMixdown.Voice
-```
-
-Eine Mono-Stimme des Mixdowns.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `audio` | `AudioDecoder.DecodedAudio` | Quelle (mono, 16-Bit-PCM wird hochgeladen) |
-| `gain` | `float` | Quellenlautstärke (&ge; 0) |
-| `pan` | `float` | Stereoposition von `-1` (links) bis `1` (rechts) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Voice(AudioDecoder.DecodedAudio audio, float gain, float pan)` | Prüft Kanalzahl, Lautstärke und Panning. | `audio`<br>`gain`<br>`pan` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `AudioDecoder.DecodedAudio audio()` | – | – | – | – |
-| `float gain()` | – | – | – | – |
-| `float pan()` | – | – | – | – |
-
-## `PackagingAndDistributionServices`
-
-```text
-final class PackagingAndDistributionServices
-```
-
-Chapter 10 packaging, compression optimization, deterministic parallel \`.vpak\` building, Ed25519 signature verification, delta patching, content deduplication, ZIP-bomb / Zip-Slip safe extraction, target platform launcher generation, compliance/troubleshooting bundles, case/Windows filename portability validation, update manifest parsing, and build synchronization checks (`#0774`–`#0780`, `#0782`–`#0821`, `#0825`–`#0849`).

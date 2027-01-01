@@ -77,6 +77,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - Grenzen: Es sind Bausteine der Engine. Das Spiel und das Einstellungsmenü nutzen sie noch nicht. GLFW meldet
   keine Kontaktfläche, Handballen erkennt nur ein Backend, das `majorAxis` liefert.
 
+## [Kapitel 11] Sechs Genre-Vorlagen spielbar
+
+- Abgehakt: #3030, #3032, #3034, #3036, #3038, #3040. Belege: die gleichnamigen `*StarterTest`.
+- `TURN_TACTICS`, `DETECTIVE_BOARD`, `ACTION_PLATFORMER_2D`, `COOP_LOCAL_ONLINE`, `CARD_DECKBUILDER` und
+  `FARMING_LIFE_SIM` erzeugen jetzt spielbare Projekte mit Bildern, Ton und englischer Übersetzung.
+- Grenzen: Online-Koop läuft nur als Loopback im selben Prozess. Taktikfeld und Pinnwand werden über Menüs bedient,
+  nicht per Maus auf dem Spielfeld.
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
