@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Geräuschbeschreibungen (SDH)
+
+- Abgehakt: #2692. Beleg: `Chapter9SdhCaptionTest`.
+- Einstellung `accessibilitySdhCaptions`: Geräusche und Musik erscheinen als `[…]`, Text aus
+  `old "sdh.<name>"`. Kamerawackeln wird nicht beschrieben.
+
 ## [Kapitel 9] Produktionswerkzeuge
 
 - Abgehakt: #2723, #2728, #2734, #2741, #2742, #2745. Belege: `Chapter9ProductionToolsTest`,

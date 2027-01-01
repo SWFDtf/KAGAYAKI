@@ -108,6 +108,7 @@ public final class PreferencesState {
     private boolean secondSubtitleAbove;
     private int avOffsetMillis;
     private boolean audioDescription;
+    private boolean accessibilitySdhCaptions;
     private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
@@ -351,6 +352,7 @@ public final class PreferencesState {
         secondSubtitleAbove = source.secondSubtitleAbove;
         avOffsetMillis = source.avOffsetMillis;
         audioDescription = source.audioDescription;
+        accessibilitySdhCaptions = source.accessibilitySdhCaptions;
         clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
@@ -1918,5 +1920,23 @@ public final class PreferencesState {
      */
     public synchronized void setAudioDescription(boolean value) {
         this.audioDescription = value;
+    }
+
+    /**
+     * Returns whether sound and music cues are captioned for deaf and hard-of-hearing players ({@code #2692}).
+     *
+     * @return {@code true} when switched on
+     */
+    public synchronized boolean isAccessibilitySdhCaptions() {
+        return accessibilitySdhCaptions;
+    }
+
+    /**
+     * Switches the SDH cues.
+     *
+     * @param value {@code true} to caption them as {@code [cue]}
+     */
+    public synchronized void setAccessibilitySdhCaptions(boolean value) {
+        this.accessibilitySdhCaptions = value;
     }
 }

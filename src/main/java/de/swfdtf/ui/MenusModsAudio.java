@@ -113,6 +113,13 @@ final class MenusModsAudio {
             description[0].setText(descriptionLabel());
         });
         box.addChild(description[0]);
+        TextButton[] sdh = new TextButton[1];
+        sdh[0] = UiMediaSupport.createActionButton(sdhLabel(), 420.0f, 44.0f, () -> {
+            PreferencesState prefs = session.getPreferencesState();
+            prefs.setAccessibilitySdhCaptions(!prefs.isAccessibilitySdhCaptions());
+            sdh[0].setText(sdhLabel());
+        });
+        box.addChild(sdh[0]);
         box.addChild(UiMediaSupport.createActionButton("Zurück", 200.0f, 44.0f,
                 () -> screens.hideScreen(CAPTION_SCREEN)));
         backdrop.addChild(box);
@@ -125,6 +132,11 @@ final class MenusModsAudio {
         if (stored != null) {
             overlay.applyPreset(stored);
         }
+    }
+
+    private String sdhLabel() {
+        return "Geräuschbeschreibungen: "
+                + (session.getPreferencesState().isAccessibilitySdhCaptions() ? "AN" : "AUS");
     }
 
     private String descriptionLabel() {
