@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Geschlechts-Übereinstimmung
+
+- Abgehakt: #2727. Beleg: `Chapter9GenderAgreementTest`. `{hero.gender, select, f {lista} other {listo}}`
+  liest die Variable `hero_gender`.
+
 ## [Kapitel 9] Badge-Breiten
 
 - Abgehakt: #2770. Beleg: `Chapter9BadgeFitTest`. `"badges": {"SKIP": 60}` in `.vjavalint.json`

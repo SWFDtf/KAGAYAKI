@@ -3336,6 +3336,10 @@ public final class ScriptRuntime {
         if (declined != null) {
             return declined;
         }
+        // #2727: {hero.gender, select, ...} liest dieselbe Variable wie die Fallformen.
+        if (key.endsWith(".gender") && stateStore.has(key.replace('.', '_'))) {
+            return stateStore.get(key.replace('.', '_'));
+        }
         if (key.indexOf('.') >= 0 || key.indexOf('[') >= 0 || key.indexOf('(') >= 0) {
             try {
                 return eval(key);
