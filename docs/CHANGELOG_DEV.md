@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Wartung von Speicherständen und Sync-Bausteine
+
+- Abgehakt: #2258, #2268, #2271, #2275, #2276, #2279, #2302, #2303. Beleg: `SyncAndMaintenanceBlocksTest`.
+- Gebaut, nicht abgehakt: #2267 (kein Flowchart-Tooltip im Spiel), #2278 (Frame-Zeit im laufenden Spiel nicht
+  gemessen), #2281 und #2290 (noch in keinen Upload- bzw. Mod-Weg eingebaut).
+- Grenzen: Eigenständige Klassen. Virtuelle Threads haben keine Priorität (#2258). Die Mermaid-Syntax (#2271)
+  prüft nur der Test, nicht Mermaid selbst.
+
 ## [Kapitel 7] Keyframes, Replay und Speicherdatei mit Segmenten
 
 - Abgehakt: #2252, #2280, #2285, #2296, #2297, #2301, #2304, #2305, #2308, #2309. Beleg:

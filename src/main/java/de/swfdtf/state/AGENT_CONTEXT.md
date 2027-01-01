@@ -94,6 +94,18 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `UnknownFieldPreservationBag` | `final class` | `#2304`: bewahrt unbekannte Felder |
 | `SegmentDirectoryContainer` | `final class` | `#2305`, `#2308`: Segmente mit Inhaltsverzeichnis und eigener Prüfsumme |
 | `TransactionalBatchCommitObserver` | `final class` | `#2309`: Listener erst nach sicherem Schreiben |
+| `DeltaCompactionJob` | `final class` | `#2258`: fasst Delta-Ketten im Virtual Thread zusammen, Tausch per CAS. |
+| `SiblingChoicePreview` | `final class` | `#2267`: Tooltip-Zeilen: gesehene Optionen im Klartext, Rest maskiert. |
+| `AutoPruneTempBranches` | `final class` | `#2268`: entfernt alte Auto-/Quick-Blätter, schützt manuelle Saves und Endings. |
+| `DotGraphTimelineExporter` | `final class` | `#2271`: Save-Baum als Mermaid oder Graphviz, CLI. |
+| `CloudQuotaBudgeter` | `final class` | `#2275`: halbiert alte Thumbnails ab 90 % Quote. |
+| `OfflineSyncOutboxQueue` | `final class` | `#2276`: persistente Sync-Warteschlange mit Idempotenz-Schlüsseln und Backoff. |
+| `BandwidthThrottledSyncAdapter` | `final class` | `#2278`: Token-Bucket um einen Upload-Stream. |
+| `SyncConflictDryRunSimulator` | `final class` | `#2279`: Drei-Wege-Vergleich zweier Verzeichnisse, nur lesend. |
+| `SelectiveSlotSyncFilter` | `final class` | `#2281`: schließt Debug-, Ephemeral- und Glob-Slots vom Sync aus. |
+| `ModPayloadNamespaces` | `final class` | `#2290`: getrennte Save-Namensräume je Mod, optional signiert. |
+| `WalCheckpointCompactor` | `final class` | `#2302`: faltet das WAL in eine Basisdatei. |
+| `SchemaMigrationChain` | `final class` | `#2303`: kürzester Migrationspfad im Speicher. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
