@@ -1050,6 +1050,37 @@ public final class StyledTextLayout {
         return leadFrom == leadTo ? right : right * Math.clamp((x - leadFrom) / (leadTo - leadFrom), 0.0f, 1.0f);
     }
 
+    /**
+     * Versatz durch {@code {wave}} und {@code {jitter}}. Akzente und andere kombinierende Zeichen bewegen sich wie
+     * ihr Grundzeichen ({@code #2717}).
+     */
+    static float[] animationOffset(String text, int charIndex, boolean wave, boolean jitter, float sizePx,
+                                   double elapsedTimeSeconds) {
+        int base = Math.min(charIndex, text.length() - 1);
+        while (base > 0 && isAttached(text.charAt(base))) {
+            base--;
+        }
+        float dx = 0.0f;
+        float dy = 0.0f;
+        if (wave) {
+            float amp = Math.max(2.0f, sizePx * 0.14f);
+            dy += (float) Math.sin(elapsedTimeSeconds * 5.0 + base * 0.65) * amp;
+        }
+        if (jitter) {
+            float amp = Math.max(1.0f, sizePx * 0.06f);
+            double phase = Math.floor(elapsedTimeSeconds * 45.0);
+            dx += (float) Math.sin(phase * 12.9898 + base * 78.233) * amp;
+            dy += (float) Math.cos(phase * 93.9898 + base * 37.719) * amp;
+        }
+        return new float[] {dx, dy};
+    }
+
+    private static boolean isAttached(char c) {
+        int type = Character.getType(c);
+        return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK || c == '\u200D';
+    }
+
     private void renderGlyphQuad(
             RenderPipeline2D pipeline,
             GlyphQuad quad,
@@ -1070,18 +1101,10 @@ public final class StyledTextLayout {
             return;
         }
 
-        float dx = 0.0f;
-        float dy = 0.0f;
-        if (quad.wave()) {
-            float amp = Math.max(2.0f, quad.effectiveSizePx() * 0.14f);
-            dy += (float) Math.sin(elapsedTimeSeconds * 5.0 + quad.charIndex() * 0.65) * amp;
-        }
-        if (quad.jitter()) {
-            float amp = Math.max(1.0f, quad.effectiveSizePx() * 0.06f);
-            double phase = Math.floor(elapsedTimeSeconds * 45.0);
-            dx += (float) Math.sin(phase * 12.9898 + quad.charIndex() * 78.233) * amp;
-            dy += (float) Math.cos(phase * 93.9898 + quad.charIndex() * 37.719) * amp;
-        }
+        float[] offset = animationOffset(richText.plainText(), quad.charIndex(), quad.wave(), quad.jitter(),
+                quad.effectiveSizePx(), elapsedTimeSeconds);
+        float dx = offset[0];
+        float dy = offset[1];
 
         float baseX = originX + quad.x() + dx;
         float baseY = originY + quad.y() + dy;

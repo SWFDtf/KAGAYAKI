@@ -16,6 +16,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `BezierPathTextLayout` | `final class` | `#2716`: Zeichenplätze auf einer Bézier-Kurve. |
 | `ExposureMonitor` | `final class` | `#1778`: Falschfarben-Belichtung, IRE-Histogramm und Clipping strikt über `1.0` (CPU-Kern, ohne Overlay). |
 | `MeasureTape3D` | `final class` | `#1779`: Messband und Winkelmesser über OBB-Raycast (CPU-Kern, ohne Viewport-Overlay). |
 | `TexelDensityChecker` | `final class` | `#1780`: Texel-Dichte mit Grenzen 128 und 1024 px/m (CPU-Kern, ohne Material-Verdrahtung). |

@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Animierte Akzente, Text auf dem Pfad
+
+- `{wave}` und `{jitter}` bewegen Akzente und Vokalzeichen jetzt zusammen mit ihrem Grundzeichen.
+- `BezierPathTextLayout` rechnet Zeichenplätze auf Kurven (noch nicht im Spiel verdrahtet).
+
 ## [Kapitel 9] Gespiegelte Textbox, Sprach-Smoke-Test, Spielstand-Matrix
 
 - Nine-Slice-Rahmen werden unter Rechts-nach-links-Sprachen seitenverkehrt gezeichnet.
