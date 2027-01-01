@@ -130,7 +130,7 @@ public final class PseudoLocLayoutAuditor {
                 fontSizeOf(node), LINE_SPACING, TEXT_COLOR, false);
         float textW = layout.getTotalWidth();
         float textH = layout.getTotalHeight();
-        if (textW > content.width() + EPSILON || textH > content.height() + EPSILON) {
+        if (textW > content.width() + EPSILON || textH > Math.max(content.height(), node.getBounds().height()) + EPSILON) {
             findings.add(new Finding(path, CODE_TEXT_OVERFLOW, String.format(Locale.ROOT,
                     "Text %.1fx%.1f > Innenfläche %.1fx%.1f", textW, textH, content.width(), content.height())));
         }

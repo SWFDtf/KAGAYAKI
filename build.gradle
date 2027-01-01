@@ -1107,3 +1107,11 @@ tasks.register('exportGame', JavaExec) {
         }
     }
 }
+
+tasks.register('pseudoLocScreenCheck', JavaExec) {
+    group = 'verification'
+    description = 'Prüft alle eingebauten Screens mit Pseudotext auf Überläufe (#2644).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PseudoLocScreenCheck'
+    args = [project.findProperty('pseudoProject') ?: 'demo/project', 'src/test/resources/de/pseudoloc-demo-baseline.txt']
+}

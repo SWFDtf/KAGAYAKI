@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Pseudotext-Prüfung aller Screens
+
+- Abgehakt: #2644. Beleg: `PseudoLocScreenCheckTest` und `./gradlew pseudoLocScreenCheck`.
+- Der Test baut 17 Screens mit dem Demo-Projekt ohne Fenster auf; neue Überläufe machen ihn rot.
+- Grenzen: 127 bestehende Befunde stehen in `pseudoloc-demo-baseline.txt` und sind noch nicht behoben.
+
 ## [Kapitel 9] PO-Export aus dem Projekt
 
 - Abgehakt: #2645. Beleg: `PoProjectExchangeTest` (`msgfmt --check` für de, en, pl, ru, ar).
