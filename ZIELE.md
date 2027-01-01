@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.870** offene Ziele (`[ ]`) (**1.334** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.860** offene Ziele (`[ ]`) (**1.344** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.162 | 1.251 | 2.413 |
+| `[P2]` | 1.172 | 1.241 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.355** | **3.870** | **6.225** |
+| **Summe** | **2.365** | **3.860** | **6.225** |
 
 ## Legende
 
@@ -5248,16 +5248,16 @@
 - [x] **#5049** `[P1]` `de.swfdtf.core` — **Multiplayer-API in `.vjava` (`NetScriptBindings`):** Skriptbefehle für `host`, `join`, `rpc`, `@replicated`-Variablen und Lobby-Abfragen mit Typprüfung. *Akzeptanz:* Beispiel-Skript einer Zwei-Spieler-Abstimmung läuft im Netzwerk ohne Java-Code.
 - [x] **#5050** `[P1]` `de.swfdtf.core` — **Multi-Instanz-Testmodus im Studio (`MultiClientLauncher`):** Startet Server und mehrere Clients aus dem Studio in separaten Fenstern oder Prozessen mit gemeinsamer Log-Ansicht. *Akzeptanz:* Ein Klick startet einen Server und drei Clients, die automatisch verbinden.
 - [x] **#5051** `[P1]` `de.swfdtf.state` — **Relevanz- und Interest-Management (`InterestGrid`):** Bestimmt pro Client sichtbare Entitäten über räumliche Gitter, Sichtbarkeitsgruppen und Prioritätsakkumulation. *Akzeptanz:* In einer 10 000-Entitäten-Welt erhält jeder Client nur relevante Entitäten; Bandbreite sinkt um 90 %.
-- [ ] **#5052** `[P2]` `de.swfdtf.state` — **Prioritäts-Akkumulator für Snapshot-Budget (`ReplicationPrioritizer`):** Verteilt das Paket-Budget nach Distanz, Wichtigkeit und Wartezeit, sodass jede Entität irgendwann aktualisiert wird. *Akzeptanz:* Keine relevante Entität bleibt im Test länger als 1 s ohne Update.
-- [ ] **#5053** `[P2]` `de.swfdtf.net` — **Quantisierung von Transformationen (`TransformQuantizer`):** Smallest-Three-Quaternion-Kompression, positionsbezogene Gitterquantisierung und Delta zur Vorhersage. *Akzeptanz:* Transform belegt im Mittel unter 40 Bit bei maximalem Fehler 1 mm und 0,1°.
-- [ ] **#5054** `[P2]` `de.swfdtf.net` — **Statistische Entropie-Kodierung (`AdaptiveRangeCoder`):** Range-Coding mit adaptiven Modellen pro Feld für weitere Snapshot-Kompression. *Akzeptanz:* Zusätzliche 25 % Größenreduktion gegenüber reinem Bit-Packing im Benchmark-Datensatz.
-- [ ] **#5055** `[P2]` `de.swfdtf.state` — **Lag-Kompensation für Treffer (`LagCompensator`):** Server spult Hitboxen auf den Zeitpunkt zurück, den der Schütze gesehen hat, und prüft Treffer gegen die historische Pose. *Akzeptanz:* Bei 150 ms Latenz werden 99 % der client-seitig sichtbaren Treffer serverseitig bestätigt.
-- [ ] **#5056** `[P2]` `de.swfdtf.state` — **Historien-Puffer für Hitboxen (`HitboxHistory`):** Speichert Hitbox-Transformationen pro Tick für die letzten 1000 ms mit Interpolation zwischen Ticks. *Akzeptanz:* Abfrage einer historischen Pose dauert unter 5 µs.
-- [ ] **#5057** `[P2]` `de.swfdtf.state` — **Vorhersage von Projektilen (`PredictedProjectile`):** Client spawnt Projektile vorhergesagt und gleicht sie mit Server-Projektilen per Spawn-ID ab. *Akzeptanz:* Vorhergesagtes Projektil verschmilzt ohne sichtbaren Doppel-Spawn mit dem Server-Projektil.
-- [ ] **#5058** `[P2]` `de.swfdtf.state` — **Fehlerglättung bei Korrekturen (`ErrorSmoother`):** Verteilt Positionskorrekturen nach Reconciliation über mehrere Frames mit exponentiellem Abklingen nur visuell. *Akzeptanz:* Korrektur von 20 cm wird über 100 ms ohne Ruck dargestellt, Simulationszustand bleibt korrekt.
-- [ ] **#5059** `[P2]` `de.swfdtf.state` — **Rollback-fähige Physik-Integration (`RollbackPhysicsAdapter`):** Kapselt den deterministischen 2D-Physikzustand inklusive Broadphase und Contacts für Snapshot und Restore. *Akzeptanz:* Resimulation nach Restore ergibt bitidentische Physikzustände.
-- [ ] **#5060** `[P2]` `de.swfdtf.state` — **Rollback-sichere Audio- und VFX-Ereignisse (`RollbackEventFilter`):** Unterdrückt doppelte Sounds und Effekte bei Resimulation und storniert vorhergesagte Ereignisse, die nach Rollback entfallen. *Akzeptanz:* Treffer-Sound wird bei 5 Rollbacks in Folge genau einmal abgespielt.
-- [ ] **#5061** `[P2]` `de.swfdtf.net` — **Input-Delay-Autotuning (`AdaptiveInputDelay`):** Passt den Input-Delay dynamisch an gemessene RTT an, um Rollback-Häufigkeit und gefühlte Latenz auszubalancieren. *Akzeptanz:* Bei steigender RTT wird Delay erhöht, sodass Rollbacks über 6 Ticks unter 1 % bleiben.
+- [x] **#5052** `[P2]` `de.swfdtf.state` — **Prioritäts-Akkumulator für Snapshot-Budget (`ReplicationPrioritizer`):** Verteilt das Paket-Budget nach Distanz, Wichtigkeit und Wartezeit, sodass jede Entität irgendwann aktualisiert wird. *Akzeptanz:* Keine relevante Entität bleibt im Test länger als 1 s ohne Update.
+- [x] **#5053** `[P2]` `de.swfdtf.net` — **Quantisierung von Transformationen (`TransformQuantizer`):** Smallest-Three-Quaternion-Kompression, positionsbezogene Gitterquantisierung und Delta zur Vorhersage. *Akzeptanz:* Transform belegt im Mittel unter 40 Bit bei maximalem Fehler 1 mm und 0,1°.
+- [x] **#5054** `[P2]` `de.swfdtf.net` — **Statistische Entropie-Kodierung (`AdaptiveRangeCoder`):** Range-Coding mit adaptiven Modellen pro Feld für weitere Snapshot-Kompression. *Akzeptanz:* Zusätzliche 25 % Größenreduktion gegenüber reinem Bit-Packing im Benchmark-Datensatz.
+- [x] **#5055** `[P2]` `de.swfdtf.state` — **Lag-Kompensation für Treffer (`LagCompensator`):** Server spult Hitboxen auf den Zeitpunkt zurück, den der Schütze gesehen hat, und prüft Treffer gegen die historische Pose. *Akzeptanz:* Bei 150 ms Latenz werden 99 % der client-seitig sichtbaren Treffer serverseitig bestätigt.
+- [x] **#5056** `[P2]` `de.swfdtf.state` — **Historien-Puffer für Hitboxen (`HitboxHistory`):** Speichert Hitbox-Transformationen pro Tick für die letzten 1000 ms mit Interpolation zwischen Ticks. *Akzeptanz:* Abfrage einer historischen Pose dauert unter 5 µs.
+- [x] **#5057** `[P2]` `de.swfdtf.state` — **Vorhersage von Projektilen (`PredictedProjectile`):** Client spawnt Projektile vorhergesagt und gleicht sie mit Server-Projektilen per Spawn-ID ab. *Akzeptanz:* Vorhergesagtes Projektil verschmilzt ohne sichtbaren Doppel-Spawn mit dem Server-Projektil.
+- [x] **#5058** `[P2]` `de.swfdtf.state` — **Fehlerglättung bei Korrekturen (`ErrorSmoother`):** Verteilt Positionskorrekturen nach Reconciliation über mehrere Frames mit exponentiellem Abklingen nur visuell. *Akzeptanz:* Korrektur von 20 cm wird über 100 ms ohne Ruck dargestellt, Simulationszustand bleibt korrekt.
+- [x] **#5059** `[P2]` `de.swfdtf.state` — **Rollback-fähige Physik-Integration (`RollbackPhysicsAdapter`):** Kapselt den deterministischen 2D-Physikzustand inklusive Broadphase und Contacts für Snapshot und Restore. *Akzeptanz:* Resimulation nach Restore ergibt bitidentische Physikzustände.
+- [x] **#5060** `[P2]` `de.swfdtf.state` — **Rollback-sichere Audio- und VFX-Ereignisse (`RollbackEventFilter`):** Unterdrückt doppelte Sounds und Effekte bei Resimulation und storniert vorhergesagte Ereignisse, die nach Rollback entfallen. *Akzeptanz:* Treffer-Sound wird bei 5 Rollbacks in Folge genau einmal abgespielt.
+- [x] **#5061** `[P2]` `de.swfdtf.net` — **Input-Delay-Autotuning (`AdaptiveInputDelay`):** Passt den Input-Delay dynamisch an gemessene RTT an, um Rollback-Häufigkeit und gefühlte Latenz auszubalancieren. *Akzeptanz:* Bei steigender RTT wird Delay erhöht, sodass Rollbacks über 6 Ticks unter 1 % bleiben.
 - [ ] **#5062** `[P2]` `de.swfdtf.net` — **Frame-Advantage-Ausgleich (`TimeSyncNegotiator`):** Peers verlangsamen sich minimal, wenn sie dem Gegner voraus sind, um einseitige Rollbacks zu vermeiden. *Akzeptanz:* Frame-Advantage-Differenz bleibt im Mittel unter 1 Tick.
 - [ ] **#5063** `[P2]` `de.swfdtf.net` — **Spectator-Modus mit Verzögerung (`SpectatorBroadcaster`):** Zuschauer erhalten bestätigte Eingaben mit Verzögerung und simulieren lokal ohne Rollback. *Akzeptanz:* 100 Zuschauer erzeugen auf dem Host höchstens 5 % zusätzliche CPU-Last.
 - [ ] **#5064** `[P2]` `de.swfdtf.state` — **Replay-Aufzeichnung aus Netzwerk-Inputs (`NetReplayRecorder`):** Speichert bestätigte Eingaben aller Spieler plus Seed als `.kagreplay` zur deterministischen Wiedergabe. *Akzeptanz:* Replay einer 20-minütigen Partie endet mit identischem Zustands-Hash.

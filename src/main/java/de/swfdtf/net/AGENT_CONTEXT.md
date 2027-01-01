@@ -123,6 +123,9 @@ keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsp
 | `ServerTimeSync` | `final class` | `#5842`: Ed25519-signierte Serverzeit mit Nonce, Anker an der monotonen Uhr, `isUnlocked` nur gegen vertrauenswürdige Zeit (fail closed), `isSystemClockTampered`, Replay-/Rückwärts-Schutz. |
 | `WebSocketTransport` / `WebSocketTransport.Host` | `final class` | `DatagramLink` über WebSocket (eine Binärnachricht je Datagramm) unter `KagTransport`. |
 | `WebRtcSignalingServer` | `final class` | ICE-Signalisierung über `LobbyService` (zwei Mitglieder je Raum). |
+| `TransformQuantizer` | `final class` | Kapitel 21 (`#5053`): 1-mm-Positionsgitter, 12-Bit-Smallest-Three-Quaternion-Kompression und mehrstufiges Vorhersage-Delta (`Transform`, `predict`, `encodeDelta`/`decodeDelta`). |
+| `AdaptiveRangeCoder` | `final class` | Kapitel 21 (`#5054`): 32-Bit-Range-/Arithmetik-Coding mit adaptiven Fenwick-Feldmodellen und automatischer Reskalierung (`AdaptiveModel`, `Encoder`, `Decoder`, `encodeRecords`/`decodeRecords`). |
+| `AdaptiveInputDelay` | `final class` | Kapitel 21 (`#5061`): Dynamisches Input-Delay-Autotuning anhand asymmetrisch geglätteter RTT, Jitter-Marge, Hysterese und beobachteter Rollback-Tiefe (`Config`, `updateRtt`, `recordObservedRollback`). |
 
 ## Öffentliche API-Signaturen
 

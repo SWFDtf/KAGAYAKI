@@ -4,6 +4,24 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 21] Replikation, Kompression, Lag-Kompensation und Rollback-Bausteine
+
+- Abgehakt: #5052, #5053, #5054, #5055, #5056, #5057, #5058, #5059, #5060, #5061.
+- Neu in `de.swfdtf.state`: `ReplicationPrioritizer` (`ReplicationPrioritizerTest`), `HitboxHistory`
+  (`HitboxHistoryTest`), `LagCompensator` (`LagCompensatorTest`), `PredictedProjectile`
+  (`PredictedProjectileTest`), `ErrorSmoother` (`ErrorSmootherTest`), `RollbackPhysicsAdapter`
+  (`RollbackPhysicsAdapterTest`), `RollbackEventFilter` (`RollbackEventFilterTest`).
+- Neu in `de.swfdtf.net`: `TransformQuantizer` (`TransformQuantizerTest`), `AdaptiveRangeCoder`
+  (`AdaptiveRangeCoderTest`), `AdaptiveInputDelay` (`AdaptiveInputDelayTest`).
+- Offen: keine Ziele aus diesem Block (#5052–#5061).
+- Grenzen: Eigenständige Java-Bausteine, noch nicht in `AuthoritativeGameLoop`, `RollbackSession` oder Studio
+  verdrahtet. `#5059` (`RollbackPhysicsAdapter`) kapselt einen eigenen deterministischen 2D-Physikkern (Körper,
+  Spatial-Hash-Broadphase, Kontakte + Warm-Start-Cache) in `de.swfdtf.state` statt `de.swfdtf.physics.PhysicsWorld2D`
+  direkt zu importieren, da `state` laut Architekturmatrix nicht von `physics` abhängen darf. Build/Tests wurden in
+  dieser reinen Dateisitzung nicht ausgeführt und werden lokal verifiziert.
+
+---
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.
