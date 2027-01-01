@@ -437,6 +437,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `SheetSyncBridge` | CSV-Blatt (Sheets/Airtable) in beide Richtungen mit `tl/<lang>/sheet.vjava` (`#2681`) |
 | `RemoteLocSyncCli` | Quelltexte nach Weblate, geprüfte Übersetzungen zurück (`#2680`) |
 | `HiddenCharSanitizer`, `ArbBridge`, `WidgetBudgetPolicy` | unsichtbare Zeichen/NFC, ARB-Brücke, Textbudget je Widget |
+| `FontLicenseAuditor`, `VoiceSubtitleCoverage`, `SubtitleRetimer`, `TabularAligner` | Schriftlizenz, Aufnahmen ohne Übersetzung, Untertitel verschieben, Dezimalausrichtung |
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |

@@ -154,10 +154,40 @@ public final class TranslationExportService {
             }
             sb.append("      </trans-unit>\n");
         }
+        int[] choiceSeq = {1};
+        for (VJavaAst.LabelNode label : project.labels().values()) {
+            appendChoiceUnits(label.statements(), "", "", choiceSeq, sb);
+        }
         sb.append("    </body>\n");
         sb.append("  </file>\n");
         sb.append("</xliff>\n");
         writeUtf8(outputFile, sb.toString());
+    }
+
+    /** Auswahloptionen mit Sprecher, Auslösefrage und Bedingung als Übersetzerhinweis ({@code #2728}). */
+    private static void appendChoiceUnits(List<VJavaAst.Statement> statements, String speaker, String question,
+                                          int[] seq, StringBuilder sb) {
+        for (VJavaAst.Statement stmt : statements) {
+            if (stmt instanceof VJavaAst.SayStatement say) {
+                speaker = say.speakerId() == null ? "" : say.speakerId().trim();
+                question = say.text() == null ? "" : say.text();
+            } else if (stmt instanceof VJavaAst.MenuStatement menu) {
+                String asked = menu.caption() == null || menu.caption().isBlank() ? question : menu.caption();
+                for (VJavaAst.MenuChoice choice : menu.choices()) {
+                    String note = "speaker: " + speaker + "; question: " + asked
+                            + (choice.conditionExpr() == null || choice.conditionExpr().isBlank() ? ""
+                                    : "; condition: " + choice.conditionExpr());
+                    sb.append("      <trans-unit id=\"choice_").append(seq[0]++).append("\">\n")
+                            .append("        <source>").append(escapeXml(choice.text())).append("</source>\n")
+                            .append("        <target></target>\n")
+                            .append("        <note>").append(escapeXml(note)).append("</note>\n")
+                            .append("      </trans-unit>\n");
+                }
+            }
+            for (List<VJavaAst.Statement> child : VJavaLinter.childStatementLists(stmt)) {
+                appendChoiceUnits(child, speaker, question, seq, sb);
+            }
+        }
     }
 
     /**

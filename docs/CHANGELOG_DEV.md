@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Produktionswerkzeuge
+
+- Abgehakt: #2723, #2728, #2734, #2741, #2742, #2745. Belege: `Chapter9ProductionToolsTest`,
+  `GlossaryVerifierTest`.
+- Geändert: Der Release-Export bricht ab, wenn eine Schrift unter `assets/` das Einbetten verbietet
+  (`fsType 0x0002`). XLIFF enthält jetzt auch Auswahloptionen mit Sprecher und Frage.
+- `TabularAligner`, `VoiceSubtitleCoverage`, `SubtitleRetimer` sind noch in keinem Fenster verdrahtet.
+
 ## [Kapitel 9] Sprachregeln und Prüfwerkzeuge
 
 - Abgehakt: #2724, #2726, #2736, #2737, #2738, #2746, #2760, #2764, #2787. Beleg:
