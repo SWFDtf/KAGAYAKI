@@ -65,8 +65,10 @@ public final class DirectoryVfsSource implements VfsSource {
         if (!Files.isDirectory(dir)) {
             return List.of();
         }
+        Path realRoot = root.toRealPath();
         try (Stream<Path> walk = Files.walk(dir)) {
             return walk.filter(Files::isRegularFile)
+                    .filter(p -> isWithinRealRoot(p, realRoot))
                     .map(p -> root.relativize(p).toString().replace('\\', '/'))
                     .sorted()
                     .toList();
@@ -107,7 +109,7 @@ public final class DirectoryVfsSource implements VfsSource {
         if (!resolved.startsWith(root)) {
             throw new IllegalArgumentException("Pfad verlässt die Wurzel: " + path);
         }
-        rejectSymlinkEscape(resolved, path);
+        rejectSymlinkEscape(root, resolved, path);
         return resolved;
     }
 
@@ -117,10 +119,12 @@ public final class DirectoryVfsSource implements VfsSource {
      * <p>Der nächste existierende Vorfahr des Pfads (ggf. der Pfad selbst, auch als defekter Link) wird über
      * {@link Path#toRealPath()} aufgelöst und muss unterhalb der realen Wurzel liegen.</p>
      *
+     * @param root     autorisiertes Wurzelverzeichnis
      * @param resolved lexikalisch bereits geprüfter Zielpfad
      * @param path     ursprünglicher Pfad für die Fehlermeldung
+     * @throws IllegalArgumentException wenn der Pfad über einen Symlink aus der Wurzel ausbricht
      */
-    private void rejectSymlinkEscape(Path resolved, String path) {
+    public static void rejectSymlinkEscape(Path root, Path resolved, String path) {
         if (!Files.exists(root)) {
             return;
         }
@@ -137,6 +141,14 @@ public final class DirectoryVfsSource implements VfsSource {
             }
         } catch (IOException e) {
             throw new IllegalArgumentException("Pfad ist nicht auflösbar: " + path, e);
+        }
+    }
+
+    private static boolean isWithinRealRoot(Path candidate, Path realRoot) {
+        try {
+            return candidate.toRealPath().startsWith(realRoot);
+        } catch (IOException e) {
+            return false;
         }
     }
 }

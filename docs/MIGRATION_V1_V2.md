@@ -62,6 +62,8 @@ Vorher:   template.vjava.json mit "schema": "kagayaki.template/v1", Felder engin
 
 Nachher:  Gradle-Task migrateTemplateProject ausführen. Der Migrator legt zuerst ein Backup an und hebt
           die Vorlage auf Manifest v2 (engineMinVersion, modules, inputMaps, assetBudgets) an.
+          Zusätzlich schreibt er eingebaute Skriptregeln um: `goto <label>` -> `jump <label>`
+          sowie `choice:` -> `menu:` (siehe `tools/TemplateProjectMigrator.java`).
 ```
 
 ## 4. Neue Sprachmittel (kein Anpassungsbedarf)

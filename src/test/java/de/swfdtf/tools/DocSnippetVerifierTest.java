@@ -93,6 +93,48 @@ class DocSnippetVerifierTest {
         assertEquals(1, DocSnippetVerifier.verifyAll(docs).failures().size());
     }
 
+    @Test
+    void indentedSnippetsInsideListsAreDedentedBeforeChecking(@TempDir Path docs) throws IOException {
+        write(docs, "list.md", """
+                - Beispiel:
+
+                    ```vjava
+                    label start:
+                        "Hallo"
+                        return
+                    ```
+
+                    ```java
+                    import de.swfdtf.core.EngineMode;
+
+                    static final EngineMode MODE = EngineMode.STANDALONE_GAME;
+                    ```
+                """);
+
+        DocSnippetVerifier.Result result = DocSnippetVerifier.verifyAll(docs);
+
+        assertEquals(2, result.checked());
+        assertTrue(result.failures().isEmpty(), () -> result.failures().toString());
+    }
+
+    @Test
+    void staleMethodCallSignatureInJavaSnippetFails(@TempDir Path docs) throws IOException {
+        write(docs, "method.md", """
+                ```java
+                import de.swfdtf.core.EngineVersion;
+
+                static String v() {
+                    return EngineVersion.formatBanner(123, 456);
+                }
+                ```
+                """);
+
+        DocSnippetVerifier.Result result = DocSnippetVerifier.verifyAll(docs);
+
+        assertEquals(1, result.checked());
+        assertEquals(1, result.failures().size());
+    }
+
     private static void write(Path dir, String name, String content) throws IOException {
         Files.writeString(dir.resolve(name), content, StandardCharsets.UTF_8);
     }
