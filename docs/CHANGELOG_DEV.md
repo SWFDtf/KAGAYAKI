@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Symbole in RTL spiegeln
+
+- `imagebutton ... mirrorOnRtl=true` spiegelt Navigationssymbole im RTL-Layout, andere bleiben.
+
 ## [Kapitel 9] Delta-Schriften
 
 - `FontSubsetterService.subsetDelta` baut nur die neuen Zeichen.

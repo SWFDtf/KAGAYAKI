@@ -571,6 +571,7 @@ public final class ScreenAstBuilder {
         if (disabled != null) {
             btn.setDisabledPath(disabled);
         }
+        btn.setMirrorOnRtl(Boolean.parseBoolean(props.get("mirrorOnRtl")));
         return btn;
     }
 
