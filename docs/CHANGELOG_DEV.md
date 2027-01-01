@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Übergabe an Übersetzer und Tonstudio
+
+- Abgehakt: #2731, #2744, #2768, #2793. Beleg: `Chapter9HandoffTest`.
+- `LocDeltaPackager <projekt> <tag> <sprache> <ausgabe.json>`, `LocCiNotifier <projekt> <revision> <sprache>...`
+  (Webhook-Adresse aus `LOC_WEBHOOK_URL`), `RenameLocKey <projekt> <alt> <neu>`.
+- `VoiceScriptExporter.toRecordingHtml`: Aufnahmeskript je Charakter und Sitzung.
+
 ## [Kapitel 9] Lesbarkeits-Index
 
 - Abgehakt: #2792. Beleg: `Chapter9ReadabilityTest`. `ReadabilityReport <projekt> de|en [<sprache>]` gibt je

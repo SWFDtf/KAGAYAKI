@@ -431,6 +431,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `RegisterQaCheck` | `final class` | `#2729`: meldet Du/Sie, das nicht zu `register_<sprecher>` passt (`LQA_REGISTER_MISMATCH`). |
 | `VoiceImportCheck` | `final class` | `#2735`: Stille am Rand und Lautheit (-16 LUFS) neuer Sprachaufnahmen. |
 | `ReadabilityReport` | `final class` | `#2792`: Flesch-Index je Label und die fünf schwersten Zeilen. |
+| `LocDeltaPackager` | `final class` | `#2731`: Delta-Paket der seit einem Git-Stand neuen Zeilen mit Vorschlägen und Audio. |
+| `LocCiNotifier` | `final class` | `#2768`: Webhook-Meldung neuer unübersetzter Wörter je Sprache. |
+| `RenameLocKey` | `final class` | `#2793`: UI-String-Schlüssel projektweit umbenennen. |
 | `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
 | `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |
 | `SubtitleReadabilityCheck` | `final class` | `#2690`: Zeilen- und Tempogrenzen. |
