@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
+
+- Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.
+  Beleg: `Ch08DataAndLayoutTest`.
+- Neu: Anordnung speichern und Sicherheitsränder im `VirtualTouchOverlay`, `.vhap`-Haptik, W3C-Gamepad-Brücke,
+  Eingabe-Kompression, Datei-Drop, Sprach-Token, Replay-Sprung, Nutzungszahlen, Ein-Stick-Prompt, Clip-Speichern,
+  Finger und Stift, Fokus-Ereignis, Scan-Rahmen, Rollover-Test.
+- Grenzen: Bausteine ohne Anbindung an Spiel, Studio oder `.vjava`. #2494 packt mit Deflate statt Zstd, weil dafür
+  eine neue Bibliothek nötig wäre. #2526 und #2543 liefern Daten, noch keine eigene Oberfläche.
+
 ## [Kapitel 8] Radmenü, Blicksteuerung und Controller-Extras
 
 - Abgehakt: #2454, #2469, #2474, #2475, #2495, #2511, #2516, #2521, #2539, #2573, #2581, #2584, #2585, #2587.

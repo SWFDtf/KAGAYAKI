@@ -52,6 +52,8 @@ public class VirtualTouchOverlay extends UiNode {
     private float touchHudAlpha = 1.0f;
     private double lastRenderSeconds = Double.NaN;
     private boolean leftHandedMode;
+    private float safeHorizontal;
+    private float safeVertical;
 
     /** Unsichtbarer Rand um jeden Aktionsbutton in Pixeln ({@code #2536}). */
     public static final float HIT_TOLERANCE_PX = 14.0f;
@@ -553,6 +555,55 @@ public class VirtualTouchOverlay extends UiNode {
 
     private Vector2f fixedStickCenter() {
         return leftHandedMode ? new Vector2f(mirrorX(fixedOrigin.x), fixedOrigin.y) : fixedOrigin;
+    }
+
+    /**
+     * Gespeicherte Anordnung.
+     *
+     * @param stickX  Mitte des festen Sticks relativ zur Breite
+     * @param stickY  Mitte des festen Sticks relativ zur Höhe
+     * @param buttonX Anker der Buttons relativ zur Breite
+     * @param buttonY Anker der Buttons relativ zur Höhe
+     */
+    public record Layout(float stickX, float stickY, float buttonX, float buttonY) {
+    }
+
+    /**
+     * Liefert die Anordnung, unabhängig von der Auflösung ({@code #2452}).
+     *
+     * @return Anordnung
+     */
+    public Layout exportLayout() {
+        Rect2f b = getBounds();
+        return new Layout((fixedOrigin.x - b.x()) / b.width(), (fixedOrigin.y - b.y()) / b.height(),
+                (buttonAnchor.x - b.x()) / b.width(), (buttonAnchor.y - b.y()) / b.height());
+    }
+
+    /**
+     * Lädt eine Anordnung für die aktuellen Maße.
+     *
+     * @param layout Anordnung
+     */
+    public void importLayout(Layout layout) {
+        Objects.requireNonNull(layout, "layout");
+        Rect2f b = getBounds();
+        fixedOrigin.set(b.x() + layout.stickX() * b.width(), b.y() + layout.stickY() * b.height());
+        buttonAnchor.set(b.x() + layout.buttonX() * b.width(), b.y() + layout.buttonY() * b.height());
+    }
+
+    /**
+     * Rückt Stick und Buttons gleich weit nach innen ({@code #2582}), etwa für abgerundete Displays.
+     *
+     * @param horizontal Rand links und rechts in Pixeln
+     * @param vertical   Rand unten in Pixeln
+     */
+    public void applySafeInsets(float horizontal, float vertical) {
+        float dx = horizontal - safeHorizontal;
+        float dy = vertical - safeVertical;
+        safeHorizontal = horizontal;
+        safeVertical = vertical;
+        fixedOrigin.add(dx, -dy);
+        buttonAnchor.add(-dx, -dy);
     }
 
     /** Meldet eine Eingabe von Gamepad oder Tastatur: die Bedienelemente blenden aus ({@code #2467}). */
