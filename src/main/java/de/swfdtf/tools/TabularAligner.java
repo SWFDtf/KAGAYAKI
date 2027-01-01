@@ -12,6 +12,8 @@ public final class TabularAligner {
     }
 
     /**
+     * Berechnet die Einzüge einer Zahlenspalte.
+     *
      * @param cells  Zellen der Spalte
      * @param locale Sprache, bestimmt das Dezimaltrennzeichen
      * @param width  gemessene Textbreite

@@ -15,6 +15,8 @@ public final class SubtitleExporter {
     }
 
     /**
+     * Schreibt SubRip.
+     *
      * @param cues Untertitel
      * @return SubRip-Text
      */
@@ -29,6 +31,8 @@ public final class SubtitleExporter {
     }
 
     /**
+     * Schreibt WebVTT.
+     *
      * @param cues Untertitel
      * @return WebVTT-Text
      */
@@ -43,6 +47,8 @@ public final class SubtitleExporter {
     }
 
     /**
+     * Schreibt ASS.
+     *
      * @param cues Untertitel
      * @return Advanced-SubStation-Alpha-Text
      */

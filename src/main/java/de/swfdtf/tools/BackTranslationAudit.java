@@ -15,6 +15,8 @@ public final class BackTranslationAudit {
     }
 
     /**
+     * Vergleicht eine Rückübersetzung mit der Quelle.
+     *
      * @param id Zeilen-ID
      * @param source Quelltext
      * @param target Übersetzung

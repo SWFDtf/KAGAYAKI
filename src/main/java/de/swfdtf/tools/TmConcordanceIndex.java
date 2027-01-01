@@ -10,6 +10,10 @@ import java.util.Map;
 /** Teilstring-Suche über alle TM-Einträge mit Trigramm-Index ({@code #2683}). */
 public final class TmConcordanceIndex {
 
+    /** Leerer Bestand. */
+    public TmConcordanceIndex() {
+    }
+
     /**
      * Ein TM-Eintrag.
      *
@@ -24,6 +28,8 @@ public final class TmConcordanceIndex {
     private final Map<String, BitSet> trigrams = new HashMap<>();
 
     /**
+     * Nimmt ein Übersetzungspaar auf.
+     *
      * @param source Quelltext
      * @param translation Übersetzung
      */
@@ -38,6 +44,8 @@ public final class TmConcordanceIndex {
     }
 
     /**
+     * Findet Paare, die den Suchtext enthalten.
+     *
      * @param query Suchtext, Groß-/Kleinschreibung egal
      * @return alle Einträge, deren Quelle oder Übersetzung den Text enthält
      */

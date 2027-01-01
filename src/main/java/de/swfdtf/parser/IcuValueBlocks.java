@@ -18,6 +18,8 @@ public final class IcuValueBlocks {
     }
 
     /**
+     * Setzt Zahlen, Daten und Listen ein.
+     *
      * @param text Dialogtext
      * @param language aktive Sprache
      * @param lookup Variablenwerte

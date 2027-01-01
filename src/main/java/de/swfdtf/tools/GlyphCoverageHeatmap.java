@@ -14,6 +14,8 @@ public final class GlyphCoverageHeatmap {
     }
 
     /**
+     * Zählt die Abdeckung je Sprache als CSV.
+     *
      * @param font Schrift
      * @param fontBytes Größe der Schriftdatei
      * @param required Codepoints je Sprache, z. B. aus {@link FontCoverage#requiredByLanguage}

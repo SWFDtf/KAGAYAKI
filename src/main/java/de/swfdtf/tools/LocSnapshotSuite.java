@@ -23,6 +23,8 @@ public final class LocSnapshotSuite {
     }
 
     /**
+     * Hält Umbruch und ICU-Ausgaben eines Projekts fest.
+     *
      * @param project Projekt
      * @param columns Zeilenbreite in Zeichen
      * @return eine Zeile je Übersetzung und Beispielwert
@@ -65,6 +67,8 @@ public final class LocSnapshotSuite {
     }
 
     /**
+     * Vergleicht zwei Schnappschüsse.
+     *
      * @param expected gespeicherter Schnappschuss
      * @param actual aktueller Schnappschuss
      * @return {@code -} entfallene und {@code +} neue Zeilen, leer bei Gleichstand

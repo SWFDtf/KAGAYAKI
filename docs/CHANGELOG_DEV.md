@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Arabisches Shaping
+
+- Abgehakt: #2631. Beleg: `Chapter9ArabicShapingTest`: 30 Texte auf Noto Naskh Arabic, Amiri und Cairo
+  ergeben dieselben Glyphen und Positionen wie das HarfBuzz im JDK, dazu Golden-Bilder.
+- Eigene `OpenTypeLayoutEngine` (kein HarfBuzz als Abhängigkeit).
+- Noch offen: Die Dialogdarstellung im Spiel benutzt diesen Weg noch nicht, sie formt Arabisch weiter über
+  Darstellungsformen ohne Mark-Anker.
+- Testschriften (OFL, aus `google/fonts`) liegen mit Lizenz unter `src/test/resources/fonts/arabic/`.
+
 ## [Kapitel 9] Geräuschbeschreibungen (SDH)
 
 - Abgehakt: #2692. Beleg: `Chapter9SdhCaptionTest`.

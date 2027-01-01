@@ -15,6 +15,10 @@ import java.util.TreeMap;
  */
 public final class TranslationStatusStore {
 
+    /** Leerer Bestand. */
+    public TranslationStatusStore() {
+    }
+
     /** Dateiname neben der Übersetzungsdatei. */
     public static final String FILE_NAME = "status.tsv";
 
@@ -33,6 +37,8 @@ public final class TranslationStatusStore {
     private final Map<String, Status> states = new TreeMap<>();
 
     /**
+     * Lädt den Bearbeitungsstand.
+     *
      * @param file Statusdatei, darf fehlen
      * @return geladener Stand
      * @throws IOException bei Lesefehlern
@@ -51,6 +57,8 @@ public final class TranslationStatusStore {
     }
 
     /**
+     * Setzt den Stand einer Zeile.
+     *
      * @param id Zeilen-ID
      * @param status neuer Stand
      */
@@ -59,6 +67,8 @@ public final class TranslationStatusStore {
     }
 
     /**
+     * Liefert den Stand einer Zeile.
+     *
      * @param id Zeilen-ID
      * @return Stand, ohne Eintrag {@link Status#DRAFT}
      */
@@ -67,6 +77,8 @@ public final class TranslationStatusStore {
     }
 
     /**
+     * Speichert den Stand.
+     *
      * @param file Zieldatei
      * @throws IOException bei Schreibfehlern
      */

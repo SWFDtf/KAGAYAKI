@@ -29,6 +29,8 @@ public final class VisualLocDiff {
     }
 
     /**
+     * Markiert Unterschiede zweier Screenshots.
+     *
      * @param source Screenshot der Quellsprache
      * @param target Screenshot der Zielsprache
      * @param marked Ziel für das markierte PNG, nur bei Abweichungen geschrieben

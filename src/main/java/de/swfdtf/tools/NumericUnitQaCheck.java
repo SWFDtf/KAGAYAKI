@@ -21,6 +21,8 @@ public final class NumericUnitQaCheck {
     }
 
     /**
+     * Vergleicht Zahlen, Einheiten und Verneinungen.
+     *
      * @param source Quelltext
      * @param target Übersetzung
      * @return {@code QA_NUMBER_MISMATCH}, {@code QA_UNIT_MISMATCH} (Fehler), {@code QA_NEGATION_MISMATCH} (Warnung)

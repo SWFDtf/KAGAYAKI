@@ -15,6 +15,8 @@ public final class SubtitleRetimer {
     }
 
     /**
+     * Passt Untertitel an eine neue Aufnahme an.
+     *
      * @param cues    Untertitel zur alten Aufnahme
      * @param oldTake alte Aufnahme
      * @param newTake neu gemasterte Aufnahme

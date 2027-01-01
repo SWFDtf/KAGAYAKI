@@ -39,6 +39,8 @@ public final class RemoteLocSyncCli {
     private final String token;
 
     /**
+     * Verbindet mit einer Komponente.
+     *
      * @param component Komponenten-URL
      * @param token     API-Token
      */

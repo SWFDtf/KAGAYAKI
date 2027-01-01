@@ -49,6 +49,8 @@ public final class PseudoLocScreenCheck {
     }
 
     /**
+     * Kommandozeile.
+     *
      * @param args Projektverzeichnis, optional Basisliste
      * @throws IOException wenn Projekt oder Basisliste nicht lesbar sind
      */

@@ -18,6 +18,8 @@ public final class VoiceSubtitleCoverage {
     }
 
     /**
+     * Sucht Aufnahmen ohne Übersetzung.
+     *
      * @param project  Projekt
      * @param voiceDir Ordner der Aufnahmen relativ zum Projekt, z. B. {@code assets/audio/vo}
      * @param language Name des {@code translate}-Blocks

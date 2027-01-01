@@ -32,6 +32,8 @@ public final class PunctuationQaCheck {
     }
 
     /**
+     * Prüft die Zeichensetzung.
+     *
      * @param text Übersetzung
      * @param language Sprachkürzel, {@code fr} und {@code en} haben eigene Regeln
      * @return Warnungen
@@ -47,6 +49,8 @@ public final class PunctuationQaCheck {
     }
 
     /**
+     * Gleicht die Zeichensetzung an.
+     *
      * @param text Übersetzung
      * @param language Sprachkürzel
      * @return Text, auf den {@link #check} nicht mehr anschlägt

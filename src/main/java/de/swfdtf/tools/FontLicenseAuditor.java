@@ -18,6 +18,8 @@ public final class FontLicenseAuditor {
     }
 
     /**
+     * Prüft die Einbettungsrechte einer Schrift.
+     *
      * @param font Inhalt einer {@code .ttf}/{@code .otf}/{@code .ttc}
      * @return {@code true}, wenn die (erste) Schrift „Restricted License Embedding“ setzt
      */
@@ -40,6 +42,8 @@ public final class FontLicenseAuditor {
     }
 
     /**
+     * Sucht Schriften mit gesperrter Einbettung.
+     *
      * @param project Projektordner
      * @return Schriften unter {@code assets/}, die nicht eingebettet werden dürfen
      * @throws IOException bei Lesefehlern

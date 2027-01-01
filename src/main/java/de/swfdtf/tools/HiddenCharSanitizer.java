@@ -30,6 +30,8 @@ public final class HiddenCharSanitizer {
     }
 
     /**
+     * Sucht versteckte Zeichen, NFD und CR.
+     *
      * @param text Dateiinhalt
      * @return ein Befund je verstecktem Zeichen mit Zeile und Spalte, dazu NFD und {@code CR}
      */
@@ -57,6 +59,8 @@ public final class HiddenCharSanitizer {
     }
 
     /**
+     * Bereinigt einen Text.
+     *
      * @param text Dateiinhalt
      * @return ohne unsichtbare Zeichen, Sonderleerzeichen als Leerzeichen, NFC und {@code LF}
      */

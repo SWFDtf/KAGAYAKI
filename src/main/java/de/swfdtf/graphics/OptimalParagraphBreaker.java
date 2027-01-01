@@ -37,6 +37,8 @@ public final class OptimalParagraphBreaker {
     }
 
     /**
+     * Bricht einen Absatz mit gleichmäßigen Zeilen um.
+     *
      * @param text Absatz, Wörter durch Leerzeichen getrennt
      * @param width Zeilenbreite
      * @param measure Breitenmaß eines Textstücks

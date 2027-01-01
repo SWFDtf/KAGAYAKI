@@ -14,6 +14,8 @@ public final class WidgetBudgetPolicy {
     }
 
     /**
+     * Prüft die Ausdehnung gegen das Widget-Budget.
+     *
      * @param widget Widget-Art, z. B. {@code TabButton}; unbekannte bekommen 35 %
      * @param source Quelltext
      * @param target Übersetzung

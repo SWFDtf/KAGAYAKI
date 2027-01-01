@@ -23,6 +23,8 @@ public final class VJavaLocMergeDriver {
     }
 
     /**
+     * Einstieg für den Git-Merge-Treiber.
+     *
      * @param args Basis, eigene Datei (wird überschrieben), fremde Datei
      * @throws IOException bei Lese- oder Schreibfehlern
      */

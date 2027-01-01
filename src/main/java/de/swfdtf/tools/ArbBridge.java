@@ -23,6 +23,8 @@ public final class ArbBridge {
     }
 
     /**
+     * Erzeugt ARB aus einer Übersetzungsdatei.
+     *
      * @param vjava  Übersetzungsdatei
      * @param locale Sprachkürzel für {@code @@locale}
      * @return ARB-Text
@@ -56,6 +58,8 @@ public final class ArbBridge {
     }
 
     /**
+     * Erzeugt eine Übersetzungsdatei aus ARB.
+     *
      * @param arb      ARB-Text
      * @param language Name des {@code translate}-Blocks
      * @return Übersetzungsdatei

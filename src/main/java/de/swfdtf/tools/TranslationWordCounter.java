@@ -28,6 +28,8 @@ public final class TranslationWordCounter {
     }
 
     /**
+     * Zählt Wörter je Trefferklasse.
+     *
      * @param sources neue Quelltexte
      * @param memory Translation-Memory
      * @param sourceLanguage Quellsprache
@@ -50,6 +52,8 @@ public final class TranslationWordCounter {
     }
 
     /**
+     * Zählt die Wörter eines Textes.
+     *
      * @param text Text
      * @param language Sprache des Textes
      * @return Wortzahl ohne Markup

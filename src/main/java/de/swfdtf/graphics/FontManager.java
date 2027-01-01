@@ -401,24 +401,28 @@ public final class FontManager implements AutoCloseable {
         return this;
     }
 
-    /** @return {@code true}, wenn Koreanisch nur an Leerzeichen getrennt wird */
+    /** Koreanischer Umbruch nur an Leerzeichen.
+     * @return {@code true}, wenn Koreanisch nur an Leerzeichen getrennt wird */
     public boolean isKoreanKeepAll() {
         return koreanKeepAll;
     }
 
     private boolean opticalMarginAlignment;
 
-    /** @param enabled Satzzeichen am Zeilenende dürfen über den Rand ragen ({@code #2653}) */
+    /** Schaltet hängende Interpunktion.
+     * @param enabled Satzzeichen am Zeilenende dürfen über den Rand ragen ({@code #2653}) */
     public void setOpticalMarginAlignment(boolean enabled) {
         this.opticalMarginAlignment = enabled;
     }
 
-    /** @return {@code true} bei hängender Interpunktion */
+    /** Hängende Interpunktion.
+     * @return {@code true} bei hängender Interpunktion */
     public boolean isOpticalMarginAlignment() {
         return opticalMarginAlignment;
     }
 
-    /** @return {@code true} im lockeren Kinsoku-Modus */
+    /** Lockere Regeln für kleine Kana.
+     * @return {@code true} im lockeren Kinsoku-Modus */
     public boolean isLooseKinsoku() {
         return looseKinsoku;
     }

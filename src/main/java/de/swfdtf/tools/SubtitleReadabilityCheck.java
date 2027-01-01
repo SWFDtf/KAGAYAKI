@@ -18,6 +18,8 @@ public final class SubtitleReadabilityCheck {
     }
 
     /**
+     * Prüft die Lesbarkeit der Untertitel.
+     *
      * @param cues Untertitel
      * @return {@code SUBTITLE_LINE_LIMIT} und {@code SUBTITLE_CPS} mit Timecode und Überschuss
      */
