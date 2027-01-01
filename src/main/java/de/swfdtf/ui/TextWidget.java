@@ -29,6 +29,8 @@ public class TextWidget extends UiNode {
     private double typewriterElapsed;
     private double[] charTimes;
     private boolean overflowFade;
+    private boolean marquee;
+    private double marqueeSeconds;
     private double revealHold;
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
@@ -389,6 +391,7 @@ public class TextWidget extends UiNode {
             typewriter.advance(dt - held);
             typewriterElapsed += dt - held;
         }
+        marqueeSeconds += dt;
         super.update(dt);
     }
 
@@ -403,18 +406,30 @@ public class TextWidget extends UiNode {
             return;
         }
         Rect2f inner = getContentBounds();
-        float wrapW = inner.width() > 0.0f && !overflowFade ? inner.width() : Float.POSITIVE_INFINITY;
+        float wrapW = inner.width() > 0.0f && !overflowFade && !marquee ? inner.width() : Float.POSITIVE_INFINITY;
         StyledTextLayout layout = ensureLayout(wrapW, fontManager, true);
         int visibleChars = typewriter != null ? typewriter.getVisibleCharCount() : -1;
         float originX = inner.x();
-        if (overflowFade && inner.width() > 0.0f) {
+        if ((overflowFade || marquee) && inner.width() > 0.0f) {
             float textWidth = 0.0f;
             for (StyledTextLayout.GlyphQuad quad : layout.getGlyphQuads()) {
                 textWidth = Math.max(textWidth, quad.x() + quad.advance());
             }
-            float[] fade = overflowFade(textWidth, inner.width(), parsedText.plainText());
-            originX += fade[0];
-            layout.setEdgeFade(fade[1], fade[2]);
+            if (marquee) {
+                float hidden = Math.max(0, textWidth - inner.width());
+                float start = marqueeStart(hidden, isRightToLeft(parsedText.plainText()), marqueeSeconds);
+                float band = hidden == 0 ? 0 : Math.min(32.0f, inner.width() / 3);
+                originX -= start;
+                // Am jeweiligen Ende steht nichts mehr an: dort rückt der Verlauf aus dem Text.
+                float left = start > 0.5f ? start : start - band;
+                float right = start < hidden - 0.5f ? start + inner.width() : start + inner.width() + band;
+                layout.setLeftFade(left, left + band);
+                layout.setEdgeFade(right - band, right);
+            } else {
+                float[] fade = overflowFade(textWidth, inner.width(), parsedText.plainText());
+                originX += fade[0];
+                layout.setEdgeFade(fade[1], fade[2]);
+            }
         }
         layout.render(pipeline, textureManager, originX, inner.y(), elapsedSeconds, visibleChars, getAlpha());
     }
@@ -432,16 +447,42 @@ public class TextWidget extends UiNode {
         return this;
     }
 
+    /**
+     * Laufschrift für überlange einzeilige Titel ({@code #2783}): Lesepause, dann rollt der Text in Leserichtung
+     * bis zum Ende, Pause, von vorn. Rechts-nach-links-Text beginnt rechtsbündig.
+     *
+     * @param enabled einschalten
+     * @return {@code this}
+     */
+    public TextWidget setMarquee(boolean enabled) {
+        this.marquee = enabled;
+        this.marqueeSeconds = 0;
+        this.layoutDirty = true;
+        return this;
+    }
+
+    /** Linke Kante des sichtbaren Ausschnitts im Layout. */
+    static float marqueeStart(float hidden, boolean rtl, double seconds) {
+        double pause = 1.5;
+        double run = hidden / 40.0;
+        double time = seconds % (2 * pause + run);
+        float moved = (float) Math.clamp((time - pause) * 40.0, 0.0, hidden);
+        return rtl ? hidden - moved : moved;
+    }
+
+    /** Erster Buchstabe aus Hebräisch oder Arabisch; {@code Character.getDirectionality} fehlt im Web-Build. */
+    static boolean isRightToLeft(String text) {
+        return text.codePoints().filter(Character::isLetter).findFirst().stream()
+                .anyMatch(c -> c >= 0x0590 && c <= 0x08FF || c >= 0xFB1D && c <= 0xFDFF || c >= 0xFE70 && c <= 0xFEFF);
+    }
+
     /** Verschiebung des Textes sowie Beginn und Ende des Verlaufs; ohne Überlänge dreimal 0. */
     static float[] overflowFade(float textWidth, float slotWidth, String text) {
         if (textWidth <= slotWidth) {
             return new float[] {0, 0, 0};
         }
         float band = Math.min(32.0f, slotWidth / 3);
-        // Erster Buchstabe aus Hebräisch oder Arabisch; Character.getDirectionality fehlt im Web-Build.
-        boolean rtl = text.codePoints().filter(Character::isLetter).findFirst().stream()
-                .anyMatch(c -> c >= 0x0590 && c <= 0x08FF || c >= 0xFB1D && c <= 0xFDFF || c >= 0xFE70 && c <= 0xFEFF);
-        if (!rtl) {
+        if (!isRightToLeft(text)) {
             return new float[] {0, slotWidth - band, slotWidth};
         }
         float hidden = textWidth - slotWidth;

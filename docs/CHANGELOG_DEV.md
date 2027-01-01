@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Laufschrift in der Jukebox
+
+- Abgehakt: #2783. Beleg: `Chapter9MarqueeTest`. `TextWidget.setMarquee`; der laufende Titel rollt in
+  Leserichtung.
+
 ## [Kapitel 9] Lesehilfe mit fetten Wortanfängen
 
 - Abgehakt: #2773. Beleg: `Chapter9BionicTest`. Neuer Schalter „Bionic“ in den Einstellungen.

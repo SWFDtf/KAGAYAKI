@@ -724,6 +724,8 @@ public final class StyledTextLayout {
 
     private float fadeFrom;
     private float fadeTo;
+    private float leadFrom;
+    private float leadTo;
     private float shadowOffsetX = DEFAULT_SHADOW_OFFSET;
     private float shadowOffsetY = DEFAULT_SHADOW_OFFSET;
     private float[] shadowColorRgba = SceneNode.parseHexRgba(DEFAULT_SHADOW_HEX);
@@ -993,13 +995,25 @@ public final class StyledTextLayout {
     }
 
     /**
+     * Zweiter Verlauf am linken Rand, für Laufschrift ({@code #2783}). Gleiche Werte schalten ihn ab.
+     *
+     * @param from x im Layout, links davon ist nichts zu sehen
+     * @param to x im Layout, ab dem alles zu sehen ist
+     */
+    public void setLeftFade(float from, float to) {
+        this.leadFrom = from;
+        this.leadTo = to;
+    }
+
+    /**
      * Deckkraft des Randverlaufs.
      *
      * @param x Mitte einer Glyphe im Layout
      * @return Faktor von 0 bis 1
      */
     public float edgeFadeAlpha(float x) {
-        return fadeFrom == fadeTo ? 1.0f : Math.clamp((fadeTo - x) / (fadeTo - fadeFrom), 0.0f, 1.0f);
+        float right = fadeFrom == fadeTo ? 1.0f : Math.clamp((fadeTo - x) / (fadeTo - fadeFrom), 0.0f, 1.0f);
+        return leadFrom == leadTo ? right : right * Math.clamp((x - leadFrom) / (leadTo - leadFrom), 0.0f, 1.0f);
     }
 
     private void renderGlyphQuad(
