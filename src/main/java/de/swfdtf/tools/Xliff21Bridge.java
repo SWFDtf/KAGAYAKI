@@ -124,7 +124,7 @@ public final class Xliff21Bridge {
             Objects.requireNonNull(id, "id");
             file = file == null ? "" : file;
             notes = List.copyOf(notes);
-            source = Objects.requireNonNull(source, "source");
+            Objects.requireNonNull(source, "source");
             target = target == null ? "" : target;
             state = state == null ? SegmentState.INITIAL : state;
         }
