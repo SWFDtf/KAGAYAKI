@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Prüfung neuer Sprachaufnahmen
+
+- Abgehakt: #2735. Beleg: `Chapter9VoiceImportTest`. `VoiceImportCheck <ordner>` meldet mehr als 500 ms
+  Stille am Anfang oder Ende und Lautheit außerhalb von -16 ± 2 LUFS.
+
 ## [Kapitel 9] Inline-Icons
 
 - Abgehakt: #2670. Beleg: `Chapter9InlineIconTest`. `{icon=name}` setzt `assets/images/icons/name.png` wie
