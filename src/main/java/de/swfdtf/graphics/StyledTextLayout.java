@@ -722,6 +722,8 @@ public final class StyledTextLayout {
     private final float totalWidth;
     private final float totalHeight;
 
+    private float fadeFrom;
+    private float fadeTo;
     private float shadowOffsetX = DEFAULT_SHADOW_OFFSET;
     private float shadowOffsetY = DEFAULT_SHADOW_OFFSET;
     private float[] shadowColorRgba = SceneNode.parseHexRgba(DEFAULT_SHADOW_HEX);
@@ -891,7 +893,8 @@ public final class StyledTextLayout {
             if (quad.charIndex() >= effectiveLimit) {
                 continue;
             }
-            renderGlyphQuad(pipeline, quad, originX, originY, elapsedTimeSeconds, clampedGlobalAlpha);
+            renderGlyphQuad(pipeline, quad, originX, originY, elapsedTimeSeconds,
+                    clampedGlobalAlpha * edgeFadeAlpha(quad.x() + quad.width() / 2));
         }
 
         for (RubyLayout ruby : rubyLayouts) {
@@ -975,6 +978,28 @@ public final class StyledTextLayout {
                 }
             }
         }
+    }
+
+    /**
+     * Blendet Glyphen zum Rand hin aus ({@code #2708}): voll bis {@code from}, unsichtbar ab {@code to}.
+     * Liegt {@code to} links von {@code from}, geht der Verlauf nach links. Gleiche Werte schalten ihn ab.
+     *
+     * @param from x im Layout, ab dem ausgeblendet wird
+     * @param to   x im Layout, ab dem nichts mehr zu sehen ist
+     */
+    public void setEdgeFade(float from, float to) {
+        this.fadeFrom = from;
+        this.fadeTo = to;
+    }
+
+    /**
+     * Deckkraft des Randverlaufs.
+     *
+     * @param x Mitte einer Glyphe im Layout
+     * @return Faktor von 0 bis 1
+     */
+    public float edgeFadeAlpha(float x) {
+        return fadeFrom == fadeTo ? 1.0f : Math.clamp((fadeTo - x) / (fadeTo - fadeFrom), 0.0f, 1.0f);
     }
 
     private void renderGlyphQuad(

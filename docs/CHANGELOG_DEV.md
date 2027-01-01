@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Überlange Zeilen ausblenden
+
+- Abgehakt: #2708. Beleg: `Chapter9OverflowFadeTest`. Im Screen `text "…": fade_overflow True`; der Verlauf
+  liegt am Leseende, bei hebräischem oder arabischem Text links. Die Deckkraft wird je Zeichen gesetzt.
+
 ## [Kapitel 9] Betonungspunkte
 
 - Abgehakt: #2657. Beleg: `Chapter9EmphasisDotsTest`. `{em=dot}`, `{em=circle}`, `{em=sesame}` … `{/em}`

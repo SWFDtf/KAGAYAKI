@@ -523,6 +523,9 @@ public final class ScreenAstBuilder {
         if (props.containsKey("drop_shadow")) {
             widget.setDropShadow(parseBoolean(props.get("drop_shadow"), false));
         }
+        if (props.containsKey("fade_overflow")) {
+            widget.setOverflowFade(parseBoolean(props.get("fade_overflow"), false));
+        }
         if (props.containsKey("cps")) {
             widget.setTypewriterCps(parseFloat(props.get("cps"), 0.0f));
         }

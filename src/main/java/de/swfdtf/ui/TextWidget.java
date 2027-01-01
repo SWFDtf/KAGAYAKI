@@ -28,6 +28,7 @@ public class TextWidget extends UiNode {
     private boolean glyphTagged;
     private double typewriterElapsed;
     private double[] charTimes;
+    private boolean overflowFade;
     private double revealHold;
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
@@ -402,9 +403,48 @@ public class TextWidget extends UiNode {
             return;
         }
         Rect2f inner = getContentBounds();
-        float wrapW = inner.width() > 0.0f ? inner.width() : Float.POSITIVE_INFINITY;
+        float wrapW = inner.width() > 0.0f && !overflowFade ? inner.width() : Float.POSITIVE_INFINITY;
         StyledTextLayout layout = ensureLayout(wrapW, fontManager, true);
         int visibleChars = typewriter != null ? typewriter.getVisibleCharCount() : -1;
-        layout.render(pipeline, textureManager, inner.x(), inner.y(), elapsedSeconds, visibleChars, getAlpha());
+        float originX = inner.x();
+        if (overflowFade && inner.width() > 0.0f) {
+            float textWidth = 0.0f;
+            for (StyledTextLayout.GlyphQuad quad : layout.getGlyphQuads()) {
+                textWidth = Math.max(textWidth, quad.x() + quad.advance());
+            }
+            float[] fade = overflowFade(textWidth, inner.width(), parsedText.plainText());
+            originX += fade[0];
+            layout.setEdgeFade(fade[1], fade[2]);
+        }
+        layout.render(pipeline, textureManager, originX, inner.y(), elapsedSeconds, visibleChars, getAlpha());
+    }
+
+    /**
+     * Zeigt den Text einzeilig und blendet Überlänge am Leseende aus, bei Rechts-nach-links-Text also links
+     * ({@code #2708}).
+     *
+     * @param enabled einschalten
+     * @return {@code this}
+     */
+    public TextWidget setOverflowFade(boolean enabled) {
+        this.overflowFade = enabled;
+        this.layoutDirty = true;
+        return this;
+    }
+
+    /** Verschiebung des Textes sowie Beginn und Ende des Verlaufs; ohne Überlänge dreimal 0. */
+    static float[] overflowFade(float textWidth, float slotWidth, String text) {
+        if (textWidth <= slotWidth) {
+            return new float[] {0, 0, 0};
+        }
+        float band = Math.min(32.0f, slotWidth / 3);
+        // Erster Buchstabe aus Hebräisch oder Arabisch; Character.getDirectionality fehlt im Web-Build.
+        boolean rtl = text.codePoints().filter(Character::isLetter).findFirst().stream()
+                .anyMatch(c -> c >= 0x0590 && c <= 0x08FF || c >= 0xFB1D && c <= 0xFDFF || c >= 0xFE70 && c <= 0xFEFF);
+        if (!rtl) {
+            return new float[] {0, slotWidth - band, slotWidth};
+        }
+        float hidden = textWidth - slotWidth;
+        return new float[] {-hidden, hidden + band, hidden};
     }
 }
