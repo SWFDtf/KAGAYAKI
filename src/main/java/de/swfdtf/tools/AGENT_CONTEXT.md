@@ -421,6 +421,15 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
+| `QaFinding` | `record` | Befund der Übersetzungsprüfungen. |
+| `NumericUnitQaCheck` | `final class` | `#2685`: Zahlen, Einheiten, Verneinungen. |
+| `PunctuationQaCheck` | `final class` | `#2686`: Satzzeichenregeln je Sprache. |
+| `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
+| `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |
+| `SubtitleReadabilityCheck` | `final class` | `#2690`: Zeilen- und Tempogrenzen. |
+| `TmConcordanceIndex` | `final class` | `#2683`: Teilstringsuche im TM. |
+| `TranslationWordCounter` | `final class` | `#2696`: Wortzählung je Trefferklasse. |
+| `TranslationStatusStore` | `final class` | `#2687`: Status je Zeile, `status.tsv`. |
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |

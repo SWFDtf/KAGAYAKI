@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Prüfwerkzeuge für Übersetzungen und Untertitel
+
+- Abgehakt: #2683, #2685, #2686, #2687, #2688, #2690, #2696. Beleg: `Chapter9QaToolsTest`.
+- Zahlen- und Einheitenprüfung, Satzzeichenregeln (FR, EN) mit Korrektur, Untertitel als SRT, VTT und ASS,
+  Lesbarkeitsgrenzen, TM-Teilstringsuche, Wortzählung nach Trefferklassen.
+- `TranslationExportService.importCsv` lässt Zeilen mit Status `LOCKED` (`status.tsv`) unverändert.
+- #2684 ist gebaut, aber offen: `BackTranslationAudit` braucht eine Rückübersetzung von außen.
+- Grenzen: außer der Sperre beim CSV-Import ist nichts ins Studio oder in eine Befehlszeile eingebaut.
+
 ## [Kapitel 9] Pseudotext-Prüfung aller Screens
 
 - Abgehakt: #2644. Beleg: `PseudoLocScreenCheckTest` und `./gradlew pseudoLocScreenCheck`.

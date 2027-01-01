@@ -18,13 +18,15 @@ class IcuReferenceTest {
     private static final List<String> LANGUAGES =
             List.of("en", "de", "pl", "ru", "ar", "ja", "zh", "fr", "ga", "cy", "he", "vi");
 
-    private static final String PLURAL = "{n, plural, zero {Z #} one {O #} two {T #} few {F #} many {M #} other {X #}}";
+    private static final String PLURAL =
+            "{n, plural, zero {Z #} one {O #} two {T #} few {F #} many {M #} other {X #}}";
 
     private static final List<String> PATTERNS = List.of(
             PLURAL,
             "{n, selectordinal, zero {Z #} one {O #} two {T #} few {F #} many {M #} other {X #}}",
             "{n, plural, offset:1 =0 {niemand} =1 {nur du} one {du und # weiterer} other {du und # weitere}}",
-            "{g, select, female {{n, plural, one {sie hat #} other {sie hat #}}} other {{n, plural, one {#} other {#}}}}",
+            "{g, select, female {{n, plural, one {sie hat #} other {sie hat #}}} "
+                    + "other {{n, plural, one {#} other {#}}}}",
             "Wert {n, number} von {n, number, integer}");
 
     private static List<Number> values() {

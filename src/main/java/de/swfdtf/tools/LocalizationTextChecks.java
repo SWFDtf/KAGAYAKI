@@ -31,7 +31,8 @@ public final class LocalizationTextChecks {
     private static final Pattern SIGNED_OR_RANGE = Pattern.compile(
             "[+\\-−]\\d+|\\d+\\s*[-–]\\s*\\d+|\\d+(?:[.,]\\d+)?\\s?%");
     private static final Pattern WORDY_LITERAL = Pattern.compile(
-            "\"[^\"\\n]*\\p{L}{2,}[^\"\\n]*\\s\"\\s*\\+\\s*[A-Za-z_]|[A-Za-z_0-9)\\]]\\s*\\+\\s*\"\\s[^\"\\n]*\\p{L}{2,}");
+            "\"[^\"\\n]*\\p{L}{2,}[^\"\\n]*\\s\"\\s*\\+\\s*[A-Za-z_]"
+                    + "|[A-Za-z_0-9)\\]]\\s*\\+\\s*\"\\s[^\"\\n]*\\p{L}{2,}");
 
     private LocalizationTextChecks() {
     }

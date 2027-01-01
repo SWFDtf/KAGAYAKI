@@ -89,7 +89,8 @@ public final class PoProjectExchange {
             if (!(IcuMessageCompiler.compile(expression, Locale.ENGLISH).nodes().get(0)
                     instanceof IcuMessageCompiler.PluralArg p) || p.ordinal() || !p.exact().isEmpty()
                     || p.offset().signum() != 0 || p.cases().values().stream().flatMap(List::stream).anyMatch(
-                    n -> n instanceof IcuMessageCompiler.PluralArg || n instanceof IcuMessageCompiler.SelectArg)) {
+                            n -> n instanceof IcuMessageCompiler.PluralArg
+                                    || n instanceof IcuMessageCompiler.SelectArg)) {
                 return null;
             }
             String before = text.substring(0, expressions.get(0).start());

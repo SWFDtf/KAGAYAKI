@@ -8,8 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -185,6 +187,10 @@ public final class TranslationExportService {
         }
 
         int startIdx = isHeaderRow(rows.get(0)) ? 1 : 0;
+        // Gesperrte Zeilen behalten ihren bisherigen Text (#2687).
+        Path parent = targetVjavaFile.toAbsolutePath().getParent();
+        TranslationStatusStore states = TranslationStatusStore.load(parent.resolve(TranslationStatusStore.FILE_NAME));
+        Map<String, String> existing = existingBlocks(targetVjavaFile);
         StringBuilder vjava = new StringBuilder();
         int fallbackSeq = 1;
         for (int i = startIdx; i < rows.size(); i++) {
@@ -198,6 +204,10 @@ public final class TranslationExportService {
             String source = row.get(2) != null ? row.get(2) : "";
             String translation = row.get(3) != null ? row.get(3) : "";
 
+            if (states.get(id) == TranslationStatusStore.Status.LOCKED && existing.containsKey(id)) {
+                vjava.append(existing.get(id));
+                continue;
+            }
             vjava.append("translate ").append(trimmedLang).append(' ').append(id).append(":\n");
             vjava.append("    # ");
             if (!speaker.isEmpty()) {
@@ -211,6 +221,21 @@ public final class TranslationExportService {
             vjava.append('"').append(escapeQuoted(translation)).append("\"\n\n");
         }
         writeUtf8(targetVjavaFile, vjava.toString());
+    }
+
+    /** Blöcke einer früher geschriebenen Datei je ID, wörtlich. */
+    private static Map<String, String> existingBlocks(Path file) throws IOException {
+        Map<String, String> blocks = new HashMap<>();
+        if (!Files.isRegularFile(file)) {
+            return blocks;
+        }
+        for (String block : Files.readString(file, StandardCharsets.UTF_8).split("(?m)(?=^translate )")) {
+            String[] head = block.split("\\s+", 4);
+            if (head.length == 4 && "translate".equals(head[0])) {
+                blocks.put(head[2].replace(":", ""), block.stripTrailing() + "\n\n");
+            }
+        }
+        return blocks;
     }
 
     private static List<ExportRow> collectDialogueRows(VJavaAst.ProjectAst project) {
