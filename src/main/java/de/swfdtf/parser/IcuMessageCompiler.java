@@ -1,6 +1,7 @@
 package de.swfdtf.parser;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
@@ -261,7 +262,7 @@ public final class IcuMessageCompiler {
                         BigDecimal shifted = value.subtract(p.offset());
                         if (chosen == null) {
                             CldrPluralRules rules = p.ordinal() ? ordinal : cardinal;
-                            String keyword = rules.select(CldrPluralRules.Operands.of(shifted)).keyword();
+                            String keyword = rules.select(CldrPluralRules.Operands.of(asShown(shifted))).keyword();
                             chosen = p.cases().getOrDefault(keyword, p.cases().get("other"));
                         }
                         render(chosen, args, shifted, sb);
@@ -272,6 +273,12 @@ public final class IcuMessageCompiler {
                     }
                 }
             }
+        }
+
+        /** Die Kategorie richtet sich wie in ICU4J nach der angezeigten Zahl: {@code 1.0} erscheint als {@code 1}. */
+        private static BigDecimal asShown(BigDecimal value) {
+            BigDecimal shown = value.setScale(Math.min(value.scale(), 3), RoundingMode.HALF_EVEN).stripTrailingZeros();
+            return shown.scale() < 0 ? shown.setScale(0) : shown;
         }
 
         private static List<String> listItems(Object value) {
@@ -314,6 +321,23 @@ public final class IcuMessageCompiler {
                 format = skeletonFormat(style.substring(2).trim());
             } else {
                 format = new DecimalFormat(style, DecimalFormatSymbols.getInstance(locale));
+            }
+            return withCldrDigits(format);
+        }
+
+        /**
+         * Wie CLDR ab Version 42 und ICU4J: {@code ar} ohne Region schreibt europäische Ziffern. Das JDK 21 hat noch
+         * die alten Daten; {@code ar_EG} behält die arabisch-indischen Ziffern.
+         */
+        private NumberFormat withCldrDigits(NumberFormat format) {
+            if ("ar".equals(locale.getLanguage()) && locale.getCountry().isEmpty()
+                    && format instanceof DecimalFormat decimal) {
+                DecimalFormatSymbols symbols = decimal.getDecimalFormatSymbols();
+                symbols.setZeroDigit('0');
+                symbols.setDecimalSeparator('.');
+                symbols.setGroupingSeparator(',');
+                decimal.setDecimalFormatSymbols(symbols);
+                decimal.setNegativePrefix(decimal.getNegativePrefix().replace("\u061C", "\u200E"));
             }
             return format;
         }
@@ -407,6 +431,9 @@ public final class IcuMessageCompiler {
                 if (time) {
                     formatter = DateTimeFormatter.ofLocalizedTime(fs == FormatStyle.FULL || fs == FormatStyle.LONG
                             ? FormatStyle.MEDIUM : fs);
+                } else if (fs == FormatStyle.SHORT && "vi".equals(locale.getLanguage())) {
+                    // CLDR ab Version 42, wie ICU4J; das JDK 21 liefert noch das alte Muster.
+                    formatter = DateTimeFormatter.ofPattern("d/M/yy");
                 } else {
                     formatter = DateTimeFormatter.ofLocalizedDate(fs);
                 }

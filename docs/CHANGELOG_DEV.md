@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] ICU-Nachrichten gegen ICU4J geprüft
+
+- Abgehakt: #2623. Beleg: `IcuReferenceTest` (12 Sprachen, Mehrzahl, Auswahl, Zahlen, Datum). ICU4J ist nur
+  Testabhängigkeit.
+- Geändert: `1.0` zählt wie die angezeigte `1`; `ar` ohne Region schreibt europäische Ziffern (`ar_EG` bleibt
+  arabisch-indisch); kurzes vietnamesisches Datum `5/3/27`.
+- Grenzen: Es entsteht ein geprüfter Baum, kein JVM-Bytecode. Lange Uhrzeiten und Datums-Skeletons kommen aus den
+  Daten des JDK und sind nicht gegen ICU4J geprüft.
+
 ## [Kapitel 9] Zeilenumbruch nach Unicode
 
 - Abgehakt: #2629. Beleg: `UnicodeLineBreakerTest` gegen die offizielle `LineBreakTest.txt` (Unicode 16, 0 Fehler
