@@ -17,6 +17,7 @@ import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.state.PreferencesState;
+import de.swfdtf.state.Romanizer;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
@@ -230,7 +231,8 @@ public class AdvDialogueScreen extends Screen {
     private void showSecondSubtitle(ScriptRuntime runtime, ScriptRuntime.DialoguePrompt prompt, String primary) {
         PreferencesState prefs = prefs();
         String language = prefs.getSecondSubtitleLanguage();
-        String text = prompt == null || language.isEmpty() ? "" : runtime.dialogueTextIn(language, prompt);
+        String text = prompt == null || language.isEmpty() ? ""
+                : "romaji".equals(language) ? Romanizer.romanize(primary) : runtime.dialogueTextIn(language, prompt);
         if (text.equals(primary)) {
             text = "";
         }

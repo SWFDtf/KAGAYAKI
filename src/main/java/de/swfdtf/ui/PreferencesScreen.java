@@ -461,6 +461,10 @@ public class PreferencesScreen extends Screen {
         LocalizationManager loc = session.getLocalizationManager();
         if (loc != null) {
             choices.addAll(loc.getAvailableLanguages());
+            // Lesespur in Lateinschrift (#2767), nur wenn es japanische oder koreanische Fassungen gibt.
+            if (loc.getAvailableLanguages().stream().anyMatch(l -> l.startsWith("ja") || l.startsWith("ko"))) {
+                choices.add("romaji");
+            }
         }
         int next = (choices.indexOf(prefs.getSecondSubtitleLanguage()) + 1) % choices.size();
         prefs.setSecondSubtitleLanguage(choices.get(next));

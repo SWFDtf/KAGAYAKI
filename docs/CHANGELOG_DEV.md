@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Romaji-Lesespur
+
+- „2nd Subtitles“ bietet bei japanischen oder koreanischen Fassungen `romaji`: Kana und Hangul in Lateinschrift.
+
 ## [Kapitel 9] Wellenlinie und Brüche
 
 - `{underline=wave}…{/underline}` unterstreicht mit einer Sinuswelle gleicher Strichstärke.
