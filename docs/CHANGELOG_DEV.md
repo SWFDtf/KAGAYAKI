@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Ligaturtrennung
+
+- Abgehakt: #2706. Beleg: `Chapter9LigatureBreakTest` auf Amiri (ZWNJ trennt `fl`, `-liga` sperrt sie).
+- Die Dialoganzeige bildet noch keine lateinischen Ligaturen, Variablen- und Monospace-Spans brauchen
+  deshalb keine eigene Sperre.
+
 ## [Kapitel 9] Satzzeichen-Pausen
 
 - Abgehakt: #2669. Beleg: `Chapter9TypewriterPauseTest` (Pause nach `.` und `。` auf ±5 ms genau).
