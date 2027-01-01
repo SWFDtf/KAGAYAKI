@@ -13,8 +13,8 @@ public final class PunctuationQaCheck {
     private static final List<Rule> COMMON = List.of(
             new Rule("QA_DOUBLE_SPACE", Pattern.compile("(?<=\\S) {2,}(?=\\S)"), " "),
             new Rule("QA_EDGE_SPACE", Pattern.compile("^[ \\t]+|[ \\t]+$"), ""),
-            new Rule("QA_DOUBLE_PUNCTUATION",
-                    Pattern.compile("(?<![.,;:])([,;:])\\1+|(?<!\\.)\\.\\.(?!\\.)"), "$1"));
+            new Rule("QA_DOUBLE_PUNCTUATION", Pattern.compile("(?<![.,;:])([,;:])\\1+"), "$1"),
+            new Rule("QA_DOUBLE_PUNCTUATION", Pattern.compile("(?<!\\.)\\.\\.(?!\\.)"), "."));
 
     private static final List<Rule> ENGLISH = List.of(
             new Rule("QA_SPACE_BEFORE_PUNCTUATION", Pattern.compile("(?<=\\S)[ \\u00A0\\u202F]+(?=[!?:;,.](?!\\.))"),
@@ -41,7 +41,7 @@ public final class PunctuationQaCheck {
     public static List<QaFinding> check(String text, String language) {
         List<QaFinding> out = new ArrayList<>();
         for (Rule rule : rules(language)) {
-            if (rule.pattern().matcher(text).find()) {
+            if (rule.pattern().matcher(text).find() && out.stream().noneMatch(f -> f.code().equals(rule.code()))) {
                 out.add(new QaFinding(rule.code(), VJavaLinter.Severity.WARNING, "in \"" + text + "\""));
             }
         }

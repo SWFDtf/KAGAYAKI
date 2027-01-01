@@ -106,7 +106,7 @@ public final class OptimalParagraphBreaker {
                 double factor = 1;
                 double scale = 1;
                 double penalty = 0;
-                if (!last || natural > width) {
+                if (letters > 0 && (!last || natural > width)) {
                     factor = gaps == 0 ? 1 : (width - letters) / (gaps * space);
                     double clamped = Math.max(limits.spaceMin(), Math.min(limits.spaceMax(), factor));
                     scale = (width - gaps * space * clamped) / letters;

@@ -38,7 +38,7 @@ public final class IcuValueBlocks {
                 try {
                     replacement = IcuMessageCompiler.compile(m.group(), IcuPlatform.locale(language))
                             .format(Map.of(m.group(1), value));
-                } catch (IllegalArgumentException invalid) {
+                } catch (RuntimeException invalid) {
                     replacement = m.group();
                 }
             }

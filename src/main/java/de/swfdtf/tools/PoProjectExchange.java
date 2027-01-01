@@ -95,6 +95,10 @@ public final class PoProjectExchange {
             }
             String before = text.substring(0, expressions.get(0).start());
             String after = text.substring(expressions.get(0).end());
+            // "#" neben dem Plural würde in den Zweigen zur Zahl; dann bleibt der Text als Ganzes.
+            if ((before + after).replaceAll("\\{[^{}]*}", "").contains("#")) {
+                return null;
+            }
             Map<String, String> forms = new LinkedHashMap<>();
             p.cases().forEach((category, body) ->
                     forms.put(category, before + IcuMessageExtractor.renderPlain(body) + after));

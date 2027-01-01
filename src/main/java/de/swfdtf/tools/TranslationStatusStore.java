@@ -49,7 +49,12 @@ public final class TranslationStatusStore {
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
                 int tab = line.indexOf('\t');
                 if (tab > 0) {
-                    store.states.put(line.substring(0, tab), Status.valueOf(line.substring(tab + 1).trim()));
+                    try {
+                        store.states.put(line.substring(0, tab), Status.valueOf(line.substring(tab + 1).trim()));
+                    } catch (IllegalArgumentException unknown) {
+                        // Nicht überspringen: sonst ginge etwa eine vertippte Sperre beim Speichern verloren.
+                        throw new IOException("Unbekannter Status in " + file + ": " + line, unknown);
+                    }
                 }
             }
         }

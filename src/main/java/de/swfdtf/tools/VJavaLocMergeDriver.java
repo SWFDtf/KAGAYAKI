@@ -19,6 +19,8 @@ import java.util.Set;
  */
 public final class VJavaLocMergeDriver {
 
+    private static final String TAIL = "T";
+
     private VJavaLocMergeDriver() {
     }
 
@@ -42,6 +44,9 @@ public final class VJavaLocMergeDriver {
         Map<String, String> b = entries(Files.readString(theirs, StandardCharsets.UTF_8));
         Set<String> keys = new LinkedHashSet<>(a.keySet());
         keys.addAll(b.keySet());
+        if (keys.remove(TAIL)) {
+            keys.add(TAIL);
+        }
         StringBuilder out = new StringBuilder();
         String openStrings = null;
         int conflicts = 0;
@@ -102,13 +107,23 @@ public final class VJavaLocMergeDriver {
                 if (trimmed.startsWith("old ")) {
                     key = "S\t" + header + "\t" + trimmed;
                 } else if (trimmed.startsWith("new ") && key != null) {
-                    out.put(key, pending.toString());
+                    // Doppelte old-Texte bleiben getrennte Einträge.
+                    String unique = key;
+                    for (int n = 2; out.containsKey(unique); n++) {
+                        unique = key + "\t" + n;
+                    }
+                    out.put(unique, pending.toString());
                     pending.setLength(0);
                     key = null;
                 }
             } else {
                 pending.append(line).append('\n');
             }
+        }
+        // Kommentare hinter dem letzten Eintrag; die angehängte Endmarke zählt nicht.
+        String tail = pending.substring(0, Math.max(0, pending.lastIndexOf("translate end:")));
+        if (!tail.isBlank()) {
+            out.put(TAIL, tail);
         }
         return out;
     }

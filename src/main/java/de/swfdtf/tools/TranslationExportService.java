@@ -262,7 +262,7 @@ public final class TranslationExportService {
         for (String block : Files.readString(file, StandardCharsets.UTF_8).split("(?m)(?=^translate )")) {
             String[] head = block.split("\\s+", 4);
             if (head.length == 4 && "translate".equals(head[0])) {
-                blocks.put(head[2].replace(":", ""), block.stripTrailing() + "\n\n");
+                blocks.put(head[2].replaceFirst(":$", ""), block.stripTrailing() + "\n\n");
             }
         }
         return blocks;

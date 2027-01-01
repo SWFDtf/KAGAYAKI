@@ -97,7 +97,13 @@ final class OpenTypeLayoutEngine {
                     continue;
                 }
                 int before = glyphs.size();
-                int end = applyAt(context, index, i);
+                int end;
+                try {
+                    end = applyAt(context, index, i);
+                } catch (IndexOutOfBoundsException | NegativeArraySizeException damaged) {
+                    // Beschädigte Schrift: diesen Lookup auslassen.
+                    break;
+                }
                 if (end > i) {
                     i = end - 1;
                 } else if (glyphs.size() < before) {
@@ -154,7 +160,7 @@ final class OpenTypeLayoutEngine {
             return false;
         }
         if (c.markSet >= 0) {
-            int sets = u16(gdef, 12);
+            int sets = u16(gdef, 2) >= 2 ? u16(gdef, 12) : 0;
             return sets == 0 || coverage(gdef, sets + gdef.getInt(sets + 4 + c.markSet * 4), id) < 0;
         }
         int type = c.flag >> 8;

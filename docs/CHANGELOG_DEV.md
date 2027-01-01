@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Fehler aus dem Gegenlesen
+
+- Weblate: Folgeseiten nur auf demselben Server und Schema (Token nie über `http`), Singular beim Hochladen.
+- Tabellenabgleich ändert nur `sheet.vjava` und behält Zusatzspalten; Merge-Treiber behält Kommentare am Ende
+  und doppelte Einträge; gesperrte IDs mit Doppelpunkt bleiben erhalten.
+- Endlosschleife im Blocksatz, `İ` und `start: null` bei Wort-Zeitstempeln, `..` in der Zeichensetzung,
+  Uhrzeit-Skeletons unter Android, `#` neben Pluralen im PO-Export, Fehlermeldungen statt Abbrüchen bei
+  beschädigten Schriften, ICU-Werten und `status.tsv`.
+
 ## [Kapitel 9] Geschlechts-Übereinstimmung
 
 - Abgehakt: #2727. Beleg: `Chapter9GenderAgreementTest`. `{hero.gender, select, f {lista} other {listo}}`

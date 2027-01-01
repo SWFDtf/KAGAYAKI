@@ -1,8 +1,7 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.parser.ProjectScanner;
-import de.swfdtf.parser.VJavaLocalizationBridge;
-import de.swfdtf.state.LocalizationManager;
+import de.swfdtf.parser.VJavaAst;
 import de.swfdtf.state.TranslationEntry;
 
 import java.io.IOException;
@@ -129,6 +128,8 @@ public final class SheetSyncBridge {
         header.addAll(languages.keySet());
         header.add("lqa_status");
         header.add("notes");
+        rows.values().forEach(row -> row.keySet().stream().filter(name -> !header.contains(name)).toList()
+                .forEach(header::add));
         StringBuilder out = new StringBuilder(String.join(",", header)).append('\n');
         for (Map<String, String> row : rows.values()) {
             out.append(String.join(",", header.stream()
@@ -159,14 +160,16 @@ public final class SheetSyncBridge {
     /** Einträge der von der Brücke verwalteten Datei einer Sprache, je Schlüssel. */
     private static Map<String, TranslationEntry> entries(Path project, String language) throws IOException {
         Map<String, TranslationEntry> found = new LinkedHashMap<>();
-        if (!Files.isRegularFile(project.resolve("tl").resolve(language).resolve(FILE_NAME))) {
+        Path own = Path.of("tl", language, FILE_NAME);
+        if (!Files.isRegularFile(project.resolve(own))) {
             return found;
         }
-        for (LocalizationManager.TranslationBlock block : VJavaLocalizationBridge
-                .toTranslationBlocks(ProjectScanner.scan(project))) {
-            if (block.language().equals(language) && block.id() != null) {
-                for (TranslationEntry entry : block.entries()) {
-                    found.put(block.id(), entry);
+        // Nur die eigene Datei: Blöcke aus anderen Dateien dürfen nicht dupliziert werden.
+        for (VJavaAst.TranslateBlock block : ProjectScanner.scan(project).translations()) {
+            if (block.language().equals(language) && block.id() != null && Path.of(block.sourceFile()).endsWith(own)) {
+                for (VJavaAst.TranslateEntry entry : block.entries()) {
+                    found.put(block.id(), new TranslationEntry(block.id(), entry.originalText(),
+                            entry.translatedText(), entry.speaker(), 0));
                 }
             }
         }

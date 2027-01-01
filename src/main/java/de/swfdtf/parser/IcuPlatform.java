@@ -36,7 +36,17 @@ public final class IcuPlatform {
     static DateTimeFormatter skeleton(String skeleton) {
         // Android hat kein ofLocalizedPattern; Skeletons fallen dort auf das Format MEDIUM zurück.
         return ReflectionAccess.isAndroidRuntime()
-                ? DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                ? fallback(skeleton)
                 : DateTimeFormatter.ofLocalizedPattern(skeleton);
+    }
+
+    static DateTimeFormatter fallback(String skeleton) {
+        boolean time = skeleton.matches(".*[HhmsjkKaS].*");
+        boolean date = skeleton.matches(".*[yMdEGQLwDF].*");
+        if (time && date) {
+            return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT);
+        }
+        return time ? DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                : DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM);
     }
 }

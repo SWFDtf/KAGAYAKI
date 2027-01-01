@@ -68,5 +68,9 @@ class Chapter9ForcedAlignmentTest {
         assertArrayEquals(new double[] {0.4, 0.43, 0.46}, ForcedAlignment.charTimes("Hi!",
                 List.of(new ForcedAlignment.Word("hi", 0.4))), 1e-9);
         assertNull(ForcedAlignment.charTimes("Tschüss", expected));
+        // "İ" darf die Positionen nicht verschieben, "start": null nicht die ganze Datei verwerfen.
+        assertEquals(6, ForcedAlignment.charTimes("İzmir!", List.of(new ForcedAlignment.Word("İzmir", 0.1))).length);
+        assertEquals(expected, ForcedAlignment.parseJson("{\"word_segments\":[{\"word\":\"3\",\"start\":null},"
+                + "{\"word\":\"hallo\",\"start\":0.4}]}"));
     }
 }

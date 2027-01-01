@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -87,7 +86,7 @@ public final class ForcedAlignment {
         for (JsonElement e : words) {
             JsonObject word = e.getAsJsonObject();
             // WhisperX lässt bei Zahlen und Sonderzeichen den Zeitstempel weg.
-            if (word.has("start")) {
+            if (word.has("start") && !word.get("start").isJsonNull()) {
                 add(result, word.get("word").getAsString(), word.get("start").getAsDouble());
             }
         }
@@ -120,6 +119,15 @@ public final class ForcedAlignment {
         }
     }
 
+    // Zeichenweise, damit die Länge gleich bleibt ("İ" würde sonst zu zwei Zeichen).
+    private static String lower(String text) {
+        char[] chars = text.toCharArray();
+        for (int i = 0; i < chars.length; i++) {
+            chars[i] = Character.toLowerCase(chars[i]);
+        }
+        return new String(chars);
+    }
+
     /**
      * Verteilt die Wortzeiten auf die Zeichen des angezeigten Textes. Ein Wort erscheint bei seinem Beginn
      * Zeichen für Zeichen bis zum nächsten Wort, höchstens 30 ms je Zeichen.
@@ -132,11 +140,11 @@ public final class ForcedAlignment {
         if (words.isEmpty()) {
             return null;
         }
-        String lower = plain.toLowerCase(Locale.ROOT);
+        String lower = lower(plain);
         int[] from = new int[words.size() + 1];
         int cursor = 0;
         for (int i = 0; i < words.size(); i++) {
-            String word = words.get(i).text().toLowerCase(Locale.ROOT).replaceAll("^\\p{P}+|\\p{P}+$", "");
+            String word = lower(words.get(i).text()).replaceAll("^\\p{P}+|\\p{P}+$", "");
             int at = lower.indexOf(word, cursor);
             if (word.isEmpty() || at < 0) {
                 return null;

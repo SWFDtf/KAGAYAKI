@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 /**
  * Gleicht ein Projekt mit einer Weblate-Komponente ab ({@code #2680}): Quelltexte hochladen, wenn sie sich
@@ -63,8 +64,8 @@ public final class RemoteLocSyncCli {
             throws IOException, InterruptedException {
         List<PoEntry> entries = PoProjectExchange.export(ProjectScanner.scan(project), "", sourceCode).stream()
                 .map(e -> new PoEntry(e.msgctxt(), e.msgid(), e.msgidPlural(),
-                        e.msgidPlural() == null ? List.of(e.msgid()) : e.msgstr().stream()
-                                .map(unused -> e.msgidPlural()).toList(),
+                        e.msgidPlural() == null ? List.of(e.msgid()) : IntStream.range(0, e.msgstr().size())
+                                .mapToObj(i -> i == 0 ? e.msgid() : e.msgidPlural()).toList(),
                         e.translatorComment()))
                 .toList();
         String po = PoPotBridge.write(entries, sourceCode);
@@ -102,11 +103,7 @@ public final class RemoteLocSyncCli {
                 }
             }
             JsonElement next = page.get("next");
-            url = next == null || next.isJsonNull() ? null : next.getAsString();
-            // Das Token geht nur an den eingestellten Server.
-            if (url != null && !URI.create(url).getAuthority().equals(URI.create(component).getAuthority())) {
-                throw new IOException("Folgeseite liegt auf einem anderen Server: " + url);
-            }
+            url = next == null || next.isJsonNull() ? null : nextPage(component, url, next.getAsString());
         }
         List<PoEntry> entries = new ArrayList<>();
         for (PoEntry local : PoProjectExchange.export(ProjectScanner.scan(project), "", code)) {
@@ -132,14 +129,29 @@ public final class RemoteLocSyncCli {
         return diff;
     }
 
+    /** Das Token geht nur an den eingestellten Server und nie über ein schwächeres Schema. */
+    static String nextPage(String component, String current, String next) throws IOException {
+        URI target = URI.create(current).resolve(next);
+        URI home = URI.create(component);
+        if (!home.getScheme().equalsIgnoreCase(target.getScheme())
+                || !home.getAuthority().equalsIgnoreCase(target.getAuthority())) {
+            throw new IOException("Folgeseite liegt auf einem anderen Server: " + next);
+        }
+        return target.toString();
+    }
+
     private static List<String> diff(List<PoEntry> before, List<PoEntry> after) {
         List<String> old = before.stream().filter(e -> !e.msgid().isEmpty())
-                .map(e -> e.msgctxt() + " " + e.msgid()).toList();
-        List<String> now = after.stream().map(e -> e.msgctxt() + " " + e.msgid()).toList();
+                .map(RemoteLocSyncCli::line).toList();
+        List<String> now = after.stream().map(RemoteLocSyncCli::line).toList();
         List<String> diff = new ArrayList<>();
         old.stream().filter(line -> !now.contains(line)).forEach(line -> diff.add("- " + line));
         now.stream().filter(line -> !old.contains(line)).forEach(line -> diff.add("+ " + line));
         return diff;
+    }
+
+    private static String line(PoEntry e) {
+        return e.msgctxt() + " " + e.msgid() + (e.msgidPlural() == null ? "" : " | " + e.msgidPlural());
     }
 
     private void upload(String code, String po) throws IOException, InterruptedException {
