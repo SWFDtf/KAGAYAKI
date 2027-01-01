@@ -158,6 +158,9 @@ public final class InputActionStack {
     private final List<InputActionSet> sets = new ArrayList<>();
     private final List<InputActionLayer> layers = new ArrayList<>();
     private final Set<String> previouslyActive = new HashSet<>();
+    private final Set<String> awaitingRelease = new HashSet<>();
+    private final Map<String, String> categories = new LinkedHashMap<>();
+    private final Set<String> lockedCategories = new HashSet<>();
 
     /** Erzeugt einen leeren Stack mit {@link #DEFAULT_ACTIVATION_THRESHOLD}. */
     public InputActionStack() {
@@ -325,12 +328,19 @@ public final class InputActionStack {
         Map<String, ResolvedAction> result = new LinkedHashMap<>();
         Set<String> consumed = new HashSet<>();
         List<String> order = new ArrayList<>();
+        awaitingRelease.removeIf(control -> Math.abs(reader.value(control)) < activationThreshold);
+        consumed.addAll(awaitingRelease);
         for (InputActionContext ctx : effectiveContexts()) {
             order.add(ctx.name());
             List<String> consumedHere = new ArrayList<>();
             for (Map.Entry<String, List<String>> e : ctx.bindings().entrySet()) {
                 String action = e.getKey();
                 if (result.containsKey(action)) {
+                    continue;
+                }
+                if (lockedCategories.contains(categories.get(action))) {
+                    result.put(action, new ResolvedAction(action, ctx.name(), 0.0f, false, false,
+                            previouslyActive.contains(action)));
                     continue;
                 }
                 float best = 0.0f;
@@ -369,6 +379,61 @@ public final class InputActionStack {
             }
         }
         return new Resolution(result, order, consumed);
+    }
+
+    /**
+     * Ordnet eine Aktion einer sperrbaren Gruppe zu, z. B. {@code "movement"} ({@code #2490}).
+     *
+     * @param action   Aktion
+     * @param category Gruppe
+     */
+    public void assignCategory(String action, String category) {
+        categories.put(Objects.requireNonNull(action, "action"), Objects.requireNonNull(category, "category"));
+    }
+
+    /**
+     * Sperrt eine Gruppe, etwa während einer Zwischensequenz; andere Aktionen bleiben aktiv.
+     *
+     * @param category Gruppe
+     */
+    public void lock(String category) {
+        lockedCategories.add(Objects.requireNonNull(category, "category"));
+    }
+
+    /**
+     * Hebt die Sperre einer Gruppe auf.
+     *
+     * @param category Gruppe
+     */
+    public void unlock(String category) {
+        lockedCategories.remove(category);
+    }
+
+    /**
+     * Gibt an, ob eine Gruppe gesperrt ist.
+     *
+     * @param category Gruppe
+     * @return {@code true}, wenn gesperrt
+     */
+    public boolean isLocked(String category) {
+        return lockedCategories.contains(category);
+    }
+
+    /**
+     * Schließt ein Set (etwa ein Menü): seine Steuerelemente zählen erst wieder, nachdem sie losgelassen wurden,
+     * damit der Druck nicht ins Spiel durchschlägt ({@code #2480}).
+     *
+     * @param name Name des Sets
+     * @return {@code true}, wenn das Set im Stack war
+     */
+    public boolean closeSet(String name) {
+        InputActionSet closed = findSet(name);
+        if (closed == null) {
+            return false;
+        }
+        sets.remove(closed);
+        closed.bindings().values().forEach(awaitingRelease::addAll);
+        return true;
     }
 
     /**

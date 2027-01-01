@@ -100,6 +100,30 @@ public final class MotionInputMatcher {
          * @param windowNanos      Zeitfenster
          * @param priority         Priorität
          */
+        public MotionSpec {
+            Objects.requireNonNull(name, "name");
+            directions = directions == null ? new int[0] : directions.clone();
+            if (name.isBlank()) {
+                throw new IllegalArgumentException("name darf nicht leer sein");
+            }
+            if (chargeDirection == 0) {
+                if (directions.length < 2) {
+                    throw new IllegalArgumentException("Sequenz benötigt mindestens 2 Richtungen");
+                }
+                for (int dir : directions) {
+                    if (dir < 1 || dir > 9 || dir == 5) {
+                        throw new IllegalArgumentException("Ungültige Numpad-Richtung: " + dir);
+                    }
+                }
+            } else {
+                if (chargeDirection < 1 || chargeDirection > 9 || chargeDirection == 5
+                        || releaseDirection < 1 || releaseDirection > 9 || releaseDirection == 5
+                        || minChargeNanos <= 0) {
+                    throw new IllegalArgumentException("Ungültige Charge-Spezifikation");
+                }
+            }
+        }
+
         /**
          * Spezifikation, die nur beim Drücken auslöst.
          *
@@ -127,30 +151,6 @@ public final class MotionInputMatcher {
         public MotionSpec withReleaseTrigger(int minTicks) {
             return new MotionSpec(name, directions, chargeDirection, releaseDirection, minChargeNanos, button,
                     windowNanos, priority, true, Math.max(0, minTicks));
-        }
-
-        public MotionSpec {
-            Objects.requireNonNull(name, "name");
-            directions = directions == null ? new int[0] : directions.clone();
-            if (name.isBlank()) {
-                throw new IllegalArgumentException("name darf nicht leer sein");
-            }
-            if (chargeDirection == 0) {
-                if (directions.length < 2) {
-                    throw new IllegalArgumentException("Sequenz benötigt mindestens 2 Richtungen");
-                }
-                for (int dir : directions) {
-                    if (dir < 1 || dir > 9 || dir == 5) {
-                        throw new IllegalArgumentException("Ungültige Numpad-Richtung: " + dir);
-                    }
-                }
-            } else {
-                if (chargeDirection < 1 || chargeDirection > 9 || chargeDirection == 5
-                        || releaseDirection < 1 || releaseDirection > 9 || releaseDirection == 5
-                        || minChargeNanos <= 0) {
-                    throw new IllegalArgumentException("Ungültige Charge-Spezifikation");
-                }
-            }
         }
 
         /**

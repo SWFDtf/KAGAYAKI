@@ -93,6 +93,7 @@ public final class AccessibilityInputBus {
     private final boolean[] padButtons = new boolean[InputManager.GAMEPAD_BUTTON_COUNT];
     private final float[] padAxes = new float[InputManager.GAMEPAD_AXIS_COUNT];
     private boolean padConnected;
+    private InputFairnessGuard fairnessGuard;
     private long frame;
     private long totalEvents;
 
@@ -121,6 +122,9 @@ public final class AccessibilityInputBus {
      */
     public synchronized AccessibilityInputBus register(VirtualActionSource source) {
         Objects.requireNonNull(source, "source");
+        if (fairnessGuard != null && !fairnessGuard.allows(source)) {
+            throw new IllegalStateException("Im Turniermodus gesperrt: " + source.id());
+        }
         for (VirtualActionSource s : sources) {
             if (s.id().equals(source.id())) {
                 throw new IllegalArgumentException("Quelle bereits registriert: " + source.id());
@@ -128,6 +132,18 @@ public final class AccessibilityInputBus {
         }
         sources.add(source);
         return this;
+    }
+
+    /**
+     * Setzt den Turnier-Regelsatz ({@code #2510}); bereits angemeldete verbotene Quellen werden entfernt.
+     *
+     * @param guard Regelsatz oder {@code null} für den normalen Betrieb
+     */
+    public synchronized void setFairnessGuard(InputFairnessGuard guard) {
+        this.fairnessGuard = guard;
+        if (guard != null) {
+            sources.removeIf(source -> !guard.allows(source));
+        }
     }
 
     /**

@@ -68,4 +68,20 @@ class Ch08TouchInputTest {
         assertEquals(1.0f, overlay.getTouchHudTargetAlpha());
         assertEquals(1.0f, overlay.getTouchHudAlpha());
     }
+
+    /** {@code #2508}: Stick nach rechts, Knöpfe nach links, mit gespiegelten Trefferflächen. */
+    @Test
+    void leftHandedModeMirrorsStickAndButtons() {
+        VirtualTouchOverlay overlay = new VirtualTouchOverlay().addActionButton("jump", "A");
+        overlay.setBounds(new de.swfdtf.math.Rect2f(0, 0, 1920, 1080));
+        float rightX = overlay.buttonCenter("jump").x;
+        float y = overlay.buttonCenter("jump").y;
+        overlay.setLeftHandedMode(true);
+        assertEquals(1920 - rightX, overlay.buttonCenter("jump").x, 1e-3f);
+        assertTrue(overlay.touchDown(1, 1920 - rightX, y));
+        assertTrue(overlay.isButtonDown("jump"));
+        assertFalse(overlay.touchDown(2, 300, 300), "links ist keine Stick-Zone mehr");
+        assertTrue(overlay.touchDown(3, 1600, 300));
+        assertTrue(overlay.isStickActive());
+    }
 }

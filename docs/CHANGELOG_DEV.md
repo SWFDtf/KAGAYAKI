@@ -4,6 +4,18 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Geräteachsen, Assistenz, Scrollen und Makros
+
+- Abgehakt: #2476, #2477, #2478, #2480, #2481, #2482, #2483, #2485, #2487, #2488, #2490, #2491, #2492, #2497, #2500,
+  #2501, #2504, #2506, #2508, #2510. Belege: `Ch08DevicesAndContextsTest`, `Ch08AssistTest`, `Ch08TouchInputTest`,
+  `SpatialFocusNavigatorTest`.
+- Neu: `InputActionStack.closeSet/lock`, Lenkrad-, Pedal- und Schubregler-Normierung, räumliches Rumble,
+  Akku-Warnung, Rand-Panning, FOV-Empfindlichkeit, `InertialScroller`, Makros, Linkshänder-Spiegelung, Gyro-Zeiger,
+  Zielhilfe, QTE-Regler, Tipp-/Halte-Umschalter, Konflikt-Dialogdaten, Micro-Haptik, Autosave-Sperre, Turnierregeln.
+- Grenzen: Auch das sind Bausteine, die das Spiel noch nicht nutzt. #2481 war durch `SpatialFocusNavigator` (#1833)
+  schon erfüllt; sein Kegel ist 45° statt der im Titel genannten 35°. Der Akku wird nur aus einem übergebenen
+  DualSense-Statusbyte gelesen.
+
 ## [Kapitel 8] Stick, Trigger, D-Pad und Touch
 
 - Abgehakt: #2459, #2460, #2462, #2463, #2464, #2465, #2466, #2467, #2496, #2503. Belege: `Ch08InputFeelTest`,

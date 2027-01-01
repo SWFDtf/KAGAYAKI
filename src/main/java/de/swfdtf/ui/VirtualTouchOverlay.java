@@ -51,6 +51,7 @@ public class VirtualTouchOverlay extends UiNode {
     private float touchHudTargetAlpha = 1.0f;
     private float touchHudAlpha = 1.0f;
     private double lastRenderSeconds = Double.NaN;
+    private boolean leftHandedMode;
 
     private record Button(String id, String label, float angleDegrees) {
     }
@@ -174,11 +175,9 @@ public class VirtualTouchOverlay extends UiNode {
      * @return gesetzte Zone oder linke Hälfte der Overlay-Fläche
      */
     public Rect2f getStickZone() {
-        if (stickZone != null) {
-            return stickZone;
-        }
         Rect2f b = getBounds();
-        return new Rect2f(b.x(), b.y(), b.width() * 0.5f, b.height());
+        Rect2f zone = stickZone != null ? stickZone : new Rect2f(b.x(), b.y(), b.width() * 0.5f, b.height());
+        return leftHandedMode ? new Rect2f(mirrorX(zone.right()), zone.y(), zone.width(), zone.height()) : zone;
     }
 
     /**
@@ -316,7 +315,8 @@ public class VirtualTouchOverlay extends UiNode {
             throw new IllegalArgumentException("Unbekannter Button: " + id);
         }
         double rad = Math.toRadians(button.angleDegrees());
-        return new Vector2f(buttonAnchor.x + (float) Math.cos(rad) * buttonRingRadius,
+        float x = buttonAnchor.x + (float) Math.cos(rad) * buttonRingRadius;
+        return new Vector2f(leftHandedMode ? mirrorX(x) : x,
                 buttonAnchor.y + (float) Math.sin(rad) * buttonRingRadius);
     }
 
@@ -383,10 +383,11 @@ public class VirtualTouchOverlay extends UiNode {
             }
             origin.set(x, y);
         } else {
-            if (fixedOrigin.distance(x, y) > stickRadius * 1.5f) {
+            Vector2f center = fixedStickCenter();
+            if (center.distance(x, y) > stickRadius * 1.5f) {
                 return false;
             }
-            origin.set(fixedOrigin);
+            origin.set(center);
         }
         stickPointer = pointerId;
         updateStick(x, y);
@@ -482,6 +483,26 @@ public class VirtualTouchOverlay extends UiNode {
             Button b = ordered.get(i);
             buttons.put(b.id(), new Button(b.id(), b.label(), angle));
         }
+    }
+
+    /**
+     * Spiegelt Stick und Aktionsknöpfe samt Trefferflächen innerhalb der Overlay-Grenzen ({@code #2508}).
+     *
+     * @param enabled {@code true} = Stick rechts, Knöpfe links
+     * @return dieses Overlay
+     */
+    public VirtualTouchOverlay setLeftHandedMode(boolean enabled) {
+        this.leftHandedMode = enabled;
+        releaseStick();
+        return this;
+    }
+
+    private float mirrorX(float x) {
+        return 2.0f * getBounds().x() + getBounds().width() - x;
+    }
+
+    private Vector2f fixedStickCenter() {
+        return leftHandedMode ? new Vector2f(mirrorX(fixedOrigin.x), fixedOrigin.y) : fixedOrigin;
     }
 
     /** Meldet eine Eingabe von Gamepad oder Tastatur: die Bedienelemente blenden aus ({@code #2467}). */
@@ -582,11 +603,11 @@ public class VirtualTouchOverlay extends UiNode {
         }
         boolean active = isStickActive();
         if (active || stickMode == StickMode.FIXED) {
-            Vector2fc center = active ? origin : fixedOrigin;
+            Vector2fc center = active ? origin : fixedStickCenter();
             float a = hud * (active ? 0.9f : 0.45f);
             circle(pipeline, center.x(), center.y(), stickRadius, null, ThemePalette.BORDER, a);
             circle(pipeline, center.x(), center.y(), stickRadius * deadzone, null, ThemePalette.TEXT_MUTED, a);
-            Vector2fc knob = active ? thumb : fixedOrigin;
+            Vector2fc knob = active ? thumb : fixedStickCenter();
             circle(pipeline, knob.x(), knob.y(), stickRadius * 0.38f, ThemePalette.ACCENT_IDLE, null, a);
         }
         for (Button button : buttons.values()) {
