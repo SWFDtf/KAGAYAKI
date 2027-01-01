@@ -433,6 +433,9 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ReadabilityReport` | `final class` | `#2792`: Flesch-Index je Label und die fünf schwersten Zeilen. |
 | `LocDeltaPackager` | `final class` | `#2731`: Delta-Paket der seit einem Git-Stand neuen Zeilen mit Vorschlägen und Audio. |
 | `LocCiNotifier` | `final class` | `#2768`: Webhook-Meldung neuer unübersetzter Wörter je Sprache. |
+| `MtDraftAdapter` | `final class` | `#2733`: Vorübersetzung als ungeprüfter Entwurf, mit Glossar. |
+| `StoreTextExporter` | `final class` | `#2740`: Store- und Achievement-Texte je Sprache als JSON. |
+| `VisemeMapper` | `final class` | `#2790`: Mundstellungen aus Text und Wort-Zeitstempeln. |
 | `RenameLocKey` | `final class` | `#2793`: UI-String-Schlüssel projektweit umbenennen. |
 | `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
 | `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |

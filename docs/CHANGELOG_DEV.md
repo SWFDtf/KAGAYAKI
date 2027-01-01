@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Entwürfe, Store-Texte und Mundstellungen
+
+- Abgehakt: #2733, #2740, #2790. Beleg: `Chapter9DraftAndStoreTest`.
+- `MtDraftAdapter` spricht nur mit der angegebenen Adresse; Ergebnisse stehen als `# mt-draft unreviewed` in `tl/`.
+- `StoreTextExporter.export` prüft fehlende Schlüssel und Eigennamen; `VisemeMapper.map` liefert die Mundkurve.
+
 ## [Kapitel 9] Laufschrift in der Jukebox
 
 - Abgehakt: #2783. Beleg: `Chapter9MarqueeTest`. `TextWidget.setMarquee`; der laufende Titel rollt in
