@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Übersetzungen überstehen Verschieben
+
+- Abgehakt: #2679. Beleg: `Chapter9MovedLinesTest` (der Abgleich über den Ausgangstext war schon da;
+  `previous_id`-Annotationen gibt es nicht).
+
 ## [Kapitel 9] Tastennamen nach Layout
 
 - Abgehakt: #2704. Beleg: `Chapter9ShortcutLabelTest`.
