@@ -26,6 +26,7 @@ public class TextWidget extends UiNode {
     private ActionGlyphResolver glyphResolver;
     private int glyphRevision;
     private boolean glyphTagged;
+    private int previewRevision;
     private double typewriterElapsed;
     private double[] charTimes;
     private boolean overflowFade;
@@ -114,16 +115,22 @@ public class TextWidget extends UiNode {
         return glyphResolver;
     }
 
+    /** Text, wie er gerade gezeichnet wird, für Tests. */
+    String renderedText() {
+        return parsedText.plainText();
+    }
+
     private void applyText() {
         boolean expand = glyphResolver != null && ActionGlyphResolver.containsTag(sourceText);
         if (expand) {
             this.text = glyphResolver.expand(sourceText, false);
-            this.parsedText = TextTagParser.parse(glyphResolver.expand(sourceText, true));
+            this.parsedText = TextTagParser.parse(PseudoLocPreview.apply(glyphResolver.expand(sourceText, true)));
             this.glyphRevision = glyphResolver.revision();
         } else {
             this.text = sourceText;
-            this.parsedText = TextTagParser.parse(this.text);
+            this.parsedText = TextTagParser.parse(PseudoLocPreview.apply(this.text));
         }
+        this.previewRevision = PseudoLocPreview.revision();
         this.glyphTagged = expand;
         if (this.typewriterCps > 0.0f) {
             this.typewriter = new StyledTextLayout.TypewriterController(this.parsedText, this.typewriterCps);
@@ -383,6 +390,8 @@ public class TextWidget extends UiNode {
     @Override
     public void update(double dt) {
         if (glyphTagged && glyphResolver != null && glyphResolver.revision() != glyphRevision) {
+            applyText();
+        } else if (previewRevision != PseudoLocPreview.revision()) {
             applyText();
         }
         if (typewriter != null) {

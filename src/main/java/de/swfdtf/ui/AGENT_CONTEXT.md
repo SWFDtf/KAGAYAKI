@@ -109,6 +109,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `CrashRecoveryPromptScreen` | `final class` | Laufmarke und Wiederherstellung mit eingebauter Schrift (`#1985`). |
 | `InGameBugReportModal` | `final class` | Bildschirmfoto schwärzen und mit Zustand als ZIP speichern, `F12` (`#1986`). |
 | `QuickTypoReport` | `final class` | `#2772`: Tippfehler zur aktuellen Zeile melden (Shift+F10). |
+| `PseudoLocPreview` | `final class` | `#2752`: Pseudo-Lokalisierung der Vorschau (Shift+F9). |
 | `GlyphPickerPopup` | `final class` | `#2775`: durchsuchbare Palette für Sonder- und IPA-Zeichen. |
 | `CaptionStylePresetsBar` / `Preset` / `Check` | `final class` / `enum` / `record` | Untertitel-Vorgaben mit gemessener Vorschau (`#1987`). |
 | `AudioBusQuickMixerHud` | `final class` | Fader mit Solo/Stumm je Bus, `F5` (`#1988`). |

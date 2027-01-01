@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Pseudo-Lokalisierung, wortweises Einblenden, Knopfbreite je Sprache
+
+- Studio: Shift+F9 schaltet die Vorschau reihum auf Original, +40 % und rechts-nach-links.
+- `typewriterReveal[.sprache] = word | line` in `config:` blendet ganze Wörter oder Zeilen ein.
+- `choiceWidthScale.ru = 1.18` verbreitert die Auswahlknöpfe je Sprache.
+
 ## [Kapitel 9] Mehrzahl-Codemod, paralleler Übersetzungs-Check, Lesehinweise
 
 - `IcuMigrationCli` schreibt `[n] Münze(n)` und `[n] Kind/Kinder` zu ICU-`plural` um.

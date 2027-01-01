@@ -591,6 +591,13 @@ public final class GameRuntimeCoordinator implements GameHost {
             return de.swfdtf.graphics.StyledTextLayout.PunctuationPauses.parse(
                     own.isEmpty() ? configText(config, "typewriterPunctuationPauses") : own);
         });
+        de.swfdtf.graphics.StyledTextLayout.TypewriterController.setRevealUnitSource(() -> {
+            String own = configText(config, "typewriterReveal." + session.getPreferencesState().getLanguage());
+            String unit = (own.isEmpty() ? configText(config, "typewriterReveal") : own).toLowerCase(Locale.ROOT);
+            var units = de.swfdtf.graphics.StyledTextLayout.TypewriterController.RevealUnit.values();
+            return java.util.Arrays.stream(units).filter(u -> u.name().toLowerCase(Locale.ROOT).equals(unit))
+                    .findFirst().orElse(units[0]);
+        });
         if (api.getConfig().isStudioMode() || "true".equalsIgnoreCase(configText(config, "dev_console"))) {
             if (devConsole == null) {
                 devConsole = new QuakeStyleDevConsole(screenManager, () -> session.getStateStore(), api.getLogger());
@@ -1262,6 +1269,11 @@ public final class GameRuntimeCoordinator implements GameHost {
             screenManager.showScreen("loc_review");
             return;
         }
+        // #2752: Pseudo-Lokalisierung der Vorschau, nur im Studio.
+        if (shift && justPressed(input, GLFW.GLFW_KEY_F9) && api.getConfig().isStudioMode()) {
+            PseudoLocPreview.cycle();
+            toastOverlay.pushToast("Studio", "Pseudo-Loc: " + PseudoLocPreview.mode());
+        }
         // #2786, #2775: Skript-Editor, nur im Studio.
         if (shift && justPressed(input, GLFW.GLFW_KEY_F6) && api.getConfig().isStudioMode()
                 && screenManager.getScreen("vjava_editor") != null && !screenManager.isModalActive()) {
@@ -1291,7 +1303,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (safeAreaChord && justPressed(input, GLFW.GLFW_KEY_F7)) {
             screenManager.toggleScreen(SafeAreaMaskScreen.SCREEN_NAME);
         }
-        if (justPressed(input, GLFW.GLFW_KEY_F9)) {
+        if (justPressed(input, GLFW.GLFW_KEY_F9) && !shift) {
             collisionDebugOverlayEnabled = !collisionDebugOverlayEnabled;
             api.setProperty("collisionDebugOverlay", collisionDebugOverlayEnabled);
             syncCollisionDebugOverlay();

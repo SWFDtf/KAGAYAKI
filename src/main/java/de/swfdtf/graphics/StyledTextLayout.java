@@ -322,6 +322,28 @@ public final class StyledTextLayout {
      */
     public static final class TypewriterController {
 
+        /** Was der Schreibmaschinen-Effekt auf einmal zeigt. */
+        public enum RevealUnit {
+            /** Zeichen für Zeichen. */
+            CHARACTER,
+            /** Ganze Wörter; verbundene Schriften wie Arabisch brechen so nicht auf. */
+            WORD,
+            /** Ganze Zeilen bis zum Umbruch im Text. */
+            LINE;
+
+            int snap(String text, int count) {
+                int end = count;
+                if (this != CHARACTER && count > 0) {
+                    while (end < text.length() && text.charAt(end - 1) != '\n'
+                            && (this == LINE || !Character.isWhitespace(text.charAt(end - 1)))
+                            && (this == LINE ? text.charAt(end) != '\n' : !Character.isWhitespace(text.charAt(end)))) {
+                        end++;
+                    }
+                }
+                return end;
+            }
+        }
+
         /** Default reveal rate in characters per second when no {@code {cps=...}} tag is active. */
         public static final float DEFAULT_CPS = 40.0f;
 
@@ -331,7 +353,10 @@ public final class StyledTextLayout {
 
         private static java.util.function.Supplier<PunctuationPauses> pauseSource = () -> PunctuationPauses.NONE;
 
+        private static java.util.function.Supplier<RevealUnit> unitSource = () -> RevealUnit.CHARACTER;
+
         private final PunctuationPauses pauses = pauseSource.get();
+        private final RevealUnit revealUnit = unitSource.get();
         private float defaultCps;
         private double[] charTimes;
         private double elapsedSeconds;
@@ -373,6 +398,15 @@ public final class StyledTextLayout {
          */
         public static void setPauseSource(java.util.function.Supplier<PunctuationPauses> source) {
             pauseSource = source == null ? () -> PunctuationPauses.NONE : source;
+        }
+
+        /**
+         * Setzt die Einblend-Einheit für danach erzeugte Controller ({@code #2800}).
+         *
+         * @param source Einheit, {@code null} blendet wieder zeichenweise ein
+         */
+        public static void setRevealUnitSource(java.util.function.Supplier<RevealUnit> source) {
+            unitSource = source == null ? () -> RevealUnit.CHARACTER : source;
         }
 
         private static float[] buildPerCharCps(TextTagParser.ParsedRichText richText, int totalLen) {
@@ -658,7 +692,7 @@ public final class StyledTextLayout {
          * @return number of characters currently revealed in {@link TextTagParser.ParsedRichText#plainText()}
          */
         public int getVisibleCharCount() {
-            return visibleCharCount;
+            return revealUnit.snap(richText.plainText(), visibleCharCount);
         }
 
         /**
