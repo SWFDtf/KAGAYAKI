@@ -52,7 +52,7 @@ public final class SegmentDirectoryContainer {
         try (DataOutputStream out = new DataOutputStream(footer)) {
             for (Map.Entry<String, byte[]> segment : segments.entrySet()) {
                 byte[] type = segment.getKey().getBytes(StandardCharsets.US_ASCII);
-                if (type.length != 4) {
+                if (type.length != 4 || !segment.getKey().chars().allMatch(c -> c >= 32 && c < 127)) {
                     throw new IllegalArgumentException("segment type needs four letters: " + segment.getKey());
                 }
                 out.write(type);

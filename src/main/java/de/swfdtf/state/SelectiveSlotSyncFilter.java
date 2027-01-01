@@ -1,25 +1,21 @@
 package de.swfdtf.state;
 
-import java.nio.file.FileSystems;
-import java.nio.file.Path;
-import java.nio.file.PathMatcher;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** Decides which save slots may be synced: no developer-tainted, ephemeral or glob-excluded ones ({@code #2281}). */
 public final class SelectiveSlotSyncFilter {
 
-    private final List<PathMatcher> excluded;
+    private final List<Pattern> excluded;
 
     /**
      * Creates a filter.
      *
-     * @param excludeGlobs glob patterns on the slot id, for example {@code debug-*}
+     * @param excludeGlobs patterns on the slot id with {@code *} and {@code ?}, for example {@code debug-*}
      */
     public SelectiveSlotSyncFilter(List<String> excludeGlobs) {
-        this.excluded = excludeGlobs.stream()
-                .map(glob -> FileSystems.getDefault().getPathMatcher("glob:" + glob))
-                .toList();
+        this.excluded = excludeGlobs.stream().map(SelectiveSlotSyncFilter::compile).toList();
     }
 
     /**
@@ -34,6 +30,15 @@ public final class SelectiveSlotSyncFilter {
                 || Boolean.TRUE.equals(variables.get("ephemeral"))) {
             return false;
         }
-        return excluded.stream().noneMatch(matcher -> matcher.matches(Path.of(slotId)));
+        return excluded.stream().noneMatch(pattern -> pattern.matcher(slotId).matches());
+    }
+
+    /** Slot ids are plain strings, so no file system rules: {@code *} also crosses {@code /}. */
+    private static Pattern compile(String glob) {
+        StringBuilder regex = new StringBuilder();
+        for (char c : glob.toCharArray()) {
+            regex.append(c == '*' ? ".*" : c == '?' ? "." : Pattern.quote(String.valueOf(c)));
+        }
+        return Pattern.compile(regex.toString(), Pattern.DOTALL);
     }
 }

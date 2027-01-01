@@ -55,6 +55,9 @@ public final class HybridLogicalClock {
         if (wall > millis) {
             millis = wall;
             counter = 0;
+        } else if (counter == Integer.MAX_VALUE) {
+            millis++;
+            counter = 0;
         } else {
             counter++;
         }

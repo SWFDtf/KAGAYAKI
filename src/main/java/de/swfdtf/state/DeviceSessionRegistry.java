@@ -1,9 +1,13 @@
 package de.swfdtf.state;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -40,16 +44,27 @@ public final class DeviceSessionRegistry {
      * @return UUID string
      * @throws IOException on file errors
      */
-    public static String localDeviceId(Path file) throws IOException {
-        if (Files.exists(file)) {
-            return UUID.fromString(Files.readString(file, StandardCharsets.UTF_8).strip()).toString();
-        }
-        String id = UUID.randomUUID().toString();
+    public static synchronized String localDeviceId(Path file) throws IOException {
         if (file.getParent() != null) {
             Files.createDirectories(file.getParent());
         }
-        Files.writeString(file, id, StandardCharsets.UTF_8);
-        return id;
+        // The file lock keeps a second process from creating its own id at the same time.
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.READ,
+                StandardOpenOption.WRITE); FileLock lock = channel.lock()) {
+            ByteBuffer stored = ByteBuffer.allocate(64);
+            while (stored.hasRemaining() && channel.read(stored) >= 0) {
+                // read the whole id
+            }
+            String text = new String(stored.array(), 0, stored.position(), StandardCharsets.UTF_8).strip();
+            if (text.length() == 36) {
+                return UUID.fromString(text).toString();
+            }
+            String id = UUID.randomUUID().toString();
+            channel.truncate(0);
+            channel.write(ByteBuffer.wrap(id.getBytes(StandardCharsets.UTF_8)), 0);
+            channel.force(true);
+            return id;
+        }
     }
 
     /**

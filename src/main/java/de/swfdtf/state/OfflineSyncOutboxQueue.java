@@ -112,6 +112,7 @@ public final class OfflineSyncOutboxQueue implements AutoCloseable {
             log.append(record(DONE, key, new byte[0]));
             pending.remove(key);
             failures = 0;
+            nextAttemptMillis = 0;
             sent++;
         }
         if (pending.isEmpty() && sent > 0) {

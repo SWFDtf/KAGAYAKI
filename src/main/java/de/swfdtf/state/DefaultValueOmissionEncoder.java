@@ -99,7 +99,11 @@ public final class DefaultValueOmissionEncoder {
             case 4 -> VarInt.unzigzag(VarInt.readUnsigned(in));
             case 5 -> in.getDouble();
             case 6 -> {
-                byte[] utf8 = new byte[Math.toIntExact(VarInt.readUnsigned(in))];
+                long length = VarInt.readUnsigned(in);
+                if (length < 0 || length > in.remaining()) {
+                    throw new IllegalArgumentException("string longer than the data: " + length);
+                }
+                byte[] utf8 = new byte[(int) length];
                 in.get(utf8);
                 yield new String(utf8, java.nio.charset.StandardCharsets.UTF_8);
             }

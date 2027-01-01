@@ -1,5 +1,6 @@
 package de.swfdtf.state;
 
+import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -46,13 +47,13 @@ public final class PnCounterStateValue {
      * @return sum of increases minus sum of decreases
      */
     public long value() {
-        long sum = 0;
+        BigInteger sum = BigInteger.ZERO;
         for (long total : increases.values()) {
-            sum = Math.addExact(sum, total);
+            sum = sum.add(BigInteger.valueOf(total));
         }
         for (long total : decreases.values()) {
-            sum = Math.subtractExact(sum, total);
+            sum = sum.subtract(BigInteger.valueOf(total));
         }
-        return sum;
+        return sum.longValueExact();
     }
 }

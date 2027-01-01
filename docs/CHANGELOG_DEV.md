@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Korrekturen aus dem Gegenlesen
+
+- Datensicherheit: WAL-Checkpoint sichert das Verzeichnis, Rollback-Zähler weist unplausible Werte ab,
+  Längenprüfungen gegen kaputte Dateien, Mod-Signatur nicht abschaltbar.
+- Außerdem: Uhr-Überlauf, Segmentnamen, Replay-Nachholen, Slot-Muster (nur noch `*` und `?`), Backoff,
+  Geräte-ID, Zyklen, Zählersumme, Karten-Sicht, Bereichsprüfungen. Beleg: `ReviewFindingsTest`.
+
 ## [Kapitel 7] Verschlüsselte Speicherstände und Replays
 
 - Abgehakt: #2257 (vorhandener `RollbackStateRing`), #2270, #2282, #2284, #2287, #2298, #2300. Beleg:

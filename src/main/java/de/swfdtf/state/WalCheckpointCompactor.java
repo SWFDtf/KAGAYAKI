@@ -47,15 +47,24 @@ public final class WalCheckpointCompactor implements AutoCloseable {
     public static WalCheckpointCompactor open(Path base, Path wal, long maxWalBytes) throws IOException {
         WalCheckpointCompactor journal =
                 new WalCheckpointCompactor(base, wal, maxWalBytes, WriteAheadSaveLog.open(wal, false));
-        if (Files.exists(base)) {
-            ByteBuffer in = ByteBuffer.wrap(Files.readAllBytes(base));
-            while (in.hasRemaining()) {
-                byte[] record = new byte[in.getInt()];
-                in.get(record);
-                journal.apply(record);
+        try {
+            if (Files.exists(base)) {
+                ByteBuffer in = ByteBuffer.wrap(Files.readAllBytes(base));
+                while (in.hasRemaining()) {
+                    int length = in.remaining() < 4 ? -1 : in.getInt();
+                    if (length < 4 || length > in.remaining()) {
+                        throw new IOException("corrupt base segment " + base);
+                    }
+                    byte[] record = new byte[length];
+                    in.get(record);
+                    journal.apply(record);
+                }
             }
+            journal.log.replay().forEach(journal::apply);
+        } catch (IOException | RuntimeException e) {
+            journal.close();
+            throw e;
         }
-        journal.log.replay().forEach(journal::apply);
         return journal;
     }
 
@@ -100,6 +109,7 @@ public final class WalCheckpointCompactor implements AutoCloseable {
             channel.force(true);
         }
         Files.move(temp, base, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        syncDirectory(base.toAbsolutePath().getParent());
         log.checkpointCompleted();
     }
 
@@ -117,6 +127,15 @@ public final class WalCheckpointCompactor implements AutoCloseable {
     @Override
     public synchronized void close() throws IOException {
         log.close();
+    }
+
+    /** Makes the rename durable before the log is truncated. */
+    private static void syncDirectory(Path directory) {
+        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (IOException unsupported) {
+            // Windows cannot open a directory; NTFS journals the rename itself.
+        }
     }
 
     private void apply(byte[] record) {

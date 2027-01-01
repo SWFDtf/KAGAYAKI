@@ -45,7 +45,7 @@ public final class AntiRollbackMonotonicCounter {
      * @throws IOException if it cannot be stored
      */
     public long next() throws IOException {
-        store(highest + 1);
+        store(Math.addExact(highest, 1));
         return highest;
     }
 
@@ -58,6 +58,10 @@ public final class AntiRollbackMonotonicCounter {
      * @throws IOException if a newer counter cannot be stored
      */
     public Check check(long saveCounter, boolean strict) throws IOException {
+        // A forged huge value must not become the new high-water mark.
+        if (saveCounter < 0 || saveCounter > Long.MAX_VALUE / 2) {
+            return new Check(false, Optional.of("Save counter " + saveCounter + " is implausible."));
+        }
         if (saveCounter < highest) {
             String warning = "Save " + saveCounter + " is older than " + highest + ".";
             return new Check(!strict, Optional.of(warning));

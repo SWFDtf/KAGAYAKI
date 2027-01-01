@@ -27,6 +27,9 @@ public final class AutoPruneTempBranches {
      */
     public static List<ContentHash> prune(MerkleTimelineDag dag, List<ContentHash> temporary,
                                           Set<ContentHash> protectedIds, int limit) {
+        if (limit < 0) {
+            throw new IllegalArgumentException("limit must not be negative: " + limit);
+        }
         Set<ContentHash> parents = new HashSet<>();
         Set<ContentHash> all = new LinkedHashSet<>();
         for (TimelineNode node : dag.nodesInTopologicalOrder()) {

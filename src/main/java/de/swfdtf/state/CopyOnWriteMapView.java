@@ -1,7 +1,9 @@
 package de.swfdtf.state;
 
 import java.util.AbstractMap;
+import java.util.AbstractSet;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -59,7 +61,18 @@ public final class CopyOnWriteMapView<K, V> extends AbstractMap<K, V> {
 
     @Override
     public Set<Map.Entry<K, V>> entrySet() {
-        return Collections.unmodifiableMap(entries).entrySet();
+        // Reads the current map on every access, so a held view stays valid after a copy.
+        return new AbstractSet<>() {
+            @Override
+            public Iterator<Map.Entry<K, V>> iterator() {
+                return Collections.unmodifiableMap(entries).entrySet().iterator();
+            }
+
+            @Override
+            public int size() {
+                return entries.size();
+            }
+        };
     }
 
     private Map<K, V> own() {

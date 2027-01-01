@@ -117,7 +117,10 @@ public final class DotGraphTimelineExporter {
     private static Map<String, Integer> index(List<Node> nodes) {
         Map<String, Integer> index = new HashMap<>();
         for (int i = 0; i < nodes.size(); i++) {
-            index.put(nodes.get(i).id(), i);
+            // An empty id would swallow every root, whose parent is empty.
+            if (!nodes.get(i).id().isEmpty()) {
+                index.put(nodes.get(i).id(), i);
+            }
         }
         return index;
     }

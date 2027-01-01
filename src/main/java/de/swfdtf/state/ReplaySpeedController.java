@@ -40,6 +40,9 @@ public final class ReplaySpeedController {
             accumulator -= 1.0;
             run++;
         }
+        if (tick >= lastTick) {
+            accumulator = 0;
+        }
         return run;
     }
 

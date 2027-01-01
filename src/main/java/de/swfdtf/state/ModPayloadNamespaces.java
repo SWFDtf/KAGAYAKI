@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -29,7 +30,7 @@ public final class ModPayloadNamespaces {
      * @param key   its Ed25519 key
      */
     public void requireSignature(String modId, PublicKey key) {
-        trusted.put(modId, key);
+        trusted.put(modId, Objects.requireNonNull(key, "key"));
     }
 
     /**
@@ -63,10 +64,11 @@ public final class ModPayloadNamespaces {
          */
         public void put(String name, byte[] value, byte[] signature) {
             PublicKey key = trusted.get(modId);
-            if (key != null && (signature == null || !Ed25519.verify(key, signedBytes(name, value), signature))) {
+            byte[] copy = value.clone();
+            if (key != null && (signature == null || !Ed25519.verify(key, signedBytes(name, copy), signature))) {
                 throw new SecurityException("invalid signature for mod " + modId);
             }
-            segments.computeIfAbsent(modId, id -> new HashMap<>()).put(name, value.clone());
+            segments.computeIfAbsent(modId, id -> new HashMap<>()).put(name, copy);
         }
 
         /**

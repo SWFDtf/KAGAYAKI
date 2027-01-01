@@ -2,6 +2,7 @@ package de.swfdtf.state;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Objects;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
@@ -44,6 +45,7 @@ public final class BandwidthThrottledSyncAdapter extends OutputStream {
 
     @Override
     public void write(byte[] buffer, int offset, int length) throws IOException {
+        Objects.checkFromIndexSize(offset, length, buffer.length);
         for (int done = 0; done < length;) {
             int size = Math.min(CHUNK, length - done);
             take(size);
