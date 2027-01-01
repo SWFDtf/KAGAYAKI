@@ -1611,6 +1611,9 @@ Meldung: `Acoustic material '<name>' is not known.`
 ```vjava
 @audio_material boden wood
 @audio_portal flur kueche 1.2
+
+label start:
+    return
 ```
 
 ### `VJ0054` Sound-Modifikator außerhalb des Bereichs
@@ -1623,7 +1626,7 @@ Bei `play` liegt `lpf` außerhalb von 20 bis 20000 Hz oder `pitch` außerhalb vo
 
 Meldung: `lpf must be 20..20000 Hz and pitch 0.25..4.`
 
-```vjava
+```text
 label start:
     play sound "hit.ogg" pitch=0.9..1.1 lpf=4000
 ```
