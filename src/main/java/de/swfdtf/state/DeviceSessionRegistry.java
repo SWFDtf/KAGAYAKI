@@ -57,7 +57,11 @@ public final class DeviceSessionRegistry {
             }
             String text = new String(stored.array(), 0, stored.position(), StandardCharsets.UTF_8).strip();
             if (text.length() == 36) {
-                return UUID.fromString(text).toString();
+                try {
+                    return UUID.fromString(text).toString();
+                } catch (IllegalArgumentException damaged) {
+                    // Replaced below.
+                }
             }
             String id = UUID.randomUUID().toString();
             channel.truncate(0);

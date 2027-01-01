@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Zweite Runde Korrekturen aus dem Gegenlesen
+
+- Beschädigte Journal-Basis und Geräte-ID werden abgefangen; die Schlüssel-ID ist an den Schlüssel gebunden;
+  der Rollback-Zähler nimmt nur noch Schritte bis 1.000.000 an; ein gescheiterter Rücksprung ändert nichts.
+  Beleg: `ReviewFindingsTest`. Geänderte Umschläge: Mit dem alten Stand versiegelte lassen sich nicht öffnen
+  (noch nirgends im Einsatz).
+
 ## [Kapitel 7] Sortierte Maps, Sync-Register, Schlüsselteilung
 
 - Abgehakt: #2291, #2312 und #2348 (vorhandene `MerkleSyncClient` und `RgaSequence`), #2313, #2319, #2320,

@@ -68,7 +68,7 @@ public final class SealedSaveEnvelope {
      * @return file bytes
      */
     public static byte[] seal(int keyId, byte[] key, byte[] metadata, byte[] payload) {
-        byte[] blob = new CrossSaveCipher(key, SALT).seal(metadata, payload);
+        byte[] blob = cipher(keyId, key).seal(metadata, payload);
         ByteBuffer out = ByteBuffer.allocate(PREAMBLE + blob.length).putInt(MAGIC).putInt(keyId).putInt(blob.length);
         return out.putInt(crc(out.array())).put(blob).array();
     }
@@ -104,10 +104,16 @@ public final class SealedSaveEnvelope {
             throw new OpenException(Failure.WRONG_KEY_ID);
         }
         try {
-            return new CrossSaveCipher(key, SALT).open(Arrays.copyOfRange(file, PREAMBLE, file.length));
+            return cipher(keyId, key).open(Arrays.copyOfRange(file, PREAMBLE, file.length));
         } catch (AEADBadTagException e) {
             throw new OpenException(Failure.AEAD_TAG_MISMATCH);
         }
+    }
+
+    /** The key id takes part in the key derivation, so a forged id fails the tag. */
+    private static CrossSaveCipher cipher(int keyId, byte[] key) {
+        return new CrossSaveCipher(key,
+                ByteBuffer.allocate(SALT.length + Integer.BYTES).put(SALT).putInt(keyId).array());
     }
 
     private static void checkStructure(byte[] file) throws OpenException {

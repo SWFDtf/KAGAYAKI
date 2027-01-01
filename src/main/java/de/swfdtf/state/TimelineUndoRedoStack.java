@@ -54,11 +54,15 @@ public final class TimelineUndoRedoStack {
     }
 
     private Optional<Map<String, Object>> move(Deque<ContentHash> from, Deque<ContentHash> to) {
-        ContentHash target = from.poll();
+        ContentHash target = from.peek();
         if (target == null) {
             return Optional.empty();
         }
-        to.push(timeline.head());
-        return Optional.of(timeline.load(target));
+        ContentHash current = timeline.head();
+        // Load first: if it fails, both stacks stay as they are.
+        Map<String, Object> state = timeline.load(target);
+        from.pop();
+        to.push(current);
+        return Optional.of(state);
     }
 }

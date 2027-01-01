@@ -22,6 +22,9 @@ public final class AntiRollbackMonotonicCounter {
     public record Check(boolean accepted, Optional<String> warning) {
     }
 
+    /** Largest plausible step ahead, far beyond the saves of any play-through. */
+    public static final long MAX_JUMP = 1_000_000;
+
     private final Path file;
     private long highest;
 
@@ -58,8 +61,9 @@ public final class AntiRollbackMonotonicCounter {
      * @throws IOException if a newer counter cannot be stored
      */
     public Check check(long saveCounter, boolean strict) throws IOException {
-        // A forged huge value must not become the new high-water mark.
-        if (saveCounter < 0 || saveCounter > Long.MAX_VALUE / 2) {
+        // A forged huge value must not become the new high-water mark. The counter itself has to come from
+        // authenticated save data.
+        if (saveCounter < 0 || saveCounter - highest > MAX_JUMP) {
             return new Check(false, Optional.of("Save counter " + saveCounter + " is implausible."));
         }
         if (saveCounter < highest) {

@@ -139,4 +139,54 @@ class ReviewFindingsTest {
             }
         });
     }
+
+    @Test
+    void corruptKeyLengthInTheBaseIsAnIoError(@TempDir Path dir) throws IOException {
+        Path base = Files.write(dir.resolve("b"), new byte[] {0, 0, 0, 4, 127, -1, -1, -1});
+        assertThrows(IOException.class, () -> WalCheckpointCompactor.open(base, dir.resolve("w"), 100));
+    }
+
+    @Test
+    void theNextOwnCounterStaysPlausibleAfterAnyAcceptedValue(@TempDir Path dir) throws IOException {
+        AntiRollbackMonotonicCounter counter = new AntiRollbackMonotonicCounter(dir.resolve("c"));
+        assertFalse(counter.check(Long.MAX_VALUE / 2, false).accepted());
+        assertTrue(counter.check(AntiRollbackMonotonicCounter.MAX_JUMP, true).accepted());
+        assertTrue(counter.check(counter.next(), true).accepted());
+    }
+
+    @Test
+    void everyDamagedByteGivesACodeAndNoUncheckedException() {
+        byte[] key = new byte[32];
+        byte[] file = SealedSaveEnvelope.seal(1, key, new byte[] {1, 2}, new byte[] {3, 4});
+        for (int i = 0; i < file.length; i++) {
+            for (int value : new int[] {0, 127, 128, 255}) {
+                byte[] damaged = file.clone();
+                if (damaged[i] == (byte) value) {
+                    continue;
+                }
+                damaged[i] = (byte) value;
+                assertThrows(SealedSaveEnvelope.OpenException.class, () -> SealedSaveEnvelope.open(damaged, 1, key));
+            }
+        }
+    }
+
+    @Test
+    void forgedKeyIdFailsEvenWithARecomputedChecksum() {
+        byte[] key = new byte[32];
+        byte[] file = SealedSaveEnvelope.seal(1, key, new byte[0], new byte[] {3});
+        java.nio.ByteBuffer.wrap(file).putInt(4, 2);
+        java.util.zip.CRC32C crc = new java.util.zip.CRC32C();
+        crc.update(file, 0, 12);
+        java.nio.ByteBuffer.wrap(file).putInt(12, (int) crc.getValue());
+        var error = assertThrows(SealedSaveEnvelope.OpenException.class,
+                () -> SealedSaveEnvelope.open(file, 2, key));
+        assertEquals(SealedSaveEnvelope.Failure.AEAD_TAG_MISMATCH, error.failure());
+    }
+
+    @Test
+    void damagedDeviceIdIsReplaced(@TempDir Path dir) throws IOException {
+        Path file = Files.write(dir.resolve("id"), new byte[36]);
+        String id = DeviceSessionRegistry.localDeviceId(file);
+        assertEquals(id, DeviceSessionRegistry.localDeviceId(file));
+    }
 }

@@ -61,9 +61,12 @@ public final class WalCheckpointCompactor implements AutoCloseable {
                 }
             }
             journal.log.replay().forEach(journal::apply);
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
             journal.close();
             throw e;
+        } catch (RuntimeException e) {
+            journal.close();
+            throw new IOException("corrupt journal " + base, e);
         }
         return journal;
     }
@@ -139,7 +142,10 @@ public final class WalCheckpointCompactor implements AutoCloseable {
     }
 
     private void apply(byte[] record) {
-        int keyLength = ByteBuffer.wrap(record).getInt();
+        int keyLength = record.length < 4 ? -1 : ByteBuffer.wrap(record).getInt();
+        if (keyLength < 0 || keyLength > record.length - 4) {
+            throw new IllegalArgumentException("corrupt journal record");
+        }
         state.put(new String(record, 4, keyLength, StandardCharsets.UTF_8),
                 Arrays.copyOfRange(record, 4 + keyLength, record.length));
     }
