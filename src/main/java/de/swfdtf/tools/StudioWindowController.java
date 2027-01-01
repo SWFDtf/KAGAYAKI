@@ -688,7 +688,7 @@ public final class StudioWindowController implements StudioBridge {
 
     /** Beschriftung nach Tastaturlayout ({@code #2704}); ohne Fenster bleibt der US-Name. */
     private String shortcut(String chord) {
-        return StudioKeymap.displayChord(chord, Locale.getDefault(),
+        return StudioKeymap.displayChord(chord, Locale.GERMANY,
                 key -> glReady ? GLFW.glfwGetKeyName(key, 0) : null);
     }
 

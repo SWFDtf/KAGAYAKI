@@ -583,6 +583,12 @@ public final class GameRuntimeCoordinator implements GameHost {
         fontManager.setLineBreakRules("keep-all".equalsIgnoreCase(configText(config, "ko.wordBreak")),
                 "loose".equalsIgnoreCase(configText(config, "kinsoku")));
         fontManager.setOpticalMarginAlignment("true".equalsIgnoreCase(configText(config, "opticalMarginAlignment")));
+        de.swfdtf.graphics.StyledTextLayout.TypewriterController.setPauseSource(() -> {
+            String own = configText(config,
+                    "typewriterPunctuationPauses." + session.getPreferencesState().getLanguage());
+            return de.swfdtf.graphics.StyledTextLayout.PunctuationPauses.parse(
+                    own.isEmpty() ? configText(config, "typewriterPunctuationPauses") : own);
+        });
         if (api.getConfig().isStudioMode() || "true".equalsIgnoreCase(configText(config, "dev_console"))) {
             if (devConsole == null) {
                 devConsole = new QuakeStyleDevConsole(screenManager, () -> session.getStateStore(), api.getLogger());

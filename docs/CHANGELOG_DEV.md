@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Satzzeichen-Pausen
+
+- Abgehakt: #2669. Beleg: `Chapter9TypewriterPauseTest` (Pause nach `.` und `。` auf ±5 ms genau).
+- `config: typewriterPunctuationPauses = "true"` oder `"komma,punkt,auslassung"` in ms, je Sprache mit
+  `typewriterPunctuationPauses.<sprache>`. Ohne Angabe ändert sich nichts.
+- Text-Blip-Töne gibt es in der Engine noch nicht, eine Drosselung dafür fehlt daher.
+- Studio beschriftet Tastenkürzel jetzt fest auf Deutsch (der Sprachneutralitäts-Test verbietet
+  `Locale.getDefault`).
+
 ## [Kapitel 9] Arabisches Shaping
 
 - Abgehakt: #2631. Beleg: `Chapter9ArabicShapingTest`: 30 Texte auf Noto Naskh Arabic, Amiri und Cairo

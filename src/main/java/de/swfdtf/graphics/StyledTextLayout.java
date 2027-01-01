@@ -264,6 +264,57 @@ public final class StyledTextLayout {
     }
 
     /**
+     * {@code #2669}: Mikro-Pausen des Typewriters nach Satzzeichen.
+     *
+     * @param comma    Sekunden nach Komma und Doppelpunkt
+     * @param period   Sekunden nach Satzende
+     * @param ellipsis Sekunden nach Auslassungspunkten
+     */
+    public record PunctuationPauses(double comma, double period, double ellipsis) {
+
+        /** Keine Pausen. */
+        public static final PunctuationPauses NONE = new PunctuationPauses(0, 0, 0);
+
+        /**
+         * Liest ein Sprachprofil: {@code true} für 90, 220 und 350 ms, sonst {@code "komma,punkt,auslassung"} in ms.
+         *
+         * @param value Konfigurationswert
+         * @return Pausen, {@link #NONE} bei allem anderen
+         */
+        public static PunctuationPauses parse(String value) {
+            String text = value == null ? "" : value.trim();
+            if ("true".equalsIgnoreCase(text)) {
+                return new PunctuationPauses(0.09, 0.22, 0.35);
+            }
+            if (!text.matches("\\d{1,5}\\s*,\\s*\\d{1,5}\\s*,\\s*\\d{1,5}")) {
+                return NONE;
+            }
+            String[] parts = text.split("\\s*,\\s*");
+            return new PunctuationPauses(Integer.parseInt(parts[0]) / 1000.0, Integer.parseInt(parts[1]) / 1000.0,
+                    Integer.parseInt(parts[2]) / 1000.0);
+        }
+
+        double after(String text, int index) {
+            char c = text.charAt(index);
+            boolean stop = ".!?\u3002\uFF01\uFF1F\u061F\u0964\u2026".indexOf(c) >= 0;
+            if (!stop && ",;:\u3001\uFF0C\u060C".indexOf(c) < 0) {
+                return 0;
+            }
+            if (index + 1 < text.length()) {
+                char next = text.charAt(index + 1);
+                // Nur am Ende einer Zeichenfolge, und nicht in "3.5" oder "a.b".
+                if (".!?,;:\u3002\u2026".indexOf(next) >= 0 || c < 128 && Character.isLetterOrDigit(next)) {
+                    return 0;
+                }
+            }
+            if (c == '\u2026' || c == '.' && index > 0 && text.charAt(index - 1) == '.') {
+                return ellipsis;
+            }
+            return stop ? period : comma;
+        }
+    }
+
+    /**
      * Progressive typewriter reveal controller managing {@code {cps=...}}, {@code {fast}},
      * {@code {w}}, {@code {w=t}}, {@code {p}}, {@code {p=t}}, and {@code {nw}} cues.
      */
@@ -276,6 +327,9 @@ public final class StyledTextLayout {
         private final float[] perCharCps;
         private final int totalCharCount;
 
+        private static java.util.function.Supplier<PunctuationPauses> pauseSource = () -> PunctuationPauses.NONE;
+
+        private final PunctuationPauses pauses = pauseSource.get();
         private float defaultCps;
         private int visibleCharCount;
         private double charAccumulator;
@@ -306,6 +360,15 @@ public final class StyledTextLayout {
             this.totalCharCount = richText.plainText().length();
             this.perCharCps = buildPerCharCps(richText, totalCharCount);
             reset();
+        }
+
+        /**
+         * Setzt das Pausenprofil für danach erzeugte Controller ({@code #2669}).
+         *
+         * @param source Profil der aktiven Sprache, {@code null} schaltet die Pausen ab
+         */
+        public static void setPauseSource(java.util.function.Supplier<PunctuationPauses> source) {
+            pauseSource = source == null ? () -> PunctuationPauses.NONE : source;
         }
 
         private static float[] buildPerCharCps(TextTagParser.ParsedRichText richText, int totalLen) {
@@ -444,6 +507,7 @@ public final class StyledTextLayout {
                 if (charAccumulator + 1e-12 >= secondsPerChar) {
                     charAccumulator -= secondsPerChar;
                     visibleCharCount++;
+                    charAccumulator -= pauses.after(richText.plainText(), visibleCharCount - 1);
                 } else {
                     return;
                 }
