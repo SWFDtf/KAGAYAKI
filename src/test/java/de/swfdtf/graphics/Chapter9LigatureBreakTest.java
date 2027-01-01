@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class Chapter9LigatureBreakTest {
 
     private static List<TextShaper.ShapedGlyph> shape(String text, String features) throws IOException {
-        var font = OpenTypeFontFile.parse(Files.readAllBytes(Path.of("src/test/resources/fonts/arabic/Amiri-Regular.ttf")));
+        Path file = Path.of("src/test/resources/fonts/arabic/Amiri-Regular.ttf");
+        var font = OpenTypeFontFile.parse(Files.readAllBytes(file));
         return new OpenTypeShaper(font).shape(text, "latn", null, FontFeatureSet.parse(features)).glyphs();
     }
 
