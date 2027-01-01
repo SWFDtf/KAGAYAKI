@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Badge-Breiten
+
+- Abgehakt: #2770. Beleg: `Chapter9BadgeFitTest`. `"badges": {"SKIP": 60}` in `.vjavalint.json`
+  (Quelltext und Breite in px), der Linter meldet `BADGE_OVERFLOW`. Die Breite ist geschätzt.
+
 ## [Kapitel 9] Auszeichnungen in Übersetzungen
 
 - Abgehakt: #2789. Beleg: `Chapter9TagBalanceTest`. Der Linter meldet `TAG_UNBALANCED` als Fehler mit

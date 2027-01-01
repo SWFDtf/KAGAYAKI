@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -43,6 +44,7 @@ public final class LocalizationTextChecks {
     static void lint(VJavaAst.ProjectAst project, boolean strictI18n, List<VJavaLinter.LintIssue> issues) {
         List<Pattern> guards = loadGuards(project.projectRoot(), issues);
         boolean convertCurrency = flag(project.projectRoot(), "convertCurrencySymbol");
+        Map<String, Double> badges = badges(project.projectRoot());
         for (VJavaAst.LabelNode label : project.labels().values()) {
             lintStatements(label.statements(), strictI18n, issues);
         }
@@ -66,6 +68,7 @@ public final class LocalizationTextChecks {
                 checkRedundantIcu(target, where, block, issues);
                 checkEdges(source, target, where, block, issues);
                 checkTags(source, target, where, block, issues);
+                checkBadge(badges.get(source), target, where, block, issues);
             }
         }
     }
@@ -109,6 +112,40 @@ public final class LocalizationTextChecks {
 
     private static final Pattern DOLLAR_OR_US_DATE = Pattern.compile(
             "\\$\\s?\\d+(?:[.,]\\d+)?|\\b(?:0?[1-9]|1[0-2])/(?:1[3-9]|2\\d|3[01])/\\d{4}\\b");
+
+    // Geschätzte Breite je Zeichen einer 14-px-Badge-Schrift in Versalien.
+    private static final double BADGE_CHAR_PX = 8.4;
+
+    /** {@code "badges": {"SKIP": 60}} aus der Lint-Konfiguration: Quelltext und Breite in px. */
+    private static Map<String, Double> badges(Path root) {
+        Path config = root == null ? null : root.resolve(VJavaLinter.LINT_CONFIG_FILE);
+        Map<String, Double> result = new HashMap<>();
+        if (config == null || !Files.isRegularFile(config)) {
+            return result;
+        }
+        try {
+            JsonParser.parseString(Files.readString(config)).getAsJsonObject().getAsJsonObject("badges")
+                    .entrySet().forEach(e -> result.put(e.getKey(), e.getValue().getAsDouble()));
+        } catch (IOException | RuntimeException invalid) {
+            result.clear();
+        }
+        return result;
+    }
+
+    /** Übersetzung, die nicht in eine kurze Fläche passt ({@code #2770}). */
+    private static void checkBadge(Double width, String target, String where, VJavaAst.TranslateBlock block,
+                                   List<VJavaLinter.LintIssue> issues) {
+        if (width == null) {
+            return;
+        }
+        String visible = MARKUP.matcher(target).replaceAll("");
+        long needed = Math.round(visible.codePointCount(0, visible.length()) * BADGE_CHAR_PX);
+        if (needed > width) {
+            issues.add(new VJavaLinter.LintIssue(VJavaLinter.Severity.WARNING, "BADGE_OVERFLOW",
+                    where + ": '" + visible + "' braucht etwa " + needed + " px, die Badge hat "
+                            + Math.round(width) + " px", block.sourceFile(), block.lineNumber()));
+        }
+    }
 
     private static boolean flag(Path root, String name) {
         Path config = root == null ? null : root.resolve(VJavaLinter.LINT_CONFIG_FILE);
