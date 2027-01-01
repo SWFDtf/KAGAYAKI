@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Lesbarkeits-Index
+
+- Abgehakt: #2792. Beleg: `Chapter9ReadabilityTest`. `ReadabilityReport <projekt> de|en [<sprache>]` gibt je
+  Label den Flesch-Index und die fünf schwersten Zeilen aus.
+
 ## [Kapitel 9] Prüfung neuer Sprachaufnahmen
 
 - Abgehakt: #2735. Beleg: `Chapter9VoiceImportTest`. `VoiceImportCheck <ordner>` meldet mehr als 500 ms
