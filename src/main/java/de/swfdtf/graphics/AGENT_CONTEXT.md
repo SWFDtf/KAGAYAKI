@@ -458,6 +458,11 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `JawFromAudio` | `final class` | Kapitel 20 (`#4869`): Kieferöffnung aus RMS-Pegel und Tiefton-/Vokalanteil mit Attack/Release-Glättung. |
 | `EyeGazeController` | `final class` | Kapitel 20 (`#4870`): Prozedurale Sakkaden, Fixationen, Lidmitnahme und Blinzelintervalle (Standard 4 s). |
 | `PropertyCurveTrack` (+ `Interpolation`, `Keyframe`) | `final class` | Kapitel 20 (`#4871`): Keyframe-Kurven (`STEP`/`LINEAR`/`CUBIC_HERMITE`) für Material-, Licht- und Blendshape-Eigenschaften. |
+| `AnimMontage` (+ `Section`, `Playback`) | `final class` | Kapitel 20 (`#4872`): Abschnittbasierte Clip-Sequenzen mit Eingabefenstern, Slot-Layer und Blend-In/Out. |
+| `PoseSnapshotNode` | `final class` | Kapitel 20 (`#4874`): Bitidentisches Sichern und Wiederherstellen von Posen inkl. Übergangs-Blend. |
+| `XpbdBoneChain` (+ `CapsuleCollider`) | `final class` | Kapitel 20 (`#4876`): XPBD-Sekundärphysik für 3D-Ketten mit Substepping und Kapsel-Kollidern. |
+| `SkinnedClothSolver` | `final class` | Kapitel 20 (`#4877`): XPBD-Stoffgitter mit Max-Distance-Skin-Constraints, Biegung, Selbstkollision, Wind und Kapseln. |
+| `SequencerAnimTrack` (+ `Segment`) | `final class` | Kapitel 20 (`#4910`): Deterministische Cutscene-Animations-Spur mit Blend-Kurven und Root-Offsets. |
 | `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
 | `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
 | `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |

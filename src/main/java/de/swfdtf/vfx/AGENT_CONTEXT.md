@@ -88,6 +88,8 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 | `ImmersedBoundaryFluid` | `final class` | Zwei-Wege-Kopplung eines Rechtecks an ein `FluidSim2D` (`#1612`). |
 | `PhotonCaustics2D` | `final class` | Strahlverfolgung durch eine plankonvexe Linse mit exaktem Brennpunkt (`#1615`). |
 | `AcousticRippleField` | `final class` | Druckwellenfeld aus Quellen mit Pegeln, Interferenz; ohne OpenAL-Anbindung (`#1620`). |
+| `ParticleLightModule` (+ `ParticleLight`) | `final class` | Kapitel 20 (`#4890`): Budgetbegrenzte Min-Heap-Auswahl der hellsten Partikel-Punktlichter (Standard 64). |
+| `DecalSpawnModule` (+ `Decal`) | `final class` | Kapitel 20 (`#4897`): Ringpuffer-Decal-Spawner mit Ausblendung und Recycling ab Kapazität (Standard 500). |
 | `VfxNoise` | `final class` (paketintern) | Wert-Rauschen und fBm für die prozeduralen Effekte (`#1577`, `#1578`, `#1592`, `#1547`). |
 
 Erweiterung `FluidSim2D#velocity(float, float, float[])` für die Geschwindigkeitsabtastung (`#1546`, `#1612`).

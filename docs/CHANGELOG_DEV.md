@@ -4,6 +4,22 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 20, Block 3] Montagen, XPBD-Sekundärphysik, Rigging-Werkzeuge, VFX-Module & Sequencer
+
+- Implementiert & mit JUnit-Tests belegt (lokaler Build-/Testlauf durch Auftraggeber): `#4872` (`AnimMontage` /
+  `AnimMontageTest`), `#4874` (`PoseSnapshotNode` / `PoseSnapshotNodeTest`), `#4876` (`XpbdBoneChain` /
+  `XpbdBoneChainTest`), `#4877` (`SkinnedClothSolver` / `SkinnedClothSolverTest`), `#4879` (`WeightPaintTool` /
+  `WeightPaintToolTest`), `#4881` (`HumanoidAvatarMapper` / `HumanoidAvatarMapperTest`), `#4884`
+  (`ClipEditOperations` / `ClipEditOperationsTest`), `#4890` (`ParticleLightModule` / `ParticleLightModuleTest`),
+  `#4897` (`DecalSpawnModule` / `DecalSpawnModuleTest`), `#4910` (`SequencerAnimTrack` / `SequencerAnimTrackTest`).
+- Grenzen: Reine Java-Bausteine ohne Verdrahtung in `AnimGraph`, `StudioWindowController` oder den Clustered-Renderer.
+- Offen: `#4873` (`TransitionRuleCompiler`: JVM-Bytecode-Emitter ohne Reflection/Compiler-Lauf zu riskant ohne Testausführung),
+  `#4875` (`AnimJobScheduler`: 6x-Speedup auf 8 Threads hardwareabhängig), `#4878`/`#4882` (Studio-UI-Panels),
+  `#4885` (`MocapCleanupFilter`: BVH/FBX-Takes), `#4886` (`BvhCodec`: CMU-Mocap-Beispiele), sowie weiterhin
+  `#4827`, `#4833`, `#4837`, `#4842`, `#4843`, `#4854`, `#4865`.
+
+---
+
 ## [Kapitel 20, Block 2] Mehrbeiner-Gait, Hang-Ausgleich, Skinning, Gesichts-Rig & Property-Curves
 
 - Implementiert & mit JUnit-Tests belegt (lokaler Build-/Testlauf durch Auftraggeber): `#4861`
