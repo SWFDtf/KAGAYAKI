@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Arabischer Blocksatz mit Kashida
+
+- Bei `textAlign = justify` strecken arabische Zeilen die Wortfugen mit Tatweel; Wortabstände wachsen kaum.
+
 ## [Kapitel 9] Rückübersetzung im LQA-Bericht
 
 - `backTranslations` in `lqa.json`: verlorene Verneinungen, Zahlen und Einheiten erscheinen als kritisch.

@@ -8,6 +8,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -1982,6 +1983,12 @@ public final class StyledTextLayout {
             return wrapped.isEmpty() ? null : wrapped;
         }
 
+        private float justifySlack(List<LayoutAtom> line) {
+            List<LayoutAtom> trimmed = new ArrayList<>(line);
+            trimTrailingSpaces(trimmed);
+            return Math.max(0.0f, maxWidth - recomputeAtomsWidth(trimmed));
+        }
+
         /** Zusatzbreite je Wortabstand im Blocksatz; Abschluss- und einzeilige Absätze bleiben linksbündig. */
         private float justifyExtra(List<LayoutAtom> line, boolean last) {
             if (!fontManager.isJustifyText() || last || !Float.isFinite(maxWidth)
@@ -2160,6 +2167,17 @@ public final class StyledTextLayout {
 
                 float cursorX = lineIdx < dropLines ? dropWidth : 0.0f;
                 float extraSpace = justifyExtra(lineAtoms, lineIdx == wrappedLines.size() - 1);
+                Set<Integer> kashidas = extraSpace > 0 ? kashidaPoints(lineAtoms) : Set.of();
+                float stretch = 0.0f;
+                if (!kashidas.isEmpty()) {
+                    // Abstände wachsen höchstens um 8 %, den Rest tragen die Fugen.
+                    long gaps = lineAtoms.stream().filter(a -> a instanceof SpaceAtom).count();
+                    float space = (float) lineAtoms.stream().filter(a -> a instanceof SpaceAtom)
+                            .mapToDouble(LayoutAtom::width).average().orElse(0.0);
+                    float slack = justifySlack(lineAtoms);
+                    extraSpace = Math.min(slack / Math.max(1, gaps), 0.08f * space);
+                    stretch = Math.max(0.0f, slack - extraSpace * gaps) / kashidas.size();
+                }
                 int prevCp = -1;
                 FontAtlas prevAtlas = null;
 
@@ -2198,7 +2216,7 @@ public final class StyledTextLayout {
                                 cursorY + lm.rubyHeadroom, bodyHeight, sc.charIndex()
                         );
                         items.add(new BidiItem(sc, sc.charIndex(), cursorX, endX, rg.effectiveSizePx(),
-                                cursorY + lm.rubyHeadroom, bodyHeight, -1, -1));
+                                cursorY + lm.rubyHeadroom, bodyHeight, -1, -1, -1));
                         cursorX = endX;
                         prevCp = rg.renderCp();
                         prevAtlas = rg.atlas();
@@ -2214,8 +2232,14 @@ public final class StyledTextLayout {
                             if (bidiGlyphs != null && bidiGlyphs[sc.charIndex()] == 0) {
                                 continue;
                             }
-                            GlyphQuad quad = emitGlyphQuad(sc, rg, lineIdx, penX, lineBaselineY);
-                            float endX = penX + rg.advance();
+                            float extra = kashidas.contains(sc.charIndex()) ? stretch : 0.0f;
+                            // Das Tatweel liegt links vom Buchstaben, dort folgt in Leserichtung der nächste.
+                            GlyphQuad quad = emitGlyphQuad(sc, rg, lineIdx, penX + extra, lineBaselineY);
+                            int letterQuad = glyphQuads.size() - 1;
+                            if (extra > 0) {
+                                emitKashida(sc, rg, lineIdx, penX, lineBaselineY, extra);
+                            }
+                            float endX = penX + rg.advance() + extra;
                             updateTrackers(
                                     underlineTracker, strikeTracker, linkTracker,
                                     sc.style(), sc.resolvedColorRgba(),
@@ -2223,7 +2247,8 @@ public final class StyledTextLayout {
                                     quad.y(), Math.max(rg.effectiveSizePx(), quad.height()), sc.charIndex()
                             );
                             items.add(new BidiItem(sc, sc.charIndex(), cursorX, endX, rg.effectiveSizePx(), quad.y(),
-                                    Math.max(rg.effectiveSizePx(), quad.height()), glyphQuads.size() - 1, -1));
+                                    Math.max(rg.effectiveSizePx(), quad.height()), letterQuad, -1,
+                                    extra > 0 ? glyphQuads.size() - 1 : -1));
                             cursorX = endX;
                             prevCp = rg.renderCp();
                             prevAtlas = rg.atlas();
@@ -2334,7 +2359,7 @@ public final class StyledTextLayout {
                         lineStartChar = Math.min(lineStartChar, img.charIndex());
                         lineEndChar = Math.max(lineEndChar, img.charIndex() + 1);
                         items.add(new BidiItem(null, img.charIndex(), cursorX, imgX + img.width(), 0.0f, 0.0f, 0.0f,
-                                -1, inlineImages.size() - 1));
+                                -1, inlineImages.size() - 1, -1));
                         cursorX = imgX + img.width();
                         prevCp = -1;
                         prevAtlas = null;
@@ -2368,7 +2393,50 @@ public final class StyledTextLayout {
         }
 
         private record BidiItem(StyledChar ch, int charIndex, float start, float end, float size, float boxTop,
-                float boxHeight, int quad, int image) {
+                float boxHeight, int quad, int image, int kashida) {
+        }
+
+        /**
+         * Arabischer Blocksatz ({@code #2659}): Zeichen, hinter denen ein Tatweel stehen darf, je Wort die letzte
+         * Fuge. Nie hinter Buchstaben, die sich nach vorn nicht verbinden, und nie in Lam-Alef.
+         */
+        private Set<Integer> kashidaPoints(List<LayoutAtom> line) {
+            Set<Integer> points = new HashSet<>();
+            String plain = richText.plainText();
+            for (LayoutAtom atom : line) {
+                if (!(atom instanceof WordAtom word)) {
+                    continue;
+                }
+                for (int i = word.chars().size() - 1; i >= 0; i--) {
+                    int at = word.chars().get(i).charIndex();
+                    if (joinsForward(plain, at)) {
+                        points.add(at);
+                        break;
+                    }
+                }
+            }
+            return points;
+        }
+
+        static boolean joinsForward(String text, int index) {
+            char letter = text.charAt(index);
+            int next = index + 1;
+            while (next < text.length() && Character.getType(text.charAt(next)) == Character.NON_SPACING_MARK) {
+                next++;
+            }
+            if (!isArabicLetter(letter) || next >= text.length() || !isArabicLetter(text.charAt(next))
+                    || text.charAt(next) == '\u0621') {
+                return false;
+            }
+            // Hamza, Alef-Formen, Teh Marbuta, Dal, Dhal, Reh, Zain, Waw und persische Verwandte
+            boolean rightOnly = ("\u0621\u0622\u0623\u0624\u0625\u0627\u0629\u062F\u0630\u0631\u0632\u0648"
+                    + "\u0671\u0698\u0688\u0691").indexOf(letter) >= 0;
+            boolean lamAlef = letter == '\u0644' && "\u0622\u0623\u0625\u0627".indexOf(text.charAt(next)) >= 0;
+            return !rightOnly && !lamAlef;
+        }
+
+        private static boolean isArabicLetter(char c) {
+            return c >= 0x0621 && c <= 0x06D3 && c != 0x0640 && Character.isLetter(c);
         }
 
         /** Stellt eine logisch gesetzte Zeile nach UAX #9 in Anzeigereihenfolge um ({@code #1883}). */
@@ -2411,6 +2479,9 @@ public final class StyledTextLayout {
                     if (item.quad() >= 0) {
                         glyphQuads.set(item.quad(), shifted(glyphQuads.get(item.quad()), shift));
                     }
+                    if (item.kashida() >= 0) {
+                        glyphQuads.set(item.kashida(), shifted(glyphQuads.get(item.kashida()), shift));
+                    }
                     if (item.image() >= 0) {
                         InlineImageLayout img = inlineImages.get(item.image());
                         inlineImages.set(item.image(), new InlineImageLayout(img.imagePath(), img.charIndex(),
@@ -2432,6 +2503,18 @@ public final class StyledTextLayout {
             return new GlyphQuad(q.atlas(), q.codepoint(), q.charIndex(), q.lineIndex(), q.x() + dx, q.y(), q.width(),
                     q.height(), q.advance(), q.baselineY(), q.effectiveSizePx(), q.uvRect(), q.colorRgba(), q.bold(),
                     q.italic(), q.smallCaps(), q.wave(), q.jitter(), q.hasGradient());
+        }
+
+        /** Waagrecht gedehntes Tatweel, mit etwas Überlappung in beide Nachbarn. */
+        private void emitKashida(StyledChar sc, ResolvedGlyph rg, int lineIdx, float x, float baselineY, float width) {
+            FontAtlas.GlyphMetrics gm = rg.atlas().getGlyph(0x0640);
+            float scale = rg.scale();
+            float overlap = rg.effectiveSizePx() * 0.04f;
+            glyphQuads.add(new GlyphQuad(rg.atlas(), 0x0640, sc.charIndex(), lineIdx, x - overlap,
+                    baselineY + gm.y0() * scale, width + 2 * overlap, gm.height() * scale, width, baselineY,
+                    rg.effectiveSizePx(), new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(), gm.v1() - gm.v0()),
+                    sc.resolvedColorRgba(), sc.style().bold(), sc.style().italic(), false, sc.style().wave(),
+                    sc.style().jitter(), sc.hasGradient()));
         }
 
         private GlyphQuad emitGlyphQuad(
