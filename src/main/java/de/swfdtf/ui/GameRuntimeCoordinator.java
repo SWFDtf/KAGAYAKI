@@ -442,6 +442,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.codexScreen = new CodexScreen(codexGlossaryManager, screenManager);
         this.codexScreen.bindViewState(
                 new de.swfdtf.state.UiViewStateSerializer(session.getSaveManager().getSavesDir(), null));
+        // #2797: assets/audio/codex/<sprache>/<eintrag>.ogg
+        this.codexScreen.setPronunciation(id -> {
+            String clip = "assets/audio/codex/" + session.getPreferencesState().getLanguage() + "/" + id + ".ogg";
+            return java.nio.file.Files.isRegularFile(api.getConfig().projectDir().resolve(clip)) ? clip : null;
+        }, audioEngine::voice);
         this.chapterSelectScreen = new ChapterSelectScreen(chapterRegistry, session, screenManager);
         this.relationshipOverviewScreen = new RelationshipOverviewScreen(relationshipTracker, screenManager);
         this.quoteBookScreen = new QuoteBookScreen(quoteBook, screenManager);

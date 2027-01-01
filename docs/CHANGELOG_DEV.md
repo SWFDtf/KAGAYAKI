@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Aussprache im Codex
+
+- Liegt `assets/audio/codex/<sprache>/<eintrag>.ogg` vor, zeigt der Codex einen Aussprache-Knopf.
+
 ## [Kapitel 9] Romaji-Lesespur
 
 - „2nd Subtitles“ bietet bei japanischen oder koreanischen Fassungen `romaji`: Kana und Hangul in Lateinschrift.
