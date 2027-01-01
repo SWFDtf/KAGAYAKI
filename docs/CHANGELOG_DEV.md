@@ -4,6 +4,23 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 20, Block 2] Mehrbeiner-Gait, Hang-Ausgleich, Skinning, Gesichts-Rig & Property-Curves
+
+- Implementiert & mit JUnit-Tests belegt (lokaler Build-/Testlauf durch Auftraggeber): `#4861`
+  (`ProceduralGaitController` / `ProceduralGaitControllerTest`), `#4862` (`PelvisAdjustSolver` /
+  `PelvisAdjustSolverTest`), `#4863` (`TwistBoneDistributor` / `TwistBoneDistributorTest`), `#4864`
+  (`PoseSpaceDeformer` / `PoseSpaceDeformerTest`), `#4866` (`DqsSkinner` / `DqsSkinnerTest`, nutzt
+  `math.DualQuatSkinning`), `#4867` (`FacsFaceRig` / `FacsFaceRigTest`), `#4868` (`ArkitFaceMapper` /
+  `ArkitFaceMapperTest`), `#4869` (`JawFromAudio` / `JawFromAudioTest`), `#4870` (`EyeGazeController` /
+  `EyeGazeControllerTest`), `#4871` (`PropertyCurveTrack` / `PropertyCurveTrackTest`).
+- Grenzen: Alle Typen sind reine Java-Bausteine in `de.swfdtf.graphics` und noch nicht in `AnimGraph`, `ClipAsset`
+  oder die Studio-UI verdrahtet. `#4869` schätzt den Formant-/Vokalanteil über die relative Differenzenergie;
+  `#4868` liest Live-Link-CSV-Dateien.
+- Offen: `#4865` (`DeltaMushDeformer`: verlangt ausdrücklich Compute-Shader-Ausführung), sowie weiterhin `#4827`,
+  `#4833`, `#4837`, `#4842`, `#4843`, `#4854` (Gründe siehe vorheriger Block).
+
+---
+
 ## [Kapitel 20] Motion-Matching, Warping, Ragdoll & Treffer-Reaktion
 
 - Implementiert & mit JUnit-Tests belegt (noch nicht lokal durch Build/Testlauf verifiziert, da in dieser Umgebung

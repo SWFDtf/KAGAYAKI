@@ -448,6 +448,16 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `SquashStretchDeformer` | `final class` | #1095: volumenwahrendes Squash-and-Stretch; `Zoom`. |
 | `LookAheadCamera2D` | `final class` | #1096: Kamera-Vorlauf mit Flip-Deadzone und Glättung. |
 | `FormationMovement2D` | `final class` | #1097: Keil-, Kreis- und Eskort-Slots; `Slot`, `Pose`. |
+| `ProceduralGaitController` (+ `TerrainSampler`, `LegConfig`, `LegState`, `BodyPose`) | `final class` | Kapitel 20 (`#4861`): Schrittplanung für Mehrbeiner mit Gangphasen, Schritt-Raycast, penetrationsfreiem Fußbogen und Körperneigung. |
+| `PelvisAdjustSolver` (+ `Result`) | `final class` | Kapitel 20 (`#4862`): Beckenabsenkung mit Knie-Winkelgrenze, Oberkörper-Hangneigung und `RigPose`-Bein-IK. |
+| `TwistBoneDistributor` | `final class` | Kapitel 20 (`#4863`): Swing-Twist-Zerlegung und Verteilung auf Hilfs-Bones gegen Candy-Wrapper-Artefakte. |
+| `PoseSpaceDeformer` | `final class` | Kapitel 20 (`#4864`): Gaußsche RBF-Interpolation für Korrektur-Blendshapes aus Trainingsposen. |
+| `DqsSkinner` | `final class` | Kapitel 20 (`#4866`): Dual-Quaternion-Skinning auf Basis von `math.DualQuatSkinning` mit automatischem LBS-Fallback bei Skalierung. |
+| `FacsFaceRig` (+ `ActionUnit`, `UnitMapping`) | `final class` | Kapitel 20 (`#4867`): FACS-Action-Units auf Blendshape-Gewichte und Kiefer-Öffnungswinkel. |
+| `ArkitFaceMapper` (+ `LiveLinkFrame`) | `final class` | Kapitel 20 (`#4868`): Kanonisches ARKit-52-Mapping und Live-Link-CSV-Import. |
+| `JawFromAudio` | `final class` | Kapitel 20 (`#4869`): Kieferöffnung aus RMS-Pegel und Tiefton-/Vokalanteil mit Attack/Release-Glättung. |
+| `EyeGazeController` | `final class` | Kapitel 20 (`#4870`): Prozedurale Sakkaden, Fixationen, Lidmitnahme und Blinzelintervalle (Standard 4 s). |
+| `PropertyCurveTrack` (+ `Interpolation`, `Keyframe`) | `final class` | Kapitel 20 (`#4871`): Keyframe-Kurven (`STEP`/`LINEAR`/`CUBIC_HERMITE`) für Material-, Licht- und Blendshape-Eigenschaften. |
 | `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
 | `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
 | `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |

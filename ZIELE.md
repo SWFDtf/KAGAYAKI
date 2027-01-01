@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.862** offene Ziele (`[ ]`) (**1.342** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.852** offene Ziele (`[ ]`) (**1.352** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.170 | 1.243 | 2.413 |
+| `[P2]` | 1.180 | 1.233 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.363** | **3.862** | **6.225** |
+| **Summe** | **2.373** | **3.852** | **6.225** |
 
 ## Legende
 
@@ -5052,17 +5052,17 @@
 - [x] **#4858** `[P2]` `de.swfdtf.graphics` — **Ragdoll-Animations-Blending (`PoweredRagdoll`):** Mischt Physik-Ragdoll mit Animationspose über PD-Motoren pro Gelenk und erlaubt Treffer-Reaktionen mit Rückkehr zur Animation. *Akzeptanz:* Nach einem Treffer kehrt der Charakter innerhalb von 1 s ohne Pose-Sprung zur Animation zurück.
 - [x] **#4859** `[P2]` `de.swfdtf.graphics` — **Get-Up-Auswahl nach Ragdoll (`GetUpPoseMatcher`):** Ermittelt Bauch- oder Rückenlage aus der Ragdoll-Pose und wählt die passende Aufsteh-Animation mit Pose-Blend. *Akzeptanz:* In 100 Zufallsstürzen wird stets die korrekte Aufsteh-Variante gewählt.
 - [x] **#4860** `[P2]` `de.swfdtf.graphics` — **Prozedurale Treffer-Reaktion (`HitReactionLayer`):** Additive Impulsantwort auf getroffene Bones mit Federn und Abklingzeit, abhängig von Trefferrichtung und Stärke. *Akzeptanz:* Treffer an linker Schulter dreht Oberkörper nach rechts proportional zur Impulsstärke.
-- [ ] **#4861** `[P2]` `de.swfdtf.graphics` — **Prozedurale Laufbewegung für Mehrbeiner (`ProceduralGaitController`):** Schrittplanung für Spinnen-, Hunde- und Insekten-Rigs mit Gangmustern, Schritt-Raycasts und Körperneigung. *Akzeptanz:* Achtbeiniges Rig läuft über unebenes Terrain ohne Bein-Penetration.
-- [ ] **#4862** `[P2]` `de.swfdtf.graphics` — **Körperneigung und Hüftausgleich auf Hängen (`PelvisAdjustSolver`):** Senkt das Becken auf den tieferen Fuß, neigt Oberkörper bergauf und passt Knie per IK an. *Akzeptanz:* Auf 30°-Hang berühren beide Füße den Boden bei durchgestreckten Beinen unter 175°.
-- [ ] **#4863** `[P2]` `de.swfdtf.graphics` — **Twist-Bone-Verteilung (`TwistBoneDistributor`):** Verteilt Unterarm- und Oberschenkel-Drehung auf Hilfsknochen gegen Candy-Wrapper-Artefakte beim Skinning. *Akzeptanz:* 180°-Unterarmdrehung behält mindestens 80 % des Volumens im Handgelenkbereich.
-- [ ] **#4864** `[P2]` `de.swfdtf.graphics` — **Pose-Driver und Corrective-Shapes (`PoseSpaceDeformer`):** Löst Korrektur-Blendshapes aus Gelenkwinkeln per RBF-Interpolation aus, z. B. für Ellbogen- und Schulterfalten. *Akzeptanz:* Ellbogen-Korrektur erreicht volles Gewicht bei 120° Beugung und null bei Streckung.
+- [x] **#4861** `[P2]` `de.swfdtf.graphics` — **Prozedurale Laufbewegung für Mehrbeiner (`ProceduralGaitController`):** Schrittplanung für Spinnen-, Hunde- und Insekten-Rigs mit Gangmustern, Schritt-Raycasts und Körperneigung. *Akzeptanz:* Achtbeiniges Rig läuft über unebenes Terrain ohne Bein-Penetration.
+- [x] **#4862** `[P2]` `de.swfdtf.graphics` — **Körperneigung und Hüftausgleich auf Hängen (`PelvisAdjustSolver`):** Senkt das Becken auf den tieferen Fuß, neigt Oberkörper bergauf und passt Knie per IK an. *Akzeptanz:* Auf 30°-Hang berühren beide Füße den Boden bei durchgestreckten Beinen unter 175°.
+- [x] **#4863** `[P2]` `de.swfdtf.graphics` — **Twist-Bone-Verteilung (`TwistBoneDistributor`):** Verteilt Unterarm- und Oberschenkel-Drehung auf Hilfsknochen gegen Candy-Wrapper-Artefakte beim Skinning. *Akzeptanz:* 180°-Unterarmdrehung behält mindestens 80 % des Volumens im Handgelenkbereich.
+- [x] **#4864** `[P2]` `de.swfdtf.graphics` — **Pose-Driver und Corrective-Shapes (`PoseSpaceDeformer`):** Löst Korrektur-Blendshapes aus Gelenkwinkeln per RBF-Interpolation aus, z. B. für Ellbogen- und Schulterfalten. *Akzeptanz:* Ellbogen-Korrektur erreicht volles Gewicht bei 120° Beugung und null bei Streckung.
 - [ ] **#4865** `[P2]` `de.swfdtf.graphics` — **Delta-Mush-Glättung (`DeltaMushDeformer`):** Glättet Skinning-Artefakte durch Laplace-Glättung mit gespeicherten Deltas zur Bind-Pose im Compute-Shader. *Akzeptanz:* Mittlere Verzerrung an Gelenken sinkt um 50 % gegenüber reinem Linear-Blend-Skinning.
-- [ ] **#4866** `[P2]` `de.swfdtf.graphics` — **Dual-Quaternion-Skinning mit Scale-Fallback (`DqsSkinner`):** Verwendet Dual-Quaternion-Skinning für volumenerhaltende Rotationen und fällt bei nichtuniformer Skalierung auf LBS zurück. *Akzeptanz:* Rotations-Testrig zeigt kein Volumenverlust über 5 % bei 90°-Drehung.
-- [ ] **#4867** `[P2]` `de.swfdtf.graphics` — **Gesichts-Rig mit FACS-Action-Units (`FacsFaceRig`):** Steuert Gesichtsausdrücke über standardisierte FACS-Action-Units, die Blendshapes und Kiefer-Bones kombinieren. *Akzeptanz:* AU12 (Lächeln) aktiviert exakt die gemappten Blendshapes mit dokumentierten Gewichten.
-- [ ] **#4868** `[P2]` `de.swfdtf.graphics` — **ARKit-52-Blendshape-Mapping (`ArkitFaceMapper`):** Bildet Apple-ARKit-Gesichtskurven auf das Engine-Gesichts-Rig ab, um Face-Capture-Daten direkt abzuspielen. *Akzeptanz:* Import einer Live-Link-Aufnahme spielt alle 52 Kanäle ohne fehlende Zuordnung ab.
-- [ ] **#4869** `[P2]` `de.swfdtf.graphics` — **Audio-getriebene Kieferanimation (`JawFromAudio`):** Leitet Kieferöffnung aus RMS und Formanten der Sprachausgabe ab als Fallback, wenn keine Visem-Spur vorliegt. *Akzeptanz:* Kieferöffnung korreliert mit Lautstärke mit Pearson r über 0,8.
-- [ ] **#4870** `[P2]` `de.swfdtf.graphics` — **Augenbewegung mit Sakkaden und Blinzeln (`EyeGazeController`):** Prozedurale Sakkaden, Fixationen, Lidmitnahme und Blinzelfrequenz für lebendige Charakter-Nahaufnahmen. *Akzeptanz:* Blinzelintervalle folgen einer Verteilung mit Mittelwert 4 s ± 1 s.
-- [ ] **#4871** `[P2]` `de.swfdtf.graphics` — **Animations-Curves für beliebige Eigenschaften (`PropertyCurveTrack`):** Clips können neben Bones auch Material-Parameter, Licht-Intensitäten und Blendshape-Gewichte animieren. *Akzeptanz:* Clip animiert Emissionsstärke synchron zur Bewegung mit Frame-genauer Abtastung.
+- [x] **#4866** `[P2]` `de.swfdtf.graphics` — **Dual-Quaternion-Skinning mit Scale-Fallback (`DqsSkinner`):** Verwendet Dual-Quaternion-Skinning für volumenerhaltende Rotationen und fällt bei nichtuniformer Skalierung auf LBS zurück. *Akzeptanz:* Rotations-Testrig zeigt kein Volumenverlust über 5 % bei 90°-Drehung.
+- [x] **#4867** `[P2]` `de.swfdtf.graphics` — **Gesichts-Rig mit FACS-Action-Units (`FacsFaceRig`):** Steuert Gesichtsausdrücke über standardisierte FACS-Action-Units, die Blendshapes und Kiefer-Bones kombinieren. *Akzeptanz:* AU12 (Lächeln) aktiviert exakt die gemappten Blendshapes mit dokumentierten Gewichten.
+- [x] **#4868** `[P2]` `de.swfdtf.graphics` — **ARKit-52-Blendshape-Mapping (`ArkitFaceMapper`):** Bildet Apple-ARKit-Gesichtskurven auf das Engine-Gesichts-Rig ab, um Face-Capture-Daten direkt abzuspielen. *Akzeptanz:* Import einer Live-Link-Aufnahme spielt alle 52 Kanäle ohne fehlende Zuordnung ab.
+- [x] **#4869** `[P2]` `de.swfdtf.graphics` — **Audio-getriebene Kieferanimation (`JawFromAudio`):** Leitet Kieferöffnung aus RMS und Formanten der Sprachausgabe ab als Fallback, wenn keine Visem-Spur vorliegt. *Akzeptanz:* Kieferöffnung korreliert mit Lautstärke mit Pearson r über 0,8.
+- [x] **#4870** `[P2]` `de.swfdtf.graphics` — **Augenbewegung mit Sakkaden und Blinzeln (`EyeGazeController`):** Prozedurale Sakkaden, Fixationen, Lidmitnahme und Blinzelfrequenz für lebendige Charakter-Nahaufnahmen. *Akzeptanz:* Blinzelintervalle folgen einer Verteilung mit Mittelwert 4 s ± 1 s.
+- [x] **#4871** `[P2]` `de.swfdtf.graphics` — **Animations-Curves für beliebige Eigenschaften (`PropertyCurveTrack`):** Clips können neben Bones auch Material-Parameter, Licht-Intensitäten und Blendshape-Gewichte animieren. *Akzeptanz:* Clip animiert Emissionsstärke synchron zur Bewegung mit Frame-genauer Abtastung.
 - [ ] **#4872** `[P2]` `de.swfdtf.graphics` — **Montage-System für Einmal-Aktionen (`AnimMontage`):** Abschnittbasierte Clip-Sequenzen mit Sprungmarken, Slot-Layern und Blend-In/Out für Angriffe und Emotes. *Akzeptanz:* Combo-Montage springt bei Eingabe innerhalb des Fensters korrekt zum nächsten Abschnitt.
 - [ ] **#4873** `[P2]` `de.swfdtf.graphics` — **Zustandsmaschinen-Übergangsregeln mit Ausdrücken (`TransitionRuleCompiler`):** Kompiliert Übergangsbedingungen aus Graph-Parametern zu Bytecode-Prädikaten ohne Reflection. *Akzeptanz:* Auswertung von 10 000 Regeln dauert unter 0,2 ms.
 - [ ] **#4874** `[P2]` `de.swfdtf.graphics` — **Pose-Snapshot und Pose-Caching (`PoseSnapshotNode`):** Speichert eine Pose zur späteren Wiederverwendung im Graph, z. B. für Ragdoll-Übergänge und Cutscene-Einstiege. *Akzeptanz:* Gespeicherte Pose wird bitidentisch wiederhergestellt.
