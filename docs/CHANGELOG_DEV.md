@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Japanische Klammern, hängende Satzzeichen
+
+- Abgehakt: #2652, #2653. Beleg: `Chapter9TypographyTest`.
+- Geändert: vollbreite öffnende Klammern rücken am Zeilenanfang und nach schließenden Zeichen um eine halbe
+  Geviertbreite zusammen. Am Zeilenende wird nicht gestaucht.
+- `config: opticalMarginAlignment = "true"` lässt Satzzeichen am Zeilenende über den Rand ragen.
+
 ## [Kapitel 9] Abgleich mit Weblate
 
 - Abgehakt: #2680. Beleg: `Chapter9RemoteSyncTest` gegen einen nachgestellten Server, nicht gegen ein echtes

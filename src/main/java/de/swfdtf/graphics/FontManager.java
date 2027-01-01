@@ -406,6 +406,18 @@ public final class FontManager implements AutoCloseable {
         return koreanKeepAll;
     }
 
+    private boolean opticalMarginAlignment;
+
+    /** @param enabled Satzzeichen am Zeilenende dürfen über den Rand ragen ({@code #2653}) */
+    public void setOpticalMarginAlignment(boolean enabled) {
+        this.opticalMarginAlignment = enabled;
+    }
+
+    /** @return {@code true} bei hängender Interpunktion */
+    public boolean isOpticalMarginAlignment() {
+        return opticalMarginAlignment;
+    }
+
     /** @return {@code true} im lockeren Kinsoku-Modus */
     public boolean isLooseKinsoku() {
         return looseKinsoku;

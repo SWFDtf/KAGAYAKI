@@ -1619,7 +1619,7 @@ public final class StyledTextLayout {
                 }
 
                 float atomW = atom.width();
-                if (Float.isFinite(maxWidth) && currentLineWidth + gap + atomW > maxWidth) {
+                if (Float.isFinite(maxWidth) && currentLineWidth + gap + atomW - hangingWidth(atom) > maxWidth) {
                     if (!currentLine.isEmpty()) {
                         trimTrailingSpaces(currentLine);
                         if (!currentLine.isEmpty()) {
@@ -2074,13 +2074,37 @@ public final class StyledTextLayout {
                 ResolvedGlyph current,
                 TextTagParser.TextStyle style
         ) {
+            // Mojikumi (JIS X 4051, #2652): halbe Geviertbreite am Zeilenanfang und zwischen Klammerpaaren.
+            float squeeze = isFullwidthOpening(current.renderCp())
+                    && (prevCp == -1 || isFullwidthClosing(prevCp)) ? -0.5f * current.effectiveSizePx() : 0.0f;
             if (prevCp == -1) {
-                return 0.0f;
+                return squeeze;
             }
             float kern = (prevAtlas == current.atlas() && !tabularPair(style, prevCp, current.renderCp()))
                     ? current.atlas().getKerning(prevCp, current.renderCp(), current.effectiveSizePx())
                     : 0.0f;
-            return kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
+            return squeeze + kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
+        }
+
+        private static boolean isFullwidthOpening(int cp) {
+            return "「『（〔［｛〈《【".indexOf(cp) >= 0;
+        }
+
+        private static boolean isFullwidthClosing(int cp) {
+            return "」』）〕］｝〉》】、。，．".indexOf(cp) >= 0;
+        }
+
+        /** Breite der Satzzeichen am Wortende, die über den Rand ragen dürfen ({@code #2653}). */
+        private float hangingWidth(LayoutAtom atom) {
+            if (!fontManager.isOpticalMarginAlignment() || !(atom instanceof WordAtom word)) {
+                return 0.0f;
+            }
+            int from = word.chars().size();
+            while (from > 0 && "。、，．,.-".indexOf(word.chars().get(from - 1).codepoint()) >= 0) {
+                from--;
+            }
+            return from == word.chars().size() ? 0.0f
+                    : measureStyledCharsWidth(word.chars().subList(from, word.chars().size()));
         }
 
         private void updateTrackers(

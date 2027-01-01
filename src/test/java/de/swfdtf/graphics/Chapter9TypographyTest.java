@@ -120,4 +120,30 @@ class Chapter9TypographyTest {
                 "config:\n    ko.wordBreak = \"keep-all\"\n    kinsoku = \"loose\"\n");
         assertTrue(script.toString().contains("keep-all") && script.toString().contains("loose"), script.toString());
     }
+
+    private static StyledTextLayout plain(String text, FontManager fonts, float width) {
+        return StyledTextLayout.layout(TextTagParser.parse(text), fonts, width, 20f, 1.2f, "#ffffff", false);
+    }
+
+    private static float width(String text, FontManager fonts) {
+        return plain(text, fonts, 1000f).getLines().get(0).width();
+    }
+
+    @Test
+    void adjacentFullwidthBracketsMoveTogetherByHalfAnEm() {
+        FontManager fonts = new FontManager();
+        float unsqueezed = width("」", fonts) + width("あ「", fonts) - width("あ", fonts);
+        assertEquals(fonts.scaleFontSize(20f) / 2, unsqueezed - width("」「", fonts), 0.01);
+    }
+
+    @Test
+    void hangingPunctuationLetsTheLastLetterEndFlush() {
+        FontManager fonts = new FontManager();
+        float width = plain("aaaa bbbb", fonts, 1000f).getLines().get(0).width();
+        assertEquals(2, plain("aaaa bbbb.", fonts, width + 0.01f).getLines().size());
+        fonts.setOpticalMarginAlignment(true);
+        var hung = plain("aaaa bbbb.", fonts, width + 0.01f).getLines();
+        assertEquals(1, hung.size());
+        assertTrue(hung.get(0).width() > width);
+    }
 }

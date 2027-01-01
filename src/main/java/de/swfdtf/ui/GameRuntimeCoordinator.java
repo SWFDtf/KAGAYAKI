@@ -582,6 +582,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         java.util.Map<String, String> config = session.getRuntime().getProjectAst().configValues();
         fontManager.setLineBreakRules("keep-all".equalsIgnoreCase(configText(config, "ko.wordBreak")),
                 "loose".equalsIgnoreCase(configText(config, "kinsoku")));
+        fontManager.setOpticalMarginAlignment("true".equalsIgnoreCase(configText(config, "opticalMarginAlignment")));
         if (api.getConfig().isStudioMode() || "true".equalsIgnoreCase(configText(config, "dev_console"))) {
             if (devConsole == null) {
                 devConsole = new QuakeStyleDevConsole(screenManager, () -> session.getStateStore(), api.getLogger());
