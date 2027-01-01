@@ -1036,14 +1036,14 @@ public final class GlossaryVerifier {
 
 ### P1-Welle 51 Agent B / Ausbau Starter-Templates (#3030, #3032, #3034, #3036, #3038, #3040)
 
-`TURN_TACTICS` (`#3030`), `DETECTIVE_BOARD` (`#3032`) und `ACTION_PLATFORMER_2D` (`#3034`) sind als vollwertige `TemplateType`-Einträge im `ProjectTemplateGenerator`, `OfficialTemplateCatalog`, `StudioWindowController` und `UserTemplateRepository` verdrahtet (`COOP_LOCAL_ONLINE`, `CARD_DECKBUILDER`, `FARMING_LIFE_SIM` sind noch reine Kerne).
+`TURN_TACTICS` (`#3030`), `DETECTIVE_BOARD` (`#3032`), `ACTION_PLATFORMER_2D` (`#3034`), `COOP_LOCAL_ONLINE` (`#3036`), `CARD_DECKBUILDER` (`#3038`) und `FARMING_LIFE_SIM` (`#3040`) sind als vollwertige `TemplateType`-Einträge im `ProjectTemplateGenerator`, `OfficialTemplateCatalog`, `StudioWindowController` und `UserTemplateRepository` verdrahtet.
 
 - `TurnTacticsStarter` (`#3030`): 12×12-Feld, Höhenbänder (Aufstieg max. 1), 3 `HeroClass` (KNIGHT/ARCHER/MAGE), Aktionspunkte, Gegner-KI, `Session` (`playRound`, `syncToStage`, `solver`), `createGridSolver()`, `write(root, title)` und `playTutorial()` → `Battle(rounds, winner, heroesAlive, enemiesAlive, deadlock)`.
 - `DetectiveBoardStarter` (`#3032`): 10 Beweisstücke, Tatort-Hotspots, 3 Verhörszenen mit Alibi und Pinnwand über `EvidenceBoardGraph`; `createCaseBoard(state, labelHook)`, `write(root, title)` und `solve()` → `Result(accused, solved, ending, presented, credibility, labels)`.
 - `ActionPlatformerStarter` (`#3034`): Side-Scrolling-Level mit 3 `EnemyType`s (`PATROL_SLIME`, `FLYING_BAT`, `GUARD_KNIGHT`), Checkpoints, Sammelobjekten, beweglichen Plattformen, Endgegner-Raum (`write(root, title)`), Bot-Lauf und reproduzierbares `replay(List<Boolean>)` → `Run(x, y, frames, fell, passagesCleared, jumps)`.
-- `CoopGateStarter` (`#3036`): Lobby über `CoopLobbySubsystem`, Loopback-Sitzung (`Server`, `Client`, `Snapshot`) mit Torrätsel; `run()` → `Result(gateOpenTick, lobbyState, clientsAgree)`.
-- `CardDeckbuilderStarter` (`#3038`): 18-Karten-Startdeck, Lauf mit 3 Begegnungen, Pfad-Auswahl (Shop) und Boss über `CardCombatEngine`; `playRun(seed)` → `RunResult(outcome, combatsWon, turns, heroHp, deckSize)`.
-- `FarmLifeSimStarter` (`#3040`): 24 Felder über `FarmSimClock`, Gießkanne (Ausdauer), Versandkiste und `Wallet`-Erlös; `harvestRipe()`, `shipBox()`, `balance()`.
+- `CoopGateStarter` (`#3036`): Zwei-Spieler-Koop-Schalterlevel mit `Mode` (`LOCAL_SPLITSCREEN` über `CoopSplitScreenDirector`, `LOOPBACK_ONLINE` über `CoopLobbySubsystem` + `Server`/`Client`/`Snapshot`), `Session` (`fromState`, `advanceTicks`, `syncToStage`), `write(root, title)` und `run()` → `Result(gateOpenTick, lobbyState, clientsAgree)`.
+- `CardDeckbuilderStarter` (`#3038`): 18-Karten-Startdeck, Lauf mit 3 Begegnungen, Pfad-Auswahl (Kartenshop/Rast) und Boss über `CardCombatEngine`, `RunSession` (`fromState`, `buyShopCard`, `leaveShop`, `restAtCamp`, `fightCurrentEncounter`, `syncToStage`), `write(root, title)` und `playRun(seed)` → `RunResult(outcome, combatsWon, turns, heroHp, deckSize)`.
+- `FarmLifeSimStarter` (`#3040`): 24 Felder über `FarmSimClock`, 3 Saatgutsorten, Gießkanne (Ausdauer), Versandkiste, `Wallet`-Erlös und 2 NPC-Tagespläne (`NpcScheduleEntry`, `npcIds`, `npcSchedule`, `currentNpcSchedule`, `npcLocation`), `Session` (`fromState`, `plantStarterPlotLayout`, `waterManagedPlots`, `advanceDayPart`, `endDay`, `harvestAndShip`, `syncToStage`), `write(root, title)`; `harvestRipe()`, `shipBox()`, `balance()`.
 - Tests: `TurnTacticsStarterTest`, `DetectiveBoardStarterTest`, `ActionPlatformerStarterTest`, `CoopGateStarterTest`, `CardDeckbuilderStarterTest`, `FarmLifeSimStarterTest`.
 
 ### P1-Welle 50 Agent B: `PatchChainPlanner`, `ModLockFile`, `DeterministicJarWriter` (#2834, #2842, #2843)

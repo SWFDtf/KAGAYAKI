@@ -63,6 +63,9 @@ public final class OfficialTemplateCatalog {
             case DETECTIVE_BOARD -> manifest(id, "Detektiv-Pinnwand", "detective", false, "dialogue", "evidence");
             case ACTION_PLATFORMER_2D -> manifest(id, "2D-Action-Platformer", "platformer", true,
                     "dialogue", "physics");
+            case COOP_LOCAL_ONLINE -> manifest(id, "Zwei-Spieler-Koop", "coop", true, "dialogue", "netcode");
+            case CARD_DECKBUILDER -> manifest(id, "Karten-Deckbuilder", "deckbuilder", false, "dialogue", "cards");
+            case FARMING_LIFE_SIM -> manifest(id, "Farming-Life-Sim", "farming", true, "dialogue", "farming");
         };
     }
 
