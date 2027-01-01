@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Wort-Zeitstempel der Sprachausgabe
+
+- Abgehakt: #2689. Beleg: `Chapter9ForcedAlignmentTest` (20 Zeilen, Wortbeginn auf ±25 ms genau).
+- Liegt neben einer Aufnahme `name.TextGrid` oder `name.words.json` (MFA oder WhisperX), folgt der
+  ADV-Typewriter diesen Zeiten. Bubble- und NVL-Ansicht nutzen weiter das normale Tempo.
+
 ## [Kapitel 9] Ligaturtrennung
 
 - Abgehakt: #2706. Beleg: `Chapter9LigatureBreakTest` auf Amiri (ZWNJ trennt `fl`, `-liga` sperrt sie).

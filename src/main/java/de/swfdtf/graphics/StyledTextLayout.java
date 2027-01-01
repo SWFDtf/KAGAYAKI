@@ -331,6 +331,8 @@ public final class StyledTextLayout {
 
         private final PunctuationPauses pauses = pauseSource.get();
         private float defaultCps;
+        private double[] charTimes;
+        private double elapsedSeconds;
         private int visibleCharCount;
         private double charAccumulator;
         private boolean waiting;
@@ -388,12 +390,25 @@ public final class StyledTextLayout {
         }
 
         /**
+         * Lässt den Text nach festen Zeitpunkten erscheinen statt nach Zeichen je Sekunde ({@code #2689}).
+         *
+         * @param times Sekunde je Zeichen, aufsteigend; {@code null} oder falsche Länge wird ignoriert
+         */
+        public void setCharTimes(double[] times) {
+            if (times != null && times.length == totalCharCount) {
+                this.charTimes = times.clone();
+                reset();
+            }
+        }
+
+        /**
          * Resets the typewriter back to the initial state (immediately revealing any unblocked
          * {@code {fast}} prefix and triggering any cue at index {@code 0}).
          */
         public void reset() {
             this.visibleCharCount = 0;
             this.charAccumulator = 0.0;
+            this.elapsedSeconds = 0.0;
             this.waiting = false;
             this.waitingTimed = false;
             this.waitRemainingSeconds = 0.0;
@@ -481,12 +496,20 @@ public final class StyledTextLayout {
                 }
             }
 
+            elapsedSeconds += charTimes == null ? 0.0 : remainingDt;
             while (true) {
                 if (triggerBlockingCuesAtCurrentIndex()) {
                     return;
                 }
                 if (visibleCharCount >= totalCharCount) {
                     return;
+                }
+                if (charTimes != null) {
+                    if (charTimes[visibleCharCount] > elapsedSeconds + 1e-9) {
+                        return;
+                    }
+                    visibleCharCount++;
+                    continue;
                 }
                 if (visibleCharCount < richText.fastPrefixEndIndex()) {
                     visibleCharCount++;

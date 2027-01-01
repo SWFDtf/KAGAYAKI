@@ -27,6 +27,7 @@ public class TextWidget extends UiNode {
     private int glyphRevision;
     private boolean glyphTagged;
     private double typewriterElapsed;
+    private double[] charTimes;
     private double revealHold;
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
@@ -62,6 +63,7 @@ public class TextWidget extends UiNode {
         this.sourceText = text != null ? text : "";
         this.typewriterElapsed = 0.0;
         this.revealHold = 0.0;
+        this.charTimes = null;
         applyText();
         return this;
     }
@@ -122,6 +124,7 @@ public class TextWidget extends UiNode {
         this.glyphTagged = expand;
         if (this.typewriterCps > 0.0f) {
             this.typewriter = new StyledTextLayout.TypewriterController(this.parsedText, this.typewriterCps);
+            this.typewriter.setCharTimes(charTimes);
             if (typewriterElapsed > 0.0) {
                 this.typewriter.advance(typewriterElapsed);
             }
@@ -358,6 +361,19 @@ public class TextWidget extends UiNode {
         if (seconds < 0.0 && typewriter != null) {
             typewriter.advance(-seconds);
             typewriterElapsed -= seconds;
+        }
+    }
+
+    /**
+     * Koppelt den Typewriter an Wort-Zeitstempel der Sprachausgabe ({@code #2689}). Nach {@code setText} und
+     * {@code setTypewriterCps} aufrufen.
+     *
+     * @param words Zeitstempel; passen sie nicht zum Text, bleibt es beim Tempo in Zeichen je Sekunde
+     */
+    public void alignToVoice(java.util.List<de.swfdtf.audio.ForcedAlignment.Word> words) {
+        if (typewriter != null && parsedText != null) {
+            charTimes = de.swfdtf.audio.ForcedAlignment.charTimes(parsedText.plainText(), words);
+            typewriter.setCharTimes(charTimes);
         }
     }
 

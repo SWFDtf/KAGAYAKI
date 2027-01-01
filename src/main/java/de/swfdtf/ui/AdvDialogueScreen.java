@@ -788,6 +788,11 @@ public class AdvDialogueScreen extends Screen {
         float cps = prefs.getTextSpeedCps();
         dialogueText.setText(lineText);
         dialogueText.setTypewriterCps(cps);
+        if (prompt.voicePath() != null && !prompt.voicePath().isBlank()
+                && runtime.getProjectAst().projectRoot() != null) {
+            dialogueText.alignToVoice(de.swfdtf.audio.ForcedAlignment.forVoice(
+                    runtime.getProjectAst().projectRoot().resolve(prompt.voicePath())));
+        }
         dialogueText.shiftReveal(prefs.getAvOffsetMillis() / 1000.0);
         showSecondSubtitle(runtime, prompt, lineText);
 
