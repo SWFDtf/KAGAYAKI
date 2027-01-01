@@ -227,7 +227,7 @@ public class PreferencesScreen extends Screen {
                     refreshLabels();
                 });
         // Neben dem Schalter statt als eigene Zeile, damit die Spalte in 1080p passt (#2773).
-        this.bionicToggle = UiMediaSupport.createActionButton("", 160.0f, 38.0f, () -> {
+        this.bionicToggle = UiMediaSupport.createActionButton("", 160.0f, 56.0f, () -> {
             prefs.setBionicReading(!prefs.isBionicReading());
             if (fontManager != null) {
                 fontManager.setBionicReading(prefs.isBionicReading());
@@ -438,7 +438,8 @@ public class PreferencesScreen extends Screen {
 
         dyslexiaFontToggle.setText(prefs.isHighContrastDyslexiaFont() ? "ON" : "OFF");
         dyslexiaFontToggle.setSelected(prefs.isHighContrastDyslexiaFont());
-        bionicToggle.setText("Bionic " + (prefs.isBionicReading() ? "ON" : "OFF"));
+        // Ein Wort ohne Leerzeichen, sonst bricht der längere Pseudotext um.
+        bionicToggle.setText(prefs.isBionicReading() ? "Bionic✓" : "Bionic");
         bionicToggle.setSelected(prefs.isBionicReading());
     }
 
