@@ -801,6 +801,8 @@ public class AdvDialogueScreen extends Screen {
                 tts.setEnabled(true);
                 tts.speak(lineText);
             }
+        } else if (resolveTts() != null) {
+            resolveTts().publish(lineText);
         }
         applyHighContrastStyling();
     }

@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Klartextstrom für Screenreader
+
+- Abgehakt: #2703. Beleg: `Chapter9AccessibilitySinkTest`.
+- `TextToSpeechService.setAccessibilitySink` bekommt Dialogzeilen und Fokuswechsel ohne Steuer-Tags, auch bei
+  abgeschalteter Sprachausgabe.
+
 ## [Kapitel 9] Fallformen nach Geschlecht
 
 - Abgehakt: #2674. Beleg: `Chapter9CaseFormTest`.

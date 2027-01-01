@@ -364,12 +364,12 @@ public class BubbleDialogueScreen extends Screen {
         float cps = session.getPreferencesState().getTextSpeedCps();
         activeTypewriter = new StyledTextLayout.TypewriterController(TextTagParser.parse(text), cps);
 
-        if (session.getPreferencesState().isSelfVoicing()) {
-            TextToSpeechService tts = UiMediaSupport.findTtsService(session);
-            if (tts != null) {
-                tts.setEnabled(true);
-                tts.speak(text);
-            }
+        TextToSpeechService tts = UiMediaSupport.findTtsService(session);
+        if (tts != null && session.getPreferencesState().isSelfVoicing()) {
+            tts.setEnabled(true);
+            tts.speak(text);
+        } else if (tts != null) {
+            tts.publish(text);
         }
     }
 
