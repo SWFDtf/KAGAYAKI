@@ -109,6 +109,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
     private Stage3DScriptWatch scriptWatch3d;
+    private Runnable fontWatch;
     private GameDrawing gameDraw;
     private final Stage3DControls stageControls = new Stage3DControls();
 
@@ -305,6 +306,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             startHotPatch();
             if (Files.isDirectory(projectRoot)) {
                 scriptWatch3d = new Stage3DScriptWatch(projectRoot);
+                fontWatch = createFontWatch(projectRoot);
             }
         }
 
@@ -747,6 +749,16 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
     }
 
+    // #2795: per Reflexion, weil Standalone-Spiele die Werkzeuge weglassen dürfen.
+    private Runnable createFontWatch(Path projectRoot) {
+        try {
+            return (Runnable) Class.forName("de.swfdtf.tools.HotFontWatcher")
+                    .getConstructor(Path.class, FontManager.class).newInstance(projectRoot, fontManager);
+        } catch (ReflectiveOperationException ex) {
+            return null;
+        }
+    }
+
     private void attachStudioToolsIfPresent() {
         for (String tool : List.of("de.swfdtf.tools.LocReviewWorkspace", "de.swfdtf.tools.VJavaEditorScreen")) {
             try {
@@ -1009,6 +1021,9 @@ public final class GameRuntimeCoordinator implements GameHost {
     private void updateFrame(double dt, InputManager input) {
         applyStylePatches();
         applyDisplaySettings(input);
+        if (fontWatch != null) {
+            fontWatch.run();
+        }
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
             api.requestLiveReload();
         }

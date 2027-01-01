@@ -422,6 +422,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
 | `VJavaLocMergeDriver` | `final class` | `#2682`: Git-Merge-Treiber für `tl/`. |
+| `HotFontWatcher` | `final class` | `#2795`: Projektschriften im Studio neu laden. |
 | `LocSnapshotSuite` | `final class` | `#2710`: Text-Schnappschüsse. |
 | `VisualLocDiff` | `final class` | `#2697`: Screenshot-Vergleich. |
 | `GlyphCoverageHeatmap` | `final class` | `#2694`: Codepoint-Matrix. |

@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Schriften im Studio neu laden
+
+- Überschriebene `.ttf`/`.otf` unter `fonts/` oder `assets/fonts/` wirken ohne Neustart (Änderungszeit statt `WatchService`, der unter macOS zu spät meldet).
+
 ## [Kapitel 9] Aussprache im Codex
 
 - Liegt `assets/audio/codex/<sprache>/<eintrag>.ogg` vor, zeigt der Codex einen Aussprache-Knopf.
