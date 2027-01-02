@@ -1,8 +1,108 @@
-# `de.swfdtf.graphics`: FootstepEventDetector bis GlWaterCausticsRenderer
+# `de.swfdtf.graphics`: FootprintTrail bis GlUiDrawBackend
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FootprintTrail`
+
+```text
+final class FootprintTrail
+```
+
+Fußspuren in Schnee oder Schlamm: Eindruck in die Bodenhöhe plus daraus abgeleitete Normal-Decals, gespeist von Fuß-Kontaktpunkten, in einem Ringpuffer fester Größe (`#1733`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FootprintTrail(int capacity, double length, double width, double depth, double lifetime)` | Erzeugt den Ringpuffer. | `capacity`: maximale Zahl gleichzeitiger Spuren<br>`length`: Abdrucklänge<br>`width`: Abdruckbreite<br>`depth`: Eindrucktiefe<br>`lifetime`: Lebensdauer in Sekunden | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onFootContact(Vec3 contact, double heading)` | Setzt eine Spur an einem Fuß-Kontaktpunkt; bei vollem Puffer ersetzt sie die älteste. | `contact`: Kontaktpunkt<br>`heading`: Laufrichtung in Radiant (0 = +X) | – | – |
+| `void update(double dt, double snowfallPerSecond)` | Schreibt Zeit und Schneefall fort. | `dt`: Zeitschritt<br>`snowfallPerSecond`: neu gefallene Schneehöhe je Sekunde (0 bei Schlamm) | – | – |
+| `int size()` | `{@return Zahl belegter Pufferplätze, nie größer als capacity()}` | – | – | – |
+| `int capacity()` | `{@return Puffergröße}` | – | – | – |
+| `double alphaOf(int age)` | Deckkraft einer Spur. | `age`: 0 = neueste | 0..1 | – |
+| `double heightOffset(double x, double z)` | Höhenversatz des Bodens (0 oder negativ). | `x`: Weltposition x<br>`z`: Weltposition z | Versatz | – |
+| `float[] bakeNormals(double originX, double originZ, double size, int resolution)` | Backt das Normal-Decal eines Bodenausschnitts (RGB je Texel, Y oben, Bereich -1..1). | `originX`: linke Kante<br>`originZ`: vordere Kante<br>`size`: Kantenlänge<br>`resolution`: Texel je Kante | `resolution*resolution*3` Werte | – |
+
+## `FootRollPlanter`
+
+```text
+final class FootRollPlanter
+```
+
+Fersen-, Ballen- und Zehen-Bodenanpassung für Schrägen und Treppenkanten (`#4930`). Tastet die Bodenfunktion unter Ferse, Mittelfuß und Zehen ab. Auf stetigen Schrägen wird die Fußneigung direkt an die Geländeneigung angepasst; an steilen Treppenkanten wird der Fuß ohne Durchdringung und ohne Schweben über dem tragenden Stufenabschnitt ausgerichtet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FootRollPlanter()` | Erzeugt einen Planter mit Standard-Fußmaßen (Ferse `-0.08 m`, Zehe `+0.16 m`, max. 35°). | – | – |
+| `FootRollPlanter(float heelOffset, float toeOffset, float maxPitchRad)` | Erzeugt einen Planter mit konfigurierbaren Sohlenmaßen. | `heelOffset`: Abstand vom Anker zur Ferse (&gt; 0)<br>`toeOffset`: Abstand vom Anker zur Zehe (&gt; 0)<br>`maxPitchRad`: maximaler Neigungswinkel in Radiant (&gt; 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FootRollPlanter.Placement solve(float anchorX, float anchorZ, float forwardX, float forwardZ, FootRollPlanter.HeightQuery ground)` | Berechnet die durchdringungsfreie Fußlage auf Schrägen oder Treppenkanten. | `anchorX`: Fußanker X<br>`anchorZ`: Fußanker Z<br>`forwardX`: normierte Blick-/Fußrichtung X<br>`forwardZ`: normierte Blick-/Fußrichtung Z<br>`ground`: Höhenabfrage | berechnete Fußlage mit Kontaktkennzahlen | – |
+
+## `FootRollPlanter.HeightQuery`
+
+```text
+static interface FootRollPlanter.HeightQuery
+```
+
+Höhenabfrage für den Boden bzw. Treppenstufen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float heightAt(float x, float z)` | Liefert die Bodenhöhe am Punkt `(x, z)` in Metern. | `x`: Welt-X<br>`z`: Welt-Z | Bodenhöhe Y | – |
+
+## `FootRollPlanter.Placement`
+
+```text
+static final record FootRollPlanter.Placement
+```
+
+Ergebnis der Fußausrichtung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `soleCenterY` | `float` | Höhe des Fußankers über der Basis |
+| `pitchRad` | `float` | Nickwinkel in Radiant (positiv = Zehe höher als Ferse) |
+| `heelHeightY` | `float` | berechnete Fersenhöhe Y |
+| `toeHeightY` | `float` | berechnete Zehenhöhe Y |
+| `maxPenetration` | `float` | maximale Durchdringung über alle Sohlen-Abtastpunkte (&ge; 0) |
+| `minContactGap` | `float` | kleinster vertikaler Abstand zum Boden (&ge; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Placement(float soleCenterY, float pitchRad, float heelHeightY, float toeHeightY, float maxPenetration, float minContactGap)` | – | `soleCenterY`<br>`pitchRad`<br>`heelHeightY`<br>`toeHeightY`<br>`maxPenetration`<br>`minContactGap` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float soleCenterY()` | – | – | – | – |
+| `float pitchRad()` | – | – | – | – |
+| `float heelHeightY()` | – | – | – | – |
+| `float toeHeightY()` | – | – | – | – |
+| `float maxPenetration()` | – | – | – | – |
+| `float minContactGap()` | – | – | – | – |
 
 ## `FootstepEventDetector`
 
@@ -2562,70 +2662,4 @@ GL-3.3-Seite des `UiDrawListCompiler` (`#1831`): je Gruppe genau ein `glMultiDra
 | `void setScissor(UiDrawListCompiler.Scissor scissor)` | – | `scissor` | – | – |
 | `void bindAtlas(int atlasId)` | – | `atlasId` | – | – |
 | `void multiDrawElementsIndirect(int firstCommand, int commandCount)` | – | `firstCommand`<br>`commandCount` | – | – |
-| `void close()` | – | – | – | – |
-
-## `GlVertexPullingRenderer`
-
-```text
-final class GlVertexPullingRenderer implements AutoCloseable
-```
-
-OpenGL-Umsetzung des Vertex-Pullings (`#4649`) für OpenGL 3.3/4.1 (kein SSBO, keine Geräteadressen): Vertex-, Instanz- und Materialdaten liegen in Buffer-Texturen (`samplerBuffer`); der Draw-Aufruf nutzt ein VAO ganz ohne aktivierte Vertex-Attribute. Das Ergebnis entspricht dem klassischen Attributpfad (`VertexPulling#SHADE_GLSL`). Muss auf dem Thread mit aktuellem OpenGL-Kontext benutzt werden.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlVertexPullingRenderer()` | Kompiliert die Shader und legt das (attributlose) VAO an. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int link(String vertexSource, String fragmentSource)` | Kompiliert und linkt ein Shader-Paar; auch vom Referenzpfad der Tests genutzt. | `vertexSource`: Vertex-Shader<br>`fragmentSource`: Fragment-Shader | Programm-Objekt | – |
-| `void upload(float[] vertices, int[] indices, float[] instances, float[] materials)` | Lädt die Szene hoch. | `vertices`: Vertexdaten (`VertexPulling#VERTEX_FLOATS` Floats je Vertex)<br>`indices`: Indexdaten<br>`instances`: Instanzdaten (`VertexPulling#INSTANCE_FLOATS` Floats je Instanz)<br>`materials`: Materialdaten (`VertexPulling#MATERIAL_FLOATS` Floats je Material) | – | – |
-| `void draw(float[] viewProj, float[] light)` | Zeichnet alle Instanzen mit einem einzigen Instanced-Draw ohne Vertex-Attribute. | `viewProj`: Matrix spaltenweise (16 Floats)<br>`light`: Lichtrichtung (3 Floats) | – | – |
-| `int enabledVertexAttributeCount()` | Zählt die aktivierten Vertex-Attribut-Arrays des Pulling-VAOs (muss 0 sein). | – | Anzahl aktivierter Attribute | – |
-| `void close()` | Gibt alle GL-Objekte frei. | – | – | – |
-
-## `GlVolumetricLightRenderer`
-
-```text
-final class GlVolumetricLightRenderer implements AutoCloseable
-```
-
-OpenGL-3.3-Fassung der God-Rays von `VolumetricLight2D` (`#1448`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlVolumetricLightRenderer(VolumetricLight2D light)` | Erstellt den Renderer (GL-Objekte entstehen beim ersten Zeichnen). | `light`: Simulationsdaten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int framebuffer)` | Zeichnet in das Ziel-Framebuffer (GL-Kontext nötig). | `framebuffer`: Ziel in Gittergröße | – | – |
-| `void close()` | – | – | – | – |
-
-## `GlWaterCausticsRenderer`
-
-```text
-final class GlWaterCausticsRenderer implements AutoCloseable
-```
-
-OpenGL-3.3-Fassung der Kaustik-Berechnung von `WaterCausticsPass` (`#1443`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlWaterCausticsRenderer(WaterCausticsPass water)` | Erstellt den Renderer (GL-Objekte entstehen beim ersten Zeichnen). | `water`: Simulationsdaten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int framebuffer)` | Zeichnet in das Ziel-Framebuffer (GL-Kontext nötig). | `framebuffer`: Ziel in Gittergröße | – | – |
 | `void close()` | – | – | – | – |

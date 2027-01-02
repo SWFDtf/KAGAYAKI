@@ -1,8 +1,419 @@
-# `de.swfdtf.graphics`: VulkanTimelineScheduler bis XpbdParticleSolver2D
+# `de.swfdtf.graphics`: VulkanDevice.QueueFamilies bis XpbdParticleSolver2D
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VulkanDevice.QueueFamilies`
+
+```text
+static final record VulkanDevice.QueueFamilies
+```
+
+Gewählte Queue-Familien.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `graphics` | `int` | Grafik-Familie |
+| `compute` | `int` | Compute-Familie |
+| `transfer` | `int` | Transfer-Familie |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QueueFamilies(int graphics, int compute, int transfer)` | – | `graphics`<br>`compute`<br>`transfer` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean asyncCompute()` | Gibt an, ob Compute auf einer eigenen Familie läuft. | – | `true` bei asynchronem Compute | – |
+| `boolean dedicatedTransfer()` | Gibt an, ob Transfers auf einer eigenen Familie laufen. | – | `true` bei dedizierter Transfer-Familie | – |
+| `List<Integer> distinct()` | Liefert die verschiedenen Familien in der Reihenfolge Grafik, Compute, Transfer. | – | eindeutige Familienindizes | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int graphics()` | – | – | – | – |
+| `int compute()` | – | – | – | – |
+| `int transfer()` | – | – | – | – |
+
+## `VulkanDevice.VulkanUnavailableException`
+
+```text
+static final class VulkanDevice.VulkanUnavailableException extends RuntimeException
+```
+
+Kein passendes Gerät bzw. kein Loader vorhanden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanUnavailableException(String message, Throwable cause)` | Erzeugt die Ausnahme. | `message`: Grund<br>`cause`: Ursache oder `null` | – |
+
+## `VulkanDriver`
+
+```text
+interface VulkanDriver
+```
+
+Service-Provider-Schnittstelle zum Vulkan-Loader (`#4622`). Ein natives Backend (LWJGL-`vulkan`-Bindings bzw. FFM gegen `libvulkan`/MoltenVK) bildet diese Aufrufe eins zu eins auf `vkCreateInstance`, `vkEnumeratePhysicalDevices`, `vkCreateDevice`, `vkCreate*`/`vkDestroy*` und den `VK_EXT_debug_utils`-Messenger ab. Der Build enthält bewusst keine `lwjgl-vulkan`-Abhängigkeit; mitgeliefert wird die headless Referenz `HeadlessVulkanDriver`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String loaderName()` | Name des Loaders bzw. der Implementierung. | – | Name | – |
+| `boolean loaderAvailable()` | Gibt an, ob die Loader-Bibliothek (`libvulkan`, `vulkan-1.dll`, MoltenVK) geladen werden konnte. | – | `true`, wenn verfügbar | – |
+| `long createInstance(String applicationName, int apiVersion, boolean validation)` | Erzeugt eine Instance. | `applicationName`: Anwendungsname<br>`apiVersion`: angeforderte API-Version<br>`validation`: ob die Validation-Layer (inkl. Synchronization-Validation) aktiviert werden | Instance-Handle | `VulkanException`: wenn kein Loader vorhanden ist (`VK_ERROR_INCOMPATIBLE_DRIVER`) |
+| `List<VulkanPhysicalDeviceInfo> enumeratePhysicalDevices(long instance)` | Zählt die physischen Geräte auf. | `instance`: Instance | Geräte | – |
+| `long createDevice(long instance, VulkanPhysicalDeviceInfo physical, List<VulkanDriver.QueueRequest> queues, List<VulkanDriver.FeatureStruct> featureChain, List<String> extensions)` | Erzeugt ein logisches Gerät. | `instance`: Instance<br>`physical`: physisches Gerät<br>`queues`: Queue-Anforderungen<br>`featureChain`: Feature-Chain<br>`extensions`: Geräte-Extensions | Device-Handle | `VulkanException`: bei `VK_ERROR_FEATURE_NOT_PRESENT` u. ä. |
+| `long createObject(long device, VulkanObjectType type)` | Erzeugt ein Kind-Objekt eines Geräts. | `device`: Gerät<br>`type`: Objekttyp | Handle | – |
+| `void destroyObject(long device, long handle)` | Zerstört ein Kind-Objekt. | `device`: Gerät<br>`handle`: Objekt-Handle | – | – |
+| `void destroyDevice(long device)` | Zerstört ein logisches Gerät (`vkDestroyDevice`). | `device`: Gerät | – | – |
+| `void destroyInstance(long instance)` | Zerstört eine Instance. | `instance`: Instance | – | – |
+| `List<String> validationMessages()` | Bisher gemeldete Validation-Meldungen (Fehler und Warnungen der Validation-Layer). | – | Meldungen in Meldungsreihenfolge | – |
+
+## `VulkanDriver.FeatureStruct`
+
+```text
+static final record VulkanDriver.FeatureStruct
+```
+
+Ein Glied der `pNext`-Feature-Chain von `VkDeviceCreateInfo`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `structure` | `String` | Strukturname (z. B. `VkPhysicalDeviceVulkan13Features`) |
+| `enabled` | `Set<VulkanFeature>` | in dieser Struktur eingeschaltete Merkmale |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FeatureStruct(String structure, Set<VulkanFeature> enabled)` | Validiert und kopiert die Werte. | `structure`: Strukturname<br>`enabled`: Merkmale | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String structure()` | – | – | – | – |
+| `Set<VulkanFeature> enabled()` | – | – | – | – |
+
+## `VulkanDriver.QueueRequest`
+
+```text
+static final record VulkanDriver.QueueRequest
+```
+
+Anforderung von Queues einer Familie (`VkDeviceQueueCreateInfo`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `familyIndex` | `int` | Familienindex |
+| `queueCount` | `int` | Anzahl Queues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QueueRequest(int familyIndex, int queueCount)` | – | `familyIndex`<br>`queueCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int familyIndex()` | – | – | – | – |
+| `int queueCount()` | – | – | – | – |
+
+## `VulkanDriver.VulkanException`
+
+```text
+static final class VulkanDriver.VulkanException extends RuntimeException
+```
+
+Fehler eines Vulkan-Aufrufs (`VkResult` ungleich `VK_SUCCESS`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung inkl. `VkResult` | – |
+
+## `VulkanDynamicRenderer`
+
+```text
+final class VulkanDynamicRenderer implements AutoCloseable
+```
+
+Führt aufgezeichnete `DynamicRenderingEncoder.Command`s auf einem echten Vulkan-1.3-Gerät per `vkCmdBeginRendering` ohne `VkRenderPass`- oder `VkFramebuffer`-Objekte aus (`#4627`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanDynamicRenderer(VulkanDevice device)` | Erzeugt den Dynamic-Rendering-Ausführer für ein Vulkan-1.3-Gerät. | `device`: Gerät mit `LwjglVulkanDriver`, `VulkanFeature#DYNAMIC_RENDERING` und `VulkanFeature#SYNCHRONIZATION_2` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long ensurePipeline(GpuTextureFormat format, RenderBlendMode blend)` | Erzeugt bei Bedarf eine Dynamic-Rendering-Pipeline (mit `VkPipelineRenderingCreateInfo`, ohne `VkRenderPass`) für Format und Mischmodus. | `format`: Farbziel-Format<br>`blend`: Mischmodus | `VkPipeline`-Handle | – |
+| `int pipelineCount()` | Anzahl bisher erzeugter Vulkan-Pipelines. | – | Anzahl | – |
+| `void execute(List<DynamicRenderingEncoder.Command> commands, RenderTarget target)` | Führt die aufgezeichneten Dynamic-Rendering-Befehle auf der GPU aus und liest das Ergebnis in `target` zurück (inklusive vertikalem Flip in die OpenGL-Konvention von `RenderTarget`). | `commands`: aufgezeichnete Befehle eines `DynamicRenderingEncoder`<br>`target`: Ausgabe-Ziel | – | – |
+| `void close()` | Gibt alle Pipelines, Shader, Puffer, Images und den Command-Pool frei. | – | – | – |
+
+## `VulkanFeature`
+
+```text
+final enum VulkanFeature
+```
+
+Für KAGAYAKI relevante Vulkan-Gerätemerkmale samt Feature-Struktur bzw. Extension, über die sie aktiviert werden (`#4622`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DYNAMIC_RENDERING` | `dynamicRendering` (Vulkan 1.3) — Rendering ohne `VkRenderPass`/`VkFramebuffer`. |
+| `SYNCHRONIZATION_2` | `synchronization2` (Vulkan 1.3) — `vkQueueSubmit2` und 64-Bit-Stage-Masks. |
+| `TIMELINE_SEMAPHORE` | `timelineSemaphore` (Vulkan 1.2). |
+| `DESCRIPTOR_INDEXING` | `descriptorIndexing` inkl. `UPDATE_AFTER_BIND` und `PARTIALLY_BOUND` (Vulkan 1.2). |
+| `BUFFER_DEVICE_ADDRESS` | `bufferDeviceAddress` (Vulkan 1.2). |
+| `MEMORY_BUDGET` | Speicherbudget-Abfrage über die Geräte-Extension `VK_EXT_memory_budget`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanFeature[] values()` | – | – | – | – |
+| `static VulkanFeature valueOf(String name)` | – | `name` | – | – |
+| `String featureStructure()` | Name der `pNext`-Feature-Struktur, in der das Merkmal eingeschaltet wird. | – | Strukturname oder `null` bei reinen Extensions | – |
+| `String extension()` | Name der zu aktivierenden Geräte-Extension. | – | Extension-Name oder `null` bei Kern-Merkmalen | – |
+| `int minMinorVersion()` | Kleinste Vulkan-1.x-Minor-Version, ab der das Merkmal zum Kern gehört. | – | Minor-Version (`0` für Extensions) | – |
+
+## `VulkanObjectType`
+
+```text
+final enum VulkanObjectType
+```
+
+Vulkan-Objekttypen, die ein `VulkanDriver` je Gerät buchführt (`#4622`, `#4627`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `IMAGE` | `VkImage`. |
+| `IMAGE_VIEW` | `VkImageView`. |
+| `BUFFER` | `VkBuffer`. |
+| `DEVICE_MEMORY` | `VkDeviceMemory`. |
+| `SAMPLER` | `VkSampler`. |
+| `PIPELINE` | `VkPipeline`. |
+| `PIPELINE_LAYOUT` | `VkPipelineLayout`. |
+| `DESCRIPTOR_SET_LAYOUT` | `VkDescriptorSetLayout`. |
+| `DESCRIPTOR_POOL` | `VkDescriptorPool`. |
+| `SEMAPHORE` | `VkSemaphore` (binär oder Timeline). |
+| `COMMAND_POOL` | `VkCommandPool`. |
+| `COMMAND_BUFFER` | `VkCommandBuffer`. |
+| `QUEUE` | `VkQueue`. |
+| `EVENT` | `VkEvent`. |
+| `SHADER_MODULE` | `VkShaderModule`. |
+| `DESCRIPTOR_SET` | `VkDescriptorSet`. |
+| `RENDER_PASS` | `VkRenderPass` — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. |
+| `FRAMEBUFFER` | `VkFramebuffer` — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanObjectType[] values()` | – | – | – | – |
+| `static VulkanObjectType valueOf(String name)` | – | `name` | – | – |
+
+## `VulkanPhysicalDeviceInfo`
+
+```text
+final record VulkanPhysicalDeviceInfo
+```
+
+Beschreibung eines physischen Vulkan-Geräts, wie sie `vkGetPhysicalDeviceProperties2`, `vkGetPhysicalDeviceQueueFamilyProperties` und `vkGetPhysicalDeviceFeatures2` liefern (`#4622`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Gerätename |
+| `type` | `VulkanPhysicalDeviceInfo.DeviceType` | Gerätetyp |
+| `apiVersion` | `int` | unterstützte API-Version (gepackt, siehe `apiVersion(int, int, int)`) |
+| `queueFamilies` | `List<VulkanPhysicalDeviceInfo.QueueFamily>` | Queue-Familien in Indexreihenfolge |
+| `features` | `Set<VulkanFeature>` | unterstützte Merkmale |
+| `maxImageDimension2D` | `int` | maximale 2D-Bildkantenlänge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanPhysicalDeviceInfo(String name, VulkanPhysicalDeviceInfo.DeviceType type, int apiVersion, List<VulkanPhysicalDeviceInfo.QueueFamily> queueFamilies, Set<VulkanFeature> features, int maxImageDimension2D)` | Validiert und kopiert die Werte. | `name`: Gerätename<br>`type`: Gerätetyp<br>`apiVersion`: API-Version<br>`queueFamilies`: Queue-Familien<br>`features`: Merkmale<br>`maxImageDimension2D`: maximale Bildkantenlänge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int apiVersion(int major, int minor, int patch)` | Packt eine Version wie `VK_MAKE_API_VERSION(0, major, minor, patch)`. | `major`: Major-Version<br>`minor`: Minor-Version<br>`patch`: Patch-Version | gepackte Version | – |
+| `static int major(int version)` | Major-Version einer gepackten Version. | `version`: gepackte Version | Major | – |
+| `static int minor(int version)` | Minor-Version einer gepackten Version. | `version`: gepackte Version | Minor | – |
+| `boolean supportsVulkan13()` | Prüft, ob das Gerät mindestens Vulkan 1.3 unterstützt. | – | `true` ab 1.3 | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `VulkanPhysicalDeviceInfo.DeviceType type()` | – | – | – | – |
+| `int apiVersion()` | – | – | – | – |
+| `List<VulkanPhysicalDeviceInfo.QueueFamily> queueFamilies()` | – | – | – | – |
+| `Set<VulkanFeature> features()` | – | – | – | – |
+| `int maxImageDimension2D()` | – | – | – | – |
+
+## `VulkanPhysicalDeviceInfo.DeviceType`
+
+```text
+static final enum VulkanPhysicalDeviceInfo.DeviceType
+```
+
+Gerätetyp (`VkPhysicalDeviceType`); die Reihenfolge entspricht absteigender Präferenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DISCRETE_GPU` | Diskrete GPU. |
+| `INTEGRATED_GPU` | Integrierte GPU. |
+| `VIRTUAL_GPU` | Virtuelle GPU. |
+| `CPU` | Software-Implementierung auf der CPU (z. B. Lavapipe). |
+| `OTHER` | Sonstiges Gerät. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanPhysicalDeviceInfo.DeviceType[] values()` | – | – | – | – |
+| `static VulkanPhysicalDeviceInfo.DeviceType valueOf(String name)` | – | `name` | – | – |
+
+## `VulkanPhysicalDeviceInfo.QueueFamily`
+
+```text
+static final record VulkanPhysicalDeviceInfo.QueueFamily
+```
+
+Queue-Familie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | Familienindex |
+| `queueCount` | `int` | Anzahl Queues |
+| `graphics` | `boolean` | `VK_QUEUE_GRAPHICS_BIT` |
+| `compute` | `boolean` | `VK_QUEUE_COMPUTE_BIT` |
+| `transfer` | `boolean` | `VK_QUEUE_TRANSFER_BIT` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QueueFamily(int index, int queueCount, boolean graphics, boolean compute, boolean transfer)` | Validiert die Werte. | `index`: Familienindex (≥ 0)<br>`queueCount`: Anzahl Queues (≥ 1)<br>`graphics`: Grafikfähigkeit<br>`compute`: Compute-Fähigkeit<br>`transfer`: Transferfähigkeit | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `int queueCount()` | – | – | – | – |
+| `boolean graphics()` | – | – | – | – |
+| `boolean compute()` | – | – | – | – |
+| `boolean transfer()` | – | – | – | – |
+
+## `VulkanRenderDevice`
+
+```text
+final class VulkanRenderDevice implements RenderDevice, AutoCloseable
+```
+
+Vulkan-1.3-Implementierung von `RenderDevice` auf Basis von `VulkanDevice` und `DynamicRenderingEncoder` (`#4626`, `#4627`). Jeder `submit` baut einen `FrameGraph3D` mit dem importierten Ziel als Color-Attachment eines `FrameGraph3D.PassKind#FORWARD_PLUS`-Passes, übersetzt den backend-neutralen Befehlspuffer in Dynamic-Rendering-Befehle (führender Clear → `LOAD_OP_CLEAR`, späterer Clear → `vkCmdClearAttachments`, GL-Viewport → Vulkan-Viewport mit negativer Höhe, Blend-Modus → Pipeline) und führt sie aus. Pipelines werden je Blend-Modus einmal über das Gerät erzeugt; `VkRenderPass`- oder `VkFramebuffer`-Objekte entstehen nie. Mit `LwjglVulkanDriver` rendert `VulkanDynamicRenderer` echt über `vkCmdBeginRendering`; headless läuft die Ausführung über `DynamicRenderingEncoder#replay` auf dem `SoftwareRasterizer`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VulkanRenderDevice(VulkanDevice device)` | Erzeugt das Render-Gerät. | `device`: Vulkan-Gerät mit `VulkanFeature#DYNAMIC_RENDERING` | `IllegalArgumentException`: ohne Dynamic Rendering |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String backendName()` | – | – | – | – |
+| `ShaderDialect shaderDialect()` | – | – | – | – |
+| `int maxTextureSize()` | – | – | – | – |
+| `boolean supportsRenderTargetFormat(RenderTargetFormat format)` | – | `format` | – | – |
+| `void submit(RenderCommandBuffer commands, RenderTarget target)` | – | `commands`<br>`target` | – | – |
+| `List<DynamicRenderingEncoder.Command> lastCommands()` | Befehle des letzten `submit`. | – | Befehle | – |
+| `int pipelineCount()` | Anzahl erzeugter Pipelines. | – | Anzahl | – |
+| `VulkanDevice device()` | Zugrunde liegendes Vulkan-Gerät. | – | Gerät | – |
+| `void close()` | Gibt ggf. erzeugte Vulkan-GPU-Ressourcen frei; das `VulkanDevice` gehört dem Aufrufer. | – | – | – |
+
+## `VulkanShaderCompiler`
+
+```text
+final class VulkanShaderCompiler
+```
+
+Übersetzt GLSL-450-Quelltext über `lwjgl-shaderc` in Vulkan-1.3-SPIR-V und erzeugt `VkShaderModule`s (`#4623`, `#4627`, `#4634`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] compileGlsl(String source, VulkanShaderCompiler.Stage stage, String sourceName)` | Kompiliert GLSL-Quelltext nach Vulkan-1.3-SPIR-V (mit Performance-Optimierung). | `source`: GLSL-Quelltext<br>`stage`: Shader-Stufe<br>`sourceName`: virtueller Dateiname für Fehlermeldungen | SPIR-V-Bytes (Länge ist ein Vielfaches von 4) | `IllegalStateException`: bei Kompilierfehler |
+| `static byte[] compileGlsl(String source, VulkanShaderCompiler.Stage stage, String sourceName, boolean optimize)` | Kompiliert GLSL-Quelltext nach Vulkan-1.3-SPIR-V. | `source`: GLSL-Quelltext<br>`stage`: Shader-Stufe<br>`sourceName`: virtueller Dateiname für Fehlermeldungen<br>`optimize`: `true` für Performance-Optimierung, `false` für unoptimiertes SPIR-V | SPIR-V-Bytes (Länge ist ein Vielfaches von 4) | `IllegalStateException`: bei Kompilierfehler |
+| `static long createShaderModule(VkDevice device, byte[] spirv)` | Erzeugt ein `VkShaderModule` aus SPIR-V-Bytes. | `device`: logisches Vulkan-Gerät<br>`spirv`: SPIR-V-Bytes | Shader-Modul-Handle | `VulkanDriver.VulkanException`: bei Vulkan-Fehler |
+
+## `VulkanShaderCompiler.Stage`
+
+```text
+static final enum VulkanShaderCompiler.Stage
+```
+
+Unterstützte Shader-Stufen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `VERTEX` | Vertex-Shader. |
+| `FRAGMENT` | Fragment-Shader. |
+| `COMPUTE` | Compute-Shader. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VulkanShaderCompiler.Stage[] values()` | – | – | – | – |
+| `static VulkanShaderCompiler.Stage valueOf(String name)` | – | `name` | – | – |
 
 ## `VulkanTimelineScheduler`
 

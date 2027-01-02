@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: DeferredHybridPath bis FootRollPlanter.Placement
+# `de.swfdtf.graphics`: DeferredHybridPath bis FootPlanting2D.Pose
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1503,6 +1503,127 @@ Auto-cropped RGBA sprite buffer storing tight opaque bounds plus offsets relativ
 | `int trimmedHeight()` | – | – | – | – |
 | `byte[] trimmedRgba()` | – | – | – | – |
 
+## `EmissiveMeshLightSampler`
+
+```text
+final class EmissiveMeshLightSampler
+```
+
+Emissive-Mesh-Licht-Sampler auf Basis einer Vose-Alias-Tabelle für Pfadtracing und ReSTIR (`#4712`). Gewichtet alle emittierenden Dreiecke eines Meshes nach ihrer abgestrahlten Gesamtleistung `Phi_i = pi * A_i * L_i`, baut daraus in `O(N)` eine Vose-Alias-Tabelle und sampelt Dreiecke sowie gleichverteilte Punkte auf dem gewählten Dreieck in `O(1)` samt exakter Flächen-PDF `areaPdf = (Phi_i / Phi_total) / A_i`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EmissiveMeshLightSampler build(List<EmissiveMeshLightSampler.EmissiveTriangle> inputTriangles)` | Baut einen `EmissiveMeshLightSampler` aus einer Liste emittierender Dreiecke. Degenerierte Dreiecke (Fläche `<= 0`) oder unbeleuchtete Dreiecke (Luminanz `<= 0`) werden verworfen. | `inputTriangles`: emittierende Dreiecke | aufgebauter Sampler mit Vose-Alias-Tabelle | `IllegalArgumentException`: wenn kein Dreieck positive Strahlungsleistung besitzt |
+| `static EmissiveMeshLightSampler fromMesh(float[] positions, int[] indices, float er, float eg, float eb)` | Baut einen `EmissiveMeshLightSampler` aus Positions- und Indexarrays mit einheitlicher Emission. | `positions`: XYZ-Positionen (`vertexCount * 3`)<br>`indices`: Dreiecksindizes (durch 3 teilbar)<br>`er`: Strahldichte Rot<br>`eg`: Strahldichte Grün<br>`eb`: Strahldichte Blau | aufgebauter Sampler | – |
+| `int triangleCount()` | Liefert die Anzahl der aktiven emittierenden Dreiecke. | – | Dreiecksanzahl | – |
+| `double totalArea()` | Liefert die gesamte emittierende Oberfläche in `m^2`. | – | Gesamtfläche | – |
+| `double totalRadiantPower()` | Liefert die gesamte abgestrahlte Luminanz-Leistung `sum(pi * A_i * L_i)`. | – | Gesamtleistung | – |
+| `double[] totalRgbFlux()` | Liefert den gesamten abgestrahlten RGB-Strahlungsfluss `[Phi_R, Phi_G, Phi_B]`. | – | Kopie des RGB-Fluss-Tripels | – |
+| `double triangleProbability(int triangleIndex)` | Liefert die analytische Auswahlwahrscheinlichkeit des angegebenen Dreiecks. | `triangleIndex`: Dreiecksindex | Auswahlwahrscheinlichkeit in `(0, 1]` | – |
+| `EmissiveMeshLightSampler.LightSample sample(double uTriangle, double u1, double u2)` | Zieht in `O(1)` ein Dreieck aus der Alias-Tabelle und einen gleichverteilten Punkt darauf. | `uTriangle`: Zufallszahl in `[0, 1)` für die Dreieckswahl<br>`u1`: Zufallszahl in `[0, 1)` für baryzentrische Koordinate 1<br>`u2`: Zufallszahl in `[0, 1)` für baryzentrische Koordinate 2 | Oberflächensample samt exakter Flächen-PDF | – |
+
+## `EmissiveMeshLightSampler.EmissiveTriangle`
+
+```text
+static final record EmissiveMeshLightSampler.EmissiveTriangle
+```
+
+Emittierendes Dreieck im Weltraum mit linearer Strahldichte `(er, eg, eb)` in `W/(sr·m^2)`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x0` | `float` | Vertex 0 X |
+| `y0` | `float` | Vertex 0 Y |
+| `z0` | `float` | Vertex 0 Z |
+| `x1` | `float` | Vertex 1 X |
+| `y1` | `float` | Vertex 1 Y |
+| `z1` | `float` | Vertex 1 Z |
+| `x2` | `float` | Vertex 2 X |
+| `y2` | `float` | Vertex 2 Y |
+| `z2` | `float` | Vertex 2 Z |
+| `er` | `float` | Emissions-Strahldichte Rot (`>= 0`) |
+| `eg` | `float` | Emissions-Strahldichte Grün (`>= 0`) |
+| `eb` | `float` | Emissions-Strahldichte Blau (`>= 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EmissiveTriangle(float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2, float er, float eg, float eb)` | Prüft nicht-negative Emissionswerte. | `x0`<br>`y0`<br>`z0`<br>`x1`<br>`y1`<br>`z1`<br>`x2`<br>`y2`<br>`z2`<br>`er`<br>`eg`<br>`eb` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x0()` | – | – | – | – |
+| `float y0()` | – | – | – | – |
+| `float z0()` | – | – | – | – |
+| `float x1()` | – | – | – | – |
+| `float y1()` | – | – | – | – |
+| `float z1()` | – | – | – | – |
+| `float x2()` | – | – | – | – |
+| `float y2()` | – | – | – | – |
+| `float z2()` | – | – | – | – |
+| `float er()` | – | – | – | – |
+| `float eg()` | – | – | – | – |
+| `float eb()` | – | – | – | – |
+
+## `EmissiveMeshLightSampler.LightSample`
+
+```text
+static final record EmissiveMeshLightSampler.LightSample
+```
+
+Gezogenes Oberflächensample auf einem emittierenden Dreieck.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `triangleIndex` | `int` | Index des gezogenen Dreiecks im Sampler |
+| `posX` | `double` | Sample-Position X |
+| `posY` | `double` | Sample-Position Y |
+| `posZ` | `double` | Sample-Position Z |
+| `normalX` | `double` | normierte Dreiecksnormale X |
+| `normalY` | `double` | normierte Dreiecksnormale Y |
+| `normalZ` | `double` | normierte Dreiecksnormale Z |
+| `er` | `float` | Strahldichte Rot |
+| `eg` | `float` | Strahldichte Grün |
+| `eb` | `float` | Strahldichte Blau |
+| `areaPdf` | `double` | exakte Wahrscheinlichkeitsdichte je Flächeneinheit (`1 / m^2`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LightSample(int triangleIndex, double posX, double posY, double posZ, double normalX, double normalY, double normalZ, float er, float eg, float eb, double areaPdf)` | – | `triangleIndex`<br>`posX`<br>`posY`<br>`posZ`<br>`normalX`<br>`normalY`<br>`normalZ`<br>`er`<br>`eg`<br>`eb`<br>`areaPdf` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int triangleIndex()` | – | – | – | – |
+| `double posX()` | – | – | – | – |
+| `double posY()` | – | – | – | – |
+| `double posZ()` | – | – | – | – |
+| `double normalX()` | – | – | – | – |
+| `double normalY()` | – | – | – | – |
+| `double normalZ()` | – | – | – | – |
+| `float er()` | – | – | – | – |
+| `float eg()` | – | – | – | – |
+| `float eb()` | – | – | – | – |
+| `double areaPdf()` | – | – | – | – |
+
 ## `EnvProbe2D`
 
 ```text
@@ -2646,103 +2767,3 @@ Gelöste Beinpose.
 | `double toeX()` | – | – | – | – |
 | `double toeY()` | – | – | – | – |
 | `boolean planted()` | – | – | – | – |
-
-## `FootprintTrail`
-
-```text
-final class FootprintTrail
-```
-
-Fußspuren in Schnee oder Schlamm: Eindruck in die Bodenhöhe plus daraus abgeleitete Normal-Decals, gespeist von Fuß-Kontaktpunkten, in einem Ringpuffer fester Größe (`#1733`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FootprintTrail(int capacity, double length, double width, double depth, double lifetime)` | Erzeugt den Ringpuffer. | `capacity`: maximale Zahl gleichzeitiger Spuren<br>`length`: Abdrucklänge<br>`width`: Abdruckbreite<br>`depth`: Eindrucktiefe<br>`lifetime`: Lebensdauer in Sekunden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onFootContact(Vec3 contact, double heading)` | Setzt eine Spur an einem Fuß-Kontaktpunkt; bei vollem Puffer ersetzt sie die älteste. | `contact`: Kontaktpunkt<br>`heading`: Laufrichtung in Radiant (0 = +X) | – | – |
-| `void update(double dt, double snowfallPerSecond)` | Schreibt Zeit und Schneefall fort. | `dt`: Zeitschritt<br>`snowfallPerSecond`: neu gefallene Schneehöhe je Sekunde (0 bei Schlamm) | – | – |
-| `int size()` | `{@return Zahl belegter Pufferplätze, nie größer als capacity()}` | – | – | – |
-| `int capacity()` | `{@return Puffergröße}` | – | – | – |
-| `double alphaOf(int age)` | Deckkraft einer Spur. | `age`: 0 = neueste | 0..1 | – |
-| `double heightOffset(double x, double z)` | Höhenversatz des Bodens (0 oder negativ). | `x`: Weltposition x<br>`z`: Weltposition z | Versatz | – |
-| `float[] bakeNormals(double originX, double originZ, double size, int resolution)` | Backt das Normal-Decal eines Bodenausschnitts (RGB je Texel, Y oben, Bereich -1..1). | `originX`: linke Kante<br>`originZ`: vordere Kante<br>`size`: Kantenlänge<br>`resolution`: Texel je Kante | `resolution*resolution*3` Werte | – |
-
-## `FootRollPlanter`
-
-```text
-final class FootRollPlanter
-```
-
-Fersen-, Ballen- und Zehen-Bodenanpassung für Schrägen und Treppenkanten (`#4930`). Tastet die Bodenfunktion unter Ferse, Mittelfuß und Zehen ab. Auf stetigen Schrägen wird die Fußneigung direkt an die Geländeneigung angepasst; an steilen Treppenkanten wird der Fuß ohne Durchdringung und ohne Schweben über dem tragenden Stufenabschnitt ausgerichtet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FootRollPlanter()` | Erzeugt einen Planter mit Standard-Fußmaßen (Ferse `-0.08 m`, Zehe `+0.16 m`, max. 35°). | – | – |
-| `FootRollPlanter(float heelOffset, float toeOffset, float maxPitchRad)` | Erzeugt einen Planter mit konfigurierbaren Sohlenmaßen. | `heelOffset`: Abstand vom Anker zur Ferse (&gt; 0)<br>`toeOffset`: Abstand vom Anker zur Zehe (&gt; 0)<br>`maxPitchRad`: maximaler Neigungswinkel in Radiant (&gt; 0) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FootRollPlanter.Placement solve(float anchorX, float anchorZ, float forwardX, float forwardZ, FootRollPlanter.HeightQuery ground)` | Berechnet die durchdringungsfreie Fußlage auf Schrägen oder Treppenkanten. | `anchorX`: Fußanker X<br>`anchorZ`: Fußanker Z<br>`forwardX`: normierte Blick-/Fußrichtung X<br>`forwardZ`: normierte Blick-/Fußrichtung Z<br>`ground`: Höhenabfrage | berechnete Fußlage mit Kontaktkennzahlen | – |
-
-## `FootRollPlanter.HeightQuery`
-
-```text
-static interface FootRollPlanter.HeightQuery
-```
-
-Höhenabfrage für den Boden bzw. Treppenstufen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float heightAt(float x, float z)` | Liefert die Bodenhöhe am Punkt `(x, z)` in Metern. | `x`: Welt-X<br>`z`: Welt-Z | Bodenhöhe Y | – |
-
-## `FootRollPlanter.Placement`
-
-```text
-static final record FootRollPlanter.Placement
-```
-
-Ergebnis der Fußausrichtung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `soleCenterY` | `float` | Höhe des Fußankers über der Basis |
-| `pitchRad` | `float` | Nickwinkel in Radiant (positiv = Zehe höher als Ferse) |
-| `heelHeightY` | `float` | berechnete Fersenhöhe Y |
-| `toeHeightY` | `float` | berechnete Zehenhöhe Y |
-| `maxPenetration` | `float` | maximale Durchdringung über alle Sohlen-Abtastpunkte (&ge; 0) |
-| `minContactGap` | `float` | kleinster vertikaler Abstand zum Boden (&ge; 0) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Placement(float soleCenterY, float pitchRad, float heelHeightY, float toeHeightY, float maxPenetration, float minContactGap)` | – | `soleCenterY`<br>`pitchRad`<br>`heelHeightY`<br>`toeHeightY`<br>`maxPenetration`<br>`minContactGap` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float soleCenterY()` | – | – | – | – |
-| `float pitchRad()` | – | – | – | – |
-| `float heelHeightY()` | – | – | – | – |
-| `float toeHeightY()` | – | – | – | – |
-| `float maxPenetration()` | – | – | – | – |
-| `float minContactGap()` | – | – | – | – |

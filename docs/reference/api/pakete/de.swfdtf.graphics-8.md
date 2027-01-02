@@ -1,8 +1,69 @@
-# `de.swfdtf.graphics`: MaterialDomain bis ObjectMotionBlurPass.GlPass
+# `de.swfdtf.graphics`: Material3D bis ObjectMotionBlurPass.GlPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Material3D`
+
+```text
+final class Material3D
+```
+
+3D surface material descriptor supporting Cook-Torrance Metallic-Roughness PBR shading, Anime/Toon Cel-shading with stepped light bands, Fresnel transparent water surfaces, alpha-discard cutouts, HDR emissive glow (`> 1.0f`), and shared `TextureManager` lookup keys.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Material3D(String name, Material3D.ShaderStyle style, float[] albedoRgba, float metallic, float roughness, float emissiveFactor, int toonBands, float alphaCutoff, boolean transparent, String albedoTexturePath, String normalTexturePath)` | Constructs an immutable `Material3D`. | `name`: material name<br>`style`: shading model<br>`albedoRgba`: 4-element RGBA color<br>`metallic`: metallic factor `[0, 1]`<br>`roughness`: roughness factor `[0, 1]` (`0`=mirror smooth, `1`=diffuse)<br>`emissiveFactor`: emissive glow strength (`> 1.0f` triggers bloom)<br>`toonBands`: quantized cel light step count (`2..3`)<br>`alphaCutoff`: cutout discard threshold `[0, 1]`<br>`transparent`: whether this material requires back-to-front alpha sorting<br>`albedoTexturePath`: shared asset path resolved via `TextureManager`<br>`normalTexturePath`: optional normal map asset path | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Material3D defaultPbr(String name, String hexColor)` | Creates a default matte PBR material with a hex color tint. | `name`: material name<br>`hexColor`: hex albedo tint | default PBR material | – |
+| `Material3D withOverrides(String overrideHexColor, float newRoughness, float newMetallic)` | Produces a variant copy overriding albedo tint and/or roughness without duplicating mesh geometry. | `overrideHexColor`: optional hex tint override (nullable)<br>`newRoughness`: optional new roughness (negative retains existing)<br>`newMetallic`: optional new metallic (negative retains existing) | derived `Material3D` | – |
+| `static float evaluateCookTorranceGgxNdf(float nDotH, float roughness)` | Evaluates Cook-Torrance specular GGX lobe intensity at perfect half-vector alignment (`N.H`), verifying sharp pinpoint specular highlights at roughness `0.0` vs broad diffuse response at `1.0`. | `nDotH`: half-vector cosine in `[0, 1]`<br>`roughness`: surface roughness in `[0, 1]` | specular NDF response (`>= 0`) | – |
+| `static float evaluateToonQuantization(float nDotL, int bands)` | Evaluates quantized anime cel-shading intensity in discrete steps across `[2, 3]` bands. | `nDotL`: diffuse cosine in `[0, 1]`<br>`bands`: step count (`2` or `3`) | quantized cel intensity in `[0.15, 1.0]` | – |
+| `static float evaluateFresnelSchlick(float vDotN, float f0)` | Evaluates Schlick Fresnel reflectance factor at viewing angle cosine `vDotN`, driving shimmering water surface reflection weight. | `vDotN`: view cosine `[0, 1]`<br>`f0`: base normal-incidence reflectance (e.g. `0.02f` for water) | Fresnel reflectance weight in `[f0, 1]` | – |
+| `Texture resolveSharedAlbedoTexture(TextureManager textureManager)` | Resolves any shared albedo texture via `TextureManager` so 2D sprites and 3D materials deduplicate to the exact same OpenGL texture ID. | `textureManager`: texture cache manager | resolved `Texture`, or `null` when no texture path is configured | – |
+| `String getName()` | Returns material name. | – | name | – |
+| `Material3D.ShaderStyle getStyle()` | Returns shading style. | – | `ShaderStyle` | – |
+| `float[] getAlbedoRgba()` | Returns defensive RGBA copy. | – | 4-element RGBA | – |
+| `float getMetallic()` | Returns metallic factor. | – | metallic | – |
+| `float getRoughness()` | Returns roughness factor. | – | roughness | – |
+| `float getEmissiveFactor()` | Returns emissive multiplier (`> 1` triggers bloom). | – | emissive factor | – |
+| `int getToonBands()` | Returns cel-shader step band count. | – | toon bands | – |
+| `float getAlphaCutoff()` | Returns alpha cutout discard threshold. | – | alpha cutoff | – |
+| `boolean isTransparent()` | Returns whether back-to-front alpha sorting is required. | – | `true` if transparent | – |
+| `String getAlbedoTexturePath()` | Returns albedo texture asset path. | – | path or `null` | – |
+| `String getNormalTexturePath()` | Returns normal map asset path. | – | path or `null` | – |
+
+## `Material3D.ShaderStyle`
+
+```text
+static final enum Material3D.ShaderStyle
+```
+
+Rendering shading model for 3D materials.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PBR` | Cook-Torrance metallic-roughness PBR shader. |
+| `TOON` | Quantized anime cel-shader paired with inverted-hull outline pass. |
+| `WATER` | Fresnel-reflective animated translucent water surface. |
+| `CUTOUT` | Alpha-tested foliage / lattice cutout material (`discard` when `a < alphaCutoff`). |
+| `DECAL` | Projected surface decal (footprints, runes) with polygon offset. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Material3D.ShaderStyle[] values()` | – | – | – | – |
+| `static Material3D.ShaderStyle valueOf(String name)` | – | `name` | – | – |
 
 ## `MaterialDomain`
 

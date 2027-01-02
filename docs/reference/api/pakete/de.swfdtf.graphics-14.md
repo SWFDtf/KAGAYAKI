@@ -1,8 +1,214 @@
-# `de.swfdtf.graphics`: StateDrivenCamera bis TextTagParser.TextSpan
+# `de.swfdtf.graphics`: SpritePixelDepthOffset.GlPass bis TextStylePreset.Shadow
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SpritePixelDepthOffset.GlPass`
+
+```text
+static final class SpritePixelDepthOffset.GlPass implements AutoCloseable
+```
+
+GPU-Ausführung (verlangt einen aktuellen GL-Kontext, Tiefenpuffer am Ziel-FBO und `GL_LESS`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlPass()` | Legt Shader-Programm und Vertex-Array an (verlangt einen aktuellen GL-Kontext). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void draw(int colorTex, int offsetTex, float[] viewProj, float[] center, float[] halfRight, float[] halfUp, float maxOffset, float near, float far, float alphaCutoff)` | Zeichnet ein Billboard mit Tiefen-Offset in das aktuell gebundene FBO. | `colorTex`: Sprite-Farbtextur (`NEAREST` oder `LINEAR`, Alpha = Maske)<br>`offsetTex`: Offset-Textur (Kanal `R`, `0..1`)<br>`viewProj`: View-Projektionsmatrix (16 Floats, column-major)<br>`center`: Quadmitte (Welt)<br>`halfRight`: halbe Breite als Weltvektor<br>`halfUp`: halbe Höhe als Weltvektor<br>`maxOffset`: Offset-Skalierung in Weltmetern<br>`near`: Near-Ebene der Projektion<br>`far`: Far-Ebene der Projektion<br>`alphaCutoff`: Alpha-Schwelle | – | – |
+| `void close()` | – | – | – | – |
+
+## `SpritePolygonPacker`
+
+```text
+final class SpritePolygonPacker
+```
+
+Enge Polygon-Meshes um Sprites zur Einsparung von Overdraw (`#1491`). `convex` liefert die konvexe Hülle der deckenden Pixel, `concave` ein konkaves Mesh aus waagerechten Streifen. Beide decken jedes deckende Pixel vollständig ab. Koordinaten sind Pixel, Ursprung in der Ecke der ersten Zeile.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SpritePolygonPacker.Mesh convex(byte[] alpha, int width, int height, int threshold)` | Konvexe Hülle aller deckenden Pixel als Dreiecksfächer. | `alpha`: Alphawerte `0..255`, zeilenweise<br>`width`: Breite<br>`height`: Höhe<br>`threshold`: Pixel mit Alpha über diesem Wert zählen | Mesh, leer bei vollständig transparentem Bild | – |
+| `static SpritePolygonPacker.Mesh concave(byte[] alpha, int width, int height, int threshold, int bandSize)` | Konkaves Mesh: je Streifen ein Rechteck pro zusammenhängendem deckendem Spaltenbereich. | `alpha`: Alphawerte `0..255`, zeilenweise<br>`width`: Breite<br>`height`: Höhe<br>`threshold`: Pixel mit Alpha über diesem Wert zählen<br>`bandSize`: Streifenhöhe in Pixeln; kleiner = enger, mehr Dreiecke | Mesh | – |
+
+## `SpritePolygonPacker.Mesh`
+
+```text
+static final record SpritePolygonPacker.Mesh
+```
+
+Dreiecksmesh.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vertices` | `float[]` | `x, y` je Vertex |
+| `indices` | `int[]` | Dreiecksindizes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Mesh(float[] vertices, int[] indices)` | – | `vertices`<br>`indices` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double area()` | Gesamtfläche der Dreiecke. | – | Fläche in Pixeln | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float[] vertices()` | – | – | – | – |
+| `int[] indices()` | – | – | – | – |
+
+## `SpriteShatterToVfx`
+
+```text
+final class SpriteShatterToVfx implements AutoCloseable
+```
+
+Löst ein Sprite in GPU-Partikel auf (`#1518`). Jeder undurchsichtige Pixel wird ein Partikel an seiner Pixelmitte mit seiner Farbe; die Simulation läuft per Transform-Feedback. Bis zum Freigabezeitpunkt zeichnet der Sprite-Pass den Pixel, ab dann das Partikel an exakt derselben Stelle: kein Sprung, keine Lücke. Koordinaten: Pixel, Ursprung oben links.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_RELEASE` | `float` | `0.6` | Größte Freigabeverzögerung in Sekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpriteShatterToVfx(byte[] rgba, int width, int height)` | Sampelt die Pixel eines Sprites (CPU, noch ohne GL). | `rgba`: Straight-RGBA8, Zeile 0 oben<br>`width`: Breite<br>`height`: Höhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int particleCount()` | Zahl der Partikel (= undurchsichtige Pixel). | – | Anzahl | – |
+| `float[] startState()` | Startzustand `x, y, vx, vy` je Partikel. | – | Kopie | – |
+| `byte[] colors()` | Partikelfarben RGBA8. | – | Kopie | – |
+| `void initGl()` | Legt Puffer, Texturen und Shader an (GL-Kontext erforderlich). | – | – | – |
+| `void advanceFront(float seconds)` | Rückt nur die Auflösungsfront vor: freigegebene Pixel werden Partikel, bewegen sich aber noch nicht. | `seconds`: Sekunden | – | – |
+| `void step(float dt)` | Schreitet die Auflösung und die GPU-Simulation fort. | `dt`: Sekunden | – | – |
+| `void render(float originX, float originY, int viewportW, int viewportH)` | Zeichnet Restsprite und freigegebene Partikel (mit Alpha-Blending). | `originX`: linke Kante in Pixeln<br>`originY`: obere Kante in Pixeln<br>`viewportW`: Zielbreite<br>`viewportH`: Zielhöhe | – | – |
+| `void close()` | – | – | – | – |
+
+## `SquashStretchDeformer`
+
+```text
+final class SquashStretchDeformer
+```
+
+Prozedurales, volumenwahrendes Squash-and-Stretch aus Beschleunigung, Aufprall und Absprung (`#1095`). `xzoom * yzoom == 1.0` gilt in `double`-Arithmetik exakt. Impulse klingen exponentiell ab.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SquashStretchDeformer(double referenceSpeed, double maxDeform, double halfLife)` | Erzeugt einen Verformer. | `referenceSpeed`: Aufprallgeschwindigkeit für die volle Verformung<br>`maxDeform`: größte Verformung in `(0, 1)`<br>`halfLife`: Halbwertszeit des Impulses in s | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void land(double vy)` | Landung: staucht vertikal. | `vy`: Fallgeschwindigkeit beim Aufprall | – | – |
+| `void takeOff(double vy)` | Absprung: streckt vertikal. | `vy`: Absprunggeschwindigkeit | – | – |
+| `void update(double ax, double ay, double dt)` | Lässt den Impuls abklingen und übernimmt die aktuelle Beschleunigung als anhaltende Streckung entlang der dominanten Achse. | `ax`: Beschleunigung X<br>`ay`: Beschleunigung Y<br>`dt`: Schrittweite in s | – | – |
+| `SquashStretchDeformer.Zoom zoom()` | Aktuelle Zoomfaktoren. | – | Zoom mit Produkt exakt `1.0` | – |
+
+## `SquashStretchDeformer.Zoom`
+
+```text
+static final record SquashStretchDeformer.Zoom
+```
+
+Zoomfaktoren.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `xzoom` | `double` | horizontal |
+| `yzoom` | `double` | vertikal |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Zoom(double xzoom, double yzoom)` | – | `xzoom`<br>`yzoom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double xzoom()` | – | – | – | – |
+| `double yzoom()` | – | – | – | – |
+
+## `SquashStretchNode`
+
+```text
+final class SquashStretchNode
+```
+
+Flächenerhaltender Squash-and-Stretch entlang eines beliebigen Bewegungsvektors (`#1488`). Die Matrix ist `R(a) * diag(s, 1/s) * R(-a)`; `a` ist die Richtung des Bewegungsvektors. Ihre Determinante ist damit `1`, die Fläche jedes Sprites bleibt erhalten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SquashStretchNode()` | Erzeugt einen unverformten Knoten. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SquashStretchNode deform(double dirX, double dirY, double factor)` | Setzt Bewegungsrichtung und Streckfaktor. | `dirX`: Bewegungsvektor X (Nullvektor behält die bisherige Richtung)<br>`dirY`: Bewegungsvektor Y<br>`factor`: Streckung entlang der Bewegung; `> 1` streckt, `< 1` staucht | dieser Knoten | `IllegalArgumentException`: bei nicht positivem oder nicht endlichem Faktor |
+| `double[] matrix()` | Liefert die lineare 2x2-Matrix zeilenweise `[m00, m01, m10, m11]`. | – | Matrix mit Determinante `1` | – |
+| `double[] transform(double[] xy, double pivotX, double pivotY)` | Verformt Eckpunkte um einen Drehpunkt. | `xy`: Punkte als `x0, y0, x1, y1, ...`<br>`pivotX`: Drehpunkt X<br>`pivotY`: Drehpunkt Y | neue Punktliste | – |
+
+## `Ssao2DPass`
+
+```text
+final class Ssao2DPass
+```
+
+Screen-Space-Ambient-Occlusion für 2D-Bühnen (`#1462`) aus Tiefen- und Höhenpuffer. Gewertet wird die Konkavität gegenüberliegender Abtastpaare: ebene Verläufe heben sich auf, Kontaktstellen dunkeln weich ab. Proben, deren Tiefe um mehr als `depthRange` abweicht, zählen nicht — ferne Vordergrund-Sprites erzeugen keine Halos.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SAMPLES` | `int` | `32` | Anzahl der Abtastpaare (Größe des Uniform-Arrays `uOffsets`). |
+| `FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2D uDepth; uniform sampler2D uHeight; uniform ivec2 uOffsets[32]; uniform float uWeights[32]; uniform float uDepthRange; uniform float uHeightScale; uniform float uStrength; out float fragColor; float heightAt(ivec2 p, float depth, float fallback) { p = clamp(p, ivec2(0), textureSize(uDepth, 0) - 1); return abs(texelFetch(uDepth, p, 0).r - depth) <= uDepthRange ? texelFetch(uHeight, p, 0).r : fallback; } void main() { ivec2 p = ivec2(gl_FragCoord.xy); float depth = texelFetch(uDepth, p, 0).r; float h = texelFetch(uHeight, p, 0).r; float occlusion = 0.0; float total = 0.0; for (int i = 0; i < 32; i++) { float c = 0.5 * (heightAt(p + uOffsets[i], depth, h) + heightAt(p - uOffsets[i], depth, h)) - h; occlusion += clamp(c / uHeightScale, 0.0, 1.0) * uWeights[i]; total += uWeights[i]; } fragColor = 1.0 - clamp(uStrength * occlusion / total, 0.0, 1.0); } "` | Fragment-Shader; Ausgabe ist der Sichtbarkeitsfaktor im Rotkanal. Zeile 0 = Zeile 0 der Puffer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ssao2DPass(double radius, double depthRange, double heightScale, double strength)` | Erzeugt den Pass. | `radius`: Abtastradius in Pixeln<br>`depthRange`: größter Tiefenunterschied, der noch als Kontakt gilt<br>`heightScale`: Höhenunterschied für volle Verdeckung<br>`strength`: Stärke | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int[] offsets()` | Ganzzahlige Versätze für `uOffsets`. | – | Kopie, `x, y` je Probe | – |
+| `float[] weights()` | Gewichte für `uWeights`. | – | Kopie | – |
+| `float[] render(float[] depth, float[] height, int w, int h)` | CPU-Referenz. | `depth`: Tiefe je Pixel<br>`height`: Höhe über dem Boden je Pixel<br>`w`: Breite<br>`h`: Höhe | Sichtbarkeit in `[0, 1]` je Pixel | – |
 
 ## `StateDrivenCamera`
 
@@ -2514,230 +2720,3 @@ Ein Schatten.
 | `float dx()` | – | – | – | – |
 | `float dy()` | – | – | – | – |
 | `float[] color()` | – | – | – | – |
-
-## `TextTagParser`
-
-```text
-final class TextTagParser
-```
-
-Parser for KAGAYAKI Visual Novel rich text strings supporting `[variable]` interpolation, escaped `[[` / &#123;&#123; sequences, inline formatting/metric tags, flow-control cues, Furigana ( &#123;rb&#125;/&#123;rt&#125; ), inline images ( &#123;image=...&#125; ), hyperlinks ( &#123;a=...&#125; ), and real-time text shader tags ( &#123;wave&#125; , &#123;jitter&#125; / &#123;shake&#125; , &#123;gradient=...&#125; ).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `OBJECT_REPLACEMENT_CHAR` | `char` | `￼` | Unicode Object Replacement Character inserted into `ParsedRichText#plainText()` at the character position of each `{image=...}` inline image span. |
-| `KUNTEN_MARK` | `String` | `""` | Kennzeichnet in der Lesung eine Lesemarke (`{kunten=レ}`, `#2712`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String interpolateVariables(String raw, Function<String, Object> lookup)` | Expands `[variable]` placeholders in `raw` using `lookup`, while unescaping `[[` to literal `[`. Escaped &#123;&#123; sequences are preserved intact for tag parsing. If `lookup` is `null` or returns `null` for a key, the placeholder `[key]` is preserved verbatim. | `raw`: raw VN string (if `null`, returns `""`)<br>`lookup`: variable lookup function (may be `null`) | interpolated string | – |
-| `static TextTagParser.ParsedRichText parse(String raw)` | Parses a VN rich text string without variable interpolation (escaped `[[` and &#123;&#123; are still unescaped). | `raw`: raw VN string (if `null`, returns an empty `ParsedRichText`) | parsed rich text representation | – |
-| `static TextTagParser.ParsedRichText parse(String raw, Function<String, Object> lookup)` | Interpolates `[variable]` placeholders via `lookup` and parses all inline VN tags. | `raw`: raw VN string (if `null`, returns an empty `ParsedRichText`)<br>`lookup`: optional variable lookup callback (may be `null`) | parsed rich text representation | – |
-
-## `TextTagParser.CueKind`
-
-```text
-static final enum TextTagParser.CueKind
-```
-
-Flow-control cue categories parsed from inline text tags.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WAIT_CLICK` | `{w}` — wait indefinitely for player click/advance. |
-| `WAIT_TIMED` | `{w=1.5}` — pause typing for a timed duration in seconds. |
-| `PARAGRAPH` | `{p}` or `{p=0.5}` — paragraph newline and click/timed pause. |
-| `NO_WAIT` | `{nw}` — advance dialogue automatically without waiting for player click. |
-| `FAST` | `{fast}` — reveal all characters prior to this tag instantaneously. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TextTagParser.CueKind[] values()` | – | – | – | – |
-| `static TextTagParser.CueKind valueOf(String name)` | – | `name` | – | – |
-
-## `TextTagParser.InlineImageSpan`
-
-```text
-static final record TextTagParser.InlineImageSpan
-```
-
-Immutable inline image descriptor positioned at a character slot in `ParsedRichText#plainText()`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `charIndex` | `int` | character index of the `OBJECT_REPLACEMENT_CHAR` placeholder in `plainText` |
-| `imagePath` | `String` | image asset path |
-| `width` | `float` | optional explicit display width in pixels (`<= 0` auto-scales to line height) |
-| `height` | `float` | optional explicit display height in pixels (`<= 0` auto-scales to line height) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InlineImageSpan(int charIndex, String imagePath, float width, float height)` | Validates non-null image asset path. | `charIndex`<br>`imagePath`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int charIndex()` | – | – | – | – |
-| `String imagePath()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-
-## `TextTagParser.ParsedRichText`
-
-```text
-static final record TextTagParser.ParsedRichText
-```
-
-Immutable result of parsing a VN rich text string.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `plainText` | `String` | rendered character stream (with `\n` for `{p}` and `￼` for inline images) |
-| `spans` | `List<TextTagParser.TextSpan>` | ordered immutable list of `TextSpan` runs |
-| `cues` | `List<TextTagParser.TextCue>` | ordered immutable list of `TextCue` flow-control events |
-| `fastPrefixEndIndex` | `int` | exclusive end character index for `{fast}` instant reveal (`0` if absent) |
-| `hasNoWait` | `boolean` | `true` if `{nw}` is present anywhere in the text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ParsedRichText(String plainText, List<TextTagParser.TextSpan> spans, List<TextTagParser.TextCue> cues, int fastPrefixEndIndex, boolean hasNoWait)` | Enforces non-null text and creates immutable copies of span and cue lists. | `plainText`<br>`spans`<br>`cues`<br>`fastPrefixEndIndex`<br>`hasNoWait` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<TextTagParser.RubyPair> rubyPairs()` | Derives contiguous `RubyPair` ranges from the parsed `spans()`. | – | immutable list of `RubyPair` entries in character order | – |
-| `List<TextTagParser.InlineImageSpan> inlineImages()` | Derives all `InlineImageSpan` descriptors from the parsed `spans()`. | – | immutable list of `InlineImageSpan` entries in character order | – |
-| `String spokenText()` | Returns the plain text stripped of `OBJECT_REPLACEMENT_CHAR` placeholders (useful for TTS / logs). | – | human-readable plain text without image placeholders | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String plainText()` | – | – | – | – |
-| `List<TextTagParser.TextSpan> spans()` | – | – | – | – |
-| `List<TextTagParser.TextCue> cues()` | – | – | – | – |
-| `int fastPrefixEndIndex()` | – | – | – | – |
-| `boolean hasNoWait()` | – | – | – | – |
-
-## `TextTagParser.RubyPair`
-
-```text
-static final record TextTagParser.RubyPair
-```
-
-Immutable Furigana/Ruby annotation pair spanning a base text range in `ParsedRichText#plainText()`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startIndex` | `int` | inclusive start character index in `plainText` |
-| `endIndex` | `int` | exclusive end character index in `plainText` |
-| `baseText` | `String` | base characters (e.g. Kanji) |
-| `rubyText` | `String` | phonetic/ruby reading displayed above the base text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RubyPair(int startIndex, int endIndex, String baseText, String rubyText)` | Validates non-null base and ruby text. | `startIndex`<br>`endIndex`<br>`baseText`<br>`rubyText` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int startIndex()` | – | – | – | – |
-| `int endIndex()` | – | – | – | – |
-| `String baseText()` | – | – | – | – |
-| `String rubyText()` | – | – | – | – |
-
-## `TextTagParser.TextCue`
-
-```text
-static final record TextTagParser.TextCue
-```
-
-Immutable flow-control cue positioned at a character index in `ParsedRichText#plainText()`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `int` | 0-based character index in `plainText` where the cue triggers |
-| `kind` | `TextTagParser.CueKind` | cue type |
-| `seconds` | `double` | timed wait duration in seconds (for `CueKind#WAIT_TIMED` or timed `CueKind#PARAGRAPH`), or `0.0` for untimed/click cues |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextCue(int index, TextTagParser.CueKind kind, double seconds)` | Validates cue kind, non-negative index, and finite duration. | `index`<br>`kind`<br>`seconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int index()` | – | – | – | – |
-| `TextTagParser.CueKind kind()` | – | – | – | – |
-| `double seconds()` | – | – | – | – |
-
-## `TextTagParser.TextSpan`
-
-```text
-static final record TextTagParser.TextSpan
-```
-
-Immutable styled run within a `ParsedRichText`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | plain character text for this run (or `"￼"` for an inline image) |
-| `style` | `TextTagParser.TextStyle` | active `TextStyle` for this run |
-| `rubyReading` | `String` | optional Furigana reading attached via `{rb}...{/rb}{rt}...{/rt}`, or `null` |
-| `inlineImagePath` | `String` | optional image asset path attached via `{image=...}`, or `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextSpan(String text, TextTagParser.TextStyle style, String rubyReading, String inlineImagePath)` | Validates non-null text and active style. | `text`<br>`style`<br>`rubyReading`<br>`inlineImagePath` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TextTagParser.TextSpan withRubyReading(String reading)` | Returns a copy of this span with the supplied Furigana reading attached. | `reading`: ruby reading string | updated `TextSpan` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `TextTagParser.TextStyle style()` | – | – | – | – |
-| `String rubyReading()` | – | – | – | – |
-| `String inlineImagePath()` | – | – | – | – |

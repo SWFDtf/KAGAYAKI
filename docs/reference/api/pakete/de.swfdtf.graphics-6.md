@@ -1,8 +1,74 @@
-# `de.swfdtf.graphics`: GlyphAtlas bis IndirectCountSubmitter.Backend
+# `de.swfdtf.graphics`: GlVertexPullingRenderer bis IesProfileLoader.ProfileTextureArray
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GlVertexPullingRenderer`
+
+```text
+final class GlVertexPullingRenderer implements AutoCloseable
+```
+
+OpenGL-Umsetzung des Vertex-Pullings (`#4649`) für OpenGL 3.3/4.1 (kein SSBO, keine Geräteadressen): Vertex-, Instanz- und Materialdaten liegen in Buffer-Texturen (`samplerBuffer`); der Draw-Aufruf nutzt ein VAO ganz ohne aktivierte Vertex-Attribute. Das Ergebnis entspricht dem klassischen Attributpfad (`VertexPulling#SHADE_GLSL`). Muss auf dem Thread mit aktuellem OpenGL-Kontext benutzt werden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlVertexPullingRenderer()` | Kompiliert die Shader und legt das (attributlose) VAO an. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int link(String vertexSource, String fragmentSource)` | Kompiliert und linkt ein Shader-Paar; auch vom Referenzpfad der Tests genutzt. | `vertexSource`: Vertex-Shader<br>`fragmentSource`: Fragment-Shader | Programm-Objekt | – |
+| `void upload(float[] vertices, int[] indices, float[] instances, float[] materials)` | Lädt die Szene hoch. | `vertices`: Vertexdaten (`VertexPulling#VERTEX_FLOATS` Floats je Vertex)<br>`indices`: Indexdaten<br>`instances`: Instanzdaten (`VertexPulling#INSTANCE_FLOATS` Floats je Instanz)<br>`materials`: Materialdaten (`VertexPulling#MATERIAL_FLOATS` Floats je Material) | – | – |
+| `void draw(float[] viewProj, float[] light)` | Zeichnet alle Instanzen mit einem einzigen Instanced-Draw ohne Vertex-Attribute. | `viewProj`: Matrix spaltenweise (16 Floats)<br>`light`: Lichtrichtung (3 Floats) | – | – |
+| `int enabledVertexAttributeCount()` | Zählt die aktivierten Vertex-Attribut-Arrays des Pulling-VAOs (muss 0 sein). | – | Anzahl aktivierter Attribute | – |
+| `void close()` | Gibt alle GL-Objekte frei. | – | – | – |
+
+## `GlVolumetricLightRenderer`
+
+```text
+final class GlVolumetricLightRenderer implements AutoCloseable
+```
+
+OpenGL-3.3-Fassung der God-Rays von `VolumetricLight2D` (`#1448`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlVolumetricLightRenderer(VolumetricLight2D light)` | Erstellt den Renderer (GL-Objekte entstehen beim ersten Zeichnen). | `light`: Simulationsdaten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int framebuffer)` | Zeichnet in das Ziel-Framebuffer (GL-Kontext nötig). | `framebuffer`: Ziel in Gittergröße | – | – |
+| `void close()` | – | – | – | – |
+
+## `GlWaterCausticsRenderer`
+
+```text
+final class GlWaterCausticsRenderer implements AutoCloseable
+```
+
+OpenGL-3.3-Fassung der Kaustik-Berechnung von `WaterCausticsPass` (`#1443`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlWaterCausticsRenderer(WaterCausticsPass water)` | Erstellt den Renderer (GL-Objekte entstehen beim ersten Zeichnen). | `water`: Simulationsdaten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int framebuffer)` | Zeichnet in das Ziel-Framebuffer (GL-Kontext nötig). | `framebuffer`: Ziel in Gittergröße | – | – |
+| `void close()` | – | – | – | – |
 
 ## `GlyphAtlas`
 
@@ -2472,70 +2538,3 @@ Gepacktes 2D-Profil-Texturarray (`R32F`) für den GPU-Upload und die Licht-Modul
 | `double sampleNormalized(int layer, double verticalDeg, double horizontalDeg)` | Tastet die normierte Profil-Intensität in `[0, 1]` bilinear aus der angegebenen Ebene ab. | `layer`: Ebenenindex<br>`verticalDeg`: Vertikalwinkel in Grad (`0°..180°`)<br>`horizontalDeg`: Horizontalwinkel in Grad (`0°..360°`) | normierte Intensität in `[0, 1]` | – |
 | `double sampleCandela(int layer, double verticalDeg, double horizontalDeg)` | Tastet die Lichtstärke in Candela über die gepackte Profil-Textur ab. | `layer`: Ebenenindex<br>`verticalDeg`: Vertikalwinkel in Grad<br>`horizontalDeg`: Horizontalwinkel in Grad | Lichtstärke in Candela | – |
 | `double modulateIlluminanceLux(int layer, double dirX, double dirY, double dirZ, double axisX, double axisY, double axisZ, double rightX, double rightY, double rightZ, double distanceMeters)` | Moduliert ein Punkt- oder Spotlight anhand des gepackten IES-Profils und liefert die Beleuchtungsstärke in Lux im Abstand `distanceMeters`. | `layer`: Profil-Ebene<br>`dirX`: normierter Richtungsvektor vom Licht zum Punkt (X)<br>`dirY`: normierter Richtungsvektor vom Licht zum Punkt (Y)<br>`dirZ`: normierter Richtungsvektor vom Licht zum Punkt (Z)<br>`axisX`: Abstrahlachse (Nadir) des Lichts (X)<br>`axisY`: Abstrahlachse (Nadir) des Lichts (Y)<br>`axisZ`: Abstrahlachse (Nadir) des Lichts (Z)<br>`rightX`: lokale 0°-Referenzachse senkrecht zur Abstrahlachse (X)<br>`rightY`: lokale 0°-Referenzachse senkrecht zur Abstrahlachse (Y)<br>`rightZ`: lokale 0°-Referenzachse senkrecht zur Abstrahlachse (Z)<br>`distanceMeters`: Abstand zum Licht in Metern (`> 0`) | modulierte Beleuchtungsstärke in Lux | – |
-
-## `IndexedPaletteSprite`
-
-```text
-final class IndexedPaletteSprite implements AutoCloseable
-```
-
-Palette-Swap-Sprite (`#1500`): eine R8-Indextextur plus eine Palettentextur mit einer Zeile je Outfit, Teamfarbe oder Tageszeit. Ein Sprite wird mit genau einem Draw-Call gezeichnet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IndexedPaletteSprite(int width, int height, byte[] indices, int[][] palettes)` | Lädt Indexbild und Paletten. | `width`: Sprite-Breite<br>`height`: Sprite-Höhe<br>`indices`: Palettenindex je Pixel, erste Zeile unten<br>`palettes`: je Zeile bis zu 256 Farben `0xAARRGGBB` | `IllegalArgumentException`: bei falschen Größen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int paletteRow, float x, float y, float w, float h)` | Zeichnet das Sprite in den gebundenen Framebuffer. | `paletteRow`: Palettenzeile<br>`x`: linke Kante in NDC<br>`y`: untere Kante in NDC<br>`w`: Breite in NDC<br>`h`: Höhe in NDC | – | – |
-| `int drawCalls()` | Anzahl der bisher abgesetzten Draw-Calls. | – | Zähler | – |
-| `void close()` | – | – | – | – |
-
-## `IndirectCountSubmitter`
-
-```text
-final class IndirectCountSubmitter
-```
-
-Reicht vom Culling erzeugte Draw-Listen mit genau einem Indirect-Count-Aufruf je Material-Bucket ein (`#4651`). Puffer-Layout wie bei `vkCmdDrawIndexedIndirectCount`: je Bucket ein fester Bereich aus `VkDrawIndexedIndirectCommand`s (5 × 32 Bit) und ein 32-Bit-Zähler. Das Culling schreibt beides; der Submitter kennt nur Offsets und Kapazitäten und liest die Puffer nie (kein CPU-Readback). Das Projekt hat keine Vulkan-Anbindung: `Backend` ist die Schnittstelle dafür, `cullReference` die headless Referenz des Compute-Culling-Passes und `GlInstancedBucketBackend` der OpenGL-4.1-Ersatz.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `COMMAND_BYTES` | `int` | `20` | Bytes je `VkDrawIndexedIndirectCommand`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IndirectCountSubmitter(int[] bucketCapacities)` | Legt die festen Bucket-Bereiche an. | `bucketCapacities`: maximale Objekte je Material-Bucket (jeweils ≥ 0) | `IllegalArgumentException`: bei negativer Kapazität |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int firstSlot(int bucket)` | Erster Command-Slot eines Buckets. | `bucket`: Bucket | Slot-Index | – |
-| `int commandBufferBytes()` | Größe des Command-Puffers. | – | Bytes | – |
-| `int countBufferBytes()` | Größe des Zähler-Puffers. | – | Bytes | – |
-| `int submit(IndirectCountSubmitter.Backend backend)` | Reicht je Bucket mit Kapazität &gt; 0 genau einen Draw ein. | `backend`: Backend | Anzahl der Draw-Aufrufe | – |
-| `void cullReference(float[] spheres, int[] bucketOf, float[] planes, int indexCount, ByteBuffer commands, ByteBuffer counts)` | Headless Referenz des Culling-Passes: Kugel-gegen-Frustum, schreibt je sichtbarem Objekt ein Command (`instanceCount = 1`, `firstInstance =` Objektindex) und die Zähler. | `spheres`: `x, y, z, radius` je Objekt<br>`bucketOf`: Bucket je Objekt<br>`planes`: Ebenen `nx, ny, nz, d` (innen: `n·p + d ≥ -radius`)<br>`indexCount`: Indizes je Mesh<br>`commands`: Command-Puffer mit `commandBufferBytes()` Bytes<br>`counts`: Zähler-Puffer mit `countBufferBytes()` Bytes | – | `IllegalStateException`: wenn ein Bucket mehr sichtbare Objekte als Kapazität erhält |
-
-## `IndirectCountSubmitter.Backend`
-
-```text
-static interface IndirectCountSubmitter.Backend
-```
-
-Grafik-Backend.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void bindMaterial(int bucket)` | Bindet Pipeline und Deskriptoren eines Buckets. | `bucket`: Material-Bucket | – | – |
-| `void drawIndexedIndirectCount(long commandByteOffset, long countByteOffset, int maxDrawCount, int stride)` | Entspricht `vkCmdDrawIndexedIndirectCount`. | `commandByteOffset`: Offset der Commands des Buckets<br>`countByteOffset`: Offset des Zählers<br>`maxDrawCount`: Kapazität des Buckets<br>`stride`: Abstand der Commands in Bytes | – | – |

@@ -1,8 +1,385 @@
-# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary bis ShowcaseBenchmarkSuite.GpuProbe
+# `de.swfdtf.tools`: PseudoLocLayoutAuditor bis ShaderSpirvValidator
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PseudoLocLayoutAuditor`
+
+```text
+final class PseudoLocLayoutAuditor
+```
+
+Headless-Clipping- und Overlap-Detektor für Pseudolokalisierung (`#2644`). Prüft einen bereits gelayouteten `UiNode`-Baum auf Text, der seinen Container überläuft (`CODE_TEXT_OVERFLOW`), und auf Geschwister-Textfelder, deren Begrenzungsrechtecke sich überlappen (`CODE_TEXT_OVERLAP`). Die Textmaße berechnet `StyledTextLayout` mit einem `FontManager`, also ohne GL-Kontext. Der Aufrufer legt die Texte in der Pseudo-Locale an (z. B. über `PseudoLocEngine`) und ruft vorher `root.layout(...)` auf. Ein Befund trägt den exakten Widget-Pfad: Segmente aus der `id` des Knotens, sonst aus Klassenname und Index unter dem Elternteil, getrennt durch `/`. `run(UiNode, PrintStream)` gibt den Bericht aus und liefert den CI-Exit-Code `1` bei mindestens einem Befund, sonst `0`. Nicht abgedeckt: das automatische Rendern aller registrierten Screens (braucht den GL-Kontext des Studios). Geprüft werden die Layout-Bounds eines übergebenen Baums.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_TEXT_OVERFLOW` | `String` | `"TEXT_OVERFLOW"` | Diagnosecode: Text läuft über die Innenfläche seines Knotens hinaus. |
+| `CODE_TEXT_OVERLAP` | `String` | `"TEXT_OVERLAP"` | Diagnosecode: zwei Textknoten derselben Eltern überlappen sich. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PseudoLocLayoutAuditor()` | Erstellt einen `PseudoLocLayoutAuditor`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<PseudoLocLayoutAuditor.Finding> audit(UiNode root)` | Prüft den Baum und liefert alle Befunde in Traversierungsreihenfolge. | `root`: Wurzelknoten, dessen Layout bereits berechnet ist | Befunde; leer, wenn kein Text überläuft oder überlappt | `NullPointerException`: wenn `root` `null` ist |
+| `static int run(UiNode root, PrintStream out)` | Gibt den Bericht aus und liefert den CI-Exit-Code. | `root`: Wurzelknoten mit berechnetem Layout<br>`out`: Ausgabe für den Bericht | `1` bei mindestens einem Befund, sonst `0` | `NullPointerException`: wenn ein Argument `null` ist |
+
+## `PseudoLocLayoutAuditor.Finding`
+
+```text
+static final record PseudoLocLayoutAuditor.Finding
+```
+
+Ein Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | exakter Widget-Pfad des betroffenen Knotens |
+| `code` | `String` | Diagnosecode |
+| `message` | `String` | Beschreibung mit Maßen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String path, String code, String message)` | Prüft die Felder. | `path`: Widget-Pfad<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `PseudoLocScreenCheck`
+
+```text
+final class PseudoLocScreenCheck
+```
+
+CI-Prüfung `#2644`: baut alle eingebauten Screens eines Projekts ohne Fenster auf, ersetzt ihre Texte durch Pseudotext und meldet Überläufe und Überlappungen mit Widget-Pfad. Bekannte Befunde stehen in einer Basisliste (eine Zeile `CODE<TAB>Pfad`); Exit-Code 1 nur bei neuen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Projektverzeichnis, optional Basisliste | – | `IOException`: wenn Projekt oder Basisliste nicht lesbar sind |
+
+## `PunctuationQaCheck`
+
+```text
+final class PunctuationQaCheck
+```
+
+Satzzeichen- und Leerzeichenregeln je Sprache samt Normalisierung (`#2686`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(String text, String language)` | Prüft die Zeichensetzung. | `text`: Übersetzung<br>`language`: Sprachkürzel, `fr` und `en` haben eigene Regeln | Warnungen | – |
+| `static String normalize(String text, String language)` | Gleicht die Zeichensetzung an. | `text`: Übersetzung<br>`language`: Sprachkürzel | Text, auf den `check` nicht mehr anschlägt | – |
+
+## `QaFinding`
+
+```text
+final record QaFinding
+```
+
+Befund einer Übersetzungsprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode |
+| `severity` | `VJavaLinter.Severity` | Schwere |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QaFinding(String code, VJavaLinter.Severity severity, String message)` | – | `code`<br>`severity`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices`
+
+```text
+final class QualityAssuranceAndReleaseServices
+```
+
+Chapter 12 quality assurance, roadmap statistics, repository link validation, compatibility notice formatting, live sprite inspection, studio collision warper, screenshot export formatters, changelog validation, and consolidated multi-template playtest runner (`#0982`, `#0986`, `#0989`, `#1005`, `#1006`, `#1010`, `#1011`, `#1016`, `#1017`).
+
+## `QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper
+```
+
+Studio-only instant scenario warper moving the player sprite directly to a target object to test `on_collide` outcomes rapidly (`#1006`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ArenaScenarioCollisionWarper()` | Creates an `ArenaScenarioCollisionWarper`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean warpPlayerToTarget(SceneController controller, String playerTag, String targetTag, boolean studioMode)` | Warps `playerTag` onto `targetTag`'s coordinates when running inside Studio mode (`#1006`). | `controller`: target stage controller<br>`playerTag`: player sprite tag<br>`targetTag`: goal/hazard sprite tag<br>`studioMode`: must be `true`; standalone runtime strictly blocks warping | `true` if both sprites exist in Studio mode and player was warped | – |
+
+## `QualityAssuranceAndReleaseServices.ChangelogReleaseValidator`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ChangelogReleaseValidator
+```
+
+Validates that `docs/CHANGELOG_DEV.md` contains properly formatted versioned entries before cutting releases (`#1016`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChangelogReleaseValidator()` | Creates a `ChangelogReleaseValidator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean validate(Path changelogPath)` | Checks that `changelogPath` exists and defines at least one structured version heading (`#1016`). | `changelogPath`: path to `docs/CHANGELOG_DEV.md` | `true` if valid structured changelog entries are present | `IOException`: if file reading fails |
+
+## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel`
+
+```text
+static final class QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel
+```
+
+Real-time Studio sprite inspector snapshot table capturing every stage sprite's live position, resolved hitbox, and active WASD control status (`#1005`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LiveSpriteInspectorModel()` | Creates a `LiveSpriteInspectorModel`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow> captureRows(SceneController controller)` | Captures immutable live sprite rows from `controller` (`#1005`). | `controller`: stage controller from Window B (must not be `null`) | immutable list of `SpriteRow` | – |
+
+## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow`
+
+```text
+static final record QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow
+```
+
+Immutable row describing one active stage sprite (`#1005`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tag` | `String` | sprite semantic tag |
+| `x` | `float` | logical X position |
+| `y` | `float` | logical Y position |
+| `hitbox` | `Rect2f` | resolved stage hitbox rectangle |
+| `wasdActive` | `boolean` | `true` if WASD movement is currently attached |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpriteRow(String tag, float x, float y, Rect2f hitbox, boolean wasdActive)` | – | `tag`<br>`x`<br>`y`<br>`hitbox`<br>`wasdActive` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String tag()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `Rect2f hitbox()` | – | – | – | – |
+| `boolean wasdActive()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator`
+
+```text
+static final class QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator
+```
+
+Runs unified automated verification across `FULL_DEMO`, `MINIMAL`, and the Snow White demo directory, summarizing results cleanly (`#1017`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlaytestSuiteAggregator()` | Creates a `PlaytestSuiteAggregator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult> runReferencePlaytests(Path tempDir, Path demoProjectDir)` | Verifies `FULL_DEMO`, `MINIMAL`, and optionally `demoProjectDir` in one consolidated playtest suite (`#1017`). | `tempDir`: temporary workspace root for generated templates<br>`demoProjectDir`: optional Snow White demo directory (nullable) | immutable list of `ProjectPlaytestResult` | `IOException`: if template generation fails |
+
+## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult`
+
+```text
+static final record QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
+```
+
+Aggregated single-template playtest verification record (`#1017`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | project/template label |
+| `lintErrors` | `int` | fatal lint error count |
+| `lintWarns` | `int` | lint warning count |
+| `endedClean` | `boolean` | `true` when automated playthrough completed cleanly |
+| `steps` | `int` | executed steps count |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectPlaytestResult(String name, int lintErrors, int lintWarns, boolean endedClean, int steps)` | – | `name`<br>`lintErrors`<br>`lintWarns`<br>`endedClean`<br>`steps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Returns whether the reference project passed lint cleanly and ended cleanly. | – | `true` when 0 errors and clean completion | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int lintErrors()` | – | – | – | – |
+| `int lintWarns()` | – | – | – | – |
+| `boolean endedClean()` | – | – | – | – |
+| `int steps()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
+```
+
+Formats non-intrusive Studio Hub compatibility notices comparing a project's authored engine version with the running Studio version (`#0989`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectVersionCompatibilityBadge()` | Creates a `ProjectVersionCompatibilityBadge`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |
+
+## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
+
+```text
+static final class QualityAssuranceAndReleaseServices.RepositoryLinkChecker
+```
+
+Validates local relative hyperlinks inside Markdown and HTML documentation files (`#0986`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RepositoryLinkChecker()` | Creates a `RepositoryLinkChecker`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink> checkRelativeLinks(Path repoRoot, List<Path> docFiles)` | Verifies all local relative links across `docFiles` exist on disk (`#0986`). | `repoRoot`: repository root path (must not be `null`)<br>`docFiles`: list of Markdown/HTML files to audit | immutable list of unresolved local relative links (empty when healthy) | `IOException`: if reading a doc file fails |
+
+## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink`
+
+```text
+static final record QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink
+```
+
+Broken link entry reported by `RepositoryLinkChecker` (`#0986`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceFile` | `String` | document containing the link |
+| `target` | `String` | unresolved relative link target |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BrokenLink(String sourceFile, String target)` | – | `sourceFile`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter`
+
+```text
+static final class QualityAssuranceAndReleaseServices.RoadmapProgressReporter
+```
+
+Parses `ZIELE.md` checklist counts by priority and formats Markdown progress tables for `CHANGELOG_DEV.md` (`#0982`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoadmapProgressReporter()` | Creates a `RoadmapProgressReporter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary summarizeZieleMarkdown(Path zielePath)` | Summarizes completed vs. open checklist goals in `zielePath` (`#0982`). | `zielePath`: path to `ZIELE.md` | immutable `RoadmapSummary` | `IOException`: if file reading fails |
 
 ## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary`
 
@@ -2147,6 +2524,121 @@ Umkehrbare Graph-Operation.
 | `void execute(ShaderGraphDocument document)` | Führt die Operation auf dem Dokument aus. | `document`: Zielgraph | – | – |
 | `void undo(ShaderGraphDocument document)` | Macht die Operation auf dem Dokument exakt rückgängig. | `document`: Zielgraph | – | – |
 
+## `ShaderGraphDiffView`
+
+```text
+final class ShaderGraphDiffView
+```
+
+Visueller Diff zwischen zwei Revisionen eines `ShaderGraphDocument` (`.kagshader`) für die Versionskontrolle (`#4770`). Vergleicht Knoten nach ID (Typ, Ausgangstyp, Eingangsports, Konstantenwerte) sowie Verbindungen zwischen Basis- und Zielrevision, ordnet jedem Element eine `ChangeKind` inklusive Studio-Markierungsfarbe zu und exportiert eine kompakte Text- und JSON-Zusammenfassung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderGraphDiffView diff(ShaderGraphDocument base, ShaderGraphDocument revised)` | Berechnet den strukturellen Diff zwischen zwei Revisionen eines Shader-Graphen. | `base`: ältere Basisrevision<br>`revised`: neuere Zielrevision | Diff-Ansicht mit farbig markierten Knoten und Kanten | – |
+| `List<ShaderGraphDiffView.NodeDiff> nodeDiffs()` | Liefert alle Knoten-Diffs (inklusive unveränderter Knoten) sortiert nach ID. | – | unveränderliche Liste | – |
+| `List<ShaderGraphDiffView.NodeDiff> changedNodes()` | Liefert ausschließlich die markierten (hinzugefügten, entfernten oder geänderten) Knoten. | – | geänderte Knoten-Diffs | – |
+| `List<ShaderGraphDiffView.LinkDiff> linkDiffs()` | Liefert alle Kanten-Diffs. | – | unveränderliche Liste | – |
+| `List<ShaderGraphDiffView.LinkDiff> changedLinks()` | Liefert ausschließlich hinzugefügte oder entfernte Kanten. | – | geänderte Kanten-Diffs | – |
+| `boolean hasChanges()` | Meldet, ob zwischen den beiden Revisionen mindestens ein Knoten oder eine Kante geändert wurde. | – | `true` bei Unterschieden | – |
+| `String toSummaryText()` | Formatiert die Diff-Zusammenfassung lesbar mit Farbcodes und geänderten Feldern. | – | Textzusammenfassung | – |
+
+## `ShaderGraphDiffView.ChangeKind`
+
+```text
+static final enum ShaderGraphDiffView.ChangeKind
+```
+
+Änderungskategorie eines Knotens oder einer Verbindung mit zugehöriger Studio-Markierungsfarbe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNCHANGED` | Unverändert zwischen Basis- und Zielrevision. |
+| `ADDED` | In der Zielrevision neu hinzugefügt. |
+| `REMOVED` | Gegenüber der Basisrevision entfernt. |
+| `MODIFIED` | Knoten-Eigenschaften (Typ, Ports oder Werte) geändert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderGraphDiffView.ChangeKind[] values()` | – | – | – | – |
+| `static ShaderGraphDiffView.ChangeKind valueOf(String name)` | – | `name` | – | – |
+| `String hexColor()` | Liefert die zugeordnete Hex-Markierungsfarbe für die Diff-Ansicht. | – | Hex-Farbcode (z. B. `"#D29922"`) | – |
+
+## `ShaderGraphDiffView.LinkDiff`
+
+```text
+static final record ShaderGraphDiffView.LinkDiff
+```
+
+Diff-Eintrag einer einzelnen Verbindung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `link` | `ShaderGraphDocument.Link` | Verbindung |
+| `change` | `ShaderGraphDiffView.ChangeKind` | Änderungsart (`ChangeKind#UNCHANGED`, `ChangeKind#ADDED` oder `ChangeKind#REMOVED`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LinkDiff(ShaderGraphDocument.Link link, ShaderGraphDiffView.ChangeKind change)` | Validiert Pflichtfelder. | `link`<br>`change` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String highlightColor()` | Liefert die Markierungsfarbe dieser Kante. | – | Hex-Farbcode | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ShaderGraphDocument.Link link()` | – | – | – | – |
+| `ShaderGraphDiffView.ChangeKind change()` | – | – | – | – |
+
+## `ShaderGraphDiffView.NodeDiff`
+
+```text
+static final record ShaderGraphDiffView.NodeDiff
+```
+
+Diff-Eintrag eines einzelnen Knotens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nodeId` | `int` | Knoten-ID |
+| `change` | `ShaderGraphDiffView.ChangeKind` | Änderungsart |
+| `before` | `ShaderGraphDocument.Node` | Knoten in der Basisrevision (oder `null` bei `ChangeKind#ADDED`) |
+| `after` | `ShaderGraphDocument.Node` | Knoten in der Zielrevision (oder `null` bei `ChangeKind#REMOVED`) |
+| `changedFields` | `List<String>` | Liste geänderter Felder bei `ChangeKind#MODIFIED` (sonst leer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `NodeDiff(int nodeId, ShaderGraphDiffView.ChangeKind change, ShaderGraphDocument.Node before, ShaderGraphDocument.Node after, List<String> changedFields)` | Validiert Änderungsart und kopiert die Feldliste defensiv. | `nodeId`<br>`change`<br>`before`<br>`after`<br>`changedFields` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String highlightColor()` | Liefert die Markierungsfarbe dieses Knoten-Diffs. | – | Hex-Farbcode | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int nodeId()` | – | – | – | – |
+| `ShaderGraphDiffView.ChangeKind change()` | – | – | – | – |
+| `ShaderGraphDocument.Node before()` | – | – | – | – |
+| `ShaderGraphDocument.Node after()` | – | – | – | – |
+| `List<String> changedFields()` | – | – | – | – |
+
 ## `ShaderGraphDocument`
 
 ```text
@@ -2452,6 +2944,92 @@ Eine Stufe eines Programms mit Herkunft.
 | `int lineOffset()` | – | – | – | – |
 | `String glsl()` | – | – | – | – |
 
+## `ShaderIncludeGraph`
+
+```text
+final class ShaderIncludeGraph
+```
+
+GLSL-`#include`-Abhängigkeitsgraph für selektive Shader-Rekompilierung (`#4782`). Analysiert `#include "..."`- und `#include <...>`-Direktiven über ein Shader-Verzeichnis oder eine In-Memory-Quelltextsammlung (unter Ausblendung von Zeilen- und Blockkommentaren), erkennt zyklische Includes (`IncludeCycleException`) und ermittelt bei Dateiänderungen die transitive Abschlussmenge ausschließlich der betroffenen Einstiegs-Shader (z. B. `.vert`, `.frag`, `.comp`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderIncludeGraph scanDirectory(Path rootDir)` | Liest alle Shader- und Include-Dateien rekursiv aus einem Verzeichnis und baut den Include-Graphen. | `rootDir`: Wurzelverzeichnis der Shader-Quellen | aufgebauter Include-Graph | `IOException`: bei Lesefehlern<br>`IncludeCycleException`: bei zyklischen `#include`-Beziehungen |
+| `static ShaderIncludeGraph fromSources(Map<String, String> rawSources)` | Baut den Include-Graphen aus einer Map `relativerPfad -> GLSL-Quelltext`. | `rawSources`: Quelltext-Map | aufgebauter Include-Graph | `IncludeCycleException`: bei zyklischen `#include`-Beziehungen |
+| `Set<String> shaderEntrypoints()` | Liefert alle erkannten Einstiegs-Shader (z. B. `.vert`, `.frag`, `.comp`). | – | sortierte Menge der Einstiegs-Shader | – |
+| `Set<String> directIncludes(String filePath)` | Liefert alle direkten Includes einer Datei. | `filePath`: normalisierter Dateipfad | direkte Include-Ziele | – |
+| `Map<String, List<String>> missingIncludes()` | Liefert alle nicht auflösbaren `#include`-Verweise je Quelldatei. | – | Map `datei -> fehlendeIncludes` | – |
+| `List<String> affectedShaders(String changedFile)` | Ermittelt alle Einstiegs-Shader, die direkt oder transitiv von der geänderten Datei abhängen. | `changedFile`: geänderte Shader- oder Include-Datei | sortierte Liste betroffener Einstiegs-Shader | – |
+| `List<String> affectedShaders(Collection<String> changedFiles)` | Ermittelt alle Einstiegs-Shader, die direkt oder transitiv von mindestens einer der geänderten Dateien abhängen. | `changedFiles`: Sammlung geänderter Dateipfade | sortierte Liste betroffener Einstiegs-Shader | – |
+| `ShaderIncludeGraph.RecompileResult recompileAffected(Collection<String> changedFiles, ShaderIncludeGraph.ShaderRecompiler recompiler)` | Ruft den `ShaderRecompiler` ausschließlich für die von `changedFiles` betroffenen Einstiegs-Shader auf und liefert die Liste neu kompilierter und übersprungener Shader. | `changedFiles`: geänderte Dateien<br>`recompiler`: Compiler-Callback | Rekompilierungsbericht | – |
+
+## `ShaderIncludeGraph.IncludeCycleException`
+
+```text
+static final class ShaderIncludeGraph.IncludeCycleException extends IllegalStateException
+```
+
+Ausnahme bei zyklischen `#include`-Abhängigkeiten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IncludeCycleException(List<String> cycle)` | Erzeugt eine Ausnahme mit dem gefundenen Zykluspfad. | `cycle`: beteiligte Dateipfade (erster und letzter Eintrag gleich) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> cycle()` | Liefert den erkannten Zykluspfad. | – | unveränderliche Pfadliste | – |
+
+## `ShaderIncludeGraph.RecompileResult`
+
+```text
+static final record ShaderIncludeGraph.RecompileResult
+```
+
+Ergebnis einer selektiven Rekompilierung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `recompiledShaders` | `List<String>` | neu kompilierte Shader in sortierter Reihenfolge |
+| `skippedShaders` | `List<String>` | unberührte und daher übersprungene Shader |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RecompileResult(List<String> recompiledShaders, List<String> skippedShaders)` | Kopiert Listen defensiv. | `recompiledShaders`<br>`skippedShaders` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> recompiledShaders()` | – | – | – | – |
+| `List<String> skippedShaders()` | – | – | – | – |
+
+## `ShaderIncludeGraph.ShaderRecompiler`
+
+```text
+static interface ShaderIncludeGraph.ShaderRecompiler
+```
+
+Callback zum Neukompilieren eines betroffenen Shaders.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void recompile(String shaderPath, String source)` | Kompiliert den angegebenen Shader neu. | `shaderPath`: normalisierter relativer Pfad des Shaders<br>`source`: Quelltext des Shaders | – | – |
+
 ## `ShaderSpirvValidator`
 
 ```text
@@ -2478,504 +3056,3 @@ Validiert alle Engine-Shader über statische Uniform-Binding-Prüfungen sowie op
 | `static List<String> runExternalTools(ShaderSpirvValidator.ToolSet tools, ShaderTranspiler.CompiledStage stage)` | Validiert eine einzelne übersetzte Stufe mit `glslangValidator` und (für Vulkan) `spirv-val`. | `tools`: externe Werkzeuge<br>`stage`: übersetzte Shader-Stufe | Fehlermeldungen (leer = bestanden) | – |
 | `static void main(String[] args)` | CLI-Einstieg; beendet die JVM mit dem Rückgabe-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente (`[--require-tools]`) | – | – |
 | `static int run(String[] args, PrintStream out, PrintStream err)` | Führt die Validierung aller Engine-Core-Shader programmatisch aus. | `args`: `[--require-tools]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
-
-## `ShaderSpirvValidator.Report`
-
-```text
-static final record ShaderSpirvValidator.Report
-```
-
-Zusammenfassung eines Validierungslaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `programs` | `int` | Anzahl geprüfter Programme |
-| `stagesValidated` | `int` | Anzahl geprüfter Backend-Stufen |
-| `externalValidated` | `int` | Anzahl extern durch `glslangValidator`/`spirv-val` geprüfter Stufen |
-| `toolsAvailable` | `boolean` | `true`, wenn beide externen Werkzeuge gefunden wurden |
-| `errors` | `List<String>` | gefundene Fehler (leer = bestanden) |
-| `warnings` | `List<String>` | Hinweise (z. B. fehlende optionale Werkzeuge) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int programs, int stagesValidated, int externalValidated, boolean toolsAvailable, List<String> errors, List<String> warnings)` | Kopiert die Listen unveränderlich. | `programs`: Anzahl Programme<br>`stagesValidated`: Anzahl Backend-Stufen<br>`externalValidated`: Anzahl extern geprüfter Stufen<br>`toolsAvailable`: Werkzeuge verfügbar<br>`errors`: Fehlerliste<br>`warnings`: Hinweisliste | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean ok()` | Prüft, ob keine Fehler auftraten. | – | `true` bei 0 Fehlern | – |
-| `String summary()` | Erzeugt eine einzeilige Abschlussmeldung. | – | Zusammenfassung | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int programs()` | – | – | – | – |
-| `int stagesValidated()` | – | – | – | – |
-| `int externalValidated()` | – | – | – | – |
-| `boolean toolsAvailable()` | – | – | – | – |
-| `List<String> errors()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `ShaderSpirvValidator.ToolSet`
-
-```text
-static final record ShaderSpirvValidator.ToolSet
-```
-
-Erkannte externe Shader-Werkzeuge.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `glslangValidator` | `Path` | Pfad zu `glslangValidator` |
-| `spirvVal` | `Path` | Pfad zu `spirv-val` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ToolSet(Path glslangValidator, Path spirvVal)` | Prüft Nicht-Null-Verträge. | `glslangValidator`: Pfad zu `glslangValidator`<br>`spirvVal`: Pfad zu `spirv-val` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<ShaderSpirvValidator.ToolSet> detect()` | Sucht `glslangValidator` und `spirv-val` im `PATH`. | – | `ToolSet`, sofern beide ausführbar gefunden wurden | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path glslangValidator()` | – | – | – | – |
-| `Path spirvVal()` | – | – | – | – |
-
-## `ShaderSubgraph`
-
-```text
-final class ShaderSubgraph
-```
-
-Wiederverwendbare Shader-Graph-Subgraphen (`.kagsubgraph`) und Material-Bibliothek mit automatischer Aktualisierung aller referenzierenden Materialien (`#4672`). Ein `ShaderSubgraph` kapselt einen inneren `ShaderGraphDocument`-Graphen mit benannten, typisierten Eingängen (`subgraph_in`) und einem Ausgang (`subgraph_out`). Materialien binden einen Subgraphen über `subgraph_call`-Knoten in der `Library`; jede Änderung eines Subgraphen über `Library#updateSubgraph(ShaderSubgraph)` expandiert und aktualisiert automatisch sämtliche referenzierenden Materialien.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FORMAT` | `String` | `"kagsubgraph"` | Formatkennung in `.kagsubgraph`-Dateien. |
-| `VERSION` | `int` | `1` | Formatversion. |
-| `KIND_INPUT` | `String` | `"subgraph_in"` | Knotentyp für einen Subgraph-Eingangsparameter im inneren Graphen. |
-| `KIND_OUTPUT` | `String` | `"subgraph_out"` | Knotentyp für den Subgraph-Ausgang im inneren Graphen. |
-| `KIND_CALL` | `String` | `"subgraph_call"` | Knotentyp für einen Subgraph-Aufruf in einem Material-Graphen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderSubgraph(String id, List<ShaderSubgraph.PortSpec> inputs, ShaderSubgraph.PortSpec output, ShaderGraphDocument body)` | Erzeugt einen neuen Subgraphen (Revision 1) und validiert die Port-Übereinstimmung mit dem inneren Graphen. | `id`: eindeutige Subgraph-ID (`[a-z][a-z0-9_]{0,31}`)<br>`inputs`: Eingangsports<br>`output`: Ausgangsport<br>`body`: innerer `ShaderGraphDocument` mit passenden `subgraph_in`- und `subgraph_out`-Knoten | – |
-| `ShaderSubgraph(String id, int revision, List<ShaderSubgraph.PortSpec> inputs, ShaderSubgraph.PortSpec output, ShaderGraphDocument body)` | Erzeugt einen Subgraphen mit expliziter Revision. | `id`: eindeutige Subgraph-ID<br>`revision`: Revisionsnummer (`>= 1`)<br>`inputs`: Eingangsports<br>`output`: Ausgangsport<br>`body`: innerer Graph | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | Liefert die eindeutige ID des Subgraphen. | – | Subgraph-ID | – |
-| `int revision()` | Liefert die Revisionsnummer des Subgraphen. | – | Revision (`>= 1`) | – |
-| `List<ShaderSubgraph.PortSpec> inputs()` | Liefert die Eingangsports. | – | unveränderliche Portliste | – |
-| `ShaderSubgraph.PortSpec output()` | Liefert den Ausgangsport. | – | Ausgangsport | – |
-| `ShaderGraphDocument body()` | Liefert eine defensive Kopie des inneren `ShaderGraphDocument`. | – | innerer Graph | – |
-| `ShaderSubgraph withBody(ShaderGraphDocument newBody)` | Erzeugt eine neue Revision dieses Subgraphen mit geändertem inneren Graphen. | `newBody`: aktualisierter innerer Graph | neue `ShaderSubgraph`-Instanz mit `revision + 1` | – |
-| `byte[] toBytes()` | Serialisiert den Subgraphen kanonisch als `.kagsubgraph`-UTF-8-Bytes. | – | UTF-8-Bytes | – |
-| `static ShaderSubgraph fromBytes(byte[] data)` | Lädt einen Subgraphen aus `.kagsubgraph`-Bytes. | `data`: UTF-8-Bytes | geladener Subgraph | `IllegalArgumentException`: bei Format- oder Validierungsfehlern |
-| `void write(Path path)` | Schreibt den Subgraphen als `.kagsubgraph`-Datei. | `path`: Zielpfad | – | `IOException`: bei Schreibfehlern |
-| `static ShaderSubgraph read(Path path)` | Liest einen Subgraphen aus einer `.kagsubgraph`-Datei. | `path`: Quellpfad | geladener Subgraph | `IOException`: bei Lesefehlern |
-| `boolean equals(Object o)` | – | `o` | – | – |
-| `int hashCode()` | – | – | – | – |
-
-## `ShaderSubgraph.Library`
-
-```text
-static final class ShaderSubgraph.Library
-```
-
-Projektweite Subgraph- und Material-Bibliothek: verwaltet Subgraphen und propagiert Änderungen an alle referenzierenden Materialien.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Library()` | Erzeugt eine leere Subgraph-Bibliothek. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addUpdateListener(Consumer<ShaderSubgraph.MaterialEntry> listener)` | Registriert einen Listener, der bei jeder automatischen Material-Aktualisierung aufgerufen wird. | `listener`: Callback mit dem aktualisierten Materialeintrag | – | – |
-| `void registerSubgraph(ShaderSubgraph subgraph)` | Registriert einen neuen Subgraphen in der Bibliothek. | `subgraph`: Subgraph | – | `IllegalArgumentException`: wenn die ID bereits registriert ist |
-| `ShaderSubgraph subgraph(String id)` | Liefert einen registrierten Subgraphen. | `id`: Subgraph-ID | Subgraph oder `null` | – |
-| `ShaderSubgraph.MaterialEntry addMaterial(String materialName, ShaderGraphDocument template, Map<Integer, String> callBindings)` | Fügt ein Material hinzu, prüft alle Subgraph-Referenzen und expandiert den Graphen sofort. | `materialName`: Materialname<br>`template`: Material-Quellgraph mit `subgraph_call`-Knoten<br>`callBindings`: Zuordnung `callNodeId -> subgraphId` | erstellter Materialeintrag | `IllegalArgumentException`: bei doppeltem Namen, unbekanntem Subgraphen oder Port-Konflikt |
-| `List<String> updateSubgraph(ShaderSubgraph updated)` | Aktualisiert einen bestehenden Subgraphen und rekompiliert automatisch alle Materialien, die ihn referenzieren. | `updated`: aktualisierte Subgraph-Version (muss gleiche ID haben) | Liste der Namen aller aktualisierten Materialien | `IllegalArgumentException`: wenn kein Subgraph mit dieser ID registriert ist |
-| `ShaderSubgraph.MaterialEntry material(String materialName)` | Liefert den aktuellen Zustand eines registrierten Materials. | `materialName`: Materialname | Materialeintrag oder `null` | – |
-| `List<ShaderSubgraph.MaterialEntry> materials()` | Liefert alle registrierten Materialien. | – | unveränderliche Liste | – |
-
-## `ShaderSubgraph.MaterialEntry`
-
-```text
-static final record ShaderSubgraph.MaterialEntry
-```
-
-Kompiliertes Material innerhalb einer `Library`, das einen oder mehrere Subgraphen referenziert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Materialname |
-| `revision` | `int` | fortlaufende Material-Revision (steigt bei jeder Subgraph-Aktualisierung) |
-| `templateBytes` | `byte[]` | kanonische Bytes des Material-Quellgraphen |
-| `callBindings` | `Map<Integer, String>` | Zuordnung `callNodeId -> subgraphId` |
-| `expandedGraph` | `ShaderGraphDocument` | vollständig expandierter `ShaderGraphDocument` ohne Subgraph-Aufrufe |
-| `subgraphRevisions` | `Map<String, Integer>` | Revisionen aller eingebundenen Subgraphen zum Zeitpunkt der Expansion |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MaterialEntry(String name, int revision, byte[] templateBytes, Map<Integer, String> callBindings, ShaderGraphDocument expandedGraph, Map<String, Integer> subgraphRevisions)` | Kopiert Sammlungen und Byte-Array defensiv. | `name`<br>`revision`<br>`templateBytes`<br>`callBindings`<br>`expandedGraph`<br>`subgraphRevisions` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] templateBytes()` | Liefert eine defensive Kopie der kanonischen Quellgraph-Bytes. | – | Bytes des Quellgraphen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int revision()` | – | – | – | – |
-| `Map<Integer, String> callBindings()` | – | – | – | – |
-| `ShaderGraphDocument expandedGraph()` | – | – | – | – |
-| `Map<String, Integer> subgraphRevisions()` | – | – | – | – |
-
-## `ShaderSubgraph.PortSpec`
-
-```text
-static final record ShaderSubgraph.PortSpec
-```
-
-Typisierte Port-Beschreibung eines Subgraphen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutiger Portname |
-| `type` | `ShaderGraphDocument.PortType` | Datentyp des Ports |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PortSpec(String name, ShaderGraphDocument.PortType type)` | Validiert Name und Porttyp. | `name`<br>`type` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `ShaderGraphDocument.PortType type()` | – | – | – | – |
-
-## `ShaderTuningEditor`
-
-```text
-final class ShaderTuningEditor<P> extends UiNode implements AutoCloseable
-```
-
-Shader-Editor mit Hot-Reload, Fehlerzeile und Slidern aus `@uniform`-Metadaten (`#1323`). Metadaten: `uniform float name; // @uniform min=0 max=1 default=0.5`. Scheitert die Übersetzung, bleibt die vorherige Pipeline aktiv und die gemeldete Zeile der Fragment-Stufe wird unterstrichen. Muss auf dem Thread laufen, auf dem die Fabrik kompilieren darf.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderTuningEditor(ShaderHotReloader.PipelineFactory<P> factory, String vertexSource)` | Erzeugt den Editor. | `factory`: Pipeline-Fabrik<br>`vertexSource`: feste Vertex-Stufe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ShaderTuningEditor.Uniform> uniforms(String glsl)` | Liest die Slider-Metadaten. | `glsl`: Quelltext | Uniforms in Quellreihenfolge | – |
-| `boolean apply(String fragment)` | Übernimmt neuen Fragment-Quelltext und übersetzt ihn sofort. | `fragment`: Quelltext | `true`, wenn die neue Pipeline aktiv ist | – |
-| `P current()` | Liefert die aktive Pipeline. | – | letzte gültige Pipeline oder `null` | – |
-| `ErrorLineCodeArea codeArea()` | Liefert den Editor. | – | Code-Bereich | – |
-| `String error()` | Liefert die letzte Compiler-Meldung. | – | Meldung oder leer | – |
-| `Map<String, Slider> sliders()` | Liefert die Slider je Uniform. | – | Slider | – |
-| `Map<String, Float> values()` | Liefert die Werte, die vor dem Zeichnen als Uniform zu setzen sind. | – | Werte | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `void close()` | – | – | – | – |
-
-## `ShaderTuningEditor.Uniform`
-
-```text
-static final record ShaderTuningEditor.Uniform
-```
-
-Metadaten eines Uniforms.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name |
-| `min` | `float` | Minimum |
-| `max` | `float` | Maximum |
-| `value` | `float` | Vorgabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Uniform(String name, float min, float max, float value)` | – | `name`<br>`min`<br>`max`<br>`value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `float min()` | – | – | – | – |
-| `float max()` | – | – | – | – |
-| `float value()` | – | – | – | – |
-
-## `SharedDebugSession`
-
-```text
-final class SharedDebugSession
-```
-
-Geteilte Debugging-Sitzung zweier Studio-Instanzen (`#1319`): Breakpoints, Pause-Zustand, Watch-Ergebnisse und `Step Over` als zeilenweises JSON über TCP. Der Host besitzt Laufzeit und Debugger. Befehle des Clients werden erst in `Host#poll()` auf dem Laufzeit-Thread ausgeführt. Ein Client muss zuerst das Sitzungs-Token senden. Gelauscht wird nur auf der übergebenen Adresse.
-
-## `SharedDebugSession.Client`
-
-```text
-static final class SharedDebugSession.Client implements AutoCloseable
-```
-
-Client-Seite.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Client(InetAddress host, int port, String token, Consumer<SharedDebugSession.Message> listener)` | Verbindet sich mit einem Host. | `host`: Adresse<br>`port`: Port<br>`token`: Sitzungs-Token<br>`listener`: wird nach jeder Nachricht gerufen (Leser-Thread) | `IOException`: bei Verbindungsfehlern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SharedDebugSession.Message pause()` | Liefert den letzten Pause-Zustand. | – | Nachricht oder `null`, solange nicht angehalten wurde | – |
-| `List<String> breakpoints()` | Liefert die gespiegelte Breakpoint-Liste. | – | Einträge `label:index` | – |
-| `void stepOver()` | Fordert Step Over an. | – | – | – |
-| `void addBreakpoint(String label, int index)` | Setzt einen Breakpoint auf dem Host. | `label`: Label<br>`index`: Anweisungsindex | – | – |
-| `void close()` | – | – | – | `IOException` |
-
-## `SharedDebugSession.Host`
-
-```text
-static final class SharedDebugSession.Host implements AutoCloseable
-```
-
-Host-Seite.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Host(ScriptDebugger debugger, ScriptRuntime runtime, InetAddress address, String token, List<String> watches)` | Öffnet die Sitzung. | `debugger`: Debugger, bereits mit `runtime` verbunden<br>`runtime`: Laufzeit<br>`address`: Bindeadresse<br>`token`: Sitzungs-Token<br>`watches`: Watch-Ausdrücke | `IOException`: wenn nicht gelauscht werden kann |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int port()` | Liefert den Port. | – | Port | – |
-| `void poll()` | Führt eingegangene Client-Befehle auf dem aufrufenden Laufzeit-Thread aus. | – | – | – |
-| `void publishBreakpoints()` | Sendet die aktuelle Breakpoint-Liste. | – | – | – |
-| `void close()` | – | – | – | `IOException` |
-
-## `SharedDebugSession.Message`
-
-```text
-static final record SharedDebugSession.Message
-```
-
-Nachricht des Protokolls.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `type` | `String` | `hello`, `breakpoints`, `paused`, `stepOver`, `addBreakpoint` oder `removeBreakpoint` |
-| `token` | `String` | Sitzungs-Token (nur `hello`) |
-| `label` | `String` | Label |
-| `index` | `int` | Anweisungsindex |
-| `location` | `String` | Quelldatei:Zeile der angehaltenen Anweisung |
-| `watches` | `Map<String, String>` | Watch-Ausdruck zu Ergebnis |
-| `breakpoints` | `List<String>` | Einträge `label:index` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Message(String type, String token, String label, int index, String location, Map<String, String> watches, List<String> breakpoints)` | – | `type`<br>`token`<br>`label`<br>`index`<br>`location`<br>`watches`<br>`breakpoints` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String type()` | – | – | – | – |
-| `String token()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `int index()` | – | – | – | – |
-| `String location()` | – | – | – | – |
-| `Map<String, String> watches()` | – | – | – | – |
-| `List<String> breakpoints()` | – | – | – | – |
-
-## `SheetSyncBridge`
-
-```text
-final class SheetSyncBridge
-```
-
-Gleicht ein als CSV exportiertes Google-Sheets- oder Airtable-Blatt mit `tl/<lang>/sheet.vjava` ab (`#2681`). Die Spalten werden über ihre Überschrift gefunden: `key`, `source_de`, je Sprache eine Spalte, dazu wahlweise `lqa_status` und `notes`. Aufruf: `SheetSyncBridge import|export <projekt> <blatt.csv> <spalte=sprache>...`, z. B. `en=english ja=japanese`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int importSheet(Path csv, Path project, Map<String, String> languages)` | Schreibt die Übersetzungen des Blatts ins Projekt; leere Zellen und gesperrte Zeilen bleiben unberührt. | `csv`: Blatt<br>`project`: Projektordner<br>`languages`: Spaltenüberschrift zu Sprachordner | Anzahl übernommener Zellen | `IOException`: bei Lese- oder Schreibfehlern oder fehlerhaftem Blatt |
-| `static void exportSheet(Path project, Path csv, Map<String, String> languages)` | Schreibt den Stand des Projekts zurück ins Blatt; Notizen einer vorhandenen Datei bleiben erhalten. | `project`: Projektordner<br>`csv`: Blatt<br>`languages`: Spaltenüberschrift zu Sprachordner | – | `IOException`: bei Lese- oder Schreibfehlern |
-| `static void main(String[] args)` | Kommandozeile. | `args`: siehe Klassenbeschreibung | – | `IOException`: bei Lese- oder Schreibfehlern |
-
-## `ShikiVJavaTheme`
-
-```text
-final class ShikiVJavaTheme
-```
-
-Syntax-Highlighting für Web und Doku (`#5369`): Shiki-Sprache und -Theme, Prism-Definition sowie statisches Hervorheben der `vjava`-Blöcke in den HTML-Dokumentationsseiten (ohne JavaScript im Browser). Alle Ausgaben teilen sich dieselben Wortlisten: Kernschlüsselwörter aus `vjava.ungram` (überall), Anweisungswörter der Story-DSL (nur am Zeilenanfang oder nach `->`) und Klauselwörter.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String shikiLanguage()` | Shiki-Sprachregistrierung: die erzeugte TextMate-Grammatik, ergänzt um die Story-DSL. | – | JSON | `IOException`: wenn die Grammatikressource fehlt |
-| `static String shikiTheme(boolean dark)` | Shiki-Theme in hellem oder dunklem Ton, passend zum Doku-Stylesheet. | `dark`: dunkle Variante | JSON | – |
-| `static String prismDefinition()` | Prism-Sprachdefinition. | – | JavaScript | `IOException`: wenn die Grammatikressource fehlt |
-| `static String highlight(String source)` | Hebt einen vJava-Quelltext hervor. | `source`: Quelltext | HTML mit `span class="tok-…"`; der Textinhalt entspricht dem Quelltext | `IOException`: wenn die Grammatikressource fehlt |
-| `static String highlightPage(String html)` | Hebt alle `language-vjava`-Blöcke einer HTML-Seite hervor (mehrfach anwendbar). | `html`: Seite | Seite mit hervorgehobenen Blöcken | `IOException`: wenn die Grammatikressource fehlt |
-| `static void main(String[] args)` | Schreibt die Definitionen nach `editors/highlighting` und hebt die Seiten unter `docs` hervor. | `args`: optional die Repository-Wurzel | – | `IOException`: bei Ein-/Ausgabefehlern |
-
-## `ShowcaseBenchmarkSuite`
-
-```text
-final class ShowcaseBenchmarkSuite
-```
-
-Reproduzierbare Benchmark-Harness über alle Showcase-Szenen (`#3026`). Jede `ShowcaseScene` läuft nach einer Warmup-Phase über eine feste Anzahl Frames; gemessen werden Frame-Zeiten (min/avg/p95/p99/max), Draw-Calls der Mess-Frames, VRAM-Delta (Saldo von Szenen-Setup bis Messende) und GC-Pausen (über `GarbageCollectorMXBean`). Das Ergebnis wird als JSON-Report (Schema `SCHEMA_ID`) geschrieben und vor dem Schreiben gegen das Schema validiert. Ehrliche Einordnung: Draw-Calls und VRAM stammen aus einer `GpuProbe`. Die mitgelieferte Referenz `SimulatedGpuProbe` zählt die von den Szenen abgesetzten Batches und Texturallokationen headless (`"gpuMetricsSource": "headless-simulated"`); echte GPU-Zähler erfordern eine GL-/Vulkan-Implementierung der Probe. Frame-Zeiten messen die CPU-Arbeit der Szenen ohne Rendering. Pass-Dauern (`#3048`): Szenen mit mehreren Render-Passes melden deren Dauer je Frame über `GpuProbe#passNanos(String, long)`; der Report enthält sie getrennt je Pass unter `gpuPassMs` (Stichproben, min/avg/p95/p99/max in ms), z. B. `light_culling` und `shadow_map`. CLI: `--benchmark-suite [--frames N] [--warmup N] [--output pfad]`; Standardausgabe `build/reports/benchmark.json` relativ zum Arbeitsverzeichnis.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCHEMA_ID` | `String` | `"kagayaki.benchmark/v1"` | Schema-Kennung des Reports. |
-| `CLI_FLAG` | `String` | `"--benchmark-suite"` | CLI-Schalter. |
-| `DEFAULT_FRAMES` | `int` | `1200` | Standard-Frameanzahl. |
-| `DEFAULT_WARMUP` | `int` | `120` | Standard-Warmup-Frames. |
-| `DEFAULT_OUTPUT` | `String` | `"build/reports/benchmark.json"` | Standard-Ausgabepfad relativ zum Arbeitsverzeichnis. |
-| `EXIT_USAGE` | `int` | `1` | Exit-Code bei ungültigen Argumenten. |
-| `EXIT_INVALID_REPORT` | `int` | `3` | Exit-Code bei schemawidrigem Report. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShowcaseBenchmarkSuite(List<ShowcaseBenchmarkSuite.ShowcaseScene> scenes, ShowcaseBenchmarkSuite.GpuProbe gpu)` | Erzeugt eine Suite. | `scenes`: Szenen<br>`gpu`: GPU-Probe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ShowcaseBenchmarkSuite.ShowcaseScene> defaultScenes()` | Liefert die Standard-Showcase-Szenen: Visual-Novel-Dialog (FULL\_DEMO-Vorlage im `ScriptRuntime`), 2D-Sprite-Batching, CPU-Partikel und alle sieben Genre-Kernel-Module. | – | Szenen | – |
-| `JsonObject run(int frames, int warmup)` | Führt alle Szenen aus und liefert den Report. | `frames`: Mess-Frames je Szene (`> 0`)<br>`warmup`: Warmup-Frames je Szene (`>= 0`) | Report-JSON | `IOException`: bei Szenen-Ressourcenfehlern |
-| `static List<String> validateReport(JsonObject report)` | Validiert einen Report gegen das Schema `SCHEMA_ID`. | `report`: Report-JSON | Liste der Schemaverstöße (leer = gültig) | – |
-| `static boolean isRequested(String[] args)` | Prüft, ob die Argumente die Benchmark-Suite anfordern. | `args`: CLI-Argumente | `true`, wenn `CLI_FLAG` enthalten ist | – |
-| `static int runCli(String[] args, Path workingDir, PrintStream out)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `--benchmark-suite [--frames N] [--warmup N] [--output pfad]`<br>`workingDir`: Basis für relative Ausgabepfade<br>`out`: Ausgabestrom | Exit-Code (`0`, `EXIT_USAGE` oder `EXIT_INVALID_REPORT`) | – |
-
-## `ShowcaseBenchmarkSuite.FrameStats`
-
-```text
-static final record ShowcaseBenchmarkSuite.FrameStats
-```
-
-Frame-Zeit-Statistik in Millisekunden.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `min` | `double` | Minimum |
-| `avg` | `double` | Mittelwert |
-| `p95` | `double` | 95. Perzentil |
-| `p99` | `double` | 99. Perzentil |
-| `max` | `double` | Maximum |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameStats(double min, double avg, double p95, double p99, double max)` | – | `min`<br>`avg`<br>`p95`<br>`p99`<br>`max` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShowcaseBenchmarkSuite.FrameStats of(long[] nanos)` | Berechnet die Statistik (Perzentile nach Nearest-Rank). | `nanos`: Frame-Zeiten in Nanosekunden (nicht leer) | Statistik | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double min()` | – | – | – | – |
-| `double avg()` | – | – | – | – |
-| `double p95()` | – | – | – | – |
-| `double p99()` | – | – | – | – |
-| `double max()` | – | – | – | – |
-
-## `ShowcaseBenchmarkSuite.GpuProbe`
-
-```text
-static interface ShowcaseBenchmarkSuite.GpuProbe
-```
-
-SPI für GPU-Metriken. Implementierungen mit echtem Grafik-Backend lesen Treiberzähler; die Referenz `SimulatedGpuProbe` zählt headless.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String source()` | Kennzeichnung der Metrikquelle im Report. | – | z. B. `"headless-simulated"` | – |
-| `void drawCalls(int count)` | Meldet abgesetzte Draw-Calls. | `count`: Anzahl | – | – |
-| `void allocate(long bytes)` | Meldet eine VRAM-Allokation (negativ = Freigabe). | `bytes`: Bytes | – | – |
-| `long totalDrawCalls()` | Liefert die Draw-Calls seit dem letzten `reset()`. | – | Draw-Calls | – |
-| `long vramDelta()` | Liefert den VRAM-Saldo seit dem letzten `reset()`. | – | Bytes | – |
-| `void reset()` | Setzt alle Zähler zurück. | – | – | – |
-| `void passNanos(String pass, long nanos)` | Meldet die Dauer eines benannten Render-Passes im aktuellen Frame (`#3048`), z. B. `light_culling` oder `shadow_map`. Echte Backends melden GPU-Zeit aus `GL_TIME_ELAPSED`-Queries, die headless-Referenz die CPU-Zeit der Referenz-Passes. Standard: ignoriert. | `pass`: Pass-Name<br>`nanos`: Dauer in Nanosekunden (`>= 0`) | – | – |
-| `Map<String, long[]> passSamples()` | Liefert die seit `resetPasses()` gemeldeten Pass-Dauern je Pass (eine Messung je Meldung). | – | Pass-Name auf Nanosekunden in Meldungsreihenfolge; Standard: leer | – |
-| `void resetPasses()` | Verwirft die gemeldeten Pass-Dauern; die Suite ruft dies nach dem Warmup jeder Szene. | – | – | – |

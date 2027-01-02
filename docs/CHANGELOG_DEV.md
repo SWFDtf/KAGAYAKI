@@ -4,6 +4,40 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 19] Reine Java-Bausteine Block 2 (Flächenlichter, Specular-Occlusion, Emissive-GI, Vulkan-Profile, Bake-/Shader-Werkzeuge)
+
+- Abgehakt: #4687, #4691, #4704, #4706, #4712, #4752, #4753, #4757, #4770, #4782.
+- Neu in `de.swfdtf.graphics`:
+  - `SphereTubeLight` (#4704): Kugel- und Röhrenlichter nach der Karis-Representative-Point-Methode inklusive
+    analytischer GGX-Energienormierung (`(alpha / alpha')^2` ohne Energiezuwachs bei wachsendem Radius).
+  - `SpecularOcclusionTerm` (#4706): analytischer Oat-Sander-Kegel-Kegel-Schnitt aus gebackenen Bent-Normal-Maps
+    und AO zur Unterdrückung von Umgebungsreflexions-Leaking in Innenecken.
+  - `EmissiveMeshLightSampler` (#4712): leistungsgewichtete Vose-Alias-Tabelle (`O(1)`-Sampling) über emittierende
+    Dreiecke samt exakter Flächen-PDF (Neonröhren-GI-Bake auf < 2 % genau zur Gesamtleistung).
+  - `VkProfileChecker` (#4753): Vulkan-Profiles-JSON-Validierung (`VP_KHR_roadmap_2022`, `KAGAYAKI_MIN_1_3`)
+    gegen `VulkanPhysicalDeviceInfo` mit klarer Start-Abweisung bei fehlendem `DESCRIPTOR_INDEXING`.
+- Neu in `de.swfdtf.tools`:
+  - `IncrementalBakeTracker` (#4687): SHA-256-Abhängigkeits-Hashes je Lightmap-Chart (Geometrie, Material,
+    schneidende Licht-Einflusskugeln) samt JSON-Cache für inkrementelles GI-Rebaking.
+  - `TexelDensityOverlay` (#4691): Lightmap-Texeldichte-Analyse (Texel/Meter), 2x-Ausreißer-Erkennung und
+    farbkodierte RGBA8-Schachbrett-Overlay-Erzeugung.
+  - `PlatformCapabilityMatrix` (#4752): generiert die vollständige 30-Render-Feature-Matrix aus Geräteprofil-JSONs
+    (`ACTIVE`/`EMULATED`/`DISABLED`) als Markdown und CSV.
+  - `SyncHazardTimeline` (#4757): Zeitleisten-Analyse von `BarrierPlanner`-Plänen mit Stage-Masks sowie Erkennung
+    doppelter, wirkungsloser und zu breiter (`STAGE_ALL_COMMANDS`) Barrieren.
+  - `ShaderGraphDiffView` (#4770): struktureller Diff zweier `ShaderGraphDocument`-Revisionen mit Farbcodes und
+    geänderten Knotenfeldern.
+  - `ShaderIncludeGraph` (#4782): rekursiver GLSL-`#include`-Abhängigkeitsgraph mit Kommentarfilter,
+    Zyklenerkennung und selektiver Rekompilierung ausschließlich betroffener Einstiegs-Shader.
+- Belege in `src/test/java/de/swfdtf/`: `SphereTubeLightTest`, `SpecularOcclusionTermTest`,
+  `EmissiveMeshLightSamplerTest`, `VkProfileCheckerTest`, `IncrementalBakeTrackerTest`,
+  `TexelDensityOverlayTest`, `PlatformCapabilityMatrixTest`, `SyncHazardTimelineTest`,
+  `ShaderGraphDiffViewTest`, `ShaderIncludeGraphTest`.
+- Offen: keines aus diesem 10er-Block. Grenzen: Build/Testlauf erfolgt lokal beim Nutzer (kein Shell-Zugriff im
+  Agentenlauf); reine CPU-/Datenmodell-Bausteine noch nicht an Studio-UI-Widgets oder GPU-Renderpässe angehängt.
+
+---
+
 ## [Kapitel 19] Reine Java-Bausteine (Meshlets, Shader-Graph, Material-Domänen, Lightmap-Seams, PBR/IES)
 
 - Abgehakt: #4653, #4659, #4672, #4675, #4676, #4679, #4685, #4702, #4703, #4705.

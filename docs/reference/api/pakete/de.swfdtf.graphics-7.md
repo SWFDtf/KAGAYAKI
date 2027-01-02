@@ -1,8 +1,75 @@
-# `de.swfdtf.graphics`: InertialBlender bis Material3D.ShaderStyle
+# `de.swfdtf.graphics`: IndexedPaletteSprite bis LwjglVulkanDriver
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IndexedPaletteSprite`
+
+```text
+final class IndexedPaletteSprite implements AutoCloseable
+```
+
+Palette-Swap-Sprite (`#1500`): eine R8-Indextextur plus eine Palettentextur mit einer Zeile je Outfit, Teamfarbe oder Tageszeit. Ein Sprite wird mit genau einem Draw-Call gezeichnet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IndexedPaletteSprite(int width, int height, byte[] indices, int[][] palettes)` | Lädt Indexbild und Paletten. | `width`: Sprite-Breite<br>`height`: Sprite-Höhe<br>`indices`: Palettenindex je Pixel, erste Zeile unten<br>`palettes`: je Zeile bis zu 256 Farben `0xAARRGGBB` | `IllegalArgumentException`: bei falschen Größen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int paletteRow, float x, float y, float w, float h)` | Zeichnet das Sprite in den gebundenen Framebuffer. | `paletteRow`: Palettenzeile<br>`x`: linke Kante in NDC<br>`y`: untere Kante in NDC<br>`w`: Breite in NDC<br>`h`: Höhe in NDC | – | – |
+| `int drawCalls()` | Anzahl der bisher abgesetzten Draw-Calls. | – | Zähler | – |
+| `void close()` | – | – | – | – |
+
+## `IndirectCountSubmitter`
+
+```text
+final class IndirectCountSubmitter
+```
+
+Reicht vom Culling erzeugte Draw-Listen mit genau einem Indirect-Count-Aufruf je Material-Bucket ein (`#4651`). Puffer-Layout wie bei `vkCmdDrawIndexedIndirectCount`: je Bucket ein fester Bereich aus `VkDrawIndexedIndirectCommand`s (5 × 32 Bit) und ein 32-Bit-Zähler. Das Culling schreibt beides; der Submitter kennt nur Offsets und Kapazitäten und liest die Puffer nie (kein CPU-Readback). Das Projekt hat keine Vulkan-Anbindung: `Backend` ist die Schnittstelle dafür, `cullReference` die headless Referenz des Compute-Culling-Passes und `GlInstancedBucketBackend` der OpenGL-4.1-Ersatz.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `COMMAND_BYTES` | `int` | `20` | Bytes je `VkDrawIndexedIndirectCommand`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IndirectCountSubmitter(int[] bucketCapacities)` | Legt die festen Bucket-Bereiche an. | `bucketCapacities`: maximale Objekte je Material-Bucket (jeweils ≥ 0) | `IllegalArgumentException`: bei negativer Kapazität |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int firstSlot(int bucket)` | Erster Command-Slot eines Buckets. | `bucket`: Bucket | Slot-Index | – |
+| `int commandBufferBytes()` | Größe des Command-Puffers. | – | Bytes | – |
+| `int countBufferBytes()` | Größe des Zähler-Puffers. | – | Bytes | – |
+| `int submit(IndirectCountSubmitter.Backend backend)` | Reicht je Bucket mit Kapazität &gt; 0 genau einen Draw ein. | `backend`: Backend | Anzahl der Draw-Aufrufe | – |
+| `void cullReference(float[] spheres, int[] bucketOf, float[] planes, int indexCount, ByteBuffer commands, ByteBuffer counts)` | Headless Referenz des Culling-Passes: Kugel-gegen-Frustum, schreibt je sichtbarem Objekt ein Command (`instanceCount = 1`, `firstInstance =` Objektindex) und die Zähler. | `spheres`: `x, y, z, radius` je Objekt<br>`bucketOf`: Bucket je Objekt<br>`planes`: Ebenen `nx, ny, nz, d` (innen: `n·p + d ≥ -radius`)<br>`indexCount`: Indizes je Mesh<br>`commands`: Command-Puffer mit `commandBufferBytes()` Bytes<br>`counts`: Zähler-Puffer mit `countBufferBytes()` Bytes | – | `IllegalStateException`: wenn ein Bucket mehr sichtbare Objekte als Kapazität erhält |
+
+## `IndirectCountSubmitter.Backend`
+
+```text
+static interface IndirectCountSubmitter.Backend
+```
+
+Grafik-Backend.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void bindMaterial(int bucket)` | Bindet Pipeline und Deskriptoren eines Buckets. | `bucket`: Material-Bucket | – | – |
+| `void drawIndexedIndirectCount(long commandByteOffset, long countByteOffset, int maxDrawCount, int stride)` | Entspricht `vkCmdDrawIndexedIndirectCount`. | `commandByteOffset`: Offset der Commands des Buckets<br>`countByteOffset`: Offset des Zählers<br>`maxDrawCount`: Kapazität des Buckets<br>`stride`: Abstand der Commands in Bytes | – | – |
 
 ## `InertialBlender`
 
@@ -2337,64 +2404,3 @@ Echte LWJGL-Vulkan-1.3-Implementierung von `VulkanDriver` (`#4622`, `#4631`). Bi
 | `int liveDeviceCount()` | Anzahl lebender logischer Geräte. | – | Anzahl | – |
 | `int liveInstanceCount()` | Anzahl lebender Instances. | – | Anzahl | – |
 | `static int findMemoryType(VkPhysicalDevice physicalDevice, int typeFilter, int properties)` | Sucht einen geeigneten Speicher-Typ-Index für `typeFilter` und geforderte Flags. | `physicalDevice`: physisches Gerät<br>`typeFilter`: Bitmaske aus `VkMemoryRequirements.memoryTypeBits`<br>`properties`: geforderte `VkMemoryPropertyFlagBits` | Speicher-Typ-Index | `VulkanException`: wenn kein passender Speicher-Typ existiert |
-
-## `Material3D`
-
-```text
-final class Material3D
-```
-
-3D surface material descriptor supporting Cook-Torrance Metallic-Roughness PBR shading, Anime/Toon Cel-shading with stepped light bands, Fresnel transparent water surfaces, alpha-discard cutouts, HDR emissive glow (`> 1.0f`), and shared `TextureManager` lookup keys.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Material3D(String name, Material3D.ShaderStyle style, float[] albedoRgba, float metallic, float roughness, float emissiveFactor, int toonBands, float alphaCutoff, boolean transparent, String albedoTexturePath, String normalTexturePath)` | Constructs an immutable `Material3D`. | `name`: material name<br>`style`: shading model<br>`albedoRgba`: 4-element RGBA color<br>`metallic`: metallic factor `[0, 1]`<br>`roughness`: roughness factor `[0, 1]` (`0`=mirror smooth, `1`=diffuse)<br>`emissiveFactor`: emissive glow strength (`> 1.0f` triggers bloom)<br>`toonBands`: quantized cel light step count (`2..3`)<br>`alphaCutoff`: cutout discard threshold `[0, 1]`<br>`transparent`: whether this material requires back-to-front alpha sorting<br>`albedoTexturePath`: shared asset path resolved via `TextureManager`<br>`normalTexturePath`: optional normal map asset path | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Material3D defaultPbr(String name, String hexColor)` | Creates a default matte PBR material with a hex color tint. | `name`: material name<br>`hexColor`: hex albedo tint | default PBR material | – |
-| `Material3D withOverrides(String overrideHexColor, float newRoughness, float newMetallic)` | Produces a variant copy overriding albedo tint and/or roughness without duplicating mesh geometry. | `overrideHexColor`: optional hex tint override (nullable)<br>`newRoughness`: optional new roughness (negative retains existing)<br>`newMetallic`: optional new metallic (negative retains existing) | derived `Material3D` | – |
-| `static float evaluateCookTorranceGgxNdf(float nDotH, float roughness)` | Evaluates Cook-Torrance specular GGX lobe intensity at perfect half-vector alignment (`N.H`), verifying sharp pinpoint specular highlights at roughness `0.0` vs broad diffuse response at `1.0`. | `nDotH`: half-vector cosine in `[0, 1]`<br>`roughness`: surface roughness in `[0, 1]` | specular NDF response (`>= 0`) | – |
-| `static float evaluateToonQuantization(float nDotL, int bands)` | Evaluates quantized anime cel-shading intensity in discrete steps across `[2, 3]` bands. | `nDotL`: diffuse cosine in `[0, 1]`<br>`bands`: step count (`2` or `3`) | quantized cel intensity in `[0.15, 1.0]` | – |
-| `static float evaluateFresnelSchlick(float vDotN, float f0)` | Evaluates Schlick Fresnel reflectance factor at viewing angle cosine `vDotN`, driving shimmering water surface reflection weight. | `vDotN`: view cosine `[0, 1]`<br>`f0`: base normal-incidence reflectance (e.g. `0.02f` for water) | Fresnel reflectance weight in `[f0, 1]` | – |
-| `Texture resolveSharedAlbedoTexture(TextureManager textureManager)` | Resolves any shared albedo texture via `TextureManager` so 2D sprites and 3D materials deduplicate to the exact same OpenGL texture ID. | `textureManager`: texture cache manager | resolved `Texture`, or `null` when no texture path is configured | – |
-| `String getName()` | Returns material name. | – | name | – |
-| `Material3D.ShaderStyle getStyle()` | Returns shading style. | – | `ShaderStyle` | – |
-| `float[] getAlbedoRgba()` | Returns defensive RGBA copy. | – | 4-element RGBA | – |
-| `float getMetallic()` | Returns metallic factor. | – | metallic | – |
-| `float getRoughness()` | Returns roughness factor. | – | roughness | – |
-| `float getEmissiveFactor()` | Returns emissive multiplier (`> 1` triggers bloom). | – | emissive factor | – |
-| `int getToonBands()` | Returns cel-shader step band count. | – | toon bands | – |
-| `float getAlphaCutoff()` | Returns alpha cutout discard threshold. | – | alpha cutoff | – |
-| `boolean isTransparent()` | Returns whether back-to-front alpha sorting is required. | – | `true` if transparent | – |
-| `String getAlbedoTexturePath()` | Returns albedo texture asset path. | – | path or `null` | – |
-| `String getNormalTexturePath()` | Returns normal map asset path. | – | path or `null` | – |
-
-## `Material3D.ShaderStyle`
-
-```text
-static final enum Material3D.ShaderStyle
-```
-
-Rendering shading model for 3D materials.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `PBR` | Cook-Torrance metallic-roughness PBR shader. |
-| `TOON` | Quantized anime cel-shader paired with inverted-hull outline pass. |
-| `WATER` | Fresnel-reflective animated translucent water surface. |
-| `CUTOUT` | Alpha-tested foliage / lattice cutout material (`discard` when `a < alphaCutoff`). |
-| `DECAL` | Projected surface decal (footprints, runes) with polygon offset. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Material3D.ShaderStyle[] values()` | – | – | – | – |
-| `static Material3D.ShaderStyle valueOf(String name)` | – | `name` | – | – |

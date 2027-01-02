@@ -1,8 +1,235 @@
-# `de.swfdtf.graphics`: TextTagParser.TextStyle bis UiLayerPass.Effect
+# `de.swfdtf.graphics`: TextTagParser bis TypographyAndLayoutServices.TextFitAndBoundsService.TextBounds
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TextTagParser`
+
+```text
+final class TextTagParser
+```
+
+Parser for KAGAYAKI Visual Novel rich text strings supporting `[variable]` interpolation, escaped `[[` / &#123;&#123; sequences, inline formatting/metric tags, flow-control cues, Furigana ( &#123;rb&#125;/&#123;rt&#125; ), inline images ( &#123;image=...&#125; ), hyperlinks ( &#123;a=...&#125; ), and real-time text shader tags ( &#123;wave&#125; , &#123;jitter&#125; / &#123;shake&#125; , &#123;gradient=...&#125; ).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `OBJECT_REPLACEMENT_CHAR` | `char` | `￼` | Unicode Object Replacement Character inserted into `ParsedRichText#plainText()` at the character position of each `{image=...}` inline image span. |
+| `KUNTEN_MARK` | `String` | `""` | Kennzeichnet in der Lesung eine Lesemarke (`{kunten=レ}`, `#2712`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String interpolateVariables(String raw, Function<String, Object> lookup)` | Expands `[variable]` placeholders in `raw` using `lookup`, while unescaping `[[` to literal `[`. Escaped &#123;&#123; sequences are preserved intact for tag parsing. If `lookup` is `null` or returns `null` for a key, the placeholder `[key]` is preserved verbatim. | `raw`: raw VN string (if `null`, returns `""`)<br>`lookup`: variable lookup function (may be `null`) | interpolated string | – |
+| `static TextTagParser.ParsedRichText parse(String raw)` | Parses a VN rich text string without variable interpolation (escaped `[[` and &#123;&#123; are still unescaped). | `raw`: raw VN string (if `null`, returns an empty `ParsedRichText`) | parsed rich text representation | – |
+| `static TextTagParser.ParsedRichText parse(String raw, Function<String, Object> lookup)` | Interpolates `[variable]` placeholders via `lookup` and parses all inline VN tags. | `raw`: raw VN string (if `null`, returns an empty `ParsedRichText`)<br>`lookup`: optional variable lookup callback (may be `null`) | parsed rich text representation | – |
+
+## `TextTagParser.CueKind`
+
+```text
+static final enum TextTagParser.CueKind
+```
+
+Flow-control cue categories parsed from inline text tags.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WAIT_CLICK` | `{w}` — wait indefinitely for player click/advance. |
+| `WAIT_TIMED` | `{w=1.5}` — pause typing for a timed duration in seconds. |
+| `PARAGRAPH` | `{p}` or `{p=0.5}` — paragraph newline and click/timed pause. |
+| `NO_WAIT` | `{nw}` — advance dialogue automatically without waiting for player click. |
+| `FAST` | `{fast}` — reveal all characters prior to this tag instantaneously. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TextTagParser.CueKind[] values()` | – | – | – | – |
+| `static TextTagParser.CueKind valueOf(String name)` | – | `name` | – | – |
+
+## `TextTagParser.InlineImageSpan`
+
+```text
+static final record TextTagParser.InlineImageSpan
+```
+
+Immutable inline image descriptor positioned at a character slot in `ParsedRichText#plainText()`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `charIndex` | `int` | character index of the `OBJECT_REPLACEMENT_CHAR` placeholder in `plainText` |
+| `imagePath` | `String` | image asset path |
+| `width` | `float` | optional explicit display width in pixels (`<= 0` auto-scales to line height) |
+| `height` | `float` | optional explicit display height in pixels (`<= 0` auto-scales to line height) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InlineImageSpan(int charIndex, String imagePath, float width, float height)` | Validates non-null image asset path. | `charIndex`<br>`imagePath`<br>`width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int charIndex()` | – | – | – | – |
+| `String imagePath()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+
+## `TextTagParser.ParsedRichText`
+
+```text
+static final record TextTagParser.ParsedRichText
+```
+
+Immutable result of parsing a VN rich text string.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `plainText` | `String` | rendered character stream (with `\n` for `{p}` and `￼` for inline images) |
+| `spans` | `List<TextTagParser.TextSpan>` | ordered immutable list of `TextSpan` runs |
+| `cues` | `List<TextTagParser.TextCue>` | ordered immutable list of `TextCue` flow-control events |
+| `fastPrefixEndIndex` | `int` | exclusive end character index for `{fast}` instant reveal (`0` if absent) |
+| `hasNoWait` | `boolean` | `true` if `{nw}` is present anywhere in the text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParsedRichText(String plainText, List<TextTagParser.TextSpan> spans, List<TextTagParser.TextCue> cues, int fastPrefixEndIndex, boolean hasNoWait)` | Enforces non-null text and creates immutable copies of span and cue lists. | `plainText`<br>`spans`<br>`cues`<br>`fastPrefixEndIndex`<br>`hasNoWait` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<TextTagParser.RubyPair> rubyPairs()` | Derives contiguous `RubyPair` ranges from the parsed `spans()`. | – | immutable list of `RubyPair` entries in character order | – |
+| `List<TextTagParser.InlineImageSpan> inlineImages()` | Derives all `InlineImageSpan` descriptors from the parsed `spans()`. | – | immutable list of `InlineImageSpan` entries in character order | – |
+| `String spokenText()` | Returns the plain text stripped of `OBJECT_REPLACEMENT_CHAR` placeholders (useful for TTS / logs). | – | human-readable plain text without image placeholders | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String plainText()` | – | – | – | – |
+| `List<TextTagParser.TextSpan> spans()` | – | – | – | – |
+| `List<TextTagParser.TextCue> cues()` | – | – | – | – |
+| `int fastPrefixEndIndex()` | – | – | – | – |
+| `boolean hasNoWait()` | – | – | – | – |
+
+## `TextTagParser.RubyPair`
+
+```text
+static final record TextTagParser.RubyPair
+```
+
+Immutable Furigana/Ruby annotation pair spanning a base text range in `ParsedRichText#plainText()`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startIndex` | `int` | inclusive start character index in `plainText` |
+| `endIndex` | `int` | exclusive end character index in `plainText` |
+| `baseText` | `String` | base characters (e.g. Kanji) |
+| `rubyText` | `String` | phonetic/ruby reading displayed above the base text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RubyPair(int startIndex, int endIndex, String baseText, String rubyText)` | Validates non-null base and ruby text. | `startIndex`<br>`endIndex`<br>`baseText`<br>`rubyText` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int startIndex()` | – | – | – | – |
+| `int endIndex()` | – | – | – | – |
+| `String baseText()` | – | – | – | – |
+| `String rubyText()` | – | – | – | – |
+
+## `TextTagParser.TextCue`
+
+```text
+static final record TextTagParser.TextCue
+```
+
+Immutable flow-control cue positioned at a character index in `ParsedRichText#plainText()`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | 0-based character index in `plainText` where the cue triggers |
+| `kind` | `TextTagParser.CueKind` | cue type |
+| `seconds` | `double` | timed wait duration in seconds (for `CueKind#WAIT_TIMED` or timed `CueKind#PARAGRAPH`), or `0.0` for untimed/click cues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextCue(int index, TextTagParser.CueKind kind, double seconds)` | Validates cue kind, non-negative index, and finite duration. | `index`<br>`kind`<br>`seconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `TextTagParser.CueKind kind()` | – | – | – | – |
+| `double seconds()` | – | – | – | – |
+
+## `TextTagParser.TextSpan`
+
+```text
+static final record TextTagParser.TextSpan
+```
+
+Immutable styled run within a `ParsedRichText`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | plain character text for this run (or `"￼"` for an inline image) |
+| `style` | `TextTagParser.TextStyle` | active `TextStyle` for this run |
+| `rubyReading` | `String` | optional Furigana reading attached via `{rb}...{/rb}{rt}...{/rt}`, or `null` |
+| `inlineImagePath` | `String` | optional image asset path attached via `{image=...}`, or `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextSpan(String text, TextTagParser.TextStyle style, String rubyReading, String inlineImagePath)` | Validates non-null text and active style. | `text`<br>`style`<br>`rubyReading`<br>`inlineImagePath` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TextTagParser.TextSpan withRubyReading(String reading)` | Returns a copy of this span with the supplied Furigana reading attached. | `reading`: ruby reading string | updated `TextSpan` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `TextTagParser.TextStyle style()` | – | – | – | – |
+| `String rubyReading()` | – | – | – | – |
+| `String inlineImagePath()` | – | – | – | – |
 
 ## `TextTagParser.TextStyle`
 
@@ -2116,269 +2343,3 @@ Measured wrapped text bounds (`#0707`).
 | `float widthPx()` | – | – | – | – |
 | `float heightPx()` | – | – | – | – |
 | `List<String> lines()` | – | – | – | – |
-
-## `UiDrawListCompiler`
-
-```text
-final class UiDrawListCompiler
-```
-
-Retained-Mode-UI-DrawList-Compiler (`#1831`): gruppiert UI-Quads, Text-Glyphs und Vektor-Primitives nach Z-Layer, Scissor-Rechteck und Atlas-ID, damit je Gruppe ein einziger `glMultiDrawElementsIndirect` (bzw. `vkCmdDrawIndexed` je Gruppe) genügt. Die Eingabe ist eine beliebig geordnete Liste von `Item`s. Der Compiler sortiert stabil nach `(zLayer, scissor, atlasId)` – Elemente innerhalb desselben Z-Layers gelten als überlappungsfrei bzw. als unabhängig; sich überdeckende Widgets gehören auf unterschiedliche Layer. Aufeinanderfolgende Gruppen mit identischem Zustand (Scissor und Atlas) werden auch über Layergrenzen hinweg zu einem Aufruf verschmolzen, da die Reihenfolge der Teilbefehle innerhalb eines Multi-Draws erhalten bleibt. Alle Geometrie landet in einem Vertex- und einem Index-Puffer; je Element entsteht ein `DrawElementsIndirectCommand` (fünf `int`: Anzahl, Instanzen, erster Index, Basis-Vertex, Basis-Instanz).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERTEX_FLOATS` | `int` | `8` | Anzahl der `float`-Werte je Vertex: `x, y, u, v, r, g, b, a`. |
-| `COMMAND_INTS` | `int` | `5` | Anzahl der `int`-Werte je Indirect-Befehl. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiDrawListCompiler()` | Erzeugt den Compiler (zustandslos). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `UiDrawListCompiler.DrawList compile(List<UiDrawListCompiler.Item> items)` | Übersetzt die Elemente in eine DrawList. | `items`: Elemente in beliebiger Reihenfolge | DrawList | – |
-| `void submit(UiDrawListCompiler.DrawList list, UiDrawListCompiler.DrawBackend backend)` | Spielt eine DrawList in Zeichenreihenfolge auf ein Backend ab. | `list`: DrawList<br>`backend`: Backend | – | – |
-
-## `UiDrawListCompiler.Batch`
-
-```text
-static final record UiDrawListCompiler.Batch
-```
-
-Eine Gruppe mit gemeinsamem Zustand = ein GPU-Draw-Call.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `zFrom` | `int` | kleinster enthaltener Z-Layer |
-| `zTo` | `int` | größter enthaltener Z-Layer |
-| `scissor` | `UiDrawListCompiler.Scissor` | Scissor oder `null` |
-| `atlasId` | `int` | Atlas-ID |
-| `firstCommand` | `int` | Index des ersten Indirect-Befehls |
-| `commandCount` | `int` | Anzahl der Indirect-Befehle |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Batch(int zFrom, int zTo, UiDrawListCompiler.Scissor scissor, int atlasId, int firstCommand, int commandCount)` | – | `zFrom`<br>`zTo`<br>`scissor`<br>`atlasId`<br>`firstCommand`<br>`commandCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int zFrom()` | – | – | – | – |
-| `int zTo()` | – | – | – | – |
-| `UiDrawListCompiler.Scissor scissor()` | – | – | – | – |
-| `int atlasId()` | – | – | – | – |
-| `int firstCommand()` | – | – | – | – |
-| `int commandCount()` | – | – | – | – |
-
-## `UiDrawListCompiler.DrawBackend`
-
-```text
-static interface UiDrawListCompiler.DrawBackend
-```
-
-Abstraktion der GPU-Seite (`glMultiDrawElementsIndirect` bzw. `vkCmdDrawIndexed`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setScissor(UiDrawListCompiler.Scissor scissor)` | Setzt den Scissor. | `scissor`: Scissor oder `null` für den ganzen Bildschirm | – | – |
-| `void bindAtlas(int atlasId)` | Bindet den Atlas. | `atlasId`: Atlas-ID | – | – |
-| `void multiDrawElementsIndirect(int firstCommand, int commandCount)` | Führt einen Multi-Draw aus. | `firstCommand`: Index des ersten Befehls<br>`commandCount`: Anzahl der Befehle | – | – |
-
-## `UiDrawListCompiler.DrawList`
-
-```text
-static final record UiDrawListCompiler.DrawList
-```
-
-Übersetzte DrawList.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vertices` | `float[]` | Vertexpuffer (`{@value #VERTEX_FLOATS}` Floats je Vertex) |
-| `indices` | `int[]` | Indexpuffer |
-| `commands` | `int[]` | Indirect-Befehle (`{@value #COMMAND_INTS}` Ints je Befehl) |
-| `batches` | `List<UiDrawListCompiler.Batch>` | Gruppen in Zeichenreihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DrawList(float[] vertices, int[] indices, int[] commands, List<UiDrawListCompiler.Batch> batches)` | – | `vertices`<br>`indices`<br>`commands`<br>`batches` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int drawCalls()` | Liefert die Zahl der GPU-Draw-Calls (ein Multi-Draw je Gruppe). | – | Anzahl der Gruppen | – |
-| `int commandCount()` | Liefert die Zahl der Indirect-Befehle (= UI-Elemente). | – | Anzahl | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `int[] commands()` | – | – | – | – |
-| `List<UiDrawListCompiler.Batch> batches()` | – | – | – | – |
-
-## `UiDrawListCompiler.Item`
-
-```text
-static final record UiDrawListCompiler.Item
-```
-
-Ein UI-Element mit Geometrie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `UiDrawListCompiler.Kind` | Art |
-| `zLayer` | `int` | Z-Layer (größer = später gezeichnet) |
-| `scissor` | `UiDrawListCompiler.Scissor` | Scissor oder `null` ohne Beschneidung |
-| `atlasId` | `int` | Atlas-ID (Textur-Bindung) |
-| `vertices` | `float[]` | Vertexdaten, `{@value #VERTEX_FLOATS}` Werte je Vertex |
-| `indices` | `int[]` | Indizes relativ zum ersten Vertex des Elements |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Item(UiDrawListCompiler.Kind kind, int zLayer, UiDrawListCompiler.Scissor scissor, int atlasId, float[] vertices, int[] indices)` | Prüft die Geometrie. | `kind`<br>`zLayer`<br>`scissor`<br>`atlasId`<br>`vertices`<br>`indices` | `IllegalArgumentException`: bei falscher Vertexgröße oder Indizes außerhalb der Vertices |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiDrawListCompiler.Item rect(UiDrawListCompiler.Kind kind, int zLayer, UiDrawListCompiler.Scissor scissor, int atlasId, float x, float y, float w, float h, float... rgba)` | Erzeugt ein achsparalleles Rechteck (zwei Dreiecke). | `kind`: Art<br>`zLayer`: Z-Layer<br>`scissor`: Scissor oder `null`<br>`atlasId`: Atlas-ID<br>`x`: linke Kante<br>`y`: untere Kante<br>`w`: Breite<br>`h`: Höhe<br>`rgba`: Farbe (vier Werte) | Element | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `UiDrawListCompiler.Kind kind()` | – | – | – | – |
-| `int zLayer()` | – | – | – | – |
-| `UiDrawListCompiler.Scissor scissor()` | – | – | – | – |
-| `int atlasId()` | – | – | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-
-## `UiDrawListCompiler.Kind`
-
-```text
-static final enum UiDrawListCompiler.Kind
-```
-
-Art eines UI-Elements.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `QUAD` | Gefülltes oder texturiertes Rechteck. |
-| `GLYPH` | Textglyphe. |
-| `VECTOR` | Vektor-Primitive (Linie, Polygon, Kreis …). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiDrawListCompiler.Kind[] values()` | – | – | – | – |
-| `static UiDrawListCompiler.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `UiDrawListCompiler.Scissor`
-
-```text
-static final record UiDrawListCompiler.Scissor
-```
-
-Scissor-Rechteck in Framebuffer-Pixeln.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | Spalte links |
-| `y` | `int` | Zeile unten |
-| `w` | `int` | Breite |
-| `h` | `int` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Scissor(int x, int y, int w, int h)` | – | `x`<br>`y`<br>`w`<br>`h` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int w()` | – | – | – | – |
-| `int h()` | – | – | – | – |
-
-## `UiLayerPass`
-
-```text
-final class UiLayerPass implements AutoCloseable
-```
-
-Zwischenebene für UI-Teilbäume (`#1922`, `#1949`): zwischen `begin` und `end` landet das Gezeichnete in einer eigenen Textur, die dann mit Effekt oder Alpha-Maske in das vorige Ziel gemischt wird.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiLayerPass(int width, int height)` | Legt die Ebene in der Größe des Zeichenziels an. | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean fits(int w, int h)` | Passt die Ebene zur Zielgröße? | `w`: Breite<br>`h`: Höhe | `true` bei gleicher Größe | – |
-| `int begin()` | Leitet das Zeichnen in die geleerte Ebene um. | – | bisher gebundenes Ziel für `end` | – |
-| `void end(int target, float x, float y, float w, float h, UiLayerPass.Effect effect, int maskTexture, double seconds)` | Mischt die Fläche der Ebene (Premultiplied Alpha) in das vorige Ziel. | `target`: Rückgabe von `begin`<br>`x`: linke Kante in Pixeln<br>`y`: obere Kante in Pixeln (von oben gezählt)<br>`w`: Breite<br>`h`: Höhe<br>`effect`: Effekt<br>`maskTexture`: Graustufentextur für `Effect#MASK`, sonst `0`<br>`seconds`: Uhr für bewegte Effekte | – | – |
-| `void close()` | – | – | – | – |
-
-## `UiLayerPass.Effect`
-
-```text
-static final enum UiLayerPass.Effect
-```
-
-Effekt beim Zurückmischen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CRT` | Lochmaske und Zeilen einer Röhre. |
-| `HOLOGRAM` | Wandernde Scanlines mit Blaustich. |
-| `CHROMATIC_ABERRATION` | Farbsäume durch waagrecht versetzte Kanäle. |
-| `WATER` | Wellenförmige Verzerrung. |
-| `MASK` | Alpha-Maske: der Rotkanal der Maskentextur, auf die Fläche gestreckt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiLayerPass.Effect[] values()` | – | – | – | – |
-| `static UiLayerPass.Effect valueOf(String name)` | – | `name` | – | – |

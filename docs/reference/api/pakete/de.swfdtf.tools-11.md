@@ -1,8 +1,906 @@
-# `de.swfdtf.tools`: VoiceSubtitleSyncService.SyncResult bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaLinter.LintIssue bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaLinter.LintIssue`
+
+```text
+static final record VJavaLinter.LintIssue
+```
+
+Single lint diagnostic associated with a source file and 1-based line number.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `VJavaLinter.Severity` | diagnostic severity |
+| `code` | `String` | stable machine-readable diagnostic code |
+| `message` | `String` | human-readable diagnostic explanation |
+| `sourceFile` | `String` | project-relative source file path (empty if project-wide) |
+| `lineNumber` | `int` | 1-based line number (`<= 0` if unknown) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintIssue(VJavaLinter.Severity severity, String code, String message, String sourceFile, int lineNumber)` | Validates severity and normalizes null strings. | `severity`<br>`code`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaLinter.LintReport`
+
+```text
+static final record VJavaLinter.LintReport
+```
+
+Aggregated result of linting a KAGAYAKI project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
+| `errorCount` | `int` | number of `Severity#ERROR` issues |
+| `warningCount` | `int` | number of `Severity#WARNING` issues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
+| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
+| `int errorCount()` | – | – | – | – |
+| `int warningCount()` | – | – | – | – |
+
+## `VJavaLinter.Severity`
+
+```text
+static final enum VJavaLinter.Severity
+```
+
+Diagnostic severity level emitted by `VJavaLinter`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
+| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
+| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaLinter.Severity[] values()` | – | – | – | – |
+| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `VJavaLinterAutoFixer`
+
+```text
+final class VJavaLinterAutoFixer
+```
+
+Automated safe fixer for selected `VJavaLinter` diagnostics. Resolves `UNDEFINED_SPEAKER` warnings by appending `Character(...)` definitions and `MISSING_JUMP_TARGET`/`MISSING_CALL_TARGET` errors by appending deterministic stub labels to the project's entry/main `.vjava` script (or first discovered script file). All fixes are deduplicated and idempotent across repeated invocations.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaLinterAutoFixer()` | Creates a new `VJavaLinterAutoFixer`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VJavaLinterAutoFixer.AutoFixResult applySafeFixes(Path projectRoot)` | Runs `VJavaLinter#lint(Path)` on `projectRoot` and appends deduplicated, deterministic safe fixes for `UNDEFINED_SPEAKER`, `MISSING_JUMP_TARGET`, and `MISSING_CALL_TARGET` issues. | `projectRoot`: root directory of the KAGAYAKI project (must not be `null`) | `AutoFixResult` detailing the number and descriptions of applied fixes | `IOException`: if `projectRoot` is not a directory or reading/writing script files fails |
+| `Path createPlaceholderPngForMissingAsset(Path projectRoot, String assetRelativePath)` | Generates a readable 64x64 checkerboard RGBA placeholder PNG inside `projectRoot` for a missing `assets/...` image reference (`#0125`), eliminating `MISSING_ASSET`. | `projectRoot`: project root directory<br>`assetRelativePath`: relative target asset path (must resolve inside `projectRoot`) | normalized path of the written placeholder PNG file | `IOException`: if writing fails<br>`IllegalArgumentException`: if `assetRelativePath` escapes `projectRoot` or is blank |
+
+## `VJavaLinterAutoFixer.AutoFixResult`
+
+```text
+static final record VJavaLinterAutoFixer.AutoFixResult
+```
+
+Immutable summary of automated fixes applied by `applySafeFixes(Path)`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `appliedCount` | `int` | total number of distinct fixes applied (`>= 0`) |
+| `descriptions` | `List<String>` | unmodifiable list of human-readable descriptions for each applied fix |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AutoFixResult(int appliedCount, List<String> descriptions)` | Validates fix count and wraps `descriptions` in an unmodifiable list. | `appliedCount`<br>`descriptions` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int appliedCount()` | – | – | – | – |
+| `List<String> descriptions()` | – | – | – | – |
+
+## `VJavaLocMergeDriver`
+
+```text
+final class VJavaLocMergeDriver
+```
+
+Git-Merge-Treiber für `tl/*.vjava` (`#2682`): führt je Übersetzungseintrag zusammen statt je Zeile. Einrichtung: `merge.vjavaloc.driver = java -cp kagayaki.jar de.swfdtf.tools.VJavaLocMergeDriver %O %A %B` und in `.gitattributes` `tl/**``/*.vjava merge=vjavaloc`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg für den Git-Merge-Treiber. | `args`: Basis, eigene Datei (wird überschrieben), fremde Datei | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `VJavaPackageClient`
+
+```text
+final class VJavaPackageClient
+```
+
+Client der vJava-Paket-Registry (`#5365`): Suchen, Installieren und Veröffentlichen von Bibliotheken mit Ed25519-Signaturen und Lockfile `vjava.lock`. Die Registry ist ein schlichter Dateibaum (`index.json` und `packages/<name>/<version>.zip`), der aus einem Verzeichnis oder per HTTP (`GET`/`PUT`) bedient wird. Der erste installierte Herausgeber- Schlüssel eines Pakets wird im Lockfile festgeschrieben; spätere Versionen mit anderem Schlüssel werden abgelehnt. Archive sind bytegleich reproduzierbar.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LOCK_FILE` | `String` | `"vjava.lock"` | Name des Lockfiles im Projektverzeichnis. |
+| `MANIFEST_FILE` | `String` | `"vjava.package.json"` | Name des Paketmanifests im Paketverzeichnis. |
+| `PACKAGES_DIR` | `String` | `"vjava_packages"` | Installationsverzeichnis im Projekt. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaPackageClient(VJavaPackageClient.Registry registry)` | Erzeugt einen Client. | `registry`: Registry | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VJavaPackageClient.Release publish(Path packageDir, KeyPair keys)` | Veröffentlicht ein Paketverzeichnis. | `packageDir`: Verzeichnis mit `{@value #MANIFEST_FILE}`<br>`keys`: Ed25519-Schlüsselpaar des Herausgebers | Registry-Eintrag | `IOException`: bei Fehlern, vorhandener Version oder fremdem Herausgeber |
+| `List<VJavaPackageClient.Manifest> search(String query)` | Sucht Pakete nach Name oder Beschreibung. | `query`: Suchbegriff (ohne Beachtung der Groß-/Kleinschreibung) | neueste passende Version je Paket | `IOException`: bei Transportfehlern |
+| `String latestVersion(String name)` | Liefert die höchste veröffentlichte Version eines Pakets. | `name`: Paketname | Version oder `null` | `IOException`: bei Transportfehlern |
+| `Map<String, VJavaPackageClient.Locked> install(Path project, String name, String range)` | Installiert ein Paket samt Abhängigkeiten und aktualisiert das Lockfile. Bereits gesperrte Versionen bleiben, solange sie alle Bereiche erfüllen. | `project`: Projektverzeichnis<br>`name`: Paketname<br>`range`: SemVer-Bereich | gesperrte Pakete (Name auf Eintrag) | `IOException`: bei unauflösbaren Bereichen, falscher Prüfsumme oder Signatur |
+| `void installLocked(Path project)` | Stellt den im Lockfile festgehaltenen Stand her, ohne Versionen neu aufzulösen. | `project`: Projektverzeichnis | – | `IOException`: wenn eine Datei nicht zum Lockfile passt |
+| `static Map<String, VJavaPackageClient.Locked> readLock(Path project)` | Liest die gesperrten Pakete eines Projekts. | `project`: Projektverzeichnis | Name auf Eintrag (leer ohne Lockfile) | `IOException`: bei Lesefehlern |
+
+## `VJavaPackageClient.Locked`
+
+```text
+static final record VJavaPackageClient.Locked
+```
+
+Gesperrte Version im Lockfile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `version` | `String` | Version |
+| `sha256` | `String` | Prüfsumme des Archivs |
+| `publicKey` | `String` | festgeschriebener Herausgeber-Schlüssel |
+| `license` | `String` | Lizenz |
+| `dependencies` | `Map<String, String>` | Abhängigkeiten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Locked(String version, String sha256, String publicKey, String license, Map<String, String> dependencies)` | – | `version`<br>`sha256`<br>`publicKey`<br>`license`<br>`dependencies` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String version()` | – | – | – | – |
+| `String sha256()` | – | – | – | – |
+| `String publicKey()` | – | – | – | – |
+| `String license()` | – | – | – | – |
+| `Map<String, String> dependencies()` | – | – | – | – |
+
+## `VJavaPackageClient.Manifest`
+
+```text
+static final record VJavaPackageClient.Manifest
+```
+
+Paketmanifest.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Paketname |
+| `version` | `String` | SemVer-Version |
+| `description` | `String` | Kurzbeschreibung |
+| `license` | `String` | SPDX-Lizenzkennung |
+| `dependencies` | `Map<String, String>` | Abhängigkeiten: Name auf SemVer-Bereich |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Manifest(String name, String version, String description, String license, Map<String, String> dependencies)` | Normalisiert optionale Felder und prüft Name und Version. | `name`<br>`version`<br>`description`<br>`license`<br>`dependencies` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String version()` | – | – | – | – |
+| `String description()` | – | – | – | – |
+| `String license()` | – | – | – | – |
+| `Map<String, String> dependencies()` | – | – | – | – |
+
+## `VJavaPackageClient.Registry`
+
+```text
+static interface VJavaPackageClient.Registry
+```
+
+Transport zur Registry.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] read(String path)` | Liest eine Datei. | `path`: relativer Pfad | Inhalt oder `null`, wenn die Datei fehlt | `IOException`: bei Transportfehlern |
+| `void write(String path, byte[] data)` | Schreibt eine Datei. | `path`: relativer Pfad<br>`data`: Inhalt | – | `IOException`: bei Transportfehlern |
+| `static VJavaPackageClient.Registry directory(Path root)` | Registry in einem Verzeichnis. | `root`: Wurzel | Registry | – |
+| `static VJavaPackageClient.Registry http(URI base)` | Registry hinter einer HTTP-Basisadresse. | `base`: Basisadresse (mit abschließendem Schrägstrich) | Registry | – |
+
+## `VJavaPackageClient.Release`
+
+```text
+static final record VJavaPackageClient.Release
+```
+
+Registry-Eintrag einer Version.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `manifest` | `VJavaPackageClient.Manifest` | Manifest |
+| `sha256` | `String` | Prüfsumme des Archivs (hex) |
+| `publicKey` | `String` | Ed25519-Schlüssel des Herausgebers (Base64, roh) |
+| `signature` | `String` | Signatur über Manifest und Prüfsumme (Base64) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Release(VJavaPackageClient.Manifest manifest, String sha256, String publicKey, String signature)` | – | `manifest`<br>`sha256`<br>`publicKey`<br>`signature` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VJavaPackageClient.Manifest manifest()` | – | – | – | – |
+| `String sha256()` | – | – | – | – |
+| `String publicKey()` | – | – | – | – |
+| `String signature()` | – | – | – | – |
+
+## `VJavaPreCommitHooks`
+
+```text
+final class VJavaPreCommitHooks
+```
+
+Git-`pre-commit`-Hook für `.vjava`-Dateien (`#5348`). Der Hook prüft nur die gestagten Dateien (Status Added, Copied, Modified, Renamed). Eine Datei, die syntaktisch ungültig ist, blockiert den Commit und wird nicht verändert. Eine unformatierte Datei wird im Arbeitsbaum durch `VJavaCompilerApi#format` korrigiert; der Commit wird trotzdem blockiert, damit die korrigierte Fassung bewusst erneut gestaged wird. Exit-Codes: `0` alles in Ordnung, `1` Commit blockiert, `2` Ausführungsfehler.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_OK` | `int` | `0` | Exit-Code: keine Beanstandung, der Commit darf fortgesetzt werden. |
+| `EXIT_BLOCKED` | `int` | `1` | Exit-Code: Commit blockiert (Syntaxfehler oder automatisch korrigierte Dateien). |
+| `EXIT_ERROR` | `int` | `2` | Exit-Code: Ausführungsfehler, etwa kein Git-Repository. |
+| `HOOK_MARKER` | `String` | `"# vjava-pre-commit"` | Kennzeichnung im Hook-Skript; nur Hooks mit dieser Zeile dürfen überschrieben werden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstiegspunkt des Hooks. Erhält das Wurzelverzeichnis des Repositorys als erstes Argument. | `args`: `args[0]` ist das Repository-Wurzelverzeichnis | – | – |
+| `static int run(Path repoRoot, PrintStream out, PrintStream err)` | Prüft alle gestagten `.vjava`-Dateien des Repositorys. | `repoRoot`: Wurzelverzeichnis des Repositorys<br>`out`: Standardausgabe für Hinweise<br>`err`: Fehlerausgabe für Blockaden | Exit-Code (`EXIT_OK`, `EXIT_BLOCKED` oder `EXIT_ERROR`) | – |
+| `static int check(Path repoRoot, List<String> relPaths, PrintStream out, PrintStream err)` | Prüft eine explizite Dateiliste (relativ zum Wurzelverzeichnis). Unabhängig von Git testbar. | `repoRoot`: Wurzelverzeichnis<br>`relPaths`: relative Pfade der zu prüfenden Dateien<br>`out`: Standardausgabe für Hinweise<br>`err`: Fehlerausgabe für Blockaden | Exit-Code | `IOException`: bei Lese- oder Schreibfehlern |
+| `static Path install(Path repoRoot, String javaExe, String classpath)` | Installiert den Hook in `.git/hooks/pre-commit`. Ein fremder, nicht gekennzeichneter Hook wird nicht überschrieben. | `repoRoot`: Wurzelverzeichnis mit `.git`-Verzeichnis<br>`javaExe`: absoluter Pfad zur `java`-Executable<br>`classpath`: Klassenpfad, der `de.swfdtf.tools.VJavaPreCommitHooks` enthält | Pfad des geschriebenen Hooks | `IOException`: wenn das Hook-Verzeichnis fehlt oder ein fremder Hook existiert |
+| `static String hookScript(String javaExe, String classpath)` | Erzeugt den Inhalt des Hook-Skripts. | `javaExe`: absoluter Pfad zur `java`-Executable<br>`classpath`: Klassenpfad mit dieser Klasse | POSIX-Shell-Skript | – |
+| `static List<String> stagedVjavaFiles(Path repoRoot)` | Liefert die gestagten `.vjava`-Dateien (Status A, C, M, R) relativ zum Wurzelverzeichnis. | `repoRoot`: Wurzelverzeichnis | sortierte Liste relativer Pfade | `IOException`: wenn `git` nicht startet oder fehlschlägt<br>`InterruptedException`: wenn das Warten auf `git` unterbrochen wird |
+
+## `VJavaScriptFormatter`
+
+```text
+final class VJavaScriptFormatter
+```
+
+Deterministic source formatter for KAGAYAKI `.vjava` hybrid scripts. Normalizes line endings to `\n`, converts leading tabs on Visual Novel lines to 4 spaces, canonicalizes horizontal whitespace inside motion/physics DSL commands, collapses more than two consecutive blank lines to at most two, ensures a single trailing `\n` for non-empty scripts, and preserves embedded `@->{ ... }<<` Java block interiors verbatim.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaScriptFormatter()` | Creates a new `VJavaScriptFormatter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String format(String source)` | Formats raw `.vjava` script source text according to KAGAYAKI style rules while preserving `@->{ ... }<<` Java block interiors verbatim. | `source`: raw `.vjava` source text (must not be `null`) | formatted `.vjava` source text | – |
+| `boolean formatFile(Path vjavaFile)` | Reads `vjavaFile`, formats its contents, and atomically rewrites the file via a temporary file and `StandardCopyOption#ATOMIC_MOVE` only if the formatted output differs from the existing file content. | `vjavaFile`: path to the `.vjava` script file (must not be `null`) | `true` if the file was modified on disk, `false` if already formatted | `IOException`: if the file does not exist, is not a regular file, or I/O fails |
+
+## `VJavaSyntaxHighlighter`
+
+```text
+final class VJavaSyntaxHighlighter
+```
+
+Fast single-pass lexical syntax highlighter for `.vjava` source scripts mapped to the Dark-Slate `ThemePalette`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaSyntaxHighlighter()` | Creates a new `VJavaSyntaxHighlighter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<VJavaSyntaxHighlighter.TokenRun> tokenize(String source)` | Tokenizes `source` into Dark-Slate colored `TokenRun` spans in a single O(n) pass. | `source`: raw `.vjava` script text (nullable) | immutable list of contiguous `TokenRun` spans | – |
+
+## `VJavaSyntaxHighlighter.TokenRun`
+
+```text
+static final record VJavaSyntaxHighlighter.TokenRun
+```
+
+Immutable highlighted span in source character offsets `[startOffset, endOffset)`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startOffset` | `int` | inclusive zero-based start offset |
+| `endOffset` | `int` | exclusive end offset |
+| `type` | `VJavaSyntaxHighlighter.TokenType` | classified `TokenType` |
+| `colorHex` | `String` | Dark-Slate hex color code |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TokenRun(int startOffset, int endOffset, VJavaSyntaxHighlighter.TokenType type, String colorHex)` | – | `startOffset`<br>`endOffset`<br>`type`<br>`colorHex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int startOffset()` | – | – | – | – |
+| `int endOffset()` | – | – | – | – |
+| `VJavaSyntaxHighlighter.TokenType type()` | – | – | – | – |
+| `String colorHex()` | – | – | – | – |
+
+## `VJavaSyntaxHighlighter.TokenType`
+
+```text
+static final enum VJavaSyntaxHighlighter.TokenType
+```
+
+Highlight token categories for `.vjava` syntax elements.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `KEYWORD` | Structural DSL keywords (`label`, `show`, `jump`, etc.). |
+| `STRING` | Double- or single-quoted string literals. |
+| `COMMENT` | Line comments (`//` or `#`). |
+| `VARIABLE` | `$`-prefixed variable declarations or inline references. |
+| `JAVA_BLOCK` | Embedded `@->{ ... }<<` native Java blocks. |
+| `NUMBER` | Numeric literals. |
+| `DEFAULT` | Unhighlighted source spans (identifiers, whitespace, punctuation). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaSyntaxHighlighter.TokenType[] values()` | – | – | – | – |
+| `static VJavaSyntaxHighlighter.TokenType valueOf(String name)` | – | `name` | – | – |
+
+## `VJavaToJava`
+
+```text
+final class VJavaToJava
+```
+
+Übersetzt jede `.vjava`-Datei in eine Java-Klasse, die ihr AST aufbaut. Die Records werden per Reflexion ausgeschrieben, große Werte auf Methoden und Klassen verteilt (64-KB-Grenze je Methode, begrenzter Konstantenpool je Klasse).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PACKAGE` | `String` | `"de.swfdtf.vjava.aot"` | Paket der erzeugten Klassen. |
+| `ENTRY_CLASS` | `String` | `"de.swfdtf.vjava.aot.Game"` | Einstiegsklasse, implementiert `de.swfdtf.parser.CompiledScripts`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Kommandozeile der Aufgabe `transformJava`. | `args`: Projektordner und Ausgabeordner | – | `IOException`: bei Lese- oder Schreibfehlern |
+| `static Map<String, String> generate(Path projectDir, boolean encryptStrings, boolean stripJava)` | Erzeugt die Quelltexte eines Projekts. | `projectDir`: Projektordner<br>`encryptStrings`: Texte verschlüsselt ablegen<br>`stripJava`: Quelltext der Java-Blöcke weglassen (Export: die Blöcke liegen kompiliert bei) | Klassenname zu Quelltext | – |
+| `static int write(Map<String, String> sources, Path output)` | Schreibt nur geänderte Dateien und entfernt Klassen gelöschter Skripte aus dem erzeugten Paket. | `sources`: Klassenname zu Quelltext<br>`output`: Wurzel der Quelltexte | Anzahl geschriebener Dateien | `IOException`: bei Schreibfehlern |
+
+## `VJavaTour`
+
+```text
+final class VJavaTour
+```
+
+Interaktive Spracheinführung mit 20 aufeinander aufbauenden Lektionen (`#5393`). Jede Lektion erklärt genau die neuen Sprachmittel an einem Beispiel, stellt eine Aufgabe und prüft die Lösung mit `TutorialExerciseChecker` am Syntaxbaum des echten Parsers. Vorausgesetzt wird nur, was eine frühere Lektion gezeigt hat. Die Weboberfläche liefert `FormatterPlayground` unter `/tour`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaTour.Lesson> lessons()` | Liefert alle Lektionen. | – | Lektionen in Reihenfolge | – |
+| `static TutorialExerciseChecker.Report check(int id, String source)` | Prüft eine Lösung. | `id`: Lektionsnummer ab 1<br>`source`: Quelltext | Prüfbericht | `IllegalArgumentException`: bei unbekannter Nummer |
+
+## `VJavaTour.Lesson`
+
+```text
+static final record VJavaTour.Lesson
+```
+
+Eine Lektion.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Nummer ab 1 |
+| `title` | `String` | Titel |
+| `explanation` | `String` | Erklärung in einfachen Worten |
+| `example` | `String` | lauffähiges Beispiel |
+| `task` | `String` | Aufgabe |
+| `starter` | `String` | Ausgangstext im Editor |
+| `solution` | `String` | Musterlösung |
+| `exercise` | `TutorialExerciseChecker.Exercise` | automatische Prüfung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Lesson(int id, String title, String explanation, String example, String task, String starter, String solution, TutorialExerciseChecker.Exercise exercise)` | – | `id`<br>`title`<br>`explanation`<br>`example`<br>`task`<br>`starter`<br>`solution`<br>`exercise` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `String explanation()` | – | – | – | – |
+| `String example()` | – | – | – | – |
+| `String task()` | – | – | – | – |
+| `String starter()` | – | – | – | – |
+| `String solution()` | – | – | – | – |
+| `TutorialExerciseChecker.Exercise exercise()` | – | – | – | – |
+
+## `VjbcScriptImage`
+
+```text
+final class VjbcScriptImage
+```
+
+Plattformneutrales Skript-Bytecodeformat `.vjbc` (`#5549`). Ein `.vjbc` ist ein `PortableBinaryWriter`-Datensatz mit Schema-Tag `{@value #SCHEMA_TAG}` und Schemaversion `{@value #SCHEMA_VERSION}`. Die Nutzlast enthält den Modulnamen, die Version der KIR-Textform und das KIR-Modul in dieser Textform. Ganzzahlen sind Little-Endian mit fester Breite, der Datensatz trägt eine CRC-32- Prüfsumme. Zum Laden genügen Parser und Interpreter; es wird kein Compiler und keine Klassendefinition benötigt. Die Klasse liegt im Paket `tools`, weil KIR und der Interpreter dort liegen. Nicht geprüft ist der Lauf auf Android und im Web-Build; dafür fehlen Ziel-SDK, Emulator und Browser auf dieser Maschine.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCHEMA_TAG` | `String` | `"vjbc"` | Schema-Tag des Datensatzes. |
+| `SCHEMA_VERSION` | `int` | `1` | Version des Nutzlast-Schemas. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] compile(String sourceFile, String source)` | Übersetzt einen vJava-Quelltext in ein `.vjbc`-Abbild. | `sourceFile`: Dateiname für Diagnosen, z. B. `"main.vjava"`<br>`source`: vJava-Quelltext mit einem Modul | Bytes des Abbilds | `IrVerifier.IrVerificationException`: wenn die erzeugte KIR die Verifikation nicht besteht |
+| `static KagayakiIr.Module load(byte[] image)` | Lädt ein `.vjbc`-Abbild und liefert das geprüfte KIR-Modul. | `image`: Bytes eines Abbilds | KIR-Modul | `IllegalArgumentException`: wenn Schema, Schemaversion oder KIR-Version nicht passen<br>`SaveCorruptionException`: bei Prüfsummenfehler oder beschädigtem Datensatz<br>`IrVerifier.IrVerificationException`: wenn das geladene Modul die Verifikation nicht besteht |
+
+## `VoiceCodingCommands`
+
+```text
+final class VoiceCodingCommands
+```
+
+Sprachbefehle zum Navigieren im vJava-Quelltext (`#5420`). Die Klasse wertet bereits erkannten Text eines Sprachbefehls aus; die Spracherkennung selbst ist nicht enthalten. Unterstützt wird der Befehl `gehe zu Label <Name>`, der die Zeile der Label-Definition liefert. Die Definition wird über den echten vJava-Parser ermittelt, nicht über Textsuche. Das Schreiben von Code per Sprache ist noch nicht umgesetzt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<String> parseGoToLabel(String utterance)` | Liest den Label-Namen aus einem erkannten Befehl `gehe zu Label <Name>`. | `utterance`: erkannter Text des Sprachbefehls | Label-Name in der geschriebenen Schreibweise oder leer, wenn der Befehl nicht passt | – |
+| `static VoiceCodingCommands.Result execute(String utterance, Path filePath, String source)` | Führt einen erkannten Sprachbefehl gegen einen Quelltext aus. | `utterance`: erkannter Text des Sprachbefehls<br>`filePath`: logischer Pfad der Datei, für Parsefehler und Zeilenangaben<br>`source`: Quelltext der Datei | Ergebnis mit Status, Zeile und Rückmeldung | – |
+
+## `VoiceCodingCommands.Result`
+
+```text
+static final record VoiceCodingCommands.Result
+```
+
+Ergebnis der Befehlsauswertung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `status` | `VoiceCodingCommands.Status` | Ausgang des Befehls |
+| `label` | `String` | Name des Labels, leer wenn kein Label erkannt wurde |
+| `line` | `int` | 1-basierte Zeile der Label-Definition, 0 wenn nicht gesprungen wurde |
+| `message` | `String` | menschenlesbare Rückmeldung für den Nutzer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(VoiceCodingCommands.Status status, String label, int line, String message)` | – | `status`<br>`label`<br>`line`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VoiceCodingCommands.Status status()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `VoiceCodingCommands.Status`
+
+```text
+static final enum VoiceCodingCommands.Status
+```
+
+Ergebnis-Status eines Sprachbefehls.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JUMPED` | Der Befehl ist erkannt und das Label wurde gefunden. |
+| `LABEL_NOT_FOUND` | Der Befehl ist erkannt, aber das Label existiert nicht in der Datei. |
+| `PARSE_FAILED` | Die Datei konnte nicht geparst werden, daher gibt es keine Sprungziele. |
+| `NOT_RECOGNIZED` | Der Text entspricht keinem unterstützten Befehl. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VoiceCodingCommands.Status[] values()` | – | – | – | – |
+| `static VoiceCodingCommands.Status valueOf(String name)` | – | `name` | – | – |
+
+## `VoiceCueSheet`
+
+```text
+final class VoiceCueSheet
+```
+
+Aufnahmebogen für Synchronstudios (`#1325`) als CSV und JSON, chronologisch oder nach Sprecher. Die Voice-Datei einer `say`-Zeile ist die der unmittelbar vorausgehenden `voice`-Anweisung desselben Blocks. Fehlt die Anweisung oder die Datei, trägt die Zeile den Status `MISSING`. Das Zielzeitfenster wird aus der Textlänge geschätzt (`{@value #CHARS_PER_SECOND}` Zeichen je Sekunde). Emotionstags sind die Rich-Text-Tags der Zeile. PDF wird nicht erzeugt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHARS_PER_SECOND` | `int` | `14` | Geschätzte Sprechgeschwindigkeit. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceCueSheet.Cue> cues(VJavaAst.ProjectAst project, VoiceCueSheet.Order order)` | Erzeugt die Zeilen des Bogens. | `project`: Projekt-AST<br>`order`: Sortierung | Zeilen | – |
+| `static String toCsv(List<VoiceCueSheet.Cue> cues)` | Rendert CSV (RFC 4180; Formelanfänge werden entschärft). | `cues`: Zeilen | CSV-Text | – |
+| `static String toJson(List<VoiceCueSheet.Cue> cues)` | Rendert JSON. | `cues`: Zeilen | JSON-Array | – |
+| `static void export(VJavaAst.ProjectAst project, VoiceCueSheet.Order order, Path target)` | Schreibt `voice-cues.csv` und `voice-cues.json`. | `project`: Projekt-AST<br>`order`: Sortierung<br>`target`: Zielordner | – | `IOException`: bei Schreibfehlern |
+
+## `VoiceCueSheet.Cue`
+
+```text
+static final record VoiceCueSheet.Cue
+```
+
+Eine Zeile des Bogens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | stabile Zeilen-ID wie in `VoiceScriptExporter` |
+| `speaker` | `String` | Sprecher |
+| `text` | `String` | Text ohne Tags |
+| `emotions` | `String` | Tags der Zeile, mit Leerzeichen getrennt |
+| `context` | `String` | vorhergehende Zeile oder leer |
+| `targetSeconds` | `double` | geschätztes Zeitfenster |
+| `voiceFile` | `String` | Pfad der Voice-Datei oder leer |
+| `status` | `String` | `OK` oder `MISSING` |
+| `location` | `String` | Quelldatei:Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cue(String id, String speaker, String text, String emotions, String context, double targetSeconds, String voiceFile, String status, String location)` | – | `id`<br>`speaker`<br>`text`<br>`emotions`<br>`context`<br>`targetSeconds`<br>`voiceFile`<br>`status`<br>`location` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String emotions()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `double targetSeconds()` | – | – | – | – |
+| `String voiceFile()` | – | – | – | – |
+| `String status()` | – | – | – | – |
+| `String location()` | – | – | – | – |
+
+## `VoiceCueSheet.Order`
+
+```text
+static final enum VoiceCueSheet.Order
+```
+
+Sortierung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHRONOLOGICAL` | Reihenfolge im Skript. |
+| `BY_SPEAKER` | Nach Sprecher gruppiert, innerhalb chronologisch. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VoiceCueSheet.Order[] values()` | – | – | – | – |
+| `static VoiceCueSheet.Order valueOf(String name)` | – | `name` | – | – |
+
+## `VoiceImportCheck`
+
+```text
+final class VoiceImportCheck
+```
+
+Prüft angelieferte Sprachaufnahmen auf Stille am Anfang und Ende und auf die Lautheit nach ITU-R BS.1770 (`#2735`), damit das Untertitel-Timing nicht davonläuft. Aufruf: `VoiceImportCheck <ordner>`; Exit-Code 1 bei Befunden.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(Path file)` | Prüft eine Aufnahme. | `file`: `.ogg` oder `.wav` | Befunde `VO_LEADING_SILENCE_EXCESS`, `VO_TRAILING_SILENCE_EXCESS`, `VO_LOUDNESS_OFF` | `IOException`: wenn die Datei nicht lesbar ist |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner mit Aufnahmen | – | `IOException`: wenn eine Datei nicht lesbar ist |
+
+## `VoiceScriptExporter`
+
+```text
+final class VoiceScriptExporter
+```
+
+Drehbuch-Export für Sprecher (`#5371`): jede Dialogzeile genau einmal, je Charakter, mit Kontext. Die Zeilen-ID hängt nur von Label, Sprecher, Text und der Nummer gleicher Zeilen im Label ab. Das Einfügen oder Verschieben anderer Zeilen ändert sie nicht; eine Textänderung ergibt bewusst eine neue ID (die Aufnahme ist dann veraltet).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceScriptExporter.VoiceLine> collect(VJavaAst.ProjectAst project)` | Sammelt alle Dialogzeilen des Projekts in Label- und Quellreihenfolge. | `project`: Projekt-AST | Zeilen | – |
+| `static String toHtml(VJavaAst.ProjectAst project)` | Rendert das druckbare Drehbuch (HTML, je Charakter eine Seite). | `project`: Projekt-AST | HTML | – |
+| `static String toRecordingHtml(VJavaAst.ProjectAst project, int linesPerSession)` | Druckfertiges Aufnahmeskript für das Tonstudio (`#2744`): je Charakter und Aufnahmesitzung eine Seite mit Dateiname, Regieanweisung, Satz davor und danach und Ziel-Dauer. | `project`: Projekt-AST<br>`linesPerSession`: Zeilen je Sitzung | HTML | – |
+
+## `VoiceScriptExporter.VoiceLine`
+
+```text
+static final record VoiceScriptExporter.VoiceLine
+```
+
+Eine zu sprechende Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | stabile Zeilen-ID |
+| `speaker` | `String` | Anzeigename des Charakters |
+| `text` | `String` | Dialogtext ohne Tags |
+| `context` | `String` | vorhergehende Zeile im Label oder leer |
+| `label` | `String` | Labelname |
+| `location` | `String` | Quelldatei:Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceLine(String id, String speaker, String text, String context, String label, String location)` | – | `id`<br>`speaker`<br>`text`<br>`context`<br>`label`<br>`location` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `String location()` | – | – | – | – |
+
+## `VoiceSubtitleCoverage`
+
+```text
+final class VoiceSubtitleCoverage
+```
+
+Sucht `.ogg`-Sprachaufnahmen, zu deren Zeile keine Übersetzung existiert (`#2734`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> orphans(VJavaAst.ProjectAst project, String voiceDir, String language)` | Sucht Aufnahmen ohne Übersetzung. | `project`: Projekt<br>`voiceDir`: Ordner der Aufnahmen relativ zum Projekt, z. B. `assets/audio/vo`<br>`language`: Name des `translate`-Blocks | verwaiste Dateien, relativ zum Projekt und sortiert | `IOException`: bei Lesefehlern |
+
+## `VoiceSubtitleSyncService`
+
+```text
+final class VoiceSubtitleSyncService
+```
+
+Voice-over-zu-Untertitel-Zeitcode-Synchronisation (`#2641`). Liest SRT- oder WebVTT-Untertitel je Szene, quantisiert jede Cue-Zeit auf ganze Frames (Frame-Dauer `1000 / fps` ms, daher muss `fps` die Zahl 1000 teilen), erzeugt je vertonter Szene eine WebVTT-Spur und meldet `SUBTITLE_DURATION_OVERRUN`, wenn die Sprachaudio einer Cue ihre Anzeigedauer um mehr als 15 % überschreitet (`audioMs > anzeigeMs * 1,15`). Die Sprachlängen liefert der Aufrufer, zum Beispiel über `AudioDecoder.probeDuration`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `OVERRUN_TOLERANCE_PERCENT` | `int` | `15` | Erlaubter Überhang der Sprachaudio gegenüber der Anzeigedauer in Prozent. |
+| `CODE_DURATION_OVERRUN` | `String` | `"SUBTITLE_DURATION_OVERRUN"` | Diagnosecode für einen Überhang über `OVERRUN_TOLERANCE_PERCENT`. |
+| `CODE_CUE_MISMATCH` | `String` | `"VOICE_CUE_MISMATCH"` | Diagnosecode, wenn Anzahl Cues und Sprachclips einer Szene nicht übereinstimmen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceSubtitleSyncService()` | Erstellt einen `VoiceSubtitleSyncService`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceSubtitleSyncService.SubtitleCue> parseCues(String subtitleText)` | Parst SRT- oder WebVTT-Text in Cues. Zeilen ohne Zeitcode werden als Index- bzw. Kopfzeilen ignoriert. | `subtitleText`: Untertiteltext | Cues in Dateireihenfolge | `NullPointerException`: wenn `subtitleText` `null` ist |
+| `static long quantizeToFrame(long ms, int fps)` | Quantisiert eine Zeit in Millisekunden auf die nächste Frame-Grenze. | `ms`: Zeit in Millisekunden<br>`fps`: Bilder pro Sekunde (muss 1000 teilen) | Zeit in Millisekunden, die ein ganzzahliges Vielfaches von `1000 / fps` ist | `IllegalArgumentException`: wenn `fps` nicht 1000 teilt |
+| `static VoiceSubtitleSyncService.SyncResult sync(Map<String, String> subtitleTextBySceneId, Map<String, List<Double>> audioSecondsByScene, int fps)` | Erzeugt aus Untertiteln und Sprachlängen je Szene WebVTT-Spuren und Befunde. | `subtitleTextBySceneId`: SRT-/WebVTT-Text je Szene; nur vertonte Szenen erzeugen eine Spur<br>`audioSecondsByScene`: Sprachlängen in Sekunden je Szene, in Cue-Reihenfolge<br>`fps`: Bilder pro Sekunde (muss 1000 teilen, z. B. 25) | Spuren je vertonter Szene und Befunde | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn `fps` nicht 1000 teilt oder eine Sprachlänge negativ ist |
+
+## `VoiceSubtitleSyncService.Finding`
+
+```text
+static final record VoiceSubtitleSyncService.Finding
+```
+
+Ein Befund der Synchronisation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sceneId` | `String` | betroffene Szene |
+| `code` | `String` | Diagnosecode (`CODE_DURATION_OVERRUN` oder `CODE_CUE_MISMATCH`) |
+| `message` | `String` | menschenlesbare Beschreibung mit Cue-Index und Werten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String sceneId, String code, String message)` | Prüft, dass alle Felder gesetzt sind. | `sceneId`: betroffene Szene<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sceneId()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `VoiceSubtitleSyncService.SubtitleCue`
+
+```text
+static final record VoiceSubtitleSyncService.SubtitleCue
+```
+
+Eine geparste Untertitel-Cue mit Zeiten in Millisekunden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startMs` | `long` | Beginn in Millisekunden |
+| `endMs` | `long` | Ende in Millisekunden |
+| `text` | `String` | Anzeigetext (Zeilen mit Zeilenumbruch) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SubtitleCue(long startMs, long endMs, String text)` | Prüft die Zeitwerte der Cue. | `startMs`: Beginn in Millisekunden<br>`endMs`: Ende in Millisekunden<br>`text`: Anzeigetext | `IllegalArgumentException`: wenn das Ende nicht nach dem Beginn liegt oder ein Wert negativ ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long startMs()` | – | – | – | – |
+| `long endMs()` | – | – | – | – |
+| `String text()` | – | – | – | – |
 
 ## `VoiceSubtitleSyncService.SyncResult`
 

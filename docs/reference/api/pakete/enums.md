@@ -7911,6 +7911,57 @@ Paket `de.swfdtf.tools`. Ergebnis eines Einzelvergleichs.
 | `ALLOCATION_REGRESSION` | Allokationsrate wächst um mehr als die Schwelle. |
 | `MISSING` | Benchmark der Baseline fehlt im Profil. |
 
+## `PlatformCapabilityMatrix.RenderFeature`
+
+Paket `de.swfdtf.tools`. Die 30 erfassten Render-Features der KAGAYAKI-Render-Pipeline.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DYNAMIC_RENDERING` | Vulkan 1.3 Dynamic Rendering ohne RenderPass/Framebuffer. |
+| `SYNCHRONIZATION_2` | Synchronization2 (`vkQueueSubmit2` und Split-Barrieren). |
+| `TIMELINE_SEMAPHORE` | Timeline-Semaphoren für Frames-in-Flight. |
+| `BINDLESS_DESCRIPTORS` | Bindless-Descriptor-Heap (`UPDATE_AFTER_BIND`). |
+| `BUFFER_DEVICE_ADDRESS` | 64-Bit-Buffer-Device-Address (Vertex-Pulling). |
+| `MULTI_DRAW_INDIRECT_COUNT` | Multi-Draw-Indirect-Count mit GPU-Culling. |
+| `MESH_SHADERS` | Hardware-Mesh-Shader (`VK_EXT_mesh_shader`). |
+| `RAY_QUERY` | Inline-Ray-Query-Schatten und Reflexionen. |
+| `VARIABLE_RATE_SHADING` | Variable-Rate-Shading-Maske. |
+| `SPARSE_RESIDENCY` | Sparse-Binding-Megatexturen. |
+| `TRANSIENT_LAZY_ATTACHMENTS` | Transiente Lazily-Allocated-Attachments für Tile-GPUs. |
+| `DESCRIPTOR_BUFFER` | Descriptor-Buffer-Pfad (`VK_EXT_descriptor_buffer`). |
+| `SHADER_OBJECTS` | Shader-Object-Pfad ohne Pipeline-Objekte. |
+| `EXTENDED_DYNAMIC_STATE3` | Extended-Dynamic-State-3-Pipeline-Reduktion. |
+| `FRAGMENT_SHADER_INTERLOCK` | Fragment-Shader-Interlock für programmierbares Blending. |
+| `NATIVE_BC_TEXTURES` | Native BC1–BC7-Texturkompression ohne Transcode. |
+| `NATIVE_ASTC_TEXTURES` | Native ASTC-Texturkompression ohne Transcode. |
+| `HDR_SURFACE_OUTPUT` | HDR10- und scRGB-Swapchain-Ausgabe. |
+| `PRESENT_WAIT_PACING` | Frame-Pacing mit `VK_KHR_present_wait`. |
+| `MULTIVIEW_RENDERING` | Multiview-Rendering für Stereo und Cubemaps. |
+| `SUBGROUP_OPERATIONS` | Subgroup-Intrinsics (Ballot, Shuffle, Reduce). |
+| `PACKED_MATH_FP16_DOT4` | FP16- und Integer-Dot-Product-Shader-Arithmetik. |
+| `REVERSED_Z_DEPTH` | Reversed-Z-Tiefenpuffer (`DEPTH32F`, `GL_GREATER`). |
+| `CLUSTERED_FORWARD_PLUS` | Clustered-Forward+-Lichtgitter. |
+| `CASCADED_SHADOW_MAPS` | Kaskadierte Shadow-Maps mit PCF/PCSS. |
+| `MULTI_SCATTER_GGX` | Kulla-Conty-Multi-Scattering-GGX. |
+| `IES_LIGHT_PROFILES` | IES-Profil-Texturarray für Spot- und Punktlichter. |
+| `COMPUTE_SHADERS` | Hardware-Compute-Shader für Culling und Post-FX. |
+| `TEMPORAL_UPSCALING` | Temporaler Upscaler (FSR / XeSS / DLSS). |
+| `SHADER_DEBUG_PRINTF` | Shader-Printf-Debugging (`GL_EXT_debug_printf`). |
+
+## `PlatformCapabilityMatrix.SupportLevel`
+
+Paket `de.swfdtf.tools`. Unterstützungsstatus eines Render-Features auf einem Zielgerät.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACTIVE` | Nativ auf der Hardware aktiv. |
+| `EMULATED` | Über CPU- oder Shader-Fallback emuliert. |
+| `DISABLED` | Auf dieser Plattform deaktiviert. |
+
 ## `PortabilityDashboard.BuildStatus`
 
 Paket `de.swfdtf.tools`. Ergebnis des letzten Builds einer Zielplattform.
@@ -8103,6 +8154,19 @@ Paket `de.swfdtf.tools`. Kind of directed control-flow transition in a `FlowGrap
 | `MENU_TIMEOUT` | Automatic timeout branch on a `menu` block. |
 | `ENTRY` | Synthetic entry edge targeting the project's entry label. |
 
+## `ShaderGraphDiffView.ChangeKind`
+
+Paket `de.swfdtf.tools`. Änderungskategorie eines Knotens oder einer Verbindung mit zugehöriger Studio-Markierungsfarbe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNCHANGED` | Unverändert zwischen Basis- und Zielrevision. |
+| `ADDED` | In der Zielrevision neu hinzugefügt. |
+| `REMOVED` | Gegenüber der Basisrevision entfernt. |
+| `MODIFIED` | Knoten-Eigenschaften (Typ, Ports oder Werte) geändert. |
+
 ## `ShaderGraphDocument.PortType`
 
 Paket `de.swfdtf.tools`. Typ eines Ports.
@@ -8270,6 +8334,18 @@ Paket `de.swfdtf.tools`. Active top-level Studio view in Window A.
 | `MAIN_MENU` | Project Hub / Main Menu showing engine &amp; project versions, New Project, and Recent Projects. |
 | `WORKSPACE` | Full 3-column Studio IDE workspace with Explorer, Linter, Live Variables, and Console. |
 
+## `SyncHazardTimeline.DiagnosticKind`
+
+Paket `de.swfdtf.tools`. Kategorie einer Barrieren-Diagnose.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REDUNDANT_DUPLICATE` | Doppelte oder durch eine unmittelbar vorherige Barriere bereits abgedeckte Barriere. |
+| `NO_OP_BARRIER` | Barriere ohne Layoutwechsel und ohne relevante Stage-/Access-Masken. |
+| `OVERLY_BROAD_STAGE` | Zu breite Pipeline-Stage-Maske (z. B. `ALL_COMMANDS`). |
+
 ## `TabularLocalizationBridge.Format`
 
 Paket `de.swfdtf.tools`. Unterstützte Dateiformate.
@@ -8366,6 +8442,18 @@ Paket `de.swfdtf.tools`. Pinselart.
 | `FLATTEN` | Mischt gegen eine feste Zielhöhe. |
 | `RAMP` | Mischt gegen eine geneigte Ebene durch die Pinselmitte. |
 | `NOISE` | Addiert deterministisches Wertrauschen. |
+
+## `TexelDensityOverlay.DensityStatus`
+
+Paket `de.swfdtf.tools`. Bewertung der Texeldichte eines Meshes relativ zum Zielwert.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNDER_DENSE` | Deutlich zu grob: Dichte kleiner als `target / outlierFactor`. |
+| `OPTIMAL` | Innerhalb des zulässigen Bereichs `[target / outlierFactor, target * outlierFactor]`. |
+| `OVER_DENSE` | Deutlich zu fein: Dichte größer als `target * outlierFactor`. |
 
 ## `TokenDiff.Kind`
 

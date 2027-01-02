@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: GlossaryStemmer bis LintAutofixer
+# `de.swfdtf.tools`: GlossaryStemmer bis LightmapUvGenerator.Mesh
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -938,6 +938,155 @@ Studio-Panel „Import-Protokoll“ (`#5641`): zeigt je sichtbarer Zeile des `Im
 | `int rowCount()` | Liefert die Anzahl der aktuell angezeigten Zeilen. | – | Zeilenanzahl | – |
 | `String rowText(int index)` | Liefert den Quelltext einer angezeigten Zeile. | `index`: Zeilenindex | Text der Zeile | `IndexOutOfBoundsException`: bei ungültigem Index |
 | `Optional<ImportProtocolModel.InspectorRequest> activateRow(int index)` | Aktiviert eine Zeile: Warnungs- und Fehlerzeilen öffnen die betroffene Datei im Asset-Inspector. | `index`: Zeilenindex | die gesendete Anfrage oder leer | `IndexOutOfBoundsException`: bei ungültigem Index |
+
+## `IncrementalBakeTracker`
+
+```text
+final class IncrementalBakeTracker
+```
+
+Inkrementeller GI-Rebake-Tracker auf Lightmap-Chart-Ebene (`#4687`). Berechnet für jeden Lightmap-Chart einen deterministischen SHA-256-Abhängigkeits-Hash über dessen Geometrie, Materialzustand sowie sämtliche Lichtquellen, deren Einflusskugel die AABB des Charts schneidet. Beim Verschieben oder Ändern einer Lampe werden ausschließlich die Charts als ungültig markiert und neu gebacken, die im alten oder neuen Einflussradius der geänderten Lampe liegen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IncrementalBakeTracker()` | Erzeugt einen leeren Tracker ohne bisher gebackene Charts. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean affectsChart(IncrementalBakeTracker.ChartSpec chart, IncrementalBakeTracker.LightSpec light)` | Prüft, ob die Einflusskugel einer Lichtquelle die AABB eines Charts berührt oder schneidet. | `chart`: Lightmap-Chart<br>`light`: Lichtquelle | `true`, wenn das Licht den Chart beeinflusst | – |
+| `static String computeChartHash(IncrementalBakeTracker.ChartSpec chart, Collection<IncrementalBakeTracker.LightSpec> lights)` | Berechnet den deterministischen SHA-256-Abhängigkeits-Hash eines Charts inklusive aller beeinflussenden Lichtquellen. | `chart`: Lightmap-Chart<br>`lights`: alle Lichtquellen der Szene | hexadezimaler SHA-256-Hash | – |
+| `IncrementalBakeTracker.RebakePlan planRebake(List<IncrementalBakeTracker.ChartSpec> charts, List<IncrementalBakeTracker.LightSpec> lights)` | Ermittelt ohne Zustandsänderung, welche Charts seit dem letzten Commit neu gebacken werden müssen. | `charts`: alle Charts der Szene<br>`lights`: alle Lichtquellen der Szene | Rebake-Plan mit geänderten und unveränderten Charts | – |
+| `IncrementalBakeTracker.RebakePlan commitBake(List<IncrementalBakeTracker.ChartSpec> charts, List<IncrementalBakeTracker.LightSpec> lights)` | Führt einen inkrementellen Rebake-Commit durch, speichert die neuen Chart-Hashes und liefert den ausgeführten `RebakePlan`. | `charts`: alle Charts der Szene<br>`lights`: alle Lichtquellen der Szene | ausgeführter Plan (`RebakePlan#dirtyCharts()` enthält die tatsächlich neu gebackenen Charts) | – |
+| `Map<String, String> committedHashes()` | Liefert die gespeicherten Chart-Hashes aus dem letzten Bake. | – | unveränderliche Hash-Map | – |
+| `String toJson()` | Serialisiert die gespeicherten Chart-Hashes als JSON für persistente Bake-Caches. | – | JSON-Zeichenkette | – |
+| `static IncrementalBakeTracker fromJson(String json)` | Lädt einen gespeicherten Hash-Stand aus JSON. | `json`: JSON-Zeichenkette | wiederhergestellter Tracker | – |
+
+## `IncrementalBakeTracker.ChartSpec`
+
+```text
+static final record IncrementalBakeTracker.ChartSpec
+```
+
+Beschreibung eines Lightmap-Charts mit Welt-AABB sowie Geometrie- und Material-Fingerabdruck.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Chart-ID |
+| `minX` | `float` | AABB-Minimum X |
+| `minY` | `float` | AABB-Minimum Y |
+| `minZ` | `float` | AABB-Minimum Z |
+| `maxX` | `float` | AABB-Maximum X |
+| `maxY` | `float` | AABB-Maximum Y |
+| `maxZ` | `float` | AABB-Maximum Z |
+| `geometryHash` | `String` | Fingerabdruck der Chart-Geometrie |
+| `materialHash` | `String` | Fingerabdruck des Chart-Materials |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChartSpec(String id, float minX, float minY, float minZ, float maxX, float maxY, float maxZ, String geometryHash, String materialHash)` | Prüft Pflichtfelder und AABB-Grenzen. | `id`<br>`minX`<br>`minY`<br>`minZ`<br>`maxX`<br>`maxY`<br>`maxZ`<br>`geometryHash`<br>`materialHash` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `float minX()` | – | – | – | – |
+| `float minY()` | – | – | – | – |
+| `float minZ()` | – | – | – | – |
+| `float maxX()` | – | – | – | – |
+| `float maxY()` | – | – | – | – |
+| `float maxZ()` | – | – | – | – |
+| `String geometryHash()` | – | – | – | – |
+| `String materialHash()` | – | – | – | – |
+
+## `IncrementalBakeTracker.LightSpec`
+
+```text
+static final record IncrementalBakeTracker.LightSpec
+```
+
+Lichtquelle mit Position, Einflussradius, Intensität und Farbe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Licht-ID |
+| `x` | `float` | Position X |
+| `y` | `float` | Position Y |
+| `z` | `float` | Position Z |
+| `radius` | `float` | Einflussradius in Metern (`>= 0`) |
+| `intensity` | `float` | Lichtstärke (`>= 0`) |
+| `r` | `float` | Farbkanal Rot |
+| `g` | `float` | Farbkanal Grün |
+| `b` | `float` | Farbkanal Blau |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LightSpec(String id, float x, float y, float z, float radius, float intensity, float r, float g, float b)` | Prüft Pflichtfelder und nicht-negative Parameter. | `id`<br>`x`<br>`y`<br>`z`<br>`radius`<br>`intensity`<br>`r`<br>`g`<br>`b` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+| `float radius()` | – | – | – | – |
+| `float intensity()` | – | – | – | – |
+| `float r()` | – | – | – | – |
+| `float g()` | – | – | – | – |
+| `float b()` | – | – | – | – |
+
+## `IncrementalBakeTracker.RebakePlan`
+
+```text
+static final record IncrementalBakeTracker.RebakePlan
+```
+
+Ergebnis einer inkrementellen Rebake-Planung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `dirtyCharts` | `List<String>` | neu zu backende Chart-IDs in stabiler Reihenfolge |
+| `cleanCharts` | `List<String>` | unveränderte, aus dem Cache wiederverwendbare Chart-IDs |
+| `chartHashes` | `Map<String, String>` | neu berechnete Abhängigkeits-Hashes je Chart-ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RebakePlan(List<String> dirtyCharts, List<String> cleanCharts, Map<String, String> chartHashes)` | Kopiert Listen und Map defensiv. | `dirtyCharts`<br>`cleanCharts`<br>`chartHashes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> dirtyCharts()` | – | – | – | – |
+| `List<String> cleanCharts()` | – | – | – | – |
+| `Map<String, String> chartHashes()` | – | – | – | – |
 
 ## `InfiniteScriptLoopDetector`
 
@@ -3184,124 +3333,3 @@ Dreiecksnetz als Eingabe.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `float[] positions()` | – | – | – | – |
 | `int[] indices()` | – | – | – | – |
-
-## `LightmapUvGenerator.Result`
-
-```text
-static final record LightmapUvGenerator.Result
-```
-
-Ergebnis des Unwraps. Die Vertexliste ist je Chart aufgetrennt; `sourceVertex()` verweist auf den Ursprungsvertex, damit weitere Attribute kopiert werden können.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `positions` | `float[]` | Positionen der neuen Vertexliste |
-| `indices` | `int[]` | Dreiecksindizes in dieselbe Reihenfolge wie das Eingabenetz |
-| `lightmapUv` | `float[]` | UV-Set `u,v` in `[0,1]` je neuem Vertex |
-| `sourceVertex` | `int[]` | Ursprungsindex je neuem Vertex |
-| `charts` | `List<LightmapUvGenerator.Chart>` | alle Charts |
-| `atlasWidth` | `int` | Atlasbreite in Texeln |
-| `atlasHeight` | `int` | Atlashöhe in Texeln |
-| `paddingTexels` | `int` | verwendeter Gutter |
-| `utilization` | `double` | Summe der UV-Dreiecksflächen geteilt durch die Atlasfläche |
-| `texelsPerUnit` | `double` | gemeinsame Texeldichte (Texel je Welteinheit, flächengemittelt je Chart) |
-| `minTriangleDensity` | `double` | kleinste Dichte eines Dreiecks (Texel je Welteinheit) nach der Projektion |
-| `maxTriangleDensity` | `double` | größte Dichte eines Dreiecks |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(float[] positions, int[] indices, float[] lightmapUv, int[] sourceVertex, List<LightmapUvGenerator.Chart> charts, int atlasWidth, int atlasHeight, int paddingTexels, double utilization, double texelsPerUnit, double minTriangleDensity, double maxTriangleDensity)` | – | `positions`<br>`indices`<br>`lightmapUv`<br>`sourceVertex`<br>`charts`<br>`atlasWidth`<br>`atlasHeight`<br>`paddingTexels`<br>`utilization`<br>`texelsPerUnit`<br>`minTriangleDensity`<br>`maxTriangleDensity` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] positions()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `float[] lightmapUv()` | – | – | – | – |
-| `int[] sourceVertex()` | – | – | – | – |
-| `List<LightmapUvGenerator.Chart> charts()` | – | – | – | – |
-| `int atlasWidth()` | – | – | – | – |
-| `int atlasHeight()` | – | – | – | – |
-| `int paddingTexels()` | – | – | – | – |
-| `double utilization()` | – | – | – | – |
-| `double texelsPerUnit()` | – | – | – | – |
-| `double minTriangleDensity()` | – | – | – | – |
-| `double maxTriangleDensity()` | – | – | – | – |
-
-## `LineIdAssigner`
-
-```text
-final class LineIdAssigner
-```
-
-Vergibt stabile, im Quelltext verankerte IDs für Dialogzeilen (`#5398`). Eine Dialogzeile ist eine Codezeile mit einem Zeichenkettenliteral außerhalb von Kommentaren und `@->{ … }<<`-Java-Blöcken. Die ID steht als eigene Kommentarzeile `# @id <ID>` unmittelbar darüber, mit gleicher Einrückung. Da der `VJavaFormatter` Kommentarzeilen unverändert lässt und ein verschobener Block die ID-Zeile mitführt, überleben IDs Formatierung und Verschieben. Die ID ist einmal vergeben und wird nie neu erzeugt; `assign(String)` ist idempotent. Ein Block umfasst die ID-Zeile, die Dialogzeile und deren Umbruchfortsetzungen (Zeilen mit größerer Einrückung). Mehrere Dialogzeilen ohne Leerzeile dazwischen sind getrennte Blöcke, sobald jede eine eigene ID-Zeile erhält.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ID_PREFIX` | `String` | `"# @id "` | Präfix der ID-Kommentarzeile. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String assign(String source)` | Fügt jeder Dialogzeile ohne unmittelbar darüber stehende ID-Zeile eine neue ID-Zeile hinzu. | `source`: Quelltext | Quelltext mit ergänzten ID-Zeilen; Zeilenumbrüche als `\n` | – |
-| `static Map<String, String> idToContent(String source)` | Liefert je ID den normalisierten Inhalt ihres Blocks (alle Leerraumzeichen entfernt), damit Umbrüche und Einrückungen den Vergleich nicht verfälschen. | `source`: Quelltext | Abbildung ID → normalisierter Blockinhalt in Quelltextreihenfolge | – |
-
-## `LinguistDefinition`
-
-```text
-final class LinguistDefinition
-```
-
-GitHub-Linguist-Sprachdefinition für vJava (`#5368`): Eintrag für `languages.yml` und `.gitattributes`-Zeile. GitHub erkennt eine neue Sprache erst, wenn der Eintrag in `github-linguist/linguist` übernommen wurde; die `language_id` vergibt dort das Skript `script/update-ids` und fehlt deshalb hier.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `NAME` | `String` | `"vJava"` | Sprachname. |
-| `COLOR` | `String` | `"#2558d9"` | Sprachfarbe in der GitHub-Statistik. |
-| `EXTENSION` | `String` | `".vjava"` | Dateiendung. |
-| `TM_SCOPE` | `String` | `"source.vjava"` | Scope der TextMate-Grammatik. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String languagesYaml()` | Eintrag für `lib/linguist/languages.yml`. | – | YAML | – |
-| `static String gitattributesLine()` | Zeile für `.gitattributes` eines Repositorys. | – | Attributzeile | – |
-| `static void write(Path dir)` | Schreibt `languages.yml` und `gitattributes` in ein Verzeichnis. | `dir`: Zielverzeichnis | – | `IOException`: bei Schreibfehlern |
-
-## `LintAutofixer`
-
-```text
-final class LintAutofixer
-```
-
-Automatische Lint-Fixes für `vjlint --fix` (`#5312`): wendet sichere, idempotente Korrekturen projektweit über alle `.vjava`-Dateien auf Basis von `VJavaLintEngine` an. Behebt sicher und deterministisch: • unbekannte Sprecher (`UNDEFINED_SPEAKER` / `VJ0037`) durch `Character`-Definitionen, • fehlende Sprung-, Aufruf-, Menü-, Kollisions-, Timer-, Trigger-, Event-, Interaktions-, Overlap-, Cutscene-, Timeout-, Tween-End- und Einstiegs-Labels (`MISSING_*_TARGET`, `MISSING_ENTRY_LABEL`) durch Stub-Labels mit `return`, • negative Fade-Dauern (`NEGATIVE_FADE_DURATION` / `VJ0031`) durch Klemmen auf `0.0`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `AUTO_FIXABLE_LINT_CODES` | `Set<String>` | – | Interne Lint-Codes, für die eine sichere automatische Korrektur existiert. |
-| `AUTO_FIXABLE_CODES` | `Set<String>` | – | Katalog-Codes (`VJxxxx`), die zu `AUTO_FIXABLE_LINT_CODES` gehören. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isAutoFixable(VJavaDiagnostic diagnostic)` | Prüft, ob eine Diagnose aus `VJavaLintEngine` automatisch sicher behebbar ist. | `diagnostic`: Diagnose | `true`, wenn ein sicherer Auto-Fix existiert | – |
-| `static LintAutofixer.FixResult fixProject(Path projectRoot)` | Wendet alle sicheren Korrekturen projektweit an und lintet danach erneut. | `projectRoot`: Projektwurzelverzeichnis | Ergebnis mit angewandten Korrekturen und verbleibenden Diagnosen | `IOException`: wenn das Verzeichnis fehlt oder Dateien nicht gelesen/geschrieben werden können |
-| `static int runCli(String[] args, PrintStream out, PrintStream err)` | Kommandozeileneinstieg für `vjlint [--fix] <projektverzeichnis>`. | `args`: Argumente<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code: `0` fehlerfrei, `1` bei verbleibenden Fehlern, `2` bei Aufruffehlern | – |
-| `static void main(String[] args)` | Hauptmethode für den direkten Aufruf als `vjlint`-CLI. | `args`: Kommandozeilenargumente | – | – |

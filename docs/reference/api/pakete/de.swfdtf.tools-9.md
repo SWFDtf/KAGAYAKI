@@ -1,8 +1,590 @@
-# `de.swfdtf.tools`: StudioUndockedWindowManager.UndockedPanelWindow bis TranslationCoverageAuditor
+# `de.swfdtf.tools`: StudioCommandPalette.PaletteCommand bis TemplateValidationGate.StageOutcome
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioCommandPalette.PaletteCommand`
+
+```text
+static final record StudioCommandPalette.PaletteCommand
+```
+
+Single executable command entry registered in `StudioCommandPalette`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique non-blank command identifier |
+| `title` | `String` | human-readable command title |
+| `category` | `String` | logical category label (defaults to `"General"` if null/blank) |
+| `shortcut` | `String` | optional keyboard shortcut display label (empty if null) |
+| `action` | `Runnable` | callback invoked when the command is executed |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PaletteCommand(String id, String title, String category, String shortcut, Runnable action)` | Validates command ID, title, and action, trimming display fields. | `id`<br>`title`<br>`category`<br>`shortcut`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String shortcut()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+
+## `StudioReportAndQaService`
+
+```text
+final class StudioReportAndQaService
+```
+
+Studio analysis, matrix editing, save inspection/fixture generation, Java-block diagnostic mapping, ending verification, release-readiness checklists, and self-contained HTML dashboard reporting (`#0105`, `#0106`, `#0139`, `#0140`, `#0146`, `#0159`, `#0161`, `#0165`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioReportAndQaService()` | Creates a new `StudioReportAndQaService`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<StudioReportAndQaService.TranslationMatrixRow> buildTranslationMatrix(VJavaAst.ProjectAst project, String targetLanguage)` | Builds the translation matrix rows for `targetLanguage` flagging missing entries in red (`missing=true`) (`#0105`). | `project`: parsed project AST<br>`targetLanguage`: target language identifier (e.g., `"english"`) | immutable list of `TranslationMatrixRow` rows | – |
+| `Path upsertTranslationMatrixEntry(Path projectDir, String targetLanguage, String originalText, String translatedText)` | Saves or updates a single translation entry inside `tl/<lang>/translations.vjava` (`#0105`). | `projectDir`: project root directory<br>`targetLanguage`: target language code<br>`originalText`: source dialogue line<br>`translatedText`: updated translation string | path to updated translation script file | `IOException`: if file I/O fails |
+| `List<StudioReportAndQaService.ProfilerHotspot> rankHotspots(ScriptProfiler profiler, int limit)` | Ranks labels from `ScriptProfiler` descending by total execution duration (`#0106`). | `profiler`: populated script profiler<br>`limit`: max entries to return | ordered list of `ProfilerHotspot` records | – |
+| `List<StudioReportAndQaService.SaveSlotInspectionEntry> inspectSaveDirectory(Path savesDir)` | Inspects all `.ksav` slots in `savesDir`, catching broken/incompatible files with clear migration messages (`#0139`). | `savesDir`: saves directory path | list of `SaveSlotInspectionEntry` records | `IOException`: if directory listing fails |
+| `Path exportSaveAsTestFixture(SaveSlotData slotData, Path fixtureFile)` | Exports a `SaveSlotData` snapshot as a reproducible JSON regression test fixture (`#0140`). | `slotData`: source save slot data<br>`fixtureFile`: destination JSON fixture file path | normalized path to written fixture file | `IOException`: if serialization fails |
+| `SaveSlotData loadTestFixture(Path fixtureFile)` | Loads a previously exported JSON regression test fixture back into `SaveSlotData` (`#0140`). | `fixtureFile`: JSON fixture file path | deserialized `SaveSlotData` | `IOException`: if reading or JSON parsing fails |
+| `List<StudioReportAndQaService.JavaBlockDiagnostic> diagnoseJavaBlocks(VJavaAst.ProjectAst project)` | Compiles all `@->{ ... }<<` blocks and returns 1:1 mapped `.vjava` source line diagnostics (`#0146`). | `project`: scanned project AST | empty list if compilation succeeds, or mapped `JavaBlockDiagnostic` errors | – |
+| `Path exportHtmlDashboard(Path projectDir, Path outputHtml)` | Generates a self-contained HTML project production dashboard with zero external CDN links (`#0159`). | `projectDir`: project root directory<br>`outputHtml`: target HTML file path | normalized path to written HTML file | `IOException`: if scanning or writing fails |
+| `StudioReportAndQaService.EndingCoverageSummary testAllEndings(VJavaAst.ProjectAst ast, List<String> expectedLabels)` | Runs `AutomatedPlaythroughRunner` with all three strategies (`FIRST_CHOICE`, `LAST_CHOICE`, `ROUND_ROBIN`) and summarizes reached vs. missing endings (`#0161`). | `ast`: parsed project AST<br>`expectedLabels`: list of expected ending label names to check | `EndingCoverageSummary` | – |
+| `StudioReportAndQaService.ReleaseReadinessReport evaluateReleaseReadiness(Path projectDir)` | Evaluates full Release-Readiness checklist: icon present, license file present, minimum translation coverage `> 90%`, and `0` lint errors (`#0165`). | `projectDir`: project root directory | `ReleaseReadinessReport` | `IOException`: if project inspection fails |
+
+## `StudioReportAndQaService.EndingCoverageSummary`
+
+```text
+static final record StudioReportAndQaService.EndingCoverageSummary
+```
+
+Multi-strategy endings checklist report (`#0161`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `reachedEndings` | `Set<String>` | immutable set of reached ending labels |
+| `missingEndings` | `List<String>` | immutable list of expected endings never reached |
+| `reports` | `List<AutomatedPlaythroughRunner.PlaythroughReport>` | per-strategy playthrough reports |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EndingCoverageSummary(Set<String> reachedEndings, List<String> missingEndings, List<AutomatedPlaythroughRunner.PlaythroughReport> reports)` | – | `reachedEndings`<br>`missingEndings`<br>`reports` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Set<String> reachedEndings()` | – | – | – | – |
+| `List<String> missingEndings()` | – | – | – | – |
+| `List<AutomatedPlaythroughRunner.PlaythroughReport> reports()` | – | – | – | – |
+
+## `StudioReportAndQaService.JavaBlockDiagnostic`
+
+```text
+static final record StudioReportAndQaService.JavaBlockDiagnostic
+```
+
+Compiler diagnostic mapped directly to a `.vjava` file and 1-based line (`#0146`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceFile` | `String` | project-relative `.vjava` path |
+| `lineNumber` | `int` | 1-based line inside the `.vjava` file |
+| `message` | `String` | compiler diagnostic message |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JavaBlockDiagnostic(String sourceFile, int lineNumber, String message)` | – | `sourceFile`<br>`lineNumber`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `StudioReportAndQaService.ProfilerHotspot`
+
+```text
+static final record StudioReportAndQaService.ProfilerHotspot
+```
+
+Ranked execution profiler hotspot item (`#0106`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | label identifier |
+| `hitCount` | `long` | total execution count |
+| `totalMillis` | `double` | cumulative time in milliseconds |
+| `maxMillis` | `double` | single-step peak time in milliseconds |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProfilerHotspot(String label, long hitCount, double totalMillis, double maxMillis)` | – | `label`<br>`hitCount`<br>`totalMillis`<br>`maxMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `long hitCount()` | – | – | – | – |
+| `double totalMillis()` | – | – | – | – |
+| `double maxMillis()` | – | – | – | – |
+
+## `StudioReportAndQaService.ReleaseReadinessReport`
+
+```text
+static final record StudioReportAndQaService.ReleaseReadinessReport
+```
+
+Release-readiness evaluation report (`#0165`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ready` | `boolean` | `true` when icon, license, `>90%` i18n, and 0 lint errors pass |
+| `hasIcon` | `boolean` | whether a valid icon file exists |
+| `hasLicense` | `boolean` | whether `LICENSE` / `LICENSE.txt` / `LICENSE.md` exists |
+| `minTranslationPct` | `double` | minimum language coverage percentage (100.0 if no target translations) |
+| `lintErrors` | `int` | error count from `VJavaLinter` |
+| `summary` | `String` | formatted checklist summary |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReleaseReadinessReport(boolean ready, boolean hasIcon, boolean hasLicense, double minTranslationPct, int lintErrors, String summary)` | – | `ready`<br>`hasIcon`<br>`hasLicense`<br>`minTranslationPct`<br>`lintErrors`<br>`summary` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean ready()` | – | – | – | – |
+| `boolean hasIcon()` | – | – | – | – |
+| `boolean hasLicense()` | – | – | – | – |
+| `double minTranslationPct()` | – | – | – | – |
+| `int lintErrors()` | – | – | – | – |
+| `String summary()` | – | – | – | – |
+
+## `StudioReportAndQaService.SaveSlotInspectionEntry`
+
+```text
+static final record StudioReportAndQaService.SaveSlotInspectionEntry
+```
+
+Save-slot inspection entry including graceful migration guidance for broken slots (`#0139`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `slotId` | `String` | slot file base name |
+| `valid` | `boolean` | `true` if deserialization succeeded |
+| `currentLabel` | `String` | active script label if valid |
+| `playtimeSeconds` | `double` | recorded playtime in seconds |
+| `variableCount` | `int` | number of stored state variables |
+| `migrationHint` | `String` | diagnostic or migration guidance if invalid or version-mismatched |
+| `slotData` | `SaveSlotData` | loaded `SaveSlotData` when valid, else `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveSlotInspectionEntry(String slotId, boolean valid, String currentLabel, double playtimeSeconds, int variableCount, String migrationHint, SaveSlotData slotData)` | – | `slotId`<br>`valid`<br>`currentLabel`<br>`playtimeSeconds`<br>`variableCount`<br>`migrationHint`<br>`slotData` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String slotId()` | – | – | – | – |
+| `boolean valid()` | – | – | – | – |
+| `String currentLabel()` | – | – | – | – |
+| `double playtimeSeconds()` | – | – | – | – |
+| `int variableCount()` | – | – | – | – |
+| `String migrationHint()` | – | – | – | – |
+| `SaveSlotData slotData()` | – | – | – | – |
+
+## `StudioReportAndQaService.TranslationMatrixRow`
+
+```text
+static final record StudioReportAndQaService.TranslationMatrixRow
+```
+
+Single editable row in the Studio Translation Matrix (`#0105`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceText` | `String` | source dialogue line |
+| `speakerId` | `String` | optional speaker ID |
+| `targetLanguage` | `String` | target language code |
+| `translatedText` | `String` | existing translated string, or empty if missing |
+| `missing` | `boolean` | `true` when target translation is absent/blank |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TranslationMatrixRow(String sourceText, String speakerId, String targetLanguage, String translatedText, boolean missing)` | – | `sourceText`<br>`speakerId`<br>`targetLanguage`<br>`translatedText`<br>`missing` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceText()` | – | – | – | – |
+| `String speakerId()` | – | – | – | – |
+| `String targetLanguage()` | – | – | – | – |
+| `String translatedText()` | – | – | – | – |
+| `boolean missing()` | – | – | – | – |
+
+## `StudioTutorialOverlay`
+
+```text
+final class StudioTutorialOverlay extends UiNode
+```
+
+Interaktiver Studio-Onboarding-Coach (`#3045`): ein `UiNode`-Overlay, das kontextabhängige Schritt-für-Schritt-Markierungen direkt über Editor, Szene-Canvas und Inspector einblendet und auf echte Nutzeraktionen wartet. Das Studio meldet jede Aktion als `StudioEvent`; nur das für den aktuellen `Step` erwartete Ereignis schaltet die Lektion weiter – alles andere lässt den Zustand unverändert, sodass der Fortschritt bei gleicher Ereignisfolge deterministisch ist. Abgeschlossene Lektionen und der laufende Schritt werden atomar in einer JSON-Datei gespeichert und beim nächsten Start wieder geladen. Die Markierung ist ein Kind-Widget, das beim `layout(Rect2f)` über den Panel-Bereich gelegt und auf die Overlay-Fläche begrenzt wird; ohne aktive Lektion ist sie unsichtbar. Die Anbindung an das `StudioWindowController`-Event-System ist noch nicht verdrahtet: das Studio muss `onStudioEvent(StudioEvent)` und `bindPanel(Panel, Rect2f)` aufrufen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PROGRESS_SCHEMA` | `String` | `"kagayaki.tutorial-progress/v1"` | Schema-Kennung der Fortschrittsdatei. |
+| `MARKER_OUTSET` | `float` | `4.0` | Abstand der Markierung zum Panel in Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioTutorialOverlay(Path progressFile)` | Erzeugt das Overlay und lädt gespeicherten Fortschritt. | `progressFile`: Fortschrittsdatei (darf noch nicht existieren) | `IOException`: bei Lesefehlern oder ungültigem Inhalt |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void bindPanel(StudioTutorialOverlay.Panel panel, Rect2f bounds)` | Setzt den Bildschirmbereich eines Panels (logische Overlay-Koordinaten). | `panel`: Panel<br>`bounds`: Bereich | – | – |
+| `void start(StudioTutorialOverlay.Lesson lesson)` | Startet eine Lektion neu oder setzt sie fort, falls sie bereits läuft; abgeschlossene Lektionen starten von vorn. | `lesson`: Lektion | – | `IOException`: wenn der Zustand nicht gespeichert werden kann |
+| `void resume(StudioTutorialOverlay.Lesson lesson)` | Setzt eine gespeicherte laufende Lektion fort, falls `lesson` die gespeicherte ID und Schrittzahl hat. | `lesson`: Lektionsdefinition | – | `IOException`: wenn der Zustand nicht gespeichert werden kann |
+| `boolean onStudioEvent(StudioTutorialOverlay.StudioEvent event)` | Verarbeitet ein Studio-Ereignis. Nur das vom aktuellen Schritt erwartete Ereignis schaltet weiter. | `event`: Ereignis | `true`, wenn der Fortschritt vorgerückt ist | `IOException`: wenn der Zustand nicht gespeichert werden kann |
+| `boolean isCompleted(String lessonId)` | Gibt an, ob eine Lektion abgeschlossen wurde. | `lessonId`: Lektions-ID | `true`, wenn abgeschlossen (auch aus früheren Sitzungen) | – |
+| `SortedSet<String> completedLessons()` | Liefert die abgeschlossenen Lektionen. | – | sortierte, unveränderliche Menge | – |
+| `Optional<StudioTutorialOverlay.Step> currentStep()` | Liefert den aktuellen Schritt. | – | Schritt oder leer ohne laufende Lektion | – |
+| `int stepIndex()` | Liefert den Index des aktuellen Schritts. | – | Index ab 0 (0 ohne laufende Lektion) | – |
+| `Optional<Rect2f> markerBounds()` | Liefert den Bereich der Markierung. | – | Markierungsrechteck oder leer, wenn keine Lektion läuft oder das Panel nicht gebunden ist | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `static StudioTutorialOverlay.Lesson firstSceneLesson()` | Liefert die Standard-Lektion „Erste Szene“ (Editor → Canvas → Inspector → Start). | – | Lektion `first_scene` | – |
+
+## `StudioTutorialOverlay.Lesson`
+
+```text
+static final record StudioTutorialOverlay.Lesson
+```
+
+Eine Lektion.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Lektions-ID |
+| `title` | `String` | Titel |
+| `steps` | `List<StudioTutorialOverlay.Step>` | Schritte in Reihenfolge (mindestens einer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Lesson(String id, String title, List<StudioTutorialOverlay.Step> steps)` | Kopiert die Schritte unveränderlich. | `id`<br>`title`<br>`steps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `List<StudioTutorialOverlay.Step> steps()` | – | – | – | – |
+
+## `StudioTutorialOverlay.Panel`
+
+```text
+static final enum StudioTutorialOverlay.Panel
+```
+
+Studio-Bereiche, über denen markiert wird.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EDITOR` | Skript-Editor. |
+| `SCENE_CANVAS` | Szene-Canvas. |
+| `INSPECTOR` | Inspector. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioTutorialOverlay.Panel[] values()` | – | – | – | – |
+| `static StudioTutorialOverlay.Panel valueOf(String name)` | – | `name` | – | – |
+
+## `StudioTutorialOverlay.Step`
+
+```text
+static final record StudioTutorialOverlay.Step
+```
+
+Ein Lektionsschritt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Schritt-ID |
+| `panel` | `StudioTutorialOverlay.Panel` | Panel, über dem markiert wird |
+| `expected` | `StudioTutorialOverlay.StudioEventType` | erwartete Ereignisart |
+| `expectedTarget` | `String` | erwartetes Ziel oder leer für „beliebig“ |
+| `hint` | `String` | Anweisungstext für den Nutzer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Step(String id, StudioTutorialOverlay.Panel panel, StudioTutorialOverlay.StudioEventType expected, String expectedTarget, String hint)` | Prüft Pflichtfelder. | `id`<br>`panel`<br>`expected`<br>`expectedTarget`<br>`hint` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean accepts(StudioTutorialOverlay.StudioEvent event)` | Prüft, ob ein Ereignis diesen Schritt erfüllt. | `event`: Ereignis | `true` bei passender Art und passendem Ziel | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `StudioTutorialOverlay.Panel panel()` | – | – | – | – |
+| `StudioTutorialOverlay.StudioEventType expected()` | – | – | – | – |
+| `String expectedTarget()` | – | – | – | – |
+| `String hint()` | – | – | – | – |
+
+## `StudioTutorialOverlay.StudioEvent`
+
+```text
+static final record StudioTutorialOverlay.StudioEvent
+```
+
+Ein Studio-Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `type` | `StudioTutorialOverlay.StudioEventType` | Art |
+| `target` | `String` | betroffenes Element (z. B. Dateiname oder Knoten-ID), leer wenn nicht relevant |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioEvent(StudioTutorialOverlay.StudioEventType type, String target)` | Normalisiert `null` zu leer. | `type`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StudioTutorialOverlay.StudioEventType type()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+
+## `StudioTutorialOverlay.StudioEventType`
+
+```text
+static final enum StudioTutorialOverlay.StudioEventType
+```
+
+Ereignisarten, die das Studio meldet.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FILE_OPENED` | Eine Datei wurde im Editor geöffnet. |
+| `TEXT_EDITED` | Text im Editor wurde geändert. |
+| `SCENE_NODE_SELECTED` | Ein Knoten im Szene-Canvas wurde ausgewählt. |
+| `SCENE_NODE_MOVED` | Ein Knoten wurde verschoben. |
+| `INSPECTOR_FIELD_EDITED` | Ein Inspector-Feld wurde geändert. |
+| `PROJECT_RUN` | Das Projekt wurde im Live-Fenster gestartet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioTutorialOverlay.StudioEventType[] values()` | – | – | – | – |
+| `static StudioTutorialOverlay.StudioEventType valueOf(String name)` | – | `name` | – | – |
+
+## `StudioUiStylePanel`
+
+```text
+final class StudioUiStylePanel
+```
+
+Inspector-Abschnitt „Live UI Style“ (`#1937`): Regler und Zahlenfeld ändern Abstände, Größen und Flex-Eigenschaften eines Knotens (ID) oder ein Theme-Token (`--name`) im laufenden Spiel über die `UiStyleHotPatchBridge`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioUiStylePanel(Supplier<UiStyleHotPatchBridge> bridge)` | Erzeugt den Abschnitt. | `bridge`: Brücke des laufenden Spiels, `null` solange keines läuft | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiNode node()` | Widget des Abschnitts. | – | Wurzel | – |
+| `TextInput targetInput()` | Knoten-ID- bzw. Token-Feld. | – | Eingabe | – |
+| `Slider slider()` | Wertregler (Anteil am Höchstwert der Eigenschaft). | – | Regler | – |
+| `void bindPipette(Supplier<StudioThemePipetteTool> tool)` | Hängt die Pipette mit Kontrastprüfung an (`#1973`): Textfarbe eingeben, „Pipette“, dann in der Vorschau auf den Hintergrund klicken. | `tool`: Werkzeug des laufenden Spiels, sonst `null` | – | – |
+| `void close()` | Trennt die Verbindung. | – | – | – |
+
+## `StudioUndockedWindowManager`
+
+```text
+final class StudioUndockedWindowManager
+```
+
+Manages optional undocked secondary/tertiary Studio windows (Flow Graph, Live Variables, Script Linter, Console) with strict OpenGL context isolation from Window B (`#0163`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioUndockedWindowManager()` | Creates a `StudioUndockedWindowManager`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StudioUndockedWindowManager.UndockedPanelWindow undock(StudioUndockedWindowManager.DockablePanel panel, List<WindowManager.MonitorInfo> monitors, int targetMonitorIndex, long gameWindowHandle)` | Undocks `panel` onto the target monitor index while preserving strict OpenGL context isolation from `gameWindowHandle`. | `panel`: panel to detach into a dedicated window<br>`monitors`: available OS display monitors (may be empty in headless mode)<br>`targetMonitorIndex`: preferred zero-based monitor index (clamped safely)<br>`gameWindowHandle`: Window B GLFW handle used only as shared texture owner reference | descriptor of the opened `UndockedPanelWindow` | – |
+| `boolean redock(StudioUndockedWindowManager.DockablePanel panel)` | Re-docks `panel` back into the main Studio window and closes its detached descriptor. | `panel`: panel to re-dock | `true` if the panel was previously undocked | – |
+| `boolean isUndocked(StudioUndockedWindowManager.DockablePanel panel)` | Checks whether `panel` is currently undocked. | `panel`: panel identifier | `true` if undocked | – |
+| `List<StudioUndockedWindowManager.UndockedPanelWindow> getUndockedWindows()` | Returns an immutable list of all currently open undocked panel windows. | – | immutable list of `UndockedPanelWindow` | – |
+| `void closeAll()` | Closes and clears all undocked Studio windows. | – | – | – |
+
+## `StudioUndockedWindowManager.DockablePanel`
+
+```text
+static final enum StudioUndockedWindowManager.DockablePanel
+```
+
+Studio tool panels eligible for multi-monitor undocking.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOW_GRAPH` | Interactive Story Flow Graph panel. |
+| `LIVE_VARIABLES` | Live StateStore / Persistent variable inspector panel. |
+| `SCRIPT_LINTER` | Project lint diagnostics panel. |
+| `CONSOLE` | Engine log and live Java evaluation console panel. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioUndockedWindowManager.DockablePanel[] values()` | – | – | – | – |
+| `static StudioUndockedWindowManager.DockablePanel valueOf(String name)` | – | `name` | – | – |
+| `String getDefaultTitle()` | Returns the window title for this undocked panel. | – | panel window title | – |
+| `int getDefaultWidth()` | Returns the default window width in screen coordinates. | – | width | – |
+| `int getDefaultHeight()` | Returns the default window height in screen coordinates. | – | height | – |
+
+## `StudioUndockedWindowManager.GlContextIsolationToken`
+
+```text
+static final record StudioUndockedWindowManager.GlContextIsolationToken
+```
+
+Explicit OpenGL 3.3 context isolation descriptor enforcing context-current switching and separate VAO/FBO namespaces between Window B (Live Game) and each undocked panel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `contextId` | `String` | unique logical OpenGL context identifier |
+| `shareGroupOwnerHandle` | `long` | optional shared texture-namespace owner handle (Window B) |
+| `isolatedFromGameContext` | `boolean` | always `true` to enforce context isolation |
+| `requiresContextSwitchOnDraw` | `boolean` | always `true` so callers bind this window context before draw |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlContextIsolationToken(String contextId, long shareGroupOwnerHandle, boolean isolatedFromGameContext, boolean requiresContextSwitchOnDraw)` | Enforces strict context isolation invariants. | `contextId`<br>`shareGroupOwnerHandle`<br>`isolatedFromGameContext`<br>`requiresContextSwitchOnDraw` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String contextId()` | – | – | – | – |
+| `long shareGroupOwnerHandle()` | – | – | – | – |
+| `boolean isolatedFromGameContext()` | – | – | – | – |
+| `boolean requiresContextSwitchOnDraw()` | – | – | – | – |
 
 ## `StudioUndockedWindowManager.UndockedPanelWindow`
 
@@ -499,6 +1081,128 @@ Nachweis für ein Ende.
 | `String ending()` | – | – | – | – |
 | `List<StoryDecision> decisions()` | – | – | – | – |
 | `Map<String, Object> flags()` | – | – | – | – |
+
+## `SyncHazardTimeline`
+
+```text
+final class SyncHazardTimeline
+```
+
+Barrier- und Hazard-Visualisierung für Render-Graph-Frames (`#4757`). Stellt alle `BarrierPlanner`-Barrieren eines Frames als chronologische Zeitleiste samt Pipeline-Stage-Masks und Layout-Transitionen dar und markiert überflüssige (doppelte, ohne zwischenliegende Ressourcennutzung oder reine No-Op-Barrieren) sowie zu breit gesetzte Barrieren (`BarrierPlanner#STAGE_ALL_COMMANDS`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SyncHazardTimeline analyze(List<BarrierPlanner.Pass> passes, BarrierPlanner.Plan plan)` | Analysiert einen `BarrierPlanner.Plan` über die zugehörigen Render-Pässe und erzeugt eine Zeitleiste inklusive Redundanz- und Stage-Breiten-Diagnosen. | `passes`: Render-Pässe in Ausführungsreihenfolge<br>`plan`: geplanter (oder manuell erweiterter) Barrieren-Plan | analysierte Zeitleiste | – |
+| `List<String> passNames()` | Liefert die Namen aller analysierten Render-Pässe. | – | Pass-Namen | – |
+| `List<SyncHazardTimeline.TimelineEntry> entries()` | Liefert alle Zeitleisten-Einträge in Frame-Reihenfolge. | – | unveränderliche Zeitleistenliste | – |
+| `List<SyncHazardTimeline.Diagnostic> diagnostics()` | Liefert alle erkannten Barrieren-Diagnosen. | – | unveränderliche Diagnoseliste | – |
+| `int redundantCount()` | Liefert die Anzahl der als überflüssig erkannten Barrieren. | – | Anzahl überflüssiger Barrieren | – |
+| `int overlyBroadCount()` | Liefert die Anzahl der Barrieren mit zu breiter Stage-Maske. | – | Anzahl zu breiter Barrieren | – |
+| `String toTimelineText()` | Formatiert die Barrieren-Zeitleiste als lesbaren Studio-Text mit Stage-Masks und Warnmarkierungen. | – | formatierte Zeitleiste | – |
+| `static String formatStage(long stageMask)` | Formatiert eine 64-Bit-Stage-Maske lesbar für die Studio-Anzeige. | `stageMask`: `VkPipelineStageFlags2` | lesbare Stage-Bezeichnung | – |
+
+## `SyncHazardTimeline.Diagnostic`
+
+```text
+static final record SyncHazardTimeline.Diagnostic
+```
+
+Diagnose an einer einzelnen Barriere in der Zeitleiste.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `SyncHazardTimeline.DiagnosticKind` | Art des Befunds |
+| `commandIndex` | `int` | Index des auslösenden `Command` im Plan |
+| `beforePass` | `int` | Pass-Index, vor dem die Barriere steht |
+| `resource` | `String` | betroffene Ressource |
+| `message` | `String` | verständliche Diagnosemeldung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(SyncHazardTimeline.DiagnosticKind kind, int commandIndex, int beforePass, String resource, String message)` | Prüft Pflichtfelder. | `kind`<br>`commandIndex`<br>`beforePass`<br>`resource`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `SyncHazardTimeline.DiagnosticKind kind()` | – | – | – | – |
+| `int commandIndex()` | – | – | – | – |
+| `int beforePass()` | – | – | – | – |
+| `String resource()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `SyncHazardTimeline.DiagnosticKind`
+
+```text
+static final enum SyncHazardTimeline.DiagnosticKind
+```
+
+Kategorie einer Barrieren-Diagnose.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REDUNDANT_DUPLICATE` | Doppelte oder durch eine unmittelbar vorherige Barriere bereits abgedeckte Barriere. |
+| `NO_OP_BARRIER` | Barriere ohne Layoutwechsel und ohne relevante Stage-/Access-Masken. |
+| `OVERLY_BROAD_STAGE` | Zu breite Pipeline-Stage-Maske (z. B. `ALL_COMMANDS`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SyncHazardTimeline.DiagnosticKind[] values()` | – | – | – | – |
+| `static SyncHazardTimeline.DiagnosticKind valueOf(String name)` | – | `name` | – | – |
+
+## `SyncHazardTimeline.TimelineEntry`
+
+```text
+static final record SyncHazardTimeline.TimelineEntry
+```
+
+Einzelner Zeitleisten-Eintrag einer Image-Barriere im Frame.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `commandIndex` | `int` | Index des `Command` im Plan |
+| `beforePass` | `int` | Pass-Index |
+| `passName` | `String` | Name des Zielpasses (oder `"<frame-end>"`) |
+| `kind` | `BarrierPlanner.Kind` | Barrieren-Befehlsart |
+| `barrier` | `BarrierPlanner.ImageBarrier` | zugrunde liegende `ImageBarrier` |
+| `diagnostics` | `List<SyncHazardTimeline.Diagnostic>` | an dieser Barriere erkannte Diagnosen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TimelineEntry(int commandIndex, int beforePass, String passName, BarrierPlanner.Kind kind, BarrierPlanner.ImageBarrier barrier, List<SyncHazardTimeline.Diagnostic> diagnostics)` | Prüft Felder und kopiert die Diagnoseliste defensiv. | `commandIndex`<br>`beforePass`<br>`passName`<br>`kind`<br>`barrier`<br>`diagnostics` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isRedundant()` | Meldet, ob diese Barriere als überflüssig markiert wurde. | – | `true` bei doppelter oder wirkungsloser Barriere | – |
+| `boolean isOverlyBroad()` | Meldet, ob diese Barriere eine zu breite Stage-Maske verwendet. | – | `true` bei `DiagnosticKind#OVERLY_BROAD_STAGE` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int commandIndex()` | – | – | – | – |
+| `int beforePass()` | – | – | – | – |
+| `String passName()` | – | – | – | – |
+| `BarrierPlanner.Kind kind()` | – | – | – | – |
+| `BarrierPlanner.ImageBarrier barrier()` | – | – | – | – |
+| `List<SyncHazardTimeline.Diagnostic> diagnostics()` | – | – | – | – |
 
 ## `SyntheticSpeechPlaceholderGenerator`
 
@@ -1971,759 +2675,3 @@ Ergebnis einer Stufe.
 | `TemplateValidationGate.Stage stage()` | – | – | – | – |
 | `boolean passed()` | – | – | – | – |
 | `String message()` | – | – | – | – |
-
-## `TerrainSculptor`
-
-```text
-final class TerrainSculptor
-```
-
-Pinsel-Engine des Level-Editors für 16-Bit-Heightmaps (`#3845`): Raise, Lower, Smooth, Flatten, Ramp und Noise mit einstellbarem Radius, einstellbarer Stärke und Falloff-Kurve. Die Höhen liegen als vorzeichenlose 16-Bit-Werte (`0..65535`) vor und entsprechen `0 .. heightRange` Metern. Ein Strich (`stroke`) verändert nur das Pinselrechteck und aktualisiert im selben Aufruf (1) die Heightmap, (2) die Normalmap (`(nx, nz)` je Texel, dieselbe Sobel-Formel wie `de.swfdtf.graphics.HeightmapNormals`, nur im Pinselrechteck plus 1 Texel Rand) und (3) die Physik-Collider eines angeschlossenen `TerrainColliderGenerator`, dessen Chunks synchron neu gebaut und integriert werden. Zeilen werden parallel bearbeitet. Nicht thread-sicher: ein Editor-Thread ruft `stroke` auf.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_STEP` | `float` | `4096.0` | Größte Höhenänderung je Strich bei Stärke 1 für Raise, Lower und Noise (16-Bit-Einheiten). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TerrainSculptor(int width, int height, double spacing, double heightRange)` | Erzeugt eine flache Höhenkarte auf Höhe `0` samt passender Normalmap. | `width`: Texel in X (mindestens 2)<br>`height`: Texel in Z (mindestens 2)<br>`spacing`: Texelabstand in Metern<br>`heightRange`: Höhe in Metern, die dem Wert 65535 entspricht | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int width()` | Breite in Texeln. | – | Texel in X | – |
-| `int height()` | Höhe in Texeln. | – | Texel in Z | – |
-| `int height16(int x, int z)` | Höhe eines Texels als 16-Bit-Wert. | `x`: Spalte<br>`z`: Zeile | Wert `0..65535` | – |
-| `double heightMeters(int x, int z)` | Höhe eines Texels in Metern. | `x`: Spalte<br>`z`: Zeile | `height16 · heightRange / 65535` | – |
-| `double heightRange()` | Höhe in Metern, die dem Wert 65535 entspricht. | – | Höhenumfang | – |
-| `double spacing()` | Texelabstand. | – | Abstand in Metern | – |
-| `void setHeight16(int x, int z, int value)` | Setzt einen Texel (nur für den Aufbau; die Normalmap wird danach über `rebuildNormals` erneuert). | `x`: Spalte<br>`z`: Zeile<br>`value`: Wert `0..65535` | – | – |
-| `void rebuildNormals()` | Berechnet die komplette Normalmap neu. | – | – | – |
-| `float[] normals()` | Normalmap: `(nx, nz)` je Texel, zeilenweise (Länge `2 · width · height`), Live-Ansicht. | – | Normalen | – |
-| `TerrainColliderGenerator.HeightSource heightSource()` | Die Höhen als Float-Quelle in Metern für den `TerrainColliderGenerator`. | – | Höhenquelle (Live-Ansicht dieser Heightmap) | – |
-| `void attachCollider(TerrainColliderGenerator generator)` | Schließt einen Collider-Generator an; jeder Strich baut danach die betroffenen Chunks neu. | `generator`: Generator über `heightSource()` oder `null` zum Lösen | – | – |
-| `TerrainSculptor.StrokeResult stroke(TerrainSculptor.Brush brush, double cx, double cz)` | Führt einen Pinselstrich aus. | `brush`: Pinsel<br>`cx`: Mitte in Texelkoordinaten (X)<br>`cz`: Mitte in Texelkoordinaten (Z) | betroffenes Rechteck und Zeiten | `IllegalStateException`: wenn der Collider nicht innerhalb von 5 s fertig wird |
-| `TerrainSculptor.StrokeResult editedRect(int x0, int z0, int w, int h)` | Meldet eine von außen geschriebene Heightmap-Änderung (z. B. Straßen-Carving über `setHeight16`): aktualisiert Normalmap und Collider im Rechteck wie nach einem Pinselstrich. | `x0`: erste geänderte Spalte<br>`z0`: erste geänderte Zeile<br>`w`: Breite in Texeln<br>`h`: Höhe in Texeln | Zeiten (die Heightmap-Zeit ist 0) | `IllegalStateException`: wenn der Collider nicht innerhalb von 5 s fertig wird |
-| `void fill(int value)` | Setzt alle Texel auf einen Wert (für Tests und Neuanlage); die Normalmap wird mit aktualisiert. | `value`: Wert `0..65535` | – | – |
-
-## `TerrainSculptor.Brush`
-
-```text
-static final record TerrainSculptor.Brush
-```
-
-Pinseleinstellung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `mode` | `TerrainSculptor.Mode` | Pinselart |
-| `radius` | `double` | Radius in Texeln (`> 0`) |
-| `strength` | `double` | Stärke `0..1` |
-| `falloff` | `TerrainSculptor.Falloff` | Falloff-Kurve |
-| `target` | `double` | Zielhöhe (16-Bit-Einheiten) für `Mode#FLATTEN`, `NaN` = Höhe der Pinselmitte |
-| `rampSlope` | `double` | Steigung für `Mode#RAMP` in 16-Bit-Einheiten je Texel |
-| `rampAngle` | `double` | Steigrichtung für `Mode#RAMP` in Radiant (0 = `+x`) |
-| `noiseScale` | `double` | Merkmalsgröße für `Mode#NOISE` in Texeln (`> 0`) |
-| `noiseSeed` | `long` | Startwert für `Mode#NOISE` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Brush(TerrainSculptor.Mode mode, double radius, double strength, TerrainSculptor.Falloff falloff, double target, double rampSlope, double rampAngle, double noiseScale, long noiseSeed)` | Prüft Radius, Stärke und Rauschgröße. | `mode`: Pinselart<br>`radius`: Radius<br>`strength`: Stärke<br>`falloff`: Falloff-Kurve<br>`target`: Zielhöhe<br>`rampSlope`: Steigung<br>`rampAngle`: Richtung<br>`noiseScale`: Rauschgröße<br>`noiseSeed`: Startwert | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TerrainSculptor.Brush of(TerrainSculptor.Mode mode, double radius, double strength, TerrainSculptor.Falloff falloff)` | Pinsel mit Standardwerten für die modusspezifischen Parameter. | `mode`: Pinselart<br>`radius`: Radius in Texeln<br>`strength`: Stärke `0..1`<br>`falloff`: Falloff-Kurve | Pinsel | – |
-| `TerrainSculptor.Brush withTarget(double target)` | Kopie mit fester Zielhöhe. | `target`: Zielhöhe in 16-Bit-Einheiten | Pinsel | – |
-| `TerrainSculptor.Brush withRamp(double slope, double angle)` | Kopie mit Rampenparametern. | `slope`: Steigung (16-Bit-Einheiten je Texel)<br>`angle`: Richtung in Radiant | Pinsel | – |
-| `TerrainSculptor.Brush withNoise(double scale, long seed)` | Kopie mit Rauschparametern. | `scale`: Merkmalsgröße in Texeln<br>`seed`: Startwert | Pinsel | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TerrainSculptor.Mode mode()` | – | – | – | – |
-| `double radius()` | – | – | – | – |
-| `double strength()` | – | – | – | – |
-| `TerrainSculptor.Falloff falloff()` | – | – | – | – |
-| `double target()` | – | – | – | – |
-| `double rampSlope()` | – | – | – | – |
-| `double rampAngle()` | – | – | – | – |
-| `double noiseScale()` | – | – | – | – |
-| `long noiseSeed()` | – | – | – | – |
-
-## `TerrainSculptor.Falloff`
-
-```text
-static final enum TerrainSculptor.Falloff
-```
-
-Gewichtskurve von der Pinselmitte (`t = 0`) zum Rand (`t = 1`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CONSTANT` | Konstant 1 im ganzen Radius. |
-| `LINEAR` | Linear fallend. |
-| `SMOOTH` | Glatt (`smoothstep`). |
-| `SPHERICAL` | Kuppelförmig (`sqrt(1 − t²)`). |
-| `SHARP` | Spitz (`(1 − t)²`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TerrainSculptor.Falloff[] values()` | – | – | – | – |
-| `static TerrainSculptor.Falloff valueOf(String name)` | – | `name` | – | – |
-| `double weight(double t)` | Gewicht an einer Stelle des Pinsels. | `t`: Abstand zur Mitte geteilt durch den Radius (`0..1`) | Gewicht `0..1` | – |
-
-## `TerrainSculptor.Mode`
-
-```text
-static final enum TerrainSculptor.Mode
-```
-
-Pinselart.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `RAISE` | Hebt das Gelände an. |
-| `LOWER` | Senkt das Gelände ab. |
-| `SMOOTH` | Mischt gegen den 3×3-Mittelwert. |
-| `FLATTEN` | Mischt gegen eine feste Zielhöhe. |
-| `RAMP` | Mischt gegen eine geneigte Ebene durch die Pinselmitte. |
-| `NOISE` | Addiert deterministisches Wertrauschen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TerrainSculptor.Mode[] values()` | – | – | – | – |
-| `static TerrainSculptor.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `TerrainSculptor.StrokeResult`
-
-```text
-static final record TerrainSculptor.StrokeResult
-```
-
-Ergebnis eines Strichs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x0` | `int` | erste veränderte Spalte |
-| `z0` | `int` | erste veränderte Zeile |
-| `w` | `int` | Breite des Pinselrechtecks in Texeln |
-| `h` | `int` | Höhe des Pinselrechtecks in Texeln |
-| `heightNanos` | `long` | Zeit für die Heightmap |
-| `normalNanos` | `long` | Zeit für die Normalmap (läuft nebenläufig zum Collider) |
-| `colliderNanos` | `long` | Zeit für die Physik-Collider ab Ende der Heightmap (`0` ohne Generator) |
-| `totalNanos` | `long` | Wanduhrzeit des ganzen Strichs (Heightmap, danach Normalmap und Collider nebeneinander) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StrokeResult(int x0, int z0, int w, int h, long heightNanos, long normalNanos, long colliderNanos, long totalNanos)` | – | `x0`<br>`z0`<br>`w`<br>`h`<br>`heightNanos`<br>`normalNanos`<br>`colliderNanos`<br>`totalNanos` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x0()` | – | – | – | – |
-| `int z0()` | – | – | – | – |
-| `int w()` | – | – | – | – |
-| `int h()` | – | – | – | – |
-| `long heightNanos()` | – | – | – | – |
-| `long normalNanos()` | – | – | – | – |
-| `long colliderNanos()` | – | – | – | – |
-| `long totalNanos()` | – | – | – | – |
-
-## `TestRunMatrixPanel`
-
-```text
-final class TestRunMatrixPanel
-```
-
-Test-Run-Matrix für Playthrough-Fixtures und JUnit-Suites mit Ergebnisbaum und Sprung zum Fehlschlag (`#1309`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TestRunMatrixPanel(BiConsumer<Path, Integer> editor)` | Erzeugt das Panel. | `editor`: öffnet eine Datei an einer Zeile | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `CompletableFuture<List<TestRunMatrixPanel.TestNode>> runPlaythroughs(Path projectRoot, List<TestRunMatrixPanel.Fixture> fixtures, Executor executor)` | Führt Fixtures asynchron aus. | `projectRoot`: Projektwurzel<br>`fixtures`: Fixtures<br>`executor`: Hintergrund-Executor | Ergebnisknoten | – |
-| `CompletableFuture<List<TestRunMatrixPanel.TestNode>> runJUnit(Path projectRoot, List<String> command, Path reports, long timeoutSecs, Executor executor)` | Startet einen Testbefehl (z. B. `./gradlew test`) und liest die JUnit-XML-Berichte. | `projectRoot`: Arbeitsverzeichnis<br>`command`: Befehl<br>`reports`: Verzeichnis der XML-Berichte<br>`timeoutSecs`: Zeitlimit<br>`executor`: Hintergrund-Executor | Ergebnisknoten | – |
-| `static List<TestRunMatrixPanel.TestNode> readReports(Path reports)` | Liest JUnit-XML-Berichte. | `reports`: Berichtsverzeichnis | ein Knoten je Testfall | `IOException`: bei Lese- oder Formatfehlern |
-| `String render()` | Ergebnisbaum als Text, gruppiert nach Suite. | – | Baum | – |
-| `boolean open(TestRunMatrixPanel.TestNode node)` | Springt zum zugehörigen Label eines Knotens. | `node`: Testknoten | `true`, wenn ein Sprungziel existierte | – |
-
-## `TestRunMatrixPanel.Fixture`
-
-```text
-static final record TestRunMatrixPanel.Fixture
-```
-
-Playthrough-Fixture: an jedem Menü wird der nächste erwartete Choice-Text gewählt (Choice-Assert).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Testname |
-| `label` | `String` | Startlabel |
-| `choices` | `List<String>` | erwartete Optionstexte in Reihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Fixture(String name, String label, List<String> choices)` | – | `name`<br>`label`<br>`choices` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `List<String> choices()` | – | – | – | – |
-
-## `TestRunMatrixPanel.TestNode`
-
-```text
-static final record TestRunMatrixPanel.TestNode
-```
-
-Ein Testknoten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `suite` | `String` | Suite |
-| `name` | `String` | Testname |
-| `passed` | `boolean` | Ergebnis |
-| `message` | `String` | Fehlermeldung oder `""` |
-| `label` | `String` | zugehöriges Label oder `""` |
-| `file` | `Path` | Sprungziel oder `null` |
-| `line` | `int` | Sprungzeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TestNode(String suite, String name, boolean passed, String message, String label, Path file, int line)` | – | `suite`<br>`name`<br>`passed`<br>`message`<br>`label`<br>`file`<br>`line` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String color()` | Knotenfarbe. | – | `green` oder `red` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String suite()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-
-## `TimelineDeadEndDetector`
-
-```text
-final class TimelineDeadEndDetector
-```
-
-Finds checkpoints that point to a label the script no longer has (`#2350`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> orphaned(Map<String, String> checkpoints, Set<String> labels, Map<String, String> fallbacks)` | Lists unresolvable checkpoints. | `checkpoints`: label by checkpoint name<br>`labels`: labels of the compiled script<br>`fallbacks`: new label by old label | `"name -> label"` for every dead end, sorted by name | – |
-
-## `TimelineFrameSchedule`
-
-```text
-final class TimelineFrameSchedule
-```
-
-Deterministischer Bildplan für den Timeline-Batch-Export (`#1358`): ein Intervall wird bei fester Bildrate in Frame-Zeitpunkte zerlegt, unabhängig von der Renderlaufzeit. Das Rendern selbst (offscreen, ohne UI-Chrome) liegt außerhalb dieser Klasse.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static long frameCount(long startMicros, long endMicros, int fps)` | Anzahl der Frames im Intervall `[startMicros, endMicros)`. | `startMicros`: Intervallbeginn in Mikrosekunden<br>`endMicros`: Intervallende in Mikrosekunden, exklusiv<br>`fps`: feste Bildrate | Zahl der Frames | – |
-| `static long frameTimeMicros(long startMicros, long index, int fps)` | Zeitpunkt des Frames mit dem Index innerhalb des Intervalls. | `startMicros`: Intervallbeginn in Mikrosekunden<br>`index`: Frame-Index ab 0<br>`fps`: feste Bildrate | Zeitpunkt in Mikrosekunden | – |
-| `static String frameFileName(String prefix, long index, String ext)` | Dateiname eines Frames, fünfstellig nullgefüllt. | `prefix`: Präfix, z. B. `cutscene`<br>`index`: Frame-Index ab 0<br>`ext`: Dateiendung ohne Punkt, z. B. `png` | Dateiname | – |
-
-## `TimelineMemoryProfiler`
-
-```text
-final class TimelineMemoryProfiler
-```
-
-Shows which variable takes how much room in which save (`#2324`). The output is in the folded-stack format that flame graph viewers read: `slot;namespace;key bytes`. The namespace is the part of the name before the first dot.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TimelineMemoryProfiler.Entry> profile(Path savesDir)` | Measures all variables of all saves. | `savesDir`: save directory | entries, largest first | `IOException`: if a save cannot be read |
-| `static void main(String[] args)` | Command line: `<saves directory>` prints the folded stacks. | `args`: save directory | – | `IOException`: if a save cannot be read |
-
-## `TimelineMemoryProfiler.Entry`
-
-```text
-static final record TimelineMemoryProfiler.Entry
-```
-
-One variable of one save.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `slot` | `String` | save slot |
-| `namespace` | `String` | namespace, `core` without a dot |
-| `key` | `String` | variable name |
-| `bytes` | `long` | encoded size |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(String slot, String namespace, String key, long bytes)` | – | `slot`<br>`namespace`<br>`key`<br>`bytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String slot()` | – | – | – | – |
-| `String namespace()` | – | – | – | – |
-| `String key()` | – | – | – | – |
-| `long bytes()` | – | – | – | – |
-
-## `TimelinePosterExporter`
-
-```text
-final class TimelinePosterExporter
-```
-
-Draws a finished save tree as a vector poster in SVG and PDF, with CG thumbnails where given (`#2366`). The PDF uses the built-in Helvetica, so characters outside Windows-1252 appear as `?` there.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String svg(MerkleTimelineDag dag, Map<ContentHash, byte[]> thumbnails)` | SVG poster. | `dag`: save tree<br>`thumbnails`: PNG per node, may be empty | SVG document | – |
-| `static byte[] pdf(MerkleTimelineDag dag, Map<ContentHash, byte[]> thumbnails)` | One-page PDF poster. | `dag`: save tree<br>`thumbnails`: PNG per node, may be empty | PDF file | `IllegalArgumentException`: if a thumbnail is not a readable image |
-
-## `TimelineScriptSync`
-
-```text
-final class TimelineScriptSync
-```
-
-Bidirektionale Synchronisation zwischen Dope-Sheet/Kurven-Editor und `.vjava`-Text (`#1235`). `load` liest die `move`-Anweisungen (inkl. `ease` und `parallel:`-Blöcken) eines Labels bzw. die einzeiligen Interpolationsschritte eines ATL-`transform`-Blocks in eine `SceneTimeline`. `writeBack()` ersetzt ausschließlich die Textstellen geänderter Werte; alle übrigen Zeichen (Kommentare, Abstände, Zeilenenden) bleiben byteidentisch. Nicht darstellbare Änderungen werden in `diagnostics()` gemeldet und nicht geschrieben.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TimelineScriptSync load(String source, String block)` | Liest die Animationen eines Blocks. | `source`: Skripttext<br>`block`: Name eines `label` oder `transform` | Synchronisationssitzung | – |
-| `SceneTimeline timeline()` | Zeitleiste für Dope-Sheet und Kurven-Editor. | – | veränderbare Zeitleiste | – |
-| `List<String> diagnostics()` | Meldungen des letzten `writeBack()`. | – | nicht übernommene oder angenäherte Änderungen | – |
-| `String writeBack()` | Schreibt geänderte Keyframes und Kurven minimal-invasiv in den Skripttext. | – | neuer Text; ohne Änderungen identisch mit der Eingabe | – |
-
-## `TitleCardBatch`
-
-```text
-final class TitleCardBatch
-```
-
-Titelkarten je Sprache aus einer SVG-Vorlage (`#2761`). Gelesen werden `viewBox`, `rect` und `text`; Texte kommen aus den `translate`-Blöcken und werden auf `textLength` eingepasst. `font-family` nennt eine Datei unter `assets/fonts`, `{lang}` darin steht für die Sprache.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Einstieg: `<Projekt> <Vorlage.svg> <Zielordner> <Sprache>...`. | `args`: Argumente | – | `IOException`: wie `build` |
-| `static List<Path> build(Path projectRoot, Path template, Path target, List<String> languages)` | Baut `<vorlage>_<sprache>.jpg` für jede Sprache. | `projectRoot`: Projektverzeichnis<br>`template`: SVG-Vorlage<br>`target`: Zielordner<br>`languages`: Sprachen | geschriebene Dateien | `IOException`: wenn Lesen, Schreiben oder die Vorlage scheitert oder einer Schrift Zeichen fehlen |
-
-## `TmConcordanceIndex`
-
-```text
-final class TmConcordanceIndex
-```
-
-Teilstring-Suche über alle TM-Einträge mit Trigramm-Index (`#2683`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TmConcordanceIndex()` | Leerer Bestand. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(String source, String translation)` | Nimmt ein Übersetzungspaar auf. | `source`: Quelltext<br>`translation`: Übersetzung | – | – |
-| `List<TmConcordanceIndex.Entry> search(String query)` | Findet Paare, die den Suchtext enthalten. | `query`: Suchtext, Groß-/Kleinschreibung egal | alle Einträge, deren Quelle oder Übersetzung den Text enthält | – |
-
-## `TmConcordanceIndex.Entry`
-
-```text
-static final record TmConcordanceIndex.Entry
-```
-
-Ein TM-Eintrag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | Quelltext |
-| `translation` | `String` | Übersetzung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(String source, String translation)` | – | `source`<br>`translation` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `String translation()` | – | – | – | – |
-
-## `TmxMemoryStore`
-
-```text
-final class TmxMemoryStore
-```
-
-Translation Memory im TMX-1.4b-Format: verlustfreies Laden und Speichern von Translation Units samt Sprachcodes, Zeitstempeln, Kontext-Properties, Notizen und Inline-Codes (`#2638`). Der Import liest streamend (StAX) ohne DTD- und Entity-Auflösung und prüft die tragende Struktur; die volle Prüfung gegen die mitgelieferte `tmx14.dtd` leistet `validate(Path)`. Nicht thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_BYTES` | `long` | `268435456` | Obergrenze der Dateigröße beim Laden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TmxMemoryStore(String sourceLanguage)` | Erzeugt einen leeren Speicher. | `sourceLanguage`: Quellsprache (`srclang`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(TmxMemoryStore.Unit unit)` | Fügt eine Unit hinzu. | `unit`: Unit mit mindestens einer Variante | – | – |
-| `List<TmxMemoryStore.Unit> units()` | Liefert alle Units. | – | unveränderliche Sicht | – |
-| `Map<String, String> header()` | Liefert die Header-Attribute. | – | veränderbare Attribute | – |
-| `static TmxMemoryStore load(Path file)` | Lädt eine TMX-Datei. | `file`: Datei | Speicher | `IOException`: bei Lesefehlern, Überschreitung der Grenzen oder ungültiger Struktur |
-| `void save(Path file)` | Speichert als UTF-8-TMX 1.4b mit DOCTYPE. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
-| `static List<String> validate(Path file)` | Prüft eine Datei validierend gegen die mitgelieferte TMX-1.4b-DTD. Fremde externe Entities und eigene Deklarationen im internen DTD-Teil werden abgelehnt. | `file`: TMX-Datei | Fehlermeldungen; leer, wenn die Datei gültig ist | `IOException`: bei Lesefehlern |
-
-## `TmxMemoryStore.Element`
-
-```text
-static final record TmxMemoryStore.Element implements TmxMemoryStore.Part
-```
-
-Element (Inline-Code wie `bpt`/`ph` oder Metadatum wie `prop`/`note`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Elementname |
-| `attributes` | `Map<String, String>` | Attribute in Dateireihenfolge |
-| `content` | `List<TmxMemoryStore.Part>` | Kinder |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Element(String name, Map<String, String> attributes, List<TmxMemoryStore.Part> content)` | – | `name`<br>`attributes`<br>`content` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String text()` | Liefert den gesamten Textinhalt. | – | Text aller Nachfahren | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `Map<String, String> attributes()` | – | – | – | – |
-| `List<TmxMemoryStore.Part> content()` | – | – | – | – |
-
-## `TmxMemoryStore.Part`
-
-```text
-static sealed interface TmxMemoryStore.Part
-```
-
-Inhalt eines Segments oder Metadaten-Elements: Text oder verschachteltes Element.
-
-## `TmxMemoryStore.Text`
-
-```text
-static final record TmxMemoryStore.Text implements TmxMemoryStore.Part
-```
-
-Reiner Text.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `value` | `String` | Text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Text(String value)` | – | `value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String value()` | – | – | – | – |
-
-## `TmxMemoryStore.Unit`
-
-```text
-static final record TmxMemoryStore.Unit
-```
-
-Translation Unit (`tu`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `attributes` | `Map<String, String>` | Attribute (z. B. `tuid`, `creationdate`, `segtype`, `usagecount`) |
-| `metadata` | `List<TmxMemoryStore.Element>` | `prop`/`note`-Elemente, z. B. Kontext-Properties |
-| `variants` | `List<TmxMemoryStore.Variant>` | Sprachvarianten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Unit(Map<String, String> attributes, List<TmxMemoryStore.Element> metadata, List<TmxMemoryStore.Variant> variants)` | – | `attributes`<br>`metadata`<br>`variants` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TmxMemoryStore.Unit of(String tuid, Instant created, Map<String, String> properties, Map<String, String> texts)` | Erzeugt eine einfache Unit. | `tuid`: Kennung<br>`created`: Erstellungszeit<br>`properties`: Kontext-Properties (Typ → Wert)<br>`texts`: Segmenttexte je Sprachcode | Unit | – |
-| `Optional<Instant> created()` | Liefert die Erstellungszeit. | – | Zeitpunkt, leer ohne oder mit unlesbarem `creationdate` | – |
-| `Optional<String> property(String type)` | Liefert den Wert einer Kontext-Property. | `type`: Property-Typ | Wert | – |
-| `Optional<String> text(String language)` | Liefert den Text einer Sprache. | `language`: Sprachcode (Groß-/Kleinschreibung egal) | Segmenttext | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, String> attributes()` | – | – | – | – |
-| `List<TmxMemoryStore.Element> metadata()` | – | – | – | – |
-| `List<TmxMemoryStore.Variant> variants()` | – | – | – | – |
-
-## `TmxMemoryStore.Variant`
-
-```text
-static final record TmxMemoryStore.Variant
-```
-
-Sprachvariante (`tuv`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `attributes` | `Map<String, String>` | Attribute inklusive `xml:lang` |
-| `metadata` | `List<TmxMemoryStore.Element>` | `prop`/`note`-Elemente |
-| `segment` | `List<TmxMemoryStore.Part>` | Inhalt von `seg` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Variant(Map<String, String> attributes, List<TmxMemoryStore.Element> metadata, List<TmxMemoryStore.Part> segment)` | – | `attributes`<br>`metadata`<br>`segment` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String language()` | Liefert den Sprachcode. | – | Wert von `xml:lang` | – |
-| `String text()` | Liefert den Segmenttext ohne Markup. | – | Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, String> attributes()` | – | – | – | – |
-| `List<TmxMemoryStore.Element> metadata()` | – | – | – | – |
-| `List<TmxMemoryStore.Part> segment()` | – | – | – | – |
-
-## `TokenDiff`
-
-```text
-final class TokenDiff
-```
-
-Unterschied zweier Texte auf Wort- und Zeichenebene, farbig ausgezeichnet (`#2755`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TokenDiff.Part> diff(String before, String after)` | Vergleicht über die längste gemeinsame Teilfolge. | `before`: alter Text<br>`after`: neuer Text | Stücke in Lesereihenfolge | – |
-| `static String markup(List<TokenDiff.Part> parts)` | Auszeichnung für die Anzeige: Hinzugefügtes grün, Gelöschtes rot und durchgestrichen. | `parts`: Stücke | Text mit `{color}`-Tags; Klammern des Originals sind maskiert | – |
-
-## `TokenDiff.Kind`
-
-```text
-static final enum TokenDiff.Kind
-```
-
-Art eines Stücks.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SAME` | In beiden Texten. |
-| `ADDED` | Nur im neuen. |
-| `REMOVED` | Nur im alten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TokenDiff.Kind[] values()` | – | – | – | – |
-| `static TokenDiff.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `TokenDiff.Part`
-
-```text
-static final record TokenDiff.Part
-```
-
-Ein Stück.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `TokenDiff.Kind` | Art |
-| `text` | `String` | Wort, Leerraum oder einzelnes Satzzeichen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Part(TokenDiff.Kind kind, String text)` | – | `kind`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TokenDiff.Kind kind()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `TopDownRpgStarter`
-
-```text
-final class TopDownRpgStarter
-```
-
-Erzeugt die Vorlage `TOP_DOWN_RPG` (`#3028`, `#3052`, `#3053`): begehbares Dorf mit Mehr-Ebenen-Tilemap (`assets/maps/*.tmj` plus `@tilemap`-Deklaration), drei NPCs, Quest-Log, Inventar (Anzeige im HUD und Menü per Taste), Portalübergang in ein Dungeon-Gebiet sowie integriertem Rundenkampf (`RpgTurnBattleSystem`) und persistenter Welt-Interaktion (`WorldInteractableMap`). Hintergrundbilder und Kollisionsrechtecke werden aus denselben Kacheldaten erzeugt wie die Kartendateien, da die Laufzeit `@tilemap`-Deklarationen nicht selbst zeichnet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAP_VILLAGE` | `String` | `"village"` | Kartenkennung des Dorfes. |
-| `MAP_DUNGEON` | `String` | `"dungeon"` | Kartenkennung des Gewölbes. |
-| `DUNGEON_CHEST_X` | `int` | `16` | Kachel-Spalte der Gewölbe-Schatztruhe. |
-| `DUNGEON_CHEST_Y` | `int` | `4` | Kachel-Zeile der Gewölbe-Schatztruhe. |
-| `DUNGEON_LEVER_X` | `int` | `6` | Kachel-Spalte des Gewölbe-Hebels. |
-| `DUNGEON_LEVER_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Hebels. |
-| `DUNGEON_MINIBOSS_X` | `int` | `16` | Kachel-Spalte des Gewölbe-Minibosses. |
-| `DUNGEON_MINIBOSS_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Minibosses. |
-| `DUNGEON_BOSS_ID` | `String` | `"frost_warden"` | Kennung des Gewölbe-Minibosses. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static WorldInteractableMap createWorldMap(StateStore state)` | Erzeugt die persistente `WorldInteractableMap` der Vorlage mit Truhe, Hebel und Miniboss im Gewölbe. | `state`: Spielzustand | konfigurierte Interaktionskarte | – |
-| `static RpgTurnBattleSystem createDungeonBattle(StateStore state, long seed, boolean restore)` | Erzeugt oder rekonstruiert den Rundenkampf gegen den Gewölbe-Miniboss aus dem `StateStore`. | `state`: Spielzustand<br>`seed`: deterministischer Kampf-Seed<br>`restore`: `true`, um gespeicherte Kampf-HP/-MP zu übernehmen | konfiguriertes `RpgTurnBattleSystem` | – |
-| `static RpgBalancePreview.HeroBaseline defaultHeroBaseline(boolean hasSword)` | Liefert die Helden-Referenzwerte der `TOP_DOWN_RPG`-Vorlage für den Studio-Balancer (`RpgBalancePreview`, `#3054`). | `hasSword`: `true`, wenn das Kurzschwert aus dem Dorf ausgerüstet ist | Helden-Baseline | – |
-| `static List<RpgBalancePreview.DungeonFloorSpec> defaultBalanceFloors()` | Liefert die Standard-Dungeon-Ebenen mit `LootTable`s und Gegnerwerten der `TOP_DOWN_RPG`-Vorlage für den Studio-Balancer (`RpgBalancePreview`, `#3054`). | – | Dungeon-Ebenen-Definitionen | – |
-| `static List<RpgTurnBattleSystem.TurnResult> stepDungeonBattle(StateStore state, RpgTurnBattleSystem.ActionKind action, String actionParam)` | Führt einen Zug im Gewölbe-Rundenkampf aus und speichert alle Ergebnisse zurück in den `StateStore`. | `state`: Spielzustand<br>`action`: Aktionsart<br>`actionParam`: Zauber- oder Item-ID | ausgeführte Rundenergebnisse | – |
-
-## `TranslationCoverageAuditor`
-
-```text
-final class TranslationCoverageAuditor
-```
-
-Audits localization coverage by comparing dialogue `VJavaAst.SayStatement` texts across all labels against `VJavaAst.TranslateBlock` entries per target language.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationCoverageAuditor()` | Creates a new `TranslationCoverageAuditor`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TranslationCoverageAuditor.CoverageReport audit(VJavaAst.ProjectAst project)` | Audits translation coverage for every language declared in `project.translations()`. | `project`: unified project AST (must not be `null`) | immutable `CoverageReport` | – |

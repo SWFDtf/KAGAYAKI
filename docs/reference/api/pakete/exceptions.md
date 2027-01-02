@@ -76,6 +76,10 @@ Paket `de.swfdtf.graphics`. Fehler beim Laden von SPIR-V-Layouts oder beim Binde
 
 Paket `de.swfdtf.graphics`. Ungültiges oder nicht unterstütztes SPIR-V-Modul.
 
+## `VkProfileChecker.UnsupportedDeviceException`
+
+Paket `de.swfdtf.graphics`. Ausnahme beim Start, wenn das gewählte Vulkan-Gerät das geforderte Mindestprofil nicht erfüllt.
+
 ## `VulkanDevice.VulkanUnavailableException`
 
 Paket `de.swfdtf.graphics`. Kein passendes Gerät bzw. kein Loader vorhanden.
@@ -211,6 +215,10 @@ Paket `de.swfdtf.tools`. Wird geworfen, wenn eine Mod-JAR nicht exakt der Lock-D
 ## `ShaderHotReloader.ShaderCompileException`
 
 Paket `de.swfdtf.tools`. Fehler beim Kompilieren oder Linken einer Pipeline.
+
+## `ShaderIncludeGraph.IncludeCycleException`
+
+Paket `de.swfdtf.tools`. Ausnahme bei zyklischen `#include`-Abhängigkeiten.
 
 ## `VpakIntegrityException`
 
