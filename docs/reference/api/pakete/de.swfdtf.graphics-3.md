@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: CleanPixelRotate bis DichromacySimulation.Type
+# `de.swfdtf.graphics`: CleanPixelRotate bis DichromacySimulation
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -394,6 +394,7 @@ Dekodiert Farbglyphen einer OpenType-Schrift (`#2651`) zu vormultiplizierten RGB
 | `int unsupportedPaintCount()` | Liefert die Zahl der bisher übersprungenen, nicht unterstützten `COLRv1`-Paint-Knoten. | – | Anzahl | – |
 | `ColorGlyphDecoder.Kind kind(int glyphId)` | Ermittelt, wie die Glyphe als Farbglyphe vorliegt (Priorität: COLRv1, COLRv0, CBDT, sbix). | `glyphId`: Glyph-ID | Quelle oder `null`, wenn die Glyphe keine Farbdaten besitzt | – |
 | `ColorGlyphDecoder.ColorBitmap render(int glyphId, float pixelSize)` | Rendert eine Farbglyphe. | `glyphId`: Glyph-ID<br>`pixelSize`: Zielgröße (Em in Pixeln) | Bitmap oder `null`, wenn die Glyphe keine Farbdaten besitzt oder nicht dekodierbar ist | – |
+| `void selectPalette(int number)` | Wählt eine der `CPAL`-Paletten der Schrift für die folgenden Glyphen (`#2778`). | `number`: Nummer der Palette; jenseits der vorhandenen gilt die letzte | – | – |
 
 ## `ColorGlyphDecoder.ColorBitmap`
 
@@ -533,6 +534,7 @@ Text-Batch, der Normaltext und Farb-Emoji im selben Draw-Call zeichnet (`#2651`)
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void selectPalette(int number)` | `CPAL`-Palette für folgende `addLayout`-Aufrufe, etwa passend zum UI-Theme (`#2778`). | `number`: Nummer der Palette, 0 = Standard | – | – |
 | `void begin()` | Verwirft alle vorgemerkten Glyphen (Beginn eines Frames/Textfelds). | – | – | – |
 | `void addMask(GlyphAtlas.GlyphRegion region, float x, float y, float width, float height, float[] rgba)` | Merkt eine Maskenglyphe (Abdeckung im Alpha-Kanal) mit Tönung vor. | `region`: Atlas-Region<br>`x`: linke Kante in Pixeln (von links)<br>`y`: obere Kante in Pixeln (von oben)<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln<br>`rgba`: Tönung (nicht vormultipliziert) | – | – |
 | `void addColor(GlyphAtlas.GlyphRegion region, float x, float y, float width, float height, float opacity)` | Merkt eine Farbglyphe (vormultiplizierte Pixel) vor. | `region`: Atlas-Region<br>`x`: linke Kante in Pixeln<br>`y`: obere Kante in Pixeln<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln<br>`opacity`: Gesamtdeckkraft 0..1 | – | – |
@@ -2219,27 +2221,3 @@ Simulation von Protanopie, Deuteranopie und Tritanopie als Viewport-Referenz (Ka
 | :--- | :--- | :--- | :--- | :--- |
 | `static int simulate(int argb, DichromacySimulation.Type type)` | Simuliert eine ARGB-Farbe; Alpha bleibt erhalten. | `argb`: ARGB-Farbe mit geradem (nicht vormultipliziertem) Alpha<br>`type`: Simulationsmodus | simulierte ARGB-Farbe | – |
 | `static double[] simulateLinear(double r, double g, double b, DichromacySimulation.Type type)` | Simuliert eine lineare RGB-Farbe mit Werten im Bereich 0 bis 1. | `r`: Rot, linear<br>`g`: Grün, linear<br>`b`: Blau, linear<br>`type`: Simulationsmodus | simulierte Farbe als `{r, g, b}`, auf 0 bis 1 begrenzt | – |
-
-## `DichromacySimulation.Type`
-
-```text
-static final enum DichromacySimulation.Type
-```
-
-Simulationsmodus. `NONE` lässt Farben unverändert.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NONE` | Keine Simulation. |
-| `PROTANOPIA` | Rotblindheit (L-Zapfen fehlen). |
-| `DEUTERANOPIA` | Grünblindheit (M-Zapfen fehlen). |
-| `TRITANOPIA` | Blaublindheit (S-Zapfen fehlen). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DichromacySimulation.Type[] values()` | – | – | – | – |
-| `static DichromacySimulation.Type valueOf(String name)` | – | `name` | – | – |

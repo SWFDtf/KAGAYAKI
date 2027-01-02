@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: StudioKeymap bis UiPolishAndServices.WasdArenaHudGuide
+# `de.swfdtf.ui`: StudioKeymap bis UiPolishAndServices.UiWidgetTreeDumper
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1096,6 +1096,7 @@ Interactive Dark-Slate button widget displaying rich text and reacting to mouse 
 | `float getFontSize()` | Returns label font size. | – | label font size | – |
 | `TextButton setReduceMotion(boolean reduceMotion)` | Enables or disables reduced motion for button hover scaling (`#0396`). | `reduceMotion`: `true` to keep hover scale pinned at `1.0` | `this` | – |
 | `boolean isReduceMotion()` | Returns whether reduced-motion hover snap is enabled. | – | `true` if reduced motion is active | – |
+| `TextButton setCapHeightCentering(boolean capHeightCentering)` | Zentriert eine einzeilige Beschriftung an der Versalhöhe statt an der Zeilenbox (`#2709`). | `capHeightCentering`: `true` für die optische Mitte | `this` | – |
 | `float getHoverScale()` | Returns current animated hover scale factor in `[1.0, 1.04]` (`#0396`). | – | hover scale multiplier | – |
 | `void updateHoverAnimation(double dt)` | Advances hover scale interpolation over `dt` seconds. | `dt`: delta seconds | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
@@ -1351,6 +1352,7 @@ Curated Studio &amp; UI color theme variants (`#0129`).
 | :--- | :--- | :--- | :--- | :--- |
 | `static ThemePalette.ThemeVariant[] values()` | – | – | – | – |
 | `static ThemePalette.ThemeVariant valueOf(String name)` | – | `name` | – | – |
+| `int colorFontPalette()` | Palette einer Farbschrift zu diesem Theme (`#2778`): hell, dunkel, kontrastreich. | – | Nummer der `CPAL`-Palette | – |
 | `String displayName()` | Returns the human-readable theme display name. | – | human-readable theme display name | – |
 | `String canvasBg()` | Returns the canvas background hex color. | – | canvas background hex | – |
 | `String panelSurface()` | Returns the panel surface hex color. | – | panel surface hex | – |
@@ -2977,30 +2979,3 @@ Debug inspector utility (`Shift+U`, `#0414`) formatting a readable widget tree d
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static String dump(ScreenManager manager)` | Dumps all visible screens and nested `UiNode` bounds registered in `manager`. | `manager`: screen manager to inspect | structured multi-line hierarchy report | – |
-
-## `UiPolishAndServices.WasdArenaHudGuide`
-
-```text
-static final class UiPolishAndServices.WasdArenaHudGuide
-```
-
-Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BANNER_TEXT` | `String` | `"[WASD] Bewegen · [Leertaste] Springen · [Esc] Menü"` | Canonical German/localized control banner text. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WasdArenaHudGuide()` | Creates a new hidden WASD arena HUD guide. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
-| `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |

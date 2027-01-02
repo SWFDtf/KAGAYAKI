@@ -1,8 +1,35 @@
-# `de.swfdtf.ui`: UiRange bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiPolishAndServices.WasdArenaHudGuide bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiPolishAndServices.WasdArenaHudGuide`
+
+```text
+static final class UiPolishAndServices.WasdArenaHudGuide
+```
+
+Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BANNER_TEXT` | `String` | `"[WASD] Bewegen · [Leertaste] Springen · [Esc] Menü"` | Canonical German/localized control banner text. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WasdArenaHudGuide()` | Creates a new hidden WASD arena HUD guide. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
+| `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
 
 ## `UiRange`
 

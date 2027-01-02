@@ -1,8 +1,32 @@
-# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Compiled
+# `de.swfdtf.graphics`: DichromacySimulation.Type bis FrameGraph3D
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DichromacySimulation.Type`
+
+```text
+static final enum DichromacySimulation.Type
+```
+
+Simulationsmodus. `NONE` lässt Farben unverändert.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keine Simulation. |
+| `PROTANOPIA` | Rotblindheit (L-Zapfen fehlen). |
+| `DEUTERANOPIA` | Grünblindheit (M-Zapfen fehlen). |
+| `TRITANOPIA` | Blaublindheit (S-Zapfen fehlen). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DichromacySimulation.Type[] values()` | – | – | – | – |
+| `static DichromacySimulation.Type valueOf(String name)` | – | `name` | – | – |
 
 ## `DiffShaderOptimizer`
 
@@ -2786,26 +2810,3 @@ Deklarativer Render-Graph für 3D-Render-Pässe (`#1622`). Baut auf `FrameGraph2
 | `FrameGraph2D.ResourceHandle importTarget(String name, int width, int height, GpuTextureFormat format)` | Importiert ein extern verwaltetes Target (Backbuffer, History-Puffer); es wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
 | `FrameGraph3D.Pass addPass(String name, FrameGraph3D.PassKind kind, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`kind`: Kategorie<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
 | `FrameGraph3D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen (siehe `FrameGraph2D#compile(Set)`). | `supportedFormats`: vom Gerät unterstützte Formate (Color und Depth) | kompilierter Plan | `FrameGraph2D.FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei SSA-Verletzungen oder unlösbarer Formataushandlung |
-
-## `FrameGraph3D.Compiled`
-
-```text
-final class FrameGraph3D.Compiled
-```
-
-Kompilierter 3D-Ausführungsplan.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FrameGraph2D.Compiled plan()` | Liefert den zugrunde liegenden Plan (Lebensdauern, Barrieren, Formate). | – | 2D-Plan | – |
-| `List<String> passOrder()` | Liefert die Ausführungsreihenfolge. | – | Pass-Namen | – |
-| `FrameGraph3D.PassKind passKind(String passName)` | Liefert die Kategorie eines Passes. | `passName`: Pass-Name | Kategorie | `IllegalArgumentException`: bei unbekanntem Pass |
-| `List<FrameGraph2D.ResourceHandle> colorAttachments(String passName)` | Liefert die Color-Attachments eines Passes in Deklarationsreihenfolge. | `passName`: Pass-Name | Targets (leer für reine Depth-Pässe) | – |
-| `FrameGraph2D.ResourceHandle depthAttachment(String passName)` | Liefert das Depth-Attachment eines Passes. | `passName`: Pass-Name | Target oder `null` | – |
-| `int physicalHandle(FrameGraph2D.ResourceHandle handle)` | Liefert das physische Textur-Handle eines transienten Targets. | `handle`: virtuelles Target | physischer Index, `-1` für importierte oder entfernte Targets | – |
-| `long vramBytesWithoutAliasing()` | Liefert den VRAM-Bedarf, wenn jedes genutzte transiente Target eine eigene Textur bekäme. | – | Bytes | – |
-| `long vramBytesWithAliasing()` | Liefert den VRAM-Bedarf der physischen Texturen nach Aliasing. | – | Bytes | – |
-| `double vramSavings()` | Liefert die relative VRAM-Einsparung durch Aliasing. | – | Anteil `0..1` | – |
-| `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |

@@ -667,7 +667,7 @@ Ein gesetztes Zeichen.
 | :--- | :--- | :--- |
 | `codePoint` | `int` | Zeichen |
 | `role` | `VerticalTextRenderer.Role` | Rolle |
-| `column` | `int` | Spalte, 0 steht ganz rechts |
+| `column` | `int` | Spalte, 0 steht ganz rechts (Mongolisch: ganz links) |
 | `charIndex` | `int` | Zeichen des Grundtexts, für die Schreibmaschine |
 | `cell` | `Rect2f` | Feld des Zeichens vor der Drehung |
 | `glyph` | `Rect2f` | Bild vor der Drehung; leer ohne Kontur |
