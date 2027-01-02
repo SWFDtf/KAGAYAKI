@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Untertitel anpassen
+
+- Im Untertitel-Dialog lassen sich Größe, Deckkraft der Box und Sprechername einstellen.
+
 ## [Kapitel 9] Glossar-Links im Dialog
 
 - Mit `glossaryLinks = true` werden freigeschaltete Codex-Begriffe unterstrichen und sind per Klick oder Taste G zu öffnen; Wort und Ziel je Sprache über `codex.<id>.title` und `codex.<id>.target`.

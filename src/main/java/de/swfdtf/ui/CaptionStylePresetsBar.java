@@ -120,6 +120,9 @@ public final class CaptionStylePresetsBar extends VBox {
     private final TextWidget sample = new TextWidget("Lena: Hörst du das? So sehen die Untertitel aus.");
     private final TextWidget result = UiMediaSupport.createMutedText("", 18.0f);
     private final List<TextButton> buttons = new ArrayList<>();
+    private final TextButton scaleButton;
+    private final TextButton opacityButton;
+    private final TextButton prefixButton;
 
     /**
      * Erzeugt die Leiste.
@@ -140,6 +143,20 @@ public final class CaptionStylePresetsBar extends VBox {
             row.addChild(button);
         }
         addChild(row);
+        // #2753: Größe, Deckkraft der Box und Sprechername.
+        HBox own = new HBox();
+        own.setSpacing(8.0f);
+        scaleButton = UiMediaSupport.createActionButton("", 260.0f, 40.0f, this::cycleScale);
+        opacityButton = UiMediaSupport.createActionButton("", 260.0f, 40.0f, this::cycleOpacity);
+        prefixButton = UiMediaSupport.createActionButton("", 260.0f, 40.0f, () -> {
+            prefs.setCaptionSpeakerPrefix(!prefs.isCaptionSpeakerPrefix());
+            labelOwn();
+        });
+        own.addChild(scaleButton);
+        own.addChild(opacityButton);
+        own.addChild(prefixButton);
+        addChild(own);
+        labelOwn();
         picture.setPreferredSize(1100.0f, 300.0f);
         picture.setBackgroundColorHex("#5a6b7d");
         sample.setFontSize(24.0f);
@@ -161,6 +178,33 @@ public final class CaptionStylePresetsBar extends VBox {
         prefs.setCaptionPreset(preset.name());
         show(preset);
         apply.accept(preset);
+    }
+
+    private void cycleScale() {
+        float next = prefs.getCaptionScale() + 0.25f;
+        prefs.setCaptionScale(next > 2.0f ? 0.75f : next);
+        labelOwn();
+    }
+
+    // Vorgabe, 0 %, 25 %, 55 %, 85 %, 100 %
+    private void cycleOpacity() {
+        float now = prefs.getCaptionOpacity();
+        float next = -1.0f;
+        for (float step : new float[] {0.0f, 0.25f, 0.55f, 0.85f, 1.0f}) {
+            if (step > now + 0.001f) {
+                next = step;
+                break;
+            }
+        }
+        prefs.setCaptionOpacity(next);
+        labelOwn();
+    }
+
+    private void labelOwn() {
+        scaleButton.setText("Größe: " + Math.round(prefs.getCaptionScale() * 100) + " %");
+        opacityButton.setText("Deckkraft: " + (prefs.getCaptionOpacity() < 0.0f
+                ? "Vorgabe" : Math.round(prefs.getCaptionOpacity() * 100) + " %"));
+        prefixButton.setText("Sprechername: " + (prefs.isCaptionSpeakerPrefix() ? "an" : "aus"));
     }
 
     private void show(Preset preset) {

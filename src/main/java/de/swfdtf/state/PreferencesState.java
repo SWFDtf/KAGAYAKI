@@ -103,6 +103,9 @@ public final class PreferencesState {
     private boolean streamerMode = false;
     private boolean bionicReading = false;
     private String captionPreset = "";
+    private float captionScale = 1.0f;
+    private float captionOpacity = -1.0f;
+    private boolean captionSpeakerPrefix = true;
     private String secondSubtitleLanguage = "";
     private float secondSubtitleSize = 22.0f;
     private String secondSubtitleColor = "#a9c7ff";
@@ -348,6 +351,9 @@ public final class PreferencesState {
         streamerMode = source.streamerMode;
         bionicReading = source.bionicReading;
         captionPreset = source.captionPreset;
+        captionScale = source.captionScale;
+        captionOpacity = source.captionOpacity;
+        captionSpeakerPrefix = source.captionSpeakerPrefix;
         secondSubtitleLanguage = source.secondSubtitleLanguage;
         secondSubtitleSize = source.secondSubtitleSize;
         secondSubtitleColor = source.secondSubtitleColor;
@@ -1742,6 +1748,60 @@ public final class PreferencesState {
      */
     public synchronized void setCaptionPreset(String value) {
         this.captionPreset = value == null ? "" : value;
+    }
+
+    /**
+     * Untertitelgröße ({@code #2753}).
+     *
+     * @return Faktor
+     */
+    public synchronized float getCaptionScale() {
+        return captionScale > 0.0f ? captionScale : 1.0f;
+    }
+
+    /**
+     * Setzt die Untertitelgröße.
+     *
+     * @param value Faktor von 0,75 bis 2
+     */
+    public synchronized void setCaptionScale(float value) {
+        this.captionScale = Math.clamp(value, 0.75f, 2.0f);
+    }
+
+    /**
+     * Deckkraft der Untertitel-Box ({@code #2753}).
+     *
+     * @return 0 bis 1; negativ folgt der Vorgabe
+     */
+    public synchronized float getCaptionOpacity() {
+        return captionOpacity;
+    }
+
+    /**
+     * Setzt die Deckkraft der Untertitel-Box.
+     *
+     * @param value 0 bis 1; negativ folgt der Vorgabe
+     */
+    public synchronized void setCaptionOpacity(float value) {
+        this.captionOpacity = value < 0.0f ? -1.0f : Math.min(1.0f, value);
+    }
+
+    /**
+     * Sprechername vor dem Untertitel ({@code #2753}).
+     *
+     * @return an oder aus
+     */
+    public synchronized boolean isCaptionSpeakerPrefix() {
+        return captionSpeakerPrefix;
+    }
+
+    /**
+     * Schaltet den Sprechernamen vor Untertiteln.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setCaptionSpeakerPrefix(boolean value) {
+        this.captionSpeakerPrefix = value;
     }
 
     /**

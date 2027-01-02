@@ -109,6 +109,7 @@ final class MenusModsAudio {
         VBox box = new VBox();
         box.setSpacing(16.0f);
         UiMediaSupport.styleModalCard(box);
+        overlay.bindPreferences(session.getPreferencesState());
         box.addChild(new CaptionStylePresetsBar(session.getPreferencesState(), overlay::applyPreset));
         TextButton[] description = new TextButton[1];
         description[0] = UiMediaSupport.createActionButton(descriptionLabel(), 420.0f, 44.0f, () -> {
