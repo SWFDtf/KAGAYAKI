@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Große Schrift in Menüs
+
+- Wechselt die Schriftgröße im laufenden Spiel, wachsen die Auswahlknöpfe mit; passen sie nicht mehr, rollt die Liste.
+
 ## [Kapitel 9] Textstile
 
 - `textstyle dialogue:` legt Schatten, Kontur, inneren Schein und Verlauf des Dialogtexts fest; ein Neuladen der

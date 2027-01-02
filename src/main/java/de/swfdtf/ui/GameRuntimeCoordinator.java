@@ -426,6 +426,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.bubbleScreen = new BubbleDialogueScreen(session);
         this.quickMenuScreen = new QuickMenuScreen(session, screenManager);
         this.choiceMenuScreen = new ChoiceMenuScreen(session);
+        this.choiceMenuScreen.setFontManager(fontManager);
         this.choiceMenuScreen.bindStatHintPreference(session.getPreferencesState());
         this.inputOverlayScreen = new InputOverlayScreen(session);
         this.mainMenuScreen = new MainMenuScreen(session, screenManager);

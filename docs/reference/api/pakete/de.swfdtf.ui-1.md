@@ -2444,6 +2444,7 @@ Branching choice menu overlay screen (`Z = 300`) rendering `ScriptRuntime.MenuPr
 | `void onShow()` | – | – | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void syncFromRuntime(boolean forceRebuild)` | Rebuilds visible choice buttons and updates the countdown `Bar` from `ScriptRuntime#getActiveMenu()`. | `forceRebuild`: `true` to force button reconstruction | – | – |
+| `void setFontManager(FontManager fontManager)` | Schriften, mit denen die Karte gezeichnet wird; ihre Größe bestimmt die Höhe der Optionen (`#2701`). | `fontManager`: Schriften | – | – |
 | `void setStatPreview(int optionIndex, List<ChoiceStatPreviewBadge.Effect> effects)` | Hinterlegt die angekündigten Wirkungen einer Option (`#1900`). | `optionIndex`: 0-basierter Optionsindex<br>`effects`: Wirkungen, leer entfernt den Hinweis | – | – |
 | `void bindStatHintPreference(PreferencesState preferences)` | Koppelt die Hinweise an die Spoiler-Einstellung (`#1900`). | `preferences`: Einstellungen | – | – |
 | `void layout(float logicalWidth, float logicalHeight)` | – | `logicalWidth`<br>`logicalHeight` | – | – |
