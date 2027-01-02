@@ -1484,7 +1484,9 @@ public final class StyledTextLayout {
             float rubyWidth,
             float rubyFontSize,
             FontAtlas rubyAtlas,
-            float totalWidth
+            float totalWidth,
+            float leftHang,
+            float rightHang
     ) implements LayoutAtom {
         @Override
         public float width() {
@@ -1651,8 +1653,17 @@ public final class StyledTextLayout {
                     rubyAtlas.ensureCodepoints(rubyReading);
                     float extraK = firstStyle.kerning() + fontManager.getAccessibilityExtraKerning();
                     float rubyW = rubyAtlas.measureTextWidth(rubyReading, rubySize, extraK);
-                    float slotW = Math.max(baseW, rubyW);
-                    atoms.add(new RubyAtom(rubyBaseChars, rubyReading, baseW, rubyW, rubySize, rubyAtlas, slotW));
+                    // Überbreite Lesung ragt über benachbarte Kana (#2656), höchstens ein Ruby-Geviert je Seite.
+                    String plain = richText.plainText();
+                    int from = rubyBaseChars.get(0).charIndex();
+                    float hang = Math.min(rubySize, Math.max(0.0f, rubyW - baseW) * 0.5f);
+                    float leftHang = from > 0 && from <= plain.length() && isKana(plain.codePointBefore(from))
+                            ? hang : 0.0f;
+                    float rightHang = globalCharIdx < plain.length() && isKana(plain.codePointAt(globalCharIdx))
+                            ? hang : 0.0f;
+                    float slotW = Math.max(baseW, rubyW - leftHang - rightHang);
+                    atoms.add(new RubyAtom(rubyBaseChars, rubyReading, baseW, rubyW, rubySize, rubyAtlas, slotW,
+                            leftHang, rightHang));
                     continue;
                 }
 
@@ -2317,6 +2328,10 @@ public final class StyledTextLayout {
                         float slotStartX = cursorX + (prevCp != -1
                                 ? ruby.baseChars().get(0).style().kerning() + fontManager.getAccessibilityExtraKerning()
                                 : 0.0f);
+                        if (prevCp == -1) {
+                            // Am Zeilenanfang ragt nichts in den Rand.
+                            slotStartX += ruby.leftHang();
+                        }
                         float slotEndX = slotStartX + ruby.totalWidth();
                         float slotCenterX = slotStartX + ruby.totalWidth() * 0.5f;
                         float baseOffsetX = Math.max(0.0f, (ruby.totalWidth() - ruby.baseWidth()) * 0.5f);
@@ -2350,7 +2365,9 @@ public final class StyledTextLayout {
                         }
 
                         // Position ruby reading centered directly above base text.
-                        float rubyX = slotCenterX - ruby.rubyWidth() * 0.5f;
+                        // Ohne Überhang bleibt die Lesung mittig; sonst zählt, auf welcher Seite Platz ist.
+                        float rubyX = slotCenterX - ruby.rubyWidth() * 0.5f
+                                + (ruby.rightHang() - ruby.leftHang()) * 0.5f;
                         float rubyDescentAbs = Math.abs(ruby.rubyAtlas().getDescent())
                                 * (ruby.rubyFontSize() / ruby.rubyAtlas().getBaseSize());
                         float rubyBaselineY = lineBaselineY - lm.ascent - rubyDescentAbs
@@ -2695,6 +2712,10 @@ public final class StyledTextLayout {
                     ? current.atlas().getKerning(prevCp, current.renderCp(), current.effectiveSizePx())
                     : 0.0f;
             return squeeze + kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
+        }
+
+        private static boolean isKana(int cp) {
+            return cp >= 0x3041 && cp <= 0x30FF && cp != 0x30FB;
         }
 
         private static boolean hasHeadline(int cp) {

@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Furigana-Überhang
+
+- Überbreite Lesungen ragen über benachbarte Kana, statt eine Lücke um das Kanji zu reißen.
+
 ## [Kapitel 9] Optische Schriftschnitte
 
 - `config opticalFamily.<Name> = "klein, text, titel"` wählt den Schnitt nach der Pixelgröße (bis 13 px, dazwischen, ab 36 px).
