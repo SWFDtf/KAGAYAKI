@@ -17,6 +17,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `Romanizer` | `final class` | `#2767`: Kana und Hangul in Lateinschrift für die Lesespur. |
 | `StateStore` | `interface` | Vertrag für den veränderbaren VN-Variablenspeicher (`state`) inklusive Typ-Coercion, Checkpoint-Snapshots (`snapshotMap`/`restoreMap`) und `blockRollback`-Sperre. |
 | `PersistentAccess` | `interface` | Vertrag für globale, spielstandübergreifende Persistenz (`persistent`) für Variablen, gelesene Zeilen-IDs sowie freigeschaltete CGs, Musik-Tracks, Endings und Achievements. |
 | `SimpleStateStore` | `class` | Thread-sichere In-Memory-Implementierung von `StateStore` (`LinkedHashMap` + `rollbackBlocked`-Flag) für leichtgewichtige M3-Laufzeiten und Unit-Tests. |

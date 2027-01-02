@@ -1,8 +1,878 @@
-# `de.swfdtf.tools`: VramTreemap.Block bis ZstdFrameCodec
+# `de.swfdtf.tools`: VoiceCueSheet.Cue bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VoiceCueSheet.Cue`
+
+```text
+static final record VoiceCueSheet.Cue
+```
+
+Eine Zeile des Bogens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | stabile Zeilen-ID wie in `VoiceScriptExporter` |
+| `speaker` | `String` | Sprecher |
+| `text` | `String` | Text ohne Tags |
+| `emotions` | `String` | Tags der Zeile, mit Leerzeichen getrennt |
+| `context` | `String` | vorhergehende Zeile oder leer |
+| `targetSeconds` | `double` | geschätztes Zeitfenster |
+| `voiceFile` | `String` | Pfad der Voice-Datei oder leer |
+| `status` | `String` | `OK` oder `MISSING` |
+| `location` | `String` | Quelldatei:Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cue(String id, String speaker, String text, String emotions, String context, double targetSeconds, String voiceFile, String status, String location)` | – | `id`<br>`speaker`<br>`text`<br>`emotions`<br>`context`<br>`targetSeconds`<br>`voiceFile`<br>`status`<br>`location` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String emotions()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `double targetSeconds()` | – | – | – | – |
+| `String voiceFile()` | – | – | – | – |
+| `String status()` | – | – | – | – |
+| `String location()` | – | – | – | – |
+
+## `VoiceCueSheet.Order`
+
+```text
+static final enum VoiceCueSheet.Order
+```
+
+Sortierung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHRONOLOGICAL` | Reihenfolge im Skript. |
+| `BY_SPEAKER` | Nach Sprecher gruppiert, innerhalb chronologisch. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VoiceCueSheet.Order[] values()` | – | – | – | – |
+| `static VoiceCueSheet.Order valueOf(String name)` | – | `name` | – | – |
+
+## `VoiceImportCheck`
+
+```text
+final class VoiceImportCheck
+```
+
+Prüft angelieferte Sprachaufnahmen auf Stille am Anfang und Ende und auf die Lautheit nach ITU-R BS.1770 (`#2735`), damit das Untertitel-Timing nicht davonläuft. Aufruf: `VoiceImportCheck <ordner>`; Exit-Code 1 bei Befunden.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(Path file)` | Prüft eine Aufnahme. | `file`: `.ogg` oder `.wav` | Befunde `VO_LEADING_SILENCE_EXCESS`, `VO_TRAILING_SILENCE_EXCESS`, `VO_LOUDNESS_OFF` | `IOException`: wenn die Datei nicht lesbar ist |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner mit Aufnahmen | – | `IOException`: wenn eine Datei nicht lesbar ist |
+
+## `VoiceScriptExporter`
+
+```text
+final class VoiceScriptExporter
+```
+
+Drehbuch-Export für Sprecher (`#5371`): jede Dialogzeile genau einmal, je Charakter, mit Kontext. Die Zeilen-ID hängt nur von Label, Sprecher, Text und der Nummer gleicher Zeilen im Label ab. Das Einfügen oder Verschieben anderer Zeilen ändert sie nicht; eine Textänderung ergibt bewusst eine neue ID (die Aufnahme ist dann veraltet).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceScriptExporter.VoiceLine> collect(VJavaAst.ProjectAst project)` | Sammelt alle Dialogzeilen des Projekts in Label- und Quellreihenfolge. | `project`: Projekt-AST | Zeilen | – |
+| `static String toHtml(VJavaAst.ProjectAst project)` | Rendert das druckbare Drehbuch (HTML, je Charakter eine Seite). | `project`: Projekt-AST | HTML | – |
+| `static String toRecordingHtml(VJavaAst.ProjectAst project, int linesPerSession)` | Druckfertiges Aufnahmeskript für das Tonstudio (`#2744`): je Charakter und Aufnahmesitzung eine Seite mit Dateiname, Regieanweisung, Satz davor und danach und Ziel-Dauer. | `project`: Projekt-AST<br>`linesPerSession`: Zeilen je Sitzung | HTML | – |
+
+## `VoiceScriptExporter.VoiceLine`
+
+```text
+static final record VoiceScriptExporter.VoiceLine
+```
+
+Eine zu sprechende Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | stabile Zeilen-ID |
+| `speaker` | `String` | Anzeigename des Charakters |
+| `text` | `String` | Dialogtext ohne Tags |
+| `context` | `String` | vorhergehende Zeile im Label oder leer |
+| `label` | `String` | Labelname |
+| `location` | `String` | Quelldatei:Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceLine(String id, String speaker, String text, String context, String label, String location)` | – | `id`<br>`speaker`<br>`text`<br>`context`<br>`label`<br>`location` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `String location()` | – | – | – | – |
+
+## `VoiceSubtitleCoverage`
+
+```text
+final class VoiceSubtitleCoverage
+```
+
+Sucht `.ogg`-Sprachaufnahmen, zu deren Zeile keine Übersetzung existiert (`#2734`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> orphans(VJavaAst.ProjectAst project, String voiceDir, String language)` | Sucht Aufnahmen ohne Übersetzung. | `project`: Projekt<br>`voiceDir`: Ordner der Aufnahmen relativ zum Projekt, z. B. `assets/audio/vo`<br>`language`: Name des `translate`-Blocks | verwaiste Dateien, relativ zum Projekt und sortiert | `IOException`: bei Lesefehlern |
+
+## `VoiceSubtitleSyncService`
+
+```text
+final class VoiceSubtitleSyncService
+```
+
+Voice-over-zu-Untertitel-Zeitcode-Synchronisation (`#2641`). Liest SRT- oder WebVTT-Untertitel je Szene, quantisiert jede Cue-Zeit auf ganze Frames (Frame-Dauer `1000 / fps` ms, daher muss `fps` die Zahl 1000 teilen), erzeugt je vertonter Szene eine WebVTT-Spur und meldet `SUBTITLE_DURATION_OVERRUN`, wenn die Sprachaudio einer Cue ihre Anzeigedauer um mehr als 15 % überschreitet (`audioMs > anzeigeMs * 1,15`). Die Sprachlängen liefert der Aufrufer, zum Beispiel über `AudioDecoder.probeDuration`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `OVERRUN_TOLERANCE_PERCENT` | `int` | `15` | Erlaubter Überhang der Sprachaudio gegenüber der Anzeigedauer in Prozent. |
+| `CODE_DURATION_OVERRUN` | `String` | `"SUBTITLE_DURATION_OVERRUN"` | Diagnosecode für einen Überhang über `OVERRUN_TOLERANCE_PERCENT`. |
+| `CODE_CUE_MISMATCH` | `String` | `"VOICE_CUE_MISMATCH"` | Diagnosecode, wenn Anzahl Cues und Sprachclips einer Szene nicht übereinstimmen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceSubtitleSyncService()` | Erstellt einen `VoiceSubtitleSyncService`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceSubtitleSyncService.SubtitleCue> parseCues(String subtitleText)` | Parst SRT- oder WebVTT-Text in Cues. Zeilen ohne Zeitcode werden als Index- bzw. Kopfzeilen ignoriert. | `subtitleText`: Untertiteltext | Cues in Dateireihenfolge | `NullPointerException`: wenn `subtitleText` `null` ist |
+| `static long quantizeToFrame(long ms, int fps)` | Quantisiert eine Zeit in Millisekunden auf die nächste Frame-Grenze. | `ms`: Zeit in Millisekunden<br>`fps`: Bilder pro Sekunde (muss 1000 teilen) | Zeit in Millisekunden, die ein ganzzahliges Vielfaches von `1000 / fps` ist | `IllegalArgumentException`: wenn `fps` nicht 1000 teilt |
+| `static VoiceSubtitleSyncService.SyncResult sync(Map<String, String> subtitleTextBySceneId, Map<String, List<Double>> audioSecondsByScene, int fps)` | Erzeugt aus Untertiteln und Sprachlängen je Szene WebVTT-Spuren und Befunde. | `subtitleTextBySceneId`: SRT-/WebVTT-Text je Szene; nur vertonte Szenen erzeugen eine Spur<br>`audioSecondsByScene`: Sprachlängen in Sekunden je Szene, in Cue-Reihenfolge<br>`fps`: Bilder pro Sekunde (muss 1000 teilen, z. B. 25) | Spuren je vertonter Szene und Befunde | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn `fps` nicht 1000 teilt oder eine Sprachlänge negativ ist |
+
+## `VoiceSubtitleSyncService.Finding`
+
+```text
+static final record VoiceSubtitleSyncService.Finding
+```
+
+Ein Befund der Synchronisation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sceneId` | `String` | betroffene Szene |
+| `code` | `String` | Diagnosecode (`CODE_DURATION_OVERRUN` oder `CODE_CUE_MISMATCH`) |
+| `message` | `String` | menschenlesbare Beschreibung mit Cue-Index und Werten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String sceneId, String code, String message)` | Prüft, dass alle Felder gesetzt sind. | `sceneId`: betroffene Szene<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sceneId()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `VoiceSubtitleSyncService.SubtitleCue`
+
+```text
+static final record VoiceSubtitleSyncService.SubtitleCue
+```
+
+Eine geparste Untertitel-Cue mit Zeiten in Millisekunden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startMs` | `long` | Beginn in Millisekunden |
+| `endMs` | `long` | Ende in Millisekunden |
+| `text` | `String` | Anzeigetext (Zeilen mit Zeilenumbruch) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SubtitleCue(long startMs, long endMs, String text)` | Prüft die Zeitwerte der Cue. | `startMs`: Beginn in Millisekunden<br>`endMs`: Ende in Millisekunden<br>`text`: Anzeigetext | `IllegalArgumentException`: wenn das Ende nicht nach dem Beginn liegt oder ein Wert negativ ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long startMs()` | – | – | – | – |
+| `long endMs()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+
+## `VoiceSubtitleSyncService.SyncResult`
+
+```text
+static final record VoiceSubtitleSyncService.SyncResult
+```
+
+Ergebnis einer Synchronisation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vttBySceneId` | `Map<String, String>` | WebVTT-Spur je vertonter Szene (Schlüssel = Szenen-ID) |
+| `findings` | `List<VoiceSubtitleSyncService.Finding>` | alle Befunde in Szenenreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SyncResult(Map<String, String> vttBySceneId, List<VoiceSubtitleSyncService.Finding> findings)` | Erzeugt ein unveränderliches Ergebnis. | `vttBySceneId`: WebVTT-Spuren je Szene<br>`findings`: Befunde | `NullPointerException`: wenn ein Argument `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean hasDurationOverrun()` | Gibt an, ob mindestens ein Überhang gemeldet wurde. | – | `true`, wenn ein `CODE_DURATION_OVERRUN`-Befund existiert | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, String> vttBySceneId()` | – | – | – | – |
+| `List<VoiceSubtitleSyncService.Finding> findings()` | – | – | – | – |
+
+## `VpakArchiver`
+
+```text
+final class VpakArchiver
+```
+
+Binary `.vpak` asset and script archive packer/reader for KAGAYAKI standalone builds. Uses a compact binary container (`MAGIC = "VPAK"`, `FORMAT_VERSION = 1`) with per-entry Deflate compression and CRC32 integrity verification.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `String` | `"VPAK"` | 4-byte ASCII magic header identifying a KAGAYAKI `.vpak` archive. |
+| `FORMAT_VERSION` | `int` | `1` | Current unencrypted binary container format version. |
+| `FORMAT_VERSION_ENCRYPTED` | `int` | `2` | AES-CTR encrypted binary container format version. |
+| `PRECOMPILED_SCRIPTS_ENTRY` | `String` | `"META-INF/compiled-scripts.vjc"` | Virtual archive path holding precompiled `.vjava` label indices and bytecode (`#0080`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VpakArchiver.VpakEntryInfo> pack(Path projectDir, Path outputVpak)` | Packs a KAGAYAKI project directory into a compressed `.vpak` archive at `outputVpak`. Includes `project.vjava.json`, all `**``/*.vjava` scripts, `assets/**`, and `tl/**`, excluding `saves/`, `.git/`, `build/`, and `dist/`. | `projectDir`: project root directory<br>`outputVpak`: destination `.vpak` file path | immutable list of packed entry descriptors in deterministic archive order | `IOException`: if scanning, compressing, or writing the archive fails |
+| `static List<VpakArchiver.VpakEntryInfo> pack(Path projectDir, Path outputVpak, String encryptionKey)` | Packs a KAGAYAKI project directory into a compressed `.vpak` archive at `outputVpak`, optionally encrypting compressed payloads and the table of contents with AES-256 CTR when `encryptionKey` is non-blank. | `projectDir`: project root directory<br>`outputVpak`: destination `.vpak` file path<br>`encryptionKey`: optional passphrase to enable `FORMAT_VERSION_ENCRYPTED` (nullable/blank = v1) | immutable list of packed entry descriptors in deterministic archive order | `IOException`: if scanning, compressing, encrypting, or writing the archive fails |
+| `static List<VpakArchiver.VpakEntryInfo> packExcluding(Path projectDir, Path outputVpak, String encryptionKey, Set<String> excludedPaths)` | Packs a project like `pack(Path, Path, String)` but leaves out the given project-relative files, e.g. unreferenced assets determined by reachability analysis (`#5651`). | `projectDir`: project root directory<br>`outputVpak`: destination `.vpak` file path<br>`encryptionKey`: optional passphrase to enable `FORMAT_VERSION_ENCRYPTED` (nullable/blank = v1)<br>`excludedPaths`: normalized Unix-style relative paths that must not be packed | immutable list of packed entry descriptors in deterministic archive order | `IOException`: if scanning, compressing, or writing the archive fails |
+| `static List<VpakArchiver.VpakEntryInfo> packWithPrecompiledScripts(Path projectDir, Path outputVpak, String encryptionKey)` | Scans and precompiles all `.vjava` scripts in `projectDir` into JVM bytecode and packs the serialized `CompiledScriptBundle` at `PRECOMPILED_SCRIPTS_ENTRY` inside the resulting `.vpak` archive for instant release boot without runtime `javac` (`#0080`). | `projectDir`: project root directory<br>`outputVpak`: destination `.vpak` file path<br>`encryptionKey`: optional passphrase to enable `FORMAT_VERSION_ENCRYPTED` (nullable/blank = v1) | immutable list of packed entry descriptors including `PRECOMPILED_SCRIPTS_ENTRY` | `IOException`: if scanning, compiling, or writing the archive fails |
+| `static List<VpakArchiver.VpakEntryInfo> packReplacing(Path projectDir, Path outputVpak, String encryptionKey, Map<String, byte[]> replacements)` | Wie `pack(Path, Path, String)`, aber mit ersetzten Inhalten einzelner Projektdateien, z. B. gekürzten Schriften (`#1997`). | `projectDir`: Projektwurzel<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: Schlüssel oder `null`<br>`replacements`: relativer Pfad (mit `/`) zu neuem Inhalt | Einträge | `IOException`: bei Lese- oder Schreibfehlern |
+| `static VpakArchiver.VpakArchive open(Path vpakFile)` | Opens an existing `.vpak` archive for indexed reading and CRC32-verified extraction. | `vpakFile`: path to the `.vpak` archive | opened `VpakArchive` handle | `IOException`: if the file cannot be opened or has an invalid header/TOC |
+| `static VpakArchiver.VpakArchive open(Path vpakFile, String decryptionKey)` | Opens an existing `.vpak` archive (v1 plain or v2 AES-CTR encrypted) for indexed reading and CRC32-verified extraction. | `vpakFile`: path to the `.vpak` archive<br>`decryptionKey`: optional passphrase required when the archive uses `FORMAT_VERSION_ENCRYPTED` | opened `VpakArchive` handle | `IOException`: if the file cannot be opened, has an invalid key, or has a corrupt header/TOC |
+
+## `VpakArchiver.VpakArchive`
+
+```text
+static final class VpakArchiver.VpakArchive implements AutoCloseable
+```
+
+Open handle for reading and verifying entries from a `.vpak` archive.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<VpakArchiver.VpakEntryInfo> listEntries()` | Returns an immutable list of all entry descriptors in archive order. | – | list of `VpakEntryInfo` | – |
+| `boolean contains(String path)` | Returns whether an entry exists at `path` in this archive. | `path`: relative archive path | `true` if present | – |
+| `byte[] readEntry(String path)` | Reads, decompresses, and CRC32-verifies the payload for `path`. | `path`: relative archive path | uncompressed entry bytes | `IOException`: if the entry is missing, decompression fails, or CRC32 verification fails |
+| `void extractAll(Path targetDir)` | Extracts and CRC32-verifies all archive entries into `targetDir`. | `targetDir`: destination root directory | – | `IOException`: if extraction fails, path traversal is attempted, or integrity checks fail |
+| `void close()` | – | – | – | `IOException` |
+
+## `VpakArchiver.VpakEntryInfo`
+
+```text
+static final record VpakArchiver.VpakEntryInfo
+```
+
+Metadata describing a single packed entry inside a `.vpak` archive.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | normalized Unix-style relative archive path |
+| `uncompressedSize` | `long` | original uncompressed byte size |
+| `compressedSize` | `long` | Deflate-compressed payload byte size |
+| `crc32` | `long` | unsigned CRC32 checksum of the uncompressed payload |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakEntryInfo(String path, long uncompressedSize, long compressedSize, long crc32)` | – | `path`<br>`uncompressedSize`<br>`compressedSize`<br>`crc32` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `long uncompressedSize()` | – | – | – | – |
+| `long compressedSize()` | – | – | – | – |
+| `long crc32()` | – | – | – | – |
+
+## `VpakDeltaPatcher`
+
+```text
+final class VpakDeltaPatcher
+```
+
+Delta-Patches (`.vpatch`) zwischen zwei `.vpak`-Versionen per FastCDC und bsdiff mit atomarem Ziel-Rebuild (`#2827`). Erzeugung: Beide Archive werden parallel mit `FastCdcChunker` in inhaltsdefinierte Chunks zerlegt (XXH3-64 + Länge als Chunk-Schlüssel, SHA-256 über die ganze Datei). Neue Chunks, die im alten Archiv vorkommen, werden zu `COPY`-Bereichen zusammengefasst; zusammenhängende unbekannte Bereiche werden per `BsDiff` gegen den alten Bereich zwischen den benachbarten Treffern kodiert (oder als Deflate-`INSERT`, falls kleiner). Anwendung: Der Zielinhalt wird in eine temporäre Datei im Zielverzeichnis geschrieben, dabei per SHA-256 gegen den im Patch hinterlegten Hash geprüft und erst dann per `ATOMIC_MOVE` an die Zielstelle verschoben — bei jedem Fehler bleibt das Ziel unverändert. "VPATCH01" · u64 oldSize · sha256(old) · u64 newSize · sha256(new) · u32 opCount · ops COPY = u8 1 · u64 oldOffset · u64 length INSERT = u8 2 · u64 length · u32 storedLength · deflate(bytes) BSDIFF = u8 3 · u64 oldOffset · u32 oldLength · u32 newLength · u32 patchLength · KBSDIFF1-Delta
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `String` | `"VPATCH01"` | Magic des Patch-Formats. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VpakDeltaPatcher.PatchStats createPatch(Path oldFile, Path newFile, Path patchFile, FastCdcChunker chunker)` | Erzeugt einen Patch von `oldFile` nach `newFile`. | `oldFile`: alte Archivversion<br>`newFile`: neue Archivversion<br>`patchFile`: Zieldatei des Patches (wird atomar geschrieben)<br>`chunker`: Chunker (z. B. `FastCdcChunker#forArchives()`) | Statistik | `IOException`: bei Lese- oder Schreibfehlern |
+| `static byte[] applyPatch(Path oldFile, Path patchFile, Path target)` | Wendet einen Patch an und ersetzt `target` atomar durch das bit-identische neue Archiv. `target` darf gleich `oldFile` sein (In-place-Update). | `oldFile`: alte Archivversion (wird per Größe und SHA-256 geprüft)<br>`patchFile`: Patch<br>`target`: Zielpfad | SHA-256 des geschriebenen Ziels (gleich dem im Patch hinterlegten Hash) | `IOException`: wenn Quelle oder Patch nicht passen oder das Ergebnis nicht verifiziert werden kann; das Ziel bleibt dann unverändert |
+| `static byte[] sha256(Path file)` | Berechnet SHA-256 einer Datei. | `file`: Datei | 32-Byte-Hash | `IOException`: bei Lesefehlern |
+
+## `VpakDeltaPatcher.PatchStats`
+
+```text
+static final record VpakDeltaPatcher.PatchStats
+```
+
+Statistik einer Patch-Erzeugung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `patchSize` | `long` | Größe der `.vpatch`-Datei |
+| `oldChunks` | `int` | Chunks im alten Archiv |
+| `newChunks` | `int` | Chunks im neuen Archiv |
+| `copiedBytes` | `long` | aus dem alten Archiv übernommene Bytes |
+| `literalBytes` | `long` | per bsdiff/INSERT kodierte neue Bytes |
+| `copyOps` | `int` | Anzahl `COPY`-Operationen |
+| `bsdiffOps` | `int` | Anzahl `BSDIFF`-Operationen |
+| `insertOps` | `int` | Anzahl `INSERT`-Operationen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PatchStats(long patchSize, int oldChunks, int newChunks, long copiedBytes, long literalBytes, int copyOps, int bsdiffOps, int insertOps)` | – | `patchSize`<br>`oldChunks`<br>`newChunks`<br>`copiedBytes`<br>`literalBytes`<br>`copyOps`<br>`bsdiffOps`<br>`insertOps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long patchSize()` | – | – | – | – |
+| `int oldChunks()` | – | – | – | – |
+| `int newChunks()` | – | – | – | – |
+| `long copiedBytes()` | – | – | – | – |
+| `long literalBytes()` | – | – | – | – |
+| `int copyOps()` | – | – | – | – |
+| `int bsdiffOps()` | – | – | – | – |
+| `int insertOps()` | – | – | – | – |
+
+## `VpakFrameCodec`
+
+```text
+interface VpakFrameCodec
+```
+
+SPI für den Frame-Codec eines `.vpak`-v3-Eintrags (`#2824`). Jeder Frame wird unabhängig kodiert, damit `VpakSeekableChannel` einzelne Frames ohne Vorgänger dekomprimieren kann. Referenz-Implementierungen sind `ZstdFrameCodec` (Zstd-Frames, Raw/RLE-Blöcke) und `DeflateFrameCodec`; ein nativer Zstd-Codec kann sich unter derselben `id()` registrieren.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int id()` | Liefert die im Inhaltsverzeichnis gespeicherte Codec-Kennung. | – | Kennung (1..255) | – |
+| `String name()` | Liefert einen lesbaren Namen. | – | Codec-Name | – |
+| `byte[] encodeFrame(byte[] src, int off, int len)` | Kodiert einen Frame. | `src`: Quelldaten<br>`off`: Startindex<br>`len`: Länge | kodierter, eigenständiger Frame | – |
+| `int decodeFrame(byte[] frame, int off, int len, byte[] dst, int dstOff, int expected)` | Dekodiert einen Frame. | `frame`: kodierter Frame<br>`off`: Startindex im Frame-Puffer<br>`len`: Länge des kodierten Frames<br>`dst`: Zielpuffer<br>`dstOff`: Startindex im Ziel<br>`expected`: erwartete dekodierte Länge laut Seek-Table | Anzahl dekodierter Bytes | `IOException`: wenn der Frame beschädigt oder nicht unterstützt ist |
+
+## `VpakIntegrityException`
+
+```text
+final class VpakIntegrityException extends IOException
+```
+
+Ein gelesener Block oder der Merkle-Baum eines versiegelten `.vpak` passt nicht (`#2829`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakIntegrityException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung des Verstoßes | – |
+
+## `VpakManifestInspector`
+
+```text
+final class VpakManifestInspector
+```
+
+Inspects KAGAYAKI `.vpak` archives via `VpakArchiver#open(Path)`, verifying every entry's decompression and CRC32 integrity while aggregating byte statistics by file extension.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakManifestInspector()` | Creates a new `VpakManifestInspector`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VpakManifestInspector.VpakInspectionReport inspect(Path vpakFile)` | Opens `vpakFile`, reads and verifies every entry using `VpakArchiver.VpakArchive#readEntry(String)`, and returns an immutable `VpakInspectionReport`. | `vpakFile`: path to the `.vpak` archive file (must not be `null`) | immutable `VpakInspectionReport` with size totals, extension breakdown, and corruption list | `IOException`: if the archive file cannot be opened or has an invalid header/table of contents |
+| `VpakManifestInspector.VpakInspectionReport inspect(Path vpakFile, String decryptionKey)` | Opens `vpakFile` (plain v1 or AES-CTR encrypted v2 using `decryptionKey`), reads and verifies every entry, and returns an immutable `VpakInspectionReport`. | `vpakFile`: path to the `.vpak` archive file (must not be `null`)<br>`decryptionKey`: optional passphrase when inspecting encrypted archives (nullable) | immutable `VpakInspectionReport` with size totals, extension breakdown, and corruption list | `IOException`: if the archive file cannot be opened or has an invalid key/header/table of contents |
+
+## `VpakManifestInspector.VpakInspectionReport`
+
+```text
+static final record VpakManifestInspector.VpakInspectionReport
+```
+
+Aggregated inspection and integrity verification report for a `.vpak` archive.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vpakPath` | `Path` | normalized path to the inspected archive |
+| `entryCount` | `int` | total number of entries listed in the archive table of contents |
+| `totalUncompressedBytes` | `long` | sum of uncompressed byte sizes across all entries |
+| `totalCompressedBytes` | `long` | sum of compressed payload byte sizes across all entries |
+| `compressionRatio` | `double` | ratio of compressed to uncompressed bytes (`0.0` when empty) |
+| `bytesByExtension` | `Map<String, Long>` | unmodifiable map of lowercase file extension to total uncompressed bytes |
+| `corruptedEntries` | `List<String>` | unmodifiable list of entry paths whose decompression or CRC32 check failed |
+| `integrityVerified` | `boolean` | `true` when all entries passed decompression and CRC32 verification |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakInspectionReport(Path vpakPath, int entryCount, long totalUncompressedBytes, long totalCompressedBytes, double compressionRatio, Map<String, Long> bytesByExtension, List<String> corruptedEntries, boolean integrityVerified)` | Validates archive path, byte counters, and compression ratio. | `vpakPath`<br>`entryCount`<br>`totalUncompressedBytes`<br>`totalCompressedBytes`<br>`compressionRatio`<br>`bytesByExtension`<br>`corruptedEntries`<br>`integrityVerified` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path vpakPath()` | – | – | – | – |
+| `int entryCount()` | – | – | – | – |
+| `long totalUncompressedBytes()` | – | – | – | – |
+| `long totalCompressedBytes()` | – | – | – | – |
+| `double compressionRatio()` | – | – | – | – |
+| `Map<String, Long> bytesByExtension()` | – | – | – | – |
+| `List<String> corruptedEntries()` | – | – | – | – |
+| `boolean integrityVerified()` | – | – | – | – |
+
+## `VpakMerkle`
+
+```text
+final class VpakMerkle
+```
+
+SHA-256-Merkle-Tree über 64-KiB-Blöcke im Kopf eines `.vpak` mit Prüfung beim Lesen (`#2829`). "VPAK" · u32 version = 4 · u32 blockSize · u64 payloadLength · root\[32\] · u32 leafCount · leaf\[32\]\*leafCount payload = unverändertes .vpak v3 Blatt = SHA-256(0x00 ‖ Block), Knoten = SHA-256(0x01 ‖ links ‖ rechts); ein einzelner Knoten ohne Partner wird unverändert hochgereicht. Beim Öffnen wird nur der Kopf geprüft (Blätter gegen die Wurzel). Nutzdaten-Blöcke werden erst beim Lesen gehasht; geliefert wird ausschließlich aus dem geprüften Puffer. Die Wurzel selbst schützt nur gegen Beschädigung; gegen Angreifer muss sie signiert oder extern bekannt sein (Überladung mit `expectedRoot`). `VpakV3Archive#open(Path)` erkennt das Format selbst.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT_VERSION` | `int` | `4` | Formatversion versiegelter Container. |
+| `BLOCK_SIZE` | `int` | `65536` | Blockgröße des Merkle-Baums. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] seal(Path input, Path output)` | Versiegelt ein `.vpak` v3 mit einem Merkle-Baum. | `input`: Archiv im Format v3<br>`output`: Zieldatei (wird atomar ersetzt, darf gleich `input` sein) | Wurzel-Hash | `IOException`: wenn die Quelle kein v3-Archiv ist oder beim Schreiben |
+
+## `VpakResourceProvider`
+
+```text
+final class VpakResourceProvider implements ResourceProvider
+```
+
+`ResourceProvider` backed by an indexed `VpakArchiver.VpakArchive` so standalone builds can boot scripts, textures, audio, and translations directly from `game.vpak` without extracting loose asset directories to disk.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VpakResourceProvider open(Path vpakFile, String decryptionKey)` | Opens `vpakFile` with an optional `decryptionKey` and wraps it as a `VpakResourceProvider`. | `vpakFile`: path to the `.vpak` archive (must not be `null`)<br>`decryptionKey`: optional passphrase for AES-CTR encrypted archives (nullable/blank for v1) | opened `VpakResourceProvider` handle | `IOException`: if the archive cannot be opened or header/TOC decryption fails |
+| `boolean contains(String relativePath)` | – | `relativePath` | – | – |
+| `byte[] readBytes(String relativePath)` | – | `relativePath` | – | `IOException` |
+| `List<String> listPaths()` | – | – | – | – |
+| `String getSourceDescription()` | – | – | – | – |
+| `void verifyIntegrity()` | – | – | – | `IOException` |
+| `void close()` | – | – | – | `IOException` |
+
+## `VpakSeekableChannel`
+
+```text
+final class VpakSeekableChannel implements SeekableByteChannel
+```
+
+Wahlfreier Lesezugriff auf einen frameweise komprimierten `.vpak`-v3-Eintrag (`#2824`). Beim Öffnen wird nur die Seek-Table (Zstd-Seekable-Format am Eintragsende) gelesen und in Präfixsummen überführt. Die Frame-Suche ist bei gleich großen Frames O(1) (`offset / frameSize`), sonst O(log n). `read(long, int)` liest und dekodiert ausschließlich die Frames, die den angefragten Bereich überdecken; der zuletzt dekodierte Frame wird zwischengespeichert. Positionsgebundene Lesezugriffe nutzen `FileChannel#read(ByteBuffer, long)` und verändern die Position des gemeinsamen Dateikanals nicht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] read(long offset, int length)` | Liest `length` Bytes ab `offset` des Klartexts. | `offset`: Klartext-Position<br>`length`: Anzahl Bytes (wird am Eintragsende gekürzt) | gelesene Bytes | `IOException`: bei Lese- oder Dekodierfehlern |
+| `int read(long offset, byte[] dst, int dstOff, int length)` | Liest in ein vorhandenes Array. | `offset`: Klartext-Position<br>`dst`: Ziel<br>`dstOff`: Startindex im Ziel<br>`length`: gewünschte Länge | tatsächlich gelesene Bytes (`-1` am Ende) | `IOException`: bei Lese- oder Dekodierfehlern |
+| `int frameIndex(long plainPosition)` | Liefert den Index des Frames, der die Klartext-Position enthält. | `plainPosition`: Klartext-Position (0 .. size-1) | Frame-Index | – |
+| `int frameCount()` | Liefert die Anzahl Frames. | – | Frame-Anzahl | – |
+| `long framesDecoded()` | Liefert, wie viele Frames bisher dekodiert wurden. | – | Anzahl Dekodierungen | – |
+| `long compressedBytesRead()` | Liefert, wie viele komprimierte Bytes bisher von der Platte gelesen wurden. | – | gelesene Bytes | – |
+| `int read(ByteBuffer dst)` | – | `dst` | – | `IOException` |
+| `int write(ByteBuffer src)` | – | `src` | – | – |
+| `long position()` | – | – | – | `IOException` |
+| `SeekableByteChannel position(long newPosition)` | – | `newPosition` | – | `IOException` |
+| `long size()` | – | – | – | – |
+| `SeekableByteChannel truncate(long newSize)` | – | `newSize` | – | – |
+| `boolean isOpen()` | – | – | – | – |
+| `void close()` | Schließt nur diesen Kanal; der Dateikanal des Archivs bleibt offen. | – | – | – |
+
+## `VpakStreamInstaller`
+
+```text
+final class VpakStreamInstaller implements AutoCloseable
+```
+
+Lädt Chunk-Gruppen eines `VpakStreamManifest` on demand in ein Installationsverzeichnis (`#2851`). Erlaubt sind `https` sowie `http` nur auf Loopback; Größe und SHA-256 werden vor dem Entpacken geprüft, Archivpfade dürfen das Zielverzeichnis nicht verlassen. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakStreamInstaller(VpakStreamManifest manifest, Path installDir)` | Erzeugt einen Installer. | `manifest`: geprüftes Manifest<br>`installDir`: Zielverzeichnis des Spiels | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void installBootstrap()` | Installiert die Bootstrap-Gruppe. | – | – | `IOException`: bei Download-, Prüf- oder Schreibfehlern |
+| `boolean ensureLabel(String label)` | Stellt sicher, dass die Gruppe installiert ist, die das Label definiert. | `label`: Label-Name | `true`, wenn dafür jetzt heruntergeladen wurde | `IOException`: bei Download-, Prüf- oder Schreibfehlern<br>`IllegalArgumentException`: wenn keine Gruppe das Label kennt |
+| `Set<String> installedGroups()` | Installierte Gruppen dieser Instanz. | – | Gruppen-IDs in Installationsreihenfolge | – |
+| `static VpakStreamManifest readManifest(Path file)` | Liest ein Manifest aus einer Datei. | `file`: Manifest-Datei | geprüftes Manifest | `IOException`: bei Lesefehlern oder Überschreiten der Größengrenze |
+| `void close()` | – | – | – | – |
+
+## `VpakStreamManifest`
+
+```text
+final record VpakStreamManifest
+```
+
+Streaming-Manifest `.vpak.stream.json` (`#2851`): Chunk-Gruppen (`bootstrap`, `episodic_N`) mit CDN-URL, Größe, SHA-256, Asset-Bytes und enthaltenen Labels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `groups` | `List<VpakStreamManifest.Group>` | Gruppen in Ladereihenfolge; die erste ist `BOOTSTRAP` |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCHEMA` | `String` | `"kagayaki.vpak.stream/v1"` | Schema-Kennung des Manifests. |
+| `FILE_SUFFIX` | `String` | `".vpak.stream.json"` | Dateiendung des Manifests. |
+| `BOOTSTRAP` | `String` | `"bootstrap"` | Name der Gruppe für die Erstinstallation. |
+| `MAX_JSON_BYTES` | `int` | `1048576` | Obergrenze für eingelesene Manifeste in Bytes. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakStreamManifest(List<VpakStreamManifest.Group> groups)` | Kopiert die Gruppen und verlangt eine führende Bootstrap-Gruppe. | `groups` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double bootstrapAssetShare()` | Anteil der Bootstrap-Assets an allen Assets. | – | Wert zwischen 0 und 1 (0 ohne Assets) | – |
+| `String toJson()` | Serialisiert das Manifest als JSON. | – | JSON-Text | – |
+| `static VpakStreamManifest parse(String json)` | Liest ein Manifest; der Inhalt gilt als nicht vertrauenswürdig. | `json`: JSON-Text | geprüftes Manifest | `IllegalArgumentException`: bei unbekanntem Schema oder ungültigen Feldern |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VpakStreamManifest.Group> groups()` | – | – | – | – |
+
+## `VpakStreamManifest.Group`
+
+```text
+static final record VpakStreamManifest.Group
+```
+
+Eine nachladbare Chunk-Gruppe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | `bootstrap` oder `episodic_N` |
+| `url` | `String` | Download-Adresse auf dem CDN |
+| `size` | `long` | Größe der `.vpak`-Datei in Bytes |
+| `sha256` | `String` | Prüfsumme der `.vpak`-Datei (hexadezimal) |
+| `assetBytes` | `long` | unkomprimierte Bytes der enthaltenen Dateien unter `assets/` |
+| `labels` | `List<String>` | in den Skripten der Gruppe definierte Labels |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Group(String id, String url, long size, String sha256, long assetBytes, List<String> labels)` | Prüft die Felder und kopiert die Labels. | `id`<br>`url`<br>`size`<br>`sha256`<br>`assetBytes`<br>`labels` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String url()` | – | – | – | – |
+| `long size()` | – | – | – | – |
+| `String sha256()` | – | – | – | – |
+| `long assetBytes()` | – | – | – | – |
+| `List<String> labels()` | – | – | – | – |
+
+## `VpakStreamPackager`
+
+```text
+final class VpakStreamPackager
+```
+
+Teilt ein Projekt in `bootstrap.vpak` und `episodic_N.vpak` samt `VpakStreamManifest` (`#2851`). Skripte und übrige Nicht-Asset-Dateien liegen vollständig im Bootstrap (das Projekt wird beim Start komplett geparst). Assets folgen dem ersten Skript, das sie braucht: als Pfad-Literal oder über ein per `scene`/`show` benutztes Bild. Alles, was kein Episoden-Skript allein braucht, bleibt im Bootstrap; nirgends referenzierte Assets landen in der letzten Episode. Dynamisch zusammengesetzte Pfade werden nicht erkannt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VpakStreamManifest build(Path projectDir, Path outputDir, String cdnBaseUrl, List<List<String>> episodeScripts)` | Baut die Chunk-Dateien und das Manifest `game.vpak.stream.json`. | `projectDir`: Projektwurzel<br>`outputDir`: Zielverzeichnis<br>`cdnBaseUrl`: Basis-URL, unter der die `.vpak`-Dateien liegen werden<br>`episodeScripts`: je Episode die projektrelativen Skripte; alle übrigen Skripte gehören zum Bootstrap | geschriebenes Manifest | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `VpakV3Archive`
+
+```text
+final class VpakV3Archive implements VfsSource, AutoCloseable
+```
+
+Lesezugriff auf `.vpak`-Container im Format v3 (`#2824`); Format siehe `VpakV3Writer`. Einträge werden nie komplett dekomprimiert, um einen Ausschnitt zu lesen: `openSeekable(String)` liefert einen `VpakSeekableChannel`, der über die Seek-Table nur die betroffenen Frames liest. Archive im Format v1/v2 liest weiterhin `VpakArchiver`; `isV3(Path)` unterscheidet die Formate.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VpakV3Archive open(Path file)` | Öffnet ein v3-Archiv mit den Referenz-Codecs (`ZstdFrameCodec`, `DeflateFrameCodec`). | `file`: Archivdatei | geöffnetes Archiv | `IOException`: wenn Kopf oder Inhaltsverzeichnis ungültig sind |
+| `static VpakV3Archive open(Path file, List<VpakFrameCodec> extraCodecs)` | Öffnet ein v3-Archiv; zusätzliche Codecs ersetzen Referenz-Codecs gleicher Kennung (z. B. nativer Zstd). | `file`: Archivdatei<br>`extraCodecs`: zusätzliche oder ersetzende Codecs | geöffnetes Archiv | `IOException`: wenn Kopf oder Inhaltsverzeichnis ungültig sind |
+| `static VpakV3Archive openVerified(Path file, PackageSignatureVerifier verifier)` | Prüft die abgetrennte Ed25519-Signatur (`<archiv>.sig`) und öffnet das Archiv erst danach (`#3225`). | `file`: Archivdatei<br>`verifier`: Signaturprüfer | geöffnetes Archiv | `IOException`: wenn Kopf oder Inhaltsverzeichnis ungültig sind<br>`SecurityException`: wenn die Signatur fehlt oder das Archiv manipuliert ist |
+| `static boolean isV3(Path file)` | Prüft, ob eine Datei ein `.vpak` im Format v3 ist. | `file`: Datei | `true` bei Magic `VPAK` und Version 3 | `IOException`: wenn die Datei nicht gelesen werden kann |
+| `List<VpakV3Writer.EntryInfo> entries()` | Liefert alle Einträge in Archivreihenfolge. | – | unveränderliche Liste | – |
+| `VpakSeekableChannel openSeekable(String path)` | Öffnet einen Eintrag für wahlfreien Zugriff. | `path`: Archivpfad | Kanal über den Klartext des Eintrags (lädt nur die Seek-Table) | `IOException`: wenn der Eintrag fehlt, der Codec unbekannt oder die Seek-Table beschädigt ist |
+| `String describe()` | – | – | – | – |
+| `boolean exists(String path)` | – | `path` | – | – |
+| `byte[] read(String path)` | – | `path` | – | `IOException` |
+| `List<String> list(String directory)` | – | `directory` | – | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `VpakV3Writer`
+
+```text
+final class VpakV3Writer implements AutoCloseable
+```
+
+Schreibt `.vpak`-Container im Format v3 mit Seekable-Frame-Einträgen (`#2824`). Layout (Big Endian außer den Zstd-Strukturen): Kopf (20 B) "VPAK" · u32 version = 3 · u32 entryCount · u64 tocOffset Einträge je Eintrag: unabhängige Frames (je `frameSize` Bytes Klartext) + Seek-Table als Zstd-Skippable-Frame (Magic 0x184D2A5E) im Zstd-Seekable-Format: \[u32 LE compressedSize · u32 LE decompressedSize · u32 LE XXH64-Low32\]\* · u32 LE frameCount · u8 descriptor (Bit 7 = Checksummen) · u32 LE 0x8F92EAB1 TOC je Eintrag: u16 Pfadlänge · UTF-8-Pfad · u8 codecId · u32 frameSize · u64 uncompressedSize · u64 dataOffset · u64 storedSize (inkl. Seek-Table) Mit `ZstdFrameCodec` ist jeder Eintrag ein gültiger Zstd-Seekable-Stream. Einträge werden gestreamt geschrieben, sind also nicht durch den Heap begrenzt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT_VERSION` | `int` | `3` | Formatversion des Containers. |
+| `DEFAULT_FRAME_SIZE` | `int` | `131072` | Standard-Framegröße (= maximale Zstd-Blockgröße). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakV3Writer(Path output, VpakFrameCodec codec, int frameSize)` | Öffnet eine neue Archivdatei (wird überschrieben). | `output`: Zieldatei<br>`codec`: Frame-Codec<br>`frameSize`: Klartext-Bytes je Frame (4 KiB .. 16 MiB) | `IOException`: wenn die Datei nicht angelegt werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VpakV3Writer.EntryInfo addEntry(String path, byte[] data)` | Fügt einen Eintrag aus einem Byte-Array hinzu. | `path`: Archivpfad<br>`data`: Inhalt | Metadaten | `IOException`: bei Schreibfehlern |
+| `VpakV3Writer.EntryInfo addEntry(String path, InputStream source)` | Fügt einen Eintrag gestreamt hinzu. | `path`: Archivpfad<br>`source`: Quelle (wird bis zum Ende gelesen, nicht geschlossen) | Metadaten | `IOException`: bei Lese- oder Schreibfehlern |
+| `List<VpakV3Writer.EntryInfo> entries()` | Liefert die bisher geschriebenen Einträge. | – | unveränderliche Liste | – |
+| `void close()` | Schreibt Inhaltsverzeichnis und Kopf und schließt die Datei. | – | – | `IOException`: bei Schreibfehlern |
+
+## `VpakV3Writer.EntryInfo`
+
+```text
+static final record VpakV3Writer.EntryInfo
+```
+
+Metadaten eines geschriebenen Eintrags.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | Archivpfad |
+| `codecId` | `int` | Codec-Kennung |
+| `frameSize` | `int` | Klartext-Bytes je Frame (letzter Frame ggf. kürzer) |
+| `uncompressedSize` | `long` | Klartextgröße |
+| `dataOffset` | `long` | Dateiposition des ersten Frames |
+| `storedSize` | `long` | gespeicherte Größe inklusive Seek-Table |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EntryInfo(String path, int codecId, int frameSize, long uncompressedSize, long dataOffset, long storedSize)` | – | `path`<br>`codecId`<br>`frameSize`<br>`uncompressedSize`<br>`dataOffset`<br>`storedSize` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `int codecId()` | – | – | – | – |
+| `int frameSize()` | – | – | – | – |
+| `long uncompressedSize()` | – | – | – | – |
+| `long dataOffset()` | – | – | – | – |
+| `long storedSize()` | – | – | – | – |
+
+## `VpakVfsSource`
+
+```text
+final class VpakVfsSource implements VfsSource, AutoCloseable
+```
+
+Schreibgeschützte `VfsSource` auf einem `.vpak`-Archiv (`#5424`). Liest Einträge CRC32-verifiziert über `VpakArchiver.VpakArchive`, ohne das Archiv zu entpacken.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VpakVfsSource(Path archivePath)` | Öffnet ein unverschlüsseltes Archiv. | `archivePath`: Pfad der `.vpak`-Datei | `IOException`: wenn das Archiv nicht gelesen werden kann |
+| `VpakVfsSource(Path archivePath, String decryptionKey)` | Öffnet ein (optional verschlüsseltes) Archiv. | `archivePath`: Pfad der `.vpak`-Datei<br>`decryptionKey`: Passphrase für Format v2 oder `null` | `IOException`: wenn das Archiv nicht gelesen werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VpakVfsSource openVerified(Path archivePath, String decryptionKey, PackageSignatureVerifier verifier)` | Prüft die abgetrennte Ed25519-Signatur (`<archiv>.sig`) und mountet das Archiv erst danach (`#3225`). Bei manipuliertem Kopf oder Inhalt wird nichts gelesen oder extrahiert. | `archivePath`: Pfad der `.vpak`-Datei<br>`decryptionKey`: Passphrase für Format v2 oder `null`<br>`verifier`: Signaturprüfer | gemountete Quelle | `IOException`: wenn das Archiv nicht gelesen werden kann<br>`SecurityException`: wenn die Signatur fehlt oder das Archiv manipuliert ist |
+| `String describe()` | – | – | – | – |
+| `boolean exists(String path)` | – | `path` | – | – |
+| `byte[] read(String path)` | – | `path` | – | `IOException` |
+| `List<String> list(String directory)` | – | `directory` | – | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `VpatchTransaction`
+
+```text
+final class VpatchTransaction
+```
+
+Atomares In-Place-Anwenden mehrerer `.vpatch`-Dateien mit Write-Ahead-Journal (`#2830`). Ablauf: Journal `{@value #JOURNAL}` mit allen Zielnamen schreiben (fsync), je Ziel das Original als `<name>``{@value #BACKUP_SUFFIX}` sichern (Hardlink, sonst Kopie mit atomarem Rename), dann jedes Ziel über `VpakDeltaPatcher` neu bauen und atomar ersetzen. Erst die Zeile `COMMIT` macht die Transaktion gültig. `recover(Path)` stellt ohne `COMMIT` alle Originale wieder her; der Spielstart (`StandaloneMain`) ruft es auf. Zielnamen sind reine Dateinamen im Verzeichnis (kein Pfad-Traversal). Nicht für gleichzeitige Aufrufe auf demselben Verzeichnis gedacht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `JOURNAL` | `String` | `".vpatch.journal"` | Dateiname des Journals. |
+| `BACKUP_SUFFIX` | `String` | `".vpatch-bak"` | Endung der Sicherungskopien. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void apply(Path directory, Map<String, Path> patches)` | Wendet alle Patches als eine Transaktion an. | `directory`: Installationsverzeichnis<br>`patches`: Zieldateiname → Patch-Datei (Reihenfolge = Anwendungsreihenfolge) | – | `IOException`: bei jedem Fehler; die Originale sind dann wiederhergestellt |
+| `static boolean recover(Path directory)` | Schließt eine unterbrochene Transaktion ab: ohne `COMMIT` Rollback, sonst Aufräumen. | `directory`: Installationsverzeichnis | `true`, wenn ein Rollback durchgeführt wurde | `IOException`: wenn das Journal ungültig ist oder die Wiederherstellung scheitert |
+
+## `VramTreemap`
+
+```text
+final class VramTreemap extends UiNode
+```
+
+Flächenproportionale Darstellung des Texturspeichers; ein Klick selektiert das Asset im Browser und bietet das Verkleinern an (`#1285`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VramTreemap(AssetBrowserView browser, Consumer<String> downscale)` | Erzeugt die Treemap. | `browser`: Asset-Browser für die Selektion<br>`downscale`: Aktion, z. B. `AssetBatchProcessor.Operation#HALVE` auf dem Pfad | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void show(List<VramTreemap.Entry> textures)` | Zeigt die Texturen. | `textures`: Einträge | – | – |
+| `List<VramTreemap.Block> blocks()` | Platzierte Blöcke. | – | Blöcke | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
 
 ## `VramTreemap.Block`
 
@@ -310,6 +1180,20 @@ Lokaler Web-Vorschauserver (`#5490`) mit Cross-Origin-Isolation-Headern. Liefert
 | `static WebPreviewServer start(Path root, int port)` | Startet den Server auf `127.0.0.1`. | `root`: Verzeichnis mit dem Web-Build<br>`port`: Port; `0` wählt einen freien Port | laufender Server; mit `close()` beenden | `IOException`: wenn der Port nicht gebunden werden kann |
 | `int port()` | Liefert den tatsächlich gebundenen Port. | – | Port | – |
 | `void close()` | Beendet den Server sofort. | – | – | – |
+
+## `WidgetBudgetPolicy`
+
+```text
+final class WidgetBudgetPolicy
+```
+
+Erlaubte Textausdehnung je Widget-Art gegenüber dem Quelltext (`#2736`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(String widget, String source, String target)` | Prüft die Ausdehnung gegen das Widget-Budget. | `widget`: Widget-Art, z. B. `TabButton`; unbekannte bekommen 35 %<br>`source`: Quelltext<br>`target`: Übersetzung | höchstens ein Befund `WIDGET_BUDGET_EXCEEDED` | – |
 
 ## `WorldEditCommandStack`
 

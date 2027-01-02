@@ -101,13 +101,18 @@ public final class PreferencesState {
     private boolean wireframeSkin = false;
     private String deviceProfile = "auto";
     private boolean streamerMode = false;
+    private boolean bionicReading = false;
     private String captionPreset = "";
+    private float captionScale = 1.0f;
+    private float captionOpacity = -1.0f;
+    private boolean captionSpeakerPrefix = true;
     private String secondSubtitleLanguage = "";
     private float secondSubtitleSize = 22.0f;
     private String secondSubtitleColor = "#a9c7ff";
     private boolean secondSubtitleAbove;
     private int avOffsetMillis;
     private boolean audioDescription;
+    private boolean accessibilitySdhCaptions;
     private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
@@ -344,13 +349,18 @@ public final class PreferencesState {
         wireframeSkin = source.wireframeSkin;
         deviceProfile = source.deviceProfile;
         streamerMode = source.streamerMode;
+        bionicReading = source.bionicReading;
         captionPreset = source.captionPreset;
+        captionScale = source.captionScale;
+        captionOpacity = source.captionOpacity;
+        captionSpeakerPrefix = source.captionSpeakerPrefix;
         secondSubtitleLanguage = source.secondSubtitleLanguage;
         secondSubtitleSize = source.secondSubtitleSize;
         secondSubtitleColor = source.secondSubtitleColor;
         secondSubtitleAbove = source.secondSubtitleAbove;
         avOffsetMillis = source.avOffsetMillis;
         audioDescription = source.audioDescription;
+        accessibilitySdhCaptions = source.accessibilitySdhCaptions;
         clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
@@ -1741,6 +1751,60 @@ public final class PreferencesState {
     }
 
     /**
+     * Untertitelgröße ({@code #2753}).
+     *
+     * @return Faktor
+     */
+    public synchronized float getCaptionScale() {
+        return captionScale > 0.0f ? captionScale : 1.0f;
+    }
+
+    /**
+     * Setzt die Untertitelgröße.
+     *
+     * @param value Faktor von 0,75 bis 2
+     */
+    public synchronized void setCaptionScale(float value) {
+        this.captionScale = Math.clamp(value, 0.75f, 2.0f);
+    }
+
+    /**
+     * Deckkraft der Untertitel-Box ({@code #2753}).
+     *
+     * @return 0 bis 1; negativ folgt der Vorgabe
+     */
+    public synchronized float getCaptionOpacity() {
+        return captionOpacity;
+    }
+
+    /**
+     * Setzt die Deckkraft der Untertitel-Box.
+     *
+     * @param value 0 bis 1; negativ folgt der Vorgabe
+     */
+    public synchronized void setCaptionOpacity(float value) {
+        this.captionOpacity = value < 0.0f ? -1.0f : Math.min(1.0f, value);
+    }
+
+    /**
+     * Sprechername vor dem Untertitel ({@code #2753}).
+     *
+     * @return an oder aus
+     */
+    public synchronized boolean isCaptionSpeakerPrefix() {
+        return captionSpeakerPrefix;
+    }
+
+    /**
+     * Schaltet den Sprechernamen vor Untertiteln.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setCaptionSpeakerPrefix(boolean value) {
+        this.captionSpeakerPrefix = value;
+    }
+
+    /**
      * Ringe um Mausklicks ({@code #1979}).
      *
      * @return an oder aus
@@ -1756,6 +1820,24 @@ public final class PreferencesState {
      */
     public synchronized void setClickRipples(boolean value) {
         this.clickRipples = value;
+    }
+
+    /**
+     * Lesehilfe: Wortanfänge fett ({@code #2773}).
+     *
+     * @return {@code true}, wenn eingeschaltet
+     */
+    public synchronized boolean isBionicReading() {
+        return bionicReading;
+    }
+
+    /**
+     * Schaltet die Lesehilfe.
+     *
+     * @param value {@code true} für fette Wortanfänge
+     */
+    public synchronized void setBionicReading(boolean value) {
+        this.bionicReading = value;
     }
 
     /**
@@ -1918,5 +2000,23 @@ public final class PreferencesState {
      */
     public synchronized void setAudioDescription(boolean value) {
         this.audioDescription = value;
+    }
+
+    /**
+     * Returns whether sound and music cues are captioned for deaf and hard-of-hearing players ({@code #2692}).
+     *
+     * @return {@code true} when switched on
+     */
+    public synchronized boolean isAccessibilitySdhCaptions() {
+        return accessibilitySdhCaptions;
+    }
+
+    /**
+     * Switches the SDH cues.
+     *
+     * @param value {@code true} to caption them as {@code [cue]}
+     */
+    public synchronized void setAccessibilitySdhCaptions(boolean value) {
+        this.accessibilitySdhCaptions = value;
     }
 }

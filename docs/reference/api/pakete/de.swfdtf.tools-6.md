@@ -1,8 +1,765 @@
-# `de.swfdtf.tools`: ProjectTemplateGenerator bis SmartCollections.Query
+# `de.swfdtf.tools`: PortingEffortEstimator bis ShaderGraphDocument.PortType
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PortingEffortEstimator`
+
+```text
+final class PortingEffortEstimator
+```
+
+Portierungsaufwand-Schätzer (`#5599`). Prüft ein Projekt auf Java-APIs und Binärdateien, die auf einer Zielplattform nicht verfügbar sind, und zählt die blockierenden Befunde je Plattform. Der Aufwand ist eine Heuristik (`HOURS_PER_BLOCKER` je Befund), keine Messung. Java-Quelltext wird über `PortabilityLinter#scanTree` geprüft. Binärdateien im Projekt werden nach Dateiendung bewertet: native Bibliotheken (`.dll`, `.dylib`, `.exe`) blockieren alle Ziele, `.so` sowie Plugin-JARs (`.jar`) Web und iOS, weil dort kein dynamisches Laden möglich ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HOURS_PER_BLOCKER` | `double` | `2.0` | Aufwand in Stunden je blockierendem Befund (Heuristik). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortingEffortEstimator.Report estimate(Path root)` | Schätzt den Portierungsaufwand eines Projektverzeichnisses. | `root`: Projektwurzel | Bericht mit einem Ergebnis je `PortabilityLinter.Target` | `IOException`: wenn das Projekt nicht gelesen werden kann |
+| `static String render(PortingEffortEstimator.Report report)` | Textdarstellung des Berichts: je Plattform Status, Aufwand und die blockierenden Befunde. | `report`: Bericht aus `estimate(Path)` | mehrzeiliger Text | – |
+
+## `PortingEffortEstimator.Blocker`
+
+```text
+static final record PortingEffortEstimator.Blocker
+```
+
+Blockierender Befund einer Zielplattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `location` | `String` | Fundstelle relativ zur Projektwurzel, mit `/` als Trenner; bei Java mit Zeilennummer |
+| `api` | `String` | verbotene API oder Art der Binärdatei |
+| `reason` | `String` | Begründung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Blocker(String location, String api, String reason)` | – | `location`<br>`api`<br>`reason` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String location()` | – | – | – | – |
+| `String api()` | – | – | – | – |
+| `String reason()` | – | – | – | – |
+
+## `PortingEffortEstimator.PlatformEstimate`
+
+```text
+static final record PortingEffortEstimator.PlatformEstimate
+```
+
+Ergebnis für eine Zielplattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `PortabilityLinter.Target` | Zielplattform |
+| `blockers` | `List<PortingEffortEstimator.Blocker>` | blockierende Befunde in stabiler Reihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformEstimate(PortabilityLinter.Target target, List<PortingEffortEstimator.Blocker> blockers)` | Kompakter Konstruktor: kopiert die Befundliste unveränderlich. | `target`<br>`blockers` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean blocked()` | Ob mindestens ein Befund das Ziel blockiert. | – | `true`, wenn blockierende Befunde vorliegen | – |
+| `double effortHours()` | Geschätzter Aufwand in Stunden. | – | Befundanzahl mal `PortingEffortEstimator#HOURS_PER_BLOCKER` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortabilityLinter.Target target()` | – | – | – | – |
+| `List<PortingEffortEstimator.Blocker> blockers()` | – | – | – | – |
+
+## `PortingEffortEstimator.Report`
+
+```text
+static final record PortingEffortEstimator.Report
+```
+
+Gesamtbericht über alle Zielplattformen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `platforms` | `List<PortingEffortEstimator.PlatformEstimate>` | je Zielplattform ein Ergebnis |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<PortingEffortEstimator.PlatformEstimate> platforms)` | Kompakter Konstruktor: kopiert die Plattformliste unveränderlich. | `platforms` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<PortingEffortEstimator.PlatformEstimate> platforms()` | – | – | – | – |
+
+## `PostFxNodeEditor`
+
+```text
+final class PostFxNodeEditor extends UiNode
+```
+
+Knoteneditor für den `PostFxComposer` (`#1552`): Ausgang eines Knotens per Ziehen auf einen Eingang verbinden. Verbindungen, die einen Zyklus schlössen, werden abgelehnt; jeder Stand wird mit dem RenderGraph des Composers geprüft, und nur ein gültiger Graph lässt sich als `.vjava`-Preset speichern. Noch nicht in das `StudioWindowController`-Layout eingehängt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `NODE_WIDTH` | `float` | `140.0` | Breite eines Knotens. |
+| `NODE_HEIGHT` | `float` | `56.0` | Höhe eines Knotens. |
+| `PORT` | `float` | `14.0` | Kantenlänge eines Anschlusses. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PostFxNodeEditor()` | Erzeugt den Editor mit Quelle und Ausgabe. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String addNode(PostFxNodeEditor.Kind kind, float x, float y)` | Legt einen Knoten an. | `kind`: Art<br>`x`: Position im Editor<br>`y`: Position im Editor | ID (`scene`, `backbuffer` oder Art mit laufender Nummer) | – |
+| `boolean connect(String from, String to, int port)` | Verbindet den Ausgang eines Knotens mit einem Eingang; eine vorhandene Verbindung wird ersetzt. | `from`: Quelle<br>`to`: Ziel<br>`port`: Eingangsnummer | `false`, wenn abgelehnt (Zyklus oder unmöglicher Anschluss); der Graph bleibt dann unverändert | – |
+| `String inputOf(String id, int port)` | Liefert die Quelle eines Eingangs. | `id`: Knoten<br>`port`: Eingang | Quell-ID oder `null` | – |
+| `String message()` | Liefert die letzte Meldung. | – | Meldung oder leer | – |
+| `List<String> validate()` | Prüft den Graphen. | – | Probleme; leer = gültig | – |
+| `String toVJava()` | Erzeugt das Preset: je Zeile der Composer-Deklaration ein `define`. | – | `.vjava`-Quelltext | `IllegalStateException`: bei ungültigem Graphen |
+| `boolean save(Path file)` | Speichert einen gültigen Graphen. | `file`: Zieldatei | `false` bei ungültigem Graphen (Meldung in `message()`, nichts geschrieben) | `IOException`: bei Schreibfehlern |
+| `Rect2f outputPort(String id)` | Fläche eines Ausgangsanschlusses. | `id`: Knoten | Rechteck | – |
+| `Rect2f inputPort(String id, int port)` | Fläche eines Eingangsanschlusses. | `id`: Knoten<br>`port`: Eingang | Rechteck | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `PostFxNodeEditor.Kind`
+
+```text
+static final enum PostFxNodeEditor.Kind
+```
+
+Knotenarten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SOURCE` | Szenenbild (genau einmal). |
+| `BLUR` | Weichzeichner. |
+| `BLOOM` | Bloom. |
+| `LUT` | Farbtabelle. |
+| `BLEND` | Mischen zweier Bilder. |
+| `OUTPUT` | Bildschirm (genau einmal). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PostFxNodeEditor.Kind[] values()` | – | – | – | – |
+| `static PostFxNodeEditor.Kind valueOf(String name)` | – | `name` | – | – |
+| `int inputs()` | Anzahl der Eingänge. | – | Eingänge | – |
+
+## `PrefabStampTool`
+
+```text
+final class PrefabStampTool
+```
+
+Prefab-Stamp-Werkzeug des Level-Editors (`#3846`): setzt ganze Entity-Prefabs auf Terrain oder Meshes, richtet sie an der Oberflächennormale aus und wendet optional eine Zufallsdrehung um die Normale sowie Skalierungs-Jitter an. Die Normale wird aus der Oberfläche am Stempelpunkt und an acht Punkten auf dem Wurzelring des Prefabs gemittelt (robust gegen kleine Unebenheiten). Anschließend wird das Prefab senkrecht so verschoben, dass sein höchster Wurzelpunkt die Oberfläche genau berührt: nichts schwebt, die übrigen Wurzelpunkte sind höchstens eingegraben. Die Ergebnisse (`Placement`) tragen die volle Ausrichtung und Skalierung; das `WorldEditorScene.EditorEntity` der Szene speichert bisher nur Position und Gier und nimmt sie noch nicht auf. Nicht thread-sicher (Zufallsfolge).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PrefabStampTool(PrefabStampTool.Settings settings)` | Erzeugt das Werkzeug. | `settings`: Einstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<PrefabStampTool.Placement> stamp(PrefabStampTool.Prefab prefab, PrefabStampTool.Surface surface, double x, double z)` | Stempelt ein Prefab an einen Punkt der Oberfläche. | `prefab`: Prefab<br>`surface`: Oberfläche<br>`x`: Welt X<br>`z`: Welt Z | Platzierung oder leer, wenn dort keine Oberfläche liegt | – |
+| `static Vec3 ringPoint(double radius, int index, int count, double phase)` | Punkt auf dem Wurzelring in lokalen Koordinaten (XZ-Ebene). | `radius`: Ringradius<br>`index`: Punktindex<br>`count`: Punktzahl<br>`phase`: Startwinkel in Radiant | lokaler Punkt mit `y = 0` | – |
+| `static PrefabStampTool.Surface terrain(TerrainSculptor terrain, double originX, double originY, double originZ)` | Terrain-Oberfläche über einer `TerrainSculptor`-Höhenkarte; Dreiecke wie im Physik-Collider und im CDLOD-Gitter (Diagonale von `(x, z)` nach `(x+1, z+1)`). | `terrain`: Höhenkarte<br>`originX`: Weltposition des Texels `(0, 0)` in X<br>`originY`: vertikaler Versatz<br>`originZ`: Weltposition des Texels `(0, 0)` in Z | Oberfläche | – |
+| `static PrefabStampTool.Surface mesh(float[] vertices, int[] triangles)` | Mesh-Oberfläche: die nach oben zeigenden Dreiecke eines Dreiecksnetzes; getroffen wird das höchste Dreieck über dem Punkt (Brute Force, gedacht für Editor-Stempel einzelner Objekte). | `vertices`: Eckpunkte `x, y, z` hintereinander<br>`triangles`: Indexdreiecke (je drei Indizes, so geordnet, dass `(b − a) × (c − a)` nach +Y zeigt) | Oberfläche | `IllegalArgumentException`: bei ungültigen Feldlängen |
+
+## `PrefabStampTool.Hit`
+
+```text
+static final record PrefabStampTool.Hit
+```
+
+Oberflächentreffer.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `point` | `Vec3` | Punkt auf der Oberfläche |
+| `normal` | `Vec3` | Einheitsnormale (zeigt nach oben) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hit(Vec3 point, Vec3 normal)` | – | `point`<br>`normal` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Vec3 point()` | – | – | – | – |
+| `Vec3 normal()` | – | – | – | – |
+
+## `PrefabStampTool.Part`
+
+```text
+static final record PrefabStampTool.Part
+```
+
+Teil eines Prefabs (eine Entity des Entity-Baums).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Entity-Name |
+| `offset` | `Vec3` | Position relativ zum Prefab-Ursprung (Wurzelpunkt am Boden, Y nach oben) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Part(String name, Vec3 offset)` | Prüft die Angaben. | `name`<br>`offset` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `Vec3 offset()` | – | – | – | – |
+
+## `PrefabStampTool.PlacedPart`
+
+```text
+static final record PrefabStampTool.PlacedPart
+```
+
+Platzierte Entity eines Prefabs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Entity-Name |
+| `position` | `Vec3` | Weltposition |
+| `rotation` | `Quat` | Weltdrehung |
+| `scale` | `double` | Maßstab |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlacedPart(String name, Vec3 position, Quat rotation, double scale)` | – | `name`<br>`position`<br>`rotation`<br>`scale` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `Vec3 position()` | – | – | – | – |
+| `Quat rotation()` | – | – | – | – |
+| `double scale()` | – | – | – | – |
+
+## `PrefabStampTool.Placement`
+
+```text
+static final record PrefabStampTool.Placement
+```
+
+Ergebnis eines Stempels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `prefab` | `String` | Prefab-Name |
+| `position` | `Vec3` | Weltposition des Prefab-Ursprungs (Wurzelpunkt) |
+| `rotation` | `Quat` | Weltdrehung des Prefabs |
+| `scale` | `double` | Maßstab |
+| `parts` | `List<PrefabStampTool.PlacedPart>` | platzierte Entities |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Placement(String prefab, Vec3 position, Quat rotation, double scale, List<PrefabStampTool.PlacedPart> parts)` | – | `prefab`<br>`position`<br>`rotation`<br>`scale`<br>`parts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Vec3 toWorld(Vec3 local)` | Weltposition eines Punktes im lokalen Prefab-Raum. | `local`: Punkt relativ zum Prefab-Ursprung (ungeskaliert) | Weltpunkt | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String prefab()` | – | – | – | – |
+| `Vec3 position()` | – | – | – | – |
+| `Quat rotation()` | – | – | – | – |
+| `double scale()` | – | – | – | – |
+| `List<PrefabStampTool.PlacedPart> parts()` | – | – | – | – |
+
+## `PrefabStampTool.Prefab`
+
+```text
+static final record PrefabStampTool.Prefab
+```
+
+Prefab: Entity-Baum mit Wurzelring.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Prefab-Name |
+| `rootRadius` | `double` | Radius des Wurzelrings (Stammfuß) in Metern; liegt in der lokalen XZ-Ebene |
+| `parts` | `List<PrefabStampTool.Part>` | Entities des Prefabs (mindestens eine) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Prefab(String name, double rootRadius, List<PrefabStampTool.Part> parts)` | Prüft Radius und Teileliste. | `name`<br>`rootRadius`<br>`parts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `double rootRadius()` | – | – | – | – |
+| `List<PrefabStampTool.Part> parts()` | – | – | – | – |
+
+## `PrefabStampTool.Settings`
+
+```text
+static final record PrefabStampTool.Settings
+```
+
+Stempel-Einstellungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `alignToNormal` | `boolean` | `true` = Hochachse folgt der Oberflächennormale, sonst bleibt das Prefab senkrecht |
+| `randomYaw` | `boolean` | `true` = zufällige Drehung um die Hochachse des Prefabs |
+| `scaleJitter` | `double` | Streuung des Maßstabs `0..0.9`: Faktor gleichverteilt in `[1−j, 1+j]` |
+| `seed` | `long` | Startwert der Zufallsfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Settings(boolean alignToNormal, boolean randomYaw, double scaleJitter, long seed)` | Prüft die Streuung. | `alignToNormal`<br>`randomYaw`<br>`scaleJitter`<br>`seed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean alignToNormal()` | – | – | – | – |
+| `boolean randomYaw()` | – | – | – | – |
+| `double scaleJitter()` | – | – | – | – |
+| `long seed()` | – | – | – | – |
+
+## `PrefabStampTool.Surface`
+
+```text
+static interface PrefabStampTool.Surface
+```
+
+Oberfläche, auf die gestempelt wird.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PrefabStampTool.Hit hitDown(double x, double z)` | Oberflächenpunkt senkrecht unter `(x, z)`: die höchste nach oben zeigende Fläche. | `x`: Welt X<br>`z`: Welt Z | Treffer oder `null`, wenn dort keine Oberfläche liegt | – |
+
+## `ProfilerTraceExporter`
+
+```text
+final class ProfilerTraceExporter
+```
+
+Exportiert Profiler-Spannen (CPU, GPU, Script, Audio) als Chrome-Trace-Event-JSON für `chrome://tracing` oder Perfetto (`#1398`). Jede Span wird als vollständiges Ereignis mit Phase `X` geschrieben; `ts` und `dur` stehen in Mikrosekunden. `Recorder#toJson()` lehnt ungeschlossene Spannen ab. Die Prüfung umfasst die verwendeten Felder und Zeitstempel; sie ist kein Abgleich gegen ein externes JSON-Schema.
+
+## `ProfilerTraceExporter.Category`
+
+```text
+static final enum ProfilerTraceExporter.Category
+```
+
+Kategorie einer Profiler-Span.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CPU` | Prozessor-Zeit der Simulation und Ausgabe. |
+| `GPU` | Grafikkarten-Zeit. |
+| `SCRIPT` | Skript-Laufzeit (vJava). |
+| `AUDIO` | Audio-Verarbeitung. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProfilerTraceExporter.Category[] values()` | – | – | – | – |
+| `static ProfilerTraceExporter.Category valueOf(String name)` | – | `name` | – | – |
+
+## `ProfilerTraceExporter.Recorder`
+
+```text
+static final class ProfilerTraceExporter.Recorder
+```
+
+Sammelt Spannen eines Threads. `begin(String, Category, long)` und `end(long)` bilden die Verschachtelung über einen Stapel: die zuletzt geöffnete Span wird zuerst geschlossen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Recorder()` | Erzeugt einen leeren Recorder ohne offene Spannen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void begin(String name, ProfilerTraceExporter.Category category, long startNanos)` | Öffnet eine Span. | `name`: Name der Span<br>`category`: Kategorie der Span<br>`startNanos`: Startzeit in Nanosekunden, nicht negativ | – | `IllegalArgumentException`: bei ungültigen Feldern |
+| `void end(long endNanos)` | Schließt die zuletzt geöffnete Span. | `endNanos`: Endzeit in Nanosekunden, nicht vor dem Start | – | `IllegalStateException`: wenn keine Span offen ist<br>`IllegalArgumentException`: wenn die Endzeit vor dem Start liegt |
+| `List<ProfilerTraceExporter.Span> spans()` | Liefert die abgeschlossenen Spannen in Abschlussreihenfolge. | – | unveränderliche Kopie der Spannen | – |
+| `String toJson()` | Exportiert alle abgeschlossenen Spannen als Chrome-Trace-JSON. | – | JSON-Text mit dem Feld `traceEvents` | `IllegalStateException`: wenn noch Spannen offen sind |
+
+## `ProfilerTraceExporter.Span`
+
+```text
+static final record ProfilerTraceExporter.Span
+```
+
+Abgeschlossene Profiler-Span.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name der Span, nicht leer |
+| `category` | `ProfilerTraceExporter.Category` | Kategorie der Span |
+| `startNanos` | `long` | Startzeit in Nanosekunden, nicht negativ |
+| `durationNanos` | `long` | Dauer in Nanosekunden, nicht negativ |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Span(String name, ProfilerTraceExporter.Category category, long startNanos, long durationNanos)` | Prüft die Felder der Span. | `name`<br>`category`<br>`startNanos`<br>`durationNanos` | `IllegalArgumentException`: bei leerem Namen, fehlender Kategorie oder negativen Zeiten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ProfilerTraceExporter.Category category()` | – | – | – | – |
+| `long startNanos()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+
+## `ProjectRefactorService`
+
+```text
+final class ProjectRefactorService
+```
+
+Project refactoring, scaffolding, backup, version-bumping, external asset import, and batch script formatting service for KAGAYAKI Studio (`#0131`, `#0132`, `#0148`, `#0149`, `#0155`, `#0166`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectRefactorService()` | Creates a new `ProjectRefactorService`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ProjectRefactorService.RenameResult renameLabel(Path projectRoot, String oldLabel, String newLabel)` | Renames a script label across `label`, `jump`, `call`, `menu`, `on_collide`, `on_overlap`, `on_interact`, `trigger_zone`, `after`, `spawn_cutscene`, screen actions, and `project.vjava.json` (`#0132`). | `projectRoot`: project root directory<br>`oldLabel`: existing label name<br>`newLabel`: replacement label name | `RenameResult` summary | `IOException`: if reading or writing project files fails |
+| `ProjectRefactorService.RenameResult renameAssetTag(Path projectRoot, String oldTag, String newTag)` | Renames an image/sprite tag consistently across `image`, `show`, `hide`, `move`, `rotate`, `scale`, `wasd_init`, and `physics_init` statements (`#0132`). | `projectRoot`: project root directory<br>`oldTag`: existing sprite/image tag<br>`newTag`: replacement sprite/image tag | `RenameResult` summary | `IOException`: if reading or writing project files fails |
+| `int duplicateProject(Path sourceDir, Path targetDir)` | Safely duplicates a project directory excluding `build/`, `.git/`, `.gradle/`, `out/`, and `dist/` (`#0131`). | `sourceDir`: existing source project directory<br>`targetDir`: destination backup directory | number of files copied | `IOException`: if copying fails |
+| `Path archiveProjectZip(Path sourceDir, Path outputZip)` | Archives a project directory to a ZIP backup excluding `build/`, `.git/`, `.gradle/`, `out/`, and `dist/` (`#0131`). | `sourceDir`: existing source project directory<br>`outputZip`: destination ZIP archive path | normalized path to written ZIP archive | `IOException`: if archiving fails |
+| `Path createNewScript(Path projectRoot, String relativeScriptPath, String initialLabel)` | Creates a new `.vjava` script file inside `projectRoot` with an initial starter label and return stub so `ProjectScanner#scan(Path)` indexes it immediately (`#0155`). | `projectRoot`: project root directory<br>`relativeScriptPath`: relative script path (e.g., `"scenes/chap2.vjava"`)<br>`initialLabel`: initial label identifier | normalized path to the newly created script file | `IOException`: if file already exists or writing fails |
+| `String bumpProjectVersion(Path projectRoot, ProjectRefactorService.VersionBump bump)` | Increments the semantic version stored in `project.vjava.json` and saves it (`#0166`). | `projectRoot`: project root directory<br>`bump`: semantic version bump component | updated semantic version string | `IOException`: if loading or saving `project.vjava.json` fails |
+| `Path importExternalAsset(Path projectRoot, Path externalFile)` | Imports an external PNG/JPG/WEBP/WAV/OGG file into the project's organized `assets/` subdirectory (`assets/images/` or `assets/audio/`) (`#0148`). | `projectRoot`: project root directory<br>`externalFile`: source media file | normalized path inside project `assets/` | `IOException`: if copying fails |
+| `List<ProjectRefactorService.FormatFileResult> formatAllScripts(Path projectRoot, boolean dryRun)` | Batch-formats all `.vjava` scripts in `projectRoot` using `VJavaScriptFormatter` and verifies structural AST equivalence per file (`#0149`). | `projectRoot`: project root directory<br>`dryRun`: when `true`, returns diffs without overwriting files | immutable list of `FormatFileResult` entries | `IOException`: if reading or writing script files fails |
+
+## `ProjectRefactorService.FormatFileResult`
+
+```text
+static final record ProjectRefactorService.FormatFileResult
+```
+
+Preview / result of batch formatting a single script file (`#0149`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | normalized script file path |
+| `changed` | `boolean` | `true` when formatted text differs from original |
+| `astPreserved` | `boolean` | `true` when parsed label/statement counts match pre-format AST |
+| `formattedText` | `String` | formatted script content |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FormatFileResult(Path file, boolean changed, boolean astPreserved, String formattedText)` | – | `file`<br>`changed`<br>`astPreserved`<br>`formattedText` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `boolean changed()` | – | – | – | – |
+| `boolean astPreserved()` | – | – | – | – |
+| `String formattedText()` | – | – | – | – |
+
+## `ProjectRefactorService.RenameResult`
+
+```text
+static final record ProjectRefactorService.RenameResult
+```
+
+Summary of a batch rename refactoring across project scripts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `filesModified` | `int` | number of `.vjava` files updated |
+| `replacements` | `int` | total token occurrences rewritten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RenameResult(int filesModified, int replacements)` | – | `filesModified`<br>`replacements` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int filesModified()` | – | – | – | – |
+| `int replacements()` | – | – | – | – |
+
+## `ProjectRefactorService.VersionBump`
+
+```text
+static final enum ProjectRefactorService.VersionBump
+```
+
+Semantic version bump component (`#0166`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PATCH` | Increments the patch component (`x.y.Z -> x.y.(Z+1)`). |
+| `MINOR` | Increments the minor component and resets patch (`x.Y.z -> x.(Y+1).0`). |
+| `MAJOR` | Increments the major component and resets minor/patch (`X.y.z -> (X+1).0.0`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProjectRefactorService.VersionBump[] values()` | – | – | – | – |
+| `static ProjectRefactorService.VersionBump valueOf(String name)` | – | `name` | – | – |
+
+## `ProjectSearchService`
+
+```text
+final class ProjectSearchService
+```
+
+Deterministic full-text and regex search service across KAGAYAKI project files. Skips build, VCS, and runtime directories (`.git`, `build`, `.gradle`, `saves`, `out`, `dist`) as well as binary files, returning results sorted deterministically by project-relative path, 1-based line number, and 1-based column.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SKIPPED_DIRECTORIES` | `Set<String>` | – | Directory names excluded from recursive project searches. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectSearchService()` | Creates a new `ProjectSearchService`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<ProjectSearchService.SearchMatch> searchPlainText(Path projectRoot, String query, boolean caseSensitive)` | Searches all text files under `projectRoot` for plain-text occurrences of `query`. | `projectRoot`: root directory of the project (must not be `null`)<br>`query`: non-empty literal search string (must not be `null`)<br>`caseSensitive`: `true` for case-sensitive matching, `false` for case-insensitive matching | unmodifiable list of `SearchMatch` sorted by file, line number, and column | `IllegalArgumentException`: if `query` is empty or `projectRoot` is not a directory<br>`UncheckedIOException`: if filesystem traversal fails |
+| `List<ProjectSearchService.SearchMatch> searchRegex(Path projectRoot, Pattern pattern)` | Searches all text files under `projectRoot` using the compiled regex `pattern`. | `projectRoot`: root directory of the project (must not be `null`)<br>`pattern`: compiled regular expression pattern (must not be `null` or empty) | unmodifiable list of `SearchMatch` sorted by file, line number, and column | `IllegalArgumentException`: if `pattern` has an empty expression or `projectRoot` is invalid<br>`UncheckedIOException`: if filesystem traversal fails |
+| `ProjectSearchService.ReplaceResult replacePlainText(Path projectRoot, String query, String replacement, boolean caseSensitive, boolean dryRun)` | Replaces all plain-text occurrences of `query` with `replacement` across text files under `projectRoot` (`dryRun=true` returns previews without writing files). | `projectRoot`: project root directory<br>`query`: non-empty literal search string<br>`replacement`: replacement string<br>`caseSensitive`: whether matching is case-sensitive<br>`dryRun`: when `true`, leaves disk untouched | `ReplaceResult` detailing counts and per-file previews | – |
+| `ProjectSearchService.ReplaceResult replaceRegex(Path projectRoot, Pattern pattern, String replacement, boolean dryRun)` | Replaces all regex matches of `pattern` with `replacement` across text files under `projectRoot`. | `projectRoot`: project root directory<br>`pattern`: compiled regex pattern<br>`replacement`: regex replacement string<br>`dryRun`: when `true`, leaves disk untouched | `ReplaceResult` detailing counts and per-file previews | – |
+
+## `ProjectSearchService.FileReplacePreview`
+
+```text
+static final record ProjectSearchService.FileReplacePreview
+```
+
+Preview of replacements applied to a single file.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | normalized file path |
+| `replacements` | `int` | number of matches replaced inside this file |
+| `updatedPreview` | `String` | resulting file content preview |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FileReplacePreview(Path file, int replacements, String updatedPreview)` | – | `file`<br>`replacements`<br>`updatedPreview` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int replacements()` | – | – | – | – |
+| `String updatedPreview()` | – | – | – | – |
+
+## `ProjectSearchService.ReplaceResult`
+
+```text
+static final record ProjectSearchService.ReplaceResult
+```
+
+Summary result of a project-wide search-and-replace or dry-run preview operation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `totalReplacements` | `int` | total occurrences replaced across all matched files |
+| `modifiedFiles` | `int` | number of files modified |
+| `previews` | `List<ProjectSearchService.FileReplacePreview>` | immutable per-file replacement previews |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplaceResult(int totalReplacements, int modifiedFiles, List<ProjectSearchService.FileReplacePreview> previews)` | Normalizes preview list. | `totalReplacements`<br>`modifiedFiles`<br>`previews` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int totalReplacements()` | – | – | – | – |
+| `int modifiedFiles()` | – | – | – | – |
+| `List<ProjectSearchService.FileReplacePreview> previews()` | – | – | – | – |
+
+## `ProjectSearchService.SearchMatch`
+
+```text
+static final record ProjectSearchService.SearchMatch
+```
+
+Single text search match within a project file.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | normalized absolute path to the matched file |
+| `lineNumber` | `int` | 1-based line number within `file` |
+| `column` | `int` | 1-based column offset where the match begins |
+| `lineText` | `String` | full line content without line terminators |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SearchMatch(Path file, int lineNumber, int column, String lineText)` | Validates match coordinates and normalizes `lineText`. | `file`<br>`lineNumber`<br>`column`<br>`lineText` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+| `int column()` | – | – | – | – |
+| `String lineText()` | – | – | – | – |
 
 ## `ProjectTemplateGenerator`
 
@@ -219,6 +976,68 @@ Ein Befund.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String path()` | – | – | – | – |
 | `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `PseudoLocScreenCheck`
+
+```text
+final class PseudoLocScreenCheck
+```
+
+CI-Prüfung `#2644`: baut alle eingebauten Screens eines Projekts ohne Fenster auf, ersetzt ihre Texte durch Pseudotext und meldet Überläufe und Überlappungen mit Widget-Pfad. Bekannte Befunde stehen in einer Basisliste (eine Zeile `CODE<TAB>Pfad`); Exit-Code 1 nur bei neuen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Projektverzeichnis, optional Basisliste | – | `IOException`: wenn Projekt oder Basisliste nicht lesbar sind |
+
+## `PunctuationQaCheck`
+
+```text
+final class PunctuationQaCheck
+```
+
+Satzzeichen- und Leerzeichenregeln je Sprache samt Normalisierung (`#2686`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(String text, String language)` | Prüft die Zeichensetzung. | `text`: Übersetzung<br>`language`: Sprachkürzel, `fr` und `en` haben eigene Regeln | Warnungen | – |
+| `static String normalize(String text, String language)` | Gleicht die Zeichensetzung an. | `text`: Übersetzung<br>`language`: Sprachkürzel | Text, auf den `check` nicht mehr anschlägt | – |
+
+## `QaFinding`
+
+```text
+final record QaFinding
+```
+
+Befund einer Übersetzungsprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode |
+| `severity` | `VJavaLinter.Severity` | Schwere |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QaFinding(String code, VJavaLinter.Severity severity, String message)` | – | `code`<br>`severity`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
 | `String message()` | – | – | – | – |
 
 ## `QualityAssuranceAndReleaseServices`
@@ -628,6 +1447,136 @@ Ergebnis eines Release-Packlaufs.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `List<VpakArchiver.VpakEntryInfo> entries()` | – | – | – | – |
 | `AssetReachability.Report report()` | – | – | – | – |
+
+## `ReadabilityReport`
+
+```text
+final class ReadabilityReport
+```
+
+Flesch-Index je Kapitel (Label) samt den fünf schwersten Dialogzeilen (`#2792`), deutsch nach Amstad. Aufruf: `ReadabilityReport <projekt> de|en [<translate-sprache>]`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ReadabilityReport.Chapter> analyze(VJavaAst.ProjectAst project, boolean german, String language)` | Bewertet ein Projekt. | `project`: Projekt<br>`german`: deutsche Formel, sonst englische<br>`language`: Name des `translate`-Blocks oder leer für den Quelltext | Kapitel mit Text, in Skriptreihenfolge | – |
+| `static void main(String[] args)` | Kommandozeile. | `args`: siehe Klassenbeschreibung | – | `IOException`: wenn das Projekt nicht lesbar ist |
+
+## `ReadabilityReport.Chapter`
+
+```text
+static final record ReadabilityReport.Chapter
+```
+
+Ergebnis eines Kapitels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Labelname |
+| `score` | `double` | Flesch-Index über alle Zeilen |
+| `hardest` | `List<ReadabilityReport.Line>` | bis zu fünf Zeilen, die schwerste zuerst |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Chapter(String label, double score, List<ReadabilityReport.Line> hardest)` | – | `label`<br>`score`<br>`hardest` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `double score()` | – | – | – | – |
+| `List<ReadabilityReport.Line> hardest()` | – | – | – | – |
+
+## `ReadabilityReport.Line`
+
+```text
+static final record ReadabilityReport.Line
+```
+
+Eine bewertete Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Dialogtext ohne Tags |
+| `score` | `double` | Flesch-Index, höher ist leichter |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Line(String text, double score)` | – | `text`<br>`score` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `double score()` | – | – | – | – |
+
+## `RegisterQaCheck`
+
+```text
+final class RegisterQaCheck
+```
+
+`#2729`: meldet Anrede, die nicht zur Höflichkeitsstufe des Sprechers passt. Die Stufe steht in der Konfiguration als `register_<sprecher> = "formal"` oder `"informal"`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(VJavaAst.ProjectAst project, String language)` | Prüft die deutschen Übersetzungen eines Projekts. | `project`: Projekt<br>`language`: Name des `translate`-Blocks | Befunde `LQA_REGISTER_MISMATCH` | – |
+
+## `RemoteLocSyncCli`
+
+```text
+final class RemoteLocSyncCli
+```
+
+Gleicht ein Projekt mit einer Weblate-Komponente ab (`#2680`): Quelltexte hochladen, wenn sie sich geändert haben, und nur geprüfte (`approved`) Übersetzungen nach `tl/<lang>/weblate.vjava` holen. Aufruf: `RemoteLocSyncCli push|pull <projekt> <komponenten-url> <sprachkürzel> [<sprache>] [--dry-run]`, die Komponenten-URL in der Form `https://server/api/translations/projekt/komponente`. Das Token steht in der Umgebungsvariable `WEBLATE_TOKEN` und wird nirgends gespeichert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RemoteLocSyncCli(String component, String token)` | Verbindet mit einer Komponente. | `component`: Komponenten-URL<br>`token`: API-Token | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> push(Path project, String sourceCode, boolean dryRun)` | Lädt die Quelltexte hoch, falls sie vom letzten Stand abweichen. | `project`: Projektordner<br>`sourceCode`: Sprachkürzel der Ausgangssprache auf dem Server<br>`dryRun`: nur den Unterschied melden | Unterschied als `+`/`-`-Zeilen, leer wenn nichts zu tun ist | `IOException`: bei Lese-, Netz- oder Serverfehlern<br>`InterruptedException`: bei Abbruch |
+| `List<String> pull(Path project, String code, String language, boolean dryRun)` | Holt die geprüften Übersetzungen. | `project`: Projektordner<br>`code`: Sprachkürzel auf dem Server<br>`language`: Sprachordner im Projekt<br>`dryRun`: nur den Unterschied melden | Zeilen der Datei, die neu sind oder wegfallen | `IOException`: bei Lese-, Netz- oder Serverfehlern<br>`InterruptedException`: bei Abbruch |
+| `static void main(String[] args)` | Kommandozeile. | `args`: siehe Klassenbeschreibung | – | `IOException`: bei Lese-, Netz- oder Serverfehlern<br>`InterruptedException`: bei Abbruch |
+
+## `RenameLocKey`
+
+```text
+final class RenameLocKey
+```
+
+Benennt einen UI-String-Schlüssel projektweit um (`#2793`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, Integer> rename(Path project, String oldKey, String newKey)` | Ersetzt den Schlüssel in Skripten, Screens, Java-Tests, `tl/`- und Begleitdateien. Ein Treffer ist nur der ganze Schlüssel, nicht ein Teil von `menu.start_game_hint`. Schlägt ein Schreiben fehl, werden die schon geschriebenen Dateien zurückgesetzt. | `project`: Projektordner<br>`oldKey`: bisheriger Schlüssel<br>`newKey`: neuer Schlüssel, darf noch nicht vorkommen | geänderte Dateien, relativ zum Projekt, mit Zahl der Treffer | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | `<projekt> <alt> <neu>`. | `args`: Argumente | – | `IOException`: bei Fehlern |
 
 ## `RenderParityReport`
 
@@ -2151,889 +3100,3 @@ Typ eines Ports.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ShaderGraphDocument.PortType[] values()` | – | – | – | – |
 | `static ShaderGraphDocument.PortType valueOf(String name)` | – | `name` | – | – |
-
-## `ShaderHotReloader`
-
-```text
-final class ShaderHotReloader<P> implements AutoCloseable
-```
-
-Shader-Hot-Reload (`#4650`): beobachtet GLSL-Dateien (`.vert`, `.frag`, `.comp`) und Abschnittsdateien (`.kagshader`, `.glsl`) in einem Verzeichnis, kompiliert geänderte Programme im Hintergrund über eine `PipelineFactory` und tauscht die Pipeline erst aus, wenn ein Frame des Render-Threads abgeschlossen ist. Dateiformate. `name.vert`/`name.frag`/`name.comp` bilden zusammen das Programm `name`. Eine `.kagshader`- bzw. `.glsl`-Datei enthält ein ganzes Programm; Abschnitte beginnen mit `#stage vertex`, `#stage fragment` oder `#stage compute`. Beobachtung. Ein eigener Daemon-Thread fragt alle `pollMillis` Millisekunden Änderungszeit und Größe ab (der `WatchService` des JDK ist auf macOS ein Polling mit Sekundenlatenz). Eine Änderung wird erst übernommen, wenn sie einen weiteren Durchlauf unverändert blieb (halb geschriebene Dateien); kürzlich geänderte Dateien werden zusätzlich per Inhalts-Hash verglichen. Austausch. `current(String)` liefert die Pipeline für den Frame, der gerade aufgezeichnet wird. Das Fertigstellen eines Frames meldet der Render-Thread mit `frameRetired(long)`; erst dort wird eine neue Pipeline sichtbar, die alte zerstört `PipelineFactory#destroy(Object)` nach dem Abschluss des letzten Frames, der sie noch verwenden konnte. Schlägt eine Kompilierung fehl, bleibt die alte Pipeline aktiv, der Fehler steht in `problems()` und wird an die `VkDebugMessenger.ProblemsSink` gemeldet; ein späterer erfolgreicher Build entfernt ihn. Die Vulkan-Anbindung läuft über `VulkanBackendPipelineFactory` und den `PipelineBackend`-SPI (kein echtes Vulkan im Build). Nicht in das Studio-Fenster verdrahtet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderHotReloader(Path root, ShaderHotReloader.PipelineFactory<P> factory, VkDebugMessenger.ProblemsSink sink, long pollMillis)` | Erzeugt den Reloader (noch ohne Thread; zuerst `loadAll()`, dann `start()`). | `root`: Verzeichnis mit den Shaderdateien (rekursiv)<br>`factory`: erzeugt die Pipelines<br>`sink`: Problems-Panel (darf `null` sein)<br>`pollMillis`: Abfrageintervall in Millisekunden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void loadAll()` | Kompiliert alle Programme des Verzeichnisses synchron auf dem aufrufenden Thread und macht sie sofort aktuell; Fehler landen in `problems()`. | – | – | `IOException`: wenn das Verzeichnis nicht gelesen werden kann |
-| `void adopt(String program, P pipeline)` | Übernimmt eine bereits auf dem Render-Thread erzeugte Pipeline als aktuelle (für OpenGL, wo die Fabrik nur im geteilten Hintergrund-Kontext arbeiten darf). Danach `snapshot()` aufrufen. | `program`: Programmname<br>`pipeline`: aktuelle Pipeline | – | – |
-| `void snapshot()` | Merkt den Stand aller Dateien als Ausgangszustand; nur spätere Änderungen lösen eine Neukompilierung aus. | – | – | `IOException`: wenn das Verzeichnis nicht gelesen werden kann |
-| `void start()` | Startet den Beobachtungs-Thread. | – | – | – |
-| `P current(String program)` | Liefert die Pipeline für den Frame, der gerade aufgezeichnet wird. | `program`: Programmname | Pipeline oder `null`, wenn es noch nie erfolgreich kompiliert wurde | – |
-| `void beginFrame(long frame)` | Meldet den Beginn der Aufzeichnung eines Frames (Render-Thread). | `frame`: laufende Frame-Nummer | – | – |
-| `void frameRetired(long frame)` | Meldet, dass der Frame `frame` abgeschlossen ist (Render-Thread): neue Pipelines werden aktuell, alte zerstört, sobald kein Frame sie mehr verwenden kann. | `frame`: abgeschlossene Frame-Nummer | – | – |
-| `int swapCount(String program)` | Zählt die Austausche eines Programms. | `program`: Programmname | Anzahl | – |
-| `long lastSwapNanos(String program)` | Liefert den Zeitpunkt (`System#nanoTime()`) des letzten Austauschs. | `program`: Programmname | Nanosekunden oder `0` | – |
-| `long lastDetectNanos()` | Liefert den Zeitpunkt, an dem die letzte Änderung erkannt wurde. | – | `System#nanoTime()` oder `0` | – |
-| `long lastStagedNanos()` | Liefert den Zeitpunkt, an dem die letzte neue Pipeline fertig bereitstand. | – | `System#nanoTime()` oder `0` | – |
-| `List<ShaderHotReloader.Problem> problems()` | Liefert die aktuell sichtbaren Fehler (alle Programme). | – | Fehler | – |
-| `static VkDebugMessenger.ProblemEntry toEntry(ShaderHotReloader.Problem problem)` | Wandelt einen Fehler in einen Eintrag des Problems-Panels. | `problem`: Fehler | Eintrag mit Dateiname und Zeile im Text | – |
-| `void close()` | – | – | – | – |
-| `static int lineFromLog(String log)` | Liest die Zeilennummer aus einem GLSL-Compilerlog (`ERROR: 0:12: ...`). | `log`: Log des Treibers | Zeile oder `0` | – |
-
-## `ShaderHotReloader.PipelineFactory`
-
-```text
-static interface ShaderHotReloader.PipelineFactory<P>
-```
-
-Erzeugt und zerstört Pipelines.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `P create(ShaderHotReloader.Program program)` | Kompiliert ein Programm (läuft auf dem Hintergrund-Thread). | `program`: Programm | neue Pipeline | `ShaderHotReloader.ShaderCompileException`<br>`ShaderCompileException`: bei Fehlern im Shadertext |
-| `void destroy(P pipeline)` | Zerstört eine nicht mehr benutzte Pipeline (läuft auf dem Render-Thread, aus `frameRetired`). | `pipeline`: Pipeline | – | – |
-
-## `ShaderHotReloader.Problem`
-
-```text
-static final record ShaderHotReloader.Problem
-```
-
-Ein sichtbarer Fehler für das Problems-Panel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `program` | `String` | Programmname |
-| `file` | `String` | Datei |
-| `line` | `int` | Zeile (1-basiert) oder `0` |
-| `message` | `String` | Meldung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Problem(String program, String file, int line, String message)` | – | `program`<br>`file`<br>`line`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String program()` | – | – | – | – |
-| `String file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `ShaderHotReloader.Program`
-
-```text
-static final record ShaderHotReloader.Program
-```
-
-Ein Shader-Programm aus Dateien.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Programmname |
-| `stages` | `Map<ShaderTranspiler.Stage, ShaderHotReloader.SourceStage>` | Stufen in Reihenfolge Vertex, Fragment, Compute |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Program(String name, Map<ShaderTranspiler.Stage, ShaderHotReloader.SourceStage> stages)` | Kopiert die Stufen. | `name`<br>`stages` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String glsl(ShaderTranspiler.Stage stage)` | Liefert den GLSL-Text einer Stufe. | `stage`: Stufe | Quelltext oder `null` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `Map<ShaderTranspiler.Stage, ShaderHotReloader.SourceStage> stages()` | – | – | – | – |
-
-## `ShaderHotReloader.ShaderCompileException`
-
-```text
-static final class ShaderHotReloader.ShaderCompileException extends Exception
-```
-
-Fehler beim Kompilieren oder Linken einer Pipeline.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderCompileException(String message, ShaderTranspiler.Stage stage, int line)` | Erzeugt den Fehler. | `message`: Meldung des Compilers<br>`stage`: betroffene Stufe oder `null`<br>`line`: Zeile innerhalb der Stufe (1-basiert) oder `0`, wenn unbekannt | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ShaderTranspiler.Stage stage()` | Liefert die betroffene Stufe. | – | Stufe oder `null` | – |
-| `int line()` | Liefert die Zeile innerhalb der Stufe. | – | Zeile oder `0` | – |
-
-## `ShaderHotReloader.SourceStage`
-
-```text
-static final record ShaderHotReloader.SourceStage
-```
-
-Eine Stufe eines Programms mit Herkunft.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Quelldatei |
-| `lineOffset` | `int` | Zeilen der Datei vor dem ersten GLSL-Zeichen der Stufe |
-| `glsl` | `String` | GLSL-Text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SourceStage(Path file, int lineOffset, String glsl)` | – | `file`<br>`lineOffset`<br>`glsl` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int lineOffset()` | – | – | – | – |
-| `String glsl()` | – | – | – | – |
-
-## `ShaderSpirvValidator`
-
-```text
-final class ShaderSpirvValidator
-```
-
-Validiert alle Engine-Shader über statische Uniform-Binding-Prüfungen sowie optional über die externen Werkzeuge `glslangValidator` und `spirv-val` (`#3244`). Ablauf pro Shader-Programm: • Übersetzung nach `ShaderTranspiler.Target#OPENGL_CORE` und `ShaderTranspiler.Target#VULKAN` samt `ShaderTranspiler#validate(List)`. • Strenge Prüfung aller Uniform-/Buffer-Bindings und `set`/`binding`-Eindeutigkeit über alle Render-Backends (keine undefinierten oder kollidierenden Bindings). • Falls `glslangValidator` und `spirv-val` im `PATH` liegen: GLSL-Lint für OpenGL Core (`glslangValidator -S <stufe>`), SPIR-V-Kompilierung für Vulkan 1.2 (`glslangValidator -V --target-env vulkan1.2`) und abschließende Prüfung mit `spirv-val --target-env vulkan1.2`. Auf Rechnern ohne `glslang-tools`/`spirv-tools` laufen die internen Prüfungen ohne Fehler weiter, sofern nicht `--require-tools` gesetzt ist.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EXIT_OK` | `int` | `0` | Exit-Code bei bestandener Validierung. |
-| `EXIT_INVALID` | `int` | `1` | Exit-Code bei Shader-Kompilier- oder Binding-Fehlern. |
-| `EXIT_USAGE_OR_TOOLS_MISSING` | `int` | `2` | Exit-Code bei ungültigen Argumenten oder fehlenden Pflicht-Werkzeugen (`--require-tools`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> checkUniformBindings(List<ShaderTranspiler.CompiledStage> stages)` | Prüft ausschließlich Uniform- und Buffer-Bindings einer Liste übersetzter Stufen eines Programms. | `stages`: übersetzte Stufen desselben Ziels | Fehlermeldungen (leer = alle Bindings eindeutig und vollständig) | – |
-| `static ShaderSpirvValidator.Report validatePrograms(List<ShaderTranspiler.ProgramSource> programs, boolean useExternal)` | Validiert alle übergebenen Programme über OpenGL Core und Vulkan sowie optional extern mit `glslangValidator` und `spirv-val`. | `programs`: zu prüfende Shader-Programme<br>`useExternal`: `true`, um verfügbare externe Werkzeuge aufzurufen | vollständiger Prüfbericht | – |
-| `static ShaderSpirvValidator.Report validatePrograms(List<ShaderTranspiler.ProgramSource> programs, ShaderSpirvValidator.ToolSet tools)` | Validiert alle übergebenen Programme mit einem explizit vorgegebenen `ToolSet` (oder `null` für rein statische Prüfung). | `programs`: zu prüfende Shader-Programme<br>`tools`: optionale externe Werkzeuge (kann `null` sein) | vollständiger Prüfbericht | – |
-| `static List<String> runExternalTools(ShaderSpirvValidator.ToolSet tools, ShaderTranspiler.CompiledStage stage)` | Validiert eine einzelne übersetzte Stufe mit `glslangValidator` und (für Vulkan) `spirv-val`. | `tools`: externe Werkzeuge<br>`stage`: übersetzte Shader-Stufe | Fehlermeldungen (leer = bestanden) | – |
-| `static void main(String[] args)` | CLI-Einstieg; beendet die JVM mit dem Rückgabe-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente (`[--require-tools]`) | – | – |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt die Validierung aller Engine-Core-Shader programmatisch aus. | `args`: `[--require-tools]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
-
-## `ShaderSpirvValidator.Report`
-
-```text
-static final record ShaderSpirvValidator.Report
-```
-
-Zusammenfassung eines Validierungslaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `programs` | `int` | Anzahl geprüfter Programme |
-| `stagesValidated` | `int` | Anzahl geprüfter Backend-Stufen |
-| `externalValidated` | `int` | Anzahl extern durch `glslangValidator`/`spirv-val` geprüfter Stufen |
-| `toolsAvailable` | `boolean` | `true`, wenn beide externen Werkzeuge gefunden wurden |
-| `errors` | `List<String>` | gefundene Fehler (leer = bestanden) |
-| `warnings` | `List<String>` | Hinweise (z. B. fehlende optionale Werkzeuge) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int programs, int stagesValidated, int externalValidated, boolean toolsAvailable, List<String> errors, List<String> warnings)` | Kopiert die Listen unveränderlich. | `programs`: Anzahl Programme<br>`stagesValidated`: Anzahl Backend-Stufen<br>`externalValidated`: Anzahl extern geprüfter Stufen<br>`toolsAvailable`: Werkzeuge verfügbar<br>`errors`: Fehlerliste<br>`warnings`: Hinweisliste | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean ok()` | Prüft, ob keine Fehler auftraten. | – | `true` bei 0 Fehlern | – |
-| `String summary()` | Erzeugt eine einzeilige Abschlussmeldung. | – | Zusammenfassung | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int programs()` | – | – | – | – |
-| `int stagesValidated()` | – | – | – | – |
-| `int externalValidated()` | – | – | – | – |
-| `boolean toolsAvailable()` | – | – | – | – |
-| `List<String> errors()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `ShaderSpirvValidator.ToolSet`
-
-```text
-static final record ShaderSpirvValidator.ToolSet
-```
-
-Erkannte externe Shader-Werkzeuge.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `glslangValidator` | `Path` | Pfad zu `glslangValidator` |
-| `spirvVal` | `Path` | Pfad zu `spirv-val` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ToolSet(Path glslangValidator, Path spirvVal)` | Prüft Nicht-Null-Verträge. | `glslangValidator`: Pfad zu `glslangValidator`<br>`spirvVal`: Pfad zu `spirv-val` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<ShaderSpirvValidator.ToolSet> detect()` | Sucht `glslangValidator` und `spirv-val` im `PATH`. | – | `ToolSet`, sofern beide ausführbar gefunden wurden | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path glslangValidator()` | – | – | – | – |
-| `Path spirvVal()` | – | – | – | – |
-
-## `ShaderTuningEditor`
-
-```text
-final class ShaderTuningEditor<P> extends UiNode implements AutoCloseable
-```
-
-Shader-Editor mit Hot-Reload, Fehlerzeile und Slidern aus `@uniform`-Metadaten (`#1323`). Metadaten: `uniform float name; // @uniform min=0 max=1 default=0.5`. Scheitert die Übersetzung, bleibt die vorherige Pipeline aktiv und die gemeldete Zeile der Fragment-Stufe wird unterstrichen. Muss auf dem Thread laufen, auf dem die Fabrik kompilieren darf.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderTuningEditor(ShaderHotReloader.PipelineFactory<P> factory, String vertexSource)` | Erzeugt den Editor. | `factory`: Pipeline-Fabrik<br>`vertexSource`: feste Vertex-Stufe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ShaderTuningEditor.Uniform> uniforms(String glsl)` | Liest die Slider-Metadaten. | `glsl`: Quelltext | Uniforms in Quellreihenfolge | – |
-| `boolean apply(String fragment)` | Übernimmt neuen Fragment-Quelltext und übersetzt ihn sofort. | `fragment`: Quelltext | `true`, wenn die neue Pipeline aktiv ist | – |
-| `P current()` | Liefert die aktive Pipeline. | – | letzte gültige Pipeline oder `null` | – |
-| `ErrorLineCodeArea codeArea()` | Liefert den Editor. | – | Code-Bereich | – |
-| `String error()` | Liefert die letzte Compiler-Meldung. | – | Meldung oder leer | – |
-| `Map<String, Slider> sliders()` | Liefert die Slider je Uniform. | – | Slider | – |
-| `Map<String, Float> values()` | Liefert die Werte, die vor dem Zeichnen als Uniform zu setzen sind. | – | Werte | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `void close()` | – | – | – | – |
-
-## `ShaderTuningEditor.Uniform`
-
-```text
-static final record ShaderTuningEditor.Uniform
-```
-
-Metadaten eines Uniforms.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name |
-| `min` | `float` | Minimum |
-| `max` | `float` | Maximum |
-| `value` | `float` | Vorgabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Uniform(String name, float min, float max, float value)` | – | `name`<br>`min`<br>`max`<br>`value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `float min()` | – | – | – | – |
-| `float max()` | – | – | – | – |
-| `float value()` | – | – | – | – |
-
-## `SharedDebugSession`
-
-```text
-final class SharedDebugSession
-```
-
-Geteilte Debugging-Sitzung zweier Studio-Instanzen (`#1319`): Breakpoints, Pause-Zustand, Watch-Ergebnisse und `Step Over` als zeilenweises JSON über TCP. Der Host besitzt Laufzeit und Debugger. Befehle des Clients werden erst in `Host#poll()` auf dem Laufzeit-Thread ausgeführt. Ein Client muss zuerst das Sitzungs-Token senden. Gelauscht wird nur auf der übergebenen Adresse.
-
-## `SharedDebugSession.Client`
-
-```text
-static final class SharedDebugSession.Client implements AutoCloseable
-```
-
-Client-Seite.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Client(InetAddress host, int port, String token, Consumer<SharedDebugSession.Message> listener)` | Verbindet sich mit einem Host. | `host`: Adresse<br>`port`: Port<br>`token`: Sitzungs-Token<br>`listener`: wird nach jeder Nachricht gerufen (Leser-Thread) | `IOException`: bei Verbindungsfehlern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SharedDebugSession.Message pause()` | Liefert den letzten Pause-Zustand. | – | Nachricht oder `null`, solange nicht angehalten wurde | – |
-| `List<String> breakpoints()` | Liefert die gespiegelte Breakpoint-Liste. | – | Einträge `label:index` | – |
-| `void stepOver()` | Fordert Step Over an. | – | – | – |
-| `void addBreakpoint(String label, int index)` | Setzt einen Breakpoint auf dem Host. | `label`: Label<br>`index`: Anweisungsindex | – | – |
-| `void close()` | – | – | – | `IOException` |
-
-## `SharedDebugSession.Host`
-
-```text
-static final class SharedDebugSession.Host implements AutoCloseable
-```
-
-Host-Seite.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Host(ScriptDebugger debugger, ScriptRuntime runtime, InetAddress address, String token, List<String> watches)` | Öffnet die Sitzung. | `debugger`: Debugger, bereits mit `runtime` verbunden<br>`runtime`: Laufzeit<br>`address`: Bindeadresse<br>`token`: Sitzungs-Token<br>`watches`: Watch-Ausdrücke | `IOException`: wenn nicht gelauscht werden kann |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int port()` | Liefert den Port. | – | Port | – |
-| `void poll()` | Führt eingegangene Client-Befehle auf dem aufrufenden Laufzeit-Thread aus. | – | – | – |
-| `void publishBreakpoints()` | Sendet die aktuelle Breakpoint-Liste. | – | – | – |
-| `void close()` | – | – | – | `IOException` |
-
-## `SharedDebugSession.Message`
-
-```text
-static final record SharedDebugSession.Message
-```
-
-Nachricht des Protokolls.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `type` | `String` | `hello`, `breakpoints`, `paused`, `stepOver`, `addBreakpoint` oder `removeBreakpoint` |
-| `token` | `String` | Sitzungs-Token (nur `hello`) |
-| `label` | `String` | Label |
-| `index` | `int` | Anweisungsindex |
-| `location` | `String` | Quelldatei:Zeile der angehaltenen Anweisung |
-| `watches` | `Map<String, String>` | Watch-Ausdruck zu Ergebnis |
-| `breakpoints` | `List<String>` | Einträge `label:index` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Message(String type, String token, String label, int index, String location, Map<String, String> watches, List<String> breakpoints)` | – | `type`<br>`token`<br>`label`<br>`index`<br>`location`<br>`watches`<br>`breakpoints` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String type()` | – | – | – | – |
-| `String token()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `int index()` | – | – | – | – |
-| `String location()` | – | – | – | – |
-| `Map<String, String> watches()` | – | – | – | – |
-| `List<String> breakpoints()` | – | – | – | – |
-
-## `ShikiVJavaTheme`
-
-```text
-final class ShikiVJavaTheme
-```
-
-Syntax-Highlighting für Web und Doku (`#5369`): Shiki-Sprache und -Theme, Prism-Definition sowie statisches Hervorheben der `vjava`-Blöcke in den HTML-Dokumentationsseiten (ohne JavaScript im Browser). Alle Ausgaben teilen sich dieselben Wortlisten: Kernschlüsselwörter aus `vjava.ungram` (überall), Anweisungswörter der Story-DSL (nur am Zeilenanfang oder nach `->`) und Klauselwörter.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String shikiLanguage()` | Shiki-Sprachregistrierung: die erzeugte TextMate-Grammatik, ergänzt um die Story-DSL. | – | JSON | `IOException`: wenn die Grammatikressource fehlt |
-| `static String shikiTheme(boolean dark)` | Shiki-Theme in hellem oder dunklem Ton, passend zum Doku-Stylesheet. | `dark`: dunkle Variante | JSON | – |
-| `static String prismDefinition()` | Prism-Sprachdefinition. | – | JavaScript | `IOException`: wenn die Grammatikressource fehlt |
-| `static String highlight(String source)` | Hebt einen vJava-Quelltext hervor. | `source`: Quelltext | HTML mit `span class="tok-…"`; der Textinhalt entspricht dem Quelltext | `IOException`: wenn die Grammatikressource fehlt |
-| `static String highlightPage(String html)` | Hebt alle `language-vjava`-Blöcke einer HTML-Seite hervor (mehrfach anwendbar). | `html`: Seite | Seite mit hervorgehobenen Blöcken | `IOException`: wenn die Grammatikressource fehlt |
-| `static void main(String[] args)` | Schreibt die Definitionen nach `editors/highlighting` und hebt die Seiten unter `docs` hervor. | `args`: optional die Repository-Wurzel | – | `IOException`: bei Ein-/Ausgabefehlern |
-
-## `ShowcaseBenchmarkSuite`
-
-```text
-final class ShowcaseBenchmarkSuite
-```
-
-Reproduzierbare Benchmark-Harness über alle Showcase-Szenen (`#3026`). Jede `ShowcaseScene` läuft nach einer Warmup-Phase über eine feste Anzahl Frames; gemessen werden Frame-Zeiten (min/avg/p95/p99/max), Draw-Calls der Mess-Frames, VRAM-Delta (Saldo von Szenen-Setup bis Messende) und GC-Pausen (über `GarbageCollectorMXBean`). Das Ergebnis wird als JSON-Report (Schema `SCHEMA_ID`) geschrieben und vor dem Schreiben gegen das Schema validiert. Ehrliche Einordnung: Draw-Calls und VRAM stammen aus einer `GpuProbe`. Die mitgelieferte Referenz `SimulatedGpuProbe` zählt die von den Szenen abgesetzten Batches und Texturallokationen headless (`"gpuMetricsSource": "headless-simulated"`); echte GPU-Zähler erfordern eine GL-/Vulkan-Implementierung der Probe. Frame-Zeiten messen die CPU-Arbeit der Szenen ohne Rendering. Pass-Dauern (`#3048`): Szenen mit mehreren Render-Passes melden deren Dauer je Frame über `GpuProbe#passNanos(String, long)`; der Report enthält sie getrennt je Pass unter `gpuPassMs` (Stichproben, min/avg/p95/p99/max in ms), z. B. `light_culling` und `shadow_map`. CLI: `--benchmark-suite [--frames N] [--warmup N] [--output pfad]`; Standardausgabe `build/reports/benchmark.json` relativ zum Arbeitsverzeichnis.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCHEMA_ID` | `String` | `"kagayaki.benchmark/v1"` | Schema-Kennung des Reports. |
-| `CLI_FLAG` | `String` | `"--benchmark-suite"` | CLI-Schalter. |
-| `DEFAULT_FRAMES` | `int` | `1200` | Standard-Frameanzahl. |
-| `DEFAULT_WARMUP` | `int` | `120` | Standard-Warmup-Frames. |
-| `DEFAULT_OUTPUT` | `String` | `"build/reports/benchmark.json"` | Standard-Ausgabepfad relativ zum Arbeitsverzeichnis. |
-| `EXIT_USAGE` | `int` | `1` | Exit-Code bei ungültigen Argumenten. |
-| `EXIT_INVALID_REPORT` | `int` | `3` | Exit-Code bei schemawidrigem Report. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShowcaseBenchmarkSuite(List<ShowcaseBenchmarkSuite.ShowcaseScene> scenes, ShowcaseBenchmarkSuite.GpuProbe gpu)` | Erzeugt eine Suite. | `scenes`: Szenen<br>`gpu`: GPU-Probe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ShowcaseBenchmarkSuite.ShowcaseScene> defaultScenes()` | Liefert die Standard-Showcase-Szenen: Visual-Novel-Dialog (FULL\_DEMO-Vorlage im `ScriptRuntime`), 2D-Sprite-Batching, CPU-Partikel und alle sieben Genre-Kernel-Module. | – | Szenen | – |
-| `JsonObject run(int frames, int warmup)` | Führt alle Szenen aus und liefert den Report. | `frames`: Mess-Frames je Szene (`> 0`)<br>`warmup`: Warmup-Frames je Szene (`>= 0`) | Report-JSON | `IOException`: bei Szenen-Ressourcenfehlern |
-| `static List<String> validateReport(JsonObject report)` | Validiert einen Report gegen das Schema `SCHEMA_ID`. | `report`: Report-JSON | Liste der Schemaverstöße (leer = gültig) | – |
-| `static boolean isRequested(String[] args)` | Prüft, ob die Argumente die Benchmark-Suite anfordern. | `args`: CLI-Argumente | `true`, wenn `CLI_FLAG` enthalten ist | – |
-| `static int runCli(String[] args, Path workingDir, PrintStream out)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `--benchmark-suite [--frames N] [--warmup N] [--output pfad]`<br>`workingDir`: Basis für relative Ausgabepfade<br>`out`: Ausgabestrom | Exit-Code (`0`, `EXIT_USAGE` oder `EXIT_INVALID_REPORT`) | – |
-
-## `ShowcaseBenchmarkSuite.FrameStats`
-
-```text
-static final record ShowcaseBenchmarkSuite.FrameStats
-```
-
-Frame-Zeit-Statistik in Millisekunden.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `min` | `double` | Minimum |
-| `avg` | `double` | Mittelwert |
-| `p95` | `double` | 95. Perzentil |
-| `p99` | `double` | 99. Perzentil |
-| `max` | `double` | Maximum |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameStats(double min, double avg, double p95, double p99, double max)` | – | `min`<br>`avg`<br>`p95`<br>`p99`<br>`max` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShowcaseBenchmarkSuite.FrameStats of(long[] nanos)` | Berechnet die Statistik (Perzentile nach Nearest-Rank). | `nanos`: Frame-Zeiten in Nanosekunden (nicht leer) | Statistik | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double min()` | – | – | – | – |
-| `double avg()` | – | – | – | – |
-| `double p95()` | – | – | – | – |
-| `double p99()` | – | – | – | – |
-| `double max()` | – | – | – | – |
-
-## `ShowcaseBenchmarkSuite.GpuProbe`
-
-```text
-static interface ShowcaseBenchmarkSuite.GpuProbe
-```
-
-SPI für GPU-Metriken. Implementierungen mit echtem Grafik-Backend lesen Treiberzähler; die Referenz `SimulatedGpuProbe` zählt headless.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String source()` | Kennzeichnung der Metrikquelle im Report. | – | z. B. `"headless-simulated"` | – |
-| `void drawCalls(int count)` | Meldet abgesetzte Draw-Calls. | `count`: Anzahl | – | – |
-| `void allocate(long bytes)` | Meldet eine VRAM-Allokation (negativ = Freigabe). | `bytes`: Bytes | – | – |
-| `long totalDrawCalls()` | Liefert die Draw-Calls seit dem letzten `reset()`. | – | Draw-Calls | – |
-| `long vramDelta()` | Liefert den VRAM-Saldo seit dem letzten `reset()`. | – | Bytes | – |
-| `void reset()` | Setzt alle Zähler zurück. | – | – | – |
-| `void passNanos(String pass, long nanos)` | Meldet die Dauer eines benannten Render-Passes im aktuellen Frame (`#3048`), z. B. `light_culling` oder `shadow_map`. Echte Backends melden GPU-Zeit aus `GL_TIME_ELAPSED`-Queries, die headless-Referenz die CPU-Zeit der Referenz-Passes. Standard: ignoriert. | `pass`: Pass-Name<br>`nanos`: Dauer in Nanosekunden (`>= 0`) | – | – |
-| `Map<String, long[]> passSamples()` | Liefert die seit `resetPasses()` gemeldeten Pass-Dauern je Pass (eine Messung je Meldung). | – | Pass-Name auf Nanosekunden in Meldungsreihenfolge; Standard: leer | – |
-| `void resetPasses()` | Verwirft die gemeldeten Pass-Dauern; die Suite ruft dies nach dem Warmup jeder Szene. | – | – | – |
-
-## `ShowcaseBenchmarkSuite.ShowcaseScene`
-
-```text
-static interface ShowcaseBenchmarkSuite.ShowcaseScene
-```
-
-Eine Showcase-Szene der Suite.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | Stabile Szenen-ID. | – | ID | – |
-| `void setUp(ShowcaseBenchmarkSuite.GpuProbe gpu)` | Bereitet die Szene vor (nicht gemessen). | `gpu`: GPU-Probe | – | `IOException`: bei Ressourcenfehlern |
-| `void frame(int frame, ShowcaseBenchmarkSuite.GpuProbe gpu)` | Simuliert einen Frame. | `frame`: Frame-Index (Warmup und Messung fortlaufend)<br>`gpu`: GPU-Probe | – | – |
-| `void tearDown(ShowcaseBenchmarkSuite.GpuProbe gpu)` | Gibt Ressourcen frei. | `gpu`: GPU-Probe | – | – |
-
-## `ShowcaseBenchmarkSuite.SimulatedGpuProbe`
-
-```text
-static final class ShowcaseBenchmarkSuite.SimulatedGpuProbe implements ShowcaseBenchmarkSuite.GpuProbe
-```
-
-Referenz der `GpuProbe`: zählt gemeldete Batches, Allokationen und Pass-Dauern. Standardmäßig als `headless-simulated` gekennzeichnet; Backends mit echten Treiberzählern übergeben ihre Quelle selbst.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedGpuProbe()` | Erzeugt die Probe mit der Quelle `headless-simulated`. | – | – |
-| `SimulatedGpuProbe(String source)` | Erzeugt die Probe mit eigener Quellenkennung (z. B. `opengl-timer-query`). | `source`: Kennung der Metrikquelle im Report | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String source()` | – | – | – | – |
-| `void passNanos(String pass, long nanos)` | – | `pass`<br>`nanos` | – | – |
-| `Map<String, long[]> passSamples()` | – | – | – | – |
-| `void resetPasses()` | – | – | – | – |
-| `void drawCalls(int count)` | – | `count` | – | – |
-| `void allocate(long bytes)` | – | `bytes` | – | – |
-| `long totalDrawCalls()` | – | – | – | – |
-| `long vramDelta()` | – | – | – | – |
-| `void reset()` | – | – | – | – |
-
-## `SkeletonImporter`
-
-```text
-final class SkeletonImporter implements AssetImporter
-```
-
-Importiert Gelenkhierarchien, Bind-Posen, Skin-Gewichte und Animationen aus glTF 2.0 und FBX (binär) und erzeugt `SkeletonAsset` plus `ClipAsset`s (`#4827`). Ablauf: Format erkennen (`.glb`, `.gltf`-JSON, FBX-Binär) → formatneutrales `ImportedRig` (Bones topologisch sortiert: Skin-Gelenke plus alle Vorfahren) → Normalisierung auf die Engine-Konvention (rechtshändig, Y oben, Meter): Hochachse und Einheit der Quelle (glTF: Y/Meter; FBX: `GlobalSettings` `UpAxis`/`UnitScaleFactor`) werden als Konversion `C = s·R` in die Wurzel-Bones, alle Translationen und die inversen Bind-Matrizen (`IBM' = S(s) · IBM · C⁻¹`) eingerechnet; Mesh-Vertices sind mit `Result#axisConversion()` zu transformieren → Animationen werden mit fester Rate abgetastet (`ClipAsset`, Rotation glTF-konform per Slerp bzw. Hermite für `CUBICSPLINE`). Als `AssetImporter` schreibt er die Artefakte `{@value #SKELETON_ARTIFACT}`, `{@value #SKIN_ARTIFACT}` und je Animation `clips/NNN-name.kclp`. Einstellungen: `sampleRate` (Hz, Standard 30), `unitScale` (Meter je Quelleinheit, `0` = automatisch), `skin` (Skin-Index, Standard 0).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ID` | `String` | `"kagayaki.skeleton.gltf-fbx"` | Importer-ID. |
-| `SKELETON_ARTIFACT` | `String` | `"skeleton.kskl"` | Artefakt des Skeletts. |
-| `SKIN_ARTIFACT` | `String` | `"skin.kskw"` | Artefakt der Skin-Gewichte. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonImporter()` | Erstellt den Importer. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | – | – | – | – |
-| `int version()` | – | – | – | – |
-| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
-| `static SkeletonImporter.SourceFormat detect(byte[] source)` | Erkennt das Quellformat. | `source`: Quellbytes | Format | `IllegalArgumentException`: bei unbekanntem Format (z. B. FBX-ASCII) |
-| `static SkeletonImporter.Result importRig(byte[] source, SkeletonImporter.Options options)` | Importiert ein Rig. | `source`: Quellbytes<br>`options`: Optionen | Skelett, Clips, Skin-Gewichte und Achsenkonversion | `IllegalArgumentException`: bei ungültigen oder nicht unterstützten Daten |
-
-## `SkeletonImporter.Options`
-
-```text
-static final record SkeletonImporter.Options
-```
-
-Importoptionen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sampleRate` | `float` | Abtastrate der Clips in Hz |
-| `unitScale` | `double` | Meter je Quelleinheit oder `0` für automatisch (glTF: 1, FBX: aus `UnitScaleFactor` in cm) |
-| `skin` | `int` | Index des zu importierenden Skins (glTF) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Options(float sampleRate, double unitScale, int skin)` | Prüft die Optionen. | `sampleRate`: Abtastrate<br>`unitScale`: Einheitenfaktor<br>`skin`: Skin-Index | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SkeletonImporter.Options defaults()` | Standard: 30 Hz, automatische Einheit, Skin 0. | – | Optionen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float sampleRate()` | – | – | – | – |
-| `double unitScale()` | – | – | – | – |
-| `int skin()` | – | – | – | – |
-
-## `SkeletonImporter.Result`
-
-```text
-static final record SkeletonImporter.Result
-```
-
-Importergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `format` | `SkeletonImporter.SourceFormat` | Quellformat |
-| `skeleton` | `SkeletonAsset` | Skelett (Engine-Konvention) |
-| `clips` | `List<ClipAsset>` | Animationen |
-| `skin` | `SkeletonImporter.SkinWeights` | Skin-Gewichte |
-| `axisConversion` | `float[]` | 4×4-Konversion Quelle → Engine (spaltenweise) für Mesh-Vertices |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(SkeletonImporter.SourceFormat format, SkeletonAsset skeleton, List<ClipAsset> clips, SkeletonImporter.SkinWeights skin, float[] axisConversion)` | Kopiert die Listen. | `format`: Format<br>`skeleton`: Skelett<br>`clips`: Clips<br>`skin`: Gewichte<br>`axisConversion`: Konversion | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float[] axisConversion()` | Liefert eine Kopie der Achsenkonversion. | – | 4×4-Matrix, spaltenweise | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SkeletonImporter.SourceFormat format()` | – | – | – | – |
-| `SkeletonAsset skeleton()` | – | – | – | – |
-| `List<ClipAsset> clips()` | – | – | – | – |
-| `SkeletonImporter.SkinWeights skin()` | – | – | – | – |
-
-## `SkeletonImporter.SkinWeights`
-
-```text
-static final record SkeletonImporter.SkinWeights
-```
-
-Skin-Gewichte: je Vertex vier Einflüsse (Bone-Index im Skelett, Gewicht, Summe 1).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vertexCount` | `int` | Vertices |
-| `bones` | `int[]` | `4 · vertexCount` Bone-Indizes |
-| `weights` | `float[]` | `4 · vertexCount` Gewichte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkinWeights(int vertexCount, int[] bones, float[] weights)` | Prüft und kopiert die Daten. | `vertexCount`: Vertices<br>`bones`: Bone-Indizes<br>`weights`: Gewichte | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int[] bones()` | Liefert eine Kopie der Bone-Indizes. | – | Bone-Indizes | – |
-| `float[] weights()` | Liefert eine Kopie der Gewichte. | – | Gewichte | – |
-| `byte[] toBytes()` | Serialisiert die Gewichte (Magic `KSKW`, Big Endian, Bone-Index als `u16`). | – | Bytes | – |
-| `static SkeletonImporter.SkinWeights fromBytes(byte[] data)` | Liest serialisierte Gewichte. | `data`: Bytes | Gewichte | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int vertexCount()` | – | – | – | – |
-
-## `SkeletonImporter.SourceFormat`
-
-```text
-static final enum SkeletonImporter.SourceFormat
-```
-
-Erkanntes Quellformat.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `GLTF` | glTF 2.0 JSON mit eingebetteten Puffern. |
-| `GLB` | glTF 2.0 Binärcontainer. |
-| `FBX_BINARY` | FBX-Binärformat (7.x). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SkeletonImporter.SourceFormat[] values()` | – | – | – | – |
-| `static SkeletonImporter.SourceFormat valueOf(String name)` | – | `name` | – | – |
-
-## `SlsaProvenanceGenerator`
-
-```text
-final class SlsaProvenanceGenerator
-```
-
-Erzeugt In-Toto-Provenance im Format `https://slsa.dev/provenance/v1` als `build.slsa.json` und signiert sie auf Wunsch als DSSE-Umschlag mit Ed25519 (`#2847`). Das zugehörige JSON-Schema liegt unter `SCHEMA_RESOURCE`. Das Dokument allein belegt kein SLSA-Level 3: dafür muss ein isolierter Build-Dienst es erzeugen und mit einem Schlüssel signieren, den der Build-Schritt nicht lesen kann.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"build.slsa.json"` | Dateiname der Provenance. |
-| `SCHEMA_RESOURCE` | `String` | `"/de/swfdtf/tools/slsa-provenance-v1.schema.json"` | Classpath-Ort des JSON-Schemas. |
-| `PAYLOAD_TYPE` | `String` | `"application/vnd.in-toto+json"` | Payload-Typ des DSSE-Umschlags. |
-| `BUILD_TYPE` | `String` | `"https://github.com/SWFD/KAGAYAKI/buildtypes/gradle/v1"` | `buildType` der KAGAYAKI-Builds. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Path write(SlsaProvenanceGenerator.Build build, Path outputDir)` | Schreibt `build.slsa.json` mit den SHA-256-Digests aller Outputs. | `build`: Build-Angaben<br>`outputDir`: Zielverzeichnis | geschriebene Datei | `IOException`: wenn ein Artefakt nicht lesbar ist oder nicht geschrieben werden kann |
-| `static Path sign(Path provenance, PrivateKey key, String keyId)` | Verpackt eine Provenance-Datei als signierten DSSE-Umschlag neben der Datei (`*.dsse.json`). | `provenance`: Provenance-Datei<br>`key`: privater Ed25519-Schlüssel<br>`keyId`: Kennung des Schlüssels | geschriebener Umschlag | `IOException`: bei Lese-, Schreib- oder Signaturfehlern |
-
-## `SlsaProvenanceGenerator.Build`
-
-```text
-static final record SlsaProvenanceGenerator.Build
-```
-
-Angaben eines Builds.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `builderId` | `String` | URI des Builders |
-| `sourceUri` | `String` | Repository-URI |
-| `gitCommit` | `String` | Commit-Hash (40 Hex-Zeichen) |
-| `externalParameters` | `Map<String, String>` | vom Aufrufer bestimmte Build-Parameter |
-| `internalParameters` | `Map<String, String>` | vom Builder bestimmte Parameter |
-| `outputs` | `List<Path>` | erzeugte Artefakte |
-| `invocationId` | `String` | Lauf-Kennung |
-| `startedOn` | `Instant` | Build-Beginn |
-| `finishedOn` | `Instant` | Build-Ende |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Build(String builderId, String sourceUri, String gitCommit, Map<String, String> externalParameters, Map<String, String> internalParameters, List<Path> outputs, String invocationId, Instant startedOn, Instant finishedOn)` | Prüft die Pflichtangaben. | `builderId`<br>`sourceUri`<br>`gitCommit`<br>`externalParameters`<br>`internalParameters`<br>`outputs`<br>`invocationId`<br>`startedOn`<br>`finishedOn` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String builderId()` | – | – | – | – |
-| `String sourceUri()` | – | – | – | – |
-| `String gitCommit()` | – | – | – | – |
-| `Map<String, String> externalParameters()` | – | – | – | – |
-| `Map<String, String> internalParameters()` | – | – | – | – |
-| `List<Path> outputs()` | – | – | – | – |
-| `String invocationId()` | – | – | – | – |
-| `Instant startedOn()` | – | – | – | – |
-| `Instant finishedOn()` | – | – | – | – |
-
-## `SmartCollections`
-
-```text
-final class SmartCollections
-```
-
-Gespeicherte Suchabfragen als virtuelle Ordner, die bei Index-Änderungen nachgeführt werden (`#1278`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SmartCollections()` | Leere Sammlung. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void define(SmartCollections.Query query)` | Legt eine Sammlung an oder ersetzt sie. | `query`: Abfrage | – | – |
-| `void update(Collection<AssetCatalogIndex.AssetRecord> changed)` | Führt geänderte oder neue Assets nach. | `changed`: Datensätze aus dem Index | – | – |
-| `void remove(String path)` | Entfernt gelöschte oder umbenannte Assets. | `path`: alter Pfad | – | – |
-| `List<String> members(String name)` | Inhalt eines virtuellen Ordners. | `name`: Ordnername | sortierte Pfade | – |
-| `void save(Path file)` | Speichert die Abfragen als JSON. | `file`: Ziel | – | `IOException`: bei Schreibfehlern |
-| `void load(Path file)` | Lädt gespeicherte Abfragen. | `file`: Quelle | – | `IOException`: bei Lesefehlern |
-
-## `SmartCollections.Query`
-
-```text
-static final record SmartCollections.Query
-```
-
-Abfrage; `null` bzw. `0`/`false` bedeutet keine Einschränkung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Ordnername |
-| `mediaType` | `AssetMetadataInspector.MediaType` | Medienart |
-| `tag` | `String` | verlangtes Tag |
-| `untagged` | `boolean` | nur Assets ohne Tags |
-| `minBytes` | `long` | Mindestgröße (exklusiv) |
-| `pathPrefix` | `String` | Pfadanfang |
-| `usedBy` | `String` | nur Assets, die dieser Verwender referenziert (z. B. `kapitel1.vjava`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Query(String name, AssetMetadataInspector.MediaType mediaType, String tag, boolean untagged, long minBytes, String pathPrefix, String usedBy)` | – | `name`<br>`mediaType`<br>`tag`<br>`untagged`<br>`minBytes`<br>`pathPrefix`<br>`usedBy` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `AssetMetadataInspector.MediaType mediaType()` | – | – | – | – |
-| `String tag()` | – | – | – | – |
-| `boolean untagged()` | – | – | – | – |
-| `long minBytes()` | – | – | – | – |
-| `String pathPrefix()` | – | – | – | – |
-| `String usedBy()` | – | – | – | – |

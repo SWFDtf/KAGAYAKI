@@ -1,8 +1,61 @@
-# `de.swfdtf.ui`: GamepadChordHintBar bis MultiModeCommandPalette.Navigator
+# `de.swfdtf.ui`: GalleryScreen bis MotionSensitivityMatrix.Effect
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GalleryScreen`
+
+```text
+class GalleryScreen extends Screen
+```
+
+Built-in Dark-Slate CG Gallery screen (`Z = 400`, modal) powered by `GalleryManager`, supporting unlocked/locked CG cards, multi-variation cycling, and full-screen zoom mode.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"gallery"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GalleryScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `GalleryScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void refreshGallery()` | Reloads gallery entries from `GalleryManager` and updates cards and viewer state. | – | – | – |
+| `void selectEntry(GalleryManager.GalleryEntry entry)` | Selects an unlocked gallery entry and resets variation index to `0`. | `entry`: gallery entry to select | – | – |
+| `void stepVariation(int delta)` | Cycles the active variation index by `delta` (`-1` or `+1`). | `delta`: relative step offset | – | – |
+| `void toggleZoom()` | Toggles full-screen CG zoom mode when an entry is selected. | – | – | – |
+| `void setZoomed(boolean zoomed)` | Sets the zoomed value. | `zoomed`: the zoomed argument | – | – |
+| `boolean isZoomed()` | Returns whether zoomed is active. | – | the resulting value | – |
+| `List<GalleryScreen.GalleryCardView> getCardViews()` | Returns the cardViews value. | – | the resulting value | – |
+| `GalleryManager.GalleryEntry getSelectedEntry()` | Returns the selectedEntry value. | – | the resulting value | – |
+| `int getVariationIndex()` | Returns the variationIndex value. | – | the resulting value | – |
+| `String getActiveVariationPath()` | Returns the activeVariationPath value. | – | the resulting value | – |
+
+## `GalleryScreen.GalleryCardView`
+
+```text
+static final class GalleryScreen.GalleryCardView
+```
+
+Card view model for a gallery entry.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `GalleryManager.GalleryEntry getEntry()` | Returns the entry value. | – | the resulting value | – |
+| `boolean isUnlocked()` | Returns whether unlocked is active. | – | the resulting value | – |
+| `TextButton getSelectButton()` | Returns the selectButton value. | – | the resulting value | – |
+| `String getDisplayedAssetPath()` | Returns the displayedAssetPath value. | – | the resulting value | – |
 
 ## `GamepadChordHintBar`
 
@@ -395,6 +448,68 @@ Regler für die stufenlose UI-Skalierung von 75 bis 175 Prozent (`#1960`), unabh
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `GlobalUiScaleSlider(float scale, Consumer<Float> onChanged)` | Erzeugt den Regler. | `scale`: Startwert<br>`onChanged`: Empfänger | – |
+
+## `GlyphPickerPopup`
+
+```text
+final class GlyphPickerPopup extends Fixed
+```
+
+Durchsuchbare Palette typografischer und phonetischer Zeichen (`#2775`): Suchfeld und Trefferknöpfe, Enter setzt den ersten Treffer ein.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HEIGHT` | `float` | `176.0` | Höhe der Palette in logischen Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlyphPickerPopup(float width, Consumer<String> target)` | Erzeugt die Palette, zunächst verborgen. | `width`: Breite<br>`target`: nimmt das gewählte Zeichen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void show(boolean visible)` | Öffnet oder schließt die Palette. | `visible`: sichtbar | – | – |
+| `TextInput search()` | Suchfeld. | – | Suchfeld | – |
+| `void searchFor(String query)` | Setzt den Suchtext wie beim Tippen. | `query`: Suchtext | – | – |
+| `void pick(int index)` | Setzt einen Treffer ein und schließt die Palette. | `index`: Trefferzeile | – | – |
+| `static List<GlyphPickerPopup.Glyph> matches(String query)` | Sucht in Namen, Zeichen und Codepoint. | `query`: Suchtext | Treffer in Listenreihenfolge | – |
+
+## `GlyphPickerPopup.Glyph`
+
+```text
+static final record GlyphPickerPopup.Glyph
+```
+
+Ein Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Zeichen |
+| `names` | `String` | Suchwörter |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Glyph(String text, String names)` | – | `text`<br>`names` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String label()` | Anzeige mit Codepoint. | – | z. B. `— U+2014 Gedankenstrich` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String names()` | – | – | – | – |
 
 ## `Grid`
 
@@ -1409,6 +1524,7 @@ Interactive image-backed button supporting distinct idle, hover, selected, and d
 | `String getCurrentImagePath()` | Resolves which image asset path should currently be displayed based on enabled, selected, pressed, hovered, and focused state. | – | active image asset path | – |
 | `void click()` | Invokes the click callback if enabled. | – | – | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `ImageButton setMirrorOnRtl(boolean value)` | Richtungssymbol (Zurück-Pfeil, Lautsprecher): wird im RTL-Layout gespiegelt (`#2715`). | `value`: `true` für Navigationssymbole | `this` | – |
 
 ## `Imagemap`
 
@@ -1471,6 +1587,51 @@ Fehlerbericht im Spiel (`#1986`): Bildschirmfoto mit Schwärzungs-Pinsel, Kommen
 | `void redact(Vec2f from, Vec2f to)` | Schwärzt entlang einer Strecke in Bildkoordinaten. | `from`: Anfang<br>`to`: Ende | – | – |
 | `Path saveReport()` | Schreibt den Bericht. | – | ZIP-Datei | `UncheckedIOException`: wenn er nicht geschrieben werden kann |
 | `void onHide()` | – | – | – | – |
+
+## `InlineGlossaryLink`
+
+```text
+final class InlineGlossaryLink
+```
+
+Macht Fachbegriffe in einer Dialogzeile zu Codex-Links (`#2754`), nur beim ersten Vorkommen je Zeile. Vorhandene Tags und Links bleiben unverändert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String apply(String line, List<InlineGlossaryLink.Term> terms)` | Verlinkt die Begriffe. | `line`: Dialogzeile mit Tags<br>`terms`: Begriffe; längere gewinnen | Zeile mit `{a=codex:id}{u}Begriff{/u}{/a}` | – |
+
+## `InlineGlossaryLink.Term`
+
+```text
+static final record InlineGlossaryLink.Term
+```
+
+Ein Begriff in der aktiven Sprache.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Wort, wie es im Dialog steht |
+| `entryId` | `String` | Codex-Eintrag dieser Sprache |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Term(String text, String entryId)` | – | `text`<br>`entryId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String entryId()` | – | – | – | – |
 
 ## `InlineStickerPickerPopup`
 
@@ -2988,164 +3149,3 @@ Einzeln abwählbare Bewegungsarten.
 | :--- | :--- | :--- | :--- | :--- |
 | `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
 | `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |
-
-## `MultiCursorModel`
-
-```text
-final class MultiCursorModel
-```
-
-Beliebig viele aktive Carets mit eigenem Clipboard-Stack je Caret (`#1254`). Das Modell kennt den Text nur als Parameter: jede ändernde Operation liefert den neuen Text zurück und führt alle Carets nach. Die Carets stehen stets in Dokumentreihenfolge und überlappen sich nicht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiCursorModel(int caret)` | Erzeugt ein Modell mit einem Caret. | `caret`: Position | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void reset(int anchor, int caret)` | Verwirft alle Carets bis auf einen. | `anchor`: Anker<br>`caret`: Cursor | – | – |
-| `void add(int anchor, int caret)` | Fügt ein Caret hinzu; ein vorhandenes, sich überschneidendes Caret wird ersetzt. | `anchor`: Anker<br>`caret`: Cursor | – | – |
-| `List<MultiCursorModel.Cursor> cursors()` | Liefert die Carets in Dokumentreihenfolge. | – | unveränderliche Liste | – |
-| `MultiCursorModel.Cursor primary()` | Liefert das zuletzt gesetzte Caret. | – | Haupt-Caret | – |
-| `boolean isMulti()` | Prüft, ob mehr als ein Caret aktiv ist. | – | `true` bei mehreren Carets | – |
-| `boolean selectNextOccurrence(String text)` | `Ctrl+D`: ohne Auswahl wird das Wort am Haupt-Caret ausgewählt, sonst das nächste freie Vorkommen. | `text`: Quelltext | `true`, wenn sich die Carets geändert haben | – |
-| `void columnSelect(String text, int anchorLine, int anchorColumn, int caretLine, int caretColumn)` | Vertikale Blockauswahl: je Zeile ein Caret mit den Spalten `anchorColumn..caretColumn`. | `text`: Quelltext<br>`anchorLine`: Startzeile<br>`anchorColumn`: Startspalte<br>`caretLine`: Endzeile<br>`caretColumn`: Endspalte | – | – |
-| `String insert(String text, String insert)` | Ersetzt jede Auswahl durch denselben Text. | `text`: Quelltext<br>`insert`: Einfügung | neuer Text | – |
-| `String paste(String text, String clipboard)` | Fügt Zwischenablage-Zeilen ein: passt die Zeilenzahl zur Zahl der Carets, erhält Caret `i` genau Zeile `i`; sonst erhält jedes Caret den ganzen Text. | `text`: Quelltext<br>`clipboard`: Inhalt der Zwischenablage | neuer Text | – |
-| `String copy(String text)` | Legt jede Auswahl auf den Stack ihres Carets. | `text`: Quelltext | alle Auswahlen, zeilenweise verbunden (für die System-Zwischenablage) | – |
-| `String pasteOwn(String text)` | Fügt je Caret den obersten Eintrag seines eigenen Stacks ein. | `text`: Quelltext | neuer Text | – |
-| `String deleteBackward(String text)` | Löscht Auswahlen oder je ein Zeichen vor den Carets. | `text`: Quelltext | neuer Text | – |
-| `String deleteForward(String text)` | Löscht Auswahlen oder je ein Zeichen hinter den Carets. | `text`: Quelltext | neuer Text | – |
-| `void move(String text, int delta, boolean extend)` | Bewegt alle Carets zeichenweise. | `text`: Quelltext<br>`delta`: `-1` oder `1`<br>`extend`: `true`, um die Auswahl zu erweitern | – | – |
-
-## `MultiCursorModel.Cursor`
-
-```text
-static final class MultiCursorModel.Cursor
-```
-
-Ein Caret mit Selektion und Clipboard-Stack.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int anchor()` | Liefert den Anker. | – | Zeichenindex | – |
-| `int caret()` | Liefert die Cursorposition. | – | Zeichenindex | – |
-| `int start()` | Liefert den Selektionsbeginn. | – | Zeichenindex | – |
-| `int end()` | Liefert das Selektionsende. | – | Zeichenindex hinter der Auswahl | – |
-
-## `MultiModeCommandPalette`
-
-```text
-final class MultiModeCommandPalette extends UiNode
-```
-
-Tastatur-Palette mit den Modi `>` (Befehle), `@` (Symbole), `:` (Zeile) und `#` (Asset-Tags) samt Frecency-Ranking (`#1247`). `@name:n` springt zur `n`-ten Zeile des gefundenen Symbols : Die Definitionszeile (z. B. `label shop:`) ist Zeile 1. `:n` allein springt zur Zeile `n` der aktuellen Datei. Eingaben ohne Präfix gelten als Befehle. Treffer werden zuerst nach Trefferart (exakt, Präfix, Teilstring, Teilfolge), innerhalb derselben Art nach Frecency und danach alphabetisch sortiert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HALF_LIFE_MILLIS` | `long` | `259200000` | Halbwertszeit der Frecency-Gewichtung in Millisekunden (3 Tage). |
-| `MAX_ROWS` | `int` | `10` | Maximal angezeigte Treffer. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiModeCommandPalette(MultiModeCommandPalette.Navigator navigator, LongSupplier clock)` | Erzeugt eine geschlossene Palette. | `navigator`: Empfänger der Sprünge<br>`clock`: Zeitquelle in Millisekunden (für die Frecency) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addEntry(MultiModeCommandPalette.Entry entry)` | Registriert oder ersetzt einen Eintrag (Schlüssel: Modus und Name). | `entry`: Eintrag | – | – |
-| `void addSymbols(ProjectSymbolIndex index)` | Übernimmt Labels, Charaktere, Screens und Transforms als `@`- sowie Assets als `#`-Einträge. | `index`: Projektindex | – | – |
-| `void setCurrentFile(Path file)` | Setzt die Datei, auf die sich `:n` bezieht. | `file`: aktuelle Datei | – | – |
-| `void open(String initialQuery)` | Öffnet die Palette. | `initialQuery`: Vorbelegung, z. B. `">"` | – | – |
-| `void close()` | Schließt die Palette. | – | – | – |
-| `String query()` | Aktuelle Eingabe. | – | Eingabetext | – |
-| `MultiModeCommandPalette.Mode mode()` | Modus der Eingabe. | – | Modus laut Präfix | – |
-| `void setPriority(ToIntFunction<MultiModeCommandPalette.Entry> value)` | Setzt eine Rollen-Priorität (`#1333`): Höhere Werte stehen bei gleicher Trefferklasse weiter oben. | `value`: Priorität je Eintrag | – | – |
-| `List<MultiModeCommandPalette.Entry> results()` | Treffer zur aktuellen Eingabe in Ranking-Reihenfolge. | – | Einträge (im Zeilenmodus leer) | – |
-| `boolean accept()` | Führt die aktuelle Auswahl aus (wie Enter). | – | `true`, wenn etwas ausgeführt oder angesprungen wurde | – |
-
-## `MultiModeCommandPalette.Entry`
-
-```text
-static final record MultiModeCommandPalette.Entry
-```
-
-Ein wählbarer Eintrag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `mode` | `MultiModeCommandPalette.Mode` | Modus, in dem der Eintrag erscheint |
-| `name` | `String` | Suchbegriff und Anzeige |
-| `file` | `Path` | Zieldatei oder `null` |
-| `line` | `int` | 1-basierte Zielzeile (nur mit Datei) |
-| `action` | `Runnable` | Aktion für Befehle oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(MultiModeCommandPalette.Mode mode, String name, Path file, int line, Runnable action)` | Prüft Pflichtfelder. | `mode`<br>`name`<br>`file`<br>`line`<br>`action` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `MultiModeCommandPalette.Mode mode()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `Runnable action()` | – | – | – | – |
-
-## `MultiModeCommandPalette.Mode`
-
-```text
-static final enum MultiModeCommandPalette.Mode
-```
-
-Palettenmodus.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `COMMAND` | Befehle. |
-| `SYMBOL` | Symbole und Labels. |
-| `LINE` | Zeilensprung. |
-| `ASSET` | Asset-Tags. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MultiModeCommandPalette.Mode[] values()` | – | – | – | – |
-| `static MultiModeCommandPalette.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `MultiModeCommandPalette.Navigator`
-
-```text
-static interface MultiModeCommandPalette.Navigator
-```
-
-Empfänger eines Sprungziels.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void goTo(Path file, int line)` | Springt zu einer Stelle. | `file`: Datei<br>`line`: 1-basierte Zeile | – | – |

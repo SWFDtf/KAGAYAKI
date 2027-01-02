@@ -1,8 +1,157 @@
-# `de.swfdtf.graphics`: Scene3DWorld.Scene3DSnapshot bis SimulatedValidationLayer
+# `de.swfdtf.graphics`: Scene3DWorld.Light3D bis ShadowSkewTransform
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Scene3DWorld.Light3D`
+
+```text
+static final record Scene3DWorld.Light3D
+```
+
+3D scene light source (directional sun/moon or attenuated local point/spot light).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique light ID |
+| `directional` | `boolean` | `true` for infinite sun/moon light, `false` for local point/spot |
+| `posOrDir` | `Vector3f` | world position (point) or direction (directional) |
+| `colorRgb` | `float[]` | straight RGB color |
+| `radius` | `float` | influence radius (ignored when directional) |
+| `intensity` | `float` | brightness multiplier |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Light3D(String id, boolean directional, Vector3f posOrDir, float[] colorRgb, float radius, float intensity)` | – | `id`<br>`directional`<br>`posOrDir`<br>`colorRgb`<br>`radius`<br>`intensity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `boolean directional()` | – | – | – | – |
+| `Vector3f posOrDir()` | – | – | – | – |
+| `float[] colorRgb()` | – | – | – | – |
+| `float radius()` | – | – | – | – |
+| `float intensity()` | – | – | – | – |
+
+## `Scene3DWorld.Minimap3DProjector`
+
+```text
+static final record Scene3DWorld.Minimap3DProjector
+```
+
+Projects world XZ coordinates onto a 2D HUD minimap rectangle accurate to within 1 pixel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `worldMinX` | `float` | world X lower bound |
+| `worldMaxX` | `float` | world X upper bound |
+| `worldMinZ` | `float` | world Z lower bound |
+| `worldMaxZ` | `float` | world Z upper bound |
+| `mapX` | `float` | HUD minimap left X |
+| `mapY` | `float` | HUD minimap top Y |
+| `mapWidth` | `float` | HUD minimap width in px |
+| `mapHeight` | `float` | HUD minimap height in px |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Minimap3DProjector(float worldMinX, float worldMaxX, float worldMinZ, float worldMaxZ, float mapX, float mapY, float mapWidth, float mapHeight)` | – | `worldMinX`<br>`worldMaxX`<br>`worldMinZ`<br>`worldMaxZ`<br>`mapX`<br>`mapY`<br>`mapWidth`<br>`mapHeight` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float[] projectWorldXzToMap(float worldX, float worldZ)` | Maps world `(x, z)` to 2D minimap `[px, py]` coordinates. | `worldX`: world X<br>`worldZ`: world Z | 2-element `[mapPx, mapPy]` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float worldMinX()` | – | – | – | – |
+| `float worldMaxX()` | – | – | – | – |
+| `float worldMinZ()` | – | – | – | – |
+| `float worldMaxZ()` | – | – | – | – |
+| `float mapX()` | – | – | – | – |
+| `float mapY()` | – | – | – | – |
+| `float mapWidth()` | – | – | – | – |
+| `float mapHeight()` | – | – | – | – |
+
+## `Scene3DWorld.Node3D`
+
+```text
+static final class Scene3DWorld.Node3D
+```
+
+Clickable/interactive 3D stage node wrapping a `Mesh3D`, transform, material, LOD tier, optional 2.5D character billboard mode, optional collision AABB, and polygon-offset decal metadata.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node3D(String id, Mesh3D mesh, Material3D material)` | Creates a named `Node3D`. | `id`: unique identifier<br>`mesh`: mesh geometry<br>`material`: surface material (defaults to white PBR if null) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Scene3DWorld.Node3D setPosition(float x, float y, float z)` | Sets world position. | `x`: world X position<br>`y`: world Y position<br>`z`: world Z position | this node for chaining | – |
+| `Scene3DWorld.Node3D setRotationDeg(float rx, float ry, float rz)` | Sets Euler rotation in degrees. | `rx`: X rotation in degrees<br>`ry`: Y rotation in degrees<br>`rz`: Z rotation in degrees | this node for chaining | – |
+| `Scene3DWorld.Node3D setScale(float sx, float sy, float sz)` | Sets scale multiplier. | `sx`: X scale factor<br>`sy`: Y scale factor<br>`sz`: Z scale factor | this node for chaining | – |
+| `Matrix4f computeModelMatrix()` | Computes world transform matrix. | – | JOML model matrix | – |
+| `Vector3f computeBillboardNormalTowardCamera(Vector3f cameraPos)` | Computes billboard model matrix orienting the sprite quad normal cleanly toward `cameraPos`. | `cameraPos`: active camera position | world-space billboard normal direction | – |
+| `Mesh3D.BoundingBox3D computeWorldAabb()` | Evaluates world-space AABB scaled and translated from local mesh bounds. | – | world AABB | – |
+| `void configureLod(Mesh3D lowMesh, float switchDist, float hysteresisBand)` | Configures lower-poly LOD mesh with anti-popping hysteresis band. | `lowMesh`: simplified mesh for distant rendering<br>`switchDist`: transition distance<br>`hysteresisBand`: hysteresis width avoiding boundary flickering | – | – |
+| `int selectLod(float distanceToCamera)` | Updates active LOD tier with hysteresis buffer. | `distanceToCamera`: camera distance | active LOD tier index (`0` = high, `1` = low) | – |
+| `Mesh3D getActiveMesh()` | Returns active mesh (high or low LOD). | – | selected `Mesh3D` | – |
+| `String getId()` | Returns node ID. | – | id | – |
+| `Mesh3D getMesh()` | Returns base mesh. | – | mesh | – |
+| `Material3D getMaterial()` | Returns material. | – | material | – |
+| `void setMaterial(Material3D material)` | Replaces material override. | `material`: new material | – | – |
+| `Vector3f getPosition()` | Returns world position copy. | – | position | – |
+| `Scene3DWorld.Node3D setBillboard2d(boolean billboard2d)` | Marks 2.5D character billboard behavior. | `billboard2d`: `true` for camera-facing billboard | this node for chaining | – |
+| `boolean isBillboard2d()` | Returns whether 2.5D billboard orientation is active. | – | billboard flag | – |
+| `void setHoveredHighlight(boolean hovered)` | Marks whether pick3d ray hit is highlighting this node. | `hovered`: true if aimed at | – | – |
+| `boolean isHoveredHighlight()` | Returns hover highlight state. | – | true if highlighted | – |
+| `Scene3DWorld.Node3D setClickLabelTarget(String labelTarget)` | Sets script label jumped to on `pick3d` click. | `labelTarget`: target label name | this node for chaining | – |
+| `String getClickLabelTarget()` | Returns target click label. | – | target label or null | – |
+| `Scene3DWorld.Node3D setCollisionSolid(boolean solid)` | Sets collision solidity for 3D exploration sliding. | `solid`: `true` if solid collider | this node for chaining | – |
+| `boolean isCollisionSolid()` | Returns whether solid collision is active. | – | true if solid | – |
+| `Scene3DWorld.Node3D setPolygonOffsetFactor(float factor)` | Configures decal polygon offset to prevent Z-fighting on floors. | `factor`: polygon offset factor | this node for chaining | – |
+| `float getPolygonOffsetFactor()` | Returns polygon offset factor. | – | offset factor | – |
+| `Scene3DWorld.Node3D setAttached2dSceneTag(String sceneTag)` | Binds a live 2D stage texture tag to project onto this 3D mesh surface. | `sceneTag`: 2D surface tag | this | – |
+| `String getAttached2dSceneTag()` | Returns attached 2D render-to-texture surface tag. | – | tag or null | – |
+
+## `Scene3DWorld.Scene3DPreloader`
+
+```text
+static final class Scene3DWorld.Scene3DPreloader
+```
+
+Monotonic 3D scene preloading progress tracker (`0.0f -> 1.0f`) driving loading screens.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Scene3DPreloader(int totalAssets)` | Creates a preloader for `totalAssets` items. | `totalAssets`: item count | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void markAssetLoaded()` | Advances completed item count by 1. | – | – | – |
+| `float getProgress()` | Returns monotonic progress in `[0.0f, 1.0f]`. | – | normalized progress | – |
 
 ## `Scene3DWorld.Scene3DSnapshot`
 
@@ -636,6 +785,46 @@ Bildschirmraum-Strahl: Start und (am Bildrand geklemmtes) Ende in Pixeln und `1/
 | `double x1()` | – | – | – | – |
 | `double y1()` | – | – | – | – |
 | `double k1()` | – | – | – | – |
+
+## `ScriptTypographyProfile`
+
+```text
+final record ScriptTypographyProfile
+```
+
+Zeilenhöhe und Laufweite je Schriftsystem (`#2759`). Werte sind Faktoren der Schriftgröße.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineHeights` | `Map<String, Float>` | Zeilenhöhe je Kürzel (`Latn`, `Han`, `Hang`, `Arab`, `Deva`, `Thai`) |
+| `tracking` | `Map<String, Float>` | zusätzlicher Zeichenabstand je Kürzel in Geviert |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `NONE` | `ScriptTypographyProfile` | – | Keine Anpassungen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptTypographyProfile(Map<String, Float> lineHeights, Map<String, Float> tracking)` | Kopiert die Tabellen. | `lineHeights`: Zeilenhöhen<br>`tracking`: Laufweiten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScriptTypographyProfile parse(String lineHeights, String tracking)` | Liest Angaben wie `"Han:1.45, Arab:1.65"`; Unlesbares wird übergangen. | `lineHeights`: Zeilenhöhen<br>`tracking`: Laufweiten | Profil | – |
+| `float lineHeight(int codepoint)` | Zeilenhöhe für ein Zeichen. | `codepoint`: Codepoint | Faktor der Schriftgröße oder `0` ohne Angabe | – |
+| `float trackingOf(int codepoint)` | Zusätzliche Laufweite für ein Zeichen. | `codepoint`: Codepoint | Abstand in Geviert | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Float> lineHeights()` | – | – | – | – |
+| `Map<String, Float> tracking()` | – | – | – | – |
 
 ## `SdfShapeMorph`
 
@@ -1916,163 +2105,3 @@ Dynamische Schatten-Skewing-Transformation (Ziel `#1187`). Der Bodenschatten ein
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `KagayakiMath2D.Mat3x2 compute(double jumpHeight, double lightX, double lightY, double moveX, double moveY, KagayakiMath2D.Mat3x2 out)` | Berechnet die Schattenmatrix für einen Frame. | `jumpHeight`: Sprunghöhe, negative Werte werden als 0 behandelt<br>`lightX`: x-Komponente der Lichtrichtung (vom Licht zum Boden), wird normiert<br>`lightY`: y-Komponente der Lichtrichtung<br>`moveX`: horizontale Bewegung des Charakters, Richtung wird normiert; 0 bedeutet keine Scherung<br>`moveY`: vertikale Bewegung, nur für die Richtungsnormierung relevant<br>`out`: Zielmatrix, wird überschrieben | `out` | `IllegalArgumentException`: wenn die Lichtrichtung der Nullvektor ist |
-
-## `SimulatedDebugUtils`
-
-```text
-final class SimulatedDebugUtils implements DebugUtilsBackend
-```
-
-Headless-Referenz von `VK_EXT_debug_utils` (`#4646`): hält Objektnamen und baut aus Begin/End-Labels die Pass-Hierarchie auf, wie sie ein RenderDoc-Capture anzeigen würde. Kein echtes Vulkan, kein echter Capture.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedDebugUtils()` | Erzeugt das leere Backend. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setObjectName(VulkanObjectType type, long handle, String name)` | – | `type`<br>`handle`<br>`name` | – | – |
-| `void beginLabel(String name)` | – | `name` | – | – |
-| `void endLabel()` | – | – | – | – |
-| `String nameOf(long handle)` | Liefert den Namen eines Objekts (`TYP:Name`). | `handle`: Handle | Name oder `null`, wenn unbenannt | – |
-| `int namedObjectCount()` | Liefert die Zahl benannter Objekte. | – | Anzahl | – |
-| `List<SimulatedDebugUtils.LabelNode> roots()` | Liefert die Top-Level-Labels. | – | Wurzel-Kinder | – |
-| `boolean isBalanced()` | Prüft, ob alle Labels geschlossen wurden und nie ein `End` ohne `Begin` kam. | – | `true` bei korrekter Verschachtelung | – |
-
-## `SimulatedDebugUtils.LabelNode`
-
-```text
-static final class SimulatedDebugUtils.LabelNode
-```
-
-Knoten der Label-Hierarchie.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Label-Namen. | – | Name | – |
-| `List<SimulatedDebugUtils.LabelNode> children()` | Liefert die verschachtelten Labels. | – | Kindknoten in Aufrufreihenfolge | – |
-| `String shape()` | Liefert die Struktur als Klammerausdruck, z. B. `Frame(Shadow(Cascade0),GBuffer)`. | – | Kurzschreibweise | – |
-
-## `SimulatedPipelineCompiler`
-
-```text
-final class SimulatedPipelineCompiler implements PipelineLibraryBackend
-```
-
-Headless Referenz-Implementierung von `PipelineLibraryBackend` (`#4628`, `#4629`). Ersetzt den Treiber-Shader-Compiler durch echte, aber synthetische CPU-Arbeit (Mischrunden einer Hash-Funktion): ein neu kompilierter Teil kostet Rechenzeit proportional zu seinem Anteil, ein Cache-Treffer und ein Link nur einen Bruchteil. Der Cache-Inhalt ist ein serialisiertes `Schlüssel → Binärblob`-Verzeichnis. Es wird keine GPU angesprochen; die Zeiten belegen das Zusammenspiel von Cache und Linker, nicht die Leistung eines echten Treibers.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_COMPILE_ROUNDS` | `long` | `400000` | Mischrunden einer vollständigen Pipeline-Kompilierung. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedPipelineCompiler(String gpuUuid, String driverVersion, boolean librarySupport, long compileRounds)` | Erzeugt einen Compiler. | `gpuUuid`: 32 Hex-Zeichen Geräte-UUID<br>`driverVersion`: Treiberversion<br>`librarySupport`: ob `VK_EXT_graphics_pipeline_library` verfügbar ist<br>`compileRounds`: Mischrunden je vollständiger Kompilierung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SimulatedPipelineCompiler create(String gpuUuid, String driverVersion)` | Erzeugt einen Compiler mit Library-Unterstützung und `DEFAULT_COMPILE_ROUNDS`. | `gpuUuid`: 32 Hex-Zeichen Geräte-UUID<br>`driverVersion`: Treiberversion | Compiler | – |
-| `String gpuUuid()` | – | – | – | – |
-| `String driverVersion()` | – | – | – | – |
-| `void loadCache(byte[] data)` | – | `data` | – | – |
-| `byte[] cacheData()` | – | – | – | – |
-| `long createPipeline(String key)` | – | `key` | – | – |
-| `void destroyPipeline(long handle)` | – | `handle` | – | – |
-| `boolean supportsGraphicsPipelineLibrary()` | – | – | – | – |
-| `long compilePart(PipelineLibraryBackend.Part part, String key)` | – | `part`<br>`key` | – | – |
-| `long link(long[] parts)` | – | `parts` | – | – |
-| `int compiledCount()` | Anzahl tatsächlich kompilierter Objekte (Cache-Fehlschläge). | – | Anzahl | – |
-| `int cacheHitCount()` | Anzahl der aus dem Cache bedienten Erzeugungen. | – | Anzahl | – |
-| `int linkCount()` | Anzahl durchgeführter Link-Vorgänge. | – | Anzahl | – |
-| `int liveCount()` | Anzahl lebender Pipelines und Libraries (Leck-Prüfung). | – | Anzahl | – |
-
-## `SimulatedSpirvCompiler`
-
-```text
-final class SimulatedSpirvCompiler implements SpecConstantVariantSet.ModuleCompiler
-```
-
-Headless-Referenz eines SPIR-V-Compilers (`#4641`): validiert nur die GLSL-Kopfzeile und zählt Module. Es wird kein echtes SPIR-V erzeugt (kein `glslang`/`shaderc` im Build).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedSpirvCompiler()` | Erzeugt den Compiler. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long compile(String shaderName, String glslSource)` | – | `shaderName`<br>`glslSource` | – | – |
-| `int moduleCount()` | Liefert die Zahl kompilierter Module. | – | Anzahl der `compile`-Aufrufe | – |
-| `String source(long module)` | Liefert die Quelle eines Moduls. | `module`: Handle aus `compile` | GLSL-Quelle | – |
-
-## `SimulatedSwapchainDriver`
-
-```text
-final class SimulatedSwapchainDriver implements SwapchainDriver
-```
-
-Headless Referenz-Implementierung von `SwapchainDriver` (`#4632`). Bildet die für einen Resize-Sturm relevanten Treiberregeln nach: Die Surface hat eine veränderliche Fenstergröße (`setSurfaceExtent`); eine Swapchain mit abweichender Größe liefert beim Acquire/Present `OUT_OF_DATE`, bei `setSuboptimalOnPresent` `SUBOPTIMAL`; `0×0` ist beim Erzeugen ungültig, und ein Acquire mit unendlichem Timeout auf einer minimierten Surface würde für immer blockieren — das Referenzgerät wirft dafür `IllegalStateException`, statt zu hängen; mit endlicher Frist meldet es `TIMEOUT`. Gebucht werden lebende Swapchains, Images und deren Bytes.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedSwapchainDriver(List<SwapchainDriver.SurfaceFormat> formats, Set<SwapchainDriver.PresentMode> modes, int width, int height)` | Erzeugt eine Surface. | `formats`: unterstützte Formate<br>`modes`: unterstützte Present-Modi<br>`width`: Anfangsbreite<br>`height`: Anfangshöhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SimulatedSwapchainDriver desktop(int width, int height)` | Typische Desktop-Surface mit SDR, HDR10, scRGB und allen drei Present-Modi. | `width`: Anfangsbreite<br>`height`: Anfangshöhe | Treiber | – |
-| `void setSurfaceExtent(int width, int height)` | Setzt die Fenstergröße der Surface (Fenstersystem). `0×0` entspricht einem minimierten Fenster. | `width`: Breite<br>`height`: Höhe | – | – |
-| `void setSuboptimalOnPresent(boolean value)` | Legt fest, dass `present` `SUBOPTIMAL` statt `SUCCESS` meldet. | `value`: `true` für `SUBOPTIMAL` | – | – |
-| `List<SwapchainDriver.SurfaceFormat> surfaceFormats()` | – | – | – | – |
-| `Set<SwapchainDriver.PresentMode> presentModes()` | – | – | – | – |
-| `SwapchainDriver.SurfaceCapabilities capabilities()` | – | – | – | – |
-| `long createSwapchain(SwapchainDriver.SwapchainCreateInfo info)` | – | `info` | – | – |
-| `SwapchainDriver.Acquired acquire(long swapchain, long timeoutNanos)` | – | `swapchain`<br>`timeoutNanos` | – | – |
-| `SwapchainDriver.Result present(long swapchain, int imageIndex)` | – | `swapchain`<br>`imageIndex` | – | – |
-| `void destroySwapchain(long swapchain)` | – | `swapchain` | – | – |
-| `void deviceWaitIdle()` | – | – | – | – |
-| `int liveSwapchains()` | Anzahl lebender Swapchains. | – | Anzahl | – |
-| `int liveImages()` | Anzahl lebender Swapchain-Images. | – | Anzahl | – |
-| `long liveBytes()` | Bytes aller lebenden Swapchain-Images. | – | Bytes | – |
-| `long peakBytes()` | Höchststand der gebuchten Bytes. | – | Bytes | – |
-| `int timeoutCount()` | Anzahl der Acquire-Aufrufe, die auf einer minimierten Surface in die Frist gelaufen sind. | – | Anzahl | – |
-| `int createdCount()` | Anzahl insgesamt erzeugter Swapchains. | – | Anzahl | – |
-| `int destroyedCount()` | Anzahl insgesamt zerstörter Swapchains. | – | Anzahl | – |
-
-## `SimulatedValidationLayer`
-
-```text
-final class SimulatedValidationLayer
-```
-
-Headless Nachbildung der Image-Layout-Prüfung der Khronos-Validation-Layer (`#4631`): verfolgt je Image das zuletzt per Barrier gesetzte Layout und meldet eine fehlerhafte Barrier (`oldLayout` passt nicht zum tatsächlichen Layout) wie `VUID-VkImageMemoryBarrier-oldLayout-01197` über den `VkDebugMessenger`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedValidationLayer(VkDebugMessenger messenger)` | Erzeugt die Prüfschicht. | `messenger`: Ziel der Meldungen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void cmdImageBarrier(long image, DynamicRenderingEncoder.ImageLayout oldLayout, DynamicRenderingEncoder.ImageLayout newLayout)` | Zeichnet eine Image-Barrier auf (`vkCmdPipelineBarrier2`) und prüft `oldLayout`. | `image`: Image-Handle<br>`oldLayout`: in der Barrier angegebenes altes Layout<br>`newLayout`: neues Layout | – | – |

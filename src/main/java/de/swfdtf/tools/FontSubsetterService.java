@@ -52,7 +52,8 @@ public final class FontSubsetterService {
 
     private static final Set<String> DROPPED_TABLES = Set.of("GSUB", "GPOS", "GDEF", "kern", "hdmx", "VDMX", "LTSH",
             "DSIG", "vhea", "vmtx", "BASE", "JSTF", "MATH", "morx", "kerx", "EBDT", "EBLC", "EBSC", "CBDT",
-            "CBLC", "sbix", "COLR", "CPAL", "SVG ", "meta");
+            "CBLC", "sbix", "COLR", "CPAL", "SVG ", "meta",
+            "fvar", "gvar", "avar", "cvar", "HVAR", "VVAR", "MVAR", "STAT");
     private static final Set<String> REWRITTEN_TABLES = Set.of("glyf", "loca", "hmtx", "hhea", "maxp", "head", "cmap",
             "post");
     private static final Set<String> SKIPPED_DIRECTORIES = Set.of("saves", "build", "dist", ".git", ".gradle",
@@ -228,6 +229,21 @@ public final class FontSubsetterService {
                     r.subsetGlyphs(), r.covered(), r.missing(), r.subsetApplied()));
         }
         return results;
+    }
+
+    /**
+     * Ergänzungsschrift nur mit den Zeichen, die dem Basis-Subset fehlen ({@code #2743}). Im Spiel hängt man sie mit
+     * {@code FontManager.addFallbackFont} an.
+     *
+     * @param fontBytes volle Quellschrift
+     * @param base      Codepoints, die das ausgelieferte Subset schon hat
+     * @param wanted    Codepoints, die Patch oder Mod brauchen
+     * @return Delta-Schrift und Kennzahlen
+     */
+    public SubsetFont subsetDelta(byte[] fontBytes, Set<Integer> base, Set<Integer> wanted) {
+        Set<Integer> added = new TreeSet<>(Objects.requireNonNull(wanted, "wanted"));
+        added.removeAll(Objects.requireNonNull(base, "base"));
+        return subset(fontBytes, added);
     }
 
     /**

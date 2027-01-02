@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.Edge
+# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.Builder
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1875,8 +1875,16 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setMotionSpringOvershoot(boolean motionSpringOvershoot)` | Schaltet: Feder-Überschwingen (#1911). | `motionSpringOvershoot`: aktiv | – | – |
 | `String getCaptionPreset()` | Untertitel-Vorgabe (`#1987`). | – | Name aus `CaptionStylePresetsBar.Preset`; leer ohne Wahl | – |
 | `void setCaptionPreset(String value)` | Setzt die Untertitel-Vorgabe. | `value`: Name oder leer | – | – |
+| `float getCaptionScale()` | Untertitelgröße (`#2753`). | – | Faktor | – |
+| `void setCaptionScale(float value)` | Setzt die Untertitelgröße. | `value`: Faktor von 0,75 bis 2 | – | – |
+| `float getCaptionOpacity()` | Deckkraft der Untertitel-Box (`#2753`). | – | 0 bis 1; negativ folgt der Vorgabe | – |
+| `void setCaptionOpacity(float value)` | Setzt die Deckkraft der Untertitel-Box. | `value`: 0 bis 1; negativ folgt der Vorgabe | – | – |
+| `boolean isCaptionSpeakerPrefix()` | Sprechername vor dem Untertitel (`#2753`). | – | an oder aus | – |
+| `void setCaptionSpeakerPrefix(boolean value)` | Schaltet den Sprechernamen vor Untertiteln. | `value`: an oder aus | – | – |
 | `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
 | `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
+| `boolean isBionicReading()` | Lesehilfe: Wortanfänge fett (`#2773`). | – | `true`, wenn eingeschaltet | – |
+| `void setBionicReading(boolean value)` | Schaltet die Lesehilfe. | `value`: `true` für fette Wortanfänge | – | – |
 | `boolean isStreamerMode()` | Maskiert Pfade und Namen für Aufnahmen (`#1966`). | – | ob der Streamer-Modus läuft | – |
 | `void setStreamerMode(boolean value)` | Schaltet den Streamer-Modus. | `value`: an oder aus | – | – |
 | `boolean isUiRumble()` | Barrierefreiheit: Rumble-Impulse der Oberfläche (`#1975`). | – | ob sie erlaubt sind | – |
@@ -1895,6 +1903,8 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setAvOffsetMillis(int millis)` | Stores the audio/video offset. | `millis`: milliseconds, clamped to `[-300, 300]` | – | – |
 | `boolean isAudioDescription()` | Whether the audio description track plays (`#2199`). | – | `true` when switched on | – |
 | `void setAudioDescription(boolean value)` | Switches the audio description track. | `value`: `true` to play it | – | – |
+| `boolean isAccessibilitySdhCaptions()` | Returns whether sound and music cues are captioned for deaf and hard-of-hearing players (`#2692`). | – | `true` when switched on | – |
+| `void setAccessibilitySdhCaptions(boolean value)` | Switches the SDH cues. | `value`: `true` to caption them as `[cue]` | – | – |
 
 ## `QuestCondition`
 
@@ -2634,36 +2644,3 @@ Builder mit Validierung beim `build()`.
 | `QuestGraph.Builder node(String nodeId, QuestGraph.NodeKind kind, String title)` | Fügt einen Knoten hinzu. | `nodeId`: Knoten-ID<br>`kind`: Art<br>`title`: Titel | dieser Builder | – |
 | `QuestGraph.Builder edge(String from, String to, QuestPrecondition gate)` | Fügt eine Kante hinzu. | `from`: Quelle<br>`to`: Ziel<br>`gate`: Bedingung (`null` = immer) | dieser Builder | – |
 | `QuestGraph build()` | Validiert und baut den Graphen: bekannte Kantenenden, genau ein Start, mindestens ein Ende, Enden ohne ausgehende Kanten, keine Kanten in den Start, alle Knoten vom Start erreichbar, zyklenfrei. | – | Graph | `IllegalArgumentException`: bei Strukturfehlern<br>`IllegalStateException`: bei Zyklen (Meldung enthält den Zykluspfad) |
-
-## `QuestGraph.Edge`
-
-```text
-static final record QuestGraph.Edge
-```
-
-Gerichtete Kante.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `String` | Quellknoten |
-| `to` | `String` | Zielknoten |
-| `gate` | `QuestPrecondition` | Bedingung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Edge(String from, String to, QuestPrecondition gate)` | Prüft die Komponenten. | `from`<br>`to`<br>`gate` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String from()` | – | – | – | – |
-| `String to()` | – | – | – | – |
-| `QuestPrecondition gate()` | – | – | – | – |

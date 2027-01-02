@@ -61,6 +61,7 @@ public final class FontManager implements AutoCloseable {
     private final Map<String, byte[]> registeredFontBytes = new HashMap<>();
     private final Map<AtlasKey, FontAtlas> atlasCache = new HashMap<>();
     private final List<String> fallbackFontChain = new ArrayList<>();
+    private final Map<String, List<String>> opticalFamilies = new HashMap<>();
 
     private Path assetRoot;
     private ResourceProvider resourceProvider;
@@ -385,6 +386,98 @@ public final class FontManager implements AutoCloseable {
         return dyslexiaFriendlyMode ? letterSpacing : 0.0f;
     }
 
+    private boolean koreanKeepAll;
+    private boolean looseKinsoku;
+
+    /**
+     * Umbruchregeln aus dem Projekt ({@code #2662}, {@code #2707}).
+     *
+     * @param keepAll Koreanisch nur an Leerzeichen trennen ({@code ko.wordBreak=keep-all})
+     * @param loose kleine Kana und {@code ー} dürfen eine Zeile beginnen ({@code kinsoku=loose})
+     * @return diese Instanz
+     */
+    public FontManager setLineBreakRules(boolean keepAll, boolean loose) {
+        this.koreanKeepAll = keepAll;
+        this.looseKinsoku = loose;
+        return this;
+    }
+
+    /** Koreanischer Umbruch nur an Leerzeichen.
+     * @return {@code true}, wenn Koreanisch nur an Leerzeichen getrennt wird */
+    public boolean isKoreanKeepAll() {
+        return koreanKeepAll;
+    }
+
+    private ScriptTypographyProfile scriptProfile = ScriptTypographyProfile.NONE;
+
+    /** Setzt Zeilenhöhe und Laufweite je Schriftsystem.
+     * @param profile Profil ({@code #2759}) */
+    public void setScriptTypographyProfile(ScriptTypographyProfile profile) {
+        this.scriptProfile = java.util.Objects.requireNonNull(profile, "profile");
+    }
+
+    /** Zeilenhöhe und Laufweite je Schriftsystem.
+     * @return Profil */
+    public ScriptTypographyProfile getScriptTypographyProfile() {
+        return scriptProfile;
+    }
+
+    private boolean optimalWrap;
+    private boolean justifyText;
+
+    /**
+     * Absatzsatz für danach gesetzte Layouts ({@code #2654}, {@code #2665}).
+     *
+     * @param optimal Umbruch mit gleichmäßigen Zeilen statt Wort für Wort
+     * @param justify Blocksatz mit Wortabständen zwischen 0,75 und 1,8 Leerzeichen, schließt {@code optimal} ein
+     */
+    public void setParagraphLayout(boolean optimal, boolean justify) {
+        this.optimalWrap = optimal || justify;
+        this.justifyText = justify;
+    }
+
+    boolean isOptimalWrap() {
+        return optimalWrap;
+    }
+
+    boolean isJustifyText() {
+        return justifyText;
+    }
+
+    private boolean bionicReading;
+
+    /** Schaltet fette Wortanfänge als Lesehilfe ({@code #2773}).
+     * @param enabled {@code true} zum Einschalten */
+    public void setBionicReading(boolean enabled) {
+        this.bionicReading = enabled;
+    }
+
+    /** Fette Wortanfänge.
+     * @return {@code true}, wenn eingeschaltet */
+    public boolean isBionicReading() {
+        return bionicReading;
+    }
+
+    private boolean opticalMarginAlignment;
+
+    /** Schaltet hängende Interpunktion.
+     * @param enabled Satzzeichen am Zeilenende dürfen über den Rand ragen ({@code #2653}) */
+    public void setOpticalMarginAlignment(boolean enabled) {
+        this.opticalMarginAlignment = enabled;
+    }
+
+    /** Hängende Interpunktion.
+     * @return {@code true} bei hängender Interpunktion */
+    public boolean isOpticalMarginAlignment() {
+        return opticalMarginAlignment;
+    }
+
+    /** Lockere Regeln für kleine Kana.
+     * @return {@code true} im lockeren Kinsoku-Modus */
+    public boolean isLooseKinsoku() {
+        return looseKinsoku;
+    }
+
     /**
      * Legt Zeichenabstand, zusätzlichen Wortabstand und Mindestzeilenhöhe des Lesbarkeitsmodus fest
      * ({@code #1835}). Wirkt nur bei {@link #isDyslexiaFriendlyMode()}.
@@ -446,7 +539,7 @@ public final class FontManager implements AutoCloseable {
             throw new IllegalArgumentException("sizePx must be finite and > 0, got " + sizePx);
         }
         int quantizedPx = Math.max(6, Math.round(sizePx));
-        String effectiveKey = resolveEffectiveFontKey(fontPath);
+        String effectiveKey = opticalCut(resolveEffectiveFontKey(fontPath), quantizedPx);
         AtlasKey cacheKey = new AtlasKey(effectiveKey, quantizedPx);
 
         FontAtlas cached = atlasCache.get(cacheKey);
@@ -460,6 +553,30 @@ public final class FontManager implements AutoCloseable {
         FontAtlas created = createAtlasForKey(effectiveKey, quantizedPx, uploadGl);
         atlasCache.put(cacheKey, created);
         return created;
+    }
+
+    /**
+     * Familie mit optischen Schnitten ({@code #2664}): Wird {@code family} verlangt, wählt die Pixelgröße den
+     * Schnitt. Bis 13 px gilt {@code caption}, ab 36 px {@code display}, dazwischen {@code text}.
+     *
+     * @param family  Name, unter dem Skripte die Schrift verlangen
+     * @param caption Schnitt für kleine Größen
+     * @param text    Schnitt für Fließtext
+     * @param display Schnitt für Titel
+     * @return {@code this} for fluent chaining
+     */
+    public FontManager registerOpticalFamily(String family, String caption, String text, String display) {
+        opticalFamilies.put(normalizeFontKey(family),
+                List.of(normalizeFontKey(caption), normalizeFontKey(text), normalizeFontKey(display)));
+        return this;
+    }
+
+    String opticalCut(String key, int sizePx) {
+        List<String> cuts = opticalFamilies.get(key);
+        if (cuts == null) {
+            return key;
+        }
+        return cuts.get(sizePx <= 13 ? 0 : sizePx >= 36 ? 2 : 1);
     }
 
     /**

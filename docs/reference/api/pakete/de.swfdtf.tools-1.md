@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis ClipPreviewViewport
+# `de.swfdtf.tools`: ActionPlatformerStarter bis ClassObfuscator.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -856,6 +856,21 @@ AOT-sichere Skript-VM (`#5548`): führt vJava-Funktionen über den KIR-Interpret
 | `static AotSafeScriptVm fromSource(String sourceFile, String source)` | Übersetzt einen vJava-Quelltext in KIR und prüft ihn. | `sourceFile`: Dateiname für Diagnosen und Anker, z. B. `"main.vjava"`<br>`source`: vJava-Quelltext mit einem Modul | betriebsbereite VM | `IrVerifier.IrVerificationException`: wenn die erzeugte KIR die Verifikation nicht besteht |
 | `KagayakiIr.Module module()` | Liefert das geprüfte KIR-Modul. | – | KIR-Modul | – |
 | `Object call(String function, Object... args)` | Ruft eine Funktion mit frischem Interpreterzustand auf. | `function`: Funktionsname<br>`args`: Argumente (`Long`, `Double`, `Boolean`) | Ergebnis (`Long`, `Double`, `Boolean` oder `null` bei `void`) | `IrInterpreter.IrExecutionException`: bei Laufzeitfehlern oder überschrittenem Limit |
+
+## `ArbBridge`
+
+```text
+final class ArbBridge
+```
+
+Wandelt eine `translate <sprache> strings:`-Datei in Flutter-`.arb` und zurück (`#2737`). Die Kommentarzeilen über `old` werden zur `description`. Der ARB-Schlüssel ist der Quelltext.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String toArb(String vjava, String locale)` | Erzeugt ARB aus einer Übersetzungsdatei. | `vjava`: Übersetzungsdatei<br>`locale`: Sprachkürzel für `@@locale` | ARB-Text | – |
+| `static String toVJava(String arb, String language)` | Erzeugt eine Übersetzungsdatei aus ARB. | `arb`: ARB-Text<br>`language`: Name des `translate`-Blocks | Übersetzungsdatei | – |
 
 ## `AssetBatchProcessor`
 
@@ -2397,6 +2412,20 @@ Summary report produced by an automated headless playthrough.
 | `double labelCoveragePercent()` | – | – | – | – |
 | `Optional<String> terminationReason()` | – | – | – | – |
 
+## `BackTranslationAudit`
+
+```text
+final class BackTranslationAudit
+```
+
+Plausibilitätsprüfung über Rückübersetzung (`#2684`). Den Übersetzer in die Quellsprache liefert der Aufrufer (Dienst oder Wörterbuch); die Engine selbst übersetzt nicht und greift nicht ins Netz.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> audit(String id, String source, String target, UnaryOperator<String> backTranslate)` | Vergleicht eine Rückübersetzung mit der Quelle. | `id`: Zeilen-ID<br>`source`: Quelltext<br>`target`: Übersetzung<br>`backTranslate`: Rückübersetzung in die Quellsprache | Befunde für den LQA-Bericht | – |
+
 ## `BlockScriptBridge`
 
 ```text
@@ -3139,39 +3168,3 @@ Ergebnis eines Laufs.
 | `Map<String, byte[]> classes()` | – | – | – | – |
 | `Map<String, String> classMapping()` | – | – | – | – |
 | `String mapping()` | – | – | – | – |
-
-## `ClipPreviewViewport`
-
-```text
-final class ClipPreviewViewport
-```
-
-Vorschau-Zustand für Animationsclips im Studio (`#4840`): Frame-genaues Scrubbing, Abspielen mit einstellbarer Geschwindigkeit und Kurvenabfrage einzelner Bone-Kanäle. Scrubbing liest die Quelldaten über `ClipAsset#readFrame` bzw. `ClipAsset#value` aus, also ohne Interpolation zwischen Frames. Zeitwerte werden auf den nächsten Frame-Index eingerastet, sodass `t = i / fps` exakt Frame `i` ergibt. Die Phase des Abspielens bleibt als `double` erhalten, damit sich Rundungsfehler nicht über viele Schritte summieren.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_SPEED` | `float` | `0.05` | Kleinste zulässige Abspielgeschwindigkeit. |
-| `MAX_SPEED` | `float` | `4.0` | Größte zulässige Abspielgeschwindigkeit. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ClipPreviewViewport(ClipAsset clip)` | Erzeugt die Vorschau für einen Clip, positioniert auf Frame 0. | `clip`: Quellclip | `NullPointerException`: wenn der Clip fehlt |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ClipAsset clip()` | Liefert den dargestellten Clip. | – | Quellclip | – |
-| `int frame()` | Liefert den aktuellen Frame-Index. | – | Frame-Index im Bereich `[0, frameCount)` | – |
-| `void scrubToFrame(int index)` | Springt auf einen Frame. Werte außerhalb des Clips werden auf den ersten bzw. letzten Frame geklemmt. | `index`: Frame-Index | – | – |
-| `void scrubToTime(float seconds)` | Springt auf eine Zeit in Sekunden und rastet auf den nächsten Frame ein. | `seconds`: Zeit in Sekunden (endlich) | – | `IllegalArgumentException`: bei nicht endlicher Zeit |
-| `void readCurrentFrame(float[] out)` | Liefert die Werte des aktuellen Frames exakt wie in den Quelldaten. | `out`: Zielpuffer mit mindestens `boneCount * FLOATS_PER_BONE` Elementen | – | `IllegalArgumentException`: wenn der Puffer zu klein ist |
-| `float channel(int bone, int channel)` | Liefert einen Kanal eines Bones im aktuellen Frame. | `bone`: Bone-Index<br>`channel`: Kanal-Index (`0..FLOATS_PER_BONE-1`) | Wert aus den Quelldaten | – |
-| `float[] boneCurve(int bone, int channel)` | Liefert die Kurve eines Bone-Kanals über alle Frames, etwa für den Kurvenanzeiger. | `bone`: Bone-Index<br>`channel`: Kanal-Index | Werte je Frame (neue Kopie) | – |
-| `void setSpeed(float factor)` | Setzt die Abspielgeschwindigkeit. | `factor`: Faktor zwischen `MIN_SPEED` und `MAX_SPEED` | – | `IllegalArgumentException`: bei Werten außerhalb des Bereichs |
-| `float speed()` | Liefert die Abspielgeschwindigkeit. | – | Faktor | – |
-| `void advance(double dtSeconds)` | Schaltet den Abspielkopf um `dtSeconds` weiter. Der Clip läuft als Schleife über alle Frames. | `dtSeconds`: Zeitschritt in Sekunden (endlich und nicht negativ) | – | `IllegalArgumentException`: bei ungültigem Zeitschritt |

@@ -1,8 +1,44 @@
-# `de.swfdtf.tools`: CliReportSchema bis DuplicateAssetDetector.Duplicate
+# `de.swfdtf.tools`: ClipPreviewViewport bis DubTimingRiskChecker.Row
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ClipPreviewViewport`
+
+```text
+final class ClipPreviewViewport
+```
+
+Vorschau-Zustand für Animationsclips im Studio (`#4840`): Frame-genaues Scrubbing, Abspielen mit einstellbarer Geschwindigkeit und Kurvenabfrage einzelner Bone-Kanäle. Scrubbing liest die Quelldaten über `ClipAsset#readFrame` bzw. `ClipAsset#value` aus, also ohne Interpolation zwischen Frames. Zeitwerte werden auf den nächsten Frame-Index eingerastet, sodass `t = i / fps` exakt Frame `i` ergibt. Die Phase des Abspielens bleibt als `double` erhalten, damit sich Rundungsfehler nicht über viele Schritte summieren.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN_SPEED` | `float` | `0.05` | Kleinste zulässige Abspielgeschwindigkeit. |
+| `MAX_SPEED` | `float` | `4.0` | Größte zulässige Abspielgeschwindigkeit. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClipPreviewViewport(ClipAsset clip)` | Erzeugt die Vorschau für einen Clip, positioniert auf Frame 0. | `clip`: Quellclip | `NullPointerException`: wenn der Clip fehlt |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ClipAsset clip()` | Liefert den dargestellten Clip. | – | Quellclip | – |
+| `int frame()` | Liefert den aktuellen Frame-Index. | – | Frame-Index im Bereich `[0, frameCount)` | – |
+| `void scrubToFrame(int index)` | Springt auf einen Frame. Werte außerhalb des Clips werden auf den ersten bzw. letzten Frame geklemmt. | `index`: Frame-Index | – | – |
+| `void scrubToTime(float seconds)` | Springt auf eine Zeit in Sekunden und rastet auf den nächsten Frame ein. | `seconds`: Zeit in Sekunden (endlich) | – | `IllegalArgumentException`: bei nicht endlicher Zeit |
+| `void readCurrentFrame(float[] out)` | Liefert die Werte des aktuellen Frames exakt wie in den Quelldaten. | `out`: Zielpuffer mit mindestens `boneCount * FLOATS_PER_BONE` Elementen | – | `IllegalArgumentException`: wenn der Puffer zu klein ist |
+| `float channel(int bone, int channel)` | Liefert einen Kanal eines Bones im aktuellen Frame. | `bone`: Bone-Index<br>`channel`: Kanal-Index (`0..FLOATS_PER_BONE-1`) | Wert aus den Quelldaten | – |
+| `float[] boneCurve(int bone, int channel)` | Liefert die Kurve eines Bone-Kanals über alle Frames, etwa für den Kurvenanzeiger. | `bone`: Bone-Index<br>`channel`: Kanal-Index | Werte je Frame (neue Kopie) | – |
+| `void setSpeed(float factor)` | Setzt die Abspielgeschwindigkeit. | `factor`: Faktor zwischen `MIN_SPEED` und `MAX_SPEED` | – | `IllegalArgumentException`: bei Werten außerhalb des Bereichs |
+| `float speed()` | Liefert die Abspielgeschwindigkeit. | – | Faktor | – |
+| `void advance(double dtSeconds)` | Schaltet den Abspielkopf um `dtSeconds` weiter. Der Clip läuft als Schleife über alle Frames. | `dtSeconds`: Zeitschritt in Sekunden (endlich und nicht negativ) | – | `IllegalArgumentException`: bei ungültigem Zeitschritt |
 
 ## `CliReportSchema`
 
@@ -3092,98 +3128,3 @@ Ergebniszeile der Prüfung.
 | `double referenceSeconds()` | – | – | – | – |
 | `double ratio()` | – | – | – | – |
 | `boolean risk()` | – | – | – | – |
-
-## `DuckCurve`
-
-```text
-final record DuckCurve
-```
-
-Ducking-Hüllkurve in dB (`#1343`): nach einem Voice-Trigger zum Zeitpunkt 0 senkt die Kurve die Lautstärke von Musik und Ambient linear in dB auf `-duckDb` (Attack), hält den Wert (Hold) und hebt ihn linear wieder auf 0 dB an (Release). Die Live-Hörprobe in OpenAL liegt außerhalb dieser Klasse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `duckDb` | `double` | Absenkung in dB als positive Zahl |
-| `attackMs` | `double` | Dauer der Absenkung in Millisekunden |
-| `holdMs` | `double` | Haltezeit auf der Absenkung in Millisekunden |
-| `releaseMs` | `double` | Dauer der Rückkehr auf 0 dB in Millisekunden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DuckCurve(double duckDb, double attackMs, double holdMs, double releaseMs)` | Prüft die Parameter. | `duckDb`<br>`attackMs`<br>`holdMs`<br>`releaseMs` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double gainDbAt(double tMs)` | Pegeländerung zu einem Zeitpunkt nach dem Trigger. | `tMs`: Millisekunden seit dem Trigger | Pegeländerung in dB, zwischen `-duckDb` und 0; vor dem Trigger 0 | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double duckDb()` | – | – | – | – |
-| `double attackMs()` | – | – | – | – |
-| `double holdMs()` | – | – | – | – |
-| `double releaseMs()` | – | – | – | – |
-
-## `DuplicateAssetDetector`
-
-```text
-final class DuplicateAssetDetector
-```
-
-Erkennt nahezu identische Bilder (dHash, 256 Bit) und neu kodierte WAV/OGG-Duplikate (Hüllkurven- Fingerprint) über Hamming-Distanzen (`#1313`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `THRESHOLD` | `double` | `0.95` | Mindest-Ähnlichkeit eines gemeldeten Paars. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DuplicateAssetDetector()` | Erzeugt den Detektor. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<DuplicateAssetDetector.Duplicate> find(Collection<Path> files)` | Vergleicht alle Bilder und alle Audiodateien paarweise; andere Endungen werden ignoriert. | `files`: Assets aus dem Katalog | Paare mit Ähnlichkeit ab `THRESHOLD` | `IOException`: bei Lese- oder Dekodierfehlern |
-
-## `DuplicateAssetDetector.Duplicate`
-
-```text
-static final record DuplicateAssetDetector.Duplicate
-```
-
-Ein gemeldetes Dubletten-Paar.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `first` | `Path` | erste Datei |
-| `second` | `Path` | zweite Datei |
-| `similarity` | `double` | Ähnlichkeit in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Duplicate(Path first, Path second, double similarity)` | – | `first`<br>`second`<br>`similarity` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path first()` | – | – | – | – |
-| `Path second()` | – | – | – | – |
-| `double similarity()` | – | – | – | – |

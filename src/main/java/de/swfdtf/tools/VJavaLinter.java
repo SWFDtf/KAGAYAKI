@@ -291,6 +291,7 @@ public final class VJavaLinter {
         if (project.projectRoot() != null) {
             issues.addAll(AssetBudgetLinter.lint(project.projectRoot()));
         }
+        LocalizationTextChecks.lint(project, strictI18n, issues);
         issues.addAll(DialogPacingLinter.analyze(project));
         for (de.swfdtf.ui.ThemeContrastChecker.Violation violation
                 : de.swfdtf.ui.ThemeContrastChecker.check(project.configValues())) {
@@ -1654,7 +1655,7 @@ public final class VJavaLinter {
         }
     }
 
-    private static List<List<VJavaAst.Statement>> childStatementLists(VJavaAst.Statement stmt) {
+    static List<List<VJavaAst.Statement>> childStatementLists(VJavaAst.Statement stmt) {
         List<List<VJavaAst.Statement>> lists = new ArrayList<>();
         if (stmt instanceof VJavaAst.MenuStatement menu) {
             for (VJavaAst.MenuChoice choice : menu.choices()) {

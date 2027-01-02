@@ -441,11 +441,12 @@ public final class UnicodeLineBreaker {
         if ((lPrPo && rLetter) || (lLetter && rPrPo)) {
             return BreakKind.PROHIBITED;
         }
-        // LB25
-        if ((in(l, LineBreakClass.CL, LineBreakClass.CP, LineBreakClass.NU) && rPrPo)
-                || (lPrPo && (r == LineBreakClass.OP || r == LineBreakClass.NU))
-                || (in(l, LineBreakClass.HY, LineBreakClass.IS, LineBreakClass.NU, LineBreakClass.SY)
-                        && r == LineBreakClass.NU)) {
+        // LB25: Zahlen samt Vorzeichen, Trennern, Klammern und Währungs-/Prozentzeichen bleiben zusammen.
+        if ((rPrPo && endsNumber(units, in(l, LineBreakClass.CL, LineBreakClass.CP) ? k - 2 : k - 1))
+                || (lPrPo && r == LineBreakClass.NU)
+                || (lPrPo && r == LineBreakClass.OP && opensNumber(units, k + 1))
+                || (in(l, LineBreakClass.HY, LineBreakClass.IS) && r == LineBreakClass.NU)
+                || (r == LineBreakClass.NU && endsNumber(units, k - 1))) {
             return BreakKind.PROHIBITED;
         }
         // LB26, LB27
@@ -495,6 +496,21 @@ public final class UnicodeLineBreaker {
         }
         // LB31
         return BreakKind.ALLOWED;
+    }
+
+    /** {@code NU (SY | IS)*} endet an Position {@code i}. */
+    private static boolean endsNumber(List<Unit> units, int i) {
+        int at = i;
+        while (at >= 0 && in(units.get(at).cls(), LineBreakClass.SY, LineBreakClass.IS)) {
+            at--;
+        }
+        return at >= 0 && units.get(at).cls() == LineBreakClass.NU;
+    }
+
+    /** Ab Position {@code i} folgt {@code NU} oder {@code IS NU}. */
+    private static boolean opensNumber(List<Unit> units, int i) {
+        int at = i < units.size() && units.get(i).cls() == LineBreakClass.IS ? i + 1 : i;
+        return at < units.size() && units.get(at).cls() == LineBreakClass.NU;
     }
 
     private static boolean isAksaraRule(List<Unit> units, int k, Unit left, Unit right) {
