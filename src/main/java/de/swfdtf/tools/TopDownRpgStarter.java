@@ -1,7 +1,12 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.audio.AudioDecoder;
+import de.swfdtf.gameplay.DamageType;
+import de.swfdtf.gameplay.DamageTypeMatrix;
+import de.swfdtf.gameplay.RpgTurnBattleSystem;
+import de.swfdtf.gameplay.WorldInteractableMap;
 import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.state.StateStore;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -12,19 +17,39 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Erzeugt die Vorlage {@code TOP_DOWN_RPG} ({@code #3028}): begehbares Dorf mit Mehr-Ebenen-Tilemap
- * ({@code assets/maps/*.tmj} plus {@code @tilemap}-Deklaration), drei NPCs, Quest-Log, Inventar (Anzeige im HUD
- * und Menü per Taste) und Portalübergang in ein Dungeon-Gebiet.
+ * Erzeugt die Vorlage {@code TOP_DOWN_RPG} ({@code #3028}, {@code #3052}, {@code #3053}): begehbares Dorf mit
+ * Mehr-Ebenen-Tilemap ({@code assets/maps/*.tmj} plus {@code @tilemap}-Deklaration), drei NPCs, Quest-Log,
+ * Inventar (Anzeige im HUD und Menü per Taste), Portalübergang in ein Dungeon-Gebiet sowie integriertem
+ * Rundenkampf ({@link RpgTurnBattleSystem}) und persistenter Welt-Interaktion ({@link WorldInteractableMap}).
  *
  * <p>Hintergrundbilder und Kollisionsrechtecke werden aus denselben Kacheldaten erzeugt wie die Kartendateien,
  * da die Laufzeit {@code @tilemap}-Deklarationen nicht selbst zeichnet.</p>
  */
-final class TopDownRpgStarter {
+public final class TopDownRpgStarter {
 
     /** Kartenbreite in Kacheln. */
     static final int MAP_WIDTH = 32;
     /** Kartenhöhe in Kacheln. */
     static final int MAP_HEIGHT = 18;
+
+    /** Kartenkennung des Dorfes. */
+    public static final String MAP_VILLAGE = "village";
+    /** Kartenkennung des Gewölbes. */
+    public static final String MAP_DUNGEON = "dungeon";
+    /** Kachel-Spalte der Gewölbe-Schatztruhe. */
+    public static final int DUNGEON_CHEST_X = 16;
+    /** Kachel-Zeile der Gewölbe-Schatztruhe. */
+    public static final int DUNGEON_CHEST_Y = 4;
+    /** Kachel-Spalte des Gewölbe-Hebels. */
+    public static final int DUNGEON_LEVER_X = 6;
+    /** Kachel-Zeile des Gewölbe-Hebels. */
+    public static final int DUNGEON_LEVER_Y = 13;
+    /** Kachel-Spalte des Gewölbe-Minibosses. */
+    public static final int DUNGEON_MINIBOSS_X = 16;
+    /** Kachel-Zeile des Gewölbe-Minibosses. */
+    public static final int DUNGEON_MINIBOSS_Y = 13;
+    /** Kennung des Gewölbe-Minibosses. */
+    public static final String DUNGEON_BOSS_ID = "frost_warden";
 
     private static final int TILE_PX = 20;
     private static final int TILE_LOGICAL = 60;
@@ -46,6 +71,83 @@ final class TopDownRpgStarter {
     private static final int[][] PILLARS = {{8, 5, 2, 3}, {15, 9, 2, 3}, {22, 5, 2, 3}};
 
     private TopDownRpgStarter() {
+    }
+
+    /**
+     * Erzeugt die persistente {@link WorldInteractableMap} der Vorlage mit Truhe, Hebel und Miniboss im Gewölbe.
+     *
+     * @param state Spielzustand
+     * @return konfigurierte Interaktionskarte
+     */
+    public static WorldInteractableMap createWorldMap(StateStore state) {
+        WorldInteractableMap map = new WorldInteractableMap(state);
+        map.registerChest(MAP_DUNGEON, DUNGEON_CHEST_X, DUNGEON_CHEST_Y, "potion");
+        map.registerLever(MAP_DUNGEON, DUNGEON_LEVER_X, DUNGEON_LEVER_Y, "vault_seal");
+        map.registerMiniboss(MAP_DUNGEON, DUNGEON_MINIBOSS_X, DUNGEON_MINIBOSS_Y, DUNGEON_BOSS_ID);
+        return map;
+    }
+
+    /**
+     * Erzeugt oder rekonstruiert den Rundenkampf gegen den Gewölbe-Miniboss aus dem {@link StateStore}.
+     *
+     * @param state   Spielzustand
+     * @param seed    deterministischer Kampf-Seed
+     * @param restore {@code true}, um gespeicherte Kampf-HP/-MP zu übernehmen
+     * @return konfiguriertes {@link RpgTurnBattleSystem}
+     */
+    public static RpgTurnBattleSystem createDungeonBattle(StateStore state, long seed, boolean restore) {
+        int bonusAtk = state.getBoolean("has_sword", false) ? 5 : 0;
+        RpgTurnBattleSystem.Fighter hero = new RpgTurnBattleSystem.Fighter(
+                "mira", "Mira", 32, 16, 9 + bonusAtk, 4, 8, 10, DamageType.PHYSICAL);
+        RpgTurnBattleSystem.Fighter warden = new RpgTurnBattleSystem.Fighter(
+                DUNGEON_BOSS_ID, "Frostwächter", 24, 0, 7, 4, 0, 6, DamageType.ICE);
+        if (restore) {
+            hero.setHp(state.getInt("battle_hero_hp", hero.maxHp()));
+            hero.setMp(state.getInt("battle_hero_mp", hero.maxMp()));
+            warden.setHp(state.getInt("battle_enemy_hp", warden.maxHp()));
+        }
+        DamageTypeMatrix matrix = new DamageTypeMatrix();
+        matrix.setAffinity(DUNGEON_BOSS_ID, DamageType.FIRE, DamageTypeMatrix.Affinity.WEAKNESS);
+        matrix.setAffinity(DUNGEON_BOSS_ID, DamageType.ICE, DamageTypeMatrix.Affinity.RESISTANCE);
+        RpgTurnBattleSystem battle = new RpgTurnBattleSystem(hero, List.of(warden), matrix, seed);
+        battle.registerSpell(new RpgTurnBattleSystem.Spell("fire_bolt", "Feuerfunke", DamageType.FIRE, 4, 10));
+        battle.registerSpell(new RpgTurnBattleSystem.Spell("ice_shard", "Eissplitter", DamageType.ICE, 4, 10));
+        battle.registerSpell(new RpgTurnBattleSystem.Spell("thunder_arc", "Blitzbogen", DamageType.LIGHTNING, 5, 11));
+        battle.addItem(new RpgTurnBattleSystem.Item("potion", "Heiltrank", 16, 0),
+                Math.max(0, state.getInt("potions", 0)));
+        return battle;
+    }
+
+    /**
+     * Führt einen Zug im Gewölbe-Rundenkampf aus und speichert alle Ergebnisse zurück in den {@link StateStore}.
+     *
+     * @param state       Spielzustand
+     * @param action      Aktionsart
+     * @param actionParam Zauber- oder Item-ID
+     * @return ausgeführte Rundenergebnisse
+     */
+    public static List<RpgTurnBattleSystem.TurnResult> stepDungeonBattle(
+            StateStore state,
+            RpgTurnBattleSystem.ActionKind action,
+            String actionParam
+    ) {
+        int turnSeedOffset = state.getInt("battle_turn", 0);
+        RpgTurnBattleSystem battle = createDungeonBattle(state, 3052L + turnSeedOffset, true);
+        List<RpgTurnBattleSystem.TurnResult> results = battle.executeRound(action, actionParam, DUNGEON_BOSS_ID);
+        battle.syncToState(state, "battle_");
+        state.set("potions", battle.itemCount("potion"));
+        state.set("battle_turn", turnSeedOffset + 1);
+        if (!results.isEmpty()) {
+            state.set("battle_last_msg", results.get(0).message());
+        }
+        if (battle.outcome() == RpgTurnBattleSystem.BattleOutcome.VICTORY) {
+            createWorldMap(state).markConsumed(MAP_DUNGEON, DUNGEON_MINIBOSS_X, DUNGEON_MINIBOSS_Y);
+            state.set("boss_defeated", true);
+            state.set("battle_active", false);
+        } else if (battle.outcome() != RpgTurnBattleSystem.BattleOutcome.ONGOING) {
+            state.set("battle_active", false);
+        }
+        return results;
     }
 
     /**
@@ -72,6 +174,8 @@ final class TopDownRpgStarter {
         sprite(root, "npc_healer", 0x7ee787);
         sprite(root, "portal", 0xbc8cff);
         sprite(root, "relic", 0xffd648);
+        sprite(root, "chest", 0xd29922);
+        sprite(root, "guardian", 0xf85149);
         sprite(root, "dialog_frame", 0x141c2c);
         tone(root.resolve("assets/audio/village_theme.wav"), new double[]{261.63, 329.63, 392.0}, 1.5);
         tone(root.resolve("assets/audio/dungeon_theme.wav"), new double[]{146.83, 174.61, 220.0}, 1.5);
@@ -158,16 +262,32 @@ final class TopDownRpgStarter {
     private static String mainScript() {
         String head = """
                 // Datei: main.vjava (Top-Down-RPG Vorlage)
+                :: RPG-Imports @->{
+                    import de.swfdtf.gameplay.RpgTurnBattleSystem;
+                    import de.swfdtf.gameplay.WorldInteractableMap;
+                    import de.swfdtf.tools.TopDownRpgStarter;
+                }<<
+
                 define hero = Character("Mira", color="#58a6ff")
                 define elder = Character("Dorfältester Bran", color="#f0883e")
                 define smith = Character("Schmiedin Oda", color="#ff7b72")
                 define healer = Character("Heilerin Lis", color="#7ee787")
+                define guardian = Character("Frostwächter", color="#79c0ff")
 
                 default area_name = "Dorf Aue"
                 default quest_stage = 0
                 default potions = 0
                 default has_sword = false
                 default relics = 0
+                default chest_opened = false
+                default boss_defeated = false
+                default battle_active = false
+                default battle_hero_hp = 32
+                default battle_hero_mp = 16
+                default battle_enemy_hp = 24
+                default battle_outcome = "ONGOING"
+                default battle_turn = 0
+                default battle_last_msg = ""
 
                 image bg_village = "assets/images/bg/bg_village.png"
                 image bg_dungeon = "assets/images/bg/bg_dungeon.png"
@@ -178,6 +298,8 @@ final class TopDownRpgStarter {
                 image portal = "assets/images/sprites/portal.png"
                 image portal_exit = "assets/images/sprites/portal.png"
                 image relic = "assets/images/sprites/relic.png"
+                image chest_dungeon = "assets/images/sprites/chest.png"
+                image dungeon_guardian = "assets/images/sprites/guardian.png"
 
                 @tilemap(width=32, height=18, tileSize=60, atlas="assets/images/tiles/rpg_atlas.png")
                 @layer(name="ground")
@@ -196,6 +318,9 @@ final class TopDownRpgStarter {
 
                 label village:
                     $ area_name = "Dorf Aue"
+                    :: Aktive Karte im Persistenzmodell aktualisieren @->{
+                        TopDownRpgStarter.createWorldMap(state).enterMap(TopDownRpgStarter.MAP_VILLAGE);
+                    }<<
                     scene bg_village with dissolve(0.4)
                     play music "assets/audio/village_theme.wav" loop
                     show player
@@ -259,6 +384,18 @@ final class TopDownRpgStarter {
                 label enter_dungeon:
                     $ area_name = "Gewölbe"
                     wasd_stop player
+                    :: Persistenz von Truhe und Miniboss beim Betreten der Dungeon-Karte laden @->{
+                        WorldInteractableMap map = TopDownRpgStarter.createWorldMap(state);
+                        map.enterMap(TopDownRpgStarter.MAP_DUNGEON);
+                        state.set("chest_opened", map.isChestOpened(
+                                TopDownRpgStarter.MAP_DUNGEON,
+                                TopDownRpgStarter.DUNGEON_CHEST_X,
+                                TopDownRpgStarter.DUNGEON_CHEST_Y));
+                        state.set("boss_defeated", map.isMinibossDefeated(
+                                TopDownRpgStarter.MAP_DUNGEON,
+                                TopDownRpgStarter.DUNGEON_MINIBOSS_X,
+                                TopDownRpgStarter.DUNGEON_MINIBOSS_Y));
+                    }<<
                     scene bg_dungeon with fade(0.5)
                     play music "assets/audio/dungeon_theme.wav" loop
                     show player
@@ -270,6 +407,16 @@ final class TopDownRpgStarter {
                     show portal_exit
                     scale portal_exit 0.1
                     hitbox portal_exit rect 60 60
+                    if not chest_opened:
+                        show chest_dungeon
+                        scale chest_dungeon 0.1
+                        hitbox chest_dungeon rect 60 60
+                        move chest_dungeon to 960 240
+                    if not boss_defeated:
+                        show dungeon_guardian
+                        scale dungeon_guardian 0.1
+                        hitbox dungeon_guardian rect 60 60
+                        move dungeon_guardian to 960 780
                     move player to 180 800
                     move relic to 1740 240
                     move portal_exit to 180 240
@@ -278,6 +425,10 @@ final class TopDownRpgStarter {
         String tail = """
                     on_collide player relic jump take_relic
                     on_collide player portal_exit jump village
+                    if not chest_opened:
+                        on_collide player chest_dungeon jump open_dungeon_chest
+                    if not boss_defeated:
+                        on_collide player dungeon_guardian jump dungeon_battle
                     hero "Kalt hier unten. Irgendwo muss das Relikt liegen."
                     jump dungeon_idle
 
@@ -293,6 +444,94 @@ final class TopDownRpgStarter {
                         $ quest_stage = 2
                     hero "Das Relikt! Jetzt zurück durch das Portal."
                     jump dungeon_idle
+
+                label open_dungeon_chest:
+                    :: Truhe eindeutig pro Map-ID und Koordinate öffnen @->{
+                        WorldInteractableMap map = TopDownRpgStarter.createWorldMap(state);
+                        WorldInteractableMap.TriggerResult res = map.interact(
+                                TopDownRpgStarter.MAP_DUNGEON,
+                                TopDownRpgStarter.DUNGEON_CHEST_X,
+                                TopDownRpgStarter.DUNGEON_CHEST_Y);
+                        state.set("chest_opened", true);
+                        if (res.triggered()) {
+                            state.set("potions", state.getInt("potions", 0) + 1);
+                        }
+                    }<<
+                    hide chest_dungeon with dissolve(0.2)
+                    play sound "assets/audio/chime.wav"
+                    hero "Die Schatztruhe im Gewölbe ist geöffnet! Du erhältst einen Heiltrank."
+                    jump dungeon_idle
+
+                label dungeon_battle:
+                    wasd_stop player
+                    :: Rundenkampf gegen den Frostwächter starten @->{
+                        RpgTurnBattleSystem battle = TopDownRpgStarter.createDungeonBattle(state, 3052L, false);
+                        battle.syncToState(state, "battle_");
+                        state.set("battle_active", true);
+                        state.set("battle_turn", 0);
+                        state.set("battle_last_msg", "Der Frostwächter versperrt den Weg!");
+                    }<<
+                    guardian "Niemand passiert mein Gewölbe ungeschlagen!"
+                    jump dungeon_battle_menu
+
+                label dungeon_battle_menu:
+                    menu:
+                        "Angreifen (Physisch)" -> jump battle_attack
+                        "Feuerfunke wirken (Feuer-Schwäche 1.5x)" -> jump battle_magic
+                        "Heiltrank benutzen" -> jump battle_item
+                        "Fliehen" -> jump battle_flee
+
+                label battle_attack:
+                    :: Physischer Angriff im Rundenkampf @->{
+                        TopDownRpgStarter.stepDungeonBattle(state, RpgTurnBattleSystem.ActionKind.ATTACK, "");
+                    }<<
+                    jump battle_check
+
+                label battle_magic:
+                    :: Elementar-Magie im Rundenkampf @->{
+                        TopDownRpgStarter.stepDungeonBattle(
+                                state, RpgTurnBattleSystem.ActionKind.MAGIC, "fire_bolt");
+                    }<<
+                    jump battle_check
+
+                label battle_item:
+                    :: Item-Einsatz im Rundenkampf @->{
+                        TopDownRpgStarter.stepDungeonBattle(
+                                state, RpgTurnBattleSystem.ActionKind.ITEM, "potion");
+                    }<<
+                    jump battle_check
+
+                label battle_flee:
+                    :: Fluchtversuch im Rundenkampf @->{
+                        TopDownRpgStarter.stepDungeonBattle(state, RpgTurnBattleSystem.ActionKind.FLEE, "");
+                    }<<
+                    jump battle_check
+
+                label battle_check:
+                    if battle_outcome == "VICTORY":
+                        jump battle_victory
+                    elif battle_outcome == "FLED":
+                        jump battle_fled
+                    elif battle_outcome == "DEFEAT":
+                        jump battle_defeat
+                    hero "[battle_last_msg] (HP: [battle_hero_hp], MP: [battle_hero_mp], Gegner: [battle_enemy_hp])"
+                    jump dungeon_battle_menu
+
+                label battle_victory:
+                    hide dungeon_guardian with dissolve(0.3)
+                    play sound "assets/audio/chime.wav"
+                    wasd_init player speed 300 bounds 60 60 1860 1020 diagonal_norm true
+                    hero "Der Frostwächter ist besiegt! Der Weg im Gewölbe ist frei."
+                    jump dungeon_idle
+
+                label battle_fled:
+                    wasd_init player speed 300 bounds 60 60 1860 1020 diagonal_norm true
+                    hero "Du ziehst dich aus dem Kampf zurück."
+                    jump dungeon_idle
+
+                label battle_defeat:
+                    hero "Der Frostwächter war zu stark. Zurück ins Dorf zum Ausruhen."
+                    jump village
                 """;
         return head + colliders("house_", HOUSES) + middle + colliders("pillar_", PILLARS) + tail;
     }
@@ -367,7 +606,23 @@ final class TopDownRpgStarter {
                 new String[] {"Ein Heiltrank für unterwegs.", "A healing potion for the road."},
                 new String[] {"Kalt hier unten. Irgendwo muss das Relikt liegen.",
                     "Cold down here. The relic must be somewhere."},
-                new String[] {"Das Relikt! Jetzt zurück durch das Portal.", "The relic! Now back through the portal."});
+                new String[] {"Das Relikt! Jetzt zurück durch das Portal.", "The relic! Now back through the portal."},
+                new String[] {"Die Schatztruhe im Gewölbe ist geöffnet! Du erhältst einen Heiltrank.",
+                    "The vault chest is open! You receive a healing potion."},
+                new String[] {"Niemand passiert mein Gewölbe ungeschlagen!",
+                    "No one passes through my vault undefeated!"},
+                new String[] {"Angreifen (Physisch)", "Attack (Physical)"},
+                new String[] {"Feuerfunke wirken (Feuer-Schwäche 1.5x)", "Cast Fire Bolt (Fire Weakness 1.5x)"},
+                new String[] {"Heiltrank benutzen", "Use Healing Potion"},
+                new String[] {"Fliehen", "Flee"},
+                new String[] {
+                    "[battle_last_msg] (HP: [battle_hero_hp], MP: [battle_hero_mp], Gegner: [battle_enemy_hp])",
+                    "[battle_last_msg] (HP: [battle_hero_hp], MP: [battle_hero_mp], Enemy: [battle_enemy_hp])"},
+                new String[] {"Der Frostwächter ist besiegt! Der Weg im Gewölbe ist frei.",
+                    "The Frost Warden is defeated! The vault path is clear."},
+                new String[] {"Du ziehst dich aus dem Kampf zurück.", "You retreat from the battle."},
+                new String[] {"Der Frostwächter war zu stark. Zurück ins Dorf zum Ausruhen.",
+                    "The Frost Warden was too strong. Returning to the village to rest."});
         StringBuilder out = new StringBuilder("// Datei: tl/english/translations.vjava (Top-Down-RPG)\n")
                 .append("translate english strings:\n");
         for (String[] line : lines) {

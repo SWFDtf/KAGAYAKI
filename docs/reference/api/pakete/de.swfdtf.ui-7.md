@@ -1,8 +1,23 @@
-# `de.swfdtf.ui`: UiResponsive bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiRange bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiRange`
+
+```text
+@interface UiRange
+```
+
+Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double min()` | Untergrenze. | – | Minimum | – |
+| `double max()` | Obergrenze. | – | Maximum | – |
 
 ## `UiResponsive`
 

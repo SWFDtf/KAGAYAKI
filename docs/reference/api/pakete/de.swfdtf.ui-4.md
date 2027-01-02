@@ -1,8 +1,67 @@
-# `de.swfdtf.ui`: ModLoadOrderScreen bis RtlLayoutMirror
+# `de.swfdtf.ui`: ModalElevationShadowPass.Shadow bis RichCodeTextArea.Span
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ModalElevationShadowPass.Shadow`
+
+```text
+static final record ModalElevationShadowPass.Shadow
+```
+
+Form eines Schattens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `blur` | `float` | Breite des Verlaufs in Pixeln |
+| `offsetY` | `float` | Versatz nach unten |
+| `opacity` | `float` | Deckkraft im Kern |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Shadow(float blur, float offsetY, float opacity)` | – | `blur`<br>`offsetY`<br>`opacity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float blur()` | – | – | – | – |
+| `float offsetY()` | – | – | – | – |
+| `float opacity()` | – | – | – | – |
+
+## `ModBrowserScreen`
+
+```text
+final class ModBrowserScreen extends Screen
+```
+
+Mod-Browser im Spiel (`#5849`): je Mod Name, Bewertung, Größe, Kurzvorschau und ein Installationsknopf. Die Installation wirkt sofort über `ModBrowser#install`, ohne Neustart. Fehler erscheinen als Text, nicht als Absturz.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"mod_browser"` | Name des Bildschirms im Screen-Stack. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModBrowserScreen(ModBrowser browser)` | Baut den Bildschirm aus dem Katalog auf. | `browser`: Browser-Logik | `IOException`: bei Lesefehlern des Katalogs |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh()` | Liest den Katalog neu ein und baut die Liste neu auf. | – | – | `IOException`: bei Zugriffsfehlern |
 
 ## `ModLoadOrderScreen`
 
@@ -3009,18 +3068,3 @@ Farbspanne eines Syntax-Tokens.
 | `int start()` | – | – | – | – |
 | `int end()` | – | – | – | – |
 | `String colorHex()` | – | – | – | – |
-
-## `RtlLayoutMirror`
-
-```text
-final class RtlLayoutMirror
-```
-
-Spiegelt einen fertig berechneten (LTR-)Layoutbaum bei rechts-nach-links-Sprachen (`#2634`). Der Durchlauf arbeitet nachgelagert auf den Layout-Rechtecken: Jedes sichtbare Kind eines Containers (`HBox`, `Grid`, `Fixed`, `AnchorLayout` …) wird an der vertikalen Mittelachse seines Elternknotens gespiegelt, `x' = links + rechts - (x + breite)`, samt aller Nachfahren; danach wird rekursiv jeder Teilbaum an seiner eigenen Achse gespiegelt. Dadurch kehrt sich die Reihenfolge horizontaler Container und das Raster um, und `LEFT`-Anker landen rechts. Beim `AnchorLayout` ist die Achse die Mitte der Safe-Zone, weil physische Sicherheitsränder nicht mitwandern. Die logische Fokus-/Kindreihenfolge bleibt unverändert. Alle Knoten erhalten `UiNode#isMirrored()`; Fortschrittsbalken (`Bar`) laufen dann von rechts, die `Viewport`-Scrollbar sitzt links, und reine Pfeil-Beschriftungen von `TextButton` werden gespiegelt (`mirrorNavigationGlyphs(String)`). Der Durchlauf ist je Layout-Lauf genau einmal anzuwenden (macht `Screen#layout(float, float)`), da das Layout die LTR-Rechtecke vorher neu berechnet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void apply(UiNode root, UiLayoutDirection direction)` | Wendet die Layoutrichtung auf einen frisch berechneten Baum an. | `root`: Wurzel des (LTR-)Layouts, darf `null` sein<br>`direction`: gewünschte Richtung; bei `UiLayoutDirection#LTR` werden nur Spiegel-Flags gelöscht | – | – |
-| `static String mirrorNavigationGlyphs(String text)` | Spiegelt eine reine Pfeil-Beschriftung (`<`, `>`, `◀`, `▶`, `←`, `→`, `‹`, `›`, `«`, `»`, auch wiederholt oder mit Leerzeichen). Text mit anderen Zeichen bleibt unverändert. | `text`: Beschriftung, darf `null` sein | gespiegelte Beschriftung oder der unveränderte Text | – |

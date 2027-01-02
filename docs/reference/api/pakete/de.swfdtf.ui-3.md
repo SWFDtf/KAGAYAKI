@@ -1,8 +1,75 @@
-# `de.swfdtf.ui`: GalleryScreen bis ModBrowserScreen
+# `de.swfdtf.ui`: FrameBudgetGraph.FrameSample bis ModalElevationShadowPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FrameBudgetGraph.FrameSample`
+
+```text
+static final record FrameBudgetGraph.FrameSample
+```
+
+Ein Frame der Historie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `long` | fortlaufende Frame-Nummer |
+| `durationNanos` | `long` | Frame-Dauer |
+| `zones` | `List<FrameBudgetGraph.Zone>` | Wurzelzonen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameSample(long index, long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Kopiert die Zonenliste. | `index`<br>`durationNanos`<br>`zones` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long index()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `List<FrameBudgetGraph.Zone> zones()` | – | – | – | – |
+
+## `FrameBudgetGraph.Zone`
+
+```text
+static final record FrameBudgetGraph.Zone
+```
+
+Eine gemessene Zone.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Subsystem-/Zonenname |
+| `durationNanos` | `long` | Dauer inklusive Kindzonen |
+| `children` | `List<FrameBudgetGraph.Zone>` | Kindzonen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Zone(String name, long durationNanos, List<FrameBudgetGraph.Zone> children)` | Kopiert die Kindliste. | `name`<br>`durationNanos`<br>`children` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long selfNanos()` | Eigenzeit ohne Kindzonen. | – | Nanosekunden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `List<FrameBudgetGraph.Zone> children()` | – | – | – | – |
 
 ## `GalleryScreen`
 
@@ -3119,62 +3186,3 @@ Weiche Schlagschatten nach Höhenstufe 1 bis 5 (`#1994`): Breite, Versatz und De
 | :--- | :--- | :--- | :--- | :--- |
 | `static ModalElevationShadowPass.Shadow shadow(int elevation)` | Schatten einer Stufe. | `elevation`: Stufe `1..5` | Form | – |
 | `static void draw(RenderPipeline2D pipeline, Rect2f bounds, float radius, int elevation, float alpha)` | Zeichnet den Schatten unter eine Fläche. | `pipeline`: 2D-Pipeline<br>`bounds`: Fläche<br>`radius`: Eckenradius der Fläche<br>`elevation`: Stufe<br>`alpha`: Deckkraft des Knotens | – | – |
-
-## `ModalElevationShadowPass.Shadow`
-
-```text
-static final record ModalElevationShadowPass.Shadow
-```
-
-Form eines Schattens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `blur` | `float` | Breite des Verlaufs in Pixeln |
-| `offsetY` | `float` | Versatz nach unten |
-| `opacity` | `float` | Deckkraft im Kern |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Shadow(float blur, float offsetY, float opacity)` | – | `blur`<br>`offsetY`<br>`opacity` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float blur()` | – | – | – | – |
-| `float offsetY()` | – | – | – | – |
-| `float opacity()` | – | – | – | – |
-
-## `ModBrowserScreen`
-
-```text
-final class ModBrowserScreen extends Screen
-```
-
-Mod-Browser im Spiel (`#5849`): je Mod Name, Bewertung, Größe, Kurzvorschau und ein Installationsknopf. Die Installation wirkt sofort über `ModBrowser#install`, ohne Neustart. Fehler erscheinen als Text, nicht als Absturz.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"mod_browser"` | Name des Bildschirms im Screen-Stack. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModBrowserScreen(ModBrowser browser)` | Baut den Bildschirm aus dem Katalog auf. | `browser`: Browser-Logik | `IOException`: bei Lesefehlern des Katalogs |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Liest den Katalog neu ein und baut die Liste neu auf. | – | – | `IOException`: bei Zugriffsfehlern |

@@ -1,0 +1,1289 @@
+# `de.swfdtf.state`: TamperEvidenceReceiptChain.Receipt bis ZstdDictionaryTrainer
+
+<!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
+
+[Alle Pakete](index.md)
+
+## `TamperEvidenceReceiptChain.Receipt`
+
+```text
+static final record TamperEvidenceReceiptChain.Receipt
+```
+
+One link.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `long` | position, from 0 |
+| `saveHash` | `ContentHash` | hash of the checkpoint |
+| `hash` | `ContentHash` | hash over previous link, position and checkpoint |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Receipt(long index, ContentHash saveHash, ContentHash hash)` | – | `index`<br>`saveHash`<br>`hash` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long index()` | – | – | – | – |
+| `ContentHash saveHash()` | – | – | – | – |
+| `ContentHash hash()` | – | – | – | – |
+
+## `ThreeWayMergeEngine`
+
+```text
+final class ThreeWayMergeEngine
+```
+
+Deterministischer Drei-Wege-Merge-Resolver für Save-DAGs zweier Geräte (`#2225`). Die Basis ist der niedrigste gemeinsame Vorfahr (`LCA`) beider Köpfe im `MerkleTimelineDag`. Je Feld gilt: nur eine Seite geändert → diese Seite; beide identisch geändert → dieser Wert; echter Konflikt → die kausal neuere Seite laut `VectorClock`; sind die Uhren nebenläufig, wird verlustarm und symmetrisch kombiniert (Boolean-ODER, numerisches Maximum, sonst größerer Wert in natürlicher/lexikografischer Ordnung, vorhandener Wert schlägt Löschung). Das Ergebnis ist unabhängig davon, welches Gerät den Merge ausführt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ThreeWayMergeEngine()` | Erzeugt einen zustandslosen Merge-Resolver. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ThreeWayMergeEngine.MergeResult merge(MerkleTimelineDag dag, ContentHash localHead, VectorClock localClock, ContentHash remoteHead, VectorClock remoteClock, String mergingDevice)` | Führt zwei Köpfe desselben (ggf. per `MerkleTimelineDag#importFrom` vereinigten) DAGs zusammen und speichert bei echter Divergenz einen Merge-Knoten mit beiden Eltern. | `dag`: DAG mit beiden Historien<br>`localHead`: lokaler Kopf<br>`localClock`: lokale Vektoruhr<br>`remoteHead`: entfernter Kopf<br>`remoteClock`: entfernte Vektoruhr<br>`mergingDevice`: Gerät, das den Merge ausführt (Uhr wird dafür erhöht) | Merge-Ergebnis | – |
+| `ThreeWayMergeEngine.FieldMerge mergeFields(Map<String, ?> base, Map<String, ?> local, Map<String, ?> remote, VectorClock localClock, VectorClock remoteClock)` | Feldweiser Drei-Wege-Merge zweier Zustände gegen eine gemeinsame Basis. | `base`: LCA-Zustand<br>`local`: lokaler Zustand<br>`remote`: entfernter Zustand<br>`localClock`: lokale Vektoruhr<br>`remoteClock`: entfernte Vektoruhr | zusammengeführter Zustand und Konfliktprotokoll | – |
+| `List<ThreeWayMergeEngine.FieldDecision> mergePersistent(PersistentAccess base, PersistentAccess local, PersistentAccess remote, VectorClock localClock, VectorClock remoteClock, PersistentAccess target)` | Führt die `PersistentAccess`-Daten zweier Geräte verlustfrei in `target` zusammen: Freischaltungen (CGs, Tracks, Endings, Achievements) und gelesene Zeilen werden vereinigt, Variablen feldweise per `mergeFields` gegen `base` gemergt. Variablen und gelesene Zeilen lassen sich nur für `PersistentState` und `SimplePersistentAccess` aufzählen; für andere Implementierungen werden nur die Freischalt-Mengen übernommen. | `base`: gemeinsamer Vorgängerstand (oder `null`)<br>`local`: lokale Daten<br>`remote`: entfernte Daten<br>`localClock`: lokale Vektoruhr<br>`remoteClock`: entfernte Vektoruhr<br>`target`: Ziel (darf `local` sein) | Konfliktprotokoll der Variablen | – |
+
+## `ThreeWayMergeEngine.FieldDecision`
+
+```text
+static final record ThreeWayMergeEngine.FieldDecision
+```
+
+Entscheidung für ein konfliktbehaftetes Feld.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `key` | `String` | Feldname |
+| `resolution` | `ThreeWayMergeEngine.Resolution` | Auflösungsregel |
+| `value` | `Object` | Ergebniswert (`null`, wenn das Feld entfällt) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FieldDecision(String key, ThreeWayMergeEngine.Resolution resolution, Object value)` | – | `key`<br>`resolution`<br>`value` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String key()` | – | – | – | – |
+| `ThreeWayMergeEngine.Resolution resolution()` | – | – | – | – |
+| `Object value()` | – | – | – | – |
+
+## `ThreeWayMergeEngine.FieldMerge`
+
+```text
+static final record ThreeWayMergeEngine.FieldMerge
+```
+
+Ergebnis eines feldweisen Merges.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `state` | `Map<String, Object>` | zusammengeführter Zustand (sortiert) |
+| `conflicts` | `List<ThreeWayMergeEngine.FieldDecision>` | echte Konflikte samt Auflösung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FieldMerge(Map<String, Object> state, List<ThreeWayMergeEngine.FieldDecision> conflicts)` | – | `state`<br>`conflicts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Object> state()` | – | – | – | – |
+| `List<ThreeWayMergeEngine.FieldDecision> conflicts()` | – | – | – | – |
+
+## `ThreeWayMergeEngine.MergeResult`
+
+```text
+static final record ThreeWayMergeEngine.MergeResult
+```
+
+Ergebnis eines DAG-Merges.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `head` | `ContentHash` | neuer Kopf (Merge-Knoten oder Fast-Forward-Ziel) |
+| `base` | `Optional<ContentHash>` | verwendete LCA-Basis, falls vorhanden |
+| `state` | `Map<String, Object>` | zusammengeführter Zustand |
+| `clock` | `VectorClock` | zusammengeführte Vektoruhr |
+| `conflicts` | `List<ThreeWayMergeEngine.FieldDecision>` | echte Konflikte samt Auflösung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MergeResult(ContentHash head, Optional<ContentHash> base, Map<String, Object> state, VectorClock clock, List<ThreeWayMergeEngine.FieldDecision> conflicts)` | – | `head`<br>`base`<br>`state`<br>`clock`<br>`conflicts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ContentHash head()` | – | – | – | – |
+| `Optional<ContentHash> base()` | – | – | – | – |
+| `Map<String, Object> state()` | – | – | – | – |
+| `VectorClock clock()` | – | – | – | – |
+| `List<ThreeWayMergeEngine.FieldDecision> conflicts()` | – | – | – | – |
+
+## `ThreeWayMergeEngine.Resolution`
+
+```text
+static final enum ThreeWayMergeEngine.Resolution
+```
+
+Wie ein einzelnes Feld aufgelöst wurde.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOCAL` | Nur lokal geändert. |
+| `REMOTE` | Nur remote geändert. |
+| `SAME` | Beide Seiten identisch geändert oder unverändert. |
+| `CLOCK_LOCAL` | Konflikt, lokale Uhr ist kausal neuer. |
+| `CLOCK_REMOTE` | Konflikt, Remote-Uhr ist kausal neuer. |
+| `COMBINED` | Konflikt bei nebenläufigen Uhren, deterministisch kombiniert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ThreeWayMergeEngine.Resolution[] values()` | – | – | – | – |
+| `static ThreeWayMergeEngine.Resolution valueOf(String name)` | – | `name` | – | – |
+
+## `TimelineGarbageCollector`
+
+```text
+final class TimelineGarbageCollector
+```
+
+Mark-and-Sweep-Bereinigung des `MerkleTimelineDag` mit Pinning (`#2233`). Wurzeln der Markierungsphase sind alle angepinnten Knoten (Story-Anker, Enden, benannte Saves, Bookmarks, aktive Köpfe) sowie optionale Zusatzwurzeln (z. B. `ConflictQuarantineStore#pinnedNodes()`). Markiert wird jeweils der komplette Merkle-Subtree, also alle Vorfahren, da die Knoten-ID eines Checkpoints über seine Eltern gebildet wird. Alle übrigen Knoten (verworfene Auto-Abzweige) und deren nicht mehr referenzierte Payloads werden entfernt. Die Bereinigung läuft atomar unter dem Monitor des DAGs.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TimelineGarbageCollector()` | Erzeugt einen Collector ohne Pins. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TimelineGarbageCollector pin(ContentHash node, TimelineGarbageCollector.PinKind kind, String name)` | Pinnt einen Knoten; ein vorhandener Pin gleicher Art und gleichen Namens wird ersetzt. | `node`: Knoten-ID<br>`kind`: Pin-Art<br>`name`: Name | dieser Collector | – |
+| `boolean unpin(TimelineGarbageCollector.PinKind kind, String name)` | Entfernt einen Pin. | `kind`: Pin-Art<br>`name`: Name | `true`, wenn der Pin existierte | – |
+| `List<TimelineGarbageCollector.Pin> pins()` | Liefert alle Pins in Anlegereihenfolge. | – | unveränderliche Pin-Liste | – |
+| `Set<ContentHash> mark(MerkleTimelineDag dag, Collection<ContentHash> extraRoots)` | Markierungsphase: alle Knoten der gepinnten Merkle-Subtrees. | `dag`: DAG<br>`extraRoots`: zusätzliche Wurzeln | markierte Knoten | `IllegalStateException`: wenn ein Pin auf einen unbekannten Knoten zeigt |
+| `TimelineGarbageCollector.GcReport collect(MerkleTimelineDag dag)` | Führt Mark-and-Sweep ohne Zusatzwurzeln aus. | `dag`: DAG | Bericht | – |
+| `TimelineGarbageCollector.GcReport collect(MerkleTimelineDag dag, Collection<ContentHash> extraRoots)` | Führt Mark-and-Sweep aus: entfernt alle Knoten außerhalb der gepinnten Subtrees. | `dag`: DAG<br>`extraRoots`: zusätzliche Wurzeln (z. B. Quarantäne-Äste) | Bericht | – |
+
+## `TimelineGarbageCollector.GcReport`
+
+```text
+static final record TimelineGarbageCollector.GcReport
+```
+
+Ergebnis eines Bereinigungslaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `markedNodes` | `int` | Anzahl markierter (behaltener) Knoten |
+| `sweptNodes` | `int` | Anzahl entfernter Knoten |
+| `sweptPayloads` | `int` | Anzahl entfernter Payloads |
+| `swept` | `Set<ContentHash>` | IDs der entfernten Knoten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GcReport(int markedNodes, int sweptNodes, int sweptPayloads, Set<ContentHash> swept)` | Kopiert die Menge entfernter Knoten. | `markedNodes`: markierte Knoten<br>`sweptNodes`: entfernte Knoten<br>`sweptPayloads`: entfernte Payloads<br>`swept`: entfernte Knoten-IDs | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int markedNodes()` | – | – | – | – |
+| `int sweptNodes()` | – | – | – | – |
+| `int sweptPayloads()` | – | – | – | – |
+| `Set<ContentHash> swept()` | – | – | – | – |
+
+## `TimelineGarbageCollector.Pin`
+
+```text
+static final record TimelineGarbageCollector.Pin
+```
+
+Angepinnter Knoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `node` | `ContentHash` | Knoten-ID |
+| `kind` | `TimelineGarbageCollector.PinKind` | Pin-Art |
+| `name` | `String` | eindeutiger Name innerhalb der Pin-Art |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Pin(ContentHash node, TimelineGarbageCollector.PinKind kind, String name)` | Validiert den Pin. | `node`: Knoten-ID<br>`kind`: Pin-Art<br>`name`: Name | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ContentHash node()` | – | – | – | – |
+| `TimelineGarbageCollector.PinKind kind()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+
+## `TimelineGarbageCollector.PinKind`
+
+```text
+static final enum TimelineGarbageCollector.PinKind
+```
+
+Art eines Pins.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STORY_ANCHOR` | Story-Anker (z. B. Kapitelbeginn). |
+| `ENDING` | Erreichtes Ende. |
+| `NAMED_SAVE` | Benannter, manueller Spielstand. |
+| `BOOKMARK` | Lesezeichen. |
+| `HEAD` | Aktiver Timeline-Kopf. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TimelineGarbageCollector.PinKind[] values()` | – | – | – | – |
+| `static TimelineGarbageCollector.PinKind valueOf(String name)` | – | `name` | – | – |
+
+## `TimelineMergeAnchor`
+
+```text
+final class TimelineMergeAnchor
+```
+
+Joins two played routes in one node with both as parents and checks flags along its history (`#2315`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TimelineNode merge(MerkleTimelineDag dag, ContentHash routeA, ContentHash routeB, String label)` | Commits the merge node. | `dag`: timeline<br>`routeA`: end of the first route<br>`routeB`: end of the second route<br>`label`: description | merge node; its state holds the variables of A, overwritten by those of B | – |
+| `static boolean allSet(MerkleTimelineDag dag, ContentHash node, String... flags)` | Tests whether every flag was true somewhere among the node and its ancestors. | `dag`: timeline<br>`node`: node, for example the merge anchor<br>`flags`: boolean variables | `true` if all were set | – |
+
+## `TimelineNode`
+
+```text
+final record TimelineNode
+```
+
+Unveränderlicher, inhaltsadressierter Story-Checkpoint im `MerkleTimelineDag` (`#2224`). Die Knoten-ID ist der `BLAKE3`-Hash über Payload-Hash, Eltern-Links (in gegebener Reihenfolge) und die Choice-Edge-Metadaten. Zwei Knoten mit identischem Inhalt und identischer Herkunft sind daher derselbe Knoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `ContentHash` | Inhaltsadresse des Knotens |
+| `payloadHash` | `ContentHash` | Inhaltsadresse des Spielzustands-Payloads |
+| `parents` | `List<ContentHash>` | Eltern-Knoten (leer für die Wurzel, zwei oder mehr für Merges) |
+| `edge` | `TimelineNode.ChoiceEdge` | Choice-Kante, über die der Knoten erreicht wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TimelineNode(ContentHash id, ContentHash payloadHash, List<ContentHash> parents, TimelineNode.ChoiceEdge edge)` | Validiert und kopiert die Eltern-Liste. | `id`: Inhaltsadresse des Knotens<br>`payloadHash`: Inhaltsadresse des Payloads<br>`parents`: Eltern-Knoten<br>`edge`: Choice-Kante | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TimelineNode create(ContentHash payloadHash, List<ContentHash> parents, TimelineNode.ChoiceEdge edge)` | Erzeugt einen Knoten und berechnet dessen Inhaltsadresse. | `payloadHash`: Payload-Hash<br>`parents`: Eltern-Knoten<br>`edge`: Choice-Kante | neuer Knoten | – |
+| `static ContentHash computeId(ContentHash payloadHash, List<ContentHash> parents, TimelineNode.ChoiceEdge edge)` | Berechnet die kanonische Knoten-ID. | `payloadHash`: Payload-Hash<br>`parents`: Eltern-Knoten<br>`edge`: Choice-Kante | BLAKE3-Inhaltsadresse | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ContentHash id()` | – | – | – | – |
+| `ContentHash payloadHash()` | – | – | – | – |
+| `List<ContentHash> parents()` | – | – | – | – |
+| `TimelineNode.ChoiceEdge edge()` | – | – | – | – |
+
+## `TimelineNode.ChoiceEdge`
+
+```text
+static final record TimelineNode.ChoiceEdge
+```
+
+Metadaten der Auswahl-Kante, über die ein Checkpoint erreicht wurde.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `choiceId` | `String` | ID des Auswahlmenüs (leer, wenn keine Auswahl) |
+| `optionIndex` | `int` | gewählter Index (`-1`, wenn keine Auswahl) |
+| `label` | `String` | freie Beschreibung (z. B. Label/Kapitel) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChoiceEdge(String choiceId, int optionIndex, String label)` | Validiert die Kante. | `choiceId`: ID des Auswahlmenüs<br>`optionIndex`: gewählter Index<br>`label`: Beschreibung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TimelineNode.ChoiceEdge none(String label)` | Kante ohne Auswahl (Wurzel, linearer Fortschritt oder Merge). | `label`: Beschreibung | Kante ohne Auswahl | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String choiceId()` | – | – | – | – |
+| `int optionIndex()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+
+## `TimelineSubtreeExporter`
+
+```text
+final class TimelineSubtreeExporter
+```
+
+Packs one branch with its whole history and attachments (thumbnails, schema manifests) into a `.vtree` file (`#2266`). The file ends with its BLAKE3 hash.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] export(MerkleTimelineDag dag, ContentHash tip, Map<String, byte[]> attachments)` | Exports a node and its ancestors. | `dag`: timeline<br>`tip`: end of the branch<br>`attachments`: extra files by name | `.vtree` bytes | – |
+| `static TimelineSubtreeExporter.Imported importInto(MerkleTimelineDag dag, byte[] data)` | Imports into a timeline, which may be empty. | `dag`: target<br>`data`: `.vtree` bytes | tip and attachments | `IOException`: if damaged |
+
+## `TimelineSubtreeExporter.Imported`
+
+```text
+static final record TimelineSubtreeExporter.Imported
+```
+
+Result of an import.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tip` | `ContentHash` | exported node |
+| `attachments` | `Map<String, byte[]>` | attachments by name |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Imported(ContentHash tip, Map<String, byte[]> attachments)` | – | `tip`<br>`attachments` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ContentHash tip()` | – | – | – | – |
+| `Map<String, byte[]> attachments()` | – | – | – | – |
+
+## `TimelineUndoRedoStack`
+
+```text
+final class TimelineUndoRedoStack
+```
+
+Remembers where jumps came from so that the player can go back and forward; moves the head only (`#2270`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TimelineUndoRedoStack(BranchingTimelineStore timeline)` | Wraps a timeline. | `timeline`: store | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<String, Object> jump(ContentHash node)` | Jumps to a node and forgets the forward history. | `node`: target | state there | – |
+| `Optional<Map<String, Object>> back()` | Returns to where the last jump started. | – | state there, empty if there is no earlier jump | – |
+| `Optional<Map<String, Object>> forward()` | Undoes `back`. | – | state there, empty if there is nothing ahead | – |
+
+## `TransactionalBatchCommitObserver`
+
+```text
+final class TransactionalBatchCommitObserver
+```
+
+Tells listeners about a state change only after it is safely on disk (`#2309`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TransactionalBatchCommitObserver()` | Creates an observer without listeners. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addListener(Runnable listener)` | Adds a UI, audio or achievement listener. | `listener`: callback | – | – |
+| `void commit(TransactionalBatchCommitObserver.Persist persist)` | Persists a batch and then notifies. | `persist`: write including `fsync` | – | `IOException`: from `persist`; no listener runs then |
+
+## `TransactionalBatchCommitObserver.Persist`
+
+```text
+static interface TransactionalBatchCommitObserver.Persist
+```
+
+Writes and forces a batch to disk.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void run()` | Returns only when the data is durable. | – | – | `IOException`: if writing or syncing fails |
+
+## `TranslationEntry`
+
+```text
+final record TranslationEntry
+```
+
+AST-free immutable translation entry representing a single dialogue line or UI string mapping.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | optional block or line identifier (e.g., `"start_5"`, `"strings"`, or `null`) |
+| `sourceText` | `String` | original source language text (nullable if ID-only override) |
+| `translatedText` | `String` | target translated text (nullable or empty when untranslated) |
+| `context` | `String` | optional context such as speaker ID or source location (nullable) |
+| `lineNumber` | `int` | 1-based source line number (`0` if unspecified) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TranslationEntry(String id, String sourceText, String translatedText, String context, int lineNumber)` | Validates that `lineNumber` is non-negative. | `id`<br>`sourceText`<br>`translatedText`<br>`context`<br>`lineNumber` | `IllegalArgumentException`: if `lineNumber` is negative |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String sourceText()` | – | – | – | – |
+| `String translatedText()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `TranslationMemory`
+
+```text
+final class TranslationMemory
+```
+
+In-memory Translation Memory storing source-to-translation pairs with exact 100% lookup and normalized Levenshtein fuzzy matching for minor script edits.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_FUZZY_THRESHOLD` | `double` | `0.75` | Default normalized similarity threshold above which a match is emitted as `fuzzy`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TranslationMemory()` | Creates a `TranslationMemory` with `DEFAULT_FUZZY_THRESHOLD`. | – | – |
+| `TranslationMemory(double fuzzyThreshold)` | Creates a `TranslationMemory` with an explicit fuzzy similarity threshold. | `fuzzyThreshold`: minimum normalized similarity in `(0.0, 1.0]` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void learn(String source, String translation)` | Learns or updates a source-to-translation mapping in memory. | `source`: source dialogue or UI text (must not be `null`)<br>`translation`: translated text (must not be `null`) | – | – |
+| `Optional<TranslationMemory.MatchResult> match(String source)` | Looks up an exact 100% match or the highest-scoring fuzzy match exceeding the threshold. | `source`: query source string (nullable) | matching `MatchResult` or `Optional#empty()` if none meets threshold | – |
+| `int size()` | Returns the number of learned source-to-translation entries. | – | number of stored entries | – |
+| `void clear()` | Clears all stored translation memory entries. | – | – | – |
+
+## `TranslationMemory.MatchResult`
+
+```text
+static final record TranslationMemory.MatchResult
+```
+
+Matched translation lookup result.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceText` | `String` | original stored source string |
+| `translatedText` | `String` | stored translation string |
+| `similarity` | `double` | similarity score in `[0.0, 1.0]` (`1.0` for exact match) |
+| `fuzzy` | `boolean` | `true` if matched heuristically rather than exact 100% |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MatchResult(String sourceText, String translatedText, double similarity, boolean fuzzy)` | – | `sourceText`<br>`translatedText`<br>`similarity`<br>`fuzzy` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceText()` | – | – | – | – |
+| `String translatedText()` | – | – | – | – |
+| `double similarity()` | – | – | – | – |
+| `boolean fuzzy()` | – | – | – | – |
+
+## `TypedStateStore`
+
+```text
+final class TypedStateStore
+```
+
+Typsicherer State-Speicher (`#1106`): Werte werden nur über `StateKey`-Handles geschrieben und gelesen. Der Rückgabetyp von `get(StateKey)` folgt dem Handle, ein falscher Typ wird daher bereits beim Kompilieren abgelehnt. Persistenz erfolgt über den `StateCodecRegistry`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TypedStateStore(StateCodecRegistry codecs)` | Erstellt einen leeren Speicher. | `codecs`: Codec-Registry für Persistenz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `<T> void put(StateKey<T> key, T value)` | Schreibt einen Wert unter einem Handle. | `key`: Handle<br>`value`: Wert (nicht `null`) | – | `IllegalStateException`: wenn der Name bereits mit einem anderen Typ belegt ist |
+| `<T> Optional<T> find(StateKey<T> key)` | Liest einen Wert, falls vorhanden. | `key`: Handle | Wert oder leer | `ClassCastException`: wenn der gespeicherte Wert nicht dem Typ des Handles entspricht |
+| `<T> T get(StateKey<T> key)` | Liest einen Wert, der vorhanden sein muss. | `key`: Handle | Wert | `NoSuchElementException`: wenn kein Wert gespeichert ist |
+| `boolean remove(StateKey<?> key)` | Entfernt einen Wert. | `key`: Handle | `true`, wenn ein Wert entfernt wurde | – |
+| `Map<String, Object> snapshot()` | Liefert eine unveränderliche Momentaufnahme aller Werte, sortiert nach Schlüsselname. | – | Schlüsselname auf Wert | – |
+| `<T> byte[] encode(StateKey<T> key)` | Kodiert den Wert eines Handles mit dem Codec seines Typs. | `key`: Handle | kodierte Bytes | – |
+| `<T> void restore(StateKey<T> key, byte[] data)` | Dekodiert Bytes und schreibt das Ergebnis unter dem Handle. | `key`: Handle<br>`data`: kodierte Bytes | – | – |
+
+## `UiBindingTransaction`
+
+```text
+final class UiBindingTransaction
+```
+
+Transaktionales Settings-Binding mit Display-Rollback (`#1845`). Formularänderungen werden zunächst nur gesammelt (`set(String, Object)`); `apply(long)` übergibt sie als atomaren Diff-Patch an den Anwender, `discard()` verwirft sie. Berührt ein Patch einen Grafikschlüssel (z. B. Auflösung, Vollbild), startet ein Bestätigungstimer von exakt `CONFIRM_TIMEOUT_NANOS` ns: Ohne `confirm()` stellt `update(long)` ab genau diesem Zeitpunkt den Vorzustand der Grafikschlüssel wieder her (übrige Einstellungen des Patches bleiben gültig). Die Zeit wird als monotone Nanosekunde übergeben, damit die 15,0-s-Grenze ohne Rundungsfehler gilt. Die Klasse ist nicht threadsicher (UI-Thread).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CONFIRM_TIMEOUT_NANOS` | `long` | `15000000000` | Bestätigungsfrist für Grafikwechsel: 15,0 s. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiBindingTransaction(Map<String, ?> initial, Set<String> displayKeys, Consumer<UiBindingTransaction.DiffPatch> applier)` | Erzeugt eine Transaktion. | `initial`: aktuell gültige Einstellungen<br>`displayKeys`: Schlüssel, deren Änderung eine Bestätigung verlangt<br>`applier`: wendet Patches an (Anwenden und Rollback) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String key, Object value)` | Sammelt eine Formularänderung (ohne sie anzuwenden). | `key`: Einstellungsschlüssel<br>`value`: neuer Wert | – | – |
+| `Object get(String key)` | Liefert den Wert inklusive ungespeicherter Änderung. | `key`: Schlüssel | Formularwert | – |
+| `UiBindingTransaction.DiffPatch pendingPatch()` | Liefert den ausstehenden Diff-Patch. | – | Patch der gesammelten Änderungen | – |
+| `UiBindingTransaction.DiffPatch apply(long nowNanos)` | Wendet alle gesammelten Änderungen atomar an; Grafikänderungen starten den Bestätigungstimer. | `nowNanos`: aktuelle monotone Zeit in ns | angewendeter Patch | – |
+| `void discard()` | Verwirft alle gesammelten, noch nicht angewendeten Änderungen. | – | – | – |
+| `boolean confirm()` | Bestätigt einen ausstehenden Grafikwechsel. | – | `true`, wenn eine Bestätigung ausstand | – |
+| `boolean update(long nowNanos)` | Prüft den Bestätigungstimer; ab exakt `CONFIRM_TIMEOUT_NANOS` nach dem Anwenden wird der Vorzustand der Grafikschlüssel wiederhergestellt. | `nowNanos`: aktuelle monotone Zeit in ns | `true`, wenn in diesem Aufruf zurückgerollt wurde | – |
+| `long remainingNanos(long nowNanos)` | Liefert die verbleibende Bestätigungszeit. | `nowNanos`: aktuelle monotone Zeit in ns | verbleibende ns (0 ohne ausstehende Bestätigung) | – |
+| `UiBindingTransaction.Phase phase()` | Liefert den aktuellen Zustand der Transaktion. | – | Phase | – |
+| `Map<String, Object> committedValues()` | Liefert die aktuell gültigen (angewendeten) Einstellungen. | – | unveränderliche Kopie | – |
+| `Set<String> displayKeys()` | Liefert die Grafikschlüssel mit Bestätigungspflicht. | – | Schlüsselmenge | – |
+
+## `UiBindingTransaction.DiffPatch`
+
+```text
+static final record UiBindingTransaction.DiffPatch
+```
+
+Atomarer Diff-Patch.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `before` | `Map<String, Object>` | alte Werte der geänderten Schlüssel |
+| `after` | `Map<String, Object>` | neue Werte der geänderten Schlüssel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DiffPatch(Map<String, Object> before, Map<String, Object> after)` | Erzeugt unveränderliche Kopien. | `before`: alte Werte<br>`after`: neue Werte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isEmpty()` | Prüft, ob der Patch leer ist. | – | `true` ohne Änderungen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Object> before()` | – | – | – | – |
+| `Map<String, Object> after()` | – | – | – | – |
+
+## `UiBindingTransaction.Phase`
+
+```text
+static final enum UiBindingTransaction.Phase
+```
+
+Zustand der Transaktion.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CLEAN` | Keine ungespeicherten Änderungen. |
+| `EDITING` | Formularänderungen gesammelt, noch nicht angewendet. |
+| `AWAITING_CONFIRMATION` | Grafikwechsel angewendet, Bestätigung ausstehend. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiBindingTransaction.Phase[] values()` | – | – | – | – |
+| `static UiBindingTransaction.Phase valueOf(String name)` | – | `name` | – | – |
+
+## `UiSignal`
+
+```text
+final class UiSignal extends SignalNode
+```
+
+Beschreibbares Quell-Signal (`#1824`). Setzen eines gleichen Wertes ist ein No-Op; jede echte Änderung markiert nur die direkten Abhängigen als schmutzig und wird allokationsfrei propagiert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDouble(double newValue)` | Setzt einen numerischen Wert. | `newValue`: Wert | – | – |
+| `void setValue(Object newValue)` | Setzt einen Objektwert; `Number` und `Boolean` liefern zusätzlich einen numerischen Wert (`true = 1`), alle anderen Objekte `NaN`. | `newValue`: Wert oder `null` | – | – |
+
+## `UiViewStateSerializer`
+
+```text
+final class UiViewStateSerializer
+```
+
+Ansichtszustand der Oberfläche je Spielerprofil (`#1925`): Rollpositionen, offene Baumknoten, Sortierspalten, Splitter und Filter. Er liegt in `ui-viewstate.json` neben, aber getrennt von den Spielständen und wird nach jeder Änderung beim `flush()` geschrieben.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiViewStateSerializer(Path savesDir, String profile)` | Lädt den Zustand eines Profils; eine fehlende oder beschädigte Datei ergibt einen leeren Zustand. | `savesDir`: Speicherordner<br>`profile`: Profilname, leer oder `null` für das Standardprofil | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void put(String key, String value)` | Merkt einen Wert, etwa den gewählten Filter. | `key`: Schlüssel, z. B. `codex.filter`<br>`value`: Wert, `null` entfernt | – | – |
+| `String get(String key, String fallback)` | Liest einen Wert. | `key`: Schlüssel<br>`fallback`: Ersatz | Wert oder Ersatz | – |
+| `void putNumber(String key, float value)` | Merkt eine Zahl (Rollposition, Splitter-Anteil). | `key`: Schlüssel<br>`value`: Wert | – | – |
+| `float getNumber(String key, float fallback)` | Liest eine Zahl. | `key`: Schlüssel<br>`fallback`: Ersatz | Wert oder Ersatz | – |
+| `void putSet(String key, Collection<String> entries)` | Merkt eine Menge, etwa die offenen Baumknoten. | `key`: Schlüssel<br>`entries`: Einträge ohne Zeilenumbruch | – | – |
+| `List<String> getSet(String key)` | Liest eine Menge. | `key`: Schlüssel | Einträge in gespeicherter Reihenfolge | – |
+| `void flush()` | Schreibt Änderungen atomar auf die Platte. | – | – | `IOException`: bei Schreibfehlern |
+
+## `UnknownFieldPreservationBag`
+
+```text
+final class UnknownFieldPreservationBag
+```
+
+Keeps the fields of a newer save schema that an older client does not know, and writes them back unchanged (`#2304`). Works on the top-level fields of one `BinaryCodec` object.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UnknownFieldPreservationBag collect(byte[] encoded, Set<Integer> knownIds)` | Collects the unknown fields. | `encoded`: object as written by the newer client<br>`knownIds`: field ids of this client's schema | bag | – |
+| `byte[] appendTo(byte[] encoded)` | Adds the kept fields to a re-encoded object. | `encoded`: object as written by this client, ending with the end marker | object including the unknown fields | – |
+
+## `VectorClock`
+
+```text
+final class VectorClock
+```
+
+Unveränderliche Vektoruhr (Geräte-ID → Zähler) für die kausale Ordnung von Save-Ständen über Geräte hinweg (`#2225`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VectorClock empty()` | Leere Vektoruhr. | – | leere Uhr | – |
+| `static VectorClock of(Map<String, Long> counters)` | Erzeugt eine Uhr aus expliziten Zählern. | `counters`: Geräte-ID → Zähler (nicht negativ) | Vektoruhr | – |
+| `VectorClock increment(String deviceId)` | Erhöht den Zähler eines Geräts um eins. | `deviceId`: Geräte-ID | neue Uhr | – |
+| `VectorClock merge(VectorClock other)` | Bildet das komponentenweise Maximum. | `other`: andere Uhr | vereinigte Uhr | – |
+| `VectorClock.Order compare(VectorClock other)` | Vergleicht diese Uhr kausal mit einer anderen. | `other`: andere Uhr | kausale Beziehung | – |
+| `long get(String deviceId)` | Zähler eines Geräts (`0`, falls unbekannt). | `deviceId`: Geräte-ID | Zähler | – |
+| `Map<String, Long> counters()` | Unveränderliche, sortierte Sicht auf alle Zähler. | – | Zähler | – |
+| `boolean equals(Object obj)` | – | `obj` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+
+## `VectorClock.Order`
+
+```text
+static final enum VectorClock.Order
+```
+
+Kausale Beziehung zweier Vektoruhren.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BEFORE` | Diese Uhr liegt kausal vor der anderen. |
+| `AFTER` | Diese Uhr liegt kausal nach der anderen. |
+| `EQUAL` | Beide Uhren sind identisch. |
+| `CONCURRENT` | Keine Uhr dominiert (nebenläufige Änderungen). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VectorClock.Order[] values()` | – | – | – | – |
+| `static VectorClock.Order valueOf(String name)` | – | `name` | – | – |
+
+## `VectorClockCompactor`
+
+```text
+final class VectorClockCompactor
+```
+
+Removes device entries that a confirmed cloud checkpoint already covers (`#2319`). Before comparing a compacted clock, merge the checkpoint clock into it.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_BYTES` | `int` | `2048` | Size the clock is kept below. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VectorClock compact(VectorClock clock, VectorClock checkpoint, Map<String, Instant> lastSeen, Instant now)` | Compacts a clock. Covered entries are dropped when inactive for 90 days, and oldest first while the clock is larger than `MAX_BYTES`. Entries the checkpoint does not cover always stay. | `clock`: clock of a save<br>`checkpoint`: clock confirmed by the cloud<br>`lastSeen`: last activity per device<br>`now`: current time | compacted clock | – |
+
+## `WalCheckpointCompactor`
+
+```text
+final class WalCheckpointCompactor implements AutoCloseable
+```
+
+Key-value journal whose write-ahead log is folded into a base file at a fixed size (`#2302`). The base file is written beside the old one and moved into place before the log is truncated, so a crash at any point leaves base plus log complete. Methods are synchronized; call `put` from a save thread.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WalCheckpointCompactor open(Path base, Path wal, long maxWalBytes)` | Opens and recovers the journal. | `base`: base segment file<br>`wal`: log file<br>`maxWalBytes`: log size that triggers a checkpoint | journal | `IOException`: on file errors |
+| `void put(String key, byte[] value)` | Stores a value. | `key`: key<br>`value`: value | – | `IOException`: on write errors |
+| `void checkpoint()` | Writes the base file and truncates the log. | – | – | `IOException`: on write errors |
+| `byte[] get(String key)` | Reads a value. | `key`: key | value, or `null` | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `WalGroupCommitScheduler`
+
+```text
+final class WalGroupCommitScheduler implements AutoCloseable
+```
+
+Appends commits to a log and shares one disk flush among all that arrive within a window (`#2328`). A commit counts as done only after the flush that covers it.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WalGroupCommitScheduler(Path file, long windowMillis, WalGroupCommitScheduler.Flush flush)` | Opens the log for appending. | `file`: log file<br>`windowMillis`: collection window, 8 ms for the game<br>`flush`: normally `channel -> channel.force(false)` | `IOException`: if the file cannot be opened |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CompletableFuture<Void> commit(byte[] record)` | Queues one record. | `record`: bytes to append | completes after the record is durable, or fails with the write error | – |
+| `int flushes()` | Number of flushes so far. | – | count | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `WalGroupCommitScheduler.Flush`
+
+```text
+static interface WalGroupCommitScheduler.Flush
+```
+
+Forces written data to disk.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void force(FileChannel channel)` | Flushes. | `channel`: log | – | `IOException`: on failure |
+
+## `WorldClock`
+
+```text
+final class WorldClock
+```
+
+Ingame-Kalender und Tageszeit-Scheduler (`#4050`): konfigurierbare Zeit-Skala, Tagesabschnitte (`DayPart#DAWN`, `DayPart#DAY`, `DayPart#DUSK`, `DayPart#NIGHT`), Wochentage und Monate sowie registrierbare Zeitfenster-Callbacks. Die Zeit läuft in ganzen Ingame-Minuten. Beim Vorspulen (`advanceMinutes(long)`) werden alle im Intervall liegenden Ereignisse (Tageswechsel, Wochen-/Monatswechsel, Tagesabschnittswechsel, Fenster-Beginn und -Ende) zuerst bestimmt und dann strikt chronologisch ausgeliefert; bei gleicher Minute gilt die Reihenfolge der Ereignisarten (`EventKind`), danach die Registrierungsreihenfolge. Während eines Callbacks zeigt `totalMinutes()` die Minute des gerade gelieferten Ereignisses. Die Klasse ist nicht thread-sicher und gehört dem Simulations-Thread.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MINUTES_PER_DAY` | `int` | `1440` | Minuten pro Ingame-Tag. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `WorldClock(WorldClock.Config config)` | Erzeugt eine Uhr bei Ingame-Minute 0 (Tag 1, Jahr 1, 00:00, erster Wochentag). | `config`: Konfiguration | – |
+| `WorldClock(WorldClock.Config config, long startMinutes)` | Erzeugt eine Uhr mit Startzeit. | `config`: Konfiguration<br>`startMinutes`: Ingame-Minuten seit Beginn (&ge; 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addListener(Consumer<WorldClock.ClockEvent> listener)` | Registriert einen globalen Listener für alle Ereignisse (in chronologischer Reihenfolge). | `listener`: Listener | – | – |
+| `void registerWindow(String id, int startMinuteOfDay, int endMinuteOfDay, Consumer<WorldClock.ClockEvent> onEnter, Consumer<WorldClock.ClockEvent> onExit)` | Registriert ein Zeitfenster `[startMinuteOfDay, endMinuteOfDay)`; ist das Ende kleiner als der Beginn, läuft das Fenster über Mitternacht. Beim Registrieren wird kein Callback ausgelöst. | `id`: Fenster-ID<br>`startMinuteOfDay`: Beginn in Minuten seit Mitternacht (0–1439)<br>`endMinuteOfDay`: Ende in Minuten seit Mitternacht (0–1439, ungleich Beginn)<br>`onEnter`: Callback beim Betreten (nullable)<br>`onExit`: Callback beim Verlassen (nullable) | – | – |
+| `void advanceReal(double realSeconds)` | Spult die Uhr um reale Sekunden vor (Ingame-Zeit = reale Sekunden × `Config#timeScale()`); Reste unterhalb einer Ingame-Minute bleiben erhalten. | `realSeconds`: reale Sekunden (&ge; 0) | – | – |
+| `void advanceHours(long hours)` | Spult die Uhr um Ingame-Stunden vor. | `hours`: Ingame-Stunden (&ge; 0) | – | – |
+| `void advanceMinutes(long minutes)` | Spult die Uhr um Ingame-Minuten vor und liefert alle Ereignisse im Intervall chronologisch aus. | `minutes`: Ingame-Minuten (&ge; 0) | – | `IllegalStateException`: bei Aufruf aus einem Callback heraus |
+| `long totalMinutes()` | Gesamte vergangene Ingame-Zeit. | – | Ingame-Minuten seit Beginn | – |
+| `WorldClock.CalendarDate date()` | Aktuelles Kalenderdatum samt Uhrzeit. | – | Kalenderdatum | – |
+| `WorldClock.DayPart dayPart()` | Aktueller Tagesabschnitt. | – | Tagesabschnitt | – |
+| `double timeScale()` | Zeitskala der Uhr. | – | Ingame-Sekunden pro realer Sekunde | – |
+
+## `WorldClock.Calendar`
+
+```text
+static final record WorldClock.Calendar
+```
+
+Kalenderdefinition aus Monaten (Name, Länge in Tagen) und Wochentagen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `monthNames` | `List<String>` | Monatsnamen in Jahresreihenfolge (mindestens einer) |
+| `monthLengths` | `List<Integer>` | Länge jedes Monats in Tagen (gleiche Anzahl wie `monthNames`, jeweils &gt; 0) |
+| `weekdayNames` | `List<String>` | Wochentagsnamen in Wochenreihenfolge (mindestens einer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Calendar(List<String> monthNames, List<Integer> monthLengths, List<String> weekdayNames)` | Validiert und kopiert die Listen. | `monthNames`<br>`monthLengths`<br>`weekdayNames` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldClock.Calendar standard()` | Gregorianisch anmutender Standardkalender (12 Monate, 365 Tage, 7 Wochentage). | – | Standardkalender | – |
+| `int daysPerYear()` | Anzahl der Tage eines Jahres. | – | Summe aller Monatslängen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> monthNames()` | – | – | – | – |
+| `List<Integer> monthLengths()` | – | – | – | – |
+| `List<String> weekdayNames()` | – | – | – | – |
+
+## `WorldClock.CalendarDate`
+
+```text
+static final record WorldClock.CalendarDate
+```
+
+Kalenderdatum und Uhrzeit.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `year` | `int` | Jahr (ab 1) |
+| `month` | `int` | Monat (ab 1) |
+| `dayOfMonth` | `int` | Tag im Monat (ab 1) |
+| `weekday` | `int` | Wochentag-Index (ab 0) |
+| `weekdayName` | `String` | Wochentagsname |
+| `monthName` | `String` | Monatsname |
+| `hour` | `int` | Stunde (0–23) |
+| `minute` | `int` | Minute (0–59) |
+| `dayIndex` | `long` | laufende Tagesnummer seit Beginn (ab 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CalendarDate(int year, int month, int dayOfMonth, int weekday, String weekdayName, String monthName, int hour, int minute, long dayIndex)` | – | `year`<br>`month`<br>`dayOfMonth`<br>`weekday`<br>`weekdayName`<br>`monthName`<br>`hour`<br>`minute`<br>`dayIndex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int year()` | – | – | – | – |
+| `int month()` | – | – | – | – |
+| `int dayOfMonth()` | – | – | – | – |
+| `int weekday()` | – | – | – | – |
+| `String weekdayName()` | – | – | – | – |
+| `String monthName()` | – | – | – | – |
+| `int hour()` | – | – | – | – |
+| `int minute()` | – | – | – | – |
+| `long dayIndex()` | – | – | – | – |
+
+## `WorldClock.ClockEvent`
+
+```text
+static final record WorldClock.ClockEvent
+```
+
+Ein ausgeliefertes Uhr-Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `minute` | `long` | Ingame-Minute (seit Beginn) des Ereignisses |
+| `kind` | `WorldClock.EventKind` | Art des Ereignisses |
+| `name` | `String` | Name des Tagesabschnitts (`EventKind#DAY_PART_CHANGED`) bzw. Fenster-ID, sonst leer |
+| `date` | `WorldClock.CalendarDate` | Kalenderdatum zum Zeitpunkt des Ereignisses |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClockEvent(long minute, WorldClock.EventKind kind, String name, WorldClock.CalendarDate date)` | – | `minute`<br>`kind`<br>`name`<br>`date` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long minute()` | – | – | – | – |
+| `WorldClock.EventKind kind()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `WorldClock.CalendarDate date()` | – | – | – | – |
+
+## `WorldClock.Config`
+
+```text
+static final record WorldClock.Config
+```
+
+Konfiguration der Uhr.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `timeScale` | `double` | Ingame-Sekunden pro realer Sekunde (&gt; 0) |
+| `dawnStartHour` | `int` | Beginn des Morgengrauens (volle Stunde, 0–23) |
+| `dayStartHour` | `int` | Beginn des Tages (&gt; `dawnStartHour`) |
+| `duskStartHour` | `int` | Beginn der Dämmerung (&gt; `dayStartHour`) |
+| `nightStartHour` | `int` | Beginn der Nacht (&gt; `duskStartHour`, &lt; 24) |
+| `calendar` | `WorldClock.Calendar` | Kalenderdefinition |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(double timeScale, int dawnStartHour, int dayStartHour, int duskStartHour, int nightStartHour, WorldClock.Calendar calendar)` | Validiert die Konfiguration. | `timeScale`<br>`dawnStartHour`<br>`dayStartHour`<br>`duskStartHour`<br>`nightStartHour`<br>`calendar` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldClock.Config standard()` | Standardkonfiguration: 60 Ingame-Sekunden pro realer Sekunde, Dawn 05:00, Day 07:00, Dusk 18:00, Night 20:00, Standardkalender. | – | Standardkonfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double timeScale()` | – | – | – | – |
+| `int dawnStartHour()` | – | – | – | – |
+| `int dayStartHour()` | – | – | – | – |
+| `int duskStartHour()` | – | – | – | – |
+| `int nightStartHour()` | – | – | – | – |
+| `WorldClock.Calendar calendar()` | – | – | – | – |
+
+## `WorldClock.DayPart`
+
+```text
+static final enum WorldClock.DayPart
+```
+
+Tagesabschnitte; `NIGHT` reicht über Mitternacht hinweg bis zum Morgengrauen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DAWN` | Morgengrauen. |
+| `DAY` | Tag. |
+| `DUSK` | Abenddämmerung. |
+| `NIGHT` | Nacht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldClock.DayPart[] values()` | – | – | – | – |
+| `static WorldClock.DayPart valueOf(String name)` | – | `name` | – | – |
+
+## `WorldClock.EventKind`
+
+```text
+static final enum WorldClock.EventKind
+```
+
+Art eines Uhr-Ereignisses; die Ordinalzahl bestimmt die Reihenfolge innerhalb derselben Minute.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DAY_CHANGED` | Ein neuer Kalendertag beginnt (Mitternacht). |
+| `WEEK_CHANGED` | Ein neuer Wochenzyklus beginnt (erster Wochentag). |
+| `MONTH_CHANGED` | Ein neuer Monat beginnt. |
+| `DAY_PART_CHANGED` | Der Tagesabschnitt wechselt. |
+| `WINDOW_ENTERED` | Ein Zeitfenster beginnt. |
+| `WINDOW_EXITED` | Ein Zeitfenster endet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldClock.EventKind[] values()` | – | – | – | – |
+| `static WorldClock.EventKind valueOf(String name)` | – | `name` | – | – |
+
+## `WriteAheadSaveLog`
+
+```text
+final class WriteAheadSaveLog implements AutoCloseable
+```
+
+Append-Only-Journal für State-Transaktionen vor der Checkpoint-Materialisierung (`#2248`). Datei: `"KWAL" | Version 1 | Record*`; Record: `int Länge | int CRC32C(Länge ‖ Nutzlast) | Nutzlast` (Big Endian). `CRC32C` nutzt die Hardware-Intrinsics der JVM (SSE4.2 / ARMv8-CRC). Jeder Record wird mit einem einzigen `write` angehängt und optional per `force` synchronisiert. `open(Path, boolean)` führt die Wiederherstellung aus: Records werden bis zum ersten unvollständigen oder prüfsummenfalschen Record übernommen, der abgerissene Rest (z. B. nach Prozess-Kill mitten im Schreiben) wird abgeschnitten. `replay()` liefert die wiederhergestellten Transaktionen in Schreibreihenfolge.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_RECORD_BYTES` | `int` | `67108864` | Maximale Nutzlast eines Records (Schutz vor Müll-Längen). |
+| `FILE_HEADER_LENGTH` | `int` | `5` | Länge des Dateiheaders. |
+| `RECORD_HEADER_LENGTH` | `int` | `8` | Länge des Record-Headers (Länge + CRC32C). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WriteAheadSaveLog open(Path file, boolean syncEachRecord)` | Öffnet (oder erzeugt) das Journal und stellt es wieder her. | `file`: Journal-Datei<br>`syncEachRecord`: `true`: `force` nach jedem Record (Dauerhaftigkeit gegen Stromausfall) | geöffnetes Journal | `IOException`: bei Ein-/Ausgabefehlern oder fremdem Dateiformat |
+| `static byte[] frame(byte[] payload)` | Rahmt eine Transaktion als Record (Länge, CRC32C, Nutzlast). | `payload`: Transaktion | Record-Bytes | – |
+| `void append(byte[] payload)` | Hängt eine Transaktion an. | `payload`: Transaktion | – | `IOException`: bei Schreibfehlern |
+| `List<byte[]> replay()` | Beim Öffnen wiederhergestellte Transaktionen (Recovery-Replay), in Schreibreihenfolge. | – | unveränderliche Liste | – |
+| `WriteAheadSaveLog.Recovery recovery()` | Statistik der Wiederherstellung. | – | Recovery-Ergebnis | – |
+| `long appendedSinceOpen()` | Seit dem Öffnen angehängte Records. | – | Anzahl | – |
+| `void checkpointCompleted()` | Verwirft alle Records, nachdem der Checkpoint materialisiert und dauerhaft gespeichert wurde. | – | – | `IOException`: bei Ein-/Ausgabefehlern |
+| `void close()` | – | – | – | `IOException` |
+
+## `WriteAheadSaveLog.Recovery`
+
+```text
+static final record WriteAheadSaveLog.Recovery
+```
+
+Ergebnis der Wiederherstellung beim Öffnen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `recoveredRecords` | `int` | übernommene Records |
+| `truncatedBytes` | `long` | abgeschnittene Bytes eines abgerissenen Endes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Recovery(int recoveredRecords, long truncatedBytes)` | – | `recoveredRecords`<br>`truncatedBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int recoveredRecords()` | – | – | – | – |
+| `long truncatedBytes()` | – | – | – | – |
+
+## `XChaCha20Poly1305`
+
+```text
+final class XChaCha20Poly1305
+```
+
+`AEAD_XCHACHA20_POLY1305` nach draft-irtf-cfrg-xchacha-03 (`#2226`). Das JDK bietet nur `ChaCha20-Poly1305` mit 96-Bit-Nonce. Die 192-Bit-Nonce-Variante entsteht durch `hChaCha20(byte[], byte[])`-Subkey-Ableitung aus den ersten 16 Nonce-Bytes; die restlichen 8 Bytes bilden (mit 4 Null-Bytes davor) die IETF-Nonce für `javax.crypto`. Manipulierte Ciphertexte, Tags, Nonces oder AAD führen deterministisch zu `AEADBadTagException`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `KEY_LENGTH` | `int` | `32` | Schlüssellänge in Byte. |
+| `NONCE_LENGTH` | `int` | `24` | Nonce-Länge in Byte. |
+| `TAG_LENGTH` | `int` | `16` | Tag-Länge in Byte. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encrypt(byte[] key, byte[] nonce, byte[] aad, byte[] plaintext)` | Verschlüsselt und authentifiziert. | `key`: 32-Byte-Schlüssel<br>`nonce`: 24-Byte-Nonce (pro Schlüssel eindeutig!)<br>`aad`: zusätzlich authentifizierte Daten (darf leer sein)<br>`plaintext`: Klartext | Ciphertext gefolgt vom 16-Byte-Tag | – |
+| `static byte[] decrypt(byte[] key, byte[] nonce, byte[] aad, byte[] ciphertext)` | Prüft und entschlüsselt. | `key`: 32-Byte-Schlüssel<br>`nonce`: 24-Byte-Nonce<br>`aad`: zusätzlich authentifizierte Daten<br>`ciphertext`: Ciphertext inklusive Tag | Klartext | `AEADBadTagException`: wenn Ciphertext, Tag, Nonce oder AAD manipuliert wurden |
+| `static byte[] hChaCha20(byte[] key, byte[] nonce16)` | HChaCha20-Subkey-Ableitung (20 Runden ohne finale Addition, Ausgabe Wörter 0..3 und 12..15). | `key`: 32-Byte-Schlüssel<br>`nonce16`: 16-Byte-Nonce-Präfix | 32-Byte-Subkey | – |
+
+## `Xoroshiro128PlusPlus`
+
+```text
+final class Xoroshiro128PlusPlus
+```
+
+Xoroshiro128++-Generator (`#1161`) mit 128 Bit Zustand. Nicht kryptografisch; der Zustand darf nicht vollständig null sein.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Xoroshiro128PlusPlus(long s0, long s1)` | Erstellt den Generator aus zwei Zustandsworten. | `s0`: erstes Zustandswort<br>`s1`: zweites Zustandswort (nicht zugleich null mit `s0`) | `IllegalArgumentException`: wenn beide Worte null sind |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long nextLong()` | Liefert die nächste 64-Bit-Zahl. | – | pseudozufällige Zahl | – |
+| `double nextDouble()` | Liefert eine Zahl in `[0, 1)`. | – | Gleitkommazahl | – |
+| `int nextInt(int bound)` | Liefert eine Ganzzahl in `[0, bound)` per Modulo-Reduktion (mit geringer Verzerrung bei großen Grenzen). | `bound`: obere Grenze (exklusiv, positiv) | Ganzzahl | `IllegalArgumentException`: bei nicht positiver Grenze |
+
+## `ZstdBlockCodec`
+
+```text
+final class ZstdBlockCodec
+```
+
+Zstandard-Kompressor/-Dekompressor (RFC 8878) in reinem Java für Save-Deltas (`#2228`, `#2231`). Abgegrenzte Teilmenge mit echter Kompression: Der Encoder sucht LZ77-Treffer per Hash-Kette (auch in einem optionalen Raw-Content-Wörterbuch, das als „Vorgeschichte“ vor den Daten liegt) und schreibt spezifikationskonforme `Compressed`-Blöcke aus `Raw`-Literalen und FSE-kodierten Sequenzen mit den vordefinierten Verteilungen (`Predefined_Mode`). Ist ein Block so nicht kleiner, wird er als `Raw`-Block abgelegt. Diese Frames dekodiert jedes Zstd-Werkzeug (`zstd -d [-D dict]`). Der Decoder liest `Raw`-, `RLE`- und `Compressed`-Blöcke mit `Raw`-/`RLE`- Literalen und vordefinierten Sequenztabellen (inklusive Repeat-Offsets); Huffman-Literale und übertragene FSE-Tabellen fremder Encoder werden mit `IllegalArgumentException` abgelehnt. Die Klasse ist zustandslos und threadsicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FRAME_MAGIC` | `int` | `-47205080` | Zstd-Frame-Magic (Little Endian). |
+| `MAX_BLOCK_SIZE` | `int` | `131072` | Maximale (dekomprimierte) Blockgröße laut Spezifikation. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] compress(byte[] src)` | Komprimiert Daten ohne Wörterbuch zu einem Zstd-Frame. | `src`: Quelldaten | Zstd-Frame | – |
+| `static byte[] compress(byte[] src, byte[] dictionary)` | Komprimiert Daten mit einem Raw-Content-Wörterbuch zu einem Zstd-Frame (Dictionary-ID 0). | `src`: Quelldaten<br>`dictionary`: Wörterbuch-Inhalt (darf leer sein) | Zstd-Frame | – |
+| `static byte[] decompress(byte[] frame)` | Dekomprimiert einen Zstd-Frame ohne Wörterbuch. | `frame`: Zstd-Frame | dekomprimierte Daten | `IllegalArgumentException`: bei beschädigten oder nicht unterstützten Frames |
+| `static byte[] decompress(byte[] frame, byte[] dictionary)` | Dekomprimiert einen Zstd-Frame mit Raw-Content-Wörterbuch. | `frame`: Zstd-Frame<br>`dictionary`: beim Komprimieren verwendetes Wörterbuch | dekomprimierte Daten | `IllegalArgumentException`: bei beschädigten oder nicht unterstützten Frames |
+
+## `ZstdDictionaryTrainer`
+
+```text
+final class ZstdDictionaryTrainer
+```
+
+Trainiert ein projektspezifisches Zstd-Wörterbuch für kleine Save-Deltas (`#2231`). Vorgehen (vereinfachter COVER-Algorithmus): Für jedes `d`-Gramm (`{@value #DMER}` Byte) wird gezählt, in wie vielen Proben es vorkommt. Die Probendaten werden in Epochen geteilt; je Epoche wird das `k`-Byte- Segment mit der höchsten Summe noch nicht abgedeckter `d`-Gramm-Häufigkeiten gewählt, danach werden dessen `d`-Gramme auf 0 gesetzt. Explizit übergebene Tokens (Projekt-Keys, Labelnamen, Enum-Tokens) stehen am Wörterbuch-Anfang, die wertvollsten Segmente am Ende (kleinste Offsets beim Komprimieren). Ergebnis ist ein Raw-Content-Wörterbuch für `ZstdBlockCodec#compress(byte[], byte[])`; es ist auch mit `zstd -D` verwendbar. Instanzen sind nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_DICTIONARY_SIZE` | `int` | `16384` | Standardgröße des Wörterbuchs in Byte. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ZstdDictionaryTrainer()` | Erzeugt einen Trainer mit `DEFAULT_DICTIONARY_SIZE`. | – | – |
+| `ZstdDictionaryTrainer(int dictionarySize)` | Erzeugt einen Trainer mit vorgegebener Zielgröße. | `dictionarySize`: maximale Wörterbuchgröße in Byte (mindestens 256) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ZstdDictionaryTrainer addTokens(Collection<String> projectTokens)` | Fügt Projekt-Tokens hinzu (Keys, Labelnamen, Enum-Tokens). | `projectTokens`: Tokens | dieser Trainer | – |
+| `ZstdDictionaryTrainer addSample(byte[] sample)` | Fügt eine Trainingsprobe hinzu (z. B. ein reales Save-Delta). | `sample`: Probe (wird kopiert) | dieser Trainer | – |
+| `byte[] train()` | Trainiert das Wörterbuch. | – | Raw-Content-Wörterbuch (höchstens die Zielgröße) | – |

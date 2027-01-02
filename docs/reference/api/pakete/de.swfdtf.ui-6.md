@@ -1,8 +1,70 @@
-# `de.swfdtf.ui`: StudioKeymap.Stroke bis UiRange
+# `de.swfdtf.ui`: StudioKeymap bis UiPolishAndServices.WasdArenaHudGuide
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioKeymap`
+
+```text
+final class StudioKeymap
+```
+
+Tastenbelegung der Studio-Aktionen mit Mehrfach-Chords (`#1290`), z. B. `Ctrl+K Ctrl+C`. Kollisionen (gleiche Folge oder Präfix) werden gemeldet; `keybindings.json` ist die Persistenz.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioKeymap()` | Erzeugt eine leere Belegung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioKeymap studioDefaults()` | Erzeugt die Vorgabebelegung der Studio-Aktionen. | – | Keymap | – |
+| `static List<StudioKeymap.Stroke> parse(String chord)` | Zerlegt eine Folge wie `"Ctrl+K Ctrl+C"`. | `chord`: Text | Anschläge | – |
+| `static String displayChord(String chord, Locale locale, IntFunction<String> keyName)` | Beschriftet eine Folge so, wie die Tasten auf dem Layout des Nutzers heißen (`#2704`). | `chord`: Folge wie `"Ctrl+Z"`<br>`locale`: Sprache der Oberfläche<br>`keyName`: Tastenname zum GLFW-Code, sonst `null`; im Spiel `glfwGetKeyName` | Beschriftung, z. B. `"Strg+Y"` unter deutschem Layout | – |
+| `List<StudioKeymap.Conflict> bind(String action, String chord)` | Belegt eine Aktion neu. Die Belegung gilt auch bei Kollision; die Warnung steht im Ergebnis. | `action`: Aktion<br>`chord`: Folge | Kollisionen dieser Belegung | – |
+| `List<StudioKeymap.Conflict> conflicts()` | Liefert alle Kollisionen. | – | Paare mit gleicher Folge oder Präfixbeziehung | – |
+| `Optional<String> chordOf(String action)` | Liefert die Folge einer Aktion. | `action`: Aktion | Text oder leer | – |
+| `Optional<String> press(int key, int mods)` | Verarbeitet einen Tastendruck. | `key`: GLFW-Taste<br>`mods`: GLFW-Modifikatoren | ausgelöste Aktion; leer bei Teilfolge oder unbelegter Taste | – |
+| `boolean isChordPending()` | Prüft, ob eine Teilfolge aussteht. | – | `true` nach dem ersten Anschlag eines Chords | – |
+| `void export(Path file)` | Exportiert die Belegung. | `file`: Zieldatei `keybindings.json` | – | `IOException`: bei Schreibfehlern |
+| `void load(Path file)` | Lädt eine exportierte Belegung über die vorhandene. | `file`: Quelldatei | – | `IOException`: bei Lesefehlern |
+
+## `StudioKeymap.Conflict`
+
+```text
+static final record StudioKeymap.Conflict
+```
+
+Kollision zweier Belegungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `action` | `String` | Aktion |
+| `other` | `String` | kollidierende Aktion |
+| `chord` | `String` | Folge der kollidierenden Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Conflict(String action, String other, String chord)` | – | `action`<br>`other`<br>`chord` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String action()` | – | – | – | – |
+| `String other()` | – | – | – | – |
+| `String chord()` | – | – | – | – |
 
 ## `StudioKeymap.Stroke`
 
@@ -2942,18 +3004,3 @@ Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
 | :--- | :--- | :--- | :--- | :--- |
 | `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
 | `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
-
-## `UiRange`
-
-```text
-@interface UiRange
-```
-
-Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double min()` | Untergrenze. | – | Minimum | – |
-| `double max()` | Obergrenze. | – | Maximum | – |

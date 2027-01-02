@@ -1,8 +1,471 @@
-# `de.swfdtf.tools`: MtDraftAdapter bis ProfilerTraceExporter.Span
+# `de.swfdtf.tools`: ModDependencyResolver.ModRelease bis PortingAssistant.Step
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ModDependencyResolver.ModRelease`
+
+```text
+static final record ModDependencyResolver.ModRelease
+```
+
+Ein verfügbares Release eines Mods.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Mod-Kennung |
+| `version` | `SemVer.Version` | Version |
+| `depends` | `Map<String, String>` | Abhängigkeiten: Mod-Kennung → SemVer-Bereich |
+| `conflicts` | `Map<String, String>` | Konflikte: Mod-Kennung → SemVer-Bereich der unverträglichen Versionen |
+| `provides` | `Map<String, String>` | bereitgestellte virtuelle Pakete: Kennung → Version |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModRelease(String id, SemVer.Version version, Map<String, String> depends, Map<String, String> conflicts, Map<String, String> provides)` | Validiert und kopiert die Felder (sortiert für deterministische Iteration). | `id`: Mod-Kennung<br>`version`: Version<br>`depends`: Abhängigkeiten<br>`conflicts`: Konflikte<br>`provides`: virtuelle Pakete | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModDependencyResolver.ModRelease of(String id, String version, Map<String, String> depends)` | Kurzform ohne Konflikte und virtuelle Pakete. | `id`: Mod-Kennung<br>`version`: Versionstext<br>`depends`: Abhängigkeiten | Release | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `SemVer.Version version()` | – | – | – | – |
+| `Map<String, String> depends()` | – | – | – | – |
+| `Map<String, String> conflicts()` | – | – | – | – |
+| `Map<String, String> provides()` | – | – | – | – |
+
+## `ModDependencyResolver.Result`
+
+```text
+static sealed interface ModDependencyResolver.Result
+```
+
+Ergebnis einer Auflösung.
+
+## `ModDependencyResolver.Solved`
+
+```text
+static final record ModDependencyResolver.Solved implements ModDependencyResolver.Result
+```
+
+Erfolgreiche Auflösung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `selection` | `Map<String, SemVer.Version>` | gewählte Version je Mod (sortiert, ohne virtuelle Pakete) |
+| `decisions` | `int` | Anzahl Entscheidungen |
+| `conflicts` | `int` | Anzahl gelöster Konflikte (gelernte Inkompatibilitäten) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Solved(Map<String, SemVer.Version> selection, int decisions, int conflicts)` | – | `selection`<br>`decisions`<br>`conflicts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, SemVer.Version> selection()` | – | – | – | – |
+| `int decisions()` | – | – | – | – |
+| `int conflicts()` | – | – | – | – |
+
+## `ModDependencyResolver.Unsolvable`
+
+```text
+static final record ModDependencyResolver.Unsolvable implements ModDependencyResolver.Result
+```
+
+Unlösbare Anforderungen mit menschenlesbarer Erklärungskette.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `explanation` | `List<String>` | nummerierte Begründungszeilen; die letzte endet mit „version solving failed“ |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Unsolvable(List<String> explanation)` | – | `explanation` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String message()` | Liefert die Erklärung als mehrzeiligen Text. | – | Erklärung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> explanation()` | – | – | – | – |
+
+## `ModLockFile`
+
+```text
+final class ModLockFile
+```
+
+Lock-Datei `mods.lock.json` für reproduzierbare Modpacks und Server (`#2842`). Die Datei friert Mod-IDs, SemVer-Versionen, SHA-256-Prüfsummen und die topologische Ladereihenfolge ein. Vor jeder Initialisierung prüft `loadVerified(Collection, Map, Consumer)` alle Mod-JARs gegen die Lock-Datei; fehlt eine Datei, ist eine Prüfsumme falsch oder liegt eine unbekannte JAR vor, wird mit `HashMismatchException` abgebrochen, bevor auch nur eine Mod initialisiert wurde. Die Lock-Datei enthält keine Dateipfade, daher gibt es keine Pfad-Traversal-Oberfläche. Zustandslos und thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT` | `int` | `1` | Format-Version der Lock-Datei. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ModLockFile.Entry> lock(Map<String, String> versions, Map<String, List<String>> dependencies, Map<String, Path> jars)` | Erzeugt die Lock-Einträge aus den Mod-JARs und ihrer Abhängigkeitsliste. | `versions`: Mod-ID zu SemVer-Version<br>`dependencies`: Mod-ID zu Abhängigkeits-IDs (muss alle Mods in `versions` abdecken, darf leer sein)<br>`jars`: Mod-ID zu JAR-Pfad | Einträge in topologischer Ladereihenfolge (bei Gleichstand alphabetisch) | `IOException`: wenn eine JAR nicht gelesen werden kann<br>`IllegalArgumentException`: bei fehlender JAR, fehlender Abhängigkeit oder Zyklus |
+| `static String toJson(List<ModLockFile.Entry> entries)` | Serialisiert die Lock-Datei als JSON. | `entries`: Einträge | JSON-Text mit Zeilenumbrüchen | – |
+| `static List<ModLockFile.Entry> fromJson(String json)` | Liest eine Lock-Datei und validiert jeden Eintrag. | `json`: JSON-Text | Einträge in Dateireihenfolge | `IllegalArgumentException`: bei falschem Format oder ungültigen Feldern |
+| `static void verify(Collection<ModLockFile.Entry> lock, Map<String, Path> jars)` | Prüft alle Mods gegen die Lock-Datei, ohne etwas zu laden. | `lock`: Lock-Einträge<br>`jars`: Mod-ID zu JAR-Pfad des aktuellen Modpacks | – | `IOException`: wenn eine JAR nicht gelesen werden kann<br>`HashMismatchException`: bei fehlender, unbekannter oder manipulierter Mod-JAR |
+| `static void loadVerified(Collection<ModLockFile.Entry> lock, Map<String, Path> jars, Consumer<ModLockFile.Entry> initializer)` | Prüft das komplette Modpack und initialisiert erst danach alle Mods in Ladereihenfolge. | `lock`: Lock-Einträge<br>`jars`: Mod-ID zu JAR-Pfad<br>`initializer`: Initialisierer je Mod, in `loadOrder`-Reihenfolge | – | `IOException`: bei Lesefehlern<br>`HashMismatchException`: bei Abweichung; in diesem Fall wurde nichts initialisiert |
+
+## `ModLockFile.Entry`
+
+```text
+static final record ModLockFile.Entry
+```
+
+Eingefrorene Mod in der Lock-Datei.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Mod-ID (Kleinbuchstaben, Ziffern, `_.-`) |
+| `version` | `String` | SemVer-Version |
+| `sha256` | `String` | SHA-256 der Mod-JAR in Kleinbuchstaben-Hex |
+| `loadOrder` | `int` | Position in der topologischen Ladereihenfolge (0 zuerst) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String id, String version, String sha256, int loadOrder)` | Validiert die Felder. | `id`<br>`version`<br>`sha256`<br>`loadOrder` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String version()` | – | – | – | – |
+| `String sha256()` | – | – | – | – |
+| `int loadOrder()` | – | – | – | – |
+
+## `ModLockFile.HashMismatchException`
+
+```text
+static final class ModLockFile.HashMismatchException extends IOException
+```
+
+Wird geworfen, wenn eine Mod-JAR nicht exakt der Lock-Datei entspricht.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HashMismatchException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung der Abweichung | – |
+
+## `ModLocLayering`
+
+```text
+final class ModLocLayering
+```
+
+Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Fan-Mods (`#2762`): erst das Spiel, dann DLCs, dann Mods, darin nach Priorität und Name. Spätere Lagen überschreiben nur die Zeilen, die sie enthalten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, ModLocLayering.Entry> resolve(List<ModLocLayering.Layer> layers, String language)` | Legt die Lagen übereinander. | `layers`: Lagen in beliebiger Reihenfolge<br>`language`: Name des `translate`-Blocks | Quelltext auf gewählte Übersetzung | `IOException`: bei Lesefehlern |
+| `static void apply(Map<String, ModLocLayering.Entry> resolved, String language, LocalizationManager target)` | Trägt das Ergebnis in die Sprachverwaltung des Spiels ein. | `resolved`: Ergebnis von `resolve`<br>`language`: Sprache<br>`target`: Sprachverwaltung | – | – |
+
+## `ModLocLayering.Entry`
+
+```text
+static final record ModLocLayering.Entry
+```
+
+Gewählte Übersetzung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Übersetzung |
+| `layer` | `String` | Herkunft |
+| `overridden` | `List<String>` | Namen der überschriebenen Lagen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String text, String layer, List<String> overridden)` | – | `text`<br>`layer`<br>`overridden` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String layer()` | – | – | – | – |
+| `List<String> overridden()` | – | – | – | – |
+
+## `ModLocLayering.Kind`
+
+```text
+static final enum ModLocLayering.Kind
+```
+
+Art einer Lage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Das Spiel. |
+| `DLC` | Offizielle Erweiterung. |
+| `MOD` | Mod der Community. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModLocLayering.Kind[] values()` | – | – | – | – |
+| `static ModLocLayering.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `ModLocLayering.Layer`
+
+```text
+static final record ModLocLayering.Layer
+```
+
+Eine Lage.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `kind` | `ModLocLayering.Kind` | Art |
+| `priority` | `int` | innerhalb der Art, größer gewinnt |
+| `directory` | `Path` | Ordner mit `.vjava`-Dateien |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layer(String name, ModLocLayering.Kind kind, int priority, Path directory)` | – | `name`<br>`kind`<br>`priority`<br>`directory` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ModLocLayering.Kind kind()` | – | – | – | – |
+| `int priority()` | – | – | – | – |
+| `Path directory()` | – | – | – | – |
+
+## `ModSdkExporter`
+
+```text
+final class ModSdkExporter
+```
+
+Mod-SDK-Export (`#5846`, Befehl `mod-sdk <projectDir> <outDir>`): erzeugt für ein konkretes Spiel ein Paket mit API-Stubs (`api/`), JSON-Schema für Mod-Manifeste (`schema/`), einem Beispielmod (`examples/hello-mod/`) und Dokumentation (`README.md`). Die Ausgabe enthält keine Kopien des Spielquellcodes; ein Mod baut nur gegen die Stubs. Der Projekttitel stammt aus einer Projektdatei und wird vor dem Einsetzen in Quelltext und Doku auf unkritische Zeichen reduziert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `API_VERSION` | `String` | `"1.0"` | Version der Mod-Schnittstelle, die das Paket beschreibt. |
+| `API_PACKAGE` | `String` | `"de.swfdtf.modsdk"` | Java-Paket der API-Stubs. |
+| `EXAMPLE_PACKAGE` | `String` | `"de.swfdtf.modsdk.example"` | Java-Paket des Beispielmods. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModSdkExporter.Result export(Path projectDir, Path outDir)` | Schreibt das SDK-Paket für das Spiel im Projektverzeichnis nach `outDir`. | `projectDir`: Projektverzeichnis mit `project.vjava.json`<br>`outDir`: Zielverzeichnis (wird angelegt) | Ergebnis mit Dateiliste | `IOException`: wenn der Deskriptor fehlt oder nicht geschrieben werden kann |
+
+## `ModSdkExporter.Result`
+
+```text
+static final record ModSdkExporter.Result
+```
+
+Ergebnis eines Exports.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `root` | `Path` | Wurzel des Pakets |
+| `files` | `List<String>` | relative Pfade der geschriebenen Dateien in sortierter Reihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(Path root, List<String> files)` | Kopiert die Dateiliste. | `root`<br>`files` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path root()` | – | – | – | – |
+| `List<String> files()` | – | – | – | – |
+
+## `ModularSocketSnapper`
+
+```text
+final class ModularSocketSnapper
+```
+
+Präzisions-Snapping für den Level-Editor: Socket-, Grid-, Vertex- und Surface-Ray-Snap sowie Winkel-Inkremente (`#3848`). Die Drehung eines Prefabs ist eine Vierteldrehung um die Y-Achse (`quarterTurnsY` in `0..3`). Sie wird über Vorzeichenwechsel und Vertauschen von X und Z berechnet, ohne `sin`/`cos`. Dadurch sind Socket-Positionen mit gerundeten Maßen exakt. Ein Socket-Snap liefert die neue Position des beweglichen Prefabs; die Abweichung wird über `socketDeviation(Prefab, Socket, Prefab, Socket)` unabhängig von der Snap-Rechnung gemessen. Nicht in der Studio-Oberfläche verdrahtet; nur als Rechen- und Prüfkomponente verfügbar.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ANGLE_INCREMENTS` | `Set<Integer>` | – | Erlaubte Winkel-Inkremente in Grad. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModularSocketSnapper.Point rotateY(ModularSocketSnapper.Point p, int quarterTurns)` | Dreht einen lokalen Punkt um die Y-Achse in Vierteldrehungen (exakt, ohne Trigonometrie). | `p`: lokaler Punkt<br>`quarterTurns`: Anzahl der Vierteldrehungen, `0..3` | gedrehter Punkt | – |
+| `static ModularSocketSnapper.Point worldSocket(ModularSocketSnapper.Prefab prefab, ModularSocketSnapper.Socket socket)` | Liefert die Weltposition eines Sockets eines platzierten Prefabs. | `prefab`: platziertes Prefab<br>`socket`: Socket am Prefab | Weltposition | – |
+| `static ModularSocketSnapper.Prefab snapSocket(ModularSocketSnapper.Prefab moving, ModularSocketSnapper.Socket movingSocket, ModularSocketSnapper.Prefab fixed, ModularSocketSnapper.Socket fixedSocket)` | Schnappt das bewegliche Prefab so an ein festes, dass sich die beiden Sockets an derselben Weltposition treffen. Die Drehung des beweglichen Prefabs bleibt erhalten. | `moving`: bewegliches Prefab (Position wird ignoriert)<br>`movingSocket`: Socket am beweglichen Prefab<br>`fixed`: festes Prefab<br>`fixedSocket`: Socket am festen Prefab | neu platziertes bewegliches Prefab | – |
+| `static float socketDeviation(ModularSocketSnapper.Prefab a, ModularSocketSnapper.Socket sa, ModularSocketSnapper.Prefab b, ModularSocketSnapper.Socket sb)` | Misst die Abweichung zweier Sockets unabhängig über die Transformation beider Prefabs. | `a`: erstes Prefab<br>`sa`: Socket am ersten Prefab<br>`b`: zweites Prefab<br>`sb`: Socket am zweiten Prefab | euklidische Distanz der Weltpositionen (exakt `0.0f` bei Übereinstimmung) | – |
+| `static float snapToGrid(float value, float step)` | Rastet einen Wert auf ein Gitter ein. | `value`: Wert<br>`step`: Rastergröße, muss größer als 0 sein | nächstes Vielfaches von `step` | – |
+| `static float snapAngle(float degrees, int increment)` | Rastet einen Winkel auf ein erlaubtes Inkrement ein. | `degrees`: Winkel in Grad<br>`increment`: Inkrement, einer der Werte in `ANGLE_INCREMENTS` | nächstes Vielfaches des Inkrements in Grad | `IllegalArgumentException`: bei unerlaubtem Inkrement |
+| `static ModularSocketSnapper.Point snapToVertex(ModularSocketSnapper.Point point, float[] vertices, float radius)` | Rastet auf den nächsten Vertex innerhalb eines Radius ein, sonst bleibt der Punkt unverändert. | `point`: Punkt<br>`vertices`: Vertices als flaches Array `x,y,z,...`<br>`radius`: maximaler Fangradius, nicht negativ | nächster Vertex im Radius oder der ursprüngliche Punkt | – |
+| `static Optional<ModularSocketSnapper.Point> raySurfaceHit(ModularSocketSnapper.Point origin, ModularSocketSnapper.Point dir, float surfaceY)` | Schneidet einen Strahl mit der horizontalen Fläche `y = surfaceY` (Surface-Ray-Snap). | `origin`: Strahlursprung<br>`dir`: Richtung, Y-Komponente darf nicht 0 sein<br>`surfaceY`: Höhe der Fläche | Trefferpunkt, falls der Strahl vorwärts auf die Fläche trifft | – |
+
+## `ModularSocketSnapper.Point`
+
+```text
+static final record ModularSocketSnapper.Point
+```
+
+Punkt oder Vektor im Raum.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | X-Komponente |
+| `y` | `float` | Y-Komponente |
+| `z` | `float` | Z-Komponente |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Point(float x, float y, float z)` | – | `x`<br>`y`<br>`z` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+
+## `ModularSocketSnapper.Prefab`
+
+```text
+static final record ModularSocketSnapper.Prefab
+```
+
+Platziertes Prefab.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `position` | `ModularSocketSnapper.Point` | Weltposition des Ursprungs |
+| `quarterTurnsY` | `int` | Drehung um die Y-Achse in Vierteldrehungen, `0..3` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Prefab(ModularSocketSnapper.Point position, int quarterTurnsY)` | Prüft die Komponenten und den Wertebereich der Drehung. | `position`<br>`quarterTurnsY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ModularSocketSnapper.Point position()` | – | – | – | – |
+| `int quarterTurnsY()` | – | – | – | – |
+
+## `ModularSocketSnapper.Socket`
+
+```text
+static final record ModularSocketSnapper.Socket
+```
+
+Anschlussstelle eines Prefabs in lokalen Koordinaten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Socket-Name, z. B. `east` |
+| `local` | `ModularSocketSnapper.Point` | lokale Position relativ zum Prefab-Ursprung (vor der Drehung) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Socket(String id, ModularSocketSnapper.Point local)` | Prüft die Komponenten. | `id`<br>`local` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `ModularSocketSnapper.Point local()` | – | – | – | – |
 
 ## `MtDraftAdapter`
 
@@ -2656,514 +3119,3 @@ Schritte des Assistenten in ihrer festen Reihenfolge.
 | :--- | :--- | :--- | :--- | :--- |
 | `static PortingAssistant.Step[] values()` | – | – | – | – |
 | `static PortingAssistant.Step valueOf(String name)` | – | `name` | – | – |
-
-## `PortingEffortEstimator`
-
-```text
-final class PortingEffortEstimator
-```
-
-Portierungsaufwand-Schätzer (`#5599`). Prüft ein Projekt auf Java-APIs und Binärdateien, die auf einer Zielplattform nicht verfügbar sind, und zählt die blockierenden Befunde je Plattform. Der Aufwand ist eine Heuristik (`HOURS_PER_BLOCKER` je Befund), keine Messung. Java-Quelltext wird über `PortabilityLinter#scanTree` geprüft. Binärdateien im Projekt werden nach Dateiendung bewertet: native Bibliotheken (`.dll`, `.dylib`, `.exe`) blockieren alle Ziele, `.so` sowie Plugin-JARs (`.jar`) Web und iOS, weil dort kein dynamisches Laden möglich ist.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HOURS_PER_BLOCKER` | `double` | `2.0` | Aufwand in Stunden je blockierendem Befund (Heuristik). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PortingEffortEstimator.Report estimate(Path root)` | Schätzt den Portierungsaufwand eines Projektverzeichnisses. | `root`: Projektwurzel | Bericht mit einem Ergebnis je `PortabilityLinter.Target` | `IOException`: wenn das Projekt nicht gelesen werden kann |
-| `static String render(PortingEffortEstimator.Report report)` | Textdarstellung des Berichts: je Plattform Status, Aufwand und die blockierenden Befunde. | `report`: Bericht aus `estimate(Path)` | mehrzeiliger Text | – |
-
-## `PortingEffortEstimator.Blocker`
-
-```text
-static final record PortingEffortEstimator.Blocker
-```
-
-Blockierender Befund einer Zielplattform.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `location` | `String` | Fundstelle relativ zur Projektwurzel, mit `/` als Trenner; bei Java mit Zeilennummer |
-| `api` | `String` | verbotene API oder Art der Binärdatei |
-| `reason` | `String` | Begründung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Blocker(String location, String api, String reason)` | – | `location`<br>`api`<br>`reason` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String location()` | – | – | – | – |
-| `String api()` | – | – | – | – |
-| `String reason()` | – | – | – | – |
-
-## `PortingEffortEstimator.PlatformEstimate`
-
-```text
-static final record PortingEffortEstimator.PlatformEstimate
-```
-
-Ergebnis für eine Zielplattform.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `PortabilityLinter.Target` | Zielplattform |
-| `blockers` | `List<PortingEffortEstimator.Blocker>` | blockierende Befunde in stabiler Reihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PlatformEstimate(PortabilityLinter.Target target, List<PortingEffortEstimator.Blocker> blockers)` | Kompakter Konstruktor: kopiert die Befundliste unveränderlich. | `target`<br>`blockers` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean blocked()` | Ob mindestens ein Befund das Ziel blockiert. | – | `true`, wenn blockierende Befunde vorliegen | – |
-| `double effortHours()` | Geschätzter Aufwand in Stunden. | – | Befundanzahl mal `PortingEffortEstimator#HOURS_PER_BLOCKER` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `PortabilityLinter.Target target()` | – | – | – | – |
-| `List<PortingEffortEstimator.Blocker> blockers()` | – | – | – | – |
-
-## `PortingEffortEstimator.Report`
-
-```text
-static final record PortingEffortEstimator.Report
-```
-
-Gesamtbericht über alle Zielplattformen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `platforms` | `List<PortingEffortEstimator.PlatformEstimate>` | je Zielplattform ein Ergebnis |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(List<PortingEffortEstimator.PlatformEstimate> platforms)` | Kompakter Konstruktor: kopiert die Plattformliste unveränderlich. | `platforms` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<PortingEffortEstimator.PlatformEstimate> platforms()` | – | – | – | – |
-
-## `PostFxNodeEditor`
-
-```text
-final class PostFxNodeEditor extends UiNode
-```
-
-Knoteneditor für den `PostFxComposer` (`#1552`): Ausgang eines Knotens per Ziehen auf einen Eingang verbinden. Verbindungen, die einen Zyklus schlössen, werden abgelehnt; jeder Stand wird mit dem RenderGraph des Composers geprüft, und nur ein gültiger Graph lässt sich als `.vjava`-Preset speichern. Noch nicht in das `StudioWindowController`-Layout eingehängt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `NODE_WIDTH` | `float` | `140.0` | Breite eines Knotens. |
-| `NODE_HEIGHT` | `float` | `56.0` | Höhe eines Knotens. |
-| `PORT` | `float` | `14.0` | Kantenlänge eines Anschlusses. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PostFxNodeEditor()` | Erzeugt den Editor mit Quelle und Ausgabe. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String addNode(PostFxNodeEditor.Kind kind, float x, float y)` | Legt einen Knoten an. | `kind`: Art<br>`x`: Position im Editor<br>`y`: Position im Editor | ID (`scene`, `backbuffer` oder Art mit laufender Nummer) | – |
-| `boolean connect(String from, String to, int port)` | Verbindet den Ausgang eines Knotens mit einem Eingang; eine vorhandene Verbindung wird ersetzt. | `from`: Quelle<br>`to`: Ziel<br>`port`: Eingangsnummer | `false`, wenn abgelehnt (Zyklus oder unmöglicher Anschluss); der Graph bleibt dann unverändert | – |
-| `String inputOf(String id, int port)` | Liefert die Quelle eines Eingangs. | `id`: Knoten<br>`port`: Eingang | Quell-ID oder `null` | – |
-| `String message()` | Liefert die letzte Meldung. | – | Meldung oder leer | – |
-| `List<String> validate()` | Prüft den Graphen. | – | Probleme; leer = gültig | – |
-| `String toVJava()` | Erzeugt das Preset: je Zeile der Composer-Deklaration ein `define`. | – | `.vjava`-Quelltext | `IllegalStateException`: bei ungültigem Graphen |
-| `boolean save(Path file)` | Speichert einen gültigen Graphen. | `file`: Zieldatei | `false` bei ungültigem Graphen (Meldung in `message()`, nichts geschrieben) | `IOException`: bei Schreibfehlern |
-| `Rect2f outputPort(String id)` | Fläche eines Ausgangsanschlusses. | `id`: Knoten | Rechteck | – |
-| `Rect2f inputPort(String id, int port)` | Fläche eines Eingangsanschlusses. | `id`: Knoten<br>`port`: Eingang | Rechteck | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-
-## `PostFxNodeEditor.Kind`
-
-```text
-static final enum PostFxNodeEditor.Kind
-```
-
-Knotenarten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SOURCE` | Szenenbild (genau einmal). |
-| `BLUR` | Weichzeichner. |
-| `BLOOM` | Bloom. |
-| `LUT` | Farbtabelle. |
-| `BLEND` | Mischen zweier Bilder. |
-| `OUTPUT` | Bildschirm (genau einmal). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PostFxNodeEditor.Kind[] values()` | – | – | – | – |
-| `static PostFxNodeEditor.Kind valueOf(String name)` | – | `name` | – | – |
-| `int inputs()` | Anzahl der Eingänge. | – | Eingänge | – |
-
-## `PrefabStampTool`
-
-```text
-final class PrefabStampTool
-```
-
-Prefab-Stamp-Werkzeug des Level-Editors (`#3846`): setzt ganze Entity-Prefabs auf Terrain oder Meshes, richtet sie an der Oberflächennormale aus und wendet optional eine Zufallsdrehung um die Normale sowie Skalierungs-Jitter an. Die Normale wird aus der Oberfläche am Stempelpunkt und an acht Punkten auf dem Wurzelring des Prefabs gemittelt (robust gegen kleine Unebenheiten). Anschließend wird das Prefab senkrecht so verschoben, dass sein höchster Wurzelpunkt die Oberfläche genau berührt: nichts schwebt, die übrigen Wurzelpunkte sind höchstens eingegraben. Die Ergebnisse (`Placement`) tragen die volle Ausrichtung und Skalierung; das `WorldEditorScene.EditorEntity` der Szene speichert bisher nur Position und Gier und nimmt sie noch nicht auf. Nicht thread-sicher (Zufallsfolge).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PrefabStampTool(PrefabStampTool.Settings settings)` | Erzeugt das Werkzeug. | `settings`: Einstellungen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<PrefabStampTool.Placement> stamp(PrefabStampTool.Prefab prefab, PrefabStampTool.Surface surface, double x, double z)` | Stempelt ein Prefab an einen Punkt der Oberfläche. | `prefab`: Prefab<br>`surface`: Oberfläche<br>`x`: Welt X<br>`z`: Welt Z | Platzierung oder leer, wenn dort keine Oberfläche liegt | – |
-| `static Vec3 ringPoint(double radius, int index, int count, double phase)` | Punkt auf dem Wurzelring in lokalen Koordinaten (XZ-Ebene). | `radius`: Ringradius<br>`index`: Punktindex<br>`count`: Punktzahl<br>`phase`: Startwinkel in Radiant | lokaler Punkt mit `y = 0` | – |
-| `static PrefabStampTool.Surface terrain(TerrainSculptor terrain, double originX, double originY, double originZ)` | Terrain-Oberfläche über einer `TerrainSculptor`-Höhenkarte; Dreiecke wie im Physik-Collider und im CDLOD-Gitter (Diagonale von `(x, z)` nach `(x+1, z+1)`). | `terrain`: Höhenkarte<br>`originX`: Weltposition des Texels `(0, 0)` in X<br>`originY`: vertikaler Versatz<br>`originZ`: Weltposition des Texels `(0, 0)` in Z | Oberfläche | – |
-| `static PrefabStampTool.Surface mesh(float[] vertices, int[] triangles)` | Mesh-Oberfläche: die nach oben zeigenden Dreiecke eines Dreiecksnetzes; getroffen wird das höchste Dreieck über dem Punkt (Brute Force, gedacht für Editor-Stempel einzelner Objekte). | `vertices`: Eckpunkte `x, y, z` hintereinander<br>`triangles`: Indexdreiecke (je drei Indizes, so geordnet, dass `(b − a) × (c − a)` nach +Y zeigt) | Oberfläche | `IllegalArgumentException`: bei ungültigen Feldlängen |
-
-## `PrefabStampTool.Hit`
-
-```text
-static final record PrefabStampTool.Hit
-```
-
-Oberflächentreffer.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `point` | `Vec3` | Punkt auf der Oberfläche |
-| `normal` | `Vec3` | Einheitsnormale (zeigt nach oben) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Hit(Vec3 point, Vec3 normal)` | – | `point`<br>`normal` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Vec3 point()` | – | – | – | – |
-| `Vec3 normal()` | – | – | – | – |
-
-## `PrefabStampTool.Part`
-
-```text
-static final record PrefabStampTool.Part
-```
-
-Teil eines Prefabs (eine Entity des Entity-Baums).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Entity-Name |
-| `offset` | `Vec3` | Position relativ zum Prefab-Ursprung (Wurzelpunkt am Boden, Y nach oben) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Part(String name, Vec3 offset)` | Prüft die Angaben. | `name`<br>`offset` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `Vec3 offset()` | – | – | – | – |
-
-## `PrefabStampTool.PlacedPart`
-
-```text
-static final record PrefabStampTool.PlacedPart
-```
-
-Platzierte Entity eines Prefabs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Entity-Name |
-| `position` | `Vec3` | Weltposition |
-| `rotation` | `Quat` | Weltdrehung |
-| `scale` | `double` | Maßstab |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PlacedPart(String name, Vec3 position, Quat rotation, double scale)` | – | `name`<br>`position`<br>`rotation`<br>`scale` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `Vec3 position()` | – | – | – | – |
-| `Quat rotation()` | – | – | – | – |
-| `double scale()` | – | – | – | – |
-
-## `PrefabStampTool.Placement`
-
-```text
-static final record PrefabStampTool.Placement
-```
-
-Ergebnis eines Stempels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `prefab` | `String` | Prefab-Name |
-| `position` | `Vec3` | Weltposition des Prefab-Ursprungs (Wurzelpunkt) |
-| `rotation` | `Quat` | Weltdrehung des Prefabs |
-| `scale` | `double` | Maßstab |
-| `parts` | `List<PrefabStampTool.PlacedPart>` | platzierte Entities |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Placement(String prefab, Vec3 position, Quat rotation, double scale, List<PrefabStampTool.PlacedPart> parts)` | – | `prefab`<br>`position`<br>`rotation`<br>`scale`<br>`parts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Vec3 toWorld(Vec3 local)` | Weltposition eines Punktes im lokalen Prefab-Raum. | `local`: Punkt relativ zum Prefab-Ursprung (ungeskaliert) | Weltpunkt | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String prefab()` | – | – | – | – |
-| `Vec3 position()` | – | – | – | – |
-| `Quat rotation()` | – | – | – | – |
-| `double scale()` | – | – | – | – |
-| `List<PrefabStampTool.PlacedPart> parts()` | – | – | – | – |
-
-## `PrefabStampTool.Prefab`
-
-```text
-static final record PrefabStampTool.Prefab
-```
-
-Prefab: Entity-Baum mit Wurzelring.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Prefab-Name |
-| `rootRadius` | `double` | Radius des Wurzelrings (Stammfuß) in Metern; liegt in der lokalen XZ-Ebene |
-| `parts` | `List<PrefabStampTool.Part>` | Entities des Prefabs (mindestens eine) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Prefab(String name, double rootRadius, List<PrefabStampTool.Part> parts)` | Prüft Radius und Teileliste. | `name`<br>`rootRadius`<br>`parts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `double rootRadius()` | – | – | – | – |
-| `List<PrefabStampTool.Part> parts()` | – | – | – | – |
-
-## `PrefabStampTool.Settings`
-
-```text
-static final record PrefabStampTool.Settings
-```
-
-Stempel-Einstellungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `alignToNormal` | `boolean` | `true` = Hochachse folgt der Oberflächennormale, sonst bleibt das Prefab senkrecht |
-| `randomYaw` | `boolean` | `true` = zufällige Drehung um die Hochachse des Prefabs |
-| `scaleJitter` | `double` | Streuung des Maßstabs `0..0.9`: Faktor gleichverteilt in `[1−j, 1+j]` |
-| `seed` | `long` | Startwert der Zufallsfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Settings(boolean alignToNormal, boolean randomYaw, double scaleJitter, long seed)` | Prüft die Streuung. | `alignToNormal`<br>`randomYaw`<br>`scaleJitter`<br>`seed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean alignToNormal()` | – | – | – | – |
-| `boolean randomYaw()` | – | – | – | – |
-| `double scaleJitter()` | – | – | – | – |
-| `long seed()` | – | – | – | – |
-
-## `PrefabStampTool.Surface`
-
-```text
-static interface PrefabStampTool.Surface
-```
-
-Oberfläche, auf die gestempelt wird.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `PrefabStampTool.Hit hitDown(double x, double z)` | Oberflächenpunkt senkrecht unter `(x, z)`: die höchste nach oben zeigende Fläche. | `x`: Welt X<br>`z`: Welt Z | Treffer oder `null`, wenn dort keine Oberfläche liegt | – |
-
-## `ProfilerTraceExporter`
-
-```text
-final class ProfilerTraceExporter
-```
-
-Exportiert Profiler-Spannen (CPU, GPU, Script, Audio) als Chrome-Trace-Event-JSON für `chrome://tracing` oder Perfetto (`#1398`). Jede Span wird als vollständiges Ereignis mit Phase `X` geschrieben; `ts` und `dur` stehen in Mikrosekunden. `Recorder#toJson()` lehnt ungeschlossene Spannen ab. Die Prüfung umfasst die verwendeten Felder und Zeitstempel; sie ist kein Abgleich gegen ein externes JSON-Schema.
-
-## `ProfilerTraceExporter.Category`
-
-```text
-static final enum ProfilerTraceExporter.Category
-```
-
-Kategorie einer Profiler-Span.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CPU` | Prozessor-Zeit der Simulation und Ausgabe. |
-| `GPU` | Grafikkarten-Zeit. |
-| `SCRIPT` | Skript-Laufzeit (vJava). |
-| `AUDIO` | Audio-Verarbeitung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ProfilerTraceExporter.Category[] values()` | – | – | – | – |
-| `static ProfilerTraceExporter.Category valueOf(String name)` | – | `name` | – | – |
-
-## `ProfilerTraceExporter.Recorder`
-
-```text
-static final class ProfilerTraceExporter.Recorder
-```
-
-Sammelt Spannen eines Threads. `begin(String, Category, long)` und `end(long)` bilden die Verschachtelung über einen Stapel: die zuletzt geöffnete Span wird zuerst geschlossen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Recorder()` | Erzeugt einen leeren Recorder ohne offene Spannen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void begin(String name, ProfilerTraceExporter.Category category, long startNanos)` | Öffnet eine Span. | `name`: Name der Span<br>`category`: Kategorie der Span<br>`startNanos`: Startzeit in Nanosekunden, nicht negativ | – | `IllegalArgumentException`: bei ungültigen Feldern |
-| `void end(long endNanos)` | Schließt die zuletzt geöffnete Span. | `endNanos`: Endzeit in Nanosekunden, nicht vor dem Start | – | `IllegalStateException`: wenn keine Span offen ist<br>`IllegalArgumentException`: wenn die Endzeit vor dem Start liegt |
-| `List<ProfilerTraceExporter.Span> spans()` | Liefert die abgeschlossenen Spannen in Abschlussreihenfolge. | – | unveränderliche Kopie der Spannen | – |
-| `String toJson()` | Exportiert alle abgeschlossenen Spannen als Chrome-Trace-JSON. | – | JSON-Text mit dem Feld `traceEvents` | `IllegalStateException`: wenn noch Spannen offen sind |
-
-## `ProfilerTraceExporter.Span`
-
-```text
-static final record ProfilerTraceExporter.Span
-```
-
-Abgeschlossene Profiler-Span.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name der Span, nicht leer |
-| `category` | `ProfilerTraceExporter.Category` | Kategorie der Span |
-| `startNanos` | `long` | Startzeit in Nanosekunden, nicht negativ |
-| `durationNanos` | `long` | Dauer in Nanosekunden, nicht negativ |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Span(String name, ProfilerTraceExporter.Category category, long startNanos, long durationNanos)` | Prüft die Felder der Span. | `name`<br>`category`<br>`startNanos`<br>`durationNanos` | `IllegalArgumentException`: bei leerem Namen, fehlender Kategorie oder negativen Zeiten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `ProfilerTraceExporter.Category category()` | – | – | – | – |
-| `long startNanos()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |

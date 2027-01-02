@@ -74,6 +74,96 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `TimelineNode` | `record` | Inhaltsadressierter Story-Checkpoint (`id`, `payloadHash`, `parents`, `edge`); ID = BLAKE3 über Payload-Hash, Eltern und Kante. |
 | `TimelineNode.ChoiceEdge` | `record` | Choice-Kanten-Metadaten (`choiceId`, `optionIndex`, `label`), `none(label)` für Wurzel/Merge. |
 | `MerkleTimelineDag` | `final class` | Content-addressable Merkle-DAG mit Payload-Deduplizierung, `importFrom`-Vereinigung, Generationen, `ancestors`, deterministischem `lowestCommonAncestor` und `verify` (`#2224`). |
+| `StringInternPoolSegment` | `final class` | `#2253`: String-Tabelle für Binär-Saves |
+| `BitPackedFlagVector` | `final class` | `#2254`: Story-Flags in 64-Bit-Wörtern |
+| `PrimitiveTypedArrayCodec` | `final class` | `#2255`: primitive Arrays ohne Boxing |
+| `CopyOnWriteListView` | `final class` | `#2256`: Liste mit unveränderlichen Snapshots |
+| `CopyOnWriteMapView` | `final class` | `#2256`: Map mit unveränderlichen Snapshots |
+| `HybridLogicalClock` | `final class` | `#2272`: kausale Zeitstempel über Geräte |
+| `ObservedRemoveSet` | `final class` | `#2273`: OR-Set-CRDT für Sammlungen |
+| `PnCounterStateValue` | `final class` | `#2274`: Zähler über Geräte |
+| `PerSlotNonceGenerator` | `final class` | `#2288`: 192-Bit-Nonces je Slot |
+| `PrngStreamIsolator` | `final class` | `#2293`: getrennte Zufallsströme je Teilsystem |
+| `FloatingPointStateSanitizer` | `final class` | `#2295`: findet NaN/Infinity mit Variablenpfad |
+| `DefaultValueOmissionEncoder` | `final class` | `#2306`: speichert nur Abweichungen von `default` |
+| `KeyframeIntervalPolicy` | `final class` | `#2252`: neuer Keyframe bei langer oder großer Delta-Kette |
+| `DeviceSessionRegistry` | `final class` | `#2280`: Geräte mit dauerhafter UUID |
+| `AntiRollbackMonotonicCounter` | `final class` | `#2285`: erkennt veraltete Spielstände |
+| `DesyncStacktraceCapturer` | `final class` | `#2296`: Ringpuffer der letzten 64 Ereignisse |
+| `ReplaySpeedController` | `final class` | `#2297`: 0,25x bis 16x mit festen Ticks |
+| `DeterministicTimerScheduler` | `final class` | `#2301`: Timer in Logik-Ticks |
+| `UnknownFieldPreservationBag` | `final class` | `#2304`: bewahrt unbekannte Felder |
+| `SegmentDirectoryContainer` | `final class` | `#2305`, `#2308`: Segmente mit Inhaltsverzeichnis und eigener Prüfsumme |
+| `TransactionalBatchCommitObserver` | `final class` | `#2309`: Listener erst nach sicherem Schreiben |
+| `DeltaCompactionJob` | `final class` | `#2258`: fasst Delta-Ketten im Virtual Thread zusammen, Tausch per CAS. |
+| `SiblingChoicePreview` | `final class` | `#2267`: Tooltip-Zeilen: gesehene Optionen im Klartext, Rest maskiert. |
+| `AutoPruneTempBranches` | `final class` | `#2268`: entfernt alte Auto-/Quick-Blätter, schützt manuelle Saves und Endings. |
+| `DotGraphTimelineExporter` | `final class` | `#2271`: Save-Baum als Mermaid oder Graphviz, CLI. |
+| `CloudQuotaBudgeter` | `final class` | `#2275`: halbiert alte Thumbnails ab 90 % Quote. |
+| `OfflineSyncOutboxQueue` | `final class` | `#2276`: persistente Sync-Warteschlange mit Idempotenz-Schlüsseln und Backoff. |
+| `BandwidthThrottledSyncAdapter` | `final class` | `#2278`: Token-Bucket um einen Upload-Stream. |
+| `SyncConflictDryRunSimulator` | `final class` | `#2279`: Drei-Wege-Vergleich zweier Verzeichnisse, nur lesend. |
+| `SelectiveSlotSyncFilter` | `final class` | `#2281`: schließt Debug-, Ephemeral- und Glob-Slots vom Sync aus. |
+| `ModPayloadNamespaces` | `final class` | `#2290`: getrennte Save-Namensräume je Mod, optional signiert. |
+| `WalCheckpointCompactor` | `final class` | `#2302`: faltet das WAL in eine Basisdatei. |
+| `SchemaMigrationChain` | `final class` | `#2303`: kürzester Migrationspfad im Speicher. |
+| `RecoveryKeyCode` | `final class` | `#2282`: Base32-Transfercode für einen Save-Schlüssel. |
+| `SealedSaveEnvelope` | `final class` | `#2283/#2284`: verschlüsselter Save mit lesbarem, authentifiziertem Vorspann und Fehlercodes. |
+| `SaveInspectorDecryptionCli` | `final class` | `#2287`: entschlüsselt einen Umschlag für die Fehlersuche. |
+| `TimelineUndoRedoStack` | `final class` | `#2270`: vor und zurück zwischen Sprüngen im Save-Baum. |
+| `ReplayCoverageHeatmap` | `final class` | `#2300`: Label- und Choice-Abdeckung als coverage.json. |
+| `ReplayBundle` | `record` | `#2298`: `.vreplay`-Container mit Prüfsumme und Versionswarnungen. |
+| `PersistentRedBlackTree<K,V>` | `final class` | `#2313`: persistente sortierte Map mit allokationsfreier Bereichsabfrage. |
+| `MultiValueRegister<V>` | `final class` | `#2320`: behält konkurrierende Werte bis zur Auflösung. |
+| `ShamirSecretSharing` | `final class` | `#2321`: k-aus-n-Fragmente eines Schlüssels über GF(256). |
+| `DeterministicGuidGenerator` | `final class` | `#2330`: UUIDv5 aus Run-Seed, Scope und Zähler. |
+| `VectorClockCompactor` | `final class` | `#2319`: entfernt vom Cloud-Checkpoint gedeckte Geräte-Einträge. |
+| `AutoCipherSelector` | `final class` | `#2291`: AES-GCM oder XChaCha, Cipher-ID im Header. |
+| `DeterministicCallbackPriorityQueue` | `final class` | `#2359`: Callbacks eines Ticks in Registrierungsreihenfolge. |
+| `TimelineMergeAnchor` | `final class` | `#2315`: Knoten mit zwei Routen als Eltern, Flag-Prüfung über Vorfahren. |
+| `AdaptiveRollbackWindowManager` | `final class` | `#2325`: ausdünnender Rollback-Verlauf mit Byte-Grenze. |
+| `ColumnarTimeSeriesSegment` | `final class` | `#2335`: Spalte als Delta-of-Delta, komprimiert. |
+| `SaveBundleIntegrityScrubber` | `final class` | `#2352`: prüft Chunk-Dateien per BLAKE3 und stellt sie wieder her. |
+| `AtomicMultiFileCommitBundle` | `final class` | `#2356`: mehrere Dateien gemeinsam ändern oder zurückrollen. |
+| `SeasonalEventTimeLockFlag` | `final class` | `#2367`: Zeitfenster nur mit signiertem Server-Zeitstempel. |
+| `MultiCurrencyPrecisionLedger` | `final class` | `#2382`: Append-Only-Buchungen mit BigDecimal. |
+| `ConfigurableRetentionPolicy` | `record` | `#2389`: wählt aufzuräumende Saves. |
+| `AuditTrailExportCsv` | `final class` | `#2400`: Profil-Ereignisse als CSV. |
+| `TimelineSubtreeExporter` | `final class` | `#2266`: Zweig mit Vorgeschichte als `.vtree`. |
+| `CloudSyncChaosProxy` | `final class` | `#2337`: Endpoint mit eingestreuten Netzwerkfehlern. |
+| `StateCodecProvider<T>` | `interface` | `#2339`: ServiceLoader-SPI für eigene Codecs. |
+| `MultiTenantProfileKeyring` | `final class` | `#2343`: Salt und Schlüssel je Profil. |
+| `SchemaBackwardCompatGenerator` | `final class` | `#2357`: Gerüst für `SaveMigrationStep`, CLI. |
+| `CrossSaveDowngradeExport` | `final class` | `#2397`: Abwärts-Export mit Warnungen. |
+| `EncryptedTempSpillBuffer` | `final class` | `#2360`: verschlüsselte Temp-Datei für große Puffer. |
+| `CloudSyncConflictSimulatorCli` | `final class` | `#2361`: Konvergenz-Stresstest der CRDTs, CLI. |
+| `ReplayChecksumDiffReportHtml` | `final class` | `#2386`: eigenständige HTML-Diagnose bei Desync. |
+| `SaveRunArchiver` | `final class` | `#2387`: alte Durchläufe als `.varchive`. |
+| `SaveSlotStressFuzzCli` | `final class` | `#2394`: Fuzz gegen den KStateV2-Parser, CLI. |
+| `RouteCompletionCalculator` | `final class` | `#2269`: Anteil besuchter Entscheidungskanten. |
+| `SchemaMigrationFuzzHarness` | `final class` | `#2318`: Zufalls-Altstände durch die Migrationskette. |
+| `WalGroupCommitScheduler` | `final class` | `#2328`: gemeinsamer Flush je Zeitfenster. |
+| `TamperEvidenceReceiptChain` | `final class` | `#2333`: Hash-Kette über Checkpoints. |
+| `SaveSizeAnomalyGuard` | `final class` | `#2340`: Warnung `KSTATE042` bei Wachstum. |
+| `DeltaChainDepthHistogram` | `final class` | `#2345`: Telemetrie über Delta-Ketten. |
+| `SchemaCanonicalFingerprint` | `final class` | `#2347`: SHA-256 über Feld-IDs und Typen. |
+| `SubByteHuffmanEventEncoder` | `final class` | `#2354`: Huffman für Eingabe-Events. |
+| `SparseTileGrid` | `final class` | `#2358`: dünn besetzte Weltkarte. |
+| `SpeedrunSplitExporter` | `final class` | `#2364`: LiveSplit-Export aus signiertem Replay. |
+| `BatteryAwareAutoSaveThrottler` | `final class` | `#2399`: Wartung pausiert bei wenig Akku. |
+| `CrossSavePlatformIdMapper` | `final class` | `#2322`: Plattform-Tokens übersetzen. |
+| `ShadowSimulationDesyncDetector<I>` | `final class` | `#2323`: Schatten-Simulation je Tick. |
+| `MinigamePhysicsSnapshotAdapter` | `final class` | `#2331`: JOML-Werte bitgenau im Puffer. |
+| `CloudDeltaPackNegotiator` | `final class` | `#2332`: Timeline-Abgleich mit Bloomfilter. |
+| `ReadOnlySaveMount` | `final class` | `#2336`: Saves von schreibgeschützten Medien. |
+| `SnapshotPinRegistry<T>` | `final class` | `#2342`: Pins halten Snapshot-Wurzeln fest. |
+| `CommunityChallengeSeedBox` | `final class` | `#2374`: Challenge-Code mit Startzustand. |
+| `SchemaDocMarkdownPublisher` | `final class` | `#2390`: Markdown-Referenz der Save-Typen. |
+| `SaveSlotBadges` | `final class` | `#2391`: Badges in den Metadaten. |
+| `ReplayKeyframeSeekIndex` | `final class` | `#2292`: Keyframes in `.vreplay` zum Vorspulen. |
+| `SchemaRegistryDiffLinter` | `final class` | `#2307`: Build-Prüfung der Feld-IDs (`KSCHEMA001..005`). |
+| `RollbackAudioCrossfader` | `final class` | `#2316`: Hann-Überblendung beim Rücksprung. |
+| `SaveMigrationDryRunCli` | `final class` | `#2346`: Migrationsprobe über echte Saves. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |

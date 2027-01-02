@@ -646,6 +646,19 @@ tasks.register('checkNarrative', JavaExec) {
     args(project.findProperty('narrativeProject')?.toString() ?: 'demo/project')
 }
 
+// #3262: ./gradlew auditLocalization -Pl10nProject=/pfad (Standard demo/project); nicht in check.
+tasks.named('check') {
+    dependsOn 'auditLocalization'
+}
+
+tasks.register('auditLocalization', JavaExec) {
+    group = 'verification'
+    description = 'Audits translation completeness, orphans and placeholder/ICU types (#3262).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.LocalizationAudit'
+    args(project.findProperty('l10nProject')?.toString() ?: 'demo/project')
+}
+
 // #3051: ./gradlew migrateTemplateProject -PtemplateProject=/pfad/zum/v1-projekt (legt <projekt>.backup-v1 an)
 tasks.register('migrateTemplateProject', JavaExec) {
     group = 'kagayaki'

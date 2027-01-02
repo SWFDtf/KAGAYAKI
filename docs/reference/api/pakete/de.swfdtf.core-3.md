@@ -1434,6 +1434,7 @@ Centralized GLFW input tracker supporting keyboard states, modifiers, Unicode te
 | `float getGamepadAxis(int axis)` | Returns the deadzone-filtered axis value on the active gamepad. | `axis`: GLFW gamepad axis constant (`0..5`) | axis value in `[-1.0, 1.0]`, or `0.0` inside deadzone or if disconnected | – |
 | `float getGamepadAxis(int joystickId, int axis)` | Returns the deadzone-filtered axis value on the specified gamepad slot. | `joystickId`: joystick slot index (`0..15`)<br>`axis`: GLFW gamepad axis constant (`0..5`) | axis value in `[-1.0, 1.0]` with deadzone applied | – |
 | `float getRawGamepadAxis(int joystickId, int axis)` | Returns the raw unfiltered axis value on the specified gamepad slot. | `joystickId`: joystick slot index (`0..15`)<br>`axis`: GLFW gamepad axis constant (`0..5`) | raw axis value or `0.0f` if invalid/disconnected | – |
+| `void setStickOuterThreshold(float threshold)` | Ausschlag, ab dem ein Stick als voll gilt (`#2458`). | `threshold`: `(0.0, 1.0]` | – | – |
 | `void setGamepadDeadzone(float gamepadDeadzone)` | Sets the analog stick deadzone threshold used by `getGamepadAxis(int)`. | `gamepadDeadzone`: deadzone threshold in `[0.0, 1.0)` | – | – |
 | `float getGamepadDeadzone()` | Returns the configured analog stick deadzone threshold. | – | deadzone threshold | – |
 | `void reset()` | Resets all held keys, buttons, typed character buffer, scroll deltas, and gamepad states. | – | – | – |

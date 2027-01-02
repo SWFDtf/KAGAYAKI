@@ -1,8 +1,45 @@
-# `de.swfdtf.ui`: CompassBarWidget bis FrameBudgetGraph.Zone
+# `de.swfdtf.ui`: ColorPickerPopover bis FrameBudgetGraph
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ColorPickerPopover`
+
+```text
+final class ColorPickerPopover extends UiNode
+```
+
+Farbwähler mit Sättigungs-/Helligkeitsfeld, Farbton-Regler, Pipette, Hex-, RGBA- und OKLCH-Eingabe sowie WCAG-Kontrast-Plakette (`#1898`). Einzige Wahrheit sind OKLCH und Alpha; Hex und RGBA werden daraus abgeleitet. Eine Eingabe, die der angezeigten Farbe entspricht, ändert den OKLCH-Wert nicht.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ColorPickerPopover(Supplier<String> sampler)` | Erzeugt den Wähler. | `sampler`: liefert die Farbe unter der Pipette als `#rrggbb` oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `OklchColor color()` | Aktuelle Farbe. | – | OKLCH-Wert | – |
+| `void setColor(OklchColor value)` | Setzt den OKLCH-Wert. | `value`: Farbe | – | – |
+| `void setAlpha255(int value)` | Setzt die Deckkraft. | `value`: `0..255` | – | – |
+| `String hex()` | Hex-Darstellung. | – | `#rrggbb`, bei Transparenz `#rrggbbaa` | – |
+| `int[] rgba()` | RGBA-Darstellung. | – | vier Werte `0..255` | – |
+| `boolean setHex(String value)` | Übernimmt eine Hex-Eingabe. | `value`: `#rrggbb` oder `#rrggbbaa` | `false` bei ungültiger Eingabe | – |
+| `void setRgba(int r, int g, int b, int a)` | Übernimmt eine RGBA-Eingabe. | `r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`a`: Alpha, jeweils `0..255` | – | – |
+| `void setHsb(double hueDegrees, double saturation, double brightness)` | Setzt Sättigung und Helligkeit beim aktuellen HSB-Farbton. | `hueDegrees`: HSB-Farbton<br>`saturation`: `[0, 1]`<br>`brightness`: `[0, 1]` | – | – |
+| `double[] hsb()` | Aktuelle HSB-Werte der angezeigten Farbe. | – | Farbton in Grad, Sättigung, Helligkeit | – |
+| `void setContrastBackground(String hex)` | Setzt die Hintergrundfarbe der Kontrastprüfung. | `hex`: `#rrggbb` | – | – |
+| `double contrastRatio()` | Kontrast der (auf den Hintergrund komponierten) Farbe. | – | Verhältnis | – |
+| `String contrastBadge()` | Text der Kontrast-Plakette. | – | Verhältnis mit Stufe | – |
+| `TextInput hexInput()` | Hex-Eingabefeld. | – | Feld | – |
+| `TextInput rgbaInput()` | RGBA-Eingabefeld (`r, g, b, a`). | – | Feld | – |
+| `TextInput oklchInput()` | OKLCH-Eingabefeld (`L C H`). | – | Feld | – |
+| `Rect2f fieldBounds()` | Sättigungs-/Helligkeitsfeld. | – | Rechteck | – |
+| `Rect2f hueBounds()` | Farbton-Regler. | – | Rechteck | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
 
 ## `CompassBarWidget`
 
@@ -3085,70 +3122,3 @@ CPU-Frame-Budget-Graph über die letzten `{@value #HISTORY}` Frames mit zwei Bud
 | `Optional<FrameBudgetGraph.FrameSample> frozenFrame()` | Eingefrorener Ausreißer. | – | Frame, falls per Klick gewählt | – |
 | `List<String> culpritPath()` | Verursachende Zone des eingefrorenen Frames: die Zone mit der größten Eigenzeit. | – | Pfad von der Wurzel bis zur Zone; leer, wenn nichts eingefroren ist oder die meiste Zeit außerhalb aller Zonen liegt | – |
 | `List<String> detailLines()` | Textzeilen des Call-Trees, wie sie unter dem Graphen gezeichnet werden. | – | Zeilen; die verursachende Zone trägt den Zusatz `<== Ursache` | – |
-
-## `FrameBudgetGraph.FrameSample`
-
-```text
-static final record FrameBudgetGraph.FrameSample
-```
-
-Ein Frame der Historie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `long` | fortlaufende Frame-Nummer |
-| `durationNanos` | `long` | Frame-Dauer |
-| `zones` | `List<FrameBudgetGraph.Zone>` | Wurzelzonen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameSample(long index, long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Kopiert die Zonenliste. | `index`<br>`durationNanos`<br>`zones` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long index()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |
-| `List<FrameBudgetGraph.Zone> zones()` | – | – | – | – |
-
-## `FrameBudgetGraph.Zone`
-
-```text
-static final record FrameBudgetGraph.Zone
-```
-
-Eine gemessene Zone.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Subsystem-/Zonenname |
-| `durationNanos` | `long` | Dauer inklusive Kindzonen |
-| `children` | `List<FrameBudgetGraph.Zone>` | Kindzonen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Zone(String name, long durationNanos, List<FrameBudgetGraph.Zone> children)` | Kopiert die Kindliste. | `name`<br>`durationNanos`<br>`children` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long selfNanos()` | Eigenzeit ohne Kindzonen. | – | Nanosekunden | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |
-| `List<FrameBudgetGraph.Zone> children()` | – | – | – | – |

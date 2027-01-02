@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.Plugin
+# `de.swfdtf.tools`: ActionPlatformerStarter bis ClassObfuscator.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -10,7 +10,7 @@
 final class ActionPlatformerStarter
 ```
 
-Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2D` (`#3034`): ein Side-Scrolling-Level mit drei Gegnertypen, Checkpoints, Sammelobjekten, beweglichen Plattformen, einem Endgegner-Raum sowie deterministischem Headless-Physik-Replay über `PlatformerBody2D`. Der Lauf ist vollständig deterministisch. `recordBotRun()` erzeugt einen Bot-Lauf und liefert seine Sprungeingaben; `replay(List)` spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage reproduzierbar prüfen.
+Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2D` (`#3034`, `#3061`, `#3062`, `#3063`): ein Side-Scrolling-Level mit drei Gegnertypen, Checkpoints, Sammelobjekten, beweglichen Plattformen, einem Endgegner-Raum, erweiterten Bewegungsfähigkeiten (`PlatformerAbilities`), Einweg-Plattformen und zerbrechlichen Blöcken (`OneWayTileCollider`), Treffer-Feedback (`CombatJuiceController`) sowie deterministischem Headless-Physik-Replay über `PlatformerBody2D`. Der Lauf ist vollständig deterministisch. `recordBotRun()` erzeugt einen Bot-Lauf und liefert seine Sprungeingaben; `replay(List)` spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage reproduzierbar prüfen.
 
 **Felder und Konstanten**
 
@@ -33,6 +33,8 @@ Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `ActionPlatformerStarter.LevelSimulation createLevelSimulation()` | Erzeugt eine vollständige `LevelSimulation` für das `ACTION_PLATFORMER_2D`-Level mit Wall-Slide/Wall-Jump/Air-Dash, Einweg-Plattformen, zerbrechlichem Block und Combat-Juice. | – | neue Level-Simulation | – |
+| `static boolean applyHazardContact(StateStore state, double hazardX, double playerX)` | Wendet einen Gefahrenkontakt im `.vjava`-Skript über `CombatJuiceController` auf den `StateStore` an. Aktive I-Frames ignorieren weitere Kontaktschäden zuverlässig. | `state`: Spielzustand<br>`hazardX`: X-Koordinate der Gefahr<br>`playerX`: X-Koordinate der Spielfigur | `true`, wenn Schaden wirksam wurde und ein Leben abgezogen wurde | – |
 | `List<Rect2f> solids()` | Liefert die festen Rechtecke des Levels (Bodensegmente). | – | Bodensegmente | – |
 | `int passageCount()` | Liefert die Anzahl der Lücken, die vollständig überquert werden müssen. | – | Lückenzahl | – |
 | `ActionPlatformerStarter.Run recordBotRun()` | Spielt einen Bot-Lauf, der vor jeder Lücke springt, und liefert seine Eingaben. | – | Ergebnis mit aufgezeichneten Sprungeingaben | – |
@@ -60,6 +62,24 @@ Die drei Gegnertypen des Side-Scrolling-Levels.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ActionPlatformerStarter.EnemyType[] values()` | – | – | – | – |
 | `static ActionPlatformerStarter.EnemyType valueOf(String name)` | – | `name` | – | – |
+
+## `ActionPlatformerStarter.LevelSimulation`
+
+```text
+static final class ActionPlatformerStarter.LevelSimulation
+```
+
+Verknüpfte Level-Simulation der `ACTION_PLATFORMER_2D`-Vorlage mit `PlatformerAbilities` (`#3061`), `OneWayTileCollider` (`#3062`) und `CombatJuiceController` (`#3063`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PlatformerAbilities.StepEvent step(PlatformerAbilities.Input input)` | Simuliert einen 60-Hz-Frame. | `input`: Frame-Eingabe | Ereignisse des Frames | – |
+| `CombatJuiceController.HitResult onHazardContact(int damage, double hazardX)` | Meldet einen Gegnerkontakt an den `CombatJuiceController` (50 ms Hitstop, Rückstoß, 1,0 s I-Frames). | `damage`: Schadenspunkte<br>`hazardX`: X-Position der Gefahrenquelle | Trefferergebnis | – |
+| `PlatformerAbilities abilities()` | Liefert den erweiterten Bewegungskörper. | – | Fähigkeiten-Körper | – |
+| `OneWayTileCollider oneWayCollider()` | Liefert den Collider für Einweg-Plattformen und zerbrechliche Blöcke. | – | Einweg-/Block-Collider | – |
+| `CombatJuiceController combatJuice()` | Liefert den Hitstop-/Knockback-/I-Frame-Controller. | – | Combat-Juice-Controller | – |
 
 ## `ActionPlatformerStarter.Run`
 
@@ -962,6 +982,65 @@ Virtualisiertes Treffer-Grid des Asset-Browsers (`#1243`): nur die sichtbaren Ze
 | `boolean select(String path)` | Selektiert ein Asset und scrollt es in den sichtbaren Bereich (`#1285`). | `path`: Asset-Pfad | `false`, wenn das Asset nicht unter den Treffern ist | – |
 | `String selected()` | Selektiertes Asset. | – | Pfad oder `null` | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `AssetBudgetLinter`
+
+```text
+final class AssetBudgetLinter
+```
+
+Asset-Budget-Linter für Texturgrößen, UI-Icons und Audiobitraten (`#3264`). Emittiert `VJavaLinter.Severity#WARNING`-Diagnosen mit Code `{@value #CODE}` bei: • Texturen über `maxTextureDimensionPx` (Standard: 4096 px) — mit Hinweis bei Nicht-Potenz-von-Zwei, • überdimensionierten UI-Icons über `maxUiIconDimensionPx` (Standard: 512 px), • unkomprimierten WAV-Musikdateien (ab `maxWavMusicDurationSeconds` bzw. `maxWavMusicBytes`) sowie • Audiodateien oberhalb der maximalen geschätzten Bitrate (`maxAudioBitrateKbps`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE` | `String` | `"ASSET_BUDGET_EXCEEDED"` | Stabiler Diagnosecode für alle Budget-Überschreitungen. |
+| `DEFAULT_BUDGET` | `AssetBudgetLinter.Budget` | – | Standard-Budget für KAGAYAKI-Projekte. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaLinter.LintIssue> lint(Path projectDir)` | Prüft alle Assets unter `projectDir/assets` mit `DEFAULT_BUDGET`. | `projectDir`: Projektwurzel | Liste gefundener `{@value #CODE}`-Diagnosen | – |
+| `static List<VJavaLinter.LintIssue> lint(Path projectDir, AssetBudgetLinter.Budget budget)` | Prüft alle Assets unter `projectDir/assets` gegen das angegebene Budget. | `projectDir`: Projektwurzel<br>`budget`: Schwellenwerte | Liste gefundener `{@value #CODE}`-Diagnosen | – |
+
+## `AssetBudgetLinter.Budget`
+
+```text
+static final record AssetBudgetLinter.Budget
+```
+
+Konfigurierbare Schwellenwerte für den Asset-Budget-Linter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `maxTextureDimensionPx` | `int` | maximale Breite/Höhe regulärer Texturen in Pixeln |
+| `maxUiIconDimensionPx` | `int` | maximale Breite/Höhe von UI-Icons in Pixeln |
+| `maxWavMusicDurationSeconds` | `double` | maximale Dauer unkomprimierter WAV-Musik in Sekunden |
+| `maxWavMusicBytes` | `long` | maximale Dateigröße unkomprimierter WAV-Musik in Bytes |
+| `maxAudioBitrateKbps` | `double` | maximale geschätzte Bitrate komprimierter Audiodateien in kbit/s |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Budget(int maxTextureDimensionPx, int maxUiIconDimensionPx, double maxWavMusicDurationSeconds, long maxWavMusicBytes, double maxAudioBitrateKbps)` | Prüft positive Schwellenwerte. | `maxTextureDimensionPx`<br>`maxUiIconDimensionPx`<br>`maxWavMusicDurationSeconds`<br>`maxWavMusicBytes`<br>`maxAudioBitrateKbps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int maxTextureDimensionPx()` | – | – | – | – |
+| `int maxUiIconDimensionPx()` | – | – | – | – |
+| `double maxWavMusicDurationSeconds()` | – | – | – | – |
+| `long maxWavMusicBytes()` | – | – | – | – |
+| `double maxAudioBitrateKbps()` | – | – | – | – |
 
 ## `AssetCatalogIndex`
 
@@ -3089,141 +3168,3 @@ Ergebnis eines Laufs.
 | `Map<String, byte[]> classes()` | – | – | – | – |
 | `Map<String, String> classMapping()` | – | – | – | – |
 | `String mapping()` | – | – | – | – |
-
-## `ClipPreviewViewport`
-
-```text
-final class ClipPreviewViewport
-```
-
-Vorschau-Zustand für Animationsclips im Studio (`#4840`): Frame-genaues Scrubbing, Abspielen mit einstellbarer Geschwindigkeit und Kurvenabfrage einzelner Bone-Kanäle. Scrubbing liest die Quelldaten über `ClipAsset#readFrame` bzw. `ClipAsset#value` aus, also ohne Interpolation zwischen Frames. Zeitwerte werden auf den nächsten Frame-Index eingerastet, sodass `t = i / fps` exakt Frame `i` ergibt. Die Phase des Abspielens bleibt als `double` erhalten, damit sich Rundungsfehler nicht über viele Schritte summieren.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_SPEED` | `float` | `0.05` | Kleinste zulässige Abspielgeschwindigkeit. |
-| `MAX_SPEED` | `float` | `4.0` | Größte zulässige Abspielgeschwindigkeit. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ClipPreviewViewport(ClipAsset clip)` | Erzeugt die Vorschau für einen Clip, positioniert auf Frame 0. | `clip`: Quellclip | `NullPointerException`: wenn der Clip fehlt |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ClipAsset clip()` | Liefert den dargestellten Clip. | – | Quellclip | – |
-| `int frame()` | Liefert den aktuellen Frame-Index. | – | Frame-Index im Bereich `[0, frameCount)` | – |
-| `void scrubToFrame(int index)` | Springt auf einen Frame. Werte außerhalb des Clips werden auf den ersten bzw. letzten Frame geklemmt. | `index`: Frame-Index | – | – |
-| `void scrubToTime(float seconds)` | Springt auf eine Zeit in Sekunden und rastet auf den nächsten Frame ein. | `seconds`: Zeit in Sekunden (endlich) | – | `IllegalArgumentException`: bei nicht endlicher Zeit |
-| `void readCurrentFrame(float[] out)` | Liefert die Werte des aktuellen Frames exakt wie in den Quelldaten. | `out`: Zielpuffer mit mindestens `boneCount * FLOATS_PER_BONE` Elementen | – | `IllegalArgumentException`: wenn der Puffer zu klein ist |
-| `float channel(int bone, int channel)` | Liefert einen Kanal eines Bones im aktuellen Frame. | `bone`: Bone-Index<br>`channel`: Kanal-Index (`0..FLOATS_PER_BONE-1`) | Wert aus den Quelldaten | – |
-| `float[] boneCurve(int bone, int channel)` | Liefert die Kurve eines Bone-Kanals über alle Frames, etwa für den Kurvenanzeiger. | `bone`: Bone-Index<br>`channel`: Kanal-Index | Werte je Frame (neue Kopie) | – |
-| `void setSpeed(float factor)` | Setzt die Abspielgeschwindigkeit. | `factor`: Faktor zwischen `MIN_SPEED` und `MAX_SPEED` | – | `IllegalArgumentException`: bei Werten außerhalb des Bereichs |
-| `float speed()` | Liefert die Abspielgeschwindigkeit. | – | Faktor | – |
-| `void advance(double dtSeconds)` | Schaltet den Abspielkopf um `dtSeconds` weiter. Der Clip läuft als Schleife über alle Frames. | `dtSeconds`: Zeitschritt in Sekunden (endlich und nicht negativ) | – | `IllegalArgumentException`: bei ungültigem Zeitschritt |
-
-## `CompilerPluginHost`
-
-```text
-final class CompilerPluginHost
-```
-
-Compiler-Plugin-API (`#5344`): Plugins registrieren eigene KIR-Passes, Diagnosen und Codegen-Hooks. Plugins werden per `register(Plugin)` oder als `ServiceLoader`-Dienst (`META-INF/services/de.swfdtf.tools.CompilerPluginHost$Plugin`) geladen. Die Passes laufen hinter den Standard-Passes; der KIR-Explorer des Studios verwendet `passManager()` und zeigt sie deshalb an. Nicht threadsicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CompilerPluginHost()` | Erzeugt einen Host ohne Plugins. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompilerPluginHost discover(ClassLoader loader)` | Erzeugt einen Host mit allen per `ServiceLoader` auffindbaren Plugins. | `loader`: Klassenlader, in dem gesucht wird | Host | – |
-| `void register(CompilerPluginHost.Plugin plugin)` | Registriert ein Plugin. Schlägt die Anmeldung fehl, bleibt der Host unverändert. | `plugin`: Plugin | – | `IllegalArgumentException`: bei doppelter Plugin-Kennung oder doppeltem Pass-Namen |
-| `List<String> plugins()` | Liefert die Kennungen der registrierten Plugins. | – | Kennungen in Registrierreihenfolge | – |
-| `IrPassManager passManager()` | Baut einen Passmanager aus Standard- und Plugin-Passes. | – | neuer, konfigurierter Passmanager | – |
-| `List<CompilerPluginHost.Diagnostic> diagnose(KagayakiIr.Module module)` | Führt alle Plugin-Diagnosen aus. | `module`: KIR-Modul | Meldungen mit der Kennung des meldenden Plugins | – |
-| `byte[] generate(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Optimiert mit `passManager()` und erzeugt Code; Codegen-Hooks wirken vorher und nachher. | `module`: KIR-Modul<br>`target`: Ziel | JavaScript als UTF-8 bzw. das WebAssembly-Binärmodul | – |
-
-## `CompilerPluginHost.Check`
-
-```text
-static interface CompilerPluginHost.Check
-```
-
-Prüft ein Modul.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<CompilerPluginHost.Diagnostic> check(KagayakiIr.Module module)` | Untersucht das Modul. | `module`: KIR-Modul | Meldungen | – |
-
-## `CompilerPluginHost.CodegenHook`
-
-```text
-static interface CompilerPluginHost.CodegenHook
-```
-
-Greift in die Codeerzeugung ein.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `KagayakiIr.Module beforeCodegen(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Ändert das Modul unmittelbar vor der Codeerzeugung. | `module`: optimiertes Modul<br>`target`: Ziel | Modul, das übersetzt wird | – |
-| `String afterJavaScript(String source)` | Ändert den erzeugten JavaScript-Text. | `source`: Quelltext | neuer Quelltext | – |
-
-## `CompilerPluginHost.Diagnostic`
-
-```text
-static final record CompilerPluginHost.Diagnostic
-```
-
-Meldung eines Plugins.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `plugin` | `String` | Kennung des Plugins (vom Host gesetzt) |
-| `anchor` | `KagayakiIr.Anchor` | Position oder `null` |
-| `message` | `String` | Text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Diagnostic(String plugin, KagayakiIr.Anchor anchor, String message)` | – | `plugin`<br>`anchor`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String plugin()` | – | – | – | – |
-| `KagayakiIr.Anchor anchor()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `CompilerPluginHost.Plugin`
-
-```text
-static interface CompilerPluginHost.Plugin
-```
-
-Ein Compiler-Plugin.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | Liefert die eindeutige Kennung. | – | Kennung | – |
-| `void register(CompilerPluginHost.Registry registry)` | Meldet die Erweiterungen an. | `registry`: Anmeldestelle | – | – |
