@@ -1,6 +1,9 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.SceneLayer;
+import de.swfdtf.graphics.StyledTextLayout;
+import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
@@ -31,6 +34,10 @@ public class ChoiceMenuScreen extends Screen {
     private final Fixed rootContainer;
     private final Frame cardFrame;
     private final VBox layoutBox;
+    private static final float MAX_CARD_HEIGHT = 1000.0f;
+    private final Viewport optionsViewport;
+    private FontManager fontManager;
+    private String fittedFor = "";
     private final TextWidget captionLabel;
     private final Bar timeoutBar;
     private final FlexBox optionsContainer;
@@ -81,7 +88,10 @@ public class ChoiceMenuScreen extends Screen {
 
         this.layoutBox.addChild(captionLabel);
         this.layoutBox.addChild(timeoutBar);
-        this.layoutBox.addChild(optionsContainer);
+        // #2701: Passen die Optionen bei großer Schrift nicht mehr auf die Karte, rollt die Liste.
+        this.optionsViewport = new Viewport();
+        this.optionsViewport.addChild(optionsContainer);
+        this.layoutBox.addChild(optionsViewport);
         this.cardFrame.addChild(layoutBox);
         // Zentrierte Karte; im Hochformat (#1846) 92 % der Breite statt fester 900 Pixel.
         this.cardFrame.setPreferredSize(900.0f, 520.0f);
@@ -105,6 +115,10 @@ public class ChoiceMenuScreen extends Screen {
             return;
         }
         syncFromRuntime(false);
+        // #2701: Schriftgröße oder Lesbarkeitsschrift im laufenden Spiel gewechselt: Höhen sofort neu.
+        if (lastPrompt != null && !metricsKey().equals(fittedFor)) {
+            fitHeights();
+        }
         super.update(dt);
     }
 
@@ -177,7 +191,6 @@ public class ChoiceMenuScreen extends Screen {
                 }
             });
             float width = 850.0f * choiceWidthScale();
-            cardFrame.setPreferredSize(900.0f * choiceWidthScale(), 520.0f);
             btn.setPreferredSize(width, 54.0f);
             // Lange Listen (>= 4) laufen im Querformat zweispaltig; Hochformat (#1846) immer einspaltig.
             boolean twoColumns = visibleCount >= LONG_LIST_THRESHOLD;
@@ -209,6 +222,57 @@ public class ChoiceMenuScreen extends Screen {
             optionButtons.add(btn);
             optionsContainer.addChild(btn);
         }
+        fitHeights();
+    }
+
+    /**
+     * Schriften, mit denen die Karte gezeichnet wird; ihre Größe bestimmt die Höhe der Optionen ({@code #2701}).
+     *
+     * @param fontManager Schriften
+     */
+    public void setFontManager(FontManager fontManager) {
+        this.fontManager = fontManager;
+        syncFromRuntime(true);
+    }
+
+    private String metricsKey() {
+        return fontManager == null ? "" : fontManager.getGlobalTextScale() + "|"
+                + fontManager.isDyslexiaFriendlyMode() + "|" + fontManager.getDefaultFontPath();
+    }
+
+    private void fitHeights() {
+        fittedFor = metricsKey();
+        float width = 850.0f * choiceWidthScale();
+        boolean twoColumns = optionButtons.size() >= LONG_LIST_THRESHOLD;
+        float content = 0.0f;
+        float rowHeight = 0.0f;
+        for (int i = 0; i < optionButtons.size(); i++) {
+            TextButton button = optionButtons.get(i);
+            float column = twoColumns ? width * 0.48f : width;
+            float wrap = Math.max(1.0f, column - button.getPaddingLeft() - button.getPaddingRight());
+            float text = StyledTextLayout.layout(TextTagParser.parse(button.getText()),
+                    UiRenderSupport.resolveFontManager(fontManager), wrap, button.getFontSize(), 1.1f,
+                    ThemePalette.TEXT_PRIMARY, false).getTotalHeight();
+            float height = Math.max(54.0f, (float) Math.ceil(text) + button.getPaddingTop()
+                    + button.getPaddingBottom() + 8.0f);
+            button.setPreferredSize(width, height);
+            rowHeight = Math.max(rowHeight, height);
+            if (!twoColumns || i % 2 == 1 || i == optionButtons.size() - 1) {
+                content += rowHeight + (content > 0.0f ? 12.0f : 0.0f);
+                rowHeight = 0.0f;
+            }
+        }
+        float chrome = cardFrame.getPaddingTop() + cardFrame.getPaddingBottom()
+                + (captionLabel.isVisible() ? 50.0f : 0.0f) + (timeoutBar.isVisible() ? 26.0f : 0.0f);
+        float visible = Math.min(content, MAX_CARD_HEIGHT - chrome);
+        optionsContainer.setPreferredSize(width, content);
+        optionsViewport.setPreferredSize(width, visible);
+        optionsViewport.setScrollY(0.0f);
+        cardFrame.setPreferredSize(900.0f * choiceWidthScale(), Math.max(520.0f, visible + chrome));
+    }
+
+    Viewport optionsViewport() {
+        return optionsViewport;
     }
 
     /**

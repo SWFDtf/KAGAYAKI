@@ -1,8 +1,31 @@
-# `de.swfdtf.tools`: VoiceCueSheet.Cue bis ZstdFrameCodec
+# `de.swfdtf.tools`: VoiceCueSheet bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VoiceCueSheet`
+
+```text
+final class VoiceCueSheet
+```
+
+Aufnahmebogen für Synchronstudios (`#1325`) als CSV und JSON, chronologisch oder nach Sprecher. Die Voice-Datei einer `say`-Zeile ist die der unmittelbar vorausgehenden `voice`-Anweisung desselben Blocks. Fehlt die Anweisung oder die Datei, trägt die Zeile den Status `MISSING`. Das Zielzeitfenster wird aus der Textlänge geschätzt (`{@value #CHARS_PER_SECOND}` Zeichen je Sekunde). Emotionstags sind die Rich-Text-Tags der Zeile. PDF wird nicht erzeugt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHARS_PER_SECOND` | `int` | `14` | Geschätzte Sprechgeschwindigkeit. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceCueSheet.Cue> cues(VJavaAst.ProjectAst project, VoiceCueSheet.Order order)` | Erzeugt die Zeilen des Bogens. | `project`: Projekt-AST<br>`order`: Sortierung | Zeilen | – |
+| `static String toCsv(List<VoiceCueSheet.Cue> cues)` | Rendert CSV (RFC 4180; Formelanfänge werden entschärft). | `cues`: Zeilen | CSV-Text | – |
+| `static String toJson(List<VoiceCueSheet.Cue> cues)` | Rendert JSON. | `cues`: Zeilen | JSON-Array | – |
+| `static void export(VJavaAst.ProjectAst project, VoiceCueSheet.Order order, Path target)` | Schreibt `voice-cues.csv` und `voice-cues.json`. | `project`: Projekt-AST<br>`order`: Sortierung<br>`target`: Zielordner | – | `IOException`: bei Schreibfehlern |
 
 ## `VoiceCueSheet.Cue`
 
@@ -1507,6 +1530,7 @@ Bidirektionale XLIFF-2.1-Brücke für `.vjava`-Dialoge mit Inline-Tag-Schutz (`#
 | `static List<String> extractTags(String text)` | Liefert alle geschützten Tags eines `.vjava`-Textes in Reihenfolge (bitgenauer Originaltext). | `text`: Text | Tags wie `{color=#ff0000}`, `{/color}`, `[var]`, `{w}` | – |
 | `static List<String> validateTags(Xliff21Bridge.Unit unit)` | Prüft den Tag-Schutz einer Einheit: Das Ziel muss dieselbe Tag-Multimenge wie die Quelle enthalten. | `unit`: Einheit | Verstöße (leer, wenn das Ziel leer ist oder alle Tags erhalten sind) | – |
 | `String export(List<Xliff21Bridge.Unit> units, String sourceLanguage, String targetLanguage)` | Serialisiert Einheiten als XLIFF-2.1-Dokument. | `units`: Einheiten<br>`sourceLanguage`: Quellsprache (Engine-Name oder BCP-47, z. B. `deutsch` → `de`)<br>`targetLanguage`: Zielsprache | XML-Dokument | – |
+| `String export(List<Xliff21Bridge.Unit> units, String sourceLanguage, String targetLanguage, Map<String, String> images)` | Wie `export(List, String, String)`, mit Kontextbild je Label als `mda:metadata` (`#2732`). | `units`: Einheiten<br>`sourceLanguage`: Ausgangssprache<br>`targetLanguage`: Zielsprache<br>`images`: Label und Bild-URL | XLIFF-Dokument | – |
 | `List<Xliff21Bridge.Unit> importXliff(String xml)` | Liest ein XLIFF-2.x-Dokument zurück in Einheiten (Tags werden aus `<originalData>` rekonstruiert). | `xml`: XLIFF-Dokument | Einheiten in Dokumentreihenfolge | `IOException`: bei XML-Fehlern oder unbekannten Inline-Code-Referenzen |
 | `String toTranslateStringsBlock(List<Xliff21Bridge.Unit> units, String language)` | Erzeugt einen `translate <sprache> strings:`-Block aus übersetzten Einheiten (leere Ziele werden übersprungen; Duplikate derselben Quelle nur einmal). | `units`: Einheiten<br>`language`: Zielsprache (Engine-Name, z. B. `english`) | `.vjava`-Quelltext | – |
 

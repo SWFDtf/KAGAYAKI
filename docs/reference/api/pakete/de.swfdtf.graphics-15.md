@@ -632,6 +632,135 @@ Ein Zeichen innerhalb einer Tatechuyoko-Zelle.
 | `double originX()` | – | – | – | – |
 | `double scaleX()` | – | – | – | – |
 
+## `VerticalTextRenderer`
+
+```text
+final class VerticalTextRenderer
+```
+
+Setzt Text senkrecht (`#2700`): Spalten von rechts nach links nach `VerticalTextLayout`, mit Furigana rechts (`{ruby=…}`) und zusätzlich links nach `|` (`#2655`), Zhuyin neben jedem Zeichen (`#2663`) und Lesemarken links unten (`{kunten=レ}`, `#2712`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PITCH` | `float` | `2.0` | Spaltenabstand in Schriftgrößen: Zelle plus je eine halbe Lesehilfe beiderseits. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VerticalTextRenderer.Layout layout(TextTagParser.ParsedRichText text, FontManager fonts, float size, float right, float top, float height, String colorHex, boolean uploadGl)` | Setzt den Text. | `text`: Text mit Tags<br>`fonts`: Schriften<br>`size`: Schriftgröße in Pixeln<br>`right`: rechte Kante der ersten Spalte<br>`top`: Oberkante<br>`height`: Spaltenhöhe<br>`colorHex`: Grundfarbe<br>`uploadGl`: Atlanten hochladen | Zeichen in Lesereihenfolge | – |
+| `static void render(RenderPipeline2D pipeline, VerticalTextRenderer.Layout layout, int visible, float alpha)` | Zeichnet die Glyphen bis zum Schreibmaschinenstand. | `pipeline`: Pipeline<br>`layout`: Ergebnis von `layout`<br>`visible`: sichtbare Grundzeichen, negativ für alle<br>`alpha`: Deckkraft | – | – |
+
+## `VerticalTextRenderer.Glyph`
+
+```text
+static final record VerticalTextRenderer.Glyph
+```
+
+Ein gesetztes Zeichen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `codePoint` | `int` | Zeichen |
+| `role` | `VerticalTextRenderer.Role` | Rolle |
+| `column` | `int` | Spalte, 0 steht ganz rechts |
+| `charIndex` | `int` | Zeichen des Grundtexts, für die Schreibmaschine |
+| `cell` | `Rect2f` | Feld des Zeichens vor der Drehung |
+| `glyph` | `Rect2f` | Bild vor der Drehung; leer ohne Kontur |
+| `pivot` | `Vec2f` | Drehpunkt |
+| `degrees` | `float` | Drehung im Uhrzeigersinn |
+| `atlas` | `FontAtlas` | Glyphen-Seite |
+| `uv` | `Rect2f` | Ausschnitt |
+| `color` | `float[]` | Farbe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Glyph(int codePoint, VerticalTextRenderer.Role role, int column, int charIndex, Rect2f cell, Rect2f glyph, Vec2f pivot, float degrees, FontAtlas atlas, Rect2f uv, float[] color)` | – | `codePoint`<br>`role`<br>`column`<br>`charIndex`<br>`cell`<br>`glyph`<br>`pivot`<br>`degrees`<br>`atlas`<br>`uv`<br>`color` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int codePoint()` | – | – | – | – |
+| `VerticalTextRenderer.Role role()` | – | – | – | – |
+| `int column()` | – | – | – | – |
+| `int charIndex()` | – | – | – | – |
+| `Rect2f cell()` | – | – | – | – |
+| `Rect2f glyph()` | – | – | – | – |
+| `Vec2f pivot()` | – | – | – | – |
+| `float degrees()` | – | – | – | – |
+| `FontAtlas atlas()` | – | – | – | – |
+| `Rect2f uv()` | – | – | – | – |
+| `float[] color()` | – | – | – | – |
+
+## `VerticalTextRenderer.Layout`
+
+```text
+static final record VerticalTextRenderer.Layout
+```
+
+Ergebnis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `glyphs` | `List<VerticalTextRenderer.Glyph>` | Zeichen |
+| `columns` | `int` | Anzahl Spalten |
+| `pitch` | `float` | Spaltenbreite in Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layout(List<VerticalTextRenderer.Glyph> glyphs, int columns, float pitch)` | – | `glyphs`<br>`columns`<br>`pitch` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VerticalTextRenderer.Glyph> glyphs()` | – | – | – | – |
+| `int columns()` | – | – | – | – |
+| `float pitch()` | – | – | – | – |
+
+## `VerticalTextRenderer.Role`
+
+```text
+static final enum VerticalTextRenderer.Role
+```
+
+Rolle eines Zeichens.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Grundtext. |
+| `OVER` | Lesehilfe rechts. |
+| `UNDER` | Lesehilfe links. |
+| `ZHUYIN` | Zhuyin-Zeichen. |
+| `TONE` | Zhuyin-Ton neben der Zhuyin-Spalte. |
+| `KUNTEN` | Lesemarke. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VerticalTextRenderer.Role[] values()` | – | – | – | – |
+| `static VerticalTextRenderer.Role valueOf(String name)` | – | `name` | – | – |
+
 ## `VhsGlitchPass`
 
 ```text
