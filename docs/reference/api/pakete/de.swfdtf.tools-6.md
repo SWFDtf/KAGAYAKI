@@ -3082,3 +3082,38 @@ Summary of a completed standalone export build.
 | `Path launcherScript()` | – | – | – | – |
 | `Path packagingDescriptor()` | – | – | – | – |
 | `int packagedEntries()` | – | – | – | – |
+
+## `SaveLoader`
+
+```text
+final class SaveLoader
+```
+
+Gehärteter Spielstand-Lader (`#3263`) für `.ksav` und `KST2`; wirft bei jedem Defekt `SaveCorruptionException`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveSlotData loadKsav(byte[] rawBytes)` | Lädt einen GZIP-JSON-Spielstand. | `rawBytes`: Bytes | Spielstand | `SaveCorruptionException` |
+| `static SaveSlotData loadKsav(byte[] rawBytes, ClassLoader optionalUserClassLoader)` | Lädt einen GZIP-JSON-Spielstand mit ClassLoader. | `rawBytes`: Bytes<br>`optionalUserClassLoader`: optional | Spielstand | `SaveCorruptionException` |
+| `static SaveSlotData loadKsav(Path file)` | Lädt eine `.ksav`-Datei. | `file`: Pfad | Spielstand | `SaveCorruptionException` |
+| `static SaveSlotData loadKsav(Path file, ClassLoader optionalUserClassLoader)` | Lädt eine `.ksav`-Datei mit ClassLoader. | `file`: Pfad<br>`optionalUserClassLoader`: optional | Spielstand | `SaveCorruptionException` |
+| `static SaveSlotData loadSlot(SaveManager manager, String slotId, ClassLoader optionalUserClassLoader)` | Lädt einen Slot samt Backup-Fallback. | `manager`: SaveManager<br>`slotId`: Slot-ID<br>`optionalUserClassLoader`: optional | Spielstand | `SaveCorruptionException` |
+| `static SaveSlotData parseKsavJson(String json, ClassLoader optionalUserClassLoader)` | Parst und validiert `.ksav`-JSON. | `json`: JSON<br>`optionalUserClassLoader`: optional | Spielstand | `SaveCorruptionException` |
+| `static KStateV2Codec.Snapshot loadBinaryKStateV2(byte[] rawBytes)` | Dekodiert einen `KST2`-Container. | `rawBytes`: Bytes | Snapshot | `SaveCorruptionException` |
+
+## `SavegameFuzzCorpus`
+
+```text
+final class SavegameFuzzCorpus
+```
+
+Deterministischer Savegame-Fuzzing-Corpus gegen korrupte Binär- und JSON-Stände (`#3263`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<SavegameFuzzCorpus.Case> buildCorpus(long seed)` | Erzeugt einen deterministischen Corpus. | `seed`: Startwert | Testfälle | – |
+| `static SavegameFuzzCorpus.Report run(List<SavegameFuzzCorpus.Case> corpus)` | Führt den Corpus gegen `SaveLoader` aus. | `corpus`: Testfälle | Prüfbericht | – |

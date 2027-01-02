@@ -3311,3 +3311,20 @@ Importergebnis.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String vjava()` | – | – | – | – |
 | `List<String> warnings()` | – | – | – | – |
+
+## `LocalizationAudit`
+
+```text
+final class LocalizationAudit
+```
+
+Vollständigkeits- und Platzhalter-Audit für Lokalisierungsdateien (`#3262`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LocalizationAudit.AuditReport audit(Path projectDir)` | Scannt und prüft ein Projektverzeichnis. | `projectDir`: Projektwurzel | Audit-Bericht | – |
+| `static LocalizationAudit.AuditReport audit(VJavaAst.ProjectAst project)` | Prüft einen bereits gescannten Projekt-AST. | `project`: Projekt-AST | Audit-Bericht | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System.exit`. | `args`: Argumente<br>`out`: Ausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
+| `static void main(String[] args)` | Einstieg für Gradle-Task `auditLocalization`. | `args`: Argumente | – | – |

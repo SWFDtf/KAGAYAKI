@@ -1286,3 +1286,11 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 
 - vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
 - Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.
+
+### Kapitel 12 (#3239, #3262–#3265)
+- `DocSandboxRunner` (#3239): interaktive HTML-Seite (`GET /`), Snippet-Liste (`GET /snippets`), Digest (`POST /run`), deterministische PNG-Szenenvorschau (`POST /preview`, `previewPng`) über `PngImageCodec` und CLI `main([--docs <dir>] [--port <port>])`.
+- `LocalizationAudit` (#3262): prüft alle Zielsprachen gegen die Basis-Locale auf `MISSING_KEY`, `ORPHAN_KEY`, `PLACEHOLDER_MISSING`, `PLACEHOLDER_EXTRA`, `PLACEHOLDER_TYPE_MISMATCH` und `ICU_ERROR` (Gradle-Task `auditLocalization`, CLI `StudioCliRunner l10n-audit`).
+- `SaveLoader` (#3263): gehärteter Lader für `.ksav` und `KST2` mit Größen-, Tiefen-, Striktheits- und Zahlenbereichsprüfungen; wirft `de.swfdtf.core.SaveCorruptionException` bei jedem Defekt.
+- `SavegameFuzzCorpus` (#3263): deterministischer Fuzzing-Corpus (Bit-Flips, Truncations, extreme Zahlen, tiefe Verschachtelung, Zufallsmutationen) gegen `SaveLoader`.
+- `AssetBudgetLinter` (#3264): prüft Texturgrößen (mit Hinweis bei Nicht-Potenz-von-Zwei), UI-Icons, unkomprimierte WAV-Musik und geschätzte OGG-Bitraten mit Diagnosecode `ASSET_BUDGET_EXCEEDED` (in `VJavaLinter` integriert, `VJ0055`).
+- `CliReportSchema` (#3265): lädt `/schemas/cli-report.schema.json` und validiert `--json`-Berichte der `StudioCliRunner`-Unterkommandos `lint`, `build`, `pack`, `test` und `bench` über `JsonSchemaValidator`.

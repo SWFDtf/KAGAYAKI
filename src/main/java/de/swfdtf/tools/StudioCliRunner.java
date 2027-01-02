@@ -1,5 +1,6 @@
 package de.swfdtf.tools;
 
+import com.google.gson.JsonObject;
 import de.swfdtf.narrative.StoryFlowchartExtractor;
 import de.swfdtf.narrative.StoryGraph;
 import de.swfdtf.parser.ProjectScanner;
@@ -12,15 +13,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * Headless CI/CD command-line runner exposing Studio checks (lint, preflight, flow-graph export,
- * standalone build, release-readiness, and HTML production dashboard) with deterministic exit
- * codes ({@code 0} on clean success, {@code != 0} on validation failure) ({@code #0170}).
+ * Headless CI/CD command-line runner exposing Studio checks (lint, build, pack, test, bench,
+ * preflight, flow-graph export, standalone build, release-readiness, localization audit, and HTML
+ * production dashboard) with deterministic exit codes ({@code 0} on clean success, {@code != 0} on
+ * validation failure) and optional {@code --json} reports conforming to
+ * {@value CliReportSchema#SCHEMA_RESOURCE} ({@code #0170}, {@code #3265}).
  */
 public final class StudioCliRunner {
+
+    private static final int TEST_MAX_STEPS = 2_000;
+    private static final int BENCH_FRAMES = 120;
+    private static final int BENCH_WARMUP = 20;
 
     private StudioCliRunner() {
     }
@@ -65,38 +74,91 @@ public final class StudioCliRunner {
         if (args != null && args.length >= 1 && ("--explain".equals(args[0]) || "--list".equals(args[0]))) {
             return DiagnosticCatalog.runCli(args, out, err);
         }
-        if (args == null || args.length < 2) {
-            err.println("Usage: StudioCliRunner <lint|preflight|flow-graph|standalone-build|release-check|html-report"
-                    + "|story-lint|perf-budget> <projectDir> [outputPath]");
+
+        boolean json = false;
+        List<String> positional = new ArrayList<>();
+        if (args != null) {
+            for (String arg : args) {
+                if ("--json".equals(arg)) {
+                    json = true;
+                } else {
+                    positional.add(arg);
+                }
+            }
+        }
+
+        if (positional.size() < 2) {
+            String cmd = positional.isEmpty() ? "lint" : positional.get(0).trim();
+            if (json && isContractCommand(cmd)) {
+                emitJson(out, cmd, 2, "error", "Missing project directory argument for " + cmd,
+                        0L, "", List.of(new CliReportSchema.Finding("ERROR", "CLI_USAGE",
+                                "Missing project directory argument", "", 0)), Map.of());
+                return 2;
+            }
+            err.println("Usage: StudioCliRunner <lint|build|pack|test|bench|preflight|flow-graph"
+                    + "|standalone-build|release-check|html-report|story-lint|perf-budget|l10n-audit>"
+                    + " <projectDir> [outputPath] [--json]");
             return 2;
         }
-        String cmd = args[0].trim();
-        Path projectDir = Path.of(args[1]).toAbsolutePath().normalize();
+        String cmd = positional.get(0).trim();
+        Path projectDir = Path.of(positional.get(1)).toAbsolutePath().normalize();
+        String[] posArgs = positional.toArray(String[]::new);
+        long startNanos = System.nanoTime();
         try {
             return switch (cmd) {
-                case "lint" -> runLint(projectDir, out, err);
+                case "lint" -> runLint(projectDir, json, startNanos, out, err);
+                case "build" -> runBuild(projectDir, posArgs, json, startNanos, out, err);
+                case "pack" -> runPack(projectDir, posArgs, json, startNanos, out, err);
+                case "test" -> runTest(projectDir, json, startNanos, out, err);
+                case "bench" -> runBench(projectDir, json, startNanos, out, err);
                 case "preflight" -> runPreflight(projectDir, out, err);
-                case "flow-graph" -> runFlowGraph(projectDir, args, out, err);
-                case "standalone-build" -> runStandaloneBuild(projectDir, args, out, err);
+                case "flow-graph" -> runFlowGraph(projectDir, posArgs, out, err);
+                case "standalone-build" -> runStandaloneBuild(projectDir, posArgs, out, err);
                 case "release-check" -> runReleaseCheck(projectDir, out, err);
-                case "html-report" -> runHtmlReport(projectDir, args, out, err);
+                case "html-report" -> runHtmlReport(projectDir, posArgs, out, err);
                 case "story-lint" -> runStoryLint(projectDir, out);
                 case "perf-budget" -> PlaythroughBudgetCheck.run(projectDir, out, err);
-                case "mod-sdk" -> runModSdk(projectDir, args, out, err);
-                case "port" -> PortCli.run(projectDir, Arrays.copyOfRange(args, 2, args.length), out, err);
+                case "l10n-audit" -> LocalizationAudit.runCli(
+                        json ? new String[] {projectDir.toString(), "--json"} : new String[] {projectDir.toString()},
+                        out, err);
+                case "mod-sdk" -> runModSdk(projectDir, posArgs, out, err);
+                case "port" -> PortCli.run(projectDir, Arrays.copyOfRange(posArgs, 2, posArgs.length), out, err);
                 default -> {
                     err.println("Unknown Studio CLI command: " + cmd);
                     yield 2;
                 }
             };
         } catch (Exception ex) {
-            err.println("Studio CLI failed [" + cmd + "]: " + ex.getMessage());
+            long durationMs = elapsedMs(startNanos);
+            if (json && isContractCommand(cmd)) {
+                emitJson(out, cmd, 1, "error", "Studio CLI failed [" + cmd + "]: " + ex.getMessage(),
+                        durationMs, "", List.of(new CliReportSchema.Finding("ERROR", "CLI_RUNTIME_ERROR",
+                                String.valueOf(ex.getMessage()), "", 0)), Map.of());
+            } else {
+                err.println("Studio CLI failed [" + cmd + "]: " + ex.getMessage());
+            }
             return 1;
         }
     }
 
-    private static int runLint(Path projectDir, PrintStream out, PrintStream err) {
+    private static boolean isContractCommand(String cmd) {
+        return "lint".equals(cmd) || "build".equals(cmd) || "pack".equals(cmd)
+                || "test".equals(cmd) || "bench".equals(cmd);
+    }
+
+    private static int runLint(Path projectDir, boolean json, long startNanos, PrintStream out, PrintStream err) {
         VJavaLinter.LintReport report = VJavaLinter.lint(projectDir);
+        int exit = report.hasErrors() ? 1 : 0;
+        if (json) {
+            List<CliReportSchema.Finding> findings = toCliFindings(report);
+            Map<String, Object> metrics = new LinkedHashMap<>();
+            metrics.put("errors", report.errorCount());
+            metrics.put("warnings", report.warningCount());
+            emitJson(out, "lint", exit, exit == 0 ? "ok" : "failed",
+                    "Lint result: errors=" + report.errorCount() + ", warnings=" + report.warningCount(),
+                    elapsedMs(startNanos), "", findings, metrics);
+            return exit;
+        }
         out.println("Lint result: errors=" + report.errorCount() + ", warnings=" + report.warningCount());
         if (report.hasErrors()) {
             report.issues().forEach(issue -> err.println(
@@ -105,6 +167,207 @@ public final class StudioCliRunner {
             return 1;
         }
         return 0;
+    }
+
+    private static int runBuild(
+            Path projectDir, String[] args, boolean json, long startNanos, PrintStream out, PrintStream err)
+            throws IOException {
+        Path outputDir = args.length >= 3
+                ? Path.of(args[2]).toAbsolutePath().normalize()
+                : projectDir.resolve("build/standalone").normalize();
+        if (!Files.isDirectory(projectDir)) {
+            if (json) {
+                emitJson(out, "build", 1, "failed", "Project directory not found: " + projectDir,
+                        elapsedMs(startNanos), outputDir.toString(),
+                        List.of(new CliReportSchema.Finding("ERROR", "PROJECT_NOT_FOUND",
+                                "Project directory does not exist: " + projectDir, "", 0)), Map.of());
+            } else {
+                err.println("Project directory not found: " + projectDir);
+            }
+            return 1;
+        }
+        VJavaLinter.LintReport lint = VJavaLinter.lint(projectDir);
+        if (lint.hasErrors()) {
+            if (json) {
+                emitJson(out, "build", 1, "failed",
+                        "Build blocked by " + lint.errorCount() + " lint error(s)",
+                        elapsedMs(startNanos), outputDir.toString(), toCliFindings(lint),
+                        Map.of("errors", lint.errorCount(), "warnings", lint.warningCount()));
+            } else {
+                err.println("Build failed: " + lint.errorCount() + " lint error(s)");
+            }
+            return 1;
+        }
+        StandaloneBuilder.BuildResult result = StandaloneBuilder.build(projectDir, outputDir, null);
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("packagedEntries", result.packagedEntries());
+        if (json) {
+            emitJson(out, "build", 0, "ok",
+                    "Build complete: " + result.packagedEntries() + " entries",
+                    elapsedMs(startNanos), result.vpakFile().toString(), List.of(), metrics);
+        } else {
+            out.println("Build complete: " + result.vpakFile()
+                    + " (" + result.packagedEntries() + " entries)");
+        }
+        return 0;
+    }
+
+    private static int runPack(
+            Path projectDir, String[] args, boolean json, long startNanos, PrintStream out, PrintStream err)
+            throws IOException {
+        Path outputVpak = args.length >= 3
+                ? Path.of(args[2]).toAbsolutePath().normalize()
+                : projectDir.resolve("build/game.vpak").normalize();
+        if (!Files.isDirectory(projectDir)) {
+            if (json) {
+                emitJson(out, "pack", 1, "failed", "Project directory not found: " + projectDir,
+                        elapsedMs(startNanos), outputVpak.toString(),
+                        List.of(new CliReportSchema.Finding("ERROR", "PROJECT_NOT_FOUND",
+                                "Project directory does not exist: " + projectDir, "", 0)), Map.of());
+            } else {
+                err.println("Project directory not found: " + projectDir);
+            }
+            return 1;
+        }
+        if (outputVpak.getParent() != null) {
+            Files.createDirectories(outputVpak.getParent());
+        }
+        List<VpakArchiver.VpakEntryInfo> entries = VpakArchiver.pack(projectDir, outputVpak);
+        long totalBytes = entries.stream().mapToLong(VpakArchiver.VpakEntryInfo::uncompressedSize).sum();
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("entryCount", entries.size());
+        metrics.put("uncompressedBytes", totalBytes);
+        if (json) {
+            emitJson(out, "pack", 0, "ok",
+                    "Packed " + entries.size() + " entries into " + outputVpak.getFileName(),
+                    elapsedMs(startNanos), outputVpak.toString(), List.of(), metrics);
+        } else {
+            out.println("Packed " + entries.size() + " entries to " + outputVpak);
+        }
+        return 0;
+    }
+
+    private static int runTest(Path projectDir, boolean json, long startNanos, PrintStream out, PrintStream err) {
+        VJavaLinter.LintReport lint = VJavaLinter.lint(projectDir);
+        if (lint.hasErrors()) {
+            if (json) {
+                emitJson(out, "test", 1, "failed",
+                        "Test aborted due to " + lint.errorCount() + " lint error(s)",
+                        elapsedMs(startNanos), "", toCliFindings(lint),
+                        Map.of("errors", lint.errorCount()));
+            } else {
+                err.println("Test failed: " + lint.errorCount() + " lint error(s)");
+            }
+            return 1;
+        }
+        AutomatedPlaythroughRunner.PlaythroughReport playthrough = new AutomatedPlaythroughRunner()
+                .run(projectDir, AutomatedPlaythroughRunner.ChoiceStrategy.FIRST_CHOICE, TEST_MAX_STEPS);
+        int exit = playthrough.endedCleanly() ? 0 : 1;
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("stepsExecuted", playthrough.stepsExecuted());
+        metrics.put("dialogueCount", playthrough.dialogueCount());
+        metrics.put("choicesTaken", playthrough.choicesTaken());
+        metrics.put("labelCoveragePercent", playthrough.labelCoveragePercent());
+        List<CliReportSchema.Finding> findings = new ArrayList<>();
+        if (!playthrough.endedCleanly()) {
+            findings.add(new CliReportSchema.Finding("ERROR", "PLAYTHROUGH_FAILED",
+                    playthrough.terminationReason().orElse("Playthrough did not end cleanly"), "", 0));
+        }
+        String summary = playthrough.endedCleanly()
+                ? "Playthrough passed in " + playthrough.stepsExecuted() + " steps"
+                : "Playthrough failed: " + playthrough.terminationReason().orElse("incomplete");
+        if (json) {
+            emitJson(out, "test", exit, exit == 0 ? "ok" : "failed", summary,
+                    elapsedMs(startNanos), "", findings, metrics);
+        } else {
+            out.println(summary);
+        }
+        return exit;
+    }
+
+    private static int runBench(Path projectDir, boolean json, long startNanos, PrintStream out, PrintStream err)
+            throws IOException {
+        if (!Files.isDirectory(projectDir)) {
+            if (json) {
+                emitJson(out, "bench", 1, "failed", "Project directory not found: " + projectDir,
+                        elapsedMs(startNanos), "",
+                        List.of(new CliReportSchema.Finding("ERROR", "PROJECT_NOT_FOUND",
+                                "Project directory does not exist: " + projectDir, "", 0)), Map.of());
+            } else {
+                err.println("Project directory not found: " + projectDir);
+            }
+            return 1;
+        }
+        JsonObject report = new ShowcaseBenchmarkSuite(
+                ShowcaseBenchmarkSuite.defaultScenes(), new ShowcaseBenchmarkSuite.SimulatedGpuProbe())
+                .run(BENCH_FRAMES, BENCH_WARMUP);
+        List<String> schemaErrors = ShowcaseBenchmarkSuite.validateReport(report);
+        if (!schemaErrors.isEmpty()) {
+            if (json) {
+                emitJson(out, "bench", ShowcaseBenchmarkSuite.EXIT_INVALID_REPORT, "error",
+                        "Benchmark report invalid: " + schemaErrors, elapsedMs(startNanos), "",
+                        List.of(new CliReportSchema.Finding("ERROR", "BENCHMARK_SCHEMA_INVALID",
+                                schemaErrors.toString(), "", 0)), Map.of());
+            } else {
+                err.println("Benchmark report invalid: " + schemaErrors);
+            }
+            return ShowcaseBenchmarkSuite.EXIT_INVALID_REPORT;
+        }
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("frames", BENCH_FRAMES);
+        metrics.put("warmupFrames", BENCH_WARMUP);
+        metrics.put("sceneCount", report.getAsJsonArray("scenes").size());
+        if (json) {
+            emitJson(out, "bench", 0, "ok",
+                    "Benchmark completed (" + BENCH_FRAMES + " frames, "
+                            + report.getAsJsonArray("scenes").size() + " scenes)",
+                    elapsedMs(startNanos), "", List.of(), metrics);
+        } else {
+            out.println("Benchmark completed: scenes=" + report.getAsJsonArray("scenes").size()
+                    + ", frames=" + BENCH_FRAMES);
+        }
+        return 0;
+    }
+
+    private static List<CliReportSchema.Finding> toCliFindings(VJavaLinter.LintReport report) {
+        List<CliReportSchema.Finding> out = new ArrayList<>(report.issues().size());
+        for (VJavaLinter.LintIssue issue : report.issues()) {
+            out.add(new CliReportSchema.Finding(
+                    issue.severity().name(),
+                    issue.code(),
+                    issue.message(),
+                    issue.sourceFile(),
+                    Math.max(0, issue.lineNumber())));
+        }
+        return out;
+    }
+
+    private static void emitJson(
+            PrintStream out,
+            String command,
+            int exitCode,
+            String status,
+            String summary,
+            long durationMs,
+            String outputPath,
+            List<CliReportSchema.Finding> findings,
+            Map<String, Object> metrics
+    ) {
+        CliReportSchema.Report report = new CliReportSchema.Report(
+                CliReportSchema.SCHEMA_VERSION,
+                command,
+                exitCode,
+                status,
+                summary,
+                durationMs,
+                outputPath,
+                findings,
+                metrics);
+        out.println(report.toJson());
+    }
+
+    private static long elapsedMs(long startNanos) {
+        return Math.max(0L, (System.nanoTime() - startNanos) / 1_000_000L);
     }
 
     /**

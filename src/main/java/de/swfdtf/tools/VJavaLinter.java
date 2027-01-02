@@ -288,6 +288,9 @@ public final class VJavaLinter {
         checkTilemapDeclarations(project, knownAssets, issues);
         checkAudioGraphs(project, knownAssets, issues);
         checkIcuSchema(project, issues);
+        if (project.projectRoot() != null) {
+            issues.addAll(AssetBudgetLinter.lint(project.projectRoot()));
+        }
         issues.addAll(DialogPacingLinter.analyze(project));
         for (de.swfdtf.ui.ThemeContrastChecker.Violation violation
                 : de.swfdtf.ui.ThemeContrastChecker.check(project.configValues())) {

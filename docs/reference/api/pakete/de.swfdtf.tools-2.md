@@ -3150,3 +3150,18 @@ Ergebnis der Analyse.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
 | `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |
+
+## `CliReportSchema`
+
+```text
+final class CliReportSchema
+```
+
+Maschinenlesbares JSON-Berichtsformat und Schema-Prüfung für die CLI-Unterkommandos (`#3265`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static JsonObject loadSchema()` | Lädt `/schemas/cli-report.schema.json` aus dem Klassenpfad. | – | Schema-Objekt | – |
+| `static List<String> validate(String json)` | Prüft einen JSON-Bericht gegen `cli-report.schema.json`. | `json`: JSON-Ausgabe | Liste der Verstöße | – |

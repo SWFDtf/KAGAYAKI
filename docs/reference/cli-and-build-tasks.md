@@ -55,6 +55,7 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-PnullawayPackages` | `de.swfdtf.core.api` | `compileJava` |
 | `-PrequireShaderTools` | aus (Schalter) | `validateShaders` |
 | `-PnarrativeProject` | `demo/project` | `checkNarrative` |
+| `-Pl10nProject` | `demo/project` | `auditLocalization` |
 | `-PtemplateProject` | keiner, Pflicht | `migrateTemplateProject` |
 | `-PtemplateDirs` | leer | `validateAllTemplates` |
 | `-PsbomSigningKey` | keiner | `sbom` |
@@ -204,6 +205,7 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `verifyDocSnippets` | Übersetzt `java`-Blöcke und prüft `vjava`-Blöcke in `docs/**/*.md`. | `classes` | keine |
 | `validateAllTemplates` | Prüft alle Projektvorlagen in sechs Stufen. Der Exitcode steht in `build/template-validation.exit`. | keine | `-PtemplateDirs=a,b` |
 | `checkNarrative` | Prüft die Story auf Logikfehler. Nicht Teil von `check`. | keine | `-PnarrativeProject` |
+| `auditLocalization` | Prüft Übersetzungen auf fehlende Keys, verwaiste Einträge und Platzhalter-/ICU-Typfehler. Nicht Teil von `check`. | keine | `-Pl10nProject` |
 | `platformSmoke` | Kurzer Start ohne Fenster: starten, Szene laden, speichern. Budget 60 Sekunden. | `classes` | keine |
 | `mutationGate` | Verändert Code absichtlich und prüft, ob Tests das merken. | `testClasses` | `-PmutationChanged=a,b` |
 | `pitestGate` | Mutationstests mit PITest, je Paket mindestens 85 %. | `pitest` | `-PpitestChanged=a,b` |
@@ -402,7 +404,12 @@ Klasse: `de.swfdtf.tools.StudioCliRunner`. Studio-Funktionen ohne Fenster. Aufru
 
 | Befehl | Wirkung | Exitcodes |
 | :--- | :--- | :--- |
-| `lint <Projekt>` | Prüft die Skripte. Einzelne Befunde erscheinen nur, wenn mindestens ein Fehler dabei ist. Reine Warnungen siehst du nur als Zahl. | `0` ohne Fehler, `1` mit Fehlern |
+| `lint <Projekt>` | Prüft die Skripte. Mit `--json` entsteht ein Bericht nach `cli-report.schema.json`. Einzelne Befunde erscheinen im Textmodus nur, wenn mindestens ein Fehler dabei ist. | `0` ohne Fehler, `1` mit Fehlern, `2` falscher Aufruf |
+| `build <Projekt> [Ordner]` | Prüft per Linter und baut das Standalone-Paket (Standard: `<Projekt>/build/standalone`). Unterstützt `--json`. | `0` gebaut, `1` Fehler, `2` falscher Aufruf |
+| `pack <Projekt> [Archiv.vpak]` | Packt das Projekt als `.vpak`-Archiv (Standard: `<Projekt>/build/game.vpak`). Unterstützt `--json`. | `0` gepackt, `1` Fehler, `2` falscher Aufruf |
+| `test <Projekt>` | Prüft per Linter und spielt das Projekt automatisch ohne Fenster durch. Unterstützt `--json`. | `0` bestanden, `1` Fehler, `2` falscher Aufruf |
+| `bench <Projekt>` | Führt die headless Showcase-Benchmark-Suite (120 Frames, 20 Warmup) aus. Unterstützt `--json`. | `0` fertig, `1` Fehler, `2` falscher Aufruf, `3` ungültiger Bericht |
+| `l10n-audit <Projekt>` | Prüft alle Zielsprachen gegen die Basis-Locale auf fehlende Keys, verwaiste Einträge und Platzhalter-/ICU-Typfehler. Unterstützt `--json`. | `0` sauber, `1` Befunde, `2` falscher Aufruf |
 | `preflight <Projekt>` | Prüfliste vor dem Export. | `0` bereit, `1` nicht bereit |
 | `release-check <Projekt>` | Prüft die Bereitschaft für ein Release. | `0` bereit, `1` nicht bereit |
 | `story-lint <Projekt>` | Sucht unerreichbare Story-Teile und unerfüllbare Bedingungen ab Label `start`. | `0` ohne Befund, `1` mit Befund |
@@ -476,6 +483,7 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | Klasse | Aufruf | Zweck | Exitcodes |
 | :--- | :--- | :--- | :--- |
 | `de.swfdtf.tools.NarrativeLintCli` | `<Projekt>` | Story-Prüfung hinter `checkNarrative` | `0`, `1` Fehler gefunden, `2` falscher Aufruf |
+| `de.swfdtf.tools.LocalizationAudit` | `<Projekt> [--json]` | Lokalisierungs-Audit hinter `auditLocalization` | `0` sauber, `1` Befunde, `2` falscher Aufruf |
 | `de.swfdtf.core.ProjectResourceAudit` | `[Projekt]` | findet unbenutzte Assets | `0` sauber, `1` Funde, `2` Fehler |
 | `de.swfdtf.tools.VJavaToJava` | `<Projekt> <Ausgabe>` | schreibt Java-Quelltext | `0`, `1` Fehler |
 | `de.swfdtf.tools.IdeSetup` | `<Projekt>` | legt Build-Dateien für die IDE an | `0`, `1` Fehler, `2` falscher Aufruf |
@@ -506,6 +514,7 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | `de.swfdtf.lsp.VJavaDebugAdapter` | `[--stdio]` oder `--socket <Port>` | Debug-Adapter (DAP) |
 | `de.swfdtf.lsp.VJavaMcpServer` | `[Projekt]` | lesender Zugriff auf Symbole und Story-Graph über das Protokoll MCP; Default `.` |
 | `de.swfdtf.tools.FormatterPlayground` | `[Port]` | Webseite zum Ausprobieren des Formatters; Default `8765` |
+| `de.swfdtf.tools.DocSandboxRunner` | `[--docs <Ordner>] [--port <Port>]` | Interaktives HTML-Handbuch mit lokalem vJava-Worker (`POST /run`, `POST /preview`, `GET /snippets`); Default `docs` und `8766` |
 | `de.swfdtf.tools.AdditionalIdeClients` | `<Zielordner> <Klassenpfad>` | schreibt ein Eclipse-Plugin, das den Sprachserver startet; `2` bei falschem Aufruf |
 
 `--socket` lauscht nur auf dem eigenen Rechner. `--socket` und `--connect` müssen an erster Stelle stehen.

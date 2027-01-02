@@ -3236,3 +3236,18 @@ Codegen-Zielsprache.
 | :--- | :--- | :--- | :--- | :--- |
 | `static CompilerPluginHost.Target[] values()` | – | – | – | – |
 | `static CompilerPluginHost.Target valueOf(String name)` | – | `name` | – | – |
+
+## `AssetBudgetLinter`
+
+```text
+final class AssetBudgetLinter
+```
+
+Asset-Budget-Linter für Texturgrößen, UI-Icons und Audiobitraten (`#3264`). Emittiert Warnungen mit Code `ASSET_BUDGET_EXCEEDED`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaLinter.LintIssue> lint(Path projectDir)` | Prüft alle Assets unter `assets/` mit `DEFAULT_BUDGET`. | `projectDir`: Projektwurzel | Diagnosen | – |
+| `static List<VJavaLinter.LintIssue> lint(Path projectDir, AssetBudgetLinter.Budget budget)` | Prüft alle Assets gegen das angegebene Budget. | `projectDir`: Projektwurzel<br>`budget`: Schwellenwerte | Diagnosen | – |
