@@ -577,6 +577,12 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | Klasse | Aufruf | Zweck | Exitcodes |
 | :--- | :--- | :--- | :--- |
 | `de.swfdtf.state.SchemaEvolutionValidator` | `--snapshots <Ordner> [--classes <Ordner>] [--record <Klasse>] [--update]` | prüft Spielstand-Schemas; `--classes` und `--record` sind wiederholbar | `0`, `1` Verstoß, `2` falscher Aufruf |
+| `de.swfdtf.state.SaveMigrationDryRunCli` | `migrate --dry-run <Ordner>` | Migrationsprobe über `.ksav`-Dateien, ändert nichts | `0`, `1` Fehlschlag, `2` falscher Aufruf |
+| `de.swfdtf.state.SaveInspectorDecryptionCli` | `decrypt --key-file <Datei> [--format json] <Spielstand>` | entschlüsselt einen Spielstand zur Diagnose | `0`, sonst Fehler |
+| `de.swfdtf.state.DotGraphTimelineExporter` | `<Eingabe.tsv> <Ausgabe.mmd\|.dot>` | Speicherbaum als Mermaid- oder Graphviz-Diagramm | `0`, `1` Dateifehler, `2` falscher Aufruf |
+| `de.swfdtf.state.SchemaBackwardCompatGenerator` | `<alt> <neu> <vonVersion> <nachVersion> <Ordner>` | Gerüst für einen Migrationsschritt | `0`, `1` Fehler, `2` falscher Aufruf |
+| `de.swfdtf.state.CloudSyncConflictSimulatorCli` | `[Runden] [Startwert]` | Konvergenztest der Sync-Strukturen; Default `10000` und `0` | `0`, `1` Abweichung |
+| `de.swfdtf.state.SaveSlotStressFuzzCli` | `[Eingaben] [Startwert]` | beschädigte Speicherstände gegen den Parser; Default `10000` und `0` | `0`, `1` Fund |
 | `de.swfdtf.tools.DocSnippetVerifier` | `[Ordner]` | prüft Doku-Beispiele; Default `docs` | `0`, `1` Fehlschlag |
 | `de.swfdtf.parser.VJavaGrammarCodegen` | `[Repository] [--check]` | erzeugt Grammatikdateien; `--check` vergleicht nur und braucht den Ordner davor | `0`, `1` Abweichung |
 | `de.swfdtf.tools.GrammarRailroadDocs` | `[Repository]` | Syntaxdiagramme; Default `.` | `0`, `1` Fehler |

@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: AccessibilityProfileShare bis InputTape
+# `de.swfdtf.state`: AccessibilityProfileShare bis FactionReputationSystem.ReputationEvent
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -199,6 +199,92 @@ Account-weite Profil-Datei für Achievements (`#4051`): Unlock-Zeitstempel und i
 | `void setProgress(String id, long value)` | Setzt den Fortschrittszähler und speichert. | `id`: Achievement-ID<br>`value`: neuer Zähler | – | – |
 | `Map<String, Long> unlockedSnapshot()` | Unveränderliche Kopie aller Unlock-Zeitstempel (Epoch-Millis). | – | Map ID auf Zeitstempel | – |
 
+## `AdaptiveRollbackWindowManager`
+
+```text
+final class AdaptiveRollbackWindowManager
+```
+
+Rollback history that thins out with age: the last 100 steps all, the 1,000 before every tenth, older ones only chapter starts, always below a byte budget (`#2325`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BUDGET` | `long` | `16777216` | Default memory limit. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AdaptiveRollbackWindowManager(long budget)` | Creates a window. | `budget`: byte limit for the stored states | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(long step, byte[] state, boolean chapterStart)` | Records a step; steps from this one on are discarded first. | `step`: step number, normally the previous one plus one<br>`state`: state<br>`chapterStart`: keep as long-term keyframe | – | – |
+| `Map.Entry<Long, byte[]> floor(long step)` | The newest kept state at or before a step. | `step`: wanted step | step and state, or `null` if older than the history | – |
+| `long bytes()` | Memory held by the states. | – | bytes | – |
+
+## `AntiRollbackMonotonicCounter`
+
+```text
+final class AntiRollbackMonotonicCounter
+```
+
+Locally kept save counter for protected campaign modes (`#2285`): a save carrying a lower counter than the highest one seen is an outdated copy. Not thread-safe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_JUMP` | `long` | `1000000` | Largest plausible step ahead, far beyond the saves of any play-through. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AntiRollbackMonotonicCounter(Path file)` | Opens the counter. | `file`: counter file, kept outside the synced saves | `IOException`: if it cannot be read |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long next()` | Counter for the header of the next save; it is stored before it is handed out. | – | new highest value | `IOException`: if it cannot be stored |
+| `AntiRollbackMonotonicCounter.Check check(long saveCounter, boolean strict)` | Checks the counter of a save about to be loaded. | `saveCounter`: counter from the save header<br>`strict`: whether outdated saves are refused | decision | `IOException`: if a newer counter cannot be stored |
+
+## `AntiRollbackMonotonicCounter.Check`
+
+```text
+static final record AntiRollbackMonotonicCounter.Check
+```
+
+Outcome of a load check.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `accepted` | `boolean` | whether the save may be loaded |
+| `warning` | `Optional<String>` | message for the player if the save is outdated |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Check(boolean accepted, Optional<String> warning)` | – | `accepted`<br>`warning` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean accepted()` | – | – | – | – |
+| `Optional<String> warning()` | – | – | – | – |
+
 ## `Argon2id`
 
 ```text
@@ -254,6 +340,123 @@ Kostenparameter.
 | `int memoryKiB()` | – | – | – | – |
 | `int parallelism()` | – | – | – | – |
 | `int tagLength()` | – | – | – | – |
+
+## `AtomicMultiFileCommitBundle`
+
+```text
+final class AtomicMultiFileCommitBundle
+```
+
+Updates several files of one directory together (`#2356`): old contents are kept aside under a durable journal, and `recover` puts them back if the commit did not finish.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void commit(Path directory, Map<String, byte[]> files)` | Writes all files or, after recovery, none. | `directory`: directory<br>`files`: content per plain file name | – | `IOException`: on write errors |
+| `static boolean recover(Path directory)` | Rolls an interrupted commit back. Call at start-up. | `directory`: directory | `true` if something was rolled back | `IOException`: on file errors |
+
+## `AuditTrailExportCsv`
+
+```text
+final class AuditTrailExportCsv
+```
+
+Chronological RFC 4180 export of profile events for QA sign-off (`#2400`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<AuditTrailExportCsv.Event> achievements(AchievementProfileStore store)` | All unlocked achievements of a profile. | `store`: profile | events | – |
+| `static String toCsv(List<AuditTrailExportCsv.Event> events)` | Writes the table; events without time come first. | `events`: events | CSV with header and CRLF line ends | – |
+
+## `AuditTrailExportCsv.Event`
+
+```text
+static final record AuditTrailExportCsv.Event
+```
+
+One event.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `time` | `Instant` | time, `null` if the profile does not record it |
+| `type` | `String` | for example `achievement`, `ending`, `migration` |
+| `id` | `String` | id |
+| `detail` | `String` | free text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Event(Instant time, String type, String id, String detail)` | – | `time`<br>`type`<br>`id`<br>`detail` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Instant time()` | – | – | – | – |
+| `String type()` | – | – | – | – |
+| `String id()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `AutoCipherSelector`
+
+```text
+final class AutoCipherSelector
+```
+
+Seals with AES-256-GCM where the VM has AES instructions, otherwise with XChaCha20-Poly1305, and records the choice in the first byte so that every platform can open both (`#2291`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AutoCipherSelector.CipherId preferred()` | The cipher for this machine. | – | AES if the VM uses hardware AES | – |
+| `static byte[] seal(AutoCipherSelector.CipherId cipher, byte[] key, byte[] plaintext)` | Encrypts. | `cipher`: cipher<br>`key`: 32 bytes<br>`plaintext`: content | id, nonce and ciphertext | – |
+| `static byte[] open(byte[] key, byte[] sealed)` | Decrypts with the cipher named in the header. | `key`: 32 bytes<br>`sealed`: output of `seal` | content | `GeneralSecurityException`: if unknown, damaged or the wrong key |
+
+## `AutoCipherSelector.CipherId`
+
+```text
+static final enum AutoCipherSelector.CipherId
+```
+
+Supported ciphers; the ordinal is the header id.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AES_256_GCM` | AES-256 in GCM mode. |
+| `XCHACHA20_POLY1305` | XChaCha20-Poly1305. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AutoCipherSelector.CipherId[] values()` | – | – | – | – |
+| `static AutoCipherSelector.CipherId valueOf(String name)` | – | `name` | – | – |
+
+## `AutoPruneTempBranches`
+
+```text
+final class AutoPruneTempBranches
+```
+
+Drops expired auto and quick save dead ends once the ring limit is exceeded (`#2268`). Only childless nodes listed as temporary are candidates; protected nodes (manual saves, endings) stay.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ContentHash> prune(MerkleTimelineDag dag, List<ContentHash> temporary, Set<ContentHash> protectedIds, int limit)` | Prunes the oldest temporary leaves. | `dag`: timeline to prune in place<br>`temporary`: auto and quick save nodes, oldest first<br>`protectedIds`: manual saves and ending nodes<br>`limit`: number of temporary leaves to keep | removed node ids, oldest first | – |
 
 ## `AutoReadController`
 
@@ -332,6 +535,52 @@ Thread-safe scheduler that triggers rotating auto-saves across `auto_1`..`auto_<
 | `int getMaxSlots()` | Returns the configured number of rotating auto-save slots. | – | maximum rotating slot count | – |
 | `double getIntervalSeconds()` | Returns the configured elapsed-seconds threshold between automatic saves. | – | time interval threshold in seconds | – |
 | `int getDialogueStepInterval()` | Returns the configured dialogue step threshold between automatic saves. | – | dialogue step threshold | – |
+
+## `BandwidthThrottledSyncAdapter`
+
+```text
+final class BandwidthThrottledSyncAdapter extends OutputStream
+```
+
+Token bucket around an upload stream so that a transfer does not saturate disk or network (`#2278`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BandwidthThrottledSyncAdapter(OutputStream target, long bytesPerSecond, LongSupplier nanos, LongConsumer sleepNanos)` | Wraps a stream. | `target`: receiver<br>`bytesPerSecond`: sustained rate, positive<br>`nanos`: clock<br>`sleepNanos`: waits the given time | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void write(int b)` | – | `b` | – | `IOException` |
+| `void write(byte[] buffer, int offset, int length)` | – | `buffer`<br>`offset`<br>`length` | – | `IOException` |
+| `void flush()` | – | – | – | `IOException` |
+| `void close()` | – | – | – | `IOException` |
+
+## `BatteryAwareAutoSaveThrottler`
+
+```text
+final class BatteryAwareAutoSaveThrottler
+```
+
+Holds back maintenance work on low battery; manual saves are never delayed (`#2399`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BatteryAwareAutoSaveThrottler()` | Creates a throttler that assumes mains power. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void power(int percent, boolean charging, boolean powerSaver)` | Reports the power state; waiting jobs run as soon as it recovers. | `percent`: battery charge<br>`charging`: on a charger<br>`powerSaver`: energy saving mode of the system | – | – |
+| `void manualSave(Runnable save)` | Runs a save the player asked for, immediately. | `save`: job | – | – |
+| `void maintenance(Runnable job)` | Runs compaction or a cloud scrub now, or later on low battery. | `job`: maintenance | – | – |
+| `int waiting()` | Jobs waiting for power. | – | count | – |
 
 ## `BinaryCodec`
 
@@ -459,6 +708,30 @@ Bindungs-Operatoren `debounce` und `throttle` (`#1859`). Die Zeit kommt ausschli
 | `void push(T value)` | Nimmt eine Änderung an. | `value`: neuer Wert | – | – |
 | `void update(double dt)` | Schreibt die Zeit fort. | `dt`: vergangene Sekunden | – | – |
 | `void flush()` | Liefert einen ausstehenden Wert sofort. | – | – | – |
+
+## `BitPackedFlagVector`
+
+```text
+final class BitPackedFlagVector
+```
+
+Bank of story flags packed into 64-bit words (`#2254`). Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BitPackedFlagVector(int size)` | Creates a cleared bank. | `size`: number of flags | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(int index, boolean value)` | Sets or clears a flag. | `index`: flag index<br>`value`: new value | – | – |
+| `boolean get(int index)` | Reads a flag. | `index`: flag index | its value | – |
+| `int cardinality()` | Counts the set flags. | – | number of set flags | – |
+| `int size()` | Number of flags. | – | size | – |
+| `long[] toWords()` | Packed words for serialization. | – | copy | – |
 
 ## `Blake2b`
 
@@ -626,6 +899,82 @@ Immutable definition of a selectable story chapter.
 | `int orderIndex()` | – | – | – | – |
 | `String thumbnailPath()` | – | – | – | – |
 | `String description()` | – | – | – | – |
+
+## `CloudDeltaPackNegotiator`
+
+```text
+final class CloudDeltaPackNegotiator
+```
+
+One round trip timeline negotiation: the client sends a bloom filter of the nodes it has, the server answers with all others (`#2332`). With 64 bits per entry a node is practically never taken for present by mistake. The transport is up to the caller.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] request(Collection<ContentHash> present)` | Client side request. | `present`: node ids the client has | filter bytes | – |
+| `static List<TimelineNode> respond(MerkleTimelineDag server, byte[] filter)` | Server side answer. | `server`: timeline on the server<br>`filter`: request of the client | nodes to send, parents before children | – |
+
+## `CloudQuotaBudgeter`
+
+```text
+final class CloudQuotaBudgeter
+```
+
+Shrinks the oldest thumbnails before a cloud quota overflows (`#2275`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `THRESHOLD` | `double` | `0.9` | Share of the quota at which shrinking starts. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<byte[]> fit(List<byte[]> thumbnails, long otherBytes, long quotaBytes)` | Halves old thumbnails until the total is below the threshold or nothing can shrink further. | `thumbnails`: PNG bytes, oldest first; the newest one is never touched<br>`otherBytes`: bytes used by everything else, including the pending upload<br>`quotaBytes`: cloud limit | thumbnails in the same order | `IOException`: if a thumbnail cannot be read or written |
+
+## `CloudSyncChaosProxy`
+
+```text
+final class CloudSyncChaosProxy implements MerkleSyncClient.CloudEndpoint
+```
+
+Cloud endpoint that injects faults for resilience tests (`#2337`): latency spikes, 503 before or after the request took effect, truncated bytes and a late second delivery of an older commit.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CloudSyncChaosProxy(MerkleSyncClient.CloudEndpoint target, Random random, double faultRate)` | Wraps an endpoint. | `target`: real endpoint<br>`random`: fault source<br>`faultRate`: probability per call, 0 to 1 | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<ContentHash> root(String saveName)` | – | `saveName` | – | – |
+| `Set<ContentHash> missing(List<ContentHash> hashes)` | – | `hashes` | – | – |
+| `void putChunk(ContentHash hash, byte[] data)` | – | `hash`<br>`data` | – | – |
+| `void putDelta(ContentHash hash, ContentHash base, byte[] delta)` | – | `hash`<br>`base`<br>`delta` | – | – |
+| `void commit(MerkleSyncClient.Manifest manifest)` | – | `manifest` | – | – |
+| `long injectedLatencyMillis()` | Sum of the simulated latency spikes; nothing actually sleeps. | – | milliseconds | – |
+
+## `CloudSyncConflictSimulatorCli`
+
+```text
+final class CloudSyncConflictSimulatorCli
+```
+
+Random offline edit histories on up to five devices, synced in random order; every round has to converge and keep the counter total (`#2361`). Command line: `[rounds] [seed]`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean converges(long seed)` | Runs one random history. | `seed`: seed | `true` if all devices ended bit-identical with the right total | – |
+| `static int run(String[] args, PrintStream out)` | Command line without `System.exit`. | `args`: rounds and seed, both optional<br>`out`: report | 0 if every round converged, else 1 | – |
+| `static void main(String[] args)` | Process entry. | `args`: see `run` | – | – |
 
 ## `CloudSyncManifest`
 
@@ -1028,6 +1377,27 @@ Immutable definition of an encyclopedia / glossary entry.
 | `String summary()` | – | – | – | – |
 | `String fullText()` | – | – | – | – |
 
+## `ColumnarTimeSeriesSegment`
+
+```text
+final class ColumnarTimeSeriesSegment
+```
+
+One column of samples as delta-of-delta varints, deflated (`#2335`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_SAMPLES` | `int` | `16777216` | Largest number of samples a segment may claim. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encode(long[] values)` | Compresses a column. | `values`: samples | segment | – |
+| `static long[] decode(byte[] segment)` | Restores a column. | `segment`: output of `encode` | samples | – |
+
 ## `CommonAncestorFinder`
 
 ```text
@@ -1045,6 +1415,21 @@ Exakte LCA-Suche per Binary Lifting im Save-DAG (`#2235`). Beim Aufbau wird übe
 | `int mergeCount()` | Anzahl der Merge-Knoten (mehr als ein verschiedener Elternteil) im Schnappschuss. | – | Merge-Knoten | – |
 | `int depth(ContentHash node)` | Tiefe eines Knotens im Primär-Spannbaum (Wurzel = 0). | `node`: Knoten-ID | Tiefe | – |
 | `Optional<ContentHash> lowestCommonAncestor(ContentHash a, ContentHash b)` | Ermittelt den jüngsten gemeinsamen Vorfahren zweier Knoten: den gemeinsamen Vorfahren mit der höchsten Generation, bei Gleichstand (Criss-Cross-Merges) den mit dem kleinsten Hash — exakt wie `MerkleTimelineDag#lowestCommonAncestor`, aber über Binary Lifting. | `a`: erster Knoten<br>`b`: zweiter Knoten | LCA, oder leer, wenn die Knoten keine gemeinsame Historie haben | – |
+
+## `CommunityChallengeSeedBox`
+
+```text
+final class CommunityChallengeSeedBox
+```
+
+Challenge code that carries seed and initial values, so that two players start from the bit identical state (`#2374`). The code ends with a short checksum against typing errors.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String code(long seed, Map<String, ?> rules)` | Builds the code. | `seed`: random seed of the run<br>`rules`: initial values and rules | code in URL safe Base64 | – |
+| `static Map<String, Object> open(String code)` | Initial state of a challenge. | `code`: challenge code | values including `seed` | `IllegalArgumentException`: if the code is damaged |
 
 ## `ComputedSignal`
 
@@ -1074,6 +1459,77 @@ Allokationsfreie Berechnungsfunktion.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `double compute(double[] inputs)` | Berechnet den Wert. | `inputs`: aktuelle Werte der Abhängigkeiten in Deklarationsreihenfolge (nicht speichern) | neuer Wert | – |
+
+## `ConfigurableRetentionPolicy`
+
+```text
+final record ConfigurableRetentionPolicy
+```
+
+Decides which saves to clean up (`#2389`). Pinned slots and the newest save of each active branch are never chosen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `maxAutoSaves` | `int` | auto saves kept in total |
+| `trashLife` | `Duration` | how long trashed saves are kept |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ConfigurableRetentionPolicy(int maxAutoSaves, Duration trashLife)` | – | `maxAutoSaves`<br>`trashLife` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> expired(List<ConfigurableRetentionPolicy.Slot> slots, Instant now)` | Selects the slots to delete. | `slots`: all slots<br>`now`: current time | ids to delete | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int maxAutoSaves()` | – | – | – | – |
+| `Duration trashLife()` | – | – | – | – |
+
+## `ConfigurableRetentionPolicy.Slot`
+
+```text
+static final record ConfigurableRetentionPolicy.Slot
+```
+
+What the policy needs to know about a slot.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | slot id |
+| `auto` | `boolean` | automatic save |
+| `pinned` | `boolean` | pinned by the player, for example an ending anchor |
+| `activeBranch` | `String` | branch the player can still continue, or `null` |
+| `savedAt` | `Instant` | time of saving |
+| `trashedAt` | `Instant` | time it was moved to the bin, or `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Slot(String id, boolean auto, boolean pinned, String activeBranch, Instant savedAt, Instant trashedAt)` | – | `id`<br>`auto`<br>`pinned`<br>`activeBranch`<br>`savedAt`<br>`trashedAt` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `boolean auto()` | – | – | – | – |
+| `boolean pinned()` | – | – | – | – |
+| `String activeBranch()` | – | – | – | – |
+| `Instant savedAt()` | – | – | – | – |
+| `Instant trashedAt()` | – | – | – | – |
 
 ## `ConflictQuarantineStore`
 
@@ -1262,6 +1718,57 @@ Unveränderliche 32-Byte-`BLAKE3`-Inhaltsadresse für Payloads und Knoten des `M
 | `int hashCode()` | – | – | – | – |
 | `String toString()` | – | – | – | – |
 
+## `CopyOnWriteListView`
+
+```text
+final class CopyOnWriteListView<E> extends AbstractList<E>
+```
+
+List whose snapshots stay unchanged (`#2256`): `takeSnapshot()` is constant time, the first mutation afterwards copies the backing list. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CopyOnWriteListView()` | Creates an empty list. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<E> takeSnapshot()` | Freezes the current content. | – | unmodifiable snapshot | – |
+| `E get(int index)` | – | `index` | – | – |
+| `int size()` | – | – | – | – |
+| `E set(int index, E element)` | – | `index`<br>`element` | – | – |
+| `void add(int index, E element)` | – | `index`<br>`element` | – | – |
+| `E remove(int index)` | – | `index` | – | – |
+
+## `CopyOnWriteMapView`
+
+```text
+final class CopyOnWriteMapView<K, V> extends AbstractMap<K, V>
+```
+
+Map whose snapshots stay unchanged (`#2256`). Writing goes through `put`, `remove` and `clear`; the entry set is read-only. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CopyOnWriteMapView()` | Creates an empty map. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<K, V> takeSnapshot()` | Freezes the current content. | – | unmodifiable snapshot | – |
+| `V get(Object key)` | – | `key` | – | – |
+| `boolean containsKey(Object key)` | – | `key` | – | – |
+| `V put(K key, V value)` | – | `key`<br>`value` | – | – |
+| `V remove(Object key)` | – | `key` | – | – |
+| `void clear()` | – | – | – | – |
+| `Set<Map.Entry<K, V>> entrySet()` | – | – | – | – |
+
 ## `CorruptSaveHeaderException`
 
 ```text
@@ -1402,6 +1909,162 @@ Ergebnis eines erfolgreichen Öffnens.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `byte[] header()` | – | – | – | – |
 | `byte[] payload()` | – | – | – | – |
+
+## `CrossSaveDowngradeExport`
+
+```text
+final class CrossSaveDowngradeExport
+```
+
+Writes a save in an older schema and names what gets lost (`#2397`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CrossSaveDowngradeExport.Result export(Map<String, Object> state, SchemaEvolutionValidator.Snapshot newer, SchemaEvolutionValidator.Snapshot older)` | Reduces a state. | `state`: current state<br>`newer`: current schema<br>`older`: target schema | reduced state with warnings | `IllegalArgumentException`: if a field the target requires is missing or has another type |
+
+## `CrossSaveDowngradeExport.Result`
+
+```text
+static final record CrossSaveDowngradeExport.Result
+```
+
+Result.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `state` | `Map<String, Object>` | state limited to the older schema |
+| `warnings` | `List<String>` | one line per field that is dropped or no longer fits |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(Map<String, Object> state, List<String> warnings)` | – | `state`<br>`warnings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Object> state()` | – | – | – | – |
+| `List<String> warnings()` | – | – | – | – |
+
+## `CrossSavePlatformIdMapper`
+
+```text
+final class CrossSavePlatformIdMapper
+```
+
+Translates platform bound tokens such as prompt styles, key bindings and achievement ids when a save moves to another platform (`#2322`). Tokens without a mapping stay as they are.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CrossSavePlatformIdMapper()` | Creates a mapper without entries. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CrossSavePlatformIdMapper map(String id, Map<String, String> names)` | Registers one thing under its names. | `id`: neutral id<br>`names`: name per platform | this | – |
+| `Map<String, Object> translate(Map<String, ?> save, String target)` | Rewrites the string values of a save for the target platform. | `save`: loaded values; strings and lists of strings are translated<br>`target`: platform to load on | translated copy | – |
+
+## `DefaultValueOmissionEncoder`
+
+```text
+final class DefaultValueOmissionEncoder
+```
+
+Stores only variables that differ from their declared `default` (`#2306`). Variables are addressed by their position in the declaration order; supported values are `Boolean`, `Integer`, `Long`, `Double` and `String`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encode(Map<String, Object> defaults, Map<String, Object> current)` | Encodes the changed variables. | `defaults`: declared defaults in declaration order<br>`current`: current values | body: count, then index and value of each changed variable | – |
+| `static Map<String, Object> decode(Map<String, Object> defaults, byte[] body)` | Restores all variables. | `defaults`: declared defaults in the same order as when encoding<br>`body`: encoded changes | defaults overlaid with the changes | – |
+
+## `DeltaChainDepthHistogram`
+
+```text
+final class DeltaChainDepthHistogram
+```
+
+Telemetry over delta chains: depth distribution, compression ratio and rebuild time (`#2345`). Recording only touches preallocated counters; when disabled it does nothing.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeltaChainDepthHistogram(boolean enabled)` | Creates a histogram. | `enabled`: `false` for release builds | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(int depth, long rawBytes, long storedBytes, long nanos)` | Records one reconstruction. | `depth`: number of deltas applied; bucket `b` holds depths with `b` significant bits<br>`rawBytes`: size of the rebuilt state<br>`storedBytes`: bytes read for it<br>`nanos`: time needed | – | – |
+| `String toJson()` | Metrics as JSON. | – | one JSON object | – |
+
+## `DeltaCompactionJob`
+
+```text
+final class DeltaCompactionJob
+```
+
+Merges a long chain of binary deltas into one, on a virtual thread (`#2258`). Readers see an immutable `Chain` that is replaced by a single compare-and-set, so they never wait for the job. Virtual threads have no priority; the caller starts the job while the game is idle or paused.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeltaCompactionJob(DeltaCompactionJob.Chain initial)` | Wraps a chain. | `initial`: current chain | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DeltaCompactionJob.Chain chain()` | The current chain; never blocks. | – | chain | – |
+| `void append(byte[] delta)` | Adds a delta; never blocks. | `delta`: delta against `chain().latest()` | – | – |
+| `Thread start()` | Compacts everything present now into base plus one delta. Deltas appended meanwhile are kept. | – | the running virtual thread | – |
+
+## `DeltaCompactionJob.Chain`
+
+```text
+static final record DeltaCompactionJob.Chain
+```
+
+A base state followed by deltas, each against its predecessor.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `base` | `byte[]` | full state |
+| `deltas` | `List<byte[]>` | deltas in order |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Chain(byte[] base, List<byte[]> deltas)` | Copies the list. | `base`<br>`deltas` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] latest()` | Rebuilds the newest state. | – | state after all deltas | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `byte[] base()` | – | – | – | – |
+| `List<byte[]> deltas()` | – | – | – | – |
 
 ## `DeltaStreamCodec`
 
@@ -1545,6 +2208,163 @@ Erkannte Abweichung gegenüber einem Peer.
 | `long checkpointTick()` | – | – | – | – |
 | `long lastAgreedTick()` | – | – | – | – |
 
+## `DesyncStacktraceCapturer`
+
+```text
+final class DesyncStacktraceCapturer
+```
+
+Keeps the latest `{@value #CAPACITY}` system events during replay verification, so a hash drift can be reported with what led to it (`#2296`). Not thread-safe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CAPACITY` | `int` | `64` | Events kept. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DesyncStacktraceCapturer()` | Creates an empty buffer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void event(long tick, String kind, String detail)` | Notes an event. | `tick`: logic tick<br>`kind`: event kind<br>`detail`: name | – | – |
+| `DesyncStacktraceCapturer.Report capture(long tick, String divergingKey)` | Builds the report for a divergence. | `tick`: tick<br>`divergingKey`: key | report | – |
+
+## `DesyncStacktraceCapturer.Event`
+
+```text
+static final record DesyncStacktraceCapturer.Event
+```
+
+One event.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tick` | `long` | logic tick |
+| `kind` | `String` | for example `label`, `java` or `asset` |
+| `detail` | `String` | name |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Event(long tick, String kind, String detail)` | – | `tick`<br>`kind`<br>`detail` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long tick()` | – | – | – | – |
+| `String kind()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `DesyncStacktraceCapturer.Report`
+
+```text
+static final record DesyncStacktraceCapturer.Report
+```
+
+A report.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tick` | `long` | tick of the divergence |
+| `divergingKey` | `String` | first differing state key |
+| `events` | `List<DesyncStacktraceCapturer.Event>` | preceding events, oldest first |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(long tick, String divergingKey, List<DesyncStacktraceCapturer.Event> events)` | – | `tick`<br>`divergingKey`<br>`events` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long tick()` | – | – | – | – |
+| `String divergingKey()` | – | – | – | – |
+| `List<DesyncStacktraceCapturer.Event> events()` | – | – | – | – |
+
+## `DeterministicCallbackPriorityQueue`
+
+```text
+final class DeterministicCallbackPriorityQueue
+```
+
+Runs callbacks of a logic tick in registration order, whatever order the threads deliver them (`#2359`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeterministicCallbackPriorityQueue()` | Creates an empty queue. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long register()` | Reserves a position; call from the logic thread. | – | sequence number for `deliver` | – |
+| `void deliver(long tick, long number, Runnable callback)` | Hands over a callback from any thread. | `tick`: tick to run in<br>`number`: registration number<br>`callback`: callback | – | – |
+| `void run(long tick)` | Runs everything delivered for a tick. | `tick`: tick | – | – |
+
+## `DeterministicGuidGenerator`
+
+```text
+final class DeterministicGuidGenerator
+```
+
+Reproducible version 5 UUIDs from run seed, scope and counter (`#2330`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeterministicGuidGenerator(long runSeed, String scope)` | Creates a generator. | `runSeed`: seed of the run<br>`scope`: for example the minigame | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UUID next()` | Next id. | – | UUID version 5 | – |
+
+## `DeterministicTimerScheduler`
+
+```text
+final class DeterministicTimerScheduler
+```
+
+Timers counted in logic ticks instead of wall-clock time (`#2301`). Due timers run in the order of their due tick and then of their creation, however many ticks pass per frame. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeterministicTimerScheduler()` | Creates a scheduler at tick zero. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void after(long ticks, Runnable action)` | Schedules an action. | `ticks`: delay, at least `1`<br>`action`: action | – | – |
+| `void tick()` | Advances one logic tick and runs the due timers. | – | – | – |
+| `long now()` | Current logic tick. | – | tick | – |
+
 ## `DeterministicWorld`
 
 ```text
@@ -1610,6 +2430,115 @@ Ein System der Spiellogik; wird einmal pro Tick in Registrierungsreihenfolge auf
 | :--- | :--- | :--- | :--- | :--- |
 | `void tick(DeterministicWorld world, long tick, long input)` | Führt das System für einen Tick aus. | `world`: Welt<br>`tick`: aktueller Tick (vor dem Hochzählen)<br>`input`: Eingabewort dieses Ticks | – | – |
 
+## `DeviceSessionRegistry`
+
+```text
+final class DeviceSessionRegistry
+```
+
+Client devices taking part in cloud sync (`#2280`). Devices are told apart by a random UUID kept on the device, never by host name. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeviceSessionRegistry()` | Creates an empty registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String localDeviceId(Path file)` | Reads this device's id, creating it on first use. | `file`: local file outside the synced folder | UUID string | `IOException`: on file errors |
+| `void record(DeviceSessionRegistry.Device device)` | Records a device; of two entries with one id the newer one stays. | `device`: entry | – | – |
+| `Map<String, DeviceSessionRegistry.Device> devices()` | Known devices. | – | copy keyed by device id | – |
+
+## `DeviceSessionRegistry.Device`
+
+```text
+static final record DeviceSessionRegistry.Device
+```
+
+One device.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `deviceId` | `String` | persistent UUID |
+| `hostName` | `String` | name for diagnostics |
+| `os` | `String` | operating system |
+| `engineVersion` | `String` | engine version |
+| `lastSync` | `Instant` | last synchronization |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Device(String deviceId, String hostName, String os, String engineVersion, Instant lastSync)` | – | `deviceId`<br>`hostName`<br>`os`<br>`engineVersion`<br>`lastSync` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String deviceId()` | – | – | – | – |
+| `String hostName()` | – | – | – | – |
+| `String os()` | – | – | – | – |
+| `String engineVersion()` | – | – | – | – |
+| `Instant lastSync()` | – | – | – | – |
+
+## `DotGraphTimelineExporter`
+
+```text
+final class DotGraphTimelineExporter
+```
+
+Renders a save tree as Mermaid flowchart or Graphviz graph with node statistics (`#2271`). Command line: `<input.tsv> <output.mmd|output.dot>`; each input line is `id<TAB>parentId<TAB>label`, with an empty parent for a root.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String mermaid(List<DotGraphTimelineExporter.Node> nodes)` | Builds a Mermaid flowchart. | `nodes`: tree | `.mmd` content | – |
+| `static String dot(List<DotGraphTimelineExporter.Node> nodes)` | Builds a Graphviz graph. | `nodes`: tree | `.dot` content | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Command line entry without `System.exit`. | `args`: input and output path<br>`out`: normal output<br>`err`: error output | exit code: 0 done, 1 file error, 2 wrong usage | – |
+| `static void main(String[] args)` | Process entry. | `args`: see `run` | – | – |
+
+## `DotGraphTimelineExporter.Node`
+
+```text
+static final record DotGraphTimelineExporter.Node
+```
+
+One node of the tree.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique id |
+| `parent` | `String` | parent id, empty for a root |
+| `label` | `String` | text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(String id, String parent, String label)` | – | `id`<br>`parent`<br>`label` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String parent()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+
 ## `Ed25519`
 
 ```text
@@ -1657,6 +2586,36 @@ Asymmetrische Manipulationsprüfung für Export-Save-Manifeste sowie Speedrun-/A
 | `static SortedMap<String, String> verify(PublicKey publicKey, byte[] signedManifest)` | Prüft ein signiertes Manifest mit dem öffentlichen Schlüssel und liefert dessen Einträge. | `publicKey`: öffentlicher Ed25519-Schlüssel<br>`signedManifest`: signiertes Manifest | unveränderliche, sortierte Einträge | `SignatureException`: bei ungültiger Signatur oder beschädigtem Format |
 | `static byte[] canonicalBytes(Map<String, String> entries)` | Kanonische Bytes eines Manifests (Schlüssel sortiert). | `entries`: Einträge | kanonische Kodierung | – |
 | `static SortedMap<String, String> parseCanonical(byte[] manifest)` | Liest eine kanonische Manifest-Kodierung. | `manifest`: kanonische Bytes | unveränderliche, sortierte Einträge | `SignatureException`: bei beschädigtem Format |
+
+## `EncryptedTempSpillBuffer`
+
+```text
+final class EncryptedTempSpillBuffer extends OutputStream
+```
+
+Buffer for large save transactions that moves to an encrypted temp file above a limit (`#2360`). The key exists only in memory and the file is opened with `DELETE_ON_CLOSE`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_THRESHOLD` | `int` | `16777216` | Default limit before spilling. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EncryptedTempSpillBuffer(Path directory, int threshold)` | Creates a buffer. | `directory`: where to spill<br>`threshold`: bytes kept in memory | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void write(int b)` | – | `b` | – | `IOException` |
+| `void write(byte[] buffer, int offset, int length)` | – | `buffer`<br>`offset`<br>`length` | – | `IOException` |
+| `boolean spilled()` | Whether data went to disk. | – | `true` after spilling | – |
+| `void writeTo(OutputStream out)` | Writes the whole content to a stream. | `out`: receiver | – | `IOException`: on read errors or a manipulated file |
+| `void close()` | – | – | – | `IOException` |
 
 ## `EndingsManager`
 
@@ -1877,696 +2836,3 @@ static sealed interface FactionReputationSystem.ReputationEvent
 ```
 
 Ereignis des Rufsystems.
-
-## `FactionReputationSystem.ReputationThresholdCrossed`
-
-```text
-static final record FactionReputationSystem.ReputationThresholdCrossed implements FactionReputationSystem.ReputationEvent
-```
-
-Schwellenwert überschritten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `faction` | `String` | Fraktion |
-| `threshold` | `int` | Schwellenwert |
-| `upward` | `boolean` | `true` beim Aufstieg (`< t` nach `>= t`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReputationThresholdCrossed(String faction, int threshold, boolean upward)` | – | `faction`<br>`threshold`<br>`upward` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String faction()` | – | – | – | – |
-| `int threshold()` | – | – | – | – |
-| `boolean upward()` | – | – | – | – |
-
-## `FactionReputationSystem.ReputationTierChanged`
-
-```text
-static final record FactionReputationSystem.ReputationTierChanged implements FactionReputationSystem.ReputationEvent
-```
-
-Stufenwechsel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `faction` | `String` | Fraktion |
-| `from` | `FactionReputationSystem.Tier` | alte Stufe |
-| `to` | `FactionReputationSystem.Tier` | neue Stufe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReputationTierChanged(String faction, FactionReputationSystem.Tier from, FactionReputationSystem.Tier to)` | – | `faction`<br>`from`<br>`to` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String faction()` | – | – | – | – |
-| `FactionReputationSystem.Tier from()` | – | – | – | – |
-| `FactionReputationSystem.Tier to()` | – | – | – | – |
-
-## `FactionReputationSystem.Tier`
-
-```text
-static final enum FactionReputationSystem.Tier
-```
-
-Rufstufe mit inklusiver Untergrenze.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `HOSTILE` | Feindselig: `-1000..-301`. |
-| `NEUTRAL` | Neutral: `-300..299`. |
-| `FRIENDLY` | Freundlich: `300..799`. |
-| `EXALTED` | Ehrfürchtig: `800..1000`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FactionReputationSystem.Tier[] values()` | – | – | – | – |
-| `static FactionReputationSystem.Tier valueOf(String name)` | – | `name` | – | – |
-| `int lowerBound()` | Liefert die inklusive Untergrenze. | – | Untergrenze | – |
-| `static FactionReputationSystem.Tier of(int value)` | Ordnet einen Rufwert seiner Stufe zu. | `value`: Rufwert | Stufe | – |
-
-## `FieldId`
-
-```text
-@interface FieldId
-```
-
-Stabile Feldnummer einer `SaveRecord`-Komponente im Binärformat (`#2249`). Nummern dürfen nach dem Release nicht wiederverwendet werden; unbekannte Nummern werden beim Laden übersprungen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int value()` | Feldnummer (1 … 2^28 − 1). | – | Feldnummer | – |
-
-## `FieldMergePolicy`
-
-```text
-final enum FieldMergePolicy
-```
-
-Deklarative Konfliktregel für eine Spielvariable beim Drei-Wege-Merge zweier Geräte (`#2236`). Angewendet wird die Regel nur bei echtem Konflikt (beide Seiten haben das Feld unterschiedlich geändert).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LWW` | Last-Writer-Wins: kausal neuere Vektoruhr, bei Nebenläufigkeit der spätere Zeitstempel. |
-| `MAX` | Der höhere Wert gewinnt (Zahlen numerisch, sonst natürliche Ordnung). |
-| `SET_UNION` | Vereinigung beider Mengen/Listen. |
-| `COUNTER_SUM` | Zähler: Basis plus beide Zuwächse (`b + (l - b) + (r - b)`). |
-| `PROMPT_USER` | Nicht automatisch auflösbar; der Nutzer entscheidet (siehe `ConflictQuarantineStore`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FieldMergePolicy[] values()` | – | – | – | – |
-| `static FieldMergePolicy valueOf(String name)` | – | `name` | – | – |
-
-## `FieldMergePolicyRegistry`
-
-```text
-final class FieldMergePolicyRegistry
-```
-
-Registry deklarativer Konfliktregeln je Variable (`#2236`). Regeln werden direkt (`register`), über `MergePolicy`-annotierte Java-Felder (`registerAnnotated`) oder aus vJava-Quelltext (`registerFromVJava`) registriert, z. B. `@MergePolicy(SET_UNION) default entdeckte_cgs = []`. Variablennamen werden ohne führendes `$` gespeichert. `merge` führt einen feldweisen Drei-Wege-Merge aus: Nicht-Konflikte wie im `ThreeWayMergeEngine`; echte Konflikte nach der registrierten Regel, Felder ohne Regel nach den Standardregeln des `ThreeWayMergeEngine`. `FieldMergePolicy#PROMPT_USER`-Konflikte bleiben unaufgelöst und werden in `PolicyMerge#promptConflicts()` gemeldet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FieldMergePolicyRegistry()` | Erzeugt eine leere Registry. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FieldMergePolicyRegistry register(String variable, FieldMergePolicy policy)` | Registriert eine Regel für eine Variable. | `variable`: Variablenname (mit oder ohne `$`)<br>`policy`: Regel | diese Registry | – |
-| `Optional<FieldMergePolicy> policy(String variable)` | Liefert die Regel einer Variable. | `variable`: Variablenname (mit oder ohne `$`) | Regel, falls registriert | – |
-| `FieldMergePolicyRegistry registerAnnotated(Class<?> holder)` | Registriert alle `MergePolicy`-annotierten Felder einer Klasse (inklusive geerbter Felder). | `holder`: Klasse mit annotierten Feldern | diese Registry | – |
-| `int registerFromVJava(String source)` | Liest `@MergePolicy(REGEL)`-Annotationen aus vJava-Quelltext. Die Annotation steht vor der Deklaration in derselben oder der nächsten Code-Zeile (`default`/`define`/`$name =`). | `source`: vJava-Quelltext | Anzahl registrierter Regeln | `IllegalArgumentException`: bei unbekannter Regel oder Annotation ohne Deklaration |
-| `FieldMergePolicyRegistry.PolicyMerge merge(Map<String, ?> base, FieldMergePolicyRegistry.Side local, FieldMergePolicyRegistry.Side remote)` | Feldweiser Drei-Wege-Merge mit den registrierten Regeln. | `base`: gemeinsamer Vorgängerzustand (LCA)<br>`local`: lokale Seite<br>`remote`: entfernte Seite | Merge-Ergebnis | – |
-
-## `FieldMergePolicyRegistry.PolicyDecision`
-
-```text
-static final record FieldMergePolicyRegistry.PolicyDecision
-```
-
-Entscheidung für ein Konfliktfeld.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `key` | `String` | Variablenname |
-| `policy` | `FieldMergePolicy` | angewandte Regel (`null` = Standardregel des `ThreeWayMergeEngine`) |
-| `value` | `Object` | Ergebniswert (`null`, wenn das Feld entfällt oder unaufgelöst ist) |
-| `resolved` | `boolean` | `false` bei `FieldMergePolicy#PROMPT_USER` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PolicyDecision(String key, FieldMergePolicy policy, Object value, boolean resolved)` | – | `key`<br>`policy`<br>`value`<br>`resolved` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String key()` | – | – | – | – |
-| `FieldMergePolicy policy()` | – | – | – | – |
-| `Object value()` | – | – | – | – |
-| `boolean resolved()` | – | – | – | – |
-
-## `FieldMergePolicyRegistry.PolicyMerge`
-
-```text
-static final record FieldMergePolicyRegistry.PolicyMerge
-```
-
-Ergebnis eines Policy-Merges.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `state` | `Map<String, Object>` | zusammengeführter Zustand (sortiert); unaufgelöste Felder tragen vorläufig den lokalen Wert |
-| `decisions` | `List<FieldMergePolicyRegistry.PolicyDecision>` | alle echten Konflikte samt Entscheidung |
-| `promptConflicts` | `List<String>` | Felder mit unaufgelöstem `FieldMergePolicy#PROMPT_USER`-Konflikt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PolicyMerge(Map<String, Object> state, List<FieldMergePolicyRegistry.PolicyDecision> decisions, List<String> promptConflicts)` | Kopiert die Listen. | `state`: Zustand<br>`decisions`: Entscheidungen<br>`promptConflicts`: unaufgelöste Felder | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean needsUser()` | Ob eine Nutzerentscheidung nötig ist. | – | `true` bei mindestens einem `PROMPT_USER`-Konflikt | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Object> state()` | – | – | – | – |
-| `List<FieldMergePolicyRegistry.PolicyDecision> decisions()` | – | – | – | – |
-| `List<String> promptConflicts()` | – | – | – | – |
-
-## `FieldMergePolicyRegistry.Side`
-
-```text
-static final record FieldMergePolicyRegistry.Side
-```
-
-Eine Seite des Merges.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `state` | `Map<String, ?>` | Zustand |
-| `clock` | `VectorClock` | Vektoruhr |
-| `timestampMillis` | `long` | Wanduhr-Zeitstempel (nur für `FieldMergePolicy#LWW` bei Nebenläufigkeit) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Side(Map<String, ?> state, VectorClock clock, long timestampMillis)` | Validiert die Seite. | `state`: Zustand<br>`clock`: Vektoruhr<br>`timestampMillis`: Zeitstempel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, ?> state()` | – | – | – | – |
-| `VectorClock clock()` | – | – | – | – |
-| `long timestampMillis()` | – | – | – | – |
-
-## `FieldValidatorChain`
-
-```text
-final class FieldValidatorChain
-```
-
-Validierungsregeln eines Formularfelds (`#1858`). Synchrone Regeln laufen in Reihenfolge, die erste Meldung gewinnt; asynchrone Regeln starten erst, wenn alle synchronen bestanden sind. Solange eine aussteht, ist kein Submit möglich. Ergebnisse veralteter Eingaben werden verworfen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FieldValidatorChain()` | Erzeugt eine Kette ohne Regeln. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FieldValidatorChain rule(Function<String, String> rule)` | Fügt eine synchrone Regel an. | `rule`: liefert die Fehlermeldung oder `null` | `this` | – |
-| `FieldValidatorChain asyncRule(Function<String, CompletionStage<String>> rule)` | Fügt eine asynchrone Regel an (z. B. eine Server- oder Dateiprüfung). | `rule`: liefert die spätere Fehlermeldung oder `null` | `this` | – |
-| `FieldValidatorChain required(String message)` | Pflichtfeld. | `message`: Meldung | `this` | – |
-| `FieldValidatorChain matches(String regex, String message)` | Regex über die gesamte Eingabe; leere Eingaben prüft nur `required`. | `regex`: Ausdruck<br>`message`: Meldung | `this` | – |
-| `FieldValidatorChain range(double min, double max, String message)` | Zahlenbereich einschließlich der Grenzen; leere Eingaben prüft nur `required`. | `min`: Untergrenze<br>`max`: Obergrenze<br>`message`: Meldung | `this` | – |
-| `FieldValidatorChain unique(Predicate<String> taken, String message)` | Eindeutigkeit. | `taken`: liefert `true`, wenn der Wert bereits vergeben ist<br>`message`: Meldung | `this` | – |
-| `void validate(String input)` | Prüft eine neue Eingabe. | `input`: Eingabe | – | – |
-| `String value()` | Zuletzt geprüfte Eingabe. | – | Eingabe oder `null` vor der ersten Prüfung bzw. nach neuen Regeln | – |
-| `String errorMessage()` | Fehlermeldung der zuletzt geprüften Eingabe. | – | Meldung oder `null` | – |
-| `boolean canSubmit()` | Ob die geprüfte Eingabe abgeschickt werden darf. | – | `true` ohne Fehler und ohne ausstehende Prüfung | – |
-
-## `FixedStateFrame`
-
-```text
-final record FixedStateFrame
-```
-
-Rollback-kompatibler Byte-Snapshot eines festen Simulationsticks (`#1158`). Die Nutzlast besteht aus dem Tick und einer festen Folge von 64-Bit-Worten (Fixpunkt- oder IEEE-Bits für Bewegung, Physik und Coroutinen). Eine CRC32-Prüfsumme über die gesamte Nutzlast erlaubt den Vergleich zweier Läufe über einen einzigen Wert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `payload` | `byte[]` | kodierte Nutzlast (Tick gefolgt von den Worten, Big-Endian) |
-| `crc32` | `long` | CRC32-Prüfsumme der Nutzlast |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FixedStateFrame(byte[] payload, long crc32)` | – | `payload`<br>`crc32` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FixedStateFrame of(long tick, long... words)` | Erstellt einen Frame aus Tick und Zustandsworten und berechnet die Prüfsumme. | `tick`: Simulationstick<br>`words`: Zustandsworte | Frame mit gültiger Prüfsumme | – |
-| `boolean isValid()` | Prüft, ob die gespeicherte Prüfsumme zur Nutzlast passt. | – | `true` bei unverfälschter Nutzlast | – |
-| `long tick()` | Liefert den Simulationstick des Frames. | – | Tick | – |
-| `long[] words()` | Liefert die Zustandsworte des Frames. | – | Kopie der Worte | – |
-| `boolean equals(Object other)` | Vergleicht Nutzlast und Prüfsumme. | `other`: Vergleichsobjekt | `true`, wenn beide Frames identisch sind | – |
-| `int hashCode()` | Berechnet einen Hash passend zu `equals(Object)`. | – | Hashwert | – |
-| `final String toString()` | – | – | – | – |
-| `byte[] payload()` | – | – | – | – |
-| `long crc32()` | – | – | – | – |
-
-## `GalleryManager`
-
-```text
-class GalleryManager
-```
-
-Manages CG gallery entries (including multi-variation CG sets) and queries their persistent unlock status via `PersistentAccess`. Thread-safe across script execution and gallery UI rendering threads.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GalleryManager(PersistentAccess persistentAccess)` | Creates a `GalleryManager` backed by the specified persistent store. | `persistentAccess`: cross-save persistent storage implementation | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(GalleryManager.GalleryEntry entry)` | Registers or updates a CG gallery entry in declaration order. | `entry`: gallery entry definition to register | – | – |
-| `boolean unlock(String id)` | Unlocks a CG gallery entry in `PersistentAccess`. | `id`: gallery entry identifier | `true` if newly unlocked, `false` if already unlocked or invalid | – |
-| `boolean isUnlocked(String id)` | Returns whether the given CG gallery entry is unlocked in `PersistentAccess`. | `id`: gallery entry identifier | `true` if unlocked | – |
-| `List<GalleryManager.GalleryEntry> getAllEntries()` | Returns an immutable list of all registered gallery entries in registration order. | – | all registered gallery entries | – |
-| `List<GalleryManager.GalleryEntry> getUnlockedEntries()` | Returns an immutable list of all registered gallery entries that are currently unlocked. | – | unlocked gallery entries in registration order | – |
-| `Optional<GalleryManager.GalleryEntry> getEntry(String id)` | Looks up a registered gallery entry by identifier. | `id`: gallery entry identifier | matching `GalleryEntry`, or `Optional#empty()` if not registered | – |
-| `int getUnlockedCount()` | Counts how many registered gallery entries are currently unlocked. | – | unlocked registered CG count | – |
-| `int getTotalCount()` | Returns the total number of registered CG gallery entries. | – | total registered CG count | – |
-
-## `GalleryManager.GalleryEntry`
-
-```text
-static final record GalleryManager.GalleryEntry
-```
-
-Immutable definition of an unlockable CG gallery entry.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | unique gallery entry identifier (non-null, non-blank) |
-| `title` | `String` | display title for the gallery browser |
-| `category` | `String` | gallery tab or character category name |
-| `thumbnailPath` | `String` | relative path to the gallery thumbnail image |
-| `variationPaths` | `List<String>` | ordered list of full-resolution image paths (variations of this CG) |
-| `description` | `String` | optional flavor text or scene caption |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GalleryEntry(String id, String title, String category, String thumbnailPath, List<String> variationPaths, String description)` | Validates and defensively copies gallery entry fields. | `id`<br>`title`<br>`category`<br>`thumbnailPath`<br>`variationPaths`<br>`description` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `String category()` | – | – | – | – |
-| `String thumbnailPath()` | – | – | – | – |
-| `List<String> variationPaths()` | – | – | – | – |
-| `String description()` | – | – | – | – |
-
-## `GhostRecorder`
-
-```text
-final class GhostRecorder
-```
-
-Ring-Buffer-Ghost-Recorder für Time-Trial-Vergleiche (`#1111`): zeichnet Position, Rotation und Animationszustand in fester Taktung auf. Ältere Keyframes werden überschrieben. Beim Abspielen wird zwischen den Keyframes kubisch Hermite-interpoliert, die Tangenten stammen aus Catmull-Rom-Differenzen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TICKS_PER_SECOND` | `int` | `60` | Aufnahmetakt in Ticks pro Sekunde. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GhostRecorder(int seconds)` | Erstellt einen Recorder für die angegebene Dauer. | `seconds`: Aufnahmedauer in Sekunden (mindestens eine) | `IllegalArgumentException`: bei Dauer kleiner eins |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(float x, float y, float rot, byte animState)` | Zeichnet den nächsten Keyframe auf. | `x`: X-Position<br>`y`: Y-Position<br>`rot`: Rotation in Radiant<br>`animState`: Animationszustand als Byte-Kennung | – | – |
-| `long firstTick()` | Liefert den ältesten noch gespeicherten Tick. | – | erster verfügbarer Tick | – |
-| `long lastTick()` | Liefert den neuesten gespeicherten Tick. | – | letzter verfügbarer Tick, `-1` wenn nichts aufgezeichnet wurde | – |
-| `long memoryBytes()` | Liefert den Speicherbedarf des Ring-Buffers. | – | Bytes für alle Keyframes | – |
-| `float[] sampleAt(double tick)` | Interpoliert Position und Rotation zu einem fraktionalen Tick. | `tick`: Tick, kann zwischen zwei Keyframes liegen; wird auf den gespeicherten Bereich geklemmt | `{x, y, rot}` | `IllegalStateException`: wenn nichts aufgezeichnet wurde |
-| `byte animAt(long tick)` | Liefert den Animationszustand des letzten Keyframes an oder vor einem Tick. | `tick`: Tick | Animationskennung | `IllegalStateException`: wenn nichts aufgezeichnet wurde |
-
-## `HistoryLog`
-
-```text
-final class HistoryLog
-```
-
-Capacity-bounded chronological dialogue history log supporting checkpoint correlation, rollback/jump-back truncation, and save/load snapshot restoration.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_MAX_ENTRIES` | `int` | `500` | Default maximum number of retained dialogue history entries. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HistoryLog()` | Creates a `HistoryLog` with `DEFAULT_MAX_ENTRIES` capacity. | – | – |
-| `HistoryLog(int maxEntries)` | Creates a `HistoryLog` with the specified maximum capacity. | `maxEntries`: maximum retained entries (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `HistoryLog.HistoryEntry append(long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath)` | Appends a new dialogue line to the history log at `Instant#now()`, evicting the oldest entry if capacity is reached. | `checkpointId`: checkpoint ID associated with this line<br>`lineId`: canonical dialogue line ID<br>`speakerName`: resolved speaker display name (nullable)<br>`speakerColorHex`: speaker hex color (nullable)<br>`text`: interpolated dialogue text<br>`voicePath`: associated voice clip path (nullable) | created `HistoryEntry` | – |
-| `HistoryLog.HistoryEntry append(long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath, Instant timestamp)` | Appends a new dialogue line with an explicit timestamp, evicting the oldest entry if full. | `checkpointId`: checkpoint ID associated with this line<br>`lineId`: canonical dialogue line ID<br>`speakerName`: resolved speaker display name (nullable)<br>`speakerColorHex`: speaker hex color (nullable)<br>`text`: interpolated dialogue text<br>`voicePath`: associated voice clip path (nullable)<br>`timestamp`: entry timestamp (defaults to `Instant#now()` if `null`) | created `HistoryEntry` | – |
-| `void append(HistoryLog.HistoryEntry entry)` | Appends a pre-constructed `HistoryEntry`, evicting the oldest entry if full. | `entry`: entry to append (must not be `null`) | – | – |
-| `List<HistoryLog.HistoryEntry> getEntries()` | Returns an immutable chronological copy (oldest-to-newest) of all retained entries. | – | all history entries | – |
-| `List<HistoryLog.HistoryEntry> getRecentEntries(int max)` | Returns up to `max` most recent entries in chronological order (oldest-to-newest). | `max`: maximum number of entries to return | immutable list of recent entries | – |
-| `void truncateAfterCheckpoint(long checkpointId)` | Removes all history entries recorded after `checkpointId` (`entry.checkpointId() > checkpointId`) so jump-back and diverging branches never leave stale future dialogue lines in the backlog. | `checkpointId`: checkpoint boundary ID to retain up to | – | – |
-| `void clear()` | Clears all retained history entries. | – | – | – |
-| `List<HistoryLog.HistoryEntry> snapshot()` | Captures an immutable snapshot of all history entries for save slots or checkpoints. | – | immutable list of entries | – |
-| `void restore(List<HistoryLog.HistoryEntry> entries)` | Replaces current log contents with `entries`, trimming oldest items if exceeding capacity. | `entries`: entries to restore (must not be `null`) | – | – |
-| `int size()` | Returns the current number of retained history entries. | – | current number of retained history entries | – |
-| `boolean isEmpty()` | Returns whether the log contains no entries. | – | `true` if the log contains no entries | – |
-| `int getMaxEntries()` | Returns the configured maximum entry capacity. | – | configured maximum entry capacity | – |
-
-## `HistoryLog.HistoryEntry`
-
-```text
-static final record HistoryLog.HistoryEntry
-```
-
-Immutable dialogue backlog entry linked to a deterministic `RevertableStateStore` checkpoint for jump-back navigation.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entryId` | `long` | unique monotonically increasing history entry ID |
-| `checkpointId` | `long` | associated `RevertableStateStore.Checkpoint#id()` |
-| `lineId` | `String` | canonical line ID for read-tracking |
-| `speakerName` | `String` | resolved display speaker name (nullable for narrator) |
-| `speakerColorHex` | `String` | speaker hex color string (nullable) |
-| `text` | `String` | interpolated dialogue text |
-| `voicePath` | `String` | optional voice clip path (nullable) |
-| `timestamp` | `Instant` | wall-clock timestamp when the line was presented |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HistoryEntry(long entryId, long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath, Instant timestamp)` | Initializes missing timestamp to current instant. | `entryId`<br>`checkpointId`<br>`lineId`<br>`speakerName`<br>`speakerColorHex`<br>`text`<br>`voicePath`<br>`timestamp` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long entryId()` | – | – | – | – |
-| `long checkpointId()` | – | – | – | – |
-| `String lineId()` | – | – | – | – |
-| `String speakerName()` | – | – | – | – |
-| `String speakerColorHex()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `String voicePath()` | – | – | – | – |
-| `Instant timestamp()` | – | – | – | – |
-
-## `Hkdf`
-
-```text
-final class Hkdf
-```
-
-HKDF mit HMAC-SHA256 nach RFC 5869 (Extract-and-Expand) zur Ableitung der Cross-Save-Schlüssel (`#2226`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] extract(byte[] salt, byte[] ikm)` | HKDF-Extract: `PRK = HMAC-SHA256(salt, ikm)`. | `salt`: optionaler Salt (`null` oder leer = 32 Null-Bytes)<br>`ikm`: Eingangs-Schlüsselmaterial | 32-Byte-Pseudozufallsschlüssel | – |
-| `static byte[] expand(byte[] prk, byte[] info, int length)` | HKDF-Expand: erzeugt `length` Byte Ausgabe aus PRK und Kontext-Info. | `prk`: Pseudozufallsschlüssel (mindestens 32 Byte)<br>`info`: Kontext-Info (`null` = leer)<br>`length`: gewünschte Länge (1..8160) | Schlüsselmaterial | – |
-| `static byte[] derive(byte[] salt, byte[] ikm, byte[] info, int length)` | Kombiniertes Extract-and-Expand. | `salt`: optionaler Salt<br>`ikm`: Eingangs-Schlüsselmaterial<br>`info`: Kontext-Info<br>`length`: gewünschte Länge | Schlüsselmaterial | – |
-
-## `HotStateMigrator`
-
-```text
-final class HotStateMigrator
-```
-
-Hot-State-Preservation bei Live-Typ-Erweiterungen (`#1200`): Beim Wechsel eines `.vjava`-Structs auf ein neues Schema bleiben Felder mit gleichem Namen und Typ erhalten. Neue Felder erhalten ihren deklarierten Default, Felder mit geändertem Typ oder ohne Gegenstück werden verworfen und gemeldet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static HotStateMigrator.Result extend(StructSchema previous, StructSchema next, Map<String, Object> current, Map<String, Object> defaults)` | Überträgt laufende Werte von einem Schema auf ein erweitertes Schema. | `previous`: bisheriges Schema<br>`next`: neues Schema<br>`current`: laufende Werte nach Feldname<br>`defaults`: Defaults für neu hinzukommende Felder nach Feldname | migrierte Werte mit Bericht | `IllegalArgumentException`: wenn ein neues Feld keinen Default besitzt |
-
-## `HotStateMigrator.Result`
-
-```text
-static final record HotStateMigrator.Result
-```
-
-Ergebnis einer Migration.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `values` | `Map<String, Object>` | Werte des neuen Schemas in dessen Feldreihenfolge |
-| `added` | `List<String>` | Namen der mit Default befüllten Felder |
-| `dropped` | `List<String>` | Namen der verworfenen Felder |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(Map<String, Object> values, List<String> added, List<String> dropped)` | – | `values`<br>`added`<br>`dropped` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Object> values()` | – | – | – | – |
-| `List<String> added()` | – | – | – | – |
-| `List<String> dropped()` | – | – | – | – |
-
-## `IcuMessageFormatter`
-
-```text
-final class IcuMessageFormatter
-```
-
-Lightweight ICU MessageFormat evaluator supporting CLDR `plural` and `select` expressions across German, English, Polish, French, Spanish, and Japanese with safe degradation on malformed syntax.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String format(String template, String language, Function<String, Object> variableLookup)` | Expands any `{var, plural, ...}` and `{var, select, ...}` ICU blocks inside `template` using `language` rules and `variableLookup`. Plain style tags such as `{b}`, `{color=#58a6ff}`, `{w=0.4}`, and `[variable]` placeholders are preserved untouched for downstream rich-text parsing. | `template`: raw or localized message text (nullable)<br>`language`: active language identifier (nullable; defaults to `"deutsch"`)<br>`variableLookup`: callback resolving variable names to runtime values (nullable) | expanded string, or empty string if `template` is `null` | – |
-| `static String resolvePluralCategory(double value, String language)` | Resolves the CLDR plural category (`one`, `few`, `many`, or `other`) for `value` in the configured `language`. | `value`: numeric quantity<br>`language`: language identifier (nullable) | CLDR plural category keyword | – |
-
-## `InputMerkleProof`
-
-```text
-final class InputMerkleProof
-```
-
-Verifizierbare Hash-Kette und Merkle-Inklusionsbeweis für Speedrun-Eingaben (`#1220`). Jeder Eingabeframe wird mit `BLAKE3` zu einem Blatt gehasht; eine Kette verbindet die Blätter in Reihenfolge, ein Merkle-Baum erlaubt den Beweis, dass ein einzelner Frame zur Wurzel gehört. Blätter und innere Knoten sind domänengetrennt, und ein ungerades letztes Blatt wird ohne Duplizierung eine Ebene nach oben gereicht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] leafDigest(long tick, long mask)` | Hasht einen Eingabeframe zu einem Blatt. | `tick`: Simulationstick des Frames<br>`mask`: Eingabemaske | 32-Byte-Blatt | – |
-| `static byte[] chainNext(byte[] previous, byte[] leaf)` | Verkettet einen Blatt-Digest an den bisherigen Kettenwert. | `previous`: bisheriger Kettenwert (für den ersten Frame ein 32-Byte-Nullwert)<br>`leaf`: Blatt des neuen Frames | neuer Kettenwert | – |
-| `static byte[] root(List<byte[]> leaves)` | Berechnet die Merkle-Wurzel einer Blattliste. | `leaves`: Blätter in Reihenfolge | Wurzelhash; bei leerer Liste der BLAKE3-Hash einer leeren Eingabe | – |
-| `static InputMerkleProof.Proof prove(List<byte[]> leaves, int index)` | Erzeugt den Inklusionsbeweis für ein Blatt. | `leaves`: alle Blätter<br>`index`: Index des zu beweisenden Blatts | Beweis | `IndexOutOfBoundsException`: wenn der Index außerhalb liegt |
-| `static boolean verify(byte[] leaf, InputMerkleProof.Proof proof, byte[] root)` | Prüft, ob ein Blatt mit einem Beweis zur erwarteten Wurzel führt. | `leaf`: Blatt<br>`proof`: Inklusionsbeweis<br>`root`: erwartete Wurzel | `true`, wenn der Beweis gültig ist | – |
-
-## `InputMerkleProof.Proof`
-
-```text
-static final record InputMerkleProof.Proof
-```
-
-Inklusionsbeweis für ein Blatt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `int` | Index des Blatts |
-| `steps` | `List<InputMerkleProof.Step>` | Schritte von unten nach oben |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Proof(int index, List<InputMerkleProof.Step> steps)` | – | `index`<br>`steps` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int index()` | – | – | – | – |
-| `List<InputMerkleProof.Step> steps()` | – | – | – | – |
-
-## `InputMerkleProof.Step`
-
-```text
-static final record InputMerkleProof.Step
-```
-
-Schritt eines Beweises: Geschwisterhash und ob es links vom Pfad liegt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sibling` | `byte[]` | Hash des Geschwisterknotens |
-| `siblingOnLeft` | `boolean` | `true`, wenn das Geschwister links steht |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(byte[] sibling, boolean siblingOnLeft)` | – | `sibling`<br>`siblingOnLeft` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `byte[] sibling()` | – | – | – | – |
-| `boolean siblingOnLeft()` | – | – | – | – |
-
-## `InputTape`
-
-```text
-final class InputTape
-```
-
-Deterministisches Input-Tape für Bewegungstests (`#1051`): zeichnet Eingabebitmasken samt Tick-Index auf und spielt sie headless wieder ab. Gespeichert werden nur Änderungen (Run-Length: `(tick, mask)`-Paare in aufsteigender Tick-Reihenfolge); `maskAt(long)` liefert die für einen Tick gültige Maske per Binärsuche. Zusätzlich kann das Tape Bewegungs-Snapshots (Position/Velocity als rohe IEEE-754-Bits) zu ausgewählten Ticks aufnehmen (`recordSnapshot(long, float[])`); `replay(Simulation, long)` prüft beim Abspielen jeden Snapshot bitgenau und meldet die erste Abweichung. Binärformat `KTP1` (Little Endian): Magic, Version, Länge, Anzahl Masken-Läufe, Anzahl Snapshots, Snapshot-Breite, Läufe (`long tick, long mask`), Snapshots (`long tick, int[] bits`), CRC32C.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAGIC` | `int` | `1263816753` | Magic des Binärformats (`"KTP1"`). |
-| `VERSION` | `int` | `1` | Formatversion. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InputTape(int snapshotWidth)` | Erzeugt ein leeres Tape. | `snapshotWidth`: Floats je Bewegungs-Snapshot (`>= 1`) | `IllegalArgumentException`: wenn `snapshotWidth < 1` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(long tick, long mask)` | Zeichnet die Eingabe des nächsten Ticks auf; Ticks müssen lückenlos ab 0 aufgezeichnet werden. | `tick`: Tick-Index (`== length()`)<br>`mask`: Eingabebitmaske | – | `IllegalArgumentException`: wenn `tick != length()` |
-| `void recordSnapshot(long tick, float[] state)` | Nimmt einen Bewegungs-Snapshot nach dem Tick `tick` auf (rohe Float-Bits). | `tick`: Tick-Index (aufsteigend)<br>`state`: Zustand der Länge `snapshotWidth()` | – | `IllegalArgumentException`: bei falscher Länge oder nicht aufsteigendem Tick |
-| `long maskAt(long tick)` | Liefert die für einen Tick gültige Eingabemaske. | `tick`: Tick-Index (`0..length()-1`) | Maske | `IndexOutOfBoundsException`: wenn der Tick nicht aufgezeichnet wurde |
-| `long length()` | Liefert die Anzahl aufgezeichneter Ticks. | – | Länge | – |
-| `int runCount()` | Liefert die Anzahl gespeicherter Masken-Läufe (Änderungen). | – | Läufe | – |
-| `int snapshotCount()` | Liefert die Anzahl gespeicherter Snapshots. | – | Snapshots | – |
-| `int snapshotWidth()` | Liefert die Snapshot-Breite. | – | Floats je Snapshot | – |
-| `InputTape.ReplayResult replay(InputTape.Simulation simulation, long ticks)` | Spielt die ersten `ticks` Ticks headless ab und prüft alle Snapshots in diesem Bereich bitgenau. | `simulation`: frisch initialisierte Simulation<br>`ticks`: abzuspielende Ticks (`<= length()`) | Replay-Ergebnis | `IllegalArgumentException`: wenn `ticks > length()` |
-| `byte[] toBytes()` | Serialisiert das Tape ins Binärformat `KTP1`. | – | Bytes | – |
-| `static InputTape fromBytes(byte[] bytes)` | Liest ein Tape aus dem Binärformat `KTP1`. | `bytes`: Bytes | Tape | `IllegalArgumentException`: bei falschem Magic, Version, Länge oder Prüfsumme |
