@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Pass
+# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Compiled
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1871,6 +1871,26 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 | `boolean isDisposed()` | Returns whether this font manager has been disposed. | – | `true` if `dispose()` has been called | – |
 | `int getCachedAtlasCount()` | Returns the number of cached `FontAtlas` entries. | – | number of cached `FontAtlas` entries currently held | – |
 
+## `FontPack`
+
+```text
+final class FontPack
+```
+
+Vorgebackene Glyph-Atlanten (`.msdfpack`, `#2721`): Der Build rastert sie auf allen Kernen, der Start liest sie nur noch ein. Ein Eintrag gilt nur, solange die Schriftdatei unverändert ist (Länge und CRC).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FILE_NAME` | `String` | `"prebaked.msdfpack"` | Dateiname unter `assets/fonts`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int bake(Path target, Map<String, byte[]> fonts, List<Integer> sizes)` | Backt jede Schrift in jeder Größe, parallel, und schreibt das Paket. | `target`: Zieldatei<br>`fonts`: Schriftname relativ zu `assets/fonts` und Dateiinhalt<br>`sizes`: Pixelgrößen | Zahl der gebackenen Atlanten | `IOException`: wenn die Datei nicht geschrieben werden kann |
+
 ## `FootPlacementIk3D`
 
 ```text
@@ -2789,21 +2809,3 @@ Kompilierter 3D-Ausführungsplan.
 | `long vramBytesWithAliasing()` | Liefert den VRAM-Bedarf der physischen Texturen nach Aliasing. | – | Bytes | – |
 | `double vramSavings()` | Liefert die relative VRAM-Einsparung durch Aliasing. | – | Anteil `0..1` | – |
 | `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |
-
-## `FrameGraph3D.Pass`
-
-```text
-final class FrameGraph3D.Pass
-```
-
-Deklarierter 3D-Pass; Zugriffe werden fluent ergänzt und an `FrameGraph2D.Pass` weitergereicht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Pass-Namen. | – | Name | – |
-| `FrameGraph3D.PassKind kind()` | Liefert die Kategorie. | – | Pass-Kategorie | – |
-| `FrameGraph3D.Pass reads(FrameGraph2D.ResourceHandle handle, GpuTextureFormat... accepted)` | Deklariert einen Lesezugriff (Textur-Sampling oder Depth-Test gegen ein fremdes Depth-Target). | `handle`: gelesenes Target<br>`accepted`: akzeptierte Formate (leer = beliebig) | dieser Pass | – |
-| `FrameGraph3D.Pass writes(FrameGraph2D.ResourceHandle handle)` | Deklariert einen Schreibzugriff; Depth-Targets werden zum Depth-Attachment, alle anderen zu Color-Attachments (mehrere = MRT). | `handle`: geschriebenes Target | dieser Pass | `IllegalStateException`: wenn der Pass bereits ein Depth-Target schreibt |
-| `FrameGraph3D.Pass sideEffect()` | Markiert den Pass als Seiteneffekt (wird nie entfernt). | – | dieser Pass | – |

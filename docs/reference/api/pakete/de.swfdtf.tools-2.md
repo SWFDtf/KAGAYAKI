@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ClipPreviewViewport bis DubTimingRiskChecker.Row
+# `de.swfdtf.tools`: ClipPreviewViewport bis DubTimingRiskChecker
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -341,6 +341,21 @@ Die erzeugte Geschichte in drei Sprachen.
 | `String renpy()` | – | – | – | – |
 | `String ink()` | – | – | – | – |
 | `int dialogues()` | – | – | – | – |
+
+## `ContextCardBuilder`
+
+```text
+final class ContextCardBuilder
+```
+
+Kontextbilder für Übersetzer (`#2732`): je Label ein JPEG mit Hintergrund, Dialogkasten und erster Zeile, im XLIFF als `mda:metadata` an jeder Einheit verlinkt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Paketordner> <Quellsprache> <Zielsprache>`. | `args`: Argumente | – | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static Map<String, String> exportPackage(Path projectRoot, Path target, String sourceLanguage, String targetLanguage)` | Baut den Übersetzer-Ordner: `cards/<label>.jpg` und `<ziel>.xlf`. | `projectRoot`: Projektverzeichnis<br>`target`: Paketordner<br>`sourceLanguage`: Ausgangssprache<br>`targetLanguage`: Zielsprache | Label und Bildpfad relativ zum Paket | `IOException`: wenn Lesen oder Schreiben scheitert |
 
 ## `ContextualMtPipeline`
 
@@ -3089,42 +3104,3 @@ Zielsprachabhängige Lip-Flap- und Voice-Budget-Prüfung (`#2642`). Schätzt die
 | `static DubTimingRiskChecker.Row evaluate(String lineId, String language, String translatedText, double referenceSeconds)` | Bewertet eine einzelne Übersetzungszeile. | `lineId`: Zeilen-ID<br>`language`: Zielsprache (z. B. `de`, `ru`; unbekannte Sprachen nutzen 4,5 Silben/s)<br>`translatedText`: übersetzter Text<br>`referenceSeconds`: Referenz-Audiodauer der Quellsprache in Sekunden (muss `> 0` sein) | bewertete Zeile | `NullPointerException`: wenn ein Textargument `null` ist<br>`IllegalArgumentException`: wenn die Referenzdauer nicht positiv ist |
 | `static String formatReport(List<DubTimingRiskChecker.Row> rows)` | Formatiert Bewertungszeilen als Text-Tabelle mit Duration-Ratio je Zeile. | `rows`: bewertete Zeilen | Bericht mit einer Zeile je Eintrag und Zusammenfassung | `NullPointerException`: wenn `rows` `null` ist |
 | `static int run(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg: liest eine TSV-Datei und schreibt den Bericht auf `out`. | `args`: `<datei.tsv>` mit Spalten `id`, `lang`, `referenzSekunden`, `text`<br>`out`: Ausgabe für den Bericht<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne Risiko, `1` mit Risiko, `2` bei Nutzungs- oder Lesefehlern | `NullPointerException`: wenn ein Argument `null` ist |
-
-## `DubTimingRiskChecker.Row`
-
-```text
-static final record DubTimingRiskChecker.Row
-```
-
-Ergebniszeile der Prüfung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `lineId` | `String` | Zeilen-ID |
-| `language` | `String` | Zielsprache (Kleinbuchstaben, z. B. `de`) |
-| `estimatedSeconds` | `double` | geschätzte Sprechdauer der Übersetzung in Sekunden |
-| `referenceSeconds` | `double` | Referenz-Audiodauer der Quellsprache in Sekunden |
-| `ratio` | `double` | Duration-Ratio (`estimatedSeconds / referenceSeconds`) |
-| `risk` | `boolean` | `true`, wenn `ratio > RISK_RATIO` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Row(String lineId, String language, double estimatedSeconds, double referenceSeconds, double ratio, boolean risk)` | Prüft die Felder. | `lineId`: Zeilen-ID<br>`language`: Zielsprache<br>`estimatedSeconds`: geschätzte Sprechdauer<br>`referenceSeconds`: Referenzdauer<br>`ratio`: Duration-Ratio<br>`risk`: Risikoflag | `NullPointerException`: wenn ein Textfeld `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String lineId()` | – | – | – | – |
-| `String language()` | – | – | – | – |
-| `double estimatedSeconds()` | – | – | – | – |
-| `double referenceSeconds()` | – | – | – | – |
-| `double ratio()` | – | – | – | – |
-| `boolean risk()` | – | – | – | – |
