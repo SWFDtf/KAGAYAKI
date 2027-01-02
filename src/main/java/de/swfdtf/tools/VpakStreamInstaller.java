@@ -1,5 +1,6 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.core.DirectoryVfsSource;
 import de.swfdtf.core.VirtualFileSystem;
 
 import java.io.IOException;
@@ -138,6 +139,11 @@ public final class VpakStreamInstaller implements AutoCloseable {
                 Path target = installDir.resolve(name).normalize();
                 if (!target.startsWith(installDir) || target.equals(installDir)) {
                     throw new IOException("Unzulässiger Archivpfad: " + entry.path());
+                }
+                try {
+                    DirectoryVfsSource.rejectSymlinkEscape(installDir, target, entry.path());
+                } catch (IllegalArgumentException e) {
+                    throw new IOException("Symlink-Ausbruch beim Entpacken blockiert: " + entry.path(), e);
                 }
                 Files.createDirectories(target.getParent());
                 Path temp = target.resolveSibling(target.getFileName() + ".part");

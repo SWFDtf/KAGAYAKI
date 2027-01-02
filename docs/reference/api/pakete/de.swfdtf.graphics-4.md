@@ -1,8 +1,73 @@
-# `de.swfdtf.graphics`: DioramaTurntable bis FramingTransposer
+# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Pass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DiffShaderOptimizer`
+
+```text
+final class DiffShaderOptimizer
+```
+
+Differenzierbarer Post-FX-Optimierer (`#1608`): passt Verstärkung (Gain) und Helligkeits-Offset (Bias) eines Post-FX-Schritts per Gradientenabstieg so an ein Zielbild an, dass der mittlere quadratische Fehler (L2) unter `TARGET_LOSS` fällt. Das Modell ist `gain * source + bias`. Die Klasse ist CPU-seitig und nicht an den Shader-Pfad angebunden.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_ITERATIONS` | `int` | `200` | Maximale Anzahl Gradientenschritte. |
+| `TARGET_LOSS` | `double` | `0.01` | Zielwert des mittleren quadratischen Fehlers. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DiffShaderOptimizer(double[] source, double[] target, double learningRate)` | Erstellt den Optimierer. | `source`: Eingangsbild (Pixelwerte), Länge &gt; 0<br>`target`: Zielbild gleicher Länge<br>`learningRate`: Schrittweite in (0, 0.8) | `IllegalArgumentException`: bei ungleichen oder leeren Bildern oder ungültiger Schrittweite |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double loss()` | Mittlerer quadratischer Fehler des aktuellen Modells gegen das Zielbild. | – | L2-Fehler je Pixel | – |
+| `DiffShaderOptimizer.Result optimize()` | Führt den Gradientenabstieg aus, bis das Ziel erreicht oder `MAX_ITERATIONS` erschöpft ist. | – | Ergebnis mit Parametern, Fehler und Iterationszahl | – |
+
+## `DiffShaderOptimizer.Result`
+
+```text
+static final record DiffShaderOptimizer.Result
+```
+
+Ergebnis der Optimierung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `gain` | `double` | gefundene Verstärkung |
+| `bias` | `double` | gefundener Helligkeits-Offset |
+| `loss` | `double` | mittlerer quadratischer Fehler nach der Optimierung |
+| `iterations` | `int` | benötigte Gradientenschritte |
+| `converged` | `boolean` | true, wenn `loss < TARGET_LOSS` erreicht wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(double gain, double bias, double loss, int iterations, boolean converged)` | – | `gain`<br>`bias`<br>`loss`<br>`iterations`<br>`converged` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double gain()` | – | – | – | – |
+| `double bias()` | – | – | – | – |
+| `double loss()` | – | – | – | – |
+| `int iterations()` | – | – | – | – |
+| `boolean converged()` | – | – | – | – |
 
 ## `DioramaTurntable`
 
@@ -1781,11 +1846,22 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 | `FontManager setMinimumFontSize(float sizePx)` | Legt die kleinste Schriftgröße in logischen Pixeln fest, etwa für Handhelds (`#1958`). | `sizePx`: Mindestgröße; unter 6 gilt 6 | `this` | – |
 | `float scaleFontSize(float requestedSizePx)` | Computes an accessibility-scaled pixel font size using `getGlobalTextScale()`. | `requestedSizePx`: requested pixel font size | scaled pixel size clamped to at least `6.0f` | – |
 | `float getAccessibilityExtraKerning()` | Returns extra per-character kerning added by accessibility settings. | – | `1.5f` when `isDyslexiaFriendlyMode()` is active, otherwise `0.0f` | – |
+| `FontManager setLineBreakRules(boolean keepAll, boolean loose)` | Umbruchregeln aus dem Projekt (`#2662`, `#2707`). | `keepAll`: Koreanisch nur an Leerzeichen trennen (`ko.wordBreak=keep-all`)<br>`loose`: kleine Kana und `ー` dürfen eine Zeile beginnen (`kinsoku=loose`) | diese Instanz | – |
+| `boolean isKoreanKeepAll()` | Koreanischer Umbruch nur an Leerzeichen. | – | `true`, wenn Koreanisch nur an Leerzeichen getrennt wird | – |
+| `void setScriptTypographyProfile(ScriptTypographyProfile profile)` | Setzt Zeilenhöhe und Laufweite je Schriftsystem. | `profile`: Profil (`#2759`) | – | – |
+| `ScriptTypographyProfile getScriptTypographyProfile()` | Zeilenhöhe und Laufweite je Schriftsystem. | – | Profil | – |
+| `void setParagraphLayout(boolean optimal, boolean justify)` | Absatzsatz für danach gesetzte Layouts (`#2654`, `#2665`). | `optimal`: Umbruch mit gleichmäßigen Zeilen statt Wort für Wort<br>`justify`: Blocksatz mit Wortabständen zwischen 0,75 und 1,8 Leerzeichen, schließt `optimal` ein | – | – |
+| `void setBionicReading(boolean enabled)` | Schaltet fette Wortanfänge als Lesehilfe (`#2773`). | `enabled`: `true` zum Einschalten | – | – |
+| `boolean isBionicReading()` | Fette Wortanfänge. | – | `true`, wenn eingeschaltet | – |
+| `void setOpticalMarginAlignment(boolean enabled)` | Schaltet hängende Interpunktion. | `enabled`: Satzzeichen am Zeilenende dürfen über den Rand ragen (`#2653`) | – | – |
+| `boolean isOpticalMarginAlignment()` | Hängende Interpunktion. | – | `true` bei hängender Interpunktion | – |
+| `boolean isLooseKinsoku()` | Lockere Regeln für kleine Kana. | – | `true` im lockeren Kinsoku-Modus | – |
 | `FontManager setReadingTypography(float newLetterSpacing, float newWordSpacing, float newLineHeight)` | Legt Zeichenabstand, zusätzlichen Wortabstand und Mindestzeilenhöhe des Lesbarkeitsmodus fest (`#1835`). Wirkt nur bei `isDyslexiaFriendlyMode()`. | `newLetterSpacing`: Pixel zwischen Zeichen<br>`newWordSpacing`: zusätzliche Pixel je Leerzeichen<br>`newLineHeight`: Mindest-Zeilenfaktor (`0` = keiner) | `this` | – |
 | `float getAccessibilityWordSpacing()` | Zusätzlicher Wortabstand. | – | Pixel, außerhalb des Lesbarkeitsmodus `0` | – |
 | `float getAccessibilityMinimumLineHeight()` | Mindest-Zeilenfaktor. | – | Faktor, außerhalb des Lesbarkeitsmodus `0` | – |
 | `float getAccessibilityLineSpacingMultiplier()` | Returns the accessibility line spacing multiplier. | – | `1.25f` when `isDyslexiaFriendlyMode()` is active, otherwise `1.0f` | – |
 | `FontAtlas getAtlas(String fontPath, float sizePx, boolean uploadGl)` | Retrieves or bakes a cached `FontAtlas` for the given font path and pixel size. If `fontPath` is `null` or blank, the configured default (or dyslexia font when active) is resolved, falling back cleanly to `FontAtlas#createBuiltinFallback(float, boolean)` if no font asset is available. | `fontPath`: optional font path/key (`null` selects default font)<br>`sizePx`: requested pixel height<br>`uploadGl`: whether to ensure the returned atlas is uploaded to OpenGL | non-null cached `FontAtlas` | – |
+| `FontManager registerOpticalFamily(String family, String caption, String text, String display)` | Familie mit optischen Schnitten (`#2664`): Wird `family` verlangt, wählt die Pixelgröße den Schnitt. Bis 13 px gilt `caption`, ab 36 px `display`, dazwischen `text`. | `family`: Name, unter dem Skripte die Schrift verlangen<br>`caption`: Schnitt für kleine Größen<br>`text`: Schnitt für Fließtext<br>`display`: Schnitt für Titel | `this` for fluent chaining | – |
 | `FontManager addFallbackFont(String fontKey)` | Appends a secondary fallback font path/key (e.g. `NotoSansCJK` or an Emoji font) to the glyph fallback chain consulted when the primary font lacks a codepoint. | `fontKey`: font key or path (non-blank) | `this` for fluent chaining | – |
 | `List<String> getFallbackFontChain()` | Returns an unmodifiable view of configured secondary fallback font keys in priority order. | – | ordered fallback font keys | – |
 | `void clearFallbackFonts()` | Clears the secondary fallback font chain. | – | – | – |
@@ -2731,54 +2807,3 @@ Deklarierter 3D-Pass; Zugriffe werden fluent ergänzt und an `FrameGraph2D.Pass`
 | `FrameGraph3D.Pass reads(FrameGraph2D.ResourceHandle handle, GpuTextureFormat... accepted)` | Deklariert einen Lesezugriff (Textur-Sampling oder Depth-Test gegen ein fremdes Depth-Target). | `handle`: gelesenes Target<br>`accepted`: akzeptierte Formate (leer = beliebig) | dieser Pass | – |
 | `FrameGraph3D.Pass writes(FrameGraph2D.ResourceHandle handle)` | Deklariert einen Schreibzugriff; Depth-Targets werden zum Depth-Attachment, alle anderen zu Color-Attachments (mehrere = MRT). | `handle`: geschriebenes Target | dieser Pass | `IllegalStateException`: wenn der Pass bereits ein Depth-Target schreibt |
 | `FrameGraph3D.Pass sideEffect()` | Markiert den Pass als Seiteneffekt (wird nie entfernt). | – | dieser Pass | – |
-
-## `FrameGraph3D.PassKind`
-
-```text
-static final enum FrameGraph3D.PassKind
-```
-
-Kategorie eines 3D-Passes.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DEPTH_PREPASS` | Tiefen-Vorpass (Early-Z, ggf. Bewegungsvektoren). |
-| `SHADOW` | Shadow-Map-Pass (eine Kaskade bzw. ein Licht). |
-| `LIGHT_CULLING` | Clustered-Light-Culling (Froxel-Zuweisung). |
-| `FORWARD_PLUS` | Clustered-Forward+-Hauptpass. |
-| `GBUFFER` | Deferred-G-Buffer-Pass. |
-| `LIGHTING` | Beleuchtungs-/Auflösungs-Pass (z. B. Deferred-Lighting, Schattenmaske, SSAO). |
-| `VOLUMETRIC` | Volumetrische Effekte (Nebel, Lichtschächte). |
-| `POST_FX` | Nachbearbeitung (Bloom, Tonemapping, AA). |
-| `PRESENT` | Ausgabe in den Backbuffer. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FrameGraph3D.PassKind[] values()` | – | – | – | – |
-| `static FrameGraph3D.PassKind valueOf(String name)` | – | `name` | – | – |
-
-## `FramingTransposer`
-
-```text
-final class FramingTransposer
-```
-
-Cinemachine-artiger Framing-Transposer mit Dead-Zone und Soft-Zone (`#1639`). Der Transposer verschiebt eine `VirtualCamera` (nur die Position, die Orientierung bleibt) so, dass das Ziel relativ zu zwei Bildschirmzonen liegt. Alle Zonen sind Halbausdehnungen in normierten Bildschirmkoordinaten (`−1..1`, Bildmitte `0`): • Dead-Zone: Bewegt sich das Ziel innerhalb, bleibt die Kamera bitgenau unverändert (es wird dasselbe `VirtualCamera.State`-Objekt zurückgegeben). • Soft-Zone: Zwischen Dead- und Soft-Zonen-Rand wird die Kamera mit der Dämpfungskonstante (`1 − e^(−dt/damping)`, bildratenunabhängig) nachgeführt, bis das Ziel wieder am Dead-Zone-Rand liegt. • Außerhalb der Soft-Zone wird hart abgeklemmt: Der Anteil jenseits des Soft-Zonen-Rands wird in demselben Tick ungedämpft nachgeholt, das Ziel liegt danach höchstens auf dem Soft-Zonen-Rand. Die Look-Ahead-Prädiktion verschiebt den Zielpunkt um `geglättete Geschwindigkeit · lookAheadTime` (Betrag auf `Settings#maxLookAhead()` geklemmt); die Geschwindigkeit wird aus aufeinanderfolgenden Zielpositionen gewonnen und mit `Settings#lookAheadSmoothing()` (Sekunden) geglättet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FramingTransposer(FramingTransposer.Settings settings, VirtualCamera.State initial)` | Erzeugt einen Transposer. | `settings`: Parameter<br>`initial`: Anfangszustand der Kamera (Orientierung, Sichtfeld und DoF bleiben erhalten) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VirtualCamera.State state()` | Liefert den aktuellen Kamerazustand. | – | Zustand | – |
-| `double[] screenPosition(Vec3 point)` | Liefert die normierte Bildschirmposition eines Weltpunkts für den aktuellen Zustand. | `point`: Weltpunkt | `{x, y}` in `−1..1` oder `null`, wenn der Punkt hinter der Kamera liegt | – |
-| `VirtualCamera.State update(Vec3 target, double dt)` | Führt die Kamera um einen Zeitschritt nach. | `target`: Zielposition (Welt)<br>`dt`: Zeitschritt in Sekunden | neuer Kamerazustand; dasselbe Objekt wie zuvor, wenn die Kamera nicht bewegt wurde | – |

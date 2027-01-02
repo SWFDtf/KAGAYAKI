@@ -328,7 +328,7 @@ public final class FontAtlas implements AutoCloseable {
         }
         int[] extraPunctuation = {
             0x2013, 0x2014, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E,
-            0x2022, 0x2026, 0x20AC, 0x2190, 0x2191, 0x2192, 0x2193, 0x25A1, 0xFFFD
+            0x2022, 0x2026, 0x20AC, 0x2190, 0x2191, 0x2192, 0x2193, 0x25A1, 0x25CB, 0xFE45, 0xFFFD
         };
         for (int cp : extraPunctuation) {
             bakeCodepoint(cp);
@@ -342,6 +342,7 @@ public final class FontAtlas implements AutoCloseable {
     public void uploadToOpenGl() {
         RenderPipeline2D.flushPendingQuads();
         checkNotDisposed();
+        long started = System.nanoTime();
         if (glTextureId == 0) {
             glTextureId = GL11.glGenTextures();
         }
@@ -371,6 +372,7 @@ public final class FontAtlas implements AutoCloseable {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         }
         dirty = false;
+        TextPerfStats.upload(System.nanoTime() - started);
     }
 
     /**
@@ -1273,6 +1275,8 @@ public final class FontAtlas implements AutoCloseable {
             put(m, '‘', "..#..", ".#...", ".....", ".....", ".....", ".....", ".....", ".....", ".....");
             put(m, '’', "..#..", "..#..", ".....", ".....", ".....", ".....", ".....", ".....", ".....");
             put(m, '•', ".....", ".....", "..#..", ".###.", "..#..", ".....", ".....", ".....", ".....");
+            put(m, '○', ".....", ".....", ".###.", "#...#", ".###.", ".....", ".....", ".....", ".....");
+            put(m, '﹅', ".....", ".....", ".#...", ".##..", "..##.", ".....", ".....", ".....", ".....");
             put(m, '°', ".###.", "#...#", ".###.", ".....", ".....", ".....", ".....", ".....", ".....");
             put(m, '€', "..###", ".#...", "####.", ".#...", "####.", ".#...", "..###", ".....", ".....");
             put(m, '§', ".###.", "#....", ".###.", "#...#", ".###.", "....#", ".###.", ".....", ".....");

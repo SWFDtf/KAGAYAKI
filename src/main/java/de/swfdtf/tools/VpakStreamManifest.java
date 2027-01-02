@@ -26,6 +26,7 @@ public record VpakStreamManifest(List<Group> groups) {
     public static final String BOOTSTRAP = "bootstrap";
     /** Obergrenze für eingelesene Manifeste in Bytes. */
     public static final int MAX_JSON_BYTES = 1 << 20;
+    private static final int MAX_JSON_DEPTH = 32;
 
     private static final Pattern ID = Pattern.compile("bootstrap|episodic_[0-9]{1,4}");
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
@@ -103,6 +104,34 @@ public record VpakStreamManifest(List<Group> groups) {
      * @throws IllegalArgumentException bei unbekanntem Schema oder ungültigen Feldern
      */
     public static VpakStreamManifest parse(String json) {
+        if (json == null || json.length() > MAX_JSON_BYTES) {
+            throw new IllegalArgumentException("Streaming-Manifest überschreitet Größenlimit");
+        }
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                inString = true;
+            } else if (c == '{' || c == '[') {
+                if (++depth > MAX_JSON_DEPTH) {
+                    throw new IllegalArgumentException("Streaming-Manifest zu tief verschachtelt");
+                }
+            } else if ((c == '}' || c == ']') && depth > 0) {
+                depth--;
+            }
+        }
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             if (!SCHEMA.equals(root.get("schema").getAsString())) {

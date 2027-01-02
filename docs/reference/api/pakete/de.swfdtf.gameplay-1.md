@@ -1,4 +1,4 @@
-# `de.swfdtf.gameplay`: AbstractGenreSubsystem bis StatusEffectBoard
+# `de.swfdtf.gameplay`: AbstractGenreSubsystem bis RecipeRegistry.Outcome
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -968,6 +968,138 @@ Protokolleintrag einer aufgelösten Wirkung (`#4025`).
 | `boolean critical()` | – | – | – | – |
 | `long targetHpAfter()` | – | – | – | – |
 | `String status()` | – | – | – | – |
+
+## `CombatJuiceController`
+
+```text
+final class CombatJuiceController
+```
+
+Hitstop-, Knockback- und Invincibility-Frame-Controller für `ACTION_PLATFORMER_2D` (`#3063`): fügt Treffern einen 50-ms-Hitstop (3 Frames bei 60 Hz), gerichteten Rückstoß und 1,0 s Blink-Unverwundbarkeit hinzu. Während aktiver I-Frames werden weitere Kontaktschäden zuverlässig ignoriert. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_HITSTOP_MILLIS` | `int` | `50` | Standarddauer des Treffer-Hitstops in Millisekunden (3 Frames bei 60 Hz). |
+| `DEFAULT_INVINCIBILITY_MILLIS` | `int` | `1000` | Standarddauer der Unverwundbarkeit (I-Frames) in Millisekunden (60 Frames bei 60 Hz). |
+| `DEFAULT_BLINK_INTERVAL_MILLIS` | `int` | `80` | Standard-Blinkintervall während der Unverwundbarkeit in Millisekunden. |
+| `DEFAULT_KNOCKBACK_SPEED_X` | `double` | `280.0` | Standard-Rückstoßgeschwindigkeit horizontal in Einheiten je Sekunde. |
+| `DEFAULT_KNOCKBACK_SPEED_Y` | `double` | `-240.0` | Standard-Rückstoßgeschwindigkeit vertikal (negativ = aufwärts). |
+| `DEFAULT_KNOCKBACK_DECAY` | `double` | `1200.0` | Standard-Abklingrate des horizontalen Rückstoßes in Einheiten je Sekunde². |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CombatJuiceController()` | Erzeugt den Controller mit Standardwerten (50 ms Hitstop, 1,0 s I-Frames). | – | – |
+| `CombatJuiceController(CombatJuiceController.Config config)` | Erzeugt den Controller mit eigener Konfiguration. | `config`: Parameter | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CombatJuiceController.HitResult onContactDamage(int damage, double sourceX, double targetX)` | Verarbeitet Kontaktschaden und richtet den Rückstoß von `sourceX` weg in Richtung `targetX`. | `damage`: Schadenspunkte (`>= 0`)<br>`sourceX`: X-Koordinate der Gefahrenquelle<br>`targetX`: X-Koordinate des Spielers | Trefferergebnis (`accepted == false` bei aktiven I-Frames) | – |
+| `CombatJuiceController.HitResult onContactDamage(int damage, int knockbackDir)` | Verarbeitet Kontaktschaden mit expliziter Rückstoßrichtung (`-1` links, `+1` rechts). | `damage`: Schadenspunkte (`>= 0`)<br>`knockbackDir`: Rückstoßrichtung (`< 0` nach links, sonst nach rechts) | Trefferergebnis (`accepted == false` bei aktiven I-Frames) | – |
+| `boolean stepFrame()` | Schaltet den Controller um genau einen 60-Hz-Frame weiter. | – | `false`, solange Hitstop die Spielsimulation einfriert, sonst `true` | – |
+| `boolean step(double dtSeconds)` | Schaltet den Controller um `dtSeconds` Sekunden weiter. | `dtSeconds`: Zeitschritt in Sekunden (`>= 0`) | `false`, solange Hitstop aktiv ist (Simulation pausiert), sonst `true` | – |
+| `boolean consumePendingKnockback()` | Prüft einmalig, ob ein neuer Rückstoßimpuls nach dem Hitstop auf einen Physikkörper übertragen werden soll. | – | `true`, wenn ein offener Rückstoßimpuls abgeholt wurde | – |
+| `boolean isHitstopActive()` | Gibt an, ob der Treffer-Hitstop noch aktiv ist. | – | `true` während Hitstop | – |
+| `boolean isInvincible()` | Gibt an, ob Unverwundbarkeit (I-Frames oder laufender Hitstop) aktiv ist. | – | `true` solange weitere Kontaktschäden ignoriert werden | – |
+| `boolean isSpriteVisible()` | Liefert die aktuelle Blink-Sichtbarkeit des Spieler-Sprites während aktiver I-Frames. | – | `true` sichtbar, `false` in der Blink-Aus-Phase | – |
+| `int hitstopRemainingMillis()` | Verbleibende Hitstop-Dauer in Millisekunden (aufgerundet). | – | Millisekunden | – |
+| `int invincibilityRemainingMillis()` | Verbleibende I-Frame-Dauer in Millisekunden (aufgerundet). | – | Millisekunden | – |
+| `double knockbackVx()` | Aktuelle horizontale Rückstoßgeschwindigkeit. | – | vx | – |
+| `double knockbackVy()` | Ausgelöste vertikale Rückstoßgeschwindigkeit. | – | vy | – |
+| `int acceptedHits()` | Anzahl wirksamer Treffer. | – | Trefferzahl | – |
+| `int ignoredHits()` | Anzahl durch I-Frames ignorierter Kontaktschäden. | – | ignorierte Treffer | – |
+| `int totalDamage()` | Summe des tatsächlich angewendeten Schadens. | – | Gesamtschaden | – |
+| `void syncToState(StateStore state, String prefix)` | Speichert die relevanten Timer als primitive Werte in den `StateStore`. | `state`: Spielzustand<br>`prefix`: Schlüsselpräfix (z. B. `"juice_"`) | – | – |
+| `static CombatJuiceController fromState(StateStore state, String prefix)` | Rekonstruiert einen `CombatJuiceController` aus zuvor mit `syncToState(StateStore, String)` gespeicherten Werten. | `state`: Spielzustand<br>`prefix`: Schlüsselpräfix | wiederhergestellter Controller | – |
+
+## `CombatJuiceController.Config`
+
+```text
+static final record CombatJuiceController.Config
+```
+
+Parameter des Treffer-Feedbacks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `hitstopMillis` | `int` | Hitstop-Dauer in Millisekunden (`>= 0`) |
+| `invincibilityMillis` | `int` | Unverwundbarkeitsdauer in Millisekunden (`>= 0`) |
+| `blinkIntervalMillis` | `int` | Blinkintervall in Millisekunden (`>= 1`) |
+| `knockbackSpeedX` | `double` | horizontaler Rückstoßbetrag (`>= 0`) |
+| `knockbackSpeedY` | `double` | vertikaler Rückstoßimpuls (negativ = nach oben) |
+| `knockbackDecay` | `double` | Abklingrate des Rückstoßes (`>= 0`) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `CombatJuiceController.Config` | – | Standardkonfiguration: 50 ms Hitstop, 1,0 s I-Frames, gerichteter Rückstoß. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(int hitstopMillis, int invincibilityMillis, int blinkIntervalMillis, double knockbackSpeedX, double knockbackSpeedY, double knockbackDecay)` | Prüft die Parameter. | `hitstopMillis`<br>`invincibilityMillis`<br>`blinkIntervalMillis`<br>`knockbackSpeedX`<br>`knockbackSpeedY`<br>`knockbackDecay` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int hitstopMillis()` | – | – | – | – |
+| `int invincibilityMillis()` | – | – | – | – |
+| `int blinkIntervalMillis()` | – | – | – | – |
+| `double knockbackSpeedX()` | – | – | – | – |
+| `double knockbackSpeedY()` | – | – | – | – |
+| `double knockbackDecay()` | – | – | – | – |
+
+## `CombatJuiceController.HitResult`
+
+```text
+static final record CombatJuiceController.HitResult
+```
+
+Ergebnis einer Kontaktschadensprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `accepted` | `boolean` | `true`, wenn der Treffer wirksam wurde (`false` während I-Frames) |
+| `damageApplied` | `int` | angewendeter Schaden (`0`, wenn ignoriert) |
+| `knockbackVx` | `double` | ausgelöster horizontaler Rückstoß |
+| `knockbackVy` | `double` | ausgelöster vertikaler Rückstoß |
+| `hitstopMillis` | `int` | verbleibender Hitstop in Millisekunden |
+| `invincibilityMillis` | `int` | verbleibende I-Frames in Millisekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HitResult(boolean accepted, int damageApplied, double knockbackVx, double knockbackVy, int hitstopMillis, int invincibilityMillis)` | – | `accepted`<br>`damageApplied`<br>`knockbackVx`<br>`knockbackVy`<br>`hitstopMillis`<br>`invincibilityMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean accepted()` | – | – | – | – |
+| `int damageApplied()` | – | – | – | – |
+| `double knockbackVx()` | – | – | – | – |
+| `double knockbackVy()` | – | – | – | – |
+| `int hitstopMillis()` | – | – | – | – |
+| `int invincibilityMillis()` | – | – | – | – |
 
 ## `CombatMode`
 
@@ -2921,6 +3053,272 @@ Modifier-Schichten der Stat-Pipeline (`#4022`) in fester Auswertungsreihenfolge.
 | `static ModifierLayer[] values()` | – | – | – | – |
 | `static ModifierLayer valueOf(String name)` | – | `name` | – | – |
 
+## `OneWayTileCollider`
+
+```text
+final class OneWayTileCollider
+```
+
+Einweg-Plattformen und zerbrechliche Blöcke für `ACTION_PLATFORMER_2D` (`#3062`): lässt Körper von unten durch Einweg-Plattformen springen, landet nur bei Abwärtsbewegung (`vy > 0`) und vorheriger Fußposition oberhalb der Plattformkante (ohne Tunneling/Durchfallen) und unterstützt gezieltes Absteigen per `Down + Jump`. Zerbrechliche Blöcke blockieren allseitig bis zum Zerbrechen. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DROP_THROUGH_FRAMES` | `int` | `8` | Standarddauer des `Down + Jump`-Durchfallfensters in 60-Hz-Frames. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `OneWayTileCollider()` | Erzeugt einen leeren Collider für Einweg-Plattformen und zerbrechliche Blöcke. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addOneWayPlatform(String id, Rect2f bounds)` | Fügt eine Einweg-Plattform hinzu. | `id`: eindeutige Kennung<br>`bounds`: Plattformrechteck | – | – |
+| `void addBreakableBlock(String id, Rect2f bounds, int durability)` | Fügt einen zerbrechlichen Block hinzu. | `id`: eindeutige Kennung<br>`bounds`: Blockrechteck<br>`durability`: Treffer bis zum Zerbrechen (`>= 1`) | – | – |
+| `boolean damageBlock(String id, int amount)` | Beschädigt einen zerbrechlichen Block um `amount` Punkte. | `id`: Block-Kennung<br>`amount`: Schadenspunkte (`>= 1`) | `true`, wenn der Block durch diesen Treffer zerbrochen ist | – |
+| `boolean isBroken(String id)` | Prüft, ob ein zerbrechlicher Block bereits zerbrochen ist. | `id`: Block-Kennung | `true` wenn zerbrochen | – |
+| `int remainingDurability(String id)` | Liefert die verbleibende Haltbarkeit eines zerbrechlichen Blocks. | `id`: Block-Kennung | Haltbarkeit (`0` wenn zerbrochen) | – |
+| `void resetBreakables()` | Stellt alle zerbrechlichen Blöcke auf ihre volle Haltbarkeit zurück. | – | – | – |
+| `List<OneWayTileCollider.OneWayPlatform> oneWayPlatforms()` | Liefert alle registrierten Einweg-Plattformen. | – | Plattformliste | – |
+| `List<OneWayTileCollider.BreakableBlockState> breakableBlocks()` | Liefert den Zustand aller registrierten zerbrechlichen Blöcke. | – | Blockzustände | – |
+| `OneWayTileCollider.VerticalResolution resolveVertical(double bodyX, double prevY, double nextY, double width, double height, double vy, boolean dropThrough)` | Löst vertikale Bewegung gegen Einweg-Plattformen und unzerbrochene Blöcke auf. Einweg-Plattformen blockieren ausschließlich bei `vy > 0`, horizontaler Überlappung, nicht aktivem `dropThrough` und vorheriger Fußposition `prevY + height <= platformTop + EPSILON`, sofern `nextY + height >= platformTop - EPSILON` gilt (swept ohne Durchfallen). | `bodyX`: horizontale linke Körperkante<br>`prevY`: obere Körperkante vor dem Schritt<br>`nextY`: gewünschte obere Körperkante nach dem Schritt<br>`width`: Körperbreite<br>`height`: Körperhöhe<br>`vy`: aktuelle Vertikalgeschwindigkeit (`> 0` = fallend, `< 0` = steigend)<br>`dropThrough`: `true` bei `Down + Jump` zum Durchfallen durch Einweg-Plattformen | aufgelöste Vertikalposition und Ereignisse | – |
+| `double resolveHorizontalBreakables(double prevX, double nextX, double bodyY, double width, double height, boolean breakOnHit)` | Löst horizontale Bewegung gegen noch unzerbrochene Blöcke auf. Optional können Treffer bei einem Dash den berührten Block beschädigen. | `prevX`: linke Kante vor dem Schritt<br>`nextX`: gewünschte linke Kante nach dem Schritt<br>`bodyY`: obere Körperkante<br>`width`: Körperbreite<br>`height`: Körperhöhe<br>`breakOnHit`: `true` (z. B. beim Dash), um einen berührten Block zu beschädigen | aufgelöste horizontale Position | – |
+| `boolean isSupportedOnOneWay(double bodyX, double bodyY, double width, double height, boolean dropThrough)` | Prüft, ob der Körper aktuell auf einer Einweg-Plattform steht. | `bodyX`: linke Körperkante<br>`bodyY`: obere Körperkante<br>`width`: Körperbreite<br>`height`: Körperhöhe<br>`dropThrough`: `true`, wenn Durchfallen aktiv ist | `true` bei Kontakt mit einer Einweg-Plattform | – |
+| `boolean isSupportedOnBreakable(double bodyX, double bodyY, double width, double height)` | Prüft, ob der Körper auf einem noch unzerbrochenen Block steht. | `bodyX`: linke Körperkante<br>`bodyY`: obere Körperkante<br>`width`: Körperbreite<br>`height`: Körperhöhe | `true` bei Stand auf einem Block | – |
+
+## `OneWayTileCollider.BreakableBlockState`
+
+```text
+static final record OneWayTileCollider.BreakableBlockState
+```
+
+Unveränderliche Sicht auf den Zustand eines zerbrechlichen Blocks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Block-Kennung |
+| `bounds` | `Rect2f` | Kollisionsrechteck |
+| `durability` | `int` | verbleibende Haltbarkeit (`0` = zerbrochen) |
+| `maxDurability` | `int` | anfängliche Haltbarkeit |
+| `broken` | `boolean` | `true`, wenn zerbrochen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BreakableBlockState(String id, Rect2f bounds, int durability, int maxDurability, boolean broken)` | – | `id`<br>`bounds`<br>`durability`<br>`maxDurability`<br>`broken` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Rect2f bounds()` | – | – | – | – |
+| `int durability()` | – | – | – | – |
+| `int maxDurability()` | – | – | – | – |
+| `boolean broken()` | – | – | – | – |
+
+## `OneWayTileCollider.OneWayPlatform`
+
+```text
+static final record OneWayTileCollider.OneWayPlatform
+```
+
+Einweg-Plattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Kennung |
+| `bounds` | `Rect2f` | Rechteck der Plattform (Oberkante ist `bounds.y()`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `OneWayPlatform(String id, Rect2f bounds)` | Prüft die Eingaben. | `id`<br>`bounds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Rect2f bounds()` | – | – | – | – |
+
+## `OneWayTileCollider.VerticalResolution`
+
+```text
+static final record OneWayTileCollider.VerticalResolution
+```
+
+Ergebnis der vertikalen Kollisionsauflösung gegen Einweg-Plattformen und zerbrechliche Blöcke.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `y` | `double` | aufgelöste obere Körperkante |
+| `vy` | `double` | aufgelöste Vertikalgeschwindigkeit |
+| `landed` | `boolean` | `true`, wenn auf einer Plattform oder einem Block gelandet |
+| `landedSurfaceId` | `String` | Kennung der getroffenen Plattform/Fläche (oder leer) |
+| `brokenBlockId` | `String` | Kennung eines bei diesem Schritt zerbrochenen Blocks (oder leer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VerticalResolution(double y, double vy, boolean landed, String landedSurfaceId, String brokenBlockId)` | – | `y`<br>`vy`<br>`landed`<br>`landedSurfaceId`<br>`brokenBlockId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double y()` | – | – | – | – |
+| `double vy()` | – | – | – | – |
+| `boolean landed()` | – | – | – | – |
+| `String landedSurfaceId()` | – | – | – | – |
+| `String brokenBlockId()` | – | – | – | – |
+
+## `PlatformerAbilities`
+
+```text
+final class PlatformerAbilities
+```
+
+Erweiterte Platformer-Fähigkeiten für `ACTION_PLATFORMER_2D` (`#3061`): ergänzt die 60-Hz-Basissprung-Physik (`PlatformerBody2D`) um kontrolliertes Wall-Sliding, Wall-Jump mit Abstoßimpuls und einen 8-Wege-Air-Dash mit Cooldown-Anzeige. Der Dash ignoriert während 150 ms (9 Frames bei 60 Hz) die Schwerkraft vollständig und stellt danach den Bewegungsimpuls sauber wieder her. Optional bindet er `OneWayTileCollider` (`#3062`) und `CombatJuiceController` (`#3063`) ein. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HZ` | `int` | `60` | Simulationsrate in Hz. |
+| `DASH_DURATION_MILLIS` | `int` | `150` | Dash-Dauer in Millisekunden (9 Frames bei 60 Hz, schwerkraftfrei). |
+| `DASH_COOLDOWN_MILLIS` | `int` | `500` | Dash-Abklingzeit in Millisekunden (30 Frames bei 60 Hz). |
+| `DASH_SPEED` | `double` | `540.0` | Dash-Geschwindigkeit in Einheiten je Sekunde. |
+| `WALL_SLIDE_MAX_FALL` | `double` | `120.0` | Maximale Fallgeschwindigkeit beim Wandgleiten. |
+| `WALL_JUMP_SPEED_X` | `double` | `260.0` | Horizontale Abstoßgeschwindigkeit beim Wall-Jump. |
+| `WALL_JUMP_SPEED_Y` | `double` | `460.0` | Vertikale Absprunggeschwindigkeit beim Wall-Jump. |
+| `WALL_COYOTE_MILLIS` | `int` | `80` | Kulanzzeit nach Wandkontakt für Wall-Jumps in Millisekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformerAbilities(List<Rect2f> solids, double x, double y, double width, double height)` | Erzeugt den erweiterten Platformer-Körper ohne optionale Zusatz-Collider. | `solids`: feste Rechtecke<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite (`> 0`)<br>`height`: Höhe (`> 0`) | – |
+| `PlatformerAbilities(List<Rect2f> solids, OneWayTileCollider oneWayCollider, CombatJuiceController combatJuice, double x, double y, double width, double height)` | Erzeugt den erweiterten Platformer-Körper mit optionalem `OneWayTileCollider` und `CombatJuiceController`. | `solids`: feste Rechtecke<br>`oneWayCollider`: Einweg-Plattformen und zerbrechliche Blöcke (optional `null`)<br>`combatJuice`: Hitstop-/Knockback-/I-Frame-Controller (optional `null`)<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite (`> 0`)<br>`height`: Höhe (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PlatformerAbilities.StepEvent step(PlatformerAbilities.Input input)` | Simuliert einen 60-Hz-Frame inklusive Wall-Slide, Wall-Jump, 8-Wege-Dash, Einweg-Plattformen und optionalem Hitstop/Knockback. | `input`: Frame-Eingabe | ausgelöste Ereignisse | – |
+| `double x()` | Linke Körperkante. | – | x | – |
+| `double y()` | Obere Körperkante. | – | y | – |
+| `double vx()` | Horizontale Geschwindigkeit. | – | vx | – |
+| `double vy()` | Vertikale Geschwindigkeit (negativ = steigend). | – | vy | – |
+| `int facing()` | Blickrichtung (`-1` links, `+1` rechts). | – | Blickrichtung | – |
+| `boolean isGrounded()` | Gibt an, ob der Körper am Boden oder auf einer Plattform steht. | – | `true` bei Bodenkontakt | – |
+| `boolean isWallSliding()` | Gibt an, ob der Körper aktuell kontrolliert an einer Wand gleitet. | – | `true` beim Wall-Slide | – |
+| `int wallSide()` | Liefert die aktuell berührte Wandseite (`-1` links, `0` keine, `+1` rechts). | – | Wandseite | – |
+| `boolean isDashing()` | Gibt an, ob der 8-Wege-Dash gerade aktiv ist. | – | `true` während des 150-ms-Dashs | – |
+| `int dashRemainingMillis()` | Verbleibende aktive Dash-Dauer in Millisekunden. | – | Restdauer in ms | – |
+| `int dashCooldownRemainingMillis()` | Verbleibende Dash-Abklingzeit in Millisekunden für die Cooldown-Anzeige. | – | verbleibender Cooldown in ms (`0` = bereit) | – |
+| `double dashCooldownRatio()` | Normierter Cooldown-Fortschritt (`0.0` = bereit, `1.0` = voller Cooldown). | – | Wert im Intervall `[0.0, 1.0]` | – |
+| `boolean canDash()` | Prüft, ob ein neuer Dash ausgelöst werden kann. | – | `true`, wenn Cooldown abgelaufen und Boden- oder Luft-Dash verfügbar ist | – |
+
+## `PlatformerAbilities.Input`
+
+```text
+static final record PlatformerAbilities.Input
+```
+
+Eingabe für einen 60-Hz-Simulationsschritt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `moveX` | `double` | horizontale Eingabe (`-1..1`) |
+| `moveY` | `double` | vertikale Eingabe (`-1..1`, negativ = oben, positiv = unten) |
+| `jumpPressed` | `boolean` | Sprungtaste wurde in diesem Frame neu gedrückt |
+| `jumpHeld` | `boolean` | Sprungtaste ist gehalten |
+| `dashPressed` | `boolean` | Dash-Taste wurde in diesem Frame neu gedrückt |
+| `downHeld` | `boolean` | Runter-Taste ist gehalten (für `Down + Jump` auf Einweg-Plattformen) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Input(double moveX, double moveY, boolean jumpPressed, boolean jumpHeld, boolean dashPressed, boolean downHeld)` | – | `moveX`<br>`moveY`<br>`jumpPressed`<br>`jumpHeld`<br>`dashPressed`<br>`downHeld` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlatformerAbilities.Input of(double moveX, boolean jumpPressed, boolean jumpHeld)` | Kurzform für horizontales Laufen und Springen ohne Dash oder Absteigen. | `moveX`: horizontale Eingabe (`-1..1`)<br>`jumpPressed`: Sprung gedrückt<br>`jumpHeld`: Sprung gehalten | Eingabeobjekt | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double moveX()` | – | – | – | – |
+| `double moveY()` | – | – | – | – |
+| `boolean jumpPressed()` | – | – | – | – |
+| `boolean jumpHeld()` | – | – | – | – |
+| `boolean dashPressed()` | – | – | – | – |
+| `boolean downHeld()` | – | – | – | – |
+
+## `PlatformerAbilities.StepEvent`
+
+```text
+static final record PlatformerAbilities.StepEvent
+```
+
+Ereignisse eines simulierten Frames.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `jumped` | `boolean` | normaler Sprung ausgelöst |
+| `wallJumped` | `boolean` | Wall-Jump ausgelöst |
+| `dashed` | `boolean` | 8-Wege-Dash ausgelöst |
+| `droppedThrough` | `boolean` | Abstieg durch eine Einweg-Plattform gestartet |
+| `hitstopFrozen` | `boolean` | `true`, wenn Hitstop den Frame eingefroren hat |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StepEvent(boolean jumped, boolean wallJumped, boolean dashed, boolean droppedThrough, boolean hitstopFrozen)` | – | `jumped`<br>`wallJumped`<br>`dashed`<br>`droppedThrough`<br>`hitstopFrozen` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean jumped()` | – | – | – | – |
+| `boolean wallJumped()` | – | – | – | – |
+| `boolean dashed()` | – | – | – | – |
+| `boolean droppedThrough()` | – | – | – | – |
+| `boolean hitstopFrozen()` | – | – | – | – |
+
 ## `PlatformerBody2D`
 
 ```text
@@ -3074,480 +3472,3 @@ Ergebnis eines Crafting-Versuchs.
 | :--- | :--- | :--- | :--- | :--- |
 | `static RecipeRegistry.Outcome[] values()` | – | – | – | – |
 | `static RecipeRegistry.Outcome valueOf(String name)` | – | `name` | – | – |
-
-## `ResourcePools`
-
-```text
-final class ResourcePools
-```
-
-Ressourcen-Pools (`#4034`) für Lebenspunkte, Mana, Ausdauer und temporäre Schilde. Eingehender Schaden durchläuft die konfigurierte Absorptionsreihenfolge (Standard: `SHIELD` vor `HP`); nicht absorbierter Rest geht an den letzten Pool. Überlauf bei `restore(String, long)` wird an einen konfigurierbaren Ziel-Pool umgeleitet. Regeln für die bedingte Regeneration werden je Tick ausgewertet, und eine Regeneration ist nur aktiv, solange die Regel-Bedingung erfüllt ist. Nicht thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HP` | `String` | `"hp"` | Lebenspunkte. |
-| `MP` | `String` | `"mp"` | Mana. |
-| `STAMINA` | `String` | `"stamina"` | Ausdauer. |
-| `SHIELD` | `String` | `"shield"` | Temporäre Schild- bzw. Barrier-Punkte. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResourcePools()` | Erzeugt Pools mit Standard-Absorptionsreihenfolge `SHIELD`, `HP`. | – | – |
-| `ResourcePools(List<String> absorptionOrder)` | Erzeugt Pools mit einer eigenen Absorptionsreihenfolge; der letzte Eintrag nimmt Rest-Schaden auf. | `absorptionOrder`: Pool-Namen in Absorptionsreihenfolge | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void define(String name, long max, long initial)` | Definiert einen Pool; sein Startwert wird auf `0..max` begrenzt. | `name`: Pool-Name<br>`max`: Maximum (`>= 0`)<br>`initial`: Startwert | – | – |
-| `long current(String name)` | Liefert den aktuellen Wert eines Pools. | `name`: Pool-Name | aktueller Wert | – |
-| `long max(String name)` | Liefert das Maximum eines Pools. | `name`: Pool-Name | Maximum | – |
-| `void setOverflowTarget(String from, String to)` | Leitet Überlauf eines Pools an einen anderen Pool weiter. | `from`: Quell-Pool<br>`to`: Ziel-Pool | – | – |
-| `long damage(long amount)` | Wendet Schaden auf die Absorptionsreihenfolge an: jeder definierte Pool wird bis zu seinem aktuellen Wert abgezogen, der Rest wandert zum nächsten Pool. Nicht definierte Pools (z. B. ein fehlender Schild) werden übersprungen. | `amount`: Schaden (`>= 0`) | nach allen Pools verbleibender, nicht absorbierter Schaden | – |
-| `long restore(String name, long amount)` | Stellt einen Pool wieder her; Überlauf geht an den konfigurierten Ziel-Pool (ohne Kette). | `name`: Pool-Name<br>`amount`: Menge (`>= 0`) | nicht untergebrachte Menge | – |
-| `void addRegenRule(ResourcePools.RegenRule rule)` | Registriert eine bedingte Regeneration. | `rule`: Regel | – | – |
-| `void tick()` | Wertet alle Regeln aus: greift eine Regel, wird ihr Pool um `perTick` bis zum Maximum erhöht. Danach wird das Schadensflag für den nächsten Tick zurückgesetzt. | – | – | – |
-| `boolean damagedSinceLastTick()` | Liefert, ob seit dem letzten `tick()` Schaden angekommen ist. | – | `true`, wenn Schaden registriert wurde | – |
-
-## `ResourcePools.RegenRule`
-
-```text
-static final record ResourcePools.RegenRule
-```
-
-Regel für die Regeneration eines Pools.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `pool` | `String` | Ziel-Pool |
-| `perTick` | `long` | Menge je Tick (`>= 0`) |
-| `condition` | `Predicate<ResourcePools>` | Bedingung, unter der die Regeneration greift |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RegenRule(String pool, long perTick, Predicate<ResourcePools> condition)` | Validiert die Regel. | `pool`<br>`perTick`<br>`condition` | `NullPointerException`: bei fehlenden Feldern<br>`IllegalArgumentException`: bei negativer Menge |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String pool()` | – | – | – | – |
-| `long perTick()` | – | – | – | – |
-| `Predicate<ResourcePools> condition()` | – | – | – | – |
-
-## `RpgPartySubsystem`
-
-```text
-final class RpgPartySubsystem extends AbstractGenreSubsystem
-```
-
-RPG-Party-Modul (`#3024`, DSL-Modul `party`): Gruppe mit HP, Erfahrung und Stufenaufstieg sowie Zufallsbegegnungen. Eine Begegnung (`encounter`) wird über mehrere Ticks rundenweise ausgewürfelt; Sieg bringt Erfahrung, Niederlage heilt die Gruppe auf 1 HP. Befehle: `encounter`, `rest`, `flee`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RpgPartySubsystem()` | Erzeugt das Modul. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int victories()` | Liefert die Anzahl gewonnener Begegnungen. | – | Siege | – |
-
-## `RpgQuestTracker`
-
-```text
-final class RpgQuestTracker
-```
-
-Quest- und Dialogzustandsautomat für Top-Down-RPGs (`#3029`). Quests bestehen aus Stufen mit Zielzählern; sind alle Ziele einer Stufe erfüllt, steigt die Quest auf und meldet das konfigurierte `.vjava`-Label an den Hook. Nach der letzten Stufe werden die Belohnungen genau einmal gutgeschrieben. Der Tracker hält selbst keinen Laufzeitzustand: Status, Stufe, Zähler und Kontostände stehen unter `rpgquest.*` im `StateStore` und werden dadurch von Save/Load (`.ksav`) und Rollback erfasst.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RpgQuestTracker(StateStore state, Consumer<String> labelHook)` | Erzeugt den Tracker. | `state`: Spielzustand<br>`labelHook`: Empfänger der `.vjava`-Label-Sprünge | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(RpgQuestTracker.Quest quest)` | Registriert eine Definition. | `quest`: Quest | – | `IllegalArgumentException`: bei doppelter ID |
-| `boolean accept(String questId)` | Nimmt eine noch nicht begonnene Quest an. | `questId`: Quest-ID | `true`, wenn angenommen | – |
-| `boolean progress(String questId, String objectiveId, int amount)` | Erhöht einen Zielzähler der aktuellen Stufe (gedeckelt auf das Ziel) und steigt ggf. auf. | `questId`: Quest-ID<br>`objectiveId`: Ziel-ID<br>`amount`: Zuwachs (`>= 1`) | `true`, wenn sich der Zähler geändert hat | – |
-| `boolean fail(String questId)` | Lässt eine aktive Quest scheitern. | `questId`: Quest-ID | `true`, wenn sie aktiv war | – |
-| `RpgQuestTracker.Status status(String questId)` | Liefert den Status. | `questId`: Quest-ID | Status | – |
-| `int stage(String questId)` | Liefert die aktuelle Stufe. | `questId`: Quest-ID | nullbasierter Stufenindex | – |
-| `int count(String questId, int stageIndex, String objectiveId)` | Liefert den Zählerstand eines Ziels. | `questId`: Quest-ID<br>`stageIndex`: Stufenindex<br>`objectiveId`: Ziel-ID | Zählerstand | – |
-| `List<String> questIds(RpgQuestTracker.Status status)` | Listet die registrierten Quests mit einem Status in Registrierungsreihenfolge. | `status`: Status | Quest-IDs | – |
-| `long balance(String reward)` | Liefert den gutgeschriebenen Stand einer Belohnungsart. | `reward`: Name | Betrag | – |
-
-## `RpgQuestTracker.Objective`
-
-```text
-static final record RpgQuestTracker.Objective
-```
-
-Zählziel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | ID (eindeutig je Stufe, ohne Punkt) |
-| `target` | `int` | benötigter Zählerstand (`>= 1`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Objective(String id, int target)` | Prüft die Werte. | `id`<br>`target` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `int target()` | – | – | – | – |
-
-## `RpgQuestTracker.Quest`
-
-```text
-static final record RpgQuestTracker.Quest
-```
-
-Questdefinition.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | ID (ohne Punkt) |
-| `stages` | `List<RpgQuestTracker.Stage>` | Stufen in Reihenfolge (nicht leer) |
-| `rewards` | `Map<String, Long>` | Belohnungen je Name (z. B. `gold`, `xp`) |
-| `failLabel` | `String` | Label beim Scheitern (`null` = kein Hook) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Quest(String id, List<RpgQuestTracker.Stage> stages, Map<String, Long> rewards, String failLabel)` | Kopiert und prüft die Werte. | `id`<br>`stages`<br>`rewards`<br>`failLabel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `List<RpgQuestTracker.Stage> stages()` | – | – | – | – |
-| `Map<String, Long> rewards()` | – | – | – | – |
-| `String failLabel()` | – | – | – | – |
-
-## `RpgQuestTracker.Stage`
-
-```text
-static final record RpgQuestTracker.Stage
-```
-
-Queststufe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `objectives` | `List<RpgQuestTracker.Objective>` | Ziele, die alle erfüllt sein müssen (nicht leer) |
-| `advanceLabel` | `String` | Label beim Abschluss dieser Stufe (`null` = kein Hook) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Stage(List<RpgQuestTracker.Objective> objectives, String advanceLabel)` | Kopiert die Ziele. | `objectives`<br>`advanceLabel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<RpgQuestTracker.Objective> objectives()` | – | – | – | – |
-| `String advanceLabel()` | – | – | – | – |
-
-## `RpgQuestTracker.Status`
-
-```text
-static final enum RpgQuestTracker.Status
-```
-
-Status einer Quest.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `INACTIVE` | Nicht angenommen. |
-| `ACTIVE` | Angenommen und offen. |
-| `COMPLETED` | Erfolgreich abgeschlossen. |
-| `FAILED` | Gescheitert. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RpgQuestTracker.Status[] values()` | – | – | – | – |
-| `static RpgQuestTracker.Status valueOf(String name)` | – | `name` | – | – |
-
-## `SeededRandom`
-
-```text
-final class SeededRandom
-```
-
-Gekapselter, deterministischer Zufallsgenerator auf Basis von SplitMix64 (`#4027`). Gleicher Seed ergibt auf jeder Plattform dieselbe Folge; der Zustand ist ein einzelnes `long` und damit trivial speicher- und wiederherstellbar. Unabhängige Teilströme entstehen über `derive(long, String)`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SeededRandom(long seed)` | Erzeugt einen Generator. | `seed`: Seed | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SeededRandom derive(long seed, String label)` | Leitet einen unabhängigen, benannten Teilstrom ab (hängt nur von Seed und Name ab). | `seed`: Basis-Seed<br>`label`: Name des Teilstroms (z. B. `"loot"`) | neuer Generator | – |
-| `static long mix64(long z)` | SplitMix64-Finalisierer (bijektive 64-Bit-Mischfunktion). | `z`: Eingabe | gemischter Wert | – |
-| `long nextLong()` | Liefert den nächsten 64-Bit-Wert. | – | Zufallswert | – |
-| `int nextInt(int bound)` | Liefert eine gleichverteilte Zahl in `[0, bound)` (ohne Modulo-Verzerrung, per Verwerfung). | `bound`: obere Grenze (`> 0`) | Zufallszahl | – |
-| `int nextIntInclusive(int min, int max)` | Liefert eine gleichverteilte Zahl in `[min, max]`. | `min`: Untergrenze<br>`max`: Obergrenze (`>= min`) | Zufallszahl | – |
-| `UUID nextUuid()` | Liefert eine UUID (Version 4, Variante IETF) aus zwei Zufallswerten. | – | deterministische UUID | – |
-| `long state()` | Liefert den internen Zustand (zum Speichern). | – | Zustand | – |
-| `long draws()` | Liefert die Anzahl bisheriger 64-Bit-Ziehungen. | – | Ziehungen | – |
-
-## `SkillAction`
-
-```text
-interface SkillAction
-```
-
-Handler eines Skills (`#4025`); muss sich ausschließlich über den `CombatContext` auswirken.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void resolve(CombatContext context, CombatAction action)` | Löst die Aktion auf. | `context`: Kampfkontext<br>`action`: Aktion | – | – |
-
-## `SlotInventory`
-
-```text
-final class SlotInventory implements InventoryContainer
-```
-
-Referenzimplementierung von `InventoryContainer` mit fester Slot-Anzahl, Stapelgrenzen aus der `ItemDefinition` und optionaler Gewichtsgrenze (`#4024`). Transaktionen arbeiten auf einer flachen Kopie des Slot-Arrays (Instanzen sind unveränderlich) und werden per optimistischer Versionsprüfung übernommen. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SlotInventory(int slotCount, Supplier<UUID> idSource)` | Erzeugt ein Inventar ohne Gewichtsgrenze. | `slotCount`: Slot-Anzahl<br>`idSource`: Quelle für UUIDs abgespaltener Teilstapel (für Determinismus z. B. `SeededRandom#nextUuid()`) | – |
-| `SlotInventory(int slotCount, double maxWeight, Supplier<UUID> idSource)` | Erzeugt ein Inventar. | `slotCount`: Slot-Anzahl (`> 0`)<br>`maxWeight`: Gewichtsgrenze (`> 0`, `Double#POSITIVE_INFINITY` = keine)<br>`idSource`: Quelle für UUIDs abgespaltener Teilstapel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int slotCount()` | – | – | – | – |
-| `ItemInstance slot(int index)` | – | `index` | – | – |
-| `long version()` | – | – | – | – |
-| `double weight()` | Liefert das aktuelle Gesamtgewicht. | – | Gewicht | – |
-| `InventoryTransaction begin()` | – | – | – | – |
-
-## `StackPolicy`
-
-```text
-final enum StackPolicy
-```
-
-Regel, wie sich eine erneute Anwendung desselben Buffs verhält (`#4033`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `REFRESH` | Die bestehende Instanz wird nicht vervielfacht, ihre Laufzeit wird neu gestartet. |
-| `STACK_INTENSITY` | Die bestehende Instanz erhöht ihre Intensität: Wert × Stapelanzahl, Laufzeit wird neu gestartet. |
-| `INDEPENDENT` | Jede Anwendung erzeugt eine eigene, unabhängig ablaufende Instanz. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StackPolicy[] values()` | – | – | – | – |
-| `static StackPolicy valueOf(String name)` | – | `name` | – | – |
-
-## `StatContainer`
-
-```text
-final class StatContainer
-```
-
-Hierarchische Attribut- und Stat-Pipeline (`#4022`). Jeder Stat besitzt einen Basiswert — konstant (`defineBase`) oder aus anderen Stats abgeleitet (`defineDerived`) — und eine Liste von `StatModifier`n in vier `ModifierLayer`n. Endwerte werden gecacht; das Hinzufügen/Entfernen eines Modifiers oder das Ändern eines Basiswerts markiert den Stat und transitiv alle von ihm abhängigen Stats als „dirty“. Zirkuläre Abhängigkeiten werden beim Definieren und spätestens bei der Auswertung erkannt und mit `IllegalStateException` abgelehnt. Die Auswertung ist deterministisch: Modifier werden je Schicht in Einfügereihenfolge summiert bzw. multipliziert. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatContainer()` | Erzeugt einen leeren Container. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void defineBase(String name, double base)` | Definiert (oder überschreibt) einen Stat mit konstantem Basiswert. | `name`: Stat-Name<br>`base`: Basiswert | – | – |
-| `void setBase(String name, double base)` | Ändert den konstanten Basiswert eines Stats. | `name`: Stat-Name<br>`base`: neuer Basiswert | – | `IllegalArgumentException`: wenn der Stat unbekannt oder abgeleitet ist |
-| `void defineDerived(String name, List<String> dependencies, StatContainer.DerivedFormula formula)` | Definiert (oder überschreibt) einen abgeleiteten Stat. Abhängigkeiten dürfen auf noch nicht definierte Stats zeigen (Vorwärtsreferenz); diese gelten bis zur Definition als 0. | `name`: Stat-Name<br>`dependencies`: Namen der Eingangs-Stats<br>`formula`: Formel für den Basiswert | – | `IllegalStateException`: wenn dadurch ein Abhängigkeitszyklus entstünde (der Container bleibt unverändert) |
-| `void addModifier(String name, StatModifier modifier)` | Fügt einen Modifier hinzu und invalidiert den Stat samt Abhängigen. | `name`: Stat-Name<br>`modifier`: Modifier | – | – |
-| `boolean removeModifier(String name, StatModifier modifier)` | Entfernt einen Modifier (erstes gleiches Vorkommen). | `name`: Stat-Name<br>`modifier`: Modifier | `true`, wenn er vorhanden war | – |
-| `int removeModifiersFrom(String source)` | Entfernt alle Modifier einer Herkunft aus allen Stats. | `source`: Herkunft | Anzahl entfernter Modifier | – |
-| `double get(String name)` | Liefert den (gecachten) Endwert eines Stats. | `name`: Stat-Name | Endwert | `IllegalStateException`: bei zirkulärer Abhängigkeit |
-| `boolean has(String name)` | Liefert, ob der Stat definiert ist. | `name`: Stat-Name | `true`, wenn definiert | – |
-| `boolean isDirty(String name)` | Liefert, ob der Cache des Stats ungültig ist. | `name`: Stat-Name | `true`, wenn eine Neuberechnung aussteht | – |
-| `long evaluationCount()` | Liefert die Anzahl tatsächlich durchgeführter Stat-Neuberechnungen (für Cache-Tests). | – | Zähler | – |
-| `List<StatModifier> modifiers(String name)` | Liefert die Modifier eines Stats in Einfügereihenfolge. | `name`: Stat-Name | unveränderliche Kopie | – |
-| `static double applyLayers(double base, List<StatModifier> modifiers)` | Wendet die vier Schichten auf einen Basiswert an. | `base`: Basiswert<br>`modifiers`: Modifier in Einfügereihenfolge | Endwert | – |
-
-## `StatContainer.DerivedFormula`
-
-```text
-static interface StatContainer.DerivedFormula
-```
-
-Formel eines abgeleiteten Basiswerts.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double compute(double[] inputs)` | Berechnet den Basiswert aus den Endwerten der Abhängigkeiten. | `inputs`: Endwerte in der Reihenfolge der deklarierten Abhängigkeiten | Basiswert | – |
-
-## `StatCurve`
-
-```text
-final class StatCurve
-```
-
-Stat-Kurve für Level `{@value #MIN_LEVEL}` bis `{@value #MAX_LEVEL}` (`#4032`). Polynome und Exponentialfunktionen sowie stückweise lineare Lookup-Tabellen werden beim Erzeugen einmal in ein dichtes Array über alle Level ausgewertet. Danach ist `valueAt(int)` ein Array-Zugriff ohne Suche, also O(1) und unabhängig vom Level. Unveränderlich und thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_LEVEL` | `int` | `1` | Kleinstes unterstütztes Level. |
-| `MAX_LEVEL` | `int` | `99` | Größtes unterstütztes Level. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StatCurve polynomial(double... coefficients)` | Polynom `c0 + c1·L + c2·L² + …` (Horner-Schema). | `coefficients`: Koeffizienten, Index = Potenz von L (mindestens einer) | Kurve | – |
-| `static StatCurve exponential(double scale, double rate, double offset)` | Exponentialfunktion `scale·e^(rate·L) + offset`. | `scale`: Skalierung<br>`rate`: Wachstumsrate je Level<br>`offset`: additiver Versatz | Kurve | – |
-| `static StatCurve lookupTable(Map<Integer, Double> keyframes)` | Stückweise lineare Tabelle aus Stützpunkten; zwischen Stützpunkten linear interpoliert, außerhalb konstant. | `keyframes`: Stützpunkte `Level → Wert`, Level innerhalb `{@value #MIN_LEVEL}`..`{@value #MAX_LEVEL}` | Kurve | – |
-| `double valueAt(int level)` | Liefert den Wert einer Kurve für ein Level. | `level`: Level (`{@value #MIN_LEVEL}`..`{@value #MAX_LEVEL}`) | Wert | `IllegalArgumentException`: bei Level außerhalb des Bereichs |
-
-## `StatCurveRegistry`
-
-```text
-final class StatCurveRegistry
-```
-
-Registry benannter `StatCurve`s für Charakter- und Gegner-Basiswerte (`#4032`). Jede Kurve ist unter einer ID erreichbar, etwa `"hp.player"` oder `"attack.goblin"`. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatCurveRegistry()` | Erzeugt eine leere Registry. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(String id, StatCurve curve)` | Registriert eine Kurve unter einer neuen ID. | `id`: eindeutige ID<br>`curve`: Kurve | – | `IllegalArgumentException`: wenn die ID bereits vergeben ist |
-| `boolean contains(String id)` | Liefert, ob eine Kurve registriert ist. | `id`: Kurven-ID | `true`, wenn vorhanden | – |
-| `double value(String id, int level)` | Wertet eine registrierte Kurve für ein Level aus. | `id`: Kurven-ID<br>`level`: Level (`{@value StatCurve#MIN_LEVEL}`..`{@value StatCurve#MAX_LEVEL}`) | Wert | `IllegalArgumentException`: bei unbekannter ID oder ungültigem Level |
-
-## `StatModifier`
-
-```text
-final record StatModifier
-```
-
-Unveränderlicher Stat-Modifier (`#4022`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | Herkunft (z. B. Item-UUID oder Buff-ID), dient zum gezielten Entfernen |
-| `layer` | `ModifierLayer` | Schicht der Auswertung |
-| `value` | `double` | Wert (bei Prozentschichten als Bruchteil, `0.25` = 25 %) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatModifier(String source, ModifierLayer layer, double value)` | Prüft die Komponenten. | `source`<br>`layer`<br>`value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `ModifierLayer layer()` | – | – | – | – |
-| `double value()` | – | – | – | – |
-
-## `StatusEffectBoard`
-
-```text
-final class StatusEffectBoard
-```
-
-Verwaltung der Kampfzustände (`#4037`) mit Tick-Hooks. `onTurnStart(Combatant)` wendet Schaden über Zeit an, entscheidet über Aktionssperren und zählt die Dauer herunter. `onDamageTaken(Combatant, long)` beendet Schlaf sofort. Die aufrufende Kampf-Schleife muss diese Hooks an der passenden Stelle auslösen. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StatusEffectBoard()` | Erzeugt ein leeres Board. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(Combatant target, StatusKind kind, int turns, long dotPerTurn)` | Wendet einen Zustand an. Erneute Anwendung verlängert die Dauer auf das Maximum aus alt und neu. | `target`: Ziel<br>`kind`: Zustand<br>`turns`: Dauer in Zügen (`>= 1`)<br>`dotPerTurn`: Schaden je Zugbeginn (nur für `StatusKind#BURN` und `StatusKind#BLEED`) | – | – |
-| `StatusEffectBoard.TurnStart onTurnStart(Combatant target)` | Zugbeginn-Hook: wendet Schaden über Zeit an, bestimmt Aktionssperren und zählt die Dauer aller Zustände um einen Zug herunter. | `target`: Ziel | Aktionsfreigabe und zugefügter Schaden über Zeit | – |
-| `boolean onDamageTaken(Combatant target, long amount)` | Schadens-Hook: beendet einen Schlaf sofort, sobald Schaden größer als null eintrifft. | `target`: Ziel<br>`amount`: eingehender Schaden | `true`, wenn ein Schlaf dadurch beendet wurde | – |
-| `boolean has(Combatant target, StatusKind kind)` | Liefert, ob ein Zustand aktiv ist. | `target`: Ziel<br>`kind`: Zustand | `true`, wenn aktiv | – |
-| `boolean canUseSkills(Combatant target)` | Liefert, ob das Ziel Skills einsetzen darf (kein Schweigen aktiv). | `target`: Ziel | `true`, wenn Skills erlaubt sind | – |

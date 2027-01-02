@@ -243,7 +243,7 @@ public final class VpakDeltaPatcher {
                     if (type == OP_COPY) {
                         long from = patch.readLong();
                         long len = patch.readLong();
-                        if (from < 0 || len < 0 || from + len > oldSize) {
+                        if (from < 0 || len < 0 || from > oldSize - len) {
                             throw new IOException("COPY außerhalb des Quellarchivs");
                         }
                         long done = 0;
@@ -266,7 +266,7 @@ public final class VpakDeltaPatcher {
                         int oldLen = patch.readInt();
                         int newLen = patch.readInt();
                         int patchLen = patch.readInt();
-                        if (from < 0 || oldLen < 0 || from + oldLen > oldSize) {
+                        if (from < 0 || oldLen < 0 || from > oldSize - oldLen) {
                             throw new IOException("BSDIFF-Quelle außerhalb des Quellarchivs");
                         }
                         ByteBuffer oldRegion = ByteBuffer.allocate(oldLen);

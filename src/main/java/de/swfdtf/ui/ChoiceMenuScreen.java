@@ -176,12 +176,14 @@ public class ChoiceMenuScreen extends Screen {
                     syncFromRuntime(true);
                 }
             });
-            btn.setPreferredSize(850.0f, 54.0f);
+            float width = 850.0f * choiceWidthScale();
+            cardFrame.setPreferredSize(900.0f * choiceWidthScale(), 520.0f);
+            btn.setPreferredSize(width, 54.0f);
             // Lange Listen (>= 4) laufen im Querformat zweispaltig; Hochformat (#1846) immer einspaltig.
             boolean twoColumns = visibleCount >= LONG_LIST_THRESHOLD;
             btn.setResponsiveRules(List.of(
                     UiResponsive.Rule.media("(orientation: landscape)",
-                            Map.of("width", twoColumns ? "48%" : "850")),
+                            Map.of("width", twoColumns ? "48%" : String.valueOf(Math.round(width)))),
                     UiResponsive.Rule.media("(orientation: portrait)", Map.of("width", "100%"))));
             btn.setEnabled(opt.enabled());
             boolean previouslyPicked = choiceHistoryStore != null
@@ -359,5 +361,17 @@ public class ChoiceMenuScreen extends Screen {
     public void bindChoiceHistory(PersistentAccess persistent, String labelScope) {
         this.choiceHistoryStore = persistent;
         this.currentHistoryLabel = labelScope != null ? labelScope : "";
+    }
+
+    /** Breitenfaktor der Auswahlknöpfe für die aktive Sprache aus {@code choiceWidthScale[.sprache]} (#2799). */
+    private float choiceWidthScale() {
+        var config = session.getRuntime().getProjectAst().configValues();
+        String value = config.getOrDefault("choiceWidthScale." + session.getPreferencesState().getLanguage(),
+                config.getOrDefault("choiceWidthScale", "1"));
+        try {
+            return Math.clamp(Float.parseFloat(value.replace("\"", "").trim()), 0.5f, 2.0f);
+        } catch (NumberFormatException ex) {
+            return 1.0f;
+        }
     }
 }

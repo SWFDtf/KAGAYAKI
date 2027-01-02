@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParser;
+import de.swfdtf.core.DirectoryVfsSource;
 
 import java.io.IOException;
 import java.net.URL;
@@ -43,6 +44,9 @@ public final class GameVfsAndModServices {
     public static String normalizeSafeRelativePath(String relativePath) {
         if (relativePath == null || relativePath.isBlank()) {
             throw new SecurityException("Empty VFS path rejected");
+        }
+        if (relativePath.indexOf('\0') >= 0) {
+            throw new SecurityException("Null byte rejected by GameVfs");
         }
         String unified = relativePath.replace('\\', '/').trim();
         if (unified.startsWith("/") || unified.contains(":")) {
@@ -140,6 +144,7 @@ public final class GameVfsAndModServices {
                 if (!candidate.startsWith(root)) {
                     throw new SecurityException("Mod path escapes mod root: " + relativePath);
                 }
+                checkSymlinkInside(root, candidate, relativePath);
                 if (Files.isRegularFile(candidate)) {
                     return Optional.of(Files.readAllBytes(candidate));
                 }
@@ -156,6 +161,7 @@ public final class GameVfsAndModServices {
                 if (!candidate.startsWith(base)) {
                     throw new SecurityException("Base path escapes project root: " + relativePath);
                 }
+                checkSymlinkInside(base, candidate, relativePath);
                 if (Files.isRegularFile(candidate)) {
                     return Optional.of(Files.readAllBytes(candidate));
                 }
@@ -419,8 +425,13 @@ public final class GameVfsAndModServices {
             }
             String clean = normalizeSafeRelativePath(moduleName);
             for (Path root : moduleRoots) {
-                Path candidate = root.toAbsolutePath().normalize().resolve(clean + ".vjava").normalize();
-                if (candidate.startsWith(root.toAbsolutePath().normalize()) && Files.isRegularFile(candidate)) {
+                Path normalizedRoot = root.toAbsolutePath().normalize();
+                Path candidate = normalizedRoot.resolve(clean + ".vjava").normalize();
+                if (!candidate.startsWith(normalizedRoot)) {
+                    continue;
+                }
+                checkSymlinkInside(normalizedRoot, candidate, moduleName);
+                if (Files.isRegularFile(candidate)) {
                     return Optional.of(candidate);
                 }
             }
@@ -442,6 +453,14 @@ public final class GameVfsAndModServices {
             } catch (RuntimeException ignored) {
                 return false;
             }
+        }
+    }
+
+    private static void checkSymlinkInside(Path root, Path candidate, String rawPath) {
+        try {
+            DirectoryVfsSource.rejectSymlinkEscape(root, candidate, rawPath);
+        } catch (IllegalArgumentException e) {
+            throw new SecurityException(e.getMessage(), e);
         }
     }
 }

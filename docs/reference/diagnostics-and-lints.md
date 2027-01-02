@@ -99,6 +99,7 @@ Die Regel-ID ist der Lint-Code in Kleinbuchstaben mit Bindestrichen. `UNUSED_CHA
 | [`VJ0052`](#vj0052-audio-snapshot-nicht-deklariert) | `UNKNOWN_AUDIO_SNAPSHOT` | Fehler | Audio-Snapshot nicht deklariert |
 | [`VJ0053`](#vj0053-akustik-material-unbekannt) | `UNKNOWN_ACOUSTIC_MATERIAL` | Fehler | Akustik-Material unbekannt |
 | [`VJ0054`](#vj0054-sound-modifikator-außerhalb-des-bereichs) | `INVALID_SOUND_MODIFIER` | Fehler | Sound-Modifikator außerhalb des Bereichs |
+| [`VJ0055`](#vj0055-asset-überschreitet-budget) | `ASSET_BUDGET_EXCEEDED` | Warnung | Asset überschreitet Budget |
 
 ## VJ-Codes im Detail
 
@@ -1630,6 +1631,24 @@ Meldung: `lpf must be 20..20000 Hz and pitch 0.25..4.`
 label start:
     play sound "hit.ogg" pitch=0.9..1.1 lpf=4000
 ```
+
+### `VJ0055` Asset überschreitet Budget
+
+| Lint-Code | Regel-ID | Schweregrad | Auto-Fix |
+| :--- | :--- | :--- | :--- |
+| `ASSET_BUDGET_EXCEEDED` | `asset-budget-exceeded` | Warnung (`WARNING`) | Nein. |
+
+Ein Asset überschreitet das Projektbudget: eine Textur ist größer als 4096 px (mit Hinweis bei Nicht-Potenz-von-Zwei), ein UI-Icon größer als 512 px, eine WAV-Musikdatei unkomprimiert zu lang/groß oder eine OGG-Datei über dem Bitratenlimit.
+
+Meldung: `Textur '<Pfad>' (<B>x<H>px) überschreitet Textur-Limit von 4096px.`
+
+Falsch:
+
+```text
+assets/images/bg/riesig.png  (5000x3000px)
+```
+
+Richtig: Verkleinere Texturen und UI-Icons und exportiere lange Musikstücke als Ogg Vorbis (`.ogg`).
 
 ## Weitere Lint-Codes ohne VJ-Nummer
 

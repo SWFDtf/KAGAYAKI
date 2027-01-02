@@ -3,6 +3,7 @@ package de.swfdtf.ui;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Vec2f;
 import org.lwjgl.glfw.GLFW;
 
@@ -18,6 +19,8 @@ public class ImageButton extends UiNode {
     private Runnable onClick;
     private boolean selected = false;
     private boolean armed = false;
+
+    private boolean mirrorOnRtl;
 
     /**
      * Creates an {@code ImageButton} with idle/hover image paths and click handler.
@@ -230,6 +233,22 @@ public class ImageButton extends UiNode {
         return false;
     }
 
+    /**
+     * Richtungssymbol (Zurück-Pfeil, Lautsprecher): wird im RTL-Layout gespiegelt ({@code #2715}).
+     *
+     * @param value {@code true} für Navigationssymbole
+     * @return {@code this}
+     */
+    public ImageButton setMirrorOnRtl(boolean value) {
+        this.mirrorOnRtl = value;
+        return this;
+    }
+
+    /** Texturausschnitt beim Zeichnen; negative Breite spiegelt waagerecht. */
+    Rect2f uvRect() {
+        return mirrorOnRtl && isMirrored() ? new Rect2f(1.0f, 0.0f, -1.0f, 1.0f) : null;
+    }
+
     @Override
     protected void renderSelf(
             RenderPipeline2D pipeline,
@@ -238,6 +257,7 @@ public class ImageButton extends UiNode {
             double elapsedSeconds
     ) {
         float effectiveAlpha = isEnabled() ? getAlpha() : getAlpha() * 0.5f;
-        UiRenderSupport.drawTexture(pipeline, textureManager, getCurrentImagePath(), getBounds(), null, effectiveAlpha);
+        UiRenderSupport.drawTexture(pipeline, textureManager, getCurrentImagePath(), getBounds(), uvRect(),
+                effectiveAlpha);
     }
 }

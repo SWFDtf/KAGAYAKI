@@ -1,8 +1,494 @@
-# `de.swfdtf.ui`: ScreenManager bis SubtitleTrack.KaraokeKind
+# `de.swfdtf.ui`: SafeMenuHoverTriangle bis StudioKeymap.Stroke
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SafeMenuHoverTriangle`
+
+```text
+final record SafeMenuHoverTriangle
+```
+
+Gedämpftes Schutzdreieck zwischen Zeiger und offenem Untermenü (`#1948`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `apexX` | `float` | Spitze X (Zeiger beim Verlassen des Eintrags, um `{@value #SLACK}` px zurückgesetzt) |
+| `apexY` | `float` | Spitze Y |
+| `edgeX` | `float` | X der zugewandten Untermenü-Kante |
+| `top` | `float` | obere Ecke |
+| `bottom` | `float` | untere Ecke |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SLACK` | `float` | `12.0` | Toleranz in Pixeln, die Treppenschritte ganzzahliger Mauspositionen abfängt. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SafeMenuHoverTriangle(float apexX, float apexY, float edgeX, float top, float bottom)` | – | `apexX`<br>`apexY`<br>`edgeX`<br>`top`<br>`bottom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SafeMenuHoverTriangle between(float x, float y, Rect2f submenu)` | Baut das Dreieck zur nächstliegenden Untermenü-Kante. | `x`: Zeiger X<br>`y`: Zeiger Y<br>`submenu`: Untermenü | Dreieck | – |
+| `boolean contains(float x, float y)` | Prüft, ob der Zeiger noch im Korridor liegt. | `x`: Zeiger X<br>`y`: Zeiger Y | `true` innerhalb des Dreiecks | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float apexX()` | – | – | – | – |
+| `float apexY()` | – | – | – | – |
+| `float edgeX()` | – | – | – | – |
+| `float top()` | – | – | – | – |
+| `float bottom()` | – | – | – | – |
+
+## `SaveLoadScreen`
+
+```text
+class SaveLoadScreen extends Screen
+```
+
+Dual-mode Save/Load screen (`Z = 400`, modal) supporting paginated 6-slot grids across 5 pages, Quick Save / Auto Save filter tabs, custom save naming, PNG thumbnail previews, metadata display, and slot deletion.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"save_load"` | Canonical screen registry name. |
+| `SLOTS_PER_PAGE` | `int` | `6` | Number of save cards rendered per page. |
+| `TOTAL_PAGES` | `int` | `5` | Number of manual save pages (`1..5`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveLoadScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `SaveLoadScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void applyLocalizedLabels()` | Updates header, filter tabs, and action labels from `LocalizationManager`. | – | – | – |
+| `void toggleKeyboard()` | Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen (`#1921`). Solange sie offen ist, ersetzt sie die Slot-Liste und hat den Fokus. | – | – | – |
+| `OnScreenVirtualKeyboard getVirtualKeyboard()` | Die offene Bildschirmtastatur. | – | Tastatur oder `null` | – |
+| `void onHide()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void onShow()` | – | – | – | – |
+| `void setMode(SaveLoadScreen.Mode mode)` | Switches between `Mode#SAVE` and `Mode#LOAD` and refreshes slots. | `mode`: target mode | – | – |
+| `SaveLoadScreen.Mode getMode()` | Returns the mode value. | – | the resulting value | – |
+| `void setFilterTab(SaveLoadScreen.FilterTab tab)` | Selects the active slot filter tab (`MANUAL`, `QUICK`, or `AUTO`). | `tab`: target slot category tab | – | – |
+| `SaveLoadScreen.FilterTab getFilterTab()` | Returns the active slot filter tab. | – | active `FilterTab` | – |
+| `void setPage(int pageIndex)` | Navigates to a 0-based page index in `[0, TOTAL_PAGES - 1]`. | `pageIndex`: target 0-based page index | – | – |
+| `int getCurrentPage()` | Returns the 0-based current save page index. | – | current page index | – |
+| `void refreshSlots()` | Reloads slot metadata from `SaveManager` and rebuilds the slot grid. | – | – | – |
+| `void handleSlotAction(String slotId)` | Executes save or load for the given `slotId` according to the active `Mode`. | `slotId`: save slot identifier | – | – |
+| `void handleSlotDelete(String slotId)` | Deletes `slotId` from disk and refreshes the grid. | `slotId`: save slot identifier | – | – |
+| `List<SaveLoadScreen.SlotCardView> getVisibleCards()` | Returns the visibleCards value. | – | the resulting value | – |
+| `TextInput getCustomNameInput()` | Returns the customNameInput value. | – | the resulting value | – |
+| `List<TextButton> getPageButtons()` | Returns the pageButtons value. | – | the resulting value | – |
+
+## `SaveLoadScreen.FilterTab`
+
+```text
+static final enum SaveLoadScreen.FilterTab
+```
+
+Slot filter category tab.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MANUAL` | Manual option. |
+| `QUICK` | Quick option. |
+| `AUTO` | Auto option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveLoadScreen.FilterTab[] values()` | – | – | – | – |
+| `static SaveLoadScreen.FilterTab valueOf(String name)` | – | `name` | – | – |
+
+## `SaveLoadScreen.Mode`
+
+```text
+static final enum SaveLoadScreen.Mode
+```
+
+Active interaction mode.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAVE` | Save option. |
+| `LOAD` | Load option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveLoadScreen.Mode[] values()` | – | – | – | – |
+| `static SaveLoadScreen.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `SaveLoadScreen.SlotCardView`
+
+```text
+static final class SaveLoadScreen.SlotCardView
+```
+
+Interactive slot card model exposed for UI binding and verification.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getSlotId()` | Returns the slotId value. | – | the resulting value | – |
+| `Frame getCardNode()` | Returns the cardNode value. | – | the resulting value | – |
+| `TextWidget getTitleLabel()` | Returns the titleLabel value. | – | the resulting value | – |
+| `TextWidget getMetaLabel()` | Returns the metaLabel value. | – | the resulting value | – |
+| `TextWidget getPreviewTextLabel()` | Returns the previewTextLabel value. | – | the resulting value | – |
+| `TextButton getActionButton()` | Returns the actionButton value. | – | the resulting value | – |
+| `TextButton getDeleteButton()` | Returns the deleteButton value. | – | the resulting value | – |
+| `boolean isOccupied()` | Returns whether occupied is active. | – | the resulting value | – |
+| `boolean hasThumbnail()` | Executes `hasThumbnail`. | – | the resulting value | – |
+| `int getThumbnailWidth()` | Returns the thumbnailWidth value. | – | the resulting value | – |
+| `int getThumbnailHeight()` | Returns the thumbnailHeight value. | – | the resulting value | – |
+
+## `SaveModMismatchPanel`
+
+```text
+final class SaveModMismatchPanel
+```
+
+Hilfen für die Mod-Liste im Spielstand (`#5850`): aktive Mods in die Spielstand-Form bringen und beim Laden eine Warnung mit Mod-Namen anzeigen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WARNING_ID` | `String` | `"save-mod-warning"` | ID des Warnungs-Widgets, damit Tests und Oberflächen es finden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<SaveSlotData.SavedMod> activeMods(List<InstalledMod> loadOrder)` | Aktive Mods in Ladereihenfolge als Spielstand-Einträge. Fehlt ein Anzeigename, wird die ID verwendet. | `loadOrder`: aktive Mods | Einträge für `SaveSlotData#activeMods()` | – |
+| `static VBox panel(List<String> warnings)` | Warnungen als sichtbare Textelemente. Ohne Warnungen ist das Ergebnis leer. | `warnings`: Warnungen aus `SaveModCompatibility.warnings` | Container mit einem Textelement je Warnung | – |
+
+## `ScanHighlightStyle`
+
+```text
+final class ScanHighlightStyle
+```
+
+Aussehen und Ansage des Scan-Rahmens (`#2505`). `highContrast()` schaltet auf 6 px in `#FFD600` und sagt das markierte Element an.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScanHighlightStyle(Consumer<String> speech)` | Erzeugt die Instanz. | `speech`: Sprachausgabe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void highContrast(String label)` | Schaltet den Hochkontrast ein. | `label`: Beschriftung des markierten Elements | – | – |
+| `void highContrast()` | Schaltet den Hochkontrast ein, ohne Ansage eines Elements. | – | – | – |
+| `void focus(String label)` | Meldet das neu markierte Element. | `label`: Beschriftung | – | – |
+| `void setBlinkHertz(double hertz)` | Legt die Blinkfrequenz fest. | `hertz`: `0` = kein Blinken, höchstens 3 gegen Anfälle | – | – |
+| `double blinkHertz()` | Liefert die Blinkfrequenz. | – | Hertz | – |
+| `float borderWidth()` | Liefert die Rahmenbreite. | – | Pixel | – |
+| `String color()` | Liefert die Rahmenfarbe. | – | Hex-Farbe | – |
+
+## `SceneTimeline`
+
+```text
+final class SceneTimeline
+```
+
+Gemeinsames Datenmodell von Dope-Sheet und Kurven-Editor (`#1233`, `#1234`): Zeitspuren mit Keyframes. Jeder Keyframe trägt die Kontrollpunkte der kubischen Bezier-Kurve zum nachfolgenden Keyframe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneTimeline()` | Erzeugt eine leere Zeitleiste. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SceneTimeline.Track addTrack(SceneTimeline.TrackKind kind, String target, String property)` | Fügt eine Spur hinzu. | `kind`: Art<br>`target`: Zielobjekt<br>`property`: Eigenschaft oder `null` | Spur | – |
+| `List<SceneTimeline.Track> tracks()` | Liefert die Spuren. | – | unveränderliche Sicht | – |
+| `void addMarker(double time)` | Setzt einen Marker als Fangpunkt (`#1268`). | `time`: Sekunden | – | – |
+| `List<Double> markers()` | Liefert die Marker. | – | Zeiten | – |
+| `boolean isAudible(SceneTimeline.Track track)` | Prüft, ob eine Spur wirkt: nicht stumm und, falls irgendeine Spur solo ist, selbst solo. | `track`: Spur | `true`, wenn hörbar bzw. sichtbar | – |
+
+## `SceneTimeline.Keyframe`
+
+```text
+static final class SceneTimeline.Keyframe
+```
+
+Ein veränderlicher Keyframe.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double time()` | Liefert die Zeit. | – | Sekunden | – |
+| `float value()` | Liefert den Wert. | – | Wert | – |
+| `float x1()` | Liefert den ersten Kontrollpunkt, Zeitanteil. | – | Wert in `[0, 1]` | – |
+| `float y1()` | Liefert den ersten Kontrollpunkt, Wertanteil. | – | Anteil (darf überschwingen) | – |
+| `float x2()` | Liefert den zweiten Kontrollpunkt, Zeitanteil. | – | Wert in `[0, 1]` | – |
+| `float y2()` | Liefert den zweiten Kontrollpunkt, Wertanteil. | – | Anteil (darf überschwingen) | – |
+| `void setValue(float newValue)` | Setzt den Wert. | `newValue`: Wert | – | – |
+| `void setEase(float p1x, float p1y, float p2x, float p2y)` | Setzt die Kurve zum nächsten Keyframe; die Zeitanteile werden auf `[0, 1]` geklemmt. | `p1x`: erster Punkt, Zeit<br>`p1y`: erster Punkt, Wert<br>`p2x`: zweiter Punkt, Zeit<br>`p2y`: zweiter Punkt, Wert | – | – |
+
+## `SceneTimeline.Track`
+
+```text
+static final class SceneTimeline.Track
+```
+
+Eine Spur. Spuren ohne Eigenschaft (Audio, Say) werden nicht interpoliert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SceneTimeline.TrackKind kind()` | Liefert die Art. | – | Art | – |
+| `String target()` | Liefert das Zielobjekt. | – | Name | – |
+| `String property()` | Liefert die animierte Eigenschaft. | – | `xpos`, `ypos`, `zoom`, `alpha`, `rotate` oder `null` | – |
+| `List<SceneTimeline.Keyframe> keys()` | Liefert die Keyframes in Zeitreihenfolge. | – | unveränderliche Sicht | – |
+| `SceneTimeline.Keyframe add(double time, float value)` | Fügt einen Keyframe mit linearer Kurve ein. | `time`: Sekunden (`>= 0`)<br>`value`: Wert | Keyframe | – |
+| `boolean isMuted()` | Prüft, ob die Spur stummgeschaltet ist (`#1269`). | – | `true`, wenn stumm | – |
+| `void setMuted(boolean value)` | Schaltet die Spur stumm. | `value`: neuer Zustand | – | – |
+| `boolean isSolo()` | Prüft, ob die Spur isoliert ist. | – | `true` bei Solo | – |
+| `void setSolo(boolean value)` | Isoliert die Spur. | `value`: neuer Zustand | – | – |
+| `boolean isLocked()` | Prüft, ob die Spur schreibgeschützt ist. | – | `true`, wenn gesperrt | – |
+| `void setLocked(boolean value)` | Sperrt die Spur gegen Zeitänderungen. | `value`: neuer Zustand | – | – |
+
+## `SceneTimeline.TrackKind`
+
+```text
+static final enum SceneTimeline.TrackKind
+```
+
+Art einer Spur.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHARACTER` | Charakter. |
+| `CAMERA` | Kamera. |
+| `AUDIO` | Audio-Cue. |
+| `LIGHT` | Licht. |
+| `SAY` | Say-Segment. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SceneTimeline.TrackKind[] values()` | – | – | – | – |
+| `static SceneTimeline.TrackKind valueOf(String name)` | – | `name` | – | – |
+
+## `SceneTimelineEvaluator`
+
+```text
+final class SceneTimelineEvaluator
+```
+
+Wertet eine `SceneTimeline` zu einem Zeitpunkt aus und exportiert sie als ATL-Transform (`#1234`). Der Auswerter hält keinen Cache: Änderungen an Keyframes oder Tangenten wirken beim nächsten Aufruf. Er rechnet wie die ATL-Laufzeit (`Easing.cubicBezier` auf `float`-Fortschritt), und der Export schreibt dieselben `float`-Kontrollpunkte als `warp cubic_bezier(...)`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PROPERTIES` | `List<String>` | – | Animierbare Eigenschaften. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneTimelineEvaluator(SceneTimeline timeline)` | Erzeugt einen Auswerter. | `timeline`: Zeitleiste | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float sample(SceneTimeline.Track track, double time)` | Liefert den Wert einer Spur. | `track`: Spur mit mindestens einem Keyframe<br>`time`: Sekunden | interpolierter Wert; vor dem ersten bzw. nach dem letzten Keyframe dessen Wert | – |
+| `void apply(String target, double time, Transform2D out)` | Überträgt alle animierten Eigenschaften eines Ziels auf eine Transformation. | `target`: Zielobjekt<br>`time`: Sekunden<br>`out`: Transformation | – | – |
+| `String exportAtl(String transformName, String target)` | Exportiert die Spuren eines Ziels als vJava-ATL. | `transformName`: Name des Transforms<br>`target`: Zielobjekt | `transform`-Definition mit je einem parallelen Block pro Eigenschaft | – |
+
+## `Screen`
+
+```text
+class Screen
+```
+
+Declarative UI screen container holding a root `UiNode` tree, Z-order, modal flag, screen-scoped keyboard shortcuts, and periodic timers.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Screen(String name)` | Creates a non-modal screen with default Z-order. | `name`: canonical screen name | – |
+| `Screen(String name, int zOrder, boolean modal)` | Creates a screen with explicit Z-order and modality. | `name`: canonical screen name<br>`zOrder`: render layer Z-order<br>`modal`: whether the screen blocks lower input | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | Refreshes screen contents from backing state before layout/display. | – | – | – |
+| `void onHide()` | Invoked when the screen is hidden or dismissed. | – | – | – |
+| `Screen keepUnscaled()` | Nimmt den Screen von UI-Skalierung und Rändern aus, etwa weil er in Bühnenkoordinaten zeichnet. | – | `this` | – |
+| `float uiScale()` | Wirksamer UI-Skalierungsfaktor dieses Screens (`#1960`). | – | Faktor | – |
+| `float localX(float x)` | Rechnet eine Canvas-Koordinate in die Layoutkoordinaten dieses Screens um. | `x`: Canvas-X | Layout-X | – |
+| `float localY(float y)` | Wie `localX(float)` für die Senkrechte. | `y`: Canvas-Y | Layout-Y | – |
+| `void layout(float logicalWidth, float logicalHeight)` | Resolves layout of the root `UiNode` tree within the logical viewport. | `logicalWidth`: logical viewport width<br>`logicalHeight`: logical viewport height | – | – |
+| `UiLayoutDirection getLayoutDirection()` | Liefert die Layoutrichtung dieses Screens (`#2634`). | – | `UiLayoutDirection#LTR` (Standard) oder `UiLayoutDirection#RTL` | – |
+| `Screen setLayoutDirection(UiLayoutDirection layoutDirection)` | Setzt die Layoutrichtung; wirksam ab dem nächsten `layout(float, float)` (`#2634`). | `layoutDirection`: neue Richtung (`null` wird als `UiLayoutDirection#LTR` behandelt) | `this` | – |
+| `void update(double dt)` | Advances timers and root UI animations. | `dt`: delta time in seconds | – | – |
+| `FieldValidatorChain getValidator(String inputId)` | Regelkette eines validierten Eingabefelds (`#1858`), etwa für Eindeutigkeits- oder asynchrone Regeln. | `inputId`: `id` des Eingabefelds | Kette oder `null` | – |
+| `boolean trySubmit()` | Liefert ausstehende Bindungen aus, prüft alle Formularfelder und sagt, ob abgeschickt werden darf. | – | `true`, wenn jedes Feld gültig und keine Prüfung offen ist | – |
+| `AnimationTrack.Player getKeyframePlayer(String id)` | Abspieler einer `keyframes`-Timeline: Pause, Richtung, Tempo und die nicht automatisch angewandten Werte (`scale`, `translate`, `rotate`, `color`). | `id`: Name | Abspieler oder `null` | – |
+| `void addAnimator(DoubleConsumer animator)` | Registriert eine Animation, die nach dem Widget-Update mit `dt` fortgeschrieben wird. | `animator`: Fortschreibung in Spielzeit | – | – |
+| `SpringTransitionEngine getSpringTransitions()` | Liefert die Federphysik-Transitions dieses Screens (`#1826`) und legt sie bei Bedarf an; sie werden in `update(double)` fortgeschrieben. | – | Transition-Engine des Screens | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Renders this screen if visible. | `pipeline`: 2D render pipeline<br>`fontManager`: font manager<br>`textureManager`: texture manager<br>`elapsedSeconds`: total elapsed clock seconds | – | – |
+| `Screen addKeyBinding(int glfwKey, Runnable action)` | Registers a key binding with no required modifier mask. | `glfwKey`: GLFW key code<br>`action`: action callback | `this` | – |
+| `Screen addKeyBinding(int glfwKey, int requiredModsMask, Runnable action)` | Registers a key binding with an explicit modifier bitmask. | `glfwKey`: GLFW key code<br>`requiredModsMask`: required modifier bitmask<br>`action`: action callback | `this` | – |
+| `Screen addTimer(double intervalSeconds, boolean repeat, Runnable action)` | Registers a periodic or one-shot timer on this screen. | `intervalSeconds`: trigger interval in seconds<br>`repeat`: whether to repeat<br>`action`: callback action | `this` | – |
+| `boolean triggerKeyBindings(int key, int mods)` | Dispatches matching key bindings for the given GLFW key event. | `key`: GLFW key code<br>`mods`: active GLFW modifier flags | `true` if a binding matched and ran | – |
+| `List<Screen.KeyBinding> getKeyBindings()` | Returns an unmodifiable view of registered key bindings. | – | list of key bindings | – |
+| `String getName()` | Returns the canonical screen name. | – | screen name | – |
+| `int getZOrder()` | Returns the screen Z-order. | – | Z-order | – |
+| `Screen setZOrder(int zOrder)` | Sets the screen Z-order. | `zOrder`: Z-order layer value | `this` | – |
+| `boolean isModal()` | Returns whether this screen is modal. | – | `true` if modal | – |
+| `Screen setModal(boolean modal)` | Sets whether this screen is modal. | `modal`: modal flag | `this` | – |
+| `boolean isVisible()` | Returns whether this screen is visible. | – | `true` if visible | – |
+| `Screen setVisible(boolean visible)` | Sets screen visibility. | `visible`: visibility flag | `this` | – |
+| `UiNode getRoot()` | Returns the root UI node. | – | root node (nullable) | – |
+| `Screen setRoot(UiNode root)` | Sets the root UI node. | `root`: root node | `this` | – |
+| `double getTransitionDurationSeconds()` | Returns the configured fade show/hide duration in seconds (`0.0` means instant). | – | transition duration in seconds | – |
+| `Screen setTransitionDurationSeconds(double seconds)` | Sets the fade show/hide duration in seconds (`<= 0` disables animation). | `seconds`: transition duration in seconds | `this` | – |
+| `boolean isTransitioning()` | Returns whether this screen is currently animating a show or hide transition. | – | `true` if transitioning | – |
+| `boolean isHidingTransition()` | Returns whether this screen is currently fading out before hiding. | – | `true` when fading out | – |
+
+## `Screen.KeyBinding`
+
+```text
+static final record Screen.KeyBinding
+```
+
+Screen-scoped keyboard shortcut binding.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `glfwKey` | `int` | GLFW key code |
+| `requiredModsMask` | `int` | required modifier bitmask |
+| `action` | `Runnable` | callback to run when triggered |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KeyBinding(int glfwKey, int requiredModsMask, Runnable action)` | – | `glfwKey`<br>`requiredModsMask`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int glfwKey()` | – | – | – | – |
+| `int requiredModsMask()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+
+## `Screen.ScreenTimer`
+
+```text
+static final class Screen.ScreenTimer
+```
+
+Screen-scoped timer entry.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenTimer(double intervalSeconds, boolean repeat, Runnable action)` | Creates a screen timer. | `intervalSeconds`: timer interval in seconds<br>`repeat`: whether the timer repeats after firing<br>`action`: callback invoked on trigger | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(double dt)` | Advances elapsed timer time and triggers actions when the interval completes. | `dt`: delta seconds | – | – |
+| `boolean isFinished()` | Returns whether this one-shot timer has completed. | – | `true` if finished | – |
+
+## `ScreenAstBuilder`
+
+```text
+final class ScreenAstBuilder
+```
+
+Instantiates a live `Screen` and its full `UiNode` container/widget tree directly from a parsed `VJavaAst.ScreenDef` AST node.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Screen build(VJavaAst.ScreenDef def, ScriptRuntime runtimeOrNull, Consumer<String> actionDispatcher)` | Builds a runnable `Screen` from `def`, wiring text interpolation, conditional branches, `StateStore` variable bindings for sliders/inputs/bars, and UI actions. | `def`: parsed screen AST definition<br>`runtimeOrNull`: optional active `ScriptRuntime` for variable lookup/mutation<br>`actionDispatcher`: callback receiving action expressions (e.g. `"Return()"`, `"Jump(\"town\")"`) | constructed `Screen` | – |
+| `static Screen build(VJavaAst.ScreenDef def, ScriptRuntime runtimeOrNull, Consumer<String> actionDispatcher, UiThemeTokenSheet themes)` | Wie `build(VJavaAst.ScreenDef, ScriptRuntime, Consumer)`, meldet den Widget-Baum aber am Theme-Sheet an, sodass `var(--token)`-Bindungen einem Theme-Wechsel ohne Neubau folgen (`#1842`). | `def`: parsed screen AST definition<br>`runtimeOrNull`: optional active `ScriptRuntime`<br>`actionDispatcher`: callback receiving action expressions<br>`themes`: Token-Sheet | constructed `Screen` | – |
+
+## `ScreenMagnifierOverlay`
+
+```text
+class ScreenMagnifierOverlay extends Screen
+```
+
+Bildschirmlupe (`#1880`), umschaltbar mit `Strg+M`, mit der Maus verschiebbar, Zoom 2x bis 4x per Mausrad. Als oberster Screen kopiert sie das fertige Bild (Spielfeld und UI) in ein eigenes Ziel und zeichnet erst danach vergrößert zurück; die Linse ist so nie Teil ihrer eigenen Quelle.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"screen_magnifier"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenMagnifierOverlay()` | Erzeugt die ausgeschaltete Lupe. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void toggle()` | Schaltet die Linse um. | – | – | – |
+| `boolean isActive()` | Ob die Linse sichtbar ist. | – | Zustand | – |
+| `Rect2f lensBounds()` | Linsenrechteck in logischen Koordinaten. | – | Rechteck | – |
+| `void moveTo(float x, float y)` | Verschiebt die Linse. | `x`: linke Kante<br>`y`: obere Kante | – | – |
+| `float zoom()` | Vergrößerung. | – | 2 bis 4 | – |
+| `void setZoom(float zoom)` | Setzt die Vergrößerung. | `zoom`: wird auf 2 bis 4 begrenzt | – | – |
+| `void layout(float logicalWidth, float logicalHeight)` | – | `logicalWidth`<br>`logicalHeight` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `void magnify(int logicalW, int logicalH)` | Vergrößert im aktuell gebundenen Framebuffer (nach allen anderen Zeichenaufrufen). | `logicalW`: logische Breite des Ziels<br>`logicalH`: logische Höhe des Ziels | – | – |
+| `void dispose()` | Gibt das Kopierziel frei (GL-Thread). | – | – | – |
 
 ## `ScreenManager`
 
@@ -2371,6 +2857,7 @@ Tastenbelegung der Studio-Aktionen mit Mehrfach-Chords (`#1290`), z. B. `Ctrl+K 
 | :--- | :--- | :--- | :--- | :--- |
 | `static StudioKeymap studioDefaults()` | Erzeugt die Vorgabebelegung der Studio-Aktionen. | – | Keymap | – |
 | `static List<StudioKeymap.Stroke> parse(String chord)` | Zerlegt eine Folge wie `"Ctrl+K Ctrl+C"`. | `chord`: Text | Anschläge | – |
+| `static String displayChord(String chord, Locale locale, IntFunction<String> keyName)` | Beschriftet eine Folge so, wie die Tasten auf dem Layout des Nutzers heißen (`#2704`). | `chord`: Folge wie `"Ctrl+Z"`<br>`locale`: Sprache der Oberfläche<br>`keyName`: Tastenname zum GLFW-Code, sonst `null`; im Spiel `glfwGetKeyName` | Beschriftung, z. B. `"Strg+Y"` unter deutschem Layout | – |
 | `List<StudioKeymap.Conflict> bind(String action, String chord)` | Belegt eine Aktion neu. Die Belegung gilt auch bei Kollision; die Warnung steht im Ergebnis. | `action`: Aktion<br>`chord`: Folge | Kollisionen dieser Belegung | – |
 | `List<StudioKeymap.Conflict> conflicts()` | Liefert alle Kollisionen. | – | Paare mit gleicher Folge oder Präfixbeziehung | – |
 | `Optional<String> chordOf(String action)` | Liefert die Folge einer Aktion. | `action`: Aktion | Text oder leer | – |
@@ -2442,596 +2929,3 @@ Ein Anschlag.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `int key()` | – | – | – | – |
 | `int mods()` | – | – | – | – |
-
-## `StudioPerspectiveManager`
-
-```text
-final class StudioPerspectiveManager extends UiNode
-```
-
-Perspektiven-Umschalter des Studios mit Toolbar, Kurzbefehlen und je Perspektive gemerktem Docking-Layout (`#1231`). Jede Perspektive behält ihren `DockLayoutEngine`-Baum, ihre Seitenleisten, ihre Werkzeugpalette und (falls Fenster-Zugriff gesetzt ist) ihre Fenstergeometrie. Umschalten per Toolbar-Button oder `Ctrl/Cmd+1` bis `Ctrl/Cmd+4`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TOOLBAR_HEIGHT` | `float` | `30.0` | Höhe der Toolbar. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioPerspectiveManager()` | Erzeugt den Umschalter mit den vier Standard-Layouts; aktiv ist `STORY`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `DockWorkspace workspace()` | Liefert die Docking-Fläche. | – | Fläche | – |
-| `StudioPerspectiveManager.Perspective current()` | Liefert die aktive Perspektive. | – | Perspektive | – |
-| `List<String> activeSidebars()` | Liefert die Seitenleisten der aktiven Perspektive. | – | Panel-IDs | – |
-| `List<String> toolPalette()` | Liefert die Werkzeugpalette der aktiven Perspektive. | – | Werkzeug-IDs | – |
-| `void configure(List<String> sidebars, List<String> tools)` | Ändert Seitenleisten und Werkzeugpalette der aktiven Perspektive. | `sidebars`: Seitenleisten<br>`tools`: Werkzeuge | – | – |
-| `void setWindowAccess(Supplier<StudioPerspectiveManager.WindowGeometry> reader, Consumer<StudioPerspectiveManager.WindowGeometry> writer)` | Setzt den Zugriff auf das Studio-Fenster. | `reader`: liest die aktuelle Geometrie<br>`writer`: stellt eine Geometrie her | – | – |
-| `TextButton button(StudioPerspectiveManager.Perspective perspective)` | Liefert den Toolbar-Button einer Perspektive. | `perspective`: Perspektive | Button | – |
-| `void switchTo(StudioPerspectiveManager.Perspective perspective)` | Wechselt die Perspektive und stellt ihre zuletzt genutzte Geometrie wieder her. | `perspective`: Ziel | – | – |
-| `String toJson()` | Serialisiert alle Perspektiven (über Neustarts hinweg). | – | JSON | – |
-| `void restore(String json)` | Stellt den Zustand aus `toJson()` wieder her. | `json`: JSON | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
-
-## `StudioPerspectiveManager.Perspective`
-
-```text
-static final enum StudioPerspectiveManager.Perspective
-```
-
-Die vier Perspektiven; die Reihenfolge entspricht den Kurzbefehlen 1 bis 4.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `STORY` | Schreiben. |
-| `DIRECTOR` | Inszenieren. |
-| `DEBUGGER` | Fehlersuche. |
-| `PROFILER` | Leistungsmessung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioPerspectiveManager.Perspective[] values()` | – | – | – | – |
-| `static StudioPerspectiveManager.Perspective valueOf(String name)` | – | `name` | – | – |
-
-## `StudioPerspectiveManager.WindowGeometry`
-
-```text
-static final record StudioPerspectiveManager.WindowGeometry
-```
-
-Position und Größe des Studio-Fensters.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WindowGeometry(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `StudioRoleProfile`
-
-```text
-final enum StudioRoleProfile
-```
-
-Produktionsrollen im Studio (`#1333`): ausgeblendete Docking-Panels, standardmäßig aktive Linter-Regeln und bevorzugte Befehle der Command-Palette.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WRITER` | Autorinnen und Autoren. |
-| `ARTIST` | Grafik. |
-| `ENGINEER` | Technik. |
-| `QA` | Qualitätssicherung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioRoleProfile[] values()` | – | – | – | – |
-| `static StudioRoleProfile valueOf(String name)` | – | `name` | – | – |
-| `Set<String> hiddenPanels()` | Liefert die ausgeblendeten Panel-IDs. | – | IDs | – |
-| `Set<String> lintRules()` | Liefert die standardmäßig aktiven Linter-Regel-Codes. | – | Codes | – |
-| `int priority(String commandName)` | Priorität eines Befehls: früher genannte Stichworte zählen mehr. | `commandName`: Anzeigename | `0` ohne Bezug zur Rolle | – |
-| `void apply(DockWorkspace workspace, String fullLayout, MultiModeCommandPalette palette)` | Wendet die Rolle auf Arbeitsfläche und Palette an. | `workspace`: Docking-Arbeitsfläche<br>`fullLayout`: Layout mit allen Panels als JSON (`DockLayoutEngine#toJson()`)<br>`palette`: Befehlspalette | – | – |
-
-## `StudioTextField`
-
-```text
-class StudioTextField extends UiNode
-```
-
-Einzeiliges Studio-Textfeld mit Bidi-fähiger Caret-Navigation (`#2635`). Links/Rechts bewegen den Caret um genau ein angezeigtes Zeichen (visuelle Navigation, siehe `BidiTextModel`); Shift erweitert die Auswahl als lückenloses visuelles Intervall. An Richtungswechseln gehört der logische Einfügeoffset zu zwei Plätzen, dort liefert `caretView()` einen zweiten (geteilten) Caret. Eingaben ändern den logischen Text; Backspace/Entf löschen logisch (bzw. die ganze Auswahl). Das Widget ist eigenständig nutzbar, aber noch nicht in `tools.StudioWindowController` eingebaut.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_FONT_SIZE` | `float` | `20.0` | Vorgabeschriftgröße. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioTextField()` | Erzeugt ein leeres Textfeld mit Vorschubmessung über die Engine-Schrift. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StudioTextField setAdvance(BidiTextModel.Advance advance)` | Ersetzt die Vorschubfunktion (Tests, Sonderschriften) und berechnet das Modell neu. | `advance`: Vorschub je Zeichen | `this` | – |
-| `StudioTextField setText(String value)` | Setzt den Text; der Caret wandert ans Ende der Anzeige. | `value`: neuer Text (`null` wie leer) | `this` | – |
-| `String getText()` | Liefert den logischen Text. | – | Text | – |
-| `StudioTextField setFontSize(float size)` | Setzt die Schriftgröße. | `size`: Größe in Pixeln (`> 0`) | `this` | – |
-| `StudioTextField setOnChanged(Consumer<String> onChanged)` | Registriert einen Beobachter für Textänderungen. | `onChanged`: Beobachter oder `null` | `this` | – |
-| `BidiTextModel model()` | Liefert das Bidi-Modell des aktuellen Textes. | – | Modell | – |
-| `int getCaretSlot()` | Liefert den visuellen Caret-Platz. | – | Platz `0..n` | – |
-| `int getAnchorSlot()` | Liefert den visuellen Ankerplatz der Auswahl. | – | Platz `0..n` | – |
-| `int getCaretOffset()` | Liefert den logischen Offset des Carets. | – | Offset `0..n` | – |
-| `StudioTextField setCaretSlot(int slot, boolean extend)` | Setzt den Caret auf einen Platz. | `slot`: Platz `0..n`<br>`extend`: `true` behält den Anker (Auswahl erweitern) | `this` | – |
-| `StudioTextField moveVisual(int delta, boolean extend)` | Bewegt den Caret visuell. | `delta`: `-1` = ein angezeigtes Zeichen nach links, `+1` nach rechts<br>`extend`: `true` erweitert die Auswahl | `this` | – |
-| `StudioTextField.CaretView caretView()` | Liefert die Caret-Geometrie (aktiver und ggf. zweiter Caret). | – | Caret-Ansicht | – |
-| `List<Rect2f> selectionRects(float height)` | Liefert die Auswahl als Rechteckliste relativ zum linken Textrand (höchstens ein, stets lückenloses Rechteck). | `height`: Höhe der Rechtecke | Rechtecke, leer ohne Auswahl | – |
-| `boolean hasSelection()` | Liefert, ob eine Auswahl besteht. | – | `true` bei nicht leerer Auswahl | – |
-| `String getSelectedText()` | Liefert den markierten Text in logischer Reihenfolge. | – | markierter Text, leer ohne Auswahl | – |
-| `void insert(String inserted)` | Fügt Text am Caret ein (ersetzt eine bestehende Auswahl). | `inserted`: einzufügender Text | – | – |
-| `void backspace()` | Löscht die Auswahl bzw. das logisch vorangehende Zeichen. | – | – | – |
-| `void deleteForward()` | Löscht die Auswahl bzw. das logisch folgende Zeichen. | – | – | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `StudioTextField.CaretView`
-
-```text
-static final record StudioTextField.CaretView
-```
-
-Sichtbare Caret-Geometrie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `primaryX` | `float` | X des aktiven Carets relativ zum linken Textrand |
-| `secondaryX` | `float` | X des zweiten Carets am Richtungswechsel, sonst `NaN` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CaretView(float primaryX, float secondaryX)` | – | `primaryX`<br>`secondaryX` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isSplit()` | Liefert, ob ein geteilter Caret gezeichnet wird. | – | `true` bei zwei Carets | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float primaryX()` | – | – | – | – |
-| `float secondaryX()` | – | – | – | – |
-
-## `StudioThemePipetteTool`
-
-```text
-final class StudioThemePipetteTool extends Screen
-```
-
-Pipette mit Kontrastprüfung für das Studio (`#1973`): scharfgestellt liegt sie unsichtbar über der Vorschau, der nächste Klick wählt das Pixel, und der Render-Schritt meldet dessen Kontrast zur gewählten Textfarbe nach WCAG für normalen Text (AA ab 4,5 : 1, AAA ab 7 : 1).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"theme_pipette"` | Screen-Name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioThemePipetteTool(ScreenManager screens)` | Erzeugt das Werkzeug. | `screens`: Screen-Stapel des Spiels | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void arm(String hex, Consumer<StudioThemePipetteTool.Result> onResult)` | Stellt die Pipette scharf. | `hex`: Textfarbe `#rrggbb`<br>`onResult`: Empfänger der Messung | – | `IllegalArgumentException`: wenn die Farbe ungültig ist |
-| `boolean pending()` | Ob ein Klick auf seine Messung wartet. | – | wartet | – |
-| `void sample(byte[] rgba, int width, int height, int logicalWidth)` | Wertet den Klick auf dem fertigen Bild aus. | `rgba`: RGBA8, obere Zeile zuerst<br>`width`: Bildbreite<br>`height`: Bildhöhe<br>`logicalWidth`: Canvas-Breite | – | – |
-
-## `StudioThemePipetteTool.Result`
-
-```text
-static final record StudioThemePipetteTool.Result
-```
-
-Messung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `background` | `String` | Farbe des Pixels als `#rrggbb` |
-| `text` | `String` | Textfarbe |
-| `ratio` | `double` | Kontrastverhältnis |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String background, String text, double ratio)` | – | `background`<br>`text`<br>`ratio` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean aa()` | WCAG AA. | – | bestanden | – |
-| `boolean aaa()` | WCAG AAA. | – | bestanden | – |
-| `String message()` | Zeile für die Anzeige. | – | Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String background()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `double ratio()` | – | – | – | – |
-
-## `StyledSubtitleRenderer`
-
-```text
-final class StyledSubtitleRenderer
-```
-
-Layout und Darstellung gestalteter ASS/SSA- und TTML-Untertitel (`#2046`). `layout(SubtitleTrack, long, int, int)` löst zu einem Zeitpunkt alle aktiven Ereignisse in ganzzahlige Pixelrechtecke auf: Skalierung von der Skriptauflösung auf die Zielauflösung (Schrift und Vertikales mit `H/PlayResY`, Horizontales mit `W/PlayResX`), Ausrichtung `\an1..9`, feste Positionen (`\pos`, `\move`), Ränder, Umbruch an Leerzeichen, Karaoke (`\k`, `\kf`, `\ko`), `\t`-Farbverläufe, Vier-Ecken-Verläufe (`\1vc`), Ein-/Ausblenden und Kollisionsvermeidung wie in libass: Ereignisse ohne feste Position weichen in derselben Ebene bereits platzierten Blöcken in Ausrichtungsrichtung aus (unten: nach oben, sonst nach unten), Ereignisse mit `\pos` bleiben exakt an ihrer Position und dürfen überlappen. Der Zeitpunkt ist rein funktional, es gibt keinen verborgenen Zustand. `rasterize(Frame)` zeichnet die Zellen deterministisch in einen `0xAARRGGBB`-Puffer (Schatten, Kontur, Füllung je Ereignis; Quelle-über-Ziel in Ganzzahlarithmetik) und ist die Grundlage der pixelgenauen Konformitätstests; `draw` zeichnet dasselbe Ergebnis mit Engine-Schrift. Nicht umgesetzt: Glyph-Konturen/Weichzeichnung (`\blur`), `\clip`, Rotationen, `BorderStyle=3` und das ausgleichende Umbruchverfahren von `WrapStyle=0` (es wird gierig umgebrochen).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StyledSubtitleRenderer()` | Erzeugt einen Renderer mit `MonospaceMetrics`. | – | – |
-| `StyledSubtitleRenderer(StyledSubtitleRenderer.TextMetrics metrics)` | Erzeugt einen Renderer mit eigener Metrik. | `metrics`: Textmessung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StyledSubtitleRenderer.Frame layout(SubtitleTrack track, long timeMs, int width, int height)` | Löst alle zum Zeitpunkt aktiven Ereignisse in Pixelgeometrie auf. | `track`: Spur<br>`timeMs`: Zeitpunkt in Millisekunden<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln | Frame mit Zeilen in Zeichenreihenfolge | – |
-| `int[] rasterize(StyledSubtitleRenderer.Frame frame)` | Zeichnet einen Frame deterministisch in einen Puffer: je Ereignis Schatten, Kontur, Füllung (Zellrechtecke der Textstücke; Kontur = Rechteck um `outlinePx` erweitert, Schatten = Kontur um `shadowPx` versetzt). Quelle-über-Ziel in Ganzzahlarithmetik, Ebenen und Dateireihenfolge wie in `Frame`. | `frame`: Frame | `width * height` Pixel als `0xAARRGGBB` (nicht vormultipliziert, Start transparent) | – |
-| `void draw(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, StyledSubtitleRenderer.Frame frame)` | Zeichnet einen Frame mit der Engine-Schrift: Schatten, Kontur (acht Versätze) und Füllung je Textstück, Karaoke-Teilfüllung per Scissor. | `pipeline`: 2D-Pipeline<br>`fontManager`: Schriften (kopflos `null`)<br>`textureManager`: Texturen<br>`frame`: Frame aus `layout` | – | – |
-
-## `StyledSubtitleRenderer.EngineTextMetrics`
-
-```text
-static final class StyledSubtitleRenderer.EngineTextMetrics implements StyledSubtitleRenderer.TextMetrics
-```
-
-Metrik der Engine-Schrift (Kopfloser Rückfall inklusive).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EngineTextMetrics()` | Erzeugt die Engine-Metrik. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float advance(String text, float sizePx, boolean bold, boolean italic)` | – | `text`<br>`sizePx`<br>`bold`<br>`italic` | – | – |
-| `float lineHeight(float sizePx)` | – | `sizePx` | – | – |
-
-## `StyledSubtitleRenderer.Frame`
-
-```text
-static final record StyledSubtitleRenderer.Frame
-```
-
-Ergebnis eines Layoutlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | Zielbreite in Pixeln |
-| `height` | `int` | Zielhöhe in Pixeln |
-| `lines` | `List<StyledSubtitleRenderer.LineItem>` | Zeilen in Zeichenreihenfolge (Ebene, dann Dateireihenfolge) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frame(int width, int height, List<StyledSubtitleRenderer.LineItem> lines)` | Kopiert die Liste defensiv. | `width`: Zielbreite<br>`height`: Zielhöhe<br>`lines`: Zeilen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `List<StyledSubtitleRenderer.LineItem> lines()` | – | – | – | – |
-
-## `StyledSubtitleRenderer.LineItem`
-
-```text
-static final record StyledSubtitleRenderer.LineItem
-```
-
-Eine gesetzte Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `cueIndex` | `int` | Index des Ereignisses in `SubtitleTrack#cues()` |
-| `layer` | `int` | Ebene |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `runs` | `List<StyledSubtitleRenderer.RunItem>` | Textstücke von links nach rechts |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LineItem(int cueIndex, int layer, int x, int y, int width, int height, List<StyledSubtitleRenderer.RunItem> runs)` | Kopiert die Liste defensiv. | `cueIndex`: Ereignisindex<br>`layer`: Ebene<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`runs`: Textstücke | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String text()` | Liefert den zusammengesetzten Zeilentext. | – | Text der Stücke | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int cueIndex()` | – | – | – | – |
-| `int layer()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `List<StyledSubtitleRenderer.RunItem> runs()` | – | – | – | – |
-
-## `StyledSubtitleRenderer.MonospaceMetrics`
-
-```text
-static final class StyledSubtitleRenderer.MonospaceMetrics implements StyledSubtitleRenderer.TextMetrics
-```
-
-Deterministische Metrik: Breite `0,5 em` je Zeichen, Zeilenhöhe `1 em`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MonospaceMetrics()` | Erzeugt die Standardmetrik. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float advance(String text, float sizePx, boolean bold, boolean italic)` | – | `text`<br>`sizePx`<br>`bold`<br>`italic` | – | – |
-| `float lineHeight(float sizePx)` | – | `sizePx` | – | – |
-
-## `StyledSubtitleRenderer.RunItem`
-
-```text
-static final record StyledSubtitleRenderer.RunItem
-```
-
-Ein Textstück mit Pixelgeometrie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | Text |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `fill` | `int` | Füllfarbe (ARGB) |
-| `secondary` | `int` | Farbe des noch nicht gefüllten Karaoke-Anteils |
-| `outlineColor` | `int` | Konturfarbe |
-| `shadowColor` | `int` | Schattenfarbe |
-| `outlinePx` | `int` | Konturbreite in Pixeln |
-| `shadowPx` | `int` | Schattenversatz in Pixeln |
-| `filledWidth` | `int` | Breite des mit `fill` gefüllten Anteils von links (`0..width`) |
-| `gradient` | `int[]` | Vier-Ecken-Verlauf der Füllung oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RunItem(String text, int x, int y, int width, int height, int fill, int secondary, int outlineColor, int shadowColor, int outlinePx, int shadowPx, int filledWidth, int[] gradient)` | Kopiert den Verlauf defensiv. | `text`: Text<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`fill`: Füllfarbe<br>`secondary`: Sekundärfarbe<br>`outlineColor`: Konturfarbe<br>`shadowColor`: Schattenfarbe<br>`outlinePx`: Konturbreite<br>`shadowPx`: Schattenversatz<br>`filledWidth`: gefüllte Breite<br>`gradient`: Verlauf oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int fill()` | – | – | – | – |
-| `int secondary()` | – | – | – | – |
-| `int outlineColor()` | – | – | – | – |
-| `int shadowColor()` | – | – | – | – |
-| `int outlinePx()` | – | – | – | – |
-| `int shadowPx()` | – | – | – | – |
-| `int filledWidth()` | – | – | – | – |
-| `int[] gradient()` | – | – | – | – |
-
-## `StyledSubtitleRenderer.TextMetrics`
-
-```text
-static interface StyledSubtitleRenderer.TextMetrics
-```
-
-Textmessung; austauschbar, damit Tests und Engine dieselbe Geometrie ableiten können.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float advance(String text, float sizePx, boolean bold, boolean italic)` | Liefert die Breite eines Textes. | `text`: Text<br>`sizePx`: Schriftgröße in Pixeln<br>`bold`: fett<br>`italic`: kursiv | Breite in Pixeln | – |
-| `float lineHeight(float sizePx)` | Liefert die Zeilenhöhe. | `sizePx`: Schriftgröße in Pixeln | Höhe in Pixeln | – |
-
-## `SubtitleTrack`
-
-```text
-final record SubtitleTrack
-```
-
-Format-neutrales Datenmodell gestalteter Untertitel (`#2046`): Ergebnis von `AssSubtitleParser` (ASS/SSA) und `TtmlSubtitleParser` (TTML), Eingabe für `StyledSubtitleRenderer`. Alle Längen sind in den Koordinaten der Skriptauflösung (`playResX()` x `playResY()`); Farben sind `0xAARRGGBB` (Alpha `255` = deckend, also bereits in die übliche Richtung gewandelt; ASS speichert die Transparenz invertiert).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `playResX` | `int` | Breite der Skriptauflösung |
-| `playResY` | `int` | Höhe der Skriptauflösung |
-| `scaledBorderAndShadow` | `boolean` | `true`: Kontur und Schatten skalieren mit der Zielauflösung |
-| `wrapStyle` | `int` | ASS-`WrapStyle` (`0..3`; `2` = kein automatischer Umbruch) |
-| `styles` | `Map<String, SubtitleTrack.Style>` | benannte Stile |
-| `cues` | `List<SubtitleTrack.Cue>` | Ereignisse in Dateireihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SubtitleTrack(int playResX, int playResY, boolean scaledBorderAndShadow, int wrapStyle, Map<String, SubtitleTrack.Style> styles, List<SubtitleTrack.Cue> cues)` | Kopiert die Collections defensiv. | `playResX`: Breite der Skriptauflösung<br>`playResY`: Höhe der Skriptauflösung<br>`scaledBorderAndShadow`: Kontur-/Schatten-Skalierung<br>`wrapStyle`: Umbruchstil<br>`styles`: Stile<br>`cues`: Ereignisse | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int playResX()` | – | – | – | – |
-| `int playResY()` | – | – | – | – |
-| `boolean scaledBorderAndShadow()` | – | – | – | – |
-| `int wrapStyle()` | – | – | – | – |
-| `Map<String, SubtitleTrack.Style> styles()` | – | – | – | – |
-| `List<SubtitleTrack.Cue> cues()` | – | – | – | – |
-
-## `SubtitleTrack.Cue`
-
-```text
-static final record SubtitleTrack.Cue
-```
-
-Ein Untertitel-Ereignis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `layer` | `int` | Ebene (höhere Ebenen liegen oben) |
-| `startMs` | `long` | Beginn in Millisekunden |
-| `endMs` | `long` | Ende in Millisekunden (ausschließlich) |
-| `styleName` | `String` | Stilname |
-| `alignment` | `int` | Ziffernblock-Ausrichtung `1..9` |
-| `marginL` | `int` | linker Rand in Skript-Pixeln |
-| `marginR` | `int` | rechter Rand in Skript-Pixeln |
-| `marginV` | `int` | vertikaler Rand in Skript-Pixeln |
-| `posX` | `Float` | feste X-Position (`\pos`) oder `null` |
-| `posY` | `Float` | feste Y-Position oder `null` |
-| `move` | `SubtitleTrack.Move` | Bewegung oder `null` |
-| `fadeInMs` | `long` | Einblenddauer |
-| `fadeOutMs` | `long` | Ausblenddauer |
-| `wrapWidth` | `float` | Umbruchbreite in Skript-Pixeln bei fester Position oder `0` (Ränder gelten) |
-| `lines` | `List<List<SubtitleTrack.Span>>` | Zeilen (`\N`) mit ihren Spans |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Cue(int layer, long startMs, long endMs, String styleName, int alignment, int marginL, int marginR, int marginV, Float posX, Float posY, SubtitleTrack.Move move, long fadeInMs, long fadeOutMs, float wrapWidth, List<List<SubtitleTrack.Span>> lines)` | Kopiert die Zeilenlisten defensiv. | `layer`: Ebene<br>`startMs`: Beginn<br>`endMs`: Ende<br>`styleName`: Stilname<br>`alignment`: Ausrichtung<br>`marginL`: linker Rand<br>`marginR`: rechter Rand<br>`marginV`: vertikaler Rand<br>`posX`: feste X-Position<br>`posY`: feste Y-Position<br>`move`: Bewegung<br>`fadeInMs`: Einblenddauer<br>`fadeOutMs`: Ausblenddauer<br>`wrapWidth`: Umbruchbreite<br>`lines`: Zeilen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isPositioned()` | Liefert, ob das Ereignis eine feste Position trägt (`\pos` oder `\move`) und deshalb keiner Kollisionsvermeidung unterliegt. | – | `true` bei fester Position | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int layer()` | – | – | – | – |
-| `long startMs()` | – | – | – | – |
-| `long endMs()` | – | – | – | – |
-| `String styleName()` | – | – | – | – |
-| `int alignment()` | – | – | – | – |
-| `int marginL()` | – | – | – | – |
-| `int marginR()` | – | – | – | – |
-| `int marginV()` | – | – | – | – |
-| `Float posX()` | – | – | – | – |
-| `Float posY()` | – | – | – | – |
-| `SubtitleTrack.Move move()` | – | – | – | – |
-| `long fadeInMs()` | – | – | – | – |
-| `long fadeOutMs()` | – | – | – | – |
-| `float wrapWidth()` | – | – | – | – |
-| `List<List<SubtitleTrack.Span>> lines()` | – | – | – | – |
-
-## `SubtitleTrack.KaraokeKind`
-
-```text
-static final enum SubtitleTrack.KaraokeKind
-```
-
-Karaoke-Art einer Silbe.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NONE` | Kein Karaoke. |
-| `K` | `\k`: Silbe springt zu Beginn auf die Füllfarbe. |
-| `KF` | `\kf`/`\K`: Füllfarbe läuft während der Silbe von links nach rechts durch. |
-| `KO` | `\ko`: wie `\k`, aber die Kontur erscheint erst zu Beginn der Silbe. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SubtitleTrack.KaraokeKind[] values()` | – | – | – | – |
-| `static SubtitleTrack.KaraokeKind valueOf(String name)` | – | `name` | – | – |

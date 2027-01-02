@@ -1,5 +1,6 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.core.DirectoryVfsSource;
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.parser.CompiledScriptBundle;
 import de.swfdtf.parser.JavaBlockCompiler;
@@ -85,7 +86,8 @@ public final class VpakArchiver {
 
     private record StoredEntry(
             VpakEntryInfo info,
-            long dataOffset
+            long dataOffset,
+            String rawPath
     ) {
     }
 
@@ -312,7 +314,7 @@ public final class VpakArchiver {
                 : compressed;
         writeFully(channel, ByteBuffer.wrap(storedPayload));
         VpakEntryInfo info = new VpakEntryInfo(relPath, rawBytes.length, storedPayload.length, crc);
-        toc.add(new StoredEntry(info, currentOffset));
+        toc.add(new StoredEntry(info, currentOffset, relPath));
         return currentOffset + storedPayload.length;
     }
 
@@ -423,7 +425,9 @@ public final class VpakArchiver {
                 }
                 byte[] pathBytes = new byte[pathLen];
                 tocBuf.get(pathBytes);
-                String entryPath = normalizeArchivePath(new String(pathBytes, StandardCharsets.UTF_8));
+                String rawEntryPath = new String(pathBytes, StandardCharsets.UTF_8);
+                boolean unsafePath = isUnsafeArchivePath(rawEntryPath);
+                String entryPath = unsafePath ? rawEntryPath : normalizeArchivePath(rawEntryPath);
                 if (tocBuf.remaining() < 32) {
                     throw new IOException("Truncated VPAK entry metadata for '" + entryPath + "'");
                 }
@@ -441,7 +445,7 @@ public final class VpakArchiver {
                 }
 
                 VpakEntryInfo info = new VpakEntryInfo(entryPath, uncompressedSize, compressedSize, crc32);
-                entries.put(entryPath, new StoredEntry(info, dataOffset));
+                entries.put(entryPath, new StoredEntry(info, dataOffset, rawEntryPath));
             }
             if (tocBuf.hasRemaining()) {
                 throw new IOException("Corrupt trailing bytes in VPAK table of contents: " + normalized);
@@ -548,12 +552,17 @@ public final class VpakArchiver {
 
             for (StoredEntry stored : entries.values()) {
                 String relPath = stored.info().path();
-                if (relPath.indexOf('\0') >= 0 || (relPath.length() >= 2 && relPath.charAt(1) == ':')) {
-                    throw new IOException("Blocked unsafe VPAK entry path outside targetDir: " + relPath);
+                if (isUnsafeArchivePath(stored.rawPath()) || isUnsafeArchivePath(relPath)) {
+                    throw new IOException("Blocked unsafe VPAK entry path outside targetDir: " + stored.rawPath());
                 }
                 Path outPath = normalizedTarget.resolve(relPath).normalize();
-                if (!outPath.startsWith(normalizedTarget)) {
+                if (!outPath.startsWith(normalizedTarget) || outPath.equals(normalizedTarget)) {
                     throw new IOException("Blocked unsafe VPAK entry path outside targetDir: " + relPath);
+                }
+                try {
+                    DirectoryVfsSource.rejectSymlinkEscape(normalizedTarget, outPath, relPath);
+                } catch (IllegalArgumentException e) {
+                    throw new IOException("Blocked symlink escape in VPAK extraction: " + relPath, e);
                 }
                 Path parent = outPath.getParent();
                 if (parent != null) {
@@ -735,6 +744,22 @@ public final class VpakArchiver {
 
     private static String toUnixRelativePath(Path root, Path target) {
         return root.relativize(target.toAbsolutePath().normalize()).toString().replace('\\', '/');
+    }
+
+    private static boolean isUnsafeArchivePath(String raw) {
+        if (raw == null || raw.isBlank() || raw.indexOf('\0') >= 0) {
+            return true;
+        }
+        String unified = raw.trim().replace('\\', '/');
+        if (unified.startsWith("/") || unified.indexOf(':') >= 0) {
+            return true;
+        }
+        for (String seg : unified.split("/")) {
+            if ("..".equals(seg)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String normalizeArchivePath(String raw) {

@@ -94,6 +94,7 @@ public class Frame extends UiNode {
             return;
         }
         if (nineSlice != null) {
+            nineSlice.setMirrored(isMirrored());
             nineSlice.render(
                     pipeline,
                     b.x(),

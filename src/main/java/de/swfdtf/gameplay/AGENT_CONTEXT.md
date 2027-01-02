@@ -33,6 +33,18 @@ Gameplay-Kernsysteme (P0-Welle 13, `#4022`–`#4025`, `#4027`); `#4026` (Quest-D
   `CoopSplitScreenDirector` mit `Camera2D` (`#3037`, noch nicht an Renderer/Studio angebunden), `CardCombatEngine`
   (`#3039`).
 
+- **Vorlagen-Gameplay-Module (Kapitel 11, `#3052`, `#3053`, `#3055`–`#3057`, `#3061`–`#3063`)**:
+  `RpgTurnBattleSystem` (`#3052`, Rundenkampf mit Angriff, Magie, Item, Flucht und Elementar-Multiplikatoren über
+  `DamageTypeMatrix`) und `WorldInteractableMap` (`#3053`, Truhen-, Hebel-, Miniboss- und Trigger-Persistenz im
+  `StateStore` je Map-ID und Koordinate) für `TOP_DOWN_RPG`; `TacticalMoveHistory` (`#3055`, Bewegungs-Undo mit
+  bitgenauer AP-/Positions-/Kontrollzonen-Wiederherstellung, Sperre nach Angriff), `TacticalLineOfSight` (`#3056`,
+  symmetrisches Bresenham-Raycasting ohne Eck-Tunneling, volle/halbe Deckung, +25 % Flankenschaden) und
+  `TacticalUtilityAi` (`#3057`, deterministischer Utility-Zugplaner nach Schaden, Deckung, Heilung und Fokus-Feuer)
+  für `TURN_TACTICS`; `PlatformerAbilities` (`#3061`, Wall-Slide, Wall-Jump und 8-Wege-Air-Dash mit 150 ms ohne
+  Schwerkraft und Cooldown), `OneWayTileCollider` (`#3062`, Einweg-Plattformen mit `vy > 0`-Prüfung, `Down + Jump`
+  und zerbrechliche Blöcke) und `CombatJuiceController` (`#3063`, 50 ms Hitstop, Rückstoß, 1,0 s Blink-I-Frames) für
+  `ACTION_PLATFORMER_2D`.
+
 - **Buffs, Pools, Schaden, Status, Hitboxen (P1-Welle 40, Ziele `#4033`–`#4038`)**: `BuffManager` mit temporären
   `StatusModifier` (Sekunden oder Runden, `StackPolicy`, `DispelCategory`) über `StatContainer`-Quellen;
   `ResourcePools` (Schild vor HP, Overflow-Routing, bedingte Regeneration); `DamageTypeMatrix` (Schwäche 1,5×,
@@ -140,6 +152,14 @@ eigener DSL-Befehl existiert noch nicht).
 | `EncumbranceSystem` | `final class` | Gewichtsstufen mit exklusiven Debuffs auf `MoveSpeed` und `Evasion` (`update`, `load`, `totalWeight`); `Load`, `Rules`. |
 | `StatCurve` | `final class` | Polynom-, Exponential- und Lookup-Kurven über Level 1–99 als dichtes Array (`polynomial`, `exponential`, `lookupTable`, `valueAt`). |
 | `StatCurveRegistry` | `final class` | Benannte Stat-Kurven (`register`, `contains`, `value`). |
+| `RpgTurnBattleSystem` | `final class` | Rundenkampf für `TOP_DOWN_RPG` mit Angriff, Elementar-Magie (`DamageTypeMatrix`), Items und Fluchtchance (`#3052`); `Fighter`, `Spell`, `Item`, `DamagePreview`, `TurnResult`, `ActionKind`, `BattleOutcome`. |
+| `WorldInteractableMap` | `final class` | Kachel-Trigger-, Truhen-, Hebel- und Miniboss-Persistenz im `StateStore` je Map-ID und Koordinate (`#3053`); `InteractableKind`, `TileKey`, `Interactable`, `TriggerResult`. |
+| `TacticalMoveHistory` | `final class` | Bewegungs-Undo für `TURN_TACTICS` vor Angriffsaktionen mit bitgenauer Wiederherstellung von AP, Position und Kontrollzonen (`#3055`); `GridSnapshot`, `MoveEntry`, `UndoResult`. |
+| `TacticalLineOfSight` | `final class` | Symmetrisches Bresenham-Raycasting ohne Eck-Tunneling, volle/halbe Deckung und +25 % Flankenschaden (`#3056`); `CoverType`, `Facing`, `ShotEvaluation`. |
+| `TacticalUtilityAi` | `final class` | Deterministischer Utility-AI-Zugplaner nach Schadenserwartung, Deckung, Heilbedarf und Fokus-Feuer (`#3057`); `Weights`, `ActorState`, `TargetState`, `PlanAction`, `MovePlan`. |
+| `PlatformerAbilities` | `final class` | Wall-Slide, Wall-Jump und 8-Wege-Air-Dash (150 ms schwerkraftfrei, Cooldown) für `ACTION_PLATFORMER_2D` (`#3061`); `Input`, `StepEvent`. |
+| `OneWayTileCollider` | `final class` | Einweg-Plattformen (`vy > 0`, `Down + Jump`) und zerbrechliche Blöcke (`#3062`); `OneWayPlatform`, `BreakableBlockState`, `VerticalResolution`. |
+| `CombatJuiceController` | `final class` | 50-ms-Hitstop, gerichteter Rückstoß und 1,0-s-Blink-Unverwundbarkeit mit Kontaktschaden-Ignorierung (`#3063`); `Config`, `HitResult`. |
 
 ## Öffentliche API-Signaturen
 
