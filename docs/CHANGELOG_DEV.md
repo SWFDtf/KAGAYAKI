@@ -4,6 +4,39 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 19] Reine Java-Bausteine (Meshlets, Shader-Graph, Material-Domänen, Lightmap-Seams, PBR/IES)
+
+- Abgehakt: #4653, #4659, #4672, #4675, #4676, #4679, #4685, #4702, #4703, #4705.
+- Neu in `de.swfdtf.graphics`:
+  - `ResourceLifetimeView` (#4659) mit paketinternen Hilfen in `FrameGraph2D.Compiled`: extrahiert Lebensdauern,
+    Aliasing-Gruppen, alle Aliasing-Paare samt Byte-Einsparung und exportiert Text-/JSON-Gantt-Diagramme.
+  - `MaterialDomain` (#4676): Domänen (`SURFACE`, `UNLIT`, `DECAL`, `POST_PROCESS`, `UI`, `SPRITE`), `BlendMode`,
+    `RenderQueue`, `MasterNodeSpec` und `QueueRouter` (Post-Process → `POST_STACK`, Decal → `DECAL_PASS`).
+  - `LightmapSeamFixer` (#4685): extrahiert UV-Nahtkantenpaare aus 3D-Meshes und optimiert RGB-Lightmaps je Kanal
+    per konjugiertem Gradienten (Least-Squares) auf unter 2 % maximale Luminanzdifferenz über Nähte.
+  - `PhysicalCameraExposure` (#4702): `EV100` aus Blende, Verschlusszeit und ISO, photometrische Umrechnungen
+    (Lux, Candela, Lumen, Nit) und Belichtungsskalierung (100 000 Lux bei EV 15 → 18-%-Referenz-Graukarte).
+  - `MultiScatterGgx` (#4703): Kulla-Conty-Multi-Scattering-GGX mit Heitz-VNDF-vorberechneter Richtungsalbedo-LUT
+    `E(mu, r)` und `E_avg(r)` (weißer Furnace-Test bei Roughness 1,0 liefert 98–100 % reflektierte Energie).
+  - `IesProfileLoader` (#4705): IES-LM-63-Parser (`TILT=NONE`, alle Horizontalsymmetrien), 2D-`ProfileTextureArray`
+    (`R32F`) und Spot-/Punktlicht-Modulation in Lux (< 3 % Abweichung zur Profilkurve).
+- Neu in `de.swfdtf.tools`:
+  - `MeshletBuilder` (#4653): gieriger Meshlet-Builder mit Ritter-Hüllkugel, Normalenkegel (> 90 %
+    Dreiecksauslastung) und binärem `.kagmesh`-Format (`KAGM` v1).
+  - `ShaderSubgraph` (#4672): wiederverwendbare `.kagsubgraph`-Funktionsknoten und `Library` mit automatischer
+    Re-Expansion aller 20+ referenzierenden Materialien bei Subgraph-Änderung.
+  - `ShaderGraphClipboard` (#4675) plus `disconnect`/`removeNode` in `ShaderGraphDocument`: kommandobasiertes
+    Undo/Redo (500 Zufallsoperationen byte-identisch rückgängig) und projektübergreifendes JSON-Copy-Paste.
+  - `MaterialBackendLinter` (#4679): erkennt 12 Vulkan-only-Knoten beim Wechsel auf GL/GLES/WebGL, schlägt
+    Ersatzknoten vor und bietet automatische Fallback-Ersetzung (`applyFallbacks`).
+- Belege in `src/test/java/de/swfdtf/`: `ResourceLifetimeViewTest`, `MaterialDomainTest`, `LightmapSeamFixerTest`,
+  `PhysicalCameraExposureTest`, `MultiScatterGgxTest`, `IesProfileLoaderTest`, `MeshletBuilderTest`,
+  `ShaderSubgraphTest`, `ShaderGraphClipboardTest`, `MaterialBackendLinterTest`.
+- Offen: keines aus diesem 10er-Block. Grenzen: Build/Testlauf erfolgt lokal beim Nutzer (kein Shell-Zugriff im
+  Agentenlauf); reine CPU-/Datenmodell-Bausteine noch nicht an Studio-UI-Widgets oder GPU-Renderpässe angehängt.
+
+---
+
 ## [Kapitel 19] Vulkan-1.3-Fundament (LWJGL-Anbindung)
 
 * `MicroRuntimeBundler` lässt die shaderc-Natives weg, wenn keine shaderc-Klasse erreichbar ist (Bundle bleibt unter 10 MB).

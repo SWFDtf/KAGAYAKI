@@ -182,6 +182,72 @@ public final class ShaderGraphDocument {
     }
 
     /**
+     * Trennt die Verbindung am angegebenen Eingang eines Knotens.
+     *
+     * @param to    verbrauchender Knoten
+     * @param input Eingangsindex
+     * @return die entfernte Verbindung
+     * @throws IllegalArgumentException wenn der Knoten unbekannt oder der Eingang nicht verbunden ist
+     */
+    public Link disconnect(int to, int input) {
+        requireNode(to);
+        Link found = null;
+        for (Link link : links) {
+            if (link.to() == to && link.input() == input) {
+                found = link;
+                break;
+            }
+        }
+        if (found == null) {
+            throw new IllegalArgumentException("Eingang " + input + " von Knoten " + to + " ist nicht verbunden");
+        }
+        links.remove(found);
+        return found;
+    }
+
+    /**
+     * Entfernt einen Knoten sowie alle ein- und ausgehenden Verbindungen.
+     *
+     * @param id Knoten-ID
+     * @return entfernte Verbindungen in kanonischer Reihenfolge
+     * @throws IllegalArgumentException bei unbekanntem Knoten
+     */
+    public List<Link> removeNode(int id) {
+        requireNode(id);
+        List<Link> removed = new ArrayList<>();
+        for (Link link : links) {
+            if (link.from() == id || link.to() == id) {
+                removed.add(link);
+            }
+        }
+        for (Link link : removed) {
+            links.remove(link);
+        }
+        nodes.remove(id);
+        return List.copyOf(removed);
+    }
+
+    Node nodeOrNull(int id) {
+        return nodes.get(id);
+    }
+
+    int nextId() {
+        return nextId;
+    }
+
+    void setNextId(int value) {
+        this.nextId = value;
+    }
+
+    void restoreNode(Node node) {
+        Objects.requireNonNull(node, "node");
+        nodes.put(node.id(), node);
+        if (node.id() >= nextId) {
+            nextId = node.id() + 1;
+        }
+    }
+
+    /**
      * Liefert die Knoten nach ID.
      *
      * @return unveränderliche Liste
